@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.30.0] - 2026-12-02
+
+### Added — CI-Gate für den gestempelten Adversary-Nachweis (#325)
+- Neues Skript `scripts/ci_adversary_gate.py` (Job `adversary-gate` in `.github/workflows/ci.yml`, Modus `block`): Ein PR mit geänderten Code-Dateien braucht einen gültigen Adversary-Dialog im PR, der jede geänderte Datei im letzten Block `## Geprüfte Dateien` führt und über Datei-Hash oder Änderungs-Fingerabdruck (`fp`) an genau diese Änderung gebunden ist. Ein Rebase auf eine Basis mit geänderten Nachbarzeilen bricht die Bindung nicht, eine geänderte eigene Zeile schon.
+- Regeln wie `validate_dialog_artifact_ex` (Mindestrunden `MIN_ROUNDS`, Checkliste); Verdict `VERIFIED`/`HOLDS`, `AMBIGUOUS` nur mit Abschnitt `## Freigabe trotz AMBIGUOUS` (schreibt `workflow.py override-ambiguous` jetzt mit).
+- Ausnahmen: nur Doku, Fast-Spec, Trailer `Adversary-Gate: skip <Grund>` (leerer Grund blockiert), `ci_adversary_gate.enabled: false`, `mode: warn`. Die Config gilt vom Basis-Stand, ein PR kann sich nicht selbst freistellen.
+- Stempel: `adversary_dialog.stamp_dialog_artifact` ergänzt `## Prüfbasis` je Datei um `- fp:<hash>  <pfad>`.
+- Nachweis wird versioniert: `.gitignore`-Dreierregel für `docs/artifacts/*/adversary-dialog.md` (`setup.py` ergänzt sie idempotent bei Konsumenten), `scripts/ship.py` stagt den Dialog mit, Commit-Gate 5c blockiert bei gültigem, aber ignoriertem oder nicht erfasstem Dialog mit Hinweis `git add <pfad>`.
+- `setup.py install_ci_gate` installiert das Gate und `templates/ci_adversary_gate.yml` als `.github/workflows/adversary-gate.yml` (Konsumenten-Default `warn`, nie überschreiben).
+- Tests: `tests/test_ci_adversary_gate.py`.
+
 ## [4.29.1] - 2026-12-02
 
 ### Fixed — bash_gate: Ausnahmeliste gibt unzerlegbare Kommandos nicht mehr frei (#711)

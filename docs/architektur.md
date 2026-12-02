@@ -241,6 +241,30 @@ Dieselbe Spec-Prüfung läuft lokal schon bei der Freigabe (Kill-Switch gilt fü
 - Projekt raus: `config.yaml` → `ci_spec_gate.enabled: false`
 - `setup.py` installiert Script + `.github/workflows/spec-gate.yml` in Konsumenten-Projekte
 
+## CI-Adversary-Gate (serverseitig, #325)
+
+Der Adversary-Dialog (`implementation-validator`) ist lokal erzwungen, die CI
+sah ihn bisher nicht. `scripts/ci_adversary_gate.py` prüft im Pull Request, dass
+jede geänderte Code-Datei durch einen gültigen, **gestempelten** Adversary-Dialog
+im PR gebunden ist. Der Stempel (`adversary_dialog.py`) enthält je Datei einen
+Datei-Hash oder einen rebase-stabilen Änderungs-Fingerabdruck
+(`change_fingerprint`, `fp`-Zeilen), sodass ein Rebase den Nachweis nicht
+entwertet. Dazu verlangt das Commit-Gate 5c in `bash_gate.py`, dass der Dialog
+versioniert (committet) ist; `ship.py` stagt ihn mit. Wird ein AMBIGUOUS-Verdict
+per `workflow.py override-ambiguous` freigegeben, schreibt das den Abschnitt
+`## Freigabe trotz AMBIGUOUS` in den Dialog (`append_ambiguous_release`).
+
+Ausnahmen: nur Doku geändert, Fast-Spec, Commit-Trailer
+`Adversary-Gate: skip <Grund>`, `ci_adversary_gate.enabled: false`, oder
+`mode: warn` (meldet, blockt nicht). Die Config wird vom **Basis-Stand** des PR
+gelesen, nicht vom PR selbst, damit ein PR das Gate nicht per Config-Änderung
+abschalten kann.
+
+- `setup.py` installiert `.github/workflows/adversary-gate.yml` (Vorlage
+  `templates/ci_adversary_gate.yml`) in Konsumenten-Projekte, Default `warn`;
+  dieses Repo selbst läuft im Job `adversary-gate` in `ci.yml` mit `block`.
+- `setup.py` ergänzt die `.gitignore`-Dreierregel, damit der Dialog nicht ignoriert wird.
+
 ## Stop Lock
 
 Sofort-Pause fuer Claude:
@@ -431,6 +455,7 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `core/agents/fresh-eyes-inspector.md` | Unabhaengiger UI-Beobachter ohne Bug-Kontext |
 | `core/agents/po-briefer.md` | Unabhaengiges PO-Freigabe-Briefing (Spec vs. Ursprungsanfrage) |
 | `scripts/ci_spec_gate.py` | CI-Gate: prueft Spec + Briefing serverseitig im Pull Request |
+| `scripts/ci_adversary_gate.py` | CI-Gate: prueft im Pull Request den gestempelten Adversary-Dialog je geaenderter Code-Datei (#325) |
 | `scripts/sync_cloud_agents.py` | Erzeugt markierte Kopien `.claude/agents/` aus `core/agents` (Cloud ohne Plugin, #577); `--check` blockt Drift im Release-Check |
 | `scripts/ship.py` | Eigenstaendiges Werkzeug, KEIN Hook: pushen, PR anlegen, CI abwarten, optional mergen in EINEM Aufruf (Kontext-Haushalt); `setup.py` kopiert es nach `.claude/scripts/` |
 

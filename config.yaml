@@ -321,6 +321,18 @@ po_briefing_gate:
 ci_spec_gate:
   enabled: true
 
+# CI-Adversary-Gate (scripts/ci_adversary_gate.py, laeuft im Pull Request, #325)
+# Prueft, dass jede geaenderte Code-Datei durch einen gueltigen, gestempelten
+# Adversary-Dialog im PR gebunden ist (Datei-Hash oder rebase-stabiler
+# Aenderungs-Fingerabdruck). Ausnahmen: nur Doku, Fast-Spec, Commit-Trailer
+# `Adversary-Gate: skip <Grund>`, enabled: false. Die Config wird vom
+# Basis-Stand des PR gelesen. Optionen (hier bewusst auskommentiert, damit der
+# Default aus dem Code gilt):
+#   mode: block   # block = PR scheitert; warn = nur melden (Default fuer Konsumenten)
+# ci_adversary_gate:
+#   enabled: true
+#   mode: warn
+
 # Session-Banner (#185): warnt beim Start, wenn der Haupt-Ordner hinter seinem
 # Upstream liegt (git fetch mit 3 s Timeout; offline = keine Zeile).
 session_banner:
