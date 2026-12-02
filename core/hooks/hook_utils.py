@@ -2058,6 +2058,96 @@ def _find_worktree_root() -> "Path | None":
     return None
 
 
+# --- Worktree-Grenze fuer Artefakt-Pfade (#516) --------------------------------
+# Eine Stelle fuer "Worktree vor Hauptrepo" und die Grenzregel: erlaubt ist der
+# eigene Worktree und das Hauptrepo OHNE fremde Worktrees darunter. Defaults
+# werden zur Aufrufzeit gelesen (`_find_worktree_root`, `find_project_root`),
+# damit Test-Patches wirken. `_UNSET` trennt "Default" von explizitem `wt=None`
+# (Hauptrepo-Sitzung: jeder Worktree ist fremd).
+_UNSET = object()
+
+
+def _default_roots(wt, main) -> "tuple[Path | None, Path]":
+    if wt is _UNSET:
+        wt = _find_worktree_root()
+    if main is None:
+        main = find_project_root()
+    return wt, main
+
+
+def resolve_worktree_first(rel: str, wt=_UNSET, main: "Path | None" = None) -> Path:
+    """Wurzel fuer einen relativen Pfad: eigener Worktree, wenn `rel` dort
+    existiert, sonst das Hauptrepo (#509/#1478/#259, vereinheitlicht in #516)."""
+    wt, main = _default_roots(wt, main)
+    if wt is not None and (Path(wt) / rel).exists():
+        return Path(wt)
+    return Path(main)
+
+
+def _is_linked_worktree_dir(directory: Path, main_git: Path) -> bool:
+    """Traegt `directory` eine `.git`-DATEI mit `gitdir:` nach `<main>/.git/worktrees/`?
+    Submodule (`.git/modules/`) und `.git`-Ordner zaehlen nicht."""
+    marker = directory / ".git"
+    try:
+        if not marker.is_file():
+            return False
+        with open(marker, "r", errors="ignore") as fh:
+            text = fh.read(4096)
+        line = next((l for l in text.splitlines() if l.startswith("gitdir:")), "")
+        if not line:
+            return False
+        gitdir = Path(line.split(":", 1)[1].strip())
+        if not gitdir.is_absolute():
+            gitdir = directory / gitdir
+        gitdir = gitdir.resolve()
+        base = main_git / "worktrees"
+        return gitdir != base and gitdir.is_relative_to(base)
+    except (OSError, ValueError, RuntimeError):
+        return False
+
+
+def is_foreign_worktree_path(resolved: Path, wt: "Path | None", main: Path) -> bool:
+    """Liegt der (aufgeloeste) Pfad unter `main` in einem FREMDEN Worktree? (#516)
+
+    Variante B: ein Vorfahre unterhalb von `main` (nicht `main`, nicht `wt`) ist
+    ein verknuepfter Worktree (`.git`-Datei nach `<main>/.git/worktrees/`).
+    Variante A: Pfad unter `<main>/.claude/worktrees/<x>/` mit `<x>` nicht der
+    eigene Worktree — greift auch fuer nicht existierende Pfade.
+    """
+    main_r = Path(main).resolve()
+    wt_r = Path(wt).resolve() if wt is not None else None
+    resolved = Path(resolved)
+    if resolved == main_r or not resolved.is_relative_to(main_r):
+        return False
+    main_git = (main_r / ".git").resolve()
+    for anc in [resolved, *resolved.parents]:
+        if anc == main_r or not anc.is_relative_to(main_r):
+            break
+        if anc != wt_r and _is_linked_worktree_dir(anc, main_git):
+            return True
+    parts = resolved.relative_to(main_r).parts
+    if len(parts) >= 3 and parts[0] == ".claude" and parts[1] == "worktrees":
+        own = (wt_r is not None and wt_r.parent == main_r / ".claude" / "worktrees"
+               and wt_r.name == parts[2])
+        return not own
+    return False
+
+
+def inside_own_roots(path: Path, wt=_UNSET, main: "Path | None" = None) -> bool:
+    """Grenzregel (#516): nach `resolve()` unter dem eigenen Worktree, oder unter
+    dem Hauptrepo und nicht in einem fremden Worktree. Fehler → False."""
+    try:
+        wt, main = _default_roots(wt, main)
+        resolved = Path(path).resolve()
+        if wt is not None and resolved.is_relative_to(Path(wt).resolve()):
+            return True
+        main_r = Path(main).resolve()
+        return (resolved.is_relative_to(main_r)
+                and not is_foreign_worktree_path(resolved, wt, main_r))
+    except (OSError, ValueError, RuntimeError):
+        return False
+
+
 # Freigabe-Liste von tdd_enforcement und post_implementation_gate (#409).
 # Laeuft auf dem Pfad RELATIV zur Worktree-/Projektwurzel: `.claude/` ist am
 # Wurzelanfang verankert, `docs/`/`specs/` komponentenweise. Inhaltlich bewusst

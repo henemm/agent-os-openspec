@@ -33,6 +33,7 @@ from pathlib import Path
 from hook_utils import (
     extract_ac_entries, find_project_root, find_worktree_root, is_gated_code_path,
     resolve_active_workflow, read_state_json, UnsafeStateError,
+    resolve_worktree_first, inside_own_roots,
 )
 
 # Circuit Breaker: max iterations before escalation to user
@@ -1206,10 +1207,7 @@ def _resolve_artifact_path(raw: str) -> Path:
     path = Path(raw)
     if path.is_absolute():
         return path
-    worktree = find_worktree_root()
-    if worktree is not None and (worktree / path).exists():
-        return worktree / path
-    return find_project_root() / path
+    return resolve_worktree_first(raw, wt=find_worktree_root(), main=find_project_root()) / path
 
 
 def find_dialog_artifact(wf: dict) -> "Path | None":
@@ -1236,10 +1234,9 @@ def find_dialog_artifact(wf: dict) -> "Path | None":
 
 
 def _outside_roots(path: Path) -> bool:
-    """F002 (#259 §8): liegt der Pfad (Symlinks aufgeloest) ausserhalb von Worktree und Projekt?"""
-    resolved = path.resolve()
-    roots = [r.resolve() for r in (find_worktree_root(), find_project_root()) if r is not None]
-    return not any(r == resolved or r in resolved.parents for r in roots)
+    """F002 (#259 §8): liegt der Pfad (Symlinks aufgeloest) ausserhalb von Worktree und Projekt?
+    Fremde Worktrees unter dem Hauptrepo zaehlen als ausserhalb (#516)."""
+    return not inside_own_roots(path, wt=find_worktree_root(), main=find_project_root())
 
 
 def required_rounds() -> int:

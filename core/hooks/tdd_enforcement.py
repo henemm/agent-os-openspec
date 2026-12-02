@@ -218,12 +218,19 @@ def _resolve_artifact_path(path_str: str, project_root: Path) -> Path:
     """
     if Path(path_str).is_absolute():
         return Path(path_str)
-    worktree_root = hook_utils._find_worktree_root()
-    if worktree_root is not None:
-        worktree_candidate = worktree_root / path_str
-        if worktree_candidate.exists():
-            return worktree_candidate
-    return project_root / path_str
+    root = hook_utils.resolve_worktree_first(
+        path_str, wt=hook_utils._find_worktree_root(), main=project_root)
+    return root / path_str
+
+
+def _in_foreign_worktree(artifact_path: Path, project_root: Path) -> bool:
+    """#516: Artefakt in einem fremden Worktree unter `project_root`? Keine
+    Positivgrenze — absolute Pfade ausserhalb (z. B. /tmp) bleiben erlaubt."""
+    try:
+        return hook_utils.is_foreign_worktree_path(
+            artifact_path.resolve(), hook_utils._find_worktree_root(), project_root)
+    except (OSError, ValueError, RuntimeError):
+        return True
 
 
 def _validate_artifact(art: dict, project_root: Path) -> "str | None":
@@ -239,6 +246,9 @@ def _validate_artifact(art: dict, project_root: Path) -> "str | None":
         return None  # Kein Dateipfad → kann nicht weiter prüfen
 
     artifact_path = _resolve_artifact_path(path_str, project_root)
+
+    if _in_foreign_worktree(artifact_path, project_root):
+        return f"Artefakt-Datei liegt in einem fremden Worktree: {path_str}"
 
     if not artifact_path.exists():
         return f"Artefakt-Datei nicht gefunden: {path_str}"
