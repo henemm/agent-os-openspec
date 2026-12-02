@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.29.1] - 2026-12-02
+
+### Fixed — bash_gate: Ausnahmeliste gibt unzerlegbare Kommandos nicht mehr frei (#711)
+- Ursache: Liess sich ein Kommando nicht zerlegen (kaputte Quotes), fiel `_whitelist_matches` auf einen Teilstring-Vergleich zurueck und `_is_whitelisted` genuegte ein einziger Treffer. Ein unzerlegbares Kommando, das nur `workflow.py` nennt, uebersprang damit Zustands- und Credential-Pruefung (fail-open auf dem Freigabepfad).
+- Fix: Unzerlegbar heisst jetzt „nicht whitelisted“ (`core/hooks/bash_gate.py`); die uebrigen Pruefungen laufen fuer solche Kommandos normal weiter. Alltagskommandos (Heredocs mit Apostroph, `git status`, `workflow.py status`) bleiben unveraendert frei.
+- Tests: `tests/test_bash_gate_whitelist_unzerlegbar_711.py` (Zustandspfad, Credential, Unit-Aufrufe, Alltagskommandos, Gegenprobe gegen den alten Rueckfall).
+
 ## [4.29.0] - 2026-11-28
 
 ### Added — Claude darf bei `deploy.autonomous` selbst deployen (#707)

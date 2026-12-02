@@ -207,8 +207,9 @@ def _whitelist_matches(command: str, entry: str) -> bool:
         (`python3 .claude/hooks/workflow.py` trifft "workflow.py"), Folgewoerter
         muessen exakt als eigene Token stehen.
 
-    Unzerlegbares Kommando (kaputte Quotes) -> altes Teilstring-Verhalten,
-    damit die Whitelist fail-open bleibt und niemand ausgesperrt wird.
+    Unzerlegbares Kommando (kaputte Quotes) -> kein Treffer. Die Whitelist ist
+    ein Freigabepfad und ueberspringt State-Integrity und Credential-Pruefung;
+    im Zweifel gibt sie deshalb nichts frei (#711).
     """
     parts = entry.split()
     if not parts:
@@ -223,7 +224,7 @@ def _whitelist_matches(command: str, entry: str) -> bool:
     try:
         tokens = shlex.split(command, posix=True)
     except ValueError:
-        return entry in command
+        return False
     n = len(parts)
     for i in range(len(tokens) - n + 1):
         head = tokens[i]
@@ -238,13 +239,13 @@ def _is_whitelisted(command: str) -> bool:
     """Whitelisted nur, wenn JEDES Segment einen Whitelist-Eintrag trifft (#299).
 
     `git status && sed -i … <state>` ist damit nicht mehr whitelisted. Nicht
-    zerlegbare Kommandos (kaputte Quotes) behalten das alte Verhalten
-    (irgendein Treffer genuegt), damit niemand ausgesperrt wird.
+    zerlegbare Kommandos (kaputte Quotes) sind nie whitelisted; die uebrigen
+    Pruefungen laufen fuer sie normal weiter (#711).
     """
     entries = _whitelist_entries()
     segments = _git_segments(command)
     if segments is None:
-        return any(_whitelist_matches(command, allowed) for allowed in entries)
+        return False
     return bool(segments) and all(_segment_whitelisted(seg, entries) for seg in segments)
 
 
@@ -261,8 +262,9 @@ def _protected_outside_whitelist(scan_cmd: str, command: str, dirs: bool = False
     """Nennt ein NICHT-whitelisted Segment einen geschuetzten Pfad? (#299, 2b)
 
     `workflow.py status 2>&1 | tee out.log`: der Pfad steht nur im
-    whitelisted Segment -> zaehlt fuer 3b nicht. Nicht zerlegbar -> wie
-    bisher auf den ganzen Befehl (fail-open). `dirs`: Zustandsordner (#407).
+    whitelisted Segment -> zaehlt fuer 3b nicht. Nicht zerlegbar -> der ganze
+    Befehl wird geprueft; ein unzerlegbarer Befehl ist nie whitelisted (#711).
+    `dirs`: Zustandsordner (#407).
     """
     def hit(text: str) -> bool:
         return _references_protected(text) or (dirs and (
