@@ -96,13 +96,23 @@ def _new(root: Path, *rels: str, stage=False, commit=None):
         return _sha(root)
 
 
-def _make_repo(tmp_path: Path, name="proj", *, origin=False, commit=True) -> Path:
+def _version_dialog_paths(root: Path, *rels: str) -> None:
+    """#325: Dialog-Pfade im Basis-Commit versionieren (Platzhalter). Commit-Gate 5c verlangt
+    einen versionierten Dialog; so bleibt er versioniert, ohne in den geprüften Index zu geraten."""
+    for rel in rels:
+        _write(root, rel, "# Platzhalter: Adversary-Dialog folgt im Test\n")
+
+
+def _make_repo(tmp_path: Path, name="proj", *, origin=False, commit=True,
+               version_dialogs=True) -> Path:
     """C0 = .gitignore (.claude/), README.md, MOD_A; aktiver Workflow WF per tmp-Datei."""
     proj = tmp_path / name
     proj.mkdir(parents=True)
     _git(["init", "-q", "-b", "main"], proj)
     _write(proj, ".gitignore", ".claude/\n")
     _new(proj, "README.md", MOD_A)
+    if commit and version_dialogs:
+        _version_dialog_paths(proj, DIALOG, FOREIGN)
     if commit:
         _git(["add", "-A"], proj)
         _git(["commit", "-q", "-m", "init"], proj)
@@ -536,7 +546,7 @@ def test_ac8_without_git_worktree_coverage_is_skipped(tmp_path, gate, dot_git):
 @pytest.mark.parametrize("gate", ["commit", "phase8"])
 @pytest.mark.parametrize("kind", ["absolute", "symlink"])
 def test_ac9_artifact_outside_project_is_rejected(tmp_path, kind, gate):
-    proj = _make_repo(tmp_path)
+    proj = _make_repo(tmp_path, version_dialogs=False)  # DIALOG wird hier zum Symlink
     _new(proj, MOD_B, stage=True)
     outside = _make_dialog(proj, [MOD_A, MOD_B], rel=str(tmp_path / "outside" / "dialog.md"))
     registered = str(outside)

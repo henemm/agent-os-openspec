@@ -88,6 +88,57 @@ def ship_status(value: str, note: "str | None" = None) -> None:
         pass
 
 
+def _active_dialog() -> "str | None":
+    """Dialog-Artefakt des aktiven Workflows (registriert oder Standardpfad), fail-open.
+
+    Gleiche Aufloesung wie Commit-Gate 5c (`adversary_dialog.find_dialog_artifact`);
+    ohne Hooks, aktiven Workflow oder lesbaren State: None.
+    """
+    wf_py = _workflow_py()
+    if not wf_py:
+        return None
+    from pathlib import Path
+    hooks = str(Path(wf_py).parent)
+    if hooks not in sys.path:
+        sys.path.insert(0, hooks)
+    try:
+        from adversary_dialog import find_dialog_artifact
+        from hook_utils import find_project_root, read_state_json, resolve_active_workflow
+        name = resolve_active_workflow()[0]
+        if not name:
+            return None
+        root = find_project_root()
+        wf = read_state_json(root / ".claude" / "workflows" / f"{name}.json", root)
+        if not isinstance(wf, dict):
+            return None
+        path = find_dialog_artifact({**wf, "name": wf.get("name") or name})
+    except Exception:
+        return None
+    return str(path) if path is not None and path.is_file() else None
+
+
+def stage_dialog() -> None:
+    """Adversary-Dialog des aktiven Workflows mitcommitten (#325), nur diese Datei.
+
+    Das CI-Gate sieht nur committete Dateien; `-f`, weil Altprojekte
+    `docs/artifacts/*` noch ohne Dreierregel ignorieren. Andere lose Dateien
+    bleiben unangetastet (`git commit -- <pfad>`).
+    """
+    path = _active_dialog()
+    if not path:
+        return
+    if not _git("status", "--porcelain", "--ignored", "--", path).stdout.strip():
+        return  # versioniert und unveraendert
+    if _git("add", "-f", "--", path).returncode != 0:
+        _note(f"Adversary-Dialog nicht gestagt: {path}")
+        return
+    res = _git("commit", "-q", "-m", "docs: Adversary-Nachweis (ship.py, #325)", "--", path)
+    if res.returncode == 0:
+        _note(f"Adversary-Dialog mitcommittet: {path}")
+    else:
+        _note(f"Adversary-Dialog nicht committet: {res.stderr.strip()[:300]}")
+
+
 def current_branch() -> str:
     res = _git("rev-parse", "--abbrev-ref", "HEAD")
     return res.stdout.strip() if res.returncode == 0 else ""
@@ -276,6 +327,8 @@ def main(argv: "list[str] | None" = None) -> int:
             _note(f"git switch -c {target} fehlgeschlagen")
             return 2
         branch = target
+    if not args.dry_run:
+        stage_dialog()
     if _git("status", "--porcelain").stdout.strip():
         _note("Hinweis: uncommittete Aenderungen bleiben lokal (nicht Teil des PR)")
     print(f"BRANCH={branch}")

@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.29.1 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.30.0 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -263,6 +263,8 @@ Template: `templates/spec_template.md`
 Local hooks can be disabled, edited, or bypassed with Bash, and `.claude/workflows/` — where the phase state lives — is gitignored, so none of that state reaches CI. `scripts/ci_spec_gate.py` runs server-side on every pull request instead, checking only what's actually committed: a spec exists for the code change and is complete (scope, DoD, acceptance criteria, test plan), and — for a full-process spec — a matching PO-briefing exists and is still current, bound to the spec by a SHA-256 stamp. `setup.py` installs the script and its workflow (`.github/workflows/spec-gate.yml`) into consumer projects.
 
 Skip a single PR with a `Spec-Gate: skip <reason>` commit trailer (visible in the history); skip the whole project with `ci_spec_gate.enabled: false` in `config.yaml`.
+
+A sibling job, `scripts/ci_adversary_gate.py` (#325), checks that every changed code file is bound by a valid, stamped adversary dialog committed in the PR (file hash or a rebase-stable change fingerprint). Exempt: docs-only changes, fast-track specs, a `Adversary-Gate: skip <reason>` commit trailer, `ci_adversary_gate.enabled: false`, or `mode: warn` (report only). The config is read from the PR's base, not the PR itself. `setup.py` installs `.github/workflows/adversary-gate.yml` into consumer projects with the default `warn`.
 
 ---
 

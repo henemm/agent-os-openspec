@@ -136,6 +136,9 @@ def _project(tmp_path: Path, name="proj", *, phase="phase7_validate", wf_type="f
     _write(proj, ".gitignore", ".claude/\n")
     _write(proj, "README.md")
     _write(proj, MOD_A)
+    # #325: Dialog-Pfad im Basis-Commit versionieren (Commit-Gate 5c verlangt einen
+    # versionierten Nachweis); der Dialog selbst entsteht erst unten, ungestagt.
+    _write(proj, DIALOG, "# Platzhalter: Adversary-Dialog folgt\n")
     _git(["add", "-A"], proj)
     _git(["commit", "-q", "-m", "init"], proj)
     base = _git(["rev-parse", "HEAD"], proj)

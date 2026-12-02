@@ -46,6 +46,12 @@ timebox-ios/
 # Gate-Event-Log (Issue #181) — Laufzeit-Beobachtungsdaten, kein Quellinhalt.
 .claude/gate-events.jsonl
 docs/artifacts/*
+# Ausnahme (#325): der Adversary-Dialog gehoert in den PR, sonst sieht ihn das
+# CI-Gate (scripts/ci_adversary_gate.py) nie. Verzeichnisse wieder oeffnen,
+# deren Inhalt erneut ignorieren, nur den Dialog ausnehmen.
+!docs/artifacts/*/
+docs/artifacts/*/*
+!docs/artifacts/*/adversary-dialog.md
 # Ausnahme: dauerhafter Wirksamkeitsnachweis zu #285 (AC-8/DoD verlangen ihn
 # "als Artefakt im Repo"). Kein Wegwerf-Protokoll wie Testausgaben oder
 # Screenshots — die bleiben sitzungslokal und ungetrackt. Das Verzeichnis muss

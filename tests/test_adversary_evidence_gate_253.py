@@ -200,7 +200,17 @@ def _make_dialog(root: Path, rel: str = DEFAULT_ART, verdict: str = "VERIFIED",
         if verdict != "BROKEN":  # Fixture-Kontrolle: das Artefakt ist heute schon gültig
             v = _run("adversary_dialog.py", ["validate", str(art)], root, _env(root))
             assert v.returncode == 0, v.stdout + v.stderr
+            _version_dialog(root, rel)
     return art
+
+
+def _version_dialog(root: Path, rel: str) -> None:
+    """#325: gültiger Dialog wird vor dem geprüften Commit committet (Commit-Gate 5c verlangt
+    einen versionierten Nachweis); nur diese Datei, der Index bleibt unberührt."""
+    if Path(rel).is_absolute():
+        return
+    _git(["add", "-f", "--", rel], root)
+    _git(["commit", "-q", "-m", "Adversary-Nachweis", "--", rel], root)
 
 
 def _green_test_output(root: Path) -> Path:

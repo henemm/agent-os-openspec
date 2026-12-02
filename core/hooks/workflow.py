@@ -4441,6 +4441,32 @@ def cmd_override_ambiguous(args: list[str]) -> None:
     }
     _save_active(data)
     print(f"AMBIGUOUS override set for {name}: {reason}")
+    _write_ambiguous_release(data, name, reason)
+
+
+def _write_ambiguous_release(data: dict, name: str, reason: str) -> None:
+    """Grund auch ins Dialog-Artefakt (#325): nur dort sieht ihn das CI-Gate.
+
+    Best-effort: ohne Artefakt bleibt es beim State-Eintrag, mit Hinweis.
+    Leerer Grund: kein Abschnitt (nur die Stempelzeile waere keine Freigabe).
+    """
+    if not reason.strip():
+        print("WARNUNG: leerer Grund — Abschnitt '## Freigabe trotz AMBIGUOUS' "
+              "nicht geschrieben (CI-Gate blockt).", file=sys.stderr)
+        return
+    try:
+        from adversary_dialog import append_ambiguous_release, find_dialog_artifact
+        path = find_dialog_artifact({**data, "name": data.get("name") or name})
+        if path is None or not path.is_file():
+            print("WARNUNG: kein Dialog-Artefakt gefunden — Abschnitt "
+                  "'## Freigabe trotz AMBIGUOUS' nicht geschrieben (CI-Gate blockt).",
+                  file=sys.stderr)
+            return
+        append_ambiguous_release(path, reason)
+        print(f"Abschnitt '## Freigabe trotz AMBIGUOUS' in {path} geschrieben.")
+    except Exception as exc:
+        print(f"WARNUNG: Dialog-Artefakt nicht fortgeschrieben ({type(exc).__name__}: {exc})",
+              file=sys.stderr)
 
 
 def cmd_complete(args: list[str]) -> None:

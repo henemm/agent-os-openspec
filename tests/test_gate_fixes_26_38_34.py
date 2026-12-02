@@ -107,6 +107,11 @@ def _make_rebase_fixture(tmp_path: Path):
     # adversary_verdict=VERIFIED + gültiges Dialog-Artefakt (#253) → nur der
     # Rebase-Check (5b) bestimmt das Ergebnis.
     _write_valid_dialog(mainrepo, "rebase-wf")
+    # #325: Commit-Gate 5c verlangt einen versionierten Dialog — im Hauptrepo committen
+    # (bleibt trotzdem 1 Commit hinter origin/main, die Gegenprobe gilt weiter).
+    dialog = "docs/artifacts/rebase-wf/adversary-dialog.md"
+    _git(["add", "-f", "--", dialog], mainrepo)
+    _git(["commit", "-q", "-m", "Adversary-Nachweis", "--", dialog], mainrepo)
     wf_dir = mainrepo / ".claude" / "workflows"
     wf_dir.mkdir(parents=True)
     wf_data = {

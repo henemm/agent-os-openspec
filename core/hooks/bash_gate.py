@@ -1899,13 +1899,10 @@ def _require_dialog_evidence(wf: dict, verdict: str, command: str) -> None:
         reasons.append(f"Nachweis-Prüfung nicht verfügbar ({type(exc).__name__}: {exc})")
     reason = "; ".join(r for r in reasons if r)
     if not reason:
+        _require_dialog_versioned(wf)  # #325
         return
-    try:
-        from override_token import has_valid_token
-        if has_valid_token(wf.get("name")):
-            return
-    except ImportError:
-        pass
+    if _has_override_token(wf):
+        return
     name = wf.get("name")
     where = (f"Protokoll unter\n  docs/artifacts/{name}/adversary-dialog.md speichern, dann\n"
              if name else "Protokoll speichern (ohne Workflow-Namen\n"
@@ -1917,6 +1914,61 @@ def _require_dialog_evidence(wf: dict, verdict: str, command: str) -> None:
         "    adversary_dialog.py stamp <pfad>\n"
         "    workflow.py add-artifact adversary_dialog <pfad> \"Adversary Dialog Protokoll\" phase6b_adversary\n"
         "  " + gate_diagnostics(wf, verdict=verdict)
+    )
+
+
+def _has_override_token(wf: dict) -> bool:
+    try:
+        from override_token import has_valid_token
+        return bool(has_valid_token(wf.get("name")))
+    except ImportError:
+        return False
+
+
+def _dialog_unversioned(wf: dict) -> "tuple[str, bool] | None":
+    """(Anzeigepfad, ignoriert?) eines gueltigen Dialogs, der nicht im Index steht.
+
+    None: versioniert, kein Artefakt oder kein Git — dann gibt es nichts zu melden.
+    """
+    import subprocess
+    from adversary_dialog import find_dialog_artifact
+    path = find_dialog_artifact(wf)
+    if path is None or not path.is_file():
+        return None
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=str(path.parent),
+                         capture_output=True, text=True, timeout=10)
+    if top.returncode != 0 or not top.stdout.strip():
+        return None
+    root = os.path.realpath(top.stdout.strip())
+    rel = Path(os.path.relpath(os.path.realpath(path), root)).as_posix()
+    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", "--", rel], cwd=root,
+                             capture_output=True, timeout=10)
+    if tracked.returncode == 0:
+        return None
+    ignored = subprocess.run(["git", "check-ignore", "-q", "--", rel], cwd=root,
+                             capture_output=True, timeout=10)
+    return rel, ignored.returncode == 0
+
+
+def _require_dialog_versioned(wf: dict) -> None:
+    """Gueltiger Dialog muss mit in den Commit (#325): sonst sieht ihn das CI-Gate nie.
+
+    Das Gate meldet nur und schreibt nie selbst (kein `git add`, keine .gitignore).
+    """
+    try:
+        found = _dialog_unversioned(wf)
+    except Exception:
+        return  # Nachweis selbst ist gueltig; die Versionierung prueft die CI erneut
+    if found is None or _has_override_token(wf):
+        return
+    rel, ignored = found
+    extra = (f"\n  Die Datei ist per .gitignore ausgeschlossen: `git add -f {rel}` oder die "
+             "Dreierregel `!docs/artifacts/*/`, `docs/artifacts/*/*`, "
+             "`!docs/artifacts/*/adversary-dialog.md` (setup.py) eintragen." if ignored else "")
+    block(
+        f"BLOCKED: Adversary-Dialog ist gültig, aber nicht versioniert: {rel}\n"
+        "  Das CI-Gate (ci_adversary_gate.py) prüft nur committete Dateien.\n"
+        f"  Weg: git add {rel}" + extra
     )
 
 

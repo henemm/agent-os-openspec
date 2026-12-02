@@ -206,8 +206,10 @@ def test_gegenprobe_alter_rueckfall_macht_tests_rot(monkeypatch):
 def test_changelog_and_version_consistent():
     """AC-8: 4.29.1 in plugin.json, CLAUDE.md und CHANGELOG (mit #711)."""
     plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    assert plugin["version"] == "4.29.1"
-    assert "**Version**: 4.29.1" in (REPO_ROOT / "CLAUDE.md").read_text()
+    # Seit 4.30.0 (#325) nicht mehr auf 4.29.1 festgenagelt: Versionen stimmen ueberein.
+    version = plugin.get("version")
+    assert version and tuple(map(int, version.split("."))) >= (4, 29, 1), version
+    assert "**Version**: " + version in (REPO_ROOT / "CLAUDE.md").read_text()
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
     m = re.search(r"## \[4\.29\.1\][^\n]*\n(.*?)(?=\n## \[)", changelog, re.S)
     assert m and "#711" in m.group(1)

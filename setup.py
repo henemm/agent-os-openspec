@@ -88,6 +88,22 @@ GITIGNORE_RUNTIME_ENTRIES = [
 
 GITIGNORE_SECTION_HEADER = "# OpenSpec runtime state (never commit)"
 
+# Issue #325: Der Adversary-Dialog muss in den PR, sonst sieht ihn das CI-Gate
+# nie. Ein ignoriertes Verzeichnis oeffnet Git fuer eine Datei-Negation nicht —
+# deshalb erst die Unterordner wieder oeffnen, deren Inhalt erneut ignorieren
+# und nur den Dialog ausnehmen. Nur noetig, wenn `docs/artifacts` ignoriert ist.
+GITIGNORE_DIALOG_RULES = [
+    "!docs/artifacts/*/",
+    "docs/artifacts/*/*",
+    "!docs/artifacts/*/adversary-dialog.md",
+]
+GITIGNORE_DIALOG_HEADER = "# OpenSpec: Adversary-Nachweis versionieren (CI-Gate, #325)"
+_ARTIFACTS_IGNORE_LINES = {"docs/artifacts", "docs/artifacts/", "docs/artifacts/*",
+                           "/docs/artifacts", "/docs/artifacts/", "/docs/artifacts/*"}
+# Verzeichnisformen: blockieren jede Negation darunter, werden umgeschrieben.
+_ARTIFACTS_DIR_IGNORE_LINES = {"docs/artifacts", "docs/artifacts/",
+                               "/docs/artifacts", "/docs/artifacts/"}
+
 # Von Claude Code in Hook-Kommandos ersetzt: Projekt-Root, in dem die Sitzung
 # gestartet ist. Einzige verlaessliche Verankerung fuer Hook-Pfade — Hooks
 # laufen im aktuellen Arbeitsverzeichnis, nicht im Projekt-Root (Issue #165).
@@ -150,6 +166,7 @@ def ensure_gitignore_entries(project_path: Path) -> None:
 
     missing = [e for e in GITIGNORE_RUNTIME_ENTRIES if e not in present]
     if not missing:
+        _ensure_dialog_rules(gitignore)
         return
 
     parts = []
@@ -165,6 +182,47 @@ def ensure_gitignore_entries(project_path: Path) -> None:
         f.write("".join(parts))
 
     print(f"  Updated: .gitignore ({len(missing)} Eintrag/Eintraege ergaenzt)")
+    _ensure_dialog_rules(gitignore)
+
+
+def _flatten_dir_ignore(gitignore: Path) -> str:
+    """Verzeichnisform `docs/artifacts[/]` in `docs/artifacts/*` umschreiben (#325).
+
+    Ein ignoriertes Verzeichnis laesst sich per Negation nicht wieder oeffnen;
+    `docs/artifacts/*` ignoriert dieselben Dateien, laesst aber den Ordner
+    selbst offen, sodass die Dreierregel wirkt. Liefert den (neuen) Text.
+    """
+    text = gitignore.read_text() if gitignore.exists() else ""
+    lines = text.splitlines(keepends=True)
+    changed = False
+    for i, line in enumerate(lines):
+        if line.strip() in _ARTIFACTS_DIR_IGNORE_LINES:
+            ending = line[len(line.rstrip("\r\n")):]
+            lines[i] = "docs/artifacts/*" + ending
+            changed = True
+    if changed:
+        text = "".join(lines)
+        gitignore.write_text(text)
+    return text
+
+
+def _ensure_dialog_rules(gitignore: Path) -> None:
+    """Dreierregel fuer den Adversary-Dialog idempotent anhaengen (#325).
+
+    Nur wenn `docs/artifacts` ignoriert wird — sonst ist der Dialog ohnehin
+    versionierbar, und die Regel wuerde andere Artefakte neu ausschliessen.
+    """
+    text = _flatten_dir_ignore(gitignore)
+    present = {line.strip() for line in text.splitlines()}
+    if not present & _ARTIFACTS_IGNORE_LINES:
+        return
+    missing = [r for r in GITIGNORE_DIALOG_RULES if r not in present]
+    if not missing:
+        return
+    lead = ("\n" if text and not text.endswith("\n") else "") + ("\n" if text else "")
+    with open(gitignore, "a") as f:
+        f.write(lead + GITIGNORE_DIALOG_HEADER + "\n" + "".join(r + "\n" for r in missing))
+    print(f"  Updated: .gitignore (Adversary-Dialog versionierbar, {len(missing)} Regel(n))")
 
 
 def create_directory_structure(project_path: Path):
@@ -416,34 +474,41 @@ def copy_core_components(project_path: Path, manifest: "dict | None" = None):
 
 
 def install_ci_gate(project_path: Path, force: bool = False):
-    """Installiere das serverseitige Spec-Gate (Script + GitHub-Action-Vorlage).
+    """Installiere die serverseitigen Gates (Scripts + GitHub-Action-Vorlagen).
 
-    Die lokalen Hooks sind abschaltbar; dieses Gate prueft dieselben Regeln noch
-    einmal auf dem Server, wo niemand sie umschreiben kann. Die Action-Vorlage
-    wird NIE ueberschrieben — die CI eines Projekts gehoert dem Projekt.
+    Die lokalen Hooks sind abschaltbar; diese Gates pruefen dieselben Regeln noch
+    einmal auf dem Server, wo niemand sie umschreiben kann: Spec-Gate und
+    Adversary-Gate (#325). Die Action-Vorlagen werden NIE ueberschrieben — die
+    CI eines Projekts gehoert dem Projekt.
     """
     script_src = SCRIPTS_DIR / "ci_spec_gate.py"
     if not script_src.exists():
         return
     scripts_dst = project_path / ".claude" / "scripts"
     scripts_dst.mkdir(parents=True, exist_ok=True)
-    shutil.copy(script_src, scripts_dst / script_src.name)
-    print(f"  Copied CI gate: .claude/scripts/{script_src.name}")
-    ship_src = SCRIPTS_DIR / "ship.py"
-    if ship_src.exists():
-        shutil.copy(ship_src, scripts_dst / ship_src.name)
-        print(f"  Copied ship tool: .claude/scripts/{ship_src.name}")
+    for name, label in (("ci_spec_gate.py", "CI gate"), ("ci_adversary_gate.py", "CI gate"),
+                        ("ship.py", "ship tool")):
+        src = SCRIPTS_DIR / name
+        if src.exists():
+            shutil.copy(src, scripts_dst / name)
+            print(f"  Copied {label}: .claude/scripts/{name}")
+    for template, target in (("ci_spec_gate.yml", "spec-gate.yml"),
+                             ("ci_adversary_gate.yml", "adversary-gate.yml")):
+        _install_workflow_template(project_path, template, target, force)
 
-    workflow_src = TEMPLATES_DIR / "ci_spec_gate.yml"
-    workflow_dst = project_path / ".github" / "workflows" / "spec-gate.yml"
+
+def _install_workflow_template(project_path: Path, template: str, target: str,
+                               force: bool) -> None:
+    workflow_src = TEMPLATES_DIR / template
+    workflow_dst = project_path / ".github" / "workflows" / target
     if not workflow_src.exists():
         return
     if workflow_dst.exists() and not force:
-        print("  Skipped: .github/workflows/spec-gate.yml (existiert bereits)")
+        print(f"  Skipped: .github/workflows/{target} (existiert bereits)")
         return
     workflow_dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(workflow_src, workflow_dst)
-    print("  Created: .github/workflows/spec-gate.yml")
+    print(f"  Created: .github/workflows/{target}")
 
 
 def install_module(project_path: Path, module_name: str, manifest: "dict | None" = None,
