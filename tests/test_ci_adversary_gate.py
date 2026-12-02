@@ -733,6 +733,9 @@ def test_ship_stages_dialog(tmp_path):
 
         env = _project_env(proj)
         env["PATH"] = str(bindir)
+        # CI-Runner haben keine globale Git-Identitaet; ship.py committet den Dialog selbst.
+        env.update({"GIT_AUTHOR_NAME": "T", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+                    "GIT_COMMITTER_NAME": "T", "GIT_COMMITTER_EMAIL": "t@example.invalid"})
         r = subprocess.run([sys.executable, str(SHIP), "--no-wait"], cwd=str(proj),
                            capture_output=True, text=True, env=env, timeout=120)
 
