@@ -2291,8 +2291,8 @@ def workflow_issue_number(data) -> "str | None":
             return str(value)
         if isinstance(value, str):
             digits = value[1:] if value.startswith("#") else value
-            if _ISSUE_DIGITS_RE.fullmatch(digits):
-                return digits
+            if _ISSUE_DIGITS_RE.fullmatch(digits) and int(digits) > 0:
+                return str(int(digits))  # #514 F001: "0" ungueltig, "007" -> "7"
         return issue_number_from_name(data.get("name"))
     except Exception:
         return None

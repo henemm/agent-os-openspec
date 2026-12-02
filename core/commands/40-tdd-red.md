@@ -26,6 +26,8 @@ python3 .claude/hooks/workflow.py phase phase5_tdd_red
 
 ### 2. Write Tests Based on Spec
 
+Tests schon grün? Kein Fake-RED: `workflow.py phase-skip phase5_tdd_red "<Grund>" --evidence <Log>`.
+
 Je Anforderung aus dem Test Plan ein Test (GIVEN/WHEN/THEN), der am fehlenden Feature scheitert.
 
 ### 3. Run Tests - MUST BE RED, Capture REAL Artifacts
@@ -54,8 +56,7 @@ Gleich nach dem Registrieren (Fußzeile nennt dann schon `/50-implement`):
 python3 .claude/hooks/workflow.py mark-red "<kurzes Ergebnis, z. B. 3 tests failed>"
 ```
 
-**Checkliste:** Tests für alle Anforderungen, alle ausgeführt und RED, mind. 1 echtes, nicht leeres Artefakt mit
-Beschreibung und Fehlerbeleg registriert, `mark-red` ausgeführt.
+**Checkliste:** alle Anforderungen getestet und RED, echtes Artefakt mit Fehlerbeleg registriert, `mark-red` ausgeführt.
 
 ## Next Step
 

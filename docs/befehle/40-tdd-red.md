@@ -111,6 +111,18 @@ Diese Kette gilt unabhängig vom Autonomie-Modus — auch bei `AUTONOMY=auto` is
 
 Ein Schritt mit 200k Token Kontext kostet etwa das Fünffache eines Schritts mit 40k. Bei `CONTEXT_STOP=off` (auch mit `CONTEXT_REASON=AUTO_NO_CLEAR`: Auto-Modus, niemand tippt `/clear`, Nachschlagen an Teilagenten abgeben, Claude Code komprimiert automatisch) oder `CONTEXT_TOKENS=unknown`: Kette unverändert selbst fortsetzen (#658).
 
+## Tests schon grün: benannter Phase-Skip (#514)
+
+Sind die Tests der Spec schon grün (z. B. weil der Hauptzweig die Umsetzung schon enthält; `workflow.py reconcile` zeigt den Abgleich), wird kein RED vorgetäuscht. Stattdessen den Testlauf als Beleg sichern und benannt springen:
+
+```bash
+pytest tests/ -v > docs/artifacts/[workflow]/test-green-output.txt 2>&1
+python3 .claude/hooks/workflow.py phase-skip phase5_tdd_red "<Grund, mind. 10 Zeichen>" \
+    --evidence docs/artifacts/[workflow]/test-green-output.txt
+```
+
+Nur bei Feature-Workflows aus phase4/phase5. Der Beleg muss im Projekt liegen, `N passed` oder eine `OK`-Zeile enthalten und kein failed/error; Grund, Beleg und sha256 landen im State und im Execution-Log. Die Prüfung ist eine heuristische Hürde, kein Beweis. Code-Edits in phase6 bleiben ohne echtes RED gesperrt.
+
 ## Common Mistakes
 
 ❌ **Tests that pass** → Test is worthless, proves nothing

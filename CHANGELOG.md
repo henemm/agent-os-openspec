@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.31.0] - 2026-12-02
+
+### Added — Benannter Phase-Skip, Abgleich mit dem Hauptzweig, Ausweg im Footer-Gate (#514)
+- `workflow.py phase-skip phase5_tdd_red "<Grund>" --evidence <pfad>`: springt bei schon grünen Tests über die RED-Phase nach `phase6_implement`, statt RED vorzutäuschen. Nur für Feature-Workflows aus `phase4_approved`/`phase5_tdd_red`; Grund Pflicht (mind. 10 Zeichen); Beleg-Datei im Projekt (kein Pfad oder Symlink nach außen) mit `N passed` oder `OK`-Zeile und ohne `failed`/`error`. Eintrag in `phase_skips` mit sha256 des Belegs, Wechsel mit `trigger=phase-skip`; `red_test_done` bleibt ungesetzt. Freigabe-, ADR- und Briefing-Gates gelten weiter. Die Beleg-Prüfung ist eine heuristische Hürde, kein Beweis.
+- `_validate_transition` akzeptiert für phase6 und später einen Skip-Eintrag mit unveränderter Beleg-Datei als dritte Alternative zum RED-Nachweis. `edit_gate.py` und `tdd_enforcement.py` bleiben unverändert: Code-Edits in phase6 brauchen weiter echtes RED.
+- `workflow.py reconcile [--apply]`: Abgleich State gegen Wirklichkeit als `KEY=VALUE` (`SPEC_IN_MAIN`, `PR_MERGED`, `TESTS_GREEN`, `MAIN_AHEAD`, `SUGGEST_PHASE`, `SUGGEST_STEP`), fail-open (`unbekannt`), git 5 s / gh 10 s Timeout, nur im CLI. `--apply` schreibt nur `step_override` und `reconcile_result`, nie die Phase.
+- `step_override` (`{step, phase}`) wirkt in `next_step()` und damit in Footer-Gate, Statuszeile, Plan und Endstand; gilt nur in seiner Phase und nur für Workflow-Befehle, verfällt bei jedem Phasenwechsel. `phase_skips`, `step_override`, `reconcile_result` sind per `set-field` gesperrt.
+- Statuszeile: Hinweis „Hauptzweig läuft der Phase voraus — `workflow.py reconcile` prüfen.“ nur aus dem gespeicherten `reconcile_result`, ohne git/gh pro Prompt.
+- Execution-Log: neuer Block `phase_skips` (Phase, Grund, Beleg, Zeitpunkt).
+- `/40-tdd-red`: Vorprüfung „Tests schon grün?“ mit Verweis auf `phase-skip`.
+
+### Fixed — Issue-Nummer 0 und `--issue` ohne Wert (#514, Restbefunde aus #513)
+- `hook_utils.workflow_issue_number`: Ziffern-String nur bei Wert > 0, normalisiert (`"007"` → `7`); `"0"`/`"#0"` fallen auf die Namensregel zurück.
+- `workflow.py start`: `--issue 0` (auch `#0`, `000`), `--issue` ohne Wert und doppeltes `--issue` enden mit Exit 1, ohne Workflow anzulegen.
+- Tests: `tests/test_phase_skip_514.py`, `tests/test_reconcile_514.py`, `tests/test_step_override_514.py`, `tests/test_issue_input_514.py`.
+
 ## [4.30.0] - 2026-12-02
 
 ### Added — CI-Gate für den gestempelten Adversary-Nachweis (#325)

@@ -42,6 +42,8 @@ $WF phase phase5_tdd_red
 
 ### 2. Write Tests Based on Spec
 
+Tests schon grün? Kein Fake-RED: `workflow.py phase-skip phase5_tdd_red "<Grund>" --evidence <Log>`.
+
 Je Anforderung aus dem Test Plan ein Test (GIVEN/WHEN/THEN), der am fehlenden Feature scheitert.
 
 ### 3. Run Tests - MUST BE RED, Capture REAL Artifacts
@@ -70,8 +72,7 @@ Gleich nach dem Registrieren (Fußzeile nennt dann schon `/50-implement`):
 $WF mark-red "<kurzes Ergebnis, z. B. 3 tests failed>"
 ```
 
-**Checkliste:** Tests für alle Anforderungen, alle ausgeführt und RED, mind. 1 echtes, nicht leeres Artefakt mit
-Beschreibung und Fehlerbeleg registriert, `mark-red` ausgeführt.
+**Checkliste:** alle Anforderungen getestet und RED, echtes Artefakt mit Fehlerbeleg registriert, `mark-red` ausgeführt.
 
 ## Next Step
 
@@ -150,7 +151,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /40-tdd-red · agent-os-openspec 4.30.0
+⚙ /40-tdd-red · agent-os-openspec 4.31.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

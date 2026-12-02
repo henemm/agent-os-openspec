@@ -175,6 +175,9 @@ NEXT_STEP = {
     "phase8_complete": None,
 }
 
+# Erlaubte Schritte fuer `step_override` (#514): nur Workflow-Befehle.
+_OVERRIDE_STEPS = frozenset(s for s in NEXT_STEP.values() if s) | {"/99-reset"}
+
 STATUS_NOTE_PREFIX = "[agent-os-openspec]"
 
 # Phasen, in denen `no-build` erlaubt ist und next_step() den Marker auswertet (#424).
@@ -304,6 +307,9 @@ def next_step(data: dict) -> "str | None":
     phase = data.get("current_phase")
     if not isinstance(phase, str) or phase not in NEXT_STEP:
         return None
+    override = _valid_step_override(data, phase)
+    if override:
+        return override  # #514: von `reconcile --apply` gesetzt, gilt bis zum Wechsel
     if phase in _NO_BUILD_PHASES and data.get("no_build_reason"):
         return "/99-reset"  # PO-Entscheidung "nichts bauen" (#424)
     if phase == "phase3_spec" and data.get("spec_file") and not data.get("spec_rework"):
@@ -318,6 +324,15 @@ def next_step(data: dict) -> "str | None":
     if phase == "phase4_approved" and data.get("workflow_type") == "feature-fast":
         return "/50-implement"  # Fast Track ohne RED-Schritt (#688)
     return NEXT_STEP[phase]
+
+
+def _valid_step_override(data: dict, phase: str) -> "str | None":
+    """`step_override` (#514), nur bei passender Phase und erlaubtem Befehl, sonst None."""
+    override = data.get("step_override")
+    if not isinstance(override, dict) or override.get("phase") != phase:
+        return None
+    step = override.get("step")
+    return step if isinstance(step, str) and step in _OVERRIDE_STEPS else None
 
 
 def issue_number(workflow_name: str) -> "str | None":
@@ -1542,7 +1557,7 @@ def _status_note_base(data: dict) -> "str | None":
             "AUTO_APPROVE=human, entscheidet der PO per Freigabe-Stichwort.\n"
             "„fertig“/„abgeschlossen“/„erledigt“ gilt für den Workflow erst ab "
             "phase8_complete."
-        )
+        ) + _reconcile_hint(data, phase)
     return (
         f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
         f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
@@ -1554,7 +1569,19 @@ def _status_note_base(data: dict) -> "str | None":
         "Marker-Zeilen entfallen nie.\n"
         "Emoji-Zeilen nur wie vorgeschrieben, keine eigene „ℹ️ Status“-Zeile.\n"
         "Workflow „fertig“/„abgeschlossen“/„erledigt“ erst ab phase8_complete."
-    )
+    ) + _reconcile_hint(data, phase)
+
+
+RECONCILE_HINT = "Hauptzweig läuft der Phase voraus — `workflow.py reconcile` prüfen."
+
+
+def _reconcile_hint(data: dict, phase: str) -> str:
+    """Hinweiszeile aus dem gespeicherten `reconcile_result` (#514), kein git/gh."""
+    result = data.get("reconcile_result")
+    if isinstance(result, dict) and result.get("main_ahead") is True \
+            and result.get("phase") == phase:
+        return "\n" + RECONCILE_HINT
+    return ""
 
 
 # Phases where user keywords ("approved", "go", "deployed") are expected.
@@ -2495,6 +2522,7 @@ def record_transition(data: dict, target: str, trigger: str = "command") -> list
     _log_phase_transition(data, target)
     data.pop("waiting_on", None)  # #550: kein veralteter Wartezustand nach dem Wechsel
     data.pop("handoff_same", None)  # #700: Doppelstart-Vermerk gilt nur bis zum naechsten Wechsel
+    data.pop("step_override", None)  # #514: Override gilt nur in seiner Phase
     if target in PHASES and PHASES.index(target) >= PHASES.index("phase4_approved"):
         # #647: Freigabe auf jedem Weg (cmd_phase, phase_listener, Auto) beendet die
         # Nacharbeit; ein Ruecksprung setzt das Flag vorher und zielt unter phase4.
@@ -3181,7 +3209,7 @@ def _validate_transition(data: dict, target: str) -> str | None:
         red_artifacts = [a for a in data.get("test_artifacts", [])
                         if a.get("phase") == "phase5_tdd_red"]
         if (not red_artifacts and not data.get("red_test_done")
-                and not data.get("ui_test_red_done")):
+                and not data.get("ui_test_red_done") and not _skip_evidence_intact(data)):
             return "No RED test artifacts — run /tdd-red first"
 
     # Phase 7 war der einzige Vorwaertswechsel ohne eigene Pruefung: Verdict und
@@ -3518,7 +3546,11 @@ def cmd_start(args: list[str]) -> None:
         if args[i] == "--type" and i + 1 < len(args):
             workflow_type = args[i + 1]
             i += 2
-        elif args[i] == "--issue" and i + 1 < len(args):
+        elif args[i] == "--issue":
+            if i + 1 >= len(args) or issue_arg is not None:  # #514 F002
+                print("BLOCKED: --issue braucht genau eine Nummer (fehlt oder doppelt).\n"
+                      + START_USAGE, file=sys.stderr)
+                sys.exit(1)
             issue_arg = args[i + 1]
             i += 2
         elif args[i] == "--score":
@@ -3532,10 +3564,11 @@ def cmd_start(args: list[str]) -> None:
         sys.exit(1)
     if issue_arg is not None:
         issue_arg = issue_arg[1:] if issue_arg.startswith("#") else issue_arg
-        if not _re.fullmatch(r"[0-9]+", issue_arg):
+        if not _re.fullmatch(r"[0-9]+", issue_arg) or int(issue_arg) <= 0:
             print(f"Ungueltige Issue-Nummer fuer --issue: {issue_arg!r} (nur Ziffern, "
-                  "optional mit fuehrendem #).", file=sys.stderr)
+                  "groesser 0, optional mit fuehrendem #).", file=sys.stderr)
             sys.exit(1)
+        issue_arg = str(int(issue_arg))  # #514 F001: "007" -> "7"
     if workflow_type == "bug":
         print("Typ `bug` wurde entfernt (#333). Fehler laufen über /00-intake; "
               "Kleinkram über `--type feature-fast`.", file=sys.stderr)
@@ -4071,6 +4104,9 @@ _SET_FIELD_PROTECTED = {
     "approvals": "wird nur von workflow.record_approval(...) gefuehrt (#469)",
     "po_briefing_history": "wird von workflow.py phase / set-briefing gefuehrt (#647)",
     "spec_rework": "wird von workflow.py phase / set-briefing gefuehrt (#647)",
+    "phase_skips": "workflow.py phase-skip phase5_tdd_red \"<Grund>\" --evidence <pfad> (#514)",
+    "step_override": "workflow.py reconcile --apply (#514)",
+    "reconcile_result": "workflow.py reconcile --apply (#514)",
 }
 
 # Nach der Freigabe nur noch mit Override-Token des Users per set-field (#379).
@@ -4376,6 +4412,265 @@ def cmd_mark_ui_red(args: list[str]) -> None:
     print(f"RED UI test marked done: {result}")
 
 
+# --- Benannter Phase-Skip und Abgleich (Issue #514) -------------------------
+# `phase-skip` springt ueber phase5_tdd_red, wenn die Tests der Spec schon gruen
+# sind. Die Beleg-Pruefung ist eine heuristische Huerde, kein Beweis; jeder Skip
+# steht mit Grund, Beleg und sha256 im State und im Execution-Log.
+
+SKIP_PHASE = "phase5_tdd_red"
+SKIP_FROM_PHASES = ("phase4_approved", "phase5_tdd_red")
+SKIP_MIN_REASON = 10
+PHASE_SKIP_USAGE = ('Usage: workflow.py phase-skip phase5_tdd_red "<Grund>" '
+                    "--evidence <pfad>")
+_SKIP_PASSED_RE = _re.compile(r"\b\d+ passed\b")
+_SKIP_OK_RE = _re.compile(r"^OK", _re.M)
+_SKIP_RED_RE = _re.compile(r"failed|error", _re.I)
+
+
+def _file_sha256(path: Path) -> "str | None":
+    try:
+        return _hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+def _green_text_problem(text: str) -> "str | None":
+    """Inhalt eines Gruen-Belegs pruefen (#514): None, wenn er als gruen gilt."""
+    if not (_SKIP_PASSED_RE.search(text) or _SKIP_OK_RE.search(text)):
+        return "Beleg enthaelt weder `N passed` noch eine `OK`-Zeile"
+    if _SKIP_RED_RE.search(text):
+        return "Beleg enthaelt failed/error"
+    return None
+
+
+def _skip_evidence_intact(data: dict) -> bool:
+    """Skip-Eintrag fuer phase5_tdd_red mit unveraenderter Beleg-Datei? (#514)"""
+    for entry in data.get("phase_skips") or []:
+        if not isinstance(entry, dict) or entry.get("phase") != SKIP_PHASE:
+            continue
+        rel, sha = entry.get("evidence"), entry.get("evidence_sha256")
+        if not (isinstance(rel, str) and rel and isinstance(sha, str) and sha):
+            continue
+        path = _green_artifact_file(rel)
+        if path is not None and _file_sha256(path) == sha:
+            return True
+    return False
+
+
+def _phase_skip_args(args: list[str]) -> "tuple[str, str, str | None]":
+    """(Zielphase, Grund, Beleg-Pfad) aus den Argumenten; Exit 1 bei Formfehlern."""
+    evidence, positional, i = None, [], 0
+    while i < len(args):
+        if args[i] == "--evidence":
+            if i + 1 >= len(args) or evidence is not None:
+                print(f"BLOCKED: --evidence braucht genau einen Pfad.\n{PHASE_SKIP_USAGE}",
+                      file=sys.stderr)
+                sys.exit(1)
+            evidence = args[i + 1]
+            i += 2
+        else:
+            positional.append(args[i])
+            i += 1
+    if not positional:
+        print(PHASE_SKIP_USAGE, file=sys.stderr)
+        sys.exit(1)
+    return positional[0], " ".join(positional[1:]).strip(), evidence
+
+
+def _phase_skip_problem(data: dict, target: str, reason: str) -> "str | None":
+    """Zulaessigkeit des Skips (#514): Phase, Ausgangsphase, Typ, Grund."""
+    if target != SKIP_PHASE:
+        return f"phase-skip gilt nur fuer {SKIP_PHASE}, nicht fuer {target!r}"
+    current = data.get("current_phase")
+    if current not in SKIP_FROM_PHASES:
+        return f"phase-skip nur aus {' / '.join(SKIP_FROM_PHASES)}, nicht aus {current}"
+    wf_type = data.get("workflow_type") or "feature"
+    if wf_type != "feature":
+        return f"phase-skip nur fuer Feature-Workflows, nicht fuer {wf_type!r}"
+    if not reason:
+        return "Grund fehlt — der Skip braucht eine Begruendung"
+    if len(reason) < SKIP_MIN_REASON:
+        return f"Grund zu kurz (mindestens {SKIP_MIN_REASON} Zeichen)"
+    return None
+
+
+def _skip_evidence_check(rel: "str | None") -> "tuple[str | None, str | None]":
+    """(sha256, None) fuer einen gueltigen Beleg, sonst (None, Fehlertext)."""
+    if not rel:
+        return None, "--evidence <pfad> fehlt"
+    path = _green_artifact_file(rel)
+    if path is None:
+        return None, (f"Beleg {rel!r} fehlt, ist keine regulaere Datei "
+                      "oder liegt ausserhalb des Projekts")
+    try:
+        text = path.read_text(errors="replace")
+    except OSError as exc:
+        return None, f"Beleg nicht lesbar ({exc})"
+    problem = _green_text_problem(text)
+    if problem:
+        return None, problem
+    return _file_sha256(path), None
+
+
+def cmd_phase_skip(args: list[str]) -> None:
+    """Benannter Sprung ueber phase5_tdd_red mit Grund und Beleg (#514).
+
+    Setzt `red_test_done` nicht; Code-Edits in phase6 brauchen weiter echtes RED.
+    Die uebrigen Vorwaerts-Gates (Freigabe, ADR, Briefing) prueft
+    `_validate_transition` wie beim normalen Wechsel.
+    """
+    target, reason, rel = _phase_skip_args(args)
+    data, name = _read_active()
+    error = _phase_skip_problem(data, target, reason)
+    sha = None
+    if not error:
+        sha, error = _skip_evidence_check(rel)
+    entry = {"phase": SKIP_PHASE, "reason": reason, "evidence": rel,
+             "evidence_sha256": sha, "at": datetime.now().isoformat()}
+    if not error:
+        probe = dict(data, phase_skips=list(data.get("phase_skips") or []) + [entry])
+        error = _validate_transition(probe, "phase6_implement")
+    if error:
+        print(f"BLOCKED: {error}", file=sys.stderr)
+        sys.exit(1)
+    data.setdefault("phase_skips", []).append(entry)
+    exceeded = record_transition(data, "phase6_implement", "phase-skip")
+    data["current_phase"] = "phase6_implement"
+    _save_active(data)
+    _spawn_claim_sync(name, data)
+    print(f"Phase {SKIP_PHASE} uebersprungen (Grund: {reason}; Beleg: {rel}).")
+    print("Set phase to: phase6_implement")
+    _print_budget_question(exceeded)
+
+
+def _phase_skips_log_lines(data: dict) -> "list[str]":
+    """Block `phase_skips` fuer das Execution-Log (#514)."""
+    skips = [e for e in data.get("phase_skips") or [] if isinstance(e, dict)]
+    if not skips:
+        return ["phase_skips: []"]
+    lines = ["phase_skips:"]
+    for entry in skips:
+        lines.append(f"  - phase: {json.dumps(str(entry.get('phase', '')), ensure_ascii=False)}")
+        for key in ("reason", "evidence", "at"):
+            value = json.dumps(str(entry.get(key, "")), ensure_ascii=False)
+            lines.append(f"    {key}: {value}")
+    return lines
+
+
+# Abgleich State gegen Wirklichkeit (#514): fail-open, nur im CLI, nie pro Prompt.
+RECONCILE_GIT_TIMEOUT = 5
+RECONCILE_GH_TIMEOUT = 10
+_RECONCILE_UNKNOWN = "unbekannt"
+# Laeuft der Hauptzweig voraus, ist in diesen Phasen /50-implement der Schritt.
+_RECONCILE_AHEAD_FROM = ("phase4_approved", "phase5_tdd_red")
+
+
+def _reconcile_spec_in_main(root: Path, spec_file) -> str:
+    """Spec in origin/main? `ja`/`nein`/`unbekannt` (git, Timeout 5 s)."""
+    import subprocess
+    if not isinstance(spec_file, str) or not spec_file:
+        return _RECONCILE_UNKNOWN
+    base = ["git", "-C", str(root)]
+    try:
+        ref = subprocess.run(base + ["rev-parse", "--verify", "-q", "origin/main"],
+                             capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                             timeout=RECONCILE_GIT_TIMEOUT)
+        if ref.returncode != 0:
+            return _RECONCILE_UNKNOWN
+        res = subprocess.run(base + ["cat-file", "-e", f"origin/main:{spec_file}"],
+                             capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                             timeout=RECONCILE_GIT_TIMEOUT)
+    except Exception:
+        return _RECONCILE_UNKNOWN
+    return "ja" if res.returncode == 0 else "nein"
+
+
+def _reconcile_pr_merged(root: Path, issue: "str | None") -> str:
+    """Gemergter PR zur Issue-Nummer? `ja`/`nein`/`unbekannt` (gh, Timeout 10 s)."""
+    import subprocess
+    if not issue:
+        return _RECONCILE_UNKNOWN
+    try:
+        res = subprocess.run(
+            ["gh", "pr", "list", "--search", str(issue), "--state", "merged",
+             "--json", "number,title,body", "--limit", "30"],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL,
+            timeout=RECONCILE_GH_TIMEOUT, cwd=str(root))
+        if res.returncode != 0:
+            return _RECONCILE_UNKNOWN
+        prs = json.loads(res.stdout or "[]")
+    except Exception:
+        return _RECONCILE_UNKNOWN
+    if not isinstance(prs, list):
+        return _RECONCILE_UNKNOWN
+    ref = _re.compile(rf"#{_re.escape(str(issue))}(?!\d)")
+    hit = any(isinstance(p, dict) and ref.search(f"{p.get('title') or ''}\n{p.get('body') or ''}")
+              for p in prs)
+    return "ja" if hit else "nein"
+
+
+def _reconcile_tests_green(data: dict) -> str:
+    """Tests gruen nur aus vorhandenen Belegen (Skip, test_output-Artefakt); fuehrt nichts aus."""
+    if _skip_evidence_intact(data):
+        return "ja"
+    for art in data.get("test_artifacts") or []:
+        if not (isinstance(art, dict) and art.get("type") == "test_output"
+                and art.get("phase") in ("phase6_implement", "phase7_validate")):
+            continue
+        path = _green_artifact_file(str(art.get("path") or ""))
+        try:
+            if path is not None and _green_text_problem(path.read_text(errors="replace")) is None:
+                return "ja"
+        except OSError:
+            continue
+    return _RECONCILE_UNKNOWN
+
+
+def reconcile_result(data: dict) -> dict:
+    """Abgleich von State und Wirklichkeit mit Vorschlag (#514). Wirft nie."""
+    root = find_project_root()
+    phase = data.get("current_phase")
+    spec = _reconcile_spec_in_main(root, data.get("spec_file"))
+    pr = _reconcile_pr_merged(root, workflow_issue_number(data))
+    ahead = "ja" in (spec, pr)
+    if ahead and phase in _RECONCILE_AHEAD_FROM:
+        suggest_phase, suggest_step = "phase6_implement", "/50-implement"
+    else:
+        normal = dict(data)
+        normal.pop("step_override", None)
+        suggest_phase, suggest_step = phase, next_step(normal)
+    return {"spec_in_main": spec, "pr_merged": pr, "tests_green": _reconcile_tests_green(data),
+            "main_ahead": ahead, "phase": phase, "suggest_phase": suggest_phase,
+            "suggest_step": suggest_step, "at": datetime.now().isoformat()}
+
+
+def cmd_reconcile(args: list[str]) -> None:
+    """`workflow.py reconcile [--apply]` (#514): KEY=VALUE-Abgleich plus Vorschlag.
+
+    Ohne `--apply` bleibt der State unveraendert. `--apply` schreibt nur
+    `step_override` ({step, phase}) und `reconcile_result`, nie die Phase.
+    """
+    data, name = _read_active()
+    result = reconcile_result(data)
+    print(f"SPEC_IN_MAIN={result['spec_in_main']}")
+    print(f"PR_MERGED={result['pr_merged']}")
+    print(f"TESTS_GREEN={result['tests_green']}")
+    print(f"MAIN_AHEAD={'ja' if result['main_ahead'] else 'nein'}")
+    print(f"SUGGEST_PHASE={result['suggest_phase']}")
+    print(f"SUGGEST_STEP={result['suggest_step'] or '-'}")
+    if result["main_ahead"] and result["phase"] in _RECONCILE_AHEAD_FROM:
+        print(f'SUGGEST_NOTE=Tests schon gruen: workflow.py phase-skip {SKIP_PHASE} '
+              '"<Grund>" --evidence <pfad>')
+    if "--apply" not in args:
+        return
+    step = result["suggest_step"]
+    if isinstance(step, str) and step in _OVERRIDE_STEPS:
+        data["step_override"] = {"step": step, "phase": result["phase"]}
+    data["reconcile_result"] = result
+    _save_active(data)
+    print(f"APPLIED=ja (workflow {name}; Phase unveraendert {result['phase']})")
+
+
 def cmd_write_log(args: list[str]) -> None:
     data, name = _read_active()
     log_file = _write_execution_log(data, name, args[0] if args else "success")
@@ -4414,7 +4709,7 @@ def _write_execution_log(data: dict, name: str, outcome: str = "success") -> Pat
         "phases_completed:",
     ] + [f"  - {p}" for p in phases_completed] + [
         "phases_skipped:",
-    ] + [f"  - {p}" for p in phases_skipped] + [
+    ] + [f"  - {p}" for p in phases_skipped] + _phase_skips_log_lines(data) + [
         f"override_used: {bool(data.get('adversary_ambiguous_override'))}",
         f"tdd_red_confirmed: {bool(data.get('red_test_done') or data.get('ui_test_red_done'))}",
         f"adversary_verdict: {data.get('adversary_verdict') or 'none'}",
@@ -4487,6 +4782,7 @@ def cmd_complete(args: list[str]) -> None:
     data["current_phase"] = "phase8_complete"
     data.pop("waiting_on", None)  # #550: Phasenwechsel leert den Wartezustand
     data.pop("handoff_same", None)  # #700: Doppelstart-Vermerk gilt nur bis zum naechsten Wechsel
+    data.pop("step_override", None)  # #514: Override gilt nur in seiner Phase
     _mark_ship_open(data)  # #612
     try:  # #250 B: Messung blockiert den Abschluss nie
         final = _final_loc(data)
@@ -6621,6 +6917,8 @@ COMMANDS = {
     "mark-ui-red": cmd_mark_ui_red,
     "write-log": cmd_write_log,
     "override-ambiguous": cmd_override_ambiguous,
+    "phase-skip": cmd_phase_skip,
+    "reconcile": cmd_reconcile,
     "complete": cmd_complete,
     # Alias: der Worktree-Waechter des Harness liest "complete" als bash-Builtin
     # und blockiert die ganze Kommandozeile (gregor_zwanzig#1478).
