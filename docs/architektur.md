@@ -23,6 +23,7 @@ agent-os-openspec/
 │   │   ├── secrets_guard.py             # PreToolUse Bash+Read: blockt Zugriff auf .env/Credentials/Keys
 │   │   ├── mention_guard.py             # PreToolUse Bash: blockt nackte `@name` in gh-Texten (aus: OPENSPEC_MENTION_GUARD=0)
 │   │   ├── skill_gate.py                # PreToolUse Skill: /70-deploy nur bei deploy.autonomous (#707)
+│   │   ├── agent_spawn_gate.py          # PreToolUse Agent|Task: Adversary-Limit (nach VERIFIED/2x BROKEN gesperrt), zaehlt Agent-Starts (#578)
 │   │   ├── workflow.py                  # Workflow State CLI (isolierte JSON-Files)
 │   │   ├── qa_gate.py                   # QA-Gate: Test-Output validieren oder per --run konfigurierten Testbefehl selbst ausfuehren, Verdict setzen
 │   │   ├── adversary_dialog.py          # Adversary-Dialog: Spec-Checkliste, Tri-State-Verdict
@@ -199,7 +200,7 @@ phase6_implement → User-Freigabe ("go") → phase6b_adversary → Dialog → V
 - Mindestens 2 Dialog-Runden bei hohem Risiko, 1 Runde bei niedrigem Risiko (Early-Agreement-Skepticism bleibt; Stufe aus der Dateiliste: `adversary_dialog.py risk`, #342)
 - Strukturierte Findings mit Severity (CRITICAL/HIGH/MEDIUM/LOW) und Category
 - Tri-State Verdict: **VERIFIED** / **BROKEN** / **AMBIGUOUS**
-- Circuit Breaker: Max 3 Iterationen, dann Eskalation an User
+- Adversary-Limit (#578): nach VERIFIED keine weitere Runde; nach BROKEN höchstens eine weitere Runde, zweites BROKEN → Eskalation an den PO. Mechanisch durchgesetzt von `agent_spawn_gate.py` über `adversary_results` (geschrieben von `workflow.py set-verdict`); Zusatzrunde nur mit PO-„override“
 
 ### Hooks
 - `post_bash.py` erkennt Test-Framework-Output und vermerkt ihn nur als Hinweis `last_test_run` — es setzt kein Verdict (#253)
@@ -316,6 +317,8 @@ Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/setting
 **PreToolUse Read:** `secrets_guard.py`
 
 **PreToolUse Skill:** `skill_gate.py` — sperrt den Skill `70-deploy` ohne `deploy.autonomous: true` (fail-closed, #707); alle anderen Skills gehen durch.
+
+**PreToolUse Agent|Task:** `agent_spawn_gate.py` — sperrt einen weiteren Start des `implementation-validator`, wenn der letzte `adversary_results`-Eintrag VERIFIED ist oder zwei BROKEN vorliegen (Exit 2, Eskalation an den PO, Zusatzrunde nur mit PO-„override“); zählt jeden nicht gesperrten Start (`agent_spawns`, `adversary_spawns`). Fail-open bei jedem Fehler (#578).
 
 **PostToolUse Bash:** `post_bash.py` → [module hooks]
   Intern: Test-Output-Detection → `last_test_run` (Hinweis, kein Verdict)
@@ -449,6 +452,7 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `core/hooks/secrets_guard.py` | PreToolUse Bash+Read: blockt Zugriff auf .env/Credentials/Keys |
 | `core/hooks/secret_egress_guard.py` | PreToolUse (alle Tools): blockt ausgeschriebene .env-WERTE im Tool-Input; bei Bash zusaetzlich Umleitungsziele ausserhalb der Sicherheitszone (Projekt, `extra_allowed_write_dirs`, eigenes Sitzungs-Scratchpad) |
 | `core/hooks/skill_gate.py` | PreToolUse Skill: blockt Claudes Selbstaufruf von `70-deploy` ohne `deploy.autonomous: true` (#707) |
+| `core/hooks/agent_spawn_gate.py` | PreToolUse Agent\|Task: Adversary-Limit (kein Prüf-Agent nach VERIFIED oder zwei BROKEN, außer PO-„override“), zählt Agent-Starts (#578) |
 | `core/hooks/workflow.py` | Workflow State CLI (isolierte JSON-Files pro Workflow) |
 | `core/hooks/qa_gate.py` | QA-Gate: Test-Output validieren oder per `--run` den konfigurierten Testbefehl (`qa_gate.test_command`) selbst ausfuehren, Verdict setzen |
 | `core/hooks/override_token.py` | Shared Override-Token Management (TTL, Multi-WF) |

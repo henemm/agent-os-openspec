@@ -25,3 +25,4 @@ PY
    Ohne Argument: `retro-list` kurz zeigen, dann ohne Nachfrage `python3 .claude/hooks/workflow.py retro`.
 2. `python3 .claude/hooks/workflow.py retro <name>`
 3. PO-Zusammenfassung in einfacher Sprache (2–4 Sätze): Gesamtdauer, Qualitätsprobleme (Fix-Loops, Override, fehlendes TDD), langsamste Phase und warum, was gut lief. Kein Fachjargon, keine Dateinamen.
+4. Kennzahl „Agenten je Workflow, Adversary-Läufe“ (#578): `agent_spawns`, `adversary_spawns`, `adversary_results`; mehr Läufe als Ergebnisse = abgebrochen.

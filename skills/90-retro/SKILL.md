@@ -41,6 +41,7 @@ PY
    Ohne Argument: `retro-list` kurz zeigen, dann ohne Nachfrage `$WF retro`.
 2. `$WF retro <name>`
 3. PO-Zusammenfassung in einfacher Sprache (2–4 Sätze): Gesamtdauer, Qualitätsprobleme (Fix-Loops, Override, fehlendes TDD), langsamste Phase und warum, was gut lief. Kein Fachjargon, keine Dateinamen.
+4. Kennzahl „Agenten je Workflow, Adversary-Läufe“ (#578): `agent_spawns`, `adversary_spawns`, `adversary_results`; mehr Läufe als Ergebnisse = abgebrochen.
 
 ## Versions-Marker (Pflicht)
 
@@ -48,7 +49,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /90-retro · agent-os-openspec 4.31.1
+⚙ /90-retro · agent-os-openspec 4.32.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

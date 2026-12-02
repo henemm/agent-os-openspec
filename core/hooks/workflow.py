@@ -2332,6 +2332,10 @@ def _new_workflow(name: str) -> dict:
         "fix_loop_iterations": 0,
         "phase_log": [],
         "approvals": [],
+        # Adversary-Limit (#578): Ergebnisse je Gegenpruefung, Zaehler der Agent-Starts
+        "adversary_results": [],
+        "agent_spawns": 0,
+        "adversary_spawns": 0,
     }
 
 
@@ -4111,6 +4115,9 @@ _SET_FIELD_PROTECTED = {
     "phase_skips": "workflow.py phase-skip phase5_tdd_red \"<Grund>\" --evidence <pfad> (#514)",
     "step_override": "workflow.py reconcile --apply (#514)",
     "reconcile_result": "workflow.py reconcile --apply (#514)",
+    "adversary_results": "qa_gate.py (VERIFIED/AMBIGUOUS/BROKEN) bzw. workflow.py set-verdict BROKEN --source validate (#578)",
+    "agent_spawns": "wird von agent_spawn_gate per workflow.py record-spawn gezaehlt (#578)",
+    "adversary_spawns": "wird von agent_spawn_gate per workflow.py record-spawn --adversary gezaehlt (#578)",
 }
 
 # Nach der Freigabe nur noch mit Override-Token des Users per set-field (#379).
@@ -4213,6 +4220,88 @@ def cmd_set_field(args: list[str]) -> None:
     data[key] = value
     _save_active(data)
     print(f"Set {key} = {value} on workflow {name}")
+
+
+def record_verdict(verdict: str, source: str, append: bool = True) -> str:
+    """Adversary-Verdict im aktiven Workflow setzen (#578, intern).
+
+    Setzt `adversary_verdict`; mit `append=True` haengt es zugleich
+    `{at, verdict, source}` an `adversary_results` an — ein Schreibvorgang.
+    Die Liste ist die Wahrheitsquelle fuer das Adversary-Limit in
+    agent_spawn_gate.py. Bewusst KEIN CLI-Unterbefehl: VERIFIED/AMBIGUOUS
+    schreibt nur qa_gate per Import (#578 F001). Gibt den Workflow-Namen zurueck.
+    """
+    data, name = _read_active()
+    data["adversary_verdict"] = verdict
+    if append:
+        results = data.get("adversary_results")
+        if not isinstance(results, list):
+            results = []
+        results.append({"at": datetime.now().isoformat(), "verdict": verdict,
+                        "source": source})
+        data["adversary_results"] = results
+    _save_active(data)
+    return name
+
+
+def cmd_set_verdict(args: list[str]) -> None:
+    """BROKEN-Verdict setzen und als Ergebnis zaehlen (#578).
+
+    Nimmt nur Verdicts an, die (gross/klein egal) mit BROKEN beginnen: BROKEN
+    kann das Adversary-Limit nur verschaerfen bzw. ist der vorgesehene
+    Validate-Fix-Pfad (`set-verdict BROKEN --source validate`). VERIFIED oder
+    AMBIGUOUS ueber die CLI wuerden die Sperre aufheben (selbst-zertifizierbar,
+    #578 F001) und werden abgelehnt; sie schreibt nur qa_gate.
+    """
+    usage = "Usage: workflow.py set-verdict BROKEN[:<Grund>] [--source validate]"
+    source = "manual"
+    rest: list[str] = []
+    i = 0
+    while i < len(args):
+        if args[i] == "--source":
+            if i + 1 >= len(args):
+                print(usage, file=sys.stderr)
+                sys.exit(1)
+            source = args[i + 1]
+            i += 2
+            continue
+        rest.append(args[i])
+        i += 1
+    verdict = " ".join(rest).strip()
+    if not verdict:
+        print(usage, file=sys.stderr)
+        sys.exit(1)
+    if not verdict.upper().startswith("BROKEN"):
+        print(
+            f"ERROR: set-verdict nimmt nur BROKEN an, nicht '{verdict}' (#578). "
+            "VERIFIED/AMBIGUOUS setzt ausschliesslich qa_gate.py nach geprueftem "
+            "Dialog-Artefakt; ein Befehl, der das Adversary-Limit aufhebt, waere "
+            "selbst-zertifizierbar.\n" + usage,
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    name = record_verdict(verdict, source)
+    results = _read_active()[0].get("adversary_results") or []
+    print(f"Set adversary_verdict = {verdict} on workflow {name} "
+          f"(Ergebnis {len(results)}, Quelle {source})")
+
+
+def _as_count(value) -> int:
+    """Zaehler aus dem State; fehlt oder kein int >= 0 -> 0 (#578)."""
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+        return value
+    return 0
+
+
+def cmd_record_spawn(args: list[str]) -> None:
+    """Agent-Start zaehlen (#578): `agent_spawns`, mit --adversary auch `adversary_spawns`."""
+    data, name = _read_active()
+    data["agent_spawns"] = _as_count(data.get("agent_spawns")) + 1
+    if "--adversary" in args:
+        data["adversary_spawns"] = _as_count(data.get("adversary_spawns")) + 1
+    _save_active(data)
+    print(f"Agent-Start gezaehlt auf {name}: agent_spawns={data['agent_spawns']}, "
+          f"adversary_spawns={_as_count(data.get('adversary_spawns'))}")
 
 
 def _post_approval_briefing_error(data: dict, rel: str, spec_content: str) -> "str | None":
@@ -4682,6 +4771,16 @@ def cmd_write_log(args: list[str]) -> None:
     print(f"Execution log written: {log_file}")
 
 
+def _adversary_results_summary(data: dict) -> str:
+    """Verdicts aus `adversary_results` als JSON-Liste (#578); leer/fehlt -> []."""
+    results = data.get("adversary_results")
+    if not isinstance(results, list):
+        return "[]"
+    verdicts = [str(e.get("verdict")) for e in results
+                if isinstance(e, dict) and e.get("verdict") is not None]
+    return json.dumps(verdicts, ensure_ascii=False)
+
+
 def _write_execution_log(data: dict, name: str, outcome: str = "success") -> Path:
     """Execution-Log fuer `data`/`name` schreiben (aus `cmd_write_log`, #691)."""
     log_dir = find_project_root() / ".claude" / "workflows" / "_log"
@@ -4723,6 +4822,9 @@ def _write_execution_log(data: dict, name: str, outcome: str = "success") -> Pat
         f"scope_files_changed: {files_changed}",
         f"scope_loc_delta: {loc_delta}",
         f"effort_budget_exceeded: {len(data.get('budget_events', []))}",
+        f"agent_spawns: {_as_count(data.get('agent_spawns'))}",
+        f"adversary_spawns: {_as_count(data.get('adversary_spawns'))}",
+        f"adversary_results: {_adversary_results_summary(data)}",
         f"outcome: {outcome}",
     ]
     log_file.write_text("\n".join(lines) + "\n")
@@ -5691,6 +5793,9 @@ def cmd_retro(args: list[str]) -> None:
     print(f"  Fix-Loop-Iterationen:  {fix_loops}")
     print(f"  Adversary-Findings:    {findings}")
     print(f"  Override genutzt:      {'Ja' if override_used else 'Nein'}")
+    print(f"  agent_spawns:          {_as_count(data.get('agent_spawns'))}")
+    print(f"  adversary_spawns:      {_as_count(data.get('adversary_spawns'))}")
+    print(f"  adversary_results:     {_adversary_results_summary(data)}")
     print(f"  Scope:                 {affected} Datei(en), {loc_delta} LoC")
     print(f"  Ergebnis:              {outcome}")
 
@@ -6918,6 +7023,8 @@ COMMANDS = {
     "phase": cmd_phase,
     "phase-log": cmd_phase_log,
     "set-field": cmd_set_field,
+    "set-verdict": cmd_set_verdict,
+    "record-spawn": cmd_record_spawn,
     "set-briefing": cmd_set_briefing,
     "set-affected-files": cmd_set_affected_files,
     "add-artifact": cmd_add_artifact,

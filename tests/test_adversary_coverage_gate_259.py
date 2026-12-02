@@ -632,7 +632,8 @@ def test_ac10_qa_gate_checklist_uses_parsed_verdict(inproc, monkeypatch, art_ver
     out = _write(inproc, f"docs/artifacts/{WF}/test-green-output.txt", GREEN_OUTPUT)
     _patch_message(monkeypatch, message, qa_gate)
     persisted = []
-    monkeypatch.setattr(qa_gate, "_set_verdict", persisted.append)
+    monkeypatch.setattr(qa_gate, "_set_verdict",
+                        lambda verdict, record=True: persisted.append(verdict))
     monkeypatch.setattr(qa_gate, "subprocess", types.SimpleNamespace(
         run=lambda *a, **k: subprocess.CompletedProcess(a[0], 0, f"Workflow: {WF}\n", "")))
     monkeypatch.setattr(sys, "argv", ["qa_gate.py", str(out), "--checklist", str(art)])

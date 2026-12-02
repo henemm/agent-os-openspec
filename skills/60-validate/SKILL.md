@@ -78,9 +78,9 @@ Bei `qa_gate.require_run: true` nach jedem Auto-Fix `--run` wiederholen (#404).
 
 **Step 2a:** Alle Checks bestanden → Step 3.
 
-**Step 2b: Fehler → Auto-Fix nur für Nicht-Code** (Doku, Tests, Config). **Braucht ein Fund eine
-Code-Änderung, ist das der BROKEN-Pfad:** zurück zu `phase6_implement`, Fix per `/50-implement`, eine Adversary-Runde
-aus demselben Kontingent wie jedes BROKEN-Verdict.
+**Step 2b: Fehler → Auto-Fix nur für Nicht-Code** (Doku, Tests, Config). **Code-Fund = BROKEN-Pfad:**
+`workflow.py set-verdict BROKEN --source validate` (#578), zurück zu `phase6_implement`, Fix per `/50-implement`,
+eine Adversary-Runde aus demselben Kontingent.
 
 **Nachprüfung nach Phase 8 (Staging/live):** Ein fachlicher Befund zählt wie BROKEN: `deploy-status failed --note`,
 zurück zu `phase6_implement`, Fix per `/50-implement`, eine Adversary-Runde aus demselben Kontingent, danach erneut
@@ -323,7 +323,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /60-validate · agent-os-openspec 4.31.1
+⚙ /60-validate · agent-os-openspec 4.32.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

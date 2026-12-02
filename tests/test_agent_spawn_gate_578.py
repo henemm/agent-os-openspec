@@ -9,8 +9,10 @@ Vertraege, die diese Tests festlegen:
   Einträge mit BROKEN beginnen. AMBIGUOUS, leere Liste, fehlendes Feld: nie.
 - Fail-open: jeder Zweifel (kein Workflow, kaputtes JSON, falscher Feldtyp) → Exit 0.
 - Gültiges PO-„override“-Token lässt die Zusatzrunde durch.
-- `workflow.py set-verdict <V> [--source …]` setzt `adversary_verdict` und hängt
-  `{at, verdict, source}` an `adversary_results`; `qa_gate._set_verdict` nutzt ihn.
+- `workflow.py set-verdict BROKEN [--source …]` setzt `adversary_verdict` und hängt
+  `{at, verdict, source}` an `adversary_results`; VERIFIED/AMBIGUOUS lehnt die CLI ab
+  (F001). `qa_gate._set_verdict` schreibt über die interne Funktion
+  `workflow.record_verdict`; nur Läufe mit `--checklist` zählen (F002).
 - `workflow.py record-spawn [--adversary]` zählt `agent_spawns`/`adversary_spawns`;
   der Hook ruft ihn bei jedem nicht gesperrten Start best-effort.
 - Die neuen Felder sind per `set-field` gesperrt.
@@ -260,8 +262,14 @@ def test_set_verdict_appends_result_and_validate_fix_reopens(tmp_path, monkeypat
     _gate_exists()
     proj = _project(tmp_path, adversary_results=[])
 
-    res = _cli(proj, "set-verdict", "VERIFIED")
-    assert res.returncode == 0, res.stderr
+    # Zustandsvorbereitung über die interne Funktion (die CLI nimmt nur BROKEN, F001)
+    monkeypatch.chdir(proj)
+    for key, value in _env(proj).items():
+        monkeypatch.setenv(key, value)
+    if str(HOOKS_DIR) not in sys.path:
+        sys.path.insert(0, str(HOOKS_DIR))
+    import workflow  # noqa: PLC0415
+    workflow.record_verdict("VERIFIED", "qa_gate")
     data = _state(proj)
     assert data["adversary_verdict"] == "VERIFIED"
     assert len(data["adversary_results"]) == 1
@@ -279,12 +287,7 @@ def test_set_verdict_appends_result_and_validate_fix_reopens(tmp_path, monkeypat
     assert data["adversary_results"][-1]["source"] == "validate"
     _assert_allowed(_gate(proj))
 
-    # qa_gate schreibt über set-verdict: zweites BROKEN sperrt
-    monkeypatch.chdir(proj)
-    for key, value in _env(proj).items():
-        monkeypatch.setenv(key, value)
-    if str(HOOKS_DIR) not in sys.path:
-        sys.path.insert(0, str(HOOKS_DIR))
+    # qa_gate schreibt über record_verdict: zweites BROKEN sperrt
     import qa_gate  # noqa: PLC0415
     qa_gate._set_verdict("BROKEN:Test rot")
     data = _state(proj)
@@ -418,3 +421,93 @@ def test_retro_and_write_log_report_metrics(tmp_path):
     assert res.returncode == 0, res.stderr
     for key in ("agent_spawns", "adversary_spawns", "adversary_results"):
         assert key in res.stdout, f"retro nennt {key} nicht:\n{res.stdout}"
+
+
+# --- Regressionen aus der Gegenprüfung (#578 F001–F003) ---------------------
+
+@pytest.mark.parametrize("verdict", ["VERIFIED", "verified:ok", "AMBIGUOUS", "Ambiguous:x", "OK"])
+def test_cli_set_verdict_rejects_non_broken_and_lock_stays(tmp_path, verdict):
+    """F001: kein von Claude aufrufbarer Befehl hebt die Sperre auf."""
+    _gate_exists()
+    proj = _project(tmp_path, adversary_results=_results("VERIFIED"),
+                    adversary_verdict="VERIFIED")
+    _assert_blocked(_gate(proj))
+
+    res = _cli(proj, "set-verdict", verdict, "--source", "x")
+    assert res.returncode != 0, (res.stdout, res.stderr)
+    assert "BROKEN" in res.stderr, res.stderr
+    data = _state(proj)
+    assert [e["verdict"] for e in data["adversary_results"]] == ["VERIFIED"]
+    assert data["adversary_verdict"] == "VERIFIED"
+    _assert_blocked(_gate(proj))
+
+    # Positiv-Kontrolle: BROKEN (auch klein geschrieben) nimmt die CLI an
+    res = _cli(proj, "set-verdict", "broken:Validate-Fix", "--source", "validate")
+    assert res.returncode == 0, res.stderr
+    assert _state(proj)["adversary_results"][-1]["verdict"] == "broken:Validate-Fix"
+
+
+def _qa_config(proj: Path, cmd: str) -> None:
+    (proj / ".claude" / "config.yaml").write_text(
+        "qa_gate:\n  test_command: " + json.dumps(cmd) + "\n  require_run: true\n")
+
+
+def _qa(proj: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(HOOKS_DIR / "qa_gate.py"), *args],
+                          capture_output=True, text=True, env=_env(proj), cwd=str(proj),
+                          stdin=subprocess.DEVNULL, timeout=120)
+
+
+def test_one_round_red_tests_appends_exactly_one_result(tmp_path):
+    """F002: Prüf-Agent `--run`, Orchestrator `--run --checklist` → ein Eintrag."""
+    _gate_exists()
+    proj = _project(tmp_path, adversary_results=[], test_artifacts=[])
+    red = (f"{sys.executable} -c \"import sys; print('FAILED t.py::x'); "
+           f"print('1 failed, 2 passed in 0.10s'); sys.exit(1)\"")
+    _qa_config(proj, red)
+
+    res = _qa(proj, "--run")
+    assert res.returncode != 0, res.stdout
+    data = _state(proj)
+    assert str(data.get("adversary_verdict") or "").startswith("BROKEN"), data
+    assert data.get("adversary_results") == [], data.get("adversary_results")
+
+    res = _qa(proj, "--run", "--checklist", "docs/artifacts/x/adversary-dialog.md")
+    assert res.returncode != 0, res.stdout
+    results = _state(proj)["adversary_results"]
+    assert len(results) == 1, results
+    assert results[0]["verdict"].startswith("BROKEN")
+    assert results[0]["source"] == "qa_gate"
+    # Nur ein BROKEN: die erlaubte Zusatzrunde bleibt offen
+    _assert_allowed(_gate(proj))
+
+
+def test_green_run_without_checklist_sets_verdict_but_no_result(tmp_path):
+    """F002: ein grüner Lauf ohne Checkliste schließt keine Runde ab."""
+    _gate_exists()
+    proj = _project(tmp_path, adversary_results=_results("BROKEN:x"), test_artifacts=[])
+    green = f"{sys.executable} -c \"print('3 passed in 0.10s')\""
+    _qa_config(proj, green)
+
+    res = _qa(proj, "--run")
+    assert res.returncode == 0, (res.stdout, res.stderr)
+    data = _state(proj)
+    assert str(data.get("adversary_verdict") or "").startswith("VERIFIED"), data
+    assert [e["verdict"] for e in data["adversary_results"]] == ["BROKEN:x"]
+    _assert_allowed(_gate(proj))
+
+
+@pytest.mark.parametrize("subagent,prompt", [
+    ("Implementation-Validator", "Prüfe."),
+    ("agent-os-openspec:IMPLEMENTATION-VALIDATOR", "Prüfe."),
+    ("general-purpose", "lies zuerst .claude/agents/Implementation-Validator.MD und prüfe."),
+])
+def test_detection_is_case_insensitive(tmp_path, subagent, prompt):
+    """F003: Gross-/Kleinschreibung umgeht die Erkennung nicht."""
+    _gate_exists()
+    proj = _project(tmp_path, adversary_results=_results("VERIFIED"))
+    _assert_blocked(_gate(proj, subagent_type=subagent, prompt=prompt))
+
+    # Positiv-Kontrolle: vor jedem Ergebnis erlaubt
+    ok = _project(tmp_path / "ok", adversary_results=[])
+    _assert_allowed(_gate(ok, subagent_type=subagent, prompt=prompt))
