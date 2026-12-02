@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.31.1] - 2026-12-02
+
+### Fixed — Fremde Worktrees aus der Artefakt-Grenze ausnehmen (#516)
+- Belege (GREEN-Log für `auto-green`/Phase-Skip, Dialog-Artefakt, PO-Briefing, RED-Artefakt) aus dem Worktree einer anderen Sitzung werden nicht mehr akzeptiert. Bisher lag `<main>/.claude/worktrees/<fremd>/…` als Teil des Hauptrepos „innerhalb des Projekts“ (relativ per `..` wie absolut, Adversary-Befund F001 zu #509). Der eigene Worktree, das Hauptrepo und Worktrees außerhalb des Hauptrepos bleiben erlaubt; in einer Hauptrepo-Sitzung ist jeder Worktree fremd.
+- Neue Helfer in `hook_utils`: `resolve_worktree_first` (Worktree vor Hauptrepo, bisher dreifach in `workflow`, `adversary_dialog`, `tdd_enforcement`), `is_foreign_worktree_path` (`.git`-Datei mit `gitdir:` nach `<main>/.git/worktrees/`, Submodule ausgenommen, plus Präfix `.claude/worktrees/<x>/`) und `inside_own_roots`; alle Vergleiche nach `resolve()`.
+- `tdd_enforcement` lehnt nur RED-Artefakte in fremden Worktrees ab („Artefakt-Datei liegt in einem fremden Worktree“); absolute Pfade außerhalb des Projekts (z. B. `/tmp/red.log`) bleiben erlaubt. Meldungstexte der übrigen Gates unverändert.
+- Tests: `tests/test_worktree_boundary_516.py`.
+
 ## [4.31.0] - 2026-12-02
 
 ### Added — Benannter Phase-Skip, Abgleich mit dem Hauptzweig, Ausweg im Footer-Gate (#514)

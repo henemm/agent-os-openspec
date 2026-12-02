@@ -39,6 +39,7 @@ Usage:
 from hook_utils import setup_path, find_project_root
 from hook_utils import UnsafeStateError, atomic_write_json, read_state_json
 from hook_utils import issue_number_from_name, workflow_issue_number
+from hook_utils import resolve_worktree_first, inside_own_roots, is_foreign_worktree_path
 from hook_utils import (auftrag_settings, auftrag_path, read_auftrag, write_auftrag,
                         auftrag_open_issues, auftrag_autark_open, auftrag_mark_done,
                         auftrag_note_text, auftrag_set_spur, normalize_spur,
@@ -88,11 +89,14 @@ def _worktree_first_root(rel: str) -> Path:
     hier der tatsächliche Arbeitsbaum gewinnen, wenn die Datei dort existiert
     (Vorbild: edit_gate.py:254). Existiert `rel` in keinem Worktree, bleibt
     find_project_root() der Fallback (Hauptrepo-Sessions, Regressionsfreiheit).
+    Logik in hook_utils.resolve_worktree_first (#516).
     """
-    wt = _worktree_root_if_any()
-    if wt is not None and (wt / rel).exists():
-        return wt
-    return find_project_root()
+    return resolve_worktree_first(rel, wt=_worktree_root_if_any(), main=find_project_root())
+
+
+def _inside_own_roots(path: Path) -> bool:
+    """Grenzregel #516 mit den Wurzeln dieses Moduls (Patch-Punkte bleiben wirksam)."""
+    return inside_own_roots(path, wt=_worktree_root_if_any(), main=find_project_root())
 
 
 def _worktree_first_path(rel: str) -> Path:
@@ -216,7 +220,7 @@ def _briefing_path_inside_project(rel: str) -> "Path | None":
     try:
         root = _worktree_first_root(rel)
         path = (root / rel).resolve()
-        if not path.is_relative_to(root.resolve()):
+        if not path.is_relative_to(root.resolve()) or not _inside_own_roots(path):
             return None
         return path
     except Exception:
@@ -4261,7 +4265,8 @@ def cmd_set_briefing(args: list[str]) -> None:
     # #470 F003: auch relative `..`-Pfade und Symlinks auf Dateien ausserhalb
     # blocken — ein Briefing ausserhalb des Repos sehen weder CI noch Review.
     try:
-        inside = briefing_path.resolve().is_relative_to(root.resolve())
+        inside = (briefing_path.resolve().is_relative_to(root.resolve())
+                  and _inside_own_roots(briefing_path))  # #516: fremde Worktrees
     except Exception:
         inside = False
     if not inside:
@@ -6730,21 +6735,25 @@ def _green_artifact_file(rel: str) -> "Path | None":
     Relative Pfade: Worktree vor Hauptrepo (#509, `_worktree_first_root`), Grenze
     nur gegen genau diese Wurzel. Absolute Pfade: innerhalb Worktree- oder
     Projekt-Root. Symlink, Verzeichnis, Geraet oder ausserhalb (nach
-    `resolve()`) → None, ohne die Datei zu lesen.
+    `resolve()`) → None, ohne die Datei zu lesen. Fremde Worktrees unter dem
+    Hauptrepo gelten als ausserhalb (#516).
     """
     import stat as _stat
     candidate = Path(rel)
     try:
-        if candidate.is_absolute():
-            roots = [r for r in (_worktree_root_if_any(), find_project_root()) if r is not None]
-        else:
+        root = None
+        if not candidate.is_absolute():
             root = _worktree_first_root(rel)
             candidate = root / candidate
-            roots = [root]
         if not _stat.S_ISREG(os.lstat(candidate).st_mode):
             return None
         resolved = candidate.resolve(strict=True)
-        if not any(resolved.is_relative_to(r.resolve()) for r in roots):
+        if root is None:
+            if not _inside_own_roots(resolved):
+                return None
+        elif (not resolved.is_relative_to(root.resolve())
+              or is_foreign_worktree_path(resolved, _worktree_root_if_any(),
+                                          find_project_root())):
             return None
     except (OSError, ValueError, RuntimeError):
         return None
