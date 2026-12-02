@@ -93,3 +93,11 @@ manipulierten Inhalt zur Ausführung bringt; README-Grenze („Cloud sessions“
 
 ### Open Questions
 Keine Produktentscheidung offen.
+
+## Hinweise aus TDD RED (für /50-implement)
+- RED-Stand: 10 rot, 57 grün; AC-2 gegen alten Code: EVIL in 77/200 Läufen. Tests: `tests/test_cloud_toctou_564.py`, angepasste Asserts in `tests/test_cloud_gates_522.py`.
+- AC-1/AC-2 rufen `main()` in-process auf; ein SIGTERM-Handler, der `SystemExit` wirft, wird im Test abgefangen — Handler nach dem Lauf wiederherstellen.
+- AC-7b: Symlink im Commit unter einem der drei Präfixe → rc 2 mit `BLOCKED` in stderr, probe läuft nicht, kein `run/hooks-*` übrig.
+- AC-7a: 100644-Datei im Schnappschuss nicht ausführbar, 100755 ausführbar.
+- AC-3: `run/` mit Rechten ohne Gruppe/Andere (`& 0o077 == 0`), je Lauf ein neuer Schnappschuss.
+- `run/` erst nach erfolgreicher Prüfung anlegen bzw. Sweep nur, wenn `run/` existiert: sonst brechen `test_sha_mismatch_fails_closed_and_leaves_no_cache` (`_subdirs(ctx.base) == []`) und `test_exception_allows_writes_only_for_same_session_within_one_hour`.

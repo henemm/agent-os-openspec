@@ -559,7 +559,9 @@ def test_concurrent_calls_fetch_once_and_leave_valid_cache(tmp_path):
     assert len(ctx.probe_records()) == 6
     assert _clone_count(trace) == 1, f"{_clone_count(trace)} Klon-Vorgaenge statt 1"
     assert (ctx.cache / ".ok").exists()
-    assert _subdirs(ctx.base) == [TAG], f"Reste im Cache: {_subdirs(ctx.base)}"
+    # #564: `run/` ist der Ort der Schnappschuesse; nach den Laeufen ohne eigene Reste.
+    assert _subdirs(ctx.base) == [TAG, "run"], f"Reste im Cache: {_subdirs(ctx.base)}"
+    assert _subdirs(ctx.base / "run") == [], f"Schnappschuss-Reste: {_subdirs(ctx.base / 'run')}"
 
 
 # ------------------------------------------------------------------ AC-9

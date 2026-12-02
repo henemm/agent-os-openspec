@@ -19,8 +19,13 @@ Ablauf je Hook-Aufruf (stdin = Hook-JSON):
 2. Cache `<base>/<cloud_ref>` (`<base>` = ~/.cache/agent-os-openspec) nutzen, wenn
    er unversehrt ist (keine Symlinks, HEAD == Pin, Arbeitsbaum sauber); sonst den
    Tag unter Datei-Sperre klonen, Commit pruefen, atomar umbenennen.
-3. Hook-Skript aus dem Cache mit `CLAUDE_PLUGIN_ROOT=<cache>` und unveraendertem
-   stdin starten; dessen Exit-Code ist der Exit-Code dieses Bausteins.
+3. Beim Pruefen landen die gehashten Bytes von `core/hooks/`, `skills/` und
+   `.claude-plugin/plugin.json` in einem frischen, privaten Schnappschuss
+   `<base>/run/hooks-*` (#564: gestartete Bytes = gehashte Bytes, kein Zeitfenster).
+4. Hook-Skript aus dem Schnappschuss mit `CLAUDE_PLUGIN_ROOT=<schnappschuss>` und
+   unveraendertem stdin starten; dessen Exit-Code ist der Exit-Code dieses Bausteins.
+   Danach (auch bei SIGTERM) wird der Schnappschuss geloescht; Reste aelter als 1 h
+   raeumt der naechste Lauf weg.
 
 Scheitert das, sind nur noch lesende Werkzeuge erlaubt (fail-closed); der PO
 kann per `override` die Sitzung 1 h freigeben. CLI: `--retry` holt neu.
@@ -65,7 +70,10 @@ import os  # noqa: E402
 import re  # noqa: E402
 import shlex  # noqa: E402
 import shutil  # noqa: E402
+import signal  # noqa: E402
+import stat  # noqa: E402
 import subprocess  # noqa: E402
+import tempfile  # noqa: E402
 import time  # noqa: E402
 from datetime import datetime, timezone  # noqa: E402
 from pathlib import Path  # noqa: E402
@@ -83,6 +91,10 @@ SCRIPT_RE = re.compile(r"^[A-Za-z0-9_]+\.py$")
 SESSION_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 CLONE_TIMEOUT = 20
 OVERRIDE_TTL = 3600
+SNAP_TTL = 3600
+# Teile des Stands, die ins Schnappschuss kommen (#564); Symlinks darunter: fail-closed.
+SNAP_DIRS = (b"core/hooks/", b"skills/", b".claude-plugin/")
+SNAP_FILES = (b".claude-plugin/plugin.json",)
 
 READ_TOOLS = {"Read", "Grep", "Glob", "LS", "TodoWrite", "AskUserQuestion", "ToolSearch"}
 # Ohne `rg`: `--pre`/`--hostname-bin` starten Programme (Adversary F001).
@@ -150,9 +162,76 @@ def _blob_sha(data: bytes) -> str:
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
-def _tree_matches(cache: Path, expected: dict, rel: bytes = b"") -> bool:
+class _Snap:
+    """Privater Schnappschuss unter `<base>/run/` (#564); Ordner entsteht beim ersten Schreiben."""
+
+    def __init__(self, base: Path):
+        self.base = base
+        self.path = None
+
+    def write(self, rel: bytes, data: bytes, mode: bytes) -> None:
+        """Genau die gehashten Bytes `data` schreiben; 100755 bleibt ausfuehrbar."""
+        try:
+            if self.path is None:
+                run = _run_dir(self.base)
+                self.path = Path(tempfile.mkdtemp(prefix="hooks-", dir=str(run)))
+            target = os.path.join(bytes(self.path), rel)
+            os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+            fd = os.open(target, flags, 0o700 if mode == b"100755" else 0o600)
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(data)
+        except OSError as exc:
+            raise FetchError(f"Schnappschuss nicht schreibbar ({exc})")
+
+    def reset(self) -> None:
+        if self.path is not None:
+            shutil.rmtree(str(self.path), ignore_errors=True)
+            self.path = None
+
+    def ready(self) -> Path:
+        if self.path is None:
+            raise FetchError("Schnappschuss des Framework-Stands ist leer")
+        return self.path
+
+
+def _run_dir(base: Path) -> Path:
+    """`<base>/run/` anlegen bzw. pruefen: echter Ordner, nur fuer den Nutzer (0700)."""
+    run = base / "run"
+    try:
+        os.mkdir(str(run), 0o700)
+    except FileExistsError:
+        pass
+    st = os.lstat(str(run))
+    if not stat.S_ISDIR(st.st_mode):
+        raise FetchError(f"{run} ist kein Ordner")
+    if stat.S_IMODE(st.st_mode) & 0o077:
+        os.chmod(str(run), 0o700)
+    return run
+
+
+def _sweep(base: Path) -> None:
+    """Reste `run/hooks-*` aelter als SNAP_TTL entfernen (SIGKILL); juengere bleiben."""
+    limit = time.time() - SNAP_TTL
+    try:
+        entries = list(os.scandir(str(base / "run")))
+    except OSError:
+        return
+    for entry in entries:
+        try:
+            if (entry.name.startswith("hooks-") and entry.is_dir(follow_symlinks=False)
+                    and entry.stat(follow_symlinks=False).st_mtime < limit):
+                shutil.rmtree(entry.path, ignore_errors=True)
+        except OSError:
+            continue
+
+
+def _tree_matches(cache: Path, expected: dict, rel: bytes = b"", snap: "_Snap | None" = None) -> bool:
     """Arbeitsbaum unter `rel` == `expected` ({pfad: (mode, sha)}): kein fremder,
-    fehlender oder geaenderter Eintrag, Symlinks nur wo der Commit welche hat."""
+    fehlender oder geaenderter Eintrag, Symlinks nur wo der Commit welche hat.
+
+    Mit `snap` landen Dateien aus SNAP_DIRS/SNAP_FILES mit genau den gehashten Bytes im
+    Schnappschuss (#564); ein Symlink dort ist ein FetchError (fail-closed)."""
     try:
         entries = list(os.scandir(os.path.join(bytes(cache), rel) if rel else bytes(cache)))
     except OSError:
@@ -168,19 +247,24 @@ def _tree_matches(cache: Path, expected: dict, rel: bytes = b"") -> bool:
                     return False
                 if _blob_sha(os.readlink(entry.path)) != want[1]:
                     return False
+                if snap is not None and (path + b"/").startswith(SNAP_DIRS):
+                    raise FetchError(f"Symlink im Framework-Stand: {path.decode(errors='replace')}")
             elif entry.is_dir(follow_symlinks=False):
                 if want is not None and want[0] != b"dir":
                     if want[0] != b"160000" or os.listdir(entry.path):
                         return False
                     continue
-                if want is None or not _tree_matches(cache, expected, path):
+                if want is None or not _tree_matches(cache, expected, path, snap):
                     return False
             elif entry.is_file(follow_symlinks=False):
                 if want is None or want[0] not in (b"100644", b"100755"):
                     return False
                 with open(entry.path, "rb") as fh:
-                    if _blob_sha(fh.read()) != want[1]:
-                        return False
+                    data = fh.read()  # ein Lesevorgang: derselbe Puffer fuer Hash und Kopie
+                if _blob_sha(data) != want[1]:
+                    return False
+                if snap is not None and (path.startswith(SNAP_DIRS[:2]) or path in SNAP_FILES):
+                    snap.write(path, data, want[0])
             else:
                 return False  # FIFO, Socket, Geraetedatei
         except OSError:
@@ -195,6 +279,13 @@ def cache_valid(cache: Path, sha: str, script: str = "") -> bool:
     `.git/` und `.ok`) gleicht Datei fuer Datei dem Commit `sha` laut `git ls-tree`,
     verglichen per selbst berechnetem Blob-Hash (keine Filter, Attribute, Index, fsmonitor).
     """
+    return _verify(cache, sha, script)
+
+
+def _verify(cache: Path, sha: str, script: str = "", snap: "_Snap | None" = None) -> bool:
+    """Pruefung wie `cache_valid`; mit `snap` zugleich Schnappschuss der geprueften Bytes."""
+    if snap is not None:
+        snap.reset()  # nie Reste eines frueheren, ungueltigen Durchlaufs weiterverwenden
     parts = [cache, cache / ".git", cache / "core", cache / "core" / "hooks"]
     if any(os.path.islink(p) or not p.is_dir() for p in parts):
         return False
@@ -221,7 +312,11 @@ def cache_valid(cache: Path, sha: str, script: str = "") -> bool:
             return False
         mode, kind, obj = fields
         expected[path] = (b"dir", b"") if kind == b"tree" else (mode, obj.decode("ascii"))
-    return _tree_matches(cache, expected) and not expected
+    if _tree_matches(cache, expected, b"", snap) and not expected:
+        return True
+    if snap is not None:
+        snap.reset()
+    return False
 
 
 # ------------------------------------------------------------------ Abruf
@@ -255,32 +350,41 @@ def _write_pointer(base: Path, cache: Path) -> None:
     os.replace(str(tmp), str(base / "current"))
 
 
-def fetch(ref: str, sha: str, force: bool = False, script: str = "") -> Path:
+def fetch(ref: str, sha: str, force: bool = False, script: str = "",
+          snap: "_Snap | None" = None) -> Path:
     """Cache fuer den Pin sicherstellen (unter Sperre, atomar); liefert den Cache-Pfad.
 
-    Ein ungueltiger oder manipulierter Cache wird verworfen und neu geholt."""
+    Ein ungueltiger oder manipulierter Cache wird verworfen und neu geholt. Mit `snap`
+    entsteht der Schnappschuss aus dem (nach einem Klon erneuten) Pruefdurchlauf (#564)."""
     base = cache_base()
     cache = base / ref
-    if not force and cache_valid(cache, sha, script):
+    if not force and _verify(cache, sha, script, snap):
         return cache
     base.mkdir(parents=True, exist_ok=True)
     with open(base / ".lock", "a+") as lock:
         if fcntl is not None:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
-        if not force and cache_valid(cache, sha, script):
+        if not force and _verify(cache, sha, script, snap):
             return cache
         tmp = base / f".tmp-{ref}-{os.getpid()}"
         shutil.rmtree(str(tmp), ignore_errors=True)
         try:
             if os.path.islink(cache):
                 os.unlink(str(cache))
-            elif force or os.path.lexists(cache):
-                shutil.rmtree(str(cache), ignore_errors=True)
+            elif os.path.lexists(cache):
+                # Erst atomar wegbenennen, dann loeschen: ein Prozess, der noch in den
+                # alten Cache schreibt, kann den neuen Ordnernamen nicht blockieren (#564).
+                trash = base / f".old-{ref}-{os.getpid()}"
+                shutil.rmtree(str(trash), ignore_errors=True)
+                os.rename(str(cache), str(trash))
+                shutil.rmtree(str(trash), ignore_errors=True)
             _clone(ref, sha, tmp)
             os.rename(str(tmp), str(cache))
             _write_pointer(base, cache)
         finally:
             shutil.rmtree(str(tmp), ignore_errors=True)
+        if snap is not None and not _verify(cache, sha, script, snap):
+            raise FetchError(f"Framework-Stand {ref} nach dem Abruf nicht unversehrt")
     return cache
 
 
@@ -296,8 +400,8 @@ def resolve_script(cache: Path, script: str) -> Path:
 def forward(cache: Path, script: Path, args: list, raw: bytes) -> int:
     # `-E -s`: kein PYTHONPATH/PYTHONSTARTUP o. ae. und keine User-site (Adversary F008).
     # Nicht `-I`: die Hooks importieren Geschwister aus ihrem Skriptverzeichnis core/hooks.
-    # `-B` statt PYTHONDONTWRITEBYTECODE (das `-E` ignoriert): `__pycache__` im Cache
-    # hiesse fuer cache_valid "manipuliert".
+    # `-B` statt PYTHONDONTWRITEBYTECODE (das `-E` ignoriert): kein `__pycache__` im
+    # Schnappschuss bzw. Cache. `cache` ist hier der Schnappschuss (#564).
     env = dict(os.environ, CLAUDE_PLUGIN_ROOT=str(cache), PYTHONDONTWRITEBYTECODE="1")
     sys.stdout.flush()
     sys.stderr.flush()
@@ -439,6 +543,34 @@ def _parse(raw: bytes) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def _on_term(signum, frame) -> None:
+    raise SystemExit(128 + signum)  # damit `finally` den Schnappschuss loescht
+
+
+def _run_hook(script: str, args: list, raw: bytes) -> int:
+    """Pruefen + Schnappschuss, Start aus dem Schnappschuss, danach Aufraeumen (#564)."""
+    base = cache_base()
+    _sweep(base)
+    snap = _Snap(base)
+    try:
+        old = signal.signal(signal.SIGTERM, _on_term)
+    except (ValueError, OSError):  # nicht im Haupt-Thread
+        old = None
+    try:
+        try:
+            ref, sha = read_pin()
+            fetch(ref, sha, script=script if SCRIPT_RE.match(script) else "", snap=snap)
+            root = snap.ready()
+            path = resolve_script(root, script)
+        except (FetchError, OSError) as exc:
+            return fail_response(_parse(raw), str(exc))
+        return forward(root, path, args, raw)
+    finally:
+        snap.reset()
+        if old is not None:
+            signal.signal(signal.SIGTERM, old)
+
+
 def main(argv: list) -> int:
     if argv[:1] == ["--retry"]:
         return retry()
@@ -447,13 +579,7 @@ def main(argv: list) -> int:
     except (OSError, ValueError):
         raw = b""
     script, args = (argv[0], argv[1:]) if argv else ("", [])
-    try:
-        ref, sha = read_pin()
-        cache = fetch(ref, sha, script=script if SCRIPT_RE.match(script) else "")
-        path = resolve_script(cache, script)
-    except (FetchError, OSError) as exc:
-        return fail_response(_parse(raw), str(exc))
-    return forward(cache, path, args, raw)
+    return _run_hook(script, args, raw)
 
 
 if __name__ == "__main__":

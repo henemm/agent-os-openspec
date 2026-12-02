@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.32.1] - 2026-12-02
+
+### Fixed — Cloud-Start ohne Zeitfenster zwischen Prüfen und Starten (#564, F009)
+- `core/cloud_bootstrap.py` schreibt beim Prüfen des Caches die gehashten Bytes von `core/hooks/`, `skills/` und `.claude-plugin/plugin.json` in einem Lesevorgang in einen frischen, privaten Schnappschuss `<cache>/run/hooks-*` (Ordner 0700, Ausführbar-Bit aus dem Commit) und startet das Hook-Skript von dort mit `CLAUDE_PLUGIN_ROOT=<schnappschuss>`. Ein Prozess, der den Cache während eines Hook-Laufs umschreibt, ändert damit nicht mehr, was ausgeführt wird. Nach einem Klon entsteht der Schnappschuss aus einem erneuten Prüfdurchlauf.
+- Aufräumen per `try/finally` (auch bei SIGTERM); Reste `run/hooks-*` älter als 1 h entfernt der nächste Lauf, jüngere fremde Ordner bleiben. Ein Symlink im Commit unter `core/hooks/`, `skills/` oder `.claude-plugin/` endet fail-closed. Ein ungültiger Cache wird vor dem Löschen atomar weggebenannt, damit ein noch schreibender Prozess den neuen Cache nicht blockiert.
+- `cache_valid(cache, sha, script)` unverändert in Signatur und Rückgabe; fail-closed ohne Rückfall auf den Cache-Pfad.
+- **Konsumenten:** Wirksam erst nach erneutem `python3 setup.py <projekt> --cloud-gates` bzw. `--update` (der Baustein wird nach `.claude/cloud_bootstrap.py` kopiert).
+- Restgrenze (README „Limits“): ein Prozess desselben Nutzers, der den neuen Schnappschuss-Ordner per `/proc`/`inotify` sofort findet, kann noch eine später importierte Geschwister-Datei tauschen.
+- Tests: `tests/test_cloud_toctou_564.py`; `tests/test_cloud_gates_522.py` erwartet den Schnappschuss unter `run/`.
+
 ## [4.32.0] - 2026-12-02
 
 ### Added — Adversary-Limit mechanisch durchgesetzt (#578)
