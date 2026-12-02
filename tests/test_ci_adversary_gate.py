@@ -114,8 +114,17 @@ def _fp(repo: Path, rel: str, base: str) -> str:
         cwd=str(repo), capture_output=True, env=_base_env(),
     )
     assert res.returncode == 0, res.stderr
-    kept = [line for line in res.stdout.splitlines(keepends=True)
-            if not line.decode("utf-8", "replace").startswith(FP_STRIP_PREFIXES)]
+    # Kopfzeilen nur vor dem ersten `@@` entfernen; danach nur `@@`-Zeilen —
+    # eine Inhaltszeile `-- x`/`++ x` erscheint als `--- x`/`+++ x` (F001).
+    kept, in_hunk = [], False
+    for line in res.stdout.splitlines(keepends=True):
+        text = line.decode("utf-8", "replace")
+        if text.startswith("diff --git"):
+            in_hunk = False
+        elif text.startswith("@@"):
+            in_hunk = True
+        elif in_hunk or not text.startswith(FP_STRIP_PREFIXES):
+            kept.append(line)
     return hashlib.sha256(b"".join(kept)).hexdigest()
 
 
@@ -821,3 +830,156 @@ def test_ci_job_and_config_sections_registered():
     section = cfg.get("ci_adversary_gate") or {}
     assert section.get("mode", "block") == "block", section
     assert section.get("enabled", True) is not False, section
+
+
+# --- Regressionen aus dem Adversary-Dialog (F001 … F007) ---------------------
+
+def test_f001_content_lines_like_header_prefixes_block(tmp_path):
+    """F001: `++ evil();` angehängt bzw. Zeile `-- foo` gelöscht nach dem Stempel → Exit 1."""
+    repo = _make_pr_repo(tmp_path / "plus")
+    _add_dialog(repo)
+    with open(repo / CODE, "a") as fh:
+        fh.write("++ evil();\n")
+    _commit(repo, "nach dem Stempel angehängt")
+    rc, out = _gate(repo)
+    assert rc == 1, out
+    assert CODE in out
+
+    repo2 = _make_pr_repo(tmp_path / "minus", extra_base={OTHER: "a = 1\n-- foo\nb = 2\n"})
+    _write(repo2, OTHER, "a = 1\n-- foo\nb = 3\n")
+    _commit(repo2, "eigene Änderung an other")
+    _add_dialog(repo2, files=(CODE, OTHER))
+    _write(repo2, OTHER, "a = 1\nb = 3\n")
+    _commit(repo2, "Zeile '-- foo' nach dem Stempel gelöscht")
+    rc, out = _gate(repo2)
+    assert rc == 1, out
+    assert OTHER in out
+
+
+def test_f001_fingerprint_keeps_hunk_lines(tmp_path, monkeypatch, ad):
+    """F001: `+++ `/`--- `-Inhaltszeilen ändern den Fingerabdruck; Formel = `_fp`."""
+    repo = _make_pr_repo(tmp_path / "repo")
+    monkeypatch.setattr(ad, "_hash_root", lambda: repo)
+    monkeypatch.chdir(repo)
+    base = _merge_base(repo)
+    before = ad.change_fingerprint(CODE, base)
+    with open(repo / CODE, "a") as fh:
+        fh.write("++ evil();\n")
+    after = ad.change_fingerprint(CODE, base)
+    assert before != after
+    assert after == _fp(repo, CODE, base)
+
+
+@pytest.mark.parametrize("line", ["docs/artifacts/", "docs/artifacts", "/docs/artifacts/",
+                                  "/docs/artifacts"])
+def test_f002_directory_ignore_rewritten(tmp_path, line):
+    """F002: verzeichnisförmiges Ignore wird zu `docs/artifacts/*`; Dialog versionierbar."""
+    setup_py = _import_setup()
+    proj = tmp_path / "consumer"
+    proj.mkdir()
+    _git(proj, "init", "-q")
+    (proj / ".gitignore").write_text(f"node_modules/\n{line}\n")
+    setup_py.ensure_gitignore_entries(proj)
+    setup_py.ensure_gitignore_entries(proj)
+    entries = [e.strip() for e in (proj / ".gitignore").read_text().splitlines()]
+    assert line not in entries or line == "docs/artifacts/*", entries
+    assert entries.count("docs/artifacts/*") == 1, entries
+    for rule in TRIPLE:
+        assert entries.count(rule) == 1, entries
+    _write(proj, DIALOG_REL, "dialog\n")
+    _write(proj, f"docs/artifacts/{WF}/test-red-output.txt", "log\n")
+    _write(proj, "docs/artifacts/lose.txt", "x\n")
+    assert not _ignored(proj, DIALOG_REL)
+    assert _ignored(proj, f"docs/artifacts/{WF}/test-red-output.txt")
+    assert _ignored(proj, "docs/artifacts/lose.txt")
+
+
+def test_f003_fast_spec_exception_needs_md_change(tmp_path):
+    """F003: junk.txt unter docs/specs/fast/ bzw. unveränderte Basis-Fast-Spec → Exit 1."""
+    repo = _make_pr_repo(tmp_path / "junk")
+    _write(repo, "docs/specs/fast/junk.txt", "kein spec\n")
+    _commit(repo, "junk")
+    rc, out = _gate(repo)
+    assert rc == 1, out
+
+    fast = "docs/specs/fast/fix-alt.md"
+    repo2 = _make_pr_repo(tmp_path / "alt", extra_base={fast: "# Fast Track alt\n"})
+    rc, out = _gate(repo2)
+    assert rc == 1, out
+    rc, out = _gate(repo2, "--changed-files", CODE, fast)
+    assert rc == 1, out
+
+    _write(repo2, fast, "# Fast Track alt\n\nNachtrag.\n")
+    _commit(repo2, "Fast-Spec geändert")
+    rc, out = _gate(repo2)
+    assert rc == 0, out
+
+
+def test_f005_trailer_line_anchored(tmp_path):
+    """F005: Trailer mitten im Fließtext oder über einen Zeilenumbruch → keine Ausnahme."""
+    repo = _make_pr_repo(tmp_path / "text")
+    _git(repo, "commit", "-q", "--allow-empty", "-m",
+         "fix\n\nHinweis: Adversary-Gate: skip nur ein Zitat\n")
+    rc, out = _gate(repo)
+    assert rc == 1, out
+
+    repo2 = _make_pr_repo(tmp_path / "umbruch")
+    _git(repo2, "commit", "-q", "--allow-empty", "-m",
+         "fix\n\nAdversary-Gate:\nskip Grund auf der nächsten Zeile\n")
+    rc, out = _gate(repo2)
+    assert rc == 1, out
+    assert "skip per Commit-Trailer" not in out
+
+
+def test_f006_mini_parser_strips_inline_comments(monkeypatch):
+    """F006: Mini-Parser (ohne PyYAML) entfernt ` # …` nach Werten, nicht in Anführungszeichen."""
+    spec = importlib.util.spec_from_file_location(
+        "ci_spec_gate_f006", REPO_ROOT / "scripts" / "ci_spec_gate.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setitem(sys.modules, "yaml", None)  # erzwingt den Mini-Parser
+    text = ("ci_adversary_gate:\n  enabled: false  # x\n  mode: warn # x\n"
+            "  label: \"a # b\"\n")
+    section = mod._section_from_text(text, "ci_adversary_gate")
+    assert section["enabled"] is False, section
+    assert section["mode"] == "warn", section
+    assert section["label"] == '"a # b"', section
+
+
+def test_f006_inline_comment_in_base_config_gate(tmp_path):
+    """F006: `enabled: false  # x` bzw. `mode: warn # x` in der Basis-Config wirken."""
+    off = _make_pr_repo(tmp_path / "aus",
+                        config="ci_adversary_gate:\n  enabled: false  # x\n")
+    rc, out = _gate(off)
+    assert rc == 0, out
+    warn = _make_pr_repo(tmp_path / "warn",
+                         config="ci_adversary_gate:\n  enabled: true\n  mode: warn # x\n")
+    rc, out = _gate(warn)
+    assert rc == 0, out
+    assert CODE in out
+
+
+def test_f007_stamp_line_is_not_a_reason(tmp_path, ad):
+    """F007: Abschnitt nur mit Stempelzeile zählt als leer; Gate blockt."""
+    stamp = "(workflow.py override-ambiguous, 2026-12-02T10:00:00)"
+    scan = f"x\n\n{FREIGABE}\n\n{stamp}\n"
+    assert ad.ambiguous_release_text(scan) == ""
+    assert ad.ambiguous_release_text(f"x\n\n{FREIGABE}\n\nGrund\n\n{stamp}\n") == "Grund"
+
+    repo = _make_pr_repo(tmp_path / "repo")
+    _add_dialog(repo, verdict="AMBIGUOUS", extra=f"\n{FREIGABE}\n\n{stamp}\n")
+    rc, out = _gate(repo)
+    assert rc == 1, out
+
+
+def test_f007_override_ambiguous_blank_reason_writes_no_section(tmp_path):
+    """F007: `override-ambiguous` mit Whitespace-Grund schreibt keinen Abschnitt."""
+    proj = _make_project(tmp_path / "proj")
+    rel = f"docs/artifacts/{WF}/adversary-dialog.md"
+    _write(proj, rel, _dialog_body(verdict="AMBIGUOUS"))
+    _write_state(proj, verdict="AMBIGUOUS:User review", phase="phase6b_adversary",
+                 artifacts=[_registered(rel)])
+    r = _hook("workflow.py", ["override-ambiguous", "   "], proj, _project_env(proj))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert FREIGABE not in (proj / rel).read_text()
+

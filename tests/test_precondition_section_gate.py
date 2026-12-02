@@ -400,6 +400,11 @@ def _e2e_repo(tmp_path: Path, precondition) -> Path:
     """Muster #259 `_staged_b(**COVERED)`: MOD_B gestagt, Dialog zitiert MOD_A+MOD_B,
     gestempelt, registriert; Phase 7; Gate-Config mode=block."""
     proj = _make_repo(tmp_path)
+    # #325: Commit-Gate 5c verlangt einen versionierten Dialog — Pfad vorab committen,
+    # der Dialog selbst entsteht unten ungestagt.
+    _write(proj, DIALOG, "# Platzhalter: Adversary-Dialog folgt\n")
+    _git(["add", "--", DIALOG], proj)
+    _git(["commit", "-q", "-m", "Dialog-Pfad"], proj)
     _write_gate_config(proj, mode="block")
     _write(proj, MOD_B)
     _git(["add", "--", MOD_B], proj)

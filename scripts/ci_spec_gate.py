@@ -89,7 +89,7 @@ _FALLBACK_PLUGIN_KEYS = frozenset({
     "secret_egress_guard", "credentials_guard", "dependency_dir_guard",
     "fast_track", "pre_commit", "stop_lock", "override_token", "tdd",
     "adversary_gate", "adversary_risk", "adversary_coverage_gate", "adr_gate",
-    "po_briefing_gate", "ci_spec_gate", "session_banner", "effort_budget",
+    "po_briefing_gate", "ci_spec_gate", "ci_adversary_gate", "session_banner", "effort_budget",
     "precondition_section_gate", "precondition_origins", "observable_surface",
     "scope_guard", "spec_validation", "bash_gate", "e2e_scope", "claude_md",
     "protected_paths", "always_allowed", "home_assistant", "ios_swiftui",
@@ -157,7 +157,11 @@ def _config(root: Path, section_name: str = "ci_spec_gate") -> dict:
     path = _find_config_file(root)
     if path is None:
         return {}
-    text = path.read_text()
+    return _section_from_text(path.read_text(), section_name)
+
+
+def _section_from_text(text: str, section_name: str) -> dict:
+    """Flacher Abschnitt aus einem Config-Inhalt (auch für `git show`, #325)."""
     try:
         import yaml  # type: ignore
         data = yaml.safe_load(text) or {}
@@ -173,9 +177,23 @@ def _config(root: Path, section_name: str = "ci_spec_gate") -> dict:
     for line in match.group(1).splitlines():
         if ":" in line and line.startswith((" ", "\t")):
             key, _, value = line.strip().partition(":")
-            value = value.strip()
+            value = _strip_inline_comment(value).strip()
             out[key.strip()] = {"true": True, "false": False}.get(value.lower(), value)
     return out
+
+
+def _strip_inline_comment(value: str) -> str:
+    """` # Kommentar` nach einem Wert entfernen, nicht innerhalb von Anführungszeichen."""
+    quote = None
+    for i, ch in enumerate(value):
+        if quote:
+            if ch == quote:
+                quote = None
+        elif ch in "\"'":
+            quote = ch
+        elif ch == "#" and (i == 0 or value[i - 1] in " \t"):
+            return value[:i]
+    return value
 
 
 def _changed_files_from_git(root: Path, base: str) -> list[str]:

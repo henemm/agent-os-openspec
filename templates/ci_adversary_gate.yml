@@ -1,0 +1,54 @@
+name: adversary-gate
+
+# Serverseitige Nachprüfung des Adversary-Nachweises (#325).
+#
+# Warum: Lokal prüft nur das Commit-Gate, ob ein Adversary-Dialog vorliegt — wer
+# ohne Hooks arbeitet, käme mit ungeprüftem Code durch. Dieses Gate verlangt für
+# jede geänderte Code-Datei einen im PR enthaltenen, gestempelten Dialog
+# (docs/artifacts/<workflow>/adversary-dialog.md), der die Datei an den PR-Stand
+# bindet (Datei-Hash oder rebase-stabiler Änderungs-Fingerabdruck).
+#
+# Modus: Die Vorlage startet mit `--default-mode warn` — Befunde werden gezeigt,
+# der PR bleibt grün. Gilt nur, solange die Config des Basis-Branches keinen
+# `ci_adversary_gate.mode` setzt.
+# Umschalten auf block: `--default-mode warn` durch `--default-mode block` ersetzen
+# (oder die Zeile entfernen), bzw. in der Config des Basis-Branches:
+#   ci_adversary_gate:
+#     mode: block
+#
+# Aussteigen für einen einzelnen PR: Commit-Trailer `Adversary-Gate: skip <Grund>`.
+# Abschalten fürs ganze Projekt: config.yaml → ci_adversary_gate.enabled: false
+# (gelesen wird die Config des Basis-Branches, nicht die des PR).
+#
+# Grenzen: Gate-Skript und Hook-Module kommen aus dem PR-Head (wie beim
+# Spec-Gate) — eine Änderung am Gate selbst braucht deshalb ein eigenes Review.
+# Der Änderungs-Fingerabdruck ist positionsunabhängig (zugunsten der
+# Rebase-Stabilität): dieselben Änderungszeilen an anderer Stelle der Datei
+# ergeben denselben Fingerabdruck.
+#
+# Fork-PRs: Das Basis-Ref muss im Checkout vorhanden sein; der Schritt
+# "Basis holen" erledigt das (git fetch origin <base>).
+
+on:
+  pull_request:
+
+jobs:
+  adversary-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0        # Das Gate vergleicht gegen den Basis-Branch
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Basis holen
+        run: |
+          git fetch --no-tags origin \
+            "+refs/heads/${{ github.event.pull_request.base.ref }}:refs/remotes/origin/${{ github.event.pull_request.base.ref }}"
+      - name: Adversary-Gate
+        run: |
+          python3 .claude/scripts/ci_adversary_gate.py \
+            --base "origin/${{ github.event.pull_request.base.ref }}" \
+            --default-mode warn

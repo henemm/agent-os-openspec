@@ -42,7 +42,7 @@ PLUGIN_CONFIG_KEYS = frozenset({
     "secret_egress_guard", "credentials_guard", "dependency_dir_guard",
     "fast_track", "pre_commit", "stop_lock", "override_token", "tdd",
     "adversary_gate", "adversary_risk", "adversary_coverage_gate", "adr_gate",
-    "po_briefing_gate", "ci_spec_gate", "session_banner", "effort_budget",
+    "po_briefing_gate", "ci_spec_gate", "ci_adversary_gate", "session_banner", "effort_budget",
     "precondition_section_gate", "precondition_origins", "observable_surface",
     "scope_guard", "spec_validation", "bash_gate", "e2e_scope", "claude_md",
     "protected_paths", "always_allowed", "home_assistant", "ios_swiftui",

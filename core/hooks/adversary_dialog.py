@@ -418,7 +418,8 @@ def validate_dialog_artifact(artifact_path: str) -> tuple[bool, str]:
 
 
 def validate_dialog_artifact_ex(artifact_path: str,
-                                min_rounds: int = MIN_ROUNDS) -> "tuple[bool, str, str | None]":
+                                min_rounds: int = MIN_ROUNDS,
+                                file_check=None) -> "tuple[bool, str, str | None]":
     """Validiert ein Dialog-Artifact.
 
     Prueft:
@@ -437,6 +438,11 @@ def validate_dialog_artifact_ex(artifact_path: str,
        davon bereits — das ist die sichere Richtung und braucht keine
        zusaetzliche Datei-Pruefung.
     6. Circuit Breaker nicht ausgeloest ohne Eskalation
+
+    `file_check` (#325): ersetzt Schritt 5 (lokaler Datei-Hash gegen den
+    Arbeitsbaum) durch eine eigene Bindungspruefung `file_check(scan) ->
+    (ok, msg)` — das CI-Gate bindet gegen den PR-Stand. Alle anderen Regeln
+    bleiben dieselben (keine Regelkopie).
 
     Returns:
         (valid, message, failure_kind) — failure_kind ist None bei Erfolg,
@@ -514,7 +520,8 @@ def validate_dialog_artifact_ex(artifact_path: str,
     # 5. Datei-Identitaet (Issue #131): nur fuer Artefakte, die hier sonst
     # valid=True ergeben wuerden. Ein Hash-Mismatch ist kein inhaltliches
     # Urteil des Adversary, sondern ein Formproblem des Nachweises selbst.
-    hashes_ok, hashes_msg = _verify_examined_file_hashes(scan)
+    verify = file_check if file_check is not None else _verify_examined_file_hashes
+    hashes_ok, hashes_msg = verify(scan)
     if not hashes_ok:
         return False, hashes_msg, "format"
 
@@ -730,6 +737,7 @@ REVIEW_BASE_SECTION = "## Prüfbasis"
 _REVIEW_BASE_HEADER_RE = re.compile(r"(?m)^## Prüfbasis\s*$")
 _REVIEW_BASE_LINE_RE = re.compile(r"(?m)^-\s*base:\s*([0-9a-f]{7,64})\s*$")
 _REVIEW_BLOB_LINE_RE = re.compile(r"(?m)^-\s*blob:([0-9a-f]{40,64})\s+(.+?)\s*$")
+_REVIEW_FP_LINE_RE = re.compile(r"(?m)^-\s*fp:([0-9a-f]{64})\s+(.+?)\s*$")
 
 
 def _git_bytes(args: "list[str]", cwd, stdin: "bytes | None" = None) -> "bytes | None":
@@ -761,10 +769,12 @@ def _blob_at(base: str, git_rel: str, top: str) -> "bytes | None":
     return _git_bytes(["cat-file", "blob", f"{base}:{git_rel}"], top)
 
 
-def render_review_base_section(base: str, blobs: dict) -> str:
+def render_review_base_section(base: str, blobs: dict, fps: "dict | None" = None) -> str:
     lines = [REVIEW_BASE_SECTION, "", f"- base: {base}"]
     for path in sorted(blobs):
         lines.append(f"- blob:{blobs[path]}  {path}")
+    for path in sorted(fps or {}):
+        lines.append(f"- fp:{fps[path]}  {path}")
     lines.append("")
     return "\n".join(lines)
 
@@ -782,7 +792,8 @@ def _parse_review_base_section(scan: str) -> "dict | None":
     if not base:
         return None
     return {"base": base.group(1),
-            "blobs": {p: oid for oid, p in _REVIEW_BLOB_LINE_RE.findall(body)}}
+            "blobs": {p: oid for oid, p in _REVIEW_BLOB_LINE_RE.findall(body)},
+            "fps": {p: fp for fp, p in _REVIEW_FP_LINE_RE.findall(body)}}
 
 
 def _merge3(ours: bytes, base: bytes, theirs: bytes) -> "bytes | None":
@@ -847,7 +858,7 @@ def _review_base_block(hashes: dict) -> str:
     base = _review_base(top)
     if not base:
         return ""
-    blobs = {}
+    blobs, fps = {}, {}
     for rel in hashes:
         if _rel_to_top(rel, top) is None:
             continue
@@ -860,7 +871,116 @@ def _review_base_block(hashes: dict) -> str:
         oid = (_git_bytes(["hash-object", "-w", "--stdin"], top, stdin=data) or b"").decode().strip()
         if re.fullmatch(r"[0-9a-f]{40,64}", oid):
             blobs[rel] = oid
-    return render_review_base_section(base, blobs) if blobs else ""
+        fp = change_fingerprint(rel, base, top=top)  # #325: rebase-stabil fuer die CI
+        if fp:
+            fps[rel] = fp
+    return render_review_base_section(base, blobs, fps) if (blobs or fps) else ""
+
+
+# --- Aenderungs-Fingerabdruck (Issue #325) ---
+#
+# Der Datei-Hash bindet die GANZE Datei; nach einem Rebase passt er nicht mehr.
+# Der Fingerabdruck haengt nur an den eigenen Aenderungszeilen: sha256 ueber den
+# Diff gegen die Basis mit -U0, ohne Kopf- und Hunk-Zeilen (Zeilennummern).
+# Kopfzeilen zaehlen nur vor dem ersten `@@`; danach ist jede +/- Zeile Inhalt.
+
+FP_DIFF_ARGS = ("diff", "--no-color", "--no-ext-diff", "--no-renames",
+                "--diff-algorithm=myers", "-U0")
+_FP_STRIP_PREFIXES = tuple(p.encode() for p in (
+    "diff --git", "index ", "--- ", "+++ ", "@@", "new file mode",
+    "deleted file mode", "old mode", "new mode", "similarity", "rename",
+))
+
+
+def _fp_diff(git_rel: str, base: str, top: str) -> "bytes | None":
+    """-U0-Diff der Datei gegen `base`; untrackte neue Datei: gegen /dev/null."""
+    if _git_bytes(["ls-files", "--error-unmatch", "--", git_rel], top) is None \
+            and os.path.isfile(os.path.join(top, git_rel)):
+        try:
+            proc = subprocess.run(["git", *FP_DIFF_ARGS, "--no-index", "--", os.devnull, git_rel],
+                                  cwd=top, capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return proc.stdout if proc.returncode in (0, 1) else None
+    return _git_bytes([*FP_DIFF_ARGS, base, "--", git_rel], top)
+
+
+def change_fingerprint(path: str, base: str, top: "str | None" = None) -> "str | None":
+    """Rebase-stabiler Fingerabdruck der eigenen Aenderung an `path` gegen `base`.
+
+    sha256 ueber die Diff-Bytes ohne Kopf-/Hunk-Zeilen (Spec #325); neue
+    Dateien: ganzer Inhalt. None ohne Git oder bei git-Fehler (best-effort).
+    """
+    if top is None:
+        try:
+            top = git_toplevel(_hash_root())
+        except ChangeSetError:
+            return None
+        if not top:
+            return None
+        git_rel = _rel_to_top(path, top)
+    else:
+        git_rel = path
+    if git_rel is None:
+        return None
+    out = _fp_diff(git_rel, base, top)
+    if out is None:
+        return None
+    return hashlib.sha256(b"".join(fp_content_lines(out))).hexdigest()
+
+
+def fp_content_lines(out: bytes) -> list:
+    """Diff-Zeilen ohne Datei-Kopf und `@@`-Hunkkoepfe (F001, #325).
+
+    Kopfzeilen (`diff --git`, `index`, `---`, `+++`, Modus/Umbenennung) werden
+    nur VOR dem ersten `@@` einer Datei entfernt; ab dort bleiben alle `+`/`-`-
+    Zeilen erhalten — auch eine geloeschte `-- x` (erscheint als `--- x`) oder
+    eine hinzugefuegte `++ x` (erscheint als `+++ x`).
+    """
+    kept, in_hunk = [], False
+    for ln in out.splitlines(keepends=True):
+        if ln.startswith(b"diff --git"):
+            in_hunk = False
+            continue
+        if ln.startswith(b"@@"):
+            in_hunk = True
+            continue
+        if in_hunk or not ln.startswith(_FP_STRIP_PREFIXES):
+            kept.append(ln)
+    return kept
+
+
+# --- Freigabe trotz AMBIGUOUS (Issue #325) ---
+
+AMBIGUOUS_RELEASE_SECTION = "## Freigabe trotz AMBIGUOUS"
+_AMBIGUOUS_RELEASE_RE = re.compile(r"(?m)^## Freigabe trotz AMBIGUOUS\s*$")
+# Automatische Stempelzeile von override-ambiguous: zaehlt nicht als Grund (F007).
+_AMBIGUOUS_STAMP_RE = re.compile(r"(?m)^[ \t]*\(workflow\.py override-ambiguous,[^)\n]*\)[ \t]*$")
+
+
+def ambiguous_release_text(scan: str) -> str:
+    """Grund im LETZTEN '## Freigabe trotz AMBIGUOUS'-Abschnitt ('' wenn fehlt/leer).
+
+    Die automatische Stempelzeile `(workflow.py override-ambiguous, <ts>)` zaehlt
+    nicht: nichtleer muss der Grund sein (F007).
+    """
+    headers = list(_AMBIGUOUS_RELEASE_RE.finditer(scan))
+    if not headers:
+        return ""
+    rest = scan[headers[-1].end():]
+    nxt = re.search(r"(?m)^##\s", rest)
+    body = rest[:nxt.start()] if nxt else rest
+    return _AMBIGUOUS_STAMP_RE.sub("", body).strip()
+
+
+def append_ambiguous_release(artifact: Path, reason: str) -> None:
+    """Haengt den Freigabe-Abschnitt mit `reason` ans Dialog-Artefakt an (override-ambiguous)."""
+    if not reason.strip():
+        return
+    content = artifact.read_text(errors="replace")
+    stamp = datetime.now().isoformat(timespec="seconds")
+    artifact.write_text(content.rstrip("\n") + f"\n\n{AMBIGUOUS_RELEASE_SECTION}\n\n"
+                        f"{reason}\n\n(workflow.py override-ambiguous, {stamp})\n")
 
 
 # --- Herkunft der Vorbedingungen (Issue #286) ---
