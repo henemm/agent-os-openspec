@@ -105,17 +105,33 @@ _SWIFT_ABORT_RE = re.compile(
     r"(?m)\*\* (?:TEST (?:EXECUTE )?|BUILD )FAILED \*\*|^\s*Testing failed:"
     r"|Restarting after unexpected exit")
 
-def _set_verdict(verdict: str) -> None:
-    """Set adversary_verdict on active workflow via workflow.py CLI."""
-    workflow_py = Path(__file__).parent / "workflow.py"
-    result = subprocess.run(
-        [sys.executable, str(workflow_py), "set-field", "adversary_verdict", verdict],
-        capture_output=True, text=True
-    )
-    if result.returncode != 0:
+def _set_verdict(verdict: str, record: bool = True) -> None:
+    """Set adversary_verdict on the active workflow (#578).
+
+    Schreibt ueber die interne Funktion `workflow.record_verdict` (Import,
+    gleiche Zustandslogik wie `workflow.py set-verdict`); die CLI nimmt nur
+    BROKEN an (#578 F001). Mit `record=True` haengt der Lauf zugleich einen
+    Eintrag an `adversary_results` an — die Zaehlbasis des Adversary-Limits in
+    agent_spawn_gate.py. Nur der Lauf, der eine Runde abschliesst (mit
+    `--checklist`), zaehlt; Laeufe ohne Checkliste setzen nur das Verdict
+    (#578 F002).
+    """
+    try:
+        hooks_dir = str(Path(__file__).resolve().parent)
+        if hooks_dir not in sys.path:
+            sys.path.insert(0, hooks_dir)
+        from workflow import record_verdict
+        record_verdict(verdict, "qa_gate", append=record)
+    except SystemExit as exc:
         print(
-            f"ERROR: Failed to persist adversary_verdict via workflow.py: "
-            f"{result.stderr.strip()}",
+            f"ERROR: Failed to persist adversary_verdict via workflow.py "
+            f"(exit {exc.code})",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    except Exception as exc:
+        print(
+            f"ERROR: Failed to persist adversary_verdict via workflow.py: {exc}",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -771,7 +787,7 @@ def main():
     else:
         kind, message = _file_mode(args, wf_name)
     if kind == "BROKEN":
-        _set_verdict(f"BROKEN:{message}")
+        _set_verdict(f"BROKEN:{message}", record=_opt(args, "--checklist") is not None)
         print(f"\nBROKEN:{message}")
         print(f"Workflow: {wf_name}")
         sys.exit(1)
@@ -828,7 +844,7 @@ def _finish(args: list, wf_name: str, message: str, is_ambiguous: bool) -> None:
                 if cl_kind == "content":
                     # Das Artefakt belegt ein inhaltlich negatives Ergebnis
                     # (BROKEN-Verdict, offene Punkte) → als BROKEN persistieren.
-                    _set_verdict(f"BROKEN:{cl_message}")
+                    _set_verdict(f"BROKEN:{cl_message}", record=True)
                 else:
                     # Reiner FORMfehler (unbekanntes Vokabular, fehlende
                     # Marker, Alter) ist KEIN inhaltliches Urteil: das
@@ -848,7 +864,7 @@ def _finish(args: list, wf_name: str, message: str, is_ambiguous: bool) -> None:
     else:
         verdict = f"VERIFIED:{message}"
 
-    _set_verdict(verdict)
+    _set_verdict(verdict, record=bool(checklist))
 
     print(f"\n{verdict}")
     print(f"Workflow: {wf_name}")

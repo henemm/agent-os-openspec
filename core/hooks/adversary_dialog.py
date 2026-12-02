@@ -36,8 +36,10 @@ from hook_utils import (
     resolve_worktree_first, inside_own_roots,
 )
 
-# Circuit Breaker: max iterations before escalation to user
-MAX_ITERATIONS = 3
+# Circuit Breaker: max iterations before escalation to the PO — Adversary-Limit (#578):
+# Erstlauf + hoechstens eine weitere Runde nach BROKEN; durchgesetzt von agent_spawn_gate.py.
+# Hier nur Anzeige im Protokoll.
+MAX_ITERATIONS = 2
 
 # Minimum dialog rounds before VERIFIED is accepted
 MIN_ROUNDS = 2

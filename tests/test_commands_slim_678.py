@@ -29,7 +29,7 @@ SMALL = [
 ]
 SMALL_BUDGET = 2048
 VALIDATE_BUDGET = 16384
-TOTAL_BUDGET = 83850  # #696: +600 CONTEXT_HANDOFF-Absaetze; #707: +250 Step 0 in 70-deploy
+TOTAL_BUDGET = 84250  # #696: +600 CONTEXT_HANDOFF-Absaetze; #707: +250 Step 0 in 70-deploy; #578: +400 Adversary-Limit
 
 
 def _size(name: str) -> int:

@@ -273,7 +273,7 @@ python3 ${_H}/qa_gate.py --run \
 
 `--run` fuehrt `qa_gate.test_command` aus `config.yaml` selbst aus (Ausgabe `docs/artifacts/<workflow-name>/test-run-output.txt`, Stempel `qa_run_stamp`); der Datei-Modus `qa_gate.py <datei>` ist veraltet und bei `qa_gate.require_run: true` abgeschaltet (#404). Ohne `--checklist` oeffnet `qa_gate.py` weder Commit noch Phase 8. Ausgaben immer unter `docs/artifacts/<workflow-name>/` ablegen, nie unter `/tmp`.
 
-**Verdict:** VERIFIED → Phase 7; BROKEN → zurueck zu Step 3 (neuer Fix + neuer Dialog, nach 3 Loops Eskalation an User); AMBIGUOUS → User-Review.
+**Verdict:** VERIFIED → Phase 7; BROKEN → zurueck zu Step 3 (neuer Fix + neuer Dialog, höchstens eine weitere Runde nach BROKEN, zweites BROKEN → PO); AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln, Rückfragen per `SendMessage` statt Neustart. `agent_spawn_gate` sperrt weitere Adversary-Starts nach VERIFIED oder 2× BROKEN (#578).
 
 **Wenn VERIFIED oder AMBIGUOUS (mit User-OK):**
 ```bash
@@ -361,7 +361,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /50-implement · agent-os-openspec 4.31.1
+⚙ /50-implement · agent-os-openspec 4.32.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

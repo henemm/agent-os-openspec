@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.32.0] - 2026-12-02
+
+### Added — Adversary-Limit mechanisch durchgesetzt (#578)
+- Neuer PreToolUse-Hook `core/hooks/agent_spawn_gate.py` (matcher `Agent|Task`): Ein weiterer Start des Prüf-Agenten `implementation-validator` (Agent-Typ, auch mit Plugin-Präfix, oder Prompt-Anfang `Lies zuerst …implementation-validator.md` in den ersten 400 Zeichen) wird mit Exit 2 abgelehnt, wenn das letzte Ergebnis mit VERIFIED beginnt oder schon zwei Ergebnisse mit BROKEN beginnen. AMBIGUOUS sperrt nie. Die Meldung verlangt eine PO-Entscheidung (weiter, kleiner schneiden, abbrechen); die Zusatzrunde gibt nur ein gültiges PO-„override“ frei. Fail-open bei jedem Fehler, ohne aktiven Workflow wirkungslos; Bestandsworkflows ohne die neuen Felder werden nie gesperrt.
+- Neue Zustandsfelder `adversary_results` (`{at, verdict, source}`), `agent_spawns`, `adversary_spawns`; per `set-field` gesperrt.
+- `workflow.py set-verdict BROKEN [--source validate]` setzt `adversary_verdict` und hängt das Ergebnis in einem Schreibvorgang an; VERIFIED/AMBIGUOUS lehnt der Befehl ab, damit kein von Claude aufrufbarer Befehl die Sperre aufhebt. `qa_gate._set_verdict` schreibt über die interne Funktion `workflow.record_verdict`; nur der Lauf mit `--checklist`, der eine Runde abschließt, zählt als Ergebnis (ein Lauf ohne Checkliste setzt nur `adversary_verdict`). `/60-validate` trägt einen erzwungenen Code-Fix per `set-verdict BROKEN --source validate` ein (#259: genau eine neue Runde).
+- `workflow.py record-spawn [--adversary]` zählt Agent-Starts; der Hook ruft ihn best-effort bei jedem nicht gesperrten Start.
+- `workflow.py retro` und `write-log` nennen `agent_spawns`, `adversary_spawns`, `adversary_results`; `/90-retro` führt sie als Kennzahl „Agenten je Workflow, Adversary-Läufe“.
+
+### Changed
+- `/50-implement`: statt „nach 3 Loops Eskalation“ höchstens eine weitere Runde nach BROKEN, zweites BROKEN → Eskalation an den PO; Fix-Befunde einer Runde in einem `developer-agent` bündeln, Rückfragen per `SendMessage` statt Neustart. `docs/architektur.md` und die Anzeige `adversary_dialog.MAX_ITERATIONS` (jetzt 2) nennen dasselbe Limit.
+- Tests: `tests/test_agent_spawn_gate_578.py`.
+
 ## [4.31.1] - 2026-12-02
 
 ### Fixed — Fremde Worktrees aus der Artefakt-Grenze ausnehmen (#516)

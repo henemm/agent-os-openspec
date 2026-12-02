@@ -465,13 +465,17 @@ def test_patch_points_still_effective(lay, monkeypatch):
 def test_version_and_changelog_mention_516():
     """AC-16: plugin.json auf 4.31.1, oberster Versionsabschnitt im CHANGELOG nennt #516."""
     data = json.loads(PLUGIN_JSON.read_text())
-    assert data["version"] == "4.31.1", data["version"]
+    # Seit 4.32.0 (#578) nicht mehr auf 4.31.1 festgenagelt: spaetere Versionen erlaubt,
+    # der Abschnitt 4.31.1 muss #516 weiter nennen.
+    version = data.get("version")
+    assert version and tuple(map(int, version.split("."))) >= (4, 31, 1), version
 
     text = CHANGELOG.read_text()
     headers = list(re.finditer(r"^## \[(\d+\.\d+\.\d+)\][^\n]*$", text, re.M))
     assert headers, "kein Versionsabschnitt im CHANGELOG"
-    first = headers[0]
-    assert first.group(1) == "4.31.1", first.group(0)
-    end = headers[1].start() if len(headers) > 1 else len(text)
+    idx = next((i for i, h in enumerate(headers) if h.group(1) == "4.31.1"), None)
+    assert idx is not None, "kein Abschnitt 4.31.1 im CHANGELOG"
+    first = headers[idx]
+    end = headers[idx + 1].start() if len(headers) > idx + 1 else len(text)
     section = text[first.end():end]
-    assert "#516" in section, "oberster Versionsabschnitt nennt #516 nicht"
+    assert "#516" in section, "Abschnitt 4.31.1 nennt #516 nicht"

@@ -101,6 +101,16 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/agent_spawn_gate.py",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PostToolUse": [
