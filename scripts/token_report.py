@@ -5,8 +5,9 @@ Quelle sind die Claude-Code-Transcripts unter ~/.claude/projects/<projekt>/:
 Hauptsitzungen als <sessionId>.jsonl, Subagenten als
 <sessionId>/subagents/agent-*.jsonl mit Nachbardatei agent-*.meta.json (agentType).
 
-Gezaehlt werden assistant-Zeilen; je message.id nur einmal (Streaming-Duplikate,
-es gilt die Zeile mit dem hoechsten output_tokens). Phasen stammen aus den
+Gezaehlt werden assistant-Zeilen; je message.id nur einmal, ueber alle Dateien hinweg
+(Streaming-Duplikate und fortgesetzte Sitzungen, es gilt die Zeile mit dem hoechsten
+output_tokens). Phasen stammen aus den
 Bash-Aufrufen `workflow.py phase phaseN_...` der Hauptsitzung; jede Nachricht
 (auch von Subagenten) faellt per Zeitstempel in die Phase ihrer (Eltern-)Sitzung.
 
@@ -47,7 +48,7 @@ def _num(value) -> int:
     return value if isinstance(value, int) else 0
 
 
-def _read_file(path: Path) -> list[dict]:
+def _read_file(path: Path) -> dict[str, dict]:
     """Assistant-Zeilen einer Datei, je message.id die mit dem hoechsten output."""
     best: dict[str, dict] = {}
     with open(path, encoding="utf-8", errors="replace") as fh:
@@ -68,10 +69,10 @@ def _read_file(path: Path) -> list[dict]:
             rec.update(ts=ts, branch=row.get("gitBranch") or "", commands=[
                 str((b.get("input") or {}).get("command", "")) for b in content
                 if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Bash"])
-            key = msg.get("id") or f"_line{n}"
+            key = msg.get("id") or f"_line:{path}:{n}"
             if key not in best or rec["output"] > best[key]["output"]:
                 best[key] = rec
-    return list(best.values())
+    return best
 
 
 def _actor(path: Path) -> str:
@@ -83,17 +84,21 @@ def _actor(path: Path) -> str:
 
 
 def load(dirs: list[Path]) -> list[dict]:
-    """Alle Nachrichten mit session (Hauptsitzung bzw. Elternsitzung) und actor."""
-    records: list[dict] = []
+    """Alle Nachrichten mit session (Hauptsitzung bzw. Elternsitzung) und actor.
+
+    Je message.id ueber alle Dateien und Ordner ein Datensatz (hoechstes output,
+    bei Gleichstand der zuerst eingelesene); er behaelt session/actor seiner Datei."""
+    best: dict[str, dict] = {}
     for d in dirs:
         for path in sorted(Path(d).rglob("*.jsonl")):
             sub = path.parent.name == "subagents"
             session = path.parent.parent.name if sub else path.stem
             actor = _actor(path) if sub else "main"
-            for rec in _read_file(path):
-                rec.update(session=(str(d), session), actor=actor)
-                records.append(rec)
-    return records
+            for key, rec in _read_file(path).items():
+                if key not in best or rec["output"] > best[key]["output"]:
+                    rec.update(session=(str(d), session), actor=actor)
+                    best[key] = rec
+    return list(best.values())
 
 
 def phase_index(records: list[dict]) -> dict:

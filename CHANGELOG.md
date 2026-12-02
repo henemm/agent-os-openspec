@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.32.2] - 2026-12-02
+
+### Fixed — Tokenmessung zählt fortgesetzte Sitzungen nicht mehr doppelt (#581)
+- `scripts/token_report.py` entfernt doppelte Antworten (`message.id`) jetzt über alle eingelesenen Dateien und Projektordner hinweg, nicht mehr nur innerhalb einer Datei. Eine fortgesetzte Sitzung, die die Antwortzeilen der früheren Sitzung erneut enthält, wird damit nur einmal gezählt (Messung zu #361: 1280 statt 1721 Nachrichten).
+- Es gilt weiter die Zeile mit dem höchsten `output_tokens`, bei Gleichstand die zuerst eingelesene; Zeilen ohne `message.id` bleiben einzeln gezählt. Kein Hook- oder Gate-Code betroffen.
+- Tests: drei neue Fälle in `tests/test_token_report.py`.
+
 ## [4.32.1] - 2026-12-02
 
 ### Fixed — Cloud-Start ohne Zeitfenster zwischen Prüfen und Starten (#564, F009)
