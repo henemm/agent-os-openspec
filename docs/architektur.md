@@ -151,6 +151,14 @@ python3 .claude/hooks/workflow.py mark-ui-red "UI test assertion error"
 **Akzeptiert:** Screenshots (>1KB), Test-Output-Logs, UI-Test-Output, API-Responses
 **Blockiert:** Kein RED-Artefakt → kein Code-Edit in phase6+
 
+**Tests schon grün (#514):** kein vorgetäuschtes RED, sondern benannter Sprung und Abgleich:
+```bash
+python3 .claude/hooks/workflow.py phase-skip phase5_tdd_red "<Grund>" --evidence <pfad>  # nur Feature, aus phase4/5
+python3 .claude/hooks/workflow.py reconcile            # KEY=VALUE: SPEC_IN_MAIN, PR_MERGED, TESTS_GREEN, Vorschlag
+python3 .claude/hooks/workflow.py reconcile --apply    # setzt nur step_override + reconcile_result, nie die Phase
+```
+`phase-skip` prüft Grund (≥ 10 Zeichen) und Beleg-Datei (im Projekt, `N passed`/`OK`, kein failed/error; sha256 gespeichert) und gilt in `_validate_transition` als dritte Alternative zum RED-Nachweis; Code-Edits in phase6 brauchen weiter echtes RED. `step_override` wirkt in `next_step()` (Footer-Gate, Statuszeile), nur in seiner Phase, verfällt bei jedem Phasenwechsel.
+
 ## Modell-Zuweisungsstrategie
 
 Jeder Agent und jede Phase verwendet gezielt das passende Modell:
