@@ -200,7 +200,7 @@ phase6_implement → User-Freigabe ("go") → phase6b_adversary → Dialog → V
 - Mindestens 2 Dialog-Runden bei hohem Risiko, 1 Runde bei niedrigem Risiko (Early-Agreement-Skepticism bleibt; Stufe aus der Dateiliste: `adversary_dialog.py risk`, #342)
 - Strukturierte Findings mit Severity (CRITICAL/HIGH/MEDIUM/LOW) und Category
 - Tri-State Verdict: **VERIFIED** / **BROKEN** / **AMBIGUOUS**
-- Adversary-Limit (#578): nach VERIFIED keine weitere Runde; nach BROKEN höchstens eine weitere Runde, zweites BROKEN → Eskalation an den PO. Mechanisch durchgesetzt von `agent_spawn_gate.py` über `adversary_results` (geschrieben von `workflow.py set-verdict`); Zusatzrunde nur mit PO-„override“
+- Adversary-Limit (#578): nach VERIFIED keine weitere Runde; nach BROKEN höchstens eine weitere Runde, zweites BROKEN → Eskalation an den PO. Mechanisch durchgesetzt von `agent_spawn_gate.py` über `adversary_results` (VERIFIED/AMBIGUOUS/BROKEN schreibt `qa_gate.py` intern über `workflow.record_verdict`, nur Läufe mit `--checklist`; die CLI `workflow.py set-verdict` nimmt nur BROKEN an, etwa für den Validate-Fix); Zusatzrunde nur mit PO-„override“
 
 ### Hooks
 - `post_bash.py` erkennt Test-Framework-Output und vermerkt ihn nur als Hinweis `last_test_run` — es setzt kein Verdict (#253)
