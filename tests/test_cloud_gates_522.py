@@ -276,7 +276,11 @@ def test_bootstrap_fetches_tag_and_forwards_stdin_and_exit_code(tmp_path):
     assert len(recs) == 1, recs
     assert recs[0]["marker"] == "probe-ran"
     assert recs[0]["stdin"] == payload
-    assert Path(recs[0]["root"]).resolve() == ctx.cache.resolve()
+    # #564: Kind startet aus frischem Schnappschuss unter <base>/run/, nicht aus dem Cache;
+    # nach dem Lauf ist der Schnappschuss wieder weg.
+    snap = Path(recs[0]["root"]).resolve()
+    assert snap.parent == (ctx.base / "run").resolve() and snap.name.startswith("hooks-"), snap
+    assert not snap.exists(), f"Schnappschuss nach dem Lauf nicht entfernt: {snap}"
     assert (ctx.cache / ".ok").exists()
     assert _git(["rev-parse", "HEAD"], ctx.cache) == ctx.sha
     assert not (ctx.home / ".cache").exists(), "~/.cache darf im Test nicht beruehrt werden"
@@ -555,7 +559,9 @@ def test_concurrent_calls_fetch_once_and_leave_valid_cache(tmp_path):
     assert len(ctx.probe_records()) == 6
     assert _clone_count(trace) == 1, f"{_clone_count(trace)} Klon-Vorgaenge statt 1"
     assert (ctx.cache / ".ok").exists()
-    assert _subdirs(ctx.base) == [TAG], f"Reste im Cache: {_subdirs(ctx.base)}"
+    # #564: `run/` ist der Ort der Schnappschuesse; nach den Laeufen ohne eigene Reste.
+    assert _subdirs(ctx.base) == [TAG, "run"], f"Reste im Cache: {_subdirs(ctx.base)}"
+    assert _subdirs(ctx.base / "run") == [], f"Schnappschuss-Reste: {_subdirs(ctx.base / 'run')}"
 
 
 # ------------------------------------------------------------------ AC-9
@@ -1057,7 +1063,11 @@ def test_override_never_set_when_cache_loadable_or_prompt_not_exact(tmp_path):
     assert r.returncode == 0, r.stderr
     recs = ctx.probe_records()
     assert len(recs) == 1 and recs[0]["stdin"] == payload, "phase_listener.py nicht aus dem Cache"
-    assert Path(recs[0]["root"]).resolve() == ctx.cache.resolve()
+    # #564: Kind startet aus frischem Schnappschuss unter <base>/run/, nicht aus dem Cache;
+    # nach dem Lauf ist der Schnappschuss wieder weg.
+    snap = Path(recs[0]["root"]).resolve()
+    assert snap.parent == (ctx.base / "run").resolve() and snap.name.startswith("hooks-"), snap
+    assert not snap.exists(), f"Schnappschuss nach dem Lauf nicht entfernt: {snap}"
     assert "Ausnahme gesetzt" not in r.stdout
     assert not list(ctx.base.glob("override-*")), "Ausnahme trotz ladbarem Cache"
     assert _events_log(ctx) == []

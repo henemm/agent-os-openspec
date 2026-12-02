@@ -1,0 +1,490 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.0.3, pluggy-1.6.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/steady-weaving-tarjan
+plugins: anyio-4.13.0
+collecting ... collected 67 items
+
+tests/test_cloud_toctou_564.py::test_seam_swap_after_hash_never_runs_evil FAILED [  1%]
+tests/test_cloud_toctou_564.py::test_stress_concurrent_swapper_never_runs_evil FAILED [  2%]
+tests/test_cloud_toctou_564.py::test_child_runs_from_snapshot_under_run_dir FAILED [  4%]
+tests/test_cloud_toctou_564.py::test_snapshot_removed_after_success_failure_and_fail_closed PASSED [  5%]
+tests/test_cloud_toctou_564.py::test_sweep_removes_old_leftovers_keeps_young FAILED [  7%]
+tests/test_cloud_toctou_564.py::test_exec_bit_preserved_in_snapshot FAILED [  8%]
+tests/test_cloud_toctou_564.py::test_symlink_in_commit_fails_closed[skills] FAILED [ 10%]
+tests/test_cloud_toctou_564.py::test_symlink_in_commit_fails_closed[core/hooks] FAILED [ 11%]
+tests/test_cloud_toctou_564.py::test_symlink_in_commit_fails_closed[.claude-plugin] FAILED [ 13%]
+tests/test_cloud_gates_522.py::test_bootstrap_fetches_tag_and_forwards_stdin_and_exit_code FAILED [ 14%]
+tests/test_cloud_gates_522.py::test_command_runs_only_in_cloud PASSED    [ 16%]
+tests/test_cloud_gates_522.py::test_sha_mismatch_fails_closed_and_leaves_no_cache PASSED [ 17%]
+tests/test_cloud_gates_522.py::test_tampered_cache_is_not_executed PASSED [ 19%]
+tests/test_cloud_gates_522.py::test_generated_command_ignores_shadow_module_in_claude_dir PASSED [ 20%]
+tests/test_cloud_gates_522.py::test_generated_command_ignores_pythonpath_shadow_module PASSED [ 22%]
+tests/test_cloud_gates_522.py::test_old_command_without_isolation_ignores_shadow_module[json] PASSED [ 23%]
+tests/test_cloud_gates_522.py::test_old_command_without_isolation_ignores_shadow_module[__future__] PASSED [ 25%]
+tests/test_cloud_gates_522.py::test_old_command_without_isolation_ignores_shadow_module[subprocess] PASSED [ 26%]
+tests/test_cloud_gates_522.py::test_fetch_failure_blocks_write_tools[bad-url] PASSED [ 28%]
+tests/test_cloud_gates_522.py::test_fetch_failure_blocks_write_tools[missing-tag] PASSED [ 29%]
+tests/test_cloud_gates_522.py::test_fetch_failure_blocks_write_tools[missing-pin] PASSED [ 31%]
+tests/test_cloud_gates_522.py::test_fetch_failure_blocks_write_tools[missing-script] PASSED [ 32%]
+tests/test_cloud_gates_522.py::test_bash_whitelist_and_retry_when_fetch_failed PASSED [ 34%]
+tests/test_cloud_gates_522.py::test_non_write_events_never_blocked PASSED [ 35%]
+tests/test_cloud_gates_522.py::test_session_start_warns_on_failure_and_forwards_on_success PASSED [ 37%]
+tests/test_cloud_gates_522.py::test_concurrent_calls_fetch_once_and_leave_valid_cache PASSED [ 38%]
+tests/test_cloud_gates_522.py::test_cache_reuse_and_retry_and_current_pointer PASSED [ 40%]
+tests/test_cloud_gates_522.py::test_cloud_gates_merges_and_is_idempotent PASSED [ 41%]
+tests/test_cloud_gates_522.py::test_cloud_gates_creates_missing_settings_and_rejects_copy_mode PASSED [ 43%]
+tests/test_cloud_gates_522.py::test_consumer_hooks_mirror_hooks_json_completely PASSED [ 44%]
+tests/test_cloud_gates_522.py::test_pin_resolution_falls_back_to_ls_remote PASSED [ 46%]
+tests/test_cloud_gates_522.py::test_unresolvable_pin_writes_nothing PASSED [ 47%]
+tests/test_cloud_gates_522.py::test_update_in_plugin_mode_keeps_and_refreshes_pin PASSED [ 49%]
+tests/test_cloud_gates_522.py::test_gates_protect_bootstrap_and_pin_files PASSED [ 50%]
+tests/test_cloud_gates_522.py::test_cloud_session_proof_artifact_present PASSED [ 52%]
+tests/test_cloud_gates_522.py::test_readme_and_changelog_document_cloud_gates PASSED [ 53%]
+tests/test_cloud_gates_522.py::test_override_prompt_sets_session_exception_and_logs PASSED [ 55%]
+tests/test_cloud_gates_522.py::test_exception_allows_writes_only_for_same_session_within_one_hour PASSED [ 56%]
+tests/test_cloud_gates_522.py::test_override_never_set_when_cache_loadable_or_prompt_not_exact FAILED [ 58%]
+tests/test_cache_finder_562.py::test_shim_finds_pin_cache_when_registry_missing PASSED [ 59%]
+tests/test_cache_finder_562.py::test_registry_wins_over_pin_cache PASSED [ 61%]
+tests/test_cache_finder_562.py::test_shim_rejects_invalid_cache_with_unchanged_import_error[symlink] PASSED [ 62%]
+tests/test_cache_finder_562.py::test_shim_rejects_invalid_cache_with_unchanged_import_error[wrong_ok] PASSED [ 64%]
+tests/test_cache_finder_562.py::test_shim_rejects_invalid_cache_with_unchanged_import_error[tampered] PASSED [ 65%]
+tests/test_cache_finder_562.py::test_sibling_import_works_via_cache PASSED [ 67%]
+tests/test_cache_finder_562.py::test_shim_fetches_missing_cache_and_fails_closed_on_fetch_error PASSED [ 68%]
+tests/test_cache_finder_562.py::test_shim_never_uses_current_pointer PASSED [ 70%]
+tests/test_cache_finder_562.py::test_alias_fallback_prints_command_text_from_pin_cache PASSED [ 71%]
+tests/test_cache_finder_562.py::test_alias_fallback_rejects_cache_and_reports_not_ready[no_ok] PASSED [ 73%]
+tests/test_cache_finder_562.py::test_alias_fallback_rejects_cache_and_reports_not_ready[wrong_ok] PASSED [ 74%]
+tests/test_cache_finder_562.py::test_alias_fallback_rejects_cache_and_reports_not_ready[skill_symlink] PASSED [ 76%]
+tests/test_cache_finder_562.py::test_alias_fallback_rejects_cache_and_reports_not_ready[cache_symlink] PASSED [ 77%]
+tests/test_cache_finder_562.py::test_banner_reports_pin_drift_without_command_for_po PASSED [ 79%]
+tests/test_cache_finder_562.py::test_banner_no_drift_hint_without_pin_in_cloud_or_equal_version[no_pin] PASSED [ 80%]
+tests/test_cache_finder_562.py::test_banner_no_drift_hint_without_pin_in_cloud_or_equal_version[cloud] PASSED [ 82%]
+tests/test_cache_finder_562.py::test_banner_no_drift_hint_without_pin_in_cloud_or_equal_version[equal] PASSED [ 83%]
+tests/test_cache_finder_562.py::test_banner_no_drift_hint_without_pin_in_cloud_or_equal_version[newer] PASSED [ 85%]
+tests/test_cache_finder_562.py::test_banner_drift_check_is_fail_open[{kaputt] PASSED [ 86%]
+tests/test_cache_finder_562.py::test_banner_drift_check_is_fail_open[fv1] PASSED [ 88%]
+tests/test_cache_finder_562.py::test_banner_drift_check_is_fail_open[fv2] PASSED [ 89%]
+tests/test_cache_finder_562.py::test_banner_drift_check_is_fail_open[fv3] PASSED [ 91%]
+tests/test_cache_finder_562.py::test_cloud_gates_refreshes_stale_shims_and_aliases_idempotently PASSED [ 92%]
+tests/test_cache_finder_562.py::test_update_with_pin_refreshes_shims_and_aliases PASSED [ 94%]
+tests/test_cache_finder_562.py::test_rollout_leaves_real_copies_alone_and_creates_nothing[--cloud-gates] PASSED [ 95%]
+tests/test_cache_finder_562.py::test_rollout_leaves_real_copies_alone_and_creates_nothing[--update] PASSED [ 97%]
+tests/test_cache_finder_562.py::test_update_without_pin_is_unchanged PASSED [ 98%]
+tests/test_cache_finder_562.py::test_regenerated_repo_aliases_match_alias_content PASSED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_seam_swap_after_hash_never_runs_evil ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-779/test_seam_swap_after_hash_neve0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ecc08004bc0>
+
+    def test_seam_swap_after_hash_never_runs_evil(tmp_path, monkeypatch):
+        """AC-1 — GIVEN gueltiger Cache, probe.py wird direkt nach dem Hashen durch EVIL ersetzt
+        WHEN der Baustein probe.py weiterleitet
+        THEN fuehrt das Kind die gehashten Original-Bytes aus, nie EVIL."""
+        ctx = Ctx(tmp_path)
+        ctx.apply_env(monkeypatch)
+        mod = _load_module()
+    
+        # Lauf 1: Cache anlegen (Klon), ohne Eingriff.
+        assert _main_inproc(mod, monkeypatch, ctx.payload()) == 0
+        assert [r["marker"] for r in ctx.records()] == ["probe-ran"]
+        target = ctx.cache / "core" / "hooks" / "probe.py"
+        assert target.read_text(encoding="utf-8") == PROBE
+    
+        original = PROBE.encode("utf-8")
+        real_blob_sha = mod._blob_sha
+        swapped = []
+    
+        def seam(data):
+            digest = real_blob_sha(data)
+            if not swapped and bytes(data) == original:
+                target.write_text(EVIL, encoding="utf-8")  # nach dem Hashen austauschen
+                swapped.append(True)
+            return digest
+    
+        monkeypatch.setattr(mod, "_blob_sha", seam)
+        rc = _main_inproc(mod, monkeypatch, ctx.payload())
+        assert swapped, "Naht _blob_sha wurde fuer probe.py nicht aufgerufen"
+        markers = [r["marker"] for r in ctx.records()]
+>       assert "EVIL" not in markers, f"Kind hat die ausgetauschten Bytes ausgefuehrt: {markers}"
+E       AssertionError: Kind hat die ausgetauschten Bytes ausgefuehrt: ['probe-ran', 'EVIL']
+E       assert 'EVIL' not in ['probe-ran', 'EVIL']
+
+tests/test_cloud_toctou_564.py:250: AssertionError
+________________ test_stress_concurrent_swapper_never_runs_evil ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ecc07f7f170>
+
+    def test_stress_concurrent_swapper_never_runs_evil(tmp_path, monkeypatch):
+        """AC-2 — GIVEN ein eigener Prozess tauscht probe.py im Cache dauernd EVIL/Original
+        WHEN 200 Hook-Laeufe stattfinden
+        THEN nie EVIL, mindestens 100 Laeufe fuehren probe aus, rc 2 (fail-closed) erlaubt."""
+        ctx = Ctx(tmp_path)
+        ctx.apply_env(monkeypatch)
+        mod = _load_module()
+        assert _main_inproc(mod, monkeypatch, ctx.payload()) == 0  # Cache anlegen
+    
+        work = tmp_path / "attack"
+        work.mkdir()
+        evil_src = work / "evil.src"
+        orig_src = work / "orig.src"
+        evil_src.write_text(EVIL, encoding="utf-8")
+        orig_src.write_text(PROBE, encoding="utf-8")
+        swap_dir = work / "swap"
+        swap_dir.mkdir()
+        stop = work / "STOP"
+        target = ctx.cache / "core" / "hooks" / "probe.py"
+        attacker = subprocess.Popen(
+            [sys.executable, "-I", "-c", ATTACKER, str(target), str(evil_src), str(orig_src),
+             str(swap_dir), str(stop)],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        rcs = []
+        started = time.monotonic()
+        try:
+            for _ in range(200):
+                rcs.append(_main_inproc(mod, monkeypatch, ctx.payload()))
+        finally:
+            stop.write_text("x", encoding="utf-8")
+            try:
+                attacker.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                attacker.kill()
+                attacker.wait(timeout=5)
+        elapsed = time.monotonic() - started
+    
+        markers = [r["marker"] for r in ctx.records()[1:]]
+        evil = markers.count("EVIL")
+        ran = markers.count("probe-ran")
+>       assert evil == 0, f"EVIL in {evil} von 200 Laeufen ausgefuehrt ({elapsed:.1f} s)"
+E       AssertionError: EVIL in 77 von 200 Laeufen ausgefuehrt (12.0 s)
+E       assert 77 == 0
+
+tests/test_cloud_toctou_564.py:316: AssertionError
+----------------------------- Captured stderr call -----------------------------
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+BLOCKED: Gates nicht geladen (cloud_bootstrap, #522): [Errno 39] Directory not empty: '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/.tmp-agent-os-openspec--v9.9.9-3658127' -> '/tmp/pytest-of-hem/pytest-779/test_stress_concurrent_swapper0/cache-base/agent-os-openspec--v9.9.9'.
+  Ohne geladene Gates sind nur lesende Werkzeuge erlaubt.
+  Abhilfe: `python3 .claude/cloud_bootstrap.py --retry` (die Umgebung muss github.com erreichen).
+  Ausweg: PO: `override` tippen (gilt 1 h für diese Sitzung).
+_________________ test_child_runs_from_snapshot_under_run_dir __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-779/test_child_runs_from_snapshot_0')
+
+    def test_child_runs_from_snapshot_under_run_dir(tmp_path):
+        """AC-3 — GIVEN Commit mit core/hooks/probe.py, .claude-plugin/plugin.json und skills/
+        WHEN das Kind laeuft
+        THEN CLAUDE_PLUGIN_ROOT ist ein Schnappschuss unter <base>/run/, das Skript liegt
+        dort, plugin.json und skills/ sind vorhanden."""
+        ctx = Ctx(tmp_path)
+        for _ in range(2):  # 1. Lauf mit Klon, 2. Lauf aus gueltigem Cache
+            r = ctx.run()
+            assert r.returncode == 0, r.stdout + r.stderr
+        recs = ctx.records()
+        assert len(recs) == 2, recs
+        run_dir = ctx.run_dir.resolve()
+        roots = []
+        for rec in recs:
+            root = Path(rec["root"]).resolve()
+            roots.append(root)
+>           assert root.parent == run_dir, f"CLAUDE_PLUGIN_ROOT {root} liegt nicht unter {run_dir}"
+E           AssertionError: CLAUDE_PLUGIN_ROOT /tmp/pytest-of-hem/pytest-779/test_child_runs_from_snapshot_0/cache-base/agent-os-openspec--v9.9.9 liegt nicht unter /tmp/pytest-of-hem/pytest-779/test_child_runs_from_snapshot_0/cache-base/run
+E           assert PosixPath('/tmp/pytest-of-hem/pytest-779/test_child_runs_from_snapshot_0/cache-base') == PosixPath('/tmp/pytest-of-hem/pytest-779/test_child_runs_from_snapshot_0/cache-base/run')
+E            +  where PosixPath('/tmp/pytest-of-hem/pytest-779/test_child_runs_from_snapshot_0/cache-base') = PosixPath('/tmp/pytest-of-hem/pytest-779/test_child_runs_from_snapshot_0/cache-base/agent-os-openspec--v9.9.9').parent
+
+tests/test_cloud_toctou_564.py:338: AssertionError
+_________________ test_sweep_removes_old_leftovers_keeps_young _________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-779/test_sweep_removes_old_leftove0')
+
+    def test_sweep_removes_old_leftovers_keeps_young(tmp_path):
+        """AC-4 (b) — GIVEN run/hooks-alt aelter als 1 h und run/hooks-jung von jetzt
+        WHEN der naechste Lauf startet THEN ist hooks-alt entfernt, hooks-jung bleibt."""
+        ctx = Ctx(tmp_path)
+        r = ctx.run()
+        assert r.returncode == 0, r.stderr
+        ctx.run_dir.mkdir(mode=0o700, exist_ok=True)
+        old = ctx.run_dir / "hooks-alt"
+        young = ctx.run_dir / "hooks-jung"
+        for d in (old, young):
+            (d / "core" / "hooks").mkdir(parents=True)
+            (d / "core" / "hooks" / "x.py").write_text("x = 1\n", encoding="utf-8")
+        past = time.time() - 2 * 3600
+        for p in [old / "core" / "hooks" / "x.py", old / "core" / "hooks", old / "core", old]:
+            os.utime(str(p), (past, past))
+    
+        r = ctx.run()
+        assert r.returncode == 0, r.stdout + r.stderr
+>       assert not old.exists(), "Rest aelter als 1 h wurde nicht entfernt"
+E       AssertionError: Rest aelter als 1 h wurde nicht entfernt
+E       assert not True
+E        +  where True = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-hem/pytest-779/test_sweep_removes_old_leftove0/cache-base/run/hooks-alt').exists
+
+tests/test_cloud_toctou_564.py:393: AssertionError
+_____________________ test_exec_bit_preserved_in_snapshot ______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-779/test_exec_bit_preserved_in_sna0')
+
+    def test_exec_bit_preserved_in_snapshot(tmp_path):
+        """AC-7 (a) — GIVEN ein ausfuehrbares Skript (100755) unter core/hooks
+        WHEN der Baustein laeuft THEN bleibt das Ausfuehrbar-Bit im Schnappschuss erhalten."""
+        ctx = Ctx(tmp_path)
+        assert "100755" in _git(["ls-tree", "HEAD", "core/hooks/runme.sh"], ctx.repo)
+        r = ctx.run()
+        assert r.returncode == 0, r.stdout + r.stderr
+        rec = ctx.records()[0]
+        root = Path(rec["root"]).resolve()
+>       assert root.parent == ctx.run_dir.resolve(), f"kein Schnappschuss: {root}"
+E       AssertionError: kein Schnappschuss: /tmp/pytest-of-hem/pytest-779/test_exec_bit_preserved_in_sna0/cache-base/agent-os-openspec--v9.9.9
+E       assert PosixPath('/tmp/pytest-of-hem/pytest-779/test_exec_bit_preserved_in_sna0/cache-base') == PosixPath('/tmp/pytest-of-hem/pytest-779/test_exec_bit_preserved_in_sna0/cache-base/run')
+E        +  where PosixPath('/tmp/pytest-of-hem/pytest-779/test_exec_bit_preserved_in_sna0/cache-base') = PosixPath('/tmp/pytest-of-hem/pytest-779/test_exec_bit_preserved_in_sna0/cache-base/agent-os-openspec--v9.9.9').parent
+E        +  and   PosixPath('/tmp/pytest-of-hem/pytest-779/test_exec_bit_preserved_in_sna0/cache-base/run') = resolve()
+E        +    where resolve = PosixPath('/tmp/pytest-of-hem/pytest-779/test_exec_bit_preserved_in_sna0/cache-base/run').resolve
+E        +      where PosixPath('/tmp/pytest-of-hem/pytest-779/test_exec_bit_preserved_in_sna0/cache-base/run') = <test_cloud_toctou_564.Ctx object at 0x7ecc07f7f650>.run_dir
+
+tests/test_cloud_toctou_564.py:409: AssertionError
+_________________ test_symlink_in_commit_fails_closed[skills] __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-779/test_symlink_in_commit_fails_c0')
+prefix = 'skills'
+
+    @pytest.mark.parametrize("prefix", ["skills", "core/hooks", ".claude-plugin"])
+    def test_symlink_in_commit_fails_closed(tmp_path, prefix):
+        """AC-7 (b) — GIVEN ein Commit mit Symlink unter einem der drei Praefixe
+        WHEN der Baustein laeuft THEN fail-closed (PreToolUse Write -> rc 2, probe laeuft nicht)."""
+        ctx = Ctx(tmp_path, symlink_under=prefix)
+        r = ctx.run()
+>       assert r.returncode == 2, f"Symlink unter {prefix} nicht abgelehnt: rc={r.returncode} {r.stderr}"
+E       AssertionError: Symlink unter skills nicht abgelehnt: rc=0 
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/usr/bin/python3', '-I', '/tmp/pytest-of-hem/pytest-779/test_symlink_in_commit_fails_c0/proj/.claude/cloud_bootstrap.py', 'probe.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_cloud_toctou_564.py:422: AssertionError
+_______________ test_symlink_in_commit_fails_closed[core/hooks] ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-779/test_symlink_in_commit_fails_c1')
+prefix = 'core/hooks'
+
+    @pytest.mark.parametrize("prefix", ["skills", "core/hooks", ".claude-plugin"])
+    def test_symlink_in_commit_fails_closed(tmp_path, prefix):
+        """AC-7 (b) — GIVEN ein Commit mit Symlink unter einem der drei Praefixe
+        WHEN der Baustein laeuft THEN fail-closed (PreToolUse Write -> rc 2, probe laeuft nicht)."""
+        ctx = Ctx(tmp_path, symlink_under=prefix)
+        r = ctx.run()
+>       assert r.returncode == 2, f"Symlink unter {prefix} nicht abgelehnt: rc={r.returncode} {r.stderr}"
+E       AssertionError: Symlink unter core/hooks nicht abgelehnt: rc=0 
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/usr/bin/python3', '-I', '/tmp/pytest-of-hem/pytest-779/test_symlink_in_commit_fails_c1/proj/.claude/cloud_bootstrap.py', 'probe.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_cloud_toctou_564.py:422: AssertionError
+_____________ test_symlink_in_commit_fails_closed[.claude-plugin] ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-779/test_symlink_in_commit_fails_c2')
+prefix = '.claude-plugin'
+
+    @pytest.mark.parametrize("prefix", ["skills", "core/hooks", ".claude-plugin"])
+    def test_symlink_in_commit_fails_closed(tmp_path, prefix):
+        """AC-7 (b) — GIVEN ein Commit mit Symlink unter einem der drei Praefixe
+        WHEN der Baustein laeuft THEN fail-closed (PreToolUse Write -> rc 2, probe laeuft nicht)."""
+        ctx = Ctx(tmp_path, symlink_under=prefix)
+        r = ctx.run()
+>       assert r.returncode == 2, f"Symlink unter {prefix} nicht abgelehnt: rc={r.returncode} {r.stderr}"
+E       AssertionError: Symlink unter .claude-plugin nicht abgelehnt: rc=0 
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/usr/bin/python3', '-I', '/tmp/pytest-of-hem/pytest-779/test_symlink_in_commit_fails_c2/proj/.claude/cloud_bootstrap.py', 'probe.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_cloud_toctou_564.py:422: AssertionError
+_________ test_bootstrap_fetches_tag_and_forwards_stdin_and_exit_code __________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-779/test_bootstrap_fetches_tag_and0')
+
+    def test_bootstrap_fetches_tag_and_forwards_stdin_and_exit_code(tmp_path):
+        ctx = _ctx(tmp_path)
+        payload = _ev("PreToolUse", "Edit", probe_out=str(ctx.out), probe_exit=2, x="ü")
+        r = ctx.run("probe.py", payload=payload)
+        assert r.returncode == 2, r.stdout + r.stderr
+        assert "PROBE-STDOUT" in r.stdout
+        assert "PROBE-STDERR" in r.stderr
+        recs = ctx.probe_records()
+        assert len(recs) == 1, recs
+        assert recs[0]["marker"] == "probe-ran"
+        assert recs[0]["stdin"] == payload
+        # #564: Kind startet aus frischem Schnappschuss unter <base>/run/, nicht aus dem Cache;
+        # nach dem Lauf ist der Schnappschuss wieder weg.
+        snap = Path(recs[0]["root"]).resolve()
+>       assert snap.parent == (ctx.base / "run").resolve() and snap.name.startswith("hooks-"), snap
+E       AssertionError: PosixPath('/tmp/pytest-of-hem/pytest-779/test_bootstrap_fetches_tag_and0/cache-base/agent-os-openspec--v9.9.9')
+E       assert (PosixPath('/tmp/pytest-of-hem/pytest-779/test_bootstrap_fetches_tag_and0/cache-base') == PosixPath('/tmp/pytest-of-hem/pytest-779/test_bootstrap_fetches_tag_and0/cache-base/run'))
+E        +  where PosixPath('/tmp/pytest-of-hem/pytest-779/test_bootstrap_fetches_tag_and0/cache-base') = PosixPath('/tmp/pytest-of-hem/pytest-779/test_bootstrap_fetches_tag_and0/cache-base/agent-os-openspec--v9.9.9').parent
+E        +  and   PosixPath('/tmp/pytest-of-hem/pytest-779/test_bootstrap_fetches_tag_and0/cache-base/run') = resolve()
+E        +    where resolve = (PosixPath('/tmp/pytest-of-hem/pytest-779/test_bootstrap_fetches_tag_and0/cache-base') / 'run').resolve
+E        +      where PosixPath('/tmp/pytest-of-hem/pytest-779/test_bootstrap_fetches_tag_and0/cache-base') = <test_cloud_gates_522.Ctx object at 0x7ecc08004b60>.base
+
+tests/test_cloud_gates_522.py:282: AssertionError
+_______ test_override_never_set_when_cache_loadable_or_prompt_not_exact ________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-779/test_override_never_set_when_c0')
+
+    def test_override_never_set_when_cache_loadable_or_prompt_not_exact(tmp_path):
+        ctx = _ctx(tmp_path)
+    
+        # (a) ladbarer Cache: phase_listener.py aus dem Cache mit durchgereichtem stdin
+        payload = _ev("UserPromptSubmit", prompt="override", probe_out=str(ctx.out), probe_exit=0)
+        r = ctx.run("phase_listener.py", payload=payload)
+        assert r.returncode == 0, r.stderr
+        recs = ctx.probe_records()
+        assert len(recs) == 1 and recs[0]["stdin"] == payload, "phase_listener.py nicht aus dem Cache"
+        # #564: Kind startet aus frischem Schnappschuss unter <base>/run/, nicht aus dem Cache;
+        # nach dem Lauf ist der Schnappschuss wieder weg.
+        snap = Path(recs[0]["root"]).resolve()
+>       assert snap.parent == (ctx.base / "run").resolve() and snap.name.startswith("hooks-"), snap
+E       AssertionError: PosixPath('/tmp/pytest-of-hem/pytest-779/test_override_never_set_when_c0/cache-base/agent-os-openspec--v9.9.9')
+E       assert (PosixPath('/tmp/pytest-of-hem/pytest-779/test_override_never_set_when_c0/cache-base') == PosixPath('/tmp/pytest-of-hem/pytest-779/test_override_never_set_when_c0/cache-base/run'))
+E        +  where PosixPath('/tmp/pytest-of-hem/pytest-779/test_override_never_set_when_c0/cache-base') = PosixPath('/tmp/pytest-of-hem/pytest-779/test_override_never_set_when_c0/cache-base/agent-os-openspec--v9.9.9').parent
+E        +  and   PosixPath('/tmp/pytest-of-hem/pytest-779/test_override_never_set_when_c0/cache-base/run') = resolve()
+E        +    where resolve = (PosixPath('/tmp/pytest-of-hem/pytest-779/test_override_never_set_when_c0/cache-base') / 'run').resolve
+E        +      where PosixPath('/tmp/pytest-of-hem/pytest-779/test_override_never_set_when_c0/cache-base') = <test_cloud_gates_522.Ctx object at 0x7ecc07ec14c0>.base
+
+tests/test_cloud_gates_522.py:1067: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_cloud_toctou_564.py::test_seam_swap_after_hash_never_runs_evil
+FAILED tests/test_cloud_toctou_564.py::test_stress_concurrent_swapper_never_runs_evil
+FAILED tests/test_cloud_toctou_564.py::test_child_runs_from_snapshot_under_run_dir
+FAILED tests/test_cloud_toctou_564.py::test_sweep_removes_old_leftovers_keeps_young
+FAILED tests/test_cloud_toctou_564.py::test_exec_bit_preserved_in_snapshot - ...
+FAILED tests/test_cloud_toctou_564.py::test_symlink_in_commit_fails_closed[skills]
+FAILED tests/test_cloud_toctou_564.py::test_symlink_in_commit_fails_closed[core/hooks]
+FAILED tests/test_cloud_toctou_564.py::test_symlink_in_commit_fails_closed[.claude-plugin]
+FAILED tests/test_cloud_gates_522.py::test_bootstrap_fetches_tag_and_forwards_stdin_and_exit_code
+FAILED tests/test_cloud_gates_522.py::test_override_never_set_when_cache_loadable_or_prompt_not_exact
+======================== 10 failed, 57 passed in 31.25s ========================

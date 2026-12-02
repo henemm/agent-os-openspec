@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.32.0 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.32.1 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -343,7 +343,7 @@ The hook scripts are not part of a plugin consumer's repository, so the cloud ne
 
 Requirement: the cloud environment must reach `github.com`. If the fetch fails (no network, tag missing, commit mismatch), the session runs fail-closed: only reading tools (`Read`, `Grep`, `Glob`, read-only `git status|diff|log|show`, `ls`, `cat`, …) work, writing and outbound tools are blocked, and SessionStart shows a warning. Fix the network and run `python3 .claude/cloud_bootstrap.py --retry`. As a last resort the PO types `override` as the whole message: writing tools are released for this session for one hour, logged in `.claude/gate-events.jsonl`.
 
-Limits: while the gates are not loaded, the secret guards do not check reading tools; cloud "project threads" do not run repository hooks; setting `CLAUDE_CODE_REMOTE=true` locally by hand causes double runs; the pin lags behind the plugin's `autoUpdate` until `--update` runs. The Bash protection of `.claude/cloud_bootstrap.py` and `.claude/framework_version.json` is a heuristic like the other path rules of `bash_gate.py`: globs, brace expansion or `python -c` writes are not recognised. If the harness delivers unreadable hook input for `PreToolUse` while the gates are not loaded, the start script lets the call pass (exit 0). The cache check hashes every file itself against `git ls-tree` of the pinned commit, so it does not detect deliberately forged object files in the cache repository (that requires tampering with `.git/objects` on purpose). Checking the cache and starting the hook are not atomic: a background program deliberately started by the model that rewrites the cache under `~/.cache/agent-os-openspec/` during a hook call can exploit that gap (follow-up issue #564).
+Limits: while the gates are not loaded, the secret guards do not check reading tools; cloud "project threads" do not run repository hooks; setting `CLAUDE_CODE_REMOTE=true` locally by hand causes double runs; the pin lags behind the plugin's `autoUpdate` until `--update` runs. The Bash protection of `.claude/cloud_bootstrap.py` and `.claude/framework_version.json` is a heuristic like the other path rules of `bash_gate.py`: globs, brace expansion or `python -c` writes are not recognised. If the harness delivers unreadable hook input for `PreToolUse` while the gates are not loaded, the start script lets the call pass (exit 0). The cache check hashes every file itself against `git ls-tree` of the pinned commit, so it does not detect deliberately forged object files in the cache repository (that requires tampering with `.git/objects` on purpose). The start script writes exactly the bytes it has just hashed into a fresh private snapshot (`run/hooks-*` under the cache directory) and starts the hook from there, so rewriting the cache during a hook call no longer changes what runs (#564). Remaining limit: a program of the same user that finds the new snapshot folder within milliseconds (via `/proc` or `inotify`) while the hook runs can still swap a sibling file the hook imports later. Consumer projects get this only after running `setup.py --cloud-gates` or `--update` again.
 
 ---
 
