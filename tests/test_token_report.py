@@ -160,3 +160,40 @@ def test_cli_empty_input_exit_zero(tmp_path, capsys):
     rc = token_report.main([str(tmp_path)])
     assert rc == 0
     assert "Keine" in capsys.readouterr().out
+
+
+def _total(agg):
+    return sum((c for c in agg.values()), token_report.Counter())
+
+
+def test_same_id_in_two_files_counted_once_with_max_output(tmp_path):
+    """#581 AC-1/AC-2: fortgesetzte Sitzung enthaelt dieselbe Antwort erneut."""
+    _write(tmp_path / "S1.jsonl", [_msg("m1", 0, inp=10, cc=1, out=5, session="S1")])
+    _write(tmp_path / "S2.jsonl", [_msg("m1", 0, inp=20, cc=2, out=40, session="S2")])
+    total = _total(token_report.collect([tmp_path]))
+    assert total["msgs"] == 1
+    assert total["output"] == 40
+    assert total["input"] == 20
+    assert total["cache_create"] == 2
+
+
+def test_same_id_across_project_dirs_counted_once(tmp_path):
+    """#581 AC-3: dieselbe ID in zwei uebergebenen Projektordnern."""
+    a, b = tmp_path / "proj-a", tmp_path / "proj-b"
+    _write(a / "S1.jsonl", [_msg("m1", 0, inp=10, out=5)])
+    _write(b / "S1.jsonl", [_msg("m1", 0, inp=10, out=5)])
+    total = _total(token_report.collect([a, b]))
+    assert total["msgs"] == 1
+    assert total["input"] == 10
+    assert total["output"] == 5
+
+
+def test_rows_without_id_in_two_files_both_counted(tmp_path):
+    """#581 AC-4: Zeilen ohne message.id kollidieren nicht ueber Dateien."""
+    for name in ("S1", "S2"):
+        row = _msg("x", 0, inp=3, out=1, session=name)
+        del row["message"]["id"]
+        _write(tmp_path / f"{name}.jsonl", [row])
+    total = _total(token_report.collect([tmp_path]))
+    assert total["msgs"] == 2
+    assert total["input"] == 6
