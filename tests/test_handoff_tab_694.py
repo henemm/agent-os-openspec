@@ -3,6 +3,8 @@
 Spec: docs/specs/feat-694-handoff-tab.md (AC-1 bis AC-14; AC-15 in tests/test_handoff_667.py).
 
 Schnittstellen, gegen die diese Tests prüfen (Spec, Implementation Details):
+- Seit #743 ist `workspace create` der Erstweg; das Fake-Binary lässt ihn standardmäßig
+  scheitern (`FAKE_WS_EXIT`), damit diese Tests den Tab als Rückfall prüfen.
 - `workflow.py handoff --start` im Weg herdr: `tab create --workspace <W> --cwd <root>
   --label <label> --env OPENSPEC_HANDOFF_PREV_PANE=<eigenes Pane> --no-focus` (Reihenfolge der
   Optionen egal, Werte per Index hinter dem Flag), dann `pane run <root_pane> "exec claude
@@ -58,6 +60,9 @@ args = sys.argv[1:]
 with open(os.environ["FAKE_HERDR_LOG"], "a") as f:
     f.write(json.dumps(args) + "\\n")
 kind = args[:2]
+if kind == ["workspace", "create"]:  # #743: Standard scheitert (aeltere herdr) -> Tab
+    print(os.environ.get("FAKE_WS_OUT", ""))
+    sys.exit(int(os.environ.get("FAKE_WS_EXIT", "1")))
 if kind == ["tab", "create"]:
     time.sleep(float(os.environ.get("FAKE_TAB_SLEEP", "0")))
     out = os.environ.get("FAKE_TAB_OUT") or json.dumps(
@@ -201,7 +206,9 @@ def _wait_for(proj: Path, kind: str, limit: float = 10.0) -> list:
 # --- AC-1 -------------------------------------------------------------------
 
 def test_tab_create_with_env_label_no_focus(tmp_path):
-    """AC-1: tab create mit Workspace, cwd, Label, Env, --no-focus; dann pane run; kein split."""
+    """AC-1 (angepasst durch #743 AC-15): Erstweg workspace create mit cwd, Label, Env,
+    --no-focus; scheitert er, tab create mit Workspace, cwd, Label, Env, --no-focus als
+    Rueckfall; dann pane run; kein split."""
     proj = _project(tmp_path / "p")
     _briefs(proj, {548: "Tab statt Pane"})
     herdr = _fake(tmp_path / "p")
@@ -216,6 +223,13 @@ def test_tab_create_with_env_label_no_focus(tmp_path):
     tabs, runs = _of(calls, "tab create"), _of(calls, "pane run")
     assert len(tabs) == 1 and len(runs) == 1, calls
     assert _of(calls, "pane split") == [], calls
+    creates = _of(calls, "workspace create")
+    assert len(creates) == 1, calls
+    assert os.path.realpath(_opt(creates[0], "--cwd")) == os.path.realpath(proj), creates
+    assert _opt(creates[0], "--label") == "#548 Tab statt Pane", creates
+    assert _opt(creates[0], "--env") == f"{ENV_KEY}={PANE}", creates
+    assert "--no-focus" in creates[0], creates
+    assert calls.index(creates[0]) < calls.index(tabs[0]), calls
     tab = tabs[0]
     assert _opt(tab, "--workspace") == WS, tab
     assert os.path.realpath(_opt(tab, "--cwd")) == os.path.realpath(proj), tab
@@ -471,13 +485,16 @@ def test_cleanup_marker_matrix_last_wins(tmp_path):
 # --- AC-10 ------------------------------------------------------------------
 
 def test_cleanup_no_close_when_not_idle_or_timeout_or_resumed(tmp_path):
-    """AC-10: blocked, Frist abgelaufen (verkürzt) oder nach Nachprüfung working -> nichts."""
+    """AC-10: blocked, Frist abgelaufen (verkürzt) oder nach Nachprüfung working -> nichts.
+    Seit #743 (AC-17) prüft der Runner bei working/blocked wiederholt nach, bis die
+    (hier verkürzte) Gesamtfrist abläuft; geschlossen wird weiterhin nichts."""
+    recheck = ("--timeout-ms", "600")
     cases = {
         "timeout": (dict(FAKE_WAIT_EXIT="1"), ("--timeout-ms", "200")),
         "blocked_wait": (dict(FAKE_WAIT_EXIT="1", FAKE_PREV_STATUS="blocked"), ()),
-        "blocked_get": (dict(FAKE_PREV_STATUS="blocked"), ()),
-        "resumed": (dict(FAKE_PREV_STATUS="working"), ()),
-        "unknown": (dict(FAKE_PREV_STATUS="unknown"), ()),
+        "blocked_get": (dict(FAKE_PREV_STATUS="blocked"), recheck),
+        "resumed": (dict(FAKE_PREV_STATUS="working"), recheck),
+        "unknown": (dict(FAKE_PREV_STATUS="unknown"), recheck),
     }
     for name, (extra, args) in cases.items():
         proj = _project(tmp_path / name)
@@ -486,7 +503,9 @@ def test_cleanup_no_close_when_not_idle_or_timeout_or_resumed(tmp_path):
         _assert_silent_ok(res, name)
         calls = _calls(proj)
         waits = _of(calls, "agent wait")
-        assert len(waits) == 1 and waits[0][2] == PREV, (name, calls)
+        assert waits and all(w[2] == PREV for w in waits), (name, calls)
+        if args is not recheck:
+            assert len(waits) == 1, (name, calls)
         if name == "timeout":
             assert _opt(waits[0], "--timeout") == "200", waits
         if name in ("blocked_get", "resumed", "unknown"):

@@ -852,14 +852,17 @@ def _pp_spawn_watcher(binary: str, args, active: str, version: str) -> None:
 HANDOFF_ENV = "OPENSPEC_HANDOFF_PREV_PANE"
 
 
-def start_session(prompt: str, cwd, label=None) -> "tuple[bool, str]":
-    """Neue Claude-Sitzung in einem eigenen Tab starten (#694, vorher #667). Wirft nie.
+def start_session(prompt: str, cwd, label=None, workspace=False) -> "tuple[bool, str]":
+    """Neue Claude-Sitzung starten: eigener Arbeitsbereich (#743), Tab (#694), Split (#667).
 
-    Mit `HERDR_WORKSPACE_ID` zuerst `tab create --workspace W --cwd <cwd> --label <label>
-    --env OPENSPEC_HANDOFF_PREV_PANE=<eigenes Pane> --no-focus`; scheitert das, Rueckfall
-    `pane split <eigenes Pane> --direction right --cwd <cwd> --no-focus --env ...`. Danach
-    `pane run <neues Pane> "exec claude <prompt>"`; scheitert das im neuen Tab, wird er per
-    `tab close` geschlossen. Nie das eigene Pane als Ziel. Rueckgabe (ok, Grund); Log-Zeile.
+    Mit `workspace=True` zuerst `workspace create --cwd <cwd> --label <label> --env
+    OPENSPEC_HANDOFF_PREV_PANE=<eigenes Pane> --no-focus` (eigener Eintrag in der
+    Seitenleiste); unbrauchbar -> Rueckfall Tab. Mit `HERDR_WORKSPACE_ID` dann
+    `tab create --workspace W ...`; scheitert das, Rueckfall `pane split <eigenes Pane>
+    --direction right --cwd <cwd> --no-focus --env ...`. Danach `pane run <neues Pane>
+    "exec claude <prompt>"`; scheitert das im neuen Arbeitsbereich bzw. Tab, wird er
+    geschlossen. Nie das eigene Pane bzw. den eigenen Arbeitsbereich als Ziel. Wirft nie.
+    Rueckgabe (ok, Grund); Log-Zeile.
     """
     try:
         import shlex
@@ -872,6 +875,10 @@ def start_session(prompt: str, cwd, label=None) -> "tuple[bool, str]":
             _pp_log(f"handoff: Plugin nicht geprueft (Fehler {type(exc).__name__})")
         env_arg = f"{HANDOFF_ENV}={pane}"
         command = f"exec claude {shlex.quote(prompt)}"
+        if workspace:
+            created = _ss_workspace(binary, pane, cwd, label, env_arg)
+            if created is not None:
+                return _ss_run_workspace(binary, created, command)
         tab = _ss_tab(binary, pane, cwd, label, env_arg)
         if tab is not None:
             tab_id, new = tab
@@ -892,6 +899,60 @@ def start_session(prompt: str, cwd, label=None) -> "tuple[bool, str]":
         return _ss_done(True, f"Sitzung in {new} gestartet (Split)")
     except Exception as exc:
         return _ss_done(False, f"Fehler {type(exc).__name__}")
+
+
+def _ss_workspace(binary: str, pane: str, cwd, label, env_arg: str) -> "tuple | None":
+    """`workspace create` (#743); (Arbeitsbereich, neues Pane) oder None = Rueckfall Tab.
+
+    Angelegt, aber unbrauchbar (kein/eigenes Pane): der neue Arbeitsbereich wird
+    geschlossen, nie der eigene.
+    """
+    own = os.environ.get("HERDR_WORKSPACE_ID", "").strip()
+    argv = ["workspace", "create", "--cwd", str(cwd)]
+    text = _clean(label or "").strip()
+    if text:
+        argv += ["--label", text]
+    res = _pp_call(binary, argv + ["--env", env_arg, "--no-focus"], 5)
+    if res is None or res.returncode != 0:
+        code = "Zeitlimit/Fehler" if res is None else f"Exit {res.returncode}"
+        _pp_log(f"handoff: workspace create {code}, Rueckfall Tab")
+        return None
+    try:
+        result = json.loads(res.stdout)["result"]
+    except Exception:
+        result = None
+    ws = _ss_field(result, "workspace", "workspace_id")
+    new = _ss_field(result, "root_pane", "pane_id")
+    if ws is None or ws == own:
+        why = "ohne workspace_id" if ws is None else "lieferte den eigenen Arbeitsbereich"
+        _pp_log(f"handoff: workspace create {why}, Rueckfall Tab")
+        return None
+    if new is None or new == pane:
+        closed = _pp_call(binary, ["workspace", "close", ws], 3)
+        ok = closed is not None and closed.returncode == 0
+        _pp_log(f"handoff: workspace create ohne brauchbare pane_id, Arbeitsbereich {ws} "
+                f"{'geschlossen' if ok else 'nicht geschlossen'}, Rueckfall Tab")
+        return None
+    return ws, new
+
+
+def _ss_field(result, key: str, field: str) -> "str | None":
+    """`result[key][field]` als nicht-leerer String oder None. Pure."""
+    part = result.get(key) if isinstance(result, dict) else None
+    value = part.get(field) if isinstance(part, dict) else None
+    return value if isinstance(value, str) and value.strip() else None
+
+
+def _ss_run_workspace(binary: str, created: tuple, command: str) -> "tuple[bool, str]":
+    """`pane run` im neuen Arbeitsbereich (#743); scheitert es: Arbeitsbereich schliessen,
+    Abbruch ohne zweiten Startversuch."""
+    ws, new = created
+    run = _pp_call(binary, ["pane", "run", new, command], 5)
+    if run is not None and run.returncode == 0:
+        return _ss_done(True, f"Sitzung in {new} (Arbeitsbereich {ws}) gestartet")
+    code = "Zeitlimit/Fehler" if run is None else f"Exit {run.returncode}"
+    _pp_call(binary, ["workspace", "close", ws], 3)
+    return _ss_done(False, f"pane run {code}, neuer Arbeitsbereich geschlossen")
 
 
 def _ss_tab(binary: str, pane: str, cwd, label, env_arg: str) -> "tuple | None":
@@ -1134,23 +1195,48 @@ def _hc_take_lock(path: Path) -> bool:
 
 
 def _hc_settled(binary: str, prev: str, timeout_ms: int, grace: float) -> bool:
-    """`agent wait` auf idle/done, nach `grace` Sekunden per `pane get` bestaetigt."""
-    res = _pp_quick(binary, ["agent", "wait", prev, "--until", "idle", "--until", "done",
-                             "--timeout", str(timeout_ms)], timeout_ms / 1000.0 + 5)
-    if res is None or res[0] != 0:
-        _pp_log(f"handoff-cleanup: {prev} nicht idle/done (Frist, blocked oder Fehler)")
-        return False
-    if grace > 0:
-        time.sleep(grace)
+    """`agent wait` auf idle/done, nach `grace` Sekunden per `pane get` bestaetigt.
+
+    Zeigt die Nachpruefung wieder Arbeit (Footer-Gate nimmt den Turn auf), wird erneut
+    gewartet und geprueft, bis die Gesamtfrist `timeout_ms` ablaeuft (#706 Fehler 1).
+    Unlesbare Nachpruefung (Fehler, kein Status): Abbruch wie bisher, nichts geschlossen.
+    """
+    deadline = time.monotonic() + timeout_ms / 1000.0
+    status, again, left_ms = None, False, timeout_ms
+    while True:
+        if again:  # erste Runde mit der vollen Frist
+            left_ms = int((deadline - time.monotonic()) * 1000)
+        if left_ms <= 0:
+            _pp_log(f"handoff-cleanup: {prev} Nachpruefung {status!r} bis zur Frist, "
+                    "nichts geschlossen")
+            return False
+        res = _pp_quick(binary, ["agent", "wait", prev, "--until", "idle", "--until", "done",
+                                 "--timeout", str(left_ms)], left_ms / 1000.0 + 5)
+        if res is None or res[0] != 0:
+            _pp_log(f"handoff-cleanup: {prev} nicht idle/done (Frist, blocked oder Fehler)")
+            return False
+        if grace > 0:
+            time.sleep(grace)
+        status = _hc_pane_info(binary, prev).get("agent_status")
+        if status in ("idle", "done"):
+            return True
+        if not isinstance(status, str) or not status:
+            _pp_log(f"handoff-cleanup: {prev} Nachpruefung {status!r}, nichts geschlossen")
+            return False
+        if not again:  # nur einmal loggen
+            _pp_log(f"handoff-cleanup: {prev} Nachpruefung {status!r}, pruefe erneut")
+            again = True
+        time.sleep(max(0.0, min(0.5, deadline - time.monotonic())))  # nicht heiss drehen
+
+
+def _hc_pane_info(binary: str, prev: str) -> dict:
+    """`pane get <prev>` -> `result.pane` als dict, {} bei Fehler."""
     res = _pp_quick(binary, ["pane", "get", prev], 5)
     try:
-        status = json.loads(res[1])["result"]["pane"]["agent_status"] if res[0] == 0 else None
+        pane = json.loads(res[1])["result"]["pane"] if res[0] == 0 else None
     except Exception:
-        status = None
-    if status not in ("idle", "done"):
-        _pp_log(f"handoff-cleanup: {prev} Nachpruefung {status!r}, nichts geschlossen")
-        return False
-    return True
+        pane = None
+    return pane if isinstance(pane, dict) else {}
 
 
 def last_end_mark(text) -> "str | None":
@@ -1174,9 +1260,15 @@ def _hc_handed_over(binary: str, prev: str) -> bool:
 
 
 def _hc_close(binary: str, prev: str, me: str) -> None:
-    """Ganzen Tab schliessen, wenn er nur Vorgaengerin + ihre Plan-Panes enthaelt; sonst
-    nur diese einzeln. Nie das eigene Pane, nie fremde Panes."""
-    panes = _pp_list(binary, os.environ.get("HERDR_WORKSPACE_ID", "").strip())
+    """Arbeitsbereich der Vorgaengerin per `pane get` (#743). Fremder Arbeitsbereich nur mit
+    Vorgaengerin + ihren Plan-Panes: `workspace close`; gleicher Arbeitsbereich: ganzen Tab
+    schliessen, wenn er nur diese enthaelt (#694). Sonst nur diese einzeln. Nie das eigene
+    Pane, nie den eigenen Arbeitsbereich, nie fremde Panes."""
+    own = os.environ.get("HERDR_WORKSPACE_ID", "").strip()
+    theirs = _hc_pane_info(binary, prev).get("workspace_id")
+    theirs = theirs.strip() if isinstance(theirs, str) else ""
+    foreign = bool(theirs) and theirs != own
+    panes = _pp_list(binary, theirs if foreign else own)
     if panes is None:
         _pp_log("handoff-cleanup: pane list fehlgeschlagen, nichts geschlossen")
         return
@@ -1188,6 +1280,12 @@ def _hc_close(binary: str, prev: str, me: str) -> None:
     plans = [p["pane_id"] for p in panes
              if isinstance(p.get("pane_id"), str) and p["pane_id"] not in (prev, me)
              and _pp_tokens(p).get("owner") == prev and not p.get("agent")]
+    if foreign:
+        tab = None  # im fremden Arbeitsbereich nie den Tab, nur den ganzen Bereich
+        everyone = [p.get("pane_id") for p in panes]
+        if me not in everyone and all(pid == prev or pid in plans for pid in everyone):
+            _hc_close_workspace(binary, theirs)
+            return
     members = [p.get("pane_id") for p in panes if tab and p.get("tab_id") == tab]
     if (isinstance(tab, str) and tab and me not in members
             and all(pid == prev or pid in plans for pid in members)):
@@ -1199,6 +1297,38 @@ def _hc_close(binary: str, prev: str, me: str) -> None:
         res = _pp_quick(binary, ["pane", "close", pid], 5)
         ok = res is not None and res[0] == 0
         _pp_log(f"handoff-cleanup: pane close {pid} {'OK' if ok else 'fehlgeschlagen'}")
+
+
+def _hc_close_workspace(binary: str, ws: str) -> None:
+    """`workspace close <ws>` (fremder Arbeitsbereich); nur bei Erfolg Auftragsdatei weg."""
+    res = _pp_quick(binary, ["workspace", "close", ws], 5)
+    ok = res is not None and res[0] == 0
+    _pp_log(f"handoff-cleanup: workspace close {ws} {'OK' if ok else 'fehlgeschlagen'}")
+    if ok:
+        _hc_drop_auftrag(ws)
+
+
+def _hc_drop_auftrag(ws: str) -> None:
+    """`<Haupt-Repo>/.claude/auftrag/herdr-<ws>.json` loeschen, aber nur mit gueltigem
+    Uebergabe-Vermerk `handoff`; die eigene Datei nie. Fail-open, Log-Zeile."""
+    try:
+        _hooks_on_path()
+        import hook_utils
+        key = f"herdr-{hook_utils._OWNER_KEY_RE.sub('_', ws)}"[:80]
+        if key == hook_utils.auftrag_owner_key():
+            return
+        path = hook_utils.auftrag_path(None, key)
+        if path.is_symlink() or not path.is_file():
+            return
+        data = json.loads(path.read_text(encoding="utf-8"))
+        mark = data.get("handoff") if isinstance(data, dict) else None
+        if hook_utils._normalize_handoff(mark) is None:
+            _pp_log(f"handoff-cleanup: {path.name} ohne Uebergabe-Vermerk, bleibt")
+            return
+        path.unlink()
+        _pp_log(f"handoff-cleanup: Auftragsdatei {path.name} entfernt")
+    except Exception as exc:
+        _pp_log(f"handoff-cleanup: Auftragsdatei nicht entfernt (Fehler {type(exc).__name__})")
 
 
 def run_handoff_cleanup(argv) -> int:

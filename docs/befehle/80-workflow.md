@@ -43,6 +43,11 @@ Ist für `NEXT` schon ein Start vermerkt, folgt `HANDOFF_DONE=<weg>` (#668: kein
 Sitzung starten). `--mark` meldet `MARKED=yes|no`; scheitert der Vermerk, folgt
 `WARN=Vermerk fehlgeschlagen (<Typ>)` (bei `--start` bleibt dann `STARTED=yes`).
 Exit 0; nur ungültige Argumente (etwa `--mark` mit anderem Weg) enden mit Usage und Exit 1.
+Im Weg herdr startet `--start` die neue Sitzung als eigenen Eintrag in der Seitenleiste
+(eigener Arbeitsbereich „#M Titel“, #743); geht das nicht, Rückfall Tab (#694), dann Split.
+Nach sauberer Übergabe (⏳) schließt die neue Sitzung den Arbeitsbereich der Vorgängerin,
+wenn dort nur diese und ihre Plan-Fenster laufen, sonst nur diese einzeln; ihre
+Auftragsdatei mit Übergabe-Vermerk wird dabei entfernt.
 
 `handoff --same [--start]` (#696) übergibt den laufenden Workflow an eine frische Sitzung im
 selben Worktree (Arbeitsordner `git rev-parse --show-toplevel`), wenn `workflow.py context` am
