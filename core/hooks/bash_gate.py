@@ -145,9 +145,12 @@ WHITELIST_COMMANDS = [
 
 # Credential patterns to detect hardcoded secrets in bash commands
 HARDCODED_CREDENTIAL_PATTERNS = [
+    (r"sk-ant-[A-Za-z0-9_-]{20,}", "Anthropic API key"),
     (r"sk-[A-Za-z0-9]{20,}", "API key (sk- prefix)"),
     (r"ghp_[A-Za-z0-9]{36}", "GitHub Personal Access Token"),
     (r"xoxb-[A-Za-z0-9-]{20,}", "Slack Bot token"),
+    # Strikt gross und mit Wortgrenzen: die Pruefung laeuft mit re.IGNORECASE (#712).
+    (r"(?-i:\bAKIA[0-9A-Z]{16}\b)", "AWS Access Key ID"),
     (r"Bearer\s+(?!\$|\{|<)[A-Za-z0-9._~+/=-]{40,}", "hardcoded Bearer token"),
     (r"(?:password|passwd)\s*=\s*['\"][^'\"\$\{<]{8,}['\"]", "hardcoded password"),
     (r"(?:api_key|apikey|api-key)\s*=\s*['\"][^'\"\$\{<]{8,}['\"]", "hardcoded API key"),
@@ -1634,7 +1637,8 @@ def _read_active_workflow() -> dict | None:
 
 def _contains_hardcoded_credentials(command: str, config: dict) -> str | None:
     """Return credential type if command contains a hardcoded secret, else None."""
-    patterns = config.get("credentials_guard", {}).get("patterns", HARDCODED_CREDENTIAL_PATTERNS)
+    # Leere oder fehlende Liste = eingebaute Muster (wie config.yaml es zusagt, #712).
+    patterns = (config.get("credentials_guard") or {}).get("patterns") or HARDCODED_CREDENTIAL_PATTERNS
     for pattern, cred_type in patterns:
         if re.search(pattern, command, re.IGNORECASE):
             return cred_type

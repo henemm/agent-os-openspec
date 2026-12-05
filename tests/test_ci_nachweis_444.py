@@ -973,7 +973,9 @@ def test_doku_changelog_und_version_444():
     assert "#444" in changelog, "CHANGELOG nennt #444 nicht"
 
     plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    assert plugin.get("version") == "4.33.0", plugin.get("version")
+    # Seit 4.33.1 (#712) nicht mehr festgenagelt: spaetere Versionen erlaubt.
+    as_tuple = lambda v: tuple(int(x) for x in v.split("."))  # noqa: E731
+    assert as_tuple(plugin.get("version")) >= (4, 33, 0), plugin.get("version")
 
 
 # ============================================================================
