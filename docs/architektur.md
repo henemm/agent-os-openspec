@@ -263,6 +263,15 @@ versioniert (committet) ist; `ship.py` stagt ihn mit. Wird ein AMBIGUOUS-Verdict
 per `workflow.py override-ambiguous` freigegeben, schreibt das den Abschnitt
 `## Freigabe trotz AMBIGUOUS` in den Dialog (`append_ambiguous_release`).
 
+CI-Nachweis ohne `override` (#444): In `phase6_implement`/`phase6b_adversary`
+erlaubt 5c einen Commit ohne Verdict, wenn das Worktree-Wurzelverzeichnis auf
+einem Ticket-Zweig steht (nicht `main`/`master`/Default-Branch aus
+`refs/remotes/origin/HEAD`; detached HEAD oder fehlendes `origin/HEAD` blocken).
+Im Gegenzug sperrt der Merge-Riegel 4d `gh pr merge` und `ship.py … --merge` in
+Phase 6/6b/7 ohne VERIFIED. ACs mit Label `(nachgelagert)` gelten im Dialog-
+Validator (lokal wie CI) offen als zulässig; Phase 8 blockt, bis
+`workflow.py nachweis AC-<n> '<beleg>'` den Beleg eingetragen hat.
+
 Ausnahmen: nur Doku geändert, Fast-Spec, Commit-Trailer
 `Adversary-Gate: skip <Grund>`, `ci_adversary_gate.enabled: false`, oder
 `mode: warn` (meldet, blockt nicht). Die Config wird vom **Basis-Stand** des PR
