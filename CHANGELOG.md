@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.33.1] - 2026-12-05
+
+### Fixed — Schlüssel-Prüfung erkennt Anthropic- und AWS-Schlüssel (#712)
+- `bash_gate.py` (Schritt 4b): zwei neue eingebaute Muster in `HARDCODED_CREDENTIAL_PATTERNS`: Anthropic-Schlüssel (`sk-ant-` mit Bindestrichen und Unterstrichen, vorher vom `sk-`-Muster nicht erfasst) und AWS-Zugangsschlüssel (`AKIA` + 16 Großbuchstaben/Ziffern, streng groß geschrieben und mit Wortgrenzen). Platzhalter und Variablen (`$ANTHROPIC_API_KEY`, `sk-ant-...`, `AKIA` allein) lösen nichts aus.
+- Leere oder fehlende `credentials_guard.patterns` nutzt jetzt wie in `config.yaml` dokumentiert die eingebauten Muster; vorher war die Prüfung mit `patterns: []` (so mitgeliefert) vollständig abgeschaltet. Projekte mit `patterns: []` bekommen die Prüfung damit wieder; eine nicht leere eigene Liste ersetzt die eingebauten Muster wie bisher.
+- Tests: `tests/test_bash_gate_credential_muster_712.py`.
+
 ### Changed — Leitlinie „Flow vor Abwehr“ (#734)
 - `CLAUDE.md` und `docs/arbeitsweise.md`: Das Framework richtet sich auf Kontext-Fluss, `/clear` an Phasengrenzen und Token-Haushalt aus statt auf Abwehr jedes Umgehungsversuchs; neue Härtung gegen absichtliches Umgehen wird nicht mehr gebaut. Nur Projekt-Regeln, kein Einfluss auf das Plugin-Verhalten.
 
