@@ -2079,6 +2079,150 @@ def _any_override_token() -> bool:
         return False
 
 
+# --- CI-Nachweis ohne override (#444) ---
+
+_PROTECTED_BRANCHES = ("main", "master")
+
+
+def _git_ref(root: Path, *args: str) -> str:
+    """Ausgabe von `git <args>` in root, leer bei Fehler (Aufrufer: fail-closed)."""
+    import subprocess
+    try:
+        res = subprocess.run(["git", *args], cwd=str(root), capture_output=True,
+                             text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return res.stdout.strip() if res.returncode == 0 else ""
+
+
+def _ticket_branch(root: Path) -> "str | None":
+    """Zweig in root, wenn er ein Ticket-Zweig ist, sonst None (fail-closed).
+
+    Detached HEAD, kein `refs/remotes/origin/HEAD`, der Default-Branch selbst
+    sowie main/master sind nie Ticket-Zweige.
+    """
+    branch = _git_ref(root, "symbolic-ref", "-q", "--short", "HEAD")
+    default = _git_ref(root, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD")
+    if not branch or not default:
+        return None
+    default = default[len("origin/"):] if default.startswith("origin/") else default
+    if branch == default or branch in _PROTECTED_BRANCHES:
+        return None
+    return branch
+
+
+# Commit-Nachrichten eines `git … commit` sind Daten (F001/F002); "…" nur ohne Substitution.
+_COMMIT_MSG_RE = re.compile(
+    r"(\bgit\b[^;&|\n]*?\bcommit\b[^;&|\n]*?)(?<!\S)(?:-[A-Za-z]*m|--message)(?:=|[ \t]+)"
+    r"(?:'[^']*'|\"(?:[^\"\\$`]|\\.)*\"|\"\$\(cat[ \t]+<<-?[ \t]*(['\"])(\w+)\2\n.*?\n\3\n\s*\)\")", re.S)
+# Umlenkung des Commit-Ziels weg vom Arbeitsverzeichnis (F002)
+_RETARGET_RE = re.compile(r"(?<![\w-])-C(?![\w-])|--git-dir|--work-tree|--chdir|core\.worktree"
+                          r"|\b(?:GIT_DIR|GIT_WORK_TREE|GIT_COMMON_DIR)=|\b(?:cd|pushd)\b")
+
+
+def _strip_commit_messages(cmd: str) -> str:
+    for _ in range(20):  # mehrere -m je Commit
+        cmd, n = _COMMIT_MSG_RE.subn(r"\1-m MSG", cmd)
+        if not n:
+            break
+    return cmd
+
+
+def _ticket_branch_exempt(wf: dict, phase: str, verdict: str, root: Path, command: str) -> bool:
+    """Commit ohne Verdict auf Ticket-Zweig in phase6/6b erlaubt (#444).
+
+    Fail-closed (F002): nur ohne Umlenkung, cwd und measure_root im selben Repo-Toplevel.
+    """
+    if verdict or phase not in ("phase6_implement", "phase6b_adversary"):
+        return False
+    if _RETARGET_RE.search(_strip_commit_messages(command)) or any(
+            os.environ.get(v) for v in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR")):
+        return False
+    cwd = Path(os.getcwd())
+    tops = {_git_ref(p, "rev-parse", "--show-toplevel") for p in (cwd, root)}
+    branch = _ticket_branch(root)
+    if len(tops) != 1 or "" in tops or not branch or _ticket_branch(cwd) != branch:
+        return False
+    print(f"HINWEIS (#444): Commit ohne Adversary-Verdict auf Ticket-Zweig `{branch}` "
+          "erlaubt; die Übernahme in main bleibt ohne VERIFIED gesperrt.", file=sys.stderr)
+    return True
+
+
+# Rohtext-Rueckfall bei nicht zerlegbarem Befehl (fail-closed, F001).
+_MERGE_TEXT_RE = re.compile(
+    r"(?<![\w-])pr(?:(?:[^\S\n]|\\\n)+[^\s;&|]+)*?(?:[^\S\n]|\\\n)+merge(?![\w-])"
+    r"|pulls/[^/\s'\"]+/merge(?![\w-])|\b(?:mergePullRequest|enablePullRequestAutoMerge)\b"
+    r"|ship\.py\b[^\n]*?(?<![\w-])--merge(?![\w-])")
+_MERGE_API_RE = re.compile(r"pulls/[^/\s'\"]+/merge(?![\w-])"
+                           r"|\b(?:mergePullRequest|enablePullRequestAutoMerge)\b")
+_TEXT_FLAGS = {"-m", "--message", "-F", "--file", "--body", "-b", "--title", "-t"}
+
+
+def _pr_subcommand(rest: "list[str]") -> str:
+    """Erstes Nicht-Options-Token nach `pr`; Werte von -R/--repo zaehlen nicht."""
+    it = iter(rest)
+    for tok in it:
+        if tok in ("-R", "--repo"):
+            next(it, None)
+        elif not tok.startswith("-"):
+            return tok
+    return ""
+
+
+def _is_merge_command(scan_cmd: str, depth: int = 0) -> bool:
+    """Merge-Aufruf nach Shell-Zerlegung (F101–F103); Tokens mit Leerzeichen (bash -c,
+    eval, $(…)) rekursiv; Textwerte (-m/--body …) von git/gh/ship.py sind Daten."""
+    scan_cmd = _strip_commit_messages(scan_cmd)  # auch `$(cat <<'EOF' …)`-Nachricht
+    segments = _git_segments(scan_cmd)
+    if segments is None:
+        return bool(_MERGE_TEXT_RE.search(scan_cmd))
+    for seg in segments:
+        words = [t for t in seg if not re.match(r"\w+=", t)] or [""]
+        text = (os.path.basename(words[0]) in ("git", "gh") and "api" not in seg
+                or any(t.endswith("ship.py") for t in seg))
+        skip = False
+        for i, tok in enumerate(seg):
+            data = skip or text and "=" in tok and tok.split("=")[0] in _TEXT_FLAGS
+            skip = text and tok in _TEXT_FLAGS
+            if data and "$(" not in tok and "`" not in tok:  # Substitution laeuft
+                continue
+            if tok == "pr" and _pr_subcommand(seg[i + 1:]) == "merge":
+                return True
+            if (tok.endswith("ship.py") and any(t == "--merge" or t.startswith("--merge=")
+                                                for t in seg[i + 1:])
+                    or _MERGE_API_RE.search(tok)
+                    or depth < 3 and re.search(r"\s", tok) and _is_merge_command(tok, depth + 1)):
+                return True
+    return False
+
+
+def _merge_riegel(scan_cmd: str) -> None:
+    """Merge ohne VERIFIED sperren, solange der Workflow in phase6/6b/7 steht (#444)."""
+    if not _is_merge_command(scan_cmd):
+        return
+    try:
+        wf = _read_active_workflow()
+    except UnsafeStateError as exc:
+        block(f"BLOCKED: {exc}")
+    if not wf or wf.get("workflow_type") == "feature-fast":
+        return
+    if wf.get("current_phase", "") not in _QA_STAMP_PHASES or _has_override_token(wf):
+        return
+    verdict = str(wf.get("adversary_verdict", "") or "")
+    if verdict.startswith("VERIFIED"):
+        return
+    if verdict.startswith("AMBIGUOUS"):
+        if wf.get("adversary_ambiguous_override"):
+            return
+        block("BLOCKED: Merge gesperrt — Adversary verdict is AMBIGUOUS (#444). "
+              "Review findings, then: workflow.py override-ambiguous '<reason>' "
+              + gate_diagnostics(wf, verdict="AMBIGUOUS"))
+    block("BLOCKED: Merge gesperrt — Adversary verdict missing or not VERIFIED (#444).\n"
+          "  Ein Commit auf dem Ticket-Zweig ist ohne Verdict erlaubt, die Übernahme in "
+          "main nicht. Erst Adversary-Prüfung bis VERIFIED. "
+          + gate_diagnostics(wf, verdict=(verdict or "keins")))
+
+
 # --- Main ---
 
 def main():
@@ -2299,6 +2443,10 @@ def main():
             "  Ordnerliste: config.yaml -> dependency_dir_guard.dirs (Kill-Switch: enabled: false)."
         )
 
+    # 4d. Merge-Riegel (#444): kein `gh pr merge` / `ship.py --merge` ohne VERIFIED
+    if workflow_enforced:
+        _merge_riegel(scan_cmd)
+
     # 5. Git commit gates (tokenbasiert, Issue #1431 — Erwaehnung ist kein Aufruf)
     if workflow_enforced and _creates_commit(command):
         import subprocess
@@ -2395,7 +2543,8 @@ def main():
                             has_override = has_valid_token(wf.get("name"))
                         except ImportError:
                             pass
-                        if not has_override:
+                        if not has_override and not _ticket_branch_exempt(
+                                wf, phase, verdict, measure_root, command):  # #444
                             block("BLOCKED: Adversary verdict missing or not VERIFIED. Run adversary validation first. "
                                   + gate_diagnostics(wf, verdict=(verdict or "keins")))
             _require_qa_run_stamp(wf, phase)  # #404: nur bei qa_gate.require_run: true

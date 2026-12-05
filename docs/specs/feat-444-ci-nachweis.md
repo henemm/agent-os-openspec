@@ -92,6 +92,8 @@ Nicht im Umfang: ein Riegel für `git push origin main`; `adversary-gate` als Gi
 - `git push origin main` bleibt ungesperrt (eigenes Folge-Ticket, zusammen mit `adversary-gate` als GitHub-Pflicht-Check).
 - Ohne `refs/remotes/origin/HEAD` (etwa Repo ohne Remote) bleibt der Commit ohne Verdict gesperrt (gewollt, fail-closed).
 - Das Label `(nachgelagert)` zählt nur in der freigegebenen Spec; der Spec-Freeze (#230) verhindert nachträgliches Setzen.
+- Der Merge-Riegel erkennt `gh pr merge` und `ship.py --merge` nach Shell-Zerlegung (Anführungszeichen, Escapes, Zeilenfortsetzung, `bash -c`/`sh -c`/`eval`, Variablen wie `$G pr merge`). Erzeugen Befehle das Wort erst zur Laufzeit (etwa `$(printf 'mer''ge')`), sieht der Riegel das nicht; vorsätzliche Umgehung ist nicht Ziel des Riegels (Absicherung serverseitig in #732).
+- Fehlt die `spec_file` eines Alt-Workflows oder ist sie unlesbar, blockt der Abschluss (fail-closed); Ausweg: Spec wiederherstellen oder Workflow zurücksetzen.
 
 ## Test Plan
 
@@ -138,7 +140,7 @@ Fertig ist diese Änderung, wenn:
   - Test: tests/test_ci_nachweis_444.py::test_commit_bei_broken_und_ambiguous_blockt
 - **AC-8:** Given Workflow in phase7_validate ohne Verdict, Ticket-Zweig / When `git commit` läuft / Then blockt das Gate (phase7 ist von der Lockerung ausgenommen)
   - Test: tests/test_ci_nachweis_444.py::test_commit_in_phase7_ohne_verdict_blockt
-- **AC-9:** Given Sitzung mit Arbeitsverzeichnis außerhalb des Worktrees, Worktree auf Ticket-Zweig / When `git commit` läuft / Then entscheidet der Zweig im Worktree-Wurzelverzeichnis `measure_root`, nicht `os.getcwd()`
+- **AC-9:** Given Workflow in phase6_implement/phase6b_adversary ohne Verdict / When `git commit` läuft / Then gilt die Ausnahme nur, wenn Arbeitsverzeichnis und Worktree-Wurzelverzeichnis `measure_root` zum selben Repo gehören, beide auf demselben Ticket-Zweig stehen und der Befehl das Ziel nicht umlenkt (`-C`, `--git-dir`, `--work-tree`, `GIT_DIR=`, `GIT_WORK_TREE=`, `cd`, `pushd`); ein Arbeitsverzeichnis in einem fremden Repo (etwa auf `main`) oder außerhalb jedes Repos blockt wie bisher, ein Unterordner des Worktrees ist frei
   - Test: tests/test_ci_nachweis_444.py::test_zweig_wird_im_measure_root_ermittelt
 - **AC-10:** Given Workflow in phase6_implement, phase6b_adversary oder phase7_validate ohne VERIFIED-Verdict (nicht feature-fast) / When der Befehl `gh pr merge` läuft / Then blockt `bash_gate` (Exit 2)
   - Test: tests/test_ci_nachweis_444.py::test_gh_pr_merge_ohne_verified_blockt
@@ -187,3 +189,4 @@ Fertig ist diese Änderung, wenn:
 ## Changelog
 
 - 2026-12-05: Initial spec created
+- 2026-12-05: AC-9 präzisiert (Ausnahme nur bei gleichem Repo, gleichem Ticket-Zweig, ohne Umlenkung; Befund F002/F104 der Gegenprüfung), Known Limitations ergänzt (Riegel-Grenze, fehlende Spec)

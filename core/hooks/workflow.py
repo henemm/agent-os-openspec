@@ -3177,7 +3177,8 @@ def _validate_transition(data: dict, target: str) -> str | None:
                     return spec_err
         # #447: sonst waere das Evidence-Gate per `start --type feature-fast` umgehbar.
         if target == "phase8_complete":
-            return qa_run_stamp_problem(data) or _evidence_reason(target, data)  # #404
+            return (qa_run_stamp_problem(data) or _evidence_reason(target, data)  # #404
+                    or post_merge_problem(data))  # #444
         return None
 
     current = data.get("current_phase", "phase0_idle")
@@ -3252,10 +3253,72 @@ def _validate_transition(data: dict, target: str) -> str | None:
 
     if tgt_idx >= PHASES.index("phase8_complete"):
         # #447: Evidence-Gate (opt-in) erst nach bestandenem Dialog-Check;
-        # #404: davor der Lauf-Stempel (nur bei qa_gate.require_run: true).
-        return qa_run_stamp_problem(data) or _evidence_reason(target, data)
+        # #404: davor der Lauf-Stempel (nur bei qa_gate.require_run: true);
+        # #444: zuletzt die Belege fuer nachgelagerte ACs.
+        return (qa_run_stamp_problem(data) or _evidence_reason(target, data)
+                or post_merge_problem(data))
 
     return None
+
+
+NACHWEIS_MIN_LEN = 10
+
+
+def _deferred_acs(data: dict) -> "set[str]":
+    """Nachgelagerte AC-IDs der spec_file (#444); Ladefehler wirft weiter."""
+    spec_file = data.get("spec_file")
+    if not spec_file:
+        return set()
+    from adversary_dialog import deferred_labels
+    return deferred_labels(str(_worktree_first_path(spec_file)), strict=True)
+
+
+def _ac_sort_key(ac: str) -> tuple:
+    return tuple(int(n) if n.isdigit() else n for n in _re.split(r"(\d+)", ac))
+
+
+def post_merge_problem(data: dict) -> "str | None":
+    """Phase 8 erst, wenn jedes nachgelagerte AC einen Beleg hat (#444); sonst Klartext."""
+    try:
+        deferred = _deferred_acs(data)
+    except Exception as exc:
+        return f"Nachgelagerte ACs nicht prüfbar: {type(exc).__name__}: {exc}"
+    evidence = data.get("post_merge_evidence")
+    evidence = evidence if isinstance(evidence, dict) else {}
+    missing = sorted((ac for ac in deferred if not evidence.get(ac)), key=_ac_sort_key)
+    if not missing:
+        return None
+    return ("; ".join(f"{ac} nachgelagert, noch ohne Nachweis" for ac in missing)
+            + " — nach dem Merge: workflow.py nachweis <AC> '<beleg>'")
+
+
+def cmd_nachweis(args: list[str]) -> None:
+    """`nachweis AC-<n> '<beleg>'`: Beleg fuer ein nachgelagertes AC speichern (#444)."""
+    if len(args) < 2:
+        print("Usage: workflow.py nachweis AC-<n> '<beleg>'", file=sys.stderr)
+        sys.exit(1)
+    ac, beleg = args[0].strip(), " ".join(args[1:]).strip()
+    if len(beleg) < NACHWEIS_MIN_LEN:
+        print(f"BLOCKED: Beleg leer oder zu kurz (mindestens {NACHWEIS_MIN_LEN} Zeichen).",
+              file=sys.stderr)
+        sys.exit(1)
+    data, name = _read_active()
+    try:
+        deferred = _deferred_acs(data)
+    except Exception as exc:
+        print(f"BLOCKED: Spec nicht lesbar ({type(exc).__name__}: {exc})", file=sys.stderr)
+        sys.exit(1)
+    if ac not in deferred:
+        print(f"BLOCKED: {ac} ist in der spec_file nicht als nachgelagert markiert "
+              f"(nachgelagert: {', '.join(sorted(deferred, key=_ac_sort_key)) or 'keine'}).",
+              file=sys.stderr)
+        sys.exit(1)
+    evidence = data.get("post_merge_evidence")
+    evidence = dict(evidence) if isinstance(evidence, dict) else {}
+    evidence[ac] = {"beleg": beleg, "at": datetime.now().isoformat()}
+    data["post_merge_evidence"] = evidence
+    _save_active(data)
+    print(f"Nachweis für {ac} gespeichert ({name}).")
 
 
 def _evidence_reason(target: str, data: dict) -> "str | None":
@@ -7033,6 +7096,7 @@ COMMANDS = {
     "mark-ui-red": cmd_mark_ui_red,
     "write-log": cmd_write_log,
     "override-ambiguous": cmd_override_ambiguous,
+    "nachweis": cmd_nachweis,
     "phase-skip": cmd_phase_skip,
     "reconcile": cmd_reconcile,
     "complete": cmd_complete,

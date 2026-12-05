@@ -89,6 +89,20 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
   Auftrag gilt erst als erledigt, wenn die neue Version veröffentlicht ist, ohne Rückfrage. Bei
   Einzel-Auslieferung geschieht das mit dem Merge des Fix- oder Feature-PRs selbst; nur wenn mehrere
   Issues eines Auftrags gebündelt werden, folgt nach ihren Merges sofort ein gemeinsamer Release-PR.
+- **CI-Nachweis ohne `override`** (#444): Liefert nur die CI den Beleg (etwa ein macOS-UI-Test auf
+  dem GitHub-Läufer), darf in `phase6_implement`/`phase6b_adversary` ohne Adversary-Verdict
+  committet werden, aber nur auf einem Ticket-Zweig (nicht `main`/`master`, nicht der Default-Branch
+  aus `refs/remotes/origin/HEAD`; detached HEAD oder fehlendes `origin/HEAD` blocken). Die CI läuft
+  nur bei Pull Requests und Pushes auf `main`, der CI-Nachweis braucht also einen (Draft-)PR
+  (`ship.py --draft`). Die Übernahme bleibt gesperrt: `gh pr merge` und `ship.py … --merge` blockt
+  das Commit-Gate, solange der Workflow in Phase 6/6b/7 ohne VERIFIED steht.
+- **Nachgelagerte ACs** (#444): Ein AC, das erst nach dem Merge belegbar ist, trägt in der Spec das
+  Label `- **AC-3 (nachgelagert):** …`. Das Dialog-Gerüst schreibt es als `- [ ] … — NACHGELAGERT`;
+  der Validator (lokal und CI-Gate gleich) wertet solche offenen Punkte nicht als Fehler, solange die
+  Spec aus dem Dialog-Header `Spec:` sie als nachgelagert führt und mindestens ein Punkt bewiesen ist
+  (Meldung „n nachgelagert offen“). Der Merge geht damit durch, Phase 8 nicht: nach dem Merge den
+  Beleg mit `workflow.py nachweis AC-3 '<beleg, mindestens 10 Zeichen>'` eintragen; bis dahin blockt
+  der Abschluss mit „AC-3 nachgelagert, noch ohne Nachweis“.
 - Konsumenten-Projekte erhalten die neue Version per Plugin-Update
   (`claude plugin update agent-os-openspec@henemm-private`); das führt Claude aus, nie Henning.
 - Hook-Dateien (`core/hooks/`) nie per Bash oder Skript schreiben, nur per Edit über die Gates.

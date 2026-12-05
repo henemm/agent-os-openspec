@@ -101,7 +101,16 @@ def _make_project(tmp_path: Path) -> Path:
     proj.mkdir()
     _git(["init", "-q"], proj)
     (proj / ".claude" / "workflows").mkdir(parents=True)
+    _with_spec(proj)
     return proj
+
+
+def _with_spec(root: Path) -> None:
+    """spec_file des Fixture-States existiert (#444 F004: Phase 8 liest sie fail-closed);
+    Freigabe-Gates (ADR, PO-Briefing) gehören nicht zu diesem Test."""
+    (root / "docs" / "specs").mkdir(parents=True, exist_ok=True)
+    (root / "docs" / "specs" / "s.md").write_text("# Spec\n\n## Acceptance Criteria\n\n- **AC-1:** a\n")
+    (root / "openspec.yaml").write_text("adr_gate:\n  enabled: false\npo_briefing_gate:\n  enabled: false\n")
 
 
 def _make_worktree(tmp_path: Path) -> "tuple[Path, Path]":

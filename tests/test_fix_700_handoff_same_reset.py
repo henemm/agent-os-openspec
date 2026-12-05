@@ -131,9 +131,13 @@ def test_approval_transition_and_complete_remove_note(tmp_path):
     proj = _wf_project(tmp_path / "c", workflow_type="feature-fast",
                        current_phase="phase7_validate",
                        spec_file="docs/specs/feat-547-x.md", spec_approved=True,
-                       handoff_same=note)
+                       handoff_same=note,
+                       config="adr_gate:\n  enabled: false\npo_briefing_gate:\n  enabled: false\n")
     log = proj / ".claude" / "workflows" / "_log" / f"20261127100000_{WF}.yaml"
     log.write_text("outcome: success\n")
+    spec = proj / "docs" / "specs" / "feat-547-x.md"  # #444 F004: Phase 8 liest die Spec
+    spec.parent.mkdir(parents=True, exist_ok=True)
+    spec.write_text("# Spec\n\n## Acceptance Criteria\n\n- **AC-1:** a\n")
     herdr = _fake(tmp_path / "c")
     res = _wf(proj, "complete", env=_full_env(proj, herdr))
     assert res.returncode == 0, (res.stdout, res.stderr)

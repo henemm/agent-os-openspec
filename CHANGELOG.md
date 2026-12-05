@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.33.0] - 2026-12-05
+
+### Added — CI-Nachweis ohne override (#444)
+- Commit-Gate (`bash_gate.py` 5c): In `phase6_implement` und `phase6b_adversary` (nicht feature-fast) ist ein Commit ohne Adversary-Verdict erlaubt, wenn der Zweig im Worktree-Wurzelverzeichnis (`measure_root`, nicht `os.getcwd()`) ein Ticket-Zweig ist: weder `main`/`master` noch der Default-Branch aus `refs/remotes/origin/HEAD`. Detached HEAD und fehlendes `origin/HEAD` blocken (fail-closed). BROKEN, AMBIGUOUS ohne Override und `phase7_validate` blocken wie bisher; der Testlauf-Stempel (#404) gilt unverändert. Hinweiszeile auf stderr.
+- Merge-Riegel (`bash_gate.py` 4d): `gh pr merge` und `ship.py … --merge` blocken bei aktivem Workflow (nicht feature-fast) in Phase 6/6b/7 ohne VERIFIED; AMBIGUOUS nur mit `override-ambiguous`, Override-Token als Notbremse. Ohne aktiven Workflow bleibt der Befehl frei.
+- Nachgelagerte ACs: Spec-Label `- **AC-N (nachgelagert):**`. `adversary_dialog.deferred_labels(spec)` liefert die IDs; das Dialog-Gerüst markiert sie mit `— NACHGELAGERT`; `validate_dialog_artifact_ex` wertet offene Zeilen zu nachgelagerten ACs der Spec aus dem Header `Spec:` nicht als Fehler (mindestens ein bewiesener Punkt bleibt Pflicht, Meldung „n nachgelagert offen“). Lokal und im CI-Gate gleich, ohne AMBIGUOUS.
+- `workflow.py nachweis AC-<n> '<beleg>'` speichert den Beleg unter `post_merge_evidence` (mindestens 10 Zeichen, nur nachgelagerte ACs der `spec_file`). Der Übergang nach `phase8_complete` (normal, feature-fast, `complete`/`finish`, #337-Recheck) blockt mit „AC-N nachgelagert, noch ohne Nachweis“, solange ein Beleg fehlt.
+- Doku: `docs/arbeitsweise.md` (CI-Nachweis mit (Draft-)PR, nachgelagerte ACs, `nachweis`).
+- Tests: `tests/test_ci_nachweis_444.py`.
+
 ## [4.32.5] - 2026-12-05
 
 ### Fixed — Immer-erlaubt-Liste gehärtet (#437)

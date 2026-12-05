@@ -1,7 +1,7 @@
 ---
 spec_file: docs/specs/feat-444-ci-nachweis.md
-spec_sha256: 7165d77d2604cac4203fe4e3793e4ce900260174a3b4d8d42ac943bc8095ca2e
-spec_frozen_sha256: da09b845d4815759aa39cb1c2c083fb24f1a86c42a6c77d359222cb68b5c70c0
+spec_sha256: b926e96080ce3c824286ccbf46d4a006ecadfc53a88c1011a722de6be642aa05
+spec_frozen_sha256: e79d3c7a319d56bac879c029916300410bba05fd5704915b41064b72704dffd4
 ---
 
 # PO-Briefing: feat-444-ci-nachweis
@@ -12,20 +12,20 @@ spec_frozen_sha256: da09b845d4815759aa39cb1c2c083fb24f1a86c42a6c77d359222cb68b5c
 
 ## Was gebaut wird
 
-Tickets mit reinem CI-Nachweis laufen ohne Sondererlaubnis bis zum Merge; Nachweise nach dem Merge halten nur den Abschluss auf.
+Tickets mit Nachweis nur aus der CI kommen ohne zweimal "override" bis zum Merge und zum Abschluss.
 
 ## Definition of Done
 
-Ein CI-only-Ticket erreicht den Merge ohne override, ein Merge ohne Prüfergebnis bleibt lokal gesperrt, und der Abschluss wartet auf nachgelagerte Nachweise.
+Ein CI-Nachweis-Ticket läuft ohne override bis zum Merge, ein Nachweis nach dem Merge hält nur den Abschluss auf, Version 4.33.0 ist veröffentlicht.
 
 ## Wie geprüft wird
 
-Automatische Tests mit echtem Git-Arbeitsverzeichnis decken alle 28 Anforderungen ab; sie prüfen nicht den Einsatz in fremden Projekten.
+Automatische Tests belegen jede Anforderung, einschliesslich Gate-Verhalten auf Ticket-Zweigen und in der CI; ein echter CI-Lauf wird nicht nachgestellt.
 
 ## Kritische Anmerkungen
 
-- Zusatz: lokale Merge-Sperre ohne Prüfergebnis, im Ticket nicht verlangt, wirkt in allen Projekten; schließt die durch den Commit entstehende Lücke.
-- Direktes Pushen auf main bleibt ungesperrt; die GitHub-Pflichtprüfung ist als Folge-Ticket ausgelagert.
+- Zusatz zum Ticket: ein lokaler Merge-Schutz ohne Freigabe-Urteil. Er schliesst die durch die Lockerung entstehende Lücke.
+- Bewusst offen: Direktes Hochladen auf main bleibt ungesperrt, Folge-Ticket vorgesehen.
 
 ## Freigabe-Frage
 

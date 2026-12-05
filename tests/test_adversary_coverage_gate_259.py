@@ -31,7 +31,9 @@ GENERIC = "docs/artifacts/adversary-dialog.md"  # F004: 'docs/artifacts/<leer>/â
 MOD_A, MOD_B, MOD_C = "src_A/module_a.py", "src/module_b.py", "src/module_c.py"
 COVERED = {"cited": (MOD_A, MOD_B), "rel": DIALOG}  # eigenes Protokoll zitiert alles
 VERIFIED = "VERIFIED:Tests PASSED: 5 passed"
-CFG_OFF = "adversary_coverage_gate:\n  enabled: false\n"
+CFG_OFF = ("adversary_coverage_gate:\n  enabled: false\n"
+           # #444 F004: Fixture-Spec existiert; Freigabe-Gates sind nicht Teil dieses Tests
+           "adr_gate:\n  enabled: false\npo_briefing_gate:\n  enabled: false\n")
 # Meldungs-Kerne aus dem Spec-Abschnitt "Error Handling"
 UNCOVERED, PARTIAL = "nicht zitiert", "teilweise gestagt"
 GIT_ERROR, DEGRADED = "nicht ermittelbar", "nur HEAD"
@@ -146,6 +148,12 @@ def _write_workflow(root: Path, *, phase="phase7_validate", verdict=VERIFIED, wf
     if name is not None:
         data["name"] = name
     _write(root, f".claude/workflows/{WF}.json", json.dumps(data, indent=2))
+    # #444 F004: Phase 8 liest die spec_file fail-closed; Freigabe-Gates (ADR,
+    # PO-Briefing) gehÃ¶ren nicht zu diesem Test (nachrangige Config, Tests mit
+    # eigener config.yaml behalten Vorrang).
+    if not (root / "docs/specs/s.md").exists():
+        _write(root, "docs/specs/s.md", "# Spec\n\n## Acceptance Criteria\n\n- **AC-1:** a\n")
+        _write(root, ".claude/config.yaml", "adr_gate:\n  enabled: false\npo_briefing_gate:\n  enabled: false\n")
 
 
 def _state(root: Path) -> dict:

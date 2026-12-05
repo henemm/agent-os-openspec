@@ -140,8 +140,11 @@ def _project(tmp_path, cfg=GATE, *, git=True, dialog=False, proof=True, phase="p
     _write(proj, MOD_B)
     _write(proj, ".claude/active_workflow", WF)
     _write(proj, f".claude/workflows/_log/2026-10-22_{WF}.yaml", f"workflow_id: {WF}\n")
-    if cfg is not None:
-        _write(proj, ".claude/config.yaml", cfg)
+    # #444 F004: Phase 8 liest die spec_file fail-closed -> Fixture-Spec existiert;
+    # die Freigabe-Gates (ADR, PO-Briefing) gehören nicht zu diesem Test.
+    _write(proj, "docs/specs/s.md", "# Spec\n\n## Acceptance Criteria\n\n- **AC-1:** a\n")
+    _write(proj, ".claude/config.yaml", (cfg or "")
+           + "adr_gate:\n  enabled: false\npo_briefing_gate:\n  enabled: false\n")
     if token:
         _write(proj, ".claude/user_override_token.json", json.dumps({"version": 2, "tokens": {
             token: {"created": datetime.now().isoformat(), "granted_by": "user_prompt"}}}))

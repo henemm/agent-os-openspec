@@ -393,8 +393,10 @@ def test_zweig_wird_im_measure_root_ermittelt(tmp_path):
     nicht im Arbeitsverzeichnis des Prozesses.
 
     a) Arbeitsverzeichnis ist ein fremdes Repo auf `main`, das Projekt
-       (CLAUDE_PROJECT_DIR) steht auf dem Ticket-Zweig -> erlaubt.
-       Mit os.getcwd() käme `main` heraus -> fälschlich blockiert.
+       (CLAUDE_PROJECT_DIR) steht auf dem Ticket-Zweig -> blockt (fail-closed,
+       Adversary-Befund F002: der Commit landet im Repo des Arbeitsverzeichnisses,
+       also auf `main`; die Ausnahme gilt nur, wenn Arbeitsverzeichnis und
+       `measure_root` dasselbe Repo auf einem Ticket-Zweig sind).
     b) Gegenrichtung: Arbeitsverzeichnis fremdes Repo auf Ticket-Zweig, Projekt auf
        `main` -> blockt (sonst gäbe der fremde Zweig den Commit frei).
     c) Echter `git worktree` auf dem Ticket-Zweig, Sitzung im Unterordner -> erlaubt.
@@ -406,9 +408,7 @@ def test_zweig_wird_im_measure_root_ermittelt(tmp_path):
     assert _git(["symbolic-ref", "--short", "HEAD"], elsewhere) == "main"
 
     r = _gate(elsewhere, _env(proj))
-    assert r.returncode == 0, (
-        "Zweig wurde im Arbeitsverzeichnis statt im Projekt ermittelt:\n" + r.stderr)
-    assert "Ticket-Zweig" in r.stderr
+    _assert_blocked(r, "Arbeitsverzeichnis in fremdem Repo auf main (F002)")
 
     # b)
     proj_main = _make_repo(tmp_path, branch="main", name="proj-main")
@@ -615,7 +615,7 @@ def test_validator_nachgelagert_offen_ist_gueltig(tmp_path, ad):
     # in-process, Datei-Hash neutralisiert
     spec = _write(tmp_path, "spec.md", SPEC_VALIDATOR)
     art = _write(tmp_path, "dialog.md",
-                 _deferred_dialog(str(spec), [CHECKED_AC1, OPEN_AC2, OPEN_AC4]))
+                 _deferred_dialog(spec.name, [CHECKED_AC1, OPEN_AC2, OPEN_AC4]))
     valid, msg, kind = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
     assert valid is True, msg
     assert kind is None
@@ -626,13 +626,19 @@ def test_validator_nachgelagert_offen_ist_gueltig(tmp_path, ad):
     spec_p = _write(proj, SPEC_REL, SPEC_VALIDATOR)
     _write(proj, EXAMINED, "VALUE = 1\n")
     art_p = _write(proj, DEFAULT_ART,
-                   _deferred_dialog(str(spec_p), [CHECKED_AC1, OPEN_AC2]))
+                   _deferred_dialog(SPEC_REL, [CHECKED_AC1, OPEN_AC2]))
     st = _run("adversary_dialog.py", ["stamp", str(art_p)], proj, _env(proj))
     assert st.returncode == 0, st.stdout + st.stderr
     _write_workflow(proj, verdict=None, phase="phase6b_adversary",
                     artifacts=[_red_artifact(), _registered(DEFAULT_ART)])
     green = _write(proj, f"docs/artifacts/{WF}/test-green-output.txt",
-                   "collected 5 items\n\n========== 5 passed in 0.12s ==========\n")
+                   "collected 5 items\n\n"
+                   "tests/test_x.py::test_a PASSED                            [ 20%]\n"
+                   "tests/test_x.py::test_b PASSED                            [ 40%]\n"
+                   "tests/test_x.py::test_c PASSED                            [ 60%]\n"
+                   "tests/test_x.py::test_d PASSED                            [ 80%]\n"
+                   "tests/test_x.py::test_e PASSED                            [100%]\n\n"
+                   "========== 5 passed in 0.12s ==========\n")
 
     qa = _run("qa_gate.py", [str(green), "--checklist", str(art_p)], proj, _env(proj))
 
@@ -747,7 +753,7 @@ def test_ci_gate_gleichlauf_mit_nachgelagert(tmp_path, ad):
 def test_validator_ohne_bewiesenen_punkt_ist_fehler(tmp_path, ad):
     """AC-18. Alle Punkte nachgelagert offen, keiner bewiesen -> content-Fehler."""
     spec = _write(tmp_path, "spec.md", SPEC_VALIDATOR)
-    art = _write(tmp_path, "dialog.md", _deferred_dialog(str(spec), [OPEN_AC2, OPEN_AC4]))
+    art = _write(tmp_path, "dialog.md", _deferred_dialog(spec.name, [OPEN_AC2, OPEN_AC4]))
 
     valid, msg, kind = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
 
@@ -762,7 +768,7 @@ def test_marker_ohne_spec_gegenstueck_ist_fehler(tmp_path, ad):
     for line in ("- [ ] **AC-1:** Given A / When B / Then C — NACHGELAGERT",
                  "- [ ] **AC-9 (nachgelagert):** frei erfunden — NACHGELAGERT"):
         art = _write(tmp_path, "dialog.md",
-                     _deferred_dialog(str(spec), [CHECKED_AC1, OPEN_AC2, line]))
+                     _deferred_dialog(spec.name, [CHECKED_AC1, OPEN_AC2, line]))
         valid, msg, kind = ad.validate_dialog_artifact_ex(str(art),
                                                           file_check=_no_hash_check)
         assert valid is False, f"{line!r} durchgelassen: {msg}"
@@ -968,3 +974,293 @@ def test_doku_changelog_und_version_444():
 
     plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
     assert plugin.get("version") == "4.33.0", plugin.get("version")
+
+
+# ============================================================================
+# Adversary-Runde 1 — Befunde F001–F004 (je Befund zuerst rot, dann Fix)
+# ============================================================================
+
+# --- F001: Merge-Riegel textuell über den ganzen Befehl (fail-closed) --------
+
+F001_BYPASS = [
+    pytest.param('bash -c "gh pr merge 3"', id="bash-c"),
+    pytest.param("sh -c 'gh pr merge 1'", id="sh-c"),
+    pytest.param("eval 'gh pr merge 1'", id="eval"),
+    pytest.param("gh pr -R o/r merge 4", id="flag-vor-merge"),
+    pytest.param("G=gh; $G pr merge 1", id="variable"),
+    pytest.param("gh api -X PUT repos/o/r/pulls/1/merge", id="api-pulls-merge"),
+    pytest.param('bash -c "python3 scripts/ship.py --title x --merge squash"', id="ship-in-bash-c"),
+    pytest.param('git commit -m "wip" && gh pr merge 5', id="commit-dann-merge"),
+]
+
+
+@pytest.mark.parametrize("command", F001_BYPASS)
+def test_f001_merge_riegel_nicht_umgehbar(tmp_path, command):
+    """F001. Verschachtelte Shells, Flags zwischen `pr` und `merge`, Variablen und
+    der REST-Endpunkt `pulls/<nr>/merge` blocken ohne VERIFIED (phase6b)."""
+    proj = _make_repo(tmp_path)
+    _write_workflow(proj, verdict=None, phase="phase6b_adversary")
+
+    r = _gate(proj, _env(proj), command)
+
+    _assert_blocked(r, f"Merge-Umweg {command!r}")
+    assert "Merge gesperrt" in r.stderr, r.stderr
+
+
+COMMIT_HEREDOC = (
+    "git commit -m \"$(cat <<'EOF'\n"
+    "fix: kein gh pr merge mehr ohne Verdict\n\n"
+    "Co-Authored-By: Test <t@t.invalid>\n"
+    "EOF\n"
+    ")\""
+)
+
+
+@pytest.mark.parametrize("command", [
+    pytest.param('git commit -m "fix: gh pr merge erst nach VERIFIED"', id="commit-dq"),
+    pytest.param("git commit -m 'doku: pulls/1/merge und ship.py --merge'", id="commit-sq"),
+    pytest.param(COMMIT_HEREDOC, id="commit-heredoc"),
+    pytest.param("gh pr view 3 --json state", id="gh-pr-view"),
+    pytest.param("python3 scripts/ship.py --title 'x' --draft --no-wait", id="ship-ohne-merge"),
+])
+def test_f001_kein_fehlalarm(tmp_path, command):
+    """F001 Gegenprobe. Commit-Nachrichten, die den Merge nur erwähnen, sowie
+    `gh pr view` und ship.py ohne --merge bleiben frei (Ticket-Zweig, phase6)."""
+    proj = _make_repo(tmp_path)
+    _write_workflow(proj, verdict=None, phase="phase6_implement")
+
+    r = _gate(proj, _env(proj), command)
+
+    assert r.returncode == 0, f"Fehlalarm bei {command!r}:\n{r.stderr}"
+
+
+# --- F002: Commit-Ausnahme nur im Repo des Arbeitsverzeichnisses -------------
+
+def _worktree_setup(tmp_path: Path) -> "tuple[Path, Path]":
+    """Haupt-Checkout auf main, echter Worktree auf dem Ticket-Zweig."""
+    main = _make_repo(tmp_path, branch="main", name="haupt")
+    wt = tmp_path / "worktrees" / TICKET
+    _git(["worktree", "add", "-q", "-b", TICKET, str(wt)], main)
+    (wt / ".claude").mkdir()
+    (wt / ".claude" / "active_workflow").write_text(WF)
+    _write_workflow(main, verdict=None, phase="phase6_implement")
+    return main, wt
+
+
+def test_f002_commit_mit_anderem_ziel_blockt(tmp_path):
+    """F002. Sitzung im Worktree auf dem Ticket-Zweig; ein Commit, der per -C, cd,
+    pushd, --git-dir/--work-tree oder GIT_DIR/GIT_WORK_TREE in den Haupt-Checkout
+    auf `main` zielt, bekommt keine Ausnahme. Kontrolle: schlichter Commit ist frei."""
+    main, wt = _worktree_setup(tmp_path)
+    env = _env(wt, active="")
+
+    ok = _gate(wt, env, "git commit -m wip")
+    assert ok.returncode == 0, f"Kontrolle im Worktree blockiert:\n{ok.stderr}"
+
+    for command in (
+        f"git -C {main} commit -m wip",
+        f"cd {main} && git commit -m wip",
+        f"pushd {main} && git commit -m wip",
+        f"git --git-dir={main}/.git --work-tree={main} commit -m wip",
+        f"GIT_DIR={main}/.git git commit -m wip",
+        f"GIT_WORK_TREE={main} git commit -m wip",
+    ):
+        r = _gate(wt, env, command)
+        _assert_blocked(r, f"Commit mit fremdem Ziel {command!r}")
+        assert "Adversary verdict" in r.stderr, r.stderr
+
+
+def test_f002_cwd_in_fremdem_repo_auf_main_blockt(tmp_path):
+    """F002. Arbeitsverzeichnis in fremdem Repo auf main, Projekt auf Ticket-Zweig ->
+    keine Ausnahme (die Toplevels unterscheiden sich)."""
+    proj = _make_repo(tmp_path, branch=TICKET, name="proj")
+    _write_workflow(proj, verdict=None, phase="phase6_implement")
+    elsewhere = _make_repo(tmp_path, branch="main", name="fremd")
+
+    r = _gate(elsewhere, _env(proj))
+
+    _assert_blocked(r, "cwd in fremdem Repo auf main")
+
+
+# --- F003: Dialog-Ausnahme nicht fälschbar -----------------------------------
+
+def test_f003_absoluter_spec_pfad_keine_ausnahme(tmp_path, ad):
+    """F003a. Absoluter Spec-Pfad im Header -> keine Ausnahme; relativer Pfad im
+    Arbeitsverzeichnis -> Ausnahme (Kontrolle)."""
+    spec = _write(tmp_path, "spec.md", SPEC_VALIDATOR)
+    art = _write(tmp_path, "dialog.md",
+                 _deferred_dialog(str(spec), [CHECKED_AC1, OPEN_AC2]))
+    valid, msg, kind = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
+    assert valid is False, f"absoluter Spec-Pfad entschuldigt offene Zeile: {msg}"
+    assert kind == "content", (kind, msg)
+
+    art.write_text(_deferred_dialog("spec.md", [CHECKED_AC1, OPEN_AC2]))
+    valid2, msg2, _ = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
+    assert valid2 is True, msg2
+
+
+def test_f003_spec_pfad_ausbruch_keine_ausnahme(tmp_path, ad, monkeypatch):
+    """F003a. `..`-Ausbruch aus der Repo-Wurzel -> keine Ausnahme."""
+    _write(tmp_path, "spec.md", SPEC_VALIDATOR)
+    inner = tmp_path / "inner"
+    inner.mkdir()
+    monkeypatch.chdir(inner)
+    art = _write(inner, "dialog.md",
+                 _deferred_dialog("../spec.md", [CHECKED_AC1, OPEN_AC2]))
+
+    valid, msg, kind = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
+
+    assert valid is False, f"`..`-Ausbruch entschuldigt offene Zeile: {msg}"
+    assert kind == "content", (kind, msg)
+
+
+FORGED_SPEC = """# Gefälschte Spec
+
+## Acceptance Criteria
+
+- **AC-1 (nachgelagert):** a
+- **AC-2 (nachgelagert):** b
+- **AC-5 (nachgelagert):** c
+"""
+
+
+def test_f003_header_muss_spec_file_des_workflows_sein(tmp_path):
+    """F003a lokal. Aktiver Workflow mit spec_file: ein Header auf eine andere
+    (relative, im Repo liegende) Spec gibt keine Ausnahme; Kontrolle: Header =
+    spec_file -> gültig."""
+    proj = _make_repo(tmp_path)
+    _write(proj, SPEC_REL, SPEC_VALIDATOR)
+    _write(proj, "docs/specs/forged.md", FORGED_SPEC)
+    _write(proj, EXAMINED, "VALUE = 1\n")
+    _write_workflow(proj, verdict=None, phase="phase6b_adversary",
+                    artifacts=[_red_artifact(), _registered(DEFAULT_ART)])
+    open_ac5 = "- [ ] **AC-5 (nachgelagert):** frei erfunden — NACHGELAGERT"
+
+    def _validate(spec_ref: str, points: list):
+        art = _write(proj, DEFAULT_ART, _deferred_dialog(spec_ref, points))
+        st = _run("adversary_dialog.py", ["stamp", str(art)], proj, _env(proj))
+        assert st.returncode == 0, st.stdout + st.stderr
+        return _run("adversary_dialog.py", ["validate", str(art)], proj, _env(proj))
+
+    bad = _validate("docs/specs/forged.md", [CHECKED_AC1, OPEN_AC2, open_ac5])
+    assert bad.returncode != 0, f"fremde Spec entschuldigt offene Zeilen:\n{bad.stdout}"
+    assert "noch offen" in (bad.stdout + bad.stderr), bad.stdout + bad.stderr
+
+    good = _validate(SPEC_REL, [CHECKED_AC1, OPEN_AC2])
+    assert good.returncode == 0, good.stdout + good.stderr
+
+
+@pytest.mark.parametrize("line", [
+    pytest.param("- [ ] **Output:** Merge ok, siehe AC-2 (nachgelagert) — NACHGELAGERT",
+                 id="nicht-ac-zeile"),
+    pytest.param("- [ ] **AC-2 (nachgelagert):** Given Merge / When CI / Then Beleg",
+                 id="ohne-marker"),
+    pytest.param("- [ ] Siehe **AC-2** weiter unten — NACHGELAGERT", id="id-nicht-am-anfang"),
+])
+def test_f003_offene_zeile_braucht_label_und_marker(tmp_path, ad, line):
+    """F003b. Nur `- [ ] AC-N …`/`- [ ] **AC-N …` mit `— NACHGELAGERT` zählt."""
+    _write(tmp_path, "spec.md", SPEC_VALIDATOR)
+    art = _write(tmp_path, "dialog.md", _deferred_dialog("spec.md", [CHECKED_AC1, line]))
+
+    valid, msg, kind = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
+
+    assert valid is False, f"{line!r} entschuldigt: {msg}"
+    assert kind == "content", (kind, msg)
+
+
+def test_f003_label_ohne_sterne_zaehlt(tmp_path, ad):
+    """F003b Kontrolle. `- [ ] AC-2 (nachgelagert): … — NACHGELAGERT` (ohne **) zählt."""
+    _write(tmp_path, "spec.md", SPEC_VALIDATOR)
+    line = "- [ ] AC-2 (nachgelagert): Given Merge / When CI / Then Beleg — NACHGELAGERT"
+    art = _write(tmp_path, "dialog.md", _deferred_dialog("spec.md", [CHECKED_AC1, line]))
+
+    valid, msg, _ = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
+
+    assert valid is True, msg
+
+
+# --- F004: Phase 8 fail-closed bei unlesbarer spec_file ----------------------
+
+def _workflow_module():
+    if str(HOOKS_DIR) not in sys.path:
+        sys.path.insert(0, str(HOOKS_DIR))
+    import workflow  # noqa: PLC0415
+    return workflow
+
+
+@pytest.mark.parametrize("kind", ["fehlt", "verzeichnis", "binaer"])
+def test_f004_unlesbare_spec_blockt_phase8(tmp_path, kind):
+    """F004. spec_file gesetzt, aber fehlt/Verzeichnis/nicht dekodierbar ->
+    post_merge_problem meldet „Nachgelagerte ACs nicht prüfbar: …“ (Block)."""
+    w = _workflow_module()
+    if kind == "fehlt":
+        spec = tmp_path / "gibt-es-nicht.md"
+    elif kind == "verzeichnis":
+        spec = tmp_path / "ordner.md"
+        spec.mkdir()
+    else:
+        spec = tmp_path / "binaer.md"
+        spec.write_bytes(b"\xff\xfe## Acceptance Criteria\n\x00\x81")
+
+    problem = w.post_merge_problem({"spec_file": str(spec)})
+
+    assert problem and problem.startswith("Nachgelagerte ACs nicht prüfbar:"), problem
+
+
+def test_f004_ohne_spec_file_keine_sperre_und_validator_unveraendert(tmp_path, ad):
+    """F004 Gegenprobe. Ohne spec_file keine Sperre; deferred_labels (Validator-
+    Pfad) liefert für eine fehlende Spec weiterhin eine leere Menge, nur mit
+    strict=True wirft es."""
+    w = _workflow_module()
+    assert w.post_merge_problem({}) is None
+    assert w.post_merge_problem({"spec_file": ""}) is None
+    assert ad.deferred_labels(str(tmp_path / "fehlt.md")) == set()
+    with pytest.raises(OSError):
+        ad.deferred_labels(str(tmp_path / "fehlt.md"), strict=True)
+
+
+# ============================================================================
+# Adversary-Runde 2 — Befunde F101–F103 (Merge-Erkennung per Shell-Zerlegung)
+# ============================================================================
+
+@pytest.mark.parametrize("command", [
+    pytest.param('gh pr create --draft --body "nach dem merge pruefen"', id="pr-create-body"),
+    pytest.param('gh pr comment 3 -b "please merge later"', id="pr-comment-b"),
+    pytest.param('python3 scripts/ship.py --draft --title "avoid --merge here"', id="ship-title"),
+    pytest.param('gh pr create --draft --title "merge prep"', id="pr-create-title"),
+])
+def test_f103_kein_fehlalarm_bei_textwerten(tmp_path, command):
+    """F103. Das Wort `merge` in Titel/Text eines anderen Unterbefehls blockt nicht."""
+    proj = _make_repo(tmp_path)
+    _write_workflow(proj, verdict=None, phase="phase6b_adversary")
+
+    r = _gate(proj, _env(proj), command)
+
+    assert r.returncode == 0, f"Fehlalarm bei {command!r}:\n{r.stderr}"
+
+
+def test_f101_ship_zeilenfortsetzung_blockt(tmp_path):
+    """F101. `ship.py \\<Zeilenumbruch> --merge` ist ein Befehl und blockt."""
+    proj = _make_repo(tmp_path)
+    _write_workflow(proj, verdict=None, phase="phase6b_adversary")
+
+    r = _gate(proj, _env(proj), "python3 scripts/ship.py \\\n  --merge")
+
+    _assert_blocked(r, "ship.py mit Zeilenfortsetzung vor --merge")
+    assert "Merge gesperrt" in r.stderr, r.stderr
+
+
+@pytest.mark.parametrize("command", [
+    pytest.param("gh pr 'merge' 1", id="quoted"),
+    pytest.param("gh pr m\\erge 1", id="escaped"),
+    pytest.param("g''h pr merge 1", id="leere-quotes"),
+])
+def test_f102_verschleierung_blockt(tmp_path, command):
+    """F102. Anführungszeichen und Escapes im Befehl verdecken den Merge nicht."""
+    proj = _make_repo(tmp_path)
+    _write_workflow(proj, verdict=None, phase="phase6b_adversary")
+
+    r = _gate(proj, _env(proj), command)
+
+    _assert_blocked(r, f"verschleierter Merge {command!r}")
+    assert "Merge gesperrt" in r.stderr, r.stderr

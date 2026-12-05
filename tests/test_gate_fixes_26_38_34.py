@@ -253,6 +253,11 @@ def _make_verdict_workflow(tmp_path: Path, verdict: str, with_override: bool) ->
     if with_override:
         data["adversary_ambiguous_override"] = {"reason": "test", "at": "2026-01-01T00:00:00"}
     (wf_dir / "verdict-wf.json").write_text(json.dumps(data))
+    # #444 F004: Fixture-Spec existiert (Phase 8 liest sie fail-closed); Freigabe-Gates aus
+    (tmp_path / "docs" / "specs").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "docs" / "specs" / "s.md").write_text("# Spec\n\n## Acceptance Criteria\n\n- **AC-1:** a\n")
+    (tmp_path / ".claude" / "config.yaml").write_text(
+        "adr_gate:\n  enabled: false\npo_briefing_gate:\n  enabled: false\n")
     # #253: gültiges Artefakt, damit allein das Verdict über den Übergang entscheidet
     _write_valid_dialog(tmp_path, "verdict-wf",
                         "AMBIGUOUS" if verdict.startswith("AMBIGUOUS") else "VERIFIED")
