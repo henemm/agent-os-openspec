@@ -28,6 +28,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 from pathlib import Path
 
 CACHE_FILENAME = "next_suggestion.json"
@@ -45,6 +46,30 @@ PRIORITY_RANK = {"priority:critical": 0, "priority:high": 1, "priority:medium": 
                  "priority:low": 3}
 EXCLUDED_LABELS = {"epic", "status:deferred", "spec-proposal"}
 _HASH_NUM_RE = re.compile(r"#(\d+)(?!\d)")
+# GitHub-Schliesswoerter im PR-Body (#593): nur sie schliessen ein Issue aus.
+_CLOSE_RE = re.compile(
+    r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s*#(\d+)(?!\d)")
+# `/` am Wortanfang vor Buchstabe/Ziffer (Slash-Befehl); Pfade wie core/hooks bleiben.
+_SLASH_CMD_RE = re.compile(r"(?<![\w/.])/(?=[^\W_])")
+# Marker ausserhalb der Kategorie So: ‼ (Po), ⁉ (Po), ℹ (Ll), VS16, ZWJ.
+_MARKER_EXTRA = frozenset("\u203c\u2049\u2139\ufe0f\u200d")
+# Ersatzwoerter fuer Treffer von klartext_gate.MUSTER (#593); keines trifft MUSTER.
+_GIT_ERSATZ = {
+    **dict.fromkeys(("branch", "branches", "zweig", "zweige", "zweigen"), "Arbeitsstand"),
+    **dict.fromkeys(("commit", "commits"), "Änderung"),
+    **dict.fromkeys(("committe", "committet", "committed", "committen", "committest"),
+                    "gespeichert"),
+    **dict.fromkeys(("merge", "merges"), "Zusammenführung"),
+    "gemergt": "übernommen", "mergen": "übernehmen",
+    **dict.fromkeys(("pull request", "pull-request", "pull requests", "pull-requests",
+                     "pr", "prs"), "Änderungsvorschlag"),
+    **dict.fromkeys(("worktree", "worktrees"), "Arbeitsordner"),
+    "push": "Hochladen", "gepusht": "hochgeladen", "pushen": "hochladen",
+    "rebase": "Nachziehen", "rebasen": "nachziehen",
+    **dict.fromkeys(("cherry-pick", "cherrypick", "cherry-picks", "cherrypicks"), "Übernahme"),
+    "checkout": "Arbeitskopie", "origin/main": "Hauptstand", "main-zweig": "Hauptstand",
+    "auf main": "auf dem Hauptstand", "stash": "Zwischenablage", "ci": "automatische Prüfung",
+}
 
 
 # --- Settings ----------------------------------------------------------------
@@ -123,13 +148,14 @@ def _labels(issue: dict) -> set:
 
 
 def _open_pr_numbers(pulls) -> set:
-    """Issue-Nummern mit offenem PR (Heuristik: `#N` in Titel/Body, Nummer im Branch)."""
+    """Issue-Nummern mit offenem PR: `#N` im Titel, Schliesswort + `#N` im Body (#593),
+    Nummer im Branch."""
     out: set = set()
     for pr in pulls if isinstance(pulls, list) else []:
         if not isinstance(pr, dict) or pr.get("state", "open") != "open":
             continue
-        text = f"{pr.get('title') or ''} {pr.get('body') or ''}"
-        out.update(int(m) for m in _HASH_NUM_RE.findall(text))
+        out.update(int(m) for m in _HASH_NUM_RE.findall(pr.get("title") or ""))
+        out.update(int(m) for m in _CLOSE_RE.findall(pr.get("body") or ""))
         head = pr.get("head")
         ref = head.get("ref") if isinstance(head, dict) else None
         if isinstance(ref, str):
@@ -190,20 +216,32 @@ def _related_re(done_number: int):
 
 
 def _git_free(text: str) -> str:
-    """Git-Woerter des Klartext-Gates (#582) aus dem Titel nehmen; fail-open."""
+    """Git-Woerter des Klartext-Gates (#582) durch Alltagswoerter ersetzen (#593);
+    Treffer ohne Tabelleneintrag entfallen; fail-open."""
     try:
         from klartext_gate import MUSTER
     except Exception:
         return text
-    return " ".join(MUSTER.sub(" ", text).split())
+
+    def _ersatz(m) -> str:
+        return f" {_GIT_ERSATZ.get(m.group(0).lower(), '')} "
+    return " ".join(MUSTER.sub(_ersatz, text).split())
+
+
+def _ohne_marker(text: str) -> str:
+    """Marker-Zeichen (Symbole, Emoji-Zusaetze) und fuehrende Slash-Befehle entfernen (#593)."""
+    text = "".join(" " if unicodedata.category(ch) == "So" or ch in _MARKER_EXTRA else ch
+                   for ch in text)
+    return _SLASH_CMD_RE.sub("", text)
 
 
 def short_title(title, limit: int = TITLE_MAX) -> str:
-    """Eine Zeile, ohne Steuerzeichen und Git-Woerter, hoechstens `limit` Zeichen."""
+    """Eine Zeile, ohne Steuerzeichen, Marker, Slash-Befehle und Git-Woerter,
+    hoechstens `limit` Zeichen."""
     if not isinstance(title, str):
         return ""
     text = "".join(ch if ch.isprintable() else " " for ch in title)
-    text = _git_free(" ".join(text.split()))
+    text = _git_free(" ".join(_ohne_marker(text).split()))
     if len(text) <= limit:
         return text
     cut = text[:limit - 1]

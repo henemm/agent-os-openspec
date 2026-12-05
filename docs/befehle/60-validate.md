@@ -219,6 +219,11 @@ von Epic E (in Plan-Reihenfolge, ohne Issues anderer Sitzungen); ist keines frei
 `SUGGEST_REASON=`: dann prüfst du das Abschlusskriterium des Epics, schlägst aber nie ein
 Issue außerhalb vor.
 
+Der Kurztitel im Vorschlag ist gehärtet (#593): Marker-Emojis und Slash-Befehle fallen weg,
+Git-Wörter werden durch Alltagswörter ersetzt, ein leerer Titel wird „Aufgabe #N“, höchstens 60
+Zeichen. Ein offener PR zählt ein Issue nur noch über Schließwörter (closes/fixes/resolves), Titel
+„(#N)“ oder Branch-Nummer, nicht mehr über bloße Querverweise.
+
 Die Kette greift weiterhin nur bei „aus deinem Auftrag“ (bei einem
 autarken Auftrag hängt `endstate` Epic-/Meilenstein-Nachfolger selbst an und meldet dann ⏳).
 
