@@ -140,6 +140,86 @@ def create_checklist(points: list[str]) -> list[dict]:
     ]
 
 
+# --- Nachgelagerte ACs (#444) ------------------------------------------------
+# Label `- **AC-3 (nachgelagert):** …` in der Spec: der Punkt ist erst nach dem
+# Merge belegbar. Er haelt Phase 8 auf (workflow.py nachweis), nicht den Merge.
+DEFERRED_MARKER = "NACHGELAGERT"
+_AC_ID_RE = re.compile(r"AC-(?:[A-Za-z0-9]+-)?\d+")
+_SPEC_HEADER_RE = re.compile(r"(?m)^Spec:[ \t]*(.+?)[ \t]*$")
+
+
+def deferred_labels(spec_path: str, strict: bool = False) -> "set[str]":
+    """AC-IDs, deren Spec-Label `(nachgelagert)` enthaelt; leer, wenn unlesbar.
+
+    strict=True (Phase 8, #444 F004): Lese-/Dekodierfehler werden geworfen.
+    """
+    try:
+        content = Path(spec_path).read_bytes().decode("utf-8", "strict" if strict else "replace")
+    except (OSError, ValueError):
+        if strict:
+            raise
+        return set()
+    ids = set()
+    for label, _desc, _raw in extract_ac_entries(content):
+        m = _AC_ID_RE.match(label)
+        if m and "(nachgelagert)" in label.lower():
+            ids.add(m.group(0))
+    return ids
+
+
+def _is_deferred_point(point: str, deferred: "set[str]") -> bool:
+    """AC-ID in Label-Position (`AC-N …` / `**AC-N …`), nicht irgendwo im Text (F003)."""
+    m = re.match(r"(?:\*\*)?(" + _AC_ID_RE.pattern + r")(?![\w-])", point.strip())
+    return bool(m) and m.group(1) in deferred
+
+
+def _is_deferred_open_line(line: str, deferred: "set[str]") -> bool:
+    """Offene Dialogzeile `- [ ] AC-N … — NACHGELAGERT` zu einem nachgelagerten AC."""
+    return (line.startswith("- [ ] ") and f"— {DEFERRED_MARKER}" in line
+            and _is_deferred_point(line[6:], deferred))
+
+
+def _artifact_repo_root(path: Path) -> "Path | None":
+    for parent in path.resolve().parents:
+        if (parent / ".git").exists():
+            return parent
+    return None
+
+
+def _dialog_deferred_labels(scan: str, artifact: Path) -> "set[str]":
+    """Nachgelagerte AC-IDs der Spec aus dem Dialog-Header `Spec:` (#444).
+
+    Relativ aufgeloest gegen die Repo-Wurzel des Artefakts, das Arbeitsverzeichnis
+    und die Mess-Wurzel; ohne auffindbare Spec gibt es keine Ausnahme.
+    Fail-closed (F003): nur relativer Pfad innerhalb der Wurzel; lokal mit aktivem
+    Workflow muss er dessen spec_file sein.
+    """
+    m = _SPEC_HEADER_RE.search(scan)
+    if not m or Path(m.group(1)).is_absolute():
+        return set()
+    wf_spec = _active_spec_file()
+    for base in (_artifact_repo_root(artifact), Path.cwd(), _hash_root()):
+        if base is None:
+            continue
+        spec, root = (base / m.group(1)).resolve(), base.resolve()
+        if spec.is_file() and spec.is_relative_to(root):
+            if wf_spec and spec != (base / wf_spec).resolve():
+                return set()
+            return deferred_labels(str(spec))
+    return set()
+
+
+def _active_spec_file() -> str:
+    """spec_file des aktiven Workflows, leer ohne Workflow/State (CI)."""
+    try:
+        name = resolve_active_workflow()[0]
+        root = find_project_root()
+        wf = read_state_json(root / ".claude" / "workflows" / f"{name}.json", root) if name else None
+    except (OSError, ValueError, UnsafeStateError):
+        return ""
+    return str(wf.get("spec_file") or "") if isinstance(wf, dict) else ""
+
+
 def render_finding(
     finding_id: str,
     severity: str,
@@ -480,9 +560,13 @@ def validate_dialog_artifact_ex(artifact_path: str,
     # das ist korrekt, denn eine Markdown-Ueberschrift IST per Definition
     # zeilenanfangs-definiert und damit ununterscheidbar von einer echten.
 
-    # 2. Checkliste: Alle Punkte muessen [x] sein
+    # 2. Checkliste: Alle Punkte muessen [x] sein — ausser nachgelagerte ACs der
+    #    Spec aus dem Header (#444); mindestens ein bewiesener Punkt bleibt Pflicht.
     checked = len(re.findall(r"(?m)^- \[x\]", scan, re.IGNORECASE))
-    unchecked = len(re.findall(r"(?m)^- \[ \]", scan))
+    open_lines = re.findall(r"(?m)^- \[ \].*$", scan)
+    deferred = _dialog_deferred_labels(scan, path) if open_lines else set()
+    deferred_open = sum(1 for ln in open_lines if _is_deferred_open_line(ln, deferred))
+    unchecked = len(open_lines) - deferred_open
 
     if unchecked > 0:
         return False, (
@@ -495,8 +579,14 @@ def validate_dialog_artifact_ex(artifact_path: str,
         # bewiesene ACs als Confirmation-Bloecke ('Status: CONFIRMED') statt
         # als Checkbox-Zeilen. Beide Formen sind gueltige Beweisfuehrung.
         checked = len(re.findall(r"(?mi)^\s*Status:\s*CONFIRMED\b", scan))
+        if checked == 0 and deferred_open:
+            return False, (
+                f"{deferred_open} nachgelagert offen, aber kein Punkt bewiesen. "
+                "Mindestens ein bewiesener Punkt ist noetig."
+            ), "content"
         if checked == 0:
             return False, "Keine Checklisten-Punkte gefunden.", "format"
+    deferred_note = f", {deferred_open} nachgelagert offen" if deferred_open else ""
 
     # 3. Mindestens MIN_ROUNDS Runden
     # H2 und H3 zaehlen (#278): '## Runde N' ist der real geratene Fall vom 2026-09-27.
@@ -540,12 +630,12 @@ def validate_dialog_artifact_ex(artifact_path: str,
 
     if v == "AMBIGUOUS":
         return True, (
-            f"Dialog valid (AMBIGUOUS): {checked} Punkte bewiesen, "
+            f"Dialog valid (AMBIGUOUS): {checked} Punkte bewiesen{deferred_note}, "
             f"{rounds} Runden. User-Review empfohlen."
         ), None
 
     return True, (
-        f"Dialog valid: {checked} Punkte bewiesen, "
+        f"Dialog valid: {checked} Punkte bewiesen{deferred_note}, "
         f"{rounds} Runden, Verdict VERIFIED."
     ), None
 
@@ -1534,13 +1624,16 @@ def _cmd_required_files() -> int:
 def scaffold_dialog_artifact(workflow_name: str, spec_path: str) -> str:
     """Formal korrektes, inhaltlich leeres Dialog-Geruest (#278) — Quelle des Formats."""
     checklist = create_checklist(parse_spec_expected_behavior(spec_path))
+    deferred = deferred_labels(spec_path)  # #444
     lines = [
         f"# Adversary Dialog — {workflow_name}",
         f"Spec: {spec_path}",
         f"Datum: {datetime.now().strftime('%Y-%m-%d %H:%M')}",
         "",
         "## Checkliste",
-        *[f"- [ ] {item['description']}" for item in checklist],
+        *[f"- [ ] {item['description']}"
+          + (f" — {DEFERRED_MARKER}" if _is_deferred_point(item["description"], deferred) else "")
+          for item in checklist],
         "",
         "## Dialog",
         "",

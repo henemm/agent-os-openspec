@@ -109,6 +109,9 @@ def _configure(root: Path, cmd="__default__", require_run=None, coverage=True) -
         lines.append("  run_timeout: 60")
     if not coverage:
         lines += ["adversary_coverage_gate:", "  enabled: false"]
+    # #444 F004: Fixture-Spec existiert (Phase 8 liest sie fail-closed); Freigabe-Gates aus
+    lines += ["adr_gate:", "  enabled: false", "po_briefing_gate:", "  enabled: false"]
+    _write(root, "docs/specs/s.md", "# Spec\n\n## Acceptance Criteria\n\n- **AC-1:** a\n")
     _write(root, ".claude/config.yaml", "\n".join(lines) + "\n")
 
 

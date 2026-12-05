@@ -122,7 +122,10 @@ def _write_gate_config(root: Path, *, enabled=True, mode="block", skip_fast_trac
     """Projekt-Config mit `precondition_section_gate` (in .claude/ → gitignored, nie gestagt)."""
     _write(root, ".claude/config.yaml", (
         f"{GATE_KEY}:\n  enabled: {str(enabled).lower()}\n  mode: {mode}\n"
-        f"  skip_fast_track: {str(skip_fast_track).lower()}\n"))
+        f"  skip_fast_track: {str(skip_fast_track).lower()}\n"
+        # #444 F004: Fixture-Spec existiert (Phase 8 liest sie fail-closed); Freigabe-Gates aus
+        "adr_gate:\n  enabled: false\npo_briefing_gate:\n  enabled: false\n"))
+    _write(root, "docs/specs/s.md", "# Spec\n\n## Acceptance Criteria\n\n- **AC-1:** a\n")
 
 
 # --- Vorbedingungs-Tabelle aus den #285-Fixtures --------------------------------------------
