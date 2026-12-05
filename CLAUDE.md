@@ -20,17 +20,30 @@
 - Ausliefern: PR mit `Closes #<N>`, `gh pr checks <N> --watch`, Squash-Merge. Einzel-Auslieferung: der Fix-/Feature-PR enthält den Versions-Bump selbst (ein Testlauf); nur beim Bündeln mehrerer Issues CHANGELOG unter `[Unreleased]` und Release als eigener PR direkt danach (#640). Ohne Rückfrage und ohne Erinnerung; „erledigt“ erst, wenn die Version veröffentlicht ist (Henning, 2026-11-21; `release.yml` taggt automatisch).
 - Tests lokal nur im venv mit `pytest` und `pyyaml`.
 
+## Leitlinie: Flow vor Abwehr (PO-Vorgabe 2026-12-05, Epic #734)
+
+Die KI versucht heute nicht mehr zwanghaft, Regeln auszutricksen. Das Framework richtet sich deshalb **nicht mehr darauf aus, jeden Umgehungsversuch auszuschließen**, sondern auf einen **optimalen Entwicklungs-Flow**:
+
+1. **Kontext ist das Produkt.** Jeder Schritt startet mit genau dem Wissen, das er braucht: kompakte Übergabe statt langem Verlauf.
+2. **`/clear` an Phasengrenzen ist der Normalfall**, nicht die Notbremse. Was der nächste Schritt braucht (Ziel, Stand, Entscheidungen, offene Punkte, relevante Dateien), liegt auf der Platte und wird beim Wiedereinstieg geladen.
+3. **Token-Haushalt ist eine Zielgröße**, gemessen je Issue.
+4. **Gates sind Leitplanken gegen Versehen** (Secrets, falscher Zweig, Hauptstand, Datenverlust), keine Abwehr gegen absichtliche Täuschung. **Neue Härtung gegen Umgehung wird nicht mehr gebaut**; bestehende Abwehr-Mechanik wird zurückgebaut, wo sie Flow kostet (mit Migrationspfad).
+5. **Gegenprüfung (Adversary) bleibt als Qualitätswerkzeug**: der frische Blick findet echte Fehler. Sie ist kein Misstrauens-Nachweis.
+6. **Prozess nach Risiko:** Fast Track als Standard, voller Phasenprozess nur bei echtem Risiko.
+
+Wo ältere Abschnitte dieser Datei oder der Doku Abwehr betonen, gilt im Zweifel diese Leitlinie.
+
 ## Projektzweck
 
 Dieses Repository vereint zwei Ansätze:
 
-1. **Agent OS**: Hook-basierte Workflow-Enforcement für Claude Code
+1. **Agent OS**: Hook-basierte Workflow-Führung für Claude Code
 2. **OpenSpec (SpecDriven)**: Spec-First Development - kein Code ohne Spezifikation
 
-Das Framework erzwingt technisch (nicht nur durch Dokumentation), dass Claude strukturiert arbeitet:
+Das Framework sorgt dafür, dass Claude strukturiert und mit dem richtigen Kontext arbeitet:
 - Erst Kontext sammeln, dann analysieren, dann spezifizieren
 - TDD: Erst Tests schreiben (RED), dann implementieren (GREEN)
-- Keine Änderungen an geschützten Dateien ohne freigegebene Spec
+- Übergaben zwischen den Schritten kompakt halten, damit jede Phase mit frischem Kontext starten kann
 - ECHTE Test-Artefakte (Screenshots, Logs, etc.) - keine Platzhalter
 
 ## Orchestrator-Prinzip (v3.1)
@@ -54,9 +67,9 @@ Warum: Separation of concerns verhindert Conversation Drift (der Implementierer 
 - **Stop-Lock:** „stop“ blockiert alle Edit/Write/Bash, „weiter“ gibt wieder frei.
 - **Override:** „override“ erzeugt einen Einmal-Bypass (1 h) für Phase-/TDD-Gates; er öffnet nie den Spec-Freeze (#439).
 
-## Kontext-Haushalt (Kurzfassung)
+## Kontext-Haushalt (Kurzfassung, Kernaufgabe des Frameworks)
 
-1. Früh schneiden: `workflow.py context` misst den Kontext gegen die Schwelle; nur bei `CONTEXT_STOP=on` (Modus manual) endet der Turn mit Checkpoint, im Auto-Modus läuft die Kette weiter, das nächste Issue startet in frischer Sitzung (#667).
+1. Früh schneiden (Ziel laut Leitlinie: `/clear` an jeder Phasengrenze mit Übergabe, #734): `workflow.py context` misst den Kontext gegen die Schwelle; nur bei `CONTEXT_STOP=on` (Modus manual) endet der Turn mit Checkpoint, im Auto-Modus läuft die Kette weiter, das nächste Issue startet in frischer Sitzung (#667).
 2. Nachschlagen an einen Explore-Teilagenten abgeben.
 3. Befehle bündeln (`workflow.py batch`, `scripts/ship.py`).
 4. Gezielt lesen: Zeilenbereiche und gezielte Suchen statt ganzer Dateien.

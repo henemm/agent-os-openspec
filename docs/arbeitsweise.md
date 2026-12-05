@@ -6,10 +6,16 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
 
 ## Grundsätze
 
+- **Flow vor Abwehr** (Henning, 2026-12-05, Epic #734). Das Framework soll einen optimalen
+  Entwicklungs-Flow unterstützen, nicht jeden denkbaren Umgehungsversuch ausschließen: richtiger
+  Kontext für jeden Schritt, `/clear` an Phasengrenzen mit kompakter Übergabe, sparsamer
+  Token-Verbrauch. Neue Härtung gegen absichtliches Umgehen wird nicht mehr gebaut; Schutz gegen
+  echte Versehen (Secrets, Hauptstand, Datenverlust) bleibt. Bei neuen Issues und Prioritäten zählt:
+  Macht es den Flow besser oder den Kontext kleiner? Reine Abwehr-Härtung wird zurückgestellt.
 - **Gründlichkeit vor Geschwindigkeit.** Fertig heißt: es funktioniert beweisbar, nicht „Code
-  geschrieben“. Workflow-Phasen werden nicht übersprungen; jeder Schritt eines Slash-Commands wird
-  so ausgeführt, wie er dort steht (Agenten, Reihenfolge), keine selbstgebauten Umwege. Gibt ein
-  Gate einen Befehl vor, genau diesen ausführen.
+  geschrieben“. Jeder Schritt eines Slash-Commands wird so ausgeführt, wie er dort steht (Agenten,
+  Reihenfolge), keine selbstgebauten Umwege. Gibt ein Gate einen Befehl vor, genau diesen ausführen;
+  behindert ein Gate den Flow ohne Nutzen, wird das als Issue unter #734 festgehalten, nicht umgangen.
 - **Recherche zuerst.** Bei jedem Fehler und jeder unbekannten Schnittstelle (Claude-Code-Hooks,
   Settings, Plugins, GitHub Actions) zuerst die wörtliche Fehlermeldung und die aktuelle Doku suchen,
   dann erst Theorien bilden. Quellen im Ergebnis nennen.
