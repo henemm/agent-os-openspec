@@ -1213,8 +1213,10 @@ def test_no_changes_to_bridge_and_workflow_and_stdlib_only():
     has_main = subprocess.run(["git", "rev-parse", "--verify", "-q", "origin/main"],
                               cwd=REPO, capture_output=True, text=True).returncode == 0
     if has_main:
-        base = subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=REPO,
-                              capture_output=True, text=True).stdout.strip()
+        mb = subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=REPO,
+                            capture_output=True, text=True)
+        # Flacher CI-Checkout: keine Merge-Basis auffindbar -> gegen origin/main selbst vergleichen
+        base = mb.stdout.strip() if mb.returncode == 0 and mb.stdout.strip() else "origin/main"
     else:
         base = "HEAD"
     diff = subprocess.run(["git", "diff", "--stat", base, "--", *files], cwd=REPO,
