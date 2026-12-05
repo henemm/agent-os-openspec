@@ -11,8 +11,17 @@ output_tokens). Phasen stammen aus den
 Bash-Aufrufen `workflow.py phase phaseN_...` der Hauptsitzung; jede Nachricht
 (auch von Subagenten) faellt per Zeitstempel in die Phase ihrer (Eltern-)Sitzung.
 
+Je Issue (#738): Marken aus der Hauptsitzung (`start|claim --issue N`,
+`start|switch <wort>-N-...`, `find N`, Zweigwechsel auf `<wort>-N-...`/`...issue-N`;
+release-/v-Zweige nicht). Jede Nachricht gehoert zum Issue der letzten Marke davor
+(vor der ersten Marke: erstes Issue). Sitzungen ohne Marke: meistgelesenes
+`gh issue view N`, sonst Zeile "nicht zuordenbar" mit Prozentanteil.
+--baseline N,N,... nennt Median und Maximum der Neu-Tokens dieser Issues; Issues
+ohne Messdaten werden genannt, nicht als 0 gerechnet.
+
 Aufruf:
     python3 token_report.py [PFAD ...] [--branch NAME] [--since ISO] [--until ISO] [--md]
+                            [--baseline N,N,...]
 
 PFAD = Projektordner (Default: alle unter ~/.claude/projects mit 'agent-os-openspec'
 im Namen). "Neu-Tokens" = input + cache_create + output; cache_read steht separat,
@@ -139,6 +148,133 @@ def collect(dirs, branch=None, since=None, until=None) -> dict:
     return dict(agg)
 
 
+UNASSIGNED = "nicht zuordenbar"
+# Marken (#738): bewusst ohne woertliches `workflow.py`, real steht oft `$WF start ...`.
+_ISSUE_FLAG = re.compile(r"\b(?:start|claim)\b[^\n;&|]*?--issue(?:=|\s+)#?(\d+)")
+_WF_NAME = re.compile(r"\b(?:start|switch)\s+[\"']?[A-Za-z]+-(\d+)(?=[-\s\"']|$)")
+_FIND = re.compile(r"(?<![\w-])find\s+#?(\d+)(?![\w.-])")
+_GH_VIEW = re.compile(r"\bgh\s+issue\s+view\s+#?(\d+)")
+_BRANCH_WORD = re.compile(r"^[A-Za-z]+-(\d+)(?:-|$)")
+_BRANCH_ISSUE = re.compile(r"issue-(\d+)$")
+
+
+def _branch_issue(branch: str) -> str | None:
+    if not branch or branch.startswith("release") or re.match(r"v\d", branch):
+        return None
+    m = _BRANCH_WORD.match(branch) or _BRANCH_ISSUE.search(branch)
+    return f"#{m.group(1)}" if m else None
+
+
+def _command_issues(cmd: str) -> list[str]:
+    """Issue-Marken eines Bash-Kommandos in Textreihenfolge."""
+    hits = []
+    for pat in (_ISSUE_FLAG, _WF_NAME, _FIND):
+        hits += [(m.start(), f"#{m.group(1)}") for m in pat.finditer(cmd)]
+    return [label for _, label in sorted(hits)]
+
+
+def issue_index(records: list[dict]) -> dict:
+    """Je Hauptsitzung sortierte Issue-Marken [(ts, '#N'), ...]; ohne Marke der
+    Rueckfall auf das meistgelesene `gh issue view N` (Gleichstand: zuerst gelesen)."""
+    mains = defaultdict(list)
+    for rec in records:
+        if rec["actor"] == "main":
+            mains[rec["session"]].append(rec)
+    index = {}
+    for session, recs in mains.items():
+        recs.sort(key=lambda r: r["ts"])
+        marks, last_branch, views = [], None, []
+        for rec in recs:
+            if rec["branch"] and rec["branch"] != last_branch:
+                last_branch = rec["branch"]
+                label = _branch_issue(rec["branch"])
+                if label:
+                    marks.append((rec["ts"], label))
+            for cmd in rec["commands"]:
+                marks += [(rec["ts"], label) for label in _command_issues(cmd)]
+                views += [f"#{n}" for n in _GH_VIEW.findall(cmd)]
+        if not marks and views:
+            counts = Counter(views)
+            top = max(counts.values())
+            marks = [(recs[0]["ts"], next(v for v in views if counts[v] == top))]
+        if marks:
+            index[session] = marks
+    return index
+
+
+def issue_of(index: dict, session, ts: datetime) -> str:
+    marks = index.get(session)
+    if not marks:
+        return UNASSIGNED
+    pos = bisect.bisect_right([m[0] for m in marks], ts)
+    return marks[pos - 1][1] if pos else marks[0][1]
+
+
+def collect_issues(dirs, branch=None, since=None, until=None) -> dict:
+    """Aggregat {'#N' | 'nicht zuordenbar': Counter(msgs, input, cache_create,
+    cache_read, output, sessions)}. Marken gelten unabhaengig von den Filtern."""
+    records = load([Path(d) for d in dirs])
+    index = issue_index(records)
+    parent_branch = {}
+    for rec in records:
+        if rec["actor"] == "main" and rec["branch"]:
+            parent_branch.setdefault(rec["session"], rec["branch"])
+    agg: dict = defaultdict(Counter)
+    seen = defaultdict(set)
+    for rec in records:
+        eff = rec["branch"] or parent_branch.get(rec["session"], "")
+        if (branch and eff != branch) or (since and rec["ts"] < since) or (until and rec["ts"] > until):
+            continue
+        label = issue_of(index, rec["session"], rec["ts"])
+        c = agg[label]
+        c["msgs"] += 1
+        for k in _USAGE:
+            c[k] += rec[k]
+        seen[label].add(rec["session"])
+    for label, sessions in seen.items():
+        agg[label]["sessions"] = len(sessions)
+    return dict(agg)
+
+
+def _pct(part: int, whole: int) -> str:
+    return f"{(100 * part / whole if whole else 0):.1f} %".replace(".", ",")
+
+
+def _issue_table(issues: dict, md: bool) -> list[str]:
+    head = ["Issue", "Neu-Tokens", "Cache-Lesen", "Output", "Sitzungen", "Anteil"]
+    total_new = sum(_new(c) for c in issues.values())
+    row = lambda name, c: [name, str(_new(c)), str(c["cache_read"]), str(c["output"]),
+                           str(c["sessions"]), _pct(_new(c), total_new)]
+    ranked = sorted(((k, c) for k, c in issues.items() if k != UNASSIGNED),
+                    key=lambda kv: (-_new(kv[1]), kv[0]))
+    rows = [row(k, c) for k, c in ranked]
+    rows.append(row(UNASSIGNED, issues.get(UNASSIGNED, Counter())))
+    if md:
+        out = ["\n## Je Issue\n", "| " + " | ".join(head) + " |", "|---" + "|---:" * 5 + "|"]
+        return out + ["| " + " | ".join(r) + " |" for r in rows]
+    widths = [max(len(r[i]) for r in rows + [head]) for i in range(len(head))]
+    fmt = lambda r: "  ".join(v.ljust(widths[0]) if i == 0 else v.rjust(widths[i]) for i, v in enumerate(r))
+    return ["\nJe Issue", fmt(head)] + [fmt(r) for r in rows]
+
+
+def _baseline(issues: dict, wanted: list[int], md: bool) -> list[str]:
+    data = [(n, _new(issues[f"#{n}"])) for n in wanted if f"#{n}" in issues]
+    missing = [f"#{n}" for n in wanted if f"#{n}" not in issues]
+    out = ["\n## Basiswert (Neu-Tokens je Issue)\n" if md else "\nBasiswert (Neu-Tokens je Issue)",
+           f"Angefragte Issues: {len(wanted)}", f"Issues mit Messdaten: {len(data)}"]
+    if data:
+        values = sorted(v for _, v in data)
+        mid = len(values) // 2
+        med = values[mid] if len(values) % 2 else (values[mid - 1] + values[mid]) / 2
+        med_s = str(int(med)) if med == int(med) else f"{med:.1f}".replace(".", ",")
+        top_n, top_v = max(data, key=lambda d: d[1])
+        out += [f"Median: {med_s}", f"Maximum: {top_v} (#{top_n})"]
+    else:
+        out.append("Keine Messdaten zu den angefragten Issues; kein Median/Maximum.")
+    out.append("Issues ohne Messdaten: " + (", ".join(missing) if missing else "keine"))
+    return out
+
+
 def _new(c: Counter) -> int:
     return c["input"] + c["cache_create"] + c["output"]
 
@@ -157,21 +293,33 @@ def _table(title: str, groups: dict, md: bool) -> list[str]:
     return [f"\n{title}", fmt(head)] + [fmt(r) for r in rows]
 
 
-def report(agg: dict, md: bool) -> str:
+def report(agg: dict, md: bool, issues: dict | None = None, baseline: list[int] | None = None) -> str:
     if not agg:
-        return "Keine Nachrichten im gewaehlten Filter gefunden.\n"
+        tail = _baseline({}, baseline, md) if baseline else []
+        return "\n".join(["Keine Nachrichten im gewaehlten Filter gefunden."] + tail) + "\n"
     by_phase, by_actor = defaultdict(Counter), defaultdict(Counter)
     for (phase, actor), c in agg.items():
         by_phase[phase] += c
         by_actor[actor] += c
     out = ["# Token-Report" if md else "Token-Report"]
     out += _table("Je Phase", by_phase, md) + _table("Je Akteur", by_actor, md)
+    if issues:
+        out += _issue_table(issues, md)
     out.append("\n## Die drei teuersten Kombinationen (Akteur / Phase)\n" if md
                else "\nDie drei teuersten Kombinationen (Akteur / Phase)")
     top = sorted(agg.items(), key=lambda kv: -_new(kv[1]))[:3]
     for i, ((phase, actor), c) in enumerate(top, 1):
         out.append(f"{i}. {actor} / {phase}: {_new(c)} Neu-Tokens ({c['msgs']} Nachrichten)")
+    if baseline:
+        out += _baseline(issues or {}, baseline, md)
     return "\n".join(out) + "\n"
+
+
+def _parse_baseline(value: str) -> list[int] | None:
+    parts = [p.strip().lstrip("#") for p in value.split(",") if p.strip()]
+    if not parts or not all(p.isdigit() for p in parts):
+        return None
+    return list(dict.fromkeys(int(p) for p in parts))
 
 
 def main(argv=None) -> int:
@@ -181,14 +329,23 @@ def main(argv=None) -> int:
     ap.add_argument("--since", help="ab ISO-Zeitpunkt (UTC, falls ohne Zone)")
     ap.add_argument("--until", help="bis ISO-Zeitpunkt (UTC, falls ohne Zone)")
     ap.add_argument("--md", action="store_true", help="Markdown-Tabellen")
+    ap.add_argument("--baseline", metavar="N,N,...",
+                    help="Issue-Nummern fuer Median/Maximum der Neu-Tokens (z. B. aus gh issue list)")
     args = ap.parse_args(argv)
     since, until = parse_ts(args.since) if args.since else None, parse_ts(args.until) if args.until else None
     if (args.since and since is None) or (args.until and until is None):
         print("--since/--until erwarten ISO-Zeitpunkte", file=sys.stderr)
         return 2
+    baseline = None
+    if args.baseline is not None:
+        baseline = _parse_baseline(args.baseline)
+        if baseline is None:
+            print("--baseline erwartet Issue-Nummern, z. B. 12,15,20", file=sys.stderr)
+            return 2
     dirs = [Path(p) for p in args.paths] or sorted(
         p for p in (Path.home() / ".claude" / "projects").glob("*agent-os-openspec*") if p.is_dir())
-    sys.stdout.write(report(collect(dirs, args.branch, since, until), args.md))
+    issues = collect_issues(dirs, args.branch, since, until)
+    sys.stdout.write(report(collect(dirs, args.branch, since, until), args.md, issues, baseline))
     return 0
 
 
