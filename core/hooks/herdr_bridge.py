@@ -866,6 +866,10 @@ def start_session(prompt: str, cwd, label=None) -> "tuple[bool, str]":
         pane, binary = _pane(), _binary()
         if pane is None or binary is None:
             return _ss_done(False, "kein Herdr-Pane")
+        try:
+            ensure_plugin_enabled(cwd)  # vor tab create / pane split (#728)
+        except Exception as exc:
+            _pp_log(f"handoff: Plugin nicht geprueft (Fehler {type(exc).__name__})")
         env_arg = f"{HANDOFF_ENV}={pane}"
         command = f"exec claude {shlex.quote(prompt)}"
         tab = _ss_tab(binary, pane, cwd, label, env_arg)
@@ -937,6 +941,105 @@ def _ss_split(binary: str, pane: str, cwd, env_arg: str) -> "tuple":
 def _ss_done(ok: bool, reason: str) -> "tuple[bool, str]":
     _pp_log(f"handoff: {'OK' if ok else 'ABBRUCH'}: {reason}")
     return ok, reason
+
+
+# --- Plugin im Zielordner der Uebergabe einschalten (#728) ------------------
+
+PLUGIN_NAME = "agent-os-openspec"
+
+
+def _read_json_object(path: Path):
+    """JSON-Objekt aus `path`; None wenn fehlend, kaputt oder kein Objekt."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _plugin_key() -> "str | None":
+    """Schluessel `agent-os-openspec@<marketplace>` aus der User-Registry; None = nichts tun.
+
+    Bevorzugt der Eintrag, dessen `installPath` der Plugin-Wurzel dieser Datei entspricht;
+    sonst der einzige vorhandene Schluessel; mehrdeutig, fehlend oder Kopier-Modus -> None.
+    """
+    registry = Path.home() / ".claude" / "plugins" / "installed_plugins.json"
+    data = _read_json_object(registry)
+    plugins = data.get("plugins") if data else None
+    if not isinstance(plugins, dict):
+        return None
+    keys = [k for k in plugins if isinstance(k, str) and k.startswith(PLUGIN_NAME + "@")]
+    root = Path(__file__).resolve().parents[2]
+    matches = []
+    for key in keys:
+        entries = plugins.get(key)
+        for entry in entries if isinstance(entries, list) else []:
+            install = entry.get("installPath") if isinstance(entry, dict) else None
+            try:
+                if install and Path(os.path.expanduser(install)).resolve() == root:
+                    matches.append(key)
+                    break
+            except Exception:
+                continue
+    if len(matches) == 1:
+        return matches[0]
+    if not matches and len(keys) == 1:
+        return keys[0]
+    return None
+
+
+def _plugin_decided(key: str, local: Path, target: Path) -> bool:
+    """True, wenn `key` in User-, Projekt- oder lokaler Einstellung unter enabledPlugins steht."""
+    for path in (Path.home() / ".claude" / "settings.json",
+                 target / ".claude" / "settings.json", local):
+        data = _read_json_object(path)
+        plugins = data.get("enabledPlugins") if data else None
+        if isinstance(plugins, dict) and key in plugins:
+            return True
+    return False
+
+
+def _plugin_enable_reason(cwd) -> str:
+    """Kern von `ensure_plugin_enabled`; darf werfen."""
+    key = _plugin_key()
+    if key is None:
+        return "kein eindeutiger Registry-Eintrag, nichts geaendert"
+    target = Path(os.path.expanduser(str(cwd))).absolute()
+    if not target.is_dir():
+        return f"Zielordner fehlt, nichts geaendert ({key})"
+    local = target / ".claude" / "settings.local.json"
+    if _plugin_decided(key, local, target):
+        return f"im Zielordner schon entschieden ({key})"
+    data = {}
+    if local.exists():
+        data = _read_json_object(local)
+        if data is None:
+            return f"settings.local.json kein gueltiges JSON-Objekt, nicht ueberschrieben ({key})"
+    plugins = data.get("enabledPlugins")
+    if not isinstance(plugins, dict):
+        plugins = {}
+    plugins[key] = True
+    data["enabledPlugins"] = plugins
+    _hooks_on_path()
+    from hook_utils import atomic_write_text
+    atomic_write_text(local, json.dumps(data, indent=2) + "\n", root=target)
+    return f"im Zielordner eingeschaltet ({key})"
+
+
+def ensure_plugin_enabled(cwd) -> str:
+    """Plugin im Zielordner `cwd` einschalten, wenn nirgends entschieden (#728). Wirft nie.
+
+    Schreibt nur `<cwd>/.claude/settings.local.json` (Merge) und eine Log-Zeile; liefert den Grund.
+    """
+    try:
+        reason = _plugin_enable_reason(cwd)
+    except Exception as exc:
+        reason = f"nicht eingeschaltet (Fehler {type(exc).__name__})"
+    try:
+        _pp_log(f"handoff: Plugin {reason}")
+    except Exception:
+        pass
+    return reason
 
 
 # --- Nachfolgerin raeumt den Tab der Vorgaengerin auf (#694) ----------------

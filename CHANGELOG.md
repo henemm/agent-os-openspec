@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.32.3] - 2026-12-05
+
+### Fixed — Übergabe-Sitzungen starten mit eingeschaltetem Plugin (#728)
+- `herdr_bridge.start_session` ruft vor `tab create` bzw. `pane split` neu `ensure_plugin_enabled(cwd)` auf: Ist das Plugin `agent-os-openspec@<marketplace>` laut `~/.claude/plugins/installed_plugins.json` installiert und im Zielordner weder in `~/.claude/settings.json`, `<cwd>/.claude/settings.json` noch `<cwd>/.claude/settings.local.json` unter `enabledPlugins` entschieden, wird `enabledPlugins[<key>] = true` atomar in `<cwd>/.claude/settings.local.json` gemergt. Damit laufen in der Nachfolgerin Plan-Pane, Aufräumen der Vorgängerin (#694) und alle Gates.
+- Ein ausdrückliches `false` bleibt respektiert; mehrdeutige Registry (mehrere Schlüssel ohne passenden `installPath`), fehlende Registry (Kopier-Modus) oder kaputtes JSON in `settings.local.json`: nichts geschrieben. Die Funktion wirft nie, der Start läuft in jedem Fall weiter; Grund als Zeile `handoff: Plugin …` in `.claude/herdr_plan_pane.log`.
+- Tests: `tests/test_fix_728_handoff_plugin.py`.
+
 ## [4.32.2] - 2026-12-02
 
 ### Fixed — Tokenmessung zählt fortgesetzte Sitzungen nicht mehr doppelt (#581)
