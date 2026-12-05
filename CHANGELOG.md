@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.32.4] - 2026-12-05
+
+### Fixed — Kurztitel des nächsten Vorschlags gehärtet (#593)
+- `next_suggestion.short_title` entfernt Marker-Zeichen (Unicode-Kategorie `So` wie ❗ ✅ ⏳ ⚙, dazu ‼, ⁉, ℹ, U+FE0F und U+200D) und neutralisiert Slash-Befehle: ein `/` am Wortanfang vor Buchstabe oder Ziffer entfällt (`/50-implement` wird `50-implement`); Pfade wie `core/hooks` bleiben unverändert. Ist der Kurztitel danach leer, greift weiter „Aufgabe #N“.
+- `_git_free` streicht Git-Wörter nicht mehr ersatzlos, sondern ersetzt sie über eine Tabelle durch Alltagswörter (z. B. Branch → „Arbeitsstand“, Worktree → „Arbeitsordner“, Pull Request/PR → „Änderungsvorschlag“, CI → „automatische Prüfung“); kein Ersatzwort trifft das Muster des Klartext-Gates. Treffer ohne Tabelleneintrag entfallen wie bisher; ohne `klartext_gate` bleibt der Text unverändert.
+- `_open_pr_numbers` wertet im PR-Body nur noch GitHub-Schließwörter aus (`close/closes/closed`, `fix/fixes/fixed`, `resolve/resolves/resolved`, optional mit `:`); ein bloßer Querverweis wie „Folge zu #589“ schließt ein Issue nicht mehr vom Vorschlag aus. `#N` im PR-Titel und die Nummer im Branch-Namen gelten weiter.
+- Tests: `tests/test_kurztitel_593.py`.
+
 ## [4.32.3] - 2026-12-05
 
 ### Fixed — Übergabe-Sitzungen starten mit eingeschaltetem Plugin (#728)
