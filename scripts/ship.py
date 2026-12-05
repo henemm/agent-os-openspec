@@ -28,6 +28,7 @@ import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 DEFAULT_TIMEOUT_S = 1800
 DEFAULT_INTERVAL_S = 30
@@ -288,6 +289,35 @@ def merge_pr(number: int, method: str, is_draft: bool) -> bool:
     return True
 
 
+def start_plugin_refresh(merged: bool, repo_root=None) -> bool:
+    """Nach erfolgreichem Merge im Plugin-Repo alle Sitzungen aktualisieren (#746).
+
+    Startet `core/hooks/plugin_refresh.py run` losgeloest (eigene Session, cwd = HOME,
+    Streams DEVNULL) und wartet nicht. Nur bei `merged` und vorhandener
+    `<repo_root>/.claude-plugin/plugin.json`; Fehler werden geschluckt (False).
+    """
+    if not merged:
+        return False
+    try:
+        if repo_root is None:
+            top = _git("rev-parse", "--show-toplevel").stdout.strip()
+            if not top:
+                return False
+            repo_root = top
+        if not (Path(repo_root) / ".claude-plugin" / "plugin.json").is_file():
+            return False
+        module = Path(__file__).resolve().parent.parent / "core" / "hooks" / "plugin_refresh.py"
+        if not module.is_file():
+            return False
+        subprocess.Popen([sys.executable or "python3", str(module), "run"],
+                         cwd=str(Path.home()), stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        return True
+    except Exception:
+        return False
+
+
 def parse_args(argv: "list[str] | None" = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--title")
@@ -388,6 +418,7 @@ def main(argv: "list[str] | None" = None) -> int:
     print(f"MERGED={'yes' if merged else 'no'}")
     if merged:
         ship_status("done", f"PR {number} gemergt")
+        start_plugin_refresh(True)
     else:
         ship_status("failed", f"PR {number}: Merge nicht möglich (Schutzregel oder Fehler)")
     return 0 if merged else 1

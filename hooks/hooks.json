@@ -12,6 +12,11 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/session_banner.py",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/plugin_refresh.py hook",
+            "timeout": 5
           }
         ]
       }
@@ -159,6 +164,11 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/phase_listener.py",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/plugin_refresh.py hook",
+            "timeout": 5
           }
         ]
       }
@@ -174,6 +184,11 @@
           {
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/klartext_gate.py",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/plugin_refresh.py hook",
             "timeout": 5
           }
         ]

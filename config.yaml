@@ -435,6 +435,18 @@ issue_claim:
   # location_label: "iMac"    # Ort je Rechner, am besten lokal in settings.local.json;
   #                           # ohne Angabe: "Mac" bzw. "Linux-Rechner", in der Cloud "Cloud"
 
+# Plugin-Aktualisierung aller Sitzungen (#746, `core/hooks/plugin_refresh.py`):
+# nach einem Release (scripts/ship.py) und gedrosselt beim Sitzungsstart werden alle
+# Installationen des Plugins auf diesem Rechner und auf den in herdr eingetragenen
+# Rechnern aktualisiert; ruhende herdr-Sitzungen mit leerer Eingabezeile bekommen
+# einmal `/reload-plugins --force` (einzige Ausnahme von „herdr tippt nie“, siehe
+# docs/architektur.md). Abschalten: `enabled: false` oder OPENSPEC_PLUGIN_REFRESH=0.
+plugin_refresh:
+  enabled: true
+  prune_stale: true             # Eintraege geloeschter Projektordner aus installed_plugins.json entfernen
+  check_interval_minutes: 60    # SessionStart prueft hoechstens so oft (0 = nie)
+  retry_minutes: 30             # so lange wartet der Lauf auf ruhende Sitzungen
+
 # Autonomie-Schalter (#469, Teil A von #468): `manual` | `auto`. Nur der exakte
 # Literal `auto` schaltet an; alles andere (auch Tippfehler) gilt als `manual`.
 # Auskunft: `workflow.py autonomy`. In diesem Schritt ohne Wirkung auf Gates.
