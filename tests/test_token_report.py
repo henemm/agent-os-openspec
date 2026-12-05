@@ -5,8 +5,11 @@ Auswertung sich verlaesst: Streaming-Duplikate nur einmal zaehlen, Phasenzuordnu
 per Zeitstempel je Sitzung, Akteur aus der meta.json, Zweig-Filter (inkl. Erbe
 der Elternsitzung) und Robustheit gegen kaputte Zeilen.
 """
+import ast
 import importlib.util
 import json
+import re
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -18,10 +21,11 @@ _spec.loader.exec_module(token_report)
 BASE = datetime(2026, 10, 1, 9, 0, tzinfo=timezone.utc)
 
 
-def _msg(mid, minute, inp=0, cc=0, cr=0, out=0, branch="feat-x", session="S1", command=None):
+def _msg(mid, minute, inp=0, cc=0, cr=0, out=0, branch="feat-x", session="S1", command=None,
+         commands=None):
     content = [{"type": "text", "text": "hi"}]
-    if command:
-        content.append({"type": "tool_use", "name": "Bash", "input": {"command": command}})
+    for cmd in ([command] if command else []) + list(commands or []):
+        content.append({"type": "tool_use", "name": "Bash", "input": {"command": cmd}})
     line = {
         "type": "assistant",
         "sessionId": session,
@@ -197,3 +201,321 @@ def test_rows_without_id_in_two_files_both_counted(tmp_path):
     total = _total(token_report.collect([tmp_path]))
     assert total["msgs"] == 2
     assert total["input"] == 6
+
+
+# --- #738: Token je Issue -------------------------------------------------------
+
+REPO = Path(__file__).resolve().parent.parent
+UNASSIGNED = "nicht zuordenbar"
+
+
+def _section(out: str, title: str) -> list[str]:
+    """Zeilen der Tabelle unter einer Ueberschrift (bis zur naechsten Leerzeile)."""
+    lines = out.splitlines()
+    start = next(i for i, ln in enumerate(lines) if title in ln)
+    rows, i = [], start + 1
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    while i < len(lines) and lines[i].strip() and not lines[i].lstrip().startswith("## "):
+        rows.append(lines[i])
+        i += 1
+    return rows
+
+
+def _row(rows, label):
+    pat = re.compile(r"^[\s|]*" + re.escape(label) + r"(?![\w])")
+    return next(r for r in rows if pat.search(r))
+
+
+def _run_main(argv, capsys):
+    try:
+        rc = token_report.main(argv)
+    except SystemExit as exc:  # argparse-Fehler enden mit SystemExit(2)
+        rc = exc.code
+    cap = capsys.readouterr()
+    return rc, cap.out, cap.err
+
+
+def test_issue_from_issue_flag(tmp_path):
+    """AC-1: --issue N / --issue=N / --issue #N / --issue N,M (erstes zaehlt)."""
+    variants = ["python3 workflow.py claim --issue 12",
+                "python3 workflow.py claim --issue=12",
+                "$WF start feat-x --issue #12",
+                "$WF start feat-x --issue 12,15"]
+    for n, cmd in enumerate(variants):
+        d = tmp_path / f"v{n}"
+        _write(d / "S1.jsonl", [
+            _msg(f"a{n}", 0, out=1, branch="main"),
+            _msg(f"b{n}", 10, out=2, branch="main", command=cmd),
+            _msg(f"c{n}", 20, out=4, branch="main"),
+        ])
+        agg = token_report.collect_issues([d])
+        assert set(agg) == {"#12"}, (cmd, agg)
+        assert agg["#12"]["output"] == 7
+        assert agg["#12"]["msgs"] == 3
+
+
+def test_issue_from_workflow_name_with_wf_variable(tmp_path):
+    """AC-2: `$WF start fix-12-x` und `$WF switch fix-15-y` ohne das Wort workflow.py."""
+    _write(tmp_path / "S1.jsonl", [
+        _msg("a", 0, out=1, branch="main", session="S1", command='"$WF" start fix-12-x'),
+        _msg("b", 5, out=2, branch="main", session="S1"),
+    ])
+    _write(tmp_path / "S2.jsonl", [
+        _msg("c", 0, out=4, branch="main", session="S2", command="$WF switch fix-15-y"),
+    ])
+    agg = token_report.collect_issues([tmp_path])
+    assert agg["#12"]["output"] == 3
+    assert agg["#15"]["output"] == 4
+    assert UNASSIGNED not in agg
+
+
+def test_issue_from_branch_name_and_release_excluded(tmp_path):
+    """AC-3: Zweig feat-444-x -> #444, worktree-issue-461 -> #461; release-/v-Zweige keine Marke."""
+    _write(tmp_path / "S1.jsonl", [_msg("a", 0, out=1, branch="feat-444-x", session="S1")])
+    _write(tmp_path / "S2.jsonl", [_msg("b", 0, out=2, branch="worktree-issue-461", session="S2")])
+    _write(tmp_path / "S3.jsonl", [_msg("c", 0, out=4, branch="release-4.30", session="S3")])
+    _write(tmp_path / "S4.jsonl", [_msg("d", 0, out=8, branch="v4.30.1", session="S4")])
+    agg = token_report.collect_issues([tmp_path])
+    assert agg["#444"]["output"] == 1
+    assert agg["#461"]["output"] == 2
+    assert agg[UNASSIGNED]["output"] == 12
+    assert set(agg) == {"#444", "#461", UNASSIGNED}
+
+
+def test_issue_switch_within_session(tmp_path):
+    """AC-4: Wechsel #12 -> #15; Nachrichten vor der ersten Marke zum ersten Issue."""
+    _write(tmp_path / "S1.jsonl", [
+        _msg("a", 0, out=1, branch="main"),
+        _msg("b", 10, out=2, branch="main", command="python3 workflow.py claim --issue 12"),
+        _msg("c", 20, out=4, branch="main"),
+        _msg("d", 30, out=8, branch="main", command="$WF start fix-15-y"),
+        _msg("e", 40, out=16, branch="main"),
+    ])
+    agg = token_report.collect_issues([tmp_path])
+    assert agg["#12"]["output"] == 1 + 2 + 4
+    assert agg["#15"]["output"] == 8 + 16
+    assert UNASSIGNED not in agg
+
+
+def test_subagent_inherits_parent_issue(tmp_path):
+    """AC-5: Subagent faellt per Zeitstempel in das Issue der Elternsitzung."""
+    _write(tmp_path / "S1.jsonl", [
+        _msg("a", 0, out=1, branch="main", command="python3 workflow.py claim --issue 12"),
+        _msg("b", 20, out=2, branch="main", command="python3 workflow.py claim --issue 15"),
+    ])
+    _subagent(tmp_path, "S1", "x0", "general-purpose", [_msg("s0", 5, out=4, branch=None)])
+    _subagent(tmp_path, "S1", "x1", "developer-agent", [_msg("s1", 25, out=8, branch=None)])
+    agg = token_report.collect_issues([tmp_path])
+    assert agg["#12"]["output"] == 1 + 4
+    assert agg["#15"]["output"] == 2 + 8
+
+
+def test_fallback_gh_issue_view(tmp_path):
+    """AC-6: Rueckfall auf meistgelesenes Issue nur ohne Marke; Gleichstand -> zuerst gelesen."""
+    # S1: 7 zweimal, 9 einmal -> #7
+    _write(tmp_path / "S1.jsonl", [
+        _msg("a", 0, out=1, branch="main", session="S1", command="gh issue view 7 --json body"),
+        _msg("b", 1, out=2, branch="main", session="S1", command="gh issue view 9"),
+        _msg("c", 2, out=4, branch="main", session="S1", command="gh issue view 7"),
+    ])
+    # S2: Gleichstand 9/7, 9 zuerst gelesen -> #9
+    _write(tmp_path / "S2.jsonl", [
+        _msg("d", 0, out=8, branch="main", session="S2", command="gh issue view 9"),
+        _msg("e", 1, out=16, branch="main", session="S2", command="gh issue view 7"),
+    ])
+    # S3: gar kein Signal -> nicht zuordenbar
+    _write(tmp_path / "S3.jsonl", [_msg("f", 0, out=32, branch="main", session="S3")])
+    # S4: starke Marke #12 schlaegt mehrfach gelesenes #7
+    _write(tmp_path / "S4.jsonl", [
+        _msg("g", 0, out=64, branch="main", session="S4",
+             commands=["gh issue view 7", "gh issue view 7", "gh issue view 7"]),
+        _msg("h", 1, out=128, branch="main", session="S4",
+             command="python3 workflow.py claim --issue 12"),
+    ])
+    agg = token_report.collect_issues([tmp_path])
+    assert agg["#7"]["output"] == 1 + 2 + 4
+    assert agg["#9"]["output"] == 8 + 16
+    assert agg[UNASSIGNED]["output"] == 32
+    assert agg["#12"]["output"] == 64 + 128
+
+
+def _report_fixture(tmp_path):
+    # #12: 300 Neu-Tokens, nicht zuordenbar: 100 -> 25 %
+    _write(tmp_path / "S1.jsonl", [
+        _msg("a", 0, inp=100, cc=100, out=100, branch="main", session="S1",
+             command="python3 workflow.py claim --issue 12"),
+    ])
+    _write(tmp_path / "S2.jsonl", [_msg("b", 0, inp=50, cc=25, cr=9000, out=25,
+                                        branch="main", session="S2")])
+
+
+def test_report_unassigned_row_with_percent(tmp_path, capsys):
+    """AC-7: Rest-Zeile `nicht zuordenbar` mit Prozentanteil an allen Neu-Tokens."""
+    _report_fixture(tmp_path)
+    rc, out, _ = _run_main([str(tmp_path)], capsys)
+    assert rc == 0
+    rows = _section(out, "Je Issue")
+    rest = _row(rows, UNASSIGNED)
+    assert re.search(r"\b25([,.]0+)?\s?%", rest), rest
+    assert re.search(r"\b100\b", rest)
+    assert re.search(r"\b300\b", _row(rows, "#12"))
+
+
+def test_report_issue_table_sorted_with_columns(tmp_path, capsys):
+    """AC-8: Spalten Neu-Tokens, Cache-Lesen, Output, Sitzungen; absteigend nach Neu-Tokens."""
+    for sess, issue, new in (("S1", 12, 10), ("S2", 15, 300), ("S3", 20, 50)):
+        _write(tmp_path / f"{sess}.jsonl", [
+            _msg(f"m{sess}", 0, inp=new, cr=7, out=0, branch="main", session=sess,
+                 command=f"python3 workflow.py claim --issue {issue}"),
+        ])
+    rc, out, _ = _run_main([str(tmp_path)], capsys)
+    assert rc == 0
+    rows = _section(out, "Je Issue")
+    header = next(r for r in rows if "Sitzungen" in r)
+    for col in ("Neu-Tokens", "Cache-Lesen", "Output", "Sitzungen"):
+        assert col in header, header
+    order = [next(i for i, r in enumerate(rows) if re.search(r"^[\s|]*" + lab + r"\b", r))
+             for lab in ("#15", "#20", "#12")]
+    assert order == sorted(order), rows
+
+
+def test_report_issue_table_markdown(tmp_path, capsys):
+    """AC-9: mit --md erscheint „Je Issue“ als Markdown-Tabelle mit Rest-Zeile und Prozent."""
+    _report_fixture(tmp_path)
+    rc, out, _ = _run_main([str(tmp_path), "--md"], capsys)
+    assert rc == 0
+    title = next(ln for ln in out.splitlines() if "Je Issue" in ln)
+    assert title.lstrip().startswith("#"), title
+    rows = _section(out, "Je Issue")
+    assert all(r.lstrip().startswith("|") for r in rows), rows
+    assert any(re.match(r"^\|[\s:|-]+\|$", r.strip()) for r in rows), rows
+    rest = _row(rows, UNASSIGNED)
+    assert rest.lstrip().startswith("|")
+    assert re.search(r"\b25([,.]0+)?\s?%", rest), rest
+
+
+def test_session_count_per_issue(tmp_path):
+    """AC-10: sessions zaehlt verschiedene Hauptsitzungen, Subagenten nicht eigens."""
+    _write(tmp_path / "S1.jsonl", [
+        _msg("a", 0, out=1, branch="main", session="S1", command="python3 workflow.py claim --issue 12"),
+    ])
+    _subagent(tmp_path, "S1", "x1", "general-purpose", [_msg("s1", 5, out=2, branch=None)])
+    _write(tmp_path / "S2.jsonl", [
+        _msg("b", 0, out=4, branch="main", session="S2", command="$WF switch fix-12-x"),
+        _msg("c", 1, out=8, branch="main", session="S2"),
+    ])
+    _write(tmp_path / "S3.jsonl", [
+        _msg("d", 0, out=16, branch="main", session="S3", command="python3 workflow.py claim --issue 15"),
+    ])
+    agg = token_report.collect_issues([tmp_path])
+    assert agg["#12"]["sessions"] == 2
+    assert agg["#15"]["sessions"] == 1
+    assert agg["#12"]["msgs"] == 4
+
+
+def test_filters_apply_to_issue_view(tmp_path):
+    """AC-11: --branch, --since, --until wirken auf die Summen je Issue."""
+    _write(tmp_path / "S1.jsonl", [
+        _msg("a", 0, out=1, branch="feat-12-a", session="S1"),
+        _msg("b", 10, out=2, branch="feat-12-a", session="S1"),
+        _msg("c", 20, out=4, branch="feat-12-a", session="S1"),
+    ])
+    _write(tmp_path / "S2.jsonl", [_msg("d", 10, out=8, branch="feat-15-b", session="S2")])
+    _subagent(tmp_path, "S1", "x1", "general-purpose", [_msg("s1", 10, out=16, branch=None)])
+
+    agg = token_report.collect_issues([tmp_path], branch="feat-12-a")
+    assert "#15" not in agg
+    assert agg["#12"]["output"] == 1 + 2 + 4 + 16
+
+    since, until = BASE + timedelta(minutes=5), BASE + timedelta(minutes=15)
+    agg = token_report.collect_issues([tmp_path], since=since, until=until)
+    assert agg["#12"]["output"] == 2 + 16
+    assert agg["#15"]["output"] == 8
+    assert sum(c["output"] for c in agg.values()) == 2 + 16 + 8
+
+
+def _baseline_fixture(tmp_path, data):
+    for n, (issue, new) in enumerate(data):
+        _write(tmp_path / f"S{n}.jsonl", [
+            _msg(f"m{n}", 0, inp=new, branch="main", session=f"S{n}",
+                 command=f"python3 workflow.py claim --issue {issue}"),
+        ])
+
+
+def _lines_with(out, word):
+    return [ln for ln in out.splitlines() if word in ln]
+
+
+def test_baseline_median_and_max(tmp_path, capsys):
+    """AC-12: --baseline nennt Anzahl, Median und Maximum (mit Issue-Nummer)."""
+    _baseline_fixture(tmp_path, [(12, 100), (15, 300), (20, 200)])
+    rc, out, _ = _run_main([str(tmp_path), "--baseline", "12,15,20"], capsys)
+    assert rc == 0
+    median = _lines_with(out, "Median")
+    maximum = _lines_with(out, "Maximum")
+    assert median and any(re.search(r"\b200\b", ln) for ln in median), out
+    assert maximum and any(re.search(r"\b300\b", ln) and "#15" in ln for ln in maximum), out
+    block = [ln for ln in out.splitlines()
+             if any(w in ln for w in ("Anzahl", "Messdaten", "Basiswert", "Median"))]
+    assert any(re.search(r"\b3\b", ln) for ln in block), out
+
+
+def test_baseline_missing_issues_not_counted_as_zero(tmp_path, capsys):
+    """AC-13: Issues ohne Daten werden genannt, nicht als 0 gerechnet; ungueltige Liste -> Exit 2."""
+    _baseline_fixture(tmp_path, [(12, 100)])
+    rc, out, _ = _run_main([str(tmp_path), "--baseline", "12,99"], capsys)
+    assert rc == 0
+    missing = _lines_with(out, "ohne Messdaten")
+    assert missing and any(re.search(r"#?99\b", ln) for ln in missing), out
+    median = _lines_with(out, "Median")
+    assert median and all(re.search(r"\b100\b", ln) for ln in median), out
+    assert not any(re.search(r"\b50\b", ln) for ln in median), out
+
+    rc, out, err = _run_main([str(tmp_path), "--baseline", "a,b"], capsys)
+    assert rc == 2
+    assert err.strip()
+
+
+def test_collect_shape_unchanged(tmp_path):
+    """AC-14: collect() liefert weiter {(phase, actor): Counter} ohne neue Schluessel."""
+    _write(tmp_path / "S1.jsonl", [
+        _msg("a", 0, out=1, branch="feat-12-x", command="python3 workflow.py claim --issue 12"),
+        _msg("b", 10, out=2, command="python3 workflow.py phase phase6_implement"),
+    ])
+    _subagent(tmp_path, "S1", "x1", "general-purpose", [_msg("s1", 11, out=4, branch=None)])
+    agg = token_report.collect([tmp_path])
+    assert set(agg) == {("vor-workflow", "main"), ("phase6_implement", "main"),
+                        ("phase6_implement", "general-purpose")}
+    for key, c in agg.items():
+        assert isinstance(key, tuple) and len(key) == 2
+        assert set(c) <= set(token_report.COLS), c
+        assert "sessions" not in c
+
+
+def test_standalone_no_hook_no_network():
+    """AC-15: nur Standardbibliothek, keine Netzaufrufe, kein Hook verweist darauf."""
+    tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
+    mods = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            mods |= {a.name.split(".")[0] for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            mods.add(node.module.split(".")[0])
+    assert mods <= set(sys.stdlib_module_names), mods - set(sys.stdlib_module_names)
+    assert not mods & {"urllib", "http", "socket", "ssl", "subprocess", "ftplib", "smtplib"}, mods
+    hooks_json = REPO / "hooks" / "hooks.json"
+    if hooks_json.exists():
+        assert "token_report" not in hooks_json.read_text(encoding="utf-8")
+    for path in (REPO / "core" / "hooks").rglob("*"):
+        if path.is_file():
+            assert "token_report" not in path.read_text(encoding="utf-8", errors="replace"), path
+
+
+def test_version_bump_and_changelog_738():
+    """AC-16: Version 4.34.0 in plugin.json und CLAUDE.md, CHANGELOG-Eintrag zu #738."""
+    plugin = json.loads((REPO / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    assert plugin["version"] == "4.34.0"
+    assert re.search(r"\*\*Version\*\*:\s*4\.34\.0\b",
+                     (REPO / "CLAUDE.md").read_text(encoding="utf-8"))
+    assert "#738" in (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
