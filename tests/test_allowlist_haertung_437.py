@@ -176,9 +176,13 @@ def test_changelog_und_version_437():
     """AC-7.
     GIVEN die Auslieferung
     WHEN CHANGELOG und Plugin-Version geprueft werden
-    THEN CHANGELOG nennt #437 und plugin.json steht auf 4.32.5.
+    THEN der CHANGELOG-Abschnitt 4.32.5 nennt #437 und plugin.json steht auf
+    mindestens 4.32.5 (spaetere Versionen erlaubt).
     """
+    import re
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
-    assert "#437" in changelog
+    m = re.search(r"^## \[?4\.32\.5\]?.*?(?=^## |\Z)", changelog, re.M | re.S)
+    assert m, "kein 4.32.5-Abschnitt im CHANGELOG"
+    assert "#437" in m.group(0), m.group(0)
     version = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
-    assert version == "4.32.5"
+    assert tuple(int(x) for x in version.split(".")) >= (4, 32, 5), version

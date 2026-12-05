@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.32.5] - 2026-12-05
+
+### Fixed — Immer-erlaubt-Liste gehärtet (#437)
+- `_relative_for_allowlist` löst relative Pfade nach der unveränderten NUL- und Ausbruch-Prüfung zusätzlich gegen das Arbeitsverzeichnis auf (`resolve()`); liegt das Ziel in Worktree oder Projekt, wird es wie ein absoluter Pfad relativiert. Ein relativer Pfad über einen Symlink (z. B. `docs/lnk -> ../src`) gilt damit nicht mehr als frei, wenn er auf Code zeigt; relativ und absolut ergeben dasselbe Urteil. Außerhalb aller Wurzeln oder bei Auflösungsfehlern bleibt das lexikalische Ergebnis.
+- `.gitignore` gilt in `_HOOK_ALWAYS_ALLOWED` nur noch als vollständiger Dateiname (`(^|/)\.gitignore$`); `src/x.gitignore.py`, `src/.gitignore.py` und `x.gitignore` sind nicht mehr frei.
+- Tests: `tests/test_allowlist_haertung_437.py`.
+
 ## [4.32.4] - 2026-12-05
 
 ### Fixed — Kurztitel des nächsten Vorschlags gehärtet (#593)
