@@ -137,9 +137,13 @@ def test_leer_fallback_und_laenge():
 # --- AC-9 ------------------------------------------------------------------------------
 
 def test_version_und_changelog():
+    # Seit 4.32.5 (#437) nicht mehr festgenagelt: spaetere Versionen erlaubt,
+    # der Abschnitt 4.32.4 muss #593 weiter nennen.
     plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    assert plugin["version"] == VERSION, plugin["version"]
-    assert f"**Version**: {VERSION}" in (REPO_ROOT / "CLAUDE.md").read_text()
+    current = plugin["version"]
+    as_tuple = lambda v: tuple(int(x) for x in v.split("."))  # noqa: E731
+    assert as_tuple(current) >= as_tuple(VERSION), current
+    assert f"**Version**: {current}" in (REPO_ROOT / "CLAUDE.md").read_text()
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
     m = re.search(rf"^## \[?{re.escape(VERSION)}\]?.*?(?=^## |\Z)", changelog, re.M | re.S)
     assert m, "kein 4.32.4-Abschnitt im CHANGELOG"

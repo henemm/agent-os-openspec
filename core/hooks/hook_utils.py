@@ -2153,7 +2153,7 @@ def inside_own_roots(path: Path, wt=_UNSET, main: "Path | None" = None) -> bool:
 # Wurzelanfang verankert, `docs/`/`specs/` komponentenweise. Inhaltlich bewusst
 # nicht an edit_gate angeglichen.
 _HOOK_ALWAYS_ALLOWED = re.compile(
-    r"(^\.claude/|(^|/)docs/|(^|/)specs/|\.md$|\.gitignore|\.txt$)"
+    r"(^\.claude/|(^|/)docs/|(^|/)specs/|\.md$|(^|/)\.gitignore$|\.txt$)"
 )
 _WORKTREE_PREFIX_RE = re.compile(r"^\.claude/worktrees/[^/]+/")
 
@@ -2171,10 +2171,28 @@ def _hook_candidate_roots() -> "list[Path]":
     return sorted(set(roots), key=lambda r: len(r.parts), reverse=True)
 
 
+def _resolve_relative_in_roots(raw: str) -> "str | None":
+    """Relativen Pfad gegen cwd aufloesen (Symlinks, #437) und relativ zur
+    laengsten passenden Wurzel liefern. None = ausserhalb aller Wurzeln,
+    keine Wurzel oder Aufloesung fehlgeschlagen (lexikalisches Ergebnis gilt).
+    """
+    try:
+        target = (Path.cwd() / raw).resolve()
+        root = next((r for r in _hook_candidate_roots()
+                     if target.is_relative_to(r)), None)
+        if root is None:
+            return None
+        return posixpath.normpath(target.relative_to(root).as_posix())
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
 def _relative_for_allowlist(file_path: str) -> "str | None":
     """Pfad relativ zur Wurzel (POSIX-Trenner); None = ausserhalb Projekt/Worktree.
 
-    Relative Pfade bleiben relativ. Absolute Pfade werden gegen die laengste
+    Relative Pfade werden nach der lexikalischen Pruefung gegen cwd aufgeloest
+    und, wenn sie in einer Wurzel liegen, wie absolute relativiert (Symlinks,
+    #437); sonst bleibt das lexikalische Ergebnis. Absolute Pfade werden gegen die laengste
     passende Wurzel relativiert (`is_relative_to`, nicht `startswith` — sonst
     passt `/proj` auf `/proj2/...`). Danach wird `..`/`.` normalisiert und jedes
     fuehrende `.claude/worktrees/<n>/` abgeschnitten (#409, #411).
@@ -2207,6 +2225,8 @@ def _relative_for_allowlist(file_path: str) -> "str | None":
     rel = posixpath.normpath(rel)
     if rel == ".." or rel.startswith("../") or posixpath.isabs(rel):
         return ""
+    if not path.is_absolute():
+        rel = _resolve_relative_in_roots(raw) or rel
     while True:
         stripped = _WORKTREE_PREFIX_RE.sub("", rel, count=1)
         if stripped == rel:
@@ -2218,7 +2238,8 @@ def is_hook_always_allowed(file_path: str) -> bool:
     """True, wenn tdd_enforcement/post_implementation_gate den Pfad nicht pruefen.
 
     Frei sind `.claude/...` am Wurzelanfang, `docs/`, `specs/`, `.md`, `.txt`,
-    `.gitignore` sowie Pfade ausserhalb von Projekt und Worktree (wie edit_gate #80).
+    Dateien namens `.gitignore` (#437) sowie Pfade ausserhalb von Projekt und Worktree (wie edit_gate #80).
+    Relative Pfade ueber Symlinks werden wie absolute beurteilt (#437).
     """
     rel = _relative_for_allowlist(file_path)
     if rel is None:
