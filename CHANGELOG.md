@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — Leitlinie „Flow vor Abwehr“ (#734)
+- `CLAUDE.md` und `docs/arbeitsweise.md`: Das Framework richtet sich auf Kontext-Fluss, `/clear` an Phasengrenzen und Token-Haushalt aus statt auf Abwehr jedes Umgehungsversuchs; neue Härtung gegen absichtliches Umgehen wird nicht mehr gebaut. Nur Projekt-Regeln, kein Einfluss auf das Plugin-Verhalten.
+
 ## [4.33.0] - 2026-12-05
 
 ### Added — CI-Nachweis ohne override (#444)
