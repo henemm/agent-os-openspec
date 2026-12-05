@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.34.0] - 2026-12-05
+
+### Added — Token je Issue im Messwerkzeug (#738)
+- `scripts/token_report.py`: neue Funktion `collect_issues()` ordnet jede Nachricht einem Issue zu. Marken aus den Bash-Aufrufen der Hauptsitzung: `start`/`claim` mit `--issue N` (auch `--issue=N`, `--issue #N`, Liste `N,M` → erstes), `start`/`switch <wort>-N-…`, `find N` (ohne wörtliches `workflow.py`, real oft `$WF start …`), dazu Zweigwechsel auf `<wort>-N-…` oder `…issue-N` (Zweige `release…`/`v<Ziffer>…` nicht). Jede Nachricht (Subagenten über die Elternsitzung) gehört zur letzten Marke davor, Nachrichten vor der ersten Marke zum ersten Issue. Sitzungen ganz ohne Marke: meistgelesenes `gh issue view N` (Gleichstand: zuerst gelesen), sonst `nicht zuordenbar`. Marken gelten unabhängig von `--branch`/`--since`/`--until`.
+- Bericht: neuer Abschnitt „Je Issue“ (auch mit `--md`) mit Neu-Tokens, Cache-Lesen, Output, Sitzungen und Anteil; absteigend nach Neu-Tokens, `nicht zuordenbar` als eigene Zeile mit Prozentanteil.
+- Option `--baseline N,N,…`: Anzahl der Issues mit Messdaten, Median und Maximum (mit Issue-Nummer) der Neu-Tokens; Issues ohne Messdaten werden genannt und nicht als 0 gerechnet; ungültige Liste → Exit 2.
+- `collect()` und seine Rückgabeform bleiben unverändert; weiter nur Standardbibliothek, kein Netz, kein Hook.
+- Tests: `tests/test_token_report.py` (AC-1 bis AC-16).
+
 ## [4.33.1] - 2026-12-05
 
 ### Fixed — Schlüssel-Prüfung erkennt Anthropic- und AWS-Schlüssel (#712)
