@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.36.0] - 2026-12-05
+
+### Added — Plugin-Aktualisierung aller Sitzungen (#746)
+- Neues eigenständiges Modul `core/hooks/plugin_refresh.py` (nur Standardbibliothek, Exit immer 0) mit den Unterbefehlen `update`, `reload`, `run [--local-only]` und `hook`.
+- `update`: `claude plugin marketplace update <marketplace>`, danach `claude plugin update agent-os-openspec@<marketplace> --scope <s> --json` genau einmal je Projekt-Wurzel und Scope (Worktree-Pfade zählen zur Wurzel) und einmal für `user`. Einträge, deren Projektordner nicht mehr existiert, werden aus `installed_plugins.json` entfernt: nur wenn die Datei seit dem ersten Lesen unverändert ist, mit Sicherungskopie (`installed_plugins.json.bak-…`), atomar ersetzt; Schalter `prune_stale`. Zielversion und Ankunftszeit stehen in `~/.claude/openspec/plugin_refresh.json`.
+- `reload`: schickt in jede herdr-Sitzung, deren Prozess vor Ankunft der neuen Version (+ 60 s) startete, genau einmal je (Pane, Prozess, Version) `/reload-plugins --force`. Nur bei Status idle/done und positiv erkannter leerer Eingabebox (nur gedimmter Vorschlagstext erlaubt), beides direkt vor dem Senden erneut geprüft; nie in die eigene Pane; Erfolg nur bei „Reloaded“. Offene Sitzungen werden bis `retry_minutes` (Default 30) jede Minute erneut versucht. Bewusste, eng begrenzte Ausnahme von „herdr tippt nie“ (#662/#663), dokumentiert samt Restrisiko in `docs/architektur.md`.
+- `run`: `update` + `reload`, danach je aktiviertem Rechner aus `herdr machine list --json` das Modul per ssh nach `~/.claude/openspec/plugin_refresh.py` kopieren und dort `run --local-only` losgelöst starten. Binärsuche zusätzlich in `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`.
+- Auslöser: `scripts/ship.py` startet nach erfolgreichem Merge im Plugin-Repo `plugin_refresh.py run` losgelöst (neue Funktion `start_plugin_refresh`). Hooks in `hooks/hooks.json`: SessionStart (höchstens alle `check_interval_minutes`, Default 60), Stop (bei offenen Sitzungen, letzter Lauf älter als 120 s), UserPromptSubmit (einmaliger Hinweis je Sitzung und Version außerhalb von herdr, wenn eine neuere Version installiert ist).
+- Config-Abschnitt `plugin_refresh` (`enabled`, `prune_stale`, `check_interval_minutes`, `retry_minutes`, Default an) in `config.yaml` und `PLUGIN_CONFIG_KEYS`; Abschalten auch mit `OPENSPEC_PLUGIN_REFRESH=0`. Ohne `claude`- bzw. `herdr`-Programm geschieht still nichts.
+- Tests: `tests/test_plugin_refresh_746.py` (AC-1 bis AC-25) mit Fake-`claude`, Fake-`herdr`, Fake-`ps`, Fake-`ssh`; `tests/test_handoff_workspace_743.py` nagelt die Version nicht mehr auf 4.35.0 fest.
+
 ## [4.35.0] - 2026-12-05
 
 ### Changed — Nächstes Auftrags-Issue als eigener Eintrag in der herdr-Seitenleiste (#743)

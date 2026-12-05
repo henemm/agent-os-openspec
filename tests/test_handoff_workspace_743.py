@@ -671,24 +671,15 @@ def test_version_4_35_0_consistent():
     """AC-16: plugin.json, CLAUDE.md-Versionszeile und CHANGELOG auf 4.35.0; config.yaml
     unverändert."""
     plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    assert plugin.get("version") == "4.35.0", plugin.get("version")
+    # Seit 4.36.0 (#746) nicht mehr festgenagelt: spätere Versionen erlaubt; die
+    # config.yaml-Prüfung galt nur für die Auslieferung von #743 (#746 ergänzt dort
+    # bewusst den Abschnitt `plugin_refresh`).
+    as_tuple = lambda v: tuple(int(x) for x in v.split("."))  # noqa: E731
+    assert as_tuple(plugin.get("version", "0")) >= (4, 35, 0), plugin.get("version")
     claude_md = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "**Version**: 4.35.0" in claude_md, "CLAUDE.md-Versionszeile"
+    assert f"**Version**: {plugin['version']}" in claude_md, "CLAUDE.md-Versionszeile"
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "## [4.35.0]" in changelog, "CHANGELOG-Eintrag 4.35.0 fehlt"
-
-    def git(*args):
-        return subprocess.run(["git", *args], capture_output=True, text=True,
-                              cwd=str(REPO_ROOT), timeout=30)
-
-    base = "HEAD"
-    if git("rev-parse", "--verify", "-q", "origin/main").returncode == 0:
-        mb = git("merge-base", "HEAD", "origin/main")
-        if mb.returncode == 0 and mb.stdout.strip():
-            base = mb.stdout.strip()
-    diff = git("diff", "--name-only", base, "--", "config.yaml")
-    assert diff.returncode == 0, diff.stderr
-    assert diff.stdout.strip() == "", ("config.yaml geändert", diff.stdout)
 
 
 # --- AC-17 ------------------------------------------------------------------

@@ -32,6 +32,7 @@ agent-os-openspec/
 │   │   ├── migrate_state.py             # v2 → v3 State-Migration
 │   │   ├── precondition_origins.py      # Eigenstaendiges CLI-Werkzeug (KEIN Hook/Gate, nicht in hooks.json): Herkunft von Testvorbedingungen einsammeln
 │   │   ├── herdr_bridge.py              # Utility (KEIN Hook): Herdr-Sidebar (#466), Plan-Pane rechts (#476), frische Sitzung je Auftrags-Issue (#667)
+│   │   ├── plugin_refresh.py            # Eigenständiges Modul (#746): Plugin-Aktualisierung aller Sitzungen; Hook-Aufruf `hook`, Config `plugin_refresh`
 │   │   ├── hook_utils.py                # Shared Bootstrap (Imports, Parsing, Exit)
 │   │   └── config_loader.py             # Config-Loader (YAML + Local Overrides)
 │   ├── agents/              # Agent-Definitionen (Markdown)
@@ -309,11 +310,21 @@ Etwa 70–75 % des Wiederlesens entstehen in Schritten mit über 100.000 Token K
 4. **Gezielt lesen:** Zeilenbereiche und gezielte Suchen statt ganzer Dateien; mehrere `grep`/`sed -n` zur selben Frage in einen Aufruf.
 5. **Steuerungs-Overhead klein halten:** Statusabfragen nur, wenn die Antwort eine Entscheidung ändert; Zustandsänderungen per `batch` statt als Einzelaufrufe.
 
+## Plugin-Aktualisierung aller Sitzungen (#746): Ausnahme von „herdr tippt nie“
+
+Grundsatz seit #662/#663: herdr tippt nie in eine laufende Sitzung. Einzige, vom PO vorgegebene Ausnahme ist `core/hooks/plugin_refresh.py` (nur Standardbibliothek, Exit immer 0):
+
+- **Was:** `update` aktualisiert jede Installation des Plugins (`claude plugin marketplace update`, dann `claude plugin update … --scope <s> --json` je Projekt-Wurzel und Scope) und räumt Einträge gelöschter Projektordner aus `installed_plugins.json` (Sicherungskopie, nur wenn die Datei seit dem Lesen unverändert ist, Schalter `prune_stale`). `reload` sendet in ruhende herdr-Sitzungen genau einmal je (Pane, Prozess, Version) den Befehl `/reload-plugins --force`. `run` = `update` + `reload`, danach per ssh dasselbe (`run --local-only`) auf jedem aktivierten Rechner aus `herdr machine list`.
+- **Auslöser:** `scripts/ship.py` nach erfolgreichem Merge im Plugin-Repo; SessionStart höchstens alle `check_interval_minutes`; Stop, wenn noch Sitzungen offen sind (`pending`) und der letzte Lauf über 120 s zurückliegt. Sitzungen außerhalb von herdr bekommen bei UserPromptSubmit einmal je Version einen Hinweis.
+- **Leitplanken:** Gesendet wird ausschließlich der Text `/reload-plugins --force`; nie in die eigene Pane (`HERDR_PANE_ID`); nur bei `agent_status` idle oder done und nur, wenn die Eingabebox positiv als leer erkannt ist (zwischen den letzten zwei Linien genau eine Zeile, die mit `❯` beginnt und danach leer ist oder nur gedimmten Vorschlagstext enthält; Menüs, Rückfragen, getippter oder mehrzeiliger Text fallen durch). Status und Eingabebox werden direkt vor dem Senden erneut geprüft; im Zweifel wird nicht gesendet und bis `retry_minutes` (Default 30) jede Minute erneut versucht. Nur Sitzungen, deren Prozess vor Ankunft der neuen Version (+ 60 s) startete. Sperrdatei gegen parallele Läufe.
+- **Schalter:** `plugin_refresh.enabled: false` in der Config oder Umgebungsvariable `OPENSPEC_PLUGIN_REFRESH=0` (Vorrang) schalten alles ab; ohne `claude`- bzw. `herdr`-Programm geschieht still nichts.
+- **Restrisiko „Tippen in derselben Sekunde“:** Beginnt jemand in dem Bruchteil einer Sekunde zwischen der letzten Prüfung und dem Senden zu tippen, vermischt sich der Text mit dem Befehl. Das Fenster ist kürzer als eine Sekunde und nicht ganz auszuschließen; der Befehl ist harmlos und lässt sich mit einer Eingabe korrigieren.
+
 ## Hook-Architektur (4 Kern-Gates + ergänzende Guards)
 
 Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/settings.json` (Copy-Modus). Reihenfolge innerhalb eines Events entspricht der Listen-Reihenfolge in `hooks.json`.
 
-**SessionStart:** `session_singleton_guard.py register` — legt Sitzungseintrag an → `session_banner.py` — zeigt Version, frischt markierte Kurzbefehle in `~/.claude/commands` auf, zieht den Haupt-Ordner nach; Unerledigtes geht per `additionalContext` an Claude (#399)
+**SessionStart:** `session_singleton_guard.py register` — legt Sitzungseintrag an → `session_banner.py` — zeigt Version, frischt markierte Kurzbefehle in `~/.claude/commands` auf, zieht den Haupt-Ordner nach; Unerledigtes geht per `additionalContext` an Claude (#399) → `plugin_refresh.py hook` — startet gedrosselt die Plugin-Aktualisierung (#746)
 
 **PreToolUse, alle Tools:** `session_singleton_guard.py guard` — erzwingt Worktree-Pflicht (blockt Schreib-Tools im Haupt-Repo) → `secret_egress_guard.py` — blockt ausgeschriebene `.env`-Werte in JEDEM Tool-Input und, nur bei Bash, Umleitungsziele ausserhalb der Sicherheitszone (Issue #97/#237). Bewusst ohne Matcher: der Wert-Check gilt fuer alle Tools, nicht nur Bash.
 
@@ -334,10 +345,10 @@ Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/setting
 
 **PostToolUse Edit|Write|MultiEdit:** `edit_verify.py` — prueft, dass die Aenderung tatsaechlich auf Disk gelandet ist; protokolliert Aenderungen an einer freigegebenen Spec in `spec_post_approval_edits` (#439, fail-open)
 
-**UserPromptSubmit:** `phase_listener.py` → [module hooks]
+**UserPromptSubmit:** `phase_listener.py` → `plugin_refresh.py hook` (Einmal-Hinweis auf neuere Plugin-Version außerhalb herdr, #746) → [module hooks]
   Intern: Override → Stop-Lock → Approval (inkl. ADR-Reflexions-Gate via `workflow.py::_check_adr`) → New-UI → GREEN
 
-**Stop:** `footer_gate.py` — gleicht die ❗Du-Fusszeile gegen `workflow.expected_footer_command()` ab und blockt per Exit 2 (Korrektur im selben Turn), wenn der erwartete Befehl unter KEINEM Slash-Befehl der Zeile vorkommt. Fail-open ist die tragende Anforderung (laeuft bei jedem Turn-Ende in jedem Konsumenten-Projekt); Schleifenschutz ueber `.claude/footer_gate_state.json`. `workflow.py autoclear` gibt nur noch `AUTO_CLEAR=off` aus (alte Befehlstexte, #663).
+**Stop:** `footer_gate.py` — gleicht die ❗Du-Fusszeile gegen `workflow.expected_footer_command()` ab und blockt per Exit 2 (Korrektur im selben Turn), wenn der erwartete Befehl unter KEINEM Slash-Befehl der Zeile vorkommt. Fail-open ist die tragende Anforderung (laeuft bei jedem Turn-Ende in jedem Konsumenten-Projekt); Schleifenschutz ueber `.claude/footer_gate_state.json`. `workflow.py autoclear` gibt nur noch `AUTO_CLEAR=off` aus (alte Befehlstexte, #663). Danach `plugin_refresh.py hook`: startet bei offenen Sitzungen (`pending`) losgelöst `reload` (#746).
 
 **SessionEnd:** `session_singleton_guard.py cleanup`
 
@@ -473,6 +484,7 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `core/hooks/precondition_origins.py` | Eigenstaendiges CLI-Werkzeug, KEIN Hook/Gate: sammelt per Regex Herkunft von Testvorbedingungen ein (Sprachprofile in `config.yaml`) |
 | `core/hooks/issue_claim.py` | Utility, KEIN Hook: Registrierung je Issue per GitHub-Kommentar, Doppelstart-Abbruch, Freigabe bei Auslieferung/Abbruch (#461) |
 | `core/hooks/herdr_bridge.py` | Utility, KEIN Hook: meldet Workflow-Stand display-only an die Herdr-Sidebar (#466), öffnet den Plan-Pane rechts (`workflow.py plan`, #476), schaltet vor einer Übergabe das Plugin im Zielordner per `settings.local.json` ein, falls dort nirgends entschieden (`ensure_plugin_enabled`, #728), fail-open, Kill-Switch `herdr.enabled` |
+| `core/hooks/plugin_refresh.py` | Eigenständiges Modul (#746, Unterbefehle `update`, `reload`, `run`, `hook`): aktualisiert nach jeder neuen Plugin-Version alle Installationen, räumt verwaiste Einträge auf, sendet ruhenden herdr-Sitzungen mit leerer Eingabezeile einmal `/reload-plugins --force`; Config `plugin_refresh`, Abschalter `OPENSPEC_PLUGIN_REFRESH=0`; siehe Abschnitt „Plugin-Aktualisierung aller Sitzungen“ |
 | `core/agents/fresh-eyes-inspector.md` | Unabhaengiger UI-Beobachter ohne Bug-Kontext |
 | `core/agents/po-briefer.md` | Unabhaengiges PO-Freigabe-Briefing (Spec vs. Ursprungsanfrage) |
 | `scripts/ci_spec_gate.py` | CI-Gate: prueft Spec + Briefing serverseitig im Pull Request |

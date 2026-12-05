@@ -21,6 +21,11 @@
             "type": "command",
             "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PROJECT_DIR}\" python3 \"${CLAUDE_PROJECT_DIR}/core/hooks/session_banner.py\"",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PROJECT_DIR}\" python3 \"${CLAUDE_PROJECT_DIR}/core/hooks/plugin_refresh.py\" hook",
+            "timeout": 5
           }
         ]
       }
@@ -168,6 +173,11 @@
             "type": "command",
             "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PROJECT_DIR}\" python3 \"${CLAUDE_PROJECT_DIR}/core/hooks/phase_listener.py\"",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PROJECT_DIR}\" python3 \"${CLAUDE_PROJECT_DIR}/core/hooks/plugin_refresh.py\" hook",
+            "timeout": 5
           }
         ]
       }
@@ -183,6 +193,11 @@
           {
             "type": "command",
             "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PROJECT_DIR}\" python3 \"${CLAUDE_PROJECT_DIR}/core/hooks/klartext_gate.py\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PROJECT_DIR}\" python3 \"${CLAUDE_PROJECT_DIR}/core/hooks/plugin_refresh.py\" hook",
             "timeout": 5
           }
         ]

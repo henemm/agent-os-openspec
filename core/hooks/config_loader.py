@@ -48,7 +48,7 @@ PLUGIN_CONFIG_KEYS = frozenset({
     "protected_paths", "always_allowed", "home_assistant", "ios_swiftui",
     "bug_fix", "e2e_tests", "output_specs", "qa_gate", "herdr", "autonomy",
     "context_budget", "auftrag", "next_suggestion", "mention_guard", "time_estimate",
-    "issue_claim",
+    "issue_claim", "plugin_refresh",
 })
 
 # Namen, die auch eine App-Config plausibel verwendet — allein qualifizieren
@@ -656,6 +656,13 @@ def get_default_config() -> dict:
         },
         "hooks": {
             "timeout": 5,
+        },
+        # Issue #746: Plugin-Aktualisierung aller Sitzungen (Default an).
+        "plugin_refresh": {
+            "enabled": True,
+            "prune_stale": True,
+            "check_interval_minutes": 60,
+            "retry_minutes": 30,
         },
     }
 
