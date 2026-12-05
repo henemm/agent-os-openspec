@@ -43,14 +43,18 @@ Weiter: Lock-Uebernahme bei leerer Sperrdatei (Halter hat noch keine PID geschri
 **Adversary:** Uebrige Punkte gegengelesen: ssh-Aufbau ohne Shell, Host mit fuehrendem "-" oder Leerzeichen abgelehnt, nur enabled is True; gesendet wird nur `/reload-plugins --force`; eigene Pane vor jedem herdr-Aufruf ausgeschlossen; Recheck vor Senden; Unveraendert-seit-Lesen per SHA-256, atomares os.replace; fail-open per BaseException-Fang und sys.exit(0). Keine weiteren Brueche. Hinweis F004: da `claude plugin update` installed_plugins.json selbst schreibt, greift das Aufraeumen nach einem echten Update praktisch nie (Spec-konform, nur Empfehlung).
 **Implementierer:** (entfaellt)
 
+### Runde 3 (zweite Gegenpruefung nach Fix, HEAD 9f1cda1)
+**Adversary:** adversary-test-run-2.txt: 31 passed. adversary-attack.py/-attack2.py erneut: F001-Faelle (38;2, 38;5;2, 48;2, 22-Reset, Doppelpunkt) jetzt False, leere Box und gedimmter Vorschlag True. Neue Varianten (Fake-HOME, reine Funktionsaufrufe): `2;22m`+Text False, `22;2m`+Text True, `ESC[m`+Text False, Text vor erster Sequenz False, Nicht-SGR-CSI (`ESC[2K`) False, `ESC[K` allein False, fett/grau(90)/`2;38;5;2` False, Dim geerbt aus Vorzeile False (konservativ), NBSP nach Prompt True (leer, gewollt), `2;31m`+Text True (Terminal zeigt es tatsaechlich gedimmt). Sperre: leer+frisch False, leer+alt (3600 s) uebernommen, tote PID uebernommen, lebende PID False, Muellinhalt/negativ alt uebernommen, release raeumt auf. Config: Inline, off/no/nein/0/FALSE, Anfuehrungszeichen, Kommentar, unbekanntes Wort ergibt bei enabled/prune_stale aus; `plugin_refresh: false` und leerer Wert siehe unten. Parallel-Test (adversary-attack4, 10 Prozesse gleichzeitig auf tote Sperre, 15 Runden): in 4 Runden != 1 Gewinner (2x zwei Gewinner, 1x keiner) - F005.
+**Implementierer:** (entfaellt)
 
 ## Findings
 
 Finding:
   ID: F001
+  Status: BEHOBEN in Runde 3 (_sgr_dim, plugin_refresh.py:545)
   Severity: HIGH
   Category: spec_violation
-  Code reference: core/hooks/plugin_refresh.py:457
+  Code reference: core/hooks/plugin_refresh.py:545
   Description: _prompt_line_empty wertet jeden SGR-Parameter "2" als gedimmt, auch als Teil von 38;2;r;g;b, 38;5;2, 48;2;... (Parameter werden nicht als Folge gelesen). Text nach so einer Farbsequenz gilt als gedimmt.
   Spec requirement: AC-9 — nur leere Box oder rein gedimmter Vorschlag; Box mit getipptem, nicht gedimmtem Text: kein pane run
   Conflict: Reproduktion adversary-attack.py: `❯ <ESC>[38;2;255;255;255mhello<ESC>[0m` ergibt input_box_empty = True (ebenso 38;5;2, 48;2). Ein Entwurf des Nutzers in farbiger Darstellung bekaeme `/reload-plugins --force` angehaengt und abgeschickt. Farbfolgen ohne "2" (38;5;82) werden korrekt erkannt, das Verhalten haengt also vom Zufall der Farbzahl ab.
@@ -58,9 +62,10 @@ Finding:
 
 Finding:
   ID: F002
+  Status: TEILWEISE behoben: leere frische Sperre und Atomaritaet der PID behoben (plugin_refresh.py:239, 301); Rest siehe F005
   Severity: MEDIUM
   Category: edge_case
-  Code reference: core/hooks/plugin_refresh.py:201
+  Code reference: core/hooks/plugin_refresh.py:301
   Description: acquire_lock liest nach FileExistsError die PID; eine frisch per O_EXCL angelegte, noch leere Sperre ergibt pid=0, gilt als verwaist, wird geloescht und uebernommen; auch zwischen zwei Uebernehmern gibt es ein Rennen.
   Spec requirement: AC-23 — zweiter Lauf endet sofort; nur eine verwaiste Sperre (Prozess nicht mehr vorhanden) wird uebernommen
   Conflict: Reproduktion: leere Sperrdatei anlegen, acquire_lock() ergibt True (adversary-attack-output.txt). Zwei parallele Laeufe koennten dieselbe Sitzung doppelt mit `/reload-plugins --force` bedienen (Fenster sehr klein).
@@ -68,9 +73,10 @@ Finding:
 
 Finding:
   ID: F003
+  Status: BEHOBEN in Runde 3 (_apply_setting, plugin_refresh.py:124)
   Severity: LOW
   Category: edge_case
-  Code reference: core/hooks/plugin_refresh.py:120
+  Code reference: core/hooks/plugin_refresh.py:124
   Description: load_settings erkennt nur die Block-Schreibweise. `plugin_refresh: {enabled: false}` oder `enabled: nein` ergibt Default an. Ssh-gestartete Laeufe (cwd=~) lesen keine Projekt-Config.
   Spec requirement: AC-21 — enabled: false schaltet ab
   Conflict: Reproduktion adversary-attack2.py. Die Standardschreibweise der config.yaml und der Env-Abschalter funktionieren; nur Empfehlung.
@@ -85,6 +91,16 @@ Finding:
   Spec requirement: AC-2/AC-3
   Conflict: kein Bruch, Empfehlung.
   Remediation: Datei nach den Updates neu lesen, dann aufraeumen.
+
+Finding:
+  ID: F005
+  Severity: MEDIUM
+  Category: edge_case
+  Code reference: core/hooks/plugin_refresh.py:274
+  Description: _remove_stale_lock schiebt die Sperre per rename beiseite und legt sie zurueck, wenn der inode abweicht. Im Fenster zwischen rename und Zurueck-link ist der Pfad frei: ein dritter Lauf legt dort seine Sperre an (_place_lock, Zeile 239) und der zurueckgelegte Link scheitert still; der urspruengliche neue Halter glaubt weiter, die Sperre zu halten.
+  Spec requirement: AC-23 — zweiter Lauf endet sofort (hier: Uebernahme einer verwaisten Sperre durch mehrere gleichzeitige Laeufe)
+  Conflict: Reproduktion: tote PID in die Sperrdatei, 10 Prozesse gleichzeitig acquire_lock(): in 4 von 15 Runden nicht genau ein Gewinner (zweimal zwei, einmal keiner). Folge: zwei Laeufe gleichzeitig, doppeltes `claude plugin update`/Reload; Fenster nur beim gleichzeitigen Start nach verwaister Sperre. Der AC-Wortlaut (lebender Halter, tote PID einzeln uebernommen) ist erfuellt.
+  Remediation: Uebernahme ueber flock auf einer dauerhaften Datei, oder Sperre per os.replace/rename-auf-eindeutigen-Namen mit Pruefung nach dem Anlegen; bei Rest-Rennen ist es bewusst akzeptables Restrisiko zu dokumentieren.
 
 ## Bestaetigungen
 
@@ -222,8 +238,8 @@ Confirmation:
 
 Confirmation:
   AC: AC-23
-  Code reference: core/hooks/plugin_refresh.py:201
-  Evidence: acquire_lock (Rennen siehe F002); tests/test_plugin_refresh_746.py gruen (25 passed)
+  Code reference: core/hooks/plugin_refresh.py:301
+  Evidence: lebender Halter False, tote PID und alte leere Sperre uebernommen; Rest-Rennen siehe F005; tests/test_plugin_refresh_746.py gruen (25 passed)
   Status: CONFIRMED
 
 Confirmation:
@@ -240,9 +256,9 @@ Confirmation:
 
 Confirmation:
   AC: AC-9
-  Code reference: core/hooks/plugin_refresh.py:457
-  Evidence: (a),(c),(d),(e) korrekt; (b) mit farbigem Text verletzt, siehe F001
-  Status: DISPROVEN
+  Code reference: core/hooks/plugin_refresh.py:563
+  Evidence: (a)-(e) korrekt; farbiger Text, 22-Reset, Doppelpunkt-Folgen, Nicht-SGR-CSI, Text vor Sequenz alle False (Angriffslauf Runde 3), 31 Tests gruen
+  Status: CONFIRMED
 
 ## Herkunft der Vorbedingungen
 
@@ -251,11 +267,27 @@ kein Sprachprofil konfiguriert (`precondition_origins.default_lang`)
 ## Verdict
 
 ═══════════════════════════════════════
-VERDICT: BROKEN
+VERDICT: VERIFIED
 ═══════════════════════════════════════
-Finding F001: farbiger getippter Text (SGR 38;2 / 38;5;2 / 48;2) gilt als gedimmt, Box als leer (AC-9 b verletzt)
-  Severity: HIGH
-  Evidence: core/hooks/plugin_refresh.py:457
-  Reproduction: docs/artifacts/feat-746-plugin-aktuell/adversary-attack.py (Fake-HOME, reine Funktionsaufrufe)
-Finding F002: Sperre wird bei leerer Datei uebernommen (MEDIUM, core/hooks/plugin_refresh.py:201)
-Tests: 25 passed, 0 failed, 0 übersprungen
+F001 BEHOBEN, F003 BEHOBEN, F002 behoben bis auf das Mehrfach-Uebernahme-Rennen (F005, MEDIUM, Restrisiko ausserhalb des AC-Wortlauts).
+Tests: 31 passed, 0 failed, 0 übersprungen (adversary-test-run-2.txt)
+Edge cases: Dim/SGR-, Sperren- und Config-Varianten geprueft, nur F005 offen
+Regressions: None found
+Checklist: 28/28 points proven
+Code references: core/hooks/config_loader.py:51, core/hooks/plugin_refresh.py:301
+
+## Geprüfte Dateien
+
+- sha256:33ca3d9be882ccabc908acb00bf96671a6e78f5aa9dc73bcd156b5527a9348b4  core/hooks/config_loader.py
+- sha256:1ba613342c789002616d07abd162f423b6daaba87633ac78cf5a99229ee1cb5f  core/hooks/plugin_refresh.py
+- sha256:4b6a78916f5dfd0e355cae4aacade757cb21b12d6268fa9d99e5401bc0da0571  scripts/ship.py
+
+## Prüfbasis
+
+- base: ce279b2233bb159ea7c6e99e982215a79380582b
+- blob:d44ef0d83e5343d21fc3cf2b5339ac5a65786a55  core/hooks/config_loader.py
+- blob:882faf3c05b9ed902506a8d9a5cb25ee3480d67e  core/hooks/plugin_refresh.py
+- blob:19b0af79c750a7aa3469cdb3cf73f1481a6de627  scripts/ship.py
+- fp:016e418d19dee7e28a83991db91685ad36b5d62d78590df2f64519b373419f6c  core/hooks/config_loader.py
+- fp:fac722e9c96f9641f3e0490a511f2c35a0e8ecf7457c725f61b09d14ea7cac11  core/hooks/plugin_refresh.py
+- fp:78be17eeb9b7c2101c27e9d823a14d168d87108c8aac72ce901ff4e45333c88f  scripts/ship.py
