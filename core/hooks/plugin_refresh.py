@@ -48,8 +48,12 @@ DEFAULTS = {"enabled": True, "prune_stale": True, "check_interval_minutes": 60,
             "retry_minutes": 30}
 DEFAULT_BIN_DIRS = ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin")
 MAX_NOTICES = 200
+LOCK_EMPTY_GRACE_S = 10     # leere/unlesbare Sperre gilt erst nach so vielen Sekunden als verwaist
+TRUE_WORDS = ("true", "yes", "on", "ja", "1")
+FALSE_WORDS = ("false", "no", "off", "nein", "0")
+SAFE_BOOL = {"enabled": False, "prune_stale": False}  # unbekannter Wert: sicherer Wert
 
-_SGR_RE = re.compile(r"\x1b\[([0-9;]*)m")
+_SGR_RE = re.compile(r"\x1b\[([0-9;:]*)m")
 _ESC_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
@@ -117,8 +121,29 @@ def _parse_scalar(raw: str):
         return value
 
 
+def _apply_setting(out: dict, key: str, raw: str) -> None:
+    if key not in DEFAULTS:
+        return
+    if isinstance(DEFAULTS[key], bool):
+        word = raw.strip().strip('"').strip("'").strip().lower()
+        if word in TRUE_WORDS:
+            out[key] = True
+        elif word in FALSE_WORDS:
+            out[key] = False
+        else:
+            out[key] = SAFE_BOOL.get(key, False)
+        return
+    value = _parse_scalar(raw)
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+        out[key] = value
+
+
 def load_settings() -> dict:
-    """Abschnitt `plugin_refresh:` der Projekt-Config, nur Standardbibliothek."""
+    """Abschnitt `plugin_refresh:` der Projekt-Config, nur Standardbibliothek.
+
+    Block mit eingerückten Zeilen `schluessel: wert` oder Inline `{k: v, ...}` in derselben
+    Zeile. Wahrheitswerte: true/yes/on/ja/1 bzw. false/no/off/nein/0; ein unbekannter Wert
+    bei `enabled`/`prune_stale` ergibt den sicheren Wert (aus)."""
     out = dict(DEFAULTS)
     try:
         base = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
@@ -128,23 +153,27 @@ def load_settings() -> dict:
         inside = False
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
             if not inside:
-                if re.match(r"^plugin_refresh:\s*(#.*)?$", line):
+                head = re.match(r"^plugin_refresh:(.*)$", line)
+                if not head:
+                    continue
+                rest = re.sub(r"(^|\s+)#.*$", "", head.group(1)).strip()
+                if not rest:
                     inside = True
-                continue
+                    continue
+                if rest.startswith("{") and rest.endswith("}"):
+                    for item in rest[1:-1].split(","):
+                        match = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*?)\s*$", item)
+                        if match:
+                            _apply_setting(out, match.group(1), match.group(2))
+                break
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
             if not line[:1].isspace():
                 break
             text = re.sub(r"\s+#.*$", "", line).strip()
             match = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$", text)
-            if not match or match.group(1) not in DEFAULTS:
-                continue
-            value = _parse_scalar(match.group(2))
-            if isinstance(DEFAULTS[match.group(1)], bool):
-                if isinstance(value, bool):
-                    out[match.group(1)] = value
-            elif isinstance(value, int) and not isinstance(value, bool) and value >= 0:
-                out[match.group(1)] = value
+            if match:
+                _apply_setting(out, match.group(1), match.group(2))
     except Exception:
         return dict(DEFAULTS)
     return out
@@ -198,35 +227,107 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
+def _lock_pid(path: Path) -> "int | None":
+    """PID aus der Sperrdatei; None bei leerem oder unlesbarem Inhalt."""
+    try:
+        text = path.read_text(encoding="utf-8").strip()
+        return int(text) if text.isdigit() else None
+    except Exception:
+        return None
+
+
+def _place_lock(path: Path) -> "bool | None":
+    """Sperrdatei mit fertiger PID exklusiv anlegen (temporäre Datei + os.link).
+    True = angelegt, False = existiert schon, None = Fehler."""
+    me = str(os.getpid())
+    tmp = path.with_name(f"{path.name}.tmp-{me}")
+    try:
+        tmp.write_text(me, encoding="utf-8")
+        try:
+            os.link(str(tmp), str(path))
+            placed = True
+        except FileExistsError:
+            placed = False
+        except OSError:
+            # Dateisystem ohne harte Links: exklusiv anlegen, PID sofort schreiben;
+            # das kurze Leer-Fenster deckt LOCK_EMPTY_GRACE_S ab.
+            try:
+                fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+            except FileExistsError:
+                placed = False
+            else:
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    fh.write(me)
+                placed = True
+    except Exception:
+        placed = None
+    finally:
+        try:
+            tmp.unlink()
+        except Exception:
+            pass
+    if placed:
+        return _lock_pid(path) == os.getpid()
+    return placed
+
+
+def _remove_stale_lock(path: Path, inode: int) -> bool:
+    """Verwaiste Sperre rennfrei beiseiteschieben: nur wenn noch dieselbe Datei (inode)
+    an ihrem Platz liegt; eine inzwischen neu gesetzte Sperre wird zurückgelegt."""
+    aside = path.with_name(f"{path.name}.stale-{os.getpid()}")
+    try:
+        os.rename(str(path), str(aside))
+    except FileNotFoundError:
+        return True  # schon von einem anderen Lauf entfernt
+    except Exception:
+        return False
+    try:
+        same = os.stat(str(aside)).st_ino == inode
+        if not same:
+            try:
+                os.link(str(aside), str(path))
+            except Exception:
+                pass
+        return same
+    except Exception:
+        return False
+    finally:
+        try:
+            aside.unlink()
+        except Exception:
+            pass
+
+
 def acquire_lock() -> bool:
-    """Sperrdatei mit PID; lebt der Halter, False; verwaiste Sperre wird übernommen."""
+    """Sperrdatei mit PID; lebt der Halter, False; verwaiste Sperre wird übernommen.
+
+    Die PID entsteht atomar mit der Datei. Eine leere oder unlesbare Sperre gilt erst als
+    verwaist, wenn sie älter als LOCK_EMPTY_GRACE_S Sekunden ist (echte Zeit)."""
     path = _lock_path()
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
     except Exception:
         return False
-    for _ in range(2):
+    for _ in range(3):
+        placed = _place_lock(path)
+        if placed is None:
+            return False
+        if placed:
+            return True
         try:
-            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
-        except FileExistsError:
-            try:
-                pid = int(path.read_text(encoding="utf-8").strip() or "0")
-            except Exception:
-                pid = 0
-            if _pid_alive(pid):
-                return False
-            try:
-                path.unlink()
-            except FileNotFoundError:
-                pass
-            except Exception:
-                return False
+            info = os.stat(str(path))
+        except FileNotFoundError:
             continue
         except Exception:
             return False
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(str(os.getpid()))
-        return True
+        pid = _lock_pid(path)
+        if pid is None:
+            if time.time() - info.st_mtime < LOCK_EMPTY_GRACE_S:
+                return False
+        elif _pid_alive(pid):
+            return False
+        if not _remove_stale_lock(path, info.st_ino):
+            return False
     return False
 
 
@@ -441,6 +542,24 @@ def input_box_empty(screen: str) -> bool:
     return _prompt_line_empty(lines[top + 1])
 
 
+def _sgr_dim(params: str, dim: bool) -> bool:
+    """Dim-Zustand nach einer SGR-Folge. Gedimmt nur durch einen eigenständigen Parameter 2;
+    Reset (leer/0) und 22 heben ihn auf. Farbangaben (38/48/58, auch mit Doppelpunkt) oder
+    nicht eindeutig lesbare Folgen: nachfolgender Text gilt als nicht gedimmt."""
+    if ":" in params:
+        return False
+    for param in params.split(";"):
+        if param in ("", "0", "22"):
+            dim = False
+        elif not param.isdigit():
+            return False
+        elif int(param) in (38, 48, 58):
+            return False
+        elif param == "2":
+            dim = True
+    return dim
+
+
 def _prompt_line_empty(raw: str) -> bool:
     dim = False
     seen_prompt = False
@@ -451,11 +570,7 @@ def _prompt_line_empty(raw: str) -> bool:
             match = _SGR_RE.match(raw, i)
             if not match:
                 return False  # unbekannte Steuerfolge: im Zweifel nicht senden
-            for param in (match.group(1) or "0").split(";"):
-                if param in ("", "0", "22"):
-                    dim = False
-                elif param == "2":
-                    dim = True
+            dim = _sgr_dim(match.group(1), dim)
             i = match.end()
             continue
         if not seen_prompt:

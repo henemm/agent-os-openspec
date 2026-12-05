@@ -1276,3 +1276,136 @@ def test_docs_and_config_defaults():
     assert "plugin_refresh" in config_loader.PLUGIN_CONFIG_KEYS
     defaults = config_loader.get_default_config().get("plugin_refresh")
     assert isinstance(defaults, dict) and defaults.get("enabled") is True
+
+
+# --------------------------------------------------------------------------- Regression
+# Befunde der Gegenprüfung (docs/artifacts/feat-746-plugin-aktuell/adversary-dialog.md)
+
+
+def test_f001_colored_typed_text_is_not_dim(world):
+    """F001 (AC-9 Fall b). GIVEN getippter Text in Farben, deren SGR-Folge eine 2 enthält
+    (`38;2;…`, `38;5;2`, `48;2;…`, Doppelpunkt-Schreibweise) oder Text nach einem Reset
+    WHEN `reload` THEN kein Senden; reiner gedimmter Vorschlag (Ende per 0 oder 22) und die
+    leere Box bekommen weiterhin `pane run`."""
+    _reload_world(world)
+    screens = {
+        "rgb": _screen(["❯ \x1b[38;2;255;255;255mhello\x1b[39m"]),
+        "c256": _screen(["❯ \x1b[38;5;2mhello\x1b[39m"]),
+        "bg": _screen(["❯ \x1b[48;2;0;0;0mhello\x1b[49m"]),
+        "colon": _screen(["❯ \x1b[38:2::255:255:255mhello\x1b[39m"]),
+        "ul": _screen(["❯ \x1b[58;2;1;2;3mhello\x1b[59m"]),
+        "dimcol": _screen(["❯ \x1b[2;38;5;2mhello\x1b[0m"]),
+        "reset": _screen(["❯ \x1b[2mvorschlag \x1b[0mtext"]),
+        "undim": _screen(["❯ \x1b[2mvorschlag \x1b[22mtext"]),
+        "dim0": _screen(["❯ \x1b[2mVorschlag\x1b[0m"]),
+        "dim22": _screen(["❯ \x1b[2mVorschlag\x1b[22m"]),
+        "empty": SCREEN_EMPTY,
+    }
+    pids = {p: 400 + i for i, p in enumerate(screens)}
+    world.set_herdr(agent_list=[[_agent(p) for p in screens]], procs=pids, screens=screens)
+    world.set_ps({pid: lstart(OLD_START) for pid in pids.values()})
+
+    ok(world.run("reload"))
+    assert sorted(world.run_panes()) == ["dim0", "dim22", "empty"]
+    assert world.read_state().get("pending") is True
+
+
+def test_f002_fresh_empty_lock_is_respected(world):
+    """F002 (AC-23). GIVEN eine soeben angelegte, noch leere Sperrdatei (Halter hat die PID
+    noch nicht geschrieben) WHEN `run` und `reload` THEN Ende ohne claude-/herdr-Aufrufe,
+    die Sperrdatei bleibt bestehen."""
+    _reload_world(world)
+    world.sessions({"p1": 1201})
+    world.lock.write_text("", encoding="utf-8")
+    for args in (["run"], ["reload"]):
+        ok(world.run(*args))
+    assert world.claude_calls() == [] and world.herdr_calls() == []
+    assert world.lock.exists()
+
+
+def test_f002_old_empty_lock_is_taken_over(world):
+    """F002 (AC-23). GIVEN eine leere Sperrdatei, deren Änderungszeit lange zurückliegt
+    WHEN `run` THEN gilt sie als verwaist, wird übernommen und der Lauf arbeitet; danach ist
+    die Sperre wieder frei."""
+    _reload_world(world)
+    world.sessions({"p1": 1202})
+    world.lock.write_text("", encoding="utf-8")
+    old = time.time() - 3600
+    os.utime(world.lock, (old, old))
+    ok(world.run("run"))
+    assert world.claude_calls(), "alte leere Sperre nicht übernommen"
+    assert world.count(["agent", "list"]) >= 1
+    assert not world.lock.exists()
+
+
+def test_f002_dead_pid_lock_taken_over_and_released(world):
+    """F002 (AC-23). GIVEN Sperrdatei mit PID eines beendeten Prozesses WHEN `reload`
+    THEN Übernahme, Lauf arbeitet, Sperre danach freigegeben."""
+    _reload_world(world)
+    world.sessions({"p1": 1203})
+    dead = subprocess.Popen([PY, "-c", "pass"])
+    dead.wait()
+    world.lock.write_text(str(dead.pid), encoding="utf-8")
+    ok(world.run("reload"))
+    assert world.count(["agent", "list"]) >= 1
+    assert not world.lock.exists()
+
+
+def _raw_config(w: World, body: str) -> None:
+    (w.root / "config.yaml").write_text(
+        "project:\n  name: testprojekt\n" + body, encoding="utf-8")
+
+
+def test_f003_inline_mapping_and_word_booleans(tmp_path):
+    """F003 (AC-21). GIVEN `plugin_refresh: {enabled: false}` (Inline), `enabled: nein`,
+    `enabled: Off`, `enabled: 0` oder ein unbekannter Wert WHEN `update` THEN kein
+    claude-Aufruf. Gegenprobe: `enabled: ja`, `{enabled: yes, retry_minutes: 0}` und `1`
+    rufen claude auf."""
+    off = {
+        "inline": "plugin_refresh: {enabled: false, retry_minutes: 0}\n",
+        "inline_nein": "plugin_refresh: { enabled: Nein }  # aus\n",
+        "nein": "plugin_refresh:\n  enabled: nein\n  retry_minutes: 0\n",
+        "off": "plugin_refresh:\n  enabled: Off\n  retry_minutes: 0\n",
+        "null": "plugin_refresh:\n  enabled: 0\n  retry_minutes: 0\n",
+        "quoted": "plugin_refresh:\n  enabled: \"false\"\n  retry_minutes: 0\n",
+        "unknown": "plugin_refresh:\n  enabled: vielleicht\n  retry_minutes: 0\n",
+    }
+    on = {
+        "ja": "plugin_refresh:\n  enabled: ja\n  retry_minutes: 0\n",
+        "inline_yes": "plugin_refresh: {enabled: yes, retry_minutes: 0}\n",
+        "eins": "plugin_refresh:\n  enabled: 1\n  retry_minutes: 0\n",
+    }
+    for name, body in {**off, **on}.items():
+        w = World(tmp_path / name)
+        w.write_installed([w.entry("user")])
+        _raw_config(w, body)
+        ok(w.run("update"))
+        called = any(c["args"][:2] == ["plugin", "update"] for c in w.claude_calls())
+        assert called == (name in on), name
+
+
+def test_f003_prune_stale_word_and_unknown_values(tmp_path):
+    """F003 (AC-4). GIVEN `prune_stale: nein`, Inline `{prune_stale: off}` oder ein
+    unbekannter Wert WHEN `update` THEN Installationsliste byte-identisch, keine
+    Sicherungskopie. Gegenprobe: `prune_stale: ja` räumt auf."""
+    cases = {
+        "nein": ("plugin_refresh:\n  prune_stale: nein\n  retry_minutes: 0\n", False),
+        "inline": ("plugin_refresh: {prune_stale: off, retry_minutes: 0}\n", False),
+        "unknown": ("plugin_refresh:\n  prune_stale: kaputt\n  retry_minutes: 0\n", False),
+        "ja": ("plugin_refresh:\n  prune_stale: ja\n  retry_minutes: 0\n", True),
+    }
+    for name, (body, prunes) in cases.items():
+        w = World(tmp_path / name)
+        live = tmp_path / f"live-{name}"
+        live.mkdir()
+        w.write_installed([w.entry("user"), w.entry("project", live),
+                           w.entry("project", tmp_path / f"weg-{name}")])
+        _raw_config(w, body)
+        before = w.installed.read_bytes()
+        ok(w.run("update"))
+        assert any(c["args"][:2] == ["plugin", "update"] for c in w.claude_calls()), name
+        backups = list(w.installed.parent.glob("installed_plugins.json.bak*"))
+        if prunes:
+            assert w.installed.read_bytes() != before and backups, name
+        else:
+            assert w.installed.read_bytes() == before and not backups, name
