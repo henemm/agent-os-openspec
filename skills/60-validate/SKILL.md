@@ -290,17 +290,17 @@ Kette bei offenem Auftrag (#551, #555): Sie greift nur, wenn der Wert hinter `FO
 „aus deinem Auftrag“ enthält; `M` ist die Nummer darin (dieselbe wie `NEXT=M` aus
 `$WF queue`). Bei `ENDSTATE=waiting` (`⏳ Läuft noch: Claude
 startet #M aus deinem Auftrag. …`, autarker Auftrag) gib die Zeile aus und übergib #M an eine
-frische Sitzung (`workflow.py handoff`, #667), kein Halt für `/clear`: erst `$WF handoff`, dann je nach `HANDOFF=`:
-Steht `HANDOFF_DONE=` in der Ausgabe, ist #M schon übergeben (#668): ⏳-Zeile ausgeben und
+frische Sitzung (`workflow.py handoff`, #667), kein Halt für `/clear`: `$WF handoff`, dann je nach `HANDOFF=`:
+Bei `HANDOFF_DONE=` ist #M schon übergeben (#668): ⏳-Zeile ausgeben und
 Turn beenden, keine weitere Sitzung starten (weder `create_session` noch `--start` noch
 Selbstaufruf).
 - `cloud`: Werkzeug `create_session` (claude-code-remote) mit `prompt` = Text zwischen
   `PROMPT_BEGIN` und `PROMPT_END`, `source_url` = `REPO_URL` (nur wenn ≠ `none`), Titel „#M …“.
   Bei Erfolg `$WF handoff --mark cloud`, ⏳-Zeile ausgeben, Turn
   beenden, kein Selbstaufruf; misslingt `create_session`, weiter wie `inline`.
-- `herdr`: `$WF handoff --start` (neuer Tab); bei `STARTED=yes` (auch mit
+- `herdr`: `$WF handoff --start` (Seitenleiste: Arbeitsbereich, sonst Tab, Split); bei `STARTED=yes` (auch mit
   `WARN=`) oder `STARTED=already` Turn beenden, bei `STARTED=no` weiter wie `inline`.
-- `inline` (auch `none`): wie bisher `/00-intake #M` selbst aufrufen.
+- `inline` (auch `none`): `/00-intake #M` selbst aufrufen.
 
 Bei `ENDSTATE=you` (`❗ Du: /00-intake #M — …`,
 Auftrag nicht autark) gib die Zeile wörtlich aus und warte auf den PO. Ein `ENDSTATE=waiting`
@@ -323,7 +323,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /60-validate · agent-os-openspec 4.34.0
+⚙ /60-validate · agent-os-openspec 4.35.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

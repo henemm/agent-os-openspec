@@ -515,7 +515,11 @@ def test_standalone_no_hook_no_network():
 def test_version_bump_and_changelog_738():
     """AC-16: Version 4.34.0 in plugin.json und CLAUDE.md, CHANGELOG-Eintrag zu #738."""
     plugin = json.loads((REPO / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    assert plugin["version"] == "4.34.0"
-    assert re.search(r"\*\*Version\*\*:\s*4\.34\.0\b",
-                     (REPO / "CLAUDE.md").read_text(encoding="utf-8"))
-    assert "#738" in (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+    # Seit 4.35.0 (#743) nicht mehr festgenagelt: spaetere Versionen erlaubt.
+    as_tuple = lambda v: tuple(int(x) for x in v.split("."))  # noqa: E731
+    assert as_tuple(plugin["version"]) >= (4, 34, 0), plugin["version"]
+    match = re.search(r"\*\*Version\*\*:\s*(\d+\.\d+\.\d+)\b",
+                      (REPO / "CLAUDE.md").read_text(encoding="utf-8"))
+    assert match and match.group(1) == plugin["version"], match
+    changelog = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert "## [4.34.0]" in changelog and "#738" in changelog

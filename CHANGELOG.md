@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.35.0] - 2026-12-05
+
+### Changed — Nächstes Auftrags-Issue als eigener Eintrag in der herdr-Seitenleiste (#743)
+- `workflow.py handoff --start` startet die frische Sitzung für das nächste Issue eines Auftrags nicht mehr als Tab im Arbeitsbereich der Vorgängerin, sondern als eigenen Eintrag in der Seitenleiste (eigener herdr-Arbeitsbereich „#M Titel“, ohne Fokuswechsel). Geht das nicht (etwa ältere herdr-Version), Rückfall Tab, dann Split, je mit Log-Zeile. Ein angelegter, aber unbrauchbarer Arbeitsbereich wird wieder geschlossen; scheitert der Start darin, ebenfalls (`STARTED=no`). Der eigene Arbeitsbereich und das eigene Pane sind nie Ziel.
+- Aufräumen der Vorgängerin (`handoff-cleanup`): Liegt sie in einem anderen Arbeitsbereich, in dem nur sie und ihre Plan-Fenster laufen, wird dieser ganz geschlossen und ihre Auftragsdatei mit Übergabe-Vermerk entfernt. Laufen dort weitere Sitzungen oder Shells, bleiben sie stehen; geschlossen werden nur die Vorgängerin und ihre Plan-Fenster. Im selben Arbeitsbereich wie bisher.
+- Das Aufräumen gibt nicht mehr beim ersten „arbeitet wieder“ auf, sondern prüft bis zur Frist erneut nach (#706 Fehler 1). Damit bleibt auch bei `handoff --same` kein Tab stehen; dort bleibt es derselbe Eintrag in der Seitenleiste.
+- Ohne herdr, in der Cloud und beim Weg `inline` ändert sich nichts.
+- Texte: `/60-validate`, `/80-workflow`, `docs/befehle/80-workflow.md`.
+- Tests: `tests/test_handoff_workspace_743.py`; `tests/test_handoff_tab_694.py` und `tests/test_handoff_667.py` erwarten den Arbeitsbereich als Erstweg, Tab und Split als Rückfall.
+
 ## [4.34.0] - 2026-12-05
 
 ### Added — Token je Issue im Messwerkzeug (#738)

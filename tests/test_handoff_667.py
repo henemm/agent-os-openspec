@@ -13,6 +13,8 @@ Vertraege aus der Spec (Implementation Details), die diese Tests festlegen:
   sonst inline.
 - Vermerk im Auftrag: Feld `handoff = {"issue": M, "mode": weg, "at": ISO}`;
   `hook_utils._normalize_auftrag` behaelt es nur gueltig.
+- `handoff --start` ruft `start_session(..., workspace=True)` (#743): zuerst `workspace create`
+  (eigener Arbeitsbereich); das Fake-Binary laesst es standardmaessig scheitern (`FAKE_WS_EXIT`).
 - `herdr_bridge.start_session(prompt, cwd, label)` (#694): mit `HERDR_WORKSPACE_ID` zuerst
   `tab create --workspace W --cwd <root> --label <label> --env ... --no-focus`, sonst bzw. bei
   Tab-Fehler `pane split <eigenes Pane> --direction right --cwd <root> --no-focus`, dann
@@ -54,6 +56,10 @@ import json, os, sys
 args = sys.argv[1:]
 with open(os.environ["FAKE_HERDR_LOG"], "a") as f:
     f.write(json.dumps(args) + "\\n")
+if args[:2] == ["workspace", "create"]:  # #743: Standard scheitert (aeltere herdr)
+    print(json.dumps({{"result": {{"workspace": {{"workspace_id": "w2"}},
+                                   "root_pane": {{"pane_id": "{new}"}}}}}}))
+    sys.exit(int(os.environ.get("FAKE_WS_EXIT", "1")))
 if args[:2] == ["tab", "create"]:
     print(json.dumps({{"result": {{"tab": {{"tab_id": "w1:t2"}},
                                    "root_pane": {{"pane_id": "{new}"}}}}}}))
@@ -357,8 +363,25 @@ def test_prompt_content_numbers_note_spur(tmp_path):
 # --- AC-5 -------------------------------------------------------------------
 
 def test_herdr_start_with_fake_binary(tmp_path):
-    """AC-5 (#667, angepasst durch #694 AC-15): --start im herdr-Weg: tab create als Primaerweg
+    """AC-5 (#667, angepasst durch #694 und #743 AC-15): --start im herdr-Weg: workspace create
+    als Erstweg + pane run, kein Tab/Split; scheitert workspace create, tab create als Rueckfall
     + pane run mit exec claude, kein pane split, STARTED=yes, Vermerk."""
+    proj = _project(tmp_path / "ws")
+    herdr = _fake_herdr(tmp_path / "ws")
+    res = _handoff(proj, "--start", env=_env(proj, claude=True, herdr=herdr,
+                                             HERDR_WORKSPACE_ID="w1", FAKE_WS_EXIT="0"))
+    assert res.returncode == 0, (res.stdout, res.stderr)
+    lines, prompt = _parse(res.stdout)
+    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
+    calls = _calls(proj)
+    creates, runs = _of(calls, "workspace create"), _of(calls, "pane run")
+    assert len(creates) == 1 and len(runs) == 1, calls
+    assert _of(calls, "tab create") == [] and _of(calls, "pane split") == [], calls
+    assert "--no-focus" in creates[0], creates
+    assert calls.index(creates[0]) < calls.index(runs[0]), calls
+    assert runs[0][:3] == ["pane", "run", NEW_PANE], runs
+    assert shlex.split(runs[0][3]) == ["exec", "claude", prompt], runs
+
     proj = _project(tmp_path / "p")
     herdr = _fake_herdr(tmp_path / "p")
     res = _handoff(proj, "--start", env=_env(proj, claude=True, herdr=herdr,
@@ -373,6 +396,7 @@ def test_herdr_start_with_fake_binary(tmp_path):
     tabs, runs = _of(calls, "tab create"), _of(calls, "pane run")
     assert len(tabs) == 1 and len(runs) == 1, calls
     assert _of(calls, "pane split") == [], calls
+    assert calls.index(_of(calls, "workspace create")[0]) < calls.index(tabs[0]), calls
     tab = tabs[0]
     assert tab[tab.index("--workspace") + 1] == "w1", tab
     assert os.path.realpath(tab[tab.index("--cwd") + 1]) == os.path.realpath(proj), tab

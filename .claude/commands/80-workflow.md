@@ -96,15 +96,15 @@ Ausgabe `QUEUE=`, `AUTARK=`, `NEXT=` und bei offenem Auftrag `PROMPT=/00-intake 
 ### Übergabe an eine frische Sitzung (#667)
 ```bash
 $WF handoff                 # Weg + Startauftrag
-$WF handoff --start         # Herdr: neue Sitzung im neuen Tab
+$WF handoff --start         # Herdr: Seitenleiste/Arbeitsbereich, sonst Tab/Split
 $WF handoff --mark cloud    # Start vermerken (nach create_session)
 $WF handoff --same --start  # #696: derselbe Workflow, frisch
 ```
 Ausgabe `HANDOFF=cloud|herdr|inline|none`, `NEXT=`, Startauftrag zwischen `PROMPT_BEGIN`/`PROMPT_END`.
 `--start` meldet `STARTED=yes|no|already`. Ist für `NEXT` schon ein Start vermerkt, folgt
-`HANDOFF_DONE=<weg>` (#668: keine zweite Sitzung starten). `--mark` meldet `MARKED=yes|no`;
-scheitert der Vermerk, folgt `WARN=Vermerk fehlgeschlagen (<Typ>)`. Die neue Sitzung (eigener
-Tab „#M Titel“, #694) schließt den Tab der Vorgängerin nach sauberer Übergabe (⏳).
+`HANDOFF_DONE=<weg>` (#668: keine zweite Sitzung). `--mark` meldet `MARKED=yes|no`;
+scheitert der Vermerk, folgt `WARN=Vermerk fehlgeschlagen (<Typ>)`. Die neue Sitzung (Arbeitsbereich
+„#M Titel“, #743) schließt den der Vorgängerin nach Übergabe (⏳).
 
 ## Versions-Marker (Pflicht)
 
@@ -112,7 +112,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /80-workflow · agent-os-openspec 4.34.0
+⚙ /80-workflow · agent-os-openspec 4.35.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

@@ -79,12 +79,12 @@ Ausgabe `QUEUE=`, `AUTARK=`, `NEXT=` und bei offenem Auftrag `PROMPT=/00-intake 
 ### Übergabe an eine frische Sitzung (#667)
 ```bash
 python3 .claude/hooks/workflow.py handoff                 # Weg + Startauftrag
-python3 .claude/hooks/workflow.py handoff --start         # Herdr: neue Sitzung im neuen Tab
+python3 .claude/hooks/workflow.py handoff --start         # Herdr: Seitenleiste/Arbeitsbereich, sonst Tab/Split
 python3 .claude/hooks/workflow.py handoff --mark cloud    # Start vermerken (nach create_session)
 python3 .claude/hooks/workflow.py handoff --same --start  # #696: derselbe Workflow, frisch
 ```
 Ausgabe `HANDOFF=cloud|herdr|inline|none`, `NEXT=`, Startauftrag zwischen `PROMPT_BEGIN`/`PROMPT_END`.
 `--start` meldet `STARTED=yes|no|already`. Ist für `NEXT` schon ein Start vermerkt, folgt
-`HANDOFF_DONE=<weg>` (#668: keine zweite Sitzung starten). `--mark` meldet `MARKED=yes|no`;
-scheitert der Vermerk, folgt `WARN=Vermerk fehlgeschlagen (<Typ>)`. Die neue Sitzung (eigener
-Tab „#M Titel“, #694) schließt den Tab der Vorgängerin nach sauberer Übergabe (⏳).
+`HANDOFF_DONE=<weg>` (#668: keine zweite Sitzung). `--mark` meldet `MARKED=yes|no`;
+scheitert der Vermerk, folgt `WARN=Vermerk fehlgeschlagen (<Typ>)`. Die neue Sitzung (Arbeitsbereich
+„#M Titel“, #743) schließt den der Vorgängerin nach Übergabe (⏳).

@@ -6486,7 +6486,7 @@ def _handoff_hooks_rel(root: Path) -> str:
 
 
 def _handoff_label(number: int) -> str:
-    """Tab-Label `#M <Titel>` (#694) aus dem Titel-Cache; ohne Steuerzeichen, max. 40."""
+    """Label `#M <Titel>` (Arbeitsbereich #743, Tab #694) aus dem Titel-Cache; ohne Steuerzeichen, max. 40."""
     title = str((cached_issue_brief(number) or {}).get("title") or "")
     title = "".join(" " if c.isspace() else c for c in title)
     title = " ".join(_re.sub(r"[\x00-\x1f\x7f]", "", title).split())
@@ -6728,8 +6728,9 @@ def cmd_handoff(args: list[str]) -> None:
     (+ `WARN=` bei Schreibfehler), bei `--start` `STARTED=yes|no|already`
     (+ `REASON=` bei no bzw. `WARN=` wenn der Start lief, der Vermerk aber
     scheiterte), bei HANDOFF != none der Startauftrag zwischen `PROMPT_BEGIN`
-    und `PROMPT_END`. `--start` startet im Weg herdr eine neue Claude-Sitzung in
-    einem neuen Tab (#694); `--mark` vermerkt einen Start (Cloud: nach `create_session`).
+    und `PROMPT_END`. `--start` startet im Weg herdr eine neue Claude-Sitzung als
+    eigenen Eintrag in der Seitenleiste (Arbeitsbereich, #743; Rueckfall Tab #694,
+    dann Split); `--mark` vermerkt einen Start (Cloud: nach `create_session`).
     Vermerk im Auftragsfeld `handoff` (unter Sperre neu gelesen); derselbe Vermerk
     macht `--start` zu `STARTED=already`. Exit immer 0 (fail-open), ausser
     ungueltigen Argumenten (Usage auf stderr, Exit 1, keine Schreibung).
@@ -6778,7 +6779,8 @@ def cmd_handoff(args: list[str]) -> None:
                 started, reason = "already", ""
             elif route == "herdr":
                 import herdr_bridge
-                ok, reason = herdr_bridge.start_session(prompt, root, _handoff_label(nxt))
+                ok, reason = herdr_bridge.start_session(prompt, root, _handoff_label(nxt),
+                                                        workspace=True)
                 if ok:
                     started = "yes"
                     try:
