@@ -32,6 +32,7 @@ agent-os-openspec/
 │   │   ├── migrate_state.py             # v2 → v3 State-Migration
 │   │   ├── precondition_origins.py      # Eigenstaendiges CLI-Werkzeug (KEIN Hook/Gate, nicht in hooks.json): Herkunft von Testvorbedingungen einsammeln
 │   │   ├── herdr_bridge.py              # Utility (KEIN Hook): Herdr-Sidebar (#466), Plan-Pane rechts (#476), frische Sitzung je Auftrags-Issue (#667)
+│   │   ├── plugin_refresh.py            # Eigenständiges Modul (#746): Plugin-Aktualisierung aller Sitzungen; Hook-Aufruf `hook`, Config `plugin_refresh`
 │   │   ├── hook_utils.py                # Shared Bootstrap (Imports, Parsing, Exit)
 │   │   └── config_loader.py             # Config-Loader (YAML + Local Overrides)
 │   ├── agents/              # Agent-Definitionen (Markdown)
@@ -483,6 +484,7 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `core/hooks/precondition_origins.py` | Eigenstaendiges CLI-Werkzeug, KEIN Hook/Gate: sammelt per Regex Herkunft von Testvorbedingungen ein (Sprachprofile in `config.yaml`) |
 | `core/hooks/issue_claim.py` | Utility, KEIN Hook: Registrierung je Issue per GitHub-Kommentar, Doppelstart-Abbruch, Freigabe bei Auslieferung/Abbruch (#461) |
 | `core/hooks/herdr_bridge.py` | Utility, KEIN Hook: meldet Workflow-Stand display-only an die Herdr-Sidebar (#466), öffnet den Plan-Pane rechts (`workflow.py plan`, #476), schaltet vor einer Übergabe das Plugin im Zielordner per `settings.local.json` ein, falls dort nirgends entschieden (`ensure_plugin_enabled`, #728), fail-open, Kill-Switch `herdr.enabled` |
+| `core/hooks/plugin_refresh.py` | Eigenständiges Modul (#746, Unterbefehle `update`, `reload`, `run`, `hook`): aktualisiert nach jeder neuen Plugin-Version alle Installationen, räumt verwaiste Einträge auf, sendet ruhenden herdr-Sitzungen mit leerer Eingabezeile einmal `/reload-plugins --force`; Config `plugin_refresh`, Abschalter `OPENSPEC_PLUGIN_REFRESH=0`; siehe Abschnitt „Plugin-Aktualisierung aller Sitzungen“ |
 | `core/agents/fresh-eyes-inspector.md` | Unabhaengiger UI-Beobachter ohne Bug-Kontext |
 | `core/agents/po-briefer.md` | Unabhaengiges PO-Freigabe-Briefing (Spec vs. Ursprungsanfrage) |
 | `scripts/ci_spec_gate.py` | CI-Gate: prueft Spec + Briefing serverseitig im Pull Request |
