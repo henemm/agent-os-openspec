@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.40.0] - 2026-12-06
+
+### Added — Modellwahl je Sitzung beim Start der Übergabe (#759, Epic #734)
+- `handoff --start` und `handoff --same --start` starten die Folgesitzung mit `claude --model <name>`, wenn in `config.yaml` `autonomy.session_model: {default, deep}` gesetzt ist: `deep` nur bei Intake-Stufe 4-6 für `/20-analyse` und `/30-write-spec`, sonst `default`. Ohne Eintrag, mit `false` oder kaputter Config unverändert.
+- `herdr_bridge.start_session(..., model=None)`: Modellname wird geprüft (`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`) und per `shlex.quote` eingesetzt; ungültige Werte führen zum Start ohne `--model` (Log-Zeile), nie zum Abbruch.
+- `scripts/token_report.py`: neuer Block „Modell“ (Tokens je `message.model`, fehlend als „unbekannt“).
+- Doku `docs/modell-je-sitzung.md`, auskommentierter Beispielblock in `config.yaml`. Cloud-Sitzungen folgen der Zuordnung nicht.
+- Tests: `tests/test_session_model_759.py`.
+
 ## [4.39.0] - 2026-12-06
 
 ### Changed — Fast Track als Standard, schlanke Validierung (#742, Epic #734)
@@ -17,15 +26,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Für das Byte-Budget in `/00-intake` gestrafft: Duplikatsuche bei Bugs nur noch per Stichwort (ohne eigene Label-Abfrage), Hinweis „Scope unklar: kurz suchen“ entfallen.
 - Doku: `docs/befehle/00-intake.md`, `docs/befehle/60-validate.md`, `docs/WORKFLOW_GUIDE.md`, `docs/architektur.md`, `templates/agent_orchestration.md`.
 - Tests: neu `tests/test_fast_track_standard_742.py`; angepasst `tests/test_autonomy_kette_472.py` (Ankersatz „Fast Track ist Standard“), `tests/test_foreground_checkers_83.py` (ein Prüf-Agent), `tests/test_commands_slim_740.py` (Versionsprüfung ≥ 4.38.0 statt gleich).
-
-## [4.40.0] - 2026-12-06
-
-### Added — Modellwahl je Sitzung beim Start der Übergabe (#759, Epic #734)
-- `handoff --start` und `handoff --same --start` starten die Folgesitzung mit `claude --model <name>`, wenn in `config.yaml` `autonomy.session_model: {default, deep}` gesetzt ist: `deep` nur bei Intake-Stufe 4-6 für `/20-analyse` und `/30-write-spec`, sonst `default`. Ohne Eintrag, mit `false` oder kaputter Config unverändert.
-- `herdr_bridge.start_session(..., model=None)`: Modellname wird geprüft (`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`) und per `shlex.quote` eingesetzt; ungültige Werte führen zum Start ohne `--model` (Log-Zeile), nie zum Abbruch.
-- `scripts/token_report.py`: neuer Block „Modell“ (Tokens je `message.model`, fehlend als „unbekannt“).
-- Doku `docs/modell-je-sitzung.md`, auskommentierter Beispielblock in `config.yaml`. Cloud-Sitzungen folgen der Zuordnung nicht.
-- Tests: `tests/test_session_model_759.py`.
 
 ## [4.38.0] - 2026-12-06
 
