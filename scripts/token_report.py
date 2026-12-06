@@ -12,12 +12,20 @@ Bash-Aufrufen `workflow.py phase phaseN_...` der Hauptsitzung; jede Nachricht
 (auch von Subagenten) faellt per Zeitstempel in die Phase ihrer (Eltern-)Sitzung.
 
 Je Issue (#738): Marken aus der Hauptsitzung (`start|claim --issue N`,
-`start|switch <wort>-N-...`, `find N`, Zweigwechsel auf `<wort>-N-...`/`...issue-N`;
-release-/v-Zweige nicht). Jede Nachricht gehoert zum Issue der letzten Marke davor
-(vor der ersten Marke: erstes Issue). Sitzungen ohne Marke: meistgelesenes
-`gh issue view N`, sonst Zeile "nicht zuordenbar" mit Prozentanteil.
+`start|switch <wort>-N-...` und `find N` nur direkt nach `workflow.py` oder
+`$WF`/`${WF}` (#745), Zweigwechsel auf `<wort>-N-...`/`...issue-N`;
+release-/v-Zweige nicht). Kommandoteile mit fremdem Repo (`--repo X`, `--repo=X`,
+`-R X`) liefern weder Marke noch Rueckfall (#745). Jede Nachricht gehoert zum Issue
+der letzten Marke davor (vor der ersten Marke: erstes Issue). Sitzungen ohne Marke:
+meistgelesenes `gh issue view N` (Anteil dieser Rueckfall-Zuordnung steht als Zeile
+unter "Je Issue", #745), sonst Zeile "nicht zuordenbar" mit Prozentanteil.
 --baseline N,N,... nennt Median und Maximum der Neu-Tokens dieser Issues; Issues
-ohne Messdaten werden genannt, nicht als 0 gerechnet.
+ohne Messdaten werden genannt, nicht als 0 gerechnet. Nur ASCII-Ziffern
+(optional mit `#`); alles andere bricht mit Exit 2 ab (#745).
+
+Grundgesamtheit (#745): nur Sitzungen dieses Rechners. Cloud-Sitzungen legen ihre
+Protokolle nicht hier ab und fehlen; Vorher/Nachher bleibt vergleichbar, solange
+beide Messungen auf demselben Rechner laufen.
 
 Aufruf:
     python3 token_report.py [PFAD ...] [--branch NAME] [--since ISO] [--until ISO] [--md]
@@ -174,10 +182,14 @@ def collect_models(dirs, branch=None, since=None, until=None) -> dict:
 
 
 UNASSIGNED = "nicht zuordenbar"
-# Marken (#738): bewusst ohne woertliches `workflow.py`, real steht oft `$WF start ...`.
+# Marken (#738): `--issue N` bei start|claim ohne Praefix; start|switch|find nur
+# direkt nach `workflow.py` oder `$WF`/`${WF}` (#745, sonst trifft `systemctl start`).
 _ISSUE_FLAG = re.compile(r"\b(?:start|claim)\b[^\n;&|]*?--issue(?:=|\s+)#?(\d+)")
-_WF_NAME = re.compile(r"\b(?:start|switch)\s+[\"']?[A-Za-z]+-(\d+)(?=[-\s\"']|$)")
-_FIND = re.compile(r"(?<![\w-])find\s+#?(\d+)(?![\w.-])")
+_WF_PREFIX = r"(?:workflow\.py|\$(?:WF\b|\{WF\}))[\"']?\s+"
+_WF_NAME = re.compile(_WF_PREFIX + r"(?:start|switch)\s+[\"']?[A-Za-z]+-(\d+)(?=[-\s\"']|$)")
+_FIND = re.compile(_WF_PREFIX + r"find\s+#?(\d+)(?![\w.-])")
+_FOREIGN_REPO = re.compile(r"(?<!\S)(?:--repo|-R)(?:=|\s+)\S")
+_SEGMENT = re.compile(r"[^\n;&|]+")
 _GH_VIEW = re.compile(r"\bgh\s+issue\s+view\s+#?(\d+)")
 _BRANCH_WORD = re.compile(r"^[A-Za-z]+-(\d+)(?:-|$)")
 _BRANCH_ISSUE = re.compile(r"issue-(\d+)$")
@@ -190,17 +202,31 @@ def _branch_issue(branch: str) -> str | None:
     return f"#{m.group(1)}" if m else None
 
 
+def _own_segments(cmd: str) -> list[str]:
+    """Kommandoteile (getrennt an ; & | Zeilenumbruch) ohne fremdes Repo (#745)."""
+    return [s for s in _SEGMENT.findall(cmd) if not _FOREIGN_REPO.search(s)]
+
+
 def _command_issues(cmd: str) -> list[str]:
     """Issue-Marken eines Bash-Kommandos in Textreihenfolge."""
-    hits = []
-    for pat in (_ISSUE_FLAG, _WF_NAME, _FIND):
-        hits += [(m.start(), f"#{m.group(1)}") for m in pat.finditer(cmd)]
-    return [label for _, label in sorted(hits)]
+    labels = []
+    for seg in _own_segments(cmd):
+        hits = []
+        for pat in (_ISSUE_FLAG, _WF_NAME, _FIND):
+            hits += [(m.start(), f"#{m.group(1)}") for m in pat.finditer(seg)]
+        labels += [label for _, label in sorted(hits)]
+    return labels
 
 
 def issue_index(records: list[dict]) -> dict:
     """Je Hauptsitzung sortierte Issue-Marken [(ts, '#N'), ...]; ohne Marke der
     Rueckfall auf das meistgelesene `gh issue view N` (Gleichstand: zuerst gelesen)."""
+    return _issue_index_full(records)[0]
+
+
+def _issue_index_full(records: list[dict]) -> tuple[dict, set]:
+    """Wie issue_index, dazu die Menge der per Rueckfall zugeordneten Sitzungen (#745)."""
+    fallback = set()
     mains = defaultdict(list)
     for rec in records:
         if rec["actor"] == "main":
@@ -217,14 +243,15 @@ def issue_index(records: list[dict]) -> dict:
                     marks.append((rec["ts"], label))
             for cmd in rec["commands"]:
                 marks += [(rec["ts"], label) for label in _command_issues(cmd)]
-                views += [f"#{n}" for n in _GH_VIEW.findall(cmd)]
+                views += [f"#{n}" for seg in _own_segments(cmd) for n in _GH_VIEW.findall(seg)]
         if not marks and views:
             counts = Counter(views)
             top = max(counts.values())
             marks = [(recs[0]["ts"], next(v for v in views if counts[v] == top))]
+            fallback.add(session)
         if marks:
             index[session] = marks
-    return index
+    return index, fallback
 
 
 def issue_of(index: dict, session, ts: datetime) -> str:
@@ -237,9 +264,10 @@ def issue_of(index: dict, session, ts: datetime) -> str:
 
 def collect_issues(dirs, branch=None, since=None, until=None) -> dict:
     """Aggregat {'#N' | 'nicht zuordenbar': Counter(msgs, input, cache_create,
-    cache_read, output, sessions)}. Marken gelten unabhaengig von den Filtern."""
+    cache_read, output, sessions, fallback)}; fallback = Neu-Tokens aus Sitzungen, die
+    per `gh issue view` zugeordnet wurden (#745). Marken gelten unabhaengig von den Filtern."""
     records = load([Path(d) for d in dirs])
-    index = issue_index(records)
+    index, fallback = _issue_index_full(records)
     parent_branch = {}
     for rec in records:
         if rec["actor"] == "main" and rec["branch"]:
@@ -255,6 +283,7 @@ def collect_issues(dirs, branch=None, since=None, until=None) -> dict:
         c["msgs"] += 1
         for k in _USAGE:
             c[k] += rec[k]
+        c["fallback"] += _new(rec) if rec["session"] in fallback else 0
         seen[label].add(rec["session"])
     for label, sessions in seen.items():
         agg[label]["sessions"] = len(sessions)
@@ -274,18 +303,21 @@ def _issue_table(issues: dict, md: bool) -> list[str]:
                     key=lambda kv: (-_new(kv[1]), kv[0]))
     rows = [row(k, c) for k, c in ranked]
     rows.append(row(UNASSIGNED, issues.get(UNASSIGNED, Counter())))
+    share = ("Davon per Rückfall (gh issue view) zugeordnet: "
+             + _pct(sum(c["fallback"] for c in issues.values()), total_new))
     if md:
         out = ["\n## Je Issue\n", "| " + " | ".join(head) + " |", "|---" + "|---:" * 5 + "|"]
-        return out + ["| " + " | ".join(r) + " |" for r in rows]
+        return out + ["| " + " | ".join(r) + " |" for r in rows] + ["", share]
     widths = [max(len(r[i]) for r in rows + [head]) for i in range(len(head))]
     fmt = lambda r: "  ".join(v.ljust(widths[0]) if i == 0 else v.rjust(widths[i]) for i, v in enumerate(r))
-    return ["\nJe Issue", fmt(head)] + [fmt(r) for r in rows]
+    return ["\nJe Issue", fmt(head)] + [fmt(r) for r in rows] + [share]
 
 
 def _baseline(issues: dict, wanted: list[int], md: bool) -> list[str]:
     data = [(n, _new(issues[f"#{n}"])) for n in wanted if f"#{n}" in issues]
     missing = [f"#{n}" for n in wanted if f"#{n}" not in issues]
     out = ["\n## Basiswert (Neu-Tokens je Issue)\n" if md else "\nBasiswert (Neu-Tokens je Issue)",
+           "Hinweis: nur Sitzungen dieses Rechners; Cloud-Sitzungen fehlen.",
            f"Angefragte Issues: {len(wanted)}", f"Issues mit Messdaten: {len(data)}"]
     if data:
         values = sorted(v for _, v in data)
@@ -345,7 +377,7 @@ def report(agg: dict, md: bool, issues: dict | None = None, baseline: list[int] 
 
 def _parse_baseline(value: str) -> list[int] | None:
     parts = [p.strip().lstrip("#") for p in value.split(",") if p.strip()]
-    if not parts or not all(p.isdigit() for p in parts):
+    if not parts or not all(p.isascii() and p.isdigit() for p in parts):
         return None
     return list(dict.fromkeys(int(p) for p in parts))
 
