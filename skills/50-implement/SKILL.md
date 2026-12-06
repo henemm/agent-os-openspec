@@ -41,17 +41,10 @@ $WF status
 
 ### Step 0: Workflow-State auflösen (ZUERST — vor allem anderen)
 
-**Wurde dieser Befehl mit einer Issue-Nummer aufgerufen** (z. B. `/50-implement #42` — typisch nach einem `/clear`)? Dann löse den Workflow-Namen von der Platte auf:
+**Wurde dieser Befehl mit einer Issue-Nummer aufgerufen** (z. B. `/50-implement #42` — typisch nach einem `/clear`)? Dann aktiviere ihn von der Platte (ein reines `export` reicht NICHT):
 
 ```bash
-$WF find 42   # die übergebene Nummer
-```
-
-**PFLICHT direkt danach** — Workflow wirklich aktivieren (ein reines `export` reicht NICHT):
-
-```bash
-$WF switch <NAME-aus-obigem-Output>
-$WF status
+$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 **Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht** (Phase, Spec, offene Punkte). Ohne Issue-Argument reicht `workflow.py status`.
@@ -361,7 +354,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /50-implement · agent-os-openspec 4.36.0
+⚙ /50-implement · agent-os-openspec 4.37.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

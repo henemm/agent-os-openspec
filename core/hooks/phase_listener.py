@@ -362,6 +362,12 @@ def _save_workflow(data: dict, path: Path) -> None:
         herdr_bridge.report_workflow(data)
     except Exception:
         pass
+    try:  # #739: Uebergabe-Datei nachziehen (fail-open, Warnung auf stderr)
+        import handoff_file
+        handoff_file.write_handoff(data)
+    except BaseException as exc:  # noqa: BLE001 - die Freigabe scheitert nie daran
+        print(f"WARNUNG: Übergabe-Datei nicht geschrieben ({type(exc).__name__}).",
+              file=sys.stderr)
 
 
 def _finish_unsafe(exc: Exception, message: str, stop: list, cont: list) -> None:

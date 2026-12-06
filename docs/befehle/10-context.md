@@ -15,7 +15,7 @@ Before analysing, gather ALL relevant context. This prevents:
 
 **PFLICHT direkt danach** — Workflow wirklich aktivieren (nicht nur die Zeile oben lesen). Ein reines `export OPENSPEC_ACTIVE_WORKFLOW=...` reicht NICHT: Shell-State überlebt keinen Bash-Tool-Aufruf, und in Worktree-Sessions ignoriert `resolve_active_workflow()` die Env-Var ohnehin (Issue #58).
 
-Das `status`-Kommando ist der eigentliche Wiedereinstiegs-Check: Es zeigt die Quelle (`[file]`) und bestätigt Phase/Spec. **Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht** — und überspringe dann Schritt 1: ein gefundener Workflow wird NICHT neu gestartet.
+Das `status`-Kommando ist der eigentliche Wiedereinstiegs-Check: Es zeigt die Quelle (`[file]`) und bestätigt Phase/Spec. `workflow.py resume <N>` (#739) fasst `find`, `switch` und `status` zusammen und gibt die Übergabe-Datei aus. **Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht** — und überspringe dann Schritt 1: ein gefundener Workflow wird NICHT neu gestartet.
 
 Meldet der Block `KEIN laufender Workflow`, sag das und frage, ob ein neuer Workflow zu dieser Nummer starten soll. **Ohne Argument** geht es direkt bei Schritt 1 weiter.
 
@@ -88,6 +88,6 @@ Bei `AUTONOMY=auto` und ohne `/clear` in derselben Session: Rufe den Skill `20-a
 
 ## Kontext-Haushalt beim Selbstaufruf
 
-Herleitung der Schwelle (gilt für die Befehle 10 bis 50): `CONTEXT_THRESHOLD` ist die wirksame Schwelle aus `context_budget`, also Grundkontext der Sitzung + `growth_tokens`, mindestens `clear_threshold_tokens` (Default 100.000 Token, #557). `CONTEXT_STOP=on` gibt es nur im Modus manual (#662). `CONTEXT_HANDOFF=on` (#696) meldet im Auto-Modus unter Herdr, dass die eigene Messung über der Schwelle liegt; dann übergibt `workflow.py handoff --same --start` den Workflow an eine frische Sitzung im selben Worktree.
+Herleitung der Schwelle (gilt für die Befehle 10 bis 50): `CONTEXT_THRESHOLD` ist die wirksame Schwelle aus `context_budget`, also Grundkontext der Sitzung + `growth_tokens`, mindestens `clear_threshold_tokens` (Default 100.000 Token, #557). `CONTEXT_STOP=on` gibt es nur im Modus manual (#662). `CONTEXT_HANDOFF=on` (#696) meldet im Auto-Modus unter Herdr, dass die eigene Messung über der Schwelle liegt; dann übergibt `workflow.py handoff --same --start` den Workflow an eine frische Sitzung im selben Worktree. Seit #739 kommt `on` an jeder Phasengrenze auch unter der Schwelle, sobald der Verlauf seit Sitzungsstart um `autonomy.handoff_min_growth_tokens` (Default 20000) gewachsen ist; `autonomy.handoff_each_phase: false` stellt das alte Verhalten her. Die frische Sitzung liest die Übergabe-Datei (`.claude/workflows/_handoff/<workflow>.md`, `workflow.py resume`) statt des Verlaufs; im Modus manual nennt der Kontext-Hinweis sie vor `/clear`.
 
 Ein Schritt mit 200k Token Kontext kostet etwa das Fünffache eines Schritts mit 40k. Bei `CONTEXT_STOP=off` (auch mit `CONTEXT_REASON=AUTO_NO_CLEAR`: Auto-Modus, niemand tippt `/clear`, Nachschlagen an Teilagenten abgeben, Claude Code komprimiert automatisch) oder `CONTEXT_TOKENS=unknown`: Kette unverändert selbst fortsetzen (#658).

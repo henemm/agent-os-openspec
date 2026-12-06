@@ -32,9 +32,7 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 **Aufruf als `/82-test #<N>`?** Zuerst Workflow auflösen und aktivieren:
 
 ```bash
-$WF find 42   # die übergebene Nummer
-$WF switch <NAME-aus-obigem-Output>
-$WF status
+$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 **Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht**; `affected_files` und `test_files` gehören in den Auftrag. Ohne Argument laufen die Tests des aktuellen Projekts.
@@ -61,7 +59,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /82-test · agent-os-openspec 4.36.0
+⚙ /82-test · agent-os-openspec 4.37.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

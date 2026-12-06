@@ -11,9 +11,7 @@ Normalerweise ist das Argument ein **Thema** (`/83-user-story Kalender-Integrati
 **Nur eine Nummer** (`/83-user-story #1761`)? Laufenden Workflow auflösen und aktivieren:
 
 ```bash
-python3 .claude/hooks/workflow.py find 42   # die übergebene Nummer
-python3 .claude/hooks/workflow.py switch <NAME-aus-obigem-Output>
-python3 .claude/hooks/workflow.py status
+python3 .claude/hooks/workflow.py resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 **Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht**, und frage, für welches Feature die Story gesucht ist. Findet der Block nichts, behandle das Argument als Thema.

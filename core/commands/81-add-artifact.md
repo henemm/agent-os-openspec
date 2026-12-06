@@ -9,9 +9,7 @@ Hintergrund (Begründungen, Sonderfälle): `docs/befehle/81-add-artifact.md` im 
 **Aufruf als `/81-add-artifact #<N>`?** Zuerst Workflow auflösen und aktivieren — das Artefakt landet im State des AKTIVEN Workflows:
 
 ```bash
-python3 .claude/hooks/workflow.py find 42   # die übergebene Nummer
-python3 .claude/hooks/workflow.py switch <NAME-aus-obigem-Output>
-python3 .claude/hooks/workflow.py status
+python3 .claude/hooks/workflow.py resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 **Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht** — die Phase bestimmt die Artefakt-Phase. Ohne Argument gilt der aktive Workflow.

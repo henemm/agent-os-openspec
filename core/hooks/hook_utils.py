@@ -2976,7 +2976,9 @@ def context_cut_note(tokens: int, threshold: int, autark: bool = False,
         "Bring den laufenden Block zu Ende (Spec "
         "fertig, PR angelegt, Phasenwechsel), sichere den Stand auf der Platte "
         "(Workflow-State, Commit oder Issue-Kommentar) und beende den Turn mit "
-        "Checkpoint-Block und Du-Zeile, damit `/clear` gefahrlos ist. Den "
+        "Checkpoint-Block und Du-Zeile, damit `/clear` gefahrlos ist; die "
+        "Übergabe-Datei (`.claude/workflows/_handoff/<workflow>.md`) trägt den Stand "
+        "in die nächste Sitzung. Den "
         "naechsten Skill NICHT selbst aufrufen (`workflow.py context` -> "
         "CONTEXT_STOP=on). Bis dahin: "
     ) + _CONTEXT_SAVING_HINT
@@ -3262,7 +3264,11 @@ def _normalize_handoff(raw) -> "dict | None":
     issue, mode, at = raw.get("issue"), raw.get("mode"), raw.get("at")
     if type(issue) is not int or issue <= 0 or mode not in HANDOFF_MODES:
         return None
-    return {"issue": issue, "mode": mode, "at": at if isinstance(at, str) else ""}
+    out = {"issue": issue, "mode": mode, "at": at if isinstance(at, str) else ""}
+    pane = raw.get("pane")
+    if isinstance(pane, str) and pane.strip():  # #716: Pane der Absenderin (optional)
+        out["pane"] = pane.strip()
+    return out
 
 
 def read_auftrag(root=None, config: "dict | None" = None) -> "dict | None":

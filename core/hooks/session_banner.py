@@ -506,6 +506,26 @@ def auftrag_context(project: Path) -> str:
         return ""
 
 
+def handoff_context() -> str:
+    """Inhalt der Uebergabe-Datei des aktiven Workflows (#739, hart gekuerzt), sonst "".
+
+    Nur fuer Claude (`additionalContext`): Wiedereinstieg ohne Verlauf. Wirft nie.
+    """
+    try:
+        if str(_HOOK_DIR) not in sys.path:
+            sys.path.insert(0, str(_HOOK_DIR))
+        import handoff_file
+        import hook_utils
+        name = hook_utils.get_active_workflow_name()
+        text = handoff_file.read_handoff(name, max_bytes=4000) if name else None
+        if not text:
+            return ""
+        return (f"Übergabe-Datei des aktiven Workflows `{name}` "
+                f"({handoff_file.handoff_path(name)}), lies sie zuerst:\n{text.rstrip()}")
+    except Exception:
+        return ""
+
+
 _CLOUD_REF_RE = re.compile(r"^agent-os-openspec--v([0-9]+\.[0-9]+\.[0-9]+)$")
 
 
@@ -567,6 +587,9 @@ def build_output(root: Path, project: Path, cwd: "Path | None" = None,
     sentence = auftrag_context(project)  # #551: bei jeder Quelle, auch clear/compact
     if sentence:
         context.append(sentence)
+    handoff = handoff_context()  # #739: bei jeder Quelle, auch clear/compact
+    if handoff:
+        context.append(handoff)
     output: dict = {"systemMessage": "\n".join(lines)}
     if context:
         output["hookSpecificOutput"] = {"hookEventName": "SessionStart",

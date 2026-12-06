@@ -454,6 +454,8 @@ plugin_refresh:
 # ~/.claude/settings.json; ein Projekteintrag `mode: manual|auto` hat Vorrang.
 autonomy:
   # mode: manual   # manual|auto; weglassen = Benutzer-Schalter entscheidet
+  # handoff_each_phase: true            # #739: nur `false` = alte Kontext-Schwelle
+  # handoff_min_growth_tokens: 20000    # #739: Mindest-Verlauf fuer frische Sitzung
 
 # Abdeckungspruefung des Adversary-Nachweises (Issue #259)
 # Commit-Gate und Phase 8 verlangen, dass das Dialog-Protokoll jede Code-Datei

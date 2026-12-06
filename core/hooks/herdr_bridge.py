@@ -852,7 +852,11 @@ def _pp_spawn_watcher(binary: str, args, active: str, version: str) -> None:
 HANDOFF_ENV = "OPENSPEC_HANDOFF_PREV_PANE"
 
 
-def start_session(prompt: str, cwd, label=None, workspace=False) -> "tuple[bool, str]":
+SS_VERIFY_DELAY_S = 0.3  # kurze Nachpruefung nach `pane run` (#719-1)
+
+
+def start_session(prompt: str, cwd, label=None, workspace=False,
+                  info: "dict | None" = None) -> "tuple[bool, str]":
     """Neue Claude-Sitzung starten: eigener Arbeitsbereich (#743), Tab (#694), Split (#667).
 
     Mit `workspace=True` zuerst `workspace create --cwd <cwd> --label <label> --env
@@ -862,6 +866,9 @@ def start_session(prompt: str, cwd, label=None, workspace=False) -> "tuple[bool,
     --direction right --cwd <cwd> --no-focus --env ...`. Danach `pane run <neues Pane>
     "exec claude <prompt>"`; scheitert das im neuen Arbeitsbereich bzw. Tab, wird er
     geschlossen. Nie das eigene Pane bzw. den eigenen Arbeitsbereich als Ziel. Wirft nie.
+    #719-1: erst wenn die neue Pane nach dem Start per `pane get <neu>` (Exit 0) noch
+    existiert, gilt der Start als gelungen; sonst (False, Grund). Bei Erfolg steht die
+    neue Pane in `info["pane"]` (optionales Ausgabe-Dict).
     Rueckgabe (ok, Grund); Log-Zeile.
     """
     try:
@@ -878,15 +885,19 @@ def start_session(prompt: str, cwd, label=None, workspace=False) -> "tuple[bool,
         if workspace:
             created = _ss_workspace(binary, pane, cwd, label, env_arg)
             if created is not None:
-                return _ss_run_workspace(binary, created, command)
+                ok, reason = _ss_run_workspace(binary, created, command)
+                return _ss_verified(binary, created[1], ok, reason, info,
+                                    ["workspace", "close", created[0]])
         tab = _ss_tab(binary, pane, cwd, label, env_arg)
         if tab is not None:
             tab_id, new = tab
             run = _pp_call(binary, ["pane", "run", new, command], 5)
-            if run is not None and run.returncode == 0:
-                return _ss_done(True, f"Sitzung in {new} (Tab {tab_id}) gestartet")
-            code = "Zeitlimit/Fehler" if run is None else f"Exit {run.returncode}"
             closer = ["tab", "close", tab_id] if tab_id else ["pane", "close", new]
+            if run is not None and run.returncode == 0:
+                return _ss_verified(binary, new, True,
+                                    f"Sitzung in {new} (Tab {tab_id}) gestartet", info, closer,
+                                    log=True)
+            code = "Zeitlimit/Fehler" if run is None else f"Exit {run.returncode}"
             _pp_quick(binary, closer, 3)
             return _ss_done(False, f"pane run {code}, neuer Tab geschlossen")
         new, reason = _ss_split(binary, pane, cwd, env_arg)
@@ -896,9 +907,31 @@ def start_session(prompt: str, cwd, label=None, workspace=False) -> "tuple[bool,
         if run is None or run.returncode != 0:
             code = "Zeitlimit/Fehler" if run is None else f"Exit {run.returncode}"
             return _ss_done(False, f"pane run {code}")
-        return _ss_done(True, f"Sitzung in {new} gestartet (Split)")
+        return _ss_verified(binary, new, True, f"Sitzung in {new} gestartet (Split)", info,
+                            ["pane", "close", new], log=True)
     except Exception as exc:
         return _ss_done(False, f"Fehler {type(exc).__name__}")
+
+
+def _ss_verified(binary: str, new: str, ok: bool, reason: str, info, closer,
+                 log: bool = False) -> "tuple":
+    """Nachpruefung nach dem Start (#719-1): `pane get <neu>` mit Exit 0 = vorhanden.
+
+    `ok` False wird durchgereicht (Log schon geschrieben). Fehlt die Pane, wird der
+    neue Eintrag (Arbeitsbereich, Tab bzw. Pane) vorsorglich geschlossen und der
+    Start gilt als gescheitert.
+    """
+    if not ok:
+        return ok, reason
+    if SS_VERIFY_DELAY_S > 0:
+        time.sleep(SS_VERIFY_DELAY_S)
+    res = _pp_quick(binary, ["pane", "get", new], 5)
+    if res is None or res[0] != 0:
+        _pp_quick(binary, closer, 3)
+        return _ss_done(False, f"neue Pane {new} nach dem Start nicht auffindbar")
+    if isinstance(info, dict):
+        info["pane"] = new
+    return _ss_done(ok, reason) if log else (ok, reason)
 
 
 def _ss_workspace(binary: str, pane: str, cwd, label, env_arg: str) -> "tuple | None":
@@ -1247,16 +1280,41 @@ def last_end_mark(text) -> "str | None":
 
 
 def _hc_handed_over(binary: str, prev: str) -> bool:
-    """True nur, wenn der Bildschirm der Vorgaengerin zuletzt ⏳ zeigt."""
+    """True, wenn der Bildschirm der Vorgaengerin zuletzt ⏳ zeigt oder (#716) ✅ und ein
+    Uebergabe-Vermerk ihre Pane belegt (`_hc_marker_for`). Nie bei ❗ oder ‼."""
     res = _pp_quick(binary, ["pane", "read", prev, "--source", "recent-unwrapped"], 5)
     if res is None or res[0] != 0:
         _pp_log(f"handoff-cleanup: {prev} nicht lesbar, nichts geschlossen")
         return False
     mark = last_end_mark(res[1])
-    if mark != "⏳":
-        _pp_log(f"handoff-cleanup: {prev} letzte Marke {mark!r}, nichts geschlossen")
+    if mark == "⏳" or (mark == "✅" and _hc_marker_for(prev)):
+        return True
+    _pp_log(f"handoff-cleanup: {prev} letzte Marke {mark!r}, nichts geschlossen")
+    return False
+
+
+def _hc_marker_for(prev: str) -> bool:
+    """Belegt ein Uebergabe-Vermerk die Pane `prev`? (#716) Workflow-States
+    (`handoff_same.pane`, `handed_over_panes`) und Auftraege (`handoff.pane`). Wirft nie."""
+    try:
+        _hooks_on_path()
+        import hook_utils
+        claude = Path(hook_utils.find_project_root()) / ".claude"
+        for path in sorted((claude / "workflows").glob("*.json")):
+            data = None if path.is_symlink() else _read_json_object(path)
+            note = (data or {}).get("handoff_same")
+            panes = (data or {}).get("handed_over_panes")
+            if ((isinstance(note, dict) and note.get("pane") == prev)
+                    or (isinstance(panes, list) and prev in panes)):
+                return True
+        for path in [claude / "auftrag.json"] + sorted((claude / "auftrag").glob("*.json")):
+            data = None if path.is_symlink() else _read_json_object(path)
+            mark = (data or {}).get("handoff")
+            if isinstance(mark, dict) and mark.get("pane") == prev:
+                return True
+    except Exception:
         return False
-    return True
+    return False
 
 
 def _hc_close(binary: str, prev: str, me: str) -> None:

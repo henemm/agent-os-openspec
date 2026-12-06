@@ -25,9 +25,7 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 **Aufruf mit Issue-Nummer** (z. B. `/30-write-spec #42`, typisch nach `/clear`)? Workflow explizit aktivieren (`export` reicht NICHT):
 
 ```bash
-$WF find 42   # die übergebene Nummer
-$WF switch <NAME-aus-obigem-Output>
-$WF status
+$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht. **Ohne Issue-Argument:** `workflow.py status` reicht.
@@ -134,7 +132,7 @@ $WF auto-approve
 Meine Einschätzung: [nur bei Widerspruch zu einer Anmerkung — sonst weglassen]
 
 ❗ Du: `approved` — Freigabe der Spec, danach beginnt die Umsetzung
-⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.36.0
+⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.37.0
 
 ---
 
