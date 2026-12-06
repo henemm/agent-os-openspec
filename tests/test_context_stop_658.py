@@ -377,17 +377,19 @@ CHAIN = [("10-context", "20-analyse"), ("20-analyse", "30-write-spec"),
 
 @pytest.mark.parametrize("name,follow", CHAIN)
 def test_phase_commands_read_context_stop(name, follow):
+    """#740 (Regel c): der CONTEXT_STOP-Absatz ist Code geworden. `workflow.py chain <follow>`
+    liest `context` und meldet `CHAIN=stop` bei CONTEXT_STOP=on (Modus manual, Schwelle
+    Default 100.000 Token, tests/test_chain_740.py); der Befehl beendet dann den Turn mit
+    der ❗Du-Zeile `/<follow> #<N>` statt den Skill selbst aufzurufen."""
     for path in (COMMANDS / f"{name}.md", SKILLS / name / "SKILL.md"):
         text = path.read_text(encoding="utf-8")
         paras = [p for p in text.split("\n\n")
-                 if re.search(r"(?:workflow\.py|\$WF) context`", p) and "Kontext-Haushalt" in p]
+                 if re.search(rf"(?:workflow\.py|\$WF) chain {re.escape(follow)}\b", p)]
         assert len(paras) == 1, (path, len(paras))
         para = paras[0]
-        assert "CONTEXT_STOP=on" in para, (path, para)
-        assert "CONTEXT_STOP=off" in para, (path, para)
-        assert f"`{follow}` NICHT selbst aufrufen" in para, (path, para)
-        assert f"❗Du-Zeile `/{follow} #<N>`" in para, (path, para)
-        assert "Default 100.000 Token" in para, (path, para)
-        # Halt-Ausloeser ist CONTEXT_STOP=on, nicht mehr CONTEXT_CUT=on
-        assert "Bei `CONTEXT_CUT=on`" not in para, (path, para)
-        assert para.index("CONTEXT_STOP=on") < para.index("NICHT selbst aufrufen"), (path, para)
+        assert "`stop`" in para, (path, para)
+        assert f"❗ Du: `/{follow} #<N>`" in para, (path, para)
+        assert f"Skill `{follow}`" in para, (path, para)
+        # Halt-Ausloeser ist nicht mehr CONTEXT_CUT=on (und kein Prosa-Schwellwert mehr)
+        assert "CONTEXT_CUT=on" not in para, (path, para)
+        assert para.index("`stop`") > para.index("chain"), (path, para)

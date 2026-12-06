@@ -68,15 +68,17 @@ def _texts(name: str):
 
 @pytest.mark.parametrize("name", CHAIN)
 def test_chain_commands_without_autoclear(name):
-    """#662 ersetzt test_chain_commands_check_autoclear: keine `autoclear`-Pruefung mehr;
-    der Halt an der Kontext-Schwelle (`NICHT selbst`, ❗Du-Zeile) bleibt."""
+    """#662 ersetzt test_chain_commands_check_autoclear: keine `autoclear`-Pruefung mehr.
+    #740 (Regel c): der Halt an der Kontext-Schwelle steht nicht mehr als Prosa-Gerüst
+    (`NICHT selbst`, ❗Du-Zeile) im Befehl, sondern kommt als `CHAIN=stop` aus
+    `workflow.py chain`; der Befehl nennt dafür die ❗Du-Zeile mit dem Folge-Befehl."""
     for path in _texts(name):
         text = path.read_text(encoding="utf-8")
         # Quelle: `workflow.py autoclear`; generierte Skills schreiben `$WF autoclear`
         assert not re.findall(r"(?:workflow\.py|\$WF) autoclear", text), path
         assert "AUTO_CLEAR" not in text, path
-        assert "NICHT selbst" in text, path
-        assert "❗Du-Zeile" in text, path
+        assert re.search(r"(?:workflow\.py|\$WF) chain \d\d-", text), path
+        assert "`stop`" in text and "❗ Du: `/" in text, path
 
 
 def test_skills_in_sync():

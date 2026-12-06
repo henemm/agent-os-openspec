@@ -215,3 +215,48 @@ Nach der Freigabe kannst du dem User zusätzlich den Kontext-Reset anbieten:
   Zusammenfassung davor oder danach. Abweichungen vom Ticket benennt der po-briefer
   unter *Kritische Anmerkungen*. Widersprichst du einer Anmerkung: eine
   "Meine Einschätzung"-Zeile je Anmerkung, max. 3 — kein eigener Block.
+
+## Sonderfälle: Fast Track, Step 3 und 3b (Wortlaut vor #740)
+
+Ausgelagert mit #740; der Befehl nennt die Schritte mit allen Aufrufen in Kurzform.
+
+### Fast Track (workflow_type == feature-fast)
+
+Bei `workflow_type: feature-fast` **kein Sonnet-Agent, kein Haiku-Validator**: Mini-Spec im Hauptkontext nach
+`docs/specs/fast/[name].md` (Vorlage: `docs/befehle/00-intake.md`, Abschnitt „Mini-Spec (Fast Track)“),
+`workflow.py set-field spec_file "docs/specs/fast/[name].md"`, Freigabe ("approved") abwarten, dann `/50-implement`.
+**Kein PO-Briefing**, außer bei `po_briefing_gate.skip_fast_track: false` oder Auto-Modus (dann Step 3b).
+
+### Step 3: Spec validieren (spec-validator/Haiku)
+
+Im Vordergrund (`run_in_background: false`, #83); bei INVALID Fehler beheben und erneut validieren bis VALID:
+
+```
+Agent(subagent_type="spec-validator", description="Spec validieren", run_in_background=false, prompt="
+  Validiere die Spec: docs/specs/[category]/[entity].md — Output: VALID oder INVALID mit Details.")
+```
+
+### Step 3b: PO-Briefing erstellen (po-briefer/Sonnet) — PFLICHT vor der Freigabe
+
+Ein **unabhängiger** Briefer prüft die Spec gegen die Ursprungsanfrage:
+
+```
+Agent(subagent_type="po-briefer", description="PO-Briefing schreiben", run_in_background=true, prompt="
+  Spec: docs/specs/[category]/[entity].md
+  Ursprungsanfrage: Issue #[N]: [Titel + Text] (ersatzweise docs/context/[workflow].md)
+  Workflow: [workflow-name]. Folge dem po-briefer Protokoll. Schreibe docs/briefings/[workflow-name].md.")
+```
+
+Danach registrieren (sonst blockiert das Gate die Freigabe):
+
+```bash
+python3 .claude/hooks/workflow.py set-briefing docs/briefings/[workflow-name].md
+```
+
+**Änderst du die Spec danach noch, wird das Briefing ungültig** — Step 3b wiederholen; nach einem Rücksprung ebenso (#647).
+
+### Step 1: Autarker Auftrag (#622)
+
+**Autarker Auftrag (#622):** Bei `AUTARK=on` (`workflow.py queue`) keine Spec-Schritte einplanen, die eine
+menschliche Sperre (override) brauchen, wenn Standardwerte oder ein anderer Weg genügen; keine Änderungen an der
+wirksamen Gate-Config (nur `next_suggestion` und `time_estimate` per Edit ohne override). Hinweis an den spec-writer weiterreichen.

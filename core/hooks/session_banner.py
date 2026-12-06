@@ -610,6 +610,12 @@ def main() -> None:
                           _payload_str(payload, "source"))
     if output:
         print(json.dumps(output, ensure_ascii=False))
+    if _payload_str(payload, "source") in ("clear", "compact", "resume"):
+        try:  # #740: Entprell-Marker der Sitzung loeschen -> naechster Prompt mit vollen Regeln
+            import workflow
+            workflow.reset_status_note_marker(_payload_str(payload, "session_id"))
+        except Exception:
+            pass
     try:  # #466: Herdr-Sidebar nach startup/resume/clear/compact wiederherstellen
         import herdr_bridge
         herdr_bridge.report_active()

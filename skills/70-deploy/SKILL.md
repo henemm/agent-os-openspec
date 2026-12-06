@@ -5,7 +5,7 @@ disable-model-invocation: false
 
 # Deploy
 
-Bringt `main` live — mit **genau dem Ablauf des Projekts** (`deploy:`: `command`, `verify`, `rollback`).
+Bringt `main` live — **genau mit dem Ablauf des Projekts** (`deploy:`).
 
 Hintergrund (Begründungen, Sonderfälle): `docs/befehle/70-deploy.md` im Plugin-Ordner — nur bei Bedarf lesen.
 
@@ -20,15 +20,9 @@ WF="python3 ${_H}/workflow.py"
 _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scripts"
 ```
 
-## Wiedereinstieg via Issue-Nummer (nach `/clear`)
+## Wiedereinstieg (`/70-deploy #<N>`, nach `/clear`)
 
-**Aufruf als `/70-deploy #<N>`?** Zuerst Workflow auflösen und aktivieren:
-
-```bash
-$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
-```
-
-**Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht**; vor `phase8_complete` erst den offenen Pflicht-Schritt nennen.
+`$WF resume 42`, Stand in 2 Sätzen; vor `phase8_complete` den offenen Pflicht-Schritt nennen.
 
 ## Step 0: Selbstaufruf nur bei deploy.autonomous (#707)
 
@@ -37,69 +31,39 @@ Selbst aufgerufen (nicht vom PO getippt)? `$WF deploy-config`: nur bei
 
 ## Step 1: Vorabprüfungen
 
-```bash
-git status --porcelain
-git fetch origin main
-git log HEAD..origin/main --oneline
-```
-
-**STOPP** bei nicht committeten Änderungen, Stand hinter `origin/main` oder roten Tests.
+`git status --porcelain`, `git fetch origin main`, `git log HEAD..origin/main --oneline`. **STOPP** bei offenen Änderungen, Stand hinter `origin/main` oder roten Tests.
 
 ## Step 2: Deploy-Ablauf lesen
 
-```bash
-$WF deploy-config
-```
-
-**`DEPLOY_CONFIGURED=no`:** nichts deployen, nichts raten. Vorschlag aus `CLAUDE.md`/`docs/`/`deploy*.sh` suchen, dann den PO fragen: Wie kommt der Stand live (`command`)? Woran sieht man es (`verify`)? Wie geht es zurück (`rollback`)? Bestätigtes in `openspec.yaml` unter `deploy:` eintragen, committen, neu bei Step 1. Ohne Antwort Ende.
+`$WF deploy-config`. **`DEPLOY_CONFIGURED=no`:** nichts deployen, nichts raten; PO fragen (`command`, `verify`, `rollback`; Vorgehen im Hintergrund), Bestätigtes in `openspec.yaml` unter `deploy:`, neu bei Step 1.
 
 ## Step 3: Deploy ausführen
 
-Ohne Workflow/Issue-Nummer alle `deploy-status`-Aufrufe überspringen.
-
-```bash
-$WF deploy-status running <N>
-```
-
-`command`-Zeilen **wörtlich, in Reihenfolge** ausführen. Bricht einer ab: `$WF deploy-status failed <N> --note "<Grund>"`, STOPP, Meldung an den PO.
+Ohne Issue-Nummer `deploy-status` überspringen. `workflow.py deploy-status running <N>`, dann `command`-Zeilen **wörtlich, in Reihenfolge**. Abbruch: `workflow.py deploy-status failed <N> --note "<Grund>"`, STOPP, Meldung an den PO.
 
 ## Step 4: Nachprüfung
 
-`verify`-Zeilen ausführen; erst bei Erfolg:
-
-```bash
-$WF deploy-status done <N>
-```
-
-Scheitert sie (#561):
+`verify`-Zeilen ausführen; erst bei Erfolg `workflow.py deploy-status done <N>`. Scheitert sie (#561):
 
 **a) Technischer Fehlschlag:** `deploy-status failed <N> --note "<Grund>"`, `rollback`-Zeilen dem PO **vorschlagen**.
 
-**b) Fachlicher Befund** (AC live nicht erfüllt) = **BROKEN-Pfad**:
-
-```bash
-$WF deploy-status failed <N> --note "<AC-N verletzt: Befund>"
-$WF phase phase6_implement
-```
-
-Dann `/50-implement`, eine Adversary-Runde aus demselben Kontingent, `/60-validate`, ausliefern, `/70-deploy`. **Kein Korrektur-PR, kein Developer-Agent am Workflow vorbei.** Schon archiviert: neuer Workflow mit derselben Issue-Nummer (`/00-intake #<N>`).
+**b) Fachlicher Befund** (AC live nicht erfüllt) = **BROKEN-Pfad**: `workflow.py deploy-status failed <N> --note "<AC-N verletzt: Befund>"`, `workflow.py phase phase6_implement`, dann `/50-implement`, eine Adversary-Runde aus demselben Kontingent, `/60-validate`, ausliefern, `/70-deploy`. **Kein Korrektur-PR, kein Developer-Agent am Workflow vorbei.** Schon archiviert: neuer Workflow mit derselben Issue-Nummer (`/00-intake #<N>`).
 
 ## Haupt-Ordner nachziehen
 
-Neue Claude-Session im Haupt-Ordner: `python3 ${_H}/session_singleton_guard.py sync-main`
+Neue Session im Haupt-Ordner: `python3 ${_H}/session_singleton_guard.py sync-main`
 
 ## Abschluss: Endzustand melden (Pflicht, #550)
 
-Jeden Lauf beenden mit `$WF endstate <N>` (ohne Nummer `workflow.py endstate <name>`) und den Wert hinter `FOOTER=` **wörtlich** als letzte Zeile ausgeben.
+`$WF endstate <N>` (ohne Nummer `workflow.py endstate <name>`), Wert hinter `FOOTER=` **wörtlich** als letzte Zeile.
 
 Kette bei offenem Auftrag (#551): nur wenn `FOOTER=` „aus deinem Auftrag“ enthält; `M` = Nummer darin (`NEXT=M` aus `workflow.py queue`).
-Bei `ENDSTATE=waiting`: #M an frische Sitzung übergeben, `$WF handoff`, dann je nach `HANDOFF=`:
-Steht `HANDOFF_DONE=` da (#668): ⏳-Zeile, Turn beenden, keine weitere Sitzung starten.
+Bei `ENDSTATE=waiting`: `$WF handoff`; steht `HANDOFF_DONE=` da (#668): ⏳-Zeile, Turn beenden, keine weitere Sitzung starten. Sonst je nach `HANDOFF=`:
 - `cloud`: `create_session` (`prompt` = Text zwischen `PROMPT_BEGIN`/`PROMPT_END`, `source_url` = `REPO_URL` außer `none`), dann `workflow.py handoff --mark cloud`, Turn beenden; misslingt es, wie `inline`.
-- `herdr`: `workflow.py handoff --start`; `STARTED=yes`/`already` → Turn beenden, `no` → wie `inline`.
+- `herdr`: `workflow.py handoff --start` (Seitenleiste: Arbeitsbereich, sonst Tab); `STARTED=yes`/`already` → Turn beenden, `no` → wie `inline`.
 - `inline`/`none`: `/00-intake #M` selbst aufrufen.
 
-Bei `ENDSTATE=you` Zeile ausgeben und auf den PO warten.
+Bei `ENDSTATE=you` Zeile ausgeben, auf den PO warten.
 
 ## Versions-Marker (Pflicht)
 
@@ -107,7 +71,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /70-deploy · agent-os-openspec 4.37.0
+⚙ /70-deploy · agent-os-openspec 4.38.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

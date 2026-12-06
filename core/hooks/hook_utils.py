@@ -1033,6 +1033,9 @@ def get_user_message() -> str:
     """
     try:
         data = json.load(sys.stdin)
+        if isinstance(data, dict):  # #740: session_id fuer die status_note-Entprellung
+            _STDIN_PAYLOAD.clear()
+            _STDIN_PAYLOAD.update(data)
         adopt_payload_cwd(data)
         return data.get("prompt") or data.get("user_message", "")
     except (json.JSONDecodeError, Exception):

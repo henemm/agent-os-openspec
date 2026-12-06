@@ -80,8 +80,11 @@ def _end_of_negative_block(lines, name):
     test_clear_checkpoint_blocks.py — bewusst nicht importiert, damit beide
     Testdateien unabhaengig voneinander lauffaehig bleiben.
     """
-    heading = "### Ausgabe B: Negativ-Block (mindestens eine Vorbedingung verletzt)"
-    assert heading in lines, f"{name}: Ausgabe-B-Ueberschrift fehlt"
+    # #740 (Regel c): das Checkpoint-Gerüst mit Ausgabe-B-Block entfällt. Massgeblich
+    # ist jetzt das Ende des Zusammenfassungs-Blocks (zweites `---` nach
+    # `### Ausgabe: Zusammenfassung`); die Chaining-Anweisung steht danach.
+    heading = next((l for l in lines if l.startswith("### Ausgabe: Zusammenfassung")), None)
+    assert heading is not None, f"{name}: Zusammenfassungs-Ueberschrift fehlt"
     start = lines.index(heading)
     seps = 0
     idx = start + 1
@@ -91,7 +94,7 @@ def _end_of_negative_block(lines, name):
             if seps == 2:
                 return idx
         idx += 1
-    raise AssertionError(f"{name}: Ausgabe-B-Block ist nicht abgeschlossen")
+    raise AssertionError(f"{name}: Zusammenfassungs-Block ist nicht abgeschlossen")
 
 
 # --- AC-3: Uebergang 40-tdd-red -> 50-implement --------------------------------

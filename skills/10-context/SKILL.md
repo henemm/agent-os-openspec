@@ -5,8 +5,6 @@ disable-model-invocation: false
 
 # Phase 1: Context Generation
 
-You are starting **Phase 1 - Context Generation** for a new workflow.
-
 Hintergrund (Begründungen, Sonderfälle): `docs/befehle/10-context.md` im Plugin-Ordner — nur bei Bedarf lesen.
 
 ## Setup
@@ -22,103 +20,27 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 
 ## Wiedereinstieg (`/10-context #<N>`, nach `/clear`)
 
-Workflow explizit aktivieren (`export` reicht NICHT):
-
-```bash
-$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
-```
-
-Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht; Schritt 1 entfällt. `KEIN laufender Workflow`: fragen, ob neu starten.
+`$WF resume 42` (`export` reicht NICHT), Stand in 2 Sätzen; Schritt 1 entfällt. `KEIN laufender Workflow`: fragen, ob neu starten.
 
 ## Your Tasks
 
-### 1. Start or Resume Workflow
-
-```bash
-$WF start "[feature-name]" --issue <N>
-```
-
-`--issue <N>` nur mit bekannter Nummer. `start` registriert die Sitzung am Issue (#461); bricht er ab (andere Sitzung
-registriert), dem PO sagen, wer wo seit wann arbeitet; `--uebernehmen` nur, wenn die andere ruht (`workflow.py claim status`) oder der PO zustimmt.
-Bestehenden Workflow: `$WF switch "[feature-name]"`.
-
-### 2. Gather Context
-
-Betroffene Dateien, Specs in `docs/specs/`, ähnliche Lösungen, Dependencies, Dependents.
-
-**Kontext-Haushalt:** Nachschlagen an einen Explore-Teilagenten (Haiku); selbst nur mit Zeilenbereich (`sed -n 120,160p`) oder gezielter Suche lesen; Workflow-Aufrufe mit `workflow.py batch a -- b -- c` bündeln.
-
-### 3. Create Context Document
-
-`docs/context/[workflow-name].md`: Request Summary, Related Files, Existing Patterns, Dependencies, Existing Specs, Risks (Vorlage im Hintergrund).
-
-### 4. Update Workflow State
-
-Erst `context_file` eintragen, dann die Phase:
-
-```bash
-$WF set-field context_file docs/context/[workflow-name].md
-$WF phase phase2_analyse
-```
+1. **Start:** `$WF start "[feature-name]" --issue <N>` (`--issue` nur mit bekannter Nummer). Bricht `start` ab (andere Sitzung am Issue registriert, #461): dem PO sagen, wer wo seit wann arbeitet; `--uebernehmen` nur, wenn die andere ruht (`workflow.py claim status`) oder der PO zustimmt. Bestehend: `workflow.py switch "[feature-name]"`.
+2. **Gather Context:** betroffene Dateien, Specs in `docs/specs/`, ähnliche Lösungen, Dependencies. **Kontext-Haushalt:** Nachschlagen an einen Explore-Teilagenten (Haiku); selbst nur mit Zeilenbereich oder gezielter Suche lesen; `workflow.py batch a -- b -- c` bündelt Aufrufe.
+3. **Context-Dokument** `docs/context/[workflow-name].md` (Vorlage im Hintergrund).
+4. `$WF set-field context_file docs/context/[workflow-name].md`, dann `$WF phase phase2_analyse` (Kontrolle: `workflow.py status`).
 
 ## Next Step
 
-### Checkpoint prüfen (Anweisung an dich — nicht ausgeben)
-
-Prüfe der Reihe nach, bevor du unten etwas ausgibst:
-
-- Phase im Workflow-State geschrieben — `$WF status` bestätigt sie
-- Alle Ergebnisdateien dieser Phase liegen auf der Platte
-- Keine Erkenntnis, die für `/20-analyse` nötig und nirgends niedergeschrieben ist
-
-Sind alle Punkte erfüllt: Gib den Positiv-Block aus. Ist mindestens einer verletzt: Gib stattdessen den Negativ-Block aus und ersetze dessen Platzhalter durch den konkreten Sicherungsschritt.
-
-Weder diese Anweisung noch die `###`-Überschriften gehören in die Ausgabe — an den User geht ausschließlich der Text zwischen den `---`-Trennern, und zwar genau einmal, als letzter inhaltlicher Teil der Nachricht: keine Vorab- oder Kurzfassung davor, keine Wiederholung danach.
-
-### Ausgabe: Zusammenfassung (immer)
+### Ausgabe: Zusammenfassung (genau einmal, zuletzt)
 
 ---
 **Kontext gesammelt.**
 
-Was ich gefunden habe: [Kurz beschreiben was relevant ist — z.B. welche bestehenden Bereiche betroffen sind, ob ähnliche Lösungen schon existieren, was zu beachten ist — keine Dateinamen oder Technik]
+Was ich gefunden habe: [betroffene Bereiche, ähnliche Lösungen, Risiken — ohne Dateinamen oder Technik]
 
 ---
 
-### Ausgabe A: Positiv-Block (alle Vorbedingungen erfüllt)
-
----
-**Gesichert auf der Platte:**
-- `.claude/workflows/<name>.json` — Phase `phase2_analyse`, Verdict, Artefakt-Register
-- `docs/context/<workflow-name>.md` — gesammelter Kontext: relevante Dateien, bestehende Muster, Dependencies/Dependents, bekannte Risiken
-
-✅ **`/clear` ist jetzt gefahrlos** — alles oben Gelistete stellt der Folge-Befehl allein aus diesen Dateien wieder her. Im Gesprächsverlauf steht nichts, was verloren ginge.
-
-1. `/clear`
-2. `/20-analyse #<N>`
-
----
-
-### Ausgabe B: Negativ-Block (mindestens eine Vorbedingung verletzt)
-
----
-⚠️ **`/clear` jetzt NICHT** — Folgendes steht nur im Gesprächsverlauf:
-- <was fehlt> → sichern mit: <konkreter Befehl oder Schritt>
-
-Erst sichern, dann ist `/clear` gefahrlos.
-
----
-
-### Auto-Modus: Kette selbst fortsetzen (#472)
-
-```bash
-$WF autonomy
-```
-
-Bei `AUTONOMY=auto` ohne `/clear`: Rufe den Skill `20-analyse` jetzt sofort selbst auf, ohne auf den User zu warten; der Checkpoint-Block bleibt in der Ausgabe. Sonst auf den User warten.
-
-Vor dem Selbstaufruf zusätzlich `$WF context` ausführen (Kontext-Haushalt): Bei `CONTEXT_STOP=on` (über `CONTEXT_THRESHOLD`, Default 100.000 Token, nur Modus manual; Herleitung: docs/befehle/10-context.md) den Skill `20-analyse` NICHT selbst aufrufen, sondern die Antwort mit dem Checkpoint und der ❗Du-Zeile `/20-analyse #<N>` beenden — der Stand liegt auf der Platte, der PO tippt `/clear`. Bei `CONTEXT_STOP=off` oder `CONTEXT_TOKENS=unknown`: Kette unverändert selbst fortsetzen (#658).
-
-`CONTEXT_HANDOFF=on` (#696): `workflow.py handoff --same --start`; `STARTED=yes`/`already`: `20-analyse` nicht aufrufen, Turn mit Checkpoint und ⏳-Zeile sofort beenden; `STARTED=no`: weiter.
+**Phasenende:** `$WF chain 20-analyse` → `CHAIN=call` (`AUTONOMY=auto`): Rufe den Skill `20-analyse` jetzt sofort selbst auf; `wait`: auf den PO warten; `stop`: Turn mit Übergabe und ❗ Du: `/20-analyse #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
@@ -130,7 +52,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /10-context · agent-os-openspec 4.37.0
+⚙ /10-context · agent-os-openspec 4.38.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

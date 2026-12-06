@@ -129,3 +129,11 @@ Nur bei Feature-Workflows aus phase4/phase5. Der Beleg muss im Projekt liegen, `
 ❌ **Mock everything** → Not testing real behavior
 ❌ **Placeholder artifacts** → Hook will block implementation
 ❌ **Skip to implement** → TDD enforcement hook will block you
+
+## Checkliste und Common Mistakes (Wortlaut vor #740)
+
+Ausgelagert mit #740; der Befehl nennt nur noch die Kurzform.
+
+**Checkliste:** alle Anforderungen getestet und RED, echtes Artefakt mit Fehlerbeleg registriert, `mark-red` ausgeführt.
+
+❌ Grüne Tests (wertlos) · alles gemockt · Platzhalter-Artefakte oder Sprung zur Implementierung (Hook blockt)

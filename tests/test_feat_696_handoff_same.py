@@ -546,24 +546,20 @@ def test_phase_commands_describe_handoff_and_skills_in_sync():
     """AC-15: Befehlstexte 10-50 (+ Skills) verlangen bei CONTEXT_HANDOFF=on `handoff --same --start`,
     bei yes/already Antwort beenden, bei no Kette wie bisher; CONTEXT_STOP-Regel unveraendert;
     keine Drift."""
+    # #740 (Regel c): `handoff --same --start` bei CONTEXT_HANDOFF=on und die
+    # CONTEXT_STOP-Regel laufen in `workflow.py chain <follow>` (CHAIN=handoff bei
+    # STARTED=yes/already, sonst Kette wie bisher; tests/test_chain_740.py). Der Befehl
+    # hat genau einen Phasenende-Absatz: `handoff` -> Turn mit ⏳ beenden, `stop` -> ❗Du.
     for name, follow in CHAIN:
         for path in (COMMANDS_DIR / f"{name}.md", SKILLS_DIR / name / "SKILL.md"):
             text = path.read_text(encoding="utf-8")
-            paras = [p for p in text.split("\n\n") if "CONTEXT_HANDOFF=on" in p]
+            paras = [p for p in text.split("\n\n")
+                     if re.search(rf"(?:workflow\.py|\$WF) chain {re.escape(follow)}\b", p)]
             assert len(paras) == 1, (str(path), len(paras))
             para = paras[0]
-            assert "workflow.py handoff --same --start" in para, (str(path), para)
-            assert "STARTED=yes" in para and "already" in para, (str(path), para)
-            assert "STARTED=no" in para, (str(path), para)
+            assert "`handoff`" in para and "⏳" in para, (str(path), para)
             assert f"`{follow}`" in para, (str(path), para)
-            assert "⏳" in para, (str(path), para)
-            # CONTEXT_STOP-Regel (#658) unveraendert
-            stop = [p for p in text.split("\n\n")
-                    if re.search(r"(?:workflow\.py|\$WF) context`", p) and "Kontext-Haushalt" in p]
-            assert len(stop) == 1, (str(path), len(stop))
-            assert "CONTEXT_STOP=on" in stop[0] and "CONTEXT_STOP=off" in stop[0], str(path)
-            assert f"`{follow}` NICHT selbst aufrufen" in stop[0], str(path)
-            assert f"❗Du-Zeile `/{follow} #<N>`" in stop[0], str(path)
+            assert "`stop`" in para and f"❗ Du: `/{follow} #<N>`" in para, (str(path), para)
 
     for script in ("sync_skills.py", "sync_cloud_agents.py"):
         res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / script), "--check"],

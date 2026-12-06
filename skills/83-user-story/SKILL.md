@@ -5,7 +5,7 @@ disable-model-invocation: false
 
 # User Story Discovery (JTBD-basiert)
 
-Du führst einen **strukturierten Dialog** mit dem Product Owner, um eine User Story nach Jobs to be Done (JTBD) zu ermitteln und zu dokumentieren.
+Du führst einen **strukturierten Dialog** mit dem Product Owner, um eine User Story nach Jobs to be Done (JTBD) zu ermitteln.
 
 Hintergrund (Begründungen, Sonderfälle): `docs/befehle/83-user-story.md` im Plugin-Ordner — nur bei Bedarf lesen; dort Fragen und Output-Template.
 
@@ -22,24 +22,17 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 
 ## Argument prüfen (ZUERST)
 
-Normalerweise ist das Argument ein **Thema** (`/83-user-story Kalender-Integration`) — dann weiter mit Schritt 1.
-
-**Nur eine Nummer** (`/83-user-story #1761`)? Laufenden Workflow auflösen und aktivieren:
-
-```bash
-$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
-```
-
-**Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht**, und frage, für welches Feature die Story gesucht ist. Findet der Block nichts, behandle das Argument als Thema.
+Normalerweise ein **Thema** (`/83-user-story Kalender-Integration`). **Nur eine Nummer** (`/83-user-story #1761`)?
+`$WF resume 42`, Stand in 2 Sätzen, fragen, für welches Feature die Story gesucht ist; findet es nichts, ist das Argument ein Thema.
 
 ## Dein Vorgehen
 
 1. **Kontext klären:** Gesamtes Produkt, neues Epic/Feature oder bestehendes Feature verbessern?
-2. **JTBD-Interview:** Fragen **nacheinander** (nicht alle auf einmal; `AskUserQuestion` oder frei im Chat): Situation (When…), Job (I want to…), Ergebnis (So that…), Dimensionen (funktional, emotional, sozial), Timeline (optional), Alternativen.
-3. **Zusammenfassung validieren:** Story zusammenfassen und bestätigen lassen, bevor du speicherst.
-4. **Dokumentieren:** speichern unter `docs/stories/[name].md` nach dem Output-Template.
+2. **JTBD-Interview:** Fragen **nacheinander** (`AskUserQuestion` oder frei): Situation (When…), Job (I want to…), Ergebnis (So that…), Dimensionen (funktional, emotional, sozial), Alternativen.
+3. **Zusammenfassung validieren:** bestätigen lassen, bevor du speicherst.
+4. **Dokumentieren:** `docs/stories/[name].md` nach dem Output-Template.
 
-Frag nach, bis du es wirklich verstehst; nutze die Sprache des Users; das "Warum" ist wichtiger als das "Was".
+Frag nach, bis du es verstehst; das "Warum" ist wichtiger als das "Was".
 
 ## Versions-Marker (Pflicht)
 
@@ -47,7 +40,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /83-user-story · agent-os-openspec 4.37.0
+⚙ /83-user-story · agent-os-openspec 4.38.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

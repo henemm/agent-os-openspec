@@ -29,7 +29,7 @@ sobald der Hintergrund-Agent fertig ist. Liegt beim nächsten eigenen Zug noch k
 mit präziserem Briefing neu starten. Kein endloses Warten.
 
 Nur falls dieser Befehl innerhalb eines `/loop`-Laufs (Selbsttaktung, dynamischer Modus) läuft,
-zusätzlich der Rückfall aus dem Befehlstext.
+gilt dieselbe Regel: nicht endlos warten, sondern per `TaskList` prüfen und den Agenten bei Bedarf mit `TaskStop` beenden und neu starten.
 
 ## Agent-Typen und Fallback (#577)
 
@@ -159,3 +159,152 @@ Kontext-Haushalt: Ein Schritt mit 200k Token Kontext kostet etwa das Fünffache 
 - **Skipping adversary** -> Commit will be BLOCKED
 - **Skipping User-Freigabe** -> Validation BLOCKED without user approval
 - **Orchestrator schreibt Code selbst** -> Verletzt Orchestrator-Prinzip, kein Isolation-Schutz
+
+## Step 6 bis 8d (Wortlaut vor #740)
+
+Ausgelagert mit #740; der Befehl nennt den Ablauf als knappen Schritt mit allen Aufrufen.
+
+### Step 6: User-Freigabe der GREEN-Ergebnisse (PFLICHT)
+
+Zuerst den Autonomie-Modus pruefen (`workflow.py autonomy`):
+
+```bash
+python3 .claude/hooks/workflow.py autonomy
+```
+
+**Bei `AUTONOMY=auto`** (#471) die GREEN-Freigabe automatisch pruefen lassen (`workflow.py auto-green`):
+
+```bash
+python3 .claude/hooks/workflow.py auto-green
+```
+
+- `AUTO_GREEN=done` → GREEN ist automatisch freigegeben (`green_approved`, protokolliert in `approvals`). Gib die Zusammenfassung unten als reine Information aus — ohne die Zeile mit `go` und ohne Rueckfrage — und gehe direkt zu Step 7. Auffaelligkeiten nicht zurueckhalten: sie stehen in der Zusammenfassung und gehen an den Adversary.
+- `AUTO_GREEN=human` → nenne die `REASON=`-Zeile und verfahre wie im Modus `manual` unten.
+
+**Bei `AUTONOMY=manual` oder `AUTO_GREEN=human`:**
+
+**STOP! Du darfst NICHT weitermachen ohne User-Freigabe!**
+
+Praesentiere dem User folgende Zusammenfassung:
+
+---
+**Implementierung fertig — deine Freigabe bitte.**
+
+**Was wurde umgesetzt?**
+[Feature/Bugfix in 1–2 Sätzen aus Nutzerperspektive — kein Code, keine Dateinamen]
+
+**Was funktioniert jetzt?**
+- [Konkretes Verhalten 1 aus Nutzersicht]
+- [Konkretes Verhalten 2 aus Nutzersicht]
+
+**Qualitätsprüfungen:** [N] Tests ✅ bestanden[, N fehlgeschlagen ❌ — falls vorhanden mit Erklärung in einfacher Sprache]
+
+**Auffälligkeiten:**
+[Alles was aufgefallen ist — oder: Keine]
+
+Wenn das Ergebnis so stimmt, schreibe `go`.
+
+---
+
+**WICHTIG:**
+- Du darfst NICHT selbst entscheiden ob Auffaelligkeiten relevant sind
+- Du darfst NICHT "go" simulieren oder die Freigabe umgehen
+- Der User gibt frei mit: "go", "weiter", "tests ok", "green ok"
+- Freigaben nie über den Auswahldialog (`AskUserQuestion`) einholen, nur als Textzeile
+
+### Step 7: Update Workflow State to Adversary Phase
+
+```bash
+python3 .claude/hooks/workflow.py phase phase6b_adversary
+```
+
+### Step 8: Run Adversary Dialog (MANDATORY)
+
+**Du kannst NICHT direkt zu `/60-validate` springen. Der Adversary-Dialog muss zuerst stattfinden.**
+
+#### 8a. Spec parsen — Checkliste erstellen
+
+```bash
+python3 .claude/hooks/adversary_dialog.py parse <spec-pfad>
+```
+
+Danach das Protokoll-Geruest erzeugen (einzige Quelle des Formats; der Adversary-Agent befuellt es):
+
+```bash
+python3 .claude/hooks/adversary_dialog.py scaffold <workflow-name> <spec-pfad> \
+    > docs/artifacts/<workflow-name>/adversary-dialog.md
+```
+
+Ist in der Projekt-`config.yaml` `precondition_origins.default_lang` gesetzt, zusaetzlich die Tabelle erzeugen und dem `implementation-validator`-Auftrag beilegen:
+
+```bash
+python3 .claude/hooks/precondition_origins.py --lang <default_lang> --root .
+```
+
+Ist `default_lang` nicht gesetzt, entfaellt der Aufruf.
+
+#### 8b. Adversary-Dialog fuehren
+
+Starte den `implementation-validator` Agent mit der Checkliste:
+
+```
+Agent(subagent_type="implementation-validator", description="Adversary-Dialog", run_in_background=true, prompt="
+  Pruefe den aktuellen Workflow gegen die Spec.
+  Hier ist die Checkliste der zu beweisenden Punkte:
+  [Punkte aus 8a einfuegen]
+
+  REGELN:
+  - Lies NUR die Spec (nicht den Code!)
+  - Fordere fuer JEDEN Punkt einen Beweis (Screenshot, Test-Output, konkreter Code-Pfad)
+  - Akzeptiere NICHT die erste Antwort — bohre nach, frage nach Edge Cases
+  - Mindestens 2 Runden Dialog bei hohem Risiko, 1 Runde bei niedrigem Risiko (Stufe: `python3 .claude/hooks/adversary_dialog.py risk`); auch eine einzige Runde belegt jeden Punkt
+  - Fuehre Tests aus und speichere Output
+  - Nutze das Structured Findings Schema (python3 .claude/hooks/adversary_dialog.py schema)")
+```
+
+Fordert der Adversary einen Beweis, beauftragst du den Developer Agent und relayierst dessen Output — bis alle AC-N-Punkte bewiesen ODER ein Defekt gefunden ist.
+
+**Bei BROKEN:** Developer Agent erneut beauftragen (Schritt 3) — nicht selbst fixen!
+
+#### 8c. Dialog-Protokoll speichern
+
+**Pflicht-Liste zuerst (#259):**
+```bash
+python3 .claude/hooks/adversary_dialog.py required-files
+```
+Das Protokoll (`docs/artifacts/<workflow-name>/adversary-dialog.md`) muss **jede gelistete Datei**
+per `Code reference: <pfad>:<zeile>` zitieren. Registriere es im Workflow:
+```bash
+python3 .claude/hooks/workflow.py add-artifact adversary_dialog \
+    "docs/artifacts/<workflow-name>/adversary-dialog.md" \
+    "Adversary Dialog Protokoll" phase6b_adversary
+```
+
+**Stemple das Artifact (PFLICHT):**
+```bash
+python3 .claude/hooks/adversary_dialog.py stamp \
+    "docs/artifacts/<workflow-name>/adversary-dialog.md"
+```
+Ohne Stempel lehnt das Gate das Artifact ab. Aendert ein spaeterer Fix eine zitierte Datei, braucht es einen neuen Dialog.
+
+#### 8d. QA-Gate mit Checklist-Validierung
+
+```bash
+python3 .claude/hooks/qa_gate.py --run \
+    --checklist docs/artifacts/<workflow-name>/adversary-dialog.md \
+    --screenshot docs/artifacts/<workflow-name>/adversary-screenshot.png
+
+# Fuer Infra-Tickets (ohne UI):
+python3 .claude/hooks/qa_gate.py --run \
+    --checklist docs/artifacts/<workflow-name>/adversary-dialog.md \
+    --infra --no-visual "Infra-Ticket ohne UI"
+```
+
+`--run` fuehrt `qa_gate.test_command` aus `config.yaml` selbst aus (Ausgabe `docs/artifacts/<workflow-name>/test-run-output.txt`, Stempel `qa_run_stamp`); der Datei-Modus `qa_gate.py <datei>` ist veraltet und bei `qa_gate.require_run: true` abgeschaltet (#404). Ohne `--checklist` oeffnet `qa_gate.py` weder Commit noch Phase 8. Ausgaben immer unter `docs/artifacts/<workflow-name>/` ablegen, nie unter `/tmp`.
+
+**Verdict:** VERIFIED → Phase 7; BROKEN → zurueck zu Step 3 (neuer Fix + neuer Dialog, höchstens eine weitere Runde nach BROKEN, zweites BROKEN → PO); AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln, Rückfragen per `SendMessage` statt Neustart. `agent_spawn_gate` sperrt weitere Adversary-Starts nach VERIFIED oder 2× BROKEN (#578).
+
+**Wenn VERIFIED oder AMBIGUOUS (mit User-OK):**
+```bash
+python3 .claude/hooks/workflow.py phase phase7_validate
+```

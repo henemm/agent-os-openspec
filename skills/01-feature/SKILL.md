@@ -14,31 +14,24 @@ Agent(subagent_type="feature-planner", description="Feature planen", prompt="
   Modus: [NEU oder AENDERUNG]")
 ```
 
-**Fallback, wenn der Typ in der Agent-Liste fehlt:** feature-planner → `agent-os-openspec:feature-planner`, sonst `Agent(subagent_type="general-purpose", model="sonnet", prompt="Lies zuerst .claude/agents/feature-planner.md (im Framework-Repo core/agents/feature-planner.md) und folge ihr. …")`.
+**Fallback, wenn der Typ fehlt:** feature-planner → `agent-os-openspec:feature-planner`, sonst `Agent(subagent_type="general-purpose", model="sonnet", prompt="Lies zuerst .claude/agents/feature-planner.md und folge ihr. …")`.
 
 Hintergrund (Begründungen, Sonderfälle): `docs/befehle/01-feature.md` im Plugin-Ordner — nur bei Bedarf lesen.
 
-**Anfrage:** $ARGUMENTS
-
 ## Schritt 0: GitHub Issues durchsuchen (IMMER ZUERST)
 
-```bash
-gh issue list --label "enhancement" --state open
-gh issue list --search "$ARGUMENTS" --state open
-```
-
-Kein passendes Issue → `feature-planner` legt am Ende eines an.
+`gh issue list --label "enhancement" --state open` und `gh issue list --search "$ARGUMENTS" --state open`. Kein passendes Issue → `feature-planner` legt eines an.
 
 ## Workflow
 
-1. **Modus:** NEU oder AENDERUNG (dann Ist-Zustand und Delta dokumentieren)?
-2. Zweck in zwei bis drei Sätzen (Nutzerproblem, riskanteste Annahme) **vom PO bestätigen lassen, bevor ein Issue angelegt wird** (#187)
-3. Bestehende Systeme pruefen (KRITISCH!), Scoping (max. 4-5 Dateien, +/-250 LoC), Roadmap
+1. **Modus:** NEU oder AENDERUNG (Ist-Zustand, Delta)?
+2. Zweck in 2–3 Sätzen **vom PO bestätigen lassen, bevor ein Issue angelegt wird** (#187)
+3. Bestehende Systeme pruefen (KRITISCH!), Scoping (max. 4-5 Dateien, +/-250 LoC)
 4. **NEU:** Proposal in `openspec/changes/[feature-name]/`; **AENDERUNG:** Spec in `openspec/specs/` aktualisieren
 
 ## STOP-Bedingungen
 
-Stoppe und frage nach, wenn der Feature-Intent unklar ist, der Zweck vom PO noch nicht bestätigt ist (dann kein Issue anlegen), das Scoping ueberschritten ist (>5 Dateien, >250 LoC) oder ein bestehendes System gefunden wurde (erweitern oder neu?).
+Nachfragen bei unklarem Intent, unbestätigtem Zweck (dann kein Issue), Scoping überschritten oder bestehendem System (erweitern oder neu?).
 
 **KEINE direkte Implementierung ohne Spec-Freigabe!**
 
@@ -48,7 +41,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /01-feature · agent-os-openspec 4.37.0
+⚙ /01-feature · agent-os-openspec 4.38.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

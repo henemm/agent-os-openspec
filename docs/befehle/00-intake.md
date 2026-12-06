@@ -151,3 +151,59 @@ Auto-Modus nicht. Also nach der Mini-Spec den `po-briefer` laufen lassen
 - **Rebase-Gate** — Branch muss auf `origin/main` stehen
 - **Secrets Guard** — nie Credentials im Code
 - **Stop-Lock** — "stopp" pausiert sofort
+
+## Sonderfälle (Wortlaut vor #740)
+
+Ausgelagert mit #740; der Befehl nennt die Schritte mit allen Aufrufen in Kurzform.
+
+### Risiko-Stufe
+
+(`MIN_ROUNDS` in `adversary_dialog.py`). Das Risiko folgt mechanisch aus der Dateiliste der Änderung
+(Hook-/Gate-Code, Guards, Konfiguration = hoch; nur Anweisungstext, Doku, Tests = niedrig; im Zweifel hoch) —
+`python3 .claude/hooks/adversary_dialog.py risk` zeigt Stufe, Grund und geforderte Runden (#342)
+
+### 1. Aufgabe verstehen + schnell recherchieren
+
+Lies den Aufgaben-Kontext aus dem Gespräch (ARGUMENTS oder letzte User-Nachricht).
+Bei Unklarheit über Scope: `grep -rn "keyword" --include="*.py" -l | head -10`.
+
+### 1a. Altauftrag und autarke Planung
+
+`--spur <name>` (auch einzeln: `workflow.py spur <name>`), wenn der PO eine Spur genannt hat
+oder die Aufgabe zu einer erkennbaren Reihe gehört (#591): nach „fertig“ schlägt `endstate`
+dann offene Issues mit dem GitHub-Label `spur:<name>` vor. Epic und Meilenstein haben Vorrang.
+Meldet `workflow.py queue` `ALTAUFTRAG=`, nur per `workflow.py queue claim` übernehmen, wenn er
+nachweislich dieser Sitzung gilt. Bei nur einem Issue entfällt der Schritt.
+
+**Planung autarker Aufträge (#622):** Bei einem autarken Auftrag keine Schritte
+einplanen, die eine menschliche Sperre (override) brauchen, wenn eingebaute
+Standardwerte oder ein anderer Weg genügen. Änderungen an der wirksamen Gate-Config
+vermeiden; nur die reinen Anzeige-Abschnitte `next_suggestion` und `time_estimate`
+sind per Edit ohne override änderbar (Bash-Schreibzugriffe auf die Config bleiben gesperrt).
+
+### 1c. Bugs
+
+Kein eigener Bug-Typ: Nachweis ist ein Test, der den Fehler vorher rot zeigt.
+
+### 2. Score-Format: Was das bedeutet
+
+```
+Was das bedeutet:
+- Kein Context-Doc, keine Analyse-Phase
+- Mini-Spec (Bullets statt vollständige Spec) + User-Freigabe
+- Inline-Test während Implementierung (kein separates TDD-RED)
+- Kein Adversary Agent
+```
+
+### 3. Registrierung und Auto-Modus beim Fast Track
+
+**Registrierung am Issue (#461):** Bricht `start` mit `ABGEBROCHEN: An Issue #N arbeitet bereits eine andere
+Sitzung` ab, entsteht kein Workflow: nicht weiterarbeiten, dem PO in einfachen Worten sagen, wer
+wo seit wann daran arbeitet. `start <name> --uebernehmen` nur, wenn die andere Sitzung nachweislich nicht mehr
+arbeitet oder der PO zustimmt.
+
+**Auto-Modus (`autonomy.mode: auto`, #470):** Auch der Fast Track braucht dann ein
+unabhängiges PO-Briefing mit `## Ampel`. Also nach der Mini-Spec den `po-briefer` laufen lassen
+(`/30-write-spec` Step 3b), `workflow.py set-briefing <pfad>` und danach
+`workflow.py auto-approve`: `AUTO_APPROVE=done` → direkt weiter zu `/50-implement`,
+`AUTO_APPROVE=human` → der PO gibt wie bisher mit "approved" frei.

@@ -322,14 +322,13 @@ def test_ship_dry_run_with_branch_flag_from_default(tmp_path):
                                          ("30-write-spec.md", "40-tdd-red"), ("40-tdd-red.md", "50-implement"),
                                          ("50-implement.md", "60-validate")])
 def test_phase_commands_stop_chain_at_context_cut(name, follow):
+    # #740 (Regel c): die Kontext-Prüfung steckt in `workflow.py chain` (CHAIN=stop bei
+    # CONTEXT_STOP=on, nur Modus manual); der Befehl beendet dann mit der ❗Du-Zeile.
     text = (COMMANDS / name).read_text()
-    para = next(p for p in text.split("\n\n") if "CONTEXT_STOP=on" in p)  # #658
-    assert "workflow.py context" in para
-    assert f"`{follow}` NICHT selbst aufrufen" in para
-    assert f"❗Du-Zeile `/{follow} #<N>`" in para
-    assert "Default 100.000 Token" in para
-    # #662: Halt nur noch im Modus manual; Herdr tippt kein `/clear` mehr
-    assert "manual" in para, para
+    para = next(p for p in text.split("\n\n") if f"workflow.py chain {follow}" in p)
+    assert "`stop`" in para
+    assert f"❗ Du: `/{follow} #<N>`" in para
+    # #662: Herdr tippt kein `/clear` mehr
     assert "Herdr" not in para, para
 
 

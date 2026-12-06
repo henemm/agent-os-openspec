@@ -28,6 +28,11 @@ SYNC = REPO_ROOT / "scripts" / "sync_skills.py"
 CHANGELOG = REPO_ROOT / "CHANGELOG.md"
 COMMAND = REPO_ROOT / "core" / "commands" / "60-validate.md"
 SKILL = REPO_ROOT / "skills" / "60-validate" / "SKILL.md"
+# #740 Regel (b): der Abschnitt ist wörtlich nach docs/befehle/60-validate.md umgezogen;
+# geprüft wird Befehl + Hintergrund-Doku zusammen (tests/_befehl_doku.py).
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _befehl_doku import befehl_und_doku  # noqa: E402
+BEFEHL_DOKU = Path("60-validate (Befehl + docs/befehle)")
 
 ON = "AUTO_SHIP=on"
 OFF = "AUTO_SHIP=off"
@@ -41,8 +46,14 @@ ON_SHIP_HEAD = "**Bei `AUTO_SHIP=on` liefert Claude selbst aus:**"
 
 # --- Helpers -------------------------------------------------------------------
 
+def _read(path: Path) -> str:
+    if path == BEFEHL_DOKU:
+        return befehl_und_doku("60-validate")
+    return path.read_text(encoding="utf-8")
+
+
 def _section(path: Path) -> str:
-    text = path.read_text(encoding="utf-8")
+    text = _read(path)
     assert SECTION_START in text, f"{path}: Abschnitt {SECTION_START!r} fehlt"
     start = text.index(SECTION_START)
     end = text.index(SECTION_END, start)
@@ -84,7 +95,7 @@ def _find(items, pred) -> "list[int]":
 
 
 def _texts() -> "list[tuple[Path, str]]":
-    return [(COMMAND, _section(COMMAND)), (SKILL, _section(SKILL))]
+    return [(BEFEHL_DOKU, _section(BEFEHL_DOKU))]
 
 
 def _fail(ac: str, wrong: list) -> None:

@@ -22,6 +22,9 @@ from pathlib import Path
 
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _befehl_doku import doku  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 COMMANDS = REPO_ROOT / "core" / "commands"
 SKILLS = REPO_ROOT / "skills"
@@ -63,7 +66,12 @@ def _params(*names):
 def test_auto_branch_present(path):
     text = _text(path)
     assert "AUTONOMY=auto" in text
-    assert _has_cmd(text, "autonomy")
+    if path.parent.name in ("10-context", "20-analyse") or path.stem in ("10-context",
+                                                                        "20-analyse"):
+        # #740: das Phasenende fragt die Autonomie über `workflow.py chain` ab.
+        assert _has_cmd(text, "chain")
+    else:
+        assert _has_cmd(text, "autonomy")
 
 
 @pytest.mark.parametrize("path", _params("00-intake", "10-context", "20-analyse",
@@ -104,7 +112,8 @@ def test_context_analyse_chain_self_invokes(path, nxt):
     text = _text(path)
     assert f"Rufe den Skill `{nxt}` jetzt sofort selbst auf" in text
     assert f"/{nxt} #<N>" in text
-    assert "`/clear` ist jetzt gefahrlos" in text  # Checkpoint bleibt (#467)
+    # #740 Regel (c): das Checkpoint-Gerüst entfällt; das Phasenende ruft `chain` auf.
+    assert _has_cmd(text, f"chain {nxt}")
 
 
 @pytest.mark.parametrize("path", _params("20-analyse"))
@@ -125,9 +134,16 @@ def test_tdd_red_chain_exists(path):
 
 # --- 60-validate ----------------------------------------------------------------
 
-@pytest.mark.parametrize("path", _params("60-validate"))
-def test_validate_auto_commit_and_push_feature_branch(path):
-    text = _text(path)
+def _auslieferung_doku():
+    """#740 Regel (b): die Auslieferungs-Einzelheiten des Auto-Modus stehen wörtlich in
+    docs/befehle/60-validate.md (der Befehl nennt die Kurzform)."""
+    text = doku("60-validate")
+    return [pytest.param(text[text.index("Bei `AUTONOMY=auto` (nach Step 4, also"):],
+                         id="docs/befehle/60-validate.md")]
+
+
+@pytest.mark.parametrize("text", _auslieferung_doku())
+def test_validate_auto_commit_and_push_feature_branch(text):
     idx = text.index("AUTONOMY=auto")
     block = text[idx:idx + 4000]
     assert "ohne Rückfrage" in block
@@ -137,9 +153,8 @@ def test_validate_auto_commit_and_push_feature_branch(path):
     assert "nie" in block
 
 
-@pytest.mark.parametrize("path", _params("60-validate"))
-def test_validate_auto_push_skips_remote_default_branch(path):
-    text = _text(path)
+@pytest.mark.parametrize("text", _auslieferung_doku())
+def test_validate_auto_push_skips_remote_default_branch(text):
     idx = text.index("AUTONOMY=auto")
     block = text[idx:idx + 4000]
     assert "git symbolic-ref --short refs/remotes/origin/HEAD" in block
@@ -147,9 +162,8 @@ def test_validate_auto_push_skips_remote_default_branch(path):
     assert "nicht gepusht" in block
 
 
-@pytest.mark.parametrize("path", _params("60-validate"))
-def test_validate_auto_never_deploys(path):
-    text = _text(path)
+@pytest.mark.parametrize("text", _auslieferung_doku())
+def test_validate_auto_never_deploys(text):
     idx = text.index("AUTONOMY=auto")
     block = text[idx:idx + 4000]
     assert "löst nie ein Deploy aus" in block

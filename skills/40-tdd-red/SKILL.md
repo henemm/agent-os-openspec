@@ -20,128 +20,40 @@ WF="python3 ${_H}/workflow.py"
 _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scripts"
 ```
 
-## Step 0: Workflow-State auflösen (ZUERST — vor allem anderen)
+## Step 0: Workflow-State auflösen (ZUERST)
 
-**Aufruf mit Issue-Nummer** (z. B. `/40-tdd-red #42`, typisch nach `/clear`)? Workflow explizit aktivieren (`export` reicht NICHT):
-
-```bash
-$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
-```
-
-Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht. **Ohne Issue-Argument:** `workflow.py status` reicht.
+Mit Issue-Nummer (`/40-tdd-red #42`, typisch nach `/clear`): `$WF resume 42` (`export` reicht NICHT), Stand in 2 Sätzen. Ohne Issue-Argument reicht `workflow.py status`.
 
 ## Your Tasks
 
-### 1. Enter TDD RED Phase
-
-```bash
-$WF phase phase5_tdd_red
-```
-
-### 2. Write Tests Based on Spec
-
-Tests schon grün? Kein Fake-RED: `workflow.py phase-skip phase5_tdd_red "<Grund>" --evidence <Log>`.
-
-Je Anforderung aus dem Test Plan ein Test (GIVEN/WHEN/THEN), der am fehlenden Feature scheitert.
-
-### 3. Run Tests - MUST BE RED, Capture REAL Artifacts
-
-```bash
-mkdir -p docs/artifacts/[workflow-name]
-pytest tests/ -v > docs/artifacts/[workflow]/test-red-output.txt 2>&1
-```
-
-**Expected:** FAIL mit klarer Fehlermeldung; UI/API: echte Screenshots/Antworten.
-
-### 4. Register Artifacts
-
-```bash
-$WF add-artifact test_output \
-    "docs/artifacts/[workflow]/test-red-output.txt" \
-    "Test FAILED: [function] raises NotImplementedError - assertion error line 42" \
-    phase5_tdd_red
-```
-
-### 5. Mark RED
-
-Gleich nach dem Registrieren (Fußzeile nennt dann schon `/50-implement`):
-
-```bash
-$WF mark-red "<kurzes Ergebnis, z. B. 3 tests failed>"
-```
-
-**Checkliste:** alle Anforderungen getestet und RED, echtes Artefakt mit Fehlerbeleg registriert, `mark-red` ausgeführt.
+1. `$WF phase phase5_tdd_red`
+2. Je Anforderung aus dem Test Plan ein Test (GIVEN/WHEN/THEN), der am fehlenden Feature scheitert. Tests schon grün? Kein Fake-RED: `workflow.py phase-skip phase5_tdd_red "<Grund>" --evidence <Log>`.
+3. Ausführen, echtes Artefakt sichern: `pytest tests/ -v > docs/artifacts/[workflow]/test-red-output.txt 2>&1` (FAIL mit klarer Fehlermeldung; UI/API: echte Screenshots/Antworten).
+4. Register Artifacts: `$WF add-artifact test_output "docs/artifacts/[workflow]/test-red-output.txt" "Test FAILED: [function] - assertion error line 42" phase5_tdd_red`
+5. Gleich danach: `workflow.py mark-red "<kurzes Ergebnis, z. B. 3 tests failed>"`
 
 ## Next Step
 
-Sind alle Artefakte registriert und Spec + RED-Testdateien committed:
+Artefakte registriert, Spec + RED-Testdateien committed: `$WF phase phase6_implement`
 
-```bash
-$WF phase phase6_implement
-```
-
-### Checkpoint prüfen (Anweisung an dich — nicht ausgeben)
-
-Prüfe der Reihe nach, bevor du unten etwas ausgibst:
-
-- Phase im Workflow-State geschrieben — `$WF status` bestätigt sie
-- Alle Ergebnisdateien dieser Phase liegen auf der Platte
-- Alle RED-Artefakte per `add-artifact` registriert
-- RED per `workflow.py mark-red "<Ergebnis>"` gemeldet
-- Keine ungesicherten Änderungen an Dateien, die `/50-implement` braucht
-- Keine Erkenntnis, die für `/50-implement` nötig und nirgends niedergeschrieben ist
-
-Sind alle Punkte erfüllt: Gib den Positiv-Block aus. Ist mindestens einer verletzt: Gib stattdessen den Negativ-Block aus und ersetze dessen Platzhalter durch den konkreten Sicherungsschritt.
-
-Weder diese Anweisung noch die `###`-Überschriften gehören in die Ausgabe — an den User geht ausschließlich der Text zwischen den `---`-Trennern, und zwar genau einmal, als letzter inhaltlicher Teil der Nachricht: keine Vorab- oder Kurzfassung davor, keine Wiederholung danach.
-
-### Ausgabe: Zusammenfassung (immer)
+### Ausgabe: Zusammenfassung (genau einmal, zuletzt)
 
 ---
 ✅ Phase 5 (TDD RED) abgeschlossen.
 
-Workflow: `<name>` · Issue: **#<N>** · Phase 5 (`phase5_tdd_red`) ✓ · jetzt: `phase6_implement`
+Workflow: `<name>` · Issue: **#<N>** · jetzt: `phase6_implement`
 
-**Was wurde gemacht:** Die Qualitätsprüfungen (Tests) sind aufgesetzt und bestätigt als fehlschlagend — genau wie geplant, denn die eigentliche Funktion ist noch nicht gebaut. Das ist ein gutes Zeichen: Wir messen zuerst, dann bauen wir.
-
----
-
-### Ausgabe A: Positiv-Block (alle Vorbedingungen erfüllt)
-
----
-**Gesichert auf der Platte:**
-- `.claude/workflows/<name>.json` — Phase `phase6_implement`, Feld `spec_file`, Verdict, Artefakt-Register
-- `tests/<test-datei>.py` — die geschriebenen, fehlschlagenden Testdateien (gesichert)
-- `docs/artifacts/<workflow-name>/test-red-output.txt` — RED-Beleg, per `add-artifact` registriert
-
-✅ **`/clear` ist jetzt gefahrlos** — alles oben Gelistete stellt der Folge-Befehl allein aus diesen Dateien wieder her. Im Gesprächsverlauf steht nichts, was verloren ginge.
-
-1. `/clear`
-2. `/50-implement #<N>`
+**Was wurde gemacht:** Die Qualitätsprüfungen (Tests) sind aufgesetzt und schlagen wie geplant fehl, denn die Funktion ist noch nicht gebaut. Wir messen zuerst, dann bauen wir.
 
 ---
 
-### Ausgabe B: Negativ-Block (mindestens eine Vorbedingung verletzt)
+**Phasenende:** `$WF chain 50-implement` → `CHAIN=call` oder `wait`: Rufe den Skill `50-implement` jetzt sofort selbst auf (jeder Autonomie-Modus, #472); `stop`: Turn mit Übergabe und ❗ Du: `/50-implement #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
----
-⚠️ **`/clear` jetzt NICHT** — Folgendes steht nur im Gesprächsverlauf:
-- <was fehlt> → sichern mit: <konkreter Befehl oder Schritt>
-
-Erst sichern, dann ist `/clear` gefahrlos.
-
----
-
-Vor dem Selbstaufruf zusätzlich `$WF context` ausführen (Kontext-Haushalt): Bei `CONTEXT_STOP=on` (über `CONTEXT_THRESHOLD`, Default 100.000 Token, nur Modus manual; Herleitung: docs/befehle/10-context.md) den Skill `50-implement` NICHT selbst aufrufen, sondern die Antwort mit dem Checkpoint und der ❗Du-Zeile `/50-implement #<N>` beenden — der Stand liegt auf der Platte, der PO tippt `/clear`. Bei `CONTEXT_STOP=off` oder `CONTEXT_TOKENS=unknown`: Kette unverändert selbst fortsetzen (#658).
-
-`CONTEXT_HANDOFF=on` (#696): `workflow.py handoff --same --start`; `STARTED=yes`/`already`: `50-implement` nicht aufrufen, Turn mit Checkpoint und ⏳-Zeile sofort beenden; `STARTED=no`: weiter.
-
-Ohne `/clear`: Rufe den Skill `50-implement` jetzt sofort selbst auf, ohne auf den User zu warten (gilt in jedem Autonomie-Modus, #472).
-Mit `/clear`: Wiedereinstieg über `/50-implement #<N>`.
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
 ## Common Mistakes
 
-❌ Grüne Tests (wertlos) · alles gemockt · Platzhalter-Artefakte oder Sprung zur Implementierung (Hook blockt)
+Grüne Tests, alles gemockt, Platzhalter-Artefakte, Sprung zur Implementierung (Hook blockt).
 
 ## Versions-Marker (Pflicht)
 
@@ -149,7 +61,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /40-tdd-red · agent-os-openspec 4.37.0
+⚙ /40-tdd-red · agent-os-openspec 4.38.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

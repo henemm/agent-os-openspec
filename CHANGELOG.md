@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.38.0] - 2026-12-06
+
+### Changed — Befehlstexte und Hook-Einblendungen je Prompt gekürzt (#740, Epic #734)
+- **Befehlstexte:** die 15 Befehle in `core/commands/` (und damit `skills/*/SKILL.md`) zusammen von 83 066 auf 47 322 Bytes (−43 %), keiner über 8 000 Bytes; jeder hält sein Budget aus der Spec (60-validate 16 299 → 7 885, 50-implement 15 179 → 7 666, 30-write-spec 8 594 → 4 862, 00-intake 7 907 → 5 195, 20-analyse 6 426 → 2 981, 40-tdd-red 5 512 → 2 233, 10-context 4 989 → 2 043, 80-workflow 4 754 → 3 753, 70-deploy 3 782 → 3 172). Die Linie „Checkpoint-Gerüst bytegleich“ aus #674/#677/#678 ist damit aufgehoben.
+- **Entfallen ersatzlos** in 10/20/30/40/50: Checkpoint-Gerüst (Anweisung, Positiv-/Negativ-Block, „/clear ist jetzt gefahrlos“); den Stand trägt die Übergabe-Datei aus #739. Die fachliche Zusammenfassung an den PO bleibt.
+- **Phasenende als Code:** statt je eines Absatzes zu Autonomie, Kontext-Schwelle (`CONTEXT_STOP`) und frischer Sitzung (`CONTEXT_HANDOFF`) ruft jeder Phasen-Befehl `workflow.py chain <nächster-skill>` auf und folgt `CHAIN=call|stop|handoff|wait`. Die Unterkommandos `autonomy`, `context` und `handoff` bleiben unverändert (keine Breaking Change). 30/40/50 rufen den Folge-Skill wie bisher in jedem Autonomie-Modus selbst auf (`call` oder `wait`), 10/20 nur im Auto-Modus.
+- **Auslagerung wörtlich** nach `docs/befehle/<name>.md`: 60 (Default-Branch, `AUTO_SHIP=off`, Bump-Regel, Endzustand-Details), 50 (Step 6, 8a–8d samt Infra-Codeblock), 30/00/40 (Sonderfälle, Common Mistakes). Verhaltenssteuernde Regeln (Gates, Auslieferung, Aufträge, Orchestrator-Prinzip, Adversary-Limit, Freigabe nur als Textzeile) stehen weiter im Befehl.
+- **Einblendung je Prompt:** vorher rund 795 Zeichen bei jedem Prompt; jetzt erster Prompt je Sitzung, Workflow, Phase und nächstem Schritt höchstens 800, jeder Folge-Prompt höchstens 200 Zeichen (nur Kopfzeile, plus Auftragssatz). Neues Mess-Skript `scripts/hook_report.py` (Tabelle und `--json`).
+- **Gegenprüfung alt/neu:** `tests/test_ablauf_paritaet_740.py` vergleicht je Befehl die Ablaufschritte (`workflow.py`-Unterkommandos, Agenten, Skill- und Skript-Aufrufe) mit der Baseline `tests/fixtures/ablauf_740.json` vom Stand 4.37.0; einzige begründete Ausnahme: `autonomy`/`context`/`handoff` am Phasenende → `chain`.
+- Tests: neu `tests/test_commands_slim_740.py`, `tests/test_ablauf_paritaet_740.py`, `tests/test_chain_740.py`, `tests/test_hook_budget_740.py`, Helfer `tests/_befehl_doku.py` (Befehl + Hintergrund-Doku); Größenwächter `tests/test_commands_slim_674/677/678.py` auf die neuen Grenzen; Wortlaut-Tests nach der Regel der Spec angepasst (Befehl + Doku: `test_auto_ship_525`, `test_ship_default_branch_528`, `test_default_branch_fallback_530`, `test_autonomy_kette_472`; Gerüst entfallen, jetzt `chain`: `test_clear_checkpoint_blocks`, `test_kette_auto_clear_489`, `test_auto_chain_flat_662`, `test_context_stop_658`, `test_kontext_haushalt`, `test_feat_696_handoff_same`, `test_skills_sync`, `test_skill_stop_instruction`, `test_wakeup_blocks` ohne `skip`).
+
 ## [4.37.0] - 2026-12-06
 
 ### Added — Übergabe-Datei je Phase und frische Sitzung an jeder Phasengrenze (#739, Epic #734)

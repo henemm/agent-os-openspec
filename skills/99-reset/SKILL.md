@@ -20,32 +20,16 @@ WF="python3 ${_H}/workflow.py"
 _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scripts"
 ```
 
-## Wiedereinstieg via Issue-Nummer (nach `/clear`)
+## Wiedereinstieg (`/99-reset #<N>`, nach `/clear`)
 
-**Aufruf als `/99-reset #<N>`?** ZUERST Workflow auflösen und aktivieren — steht der falsche aktiv, trifft es fremde Arbeit:
-
-```bash
-$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
-```
-
-**Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht** — vor `phase8_complete` den offenen Pflicht-Schritt nennen und nachfragen, bevor du abschließt. Ohne Argument gilt der aktive Workflow.
+ZUERST `$WF resume 42` — steht der falsche aktiv, trifft es fremde Arbeit. Stand in 2 Sätzen; vor `phase8_complete` den offenen Pflicht-Schritt nennen und nachfragen.
 
 ## Execute Reset
 
-**Erst prüfen, ob überhaupt gebaut wurde** (`$WF status`):
+Erst prüfen, ob gebaut wurde (`$WF status`):
 
-- Hat der Workflow das Feld `no_build_reason` (PO-Entscheidung „nichts bauen", per `workflow.py no-build --reason "..."`) **oder** wurde nie eine `spec_file` geschrieben, dann **nicht** `finish`, sondern:
-
-  ```bash
-  $WF abandon --reason "<Begründung>"
-  ```
-
-  Begründung für `workflow.py abandon --reason` = Inhalt von `no_build_reason`; fehlt das Feld, den PO nach dem Grund fragen.
-- Nur bei geschriebener Spec und abgeschlossener Arbeit:
-
-```bash
-$WF finish
-```
+- Feld `no_build_reason` (PO-Entscheidung, per `workflow.py no-build --reason "..."`) **oder** nie eine `spec_file`: **nicht** `finish`, sondern `$WF abandon --reason "<Begründung>"` (Begründung für `workflow.py abandon --reason` = `no_build_reason`; fehlt es, den PO nach dem Grund fragen).
+- Nur bei geschriebener Spec und abgeschlossener Arbeit: `$WF finish`
 
 Danach neu starten mit `/10-context` bzw. `/20-analyse [feature/bug]`.
 
@@ -55,7 +39,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /99-reset · agent-os-openspec 4.37.0
+⚙ /99-reset · agent-os-openspec 4.38.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

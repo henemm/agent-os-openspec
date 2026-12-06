@@ -5,7 +5,9 @@ disable-model-invocation: false
 
 # Phase 6: Implementation (TDD GREEN)
 
-You are in **Phase 6 - Implementation / TDD GREEN Phase**.
+Write the **minimal code** to make failing tests pass. No more, no less.
+
+Hintergrund (Begründungen, Sonderfälle): `docs/befehle/50-implement.md` im Plugin-Ordner — nur bei Bedarf lesen.
 
 ## Setup
 
@@ -18,73 +20,33 @@ WF="python3 ${_H}/workflow.py"
 _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scripts"
 ```
 
-## Purpose
-
-Write the **minimal code** to make failing tests pass. No more, no less.
-
-Hintergrund (Begründungen, Sonderfälle): `docs/befehle/50-implement.md` im Plugin-Ordner — nur bei Bedarf lesen.
-
 ## Prerequisites
 
-- Spec approved (`phase4_approved`)
-- TDD RED complete (`phase5_tdd_red`)
-- Test artifacts registered showing failures
-
-Check status:
-```bash
-$WF status
-```
-
+Spec approved, TDD RED complete, RED-Artefakte registriert (`$WF status`).
 **If TDD RED artifacts are missing, the `tdd_enforcement` hook will BLOCK your edits!**
 
 ## Your Tasks
 
 ### Step 0: Workflow-State auflösen (ZUERST — vor allem anderen)
 
-**Wurde dieser Befehl mit einer Issue-Nummer aufgerufen** (z. B. `/50-implement #42` — typisch nach einem `/clear`)? Dann aktiviere ihn von der Platte (ein reines `export` reicht NICHT):
+Mit Issue-Nummer (`/50-implement #42`, typisch nach `/clear`): `$WF resume 42` (ein reines `export` reicht NICHT), dem User in 2 Sätzen den Stand nennen. Ohne Issue-Argument reicht `workflow.py status`.
 
-```bash
-$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
-```
-
-**Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht** (Phase, Spec, offene Punkte). Ohne Issue-Argument reicht `workflow.py status`.
-
-### Hängende Subagenten
-
-Die Sitzung wird automatisch erneut aufgerufen, sobald der Hintergrund-Agent fertig ist. Fehlt beim
-nächsten eigenen Zug der Bericht: `TaskList` prüfen, noch aktiv → `TaskStop`, mit präziserem Briefing
-neu starten. Nur innerhalb eines `/loop`-Laufs zusätzlich:
-
-```
-ScheduleWakeup(1200, "Implementierung Rückfall [50-implement], nur im /loop-Kontext: TaskList → noch aktiver Explore-/Developer-/Adversary-Agent? JA → TaskStop, dann User: 'Agent hängt — bitte /50-implement neu starten.' NEIN → ignorieren, fertig.")
-```
+Hängende Subagenten: die Sitzung wird automatisch erneut aufgerufen, wenn ein Agent fertig ist; fehlt der Bericht, `TaskList`, `TaskStop`, präziser neu starten.
 
 ### Agent-Typen und Fallback (#577)
 
-`developer-agent` und `implementation-validator` mit `subagent_type="<name>"` **ohne `model`** starten; anonyme Starts (`Explore`, `general-purpose`) tragen immer ein `model`.
-
-**Fallback, wenn ein Typ in der Agent-Liste fehlt:**
+`developer-agent` und `implementation-validator` mit `subagent_type="<name>"` **ohne `model`** starten; anonyme Starts (`Explore`, `general-purpose`) tragen immer ein `model`. Fehlt ein Typ:
 - developer-agent → `agent-os-openspec:developer-agent`, sonst `Agent(subagent_type="general-purpose", model="opus", prompt="Lies zuerst .claude/agents/developer-agent.md und folge ihr. …")`
 - implementation-validator → `agent-os-openspec:implementation-validator`, sonst `Agent(subagent_type="general-purpose", model="sonnet", prompt="Lies zuerst .claude/agents/implementation-validator.md und folge ihr. …")`
 
 ### Step 2: Kontext laden (Explore/Haiku)
 
-Dispatche einen **Explore/Haiku Subagenten** um den Implementierungs-Kontext zu laden:
-
-**Im Vordergrund starten (`run_in_background: false`).**
-
 ```
 Agent(subagent_type="Explore", model="haiku", description="Kontext laden", run_in_background=false, prompt="
-  Lies folgende Dateien und fasse den relevanten Kontext zusammen:
-  - Spec: [spec_file_path]
-  - Betroffene Dateien: [affected_files]
-  - Test-Dateien: [test_files]
-
-  Fasse zusammen: Welche Interfaces existieren, welche Methoden muessen
-  implementiert werden, welche Imports werden benoetigt.")
+  Lies folgende Dateien: Spec [spec_file_path], [affected_files], [test_files]. Fasse Interfaces, Methoden, Imports zusammen.")
 ```
 
-**Kontext-Haushalt (Nachschlagen abgeben, gezielt lesen):** Nachschlagefragen („Wo wird X benutzt?“) gehen an einen Explore-Teilagenten (Haiku), der nur die Antwort zurückgibt. Selbst liest du nur, was du gleich brauchst, mit Zeilenbereich (`sed -n 120,160p`, Read mit offset/limit) oder gezielter Suche statt ganzer Dateien. Mehrere `grep`/`sed -n` zur selben Frage in einen Aufruf bündeln; Workflow-Aufrufe mit `workflow.py batch a -- b -- c` zusammenfassen.
+**Kontext-Haushalt:** Nachschlagen an einen Explore-Teilagenten (Haiku); selbst nur mit Zeilenbereich oder gezielter Suche lesen; `workflow.py batch a -- b -- c` bündelt Aufrufe.
 
 ### Step 3: Developer Agent spawnen (ORCHESTRATOR-PRINZIP)
 
@@ -92,186 +54,65 @@ Agent(subagent_type="Explore", model="haiku", description="Kontext laden", run_i
 
 ```
 Agent(subagent_type="developer-agent", description="Implementieren", run_in_background=true, prompt="
-  Implementiere gemaess Spec.
-
-  Spec: [spec_file_path einfuegen]
-  Betroffene Dateien: [affected_files aus workflow status]
-  Test-Dateien: [test_files]
-  Test-Command: [qa_gate.test_command aus config.yaml]
-
-  Deine Aufgabe:
-  1. Lies Spec vollstaendig — alle AC-N Acceptance Criteria verstehen
-  2. Lies failing Tests — was genau wird getestet?
-  3. Lies betroffene Dateien — aktueller Stand
-  4. Schreibe minimalen Code um jeden failing Test gruen zu machen
-  5. Fuehre Tests aus nach jeder wesentlichen Aenderung
-  6. Finaler Testlauf: python3 ${_H}/qa_gate.py --run
-  7. Melde zurueck: Dateien geaendert, Tests gruen/rot, welche ACs erfuellt
-
-  NICHT:
-  - Features die nicht in der Spec stehen
-  - Refactoring das nicht zum Gruen benoetigt wird
-  - Premature optimization
-  - Mehr als 3 Loesungsversuche ohne Rueckmeldung")
+  Implementiere gemaess Spec [spec_file_path]; Dateien: [affected_files]; Tests: [test_files]; Test-Command:
+  [qa_gate.test_command]. Minimaler Code bis gruen, finaler Lauf: python3 ${_H}/qa_gate.py --run.
+  Report: Dateien, Tests, ACs. NICHT: Features ausserhalb der Spec, Refactoring, mehr als 3 Loesungsversuche.")
 ```
 
-**Danach:** GRUEN → Step 4; ROT → Developer Agent erneut mit Fehlermeldung beauftragen (max. 3 Versuche total, dann Eskalation an User).
+GRUEN → Step 4; ROT → Developer Agent erneut mit Fehlermeldung (max. 3 Versuche total, dann Eskalation an User).
 
 ### Step 4: GREEN Artifacts registrieren
 
-Den finalen Lauf liefert `qa_gate.py --run` (#404; fehlt er, selbst starten). Orchestrator registriert den Test-Output:
-
-```bash
-$WF add-artifact test_output \
-    "docs/artifacts/[workflow]/test-run-output.txt" \
-    "All tests PASSED" \
-    phase6_implement
-```
+Den finalen Lauf liefert `qa_gate.py --run` (#404); Orchestrator registriert:
+`$WF add-artifact test_output "docs/artifacts/[workflow]/test-run-output.txt" "All tests PASSED" phase6_implement`
 
 ### Step 6: User-Freigabe der GREEN-Ergebnisse (PFLICHT)
 
-Zuerst den Autonomie-Modus pruefen (`workflow.py autonomy`):
+Autonomie prüfen (`workflow.py autonomy`); bei `AUTONOMY=auto` (#471) `workflow.py auto-green`:
+`AUTO_GREEN=done` → Zusammenfassung unten als reine Information (ohne `go`-Zeile, ohne Rückfrage), weiter mit Step 7;
+`AUTO_GREEN=human` → `REASON=` nennen, wie `manual`.
 
-```bash
-$WF autonomy
-```
-
-**Bei `AUTONOMY=auto`** (#471) die GREEN-Freigabe automatisch pruefen lassen (`workflow.py auto-green`):
-
-```bash
-$WF auto-green
-```
-
-- `AUTO_GREEN=done` → GREEN ist automatisch freigegeben (`green_approved`, protokolliert in `approvals`). Gib die Zusammenfassung unten als reine Information aus — ohne die Zeile mit `go` und ohne Rueckfrage — und gehe direkt zu Step 7. Auffaelligkeiten nicht zurueckhalten: sie stehen in der Zusammenfassung und gehen an den Adversary.
-- `AUTO_GREEN=human` → nenne die `REASON=`-Zeile und verfahre wie im Modus `manual` unten.
-
-**Bei `AUTONOMY=manual` oder `AUTO_GREEN=human`:**
-
-**STOP! Du darfst NICHT weitermachen ohne User-Freigabe!**
-
-Praesentiere dem User folgende Zusammenfassung:
+**Bei `AUTONOMY=manual` oder `AUTO_GREEN=human`: STOP! Du darfst NICHT weitermachen ohne User-Freigabe!**
 
 ---
 **Implementierung fertig — deine Freigabe bitte.**
 
-**Was wurde umgesetzt?**
-[Feature/Bugfix in 1–2 Sätzen aus Nutzerperspektive — kein Code, keine Dateinamen]
+**Was wurde umgesetzt?** [1–2 Sätze aus Nutzerperspektive — kein Code, keine Dateinamen]
 
-**Was funktioniert jetzt?**
-- [Konkretes Verhalten 1 aus Nutzersicht]
-- [Konkretes Verhalten 2 aus Nutzersicht]
+**Was funktioniert jetzt?** [Konkretes Verhalten aus Nutzersicht]
 
-**Qualitätsprüfungen:** [N] Tests ✅ bestanden[, N fehlgeschlagen ❌ — falls vorhanden mit Erklärung in einfacher Sprache]
-
-**Auffälligkeiten:**
-[Alles was aufgefallen ist — oder: Keine]
+**Qualitätsprüfungen:** [N] Tests ✅ bestanden · **Auffälligkeiten:** [alles Aufgefallene — oder: Keine]
 
 Wenn das Ergebnis so stimmt, schreibe `go`.
 
 ---
 
-**WICHTIG:**
-- Du darfst NICHT selbst entscheiden ob Auffaelligkeiten relevant sind
-- Du darfst NICHT "go" simulieren oder die Freigabe umgehen
-- Der User gibt frei mit: "go", "weiter", "tests ok", "green ok"
-- Freigaben nie über den Auswahldialog (`AskUserQuestion`) einholen, nur als Textzeile
+Du darfst NICHT "go" simulieren oder die Freigabe umgehen; Auffälligkeiten nicht zurückhalten. Freigabe mit "go", "weiter", "tests ok", "green ok"; nie über den Auswahldialog (`AskUserQuestion`) einholen, nur als Textzeile.
 
-### Step 7: Update Workflow State to Adversary Phase
-
-```bash
-$WF phase phase6b_adversary
-```
+### Step 7: `$WF phase phase6b_adversary`
 
 ### Step 8: Run Adversary Dialog (MANDATORY)
 
-**Du kannst NICHT direkt zu `/60-validate` springen. Der Adversary-Dialog muss zuerst stattfinden.**
+**Du kannst NICHT direkt zu `/60-validate` springen.** Erläuterungen und Vorlagen im Hintergrund.
 
-#### 8a. Spec parsen — Checkliste erstellen
+#### 8a. `python3 ${_H}/adversary_dialog.py parse <spec-pfad>` (Checkliste), dann
+`python3 ${_H}/adversary_dialog.py scaffold <workflow-name> <spec-pfad> > docs/artifacts/<workflow-name>/adversary-dialog.md`.
+Mit `precondition_origins.default_lang` zusätzlich `python3 ${_H}/precondition_origins.py --lang <default_lang> --root .` beilegen.
 
-```bash
-python3 ${_H}/adversary_dialog.py parse <spec-pfad>
-```
+#### 8b. `Agent(subagent_type="implementation-validator", description="Adversary-Dialog", run_in_background=true, prompt="Pruefe gegen die Spec; Checkliste: [Punkte aus 8a]. Lies NUR die Spec, fordere je Punkt einen Beweis; mindestens 2 Runden bei hohem Risiko, 1 Runde bei niedrigem (python3 ${_H}/adversary_dialog.py risk); Schema: adversary_dialog.py schema.")`
+Beweise per Developer Agent liefern und relayen. **Bei BROKEN:** Developer Agent erneut (Step 3) — nicht selbst fixen!
 
-Danach das Protokoll-Geruest erzeugen (einzige Quelle des Formats; der Adversary-Agent befuellt es):
+#### 8c. `python3 ${_H}/adversary_dialog.py required-files` (#259)
+Jede gelistete Datei per `Code reference: <pfad>:<zeile>` zitieren; registrieren:
+`$WF add-artifact adversary_dialog "docs/artifacts/<workflow-name>/adversary-dialog.md" "Adversary Dialog Protokoll" phase6b_adversary`;
+stempeln (PFLICHT): `python3 ${_H}/adversary_dialog.py stamp "docs/artifacts/<workflow-name>/adversary-dialog.md"`.
 
-```bash
-python3 ${_H}/adversary_dialog.py scaffold <workflow-name> <spec-pfad> \
-    > docs/artifacts/<workflow-name>/adversary-dialog.md
-```
-
-Ist in der Projekt-`config.yaml` `precondition_origins.default_lang` gesetzt, zusaetzlich die Tabelle erzeugen und dem `implementation-validator`-Auftrag beilegen:
-
-```bash
-python3 ${_H}/precondition_origins.py --lang <default_lang> --root .
-```
-
-Ist `default_lang` nicht gesetzt, entfaellt der Aufruf.
-
-#### 8b. Adversary-Dialog fuehren
-
-Starte den `implementation-validator` Agent mit der Checkliste:
-
-```
-Agent(subagent_type="implementation-validator", description="Adversary-Dialog", run_in_background=true, prompt="
-  Pruefe den aktuellen Workflow gegen die Spec.
-  Hier ist die Checkliste der zu beweisenden Punkte:
-  [Punkte aus 8a einfuegen]
-
-  REGELN:
-  - Lies NUR die Spec (nicht den Code!)
-  - Fordere fuer JEDEN Punkt einen Beweis (Screenshot, Test-Output, konkreter Code-Pfad)
-  - Akzeptiere NICHT die erste Antwort — bohre nach, frage nach Edge Cases
-  - Mindestens 2 Runden Dialog bei hohem Risiko, 1 Runde bei niedrigem Risiko (Stufe: `python3 ${_H}/adversary_dialog.py risk`); auch eine einzige Runde belegt jeden Punkt
-  - Fuehre Tests aus und speichere Output
-  - Nutze das Structured Findings Schema (python3 ${_H}/adversary_dialog.py schema)")
-```
-
-Fordert der Adversary einen Beweis, beauftragst du den Developer Agent und relayierst dessen Output — bis alle AC-N-Punkte bewiesen ODER ein Defekt gefunden ist.
-
-**Bei BROKEN:** Developer Agent erneut beauftragen (Schritt 3) — nicht selbst fixen!
-
-#### 8c. Dialog-Protokoll speichern
-
-**Pflicht-Liste zuerst (#259):**
-```bash
-python3 ${_H}/adversary_dialog.py required-files
-```
-Das Protokoll (`docs/artifacts/<workflow-name>/adversary-dialog.md`) muss **jede gelistete Datei**
-per `Code reference: <pfad>:<zeile>` zitieren. Registriere es im Workflow:
-```bash
-$WF add-artifact adversary_dialog \
-    "docs/artifacts/<workflow-name>/adversary-dialog.md" \
-    "Adversary Dialog Protokoll" phase6b_adversary
-```
-
-**Stemple das Artifact (PFLICHT):**
-```bash
-python3 ${_H}/adversary_dialog.py stamp \
-    "docs/artifacts/<workflow-name>/adversary-dialog.md"
-```
-Ohne Stempel lehnt das Gate das Artifact ab. Aendert ein spaeterer Fix eine zitierte Datei, braucht es einen neuen Dialog.
-
-#### 8d. QA-Gate mit Checklist-Validierung
-
-```bash
-python3 ${_H}/qa_gate.py --run \
-    --checklist docs/artifacts/<workflow-name>/adversary-dialog.md \
-    --screenshot docs/artifacts/<workflow-name>/adversary-screenshot.png
-
-# Fuer Infra-Tickets (ohne UI):
-python3 ${_H}/qa_gate.py --run \
-    --checklist docs/artifacts/<workflow-name>/adversary-dialog.md \
-    --infra --no-visual "Infra-Ticket ohne UI"
-```
-
-`--run` fuehrt `qa_gate.test_command` aus `config.yaml` selbst aus (Ausgabe `docs/artifacts/<workflow-name>/test-run-output.txt`, Stempel `qa_run_stamp`); der Datei-Modus `qa_gate.py <datei>` ist veraltet und bei `qa_gate.require_run: true` abgeschaltet (#404). Ohne `--checklist` oeffnet `qa_gate.py` weder Commit noch Phase 8. Ausgaben immer unter `docs/artifacts/<workflow-name>/` ablegen, nie unter `/tmp`.
+#### 8d. `python3 ${_H}/qa_gate.py --run --checklist docs/artifacts/<workflow-name>/adversary-dialog.md --screenshot docs/artifacts/<workflow-name>/adversary-screenshot.png`
+Ohne UI `--infra --no-visual "<Grund>"`; Ausgabe `docs/artifacts/<workflow-name>/test-run-output.txt`. Ohne `--checklist` oeffnet `qa_gate.py` weder Commit noch Phase 8; Ausgaben unter `docs/artifacts/<workflow-name>/`, nie unter `/tmp`.
 
 **Verdict:** VERIFIED → Phase 7; BROKEN → zurueck zu Step 3 (neuer Fix + neuer Dialog, höchstens eine weitere Runde nach BROKEN, zweites BROKEN → PO); AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln, Rückfragen per `SendMessage` statt Neustart. `agent_spawn_gate` sperrt weitere Adversary-Starts nach VERIFIED oder 2× BROKEN (#578).
 
-**Wenn VERIFIED oder AMBIGUOUS (mit User-OK):**
-```bash
-$WF phase phase7_validate
-```
+Bei VERIFIED oder AMBIGUOUS (mit User-OK): `$WF phase phase7_validate`
 
 ## Implementation Constraints
 
@@ -279,21 +120,7 @@ Max 4-5 files, max +/-250 LoC, functions <= 50 LoC, no side effects outside spec
 
 ## Next Step
 
-Wenn Adversary VERIFIED (oder AMBIGUOUS mit User-OK): Stelle sicher, dass alle geänderten Dateien committed sind und das Adversary-Verdict im State steht — der nächste Schritt setzt den Gesprächskontext zurück. Danach folgt die Ausgabe an den User, danach rufst du `60-validate` selbst auf (siehe unten).
-
-### Checkpoint prüfen (Anweisung an dich — nicht ausgeben)
-
-Prüfe der Reihe nach, bevor du unten etwas ausgibst:
-
-- Phase im Workflow-State geschrieben — `$WF status` bestätigt sie
-- Alle Ergebnisdateien dieser Phase liegen auf der Platte
-- Alle RED-Artefakte per `add-artifact` registriert
-- Keine ungesicherten Änderungen an Dateien, die `/60-validate` braucht
-- Keine Erkenntnis, die für `/60-validate` nötig und nirgends niedergeschrieben ist
-
-Sind alle Punkte erfüllt: Gib den Positiv-Block aus. Ist mindestens einer verletzt: Gib stattdessen den Negativ-Block aus und ersetze dessen Platzhalter durch den konkreten Sicherungsschritt.
-
-Weder diese Anweisung noch die `###`-Überschriften gehören in die Ausgabe — an den User geht ausschließlich der Text zwischen den `---`-Trennern, und zwar genau einmal, als letzter inhaltlicher Teil der Nachricht: keine Vorab- oder Kurzfassung davor, keine Wiederholung danach.
+Wenn Adversary VERIFIED (oder AMBIGUOUS mit User-OK): geänderte Dateien committed, Verdict im State. Dann genau einmal, als letzter inhaltlicher Teil:
 
 ### Ausgabe: Zusammenfassung (immer)
 
@@ -302,51 +129,15 @@ Weder diese Anweisung noch die `###`-Überschriften gehören in die Ausgabe — 
 
 Workflow: `<name>` · Issue: **#<N>** · Verdict: VERIFIED
 
-**Was wurde erreicht:** Der Code ist fertig und hat eine unabhängige interne Qualitätsprüfung bestanden. Als Nächstes folgt die finale Validierung — dabei wird geprüft, ob alle Anforderungen aus der Spezifikation lückenlos erfüllt sind.
+**Was wurde erreicht:** Der Code ist fertig und hat eine unabhängige Qualitätsprüfung bestanden. Als Nächstes folgt die finale Validierung gegen alle Anforderungen.
 
 ---
 
-### Ausgabe A: Positiv-Block (alle Vorbedingungen erfüllt)
-
----
-**Gesichert auf der Platte:**
-- `.claude/workflows/<name>.json` — Phase `phase7_validate`, Feld `spec_file`, Verdict `VERIFIED`, Artefakt-Register
-- Stand der Implementierung — alle geänderten Dateien sind gesichert, es gibt keine ungesicherten Änderungen
-
-✅ **`/clear` ist jetzt gefahrlos** — alles oben Gelistete stellt der Folge-Befehl allein aus diesen Dateien wieder her. Im Gesprächsverlauf steht nichts, was verloren ginge.
-
-1. `/clear`
-2. `/60-validate #<N>`
-
----
-
-### Ausgabe B: Negativ-Block (mindestens eine Vorbedingung verletzt)
-
----
-⚠️ **`/clear` jetzt NICHT** — Folgendes steht nur im Gesprächsverlauf:
-- <was fehlt> → sichern mit: <konkreter Befehl oder Schritt>
-
-Erst sichern, dann ist `/clear` gefahrlos.
-
----
-
-Vor dem Selbstaufruf zusätzlich `$WF context` ausführen (Kontext-Haushalt): Bei `CONTEXT_STOP=on` (über `CONTEXT_THRESHOLD`, Default 100.000 Token, nur Modus manual; Herleitung: docs/befehle/10-context.md) den Skill `60-validate` NICHT selbst aufrufen, sondern die Antwort mit dem Checkpoint und der ❗Du-Zeile `/60-validate #<N>` beenden — der Stand liegt auf der Platte, der PO tippt `/clear`. Bei `CONTEXT_STOP=off` (auch mit `CONTEXT_REASON=AUTO_NO_CLEAR`: Auto-Modus, niemand tippt `/clear`, Nachschlagen an Teilagenten abgeben, Claude Code komprimiert automatisch) oder `CONTEXT_TOKENS=unknown`: Kette unverändert selbst fortsetzen (#658).
-
-`CONTEXT_HANDOFF=on` (#696): `workflow.py handoff --same --start`; `STARTED=yes`/`already`: `60-validate` nicht aufrufen, Turn mit Checkpoint und ⏳-Zeile sofort beenden; `STARTED=no`: weiter.
-
-Ohne `/clear` in derselben Session: Rufe den Skill `60-validate` jetzt sofort selbst
-auf — warte nicht auf eine weitere User-Eingabe, das VERIFIED-Verdict des Adversary und
-die GREEN-Freigabe `go` aus Step 6 sind bereits die Voraussetzung, keine zusätzliche
-Entscheidung steht mehr aus.
-
-Mit `/clear` dazwischen: Der Checkpoint-Block oben zeigt den regulären Wiedereinstieg
-über den expliziten Befehl `/60-validate #<N>`.
+**Phasenende:** `$WF chain 60-validate` → `CHAIN=call` oder `wait`: Rufe den Skill `60-validate` jetzt sofort selbst auf (jeder Autonomie-Modus; VERIFIED und `go` sind die Voraussetzung); `stop`: Turn mit Übergabe und ❗ Du: `/60-validate #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
 ## Common Mistakes
 
-- Unrequested features, skipped tests, large functions
-- Adversary oder User-Freigabe übersprungen -> BLOCKED
-- Orchestrator schreibt Code selbst
+Unrequested features, skipped tests, large functions · Adversary oder User-Freigabe übersprungen -> BLOCKED · Orchestrator schreibt Code selbst
 
 ## Versions-Marker (Pflicht)
 
@@ -354,7 +145,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /50-implement · agent-os-openspec 4.37.0
+⚙ /50-implement · agent-os-openspec 4.38.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
