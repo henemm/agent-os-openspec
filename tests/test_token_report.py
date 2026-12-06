@@ -523,3 +523,100 @@ def test_version_bump_and_changelog_738():
     assert match and match.group(1) == plugin["version"], match
     changelog = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "## [4.34.0]" in changelog and "#738" in changelog
+
+
+# --- #745: Messluecken und Haertungen ----------------------------------------------
+
+
+def _single_session(tmp_path, cmd, branch="main"):
+    _write(tmp_path / "S1.jsonl", [
+        _msg("a", 0, out=1, branch=branch, session="S1", command=cmd),
+        _msg("b", 5, out=2, branch=branch, session="S1"),
+    ])
+    return token_report.collect_issues([tmp_path])
+
+
+def test_foreign_repo_no_mark_no_fallback_745(tmp_path):
+    """AC-2: Kommandos mit fremdem Repo liefern weder Marke noch Rueckfall."""
+    cmds = ["gh issue view 1042 -R x/y",
+            "gh issue view 1042 --repo=x/y",
+            "gh issue view 1042 --repo x/y --json body",
+            "$WF start fix-12 --issue 12 --repo x/y",
+            "$WF start fix-12-a --repo=x/y",
+            "python3 workflow.py find 12 -R x/y"]
+    for n, cmd in enumerate(cmds):
+        agg = _single_session(tmp_path / f"v{n}", cmd)
+        assert set(agg) == {UNASSIGNED}, (cmd, agg)
+    assert token_report._command_issues("$WF start fix-12 --issue 12 --repo x/y") == []
+
+
+def test_own_repo_marks_still_work_745(tmp_path):
+    """AC-2 (Gegenprobe): ohne fremdes Repo bleiben Marke und Rueckfall."""
+    assert set(_single_session(tmp_path / "a", "gh issue view 1042 --json body")) == {"#1042"}
+    assert set(_single_session(tmp_path / "b", "$WF start fix-12 --issue 12")) == {"#12"}
+
+
+def test_baseline_non_ascii_digits_exit_2_745(tmp_path, capsys):
+    """AC-3: --baseline mit Ziffern ausserhalb ASCII -> Exit 2, Meldung, kein Traceback."""
+    for value in ("²", "12,³", "١٢"):
+        rc, out, err = _run_main([str(tmp_path), "--baseline", value], capsys)
+        assert rc == 2, (value, rc)
+        assert "--baseline" in err and "Traceback" not in err, err
+    assert token_report._parse_baseline("²") is None
+
+
+def test_marks_need_workflow_prefix_745(tmp_path):
+    """AC-4: start/switch/find nur mit `workflow.py` oder `$WF`/`${WF}` direkt davor."""
+    for cmd in ("systemctl start nginx-2-foo", "find 3 -name x", "git switch fix-15-y",
+                "docker start web-4", "cd /x && find 3"):
+        assert token_report._command_issues(cmd) == [], cmd
+    positive = {"$WF start fix-12-x": "#12",
+                '"$WF" start fix-12-x': "#12",
+                "python3 workflow.py find 12": "#12",
+                "${WF} switch fix-15-y": "#15",
+                "$WF find #15": "#15",
+                "python3 /p/core/hooks/workflow.py switch feat-20-z": "#20",
+                "python3 workflow.py claim --issue 7": "#7"}
+    for cmd, label in positive.items():
+        assert token_report._command_issues(cmd) == [label], cmd
+
+
+def test_fallback_share_in_report_745(tmp_path, capsys):
+    """AC-5: Rueckfall-Anteil erscheint unter „Je Issue“ (Text und --md)."""
+    _write(tmp_path / "S1.jsonl", [
+        _msg("a", 0, inp=100, branch="main", session="S1", command="gh issue view 7"),
+    ])
+    _write(tmp_path / "S2.jsonl", [
+        _msg("b", 0, inp=300, branch="main", session="S2",
+             command="python3 workflow.py claim --issue 12"),
+    ])
+    agg = token_report.collect_issues([tmp_path])
+    assert agg["#7"]["fallback"] == 100
+    assert agg["#12"]["fallback"] == 0
+    for argv in ([str(tmp_path)], [str(tmp_path), "--md"]):
+        rc, out, _ = _run_main(argv, capsys)
+        assert rc == 0
+        line = next(ln for ln in out.splitlines() if "Rückfall" in ln)
+        assert "gh issue view" in line and re.search(r"\b25,0 %", line), line
+
+
+def test_fallback_share_zero_with_marks_745(tmp_path, capsys):
+    """AC-5: nur Sitzungen mit Marke -> Rueckfall-Anteil 0,0 %."""
+    _write(tmp_path / "S1.jsonl", [
+        _msg("a", 0, inp=100, branch="main", session="S1",
+             command="python3 workflow.py claim --issue 12"),
+    ])
+    rc, out, _ = _run_main([str(tmp_path)], capsys)
+    line = next(ln for ln in out.splitlines() if "Rückfall" in ln)
+    assert re.search(r"\b0,0 %", line), line
+
+
+def test_baseline_cloud_hint_745(tmp_path, capsys):
+    """AC-1: Basiswert-Abschnitt nennt, dass Cloud-Sitzungen fehlen; Docstring ebenso."""
+    _baseline_fixture(tmp_path, [(12, 100)])
+    for argv in ([str(tmp_path), "--baseline", "12"], [str(tmp_path), "--baseline", "12", "--md"]):
+        rc, out, _ = _run_main(argv, capsys)
+        assert rc == 0
+        rows = _section(out, "Basiswert")
+        assert any("Cloud-Sitzungen fehlen" in r and "dieses Rechners" in r for r in rows), rows
+    assert "Cloud-Sitzungen" in token_report.__doc__

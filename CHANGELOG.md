@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.43.2] - 2026-12-06
+
+### Fixed — Token-Report: Messlücken und Härtungen (#745, Folge aus #738, Epic #734)
+
+- `scripts/token_report.py`: Basiswert und Nachmessung gelten nur für Sitzungen dieses Rechners; der Basiswert-Abschnitt sagt das in einer Hinweiszeile („Cloud-Sitzungen fehlen“), der Docstring ebenso.
+- Kommandoteile mit fremdem Repo (`--repo X`, `--repo=X`, `-R X`) liefern weder Issue-Marke noch Rückfall-Treffer über `gh issue view`.
+- Die Marken `start|switch <wort>-N` und `find N` greifen nur noch direkt nach `workflow.py` oder `$WF`/`${WF}`; `systemctl start nginx-2-foo` oder `find 3` ergeben keine Marke mehr. `--issue N` bei `start|claim` unverändert.
+- `--baseline` mit Ziffern außerhalb ASCII (z. B. `²`) endet mit Exit 2 und Meldung statt Traceback.
+- `collect_issues` zählt je Issue die per Rückfall zugeordneten Neu-Tokens (Feld `fallback`); „Je Issue“ nennt den Anteil als Zeile „Davon per Rückfall (gh issue view) zugeordnet: X %“, auch mit `--md`.
+- Tests: `tests/test_token_report.py` (#745-Block).
+
 ## [4.43.1] - 2026-12-06
 
 ### Fixed — Keine „❗ Du: /NN-…“-Zeile im Automatik-Modus (#773)
