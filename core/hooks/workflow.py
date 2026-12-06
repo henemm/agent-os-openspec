@@ -2309,6 +2309,21 @@ def _save_active(data: dict) -> None:
     data["last_updated"] = datetime.now().isoformat()
     _atomic_write(_workflow_file(name), data)
     _herdr("report", data)
+    _write_handoff_file(data)
+
+
+def _write_handoff_file(data: dict) -> "Path | None":
+    """Uebergabe-Datei (#739) nach dem Speichern; fail-open, Warnung auf stderr."""
+    try:
+        import handoff_file
+        return handoff_file.write_handoff(data, expected_footer_command(data))
+    except BaseException as exc:  # noqa: BLE001 - ein Phasenwechsel scheitert nie daran
+        try:
+            print(f"WARNUNG: Übergabe-Datei nicht geschrieben ({type(exc).__name__}: {exc}).",
+                  file=sys.stderr)
+        except Exception:
+            pass
+        return None
 
 
 def _new_workflow(name: str) -> dict:
@@ -4134,7 +4149,19 @@ def cmd_phase(args: list[str]) -> None:
     _save_active(data)
     _spawn_claim_sync(name, data)  # #461: Stand am Issue abgekoppelt nachtragen
     print(f"Set phase to: {target}")
+    _print_handoff_file(name)
     _print_budget_question(exceeded)
+
+
+def _print_handoff_file(name: str) -> None:
+    """`HANDOFF_FILE=<pfad>` (#739), nur wenn die Uebergabe-Datei vorliegt. Wirft nie."""
+    try:
+        import handoff_file
+        path = handoff_file.handoff_path(name)
+        if path is not None and path.is_file():
+            print(f"HANDOFF_FILE={path}")
+    except Exception:
+        pass
 
 
 def format_budget_question(exceeded: list) -> str:
@@ -4983,6 +5010,11 @@ def _finalize_archive(data: dict, name: str, clear_active: bool = True) -> None:
     wf_file = _workflow_file(name)
     if wf_file.exists():
         wf_file.unlink()
+    try:  # #739: Uebergabe-Datei gilt nur fuer laufende Workflows
+        import handoff_file
+        handoff_file.remove_handoff(name)
+    except Exception:
+        pass
     if clear_active:
         link = _active_link()
         if link.is_symlink():
@@ -5640,6 +5672,90 @@ def cmd_find(args: list[str]) -> None:
     print("\nNAME=" + hits[0][0])
 
 
+def cmd_resume(args: list[str]) -> None:
+    """`resume <N|name>` (#739): Wiedereinstieg in einem Schritt.
+
+    `find` (erster Treffer) bzw. vorhandener Workflow-Name, dann `switch`, `status`
+    und der Inhalt der Uebergabe-Datei. Kein Treffer: die `find`-Zeile
+    `KEIN laufender Workflow …`, Exit 0, nichts geaendert.
+    """
+    if not args or not args[0].strip():
+        print("Usage: workflow.py resume <issue-nummer|workflow-name>", file=sys.stderr)
+        sys.exit(1)
+    arg = args[0].strip()
+    name = None
+    if _NAME_ARG_RE.fullmatch(arg) and _workflow_file(arg).exists():
+        name = arg
+    else:
+        import io
+        from contextlib import redirect_stdout
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            cmd_find([arg])
+        out = buf.getvalue()
+        m = _re.search(r"^NAME=(\S+)$", out, _re.M)
+        if not m:
+            print(out.strip())
+            return
+        name = m.group(1)
+    cmd_switch([name])
+    cmd_status([])
+    try:
+        import handoff_file
+        text = handoff_file.read_handoff(name)
+        if text is None:  # aelterer Stand ohne Datei: jetzt aus dem State erzeugen
+            data, _ = _read_active()
+            _write_handoff_file(data)
+            text = handoff_file.read_handoff(name)
+        path = handoff_file.handoff_path(name)
+    except (Exception, SystemExit):
+        text, path = None, None
+    if text:
+        print(f"\nHANDOFF_FILE={path}")
+        print(text.rstrip("\n"))
+    else:
+        print("\nHANDOFF_FILE=none")
+
+
+_NAME_ARG_RE = _re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+NOTE_USAGE = 'Usage: workflow.py note "<Text>" [--offen] [--datei pfad:von-bis]'
+
+
+def cmd_note(args: list[str]) -> None:
+    """`note "<Text>" [--offen] [--datei pfad:von-bis]` (#739): Entscheidung, offenen
+    Punkt bzw. Dateistelle im State festhalten; die Uebergabe-Datei zieht sofort nach.
+    Ohne aktiven Workflow: Meldung auf stderr, Exit 1."""
+    text, kind, ref, i = [], "decision", None, 0
+    while i < len(args):
+        if args[i] == "--offen":
+            kind = "open"
+        elif args[i] == "--datei" and i + 1 < len(args) and args[i + 1].strip():
+            ref, i = args[i + 1].strip(), i + 1
+        elif args[i].startswith("--"):
+            print(NOTE_USAGE, file=sys.stderr)
+            sys.exit(1)
+        else:
+            text.append(args[i])
+        i += 1
+    note_text = " ".join(" ".join(text).split())
+    if not note_text and not ref:
+        print(NOTE_USAGE, file=sys.stderr)
+        sys.exit(1)
+    if read_active_workflow_fast() is None:
+        print("note: kein aktiver Workflow (workflow.py resume <N> oder start <name>).",
+              file=sys.stderr)
+        sys.exit(1)
+    data, name = _read_active()
+    entry = {"kind": "file" if ref else kind, "text": note_text,
+             "at": datetime.now().isoformat(timespec="seconds")}
+    if ref:
+        entry["ref"] = ref
+    notes = data.get("handoff_notes")
+    data["handoff_notes"] = (notes if isinstance(notes, list) else []) + [entry]
+    _save_active(data)
+    print(f"NOTE={entry['kind']}")
+
+
 def _approvals_fallback_data() -> dict:
     """Juengster archivierter Workflow mit `ship_status` done/skipped (#691 F001), sonst {}."""
     folder = _archive_dir()
@@ -6164,6 +6280,27 @@ def _same_handoff_possible() -> bool:
         return False
 
 
+HANDOFF_MIN_GROWTH_DEFAULT = 20000
+
+
+def _handoff_growth_reached(growth: int) -> bool:
+    """Frische Sitzung an jeder Phasengrenze (#739): Verlauf seit Sitzungsstart >=
+    `autonomy.handoff_min_growth_tokens` (Default 20000). `autonomy.handoff_each_phase:
+    false` (nur das YAML-Literal, ueber `trusted_config`) schaltet ab. Wirft nie."""
+    try:
+        cfg = trusted_config()
+        section = cfg.get("autonomy") if isinstance(cfg, dict) else None
+        section = section if isinstance(section, dict) else {}
+        if section.get("handoff_each_phase") is False:
+            return False
+        limit = section.get("handoff_min_growth_tokens")
+        if type(limit) is not int or limit < 0:
+            limit = HANDOFF_MIN_GROWTH_DEFAULT
+        return growth >= limit
+    except Exception:
+        return False
+
+
 def cmd_context(args: list[str]) -> None:
     """Auskunft, kein Gate: `CONTEXT_TOKENS=<n|unknown>`, `CONTEXT_CUT=on|off` und als
     letzte Zeile `CONTEXT_STOP=on|off`, Exit immer 0.
@@ -6188,9 +6325,11 @@ def cmd_context(args: list[str]) -> None:
     Vor `CONTEXT_STOP=` steht `CONTEXT_HANDOFF=on|off` (#696): `on` nur bei
     Messfakt CUT (vor dem AUTARK-Zwang), Messung der eigenen Sitzung und Weg
     herdr (`_same_handoff_possible`); dann uebergeben die Phasen-Befehle per
-    `handoff --same --start` an eine frische Sitzung.
+    `handoff --same --start` an eine frische Sitzung. #739: ebenso `on` ohne CUT,
+    wenn die eigene Messung seit Sitzungsstart genug gewachsen ist
+    (`_handoff_growth_reached`); ohne eigene Messung mit Baseline wie bisher.
     """
-    tokens, cut, autark, threshold, own = None, "off", False, None, False
+    tokens, cut, autark, threshold, own, grown = None, "off", False, None, False, False
     try:
         from hook_utils import context_budget_settings, effective_context_threshold
         settings = context_budget_settings()
@@ -6198,10 +6337,13 @@ def cmd_context(args: list[str]) -> None:
         threshold = effective_context_threshold(settings, baseline)
         if settings["enabled"] and tokens is not None and tokens >= threshold:
             cut = "on"
+        grown = (settings["enabled"] and own and type(baseline) is int
+                 and tokens is not None and _handoff_growth_reached(tokens - baseline))
         autark = auftrag_autark_open()
     except Exception:
         cut = "off"
-    handoff = "on" if cut == "on" and own and _same_handoff_possible() else "off"
+    handoff = ("on" if (cut == "on" or grown) and own and _same_handoff_possible()
+               else "off")
     if autark:
         cut = "off"
     stop = cut
@@ -6485,6 +6627,32 @@ def _handoff_hooks_rel(root: Path) -> str:
     return str(hooks)
 
 
+def _handoff_same_hooks() -> str:
+    """Hook-Pfad fuer den Startauftrag `--same` (#701): relativ zur Worktree-Wurzel, in
+    der die Nachfolgerin startet; liegen die Hooks nicht darunter (Plugin-Betrieb),
+    absolut. Ohne ermittelbare Wurzel wie bisher `_handoff_hooks_rel`."""
+    hooks = Path(os.path.abspath(__file__)).parent
+    top = _worktree_toplevel()
+    if top is None:
+        return _handoff_hooks_rel(find_project_root())
+    for h in (hooks, Path(os.path.realpath(hooks))):
+        for base in (Path(top), Path(os.path.realpath(top))):
+            try:
+                return h.relative_to(base).as_posix()
+            except ValueError:
+                continue
+    return str(Path(os.path.realpath(hooks)))
+
+
+def _handoff_close_line(hooks: str, pane: "str | None") -> str:
+    """Satz fuer beide Startauftraege (#719-2): die Nachfolgerin schliesst die Vorgaengerin;
+    Rueckfall `handoff-cleanup <pane>` (nie `herdr tab close`, Tabs mit mehreren Panes)."""
+    target = pane or "$OPENSPEC_HANDOFF_PREV_PANE"
+    return ("Diese Sitzung schließt die Vorgängerin selbst, sobald sie fertig ist; bleibt "
+            "sie offen, schließe sie mit "
+            f"`python3 {hooks}/herdr_bridge.py handoff-cleanup {target}` als Rückfall.")
+
+
 def _handoff_label(number: int) -> str:
     """Label `#M <Titel>` (Arbeitsbereich #743, Tab #694) aus dem Titel-Cache; ohne Steuerzeichen, max. 40."""
     title = str((cached_issue_brief(number) or {}).get("title") or "")
@@ -6511,12 +6679,31 @@ def _handoff_queue_add(open_rest: "list[int]", auftrag: dict, hooks: str) -> str
     return " ".join(shlex.quote(part) for part in cmd)
 
 
+def _handoff_cloud_core(number: int) -> str:
+    """Kerninhalt fuer den Cloud-Startauftrag (#739): dort liegt keine Uebergabe-Datei."""
+    brief = cached_issue_brief(number) or {}
+    goal = " ".join(str(brief.get("goal") or brief.get("title") or "").split())
+    goal = goal[:200] if goal else f"siehe Issue #{number}"
+    return (f"Kerninhalt: Ziel: {goal}; Phase: noch keine (neuer Workflow); "
+            f"nächster Schritt: `/00-intake #{number}`.")
+
+
 def handoff_prompt(number: int, open_rest: "list[int]", auftrag: dict, hooks: str,
-                   prev: "int | None" = None) -> str:
-    """Startauftrag der frischen Sitzung (#667), ohne Gespraechswissen lesbar."""
+                   prev: "int | None" = None, route: "str | None" = None,
+                   pane: "str | None" = None) -> str:
+    """Startauftrag der frischen Sitzung (#667), ohne Gespraechswissen lesbar.
+
+    Weg cloud: Kerninhalt (Ziel, Phase, naechster Schritt) im Auftrag selbst (#739);
+    Weg herdr: Satz zum Schliessen der Vorgaengerin mit Rueckfallbefehl (#719-2).
+    """
     queue_add = _handoff_queue_add(open_rest, auftrag, hooks)
     report = ([f"Nenne in deiner ersten Meldung in einem Satz das Ergebnis von #{prev} "
                "(Abschlusskommentar am Issue).", ""] if prev else [])
+    extra = []
+    if route == "cloud":
+        extra = ["", _handoff_cloud_core(number)]
+    elif route == "herdr":
+        extra = ["", _handoff_close_line(hooks, pane)]
     return "\n".join(report + [
         f"Bitte Issue #{number} in diesem Repo bearbeiten: beginne mit dem Befehl 00-intake "
         f"für #{number} (Kurzbefehl `00-intake` mit Argument `#{number}`; fehlt das Plugin, "
@@ -6531,7 +6718,7 @@ def handoff_prompt(number: int, open_rest: "list[int]", auftrag: dict, hooks: st
         "",
         "Nenne beim Abschluss im Abschlusskommentar des Issues den Wert `CONTEXT_TOKENS` aus "
         f"`python3 {hooks}/workflow.py context` (Kontextgröße dieser Sitzung).",
-    ])
+    ] + extra)
 
 
 def handoff_route() -> "tuple[str, int | None, dict | None]":
@@ -6572,6 +6759,9 @@ def _handoff_mark(root: Path, number: int, mode: str) -> None:
             raise RuntimeError("kein Auftrag")
         data["handoff"] = {"issue": number, "mode": mode,
                            "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+        pane = _handoff_own_pane() if mode == "herdr" else None
+        if pane:  # #716: Beleg fuer das Aufraeumen der Vorgaengerin
+            data["handoff"]["pane"] = pane
         write_auftrag(root, data)
     finally:
         if fd is not None:
@@ -6592,11 +6782,12 @@ def _worktree_toplevel() -> "str | None":
 
 
 def handoff_same_prompt(name: str, number: "int | None", next_cmd: str,
-                        auftrag: "dict | None", hooks: str) -> str:
+                        auftrag: "dict | None", hooks: str, pane: "str | None" = None) -> str:
     """Startauftrag fuer `handoff --same` (#696): derselbe Workflow, frischer Kontext.
 
     `auftrag` nur, wenn `.claude/auftrag.json` offene Issues hat; dann dieselbe
     `queue add`-Zeile wie `handoff_prompt` (alle offenen Issues) und die autark-Zeile.
+    Stand ueber `workflow.py resume <name>` (#739), Schliess-Satz mit Rueckfall (#719-2).
     """
     cmd, _sep, arg = next_cmd.lstrip("/").partition(" ")
     issue = f" für Issue #{number}" if number else ""
@@ -6610,11 +6801,16 @@ def handoff_same_prompt(name: str, number: "int | None", next_cmd: str,
         f"Hebe dann den Wartevermerk der Vorgängerin auf: `python3 {hooks}/workflow.py "
         "waiting --clear`",
         "",
+        f"Lies den Stand mit `python3 {hooks}/workflow.py resume {name}` (Status und "
+        "Übergabe-Datei).",
+        "",
         f"Führe danach den nächsten Schritt `{next_cmd}` aus ({call}; fehlt das Plugin, "
         f"liegt der Befehlstext unter skills/{cmd}/SKILL.md bzw. im Konsumenten-Projekt "
         "der Redirect-Alias) und folge dem Workflow weiter.",
         "",
         "Diese Sitzung setzt den Workflow mit frischem Kontext fort (#696).",
+        "",
+        _handoff_close_line(hooks, pane),
         "",
     ]
     if auftrag:
@@ -6659,13 +6855,18 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
     Worktree-Wurzel als cwd, `herdr_bridge.start_session`; nur bei Erfolg Vermerk
     `handoff_same` und `waiting_on` (Endzustand ⏳) in den Workflow-State schreiben.
     Der Vermerk wird bei jedem Phasenwechsel und bei `complete` verworfen (#700).
+    #706-2: der Vermerk traegt die Pane der Aufruferin; `already` nur bei Vermerk aus
+    derselben Pane oder Vermerk ohne Pane (Altstand), ohne herdr-Abfrage. Die Pane
+    landet zusaetzlich dauerhaft in `handed_over_panes` (Beleg fuer das Aufraeumen, #716).
     """
     from datetime import timezone
     import herdr_bridge
     phase = data.get("current_phase")
     note = data.get("handoff_same")
+    pane = _handoff_own_pane()
     if isinstance(note, dict) and note.get("phase") == phase and note.get("next") == nxt:
-        return "already", ""
+        if not note.get("pane") or note.get("pane") == pane:
+            return "already", ""
     cwd = _worktree_toplevel()
     if cwd is None:
         return "no", "Worktree-Wurzel nicht ermittelbar (git rev-parse --show-toplevel)"
@@ -6676,12 +6877,29 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
         return "no", reason
     path = _workflow_file(name)
     fresh = _read_workflow(path)
-    fresh["handoff_same"] = {
-        "phase": phase, "next": nxt,
-        "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    mark = {"phase": phase, "next": nxt,
+            "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    if pane:
+        mark["pane"] = pane
+        panes = fresh.get("handed_over_panes")
+        panes = [p for p in panes if isinstance(p, str)] if isinstance(panes, list) else []
+        fresh["handed_over_panes"] = ([p for p in panes if p != pane] + [pane])[-HANDED_OVER_MAX:]
+    fresh["handoff_same"] = mark
     fresh["waiting_on"] = _one_line(f"frische Sitzung setzt {nxt} fort")
     _atomic_write(path, fresh)
     return "yes", ""
+
+
+HANDED_OVER_MAX = 20  # dauerhafter Beleg je Workflow (#716), aelteste fallen weg
+
+
+def _handoff_own_pane() -> "str | None":
+    """Eigene Herdr-Pane (`HERDR_PANE_ID`) oder None. Wirft nie."""
+    try:
+        import herdr_bridge
+        return herdr_bridge._pane()
+    except Exception:
+        return None
 
 
 def _cmd_handoff_same(start: bool) -> None:
@@ -6697,8 +6915,8 @@ def _cmd_handoff_same(start: bool) -> None:
         try:
             number = workflow_issue_number(data)
             prompt = handoff_same_prompt(name, int(number) if number else None, nxt,
-                                         _handoff_same_auftrag(),
-                                         _handoff_hooks_rel(find_project_root()))
+                                         _handoff_same_auftrag(), _handoff_same_hooks(),
+                                         _handoff_own_pane())
         except Exception:
             route, nxt = "none", None
     print(f"HANDOFF={route}")
@@ -6713,6 +6931,8 @@ def _cmd_handoff_same(start: bool) -> None:
         print(f"STARTED={started}")
         if started == "no":
             print(f"REASON={' '.join(str(reason or 'unbekannt').split())}")
+        elif started == "yes":  # #716: Pflicht-Endzeile der Vorgaengerin
+            print("FOOTER=" + END_WAITING.format(_one_line(f"frische Sitzung setzt {nxt} fort")))
     if prompt:
         print("PROMPT_BEGIN")
         print(prompt)
@@ -6747,7 +6967,8 @@ def cmd_handoff(args: list[str]) -> None:
         if route != "none":
             own = _handoff_own_issue()
             rest = [n for n in auftrag_open_issues(auftrag) if n != own]
-            prompt = handoff_prompt(nxt, rest, auftrag, _handoff_hooks_rel(root), own)
+            prompt = handoff_prompt(nxt, rest, auftrag, _handoff_hooks_rel(root), own,
+                                    route=route, pane=_handoff_own_pane())
     except Exception:
         route, prompt = "none", None
     print(f"HANDOFF={route}")
@@ -6794,6 +7015,8 @@ def cmd_handoff(args: list[str]) -> None:
             print(f"REASON={' '.join(str(reason or 'unbekannt').split())}")
         elif warn:
             print(f"WARN={warn}")
+        if started == "yes":  # #716: Pflicht-Endzeile der Vorgaengerin
+            print("FOOTER=" + END_WAITING.format(f"Claude startet #{nxt} aus deinem Auftrag"))
     if prompt:
         print("PROMPT_BEGIN")
         print(prompt)
@@ -7109,6 +7332,8 @@ COMMANDS = {
     "no-build": cmd_no_build,
     "list": cmd_list,
     "find": cmd_find,
+    "resume": cmd_resume,
+    "note": cmd_note,
     "approvals": cmd_approvals,
     "deploy-config": cmd_deploy_config,
     "deploy-status": cmd_deploy_status,

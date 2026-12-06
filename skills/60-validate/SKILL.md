@@ -23,9 +23,7 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 Workflow explizit aktivieren (`export` reicht NICHT):
 
 ```bash
-$WF find 42   # die übergebene Nummer
-$WF switch <NAME-aus-obigem-Output>
-$WF status
+$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 Fasse dem User in 2 Sätzen den Stand zusammen (Phase, Verdict).
@@ -323,7 +321,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /60-validate · agent-os-openspec 4.36.0
+⚙ /60-validate · agent-os-openspec 4.37.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

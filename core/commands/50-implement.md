@@ -25,17 +25,10 @@ python3 .claude/hooks/workflow.py status
 
 ### Step 0: Workflow-State auflösen (ZUERST — vor allem anderen)
 
-**Wurde dieser Befehl mit einer Issue-Nummer aufgerufen** (z. B. `/50-implement #42` — typisch nach einem `/clear`)? Dann löse den Workflow-Namen von der Platte auf:
+**Wurde dieser Befehl mit einer Issue-Nummer aufgerufen** (z. B. `/50-implement #42` — typisch nach einem `/clear`)? Dann aktiviere ihn von der Platte (ein reines `export` reicht NICHT):
 
 ```bash
-python3 .claude/hooks/workflow.py find 42   # die übergebene Nummer
-```
-
-**PFLICHT direkt danach** — Workflow wirklich aktivieren (ein reines `export` reicht NICHT):
-
-```bash
-python3 .claude/hooks/workflow.py switch <NAME-aus-obigem-Output>
-python3 .claude/hooks/workflow.py status
+python3 .claude/hooks/workflow.py resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 **Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht** (Phase, Spec, offene Punkte). Ohne Issue-Argument reicht `workflow.py status`.

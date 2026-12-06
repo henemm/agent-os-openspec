@@ -9,14 +9,7 @@ Hintergrund (Begründungen, Sonderfälle): `docs/befehle/80-workflow.md` im Plug
 **Wurde dieser Befehl als `/80-workflow #<N>` aufgerufen** (typisch nach einem `/clear`)? Dann löse zuerst den Workflow von der Platte auf. Alle anderen Argumente (`list`, `status`, `switch <name>` …) laufen wie unten beschrieben:
 
 ```bash
-python3 .claude/hooks/workflow.py find 42   # die übergebene Nummer
-```
-
-**PFLICHT direkt danach** — Workflow wirklich aktivieren (ein reines `export OPENSPEC_ACTIVE_WORKFLOW=...` reicht NICHT):
-
-```bash
-python3 .claude/hooks/workflow.py switch <NAME-aus-obigem-Output>
-python3 .claude/hooks/workflow.py status
+python3 .claude/hooks/workflow.py resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 **Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht**, inklusive des nächsten Pflicht-Schritts.

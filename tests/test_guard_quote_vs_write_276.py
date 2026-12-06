@@ -137,7 +137,8 @@ def test_round2_real_writes_are_blocked(project, name):
 # unveraendert streng (`python3 -c` zaehlt weiter pauschal als schreibend).
 
 COMMANDS_DIR = REPO_ROOT / "core" / "commands"
-FIND_RE = re.compile(r"python3 \.claude/hooks/workflow\.py find 42")
+# Seit #739 loest `resume` (find + switch + status + Uebergabe-Datei) den Workflow auf.
+FIND_RE = re.compile(r"python3 \.claude/hooks/workflow\.py resume 42")
 
 
 def _commands_with_reentry():
@@ -161,6 +162,16 @@ def test_step0_of_50_implement_uses_find():
 def test_find_command_passes_gate(project):
     r = _gate(project, "python3 .claude/hooks/workflow.py find 42")
     assert r.returncode == 0, r.stderr
+
+
+def test_resume_and_note_commands_pass_gate(project):
+    """#739: die neuen Kommandos `resume` und `note` laufen durch das Gate."""
+    for cmd in ("python3 .claude/hooks/workflow.py resume 42",
+                'python3 .claude/hooks/workflow.py note "Entscheidung X"',
+                'python3 .claude/hooks/workflow.py note "Frage Y" --offen',
+                "python3 .claude/hooks/workflow.py note Z --datei core/hooks/workflow.py:10-20"):
+        r = _gate(project, cmd)
+        assert r.returncode == 0, (cmd, r.stderr)
 
 
 def test_find_resolves_workflow(project):

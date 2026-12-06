@@ -27,9 +27,7 @@ Normalerweise ist das Argument ein **Thema** (`/83-user-story Kalender-Integrati
 **Nur eine Nummer** (`/83-user-story #1761`)? Laufenden Workflow auflösen und aktivieren:
 
 ```bash
-$WF find 42   # die übergebene Nummer
-$WF switch <NAME-aus-obigem-Output>
-$WF status
+$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 **Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht**, und frage, für welches Feature die Story gesucht ist. Findet der Block nichts, behandle das Argument als Thema.
@@ -49,7 +47,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /83-user-story · agent-os-openspec 4.36.0
+⚙ /83-user-story · agent-os-openspec 4.37.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

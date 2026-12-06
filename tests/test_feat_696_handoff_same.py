@@ -153,7 +153,8 @@ def test_context_handoff_off_matrix(tmp_path):
             path = _write_usage(proj, OVER)
             path.write_text("{kaputt")
         else:
-            _write_usage(proj, UNDER if name == "under" else OVER)
+            # #739: "under" heisst auch Wachstum unter 20000 (sonst Wechsel an der Grenze)
+            _write_usage(proj, BASELINE + 5_000 if name == "under" else OVER)
         kw = dict(claude=name != "no_claude", herdr=None if name == "no_pane" else herdr,
                   autonomy="manual" if name == "manual" else "auto", remote=name == "remote")
         env = _ctx_env(proj, HERDR_WORKSPACE_ID=WS, **kw)

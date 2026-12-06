@@ -26,9 +26,7 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 **Aufruf als `/99-reset #<N>`?** ZUERST Workflow auflösen und aktivieren — steht der falsche aktiv, trifft es fremde Arbeit:
 
 ```bash
-$WF find 42   # die übergebene Nummer
-$WF switch <NAME-aus-obigem-Output>
-$WF status
+$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 **Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht** — vor `phase8_complete` den offenen Pflicht-Schritt nennen und nachfragen, bevor du abschließt. Ohne Argument gilt der aktive Workflow.
@@ -58,7 +56,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /99-reset · agent-os-openspec 4.36.0
+⚙ /99-reset · agent-os-openspec 4.37.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

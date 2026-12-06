@@ -53,6 +53,7 @@ AUTONOMY_MANUAL_CFG = "autonomy:\n  mode: manual\n"
 OVER = 150_000    # ueber der wirksamen Schwelle 100.000 (Baseline 20.000)
 UNDER = 50_000
 BASELINE = 20_000
+SMALL = 30_000    # unter der Schwelle, Wachstum 10.000 < 20.000 (#739)
 STUB = "#!/bin/sh\nexit 0\n"
 
 
@@ -220,9 +221,10 @@ def test_below_threshold_cut_and_stop_off(tmp_path):
     }
     for label, (config, kw) in cases.items():
         root = _project(tmp_path / label, config)
-        _write_usage(root, UNDER)
+        # #739: Wachstum unter 20000 seit Sitzungsstart, sonst Wechsel an der Grenze
+        _write_usage(root, SMALL)
         lines = _context(root, _env(root, **kw))
-        assert lines == ["CONTEXT_TOKENS=50000", "CONTEXT_CUT=off",
+        assert lines == [f"CONTEXT_TOKENS={SMALL}", "CONTEXT_CUT=off",
                          "CONTEXT_THRESHOLD=100000", "CONTEXT_HANDOFF=off",
                          "CONTEXT_STOP=off"], (label, lines)
 

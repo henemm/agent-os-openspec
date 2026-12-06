@@ -9,9 +9,7 @@ Hintergrund (Begründungen, Sonderfälle): `docs/befehle/20-analyse.md` im Plugi
 **Aufruf mit Issue-Nummer** (z. B. `/20-analyse #42`, typisch nach `/clear`)? Workflow explizit aktivieren (`export` reicht NICHT):
 
 ```bash
-python3 .claude/hooks/workflow.py find 42   # die übergebene Nummer
-python3 .claude/hooks/workflow.py switch <NAME-aus-obigem-Output>
-python3 .claude/hooks/workflow.py status
+python3 .claude/hooks/workflow.py resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht. **Ohne Issue-Argument:** `workflow.py status` reicht.

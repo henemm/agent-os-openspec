@@ -310,6 +310,13 @@ Etwa 70–75 % des Wiederlesens entstehen in Schritten mit über 100.000 Token K
 4. **Gezielt lesen:** Zeilenbereiche und gezielte Suchen statt ganzer Dateien; mehrere `grep`/`sed -n` zur selben Frage in einen Aufruf.
 5. **Steuerungs-Overhead klein halten:** Statusabfragen nur, wenn die Antwort eine Entscheidung ändert; Zustandsänderungen per `batch` statt als Einzelaufrufe.
 
+### Übergabe-Datei und frische Sitzung je Phasengrenze (#739)
+
+- `core/hooks/handoff_file.py` schreibt bei jeder State-Speicherung (`workflow._save_active`, `phase_listener._save_workflow`) `<Haupt-Repo>/.claude/workflows/_handoff/<workflow>.md`: Ziel, Stand, Entscheidungen, offene Punkte, nächster Schritt, Dateien (repo-relativ); höchstens 60 Zeilen/4000 Bytes, älteste Notizen fallen zuerst weg. Nur bei geändertem Inhalt, atomar, fail-open (Warnung auf stderr). `complete` entfernt sie. Unversioniert und nur über `workflow.py` beschreibbar; eine `--same`-Nachfolgerin im selben Worktree sieht sie.
+- `workflow.py note "<Text>" [--offen] [--datei pfad:von-bis]` füllt Entscheidungen, offene Punkte und Dateistellen (State-Feld `handoff_notes`); `workflow.py resume <N|name>` = `find` + `switch` + `status` + Inhalt der Datei; `phase` meldet `HANDOFF_FILE=`. `session_banner.py` bettet den Inhalt bei aktivem Workflow in den SessionStart-Kontext ein (alle Quellen, auch `clear`/`compact`).
+- `workflow.py context` meldet `CONTEXT_HANDOFF=on` zusätzlich ohne Schwelle, wenn die eigene Messung seit Sitzungsstart um `autonomy.handoff_min_growth_tokens` (Default 20000; ein Sitzungsstart kostet 50–85k Grundlast) gewachsen ist und der Weg herdr möglich ist. `autonomy.handoff_each_phase: false` (nur das Literal) stellt das Schwellen-Verhalten her. Ohne eigene Messung, ohne herdr und in der Cloud unverändert.
+- Übergabe-Absicherung: Vermerk `handoff_same` mit Pane der Absenderin (`already` nur aus derselben Pane, #706); `STARTED=yes` erst nach `pane get <neu>` mit Exit 0 (#719); `handoff-cleanup` schließt bei ✅ nur mit belegendem Vermerk (`handoff_same.pane`, `handed_over_panes`, Auftrag `handoff.pane`), nie bei ❗/‼️ (#716).
+
 ## Plugin-Aktualisierung aller Sitzungen (#746): Ausnahme von „herdr tippt nie“
 
 Grundsatz seit #662/#663: herdr tippt nie in eine laufende Sitzung. Einzige, vom PO vorgegebene Ausnahme ist `core/hooks/plugin_refresh.py` (nur Standardbibliothek, Exit immer 0):

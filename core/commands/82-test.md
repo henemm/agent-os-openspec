@@ -16,9 +16,7 @@ Agent(subagent_type="test-runner", description="Tests ausfuehren", prompt="
 **Aufruf als `/82-test #<N>`?** Zuerst Workflow auflösen und aktivieren:
 
 ```bash
-python3 .claude/hooks/workflow.py find 42   # die übergebene Nummer
-python3 .claude/hooks/workflow.py switch <NAME-aus-obigem-Output>
-python3 .claude/hooks/workflow.py status
+python3 .claude/hooks/workflow.py resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 **Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht**; `affected_files` und `test_files` gehören in den Auftrag. Ohne Argument laufen die Tests des aktuellen Projekts.

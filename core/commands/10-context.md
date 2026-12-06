@@ -9,9 +9,7 @@ Hintergrund (Begründungen, Sonderfälle): `docs/befehle/10-context.md` im Plugi
 Workflow explizit aktivieren (`export` reicht NICHT):
 
 ```bash
-python3 .claude/hooks/workflow.py find 42   # die übergebene Nummer
-python3 .claude/hooks/workflow.py switch <NAME-aus-obigem-Output>
-python3 .claude/hooks/workflow.py status
+python3 .claude/hooks/workflow.py resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
 ```
 
 Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht; Schritt 1 entfällt. `KEIN laufender Workflow`: fragen, ob neu starten.

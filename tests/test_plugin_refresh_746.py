@@ -1219,10 +1219,14 @@ def test_no_changes_to_bridge_and_workflow_and_stdlib_only():
         base = mb.stdout.strip() if mb.returncode == 0 and mb.stdout.strip() else "origin/main"
     else:
         base = "HEAD"
+    # Die Zusage gilt fuer die Aenderung #746 selbst: enthaelt die Basis das Modul schon
+    # (spaetere Aenderungen wie #739), duerfen beide Dateien sich wieder aendern.
+    shipped = subprocess.run(["git", "cat-file", "-e", f"{base}:core/hooks/plugin_refresh.py"],
+                             cwd=REPO, capture_output=True, text=True).returncode == 0
     diff = subprocess.run(["git", "diff", "--stat", base, "--", *files], cwd=REPO,
                           capture_output=True, text=True)
     assert diff.returncode == 0, diff.stderr
-    assert diff.stdout.strip() == "", diff.stdout
+    assert shipped or diff.stdout.strip() == "", diff.stdout
 
     assert MODULE.is_file(), "core/hooks/plugin_refresh.py fehlt"
     tree = ast.parse(MODULE.read_text(encoding="utf-8"))

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.37.0] - 2026-12-06
+
+### Added — Übergabe-Datei je Phase und frische Sitzung an jeder Phasengrenze (#739, Epic #734)
+- Neues Modul `core/hooks/handoff_file.py`: Bei jedem Phasenwechsel (Kommando, Freigabe-Stichwort über den `phase_listener`, `phase-skip`, `auto-approve`) und jeder State-Speicherung schreibt `workflow.py` die Übergabe-Datei `<Haupt-Repo>/.claude/workflows/_handoff/<workflow>.md` mit Ziel, Stand (Phase, Freigabe, Verdict), Entscheidungen, offenen Punkten, nächstem Schritt und Dateien (repo-relativ). Höchstens 60 Zeilen und 4000 Bytes, die ältesten Notizen fallen zuerst weg. Nur bei geändertem Inhalt, atomar; ein Schreibfehler lässt den Phasenwechsel nie scheitern (Warnung auf stderr). `complete` entfernt die Datei. Unversioniert und nur über `workflow.py` beschreibbar.
+- `workflow.py note "<Text>" [--offen] [--datei pfad:von-bis]` hält Entscheidungen, offene Punkte und Dateistellen fest; `workflow.py resume <N|name>` ersetzt den Wiedereinstieg aus `find`, `switch` und `status` und gibt dazu die Übergabe-Datei aus. `workflow.py phase` meldet `HANDOFF_FILE=<pfad>`.
+- Der SessionStart-Kontext enthält bei aktivem Workflow den (gekürzten) Inhalt der Übergabe-Datei, auch nach `/clear` und `compact`. Die Befehlstexte 10–99 nutzen `workflow.py resume` (kürzer, Byte-Budget eingehalten).
+- `workflow.py context` meldet im Auto-Modus in herdr `CONTEXT_HANDOFF=on` an jeder Phasengrenze, sobald der Verlauf seit Sitzungsstart um `autonomy.handoff_min_growth_tokens` (Default 20000) gewachsen ist; `autonomy.handoff_each_phase: false` stellt das Schwellen-Verhalten wieder her. Ohne eigene Messung, ohne herdr und in der Cloud unverändert; im Modus manual nennt der Kontext-Hinweis die Übergabe-Datei. #188 geht hierin auf.
+- Startaufträge: `--same` verweist auf `workflow.py resume <workflow>`, der Cloud-Startauftrag nennt Ziel, Phase und nächsten Schritt selbst.
+
+### Fixed — Übergabe an frische Sitzungen (#701, #706, #716, #719)
+- #701: Der Hook-Pfad im Startauftrag von `handoff --same` ist relativ zur Worktree-Wurzel (im Plugin-Betrieb absolut), nicht mehr relativ zum Haupt-Repo.
+- #706 (Fehler 2): Der Vermerk `handoff_same` trägt die Pane der Absenderin; `STARTED=already` nur aus derselben Pane oder bei Vermerk ohne Pane (Altstand), ohne herdr-Abfrage.
+- #719: `STARTED=yes` erst, wenn die neue Pane nach dem Start per `pane get` auffindbar ist, sonst `STARTED=no` mit `REASON=` und ohne Vermerk. Beide Startaufträge sagen, dass die Nachfolgerin die Vorgängerin schließt, mit Rückfallbefehl `herdr_bridge.py handoff-cleanup <pane>`.
+- #716: `handoff-cleanup` schließt die Vorgängerin auch bei letzter Marke ✅, wenn ein Übergabe-Vermerk ihre Pane belegt (`handoff_same.pane`, dauerhaftes Feld `handed_over_panes`, Auftrags-Vermerk `handoff.pane`); nie bei ❗ oder ‼️. `workflow.py handoff --start` und `handoff --same --start` geben bei `STARTED=yes` die Endzeile als `FOOTER=⏳ …` aus.
+- Tests: `tests/test_feat_739_uebergabe_datei.py`; angepasst: `tests/test_context_stop_658.py`, `tests/test_feat_696_handoff_same.py`, `tests/test_skills_sync.py`, `tests/test_guard_quote_vs_write_276.py`.
+
 ## [4.36.0] - 2026-12-05
 
 ### Added — Plugin-Aktualisierung aller Sitzungen (#746)

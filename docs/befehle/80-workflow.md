@@ -10,6 +10,20 @@ Der komplette State überlebt jeden `/clear` und jeden Worktree.
 
 Das `status`-Kommando ist der eigentliche Wiedereinstiegs-Check: Es zeigt die Quelle (`[file]`) und bestätigt Phase/Spec/Verdict. **Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht**, inklusive des nächsten Pflicht-Schritts.
 
+Seit #739 erledigt `workflow.py resume <N|name>` das in einem Schritt: `find` (erster Treffer), `switch`, `status` und danach der Inhalt der Übergabe-Datei `.claude/workflows/_handoff/<workflow>.md` (Zeile `HANDOFF_FILE=`). Kein Treffer: `KEIN laufender Workflow …`, Exit 0.
+
+### Übergabe-Datei und Notizen (#739)
+
+`workflow.py` schreibt die Übergabe-Datei bei jedem Phasenwechsel und jeder State-Speicherung neu (nur bei geändertem Inhalt, atomar, höchstens 60 Zeilen/4000 Bytes); `phase` meldet `HANDOFF_FILE=<pfad>`, `complete` entfernt sie. Entscheidungen, offene Punkte und Dateistellen landen dort über `workflow.py note "<Text>"`, `note "<Text>" --offen` bzw. `note "<Text>" --datei pfad:von-bis` (ohne aktiven Workflow Exit 1). Die frische Sitzung bekommt den Inhalt beim Start (SessionStart-Kontext, auch nach `/clear` und `compact`).
+
+Schalter unter `autonomy` (nur Projekt-YAML), Beispiel:
+
+```yaml
+autonomy:
+  handoff_each_phase: true          # nur `false` schaltet ab (altes Schwellen-Verhalten)
+  handoff_min_growth_tokens: 20000  # Mindest-Verlauf seit Sitzungsstart
+```
+
 ## Commands: Erläuterungen
 
 ### List Active Sessions
@@ -58,6 +72,14 @@ Freigabe ergibt `none`), `NEXT=<Folgebefehl inkl. #N>|none`, bei `--start` `STAR
 Start stehen im Workflow `handoff_same` (Phase, Folgebefehl, Zeit; gleiche Phase und gleicher
 Folgebefehl ergeben `STARTED=already`) und `waiting_on`, damit die Vorgängerin mit ⏳ endet und
 ihr Tab geschlossen wird. `--same` mit `--mark` endet mit Usage und Exit 1.
+
+Seit #739: Der Vermerk trägt die Pane der Absenderin; `already` gilt nur aus derselben Pane
+(Vermerk ohne Pane wie bisher), ohne herdr-Abfrage (#706). `STARTED=yes` erst, wenn die neue
+Pane nach dem Start per `pane get` auffindbar ist, sonst `STARTED=no` mit `REASON=` (#719); bei
+`yes` folgt `FOOTER=⏳ …` als Endzeile. Beide Startaufträge nennen das Schließen der Vorgängerin
+mit Rückfall `herdr_bridge.py handoff-cleanup <pane>`; das Aufräumen schließt auch bei ✅, wenn
+ein Übergabe-Vermerk ihre Pane belegt, nie bei ❗/‼️ (#716). Der Hook-Pfad im Startauftrag
+`--same` ist relativ zur Worktree-Wurzel (#701).
 
 ### Retro: Abgeschlossene Workflows analysieren
 ```bash
