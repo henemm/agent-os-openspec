@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.42.0] - 2026-12-06
+
+### Added — Folgesitzung auf dem iMac (#585)
+
+- `handoff --start` (nächstes Auftrags-Issue, Weg herdr) fragt bei gesetzter Einstellung `autonomy.handoff_ort: {starter, projekt, maschine}` den Starter (`--ort <projekt>`, Zeitlimit 20 s). Bei `ZIEL=iMac` startet `herdr_bridge.start_session_remote` die Sitzung per `herdr --machine iMac` als eigener Arbeitsbereich (`taskpolicy -b claude <Auftrag>`, Nachprüfung `pane get`); jeder Fehler oder anderes Ziel → bisheriger lokaler Start. Ohne Einstellung, auf macOS und bei `handoff --same` unverändert.
+- Startauftrag für den anderen Rechner: repo-relativer Hook-Pfad (sonst `~/…`), kein absoluter Pfad und kein Schließ-Befehl des Quell-Rechners (Schließen über Rechner hinweg: #766). `queue add` lässt `~/` unquotiert.
+- Test `test_run_herdr_generic_detached_no_shell` geteilt: die `/proc`-Prüfung läuft nur, wo es `/proc` gibt (auf macOS übersprungen).
+
 ## [4.41.1] - 2026-12-06
 
 ### Fixed — Auftragskette reißt nicht mehr ab (#756, Epic #734)

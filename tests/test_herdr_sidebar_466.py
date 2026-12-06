@@ -595,7 +595,8 @@ def test_conftest_strips_herdr_env(tmp_path):
 
 # --- AC-16 ------------------------------------------------------------------
 
-def test_run_herdr_generic_detached_no_shell(tmp_path, monkeypatch):
+def _run_detached(tmp_path, monkeypatch):
+    """Gemeinsamer Ablauf: run_herdr(wait=False) mit Spion auf Popen (#585: geteilt)."""
     proj = _project(tmp_path)
     log, meta = tmp_path / "stub.log", tmp_path / "meta.txt"
     stub = _make_stub(tmp_path)
@@ -625,7 +626,11 @@ def test_run_herdr_generic_detached_no_shell(tmp_path, monkeypatch):
     calls = _wait_calls(log, 1)
     assert calls == [["notification", "show", f"x; touch {injected}"]], calls
     assert not injected.exists(), "Argumente wurden von einer Shell interpretiert"
+    return stub, injected, seen, meta
 
+
+def test_run_herdr_generic_detached_no_shell(tmp_path, monkeypatch):
+    stub, injected, seen, _meta = _run_detached(tmp_path, monkeypatch)
     assert len(seen) == 1, seen
     popen_args, kw = seen[0]
     assert popen_args[0] == [str(stub), "notification", "show", f"x; touch {injected}"]
@@ -635,6 +640,11 @@ def test_run_herdr_generic_detached_no_shell(tmp_path, monkeypatch):
     for stream in ("stdin", "stdout", "stderr"):
         assert kw.get(stream) == subprocess.DEVNULL, stream
 
+
+@pytest.mark.skipif(not os.path.exists("/proc"),
+                    reason="Session-ID und Dateihandles nur ueber /proc pruefbar (#585)")
+def test_run_herdr_generic_detached_own_session_proc(tmp_path, monkeypatch):
+    _stub, _injected, _seen, meta = _run_detached(tmp_path, monkeypatch)
     deadline = time.monotonic() + 3
     while not meta.exists() and time.monotonic() < deadline:
         time.sleep(0.05)

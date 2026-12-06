@@ -62,6 +62,8 @@ Im Weg herdr startet `--start` die neue Sitzung als eigenen Eintrag in der Seite
 Nach sauberer Übergabe (⏳) schließt die neue Sitzung den Arbeitsbereich der Vorgängerin,
 wenn dort nur diese und ihre Plan-Fenster laufen, sonst nur diese einzeln; ihre
 Auftragsdatei mit Übergabe-Vermerk wird dabei entfernt.
+Mit `autonomy.handoff_ort` (#585) kann `--start` die Folgesitzung auf dem iMac statt lokal starten
+(`herdr --machine iMac`, Rückfall lokal); Einzelheiten in `docs/modell-je-sitzung.md`.
 
 `handoff --same [--start]` (#696) übergibt den laufenden Workflow an eine frische Sitzung im
 selben Worktree (Arbeitsordner `git rev-parse --show-toplevel`), wenn `workflow.py context` am

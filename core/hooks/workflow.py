@@ -6833,7 +6833,9 @@ def _handoff_queue_add(open_rest: "list[int]", auftrag: dict, hooks: str) -> str
         cmd += ["--note", note]
     if auftrag.get("spur"):
         cmd += ["--spur", auftrag["spur"]]
-    return " ".join(shlex.quote(part) for part in cmd)
+    # #585: `~/` bleibt unquotiert, damit die Shell des Zielrechners es aufloest
+    return " ".join("~/" + shlex.quote(part[2:]) if part.startswith("~/")
+                    else shlex.quote(part) for part in cmd)
 
 
 def _handoff_cloud_core(number: int) -> str:
@@ -7027,6 +7029,90 @@ def _session_model(nxt, data) -> "str | None":
         return None
 
 
+ORT_TIMEOUT_S = 20  # Zeitlimit fuer `<starter> --ort <projekt>` (#585)
+
+
+def _parse_ort(stdout) -> "tuple[str, str] | None":
+    """Starter-Antwort (#585): `ZIEL=iMac` + absoluter `ORDNER=` -> ("iMac", ordner),
+    sonst None. Pure."""
+    if not isinstance(stdout, str):
+        return None
+    values = {}
+    for line in stdout.splitlines():
+        key, sep, value = line.partition("=")
+        if sep:
+            values[key.strip()] = value.strip()
+    folder = values.get("ORDNER", "")
+    if values.get("ZIEL") != "iMac" or not folder or not os.path.isabs(folder):
+        return None
+    return "iMac", folder
+
+
+def _handoff_ort_query(starter: str, projekt: str) -> "tuple[str, str] | None":
+    """`<starter> --ort <projekt>` (ohne Shell, Zeitlimit) -> `_parse_ort` oder None."""
+    try:
+        import subprocess
+        res = subprocess.run([starter, "--ort", projekt], stdin=subprocess.DEVNULL,
+                             capture_output=True, text=True, timeout=ORT_TIMEOUT_S)
+        return _parse_ort(res.stdout) if res.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def _handoff_ort_cfg() -> "dict | None":
+    """`autonomy.handoff_ort: {starter, projekt, maschine}` (#585); unvollstaendig -> None."""
+    try:
+        cfg = trusted_config()
+        section = cfg.get("autonomy") if isinstance(cfg, dict) else None
+        ort = section.get("handoff_ort") if isinstance(section, dict) else None
+        if not isinstance(ort, dict):
+            return None
+        starter, projekt = ort.get("starter"), ort.get("projekt")
+        machine = ort.get("maschine", "iMac")
+        if not all(isinstance(v, str) and v.strip() for v in (starter, projekt, machine)):
+            return None
+        return {"starter": os.path.expanduser(starter.strip()), "projekt": projekt.strip(),
+                "maschine": machine.strip()}
+    except Exception:
+        return None
+
+
+def _handoff_remote_hooks(root: Path) -> str:
+    """Hook-Pfad fuer den Startauftrag auf einem anderen Rechner (#585): repo-relativ,
+    sonst `~/…` relativ zu HOME, nie ein absoluter Pfad des Quell-Rechners (Rueckfall
+    absolut nur, wenn die Hooks ausserhalb von HOME liegen)."""
+    for rel in ("core/hooks", ".claude/hooks"):
+        if (Path(root) / rel / "workflow.py").is_file():
+            return rel
+    hooks = Path(os.path.abspath(__file__)).parent
+    try:
+        return "~/" + hooks.relative_to(Path.home()).as_posix()
+    except Exception:
+        return str(hooks)
+
+
+def _handoff_try_remote(root: Path, nxt: int, auftrag: dict) -> "tuple[bool, str]":
+    """Folgesitzung auf dem vom Starter gewaehlten Rechner (#585). (False, "") = nicht
+    versucht bzw. gescheitert -> lokaler Start. Nie auf macOS (Sitzung laeuft dort
+    schon auf dem iMac). Wirft nie."""
+    try:
+        cfg = _handoff_ort_cfg()
+        if cfg is None or sys.platform == "darwin":
+            return False, ""
+        ort = _handoff_ort_query(cfg["starter"], cfg["projekt"])
+        if ort is None:
+            return False, ""
+        own = _handoff_own_issue()
+        rest = [n for n in auftrag_open_issues(auftrag) if n != own]
+        prompt = handoff_prompt(nxt, rest, auftrag, _handoff_remote_hooks(root), own)
+        import herdr_bridge
+        return herdr_bridge.start_session_remote(prompt, ort[1], _handoff_label(nxt),
+                                                 cfg["maschine"],
+                                                 model=_session_model(None, None))
+    except Exception:
+        return False, ""
+
+
 def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[str, str]":
     """Start fuer `handoff --same --start` (#696): (STARTED, REASON).
 
@@ -7180,9 +7266,11 @@ def cmd_handoff(args: list[str]) -> None:
                 started, reason = "already", ""
             elif route == "herdr":
                 import herdr_bridge
-                ok, reason = herdr_bridge.start_session(prompt, root, _handoff_label(nxt),
-                                                        workspace=True,
-                                                        model=_session_model(None, None))
+                ok, reason = _handoff_try_remote(root, nxt, auftrag)  # #585
+                if not ok:
+                    ok, reason = herdr_bridge.start_session(
+                        prompt, root, _handoff_label(nxt), workspace=True,
+                        model=_session_model(None, None))
                 if ok:
                     started = "yes"
                     try:
