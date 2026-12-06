@@ -306,7 +306,7 @@ Etwa 70–75 % des Wiederlesens entstehen in Schritten mit über 100.000 Token K
 
 1. **Früh schneiden (Schwelle 100k, nicht 200k):** `post_bash.py` misst die Kontextgröße aus dem Transcript (`.claude/context_usage/<session>.json`) und weist ab `context_budget.clear_threshold_tokens` darauf hin (einmal je Stufe, danach je 50k). `workflow.py context` meldet `CONTEXT_TOKENS=`, `CONTEXT_CUT=on|off` (Messfakt) und zuletzt `CONTEXT_STOP=on|off` (on nur bei CUT=on und Modus `manual`, #658/#662; im Auto-Modus setzt die Hauptsitzung die Kette selbst fort, Herdr tippt nichts); bei `CONTEXT_STOP=on` rufen die Phasen-Befehle den Folge-Skill nicht mehr selbst auf, sondern beenden den Turn mit Checkpoint und ❗Du-Zeile — Stand auf der Platte (Workflow-State, Commit, Issue), `/clear` gefahrlos. Auskunft, kein Gate; Kill-Switch `context_budget.enabled: false`.
 2. **Nachschlagen abgeben:** „Wo wird X benutzt?“ geht an einen Explore-Teilagenten (Haiku), der nur die Antwort zurückgibt (`templates/agent_orchestration.md`, Nachschlage-Agent).
-3. **Befehle bündeln:** `workflow.py batch a -- b -- c` führt mehrere Workflow-Aufrufe in einem Schritt aus (Stopp beim ersten Fehler, dessen Exit-Code); `scripts/ship.py` erledigt pushen, PR anlegen, CI abwarten und optional mergen in einem Aufruf.
+3. **Befehle bündeln:** `workflow.py batch a -- b -- c` führt mehrere Workflow-Aufrufe in einem Schritt aus (Stopp beim ersten Fehler, dessen Exit-Code); `workflow.py chain <skill>` ersetzt mehrere Einzelabfragen durch eine Zeile `CHAIN=call|stop|handoff|wait` (#740); die Einblendung je Prompt ist entprellt (volle Regeln nur beim ersten Prompt einer Phase, danach nur die Kopfzeile; Messung: `scripts/hook_report.py`); `scripts/ship.py` erledigt pushen, PR anlegen, CI abwarten und optional mergen in einem Aufruf.
 4. **Gezielt lesen:** Zeilenbereiche und gezielte Suchen statt ganzer Dateien; mehrere `grep`/`sed -n` zur selben Frage in einen Aufruf.
 5. **Steuerungs-Overhead klein halten:** Statusabfragen nur, wenn die Antwort eine Entscheidung ändert; Zustandsänderungen per `batch` statt als Einzelaufrufe.
 
@@ -498,6 +498,8 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `scripts/ci_adversary_gate.py` | CI-Gate: prueft im Pull Request den gestempelten Adversary-Dialog je geaenderter Code-Datei (#325) |
 | `scripts/sync_cloud_agents.py` | Erzeugt markierte Kopien `.claude/agents/` aus `core/agents` (Cloud ohne Plugin, #577); `--check` blockt Drift im Release-Check |
 | `scripts/ship.py` | Eigenstaendiges Werkzeug, KEIN Hook: pushen, PR anlegen, CI abwarten, optional mergen in EINEM Aufruf (Kontext-Haushalt); `setup.py` kopiert es nach `.claude/scripts/` |
+| `scripts/hook_report.py` | Eigenstaendiges Werkzeug, KEIN Hook (#740): misst die Einblendungen der Hooks je Prompt (Tabelle oder JSON) |
+| `docs/befehle/<name>.md` | Begruendungen und Sonderfaelle, aus den gekuerzten `core/commands/*.md` ausgelagert (#740); der Befehlstext verweist darauf, der Wortlaut ist per Test abgesichert |
 
 ## Slash-Commands Übersicht
 

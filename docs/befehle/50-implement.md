@@ -29,7 +29,7 @@ sobald der Hintergrund-Agent fertig ist. Liegt beim nächsten eigenen Zug noch k
 mit präziserem Briefing neu starten. Kein endloses Warten.
 
 Nur falls dieser Befehl innerhalb eines `/loop`-Laufs (Selbsttaktung, dynamischer Modus) läuft,
-zusätzlich der Rückfall aus dem Befehlstext.
+gilt dieselbe Regel: nicht endlos warten, sondern per `TaskList` prüfen und den Agenten bei Bedarf mit `TaskStop` beenden und neu starten.
 
 ## Agent-Typen und Fallback (#577)
 
