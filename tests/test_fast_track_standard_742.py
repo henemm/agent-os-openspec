@@ -330,10 +330,11 @@ def test_root_config_unveraendert():
                          capture_output=True, text=True, cwd=str(REPO_ROOT))
     assert res.returncode == 0, res.stderr
     now = yaml.safe_load((REPO_ROOT / "config.yaml").read_text(encoding="utf-8"))
-    # #770: der Block autonomy.handoff_ort ist die gewollte Aenderung.
+    # #770 / #765: gewollte Aenderungen (handoff_ort, plan_pane.machines).
     old = yaml.safe_load(res.stdout)
     for cfg_ in (now, old):
-        (cfg_.get("autonomy") or {}).pop("handoff_ort", None)
+        cfg_["herdr"]["plan_pane"].pop("machines", None)  # #765: gewollte Einstellung
+        (cfg_.get("autonomy") or {}).pop("handoff_ort", None)  # #770 auf origin/main
         if not cfg_.get("autonomy"):
             cfg_["autonomy"] = None
     assert now == old, "config.yaml weicht von origin/main ab"

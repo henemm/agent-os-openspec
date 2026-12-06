@@ -857,6 +857,7 @@ def test_version_4_36_0_consistent_and_effective_config_unchanged():
     (cfg.get("autonomy") or {}).pop("handoff_ort", None)  # #770: gewollte Einstellung
     if not cfg.get("autonomy"):
         cfg["autonomy"] = None
+    cfg["herdr"]["plan_pane"].pop("machines", None)  # #765: gewollte Einstellung
     digest = hashlib.sha256(json.dumps(cfg, sort_keys=True, ensure_ascii=False)
                             .encode("utf-8")).hexdigest()
     assert digest == CONFIG_SHA_4_36_0, "wirksame config.yaml geändert (nur Kommentare erlaubt)"

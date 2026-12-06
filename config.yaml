@@ -422,6 +422,10 @@ herdr:
   plan_pane:
     enabled: true
     ratio: 0.75         # Breitenanteil, der Claude bleibt (0.1–0.9)
+    # Übersicht steuernder Sitzungen (#765): ohne Workflow, aber mit eigenem Auftrag
+    # zeigt das Fenster je Aufgabe Rechner, Zustand und Phase. Abgefragt werden der
+    # lokale herdr und diese Rechner (`herdr --machine <Name> agent list`).
+    machines: [iMac]
 
 # Registrierung je Issue (#461): `workflow.py start` traegt die Sitzung als
 # Kommentar am Issue ein (Ort, Name, Beginn, Phase); ein zweiter Start auf

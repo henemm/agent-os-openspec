@@ -3923,6 +3923,31 @@ def _plan_watch_should_end(target, own_file: Path, misses: list) -> bool:
     return misses[0] >= PLAN_OWNER_DEAD_ROUNDS
 
 
+PLAN_UEBERSICHT_REFRESH_S = 5.0
+
+
+def _plan_uebersicht(state: dict) -> "str | None":
+    """#765: Übersicht, wenn die Sitzung ohne Workflow einen Auftrag mit Issues hat.
+
+    None ohne Auftrag (dann bleibt die bisherige Leeranzeige). Neu berechnet
+    hoechstens alle PLAN_UEBERSICHT_REFRESH_S (herdr/gh-Abfragen). Wirft nie.
+    """
+    try:
+        auftrag = read_auftrag()
+        if not (isinstance(auftrag, dict) and auftrag.get("issues")):
+            state.clear()
+            return None
+        now = time.monotonic()
+        if "text" in state and now - state.get("at", 0.0) < PLAN_UEBERSICHT_REFRESH_S:
+            return state["text"]
+        import lage_uebersicht
+        state["text"] = lage_uebersicht.uebersicht_text()
+        state["at"] = now
+        return state["text"]
+    except (Exception, SystemExit):
+        return None
+
+
 def _plan_watch(target: "str | None" = None) -> None:
     """`plan --watch` (#476): je Runde neu aufloesen, nur bei Aenderung neu zeichnen."""
     import shutil
@@ -3942,6 +3967,7 @@ def _plan_watch(target: "str | None" = None) -> None:
     tried: set = set()  # #490: Issue-Nummern, deren Titel schon geholt wurde
     est_cache: dict = {}  # #620: Archiv-Dauern, neu nur bei geaendertem Archivordner
     pane_file = _plan_pane_file() if target else None
+    ueb: dict = {}  # #765: Übersicht steuernder Sitzungen (gedrosselt)
     try:
         while True:
             data = None
@@ -3966,7 +3992,7 @@ def _plan_watch(target: "str | None" = None) -> None:
                                       autonomous=auto, queue=queue_end_args(data),
                                       estimate=current_estimate(data, archived=True))
                 else:
-                    out = render_plan(None, width=width)
+                    out = _plan_uebersicht(ueb) or render_plan(None, width=width)
                 if out != last_out:
                     sys.stdout.write("\x1b[H\x1b[2J" + out + "\n")
                     sys.stdout.flush()
@@ -6676,6 +6702,15 @@ def _queue_add(root: Path, args: list[str]) -> None:
     write_auftrag(root, auftrag)
 
 
+def _queue_open_plan_pane() -> None:
+    """#765: Plan-Fenster (Übersicht) anstossen; ohne herdr wirkungslos, nie ein Fehler."""
+    try:
+        import herdr_bridge
+        herdr_bridge.open_plan_pane()
+    except (Exception, SystemExit):
+        pass
+
+
 def cmd_queue(args: list[str]) -> None:
     """`queue [list | add <N..> [--autark] [--note T] [--spur S] | done <N> | clear | claim]`.
 
@@ -6694,6 +6729,7 @@ def cmd_queue(args: list[str]) -> None:
     sub, rest = (args[0], args[1:]) if args else ("list", [])
     if sub == "add":
         _queue_add(root, rest)
+        _queue_open_plan_pane()
     elif sub == "done":
         number = _queue_num(rest[0]) if len(rest) == 1 else None
         if number is None:
