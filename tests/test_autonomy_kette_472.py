@@ -91,7 +91,9 @@ def test_intake_auto_starts_without_question(path):
     text = _text(path)
     assert "ohne Rückfrage" in text
     assert "sofort" in text and _has_cmd(text, "start")
-    assert "Fast Track nur bei Summe 0" in text
+    # #742: Standardpfad ist die Risikoregel; „Fast Track nur bei Summe 0“ gilt nur noch
+    # als score-Rückfall (geprüft in test_fast_track_standard_742.py).
+    assert "Fast Track ist Standard" in text
 
 
 @pytest.mark.parametrize("path", _params("00-intake"))
