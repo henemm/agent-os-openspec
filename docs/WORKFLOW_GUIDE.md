@@ -63,19 +63,18 @@ Für Bugs und schnelle Features gibt es verkürzte Tracks (siehe unten).
 
 ### Vor dem Start — Intake (`/00-intake`)
 
-`/00-intake` ist immer der erste Schritt. Es bewertet die Aufgabe nach drei Kriterien:
+`/00-intake` ist immer der erste Schritt. **Fast Track ist Standard** (seit 4.39.0, #742): Den Track entscheiden drei Risikofragen, nicht die Größe:
 
-| Kriterium | Low (0) | Medium (1) | High (2) |
-|-----------|---------|------------|----------|
-| **Scope** | 1–3 Dateien, ≤30 LoC | 4–8 Dateien, ≤100 LoC | Neue Architektur |
-| **Blast Radius** | Isoliertes Utility | Service-Schnittstelle | Auth, Infra, Breaking Change |
-| **Unsicherheit** | Bekanntes Pattern | Teilweise bekannt | Neue Technologie |
+- **Datenverlust:** Werden dauerhafte Daten gelöscht, überschrieben oder migriert?
+- **Sicherheit:** Berührt die Änderung Anmeldung, Rechte, Secrets, Schutz-Gates oder Netz-Freigaben?
+- **Kundenwirkung:** Sehen Kunden das Verhalten direkt, oder bricht eine veröffentlichte Schnittstelle?
 
-- **Summe 0** → Fast Track (`feature-fast`): Phasen 3 → 4 → 6 → 8
-- **Summe 1–3** → Standard (`feature`): alle Phasen
-- **Summe 4–6** → Full Process: alle Phasen, volle Tiefe, 2+ Adversary-Runden
+- **Alle Nein** → Fast Track (`feature-fast`): Phasen 3 → 4 → 6 → 8, auch bei großem Umfang
+- **Ein Ja** (im Zweifel Ja) → voller Prozess (`feature`): alle Phasen
 
-**Warum:** Verhindert, dass ein 10-Minuten-Fix durch alle 8 Phasen muss — und dass ein komplexes Feature ohne Analyse-Phasen startet.
+Die Punkte (Scope, Blast Radius, Unsicherheit, je 0–2) bleiben für Zeitschätzung, Modellwahl und die Tiefe im vollen Prozess (Summe ≤3: Kontext und Analyse in einem Durchgang; 4–6: getrennt). Die alte Regel („Fast Track nur bei Summe 0“) stellt `intake: {track_rule: score}` wieder her.
+
+**Warum:** Den Aufwand des vollen Prozesses rechtfertigt das Risiko, nicht der Umfang — risikoarme Aufgaben sparen so viele Tokens (Epic #734).
 
 ### Phase 1 — Kontext sammeln (`/10-context`)
 

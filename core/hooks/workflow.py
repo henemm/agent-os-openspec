@@ -2468,6 +2468,32 @@ def autonomy_mode() -> str:
     return "manual"
 
 
+def _config_choice(section_name: str, key: str, value: str, default: str) -> str:
+    """`value` nur bei exakt `<section_name>.<key>: <value>` in `trusted_config()`,
+    sonst `default` (#742). Kein Trimmen, kein Lowercase. Wirft nie."""
+    try:
+        cfg = trusted_config()
+        if isinstance(cfg, dict):
+            section = cfg.get(section_name)
+            if isinstance(section, dict) and section.get(key) == value:
+                return value
+    except Exception:
+        pass
+    return default
+
+
+def intake_track_rule() -> str:
+    """Track-Regel fuer `/00-intake` (#742): "score" nur bei exakt
+    `intake.track_rule: score` (alte Punktregel), sonst "risk" (Risikofragen)."""
+    return _config_choice("intake", "track_rule", "score", "risk")
+
+
+def validate_agents_mode() -> str:
+    """Pruef-Umfang fuer `/60-validate` (#742): "full" nur bei exakt
+    `validate.agents: full` (vier Agenten), sonst "slim" (ein Pruefer)."""
+    return _config_choice("validate", "agents", "full", "slim")
+
+
 def auto_ship_enabled() -> bool:
     """Liefert Claude im Auto-Modus selbst aus (PR → CI → Merge)? (#525).
 
@@ -6190,6 +6216,27 @@ def cmd_autonomy(args: list[str]) -> None:
         pass
 
 
+def cmd_process_mode(args: list[str]) -> None:
+    """Auskunft, kein Gate (#742): genau zwei Zeilen `INTAKE_RULE=risk|score` und
+    `VALIDATE_AGENTS=slim|full`, Exit immer 0. Vorbild `cmd_autonomy`."""
+    try:
+        rule = intake_track_rule()
+    except Exception:
+        rule = "risk"
+    try:
+        agents = validate_agents_mode()
+    except Exception:
+        agents = "slim"
+    if rule not in ("risk", "score"):
+        rule = "risk"
+    if agents not in ("slim", "full"):
+        agents = "slim"
+    try:
+        print(f"INTAKE_RULE={rule}\nVALIDATE_AGENTS={agents}")
+    except Exception:
+        pass
+
+
 def cmd_auto_ship(args: list[str]) -> None:
     """Auskunft, kein Gate: genau eine Zeile `AUTO_SHIP=on|off`, Exit immer 0 (#525).
 
@@ -7459,6 +7506,7 @@ COMMANDS = {
     "claim": cmd_claim,
     "observable-surface": cmd_observable_surface,
     "autonomy": cmd_autonomy,
+    "process-mode": cmd_process_mode,
     "autoclear": cmd_autoclear,
     "auto-ship": cmd_auto_ship,
     "auto-approve": cmd_auto_approve,

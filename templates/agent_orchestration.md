@@ -150,17 +150,18 @@ Step 2: Agent(subagent_type="spec-validator", prompt="Validiere Spec...")
 Step 3: Bei INVALID -> Fix + Re-Validate
 ```
 
-### Parallel Validation (4x Haiku)
+### Validation (Testlauf + 1x Haiku)
 
-Fuer umfassende Validierung nach Implementation.
+Fuer die Validierung nach Implementation (seit 4.39.0, #742): Der Hauptkontext fuehrt den Testlauf
+selbst aus, dazu genau ein Pruef-Agent.
 
 ```
-Dispatche 4 parallele Task-Aufrufe:
-  Task(model="haiku", prompt="Test Check...")
-  Task(model="haiku", prompt="Spec Compliance...")
-  Task(model="haiku", prompt="Regression Check...")
-  Task(model="haiku", prompt="Scope Check...")
+python3 .claude/hooks/qa_gate.py --run   # Tests und Regression, im Hauptkontext
+Task(model="haiku", prompt="Spec und Scope Check: jedes AC erfuellt? Dateien ausserhalb der Spec?")
 ```
+
+Alter Umfang (4 parallele Haiku-Agenten: Test, Spec Compliance, Regression, Scope) nur mit
+`validate: {agents: full}` in der Projekt-Config.
 
 ### Auto-Fix Pattern (Sonnet nach Haiku-Findings)
 
