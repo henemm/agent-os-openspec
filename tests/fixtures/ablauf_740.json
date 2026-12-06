@@ -1,0 +1,266 @@
+{
+  "00-intake": {
+    "agent": [],
+    "script": [
+      "adversary_dialog",
+      "session_singleton_guard"
+    ],
+    "skill": [],
+    "workflow": [
+      "auto-approve",
+      "autonomy",
+      "estimate",
+      "issue-brief",
+      "queue",
+      "set-briefing",
+      "spur",
+      "start"
+    ]
+  },
+  "01-feature": {
+    "agent": [
+      "feature-planner",
+      "general-purpose"
+    ],
+    "script": [],
+    "skill": [],
+    "workflow": []
+  },
+  "10-context": {
+    "agent": [],
+    "script": [],
+    "skill": [
+      "20-analyse"
+    ],
+    "workflow": [
+      "autonomy",
+      "batch",
+      "claim",
+      "context",
+      "handoff",
+      "phase",
+      "resume",
+      "set-field",
+      "start",
+      "status",
+      "switch"
+    ]
+  },
+  "20-analyse": {
+    "agent": [
+      "Explore",
+      "Plan",
+      "bug-intake",
+      "general-purpose"
+    ],
+    "script": [],
+    "skill": [
+      "30-write-spec"
+    ],
+    "workflow": [
+      "autonomy",
+      "context",
+      "handoff",
+      "phase",
+      "resume",
+      "status"
+    ]
+  },
+  "30-write-spec": {
+    "agent": [
+      "general-purpose",
+      "po-briefer",
+      "spec-validator",
+      "spec-writer"
+    ],
+    "script": [],
+    "skill": [
+      "40-tdd-red"
+    ],
+    "workflow": [
+      "auto-approve",
+      "context",
+      "handoff",
+      "phase",
+      "queue",
+      "resume",
+      "set-briefing",
+      "set-field",
+      "status"
+    ]
+  },
+  "40-tdd-red": {
+    "agent": [],
+    "script": [],
+    "skill": [
+      "50-implement"
+    ],
+    "workflow": [
+      "add-artifact",
+      "context",
+      "handoff",
+      "mark-red",
+      "phase",
+      "phase-skip",
+      "resume",
+      "status"
+    ]
+  },
+  "50-implement": {
+    "agent": [
+      "Explore",
+      "developer-agent",
+      "general-purpose",
+      "implementation-validator"
+    ],
+    "script": [
+      "adversary_dialog",
+      "precondition_origins",
+      "qa_gate"
+    ],
+    "skill": [
+      "60-validate"
+    ],
+    "workflow": [
+      "add-artifact",
+      "auto-green",
+      "autonomy",
+      "batch",
+      "context",
+      "handoff",
+      "phase",
+      "resume",
+      "status"
+    ]
+  },
+  "60-validate": {
+    "agent": [
+      "Explore",
+      "docs-updater",
+      "general-purpose"
+    ],
+    "script": [
+      "adversary_dialog",
+      "qa_gate",
+      "ship"
+    ],
+    "skill": [
+      "70-deploy"
+    ],
+    "workflow": [
+      "approvals",
+      "auto-ship",
+      "autonomy",
+      "deploy-config",
+      "endstate",
+      "handoff",
+      "observable-surface",
+      "phase",
+      "queue",
+      "resume",
+      "set-verdict",
+      "ship-status",
+      "status",
+      "waiting"
+    ]
+  },
+  "70-deploy": {
+    "agent": [],
+    "script": [
+      "session_singleton_guard"
+    ],
+    "skill": [],
+    "workflow": [
+      "deploy-config",
+      "deploy-status",
+      "endstate",
+      "handoff",
+      "phase",
+      "queue",
+      "resume"
+    ]
+  },
+  "80-workflow": {
+    "agent": [],
+    "script": [
+      "qa_gate"
+    ],
+    "skill": [],
+    "workflow": [
+      "abandon",
+      "add-artifact",
+      "claim",
+      "endstate",
+      "finish",
+      "handoff",
+      "list",
+      "mark-red",
+      "mark-ui-red",
+      "override-ambiguous",
+      "phase",
+      "queue",
+      "resume",
+      "retro-list",
+      "sessions",
+      "set-affected-files",
+      "set-field",
+      "start",
+      "status",
+      "switch",
+      "waiting",
+      "write-log"
+    ]
+  },
+  "81-add-artifact": {
+    "agent": [],
+    "script": [],
+    "skill": [],
+    "workflow": [
+      "add-artifact",
+      "mark-red",
+      "mark-ui-red",
+      "resume"
+    ]
+  },
+  "82-test": {
+    "agent": [
+      "general-purpose",
+      "test-runner"
+    ],
+    "script": [],
+    "skill": [],
+    "workflow": [
+      "resume"
+    ]
+  },
+  "83-user-story": {
+    "agent": [],
+    "script": [],
+    "skill": [],
+    "workflow": [
+      "resume"
+    ]
+  },
+  "90-retro": {
+    "agent": [],
+    "script": [],
+    "skill": [],
+    "workflow": [
+      "retro",
+      "retro-list",
+      "switch"
+    ]
+  },
+  "99-reset": {
+    "agent": [],
+    "script": [],
+    "skill": [],
+    "workflow": [
+      "abandon",
+      "finish",
+      "no-build",
+      "resume",
+      "status"
+    ]
+  }
+}
