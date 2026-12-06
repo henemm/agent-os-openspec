@@ -707,15 +707,16 @@ def _ver(text: str) -> tuple:
 
 
 def test_changelog_and_version_consistent():
-    """AC-13: CHANGELOG fuehrt die Patch-Version (4.37.1, bzw. 4.38.1 nach #740) mit #756;
-    plugin.json und CLAUDE.md nennen dieselbe (bzw. eine spaetere) Version, nicht 4.37.0."""
+    """AC-13: genau ein CHANGELOG-Versionsabschnitt mit #756, und zwar eine Patch-Version
+    (x.y.z mit z >= 1, ohne feste Nummer: der Hauptstand kann vorher weiterziehen);
+    plugin.json nennt dieselbe oder eine spaetere Version, nicht 4.37.0, gleich CLAUDE.md."""
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     sections = re.findall(r"^## \[(\d+\.\d+\.\d+)\][^\n]*\n(.*?)(?=^## \[|\Z)", changelog,
                           re.M | re.S)
     with_756 = [v for v, body in sections if "#756" in body]
-    assert with_756, "CHANGELOG ohne Versionsabschnitt mit Verweis auf #756"
+    assert len(with_756) == 1, ("genau ein Versionsabschnitt mit #756 erwartet", with_756)
     fix_version = with_756[0]
-    assert fix_version in ("4.37.1", "4.38.1"), fix_version
+    assert _ver(fix_version)[2] >= 1, ("keine Patch-Version", fix_version)
 
     plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
     version = plugin.get("version")
