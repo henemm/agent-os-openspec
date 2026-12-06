@@ -462,6 +462,12 @@ autonomy:
   # session_model:
   #   default: sonnet
   #   deep: opus
+  # #770/#585: Ort der Folgesitzung (iMac oder Server) ueber den Starter,
+  # Doku docs/modell-je-sitzung.md.
+  handoff_ort:
+    starter: /home/hem/henemm-infra/scripts/sitzung-starten.sh
+    projekt: agent-os-openspec
+    maschine: iMac
 
 # Abdeckungspruefung des Adversary-Nachweises (Issue #259)
 # Commit-Gate und Phase 8 verlangen, dass das Dialog-Protokoll jede Code-Datei
