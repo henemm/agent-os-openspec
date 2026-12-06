@@ -617,16 +617,17 @@ def _phase_handoff(proj: Path, herdr: Path, pane: str, ws: str, problems: list) 
     new = sorted(set(_world(proj)) - before)
     assert len(new) == 1, (pane, _world(proj))
     successor = new[0]
-    assert _world(proj)[successor]["ws"] == ws, _world(proj)
+    succ_ws = _world(proj)[successor]["ws"]
+    assert succ_ws != ws, ("#763: Nachfolgerin im eigenen Arbeitsbereich", _world(proj))
 
     # Vorgaengerin endet mit ⏳ und ruht; Laeufer der Nachfolgerin raeumt auf
     _update_pane(proj, pane, status="idle", screen=f"Übergeben.\n\n{WAIT}\n")
     _update_pane(proj, successor, status="working")
-    run = _runner(proj, _herdr_env(proj, herdr, successor, ws), pane)
+    run = _runner(proj, _herdr_env(proj, herdr, successor, succ_ws), pane)
     assert run.returncode == 0, (run.stdout, run.stderr)
     assert pane not in _world(proj), ("Vorgaengerin nicht geschlossen", pane, _calls(proj))
     assert successor in _world(proj), ("Nachfolgerin geschlossen", successor, _calls(proj))
-    return successor
+    return successor, succ_ws
 
 
 def test_chain_two_handoffs_then_next_issue_starts(tmp_path):
@@ -652,9 +653,9 @@ def test_chain_two_handoffs_then_next_issue_starts(tmp_path):
     problems: list = []
 
     # Uebergabe 1 (phase5 -> /50-implement) und Uebergabe 2 (phase6 -> naechster Schritt)
-    s1 = _phase_handoff(proj, herdr, PANE, ws, problems)
+    s1, ws1 = _phase_handoff(proj, herdr, PANE, ws, problems)
     _set_state(proj, current_phase="phase6_implement", **GATE_OK)
-    s2 = _phase_handoff(proj, herdr, s1, ws, problems)
+    s2, ws2 = _phase_handoff(proj, herdr, s1, ws1, problems)
 
     # Abschluss von #547 in der aktuellen Sitzung s2
     _set_state(proj, workflow_type="feature-fast", current_phase="phase7_validate",
@@ -664,7 +665,7 @@ def test_chain_two_handoffs_then_next_issue_starts(tmp_path):
     spec = proj / "docs" / "specs" / "feat-547-x.md"
     spec.parent.mkdir(parents=True, exist_ok=True)
     spec.write_text("# Spec\n\n## Acceptance Criteria\n\n- **AC-1:** a\n")
-    env_s2 = _herdr_env(proj, herdr, s2, ws)
+    env_s2 = _herdr_env(proj, herdr, s2, ws2)
     done = _wf(proj, "complete", env=env_s2)
     assert done.returncode == 0, (done.stdout, done.stderr)
     assert not _state_file(proj).exists(), done.stdout
@@ -687,7 +688,7 @@ def test_chain_two_handoffs_then_next_issue_starts(tmp_path):
     assert s2 in _world(proj), _world(proj)
     own_tab = _world(proj)[s2]["tab"]
     for call in _closes(proj):
-        assert call[2] not in (s2, own_tab, ws), ("eigene Sitzung geschlossen", call)
+        assert call[2] not in (s2, own_tab, ws2), ("eigene Sitzung geschlossen", call)
 
     # #756: Ursprungskopie abgehakt, Teilagenten gesperrt
     if _status(origin, 547) != "done":
