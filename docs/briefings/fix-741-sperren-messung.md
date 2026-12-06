@@ -1,7 +1,7 @@
 ---
 spec_file: docs/specs/fast/fix-741-sperren-messung.md
-spec_sha256: b927a21d626456e1fa4348792cec6fd84fc668f1b1e5cf1a1903a803a3667ffb
-spec_frozen_sha256: e8de5f6ccbc223808827d70355a738b0fed8868e71445bdd5052770a133f7bf5
+spec_sha256: 5687c9a2a7624366413a885e4ca5bd299a2887423fb594046b034e5c854ca6ba
+spec_frozen_sha256: 3ec3696b9c405e384536c9218b09f1ae54c1772714e3e78dde44098b24e376f4
 ---
 
 # PO-Briefing: fix-741-sperren-messung
@@ -16,16 +16,16 @@ Alle Sperren bleiben dauerhaft in der Messung, und Verwaltungsbefehle der Sitzun
 
 ## Definition of Done
 
-Sperren erscheinen auch nach Entfernen der Arbeitskopie im Protokoll, Verwaltungsbefehle laufen im Haupt-Ordner, und eine Auswertungstabelle je Rückbau-Kandidat liegt als Kommentar bei #734.
+Sperren bleiben nach Entfernen der Arbeitskopie im Protokoll, Verwaltungsbefehle laufen im Haupt-Ordner, und eine Auswertungstabelle je Rückbau-Kandidat liegt bei #734.
 
 ## Wie geprüft wird
 
-Automatische Tests belegen Protokollierung, die enge Befehls-Ausnahme und die Tabellenausgabe; der Kommentar an #734 und die fachliche Einstufung "zu Recht" sind nicht getestet.
+Automatische Tests belegen Protokollierung, die enge Befehls-Ausnahme und die Tabellenausgabe; der Kommentar an #734 und die Einstufung „zu Recht“ sind nicht getestet.
 
 ## Kritische Anmerkungen
 
-- Die Ausnahme erlaubt auch "start" im Haupt-Ordner, obwohl das nicht rein lesend ist; Folge: kleine Aufweichung der Worktree-Pflicht.
-- Wie "zu Recht blockiert" bestimmt wird, ist in der Spec nicht festgelegt; Auswertung könnte Geschmackssache sein.
+- Die Ausnahme erlaubt auch „start“ im Haupt-Ordner, obwohl das nicht rein lesend ist; kleine Aufweichung der Worktree-Pflicht.
+- Wie „zu Recht blockiert“ bestimmt wird, legt die Spec nicht fest; die Einstufung bleibt Ermessenssache.
 
 ## Freigabe-Frage
 

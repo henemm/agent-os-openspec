@@ -1149,6 +1149,15 @@ def _gate_events_root() -> Path:
     Repositories steht, gewann bisher der Worktree: Testlaeufe schrieben
     Blockaden ins echte Log und verfaelschten die Auswertung (gate_audit).
     """
+    return _gate_events_roots()[0]
+
+
+def _gate_events_roots() -> "list[Path]":
+    """Alle Ziel-Wurzeln fuer das Gate-Event-Log (#741).
+
+    Im eigenen Worktree: Worktree UND Haupt-Ordner, damit die Messdaten das
+    Entfernen des Worktrees ueberleben. Sonst nur das Projekt (#295).
+    """
     project = find_project_root()
     worktree = find_worktree_root()
     if worktree is not None:
@@ -1158,10 +1167,12 @@ def _gate_events_root() -> Path:
                 main_r, project_r = main.resolve(), project.resolve()
                 # Projekt = Haupt-Repo oder ein Unterordner davon
                 if project_r == main_r or main_r in project_r.parents:
-                    return worktree
+                    if main_r != worktree.resolve():
+                        return [worktree, main]
+                    return [worktree]
         except OSError:
             pass
-    return project
+    return [project]
 
 
 def log_gate_event(hook: str, tool: str, reason: str, command_excerpt: str = "") -> None:
@@ -1172,7 +1183,7 @@ def log_gate_event(hook: str, tool: str, reason: str, command_excerpt: str = "")
     nicht ermittelbar), framework_version (leer wenn nicht ermittelbar).
     """
     try:
-        path = _gate_events_root() / GATE_EVENTS_RELATIVE_PATH
+        roots = _gate_events_roots()
         reason_line = (reason or "").strip().splitlines()[0] if reason else ""
         event = {
             "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -1183,9 +1194,15 @@ def log_gate_event(hook: str, tool: str, reason: str, command_excerpt: str = "")
             "session_id": os.environ.get("CLAUDE_CODE_SESSION_ID", ""),
             "framework_version": _framework_version(),
         }
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "a", encoding="utf-8") as f:
-            f.write(json.dumps(event, ensure_ascii=False) + "\n")
+        line = json.dumps(event, ensure_ascii=False) + "\n"
+        for root in roots:
+            try:
+                path = root / GATE_EVENTS_RELATIVE_PATH
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with open(path, "a", encoding="utf-8") as f:
+                    f.write(line)
+            except Exception:
+                pass
     except Exception:
         pass
 

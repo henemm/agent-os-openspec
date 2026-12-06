@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.41.0] - 2026-12-06
+
+### Added — Sperren-Messung (#741, Epic #734)
+
+- Sperren aus einem Worktree landen auch im Protokoll des Haupt-Ordners (fremde Projekte ausgenommen, #295).
+- `agent_spawn_gate` protokolliert seine Sperren mit Namen der Prüfung.
+- `session_singleton_guard` erlaubt im Haupt-Ordner die lesenden/verwaltenden `workflow.py`-Unterbefehle (queue, claim, status, context, resume, waiting, handoff, endstate, chain, start).
+- `scripts/gate_audit.py` führt Haupt- und Worktree-Protokoll zusammen (ohne Doppelte) und gibt die Tabelle „Rückbau-Kandidaten“ aus.
+
 ## [4.40.0] - 2026-12-06
 
 ### Added — Modellwahl je Sitzung beim Start der Übergabe (#759, Epic #734)

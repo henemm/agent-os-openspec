@@ -148,7 +148,14 @@ def decide() -> int:
             except Exception:
                 overridden = False
             if not overridden:
-                print(_block_message(reason, results), file=sys.stderr)
+                message = _block_message(reason, results)
+                try:  # Messung (#741): Sperre protokollieren, aendert nie die Entscheidung
+                    from hook_utils import log_gate_event
+                    log_gate_event("agent_spawn_gate", tool_name, message,
+                                   str(tool_input.get("subagent_type") or ""))
+                except Exception:
+                    pass
+                print(message, file=sys.stderr)
                 return 2
             print("agent_spawn_gate: Adversary-Limit erreicht, Zusatzrunde per "
                   "PO-override freigegeben (#578).", file=sys.stderr)

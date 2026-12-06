@@ -19,3 +19,9 @@ Keine für den PO; alles automatisiert.
 - [ ] `agent_spawn_gate`-Sperre erzeugt Protokolleintrag.
 - [ ] `workflow.py queue add 1` im Haupt-Ordner erlaubt; `workflow.py queue add 1; rm x`, fremdes Skript, unbekannter Unterbefehl, Edit/Write bleiben blockiert.
 - [ ] `gate_audit.py` gibt die Tabelle je Kandidat aus.
+
+## Acceptance Criteria
+- **AC-1:** Jede protokollierte Sperre aus einem Worktree steht zusätzlich im Protokoll des Haupt-Ordners; fremde Projektordner bleiben ausgenommen.
+- **AC-2:** Eine Sperre durch `agent_spawn_gate.py` erzeugt vor dem Abbruch einen Protokolleintrag mit dem Namen der Prüfung.
+- **AC-3:** Im Haupt-Ordner sind `workflow.py`-Aufrufe mit den Unterbefehlen queue, claim, status, context, resume, waiting, handoff, endstate, chain, start erlaubt, sofern keine Shell-Sonderzeichen vorkommen; alles andere bleibt gesperrt.
+- **AC-4:** `scripts/gate_audit.py` dedupliziert Ereignisse aus Haupt- und Worktree-Protokoll und gibt eine Tabelle „Rückbau-Kandidaten“ aus.
