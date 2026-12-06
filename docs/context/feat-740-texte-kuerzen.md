@@ -143,3 +143,23 @@ Mess-Skript + Baseline (auf Ist-Stand) → `chain` → Entprellung → Befehle k
 
 Keine Produktfrage. Technisch entschieden: frühere Linie „bytegleich“ (Specs 674/677/678) wird
 aufgehoben (Epic #734).
+
+## Übergabe an die Umsetzung (Stand nach RED, 2026-12-06)
+
+- RED: 12 failed, 3 passed (Wächter), Beleg `docs/artifacts/feat-740-texte-kuerzen/test-red-output.txt`.
+- Testumgebung: `/tmp/claude-1000/s/254830337672/scratchpad/venv` (pytest, pyyaml); fehlt sie, neu anlegen.
+- Schnittstelle für `workflow.py chain`, `status_note(data, session_id=None)`, Marker-Reset im
+  SessionStart und `scripts/hook_report.py` (`measure()`, CLI, `--json`) steht in den Docstrings von
+  `tests/test_chain_740.py` und `tests/test_hook_budget_740.py`.
+- `chain`-Entscheidung: handoff (CONTEXT_HANDOFF=on und STARTED=yes/already) → stop (CONTEXT_STOP=on)
+  → call (AUTONOMY=auto) → wait.
+- Paritätstest ist streng: `workflow.py`-Unterkommandos, Agent-Typen, Skill-Aufrufe und Skriptnamen
+  (z. B. `adversary_dialog`, `qa_gate`) bleiben im Befehl; nur Prosa zieht nach `docs/befehle/`.
+  Ausnahmen (Ersatz `chain`): 10/20 autonomy, context, handoff; 30/40/50 context, handoff.
+  `autonomy` bleibt in 50 (Step 6).
+- `MOVED` in `tests/test_commands_slim_740.py`: je Befehl (60, 50, 30, 00, 40) muss mindestens einer
+  der dort genannten Sätze wörtlich in `docs/befehle/<name>.md` stehen.
+- Bestehende Wortlaut-Tests und Größenwächter (674/677/678/679) nach der Regel der Spec anpassen;
+  Gesamtsuite muss grün sein.
+- Abschlusskommentar an #740: Kontextgröße je Sitzung nennen (`workflow.py context`,
+  `CONTEXT_TOKENS`); Sitzung 1 (Intake bis RED) endete bei 160131.
