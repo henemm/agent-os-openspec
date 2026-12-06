@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.44.0] - 2026-12-06
+
+### Added — Übergabe über Rechner: Vorgängerin schließt sich selbst (#766)
+
+- Startet `workflow.py handoff --start` die Folgesitzung per `herdr --machine` auf einem anderen Rechner (#585), startet die Vorgängerin danach auf ihrem eigenen Rechner den abgelösten Runner `herdr_bridge.py handoff-cleanup-self --machine <m> --successor <neu>`; Ausgabe `CLEANUP=self|no` direkt nach `STARTED=yes`. Lokaler Weg, `--same` und andere Wege unverändert (keine `CLEANUP=`-Zeile).
+- Der Runner wartet wie `handoff-cleanup` auf idle/done und Marke ⏳ (bzw. ✅ mit Vermerk), bestätigt die Nachfolgerin per `--machine <m> pane get <neu>` und schließt dann den eigenen Arbeitsbereich (sonst Tab, sonst eigene Plan-Panes und die eigene Pane einzeln), nie fremde Panes. Die eigene Auftragsdatei wird nur mit gültigem Vermerk `handoff` und nach erfolgreichem `workspace close` entfernt. Immer Exit 0, stumm, Sperre je Pane.
+- `start_session_remote(..., info=)` liefert bei Erfolg `pane`/`workspace` der neuen Sitzung.
+
+### Fixed — Startauftrag quotiert alle Argumente außer dem Hook-Pfad (#585 F001)
+
+- `_handoff_queue_add`: nur der Hook-Pfad bleibt bei `~/` unquotiert; Notiz und Spur werden immer quotiert.
+- Tests: `tests/test_handoff_self_766.py`, `tests/test_handoff_ort_585.py`.
+
 ## [4.43.2] - 2026-12-06
 
 ### Fixed — Token-Report: Messlücken und Härtungen (#745, Folge aus #738, Epic #734)
