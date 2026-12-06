@@ -253,6 +253,6 @@ def test_without_herdr_cloud_inline_unchanged(tmp_path):
 
 def test_version_4_39_0_consistent():
     plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    assert plugin["version"] == "4.39.0"
-    assert "**Version**: 4.39.0" in (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "## [4.39.0]" in (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert plugin["version"] == "4.40.0"
+    assert "**Version**: 4.40.0" in (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "## [4.40.0]" in (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

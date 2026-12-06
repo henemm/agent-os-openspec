@@ -57,6 +57,9 @@ def _num(value) -> int:
     return value if isinstance(value, int) else 0
 
 
+UNKNOWN_MODEL = "unbekannt"
+
+
 def _read_file(path: Path) -> dict[str, dict]:
     """Assistant-Zeilen einer Datei, je message.id die mit dem hoechsten output."""
     best: dict[str, dict] = {}
@@ -75,7 +78,10 @@ def _read_file(path: Path) -> dict[str, dict]:
             usage = msg.get("usage") if isinstance(msg.get("usage"), dict) else {}
             rec = {k: _num(usage.get(v)) for k, v in _USAGE.items()}
             content = msg.get("content") if isinstance(msg.get("content"), list) else []
-            rec.update(ts=ts, branch=row.get("gitBranch") or "", commands=[
+            model = msg.get("model")
+            rec.update(ts=ts, branch=row.get("gitBranch") or "",
+                       model=model if isinstance(model, str) and model else UNKNOWN_MODEL,
+                       commands=[
                 str((b.get("input") or {}).get("command", "")) for b in content
                 if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Bash"])
             key = msg.get("id") or f"_line:{path}:{n}"
@@ -128,20 +134,39 @@ def phase_of(index: dict, session, ts: datetime) -> str:
     return marks[pos - 1][1] if pos else PRE
 
 
-def collect(dirs, branch=None, since=None, until=None) -> dict:
-    """Aggregat {(phase, actor): Counter(msgs, input, cache_create, cache_read, output)}."""
-    records = load([Path(d) for d in dirs])
-    index = phase_index(records)
+def _filtered(records: list[dict], branch=None, since=None, until=None) -> list[dict]:
+    """Nachrichten im Filter (Zweig der Elternsitzung fuer Teilagenten ohne Zweig)."""
     parent_branch = {}
     for rec in records:
         if rec["actor"] == "main" and rec["branch"]:
             parent_branch.setdefault(rec["session"], rec["branch"])
-    agg: dict = defaultdict(Counter)
+    out = []
     for rec in records:
         eff = rec["branch"] or parent_branch.get(rec["session"], "")
         if (branch and eff != branch) or (since and rec["ts"] < since) or (until and rec["ts"] > until):
             continue
+        out.append(rec)
+    return out
+
+
+def collect(dirs, branch=None, since=None, until=None) -> dict:
+    """Aggregat {(phase, actor): Counter(msgs, input, cache_create, cache_read, output)}."""
+    records = load([Path(d) for d in dirs])
+    index = phase_index(records)
+    agg: dict = defaultdict(Counter)
+    for rec in _filtered(records, branch, since, until):
         c = agg[(phase_of(index, rec["session"], rec["ts"]), rec["actor"])]
+        c["msgs"] += 1
+        for k in _USAGE:
+            c[k] += rec[k]
+    return dict(agg)
+
+
+def collect_models(dirs, branch=None, since=None, until=None) -> dict:
+    """Aggregat je Modell (#759): {message.model: Counter}, fehlendes Modell "unbekannt"."""
+    agg: dict = defaultdict(Counter)
+    for rec in _filtered(load([Path(d) for d in dirs]), branch, since, until):
+        c = agg[rec.get("model") or UNKNOWN_MODEL]
         c["msgs"] += 1
         for k in _USAGE:
             c[k] += rec[k]
@@ -293,7 +318,8 @@ def _table(title: str, groups: dict, md: bool) -> list[str]:
     return [f"\n{title}", fmt(head)] + [fmt(r) for r in rows]
 
 
-def report(agg: dict, md: bool, issues: dict | None = None, baseline: list[int] | None = None) -> str:
+def report(agg: dict, md: bool, issues: dict | None = None, baseline: list[int] | None = None,
+           models: dict | None = None) -> str:
     if not agg:
         tail = _baseline({}, baseline, md) if baseline else []
         return "\n".join(["Keine Nachrichten im gewaehlten Filter gefunden."] + tail) + "\n"
@@ -303,6 +329,8 @@ def report(agg: dict, md: bool, issues: dict | None = None, baseline: list[int] 
         by_actor[actor] += c
     out = ["# Token-Report" if md else "Token-Report"]
     out += _table("Je Phase", by_phase, md) + _table("Je Akteur", by_actor, md)
+    if models:
+        out += _table("Modell", models, md)
     if issues:
         out += _issue_table(issues, md)
     out.append("\n## Die drei teuersten Kombinationen (Akteur / Phase)\n" if md
@@ -345,7 +373,9 @@ def main(argv=None) -> int:
     dirs = [Path(p) for p in args.paths] or sorted(
         p for p in (Path.home() / ".claude" / "projects").glob("*agent-os-openspec*") if p.is_dir())
     issues = collect_issues(dirs, args.branch, since, until)
-    sys.stdout.write(report(collect(dirs, args.branch, since, until), args.md, issues, baseline))
+    models = collect_models(dirs, args.branch, since, until)
+    sys.stdout.write(report(collect(dirs, args.branch, since, until), args.md, issues, baseline,
+                            models))
     return 0
 
 

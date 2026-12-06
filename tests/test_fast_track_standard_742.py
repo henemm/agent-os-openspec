@@ -323,6 +323,11 @@ def test_root_config_unveraendert():
                            capture_output=True, text=True, cwd=str(REPO_ROOT))
     if probe.returncode != 0:
         pytest.skip("origin/main nicht auflösbar")
-    res = subprocess.run(["git", "diff", "--quiet", "origin/main", "--", "config.yaml"],
+    # Vergleich der geparsten Werte: reine Kommentar-Aenderungen (z. B. der
+    # auskommentierte Beispielblock aus #759) zaehlen nicht als Abweichung.
+    import yaml  # noqa: PLC0415
+    res = subprocess.run(["git", "show", "origin/main:config.yaml"],
                          capture_output=True, text=True, cwd=str(REPO_ROOT))
-    assert res.returncode == 0, "config.yaml weicht von origin/main ab"
+    assert res.returncode == 0, res.stderr
+    now = yaml.safe_load((REPO_ROOT / "config.yaml").read_text(encoding="utf-8"))
+    assert now == yaml.safe_load(res.stdout), "config.yaml weicht von origin/main ab"

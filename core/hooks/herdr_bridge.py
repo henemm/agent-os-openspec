@@ -855,8 +855,23 @@ HANDOFF_ENV = "OPENSPEC_HANDOFF_PREV_PANE"
 SS_VERIFY_DELAY_S = 0.3  # kurze Nachpruefung nach `pane run` (#719-1)
 
 
+MODEL_NAME_RE = r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
+
+
+def _model_arg(model) -> str:
+    """`--model <name> ` fuer gueltige Modellnamen (#759), sonst "" (Log bei Verwurf)."""
+    import re
+    import shlex
+    if model is None:
+        return ""
+    if isinstance(model, str) and re.fullmatch(MODEL_NAME_RE, model):
+        return f"--model {shlex.quote(model)} "
+    _pp_log(f"handoff: Modellname verworfen ({type(model).__name__}), Start ohne --model")
+    return ""
+
+
 def start_session(prompt: str, cwd, label=None, workspace=False,
-                  info: "dict | None" = None) -> "tuple[bool, str]":
+                  info: "dict | None" = None, model=None) -> "tuple[bool, str]":
     """Neue Claude-Sitzung starten: eigener Arbeitsbereich (#743), Tab (#694), Split (#667).
 
     Mit `workspace=True` zuerst `workspace create --cwd <cwd> --label <label> --env
@@ -870,6 +885,8 @@ def start_session(prompt: str, cwd, label=None, workspace=False,
     existiert, gilt der Start als gelungen; sonst (False, Grund). Bei Erfolg steht die
     neue Pane in `info["pane"]` (optionales Ausgabe-Dict).
     Rueckgabe (ok, Grund); Log-Zeile.
+    #759: `model` (gueltiger Name) -> `exec claude --model <name> <prompt>`; ungueltig
+    oder None -> bisheriger Befehl.
     """
     try:
         import shlex
@@ -881,7 +898,7 @@ def start_session(prompt: str, cwd, label=None, workspace=False,
         except Exception as exc:
             _pp_log(f"handoff: Plugin nicht geprueft (Fehler {type(exc).__name__})")
         env_arg = f"{HANDOFF_ENV}={pane}"
-        command = f"exec claude {shlex.quote(prompt)}"
+        command = f"exec claude {_model_arg(model)}{shlex.quote(prompt)}"
         if workspace:
             created = _ss_workspace(binary, pane, cwd, label, env_arg)
             if created is not None:
