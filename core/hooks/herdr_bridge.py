@@ -412,8 +412,10 @@ def _valid_ratio(value) -> bool:
 
 def plan_pane_settings() -> dict:
     """`herdr.plan_pane` mit Defaults: Opt-out (nur Literal `false` schaltet ab),
-    Ratio nur als Zahl 0.1–0.9, sonst 0.75. Wirft nie."""
+    Ratio nur als Zahl 0.1–0.9, sonst 0.75; `machines` (#765) nur Strings einer
+    Liste, sonst []. Wirft nie."""
     cfg = dict(PP_DEFAULTS)
+    cfg["machines"] = []
     try:
         _hooks_on_path()
         from config_loader import load_config
@@ -424,6 +426,10 @@ def plan_pane_settings() -> dict:
                 cfg["enabled"] = False
             if _valid_ratio(pp.get("ratio")):
                 cfg["ratio"] = float(pp["ratio"])
+            machines = pp.get("machines")
+            if isinstance(machines, list):
+                cfg["machines"] = [m.strip() for m in machines
+                                   if isinstance(m, str) and m.strip()]
     except Exception:
         pass
     return cfg
@@ -1515,13 +1521,32 @@ def _pp_active_name() -> "str | None":
         return None
 
 
+PP_UEBERSICHT = "Übersicht"  # workflow-Token des Plan-Fensters steuernder Sitzungen (#765)
+
+
+def _pp_has_open_auftrag() -> bool:
+    """Eigener Auftrag mit mindestens einem offenen Issue (#765); wirft nie."""
+    try:
+        _hooks_on_path()
+        import hook_utils
+        return bool(hook_utils.auftrag_open_issues(hook_utils.read_auftrag()))
+    except Exception:
+        return False
+
+
 def _pp_open(args) -> None:
-    """Runner (#476/#496): Sweep im eigenen Workspace, dann behalten oder oeffnen."""
+    """Runner (#476/#496): Sweep im eigenen Workspace, dann behalten oder oeffnen.
+
+    #765: ohne aktiven Workflow, aber mit eigenem offenem Auftrag gilt die Sitzung
+    als steuernd: ihr Fenster zeigt die Übersicht (Token `workflow=Übersicht`).
+    """
     binary = _binary()
     if binary is None:
         _pp_log("plan-pane: ABBRUCH: HERDR_BIN_PATH ungueltig")
         return
     active = _pp_active_name()
+    if not active and _pp_has_open_auftrag():
+        active = PP_UEBERSICHT
     version = plugin_version()
     proceed, kept = _pp_sweep(binary, args.pane, active, version)
     if not proceed:

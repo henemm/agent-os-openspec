@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.43.0] - 2026-12-06
+
+### Added — Plan-Fenster-Übersicht für steuernde Sitzungen (#765)
+
+- Eine Sitzung ohne aktiven Workflow, aber mit eigenem Auftrag (mindestens ein offenes Issue) bekommt ein Plan-Fenster mit der Übersicht: je Aufgabe Rechner, Zustand (arbeitet / wartet auf dich / ruht) und Phase, offene Aufgaben ohne Sitzung rot, erledigte Aufgaben und nicht erreichbare Rechner. Die Aufgaben ergeben sich allein aus Auftrag und laufenden herdr-Sitzungen des Projekts.
+- Neues Hilfsmodul `core/hooks/lage_uebersicht.py` (kein Hook): `render_uebersicht` (rein) und `uebersicht_text` (nur lesend, wirft nie). Abfrage: `herdr agent list` lokal und `herdr --machine <M> agent list` je Rechner aus der neuen Einstellung `herdr.plan_pane.machines` (Repo: `[iMac]`); Titel und Registrierungen per `gh` fail-open.
+- `herdr_bridge.py plan-pane` öffnet bzw. behält dafür ein Fenster mit Token `workflow=Übersicht` (auch nach Neustart, kein Duplikat); ohne Auftrag unverändert. `workflow.py plan --watch` zeigt dann die Übersicht statt „Kein aktiver Workflow“. `workflow.py queue add` stößt das Fenster an (ohne herdr wirkungslos).
+- Tests: `tests/test_plan_uebersicht_765.py`.
+
 ## [4.42.2] - 2026-12-06
 
 ### Changed — Übergabe fragt in diesem Repo nach dem Ort der Folgesitzung (#770, Folge aus #585)
