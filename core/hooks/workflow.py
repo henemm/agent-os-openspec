@@ -557,7 +557,8 @@ def _auto_approved(data: dict) -> bool:
     return False
 
 
-def _end_state_open(data: dict, self_driven: bool = False) -> dict:
+def _end_state_open(data: dict, self_driven: bool = False,
+                    auto_mode: bool = False) -> dict:
     """Endzustand fuer Phasen vor 8: Schritt aus next_step(), Warum aus NEXT_WHY.
 
     `self_driven` (#555): Auto-Modus mit offenem autarkem Auftrag — einen
@@ -567,6 +568,9 @@ def _end_state_open(data: dict, self_driven: bool = False) -> dict:
     Nach einer Auto-Freigabe (#688, juengster Spec-Eintrag in `approvals` mit
     `by == "auto"`) gilt in phase4_approved dasselbe: Claude fuehrt den
     naechsten Slash-Schritt selbst aus, also ⏳ statt ❗.
+
+    `auto_mode` (#773): Autonomie `auto` — jeden Slash-Schritt ausser
+    `/00-intake` fuehrt Claude selbst aus, also ⏳ statt ❗.
     """
     step = next_step(data)
     if step == AUTO_APPROVAL_STEP:
@@ -574,7 +578,7 @@ def _end_state_open(data: dict, self_driven: bool = False) -> dict:
     why = NEXT_WHY.get(step or "", NEXT_WHY[""])
     if step and step.startswith("/"):
         cmd = expected_footer_command(data)
-        if self_driven or (
+        if self_driven or (auto_mode and step != "/00-intake") or (
             data.get("current_phase") == "phase4_approved" and _auto_approved(data)
         ):
             return _end("waiting", END_WAITING.format(f"Claude führt {cmd} selbst aus"), cmd)
@@ -622,7 +626,7 @@ def end_state(data, archived: bool = False, deploy="off",
     data = data if isinstance(data, dict) else {}
     final = archived or data.get("current_phase") == "phase8_complete"
     state = _end_state_final(data, deploy, autonomous, suggest, auto_mode is True) \
-        if final else _end_state_open(data, self_driven is True)
+        if final else _end_state_open(data, self_driven is True, auto_mode is True)
     waiting = _one_line(data.get("waiting_on") or "")
     failed = state["kind"] == "you" and final and (
         data.get("deploy_status") == "failed" or data.get("ship_status") == "failed")

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.43.1] - 2026-12-06
+
+### Fixed — Keine „❗ Du: /NN-…“-Zeile im Automatik-Modus (#773)
+
+- `end_state` reicht `auto_mode` an `_end_state_open` weiter: Im Autonomie-Modus `auto` zeigen Plan-Fenster, Schlusszeile (`workflow.py endstate`) und Seitenleiste für offene Phasen mit Slash-Schritt „⏳ Läuft noch: Claude führt /NN-… selbst aus“ statt „❗ Du: /NN-…“. Freigabe (`approved`) und `/00-intake` bleiben ❗; Modus manual unverändert.
+- Tests: `tests/test_du_zeile_773.py`.
+
 ## [4.43.0] - 2026-12-06
 
 ### Added — Plan-Fenster-Übersicht für steuernde Sitzungen (#765)

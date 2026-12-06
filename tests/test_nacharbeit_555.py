@@ -270,9 +270,11 @@ def test_plan_endstate_sidebar_agree_with_self_driven(tmp_path):
     cases = [
         # label, config, autark, erwartete Art, erwartete Zeile (None = nur Art pruefen)
         ("auto-autark", AUTO_CFG, True, "waiting", _self_line(cmd)),
-        ("auto-not-autark", AUTO_CFG, False, "you", None),
+        # #773: Modus auto -> ⏳ auch ohne autarken Auftrag
+        ("auto-not-autark", AUTO_CFG, False, "waiting", _self_line(cmd)),
         ("manual-autark", MANUAL_CFG, True, "you", None),
-        ("kill-switch", KILL_CFG, True, "you", None),
+        # #773: Kill-Switch schaltet nur den Auftrag ab, nicht Modus auto -> ⏳
+        ("kill-switch", KILL_CFG, True, "waiting", _self_line(cmd)),
     ]
     token = {"waiting": "läuft", "you": "du", "done": "erledigt"}
     for label, cfg, autark, kind, line in cases:
@@ -299,7 +301,8 @@ def test_plan_endstate_sidebar_agree_with_self_driven(tmp_path):
         side = _sidebar(proj, data)
         assert side["state"] == token[kind], (label, side)
         assert "self_driven" in side["args"], (label, side)
-        assert side["args"]["self_driven"] is (kind == "waiting"), (label, side)
+        # #773: self_driven bleibt bei nicht autarkem Auftrag False
+        assert side["args"]["self_driven"] is (label == "auto-autark"), (label, side)
 
 
 # --- AC-6 -------------------------------------------------------------------
