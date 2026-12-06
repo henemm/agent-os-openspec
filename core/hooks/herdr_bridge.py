@@ -48,6 +48,12 @@ Claude-Pane.
 Nachfolgerin startet `handoff-cleanup <prev>`: nach idle/done (Nachpruefung) und
 letzter Marke ⏳ schliesst er den Tab der Vorgaengerin bzw. nur sie und ihre
 Plan-Panes. Sperre `.claude/herdr_handoff_cleanup_<pane>.lock`, immer Exit 0.
+
+#766: Startet `handoff --start` die Folgesitzung per `--machine` auf einem anderen
+Rechner, startet die Vorgaengerin `handoff-cleanup-self --machine <m> --successor <neu>`
+auf ihrem eigenen Rechner: nach idle/done, Marke ⏳ (bzw. ✅ mit Vermerk) und
+bestaetigter Nachfolgerin (`--machine <m> pane get <neu>`) schliesst er den eigenen
+Arbeitsbereich (sonst Tab, sonst eigene Panes einzeln), nie fremde Panes.
 """
 
 import argparse
@@ -937,13 +943,14 @@ def start_session(prompt: str, cwd, label=None, workspace=False,
 
 
 def start_session_remote(prompt: str, cwd, label, machine,
-                         model=None) -> "tuple[bool, str]":
+                         model=None, info=None) -> "tuple[bool, str]":
     """Neue Claude-Sitzung auf einem anderen Rechner starten (#585). Wirft nie.
 
     `herdr --machine <m> workspace create --cwd <cwd> [--label <l>] --no-focus`, dann
     `pane run <neu> "taskpolicy -b claude [--model x] <prompt>"`, Nachpruefung
     `pane get <neu>` (Exit 0). Scheitert run/get: Arbeitsbereich auf <m> schliessen.
     Kein `--env` (Vorgaengerin liegt auf einem anderen Rechner), kein Plugin-Check.
+    Nur bei Erfolg und `info` als dict: `info["pane"]`, `info["workspace"]` (#766).
     """
     try:
         import shlex
@@ -964,6 +971,8 @@ def start_session_remote(prompt: str, cwd, label, machine,
                 time.sleep(SS_VERIFY_DELAY_S)
             got = _pp_quick(binary, base + ["pane", "get", new], 10)
             if got is not None and got[0] == 0:
+                if isinstance(info, dict):
+                    info["pane"], info["workspace"] = new, ws
                 return _ss_done(True, f"Sitzung auf {machine} in {new} "
                                       f"(Arbeitsbereich {ws}) gestartet")
             why = f"neue Pane {new} nach dem Start nicht auffindbar"
@@ -1510,6 +1519,154 @@ def run_handoff_cleanup(argv) -> int:
     return 0
 
 
+# --- Vorgaengerin raeumt sich nach einem Fernstart selbst auf (#766) ----------
+
+HCS_PANE_RE = r"[A-Za-z0-9][A-Za-z0-9:._-]{0,63}"
+HCS = "handoff-cleanup-self"
+
+
+def start_self_cleanup(machine, successor) -> bool:
+    """Nach Fernstart (#766): Runner `handoff-cleanup-self --machine <m> --successor <neu>`
+    detached auf diesem Rechner starten; True = gestartet. Stumm, wirft nie."""
+    try:
+        if not isinstance(machine, str) or not re.fullmatch(MODEL_NAME_RE, machine):
+            return False
+        if not isinstance(successor, str) or not re.fullmatch(HCS_PANE_RE, successor):
+            return False
+        if _pane() is None or _binary() is None:
+            return False
+        subprocess.Popen(
+            [sys.executable, str(Path(__file__).resolve()), HCS,
+             "--machine", machine, "--successor", successor],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True, close_fds=True, cwd=str(_base_dir()))
+        return True
+    except BaseException:
+        return False
+
+
+def _hcs_parse(argv) -> "tuple | None":
+    """`--machine M --successor P [--timeout-ms N] [--grace S]` ohne argparse; None = ungueltig."""
+    args = [str(a) for a in argv]
+    if len(args) % 2:
+        return None
+    opts = dict(zip(args[0::2], args[1::2]))
+    if len(opts) != len(args) // 2 or not set(opts) <= {"--machine", "--successor",
+                                                          "--timeout-ms", "--grace"}:
+        return None
+    machine, successor = opts.get("--machine"), opts.get("--successor")
+    if (machine is None or successor is None or not re.fullmatch(MODEL_NAME_RE, machine)
+            or not re.fullmatch(HCS_PANE_RE, successor)):
+        return None
+    try:
+        timeout_ms = max(1, int(opts.get("--timeout-ms", HC_WAIT_MS)))
+        grace = max(0.0, float(opts.get("--grace", HC_GRACE_S)))
+    except ValueError:
+        return None
+    return machine, successor, timeout_ms, grace
+
+
+def _hcs_confirmed(binary: str, machine: str, successor: str) -> bool:
+    """`herdr --machine <m> pane get <neu>` mit Exit 0 = Nachfolgerin bestaetigt."""
+    res = _pp_quick(binary, ["--machine", machine, "pane", "get", successor], 10)
+    if res is not None and res[0] == 0:
+        return True
+    _pp_log(f"{HCS}: Nachfolgerin {successor} auf {machine} nicht bestaetigt, "
+            "nichts geschlossen")
+    return False
+
+
+def _hcs_call(binary: str, argv: list) -> bool:
+    _pp_log(f"{HCS}: {' '.join(argv)}")
+    res = _pp_quick(binary, argv, 5)
+    ok = res is not None and res[0] == 0
+    _pp_log(f"{HCS}: {' '.join(argv)} {'OK' if ok else 'fehlgeschlagen'}")
+    return ok
+
+
+def _hcs_close(binary: str, me: str) -> None:
+    """Eigenen Arbeitsbereich schliessen, wenn er nur mich und meine Plan-Panes enthaelt;
+    sonst den eigenen Tab unter derselben Bedingung; sonst Plan-Panes und mich einzeln.
+    Fremde Panes nie (#766)."""
+    own = os.environ.get("HERDR_WORKSPACE_ID", "").strip()
+    panes = _pp_list(binary, own)
+    if panes is None:
+        _pp_log(f"{HCS}: pane list fehlgeschlagen, nichts geschlossen")
+        return
+    entry = next((p for p in panes if p.get("pane_id") == me), None)
+    if entry is None:
+        _pp_log(f"{HCS}: {me} nicht im Arbeitsbereich, nichts geschlossen")
+        return
+    plans = [p["pane_id"] for p in panes
+             if isinstance(p.get("pane_id"), str) and p["pane_id"] != me
+             and _pp_tokens(p).get("owner") == me and not p.get("agent")]
+    ours = set(plans) | {me}
+    if all(p.get("pane_id") in ours for p in panes):
+        if _hcs_call(binary, ["workspace", "close", own]):
+            _hcs_drop_own_auftrag(own)
+        return
+    tab = entry.get("tab_id")
+    members = [p.get("pane_id") for p in panes if p.get("tab_id") == tab]
+    if isinstance(tab, str) and tab and all(pid in ours for pid in members):
+        _hcs_call(binary, ["tab", "close", tab])
+        return
+    for pid in plans + [me]:
+        _hcs_call(binary, ["pane", "close", pid])
+
+
+def _hcs_drop_own_auftrag(ws: str) -> None:
+    """Eigene Auftragsdatei `herdr-<ws>.json` entfernen, nur mit gueltigem Vermerk `handoff`."""
+    try:
+        _hooks_on_path()
+        import hook_utils
+        key = f"herdr-{hook_utils._OWNER_KEY_RE.sub('_', ws)}"[:80]
+        path = hook_utils.auftrag_path(None, key)
+        if path.is_symlink() or not path.is_file():
+            return
+        data = json.loads(path.read_text(encoding="utf-8"))
+        mark = data.get("handoff") if isinstance(data, dict) else None
+        if hook_utils._normalize_handoff(mark) is None:
+            _pp_log(f"{HCS}: {path.name} ohne Uebergabe-Vermerk, bleibt")
+            return
+        path.unlink()
+        _pp_log(f"{HCS}: Auftragsdatei {path.name} entfernt")
+    except Exception as exc:
+        _pp_log(f"{HCS}: Auftragsdatei nicht entfernt (Fehler {type(exc).__name__})")
+
+
+def run_handoff_self_cleanup(argv) -> int:
+    """CLI `handoff-cleanup-self --machine <m> --successor <neu> [--timeout-ms N]
+    [--grace S]` (#766); immer 0, stumm, Log `.claude/herdr_plan_pane.log`."""
+    lock = None
+    try:
+        parsed = _hcs_parse(argv)
+        if parsed is None:
+            _pp_log(f"{HCS}: ABBRUCH: ungueltige Argumente")
+            return 0
+        machine, successor, timeout_ms, grace = parsed
+        me, binary = _pane(), _binary()
+        if me is None or binary is None or successor == me:
+            _pp_log(f"{HCS}: ABBRUCH: kein Herdr oder Nachfolgerin = eigenes Pane")
+            return 0
+        path = _hc_lock(me)
+        if not _hc_take_lock(path):
+            _pp_log(f"{HCS}: {me} läuft bereits")
+            return 0
+        lock = path
+        if (_hc_settled(binary, me, timeout_ms, grace) and _hc_handed_over(binary, me)
+                and _hcs_confirmed(binary, machine, successor)):
+            _hcs_close(binary, me)
+    except BaseException as exc:
+        _pp_log(f"{HCS}: ABBRUCH: Fehler {type(exc).__name__}")
+    finally:
+        if lock is not None:
+            try:
+                lock.unlink()
+            except Exception:
+                pass
+    return 0
+
+
 def _pp_active_name() -> "str | None":
     """Name des aktiven Workflows oder None; wirft nie."""
     try:
@@ -1637,7 +1794,8 @@ def run_plan_pane(argv) -> int:
 
 
 if __name__ == "__main__":
-    # Nur `plan-pane`, `plan-pane-close` und `handoff-cleanup` (#694); jeder andere
+    # Nur `plan-pane`, `plan-pane-close`, `handoff-cleanup` (#694) und
+    # `handoff-cleanup-self` (#766); jeder andere
     # Modus (auch entfernte aus alten Registrierungen) endet still mit Exit 0 (#663)
     try:
         if len(sys.argv) > 1 and sys.argv[1] == "plan-pane":
@@ -1646,6 +1804,8 @@ if __name__ == "__main__":
             run_plan_pane_close()
         elif len(sys.argv) > 1 and sys.argv[1] == "handoff-cleanup":
             run_handoff_cleanup(sys.argv[2:])
+        elif len(sys.argv) > 1 and sys.argv[1] == HCS:  # #766
+            run_handoff_self_cleanup(sys.argv[2:])
     except BaseException:
         pass
     sys.exit(0)

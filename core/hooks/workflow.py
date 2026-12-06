@@ -6873,9 +6873,10 @@ def _handoff_queue_add(open_rest: "list[int]", auftrag: dict, hooks: str) -> str
         cmd += ["--note", note]
     if auftrag.get("spur"):
         cmd += ["--spur", auftrag["spur"]]
-    # #585: `~/` bleibt unquotiert, damit die Shell des Zielrechners es aufloest
-    return " ".join("~/" + shlex.quote(part[2:]) if part.startswith("~/")
-                    else shlex.quote(part) for part in cmd)
+    # #585: `~/` im Hook-Pfad bleibt unquotiert, damit die Shell des Zielrechners es
+    # aufloest; jedes andere Argument wird immer quotiert (#766 F001)
+    return " ".join("~/" + shlex.quote(part[2:]) if i == 1 and part.startswith("~/")
+                    else shlex.quote(part) for i, part in enumerate(cmd))
 
 
 def _handoff_cloud_core(number: int) -> str:
@@ -7131,10 +7132,11 @@ def _handoff_remote_hooks(root: Path) -> str:
         return str(hooks)
 
 
-def _handoff_try_remote(root: Path, nxt: int, auftrag: dict) -> "tuple[bool, str]":
+def _handoff_try_remote(root: Path, nxt: int, auftrag: dict,
+                        info=None) -> "tuple[bool, str]":
     """Folgesitzung auf dem vom Starter gewaehlten Rechner (#585). (False, "") = nicht
     versucht bzw. gescheitert -> lokaler Start. Nie auf macOS (Sitzung laeuft dort
-    schon auf dem iMac). Wirft nie."""
+    schon auf dem iMac). `info` (dict) bekommt bei Erfolg `pane`/`workspace` (#766). Wirft nie."""
     try:
         cfg = _handoff_ort_cfg()
         if cfg is None or sys.platform == "darwin":
@@ -7148,9 +7150,23 @@ def _handoff_try_remote(root: Path, nxt: int, auftrag: dict) -> "tuple[bool, str
         import herdr_bridge
         return herdr_bridge.start_session_remote(prompt, ort[1], _handoff_label(nxt),
                                                  cfg["maschine"],
-                                                 model=_session_model(None, None))
+                                                 model=_session_model(None, None),
+                                                 info=info)
     except Exception:
         return False, ""
+
+
+def _handoff_self_cleanup(info: dict) -> str:
+    """Nach erfolgreichem Fernstart (#766): Runner `handoff-cleanup-self` auf diesem Rechner
+    starten; "self" = gestartet, sonst "no". Wirft nie."""
+    try:
+        cfg = _handoff_ort_cfg() or {}
+        import herdr_bridge
+        if herdr_bridge.start_self_cleanup(cfg.get("maschine"), info.get("pane")):
+            return "self"
+    except Exception:
+        pass
+    return "no"
 
 
 def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[str, str]":
@@ -7301,13 +7317,14 @@ def cmd_handoff(args: list[str]) -> None:
         if warn:
             print(f"WARN={warn}")
     if start:
-        started, reason, warn = "no", f"Weg {route}", ""
+        started, reason, warn, cleanup = "no", f"Weg {route}", "", ""
         try:
             if route != "none" and done.get("issue") == nxt:
                 started, reason = "already", ""
             elif route == "herdr":
                 import herdr_bridge
-                ok, reason = _handoff_try_remote(root, nxt, auftrag)  # #585
+                remote = {}
+                ok, reason = _handoff_try_remote(root, nxt, auftrag, remote)  # #585
                 if not ok:
                     ok, reason = herdr_bridge.start_session(
                         prompt, root, _handoff_label(nxt), workspace=True,
@@ -7318,9 +7335,13 @@ def cmd_handoff(args: list[str]) -> None:
                         _handoff_mark(root, nxt, "herdr")
                     except Exception as exc:
                         warn = f"Vermerk fehlgeschlagen ({type(exc).__name__})"
+                    if remote:  # #766: Fernweg -> Vorgaengerin raeumt sich selbst auf
+                        cleanup = _handoff_self_cleanup(remote)
         except Exception as exc:
             started, reason = "no", f"Fehler {type(exc).__name__}"
         print(f"STARTED={started}")
+        if started == "yes" and cleanup:
+            print(f"CLEANUP={cleanup}")
         if started == "no":
             print(f"REASON={' '.join(str(reason or 'unbekannt').split())}")
         elif warn:

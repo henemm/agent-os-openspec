@@ -293,7 +293,13 @@ def test_queue_add_tilde_unquoted_rest_quoted():
     wf = _hooks_mod("workflow")
     line = wf._handoff_queue_add([5], {"note": ""}, "~/.claude/plugins/x y/core/hooks")
     assert line.startswith("python3 ~/'.claude/plugins/x y/core/hooks/workflow.py' "), line
-    plain = wf._handoff_queue_add([5], {"note": ""}, ".claude/hooks")
+    # #766 F001: nur der Hook-Pfad bleibt bei `~/` unquotiert, jedes andere Argument nicht
+    noted = wf._handoff_queue_add([5], {"note": "~/x", "spur": "~/s"},
+                                  "~/.claude/plugins/x y/core/hooks")
+    assert noted.startswith("python3 ~/'.claude/plugins/x y/core/hooks/workflow.py' "), noted
+    assert noted.endswith("--note '~/x' --spur '~/s'"), noted
+    assert noted.count("~/") == 3 and noted.count(" ~/") == 1, noted
+    plain =wf._handoff_queue_add([5], {"note": ""}, ".claude/hooks")
     assert plain == "python3 .claude/hooks/workflow.py queue add 5 --autark", plain
     absolute = wf._handoff_queue_add([5], {"note": ""}, "/opt/a b/hooks")
     assert absolute.startswith("python3 '/opt/a b/hooks/workflow.py' "), absolute
