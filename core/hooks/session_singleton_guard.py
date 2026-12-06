@@ -289,6 +289,39 @@ def _is_sync_main_command(tool_name: str, tool_input: dict, cwd: str) -> bool:
         return False
 
 
+# Verwaltende workflow.py-Unterbefehle, die im Haupt-Ordner erlaubt sind (#741).
+_MAIN_WORKFLOW_SUBCOMMANDS = frozenset({
+    "queue", "claim", "status", "context", "resume", "waiting",
+    "handoff", "endstate", "chain", "start",
+})
+
+
+def _is_main_workflow_admin_command(tool_name: str, tool_input: dict) -> bool:
+    """Bash-Ausnahme im Haupt-Ordner (#741): `python3 <plugin-hooks>/workflow.py <sub> ...`.
+
+    Nur feste Unterbefehle, keine Shell-Sonderzeichen, und das Skript muss
+    exakt das workflow.py im Hook-Ordner dieses Plugins sein.
+    """
+    if tool_name != "Bash":
+        return False
+    try:
+        command = (tool_input or {}).get("command") or ""
+        if not isinstance(command, str) or _has_shell_metachars(command) \
+                or "\r" in command or "$" in command:
+            return False
+        import shlex
+        tokens = shlex.split(command)
+        if len(tokens) < 3 or tokens[0] not in ("python", "python3") \
+                or tokens[2] not in _MAIN_WORKFLOW_SUBCOMMANDS:
+            return False
+        script = Path(tokens[1])
+        if not script.is_absolute() or script.name != "workflow.py" or not script.is_file():
+            return False
+        return script.resolve() == (Path(__file__).resolve().parent / "workflow.py")
+    except Exception:
+        return False
+
+
 def _has_override_token() -> bool:
     """Prüft ob ein gültiger Override-Token existiert (Notausgang)."""
     try:
@@ -741,6 +774,10 @@ def _do_guard(payload: dict) -> None:
 
     # Haupt-Ordner nachziehen (#169): genau ein fester Befehl, s. _is_sync_main_command.
     if _is_sync_main_command(tool_name, tool_input, cwd):
+        sys.exit(0)
+
+    # Workflow-Verwaltung im Haupt-Ordner (#741), s. _is_main_workflow_admin_command.
+    if _is_main_workflow_admin_command(tool_name, tool_input):
         sys.exit(0)
 
     # Override-Token: expliziter Notausgang für Ausnahmefälle.

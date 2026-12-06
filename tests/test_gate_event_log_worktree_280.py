@@ -83,9 +83,9 @@ def test_worktree_session_logs_to_worktree_not_main_repo(repo_and_worktree, monk
 
     wt_lines = _lines(worktree / LOG_REL)
     main_lines = _lines(main / LOG_REL)
-    assert main_lines == [], (
-        "Worktree-Blockade darf NICHT im Log des Haupt-Repos landen — "
-        f"gefunden: {main_lines!r}"
+    # #741: zusaetzlich genau eine Kopie im Haupt-Repo-Log (ueberlebt den Worktree)
+    assert len(main_lines) == 1, (
+        f"Worktree-Blockade gehoert seit #741 auch ins Haupt-Repo-Log: {main_lines!r}"
     )
     assert len(wt_lines) == 1, (
         f"Genau eine Event-Zeile im Worktree-Log erwartet, gefunden: {wt_lines!r}"
@@ -122,8 +122,8 @@ def test_worktree_blockage_is_still_logged_not_silently_dropped(
 
     wt_lines = _lines(worktree / LOG_REL)
     main_lines = _lines(main / LOG_REL)
-    assert len(wt_lines) + len(main_lines) == 1, (
-        "Die Blockade muss genau einmal geloggt werden, nicht verschluckt "
+    assert len(wt_lines) == 1 and len(main_lines) == 1, (
+        "Die Blockade muss genau einmal je Log stehen (#741), nicht verschluckt "
         f"(Worktree: {wt_lines!r}, Haupt-Repo: {main_lines!r})"
     )
     assert len(wt_lines) == 1, (
@@ -197,7 +197,7 @@ def test_project_dir_main_repo_with_cwd_in_its_worktree_logs_to_worktree(
     assert _real_block("BLOCKED: #280 probe") == 2
 
     assert len(_lines(worktree / LOG_REL)) == 1
-    assert _lines(main / LOG_REL) == []
+    assert len(_lines(main / LOG_REL)) == 1  # #741: Kopie im Haupt-Repo-Log
 
 
 def test_project_dir_subfolder_of_main_logs_to_worktree(repo_and_worktree, monkeypatch):

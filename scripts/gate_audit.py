@@ -63,6 +63,9 @@ def parse_ts(value: str) -> datetime | None:
 
 def load(paths: list[Path], since: datetime | None):
     events, broken = [], 0
+    # Seit #741 steht jede Worktree-Sperre auch im Haupt-Ordner-Protokoll:
+    # gleiche Zeile aus mehreren Logs nur einmal zaehlen.
+    seen: set = set()
     for path in paths:
         label = path.parent.parent.name or str(path)
         with open(path, encoding="utf-8", errors="replace") as fh:
@@ -78,6 +81,11 @@ def load(paths: list[Path], since: datetime | None):
                 ts = parse_ts(ev.get("ts", ""))
                 if ts is None or (since and ts < since):
                     continue
+                key = tuple(str(ev.get(k, "")) for k in
+                            ("ts", "hook", "tool", "reason", "command_excerpt", "session_id"))
+                if key in seen:
+                    continue
+                seen.add(key)
                 ev["_ts"], ev["_src"] = ts, label
                 ev["_pattern"] = normalize(ev.get("reason", ""))
                 events.append(ev)
@@ -133,6 +141,18 @@ def report(events, broken, top, loop_min, loop_count) -> str:
         srcs = sorted({e["_src"] for e in events
                        if e.get("hook", "?") == hook and e["_pattern"] == p})
         out.append(f"| {n} | {hook} | {p.replace('|', '/')} | {len(sess)} | {', '.join(srcs)} |")
+
+    out.append("\n## Rückbau-Kandidaten\n")
+    out.append("Je Hook und Muster: wie oft blockiert. Die Spalte \"zu Recht\" ist Handeinstufung "
+               "(Stichprobe unten); das Log kennt kein Fehlalarm-Urteil.\n")
+    out.append("| Hook | Muster | Blockiert | Sitzungen | Schleifen-Verdacht | Zu Recht |\n"
+               "|---|---|---:|---:|---:|---|")
+    loops_all = find_loops(events, loop_min, loop_count)
+    for (hook, p), n in pat.most_common():
+        sess = {e.get("session_id") for e in events
+                if e.get("hook", "?") == hook and e["_pattern"] == p}
+        nloops = sum(1 for _n, (_s, _sid, h, lp), _st in loops_all if h == hook and lp == p)
+        out.append(f"| {hook} | {p.replace('|', '/')} | {n} | {len(sess)} | {nloops} | ? |")
 
     out.append("\n## Verlauf je Kalenderwoche\n\n| Woche | Blockaden |\n|---|---:|")
     weeks = Counter(f"{e['_ts'].isocalendar().year}-KW{e['_ts'].isocalendar().week:02d}" for e in events)
