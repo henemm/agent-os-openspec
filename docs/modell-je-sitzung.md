@@ -43,6 +43,13 @@ aber falscher Modellname lässt `claude` beim Start scheitern; deshalb Aliasse v
 Cloud-Sitzungen folgen dieser Zuordnung nicht: Dort wird das Modell in der
 Einstellung der Cloud-Sitzung gewählt. Ohne herdr und beim Weg `inline` ändert sich nichts.
 
+## Rechner der Folgesitzung (`handoff_ort`, Issue #585)
+
+`autonomy.handoff_ort: {starter: <Pfad zu sitzung-starten.sh>, projekt: <Schlüssel>, maschine: iMac}`
+lässt `handoff --start` (nächstes Auftrags-Issue, Weg herdr, nicht `--same`, nicht auf macOS) den
+Starter mit `--ort <projekt>` fragen. Bei `ZIEL=iMac` startet die Sitzung per `herdr --machine iMac`
+im gemeldeten `ORDNER` (`taskpolicy -b claude …`); jede andere Antwort oder jeder Fehler → lokaler Start wie bisher.
+
 ## Messen
 
 `scripts/token_report.py` weist einen Block „Modell“ aus (Tokens je Modell,

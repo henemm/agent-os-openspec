@@ -930,6 +930,68 @@ def start_session(prompt: str, cwd, label=None, workspace=False,
         return _ss_done(False, f"Fehler {type(exc).__name__}")
 
 
+def start_session_remote(prompt: str, cwd, label, machine,
+                         model=None) -> "tuple[bool, str]":
+    """Neue Claude-Sitzung auf einem anderen Rechner starten (#585). Wirft nie.
+
+    `herdr --machine <m> workspace create --cwd <cwd> [--label <l>] --no-focus`, dann
+    `pane run <neu> "taskpolicy -b claude [--model x] <prompt>"`, Nachpruefung
+    `pane get <neu>` (Exit 0). Scheitert run/get: Arbeitsbereich auf <m> schliessen.
+    Kein `--env` (Vorgaengerin liegt auf einem anderen Rechner), kein Plugin-Check.
+    """
+    try:
+        import shlex
+        binary = _binary()
+        if binary is None:
+            return _ss_done(False, "kein herdr")
+        if not isinstance(machine, str) or not re.fullmatch(MODEL_NAME_RE, machine):
+            return _ss_done(False, "ungueltiger Rechnername")
+        base = ["--machine", machine]
+        created = _ssr_workspace(binary, base, cwd, label)
+        if isinstance(created, str):
+            return _ss_done(False, f"{machine}: {created}")
+        ws, new = created
+        command = f"taskpolicy -b claude {_model_arg(model)}{shlex.quote(prompt)}"
+        run = _pp_call(binary, base + ["pane", "run", new, command], 10)
+        if run is not None and run.returncode == 0:
+            if SS_VERIFY_DELAY_S > 0:
+                time.sleep(SS_VERIFY_DELAY_S)
+            got = _pp_quick(binary, base + ["pane", "get", new], 10)
+            if got is not None and got[0] == 0:
+                return _ss_done(True, f"Sitzung auf {machine} in {new} "
+                                      f"(Arbeitsbereich {ws}) gestartet")
+            why = f"neue Pane {new} nach dem Start nicht auffindbar"
+        else:
+            why = f"pane run {'Zeitlimit/Fehler' if run is None else f'Exit {run.returncode}'}"
+        _pp_quick(binary, base + ["workspace", "close", ws], 5)
+        return _ss_done(False, f"{machine}: {why}, Arbeitsbereich {ws} geschlossen")
+    except Exception as exc:
+        return _ss_done(False, f"Fehler {type(exc).__name__}")
+
+
+def _ssr_workspace(binary: str, base: list, cwd, label) -> "tuple | str":
+    """`workspace create` auf dem anderen Rechner (#585): (Arbeitsbereich, Pane) oder Grund."""
+    argv = base + ["workspace", "create", "--cwd", str(cwd)]
+    text = _clean(label or "").strip()
+    if text:
+        argv += ["--label", text]
+    res = _pp_call(binary, argv + ["--no-focus"], 15)
+    if res is None or res.returncode != 0:
+        return f"workspace create {'Zeitlimit/Fehler' if res is None else f'Exit {res.returncode}'}"
+    try:
+        result = json.loads(res.stdout)["result"]
+    except Exception:
+        result = None
+    ws = _ss_field(result, "workspace", "workspace_id")
+    new = _ss_field(result, "root_pane", "pane_id")
+    if ws is None:
+        return "workspace create ohne workspace_id"
+    if new is None:
+        _pp_quick(binary, base + ["workspace", "close", ws], 5)
+        return f"workspace create ohne pane_id, Arbeitsbereich {ws} geschlossen"
+    return ws, new
+
+
 def _ss_verified(binary: str, new: str, ok: bool, reason: str, info, closer,
                  log: bool = False) -> "tuple":
     """Nachpruefung nach dem Start (#719-1): `pane get <neu>` mit Exit 0 = vorhanden.
