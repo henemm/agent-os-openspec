@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_auto_ship_525 import OFF_MARKER  # noqa: E402
 from test_ship_default_branch_528 import (  # noqa: E402
+    BEFEHL_DOKU,
     COMMAND,
     ON_SHIP_HEAD,
     SKILL,
@@ -29,6 +30,7 @@ from test_ship_default_branch_528 import (  # noqa: E402
     _find,
     _flat,
     _items,
+    _read,
     _section,
     _texts,
     _title,
@@ -238,7 +240,7 @@ class TestPointReferences:
 
     def test_wrong_reference_is_detected(self):
         """AC-6: Mutationsprobe — ein verschobener Verweis wird rot gemeldet, das Original nicht."""
-        section = _section(COMMAND)
+        section = _section(BEFEHL_DOKU)  # #740 Regel (b)
         wrong = []
         if _reference_errors(section):
             wrong.append(f"  Original meldet Fehler: {_reference_errors(section)}")
@@ -283,8 +285,8 @@ class TestWindow:
     def test_deploy_sentence_within_4000_chars(self):
         """AC-7: vom ersten `AUTONOMY=auto` bis zum Ende von „löst nie ein Deploy aus“ < 4000 Zeichen; on-/off-Texte vorhanden."""
         wrong = []
-        for path in (COMMAND, SKILL):
-            text = path.read_text(encoding="utf-8")
+        for path in (BEFEHL_DOKU,):  # #740 Regel (b): Befehl + Hintergrund-Doku
+            text = _read(path)
             start = text.index("AUTONOMY=auto")
             at = text.find(DEPLOY_SENTENCE, start)
             if at == -1:

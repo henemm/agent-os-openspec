@@ -13,23 +13,24 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 COMMANDS = REPO_ROOT / "core" / "commands"
 
+# #740: Grenzen aus docs/specs/feat-740-texte-kuerzen.md (Byte-Budget, Summe <= 50 000).
 MAIN_BUDGETS = {
-    "10-context.md": 5120,
-    "20-analyse.md": 6656,
-    "40-tdd-red.md": 5632,
-    "70-deploy.md": 6144,
+    "10-context.md": 2500,
+    "20-analyse.md": 3000,
+    "40-tdd-red.md": 2900,
+    "70-deploy.md": 3200,
 }
-SMALL = [
-    "01-feature.md",
-    "81-add-artifact.md",
-    "82-test.md",
-    "83-user-story.md",
-    "90-retro.md",
-    "99-reset.md",
-]
-SMALL_BUDGET = 2048
-VALIDATE_BUDGET = 16384
-TOTAL_BUDGET = 84250  # #696: +600 CONTEXT_HANDOFF-Absaetze; #707: +250 Step 0 in 70-deploy; #578: +400 Adversary-Limit
+SMALL_BUDGETS = {
+    "01-feature.md": 1500,
+    "81-add-artifact.md": 1300,
+    "82-test.md": 1300,
+    "83-user-story.md": 1300,
+    "90-retro.md": 1700,
+    "99-reset.md": 1200,
+}
+SMALL = list(SMALL_BUDGETS)
+VALIDATE_BUDGET = 7900
+TOTAL_BUDGET = 50000  # #740; vorher 84250
 
 
 def _size(name: str) -> int:
@@ -48,7 +49,7 @@ def test_main_commands_within_budget():
 
 
 def test_small_commands_within_budget():
-    over = {n: (_size(n), SMALL_BUDGET) for n in SMALL if _size(n) > SMALL_BUDGET}
+    over = {n: (_size(n), b) for n, b in SMALL_BUDGETS.items() if _size(n) > b}
     assert not over, f"Ueber Budget (Ist, Budget): {over}"
 
 

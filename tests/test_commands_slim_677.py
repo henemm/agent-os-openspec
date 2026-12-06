@@ -12,12 +12,13 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 COMMANDS = REPO_ROOT / "core" / "commands"
 
+# #740: Grenzen aus docs/specs/feat-740-texte-kuerzen.md (Byte-Budget).
 BUDGETS = {
-    "00-intake.md": 8192,
-    "30-write-spec.md": 8704,
-    "80-workflow.md": 5632,
+    "00-intake.md": 5200,
+    "30-write-spec.md": 5000,
+    "80-workflow.md": 3800,
 }
-TOTAL_BUDGET = 22825  # -40 % gegenueber 38 043 Bytes
+TOTAL_BUDGET = 14000  # #740; vorher 22825 (-40 % gegenueber 38 043 Bytes)
 
 
 def _size(name: str) -> int:
@@ -28,19 +29,21 @@ def _text(name: str) -> str:
     return (COMMANDS / name).read_text(encoding="utf-8")
 
 
+def _within(name: str) -> None:
+    size = _size(name)
+    assert size <= BUDGETS[name], f"{name} hat {size} Bytes, Budget {BUDGETS[name]}"
+
+
 def test_write_spec_within_budget():
-    size = _size("30-write-spec.md")
-    assert size <= 8704, f"30-write-spec.md hat {size} Bytes, Budget 8704"
+    _within("30-write-spec.md")
 
 
 def test_intake_within_budget():
-    size = _size("00-intake.md")
-    assert size <= 8192, f"00-intake.md hat {size} Bytes, Budget 8192"
+    _within("00-intake.md")
 
 
 def test_workflow_within_budget():
-    size = _size("80-workflow.md")
-    assert size <= 5632, f"80-workflow.md hat {size} Bytes, Budget 5632"
+    _within("80-workflow.md")
 
 
 def test_total_within_budget():

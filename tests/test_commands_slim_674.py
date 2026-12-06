@@ -14,22 +14,24 @@ COMMANDS = REPO_ROOT / "core" / "commands"
 SKILLS = REPO_ROOT / "skills"
 BEFEHLE = REPO_ROOT / "docs" / "befehle"
 
+# #740: Budgets auf die Tabelle der Spec docs/specs/feat-740-texte-kuerzen.md gesenkt
+# (Summe 49 500, kein Befehl über 8 000 Bytes).
 BUDGETS = {
-    "00-intake.md": 8192,
-    "01-feature.md": 2048,
-    "10-context.md": 5120,
-    "20-analyse.md": 6656,
-    "30-write-spec.md": 8704,
-    "40-tdd-red.md": 5632,
-    "50-implement.md": 15360,
-    "60-validate.md": 16384,
-    "70-deploy.md": 6144,
-    "80-workflow.md": 5632,
-    "81-add-artifact.md": 2048,
-    "82-test.md": 2048,
-    "83-user-story.md": 2048,
-    "90-retro.md": 2048,
-    "99-reset.md": 2048,
+    "00-intake.md": 5200,
+    "01-feature.md": 1500,
+    "10-context.md": 2500,
+    "20-analyse.md": 3000,
+    "30-write-spec.md": 5000,
+    "40-tdd-red.md": 2900,
+    "50-implement.md": 7700,
+    "60-validate.md": 7900,
+    "70-deploy.md": 3200,
+    "80-workflow.md": 3800,
+    "81-add-artifact.md": 1300,
+    "82-test.md": 1300,
+    "83-user-story.md": 1300,
+    "90-retro.md": 1700,
+    "99-reset.md": 1200,
 }
 
 LINKED = [
@@ -53,12 +55,14 @@ def _size(name: str) -> int:
 
 def test_implement_within_budget():
     size = _size("50-implement.md")
-    assert size <= 15360, f"50-implement.md hat {size} Bytes, Budget 15360"
+    assert size <= BUDGETS["50-implement.md"], (
+        f"50-implement.md hat {size} Bytes, Budget {BUDGETS['50-implement.md']}")
 
 
 def test_validate_within_budget():
     size = _size("60-validate.md")
-    assert size <= 16384, f"60-validate.md hat {size} Bytes, Budget 16384"
+    assert size <= BUDGETS["60-validate.md"], (
+        f"60-validate.md hat {size} Bytes, Budget {BUDGETS['60-validate.md']}")
 
 
 def test_every_command_has_budget():

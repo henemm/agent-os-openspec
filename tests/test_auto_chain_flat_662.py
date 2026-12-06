@@ -487,13 +487,14 @@ def test_phase_commands_without_herdr_paragraph(name):
         assert not re.search(r"(?:workflow\.py|\$WF) autoclear", text), (
             f"{path}: ruft noch `workflow.py autoclear` auf")
         assert "AUTO_CLEAR" not in text, f"{path}: nennt noch AUTO_CLEAR"
-        # Halt bleibt: CONTEXT_STOP=on (Modus manual) beendet den Turn
-        assert "CONTEXT_STOP=on" in text, f"{path}: Verweis auf CONTEXT_STOP=on fehlt"
+        # #740 (Regel c): der Halt (CONTEXT_STOP=on, nur Modus manual) steckt in
+        # `workflow.py chain` und kommt als `CHAIN=stop`; der Befehl hat dafür genau
+        # einen Phasenende-Absatz mit dem chain-Aufruf, ohne Herdr-Prosa.
         paras = [p for p in text.split("\n\n")
-                 if "CONTEXT_STOP=on" in p and "Kontext-Haushalt" in p]
+                 if re.search(r"(?:workflow\.py|\$WF) chain \d\d-", p)]
         assert len(paras) == 1, (path, len(paras))
-        assert "manual" in paras[0], (path, paras[0])
-        assert "Herdr" not in paras[0], (f"{path}: Kontext-Absatz nennt noch Herdr", paras[0])
+        assert "`stop`" in paras[0], (path, paras[0])
+        assert "Herdr" not in paras[0], (f"{path}: Phasenende nennt noch Herdr", paras[0])
 
     res = subprocess.run([sys.executable, str(SYNC), "--check"], capture_output=True,
                          text=True, cwd=str(REPO), timeout=60)

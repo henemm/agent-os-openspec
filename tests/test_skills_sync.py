@@ -156,13 +156,15 @@ def test_marker_version_follows_plugin_version_on_temp_tree(tmp_path):
 # --- Checkpoint-Block genau einmal (3.24.0) -------------------------------------
 
 def test_checkpoint_instruction_demands_single_emission():
-    for name in ("10-context", "20-analyse", "30-write-spec", "40-tdd-red", "50-implement"):
+    # #740 (Regel c): das Checkpoint-Gerüst („Gesichert auf der Platte“) entfällt; die
+    # fachliche Zusammenfassung an den PO bleibt und geht genau einmal, zuletzt, hinaus.
+    for name in ("10-context", "20-analyse", "40-tdd-red", "50-implement"):
         for path in (REPO_ROOT / "core" / "commands" / f"{name}.md",
                      REPO_ROOT / "skills" / name / "SKILL.md"):
             text = path.read_text()
-            assert "Gesichert auf der Platte" in text, path
-            assert "und zwar genau einmal, als letzter inhaltlicher Teil der Nachricht" in text, path
-            assert "keine Wiederholung danach" in text, path
+            assert "Gesichert auf der Platte" not in text, path
+            assert "### Ausgabe: Zusammenfassung" in text, path
+            assert "genau einmal" in text, path
 
 
 # --- Transformationen -----------------------------------------------------------

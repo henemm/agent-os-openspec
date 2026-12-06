@@ -4,22 +4,15 @@ Starte den `test-runner` Agenten — eigener Agent-Typ, Start **ohne `model`** (
 
 ```
 Agent(subagent_type="test-runner", description="Tests ausfuehren", prompt="
-  Fuehre die Tests des Projekts aus und fasse das Ergebnis zusammen
-  (passed/failed/uebersprungen, bei Failures Fehlermeldungen und betroffene Dateien).
+  Fuehre die Tests aus, fasse zusammen (passed/failed/uebersprungen, Fehlermeldungen, Dateien).
   Kontext (falls Wiedereinstieg): affected_files und test_files aus dem Workflow-State.")
 ```
 
-**Fallback, wenn der Typ in der Agent-Liste fehlt:** test-runner → `agent-os-openspec:test-runner`, sonst `Agent(subagent_type="general-purpose", model="haiku", prompt="Lies zuerst .claude/agents/test-runner.md (im Framework-Repo core/agents/test-runner.md) und folge ihr. …")`.
+**Fallback, wenn der Typ fehlt:** test-runner → `agent-os-openspec:test-runner`, sonst `Agent(subagent_type="general-purpose", model="haiku", prompt="Lies zuerst .claude/agents/test-runner.md und folge ihr. …")`.
 
-## Wiedereinstieg via Issue-Nummer (nach `/clear`)
+## Wiedereinstieg (`/82-test #<N>`, nach `/clear`)
 
-**Aufruf als `/82-test #<N>`?** Zuerst Workflow auflösen und aktivieren:
-
-```bash
-python3 .claude/hooks/workflow.py resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
-```
-
-**Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht**; `affected_files` und `test_files` gehören in den Auftrag. Ohne Argument laufen die Tests des aktuellen Projekts.
+Zuerst `python3 .claude/hooks/workflow.py resume 42`, Stand in 2 Sätzen; `affected_files` und `test_files` gehören in den Auftrag.
 
 ## Output Format
 
@@ -31,8 +24,6 @@ Failures:
 Tests: X passed, Y failed, Z übersprungen
 Fehlgeschlagen:
 - TestClass.testMethod: [Fehlermeldung]
-Betroffene Dateien:
-- [Pfad]
 ```
 
 Vor Commit muessen ALLE Tests gruen sein.

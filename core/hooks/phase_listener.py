@@ -442,11 +442,19 @@ def _emit_status_note() -> "str | None":
     eine Eingabe blockieren (AC-5).
     """
     try:
-        wf_data, _ = _read_active_workflow()
+        wf_data, wf_path = _read_active_workflow()
         if not wf_data:
             return None
-        from workflow import status_note
-        return status_note(wf_data) or None
+        from hook_utils import _STDIN_PAYLOAD
+        from workflow import remember_status_note, status_note
+        session_id = _STDIN_PAYLOAD.get("session_id")  # #740: Entprellung je Sitzung
+        note = status_note(wf_data, session_id) or None
+        if note and wf_path is not None and remember_status_note(wf_data, session_id):
+            try:  # Marker festhalten, ohne last_updated/Seitenleiste anzufassen
+                atomic_write_json(wf_path, wf_data)
+            except Exception:
+                pass
+        return note
     except Exception:
         return None
 

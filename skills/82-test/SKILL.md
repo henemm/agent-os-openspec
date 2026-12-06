@@ -9,12 +9,11 @@ Starte den `test-runner` Agenten — eigener Agent-Typ, Start **ohne `model`** (
 
 ```
 Agent(subagent_type="test-runner", description="Tests ausfuehren", prompt="
-  Fuehre die Tests des Projekts aus und fasse das Ergebnis zusammen
-  (passed/failed/uebersprungen, bei Failures Fehlermeldungen und betroffene Dateien).
+  Fuehre die Tests aus, fasse zusammen (passed/failed/uebersprungen, Fehlermeldungen, Dateien).
   Kontext (falls Wiedereinstieg): affected_files und test_files aus dem Workflow-State.")
 ```
 
-**Fallback, wenn der Typ in der Agent-Liste fehlt:** test-runner → `agent-os-openspec:test-runner`, sonst `Agent(subagent_type="general-purpose", model="haiku", prompt="Lies zuerst .claude/agents/test-runner.md (im Framework-Repo core/agents/test-runner.md) und folge ihr. …")`.
+**Fallback, wenn der Typ fehlt:** test-runner → `agent-os-openspec:test-runner`, sonst `Agent(subagent_type="general-purpose", model="haiku", prompt="Lies zuerst .claude/agents/test-runner.md und folge ihr. …")`.
 
 ## Setup
 
@@ -27,15 +26,9 @@ WF="python3 ${_H}/workflow.py"
 _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scripts"
 ```
 
-## Wiedereinstieg via Issue-Nummer (nach `/clear`)
+## Wiedereinstieg (`/82-test #<N>`, nach `/clear`)
 
-**Aufruf als `/82-test #<N>`?** Zuerst Workflow auflösen und aktivieren:
-
-```bash
-$WF resume 42   # Nummer; aktiviert, zeigt Stand + Übergabe-Datei
-```
-
-**Fasse dem User in 2 Sätzen zusammen, wo der Workflow steht**; `affected_files` und `test_files` gehören in den Auftrag. Ohne Argument laufen die Tests des aktuellen Projekts.
+Zuerst `$WF resume 42`, Stand in 2 Sätzen; `affected_files` und `test_files` gehören in den Auftrag.
 
 ## Output Format
 
@@ -47,8 +40,6 @@ Failures:
 Tests: X passed, Y failed, Z übersprungen
 Fehlgeschlagen:
 - TestClass.testMethod: [Fehlermeldung]
-Betroffene Dateien:
-- [Pfad]
 ```
 
 Vor Commit muessen ALLE Tests gruen sein.
@@ -59,7 +50,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /82-test · agent-os-openspec 4.37.0
+⚙ /82-test · agent-os-openspec 4.38.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

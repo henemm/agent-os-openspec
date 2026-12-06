@@ -109,12 +109,9 @@ def test_wakeup_interval_is_at_least_1200_seconds(path):
     betroffene Datei fehlschlagen, nicht erst nach AC-1.
     """
     content = path.read_text(encoding="utf-8")
+    # #740 (Regel c): die /loop-Weckrufe in 30/50 sind mit dem Gerüst entfallen; eine
+    # Datei ohne `ScheduleWakeup(` erfüllt AC-2 trivial (kein skip, AC-15 von #740).
     intervals = WAKEUP_INTERVAL_RE.findall(content)
-    if not intervals:
-        pytest.skip(
-            f"{path.relative_to(REPO_ROOT)}: kein ScheduleWakeup(-Vorkommen, "
-            f"AC-2 hat hier nichts zu prüfen"
-        )
     for raw_value in intervals:
         interval = int(raw_value)
         assert interval >= MIN_INTERVAL_SECONDS, (

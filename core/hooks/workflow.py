@@ -425,12 +425,10 @@ END_YOU = "❗ Du: {} — {}"
 
 # Fusszeilen-Regel fuer status_note (#550); gleicher Inhalt wie
 # scripts/sync_skills.py::marker_block — beide nennen nur die drei Formen.
-END_STATE_RULE = (
-    "Wer am Zug ist, steht GENAU EINMAL in der Fußzeile: "
-    "„✅ Erledigt: <was>. …“ (Workflow abgeschlossen), „⏳ Läuft noch: <worauf>. …“ "
-    "(CI/Agent/Server; vorher `workflow.py waiting \"…\"`, danach "
-    "`--clear`) oder „❗ Du: <Schritt> — <warum>“ (PO ist dran, auch beim Warten "
-    "auf ihn). `workflow.py endstate` liefert sie als FOOTER."
+END_STATE_RULE = (  # #740 gestrafft
+    "Fußzeile GENAU EINMAL: „✅ Erledigt: <was>. …“, „⏳ Läuft noch: <worauf>. …“ "
+    "(vorher `workflow.py waiting \"…\"`, danach `--clear`) oder "
+    "„❗ Du: <Schritt> — <warum>“ (PO am Zug); FOOTER aus `workflow.py endstate`."
 )
 
 
@@ -1511,7 +1509,11 @@ def _estimate_basis(estimate: dict) -> str:
     return f"{rate} % sicher, {base}" if rate is not None and n >= PERCENT_MIN_SAMPLES else base
 
 
-def status_note(data: dict) -> "str | None":
+STATUS_NOTE_SEEN_KEY = "status_note_seen"   # #740: Entprell-Marker im Workflow-State
+MAX_STATUS_NOTE_SEEN = 20
+
+
+def status_note(data: dict, session_id=None) -> "str | None":
     """Statusvermerk fuer den UserPromptSubmit-Hook, oder None.
 
     None heisst: nichts anhaengen — kein Workflow, Phase 8, oder State
@@ -1519,15 +1521,76 @@ def status_note(data: dict) -> "str | None":
     formulierten Nachrichten NACH dem Ende einer Phase (Loop-Aufwachen,
     Zwischenfragen) daran erinnert, dass ein Pflicht-Schritt offen ist.
     Ein offener Auftrag (#551) haengt seinen Satz an (fail-open).
+    #740: Mit `session_id` stehen die Regelzeilen nur beim ersten Prompt je
+    Sitzung + Workflow + Phase + naechstem Schritt (Marker `status_note_seen`,
+    gesetzt von `remember_status_note`), danach nur die Kopfzeile. Ohne
+    `session_id` immer voll (fail-open).
     """
     note = _status_note_base(data)
     if note is None:
         return None
+    if _status_note_marker(data, session_id) in _status_note_seen(data):
+        note = note.split("\n", 1)[0]
     try:
         extra = auftrag_note_text(read_auftrag())
     except Exception:
         extra = ""
     return f"{note}\n{extra}" if extra else note
+
+
+def _status_note_seen(data) -> list:
+    seen = data.get(STATUS_NOTE_SEEN_KEY) if isinstance(data, dict) else None
+    return [m for m in seen if isinstance(m, str)] if isinstance(seen, list) else []
+
+
+def _status_note_marker(data, session_id) -> "str | None":
+    """Marker `<sitzung>|<workflow>|<phase>|<schritt>` (#740), None ohne Sitzung."""
+    sid = str(session_id or "").strip()
+    if not sid or not isinstance(data, dict):
+        return None
+    try:
+        step = next_step(data)
+    except Exception:
+        return None
+    return f"{sid}|{data.get('name')}|{data.get('current_phase')}|{step}"
+
+
+def remember_status_note(data: dict, session_id) -> bool:
+    """Marker fuer den gezeigten Vollvermerk in `data` eintragen (#740), begrenzte Liste
+    (Vorbild plugin_refresh `notices`). True = `data` geaendert (Aufrufer speichert)."""
+    marker = _status_note_marker(data, session_id)
+    seen = _status_note_seen(data)
+    if marker is None or marker in seen:
+        return False
+    seen.append(marker)
+    data[STATUS_NOTE_SEEN_KEY] = seen[-MAX_STATUS_NOTE_SEEN:]
+    return True
+
+
+def reset_status_note_marker(session_id) -> bool:
+    """Marker der Sitzung im aktiven Workflow loeschen (#740, SessionStart clear/compact/
+    resume): der naechste Prompt bekommt wieder die vollen Regeln. Wirft nie."""
+    sid = str(session_id or "").strip()
+    if not sid:
+        return False
+    try:
+        from hook_utils import get_active_workflow_name
+        name = get_active_workflow_name()
+        if not name:
+            return False
+        path = _workflow_file(name)
+        data = _read_workflow(path)
+        seen = data.get(STATUS_NOTE_SEEN_KEY)
+        if not isinstance(seen, list):
+            return False
+        kept = [m for m in seen if not (isinstance(m, str) and m.startswith(f"{sid}|"))]
+        if len(kept) == len(seen):
+            return False
+        data[STATUS_NOTE_SEEN_KEY] = kept
+        _atomic_write(path, data)
+        return True
+    except Exception:
+        return False
 
 
 def _status_note_base(data: dict) -> "str | None":
@@ -1555,24 +1618,22 @@ def _status_note_base(data: dict) -> "str | None":
             f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
             f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
             f"Nächster Pflicht-Schritt: {step}\n"
-            "Den Schritt führst du selbst aus (Auto-Modus, Ampel grün), ohne Du-Zeile; "
-            "Fußzeile: „⏳ Läuft noch: Auto-Freigabe der Spec läuft. Du musst nichts "
-            "tun, ich melde mich.“ Meldet `workflow.py auto-approve` "
-            "AUTO_APPROVE=human, entscheidet der PO per Freigabe-Stichwort.\n"
-            "„fertig“/„abgeschlossen“/„erledigt“ gilt für den Workflow erst ab "
-            "phase8_complete."
+            "Schritt selbst ausführen (Auto-Modus, Ampel grün), ohne Du-Zeile; Fußzeile: "
+            "„⏳ Läuft noch: Auto-Freigabe der Spec läuft. Du musst nichts tun, ich melde "
+            "mich.“ Bei AUTO_APPROVE=human aus `workflow.py auto-approve` entscheidet der "
+            "PO per Freigabe-Stichwort.\n"
+            "Workflow „fertig“ erst ab phase8_complete."
         ) + _reconcile_hint(data, phase)
-    return (
+    return (  # #740: Regelzeilen gestrafft
         f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
         f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
         f"Nächster Pflicht-Schritt: {step}\n"
-        "Den Schritt als Pflicht nennen, nie „bei Bedarf“/„optional“; /clear- oder "
-        "Kosten-Empfehlung nie darüber.\n"
+        "Schritt als Pflicht nennen, nie „bei Bedarf“/„optional“; keine /clear- oder "
+        "Kosten-Empfehlung darüber.\n"
         f"{END_STATE_RULE}\n"
-        "Nach eigenem `workflow.py phase` gilt der neue Stand (`workflow.py status`); "
-        "Marker-Zeilen entfallen nie.\n"
-        "Emoji-Zeilen nur wie vorgeschrieben, keine eigene „ℹ️ Status“-Zeile.\n"
-        "Workflow „fertig“/„abgeschlossen“/„erledigt“ erst ab phase8_complete."
+        "Nach eigenem `workflow.py phase` gilt der neue Stand; Marker-Zeilen bleiben, "
+        "keine eigene „ℹ️ Status“-Zeile.\n"
+        "Workflow „fertig“ erst ab phase8_complete."
     ) + _reconcile_hint(data, phase)
 
 
@@ -6368,6 +6429,55 @@ def cmd_context(args: list[str]) -> None:
         pass
 
 
+def _captured(func, *args) -> "list[str]":
+    """Ausgabe eines Unterkommandos als Zeilen (fuer `chain`), fail-open."""
+    import contextlib
+    import io
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            func(*args)
+    except (Exception, SystemExit):
+        pass
+    return buf.getvalue().splitlines()
+
+
+def cmd_chain(args: list[str]) -> None:
+    """`chain <naechster-skill>` (#740): Phasenende in einem Aufruf, Exit immer 0.
+
+    Buendelt `autonomy`, `context` und bei `CONTEXT_HANDOFF=on` `handoff --same
+    --start`; gibt deren Zeilen unveraendert aus und davor (vor einem Startauftrag
+    zwischen `PROMPT_BEGIN`/`PROMPT_END`) genau eine Zeile `CHAIN=`:
+    `handoff` (frische Sitzung gestartet: STARTED=yes|already, Turn mit ⏳ beenden),
+    `stop` (CONTEXT_STOP=on, Modus manual), `call` (AUTONOMY=auto: den Skill
+    `<naechster-skill>` sofort selbst aufrufen), sonst `wait` (auf den PO warten).
+    """
+    lines = _captured(cmd_autonomy, []) + _captured(cmd_context, [])
+    kv = dict(line.split("=", 1) for line in lines if "=" in line)
+    prompt: "list[str]" = []
+    chain = None
+    if kv.get("CONTEXT_HANDOFF") == "on":
+        out = _captured(_cmd_handoff_same, True)
+        if "PROMPT_BEGIN" in out:
+            cut = out.index("PROMPT_BEGIN")
+            out, prompt = out[:cut], out[cut:]
+        lines += out
+        started = dict(line.split("=", 1) for line in out if "=" in line).get("STARTED")
+        if started in ("yes", "already"):
+            chain = "handoff"
+    if chain is None:
+        if kv.get("CONTEXT_STOP") == "on":
+            chain = "stop"
+        elif kv.get("AUTONOMY") == "auto":
+            chain = "call"
+        else:
+            chain = "wait"
+    try:
+        print("\n".join(lines + [f"CHAIN={chain}"] + prompt))
+    except Exception:
+        pass
+
+
 def _estimate_kv_lines(est: dict, waiting: bool = False) -> "list[str]":
     """KEY=value-Zeilen von `workflow.py estimate` (#620); `waiting` (#628) gibt
     `ESTIMATE_WAITING=po` aus. #642: Minuten und Ende nur mit Ende-Spanne,
@@ -7343,6 +7453,7 @@ COMMANDS = {
     "queue": cmd_queue,
     "spur": cmd_spur,
     "handoff": cmd_handoff,
+    "chain": cmd_chain,
     "retro-list": cmd_retro_list,
     "sessions": cmd_sessions,
     "claim": cmd_claim,
