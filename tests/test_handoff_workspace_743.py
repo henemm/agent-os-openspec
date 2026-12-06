@@ -11,7 +11,7 @@ Schnittstellen, gegen die diese Tests prüfen (Spec, Implementation Details):
   `result.workspace.workspace_id`; dann `pane run <neu> "exec claude <prompt>"`. Rückfall Tab
   (Log `handoff: workspace create …, Rueckfall Tab`), dann Split. Scheitert `pane run` im neuen
   Arbeitsbereich: `workspace close <neu>`, `STARTED=no`.
-- `handoff --same --start` bleibt beim Tab im eigenen Arbeitsbereich.
+- `handoff --same --start` legt seit #763 ebenfalls einen eigenen Arbeitsbereich an.
 - Runner `herdr_bridge.py handoff-cleanup <prev>`: Arbeitsbereich der Vorgängerin per
   `pane get <prev>` (`result.pane.workspace_id`); fremd und leer (nur Vorgängerin + Plan-Panes
   mit `owner=<prev>`) -> `workspace close`; danach `<root>/.claude/auftrag/herdr-<alt>.json`
@@ -395,9 +395,10 @@ def test_never_targets_own_pane_or_workspace(tmp_path):
 
 # --- AC-6 -------------------------------------------------------------------
 
-def test_same_start_uses_tab_not_workspace(tmp_path):
-    """AC-6: --same --start -> kein workspace create, tab create im eigenen Arbeitsbereich;
-    nach dem Aufräumen der Vorgängerin steht im Arbeitsbereich wieder genau ein Tab."""
+def test_same_start_uses_own_workspace(tmp_path):
+    """AC-6, umgestellt durch #763: --same --start -> workspace create mit Label `#N Titel`,
+    kein tab create; das Aufraeumen der Vorgaengerin (allein mit Plan-Pane im alten, jetzt
+    fremden Arbeitsbereich) schliesst deren ganzen Arbeitsbereich."""
     proj = _wf_project(tmp_path / "p")
     _briefs(proj, {547: "Phasenwechsel"})
     herdr = _fake(tmp_path / "p")
@@ -406,28 +407,29 @@ def test_same_start_uses_tab_not_workspace(tmp_path):
     lines, _ = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
     calls = _calls(proj)
-    assert _of(calls, "workspace create") == [], calls
-    tabs = _of(calls, "tab create")
-    assert len(tabs) == 1 and _opt(tabs[0], "--workspace") == WS, calls
-    assert _opt(tabs[0], "--env") == f"{ENV_KEY}={PANE}", tabs
+    creates = _of(calls, "workspace create")
+    assert len(creates) == 1, calls
+    assert _opt(creates[0], "--label") == "#547 Phasenwechsel", creates
+    assert _opt(creates[0], "--env") == f"{ENV_KEY}={PANE}", creates
+    assert "--no-focus" in creates[0], creates
+    assert _of(calls, "tab create") == [] and _of(calls, "pane split") == [], calls
     runs = _of(calls, "pane run")
     assert runs and runs[-1][:3] == ["pane", "run", NEW_PANE], calls
 
-    # Nachfolgerin (NEW_PANE, Übergangs-Tab NEW_TAB) räumt die Vorgängerin (PANE) auf.
+    # Nachfolgerin (NEW_PANE in NEW_WS) raeumt die Vorgaengerin (PANE in WS) auf.
     old_tab = "w9:t1"
-    world = [_entry(PANE, old_tab, WS, agent="claude"),
-             _entry(PLAN, old_tab, WS, owner=PANE, label="Workflow"),
-             _entry(NEW_PANE, NEW_TAB, WS, agent="claude")]
-    env = _runner_env(proj, herdr, HERDR_PANE_ID=NEW_PANE, FAKE_PREV_WS=WS,
-                      FAKE_PREV_TAB=old_tab, FAKE_PANES_BY_WS=_by_ws(**{WS: world}))
+    world = {WS: [_entry(PANE, old_tab, WS, agent="claude"),
+                  _entry(PLAN, old_tab, WS, owner=PANE, label="Workflow")],
+             NEW_WS: [_entry(NEW_PANE, NEW_WS_TAB, NEW_WS, agent="claude")]}
+    env = _runner_env(proj, herdr, HERDR_PANE_ID=NEW_PANE, HERDR_WORKSPACE_ID=NEW_WS,
+                      FAKE_PREV_WS=WS, FAKE_PREV_TAB=old_tab,
+                      FAKE_PANES_BY_WS=_by_ws(**world))
     before = len(_calls(proj))
     _assert_silent_ok(_runner(proj, env, prev=PANE))
     cleanup = _calls(proj)[before:]
-    assert _of(cleanup, "workspace close") == [], cleanup
-    closed_tabs = [c[2] for c in _of(cleanup, "tab close")]
-    assert closed_tabs == [old_tab], cleanup
-    remaining = {p["tab_id"] for p in world} - set(closed_tabs)
-    assert remaining == {NEW_TAB}, remaining
+    assert _of(cleanup, "workspace close") == [["workspace", "close", WS]], cleanup
+    assert _of(cleanup, "tab close") == [] and _of(cleanup, "pane close") == [], cleanup
+    assert all(c[2] != NEW_WS for c in _of(cleanup, "workspace close")), cleanup
 
 
 # --- AC-7 -------------------------------------------------------------------

@@ -3075,12 +3075,17 @@ def auftrag_path(root=None, owner: "str | None" = None) -> Path:
 
 
 def _session_files(base: Path, key: str) -> "list[tuple[Path, dict]]":
-    """Andere `session-*`-Auftraege als (Pfad, Besitzer-Vermerk); kaputte fallen weg."""
+    """Andere Auftragskopien im Auftragsordner als (Pfad, Besitzer-Vermerk).
+
+    Alle `*.json` (#763): neben `session-*` auch `herdr-<Arbeitsbereich>`, denn
+    nach einer Uebergabe in einen neuen Arbeitsbereich wechselt die herdr-Kennung;
+    ob eine Kopie verwaist ist, entscheidet `_owner_process_alive`. Kaputte fallen weg.
+    """
     folder = base / ".claude" / AUFTRAG_DIRNAME
     out = []
     if not folder.is_dir():
         return out
-    for path in sorted(folder.glob("session-*.json")):
+    for path in sorted(folder.glob("*.json")):
         if path.name == f"{key}.json":
             continue
         try:
@@ -3128,6 +3133,8 @@ def _auftrag_predecessor(base: Path, key: str) -> "Path | None":
         return None
     boot = _boot_id()
     for path, owner in _session_files(base, key):
+        if not path.name.startswith("session-"):
+            continue
         theirs = str(owner.get("boot") or "")
         if str(owner.get("pid") or "") == pid and (not boot or not theirs or theirs == boot):
             return path
@@ -3136,7 +3143,8 @@ def _auftrag_predecessor(base: Path, key: str) -> "Path | None":
 
 def _auftrag_orphans(base: Path, key: str) -> "list[Path]":
     """Verwaiste Auftraege (#613): besitzerloser Altbestand `.claude/auftrag.json`
-    und `session-*`-Dateien, deren Claude-Prozess nicht mehr laeuft; neueste zuerst."""
+    und Kopien (`session-*`, `herdr-*`, #763), deren Claude-Prozess nicht mehr
+    laeuft; neueste zuerst."""
     found = [path for path, owner in _session_files(base, key)
              if not _owner_process_alive(owner)]
     legacy = auftrag_path(base, "")

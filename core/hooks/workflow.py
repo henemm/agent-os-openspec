@@ -7117,7 +7117,8 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
     """Start fuer `handoff --same --start` (#696): (STARTED, REASON).
 
     Gleicher Vermerk `handoff_same` (Phase + NEXT) -> already ohne Start. Sonst
-    Worktree-Wurzel als cwd, `herdr_bridge.start_session`; nur bei Erfolg Vermerk
+    Worktree-Wurzel als cwd, `herdr_bridge.start_session` mit eigenem Arbeitsbereich
+    (#763, Rueckfall Tab, dann Split); nur bei Erfolg Vermerk
     `handoff_same` und `waiting_on` (Endzustand ⏳) in den Workflow-State schreiben.
     Der Vermerk wird bei jedem Phasenwechsel und bei `complete` verworfen (#700).
     #706-2: der Vermerk traegt die Pane der Aufruferin; `already` nur bei Vermerk aus
@@ -7137,7 +7138,7 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
         return "no", "Worktree-Wurzel nicht ermittelbar (git rev-parse --show-toplevel)"
     number = workflow_issue_number(data)
     label = _handoff_label(int(number)) if number else name[:40]
-    ok, reason = herdr_bridge.start_session(prompt, cwd, label,
+    ok, reason = herdr_bridge.start_session(prompt, cwd, label, workspace=True,
                                             model=_session_model(nxt, data))
     if not ok:
         return "no", reason

@@ -71,7 +71,7 @@ um das Gate loszuwerden. Die Begründung ist Pflicht.
 $WF handoff                 # Weg + Startauftrag
 $WF handoff --start         # Herdr: Seitenleiste/Arbeitsbereich, sonst Tab/Split
 $WF handoff --mark cloud    # Start vermerken (nach create_session)
-$WF handoff --same --start  # #696: derselbe Workflow, frisch
+$WF handoff --same --start  # #763: derselbe Workflow, Seitenleiste
 ```
 Ausgabe `HANDOFF=cloud|herdr|inline|none`, `NEXT=`, Startauftrag zwischen `PROMPT_BEGIN`/`PROMPT_END`; `--start` meldet
 `STARTED=yes|no|already`; schon vermerkter Start: `HANDOFF_DONE=<weg>` (#668, keine zweite Sitzung); `--mark` meldet
@@ -84,7 +84,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /80-workflow · agent-os-openspec 4.42.0
+⚙ /80-workflow · agent-os-openspec 4.42.1
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

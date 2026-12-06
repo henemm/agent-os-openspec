@@ -699,7 +699,9 @@ def test_already_only_for_same_pane_legacy_marker_counts(tmp_path):
     herdr = _fake(tmp_path / "p2")
     res = _same(proj, "--start", env=_full_env(proj, herdr, HERDR_PANE_ID=P2))
     assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
-    assert len(_of(_calls(proj), "tab create")) == 1, _calls(proj)
+    # #763: Phasen-Uebergabe als eigener Arbeitsbereich, kein Tab
+    assert len(_of(_calls(proj), "workspace create")) == 1, _calls(proj)
+    assert _of(_calls(proj), "tab create") == [], _calls(proj)
     assert _state(proj)["handoff_same"].get("pane") == P2, _state(proj)
 
     legacy = {"phase": "phase5_tdd_red", "next": NEXT, "at": AT}

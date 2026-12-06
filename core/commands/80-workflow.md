@@ -55,7 +55,7 @@ um das Gate loszuwerden. Die Begründung ist Pflicht.
 python3 .claude/hooks/workflow.py handoff                 # Weg + Startauftrag
 python3 .claude/hooks/workflow.py handoff --start         # Herdr: Seitenleiste/Arbeitsbereich, sonst Tab/Split
 python3 .claude/hooks/workflow.py handoff --mark cloud    # Start vermerken (nach create_session)
-python3 .claude/hooks/workflow.py handoff --same --start  # #696: derselbe Workflow, frisch
+python3 .claude/hooks/workflow.py handoff --same --start  # #763: derselbe Workflow, Seitenleiste
 ```
 Ausgabe `HANDOFF=cloud|herdr|inline|none`, `NEXT=`, Startauftrag zwischen `PROMPT_BEGIN`/`PROMPT_END`; `--start` meldet
 `STARTED=yes|no|already`; schon vermerkter Start: `HANDOFF_DONE=<weg>` (#668, keine zweite Sitzung); `--mark` meldet

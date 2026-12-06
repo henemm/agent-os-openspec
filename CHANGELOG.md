@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.42.1] - 2026-12-06
+
+### Fixed — Phasen-Übergabe als eigener Arbeitsbereich, kein doppelter Start (#763, Epic #734)
+
+- `workflow.py handoff --same --start` (auch über `chain`) startet die frische Sitzung als eigenen Eintrag in der herdr-Seitenleiste (`workspace create`, Titel `#N Titel`) statt als Tab im Arbeitsbereich der Vorgängerin; Rückfall Tab, dann Split. Das Aufräumen schließt den alten Arbeitsbereich samt Plan-Fenster, sodass je Aufgabe genau ein Eintrag bleibt.
+- Doppelstart-Schutz für Teilagenten kommt bereits aus 4.41.1; #763 ergänzt dazu nur Tests.
+- Tests: `tests/test_fix_763_uebergabe_arbeitsbereich.py`; AC-6 in `tests/test_handoff_workspace_743.py` umgestellt.
+
 ## [4.42.0] - 2026-12-06
 
 ### Added — Folgesitzung auf dem iMac (#585)
