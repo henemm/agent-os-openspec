@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.41.1] - 2026-12-06
+
+### Fixed — Auftragskette reißt nicht mehr ab (#756, Epic #734)
+- Übergabe nur aus der Hauptsitzung: `bash_gate.py` sperrt `workflow.py handoff … --start` und `workflow.py chain`, wenn die Hook-Eingabe ein nicht leeres `agent_id` trägt (Teilagent). Klartext: „Übergabe nur aus der Hauptsitzung; Teilagenten starten keine Sitzungen.“ Gilt auch ohne Workflow und bei abgeschaltetem Framework; der Override öffnet die Sperre nicht. Hauptsitzungen (ohne `agent_id`, auch `claude --agent …`) und harmlose Aufrufe (`handoff` ohne `--start`, `status`, `context`) bleiben unverändert.
+- `herdr_bridge.py handoff-cleanup` prüft unmittelbar vor dem Schließen, ob die Nachfolgerin noch existiert; fehlt sie, schließt der Läufer nichts und vermerkt `handoff-cleanup: Nachfolgerin <pane> existiert nicht mehr, nichts geschlossen` im Log. So wird die echte Hauptsitzung nicht mehr geschlossen.
+- Abhaken im Auftrag gilt in allen Kopien: `auftrag_mark_done` setzt die Nummer zusätzlich in allen weiteren Auftragskopien (`.claude/auftrag/*.json`, `.claude/auftrag.json`) auf `done`; dort ändert sich nur das Statusfeld. Symlinks, kaputte und fremdformatige Dateien bleiben unberührt. `queue done` wirkt damit auch aus einer Sitzung ohne eigene Kopie.
+- Tests: `tests/test_fix_756_kette.py`.
+
 ## [4.41.0] - 2026-12-06
 
 ### Added — Sperren-Messung (#741, Epic #734)

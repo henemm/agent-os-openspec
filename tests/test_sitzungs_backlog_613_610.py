@@ -137,12 +137,16 @@ def test_auftrag_je_herdr_workspace_getrennt(tmp_path):
     assert _kv(res.stdout, "NEXT") == "none", res.stdout
     assert _kv(res.stdout, "OWNER") == "herdr-w3", res.stdout
 
-    # B legt eigenen Auftrag an, haekt ab, leert: A bleibt unberuehrt
+    # B legt eigenen Auftrag an, haekt ab, leert: A bleibt bis auf das Abhaken unberuehrt
     assert _kv(_cli(proj, "queue", "add", "2990", env=b).stdout, "QUEUE") == "2990"
     _cli(proj, "queue", "done", "3048", env=b)
     _cli(proj, "queue", "clear", env=b)
     res = _cli(proj, "queue", env=a)
-    assert _kv(res.stdout, "QUEUE") == "3048,3052", res.stdout
+    # seit #756: Abhaken gilt in allen Kopien — 3048 ist auch in A erledigt
+    # (`QUEUE=` listet nur offene Nummern), 3052 bleibt offen.
+    assert _kv(res.stdout, "QUEUE") == "3052", res.stdout
+    a_issues = json.loads((_session_dir(proj) / "herdr-w1.json").read_text())["issues"]
+    assert {e["n"]: e["status"] for e in a_issues} == {3048: "done", 3052: "open"}, a_issues
     assert not (_session_dir(proj) / "herdr-w3.json").exists()
 
     # Ohne Kennung (Shell ausserhalb einer Sitzung): kein Auftrag sichtbar
@@ -171,15 +175,18 @@ def test_fremder_auftrag_erscheint_nirgends(tmp_path):
     footer = _kv(res.stdout, "FOOTER")
     assert footer.startswith("✅ Erledigt: #547"), footer
     assert "#3048" not in footer and "aus deinem Auftrag" not in footer, footer
-    # Die Kette (complete hakt ab) laeuft nur im eigenen Auftrag
+    # seit #756: Abhaken gilt in allen Kopien — auch aus der fremden Sitzung ohne eigene
+    # Kopie hakt `auftrag_mark_done` die Kopie der besitzenden Sitzung ab (True).
     hu_code = ("import json, sys\n"
                f"sys.path.insert(0, {str(HOOKS_DIR)!r})\n"
                "import hook_utils\n"
                "print(hook_utils.auftrag_mark_done(None, 3048))\n")
     res = subprocess.run([sys.executable, "-c", hu_code], capture_output=True, text=True,
                          env=other, cwd=str(proj), timeout=60)
-    assert res.stdout.strip() == "False", res.stdout
-    assert _kv(_cli(proj, "queue", env=own).stdout, "QUEUE") == "3048"
+    assert res.stdout.strip() == "True", res.stdout
+    own_issues = json.loads((_session_dir(proj) / "herdr-w1.json").read_text())["issues"]
+    assert own_issues == [{"n": 3048, "status": "done"}], own_issues
+    assert _kv(_cli(proj, "queue", env=own).stdout, "QUEUE") == "none"
 
 
 # --- AC-3: Ersatzkennung Sitzungs-Id, Nachfolger nach /clear ------------------------

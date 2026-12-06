@@ -1425,6 +1425,11 @@ def run_handoff_cleanup(argv) -> int:
             return 0
         lock = path
         if _hc_settled(binary, prev, timeout_ms, grace) and _hc_handed_over(binary, prev):
+            # #756: nur schliessen, wenn die Nachfolgerin (dieses Pane) noch existiert.
+            if not _hc_pane_info(binary, me):
+                _pp_log(f"handoff-cleanup: Nachfolgerin {me} existiert nicht mehr, "
+                        "nichts geschlossen")
+                return 0
             _hc_close(binary, prev, me)
     except BaseException as exc:
         _pp_log(f"handoff-cleanup: ABBRUCH: Fehler {type(exc).__name__}")
