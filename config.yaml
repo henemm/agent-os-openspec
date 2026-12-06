@@ -254,7 +254,7 @@ override_token:
 tdd:
   max_artifact_age_hours: 24
   artifact_categories:
-    default:
+    default:  # Kategorie fuer alle Workflows ohne eigene
       min_artifacts: 1
       types:
         - screenshot
@@ -456,6 +456,12 @@ autonomy:
   # mode: manual   # manual|auto; weglassen = Benutzer-Schalter entscheidet
   # handoff_each_phase: true            # #739: nur `false` = alte Kontext-Schwelle
   # handoff_min_growth_tokens: 20000    # #739: Mindest-Verlauf fuer frische Sitzung
+  # #759: Modell der Folgesitzung beim Start der Uebergabe (herdr), Doku
+  # docs/modell-je-sitzung.md. deep nur bei Stufe 4-6 fuer /20-analyse und
+  # /30-write-spec, sonst default. Abschalten: Block weglassen oder `false`.
+  # session_model:
+  #   default: sonnet
+  #   deep: opus
 
 # Abdeckungspruefung des Adversary-Nachweises (Issue #259)
 # Commit-Gate und Phase 8 verlangen, dass das Dialog-Protokoll jede Code-Datei

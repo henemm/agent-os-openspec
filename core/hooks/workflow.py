@@ -7005,6 +7005,28 @@ def _handoff_same_auftrag() -> "dict | None":
         return None
 
 
+def _session_model(nxt, data) -> "str | None":
+    """Modell fuer die Folgesitzung (#759) aus `autonomy.session_model: {default, deep}`.
+
+    `deep` nur bei Score-Stufe "4-6" und naechstem Befehl `/20-analyse` bzw.
+    `/30-write-spec`, sonst `default`. Fehlt/ungueltig -> None. Wirft nie.
+    """
+    try:
+        cfg = trusted_config()
+        section = cfg.get("autonomy") if isinstance(cfg, dict) else None
+        mapping = section.get("session_model") if isinstance(section, dict) else None
+        if not isinstance(mapping, dict):
+            return None
+        stage = _score_stage((data or {}).get("intake_score")) if isinstance(data, dict) else None
+        command = str(nxt).split()[0] if isinstance(nxt, str) and nxt.split() else ""
+        if stage == "4-6" and command in ("/20-analyse", "/30-write-spec") \
+                and "deep" in mapping:
+            return mapping.get("deep")
+        return mapping.get("default")
+    except Exception:
+        return None
+
+
 def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[str, str]":
     """Start fuer `handoff --same --start` (#696): (STARTED, REASON).
 
@@ -7029,7 +7051,8 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
         return "no", "Worktree-Wurzel nicht ermittelbar (git rev-parse --show-toplevel)"
     number = workflow_issue_number(data)
     label = _handoff_label(int(number)) if number else name[:40]
-    ok, reason = herdr_bridge.start_session(prompt, cwd, label)
+    ok, reason = herdr_bridge.start_session(prompt, cwd, label,
+                                            model=_session_model(nxt, data))
     if not ok:
         return "no", reason
     path = _workflow_file(name)
@@ -7158,7 +7181,8 @@ def cmd_handoff(args: list[str]) -> None:
             elif route == "herdr":
                 import herdr_bridge
                 ok, reason = herdr_bridge.start_session(prompt, root, _handoff_label(nxt),
-                                                        workspace=True)
+                                                        workspace=True,
+                                                        model=_session_model(None, None))
                 if ok:
                     started = "yes"
                     try:
