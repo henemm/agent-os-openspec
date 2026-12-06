@@ -188,11 +188,15 @@ def test_skills_and_aliases_in_sync():
 # --- AC-16 ------------------------------------------------------------------
 
 def test_version_4_38_0():
+    # Seit #742 prueft dieser Test nur noch die Untergrenze 4.38.0 (Name bleibt):
+    # spaetere Versionen duerfen folgen (Muster test_kurztitel_593: >= statt ==).
     plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    assert plugin.get("version") == VERSION, plugin.get("version")
+    current = plugin.get("version") or ""
+    as_tuple = lambda v: tuple(int(x) for x in v.split("."))  # noqa: E731
+    assert as_tuple(current) >= as_tuple(VERSION), current
     claude_md = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert f"**Version**: {VERSION}" in claude_md.splitlines(), \
-        f"CLAUDE.md: Zeile `**Version**: {VERSION}` fehlt"
+    assert f"**Version**: {current}" in claude_md.splitlines(), \
+        f"CLAUDE.md: Zeile `**Version**: {current}` fehlt"
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert re.search(rf"^## \[{re.escape(VERSION)}\]", changelog, re.MULTILINE), \
         f"CHANGELOG.md: Abschnitt [{VERSION}] fehlt"

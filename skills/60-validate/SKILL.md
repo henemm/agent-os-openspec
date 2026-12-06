@@ -32,13 +32,14 @@ zurück zu `/50-implement` Step 8. Akzeptiert: **VERIFIED** oder **AMBIGUOUS** (
 
 ## Your Tasks
 
-### Step 1: Parallele Validierung (4x Haiku, in EINER Nachricht)
+### Step 1: Testlauf plus ein Prüfer
+
+Zuerst `$WF process-mode` ausführen: bei `VALIDATE_AGENTS=full` nur die vier Agenten aus
+`docs/befehle/60-validate.md`, „Step 1: Voller Umfang“ (ohne den Agenten unten); sonst selbst ausführen (Tests und Regression):
+`python3 ${_H}/qa_gate.py --run`; dazu:
 
 ```
-Agent(subagent_type="general-purpose", model="haiku", description="TEST CHECK", run_in_background=false, prompt="python3 ${_H}/qa_gate.py --run; passed/failed.")
-Agent(subagent_type="general-purpose", model="haiku", description="SPEC COMPLIANCE", run_in_background=false, prompt="Jedes AC aus [spec_file_path]: erfuellt?")
-Agent(subagent_type="general-purpose", model="haiku", description="REGRESSION CHECK", run_in_background=false, prompt="Volle Suite: vorher gruene jetzt rot?")
-Agent(subagent_type="general-purpose", model="haiku", description="SCOPE CHECK", run_in_background=false, prompt="Dateien ausserhalb der Spec? > 5 Dateien / 250 LoC?")
+Agent(subagent_type="general-purpose", model="haiku", description="SPEC UND SCOPE CHECK", run_in_background=false, prompt="Jedes AC aus [spec_file_path]: erfuellt? Dateien ausserhalb der Spec? > 5 Dateien / 250 LoC?")
 ```
 
 Bei `qa_gate.require_run: true` nach jedem Auto-Fix `--run` wiederholen (#404).
@@ -148,7 +149,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /60-validate · agent-os-openspec 4.38.0
+⚙ /60-validate · agent-os-openspec 4.39.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

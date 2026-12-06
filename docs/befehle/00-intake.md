@@ -2,12 +2,33 @@
 
 Begründungen und Sonderfälle zu core/commands/00-intake.md; der Befehlstext enthält Ablauf und Pflichtschritte.
 
+## Einstufung: Fast Track ist Standard (#742)
+
+Seit 4.39.0 entscheiden drei Risikofragen den Track, nicht mehr die Punktsumme: **Datenverlust**
+(dauerhafte Daten werden gelöscht, überschrieben oder migriert), **Sicherheit** (Anmeldung, Rechte,
+Secrets, Schutz-Gates/Guards, Netz-Freigaben) und **Kundenwirkung** (Verhalten, das Kunden oder
+Empfänger direkt sehen, oder Bruch einer veröffentlichten Schnittstelle). Alle Nein → Fast Track,
+unabhängig von der Größe; ein Ja → voller Prozess; im Zweifel Ja.
+
+Begründung (Epic #734): Der volle Prozess kostet je Issue ein Vielfaches an Tokens (Kontext, Analyse,
+TDD-Phase, Adversary). Die alte Regel „Fast Track nur bei Summe 0“ schickte fast jede Aufgabe in den
+vollen Prozess, auch große, aber risikoarme (Doku, interne Werkzeuge). Den Aufwand rechtfertigt das
+Risiko, nicht der Umfang.
+
+Die alte Regel stellt die Einstellung `intake: {track_rule: score}` in der Projekt-Config wieder her;
+`workflow.py process-mode` meldet dann `INTAKE_RULE=score` (Standard `risk`). Die Einstufung ist eine
+Anweisung an das Modell, kein Hook erzwingt sie; die Absicherung ist „im Zweifel Ja“.
+Die Einstellung wirkt nur in der wirksamen Plugin-Config des Projekts (`openspec.yaml` bzw. eine als
+Plugin-Config erkannte `config.yaml`); eine nicht lesbare Config oder ein anderer Wert ergibt
+stillschweigend den neuen Standard. Kontrolle per `workflow.py process-mode`.
+
 ## Scoring: Tiefe im vollen Prozess
 
-Der Workflow-State kennt genau diese zwei Stufen (`feature-fast`, `feature`). Die **Tiefe** im vollen
-Prozess richtet sich nach der Summe — das ist eine Anweisung, kein Zustand im State (#254):
+Die Punkte (0–6) bleiben für `--score` (Zeitschätzung, Modellwahl). Der Workflow-State kennt genau
+zwei Stufen (`feature-fast`, `feature`). Die **Tiefe** im vollen Prozess richtet sich nach der Summe —
+das ist eine Anweisung, kein Zustand im State (#254):
 
-- Summe 1–3: Kontext und Analyse kurz in einem Durchgang (1x Explore)
+- Summe ≤3: Kontext und Analyse kurz in einem Durchgang (1x Explore)
 - Summe 4–6: Kontext und Analyse getrennt, Analyse mit 3x Haiku parallel
 
 ## 1. Aufgabe verstehen: Suche nach betroffenen Dateien
@@ -91,8 +112,8 @@ Dieselben Zeiten stehen im Plan-Pane und werden mit jeder Phase genauer.
 
 | Stufe | Hauptkontext | Begründung |
 |-------|-------------|-----------|
-| Fast Track | **Sonnet** | Bekannte Aufgabe, kein komplexes Reasoning nötig |
-| Voller Prozess, Summe 1–3 | **Sonnet** | Kreativ/analytisch aber gut definiert — Kosten/Qualitäts-Optimum |
+| Fast Track (jede Summe) | **Sonnet** | Risikoarm, kein komplexes Reasoning nötig |
+| Voller Prozess, Summe ≤3 | **Sonnet** | Kreativ/analytisch aber gut definiert — Kosten/Qualitäts-Optimum |
 | Voller Prozess, Summe 4–6 | **Opus** | Hohe Komplexität, hoher Einsatz, potenziell Neuland — Mehrpreis lohnt im Haupt-Reasoning-Loop |
 
 Die Modell-Wahl gilt für den **Hauptkontext** (die laufende Claude-Session).
@@ -102,7 +123,9 @@ Modell wechseln: `/model` in der Claude-Code-Session oder beim Start `claude --m
 
 ## Unterschiede nach Stufe und Tiefe
 
-| Phase | Fast Track | Voller Prozess, Summe 1–3 | Voller Prozess, Summe 4–6 |
+Fast Track: alle Risikofragen Nein (jede Größe). Voller Prozess: mindestens ein Ja; die Tiefe folgt der Summe.
+
+| Phase | Fast Track | Voller Prozess, Summe ≤3 | Voller Prozess, Summe 4–6 |
 |-------|-----------|---------|-------------|
 | Context-Doc | ❌ entfällt | ✅ kurz, inline | ✅ vollständig |
 | Analyse | ❌ entfällt | ✅ 1x Explore | ✅ 3x Haiku parallel |
@@ -110,7 +133,7 @@ Modell wechseln: `/model` in der Claude-Code-Session oder beim Start `claude --m
 | User-Freigabe | ✅ immer | ✅ immer | ✅ immer |
 | TDD RED | ❌ inline | ✅ Separate Phase | ✅ Separate Phase |
 | Adversary | ❌ entfällt | ✅ mindestens 2 Runden bei hohem Risiko, 1 bei niedrigem | ✅ mindestens 2 Runden bei hohem Risiko, 1 bei niedrigem |
-| Validierung | ✅ immer | ✅ immer | ✅ immer |
+| Validierung | ✅ Testlauf + 1 Prüfer | ✅ Testlauf + 1 Prüfer | ✅ Testlauf + 1 Prüfer |
 
 ## Mini-Spec (Fast Track)
 

@@ -68,9 +68,15 @@ Code-Datei (etwa aus einem Fix nach dem Dialog) blockt Phase 8 ebenso wie eine g
 und gestempeltes Artefakt und Abdeckung bereits beim Eintritt in diese Phase, nicht erst bei Phase 8
 oder beim Commit. Ergibt die Validierung BROKEN, bleibt der Ruecksprung `phase phase6_implement` frei.
 
-## Step 1: Parallele Validierung (4x Haiku)
+## Step 1: Testlauf plus ein Prüfer
 
-Dispatche **4 parallele Haiku-Agenten** fuer umfassende Validierung — alle vier in EINER Nachricht, dann laufen sie trotz Vordergrund parallel.
+Seit 4.39.0 (#742, Epic #734) führt der Hauptkontext den Testlauf `python3 .claude/hooks/qa_gate.py --run`
+selbst aus; er deckt Tests und Regression (volle Suite) ab und schreibt die Ausgabe samt Lauf-Stempel. Dazu
+startet er genau einen Haiku-Prüfer `SPEC UND SCOPE CHECK` (jedes AC erfüllt? Dateien außerhalb der Spec?
+mehr als 5 Dateien / 250 LoC?). Begründung: Die früheren vier Agenten (TEST CHECK, REGRESSION CHECK, SPEC
+COMPLIANCE, SCOPE CHECK) liefen zweimal dieselbe Suite und luden je eigenen Kontext; das kostete viele
+Tokens, ohne mehr zu finden als ein Testlauf plus ein Prüfer. Den alten Umfang stellt
+`validate: {agents: full}` wieder her (Abschnitt „Step 1: Voller Umfang“ weiter unten).
 
 **Im Vordergrund starten (`run_in_background: false`, #83):** Das Ergebnis wird sofort gebraucht, der Orchestrator hat währenddessen nichts zu tun. Hintergrund-Starts kurzlebiger Prüfagenten ohne Worktree-Isolation kamen wiederholt ohne Bericht zurück — Nachfordern oder Doppelstart kostete jedes Mal eine volle Runde.
 
@@ -285,9 +291,14 @@ python3 .claude/hooks/adversary_dialog.py validate docs/artifacts/<workflow-name
 Wenn die Validierung fehlschlaegt: Zurueck zu `/50-implement` Step 8 (Adversary Dialog wiederholen).
 Akzeptierte Verdicts: **VERIFIED** oder **AMBIGUOUS** (mit User-OK).
 
-## Step 1: Parallele Validierung (Wortlaut vor #678)
+## Step 1: Voller Umfang (`VALIDATE_AGENTS=full`)
 
-Dispatche **4 parallele Haiku-Agenten** im Vordergrund — alle vier in EINER Nachricht, dann laufen sie parallel:
+Gilt nur mit der Einstellung `validate: {agents: full}` in der Projekt-Config (`workflow.py process-mode`
+meldet dann `VALIDATE_AGENTS=full`; Verhalten vor 4.39.0, #742). Die Einstellung wirkt nur in der wirksamen
+Plugin-Config des Projekts (`openspec.yaml` bzw. eine als Plugin-Config erkannte `config.yaml`); eine nicht
+lesbare Config oder ein anderer Wert ergibt stillschweigend den neuen Standard (`slim`), Kontrolle per
+`workflow.py process-mode`. Dispatche **4 parallele Haiku-Agenten**
+im Vordergrund — alle vier in EINER Nachricht, dann laufen sie parallel:
 
 ```
 Agent(subagent_type="general-purpose", model="haiku", description="TEST CHECK", run_in_background=false, prompt="

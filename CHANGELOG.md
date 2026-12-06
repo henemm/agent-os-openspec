@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.39.0] - 2026-12-06
+
+### Changed — Fast Track als Standard, schlanke Validierung (#742, Epic #734)
+- **Einstufung in `/00-intake`:** Fast Track ist Standard. Den Track entscheiden drei Risikofragen statt der Punktsumme: Datenverlust (dauerhafte Daten gelöscht, überschrieben, migriert), Sicherheit (Anmeldung, Rechte, Secrets, Schutz-Gates, Netz-Freigaben), Kundenwirkung (direkt sichtbares Verhalten, Bruch einer veröffentlichten Schnittstelle). Alle Nein → Fast Track, unabhängig von der Größe; ein Ja → voller Prozess; im Zweifel Ja. Die Intake-Bewertung nennt je Risikofrage eine Zeile Ja/Nein mit Begründung. Die Punkte (0–6) bleiben für `--score` (Zeitschätzung, Modellwahl, Tiefe im vollen Prozess: ≤3 Kontext und Analyse in einem Durchgang, 4–6 getrennt). Die Einstufung ist eine Anweisung, kein Hook erzwingt sie.
+- **Validierung in `/60-validate` Step 1:** Der Hauptkontext führt den Testlauf `qa_gate.py --run` (Tests und Regression) selbst aus, dazu genau ein Haiku-Prüfer `SPEC UND SCOPE CHECK` im Vordergrund, statt vier Agenten (TEST CHECK, SPEC COMPLIANCE, REGRESSION CHECK, SCOPE CHECK). Die vier stehen nur noch in `docs/befehle/60-validate.md`, Abschnitt „Step 1: Voller Umfang (`VALIDATE_AGENTS=full`)“.
+- **Neu: `workflow.py process-mode`** — Auskunft ohne Gate, Exit immer 0, genau zwei Zeilen `INTAKE_RULE=risk|score` und `VALIDATE_AGENTS=slim|full` aus `intake.track_rule` bzw. `validate.agents` der wirksamen Config; nur die exakten Werte `score` bzw. `full` schalten um, alles andere ergibt den Standard.
+- **Migration für Konsumenten:** Wer das alte Verhalten behalten will, setzt in der Projekt-Config `intake: {track_rule: score}` (Fast Track nur bei Summe 0) und/oder `validate: {agents: full}` (vier Prüf-Agenten). Ohne Einstellung gilt ab 4.39.0 die neue Regel. Die Einstellung wirkt nur in der wirksamen Plugin-Config des Projekts (`openspec.yaml` bzw. eine als Plugin-Config erkannte `config.yaml`); eine nicht lesbare Config oder ein anderer Wert ergibt stillschweigend den neuen Standard, Kontrolle per `workflow.py process-mode`.
+- Für das Byte-Budget in `/00-intake` gestrafft: Duplikatsuche bei Bugs nur noch per Stichwort (ohne eigene Label-Abfrage), Hinweis „Scope unklar: kurz suchen“ entfallen.
+- Doku: `docs/befehle/00-intake.md`, `docs/befehle/60-validate.md`, `docs/WORKFLOW_GUIDE.md`, `docs/architektur.md`, `templates/agent_orchestration.md`.
+- Tests: neu `tests/test_fast_track_standard_742.py`; angepasst `tests/test_autonomy_kette_472.py` (Ankersatz „Fast Track ist Standard“), `tests/test_foreground_checkers_83.py` (ein Prüf-Agent), `tests/test_commands_slim_740.py` (Versionsprüfung ≥ 4.38.0 statt gleich).
+
 ## [4.38.0] - 2026-12-06
 
 ### Changed — Befehlstexte und Hook-Einblendungen je Prompt gekürzt (#740, Epic #734)
