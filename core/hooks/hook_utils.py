@@ -3416,18 +3416,67 @@ def auftrag_autark_open(root=None) -> bool:
 
 
 def auftrag_mark_done(root, n) -> bool:
-    """Nummer `n` abhaken und schreiben; False ohne Auftrag/ohne diese Nummer. Wirft nie."""
+    """Nummer `n` abhaken: eigene Kopie wie bisher, danach alle weiteren Kopien (#756).
+
+    True, wenn die Nummer in mindestens einer Kopie abgehakt wurde. Wirft nie.
+    """
     try:
         num = int(str(n).lstrip("#"))
-        auftrag = read_auftrag(root)
-        hits = [e for e in (auftrag or {}).get("issues", []) if e["n"] == num]
-        if not hits:
-            return False
-        hits[0]["status"] = "done"
-        write_auftrag(root, auftrag)
-        return True
     except Exception:
         return False
+    done = False
+    try:
+        auftrag = read_auftrag(root)
+        hits = [e for e in (auftrag or {}).get("issues", []) if e["n"] == num]
+        if hits:
+            hits[0]["status"] = "done"
+            write_auftrag(root, auftrag)
+            done = True
+    except Exception:
+        pass
+    try:
+        if _auftrag_mark_done_copies(root, num):
+            done = True
+    except Exception:
+        pass
+    return done
+
+
+def _auftrag_mark_done_copies(root, num: int) -> bool:
+    """`num` in allen weiteren Auftragskopien abhaken (#756), nur das Statusfeld.
+
+    Kopien: `.claude/auftrag/*.json` und `.claude/auftrag.json`, ausser der eigenen.
+    Symlinks, unlesbare, kaputte und fremdformatige Dateien werden uebersprungen.
+    """
+    base = Path(root) if root is not None else find_project_root()
+    own = auftrag_path(base)
+    folder = base / ".claude" / AUFTRAG_DIRNAME
+    paths = sorted(folder.glob("*.json")) if folder.is_dir() else []
+    paths.append(base / ".claude" / AUFTRAG_FILENAME)
+    found = False
+    for path in paths:
+        try:
+            if path == own or path.is_symlink() or not path.is_file():
+                continue
+            text = read_state_text(path, base)
+            data = json.loads(text)
+            if not isinstance(data, dict) or not isinstance(data.get("issues"), list):
+                continue
+            hits = [e for e in data["issues"]
+                    if isinstance(e, dict) and type(e.get("n")) is int and e["n"] == num]
+            if not hits:
+                continue
+            found = True
+            if hits[0].get("status") == "done":
+                continue
+            hits[0]["status"] = "done"
+            out = json.dumps(data, indent=2, ensure_ascii=False)
+            if text.endswith("\n"):
+                out += "\n"
+            atomic_write_text(path, out, root=base)
+        except Exception:
+            continue
+    return found
 
 
 def auftrag_set_spur(root, name) -> "dict | None":

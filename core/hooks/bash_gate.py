@@ -24,7 +24,7 @@ from hook_utils import (
     git_subcommands, git_head_subcommands, is_git_subcommand, is_pure_git_command,
     framework_disabled, _git_segments, git_runs_foreign_code,
     _git_lex_robust, _is_git_redirect, _QuotedWord, read_state_json, UnsafeStateError,
-    is_stop_locked, stop_lock_state,
+    is_stop_locked, stop_lock_state, _STDIN_PAYLOAD,
 )
 setup_path()
 
@@ -2229,6 +2229,18 @@ def _merge_riegel(scan_cmd: str) -> None:
 
 # --- Main ---
 
+def _starts_session(segments) -> bool:
+    """Ruft ein Segment `workflow.py handoff … --start` oder `workflow.py chain` auf? (#756)"""
+    for seg in segments:
+        for i, tok in enumerate(seg):
+            if not str(tok).endswith("workflow.py"):
+                continue
+            rest = [str(t) for t in seg[i + 1:]]
+            if rest and (rest[0] == "chain" or (rest[0] == "handoff" and "--start" in rest)):
+                return True
+    return False
+
+
 def main():
     tool_input = get_tool_input()
     command = tool_input.get("command", "")
@@ -2256,6 +2268,12 @@ def main():
     # 1. Stop-lock
     if workflow_enforced and is_stop_locked(_root):
         block(f"BLOCKED: Stop-lock active. {stop_lock_state(_root)[1]}".rstrip())
+
+    # 1a. Uebergabe nur aus der Hauptsitzung (#756): ein Teilagent (`agent_id` in der
+    #     Hook-Eingabe) startet keine Sitzung. Gilt ohne Workflow, ohne Override-Ausweg.
+    if str(_STDIN_PAYLOAD.get("agent_id") or "").strip() \
+            and _starts_session(_git_segments(scan_cmd) or []):
+        block("BLOCKED: Übergabe nur aus der Hauptsitzung; Teilagenten starten keine Sitzungen.")
 
     # 1b. Wirksame Gate-Config (#410): Schutz, kein Workflow-Zwang — gilt ohne
     #     Workflow und vor jedem Schnellweg; Ausweg nur der Override-Token.
