@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.42.2] - 2026-12-06
+
+### Changed — Übergabe fragt in diesem Repo nach dem Ort der Folgesitzung (#770, Folge aus #585)
+
+- `config.yaml`: `autonomy.handoff_ort` eingeschaltet (Starter `sitzung-starten.sh`, Projekt `agent-os-openspec`, Maschine iMac). Auf dem Server entscheidet der Starter zwischen iMac und Server, auf dem iMac und in der Cloud bleibt es beim lokalen Start. Test `tests/test_handoff_ort_770.py`; die Config-Vergleichstests (#739, #742) nehmen den Block als gewollte Änderung aus.
+
 ## [4.42.1] - 2026-12-06
 
 ### Fixed — Phasen-Übergabe als eigener Arbeitsbereich, kein doppelter Start (#763, Epic #734)
