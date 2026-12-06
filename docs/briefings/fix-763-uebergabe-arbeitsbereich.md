@@ -1,7 +1,7 @@
 ---
 spec_file: docs/specs/fast/fix-763-uebergabe-arbeitsbereich.md
-spec_sha256: 366f46366598788818d8c32511ee607495618a71aa6c30aa589d045e0826d8d5
-spec_frozen_sha256: 1d69fb9824d50865ac2e94b475b22a786281d80b262c56543e2ebfed7b0ba182
+spec_sha256: cee589395f9b7e7b55944a5c1717e2cf1725b9b7149324985cc45eaabc74f4b7
+spec_frozen_sha256: 0635a9132d1727e844cbbbd7c5079e89d96309bcd7853d1a8c815d2703433b7d
 ---
 
 # PO-Briefing: fix-763-uebergabe-arbeitsbereich
@@ -12,20 +12,20 @@ spec_frozen_sha256: 1d69fb9824d50865ac2e94b475b22a786281d80b262c56543e2ebfed7b0b
 
 ## Was gebaut wird
 
-Jede frische Sitzung nach einem Phasenwechsel erscheint als eigener Eintrag in der Seitenleiste, und Prüf-Teilagenten starten keine zweite Sitzung mehr.
+Bei jedem Phasenwechsel erscheint die neue Sitzung als eigener Eintrag in der Seitenleiste, ohne doppelten Start und ohne Reste.
 
 ## Definition of Done
 
-Nach drei Phasenwechseln steht genau ein Seitenleisten-Eintrag mit einer Sitzung da, kein Tab, und ein Teilagent löst keinen Start aus.
+Nach drei Phasenwechseln bleibt genau ein Seitenleisten-Eintrag mit einer Sitzung, und die Aufgabenliste läuft in der neuen Sitzung weiter.
 
 ## Wie geprüft wird
 
-Vier automatische Tests mit simuliertem herdr belegen je ein Abnahmekriterium; echtes herdr und ältere Claude-Versionen bleiben ungeprüft.
+Automatische Tests mit simuliertem herdr prüfen Start, Aufräumen, Doppelstart-Sperre, Wiederholung und Auftragsübernahme; echtes herdr wird nicht getestet.
 
 ## Kritische Anmerkungen
 
-- Das Aufräumen schließt jetzt den ganzen alten Arbeitsbereich; die Schutzregeln (nie eigenes Fenster, nie bei Endmarke) haben kein eigenes Abnahmekriterium.
-- Ältere Claude-Code-Versionen ohne Teilagenten-Kennung behalten den Doppelstart-Fehler (dokumentiert, bewusst so).
+- Der Text von Issue #763 war nicht lesbar; die Spec wurde nicht gegen die Ursprungsanfrage geprüft.
+- Die Doppelstart-Sperre stammt aus #756; dieses Ticket ergänzt dazu nur Tests.
 
 ## Freigabe-Frage
 

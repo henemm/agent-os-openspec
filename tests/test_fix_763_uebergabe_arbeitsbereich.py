@@ -192,3 +192,39 @@ def test_subagent_other_workflow_calls_allowed(tmp_path, command):
     res = _gate(command, _sandbox(tmp_path), agent_id="agent-abc")
     assert "Teilagent" not in res.stderr, res.stderr
     assert res.returncode == 0, (res.returncode, res.stdout, res.stderr)
+
+
+# --- AC-5: Auftrag wandert mit in den neuen Arbeitsbereich -------------------
+
+def _herdr_copy(proj: Path, ws: str, pid: str) -> Path:
+    from test_sitzungs_backlog_613_610 import _session_dir  # noqa: PLC0415
+    folder = _session_dir(proj)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"herdr-{ws}.json"
+    path.write_text(json.dumps({
+        "issues": [{"n": 547, "status": "done"}, {"n": 548, "status": "open"}],
+        "autark": True, "note": "", "created": "x", "updated": "x",
+        "owner": {"key": f"herdr-{ws}", "pid": pid, "boot": ""}}))
+    return path
+
+
+def test_orphaned_herdr_copy_is_adopted_by_new_workspace(tmp_path):
+    """AC-5: Besitzer-Prozess der alten herdr-Kopie tot -> neue Sitzung uebernimmt sie."""
+    from test_auftrag_551 import _cli, _env, _kv, _plain_project  # noqa: PLC0415
+    proj = _plain_project(tmp_path / "p")
+    _herdr_copy(proj, "w-alt", "999999999")  # Prozess beendet
+    env = _env(proj, HERDR_WORKSPACE_ID="w-neu", CLAUDE_PID=str(os.getpid()))
+    res = _cli(proj, "queue", env=env)
+    assert _kv(res.stdout, "QUEUE") == "548", res.stdout
+
+
+def test_live_herdr_copy_stays_untouched(tmp_path):
+    """AC-5: Kopie mit lebendem Besitzer wird nicht uebernommen und nicht veraendert."""
+    from test_auftrag_551 import _cli, _env, _kv, _plain_project  # noqa: PLC0415
+    proj = _plain_project(tmp_path / "p")
+    path = _herdr_copy(proj, "w-alt", str(os.getpid()))  # lebt
+    before = path.read_text()
+    env = _env(proj, HERDR_WORKSPACE_ID="w-neu", CLAUDE_PID=str(os.getppid()))
+    res = _cli(proj, "queue", env=env)
+    assert _kv(res.stdout, "QUEUE") == "none", res.stdout
+    assert path.read_text() == before

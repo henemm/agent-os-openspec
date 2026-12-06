@@ -558,8 +558,10 @@ def test_mark_done_skips_symlink_broken_and_foreign_files(tmp_path):
 def test_mark_done_from_session_without_own_copy(tmp_path):
     """AC-10: Sitzung ohne eigene Kopie, fremde Kopie enthaelt die Nummer -> True, abgehakt."""
     proj = _project(tmp_path / "p", auftrag=False)
-    a = _write_copy(_copy_path(proj, "wA"),
-                    _auftrag_data([(740, "open"), (741, "open")], owner_key="herdr-wA"))
+    data = _auftrag_data([(740, "open"), (741, "open")], owner_key="herdr-wA")
+    # fremde, laufende Sitzung: lebender Besitzer, wird nicht uebernommen (#763 AC-5)
+    data["owner"] = {"key": "herdr-wA", "pid": str(os.getpid()), "boot": ""}
+    a = _write_copy(_copy_path(proj, "wA"), data)
     assert not _copy_path(proj, "wC").exists()
     assert _mark(proj, 740, ws="wC") is True
     assert _status(a, 740) == "done", a.read_text()
@@ -639,10 +641,13 @@ def test_chain_two_handoffs_then_next_issue_starts(tmp_path):
     herdr = _fake_world_herdr(tmp_path / "p")
     ws = "w2"
     # Ursprungskopie: die Sitzung, die den Auftrag angenommen und #547 uebergeben hat (w1)
-    origin = _write_copy(_copy_path(proj, "w1"), _auftrag_data(
+    origin_data = _auftrag_data(
         [(547, "open"), (548, "open")], owner_key="herdr-w1",
         handoff={"issue": 547, "mode": "herdr", "at": "2026-12-06T08:40:00Z",
-                 "pane": "pane-origin"}))
+                 "pane": "pane-origin"})
+    # w1 laeuft weiter (pane-origin lebt): lebender Besitzer, nie verwaist (#763 AC-5)
+    origin_data["owner"] = {"key": "herdr-w1", "pid": str(os.getpid()), "boot": ""}
+    origin = _write_copy(_copy_path(proj, "w1"), origin_data)
     # eigene Kopie der Sitzung fuer #547 im Arbeitsbereich w2 (per `queue add` angelegt)
     own = _write_copy(_copy_path(proj, ws), _auftrag_data(
         [(547, "open"), (548, "open")], owner_key=f"herdr-{ws}"))
@@ -669,7 +674,10 @@ def test_chain_two_handoffs_then_next_issue_starts(tmp_path):
     done = _wf(proj, "complete", env=env_s2)
     assert done.returncode == 0, (done.stdout, done.stderr)
     assert not _state_file(proj).exists(), done.stdout
-    assert _status(own, 547) == "done", own.read_text()
+    # #763 AC-5: die verwaiste Kopie von w2 ist mit in den neuen Arbeitsbereich gewandert
+    moved = _copy_path(proj, ws2)
+    assert not own.exists(), "verwaiste Kopie herdr-w2 nicht uebernommen"
+    assert _status(moved, 547) == "done", moved.read_text()
 
     # naechstes Issue #548 startet in frischer Sitzung
     before = set(_world(proj))
