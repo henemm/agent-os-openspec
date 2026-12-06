@@ -64,6 +64,9 @@ wenn dort nur diese und ihre Plan-Fenster laufen, sonst nur diese einzeln; ihre
 Auftragsdatei mit Übergabe-Vermerk wird dabei entfernt.
 Mit `autonomy.handoff_ort` (#585) kann `--start` die Folgesitzung auf dem iMac statt lokal starten
 (`herdr --machine iMac`, Rückfall lokal); Einzelheiten in `docs/modell-je-sitzung.md`.
+Gelingt der Fernstart, räumt die Vorgängerin selbst auf (#766): Nach `STARTED=yes` folgt
+`CLEANUP=self|no`; der abgelöste Runner `herdr_bridge.py handoff-cleanup-self` schließt nach
+⏳ und bestätigter Nachfolgerin nur den eigenen Arbeitsbereich (sonst Tab, sonst Pane).
 
 `handoff --same [--start]` (#696) übergibt den laufenden Workflow an eine frische Sitzung im
 selben Worktree (Arbeitsordner `git rev-parse --show-toplevel`), wenn `workflow.py context` am
