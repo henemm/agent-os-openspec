@@ -587,3 +587,261 @@ def test_intake_nennt_direkt_kriterien_und_upgrade(path):
     assert guard, "Leitplanken-Satz für Direkt fehlt"
     for needle in ("Rebase-Gate", "Secrets Guard", "Testlauf-Stempel", "Stop-Lock"):
         assert needle in guard[0], f"Leitplanke {needle!r} fehlt: {guard[0]!r}"
+
+
+# --- Gegenprüfung (BROKEN): F001-F004 ------------------------------------------
+
+def _lines(n: int, prefix: str = "x") -> str:
+    return "".join(f"{prefix}{i} = {i}\n" for i in range(n))
+
+
+def _direct_repo(tmp_path: Path) -> Path:
+    """Echtes Git-Projekt mit `workflow.py start x --type direct` (Phase 6)."""
+    proj = _repo(tmp_path, branch=TICKET)
+    r = _workflow_cli(proj, "start", WF, "--type", "direct")
+    assert r.returncode == 0, _out(r)
+    assert _state(proj).get("current_phase") == "phase6_implement"
+    return proj
+
+
+def test_f001_grenze_zaehlt_neue_nicht_vorgemerkte_dateien(tmp_path):
+    """F001.
+    GIVEN Direkt-Workflow in echtem Git, neue Datei big.py mit 100 Zeilen ohne `git add`
+    WHEN  `workflow.py phase phase8_complete`
+    THEN  Exit 1 mit Grenz-Meldung; eine neue Testdatei mit 100 Zeilen zählt nicht.
+    """
+    proj = _direct_repo(tmp_path)
+    (proj / "tests").mkdir()
+    (proj / "tests" / "test_big.py").write_text(_lines(100))
+    (proj / "small.py").write_text(_lines(5))
+    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
+    assert r.returncode == 0, f"Neue Testdatei darf nicht zählen:\n{_out(r)}"
+
+    proj = _direct_repo(tmp_path / "b")
+    (proj / "big.py").write_text(_lines(100))
+    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
+    assert r.returncode == 1, f"Neue, nicht vorgemerkte Datei nicht gezählt:\n{_out(r)}"
+    assert "workflow.py upgrade" in _out(r), _out(r)
+    assert _state(proj).get("current_phase") == "phase6_implement"
+
+
+def test_f001_upgrade_aus_phase8_abgelehnt(tmp_path):
+    """F001 (Teil 2).
+    GIVEN Direkt-Workflow in phase8_complete
+    WHEN  `workflow.py upgrade`
+    THEN  Exit 1, Zustand byte-gleich (kein Rückfall nach phase3_spec).
+    """
+    proj = _repo(tmp_path)
+    _write_state(proj, _direct_state(current_phase="phase8_complete"))
+    before = _state_path(proj).read_bytes()
+    r = _workflow_cli(proj, "upgrade", active=WF)
+    assert r.returncode == 1, _out(r)
+    assert _state_path(proj).read_bytes() == before
+
+
+def test_f002_endstate_direkt_phase6_laeuft(tmp_path):
+    """F002.
+    GIVEN Direkt-Workflow in phase6_implement
+    WHEN  `workflow.py endstate`
+    THEN  ENDSTATE=waiting, kein ❗ und kein Befehl für den PO.
+    """
+    proj = _repo(tmp_path)
+    _write_state(proj, _direct_state())
+    r = _workflow_cli(proj, "endstate", active=WF)
+    assert r.returncode == 0, _out(r)
+    assert "ENDSTATE=waiting" in r.stdout, r.stdout
+    footer = next(l for l in r.stdout.splitlines() if l.startswith("FOOTER="))
+    assert "❗" not in footer and "workflow.py" not in footer, footer
+    assert "qa_gate" not in footer, footer
+
+
+def test_f002_herdr_report_direkt_phase6_laeuft(tmp_path, monkeypatch):
+    """F002 (Seitenleiste).
+    GIVEN Direkt-Workflow in phase6_implement
+    WHEN  herdr_bridge.build_report
+    THEN  state 'läuft', next nicht 'approved'.
+    """
+    _load_workflow(tmp_path, monkeypatch)
+    monkeypatch.delitem(sys.modules, "workflow", raising=False)
+    monkeypatch.delitem(sys.modules, "herdr_bridge", raising=False)
+    import herdr_bridge
+    rep = herdr_bridge.build_report(_direct_state())
+    assert rep is not None
+    assert rep["tokens"]["state"] == "läuft", rep
+    assert rep["tokens"]["next"] != "approved", rep
+
+
+def test_f003_markdown_zaehlt_nicht_zur_grenze(tmp_path):
+    """F003.
+    GIVEN Direkt-Workflow; 50 Zeilen in CHANGELOG.md (neu, getrackt geändert per README.md)
+          und 10 Zeilen in app.py
+    WHEN  `workflow.py phase phase8_complete`
+    THEN  erlaubt; 31 Zeilen in app.py werden abgelehnt.
+    """
+    proj = _direct_repo(tmp_path)
+    (proj / "CHANGELOG.md").write_text(_lines(50, "- "))
+    (proj / "README.md").write_text("x\n" + _lines(50, "- "))
+    (proj / "app.py").write_text("VALUE = 1\n" + _lines(10))
+    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
+    assert r.returncode == 0, f"Markdown zählt zur Grenze:\n{_out(r)}"
+
+    proj = _direct_repo(tmp_path / "b")
+    (proj / "app.py").write_text("VALUE = 1\n" + _lines(31))
+    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
+    assert r.returncode == 1, f"31 Zeilen app.py nicht abgelehnt:\n{_out(r)}"
+    assert re.search(r"\b31\b", _out(r)), _out(r)
+
+
+def test_f004_token_report_weg_aus_worktree(tmp_path, monkeypatch, capsys):
+    """F004.
+    GIVEN Aufruf aus einem Git-Worktree ohne .claude/workflows; Hauptrepo hat den Ordner
+    WHEN  token_report.main ohne --workflows
+    THEN  Weg-Spalte aus dem Hauptrepo (Direkt); fehlt auch dort der Ordner -> Hinweis auf stderr.
+    """
+    tr = _load_token_report()
+    transcripts = tmp_path / "transcripts"
+    _transcript(transcripts / "S1.jsonl", "S1", "m1", 11, 400)
+    main_repo = _repo(tmp_path, name="main")
+    wt = tmp_path / "wt"
+    _git(["worktree", "add", "-q", str(wt), "-b", "wt-branch"], main_repo)
+    assert not (wt / ".claude" / "workflows").exists()
+    shutil.rmtree(main_repo / ".claude")  # erst: auch im Hauptrepo kein Ordner
+    monkeypatch.chdir(wt)
+    monkeypatch.delenv("GIT_DIR", raising=False)
+
+    rc = tr.main([str(transcripts)])
+    err = capsys.readouterr().err
+    assert rc == 0
+    assert "workflows" in err, f"Kein Hinweis bei fehlendem Ordner: {err!r}"
+
+    (main_repo / ".claude" / "workflows").mkdir(parents=True)
+    (main_repo / ".claude" / "workflows" / "klein.json").write_text(json.dumps(
+        {"name": "klein", "workflow_type": "direct", "issue_number": "11"}))
+    rc = tr.main([str(transcripts)])
+    out = capsys.readouterr().out
+    assert rc == 0
+    row = next(r for r in _report_rows(out) if r.strip().startswith("#11"))
+    assert row.strip()[len("#11"):].split()[0] == "Direkt", row
+
+
+# --- Nachprüfung: F005/F006 -----------------------------------------------------
+
+def _repo_claude_not_ignored(tmp_path: Path) -> Path:
+    """Wie _repo, aber `.claude/` ist NICHT in .gitignore (Basis neu gesetzt)."""
+    proj = _repo(tmp_path, branch=TICKET)
+    (proj / ".gitignore").write_text("_home/\n_bin/\n")
+    _git(["commit", "-q", "-am", "gitignore ohne .claude"], proj)
+    _git(["update-ref", "refs/remotes/origin/main", _git(["rev-parse", "HEAD"], proj)], proj)
+    return proj
+
+
+def test_f005_werkzeugdateien_unter_claude_zaehlen_nicht(tmp_path):
+    """F005 (a).
+    GIVEN Direkt-Workflow, `.claude/` nicht ignoriert (Workflow-Zustand ungetrackt)
+    WHEN  app.py +1 Zeile, `workflow.py phase phase8_complete`
+    THEN  Exit 0.
+    """
+    proj = _repo_claude_not_ignored(tmp_path)
+    r = _workflow_cli(proj, "start", WF, "--type", "direct", "--issue", "781")
+    assert r.returncode == 0, _out(r)
+    with (proj / "app.py").open("a") as fh:
+        fh.write("B = 2\n")
+    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
+    assert r.returncode == 0, f".claude/ zählt zur Grenze:\n{_out(r)}"
+
+
+def test_f005_test_run_output_in_docs_artifacts_zaehlt_nicht(tmp_path):
+    """F005 (a).
+    GIVEN Direkt-Workflow; docs/artifacts/x/test-run-output.txt mit 60 Zeilen (ungetrackt)
+    WHEN  app.py +1 Zeile, phase8_complete
+    THEN  Exit 0.
+    """
+    proj = _direct_repo(tmp_path)
+    art = proj / "docs" / "artifacts" / WF
+    art.mkdir(parents=True)
+    (art / "test-run-output.txt").write_text(_lines(60, "line"))
+    with (proj / "app.py").open("a") as fh:
+        fh.write("B = 2\n")
+    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
+    assert r.returncode == 0, f"docs/artifacts/ zählt zur Grenze:\n{_out(r)}"
+
+
+def test_f005_altbestand_vor_start_zaehlt_nicht(tmp_path):
+    """F005 (b).
+    GIVEN ungetrackte old_scratch.py mit 40 Zeilen VOR `start --type direct`
+    WHEN  app.py +1 Zeile, phase8_complete
+    THEN  Exit 0; Liste beim Start im Zustand vermerkt.
+    """
+    proj = _repo(tmp_path, branch=TICKET)
+    (proj / "old_scratch.py").write_text(_lines(40))
+    r = _workflow_cli(proj, "start", WF, "--type", "direct")
+    assert r.returncode == 0, _out(r)
+    assert "old_scratch.py" in _state(proj).get("direct_untracked_at_start", []), _state(proj)
+    with (proj / "app.py").open("a") as fh:
+        fh.write("B = 2\n")
+    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
+    assert r.returncode == 0, f"Altbestand zählt zur Grenze:\n{_out(r)}"
+
+
+def test_f006_markdown_endung_gross_zaehlt_nicht(tmp_path):
+    """F006.
+    GIVEN Direkt-Workflow; NOTES.MD mit 100 Zeilen (ungetrackt)
+    WHEN  phase8_complete
+    THEN  Exit 0.
+    """
+    proj = _direct_repo(tmp_path)
+    (proj / "NOTES.MD").write_text(_lines(100, "- "))
+    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
+    assert r.returncode == 0, f"NOTES.MD zählt zur Grenze:\n{_out(r)}"
+
+
+# --- Nachprüfung: F007 ------------------------------------------------------------
+
+def _altbestand_repo(tmp_path: Path) -> Path:
+    """old.py mit 5 Zeilen ungetrackt VOR `start --type direct --issue 781`."""
+    proj = _repo(tmp_path, branch=TICKET)
+    (proj / "old.py").write_text(_lines(5))
+    r = _workflow_cli(proj, "start", WF, "--type", "direct", "--issue", "781")
+    assert r.returncode == 0, _out(r)
+    return proj
+
+
+def test_f007_zuwachs_ungetrackter_altbestand_zaehlt(tmp_path):
+    """F007.
+    GIVEN old.py (5 Zeilen) beim Start ungetrackt
+    WHEN  old.py um 200 Zeilen verlängert, phase8_complete
+    THEN  Exit 1 (Zuwachs zählt zur Grenze).
+    """
+    proj = _altbestand_repo(tmp_path)
+    with (proj / "old.py").open("a") as fh:
+        fh.write(_lines(200, "y"))
+    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
+    assert r.returncode == 1, f"Zuwachs am Altbestand zählt nicht:\n{_out(r)}"
+
+
+def test_f007_zuwachs_altbestand_nach_commit_zaehlt(tmp_path):
+    """F007.
+    GIVEN old.py (5 Zeilen) beim Start ungetrackt
+    WHEN  old.py um 200 Zeilen verlängert, `git add old.py && git commit`, phase8_complete
+    THEN  Exit 1.
+    """
+    proj = _altbestand_repo(tmp_path)
+    with (proj / "old.py").open("a") as fh:
+        fh.write(_lines(200, "y"))
+    _git(["add", "old.py"], proj)
+    _git(["commit", "-q", "-m", "old"], proj)
+    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
+    assert r.returncode == 1, f"Zuwachs am committeten Altbestand zählt nicht:\n{_out(r)}"
+
+
+def test_f007_kleiner_zuwachs_altbestand_bleibt_unter_grenze(tmp_path):
+    """F007.
+    GIVEN old.py (5 Zeilen) beim Start ungetrackt
+    WHEN  old.py um 5 Zeilen verlängert, phase8_complete
+    THEN  Exit 0 (nur der Zuwachs zählt, nicht der Bestand).
+    """
+    proj = _altbestand_repo(tmp_path)
+    with (proj / "old.py").open("a") as fh:
+        fh.write(_lines(5, "y"))
+    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
+    assert r.returncode == 0, f"Altbestand zählt ganz:\n{_out(r)}"

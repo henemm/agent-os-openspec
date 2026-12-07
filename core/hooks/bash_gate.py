@@ -1865,7 +1865,7 @@ def _require_qa_run_stamp(wf: dict, phase: str) -> None:
     Feature-Workflows in phase6/6b/7 (Block 5c), feature-fast ab Phase 6. Die Pruefung
     selbst steht nur in workflow.qa_run_stamp_problem; ein Ladefehler blockt (fail-closed).
     """
-    fast = wf.get("workflow_type") == "feature-fast"
+    fast = wf.get("workflow_type") in ("feature-fast", "direct")  # #781
     if phase not in _QA_STAMP_PHASES + (("phase8_complete",) if fast else ()):
         return
     try:
@@ -2208,7 +2208,7 @@ def _merge_riegel(scan_cmd: str) -> None:
         wf = _read_active_workflow()
     except UnsafeStateError as exc:
         block(f"BLOCKED: {exc}")
-    if not wf or wf.get("workflow_type") == "feature-fast":
+    if not wf or wf.get("workflow_type") in ("feature-fast", "direct"):  # #781
         return
     if wf.get("current_phase", "") not in _QA_STAMP_PHASES or _has_override_token(wf):
         return
@@ -2576,8 +2576,8 @@ def main():
         if wf:
             phase = wf.get("current_phase", "")
             if phase in ("phase6_implement", "phase6b_adversary", "phase7_validate"):
-                # Feature fast-track: no adversary verdict required
-                if wf.get("workflow_type") == "feature-fast":
+                # Fast Track und Direkt-Weg (#781): no adversary verdict required
+                if wf.get("workflow_type") in ("feature-fast", "direct"):
                     pass
                 else:
                     verdict = str(wf.get("adversary_verdict", "") or "")

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.46.0] - 2026-12-07
+
+### Added — Weg „Direkt“ für kleine Aufgaben (#781, Epic #734)
+
+- Neuer Workflow-Typ `direct`: `workflow.py start <name> --type direct --issue <N> --score <S>` startet in `phase6_implement` mit `red_test_done: true` (Startausgabe `[DIREKT → phase6_implement]`). Ohne Spec, Briefing, Freigabe, RED-Artefakt, Adversary und Übergaben; `next_step` nennt in Phase 6 den Direkt-Schritt (Änderung, `qa_gate.py --run`, `workflow.py phase phase8_complete`), der Plan zeigt nur Implement und Fertig.
+- `_validate_transition` für `direct`: nur `phase6_implement` und `phase8_complete`; andere Ziele verweisen auf `workflow.py upgrade`. Phase 8 prüft die Grenze `DIRECT_MAX_LOC = 30` Zeilen App-Code (Testzeilen zählen nicht, Markdown zählt nicht zur Grenze, neue noch nicht vorgemerkte Dateien zählen mit; Werkzeugdateien (.claude/, docs/artifacts/) und schon vor dem Start vorhandene ungetrackte Dateien zählen nicht, nicht messbare Basis blockt nicht), danach Testlauf-Stempel, Nachweis und Post-Merge wie im Fast Track. Endzustand und herdr-Leiste zeigen in Phase 6 „läuft“ statt einer PO-Aufgabe.
+- Neuer Befehl `workflow.py upgrade`: stuft einen Direkt-Workflow vor Phase 8 ohne Arbeitsverlust auf Fast Track hoch (`feature-fast`, `upgraded_from: direct`, `phase3_spec`; `base_commit`, Arbeitsbaum und Issue bleiben). Ausgabe `UPGRADED=feature-fast`, `NEXT=/30-write-spec`; für andere Typen Exit 1. `set-field workflow_type direct` bleibt abgelehnt.
+- `bash_gate.py`: Testlauf-Stempel ab Phase 8, Merge-Riegel #444 und Adversary-Verdikt vor Commit behandeln `direct` wie `feature-fast`; Rebase-Gate, Secrets Guard und Stop-Lock gelten unverändert.
+- `scripts/token_report.py`: Spalte „Weg“ (Direkt, Fast, Direkt→Fast, Voll, sonst „–“) in der Issue-Tabelle, gelesen aus Workflow-Zuständen inkl. `_archive` (`--workflows DIR`, Standard `.claude/workflows`, aus einem Worktree der des Hauptrepos, sonst Hinweis auf stderr).
+- `/00-intake`: Kriterien für „Direkt“ (alle Risikofragen Nein, höchstens eine Code-Datei oder nur Doku/Konfiguration, etwa 30 Zeilen, nichts in `core/hooks/`), Vorschlagszeile, dritter Start-Block, Leitplanken-Satz; Score-Tabelle in die Hintergrund-Doku verschoben (Byte-Budget #740).
+- Kein Breaking Change: bestehende Workflows und Typen bleiben gültig. Tests: `tests/test_direct_track_781.py`, `tests/test_intake_two_tracks_254.py`.
+
 ## [4.45.1] - 2026-12-07
 
 ### Fixed — `qa_gate.py --run` unter macOS (#768)

@@ -261,6 +261,8 @@ def build_report(data) -> "dict | None":
         # Freitext-Schritt: "Auto-..." fuehrt Claude selbst aus (#470),
         # sonst ist es die Freigabe-Phrase des PO.
         nxt = "auto" if nxt.startswith("Auto-") else "approved"
+        if data.get("workflow_type") == "direct":
+            nxt = ""  # #781 F002: Direkt-Weg, Claude arbeitet, keine PO-Freigabe
     head = f"#{issue}" if issue else name
     return {
         "title": _clean(f"{head} {phase_nr} {step}"),

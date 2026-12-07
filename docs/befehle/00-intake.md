@@ -24,8 +24,15 @@ stillschweigend den neuen Standard. Kontrolle per `workflow.py process-mode`.
 
 ## Scoring: Tiefe im vollen Prozess
 
-Die Punkte (0–6) bleiben für `--score` (Zeitschätzung, Modellwahl). Der Workflow-State kennt genau
-zwei Stufen (`feature-fast`, `feature`). Die **Tiefe** im vollen Prozess richtet sich nach der Summe —
+Die Punkte (0–6) bleiben für `--score` (Zeitschätzung, Modellwahl), je Kriterium 0–2:
+
+| Kriterium | Low (0) | Medium (1) | High (2) |
+|---|---|---|---|
+| **Scope** | 1–3 Dateien, ≤30 LoC | 4–8 Dateien, ≤100 LoC | neue Architektur |
+| **Blast Radius** | intern, isoliert | Service-Schnittstelle | Infra, Auth, Breaking Change |
+| **Unsicherheit** | bekanntes Pattern | teilweise bekannt | neue Technologie |
+
+Der Workflow-State kennt drei Wege (`direct` seit #781, `feature-fast`, `feature`). Die **Tiefe** im vollen Prozess richtet sich nach der Summe —
 das ist eine Anweisung, kein Zustand im State (#254):
 
 - Summe ≤3: Kontext und Analyse kurz in einem Durchgang (1x Explore)

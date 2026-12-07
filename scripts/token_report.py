@@ -19,6 +19,8 @@ release-/v-Zweige nicht). Kommandoteile mit fremdem Repo (`--repo X`, `--repo=X`
 der letzten Marke davor (vor der ersten Marke: erstes Issue). Sitzungen ohne Marke:
 meistgelesenes `gh issue view N` (Anteil dieser Rueckfall-Zuordnung steht als Zeile
 unter "Je Issue", #745), sonst Zeile "nicht zuordenbar" mit Prozentanteil.
+Spalte "Weg" (#781): Direkt, Fast, Direkt→Fast oder Voll aus den Workflow-Zustaenden
+(`--workflows DIR`, mehrfach; Default `.claude/workflows` samt `_archive`), sonst "–".
 --baseline N,N,... nennt Median und Maximum der Neu-Tokens dieser Issues; Issues
 ohne Messdaten werden genannt, nicht als 0 gerechnet. Nur ASCII-Ziffern
 (optional mit `#`); alles andere bricht mit Exit 2 ab (#745).
@@ -29,7 +31,7 @@ beide Messungen auf demselben Rechner laufen.
 
 Aufruf:
     python3 token_report.py [PFAD ...] [--branch NAME] [--since ISO] [--until ISO] [--md]
-                            [--baseline N,N,...]
+                            [--baseline N,N,...] [--workflows DIR]
 
 PFAD = Projektordner (Default: alle unter ~/.claude/projects mit 'agent-os-openspec'
 im Namen). "Neu-Tokens" = input + cache_create + output; cache_read steht separat,
@@ -290,15 +292,61 @@ def collect_issues(dirs, branch=None, since=None, until=None) -> dict:
     return dict(agg)
 
 
+_WAY_LABELS = {"direct": "Direkt", "feature-fast": "Fast", "feature": "Voll"}
+_NAME_PREFIXES = {"fix", "feat", "feature", "bug", "issue", "gh"}
+
+
+def _name_issue(name) -> str | None:
+    """Issue-Nummer aus dem Workflow-Namen (Regel wie hook_utils.issue_number_from_name)."""
+    parts = [p for p in re.split(r"[-_]", name) if p] if isinstance(name, str) else []
+    num = lambda p: p.isascii() and p.isdigit()
+    if not parts:
+        return None
+    if num(parts[0]):
+        return parts[0]
+    if len(parts) >= 2 and parts[0].lower() in _NAME_PREFIXES and num(parts[1]):
+        return parts[1]
+    if num(parts[-1]) and (len(parts) < 2 or not num(parts[-2])):
+        return parts[-1]
+    return None
+
+
+def _way_of(data: dict) -> str | None:
+    way = _WAY_LABELS.get(data.get("workflow_type"))
+    if way == "Fast" and data.get("upgraded_from") == "direct":
+        return "Direkt→Fast"
+    return way
+
+
+def issue_ways(workflow_dirs) -> dict:
+    """Weg je Issue (#781) aus Workflow-Zustaenden inkl. `_archive`; unlesbare Dateien uebersprungen."""
+    ways = defaultdict(set)
+    for base in workflow_dirs:
+        base = Path(base)
+        for path in sorted(base.glob("*.json")) + sorted(base.glob("_archive/*.json")):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if not isinstance(data, dict):
+                continue
+            num = str(data.get("issue_number") or "").lstrip("#") or _name_issue(
+                data.get("name") or path.stem)
+            way = _way_of(data)
+            if num and num.isascii() and num.isdigit() and way:
+                ways[f"#{int(num)}"].add(way)
+    return {k: "/".join(sorted(v)) for k, v in ways.items()}
+
+
 def _pct(part: int, whole: int) -> str:
     return f"{(100 * part / whole if whole else 0):.1f} %".replace(".", ",")
 
 
-def _issue_table(issues: dict, md: bool) -> list[str]:
-    head = ["Issue", "Neu-Tokens", "Cache-Lesen", "Output", "Sitzungen", "Anteil"]
+def _issue_table(issues: dict, md: bool, ways: dict | None = None) -> list[str]:
+    head = ["Issue", "Weg", "Neu-Tokens", "Cache-Lesen", "Output", "Sitzungen", "Anteil"]
     total_new = sum(_new(c) for c in issues.values())
-    row = lambda name, c: [name, str(_new(c)), str(c["cache_read"]), str(c["output"]),
-                           str(c["sessions"]), _pct(_new(c), total_new)]
+    row = lambda name, c: [name, (ways or {}).get(name, "–"), str(_new(c)), str(c["cache_read"]),
+                           str(c["output"]), str(c["sessions"]), _pct(_new(c), total_new)]
     ranked = sorted(((k, c) for k, c in issues.items() if k != UNASSIGNED),
                     key=lambda kv: (-_new(kv[1]), kv[0]))
     rows = [row(k, c) for k, c in ranked]
@@ -306,10 +354,10 @@ def _issue_table(issues: dict, md: bool) -> list[str]:
     share = ("Davon per Rückfall (gh issue view) zugeordnet: "
              + _pct(sum(c["fallback"] for c in issues.values()), total_new))
     if md:
-        out = ["\n## Je Issue\n", "| " + " | ".join(head) + " |", "|---" + "|---:" * 5 + "|"]
+        out = ["\n## Je Issue\n", "| " + " | ".join(head) + " |", "|---|---" + "|---:" * 5 + "|"]
         return out + ["| " + " | ".join(r) + " |" for r in rows] + ["", share]
     widths = [max(len(r[i]) for r in rows + [head]) for i in range(len(head))]
-    fmt = lambda r: "  ".join(v.ljust(widths[0]) if i == 0 else v.rjust(widths[i]) for i, v in enumerate(r))
+    fmt = lambda r: "  ".join(v.ljust(widths[i]) if i < 2 else v.rjust(widths[i]) for i, v in enumerate(r))
     return ["\nJe Issue", fmt(head)] + [fmt(r) for r in rows] + [share]
 
 
@@ -351,7 +399,7 @@ def _table(title: str, groups: dict, md: bool) -> list[str]:
 
 
 def report(agg: dict, md: bool, issues: dict | None = None, baseline: list[int] | None = None,
-           models: dict | None = None) -> str:
+           models: dict | None = None, ways: dict | None = None) -> str:
     if not agg:
         tail = _baseline({}, baseline, md) if baseline else []
         return "\n".join(["Keine Nachrichten im gewaehlten Filter gefunden."] + tail) + "\n"
@@ -364,7 +412,7 @@ def report(agg: dict, md: bool, issues: dict | None = None, baseline: list[int] 
     if models:
         out += _table("Modell", models, md)
     if issues:
-        out += _issue_table(issues, md)
+        out += _issue_table(issues, md, ways)
     out.append("\n## Die drei teuersten Kombinationen (Akteur / Phase)\n" if md
                else "\nDie drei teuersten Kombinationen (Akteur / Phase)")
     top = sorted(agg.items(), key=lambda kv: -_new(kv[1]))[:3]
@@ -382,6 +430,44 @@ def _parse_baseline(value: str) -> list[int] | None:
     return list(dict.fromkeys(int(p) for p in parts))
 
 
+def _git_common_dir(start: Path) -> "Path | None":
+    """Gemeinsames Git-Verzeichnis ohne Git-Aufruf (#781 F004): `.git`-Datei -> `commondir`."""
+    for folder in (start, *start.parents):
+        dot_git = folder / ".git"
+        if dot_git.is_dir():
+            return dot_git.resolve()
+        if dot_git.is_file():
+            text = dot_git.read_text(encoding="utf-8", errors="replace").strip()
+            if not text.startswith("gitdir:"):
+                return None
+            gitdir = (folder / text[len("gitdir:"):].strip()).resolve()
+            common = gitdir / "commondir"
+            if common.is_file():
+                return (gitdir / common.read_text(encoding="utf-8").strip()).resolve()
+            return gitdir
+    return None
+
+
+def _default_workflows() -> list:
+    """`.claude/workflows` im cwd, aus einem Worktree das des Hauptrepos (#781 F004).
+
+    Fehlt beides: Hinweis auf stderr, leere Liste (Spalte Weg zeigt „–“).
+    """
+    local = Path.cwd() / ".claude" / "workflows"
+    if local.is_dir():
+        return [local]
+    try:
+        common = _git_common_dir(Path.cwd())
+    except OSError:
+        common = None
+    main_wf = common.parent / ".claude" / "workflows" if common else None
+    if main_wf is not None and main_wf.is_dir():
+        return [main_wf]
+    print(f"Hinweis: kein Ordner .claude/workflows gefunden ({local}); Spalte Weg bleibt „–“. "
+          "Mit --workflows angeben.", file=sys.stderr)
+    return []
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paths", nargs="*")
@@ -391,6 +477,8 @@ def main(argv=None) -> int:
     ap.add_argument("--md", action="store_true", help="Markdown-Tabellen")
     ap.add_argument("--baseline", metavar="N,N,...",
                     help="Issue-Nummern fuer Median/Maximum der Neu-Tokens (z. B. aus gh issue list)")
+    ap.add_argument("--workflows", metavar="DIR", action="append",
+                    help="Workflow-Zustaende fuer die Spalte Weg (mehrfach; Default .claude/workflows)")
     args = ap.parse_args(argv)
     since, until = parse_ts(args.since) if args.since else None, parse_ts(args.until) if args.until else None
     if (args.since and since is None) or (args.until and until is None):
@@ -406,8 +494,9 @@ def main(argv=None) -> int:
         p for p in (Path.home() / ".claude" / "projects").glob("*agent-os-openspec*") if p.is_dir())
     issues = collect_issues(dirs, args.branch, since, until)
     models = collect_models(dirs, args.branch, since, until)
+    ways = issue_ways(args.workflows or _default_workflows())
     sys.stdout.write(report(collect(dirs, args.branch, since, until), args.md, issues, baseline,
-                            models))
+                            models, ways))
     return 0
 
 

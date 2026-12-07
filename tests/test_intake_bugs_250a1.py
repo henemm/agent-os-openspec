@@ -34,7 +34,7 @@ def test_known_cause_means_low_uncertainty():  # AC-2
 def test_no_bug_type_and_two_start_blocks():  # AC-3
     assert "--type bug" not in INTAKE
     types = re.findall(r"workflow\.py start \[name\] --type (\S+)", INTAKE)
-    assert sorted(types) == ["feature", "feature-fast"]
+    assert sorted(types) == ["direct", "feature", "feature-fast"]  # seit #781 drei Typen
 
 
 def test_no_bug_fast_track_left_in_commands_or_skills():  # AC-5
