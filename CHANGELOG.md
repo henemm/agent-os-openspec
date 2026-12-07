@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.46.1] - 2026-12-07
+
+### Fixed — Abhaken in allen Auftragskopien beachtet Abschalter und Schreibfehler (#764)
+
+- `_auftrag_mark_done_copies` schreibt mit `auftrag: enabled: false` keine Kopie mehr und meldet keinen Treffer (wie vor der Kopien-Erweiterung). Ein Treffer zählt erst nach erfolgreichem Schreiben oder wenn die Kopie die Nummer schon als `done` führt; scheitert das Schreiben, liefert `auftrag_mark_done` False statt True.
+- Keine Sperre zwischen Lesen und Schreiben einer fremden Kopie: bewusst akzeptiert (Leitlinie #734), im Docstring vermerkt.
+- Neue Tests in `tests/test_fix_756_kette.py` (Abschalter, scheiterndes Schreiben, Kopie schon `done`).
+
 ## [4.46.0] - 2026-12-07
 
 ### Added — Weg „Direkt“ für kleine Aufgaben (#781, Epic #734)

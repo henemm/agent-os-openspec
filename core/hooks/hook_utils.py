@@ -3455,7 +3455,14 @@ def _auftrag_mark_done_copies(root, num: int) -> bool:
 
     Kopien: `.claude/auftrag/*.json` und `.claude/auftrag.json`, ausser der eigenen.
     Symlinks, unlesbare, kaputte und fremdformatige Dateien werden uebersprungen.
+    Mit `auftrag: enabled: false` False ohne jede Schreibung (#764). Treffer zaehlt nur,
+    wenn die Kopie die Nummer schon als `done` fuehrt oder das Schreiben gelungen ist.
+    Keine Sperre zwischen Lesen und Schreiben einer fremden Kopie, bewusst akzeptiert
+    (#764, Leitlinie #734): kleines Zeitfenster, nur das Statusfeld, ein verlorenes
+    Abhaken wird beim naechsten Abhaken nachgeholt.
     """
+    if not auftrag_settings()["enabled"]:
+        return False
     base = Path(root) if root is not None else find_project_root()
     own = auftrag_path(base)
     folder = base / ".claude" / AUFTRAG_DIRNAME
@@ -3474,14 +3481,15 @@ def _auftrag_mark_done_copies(root, num: int) -> bool:
                     if isinstance(e, dict) and type(e.get("n")) is int and e["n"] == num]
             if not hits:
                 continue
-            found = True
             if hits[0].get("status") == "done":
+                found = True
                 continue
             hits[0]["status"] = "done"
             out = json.dumps(data, indent=2, ensure_ascii=False)
             if text.endswith("\n"):
                 out += "\n"
             atomic_write_text(path, out, root=base)
+            found = True
         except Exception:
             continue
     return found
