@@ -47,7 +47,7 @@ Workflow: `<name>` · Issue: **#<N>** · jetzt: `phase6_implement`
 
 ---
 
-**Phasenende:** `$WF chain 50-implement` → `CHAIN=call` oder `wait`: Rufe den Skill `50-implement` jetzt sofort selbst auf (jeder Autonomie-Modus, #472); `stop`: Turn mit Übergabe und ❗ Du: `/50-implement #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
+**Phasenende:** `$WF chain 50-implement` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `50-implement` jetzt sofort selbst auf (jeder Autonomie-Modus, #472); `stop`: Turn mit Übergabe und ❗ Du: `/50-implement #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
@@ -61,7 +61,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /40-tdd-red · agent-os-openspec 4.44.0
+⚙ /40-tdd-red · agent-os-openspec 4.44.1
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

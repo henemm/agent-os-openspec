@@ -78,14 +78,14 @@ Dann registrieren (sonst blockiert das Gate): `$WF set-briefing docs/briefings/[
 [Briefing ab '## Was gebaut wird' WÖRTLICH]
 
 ❗ Du: `approved` — Freigabe der Spec, danach beginnt die Umsetzung
-⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.44.0
+⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.44.1
 
 ---
 
 ## After Approval
 
 Nach "approved" (State `phase4_approved`) bzw. `AUTO_APPROVE=done`:
-**Phasenende:** `$WF chain 40-tdd-red` → `CHAIN=call` oder `wait`: Rufe den Skill `40-tdd-red` jetzt sofort selbst auf ("approved" ist die Entscheidung); `stop`: Turn mit Übergabe und ❗ Du: `/40-tdd-red #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
+**Phasenende:** `$WF chain 40-tdd-red` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `40-tdd-red` jetzt sofort selbst auf ("approved" ist die Entscheidung); `stop`: Turn mit Übergabe und ❗ Du: `/40-tdd-red #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
 **IMPORTANT:**
 - Do NOT implement until approved

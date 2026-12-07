@@ -612,9 +612,11 @@ def test_version_4_44_0_and_docs():
     """AC-13: Version 4.44.0 in plugin.json, CLAUDE.md, CHANGELOG; Doku nennt
     `handoff-cleanup-self`; keine Gate-Config geändert."""
     plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    assert plugin["version"] == "4.44.0", plugin["version"]
+    # Seit 4.44.1 (#774) nicht mehr auf 4.44.0 festgenagelt: Versionen stimmen ueberein.
+    version = plugin["version"]
+    assert tuple(map(int, version.split("."))) >= (4, 44, 0), version
     claude_md = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "**Version**: 4.44.0" in claude_md
+    assert f"**Version**: {version}" in claude_md
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert re.search(r"^## \[4\.44\.0\]", changelog, re.M), "CHANGELOG-Eintrag 4.44.0 fehlt"
     arch = (REPO_ROOT / "docs" / "architektur.md").read_text(encoding="utf-8")

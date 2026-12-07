@@ -2241,6 +2241,30 @@ def _starts_session(segments) -> bool:
     return False
 
 
+def _drives_workflow(segments) -> bool:
+    """Ruft ein Segment `workflow.py chain`, `handoff … --start` oder `phase` auf? (#774)"""
+    if _starts_session(segments):
+        return True
+    for seg in segments:
+        for i, tok in enumerate(seg):
+            if str(tok).endswith("workflow.py") and [str(t) for t in seg[i + 1:i + 2]] == ["phase"]:
+                return True
+    return False
+
+
+def _handed_over_halt(scan_cmd: str) -> "str | None":
+    """Halt-Meldung fuer eine uebergebene Pane (#774), sonst None. Fehler -> None."""
+    try:
+        if not _drives_workflow(_git_segments(scan_cmd) or []):
+            return None
+        import workflow  # noqa: PLC0415
+        if workflow.own_pane_handed_over():
+            return workflow.HANDED_OVER_HALT
+    except BaseException:
+        pass
+    return None
+
+
 def main():
     tool_input = get_tool_input()
     command = tool_input.get("command", "")
@@ -2274,6 +2298,11 @@ def main():
     if str(_STDIN_PAYLOAD.get("agent_id") or "").strip() \
             and _starts_session(_git_segments(scan_cmd) or []):
         block("BLOCKED: Übergabe nur aus der Hauptsitzung; Teilagenten starten keine Sitzungen.")
+    # 1a'. Uebergebene Sitzung haelt an (#774): keine Kette, keine Uebergabe mit Start,
+    #      kein Phasenwechsel mehr aus einer Pane, die schon uebergeben hat (fail-open).
+    _halt = _handed_over_halt(scan_cmd)
+    if _halt:
+        block(_halt)
 
     # 1b. Wirksame Gate-Config (#410): Schutz, kein Workflow-Zwang — gilt ohne
     #     Workflow und vor jedem Schnellweg; Ausweg nur der Override-Token.

@@ -31,7 +31,7 @@ Workflow: `<name>` · Issue: **#<N>** · jetzt: `phase6_implement`
 
 ---
 
-**Phasenende:** `python3 .claude/hooks/workflow.py chain 50-implement` → `CHAIN=call` oder `wait`: Rufe den Skill `50-implement` jetzt sofort selbst auf (jeder Autonomie-Modus, #472); `stop`: Turn mit Übergabe und ❗ Du: `/50-implement #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
+**Phasenende:** `python3 .claude/hooks/workflow.py chain 50-implement` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `50-implement` jetzt sofort selbst auf (jeder Autonomie-Modus, #472); `stop`: Turn mit Übergabe und ❗ Du: `/50-implement #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 

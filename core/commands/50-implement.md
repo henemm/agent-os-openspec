@@ -117,7 +117,7 @@ Workflow: `<name>` · Issue: **#<N>** · Verdict: VERIFIED
 
 ---
 
-**Phasenende:** `python3 .claude/hooks/workflow.py chain 60-validate` → `CHAIN=call` oder `wait`: Rufe den Skill `60-validate` jetzt sofort selbst auf (jeder Autonomie-Modus; VERIFIED und `go` sind die Voraussetzung); `stop`: Turn mit Übergabe und ❗ Du: `/60-validate #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
+**Phasenende:** `python3 .claude/hooks/workflow.py chain 60-validate` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `60-validate` jetzt sofort selbst auf (jeder Autonomie-Modus; Voraussetzung: VERIFIED und `go`); `stop`: Turn mit Übergabe und ❗ Du: `/60-validate #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
 ## Common Mistakes
 
