@@ -12,7 +12,8 @@ Schnittstelle (vom Implementierer zu erfüllen):
   `CONTEXT_STOP=`). Nur im Fall `handoff` zusätzlich die Ausgabe von
   `handoff --same --start` (`HANDOFF=`, `NEXT=`, `STARTED=`, ggf. `REASON=`/`WARN=`/
   `FOOTER=`, Startauftrag zwischen `PROMPT_BEGIN`/`PROMPT_END`).
-- Genau eine Zeile `CHAIN=call|stop|handoff|wait`:
+- Genau eine Zeile `CHAIN=call|stop|handoff|wait`, und zwar als ERSTE Zeile der Ausgabe
+  (#774: `… | head -N` darf die Entscheidung nicht abschneiden):
     * `handoff` — `CONTEXT_HANDOFF=on` und `handoff --same --start` meldet
       `STARTED=yes` oder `already` (die frische Sitzung setzt fort, Turn mit ⏳ beenden);
       bei `STARTED=no` gilt die Entscheidung unten.
@@ -62,6 +63,8 @@ def _assert_chain(lines: "list[str]", expected: str, label: str) -> None:
     chain = [l for l in lines if l.startswith("CHAIN=")]
     assert len(chain) == 1, (label, "genau eine CHAIN=-Zeile erwartet", lines)
     assert chain[0] == f"CHAIN={expected}", (label, lines)
+    assert lines[0] == f"CHAIN={expected}", (label, "CHAIN= muss die erste Zeile sein (#774)",
+                                             lines)
     for key in ("AUTONOMY", "CONTEXT_HANDOFF", "CONTEXT_STOP"):
         assert _kv(lines, key) is not None, (label, f"bisheriges Feld {key}= fehlt", lines)
 
