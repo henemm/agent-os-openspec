@@ -22,9 +22,9 @@ def test_intake_names_the_real_minimum_rounds():  # AC-2
     assert f"mindestens {n}" in INTAKE
 
 
-def test_exactly_two_start_blocks_with_distinct_types():  # AC-3
+def test_exactly_two_start_blocks_with_distinct_types():  # AC-3; seit #781 drei Typen (Direkt)
     types = re.findall(r"workflow\.py start \[name\] --type (\S+)", INTAKE)
-    assert sorted(types) == ["feature", "feature-fast"]
+    assert sorted(types) == ["direct", "feature", "feature-fast"]
 
 
 def test_full_process_is_no_longer_a_stage_name():  # AC-4

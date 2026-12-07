@@ -1,0 +1,549 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/typed-snacking-bumblebee
+collecting ... collected 25 items
+
+tests/test_direct_track_781.py::test_start_direct_setzt_phase6_und_red FAILED [  4%]
+tests/test_direct_track_781.py::test_direkt_durchlauf_bis_phase8_ohne_spec_briefing_freigabe FAILED [  8%]
+tests/test_direct_track_781.py::test_phase8_schwanz_gilt_fuer_direkt FAILED [ 12%]
+tests/test_direct_track_781.py::test_grenze_30_zeilen_app_code FAILED    [ 16%]
+tests/test_direct_track_781.py::test_direkt_kennt_nur_phase6_und_phase8[phase3_spec] FAILED [ 20%]
+tests/test_direct_track_781.py::test_direkt_kennt_nur_phase6_und_phase8[phase4_approved] FAILED [ 24%]
+tests/test_direct_track_781.py::test_direkt_kennt_nur_phase6_und_phase8[phase5_tdd_red] FAILED [ 28%]
+tests/test_direct_track_781.py::test_direkt_kennt_nur_phase6_und_phase8[phase6b_adversary] FAILED [ 32%]
+tests/test_direct_track_781.py::test_direkt_kennt_nur_phase6_und_phase8[phase7_validate] FAILED [ 36%]
+tests/test_direct_track_781.py::test_upgrade_ohne_arbeitsverlust FAILED  [ 40%]
+tests/test_direct_track_781.py::test_upgrade_nur_fuer_direkt[feature] FAILED [ 44%]
+tests/test_direct_track_781.py::test_upgrade_nur_fuer_direkt[feature-fast] FAILED [ 48%]
+tests/test_direct_track_781.py::test_set_field_direct_abgelehnt[feature] PASSED [ 52%]
+tests/test_direct_track_781.py::test_set_field_direct_abgelehnt[feature-fast] PASSED [ 56%]
+tests/test_direct_track_781.py::test_next_step_und_plan_fuer_direkt FAILED [ 60%]
+tests/test_direct_track_781.py::test_bash_gate_commit_und_merge_ohne_verdikt FAILED [ 64%]
+tests/test_direct_track_781.py::test_leitplanken_bleiben_fuer_direkt FAILED [ 68%]
+tests/test_direct_track_781.py::test_token_report_spalte_weg FAILED      [ 72%]
+tests/test_direct_track_781.py::test_intake_nennt_direkt_kriterien_und_upgrade[commands/00-intake.md] FAILED [ 76%]
+tests/test_direct_track_781.py::test_intake_nennt_direkt_kriterien_und_upgrade[00-intake/SKILL.md] FAILED [ 80%]
+tests/test_intake_two_tracks_254.py::test_no_single_adversary_round_promise PASSED [ 84%]
+tests/test_intake_two_tracks_254.py::test_intake_names_the_real_minimum_rounds PASSED [ 88%]
+tests/test_intake_two_tracks_254.py::test_exactly_two_start_blocks_with_distinct_types FAILED [ 92%]
+tests/test_intake_two_tracks_254.py::test_full_process_is_no_longer_a_stage_name PASSED [ 96%]
+tests/test_intake_two_tracks_254.py::test_generated_skills_are_in_sync PASSED [100%]
+
+=================================== FAILURES ===================================
+____________________ test_start_direct_setzt_phase6_und_red ____________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_start_direct_setzt_phase60')
+
+    def test_start_direct_setzt_phase6_und_red(tmp_path):
+        """AC-1.
+        GIVEN ein Git-Projekt ohne Workflow
+        WHEN  `workflow.py start x --type direct --issue 781`
+        THEN  workflow_type direct, phase6_implement, red_test_done, base_commit = HEAD,
+              Ausgabe nennt den Direkt-Weg; `--type bug` bleibt abgelehnt, die Meldung für
+              einen unbekannten Typ nennt `direct`.
+        """
+        proj = _repo(tmp_path)
+        head = _git(["rev-parse", "HEAD"], proj)
+    
+        r = _workflow_cli(proj, "start", WF, "--type", "direct", "--issue", "781", "--score", "0")
+    
+>       assert r.returncode == 0, f"start --type direct abgelehnt:\n{_out(r)}"
+E       AssertionError: start --type direct abgelehnt:
+E         Unknown workflow type: 'direct'. Valid: feature, feature-fast
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/typed-snacking-bumblebee/core/hooks/workflow.py', 'start', 'x', '--type', 'direct', '--issue', '781', '--score', '0'], returncode=1, stdout='', stderr="Unknown workflow type: 'direct'. Valid: feature, feature-fast\n").returncode
+
+tests/test_direct_track_781.py:173: AssertionError
+_________ test_direkt_durchlauf_bis_phase8_ohne_spec_briefing_freigabe _________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_direkt_durchlauf_bis_phas0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b31b680>
+
+    def test_direkt_durchlauf_bis_phase8_ohne_spec_briefing_freigabe(tmp_path, monkeypatch):
+        """AC-2.
+        GIVEN Direkt-Workflow ohne spec_file, Briefing, Freigabe, Verdikt; Stempel, Nachweis
+              und Post-Merge gültig, _final_loc = (20, 200)
+        WHEN  Wechsel phase6_implement -> phase8_complete
+        THEN  erlaubt (ein Schritt, keine Zwischenphase); der Direkt-Schritt aus next_step
+              nennt weder `chain` noch `handoff`.
+        """
+        wf = _load_workflow(tmp_path, monkeypatch)
+        _isolate_tail(wf, monkeypatch, loc=(20, 200))
+        data = _direct_state()
+        for key in ("spec_file", "spec_approved", "po_briefing", "adversary_verdict"):
+            assert not data.get(key)
+    
+>       assert wf._validate_transition(data, "phase8_complete") is None, (
+            "Direkt-Weg: phase6 -> phase8 ohne Spec/Briefing/Freigabe/Adversary abgelehnt: "
+            f"{wf._validate_transition(data, 'phase8_complete')!r}")
+E       AssertionError: Direkt-Weg: phase6 -> phase8 ohne Spec/Briefing/Freigabe/Adversary abgelehnt: 'context_file not set — run /context first'
+E       assert 'context_file not set — run /context first' is None
+E        +  where 'context_file not set — run /context first' = <function _validate_transition at 0x10b65d440>({'name': 'x', 'workflow_type': 'direct', 'current_phase': 'phase6_implement', 'red_test_done': True, ...}, 'phase8_complete')
+E        +    where <function _validate_transition at 0x10b65d440> = <module 'workflow_781' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/typed-snacking-bumblebee/core/hooks/workflow.py'>._validate_transition
+
+tests/test_direct_track_781.py:210: AssertionError
+_____________________ test_phase8_schwanz_gilt_fuer_direkt _____________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_phase8_schwanz_gilt_fuer_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b401be0>
+
+    def test_phase8_schwanz_gilt_fuer_direkt(tmp_path, monkeypatch):
+        """AC-3.
+        GIVEN Direkt-Workflow mit fehlendem Testlauf-Stempel bzw. fehlendem Nachweis
+        WHEN  Wechsel nach phase8_complete
+        THEN  abgelehnt mit genau der Meldung aus qa_run_stamp_problem bzw. _evidence_reason
+              (und post_merge_problem als drittes Glied).
+        """
+        wf = _load_workflow(tmp_path, monkeypatch)
+        data = _direct_state()
+    
+        _isolate_tail(wf, monkeypatch, loc=(5, 0), stamp="STEMPEL-FEHLT: qa_gate.py --run")
+>       assert wf._validate_transition(data, "phase8_complete") == "STEMPEL-FEHLT: qa_gate.py --run"
+E       AssertionError: assert 'context_file...context first' == 'STEMPEL-FEHL...gate.py --run'
+E         
+E         - STEMPEL-FEHLT: qa_gate.py --run
+E         + context_file not set — run /context first
+
+tests/test_direct_track_781.py:236: AssertionError
+________________________ test_grenze_30_zeilen_app_code ________________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_grenze_30_zeilen_app_code0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b42a5d0>
+
+    def test_grenze_30_zeilen_app_code(tmp_path, monkeypatch):
+        """AC-4.
+        GIVEN Direkt-Workflow mit _final_loc = (31, 0)
+        WHEN  Wechsel nach phase8_complete
+        THEN  abgelehnt; Meldung nennt 31, Grenze 30 und `workflow.py upgrade`.
+              (30, 500) und None (Basis nicht messbar) sind erlaubt: Testzeilen zählen nicht.
+        """
+        wf = _load_workflow(tmp_path, monkeypatch)
+        data = _direct_state()
+    
+        _isolate_tail(wf, monkeypatch, loc=(31, 0))
+        msg = wf._validate_transition(data, "phase8_complete")
+        assert msg, "31 Zeilen App-Code im Direkt-Weg nicht abgelehnt"
+>       assert re.search(r"\b31\b", msg), msg
+E       AssertionError: context_file not set — run /context first
+E       assert None
+E        +  where None = <function search at 0x10a857a60>('\\b31\\b', 'context_file not set — run /context first')
+E        +    where <function search at 0x10a857a60> = re.search
+
+tests/test_direct_track_781.py:260: AssertionError
+_____________ test_direkt_kennt_nur_phase6_und_phase8[phase3_spec] _____________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_direkt_kennt_nur_phase6_u0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b4259a0>
+target = 'phase3_spec'
+
+    @pytest.mark.parametrize("target", ["phase3_spec", "phase4_approved", "phase5_tdd_red",
+                                        "phase6b_adversary", "phase7_validate"])
+    def test_direkt_kennt_nur_phase6_und_phase8(tmp_path, monkeypatch, target):
+        """AC-5.
+        GIVEN Direkt-Workflow in phase6_implement
+        WHEN  Wechsel nach Spec, Freigabe, TDD-RED, Adversary oder Validierung
+        THEN  abgelehnt mit Hinweis auf `workflow.py upgrade`.
+        """
+        wf = _load_workflow(tmp_path, monkeypatch)
+        _isolate_tail(wf, monkeypatch, loc=(1, 0))
+        msg = wf._validate_transition(_direct_state(), target)
+>       assert msg, f"Direkt-Weg: Wechsel nach {target} nicht abgelehnt"
+E       AssertionError: Direkt-Weg: Wechsel nach phase3_spec nicht abgelehnt
+E       assert None
+
+tests/test_direct_track_781.py:286: AssertionError
+___________ test_direkt_kennt_nur_phase6_und_phase8[phase4_approved] ___________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_direkt_kennt_nur_phase6_u1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b426de0>
+target = 'phase4_approved'
+
+    @pytest.mark.parametrize("target", ["phase3_spec", "phase4_approved", "phase5_tdd_red",
+                                        "phase6b_adversary", "phase7_validate"])
+    def test_direkt_kennt_nur_phase6_und_phase8(tmp_path, monkeypatch, target):
+        """AC-5.
+        GIVEN Direkt-Workflow in phase6_implement
+        WHEN  Wechsel nach Spec, Freigabe, TDD-RED, Adversary oder Validierung
+        THEN  abgelehnt mit Hinweis auf `workflow.py upgrade`.
+        """
+        wf = _load_workflow(tmp_path, monkeypatch)
+        _isolate_tail(wf, monkeypatch, loc=(1, 0))
+        msg = wf._validate_transition(_direct_state(), target)
+>       assert msg, f"Direkt-Weg: Wechsel nach {target} nicht abgelehnt"
+E       AssertionError: Direkt-Weg: Wechsel nach phase4_approved nicht abgelehnt
+E       assert None
+
+tests/test_direct_track_781.py:286: AssertionError
+___________ test_direkt_kennt_nur_phase6_und_phase8[phase5_tdd_red] ____________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_direkt_kennt_nur_phase6_u2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b412ff0>
+target = 'phase5_tdd_red'
+
+    @pytest.mark.parametrize("target", ["phase3_spec", "phase4_approved", "phase5_tdd_red",
+                                        "phase6b_adversary", "phase7_validate"])
+    def test_direkt_kennt_nur_phase6_und_phase8(tmp_path, monkeypatch, target):
+        """AC-5.
+        GIVEN Direkt-Workflow in phase6_implement
+        WHEN  Wechsel nach Spec, Freigabe, TDD-RED, Adversary oder Validierung
+        THEN  abgelehnt mit Hinweis auf `workflow.py upgrade`.
+        """
+        wf = _load_workflow(tmp_path, monkeypatch)
+        _isolate_tail(wf, monkeypatch, loc=(1, 0))
+        msg = wf._validate_transition(_direct_state(), target)
+>       assert msg, f"Direkt-Weg: Wechsel nach {target} nicht abgelehnt"
+E       AssertionError: Direkt-Weg: Wechsel nach phase5_tdd_red nicht abgelehnt
+E       assert None
+
+tests/test_direct_track_781.py:286: AssertionError
+__________ test_direkt_kennt_nur_phase6_und_phase8[phase6b_adversary] __________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_direkt_kennt_nur_phase6_u3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b3e6c00>
+target = 'phase6b_adversary'
+
+    @pytest.mark.parametrize("target", ["phase3_spec", "phase4_approved", "phase5_tdd_red",
+                                        "phase6b_adversary", "phase7_validate"])
+    def test_direkt_kennt_nur_phase6_und_phase8(tmp_path, monkeypatch, target):
+        """AC-5.
+        GIVEN Direkt-Workflow in phase6_implement
+        WHEN  Wechsel nach Spec, Freigabe, TDD-RED, Adversary oder Validierung
+        THEN  abgelehnt mit Hinweis auf `workflow.py upgrade`.
+        """
+        wf = _load_workflow(tmp_path, monkeypatch)
+        _isolate_tail(wf, monkeypatch, loc=(1, 0))
+        msg = wf._validate_transition(_direct_state(), target)
+        assert msg, f"Direkt-Weg: Wechsel nach {target} nicht abgelehnt"
+>       assert "workflow.py upgrade" in msg, f"{target}: kein Hinweis auf upgrade: {msg!r}"
+E       AssertionError: phase6b_adversary: kein Hinweis auf upgrade: 'context_file not set — run /context first'
+E       assert 'workflow.py upgrade' in 'context_file not set — run /context first'
+
+tests/test_direct_track_781.py:287: AssertionError
+___________ test_direkt_kennt_nur_phase6_und_phase8[phase7_validate] ___________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_direkt_kennt_nur_phase6_u4')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b4568d0>
+target = 'phase7_validate'
+
+    @pytest.mark.parametrize("target", ["phase3_spec", "phase4_approved", "phase5_tdd_red",
+                                        "phase6b_adversary", "phase7_validate"])
+    def test_direkt_kennt_nur_phase6_und_phase8(tmp_path, monkeypatch, target):
+        """AC-5.
+        GIVEN Direkt-Workflow in phase6_implement
+        WHEN  Wechsel nach Spec, Freigabe, TDD-RED, Adversary oder Validierung
+        THEN  abgelehnt mit Hinweis auf `workflow.py upgrade`.
+        """
+        wf = _load_workflow(tmp_path, monkeypatch)
+        _isolate_tail(wf, monkeypatch, loc=(1, 0))
+        msg = wf._validate_transition(_direct_state(), target)
+        assert msg, f"Direkt-Weg: Wechsel nach {target} nicht abgelehnt"
+>       assert "workflow.py upgrade" in msg, f"{target}: kein Hinweis auf upgrade: {msg!r}"
+E       AssertionError: phase7_validate: kein Hinweis auf upgrade: 'context_file not set — run /context first'
+E       assert 'workflow.py upgrade' in 'context_file not set — run /context first'
+
+tests/test_direct_track_781.py:287: AssertionError
+_______________________ test_upgrade_ohne_arbeitsverlust _______________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_upgrade_ohne_arbeitsverlu0')
+
+    def test_upgrade_ohne_arbeitsverlust(tmp_path):
+        """AC-6 (Teil 1).
+        GIVEN Direkt-Workflow in phase6_implement, geänderte Datei im Arbeitsbaum
+        WHEN  `workflow.py upgrade`
+        THEN  feature-fast, upgraded_from direct, phase3_spec; base_commit, red_test_done,
+              Issue und Arbeitsbaum unverändert; Ausgabe UPGRADED=feature-fast, NEXT=/30-write-spec.
+        """
+        proj = _repo(tmp_path, branch=TICKET)
+        base = _git(["rev-parse", "HEAD"], proj)
+        _write_state(proj, _direct_state(base_commit=base))
+        (proj / "app.py").write_text("VALUE = 2\n# Direkt-Änderung\n")
+        porcelain_before = _git(["status", "--porcelain"], proj)
+        diff_before = _git(["diff"], proj)
+    
+        r = _workflow_cli(proj, "upgrade", active=WF)
+    
+>       assert r.returncode == 0, f"upgrade fehlgeschlagen:\n{_out(r)}"
+E       AssertionError: upgrade fehlgeschlagen:
+E         Unknown command: upgrade
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/typed-snacking-bumblebee/core/hooks/workflow.py', 'upgrade'], returncode=1, stdout='', stderr='Unknown command: upgrade\n').returncode
+
+tests/test_direct_track_781.py:310: AssertionError
+____________________ test_upgrade_nur_fuer_direkt[feature] _____________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_upgrade_nur_fuer_direkt_f0')
+wf_type = 'feature'
+
+    @pytest.mark.parametrize("wf_type", ["feature", "feature-fast"])
+    def test_upgrade_nur_fuer_direkt(tmp_path, wf_type):
+        """AC-6 (Teil 2).
+        GIVEN Workflow vom Typ feature bzw. feature-fast
+        WHEN  `workflow.py upgrade`
+        THEN  Exit 1 mit Meldung zum Direkt-Weg, Zustand byte-gleich.
+        """
+        proj = _repo(tmp_path)
+        _write_state(proj, _direct_state(workflow_type=wf_type))
+        before = _state_path(proj).read_bytes()
+    
+        r = _workflow_cli(proj, "upgrade", active=WF)
+    
+        assert r.returncode == 1, _out(r)
+>       assert "Unknown command" not in _out(r), f"Befehl upgrade fehlt:\n{_out(r)}"
+E       AssertionError: Befehl upgrade fehlt:
+E         Unknown command: upgrade
+E         
+E       assert 'Unknown command' not in 'Unknown command: upgrade\n'
+E         
+E         'Unknown command' is contained here:
+E           Unknown command: upgrade
+
+tests/test_direct_track_781.py:340: AssertionError
+__________________ test_upgrade_nur_fuer_direkt[feature-fast] __________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_upgrade_nur_fuer_direkt_f1')
+wf_type = 'feature-fast'
+
+    @pytest.mark.parametrize("wf_type", ["feature", "feature-fast"])
+    def test_upgrade_nur_fuer_direkt(tmp_path, wf_type):
+        """AC-6 (Teil 2).
+        GIVEN Workflow vom Typ feature bzw. feature-fast
+        WHEN  `workflow.py upgrade`
+        THEN  Exit 1 mit Meldung zum Direkt-Weg, Zustand byte-gleich.
+        """
+        proj = _repo(tmp_path)
+        _write_state(proj, _direct_state(workflow_type=wf_type))
+        before = _state_path(proj).read_bytes()
+    
+        r = _workflow_cli(proj, "upgrade", active=WF)
+    
+        assert r.returncode == 1, _out(r)
+>       assert "Unknown command" not in _out(r), f"Befehl upgrade fehlt:\n{_out(r)}"
+E       AssertionError: Befehl upgrade fehlt:
+E         Unknown command: upgrade
+E         
+E       assert 'Unknown command' not in 'Unknown command: upgrade\n'
+E         
+E         'Unknown command' is contained here:
+E           Unknown command: upgrade
+
+tests/test_direct_track_781.py:340: AssertionError
+_____________________ test_next_step_und_plan_fuer_direkt ______________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_next_step_und_plan_fuer_d0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b45aa50>
+
+    def test_next_step_und_plan_fuer_direkt(tmp_path, monkeypatch):
+        """AC-8.
+        GIVEN Direkt-Workflow in phase6_implement
+        WHEN  next_step und Planansicht
+        THEN  next_step ist der Direkt-Schritt (nicht /50-implement), auch als Fußzeilen-Befehl;
+              Plan zeigt Implement und Fertig, nicht Spec/Freigabe/TDD-RED/Adversary/Validierung;
+              die Zeitschätzung wählt dieselben Schritte.
+        """
+        wf = _load_workflow(tmp_path, monkeypatch)
+        data = _direct_state()
+    
+        step = wf.next_step(data)
+>       assert step and step != "/50-implement", step
+E       AssertionError: /50-implement
+E       assert ('/50-implement' and '/50-implement' != '/50-implement')
+
+tests/test_direct_track_781.py:378: AssertionError
+_________________ test_bash_gate_commit_und_merge_ohne_verdikt _________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_bash_gate_commit_und_merg0')
+
+    def test_bash_gate_commit_und_merge_ohne_verdikt(tmp_path):
+        """AC-9.
+        GIVEN aktiver Direkt-Workflow in phase6_implement ohne Adversary-Verdikt (Zweig main,
+              damit die Ticket-Zweig-Ausnahme #444 nicht greift)
+        WHEN  bash_gate prüft `git commit` und `gh pr merge`
+        THEN  kein Block; derselbe Aufbau mit workflow_type feature blockt beides.
+        """
+        proj = _repo(tmp_path)
+        _write_state(proj, _direct_state())
+    
+        commit = _gate(proj, "git commit -m wip")
+>       assert commit.returncode == 0, f"Direkt: Commit ohne Verdikt blockiert:\n{commit.stderr}"
+E       AssertionError: Direkt: Commit ohne Verdikt blockiert:
+E         BLOCKED: Adversary verdict missing or not VERIFIED. Run adversary validation first. [wf=x (file) | token=keins | phase=phase6_implement | verdict=keins]
+E         
+E       assert 2 == 0
+E        +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/typed-snacking-bumblebee/core/hooks/bash_gate.py'], returncode=2, stdout='', stderr='BLOCKED: Adversary verdict missing or not VERIFIED. Run adversary validation first. [wf=x (file) | token=keins | phase=phase6_implement | verdict=keins]\n').returncode
+
+tests/test_direct_track_781.py:418: AssertionError
+_____________________ test_leitplanken_bleiben_fuer_direkt _____________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_leitplanken_bleiben_fuer_0')
+
+    def test_leitplanken_bleiben_fuer_direkt(tmp_path):
+        """AC-10.
+        GIVEN Direkt-Workflow in phase8_complete, qa_gate.require_run true, kein gültiger Stempel
+        WHEN  bash_gate prüft `git commit`
+        THEN  Block mit Testlauf-Stempel-Grund (wie Fast Track). Ein aktiver Stop-Lock blockt
+              Bash auch im Direkt-Weg (dieser Teil ist heute schon grün).
+        """
+        proj = _repo(tmp_path, branch=TICKET)
+        _write_state(proj, _direct_state(current_phase="phase8_complete",
+                                         base_commit=_git(["rev-parse", "HEAD"], proj)))
+        (proj / "openspec.yaml").write_text(
+            "qa_gate:\n  require_run: true\n  test_command: \"python3 -m pytest -q\"\n")
+    
+        r = _gate(proj, "git commit -m wip")
+>       assert r.returncode == 2, f"Direkt in Phase 8 ohne Stempel nicht blockiert:\n{r.stderr}"
+E       AssertionError: Direkt in Phase 8 ohne Stempel nicht blockiert:
+E         E2E scope: docs-only
+E         
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/typed-snacking-bumblebee/core/hooks/bash_gate.py'], returncode=0, stdout='', stderr='E2E scope: docs-only\n').returncode
+
+tests/test_direct_track_781.py:448: AssertionError
+_________________________ test_token_report_spalte_weg _________________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-8744/test_token_report_spalte_weg0')
+capsys = <_pytest.capture.CaptureFixture object at 0x10b2e95b0>
+
+    def test_token_report_spalte_weg(tmp_path, capsys):
+        """AC-11.
+        GIVEN Workflow-Ordner: direct (#11), feature-fast mit upgraded_from direct (#12),
+              feature im `_archive` (#13, nur über den Namen zuordenbar), unlesbare Datei;
+              Issue #14 ohne Workflow; eine nicht zuordenbare Sitzung
+        WHEN  `token_report.py <transcripts> --workflows <ordner>` als Text und mit --md
+        THEN  Spalte „Weg“ direkt nach „Issue“: Direkt, Direkt→Fast, Voll, „–“ für #14 und für
+              „nicht zuordenbar“; die unlesbare Datei bricht nichts ab.
+        """
+        tr = _load_token_report()
+        transcripts = tmp_path / "transcripts"
+        for n, (issue, inp) in enumerate(((11, 400), (12, 300), (13, 200), (14, 100), (None, 50))):
+            _transcript(transcripts / f"S{n}.jsonl", f"S{n}", f"m{n}", issue, inp)
+    
+        wf_dir = tmp_path / "workflows"
+        (wf_dir / "_archive").mkdir(parents=True)
+        (wf_dir / "klein.json").write_text(json.dumps(
+            {"name": "klein", "workflow_type": "direct", "issue_number": "11"}))
+        (wf_dir / "gross.json").write_text(json.dumps(
+            {"name": "gross", "workflow_type": "feature-fast", "upgraded_from": "direct",
+             "issue_number": "12"}))
+        (wf_dir / "_archive" / "feat-13-voll.json").write_text(json.dumps(
+            {"name": "feat-13-voll", "workflow_type": "feature"}))
+        (wf_dir / "kaputt.json").write_text("{ kein json")
+    
+        expected = {"#11": "Direkt", "#12": "Direkt→Fast", "#13": "Voll", "#14": "–",
+                    "nicht zuordenbar": "–"}
+    
+        for md in (False, True):
+            argv = [str(transcripts), "--workflows", str(wf_dir)] + (["--md"] if md else [])
+            try:
+                rc = tr.main(argv)
+            except SystemExit as exc:
+                rc = exc.code
+            out = capsys.readouterr().out
+>           assert rc == 0, f"md={md}: Exit {rc}\n{out}"
+E           AssertionError: md=False: Exit 2
+E             
+E           assert 2 == 0
+
+tests/test_direct_track_781.py:534: AssertionError
+____ test_intake_nennt_direkt_kriterien_und_upgrade[commands/00-intake.md] _____
+
+path = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/typed-snacking-bumblebee/core/commands/00-intake.md')
+
+    @pytest.mark.parametrize("path", _intake_sources())
+    def test_intake_nennt_direkt_kriterien_und_upgrade(path):
+        """AC-12.
+        GIVEN Befehlstext /00-intake und Skill
+        WHEN  geprüft
+        THEN  genau drei Start-Blöcke (direct, feature, feature-fast), Direkt-Kriterien (alle
+              Risikofragen Nein, höchstens eine Code-Datei oder nur Doku/Konfiguration, etwa
+              30 Zeilen, nichts in core/hooks/), Hinweis auf `workflow.py upgrade`, Vorschlagszeile
+              `→ **Direkt** — <Grund>`, Leitplanken-Satz für Direkt.
+        """
+        text = path.read_text(encoding="utf-8")
+    
+        types = re.findall(r"(?:workflow\.py|\$WF) start \[name\] --type (\S+)", text)
+>       assert sorted(types) == ["direct", "feature", "feature-fast"], types
+E       AssertionError: ['feature-fast', 'feature']
+E       assert ['feature', 'feature-fast'] == ['direct', 'f...feature-fast']
+E         
+E         At index 0 diff: 'feature' != 'direct'
+E         Right contains one more item: 'feature-fast'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E         -     'direct',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_direct_track_781.py:574: AssertionError
+______ test_intake_nennt_direkt_kriterien_und_upgrade[00-intake/SKILL.md] ______
+
+path = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/typed-snacking-bumblebee/skills/00-intake/SKILL.md')
+
+    @pytest.mark.parametrize("path", _intake_sources())
+    def test_intake_nennt_direkt_kriterien_und_upgrade(path):
+        """AC-12.
+        GIVEN Befehlstext /00-intake und Skill
+        WHEN  geprüft
+        THEN  genau drei Start-Blöcke (direct, feature, feature-fast), Direkt-Kriterien (alle
+              Risikofragen Nein, höchstens eine Code-Datei oder nur Doku/Konfiguration, etwa
+              30 Zeilen, nichts in core/hooks/), Hinweis auf `workflow.py upgrade`, Vorschlagszeile
+              `→ **Direkt** — <Grund>`, Leitplanken-Satz für Direkt.
+        """
+        text = path.read_text(encoding="utf-8")
+    
+        types = re.findall(r"(?:workflow\.py|\$WF) start \[name\] --type (\S+)", text)
+>       assert sorted(types) == ["direct", "feature", "feature-fast"], types
+E       AssertionError: ['feature-fast', 'feature']
+E       assert ['feature', 'feature-fast'] == ['direct', 'f...feature-fast']
+E         
+E         At index 0 diff: 'feature' != 'direct'
+E         Right contains one more item: 'feature-fast'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E         -     'direct',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_direct_track_781.py:574: AssertionError
+______________ test_exactly_two_start_blocks_with_distinct_types _______________
+
+    def test_exactly_two_start_blocks_with_distinct_types():  # AC-3; seit #781 drei Typen (Direkt)
+        types = re.findall(r"workflow\.py start \[name\] --type (\S+)", INTAKE)
+>       assert sorted(types) == ["direct", "feature", "feature-fast"]
+E       AssertionError: assert ['feature', 'feature-fast'] == ['direct', 'f...feature-fast']
+E         
+E         At index 0 diff: 'feature' != 'direct'
+E         Right contains one more item: 'feature-fast'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E         -     'direct',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_intake_two_tracks_254.py:27: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_direct_track_781.py::test_start_direct_setzt_phase6_und_red
+FAILED tests/test_direct_track_781.py::test_direkt_durchlauf_bis_phase8_ohne_spec_briefing_freigabe
+FAILED tests/test_direct_track_781.py::test_phase8_schwanz_gilt_fuer_direkt
+FAILED tests/test_direct_track_781.py::test_grenze_30_zeilen_app_code - Asser...
+FAILED tests/test_direct_track_781.py::test_direkt_kennt_nur_phase6_und_phase8[phase3_spec]
+FAILED tests/test_direct_track_781.py::test_direkt_kennt_nur_phase6_und_phase8[phase4_approved]
+FAILED tests/test_direct_track_781.py::test_direkt_kennt_nur_phase6_und_phase8[phase5_tdd_red]
+FAILED tests/test_direct_track_781.py::test_direkt_kennt_nur_phase6_und_phase8[phase6b_adversary]
+FAILED tests/test_direct_track_781.py::test_direkt_kennt_nur_phase6_und_phase8[phase7_validate]
+FAILED tests/test_direct_track_781.py::test_upgrade_ohne_arbeitsverlust - Ass...
+FAILED tests/test_direct_track_781.py::test_upgrade_nur_fuer_direkt[feature]
+FAILED tests/test_direct_track_781.py::test_upgrade_nur_fuer_direkt[feature-fast]
+FAILED tests/test_direct_track_781.py::test_next_step_und_plan_fuer_direkt - ...
+FAILED tests/test_direct_track_781.py::test_bash_gate_commit_und_merge_ohne_verdikt
+FAILED tests/test_direct_track_781.py::test_leitplanken_bleiben_fuer_direkt
+FAILED tests/test_direct_track_781.py::test_token_report_spalte_weg - Asserti...
+FAILED tests/test_direct_track_781.py::test_intake_nennt_direkt_kriterien_und_upgrade[commands/00-intake.md]
+FAILED tests/test_direct_track_781.py::test_intake_nennt_direkt_kriterien_und_upgrade[00-intake/SKILL.md]
+FAILED tests/test_intake_two_tracks_254.py::test_exactly_two_start_blocks_with_distinct_types
+========================= 19 failed, 6 passed in 1.28s =========================
