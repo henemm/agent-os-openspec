@@ -7,7 +7,7 @@ disable-model-invocation: false
 
 **Immer der erste Schritt**, auch für Bugs. Bestimmt den Track.
 
-Hintergrund (Begründungen, Sonderfälle): `docs/befehle/00-intake.md` im Plugin-Ordner — nur bei Bedarf lesen.
+Hintergrund: `docs/befehle/00-intake.md` im Plugin-Ordner, nur bei Bedarf.
 
 ## Setup
 
@@ -22,23 +22,18 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 
 ## Scoring
 
-**Fast Track ist Standard.** Zuerst `$WF process-mode` ausführen: bei `INTAKE_RULE=score` alte Regel (Fast Track nur bei Summe 0, sonst voller Prozess), sonst drei Risikofragen, nicht die Größe:
+**Fast Track ist Standard.** Zuerst `$WF process-mode`: bei `INTAKE_RULE=score` alte Regel (Fast Track nur bei Summe 0, sonst voller Prozess), sonst drei Risikofragen, nicht die Größe:
 
-| Risikofrage | Ja, wenn … | Beispiel voller Prozess | Beispiel Fast Track |
+| Risikofrage | Ja, wenn … | z. B. voller Prozess | z. B. Fast Track |
 |---|---|---|---|
 | **Datenverlust** | löschen, überschreiben, migrieren | Migration | Log-Zeile |
 | **Sicherheit** | Login, Rechte, Secrets, Gates, Netz | Gate-Logik, Login | Gate-Meldungstext |
 | **Kundenwirkung** | Kunden sehen es, API bricht | Kunden-Mail | interne Doku |
 
 Alle Nein → Fast Track (`feature-fast`, 3→4→6→8), auch groß; ein Ja → voller Prozess (`feature`, 1→8; Adversary mindestens 2 Runden bei hohem, eine Runde bei niedrigem Risiko: `python3 ${_H}/adversary_dialog.py risk`). Im Zweifel Ja.
+**Direkt** (`direct`, 6→8): alle Risikofragen Nein, höchstens eine Code-Datei oder nur Doku/Konfiguration, etwa 30 Zeilen, nichts in `core/hooks/`.
 
-Punkte für `--score` (Zeitschätzung, Modell, Tiefe):
-
-| Kriterium | Low (0) | Medium (1) | High (2) |
-|---|---|---|---|
-| **Scope** | 1–3 Dateien, ≤30 LoC | 4–8 Dateien, ≤100 LoC | neue Architektur |
-| **Blast Radius** | intern, isoliert | Service-Schnittstelle | Infra, Auth, Breaking Change |
-| **Unsicherheit** | bekanntes Pattern | teilweise bekannt | neue Technologie |
+`--score`-Punkte (Zeitschätzung, Modell, Tiefe): Scope, Blast Radius, Unsicherheit je 0–2.
 
 ## Deine Aufgaben
 
@@ -64,7 +59,7 @@ Autarker Auftrag (#622): nichts, was override braucht, wenn es anders geht; wirk
 1. **Duplikatsuche:** `gh issue list --search "<Stichwort>" --state open`.
 2. **Fehler nachstellen**, Ursache mit `file:line` belegen (`/20-analyse` Step 2b).
 3. Ursache bekannt und ≤3 Dateien → Unsicherheit **Low**; Ursache unklar → mindestens Medium.
-4. **STOP** und nachfragen, wenn: Ursache unklar, nicht reproduzierbar, mehrere mögliche Ursachen, Fix > 5 Dateien.
+4. **STOP** und nachfragen bei: Ursache unklar, nicht reproduzierbar, mehreren möglichen Ursachen, Fix > 5 Dateien.
 
 ### 2. Score präsentieren und Track vorschlagen
 
@@ -78,36 +73,38 @@ Kundenwirkung: Nein — intern
 → **Fast Track** · Summe 2 · Modell: **Sonnet**
 ```
 
+Direkt: `→ **Direkt** — <Grund in einem Satz>`.
 Modell: Sonnet; Opus nur im vollen Prozess bei Summe 4–6.
-**Workflow-Name:** selbst aus dem Titel ableiten. Nie beim User erfragen.
+**Workflow-Name:** selbst aus dem Titel ableiten, nie erfragen.
 
 ### 2b. Autonomie prüfen (#472)
 
 `$WF autonomy`:
-- **`AUTONOMY=auto`** — Track ohne Rückfrage übernehmen: Bewertung als Info ausgeben und sofort mit `workflow.py start`
-  (Step 3) starten, dann weiter. Die STOPs aus Step 1c (Ursache unklar …) bleiben.
-- **Sonst** — Track vorschlagen und auf die Bestätigung des Users warten.
+- **`AUTONOMY=auto`** — Track ohne Rückfrage, Bewertung als Info, sofort `workflow.py start` (Step 3), weiter. STOPs aus Step 1c (Ursache unklar …) bleiben.
+- **Sonst** — Track vorschlagen, auf Bestätigung des Users warten.
 
-Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
+Immer menschlich, auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
 ### 3. Workflow starten (nach Bestätigung, bei `AUTONOMY=auto` sofort)
 
-`--issue <N>` nur mit bekannter Nummer, `--score <S>` immer (0–6, #620). Registrierung (#461): bricht `start` ab (`ABGEBROCHEN: …`):
-nicht weiterarbeiten, dem PO sagen, wer wo seit wann arbeitet; `--uebernehmen` nur, wenn die andere ruht oder der PO zustimmt.
+`--issue <N>` nur mit bekannter Nummer, `--score <S>` immer (0–6). Registrierung (#461): bricht `start` ab (`ABGEBROCHEN: …`),
+nicht weiterarbeiten, PO sagen, wer wo seit wann arbeitet; `--uebernehmen` nur, wenn die andere ruht oder der PO zustimmt.
 
 ```bash
 $WF start [name] --type feature-fast --issue <N> --score <S>   # Fast Track
 $WF start [name] --type feature --issue <N> --score <S>        # Voller Prozess
+$WF start [name] --type direct --issue <N> --score <S>  # Direkt
 export OPENSPEC_ACTIVE_WORKFLOW=[name]
 ```
 
-- Fast Track → `/30-write-spec` (Mini-Spec), nach "approved" `/50-implement`. Auto-Modus (#470): auch hier ein unabhängiges
-  PO-Briefing (`/30-write-spec` Step 3b), `workflow.py set-briefing <pfad>`, `workflow.py auto-approve` (`AUTO_APPROVE=done` → `/50-implement`, `human` → "approved" vom PO).
+- Fast Track → `/30-write-spec` (Mini-Spec), nach "approved" `/50-implement`. Auto-Modus (#470): unabhängiges PO-Briefing
+  (`/30-write-spec` Step 3b), `workflow.py set-briefing <pfad>`, `workflow.py auto-approve` (`AUTO_APPROVE=done` → `/50-implement`, `human` → "approved").
+- Direkt → ändern, `qa_gate.py --run`, `workflow.py phase phase8_complete`, ausliefern; zu groß: `workflow.py upgrade`.
 - Voller Prozess: Summe ≤3 → `/10-context` (mit Analyse); 4–6 → `/10-context`, `/20-analyse`, `/30-write-spec`.
 
-Direkt nach dem Start `workflow.py estimate` (`ESTIMATE=on`: `LINE=` als Schlusszeile), dann `workflow.py model-switch --start`: `STARTED=yes` → mit `FOOTER=` enden; `SWITCH=hint` → `HINT=` in Schlusszeile.
+Nach dem Start `workflow.py estimate` (`ESTIMATE=on`: `LINE=` als Schlusszeile), dann `workflow.py model-switch --start`: `STARTED=yes` → mit `FOOTER=` enden; `SWITCH=hint` → `HINT=` dazu.
 
-Beim Fast Track bleiben IMMER aktiv: Spec + User-Freigabe, Rebase-Gate, Secrets Guard, Stop-Lock.
+IMMER aktiv, Fast Track: Spec + Freigabe, Rebase-Gate, Secrets Guard, Stop-Lock; bei Direkt: Rebase-Gate, Secrets Guard, Testlauf-Stempel, Stop-Lock.
 
 ## Versions-Marker (Pflicht)
 
@@ -115,7 +112,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /00-intake · agent-os-openspec 4.45.1
+⚙ /00-intake · agent-os-openspec 4.46.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

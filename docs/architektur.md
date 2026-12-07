@@ -89,6 +89,12 @@ agent-os-openspec/
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
+**Direkt-Weg (`workflow_type: direct`, #781):** `workflow.py start <name> --type direct --issue <N>`
+startet in `phase6_implement` und kennt nur den Übergang nach `phase8_complete`: ohne Spec, Briefing,
+Freigabe und Adversary, aber mit Testlauf-Stempel, Nachweis und einer Grenze von 30 hinzugefügten Zeilen
+App-Code (Tests, Markdown, `.claude/`, `docs/artifacts/` zählen nicht). `workflow.py upgrade` stuft vor
+Phase 8 ohne Arbeitsverlust auf `feature-fast` hoch (weiter mit `/30-write-spec`).
+
 ## Parallele Workflows (v3 — Isolierter State)
 
 Jeder Workflow bekommt ein eigenes JSON-File in `.claude/workflows/`.

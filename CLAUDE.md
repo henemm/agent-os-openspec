@@ -2,7 +2,7 @@
 
 > **Meta-Projekt**: Dies ist das zentrale Framework-Repository, das abstraktes Projekt- und Workflow-Wissen konsolidiert. Alle Projekte können Improvements hierher zurückführen und von Verbesserungen aus anderen Projekten profitieren.
 
-**Version**: 4.45.1
+**Version**: 4.46.0
 
 ## Rollen und Zusammenarbeit (PO-Vorgabe 2026-11-08, gilt für jede Sitzung, auch Cloud)
 
@@ -60,7 +60,7 @@ Warum: Separation of concerns verhindert Conversation Drift (der Implementierer 
 
 ## Workflow und Zustand
 
-- **Phasen:** `phase0_idle` → `phase1_context` (/10-context) → `phase2_analyse` (/20-analyse) → `phase3_spec` (/30-write-spec) → `phase4_approved` („approved“) → `phase5_tdd_red` (/40-tdd-red) → `phase6_implement` (/50-implement) → `phase6b_adversary` → `phase7_validate` (/60-validate) → `phase8_complete`. Fast Track oder voller Prozess entscheidet `/00-intake`.
+- **Phasen:** `phase0_idle` → `phase1_context` (/10-context) → `phase2_analyse` (/20-analyse) → `phase3_spec` (/30-write-spec) → `phase4_approved` („approved“) → `phase5_tdd_red` (/40-tdd-red) → `phase6_implement` (/50-implement) → `phase6b_adversary` → `phase7_validate` (/60-validate) → `phase8_complete`. Fast Track, voller Prozess oder Direkt-Weg entscheidet `/00-intake`. Direkt-Weg (`--type direct`, #781): startet in `phase6_implement`, geht ohne Spec, Briefing, Freigabe und Adversary nach `phase8_complete` (Grenze 30 hinzugefügte Zeilen App-Code); wird es größer, stuft `workflow.py upgrade` auf Fast Track hoch.
 - **Aktiver Workflow** nur über `OPENSPEC_ACTIVE_WORKFLOW`; im Worktree gilt `.claude/active_workflow` > `settings.local.json`, die Env-Var wird dort ignoriert (#58). `workflow.py start <name>` gibt die nötige `export`-Zeile aus; jeder Agent-Brief beginnt mit `export OPENSPEC_ACTIVE_WORKFLOW=<name>`.
 - **RED-Artefakt Pflicht:** kein Code-Edit in phase6 ohne registriertes RED-Artefakt (`workflow.py add-artifact …`, `workflow.py mark-red …`).
 - **Freigabe** braucht ein unabhängiges PO-Briefing (`po-briefer`-Agent, `workflow.py set-briefing docs/briefings/<workflow>.md`).

@@ -9,7 +9,7 @@ cross-session drift. Always set: export OPENSPEC_ACTIVE_WORKFLOW=<name>
 Atomic writes via tempfile + rename (no file locks).
 
 Usage:
-    python3 workflow.py start <name> [--type feature|feature-fast] [--issue N] [--uebernehmen]
+    python3 workflow.py start <name> [--type feature|feature-fast|direct] [--issue N] [--uebernehmen]
     python3 workflow.py switch <name>
     python3 workflow.py status
     python3 workflow.py phase <phase>
@@ -327,7 +327,15 @@ def next_step(data: dict) -> "str | None":
         return "/50-implement"
     if phase == "phase4_approved" and data.get("workflow_type") == "feature-fast":
         return "/50-implement"  # Fast Track ohne RED-Schritt (#688)
+    if phase == "phase6_implement" and data.get("workflow_type") == "direct":
+        return DIRECT_STEP  # Direkt-Weg (#781): ein Zug bis Phase 8, keine Uebergabe
     return NEXT_STEP[phase]
+
+
+# Direkt-Weg (#781): Freitext-Schritt in phase6_implement, Zeilengrenze fuer Phase 8.
+DIRECT_STEP = ("Änderung und Tests (qa_gate.py --run), dann "
+               "workflow.py phase phase8_complete")
+DIRECT_MAX_LOC = 30
 
 
 def _valid_step_override(data: dict, phase: str) -> "str | None":
@@ -378,6 +386,16 @@ PLAN_STEPS = (
 _FAST_PLAN_PHASES = ("phase3_spec", "phase4_approved", "phase6_implement",
                      "phase7_validate", "phase8_complete")
 PLAN_STEPS_FAST = tuple(s for s in PLAN_STEPS if s[2] in _FAST_PLAN_PHASES)
+PLAN_STEPS_DIRECT = tuple(s for s in PLAN_STEPS
+                          if s[2] in ("phase6_implement", "phase8_complete"))  # #781
+
+
+def _plan_steps(data: dict) -> tuple:
+    """Schrittliste je Weg: Direkt (#781), Fast Track oder voller Prozess."""
+    wf_type = data.get("workflow_type")
+    if wf_type == "direct":
+        return PLAN_STEPS_DIRECT
+    return PLAN_STEPS_FAST if wf_type == "feature-fast" else PLAN_STEPS
 PLAN_TITLE_MAX_LINES = 3   # #612: voller Issue-Titel im Plan-Kopf, umbrochen
 PLAN_BRIEF_MAX_LINES = 5   # #612: je Absatz Problem/Ziel
 
@@ -575,6 +593,8 @@ def _end_state_open(data: dict, self_driven: bool = False,
     step = next_step(data)
     if step == AUTO_APPROVAL_STEP:
         return _end("waiting", END_WAITING.format("Auto-Freigabe der Spec läuft"))
+    if step == DIRECT_STEP:  # #781 F002: Claude arbeitet in einem Zug bis Phase 8
+        return _end("waiting", END_WAITING.format("Claude setzt die Direkt-Änderung um"))
     why = NEXT_WHY.get(step or "", NEXT_WHY[""])
     if step and step.startswith("/"):
         cmd = expected_footer_command(data)
@@ -774,8 +794,7 @@ def _wrap_time_line(line: str, width: int) -> "list[str]":
 def _plan_lines(data: dict, archived: bool, deploy,
                 width: "int | None" = None) -> "list[str]":
     """Kopf und Schrittliste des Plans ohne Schlusszeile (#476, #490, #510, #612)."""
-    fast = data.get("workflow_type") == "feature-fast"
-    steps = PLAN_STEPS_FAST if fast else PLAN_STEPS
+    steps = _plan_steps(data)
     phase = data.get("current_phase")
     done_all = archived or phase == "phase8_complete"
     no_build = bool(data.get("status") == "abandoned" or data.get("no_build_reason"))
@@ -1115,8 +1134,7 @@ def _quantile(values: list, q: float) -> float:
 
 def _estimate_steps(data: dict) -> "tuple[list, int]":
     """Phasen des Plans und Index des laufenden Schritts (wie `_plan_lines`)."""
-    steps = PLAN_STEPS_FAST if data.get("workflow_type") == "feature-fast" else PLAN_STEPS
-    phases = [s[2] for s in steps]
+    phases = [s[2] for s in _plan_steps(data)]
     pos = PHASES.index(data.get("current_phase"))
     running = 0
     for i, step_phase in enumerate(phases):
@@ -3259,8 +3277,32 @@ def _not_approved_msg() -> str:
 
 
 
+def _validate_direct_transition(data: dict, target: str) -> str | None:
+    """Direkt-Weg (#781): nur phase6_implement und phase8_complete.
+
+    Phase 8 prueft die Zeilengrenze (App-Code, Testzeilen zaehlen nicht; nicht
+    messbar -> kein Block) und danach denselben Schwanz wie der Fast-Zweig.
+    Spec, ADR, Briefing und Freigabe entfallen.
+    """
+    if target not in PHASES:
+        return f"Unknown phase: {target}"
+    if target not in ("phase6_implement", "phase8_complete"):
+        return (f"Direkt-Weg kennt nur phase6_implement und phase8_complete "
+                f"(Ziel: {target}). Für Spec oder Prüfung hochstufen: workflow.py upgrade")
+    if target != "phase8_complete":
+        return None
+    loc = _final_loc(data)
+    if loc is not None and loc[0] > DIRECT_MAX_LOC:
+        return (f"Direkt-Weg: {loc[0]} Zeilen App-Code hinzugefügt, Grenze "
+                f"{DIRECT_MAX_LOC}. Hochstufen: workflow.py upgrade")
+    return (qa_run_stamp_problem(data) or _evidence_reason(target, data)  # #404
+            or post_merge_problem(data))  # #444
+
+
 def _validate_transition(data: dict, target: str) -> str | None:
     """Validate phase transition prerequisites. Returns error message or None."""
+    if data.get("workflow_type") == "direct":
+        return _validate_direct_transition(data, target)
     # Feature fast-track: only spec approval gate enforced
     if data.get("workflow_type") == "feature-fast":
         tgt_idx_ff = PHASES.index(target) if target in PHASES else -1
@@ -3472,6 +3514,51 @@ def _parse_numstat_z(output: str) -> "list[tuple[int, str]]":
     return entries
 
 
+def _untracked_names(top) -> "list[str]":
+    """Relative Pfade ungetrackter, nicht ignorierter Dateien; bei Fehler leer (#781)."""
+    import subprocess
+    try:
+        res = subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "-z"],
+                             cwd=str(top), capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return list(filter(None, res.stdout.split("\0"))) if res.returncode == 0 else []
+
+
+def _untracked_lines(top) -> "list[tuple[int, str]]":
+    """(Zeilen, Pfad) neuer, nicht vorgemerkter Dateien (#781 F001); Binaer -> 0."""
+    entries = []
+    for name in _untracked_names(top):
+        try:
+            raw = (Path(top) / name).read_bytes()
+        except OSError:
+            continue
+        tail = 1 if raw and not raw.endswith(b"\n") else 0
+        entries.append((0 if b"\0" in raw else raw.count(b"\n") + tail, name))
+    return entries
+
+
+_DIRECT_SKIP_PREFIXES = (".claude/", "docs/artifacts/")  # Werkzeugdateien (#781 F005)
+
+
+def _direct_entries(entries: list, data: dict) -> list:
+    """Direkt-Grenze: ohne Markdown und Werkzeugdateien; Altbestand vom Start zaehlt
+    nur mit seinem Zuwachs (#781 F005/F007). Alte Zustaende (Liste): ganz ausgenommen."""
+    before = data.get("direct_untracked_at_start") or {}
+    if not isinstance(before, dict):
+        before = {p: None for p in before}
+    result = []
+    for added, path in entries:
+        if path.lower().endswith((".md", ".markdown")) or path.startswith(_DIRECT_SKIP_PREFIXES):
+            continue
+        if path in before:
+            if before[path] is None:
+                continue
+            added = max(0, added - before[path])
+        result.append((added, path))
+    return result
+
+
 def _final_loc(data: dict) -> "tuple[int, int] | None":
     """Hinzugefuegte Zeilen seit der Phase-8-Basis als (prod, test) (#250 B, #341).
 
@@ -3499,7 +3586,10 @@ def _final_loc(data: dict) -> "tuple[int, int] | None":
             return None
         prod_total = 0
         test_total = 0
-        for added, file_name in _parse_numstat_z(result.stdout):
+        entries = _parse_numstat_z(result.stdout)
+        if data.get("workflow_type") == "direct":  # #781 F001/F003/F005/F006
+            entries = _direct_entries(entries + _untracked_lines(top), data)
+        for added, file_name in entries:
             if any(_re.search(p, file_name) for p in exclude_patterns):
                 continue
             if any(_re.search(p, file_name) for p in test_patterns):
@@ -3511,9 +3601,20 @@ def _final_loc(data: dict) -> "tuple[int, int] | None":
         return None
 
 
+def _direct_untracked_snapshot() -> "dict[str, int]":
+    """Beim Direkt-Start schon vorhandene ungetrackte Dateien als {Pfad: Zeilen};
+    bei Fehler leer (#781 F005/F007)."""
+    try:
+        from adversary_dialog import git_toplevel
+        top = git_toplevel(_worktree_root_if_any() or find_project_root())
+        return {name: n for n, name in _untracked_lines(top)} if top else {}
+    except Exception:
+        return {}
+
+
 # --- Commands ---
 
-START_USAGE = ("Usage: workflow.py start <name> [--type feature|feature-fast] [--issue N] "
+START_USAGE = ("Usage: workflow.py start <name> [--type feature|feature-fast|direct] [--issue N] "
                "[--score 0-6] [--uebernehmen]")
 
 
@@ -3750,8 +3851,9 @@ def cmd_start(args: list[str]) -> None:
         print("Typ `bug` wurde entfernt (#333). Fehler laufen über /00-intake; "
               "Kleinkram über `--type feature-fast`.", file=sys.stderr)
         sys.exit(1)
-    if workflow_type not in ("feature", "feature-fast"):
-        print(f"Unknown workflow type: {workflow_type!r}. Valid: feature, feature-fast", file=sys.stderr)
+    if workflow_type not in ("feature", "feature-fast", "direct"):
+        print(f"Unknown workflow type: {workflow_type!r}. Valid: feature, feature-fast, direct",
+              file=sys.stderr)
         sys.exit(1)
     name = name_args[0]
     _validate_name(name)
@@ -3773,6 +3875,11 @@ def cmd_start(args: list[str]) -> None:
         data["current_phase"] = "phase3_spec"
         data["red_test_done"] = True  # inline TDD during implementation
         _log_phase_transition(data, "phase3_spec")
+    elif workflow_type == "direct":  # #781: Direkt-Weg, ohne Spec und RED-Schritt
+        data["current_phase"] = "phase6_implement"
+        data["red_test_done"] = True
+        _log_phase_transition(data, "phase6_implement")
+        data["direct_untracked_at_start"] = _direct_untracked_snapshot()  # #781 F005
     else:
         _log_phase_transition(data, "phase1_context")
     if score_arg is not None:
@@ -3786,6 +3893,8 @@ def cmd_start(args: list[str]) -> None:
         _spawn_issue_title_fetch(issue)  # #490/#612: abgekoppelt, wartet nicht
     if workflow_type == "feature-fast":
         type_note = " [FEATURE fast-track → phase3_spec]"
+    elif workflow_type == "direct":
+        type_note = " [DIREKT → phase6_implement]"
     else:
         type_note = ""
     print(f"Started workflow: {name}{type_note}")
@@ -4693,6 +4802,31 @@ def cmd_remove_artifact(args: list[str]) -> None:
     data["test_artifacts"] = keep
     _save_active(data)
     print(f"{removed} Artefakt(e) aus {data['name']} entfernt: {art_path}")
+
+
+def cmd_upgrade(args: list[str]) -> None:
+    """Direkt-Weg hochstufen (#781): feature-fast ab phase3_spec, ohne Arbeitsverlust.
+
+    Nur fuer `workflow_type == "direct"`; base_commit, red_test_done, Issue und
+    Arbeitsbaum bleiben unangetastet (kein Git-Aufruf).
+    """
+    data, name = _read_active()
+    if data.get("workflow_type") != "direct":
+        print(f"BLOCKED: upgrade gilt nur für den Direkt-Weg (workflow_type direct); "
+              f"{name} hat {data.get('workflow_type')!r}.", file=sys.stderr)
+        sys.exit(1)
+    if data.get("current_phase") == "phase8_complete":  # #781 F001
+        print(f"BLOCKED: {name} ist bereits abgeschlossen (phase8_complete); "
+              "upgrade nur vor Phase 8.", file=sys.stderr)
+        sys.exit(1)
+    data["workflow_type"] = "feature-fast"
+    data["upgraded_from"] = "direct"
+    _log_phase_transition(data, "phase3_spec")
+    data["current_phase"] = "phase3_spec"
+    _save_active(data)  # atomar, meldet herdr report
+    print(f"Workflow {name}: Direkt-Weg hochgestuft auf Fast Track (phase3_spec).")
+    print("UPGRADED=feature-fast")
+    print("NEXT=/30-write-spec")
 
 
 def cmd_mark_red(args: list[str]) -> None:
@@ -7772,6 +7906,7 @@ COMMANDS = {
     "set-affected-files": cmd_set_affected_files,
     "add-artifact": cmd_add_artifact,
     "remove-artifact": cmd_remove_artifact,
+    "upgrade": cmd_upgrade,
     "mark-red": cmd_mark_red,
     "mark-ui-red": cmd_mark_ui_red,
     "write-log": cmd_write_log,
