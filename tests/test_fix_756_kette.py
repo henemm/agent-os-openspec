@@ -568,6 +568,62 @@ def test_mark_done_from_session_without_own_copy(tmp_path):
     assert _status(a, 741) == "open", a.read_text()
 
 
+# --- #764: Abschalter und Schreibfehler ---------------------------------------
+
+def _mark_failing_write(proj: Path, n, ws: "str | None" = None):
+    """Wie `_mark`, aber `hook_utils.atomic_write_text` wirft (Schreiben scheitert)."""
+    code = ("import sys, json; sys.path.insert(0, %r); import hook_utils\n"
+            "def _boom(*a, **k):\n"
+            "    raise OSError(28, 'No space left on device')\n"
+            "hook_utils.atomic_write_text = _boom\n"
+            "print(json.dumps(hook_utils.auftrag_mark_done(%r, %r)))\n"
+            % (str(proj / ".claude" / "hooks"), str(proj), n))
+    extra = {"HERDR_WORKSPACE_ID": ws} if ws else {}
+    env = _env(proj, **extra)
+    res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                         env=env, cwd=str(proj), timeout=60)
+    assert res.returncode == 0, (res.stdout, res.stderr)
+    assert "Traceback" not in res.stderr, res.stderr
+    return json.loads(res.stdout.strip().splitlines()[-1])
+
+
+def test_764_disabled_auftrag_marks_nothing(tmp_path):
+    """#764 AC-1: `auftrag: enabled: false` -> False, beide Kopien byte-gleich."""
+    proj = _project(tmp_path / "p", auftrag=False, config="auftrag:\n  enabled: false\n")
+    a = _write_copy(_copy_path(proj, "wA"),
+                    _auftrag_data([(740, "open"), (741, "open")], owner_key="herdr-wA"))
+    data_b = _auftrag_data([(740, "open")], owner_key="herdr-wB")
+    data_b["owner"] = {"key": "herdr-wB", "pid": str(os.getpid()), "boot": ""}
+    b = _write_copy(_copy_path(proj, "wB"), data_b)
+    before = {p: p.read_bytes() for p in (a, b)}
+    assert _mark(proj, 740, ws="wA") is False
+    for path, content in before.items():
+        assert path.read_bytes() == content, path.read_text()
+
+
+def test_764_failed_write_reports_no_hit(tmp_path):
+    """#764 AC-2: Schreiben der fremden Kopie scheitert -> kein Wurf, False, Kopie unveraendert."""
+    proj = _project(tmp_path / "p", auftrag=False)
+    data = _auftrag_data([(740, "open"), (741, "open")], owner_key="herdr-wA")
+    data["owner"] = {"key": "herdr-wA", "pid": str(os.getpid()), "boot": ""}
+    a = _write_copy(_copy_path(proj, "wA"), data)
+    assert not _copy_path(proj, "wC").exists()
+    before = a.read_bytes()
+    assert _mark_failing_write(proj, 740, ws="wC") is False
+    assert a.read_bytes() == before, a.read_text()
+
+
+def test_764_foreign_copy_already_done_counts_as_hit(tmp_path):
+    """#764 AC-3: fremde Kopie fuehrt die Nummer schon als done -> weiterhin True."""
+    proj = _project(tmp_path / "p", auftrag=False)
+    data = _auftrag_data([(740, "done"), (741, "open")], owner_key="herdr-wA")
+    data["owner"] = {"key": "herdr-wA", "pid": str(os.getpid()), "boot": ""}
+    a = _write_copy(_copy_path(proj, "wA"), data)
+    assert not _copy_path(proj, "wC").exists()
+    assert _mark(proj, 740, ws="wC") is True
+    assert _status(a, 740) == "done", a.read_text()
+
+
 # =============================================================================
 # (d) Kette Ende zu Ende
 # =============================================================================
