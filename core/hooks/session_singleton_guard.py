@@ -292,7 +292,7 @@ def _is_sync_main_command(tool_name: str, tool_input: dict, cwd: str) -> bool:
 # Verwaltende workflow.py-Unterbefehle, die im Haupt-Ordner erlaubt sind (#741).
 _MAIN_WORKFLOW_SUBCOMMANDS = frozenset({
     "queue", "claim", "status", "context", "resume", "waiting",
-    "handoff", "endstate", "chain", "start",
+    "handoff", "endstate", "chain", "start", "model-switch",
 })
 
 

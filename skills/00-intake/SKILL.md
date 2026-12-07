@@ -79,14 +79,13 @@ Kundenwirkung: Nein — intern
 ```
 
 Modell: Sonnet; Opus nur im vollen Prozess bei Summe 4–6.
-**Workflow-Name:** selbst aus dem Titel ableiten (z.B. `fix-862-col-labels`). Nie beim User erfragen.
+**Workflow-Name:** selbst aus dem Titel ableiten. Nie beim User erfragen.
 
 ### 2b. Autonomie prüfen (#472)
 
 `$WF autonomy`:
 - **`AUTONOMY=auto`** — Track ohne Rückfrage übernehmen: Bewertung als Info ausgeben und sofort mit `workflow.py start`
-  (Step 3) starten, dann direkt weiter. Track nach den Risikofragen, im Zweifel Ja. Die STOPs aus Step 1c
-  (Ursache unklar …) bleiben, auch bei `AUTONOMY=auto`.
+  (Step 3) starten, dann weiter. Die STOPs aus Step 1c (Ursache unklar …) bleiben.
 - **Sonst** — Track vorschlagen und auf die Bestätigung des Users warten.
 
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
@@ -106,7 +105,7 @@ export OPENSPEC_ACTIVE_WORKFLOW=[name]
   PO-Briefing (`/30-write-spec` Step 3b), `workflow.py set-briefing <pfad>`, `workflow.py auto-approve` (`AUTO_APPROVE=done` → `/50-implement`, `human` → "approved" vom PO).
 - Voller Prozess: Summe ≤3 → `/10-context` (mit Analyse); 4–6 → `/10-context`, `/20-analyse`, `/30-write-spec`.
 
-Direkt nach dem Start `workflow.py estimate`: bei `ESTIMATE=on` den Satz aus `LINE=` als letzte Zeile der Bewertung.
+Direkt nach dem Start `workflow.py estimate` (`ESTIMATE=on`: `LINE=` als Schlusszeile), dann `workflow.py model-switch --start`: `STARTED=yes` → mit `FOOTER=` enden; `SWITCH=hint` → `HINT=` in Schlusszeile.
 
 Beim Fast Track bleiben IMMER aktiv: Spec + User-Freigabe, Rebase-Gate, Secrets Guard, Stop-Lock.
 
@@ -116,7 +115,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /00-intake · agent-os-openspec 4.44.1
+⚙ /00-intake · agent-os-openspec 4.45.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

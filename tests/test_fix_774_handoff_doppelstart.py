@@ -347,9 +347,11 @@ def test_docs_skills_and_version_consistent():
     assert res.returncode == 0, ("skills/ nicht synchron", res.stdout, res.stderr)
 
     plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    assert plugin.get("version") == VERSION, plugin.get("version")
+    # Seit 4.45.0 (#782) nicht mehr auf 4.44.1 festgenagelt: Versionen stimmen ueberein.
+    version = plugin.get("version")
+    assert tuple(map(int, version.split("."))) >= (4, 44, 1), version
     claude_md = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert f"**Version**: {VERSION}" in claude_md, "CLAUDE.md-Versionszeile"
+    assert f"**Version**: {version}" in claude_md, "CLAUDE.md-Versionszeile"
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     m = re.search(r"^## \[4\.44\.1\][^\n]*\n(.*?)(?=^## \[)", changelog, re.S | re.M)
     assert m, "CHANGELOG-Eintrag 4.44.1 fehlt"

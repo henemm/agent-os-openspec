@@ -624,8 +624,10 @@ def test_version_4_44_0_and_docs():
     hooks_json = (REPO_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8")
     assert "handoff-cleanup-self" not in hooks_json, "kein neuer Hook erwartet"
     try:
+        # #782 schaltet `autonomy.session_model` in config.yaml bewusst ein; geprueft
+        # wird daher nur noch hooks/hooks.json (kein neuer Hook).
         res = subprocess.run(["git", "diff", "--name-only", "HEAD", "--",
-                              "hooks/hooks.json", "config.yaml"],
+                              "hooks/hooks.json"],
                              cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=30)
         if res.returncode == 0:
             assert res.stdout.strip() == "", res.stdout

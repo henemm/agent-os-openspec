@@ -121,6 +121,12 @@ Sub-Agenten haben eigene Modelle (Haiku für mechanische Tasks, Sonnet für Anal
 
 Modell wechseln: `/model` in der Claude-Code-Session oder beim Start `claude --model claude-opus-4-8`.
 
+Automatisch (#782): Nach `workflow.py estimate` ruft der Intake `workflow.py model-switch --start` auf.
+Weicht das laufende Modell vom empfohlenen Sitzungsmodell (`autonomy.session_model`) ab, startet sich die
+Sitzung mit herdr im gleichen Worktree mit dem passenden Modell neu (`SWITCH=yes`, alte Sitzung endet mit ⏳);
+ohne herdr kommt nur der Satz aus `HINT=` in die Schlusszeile (`SWITCH=hint`). Fable wird nie gewählt.
+Details: [`docs/modell-je-sitzung.md`](../modell-je-sitzung.md).
+
 ## Unterschiede nach Stufe und Tiefe
 
 Fast Track: alle Risikofragen Nein (jede Größe). Voller Prozess: mindestens ein Ja; die Tiefe folgt der Summe.

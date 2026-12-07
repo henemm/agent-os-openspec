@@ -228,12 +228,11 @@ def test_docs_and_config_example_present():
         assert word in doc, word
     cfg = (REPO_ROOT / "config.yaml").read_text(encoding="utf-8")
     assert "session_model" in cfg
-    for line in cfg.splitlines():
-        if "session_model" in line or line.strip().startswith(("default:", "deep:")):
-            assert line.lstrip().startswith("#") or "# " in line.split("session_model")[0], line
     import yaml
     loaded = yaml.safe_load(cfg)
-    assert "session_model" not in (loaded.get("autonomy") or {}), loaded.get("autonomy")
+    # #782: im Framework-Repo eingeschaltet (vorher auskommentiertes Beispiel)
+    assert (loaded.get("autonomy") or {}).get("session_model") == \
+        {"default": "sonnet", "deep": "opus"}, loaded.get("autonomy")
 
 
 # --- AC-10 ------------------------------------------------------------------
