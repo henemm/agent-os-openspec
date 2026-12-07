@@ -35,6 +35,7 @@ import hashlib
 import json
 import os
 import re
+import select
 import signal
 import stat
 import subprocess
@@ -562,7 +563,12 @@ def _leader_exited(pid: int, timeout: float) -> bool:
     """Wartet bis `timeout` auf das Ende des Leaders, OHNE ihn zu reapen (WNOWAIT, #404).
 
     True = beendet (oder schon gereapt), False = laeuft noch.
+    Ohne os.waitid (Python < 3.13 unter macOS) wartet select.kqueue, ebenfalls ohne Reapen (#768).
     """
+    if not hasattr(os, "waitid"):
+        if hasattr(select, "kqueue"):
+            return _leader_exited_kqueue(pid, timeout)
+        raise RuntimeError("qa_gate --run: weder os.waitid noch select.kqueue verfuegbar (#768)")
     deadline = time.monotonic() + timeout
     while True:
         try:
@@ -574,6 +580,28 @@ def _leader_exited(pid: int, timeout: float) -> bool:
         if time.monotonic() >= deadline:
             return False
         time.sleep(0.05)
+
+
+def _leader_exited_kqueue(pid: int, timeout: float) -> bool:
+    """kqueue-Rueckfall fuer _leader_exited: wartet ohne zu reapen (wie WNOWAIT).
+
+    Noetig fuer Python < 3.13 unter macOS, dort fehlt os.waitid (#768). Bewusst kein
+    waitpid(WNOHANG): Reapen gibt die Gruppen-ID frei (#404 F002), und proc.wait()
+    meldete danach ECHILD -> Exit 0. Jedes Ereignis (auch EV_ERROR/ESRCH bei Zombie
+    oder fremder PID) gilt als beendet; leere Antwort bis zur Frist = laeuft noch.
+    """
+    kq = select.kqueue()
+    try:
+        ev = select.kevent(pid, filter=select.KQ_FILTER_PROC,
+                           flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT,
+                           fflags=select.KQ_NOTE_EXIT)
+        try:
+            events = kq.control([ev], 1, max(0.0, timeout))
+        except OSError:
+            return True
+        return bool(events)
+    finally:
+        kq.close()
 
 
 def run_and_capture(cmd: str, out_path, timeout: int) -> "tuple[int, bool]":
