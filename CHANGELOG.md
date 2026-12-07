@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.45.1] - 2026-12-07
+
+### Fixed — `qa_gate.py --run` unter macOS (#768)
+
+- `_leader_exited` nutzt ohne `os.waitid` (Python < 3.13 unter macOS) `select.kqueue` (`KQ_FILTER_PROC`/`KQ_NOTE_EXIT`) und wartet wie bisher ohne den Testprozess abzuholen; bewusst kein `waitpid(WNOHANG)`, das die Gruppen-ID freigäbe (#404 F002) und über ECHILD einen roten Lauf als Exit 0 meldete. Fehlt beides, bricht `--run` mit klarer Meldung ab. Linux und Python ≥ 3.13 unverändert.
+- Auf dem iMac mit Python 3.12 nachgestellt (25 Tests rot) und nach dem Fix grün; neuer Test `tests/test_qa_gate_ohne_waitid_768.py` prüft den Rückfall auch unter Linux (ohne `os.waitid`, Ersatz-kqueue).
+- `tests/test_bash_gate_erkennung_299.py`: Kontroll-Rebase mit `-c rebase.autoStash=false`, damit eine globale `rebase.autoStash=true` den Test nicht kippt.
+
 ## [4.45.0] - 2026-12-07
 
 ### Added — Intake setzt das Modell sofort (#782)

@@ -366,7 +366,9 @@ def test_autostash_rat_gelingt_bei_vorgemerkter_datei_und_erhaelt_vormerkung(tmp
     assert vorher == ["staged.txt"]
 
     # Kontrolle gegen eine nur behauptete Wirkung: der alte Rat scheitert.
-    alt = _git(["rebase", "origin/main"], clone, check=False)
+    # -c rebase.autoStash=false: eine globale Nutzer-Einstellung darf die Kontrolle nicht
+    # kippen (#768, auf einem Mac mit rebase.autoStash=true nachgestellt).
+    alt = _git(["-c", "rebase.autoStash=false", "rebase", "origin/main"], clone, check=False)
     assert alt.returncode != 0 and "index contains uncommitted changes" in (alt.stderr + alt.stdout), (
         f"Kontrolle: `git rebase origin/main` haette scheitern muessen: {alt.stderr!r}"
     )
