@@ -855,6 +855,7 @@ def test_version_4_36_0_consistent_and_effective_config_unchanged():
 
     cfg = yaml.safe_load((REPO_ROOT / "config.yaml").read_text(encoding="utf-8"))
     (cfg.get("autonomy") or {}).pop("handoff_ort", None)  # #770: gewollte Einstellung
+    (cfg.get("autonomy") or {}).pop("session_model", None)  # #782: gewollte Einstellung
     if not cfg.get("autonomy"):
         cfg["autonomy"] = None
     cfg["herdr"]["plan_pane"].pop("machines", None)  # #765: gewollte Einstellung

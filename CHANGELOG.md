@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.45.0] - 2026-12-07
+
+### Added — Intake setzt das Modell sofort (#782)
+
+- Neuer Befehl `workflow.py model-switch [--start]`: vergleicht das für den nächsten Schritt gewählte Modell (`_session_model`, Ausgabe `TARGET=`) mit dem Modell der laufenden Sitzung (`message.model` der jüngsten Assistenten-Zeile im eigenen Transcript, `CURRENT=`, Vergleich über die Familie). `SWITCH=no` bei fehlendem Ziel, unbekanntem Modell oder gleicher Familie; `SWITCH=hint` mit `HINT=` bei Abweichung ohne herdr-Weg; `SWITCH=yes` startet mit `--start` über `_handoff_same_start` eine frische Sitzung mit `--model <ziel>` (Zeilen `STARTED=`, `REASON=`/`FOOTER=` wie `handoff --same --start`). Wirft nie, Exit 0.
+- `/00-intake` Step 3 ruft `model-switch --start` direkt nach `workflow.py start` auf; bei `STARTED=yes` endet der Turn mit der `FOOTER=`-Zeile.
+- Fable-Sperre in `_session_model`: ein Wert mit `fable` wird nie gewählt (`deep` → `default`, `default` → ohne `--model`); gilt für alle Übergaben.
+- `config.yaml` des Framework-Repos: `autonomy.session_model` eingeschaltet (`default: sonnet`, `deep: opus`).
+- `bash_gate.py` behandelt `model-switch … --start` wie `handoff … --start` (kein Start aus Teilagenten, Halt nach erfolgter Übergabe); `session_singleton_guard.py` erlaubt `model-switch` im Haupt-Ordner wie `handoff`.
+- Doku: `docs/modell-je-sitzung.md` (Abschnitte „Sofort beim Intake“ und „Fable-Sperre“). Tests: `tests/test_feat_782_intake_modell.py`.
+
 ## [4.44.1] - 2026-12-07
 
 ### Fixed — Übergabe an frische Sitzung: Vorgängerin hält an, kein Doppelstart (#774)

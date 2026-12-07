@@ -2230,13 +2230,15 @@ def _merge_riegel(scan_cmd: str) -> None:
 # --- Main ---
 
 def _starts_session(segments) -> bool:
-    """Ruft ein Segment `workflow.py handoff … --start` oder `workflow.py chain` auf? (#756)"""
+    """Ruft ein Segment `workflow.py handoff|model-switch … --start` oder `workflow.py chain`
+    auf? (#756, #782)"""
     for seg in segments:
         for i, tok in enumerate(seg):
             if not str(tok).endswith("workflow.py"):
                 continue
             rest = [str(t) for t in seg[i + 1:]]
-            if rest and (rest[0] == "chain" or (rest[0] == "handoff" and "--start" in rest)):
+            if rest and (rest[0] == "chain" or (rest[0] in ("handoff", "model-switch")
+                                                and "--start" in rest)):
                 return True
     return False
 

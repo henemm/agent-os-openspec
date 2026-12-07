@@ -7054,6 +7054,8 @@ def _session_model(nxt, data) -> "str | None":
 
     `deep` nur bei Score-Stufe "4-6" und naechstem Befehl `/20-analyse` bzw.
     `/30-write-spec`, sonst `default`. Fehlt/ungueltig -> None. Wirft nie.
+    Fable-Sperre (#782): ein Wert, der `fable` enthaelt (Gross-/Kleinschreibung egal),
+    wird nie zurueckgegeben; `deep` Fable -> `default`, `default` Fable -> None.
     """
     try:
         cfg = trusted_config()
@@ -7061,12 +7063,16 @@ def _session_model(nxt, data) -> "str | None":
         mapping = section.get("session_model") if isinstance(section, dict) else None
         if not isinstance(mapping, dict):
             return None
+        default = mapping.get("default")
+        if "fable" in str(default).lower():
+            default = None
         stage = _score_stage((data or {}).get("intake_score")) if isinstance(data, dict) else None
         command = str(nxt).split()[0] if isinstance(nxt, str) and nxt.split() else ""
         if stage == "4-6" and command in ("/20-analyse", "/30-write-spec") \
                 and "deep" in mapping:
-            return mapping.get("deep")
-        return mapping.get("default")
+            deep = mapping.get("deep")
+            return default if "fable" in str(deep).lower() else deep
+        return default
     except Exception:
         return None
 
@@ -7282,15 +7288,102 @@ def _cmd_handoff_same(start: bool) -> None:
                 started, reason = _handoff_same_start(name, data, nxt, prompt)
             except Exception as exc:
                 started, reason = "no", f"Fehler {type(exc).__name__}"
-        print(f"STARTED={started}")
-        if started == "no":
-            print(f"REASON={' '.join(str(reason or 'unbekannt').split())}")
-        elif started == "yes":  # #716: Pflicht-Endzeile der Vorgaengerin
-            print("FOOTER=" + END_WAITING.format(_one_line(f"frische Sitzung setzt {nxt} fort")))
+        _print_same_start(started, reason, nxt)
     if prompt:
         print("PROMPT_BEGIN")
         print(prompt)
         print("PROMPT_END")
+
+
+def _print_same_start(started: str, reason, nxt) -> None:
+    """Zeilen `STARTED=`, `REASON=` (bei no) bzw. `FOOTER=` (bei yes) fuer
+    `handoff --same --start` und `model-switch --start` (#716, #782)."""
+    print(f"STARTED={started}")
+    if started == "no":
+        print(f"REASON={' '.join(str(reason or 'unbekannt').split())}")
+    elif started == "yes":  # #716: Pflicht-Endzeile der Vorgaengerin
+        print("FOOTER=" + END_WAITING.format(_one_line(f"frische Sitzung setzt {nxt} fort")))
+
+
+MODEL_FAMILIES = ("sonnet", "opus", "haiku", "fable")
+
+
+def _model_family(model) -> "str | None":
+    """Modell-Familie (#782): `sonnet|opus|haiku|fable`, sonst voller Name klein; leer -> None."""
+    text = str(model or "").strip().lower()
+    if not text:
+        return None
+    return next((f for f in MODEL_FAMILIES if f in text), text)
+
+
+def _current_session_model() -> "str | None":
+    """`message.model` der juengsten Assistenten-Zeile im eigenen Transcript (#782),
+    `<synthetic>` und kaputte Zeilen uebersprungen; nichts gefunden -> None. Wirft nie."""
+    try:
+        from hook_utils import session_transcript_path
+        path = session_transcript_path()
+        if path is None:
+            return None
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        for line in reversed(lines):
+            try:
+                entry = json.loads(line)
+            except Exception:
+                continue
+            if not isinstance(entry, dict) or entry.get("type") != "assistant":
+                continue
+            message = entry.get("message")
+            model = message.get("model") if isinstance(message, dict) else None
+            if isinstance(model, str) and model.strip() and model.strip() != "<synthetic>":
+                return model.strip()
+        return None
+    except Exception:
+        return None
+
+
+def _model_switch_state() -> "tuple":
+    """(target, current, switch, name, data, nxt) fuer `model-switch` (#782). Wirft nie."""
+    try:
+        found = read_active_workflow_fast()
+        name, data = found if found and isinstance(found[1], dict) else (None, None)
+        nxt = expected_footer_command(data) if data else None
+        target = _session_model(nxt, data) if data else None
+        target = str(target).strip() if target else None
+        current = _current_session_model()
+        if not target or not current or _model_family(target) == _model_family(current):
+            return target, current, "no", name, data, nxt
+        route, _n, _d, _w = _handoff_same_route()
+        return target, current, ("yes" if route == "herdr" else "hint"), name, data, nxt
+    except Exception:
+        return None, None, "no", None, None, None
+
+
+def cmd_model_switch(args: list[str]) -> None:
+    """`model-switch [--start]` (#782): Modell der Aufgabe gegen das laufende pruefen.
+
+    Zeilen: `TARGET=<modell>|none`, `CURRENT=<modell>|unknown`, `SWITCH=yes|no|hint`;
+    bei hint `HINT=<Satz>`; bei yes + `--start` Start ueber `_handoff_same_start` mit
+    den Zeilen von `handoff --same --start`. Wirft nie, Exit 0.
+    """
+    target, current, switch, name, data, nxt = _model_switch_state()
+    shown = _model_family(current) if current else None
+    print(f"TARGET={target or 'none'}")
+    print(f"CURRENT={shown or 'unknown'}")
+    print(f"SWITCH={switch}")
+    if switch == "hint":
+        print(f"HINT=Für diese Aufgabe ist das Modell {target} vorgesehen; "
+              f"diese Sitzung läuft mit {shown}.")
+    if switch != "yes" or "--start" not in (args or []):
+        return
+    try:
+        number = workflow_issue_number(data)
+        prompt = handoff_same_prompt(name, int(number) if number else None, nxt,
+                                     _handoff_same_auftrag(), _handoff_same_hooks(),
+                                     _handoff_own_pane())
+        started, reason = _handoff_same_start(name, data, nxt, prompt)
+    except Exception as exc:
+        started, reason = "no", f"Fehler {type(exc).__name__}"
+    _print_same_start(started, reason, nxt)
 
 
 def cmd_handoff(args: list[str]) -> None:
@@ -7705,6 +7798,7 @@ COMMANDS = {
     "queue": cmd_queue,
     "spur": cmd_spur,
     "handoff": cmd_handoff,
+    "model-switch": cmd_model_switch,
     "chain": cmd_chain,
     "retro-list": cmd_retro_list,
     "sessions": cmd_sessions,

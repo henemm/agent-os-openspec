@@ -463,9 +463,12 @@ autonomy:
   # #759: Modell der Folgesitzung beim Start der Uebergabe (herdr), Doku
   # docs/modell-je-sitzung.md. deep nur bei Stufe 4-6 fuer /20-analyse und
   # /30-write-spec, sonst default. Abschalten: Block weglassen oder `false`.
-  # session_model:
-  #   default: sonnet
-  #   deep: opus
+  # #782: eingeschaltet; /00-intake prueft direkt nach `start` per
+  # `workflow.py model-switch --start` und uebergibt bei abweichendem Modell.
+  # Fable wird nie gewaehlt (Fable-Sperre in `_session_model`).
+  session_model:
+    default: sonnet
+    deep: opus
   # #770/#585: Ort der Folgesitzung (iMac oder Server) ueber den Starter,
   # Doku docs/modell-je-sitzung.md.
   handoff_ort:

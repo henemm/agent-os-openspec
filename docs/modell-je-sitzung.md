@@ -24,6 +24,29 @@ autonomy:
     deep: opus
 ```
 
+## Fable-Sperre (#782)
+
+Ein Wert, der `fable` enthält (Groß-/Kleinschreibung egal), wird nie gewählt: Ist
+`deep` Fable, gilt `default`; ist `default` Fable, startet die Sitzung ohne `--model`.
+Das gilt für alle Übergaben und für `model-switch`.
+
+## Sofort beim Intake (#782)
+
+`/00-intake` ruft nach `workflow.py start` und `workflow.py estimate` den Befehl
+`workflow.py model-switch --start` auf. Er vergleicht das Modell, das die Zuordnung
+oben für den nächsten Schritt wählt (`TARGET=`), mit dem Modell der laufenden
+Sitzung (`CURRENT=`, aus `message.model` der jüngsten Assistenten-Zeile im eigenen
+Transcript, verglichen über die Familie `sonnet`, `opus`, `haiku`, `fable`):
+
+| Fall | Ausgabe | Wirkung |
+|------|---------|---------|
+| kein Ziel konfiguriert, laufendes Modell unbekannt oder gleiche Familie | `SWITCH=no` | Intake läuft weiter |
+| Modell weicht ab, Weg herdr möglich | `SWITCH=yes` | mit `--start` frische Sitzung mit `--model <ziel>` als eigener Arbeitsbereich im gleichen Worktree (wie `handoff --same --start`, Zeilen `STARTED=`, `FOOTER=`); die alte endet mit ⏳ |
+| Modell weicht ab, kein herdr (Cloud, keine Pane, Autonomie nicht `auto`) | `SWITCH=hint` + `HINT=<Satz>` | kein Start; der Satz kommt in die Schlusszeile |
+
+Der Befehl wirft nie und endet immer mit Exit 0. Ohne `session_model`-Block meldet er
+`SWITCH=no`; Konsumenten-Projekte merken also nichts.
+
 ## Abschaltung
 
 Block weglassen oder `session_model: false`. Ohne gültigen Eintrag startet die
