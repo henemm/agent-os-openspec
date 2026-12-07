@@ -16,6 +16,10 @@ Regeln:
   (fail-open): ein Hook, der bei eigenem Defekt jede Arbeit blockiert, schuetzt
   nichts mehr.
 
+#774: Hat die eigene Herdr-Pane bereits an eine frische Sitzung uebergeben
+(`workflow.own_pane_handed_over()`), sind die Phasen-Skills 00/01/10–70 gesperrt
+(vor der /70-deploy-Pruefung); Fehler in dieser Pruefung lassen durch.
+
 Der vom PO getippte `/70-deploy` laeuft nicht ueber das Skill-Tool (der Alias
 bleibt Vollkopie, siehe alias_sync.FULL_COPY_SKILLS) und ist hiervon unberuehrt.
 
@@ -88,20 +92,46 @@ def deploy_autonomous() -> bool:
         return False
 
 
-def main() -> int:
-    tool_name, tool_input = _read_payload()
-    if skill_name(tool_name, tool_input) != DEPLOY_SKILL:
-        return 0
-    if deploy_autonomous():
-        return 0
+PHASE_SKILLS = frozenset({"00-intake", "01-feature", "10-context", "20-analyse",
+                          "30-write-spec", "40-tdd-red", "50-implement", "60-validate",
+                          DEPLOY_SKILL})
+
+
+def handed_over() -> "str | None":
+    """Halt-Meldung, wenn die eigene Pane schon uebergeben hat (#774); sonst None.
+    Jede Ausnahme -> None (fail-open)."""
+    try:
+        import workflow  # noqa: PLC0415
+        if workflow.own_pane_handed_over():
+            return workflow.HANDED_OVER_HALT
+    except BaseException:
+        pass
+    return None
+
+
+def _block(message: str, name: str) -> int:
     try:
         from hook_utils import block  # noqa: PLC0415 - loggt das Gate-Event (#181)
     except Exception:
-        print(BLOCK_MESSAGE, file=sys.stderr)
+        print(message, file=sys.stderr)
         return 2
-    block(BLOCK_MESSAGE, hook="skill_gate", tool="Skill",
-          command_excerpt=DEPLOY_SKILL)
+    block(message, hook="skill_gate", tool="Skill", command_excerpt=name)
     return 2
+
+
+def main() -> int:
+    tool_name, tool_input = _read_payload()
+    name = skill_name(tool_name, tool_input)
+    # #774: eine Sitzung, die uebergeben hat, startet keinen Phasen-Skill mehr.
+    if name in PHASE_SKILLS:
+        halt = handed_over()
+        if halt:
+            return _block(halt, name)
+    if name != DEPLOY_SKILL:
+        return 0
+    if deploy_autonomous():
+        return 0
+    return _block(BLOCK_MESSAGE, DEPLOY_SKILL)
 
 
 if __name__ == "__main__":

@@ -64,7 +64,7 @@ Fallback: bug-intake → `agent-os-openspec:bug-intake`, sonst `Agent(subagent_t
 
 Wenn noch offene Fragen bestehen: Zuerst den User fragen, kein Selbstaufruf (offene Frage = Halt).
 
-**Phasenende:** `$WF chain 30-write-spec` → `CHAIN=call` (`AUTONOMY=auto`): Rufe den Skill `30-write-spec` jetzt sofort selbst auf; `wait`: auf den PO warten; `stop`: Turn mit Übergabe und ❗ Du: `/30-write-spec #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
+**Phasenende:** `$WF chain 30-write-spec` → erste Zeile von `workflow.py chain`: `CHAIN=call`: Rufe den Skill `30-write-spec` jetzt sofort selbst auf; `wait`: PO abwarten; `stop`: Turn mit Übergabe und ❗ Du: `/30-write-spec #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
@@ -76,7 +76,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /20-analyse · agent-os-openspec 4.44.0
+⚙ /20-analyse · agent-os-openspec 4.44.1
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

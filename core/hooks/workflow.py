@@ -6523,8 +6523,9 @@ def cmd_chain(args: list[str]) -> None:
     """`chain <naechster-skill>` (#740): Phasenende in einem Aufruf, Exit immer 0.
 
     Buendelt `autonomy`, `context` und bei `CONTEXT_HANDOFF=on` `handoff --same
-    --start`; gibt deren Zeilen unveraendert aus und davor (vor einem Startauftrag
-    zwischen `PROMPT_BEGIN`/`PROMPT_END`) genau eine Zeile `CHAIN=`:
+    --start`; die Entscheidung steht in der ersten Zeile (`CHAIN=`, #774: `| head -N`
+    schneidet sie nie ab), danach deren Zeilen unveraendert, ein Startauftrag zwischen
+    `PROMPT_BEGIN`/`PROMPT_END` am Ende. Werte von `CHAIN=`:
     `handoff` (frische Sitzung gestartet: STARTED=yes|already, Turn mit ⏳ beenden),
     `stop` (CONTEXT_STOP=on, Modus manual), `call` (AUTONOMY=auto: den Skill
     `<naechster-skill>` sofort selbst aufrufen), sonst `wait` (auf den PO warten).
@@ -6550,7 +6551,7 @@ def cmd_chain(args: list[str]) -> None:
         else:
             chain = "wait"
     try:
-        print("\n".join(lines + [f"CHAIN={chain}"] + prompt))
+        print("\n".join([f"CHAIN={chain}"] + lines + prompt))
     except Exception:
         pass
 
@@ -7180,6 +7181,8 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
     #706-2: der Vermerk traegt die Pane der Aufruferin; `already` nur bei Vermerk aus
     derselben Pane oder Vermerk ohne Pane (Altstand), ohne herdr-Abfrage. Die Pane
     landet zusaetzlich dauerhaft in `handed_over_panes` (Beleg fuer das Aufraeumen, #716).
+    #774: der Vermerk traegt die gestartete Pane als `to`; mit `to` startet nur noch
+    die Pane `to` neu, jede andere (Absenderin, dritte, keine) bekommt `already`.
     """
     from datetime import timezone
     import herdr_bridge
@@ -7187,21 +7190,28 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
     note = data.get("handoff_same")
     pane = _handoff_own_pane()
     if isinstance(note, dict) and note.get("phase") == phase and note.get("next") == nxt:
-        if not note.get("pane") or note.get("pane") == pane:
+        if note.get("to"):
+            # #774: nur die gestartete Nachfolgerin darf erneut uebergeben (#706-2)
+            if not pane or pane != note.get("to"):
+                return "already", ""
+        elif not note.get("pane") or note.get("pane") == pane:
             return "already", ""
     cwd = _worktree_toplevel()
     if cwd is None:
         return "no", "Worktree-Wurzel nicht ermittelbar (git rev-parse --show-toplevel)"
     number = workflow_issue_number(data)
     label = _handoff_label(int(number)) if number else name[:40]
+    info: dict = {}
     ok, reason = herdr_bridge.start_session(prompt, cwd, label, workspace=True,
-                                            model=_session_model(nxt, data))
+                                            model=_session_model(nxt, data), info=info)
     if not ok:
         return "no", reason
     path = _workflow_file(name)
     fresh = _read_workflow(path)
     mark = {"phase": phase, "next": nxt,
             "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    if info.get("pane"):
+        mark["to"] = info["pane"]  # gestartete Nachfolgerin (#774)
     if pane:
         mark["pane"] = pane
         panes = fresh.get("handed_over_panes")
@@ -7223,6 +7233,27 @@ def _handoff_own_pane() -> "str | None":
         return herdr_bridge._pane()
     except Exception:
         return None
+
+
+HANDED_OVER_HALT = (
+    "BLOCKED: Übergabe ist erfolgt: diese Sitzung hat an eine frische Sitzung "
+    "übergeben (#774). Nichts weiter starten, Turn mit ⏳ beenden.")
+
+
+def own_pane_handed_over() -> bool:
+    """True genau dann, wenn die eigene Herdr-Pane in `handed_over_panes` des aktiven
+    Workflows steht (#774: diese Sitzung hat uebergeben). Jede Ausnahme -> False."""
+    try:
+        pane = _handoff_own_pane()
+        if not pane:
+            return False
+        found = read_active_workflow_fast()
+        if not found or not isinstance(found[1], dict):
+            return False
+        panes = found[1].get("handed_over_panes")
+        return isinstance(panes, list) and pane in [p for p in panes if isinstance(p, str)]
+    except BaseException:
+        return False
 
 
 def _cmd_handoff_same(start: bool) -> None:

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.44.1] - 2026-12-07
+
+### Fixed — Übergabe an frische Sitzung: Vorgängerin hält an, kein Doppelstart (#774)
+
+- `workflow.py chain` gibt die Entscheidung `CHAIN=` jetzt als erste Zeile aus; Messzeilen folgen, `PROMPT_BEGIN…PROMPT_END` bleibt am Ende. `… | head -N` schneidet die Entscheidung nicht mehr ab. Befehlstexte 10–50 nennen die erste Zeile.
+- Hat die eigene Herdr-Pane schon übergeben (`handed_over_panes`), sperren `skill_gate.py` die Phasen-Skills (00/01/10–70) und `bash_gate.py` `workflow.py chain`, `handoff … --start` und `phase` mit „Übergabe ist erfolgt … ⏳“. Lesende Befehle bleiben frei; ohne herdr oder bei kaputtem State keine Wirkung (fail-open). Neue Hilfsfunktion `workflow.own_pane_handed_over()`.
+- Der Vermerk `handoff_same` trägt die gestartete Pane als `to`; mit `to` startet nur noch diese Nachfolgerin neu, jede andere Pane bekommt `STARTED=already`. Altvermerke ohne `to` verhalten sich wie bisher.
+- Tests: `tests/test_fix_774_handoff_doppelstart.py`, `tests/test_chain_740.py`.
+
 ## [4.44.0] - 2026-12-06
 
 ### Added — Übergabe über Rechner: Vorgängerin schließt sich selbst (#766)

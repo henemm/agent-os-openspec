@@ -48,7 +48,7 @@ Fallback: bug-intake → `agent-os-openspec:bug-intake`, sonst `Agent(subagent_t
 
 Wenn noch offene Fragen bestehen: Zuerst den User fragen, kein Selbstaufruf (offene Frage = Halt).
 
-**Phasenende:** `python3 .claude/hooks/workflow.py chain 30-write-spec` → `CHAIN=call` (`AUTONOMY=auto`): Rufe den Skill `30-write-spec` jetzt sofort selbst auf; `wait`: auf den PO warten; `stop`: Turn mit Übergabe und ❗ Du: `/30-write-spec #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
+**Phasenende:** `python3 .claude/hooks/workflow.py chain 30-write-spec` → erste Zeile von `workflow.py chain`: `CHAIN=call`: Rufe den Skill `30-write-spec` jetzt sofort selbst auf; `wait`: PO abwarten; `stop`: Turn mit Übergabe und ❗ Du: `/30-write-spec #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
