@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.10] - 2026-12-08
+
+### Changed — Teilagenten starten ohne CLAUDE.md (#831)
+
+- `developer-agent`, `implementation-validator`, `po-briefer`, `docs-updater` tragen `omitClaudeMd: true` im Frontmatter (Quelle `core/agents/`, Generat `.claude/agents/`): Claude Code ≥ 2.1.271 lädt für sie weder Nutzer- noch Projekt-`CLAUDE.md` (Probe: Start mit 2.459 statt 21.418 Tokens); ältere Versionen ignorieren das Feld.
+- `developer-agent`, `implementation-validator`, `docs-updater` bekommen einen Abschnitt „Projektregeln“: zuerst die Projekt-`CLAUDE.md` lesen, nichts auf echten Geräten des Nutzers (nur Simulator), kein Commit/Push. `po-briefer` braucht keinen Lese-Schritt.
+- Test: `tests/test_agents_omit_claude_md_831.py`.
+
 ## [4.48.9] - 2026-12-08
 
 ### Fixed — Zeitgrenzen-Tests wackeln nicht mehr unter Rechnerlast (#816)

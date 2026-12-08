@@ -7,6 +7,7 @@ tools:
   - Glob
   - Grep
   - Write
+omitClaudeMd: true
 ---
 
 # PO-Briefer — Unabhängiges Freigabe-Briefing
