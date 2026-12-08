@@ -2,7 +2,7 @@
 
 **Immer der erste Schritt**, auch für Bugs. Bestimmt den Track.
 
-Hintergrund: `docs/befehle/00-intake.md` im Plugin-Ordner, nur bei Bedarf.
+Hintergrund: `docs/befehle/00-intake.md` im Plugin-Ordner.
 
 ## Scoring
 
@@ -23,7 +23,7 @@ Alle Nein → Fast Track (`feature-fast`, 3→4→6→8), auch groß; ein Ja →
 
 ### 1. Aufgabe verstehen
 
-Aus ARGUMENTS oder letzter User-Nachricht. **Nur-Lese-Recherche (#834):** als `Explore`-Teilagent (mit `model`), nie `general-purpose` (startet mit rund 2,5-fachen Tokens); Ergebnisdatei schreibt der Hauptkontext; nur so viele parallel wie nötig.
+Aus ARGUMENTS oder letzter Nachricht; nur lesen: `Explore` (#834).
 
 ### 1b. Session-Register und Issue-Kurzfassung
 

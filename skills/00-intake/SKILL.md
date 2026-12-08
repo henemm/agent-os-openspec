@@ -7,7 +7,7 @@ disable-model-invocation: false
 
 **Immer der erste Schritt**, auch für Bugs. Bestimmt den Track.
 
-Hintergrund: `docs/befehle/00-intake.md` im Plugin-Ordner, nur bei Bedarf.
+Hintergrund: `docs/befehle/00-intake.md` im Plugin-Ordner.
 
 ## Setup
 
@@ -39,7 +39,7 @@ Alle Nein → Fast Track (`feature-fast`, 3→4→6→8), auch groß; ein Ja →
 
 ### 1. Aufgabe verstehen
 
-Aus ARGUMENTS oder letzter User-Nachricht. **Nur-Lese-Recherche (#834):** als `Explore`-Teilagent (mit `model`), nie `general-purpose` (startet mit rund 2,5-fachen Tokens); Ergebnisdatei schreibt der Hauptkontext; nur so viele parallel wie nötig.
+Aus ARGUMENTS oder letzter Nachricht; nur lesen: `Explore` (#834).
 
 ### 1b. Session-Register und Issue-Kurzfassung
 
@@ -112,7 +112,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /00-intake · agent-os-openspec 4.48.11
+⚙ /00-intake · agent-os-openspec 4.48.12
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

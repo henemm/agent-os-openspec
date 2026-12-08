@@ -30,8 +30,6 @@ Hängende Subagenten: die Sitzung wird automatisch erneut aufgerufen; sonst `Tas
 
 ### Step 2a: Feature-Analyse (3x Explore/Haiku parallel)
 
-**Nur-Lese-Recherche (#834):** als `Explore`-Teilagent (mit `model`), nie `general-purpose` (startet mit rund 2,5-fachen Tokens); Ergebnisdatei schreibt der Hauptkontext; nur so viele parallel wie nötig.
-
 ```
 Agent(subagent_type="Explore", model="haiku", description="Betroffene Dateien", run_in_background=true, prompt="Von [Feature-Bereich] betroffene Dateien: Pfad, MODIFY/CREATE/DELETE, Begruendung.")
 Agent(subagent_type="Explore", model="haiku", description="Bestehende Specs", run_in_background=true, prompt="Specs in docs/specs/ zu [Feature-Bereich], mit Status.")
@@ -78,7 +76,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /20-analyse · agent-os-openspec 4.48.11
+⚙ /20-analyse · agent-os-openspec 4.48.12
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

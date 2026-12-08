@@ -14,8 +14,6 @@ Hängende Subagenten: die Sitzung wird automatisch erneut aufgerufen; sonst `Tas
 
 ### Step 2a: Feature-Analyse (3x Explore/Haiku parallel)
 
-**Nur-Lese-Recherche (#834):** als `Explore`-Teilagent (mit `model`), nie `general-purpose` (startet mit rund 2,5-fachen Tokens); Ergebnisdatei schreibt der Hauptkontext; nur so viele parallel wie nötig.
-
 ```
 Agent(subagent_type="Explore", model="haiku", description="Betroffene Dateien", run_in_background=true, prompt="Von [Feature-Bereich] betroffene Dateien: Pfad, MODIFY/CREATE/DELETE, Begruendung.")
 Agent(subagent_type="Explore", model="haiku", description="Bestehende Specs", run_in_background=true, prompt="Specs in docs/specs/ zu [Feature-Bereich], mit Status.")
