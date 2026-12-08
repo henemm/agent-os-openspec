@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.22] - 2026-12-09
+
+### Changed — Ketten- und Sync-Tests prüfen Schnittstellen statt Wortlaut (#826, Folge aus #817, Epic #734)
+
+- 27 Testfunktionen in fünf Dateien (`test_skill_stop_instruction.py`, `test_skills_sync.py`, `test_repo_own_aliases_147.py`, `test_plugin_refresh_746.py`, `test_cloud_agents_577.py`) prüfen statt Stop-Sätzen, Chaining-Prosa und Überschriften-Ankern die Schnittstellen: Kettenaufruf `workflow.py chain <skill>` steht nach dem Phasenwechsel `workflow.py phase <phase>`, Aufruf-Tokens, Archivpfad, Schalter-Namen, Fallback-Syntax und `sync_skills.check()`.
+- Reine Prosa-Prüfungen sind gestrichen, Begründung je Test in `docs/artifacts/wortlaut-tests-826/streichungen.md`. Die Schlusszeile „⚙ PO-Briefing unabhängig erstellt · agent-os-openspec {version}“ bleibt bewusst wörtlich gesichert, weil sie beim PO ankommt.
+
 ## [4.48.21] - 2026-12-09
 
 ### Changed — Auslieferungs-Tests prüfen Verhalten und Token statt Wortlaut (#824, Folge aus #817, Epic #734)
