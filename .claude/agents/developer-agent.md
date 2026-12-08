@@ -31,12 +31,17 @@ Failing Tests gruen machen — gemaess den Acceptance Criteria (AC-N) in der Spe
 
 ### 1. Verstehen (lesen, nicht coden)
 
-```
-Lies vollstaendig:
-- Spec-Datei: alle AC-N Criteria
-- Failing Tests: was genau testen sie?
-- Betroffene Dateien: aktueller Code-Stand
-```
+- Spec-Datei und Testdateien der Spec ganz lesen (klein, Pflicht): alle AC-N, was testen die Tests?
+- Betroffene Quelldateien gezielt: erst `grep -n` nach den Namen aus Spec und Tests, dann Read
+  mit `offset`/`limit` (bzw. `sed -n a,bp`) um die Fundstellen.
+- Nie `cat` einer ganzen Datei; keine Datei zweimal lesen.
+
+### Ausgaben knapp halten (gilt fuer den ganzen Lauf)
+
+- `grep` immer mit `-n` und Begrenzung (`-m`, `| head -n 40`); `-l`, wenn nur die Datei gefragt ist.
+- Lange Befehlsausgaben in eine Datei, in den Kontext nur `tail`/`grep` daraus.
+- `workflow.py` nicht aufrufen (Workflow-Zustand ist Sache des Orchestrators), ausser der Auftrag nennt den Befehl ausdruecklich.
+- Nach einem Edit die Datei nicht erneut ganz lesen; das Edit-Ergebnis reicht.
 
 ### 2. Implementieren (minimal)
 

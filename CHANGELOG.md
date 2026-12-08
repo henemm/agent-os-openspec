@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.3] - 2026-12-08
+
+### Changed — Entwickler-Agent liest gezielt statt ganzer Dateien (#809, Epic #734)
+
+- Messung Server (181 developer-agent-Läufe seit 01.12.): 24,3 Mio. Zeichen Werkzeug-Ausgaben, davon 62 % Dateien lesen (`sed -n` 5,3 Mio., Read ohne Zeilenbereich 4,6 Mio., `cat` 3,1 Mio., Read mit Bereich 2,1 Mio.); `workflow.py`/`qa_gate` 1,1 Mio. Ursache im Text: Schritt 1 verlangte „Lies vollstaendig“ auch für die betroffenen Quelldateien.
+- `developer-agent` Schritt 1: Spec und Testdateien der Spec ganz lesen; betroffene Quelldateien gezielt (erst `grep -n`, dann Read mit `offset`/`limit` bzw. `sed -n a,bp`), nie `cat` ganzer Dateien, keine Datei zweimal. Neuer Abschnitt „Ausgaben knapp halten“: `grep` mit `-n` und Begrenzung, lange Ausgaben in eine Datei und nur `tail`/`grep` daraus, kein `workflow.py` ohne ausdrücklichen Auftrag, nach einem Edit nicht erneut ganz lesen.
+- Neu: `scripts/tool_output_report.py` misst die Werkzeug-Ausgaben eines Agent-Typs aus den Subagent-Transcripts (`--agent`, `--since`, `--root`, `--top`), gruppiert nach Read ganz/Bereich, Bash-Befehl, `workflow.py`/`qa_gate`, pytest. Grundlage für die Nachmessung an #809.
+- Tests: `tests/test_developer_agent_knapp_809.py`.
+
 ## [4.48.2] - 2026-12-08
 
 ### Fixed — Adversary-Rundenzähler überlebt Übergaben (#794)
