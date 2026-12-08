@@ -175,6 +175,11 @@ except Exception:
     fx = {}
 if args[:3] == ["plugin", "marketplace", "update"]:
     time.sleep(float(fx.get("marketplace_sleep", 0)))
+    release = fx.get("marketplace_release")
+    if release:  # #816: blockiert, bis der Test die Freigabedatei anlegt (max 60 s)
+        end = time.time() + 60
+        while not os.path.exists(release) and time.time() < end:
+            time.sleep(0.05)
     print("Successfully updated marketplace")
     sys.exit(0)
 if args[:2] == ["plugin", "update"]:
@@ -859,21 +864,28 @@ def test_hook_session_start_throttled(tmp_path):
     nicht, nach Ablauf wieder; bei `check_interval_minutes: 0` nie; Exit 0 ohne Ausgabe."""
     w = World(tmp_path / "w")
     _reload_world(w)
-    w.set_claude(version="4.35.0", outcome="up_to_date", marketplace_sleep=3)
+    # #816: Freigabe-Schalter statt Wanduhr. Das Fake-claude blockiert beim
+    # marketplace update, bis der Test die Freigabedatei anlegt; ein wartender
+    # Hook liefe gegen die Testgrenze (TimeoutExpired) und waere rot.
+    release = tmp_path / "marketplace.release"
+    w.set_claude(version="4.35.0", outcome="up_to_date",
+                 marketplace_release=str(release))
 
     def markets():
         return sum(1 for c in w.claude_calls()
                    if c["args"][:3] == ["plugin", "marketplace", "update"])
 
-    t0 = time.time()
-    res = w.hook("SessionStart", OPENSPEC_PLUGIN_REFRESH_NOW=NOW)
-    elapsed = time.time() - t0
-    ok(res)
-    assert res.stdout.strip() == ""
-    assert wait_for(lambda: markets() == 1), "kein losgelöster run gestartet"
-    assert elapsed < 2.5, f"Hook wartet auf den Subprozess ({elapsed:.1f} s)"
+    try:
+        res = w.hook("SessionStart", OPENSPEC_PLUGIN_REFRESH_NOW=NOW, timeout=30)
+        ok(res)
+        assert res.stdout.strip() == ""
+        assert not release.exists() and w.count(["agent", "list"]) == 0, \
+            "Hook kehrte erst nach dem Ende des Laufs zurueck (wartet auf den Subprozess)"
+        assert wait_for(lambda: markets() == 1, timeout=30), "kein losgelöster run gestartet"
+    finally:
+        release.write_text("")
     # Lauf zu Ende kommen lassen (danach ruft er agent list), Sperre frei
-    assert wait_for(lambda: w.count(["agent", "list"]) >= 1, timeout=15)
+    assert wait_for(lambda: w.count(["agent", "list"]) >= 1, timeout=30)
     time.sleep(1.0)
 
     ok(w.hook("SessionStart", OPENSPEC_PLUGIN_REFRESH_NOW=NOW + 600))

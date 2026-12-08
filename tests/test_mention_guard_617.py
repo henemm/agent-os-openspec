@@ -355,20 +355,27 @@ def test_ac7_lesend_hinter_shell_bleibt_frei(tmp_path):
 # --- Laufzeitgrenze ------------------------------------------------------------
 
 def test_laufzeit_150kb_unter_2s_und_ueber_200kb_frei(tmp_path):
-    import time
+    import resource
+
+    def cpu():
+        ru = resource.getrusage(resource.RUSAGE_CHILDREN)
+        return ru.ru_utime + ru.ru_stime
+
     fueller = "wort " * (150 * 1024 // 5)
     cmd = f"gh issue comment 1 --body '{fueller} {AT}henning'"
     # #671: Grundaufwand (Prozessstart, Import) im selben Lauf am selben Hook
     # messen und abziehen; nur der Mehraufwand fuer 150 KB zaehlt gegen 2,0 s.
+    # #816: gemessen wird die CPU-Zeit des Hook-Prozesses (Nutzer + System),
+    # nicht die Wanduhr, damit Rechnerlast die Aussage nicht verfaelscht.
     grund = float("inf")
     for _ in range(2):
-        t0 = time.monotonic()
+        t0 = cpu()
         rk = _bash(tmp_path, f"gh issue comment 1 --body 'kurz {AT}henning'")
-        grund = min(grund, time.monotonic() - t0)
+        grund = min(grund, cpu() - t0)
         assert rk.returncode == 2, rk.stderr
-    t0 = time.monotonic()
+    t0 = cpu()
     r = _bash(tmp_path, cmd)
-    dauer = time.monotonic() - t0
+    dauer = cpu() - t0
     assert r.returncode == 2, r.stderr
     assert dauer - grund < 2.0, (dauer, grund)
     gross = f"gh issue comment 1 --body '{'wort ' * (250 * 1024 // 5)} {AT}henning'"

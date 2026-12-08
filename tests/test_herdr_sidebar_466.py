@@ -57,6 +57,11 @@ if [ -n "$STUB_STDOUT" ]; then
   echo "stub-stderr-noise" >&2
 fi
 if [ -n "$STUB_SLEEP" ]; then sleep "$STUB_SLEEP"; fi
+if [ -n "$STUB_RELEASE" ]; then
+  # #816: blockiert, bis der Test die Freigabedatei anlegt (Obergrenze 60 s)
+  for _ in $(seq 1200); do [ -e "$STUB_RELEASE" ] && break; sleep 0.05; done
+  [ -n "$STUB_DONE" ] && printf 'done\n' >> "$STUB_DONE"
+fi
 exit "${STUB_EXIT:-0}"
 """
 
@@ -421,15 +426,27 @@ def test_kill_switch_disables_reporting(setup):
 def test_hanging_binary_does_not_block(setup):
     proj, log, stub = setup
     wf = _ready_context_wf(proj)
-    start = time.monotonic()
-    res = _workflow(["phase", "phase2_analyse"],
-                    _env(proj, log, stub, active="feat-466-demo", STUB_SLEEP="30"),
-                    proj, timeout=20)
-    elapsed = time.monotonic() - start
-    assert res.returncode == 0, res.stderr
-    assert elapsed < 2.0, f"workflow.py wartete auf das Stub: {elapsed:.2f}s"
+    # #816: Freigabe-Schalter statt Wanduhr. Das Stub blockiert, bis der Test
+    # die Freigabedatei anlegt; ein wartendes workflow.py liefe gegen die
+    # Testgrenze (TimeoutExpired) und waere rot.
+    release = proj.parent / "stub.release"
+    done = proj.parent / "stub.done"
+    try:
+        res = _workflow(["phase", "phase2_analyse"],
+                        _env(proj, log, stub, active="feat-466-demo",
+                             STUB_RELEASE=str(release), STUB_DONE=str(done)),
+                        proj, timeout=30)
+        assert res.returncode == 0, res.stderr
+        assert not release.exists() and not done.exists(), \
+            "workflow.py kehrte erst nach dem Ende des Stubs zurueck"
+    finally:
+        release.write_text("")
     assert json.loads(wf.read_text())["current_phase"] == "phase2_analyse"
-    assert _wait_calls(log, 1), "Stub wurde nie aufgerufen (Bridge nicht verdrahtet)"
+    assert _wait_calls(log, 1, timeout=30), "Stub wurde nie aufgerufen (Bridge nicht verdrahtet)"
+    deadline = time.monotonic() + 30
+    while not done.exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert done.exists(), "Stub lief nach der Freigabe nicht zu Ende (abgeschossen?)"
 
 
 # --- AC-10 ------------------------------------------------------------------

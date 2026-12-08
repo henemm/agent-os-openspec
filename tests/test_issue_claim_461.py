@@ -89,6 +89,8 @@ user.login/author.login).
 Fehlermodi (Zustandsdatei, Schluessel "mode"; ersatzweise $FAKE_GH_MODE):
   "exit1"  -> stderr + Exit 1
   "sleep"  -> schlaeft "sleep_seconds" (Standard 3) und arbeitet dann normal
+  "block"  -> blockiert, bis die Freigabedatei $FAKE_GH_STATE.release existiert
+              (Obergrenze 60 s), und arbeitet dann normal (#816)
   "only_kinds": [...] beschraenkt den Fehlermodus auf Aufrufarten
   (z. B. ["edit_comment"]). Jeder Aufruf wird VOR dem Fehlermodus protokolliert.
 """
@@ -328,6 +330,10 @@ def main():
             sys.exit(1)
         if mode == "sleep":
             time.sleep(float(st0.get("sleep_seconds", 3)))
+        if mode == "block":
+            end = time.monotonic() + 60
+            while not os.path.exists(STATE + ".release") and time.monotonic() < end:
+                time.sleep(0.05)
 
     jq = o["jq"]
     if kind == "list_comments":
@@ -465,7 +471,7 @@ class GhWorld:
         return bindir
 
     def project(self, name: str, label: "str | None" = "iMac", enabled: bool = True,
-                timeout: float = 1) -> Path:
+                timeout: float = 15) -> Path:
         proj = self.root / name
         (proj / ".git").mkdir(parents=True)
         wf = proj / ".claude" / "workflows"
@@ -744,7 +750,11 @@ def test_offline_startet_mit_warnung_pending_und_holt_bei_switch_und_phasenwechs
     ]
     for case, issue, catch_up in cases:
         name = f"feat-{issue}-{case}"
-        proj = world.project(f"proj-{case}", label="iMac", timeout=1)
+        # #816: 1 s nur fuer den Zeitlimit-Start (gegen den 4-s-Stub); sonst die
+        # grosszuegige Grenze, damit ein unter Last langsamer Fake-gh-Start nicht
+        # selbst als Zeitlimit zaehlt.
+        proj = world.project(f"proj-{case}", label="iMac",
+                             timeout=1 if case == "zeitlimit" else 15)
         with_gh = case != "ohne-gh"
         world.update(mode={"exit1": "exit1", "zeitlimit": "sleep"}.get(case),
                      only_kinds=None, sleep_seconds=4)
@@ -761,6 +771,11 @@ def test_offline_startet_mit_warnung_pending_und_holt_bei_switch_und_phasenwechs
             f"[{case}] issue_claim.status != pending: {_wf_state(proj, name).get('issue_claim')}"
         if case == "zeitlimit":
             assert elapsed < 15, f"[{case}] Zeitlimit nicht eingehalten: {elapsed:.1f}s"
+            # #816: Nachholung nicht an der 1-s-Grenze des Startfalls aufhaengen
+            cfg = proj / ".claude" / "config.yaml"
+            cfg.write_text(cfg.read_text().replace("timeout_seconds: 1\n",
+                                                   "timeout_seconds: 15\n"))
+            assert "timeout_seconds: 15" in cfg.read_text()
 
         if catch_up == "switch":
             res2 = world.run(proj, "switch", name)
@@ -880,24 +895,30 @@ def test_freigabe_bei_ship_status_done_skipped_und_abandon_nicht_bei_complete(wo
 def test_phasenwechsel_aktualisiert_per_patch_abgekoppelt(world):
     """AC-10: Phasenwechsel bearbeitet denselben Kommentar (PATCH) und wartet
     nicht auf GitHub."""
-    proj = world.project("proj-phase", label="iMac", timeout=8)
+    proj = world.project("proj-phase", label="iMac")
     claim = _start_registered(world, proj, ALPHA)
     data = _wf_state(proj, ALPHA)
     data["context_file"] = "docs/context/x.md"
     _wf_file(proj, ALPHA).write_text(json.dumps(data))
-    world.update(mode="sleep", only_kinds=["edit_comment"], sleep_seconds=4)
-
-    t0 = time.monotonic()
-    res = world.run(proj, "phase", "phase2_analyse")
-    elapsed = time.monotonic() - t0
-    _ok(res, "Phasenwechsel")
-    assert elapsed < 2.5, f"Phasenwechsel wartet auf GitHub ({elapsed:.1f}s)"
+    # #816: Freigabe-Schalter statt Wanduhr. Das Fake-gh blockiert beim PATCH,
+    # bis der Test die Freigabedatei anlegt; ein wartender Phasenwechsel liefe
+    # gegen die Testgrenze (TimeoutExpired) und waere rot.
+    release = Path(str(world.state_file) + ".release")
+    world.update(mode="block", only_kinds=["edit_comment"])
 
     def patched():
         c = [x for x in world.comments() if x["id"] == claim["id"]]
         return c and re.search(r"(?i)phase2_analyse|analyse", c[0]["body"])
 
-    assert _wait(patched, timeout=10), f"Phase im Kommentar nicht aktualisiert: {world.comments()}"
+    try:
+        res = world.run(proj, "phase", "phase2_analyse", timeout=30)
+        _ok(res, "Phasenwechsel")
+        assert not release.exists() and not patched(), \
+            "Phasenwechsel kehrte erst nach dem PATCH zurueck (wartet auf GitHub)"
+    finally:
+        release.write_text("")
+
+    assert _wait(patched, timeout=30), f"Phase im Kommentar nicht aktualisiert: {world.comments()}"
     edits = [e for e in world.edits() if str(e.get("comment_id")) == str(claim["id"])]
     assert edits and all(e.get("method") in ("PATCH",) for e in edits), \
         f"Aktualisierung nicht per PATCH am selben Kommentar: {world.edits()}"
