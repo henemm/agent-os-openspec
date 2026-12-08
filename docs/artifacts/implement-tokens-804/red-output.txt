@@ -1,0 +1,82 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/804-implement-tokens
+collected 9 items
+
+tests/test_developer_agent_targeted_804.py FFFFFF...                     [100%]
+
+=================================== FAILURES ===================================
+______________ test_developer_agent_names_green_targeted_artifact ______________
+
+    def test_developer_agent_names_green_targeted_artifact():
+        text = DEV_AGENT.read_text()
+>       assert "green-targeted.txt" in text
+E       AssertionError: assert 'green-targeted.txt' in '---\nname: developer-agent\ndescription: Implementiert Code gemaess freigegebener Spec. Schreibt minimalen Code um fa..., `.claude/agents/` sind absolut verboten. Du bist kein Orchestrator. Blocker → im Report melden, nicht selbst lösen\n'
+
+tests/test_developer_agent_targeted_804.py:48: AssertionError
+___________ test_developer_agent_does_not_run_qa_gate_in_code_block ____________
+
+    def test_developer_agent_does_not_run_qa_gate_in_code_block():
+        text = DEV_AGENT.read_text()
+        for block in _code_blocks(text):
+>           assert "qa_gate.py --run" not in block, (
+                "developer-agent.md darf `qa_gate.py --run` nicht als auszufuehrenden Befehl zeigen")
+E           AssertionError: developer-agent.md darf `qa_gate.py --run` nicht als auszufuehrenden Befehl zeigen
+E           assert 'qa_gate.py --run' not in '# Hook-Pfad...e.py --run\n'
+E             
+E             'qa_gate.py --run' is contained here:
+E               on3 ${_H}/qa_gate.py --run
+
+tests/test_developer_agent_targeted_804.py:54: AssertionError
+___________________ test_developer_agent_forbids_qa_gate_run ___________________
+
+    def test_developer_agent_forbids_qa_gate_run():
+        text = DEV_AGENT.read_text()
+        lines = [ln for ln in text.splitlines() if "qa_gate.py --run" in ln]
+        assert lines, "developer-agent.md muss `qa_gate.py --run` ausdruecklich ausschliessen"
+        for ln in lines:
+>           assert BAN_WORDS.search(ln), f"Zeile ohne Verbot: {ln!r}"
+E           AssertionError: Zeile ohne Verbot: 'python3 ${_H}/qa_gate.py --run'
+E           assert None
+E            +  where None = <built-in method search of re.Pattern object at 0x7af4ec9190>('python3 ${_H}/qa_gate.py --run')
+E            +    where <built-in method search of re.Pattern object at 0x7af4ec9190> = re.compile('\\b(nie|niemals|nicht|kein|keine|keinen|verboten|never|not)\\b', re.IGNORECASE).search
+
+tests/test_developer_agent_targeted_804.py:63: AssertionError
+___________________ test_developer_agent_forbids_full_pytest ___________________
+
+    def test_developer_agent_forbids_full_pytest():
+        text = DEV_AGENT.read_text()
+        lines = [ln for ln in text.splitlines() if "pytest tests/" in ln]
+>       assert lines, "developer-agent.md muss `pytest tests/` (volle Suite) ausdruecklich ausschliessen"
+E       AssertionError: developer-agent.md muss `pytest tests/` (volle Suite) ausdruecklich ausschliessen
+E       assert []
+
+tests/test_developer_agent_targeted_804.py:69: AssertionError
+__________________ test_developer_agent_explains_cache_reason __________________
+
+    def test_developer_agent_explains_cache_reason():
+        text = DEV_AGENT.read_text()
+>       assert re.search(r"cache", text, re.IGNORECASE), "Begruendung (Cache-Ablauf) fehlt"
+E       AssertionError: Begruendung (Cache-Ablauf) fehlt
+E       assert None
+E        +  where None = <function search at 0x103823a60>('cache', '---\nname: developer-agent\ndescription: Implementiert Code gemaess freigegebener Spec. Schreibt minimalen Code um fa..., `.claude/agents/` sind absolut verboten. Du bist kein Orchestrator. Blocker → im Report melden, nicht selbst lösen\n', re.IGNORECASE)
+E        +    where <function search at 0x103823a60> = re.search
+E        +    and   re.IGNORECASE = re.IGNORECASE
+
+tests/test_developer_agent_targeted_804.py:76: AssertionError
+________________ test_implement_step4_registers_green_targeted _________________
+
+    def test_implement_step4_registers_green_targeted():
+        step4 = _section(IMPLEMENT_CMD.read_text(), r"^### Step 4\b", r"^###? ")
+>       assert "green-targeted.txt" in step4
+E       assert 'green-targeted.txt' in ': GREEN Artifacts registrieren\n\nDen finalen Lauf liefert `qa_gate.py --run` (#404); Orchestrator registriert:\n`pyt...w.py add-artifact test_output "docs/artifacts/[workflow]/test-run-output.txt" "All tests PASSED" phase6_implement`\n\n'
+
+tests/test_developer_agent_targeted_804.py:83: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_developer_agent_targeted_804.py::test_developer_agent_names_green_targeted_artifact
+FAILED tests/test_developer_agent_targeted_804.py::test_developer_agent_does_not_run_qa_gate_in_code_block
+FAILED tests/test_developer_agent_targeted_804.py::test_developer_agent_forbids_qa_gate_run
+FAILED tests/test_developer_agent_targeted_804.py::test_developer_agent_forbids_full_pytest
+FAILED tests/test_developer_agent_targeted_804.py::test_developer_agent_explains_cache_reason
+FAILED tests/test_developer_agent_targeted_804.py::test_implement_step4_registers_green_targeted
+========================= 6 failed, 3 passed in 0.09s ==========================

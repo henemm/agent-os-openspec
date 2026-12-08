@@ -39,7 +39,7 @@ Agent(subagent_type="Explore", model="haiku", description="Kontext laden", run_i
 ```
 Agent(subagent_type="developer-agent", description="Implementieren", run_in_background=true, prompt="
   Implementiere gemaess Spec [spec_file_path]; Dateien: [affected_files]; Tests: [test_files]; Test-Command:
-  [qa_gate.test_command]. Nur betroffene Tests, Suite einmal je Phase: python3 .claude/hooks/qa_gate.py --run.
+  Runner aus [qa_gate.test_command] + gezielte Dateien (kein tests/, -q) -> green-targeted.txt; Suite einmal je Phase: 8d.
   Report: Dateien, Tests, ACs. NICHT: Features ausserhalb der Spec, Refactoring, mehr als 3 Loesungsversuche.")
 ```
 
@@ -47,8 +47,8 @@ GRUEN → Step 4; ROT → Developer Agent erneut mit Fehlermeldung (max. 3 Versu
 
 ### Step 4: GREEN Artifacts registrieren
 
-Den finalen Lauf liefert `qa_gate.py --run` (#404); Orchestrator registriert:
-`python3 .claude/hooks/workflow.py add-artifact test_output "docs/artifacts/[workflow]/test-run-output.txt" "All tests PASSED" phase6_implement`
+Gezielter Lauf (#804; Suite nur 8d `qa_gate.py --run`); Orchestrator registriert:
+`python3 .claude/hooks/workflow.py add-artifact test_output "docs/artifacts/[workflow]/green-targeted.txt" "PASSED" phase6_implement`
 
 ### Step 6: User-Freigabe der GREEN-Ergebnisse (PFLICHT)
 

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.1] - 2026-12-08
+
+### Changed — Entwickler-Agent ohne volle Testsuite (#804)
+
+- `developer-agent` (Step 3) führt nur noch gezielte Tests aus (Testdateien der Spec und der geänderten Module, ohne `-q`) und schreibt den letzten grünen Lauf nach `docs/artifacts/<workflow>/green-targeted.txt`. Er startet nie die volle Suite (`pytest tests/`, `qa_gate.py --run`) und wartet nie auf Hintergrundläufe: mehr als 5 min Warten lässt seinen Prompt-Cache ablaufen (gemessen: 35 % der Neu-Tokens des Agenten).
+- `/50-implement` Step 3 (Agent-Auftrag) und Step 4: GREEN-Artefakt ist `green-targeted.txt`; die volle Suite läuft genau einmal je Phase durch den Orchestrator in Step 8d (`qa_gate.py --run`, unverändert). Auto-GREEN prüft das gezielte Artefakt wie bisher.
+- Der gezielte Lauf übernimmt aus `qa_gate.test_command` nur den Runner, nicht dessen Pfadargumente (`tests/`) und nicht `-q`/`--no-header`: sonst liefe doch die volle Suite, und eine knappe Ausgabe unter 100 Byte würde Auto-GREEN ablehnen. In den Kontext liest der Agent aus `green-targeted.txt` nur `tail -n 30` (#793).
+- Tests: `tests/test_developer_agent_targeted_804.py`.
+
 ## [4.48.0] - 2026-12-08
 
 ### Changed — Spec-Phase: Strukturprüfung ohne Agent (#803, Epic #734)
