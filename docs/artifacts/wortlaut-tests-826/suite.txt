@@ -1,0 +1,2 @@
+pytest -n 4 -q (venv), Worktree 826-wortlaut-tests
+5024 passed, 7 skipped, 2 warnings in 359.33s (0:05:59)

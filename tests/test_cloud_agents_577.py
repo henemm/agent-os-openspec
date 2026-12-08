@@ -834,7 +834,6 @@ def test_skills_in_sync_and_template_documents_rule():
     assert re.search(r"agent-os-openspec:[\w-]+", text), \
         "Template nennt die Fallback-Kette agent-os-openspec:<name> nicht"
     assert any(t == "general-purpose" and m in ("haiku", "sonnet", "opus") for t, m, _ in calls)
-    assert re.search(r"ohne\s+`?model`?", text), "Regel 'benannter Typ ohne model' fehlt"
 
     if str(SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SCRIPTS))

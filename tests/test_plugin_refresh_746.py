@@ -1259,9 +1259,9 @@ def test_no_changes_to_bridge_and_workflow_and_stdlib_only():
 
 def test_docs_and_config_defaults():
     """AC-25. GIVEN `docs/architektur.md`, `config.yaml`, `config_loader` WHEN gelesen
-    THEN ein Abschnitt nennt die Ausnahme (`/reload-plugins --force`, Schalter) und das
-    Restrisiko „Tippen in derselben Sekunde“; `config.yaml` und `PLUGIN_CONFIG_KEYS`
-    enthalten `plugin_refresh` mit Default an."""
+    THEN der Abschnitt mit der Ausnahme `/reload-plugins --force` nennt die Schalter
+    `plugin_refresh` und `OPENSPEC_PLUGIN_REFRESH`; `config.yaml` und `PLUGIN_CONFIG_KEYS`
+    enthalten `plugin_refresh` mit Default an. #826: nur Schnittstellen-Tokens, keine Prosa."""
     import yaml
 
     text = (REPO / "docs" / "architektur.md").read_text(encoding="utf-8")
@@ -1274,9 +1274,8 @@ def test_docs_and_config_defaults():
     sections.append("\n".join(current))
     hits = [s for s in sections if RELOAD_TEXT in s]
     assert hits, "Ausnahme `/reload-plugins --force` nicht dokumentiert"
-    assert any("Restrisiko" in s and "Sekunde" in s and "plugin_refresh" in s
-               and "OPENSPEC_PLUGIN_REFRESH" in s for s in hits), \
-        "Abschnitt ohne Restrisiko/Sekunde/Schalter"
+    assert any("plugin_refresh" in s and "OPENSPEC_PLUGIN_REFRESH" in s for s in hits), \
+        "Abschnitt ohne Schalter `plugin_refresh`/`OPENSPEC_PLUGIN_REFRESH`"
 
     cfg = yaml.safe_load((REPO / "config.yaml").read_text(encoding="utf-8"))
     section = cfg.get("plugin_refresh")

@@ -1,0 +1,18 @@
+Kopie: /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe826-enedrgdl/repo
+  ersetzt 1x in core/commands/*.md: 'Rufe den Skill `50-implement` jetzt sofort selbst auf' -> 'Starte danach eigenständig `50-implement`'
+  ersetzt 1x in skills/*/SKILL.md: 'Rufe den Skill `50-implement` jetzt sofort selbst auf' -> 'Starte danach eigenständig `50-implement`'
+  ersetzt 0x in .claude/commands/*.md: 'Rufe den Skill `50-implement` jetzt sofort selbst auf' -> 'Starte danach eigenständig `50-implement`'
+  ersetzt 1x in core/commands/*.md: 'Rufe den Skill `60-validate` jetzt sofort selbst auf' -> 'Starte danach eigenständig `60-validate`'
+  ersetzt 1x in skills/*/SKILL.md: 'Rufe den Skill `60-validate` jetzt sofort selbst auf' -> 'Starte danach eigenständig `60-validate`'
+  ersetzt 0x in .claude/commands/*.md: 'Rufe den Skill `60-validate` jetzt sofort selbst auf' -> 'Starte danach eigenständig `60-validate`'
+  ersetzt 12x in core/commands/*.md: 'in 2 Sätzen' -> 'knapp zusammengefasst'
+  ersetzt 1x in core/commands/*.md: 'kein `workflow.py switch`' -> 'ohne den Workflow umzuschalten'
+  ersetzt 12x in skills/*/SKILL.md: 'in 2 Sätzen' -> 'knapp zusammengefasst'
+  ersetzt 1x in skills/*/SKILL.md: 'kein `workflow.py switch`' -> 'ohne den Workflow umzuschalten'
+  ersetzt 4x in .claude/commands/*.md: 'in 2 Sätzen' -> 'knapp zusammengefasst'
+  ersetzt 0x in .claude/commands/*.md: 'kein `workflow.py switch`' -> 'ohne den Workflow umzuschalten'
+  ersetzt 1x in docs/architektur.md: 'Restrisiko „Tippen in derselben Sekunde“' -> 'Offene Lücke beim gleichzeitigen Tippen'
+  ersetzt 2x in docs/architektur.md: 'Sekunde' -> 'Moment'
+  ersetzt 1x in templates/agent_orchestration.md: 'Benannter Typ ohne `model`' -> 'Benannter Typ, Modell kommt aus dem Frontmatter'
+  41 passed in 4.12s
+ERGEBNIS Umformulierungsprobe: GRUEN (rc=0)
