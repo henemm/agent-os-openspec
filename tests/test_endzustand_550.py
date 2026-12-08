@@ -309,6 +309,7 @@ def test_rule_text_has_three_forms():
 
 # --- AC-8 -------------------------------------------------------------------
 
+# Wortlaut bewusst festgeschrieben (#817): "Offen beim PO" ist eine vom PO ausdruecklich verbotene Vorlage (#799)
 def test_commands_call_endstate():
     for name in ("60-validate.md", "70-deploy.md"):
         text = (COMMANDS_DIR / name).read_text(encoding="utf-8")

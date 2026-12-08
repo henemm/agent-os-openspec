@@ -77,6 +77,7 @@ def test_green_briefing_without_question_passes_gate():
     assert workflow.parse_ampel(briefing) == "green"
 
 
+# Wortlaut bewusst festgeschrieben (#817): Freigabe-Regel kommt beim PO an; per Auswahldialog sieht der phase_listener die Freigabe nicht
 def test_write_spec_forbids_dialog_approval():
     for path in (WRITE_SPEC, WRITE_SPEC_SKILL):
         text = _read(path)

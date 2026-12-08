@@ -38,7 +38,7 @@ from test_ship_default_branch_528 import (  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SYNC = REPO_ROOT / "scripts" / "sync_skills.py"
-CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
 ON = "AUTO_SHIP=on"
 OFF = "AUTO_SHIP=off"
@@ -316,8 +316,5 @@ def test_skills_in_sync():
 # --- AC-9: CHANGELOG ------------------------------------------------------------
 
 def test_changelog_mentions_530():
-    """AC-9 (release-fest): CHANGELOG.md nennt #530 ab der Zeile `## [Unreleased]`."""
-    text = CHANGELOG.read_text(encoding="utf-8")
-    start = text.index("## [Unreleased]")
-    found = "#530" in text[start:]
-    assert found, "Kein #530-Eintrag ab [Unreleased] im CHANGELOG"
+    """AC-9: CHANGELOG.md nennt #530 (release-fest, ohne Anker; #817)."""
+    assert_changelog_mentions(530)

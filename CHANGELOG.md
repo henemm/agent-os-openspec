@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.8] - 2026-12-08
+
+### Changed — Tests prüfen Verhalten statt CHANGELOG-Abschnitten und Versionsnummern (#817, Epic #734)
+
+- Tests, die einen festen CHANGELOG-Versionsabschnitt, den `[Unreleased]`-Anker, `### Added` oder den Zeilenanfang `- **#NNN` verlangten, prüfen jetzt über den gemeinsamen Helfer `tests/_changelog.py` nur noch, dass ihr Issue im CHANGELOG steht (mit tragenden Stichwörtern im selben Eintrag); Versions-Untergrenzen und kopierte `**Version**:`-Prüfungen in Einzeltests entfallen, neu ist zentral in `tests/test_readme_version_195.py`: oberster CHANGELOG-Abschnitt == plugin.json-Version. Die config.yaml-Prüfung aus #739 vergleicht nur noch die betroffenen Schlüssel statt eines Hashes der ganzen Datei; bewusst behaltener Wortlaut trägt den Kommentar `# Wortlaut bewusst festgeschrieben (#817)`. Bestandsliste: `docs/tests/wortlaut-inventar-817.md`.
+
 ## [4.48.7] - 2026-12-08
 
 ### Fixed — Plan-Pane-Tests wackeln nicht mehr unter Last (#818)

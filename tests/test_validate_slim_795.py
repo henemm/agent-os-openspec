@@ -8,7 +8,6 @@ Teil 2/3 (AC-2 bis AC-5): Text-Tests auf Befehl, Hintergrund-Doku, Skill-Generat
 und Version.
 """
 
-import json
 import re
 import subprocess
 import sys
@@ -19,6 +18,7 @@ from test_qa_run_require_404 import (  # noqa: E402  (tests/ liegt auf sys.path)
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 COMMAND = REPO_ROOT / "core" / "commands" / "60-validate.md"
 BACKGROUND = REPO_ROOT / "docs" / "befehle" / "60-validate.md"
 SKILL = REPO_ROOT / "skills" / "60-validate" / "SKILL.md"
@@ -160,10 +160,6 @@ def test_skill_matches_generator():
 
 
 def test_changelog_names_795():
-    assert "#795" in (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-
-
-def test_version_is_minor_bump():
-    version = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
-    major, minor, patch = (int(x) for x in version.split("."))
-    assert major == 4 and minor >= 47, version
+    # #817: die Minor-Untergrenze (test_version_is_minor_bump) entfaellt;
+    # Versionen prueft zentral tests/test_readme_version_195.py.
+    assert_changelog_mentions(795)

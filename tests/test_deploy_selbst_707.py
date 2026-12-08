@@ -457,6 +457,7 @@ def test_skill_gate_uses_deploy_autonomous(tmp_path, monkeypatch):
 
 # --- AC-7 -------------------------------------------------------------------
 
+# Wortlaut bewusst festgeschrieben (#817): geprueft werden Marker des Deploy-Schritts, die Code und PO-Ausgabe tragen
 def test_70_deploy_step0_text():
     for path in (COMMANDS_DIR / "70-deploy.md", SKILLS_DIR / "70-deploy" / "SKILL.md"):
         text = path.read_text(encoding="utf-8")

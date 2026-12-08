@@ -1,0 +1,123 @@
+.FFF...............                                                      [100%]
+==================================== ERRORS ====================================
+_____________ ERROR collecting tests/test_changelog_helper_817.py ______________
+ImportError while importing test module '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/817-tests-verhalten/tests/test_changelog_helper_817.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_changelog_helper_817.py:23: in <module>
+    import _changelog  # noqa: E402  (existiert erst nach /50-implement -> RED)
+    ^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named '_changelog'
+=================================== FAILURES ===================================
+________________ test_ac1_no_changelog_anchor_patterns_in_tests ________________
+tests/test_wortlaut_proben_817.py:149: in test_ac1_no_changelog_anchor_patterns_in_tests
+    assert not hits, "Anker-/Abschnittspruefungen im CHANGELOG:\n" + "\n".join(hits)
+E   AssertionError: Anker-/Abschnittspruefungen im CHANGELOG:
+E     test_always_allowed_worktree_409.py:396 [- **#NNN-Zeilenanfang] start = next((i for i, l in enumerate(lines) if l.startswith("- **#409")), None)
+E     test_auto_green_worktree_509.py:370 [[Unreleased]-Anker] start = text.index("## [Unreleased]")
+E     test_auto_ship_525.py:371 [[Unreleased]-Anker] start = text.index("## [Unreleased]")
+E     test_cloud_agents_577.py:823 [[Unreleased]-Anker] start = changelog.index("## [Unreleased]")
+E     test_cloud_gates_522.py:964 [[Unreleased]-Anker] start = changelog.index("## [Unreleased]")
+E     test_cloud_hooks_520.py:208 [[Unreleased]-Anker] idx = text.index("## [Unreleased]")
+E     test_default_branch_fallback_530.py:321 [[Unreleased]-Anker] start = text.index("## [Unreleased]")
+E     test_handoff_workspace_743.py:684 [fester Versionsabschnitt] assert "## [4.35.0]" in changelog, "CHANGELOG-Eintrag 4.35.0 fehlt"
+E     test_hook_budget_740.py:151 [_changelog_section(...)] def _changelog_section(version: str) -> str:
+E     test_hook_budget_740.py:189 [_changelog_section(...)] section = _changelog_section("4.38.0")
+E     test_naechster_vorschlag_589.py:793 [### Added-Unterabschnitt] # Release-stabil: "### Added" aus JEDEM Abschnitt ([Unreleased] und alle
+E     test_naechster_vorschlag_589.py:796 [[Unreleased]-Anker] kopf = changelog.split("## [Unreleased]", 1)[1]
+E     test_naechster_vorschlag_589.py:797 [### Added-Unterabschnitt] added = "\n".join(_section(teil, "### Added") for teil in kopf.split("\n## ["))
+E     test_rueckbau_autoclear_663.py:550 [_changelog_section(...)] def _changelog_section(version: str) -> str:
+E     test_rueckbau_autoclear_663.py:582 [_changelog_section(...)] section = _changelog_section(VERSION)
+E     test_session_model_759.py:259 [fester Versionsabschnitt] assert "## [4.40.0]" in (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_ship_default_branch_528.py:391 [[Unreleased]-Anker] start = text.index("## [Unreleased]")
+E     test_spec_content_gate_521.py:550 [[Unreleased]-Anker] start = text.index("## [Unreleased]")
+E     test_spur_591.py:676 [### Added-Unterabschnitt] # Release-stabil: "### Added" aus JEDEM Abschnitt ([Unreleased] und alle
+E     test_spur_591.py:679 [[Unreleased]-Anker] kopf = changelog.split("## [Unreleased]", 1)[1]
+E     test_spur_591.py:680 [### Added-Unterabschnitt] added = "\n".join(_section(teil, "### Added") for teil in kopf.split("\n## ["))
+E     test_state_files_source_422.py:906 [- **#NNN-Zeilenanfang] start = next((i for i, l in enumerate(lines) if l.startswith("- **#422")), None)
+E     test_state_followups_425.py:422 [- **#NNN-Zeilenanfang] start = next((i for i, l in enumerate(lines) if l.startswith("- **#425")), None)
+E     test_tdd_enforcement_tap_yaml_508.py:265 [[Unreleased]-Anker] start = text.index("## [Unreleased]")
+E     test_token_analyse_535.py:370 [### Added-Unterabschnitt] # Release-stabil: "### Added" aus JEDEM Abschnitt ([Unreleased] und alle
+E     test_token_analyse_535.py:374 [### Added-Unterabschnitt] added = re.findall(r"^### Added[^\n]*\n(.*?)(?=^##+ |\Z)", text, re.S | re.M)
+E     test_token_report.py:528 [fester Versionsabschnitt] assert "## [4.34.0]" in changelog and "#738" in changelog
+E   assert not ['test_always_allowed_worktree_409.py:396 [- **#NNN-Zeilenanfang] start = next((i for i, l in enumerate(lines) if l.st...index("## [Unreleased]")', 'test_cloud_hooks_520.py:208 [[Unreleased]-Anker] idx = text.index("## [Unreleased]")', ...]
+__________________ test_ac2_no_version_floor_in_single_tests ___________________
+tests/test_wortlaut_proben_817.py:158: in test_ac2_no_version_floor_in_single_tests
+    assert not hits, "Versions-Untergrenzen/Versionszeilen in Einzeltests:\n" + "\n".join(hits)
+E   AssertionError: Versions-Untergrenzen/Versionszeilen in Einzeltests:
+E     test_allowlist_haertung_437.py:174 [Untergrenze (x, y, z)] assert tuple(int(x) for x in version.split(".")) >= (4, 32, 5), version
+E     test_bash_gate_whitelist_unzerlegbar_711.py:211 [Untergrenze (x, y, z)] assert version and tuple(map(int, version.split("."))) >= (4, 29, 1), version
+E     test_bash_gate_whitelist_unzerlegbar_711.py:212 [**Version**:-Zeile] assert "**Version**: " + version in (REPO_ROOT / "CLAUDE.md").read_text()
+E     test_ci_nachweis_444.py:978 [Untergrenze (x, y, z)] assert as_tuple(plugin.get("version")) >= (4, 33, 0), plugin.get("version")
+E     test_commands_slim_740.py:42 [VERSION-Konstante] VERSION = "4.38.0"
+E     test_commands_slim_740.py:198 [**Version**:-Zeile] assert f"**Version**: {current}" in claude_md.splitlines(), \
+E     test_feat_696_handoff_same.py:591 [Untergrenze (x, y, z)] assert version and tuple(map(int, version.split("."))) >= (4, 28, 0), version
+E     test_feat_739_uebergabe_datei.py:847 [Untergrenze (x, y, z)] assert tuple(int(x) for x in version.split(".")) >= (4, 37, 0), version
+E     test_feat_739_uebergabe_datei.py:850 [**Version**:-Zeile] assert f"**Version**: {version}" in text, name
+E     test_fix_700_handoff_same_reset.py:166 [Untergrenze (x, y, z)] assert version and tuple(map(int, version.split("."))) >= (4, 28, 1), version
+E     test_fix_700_handoff_same_reset.py:168 [**Version**:-Zeile] assert "**Version**: " + version in claude_md, "CLAUDE.md-Versionszeile weicht von plugin.json ab"
+E     test_fix_756_kette.py:793 [**Version**:-Zeile] assert "**Version**: " + version in claude_md, \
+E     test_fix_774_handoff_doppelstart.py:327 [VERSION-Konstante] VERSION = "4.44.1"
+E     test_fix_774_handoff_doppelstart.py:352 [Untergrenze (x, y, z)] assert tuple(map(int, version.split("."))) >= (4, 44, 1), version
+E     test_fix_774_handoff_doppelstart.py:354 [**Version**:-Zeile] assert f"**Version**: {version}" in claude_md, "CLAUDE.md-Versionszeile"
+E     test_handoff_self_766.py:617 [Untergrenze (x, y, z)] assert tuple(map(int, version.split("."))) >= (4, 44, 0), version
+E     test_handoff_self_766.py:619 [**Version**:-Zeile] assert f"**Version**: {version}" in claude_md
+E     test_handoff_workspace_743.py:680 [Untergrenze (x, y, z)] assert as_tuple(plugin.get("version", "0")) >= (4, 35, 0), plugin.get("version")
+E     test_handoff_workspace_743.py:682 [**Version**:-Zeile] assert f"**Version**: {plugin['version']}" in claude_md, "CLAUDE.md-Versionszeile"
+E     test_kurztitel_593.py:24 [VERSION-Konstante] VERSION = "4.32.4"
+E     test_kurztitel_593.py:146 [**Version**:-Zeile] assert f"**Version**: {current}" in (REPO_ROOT / "CLAUDE.md").read_text()
+E     test_rueckbau_autoclear_663.py:544 [VERSION-Konstante] VERSION = "4.24.0"
+E     test_rueckbau_autoclear_663.py:570 [**Version**:-Zeile] assert f"**Version**: {current}" in claude, "CLAUDE.md nennt nicht die neue Version"
+E     test_session_model_759.py:257 [Untergrenze (x, y, z)] assert tuple(int(x) for x in ver.split(".")) >= (4, 40, 0)
+E     test_session_model_759.py:258 [**Version**:-Zeile] assert f"**Version**: {ver}" in (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+E     test_token_report.py:523 [Untergrenze (x, y, z)] assert as_tuple(plugin["version"]) >= (4, 34, 0), plugin["version"]
+E     test_validate_slim_795.py:169 [minor >=] assert major == 4 and minor >= 47, version
+E     test_worktree_boundary_516.py:471 [Untergrenze (x, y, z)] assert version and tuple(map(int, version.split("."))) >= (4, 31, 1), version
+E   assert not ['test_allowlist_haertung_437.py:174 [Untergrenze (x, y, z)] assert tuple(int(x) for x in version.split(".")) >= (4, 3...est_commands_slim_740.py:198 [**Version**:-Zeile] assert f"**Version**: {current}" in claude_md.splitlines(), \\', ...]
+_________________ test_a_files_read_changelog_only_via_helper __________________
+tests/test_wortlaut_proben_817.py:167: in test_a_files_read_changelog_only_via_helper
+    assert not hits, "\n".join(hits)
+E   AssertionError: test_adversary_coverage_gate_259.py:918 [liest CHANGELOG.md direkt] sections = re.split(r"(?m)^## \[", (REPO_ROOT / "CHANGELOG.md").read_text())
+E     test_allowlist_haertung_437.py:169 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
+E     test_always_allowed_worktree_409.py:415 [liest CHANGELOG.md direkt] entry = _changelog_entry_409((REPO_ROOT / "CHANGELOG.md").read_text())
+E     test_auto_green_worktree_509.py:27 [liest CHANGELOG.md direkt] CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+E     test_auto_ship_525.py:27 [liest CHANGELOG.md direkt] CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+E     test_bash_gate_whitelist_unzerlegbar_711.py:213 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
+E     test_bug_typ_entfernt_333.py:293 [liest CHANGELOG.md direkt] text = (REPO_ROOT / "CHANGELOG.md").read_text()
+E     test_cloud_agents_577.py:821 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_cloud_gates_522.py:962 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_cloud_hooks_520.py:207 [liest CHANGELOG.md direkt] text = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_commands_slim_740.py:200 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_default_branch_fallback_530.py:41 [liest CHANGELOG.md direkt] CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+E     test_feat_696_handoff_same.py:583 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_feat_739_uebergabe_datei.py:851 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_fix_700_handoff_same_reset.py:158 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_fix_756_kette.py:778 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_fix_774_handoff_doppelstart.py:355 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_handoff_self_766.py:620 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_handoff_workspace_743.py:683 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_hook_budget_740.py:152 [liest CHANGELOG.md direkt] text = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_kurztitel_593.py:147 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
+E     test_naechster_vorschlag_589.py:792 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_rueckbau_autoclear_663.py:551 [liest CHANGELOG.md direkt] text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_session_model_759.py:259 [liest CHANGELOG.md direkt] assert "## [4.40.0]" in (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_ship_default_branch_528.py:28 [liest CHANGELOG.md direkt] CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+E     test_spec_content_gate_521.py:35 [liest CHANGELOG.md direkt] CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+E     test_spur_591.py:675 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_state_files_source_422.py:917 [liest CHANGELOG.md direkt] block = _changelog_entry_422((REPO_ROOT / "CHANGELOG.md").read_text())
+E     test_state_followups_425.py:421 [liest CHANGELOG.md direkt] lines = (REPO_ROOT / "CHANGELOG.md").read_text().splitlines()
+E     test_tdd_enforcement_tap_yaml_508.py:21 [liest CHANGELOG.md direkt] CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+E     test_token_analyse_535.py:369 [liest CHANGELOG.md direkt] text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_token_report.py:527 [liest CHANGELOG.md direkt] changelog = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_validate_slim_795.py:163 [liest CHANGELOG.md direkt] assert "#795" in (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+E     test_worktree_boundary_516.py:34 [liest CHANGELOG.md direkt] CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+E   assert not ['test_adversary_coverage_gate_259.py:918 [liest CHANGELOG.md direkt] sections = re.split(r"(?m)^## \\[", (REPO_ROOT /...hitelist_unzerlegbar_711.py:213 [liest CHANGELOG.md direkt] changelog = (REPO_ROOT / "CHANGELOG.md").read_text()', ...]
+=========================== short test summary info ============================
+FAILED tests/test_wortlaut_proben_817.py::test_ac1_no_changelog_anchor_patterns_in_tests
+FAILED tests/test_wortlaut_proben_817.py::test_ac2_no_version_floor_in_single_tests
+FAILED tests/test_wortlaut_proben_817.py::test_a_files_read_changelog_only_via_helper
+ERROR tests/test_changelog_helper_817.py
+3 failed, 16 passed, 1 error in 68.43s (0:01:08)

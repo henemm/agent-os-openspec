@@ -32,6 +32,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 SCRIPTS = REPO_ROOT / "scripts"
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 BOOT_SRC = REPO_ROOT / "core" / "cloud_bootstrap.py"
@@ -959,11 +960,7 @@ def test_readme_and_changelog_document_cloud_gates():
             assert not re.search(r"follow-up|yet|offen|open|folge", line, re.I), \
                 f"README verweist noch auf #522 als offen: {line.strip()[:120]!r}"
 
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    # Ab [Unreleased] abwaerts: nach einem Release steht der Eintrag im Versionsabschnitt.
-    start = changelog.index("## [Unreleased]")
-    assert any("#522" in line and ("--cloud-gates" in line or "cloud_bootstrap" in line)
-               for line in changelog[start:].splitlines()), "CHANGELOG ohne Eintrag zu #522"
+    assert_changelog_mentions(522, "--cloud-gates")
 
 
 # ------------------------------------------------------------------ AC-18 bis AC-20

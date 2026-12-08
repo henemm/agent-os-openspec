@@ -72,6 +72,7 @@ class TestReadmeVersionCheck:
 
 
 class TestRepositoryState:
+    # Wortlaut bewusst festgeschrieben (#817): **Version**:-Zeile ist die zentrale Konsistenzpruefung, von release_check gelesen
     def test_readme_matches_plugin_manifest(self):
         """Der eigentliche Befund aus #195."""
         manifest = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
@@ -80,6 +81,7 @@ class TestRepositoryState:
             f"README nennt {found!r}, ausgeliefert wird {manifest['version']!r}"
         )
 
+    # Wortlaut bewusst festgeschrieben (#817): **Version**:-Zeile ist die zentrale Konsistenzpruefung, von release_check gelesen
     def test_claude_md_matches_plugin_manifest(self):
         """AC-10 (fix-147-validierung-abstufen): CLAUDE.md Z. 5 deckt bisher kein
         Test ab — anders als README.md gibt es dafuer keinen `release_check.py`-
@@ -135,3 +137,24 @@ class TestClaudeMdVersion279:
         ok, detail = release_check.check_claude_md_version(
             version, release_check.CLAUDE_MD.read_text())
         assert ok, detail
+
+
+class TestChangelogTopMatchesPlugin817:
+    """#817 AC-3: zentrale Pruefung oberster CHANGELOG-Abschnitt == plugin.json.
+
+    Ersetzt die in Einzeltests kopierten Versions-Untergrenzen und Abschnitts-
+    pruefungen (`## [4.x.y]` in CHANGELOG). Uebersprungen, solange der oberste
+    Eintrag ein gefuellter `[Unreleased]`-Block ist (Arbeitsstand vor dem
+    Release-Schnitt; dann liefert latest_changelog_version None)."""
+
+    def test_top_changelog_version_equals_plugin_version(self):
+        import pytest
+
+        manifest = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
+        top = release_check.latest_changelog_version(
+            (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
+        if top is None or top.lower() == "unreleased":
+            pytest.skip("oberster CHANGELOG-Eintrag ist ein offener [Unreleased]-Block")
+        assert top == manifest["version"], (
+            f"oberster CHANGELOG-Abschnitt {top!r}, plugin.json {manifest['version']!r}"
+        )

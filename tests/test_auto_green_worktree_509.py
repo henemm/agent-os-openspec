@@ -24,7 +24,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
 WF = "fix-509-demo"
 WF_CREATED = "2026-11-04T10:00:00.000000"
@@ -364,8 +364,5 @@ def test_green_artifact_file_uses_worktree_first_root(tmp_path, monkeypatch):
 # --- AC-12 ------------------------------------------------------------------
 
 def test_changelog_mentions_509():
-    """AC-12 (release-fest): CHANGELOG.md nennt #509 ab der Zeile `## [Unreleased]`,
-    also unter [Unreleased] oder in irgendeinem Versionsabschnitt danach."""
-    text = CHANGELOG.read_text()
-    start = text.index("## [Unreleased]")
-    assert "#509" in text[start:], "Kein #509-Eintrag ab [Unreleased] im CHANGELOG"
+    """AC-12: CHANGELOG.md nennt #509 (release-fest, ohne Anker; #817)."""
+    assert_changelog_mentions(509)

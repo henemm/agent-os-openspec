@@ -23,7 +23,6 @@ Tabs, Arbeitsbereichen), das jeden Aufruf protokolliert. Hooks laufen als Subpro
 
 import json
 import os
-import re
 import subprocess
 import sys
 from datetime import datetime
@@ -33,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
     PANE, REPO_ROOT, WF, _calls, _env, _kv, _of, _parse, _project,
 )
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 BASH_GATE = HOOKS_DIR / "bash_gate.py"
@@ -767,28 +767,8 @@ def test_chain_two_handoffs_then_next_issue_starts(tmp_path):
 
 # --- AC-13 ------------------------------------------------------------------
 
-def _ver(text: str) -> tuple:
-    return tuple(int(x) for x in text.split("."))
-
-
-def test_changelog_and_version_consistent():
-    """AC-13: genau ein CHANGELOG-Versionsabschnitt mit #756, und zwar eine Patch-Version
-    (x.y.z mit z >= 1, ohne feste Nummer: der Hauptstand kann vorher weiterziehen);
-    plugin.json nennt dieselbe oder eine spaetere Version, nicht 4.37.0, gleich CLAUDE.md."""
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    sections = re.findall(r"^## \[(\d+\.\d+\.\d+)\][^\n]*\n(.*?)(?=^## \[|\Z)", changelog,
-                          re.M | re.S)
-    with_756 = [v for v, body in sections if "#756" in body]
-    assert len(with_756) == 1, ("genau ein Versionsabschnitt mit #756 erwartet", with_756)
-    fix_version = with_756[0]
-    assert _ver(fix_version)[2] >= 1, ("keine Patch-Version", fix_version)
-
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    version = plugin.get("version")
-    assert version and version != "4.37.0", version
-    assert _ver(version) >= _ver(fix_version), (version, fix_version)
-    if _ver(version) == _ver(fix_version):
-        assert version == fix_version
-    claude_md = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "**Version**: " + version in claude_md, \
-        "CLAUDE.md-Versionszeile weicht von plugin.json ab"
+def test_changelog_mentions_756():
+    """AC-13: CHANGELOG nennt #756 (#817: ohne Versionsabschnitt; ein spaeterer
+    Verweis auf #756 bricht den Test nicht mehr; Versionen prueft zentral
+    tests/test_readme_version_195.py)."""
+    assert_changelog_mentions(756)

@@ -45,6 +45,7 @@ def _read(name: str) -> str:
     return (COMMANDS_DIR / name).read_text(encoding="utf-8")
 
 
+# Wortlaut bewusst festgeschrieben (#817): Regressionssperre gegen Rueckkehr genau dieses Geruests (Ausgabeblock beim PO)
 @pytest.mark.parametrize("name", list(FOLLOW_COMMAND) + ["60-validate.md"])
 def test_no_checkpoint_scaffold(name):
     text = _read(name)

@@ -16,7 +16,6 @@ Spec: docs/specs/feat-740-texte-kuerzen.md (Epic #734 Abschnitt B, „Flow vor A
 
 from __future__ import annotations
 
-import json
 import re
 import subprocess
 import sys
@@ -26,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _befehl_doku import befehl, doku, enthaelt  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 COMMANDS = REPO_ROOT / "core" / "commands"
 SKILLS = REPO_ROOT / "skills"
 DOCS = REPO_ROOT / "docs" / "befehle"
@@ -39,7 +39,6 @@ BUDGETS = {
     "80-workflow": 3800, "70-deploy": 3200, "90-retro": 1700, "01-feature": 1500,
     "81-add-artifact": 1300, "82-test": 1300, "83-user-story": 1300, "99-reset": 1200,
 }
-VERSION = "4.38.0"
 
 # Phasen-Befehle mit entfallendem Gerüst -> nächster Skill der Kette
 PHASE_CHAIN = {
@@ -187,16 +186,7 @@ def test_skills_and_aliases_in_sync():
 
 # --- AC-16 ------------------------------------------------------------------
 
-def test_version_4_38_0():
-    # Seit #742 prueft dieser Test nur noch die Untergrenze 4.38.0 (Name bleibt):
-    # spaetere Versionen duerfen folgen (Muster test_kurztitel_593: >= statt ==).
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    current = plugin.get("version") or ""
-    as_tuple = lambda v: tuple(int(x) for x in v.split("."))  # noqa: E731
-    assert as_tuple(current) >= as_tuple(VERSION), current
-    claude_md = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert f"**Version**: {current}" in claude_md.splitlines(), \
-        f"CLAUDE.md: Zeile `**Version**: {current}` fehlt"
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert re.search(rf"^## \[{re.escape(VERSION)}\]", changelog, re.MULTILINE), \
-        f"CHANGELOG.md: Abschnitt [{VERSION}] fehlt"
+def test_changelog_mentions_740():
+    """AC-16: CHANGELOG nennt #740 (#817: Versionsgleichheit prueft zentral
+    tests/test_readme_version_195.py)."""
+    assert_changelog_mentions(740)

@@ -24,7 +24,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW_PY = REPO_ROOT / "core" / "hooks" / "workflow.py"
 SYNC = REPO_ROOT / "scripts" / "sync_skills.py"
-CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 COMMAND = REPO_ROOT / "core" / "commands" / "60-validate.md"
 SKILL = REPO_ROOT / "skills" / "60-validate" / "SKILL.md"
 # #740 Regel (b): der Abschnitt ist wörtlich nach docs/befehle/60-validate.md umgezogen;
@@ -269,6 +269,7 @@ class TestCommandText:
                       for m in _missing(joined, chain)]
         _fail("AC-8", wrong)
 
+    # Wortlaut bewusst festgeschrieben (#817): Sicherheitsregel nie --force / rote CI nie ueberbruecken, wirkt direkt auf Claudes Handeln
     def test_protection_rules_no_force_and_no_ci_fallback(self):
         """AC-9: Schutzregeln nie umgehen, nie --force; ohne CI-Checks gilt die lokale Testsuite."""
         rules = {
@@ -341,6 +342,7 @@ class TestCommandText:
                 wrong.append(f"  {path.name}: der Git-Policy-Text ist nicht an {OFF!r} gebunden")
         _fail("AC-11", wrong)
 
+    # Wortlaut bewusst festgeschrieben (#817): Sicherheitsregel kein /70-deploy aus dem Auto-Modus (deploy.autonomous getrennt)
     def test_deploy_stays_separate(self):
         """AC-12: der Auto-Modus deployt nie; deploy.autonomous bleibt eigene, getrennte Entscheidung."""
         rules = {
@@ -366,7 +368,5 @@ def test_skills_in_sync():
 # --- AC-14: CHANGELOG ----------------------------------------------------------
 
 def test_changelog_mentions_525():
-    """AC-14 (release-fest): CHANGELOG.md nennt #525 ab der Zeile `## [Unreleased]`."""
-    text = CHANGELOG.read_text(encoding="utf-8")
-    start = text.index("## [Unreleased]")
-    assert "#525" in text[start:], "Kein #525-Eintrag ab [Unreleased] im CHANGELOG"
+    """AC-14: CHANGELOG.md nennt #525 (release-fest, ohne Anker; #817)."""
+    assert_changelog_mentions(525)

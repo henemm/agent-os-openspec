@@ -19,6 +19,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 sys.path.insert(0, str(HOOKS_DIR))
 
@@ -162,13 +163,7 @@ def test_changelog_und_version_437():
     """AC-7.
     GIVEN die Auslieferung
     WHEN CHANGELOG und Plugin-Version geprueft werden
-    THEN der CHANGELOG-Abschnitt 4.32.5 nennt #437 und plugin.json steht auf
-    mindestens 4.32.5 (spaetere Versionen erlaubt).
+    THEN nennt der CHANGELOG #437 (#817: ohne Versionsabschnitt; die Version
+    prueft zentral tests/test_readme_version_195.py).
     """
-    import re
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
-    m = re.search(r"^## \[?4\.32\.5\]?.*?(?=^## |\Z)", changelog, re.M | re.S)
-    assert m, "kein 4.32.5-Abschnitt im CHANGELOG"
-    assert "#437" in m.group(0), m.group(0)
-    version = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
-    assert tuple(int(x) for x in version.split(".")) >= (4, 32, 5), version
+    assert_changelog_mentions(437)

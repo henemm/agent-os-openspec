@@ -37,6 +37,7 @@ def test_no_bug_type_and_two_start_blocks():  # AC-3
     assert sorted(types) == ["direct", "feature", "feature-fast"]  # seit #781 drei Typen
 
 
+# Wortlaut bewusst festgeschrieben (#817): Workflow-Flags werden vom Code gelesen; /00-bug darf beim PO nie wieder auftauchen
 def test_no_bug_fast_track_left_in_commands_or_skills():  # AC-5
     files = list((REPO / "core" / "commands").glob("*.md")) + list((REPO / "skills").glob("*/SKILL.md"))
     assert files

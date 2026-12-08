@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
     HOOKS_DIR, PANE, REPO_ROOT, _env, _kv, _parse, _project,
 )
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 from test_feat_696_handoff_same import _full_env, _wf_project  # noqa: E402
 import test_handoff_ort_585 as t585  # noqa: E402
 
@@ -608,17 +609,10 @@ def test_queue_add_only_hook_path_tilde_unquoted():
 
 # --- AC-13 ------------------------------------------------------------------
 
-def test_version_4_44_0_and_docs():
-    """AC-13: Version 4.44.0 in plugin.json, CLAUDE.md, CHANGELOG; Doku nennt
-    `handoff-cleanup-self`; keine Gate-Config geändert."""
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    # Seit 4.44.1 (#774) nicht mehr auf 4.44.0 festgenagelt: Versionen stimmen ueberein.
-    version = plugin["version"]
-    assert tuple(map(int, version.split("."))) >= (4, 44, 0), version
-    claude_md = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert f"**Version**: {version}" in claude_md
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert re.search(r"^## \[4\.44\.0\]", changelog, re.M), "CHANGELOG-Eintrag 4.44.0 fehlt"
+def test_changelog_mentions_766_and_docs():
+    """AC-13: CHANGELOG nennt #766; Doku nennt `handoff-cleanup-self`; keine Gate-Config
+    geändert (#817: Versionen prueft zentral tests/test_readme_version_195.py)."""
+    assert_changelog_mentions(766)
     arch = (REPO_ROOT / "docs" / "architektur.md").read_text(encoding="utf-8")
     assert "handoff-cleanup-self" in arch
     hooks_json = (REPO_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8")

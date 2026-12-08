@@ -209,6 +209,7 @@ def test_rows_without_id_in_two_files_both_counted(tmp_path):
 # --- #738: Token je Issue -------------------------------------------------------
 
 REPO = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 UNASSIGNED = "nicht zuordenbar"
 
 
@@ -516,16 +517,9 @@ def test_standalone_no_hook_no_network():
 
 
 def test_version_bump_and_changelog_738():
-    """AC-16: Version 4.34.0 in plugin.json und CLAUDE.md, CHANGELOG-Eintrag zu #738."""
-    plugin = json.loads((REPO / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    # Seit 4.35.0 (#743) nicht mehr festgenagelt: spaetere Versionen erlaubt.
-    as_tuple = lambda v: tuple(int(x) for x in v.split("."))  # noqa: E731
-    assert as_tuple(plugin["version"]) >= (4, 34, 0), plugin["version"]
-    match = re.search(r"\*\*Version\*\*:\s*(\d+\.\d+\.\d+)\b",
-                      (REPO / "CLAUDE.md").read_text(encoding="utf-8"))
-    assert match and match.group(1) == plugin["version"], match
-    changelog = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert "## [4.34.0]" in changelog and "#738" in changelog
+    """AC-16: CHANGELOG nennt #738 (#817: Versionen prueft zentral
+    tests/test_readme_version_195.py)."""
+    assert_changelog_mentions(738)
 
 
 # --- #745: Messluecken und Haertungen ----------------------------------------------

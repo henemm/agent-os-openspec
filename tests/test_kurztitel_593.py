@@ -9,7 +9,6 @@ Code unter Test: `core/hooks/next_suggestion.py` (`short_title`, `_git_free`,
 Funktionen als Test-FAIL erscheinen, nicht als Collection-Error.
 """
 
-import json
 import re
 import sys
 import types
@@ -20,8 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_naechster_vorschlag_589 import (  # noqa: E402
     DONE, HOOKS_DIR, REPO_ROOT, _base_raw, _data, _iss, _ns, _wf,
 )
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
-VERSION = "4.32.4"
 MARKERS = ("❗", "✅", "⏳", "‼️", "ℹ️", "⚙")
 GIT_WOERTER = ("Branch", "Commit", "gemergt", "mergen", "Pull Request", "PR",
                "Worktree", "Push", "gepusht", "Rebase", "Checkout", "Stash", "CI")
@@ -137,14 +136,5 @@ def test_leer_fallback_und_laenge():
 # --- AC-9 ------------------------------------------------------------------------------
 
 def test_version_und_changelog():
-    # Seit 4.32.5 (#437) nicht mehr festgenagelt: spaetere Versionen erlaubt,
-    # der Abschnitt 4.32.4 muss #593 weiter nennen.
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    current = plugin["version"]
-    as_tuple = lambda v: tuple(int(x) for x in v.split("."))  # noqa: E731
-    assert as_tuple(current) >= as_tuple(VERSION), current
-    assert f"**Version**: {current}" in (REPO_ROOT / "CLAUDE.md").read_text()
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
-    m = re.search(rf"^## \[?{re.escape(VERSION)}\]?.*?(?=^## |\Z)", changelog, re.M | re.S)
-    assert m, "kein 4.32.4-Abschnitt im CHANGELOG"
-    assert "#593" in m.group(0), m.group(0)
+    # #817: CHANGELOG nennt #593; Versionen prueft zentral tests/test_readme_version_195.py.
+    assert_changelog_mentions(593)

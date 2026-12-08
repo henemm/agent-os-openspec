@@ -831,34 +831,20 @@ def test_command_texts_within_budget_and_use_resume():
 
 # --- AC-25 ------------------------------------------------------------------
 
-def test_version_4_36_0_consistent_and_effective_config_unchanged():
-    """AC-25: Versionsdateien und CHANGELOG stimmen; wirksame config.yaml unverändert.
+def test_changelog_mentions_739_and_config_keys_only_commented():
+    """AC-25: CHANGELOG nennt #739; die #739-Schalter stehen in config.yaml nur als
+    auskommentierte Beispiele (wirksam bleiben die Defaults).
 
-    Abweichung vom Spec-Wortlaut (4.36.0): der Hauptstand hat 4.36.0 inzwischen selbst
-    (#746), diese Auslieferung bekommt deshalb 4.37.0. Die Version darf später steigen,
-    der CHANGELOG-Eintrag 4.37.0 mit #739 bleibt Pflicht. Die Config-Prüfung vergleicht
-    das geparste YAML mit dem Stand von origin/main bei 4.36.0 (Hash, ohne git-Aufruf,
-    damit der Test auch in einem flachen Checkout läuft); erlaubt sind nur Kommentare.
+    #817: statt SHA-256 der ganzen config.yaml (brach bei jeder gewollten Config-
+    Änderung) nur die Schlüssel, um die es in #739 ging: `autonomy.handoff_each_phase`
+    und `autonomy.handoff_min_growth_tokens`. Versionsgleichheit prüft zentral
+    tests/test_readme_version_195.py.
     """
-    import hashlib
     import yaml
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    version = plugin.get("version", "0")
-    assert tuple(int(x) for x in version.split(".")) >= (4, 37, 0), version
-    for name in ("CLAUDE.md", "README.md"):
-        text = (REPO_ROOT / name).read_text(encoding="utf-8")
-        assert f"**Version**: {version}" in text, name
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    m = re.search(r"^## \[4\.37\.0\][^\n]*\n(.*?)(?=^## \[)", changelog, re.M | re.S)
-    assert m, "CHANGELOG ohne Abschnitt 4.37.0"
-    assert "#739" in m.group(1), m.group(1)
-
-    cfg = yaml.safe_load((REPO_ROOT / "config.yaml").read_text(encoding="utf-8"))
-    (cfg.get("autonomy") or {}).pop("handoff_ort", None)  # #770: gewollte Einstellung
-    (cfg.get("autonomy") or {}).pop("session_model", None)  # #782: gewollte Einstellung
-    if not cfg.get("autonomy"):
-        cfg["autonomy"] = None
-    cfg["herdr"]["plan_pane"].pop("machines", None)  # #765: gewollte Einstellung
-    digest = hashlib.sha256(json.dumps(cfg, sort_keys=True, ensure_ascii=False)
-                            .encode("utf-8")).hexdigest()
-    assert digest == CONFIG_SHA_4_36_0, "wirksame config.yaml geändert (nur Kommentare erlaubt)"
+    from _changelog import assert_changelog_mentions  # #817: lokal, Datei sonst unberuehrt
+    assert_changelog_mentions(739)
+    raw = (REPO_ROOT / "config.yaml").read_text(encoding="utf-8")
+    autonomy = (yaml.safe_load(raw) or {}).get("autonomy") or {}
+    for key in ("handoff_each_phase", "handoff_min_growth_tokens"):
+        assert key not in autonomy, f"autonomy.{key} wirksam gesetzt (nur Beispielzeile erlaubt)"
+        assert re.search(rf"(?m)^\s*#\s*{key}:", raw), f"Beispielzeile für autonomy.{key} fehlt"

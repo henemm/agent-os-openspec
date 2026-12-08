@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 SCRIPTS = REPO_ROOT / "scripts"
 GUARD = REPO_ROOT / "core" / "hooks" / "session_singleton_guard.py"
 PREFIX = '[ "$CLAUDE_CODE_REMOTE" != "true" ] || CLAUDE_PLUGIN_ROOT="${CLAUDE_PROJECT_DIR}" python3 "${CLAUDE_PROJECT_DIR}/core/hooks/'
@@ -204,6 +205,4 @@ def test_readme_documents_cloud_sessions():
 
 
 def test_changelog_mentions_520():
-    text = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    idx = text.index("## [Unreleased]")
-    assert "#520" in text[idx:]
+    assert_changelog_mentions(520)

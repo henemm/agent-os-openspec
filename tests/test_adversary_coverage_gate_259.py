@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 sys.path.insert(0, str(HOOKS_DIR))
 
@@ -915,7 +916,6 @@ def test_ac16_docs_describe_coverage_gate(rel, start, end, patterns):
 
 
 def test_ac16_changelog_has_migration_note_for_259():
-    sections = re.split(r"(?m)^## \[", (REPO_ROOT / "CHANGELOG.md").read_text())
-    hits = [s for s in sections if "#259" in s and re.search(r"required-files|base_commit", s)
-            and re.search(r"(?i)migration|laufende[nr]? workflows?", s)]
-    assert hits, "CHANGELOG: kein #259-Eintrag mit Migrationshinweis (required-files/base_commit)"
+    """CHANGELOG nennt #259 samt Migrationshinweis fuer laufende Workflows
+    (tragende Aussage; ohne Versionsabschnitt, #817)."""
+    assert_changelog_mentions(259, "migration", "laufende workflows")

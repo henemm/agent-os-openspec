@@ -28,7 +28,6 @@ statt eines Sammelfehlers bei der Collection.
 import importlib
 import json
 import os
-import re
 import shutil
 import stat
 import subprocess
@@ -41,6 +40,7 @@ import pytest
 
 TESTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TESTS_DIR.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 for _p in (str(HOOKS_DIR), str(TESTS_DIR)):
     if _p not in sys.path:
@@ -894,35 +894,11 @@ def test_normale_dateien_verhalten_unveraendert(tmp_path):
 # AC-18: Doku
 # --------------------------------------------------------------------- #
 
-def _version(text: str) -> str:
-    m = re.search(r"\*\*Version\*\*:\s*(\S+)", text)
-    return m.group(1) if m else ""
-
-
-def _changelog_entry_422(changelog: str) -> str:
-    # Release-stabil: nicht an [Unreleased] gebunden — beim Release wandert der
-    # Eintrag in den Versionsabschnitt (wie tests/test_always_allowed_worktree_409.py).
-    lines = changelog.splitlines()
-    start = next((i for i, l in enumerate(lines) if l.startswith("- **#422")), None)
-    assert start is not None, "Kein Eintrag zu #422 im CHANGELOG"
-    entry = [lines[start]]
-    for line in lines[start + 1:]:
-        if line.startswith("- ") or line.startswith("#"):
-            break
-        entry.append(line)
-    return "\n".join(entry)
-
-
 def test_changelog_und_claude_md_nennen_limitations_und_funktionen():
-    block = _changelog_entry_422((REPO_ROOT / "CHANGELOG.md").read_text())
+    # #817: ohne Zeilenanfang `- **#422`; tragend bleiben die Known Limitations.
+    assert_changelog_mentions(422, "settings.local.json", "link anlegen",
+                              "direktes schreiben ohne link")
     fehler = []
-    for muss in ("#422", "settings.local.json"):
-        if muss not in block:
-            fehler.append(f"CHANGELOG-Eintrag #422 nennt {muss!r} nicht")
-    klein = block.lower()
-    for muss in ("link anlegen", "direktes schreiben ohne link"):
-        if muss not in klein:
-            fehler.append(f"CHANGELOG-Eintrag #422 nennt Known Limitation {muss!r} nicht")
 
     claude_md = (REPO_ROOT / "CLAUDE.md").read_text()
     # #580: Datei-Tabelle steht in docs/architektur.md, beide zusammen lesen.
@@ -931,10 +907,5 @@ def test_changelog_und_claude_md_nennen_limitations_und_funktionen():
     for fn in ("read_state_text", "atomic_write_text", "is_stop_locked"):
         if not any(fn in z for z in zeilen):
             fehler.append(f"CLAUDE.md/docs/architektur.md: hook_utils-Zeile nennt {fn} nicht")
-
-    # Release-stabil: CLAUDE.md-Version gegen plugin.json statt gegen origin/main.
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    if _version(claude_md) != plugin.get("version"):
-        fehler.append(f"CLAUDE.md-Version {_version(claude_md)} != "
-                      f"plugin.json-Version {plugin.get('version')}")
+    # #817: CLAUDE.md-Version == plugin.json prueft zentral tests/test_readme_version_195.py.
     assert not fehler, fehler
