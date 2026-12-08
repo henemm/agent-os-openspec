@@ -86,6 +86,12 @@ mit Rückfall `herdr_bridge.py handoff-cleanup <pane>`; das Aufräumen schließt
 ein Übergabe-Vermerk ihre Pane belegt, nie bei ❗/‼️ (#716). Der Hook-Pfad im Startauftrag
 `--same` ist relativ zur Worktree-Wurzel (#701).
 
+Seit #815: Steht die eigene Pane bereits in `handed_over_panes`, gibt `handoff --same --start`
+sofort `STARTED=already` zurück, ohne herdr-Start und unabhängig von Phase und Vermerk
+`handoff_same` (der beim Phasenwechsel verworfen wird). Ausnahme: die gestartete Nachfolgerin
+(Pane = `handoff_same.to`) darf weiter übergeben (#774). So entsteht nach einem Phasenwechsel
+keine zweite Nachfolge-Sitzung.
+
 ### Retro: Abgeschlossene Workflows analysieren
 ```bash
 # Alle archivierten Workflows auflisten

@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-815-doppelte-nachfolge
+collected 91 items
+
+tests/test_alias_marker_position_251.py .....                            [  5%]
+tests/test_cache_finder_562.py ............................              [ 36%]
+tests/test_commands_slim_740.py ......                                   [ 42%]
+tests/test_deploy_selbst_707.py ........................................ [ 86%]
+..                                                                       [ 89%]
+tests/test_repo_own_aliases_147.py ......                                [ 95%]
+tests/test_handoff_einmal_815.py ....                                    [100%]
+
+============================== 91 passed in 5.89s ==============================

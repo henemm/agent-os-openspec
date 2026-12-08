@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-815-doppelte-nachfolge
+collected 4 items
+
+tests/test_handoff_einmal_815.py F...                                    [100%]
+
+=================================== FAILURES ===================================
+____________ test_handed_over_pane_after_phase_change_gets_already _____________
+tests/test_handoff_einmal_815.py:64: in test_handed_over_pane_after_phase_change_gets_already
+    assert (started, reason) == ("already", ""), (started, reason)
+E   AssertionError: ('yes', '')
+E   assert ('yes', '') == ('already', '')
+E     
+E     At index 0 diff: 'yes' != 'already'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_handoff_einmal_815.py::test_handed_over_pane_after_phase_change_gets_already
+========================= 1 failed, 3 passed in 9.91s ==========================
