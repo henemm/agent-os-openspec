@@ -1,0 +1,3 @@
+FAILED tests/test_agents_server_konventionen_841.py::test_ac1_abschnitt_entspricht_soll_wortlaut[generat-bug-investigator]
+FAILED tests/test_agents_server_konventionen_841.py::test_ac1_abschnitt_entspricht_soll_wortlaut[ios-feature-planner]
+40 failed, 86 passed, 1 skipped in 24.68s

@@ -1,0 +1,4 @@
+    (`re.sub(r'^-\s+', '', stripped)`) fuer einen einzeiligen AC-Bullet.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5035 passed, 7 skipped, 4 warnings in 647.97s (0:10:47)
