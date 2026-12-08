@@ -1,6 +1,6 @@
 ---
 name: test-runner
-description: Fuehrt Tests aus und analysiert Ergebnisse verstaendlich
+description: Cloud-Kopie von agent-os-openspec:test-runner
 model: haiku
 tools:
   - Bash

@@ -1,6 +1,6 @@
 ---
 name: analysis-challenger
-description: Devil's Advocate for bug analyses. Challenges assumptions, finds blind spots, and ensures root cause is actually correct before implementation begins.
+description: Cloud-Kopie von agent-os-openspec:analysis-challenger
 model: sonnet
 tools:
   - Read

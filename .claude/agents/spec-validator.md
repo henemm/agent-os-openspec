@@ -1,6 +1,6 @@
 ---
 name: spec-validator
-description: Validiert Spezifikationen auf Vollstaendigkeit und Korrektheit
+description: Cloud-Kopie von agent-os-openspec:spec-validator
 model: haiku
 tools:
   - Read

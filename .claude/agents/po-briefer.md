@@ -1,6 +1,6 @@
 ---
 name: po-briefer
-description: Erstellt vor der Freigabe (Phase 3→4) ein unabhängiges PO-Briefing aus Spec und Ursprungsanfrage — ohne Kenntnis des Gesprächsverlaufs.
+description: Cloud-Kopie von agent-os-openspec:po-briefer
 model: sonnet
 tools:
   - Read

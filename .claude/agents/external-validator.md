@@ -1,6 +1,6 @@
 ---
 name: external-validator
-description: External validation agent — tests the running app from the outside as a real user. Reads ONLY the spec (ACs) and the live app. Never reads source code.
+description: Cloud-Kopie von agent-os-openspec:external-validator
 model: sonnet
 tools:
   - Bash

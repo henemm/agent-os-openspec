@@ -1053,7 +1053,7 @@ def adopt_manifest_agents(project_path: Path, manifest: dict) -> list:
             data = dst.read_bytes()
             if manifest.get(rel) != _sha256(data) or mod.is_generated(data.decode("utf-8")):
                 continue
-            dst.write_bytes(mod.render_agent(src.read_text(encoding="utf-8")).encode("utf-8"))
+            dst.write_bytes(mod.render_agent(src.read_text(encoding="utf-8"), src.stem).encode("utf-8"))
         except (OSError, UnicodeDecodeError) as e:
             print(f"  WARNING: {rel} nicht uebernommen ({e})")
             continue

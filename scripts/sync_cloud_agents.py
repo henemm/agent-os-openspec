@@ -9,9 +9,13 @@ Projekt-Agenten aus `.claude/agents/` sind Teil des Klons und werden auch in
 der Cloud geladen; das Modell kommt dann aus dem Frontmatter.
 
 `core/agents/` bleibt die einzige Quelle. Jede Kopie ist identisch zur Quelle
-bis auf eine Markerzeile (`AGENT_MARKER`) direkt hinter dem schliessenden
-`---` des Frontmatters (ohne Frontmatter: als erste Zeile; Muster
-`core/hooks/alias_sync.py`). Regeln je Zieldatei:
+bis auf zwei Stellen: eine Markerzeile (`AGENT_MARKER`) direkt hinter dem
+schliessenden `---` des Frontmatters (ohne Frontmatter: als erste Zeile; Muster
+`core/hooks/alias_sync.py`) und eine gekuerzte `description:` im Frontmatter
+(`Cloud-Kopie von agent-os-openspec:<name>`, auch bei mehrzeiliger Quelle).
+Grund #836: lokal laedt die Sitzung jeden Agenten doppelt (Plugin-Agent und
+Projekt-Agent); die volle Beschreibung zweimal kostete Startkontext. Body,
+model und tools bleiben unveraendert. Regeln je Zieldatei:
 
 - fehlt: schreiben (`--check`: "fehlt")
 - markiert, Inhalt weicht ab: ueberschreiben (`--check`: "abweichend")
@@ -51,13 +55,56 @@ def _frontmatter_close(lines: "list[str]") -> "int | None":
     return None
 
 
-def render_agent(text: str) -> str:
-    """Quelle -> Generat: Markerzeile hinter das Frontmatter (sonst an den Anfang)."""
+_DESCRIPTION_KEY = "description:"
+SHORT_DESCRIPTION = "Cloud-Kopie von agent-os-openspec:{name}"
+
+
+def _fm_value(lines: "list[str]", key: str) -> "str | None":
+    """Einfacher Skalarwert eines Top-Level-Schluessels im Frontmatter."""
+    prefix = f"{key}:"
+    for line in lines:
+        if line.startswith(prefix):
+            value = line[len(prefix):].strip().strip("\"'")
+            return value or None
+    return None
+
+
+def _shorten_description(fm: "list[str]", name: "str | None") -> "list[str]":
+    """description im Frontmatter (ohne `---`-Zeilen) durch den Kurztext ersetzen (#836).
+
+    Folgezeilen (eingerueckt oder leer) eines Block- oder mehrzeiligen Werts
+    werden mit ersetzt. Ohne description oder ohne Namen: unveraendert.
+    """
+    name = _fm_value(fm, "name") or name
+    if not name:
+        return fm
+    out: "list[str]" = []
+    index = 0
+    while index < len(fm):
+        line = fm[index]
+        if not line.startswith(_DESCRIPTION_KEY):
+            out.append(line)
+            index += 1
+            continue
+        eol = "\r\n" if line.endswith("\r\n") else "\n"
+        out.append(f"description: {SHORT_DESCRIPTION.format(name=name)}{eol}")
+        index += 1
+        while index < len(fm) and (fm[index][:1] in (" ", "\t") or not fm[index].strip()):
+            index += 1
+    return out
+
+
+def render_agent(text: str, name: "str | None" = None) -> str:
+    """Quelle -> Generat: description kuerzen (#836), Markerzeile hinter das Frontmatter.
+
+    Ohne Frontmatter: nur die Markerzeile an den Anfang. `name` (Dateiname ohne
+    .md) dient als Ersatz, wenn das Frontmatter kein `name:` hat.
+    """
     lines = text.splitlines(keepends=True)
     close = _frontmatter_close(lines)
     if close is None:
         return f"{AGENT_MARKER}\n{text}"
-    head = lines[:close + 1]
+    head = [lines[0]] + _shorten_description(lines[1:close], name) + [lines[close]]
     if not head[-1].endswith("\n"):
         head[-1] += "\n"
     return "".join(head) + f"{AGENT_MARKER}\n" + "".join(lines[close + 1:])
@@ -98,7 +145,7 @@ def plan(src_dir: Path, dst_dir: Path) -> "tuple[list, list, list]":
     skipped: list = []
 
     for name, src in sources.items():
-        data = render_agent(src.read_bytes().decode("utf-8")).encode("utf-8")
+        data = render_agent(src.read_bytes().decode("utf-8"), src.stem).encode("utf-8")
         dst = dst_dir / name
         if dst.is_symlink():
             skipped.append(f"{name} (Symlink)")
