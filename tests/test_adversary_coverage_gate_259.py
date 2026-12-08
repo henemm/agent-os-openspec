@@ -41,7 +41,6 @@ GIT_ERROR, DEGRADED = "nicht ermittelbar", "nur HEAD"
 OUTSIDE_RE = re.compile(r"au(ß|ss)erhalb")  # F002
 NON_CODE = ("docs/helper.py", "tests/test_mod.py", "scripts/tool.py", "src/notes.md",
             "src/data.json", "src/conf.yaml")
-CHANGE_SET = r"#259|required-files|(Ä|Ae)nderungsmenge|Abdeckungspr(ü|ue)fung"  # AC-16
 GREEN_OUTPUT = ("============================= test session starts ==============================\n"
                 "collected 5 items\n\ntests/test_gate.py .....\n\n"
                 "============================= 5 passed in 0.12s ==============================\n")
@@ -890,29 +889,20 @@ def test_ac15_constants_have_single_source_in_hook_utils():
             f"edit_gate.{name} stammt nicht aus hook_utils")
 
 
-def _doc_section(rel: str, start, end) -> str:
+# #823: nur Schnittstellen-Token je Datei, keine Abschnittsanker, keine Prosa-Alternativen.
+@pytest.mark.parametrize("rel,tokens", [
+    ("core/commands/50-implement.md", ["required-files"]),
+    ("core/agents/implementation-validator.md", ["required-files"]),
+    ("core/commands/60-validate.md", ["BROKEN", "phase6_implement"]),
+    ("docs/architektur.md", ["required-files"]),
+    ("CLAUDE.md", ["#259"]),
+    ("docs/WORKFLOW_GUIDE.md", ["required-files"]),
+], ids=["50-implement", "validator", "60-validate", "architektur", "claude-md",
+        "workflow-guide"])
+def test_ac16_docs_describe_coverage_gate(rel, tokens):
     text = (REPO_ROOT / rel).read_text()
-    m = re.search(rf"{start}(.*?)(?={end}|\Z)", text, re.M | re.S) if start else None
-    assert m or not start, f"{rel}: Abschnitt {start!r} fehlt"
-    return m.group(1) if m else text
-
-
-@pytest.mark.parametrize("rel,start,end,patterns", [
-    ("core/commands/50-implement.md", r"^#### 8c\.", r"^#{3,4} ", [r"required-files"]),
-    ("core/agents/implementation-validator.md", r"^### Step 3\b", r"^#{2,3} ", [r"required-files"]),
-    ("core/agents/implementation-validator.md", r"^## Step 6\b", r"^## ",
-     [r"required-files|gelistet|listed"]),
-    ("core/commands/60-validate.md", r"^\*\*Step 2b", r"^#{2,3} ",
-     [r"BROKEN", r"phase6_implement|/50-implement|Phase 6"]),
-    # #580: Abschnitt "Adversary System" steht jetzt in docs/architektur.md.
-    ("docs/architektur.md", r"^### Hooks\s*$", r"^#{2,3} ", [CHANGE_SET]),
-    ("CLAUDE.md", r"^## Adversary-Limit", r"^## ", [r"#259|60-validate|(?i:auto-?fix)"]),
-    ("docs/WORKFLOW_GUIDE.md", None, None, [CHANGE_SET]),
-], ids=["50-implement-8c", "validator-step3", "validator-step6", "60-validate-2b",
-        "claude-md-hooks", "claude-md-adversary-limit", "workflow-guide"])
-def test_ac16_docs_describe_coverage_gate(rel, start, end, patterns):
-    missing = [p for p in patterns if not re.search(p, _doc_section(rel, start, end))]
-    assert not missing, f"{rel} [{start}]: {missing} fehlt"
+    missing = [t for t in tokens if t not in text]
+    assert not missing, f"{rel}: {missing} fehlt"
 
 
 def test_ac16_changelog_has_migration_note_for_259():

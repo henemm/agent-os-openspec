@@ -3,9 +3,8 @@
 Spec: docs/specs/fast/implement-tokens-804.md
 
 Doku-Tests (heute rot):
-- core/agents/developer-agent.md nennt `green-targeted.txt` und verbietet die volle
-  Suite: jede Zeile mit `qa_gate.py --run` bzw. `pytest tests/` traegt ein Verbotswort
-  (nie/nicht/kein/niemals/verboten/never); kein Codeblock ruft `qa_gate.py --run` auf.
+- core/agents/developer-agent.md nennt `green-targeted.txt`; kein Codeblock ruft
+  `qa_gate.py --run` oder `pytest tests/` auf (#823: statt Verbotswort je Zeile).
 - core/commands/50-implement.md Step 4 registriert `green-targeted.txt`; Step 8d enthaelt
   weiter `qa_gate.py --run` (Regressionswaechter, heute gruen).
 
@@ -24,10 +23,6 @@ DEV_AGENT = REPO_ROOT / "core" / "agents" / "developer-agent.md"
 IMPLEMENT_CMD = REPO_ROOT / "core" / "commands" / "50-implement.md"
 
 sys.path.insert(0, str(HOOKS_DIR))
-
-BAN_WORDS = re.compile(r"\b(nie|niemals|nicht|kein|keine|keinen|verboten|never|not)\b",
-                       re.IGNORECASE)
-
 
 def _section(text: str, start_pattern: str, end_pattern: str) -> str:
     m = re.search(start_pattern, text, re.MULTILINE)
@@ -55,25 +50,15 @@ def test_developer_agent_does_not_run_qa_gate_in_code_block():
             "developer-agent.md darf `qa_gate.py --run` nicht als auszufuehrenden Befehl zeigen")
 
 
-def test_developer_agent_forbids_qa_gate_run():
-    text = DEV_AGENT.read_text()
-    lines = [ln for ln in text.splitlines() if "qa_gate.py --run" in ln]
-    assert lines, "developer-agent.md muss `qa_gate.py --run` ausdruecklich ausschliessen"
-    for ln in lines:
-        assert BAN_WORDS.search(ln), f"Zeile ohne Verbot: {ln!r}"
-
+# #823: test_developer_agent_forbids_qa_gate_run (Verbotswort je Zeile) gestrichen, den
+# Codeblock-Test oben gibt es; test_developer_agent_explains_cache_reason gestrichen (Prosa).
 
 def test_developer_agent_forbids_full_pytest():
+    """#823: kein Codeblock ruft die volle Suite `pytest tests/` auf (statt Verbotswort je Zeile)."""
     text = DEV_AGENT.read_text()
-    lines = [ln for ln in text.splitlines() if "pytest tests/" in ln]
-    assert lines, "developer-agent.md muss `pytest tests/` (volle Suite) ausdruecklich ausschliessen"
-    for ln in lines:
-        assert BAN_WORDS.search(ln), f"Zeile ohne Verbot: {ln!r}"
-
-
-def test_developer_agent_explains_cache_reason():
-    text = DEV_AGENT.read_text()
-    assert re.search(r"cache", text, re.IGNORECASE), "Begruendung (Cache-Ablauf) fehlt"
+    for block in _code_blocks(text):
+        assert "pytest tests/" not in block, (
+            "developer-agent.md darf `pytest tests/` nicht als auszufuehrenden Befehl zeigen")
 
 
 # ---------------------------------------------------------------- Doku: 50-implement.md

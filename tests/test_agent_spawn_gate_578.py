@@ -23,7 +23,6 @@ erlaubt), damit er nicht vakuum-grün wird.
 
 import json
 import os
-import re
 import stat
 import subprocess
 import sys
@@ -374,24 +373,16 @@ def test_hook_registered_in_hooks_json():
 # --- AC-12 -----------------------------------------------------------------
 
 def test_texts_describe_limit_and_skills_in_sync():
+    """#823: nur Marker und Sync-Check; das Limit selbst sichern die Verhaltenstests oben."""
     impl = (REPO_ROOT / "core" / "commands" / "50-implement.md").read_text()
     validate = (REPO_ROOT / "core" / "commands" / "60-validate.md").read_text()
     retro = (REPO_ROOT / "core" / "commands" / "90-retro.md").read_text()
-    arch = (REPO_ROOT / "docs" / "architektur.md").read_text()
 
-    assert "nach 3 Loops" not in impl
-    assert re.search(r"höchstens eine weitere (Gegenprüfungs-)?Runde", impl, re.I), \
-        "50-implement.md nennt das Limit 'höchstens eine weitere Runde' nicht"
     assert "SendMessage" in impl
-    assert re.search(r"(einem|einen einzigen)\s+`?developer-agent`?", impl), \
-        "50-implement.md verlangt nicht, Befunde in einem developer-agent zu bündeln"
-
     assert "set-verdict BROKEN --source validate" in validate
 
     for key in ("agent_spawns", "adversary_spawns", "adversary_results"):
         assert key in retro, f"90-retro.md nennt {key} nicht"
-
-    assert "Max 3 Iterationen" not in arch
 
     res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
                           "--check"], capture_output=True, text=True, cwd=str(REPO_ROOT),

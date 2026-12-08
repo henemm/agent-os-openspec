@@ -116,14 +116,6 @@ def _write_log_file(root: Path) -> str:
     return logs[-1].read_text()
 
 
-def _doc_section(rel: str, start, end) -> str:
-    """Abschnitt ab `start` bis zur nächsten `end`-Überschrift (Helfer aus dem #259-Test)."""
-    text = (REPO_ROOT / rel).read_text()
-    m = re.search(rf"{start}(.*?)(?={end}|\Z)", text, re.M | re.S) if start else None
-    assert m or not start, f"{rel}: Abschnitt {start!r} fehlt"
-    return m.group(1) if m else text
-
-
 # --- AC-1 -----------------------------------------------------------------------------------
 
 def test_scaffold_outputs_checklist_and_rounds(tmp_path):
@@ -266,13 +258,8 @@ def test_docs_reference_scaffold_and_keep_required_files_mentions():
     for rel in ("core/agents/implementation-validator.md", "core/commands/50-implement.md"):
         text = (REPO_ROOT / rel).read_text()
         assert re.search(r"adversary_dialog\.py scaffold\b", text), f"{rel}: scaffold fehlt"
-    kept = [
-        ("core/commands/50-implement.md", r"^#### 8c\.", r"^#{3,4} ", r"required-files"),
-        ("core/agents/implementation-validator.md", r"^### Step 3\b", r"^#{2,3} ",
-         r"required-files"),
-        ("core/agents/implementation-validator.md", r"^## Step 6\b", r"^## ",
-         r"required-files|gelistet|listed"),
-    ]
-    missing = [(rel, start) for rel, start, end, pat in kept
-               if not re.search(pat, _doc_section(rel, start, end))]
+    # #823: nur Token im ganzen Dokument, kein Abschnittsanker.
+    missing = [rel for rel in ("core/commands/50-implement.md",
+                               "core/agents/implementation-validator.md")
+               if "required-files" not in (REPO_ROOT / rel).read_text()]
     assert not missing, f"required-files-Erwähnung (#259) verloren: {missing}"

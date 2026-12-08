@@ -189,21 +189,19 @@ def test_deploy_status_note_without_text_exits_1(tmp_path):
 
 def test_deploy_command_describes_broken_path():
     text = DEPLOY_CMD.read_text(encoding="utf-8")
+    # #823: nur Schnittstellen-Token (Marker, Befehle), keine Prosa.
     for needle in ("BROKEN", "deploy-status failed", "--note",
-                   "workflow.py phase phase6_implement", "/50-implement",
-                   "Adversary", "Kontingent", "Korrektur-PR", "archiviert",
-                   "derselben Issue-Nummer"):
+                   "workflow.py phase phase6_implement", "/50-implement"):
         assert needle in text, needle
-    assert "am Workflow vorbei" in text, "Korrektur-PR am Workflow vorbei muss verboten sein"
 
 
 # --- AC-8 -------------------------------------------------------------------
 
 def test_validate_command_describes_broken_path():
     text = VALIDATE_CMD.read_text(encoding="utf-8")
-    for needle in ("Phase 8", "BROKEN", "phase6_implement", "Kontingent", "/70-deploy"):
+    # #823: nur Schnittstellen-Token (Marker, Phase, Befehl), keine Prosa.
+    for needle in ("BROKEN", "phase6_implement", "/70-deploy"):
         assert needle in text, needle
-    assert "Nachprüfung" in text or "Nachpruefung" in text, "Nachpruefung nach Phase 8"
 
 
 # --- AC-9 -------------------------------------------------------------------
@@ -212,8 +210,5 @@ def test_skills_in_sync_with_commands():
     res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
                           "--check"], capture_output=True, text=True, cwd=str(REPO_ROOT),
                          timeout=60)
+    # #823: Sync-Check ohne Wortprüfung.
     assert res.returncode == 0, res.stdout + res.stderr
-    deploy_skill = (REPO_ROOT / "skills" / "70-deploy" / "SKILL.md").read_text(encoding="utf-8")
-    validate_skill = (REPO_ROOT / "skills" / "60-validate" / "SKILL.md").read_text(encoding="utf-8")
-    assert "Korrektur-PR" in deploy_skill and "--note" in deploy_skill
-    assert "Kontingent" in validate_skill and "/70-deploy" in validate_skill
