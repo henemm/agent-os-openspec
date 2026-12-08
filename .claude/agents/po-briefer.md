@@ -7,6 +7,7 @@ tools:
   - Glob
   - Grep
   - Write
+omitClaudeMd: true
 ---
 <!-- openspec-cloud-agent: generated from core/agents, do not edit -->
 

@@ -1,0 +1,83 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831
+plugins: xdist-3.8.0
+collected 14 items
+
+tests/test_agents_omit_claude_md_831.py FFFFFFFFFFFFFF                   [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/core/agents/developer-agent.md: omitClaudeMd: true fehlt
+    assert None is True
+     +  where None = <built-in method get of dict object at 0x108a48600>('omitClaudeMd')
+     +    where <built-in method get of dict object at 0x108a48600> = {'name': 'developer-agent', 'description': 'Implementiert Code gemaess freigegebener Spec. Schreibt minimalen Code um ...t nicht ausserhalb des noetigen Rahmens.', 'model': 'opus', 'tools': ['Read', 'Grep', 'Glob', 'Bash', 'Edit', 'Write']}.get
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:51: AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/core/agents/developer-agent.md: omitClaudeMd: true fehlt
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/core/agents/implementation-validator.md: omitClaudeMd: true fehlt
+    assert None is True
+     +  where None = <built-in method get of dict object at 0x108a4f580>('omitClaudeMd')
+     +    where <built-in method get of dict object at 0x108a4f580> = {'name': 'implementation-validator', 'description': 'Adversary agent that actively tries to BREAK the implementation. ...ases, and issues a VERDICT (VERIFIED/BROKEN/AMBIGUOUS).', 'model': 'sonnet', 'tools': ['Read', 'Grep', 'Glob', 'Bash']}.get
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:51: AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/core/agents/implementation-validator.md: omitClaudeMd: true fehlt
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/core/agents/po-briefer.md: omitClaudeMd: true fehlt
+    assert None is True
+     +  where None = <built-in method get of dict object at 0x108a49680>('omitClaudeMd')
+     +    where <built-in method get of dict object at 0x108a49680> = {'name': 'po-briefer', 'description': 'Erstellt vor der Freigabe (Phase 3→4) ein unabhängiges PO-Briefing aus Spec und Ursprungsanfrage — ohne Kenntnis des Gesprächsverlaufs.', 'model': 'sonnet', 'tools': ['Read', 'Glob', 'Grep', 'Write']}.get
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:51: AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/core/agents/po-briefer.md: omitClaudeMd: true fehlt
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/core/agents/docs-updater.md: omitClaudeMd: true fehlt
+    assert None is True
+     +  where None = <built-in method get of dict object at 0x108a483c0>('omitClaudeMd')
+     +    where <built-in method get of dict object at 0x108a483c0> = {'name': 'docs-updater', 'description': 'Aktualisiert Dokumentation nach Code-Aenderungen', 'model': 'sonnet', 'tools': ['Read', 'Glob', 'Grep', 'Edit', 'Write']}.get
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:51: AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/core/agents/docs-updater.md: omitClaudeMd: true fehlt
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/.claude/agents/developer-agent.md: omitClaudeMd: true fehlt
+    assert None is True
+     +  where None = <built-in method get of dict object at 0x108a48280>('omitClaudeMd')
+     +    where <built-in method get of dict object at 0x108a48280> = {'name': 'developer-agent', 'description': 'Implementiert Code gemaess freigegebener Spec. Schreibt minimalen Code um ...t nicht ausserhalb des noetigen Rahmens.', 'model': 'opus', 'tools': ['Read', 'Grep', 'Glob', 'Bash', 'Edit', 'Write']}.get
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:51: AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/.claude/agents/developer-agent.md: omitClaudeMd: true fehlt
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/.claude/agents/implementation-validator.md: omitClaudeMd: true fehlt
+    assert None is True
+     +  where None = <built-in method get of dict object at 0x108a3fec0>('omitClaudeMd')
+     +    where <built-in method get of dict object at 0x108a3fec0> = {'name': 'implementation-validator', 'description': 'Adversary agent that actively tries to BREAK the implementation. ...ases, and issues a VERDICT (VERIFIED/BROKEN/AMBIGUOUS).', 'model': 'sonnet', 'tools': ['Read', 'Grep', 'Glob', 'Bash']}.get
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:51: AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/.claude/agents/implementation-validator.md: omitClaudeMd: true fehlt
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/.claude/agents/po-briefer.md: omitClaudeMd: true fehlt
+    assert None is True
+     +  where None = <built-in method get of dict object at 0x108779cc0>('omitClaudeMd')
+     +    where <built-in method get of dict object at 0x108779cc0> = {'name': 'po-briefer', 'description': 'Erstellt vor der Freigabe (Phase 3→4) ein unabhängiges PO-Briefing aus Spec und Ursprungsanfrage — ohne Kenntnis des Gesprächsverlaufs.', 'model': 'sonnet', 'tools': ['Read', 'Glob', 'Grep', 'Write']}.get
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:51: AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/.claude/agents/po-briefer.md: omitClaudeMd: true fehlt
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/.claude/agents/docs-updater.md: omitClaudeMd: true fehlt
+    assert None is True
+     +  where None = <built-in method get of dict object at 0x108a3fcc0>('omitClaudeMd')
+     +    where <built-in method get of dict object at 0x108a3fcc0> = {'name': 'docs-updater', 'description': 'Aktualisiert Dokumentation nach Code-Aenderungen', 'model': 'sonnet', 'tools': ['Read', 'Glob', 'Grep', 'Edit', 'Write']}.get
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:51: AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/.claude/agents/docs-updater.md: omitClaudeMd: true fehlt
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+    assert None
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:56: AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+    assert None
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:56: AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+    assert None
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:56: AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+    assert None
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:56: AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+    assert None
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:56: AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+    assert None
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/token-spec-freigabe-831/tests/test_agents_omit_claude_md_831.py:56: AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+=========================== short test summary info ============================
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_frontmatter_omit_claude_md[quelle-developer-agent]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_frontmatter_omit_claude_md[quelle-implementation-validator]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_frontmatter_omit_claude_md[quelle-po-briefer]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_frontmatter_omit_claude_md[quelle-docs-updater]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_frontmatter_omit_claude_md[generat-developer-agent]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_frontmatter_omit_claude_md[generat-implementation-validator]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_frontmatter_omit_claude_md[generat-po-briefer]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_frontmatter_omit_claude_md[generat-docs-updater]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[quelle-developer-agent]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[quelle-implementation-validator]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[quelle-docs-updater]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[generat-developer-agent]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[generat-implementation-validator]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[generat-docs-updater]
+============================== 14 failed in 0.06s ==============================
