@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.46.3] - 2026-12-08
+
+### Fixed — Direkt-PR besteht das CI-Spec-Gate ohne Handgriff (#789)
+
+- `scripts/ship.py` setzt im Direkt-Weg (`workflow_type: direct`, #781) vor dem Push selbst den Vermerk `Spec-Gate: skip Direkt-Weg #<N>` (ohne Issue: Workflow-Name) als leeren Commit `chore: Spec-Gate-Vermerk Direkt-Weg (#<N>)`, sofern `git log origin/<base>..HEAD` noch keinen `Spec-Gate: skip` enthält. Der ausgelieferte Workflow wird wie bei `workflow.py ship-status` bestimmt: aktiver Workflow, sonst der jüngste archivierte mit offener Auslieferung.
+- Fail-open: ohne Hooks, State oder Base-Ref oder bei Git-Fehler nur ein Hinweis auf stderr, das Ausliefern läuft weiter; `--dry-run` zeigt den Commit nur an. Feature- und Fast-Track-Workflows bleiben unberührt, `ci_spec_gate.py` unverändert.
+- Der Vermerk-Commit entsteht ohne den Index (`git commit-tree` + `git update-ref`): vorgemerkte Änderungen bleiben lokal und vorgemerkt. Ein Workflow zählt nur, wenn er eindeutig zum aktuellen Branch passt (`worktree-<name>`, Name oder Issue-Nummer), nie ein fremder aus einer anderen Sitzung; ohne eigene Commits gegenüber `origin/<base>` entsteht kein Vermerk.
+- Tests: `tests/test_ship_direct_trailer_789.py`.
+
 ## [4.46.2] - 2026-12-08
 
 ### Fixed — Token-Bericht ordnet Phasen richtig zu (#792, Epic #734)

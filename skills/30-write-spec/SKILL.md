@@ -78,7 +78,7 @@ Dann registrieren (sonst blockiert das Gate): `$WF set-briefing docs/briefings/[
 [Briefing ab '## Was gebaut wird' WÖRTLICH]
 
 ❗ Du: `approved` — Freigabe der Spec, danach beginnt die Umsetzung
-⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.46.2
+⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.46.3
 
 ---
 

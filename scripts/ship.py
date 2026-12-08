@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -116,6 +117,103 @@ def _active_dialog() -> "str | None":
     except Exception:
         return None
     return str(path) if path is not None and path.is_file() else None
+
+
+def _branch_match(wf: dict, branch: str) -> int:
+    """Wie fest gehoert der Workflow zum Branch (#789 F002)? 2 = Name, 1 = Issue, 0 = nicht.
+
+    Konvention: Worktree-Branch `worktree-<name>`; der State fuehrt kein Branch-Feld.
+    """
+    name = str(wf.get("name") or "")
+    if name and (branch in (name, f"worktree-{name}") or branch.endswith(f"/{name}")):
+        return 2
+    issue = str(wf.get("issue") or "")
+    if issue.isdigit() and re.search(rf"(?<![0-9]){issue}(?![0-9])", branch):
+        return 1
+    return 0
+
+
+def _shipping_workflow() -> "dict | None":
+    """State des ausgelieferten Workflows (#789), fail-open.
+
+    Kandidaten wie `workflow.py ship-status`: der aktive Workflow und archivierte mit
+    offener Auslieferung (`complete` archiviert vor dem Push). Verwendet wird nur einer,
+    der eindeutig zum aktuellen Branch passt (F002: nie ein fremder aus einer anderen
+    Sitzung); sonst None. Wurzel ist das Haupt-Repo des Git-Repos im cwd.
+    """
+    wf_py = _workflow_py()
+    branch = current_branch()
+    if not wf_py or not branch or branch == "HEAD":
+        return None
+    hooks = str(Path(wf_py).parent)
+    if hooks not in sys.path:
+        sys.path.insert(0, hooks)
+    try:
+        from hook_utils import read_state_json, resolve_active_workflow
+        common = _git("rev-parse", "--path-format=absolute", "--git-common-dir").stdout.strip()
+        root = Path(common).resolve().parent
+        folder = root / ".claude" / "workflows"
+        name = resolve_active_workflow()[0]
+        files = [folder / f"{name}.json"] if name else []
+        files += sorted((folder / "_archive").glob("*.json"))
+        hits = []
+        for f in files:
+            data = read_state_json(f, root) if f.is_file() else None
+            if not isinstance(data, dict):
+                continue
+            if f.parent.name == "_archive" and data.get("ship_status") not in (
+                    "open", "running", "failed"):
+                continue
+            data = {**data, "name": data.get("name") or f.stem}
+            score = _branch_match(data, branch)
+            if score:
+                hits.append((score, data))
+    except Exception:
+        return None
+    best = [d for sc, d in hits if sc == max((h[0] for h in hits), default=0)]
+    if len({d["name"] for d in best}) == 1:
+        return best[0]
+    if best:
+        _note(f"Hinweis: mehrere Workflows passen zu Branch {branch!r}, kein Spec-Gate-Vermerk")
+    return None
+
+
+def ensure_direct_trailer(base: str, dry_run: bool = False) -> None:
+    """Direkt-Weg (#781) ohne Spec: Trailer `Spec-Gate: skip` fuer das CI-Spec-Gate (#789).
+
+    Nur bei `workflow_type: direct`; steht der Trailer schon in `origin/<base>..HEAD`,
+    passiert nichts. Sonst ein leerer Commit mit dem Vermerk. Fail-open.
+    """
+    wf = _shipping_workflow()
+    if not isinstance(wf, dict) or wf.get("workflow_type") != "direct":
+        return
+    ref = f"origin/{base}"
+    if not base or _git("rev-parse", "--verify", "--quiet", ref).returncode != 0:
+        _note(f"Hinweis: {ref} fehlt, Spec-Gate-Vermerk fuer den Direkt-Weg nicht gesetzt")
+        return
+    if _git("rev-list", "--count", f"{ref}..HEAD").stdout.strip() in ("", "0"):
+        _note(f"Hinweis: keine eigenen Commits gegenueber {ref}, kein Spec-Gate-Vermerk")
+        return
+    log = _git("log", "--format=%B", f"{ref}..HEAD")
+    if log.returncode != 0:
+        _note("Hinweis: git log fehlgeschlagen, Spec-Gate-Vermerk nicht gesetzt")
+        return
+    if re.search(r"^\s*Spec-Gate:\s*skip\b", log.stdout, re.IGNORECASE | re.MULTILINE):
+        return
+    issue = wf.get("issue")
+    label = f"#{issue}" if issue else str(wf.get("name") or "ohne Namen")
+    subject = f"chore: Spec-Gate-Vermerk Direkt-Weg ({label})"
+    trailer = f"Spec-Gate: skip Direkt-Weg {label}"
+    if dry_run:
+        _note(f"dry-run: leerer Vermerk-Commit {subject!r} mit {trailer!r}")
+        return
+    # Ohne Index (commit-tree statt commit): vorgemerkte Aenderungen bleiben lokal und vorgemerkt.
+    old = _git("rev-parse", "--verify", "HEAD").stdout.strip()
+    new = _git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", subject, "-m", trailer)
+    if (not old or new.returncode != 0 or _git(
+            "update-ref", "-m", "ship.py: Spec-Gate-Vermerk (#789)", "HEAD",
+            new.stdout.strip(), old).returncode != 0):
+        _note("Hinweis: Spec-Gate-Vermerk-Commit fehlgeschlagen; CI-Spec-Gate kann rot werden")
 
 
 def stage_dialog() -> None:
@@ -359,6 +457,7 @@ def main(argv: "list[str] | None" = None) -> int:
         branch = target
     if not args.dry_run:
         stage_dialog()
+    ensure_direct_trailer(base or "", dry_run=args.dry_run)  # #789: CI-Spec-Gate im Direkt-Weg
     if _git("status", "--porcelain").stdout.strip():
         _note("Hinweis: uncommittete Aenderungen bleiben lokal (nicht Teil des PR)")
     print(f"BRANCH={branch}")

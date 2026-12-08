@@ -79,7 +79,9 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
   --auto` hat hier früher sofort gemergt, ohne auf `tests` zu warten.
 - **Spec-Gate:** Reine Doku-Änderungen (`.md`, `.txt`) sind ausgenommen. Alles andere braucht eine
   committete Spec unter `docs/specs/` (Fast Track: `docs/specs/fast/`) samt Briefing, oder den
-  sichtbaren Commit-Trailer `Spec-Gate: skip <Grund>`.
+  sichtbaren Commit-Trailer `Spec-Gate: skip <Grund>`. Im Direkt-Weg setzt `scripts/ship.py` diesen
+  Trailer vor dem Push selbst (leerer Commit `Spec-Gate: skip Direkt-Weg #<N>`, #789), sofern der
+  Workflow eindeutig zum Branch passt; scheitert das, läuft der Versand trotzdem weiter.
 - **CHANGELOG:** jede Änderung unter `## [Unreleased]`; bei Einzel-Auslieferung direkt im Abschnitt der
   neuen Version (siehe nächster Punkt).
 - **Versions-Bump bei Einzel-Auslieferung im Fix- oder Feature-PR** (#640): Wird ein Issue allein und

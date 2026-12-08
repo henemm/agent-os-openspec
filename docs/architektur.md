@@ -93,7 +93,10 @@ agent-os-openspec/
 startet in `phase6_implement` und kennt nur den Übergang nach `phase8_complete`: ohne Spec, Briefing,
 Freigabe und Adversary, aber mit Testlauf-Stempel, Nachweis und einer Grenze von 30 hinzugefügten Zeilen
 App-Code (Tests, Markdown, `.claude/`, `docs/artifacts/` zählen nicht). `workflow.py upgrade` stuft vor
-Phase 8 ohne Arbeitsverlust auf `feature-fast` hoch (weiter mit `/30-write-spec`).
+Phase 8 ohne Arbeitsverlust auf `feature-fast` hoch (weiter mit `/30-write-spec`). Weil es keine Spec
+gibt, setzt `scripts/ship.py` (`ensure_direct_trailer`, #789) vor dem Push einen leeren Commit mit dem
+Trailer `Spec-Gate: skip Direkt-Weg #<N>`, damit die CI-Prüfung `spec-gate` nicht rot wird; nur wenn der
+Workflow eindeutig zum Branch passt und eigene Commits existieren, sonst fail-open ohne Vermerk.
 
 ## Parallele Workflows (v3 — Isolierter State)
 
@@ -254,7 +257,7 @@ Das Gate dupliziert keine Regeln: Es ruft `workflow.check_briefing_content`,
 `workflow.check_spec_content`, `workflow.check_adr_content` und `hook_utils.extract_ac_entries` auf.
 Dieselbe Spec-Prüfung läuft lokal schon bei der Freigabe (Kill-Switch gilt für beide).
 
-- Einzelner PR raus: Commit-Trailer `Spec-Gate: skip <Grund>` (sichtbar in der Historie)
+- Einzelner PR raus: Commit-Trailer `Spec-Gate: skip <Grund>` (sichtbar in der Historie); im Direkt-Weg setzt ihn `scripts/ship.py` automatisch (#789)
 - Projekt raus: `config.yaml` → `ci_spec_gate.enabled: false`
 - `setup.py` installiert Script + `.github/workflows/spec-gate.yml` in Konsumenten-Projekte
 
