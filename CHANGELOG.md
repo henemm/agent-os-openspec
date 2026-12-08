@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.46.2] - 2026-12-08
+
+### Fixed — Token-Bericht ordnet Phasen richtig zu (#792, Epic #734)
+
+- Fix (#792): `token_report` ordnet Phasen aus dem `phase_log` der Workflow-Zustände zu (je Issue der Nachricht, inkl. `_archive`), statt nur aus dem wörtlichen Kommando `workflow.py phase …`. Bisher landeten `$WF phase`, `workflow.py start`, `auto-approve` und fortgesetzte Sitzungen nach Übergabe/`/clear` fälschlich in „vor-workflow“.
+- Issues ohne Workflow-Zustand nutzen weiter die Kommandotext-Erkennung; ohne Phasenkommando heißt die Zeile jetzt „ohne Workflow“ statt „vor-workflow“. „vor-workflow“ bleibt nur für Nachrichten vor dem ersten Phaseneintrag eines Issues.
+- `collect(..., workflow_dirs=None)` liefert ohne Workflow-Ordner exakt das bisherige Ergebnis; Je-Issue-, Modell-Tabelle, `--baseline` und Spalte „Weg“ unverändert. Neue Tests in `tests/test_token_report.py`.
+
 ## [4.46.1] - 2026-12-07
 
 ### Fixed — Abhaken in allen Auftragskopien beachtet Abschalter und Schreibfehler (#764)
