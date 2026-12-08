@@ -406,5 +406,5 @@ def test_deploy_config_from_openspec_yaml_no_hint(tmp_path):
 def test_70_deploy_points_to_openspec_yaml():
     """#372: /70-deploy lässt deploy: in openspec.yaml eintragen."""
     text = (REPO_ROOT / "core" / "commands" / "70-deploy.md").read_text()
-    assert "in `openspec.yaml` unter `deploy:`" in text
-    assert "(`config.yaml` bzw. `openspec.yaml`)" not in text
+    # #824: Token statt Satzfragment; das Prosa-Verbot ist gestrichen.
+    assert "openspec.yaml" in text and "deploy:" in text

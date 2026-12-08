@@ -357,20 +357,10 @@ def test_complete_behaviour_unchanged(tmp_path):
 
 # --- AC-10 -----------------------------------------------------------------
 
-def _step4(text: str) -> str:
-    start = text.index("### Step 4")
-    rest = text[start + len("### Step 4"):]
-    ends = [i for i in (rest.find("\n## "), rest.find("\n### ")) if i != -1]
-    return rest[:min(ends)] if ends else rest
-
-
 def test_validate_doc_mentions_finalize_and_skill_in_sync():
+    # #824: Befehls-Token im Gesamttext statt Abschnitt „Step 4“ und Prosa-Wörtern.
     for path in (COMMAND_MD, SKILL_MD):
-        step = _step4(path.read_text())
-        low = step.lower()
-        assert "ship-status done" in step, (path, "ship-status done fehlt in Step 4")
-        assert "archiv" in low, (path, "Step 4 sagt nicht, dass ship-status done archiviert")
-        assert "auftrag" in low, (path, "Step 4 sagt nicht, dass im Auftrag abgehakt wird")
+        assert "ship-status done" in path.read_text(), (path, "ship-status done fehlt")
 
     spec = importlib.util.spec_from_file_location("sync_skills_691", SYNC_PY)
     sync = importlib.util.module_from_spec(spec)

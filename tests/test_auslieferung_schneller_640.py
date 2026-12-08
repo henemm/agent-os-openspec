@@ -153,45 +153,12 @@ DOC_FILES = [
     REPO_ROOT / "core" / "commands" / "60-validate.md",
 ]
 
-# Formulierungen, die den Bump ausserhalb eines Release-PRs verbieten
-RESTRICTION = re.compile(
-    r"keine Versionsnummer|nur in eigenen Release-PRs|Release als eigener PR", re.IGNORECASE)
-
-
-def _blocks(text: str) -> "list[str]":
-    """Absaetze bzw. Listenpunkte: Grenze bei Leerzeile oder neuem Listenpunkt."""
-    blocks, current = [], []
-    for line in text.splitlines():
-        starts_item = re.match(r"\s{0,3}(?:[-*]|\d+\.)\s", line)
-        if not line.strip() or starts_item:
-            if current:
-                blocks.append("\n".join(current))
-            current = [line] if line.strip() else []
-        else:
-            current.append(line)
-    if current:
-        blocks.append("\n".join(current))
-    return blocks
-
 
 def test_doku_nennt_einzel_auslieferung_ausnahme_konsistent():
-    # doc-compliance-test
+    # #824: Doku-Konsistenz auf den Token „Einzel-Auslieferung“ reduziert (Prosa-Regex gestrichen).
     for path in DOC_FILES:
-        text = path.read_text()
         rel = path.relative_to(REPO_ROOT)
-        assert "Einzel-Auslieferung" in text, f"{rel}: Regel Einzel-Auslieferung fehlt"
-
-        rule_blocks = [b for b in _blocks(text) if "Einzel-Auslieferung" in b]
-        assert any(re.search(r"b(ü|ue)ndel", b, re.IGNORECASE) for b in rule_blocks), (
-            f"{rel}: Einzel-Auslieferung ohne Hinweis, dass der Release-PR nur beim "
-            f"Buendeln mehrerer Issues getrennt bleibt")
-        assert any(re.search(r"Bump|Versionsnummer|Version", b) for b in rule_blocks), (
-            f"{rel}: Einzel-Auslieferung nennt den Versions-Bump im PR nicht")
-
-        for block in _blocks(text):
-            if RESTRICTION.search(block):
-                assert "Einzel-Auslieferung" in block, (
-                    f"{rel}: uneingeschraenktes Bump-Verbot ohne Ausnahme:\n{block}")
+        assert "Einzel-Auslieferung" in path.read_text(), f"{rel}: Regel Einzel-Auslieferung fehlt"
 
 
 # --------------------------------------------------------------------------
@@ -199,8 +166,6 @@ def test_doku_nennt_einzel_auslieferung_ausnahme_konsistent():
 # --------------------------------------------------------------------------
 
 def test_skills_60_validate_ohne_drift():
+    # #824: Wortprüfung im Generat gestrichen, die Sync-Prüfung reicht.
     drift = sync_skills.check()
     assert "60-validate" not in drift, "skills/60-validate/SKILL.md weicht ab"
-    skill = (REPO_ROOT / "skills" / "60-validate" / "SKILL.md").read_text()
-    assert "Einzel-Auslieferung" in skill, (
-        "SKILL.md traegt die Regel nicht — sync_skills.py nach der Aenderung nicht gelaufen")

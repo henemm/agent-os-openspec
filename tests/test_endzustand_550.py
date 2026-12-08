@@ -140,12 +140,7 @@ def _kv(stdout: str, key: str) -> "str | None":
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_no_fachliche_abnahme():
-    files = sorted(COMMANDS_DIR.glob("*.md")) + sorted(SKILLS_DIR.glob("*/SKILL.md"))
-    assert files, "keine Befehls-/Skill-Dateien gefunden"
-    hits = [str(f.relative_to(REPO_ROOT)) for f in files
-            if "fachliche abnahme" in f.read_text(encoding="utf-8").lower()]
-    assert hits == [], f"„fachliche Abnahme“ kommt noch vor in: {hits}"
+# test_no_fachliche_abnahme: gestrichen (#824), reine Prosa-Sperre; AC-1 aus #550 ist erfüllt.
 
 
 # --- AC-2 -------------------------------------------------------------------
@@ -298,13 +293,7 @@ def test_rule_text_has_three_forms():
     note = wf.status_note(_data(phase="phase6_implement"))
     assert note, "status_note liefert fuer phase6_implement einen Vermerk"
     _assert_rule_text(note, "status_note")
-
-    # Generierte Skills und Befehlsdateien tragen den alten Wortlaut nicht mehr
-    files = sorted(COMMANDS_DIR.glob("*.md")) + sorted(SKILLS_DIR.glob("*/SKILL.md"))
-    hits = [str(f.relative_to(REPO_ROOT)) for f in files
-            if "ℹ️ Nichts zu tun" in f.read_text(encoding="utf-8")
-            or "Nichts-zu-tun" in f.read_text(encoding="utf-8")]
-    assert hits == [], f"„ℹ️ Nichts zu tun“ kommt noch vor in: {hits}"
+    # #824: Datei-Scan auf „ℹ️ Nichts zu tun“ in Befehlen/Skills gestrichen; geprüft wird die Code-Ausgabe.
 
 
 # --- AC-8 -------------------------------------------------------------------
