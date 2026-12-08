@@ -44,6 +44,12 @@ EXCEPTIONS = [
     _exc("40-tdd-red", "context"), _exc("40-tdd-red", "handoff"),
     # 50-implement: `autonomy` bleibt (Step 6, GREEN-Freigabe), nur das Phasenende ändert sich.
     _exc("50-implement", "context"), _exc("50-implement", "handoff"),
+    # #803: Strukturprüfung der Spec als Code statt Haiku-Agent.
+    {"befehl": "30-write-spec", "art": "agent", "wert": "spec-validator",
+     "ersatz": "spec-check",
+     "grund": ("Spec-Prüfung als Code (#803): `workflow.py spec-check` nutzt "
+               "`check_spec_content`, dieselbe Regel wie Freigabe- und CI-Spec-Gate, "
+               "ohne Agent; der Agent bleibt für direkte Aufrufe bestehen.")},
 ]
 
 
@@ -86,7 +92,8 @@ def test_exceptions_justified():
             problems.append(f"{label}: Begründung fehlt")
         if e["wert"] not in baseline.get(e["befehl"], {}).get(e["art"], []):
             problems.append(f"{label}: steht gar nicht in der Baseline")
-        if e["ersatz"] not in current.get(e["befehl"], {}).get(e["art"], []):
+        # Der Ersatz ist immer ein `workflow.py`-Unterkommando (#803: auch für art "agent").
+        if e["ersatz"] not in current.get(e["befehl"], {}).get("workflow", []):
             problems.append(f"{label}: Ersatz `workflow.py {e['ersatz']}` fehlt im "
                             f"Befehlstext core/commands/{e['befehl']}.md")
     sys.path.insert(0, str(WORKFLOW_PY.parent))

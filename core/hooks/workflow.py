@@ -4682,6 +4682,40 @@ def _post_approval_briefing_error(data: dict, rel: str, spec_content: str) -> "s
     )
 
 
+def cmd_spec_check(args: list[str]) -> None:
+    """Strukturprüfung einer Spec ohne Agent (#803): dieselbe Regel wie
+    Freigabe- und CI-Spec-Gate (`check_spec_content`).
+
+    Ausgabe: `SPEC_CHECK=ok` (Exit 0) oder `SPEC_CHECK=fail` mit je Befund
+    einer Zeile `- …` (Exit 1). Ohne Pfad gilt `spec_file` des aktiven Workflows.
+    """
+    rel = args[0] if args else None
+    if not rel:
+        try:
+            data, _name = _read_active()
+            rel = data.get("spec_file")
+        except SystemExit:
+            rel = None
+    if not rel:
+        print("SPEC_CHECK=fail")
+        print("- Kein Spec-Pfad angegeben und kein 'spec_file' im aktiven Workflow.")
+        sys.exit(1)
+    try:
+        content = _worktree_first_path(rel).read_text()
+    except Exception:
+        print("SPEC_CHECK=fail")
+        print(f"- Spec nicht lesbar: {rel}")
+        sys.exit(1)
+    findings = check_spec_content(content)
+    if not findings:
+        print("SPEC_CHECK=ok")
+        return
+    print("SPEC_CHECK=fail")
+    for finding in findings:
+        print(f"- {finding}")
+    sys.exit(1)
+
+
 def cmd_set_briefing(args: list[str]) -> None:
     """Registriere das unabhängige PO-Briefing für die anstehende Freigabe.
 
@@ -7938,6 +7972,7 @@ COMMANDS = {
     "set-verdict": cmd_set_verdict,
     "record-spawn": cmd_record_spawn,
     "set-briefing": cmd_set_briefing,
+    "spec-check": cmd_spec_check,
     "set-affected-files": cmd_set_affected_files,
     "add-artifact": cmd_add_artifact,
     "remove-artifact": cmd_remove_artifact,

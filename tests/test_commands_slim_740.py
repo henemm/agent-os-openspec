@@ -71,8 +71,8 @@ MOVED = {
     "30-write-spec": [  # Sonderfälle
         "**Kein PO-Briefing**, außer bei `po_briefing_gate.skip_fast_track: false` "
         "oder Auto-Modus (dann Step 3b).",
-        "Im Vordergrund (`run_in_background: false`, #83); bei INVALID Fehler beheben "
-        "und erneut validieren bis VALID:",
+        # #803: Step 3 ist `workflow.py spec-check` statt spec-validator-Agent.
+        "Befunde in der Spec beheben und erneut prüfen bis `SPEC_CHECK=ok`.",
         "Ein **unabhängiger** Briefer prüft die Spec gegen die Ursprungsanfrage:",
     ],
     "00-intake": [  # Sonderfälle

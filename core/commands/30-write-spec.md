@@ -26,19 +26,17 @@ Hängende Subagenten: die Sitzung wird automatisch erneut aufgerufen; sonst `Tas
 
 Start **ohne `model`**. Fehlt ein Typ:
 - spec-writer → `agent-os-openspec:spec-writer`, sonst `Agent(subagent_type="general-purpose", model="sonnet", prompt="Lies zuerst .claude/agents/spec-writer.md und folge ihr. …")`
-- spec-validator → `agent-os-openspec:spec-validator`, sonst `Agent(subagent_type="general-purpose", model="haiku", prompt="Lies zuerst .claude/agents/spec-validator.md und folge ihr. …")`
 - po-briefer → `agent-os-openspec:po-briefer`, sonst `Agent(subagent_type="general-purpose", model="sonnet", prompt="Lies zuerst .claude/agents/po-briefer.md und folge ihr. …")`
 
 ### Step 2: Spec erstellen
 
 `Agent(subagent_type="spec-writer", description="Spec schreiben", run_in_background=true, prompt="feature_name, analysis_summary, affected_files, dependencies, workflow_name: [aus Phase 2]. Spec in docs/specs/[category]/[entity].md.")`
 
-### Step 3: Spec validieren (im Vordergrund, #83; bis VALID)
+### Step 3: Spec prüfen (ohne Agent, #803; bis ok)
 
-```
-Agent(subagent_type="spec-validator", description="Spec validieren", run_in_background=false, prompt="
-  Validiere die Spec: docs/specs/[category]/[entity].md — VALID oder INVALID mit Details.")
-```
+`python3 .claude/hooks/workflow.py spec-check docs/specs/[category]/[entity].md` → `SPEC_CHECK=ok`: weiter. `SPEC_CHECK=fail`:
+die Befund-Zeilen (`- …`) in der Spec beheben (spec-writer per SendMessage oder direkt), erneut prüfen bis `ok`.
+Dieselbe Regel wie Freigabe- und CI-Spec-Gate, ohne Agent und ohne Tokens; der po-briefer bleibt der einzige, unabhängige Leser der Spec.
 
 ### Step 3b: PO-Briefing (po-briefer) — PFLICHT vor der Freigabe
 

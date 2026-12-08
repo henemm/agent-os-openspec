@@ -88,23 +88,25 @@ Agent(subagent_type="spec-writer", description="Spec schreiben", run_in_backgrou
   nach dem spec-writer Workflow. Beachte alle Qualitaetsregeln.")
 ```
 
-## Step 3: Spec validieren (spec-validator/Haiku)
-
-Dispatche den **spec-validator/Haiku** zur Validierung:
-
-**Im Vordergrund starten (`run_in_background: false`, #83):** Das Ergebnis wird sofort gebraucht, der Orchestrator hat währenddessen nichts zu tun. Hintergrund-Starts kurzlebiger Prüfagenten ohne Worktree-Isolation kamen wiederholt ohne Bericht zurück — Nachfordern oder Doppelstart kostete jedes Mal eine volle Runde.
+## Step 3: Spec prüfen (`workflow.py spec-check`, ohne Agent)
 
 ```
-Agent(subagent_type="spec-validator", description="Spec validieren", run_in_background=false, prompt="
-  Validiere die Spec: docs/specs/[category]/[entity].md
-  Pruefe alle Required Fields, Sections, Placeholders.
-  Output: VALID oder INVALID mit Details.")
+python3 .claude/hooks/workflow.py spec-check docs/specs/[category]/[entity].md
 ```
 
-**Bei INVALID:**
-1. Behebe die gemeldeten Fehler in der Spec
-2. Dispatche spec-validator erneut
-3. Wiederhole bis VALID
+Prüft Pflicht-Abschnitte, Acceptance Criteria, Platzhalter und das ADR-Feld mit `check_spec_content`,
+derselben Regel wie Freigabe-Gate und CI-Spec-Gate. Ausgabe `SPEC_CHECK=ok` (Exit 0) oder `SPEC_CHECK=fail`
+mit je Befund einer Zeile `- …` (Exit 1). Ohne Pfad gilt `spec_file` des aktiven Workflows.
+
+**Bei `SPEC_CHECK=fail`:**
+1. Behebe die gemeldeten Befunde in der Spec (spec-writer per SendMessage oder direkt)
+2. Prüfe erneut mit `spec-check`
+3. Wiederhole bis `SPEC_CHECK=ok`
+
+**Warum kein Agent mehr (#803):** Früher las der Haiku-Agent `spec-validator` die Spec frisch ein und
+wiederholte nur diese deterministische Prüfung (Messung bis 08.12.2026: 1,34 Mio. Neu-Tokens). Der Befehl
+liefert dasselbe Ergebnis ohne Agent und ohne Tokens. Der po-briefer (Step 3b) bleibt der einzige,
+unabhängige Leser der Spec. Der Agent `spec-validator` bleibt für direkte Aufrufe bestehen.
 
 ## Step 3b: PO-Briefing erstellen (po-briefer/Sonnet)
 
@@ -227,14 +229,10 @@ Bei `workflow_type: feature-fast` **kein Sonnet-Agent, kein Haiku-Validator**: M
 `workflow.py set-field spec_file "docs/specs/fast/[name].md"`, Freigabe ("approved") abwarten, dann `/50-implement`.
 **Kein PO-Briefing**, außer bei `po_briefing_gate.skip_fast_track: false` oder Auto-Modus (dann Step 3b).
 
-### Step 3: Spec validieren (spec-validator/Haiku)
+### Step 3: Spec prüfen (`workflow.py spec-check`, ohne Agent, #803)
 
-Im Vordergrund (`run_in_background: false`, #83); bei INVALID Fehler beheben und erneut validieren bis VALID:
-
-```
-Agent(subagent_type="spec-validator", description="Spec validieren", run_in_background=false, prompt="
-  Validiere die Spec: docs/specs/[category]/[entity].md — Output: VALID oder INVALID mit Details.")
-```
+`python3 .claude/hooks/workflow.py spec-check docs/specs/[category]/[entity].md` → bei `SPEC_CHECK=fail`
+Befunde in der Spec beheben und erneut prüfen bis `SPEC_CHECK=ok`.
 
 ### Step 3b: PO-Briefing erstellen (po-briefer/Sonnet) — PFLICHT vor der Freigabe
 

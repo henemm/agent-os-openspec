@@ -10,6 +10,8 @@ tools:
 
 # Spec Validator Agent
 
+> Seit #803 startet `/30-write-spec` diesen Agenten nicht mehr (Ersatz: `workflow.py spec-check`); er bleibt für direkte Aufrufe.
+
 Validiert Spezifikationen schnell auf Vollstaendigkeit und Korrektheit.
 
 ## Input Contract

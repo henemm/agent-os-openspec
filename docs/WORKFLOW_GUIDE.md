@@ -270,7 +270,7 @@ Ein Agent, der beim Validieren denselben Gedankenfluss sieht wie der Implementie
 | **bug-investigator** | Sonnet | Read, Grep, Glob, Bash, Task, Write, Edit | Vollständiger Code-Zugriff + Bug-Kontext | Tiefe Bug-Analyse |
 | **feature-planner** | Sonnet | Read, Grep, Glob, Bash, Task, Write, Edit | Vollständiger Code-Zugriff + Feature-Beschreibung | Phase 1–3 bei Feature-Planung |
 | **spec-writer** | Sonnet | Read, Glob, Grep, Write | feature_name + analysis_summary + affected_files | Phase 3: Spec schreiben |
-| **spec-validator** | Haiku | Read, Glob, Grep | Nur die Spec-Datei | Nach spec-writer, Qualitätsprüfung |
+| **spec-validator** | Haiku | Read, Glob, Grep | Nur die Spec-Datei | Nur noch direkt aufrufbar; `/30-write-spec` prüft die Struktur seit #803 mit `workflow.py spec-check` (ohne Agent) |
 | **developer-agent** | Opus | Read, Grep, Glob, Bash, Edit, Write | Spec + affected_files + test_command (kein breiterer Kontext) | Phase 6: Implementieren |
 | **implementation-validator** | Sonnet | Read, Grep, Glob, Bash | Spec + Test-Outputs — **kein Implementierer-Reasoning** | Phase 6b: Adversary-Check |
 | **external-validator** | Sonnet | Bash, WebFetch | Nur Spec (ACs) + App-URL — **kein Source Code** | Phase 7: Externe Validierung |
