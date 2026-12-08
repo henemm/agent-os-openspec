@@ -1,6 +1,6 @@
 ---
 name: bug-intake
-description: Strukturierte Bug-Aufnahme mit paralleler Investigation via Subagenten
+description: Cloud-Kopie von agent-os-openspec:bug-intake
 model: haiku
 tools:
   - Read

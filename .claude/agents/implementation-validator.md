@@ -1,6 +1,6 @@
 ---
 name: implementation-validator
-description: Adversary agent that actively tries to BREAK the implementation. Runs tests, probes edge cases, and issues a VERDICT (VERIFIED/BROKEN/AMBIGUOUS).
+description: Cloud-Kopie von agent-os-openspec:implementation-validator
 model: sonnet
 tools:
   - Read

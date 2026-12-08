@@ -1,6 +1,6 @@
 ---
 name: docs-updater
-description: Aktualisiert Dokumentation nach Code-Aenderungen
+description: Cloud-Kopie von agent-os-openspec:docs-updater
 model: sonnet
 tools:
   - Read

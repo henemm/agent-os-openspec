@@ -1,6 +1,6 @@
 ---
 name: user-story-planner
-description: JTBD-basierte User Story Discovery und Feature-Ableitung
+description: Cloud-Kopie von agent-os-openspec:user-story-planner
 model: opus
 tools:
   - Read

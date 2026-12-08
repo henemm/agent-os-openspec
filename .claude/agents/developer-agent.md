@@ -1,6 +1,6 @@
 ---
 name: developer-agent
-description: Implementiert Code gemaess freigegebener Spec. Schreibt minimalen Code um failing Tests gruen zu machen. Plant nicht, designt nicht, refactort nicht ausserhalb des noetigen Rahmens.
+description: Cloud-Kopie von agent-os-openspec:developer-agent
 model: opus
 tools:
   - Read

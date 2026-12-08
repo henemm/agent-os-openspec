@@ -1,6 +1,6 @@
 ---
 name: spec-writer
-description: Erstellt und aktualisiert Entity-Spezifikationen nach Spec-First Workflow
+description: Cloud-Kopie von agent-os-openspec:spec-writer
 model: sonnet
 tools:
   - Read

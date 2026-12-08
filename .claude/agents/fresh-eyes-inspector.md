@@ -1,7 +1,7 @@
 ---
 name: fresh-eyes-inspector
 model: sonnet
-description: Unabhaengiger UI-Beobachter — schaut auf Screenshots OHNE Bug-Kontext. Will verstehen, nicht finden.
+description: Cloud-Kopie von agent-os-openspec:fresh-eyes-inspector
 tools:
   - Read
 ---

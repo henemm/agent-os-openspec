@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.14] - 2026-12-08
+
+### Changed — Cloud-Agenten-Kopien mit Kurzbeschreibung (#836, Epic #734)
+
+- `scripts/sync_cloud_agents.py`: Die Projekt-Kopien in `.claude/agents/` tragen statt der vollen `description` nur `Cloud-Kopie von agent-os-openspec:<name>`. Lokale Sitzungen sehen jede Agentenbeschreibung damit nicht mehr doppelt (Plugin-Agent plus Projekt-Agent); Body, Modell und Werkzeuge bleiben identisch. Die Kopien bleiben im Repo: per SessionStart-Hook erzeugte Agenten lädt dieselbe Sitzung nachweislich nicht (gemessen mit Claude Code 2.1.339).
+- `setup.py` (Konsumenten-Kopien) nutzt dieselbe Kürzung.
+- Außerhalb des Repos (henemm-infra#614): Hennings Nutzer-CLAUDE.md war je Rechner verschieden (iMac 37,7 Tsd. Zeichen); jetzt eine gemeinsame Kurzfassung (18,5 Tsd.) mit Nachschlagedatei, zentral verteilt.
+
 ## [4.48.13] - 2026-12-08
 
 ### Changed — Späte Freigabe ohne Cache-Neuaufbau (#835, Epic #734)

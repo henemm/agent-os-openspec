@@ -94,13 +94,36 @@ def _closing_fm_index(lines: list) -> int:
     raise AssertionError("Frontmatter nicht geschlossen")
 
 
+def _without_description(text: str) -> str:
+    """Frontmatter-description samt Folgezeilen entfernen (#836: Kopie hat Kurztext)."""
+    lines = text.splitlines(keepends=True)
+    if not lines or lines[0].strip() != "---":
+        return text
+    close = _closing_fm_index(lines)
+    out, i = [], 0
+    while i < len(lines):
+        if 0 < i < close and lines[i].startswith("description:"):
+            i += 1
+            while i < close and (lines[i][:1] in (" ", "\t") or not lines[i].strip()):
+                i += 1
+            continue
+        out.append(lines[i])
+        i += 1
+    return "".join(out)
+
+
 def _assert_copy_of(dst_text: str, src_text: str, marker: str, name: str) -> None:
-    """Generat == Quelle bis auf genau eine Markerzeile direkt nach dem Frontmatter."""
+    """Generat == Quelle bis auf genau eine Markerzeile direkt nach dem Frontmatter
+    und die gekuerzte description (#836)."""
     dst_lines = dst_text.splitlines(keepends=True)
     hits = [i for i, ln in enumerate(dst_lines) if ln.strip() == marker.strip()]
     assert len(hits) == 1, f"{name}: erwartet genau eine Markerzeile, gefunden {len(hits)}"
     rest = dst_lines[:hits[0]] + dst_lines[hits[0] + 1:]
-    assert "".join(rest) == src_text, f"{name}: Generat weicht ausser der Markerzeile von der Quelle ab"
+    assert _without_description("".join(rest)) == _without_description(src_text), \
+        f"{name}: Generat weicht ausser Markerzeile und description von der Quelle ab"
+    if src_text.startswith("---") and "\ndescription:" in src_text:
+        assert any(ln.startswith("description: Cloud-Kopie von agent-os-openspec:")
+                   for ln in dst_lines[:hits[0]]), f"{name}: description nicht gekuerzt"
     src_lines = src_text.splitlines(keepends=True)
     if src_lines and src_lines[0].strip() == "---":
         assert hits[0] == _closing_fm_index(src_lines) + 1, \
@@ -157,7 +180,9 @@ def test_generated_copy_equals_source_except_marker(tmp_path):
         assert not dst.is_symlink(), f"{src.name}: Kopie erwartet, kein Symlink"
         src_text = src.read_text(encoding="utf-8")
         _assert_copy_of(dst.read_text(encoding="utf-8"), src_text, marker, src.name)
-        assert _frontmatter(dst) == _frontmatter(src), f"{src.name}: Frontmatter veraendert"
+        d_fm, s_fm = _frontmatter(dst), _frontmatter(src)
+        d_fm.pop("description", None), s_fm.pop("description", None)
+        assert d_fm == s_fm, f"{src.name}: Frontmatter ausser description veraendert"
         assert mod.render_agent(src_text) == dst.read_text(encoding="utf-8")
 
     # Generat im Framework-Repo: vorhanden, synchron, nicht ignoriert

@@ -1,6 +1,6 @@
 ---
 name: feature-planner
-description: Plant neue Features UND Aenderungen an bestehenden Features - erst verstehen, dann dokumentieren, dann implementieren
+description: Cloud-Kopie von agent-os-openspec:feature-planner
 model: sonnet
 tools:
   - Read

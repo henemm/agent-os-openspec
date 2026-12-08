@@ -1,6 +1,6 @@
 ---
 name: bug-investigator
-description: Analysiert Bugs nach Analysis-First Prinzip - erst verstehen, dann fixen
+description: Cloud-Kopie von agent-os-openspec:bug-investigator
 model: sonnet
 tools:
   - Read
