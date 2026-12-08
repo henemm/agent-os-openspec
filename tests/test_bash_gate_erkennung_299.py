@@ -289,7 +289,9 @@ def test_erweiterte_schreibweisen_mit_gueltigem_nachweis_nicht_ueberblockiert(tm
 # --------------------------------------------------------------------- #
 
 def _git(args, cwd: Path, check: bool = True) -> subprocess.CompletedProcess:
-    proc = subprocess.run(["git", *args], cwd=str(cwd), capture_output=True, text=True, timeout=60)
+    # LC_ALL=C: Kontrollen pruefen englische Git-Meldungen; deutsche Git-Sprache darf sie nicht kippen (#787).
+    env = {**os.environ, "LC_ALL": "C", "LANG": "C"}
+    proc = subprocess.run(["git", *args], cwd=str(cwd), capture_output=True, text=True, timeout=60, env=env)
     if check:
         assert proc.returncode == 0, f"git {args} in {cwd}: {proc.stderr}"
     return proc
