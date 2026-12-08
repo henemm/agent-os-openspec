@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.11] - 2026-12-08
+
+### Changed — claude.ai-Konnektoren im Framework-Repo abgeschaltet (#832, Epic #734)
+
+- `.claude/settings.json`: `"disableClaudeAiConnectors": true`. Sitzungen in diesem Repo laden die claude.ai-Konnektoren (Gmail, Drive, Docs, Frieda, Restock, Wetter, Loose Ends) nicht mehr; andere Repos und das Konto bleiben unberührt. Wirkt nur bei lokalem Claude Code (CLI/herdr); Cloud- und Desktop-Sitzungen bekommen Konnektoren vom Host und sind nicht betroffen.
+- Messung (`claude -p` im selben Worktree, Eingabe-Tokens beim Start): vorher 55.142 Tokens, 7 MCP-Server, 165 Werkzeuge; nachher 50.260 Tokens, 0 MCP-Server, 26 Werkzeuge. Ersparnis rund 4.900 Tokens (9 %) je Hauptsitzung.
+
 ## [4.48.10] - 2026-12-08
 
 ### Changed — Teilagenten starten ohne CLAUDE.md (#831)
