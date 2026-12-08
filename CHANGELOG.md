@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.15] - 2026-12-08
+
+### Changed — Server-Konventionen für developer-agent und implementation-validator (#841)
+
+- Seit #831 starten die Teilagenten ohne Nutzer-`CLAUDE.md`; die Server-Konventionen erreichten sie nicht mehr. `developer-agent` und `implementation-validator` haben jetzt nach „Projektregeln“ einen wortgleichen Abschnitt „Server-Konventionen“ (gilt nur bei Server-Scripts, Cronjobs, Diensten, Mailversand oder Secrets): BetterStack-Heartbeat nur bei fachlichem Erfolg (Readiness), Mailversand nur über Resend (`smtp.resend.com:587`), Secrets nur aus `/etc/henemm/secrets.env`, keine Secrets in Code, Logs, Ausgaben oder Nachrichten. Ein Verstoß gilt als Befund.
+- Probe (Sonnet, Cronjob-Auftrag ohne Nutzer-`CLAUDE.md`): ohne Block drei von vier Konventionen verletzt, mit Block alle eingehalten.
+- `.claude/agents/` neu generiert; Test `tests/test_agents_server_konventionen_841.py`.
+
 ## [4.48.14] - 2026-12-08
 
 ### Changed — Cloud-Agenten-Kopien mit Kurzbeschreibung (#836, Epic #734)
