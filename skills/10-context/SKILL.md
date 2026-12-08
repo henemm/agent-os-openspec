@@ -25,7 +25,7 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 ## Your Tasks
 
 1. **Start:** `$WF start "[feature-name]" --issue <N>` (`--issue` nur mit bekannter Nummer). Bricht `start` ab (andere Sitzung am Issue registriert, #461): dem PO sagen, wer wo seit wann arbeitet; `--uebernehmen` nur, wenn die andere ruht (`workflow.py claim status`) oder der PO zustimmt. Bestehend: `workflow.py switch "[feature-name]"`.
-2. **Gather Context:** betroffene Dateien, Specs in `docs/specs/`, ähnliche Lösungen, Dependencies. **Kontext-Haushalt:** Nachschlagen an einen Explore-Teilagenten (Haiku); selbst nur mit Zeilenbereich oder gezielter Suche lesen; `workflow.py batch a -- b -- c` bündelt Aufrufe.
+2. **Gather Context:** betroffene Dateien, Specs in `docs/specs/`, ähnliche Lösungen, Dependencies. **Kontext-Haushalt:** Nachschlagen an einen Explore-Teilagenten (Haiku), nie `general-purpose`; das Context-Dokument schreibt der Hauptkontext (#834); selbst nur mit Zeilenbereich oder gezielter Suche lesen; `workflow.py batch a -- b -- c` bündelt Aufrufe.
 3. **Context-Dokument** `docs/context/[workflow-name].md` (Vorlage im Hintergrund).
 4. `$WF set-field context_file docs/context/[workflow-name].md`, dann `$WF phase phase2_analyse` (Kontrolle: `workflow.py status`).
 
@@ -52,7 +52,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /10-context · agent-os-openspec 4.48.12
+⚙ /10-context · agent-os-openspec 4.48.13
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

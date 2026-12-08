@@ -9,7 +9,7 @@ Hintergrund (Begründungen, Sonderfälle): `docs/befehle/10-context.md` im Plugi
 ## Your Tasks
 
 1. **Start:** `python3 .claude/hooks/workflow.py start "[feature-name]" --issue <N>` (`--issue` nur mit bekannter Nummer). Bricht `start` ab (andere Sitzung am Issue registriert, #461): dem PO sagen, wer wo seit wann arbeitet; `--uebernehmen` nur, wenn die andere ruht (`workflow.py claim status`) oder der PO zustimmt. Bestehend: `workflow.py switch "[feature-name]"`.
-2. **Gather Context:** betroffene Dateien, Specs in `docs/specs/`, ähnliche Lösungen, Dependencies. **Kontext-Haushalt:** Nachschlagen an einen Explore-Teilagenten (Haiku); selbst nur mit Zeilenbereich oder gezielter Suche lesen; `workflow.py batch a -- b -- c` bündelt Aufrufe.
+2. **Gather Context:** betroffene Dateien, Specs in `docs/specs/`, ähnliche Lösungen, Dependencies. **Kontext-Haushalt:** Nachschlagen an einen Explore-Teilagenten (Haiku), nie `general-purpose`; das Context-Dokument schreibt der Hauptkontext (#834); selbst nur mit Zeilenbereich oder gezielter Suche lesen; `workflow.py batch a -- b -- c` bündelt Aufrufe.
 3. **Context-Dokument** `docs/context/[workflow-name].md` (Vorlage im Hintergrund).
 4. `python3 .claude/hooks/workflow.py set-field context_file docs/context/[workflow-name].md`, dann `python3 .claude/hooks/workflow.py phase phase2_analyse` (Kontrolle: `workflow.py status`).
 

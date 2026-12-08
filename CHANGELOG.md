@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.12] - 2026-12-08
+## [4.48.13] - 2026-12-08
 
 ### Changed — Späte Freigabe ohne Cache-Neuaufbau (#835, Epic #734)
 
@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Freigabe mit Zusatztext, `CONTEXT_HANDOFF=off`, gescheiterter Start der Nachfolgerin (`STARTED` ≠ yes/already) oder jeder Fehler im neuen Teil: Nachricht geht wie bisher an die laufende Sitzung (fail-open). Die Sitzungs-Id für die Kontextmessung kommt aus dem Payload, wenn `CLAUDE_CODE_SESSION_ID` fehlt.
 - `hooks/hooks.json`: Zeitlimit des `phase_listener` (UserPromptSubmit) von 5 auf 30 s, wie bei `post_bash`; der Start der Nachfolgerin über herdr ruft mehrere Befehle mit eigenen Zeitlimits auf und darf nicht mittendrin abbrechen. Die Cloud-Hooks werden per `scripts/sync_cloud_hooks.py` nachgezogen.
 - Tests: `tests/test_835_freigabe_handoff.py` (AC-1 bis AC-6, dazu Zeitlimit-Prüfung).
+
+## [4.48.12] - 2026-12-08
+
+### Changed — Nur-Lese-Recherche als Explore statt general-purpose (#834)
+
+- `/00-intake`, `/10-context`, `/30-write-spec` (Halbsatz, innerhalb der Größengrenzen; `/20-analyse` nutzt Explore schon) und `docs/arbeitsweise.md`: Wer nur sucht und liest, startet als `Explore`-Teilagent (mit `model`), nie als `general-purpose`; Ergebnisdateien schreibt der Hauptkontext; parallel nur so viele Agenten wie nötig.
+- Messung 2026-12-08, gleiche Frage, gleiches Ergebnis, Sonnet: `Explore` 23,6 Tsd. Tokens, `general-purpose` 60,9 Tsd. (rund 2,5-fach). Ausgangswert `token_report.py --since 2026-12-01`: `general-purpose` 1,30 Mio. Neu-Tokens, `Explore` 0,07 Mio.
 
 ## [4.48.11] - 2026-12-08
 
