@@ -174,3 +174,73 @@ Offene LOW-Befunde: F001 (Hintergrund-Doku veraltet), F002 (1 Byte Spielraum) �
 - fp:ae958ea8b1b9a2c7b287b7d890a70f782535dc247678d2774242c006f8e91f1e  tests/test_adversary_eskalation_794.py
 - fp:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tests/test_commands_slim_740.py
 - fp:ed6280002147d0d0c25caaceec16642a57d05d5362d9b7f0f176361ccedb09e7  tests/test_dev_fortsetzen_808.py
+
+## Nachtrag /60-validate (Neubindung nach Versions-Bump)
+
+Nach dem VERIFIED-Verdict hat der Versions-Bump (4.48.4) nur die Versionszeile in `skills/50-implement/SKILL.md` geändert (`⚙ … agent-os-openspec 4.48.3` → `4.48.4`). Beleg: `sed 's/4\.48\.4/4.48.3/g' skills/50-implement/SKILL.md | sha256sum` ergibt exakt den geprüften Hash `ed2e9f76…`. Inhaltlich unverändert; Hashes deshalb neu gestempelt, keine neue Gegenprüfungsrunde.
+
+## Geprüfte Dateien
+
+- sha256:1655a51d7b1cbabf8763695ac715fed9fba02901e5918a80b485342876fc4db6  core/agents/developer-agent.md
+- sha256:63ea68429abac5646d425a39456e127c322a696b2533255742500371a13ccb76  core/commands/40-tdd-red.md
+- sha256:f9000dfe2d6b039d1e1dfaf7228ed291bf67d633beec5254aaf148ed3d90e6c8  core/commands/50-implement.md
+- sha256:bf7a4dd9053a7e6c74fd2266bd7e9dac55aedd3ef04bc448800f96d829f19ad7  docs/befehle/50-implement.md
+- sha256:2dbe0286e7c2f1325d932c19e4b7ff07a5ad947ddae0d9375365b79c73cfb285  skills/50-implement/SKILL.md
+- sha256:76b1cc4d6d1fa12070926c02e00710e53ad4b5cdd7a61fdc70c34c0b6fbe693f  tests/test_adversary_eskalation_794.py
+- sha256:58a04ca2e45d8e7d8e4aa30bf2389de37dd32202abbcad76335eb8079b8a9eb8  tests/test_commands_slim_740.py
+- sha256:265727cc140447d7fda43abddb7d93671fad27675f5e87fdfceca13ca30f38d2  tests/test_dev_fortsetzen_808.py
+
+## Prüfbasis
+
+- base: a893eb12cd3355bbb669d35284e60867ba57bc50
+- blob:aae2109715a2bcd807c563c4d232818d60a893b6  core/agents/developer-agent.md
+- blob:84a79a9e9ffaf35112922c23e371894c3eb3a207  core/commands/40-tdd-red.md
+- blob:e60d5a66aba2639d265a28c97af9933eb212a4c5  core/commands/50-implement.md
+- blob:2fb199169ef98f24e5ab3a50fcf7109ebd9ecfb5  docs/befehle/50-implement.md
+- blob:7969c3eaf44fde2efb1a1ed837ef738f85c2c804  skills/50-implement/SKILL.md
+- blob:d4c017159c06ccd1d8c135582b001db673b9c3d6  tests/test_adversary_eskalation_794.py
+- blob:c2136eb0bac900cd213f07767491fe760bc91820  tests/test_commands_slim_740.py
+- blob:2a059f1b7feec10b20695200a038def624eea940  tests/test_dev_fortsetzen_808.py
+- fp:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  core/agents/developer-agent.md
+- fp:793c89e8aa6342151978e2cd1f6085d9ceb66994c8d40eaa765fa35725123a74  core/commands/40-tdd-red.md
+- fp:bcca0aad01c590549f55b5e77f7125bf9611c7a1c00288a173fbd92073a981d5  core/commands/50-implement.md
+- fp:5e152669d37922dc32d037237c54b3e8d926975543dd90015ea553dad31f32ef  docs/befehle/50-implement.md
+- fp:dcc3f7fec56dd5d3d5720fa9c07b87360940805995fdacdfc9c65f0aa51d0350  skills/50-implement/SKILL.md
+- fp:ae958ea8b1b9a2c7b287b7d890a70f782535dc247678d2774242c006f8e91f1e  tests/test_adversary_eskalation_794.py
+- fp:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tests/test_commands_slim_740.py
+- fp:ed6280002147d0d0c25caaceec16642a57d05d5362d9b7f0f176361ccedb09e7  tests/test_dev_fortsetzen_808.py
+
+## Nachtrag /60-validate (Doku-Nachzug F001)
+
+Der docs-updater hat in `docs/befehle/50-implement.md` (Hintergrund-Doku, kein Code) die Verdict-Zeile an `core/commands/50-implement.md:96` angeglichen: BROKEN → Fix durch Fortsetzung desselben developer-agent (Rückfall Schritt 3). Damit ist der offene LOW-Befund F001 erledigt; reine Doku-Angleichung an den geprüften Befehlstext, daher neu gestempelt ohne weitere Gegenprüfungsrunde.
+
+## Geprüfte Dateien
+
+- sha256:1655a51d7b1cbabf8763695ac715fed9fba02901e5918a80b485342876fc4db6  core/agents/developer-agent.md
+- sha256:63ea68429abac5646d425a39456e127c322a696b2533255742500371a13ccb76  core/commands/40-tdd-red.md
+- sha256:f9000dfe2d6b039d1e1dfaf7228ed291bf67d633beec5254aaf148ed3d90e6c8  core/commands/50-implement.md
+- sha256:d7199b7ef8e41424e7fc4afc31b992f1db74b4f8e3fef07fc9ee588645d72860  docs/befehle/50-implement.md
+- sha256:2dbe0286e7c2f1325d932c19e4b7ff07a5ad947ddae0d9375365b79c73cfb285  skills/50-implement/SKILL.md
+- sha256:76b1cc4d6d1fa12070926c02e00710e53ad4b5cdd7a61fdc70c34c0b6fbe693f  tests/test_adversary_eskalation_794.py
+- sha256:58a04ca2e45d8e7d8e4aa30bf2389de37dd32202abbcad76335eb8079b8a9eb8  tests/test_commands_slim_740.py
+- sha256:265727cc140447d7fda43abddb7d93671fad27675f5e87fdfceca13ca30f38d2  tests/test_dev_fortsetzen_808.py
+
+## Prüfbasis
+
+- base: a893eb12cd3355bbb669d35284e60867ba57bc50
+- blob:aae2109715a2bcd807c563c4d232818d60a893b6  core/agents/developer-agent.md
+- blob:84a79a9e9ffaf35112922c23e371894c3eb3a207  core/commands/40-tdd-red.md
+- blob:e60d5a66aba2639d265a28c97af9933eb212a4c5  core/commands/50-implement.md
+- blob:7aa2a10981aef5e37fb39342ae98cef4bc76e05b  docs/befehle/50-implement.md
+- blob:7969c3eaf44fde2efb1a1ed837ef738f85c2c804  skills/50-implement/SKILL.md
+- blob:d4c017159c06ccd1d8c135582b001db673b9c3d6  tests/test_adversary_eskalation_794.py
+- blob:c2136eb0bac900cd213f07767491fe760bc91820  tests/test_commands_slim_740.py
+- blob:2a059f1b7feec10b20695200a038def624eea940  tests/test_dev_fortsetzen_808.py
+- fp:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  core/agents/developer-agent.md
+- fp:793c89e8aa6342151978e2cd1f6085d9ceb66994c8d40eaa765fa35725123a74  core/commands/40-tdd-red.md
+- fp:bcca0aad01c590549f55b5e77f7125bf9611c7a1c00288a173fbd92073a981d5  core/commands/50-implement.md
+- fp:55d884e8f7b3c25be6255ad9422b3591e52817164246708fefea67a81f4df7bb  docs/befehle/50-implement.md
+- fp:dcc3f7fec56dd5d3d5720fa9c07b87360940805995fdacdfc9c65f0aa51d0350  skills/50-implement/SKILL.md
+- fp:ae958ea8b1b9a2c7b287b7d890a70f782535dc247678d2774242c006f8e91f1e  tests/test_adversary_eskalation_794.py
+- fp:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tests/test_commands_slim_740.py
+- fp:ed6280002147d0d0c25caaceec16642a57d05d5362d9b7f0f176361ccedb09e7  tests/test_dev_fortsetzen_808.py
