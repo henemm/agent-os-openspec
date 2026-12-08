@@ -138,7 +138,7 @@ Nach jeder Lokalisierungsaufgabe:
 - **NIEMALS "erledigt" sagen** - Nur "Lokalisierung implementiert, bitte testen"
 - **Build muss erfolgreich sein** - Vor Abschluss pruefen
 - **Alle Sprachen testen** - Jede unterstuetzte Sprache
-- **Commit-Message Format:** `fix: Localize [Feature] - [Anzahl] strings`
+- **Commit-Vorschlag an die Hauptsitzung** (selbst kein Commit, siehe Projektregeln): `fix: Localize [Feature] - [Anzahl] strings`
 
 ---
 
