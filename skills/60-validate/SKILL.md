@@ -32,15 +32,16 @@ zurück zu `/50-implement` Step 8. Akzeptiert: **VERIFIED** oder **AMBIGUOUS** (
 
 ## Your Tasks
 
-### Step 1: Testlauf plus ein Prüfer
+### Step 1: Testlauf und Umfang
 
-Zuerst `$WF process-mode` ausführen: bei `VALIDATE_AGENTS=full` nur die vier Agenten aus
-`docs/befehle/60-validate.md`, „Step 1: Voller Umfang“ (ohne den Agenten unten); sonst selbst ausführen (Tests und Regression):
-`python3 ${_H}/qa_gate.py --run`; dazu:
+Zuerst `$WF process-mode`: bei `VALIDATE_AGENTS=full` nur die vier Agenten aus
+`docs/befehle/60-validate.md`, „Step 1: Voller Umfang“; sonst im Hauptkontext:
 
-```
-Agent(subagent_type="general-purpose", model="haiku", description="SPEC UND SCOPE CHECK", run_in_background=false, prompt="Jedes AC aus [spec_file_path]: erfuellt? Dateien ausserhalb der Spec? > 5 Dateien / 250 LoC?")
-```
+1. **Tests:** `$WF qa-stamp`; nur bei Wert ungleich `QA_STAMP=ok` `python3 ${_H}/qa_gate.py --run`.
+   Bei `ok` Testzahl aus der Stempel-Ausgabedatei (`docs/artifacts/<wf>/test-run-output.txt`).
+2. **Umfang:** `git diff --stat origin/main...HEAD` gegen die Spec; Dateien außerhalb, > 5 Dateien, > 250 LoC App-Code
+   namentlich im Validation Report, keine Sperre.
+3. **AC-Erfüllung** belegt `adversary_dialog.py validate` (Voraussetzung: AC abgehakt, an Dateistand gebunden).
 
 Bei `qa_gate.require_run: true` nach jedem Auto-Fix `--run` wiederholen (#404).
 
@@ -149,7 +150,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /60-validate · agent-os-openspec 4.46.6
+⚙ /60-validate · agent-os-openspec 4.47.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

@@ -151,7 +151,7 @@ Der User sagt `go`. Dann startet der Adversary-Dialog:
 
 ### Phase 7 — Validieren (`/60-validate`)
 
-Vier automatische Prüfagenten und der docs-updater prüfen die Implementierung gegen die Spec; dazu läuft die Regressionssuite. Claude dokumentiert den Validierungsstand. Am Ende: `workflow.py finish` archiviert den Workflow.
+Im Standard (schlank, seit 4.47.0, #795) startet kein Prüfagent: `workflow.py qa-stamp` entscheidet, ob die Testreihe erneut laufen muss (`QA_STAMP=ok|stale|none`), der Umfang wird per `git diff --stat` geprüft, die AC-Erfüllung gilt durch den validierten Adversary-Dialog als belegt. Nur mit `validate: {agents: full}` prüfen vier Prüfagenten. Der docs-updater gleicht die Doku ab. Claude dokumentiert den Validierungsstand. Am Ende: `workflow.py finish` archiviert den Workflow.
 
 ### Nach dem Abschluss — Deploy (`/70-deploy`) und Reset (`/99-reset`)
 
@@ -481,7 +481,7 @@ Nützlich für: Prozess-Verbesserungen, Team-Reflektionen, Schätzungs-Kalibrier
 | `/30-write-spec` | 3 | Spezifikation erstellen |
 | `/40-tdd-red` | 5 | Failing Tests schreiben (RED) |
 | `/50-implement` | 6 | Implementieren (Tests grün machen) |
-| `/60-validate` | 7 | Validierung (automatische Prüfagenten) |
+| `/60-validate` | 7 | Validierung (Teststempel, Umfang, Doku) |
 | `/70-deploy` | nach 8 | Deploy auf Produktion (projektspezifisch anpassen) |
 | `/80-workflow` | — | Workflows verwalten (start, switch, status) |
 | `/81-add-artifact` | — | Test-Artefakte registrieren |

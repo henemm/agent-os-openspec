@@ -184,7 +184,7 @@ Jeder Agent und jede Phase verwendet gezielt das passende Modell:
 **Dispatching-Muster:**
 - **Parallel Explore (3x Haiku):** Schnelle Kontextsammlung in Analyse-Phasen
 - **Write + Validate (Sonnet + Haiku):** Spec-Erstellung mit Qualitaetssicherung
-- **Validation (Testlauf + 1x Haiku):** Testlauf `qa_gate.py --run` im Hauptkontext plus ein Prüf-Agent für Spec und Scope (#742); vier Agenten nur mit `validate: {agents: full}`. `workflow.py process-mode` meldet die Schalter `INTAKE_RULE=risk|score` (`intake.track_rule`) und `VALIDATE_AGENTS=slim|full` (`validate.agents`)
+- **Validation (schlank, ohne Teilagent, #795):** `workflow.py qa-stamp` meldet `QA_STAMP=ok|stale|none`; nur bei `stale`/`none` läuft `qa_gate.py --run` im Hauptkontext erneut. Umfang per `git diff --stat`, AC-Erfüllung gilt durch `adversary_dialog.py validate` als belegt. Vier Haiku-Agenten nur mit `validate: {agents: full}`. `workflow.py process-mode` meldet die Schalter `INTAKE_RULE=risk|score` (`intake.track_rule`) und `VALIDATE_AGENTS=slim|full` (`validate.agents`)
 - **Auto-Fix (Sonnet nach Haiku):** Haiku findet Probleme, Sonnet behebt sie
 
 Siehe `templates/agent_orchestration.md` fuer das vollstaendige Referenz-Template.

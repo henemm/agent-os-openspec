@@ -68,17 +68,33 @@ Code-Datei (etwa aus einem Fix nach dem Dialog) blockt Phase 8 ebenso wie eine g
 und gestempeltes Artefakt und Abdeckung bereits beim Eintritt in diese Phase, nicht erst bei Phase 8
 oder beim Commit. Ergibt die Validierung BROKEN, bleibt der Ruecksprung `phase phase6_implement` frei.
 
-## Step 1: Testlauf plus ein Prüfer
+## Step 1: Testlauf und Umfang (ohne Teilagent)
 
-Seit 4.39.0 (#742, Epic #734) führt der Hauptkontext den Testlauf `python3 .claude/hooks/qa_gate.py --run`
-selbst aus; er deckt Tests und Regression (volle Suite) ab und schreibt die Ausgabe samt Lauf-Stempel. Dazu
-startet er genau einen Haiku-Prüfer `SPEC UND SCOPE CHECK` (jedes AC erfüllt? Dateien außerhalb der Spec?
-mehr als 5 Dateien / 250 LoC?). Begründung: Die früheren vier Agenten (TEST CHECK, REGRESSION CHECK, SPEC
-COMPLIANCE, SCOPE CHECK) liefen zweimal dieselbe Suite und luden je eigenen Kontext; das kostete viele
-Tokens, ohne mehr zu finden als ein Testlauf plus ein Prüfer. Den alten Umfang stellt
-`validate: {agents: full}` wieder her (Abschnitt „Step 1: Voller Umfang“ weiter unten).
+Seit 4.47.0 (#795, Epic #734) startet der schlanke Step 1 keinen Teilagenten mehr; der Hauptkontext erledigt
+drei Dinge selbst:
 
-**Im Vordergrund starten (`run_in_background: false`, #83):** Das Ergebnis wird sofort gebraucht, der Orchestrator hat währenddessen nichts zu tun. Hintergrund-Starts kurzlebiger Prüfagenten ohne Worktree-Isolation kamen wiederholt ohne Bericht zurück — Nachfordern oder Doppelstart kostete jedes Mal eine volle Runde.
+1. **Testlauf nur, wenn nötig.** `python3 .claude/hooks/workflow.py qa-stamp` sagt, ob der Lauf-Stempel
+   (`qa_run_stamp`, meist vom Adversary geschrieben) grün ist und zum aktuellen Code-Stand und Testbefehl passt:
+   `QA_STAMP=ok`, `QA_STAMP=stale` plus `REASON=<Grund>` oder `QA_STAMP=none` (kein aktiver Workflow, kein Stempel,
+   kein `qa_gate.test_command`). Es ist dieselbe Prüfung wie am Commit-Gate, aber unabhängig vom Schalter
+   `qa_gate.require_run`; der Befehl ist nur eine Auskunft (Exit immer 0, ändert keinen Zustand, öffnet kein Gate).
+   Nur bei einem Wert ungleich `QA_STAMP=ok` läuft `python3 .claude/hooks/qa_gate.py --run`. Bei `ok` stammt die
+   Testzahl im Bericht aus der Ausgabedatei des Stempels (`output_path`, in der Regel
+   `docs/artifacts/<workflow>/test-run-output.txt`).
+2. **Umfang per Regel.** `git diff --stat origin/main...HEAD` gegen die Dateien der Spec; Dateien außerhalb der Spec
+   und Überschreitungen (mehr als 5 Dateien / 250 LoC App-Code) stehen namentlich im Validation Report. Das ist keine
+   Sperre: den Umfang begrenzt schon der Scope-Guard im Edit-Gate.
+3. **AC-Erfüllung** gilt als belegt durch die Voraussetzung `adversary_dialog.py validate`: der Adversary-Dialog hakt
+   jedes AC der Spec ab und ist an den Dateistand gebunden.
+
+Begründung (Messung 08.12.2026): Bis 4.46 las ein Haiku-Prüfer `SPEC UND SCOPE CHECK` Spec und Diff neu und urteilte
+je AC (65–90k Tokens je Issue), und der Hauptkontext wiederholte `qa_gate.py --run`, obwohl der Adversary denselben
+Lauf schon gestempelt hatte. Davor (bis 4.38) liefen vier Agenten (TEST CHECK, REGRESSION CHECK, SPEC COMPLIANCE,
+SCOPE CHECK). Den alten Vierer-Umfang stellt `validate: {agents: full}` wieder her (Abschnitt „Step 1: Voller
+Umfang“ weiter unten). Im Direkt-Weg gibt es keinen Adversary-Stempel; der Direkt-Schritt ruft `qa_gate.py --run`
+weiter selbst.
+
+**Im Vordergrund starten (`run_in_background: false`, #83), gilt für die Prüfagenten im vollen Umfang:** Das Ergebnis wird sofort gebraucht, der Orchestrator hat währenddessen nichts zu tun. Hintergrund-Starts kurzlebiger Prüfagenten ohne Worktree-Isolation kamen wiederholt ohne Bericht zurück — Nachfordern oder Doppelstart kostete jedes Mal eine volle Runde.
 
 ## Step 2: Ergebnis-Auswertung
 

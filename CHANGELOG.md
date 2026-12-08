@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.47.0] - 2026-12-08
+
+### Changed — /60-validate ohne Doppelarbeit zum Adversary (#795, Epic #734)
+
+- Neu: `workflow.py qa-stamp` gibt Auskunft, ob der Lauf-Stempel (`qa_run_stamp`) des aktiven Workflows grün ist und zum aktuellen Code-Stand und Testbefehl passt: `QA_STAMP=ok`, `QA_STAMP=stale` plus `REASON=<Grund>` oder `QA_STAMP=none` (kein aktiver Workflow, kein Stempel, kein `qa_gate.test_command`). Dieselbe Prüfung wie am Commit-Gate, aber unabhängig von `qa_gate.require_run`; Exit immer 0, kein Gate, keine Zustandsänderung.
+- `/60-validate` Step 1 (schlanker Weg) startet keinen Teilagenten mehr: der Haiku-Prüfer `SPEC UND SCOPE CHECK` entfällt. `qa_gate.py --run` läuft nur noch bei einem Wert ungleich `QA_STAMP=ok`; sonst kommt die Testzahl aus der Ausgabedatei des Stempels. Die Umfangsprüfung macht der Hauptkontext per `git diff --stat origin/main...HEAD` gegen die Dateien der Spec (Abweichungen namentlich im Validation Report, keine Sperre); die AC-Erfüllung gilt durch `adversary_dialog.py validate` als belegt.
+- Unverändert: `VALIDATE_AGENTS=full`, Docs-Updater, Auto-Fix, BROKEN-Pfad, Direkt-Weg; Commit- und Phase-8-Prüfung bleiben bei `qa_run_stamp_problem`.
+- Tests: `tests/test_validate_slim_795.py`.
+
 ## [4.46.6] - 2026-12-08
 
 ### Changed — Knappe Testausgaben im Kontext (#793, Epic #734)
