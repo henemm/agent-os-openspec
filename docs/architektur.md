@@ -407,7 +407,7 @@ Reboot. Bestandsproblem, kein Regressionsschaden.
 | Pfad | Zweck |
 |------|-------|
 | `core/hooks/*.py` | 4 konsolidierte Kern-Gates + ergänzende Guards + Utilities |
-| `core/agents/*.md` | Agent-Definitionen mit YAML-Frontmatter |
+| `core/agents/*.md` | Agent-Definitionen mit YAML-Frontmatter; `omitClaudeMd: true` (Fast-Track-Teilagenten, #831) lässt die automatisch geladene CLAUDE.md weg, der Agent liest die Projekt-CLAUDE.md dann selbst (Abschnitt „Projektregeln“; Ausnahme `po-briefer`, der nur Spec und Issue liest) |
 | `core/commands/*.md` | Slash-Command-Definitionen — **Quelle** für `skills/` |
 | `skills/*/SKILL.md` | Generiert (`python3 scripts/sync_skills.py`), nie direkt editieren; Drift blockt Release |
 | `modules/<name>/` | Domain-Module mit eigener config.yaml |
