@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.11] - 2026-12-08
+## [4.48.12] - 2026-12-08
 
 ### Changed — Späte Freigabe ohne Cache-Neuaufbau (#835, Epic #734)
 
@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Freigabe mit Zusatztext, `CONTEXT_HANDOFF=off`, gescheiterter Start der Nachfolgerin (`STARTED` ≠ yes/already) oder jeder Fehler im neuen Teil: Nachricht geht wie bisher an die laufende Sitzung (fail-open). Die Sitzungs-Id für die Kontextmessung kommt aus dem Payload, wenn `CLAUDE_CODE_SESSION_ID` fehlt.
 - `hooks/hooks.json`: Zeitlimit des `phase_listener` (UserPromptSubmit) von 5 auf 30 s, wie bei `post_bash`; der Start der Nachfolgerin über herdr ruft mehrere Befehle mit eigenen Zeitlimits auf und darf nicht mittendrin abbrechen. Die Cloud-Hooks werden per `scripts/sync_cloud_hooks.py` nachgezogen.
 - Tests: `tests/test_835_freigabe_handoff.py` (AC-1 bis AC-6, dazu Zeitlimit-Prüfung).
+
+## [4.48.11] - 2026-12-08
+
+### Changed — claude.ai-Konnektoren im Framework-Repo abgeschaltet (#832, Epic #734)
+
+- `.claude/settings.json`: `"disableClaudeAiConnectors": true`. Sitzungen in diesem Repo laden die claude.ai-Konnektoren (Gmail, Drive, Docs, Frieda, Restock, Wetter, Loose Ends) nicht mehr; andere Repos und das Konto bleiben unberührt. Wirkt nur bei lokalem Claude Code (CLI/herdr); Cloud- und Desktop-Sitzungen bekommen Konnektoren vom Host und sind nicht betroffen.
+- Messung (`claude -p` im selben Worktree, Eingabe-Tokens beim Start): vorher 55.142 Tokens, 7 MCP-Server, 165 Werkzeuge; nachher 50.260 Tokens, 0 MCP-Server, 26 Werkzeuge. Ersparnis rund 4.900 Tokens (9 %) je Hauptsitzung.
 
 ## [4.48.10] - 2026-12-08
 
