@@ -145,8 +145,17 @@ def _notify(text: str) -> None:
     _NOTICES.append(text)
 
 
-def _finish(note: "str | None" = None) -> None:
-    """Einziger Ausgabeschritt an jedem Austrittspunkt von main()."""
+def _finish(note: "str | None" = None, block_reason: "str | None" = None) -> None:
+    """Einziger Ausgabeschritt an jedem Austrittspunkt von main().
+
+    `block_reason` (#835): Nachricht nicht an die Sitzung geben (`decision: block`).
+    """
+    if block_reason:
+        out = {"decision": "block", "reason": block_reason}
+        if _NOTICES:
+            out["systemMessage"] = "\n".join(_NOTICES)
+        print(json.dumps(out, ensure_ascii=False))
+        sys.exit(0)
     if _NOTICES:
         out: dict = {"systemMessage": "\n".join(_NOTICES)}
         if note:
@@ -468,6 +477,48 @@ def _set_stop_lock(enabled: bool) -> None:
         _notify(f"WARNUNG: Stop-Lock nicht geschrieben: {exc}")
 
 
+# --- Freigabe-Uebergabe ohne Modell-Turn (#835) ---
+
+HANDOFF_BLOCK_REASON = "Freigabe gilt; die Umsetzung läuft in einer frischen Sitzung weiter."
+
+
+def _is_bare_phrase(message: str, phrases: list) -> bool:
+    """True, wenn die Nachricht nur aus einer Freigabe-Phrase besteht (plus Satzzeichen)."""
+    text = re.sub(r"[\s.!,;:]+$", "", message.strip()).strip().lower()
+    return bool(text) and any(text == str(p).strip().lower() for p in phrases)
+
+
+def _approval_handoff(message: str, phrases: list) -> "str | None":
+    """Startet bei `CONTEXT_HANDOFF=on` die frische Sitzung; Block-Grund bei Erfolg.
+
+    Fail-open: jeder Fehler und jeder unklare Ausgang ergibt None (Nachricht geht
+    wie heute an die laufende Sitzung, `chain` uebernimmt).
+    """
+    try:
+        if not _is_bare_phrase(message, phrases):
+            return None
+        import os
+        import workflow as _wf
+        from hook_utils import _STDIN_PAYLOAD
+        sid = (_STDIN_PAYLOAD or {}).get("session_id")
+        added = bool(sid) and not os.environ.get("CLAUDE_CODE_SESSION_ID")
+        if added:
+            os.environ["CLAUDE_CODE_SESSION_ID"] = str(sid)
+        try:
+            ctx = _wf._captured(_wf.cmd_context, [])
+        finally:
+            if added:
+                os.environ.pop("CLAUDE_CODE_SESSION_ID", None)
+        if "CONTEXT_HANDOFF=on" not in [line.strip() for line in ctx]:
+            return None
+        lines = [line.strip() for line in _wf._captured(_wf._cmd_handoff_same, True)]
+        if "STARTED=yes" in lines or "STARTED=already" in lines:
+            return HANDOFF_BLOCK_REASON
+    except Exception:
+        return None
+    return None
+
+
 # --- Main ---
 
 def main():
@@ -686,6 +737,12 @@ def main():
 
     if changed:
         _save_workflow(wf_data, wf_path)
+
+    # #835: erst nach dem Speichern, damit die Nachfolgerin phase4_approved liest.
+    if approval_took_effect and not budget_note and not block_note:
+        handoff_reason = _approval_handoff(message, approval)
+        if handoff_reason:
+            _finish(block_reason=handoff_reason)
 
     # Zuletzt, damit der Vermerk den Zustand NACH einer Freigabe zeigt
     # (phase3_spec -> phase4_approved nennt bereits /40-tdd-red).
