@@ -135,23 +135,6 @@ def _frontmatter(text: str) -> str:
     raise AssertionError("Frontmatter nicht geschlossen")
 
 
-def _section(text: str, heading_re: str) -> str:
-    """Abschnitt ab der passenden Ueberschrift bis zur naechsten gleich-/hoeherrangigen."""
-    lines = text.splitlines()
-    for i, line in enumerate(lines):
-        m = re.match(r"^(#+)\s+(.*)$", line)
-        if m and re.search(heading_re, m.group(2)):
-            level = len(m.group(1))
-            out = [line]
-            for nxt in lines[i + 1:]:
-                m2 = re.match(r"^(#+)\s+", nxt)
-                if m2 and len(m2.group(1)) <= level:
-                    break
-                out.append(nxt)
-            return "\n".join(out)
-    return ""
-
-
 # --- Worktree-Setup (AC-6) -------------------------------------------------
 
 def _git_setup(tmp_path: Path, origin_cfg: str, main_cfg: str) -> "tuple[Path, Path, Path]":
@@ -457,28 +440,20 @@ def test_skill_gate_uses_deploy_autonomous(tmp_path, monkeypatch):
 
 # --- AC-7 -------------------------------------------------------------------
 
-# Wortlaut bewusst festgeschrieben (#817): geprueft werden Marker des Deploy-Schritts, die Code und PO-Ausgabe tragen
+# Wortlaut bewusst festgeschrieben (#817): `❗ Du:` und `/70-deploy #` kommen wörtlich beim PO an; `deploy-config`/`autonomous`/`STOP` sind Marker, die der Ablauf liest (#824: Gesamttext statt Abschnitt „Step 0“)
 def test_70_deploy_step0_text():
     for path in (COMMANDS_DIR / "70-deploy.md", SKILLS_DIR / "70-deploy" / "SKILL.md"):
         text = path.read_text(encoding="utf-8")
-        step0 = _section(text, r"^Step 0\b")
-        assert step0, f"{path}: kein 'Step 0'-Abschnitt"
-        assert "deploy-config" in step0, step0
-        assert "autonomous" in step0, step0
-        assert "❗ Du:" in step0, step0
-        assert "/70-deploy #" in step0, step0
-        assert "STOP" in step0, step0
+        for token in ("deploy-config", "autonomous", "❗ Du:", "/70-deploy #", "STOP"):
+            assert token in text, f"{path}: Marker {token!r} fehlt"
 
 
 def test_60_validate_self_call_text():
+    """#824: Marker im Gesamttext statt Abschnitt „Autonomen Weiterlauf prüfen“."""
     for path in (COMMANDS_DIR / "60-validate.md", SKILLS_DIR / "60-validate" / "SKILL.md"):
         text = path.read_text(encoding="utf-8")
-        sec = _section(text, r"Autonomen Weiterlauf prüfen")
-        assert sec, f"{path}: Abschnitt 'Autonomen Weiterlauf prüfen' fehlt"
-        assert "Skill" in sec, sec
-        assert "70-deploy" in sec, sec
-        assert re.search(r"70-deploy[`\s]*(mit\s*)?[`]?#", sec) or "#N" in sec, sec
-        assert "❗ Du" in sec, sec
+        for token in ("deploy.autonomous", "/70-deploy #", "❗ Du"):
+            assert token in text, f"{path}: Marker {token!r} fehlt"
 
 
 # --- AC-8 (Regression #550) --------------------------------------------------

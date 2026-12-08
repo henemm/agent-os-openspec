@@ -9,12 +9,11 @@ Abschlussmeldung zurückgewiesen und der Auto-/clear-Runner stolpert über den
 Folge-Stop. Dieser Test hält die Wurzel trocken.
 
 Geprüft werden in `core/commands/*.md` und `skills/*/SKILL.md`:
-- jeder Block zwischen `---`-Trennern nach einer Überschrift mit "Ausgabe"
+- jeder Block zwischen `---`-Trennern unter einer Markdown-Überschrift
   (Abschnitt bis zur nächsten Überschrift; Inhalt nach dem 1., 3., ... Trenner,
-  ein offener Block endet an der nächsten Überschrift). Mitgeprüft werden
-  Überschriften mit "an den User" (`60-validate.md` "### Zusammenfassung an den
-  User" ist laut Spec, Affected Files, ein auszugebender Block mit
-  "Bereit für: Commit"/„Soll ich den Code committen?"),
+  ein offener Block endet an der nächsten Überschrift). Erkannt wird rein
+  strukturell (Überschrift + `---`-Block), ohne Pflicht-Wörter wie „Ausgabe“
+  oder „an den User“ in der Überschrift (#824),
 - jede deutsch zitierte Phrase „…“ bzw. „…".
 """
 
@@ -28,7 +27,6 @@ HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 SYNC = REPO_ROOT / "scripts" / "sync_skills.py"
 
 HEADING_RE = re.compile(r"^#{1,6}\s")
-OUTPUT_HEADING_RE = re.compile(r"Ausgabe|an den User")
 SEPARATOR_RE = re.compile(r"^-{3,}\s*$")
 QUOTE_RE = re.compile(r"„([^“\"\n]{1,400})[“\"]")
 
@@ -74,7 +72,7 @@ def output_blocks(text: str) -> list:
             in_fence = not in_fence
         if not in_fence and HEADING_RE.match(line):
             flush()
-            section = (line.strip(), lineno, []) if OUTPUT_HEADING_RE.search(line) else None
+            section = (line.strip(), lineno, [])
             continue
         if section is not None:
             section[2].append((lineno, line))
@@ -95,9 +93,10 @@ def test_parser_findet_ausgabebloecke():
 
     Ohne diese Gegenprobe könnte der Vorlagen-Test leer durchlaufen.
     """
-    sample = ("### Ausgabe A: Positiv\n\n---\nZeile A1\nZeile A2\n\n"
-              "### Ausgabe B: Negativ\n\n---\nZeile B\n\n---\n\nNachtext gehört nicht dazu\n"
-              "## Andere Überschrift\n---\nkein Ausgabeblock\n---\n")
+    sample = ("Vorspann ohne Überschrift\n---\nkein Ausgabeblock\n---\n"
+              "### Zusammenfassung\n\n---\nZeile A1\nZeile A2\n\n"
+              "### Bericht\n\n---\nZeile B\n\n---\n\nNachtext gehört nicht dazu\n"
+              "## Ohne Trenner\nkein Block\n")
     blocks = [b[2] for b in output_blocks(sample)]
     assert blocks == ["Zeile A1\nZeile A2\n", "Zeile B\n"], blocks
     assert quoted_phrases("Frage „Soll ich?\" und „zweite“.") == \

@@ -1,0 +1,63 @@
+===== RED (a): echtes scripts/ship.py, --runxfail (Befund #853) =====
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/wortlaut-824
+plugins: xdist-3.8.0
+collected 9 items
+
+tests/test_ship_verhalten_824.py .F...F...                               [100%]
+
+=================================== FAILURES ===================================
+______ TestDefaultBranch.test_ls_remote_fallback_after_symbolic_ref_fails ______
+tests/test_ship_verhalten_824.py:114: in test_ls_remote_fallback_after_symbolic_ref_fails
+    assert ship.default_branch() == "trunk"
+E   AssertionError: assert '' == 'trunk'
+E     
+E     - trunk
+_____ TestRefusesDefaultBranch.test_remote_default_via_fallback_is_refused _____
+tests/test_ship_verhalten_824.py:147: in test_remote_default_via_fallback_is_refused
+    assert ship.main(["--dry-run"]) == 2
+E   AssertionError: assert 0 == 2
+E    +  where 0 = <function main at 0x108c59620>(['--dry-run'])
+E    +    where <function main at 0x108c59620> = ship.main
+----------------------------- Captured stdout call -----------------------------
+BRANCH=trunk
+----------------------------- Captured stderr call -----------------------------
+dry-run: git push -u origin trunk; gh pr create --base ?; CI abwarten
+=========================== short test summary info ============================
+FAILED tests/test_ship_verhalten_824.py::TestDefaultBranch::test_ls_remote_fallback_after_symbolic_ref_fails
+FAILED tests/test_ship_verhalten_824.py::TestRefusesDefaultBranch::test_remote_default_via_fallback_is_refused
+========================= 2 failed, 7 passed in 0.04s ==========================
+
+===== RED (b): Wegwerf-Kopie ship.py ohne Exit-2-Pruefung (/private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-wortlaut-824/a6cf8fea-0ad4-451a-a28f-00d843fc2df8/scratchpad/red-ohne-exit2) =====
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-wortlaut-824/a6cf8fea-0ad4-451a-a28f-00d843fc2df8/scratchpad/red-ohne-exit2
+plugins: xdist-3.8.0
+collected 9 items
+
+tests/test_ship_verhalten_824.py .x.FFx...                               [100%]
+
+=================================== FAILURES ===================================
+_ TestRefusesDefaultBranch.test_main_without_branch_flag_exits_2_without_push __
+tests/test_ship_verhalten_824.py:130: in test_main_without_branch_flag_exits_2_without_push
+    assert ship.main(["--title", "T"]) == 2
+E   AssertionError: assert 1 == 2
+E    +  where 1 = <function main at 0x106abc900>(['--title', 'T'])
+E    +    where <function main at 0x106abc900> = ship.main
+----------------------------- Captured stdout call -----------------------------
+BRANCH=main
+PR=none
+_ TestRefusesDefaultBranch.test_default_branch_unknown_on_main_exits_2_without_push _
+tests/test_ship_verhalten_824.py:138: in test_default_branch_unknown_on_main_exits_2_without_push
+    assert ship.main(["--title", "T"]) == 2
+E   AssertionError: assert 1 == 2
+E    +  where 1 = <function main at 0x106abc900>(['--title', 'T'])
+E    +    where <function main at 0x106abc900> = ship.main
+----------------------------- Captured stdout call -----------------------------
+BRANCH=main
+PR=none
+=========================== short test summary info ============================
+FAILED tests/test_ship_verhalten_824.py::TestRefusesDefaultBranch::test_main_without_branch_flag_exits_2_without_push
+FAILED tests/test_ship_verhalten_824.py::TestRefusesDefaultBranch::test_default_branch_unknown_on_main_exits_2_without_push
+==================== 2 failed, 5 passed, 2 xfailed in 0.03s ====================

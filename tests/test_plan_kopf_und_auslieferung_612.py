@@ -16,7 +16,6 @@ ${GH_EXIT:-0}.
 
 import json
 import os
-import re
 import stat
 import subprocess
 import sys
@@ -605,8 +604,7 @@ def test_commands_describe_ship_status():
     validate = (COMMANDS_DIR / "60-validate.md").read_text(encoding="utf-8")
     assert "ship-status" in validate
     assert "ship-status skipped" in validate or "ship-status skipped" in validate.replace("`", "")
-    # Step 4 erklaert, dass Phase 8 nur „Code fertig“ heisst
-    assert re.search(r"Code fertig", validate)
+    # #824: Prosa-Prüfung „Code fertig“ gestrichen, Befehls-Token bleiben.
     intake = (COMMANDS_DIR / "00-intake.md").read_text(encoding="utf-8")
     assert "issue-brief" in intake
     # Skills sind nachgezogen

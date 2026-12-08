@@ -7,9 +7,9 @@ Vertraege, die diese Tests festlegen (zusaetzlich zur Spec):
   `config.yaml` (Plugin-Block `autonomy`, #372); alle OPENSPEC_*/HERDR_*-Variablen
   werden gestrippt und je Fall gezielt gesetzt; HOME zeigt ins Testverzeichnis.
 - Ausgabe: stdout besteht aus genau einer Zeile `AUTO_SHIP=on|off`, Exit 0.
-- Command-Text-Tests lesen den Abschnitt ab `### Auto-Modus prüfen` bis
-  `## On Failure` aus `core/commands/60-validate.md` UND `skills/60-validate/SKILL.md`
-  (generierte Skills schreiben `$WF` statt `python3 .claude/hooks/workflow.py`).
+- Command-Text-Tests prüfen Token (`auto-ship`, `AUTO_SHIP=on|off`, `ship.py`,
+  `--force`, `deploy.autonomous`) im Gesamttext von Befehl + docs/befehle, ohne
+  Schnitt über Prosa-Überschriften (#824).
 
 Kein Mock der Entscheidungsregel: jeder CLI-Fall laeuft gegen das echte workflow.py.
 """
@@ -38,8 +38,6 @@ OFF = "AUTO_SHIP=off"
 ENV_VAR = "OPENSPEC_AUTONOMY"
 NO_SECTION = "project:\n  name: x\n"
 
-SECTION_START = "### Auto-Modus prüfen"
-SECTION_END = "## On Failure"
 
 
 # --- Helpers: CLI ----------------------------------------------------------
@@ -94,16 +92,22 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def _section(path: Path) -> str:
-    text = _read(path)
-    assert SECTION_START in text, f"{path}: Abschnitt {SECTION_START!r} fehlt"
-    start = text.index(SECTION_START)
-    end = text.index(SECTION_END, start)
-    return text[start:end]
+def _full() -> str:
+    """Gesamttext Befehl + docs/befehle (#824: kein Abschnittsschnitt)."""
+    return _read(BEFEHL_DOKU)
 
 
-def _texts() -> "list[tuple[Path, str]]":
-    return [(BEFEHL_DOKU, _section(BEFEHL_DOKU))]
+def _on_parts(text: str, width: int = 4000) -> "list[str]":
+    """Fliesstext ab jedem `AUTO_SHIP=on` bis zum nächsten `AUTO_SHIP=off` (höchstens `width`)."""
+    flat = _flat(text)
+    parts = []
+    for m in re.finditer(re.escape(ON), flat):
+        end = m.start() + width
+        off = flat.find(OFF, m.end())
+        if off != -1:
+            end = min(end, off)
+        parts.append(flat[m.start():end])
+    return parts
 
 
 def _flat(text: str) -> str:
@@ -130,12 +134,6 @@ def _on_windows(text: str, width: int = 4000) -> "list[str]":
             end = min(end, off)
         windows.append(flat[m.start(): end])
     return windows
-
-
-def _missing(text: str, patterns: dict) -> list:
-    flat = _flat(text)
-    return [label for label, pat in patterns.items()
-            if not re.search(pat, flat, re.IGNORECASE)]
 
 
 # --- AC-1 bis AC-6: CLI -----------------------------------------------------
@@ -230,130 +228,53 @@ class TestAutoShipCli:
 # --- AC-7 bis AC-12: Command-Text --------------------------------------------
 
 class TestCommandText:
+    """#824: Token im Gesamttext von Befehl + docs/befehle, kein Schnitt über
+    Prosa-Überschriften. Das Ausliefer-Verhalten selbst prüft tests/test_ship_verhalten_824.py."""
 
     def test_calls_auto_ship_and_documents_switch(self):
-        """AC-7: Aufruf `workflow.py auto-ship`, Zeile `AUTO_SHIP=on`, Schalter `autonomy.ship: false`."""
+        """AC-7: Aufruf `workflow.py auto-ship`, Marker `AUTO_SHIP=on`/`off`, Schalter `autonomy.ship`."""
+        text = _full()
         wrong = []
-        for path, text in _texts():
-            if not re.search(r"(?:workflow\.py|\$WF) auto-ship\b", text):
-                wrong.append(f"  {path.name}: kein Aufruf `workflow.py auto-ship`")
-            if ON not in text:
-                wrong.append(f"  {path.name}: Zeile {ON!r} fehlt")
-            if "autonomy.ship: false" not in text:
-                wrong.append(f"  {path.name}: Schalter `autonomy.ship: false` nicht dokumentiert")
-            # Nur die ausdruecklich gelesene Zeile schaltet um; alles andere gilt als off.
-            if OFF not in text:
-                wrong.append(f"  {path.name}: Rueckfall {OFF!r} nicht genannt")
+        if not re.search(r"(?:workflow\.py|\$WF) auto-ship\b", text):
+            wrong.append("  kein Aufruf `workflow.py auto-ship`")
+        wrong += [f"  Token {tok!r} fehlt" for tok in (ON, OFF, "autonomy.ship")
+                  if tok not in text]
         _fail("AC-7", wrong)
 
     def test_describes_pr_ci_merge_chain_and_red_ci(self):
-        """AC-8: bei AUTO_SHIP=on: PR anlegen -> CI abwarten -> mergen; rote CI beheben oder in Alltagssprache melden."""
-        chain = {
-            "PR anlegen": r"\bPR\b[^.]{0,80}\b(anlegen|erstellen|legt|anlegt|erstellt)"
-                          r"|(anlegen|erstellen|legt|anlegt|erstellt)[^.]{0,80}\bPR\b",
-            "CI abwarten": r"\bCI\b[^.]{0,60}(abwarten|abwartet|warten|wartet)"
-                           r"|(abwarten|abwartet|warten|wartet)[^.]{0,60}\bCI\b",
-            "grüne CI -> mergen": r"grüne[nr]? CI[^.]{0,200}\bmerg",
-            "rote CI beheben": r"rote[nr]? CI[^.]{0,200}(beheben|behebt|reparier)",
-            "Alltagssprache melden": r"Alltagssprache[^.]{0,40}(melden|meldet|gemeldet)"
-                                     r"|(melden|meldet|gemeldet)[^.]{0,80}Alltagssprache",
-        }
-        wrong = []
-        for path, text in _texts():
-            windows = _on_windows(text)
-            if not windows:
-                wrong.append(f"  {path.name}: kein `{ON}`-Fall im Auto-Modus-Abschnitt")
-                continue
-            joined = " ".join(windows)
-            wrong += [f"  {path.name}: im `{ON}`-Fall fehlt: {m}"
-                      for m in _missing(joined, chain)]
-        _fail("AC-8", wrong)
+        """AC-8: im on-Teil steht der Ausliefer-Aufruf `ship.py` (PR, CI, Merge in einem Aufruf)."""
+        windows = _on_parts(_full())
+        assert windows, f"kein `{ON}`-Teil im Text"
+        assert any(re.search(r"\bship\.py\b", w) for w in windows), \
+            f"AC-8: kein `ship.py`-Aufruf im `{ON}`-Teil"
 
-    # Wortlaut bewusst festgeschrieben (#817): Sicherheitsregel nie --force / rote CI nie ueberbruecken, wirkt direkt auf Claudes Handeln
     def test_protection_rules_no_force_and_no_ci_fallback(self):
-        """AC-9: Schutzregeln nie umgehen, nie --force; ohne CI-Checks gilt die lokale Testsuite."""
-        rules = {
-            "Schutzregeln nie umgehen": r"Schutzregeln[^.]{0,80}nie[^.]{0,40}umg"
-                                        r"|nie[^.]{0,40}Schutzregeln[^.]{0,40}umg",
-            "nie --force": r"nie[^.]{0,20}`?--force",
-            "rote CI nie überbrücken": r"rote[nr]? CI[^.]{0,20}nie[^.]{0,20}überbrück",
-            "ohne CI-Checks -> lokale Testsuite":
-                r"(keine|ohne)[^.]{0,20}CI-Checks[^.]{0,200}lokale[nr]? Testsuite",
-            "Schutzregel verhindert Merge -> Techniker":
-                r"wartet auf Prüfung durch einen Techniker",
-        }
-        wrong = []
-        for path, text in _texts():
-            windows = _on_windows(text)
-            if not windows:
-                wrong.append(f"  {path.name}: kein `{ON}`-Fall im Auto-Modus-Abschnitt")
-                continue
-            joined = " ".join(windows)
-            wrong += [f"  {path.name}: im `{ON}`-Fall fehlt: {m}"
-                      for m in _missing(joined, rules)]
-        _fail("AC-9", wrong)
+        """AC-9: Sicherheitsregel als Token: `--force` mit `nie` davor im on-Teil."""
+        windows = _on_parts(_full())
+        assert any(re.search(r"\bnie\b[^.]{0,20}`?--force", w, re.IGNORECASE) for w in windows), \
+            f"AC-9: im `{ON}`-Teil fehlt „nie `--force`“"
 
-    def test_du_line_never_names_git_step_when_on(self):
-        """AC-10: bei AUTO_SHIP=on nennt die ❗Du-Zeile nie einen Git-Schritt; die alte
-        Vorgabe „Merge/PR prüfen“ ist weg, „Offen beim PO: Merge / PR“ gilt nicht für `on`."""
-        old_du = "Die ❗Du-Zeile nennt den nächsten PO-Schritt (Merge/PR prüfen)"
-        new_rule = r"❗Du-Zeile[^.]{0,60}\bnie\b[^.]{0,40}Git-Schritt"
-        wrong = []
-        for path in (BEFEHL_DOKU,):
-            full = _read(path)
-            text = _section(path)
-            if old_du in _flat(full):
-                wrong.append(f"  {path.name}: alte Vorgabe {old_du!r} steht noch im Text")
-            windows = _on_windows(text)
-            if not windows:
-                wrong.append(f"  {path.name}: kein `{ON}`-Fall im Auto-Modus-Abschnitt")
-            elif not any(re.search(new_rule, w) for w in windows):
-                wrong.append(f"  {path.name}: im `{ON}`-Fall fehlt die Regel "
-                             "„❗Du-Zeile nennt nie einen Git-Schritt“")
-            # „Offen beim PO: Merge / PR“ darf nur noch ausdruecklich fuer den off-Fall stehen.
-            # Bindung: `AUTO_SHIP=off` in derselben Zeile oder bis zu 5 Zeilen davor.
-            lines = full.splitlines()
-            for i, line in enumerate(lines):
-                if not re.search(r"Offen beim PO:?\**:?\s*Merge\s*/\s*PR", line):
-                    continue
-                if not any(OFF in prev for prev in lines[max(0, i - 5): i + 1]):
-                    wrong.append(f"  {path.name}: „Offen beim PO: Merge / PR“ ohne "
-                                 f"Bindung an {OFF!r}: {line.strip()[:160]!r}")
-            # Abschlussvorlage im on-Fall nennt das Ergebnis (PR-Link, gemergt).
-            if windows and not any(re.search(r"PR-Link", w) for w in windows):
-                wrong.append(f"  {path.name}: Abschlussvorlage im `{ON}`-Fall nennt keinen PR-Link")
-        _fail("AC-10", wrong)
+    # test_du_line_never_names_git_step_when_on: gestrichen (#824); Git-Wörter in der
+    # Fußzeile prüft klartext_gate per Verhalten (test_klartext_gate_582, test_vorlagen_klartext_597).
 
     def test_off_case_keeps_git_policy_text(self):
-        """AC-11: für AUTO_SHIP=off bleibt der 4.5.4-Text zur Git-Policy der Projekt-CLAUDE.md."""
-        kept = [
-            "**Merge und PR — Git-Policy des Projekts sticht:**",
-            "Steht in der `CLAUDE.md` des Projekts",
-            "„Git entscheidet Claude selbst“",
-            "„PO will mit Git nichts zu tun haben“",
-            "Auch ohne ausdrückliche Policy liegen PR und Merge beim Tech Lead",
-        ]
+        """AC-11: der Git-Policy-Bezug steht nur nach `AUTO_SHIP=off` (nächster Marker davor ist off)."""
+        flat = _flat(_full())
+        hits = [m.start() for m in re.finditer(r"Git-Policy", flat)]
+        assert hits, "AC-11: kein Git-Policy-Bezug im Text"
         wrong = []
-        for path, text in _texts():
-            flat = _flat(text)
-            wrong += [f"  {path.name}: 4.5.4-Text fehlt: {k!r}" for k in kept
-                      if _flat(k) not in flat]
-            if OFF not in text:
-                wrong.append(f"  {path.name}: der Git-Policy-Text ist nicht an {OFF!r} gebunden")
+        for at in hits:
+            before = flat[:at]
+            if before.rfind(OFF) <= before.rfind(ON):
+                wrong.append(f"  Git-Policy nicht an {OFF!r} gebunden: {flat[max(0, at - 120):at + 40]!r}")
         _fail("AC-11", wrong)
 
-    # Wortlaut bewusst festgeschrieben (#817): Sicherheitsregel kein /70-deploy aus dem Auto-Modus (deploy.autonomous getrennt)
     def test_deploy_stays_separate(self):
-        """AC-12: der Auto-Modus deployt nie; deploy.autonomous bleibt eigene, getrennte Entscheidung."""
-        rules = {
-            "nie Deploy": r"löst nie ein Deploy aus|deployt nie",
-            "deploy.autonomous getrennt": r"`deploy\.autonomous`[^.]{0,200}getrennte",
-            "kein /70-deploy": r"Kein `/70-deploy` aus dem Auto-Modus",
-        }
-        wrong = []
-        for path, text in _texts():
-            wrong += [f"  {path.name}: fehlt: {m}" for m in _missing(text, rules)]
-        _fail("AC-12", wrong)
+        """AC-12: Deploy-Schalter `deploy.autonomous` und Befehl `/70-deploy` bleiben benannt
+        (Deploy-Sperre selbst: skill_gate-Tests in test_deploy_selbst_707)."""
+        text = _full()
+        _fail("AC-12", [f"  Token {tok!r} fehlt" for tok in ("deploy.autonomous", "/70-deploy")
+                        if tok not in text])
 
 
 # --- AC-13: Skill-Sync ---------------------------------------------------------

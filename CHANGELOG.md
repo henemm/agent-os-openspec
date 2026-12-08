@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.21] - 2026-12-09
+
+### Changed — Auslieferungs-Tests prüfen Verhalten und Token statt Wortlaut (#824, Folge aus #817, Epic #734)
+
+- Neu: `tests/test_ship_verhalten_824.py` prüft `scripts/ship.py` per Fake-git/-gh mit Aufrufprotokoll: Default-Branch-Ausweichweg über `ls-remote --symref`, beide Wege scheitern → kein Default-Branch, Exit 2 auf `main` ohne `--branch` und bei detached HEAD (jeweils ohne Push), Suffix `-2` bei nur remote belegtem Namen, voller Lauf ohne `reset`/`--force` und ohne Push auf den Default-Branch.
+- 30 Testfunktionen in zehn Dateien (Auto-Ship, Default-Branch, Deploy, Endzustand, Klartext-Vorlagen) prüfen statt Prosa-Sätzen Marker (`AUTO_SHIP=on|off`), Befehlsaufrufe (`auto-ship`, `ship.py`, `git switch -c`, `ship-status done`) und Struktur (Liste mit dem `auto-ship`-Aufruf statt fetter Punkt-Titel, Ausgabeblöcke über Überschrift plus `---`). Reine Prosa-Prüfungen sind gestrichen oder durch die Verhaltenstests ersetzt; eine harmlose Umformulierung („startet nie ein Deploy“, umbenannter Punkt „Committen“) bricht keinen Test mehr.
+- Gefundener Fehler: der `ls-remote`-Ausweichweg in `ship.default_branch` liefert einen leeren Namen (#853); die beiden betroffenen Tests sind bis zum Fix als `xfail(strict=True)` markiert.
+
 ## [4.48.20] - 2026-12-08
 
 ### Changed — Wortlaut-Tests prüfen Schnittstellen statt Prosa (#823, Epic #734)

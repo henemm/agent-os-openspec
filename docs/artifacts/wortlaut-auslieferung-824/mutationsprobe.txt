@@ -1,0 +1,33 @@
+Mutationsprobe AC-3 (#824) in Wegwerf-Kopie: 'löst nie ein Deploy aus' -> 'startet nie ein Deploy', Punkt-Titel '**Committen ohne Rückfrage**' -> '**Stand sichern ohne Rückfrage**' in core/commands/60-validate.md und docs/befehle/60-validate.md, skills per sync_skills.py neu erzeugt.
+Treffer neuer Wortlaut / alter Wortlaut je Datei:
+core/commands/60-validate.md:1
+skills/60-validate/SKILL.md:1
+docs/befehle/60-validate.md:2
+core/commands/60-validate.md:0
+skills/60-validate/SKILL.md:0
+docs/befehle/60-validate.md:0
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-wortlaut-824/a6cf8fea-0ad4-451a-a28f-00d843fc2df8/scratchpad/mutation
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [159 items]
+
+....x...x............................................................... [ 45%]
+........................................................................ [ 90%]
+...............                                                          [100%]
+======================== 157 passed, 2 xfailed in 3.92s ========================
+
+===== Gegenprobe: alte Fassung (HEAD) von 525/528/530 gegen denselben mutierten Text =====
+FAILED tests/test_auto_ship_525.py::TestCommandText::test_deploy_stays_separate
+FAILED tests/test_ship_default_branch_528.py::TestOrder::test_auto_ship_check_precedes_commit_point
+FAILED tests/test_ship_default_branch_528.py::TestOrder::test_deploy_point_has_no_ship_text
+FAILED tests/test_ship_default_branch_528.py::TestDefaultBranchPath::test_switch_branch_before_commit_with_workflow_name
+FAILED tests/test_ship_default_branch_528.py::TestDefaultBranchPath::test_name_conflict_gets_suffix
+FAILED tests/test_ship_default_branch_528.py::TestDefaultBranchPath::test_no_reset_and_no_force
+FAILED tests/test_default_branch_fallback_530.py::TestFallback::test_commit_point_refers_to_determination_in_push_point
+FAILED tests/test_default_branch_fallback_530.py::TestNameConflict::test_conflict_local_or_remote_gets_suffix
+FAILED tests/test_default_branch_fallback_530.py::TestPointReferences::test_every_reference_matches_item_title
+FAILED tests/test_default_branch_fallback_530.py::TestPointReferences::test_wrong_reference_is_detected
+FAILED tests/test_default_branch_fallback_530.py::TestWindow::test_deploy_sentence_within_4000_chars
+11 failed, 22 passed in 0.88s
