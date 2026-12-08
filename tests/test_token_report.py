@@ -10,8 +10,11 @@ import importlib.util
 import json
 import re
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+import pytest
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "token_report.py"
 _spec = importlib.util.spec_from_file_location("token_report", SCRIPT)
@@ -620,3 +623,149 @@ def test_baseline_cloud_hint_745(tmp_path, capsys):
         rows = _section(out, "Basiswert")
         assert any("Cloud-Sitzungen fehlen" in r and "dieses Rechners" in r for r in rows), rows
     assert "Cloud-Sitzungen" in token_report.__doc__
+
+
+# --- #792: Phasen aus dem phase_log der Workflow-Zustaende ---------------------------
+
+
+def _iso(minute):
+    """Zeitstempel mit +00:00, damit die Tests unabhaengig von der Rechner-Zeitzone sind
+    (workflow.py schreibt entered_at naiv in Lokalzeit, s. test_naive_entered_at_is_local_time_792)."""
+    return (BASE + timedelta(minutes=minute)).isoformat()
+
+
+def _state(wf_dir: Path, name, log, issue=None, archive=False):
+    folder = wf_dir / "_archive" if archive else wf_dir
+    folder.mkdir(parents=True, exist_ok=True)
+    data = {"name": name, "workflow_type": "feature-fast",
+            "phase_log": [{"phase": p, "entered_at": _iso(m)} for p, m in log]}
+    if issue is not None:
+        data["issue_number"] = issue
+    (folder / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_continuation_session_uses_phase_log_792(tmp_path):
+    proj, wf = tmp_path / "p", tmp_path / "wf"
+    _write(proj / "S1.jsonl", [
+        _msg("a", 20, out=1, branch="fix-50-x"),
+        _msg("b", 40, out=2, branch="fix-50-x"),
+    ])
+    _subagent(proj, "S1", "x1", "developer-agent", [_msg("s1", 41, out=4, branch=None)])
+    _state(wf, "fix-50-x", [("phase5_tdd_red", 10), ("phase6_implement", 30)], archive=True)
+    agg = token_report.collect([proj], workflow_dirs=[wf])
+    assert agg[("phase5_tdd_red", "main")]["output"] == 1
+    assert agg[("phase6_implement", "main")]["output"] == 2
+    assert agg[("phase6_implement", "developer-agent")]["output"] == 4
+    assert not any(k[0] == "vor-workflow" for k in agg)
+
+
+def test_message_before_first_entered_at_is_pre_workflow_792(tmp_path):
+    proj, wf = tmp_path / "p", tmp_path / "wf"
+    _write(proj / "S1.jsonl", [
+        _msg("a", 0, out=1, command="python3 workflow.py claim --issue 51"),
+        _msg("b", 20, out=2),
+    ])
+    _state(wf, "feat-x", [("phase1_context", 10)], issue=51)
+    agg = token_report.collect([proj], workflow_dirs=[wf])
+    assert agg[("vor-workflow", "main")]["output"] == 1
+    assert agg[("phase1_context", "main")]["output"] == 2
+
+
+def test_session_without_issue_or_state_is_ohne_workflow_792(tmp_path):
+    proj, wf = tmp_path / "p", tmp_path / "wf"
+    _write(proj / "S1.jsonl", [_msg("a", 0, out=1, branch="main")])
+    _write(proj / "S2.jsonl", [
+        _msg("b", 0, out=2, branch="fix-77-y", session="S2"),
+        _msg("c", 5, out=4, branch="fix-77-y", session="S2", command="workflow.py phase phase3_spec"),
+    ])
+    _state(wf, "fix-50-x", [("phase1_context", 0)])
+    agg = token_report.collect([proj], workflow_dirs=[wf])
+    assert agg[("ohne Workflow", "main")]["output"] == 1 + 2
+    assert agg[("phase3_spec", "main")]["output"] == 4
+    assert ("vor-workflow", "main") not in agg
+
+
+def test_wf_variable_phase_session_with_state_792(tmp_path):
+    proj, wf = tmp_path / "p", tmp_path / "wf"
+    _write(proj / "S1.jsonl", [
+        _msg("a", 0, out=1, branch="main", command='WF=x; $WF start fix-52-z --issue 52'),
+        _msg("b", 10, out=2, branch="main", command="$WF phase phase6_implement"),
+        _msg("c", 15, out=4, branch="main"),
+    ])
+    _state(wf, "fix-52-z", [("phase1_context", 0), ("phase6_implement", 10)])
+    old = token_report.collect([proj])
+    assert old[("vor-workflow", "main")]["output"] == 7
+    agg = token_report.collect([proj], workflow_dirs=[wf])
+    assert agg[("phase1_context", "main")]["output"] == 1
+    assert agg[("phase6_implement", "main")]["output"] == 2 + 4
+
+
+def test_without_workflow_dirs_old_result_and_same_sum_792(tmp_path):
+    proj, wf = tmp_path / "p", tmp_path / "wf"
+    _write(proj / "S1.jsonl", [
+        _msg("a", 0, inp=3, cc=5, out=1, branch="fix-50-x"),
+        _msg("b", 10, inp=7, out=2, branch="fix-50-x", command="workflow.py phase phase6_implement"),
+        _msg("c", 20, cc=11, out=4, branch="main", session="S1"),
+    ])
+    _write(proj / "S2.jsonl", [_msg("d", 0, inp=13, out=8, branch="main", session="S2")])
+    _state(wf, "fix-50-x", [("phase3_spec", 5)])
+    old = token_report.collect([proj])
+    assert old == token_report.collect([proj], workflow_dirs=None)
+    assert set(old) == {("vor-workflow", "main"), ("phase6_implement", "main")}
+    new = token_report.collect([proj], workflow_dirs=[wf])
+    assert new != old
+    assert _total(new) == _total(old)
+    assert token_report._new(_total(new)) == token_report._new(_total(old))
+
+
+def test_broken_or_foreign_state_files_skipped_792(tmp_path):
+    proj, wf = tmp_path / "p", tmp_path / "wf"
+    _write(proj / "S1.jsonl", [_msg("a", 20, out=1, branch="fix-50-x")])
+    wf.mkdir()
+    (wf / "kaputt.json").write_text("{nicht json", encoding="utf-8")
+    (wf / "liste.json").write_text("[1, 2]", encoding="utf-8")
+    (wf / "fremd-50.json").write_text(json.dumps({"phase_log": "x"}), encoding="utf-8")
+    (wf / "fix-50-a.json").write_text(json.dumps({"phase_log": [
+        "x", {"phase": "", "entered_at": _iso(0)}, {"phase": "phase2_analyse", "entered_at": "gestern"},
+        {"phase": None, "entered_at": _iso(1)}]}), encoding="utf-8")
+    _state(wf, "fix-50-x", [("phase7_validate", 10)])
+    index = token_report.phase_log_index([wf])
+    assert index == {"#50": [(BASE + timedelta(minutes=10), "phase7_validate")]}
+    agg = token_report.collect([proj], workflow_dirs=[wf])
+    assert agg == {("phase7_validate", "main"): agg[("phase7_validate", "main")]}
+
+
+def test_main_passes_workflow_dirs_to_collect_792(tmp_path, capsys):
+    proj, wf = tmp_path / "p", tmp_path / "wf"
+    _write(proj / "S1.jsonl", [_msg("a", 20, out=1, branch="fix-50-x")])
+    _state(wf, "fix-50-x", [("phase6_implement", 10)])
+    assert token_report.main([str(proj), "--workflows", str(wf)]) == 0
+    out = capsys.readouterr().out
+    rows = _section(out, "Je Phase")
+    assert _row(rows, "phase6_implement")
+    assert not any("vor-workflow" in r or "ohne Workflow" in r for r in rows)
+
+
+@pytest.fixture
+def berlin_tz(monkeypatch):
+    monkeypatch.setenv("TZ", "Europe/Berlin")
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
+
+
+def test_naive_entered_at_is_local_time_792(tmp_path, berlin_tz):
+    proj, wf = tmp_path / "p", tmp_path / "wf"
+    rows = [_msg("a", 0, out=1, branch="fix-60-x"), _msg("b", 0, out=2, branch="fix-60-x")]
+    rows[0]["timestamp"] = "2026-12-08T07:30:00Z"
+    rows[1]["timestamp"] = "2026-12-08T08:30:00Z"
+    _write(proj / "S1.jsonl", rows)
+    wf.mkdir()
+    (wf / "fix-60-x.json").write_text(json.dumps({"name": "fix-60-x", "phase_log": [
+        {"phase": "phase6_implement", "entered_at": "2026-12-08T09:00:00"}]}), encoding="utf-8")
+    index = token_report.phase_log_index([wf])
+    assert index == {"#60": [(datetime(2026, 12, 8, 8, 0, tzinfo=timezone.utc), "phase6_implement")]}
+    agg = token_report.collect([proj], workflow_dirs=[wf])
+    assert agg[("phase6_implement", "main")]["output"] == 2
+    assert agg[("vor-workflow", "main")]["output"] == 1

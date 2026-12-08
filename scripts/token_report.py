@@ -7,9 +7,12 @@ Hauptsitzungen als <sessionId>.jsonl, Subagenten als
 
 Gezaehlt werden assistant-Zeilen; je message.id nur einmal, ueber alle Dateien hinweg
 (Streaming-Duplikate und fortgesetzte Sitzungen, es gilt die Zeile mit dem hoechsten
-output_tokens). Phasen stammen aus den
-Bash-Aufrufen `workflow.py phase phaseN_...` der Hauptsitzung; jede Nachricht
-(auch von Subagenten) faellt per Zeitstempel in die Phase ihrer (Eltern-)Sitzung.
+output_tokens). Phasen (#792) stammen aus dem `phase_log` der Workflow-Zustaende
+(`--workflows`, s. u.): jede Nachricht (auch von Subagenten) faellt per Zeitstempel in
+die Phase des Issues ihrer (Eltern-)Sitzung (vor dem ersten Eintrag: "vor-workflow").
+`entered_at` ohne Zeitzone gilt als Lokalzeit des Rechners (so schreibt es workflow.py).
+Hat das Issue keinen Zustand, gilt der Bash-Aufruf `workflow.py phase phaseN_...` der
+Hauptsitzung; ohne solchen heisst die Zeile "ohne Workflow" (keine Vorarbeit).
 
 Je Issue (#738): Marken aus der Hauptsitzung (`start|claim --issue N`,
 `start|switch <wort>-N-...` und `find N` nur direkt nach `workflow.py` oder
@@ -49,6 +52,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 PRE = "vor-workflow"
+NO_WORKFLOW = "ohne Workflow"
 _PHASE = re.compile(r"workflow\.py\s+phase\s+(phase\d\w*)")
 COLS = ("msgs", "input", "cache_create", "cache_read", "output")
 _USAGE = {"input": "input_tokens", "cache_create": "cache_creation_input_tokens",
@@ -61,6 +65,15 @@ def parse_ts(value) -> datetime | None:
     except (TypeError, ValueError):
         return None
     return ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+
+
+def parse_local_ts(value) -> datetime | None:
+    """`entered_at` aus phase_log: naiv = Lokalzeit (wie workflow.py schreibt), Ergebnis UTC."""
+    try:
+        ts = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return (ts if ts.tzinfo else ts.astimezone()).astimezone(timezone.utc)
 
 
 def _num(value) -> int:
@@ -159,13 +172,22 @@ def _filtered(records: list[dict], branch=None, since=None, until=None) -> list[
     return out
 
 
-def collect(dirs, branch=None, since=None, until=None) -> dict:
-    """Aggregat {(phase, actor): Counter(msgs, input, cache_create, cache_read, output)}."""
+def collect(dirs, branch=None, since=None, until=None, workflow_dirs=None) -> dict:
+    """Aggregat {(phase, actor): Counter(msgs, input, cache_create, cache_read, output)}.
+
+    Mit workflow_dirs (#792): Phase aus dem phase_log des Issues der Nachricht; ohne
+    Phasenverlauf Rueckfall auf die Kommandotext-Erkennung, dort heisst "vor-workflow"
+    dann "ohne Workflow". Ohne workflow_dirs das bisherige Ergebnis."""
     records = load([Path(d) for d in dirs])
     index = phase_index(records)
+    logs = phase_log_index(workflow_dirs) if workflow_dirs is not None else None
+    issues = _issue_index_full(records)[0] if logs is not None else None
     agg: dict = defaultdict(Counter)
     for rec in _filtered(records, branch, since, until):
-        c = agg[(phase_of(index, rec["session"], rec["ts"]), rec["actor"])]
+        phase = phase_of(index, rec["session"], rec["ts"])
+        if logs is not None:
+            phase = _logged_phase(logs, issue_of(issues, rec["session"], rec["ts"]), rec["ts"], phase)
+        c = agg[(phase, rec["actor"])]
         c["msgs"] += 1
         for k in _USAGE:
             c[k] += rec[k]
@@ -338,6 +360,49 @@ def issue_ways(workflow_dirs) -> dict:
     return {k: "/".join(sorted(v)) for k, v in ways.items()}
 
 
+def _workflow_states(workflow_dirs):
+    """(Pfad, Daten) aller lesbaren Workflow-Zustaende inkl. `_archive` (#792)."""
+    for base in workflow_dirs:
+        base = Path(base)
+        for path in sorted(base.glob("*.json")) + sorted(base.glob("_archive/*.json")):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(data, dict):
+                yield path, data
+
+
+def phase_log_index(workflow_dirs) -> dict:
+    """Je Issue '#N' sortierte [(entered_at, phase), ...] aus `phase_log` (#792).
+
+    Issue aus `issue_number`, sonst aus dem Namen; fremde/kaputte Dateien und Eintraege
+    ohne gueltigen Zeitstempel oder Phase werden uebersprungen."""
+    out = defaultdict(list)
+    for path, data in _workflow_states(workflow_dirs or []):
+        num = str(data.get("issue_number") or "").lstrip("#") or _name_issue(
+            data.get("name") or path.stem)
+        log = data.get("phase_log")
+        if not (num and num.isascii() and num.isdigit()) or not isinstance(log, list):
+            continue
+        for entry in log:
+            if not isinstance(entry, dict):
+                continue
+            phase, ts = entry.get("phase"), parse_local_ts(entry.get("entered_at"))
+            if isinstance(phase, str) and phase and ts is not None:
+                out[f"#{int(num)}"].append((ts, phase))
+    return {k: sorted(v, key=lambda m: m[0]) for k, v in out.items()}
+
+
+def _logged_phase(logs: dict, issue: str, ts: datetime, text_phase: str) -> str:
+    """Phase laut phase_log des Issues; sonst Kommandotext, "vor-workflow" -> "ohne Workflow"."""
+    marks = logs.get(issue)
+    if not marks:
+        return NO_WORKFLOW if text_phase == PRE else text_phase
+    pos = bisect.bisect_right([m[0] for m in marks], ts)
+    return marks[pos - 1][1] if pos else PRE
+
+
 def _pct(part: int, whole: int) -> str:
     return f"{(100 * part / whole if whole else 0):.1f} %".replace(".", ",")
 
@@ -478,7 +543,7 @@ def main(argv=None) -> int:
     ap.add_argument("--baseline", metavar="N,N,...",
                     help="Issue-Nummern fuer Median/Maximum der Neu-Tokens (z. B. aus gh issue list)")
     ap.add_argument("--workflows", metavar="DIR", action="append",
-                    help="Workflow-Zustaende fuer die Spalte Weg (mehrfach; Default .claude/workflows)")
+                    help="Workflow-Zustaende fuer Phasen und Spalte Weg (mehrfach; Default .claude/workflows)")
     args = ap.parse_args(argv)
     since, until = parse_ts(args.since) if args.since else None, parse_ts(args.until) if args.until else None
     if (args.since and since is None) or (args.until and until is None):
@@ -494,9 +559,10 @@ def main(argv=None) -> int:
         p for p in (Path.home() / ".claude" / "projects").glob("*agent-os-openspec*") if p.is_dir())
     issues = collect_issues(dirs, args.branch, since, until)
     models = collect_models(dirs, args.branch, since, until)
-    ways = issue_ways(args.workflows or _default_workflows())
-    sys.stdout.write(report(collect(dirs, args.branch, since, until), args.md, issues, baseline,
-                            models, ways))
+    workflow_dirs = args.workflows or _default_workflows()
+    ways = issue_ways(workflow_dirs)
+    sys.stdout.write(report(collect(dirs, args.branch, since, until, workflow_dirs), args.md,
+                            issues, baseline, models, ways))
     return 0
 
 
