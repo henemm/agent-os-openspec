@@ -29,6 +29,12 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
   Arbeitsstand, kein Gesetz; Sunk Cost ist kein Argument.
 - **Regeln vor Modell.** Was deterministisch lösbar ist, wird mit Regeln gebaut; ein Sprachmodell
   bekommt nur, was Sprachverstehen erfordert.
+- **Nur-Lese-Recherche als Explore** (#834, Epic #734). Wer nur sucht und liest, startet als
+  `Explore`-Teilagent (mit `model`, meist Haiku oder Sonnet), nicht als `general-purpose`: dieser lädt
+  Skill-, Agenten- und Werkzeuglisten samt aller CLAUDE.md und kostet für dieselbe Frage rund das
+  2,5-Fache (Messung 2026-12-08: 60,9 gegen 23,6 Tsd. Tokens). Ergebnisdateien schreibt der
+  Hauptkontext; parallel nur so viele Agenten, wie es getrennte Fragen gibt. `general-purpose` bleibt
+  für Teilagenten, die schreiben, und als Rückfall für fehlende benannte Agenten.
 - **Keine manuellen Tests für Henning.** Alles wird automatisiert geprüft; nie „bitte manuell
   testen/prüfen“.
 

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.12] - 2026-12-08
+
+### Changed — Nur-Lese-Recherche als Explore statt general-purpose (#834)
+
+- `/00-intake`, `/10-context`, `/30-write-spec` (Halbsatz, innerhalb der Größengrenzen; `/20-analyse` nutzt Explore schon) und `docs/arbeitsweise.md`: Wer nur sucht und liest, startet als `Explore`-Teilagent (mit `model`), nie als `general-purpose`; Ergebnisdateien schreibt der Hauptkontext; parallel nur so viele Agenten wie nötig.
+- Messung 2026-12-08, gleiche Frage, gleiches Ergebnis, Sonnet: `Explore` 23,6 Tsd. Tokens, `general-purpose` 60,9 Tsd. (rund 2,5-fach). Ausgangswert `token_report.py --since 2026-12-01`: `general-purpose` 1,30 Mio. Neu-Tokens, `Explore` 0,07 Mio.
+
 ## [4.48.11] - 2026-12-08
 
 ### Changed — claude.ai-Konnektoren im Framework-Repo abgeschaltet (#832, Epic #734)

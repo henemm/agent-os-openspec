@@ -36,7 +36,7 @@ Lies `docs/context/[workflow-name].md` und `docs/specs/_template.md`. **Autarker
 (`workflow.py queue`) keine Schritte, die eine menschliche Sperre (override) brauchen, wenn ein anderer Weg genügt;
 keine Änderung an der wirksamen Gate-Config (nur `next_suggestion` und `time_estimate` per Edit ohne override). Hinweis an den spec-writer.
 
-Hängende Subagenten: die Sitzung wird automatisch erneut aufgerufen; sonst `TaskList`, `TaskStop`, neu starten.
+Hängende Subagenten: die Sitzung wird automatisch erneut aufgerufen; sonst `TaskList`, `TaskStop`, neu starten. Nur-Lese-Recherche: `Explore`, nie `general-purpose` (#834).
 
 ### Agent-Typen und Fallback (#577)
 
@@ -76,7 +76,7 @@ Dann registrieren (sonst blockiert das Gate): `$WF set-briefing docs/briefings/[
 [Briefing ab '## Was gebaut wird' WÖRTLICH]
 
 ❗ Du: `approved` — Freigabe der Spec, danach beginnt die Umsetzung
-⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.48.11
+⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.48.12
 
 ---
 
