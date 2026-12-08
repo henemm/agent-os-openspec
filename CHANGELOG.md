@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.19] - 2026-12-08
+
+### Fixed — Mini-Spec-Vorlage passt zum Edit-Gate (#800, Epic #734)
+
+- Die Fast-Track-Vorlage (`docs/befehle/00-intake.md`, „Mini-Spec“) gibt jetzt `## Acceptance Criteria` mit `- **AC-N:**`-Einträgen vor statt `## Was ändert sich`; ein Satz unter der Vorlage nennt die Gate-Anforderung (mindestens 30 Zeichen je Eintrag). Ein vorlagentreuer Fast Track wird beim ersten Code-Edit nicht mehr gesperrt. Gate, Freeze-Hash und Adversary-Parser bleiben unverändert.
+- `/30-write-spec` nennt im Fast-Track-Abschnitt die Pflicht-Überschrift (Absatz gekürzt, Befehl bleibt bei 5000 Bytes).
+- Tests: `tests/test_minispec_vorlage_800.py` füllt die Vorlage und prüft sie gegen `extract_ac_entries` und `_check_acceptance_criteria`.
+
 ## [4.48.18] - 2026-12-08
 
 ### Changed — ios implementation-validator mit Server-Konventionen (#849, Epic #734)
