@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.4] - 2026-12-08
+
+### Fixed — developer-agent fortsetzen statt neu starten (#808)
+
+- `/50-implement` Step 3, ROT-Fix und BROKEN-Fix (8b) setzen einen developer-agent desselben
+  Workflows per `SendMessage` fort, statt ihn neu zu starten; Neustart nur als Rückfall.
+- `/40-tdd-red` hält die Agent-ID des RED-schreibenden developer-agent fest. Der Adversary startet weiter frisch.
+
 ## [4.48.3] - 2026-12-08
 
 ### Changed — Entwickler-Agent liest gezielt statt ganzer Dateien (#809, Epic #734)
