@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.46.6] - 2026-12-08
+
+### Changed — Knappe Testausgaben im Kontext (#793, Epic #734)
+
+- Messung (Sitzungen dieses Rechners seit 24.11.): pytest-Ausgaben machen ~0,7 % der Neu-Tokens aus (1.187 Aufrufe, Median 466 Zeichen, Maximum 20.677). Der Hebel ist klein; umgesetzt wird nur die Vereinheitlichung.
+- Standardaufruf in `40-tdd-red`, `implementation-validator`, `test-runner`, `docs/arbeitsweise.md` und im Hinweis von `qa_gate.py`: `pytest -q --no-header -rfE --tb=short`; lange Läufe in eine Datei, in den Kontext nur `tail -n 30`.
+- `50-implement`: Developer-Brief nennt „nur betroffene Tests, Suite einmal je Phase“ über `qa_gate.py --run`.
+
 ## [4.46.4] - 2026-12-08
 
 ### Fixed — Autostash-Test unabhängig von der Git-Sprache (#787)
