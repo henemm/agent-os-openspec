@@ -244,6 +244,11 @@ ist, Platzhalter enthält oder die Spec danach geändert wurde. Kill-Switch:
 `config.yaml` → `po_briefing_gate.enabled: false`; Fast Track ist per Default
 ausgenommen (`skip_fast_track`).
 
+Wirkt die Freigabe und besteht die Nachricht nur aus dem Freigabe-Wort, startet
+`phase_listener.py` bei `CONTEXT_HANDOFF=on` selbst `workflow.py handoff --same --start`
+und hält die Nachricht von der alten Sitzung fern (kein Cache-Neuaufbau nach langer
+Pause, #835); jeder Fehlschlag fällt auf den bisherigen Weg zurück (fail-open).
+
 ## CI-Spec-Gate (serverseitig)
 
 Lokale Hooks sind abschaltbar, umschreibbar und per Bash umgehbar — und

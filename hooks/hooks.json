@@ -163,7 +163,7 @@
           {
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/phase_listener.py",
-            "timeout": 5
+            "timeout": 30
           },
           {
             "type": "command",

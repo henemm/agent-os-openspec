@@ -173,7 +173,7 @@
           {
             "type": "command",
             "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PROJECT_DIR}\" python3 \"${CLAUDE_PROJECT_DIR}/core/hooks/phase_listener.py\"",
-            "timeout": 5
+            "timeout": 30
           },
           {
             "type": "command",
