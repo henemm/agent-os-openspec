@@ -5,6 +5,7 @@ model: sonnet
 tools:
   - Bash
   - WebFetch
+omitClaudeMd: true
 ---
 <!-- openspec-cloud-agent: generated from core/agents, do not edit -->
 
