@@ -156,9 +156,9 @@ Datei: `docs/specs/fast/[name].md`
 ```markdown
 # Mini-Spec: [Name]
 
-## Was ändert sich
-- [Änderung 1]
-- [Änderung 2]
+## Acceptance Criteria
+- **AC-1:** Given [Ausgangslage] / When [Aktion] / Then [erwartetes Ergebnis]
+- **AC-2:** Given [Ausgangslage] / When [Aktion] / Then [erwartetes Ergebnis]
 
 ## Was darf sich nicht ändern
 - [Invariante]
@@ -170,6 +170,9 @@ Datei: `docs/specs/fast/[name].md`
 ## Inline-Test (wird während Implementierung geschrieben)
 - [ ] Test für [Hauptverhalten]
 ```
+
+Das Edit-Gate verlangt beim ersten Code-Edit in phase6 genau diese Überschrift `## Acceptance Criteria`
+mit `- **AC-N:**`-Einträgen, mindestens 30 Zeichen Beschreibung je Eintrag; sonst sperrt es den Edit.
 
 Nach User-Freigabe ("approved") direkt zu `/50-implement`.
 

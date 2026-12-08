@@ -1,0 +1,33 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-800-minispec-gate
+plugins: xdist-3.8.0
+collected 4 items
+
+tests/test_minispec_vorlage_800.py FFFF                                  [100%]
+
+=================================== FAILURES ===================================
+_________________ test_ac1_template_passes_extract_ac_entries __________________
+tests/test_minispec_vorlage_800.py:43: in test_ac1_template_passes_extract_ac_entries
+    assert len(entries) >= 1
+E   assert 0 >= 1
+E    +  where 0 = len([])
+______________________ test_ac1_template_passes_edit_gate ______________________
+tests/test_minispec_vorlage_800.py:65: in test_ac1_template_passes_edit_gate
+    assert result is None, result
+E   AssertionError: BLOCKED: Spec missing '## Acceptance Criteria' section. Add AC-1, AC-2, ... entries before implementing.
+E   assert "BLOCKED: Spec missing '## Acceptance Criteria' section. Add AC-1, AC-2, ... entries before implementing." is None
+_______________ test_ac2_template_names_ac_format_and_gate_hint ________________
+tests/test_minispec_vorlage_800.py:70: in test_ac2_template_names_ac_format_and_gate_hint
+    assert "## Acceptance Criteria" in tpl
+E   AssertionError: assert '## Acceptance Criteria' in '# Mini-Spec: [Name]\n\n## Was ändert sich\n- [Änderung 1]\n- [Änderung 2]\n\n## Was darf sich nicht ändern\n- [Invari... [Schritt]\n2. [Schritt]\n\n## Inline-Test (wird während Implementierung geschrieben)\n- [ ] Test für [Hauptverhalten]'
+_______________ test_ac3_write_spec_fast_track_names_ac_heading ________________
+tests/test_minispec_vorlage_800.py:84: in test_ac3_write_spec_fast_track_names_ac_heading
+    assert "## Acceptance Criteria" in fast
+E   AssertionError: assert '## Acceptance Criteria' in ' (workflow_type == feature-fast)\n\n**Kein Sonnet-Agent, kein Haiku-Validator**: Mini-Spec im Hauptkontext nach `docs...lement`. **Kein PO-Briefing**, außer bei `po_briefing_gate.skip_fast_track: false` oder Auto-Modus (dann Step 3b).\n\n'
+=========================== short test summary info ============================
+FAILED tests/test_minispec_vorlage_800.py::test_ac1_template_passes_extract_ac_entries
+FAILED tests/test_minispec_vorlage_800.py::test_ac1_template_passes_edit_gate
+FAILED tests/test_minispec_vorlage_800.py::test_ac2_template_names_ac_format_and_gate_hint
+FAILED tests/test_minispec_vorlage_800.py::test_ac3_write_spec_fast_track_names_ac_heading
+============================== 4 failed in 27.73s ==============================

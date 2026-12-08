@@ -8,9 +8,9 @@ Mit Issue-Nummer (`/30-write-spec #42`, typisch nach `/clear`): `python3 .claude
 
 ## Fast Track (workflow_type == feature-fast)
 
-**Kein Sonnet-Agent, kein Haiku-Validator**: Mini-Spec im Hauptkontext nach `docs/specs/fast/[name].md` (Vorlage:
-`docs/befehle/00-intake.md`, „Mini-Spec (Fast Track)“), `workflow.py set-field spec_file "docs/specs/fast/[name].md"`,
-Freigabe ("approved") abwarten, dann `/50-implement`. **Kein PO-Briefing**, außer bei `po_briefing_gate.skip_fast_track: false` oder Auto-Modus (dann Step 3b).
+**Kein Sonnet-Agent, kein Haiku-Validator**: Mini-Spec im Hauptkontext in `docs/specs/fast/[name].md` (Vorlage:
+`docs/befehle/00-intake.md`, „Mini-Spec“; Pflicht: `## Acceptance Criteria` mit `- **AC-N:**`-Einträgen
+≥30 Zeichen, sonst sperrt das Edit-Gate), `workflow.py set-field spec_file <pfad>`, „approved“ abwarten, dann `/50-implement`. **Kein PO-Briefing**, außer bei `po_briefing_gate.skip_fast_track: false` oder Auto-Modus (dann Step 3b).
 
 ## Your Tasks
 
