@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.46.4] - 2026-12-08
+
+### Fixed — Autostash-Test unabhängig von der Git-Sprache (#787)
+
+- `tests/test_bash_gate_erkennung_299.py`: Die Hilfsfunktion `_git` startet Git mit `LC_ALL=C`/`LANG=C`. Die Kontrolle „alter Rat scheitert mit `index contains uncommitted changes`“ war bei deutscher Git-Sprache rot (iMac, MacBook Pro); die Prüfung selbst bleibt unverändert streng.
+
 ## [4.46.3] - 2026-12-08
 
 ### Fixed — Direkt-PR besteht das CI-Spec-Gate ohne Handgriff (#789)
