@@ -122,6 +122,9 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
   `python -m pytest tests/ -n 4 -q --no-header -rfE --tb=short` mit diesem venv (lange Läufe in eine
   Datei, in den Kontext nur `tail -n 30`). `-n 4` statt `-n auto`: auf geteilten Rechnern belegt `auto`
   alle Kerne, und Tests mit knappen Zeitgrenzen werden unter dieser Last rot (#605).
+- Neue Tests ohne Wanduhr-Grenzen (#816): Nebenläufigkeit über einen Freigabe-Schalter (Stub wartet
+  auf eine Datei/ein Event) statt „fertig in unter X s“, Laufzeitbudgets über CPU-Zeit
+  (`resource.getrusage(RUSAGE_CHILDREN)`) statt `time.time()`; Zeitlimits von Fakes großzügig.
 - `scripts/release_check.py` und `scripts/ci_spec_gate.py` mit demselben venv-Python starten, sonst
   meldet `release_check` eine rote Suite, die nur am fehlenden `pytest` liegt.
 

@@ -247,8 +247,17 @@ def _blowup_multi(target: Path, n: int) -> "tuple[str, dict]":
 
 def test_app_config_multiedit_variant_blowup_blocked_fast(tmp_path):
     """AC-5 / F001: MultiEdit mit 24+ Loesch-Edits laesst die Variantenmenge nicht
-    exponentiell wachsen (Hook-Timeout 10 s = Durchlass) — Exit 2 in < 2 s."""
-    import time
+    exponentiell wachsen (Hook-Timeout 10 s = Durchlass) — Exit 2 mit < 2 s CPU-Zeit.
+
+    #816: gemessen wird die Rechenzeit des Hook-Prozesses (Nutzer + System), nicht
+    die Wanduhr; die Aussage haengt am Rechenaufwand, nicht an der Wartezeit auf
+    einen freien Kern."""
+    import resource
+
+    def cpu():
+        ru = resource.getrusage(resource.RUSAGE_CHILDREN)
+        return ru.ru_utime + ru.ru_stime
+
     wrong = []
     # gleichfoermig (Adversary atk5: Varianten fallen per Dedup zusammen) und
     # unterscheidbar (jede Kombination eigene Fassung: Deckel greift, Exit 2 fail-closed)
@@ -257,13 +266,13 @@ def test_app_config_multiedit_variant_blowup_blocked_fast(tmp_path):
         proj, home = _proj(tmp_path / label, {".claude/openspec.yaml": PLUGIN_CONFIG,
                                               "config.yaml": app})
         for n in (12, 24, 30):  # 12: Varianten-Deckel; 24/30: Mengengrenze (> 20 Edits)
-            start = time.monotonic()
+            start = cpu()
             wrong += _check(f"Varianten-Explosion {label} n={n}",
                             _blowup_multi(proj / "config.yaml", n),
                             proj, home, 2, OVERRIDE_HINT)
-            took = time.monotonic() - start
+            took = cpu() - start
             if took >= 2.0:
-                wrong.append(f"  {label} n={n}: {took:.1f} s (soll < 2 s)")
+                wrong.append(f"  {label} n={n}: {took:.1f} s CPU (soll < 2 s)")
     # Deckel ohne Plugin-Block (19 Edits, unter der Mengengrenze): fail-closed
     # mit verstaendlichem Grund
     tool, tin = _blowup_multi(proj / "config.yaml", 24)

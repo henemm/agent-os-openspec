@@ -1,0 +1,34 @@
+E   AssertionError: start feat-461-alpha hat keinen Eintrag am Issue #461 angelegt.
+E   assert None is not None
+E   AssertionError: zweiter start muss abbrechen:
+E   assert 0 != 0
+E   AssertionError: start dauerte 5.21s
+E   assert 5.207904541864991 < 2.0
+E   AssertionError: [exit1] Registrierung nicht nachgeholt: {'issue': '463', 'comment_id': None, 'status': 'pending', 'token': 'c84ca931', 'place': 'iMac', 'reach': 'Terminal', 'began': '2026-12-08 14:20 UTC', 'created_at': None, 'updated_at': '2026-12-08T14:20:12Z'}
+E   assert False
+E   AssertionError: start feat-461-alpha hat keinen Eintrag am Issue #461 angelegt.
+E   assert None is not None
+E   AssertionError: start feat-461-alpha hat keinen Eintrag am Issue #461 angelegt.
+E   assert None is not None
+E   AssertionError: [462] kein Eintrag: []
+E   assert None is not None
+E   AssertionError: Warnung fehlt:
+E   assert None
+E   AssertionError: F001: 2 Abweichungen:
+E   assert not ['  distinct n=12: 2.9 s (soll < 2 s)', '  distinct n=24: 3.7 s (soll < 2 s)']
+E   AssertionError: (7.641516166971996, 0.5596661251038313)
+E   assert (7.641516166971996 - 0.5596661251038313) < 2.0
+E   AssertionError: workflow.py wartete auf das Stub: 2.29s
+E   assert 2.286233708029613 < 2.0
+FAILED tests/test_issue_claim_461.py::test_f002_verlierer_bricht_ab_auch_wenn_zurueckziehen_scheitert
+FAILED tests/test_issue_claim_461.py::test_doppelstart_fruehester_gewinnt_verlierer_zieht_zurueck_ohne_workflow_datei
+FAILED tests/test_plan_issue_titel_490.py::test_start_fetches_detached - Asse...
+FAILED tests/test_issue_claim_461.py::test_offline_startet_mit_warnung_pending_und_holt_bei_switch_und_phasenwechsel_nach
+FAILED tests/test_issue_claim_461.py::test_uebernehmen_setzt_fremden_eintrag_und_startet
+FAILED tests/test_issue_claim_461.py::test_nicht_owner_und_markerlose_kommentare_werden_ignoriert
+FAILED tests/test_issue_claim_461.py::test_ort_und_erreichbarkeit_cloud_label_und_fallback
+FAILED tests/test_issue_claim_461.py::test_f003_uebernommener_eintrag_wird_nicht_wieder_aktiv
+FAILED tests/test_config_edit_schutz_473.py::test_app_config_multiedit_variant_blowup_blocked_fast
+FAILED tests/test_mention_guard_617.py::test_laufzeit_150kb_unter_2s_und_ueber_200kb_frei
+FAILED tests/test_herdr_sidebar_466.py::test_hanging_binary_does_not_block - ...
+11 failed, 226 passed, 1 skipped in 194.30s (0:03:14)

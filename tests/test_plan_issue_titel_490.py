@@ -27,6 +27,10 @@ CLEAR = "\x1b[H\x1b[2J"
 GH_STUB = r"""#!/bin/bash
 printf '%s\n' "$*" >> "$GH_LOG"
 if [ -n "$GH_SLEEP" ]; then sleep "$GH_SLEEP"; fi
+if [ -n "$GH_RELEASE" ]; then
+  # #816: blockiert, bis der Test die Freigabedatei anlegt (Obergrenze 60 s)
+  for _ in $(seq 1200); do [ -e "$GH_RELEASE" ] && break; sleep 0.05; done
+fi
 if [ -n "$GH_TITLE" ]; then printf '%s\n' "$GH_TITLE"; fi
 exit "${GH_EXIT:-0}"
 """
@@ -181,13 +185,21 @@ def test_issue_title_cli_fetch_and_fail_open(tmp_path):
 # --- AC-5 -------------------------------------------------------------------
 
 def test_start_fetches_detached(tmp_path):
-    proj, log, env = _case(tmp_path, "start", GH_TITLE="Kurzer Titel", GH_SLEEP="3")
-    t0 = time.monotonic()
-    res = _workflow(["start", WF], env, proj)
-    elapsed = time.monotonic() - t0
-    assert res.returncode == 0, res.stderr
-    assert elapsed < 2.0, f"start dauerte {elapsed:.2f}s"
-    deadline = time.monotonic() + 15
+    # #816: Freigabe-Schalter statt Wanduhr. Das gh-Stub blockiert, bis der
+    # Test die Freigabedatei anlegt; ein wartender start liefe gegen die
+    # Testgrenze (TimeoutExpired) und waere rot.
+    release = tmp_path / "gh.release"
+    proj, log, env = _case(tmp_path, "start", GH_TITLE="Kurzer Titel",
+                           GH_RELEASE=str(release))
+    try:
+        res = _workflow(["start", WF], env, proj)
+        assert res.returncode == 0, res.stderr
+        assert not release.exists() and "Kurzer Titel" not in (
+            _cache(proj).read_text() if _cache(proj).exists() else ""), \
+            "start kehrte erst nach dem Titelabruf zurueck"
+    finally:
+        release.write_text("")
+    deadline = time.monotonic() + 30
     cached = None
     while time.monotonic() < deadline:
         try:

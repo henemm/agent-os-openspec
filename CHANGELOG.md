@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.9] - 2026-12-08
+
+### Fixed — Zeitgrenzen-Tests wackeln nicht mehr unter Rechnerlast (#816)
+
+- Nur Testcode. `tests/test_issue_claim_461.py`: `World.project()` gibt dem Fake-gh standardmäßig 15 s statt 1 s; der Zeitlimit-Fall prüft weiter ausdrücklich 1 s gegen einen 4-s-Stub.
+- „Wartet nicht“-Prüfungen per Freigabe-Schalter statt Wanduhr (`test_plan_issue_titel_490.py::test_start_fetches_detached`, `test_herdr_sidebar_466.py::test_hanging_binary_does_not_block`, `test_issue_claim_461.py::test_phasenwechsel_aktualisiert_per_patch_abgekoppelt`, `test_plugin_refresh_746.py::test_hook_session_start_throttled`): der Stub blockiert, bis der Test eine Freigabedatei anlegt (höchstens 60 s). Geprüft wird, dass der Aufruf mit Exit 0 zurückkehrt, solange der Stub blockiert und sein Ergebnis fehlt, und dass das Ergebnis nach der Freigabe ankommt.
+- Laufzeitprüfungen per CPU-Zeit statt Wanduhr (`test_config_edit_schutz_473.py` Varianten-Explosion, `test_mention_guard_617.py` 150 KB): `resource.getrusage(RUSAGE_CHILDREN)`, Grenzen unverändert 2,0 s.
+- Nachweis: betroffene Dateien mit `-n 10` unter Last (16 Brenner, Last bis 28) grün, vorher 11 rot; Gegenprobe (synchrone Bridge, teure Prüfung im Hook) macht die Tests rot.
+
 ## [4.48.8] - 2026-12-08
 
 ### Changed — Tests prüfen Verhalten statt CHANGELOG-Abschnitten und Versionsnummern (#817, Epic #734)
