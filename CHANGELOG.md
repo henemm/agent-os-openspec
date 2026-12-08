@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `core/hooks/phase_listener.py`: Wirkt eine Freigabe (phase3_spec → phase4_approved), besteht die Nachricht nur aus dem Freigabe-Wort (z. B. `approved`, `approved.`), gibt es keine Budget-Rückfrage und keinen Sperrgrund und meldet `workflow.py context` `CONTEXT_HANDOFF=on`, startet der Hook selbst `handoff --same --start` und hält die Nachricht von der alten Sitzung fern (`decision: block`, Hinweis „Freigabe gilt; die Umsetzung läuft in einer frischen Sitzung weiter.“). Die alte Sitzung rechnet keinen Turn mehr; gemessen kostete eine späte Freigabe (> ~60 min) im Schnitt ≈ 120 Tsd. Tokens Cache-Neuaufbau (12 von 45 Freigaben in 2 Wochen).
 - Freigabe mit Zusatztext, `CONTEXT_HANDOFF=off`, gescheiterter Start der Nachfolgerin (`STARTED` ≠ yes/already) oder jeder Fehler im neuen Teil: Nachricht geht wie bisher an die laufende Sitzung (fail-open). Die Sitzungs-Id für die Kontextmessung kommt aus dem Payload, wenn `CLAUDE_CODE_SESSION_ID` fehlt.
-- Tests: `tests/test_835_freigabe_handoff.py` (AC-1 bis AC-6).
+- `hooks/hooks.json`: Zeitlimit des `phase_listener` (UserPromptSubmit) von 5 auf 30 s, wie bei `post_bash`; der Start der Nachfolgerin über herdr ruft mehrere Befehle mit eigenen Zeitlimits auf und darf nicht mittendrin abbrechen. Die Cloud-Hooks werden per `scripts/sync_cloud_hooks.py` nachgezogen.
+- Tests: `tests/test_835_freigabe_handoff.py` (AC-1 bis AC-6, dazu Zeitlimit-Prüfung).
 
 ## [4.48.10] - 2026-12-08
 

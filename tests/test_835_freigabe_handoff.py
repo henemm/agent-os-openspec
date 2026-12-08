@@ -226,3 +226,17 @@ def test_ac6_exception_in_new_part_fails_open(tmp_path):
     _assert_approved(project, run)
     assert not _blocked(run), _diag(run)
     assert _handoff_calls(project) == 0, _diag(run)
+
+
+def test_phase_listener_timeout_covers_successor_start():
+    """F002 (Adversary)
+    GIVEN der Freigabe-Hook startet bei CONTEXT_HANDOFF=on die Nachfolgerin (herdr, mehrere
+          Befehle mit eigenen Zeitlimits)
+    WHEN  Claude Code den Hook nach seinem `timeout` aus hooks/hooks.json abbricht
+    THEN  ist dieses Zeitlimit mindestens 30 s, damit der Start nicht mittendrin endet.
+    """
+    hooks = json.loads((REPO_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
+    found = [h for group in hooks["hooks"]["UserPromptSubmit"] for h in group["hooks"]
+             if h.get("command", "").endswith("/core/hooks/phase_listener.py")]
+    assert len(found) == 1, found
+    assert found[0].get("timeout", 0) >= 30, found[0]
