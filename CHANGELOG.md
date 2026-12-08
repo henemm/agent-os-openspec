@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.47.1] - 2026-12-08
+
+### Fixed — Token-Bericht ordnet Nachfolge-Sitzungen ihrem Issue zu (#802)
+
+- `scripts/token_report.py`: Der Übergabe-Auftrag „Bitte den laufenden Workflow `<name>` [für Issue #N] …“ (von `workflow.py handoff`) am Anfang einer Nutzer-Nachricht zählt als Issue-Marke ab der nächsten Antwort; ohne „für Issue #N“ gilt die Nummer aus dem Workflow-Namen. Zitate mitten im Text und Werkzeug-Ergebnisse zählen nicht.
+- Anlass: Nachfolge-Sitzungen laufen in Zufalls-Worktrees ohne Issue im Zweignamen und rufen kein `start --issue` auf. Sie landeten als „nicht zuordenbar“ in der Zeile „ohne Workflow“. Messung Server (Stand 08.12.): „ohne Workflow“ 14,45 → 1,04 Mio. Neu-Tokens, „nicht zuordenbar“ 25,1 % → 0 %; die Tokens fallen jetzt in die echten Phasen (phase6_implement 7,3 → 13,2 Mio., phase7_validate 6,4 → 8,3 Mio., phase6b_adversary 4,5 → 6,7 Mio., phase3_spec 5,9 → 6,5 Mio.).
+- Tests: `tests/test_token_report.py` (`*_802`).
+
 ## [4.47.0] - 2026-12-08
 
 ### Changed — /60-validate ohne Doppelarbeit zum Adversary (#795, Epic #734)
