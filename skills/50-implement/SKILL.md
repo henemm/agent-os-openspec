@@ -5,8 +5,6 @@ disable-model-invocation: false
 
 # Phase 6: Implementation (TDD GREEN)
 
-Write the **minimal code** to make failing tests pass. No more, no less.
-
 Hintergrund (Begründungen, Sonderfälle): `docs/befehle/50-implement.md` im Plugin-Ordner — nur bei Bedarf lesen.
 
 ## Setup
@@ -22,14 +20,13 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 
 ## Prerequisites
 
-Spec approved, TDD RED complete, RED-Artefakte registriert (`$WF status`).
-**If TDD RED artifacts are missing, the `tdd_enforcement` hook will BLOCK your edits!**
+Spec approved, TDD RED complete, RED-Artefakte registriert (`workflow.py status`); sonst blockt `tdd_enforcement` jeden Edit.
 
 ## Your Tasks
 
-### Step 0: Workflow-State auflösen (ZUERST — vor allem anderen)
+### Step 0: Workflow-State auflösen (ZUERST)
 
-Mit Issue-Nummer (`/50-implement #42`, typisch nach `/clear`): `$WF resume 42` (ein reines `export` reicht NICHT), dem User in 2 Sätzen den Stand nennen. Ohne Issue-Argument reicht `workflow.py status`.
+Mit Issue-Nummer (`/50-implement #42`, typisch nach `/clear`): `$WF resume 42` (`export` reicht NICHT), Stand in 2 Sätzen. Ohne Issue-Argument reicht `workflow.py status`.
 
 Hängende Subagenten: die Sitzung wird automatisch erneut aufgerufen, wenn ein Agent fertig ist; fehlt der Bericht, `TaskList`, `TaskStop`, präziser neu starten.
 
@@ -50,7 +47,9 @@ Agent(subagent_type="Explore", model="haiku", description="Kontext laden", run_i
 
 ### Step 3: Developer Agent spawnen (ORCHESTRATOR-PRINZIP)
 
-**Der Hauptkontext schreibt KEINEN Code. Nie. Keine Ausnahmen.** Code-Edits gehoeren ausschliesslich dem **Developer Agent**.
+**Der Hauptkontext schreibt KEINEN Code. Nie.** Code-Edits gehoeren ausschliesslich dem **Developer Agent**.
+
+**Fortsetzen (#808):** Gibt es einen developer-agent desselben Workflows in der Sitzung: `SendMessage` an seine Agent-ID (nur Phase GREEN, Testbefehl, Report). Rueckfall, wenn kein solcher Agent oder Fortsetzung scheitert:
 
 ```
 Agent(subagent_type="developer-agent", description="Implementieren", run_in_background=true, prompt="
@@ -59,7 +58,7 @@ Agent(subagent_type="developer-agent", description="Implementieren", run_in_back
   Report: Dateien, Tests, ACs. NICHT: Features ausserhalb der Spec, Refactoring, mehr als 3 Loesungsversuche.")
 ```
 
-GRUEN → Step 4; ROT → Developer Agent erneut mit Fehlermeldung (max. 3 Versuche, dann Eskalation an User).
+GRUEN → Step 4; ROT → Fehlermeldung per `SendMessage` an denselben developer-agent (max. 3×, dann User).
 
 ### Step 4: GREEN Artifacts registrieren
 
@@ -100,7 +99,7 @@ Du darfst NICHT "go" simulieren oder die Freigabe umgehen; Auffälligkeiten nich
 Mit `precondition_origins.default_lang` zusätzlich `python3 ${_H}/precondition_origins.py --lang <default_lang> --root .` beilegen.
 
 #### 8b. `Agent(subagent_type="implementation-validator", description="Adversary-Dialog", run_in_background=true, prompt="Pruefe gegen die Spec; Checkliste: [Punkte aus 8a]. Lies NUR die Spec, fordere je Punkt einen Beweis; mindestens 2 Runden bei hohem Risiko, 1 Runde bei niedrigem (python3 ${_H}/adversary_dialog.py risk); Schema: adversary_dialog.py schema.")`
-Beweise per Developer Agent liefern und relayen. **Bei BROKEN:** zuerst `$WF set-verdict BROKEN:<Kurzgrund> --source adversary`, dann Developer Agent erneut (Step 3) — nicht selbst fixen!
+Beweise per Developer Agent liefern und relayen. **Bei BROKEN:** zuerst `$WF set-verdict BROKEN:<Kurzgrund> --source adversary`, dann Befundliste per `SendMessage` an denselben developer-agent (Rueckfall: Step 3) — nicht selbst fixen!
 
 #### 8c. `python3 ${_H}/adversary_dialog.py required-files` (#259)
 Jede gelistete Datei per `Code reference: <pfad>:<zeile>` zitieren; registrieren:
@@ -110,7 +109,7 @@ stempeln (PFLICHT): `python3 ${_H}/adversary_dialog.py stamp "docs/artifacts/<wo
 #### 8d. `python3 ${_H}/qa_gate.py --run --checklist docs/artifacts/<workflow-name>/adversary-dialog.md --screenshot docs/artifacts/<workflow-name>/adversary-screenshot.png`
 Ohne UI `--infra --no-visual "<Grund>"`; Ausgabe `docs/artifacts/<workflow-name>/test-run-output.txt`. Ohne `--checklist` oeffnet `qa_gate.py` weder Commit noch Phase 8; Ausgaben unter `docs/artifacts/<workflow-name>/`, nie unter `/tmp`.
 
-**Verdict:** VERIFIED → Phase 7; BROKEN → wie 8b, neuer Dialog; höchstens eine weitere Runde, dann PO; AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln, Rückfragen per `SendMessage` statt Neustart. `agent_spawn_gate` sperrt Adversary-Starts nach VERIFIED oder 2× BROKEN (#578).
+**Verdict:** VERIFIED → Phase 7; BROKEN → wie 8b, neuer Dialog; höchstens eine weitere Runde, dann PO; AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln (fortsetzen per `SendMessage`), Rückfragen ebenso. `agent_spawn_gate` sperrt Adversary-Starts nach VERIFIED oder 2× BROKEN (#578).
 
 Bei VERIFIED oder AMBIGUOUS (mit User-OK): `$WF phase phase7_validate`
 
@@ -129,7 +128,7 @@ Wenn Adversary VERIFIED (oder AMBIGUOUS mit User-OK): geänderte Dateien committ
 
 Workflow: `<name>` · Issue: **#<N>** · Verdict: VERIFIED
 
-**Was wurde erreicht:** Der Code ist fertig und hat eine unabhängige Qualitätsprüfung bestanden. Als Nächstes folgt die finale Validierung gegen alle Anforderungen.
+**Was wurde erreicht:** Code fertig, unabhängige Prüfung bestanden; als Nächstes die finale Validierung.
 
 ---
 
@@ -145,7 +144,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /50-implement · agent-os-openspec 4.48.3
+⚙ /50-implement · agent-os-openspec 4.48.4
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

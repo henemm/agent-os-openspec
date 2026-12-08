@@ -267,7 +267,7 @@ def test_befehl_schreibt_broken_vor_dem_fix(path):
     assert "--source adversary" in text
     marker = text.index("**Bei BROKEN:**")
     tail = text[marker:]
-    assert tail.index("set-verdict BROKEN") < tail.index("Developer Agent erneut")
+    assert tail.index("set-verdict BROKEN") < tail.index("SendMessage")  # #808: Fortsetzung statt Neustart
 
 
 def test_herdr_next_token_nicht_approved(tmp_path, monkeypatch):

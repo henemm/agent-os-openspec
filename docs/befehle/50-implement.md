@@ -50,7 +50,7 @@ Code-Edits gehoeren ausschliesslich dem **Developer Agent**.
 
 **Nach Rueckmeldung des Developer Agent:**
 - Tests GRUEN → weiter zu Step 4
-- Tests noch ROT → Developer Agent erneut beauftragen mit Fehlermeldung (max. 3 Versuche total)
+- Tests noch ROT → Fehlermeldung per `SendMessage` an denselben developer-agent (Fortsetzung, max. 3 Versuche total); Neustart nach Schritt 3 nur als Rückfall, wenn kein developer-agent dieses Workflows erreichbar ist (#808)
 - Nach 3 Versuchen immer noch ROT → Eskalation an User: Root Cause unklar
 
 | Rolle | Darf | Darf NICHT |
@@ -266,7 +266,7 @@ Agent(subagent_type="implementation-validator", description="Adversary-Dialog", 
 
 Fordert der Adversary einen Beweis, beauftragst du den Developer Agent und relayierst dessen Output — bis alle AC-N-Punkte bewiesen ODER ein Defekt gefunden ist.
 
-**Bei BROKEN:** Developer Agent erneut beauftragen (Schritt 3) — nicht selbst fixen!
+**Bei BROKEN:** Befundliste per `SendMessage` an denselben developer-agent (Fortsetzung); Neustart nach Schritt 3 nur als Rückfall, wenn kein developer-agent dieses Workflows erreichbar ist (#808) — nicht selbst fixen!
 
 Vorher `workflow.py set-verdict BROKEN:<Kurzgrund> --source adversary` (#794): Bis dahin schrieb erst `qa_gate.py --checklist` ein Ergebnis in den Zustand; ein BROKEN aus dem Dialog fehlte dort, `agent_spawn_gate` ließ deshalb einen dritten Lauf zu, und die Eskalation hing nach Übergaben nur am Gesprächsverlauf. Mit dem Eintrag nennt der Workflow nach dem zweiten BROKEN selbst die PO-Entscheidung.
 
@@ -306,7 +306,7 @@ python3 .claude/hooks/qa_gate.py --run \
 
 `--run` fuehrt `qa_gate.test_command` aus `config.yaml` selbst aus (Ausgabe `docs/artifacts/<workflow-name>/test-run-output.txt`, Stempel `qa_run_stamp`); der Datei-Modus `qa_gate.py <datei>` ist veraltet und bei `qa_gate.require_run: true` abgeschaltet (#404). Ohne `--checklist` oeffnet `qa_gate.py` weder Commit noch Phase 8. Ausgaben immer unter `docs/artifacts/<workflow-name>/` ablegen, nie unter `/tmp`.
 
-**Verdict:** VERIFIED → Phase 7; BROKEN → zurueck zu Step 3 (neuer Fix + neuer Dialog, höchstens eine weitere Runde nach BROKEN, zweites BROKEN → PO); AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln, Rückfragen per `SendMessage` statt Neustart. `agent_spawn_gate` sperrt weitere Adversary-Starts nach VERIFIED oder 2× BROKEN (#578).
+**Verdict:** VERIFIED → Phase 7; BROKEN → wie oben (Fix durch Fortsetzung desselben developer-agent, Rückfall Schritt 3) + neuer Dialog, höchstens eine weitere Runde nach BROKEN, zweites BROKEN → PO; AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln (fortsetzen per `SendMessage`, #808), Rückfragen ebenso. `agent_spawn_gate` sperrt weitere Adversary-Starts nach VERIFIED oder 2× BROKEN (#578).
 
 **Wenn VERIFIED oder AMBIGUOUS (mit User-OK):**
 ```bash

@@ -11,7 +11,7 @@ Mit Issue-Nummer (`/40-tdd-red #42`, typisch nach `/clear`): `python3 .claude/ho
 ## Your Tasks
 
 1. `python3 .claude/hooks/workflow.py phase phase5_tdd_red`
-2. Je Anforderung aus dem Test Plan ein Test (GIVEN/WHEN/THEN), der am fehlenden Feature scheitert. Tests schon grün? Kein Fake-RED: `workflow.py phase-skip phase5_tdd_red "<Grund>" --evidence <Log>`.
+2. Je Anforderung aus dem Test Plan ein Test (GIVEN/WHEN/THEN), der am fehlenden Feature scheitert. Tests schon grün? Kein Fake-RED: `workflow.py phase-skip phase5_tdd_red "<Grund>" --evidence <Log>`. Schreibt ein developer-agent die Tests, dessen Agent-ID für `/50-implement` festhalten (Fortsetzen per `SendMessage`, #808).
 3. Ausführen, echtes Artefakt sichern: `pytest tests/ -q --no-header -rfE --tb=short > docs/artifacts/[workflow]/test-red-output.txt 2>&1`, in den Kontext nur `tail -n 30` davon (FAIL mit klarer Fehlermeldung; UI/API: echte Screenshots/Antworten).
 4. Register Artifacts: `python3 .claude/hooks/workflow.py add-artifact test_output "docs/artifacts/[workflow]/test-red-output.txt" "Test FAILED: [function] - assertion error line 42" phase5_tdd_red`
 5. Gleich danach: `workflow.py mark-red "<kurzes Ergebnis, z. B. 3 tests failed>"`
