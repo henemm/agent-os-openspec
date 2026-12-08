@@ -1,0 +1,8 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-818-flaky-plan-pane
+collected 18 items
+
+tests/_repro_818_tmp_test.py ..................                          [100%]
+
+======================== 18 passed in 139.14s (0:02:19) ========================
