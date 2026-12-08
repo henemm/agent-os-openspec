@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.0] - 2026-12-08
+
+### Changed — Spec-Phase: Strukturprüfung ohne Agent (#803, Epic #734)
+
+- Neu: `workflow.py spec-check [<spec-pfad>]` prüft eine Spec mit derselben Regel wie Freigabe- und CI-Spec-Gate (`check_spec_content`: Pflicht-Abschnitte, AC-N-Einträge, Platzhalter, ADR-Feld). Ausgabe `SPEC_CHECK=ok` (Exit 0) oder `SPEC_CHECK=fail` mit je Befund einer Zeile `- …` (Exit 1); ohne Pfad gilt `spec_file` des aktiven Workflows.
+- `/30-write-spec` Step 3 startet den Haiku-Agenten `spec-validator` nicht mehr, sondern ruft `spec-check` auf (bei `fail` Spec korrigieren, erneut prüfen). Der `po-briefer` bleibt unverändert und unabhängig und ist der einzige Agent, der die Spec in Phase 3 liest. Messung Server bis 08.12.: spec-validator 1,34 Mio. Neu-Tokens, die künftig entfallen.
+- `core/agents/spec-validator.md` bleibt für direkte Aufrufe bestehen (kein Breaking Change). Fast Track unverändert.
+- Tests: `tests/test_spec_check_803.py`; angepasst: `test_ablauf_paritaet_740`, `test_foreground_checkers_83`, `test_cloud_agents_577`, `test_commands_slim_740`.
+
 ## [4.47.1] - 2026-12-08
 
 ### Fixed — Token-Bericht ordnet Nachfolge-Sitzungen ihrem Issue zu (#802)

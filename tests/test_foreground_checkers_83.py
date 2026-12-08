@@ -14,8 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # Werkzeug-Syntax seit #577 (benannte Typen ohne model, anonyme Starts mit model).
 FOREGROUND = [
-    ("30-write-spec", r'Agent\(subagent_type="spec-validator", description="[^"]*", '
-                      r'run_in_background=(\w+), prompt="\s*Validiere die Spec'),
+    # #803: 30-write-spec startet keinen spec-validator mehr (Ersatz `workflow.py spec-check`).
     ("50-implement", r'Agent\(subagent_type="Explore", model="haiku", description="[^"]*", '
                      r'run_in_background=(\w+), prompt="\s*Lies folgende Dateien'),
     # #795: /60-validate Step 1 startet keinen Prüf-Agenten mehr (vorher #742: einer).

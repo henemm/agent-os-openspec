@@ -45,7 +45,7 @@ TAG = f"agent-os-openspec--v{FW_VERSION}"
 # AC-10: diese benannten Agenten starten die Befehle in Werkzeug-Syntax.
 # Zuordnung Befehl -> Agenten laut Spec (Scope/Affected Files).
 COMMAND_AGENTS = {
-    "30-write-spec.md": ["spec-writer", "spec-validator", "po-briefer"],
+    "30-write-spec.md": ["spec-writer", "po-briefer"],  # #803: spec-validator -> spec-check
     "50-implement.md": ["developer-agent", "implementation-validator"],
     "60-validate.md": ["docs-updater"],
     "20-analyse.md": ["bug-intake"],

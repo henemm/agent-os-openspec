@@ -177,7 +177,7 @@ Jeder Agent und jede Phase verwendet gezielt das passende Modell:
 
 | Model | Einsatz | Use Cases |
 |-------|---------|-----------|
-| **Haiku** | Schnell + guenstig fuer mechanische Aufgaben | Validierung (spec-validator), Kontext laden (Explore), Scope-Reviews, Test-Running (test-runner), Bug-Intake |
+| **Haiku** | Schnell + guenstig fuer mechanische Aufgaben | Kontext laden (Explore), Scope-Reviews, Test-Running (test-runner), Bug-Intake |
 | **Sonnet** | Qualitaet + Kosten-Balance fuer kreative/analytische Arbeit | Specs schreiben (spec-writer), Bug-Analyse (bug-investigator), Feature-Planung (feature-planner), Docs-Updates (docs-updater), Analysis-Challenger, Implementation-Validator, Auto-Fixes |
 | **Opus** | Hoechste Qualitaet fuer Kern-Arbeit | Implementation (Hauptkontext), User-Interaktion, Synthese, User Story Discovery (`/83-user-story`, laeuft im Hauptkontext) |
 
