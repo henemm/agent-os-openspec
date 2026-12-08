@@ -77,14 +77,14 @@ Du darfst NICHT "go" simulieren oder die Freigabe umgehen; Auffälligkeiten nich
 
 ### Step 8: Run Adversary Dialog (MANDATORY)
 
-**Du kannst NICHT direkt zu `/60-validate` springen.** Erläuterungen und Vorlagen im Hintergrund.
+**Du kannst NICHT direkt zu `/60-validate` springen.**
 
 #### 8a. `python3 .claude/hooks/adversary_dialog.py parse <spec-pfad>` (Checkliste), dann
 `python3 .claude/hooks/adversary_dialog.py scaffold <workflow-name> <spec-pfad> > docs/artifacts/<workflow-name>/adversary-dialog.md`.
 Mit `precondition_origins.default_lang` zusätzlich `python3 .claude/hooks/precondition_origins.py --lang <default_lang> --root .` beilegen.
 
 #### 8b. `Agent(subagent_type="implementation-validator", description="Adversary-Dialog", run_in_background=true, prompt="Pruefe gegen die Spec; Checkliste: [Punkte aus 8a]. Lies NUR die Spec, fordere je Punkt einen Beweis; mindestens 2 Runden bei hohem Risiko, 1 Runde bei niedrigem (python3 .claude/hooks/adversary_dialog.py risk); Schema: adversary_dialog.py schema.")`
-Beweise per Developer Agent liefern und relayen. **Bei BROKEN:** Developer Agent erneut (Step 3) — nicht selbst fixen!
+Beweise per Developer Agent liefern und relayen. **Bei BROKEN:** zuerst `python3 .claude/hooks/workflow.py set-verdict BROKEN:<Kurzgrund> --source adversary`, dann Developer Agent erneut (Step 3) — nicht selbst fixen!
 
 #### 8c. `python3 .claude/hooks/adversary_dialog.py required-files` (#259)
 Jede gelistete Datei per `Code reference: <pfad>:<zeile>` zitieren; registrieren:
@@ -94,7 +94,7 @@ stempeln (PFLICHT): `python3 .claude/hooks/adversary_dialog.py stamp "docs/artif
 #### 8d. `python3 .claude/hooks/qa_gate.py --run --checklist docs/artifacts/<workflow-name>/adversary-dialog.md --screenshot docs/artifacts/<workflow-name>/adversary-screenshot.png`
 Ohne UI `--infra --no-visual "<Grund>"`; Ausgabe `docs/artifacts/<workflow-name>/test-run-output.txt`. Ohne `--checklist` oeffnet `qa_gate.py` weder Commit noch Phase 8; Ausgaben unter `docs/artifacts/<workflow-name>/`, nie unter `/tmp`.
 
-**Verdict:** VERIFIED → Phase 7; BROKEN → zurueck zu Step 3 (neuer Fix + neuer Dialog, höchstens eine weitere Runde nach BROKEN, zweites BROKEN → PO); AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln, Rückfragen per `SendMessage` statt Neustart. `agent_spawn_gate` sperrt weitere Adversary-Starts nach VERIFIED oder 2× BROKEN (#578).
+**Verdict:** VERIFIED → Phase 7; BROKEN → wie 8b, neuer Dialog; höchstens eine weitere Runde, dann PO; AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln, Rückfragen per `SendMessage` statt Neustart. `agent_spawn_gate` sperrt Adversary-Starts nach VERIFIED oder 2× BROKEN (#578).
 
 Bei VERIFIED oder AMBIGUOUS (mit User-OK): `python3 .claude/hooks/workflow.py phase phase7_validate`
 

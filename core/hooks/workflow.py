@@ -193,6 +193,9 @@ _NO_BUILD_PHASES = ("phase1_context", "phase2_analyse")
 AUTO_APPROVAL_STEP = "Auto-Freigabe der Spec (workflow.py auto-approve)"
 # Freitext-Schritt, wenn die Spec auf das Freigabe-Wort des PO wartet.
 APPROVAL_STEP = "Freigabe der Spec (Stichwort: approved)"
+# Freitext-Schritt nach dem zweiten BROKEN des Pruef-Agenten (#794): der PO entscheidet.
+ESCALATION_STEP = ("PO-Entscheidung nach zweitem BROKEN: weiter (override), "
+                   "kleiner schneiden oder abbrechen")
 
 
 def _auto_approval_pending(data: dict) -> bool:
@@ -327,9 +330,26 @@ def next_step(data: dict) -> "str | None":
         return "/50-implement"
     if phase == "phase4_approved" and data.get("workflow_type") == "feature-fast":
         return "/50-implement"  # Fast Track ohne RED-Schritt (#688)
+    if phase in ("phase6_implement", "phase6b_adversary") and _second_broken(data):
+        return ESCALATION_STEP  # #794: zweites BROKEN im Zustand -> PO entscheidet
     if phase == "phase6_implement" and data.get("workflow_type") == "direct":
         return DIRECT_STEP  # Direkt-Weg (#781): ein Zug bis Phase 8, keine Uebergabe
     return NEXT_STEP[phase]
+
+
+def _second_broken(data: dict) -> bool:
+    """>= 2 BROKEN in `adversary_results` und das letzte Ergebnis BROKEN (#794).
+
+    Zaehlt wie agent_spawn_gate nur dict-Eintraege mit str-`verdict`; kaputte
+    oder fehlende Daten -> False.
+    """
+    results = data.get("adversary_results")
+    if not isinstance(results, list):
+        return False
+    verdicts = [e["verdict"].strip().upper() for e in results
+                if isinstance(e, dict) and isinstance(e.get("verdict"), str)]
+    broken = [v for v in verdicts if v.startswith("BROKEN")]
+    return len(broken) >= 2 and verdicts[-1].startswith("BROKEN")
 
 
 # Direkt-Weg (#781): Freitext-Schritt in phase6_implement, Zeilengrenze fuer Phase 8.
@@ -426,6 +446,7 @@ NEXT_WHY = {
     "/20-analyse": "als Nächstes werden die Anforderungen analysiert",
     "/30-write-spec": "als Nächstes wird die Spec geschrieben",
     APPROVAL_STEP: "die Spec wartet auf deine Freigabe",
+    ESCALATION_STEP: "die Prüfung ist zweimal gescheitert, du entscheidest, wie es weitergeht",
     "/40-tdd-red": "als Nächstes entstehen die fehlschlagenden Tests",
     "/50-implement": "als Nächstes wird umgesetzt",
     "/60-validate": "als Nächstes wird die Umsetzung geprüft",
@@ -4581,6 +4602,12 @@ def record_verdict(verdict: str, source: str, append: bool = True) -> str:
     Die Liste ist die Wahrheitsquelle fuer das Adversary-Limit in
     agent_spawn_gate.py. Bewusst KEIN CLI-Unterbefehl: VERIFIED/AMBIGUOUS
     schreibt nur qa_gate per Import (#578 F001). Gibt den Workflow-Namen zurueck.
+
+    Jeder Eintrag traegt `spawn` (aktuelles `adversary_spawns`). Ein BROKEN
+    wird nicht angehaengt, wenn der letzte Eintrag schon BROKEN ist, dieselbe
+    Spawn-Zahl traegt und aus einer anderen Quelle stammt: derselbe Prueflauf
+    (set-verdict --source adversary + qa_gate --checklist) zaehlt nur einmal
+    (#794 F001). Eintraege ohne `spawn` (Altbestand) werden nie zusammengelegt.
     """
     data, name = _read_active()
     data["adversary_verdict"] = verdict
@@ -4588,8 +4615,20 @@ def record_verdict(verdict: str, source: str, append: bool = True) -> str:
         results = data.get("adversary_results")
         if not isinstance(results, list):
             results = []
-        results.append({"at": datetime.now().isoformat(), "verdict": verdict,
-                        "source": source})
+        spawn = _as_count(data.get("adversary_spawns"))
+        last = results[-1] if results else None
+        same_run = (
+            isinstance(verdict, str) and verdict.strip().upper().startswith("BROKEN")
+            and isinstance(last, dict)
+            and isinstance(last.get("verdict"), str)
+            and last["verdict"].strip().upper().startswith("BROKEN")
+            and "spawn" in last
+            and last.get("spawn") == spawn
+            and last.get("source") != source
+        )
+        if not same_run:
+            results.append({"at": datetime.now().isoformat(), "verdict": verdict,
+                            "source": source, "spawn": spawn})
         data["adversary_results"] = results
     _save_active(data)
     return name
@@ -4604,7 +4643,7 @@ def cmd_set_verdict(args: list[str]) -> None:
     AMBIGUOUS ueber die CLI wuerden die Sperre aufheben (selbst-zertifizierbar,
     #578 F001) und werden abgelehnt; sie schreibt nur qa_gate.
     """
-    usage = "Usage: workflow.py set-verdict BROKEN[:<Grund>] [--source validate]"
+    usage = "Usage: workflow.py set-verdict BROKEN[:<Grund>] [--source validate|adversary]"
     source = "manual"
     rest: list[str] = []
     i = 0

@@ -263,6 +263,8 @@ def build_report(data) -> "dict | None":
         nxt = "auto" if nxt.startswith("Auto-") else "approved"
         if data.get("workflow_type") == "direct":
             nxt = ""  # #781 F002: Direkt-Weg, Claude arbeitet, keine PO-Freigabe
+        if nxt == "approved" and workflow.next_step(data) == workflow.ESCALATION_STEP:
+            nxt = ""  # #794: PO entscheidet nach zweitem BROKEN, kein Freigabe-Wort
     head = f"#{issue}" if issue else name
     return {
         "title": _clean(f"{head} {phase_nr} {step}"),
