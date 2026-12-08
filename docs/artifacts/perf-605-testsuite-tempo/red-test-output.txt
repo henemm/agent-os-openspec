@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/605-xdist
+plugins: xdist-3.8.0
+collected 2 items
+
+tests/test_suite_tempo_605.py F.                                         [100%]
+
+=================================== FAILURES ===================================
+_________ test_frueher_doppelt_gestartete_dateien_werden_eingesammelt __________
+tests/test_suite_tempo_605.py:71: in test_frueher_doppelt_gestartete_dateien_werden_eingesammelt
+    assert not probleme, "Fehlt im Gesamtlauf:\n" + "\n".join(probleme)
+E   AssertionError: Fehlt im Gesamtlauf:
+E     tests/test_release_check_93_FALSCH.py: Datei fehlt
+E   assert not ['tests/test_release_check_93_FALSCH.py: Datei fehlt']
+=========================== short test summary info ============================
+FAILED tests/test_suite_tempo_605.py::test_frueher_doppelt_gestartete_dateien_werden_eingesammelt
+========================= 1 failed, 1 passed in 0.56s ==========================

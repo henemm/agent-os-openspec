@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/605-xdist
+plugins: xdist-3.8.0
+collected 1 item
+
+tests/test_gate_event_log_worktree_280.py F                              [100%]
+
+=================================== FAILURES ===================================
+____________ test_previously_leaky_suites_do_not_touch_the_real_log ____________
+tests/test_gate_event_log_worktree_280.py:163: in test_previously_leaky_suites_do_not_touch_the_real_log
+    assert after == before, (
+E   AssertionError: Testlauf hat Zeilen an das echte Gate-Event-Log angehaengt (vorher {'/Users/hem/Developer/agent-os-openspec/.claude/worktrees/605-xdist/.claude/gate-events.jsonl': 2, '/Users/hem/Developer/agent-os-openspec/.claude/gate-events.jsonl': 58}, nachher {'/Users/hem/Developer/agent-os-openspec/.claude/worktrees/605-xdist/.claude/gate-events.jsonl': 3, '/Users/hem/Developer/agent-os-openspec/.claude/gate-events.jsonl': 58})
+E   assert {'/Users/hem/...ts.jsonl': 58} == {'/Users/hem/...ts.jsonl': 58}
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Differing items:
+E     {'/Users/hem/Developer/agent-os-openspec/.claude/worktrees/605-xdist/.claude/gate-events.jsonl': 3} != {'/Users/hem/Developer/agent-os-openspec/.claude/worktrees/605-xdist/.claude/gate-events.jsonl': 2}
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_gate_event_log_worktree_280.py::test_previously_leaky_suites_do_not_touch_the_real_log
+============================== 1 failed in 2.84s ===============================

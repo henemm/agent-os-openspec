@@ -572,11 +572,3 @@ def test_inhaltliche_pruefungen_laufen_auch_ohne_suite(release_repo, monkeypatch
     monkeypatch.setattr(sys, "argv", ["release_check.py", "--pr-gate"])
     assert release_check.main() == 1, "--pr-gate ohne --base bleibt ein Fehler"
     capsys.readouterr()
-
-    # Regression des Waechters aus #93.
-    proc = subprocess.run(
-        [sys.executable, "-m", "pytest", "tests/test_release_check_93.py", "-q",
-         "-p", "no:cacheprovider"],
-        cwd=str(REPO_ROOT), capture_output=True, text=True,
-    )
-    assert proc.returncode == 0, proc.stdout[-2000:]

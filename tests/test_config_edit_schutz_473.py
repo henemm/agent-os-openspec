@@ -566,26 +566,6 @@ def test_bash_moving_or_removing_config_dir_blocked(tmp_path):
 
 
 # --------------------------------------------------------------------- #
-# AC-12 / AC-16 (Regressionslaeufe)
-# --------------------------------------------------------------------- #
-
-def _pytest(*args) -> subprocess.CompletedProcess:
-    env = {k: v for k, v in os.environ.items()
-           if k not in _SCRUBBED and not k.startswith("OPENSPEC_")}
-    return subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args],
-        cwd=str(REPO_ROOT), env=env, capture_output=True, text=True, timeout=900,
-    )
-
-
-def test_existing_bash_config_lock_suites_still_green():
-    """AC-12: #418- und #410-Suiten bleiben gruen."""
-    proc = _pytest("tests/test_bash_gate_config_lock_418.py",
-                   "tests/test_bash_gate_state_integrity_410.py")
-    assert proc.returncode == 0, proc.stdout[-1500:] + proc.stderr[-500:]
-
-
-# --------------------------------------------------------------------- #
 # AC-13
 # --------------------------------------------------------------------- #
 
@@ -698,9 +678,3 @@ def test_protected_config_paths_set(tmp_path):
                    ".openspec.yaml"])
     _fail("AC-15", wrong)
 
-
-def test_existing_edit_gate_suites_still_green():
-    """AC-16: bestehende edit_gate-Tests bleiben gruen (Gesamtlauf: pytest tests/)."""
-    proc = _pytest("tests/", "-k", "edit_gate",
-                   "--ignore=tests/test_config_edit_schutz_473.py")
-    assert proc.returncode == 0, proc.stdout[-1500:] + proc.stderr[-500:]

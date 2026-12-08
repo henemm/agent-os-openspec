@@ -410,26 +410,3 @@ def test_rebase_pflicht_misst_im_arbeitsbaum_und_blockiert_nicht_ohne_rueckstand
             f"AC-19: 5b blockt ohne Rueckstand (cwd={cwd}): rc={proc.returncode} "
             f"stderr={proc.stderr!r}"
         )
-
-
-# --------------------------------------------------------------------- #
-# AC-20: Regressionsschutz
-# --------------------------------------------------------------------- #
-
-REGRESSION = [
-    "tests/test_git_invocation_detection.py",
-    "tests/test_bash_gate_false_positives.py",
-    "tests/test_bash_gate_freetext_fixes_64_75.py",
-    "tests/test_bash_gate_worktree_commit_155.py",
-]
-
-
-def test_bestehende_bash_gate_und_git_erkennungs_tests_bleiben_gruen():
-    """AC-20."""
-    proc = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *REGRESSION],
-        cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=600,
-    )
-    assert proc.returncode == 0, (
-        "AC-20: Regression in bestehenden Tests:\n" + proc.stdout[-3000:] + proc.stderr[-1000:]
-    )

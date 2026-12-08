@@ -110,20 +110,6 @@ def test_symlink_nach_aussen_kein_absturz(tmp_path, monkeypatch):
     assert _allowed("docs/lnk/a\x00.py") is False
 
 
-def test_bestehende_409_tests_bleiben_gruen():
-    """AC-5.
-    GIVEN die Tests aus #409/#411
-    WHEN sie laufen
-    THEN alle gruen.
-    """
-    r = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-         str(REPO_ROOT / "tests" / "test_always_allowed_worktree_409.py")],
-        capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=300,
-    )
-    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
-
-
 def _make_gate_fixture(tmp_path: Path) -> "tuple[Path, Path]":
     base = tmp_path.resolve()
     main = base / "main"

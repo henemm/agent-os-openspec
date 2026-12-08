@@ -1,3 +1,9 @@
+---
+spec_file: docs/specs/fast/perf-605-testsuite-tempo.md
+spec_sha256: d40f57c1638db976552a2765c97dea38c33806737c05828f2c16e73a8555993d
+spec_frozen_sha256: a184517c6dc50c577a8b0b861530b9e57e90b35be365a0beaff8751b07908d4f
+---
+
 # PO-Briefing: perf-605-testsuite-tempo
 
 - **Spec:** docs/specs/fast/perf-605-testsuite-tempo.md
@@ -18,12 +24,12 @@ Tests belegen, dass keine Prüfdatei verloren geht und der abgeschirmte Test fre
 
 ## Kritische Anmerkungen
 
-- Ticketpunkt 3 (wortlautabhängige Tests umstellen) entfällt; deine Auswahl vom 8.12. deckt das nicht, Reste ohne konkretes Folgeticket.
-- Lokal dürfen Zeitgrenzen-Tests rot sein (dein Entscheid); drei gleiche Läufe wie im Ticket sagt die Spec nicht zu.
+- Ticketpunkt 3 (wortlautabhängige Tests umstellen) wandert komplett in ein Folgeticket; deine Auswahl vom 8.12. betraf nur Zeitgrenzen-Tests.
+- Statt langsame Prüfläufe zu beschleunigen, werden doppelte gestrichen; Ersatz prüft nur, dass die Dateien weiter mitlaufen.
 
 ## Freigabe-Frage
 
-Einverstanden, dass das Umstellen wortlautabhängiger Tests hier entfällt und in einem eigenen Ticket nachgeholt wird?
+Einverstanden, dass das Umstellen wortlautabhängiger Tests hier entfällt und im Folgeticket nachgeholt wird?
 
 ## Ampel
 

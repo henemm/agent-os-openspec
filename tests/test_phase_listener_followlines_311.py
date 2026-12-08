@@ -347,27 +347,6 @@ def test_spec_170_konsistenz_folgezeilen_tabelle_schritt6():
 
 
 # --------------------------------------------------------------------------
-# AC-12: bestehende Freigabe-Tests bleiben gruen
-# --------------------------------------------------------------------------
-
-def test_bestehende_freigabe_tests_bleiben_gruen():
-    """AC-12: die vier bestehenden Testdateien laufen gruen (ohne diese Datei)."""
-    files = [
-        "tests/test_phase_listener_go_discussion_170.py",
-        "tests/test_phase_listener_restrictions_277.py",
-        "tests/test_phase_listener_keyword_guard.py",
-        "tests/test_phase_listener_dropped_approval_90.py",
-    ]
-    res = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *files],
-        capture_output=True, text=True, cwd=str(REPO_ROOT),
-    )
-    assert res.returncode == 0, (
-        f"Bestehende Freigabe-Tests sind rot:\n{res.stdout[-4000:]}\n{res.stderr[-2000:]}"
-    )
-
-
-# --------------------------------------------------------------------------
 # AC-13: bash_gate.py-Kommentar ohne feste Phrasen
 # --------------------------------------------------------------------------
 
