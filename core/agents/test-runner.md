@@ -65,9 +65,9 @@ pnpm test
 
 ### Python
 ```bash
-pytest -v
+pytest -q --no-header -rfE --tb=short
 # oder
-python -m pytest
+python -m pytest -q --no-header -rfE --tb=short
 ```
 
 ### Go

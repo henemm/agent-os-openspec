@@ -60,7 +60,7 @@ python3 ${_H}/qa_gate.py --run
 
 Without a configured `qa_gate.test_command` the gate refuses; then run the suite directly and
 save the output under `docs/artifacts/<workflow-name>/`. Common test commands:
-- Python: `pytest --tb=short -q`
+- Python: `pytest -q --no-header -rfE --tb=short` (into a file, read only `tail -n 30`)
 - JavaScript: `npm test`
 - Go: `go test ./...`
 - Rust: `cargo test`

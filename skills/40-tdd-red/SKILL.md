@@ -28,7 +28,7 @@ Mit Issue-Nummer (`/40-tdd-red #42`, typisch nach `/clear`): `$WF resume 42` (`e
 
 1. `$WF phase phase5_tdd_red`
 2. Je Anforderung aus dem Test Plan ein Test (GIVEN/WHEN/THEN), der am fehlenden Feature scheitert. Tests schon grün? Kein Fake-RED: `workflow.py phase-skip phase5_tdd_red "<Grund>" --evidence <Log>`.
-3. Ausführen, echtes Artefakt sichern: `pytest tests/ -v > docs/artifacts/[workflow]/test-red-output.txt 2>&1` (FAIL mit klarer Fehlermeldung; UI/API: echte Screenshots/Antworten).
+3. Ausführen, echtes Artefakt sichern: `pytest tests/ -q --no-header -rfE --tb=short > docs/artifacts/[workflow]/test-red-output.txt 2>&1`, in den Kontext nur `tail -n 30` davon (FAIL mit klarer Fehlermeldung; UI/API: echte Screenshots/Antworten).
 4. Register Artifacts: `$WF add-artifact test_output "docs/artifacts/[workflow]/test-red-output.txt" "Test FAILED: [function] - assertion error line 42" phase5_tdd_red`
 5. Gleich danach: `workflow.py mark-red "<kurzes Ergebnis, z. B. 3 tests failed>"`
 
@@ -61,7 +61,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /40-tdd-red · agent-os-openspec 4.46.4
+⚙ /40-tdd-red · agent-os-openspec 4.46.6
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

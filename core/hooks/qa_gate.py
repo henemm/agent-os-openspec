@@ -715,7 +715,7 @@ def _run_config(cli_timeout: "int | None") -> "tuple[str, int]":
     cmd = section.get("test_command")
     if not isinstance(cmd, str) or not cmd.strip():
         _usage_error("Kein Testbefehl konfiguriert: qa_gate.test_command in config.yaml "
-                     "setzen (z.B. \"python3 -m pytest tests/ -q\").")
+                     "setzen (z.B. \"python3 -m pytest tests/ -q --no-header -rfE --tb=short\").")
     if _names_secret_file(cmd):
         _usage_error("qa_gate.test_command nennt eine Secret-/Credential-Datei (z.B. .env) — "
                      "Befehl wird nicht ausgefuehrt (#404 F004). Testbefehl in config.yaml anpassen.")
