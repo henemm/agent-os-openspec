@@ -2194,6 +2194,41 @@ def qa_run_stamp_problem(data: dict) -> "str | None":
     return f"qa_run_stamp ungültig — {reason}. {QA_RUN_HINT}" if reason else None
 
 
+def cmd_qa_stamp(args):
+    """`qa-stamp` (#795): Auskunft, ob der Lauf-Stempel zum Code-Stand passt. Kein Gate.
+
+    Dieselbe Pruefung wie qa_run_stamp_problem, aber unabhaengig von
+    qa_gate.require_run. Ausgabe: `QA_STAMP=ok` | `QA_STAMP=stale` + `REASON=<Grund>`
+    | `QA_STAMP=none` (kein Workflow, kein Stempel, kein test_command). Exit immer 0,
+    aendert keinen Zustand.
+    """
+    try:
+        found = read_active_workflow_fast()
+    except Exception:
+        found = None
+    if found is None:
+        print("QA_STAMP=none")
+        return
+    _name, data = found
+    try:
+        section = _qa_gate_section()
+    except Exception as exc:
+        print("QA_STAMP=stale")
+        print(f"REASON=qa_gate-Config nicht lesbar ({type(exc).__name__}: {exc})")
+        return
+    cmd = section.get("test_command")
+    stamp = data.get("qa_run_stamp")
+    if not isinstance(cmd, str) or not cmd.strip() or not isinstance(stamp, dict):
+        print("QA_STAMP=none")
+        return
+    reason = _stamp_reason(stamp, cmd, data)
+    if reason:
+        print("QA_STAMP=stale")
+        print(f"REASON={reason}")
+        return
+    print("QA_STAMP=ok")
+
+
 def _stamp_reason(stamp: dict, cmd: str, data: dict) -> "str | None":
     """Erster Befund am Stempel (Quelle, Exit-Code, Ausgabe, Testbefehl, Code-Stand)."""
     if stamp.get("source") != "run":
@@ -7912,6 +7947,7 @@ COMMANDS = {
     "write-log": cmd_write_log,
     "override-ambiguous": cmd_override_ambiguous,
     "nachweis": cmd_nachweis,
+    "qa-stamp": cmd_qa_stamp,
     "phase-skip": cmd_phase_skip,
     "reconcile": cmd_reconcile,
     "complete": cmd_complete,

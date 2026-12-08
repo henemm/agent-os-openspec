@@ -132,21 +132,13 @@ def test_intake_process_mode_und_score_rueckfall(path):
 
 @pytest.mark.parametrize("path", _params("60-validate"))
 def test_validate_ein_agent_und_testlauf_im_hauptkontext(path):
-    """AC-3: Step 1 mit genau einem Agent (SPEC UND SCOPE CHECK, Haiku, Vordergrund),
-    Testlauf qa_gate.py --run im Hauptkontext, keine der vier alten Beschreibungen."""
+    """AC-3: Testlauf qa_gate.py --run im Hauptkontext, keine der vier alten Beschreibungen.
+    Seit #795 startet Step 1 gar keinen Agenten mehr (der SPEC UND SCOPE CHECK entfiel)."""
     text = _text(path)
     step1 = _section(text, "### Step 1")
-    assert step1.count("Agent(") == 1, (
-        f"Step 1 startet {step1.count('Agent(')} Agenten statt genau einem")
-    m = re.search(r'Agent\(subagent_type="general-purpose", model="haiku", '
-                  r'description="SPEC UND SCOPE CHECK", run_in_background=(\w+)', step1)
-    assert m, "Agent-Zeile 'SPEC UND SCOPE CHECK' fehlt in Step 1"
-    assert m.group(1) == "false", m.group(0)
-
-    # Testlauf im Hauptkontext: qa_gate.py --run steht in Step 1, nicht im Agent-Prompt.
-    agent_line = next(l for l in step1.splitlines() if "Agent(" in l)
-    outside = step1.replace(agent_line, "")
-    assert "qa_gate.py --run" in outside, "Testlauf 'qa_gate.py --run' im Hauptkontext fehlt"
+    assert step1.count("Agent(") == 0, (
+        f"Step 1 startet {step1.count('Agent(')} Agenten statt keinem (#795)")
+    assert "qa_gate.py --run" in step1, "Testlauf 'qa_gate.py --run' im Hauptkontext fehlt"
 
     for name in OLD_AGENTS:
         assert f'description="{name}"' not in text, f"alter Agent {name!r} steht noch im Text"

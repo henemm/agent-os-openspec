@@ -18,9 +18,7 @@ FOREGROUND = [
                       r'run_in_background=(\w+), prompt="\s*Validiere die Spec'),
     ("50-implement", r'Agent\(subagent_type="Explore", model="haiku", description="[^"]*", '
                      r'run_in_background=(\w+), prompt="\s*Lies folgende Dateien'),
-    # #742: ein Prüf-Agent statt vier; der Testlauf läuft im Hauptkontext.
-    ("60-validate", r'Agent\(subagent_type="general-purpose", model="haiku", '
-                    r'description="SPEC UND SCOPE CHECK", run_in_background=(\w+)'),
+    # #795: /60-validate Step 1 startet keinen Prüf-Agenten mehr (vorher #742: einer).
 ]
 
 BACKGROUND = [
