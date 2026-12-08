@@ -35,6 +35,9 @@ OMIT_WITH_RULES = {
     "bug-intake": "Aufnahme und Duplikatsuche, kein Code",
     "test-runner": "fuehrt Tests aus; Testbefehle aus Projekt-CLAUDE.md, Geraete-Regel",
     "user-story-planner": "Nutzerbedarf, keine Technik",
+    "bug-investigator": "entwirft Fixes; Server-Konventionen im Agenten (#848)",
+    "feature-planner": "plant Umsetzung; Server-Konventionen im Agenten (#848)",
+    "spec-writer": "legt fest, was gebaut wird; Server-Konventionen im Agenten (#848)",
 }
 OMIT_NO_RULES = {
     "po-briefer": "Briefing aus Issue, kein Projektkontext noetig (#831)",
@@ -42,20 +45,15 @@ OMIT_NO_RULES = {
     "fresh-eyes-inspector": "absichtlich ohne Kontext (nur Screenshot)",
     "spec-validator": "Formpruefung einer Spec-Datei",
 }
-EXCLUDED = {
-    "bug-investigator": "#841 entwirft Fixes fuer Konsumentenprojekte",
-    "feature-planner": "#841 entwirft Architektur und Umsetzung",
-    "spec-writer": "#841 legt fest, was gebaut wird (Heartbeat-/Resend-Pflicht)",
-}
+EXCLUDED: dict = {}  # seit #848 leer; neue Ausnahmen mit Grund eintragen
 
-IOS_WITH_RULES = ["implementation-validator", "test-runner"]
-IOS_EXCLUDED = {
-    "bug-investigator": "#841 entwirft Fixes",
-    "feature-planner": "#841 entwirft Architektur",
-    "localizer": "#841 schreibt Code im Konsumentenprojekt",
-    "mock-data-generator": "#841 schreibt Code im Konsumentenprojekt",
-    "ui-test-debugger": "#841 schreibt Code im Konsumentenprojekt",
-}
+IOS_WITH_RULES = [
+    "implementation-validator", "test-runner",
+    # #848: Planer mit Server-Konventionen, App-Code-Agenten ohne
+    "bug-investigator", "feature-planner",
+    "localizer", "mock-data-generator", "ui-test-debugger",
+]
+IOS_EXCLUDED: dict = {}  # seit #848 leer
 
 
 def _split(path: Path):
@@ -133,6 +131,13 @@ def test_ac1_ios_omit_flag(name):
     """AC-1/AC-2: ios-Agenten mit Lese-Schritt tragen omitClaudeMd: true."""
     path = IOS_DIR / f"{name}.md"
     assert _frontmatter(path).get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+
+
+def test_ac1_ios_every_agent_decided():
+    """#848 AC-1: jeder ios-Agent ist entschieden (neuer ios-Agent faellt auf)."""
+    ios = {p.stem for p in IOS_DIR.glob("*.md")}
+    decided = set(IOS_WITH_RULES) | set(IOS_EXCLUDED)
+    assert ios == decided, f"ios-Agenten ohne/mit veralteter Entscheidung: {sorted(ios ^ decided)}"
 
 
 @pytest.mark.parametrize("name", sorted(IOS_EXCLUDED))

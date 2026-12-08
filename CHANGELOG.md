@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.17] - 2026-12-08
+
+### Changed — Planer-Agenten starten ohne CLAUDE.md, mit Server-Konventionen (#848, Epic #734)
+
+- `omitClaudeMd: true` und Abschnitt „Projektregeln“ jetzt auch bei `bug-investigator`, `feature-planner`, `spec-writer` (core) sowie den ios-Agenten `bug-investigator`, `feature-planner`, `localizer`, `mock-data-generator`, `ui-test-debugger`.
+- Die planenden Agenten (bug-investigator, feature-planner, spec-writer; core und ios) tragen den Abschnitt „Server-Konventionen“ wortgleich aus #841. Die ios-Agenten localizer, mock-data-generator und ui-test-debugger schreiben nur App-Code und bekommen ihn nicht.
+- Messung (erste Nachricht des Teilagenten): bug-investigator 24.641 → 10.224 Tokens, spec-writer 22.392 → 7.433 Tokens je Start.
+- Tests: Ausnahmelisten in `tests/test_agents_omit_claude_md_831.py` leer, jeder ios-Agent muss entschieden sein; `tests/test_agents_server_konventionen_841.py` prüft den Soll-Wortlaut auch in den Planer-Agenten.
+
 ## [4.48.16] - 2026-12-08
 
 ### Changed — übrige Framework-Agenten starten ohne CLAUDE.md (#833, Epic #734)

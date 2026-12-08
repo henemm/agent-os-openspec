@@ -1,6 +1,7 @@
 """Tests fuer Issue #841: Server-Konventionen in developer-agent und implementation-validator.
 
-Spec: docs/specs/fast/agenten-server-konventionen-841.md (AC-1, AC-2).
+Spec: docs/specs/fast/agenten-server-konventionen-841.md (AC-1, AC-2),
+      docs/specs/fast/agenten-omit-848.md (AC-2: Planer-Agenten).
 
 AC-1: Quelle (core/agents) und Generat (.claude/agents) enthalten den Abschnitt
       "Server-Konventionen" mit BetterStack-Heartbeat nur bei fachlichem Erfolg
@@ -19,7 +20,13 @@ LOCATIONS = {
     "quelle": REPO_ROOT / "core" / "agents",
     "generat": REPO_ROOT / ".claude" / "agents",
 }
-AGENTS = ["developer-agent", "implementation-validator"]
+AGENTS = [
+    "developer-agent", "implementation-validator",
+    # #848: planende Agenten, die mit omitClaudeMd starten
+    "bug-investigator", "feature-planner", "spec-writer",
+]
+IOS_DIR = REPO_ROOT / "modules" / "ios-swiftui" / "agents"
+IOS_AGENTS = ["bug-investigator", "feature-planner"]
 
 
 SOLL_ABSCHNITT = """\
@@ -46,7 +53,7 @@ def _cases():
         pytest.param(LOCATIONS[loc] / f"{name}.md", id=f"{loc}-{name}")
         for loc in LOCATIONS
         for name in AGENTS
-    ]
+    ] + [pytest.param(IOS_DIR / f"{n}.md", id=f"ios-{n}") for n in IOS_AGENTS]
 
 
 @pytest.mark.parametrize("path", _cases())
@@ -68,9 +75,9 @@ def test_ac1_server_konventionen_inhalt(path):
 
 @pytest.mark.parametrize("loc", list(LOCATIONS))
 def test_ac2_abschnitt_wortgleich(loc):
-    """AC-2: Abschnitt in beiden Agenten wortgleich."""
+    """AC-2: Abschnitt in allen Agenten wortgleich (#848 inkl. Planer)."""
     sections = [_section(LOCATIONS[loc] / f"{name}.md") for name in AGENTS]
-    assert sections[0] == sections[1], f"{loc}: Abschnitt nicht wortgleich"
+    assert len(set(sections)) == 1, f"{loc}: Abschnitt nicht wortgleich"
 
 
 @pytest.mark.parametrize("path", _cases())
