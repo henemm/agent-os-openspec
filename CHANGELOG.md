@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.18] - 2026-12-08
+
+### Changed — ios implementation-validator mit Server-Konventionen (#849, Epic #734)
+
+- Der ios-`implementation-validator` trägt den Abschnitt „Server-Konventionen“ wortgleich wie der Core-Validator (#841): iOS-Projekte können Server-Scripts enthalten, und die ios-Planer prüfen sie seit #848 bereits danach.
+- `localizer`: Das Commit-Format ist nur noch ein Vorschlag an die Hauptsitzung, passend zur Regel „Kein Commit“.
+- Tests: `tests/test_agents_server_konventionen_841.py` prüft den Soll-Wortlaut auch im ios-Validator und dass localizer, mock-data-generator und ui-test-debugger den Abschnitt nicht tragen.
+
 ## [4.48.17] - 2026-12-08
 
 ### Changed — Planer-Agenten starten ohne CLAUDE.md, mit Server-Konventionen (#848, Epic #734)

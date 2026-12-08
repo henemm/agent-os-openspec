@@ -26,7 +26,9 @@ AGENTS = [
     "bug-investigator", "feature-planner", "spec-writer",
 ]
 IOS_DIR = REPO_ROOT / "modules" / "ios-swiftui" / "agents"
-IOS_AGENTS = ["bug-investigator", "feature-planner"]
+IOS_AGENTS = ["bug-investigator", "feature-planner", "implementation-validator"]  # #849
+# #849: ios-Agenten, die nur App-Code schreiben, tragen den Abschnitt nicht.
+IOS_OHNE = ["localizer", "mock-data-generator", "ui-test-debugger"]
 
 
 SOLL_ABSCHNITT = """\
@@ -85,3 +87,18 @@ def test_ac1_abschnitt_entspricht_soll_wortlaut(path):
     """AC-1/AC-2 (F002): voller Soll-Wortlaut an jedem Fundort, damit eine
     inhaltliche Umkehr (z. B. Erfolgs-Ping trotz Ausfall) auffaellt."""
     assert _section(path) == SOLL_ABSCHNITT, f"{path}: Abschnitt weicht vom Soll-Wortlaut ab"
+
+
+@pytest.mark.parametrize("name", IOS_OHNE)
+def test_849_ios_app_agenten_ohne_server_konventionen(name):
+    """#849: localizer/mock-data-generator/ui-test-debugger ohne Abschnitt."""
+    body = (IOS_DIR / f"{name}.md").read_text(encoding="utf-8")
+    assert "Server-Konventionen" not in body, f"{name}: Abschnitt unerwartet vorhanden"
+
+
+def test_849_localizer_commit_format_nur_vorschlag():
+    """#849: Commit-Format widerspricht nicht der Regel 'Kein Commit'."""
+    body = (IOS_DIR / "localizer.md").read_text(encoding="utf-8")
+    assert "Kein Commit, kein Push" in body
+    zeile = next(l for l in body.splitlines() if "fix: Localize" in l)
+    assert "Vorschlag" in zeile and "kein Commit" in zeile, zeile
