@@ -769,3 +769,66 @@ def test_naive_entered_at_is_local_time_792(tmp_path, berlin_tz):
     agg = token_report.collect([proj], workflow_dirs=[wf])
     assert agg[("phase6_implement", "main")]["output"] == 2
     assert agg[("vor-workflow", "main")]["output"] == 1
+
+
+# --- #802: Uebergabe-Auftrag der Nachfolge-Sitzung als Issue-Marke --------------------
+
+
+def _user(minute, content, session="S1"):
+    return {"type": "user", "sessionId": session,
+            "timestamp": (BASE + timedelta(minutes=minute)).isoformat().replace("+00:00", "Z"),
+            "message": {"role": "user", "content": content}}
+
+
+HANDOFF = ("Bitte den laufenden Workflow `fix-756-kette-reisst` für Issue #756 in diesem "
+           "Worktree fortsetzen.\n\nHebe dann den Wartevermerk der Vorgängerin auf: …")
+
+
+def test_handoff_prompt_assigns_issue_and_phase_802(tmp_path):
+    """Nachfolge-Sitzung im Zufalls-Worktree: Zuordnung zu #756 samt Phase statt „ohne Workflow“."""
+    proj, wf = tmp_path / "p", tmp_path / "wf"
+    _write(proj / "S1.jsonl", [
+        _user(0, HANDOFF),
+        _msg("a", 1, out=1, branch="worktree-stateless-greeting-liskov"),
+        _msg("b", 40, out=2, branch="worktree-stateless-greeting-liskov"),
+    ])
+    _subagent(proj, "S1", "x1", "developer-agent", [_msg("s1", 41, out=4, branch=None)])
+    _state(wf, "fix-756-kette-reisst", [("phase6_implement", 0), ("phase7_validate", 30)], issue=756)
+    issues = token_report.collect_issues([proj])
+    assert issues["#756"]["output"] == 7 and UNASSIGNED not in issues
+    agg = token_report.collect([proj], workflow_dirs=[wf])
+    assert agg[("phase6_implement", "main")]["output"] == 1
+    assert agg[("phase7_validate", "developer-agent")]["output"] == 4
+    assert not any(k[0] == "ohne Workflow" for k in agg)
+
+
+def test_handoff_prompt_text_blocks_and_name_only_802(tmp_path):
+    """Inhalt als Text-Bloecke; ohne „für Issue #N“ gilt die Nummer aus dem Workflow-Namen."""
+    _write(tmp_path / "S1.jsonl", [
+        _user(0, [{"type": "text", "text": "  Bitte den laufenden Workflow `feat-740-texte` in "
+                                          "diesem Worktree fortsetzen."}]),
+        _msg("a", 1, out=3, branch="worktree-zufall"),
+    ])
+    assert token_report.collect_issues([tmp_path])["#740"]["output"] == 3
+
+
+def test_handoff_only_at_message_start_and_not_in_tool_results_802(tmp_path):
+    """Zitat mitten im Text oder in einem Werkzeug-Ergebnis ist keine Marke."""
+    _write(tmp_path / "S1.jsonl", [
+        _user(0, "Schau dir an: Bitte den laufenden Workflow `fix-11-x` für Issue #11 fortsetzen."),
+        _user(1, [{"type": "tool_result", "content": HANDOFF}]),
+        _msg("a", 2, out=5, branch="worktree-zufall"),
+    ])
+    agg = token_report.collect_issues([tmp_path])
+    assert agg[UNASSIGNED]["output"] == 5 and set(agg) == {UNASSIGNED}
+
+
+def test_handoff_prompt_later_switches_issue_802(tmp_path):
+    """Ein spaeterer Uebergabe-Auftrag wechselt das Issue ab der naechsten Antwort."""
+    _write(tmp_path / "S1.jsonl", [
+        _msg("a", 0, out=1, branch="main", command="$WF start fix-12-x"),
+        _user(5, "Bitte den laufenden Workflow `fix-15-y` für Issue #15 in diesem Worktree fortsetzen."),
+        _msg("b", 6, out=2, branch="main"),
+    ])
+    agg = token_report.collect_issues([tmp_path])
+    assert agg["#12"]["output"] == 1 and agg["#15"]["output"] == 2

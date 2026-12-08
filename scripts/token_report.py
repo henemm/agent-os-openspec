@@ -16,7 +16,9 @@ Hauptsitzung; ohne solchen heisst die Zeile "ohne Workflow" (keine Vorarbeit).
 
 Je Issue (#738): Marken aus der Hauptsitzung (`start|claim --issue N`,
 `start|switch <wort>-N-...` und `find N` nur direkt nach `workflow.py` oder
-`$WF`/`${WF}` (#745), Zweigwechsel auf `<wort>-N-...`/`...issue-N`;
+`$WF`/`${WF}` (#745), Zweigwechsel auf `<wort>-N-...`/`...issue-N`,
+Uebergabe-Auftrag „Bitte den laufenden Workflow `<name>` [für Issue #N] …“ als
+Nutzer-Nachricht (#802, Nachfolge-Sitzung von `workflow.py handoff`);
 release-/v-Zweige nicht). Kommandoteile mit fremdem Repo (`--repo X`, `--repo=X`,
 `-R X`) liefern weder Marke noch Rueckfall (#745). Jede Nachricht gehoert zum Issue
 der letzten Marke davor (vor der ersten Marke: erstes Issue). Sitzungen ohne Marke:
@@ -86,11 +88,15 @@ UNKNOWN_MODEL = "unbekannt"
 def _read_file(path: Path) -> dict[str, dict]:
     """Assistant-Zeilen einer Datei, je message.id die mit dem hoechsten output."""
     best: dict[str, dict] = {}
+    pending: list = []
     with open(path, encoding="utf-8", errors="replace") as fh:
         for n, line in enumerate(fh):
             try:
                 row = json.loads(line)
             except json.JSONDecodeError:
+                continue
+            if isinstance(row, dict) and row.get("type") == "user":
+                pending += _handoff_issues(row)
                 continue
             if not isinstance(row, dict) or row.get("type") != "assistant":
                 continue
@@ -107,10 +113,30 @@ def _read_file(path: Path) -> dict[str, dict]:
                        commands=[
                 str((b.get("input") or {}).get("command", "")) for b in content
                 if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Bash"])
+            rec["prompt_issues"], pending = pending, []
             key = msg.get("id") or f"_line:{path}:{n}"
+            if key in best:
+                rec["prompt_issues"] = best[key]["prompt_issues"] + rec["prompt_issues"]
             if key not in best or rec["output"] > best[key]["output"]:
                 best[key] = rec
+            else:
+                best[key]["prompt_issues"] = rec["prompt_issues"]
     return best
+
+
+def _handoff_issues(row: dict) -> list[str]:
+    """Issue-Marke aus einem Uebergabe-Auftrag am Anfang einer Nutzer-Nachricht (#802)."""
+    msg = row.get("message") if isinstance(row.get("message"), dict) else {}
+    content = msg.get("content")
+    if isinstance(content, list):
+        content = "\n".join(b.get("text", "") for b in content
+                            if isinstance(b, dict) and b.get("type") == "text"
+                            and isinstance(b.get("text"), str))
+    m = _HANDOFF.match(content.lstrip()) if isinstance(content, str) else None
+    if not m:
+        return []
+    num = m.group(2) or _name_issue(m.group(1))
+    return [f"#{int(num)}"] if num else []
 
 
 def _actor(path: Path) -> str:
@@ -214,6 +240,7 @@ _WF_NAME = re.compile(_WF_PREFIX + r"(?:start|switch)\s+[\"']?[A-Za-z]+-(\d+)(?=
 _FIND = re.compile(_WF_PREFIX + r"find\s+#?(\d+)(?![\w.-])")
 _FOREIGN_REPO = re.compile(r"(?<!\S)(?:--repo|-R)(?:=|\s+)\S")
 _SEGMENT = re.compile(r"[^\n;&|]+")
+_HANDOFF = re.compile(r"Bitte den laufenden Workflow `([^`\n]+)`(?: für Issue #(\d+))?")
 _GH_VIEW = re.compile(r"\bgh\s+issue\s+view\s+#?(\d+)")
 _BRANCH_WORD = re.compile(r"^[A-Za-z]+-(\d+)(?:-|$)")
 _BRANCH_ISSUE = re.compile(r"issue-(\d+)$")
@@ -265,6 +292,7 @@ def _issue_index_full(records: list[dict]) -> tuple[dict, set]:
                 label = _branch_issue(rec["branch"])
                 if label:
                     marks.append((rec["ts"], label))
+            marks += [(rec["ts"], label) for label in rec.get("prompt_issues", [])]
             for cmd in rec["commands"]:
                 marks += [(rec["ts"], label) for label in _command_issues(cmd)]
                 views += [f"#{n}" for seg in _own_segments(cmd) for n in _GH_VIEW.findall(seg)]
