@@ -606,31 +606,18 @@ TEXT_FILES = [
     "core/agents/implementation-validator.md",
     "docs/architektur.md",  # #580: Adversary System aus CLAUDE.md ausgelagert
 ]
-HIGH_CLAIM = re.compile(r"(?i)(mindestens|minimum|at least)\s+(2|zwei|two)\b")
-LOW_CLAIM = re.compile(r"(?i)\b(1|eine|one)\s+(runde|round|dialog-runde|dialog round)\b")
-ROUNDS_WORD = re.compile(r"(?i)\b(runden?|dialog-runden?|rounds?)\b")
-RISK_WORD = re.compile(r"(?i)risiko|risk")
 
 
 def test_texts_describe_risk_staging_and_skills_in_sync():
-    """AC-9: alle vier Texte nennen „mindestens 2" bei hohem und „1 Runde" bei niedrigem Risiko,
-    verweisen auf `adversary_dialog.py risk`, behaupten keine feste Rundenzahl fuer alle;
+    """AC-9: alle vier Texte verweisen auf `adversary_dialog.py risk`;
     `sync_skills.py --check` meldet keinen Drift.
+
+    #823: Die Rundenzahl (high → 2, low → 1) sichert das Verhalten von
+    `adversary_dialog.py risk` in test_risk_cli_reports_level_and_rounds, nicht Prosa.
     """
-    problems = []
-    for rel in TEXT_FILES:
-        text = (REPO_ROOT / rel).read_text(encoding="utf-8")
-        if not HIGH_CLAIM.search(text):
-            problems.append(f"{rel}: nennt „mindestens 2 Runden“ (hohes Risiko) nicht")
-        if not LOW_CLAIM.search(text):
-            problems.append(f"{rel}: nennt „1 Runde“ (niedriges Risiko) nicht")
-        if "adversary_dialog.py risk" not in text:
-            problems.append(f"{rel}: verweist nicht auf `adversary_dialog.py risk`")
-        # Keine feste Rundenzahl fuer alle: jede Zeile mit „mindestens 2 … Runden“ muss
-        # das Risiko nennen, sonst gilt sie pauschal.
-        for no, line in enumerate(text.splitlines(), 1):
-            if HIGH_CLAIM.search(line) and ROUNDS_WORD.search(line) and not RISK_WORD.search(line):
-                problems.append(f"{rel}:{no}: pauschale Rundenzahl ohne Risiko-Bezug: {line.strip()!r}")
+    problems = [f"{rel}: verweist nicht auf `adversary_dialog.py risk`"
+                for rel in TEXT_FILES
+                if "adversary_dialog.py risk" not in (REPO_ROOT / rel).read_text(encoding="utf-8")]
     assert not problems, "Textvertrag verletzt:\n  " + "\n  ".join(problems)
 
     proc = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"), "--check"],

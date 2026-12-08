@@ -547,24 +547,17 @@ def _fenced_blocks(text: str):
 def test_ac14_validate_asks_without_no_line():
     """AC-14: fehlt `OBSERVABLE_SURFACE=no`, wird gefragt.
 
-    GIVEN: `core/commands/60-validate.md` nach der Umsetzung.
+    GIVEN: `core/commands/60-validate.md`.
     WHEN:  der Befehlstext gelesen wird.
-    THEN:  (a) ein fenced bash-Block ruft `workflow.py observable-surface` VOR
-           der Zusammenfassung auf, (b) der Text legt ausdruecklich fest, dass
-           ohne die Zeile `OBSERVABLE_SURFACE=no` die Schlussfrage „Soll ich
-           den Stand sichern?" gestellt wird, (c) alle vier Kombinationen aus
-           Oberflaeche (yes/no) und dokumentierter Autonomie (ja/nein) stehen
-           im Text.
+    THEN:  (a) ein fenced bash-Block ruft `workflow.py observable-surface` auf,
+           (b) der Text nennt den Marker `OBSERVABLE_SURFACE=no` und die
+           Schlussfrage an den PO.
+
+    #823: Ueberschriften-Anker, Prosawort „fehlt“ und Tabellenform gestrichen.
     """
     text = VALIDATE_MD.read_text(encoding="utf-8")
 
-    summary_idx = text.find("### Zusammenfassung an den User")
-    assert summary_idx != -1, (
-        "Ankerpunkt `### Zusammenfassung an den User` fehlt in "
-        f"{VALIDATE_MD} — der Test kann `vor der Zusammenfassung` nicht pruefen"
-    )
-
-    # (a) Pflicht-Aufruf als fenced bash-Block vor der Zusammenfassung
+    # (a) Pflicht-Aufruf als fenced bash-Block
     calls = [
         start for lang, body, start in _fenced_blocks(text)
         if lang == "bash" and "workflow.py observable-surface" in body
@@ -574,42 +567,13 @@ def test_ac14_validate_asks_without_no_line():
         "`workflow.py observable-surface` geben — keiner gefunden in "
         f"{VALIDATE_MD}"
     )
-    assert min(calls) < summary_idx, (
-        "Der Aufruf muss VOR der Zusammenfassung stehen — fruehester Block bei "
-        f"Zeichen {min(calls)}, Zusammenfassung bei {summary_idx}"
-    )
 
-    # (b) Fehlende `OBSERVABLE_SURFACE=no`-Zeile => Schlussfrage bleibt
+    # (b) Marker, an dem die Abstufung haengt, und die Schlussfrage
     assert "OBSERVABLE_SURFACE=no" in text, (
         "Der Text muss die Zeichenkette `OBSERVABLE_SURFACE=no` benennen, "
         "an der die Abstufung haengt"
     )
+    # Wortlaut bewusst festgeschrieben (#817): die Schlussfrage geht wörtlich an den PO.
     assert "Soll ich den Stand sichern?" in text, (
         "Die Schlussfrage muss weiterhin woertlich im Befehlstext stehen"
-    )
-    mentions = [p for p in text.split("\n\n") if "OBSERVABLE_SURFACE=no" in p]
-    assert any("fehlt" in p.lower() for p in mentions), (
-        "Der Text muss ausdruecklich regeln, dass bei FEHLENDER Zeile "
-        "`OBSERVABLE_SURFACE=no` (auch bei Absturz oder ausgebliebenem Aufruf) "
-        "die Schlussfrage gestellt wird — kein Absatz nennt beides. "
-        f"Gefundene Absaetze: {mentions!r}"
-    )
-
-    # (c) Alle vier Kombinationen Oberflaeche x Autonomie
-    pairs = set()
-    for line in text.splitlines():
-        if not line.strip().startswith("|"):
-            continue
-        cells = [c.strip().strip("`*").strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) < 2:
-            continue
-        surface = cells[0].strip("`").lower()
-        autonomy = cells[1].strip("`").lower()
-        if surface in ("yes", "no") and autonomy in ("ja", "nein"):
-            pairs.add((surface, autonomy))
-
-    expected_pairs = {("yes", "nein"), ("yes", "ja"), ("no", "nein"), ("no", "ja")}
-    assert pairs == expected_pairs, (
-        "Alle vier Kombinationen Oberflaeche x Autonomie muessen im Befehlstext "
-        f"stehen — gefunden: {sorted(pairs)}, erwartet: {sorted(expected_pairs)}"
     )

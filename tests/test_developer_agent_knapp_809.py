@@ -3,8 +3,7 @@
 Spec: docs/specs/fast/fix-809-knappe-werkzeugausgaben.md
 
 Doku-Tests: core/agents/developer-agent.md liest betroffene Dateien gezielt (grep -n,
-Read mit offset/limit), hat einen Abschnitt "Ausgaben knapp halten" und verbietet `cat`
-ganzer Dateien sowie `workflow.py`-Aufrufe ohne Auftrag.
+Read mit offset/limit) und zeigt in keinem Codeblock `cat <datei>` oder `workflow.py` (#823).
 
 Funktionstests: scripts/tool_output_report.py wertet Subagent-Transcripts unter --root aus
 (`*/*/subagents/agent-X.meta.json` + `agent-X.jsonl`), gruppiert Werkzeug-Ausgaben und
@@ -21,26 +20,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEV_AGENT = REPO_ROOT / "core" / "agents" / "developer-agent.md"
 SCRIPT = REPO_ROOT / "scripts" / "tool_output_report.py"
 
-BAN_WORDS = re.compile(r"\b(nie|niemals|nicht|kein|keine|keinen|verboten|never|not)\b",
-                       re.IGNORECASE)
 
-
-def _section(text: str, start_pattern: str, end_pattern: str) -> str:
-    m = re.search(start_pattern, text, re.MULTILINE)
-    assert m, f"Abschnitt {start_pattern!r} fehlt"
-    rest = text[m.end():]
-    e = re.search(end_pattern, rest, re.MULTILINE)
-    return rest[: e.start()] if e else rest
+def _code_blocks(text: str) -> list[str]:
+    return re.findall(r"```[^\n]*\n(.*?)```", text, re.DOTALL)
 
 
 # ---------------------------------------------------------------- Doku: developer-agent.md
-
-def test_verstehen_does_not_demand_full_reading():
-    text = DEV_AGENT.read_text()
-    sec = _section(text, r"^### 1\. Verstehen", r"^###? ")
-    assert "vollstaendig" not in sec.lower() and "vollständig" not in sec.lower(), (
-        "Schritt 1 darf nicht mehr verlangen, betroffene Dateien vollstaendig zu lesen")
-
 
 def test_names_line_range_read():
     text = DEV_AGENT.read_text()
@@ -52,26 +37,23 @@ def test_names_grep_n():
     assert "grep -n" in text
 
 
-def test_has_section_ausgaben_knapp_halten():
+# #823: test_verstehen_does_not_demand_full_reading und test_has_section_ausgaben_knapp_halten
+# gestrichen (Prosa-Anker); die Regel sichern test_names_line_range_read und test_names_grep_n.
+# Die Verbote pruefen jetzt Codebloecke statt Verbotswoerter je Zeile.
+
+def test_no_code_block_cats_whole_file():  # #823: vorher test_cat_lines_carry_ban_word
+    """#823: kein Codeblock zeigt `cat <datei>` als auszufuehrenden Befehl."""
     text = DEV_AGENT.read_text()
-    assert re.search(r"^#{2,4} .*Ausgaben knapp halten", text, re.MULTILINE), (
-        "Abschnitt 'Ausgaben knapp halten' fehlt")
+    for block in _code_blocks(text):
+        assert not re.search(r"(^|[|;&]\s*)cat\s+\S", block, re.MULTILINE), (
+            f"Codeblock zeigt `cat <datei>`: {block!r}")
 
 
-def test_cat_lines_carry_ban_word():
+def test_no_code_block_calls_workflow_py():  # #823: vorher test_workflow_py_lines_carry_ban_word
+    """#823: kein Codeblock zeigt einen `workflow.py`-Aufruf."""
     text = DEV_AGENT.read_text()
-    lines = [ln for ln in text.splitlines() if re.search(r"`cat\b|\bcat `|\bcat\b.*Datei", ln)]
-    assert lines, "developer-agent.md muss `cat` ganzer Dateien ausdruecklich verbieten"
-    for ln in lines:
-        assert BAN_WORDS.search(ln), f"Zeile erwaehnt cat ohne Verbot: {ln!r}"
-
-
-def test_workflow_py_lines_carry_ban_word():
-    text = DEV_AGENT.read_text()
-    lines = [ln for ln in text.splitlines() if "workflow.py" in ln]
-    assert lines, "developer-agent.md muss workflow.py-Aufrufe ohne Auftrag verbieten"
-    for ln in lines:
-        assert BAN_WORDS.search(ln), f"Zeile erwaehnt workflow.py ohne Verbot: {ln!r}"
+    for block in _code_blocks(text):
+        assert "workflow.py" not in block, f"Codeblock ruft workflow.py auf: {block!r}"
 
 
 # ---------------------------------------------------------------- Funktion: tool_output_report.py

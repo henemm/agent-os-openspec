@@ -34,7 +34,9 @@ def test_standardaufrufe_nennen_knappe_optionen():
 
 
 def test_gesamtlauf_einmal_je_phase():
-    assert "einmal je Phase" in _read("core/commands/50-implement.md")
+    """#823: statt Prosa „einmal je Phase“ steht der Gesamtlauf-Aufruf genau einmal (Step 8d)."""
+    calls = _read("core/commands/50-implement.md").count("hooks/qa_gate.py --run")
+    assert calls == 1, f"50-implement.md ruft qa_gate.py --run {calls}x auf, erwartet genau 1x"
 
 
 def test_qa_gate_hinweis_nennt_knappen_aufruf():

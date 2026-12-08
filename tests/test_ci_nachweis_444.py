@@ -23,7 +23,6 @@ Default-Branch wird nur über `refs/remotes/origin/HEAD` (symbolic-ref) gesetzt.
 import hashlib
 import json
 import os
-import re
 import subprocess
 import sys
 from datetime import datetime
@@ -961,14 +960,10 @@ def test_fruehere_uebergaenge_unberuehrt(tmp_path):
 # ============================================================================
 
 def test_doku_changelog_und_version_444():
-    """AC-28. arbeitsweise.md beschreibt CI-Nachweis mit (Draft-)PR, nachgelagerte ACs
-    und `nachweis`; CHANGELOG nennt #444 (Version zentral, #817)."""
+    """AC-28. arbeitsweise.md nennt den Befehl `workflow.py nachweis`; CHANGELOG nennt #444
+    (Version zentral, #817; #823: nur das Befehls-Token, keine Prosawoerter)."""
     doc = (REPO_ROOT / "docs" / "arbeitsweise.md").read_text()
-    low = doc.lower()
-    assert "nachgelagert" in low, "arbeitsweise.md: nachgelagerte ACs fehlen"
-    assert re.search(r"workflow\.py nachweis|`nachweis`", doc), "Befehl `nachweis` fehlt"
-    assert "draft" in low and "pr" in low, "Hinweis auf (Draft-)PR für den CI-Nachweis fehlt"
-    assert "ci-nachweis" in low or "ci nachweis" in low, "Abschnitt CI-Nachweis fehlt"
+    assert "workflow.py nachweis" in doc, "arbeitsweise.md: Befehl `workflow.py nachweis` fehlt"
 
     assert_changelog_mentions(444)
 

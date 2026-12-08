@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.20] - 2026-12-08
+
+### Changed — Wortlaut-Tests prüfen Schnittstellen statt Prosa (#823, Epic #734)
+
+- 27 Testfunktionen in 14 Dateien hingen an Abschnittsüberschriften, Satz-Regex oder Verbotswörtern je Zeile und brachen bei harmlosen Umformulierungen (Kategorie C aus #817). Sie prüfen jetzt nur noch Schnittstellen: Marker, Befehls- und Skriptaufrufe, Codeblock-Inhalt und `sync_skills.py --check`.
+- Gestrichen, weil reine Prosa oder doppelt abgedeckt: `test_verstehen_does_not_demand_full_reading`, `test_has_section_ausgaben_knapp_halten` (#809), `test_developer_agent_forbids_qa_gate_run`, `test_developer_agent_explains_cache_reason` (#804).
+- Bewusst festgeschriebener Wortlaut trägt den Kommentar `# Wortlaut bewusst festgeschrieben (#817): <Grund>` (Schlussfrage an den PO, Feld `übersprungen` der Ergebniszeile).
+- Keine Änderung an Befehls-, Agenten- oder Hook-Texten.
+
 ## [4.48.19] - 2026-12-08
 
 ### Fixed — Mini-Spec-Vorlage passt zum Edit-Gate (#800, Epic #734)

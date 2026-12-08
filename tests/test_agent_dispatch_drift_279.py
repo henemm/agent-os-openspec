@@ -51,9 +51,8 @@ def test_exceptions_are_real_and_still_undispatched():
 
 
 def test_model_table_names_no_undispatched_agent():
+    # #823: beliebige Tabellenzeilen statt Layout-Anker "| **Haiku**" o. ä.
     table = [ln for ln in _claude_md_and_architektur().splitlines()
-             if ln.startswith("| **Haiku**") or ln.startswith("| **Sonnet**")
-             or ln.startswith("| **Opus**")]
-    assert table
+             if ln.lstrip().startswith("|")]
     for agent in UNDISPATCHED_BY_DESIGN:
         assert not any(f"({agent})" in ln for ln in table), agent
