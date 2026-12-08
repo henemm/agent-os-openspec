@@ -38,6 +38,8 @@ keine Änderung an der wirksamen Gate-Config (nur `next_suggestion` und `time_es
 
 Hängende Subagenten: die Sitzung wird automatisch erneut aufgerufen; sonst `TaskList`, `TaskStop`, neu starten.
 
+**Nur-Lese-Recherche (#834):** als `Explore`-Teilagent (mit `model`), nie `general-purpose` (startet mit rund 2,5-fachen Tokens); Ergebnisdatei schreibt der Hauptkontext; nur so viele parallel wie nötig.
+
 ### Agent-Typen und Fallback (#577)
 
 Start **ohne `model`**. Fehlt ein Typ:

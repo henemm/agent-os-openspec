@@ -39,7 +39,7 @@ Alle Nein → Fast Track (`feature-fast`, 3→4→6→8), auch groß; ein Ja →
 
 ### 1. Aufgabe verstehen
 
-Aus ARGUMENTS oder letzter User-Nachricht.
+Aus ARGUMENTS oder letzter User-Nachricht. **Nur-Lese-Recherche (#834):** als `Explore`-Teilagent (mit `model`), nie `general-purpose` (startet mit rund 2,5-fachen Tokens); Ergebnisdatei schreibt der Hauptkontext; nur so viele parallel wie nötig.
 
 ### 1b. Session-Register und Issue-Kurzfassung
 
