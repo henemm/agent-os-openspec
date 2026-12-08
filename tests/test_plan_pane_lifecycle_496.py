@@ -238,6 +238,42 @@ sys.exit(0)
 '''
 
 
+# #818: plan-pane-close laeuft im Test ueber diesen Starter statt `herdr_bridge.py
+# plan-pane-close`. Er importiert herdr_bridge, setzt fuer Funktionstests die drei
+# Zeitgrenzen grosszuegig (der Stub ist ein Python-Skript, dessen Start unter Last
+# laenger dauert als die Produktionsgrenzen erlauben) und ruft run_plan_pane_close()
+# auf. argv: <hooks_dir> <limits: real|generous> <aufrufprotokoll> <dauer-datei>.
+# Jeder Herdr-Aufruf wird VOR dem Start des Stubs NUL-getrennt protokolliert; die
+# Dauer wird nur um run_plan_pane_close() gemessen (ohne Interpreterstart).
+STARTER_SOURCE = r'''
+import sys, time
+hooks_dir, limits, call_log, time_file = sys.argv[1:5]
+sys.argv = [sys.argv[0], "plan-pane-close"]
+sys.path.insert(0, hooks_dir)
+import herdr_bridge as hb  # Importfehler endet wie beim echten Hook mit Exit != 0
+try:
+    if limits == "generous":
+        hb.PP_CLOSE_BUDGET_S = 30.0
+        hb.PP_CLOSE_LIST_TIMEOUT_S = 30.0
+        hb.PP_CLOSE_OWNS_TIMEOUT_S = 30.0
+    quick = hb._pp_quick
+
+    def logged_quick(binary, argv, timeout):
+        with open(call_log, "ab") as fh:
+            fh.write(b"".join(str(a).encode("utf-8", "replace") + b"\0" for a in argv) + b"\n")
+        return quick(binary, argv, timeout)
+
+    hb._pp_quick = logged_quick
+    t0 = time.monotonic()
+    hb.run_plan_pane_close()
+    with open(time_file, "w") as fh:
+        fh.write(repr(time.monotonic() - t0))
+except BaseException:
+    pass
+sys.exit(0)
+'''
+
+
 # --- Helpers ---------------------------------------------------------------
 
 def claude_pane(pid: str = ME, ws: str = WS, cwd: str = "/x") -> dict:
@@ -278,6 +314,10 @@ class Case:
         self.stub = self.root / "herdr-stub"
         self.stub.write_text(f"#!{sys.executable}\n" + STUB_SOURCE)
         self.stub.chmod(self.stub.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        self.starter = self.root / "close_starter.py"
+        self.starter.write_text(STARTER_SOURCE)
+        self.starter_log = self.root / "starter.log"
+        self.close_time = self.root / "close.time"
         self.write_world([])
 
     @property
@@ -332,13 +372,27 @@ class Case:
             capture_output=True, text=True, env=self.env(**extra),
             cwd=self.cwd, timeout=60)
 
-    def session_end(self, reason: str, **extra):
+    def session_end(self, reason: str, real_limits: bool = False, **extra):
+        """plan-pane-close ueber den Starter (#818); Stdin/Env/Exit/Ausgaben wie beim Hook.
+
+        Ohne `real_limits` grosszuegige Zeitgrenzen (Funktionstest), sonst die echten.
+        """
         payload = {"session_id": "sess-496", "hook_event_name": "SessionEnd",
                    "cwd": self.cwd, "reason": reason}
         return subprocess.run(
-            [sys.executable, str(BRIDGE), "plan-pane-close"],
+            [sys.executable, str(self.starter), str(HOOKS_DIR),
+             "real" if real_limits else "generous", str(self.starter_log),
+             str(self.close_time)],
             input=json.dumps(payload), capture_output=True, text=True,
             env=self.env(**extra), cwd=self.cwd, timeout=60)
+
+    def starter_calls(self) -> list:
+        """Herdr-Aufrufe laut Starter-Protokoll (vor dem Stub-Start geschrieben)."""
+        if not self.starter_log.exists():
+            return []
+        return [line.split("\0")[:-1]
+                for line in self.starter_log.read_bytes().decode("utf-8", "replace").split("\n")
+                if line]
 
     def calls(self) -> list:
         if not self.log.exists():
@@ -677,12 +731,14 @@ def test_session_start_not_delayed_and_close_is_lightweight(tmp_path):
     c = Case(tmp_path, "close-hang")
     c.write_world([claude_pane(cwd=c.cwd),
                    plan_pane("pp-own", c.cwd, owner=ME, workflow=WF, version=_version())])
-    t0 = time.monotonic()
-    res = c.session_end("other", STUB_SLEEP="30")
-    elapsed = time.monotonic() - t0
+    # #818: echte Grenzen; Aufrufbeleg aus dem Starter, Dauer nur um run_plan_pane_close()
+    res = c.session_end("other", real_limits=True, STUB_SLEEP="30")
     assert res.returncode == 0, res.stderr
     assert res.stdout == "" and res.stderr == "", (res.stdout, res.stderr)
-    assert c.of("pane list"), f"plan-pane-close rief Herdr gar nicht auf: {c.calls()}"
+    seen = [" ".join(call[:2]) for call in c.starter_calls()]
+    assert "pane list" in seen, f"plan-pane-close rief Herdr gar nicht auf: {c.starter_calls()}"
+    assert c.close_time.exists(), "Starter hat keine Dauer geschrieben"
+    elapsed = float(c.close_time.read_text())
     assert elapsed < 1.25, f"plan-pane-close zu langsam bei haengendem Herdr: {elapsed:.2f}s"
 
     # plan-pane-close importiert weder config_loader noch workflow
@@ -690,9 +746,17 @@ def test_session_start_not_delayed_and_close_is_lightweight(tmp_path):
     c.write_world([claude_pane(cwd=c.cwd),
                    plan_pane("pp-own", c.cwd, owner=ME, workflow=WF, version=_version())])
     mods = c.root / "modules.json"
+    # #818: echter Einstieg per runpy; die Zeitgrenzen werden erst beim Aufruf von
+    # run_plan_pane_close grosszuegig gesetzt (Kontrolle soll nicht am Stub-Start scheitern)
     probe = (
         "import json, runpy, sys\n"
         f"sys.argv = [{str(BRIDGE)!r}, 'plan-pane-close']\n"
+        "def _generous(frame, event, arg):\n"
+        "    if event == 'call' and frame.f_code.co_name == 'run_plan_pane_close':\n"
+        "        frame.f_globals.update(PP_CLOSE_BUDGET_S=30.0, PP_CLOSE_LIST_TIMEOUT_S=30.0,\n"
+        "                               PP_CLOSE_OWNS_TIMEOUT_S=30.0)\n"
+        "        sys.setprofile(None)\n"
+        "sys.setprofile(_generous)\n"
         "try:\n"
         f"    runpy.run_path({str(BRIDGE)!r}, run_name='__main__')\n"
         "except SystemExit:\n"
@@ -707,6 +771,15 @@ def test_session_start_not_delayed_and_close_is_lightweight(tmp_path):
     loaded = set(json.loads(mods.read_text()))
     assert "config_loader" not in loaded, "plan-pane-close importiert config_loader"
     assert "workflow" not in loaded, "plan-pane-close importiert workflow"
+
+
+def test_plan_pane_close_production_limits_unchanged():
+    # #818: Produktionswerte; die Funktionstests ueberschreiben sie im Starter
+    sys.path.insert(0, str(HOOKS_DIR))
+    import herdr_bridge  # noqa: PLC0415
+    assert herdr_bridge.PP_CLOSE_LIST_TIMEOUT_S == 0.4
+    assert herdr_bridge.PP_CLOSE_OWNS_TIMEOUT_S == 0.3
+    assert herdr_bridge.PP_CLOSE_BUDGET_S == 1.0
 
 
 # --- AC-11 ------------------------------------------------------------------

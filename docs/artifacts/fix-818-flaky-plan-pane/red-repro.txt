@@ -1,0 +1,222 @@
+....F...FF.....FF.                                                       [100%]
+=================================== FAILURES ===================================
+____________________ test_session_end_closes_only_own_pane _____________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9190/test_session_end_closes_only_o0')
+
+    def test_session_end_closes_only_own_pane(tmp_path):
+        v = _version()
+        for reason in ("prompt_input_exit", "other"):
+            c = Case(tmp_path, reason)
+            c.write_world([
+                claude_pane(cwd=c.cwd), claude_pane(OTHER, cwd=c.cwd),
+                plan_pane("pp-own", c.cwd, owner=ME, workflow=WF, version=v),
+                plan_pane("pp-foreign", c.cwd, owner=OTHER, workflow=WF, version=v),
+                plan_pane("pp-stale", c.cwd),
+                plan_pane("pp-own-ws2", c.cwd, ws=WS2, owner=ME, workflow=WF, version=v),
+            ])
+            res = c.session_end(reason)
+            assert res.returncode == 0, (reason, res.stderr)
+>           assert c.closed() == ["pp-own"], f"{reason}: erwartet nur pp-own, gesehen {c.calls()}"
+E           AssertionError: prompt_input_exit: erwartet nur pp-own, gesehen []
+E           assert [] == ['pp-own']
+E             
+E             Right contains one more item: 'pp-own'
+E             Use -v to get more diff
+
+tests/_repro_818_tmp_test.py:531: AssertionError
+__________________________ test_fail_open_everywhere ___________________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9190/test_fail_open_everywhere0')
+
+    def test_fail_open_everywhere(tmp_path):
+        def world(c: Case) -> None:
+            c.write_world([claude_pane(cwd=c.cwd),
+                           plan_pane("pp-own", c.cwd, owner=ME, workflow=WF, version=OLD_VERSION),
+                           plan_pane("pp-stale", c.cwd)])
+    
+        scenarios = (
+            ("herdr-fehlt", {"HERDR_BIN_PATH": "/gibt/es/nicht/herdr"}),
+            ("env-fehlt", {"HERDR_ENV": None, "HERDR_PANE_ID": None, "HERDR_WORKSPACE_ID": None}),
+            ("list-fehler", {"STUB_LIST_MODE": "fail"}),
+            ("list-kaputt", {"STUB_LIST_MODE": "garbage"}),
+            ("close-fehler", {"STUB_CLOSE_EXIT": "1"}),
+        )
+        for label, extra in scenarios:
+            for mode in ("sweep", "session-end"):
+                c = Case(tmp_path, f"{label}-{mode}")
+                world(c)
+                before = c.panes()
+                res = c.runner(**extra) if mode == "sweep" else c.session_end("other", **extra)
+                tag = f"{label}/{mode}"
+                assert res.returncode == 0, (tag, res.returncode)
+                assert res.stdout == "", (tag, res.stdout)
+                assert res.stderr == "", (tag, res.stderr)
+                gone = set(before) - set(c.panes())
+                assert not gone, f"{tag}: Panes geschlossen: {sorted(gone)}"
+                if label == "close-fehler":
+                    # Kontrolle: der Pfad lief wirklich bis zum pane close
+                    assert c.of("pane close"), f"{tag}: kein pane close versucht: {c.calls()}"
+                elif label in ("list-fehler", "list-kaputt"):
+>                   assert c.of("pane list"), f"{tag}: kein pane list versucht: {c.calls()}"
+E                   AssertionError: list-fehler/session-end: kein pane list versucht: []
+E                   assert []
+E                    +  where [] = of('pane list')
+E                    +    where of = <_repro_818_tmp_test.Case object at 0x10ad30440>.of
+
+tests/_repro_818_tmp_test.py:653: AssertionError
+___________ test_session_start_not_delayed_and_close_is_lightweight ____________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9190/test_session_start_not_delayed0')
+
+    def test_session_start_not_delayed_and_close_is_lightweight(tmp_path):
+        # Banner kehrt trotz haengendem Herdr sofort zurueck; Runner laeuft auch ohne Workflow
+        c = Case(tmp_path, "banner", workflow=False)
+        c.write_world([claude_pane(cwd=c.cwd), plan_pane("pp-stale", c.cwd)])
+        env = c.env(STUB_SLEEP="4")
+        t0 = time.monotonic()
+        res = subprocess.run([sys.executable, str(SESSION_BANNER)],
+                             input=json.dumps({"source": "startup", "cwd": c.cwd}),
+                             capture_output=True, text=True, env=env, cwd=c.cwd, timeout=60)
+        elapsed = time.monotonic() - t0
+        assert res.returncode == 0, res.stderr
+        assert elapsed < 3.0, f"session_banner wartete auf Herdr: {elapsed:.2f}s"
+        deadline = time.monotonic() + 8
+        while not c.of("pane list") and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert c.of("pane list"), (
+            f"SessionStart ohne Workflow stiess keinen Sweep an: {c.calls()}")
+    
+        # plan-pane-close: endet bei haengendem Herdr unter der Hook-Kappung
+        c = Case(tmp_path, "close-hang")
+        c.write_world([claude_pane(cwd=c.cwd),
+                       plan_pane("pp-own", c.cwd, owner=ME, workflow=WF, version=_version())])
+        t0 = time.monotonic()
+        res = c.session_end("other", STUB_SLEEP="30")
+        elapsed = time.monotonic() - t0
+        assert res.returncode == 0, res.stderr
+        assert res.stdout == "" and res.stderr == "", (res.stdout, res.stderr)
+>       assert c.of("pane list"), f"plan-pane-close rief Herdr gar nicht auf: {c.calls()}"
+E       AssertionError: plan-pane-close rief Herdr gar nicht auf: []
+E       assert []
+E        +  where [] = of('pane list')
+E        +    where of = <_repro_818_tmp_test.Case object at 0x10b789fd0>.of
+
+tests/_repro_818_tmp_test.py:686: AssertionError
+_________________ test_nested_child_session_leaves_panes_alone _________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9190/test_nested_child_session_leav0')
+
+    def test_nested_child_session_leaves_panes_alone(tmp_path):
+        """F001: ein Kind-Claude (CLAUDE_PID nicht Vordergrund von $HERDR_PANE_ID) fasst nichts an."""
+        v = _version()
+        kinds = ("pane close", "pane report-metadata", "pane rename", "pane run", "pane split")
+    
+        def world(c: Case) -> dict:
+            parent = plan_pane("pp-parent", c.cwd, owner=ME, workflow=WF, version=v)
+            c.write_world([claude_pane(cwd=c.cwd), parent, plan_pane("pp-stale", c.cwd)])
+            _ids_file(c).write_text(json.dumps({"panes": {ME: {"pane_id": "pp-parent",
+                                                                 "cwd": "/eltern"}}}))
+            return parent
+    
+        # SessionStart des Kindes: ohne aktiven Workflow, mit anderem Workflow, mit demselben
+        for label, wf in (("start-ohne-wf", None), ("start-anderer-wf", "kind-wf"),
+                          ("start-gleicher-wf", WF)):
+            c = Case(tmp_path, label, workflow=False)
+            if wf:
+                c.set_workflow(wf)
+            parent = world(c)
+            ids = _ids_file(c).read_text()
+            res = c.runner(CLAUDE_PID=CHILD_PID)
+            assert res.returncode == 0, (label, res.stderr)
+            changed = [x for x in c.calls() if " ".join(x[:2]) in kinds]
+            assert changed == [], f"{label}: Kind-Session veraenderte Panes: {changed}"
+            assert c.panes().get("pp-parent") == parent, (label, c.panes().get("pp-parent"))
+            assert _ids_file(c).read_text() == ids, f"{label}: cwd-Cache der Eltern umgeschrieben"
+    
+        # SessionEnd des Kindes (reason other / prompt_input_exit)
+        for reason in ("other", "prompt_input_exit"):
+            c = Case(tmp_path, f"end-{reason}")
+            parent = world(c)
+            res = c.session_end(reason, CLAUDE_PID=CHILD_PID)
+            assert res.returncode == 0, (reason, res.stderr)
+            assert c.of("pane close") == [], f"SessionEnd des Kindes schloss: {c.calls()}"
+            assert c.panes().get("pp-parent") == parent
+    
+        # Ohne CLAUDE_PID oder ohne verwertbares process-info: im Zweifel nichts tun
+        for label, extra in (("ohne-claude-pid", {"CLAUDE_PID": None}),
+                             ("procinfo-fehler", {"STUB_PROCINFO_MODE": "fail"}),
+                             ("procinfo-kaputt", {"STUB_PROCINFO_MODE": "garbage"})):
+            for mode in ("start", "end"):
+                c = Case(tmp_path, f"{label}-{mode}", workflow=False)
+                world(c)
+                res = c.runner(**extra) if mode == "start" else c.session_end("other", **extra)
+                assert res.returncode == 0 and res.stdout == "" and res.stderr == "", (label, res)
+                changed = [x for x in c.calls() if " ".join(x[:2]) in kinds]
+                assert changed == [], f"{label}/{mode}: im Zweifel trotzdem gehandelt: {changed}"
+    
+        # Kontrolle: dieselbe Welt mit der Eltern-PID -> Sweep bzw. SessionEnd greifen
+        c = Case(tmp_path, "kontrolle-start", workflow=False)
+        world(c)
+        c.runner()
+        assert "pp-parent" in c.closed(), f"Kontrolle Start: {c.calls()}"
+        c = Case(tmp_path, "kontrolle-end")
+        world(c)
+        c.session_end("other")
+>       assert c.closed() == ["pp-parent"], f"Kontrolle Ende: {c.calls()}"
+E       AssertionError: Kontrolle Ende: []
+E       assert [] == ['pp-parent']
+E         
+E         Right contains one more item: 'pp-parent'
+E         Use -v to get more diff
+
+tests/_repro_818_tmp_test.py:920: AssertionError
+____________________ test_rename_failure_closes_fresh_pane _____________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9190/test_rename_failure_closes_fre0')
+
+    def test_rename_failure_closes_fresh_pane(tmp_path):
+        """F002: scheitert `rename` nach `report-metadata`, wird das neue Pane geschlossen."""
+        c = Case(tmp_path, "rename-fail")
+        c.write_world([claude_pane(cwd=c.cwd)])
+        res = c.runner(STUB_RENAME_EXIT="1")
+        assert res.returncode == 0, res.stderr
+        assert c.of("pane split"), f"Kontrolle: kein split: {c.calls()}"
+        assert c.closed() == ["pane-new-1"], f"neues Pane ohne Label blieb: {c.calls()}"
+        assert c.of("pane run") == [], f"Watcher trotz Rename-Fehler gestartet: {c.calls()}"
+        assert set(c.panes()) == {ME}, c.panes()
+    
+        # Eigene Panes OHNE Label, aber mit allen drei Tokens: Sweep erkennt sie als eigene
+        v = _version()
+        c = Case(tmp_path, "unlabelled")
+        own = lambda pid: dict(plan_pane(pid, c.cwd, owner=ME, workflow=WF, version=v),  # noqa: E731
+                               label="")
+        partial = dict(plan_pane("pp-partial", c.cwd, owner=ME, workflow=WF), label="")
+        foreign = dict(plan_pane("pp-foreign", c.cwd, owner=OTHER, workflow=WF, version=v),
+                       label="")
+        c.write_world([claude_pane(cwd=c.cwd), claude_pane(OTHER, cwd=c.cwd),
+                       own("pp-u1"), own("pp-u2"), own("pp-u3"), partial, foreign])
+        res = c.runner()
+        assert res.returncode == 0, res.stderr
+        left = {"pp-u1", "pp-u2", "pp-u3"} & set(c.panes())
+        assert len(left) == 1, f"eigene Duplikate ohne Label nicht erkannt: {c.calls()}"
+        assert c.of("pane split") == [], f"trotz eigenem Pane neu geoeffnet: {c.calls()}"
+        assert c.touching("pp-partial") == [] and c.touching("pp-foreign") == [], c.calls()
+        res = c.session_end("other")
+        assert res.returncode == 0, res.stderr
+>       assert not ({"pp-u1", "pp-u2", "pp-u3"} & set(c.panes())), (
+            f"SessionEnd liess eigenes Pane ohne Label stehen: {c.panes()}")
+E       AssertionError: SessionEnd liess eigenes Pane ohne Label stehen: {'pane-claude-496': {'pane_id': 'pane-claude-496', 'workspace_id': 'ws-1', 'label': 'claude', 'cwd': '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9190/test_rename_failure_closes_fre0/unlabelled/proj', 'agent': 'claude', 'agent_status': 'idle'}, 'pane-claude-other': {'pane_id': 'pane-claude-other', 'workspace_id': 'ws-1', 'label': 'claude', 'cwd': '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9190/test_rename_failure_closes_fre0/unlabelled/proj', 'agent': 'claude', 'agent_status': 'idle'}, 'pp-u1': {'pane_id': 'pp-u1', 'workspace_id': 'ws-1', 'label': 'Workflow', 'cwd': '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9190/test_rename_failure_closes_fre0/unlabelled/proj', 'agent_status': 'unknown', 'tokens': {'owner': 'pane-claude-496', 'workflow': 'fix-496-demo', 'version': '4.48.5'}}, 'pp-partial': {'pane_id': 'pp-partial', 'workspace_id': 'ws-1', 'label': '', 'cwd': '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9190/test_rename_failure_closes_fre0/unlabelled/proj', 'agent_status': 'unknown', 'tokens': {'owner': 'pane-claude-496', 'workflow': 'fix-496-demo'}}, 'pp-foreign': {'pane_id': 'pp-foreign', 'workspace_id': 'ws-1', 'label': '', 'cwd': '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9190/test_rename_failure_closes_fre0/unlabelled/proj', 'agent_status': 'unknown', 'tokens': {'owner': 'pane-claude-other', 'workflow': 'fix-496-demo', 'version': '4.48.5'}}}
+E       assert not ({'pp-u1', 'pp-u2', 'pp-u3'} & {'pane-claude-496', 'pane-claude-other', 'pp-foreign', 'pp-partial', 'pp-u1'})
+E        +  where {'pane-claude-496', 'pane-claude-other', 'pp-foreign', 'pp-partial', 'pp-u1'} = set({'pane-claude-496': {'pane_id': 'pane-claude-496', 'workspace_id': 'ws-1', 'label': 'claude', 'cwd': '/private/var/fol...w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9190/test_rename_failure_closes_fre0/unlabelled/proj', ...}, ...})
+E        +    where {'pane-claude-496': {'pane_id': 'pane-claude-496', 'workspace_id': 'ws-1', 'label': 'claude', 'cwd': '/private/var/fol...w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9190/test_rename_failure_closes_fre0/unlabelled/proj', ...}, ...} = panes()
+E        +      where panes = <_repro_818_tmp_test.Case object at 0x10b78bfe0>.panes
+
+tests/_repro_818_tmp_test.py:952: AssertionError
+=========================== short test summary info ============================
+FAILED tests/_repro_818_tmp_test.py::test_session_end_closes_only_own_pane - ...
+FAILED tests/_repro_818_tmp_test.py::test_fail_open_everywhere - AssertionErr...
+FAILED tests/_repro_818_tmp_test.py::test_session_start_not_delayed_and_close_is_lightweight
+FAILED tests/_repro_818_tmp_test.py::test_nested_child_session_leaves_panes_alone
+FAILED tests/_repro_818_tmp_test.py::test_rename_failure_closes_fresh_pane - ...
+5 failed, 13 passed in 115.84s (0:01:55)

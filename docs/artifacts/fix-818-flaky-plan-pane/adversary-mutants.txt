@@ -1,0 +1,45 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+E   AssertionError: plan-pane-close zu langsam bei haengendem Herdr: 5.01s
+    assert 5.006034499965608 < 1.25
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-818-flaky-plan-pane/tests/test_plan_pane_lifecycle_496.py:742: AssertionError: plan-pane-close zu langsam bei haengendem Herdr: 5.01s
+E   AssertionError: Kontrolle: plan-pane-close schloss nicht: []
+    assert [] == ['pp-own']
+      
+      Right contains one more item: 'pp-own'
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-818-flaky-plan-pane/tests/test_plan_pane_lifecycle_496.py:770: AssertionError: Kontrolle: plan-pane-close schloss nicht: []
+E   AssertionError: Traceback (most recent call last):
+        File "<string>", line 10, in <module>
+        File "<frozen runpy>", line 287, in run_path
+        File "<frozen runpy>", line 98, in _run_module_code
+        File "<frozen runpy>", line 88, in _run_code
+        File "/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9197/test_mutant_imports_workflow_a0/hooks/herdr_bridge.py", line 1732, in <module>
+          import workflow  # noqa
+          ^^^^^^^^^^^^^^^
+      ModuleNotFoundError: No module named 'workflow'
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '-c', "import json, runpy, sys\nsys....2, in <module>\n    import workflow  # noqa\n    ^^^^^^^^^^^^^^^\nModuleNotFoundError: No module named \'workflow\'\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-818-flaky-plan-pane/tests/test_plan_pane_lifecycle_496.py:769: AssertionError: Traceback (most recent call last):
+E   AssertionError: Kontrolle: plan-pane-close schloss nicht: [['pane', 'list', '--workspace', 'ws-1'], ['pane', 'process-info', '--pane', 'pane-claude-496']]
+    assert [] == ['pp-own']
+      
+      Right contains one more item: 'pp-own'
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-818-flaky-plan-pane/tests/test_plan_pane_lifecycle_496.py:770: AssertionError: Kontrolle: plan-pane-close schloss nicht: [['pane', 'list', '--workspace', 'ws-1'], ['pane', 'process-info', '--pane', 'pane-claude-496']]
+=========================== short test summary info ============================
+FAILED tests/_adv_mut_test.py::test_mutant[list_timeout_5] - AssertionError: ...
+FAILED tests/_adv_mut_test.py::test_mutant[imports_config_loader] - Assertion...
+FAILED tests/_adv_mut_test.py::test_mutant[imports_workflow_at_module] - Asse...
+FAILED tests/_adv_mut_test.py::test_mutant[close_wrong_pane_noop] - Assertion...
+4 failed in 7.62s
+......                                                                   [100%]
+=========================== short test summary info ============================
+PASSED tests/_adv_mut2_test.py::test_mutant[owns_timeout_tiny-test_session_end_closes_only_own_pane]
+PASSED tests/_adv_mut2_test.py::test_mutant[owns_timeout_tiny-test_session_start_not_delayed_and_close_is_lightweight]
+PASSED tests/_adv_mut2_test.py::test_mutant[list_timeout_tiny-test_session_end_closes_only_own_pane]
+PASSED tests/_adv_mut2_test.py::test_mutant[list_timeout_tiny-test_session_start_not_delayed_and_close_is_lightweight]
+PASSED tests/_adv_mut2_test.py::test_mutant[budget_tiny-test_session_end_closes_only_own_pane]
+PASSED tests/_adv_mut2_test.py::test_mutant[budget_tiny-test_session_start_not_delayed_and_close_is_lightweight]
+6 passed in 4.52s

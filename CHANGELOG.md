@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.7] - 2026-12-08
+
+### Fixed — Plan-Pane-Tests wackeln nicht mehr unter Last (#818)
+
+- `run_plan_pane_close` (`core/hooks/herdr_bridge.py`): die Zeitgrenzen für `pane list` (0,4 s) und `pane process-info` (0,3 s) sind jetzt Modulkonstanten `PP_CLOSE_LIST_TIMEOUT_S` und `PP_CLOSE_OWNS_TIMEOUT_S` neben `PP_CLOSE_BUDGET_S`. Werte und Verhalten in Produktion unverändert.
+- `tests/test_plan_pane_lifecycle_496.py`: `Case.session_end` startet plan-pane-close über einen kleinen Starter, der `herdr_bridge` importiert, für Funktionstests großzügige Grenzen setzt (Budget 30 s) und `run_plan_pane_close()` aufruft. Bisher tötete die 0,4-s-Grenze den Python-Stub, wenn dessen Interpreterstart unter Last länger dauerte (`closes_only_own_pane`, `not_delayed_and_close_is_lightweight`). Der Zeitbudget-Fall (`close-hang`) läuft mit den echten Grenzen, belegt den Herdr-Aufruf über das Aufrufprotokoll des Starters und misst die Dauer nur um `run_plan_pane_close()`. Der Import-Probe-Fall bleibt beim echten Einstieg (`runpy`), setzt die Grenzen aber beim Eintritt in `run_plan_pane_close` großzügig. Nachweis: mit 0,5 s künstlicher Stub-Startverzögerung ist die Datei grün (vorher 5 Fehlschläge).
+
 ## [4.48.6] - 2026-12-08
 
 ### Changed — Testsuite schneller: Doppelläufe entfernt, lokal parallel (#605, Epic #734)

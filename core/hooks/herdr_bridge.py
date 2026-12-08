@@ -1730,6 +1730,8 @@ def _pp_open(args) -> None:
 
 
 PP_CLOSE_BUDGET_S = 1.0  # SessionEnd-Hooks werden nach ~1,25 s abgebrochen
+PP_CLOSE_LIST_TIMEOUT_S = 0.4  # `pane list` (#818: Konstante, Tests setzen sie hoch)
+PP_CLOSE_OWNS_TIMEOUT_S = 0.3  # `pane process-info`
 
 
 def run_plan_pane_close() -> int:
@@ -1749,7 +1751,7 @@ def run_plan_pane_close() -> int:
         if os.environ.get("HERDR_ENV") != "1" or not me or binary is None:
             return 0
         workspace = os.environ.get("HERDR_WORKSPACE_ID", "").strip()
-        panes = _pp_list(binary, workspace, timeout=0.4) or []
+        panes = _pp_list(binary, workspace, timeout=PP_CLOSE_LIST_TIMEOUT_S) or []
         # Agent-Panes nie (#496 R1 F001); eigene ohne Label mit (R2 F002)
         own = [p for p in panes if _pp_candidate(p, me) and _pp_tokens(p).get("owner") == me
                and isinstance(p.get("pane_id"), str)]
@@ -1757,7 +1759,7 @@ def run_plan_pane_close() -> int:
             return 0
         # R2 F001: nur die Session, die Vordergrund des Panes ist; nie ein Kind-Claude
         left = PP_CLOSE_BUDGET_S - (time.monotonic() - start)
-        if left <= 0.1 or not _pp_owns_pane(binary, me, min(0.3, left - 0.05)):
+        if left <= 0.1 or not _pp_owns_pane(binary, me, min(PP_CLOSE_OWNS_TIMEOUT_S, left - 0.05)):
             return 0
         for pane in own:
             left = PP_CLOSE_BUDGET_S - (time.monotonic() - start)
