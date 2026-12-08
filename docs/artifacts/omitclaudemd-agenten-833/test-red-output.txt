@@ -1,0 +1,321 @@
+..FF...F.F..F.FFFF...F.F..F.FFFF.....FFFFFFFFFFFFFFFF................... [ 81%]
+................                                                         [100%]
+=================================== FAILURES ===================================
+_________ test_ac1_decision_and_omit_flag[quelle-analysis-challenger] __________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/analysis-challenger.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a676aa140>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a676aa140> = {'description': "Devil's Advocate for bug analyses. Challenges assumptions, finds blind spots, and ensures root cause ...ct before implementation begins.", 'model': 'sonnet', 'name': 'analysis-challenger', 'tools': ['Read', 'Grep', 'Glob']}.get
+______________ test_ac1_decision_and_omit_flag[quelle-bug-intake] ______________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/bug-intake.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a676b61c0>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a676b61c0> = {'description': 'Strukturierte Bug-Aufnahme mit paralleler Investigation via Subagenten', 'model': 'haiku', 'name': 'bug-intake', 'tools': ['Read', 'Grep', 'Glob', 'Bash', 'Task']}.get
+__________ test_ac1_decision_and_omit_flag[quelle-external-validator] __________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/external-validator.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a67651600>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a67651600> = {'description': 'External validation agent — tests the running app from the outside as a real user. Reads ONLY the spe...he live app. Never reads source code.', 'model': 'sonnet', 'name': 'external-validator', 'tools': ['Bash', 'WebFetch']}.get
+_________ test_ac1_decision_and_omit_flag[quelle-fresh-eyes-inspector] _________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/fresh-eyes-inspector.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a674d9480>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a674d9480> = {'description': 'Unabhaengiger UI-Beobachter — schaut auf Screenshots OHNE Bug-Kontext. Will verstehen, nicht finden.', 'model': 'sonnet', 'name': 'fresh-eyes-inspector', 'tools': ['Read']}.get
+____________ test_ac1_decision_and_omit_flag[quelle-spec-validator] ____________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/spec-validator.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a676b71c0>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a676b71c0> = {'description': 'Validiert Spezifikationen auf Vollstaendigkeit und Korrektheit', 'model': 'haiku', 'name': 'spec-validator', 'tools': ['Read', 'Glob', 'Grep']}.get
+_____________ test_ac1_decision_and_omit_flag[quelle-test-runner] ______________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/test-runner.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a676cbb80>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a676cbb80> = {'description': 'Fuehrt Tests aus und analysiert Ergebnisse verstaendlich', 'model': 'haiku', 'name': 'test-runner', 'standards': ['testing/unit-tests'], ...}.get
+__________ test_ac1_decision_and_omit_flag[quelle-user-story-planner] __________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/user-story-planner.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a674d64c0>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a674d64c0> = {'description': 'JTBD-basierte User Story Discovery und Feature-Ableitung', 'model': 'opus', 'name': 'user-story-planner', 'tools': ['Read', 'Grep', 'Glob', 'Write', 'Edit']}.get
+_________ test_ac1_decision_and_omit_flag[generat-analysis-challenger] _________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/analysis-challenger.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a674d80c0>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a674d80c0> = {'description': "Devil's Advocate for bug analyses. Challenges assumptions, finds blind spots, and ensures root cause ...ct before implementation begins.", 'model': 'sonnet', 'name': 'analysis-challenger', 'tools': ['Read', 'Grep', 'Glob']}.get
+_____________ test_ac1_decision_and_omit_flag[generat-bug-intake] ______________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/bug-intake.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a674d4600>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a674d4600> = {'description': 'Strukturierte Bug-Aufnahme mit paralleler Investigation via Subagenten', 'model': 'haiku', 'name': 'bug-intake', 'tools': ['Read', 'Grep', 'Glob', 'Bash', 'Task']}.get
+_________ test_ac1_decision_and_omit_flag[generat-external-validator] __________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/external-validator.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a676b7140>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a676b7140> = {'description': 'External validation agent — tests the running app from the outside as a real user. Reads ONLY the spe...he live app. Never reads source code.', 'model': 'sonnet', 'name': 'external-validator', 'tools': ['Bash', 'WebFetch']}.get
+________ test_ac1_decision_and_omit_flag[generat-fresh-eyes-inspector] _________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/fresh-eyes-inspector.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a674dbf80>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a674dbf80> = {'description': 'Unabhaengiger UI-Beobachter — schaut auf Screenshots OHNE Bug-Kontext. Will verstehen, nicht finden.', 'model': 'sonnet', 'name': 'fresh-eyes-inspector', 'tools': ['Read']}.get
+___________ test_ac1_decision_and_omit_flag[generat-spec-validator] ____________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/spec-validator.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a67673840>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a67673840> = {'description': 'Validiert Spezifikationen auf Vollstaendigkeit und Korrektheit', 'model': 'haiku', 'name': 'spec-validator', 'tools': ['Read', 'Glob', 'Grep']}.get
+_____________ test_ac1_decision_and_omit_flag[generat-test-runner] _____________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/test-runner.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a676ca880>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a676ca880> = {'description': 'Fuehrt Tests aus und analysiert Ergebnisse verstaendlich', 'model': 'haiku', 'name': 'test-runner', 'standards': ['testing/unit-tests'], ...}.get
+_________ test_ac1_decision_and_omit_flag[generat-user-story-planner] __________
+tests/test_agents_omit_claude_md_831.py:128: in test_ac1_decision_and_omit_flag
+    assert fm.get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/user-story-planner.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a67655080>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a67655080> = {'description': 'JTBD-basierte User Story Discovery und Feature-Ableitung', 'model': 'opus', 'name': 'user-story-planner', 'tools': ['Read', 'Grep', 'Glob', 'Write', 'Edit']}.get
+_______________ test_ac1_ios_omit_flag[implementation-validator] _______________
+tests/test_agents_omit_claude_md_831.py:135: in test_ac1_ios_omit_flag
+    assert _frontmatter(path).get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/modules/ios-swiftui/agents/implementation-validator.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a67671900>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a67671900> = {'description': 'iOS-specific adversary validation agent. Runs xcodebuild tests, checks Simulator state, captures screenshots.', 'model': 'haiku', 'name': 'implementation-validator', 'tools': 'Read, Grep, Glob, Bash'}.get
+E    +      where {'description': 'iOS-specific adversary validation agent. Runs xcodebuild tests, checks Simulator state, captures screenshots.', 'model': 'haiku', 'name': 'implementation-validator', 'tools': 'Read, Grep, Glob, Bash'} = _frontmatter(PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/modules/ios-swiftui/agents/implementation-validator.md'))
+_____________________ test_ac1_ios_omit_flag[test-runner] ______________________
+tests/test_agents_omit_claude_md_831.py:135: in test_ac1_ios_omit_flag
+    assert _frontmatter(path).get("omitClaudeMd") is True, f"{path}: omitClaudeMd: true fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/modules/ios-swiftui/agents/test-runner.md: omitClaudeMd: true fehlt
+E   assert None is True
+E    +  where None = <built-in method get of dict object at 0x746a676b23c0>('omitClaudeMd')
+E    +    where <built-in method get of dict object at 0x746a676b23c0> = {'description': 'Fuehrt Unit Tests aus und analysiert Ergebnisse verstaendlich', 'name': 'test-runner', 'standards': ['testing/unit-tests'], 'tools': ['Bash', 'Read', 'Grep']}.get
+E    +      where {'description': 'Fuehrt Unit Tests aus und analysiert Ergebnisse verstaendlich', 'name': 'test-runner', 'standards': ['testing/unit-tests'], 'tools': ['Bash', 'Read', 'Grep']} = _frontmatter(PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/modules/ios-swiftui/agents/test-runner.md'))
+____________ test_ac2_projektregeln_section[quelle-developer-agent] ____________
+tests/test_agents_omit_claude_md_831.py:171: in test_ac2_projektregeln_section
+    assert "CLAUDE.local.md" in section, f"{path}: Hinweis CLAUDE.local.md fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/developer-agent.md: Hinweis CLAUDE.local.md fehlt
+E   assert 'CLAUDE.local.md' in '\n\n- Zuerst die `CLAUDE.md` im Projektwurzelordner lesen und befolgen (Projektregeln, Build- und Testbefehle); die N...iPhone, iPad, Watch, Mac als Zielgeraet), nur im Simulator.\n- Kein Commit, kein Push: das macht die Hauptsitzung.\n\n'
+_______ test_ac2_projektregeln_section[quelle-implementation-validator] ________
+tests/test_agents_omit_claude_md_831.py:171: in test_ac2_projektregeln_section
+    assert "CLAUDE.local.md" in section, f"{path}: Hinweis CLAUDE.local.md fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/implementation-validator.md: Hinweis CLAUDE.local.md fehlt
+E   assert 'CLAUDE.local.md' in '\n\n- Zuerst die `CLAUDE.md` im Projektwurzelordner lesen und befolgen (Projektregeln, Build- und Testbefehle); die N...iPhone, iPad, Watch, Mac als Zielgeraet), nur im Simulator.\n- Kein Commit, kein Push: das macht die Hauptsitzung.\n\n'
+_____________ test_ac2_projektregeln_section[quelle-docs-updater] ______________
+tests/test_agents_omit_claude_md_831.py:171: in test_ac2_projektregeln_section
+    assert "CLAUDE.local.md" in section, f"{path}: Hinweis CLAUDE.local.md fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/docs-updater.md: Hinweis CLAUDE.local.md fehlt
+E   assert 'CLAUDE.local.md' in '\n\n- Zuerst die `CLAUDE.md` im Projektwurzelordner lesen und befolgen (Projektregeln, Build- und Testbefehle); die N...ommit, kein Push: das macht die Hauptsitzung.\n\nAktualisiert Dokumentation nach Code-Aenderungen fuer Konsistenz.\n\n'
+__________ test_ac2_projektregeln_section[quelle-analysis-challenger] __________
+tests/test_agents_omit_claude_md_831.py:166: in test_ac2_projektregeln_section
+    section = _projektregeln_section(body)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_agents_omit_claude_md_831.py:148: in _projektregeln_section
+    assert m, "Abschnitt 'Projektregeln' (Ueberschrift) fehlt"
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+
+During handling of the above exception, another exception occurred:
+tests/test_agents_omit_claude_md_831.py:168: in test_ac2_projektregeln_section
+    pytest.fail(f"{path}: {exc}")
+E   Failed: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/analysis-challenger.md: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+______________ test_ac2_projektregeln_section[quelle-bug-intake] _______________
+tests/test_agents_omit_claude_md_831.py:166: in test_ac2_projektregeln_section
+    section = _projektregeln_section(body)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_agents_omit_claude_md_831.py:148: in _projektregeln_section
+    assert m, "Abschnitt 'Projektregeln' (Ueberschrift) fehlt"
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+
+During handling of the above exception, another exception occurred:
+tests/test_agents_omit_claude_md_831.py:168: in test_ac2_projektregeln_section
+    pytest.fail(f"{path}: {exc}")
+E   Failed: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/bug-intake.md: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+______________ test_ac2_projektregeln_section[quelle-test-runner] ______________
+tests/test_agents_omit_claude_md_831.py:166: in test_ac2_projektregeln_section
+    section = _projektregeln_section(body)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_agents_omit_claude_md_831.py:148: in _projektregeln_section
+    assert m, "Abschnitt 'Projektregeln' (Ueberschrift) fehlt"
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+
+During handling of the above exception, another exception occurred:
+tests/test_agents_omit_claude_md_831.py:168: in test_ac2_projektregeln_section
+    pytest.fail(f"{path}: {exc}")
+E   Failed: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/test-runner.md: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+__________ test_ac2_projektregeln_section[quelle-user-story-planner] ___________
+tests/test_agents_omit_claude_md_831.py:166: in test_ac2_projektregeln_section
+    section = _projektregeln_section(body)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_agents_omit_claude_md_831.py:148: in _projektregeln_section
+    assert m, "Abschnitt 'Projektregeln' (Ueberschrift) fehlt"
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+
+During handling of the above exception, another exception occurred:
+tests/test_agents_omit_claude_md_831.py:168: in test_ac2_projektregeln_section
+    pytest.fail(f"{path}: {exc}")
+E   Failed: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/core/agents/user-story-planner.md: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+___________ test_ac2_projektregeln_section[generat-developer-agent] ____________
+tests/test_agents_omit_claude_md_831.py:171: in test_ac2_projektregeln_section
+    assert "CLAUDE.local.md" in section, f"{path}: Hinweis CLAUDE.local.md fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/developer-agent.md: Hinweis CLAUDE.local.md fehlt
+E   assert 'CLAUDE.local.md' in '\n\n- Zuerst die `CLAUDE.md` im Projektwurzelordner lesen und befolgen (Projektregeln, Build- und Testbefehle); die N...iPhone, iPad, Watch, Mac als Zielgeraet), nur im Simulator.\n- Kein Commit, kein Push: das macht die Hauptsitzung.\n\n'
+_______ test_ac2_projektregeln_section[generat-implementation-validator] _______
+tests/test_agents_omit_claude_md_831.py:171: in test_ac2_projektregeln_section
+    assert "CLAUDE.local.md" in section, f"{path}: Hinweis CLAUDE.local.md fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/implementation-validator.md: Hinweis CLAUDE.local.md fehlt
+E   assert 'CLAUDE.local.md' in '\n\n- Zuerst die `CLAUDE.md` im Projektwurzelordner lesen und befolgen (Projektregeln, Build- und Testbefehle); die N...iPhone, iPad, Watch, Mac als Zielgeraet), nur im Simulator.\n- Kein Commit, kein Push: das macht die Hauptsitzung.\n\n'
+_____________ test_ac2_projektregeln_section[generat-docs-updater] _____________
+tests/test_agents_omit_claude_md_831.py:171: in test_ac2_projektregeln_section
+    assert "CLAUDE.local.md" in section, f"{path}: Hinweis CLAUDE.local.md fehlt"
+E   AssertionError: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/docs-updater.md: Hinweis CLAUDE.local.md fehlt
+E   assert 'CLAUDE.local.md' in '\n\n- Zuerst die `CLAUDE.md` im Projektwurzelordner lesen und befolgen (Projektregeln, Build- und Testbefehle); die N...ommit, kein Push: das macht die Hauptsitzung.\n\nAktualisiert Dokumentation nach Code-Aenderungen fuer Konsistenz.\n\n'
+_________ test_ac2_projektregeln_section[generat-analysis-challenger] __________
+tests/test_agents_omit_claude_md_831.py:166: in test_ac2_projektregeln_section
+    section = _projektregeln_section(body)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_agents_omit_claude_md_831.py:148: in _projektregeln_section
+    assert m, "Abschnitt 'Projektregeln' (Ueberschrift) fehlt"
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+
+During handling of the above exception, another exception occurred:
+tests/test_agents_omit_claude_md_831.py:168: in test_ac2_projektregeln_section
+    pytest.fail(f"{path}: {exc}")
+E   Failed: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/analysis-challenger.md: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+______________ test_ac2_projektregeln_section[generat-bug-intake] ______________
+tests/test_agents_omit_claude_md_831.py:166: in test_ac2_projektregeln_section
+    section = _projektregeln_section(body)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_agents_omit_claude_md_831.py:148: in _projektregeln_section
+    assert m, "Abschnitt 'Projektregeln' (Ueberschrift) fehlt"
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+
+During handling of the above exception, another exception occurred:
+tests/test_agents_omit_claude_md_831.py:168: in test_ac2_projektregeln_section
+    pytest.fail(f"{path}: {exc}")
+E   Failed: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/bug-intake.md: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+_____________ test_ac2_projektregeln_section[generat-test-runner] ______________
+tests/test_agents_omit_claude_md_831.py:166: in test_ac2_projektregeln_section
+    section = _projektregeln_section(body)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_agents_omit_claude_md_831.py:148: in _projektregeln_section
+    assert m, "Abschnitt 'Projektregeln' (Ueberschrift) fehlt"
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+
+During handling of the above exception, another exception occurred:
+tests/test_agents_omit_claude_md_831.py:168: in test_ac2_projektregeln_section
+    pytest.fail(f"{path}: {exc}")
+E   Failed: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/test-runner.md: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+__________ test_ac2_projektregeln_section[generat-user-story-planner] __________
+tests/test_agents_omit_claude_md_831.py:166: in test_ac2_projektregeln_section
+    section = _projektregeln_section(body)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_agents_omit_claude_md_831.py:148: in _projektregeln_section
+    assert m, "Abschnitt 'Projektregeln' (Ueberschrift) fehlt"
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+
+During handling of the above exception, another exception occurred:
+tests/test_agents_omit_claude_md_831.py:168: in test_ac2_projektregeln_section
+    pytest.fail(f"{path}: {exc}")
+E   Failed: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/.claude/agents/user-story-planner.md: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+_________ test_ac2_projektregeln_section[ios-implementation-validator] _________
+tests/test_agents_omit_claude_md_831.py:166: in test_ac2_projektregeln_section
+    section = _projektregeln_section(body)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_agents_omit_claude_md_831.py:148: in _projektregeln_section
+    assert m, "Abschnitt 'Projektregeln' (Ueberschrift) fehlt"
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+
+During handling of the above exception, another exception occurred:
+tests/test_agents_omit_claude_md_831.py:168: in test_ac2_projektregeln_section
+    pytest.fail(f"{path}: {exc}")
+E   Failed: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/modules/ios-swiftui/agents/implementation-validator.md: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+_______________ test_ac2_projektregeln_section[ios-test-runner] ________________
+tests/test_agents_omit_claude_md_831.py:166: in test_ac2_projektregeln_section
+    section = _projektregeln_section(body)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_agents_omit_claude_md_831.py:148: in _projektregeln_section
+    assert m, "Abschnitt 'Projektregeln' (Ueberschrift) fehlt"
+E   AssertionError: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+
+During handling of the above exception, another exception occurred:
+tests/test_agents_omit_claude_md_831.py:168: in test_ac2_projektregeln_section
+    pytest.fail(f"{path}: {exc}")
+E   Failed: /home/hem/agent-os-openspec/.claude/worktrees/833-omitclaudemd-agenten/modules/ios-swiftui/agents/test-runner.md: Abschnitt 'Projektregeln' (Ueberschrift) fehlt
+E   assert None
+=========================== short test summary info ============================
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[quelle-analysis-challenger]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[quelle-bug-intake]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[quelle-external-validator]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[quelle-fresh-eyes-inspector]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[quelle-spec-validator]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[quelle-test-runner]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[quelle-user-story-planner]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[generat-analysis-challenger]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[generat-bug-intake]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[generat-external-validator]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[generat-fresh-eyes-inspector]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[generat-spec-validator]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[generat-test-runner]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_decision_and_omit_flag[generat-user-story-planner]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_ios_omit_flag[implementation-validator]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac1_ios_omit_flag[test-runner]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[quelle-developer-agent]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[quelle-implementation-validator]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[quelle-docs-updater]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[quelle-analysis-challenger]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[quelle-bug-intake]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[quelle-test-runner]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[quelle-user-story-planner]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[generat-developer-agent]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[generat-implementation-validator]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[generat-docs-updater]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[generat-analysis-challenger]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[generat-bug-intake]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[generat-test-runner]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[generat-user-story-planner]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[ios-implementation-validator]
+FAILED tests/test_agents_omit_claude_md_831.py::test_ac2_projektregeln_section[ios-test-runner]
+32 failed, 56 passed in 0.34s

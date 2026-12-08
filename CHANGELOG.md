@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.16] - 2026-12-08
+
+### Changed — übrige Framework-Agenten starten ohne CLAUDE.md (#833, Epic #734)
+
+- `omitClaudeMd: true` zusätzlich bei `analysis-challenger`, `bug-intake`, `test-runner`, `user-story-planner` (mit Abschnitt „Projektregeln“) sowie `external-validator`, `fresh-eyes-inspector`, `spec-validator` (ohne Lese-Schritt, arbeiten absichtlich ohne Projektkontext); ebenso die ios-Varianten von `implementation-validator` und `test-runner`.
+- Ausgenommen, weil sie Lösungen oder Code für Konsumentenprojekte entwerfen und die Server-Konventionen der Nutzer-CLAUDE.md brauchen (#841): `bug-investigator`, `feature-planner`, `spec-writer` und die code-schreibenden ios-Agenten. HA-Modul-Agenten haben kein Frontmatter und werden nicht geladen (#842).
+- Abschnitt „Projektregeln“ nennt jetzt auch `CLAUDE.local.md` (wird von `omitClaudeMd` ebenfalls ausgeblendet).
+- Test `tests/test_agents_omit_claude_md_831.py` führt eine vollständige Entscheidungstabelle: ein neuer Core-Agent ohne Entscheidung lässt ihn fehlschlagen.
+
 ## [4.48.15] - 2026-12-08
 
 ### Changed — Server-Konventionen für developer-agent und implementation-validator (#841)
