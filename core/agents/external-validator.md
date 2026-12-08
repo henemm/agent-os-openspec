@@ -5,6 +5,7 @@ model: sonnet
 tools:
   - Bash
   - WebFetch
+omitClaudeMd: true
 ---
 
 # External Validator — Black-Box User Perspective

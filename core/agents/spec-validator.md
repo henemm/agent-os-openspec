@@ -6,6 +6,7 @@ tools:
   - Read
   - Glob
   - Grep
+omitClaudeMd: true
 ---
 
 # Spec Validator Agent

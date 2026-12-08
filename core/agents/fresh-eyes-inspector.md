@@ -4,6 +4,7 @@ model: sonnet
 description: Unabhaengiger UI-Beobachter — schaut auf Screenshots OHNE Bug-Kontext. Will verstehen, nicht finden.
 tools:
   - Read
+omitClaudeMd: true
 ---
 
 # Frische Augen — Unabhaengiger UI-Beobachter

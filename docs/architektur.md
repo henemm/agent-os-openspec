@@ -412,7 +412,7 @@ Reboot. Bestandsproblem, kein Regressionsschaden.
 | Pfad | Zweck |
 |------|-------|
 | `core/hooks/*.py` | 4 konsolidierte Kern-Gates + ergänzende Guards + Utilities |
-| `core/agents/*.md` | Agent-Definitionen mit YAML-Frontmatter; `omitClaudeMd: true` (Fast-Track-Teilagenten, #831) lässt die automatisch geladene CLAUDE.md weg, der Agent liest die Projekt-CLAUDE.md dann selbst (Abschnitt „Projektregeln“; Ausnahme `po-briefer`, der nur Spec und Issue liest); `developer-agent` und `implementation-validator` tragen zusätzlich den Abschnitt „Server-Konventionen“ (Heartbeat nach Erfolg, Mail über Resend, Secrets aus `/etc/henemm/secrets.env`, keine Secrets in Ausgaben; #841) |
+| `core/agents/*.md` | Agent-Definitionen mit YAML-Frontmatter; `omitClaudeMd: true` (#831, #833) lässt die automatisch geladene CLAUDE.md weg; es tragen alle Core-Agenten außer `bug-investigator`, `feature-planner`, `spec-writer` (entwerfen Lösungen für Konsumentenprojekte und brauchen die Server-Konventionen der Nutzer-CLAUDE.md). Den Lese-Schritt „Projektregeln“ (`CLAUDE.md` und `CLAUDE.local.md`) haben alle außer `po-briefer`, `external-validator`, `fresh-eyes-inspector` und den Spec-Formprüfer (arbeiten absichtlich ohne Projektkontext); `developer-agent` und `implementation-validator` tragen zusätzlich den Abschnitt „Server-Konventionen“ (Heartbeat nach Erfolg, Mail über Resend, Secrets aus `/etc/henemm/secrets.env`, keine Secrets in Ausgaben; #841) |
 | `core/commands/*.md` | Slash-Command-Definitionen — **Quelle** für `skills/` |
 | `skills/*/SKILL.md` | Generiert (`python3 scripts/sync_skills.py`), nie direkt editieren; Drift blockt Release |
 | `modules/<name>/` | Domain-Module mit eigener config.yaml |

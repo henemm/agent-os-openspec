@@ -4,6 +4,7 @@ model: sonnet
 description: Cloud-Kopie von agent-os-openspec:fresh-eyes-inspector
 tools:
   - Read
+omitClaudeMd: true
 ---
 <!-- openspec-cloud-agent: generated from core/agents, do not edit -->
 
