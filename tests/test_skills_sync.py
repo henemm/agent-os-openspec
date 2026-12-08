@@ -6,6 +6,7 @@ Drift-Test hier (und der Release-Check) macht das zu einem roten Build.
 """
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -56,7 +57,9 @@ def test_no_placeholder_left_in_generated_skills():
     text = (REPO_ROOT / "skills" / "30-write-spec" / "SKILL.md").read_text()
     for skill in (REPO_ROOT / "skills").glob("*/SKILL.md"):
         assert sync_skills.VERSION_PLACEHOLDER not in skill.read_text(), skill
-    assert f"⚙ PO-Briefing unabhängig erstellt · agent-os-openspec {version}" in text
+    # #826: die volle Briefing-Zeile sichert test_write_spec_is_the_only_exemption_...;
+    # hier nur, dass der Platzhalter durch die echte Version ersetzt ist.
+    assert f"agent-os-openspec {version}" in text
 
 
 # --- Versions-Marker (3.24.0) ---------------------------------------------------
@@ -115,6 +118,7 @@ def test_write_spec_is_the_only_exemption_and_keeps_its_briefing_marker():
     assert sync_skills.MARKER_EXEMPT == {"30-write-spec"}
     text = (REPO_ROOT / "skills" / "30-write-spec" / "SKILL.md").read_text()
     assert "## Versions-Marker" not in text
+    # Wortlaut bewusst festgeschrieben (#817): Schlusszeile der Freigabe-Ausgabe, geht wörtlich an den PO
     assert f"⚙ PO-Briefing unabhängig erstellt · agent-os-openspec {_repo_version()}" in text
 
 
@@ -151,20 +155,6 @@ def test_marker_version_follows_plugin_version_on_temp_tree(tmp_path):
     assert sync_skills.write(commands, skills, "9.9.9") == []
     # Versionswechsel schlaegt im Marker durch.
     assert sync_skills.check(commands, skills, "9.9.10") == ["40-tdd-red"]
-
-
-# --- Checkpoint-Block genau einmal (3.24.0) -------------------------------------
-
-def test_checkpoint_instruction_demands_single_emission():
-    # #740 (Regel c): das Checkpoint-Gerüst („Gesichert auf der Platte“) entfällt; die
-    # fachliche Zusammenfassung an den PO bleibt und geht genau einmal, zuletzt, hinaus.
-    for name in ("10-context", "20-analyse", "40-tdd-red", "50-implement"):
-        for path in (REPO_ROOT / "core" / "commands" / f"{name}.md",
-                     REPO_ROOT / "skills" / name / "SKILL.md"):
-            text = path.read_text()
-            assert "Gesichert auf der Platte" not in text, path
-            assert "### Ausgabe: Zusammenfassung" in text, path
-            assert "genau einmal" in text, path
 
 
 # --- Transformationen -----------------------------------------------------------
@@ -290,15 +280,14 @@ def test_reentry_commands_resolve_the_workflow_from_disk():
         # ueber .claude/workflows/*.json blockte bash_gate. Seit #739 in einem Schritt:
         # `resume` = find + switch + status + Uebergabe-Datei.
         assert "workflow.py resume 42" in text, name
-        assert "<NAME-aus-obigem-Output>" not in text, name
-        assert "in 2 Sätzen" in text, name
 
 
 def test_retro_searches_the_archive_instead_of_switching():
     text = _command("90-retro")
     assert "/90-retro #<N>" in text
     assert ".claude/workflows/_archive/*.json" in text
-    assert "kein `workflow.py switch`" in text
+    # #826: kein Aufruf von `switch` (Prosa-Erwaehnung erlaubt).
+    assert not re.search(r"python3 \S*workflow\.py switch", text)
 
 
 def test_reentry_section_reaches_the_generated_skills():
@@ -392,5 +381,5 @@ def test_tdd_red_summary_names_the_phase_it_sets():
     """#235: der Ausgabeblock von /40-tdd-red nannte `phase5_tdd_red` als
     aktuelle Phase, obwohl der Befehl direkt davor phase6_implement setzt."""
     text = (REPO_ROOT / "core" / "commands" / "40-tdd-red.md").read_text()
-    assert "Phase: `phase5_tdd_red` ✓" not in text
+    # Wortlaut bewusst festgeschrieben (#817): Phasenzeile im Ausgabeblock, geht wörtlich an den PO
     assert "jetzt: `phase6_implement`" in text

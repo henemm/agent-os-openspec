@@ -1,0 +1,31 @@
+
+== Token entfernt: workflow.py chain 50-implement  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe826-xn44v3kf/repo)
+  ersetzt 1x in skills/40-tdd-red/SKILL.md: '$WF chain 50-implement' -> '$WF next'
+  ersetzt 1x in core/commands/40-tdd-red.md: 'workflow.py chain 50-implement' -> 'workflow.py next'
+  E   AssertionError: skills/40-tdd-red/SKILL.md: Kettenaufruf `workflow.py chain 50-implement` fehlt
+  E   AssertionError: core/commands/40-tdd-red.md: Kettenaufruf `workflow.py chain 50-implement` fehlt
+  FAILED tests/test_skill_stop_instruction.py::test_tdd_red_chains_to_50_implement_after_phase_transition[skill]
+  FAILED tests/test_skill_stop_instruction.py::test_tdd_red_chains_to_50_implement_after_phase_transition[command]
+  2 failed, 2 passed in 0.04s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt: workflow.py resume 42  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe826-et510wms/repo)
+  ersetzt 1x in core/commands/10-context.md: 'workflow.py resume 42' -> 'workflow.py status'
+  E   AssertionError: 10-context
+  FAILED tests/test_skills_sync.py::test_reentry_commands_resolve_the_workflow_from_disk
+  1 failed in 0.06s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt: OPENSPEC_PLUGIN_REFRESH  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe826-vaud_j30/repo)
+  ersetzt 2x in docs/architektur.md: 'OPENSPEC_PLUGIN_REFRESH' -> 'PLUGIN_SCHALTER'
+  E   AssertionError: Abschnitt ohne Schalter `plugin_refresh`/`OPENSPEC_PLUGIN_REFRESH`
+  FAILED tests/test_plugin_refresh_746.py::test_docs_and_config_defaults - Asse...
+  1 failed in 0.13s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt: jetzt: `phase6_implement`  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe826-47jdiyt7/repo)
+  ersetzt 1x in core/commands/40-tdd-red.md: 'jetzt: `phase6_implement`' -> 'jetzt: `<phase>`'
+  E   AssertionError: assert 'jetzt: `phase6_implement`' in '# Phase 5: TDD RED - Write Failing Tests\n\nHintergrund (Begründungen, Sonderfälle): `docs/befehle/40-tdd-red.md` im ...\n## Common Mistakes\n\nGrüne Tests, alles gemockt, Platzhalter-Artefakte, Sprung zur Implementierung (Hook blockt).\n'
+  FAILED tests/test_skills_sync.py::test_tdd_red_summary_names_the_phase_it_sets
+  1 failed in 0.05s
+ERGEBNIS: ROT (erwartet)
