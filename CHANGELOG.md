@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.5] - 2026-12-08
+
+### Fixed — Übergabe startet nie eine zweite Nachfolgerin (#815)
+
+- `_handoff_same_start` gibt `STARTED=already` ohne herdr-Aufruf zurück, sobald die eigene Pane in `handed_over_panes` steht, unabhängig von Phase und Vermerk `handoff_same`. Bisher verwarf ein Phasenwechsel nach der Übergabe den Vermerk (#700), und ein zweites `handoff --same --start` (auch über `chain`) startete eine weitere Sitzung (Fall `fix-808`: w66 und w67 im Abstand von 17 s). Die gestartete Nachfolgerin (Pane = `handoff_same.to`) darf wie bisher weiter übergeben (#774).
+- Tests: `tests/test_handoff_einmal_815.py`.
+
 ## [4.48.4] - 2026-12-08
 
 ### Fixed — developer-agent fortsetzen statt neu starten (#808)

@@ -7431,12 +7431,18 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
     landet zusaetzlich dauerhaft in `handed_over_panes` (Beleg fuer das Aufraeumen, #716).
     #774: der Vermerk traegt die gestartete Pane als `to`; mit `to` startet nur noch
     die Pane `to` neu, jede andere (Absenderin, dritte, keine) bekommt `already`.
+    #815: steht die eigene Pane in `handed_over_panes`, already ohne Start, egal ob Phase
+    oder Vermerk passen (Ausnahme: Pane ist `to` des Vermerks, die Nachfolgerin, #774).
     """
     from datetime import timezone
     import herdr_bridge
     phase = data.get("current_phase")
     note = data.get("handoff_same")
     pane = _handoff_own_pane()
+    done = data.get("handed_over_panes")
+    if pane and isinstance(done, list) and pane in done and not (
+            isinstance(note, dict) and note.get("to") == pane):
+        return "already", ""
     if isinstance(note, dict) and note.get("phase") == phase and note.get("next") == nxt:
         if note.get("to"):
             # #774: nur die gestartete Nachfolgerin darf erneut uebergeben (#706-2)
