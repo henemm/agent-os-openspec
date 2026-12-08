@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.2] - 2026-12-08
+
+### Fixed — Adversary-Rundenzähler überlebt Übergaben (#794)
+
+- Ursache: Ein BROKEN des Prüf-Agenten landete nie im Workflow-Zustand; erst
+  `qa_gate.py --checklist` schrieb am Ende einen Eintrag in `adversary_results`.
+  `agent_spawn_gate` sah vor dem dritten Prüflauf nur ein BROKEN, und die Eskalation
+  nach dem zweiten BROKEN hing nach Übergaben allein am Gesprächsverlauf (#781: vier
+  Prüfläufe, rund 200k Tokens je Lauf).
+- `/50-implement`: bei BROKEN zuerst `workflow.py set-verdict BROKEN:<Kurzgrund>
+  --source adversary`, dann der Fix (Skill-Generat nachgezogen).
+- `workflow.py`: `next_step()` nennt in `phase6_implement`/`phase6b_adversary` nach dem
+  zweiten BROKEN (letztes Ergebnis BROKEN) den Schritt „PO-Entscheidung nach zweitem
+  BROKEN …“; Endzustand ist „❗ Du“, auch im Auto-Modus. Usage von `set-verdict` nennt
+  `--source validate|adversary`. herdr zeigt dafür kein Freigabe-Wort `approved`.
+- Derselbe Prüflauf zählt nur einmal: `record_verdict` merkt sich je Eintrag die
+  Spawn-Nummer (`spawn`) und hängt ein BROKEN aus `qa_gate --checklist` nicht erneut an,
+  wenn `set-verdict --source adversary` denselben Lauf schon gezählt hat (Gegenprüfung
+  F001); Altbestand ohne `spawn` und dieselbe Quelle zweimal zählen weiter.
+
 ## [4.48.1] - 2026-12-08
 
 ### Changed — Entwickler-Agent ohne volle Testsuite (#804)

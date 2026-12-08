@@ -268,6 +268,8 @@ Fordert der Adversary einen Beweis, beauftragst du den Developer Agent und relay
 
 **Bei BROKEN:** Developer Agent erneut beauftragen (Schritt 3) — nicht selbst fixen!
 
+Vorher `workflow.py set-verdict BROKEN:<Kurzgrund> --source adversary` (#794): Bis dahin schrieb erst `qa_gate.py --checklist` ein Ergebnis in den Zustand; ein BROKEN aus dem Dialog fehlte dort, `agent_spawn_gate` ließ deshalb einen dritten Lauf zu, und die Eskalation hing nach Übergaben nur am Gesprächsverlauf. Mit dem Eintrag nennt der Workflow nach dem zweiten BROKEN selbst die PO-Entscheidung.
+
 #### 8c. Dialog-Protokoll speichern
 
 **Pflicht-Liste zuerst (#259):**
