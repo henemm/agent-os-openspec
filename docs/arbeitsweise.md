@@ -118,9 +118,10 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
 ## Tests lokal
 
 - Im System-Python fehlt `pytest`. Eigenes venv im Sitzungs-Scratchpad anlegen und **immer**
-  `pip install pytest pyyaml` (ohne `pyyaml` brechen mehrere Module schon beim Einsammeln ab), dann
-  `python -m pytest tests/ -q --no-header -rfE --tb=short` mit diesem venv (lange Läufe in eine
-  Datei, in den Kontext nur `tail -n 30`).
+  `pip install pytest pyyaml pytest-xdist` (ohne `pyyaml` brechen mehrere Module schon beim Einsammeln ab), dann
+  `python -m pytest tests/ -n 4 -q --no-header -rfE --tb=short` mit diesem venv (lange Läufe in eine
+  Datei, in den Kontext nur `tail -n 30`). `-n 4` statt `-n auto`: auf geteilten Rechnern belegt `auto`
+  alle Kerne, und Tests mit knappen Zeitgrenzen werden unter dieser Last rot (#605).
 - `scripts/release_check.py` und `scripts/ci_spec_gate.py` mit demselben venv-Python starten, sonst
   meldet `release_check` eine rote Suite, die nur am fehlenden `pytest` liegt.
 

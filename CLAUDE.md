@@ -2,7 +2,7 @@
 
 > **Meta-Projekt**: Dies ist das zentrale Framework-Repository, das abstraktes Projekt- und Workflow-Wissen konsolidiert. Alle Projekte können Improvements hierher zurückführen und von Verbesserungen aus anderen Projekten profitieren.
 
-**Version**: 4.48.5
+**Version**: 4.48.6
 
 ## Rollen und Zusammenarbeit (PO-Vorgabe 2026-11-08, gilt für jede Sitzung, auch Cloud)
 
@@ -18,7 +18,7 @@
 - Recherche und Reproduktion vor jedem Fix; Gate- und Sicherheits-Designfragen entscheidet Claude. Keine manuellen Tests für Henning, alles automatisiert.
 - Henning tippt im Workflow nur Freigabe-Wörter (`approved`, `go`, `override`); jede weitere Frage mit Kontextblock vorab.
 - Ausliefern: PR mit `Closes #<N>`, `gh pr checks <N> --watch`, Squash-Merge. Einzel-Auslieferung: der Fix-/Feature-PR enthält den Versions-Bump selbst (ein Testlauf); nur beim Bündeln mehrerer Issues CHANGELOG unter `[Unreleased]` und Release als eigener PR direkt danach (#640). Ohne Rückfrage und ohne Erinnerung; „erledigt“ erst, wenn die Version veröffentlicht ist (Henning, 2026-11-21; `release.yml` taggt automatisch).
-- Tests lokal nur im venv mit `pytest` und `pyyaml`.
+- Tests lokal nur im venv mit `pytest`, `pyyaml` und `pytest-xdist`, Lauf parallel mit `-n 4` (nicht `-n auto`: belegt auf geteilten Rechnern alle Kerne).
 
 ## Leitlinie: Flow vor Abwehr (PO-Vorgabe 2026-12-05, Epic #734)
 

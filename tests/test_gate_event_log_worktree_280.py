@@ -16,6 +16,8 @@ Blockade laeuft ueber die echte Produktionsfunktion `hook_utils.block()`.
 import contextlib
 import io
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -132,37 +134,45 @@ def test_worktree_blockage_is_still_logged_not_silently_dropped(
     assert json.loads(wt_lines[0])["reason"] == "BLOCKED: AC-3 fail-open probe"
 
 
-def _real_log_candidates() -> list:
-    """Alle echten Logs, in die ein Leck heute oder nach dem Fix fallen koennte:
-    die Wurzel dieses Checkouts und — falls dies ein Worktree ist — der
-    Haupt-Ordner, auf den find_project_root() aufloest."""
-    roots = [REPO_ROOT]
-    main = hook_utils.find_main_repo_from_worktree(REPO_ROOT)
-    if main is not None and Path(main) != REPO_ROOT:
-        roots.append(Path(main))
-    return [r / LOG_REL for r in roots]
+LEAKY_SUITES = ["tests/test_sync_main_169.py", "tests/test_session_singleton_guard.py"]
 
 
-def test_previously_leaky_suites_do_not_touch_the_real_log():
-    """AC-4: die beiden vormals leckenden Testdateien hinterlassen 0 Zeilen im
-    echten Log dieses Repositories."""
-    logs = _real_log_candidates()
-    before = {str(p): len(_lines(p)) for p in logs}
+def _clone_with_worktree_state(dest: Path) -> Path:
+    """Lokaler Klon dieses Repos; Hooks und die geprueften Testdateien kommen
+    im aktuellen Stand des Arbeitsbaums hinein (auch ungesichert)."""
+    _git(["clone", "--local", "--quiet", str(REPO_ROOT), str(dest)], REPO_ROOT)
+    shutil.copytree(REPO_ROOT / "core", dest / "core", dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for rel in [*LEAKY_SUITES, "tests/conftest.py"]:
+        shutil.copy2(REPO_ROOT / rel, dest / rel)
+    return dest
 
+
+def test_previously_leaky_suites_do_not_touch_the_real_log(tmp_path):
+    """AC-4 (#280), abgeschirmt in #605: die beiden vormals leckenden
+    Testdateien laufen in einem lokalen Klon und hinterlassen 0 Zeilen im
+    Gate-Log des Repos, in dem sie laufen. Das echte Log, in das andere
+    Sitzungen schreiben, wird nicht beobachtet."""
+    clone = _clone_with_worktree_state(tmp_path / "klon")
+    log = clone / LOG_REL
+    before = len(_lines(log))
+
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_ROOT")
+           and not k.startswith("OPENSPEC_")}
     proc = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-         "tests/test_sync_main_169.py", "tests/test_session_singleton_guard.py"],
-        cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=600,
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *LEAKY_SUITES],
+        cwd=str(clone), env=env, capture_output=True, text=True, timeout=600,
     )
 
-    after = {str(p): len(_lines(p)) for p in logs}
+    after = len(_lines(log))
     assert proc.returncode == 0, (
         "Die beiden Testdateien muessen selbst gruen laufen:\n"
         + proc.stdout[-3000:] + proc.stderr[-2000:]
     )
     assert after == before, (
-        "Testlauf hat Zeilen an das echte Gate-Event-Log angehaengt "
-        f"(vorher {before}, nachher {after})"
+        "Testlauf hat Zeilen an das Gate-Event-Log des Repos angehaengt, in dem "
+        f"er lief (vorher {before}, nachher {after}):\n" + "\n".join(_lines(log)[before:])
     )
 
 

@@ -1,0 +1,8 @@
+Screenshot skipped: Nur Tests und Doku, keine Oberfläche
+Hinweis: Der Datei-Modus ist veraltet — besser `qa_gate.py --run` (das Gate fuehrt qa_gate.test_command selbst aus, #404).
+Validating test output: docs/artifacts/perf-605-testsuite-tempo/test-run-output.txt
+Checklist: Dialog valid: 6 Punkte bewiesen, 2 Runden, Verdict VERIFIED.
+
+VERIFIED:Tests PASSED: 4874 passed (2 skipped)
+Workflow: perf-605-testsuite-tempo  [file]
+Commit is now allowed.

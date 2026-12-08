@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.6] - 2026-12-08
+
+### Changed — Testsuite schneller: Doppelläufe entfernt, lokal parallel (#605, Epic #734)
+
+- Sechs Tests starteten andere Testdateien als Unterprozess noch einmal („bestehende Tests bleiben grün“, bis 107 s je Test), obwohl diese Dateien im Gesamtlauf ohnehin laufen. Entfernt aus `test_config_edit_schutz_473.py` (2), `test_phase_listener_followlines_311.py`, `test_bash_gate_erkennung_299.py`, `test_allowlist_haertung_437.py` und der #93-Block in `test_release_tested_proof_633.py`. Ersatz: `tests/test_suite_tempo_605.py` prüft in einem `pytest --collect-only`-Lauf, dass jede dieser Zieldateien existiert und eingesammelt wird.
+- `test_gate_event_log_worktree_280.py`: der Leck-Test lässt die beiden früher leckenden Dateien in einem lokalen Klon (`git clone --local`) laufen und prüft dessen Gate-Log. Eine Blockade einer anderen Sitzung im echten Log macht ihn nicht mehr rot; ein echtes Leck weiterhin.
+- Lokaler Lauf: venv mit `pytest pyyaml pytest-xdist`, `-n 4` (`docs/arbeitsweise.md`, `CLAUDE.md`). `-n auto` belegt auf geteilten Rechnern alle Kerne und machte in der Messung Tests mit knappen Zeitgrenzen rot (#816).
+
 ## [4.48.5] - 2026-12-08
 
 ### Fixed — Übergabe startet nie eine zweite Nachfolgerin (#815)

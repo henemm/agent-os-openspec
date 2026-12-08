@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/605-xdist
+plugins: xdist-3.8.0
+collected 1 item
+
+tests/test_gate_event_log_worktree_280.py .                              [100%]
+
+============================== 1 passed in 3.77s ===============================
+Zeilen im echten Log nach Lauf:        3 (vorher        2)

@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/605-xdist
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [144 items]
+
+........................................................................ [ 50%]
+........................................................................ [100%]
+============================= 144 passed in 7.16s ==============================
