@@ -45,25 +45,24 @@ Lies vollstaendig:
 - Kein Refactoring das nicht zum Gruen benoetigt wird
 - Keine premature optimization
 
-### 3. Tests ausfuehren
+### 3. Tests ausfuehren (nur gezielt, #804)
 
-Nach jeder wesentlichen Aenderung:
+Nach jeder wesentlichen Aenderung nur die **gezielten Tests**: die Testdateien der Spec (`test_files`)
+und die Testdateien zu den geaenderten Modulen. Aus `qa_gate.test_command` nur den Runner uebernehmen,
+nicht dessen Pfadargumente (etwa `tests/`) und nicht `-q`/`--no-header`: Argumente sind allein die gezielten
+Testdateien, die Ausgabe braucht Kopf- und Schlusszeile (sonst unter 100 Byte, Auto-GREEN lehnt ab). Beispiel pytest:
 ```bash
-[test_command]
+python3 -m pytest --tb=short <gezielte Testdateien> > docs/artifacts/[workflow]/green-targeted.txt 2>&1
+tail -n 30 docs/artifacts/[workflow]/green-targeted.txt
 ```
+In den Kontext nur `tail -n 30` bzw. die Schlusszeile lesen, nie die ganze Datei (#793).
+Der letzte gruene gezielte Lauf liegt in `docs/artifacts/[workflow]/green-targeted.txt`
+(der Orchestrator registriert ihn als GREEN-Artefakt).
 
-Finaler Lauf durch das QA-Gate (#404) — es fuehrt `qa_gate.test_command` aus `config.yaml` selbst aus,
-schreibt die Ausgabe nach `docs/artifacts/[workflow]/test-run-output.txt` und den Lauf-Stempel
-`qa_run_stamp`, den Commit und Phase 8 bei `qa_gate.require_run: true` verlangen:
-```bash
-# Hook-Pfad (#462): (1) CLAUDE_PLUGIN_ROOT (2) installed_plugins.json (3) .claude/hooks — nie per find suchen
-_H="${CLAUDE_PLUGIN_ROOT:+${CLAUDE_PLUGIN_ROOT}/core/hooks}"
-if [ -z "$_H" ]; then _p="$(python3 -c 'import json,os;d=json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json")));print(next((e["installPath"] for k,v in d.get("plugins",{}).items() if k.startswith("agent-os-openspec@") for e in [next((x for x in v if x.get("scope")=="user"),v[0])]),""))' 2>/dev/null)"; [ -n "$_p" ] && [ -d "$_p/core/hooks" ] && _H="$_p/core/hooks"; fi
-_H="${_H:-.claude/hooks}"
-python3 ${_H}/qa_gate.py --run
-```
-Gibt der Orchestrator den Hook-Pfad mit, gilt dieser.
-Ist kein `qa_gate.test_command` konfiguriert, meldet das Gate das; dann im Report vermerken.
+**Nie die volle Suite** — kein `pytest tests/` (volle Suite) und nie `qa_gate.py --run`: diesen Lauf
+macht der Orchestrator genau einmal in `/50-implement` Step 8d. Nie auf Hintergrundlaeufe warten.
+Begruendung: Mehr als 5 min Warten laesst den Prompt-Cache des Agenten ablaufen, danach wird der
+ganze Verlauf teuer neu geschrieben.
 
 Schlaegt ein Lauf fehl und die Umgebung wirkt kaputt: Abhaengigkeits-Ordner (`node_modules`, `.venv`, `vendor`) **nie loeschen**. Im Worktree sind sie oft ein Symlink auf den GETEILTEN Ordner im Haupt-Repo — das Loeschen trifft alle Worktrees und Sitzungen. Stattdessen in place neu installieren (`npm ci` / `npm install`, `pip install --force-reinstall -r requirements.txt`, `composer install`). `bash_gate.py` blockt das Loeschen (#293).
 
@@ -78,7 +77,8 @@ Schlaegt ein Lauf fehl und die Umgebung wirkt kaputt: Abhaengigkeits-Ordner (`no
 ### Test-Ergebnisse
 - Bestanden: N
 - Fehlgeschlagen: 0
-- Test-Output: docs/artifacts/[workflow]/test-run-output.txt (aus `qa_gate.py --run`)
+- Gezielte Tests: N (Dateien: ...)
+- Test-Output: docs/artifacts/[workflow]/green-targeted.txt
 
 ### Erfuellte Acceptance Criteria
 - AC-1: [bewiesen durch Test X]

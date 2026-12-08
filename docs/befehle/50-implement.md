@@ -60,8 +60,10 @@ Code-Edits gehoeren ausschliesslich dem **Developer Agent**.
 
 ## Step 4: GREEN Artifacts registrieren
 
-Der Developer Agent hat den Test-Output bereits gespeichert.
-Orchestrator registriert das Artifact im Workflow-State.
+Der Developer Agent hat nur die gezielten Tests laufen lassen und deren Output unter
+`docs/artifacts/<workflow-name>/green-targeted.txt` gespeichert; die volle Suite (`qa_gate.py --run`)
+startet er nie, sie laeuft genau einmal durch den Orchestrator in Step 8d (#804).
+Orchestrator registriert `green-targeted.txt` als GREEN-Artifact im Workflow-State.
 
 ## Step 6: User-Freigabe der GREEN-Ergebnisse
 

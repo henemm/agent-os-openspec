@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/804-implement-tokens
+collected 169 items
+
+tests/test_developer_agent_targeted_804.py ...........                   [  6%]
+tests/test_commands_slim_674.py .....                                    [  9%]
+tests/test_commands_slim_740.py ......                                   [ 13%]
+tests/test_qa_run_require_404.py .....................                   [ 25%]
+tests/test_auto_green_471.py .............................               [ 42%]
+tests/test_pytest_knapp_793.py .....                                     [ 45%]
+tests/test_skills_sync.py .................................              [ 65%]
+tests/test_cloud_agents_577.py .................                         [ 75%]
+tests/test_readme_version_195.py ............                            [ 82%]
+tests/test_release_check_93.py .........................                 [ 97%]
+tests/test_claude_md_slim_580.py .....                                   [100%]
+
+============================= 169 passed in 16.05s =============================
