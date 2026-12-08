@@ -31,6 +31,7 @@ import pytest
 
 TESTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TESTS_DIR.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 for _p in (str(HOOKS_DIR), str(TESTS_DIR)):
     if _p not in sys.path:
@@ -416,17 +417,5 @@ def test_f003_import_fallback_erfolgsmeldung_nur_bei_erfolg(tmp_path, fall):
 # --------------------------------------------------------------------- #
 
 def test_changelog_nennt_425_und_qa_gate_ausnahme():
-    # Release-stabil: Eintrag über den Marker finden, nicht über [Unreleased]
-    # (wie tests/test_always_allowed_worktree_409.py).
-    lines = (REPO_ROOT / "CHANGELOG.md").read_text().splitlines()
-    start = next((i for i, l in enumerate(lines) if l.startswith("- **#425")), None)
-    assert start is not None, "Kein Eintrag zu #425 im CHANGELOG"
-    entry = [lines[start]]
-    for line in lines[start + 1:]:
-        if line.startswith("- ") or line.startswith("#"):
-            break
-        entry.append(line)
-    block = "\n".join(entry)
-    fehler = [f"CHANGELOG-Eintrag #425 nennt {muss!r} nicht"
-              for muss in ("#425", "qa_gate") if muss not in block]
-    assert not fehler, fehler
+    # #817: ohne Zeilenanfang `- **#425`; tragend bleibt die qa_gate-Ausnahme.
+    assert_changelog_mentions(425, "qa_gate")

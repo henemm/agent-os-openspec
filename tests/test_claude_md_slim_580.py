@@ -55,6 +55,7 @@ def test_architektur_has_moved_sections():
     assert not missing, f"docs/architektur.md ohne Abschnitte: {missing}"
 
 
+# Wortlaut bewusst festgeschrieben (#817): PO verlangt den Abschnitt Rollen und Zusammenarbeit wortgleich in jedem Repo
 def test_claude_md_keeps_core_rules():
     text = CLAUDE_MD.read_text(encoding="utf-8")
     heads = _headings(text)

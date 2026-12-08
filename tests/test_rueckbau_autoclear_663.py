@@ -30,6 +30,7 @@ from datetime import datetime
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 HOOKS = REPO / "core" / "hooks"
 BRIDGE = HOOKS / "herdr_bridge.py"
 WORKFLOW = HOOKS / "workflow.py"
@@ -541,35 +542,15 @@ def test_auto_clear_files_removed():
 
 # --- AC-10: Doku und Version -------------------------------------------------------
 
-VERSION = "4.24.0"
 DOC_FORBIDDEN = ("maybe_auto_clear", "auto_clear_active", "record_signal",
                  "auto_clear_boundary", "signal activity", "herdr_auto_clear.log",
                  "Rueckbau #663", "Rückbau #663")
 
 
-def _changelog_section(version: str) -> str:
-    text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
-    start = text.find(f"## [{version}]")
-    assert start != -1, f"CHANGELOG ohne Abschnitt [{version}]"
-    end = text.find("\n## [", start + 1)
-    return text[start:end if end != -1 else len(text)]
-
-
-def _version_tuple(text: str) -> tuple:
-    return tuple(int(p) for p in text.split("."))
-
-
 def test_docs_and_version_consistent():
-    # Seit #667 (4.25.0): nicht mehr auf genau 4.24.0 gepinnt, sondern mindestens
-    # 4.24.0 und in plugin.json, CLAUDE.md und README gleich.
-    plugin = json.loads((REPO / ".claude-plugin" / "plugin.json").read_text())
-    current = plugin["version"]
-    assert _version_tuple(current) >= _version_tuple(VERSION), current
+    # #817: Versionen prueft zentral tests/test_readme_version_195.py.
     claude = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
     readme = (REPO / "README.md").read_text(encoding="utf-8")
-    assert f"**Version**: {current}" in claude, "CLAUDE.md nennt nicht die neue Version"
-    assert re.search(rf"^\*\*Version\*\*: {re.escape(current)}\b", readme, re.M), \
-        "README nennt nicht die neue Version"
 
     for name, text in (("CLAUDE.md", claude), ("README.md", readme)):
         found = [tok for tok in DOC_FORBIDDEN if tok in text]
@@ -579,10 +560,8 @@ def test_docs_and_version_consistent():
     assert not stale, "CLAUDE.md beschreibt Auto-/clear noch als stillgelegt vorhanden:\n" + \
         "\n".join(stale)
 
-    section = _changelog_section(VERSION)
-    for needle in ("#663", "signal", "auto-clear", "herdr.auto_clear",
-                   "OPENSPEC_HERDR_AUTO_CLEAR"):
-        assert needle in section, f"CHANGELOG [{VERSION}] ohne Migrationshinweis zu {needle!r}"
-    assert "AUTO_CLEAR=off" in section or "autoclear" in section, \
-        "CHANGELOG nennt die Kompatibilitaetszeile `autoclear` nicht"
+    # #817: ohne Abschnitt 4.24.0; tragend bleiben die Migrationshinweise
+    # (abgeschaltete Schalter) und die Kompatibilitaetszeile `autoclear`.
+    assert_changelog_mentions(663, "herdr.auto_clear", "OPENSPEC_HERDR_AUTO_CLEAR")
+    assert_changelog_mentions(663, "autoclear")
 

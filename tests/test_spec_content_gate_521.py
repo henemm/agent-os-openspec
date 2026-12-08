@@ -32,7 +32,7 @@ SCRIPTS_DIR = REPO_ROOT / "scripts"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
 LISTENER_PY = HOOKS_DIR / "phase_listener.py"
 CI_GATE_PY = SCRIPTS_DIR / "ci_spec_gate.py"
-CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
 WF = "fix-521-demo"
 REL_SPEC = "docs/specs/demo.md"
@@ -544,8 +544,5 @@ class TestSingleList:
 # --- AC-13: CHANGELOG --------------------------------------------------------
 
 def test_changelog_mentions_521():
-    """AC-13 (release-fest): CHANGELOG.md nennt #521 ab der Zeile `## [Unreleased]`,
-    also unter [Unreleased] oder in irgendeinem Versionsabschnitt danach."""
-    text = CHANGELOG.read_text()
-    start = text.index("## [Unreleased]")
-    assert "#521" in text[start:], "Kein #521-Eintrag ab [Unreleased] im CHANGELOG"
+    """AC-13: CHANGELOG.md nennt #521 (release-fest, ohne Anker; #817)."""
+    assert_changelog_mentions(521)

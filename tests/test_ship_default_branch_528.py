@@ -25,7 +25,7 @@ from test_auto_ship_525 import OFF_MARKER, _on_windows  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SYNC = REPO_ROOT / "scripts" / "sync_skills.py"
-CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 COMMAND = REPO_ROOT / "core" / "commands" / "60-validate.md"
 SKILL = REPO_ROOT / "skills" / "60-validate" / "SKILL.md"
 # #740 Regel (b): der Abschnitt ist wörtlich nach docs/befehle/60-validate.md umgezogen;
@@ -294,6 +294,7 @@ class TestDefaultBranchPath:
                       for label, pat in need.items() if not re.search(pat, item)]
         _fail("AC-4", wrong)
 
+    # Wortlaut bewusst festgeschrieben (#817): PO-Vorgabe kein Git-Auftrag an Henning, Text kommt woertlich beim PO an
     def test_no_git_task_for_po_and_hint_only_for_off(self):
         """AC-5: on-Abschlussmeldung ohne Git-Schritt (auch nicht für den neuen Branch);
         „nur committet und der PO … darauf hingewiesen“ gilt ausdrücklich nur für off."""
@@ -386,7 +387,5 @@ def test_skills_in_sync():
 # --- AC-10: CHANGELOG -------------------------------------------------------------
 
 def test_changelog_mentions_528():
-    """AC-10 (release-fest): CHANGELOG.md nennt #528 ab der Zeile `## [Unreleased]`."""
-    text = CHANGELOG.read_text(encoding="utf-8")
-    start = text.index("## [Unreleased]")
-    assert "#528" in text[start:], "Kein #528-Eintrag ab [Unreleased] im CHANGELOG"
+    """AC-10: CHANGELOG.md nennt #528 (release-fest, ohne Anker; #817)."""
+    assert_changelog_mentions(528)

@@ -669,19 +669,11 @@ def test_command_texts_say_workspace_and_skills_in_sync():
 
 # --- AC-16 ------------------------------------------------------------------
 
-def test_version_4_35_0_consistent():
-    """AC-16: plugin.json, CLAUDE.md-Versionszeile und CHANGELOG auf 4.35.0; config.yaml
-    unverändert."""
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    # Seit 4.36.0 (#746) nicht mehr festgenagelt: spätere Versionen erlaubt; die
-    # config.yaml-Prüfung galt nur für die Auslieferung von #743 (#746 ergänzt dort
-    # bewusst den Abschnitt `plugin_refresh`).
-    as_tuple = lambda v: tuple(int(x) for x in v.split("."))  # noqa: E731
-    assert as_tuple(plugin.get("version", "0")) >= (4, 35, 0), plugin.get("version")
-    claude_md = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert f"**Version**: {plugin['version']}" in claude_md, "CLAUDE.md-Versionszeile"
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert "## [4.35.0]" in changelog, "CHANGELOG-Eintrag 4.35.0 fehlt"
+def test_changelog_mentions_743():
+    """AC-16: CHANGELOG nennt #743 (#817: ohne Versionsabschnitt; Versionen prueft
+    zentral tests/test_readme_version_195.py)."""
+    from _changelog import assert_changelog_mentions  # #817: lokal, Datei sonst unberuehrt
+    assert_changelog_mentions(743)
 
 
 # --- AC-17 ------------------------------------------------------------------

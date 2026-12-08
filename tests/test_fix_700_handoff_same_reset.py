@@ -13,7 +13,6 @@ als Subprozess aus einer Hook-Kopie im tmp-Projekt (cwd = tmp-Projekt).
 """
 
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -24,6 +23,7 @@ from test_handoff_tab_694 import _fake  # noqa: E402
 from test_feat_696_handoff_same import (  # noqa: E402
     NEXT, STATE_RED_DONE, _full_env, _same, _set_state, _state, _state_file, _wf_project,
 )
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
 NEXT_PHASE6 = "/50-implement #547"
 AT = "2026-11-26T09:00:00Z"
@@ -154,15 +154,6 @@ def test_approval_transition_and_complete_remove_note(tmp_path):
 # --- AC-5 -------------------------------------------------------------------
 
 def test_changelog_and_version_consistent():
-    """AC-5: CHANGELOG 4.28.1 mit #700; plugin.json und CLAUDE.md nennen 4.28.1."""
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    m = re.search(r"^## \[4\.28\.1\][^\n]*\n(.*?)(?=^## \[)", changelog, re.M | re.S)
-    assert m, "CHANGELOG ohne Abschnitt 4.28.1"
-    assert "#700" in m.group(1), m.group(1)
-
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    # Seit 4.29.0 (#707) nicht mehr auf 4.28.1 festgenagelt: Versionen stimmen ueberein.
-    version = plugin.get("version")
-    assert version and tuple(map(int, version.split("."))) >= (4, 28, 1), version
-    claude_md = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "**Version**: " + version in claude_md, "CLAUDE.md-Versionszeile weicht von plugin.json ab"
+    """AC-5: CHANGELOG nennt #700 (#817: Versionen prueft zentral
+    tests/test_readme_version_195.py)."""
+    assert_changelog_mentions(700)

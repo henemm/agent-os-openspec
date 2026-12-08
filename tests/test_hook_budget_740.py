@@ -35,7 +35,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -43,6 +42,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 HOOKS = REPO_ROOT / "core" / "hooks"
 LISTENER = HOOKS / "phase_listener.py"
 BANNER = HOOKS / "session_banner.py"
@@ -148,12 +148,6 @@ def _hook_report():
     return hook_report
 
 
-def _changelog_section(version: str) -> str:
-    text = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    m = re.search(rf"^## \[{re.escape(version)}\].*?(?=^## \[|\Z)", text, re.M | re.S)
-    return m.group(0) if m else ""
-
-
 # --- AC-6 -------------------------------------------------------------------
 
 def test_prompt_budgets(tmp_path):
@@ -185,11 +179,11 @@ def test_prompt_budgets(tmp_path):
 # --- AC-7 -------------------------------------------------------------------
 
 def test_before_value_documented_and_report_formats():
-    """AC-7: Vorher-Wert 795 im CHANGELOG 4.38.0, hook_report.py liefert Tabelle und JSON."""
-    section = _changelog_section("4.38.0")
-    assert section, "CHANGELOG.md: Abschnitt [4.38.0] fehlt"
-    assert str(BEFORE_CHARS) in section, \
-        f"CHANGELOG 4.38.0 nennt den Vorher-Wert {BEFORE_CHARS} Zeichen je Prompt nicht"
+    """AC-7: CHANGELOG nennt #740, hook_report.py liefert Tabelle und JSON.
+
+    #817: ohne Abschnitt 4.38.0; der Vorher-Wert stand in einem eigenen Listenpunkt
+    unter der #740-Ueberschrift, nicht im Eintrag mit der Nummer (Prosa, entfaellt)."""
+    assert_changelog_mentions(740)
 
     report = _hook_report()
     table = subprocess.run([sys.executable, str(HOOK_REPORT)], capture_output=True,

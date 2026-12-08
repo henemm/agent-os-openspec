@@ -32,6 +32,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 CI_GATE = REPO_ROOT / "scripts" / "ci_adversary_gate.py"
 
@@ -961,7 +962,7 @@ def test_fruehere_uebergaenge_unberuehrt(tmp_path):
 
 def test_doku_changelog_und_version_444():
     """AC-28. arbeitsweise.md beschreibt CI-Nachweis mit (Draft-)PR, nachgelagerte ACs
-    und `nachweis`; CHANGELOG nennt #444; plugin.json steht auf 4.33.0."""
+    und `nachweis`; CHANGELOG nennt #444 (Version zentral, #817)."""
     doc = (REPO_ROOT / "docs" / "arbeitsweise.md").read_text()
     low = doc.lower()
     assert "nachgelagert" in low, "arbeitsweise.md: nachgelagerte ACs fehlen"
@@ -969,13 +970,7 @@ def test_doku_changelog_und_version_444():
     assert "draft" in low and "pr" in low, "Hinweis auf (Draft-)PR für den CI-Nachweis fehlt"
     assert "ci-nachweis" in low or "ci nachweis" in low, "Abschnitt CI-Nachweis fehlt"
 
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
-    assert "#444" in changelog, "CHANGELOG nennt #444 nicht"
-
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    # Seit 4.33.1 (#712) nicht mehr festgenagelt: spaetere Versionen erlaubt.
-    as_tuple = lambda v: tuple(int(x) for x in v.split("."))  # noqa: E731
-    assert as_tuple(plugin.get("version")) >= (4, 33, 0), plugin.get("version")
+    assert_changelog_mentions(444)
 
 
 # ============================================================================

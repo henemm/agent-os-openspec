@@ -33,6 +33,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 SCRIPTS = REPO_ROOT / "scripts"
 AGENTS_SRC = REPO_ROOT / "core" / "agents"
 COMMANDS = REPO_ROOT / "core" / "commands"
@@ -710,6 +711,7 @@ def _calls(text: str) -> list:
     return out
 
 
+# Wortlaut bewusst festgeschrieben (#817): Werkzeug-Syntax der Agent-Aufrufe wird vom Code gelesen
 def test_commands_name_agents_in_tool_syntax_without_model():
     agent_names = set(_agent_models())
     problems = []
@@ -818,10 +820,7 @@ def test_skills_in_sync_and_template_documents_rule():
 
 # ------------------------------------------------------------------ AC-14
 def test_changelog_and_claude_md_document_feature():
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    # Ab [Unreleased] abwaerts: nach einem Release steht der Eintrag im Versionsabschnitt.
-    start = changelog.index("## [Unreleased]")
-    assert "#577" in changelog[start:], "CHANGELOG ohne #577-Eintrag"
+    assert_changelog_mentions(577)
 
     # #580: Nachschlagewissen steht in docs/architektur.md, beide zusammen lesen.
     claude_md = ((REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8") + "\n"

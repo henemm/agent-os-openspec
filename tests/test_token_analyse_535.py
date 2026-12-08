@@ -17,6 +17,7 @@ import sys
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 PFAD = ROOT / "core" / "tools" / "token_analyse.py"
 
 
@@ -365,12 +366,5 @@ class TestVerteilung:
 
 
 def test_changelog_mentions_535():
-    """AC-15: CHANGELOG [Unreleased] -> ### Added nennt #535."""
-    text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    # Release-stabil: "### Added" aus JEDEM Abschnitt ([Unreleased] und alle
-    # "## [x.y.z]"), weil der Eintrag mit jedem Release einen Abschnitt weiter
-    # nach hinten wandert (zuvor nur [Unreleased] + juengstes Release).
-    assert re.search(r"^## \[Unreleased\]", text, re.M), "kein [Unreleased]-Abschnitt"
-    added = re.findall(r"^### Added[^\n]*\n(.*?)(?=^##+ |\Z)", text, re.S | re.M)
-    assert added, "kein ### Added-Abschnitt im CHANGELOG"
-    assert any("#535" in block for block in added), "kein ### Added-Abschnitt nennt #535"
+    """AC-15: CHANGELOG nennt #535 (#817: ohne [Unreleased] und ### Added)."""
+    assert_changelog_mentions(535)

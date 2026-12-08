@@ -107,6 +107,7 @@ def test_parser_findet_ausgabebloecke():
         assert output_blocks(text), f"{name}.md: kein Ausgabeblock erkannt"
 
 
+# Wortlaut bewusst festgeschrieben (#817): Ausgabebloecke kommen woertlich beim PO an (kein Git-Vokabular, #597)
 def test_ausgabebloecke_und_fragen_ohne_git_woerter():
     """AC-1: kein Ausgabeblock und keine zitierte Frage enthält ein Git-Wort.
 

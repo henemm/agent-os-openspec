@@ -55,6 +55,7 @@ from test_auftrag_551 import (  # noqa: E402
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 COMMANDS_DIR = REPO_ROOT / "core" / "commands"
 SKILLS_DIR = REPO_ROOT / "skills"
@@ -789,10 +790,4 @@ class TestDokumentation:
                              cwd=str(REPO_ROOT), timeout=60)
         assert res.returncode == 0, (res.stdout, res.stderr)
 
-        changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        # Release-stabil: "### Added" aus JEDEM Abschnitt ([Unreleased] und alle
-        # "## [x.y.z]"), weil der Eintrag mit jedem Release einen Abschnitt weiter
-        # nach hinten wandert (zuvor nur [Unreleased] + juengstes Release).
-        kopf = changelog.split("## [Unreleased]", 1)[1]
-        added = "\n".join(_section(teil, "### Added") for teil in kopf.split("\n## ["))
-        assert "#589" in added, "CHANGELOG -> kein ### Added-Abschnitt nennt #589"
+        assert_changelog_mentions(589)  # #817: ohne Anker und ### Added

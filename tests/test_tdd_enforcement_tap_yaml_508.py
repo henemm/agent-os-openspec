@@ -12,13 +12,12 @@ Stilvorlage: tests/test_tdd_enforcement_embedded_content_262.py
 (direkter Aufruf von tdd_enforcement, echte Dateien in tmp_path, kein Mock).
 """
 
-import re
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
-CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 sys.path.insert(0, str(HOOKS_DIR))
 
 import tdd_enforcement  # noqa: E402
@@ -259,8 +258,5 @@ class TestUnchangedBehaviour:
 
 
 def test_changelog_mentions_508():
-    """AC-10 (release-fest): CHANGELOG.md nennt #508 ab der Zeile `## [Unreleased]`,
-    also unter [Unreleased] oder in irgendeinem Versionsabschnitt danach."""
-    text = CHANGELOG.read_text()
-    start = text.index("## [Unreleased]")
-    assert "#508" in text[start:], "Kein #508-Eintrag ab [Unreleased] im CHANGELOG"
+    """AC-10: CHANGELOG.md nennt #508 (release-fest, ohne Anker; #817)."""
+    assert_changelog_mentions(508)

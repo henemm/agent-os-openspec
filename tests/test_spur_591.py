@@ -51,6 +51,7 @@ from test_naechster_vorschlag_589 import (  # noqa: E402
     DONE, EXPECT, HOOKS_DIR, MS3, MS_EARLY, MS_LATE, REPO_ROOT, SKILLS_DIR, COMMANDS_DIR,
     _base_raw, _calls, _case, _iss, _ns, _plan_tail, _raw, _section, _suggest_line, _world,
 )
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
 SPUR_N = 650
 OTHER_N = 670
@@ -672,22 +673,10 @@ class TestDokumentation:
         assert res.returncode == 0, (res.stdout, res.stderr)
 
     def test_changelog_nennt_591(self):
-        changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        # Release-stabil: "### Added" aus JEDEM Abschnitt ([Unreleased] und alle
-        # "## [x.y.z]"), weil der Eintrag mit jedem Release einen Abschnitt weiter
-        # nach hinten wandert (zuvor nur [Unreleased] + juengstes Release).
-        kopf = changelog.split("## [Unreleased]", 1)[1]
-        added = "\n".join(_section(teil, "### Added") for teil in kopf.split("\n## ["))
-        # Eigener Eintrag (fette Ueberschrift mit #591); der #589-Eintrag erwaehnt
-        # #591 schon als Ausblick und zaehlt nicht.
-        own = [ln for ln in added.splitlines()
-               if re.match(r"^- \*\*[^*]*#591[^*]*\*\*", ln)]
-        assert own, "CHANGELOG -> kein ### Added-Abschnitt hat einen Eintrag zu #591"
-        assert any("Spur" in ln for ln in own), own
-        first = re.search(r"^## \[(\d+\.\d+\.\d+)\]", changelog, re.MULTILINE)
-        plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-        assert first and first.group(1) == plugin["version"], \
-            "neue Versionsnummer im CHANGELOG ohne Release"
+        # #817: ohne [Unreleased]-Anker, ### Added und Zeilenanfang; tragend bleibt
+        # die Spur. Oberster Abschnitt == plugin.json prueft zentral
+        # tests/test_readme_version_195.py.
+        assert_changelog_mentions(591, "spur")
 
 
 # --- AC-14 --------------------------------------------------------------------------------

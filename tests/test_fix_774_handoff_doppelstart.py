@@ -35,6 +35,7 @@ from test_feat_696_handoff_same import (  # noqa: E402
     _set_state, _state, _state_file, _wf_project, _write_usage,
 )
 from test_handoff_667 import COMMANDS_DIR, REPO_ROOT, SKILLS_DIR, WF  # noqa: E402
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
 OLD = "w3Z"        # Vorgaengerin (hat uebergeben)
 SUCC = "w41"       # gestartete Nachfolgerin
@@ -324,7 +325,6 @@ def test_broken_state_fails_open(tmp_path):
 
 PHASE_END_FILES = ["10-context.md", "20-analyse.md", "30-write-spec.md", "40-tdd-red.md",
                    "50-implement.md"]
-VERSION = "4.44.1"
 
 
 def test_docs_skills_and_version_consistent():
@@ -346,13 +346,5 @@ def test_docs_skills_and_version_consistent():
                          timeout=60)
     assert res.returncode == 0, ("skills/ nicht synchron", res.stdout, res.stderr)
 
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    # Seit 4.45.0 (#782) nicht mehr auf 4.44.1 festgenagelt: Versionen stimmen ueberein.
-    version = plugin.get("version")
-    assert tuple(map(int, version.split("."))) >= (4, 44, 1), version
-    claude_md = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert f"**Version**: {version}" in claude_md, "CLAUDE.md-Versionszeile"
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    m = re.search(r"^## \[4\.44\.1\][^\n]*\n(.*?)(?=^## \[)", changelog, re.S | re.M)
-    assert m, "CHANGELOG-Eintrag 4.44.1 fehlt"
-    assert "#774" in m.group(1), "CHANGELOG 4.44.1 ohne Verweis auf #774"
+    # #817: Versionen prueft zentral tests/test_readme_version_195.py.
+    assert_changelog_mentions(774)

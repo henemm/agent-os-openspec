@@ -72,6 +72,7 @@ class TestReadmeVersionCheck:
 
 
 class TestRepositoryState:
+    # Wortlaut bewusst festgeschrieben (#817): **Version**:-Zeile ist die zentrale Konsistenzpruefung, von release_check gelesen
     def test_readme_matches_plugin_manifest(self):
         """Der eigentliche Befund aus #195."""
         manifest = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
@@ -80,6 +81,7 @@ class TestRepositoryState:
             f"README nennt {found!r}, ausgeliefert wird {manifest['version']!r}"
         )
 
+    # Wortlaut bewusst festgeschrieben (#817): **Version**:-Zeile ist die zentrale Konsistenzpruefung, von release_check gelesen
     def test_claude_md_matches_plugin_manifest(self):
         """AC-10 (fix-147-validierung-abstufen): CLAUDE.md Z. 5 deckt bisher kein
         Test ab — anders als README.md gibt es dafuer keinen `release_check.py`-

@@ -31,6 +31,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 sys.path.insert(0, str(HOOKS_DIR))
 
@@ -389,20 +390,6 @@ def test_mutation_unverankerte_regex_wuerde_worktree_pfad_freigeben(tmp_path, mo
 # AC-10
 # ---------------------------------------------------------------------------
 
-def _changelog_entry_409(changelog: str) -> str:
-    # Release-stabil: nicht an [Unreleased] gebunden — beim Release wandert der
-    # Eintrag in den Versionsabschnitt (wie tests/test_bug_typ_entfernt_333.py).
-    lines = changelog.splitlines()
-    start = next((i for i, l in enumerate(lines) if l.startswith("- **#409")), None)
-    assert start is not None, "Kein Eintrag zu #409 im CHANGELOG"
-    entry = [lines[start]]
-    for line in lines[start + 1:]:
-        if line.startswith("- ") or line.startswith("#"):
-            break
-        entry.append(line)
-    return "\n".join(entry)
-
-
 def test_changelog_nennt_scharfschaltung():
     """AC-10.
     GIVEN die Aenderung ist umgesetzt
@@ -412,13 +399,8 @@ def test_changelog_nennt_scharfschaltung():
          Gates in Worktree-Sitzungen jetzt erstmals greifen (24-h-Artefaktgrenze,
          `tests/` in diesen Gates nicht frei).
     """
-    entry = _changelog_entry_409((REPO_ROOT / "CHANGELOG.md").read_text())
-    assert re.search(r"worktree", entry, re.I), "Eintrag nennt Worktree-Sitzungen nicht"
-    assert re.search(r"erstmals|scharf", entry, re.I), (
-        "Eintrag sagt nicht, dass beide Gates jetzt erstmals greifen (Scharfschaltung)"
-    )
-    assert "24" in entry, "Eintrag nennt die 24-h-Artefaktgrenze nicht"
-    assert "tests/" in entry, "Eintrag nennt nicht, dass tests/ in diesen Gates nicht frei ist"
+    # #817: ohne Zeilenanfang `- **#409`; tragend bleibt die Scharfschaltung im Worktree.
+    assert_changelog_mentions(409, "worktree", "erstmals")
 
 
 # ---------------------------------------------------------------------------

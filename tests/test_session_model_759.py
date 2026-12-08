@@ -19,6 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import REPO_ROOT, _calls, _handoff, _kv, _of, _parse, _project  # noqa: E402
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 from test_handoff_workspace_743 import _fake, _start_env  # noqa: E402
 from test_feat_696_handoff_same import _full_env, _same, _set_state, _wf_project  # noqa: E402
 
@@ -250,10 +251,6 @@ def test_without_herdr_cloud_inline_unchanged(tmp_path):
 
 # --- AC-11 ------------------------------------------------------------------
 
-def test_version_4_39_0_consistent():
-    # Ab 4.40.0 konsistent (spätere Versionen dürfen folgen, #741)
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    ver = plugin["version"]
-    assert tuple(int(x) for x in ver.split(".")) >= (4, 40, 0)
-    assert f"**Version**: {ver}" in (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "## [4.40.0]" in (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+def test_changelog_mentions_759():
+    # #817: Versionen prueft zentral tests/test_readme_version_195.py.
+    assert_changelog_mentions(759)

@@ -32,6 +32,7 @@ from test_handoff_667 import (  # noqa: E402
     _queue_add_tokens,
 )
 from test_handoff_tab_694 import ENV_KEY, WS, _briefs, _fake, _opt  # noqa: E402
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
 BUDGET = "context_budget:\n  enabled: true\n  clear_threshold_tokens: 100000\n"
 BUDGET_OFF = "context_budget:\n  enabled: false\n  clear_threshold_tokens: 100000\n"
@@ -571,7 +572,7 @@ def test_phase_commands_describe_handoff_and_skills_in_sync():
 
 def test_docs_changelog_and_version_consistent():
     """AC-16: 80-workflow-Doku beschreibt `handoff --same [--start]` mit HANDOFF/NEXT/STARTED;
-    CHANGELOG 4.28.0 mit #696; Versionen in plugin.json, CLAUDE.md, README stimmen ueberein."""
+    CHANGELOG nennt #696 (#817: Versionen prueft zentral tests/test_readme_version_195.py)."""
     for path in (COMMANDS_DIR / "80-workflow.md", REPO_ROOT / "docs" / "befehle" / "80-workflow.md"):
         text = path.read_text(encoding="utf-8")
         assert "handoff --same" in text, str(path)
@@ -580,15 +581,4 @@ def test_docs_changelog_and_version_consistent():
         for key in ("HANDOFF", "NEXT", "STARTED"):
             assert key in block, (str(path), key, block)
 
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    m = re.search(r"^## \[4\.28\.0\][^\n]*\n(.*?)(?=^## \[)", changelog, re.M | re.S)
-    assert m, "CHANGELOG ohne Abschnitt 4.28.0"
-    assert "#696" in m.group(1), m.group(1)
-
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    # Seit 4.28.1 (#700) nicht mehr auf 4.28.0 festgenagelt: Versionen stimmen ueberein.
-    version = plugin.get("version")
-    assert version and tuple(map(int, version.split("."))) >= (4, 28, 0), version
-    for name in ("CLAUDE.md", "README.md"):
-        text = (REPO_ROOT / name).read_text(encoding="utf-8")
-        assert re.search(r"\*\*Version\*\*: " + re.escape(version) + r"\b", text), name
+    assert_changelog_mentions(696)

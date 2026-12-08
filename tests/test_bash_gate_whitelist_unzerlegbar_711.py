@@ -15,13 +15,13 @@ Der Zustandspfad wird zur Laufzeit zusammengesetzt.
 
 import json
 import os
-import re
 import shlex
 import subprocess
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 BASH_GATE = HOOKS_DIR / "bash_gate.py"
 sys.path.insert(0, str(HOOKS_DIR))
@@ -204,12 +204,6 @@ def test_gegenprobe_alter_rueckfall_macht_tests_rot(monkeypatch):
 # --------------------------------------------------------------------- #
 
 def test_changelog_and_version_consistent():
-    """AC-8: 4.29.1 in plugin.json, CLAUDE.md und CHANGELOG (mit #711)."""
-    plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())
-    # Seit 4.30.0 (#325) nicht mehr auf 4.29.1 festgenagelt: Versionen stimmen ueberein.
-    version = plugin.get("version")
-    assert version and tuple(map(int, version.split("."))) >= (4, 29, 1), version
-    assert "**Version**: " + version in (REPO_ROOT / "CLAUDE.md").read_text()
-    changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
-    m = re.search(r"## \[4\.29\.1\][^\n]*\n(.*?)(?=\n## \[)", changelog, re.S)
-    assert m and "#711" in m.group(1)
+    """AC-8: CHANGELOG nennt #711 (#817: Versionsgleichheit prueft zentral
+    tests/test_readme_version_195.py)."""
+    assert_changelog_mentions(711)
