@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.30] - 2026-12-09
+
+### Fixed — Staging-Schalter des Secrets-Schutzes wirkt in Worktree-Sitzungen (#864)
+
+- `secrets_guard.py` und `bash_gate.py` erkennen den Marker `.claude/staging` jetzt auch im Arbeitsbaum der Sitzung (Worktree aus dem CWD bzw. dem Payload-Feld `cwd`, oder `CLAUDE_PROJECT_DIR`, wenn das ein Worktree ist), nicht mehr nur im Haupt-Ordner, den die Worktree-Pflicht für Schreibzugriffe sperrt. Gemeinsame Funktion `hook_utils.secrets_staging_active()`; `bash_gate` wertet damit auch `OPENSPEC_ENV` aus.
+- `secrets_guard` übernimmt das Payload-Feld `cwd` (`adopt_payload_cwd`, wie `bash_gate` seit #384).
+- Sperrmeldungen nennen nur noch wirksame Wege: `touch .claude/staging` im Arbeitsordner der Sitzung; `OPENSPEC_ENV=staging` wirkt nur, wenn es vor dem Sitzungsstart gesetzt war (ein `export` im Bash-Tool erreicht die Hooks nie).
+- `.claude/staging` steht in `.gitignore` und in den `setup.py`-Laufzeiteinträgen, damit ein Marker im Worktree nicht versehentlich versioniert wird. `always_blocked` (Schlüssel, Zugangsdateien) bleibt immer gesperrt.
+
 ## [4.48.29] - 2026-12-09
 
 ### Fixed — `ship.py` liefert bei verspätet anlaufender CI nicht mehr ungeprüft aus (#791, Epic #734)
