@@ -1,0 +1,42 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+__________________ test_ac1_lauf_vorhanden_wartet_bis_timeout __________________
+tests/test_ship_ci_none_791.py:65: in test_ac1_lauf_vorhanden_wartet_bis_timeout
+    assert state == "timeout"
+E   AssertionError: assert 'none' == 'timeout'
+E     
+E     - timeout
+E     + none
+_________________________ test_ac2_kein_lauf_ist_none __________________________
+tests/test_ship_ci_none_791.py:72: in test_ac2_kein_lauf_ist_none
+    assert any(c[:2] == ("run", "list") and "feat-x" in c for c in gh.calls)
+E   assert False
+E    +  where False = any(<generator object test_ac2_kein_lauf_ist_none.<locals>.<genexpr> at 0x775227cac040>)
+______________ test_ac3_fehlschlag_der_abfrage_ist_nicht_none[1-] ______________
+tests/test_ship_ci_none_791.py:79: in test_ac3_fehlschlag_der_abfrage_ist_nicht_none
+    assert state == "timeout"
+E   AssertionError: assert 'none' == 'timeout'
+E     
+E     - timeout
+E     + none
+_________ test_ac3_fehlschlag_der_abfrage_ist_nicht_none[0-kein json] __________
+tests/test_ship_ci_none_791.py:79: in test_ac3_fehlschlag_der_abfrage_ist_nicht_none
+    assert state == "timeout"
+E   AssertionError: assert 'none' == 'timeout'
+E     
+E     - timeout
+E     + none
+_____________ test_ac4_lauf_registriert_sich_waehrend_des_wartens ______________
+tests/test_ship_ci_none_791.py:86: in test_ac4_lauf_registriert_sich_waehrend_des_wartens
+    assert state == "green"
+E   AssertionError: assert 'none' == 'green'
+E     
+E     - green
+E     + none
+=========================== short test summary info ============================
+FAILED tests/test_ship_ci_none_791.py::test_ac1_lauf_vorhanden_wartet_bis_timeout
+FAILED tests/test_ship_ci_none_791.py::test_ac2_kein_lauf_ist_none - assert F...
+FAILED tests/test_ship_ci_none_791.py::test_ac3_fehlschlag_der_abfrage_ist_nicht_none[1-]
+FAILED tests/test_ship_ci_none_791.py::test_ac3_fehlschlag_der_abfrage_ist_nicht_none[0-kein json]
+FAILED tests/test_ship_ci_none_791.py::test_ac4_lauf_registriert_sich_waehrend_des_wartens
+5 failed in 0.75s
