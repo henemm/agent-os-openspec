@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.28] - 2026-12-09
+
+### Fixed — Subprozess-Timeouts der Tests lastfest (#860)
+
+- Eine autouse-Fixture in `tests/conftest.py` multipliziert ein `timeout`, das ein Test an `subprocess.run`, `Popen.communicate` oder `Popen.wait` übergibt, mit `OPENSPEC_TEST_TIMEOUT_FACTOR` (Standard 4, `1` schaltet ab; ungültige Werte fallen auf 4 zurück). Auf belasteten Rechnern scheitern Tests so nicht mehr an `subprocess.TimeoutExpired`, nur weil der Rechner langsam ist.
+- Skaliert wird nur, wenn der Aufrufer in `tests/` liegt; App- und Hook-Code im selben Prozess behält seine echte Grenze. `timeout=None` bleibt unverändert. Regel in `docs/tests/timeout-faktor-860.md`.
+
 ## [4.48.27] - 2026-12-09
 
 ### Fixed — Restliche Workflow-State-Schreiber unter der Dateisperre (#859)
