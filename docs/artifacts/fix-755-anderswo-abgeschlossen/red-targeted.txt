@@ -1,0 +1,106 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog
+plugins: xdist-3.8.0
+collected 11 items
+
+tests/test_closed_elsewhere_755.py FFFFFFFFFF.                           [100%]
+
+=================================== FAILURES ===================================
+_________________ test_ac1_reconcile_suggests_closed_elsewhere _________________
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:119: in test_ac1_reconcile_suggests_closed_elsewhere
+    assert kv.get("ISSUE_CLOSED") == "ja"
+E   AssertionError: assert None == 'ja'
+E    +  where None = <built-in method get of dict object at 0x109442f80>('ISSUE_CLOSED')
+E    +    where <built-in method get of dict object at 0x109442f80> = {'SPEC_IN_MAIN': 'nein', 'PR_MERGED': 'ja', 'TESTS_GREEN': 'unbekannt', 'MAIN_AHEAD': 'ja', ...}.get
+_____________ test_ac2_reconcile_no_suggestion_otherwise[nein-ja] ______________
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:135: in test_ac2_reconcile_no_suggestion_otherwise
+    assert kv.get("ISSUE_CLOSED") == issue
+E   AssertionError: assert None == 'nein'
+E    +  where None = <built-in method get of dict object at 0x109585680>('ISSUE_CLOSED')
+E    +    where <built-in method get of dict object at 0x109585680> = {'SPEC_IN_MAIN': 'nein', 'PR_MERGED': 'ja', 'TESTS_GREEN': 'unbekannt', 'MAIN_AHEAD': 'ja', ...}.get
+_____________ test_ac2_reconcile_no_suggestion_otherwise[ja-nein] ______________
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:135: in test_ac2_reconcile_no_suggestion_otherwise
+    assert kv.get("ISSUE_CLOSED") == issue
+E   AssertionError: assert None == 'ja'
+E    +  where None = <built-in method get of dict object at 0x109535ec0>('ISSUE_CLOSED')
+E    +    where <built-in method get of dict object at 0x109535ec0> = {'SPEC_IN_MAIN': 'nein', 'PR_MERGED': 'nein', 'TESTS_GREEN': 'unbekannt', 'MAIN_AHEAD': 'nein', ...}.get
+___________ test_ac2_reconcile_no_suggestion_otherwise[unbekannt-ja] ___________
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:135: in test_ac2_reconcile_no_suggestion_otherwise
+    assert kv.get("ISSUE_CLOSED") == issue
+E   AssertionError: assert None == 'unbekannt'
+E    +  where None = <built-in method get of dict object at 0x109553880>('ISSUE_CLOSED')
+E    +    where <built-in method get of dict object at 0x109553880> = {'SPEC_IN_MAIN': 'nein', 'PR_MERGED': 'ja', 'TESTS_GREEN': 'unbekannt', 'MAIN_AHEAD': 'ja', ...}.get
+__________________ test_ac2_issue_closed_unknown_on_gh_error ___________________
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:143: in test_ac2_issue_closed_unknown_on_gh_error
+    assert hasattr(wf, "_reconcile_issue_closed"), "_reconcile_issue_closed fehlt"
+E   AssertionError: _reconcile_issue_closed fehlt
+E   assert False
+E    +  where False = hasattr(<module 'workflow' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/core/hooks/workflow.py'>, '_reconcile_issue_closed')
+______________________ test_ac3_closed_elsewhere_archives ______________________
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:162: in test_ac3_closed_elsewhere_archives
+    code, out, err = _call(wf, "closed-elsewhere", [], capsys)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:100: in _call
+    fn = _cmd(wf, name)
+         ^^^^^^^^^^^^^^
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:95: in _cmd
+    assert name in table, f"Befehl {name} fehlt in der Befehlstabelle"
+E   AssertionError: Befehl closed-elsewhere fehlt in der Befehlstabelle
+E   assert 'closed-elsewhere' in {'start': <function cmd_start at 0x1096aef20>, 'switch': <function cmd_switch at 0x1096af740>, 'status': <function cmd_status at 0x1096af7e0>, 'plan': <function cmd_plan at 0x1096af560>, ...}
+__________________ test_ac4_closed_elsewhere_blocked[nein-ja] __________________
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:181: in test_ac4_closed_elsewhere_blocked
+    code, out, err = _call(wf, "closed-elsewhere", [], capsys)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:100: in _call
+    fn = _cmd(wf, name)
+         ^^^^^^^^^^^^^^
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:95: in _cmd
+    assert name in table, f"Befehl {name} fehlt in der Befehlstabelle"
+E   AssertionError: Befehl closed-elsewhere fehlt in der Befehlstabelle
+E   assert 'closed-elsewhere' in {'start': <function cmd_start at 0x1096aef20>, 'switch': <function cmd_switch at 0x1096af740>, 'status': <function cmd_status at 0x1096af7e0>, 'plan': <function cmd_plan at 0x1096af560>, ...}
+__________________ test_ac4_closed_elsewhere_blocked[ja-nein] __________________
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:181: in test_ac4_closed_elsewhere_blocked
+    code, out, err = _call(wf, "closed-elsewhere", [], capsys)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:100: in _call
+    fn = _cmd(wf, name)
+         ^^^^^^^^^^^^^^
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:95: in _cmd
+    assert name in table, f"Befehl {name} fehlt in der Befehlstabelle"
+E   AssertionError: Befehl closed-elsewhere fehlt in der Befehlstabelle
+E   assert 'closed-elsewhere' in {'start': <function cmd_start at 0x1096aef20>, 'switch': <function cmd_switch at 0x1096af740>, 'status': <function cmd_status at 0x1096af7e0>, 'plan': <function cmd_plan at 0x1096af560>, ...}
+_______________ test_ac4_closed_elsewhere_blocked[unbekannt-ja] ________________
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:181: in test_ac4_closed_elsewhere_blocked
+    code, out, err = _call(wf, "closed-elsewhere", [], capsys)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:100: in _call
+    fn = _cmd(wf, name)
+         ^^^^^^^^^^^^^^
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:95: in _cmd
+    assert name in table, f"Befehl {name} fehlt in der Befehlstabelle"
+E   AssertionError: Befehl closed-elsewhere fehlt in der Befehlstabelle
+E   assert 'closed-elsewhere' in {'start': <function cmd_start at 0x1096aef20>, 'switch': <function cmd_switch at 0x1096af740>, 'status': <function cmd_status at 0x1096af7e0>, 'plan': <function cmd_plan at 0x1096af560>, ...}
+_______________ test_ac4_closed_elsewhere_blocked[ja-unbekannt] ________________
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:181: in test_ac4_closed_elsewhere_blocked
+    code, out, err = _call(wf, "closed-elsewhere", [], capsys)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:100: in _call
+    fn = _cmd(wf, name)
+         ^^^^^^^^^^^^^^
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog/tests/test_closed_elsewhere_755.py:95: in _cmd
+    assert name in table, f"Befehl {name} fehlt in der Befehlstabelle"
+E   AssertionError: Befehl closed-elsewhere fehlt in der Befehlstabelle
+E   assert 'closed-elsewhere' in {'start': <function cmd_start at 0x1096aef20>, 'switch': <function cmd_switch at 0x1096af740>, 'status': <function cmd_status at 0x1096af7e0>, 'plan': <function cmd_plan at 0x1096af560>, ...}
+=========================== short test summary info ============================
+FAILED tests/test_closed_elsewhere_755.py::test_ac1_reconcile_suggests_closed_elsewhere
+FAILED tests/test_closed_elsewhere_755.py::test_ac2_reconcile_no_suggestion_otherwise[nein-ja]
+FAILED tests/test_closed_elsewhere_755.py::test_ac2_reconcile_no_suggestion_otherwise[ja-nein]
+FAILED tests/test_closed_elsewhere_755.py::test_ac2_reconcile_no_suggestion_otherwise[unbekannt-ja]
+FAILED tests/test_closed_elsewhere_755.py::test_ac2_issue_closed_unknown_on_gh_error
+FAILED tests/test_closed_elsewhere_755.py::test_ac3_closed_elsewhere_archives
+FAILED tests/test_closed_elsewhere_755.py::test_ac4_closed_elsewhere_blocked[nein-ja]
+FAILED tests/test_closed_elsewhere_755.py::test_ac4_closed_elsewhere_blocked[ja-nein]
+FAILED tests/test_closed_elsewhere_755.py::test_ac4_closed_elsewhere_blocked[unbekannt-ja]
+FAILED tests/test_closed_elsewhere_755.py::test_ac4_closed_elsewhere_blocked[ja-unbekannt]
+========================= 10 failed, 1 passed in 0.15s =========================

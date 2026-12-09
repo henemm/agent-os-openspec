@@ -27,6 +27,7 @@ Usage:
     python3 workflow.py override-ambiguous <reason>
     python3 workflow.py finish
     python3 workflow.py abandon --reason "<warum kein Abschluss>"
+    python3 workflow.py closed-elsewhere
     python3 workflow.py list
     python3 workflow.py deploy-status <running|done|failed> [<issue-nr|name>] [--note <Grund>]
     python3 workflow.py sessions [--json]
@@ -5160,6 +5161,8 @@ RECONCILE_GH_TIMEOUT = 10
 _RECONCILE_UNKNOWN = "unbekannt"
 # Laeuft der Hauptzweig voraus, ist in diesen Phasen /50-implement der Schritt.
 _RECONCILE_AHEAD_FROM = ("phase4_approved", "phase5_tdd_red")
+# Issue geschlossen und PR gemergt: lokaler Stand ist anderswo abgeschlossen (#755).
+CLOSED_ELSEWHERE_COMMAND = "workflow.py closed-elsewhere"
 
 
 def _reconcile_spec_in_main(root: Path, spec_file) -> str:
@@ -5206,6 +5209,26 @@ def _reconcile_pr_merged(root: Path, issue: "str | None") -> str:
     return "ja" if hit else "nein"
 
 
+def _reconcile_issue_closed(root: Path, issue: "str | None") -> str:
+    """Issue geschlossen? `ja`/`nein`/`unbekannt` (gh, Timeout 10 s, #755)."""
+    import subprocess
+    if not issue:
+        return _RECONCILE_UNKNOWN
+    try:
+        res = subprocess.run(
+            ["gh", "issue", "view", str(issue), "--json", "state"],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL,
+            timeout=RECONCILE_GH_TIMEOUT, cwd=str(root))
+        if res.returncode != 0:
+            return _RECONCILE_UNKNOWN
+        state = (json.loads(res.stdout or "{}") or {}).get("state")
+    except Exception:
+        return _RECONCILE_UNKNOWN
+    if not isinstance(state, str):
+        return _RECONCILE_UNKNOWN
+    return "ja" if state.upper() == "CLOSED" else "nein"
+
+
 def _reconcile_tests_green(data: dict) -> str:
     """Tests gruen nur aus vorhandenen Belegen (Skip, test_output-Artefakt); fuehrt nichts aus."""
     if _skip_evidence_intact(data):
@@ -5229,16 +5252,22 @@ def reconcile_result(data: dict) -> dict:
     phase = data.get("current_phase")
     spec = _reconcile_spec_in_main(root, data.get("spec_file"))
     pr = _reconcile_pr_merged(root, workflow_issue_number(data))
+    issue_closed = _reconcile_issue_closed(root, workflow_issue_number(data))
     ahead = "ja" in (spec, pr)
-    if ahead and phase in _RECONCILE_AHEAD_FROM:
+    suggest_command = None
+    if issue_closed == "ja" and pr == "ja":  # #755: anderswo abgeschlossen
+        suggest_phase, suggest_step = phase, None
+        suggest_command = CLOSED_ELSEWHERE_COMMAND
+    elif ahead and phase in _RECONCILE_AHEAD_FROM:
         suggest_phase, suggest_step = "phase6_implement", "/50-implement"
     else:
         normal = dict(data)
         normal.pop("step_override", None)
         suggest_phase, suggest_step = phase, next_step(normal)
     return {"spec_in_main": spec, "pr_merged": pr, "tests_green": _reconcile_tests_green(data),
-            "main_ahead": ahead, "phase": phase, "suggest_phase": suggest_phase,
-            "suggest_step": suggest_step, "at": datetime.now().isoformat()}
+            "issue_closed": issue_closed, "main_ahead": ahead, "phase": phase,
+            "suggest_phase": suggest_phase, "suggest_step": suggest_step,
+            "suggest_command": suggest_command, "at": datetime.now().isoformat()}
 
 
 def cmd_reconcile(args: list[str]) -> None:
@@ -5252,10 +5281,13 @@ def cmd_reconcile(args: list[str]) -> None:
     print(f"SPEC_IN_MAIN={result['spec_in_main']}")
     print(f"PR_MERGED={result['pr_merged']}")
     print(f"TESTS_GREEN={result['tests_green']}")
+    print(f"ISSUE_CLOSED={result['issue_closed']}")
     print(f"MAIN_AHEAD={'ja' if result['main_ahead'] else 'nein'}")
     print(f"SUGGEST_PHASE={result['suggest_phase']}")
     print(f"SUGGEST_STEP={result['suggest_step'] or '-'}")
-    if result["main_ahead"] and result["phase"] in _RECONCILE_AHEAD_FROM:
+    if result["suggest_command"]:
+        print(f"SUGGEST_COMMAND={result['suggest_command']}")
+    elif result["main_ahead"] and result["phase"] in _RECONCILE_AHEAD_FROM:
         print(f'SUGGEST_NOTE=Tests schon gruen: workflow.py phase-skip {SKIP_PHASE} '
               '"<Grund>" --evidence <pfad>')
     if "--apply" not in args:
@@ -5469,7 +5501,15 @@ def cmd_abandon(args: list[str]) -> None:
     data["status"] = "abandoned"
     data["abandon_reason"] = reason
     data["abandoned_at"] = datetime.now().isoformat()
-    _claim_release(data, name)  # #461: Abbruch gibt das Issue frei
+    _release_and_archive(data, name)  # #461: Abbruch gibt das Issue frei
+    print(f"Workflow {name} abgebrochen (abandoned) und archiviert — NICHT abgeschlossen.")
+    print(f"  Grund: {reason}")
+
+
+def _release_and_archive(data: dict, name: str) -> None:
+    """Claim freigeben, ins Archiv schreiben, State und aktiven Verweis entfernen
+    (gemeinsam fuer `abandon` und `closed-elsewhere`, #755)."""
+    _claim_release(data, name)
     archive = _archive_dir()
     archive.mkdir(parents=True, exist_ok=True)
     _atomic_write(archive / f"{name}.json", data)
@@ -5481,8 +5521,30 @@ def cmd_abandon(args: list[str]) -> None:
         link.unlink()
     _persist_env(None)
     _herdr("clear")
-    print(f"Workflow {name} abgebrochen (abandoned) und archiviert — NICHT abgeschlossen.")
-    print(f"  Grund: {reason}")
+
+
+def cmd_closed_elsewhere(args: list[str]) -> None:
+    """`workflow.py closed-elsewhere` (#755): lokalen Stand als anderswo abgeschlossen archivieren.
+
+    Prueft selbst per gh, dass das Issue geschlossen und ein PR zur Nummer gemergt
+    ist; sonst BLOCKED, Exit 1, nichts veraendert. Status `completed_elsewhere`,
+    weder abgebrochen noch regulaer abgeschlossen.
+    """
+    data, name = _read_active()
+    root = find_project_root()
+    issue = workflow_issue_number(data)
+    issue_closed = _reconcile_issue_closed(root, issue)
+    pr = _reconcile_pr_merged(root, issue)
+    if issue_closed != "ja" or pr != "ja":
+        print(f"BLOCKED: closed-elsewhere nur bei geschlossenem Issue und gemergtem PR "
+              f"(Issue #{issue or '?'}: ISSUE_CLOSED={issue_closed}, PR_MERGED={pr}). "
+              "Nichts veraendert.", file=sys.stderr)
+        sys.exit(1)
+    data["status"] = "completed_elsewhere"
+    data["completed_elsewhere_at"] = datetime.now().isoformat()
+    _release_and_archive(data, name)
+    print(f"Workflow {name} anderswo abgeschlossen (completed_elsewhere) und archiviert.")
+    print(f"  Issue #{issue} geschlossen, PR gemergt (per gh geprueft).")
 
 
 def cmd_no_build(args: list[str]) -> None:
@@ -8120,6 +8182,7 @@ COMMANDS = {
     # und blockiert die ganze Kommandozeile (gregor_zwanzig#1478).
     "finish": cmd_complete,
     "abandon": cmd_abandon,
+    "closed-elsewhere": cmd_closed_elsewhere,
     "no-build": cmd_no_build,
     "list": cmd_list,
     "find": cmd_find,

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.34] - 2026-12-09
+
+### Fixed — Anderswo abgeschlossene Workflows sauber beenden (#755, Epic #734)
+
+- `workflow.py reconcile` gibt zusätzlich `ISSUE_CLOSED=ja|nein|unbekannt` aus (gh, Timeout 10 s, nie ein Fehler). Sind Issue geschlossen und PR gemergt, kommt `SUGGEST_COMMAND=workflow.py closed-elsewhere` und `SUGGEST_STEP=-` statt des alten Pflicht-Schritts.
+- Neuer Befehl `workflow.py closed-elsewhere`: prüft selbst per gh, dass das Issue geschlossen und ein PR zur Nummer gemergt ist, archiviert dann mit `status: completed_elsewhere`, gibt den Claim am Issue frei und entfernt State und aktiven Verweis. Sonst `BLOCKED:` und Exit 1, nichts verändert. `abandon` nutzt denselben Archiv-Helfer und verhält sich unverändert.
+
 ## [4.48.33] - 2026-12-09
 
 ### Fixed — ship.py setzt den Spec-Gate-Vermerk auch auf Worktree-Branches ohne Workflow-Namen (#810)
