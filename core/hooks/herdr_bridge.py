@@ -887,7 +887,20 @@ def _model_arg(model) -> str:
 
 
 def start_session(prompt: str, cwd, label=None, workspace=False,
-                  info: "dict | None" = None, model=None) -> "tuple[bool, str]":
+                  info: "dict | None" = None, model=None, track=True) -> "tuple[bool, str]":
+    """Neue Claude-Sitzung starten; Rueckgabe wie `_start_session`. Wirft nie.
+
+    #867: bei Erfolg und `track` wird das gestartete Issue in den eigenen Auftrag
+    aufgenommen (`_record_started`); `handoff --same` uebergibt `track=False`.
+    """
+    result = _start_session(prompt, cwd, label, workspace, info, model)
+    if result[0] and track:
+        _record_started(cwd, label, prompt)
+    return result
+
+
+def _start_session(prompt: str, cwd, label=None, workspace=False,
+                   info: "dict | None" = None, model=None) -> "tuple[bool, str]":
     """Neue Claude-Sitzung starten: eigener Arbeitsbereich (#743), Tab (#694), Split (#667).
 
     Mit `workspace=True` zuerst `workspace create --cwd <cwd> --label <label> --env
@@ -947,7 +960,19 @@ def start_session(prompt: str, cwd, label=None, workspace=False,
 
 
 def start_session_remote(prompt: str, cwd, label, machine,
-                         model=None, info=None) -> "tuple[bool, str]":
+                         model=None, info=None, track=True) -> "tuple[bool, str]":
+    """Fernstart (#585) wie `_start_session_remote`; Wirft nie.
+
+    #867: bei Erfolg und `track` Issue in den eigenen Auftrag (`_record_started`).
+    """
+    result = _start_session_remote(prompt, cwd, label, machine, model, info)
+    if result[0] and track:
+        _record_started(cwd, label, prompt)
+    return result
+
+
+def _start_session_remote(prompt: str, cwd, label, machine,
+                          model=None, info=None) -> "tuple[bool, str]":
     """Neue Claude-Sitzung auf einem anderen Rechner starten (#585). Wirft nie.
 
     `herdr --machine <m> workspace create --cwd <cwd> [--label <l>] --no-focus`, dann
@@ -986,6 +1011,71 @@ def start_session_remote(prompt: str, cwd, label, machine,
         return _ss_done(False, f"{machine}: {why}, Arbeitsbereich {ws} geschlossen")
     except Exception as exc:
         return _ss_done(False, f"Fehler {type(exc).__name__}")
+
+
+_LABEL_ISSUE_RE = re.compile(r"^\s*#(\d+)\b")
+_INTAKE_ISSUE_RE = re.compile(r"/00-intake\s+#(\d+)\b")
+
+
+def started_issue(prompt, label) -> "int | None":
+    """Issue einer gestarteten Sitzung (#867): Label `#N …` vor `/00-intake #N` im
+    Startauftrag; sonst None. Rein, wirft nie."""
+    for text, pattern in ((label, _LABEL_ISSUE_RE), (prompt, _INTAKE_ISSUE_RE)):
+        m = pattern.search(text) if isinstance(text, str) else None
+        if m and int(m.group(1)) > 0:
+            return int(m.group(1))
+    return None
+
+
+def same_project(start_cwd, own_root) -> bool:
+    """Gehoert `start_cwd` zum Projekt `own_root` (#867)? Repo-Name gleich nach
+    `lage_uebersicht.repo_from_path` (Worktree- und Mac-Pfad). Rein, wirft nie."""
+    try:
+        if not isinstance(start_cwd, (str, Path)) or not isinstance(own_root, (str, Path)):
+            return False
+        _hooks_on_path()
+        from lage_uebersicht import repo_from_path
+        theirs, own = repo_from_path(start_cwd), repo_from_path(own_root)
+        return bool(own) and theirs == own
+    except Exception:
+        return False
+
+
+def _record_started(cwd, label, prompt) -> None:
+    """Gestartetes Issue des eigenen Projekts als offen in den eigenen Auftrag (#867).
+
+    Nur mit Issue (`started_issue`) und eigenem Projekt (`same_project`); Kill-Switch
+    `auftrag.enabled: false` -> nichts. Unter Sperre neu lesen, nur fehlende Nummer
+    anhaengen, danach Plan-Fenster anstossen. Wirft nie.
+    """
+    try:
+        _hooks_on_path()
+        import hook_utils
+        n = started_issue(prompt, label)
+        if n is None or not hook_utils.auftrag_settings()["enabled"]:
+            return
+        root = hook_utils.find_project_root()
+        if not same_project(cwd, root):
+            return
+        path = hook_utils.auftrag_path(root, hook_utils.auftrag_owner_key())
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
+        fd = _pp_flock(path)
+        try:
+            if not hook_utils.auftrag_add_open_issue(root, n):
+                return
+        finally:
+            if fd is not None:
+                os.close(fd)
+        _pp_log(f"start: #{n} in den Auftrag aufgenommen")
+        open_plan_pane()
+    except Exception as exc:
+        try:
+            _pp_log(f"start: Auftrag nicht ergaenzt (Fehler {type(exc).__name__})")
+        except Exception:
+            pass
 
 
 def _ssr_workspace(binary: str, base: list, cwd, label) -> "tuple | str":

@@ -3451,6 +3451,21 @@ def auftrag_open_issues(auftrag) -> "list[int]":
             if isinstance(e, dict) and e.get("status") == "open"]
 
 
+def auftrag_add_open_issue(root, n) -> bool:
+    """#n als offenes Issue anhaengen, nur wenn es fehlt (#867); True = geschrieben.
+
+    Liest den eigenen Auftrag (sonst leer), laesst vorhandene Eintraege und Felder
+    unveraendert. Sperre haelt der Aufrufer; Schreibfehler werden geworfen.
+    """
+    data = read_auftrag(root) or {"issues": [], "autark": False, "note": "", "spur": "",
+                                  "created": "", "updated": ""}
+    if any(e.get("n") == n for e in data["issues"]):
+        return False
+    data["issues"] = data["issues"] + [{"n": n, "status": "open"}]
+    write_auftrag(root, data)
+    return True
+
+
 def auftrag_autark_open(root=None) -> bool:
     """True, wenn ein Auftrag lesbar, `autark` und mindestens ein Issue offen ist."""
     try:

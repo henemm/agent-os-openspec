@@ -122,7 +122,8 @@ def _thread(target, name: str, *args, **kwargs) -> threading.Thread:
 
 
 def _fake_start_session(seen: dict):
-    def start_session(prompt, cwd, label, workspace=True, model=None, info=None):
+    def start_session(prompt, cwd, label, workspace=True, model=None, info=None,
+                      track=True):  # #867: --same uebergibt track=False
         seen["start_lock_free"] = _lock_is_free(seen["path"])
         if info is not None:
             info["pane"] = "pane-next"
