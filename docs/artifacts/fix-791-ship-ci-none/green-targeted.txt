@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.0.3, pluggy-1.6.0
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/groovy-zooming-cray
+plugins: anyio-4.13.0
+collected 47 items
+
+tests/test_ship_ci_none_791.py .....                                     [ 10%]
+tests/test_ship_default_branch_528.py ........                           [ 27%]
+tests/test_ship_direct_trailer_789.py .............                      [ 55%]
+tests/test_ship_status_finalize_691.py ............                      [ 80%]
+tests/test_ship_verhalten_824.py .x...x...                               [100%]
+
+======================== 45 passed, 2 xfailed in 31.06s ========================

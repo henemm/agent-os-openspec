@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.28] - 2026-12-09
+
+### Fixed — `ship.py` liefert bei verspätet anlaufender CI nicht mehr ungeprüft aus (#791, Epic #734)
+
+- `wait_ci` meldet `CI=none` nach der Wartezeit nur noch, wenn für den PR-Branch überhaupt kein Workflow-Lauf existiert (`gh run list --branch <headRefName> --limit 1`). Gibt es einen Lauf oder schlägt die Abfrage fehl, wartet `ship.py` weiter und endet spätestens mit `CI=timeout` (kein Merge). Repos ohne Pipeline liefern weiter wie bisher aus.
+
 ## [4.48.27] - 2026-12-09
 
 ### Fixed — Restliche Workflow-State-Schreiber unter der Dateisperre (#859)

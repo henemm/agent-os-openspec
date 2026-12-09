@@ -348,7 +348,7 @@ def classify(rollup: list) -> "tuple[str, list[str]]":
 
 def pr_view(number: int) -> "dict | None":
     res = _gh("pr", "view", str(number), "--json",
-              "statusCheckRollup,mergeStateStatus,mergeable,url,isDraft")
+              "statusCheckRollup,mergeStateStatus,mergeable,url,isDraft,headRefName")
     if res.returncode != 0:
         return None
     try:
@@ -356,6 +356,20 @@ def pr_view(number: int) -> "dict | None":
     except json.JSONDecodeError:
         return None
     return data if isinstance(data, dict) else None
+
+
+def _branch_has_runs(branch: "str | None") -> bool:
+    """#791: Gibt es fuer den Branch einen Workflow-Lauf? Im Zweifel True (sicher statt ungeprueft)."""
+    if not branch:
+        return True
+    res = _gh("run", "list", "--branch", branch, "--limit", "1", "--json", "status")
+    if res.returncode != 0:
+        return True
+    try:
+        data = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return True
+    return not (isinstance(data, list) and len(data) == 0)
 
 
 def wait_ci(number: int, timeout_s: int, interval_s: int) -> "tuple[str, list[str], dict]":
@@ -367,7 +381,8 @@ def wait_ci(number: int, timeout_s: int, interval_s: int) -> "tuple[str, list[st
         elapsed = time.monotonic() - start
         if state in {"red", "green"}:
             return state, failed, view
-        if state == "none" and elapsed >= CHECKS_GRACE_S:
+        if (state == "none" and elapsed >= CHECKS_GRACE_S
+                and not _branch_has_runs(view.get("headRefName"))):
             return "none", [], view
         if elapsed >= timeout_s:
             return "timeout", [], view
