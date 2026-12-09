@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/abstract-growing-frog
+plugins: xdist-3.8.0
+collected 66 items
+
+tests/test_closed_elsewhere_755.py ...........                           [ 16%]
+tests/test_reconcile_514.py ....                                         [ 22%]
+tests/test_workflow_abandon_82.py .......                                [ 33%]
+tests/test_issue_claim_461.py ...................                        [ 62%]
+tests/test_no_build_exit_424.py ......                                   [ 71%]
+tests/test_herdr_sidebar_466.py ..................s                      [100%]
+
+======================== 65 passed, 1 skipped in 42.25s ========================
