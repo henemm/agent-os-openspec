@@ -7480,7 +7480,7 @@ def _handoff_try_remote(root: Path, nxt: int, auftrag: dict,
         return herdr_bridge.start_session_remote(prompt, ort[1], _handoff_label(nxt),
                                                  cfg["maschine"],
                                                  model=_session_model(None, None),
-                                                 info=info)
+                                                 info=info, track=False)  # #867
     except Exception:
         return False, ""
 
@@ -7503,7 +7503,8 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
 
     Gleicher Vermerk `handoff_same` (Phase + NEXT) -> already ohne Start. Sonst
     Worktree-Wurzel als cwd, `herdr_bridge.start_session` mit eigenem Arbeitsbereich
-    (#763, Rueckfall Tab, dann Split); nur bei Erfolg Vermerk
+    (#763, Rueckfall Tab, dann Split; `track=False`: kein Auftragseintrag, #867);
+    nur bei Erfolg Vermerk
     `handoff_same` und `waiting_on` (Endzustand ⏳) in den Workflow-State schreiben.
     Der Vermerk wird bei jedem Phasenwechsel und bei `complete` verworfen (#700).
     #706-2: der Vermerk traegt die Pane der Aufruferin; `already` nur bei Vermerk aus
@@ -7537,7 +7538,8 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
     label = _handoff_label(int(number)) if number else name[:40]
     info: dict = {}
     ok, reason = herdr_bridge.start_session(prompt, cwd, label, workspace=True,
-                                            model=_session_model(nxt, data), info=info)
+                                            model=_session_model(nxt, data), info=info,
+                                            track=False)  # #867: eigener Workflow
     if not ok:
         return "no", reason
     mark = {"phase": phase, "next": nxt,
@@ -7783,7 +7785,7 @@ def cmd_handoff(args: list[str]) -> None:
                 if not ok:
                     ok, reason = herdr_bridge.start_session(
                         prompt, root, _handoff_label(nxt), workspace=True,
-                        model=_session_model(None, None))
+                        model=_session_model(None, None), track=False)  # #867
                 if ok:
                     started = "yes"
                     try:

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.31] - 2026-12-09
+
+### Fixed — Gestartete Sitzungen landen automatisch im Auftrag des eigenen Projekts (#867)
+
+- `herdr_bridge.start_session(workspace=True)` aus einer Sitzung ohne Workflow startet eine Sitzung für ein Issue des eigenen Projekts jetzt mit dem Issue im Auftrag und öffnet das Übersicht-Fenster. Fremde Repos sind ausdrücklich nicht Teil des Umfangs (PO-Kommentar 2026-12-09).
+
 ## [4.48.30] - 2026-12-09
 
 ### Fixed — Staging-Schalter des Secrets-Schutzes wirkt in Worktree-Sitzungen (#864)

@@ -1,0 +1,1063 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF.F...F..F.......F                    [100%]
+=================================== FAILURES ===================================
+_____________ test_started_issue_derivation[egal-#42 Kurztitel-42] _____________
+
+prompt = 'egal', label = '#42 Kurztitel', expected = 42
+
+    @pytest.mark.parametrize("prompt,label,expected", [
+        ("egal", "#42 Kurztitel", 42),
+        ("egal", "#42", 42),
+        ("/00-intake #43 bitte", "#42 Kurztitel", 42),
+        ("/00-intake #43 bitte loslegen", "Paula plant", 43),
+        ("Vorrede\n/00-intake #43\nRest", None, 43),
+        ("Bitte weitermachen.", "Paula plant", None),
+        ("Bitte weitermachen.", None, None),
+        ("egal", "Fix #42 irgendwas", None),
+        ("/50-implement #44", "Paula", None),
+        (None, None, None),
+        (42, ["#42"], None),
+    ])
+    def test_started_issue_derivation(prompt, label, expected):
+        """AC-1/AC-2: Label `#N …` zuerst, sonst `/00-intake #N` im Startauftrag, sonst None."""
+>       assert _hb().started_issue(prompt, label) == expected
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'started_issue'
+
+tests/test_gestartete_sitzungen_867.py:206: AttributeError
+__________________ test_started_issue_derivation[egal-#42-42] __________________
+
+prompt = 'egal', label = '#42', expected = 42
+
+    @pytest.mark.parametrize("prompt,label,expected", [
+        ("egal", "#42 Kurztitel", 42),
+        ("egal", "#42", 42),
+        ("/00-intake #43 bitte", "#42 Kurztitel", 42),
+        ("/00-intake #43 bitte loslegen", "Paula plant", 43),
+        ("Vorrede\n/00-intake #43\nRest", None, 43),
+        ("Bitte weitermachen.", "Paula plant", None),
+        ("Bitte weitermachen.", None, None),
+        ("egal", "Fix #42 irgendwas", None),
+        ("/50-implement #44", "Paula", None),
+        (None, None, None),
+        (42, ["#42"], None),
+    ])
+    def test_started_issue_derivation(prompt, label, expected):
+        """AC-1/AC-2: Label `#N …` zuerst, sonst `/00-intake #N` im Startauftrag, sonst None."""
+>       assert _hb().started_issue(prompt, label) == expected
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'started_issue'
+
+tests/test_gestartete_sitzungen_867.py:206: AttributeError
+_____ test_started_issue_derivation[/00-intake #43 bitte-#42 Kurztitel-42] _____
+
+prompt = '/00-intake #43 bitte', label = '#42 Kurztitel', expected = 42
+
+    @pytest.mark.parametrize("prompt,label,expected", [
+        ("egal", "#42 Kurztitel", 42),
+        ("egal", "#42", 42),
+        ("/00-intake #43 bitte", "#42 Kurztitel", 42),
+        ("/00-intake #43 bitte loslegen", "Paula plant", 43),
+        ("Vorrede\n/00-intake #43\nRest", None, 43),
+        ("Bitte weitermachen.", "Paula plant", None),
+        ("Bitte weitermachen.", None, None),
+        ("egal", "Fix #42 irgendwas", None),
+        ("/50-implement #44", "Paula", None),
+        (None, None, None),
+        (42, ["#42"], None),
+    ])
+    def test_started_issue_derivation(prompt, label, expected):
+        """AC-1/AC-2: Label `#N …` zuerst, sonst `/00-intake #N` im Startauftrag, sonst None."""
+>       assert _hb().started_issue(prompt, label) == expected
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'started_issue'
+
+tests/test_gestartete_sitzungen_867.py:206: AttributeError
+_ test_started_issue_derivation[/00-intake #43 bitte loslegen-Paula plant-43] __
+
+prompt = '/00-intake #43 bitte loslegen', label = 'Paula plant', expected = 43
+
+    @pytest.mark.parametrize("prompt,label,expected", [
+        ("egal", "#42 Kurztitel", 42),
+        ("egal", "#42", 42),
+        ("/00-intake #43 bitte", "#42 Kurztitel", 42),
+        ("/00-intake #43 bitte loslegen", "Paula plant", 43),
+        ("Vorrede\n/00-intake #43\nRest", None, 43),
+        ("Bitte weitermachen.", "Paula plant", None),
+        ("Bitte weitermachen.", None, None),
+        ("egal", "Fix #42 irgendwas", None),
+        ("/50-implement #44", "Paula", None),
+        (None, None, None),
+        (42, ["#42"], None),
+    ])
+    def test_started_issue_derivation(prompt, label, expected):
+        """AC-1/AC-2: Label `#N …` zuerst, sonst `/00-intake #N` im Startauftrag, sonst None."""
+>       assert _hb().started_issue(prompt, label) == expected
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'started_issue'
+
+tests/test_gestartete_sitzungen_867.py:206: AttributeError
+_____ test_started_issue_derivation[Vorrede\n/00-intake #43\nRest-None-43] _____
+
+prompt = 'Vorrede\n/00-intake #43\nRest', label = None, expected = 43
+
+    @pytest.mark.parametrize("prompt,label,expected", [
+        ("egal", "#42 Kurztitel", 42),
+        ("egal", "#42", 42),
+        ("/00-intake #43 bitte", "#42 Kurztitel", 42),
+        ("/00-intake #43 bitte loslegen", "Paula plant", 43),
+        ("Vorrede\n/00-intake #43\nRest", None, 43),
+        ("Bitte weitermachen.", "Paula plant", None),
+        ("Bitte weitermachen.", None, None),
+        ("egal", "Fix #42 irgendwas", None),
+        ("/50-implement #44", "Paula", None),
+        (None, None, None),
+        (42, ["#42"], None),
+    ])
+    def test_started_issue_derivation(prompt, label, expected):
+        """AC-1/AC-2: Label `#N …` zuerst, sonst `/00-intake #N` im Startauftrag, sonst None."""
+>       assert _hb().started_issue(prompt, label) == expected
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'started_issue'
+
+tests/test_gestartete_sitzungen_867.py:206: AttributeError
+_____ test_started_issue_derivation[Bitte weitermachen.-Paula plant-None] ______
+
+prompt = 'Bitte weitermachen.', label = 'Paula plant', expected = None
+
+    @pytest.mark.parametrize("prompt,label,expected", [
+        ("egal", "#42 Kurztitel", 42),
+        ("egal", "#42", 42),
+        ("/00-intake #43 bitte", "#42 Kurztitel", 42),
+        ("/00-intake #43 bitte loslegen", "Paula plant", 43),
+        ("Vorrede\n/00-intake #43\nRest", None, 43),
+        ("Bitte weitermachen.", "Paula plant", None),
+        ("Bitte weitermachen.", None, None),
+        ("egal", "Fix #42 irgendwas", None),
+        ("/50-implement #44", "Paula", None),
+        (None, None, None),
+        (42, ["#42"], None),
+    ])
+    def test_started_issue_derivation(prompt, label, expected):
+        """AC-1/AC-2: Label `#N …` zuerst, sonst `/00-intake #N` im Startauftrag, sonst None."""
+>       assert _hb().started_issue(prompt, label) == expected
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'started_issue'
+
+tests/test_gestartete_sitzungen_867.py:206: AttributeError
+_________ test_started_issue_derivation[Bitte weitermachen.-None-None] _________
+
+prompt = 'Bitte weitermachen.', label = None, expected = None
+
+    @pytest.mark.parametrize("prompt,label,expected", [
+        ("egal", "#42 Kurztitel", 42),
+        ("egal", "#42", 42),
+        ("/00-intake #43 bitte", "#42 Kurztitel", 42),
+        ("/00-intake #43 bitte loslegen", "Paula plant", 43),
+        ("Vorrede\n/00-intake #43\nRest", None, 43),
+        ("Bitte weitermachen.", "Paula plant", None),
+        ("Bitte weitermachen.", None, None),
+        ("egal", "Fix #42 irgendwas", None),
+        ("/50-implement #44", "Paula", None),
+        (None, None, None),
+        (42, ["#42"], None),
+    ])
+    def test_started_issue_derivation(prompt, label, expected):
+        """AC-1/AC-2: Label `#N …` zuerst, sonst `/00-intake #N` im Startauftrag, sonst None."""
+>       assert _hb().started_issue(prompt, label) == expected
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'started_issue'
+
+tests/test_gestartete_sitzungen_867.py:206: AttributeError
+__________ test_started_issue_derivation[egal-Fix #42 irgendwas-None] __________
+
+prompt = 'egal', label = 'Fix #42 irgendwas', expected = None
+
+    @pytest.mark.parametrize("prompt,label,expected", [
+        ("egal", "#42 Kurztitel", 42),
+        ("egal", "#42", 42),
+        ("/00-intake #43 bitte", "#42 Kurztitel", 42),
+        ("/00-intake #43 bitte loslegen", "Paula plant", 43),
+        ("Vorrede\n/00-intake #43\nRest", None, 43),
+        ("Bitte weitermachen.", "Paula plant", None),
+        ("Bitte weitermachen.", None, None),
+        ("egal", "Fix #42 irgendwas", None),
+        ("/50-implement #44", "Paula", None),
+        (None, None, None),
+        (42, ["#42"], None),
+    ])
+    def test_started_issue_derivation(prompt, label, expected):
+        """AC-1/AC-2: Label `#N …` zuerst, sonst `/00-intake #N` im Startauftrag, sonst None."""
+>       assert _hb().started_issue(prompt, label) == expected
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'started_issue'
+
+tests/test_gestartete_sitzungen_867.py:206: AttributeError
+_________ test_started_issue_derivation[/50-implement #44-Paula-None] __________
+
+prompt = '/50-implement #44', label = 'Paula', expected = None
+
+    @pytest.mark.parametrize("prompt,label,expected", [
+        ("egal", "#42 Kurztitel", 42),
+        ("egal", "#42", 42),
+        ("/00-intake #43 bitte", "#42 Kurztitel", 42),
+        ("/00-intake #43 bitte loslegen", "Paula plant", 43),
+        ("Vorrede\n/00-intake #43\nRest", None, 43),
+        ("Bitte weitermachen.", "Paula plant", None),
+        ("Bitte weitermachen.", None, None),
+        ("egal", "Fix #42 irgendwas", None),
+        ("/50-implement #44", "Paula", None),
+        (None, None, None),
+        (42, ["#42"], None),
+    ])
+    def test_started_issue_derivation(prompt, label, expected):
+        """AC-1/AC-2: Label `#N …` zuerst, sonst `/00-intake #N` im Startauftrag, sonst None."""
+>       assert _hb().started_issue(prompt, label) == expected
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'started_issue'
+
+tests/test_gestartete_sitzungen_867.py:206: AttributeError
+________________ test_started_issue_derivation[None-None-None] _________________
+
+prompt = None, label = None, expected = None
+
+    @pytest.mark.parametrize("prompt,label,expected", [
+        ("egal", "#42 Kurztitel", 42),
+        ("egal", "#42", 42),
+        ("/00-intake #43 bitte", "#42 Kurztitel", 42),
+        ("/00-intake #43 bitte loslegen", "Paula plant", 43),
+        ("Vorrede\n/00-intake #43\nRest", None, 43),
+        ("Bitte weitermachen.", "Paula plant", None),
+        ("Bitte weitermachen.", None, None),
+        ("egal", "Fix #42 irgendwas", None),
+        ("/50-implement #44", "Paula", None),
+        (None, None, None),
+        (42, ["#42"], None),
+    ])
+    def test_started_issue_derivation(prompt, label, expected):
+        """AC-1/AC-2: Label `#N …` zuerst, sonst `/00-intake #N` im Startauftrag, sonst None."""
+>       assert _hb().started_issue(prompt, label) == expected
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'started_issue'
+
+tests/test_gestartete_sitzungen_867.py:206: AttributeError
+________________ test_started_issue_derivation[42-label10-None] ________________
+
+prompt = 42, label = ['#42'], expected = None
+
+    @pytest.mark.parametrize("prompt,label,expected", [
+        ("egal", "#42 Kurztitel", 42),
+        ("egal", "#42", 42),
+        ("/00-intake #43 bitte", "#42 Kurztitel", 42),
+        ("/00-intake #43 bitte loslegen", "Paula plant", 43),
+        ("Vorrede\n/00-intake #43\nRest", None, 43),
+        ("Bitte weitermachen.", "Paula plant", None),
+        ("Bitte weitermachen.", None, None),
+        ("egal", "Fix #42 irgendwas", None),
+        ("/50-implement #44", "Paula", None),
+        (None, None, None),
+        (42, ["#42"], None),
+    ])
+    def test_started_issue_derivation(prompt, label, expected):
+        """AC-1/AC-2: Label `#N …` zuerst, sonst `/00-intake #N` im Startauftrag, sonst None."""
+>       assert _hb().started_issue(prompt, label) == expected
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'started_issue'
+
+tests/test_gestartete_sitzungen_867.py:206: AttributeError
+__________ test_same_project_rule[/home/hem/proj-/home/hem/proj-True] __________
+
+start = '/home/hem/proj', own = '/home/hem/proj', expected = True
+
+    @pytest.mark.parametrize("start,own,expected", [
+        ("/home/hem/proj", "/home/hem/proj", True),
+        ("/home/hem/proj/.claude/worktrees/fix-42", "/home/hem/proj", True),
+        ("/home/hem/proj/", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj/.claude/worktrees/x", "/home/hem/proj", True),
+        ("/home/hem/other", "/home/hem/proj", False),
+        ("/Users/hem/Developer/event-planer", "/home/hem/proj", False),
+        # AC-8: verschachtelter Projektordner auf dem Mac
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/event-planer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", False),
+    ])
+    def test_same_project_rule(start, own, expected):
+        """AC-1/3/4/8: Repo-Name aus dem Pfad gleich (Worktree- und Mac-Pfad wie repo_from_path)."""
+>       assert _hb().same_project(start, own) is expected
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:231: AttributeError
+_ test_same_project_rule[/home/hem/proj/.claude/worktrees/fix-42-/home/hem/proj-True] _
+
+start = '/home/hem/proj/.claude/worktrees/fix-42', own = '/home/hem/proj'
+expected = True
+
+    @pytest.mark.parametrize("start,own,expected", [
+        ("/home/hem/proj", "/home/hem/proj", True),
+        ("/home/hem/proj/.claude/worktrees/fix-42", "/home/hem/proj", True),
+        ("/home/hem/proj/", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj/.claude/worktrees/x", "/home/hem/proj", True),
+        ("/home/hem/other", "/home/hem/proj", False),
+        ("/Users/hem/Developer/event-planer", "/home/hem/proj", False),
+        # AC-8: verschachtelter Projektordner auf dem Mac
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/event-planer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", False),
+    ])
+    def test_same_project_rule(start, own, expected):
+        """AC-1/3/4/8: Repo-Name aus dem Pfad gleich (Worktree- und Mac-Pfad wie repo_from_path)."""
+>       assert _hb().same_project(start, own) is expected
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:231: AttributeError
+_________ test_same_project_rule[/home/hem/proj/-/home/hem/proj-True] __________
+
+start = '/home/hem/proj/', own = '/home/hem/proj', expected = True
+
+    @pytest.mark.parametrize("start,own,expected", [
+        ("/home/hem/proj", "/home/hem/proj", True),
+        ("/home/hem/proj/.claude/worktrees/fix-42", "/home/hem/proj", True),
+        ("/home/hem/proj/", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj/.claude/worktrees/x", "/home/hem/proj", True),
+        ("/home/hem/other", "/home/hem/proj", False),
+        ("/Users/hem/Developer/event-planer", "/home/hem/proj", False),
+        # AC-8: verschachtelter Projektordner auf dem Mac
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/event-planer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", False),
+    ])
+    def test_same_project_rule(start, own, expected):
+        """AC-1/3/4/8: Repo-Name aus dem Pfad gleich (Worktree- und Mac-Pfad wie repo_from_path)."""
+>       assert _hb().same_project(start, own) is expected
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:231: AttributeError
+____ test_same_project_rule[/Users/hem/Developer/proj-/home/hem/proj-True] _____
+
+start = '/Users/hem/Developer/proj', own = '/home/hem/proj', expected = True
+
+    @pytest.mark.parametrize("start,own,expected", [
+        ("/home/hem/proj", "/home/hem/proj", True),
+        ("/home/hem/proj/.claude/worktrees/fix-42", "/home/hem/proj", True),
+        ("/home/hem/proj/", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj/.claude/worktrees/x", "/home/hem/proj", True),
+        ("/home/hem/other", "/home/hem/proj", False),
+        ("/Users/hem/Developer/event-planer", "/home/hem/proj", False),
+        # AC-8: verschachtelter Projektordner auf dem Mac
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/event-planer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", False),
+    ])
+    def test_same_project_rule(start, own, expected):
+        """AC-1/3/4/8: Repo-Name aus dem Pfad gleich (Worktree- und Mac-Pfad wie repo_from_path)."""
+>       assert _hb().same_project(start, own) is expected
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:231: AttributeError
+_ test_same_project_rule[/Users/hem/Developer/proj/.claude/worktrees/x-/home/hem/proj-True] _
+
+start = '/Users/hem/Developer/proj/.claude/worktrees/x', own = '/home/hem/proj'
+expected = True
+
+    @pytest.mark.parametrize("start,own,expected", [
+        ("/home/hem/proj", "/home/hem/proj", True),
+        ("/home/hem/proj/.claude/worktrees/fix-42", "/home/hem/proj", True),
+        ("/home/hem/proj/", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj/.claude/worktrees/x", "/home/hem/proj", True),
+        ("/home/hem/other", "/home/hem/proj", False),
+        ("/Users/hem/Developer/event-planer", "/home/hem/proj", False),
+        # AC-8: verschachtelter Projektordner auf dem Mac
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/event-planer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", False),
+    ])
+    def test_same_project_rule(start, own, expected):
+        """AC-1/3/4/8: Repo-Name aus dem Pfad gleich (Worktree- und Mac-Pfad wie repo_from_path)."""
+>       assert _hb().same_project(start, own) is expected
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:231: AttributeError
+_________ test_same_project_rule[/home/hem/other-/home/hem/proj-False] _________
+
+start = '/home/hem/other', own = '/home/hem/proj', expected = False
+
+    @pytest.mark.parametrize("start,own,expected", [
+        ("/home/hem/proj", "/home/hem/proj", True),
+        ("/home/hem/proj/.claude/worktrees/fix-42", "/home/hem/proj", True),
+        ("/home/hem/proj/", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj/.claude/worktrees/x", "/home/hem/proj", True),
+        ("/home/hem/other", "/home/hem/proj", False),
+        ("/Users/hem/Developer/event-planer", "/home/hem/proj", False),
+        # AC-8: verschachtelter Projektordner auf dem Mac
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/event-planer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", False),
+    ])
+    def test_same_project_rule(start, own, expected):
+        """AC-1/3/4/8: Repo-Name aus dem Pfad gleich (Worktree- und Mac-Pfad wie repo_from_path)."""
+>       assert _hb().same_project(start, own) is expected
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:231: AttributeError
+_ test_same_project_rule[/Users/hem/Developer/event-planer-/home/hem/proj-False] _
+
+start = '/Users/hem/Developer/event-planer', own = '/home/hem/proj'
+expected = False
+
+    @pytest.mark.parametrize("start,own,expected", [
+        ("/home/hem/proj", "/home/hem/proj", True),
+        ("/home/hem/proj/.claude/worktrees/fix-42", "/home/hem/proj", True),
+        ("/home/hem/proj/", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj/.claude/worktrees/x", "/home/hem/proj", True),
+        ("/home/hem/other", "/home/hem/proj", False),
+        ("/Users/hem/Developer/event-planer", "/home/hem/proj", False),
+        # AC-8: verschachtelter Projektordner auf dem Mac
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/event-planer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", False),
+    ])
+    def test_same_project_rule(start, own, expected):
+        """AC-1/3/4/8: Repo-Name aus dem Pfad gleich (Worktree- und Mac-Pfad wie repo_from_path)."""
+>       assert _hb().same_project(start, own) is expected
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:231: AttributeError
+_ test_same_project_rule[/Users/hem/Developer/Meditationstimer/Meditationstimer-/Users/hem/Developer/Meditationstimer/Meditationstimer-True] _
+
+start = '/Users/hem/Developer/Meditationstimer/Meditationstimer'
+own = '/Users/hem/Developer/Meditationstimer/Meditationstimer', expected = True
+
+    @pytest.mark.parametrize("start,own,expected", [
+        ("/home/hem/proj", "/home/hem/proj", True),
+        ("/home/hem/proj/.claude/worktrees/fix-42", "/home/hem/proj", True),
+        ("/home/hem/proj/", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj/.claude/worktrees/x", "/home/hem/proj", True),
+        ("/home/hem/other", "/home/hem/proj", False),
+        ("/Users/hem/Developer/event-planer", "/home/hem/proj", False),
+        # AC-8: verschachtelter Projektordner auf dem Mac
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/event-planer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", False),
+    ])
+    def test_same_project_rule(start, own, expected):
+        """AC-1/3/4/8: Repo-Name aus dem Pfad gleich (Worktree- und Mac-Pfad wie repo_from_path)."""
+>       assert _hb().same_project(start, own) is expected
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:231: AttributeError
+_ test_same_project_rule[/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229-/Users/hem/Developer/Meditationstimer/Meditationstimer-True] _
+
+start = '/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229'
+own = '/Users/hem/Developer/Meditationstimer/Meditationstimer', expected = True
+
+    @pytest.mark.parametrize("start,own,expected", [
+        ("/home/hem/proj", "/home/hem/proj", True),
+        ("/home/hem/proj/.claude/worktrees/fix-42", "/home/hem/proj", True),
+        ("/home/hem/proj/", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj/.claude/worktrees/x", "/home/hem/proj", True),
+        ("/home/hem/other", "/home/hem/proj", False),
+        ("/Users/hem/Developer/event-planer", "/home/hem/proj", False),
+        # AC-8: verschachtelter Projektordner auf dem Mac
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/event-planer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", False),
+    ])
+    def test_same_project_rule(start, own, expected):
+        """AC-1/3/4/8: Repo-Name aus dem Pfad gleich (Worktree- und Mac-Pfad wie repo_from_path)."""
+>       assert _hb().same_project(start, own) is expected
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:231: AttributeError
+_ test_same_project_rule[/Users/hem/Developer/Meditationstimer-/Users/hem/Developer/Meditationstimer/Meditationstimer-True] _
+
+start = '/Users/hem/Developer/Meditationstimer'
+own = '/Users/hem/Developer/Meditationstimer/Meditationstimer', expected = True
+
+    @pytest.mark.parametrize("start,own,expected", [
+        ("/home/hem/proj", "/home/hem/proj", True),
+        ("/home/hem/proj/.claude/worktrees/fix-42", "/home/hem/proj", True),
+        ("/home/hem/proj/", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj/.claude/worktrees/x", "/home/hem/proj", True),
+        ("/home/hem/other", "/home/hem/proj", False),
+        ("/Users/hem/Developer/event-planer", "/home/hem/proj", False),
+        # AC-8: verschachtelter Projektordner auf dem Mac
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/event-planer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", False),
+    ])
+    def test_same_project_rule(start, own, expected):
+        """AC-1/3/4/8: Repo-Name aus dem Pfad gleich (Worktree- und Mac-Pfad wie repo_from_path)."""
+>       assert _hb().same_project(start, own) is expected
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:231: AttributeError
+_ test_same_project_rule[/Users/hem/Developer/event-planer-/Users/hem/Developer/Meditationstimer/Meditationstimer-False] _
+
+start = '/Users/hem/Developer/event-planer'
+own = '/Users/hem/Developer/Meditationstimer/Meditationstimer', expected = False
+
+    @pytest.mark.parametrize("start,own,expected", [
+        ("/home/hem/proj", "/home/hem/proj", True),
+        ("/home/hem/proj/.claude/worktrees/fix-42", "/home/hem/proj", True),
+        ("/home/hem/proj/", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj", "/home/hem/proj", True),
+        ("/Users/hem/Developer/proj/.claude/worktrees/x", "/home/hem/proj", True),
+        ("/home/hem/other", "/home/hem/proj", False),
+        ("/Users/hem/Developer/event-planer", "/home/hem/proj", False),
+        # AC-8: verschachtelter Projektordner auf dem Mac
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/Meditationstimer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", True),
+        ("/Users/hem/Developer/event-planer",
+         "/Users/hem/Developer/Meditationstimer/Meditationstimer", False),
+    ])
+    def test_same_project_rule(start, own, expected):
+        """AC-1/3/4/8: Repo-Name aus dem Pfad gleich (Worktree- und Mac-Pfad wie repo_from_path)."""
+>       assert _hb().same_project(start, own) is expected
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:231: AttributeError
+___ test_same_project_never_raises_and_rejects_garbage[None-/home/hem/proj] ____
+
+start = None, own = '/home/hem/proj'
+
+    @pytest.mark.parametrize("start,own", [
+        (None, "/home/hem/proj"), ("", "/home/hem/proj"), (42, "/home/hem/proj"),
+        ("/home/hem/proj", None), ("/home/hem/proj", ""), (object(), object()),
+    ])
+    def test_same_project_never_raises_and_rejects_garbage(start, own):
+        """Rein und fail-closed: unbrauchbare Eingaben -> False, nie eine Ausnahme."""
+>       assert _hb().same_project(start, own) is False
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:240: AttributeError
+_____ test_same_project_never_raises_and_rejects_garbage[-/home/hem/proj] ______
+
+start = '', own = '/home/hem/proj'
+
+    @pytest.mark.parametrize("start,own", [
+        (None, "/home/hem/proj"), ("", "/home/hem/proj"), (42, "/home/hem/proj"),
+        ("/home/hem/proj", None), ("/home/hem/proj", ""), (object(), object()),
+    ])
+    def test_same_project_never_raises_and_rejects_garbage(start, own):
+        """Rein und fail-closed: unbrauchbare Eingaben -> False, nie eine Ausnahme."""
+>       assert _hb().same_project(start, own) is False
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:240: AttributeError
+____ test_same_project_never_raises_and_rejects_garbage[42-/home/hem/proj] _____
+
+start = 42, own = '/home/hem/proj'
+
+    @pytest.mark.parametrize("start,own", [
+        (None, "/home/hem/proj"), ("", "/home/hem/proj"), (42, "/home/hem/proj"),
+        ("/home/hem/proj", None), ("/home/hem/proj", ""), (object(), object()),
+    ])
+    def test_same_project_never_raises_and_rejects_garbage(start, own):
+        """Rein und fail-closed: unbrauchbare Eingaben -> False, nie eine Ausnahme."""
+>       assert _hb().same_project(start, own) is False
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:240: AttributeError
+___ test_same_project_never_raises_and_rejects_garbage[/home/hem/proj-None] ____
+
+start = '/home/hem/proj', own = None
+
+    @pytest.mark.parametrize("start,own", [
+        (None, "/home/hem/proj"), ("", "/home/hem/proj"), (42, "/home/hem/proj"),
+        ("/home/hem/proj", None), ("/home/hem/proj", ""), (object(), object()),
+    ])
+    def test_same_project_never_raises_and_rejects_garbage(start, own):
+        """Rein und fail-closed: unbrauchbare Eingaben -> False, nie eine Ausnahme."""
+>       assert _hb().same_project(start, own) is False
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:240: AttributeError
+_____ test_same_project_never_raises_and_rejects_garbage[/home/hem/proj-] ______
+
+start = '/home/hem/proj', own = ''
+
+    @pytest.mark.parametrize("start,own", [
+        (None, "/home/hem/proj"), ("", "/home/hem/proj"), (42, "/home/hem/proj"),
+        ("/home/hem/proj", None), ("/home/hem/proj", ""), (object(), object()),
+    ])
+    def test_same_project_never_raises_and_rejects_garbage(start, own):
+        """Rein und fail-closed: unbrauchbare Eingaben -> False, nie eine Ausnahme."""
+>       assert _hb().same_project(start, own) is False
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:240: AttributeError
+_______ test_same_project_never_raises_and_rejects_garbage[start5-own5] ________
+
+start = <object object at 0x79d895b79600>
+own = <object object at 0x79d895b79590>
+
+    @pytest.mark.parametrize("start,own", [
+        (None, "/home/hem/proj"), ("", "/home/hem/proj"), (42, "/home/hem/proj"),
+        ("/home/hem/proj", None), ("/home/hem/proj", ""), (object(), object()),
+    ])
+    def test_same_project_never_raises_and_rejects_garbage(start, own):
+        """Rein und fail-closed: unbrauchbare Eingaben -> False, nie eine Ausnahme."""
+>       assert _hb().same_project(start, own) is False
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:240: AttributeError
+________________________ test_same_project_path_objects ________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_same_project_path_objects0')
+
+    def test_same_project_path_objects(tmp_path):
+        proj = tmp_path / "proj"
+>       assert _hb().same_project(proj / ".claude" / "worktrees" / "x", proj) is True
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'herdr_bridge' has no attribute 'same_project'
+
+tests/test_gestartete_sitzungen_867.py:245: AttributeError
+___________________ test_ac1_workspace_start_own_main_folder ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_workspace_start_own_m0')
+
+    def test_ac1_workspace_start_own_main_folder(tmp_path):
+        """AC-1: ohne Workflow/Auftrag, Arbeitsbereich im Haupt-Ordner -> #42 offen + Fenster."""
+        proj = _proj(tmp_path)
+        res = _start(proj, cwd=proj, label="#42 Kurztitel")
+        assert res["ok"] is True, res
+>       assert _issues(proj) == [{"n": 42, "status": "open"}]
+               ^^^^^^^^^^^^^
+
+tests/test_gestartete_sitzungen_867.py:255: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_gestartete_sitzungen_867.py:180: in _issues
+    return _auftrag(proj)["issues"]
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+proj = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_workspace_start_own_m0/proj')
+
+    def _auftrag(proj: Path) -> dict:
+        path = _auftrag_file(proj)
+>       assert path.exists(), f"kein Auftrag unter {path}"
+E       AssertionError: kein Auftrag unter /tmp/pytest-of-hem/pytest-5173/test_ac1_workspace_start_own_m0/proj/.claude/auftrag/herdr-w9.json
+E       assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_workspace_start_own_m0/proj/.claude/auftrag/herdr-w9.json').exists
+
+tests/test_gestartete_sitzungen_867.py:167: AssertionError
+____________________ test_ac1_workspace_start_own_worktree _____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_workspace_start_own_w0')
+
+    def test_ac1_workspace_start_own_worktree(tmp_path):
+        """AC-1: Startordner ist ein Worktree des eigenen Projekts."""
+        proj = _proj(tmp_path)
+        wt = proj / ".claude" / "worktrees" / "fix-42-x"
+        wt.mkdir(parents=True)
+        res = _start(proj, cwd=wt, label="#42 Kurztitel")
+        assert res["ok"] is True, res
+>       assert _issues(proj) == [{"n": 42, "status": "open"}]
+               ^^^^^^^^^^^^^
+
+tests/test_gestartete_sitzungen_867.py:268: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_gestartete_sitzungen_867.py:180: in _issues
+    return _auftrag(proj)["issues"]
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+proj = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_workspace_start_own_w0/proj')
+
+    def _auftrag(proj: Path) -> dict:
+        path = _auftrag_file(proj)
+>       assert path.exists(), f"kein Auftrag unter {path}"
+E       AssertionError: kein Auftrag unter /tmp/pytest-of-hem/pytest-5173/test_ac1_workspace_start_own_w0/proj/.claude/auftrag/herdr-w9.json
+E       assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_workspace_start_own_w0/proj/.claude/auftrag/herdr-w9.json').exists
+
+tests/test_gestartete_sitzungen_867.py:167: AssertionError
+____ test_ac1_tab_and_split_routes_also_record[True-env_extra0-tab create] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_tab_and_split_routes_0')
+workspace = True, env_extra = {'FAKE_WS_EXIT': '1'}, route = 'tab create'
+
+    @pytest.mark.parametrize("workspace,env_extra,route", [
+        (True, {"FAKE_WS_EXIT": "1"}, "tab create"),
+        (False, {}, "tab create"),
+        (False, {"FAKE_TAB_EXIT": "1"}, "pane split"),
+    ])
+    def test_ac1_tab_and_split_routes_also_record(tmp_path, workspace, env_extra, route):
+        """AC-1: auch die Rückfallwege Tab und Split nehmen das Issue auf."""
+        proj = _proj(tmp_path)
+        res = _start(proj, cwd=proj, label="#42 Kurztitel", workspace=workspace, **env_extra)
+        assert res["ok"] is True, res
+        calls = _calls(proj)
+        assert any(" ".join(c[:2]) == route for c in calls), calls
+>       assert _issues(proj) == [{"n": 42, "status": "open"}]
+               ^^^^^^^^^^^^^
+
+tests/test_gestartete_sitzungen_867.py:285: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_gestartete_sitzungen_867.py:180: in _issues
+    return _auftrag(proj)["issues"]
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+proj = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_tab_and_split_routes_0/proj')
+
+    def _auftrag(proj: Path) -> dict:
+        path = _auftrag_file(proj)
+>       assert path.exists(), f"kein Auftrag unter {path}"
+E       AssertionError: kein Auftrag unter /tmp/pytest-of-hem/pytest-5173/test_ac1_tab_and_split_routes_0/proj/.claude/auftrag/herdr-w9.json
+E       assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_tab_and_split_routes_0/proj/.claude/auftrag/herdr-w9.json').exists
+
+tests/test_gestartete_sitzungen_867.py:167: AssertionError
+____ test_ac1_tab_and_split_routes_also_record[False-env_extra1-tab create] ____
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_tab_and_split_routes_1')
+workspace = False, env_extra = {}, route = 'tab create'
+
+    @pytest.mark.parametrize("workspace,env_extra,route", [
+        (True, {"FAKE_WS_EXIT": "1"}, "tab create"),
+        (False, {}, "tab create"),
+        (False, {"FAKE_TAB_EXIT": "1"}, "pane split"),
+    ])
+    def test_ac1_tab_and_split_routes_also_record(tmp_path, workspace, env_extra, route):
+        """AC-1: auch die Rückfallwege Tab und Split nehmen das Issue auf."""
+        proj = _proj(tmp_path)
+        res = _start(proj, cwd=proj, label="#42 Kurztitel", workspace=workspace, **env_extra)
+        assert res["ok"] is True, res
+        calls = _calls(proj)
+        assert any(" ".join(c[:2]) == route for c in calls), calls
+>       assert _issues(proj) == [{"n": 42, "status": "open"}]
+               ^^^^^^^^^^^^^
+
+tests/test_gestartete_sitzungen_867.py:285: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_gestartete_sitzungen_867.py:180: in _issues
+    return _auftrag(proj)["issues"]
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+proj = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_tab_and_split_routes_1/proj')
+
+    def _auftrag(proj: Path) -> dict:
+        path = _auftrag_file(proj)
+>       assert path.exists(), f"kein Auftrag unter {path}"
+E       AssertionError: kein Auftrag unter /tmp/pytest-of-hem/pytest-5173/test_ac1_tab_and_split_routes_1/proj/.claude/auftrag/herdr-w9.json
+E       assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_tab_and_split_routes_1/proj/.claude/auftrag/herdr-w9.json').exists
+
+tests/test_gestartete_sitzungen_867.py:167: AssertionError
+____ test_ac1_tab_and_split_routes_also_record[False-env_extra2-pane split] ____
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_tab_and_split_routes_2')
+workspace = False, env_extra = {'FAKE_TAB_EXIT': '1'}, route = 'pane split'
+
+    @pytest.mark.parametrize("workspace,env_extra,route", [
+        (True, {"FAKE_WS_EXIT": "1"}, "tab create"),
+        (False, {}, "tab create"),
+        (False, {"FAKE_TAB_EXIT": "1"}, "pane split"),
+    ])
+    def test_ac1_tab_and_split_routes_also_record(tmp_path, workspace, env_extra, route):
+        """AC-1: auch die Rückfallwege Tab und Split nehmen das Issue auf."""
+        proj = _proj(tmp_path)
+        res = _start(proj, cwd=proj, label="#42 Kurztitel", workspace=workspace, **env_extra)
+        assert res["ok"] is True, res
+        calls = _calls(proj)
+        assert any(" ".join(c[:2]) == route for c in calls), calls
+>       assert _issues(proj) == [{"n": 42, "status": "open"}]
+               ^^^^^^^^^^^^^
+
+tests/test_gestartete_sitzungen_867.py:285: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_gestartete_sitzungen_867.py:180: in _issues
+    return _auftrag(proj)["issues"]
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+proj = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_tab_and_split_routes_2/proj')
+
+    def _auftrag(proj: Path) -> dict:
+        path = _auftrag_file(proj)
+>       assert path.exists(), f"kein Auftrag unter {path}"
+E       AssertionError: kein Auftrag unter /tmp/pytest-of-hem/pytest-5173/test_ac1_tab_and_split_routes_2/proj/.claude/auftrag/herdr-w9.json
+E       assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_tab_and_split_routes_2/proj/.claude/auftrag/herdr-w9.json').exists
+
+tests/test_gestartete_sitzungen_867.py:167: AssertionError
+____________________ test_ac1_read_auftrag_sees_open_issue _____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac1_read_auftrag_sees_ope0')
+
+    def test_ac1_read_auftrag_sees_open_issue(tmp_path):
+        """AC-1: hook_utils.read_auftrag der startenden Sitzung zeigt das offene Issue."""
+        proj = _proj(tmp_path)
+        assert _start(proj, cwd=proj, label="#42 Kurztitel")["ok"] is True
+        probe = subprocess.run(
+            [sys.executable, "-c",
+             "import json, sys; sys.path.insert(0, sys.argv[1]); import hook_utils; "
+             "a = hook_utils.read_auftrag(); print(json.dumps(a['issues'] if a else None))",
+             str(proj / ".claude" / "hooks")],
+            capture_output=True, text=True, env=_drv_env(proj, _herdr(tmp_path)), cwd=str(proj),
+            timeout=60)
+        assert probe.returncode == 0, probe.stderr
+>       assert json.loads(probe.stdout.strip().splitlines()[-1]) == [{"n": 42, "status": "open"}]
+E       AssertionError: assert None == [{'n': 42, 'status': 'open'}]
+E        +  where None = <function loads at 0x79d894f444a0>('null')
+E        +    where <function loads at 0x79d894f444a0> = json.loads
+
+tests/test_gestartete_sitzungen_867.py:301: AssertionError
+_____________________ test_ac2_issue_from_intake_in_prompt _____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac2_issue_from_intake_in_0')
+
+    def test_ac2_issue_from_intake_in_prompt(tmp_path):
+        """AC-2: Label ohne `#N`, Startauftrag mit `/00-intake #43` -> #43 offen."""
+        proj = _proj(tmp_path)
+        res = _start(proj, cwd=proj, label="Paula plant",
+                     prompt="Kontext vorab.\n/00-intake #43\nDanach weiter.")
+        assert res["ok"] is True, res
+>       assert _issues(proj) == [{"n": 43, "status": "open"}]
+               ^^^^^^^^^^^^^
+
+tests/test_gestartete_sitzungen_867.py:312: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_gestartete_sitzungen_867.py:180: in _issues
+    return _auftrag(proj)["issues"]
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+proj = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac2_issue_from_intake_in_0/proj')
+
+    def _auftrag(proj: Path) -> dict:
+        path = _auftrag_file(proj)
+>       assert path.exists(), f"kein Auftrag unter {path}"
+E       AssertionError: kein Auftrag unter /tmp/pytest-of-hem/pytest-5173/test_ac2_issue_from_intake_in_0/proj/.claude/auftrag/herdr-w9.json
+E       assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac2_issue_from_intake_in_0/proj/.claude/auftrag/herdr-w9.json').exists
+
+tests/test_gestartete_sitzungen_867.py:167: AssertionError
+___________________ test_ac3_remote_start_mac_path_own_repo ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac3_remote_start_mac_path0')
+
+    def test_ac3_remote_start_mac_path_own_repo(tmp_path):
+        """AC-3: Fernstart auf `/Users/<u>/Developer/<eigenes-repo>` -> Issue im eigenen Auftrag."""
+        proj = _proj(tmp_path, name="proj")
+        res = _start(proj, cwd="/Users/hem/Developer/proj", label="#44 Fern", fn="remote")
+        assert res["ok"] is True, res
+        calls = _calls(proj)
+        assert any(c[:4] == ["--machine", "imac", "workspace", "create"] for c in calls), calls
+>       assert _issues(proj) == [{"n": 44, "status": "open"}]
+               ^^^^^^^^^^^^^
+
+tests/test_gestartete_sitzungen_867.py:333: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_gestartete_sitzungen_867.py:180: in _issues
+    return _auftrag(proj)["issues"]
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+proj = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac3_remote_start_mac_path0/proj')
+
+    def _auftrag(proj: Path) -> dict:
+        path = _auftrag_file(proj)
+>       assert path.exists(), f"kein Auftrag unter {path}"
+E       AssertionError: kein Auftrag unter /tmp/pytest-of-hem/pytest-5173/test_ac3_remote_start_mac_path0/proj/.claude/auftrag/herdr-w9.json
+E       assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac3_remote_start_mac_path0/proj/.claude/auftrag/herdr-w9.json').exists
+
+tests/test_gestartete_sitzungen_867.py:167: AssertionError
+________________ test_ac5_new_issue_appended_other_fields_kept _________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac5_new_issue_appended_ot0')
+
+    def test_ac5_new_issue_appended_other_fields_kept(tmp_path):
+        """AC-5 (Gegenprobe): neues #42 wird angehängt, autark/note/spur/handoff bleiben."""
+        proj = _proj(tmp_path)
+        seeded = _seed(proj, [(7, "open")])
+        assert _start(proj, cwd=proj, label="#42 Kurztitel")["ok"] is True
+>       assert _issues(proj) == [{"n": 7, "status": "open"}, {"n": 42, "status": "open"}]
+E       AssertionError: assert [{'n': 7, 'status': 'open'}] == [{'n': 7, 'st...tus': 'open'}]
+E         
+E         Right contains one more item: {'n': 42, 'status': 'open'}
+E         Use -v to get more diff
+
+tests/test_gestartete_sitzungen_867.py:395: AssertionError
+______________ test_ac5_new_issue_via_intake_appended_to_existing ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac5_new_issue_via_intake_0')
+
+    def test_ac5_new_issue_via_intake_appended_to_existing(tmp_path):
+        """AC-5/AC-2: Aufnahme per `/00-intake #43` hängt an, Rest bleibt; Fenster angestoßen."""
+        proj = _proj(tmp_path)
+        seeded = _seed(proj, [(42, "done")])
+        res = _start(proj, cwd=proj, label="Paula plant", prompt="/00-intake #43")
+        assert res["ok"] is True, res
+>       assert _issues(proj) == [{"n": 42, "status": "done"}, {"n": 43, "status": "open"}]
+E       AssertionError: assert [{'n': 42, 'status': 'done'}] == [{'n': 42, 's...tus': 'open'}]
+E         
+E         Right contains one more item: {'n': 43, 'status': 'open'}
+E         Use -v to get more diff
+
+tests/test_gestartete_sitzungen_867.py:416: AssertionError
+________________ test_ac8_nested_project_folder_worktree_start _________________
+
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac8_nested_project_folder0')
+
+    def test_ac8_nested_project_folder_worktree_start(tmp_path):
+        """AC-8: verschachteltes Projekt `<x>/Meditationstimer/Meditationstimer`, Start aus/in
+        einen Worktree darunter -> #229 offen im eigenen Auftrag, Fenster angestoßen."""
+        proj = _proj(tmp_path / "Developer" / "Meditationstimer", name="Meditationstimer")
+        wt = proj / ".claude" / "worktrees" / "fix-229-x"
+        wt.mkdir(parents=True)
+        res = _start(proj, cwd=wt, label="#229 Timer")
+        assert res["ok"] is True, res
+>       assert _issues(proj) == [{"n": 229, "status": "open"}]
+               ^^^^^^^^^^^^^
+
+tests/test_gestartete_sitzungen_867.py:499: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_gestartete_sitzungen_867.py:180: in _issues
+    return _auftrag(proj)["issues"]
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+proj = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac8_nested_project_folder0/Developer/Meditationstimer/Meditationstimer')
+
+    def _auftrag(proj: Path) -> dict:
+        path = _auftrag_file(proj)
+>       assert path.exists(), f"kein Auftrag unter {path}"
+E       AssertionError: kein Auftrag unter /tmp/pytest-of-hem/pytest-5173/test_ac8_nested_project_folder0/Developer/Meditationstimer/Meditationstimer/.claude/auftrag/herdr-w9.json
+E       assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-hem/pytest-5173/test_ac8_nested_project_folder0/Developer/Meditationstimer/Meditationstimer/.claude/auftrag/herdr-w9.json').exists
+
+tests/test_gestartete_sitzungen_867.py:167: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_gestartete_sitzungen_867.py::test_started_issue_derivation[egal-#42 Kurztitel-42]
+FAILED tests/test_gestartete_sitzungen_867.py::test_started_issue_derivation[egal-#42-42]
+FAILED tests/test_gestartete_sitzungen_867.py::test_started_issue_derivation[/00-intake #43 bitte-#42 Kurztitel-42]
+FAILED tests/test_gestartete_sitzungen_867.py::test_started_issue_derivation[/00-intake #43 bitte loslegen-Paula plant-43]
+FAILED tests/test_gestartete_sitzungen_867.py::test_started_issue_derivation[Vorrede\n/00-intake #43\nRest-None-43]
+FAILED tests/test_gestartete_sitzungen_867.py::test_started_issue_derivation[Bitte weitermachen.-Paula plant-None]
+FAILED tests/test_gestartete_sitzungen_867.py::test_started_issue_derivation[Bitte weitermachen.-None-None]
+FAILED tests/test_gestartete_sitzungen_867.py::test_started_issue_derivation[egal-Fix #42 irgendwas-None]
+FAILED tests/test_gestartete_sitzungen_867.py::test_started_issue_derivation[/50-implement #44-Paula-None]
+FAILED tests/test_gestartete_sitzungen_867.py::test_started_issue_derivation[None-None-None]
+FAILED tests/test_gestartete_sitzungen_867.py::test_started_issue_derivation[42-label10-None]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_rule[/home/hem/proj-/home/hem/proj-True]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_rule[/home/hem/proj/.claude/worktrees/fix-42-/home/hem/proj-True]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_rule[/home/hem/proj/-/home/hem/proj-True]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_rule[/Users/hem/Developer/proj-/home/hem/proj-True]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_rule[/Users/hem/Developer/proj/.claude/worktrees/x-/home/hem/proj-True]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_rule[/home/hem/other-/home/hem/proj-False]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_rule[/Users/hem/Developer/event-planer-/home/hem/proj-False]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_rule[/Users/hem/Developer/Meditationstimer/Meditationstimer-/Users/hem/Developer/Meditationstimer/Meditationstimer-True]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_rule[/Users/hem/Developer/Meditationstimer/Meditationstimer/.claude/worktrees/fix-229-/Users/hem/Developer/Meditationstimer/Meditationstimer-True]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_rule[/Users/hem/Developer/Meditationstimer-/Users/hem/Developer/Meditationstimer/Meditationstimer-True]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_rule[/Users/hem/Developer/event-planer-/Users/hem/Developer/Meditationstimer/Meditationstimer-False]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_never_raises_and_rejects_garbage[None-/home/hem/proj]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_never_raises_and_rejects_garbage[-/home/hem/proj]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_never_raises_and_rejects_garbage[42-/home/hem/proj]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_never_raises_and_rejects_garbage[/home/hem/proj-None]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_never_raises_and_rejects_garbage[/home/hem/proj-]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_never_raises_and_rejects_garbage[start5-own5]
+FAILED tests/test_gestartete_sitzungen_867.py::test_same_project_path_objects
+FAILED tests/test_gestartete_sitzungen_867.py::test_ac1_workspace_start_own_main_folder
+FAILED tests/test_gestartete_sitzungen_867.py::test_ac1_workspace_start_own_worktree
+FAILED tests/test_gestartete_sitzungen_867.py::test_ac1_tab_and_split_routes_also_record[True-env_extra0-tab create]
+FAILED tests/test_gestartete_sitzungen_867.py::test_ac1_tab_and_split_routes_also_record[False-env_extra1-tab create]
+FAILED tests/test_gestartete_sitzungen_867.py::test_ac1_tab_and_split_routes_also_record[False-env_extra2-pane split]
+FAILED tests/test_gestartete_sitzungen_867.py::test_ac1_read_auftrag_sees_open_issue
+FAILED tests/test_gestartete_sitzungen_867.py::test_ac2_issue_from_intake_in_prompt
+FAILED tests/test_gestartete_sitzungen_867.py::test_ac3_remote_start_mac_path_own_repo
+FAILED tests/test_gestartete_sitzungen_867.py::test_ac5_new_issue_appended_other_fields_kept
+FAILED tests/test_gestartete_sitzungen_867.py::test_ac5_new_issue_via_intake_appended_to_existing
+FAILED tests/test_gestartete_sitzungen_867.py::test_ac8_nested_project_folder_worktree_start
+40 failed, 13 passed in 6.30s
