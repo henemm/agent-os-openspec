@@ -226,6 +226,12 @@ def test_done_before_phase8_only_sets_status(tmp_path):
 
 # --- AC-5 ------------------------------------------------------------------
 
+def _archive_names(proj) -> list:
+    """Dateien im Archiv ohne Sperrdateien `<state>.json.lock` (#859)."""
+    return sorted(p.name for p in (_wf_dir(proj) / "_archive").iterdir()
+                  if not p.name.endswith(".lock"))
+
+
 def test_archived_target_idempotent_marking(tmp_path):
     # a) per complete archiviert und abgehakt -> ship-status done (Archiv-Fallback)
     proj = _completable(tmp_path / "finished")
@@ -233,14 +239,14 @@ def test_archived_target_idempotent_marking(tmp_path):
     res = _cli(proj, "complete")
     assert res.returncode == 0, (res.stdout, res.stderr)
     assert _status_of(proj) == {547: "done", 548: "open"}
-    archive_before = sorted(p.name for p in (_wf_dir(proj) / "_archive").iterdir())
+    archive_before = _archive_names(proj)
 
     res = _cli(proj, "ship-status", "done", "--note", "PR 1 gemergt", active=None)
     assert res.returncode == 0, (res.stdout, res.stderr)
     assert "Traceback" not in res.stderr, res.stderr
     assert _has_ship_line(res.stdout, "done"), res.stdout
     assert _archived_lines(res.stdout) == [], "zweites Archivieren gemeldet"
-    assert sorted(p.name for p in (_wf_dir(proj) / "_archive").iterdir()) == archive_before
+    assert _archive_names(proj) == archive_before
     assert not _wf_file(proj).exists(), "Arbeitsdatei wieder angelegt"
     assert _status_of(proj) == {547: "done", 548: "open"}
     assert json.loads(_archive_file(proj).read_text())["ship_status"] == "done"
@@ -254,7 +260,7 @@ def test_archived_target_idempotent_marking(tmp_path):
     assert _has_ship_line(res.stdout, "done"), res.stdout
     assert _archived_lines(res.stdout) == [], res.stdout
     assert not _wf_file(proj).exists()
-    assert [p.name for p in (_wf_dir(proj) / "_archive").iterdir()] == [f"{WF}.json"]
+    assert _archive_names(proj) == [f"{WF}.json"]
     assert _status_of(proj) == {547: "done", 548: "open"}, \
         "archiviertes Ziel: offenes Issue nicht nachtraeglich abgehakt"
 

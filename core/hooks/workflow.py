@@ -1623,15 +1623,16 @@ def reset_status_note_marker(session_id) -> bool:
         if not name:
             return False
         path = _workflow_file(name)
-        data = _read_workflow(path)
-        seen = data.get(STATUS_NOTE_SEEN_KEY)
-        if not isinstance(seen, list):
-            return False
-        kept = [m for m in seen if not (isinstance(m, str) and m.startswith(f"{sid}|"))]
-        if len(kept) == len(seen):
-            return False
-        data[STATUS_NOTE_SEEN_KEY] = kept
-        _atomic_write(path, data)
+        with _state_lock(path):  # #859: frisch lesen und schreiben unter der Sperre
+            data = _read_workflow(path)
+            seen = data.get(STATUS_NOTE_SEEN_KEY)
+            if not isinstance(seen, list):
+                return False
+            kept = [m for m in seen if not (isinstance(m, str) and m.startswith(f"{sid}|"))]
+            if len(kept) == len(seen):
+                return False
+            data[STATUS_NOTE_SEEN_KEY] = kept
+            _atomic_write(path, data)
         return True
     except Exception:
         return False
@@ -2464,6 +2465,19 @@ def _state_lock(path: Path):
     finally:
         if fd is not None:
             os.close(fd)
+
+
+def _patch_state(path: Path, apply) -> dict:
+    """State unter `_state_lock` frisch lesen, `apply(data)` anwenden, schreiben (#859).
+
+    Fremde Felder (z. B. ein parallel geschriebener `issue_claim`) bleiben erhalten.
+    Nicht verschachteln (Sperre nicht reentrant); `apply` ohne Netz- oder herdr-Aufruf.
+    """
+    with _state_lock(path):
+        data = _read_workflow(path)
+        apply(data)
+        _atomic_write(path, data)
+    return data
 
 
 def _save_active(data: dict, claim_from_disk: bool = True) -> None:
@@ -5675,17 +5689,7 @@ def cmd_ship_status(args: list[str]) -> None:
                       " — Issue-Nummer oder Name angeben.", file=sys.stderr)
                 sys.exit(1)
             path, data, name = found
-    from datetime import timezone
-    data["ship_status"] = value
-    data["ship_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    note = " ".join((note or "").split())
-    if note:
-        data["ship_note"] = note
-    else:
-        data.pop("ship_note", None)
-    if value in ("done", "skipped"):
-        _claim_release(data, name)  # #461: Ende der Auslieferung gibt das Issue frei
-    _atomic_write(path, data)
+    data = _ship_write(path, data, name, value, " ".join((note or "").split()))
     try:  # Seitenleiste zeigt den neuen Stand, fail-open (wie `waiting`, #555)
         _herdr("report", {"name": name, **data})
     except Exception:
@@ -5693,6 +5697,34 @@ def cmd_ship_status(args: list[str]) -> None:
     print(f"SHIP_STATUS={value} ({name})")
     if value in ("done", "skipped"):
         _ship_finalize(path, data, name, is_active)
+
+
+def _ship_write(path: Path, data: dict, name: str, value: str, note: str) -> dict:
+    """`ship_status`/`ship_at`/`ship_note` schreiben (#612), unter der Sperre (#859).
+
+    Bei done/skipped zuerst `_claim_release` (Netz, #461) auf `data`, ausserhalb der
+    Sperre; nur ein dabei geaenderter `issue_claim` ersetzt den der Platte.
+    Rueckgabe: frischer Stand."""
+    from datetime import timezone
+    import copy
+    at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    before = copy.deepcopy(data.get("issue_claim"))
+    if value in ("done", "skipped"):
+        _claim_release(data, name)  # #461: Ende der Auslieferung gibt das Issue frei
+    claim = data.get("issue_claim")
+    changed = claim != before
+
+    def apply(fresh: dict) -> None:
+        fresh["ship_status"] = value
+        fresh["ship_at"] = at
+        if note:
+            fresh["ship_note"] = note
+        else:
+            fresh.pop("ship_note", None)
+        if changed:
+            fresh["issue_claim"] = claim
+
+    return _patch_state(path, apply)
 
 
 def _ship_finalize(path: Path, data: dict, name: str, is_active: bool) -> None:
@@ -5798,14 +5830,18 @@ def cmd_deploy_status(args: list[str]) -> None:
     value = rest[0]
     path, data, name = _status_target(rest[1] if len(rest) > 1 else None)
     from datetime import timezone
-    data["deploy_status"] = value
-    data["deploy_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     note = " ".join((note or "").split())
-    if note:
-        data["deploy_note"] = note
-    else:
-        data.pop("deploy_note", None)
-    _atomic_write(path, data)
+
+    def apply(fresh: dict) -> None:  # #859: frischer Stand unter der Sperre
+        fresh["deploy_status"] = value
+        fresh["deploy_at"] = at
+        if note:
+            fresh["deploy_note"] = note
+        else:
+            fresh.pop("deploy_note", None)
+
+    _patch_state(path, apply)
     print(f"DEPLOY_STATUS={value} ({name})")
 
 
@@ -5899,11 +5935,15 @@ def cmd_waiting(args: list[str]) -> None:
               file=sys.stderr)
         sys.exit(1)
     path, data, name = _status_target(args[1] if len(args) > 1 else None)
-    if args[0] == "--clear":
-        data.pop("waiting_on", None)
-    else:
-        data["waiting_on"] = _one_line(args[0])
-    _atomic_write(path, data)
+    line = None if args[0] == "--clear" else _one_line(args[0])
+
+    def apply(fresh: dict) -> None:  # #859: frischer Stand unter der Sperre
+        if line is None:
+            fresh.pop("waiting_on", None)
+        else:
+            fresh["waiting_on"] = line
+
+    data = _patch_state(path, apply)
     try:  # #555: Seitenleiste zeigt den neuen Stand, fail-open
         _herdr("report", {"name": name, **data})
     except Exception:
@@ -7500,20 +7540,23 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
                                             model=_session_model(nxt, data), info=info)
     if not ok:
         return "no", reason
-    path = _workflow_file(name)
-    fresh = _read_workflow(path)
     mark = {"phase": phase, "next": nxt,
             "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     if info.get("pane"):
         mark["to"] = info["pane"]  # gestartete Nachfolgerin (#774)
     if pane:
         mark["pane"] = pane
-        panes = fresh.get("handed_over_panes")
-        panes = [p for p in panes if isinstance(p, str)] if isinstance(panes, list) else []
-        fresh["handed_over_panes"] = ([p for p in panes if p != pane] + [pane])[-HANDED_OVER_MAX:]
-    fresh["handoff_same"] = mark
-    fresh["waiting_on"] = _one_line(f"frische Sitzung setzt {nxt} fort")
-    _atomic_write(path, fresh)
+
+    def apply(fresh: dict) -> None:  # #859: unter der Sperre, start_session lief vorher
+        if pane:
+            panes = fresh.get("handed_over_panes")
+            panes = [p for p in panes if isinstance(p, str)] if isinstance(panes, list) else []
+            fresh["handed_over_panes"] = (
+                [p for p in panes if p != pane] + [pane])[-HANDED_OVER_MAX:]
+        fresh["handoff_same"] = mark
+        fresh["waiting_on"] = _one_line(f"frische Sitzung setzt {nxt} fort")
+
+    _patch_state(_workflow_file(name), apply)
     return "yes", ""
 
 
