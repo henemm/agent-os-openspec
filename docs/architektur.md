@@ -129,6 +129,14 @@ Workflow zeigt — und im Worktree ueberhaupt nicht mehr als Quelle herangezogen
 └── _archive/            ← Abgeschlossene Workflows
 ```
 
+**Schreiben unter Dateisperre (#737):** `workflow.py` (`_save_active`, `_claim_store`) und
+`post_bash.py` (`_record_test_run`) lesen, ändern und schreiben die State-Datei unter einer
+gemeinsamen exklusiven Sperre `<name>.json.lock` (Sidecar-Datei, leer, bleibt liegen; über
+`herdr_bridge._pp_flock`). Damit setzt die Issue-Registrierung im Hintergrund keinen
+Phasenwechsel mehr zurück; `_save_active` übernimmt dabei einen vorhandenen `issue_claim` von der
+Platte. Die Sperre gilt fail-open: Nach ~2 s Wartezeit oder ohne `fcntl` wird ohne Sperre
+geschrieben. Weitere Schreiber ohne Sperre: #859.
+
 ```bash
 # Workflow starten — Ausgabe enthaelt die Pflicht-export-Zeile
 python3 .claude/hooks/workflow.py start "feature-login"
