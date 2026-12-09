@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.25] - 2026-12-09
+
+### Fixed — Phasenwechsel geht nicht mehr verloren (#737)
+
+- Ein Phasenwechsel ging verloren, wenn die Hintergrund-Registrierung am Issue (`workflow.py claim nachholen`) gleichzeitig den Workflow-State schrieb. `_claim_store`, `_save_active` und `post_bash._record_test_run` lesen und schreiben die State-Datei jetzt unter einer gemeinsamen Dateisperre `<state>.json.lock` (max. ~2 s, danach fail-open).
+- `_save_active` übernimmt einen vorhandenen `issue_claim` frisch von der Platte (abschaltbar mit `claim_from_disk=False`), damit kein Registrierungs-Eintrag verloren geht.
+
 ## [4.48.24] - 2026-12-09
 
 ### Changed — Wortlaut-Tests zu CLAUDE.md, Befehlstexten, Doku und README prüfen Schnittstellen (#828, Epic #734)

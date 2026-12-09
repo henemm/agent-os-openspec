@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/737-flaky-test
+plugins: xdist-3.8.0
+collected 62 items
+
+tests/test_state_write_lock_737.py ........                              [ 12%]
+tests/test_spec_freeze_partial_hash_439.py ............................. [ 59%]
+.........................                                                [100%]
+
+============================== 62 passed in 6.70s ==============================

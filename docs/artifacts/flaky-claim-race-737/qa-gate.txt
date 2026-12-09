@@ -1,0 +1,8 @@
+Screenshot skipped: Hook-Logik ohne Oberfläche
+Hinweis: Der Datei-Modus ist veraltet — besser `qa_gate.py --run` (das Gate fuehrt qa_gate.test_command selbst aus, #404).
+Validating test output: docs/artifacts/flaky-claim-race-737/test-run-output.txt
+Checklist: Dialog valid: 11 Punkte bewiesen, 3 Runden, Verdict VERIFIED.
+
+VERIFIED:Tests PASSED: 5015 passed (7 skipped)
+Workflow: flaky-claim-race-737  [file]
+Commit is now allowed.
