@@ -150,6 +150,12 @@ def _record_test_run(result: str, runner: str) -> None:
         return
     wf_file = _root / ".claude" / "workflows" / f"{name}.json"
     if wf_file.exists():
+        fd = None
+        try:
+            import herdr_bridge
+            fd = herdr_bridge._pp_flock(wf_file)  # #737: gemeinsame State-Sperre
+        except Exception:
+            fd = None
         try:
             data = read_state_json(wf_file, _root)
             data["last_test_run"] = {
@@ -160,6 +166,9 @@ def _record_test_run(result: str, runner: str) -> None:
             _atomic_write(wf_file, data)
         except (OSError, json.JSONDecodeError, UnsafeStateError):
             pass  # #416: bei Verweis still, nicht zurueckschreiben
+        finally:
+            if fd is not None:
+                os.close(fd)
 
 
 def _track_context(payload: dict) -> None:

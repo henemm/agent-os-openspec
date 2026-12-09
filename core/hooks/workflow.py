@@ -47,6 +47,7 @@ from hook_utils import (auftrag_settings, auftrag_path, read_auftrag, write_auft
                         auftrag_claim_orphans)
 setup_path()
 
+import contextlib as _contextlib
 import hashlib as _hashlib
 import json
 import math
@@ -2443,10 +2444,48 @@ def _herdr(action: str, data: "dict | None" = None) -> None:
         pass
 
 
-def _save_active(data: dict) -> None:
+@_contextlib.contextmanager
+def _state_lock(path: Path):
+    """Exklusive Sperre `<path>.lock` um Lesen+Schreiben der State-Datei (#737).
+
+    Fail-open wie `herdr_bridge._pp_flock` (max ~2 s, danach ohne Sperre weiter).
+    Nicht reentrant: flock sperrt je geoeffneter Datei, ein verschachtelter
+    Aufruf im selben Prozess blockiert sich selbst ~2 s. Nie um _herdr,
+    _write_handoff_file oder Netzaufrufe legen.
+    """
+    fd = None
+    try:
+        import herdr_bridge
+        fd = herdr_bridge._pp_flock(path)
+    except Exception:
+        fd = None
+    try:
+        yield
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
+def _save_active(data: dict, claim_from_disk: bool = True) -> None:
+    """State schreiben (unter `_state_lock`), danach herdr und Uebergabe-Datei.
+
+    `claim_from_disk=True`: ein `issue_claim` (dict) auf der Platte wird frisch
+    uebernommen, damit die Hintergrund-Registrierung nicht verloren geht (#737).
+    Wer `issue_claim` bewusst im Speicher aendert und hierueber schreibt,
+    uebergibt `claim_from_disk=False`.
+    """
     name = data["name"]
     data["last_updated"] = datetime.now().isoformat()
-    _atomic_write(_workflow_file(name), data)
+    path = _workflow_file(name)
+    with _state_lock(path):
+        if claim_from_disk:
+            try:
+                disk_claim = _read_workflow(path).get("issue_claim")
+            except Exception:
+                disk_claim = None
+            if isinstance(disk_claim, dict):
+                data["issue_claim"] = disk_claim
+        _atomic_write(path, data)
     _herdr("report", data)
     _write_handoff_file(data)
 
@@ -3741,11 +3780,12 @@ def _claim_on_start(data: dict, take_over: bool) -> None:
 def _claim_store(name: str, claim: dict) -> None:
     """Nur `issue_claim` im laufenden Workflow-State ersetzen (frisch gelesen)."""
     path = _workflow_file(name)
-    if not path.exists():
-        return
-    data = _read_workflow(path)
-    data["issue_claim"] = claim
-    _atomic_write(path, data)
+    with _state_lock(path):
+        if not path.exists():
+            return
+        data = _read_workflow(path)
+        data["issue_claim"] = claim
+        _atomic_write(path, data)
 
 
 def _claim_refresh(mod, cfg, issue, name: str, claim: dict, phase: str, quiet: bool) -> None:
