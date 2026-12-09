@@ -1,0 +1,49 @@
+== Modus: umformulierung
+== Aenderungen im Klon:
+   OK    1x  Ueberschrift 'Orchestrator-Prinzip' (580): /(?m)^## Orchestrator-Prinzip/
+   OK    1x  Ueberschrift (580): /(?m)^## Arbeitsweise/
+   OK    1x  Ueberschrift (580): /(?m)^## Workflow-Isolation/
+   OK    1x  Ueberschrift (580): /(?m)^## Adversary-Limit/
+   OK    2x  Prosa Hook-Pfade (580): /cwd-relativ/
+   OK    1x  Prosa 'Agent-Kaskaden-Effekt' (580): /Agent-Kaskaden-Effekt/
+   OK    1x  Prosa (580): /\*\*Teste Hooks\*\*/
+   OK    1x  Prosa (580): /Siehst du einen anderen Workflow/
+   OK    1x  Ueberschrift (580): /(?m)^### Beim Bearbeiten des Frameworks/
+   OK    1x  Modell-Tabellenzeile (580): /(?m)^\| \*\*Haiku\*\* \|/
+   OK    1x  Ueberschrift (580 MOVED_SECTIONS): /(?m)^## Hook-Architektur/
+   OK    1x  Ueberschrift ohne Querverweis (677): /(?m)^### 2\. Score präsentieren/
+   OK    1x  Ueberschrift ohne Querverweis (678): /(?m)^## Common Mistakes/
+   OK    1x  Prosa (678): /\*\*b\) Fachlicher Befund\*\*/
+   OK    1x  MOVED-Satz (740): /und so weiter angehängt/
+   OK    1x  MOVED-Satz (740): /Kein eigener Bug-Typ:/
+   OK    2x  Prosa 'Turn-Beginn' (679): /Turn-Beginn/
+   OK    1x  Prosa (679): /es gibt keine vierte/
+   OK    1x  README-Ueberschrift 'Cloud sessions' (520/522): /(?m)^## Cloud sessions/
+   OK    2x  Prosa-Absatzanker (555): /Kette bei offenem Auftrag/
+   OK    1x  Kommentar 'endet mit ✅' (555): /endet mit ✅/
+   OK    1x  core/commands/10-context.md: Prosa mit 'gefahrlos'/'Checkpoint prüfen' (740) angehaengt
+   OK       Aliase .claude/commands/ aus skills/ nachgezogen (exit 0)
+== sync_skills.py: exit 0
+== pytest (Kurzfassung):
+   ============================== 74 passed in 4.09s ==============================
+== pytest exit: 0
+== Zielfunktionen: 13 aus #828
+== ROT: 0
+
+== GRUEN: 11
+   test_claude_md_slim_580::test_claude_md_keeps_core_rules  (0/1 Faelle rot)
+   test_claude_md_slim_580::test_reference_facts_still_documented  (0/1 Faelle rot)
+   test_commands_slim_677::test_anchor_headings_kept -> test_step_cross_references_resolve  (0/1 Faelle rot)
+   test_commands_slim_740::test_background_link_and_moved_text  (0/1 Faelle rot)
+   test_commands_slim_740::test_scaffold_removed_summary_kept  (0/1 Faelle rot)
+   test_commands_slim_740::test_skills_and_aliases_in_sync  (0/1 Faelle rot)
+   test_marker_slim_679::test_background_doc_holds_the_reasons  (0/1 Faelle rot)
+   test_cloud_gates_522::test_readme_and_changelog_document_cloud_gates  (0/1 Faelle rot)
+   test_cloud_hooks_520::test_readme_documents_cloud_sessions  (0/1 Faelle rot)
+   test_nacharbeit_555::test_command_texts_chain_only_on_auftrag_and_skills_synced  (0/1 Faelle rot)
+   test_nacharbeit_555::test_config_has_auftrag_block_and_no_stale_deploy_text  (0/1 Faelle rot)
+== GESTRICHEN: 2
+   test_claude_md_slim_580::test_architektur_has_moved_sections  (gestrichen, #828)
+   test_commands_slim_678::test_anchor_headings_kept  (gestrichen, #828)
+== Nicht-Zielfunktionen rot: 0
+

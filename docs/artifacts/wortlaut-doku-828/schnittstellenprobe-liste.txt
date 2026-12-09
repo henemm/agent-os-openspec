@@ -1,0 +1,22 @@
+CLAUDE.md|#165|tests/test_claude_md_slim_580.py|test_claude_md_keeps_core_rules
+CLAUDE.md|**Version**:|tests/test_claude_md_slim_580.py|test_claude_md_keeps_core_rules
+CLAUDE.md|Rollen und Zusammenarbeit|tests/test_claude_md_slim_580.py|test_claude_md_keeps_core_rules
+docs/architektur.md|is_stop_locked|tests/test_claude_md_slim_580.py|test_reference_facts_still_documented
+core/commands/30-write-spec.md|Step 3b|tests/test_commands_slim_677.py|test_step_cross_references_resolve|### Step 3b:
+core/commands/20-analyse.md|Step 2b|tests/test_commands_slim_677.py|test_step_cross_references_resolve|### Step 2b:
+core/commands/50-implement.md|8d.|tests/test_commands_slim_677.py|test_step_cross_references_resolve|#### 8d.
+core/commands/70-deploy.md|Step 4|tests/test_commands_slim_677.py|test_step_cross_references_resolve|## Step 4:
+core/commands/60-validate.md|docs/befehle/60-validate.md|tests/test_commands_slim_740.py|test_background_link_and_moved_text
+docs/befehle/00-intake.md|__DATEI__|tests/test_commands_slim_740.py|test_background_link_and_moved_text
+core/commands/30-write-spec.md|workflow.py chain 40-tdd-red|tests/test_commands_slim_740.py|test_scaffold_removed_summary_kept
+skills/40-tdd-red/SKILL.md|chain 50-implement|tests/test_commands_slim_740.py|test_skills_and_aliases_in_sync
+.claude/commands/70-deploy.md|endstate <name>|tests/test_commands_slim_740.py|test_skills_and_aliases_in_sync
+docs/befehle/fusszeile.md|__DATEI__|tests/test_marker_slim_679.py|test_background_doc_holds_the_reasons
+README.md|--cloud-gates|tests/test_cloud_gates_522.py|test_readme_and_changelog_document_cloud_gates
+README.md|cloud_bootstrap.py|tests/test_cloud_gates_522.py|test_readme_and_changelog_document_cloud_gates
+CHANGELOG.md|#522|tests/test_cloud_gates_522.py|test_readme_and_changelog_document_cloud_gates
+README.md|CLAUDE_CODE_REMOTE|tests/test_cloud_hooks_520.py|test_readme_documents_cloud_sessions
+README.md|sync_cloud_hooks.py|tests/test_cloud_hooks_520.py|test_readme_documents_cloud_sessions
+core/commands/70-deploy.md|endstate <name>|tests/test_nacharbeit_555.py|test_command_texts_chain_only_on_auftrag_and_skills_synced
+skills/70-deploy/SKILL.md|endstate <name>|tests/test_nacharbeit_555.py|test_command_texts_chain_only_on_auftrag_and_skills_synced
+config.yaml|auftrag:|tests/test_nacharbeit_555.py|test_config_has_auftrag_block_and_no_stale_deploy_text

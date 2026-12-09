@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.24] - 2026-12-09
+
+### Changed — Wortlaut-Tests zu CLAUDE.md, Befehlstexten, Doku und README prüfen Schnittstellen (#828, Epic #734)
+
+- 13 Testfunktionen in 8 Dateien hingen an Abschnittsüberschriften, ganzen Sätzen oder Verbotswörtern in CLAUDE.md, Befehlstexten, Hintergrund-Doku, README und `config.yaml`-Kommentaren (Kategorie C aus #817). Sie prüfen jetzt nur noch Schnittstellen: `**Version**:`, `#165`, Pfade (`core/hooks/`, `core/agents/`, `docs/befehle/<name>.md`, `.claude/agents/`), Skript- und Funktionsnamen, Schalter (`--cloud-gates`, `--retry`), `CLAUDE_CODE_REMOTE`, `workflow.py chain <skill>`, `endstate <name>`, YAML-Schlüssel und `sync_skills.py --check`.
+- Neu: `test_step_cross_references_resolve` (ersetzt die festen Ankerlisten aus #677/#678) — jeder Verweis `/<befehl>` Step <X> in `core/commands/`, `core/agents/` und `docs/befehle/` muss auf eine Überschrift `Step <X>` bzw. `<X>.` in `core/commands/<befehl>.md` zeigen.
+- Gestrichen: `test_architektur_has_moved_sections` (#580) und `test_anchor_headings_kept` (#678, durch den Querverweis-Test ersetzt); Begründung in `docs/artifacts/wortlaut-doku-828/streichungen.md`.
+- Bewusst festgeschrieben (`# Wortlaut bewusst festgeschrieben (#817)`): die Überschrift „Rollen und Zusammenarbeit“ in CLAUDE.md (PO-Vorgabe, wortgleich in jedem Repo).
+- Keine Änderung an Befehls-, Agenten-, Hook-, Doku-, README- oder Konfigurationstexten.
+
 ## [4.48.23] - 2026-12-09
 
 ### Changed — Wortlaut-Tests der Autonomie-Kette, Übergabe und Kontext prüfen Schnittstellen (#825, Epic #734)

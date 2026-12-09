@@ -332,31 +332,12 @@ def test_end_state_ignores_own_issue_in_queue_next():
 
 # --- AC-7 -------------------------------------------------------------------
 
-def _chain_paragraphs(text: str) -> list:
-    return [p for p in re.split(r"\n\s*\n", text) if "Kette bei offenem Auftrag" in p]
-
-
 def test_command_texts_chain_only_on_auftrag_and_skills_synced():
-    files = {
-        "core/commands/60-validate.md": COMMANDS_DIR / "60-validate.md",
-        "core/commands/70-deploy.md": COMMANDS_DIR / "70-deploy.md",
-        "skills/60-validate/SKILL.md": SKILLS_DIR / "60-validate" / "SKILL.md",
-        "skills/70-deploy/SKILL.md": SKILLS_DIR / "70-deploy" / "SKILL.md",
-    }
-    for label, path in files.items():
+    """#828: nur Schnittstellen: `endstate <name>` in 70-deploy (Befehl und Skill) und
+    `sync_skills.py --check`; Absatz-Prosa und Prosa-Verbote entfallen."""
+    for path in (COMMANDS_DIR / "70-deploy.md", SKILLS_DIR / "70-deploy" / "SKILL.md"):
         text = path.read_text(encoding="utf-8")
-        paras = _chain_paragraphs(text)
-        assert paras, f"{label}: Absatz „Kette bei offenem Auftrag“ fehlt"
-        for para in paras:
-            assert "FOOTER" in para, (label, para)
-            assert "aus deinem Auftrag" in para, (label, para)
-            assert "/00-intake #M" in para, (label, para)
-
-    for label in ("core/commands/70-deploy.md", "skills/70-deploy/SKILL.md"):
-        text = files[label].read_text(encoding="utf-8")
-        assert "endstate <name>" in text, label
-        assert "Issue-Nummer entfällt" not in text, label
-        assert "entfällt ohne Issue-Nummer" not in text, label
+        assert "endstate <name>" in text, path.relative_to(REPO_ROOT)
 
     res = subprocess.run([sys.executable, str(SYNC_SKILLS), "--check"],
                          capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=120)
@@ -378,8 +359,7 @@ def test_config_has_auftrag_block_and_no_stale_deploy_text():
     assert isinstance(loaded.get("auftrag"), dict), loaded.get("auftrag")
     assert loaded["auftrag"].get("enabled") is True, loaded["auftrag"]
     assert hook_utils.auftrag_settings(loaded) == {"enabled": True}
-    assert "Deploy (nicht eingerichtet)" not in text
-    assert "endet mit ✅" in text, "Kommentar zu enabled: false nennt das Verhalten nach #550"
+    # #828: Kommentar-Pruefungen ("endet mit ✅", "Deploy (nicht eingerichtet)") entfallen.
 
     # Wie tests/test_app_config_yaml_372.py::test_ac7_template_keys_classified
     keys = set(re.findall(r"^([A-Za-z_][\w-]*)\s*:", text, re.MULTILINE))

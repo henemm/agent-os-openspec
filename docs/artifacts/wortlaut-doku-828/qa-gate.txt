@@ -1,0 +1,8 @@
+Screenshot skipped: Nur Testdateien, keine UI
+Hinweis: Der Datei-Modus ist veraltet — besser `qa_gate.py --run` (das Gate fuehrt qa_gate.test_command selbst aus, #404).
+Validating test output: docs/artifacts/wortlaut-doku-828/test-run-output.txt
+Checklist: Dialog valid: 5 Punkte bewiesen, 2 Runden, Verdict VERIFIED.
+
+VERIFIED:Tests PASSED: 5007 passed (7 skipped)
+Workflow: wortlaut-doku-828  [file]
+Commit is now allowed.

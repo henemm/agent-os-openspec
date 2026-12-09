@@ -5,7 +5,7 @@ vollstaendig geladen; die sechs kleinen Befehle ebenso. Begruendungen und
 Nachschlagewissen wandern nach docs/befehle/; die Budgets sinken, die
 Summe aller Befehlstexte bleibt unter 83 000 Bytes, und 60-validate wird
 ein zweites Mal geschnitten. Ankerueberschriften, auf die andere Stellen
-verweisen, bleiben erhalten.
+verweisen, bleiben erhalten (#828: geprueft in test_commands_slim_677.py).
 """
 
 from pathlib import Path
@@ -67,21 +67,5 @@ def test_total_within_83kb():
     )
 
 
-def test_anchor_headings_kept():
-    analyse = _text("20-analyse.md").splitlines()
-    assert any(l.startswith("### Step 2b") for l in analyse), (
-        "20-analyse.md: Ueberschrift '### Step 2b' fehlt"
-    )
-
-    tdd = _text("40-tdd-red.md").splitlines()
-    assert any(l.startswith("## Common Mistakes") for l in tdd), (
-        "40-tdd-red.md: Ueberschrift '## Common Mistakes' fehlt"
-    )
-
-    deploy = _text("70-deploy.md")
-    assert any(l.startswith("## Step 4") for l in deploy.splitlines()), (
-        "70-deploy.md: Ueberschrift '## Step 4' fehlt"
-    )
-    assert "b) Fachlicher Befund" in deploy, (
-        "70-deploy.md: 'b) Fachlicher Befund' fehlt"
-    )
+# #828: test_anchor_headings_kept gestrichen; die Ankerueberschriften sichert der
+# generische Querverweis-Test tests/test_commands_slim_677.py::test_step_cross_references_resolve.

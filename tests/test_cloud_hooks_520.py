@@ -198,8 +198,8 @@ def test_release_check_reports_cloud_hook_drift(tmp_path):
 
 
 def test_readme_documents_cloud_sessions():
+    """#828: Env-Name und Skriptname; der Ueberschriften-Anker entfaellt."""
     text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert re.search(r"^#+ .*Cloud sessions", text, re.M | re.I)
     assert "CLAUDE_CODE_REMOTE" in text
     assert "sync_cloud_hooks.py" in text
 
