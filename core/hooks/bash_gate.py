@@ -25,6 +25,7 @@ from hook_utils import (
     framework_disabled, _git_segments, git_runs_foreign_code,
     _git_lex_robust, _is_git_redirect, _QuotedWord, read_state_json, UnsafeStateError,
     is_stop_locked, stop_lock_state, _STDIN_PAYLOAD,
+    SECRETS_STAGING_HINT, secrets_staging_active,
 )
 setup_path()
 
@@ -2457,9 +2458,8 @@ def main():
         if _references_sensitive_file(scan_cmd, sensitive) and _outputs_content(scan_cmd):
             if _references_sensitive_file(scan_cmd, always):
                 block("BLOCKED: Secrets guard — sensitive credentials/keys.")
-            staging = (_root / ".claude" / "staging").exists()
-            if not staging:
-                block("BLOCKED: Secrets guard — .env file. Enable staging mode with: touch .claude/staging")
+            if not secrets_staging_active():  # Worktree-Marker, OPENSPEC_ENV (#864)
+                block(f"BLOCKED: Secrets guard — .env file. {SECRETS_STAGING_HINT}")
 
     # #292: wirken Zweig-Muster, entscheiden zuerst die Grundmuster allein.
     try:

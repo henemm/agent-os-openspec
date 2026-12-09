@@ -4,8 +4,9 @@ Secrets Guard — PreToolUse Bash + Read
 
 Blockiert Zugriffe auf sensible Dateien (.env, Credentials, Private Keys).
 
-Staging-Modus erlaubt .env-Zugriff während der Entwicklung:
-  touch .claude/staging   oder   OPENSPEC_ENV=staging
+Staging-Modus erlaubt .env-Zugriff während der Entwicklung (nach Freigabe des PO):
+  touch .claude/staging im Arbeitsordner der Sitzung (im Worktree im Worktree-Ordner)
+  oder OPENSPEC_ENV=staging, gesetzt vor dem Start der Sitzung (#864)
 
 Immer blockiert (auch im Staging): credentials.json, Service-Accounts, .pem/.key
 
@@ -35,8 +36,9 @@ def _setup():
 _setup()
 
 from hook_utils import (  # noqa: E402
-    find_project_root, strip_heredoc_bodies, log_gate_event,
+    strip_heredoc_bodies, log_gate_event,
     SECRETS_SENSITIVE_PATTERNS, SECRETS_ALWAYS_BLOCKED, SECRETS_FREETEXT_FLAGS,
+    SECRETS_STAGING_HINT, secrets_staging_active, adopt_payload_cwd,
 )
 
 try:
@@ -86,9 +88,7 @@ def _get_config() -> dict:
 
 
 def _is_staging() -> bool:
-    if (find_project_root() / ".claude" / "staging").exists():
-        return True
-    return os.environ.get("OPENSPEC_ENV", "").lower() in ("staging", "development", "dev")
+    return secrets_staging_active()
 
 
 def _matches(text: str, patterns: list) -> bool:
@@ -139,6 +139,7 @@ def _read_payload() -> tuple[str, dict]:
             return tn_env, {}
     try:
         data = json.load(sys.stdin)
+        adopt_payload_cwd(data)  # Worktree-Sitzungen der Desktop-App (#384, #864)
         return data.get("tool_name", ""), data.get("tool_input", {})
     except Exception:
         return "", {}
@@ -162,8 +163,7 @@ def _decide(tool_name: str, tool_input: dict, sensitive: list, always: list,
             if not staging:
                 return ("Befehl würde sensible Datei ausgeben",
                         "BLOCKED [secrets_guard]: Befehl würde sensible Datei ausgeben.\n"
-                        "  Für .env-Zugriff im Staging: touch .claude/staging\n"
-                        "  Oder: export OPENSPEC_ENV=staging", cmd)
+                        f"  Für .env-Zugriff: {SECRETS_STAGING_HINT}", cmd)
     elif tool_name == "Read":
         file_path = tool_input.get("file_path", "")
         if _matches(file_path, sensitive):
@@ -174,7 +174,7 @@ def _decide(tool_name: str, tool_input: dict, sensitive: list, always: list,
             if not staging:
                 return ("Sensible Datei",
                         f"BLOCKED [secrets_guard]: Sensible Datei: {Path(file_path).name}\n"
-                        "  Für .env-Zugriff im Staging: touch .claude/staging", file_path)
+                        f"  Für .env-Zugriff: {SECRETS_STAGING_HINT}", file_path)
     return None
 
 
