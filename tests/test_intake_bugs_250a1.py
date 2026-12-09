@@ -1,6 +1,7 @@
 """/00-intake wird der einzige Eingang, auch fuer Bugs (#250, Teil A, Stufe A1).
 
-Reiner Anweisungstext: die Tests pruefen String-Praesenz in den Befehls- und Skill-Dateien.
+Reiner Anweisungstext: die Tests pruefen nur Schnittstellen (Befehle, Flags, STOP-Marker)
+in den Befehls- und Skill-Dateien, keine Prosa, keine Ueberschriften, keine Reihenfolge (#827).
 """
 import re
 import subprocess
@@ -11,24 +12,11 @@ REPO = Path(__file__).resolve().parent.parent
 INTAKE = (REPO / "core" / "commands" / "00-intake.md").read_text(encoding="utf-8")
 
 
-def _bug_section(text: str) -> str:
-    m = re.search(r"^#{2,3} .*Bugs?\b.*$", text, re.M)
-    assert m, "Abschnitt 'Bugs' fehlt in 00-intake.md"
-    return text[m.start():]
-
-
 def test_intake_has_bug_section_before_scoring():  # AC-1
-    section = _bug_section(INTAKE)
-    for needle in ("gh issue list", "nachstellen", "file:line", "STOP", "Step 2b"):
-        assert needle in section, needle
-    assert re.search(r"^#{2,3} .*Bugs?\b.*$", INTAKE, re.M).start() < INTAKE.index("### 2. Score präsentieren")
-
-
-def test_known_cause_means_low_uncertainty():  # AC-2
-    section = _bug_section(INTAKE)
-    assert re.search(r"Ursache bekannt.*≤\s?3 Dateien.*Low", section, re.S)
-    # Gegenfall (Anmerkung des Briefings): unklare Ursache hebt die Unsicherheit an.
-    assert re.search(r"Ursache unklar.*mindestens Medium", section, re.S)
+    # Schnittstellen der Bug-Vorpruefung: Duplikatsuche per gh-Befehl und die STOP-Marke
+    # `**STOP**` (nicht bloss "STOP": "STOPs" im Autonomie-Absatz wuerde sonst mitzaehlen).
+    for needle in ("gh issue list", "**STOP**"):
+        assert needle in INTAKE, needle
 
 
 def test_no_bug_type_and_two_start_blocks():  # AC-3
@@ -37,13 +25,12 @@ def test_no_bug_type_and_two_start_blocks():  # AC-3
     assert sorted(types) == ["direct", "feature", "feature-fast"]  # seit #781 drei Typen
 
 
-# Wortlaut bewusst festgeschrieben (#817): Workflow-Flags werden vom Code gelesen; /00-bug darf beim PO nie wieder auftauchen
+# Wortlaut bewusst festgeschrieben (#817): Workflow-Flags werden vom Code gelesen (--type bug existiert nicht mehr)
 def test_no_bug_fast_track_left_in_commands_or_skills():  # AC-5
     files = list((REPO / "core" / "commands").glob("*.md")) + list((REPO / "skills").glob("*/SKILL.md"))
     assert files
     for f in files:
         text = f.read_text(encoding="utf-8")
-        assert not re.search(r"Manuell testen", text, re.I), f
         assert "--type bug" not in text, f
 
 

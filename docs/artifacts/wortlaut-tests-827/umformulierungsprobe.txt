@@ -1,0 +1,24 @@
+Kopie: /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-9bfm8cqq/repo
+  ersetzt 1x in core/commands/00-intake.md: '**Fast Track ist Standard.**' -> '**Standard ist der schnelle Weg (Fast Track).**'
+  ersetzt 1x in core/commands/00-intake.md: '### 1a. Mehr-Issue-Auftrag sichern (#551)' -> '### Auftrag aus mehreren Issues (#551)'
+  ersetzt 1x in core/commands/00-intake.md: '### 1c. Bugs: Vorprüfung vor dem Scoring' -> '### Fehlermeldungen vorab klären'
+  ersetzt 1x in core/commands/00-intake.md: 'Ursache bekannt' -> 'Grund klar'
+  ersetzt 1x in core/commands/00-intake.md: 'Auto-Modus' -> 'Automatik'
+  ersetzt 1x in core/commands/00-intake.md: 'Epic' -> 'Sammel-Issue'
+  ersetzt 1x in core/commands/00-intake.md: 'Fast Track nur bei Summe 0' -> 'Fast Track nur ohne Punkte'
+  ersetzt 1x in core/commands/00-intake.md: 'Registrierung' -> 'Anmeldung'
+  ersetzt 0x in core/commands/00-intake.md: 'registriert' -> 'angemeldet'
+  ersetzt 0x in core/commands/10-context.md: 'Registrierung' -> 'Anmeldung'
+  ersetzt 1x in core/commands/10-context.md: 'registriert' -> 'angemeldet'
+  ersetzt 0x in core/commands/80-workflow.md: 'Registrierung' -> 'Anmeldung'
+  ersetzt 2x in core/commands/80-workflow.md: 'registriert' -> 'angemeldet'
+  ersetzt 1x in core/commands/40-tdd-red.md: 'Register Artifacts' -> 'Belege eintragen'
+  ersetzt 1x in core/commands/40-tdd-red.md: 'schon grün' -> 'bereits bestanden'
+  ersetzt 1x in docs/befehle/60-validate.md: '## Step 1: Voller Umfang (`VALIDATE_AGENTS=full`)' -> '## Vollständige Prüfung (`VALIDATE_AGENTS=full`)'
+  ersetzt 0x in core/agents/po-briefer.md: 'abschließend' -> 'vollständig'
+  ersetzt 1x in core/agents/po-briefer.md: 'nicht rot' -> 'kein Rot'
+  ersetzt 2x in core/agents/docs-updater.md: 'freigegeben' -> 'abgenommen'
+  ersetzt 5x in docs/specs/fix-170-go-freigabe-phrase.md: 'Zusatzwörter' -> 'Zusatzworte'
+  angehaengt an docs/specs/fix-230-spec-freeze-after-approval.md
+  92 passed in 19.47s
+ERGEBNIS Umformulierungsprobe: GRUEN (rc=0)

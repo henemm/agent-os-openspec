@@ -2,6 +2,8 @@
 
 Spec: docs/specs/fix-485-ampel-kalibrierung.md
 Textvertraege per Dateilesen; AC-3 per Import von workflow.check_briefing_content/parse_ampel.
+Die Prosa-Regeln des po-briefer (Rot-/Nicht-rot-Gruende) prueft kein Test mehr (#827); die
+Parser-Schnittstelle `## Ampel` / `Ampel: gruen|rot` sichert tests/test_spec_ampel_470.py.
 """
 
 import re
@@ -10,7 +12,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
-PO_BRIEFER = REPO_ROOT / "core" / "agents" / "po-briefer.md"
 WRITE_SPEC = REPO_ROOT / "core" / "commands" / "30-write-spec.md"
 WRITE_SPEC_SKILL = REPO_ROOT / "skills" / "30-write-spec" / "SKILL.md"
 
@@ -19,38 +20,8 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def _ampel_section(text: str) -> str:
-    """Text ab dem Ampel-Pflichtabschnitt bis zu den Laengengrenzen."""
-    start = text.index("Pflichtabschnitt `## Ampel`")
-    end = text.index("**Längengrenzen", start)
-    return text[start:end]
-
-
 def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text).lower()
-
-
-def test_po_briefer_red_reasons_closed_list():
-    text = _read(PO_BRIEFER)
-    sec = _norm(_ampel_section(text))
-    assert "abschliessend" in sec or "abschließend" in sec
-    assert "abweichung vom ticket" in sec
-    assert "po-entscheidung" in sec  # Abweichung nur rot ohne bereits getroffene PO-Entscheidung
-    assert "acceptance criterion" in sec and "ohne test" in sec
-    assert "vag" in sec
-    assert "offene entscheidung" in sec and "nur der po" in sec
-    low = _norm(text)
-    assert "im zweifel rot" not in low
-    assert "sonstigem zweifel" not in low
-    assert "sonstiger zweifel" not in low
-
-
-def test_po_briefer_not_red_list():
-    sec = _norm(_ampel_section(_read(PO_BRIEFER)))
-    assert "nicht rot" in sec
-    assert "known limitations" in sec
-    assert "manuelle abnahme" in sec
-    assert "bereits getroffene" in sec and "entscheidung" in sec
 
 
 def test_green_briefing_without_question_passes_gate():

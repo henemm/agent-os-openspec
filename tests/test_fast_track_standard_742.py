@@ -5,15 +5,12 @@ Spec: docs/specs/feat-742-fast-track-standard.md — Tests zu AC-1 bis AC-8 und 
 test_foreground_checkers_83.py sowie test_commands_slim_740.py).
 
 Festgelegte Vertraege:
-- `/00-intake` (Befehl und Skill) nennt die drei Risikofragen Datenverlust,
-  Sicherheit, Kundenwirkung in einer Tabelle mit je einem Beispiel „voller Prozess“
-  und „Fast Track“, den Ankersatz „Fast Track ist Standard“, den Aufruf
-  `workflow.py process-mode`, die Rückfallregel `INTAKE_RULE=score` („Fast Track nur
-  bei Summe 0“) und im Ausgabeformat je Risikofrage eine Ja/Nein-Zeile.
-- `/60-validate` Step 1: genau ein Agent `SPEC UND SCOPE CHECK` (Haiku, Vordergrund),
-  Testlauf `qa_gate.py --run` im Hauptkontext; die vier alten Agenten stehen nur noch
-  in `docs/befehle/60-validate.md`, Abschnitt „Step 1: Voller Umfang
-  (`VALIDATE_AGENTS=full`)“.
+- `/00-intake` (Befehl und Skill) nennt im Ausgabeformat je Risikofrage
+  (Datenverlust, Sicherheit, Kundenwirkung) eine Zeile `<Frage>: Ja|Nein`, den Aufruf
+  `workflow.py process-mode` und die Rückfallregel `INTAKE_RULE=score`. Keine Prosa,
+  keine Tabellenköpfe, keine Überschriften als Anker (#827).
+- `/60-validate` Step 1: Testlauf `qa_gate.py --run` im Hauptkontext; die vier alten
+  Agenten stehen nur noch in `docs/befehle/60-validate.md`.
 - CLI `workflow.py process-mode`: genau zwei Zeilen `INTAKE_RULE=risk|score` und
   `VALIDATE_AGENTS=slim|full`, Exit immer 0; nur die exakten Strings `score`/`full`
   schalten um.
@@ -61,10 +58,6 @@ def _has_cmd(text: str, sub: str) -> bool:
     return f"workflow.py {sub}" in text or f"$WF {sub}" in text
 
 
-def _cells(line: str):
-    return [c.strip() for c in line.strip().strip("|").split("|")]
-
-
 def _section(text: str, heading_start: str) -> str:
     """Abschnitt ab der Überschrift (Zeile beginnt mit heading_start) bis zur nächsten
     Überschrift derselben oder höheren Ebene."""
@@ -87,45 +80,23 @@ def _section(text: str, heading_start: str) -> str:
 
 @pytest.mark.parametrize("path", _params("00-intake"))
 def test_intake_nennt_risikofragen_und_standard(path):
-    """AC-1: drei Risikofragen mit je einem Beispiel „voller Prozess“/„Fast Track“,
-    Ankersatz „Fast Track ist Standard“."""
+    """AC-1: je Risikofrage eine Zeile `<Frage>: Ja|Nein` im Ausgabeformat."""
     text = _text(path)
-    assert "Fast Track ist Standard" in text, "Ankersatz 'Fast Track ist Standard' fehlt"
-
-    rows = [l for l in text.splitlines() if l.lstrip().startswith("|")]
-    headers = [l for l in rows if "voller Prozess" in l and "Fast Track" in l]
-    assert headers, "Tabellenkopf mit Spalten 'voller Prozess' und 'Fast Track' fehlt"
-    ncols = len(_cells(headers[0]))
+    # Wortlaut bewusst festgeschrieben (#817): Zeilenformat der Intake-Bewertung geht an den PO
     for term in RISK_TERMS:
-        hits = [l for l in rows if term in l and l not in headers]
-        assert hits, f"Risikofrage {term!r} fehlt als Tabellenzeile"
-        cells = _cells(hits[0])
-        assert len(cells) >= ncols and all(cells[:ncols]), (
-            f"Risikofrage {term!r}: nicht jede Spalte (Beispiele) gefüllt: {hits[0]!r}")
+        assert re.search(rf"^{term}: (Ja|Nein)\b", text, re.M), (
+            f"Ausgabeformat: Zeile '{term}: Ja|Nein' fehlt")
 
 
 # --- AC-2 ---------------------------------------------------------------------
 
 @pytest.mark.parametrize("path", _params("00-intake"))
 def test_intake_process_mode_und_score_rueckfall(path):
-    """AC-2: Aufruf `workflow.py process-mode`, Rückfallregel INTAKE_RULE=score,
-    je Risikofrage eine Ja/Nein-Zeile im Ausgabeformat."""
+    """AC-2: Aufruf `workflow.py process-mode` und Rückfallregel INTAKE_RULE=score
+    (Ausgabe von process-mode, vom Befehl gelesen)."""
     text = _text(path)
     assert _has_cmd(text, "process-mode"), "Aufruf 'workflow.py process-mode' fehlt"
     assert "INTAKE_RULE=score" in text, "Rückfallregel INTAKE_RULE=score fehlt"
-    idx = text.index("INTAKE_RULE=score")
-    near = text[max(0, idx - 600):idx + 600]
-    assert "Fast Track nur bei Summe 0" in near, (
-        "'Fast Track nur bei Summe 0' steht nicht bei der score-Rückfallregel")
-
-    start = text.index("## Intake-Bewertung")
-    end = text.find("```", start)
-    block = text[start:end if end != -1 else len(text)]
-    for term in RISK_TERMS:
-        lines = [l for l in block.splitlines() if term in l]
-        assert lines, f"Ausgabeformat: Zeile für Risikofrage {term!r} fehlt"
-        assert any(("Ja" in l or "Nein" in l) for l in lines), (
-            f"Ausgabeformat: Zeile zu {term!r} ohne Ja/Nein: {lines!r}")
 
 
 # --- AC-3 ---------------------------------------------------------------------
@@ -149,11 +120,11 @@ def test_validate_ein_agent_und_testlauf_im_hauptkontext(path):
 # --- AC-4 ---------------------------------------------------------------------
 
 def test_vier_agenten_nur_in_hintergrund_doku():
-    """AC-4: die vier alten Agenten stehen in docs/befehle/60-validate.md, Abschnitt
-    „Step 1: Voller Umfang (`VALIDATE_AGENTS=full`)“; der Befehl verweist dorthin."""
-    section = _section(doku("60-validate"), "## Step 1: Voller Umfang (`VALIDATE_AGENTS=full`)")
+    """AC-4: die vier alten Agenten stehen in docs/befehle/60-validate.md (ohne
+    Überschriften-Anker); der Befehl verweist dorthin."""
+    text = doku("60-validate")
     for name in OLD_AGENTS:
-        assert f'description="{name}"' in section, f"{name!r} fehlt im Abschnitt 'Voller Umfang'"
+        assert f'description="{name}"' in text, f"{name!r} fehlt in docs/befehle/60-validate.md"
     for path in _sources("60-validate"):
         text = _text(path)
         assert "VALIDATE_AGENTS=full" in text, f"{path}: Verweis für VALIDATE_AGENTS=full fehlt"

@@ -268,21 +268,15 @@ def test_banner_warns_about_removed_aliases(tmp_path):
 # --- AC-8 -------------------------------------------------------------------
 
 def test_docs_have_no_bug_fast_track_left():
-    """AC-8: Doku und setup.py kennen keinen Bug-Schnellweg mehr."""
-    forbidden = ("--type bug", "bug_fix.require_tdd", "bug_fix.max_files",
-                 "bug / feature-fast / feature", "/00-bug")
+    """AC-8: Doku und setup.py kennen keinen Bug-Schnellweg mehr (nur Schnittstellen-Tokens:
+    Flag, Config-Schlüssel, Befehl; keine Prosa, keine Überschriften, #827)."""
+    forbidden = ("--type bug", "bug_fix.require_tdd", "bug_fix.max_files", "/00-bug")
     hits = []
     for rel in ("README.md", "CLAUDE.md", "docs/WORKFLOW_GUIDE.md", "setup.py"):
         text = (REPO_ROOT / rel).read_text()
         for needle in forbidden:
             if needle in text:
                 hits.append(f"{rel}: {needle!r}")
-    guide = (REPO_ROOT / "docs" / "WORKFLOW_GUIDE.md").read_text()
-    if re.search(r"^#+ .*Bug-Fix \(`--type bug`\)", guide, re.M):
-        hits.append("docs/WORKFLOW_GUIDE.md: Abschnitt 'Bug-Fix (`--type bug`)'")
-    readme = (REPO_ROOT / "README.md").read_text()
-    if 'workflow.py start "bug-' in readme:
-        hits.append("README.md: Bug-Beispiel beginnt mit workflow.py start")
     assert not hits, "\n".join(hits)
 
 

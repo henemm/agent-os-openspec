@@ -26,9 +26,7 @@ RED-Erwartung (gegen den aktuellen Code, vor Implementierung von #230):
     (docs/.md-Kurzschluss lässt den Edit unconditional durch)
   * AC-2 (test_edit_after_approval_blocked)  → FÄLLT: returncode 0 statt 2
     (deckt den ursprünglichen #230-Fall bei phase8_complete ab)
-  * AC-4 (test_docs_updater_...)             → FÄLLT: neue Freeze-Regel fehlt noch
-  * AC-5 (test_validate_command_...)         → FÄLLT: Freeze-Hinweis fehlt noch
-  * AC-6 (test_template_placeholder_removed) → FÄLLT: Platzhalter steht noch drin
+  * AC-4 bis AC-6 (Prosa-Tests) seit #827 gestrichen: Wortlaut ist kein Verhalten.
 Regressionsschutz (schon grün, MUSS grün bleiben — Bestandsverhalten):
   * AC-1 (test_edit_before_approval_allowed)
   * AC-3 (test_edit_with_override_allowed)   — seit #439 umgedreht: trotz Token Block.
@@ -44,9 +42,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 EDIT_GATE = HOOKS_DIR / "edit_gate.py"
-DOCS_UPDATER_MD = REPO_ROOT / "core" / "agents" / "docs-updater.md"
-VALIDATE_MD = REPO_ROOT / "core" / "commands" / "60-validate.md"
-TEMPLATE_MD = REPO_ROOT / "docs" / "specs" / "_template.md"
 
 
 # --- Subprozess-Harness ---
@@ -251,49 +246,6 @@ def test_archived_workflow_with_stale_env_var_allows_edit(tmp_path):
     )
 
 
-# --- AC-4: docs-updater.md verbietet das Anfassen freigegebener Specs (RED heute) ---
-
-def test_docs_updater_no_longer_promises_unconditional_spec_edit():
-    """AC-4 (RED): docs-updater.md enthält noch keine explizite Freeze-Regel."""
-    content = DOCS_UPDATER_MD.read_text()
-    lowered = content.lower()
-
-    has_freeze_rule = (
-        "freigegeben" in lowered
-        and ("nicht mehr bearbeit" in lowered or "schreibgeschützt" in lowered)
-    )
-    assert has_freeze_rule, (
-        "core/agents/docs-updater.md muss nach dem Fix eine explizite Regel "
-        "enthalten, dass eine bereits freigegebene Entity-Spec (Phase >= "
-        "approved) nicht mehr bearbeitet werden darf (#230)."
-    )
-
-
-# --- AC-5: 60-validate.md nennt die Spec nicht mehr als Bearbeitungsziel (RED heute) ---
-
-def test_validate_command_spec_file_not_edit_target():
-    """AC-5 (RED): Step-3-Prompt-Text im 60-validate.md enthält noch keinen
-    Freeze-Hinweis für den docs-updater-Dispatch."""
-    content = VALIDATE_MD.read_text()
-    lowered = content.lower()
-
-    assert "eingefroren" in lowered or "nicht mehr bearbeiten" in lowered or "nicht bearbeiten" in lowered, (
-        "core/commands/60-validate.md Step 3 muss ausdrücklich darauf "
-        "hinweisen, dass die Spec-Datei nach Freigabe eingefroren ist und "
-        "nicht mehr als Bearbeitungsziel für den docs-updater gilt (#230)."
-    )
-
-
-# --- AC-6: Template-Platzhalter verspricht keine nachträgliche Spec-Änderung mehr (RED heute) ---
-
-def test_template_placeholder_removed():
-    """AC-6 (RED): _template.md enthält noch den Platzhalter, der eine
-    nachträgliche Bearbeitung der freigegebenen Spec verspricht."""
-    content = TEMPLATE_MD.read_text()
-
-    assert "wird nach der TDD-RED-Phase eingetragen" not in content, (
-        "docs/specs/_template.md darf den Platzhalter 'wird nach der "
-        "TDD-RED-Phase eingetragen' nicht mehr enthalten — er verspricht eine "
-        "nachträgliche Änderung an der freigegebenen Spec, die der neue "
-        "Spec-Freeze-Guard (#230) verhindert."
-    )
+# AC-4 bis AC-6 (Prosa in docs-updater.md, 60-validate.md, _template.md) prueft kein Test
+# mehr (#827): den Spec-Freeze erzwingt edit_gate, belegt durch test_edit_at_approval_blocked
+# und test_edit_after_approval_blocked.

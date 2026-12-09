@@ -1,0 +1,104 @@
+
+== Token entfernt/verletzt: --uebernehmen  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-nmicx1hr/repo)
+  ersetzt 1x in core/commands/00-intake.md: '--uebernehmen' -> '--force'
+  E   AssertionError: 00-intake.md nennt --uebernehmen nicht
+  FAILED tests/test_issue_claim_461.py::test_befehlstexte_nennen_uebernehmen_skills_ohne_drift
+  1 failed in 0.31s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt/verletzt: INTAKE_RULE=score  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-bwozaze5/repo)
+  ersetzt 1x in core/commands/00-intake.md: 'INTAKE_RULE=score' -> 'INTAKE_RULE=punkte'
+  E   AssertionError: Rückfallregel INTAKE_RULE=score fehlt
+  E   AssertionError: Rückfallregel INTAKE_RULE=score fehlt
+  FAILED tests/test_fast_track_standard_742.py::test_intake_process_mode_und_score_rueckfall[commands/00-intake.md]
+  FAILED tests/test_fast_track_standard_742.py::test_intake_process_mode_und_score_rueckfall[00-intake/SKILL.md]
+  2 failed in 0.08s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt/verletzt: Ampel: rot  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-lf_9zy_4/repo)
+  ersetzt 3x in core/agents/po-briefer.md: 'Ampel: rot' -> 'Ampel: stopp'
+  E   AssertionError: assert ('Ampel: gruen' in '---\nname: po-briefer\ndescription: Erstellt vor der Freigabe (Phase 3→4) ein unabhängiges PO-Briefing aus Spec und U...rsprungsanfrage\nIssue #<N>: <Titel + Text>   ODER   docs/context/<workflow>.md\n\n## Workflow\n<workflow-name>\n```\n' and 'Ampel: rot' in '---\nname: po-briefer\ndescription: Erstellt vor der Freigabe (Phase 3→4) ein unabhängiges PO-Briefing aus Spec und U...rsprungsanfrage\nIssue #<N>: <Titel + Text>   ODER   docs/context/<workflow>.md\n\n## Workflow\n<workflow-name>\n```\n')
+  FAILED tests/test_spec_ampel_470.py::test_po_briefer_defines_ampel_section - ...
+  1 failed in 0.33s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt/verletzt: --spur <name>  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-1v02u1px/repo)
+  ersetzt 2x in core/commands/00-intake.md: '--spur <name>' -> '--reihe <name>'
+  E   AssertionError: ('command', '--spur <name>')
+  FAILED tests/test_spur_591.py::TestDokumentation::test_befehlstext_und_skill_synchron
+  1 failed in 0.72s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt/verletzt: workflow.py upgrade  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-1n5fk_ra/repo)
+  ersetzt 1x in core/commands/00-intake.md: 'workflow.py upgrade' -> 'workflow.py hochstufen'
+  E   AssertionError: Hinweis auf workflow.py upgrade fehlt
+  E   AssertionError: Hinweis auf workflow.py upgrade fehlt
+  FAILED tests/test_direct_track_781.py::test_intake_nennt_direkt_kriterien_und_upgrade[commands/00-intake.md]
+  FAILED tests/test_direct_track_781.py::test_intake_nennt_direkt_kriterien_und_upgrade[00-intake/SKILL.md]
+  2 failed in 0.13s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt/verletzt: adversary_dialog.py risk  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-78lmk8xg/repo)
+  ersetzt 1x in core/commands/00-intake.md: 'adversary_dialog.py risk' -> 'adversary_dialog.py rounds'
+  E   AssertionError: assert 'adversary_dialog.py risk' in '# Intake: Aufgaben-Klassifikation\n\n**Immer der erste Schritt**, auch für Bugs. Bestimmt den Track.\n\nHintergrund: ...reigabe, Rebase-Gate, Secrets Guard, Stop-Lock; bei Direkt: Rebase-Gate, Secrets Guard, Testlauf-Stempel, Stop-Lock.\n'
+  FAILED tests/test_intake_two_tracks_254.py::test_intake_calls_adversary_dialog_risk
+  1 failed in 0.06s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt/verletzt: gh issue list  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-vy8gd5wn/repo)
+  ersetzt 1x in core/commands/00-intake.md: 'gh issue list' -> 'gh search issues'
+  E   AssertionError: gh issue list
+  FAILED tests/test_intake_bugs_250a1.py::test_intake_has_bug_section_before_scoring
+  1 failed in 0.09s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt/verletzt: Kundenwirkung: Ja|Nein  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-aswuays0/repo)
+  ersetzt 1x in core/commands/00-intake.md: 'Kundenwirkung: Nein' -> 'Kundenwirkung — Nein'
+  E   AssertionError: Ausgabeformat: Zeile 'Kundenwirkung: Ja|Nein' fehlt
+  E   AssertionError: Ausgabeformat: Zeile 'Kundenwirkung: Ja|Nein' fehlt
+  FAILED tests/test_fast_track_standard_742.py::test_intake_nennt_risikofragen_und_standard[commands/00-intake.md]
+  FAILED tests/test_fast_track_standard_742.py::test_intake_nennt_risikofragen_und_standard[00-intake/SKILL.md]
+  2 failed in 0.10s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt/verletzt: workflow.py add-artifact  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-qtaq5ede/repo)
+  ersetzt 1x in core/commands/40-tdd-red.md: 'workflow.py add-artifact' -> 'workflow.py artefakt'
+  E   AssertionError: workflow.py add-artifact fehlt
+  FAILED tests/test_issue_number_513.py::test_tdd_red_command_marks_red - Asser...
+  1 failed in 0.14s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt/verletzt: AUTONOMY=auto  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-z5tsbfon/repo)
+  ersetzt 3x in core/commands/00-intake.md: 'AUTONOMY=auto' -> 'AUTONOMIE=auto'
+  E   AssertionError: 00-intake.md: 'AUTONOMY=auto' fehlt
+  FAILED tests/test_spec_ampel_470.py::test_commands_branch_on_auto_approve_and_skills_in_sync
+  1 failed in 0.43s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt/verletzt: description="TEST CHECK"  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-jairrhzf/repo)
+  ersetzt 1x in docs/befehle/60-validate.md: 'description="TEST CHECK"' -> 'description="TESTPRUEFUNG"'
+  E   AssertionError: 'TEST CHECK' fehlt in docs/befehle/60-validate.md
+  FAILED tests/test_fast_track_standard_742.py::test_vier_agenten_nur_in_hintergrund_doku
+  1 failed in 3.02s
+ERGEBNIS: ROT (erwartet)
+
+== Token entfernt/verletzt: /00-bug (in README)  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-n55j6clu/repo)
+  ersetzt 111x in README.md: '# ' -> '# /00-bug '
+  E   AssertionError: README.md: '/00-bug'
+  FAILED tests/test_bug_typ_entfernt_333.py::test_docs_have_no_bug_fast_track_left
+  1 failed in 0.21s
+ERGEBNIS: ROT (erwartet)
+
+GESAMT Schnittstellenprobe: 12/12 Faelle rot wie erwartet
+
+
+# Nachtrag F001 (Adversary): STOP-Marke `**STOP**`
+
+== Token entfernt/verletzt: **STOP** (F001)  (Kopie /var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/probe827-0yuwp0ok/repo)
+  ersetzt 1x in core/commands/00-intake.md: '**STOP**' -> 'Halt'
+  E   AssertionError: **STOP**
+  FAILED tests/test_intake_bugs_250a1.py::test_intake_has_bug_section_before_scoring
+  1 failed in 0.06s
+ERGEBNIS: ROT (erwartet)
+
+GESAMT Schnittstellenprobe: 1/1 Faelle rot wie erwartet

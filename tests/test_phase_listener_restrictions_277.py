@@ -10,7 +10,7 @@ docs/specs/fix-277-freigabe-woerter.md:
 - #310: Rueckmeldungen des phase_listener gehen auf stderr und erreichen
   niemanden; sie muessen als ein JSON-Objekt mit `systemMessage` auf stdout
   (AC-9..13).
-- F004: Prosa von Schritt 4 in Spec #170 widerspricht dem Code (AC-14).
+- F004 (AC-14, Prosa von Schritt 4 in Spec #170): Wortlaut-Test seit #827 gestrichen.
 
 Die Tests steuern `core/hooks` des Worktrees per subprocess an (Wegwerf-
 Projekt, .git als DIR), nicht die installierte Plugin-Fassung.
@@ -31,7 +31,6 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
-SPEC_170 = REPO_ROOT / "docs" / "specs" / "fix-170-go-freigabe-phrase.md"
 
 WF = "wf-277"
 
@@ -378,26 +377,8 @@ def test_notification_turn_unveraendert(tmp_path):
     assert lock == {"enabled": True}
 
 
-# --------------------------------------------------------------------------
-# AC-14: Spec #170, Schritt 4 passt zu Tabelle/AC-4 (F004)
-# --------------------------------------------------------------------------
-
-def test_spec_170_schritt4_passt_zur_tabelle():
-    """Schritt 4 darf Override nicht als '0 Zusatzwoerter im Kopfsatz'
-    beschreiben (das liesse 'override, danke' zu, Tabelle/Code verlangen die
-    Phrase allein bis Zeilenende). Pflicht: Schritt 4 sagt fuer Override
-    ausdruecklich 'allein' und nennt das Zeilenende."""
-    text = SPEC_170.read_text()
-    step4 = next((ln for ln in text.splitlines() if ln.startswith("4. **Kopfsatz")), None)
-    assert step4 is not None, "Schritt 4 (Kopfsatz) nicht gefunden"
-    assert "2 Zusatzwörter" in step4, f"Schritt 4 nennt die 2-Wort-Regel nicht: {step4!r}"
-    assert not re.search(r"override\s*\**\s*0", step4, re.IGNORECASE), (
-        f"Schritt 4 beschreibt Override noch als '0 Zusatzwoerter im Kopfsatz': {step4!r}"
-    )
-    override_part = step4.lower().split("override", 1)[-1] if "override" in step4.lower() else ""
-    assert "allein" in override_part and "zeilenende" in override_part, (
-        f"Schritt 4 sagt fuer Override nicht 'Phrase allein bis Zeilenende': {step4!r}"
-    )
+# AC-14 (Wortlaut von Schritt 4 der historischen Spec #170) prueft kein Test mehr (#827);
+# die Override-allein-Regel testen die Listener-Tests.
 
 
 # --------------------------------------------------------------------------
