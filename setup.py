@@ -83,6 +83,7 @@ GITIGNORE_RUNTIME_ENTRIES = [
     ".claude/pending_validation_*.json",
     ".claude/user_approved_validation_*",
     ".claude/gate-events.jsonl",
+    ".claude/staging",
     ".worktrees/",
 ]
 

@@ -1,0 +1,90 @@
+FFF........FFFFFFF                                                       [100%]
+=================================== FAILURES ===================================
+_________________ test_1_secrets_guard_bash_marker_in_worktree _________________
+tests/test_secrets_staging_worktree_864.py:98: in test_1_secrets_guard_bash_marker_in_worktree
+    assert r.returncode == 0, r.stderr[-400:]
+E   AssertionError: BLOCKED [secrets_guard]: Befehl würde sensible Datei ausgeben.
+E       Für .env-Zugriff im Staging: touch .claude/staging
+E       Oder: export OPENSPEC_ENV=staging
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-864-secrets-staging/core...sensible Datei ausgeben.\n  Für .env-Zugriff im Staging: touch .claude/staging\n  Oder: export OPENSPEC_ENV=staging\n').returncode
+_____________________ test_2_bash_gate_marker_in_worktree ______________________
+tests/test_secrets_staging_worktree_864.py:108: in test_2_bash_gate_marker_in_worktree
+    assert r.returncode == 0, r.stderr[-400:]
+E   AssertionError: BLOCKED: Secrets guard — .env file. Enable staging mode with: touch .claude/staging
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-864-secrets-staging/core...eturncode=2, stdout='', stderr='BLOCKED: Secrets guard — .env file. Enable staging mode with: touch .claude/staging\n').returncode
+_________________ test_3_secrets_guard_read_marker_in_worktree _________________
+tests/test_secrets_staging_worktree_864.py:118: in test_3_secrets_guard_read_marker_in_worktree
+    assert r.returncode == 0, r.stderr[-400:]
+E   AssertionError: BLOCKED [secrets_guard]: Sensible Datei: .env
+E       Für .env-Zugriff im Staging: touch .claude/staging
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-864-secrets-staging/core...out='', stderr='BLOCKED [secrets_guard]: Sensible Datei: .env\n  Für .env-Zugriff im Staging: touch .claude/staging\n').returncode
+____________________ test_7_bash_gate_honours_openspec_env _____________________
+tests/test_secrets_staging_worktree_864.py:163: in test_7_bash_gate_honours_openspec_env
+    assert r.returncode == 0, r.stderr[-400:]
+E   AssertionError: BLOCKED: Secrets guard — .env file. Enable staging mode with: touch .claude/staging
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-864-secrets-staging/core...eturncode=2, stdout='', stderr='BLOCKED: Secrets guard — .env file. Enable staging mode with: touch .claude/staging\n').returncode
+________ test_8_block_message_names_only_working_ways[secrets_guard.py] ________
+tests/test_secrets_staging_worktree_864.py:180: in test_8_block_message_names_only_working_ways
+    assert "Arbeitsordner der Sitzung" in msg, (hook, msg[-400:])
+E   AssertionError: ('secrets_guard.py', 'BLOCKED [secrets_guard]: Befehl würde sensible Datei ausgeben.
+E       Für .env-Zugriff im Staging: touch .claude/staging
+E       Oder: export OPENSPEC_ENV=staging
+E     ')
+E   assert 'Arbeitsordner der Sitzung' in 'BLOCKED [secrets_guard]: Befehl würde sensible Datei ausgeben.\n  Für .env-Zugriff im Staging: touch .claude/staging\n  Oder: export OPENSPEC_ENV=staging\n'
+__________ test_8_block_message_names_only_working_ways[bash_gate.py] __________
+tests/test_secrets_staging_worktree_864.py:180: in test_8_block_message_names_only_working_ways
+    assert "Arbeitsordner der Sitzung" in msg, (hook, msg[-400:])
+E   AssertionError: ('bash_gate.py', 'BLOCKED: Secrets guard — .env file. Enable staging mode with: touch .claude/staging
+E     ')
+E   assert 'Arbeitsordner der Sitzung' in 'BLOCKED: Secrets guard — .env file. Enable staging mode with: touch .claude/staging\n'
+_______________ test_9_project_dir_is_worktree_cwd_in_subfolder ________________
+tests/test_secrets_staging_worktree_864.py:194: in test_9_project_dir_is_worktree_cwd_in_subfolder
+    assert r.returncode == 0, r.stderr[-400:]
+E   AssertionError: BLOCKED [secrets_guard]: Befehl würde sensible Datei ausgeben.
+E       Für .env-Zugriff im Staging: touch .claude/staging
+E       Oder: export OPENSPEC_ENV=staging
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-864-secrets-staging/core...sensible Datei ausgeben.\n  Für .env-Zugriff im Staging: touch .claude/staging\n  Oder: export OPENSPEC_ENV=staging\n').returncode
+___________ test_10_payload_cwd_points_to_worktree[secrets_guard.py] ___________
+tests/test_secrets_staging_worktree_864.py:218: in test_10_payload_cwd_points_to_worktree
+    assert r.returncode == 0, (hook, r.stderr[-400:])
+E   AssertionError: ('secrets_guard.py', 'BLOCKED [secrets_guard]: Befehl würde sensible Datei ausgeben.
+E       Für .env-Zugriff im Staging: touch .claude/staging
+E       Oder: export OPENSPEC_ENV=staging
+E     ')
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-864-secrets-staging/core...sensible Datei ausgeben.\n  Für .env-Zugriff im Staging: touch .claude/staging\n  Oder: export OPENSPEC_ENV=staging\n').returncode
+_____________ test_10_payload_cwd_points_to_worktree[bash_gate.py] _____________
+tests/test_secrets_staging_worktree_864.py:218: in test_10_payload_cwd_points_to_worktree
+    assert r.returncode == 0, (hook, r.stderr[-400:])
+E   AssertionError: ('bash_gate.py', 'BLOCKED: Secrets guard — .env file. Enable staging mode with: touch .claude/staging
+E     ')
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-864-secrets-staging/core...eturncode=2, stdout='', stderr='BLOCKED: Secrets guard — .env file. Enable staging mode with: touch .claude/staging\n').returncode
+_______________ test_11_setup_gitignore_contains_staging_marker ________________
+tests/test_secrets_staging_worktree_864.py:230: in test_11_setup_gitignore_contains_staging_marker
+    assert ".claude/staging" in lines
+E   AssertionError: assert '.claude/staging' in ['# OpenSpec runtime state (never commit)', '.claude/active_workflow', '.claude/workflows/', '.claude/session-locks/', '.claude/stop_lock.json', '.claude/user_override_token.json', ...]
+----------------------------- Captured stdout call -----------------------------
+  Updated: .gitignore (9 Eintrag/Eintraege ergaenzt)
+=========================== short test summary info ============================
+FAILED tests/test_secrets_staging_worktree_864.py::test_1_secrets_guard_bash_marker_in_worktree
+FAILED tests/test_secrets_staging_worktree_864.py::test_2_bash_gate_marker_in_worktree
+FAILED tests/test_secrets_staging_worktree_864.py::test_3_secrets_guard_read_marker_in_worktree
+FAILED tests/test_secrets_staging_worktree_864.py::test_7_bash_gate_honours_openspec_env
+FAILED tests/test_secrets_staging_worktree_864.py::test_8_block_message_names_only_working_ways[secrets_guard.py]
+FAILED tests/test_secrets_staging_worktree_864.py::test_8_block_message_names_only_working_ways[bash_gate.py]
+FAILED tests/test_secrets_staging_worktree_864.py::test_9_project_dir_is_worktree_cwd_in_subfolder
+FAILED tests/test_secrets_staging_worktree_864.py::test_10_payload_cwd_points_to_worktree[secrets_guard.py]
+FAILED tests/test_secrets_staging_worktree_864.py::test_10_payload_cwd_points_to_worktree[bash_gate.py]
+FAILED tests/test_secrets_staging_worktree_864.py::test_11_setup_gitignore_contains_staging_marker
+10 failed, 8 passed in 2.23s

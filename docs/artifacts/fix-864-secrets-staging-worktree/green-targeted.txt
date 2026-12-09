@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.0.3, pluggy-1.6.0
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/fix-864-secrets-staging
+plugins: anyio-4.13.0
+collected 128 items
+
+tests/test_secrets_staging_worktree_864.py ..................            [ 14%]
+tests/test_secrets_guard_worktree_292.py ..................              [ 28%]
+tests/test_secrets_guard_false_positives.py ................             [ 40%]
+tests/test_gitignore_runtime_state_70_78.py ..........                   [ 48%]
+tests/test_config_yaml_secrets_pattern_drift_145.py .......              [ 53%]
+tests/test_bash_gate_freetext_fixes_64_75.py ........................... [ 75%]
+..                                                                       [ 76%]
+tests/test_gate_event_log_181.py ........................                [ 95%]
+tests/test_gate_event_excerpt_328.py ......                              [100%]
+
+============================= 128 passed in 12.50s =============================

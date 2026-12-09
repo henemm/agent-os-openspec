@@ -1,0 +1,189 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  1%]
+........................................................................ [  2%]
+...................................................................F.... [  4%]
+........................................................................ [  5%]
+........................................................................ [  7%]
+......................s................................................. [  8%]
+........................................................................ [  9%]
+........................................................................ [ 11%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+..........................................x...x......................... [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+.                                                                        [100%]
+=================================== FAILURES ===================================
+_________________________ test_fail_open_und_rueckfall _________________________
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/177826104611/scratchpad/venv/bin/python
+
+proj = PosixPath('/tmp/pytest-of-hem/pytest-5194/popen-gw2/test_fail_open_und_rueckfall0/inproc/proj')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d6fb777e450>
+tmp_path = PosixPath('/tmp/pytest-of-hem/pytest-5194/popen-gw2/test_fail_open_und_rueckfall0')
+
+    def test_fail_open_und_rueckfall(proj, monkeypatch, tmp_path):
+        wf = _wf()
+        for i in range(3):
+            _write_hist(proj, f"wf-hist-{i}", HIST_PHASES)
+        monkeypatch.setattr(wf, "_estimate_now", lambda: NOW)
+        created = NOW - timedelta(minutes=90)
+        entered = NOW - timedelta(minutes=20)
+        base = {"name": "wf-kaputt", "workflow_type": "feature", "current_phase": P6,
+                "created": _iso(created), "last_updated": _iso(entered),
+                "phase_transitions": [],
+                "phase_log": [_seg(P1, created, entered), _seg(P6, entered, None)]}
+        reference = wf.current_estimate(dict(base))
+        assert isinstance(reference, dict)
+    
+        act = _activity_file(proj, "wf-kaputt")
+        act.parent.mkdir(parents=True, exist_ok=True)
+    
+        # Kaputte bzw. unsinnige Aktivitätsdatei -> Weg aus #620
+        for content in ("{kaputt", json.dumps([1, 2]), json.dumps({"phases": {P1: "x"}}),
+                        json.dumps({"last": "kaputt", "phases": "nein"})):
+            act.write_text(content)
+            res = wf.load_activity("wf-kaputt")
+            if isinstance(res, dict):
+                assert not res.get("phases"), (content, res)
+            else:
+                assert not res, (content, res)
+            est = wf.current_estimate(dict(base))
+            assert isinstance(est, dict), content
+            assert est["elapsed_min"] == pytest.approx(reference["elapsed_min"], abs=0.01)
+            assert est["low_min"] == pytest.approx(reference["low_min"], abs=0.01)
+    
+        # note_activity auf kaputter Datei wirft nie
+        act.write_text("{kaputt")
+        wf.note_activity("wf-kaputt", P6, NOW)
+        wf.note_activity("wf-kaputt", P6, "kein-zeitstempel")
+    
+        # Ungültige Zeitstempel im Briefing/Übergang -> keine Ausnahme, Weg aus #620
+        act.unlink()
+        broken_ts = dict(base, po_briefing={"created": "kaputt", "ampel": "red"},
+                         phase_transitions=[{"from": P3, "to": P4, "at": "kaputt",
+                                             "trigger": "approval"}])
+        est = wf.current_estimate(broken_ts)
+        assert isinstance(est, dict)
+        assert est["elapsed_min"] == pytest.approx(reference["elapsed_min"], abs=0.01)
+    
+        # Ungültiges idle_gap_min -> Standard 15
+        for bad in ("x", "0", "-5", "true"):
+            _set_config(proj, CONFIG_ON + f"  idle_gap_min: {bad}\n")
+            name = f"wf-gap-{bad.strip('-')}"
+            t0 = datetime(2026, 11, 21, 9, 0)
+            wf.note_activity(name, P3, t0)
+            wf.note_activity(name, P3, t0 + timedelta(minutes=10))
+            assert float(_phases(proj, name)[P3]) == pytest.approx(10.0, abs=0.05), bad
+            wf.note_activity(name, P3, t0 + timedelta(minutes=30))
+            assert float(_phases(proj, name)[P3]) == pytest.approx(10.0, abs=0.05), bad
+            assert wf.current_estimate(dict(base)) is not None, bad
+        _set_config(proj, CONFIG_ON)
+    
+        # Guard: kaputte Aktivitätsdatei und werfendes note_activity blocken nie
+        name = "feat-628-guard"
+        ssg, locks, state = _guard_env(monkeypatch, proj, name, P6)
+        bad_act = _activity_file(proj, name)
+        bad_act.write_text("{kaputt")
+        lock = _lock(ssg, locks, "sess-broken", time.time() - 120)
+        ssg._heartbeat("sess-broken", str(proj))
+        assert json.loads(lock.read_text())["last_seen"] >= time.time() - 5
+    
+        def boom(*_a, **_k):
+            raise RuntimeError("boom")
+    
+        monkeypatch.setattr(wf, "note_activity", boom)
+        lock2 = _lock(ssg, locks, "sess-boom", time.time() - 120)
+        ssg._heartbeat("sess-boom", str(proj))
+        assert json.loads(lock2.read_text())["last_seen"] >= time.time() - 5
+    
+        # CLI plan/estimate mit kaputter Aktivitätsdatei: Rückfall, kein Traceback
+        project, env = _case(tmp_path, "cli-kaputt")
+        data = dict(base, created=_iso(datetime.now() - timedelta(minutes=90)),
+                    phase_log=[_seg(P1, datetime.now() - timedelta(minutes=90),
+                                    datetime.now() - timedelta(minutes=20)),
+                               _seg(P6, datetime.now() - timedelta(minutes=20), None)])
+        _write_active(project, data)
+        cli_act = _activity_file(project, "wf-kaputt")
+        cli_act.parent.mkdir(parents=True, exist_ok=True)
+        cli_act.write_text("{kaputt")
+        plan = _workflow(["plan"], env, project)
+        assert plan.returncode == 0 and "Traceback" not in plan.stderr, plan.stderr
+        assert [ln.split("  ")[0] for ln in _time_lines(plan.stdout)] == \
+            ["Start", "Ende"], plan.stdout  # #642: keine Dauer-Zeile, ohne Archiv „Ende  offen“
+        est = _workflow(["estimate"], env, project)
+        assert est.returncode == 0 and "Traceback" not in est.stderr, est.stderr
+        assert _kv(est.stdout, "ESTIMATE") == "on", est.stdout
+    
+        # Die Tests aus #620 bleiben grün
+        res = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                              str(REPO_ROOT / "tests" / "test_zeitschaetzung_620.py")],
+                             capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=300)
+>       assert res.returncode == 0, res.stdout[-2000:] + res.stderr[-2000:]
+E       AssertionError: /tmp/claude-1000/s/177826104611/scratchpad/venv/bin/python: No module named pytest
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/tmp/claude-1000/s/177826104611/scratchpad/venv/bin/python', '-m', 'pytest', '-q', '-p', 'no:c...returncode=1, stdout='', stderr='/tmp/claude-1000/s/177826104611/scratchpad/venv/bin/python: No module named pytest\n').returncode
+
+/home/hem/agent-os-openspec/.claude/worktrees/fix-864-secrets-staging/tests/test_arbeitszeit_628.py:759: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_arbeitszeit_628.py::test_fail_open_und_rueckfall - Assertio...
+1 failed, 5037 passed, 1 skipped, 2 xfailed in 437.73s (0:07:17)

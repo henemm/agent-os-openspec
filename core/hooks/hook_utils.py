@@ -1272,6 +1272,43 @@ SECRETS_ALWAYS_BLOCKED = [
 # ein Datei-Pfad. Wird bei Datei-Token-Analysen uebersprungen (Issue #53).
 SECRETS_FREETEXT_FLAGS = {"-m", "--message", "--body", "--title", "-F"}
 
+# Issue #864: nur Wege nennen, die aus einer laufenden Sitzung wirken.
+SECRETS_STAGING_HINT = (
+    "Staging nur nach Freigabe des PO: touch .claude/staging im Arbeitsordner der "
+    "Sitzung (im Worktree im Worktree-Ordner). OPENSPEC_ENV=staging wirkt nur, wenn "
+    "es vor dem Start der Sitzung gesetzt war."
+)
+
+
+def _staging_marker_roots() -> list:
+    """Wurzeln, deren `.claude/staging` den Staging-Modus schaltet (#864)."""
+    roots = [find_project_root()]
+    wt = find_worktree_root()
+    if wt is not None:
+        roots.append(wt)
+    env_dir = os.environ.get("CLAUDE_PROJECT_DIR")
+    if env_dir and find_main_repo_from_worktree(Path(env_dir)) is not None:
+        current = Path(env_dir)
+        while current != current.parent:
+            if (current / ".git").is_file():
+                roots.append(current)
+                break
+            current = current.parent
+    return roots
+
+
+def secrets_staging_active() -> bool:
+    """Staging fuer den Secrets-Schutz aktiv? Marker `.claude/staging` im
+    Haupt-Ordner, im Arbeitsbaum der Sitzung oder im Worktree aus
+    CLAUDE_PROJECT_DIR, sonst OPENSPEC_ENV. Wirft nie (Fehler -> False)."""
+    try:
+        for root in _staging_marker_roots():
+            if (root / ".claude" / "staging").exists():
+                return True
+    except Exception:
+        pass
+    return os.environ.get("OPENSPEC_ENV", "").lower() in ("staging", "development", "dev")
+
 
 # Heredoc-Body-Stripping (Issues #64/#75, gehaertet in #357): shlex kennt keine
 # Heredoc-Syntax, darum landeten Body-Woerter (Doku-Freitext, Commit-Messages)

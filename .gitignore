@@ -32,6 +32,7 @@ timebox-ios/
 # Release-Waechter einen sauberen Arbeitsbaum verlangt (Issue #70).
 .worktrees/
 .claude/active_workflow
+.claude/staging
 .claude/session-locks/
 .claude/stop_lock.json
 .claude/user_override_token.json
