@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.26] - 2026-12-09
+
+### Changed — Wortlaut-Tests zu Intake, Typen, Freigabe, Ampel, Spec-Freeze und Phase-Listener prüfen Schnittstellen (#827, Epic #734)
+
+- 26 Testfunktionen in 15 Dateien hingen an Prosa-Überschriften, ganzen Sätzen oder Verbotswörtern in Befehls-, Agenten-, Spec- und Kommentartexten (Kategorie C aus #817). Sie prüfen jetzt nur noch Schnittstellen: Befehlsaufrufe (`gh issue list`, `adversary_dialog.py risk`, `workflow.py process-mode|upgrade|add-artifact`, `start … --type`, `set-briefing`), Schalter und Marker (`--uebernehmen`, `--spur <name>`, `spur:<name>`, `INTAKE_RULE=score`, `AUTONOMY=auto`, `STOP`), Ampel-Zeilen (`## Ampel`, `Ampel: gruen|rot`), Konfig-Schlüssel (`bug_fix.require_tdd`, `bug_fix.max_files`) und `sync_skills.py --check`.
+- Gestrichen, weil reine Prosa oder durch Verhaltenstests abgedeckt: `test_known_cause_means_low_uncertainty` (#250), die „1 Runde“-/„Full Process“-Verbote (#254), beide Prosa-Tests aus #485, drei Prosa-Tests aus #230 (Freeze erzwingt `edit_gate`) und drei Tests auf Spec-170-Wortlaut bzw. bash_gate-Kommentar (#277/#311); Begründung in `docs/artifacts/wortlaut-tests-827/streichungen.md`. Der Legacy-Hash-Test aus #439 liest Spec und Briefing jetzt aus der eingefrorenen Kopie `tests/fixtures/legacy_briefing_230/`.
+- Bewusst festgeschrieben (`# Wortlaut bewusst festgeschrieben (#817)`): das Zeilenformat der Risikofragen `<Frage>: Ja|Nein` (Ausgabe an den PO, #742). Keine Änderung an Befehls-, Agenten-, Hook-, Doku-, Spec- oder Vorlagentexten.
+
 ## [4.48.25] - 2026-12-09
 
 ### Fixed — Phasenwechsel geht nicht mehr verloren (#737)

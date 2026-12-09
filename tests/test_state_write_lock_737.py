@@ -326,12 +326,15 @@ def test_lock_never_spans_herdr_handoff_and_is_released(proj, monkeypatch):
 # --- AC-8 ----------------------------------------------------------------------
 
 def test_original_flaky_test_and_version_consistent():
-    """AC-8: Test aus #439 grün; plugin.json, CLAUDE.md, CHANGELOG nennen 4.48.25 mit #737."""
+    """AC-8: Test aus #439 grün; plugin.json und CLAUDE.md nennen dieselbe Version
+    (semantisch >= 4.48.25, damit spätere Versionsanhebungen den Test nicht brechen);
+    CHANGELOG hat einen Abschnitt [4.48.25] mit #737."""
     version = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
-    assert version == "4.48.25", f"plugin.json: {version}"
     claude_md = (REPO_ROOT / "CLAUDE.md").read_text()
     m = re.search(r"^\*\*Version\*\*:\s*(\S+)", claude_md, re.MULTILINE)
-    assert m and m.group(1) == "4.48.25", f"CLAUDE.md Versionszeile: {m and m.group(1)}"
+    assert m, "CLAUDE.md ohne Versionszeile"
+    assert m.group(1) == version, f"CLAUDE.md {m.group(1)} != plugin.json {version}"
+    assert tuple(int(x) for x in version.split(".")) >= (4, 48, 25), f"plugin.json: {version} < 4.48.25"
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
     sec = re.search(r"^## \[4\.48\.25\][^\n]*\n(.*?)(?=^## \[)", changelog, re.MULTILINE | re.DOTALL)
     assert sec, "CHANGELOG ohne Abschnitt [4.48.25]"
