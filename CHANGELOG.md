@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.33] - 2026-12-09
+
+### Fixed — ship.py setzt den Spec-Gate-Vermerk auch auf Worktree-Branches ohne Workflow-Namen (#810)
+
+- `_shipping_workflow()` erkennt jetzt den aktiven Workflow der eigenen Sitzung auch dann, wenn der Branch (`worktree-<Zufallsname>`) weder Workflow-Namen noch Issue-Nummer enthält. Passt kein Workflow, meldet ship.py das auf stderr statt still zu schweigen.
+
 ## [4.48.32] - 2026-12-09
 
 ### Fixed — ship.py erkennt den Default-Branch über den ls-remote-Ausweichweg (#853)
