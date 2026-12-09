@@ -114,7 +114,7 @@ Invarianten: kein Hook- und kein Gate-Code geändert, keine Gate-Konfiguration, 
   - Test: tests/test_commands_slim_674.py::test_commands_link_background_docs
 
 - **AC-7:** Given `### Step 2b` in 20-analyse, `## Common Mistakes` in 40-tdd-red, `## Step 4` und „b) Fachlicher Befund“ in 70-deploy / When die Texte geprüft werden / Then sind die Anker vorhanden
-  - Test: tests/test_commands_slim_678.py::test_anchor_headings_kept
+  - Test: tests/test_commands_slim_677.py::test_step_cross_references_resolve (ersetzt test_anchor_headings_kept, #828)
 
 - **AC-8:** Given die bestehenden Pin-Tests / When die Gesamtsuite läuft / Then bleibt sie grün, ohne `skip`/`xfail`, und `sync_skills.py --check` meldet keine Drift
   - Test: tests/ (Gesamtsuite)
