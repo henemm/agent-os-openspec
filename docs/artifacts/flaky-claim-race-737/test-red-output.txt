@@ -1,0 +1,75 @@
+FFFFFF.F......................................................           [100%]
+=================================== FAILURES ===================================
+______________________ test_claim_store_race_keeps_phase8 ______________________
+tests/test_state_write_lock_737.py:161: in test_claim_store_race_keeps_phase8
+    assert data["current_phase"] == "phase8_complete", (
+E   AssertionError: Phasenwechsel verloren (Lost Update): phase7_validate
+E   assert 'phase7_validate' == 'phase8_complete'
+E     
+E     - phase8_complete
+E     + phase7_validate
+______________________ test_held_lock_blocks_claim_store _______________________
+tests/test_state_write_lock_737.py:177: in test_held_lock_blocks_claim_store
+    assert proj.read_text() == before, "_claim_store schrieb trotz gehaltener Sperre"
+E   AssertionError: _claim_store schrieb trotz gehaltener Sperre
+E   assert '{\n  "name":..."737"\n  }\n}' == '{\n  "name":...T10:00:00"\n}'
+E     
+E     Skipping 89 identical leading characters in diff, use -v to show
+E     - T10:00:00"
+E     + T10:00:00",
+E     ?           +
+E     +   "issue_claim": {
+E     +     "status": "aktiv",...
+E     
+E     ...Full output truncated, use '-vv' to show
+__________________ test_save_active_fails_open_after_timeout ___________________
+tests/test_state_write_lock_737.py:208: in test_save_active_fails_open_after_timeout
+    assert elapsed >= 1.5, (
+E   AssertionError: _save_active wartete nur 0.00 s — Sperre nicht respektiert
+E   assert 0.00021350011229515076 >= 1.5
+________________ test_save_active_keeps_active_claim_from_disk _________________
+tests/test_state_write_lock_737.py:225: in test_save_active_keeps_active_claim_from_disk
+    assert data.get("issue_claim") == active, "aktiver Claim der Platte verloren (Speicher ohne)"
+E   AssertionError: aktiver Claim der Platte verloren (Speicher ohne)
+E   assert None == {'status': 'aktiv', 'comment_id': 99, 'issue': '737'}
+E    +  where None = <built-in method get of dict object at 0x10b26f740>('issue_claim')
+E    +    where <built-in method get of dict object at 0x10b26f740> = {'name': 'wf-737', 'current_phase': 'phase8_complete', 'last_updated': '2026-12-09T02:19:49.498241', 'note': 'aus dem Speicher'}.get
+_________________ test_deliberate_claim_change_stays_effective _________________
+tests/test_state_write_lock_737.py:270: in test_deliberate_claim_change_stays_effective
+    assert _disk(proj).get("issue_claim") == released, (
+E   AssertionError: freigegebener Claim durch älteren Speicherstand überschrieben
+E   assert {'status': 'a...issue': '737'} == {'status': 'f...issue': '737'}
+E     
+E     Omitting 2 identical items, use -vv to show
+E     Differing items:
+E     {'status': 'aktiv'} != {'status': 'freigegeben'}
+E     Use -v to get more diff
+----------------------------- Captured stdout call -----------------------------
+SHIP_STATUS=done (wf-737)
+___________________ test_record_test_run_does_not_lose_phase ___________________
+tests/test_state_write_lock_737.py:297: in test_record_test_run_does_not_lose_phase
+    assert data["current_phase"] == "phase8_complete", (
+E   AssertionError: Phasenwechsel durch _record_test_run verloren: phase7_validate
+E   assert 'phase7_validate' == 'phase8_complete'
+E     
+E     - phase8_complete
+E     + phase7_validate
+_______________ test_original_flaky_test_and_version_consistent ________________
+tests/test_state_write_lock_737.py:331: in test_original_flaky_test_and_version_consistent
+    assert version == "4.48.25", f"plugin.json: {version}"
+E   AssertionError: plugin.json: 4.48.24
+E   assert '4.48.24' == '4.48.25'
+E     
+E     - 4.48.25
+E     ?       ^
+E     + 4.48.24
+E     ?       ^
+=========================== short test summary info ============================
+FAILED tests/test_state_write_lock_737.py::test_claim_store_race_keeps_phase8
+FAILED tests/test_state_write_lock_737.py::test_held_lock_blocks_claim_store
+FAILED tests/test_state_write_lock_737.py::test_save_active_fails_open_after_timeout
+FAILED tests/test_state_write_lock_737.py::test_save_active_keeps_active_claim_from_disk
+FAILED tests/test_state_write_lock_737.py::test_deliberate_claim_change_stays_effective
+FAILED tests/test_state_write_lock_737.py::test_record_test_run_does_not_lose_phase
+FAILED tests/test_state_write_lock_737.py::test_original_flaky_test_and_version_consistent
+7 failed, 55 passed in 3.20s
