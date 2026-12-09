@@ -252,7 +252,7 @@ def default_branch() -> "str | None":
     if res.returncode == 0:
         for line in res.stdout.splitlines():
             if line.startswith("ref: refs/heads/"):
-                return line.split()[0][len("ref: refs/heads/"):]
+                return line[len("ref: refs/heads/"):].split()[0]
     return None
 
 

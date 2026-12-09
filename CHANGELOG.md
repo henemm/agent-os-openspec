@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.32] - 2026-12-09
+
+### Fixed — ship.py erkennt den Default-Branch über den ls-remote-Ausweichweg (#853)
+
+- `default_branch()` las bei fehlendem `refs/remotes/origin/HEAD` den Namen falsch aus (`ref:` statt Branch-Name). Ein Default-Branch außer `main`/`master` wird jetzt erkannt und geschützt. Die beiden `xfail`-Markierungen in `tests/test_ship_verhalten_824.py` sind entfernt.
+
 ## [4.48.31] - 2026-12-09
 
 ### Fixed — Gestartete Sitzungen landen automatisch im Auftrag des eigenen Projekts (#867)
