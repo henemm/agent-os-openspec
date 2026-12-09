@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.0.3, pluggy-1.6.0
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/shimmering-plotting-snowglobe
+plugins: anyio-4.13.0
+collected 26 items
+
+tests/test_timeout_faktor_860.py .............                           [ 50%]
+tests/test_readme_version_195.py .............                           [100%]
+
+============================= 26 passed in 12.11s ==============================

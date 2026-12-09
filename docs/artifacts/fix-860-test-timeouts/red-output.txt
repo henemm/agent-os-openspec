@@ -1,0 +1,102 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.0.3, pluggy-1.6.0
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/shimmering-plotting-snowglobe
+plugins: anyio-4.13.0
+collected 13 items
+
+tests/test_timeout_faktor_860.py FFF.FFFFFFFF.                           [100%]
+
+=================================== FAILURES ===================================
+______________________ test_ac1_run_timeout_wird_skaliert ______________________
+tests/test_timeout_faktor_860.py:38: in test_ac1_run_timeout_wird_skaliert
+    result = subprocess.run(["sleep", "2"], timeout=1)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/subprocess.py:550: in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/subprocess.py:1209: in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/subprocess.py:2141: in _communicate
+    self.wait(timeout=self._remaining_time(endtime))
+/usr/lib/python3.12/subprocess.py:1264: in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/subprocess.py:2045: in _wait
+    raise TimeoutExpired(self.args, timeout)
+E   subprocess.TimeoutExpired: Command '['sleep', '2']' timed out after 0.9999817099887878 seconds
+__________________ test_ac1_communicate_timeout_wird_skaliert __________________
+tests/test_timeout_faktor_860.py:46: in test_ac1_communicate_timeout_wird_skaliert
+    proc.communicate(timeout=1)
+/usr/lib/python3.12/subprocess.py:1209: in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/subprocess.py:2116: in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+/usr/lib/python3.12/subprocess.py:1253: in _check_timeout
+    raise TimeoutExpired(
+E   subprocess.TimeoutExpired: Command '['sleep', '2']' timed out after 1 seconds
+_____________________ test_ac1_wait_timeout_wird_skaliert ______________________
+tests/test_timeout_faktor_860.py:57: in test_ac1_wait_timeout_wird_skaliert
+    rc = proc.wait(timeout=1)
+         ^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/subprocess.py:1264: in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/subprocess.py:2045: in _wait
+    raise TimeoutExpired(self.args, timeout)
+E   subprocess.TimeoutExpired: Command '['sleep', '2']' timed out after 1 seconds
+___________________ test_ac2_faktor_1_schaltet_skalierung_ab ___________________
+tests/test_timeout_faktor_860.py:81: in test_ac2_faktor_1_schaltet_skalierung_ab
+    assert hasattr(_conftest(), "_timeout_faktor")
+E   AssertionError: assert False
+E    +  where False = hasattr(<module 'conftest' from '/home/hem/agent-os-openspec/.claude/worktrees/shimmering-plotting-snowglobe/tests/conftest.py'>, '_timeout_faktor')
+E    +    where <module 'conftest' from '/home/hem/agent-os-openspec/.claude/worktrees/shimmering-plotting-snowglobe/tests/conftest.py'> = _conftest()
+_____________________ test_ac2_faktor_aus_umgebung[None-4] _____________________
+tests/test_timeout_faktor_860.py:104: in test_ac2_faktor_aus_umgebung
+    assert _conftest()._timeout_faktor() == erwartet
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'conftest' has no attribute '_timeout_faktor'
+______________________ test_ac2_faktor_aus_umgebung[1-1] _______________________
+tests/test_timeout_faktor_860.py:104: in test_ac2_faktor_aus_umgebung
+    assert _conftest()._timeout_faktor() == erwartet
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'conftest' has no attribute '_timeout_faktor'
+______________________ test_ac2_faktor_aus_umgebung[2-2] _______________________
+tests/test_timeout_faktor_860.py:104: in test_ac2_faktor_aus_umgebung
+    assert _conftest()._timeout_faktor() == erwartet
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'conftest' has no attribute '_timeout_faktor'
+_____________________ test_ac2_faktor_aus_umgebung[abc-4] ______________________
+tests/test_timeout_faktor_860.py:104: in test_ac2_faktor_aus_umgebung
+    assert _conftest()._timeout_faktor() == erwartet
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'conftest' has no attribute '_timeout_faktor'
+_______________________ test_ac2_faktor_aus_umgebung[-4] _______________________
+tests/test_timeout_faktor_860.py:104: in test_ac2_faktor_aus_umgebung
+    assert _conftest()._timeout_faktor() == erwartet
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'conftest' has no attribute '_timeout_faktor'
+______________________ test_ac2_faktor_aus_umgebung[0-4] _______________________
+tests/test_timeout_faktor_860.py:104: in test_ac2_faktor_aus_umgebung
+    assert _conftest()._timeout_faktor() == erwartet
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'conftest' has no attribute '_timeout_faktor'
+______________________ test_ac2_faktor_aus_umgebung[-3-4] ______________________
+tests/test_timeout_faktor_860.py:104: in test_ac2_faktor_aus_umgebung
+    assert _conftest()._timeout_faktor() == erwartet
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'conftest' has no attribute '_timeout_faktor'
+=========================== short test summary info ============================
+FAILED tests/test_timeout_faktor_860.py::test_ac1_run_timeout_wird_skaliert
+FAILED tests/test_timeout_faktor_860.py::test_ac1_communicate_timeout_wird_skaliert
+FAILED tests/test_timeout_faktor_860.py::test_ac1_wait_timeout_wird_skaliert
+FAILED tests/test_timeout_faktor_860.py::test_ac2_faktor_1_schaltet_skalierung_ab
+FAILED tests/test_timeout_faktor_860.py::test_ac2_faktor_aus_umgebung[None-4]
+FAILED tests/test_timeout_faktor_860.py::test_ac2_faktor_aus_umgebung[1-1] - ...
+FAILED tests/test_timeout_faktor_860.py::test_ac2_faktor_aus_umgebung[2-2] - ...
+FAILED tests/test_timeout_faktor_860.py::test_ac2_faktor_aus_umgebung[abc-4]
+FAILED tests/test_timeout_faktor_860.py::test_ac2_faktor_aus_umgebung[-4] - A...
+FAILED tests/test_timeout_faktor_860.py::test_ac2_faktor_aus_umgebung[0-4] - ...
+FAILED tests/test_timeout_faktor_860.py::test_ac2_faktor_aus_umgebung[-3-4]
+========================= 11 failed, 2 passed in 7.22s =========================

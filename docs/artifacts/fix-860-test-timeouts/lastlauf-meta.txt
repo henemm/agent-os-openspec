@@ -1,0 +1,5 @@
+Start: 2026-12-09T10:52:08+00:00 Last: 31.15 31.22 21.56 (vorhandene Fremdlast, 4 Kerne)
+Mit 24 Brennern Last: 31.15 31.22 21.56
+Exit: 0
+Ende: 2026-12-09T11:23:47+00:00 Last: 6.55 29.94 42.38
+Hinweis: Fremdlast auf dem Rechner lag bei 31-58 (Load 1 Min, 4 Kerne), zusätzlich 24 Brenner; 0 TimeoutExpired im Lauf.
