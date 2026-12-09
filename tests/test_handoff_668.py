@@ -158,10 +158,8 @@ def test_command_texts_handoff_done():
     for name in ("60-validate", "70-deploy"):
         for path in (COMMANDS_DIR / f"{name}.md", SKILLS_DIR / name / "SKILL.md"):
             text = path.read_text()
+            # #825: nur der Marker, ohne Prosa im Zeichenfenster.
             assert "HANDOFF_DONE=" in text, path
-            idx = text.index("HANDOFF_DONE=")
-            window = text[idx:idx + 400]
-            assert "keine weitere Sitzung" in window, (path, window)
     wf_cmd = (COMMANDS_DIR / "80-workflow.md").read_text()
     for needle in ("HANDOFF_DONE", "MARKED", "WARN"):
         assert needle in wf_cmd, needle

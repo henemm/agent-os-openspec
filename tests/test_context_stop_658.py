@@ -380,16 +380,13 @@ def test_phase_commands_read_context_stop(name, follow):
     """#740 (Regel c): der CONTEXT_STOP-Absatz ist Code geworden. `workflow.py chain <follow>`
     liest `context` und meldet `CHAIN=stop` bei CONTEXT_STOP=on (Modus manual, Schwelle
     Default 100.000 Token, tests/test_chain_740.py); der Befehl beendet dann den Turn mit
-    der ❗Du-Zeile `/<follow> #<N>` statt den Skill selbst aufzurufen."""
+    der ❗Du-Zeile `/<follow> #<N>` statt den Skill selbst aufzurufen.
+    #825: ohne Absatzzählung und ohne Phrase „Skill `x`“; nur Schnittstellen."""
     for path in (COMMANDS / f"{name}.md", SKILLS / name / "SKILL.md"):
         text = path.read_text(encoding="utf-8")
-        paras = [p for p in text.split("\n\n")
-                 if re.search(rf"(?:workflow\.py|\$WF) chain {re.escape(follow)}\b", p)]
-        assert len(paras) == 1, (path, len(paras))
-        para = paras[0]
-        assert "`stop`" in para, (path, para)
-        assert f"❗ Du: `/{follow} #<N>`" in para, (path, para)
-        assert f"Skill `{follow}`" in para, (path, para)
-        # Halt-Ausloeser ist nicht mehr CONTEXT_CUT=on (und kein Prosa-Schwellwert mehr)
-        assert "CONTEXT_CUT=on" not in para, (path, para)
-        assert para.index("`stop`") > para.index("chain"), (path, para)
+        call = re.search(rf"(?:workflow\.py|\$WF) chain {re.escape(follow)}\b", text)
+        assert call, (path, f"`workflow.py chain {follow}` fehlt")
+        assert "`stop`" in text[call.start():], (path, "Zustand `stop` nach dem chain-Aufruf fehlt")
+        assert f"❗ Du: `/{follow} #<N>`" in text, (path, "❗Du-Zeile fehlt")
+        # Halt-Ausloeser ist nicht mehr CONTEXT_CUT=on (Marker)
+        assert "CONTEXT_CUT=on" not in text, path

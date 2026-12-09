@@ -627,39 +627,18 @@ def test_start_prompt_still_contains_queue_add(tmp_path):
 
 # --- AC-14 ------------------------------------------------------------------
 
-def _herdr_bullet(text: str) -> str:
-    start = text.find("- `herdr`:")
-    assert start >= 0, "Abschnitt zum Weg herdr fehlt"
-    end = text.find("- `inline`", start)
-    return text[start:end if end > 0 else start + 600]
-
-
-def _start_line_block(text: str) -> str:
-    lines = text.splitlines()
-    idx = next((i for i, l in enumerate(lines) if "handoff --start" in l), None)
-    assert idx is not None, "Zeile zu handoff --start fehlt"
-    return "\n".join(lines[idx:idx + 3])
-
-
-def _assert_sidebar_text(segment: str, where: str) -> None:
-    for needle in ("Seitenleiste", "Arbeitsbereich", "Tab", "Split"):
-        assert needle in segment, (where, needle, segment)
-    for bad in ("neuer Tab)", "im neuen Tab"):
-        assert bad not in segment, (where, bad, segment)
-
-
 def test_command_texts_say_workspace_and_skills_in_sync():
-    """AC-14: Befehlstexte und Skills sprechen vom eigenen Eintrag in der Seitenleiste
-    (Arbeitsbereich), Rückfall Tab, dann Split; sync_skills.py --check ohne Drift."""
+    """AC-14, #825 reduziert auf Schnittstellen: die Befehlstexte nennen `handoff --start`
+    bzw. `handoff --same`; sync_skills.py --check ohne Drift. Das Arbeitsbereich-Verhalten
+    (Seitenleiste, Rückfall Tab, dann Split) belegen die herdr-Fake-Tests dieser Datei."""
     for path in (COMMANDS_DIR / "60-validate.md", SKILLS_DIR / "60-validate" / "SKILL.md"):
-        _assert_sidebar_text(_herdr_bullet(path.read_text(encoding="utf-8")), str(path))
+        assert "handoff --start" in path.read_text(encoding="utf-8"), str(path)
     for path in (COMMANDS_DIR / "80-workflow.md", SKILLS_DIR / "80-workflow" / "SKILL.md"):
-        _assert_sidebar_text(_start_line_block(path.read_text(encoding="utf-8")), str(path))
+        text = path.read_text(encoding="utf-8")
+        for needle in ("handoff --start", "handoff --same"):
+            assert needle in text, (str(path), needle)
     doc = (REPO_ROOT / "docs" / "befehle" / "80-workflow.md").read_text(encoding="utf-8")
-    start = doc.find("### Übergabe an eine frische Sitzung")
-    assert start >= 0, "Abschnitt Übergabe fehlt in docs/befehle/80-workflow.md"
-    end = doc.find("`handoff --same", start)
-    _assert_sidebar_text(doc[start:end if end > 0 else len(doc)], "docs/befehle/80-workflow.md")
+    assert "handoff --same" in doc, "docs/befehle/80-workflow.md nennt `handoff --same` nicht"
 
     res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
                           "--check"], capture_output=True, text=True, cwd=str(REPO_ROOT),

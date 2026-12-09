@@ -518,22 +518,15 @@ def test_mark_validation_and_normalize(tmp_path):
 
 # --- AC-9 -------------------------------------------------------------------
 
-def _chain_section(text: str) -> str:
-    start = text.find("Kette bei offenem Auftrag")
-    assert start >= 0, "Abschnitt „Kette bei offenem Auftrag“ fehlt"
-    rest = text[start:]
-    end = rest.find("\n\nVorschlag (#589)")
-    return rest if end < 0 else rest[:end]
-
-
 def test_command_texts_mention_handoff():
     """AC-9: 60-validate/70-deploy nennen handoff, create_session, --mark cloud, --start."""
     for name in ("60-validate", "70-deploy"):
         for path in (COMMANDS_DIR / f"{name}.md", SKILLS_DIR / name / "SKILL.md"):
-            section = _chain_section(path.read_text(encoding="utf-8"))
+            # #825: Schnittstellen-Token im ganzen Befehlstext, ohne Prosa-Abschnittsschnitt.
+            text = path.read_text(encoding="utf-8")
             for needle in ("workflow.py handoff", "create_session", "handoff --mark cloud",
-                           "handoff --start", "/00-intake #M", "inline"):
-                assert needle in section, (str(path), needle)
+                           "handoff --start", "/00-intake #M"):
+                assert needle in text, (str(path), needle)
 
     wf_cmd = (COMMANDS_DIR / "80-workflow.md").read_text(encoding="utf-8")
     assert "handoff" in wf_cmd, "80-workflow.md dokumentiert `handoff` nicht"

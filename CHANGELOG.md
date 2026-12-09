@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.23] - 2026-12-09
+
+### Changed — Wortlaut-Tests der Autonomie-Kette, Übergabe und Kontext prüfen Schnittstellen (#825, Epic #734)
+
+- 28 Einträge (26 Testfunktionen) in 14 Dateien hingen an Prosa-Überschriften, Satz-Phrasen, Zeichenfenstern oder Prosa-Verboten und brachen bei harmlosen Umformulierungen (Kategorie C aus #817). Sie prüfen jetzt nur noch Schnittstellen: Marker (`AUTONOMY=auto`, `HANDOFF_DONE=`, `CHAIN=`, `SUGGEST_*`, `FOOTER=`), Befehlsaufrufe (`workflow.py chain|start|handoff|batch|approvals --auto`, `git push`, `git symbolic-ref`), Konfig-Schlüssel, Agententyp `Explore`, ❗Du-Zeilen, `#NNN` im CHANGELOG und `sync_skills.py --check`.
+- Gestrichen, weil reine Prosa oder anderweitig abgedeckt: `test_human_gates_named` (#472), `test_replacement_paragraph_mentions_automatic_recall` (Wakeup-Blöcke), `test_feat_106_ac11_marked_superseded` (#120/#121).
+- Bewusst festgeschriebener Wortlaut trägt den Kommentar `# Wortlaut bewusst festgeschrieben (#817): <Grund>` (Ausgabeblock „### Ausgabe: Zusammenfassung“/„### Freigabe-Ausgabe“, Ausgabeblock „## Intake-Bewertung:“).
+- Keine Änderung an Befehls-, Agenten-, Hook- oder Vorlagentexten.
+
 ## [4.48.22] - 2026-12-09
 
 ### Changed — Ketten- und Sync-Tests prüfen Schnittstellen statt Wortlaut (#826, Folge aus #817, Epic #734)

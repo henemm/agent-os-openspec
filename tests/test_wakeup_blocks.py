@@ -41,7 +41,6 @@ MIN_INTERVAL_SECONDS = 1200
 # Die Umsetzungsphase MUSS genau diese Wendungen übernehmen, nicht sinngemäße
 # Umformulierungen — sonst wird dieser Test wirkungslos.
 REPLACEMENT_MARKERS = {
-    "auto_recall": "automatisch erneut aufgerufen",
     "task_list": "TaskList",
     "task_stop": "TaskStop",
 }
@@ -141,23 +140,9 @@ def test_timeout_pflicht_marker_removed(path):
     )
 
 
-@pytest.mark.parametrize("name", REPLACEMENT_PARAGRAPH_FILES)
-def test_replacement_paragraph_mentions_automatic_recall(name):
-    """AC-4 (Baustein 1/3): Beleg, dass der gestrichene Pflichtblock nicht
-    ersatzlos wegfällt — der Ersatz-Absatz benennt den automatischen
-    Wiederaufruf der Sitzung als primären Schutzmechanismus.
-
-    Fehlt dieser Baustein allein, ist der Ersatz-Absatz nur teilweise
-    ausgedünnt worden — deshalb wird er einzeln geprüft (wie die zwei
-    Hälften in test_skill_stop_instruction.py).
-    """
-    content = (COMMANDS_DIR / name).read_text(encoding="utf-8")
-    assert REPLACEMENT_MARKERS["auto_recall"] in content, (
-        f"{name}: Ersatz-Absatz fehlt der Baustein "
-        f"'{REPLACEMENT_MARKERS['auto_recall']}' — ohne ihn ist nicht mehr "
-        f"belegt, dass der automatische Wiederaufruf als primärer Schutz "
-        f"gegen hängende Subagenten benannt wird."
-    )
+# #825: test_replacement_paragraph_mentions_automatic_recall gestrichen — reine Prosa
+# („automatisch erneut aufgerufen“); den Ersatz-Absatz belegen die TaskList-/TaskStop-Tests
+# (Begründung: docs/artifacts/wortlaut-tests-825/streichungen.md).
 
 
 @pytest.mark.parametrize("name", REPLACEMENT_PARAGRAPH_FILES)
