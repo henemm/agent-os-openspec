@@ -855,18 +855,21 @@ def test_f003_fortsetzung_mit_ac_text_eingefroren(tmp_path):
 
 # --- AC-26: Legacy-Hashfunktionen byte-identisch ------------------------------
 
+# Eingefrorene, byte-identische Kopie von Briefing und Spec fix-230 (#827): der Test haengt
+# nicht mehr am Wortlaut der Original-Spec im Repo.
+FIXTURE_ROOT = REPO_ROOT / "tests" / "fixtures" / "legacy_briefing_230"
 LEGACY_BRIEFING = "docs/briefings/fix-230-briefing-hash.md"
 LEGACY_SPEC = "docs/specs/fix-230-spec-freeze-after-approval.md"
 
 
 def test_legacy_hashfunktionen_byte_identisch():
-    """AC-26 — GIVEN das committete Briefing fix-230 mit Gesamt-Hash-Stempel
+    """AC-26 — GIVEN das Legacy-Briefing fix-230 mit Gesamt-Hash-Stempel (Fixture-Kopie)
     WHEN `workflow.spec_sha256` bzw. der Byte-Hash im CI-Gate auf die Spec laeuft
-    THEN ergeben beide exakt den gestempelten Wert (schon heute gruen)."""
-    front = _wf.parse_briefing_frontmatter((REPO_ROOT / LEGACY_BRIEFING).read_text())
+    THEN ergeben beide exakt den gestempelten Wert."""
+    front = _wf.parse_briefing_frontmatter((FIXTURE_ROOT / LEGACY_BRIEFING).read_text())
     assert front.get("spec_file") == LEGACY_SPEC, front
     stamp = front["spec_sha256"]
-    spec_path = REPO_ROOT / LEGACY_SPEC
+    spec_path = FIXTURE_ROOT / LEGACY_SPEC
     assert _wf.spec_sha256(spec_path.read_text()) == stamp
     assert hashlib.sha256(spec_path.read_bytes()).hexdigest() == stamp
     assert "spec_frozen_sha256" not in front, "Fixture muss ein Legacy-Briefing sein"
@@ -875,7 +878,7 @@ def test_legacy_hashfunktionen_byte_identisch():
     ci = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ci)
     problems: list = []
-    ci._check_briefing(REPO_ROOT, LEGACY_SPEC, problems)
+    ci._check_briefing(FIXTURE_ROOT, LEGACY_SPEC, problems)
     assert not [p for p in problems if "veraltet" in p.lower()], problems
 
 

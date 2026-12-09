@@ -1047,12 +1047,11 @@ def test_conftest_setzt_kill_switch_automatisch():
 # --------------------------------------------------------------------------
 
 def test_befehlstexte_nennen_uebernehmen_skills_ohne_drift():
-    """AC-15: 00-intake, 10-context, 80-workflow nennen den Abbruch bei fremder
-    Registrierung und `--uebernehmen`; `sync_skills.py --check` ohne Drift."""
+    """AC-15: 00-intake, 10-context, 80-workflow nennen das Flag `--uebernehmen`;
+    `sync_skills.py --check` ohne Drift (Schnittstelle statt Prosa, #827)."""
     for fname in ("00-intake.md", "10-context.md", "80-workflow.md"):
         text = (COMMANDS_DIR / fname).read_text(encoding="utf-8")
         assert "--uebernehmen" in text, f"{fname} nennt --uebernehmen nicht"
-        assert re.search(r"(?i)registrier", text), f"{fname} nennt die Registrierung nicht"
     res = subprocess.run([sys.executable, str(SYNC_SKILLS), "--check"], capture_output=True,
                          text=True, cwd=str(REPO_ROOT), timeout=60)
     assert res.returncode == 0, f"Skills-Drift:\n{res.stdout}\n{res.stderr}"

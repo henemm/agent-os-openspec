@@ -6,8 +6,8 @@ docs/specs/fix-311-freigabe-folgezeilen.md:
 - F001: Einschraenkungen in Folgezeilen heben die Freigabe heute nicht auf
   (AC-1..3, AC-7, AC-8).
 - F007: Bedingungs-/Zeitwoerter fehlen in NEGATION_WORDS (AC-4).
-- F006: Spec #170 (Known Limitations, Tabelle, Schritt 6) (AC-11).
-- F008: Kommentar in bash_gate.py nennt feste Phrasen (AC-13).
+- F006/F008 (AC-11 Spec #170, AC-13 Kommentar in bash_gate.py): Wortlaut-Tests seit
+  #827 gestrichen.
 
 Die Tests steuern `core/hooks` des Worktrees per subprocess an (Wegwerf-
 Projekt, .git als DIR), nicht die installierte Plugin-Fassung.
@@ -18,7 +18,6 @@ Implementierung gruen sein): AC-5, AC-6, AC-9, AC-10, AC-12.
 
 import json
 import os
-import re
 import subprocess
 import sys
 import time
@@ -28,12 +27,8 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
-SPEC_170 = REPO_ROOT / "docs" / "specs" / "fix-170-go-freigabe-phrase.md"
-BASH_GATE = HOOKS_DIR / "bash_gate.py"
 
 WF = "wf-311"
-
-F007_WORDS = ["falls", "sobald", "bevor", "solange", "sofern", "unless", "until", "once"]
 
 F007_MESSAGES = [
     "go, falls Henning zustimmt",
@@ -307,65 +302,6 @@ def test_notification_turn_und_stop_lock_unveraendert(tmp_path):
     assert lock == {"enabled": True}
 
 
-# --------------------------------------------------------------------------
-# AC-11: Spec #170 konsistent
-# --------------------------------------------------------------------------
-
-def _table_row(text: str, needle: str) -> "str | None":
-    return next((ln for ln in text.splitlines()
-                 if ln.lstrip().startswith("|") and needle in ln), None)
-
-
-def test_spec_170_konsistenz_folgezeilen_tabelle_schritt6():
-    """AC-11: Known Limitations ohne 'Nur die erste Zeile zaehlt (unveraendert)',
-    Tabelle mit beiden Folgezeilen-Faellen, Schritt 6 mit den F007-Woertern."""
-    text = SPEC_170.read_text()
-
-    assert not re.search(r"Nur die erste Zeile zählt\**\s*\(unverändert\)", text), (
-        "Known Limitations sagt noch 'Nur die erste Zeile zählt (unverändert)'"
-    )
-
-    row_neg = _table_row(text, "erst die Doku")
-    assert row_neg is not None, "Beispieltabelle hat keine Zeile 'go⏎erst die Doku'"
-    assert "go⏎erst die Doku" in row_neg, f"Schreibweise 'go⏎erst die Doku' fehlt: {row_neg!r}"
-    assert "keine" in row_neg.lower(), f"'go⏎erst die Doku' nicht als keine Freigabe: {row_neg!r}"
-
-    row_pos = _table_row(text, "Bitte Doku schreiben")
-    assert row_pos is not None, "Beispieltabelle hat keine Zeile 'go⏎⏎Bitte Doku schreiben'"
-    assert "go⏎⏎Bitte Doku schreiben" in row_pos, (
-        f"Schreibweise 'go⏎⏎Bitte Doku schreiben' fehlt: {row_pos!r}"
-    )
-    cells = [c.strip().lower() for c in row_pos.strip().strip("|").split("|")]
-    assert len(cells) >= 2 and cells[1].startswith("freigabe"), (
-        f"'go⏎⏎Bitte Doku schreiben' nicht als Freigabe: {row_pos!r}"
-    )
-
-    step6 = next((ln for ln in text.splitlines() if ln.startswith("6. ")), None)
-    assert step6 is not None, "Schritt 6 nicht gefunden"
-    missing = [w for w in F007_WORDS if not re.search(rf"\b{w}\b", step6)]
-    assert not missing, f"Schritt 6 nennt nicht: {missing} — {step6!r}"
-
-
-# --------------------------------------------------------------------------
-# AC-13: bash_gate.py-Kommentar ohne feste Phrasen
-# --------------------------------------------------------------------------
-
-def test_bash_gate_kommentar_nennt_keine_festen_phrasen():
-    """AC-13 (F008): Kommentarblock um 'legitime Erzeuger' verweist auf die
-    konfigurierten Freigabe-Phrasen statt fest "go"/"freigabe"/"approved"."""
-    lines = BASH_GATE.read_text().splitlines()
-    idx = next((i for i, ln in enumerate(lines) if "legitime Erzeuger" in ln), None)
-    assert idx is not None, "Kommentar 'legitime Erzeuger' in bash_gate.py nicht gefunden"
-    start = idx
-    while start > 0 and lines[start - 1].lstrip().startswith("#"):
-        start -= 1
-    end = idx
-    while end + 1 < len(lines) and lines[end + 1].lstrip().startswith("#"):
-        end += 1
-    block = "\n".join(lines[start:end + 1])
-    assert '"go"/"freigabe"/"approved"' not in block, (
-        f'Kommentar nennt noch fest "go"/"freigabe"/"approved":\n{block}'
-    )
-    assert "konfigur" in block.lower(), (
-        f"Kommentar verweist nicht auf die konfigurierten Freigabe-Phrasen:\n{block}"
-    )
+# AC-11 (Wortlaut der historischen Spec #170) und AC-13 (Kommentar in bash_gate.py) prueft
+# kein Test mehr (#827): Wortlaut ist kein Verhalten; das Folgezeilen-Verhalten testen die
+# Listener-Tests oben.

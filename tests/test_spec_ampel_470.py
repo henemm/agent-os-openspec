@@ -536,17 +536,11 @@ def test_herdr_report_next_auto(inproc):
 # --- AC-18 ------------------------------------------------------------------
 
 def test_po_briefer_defines_ampel_section():
-    """AC-18: po-briefer.md definiert `## Ampel` samt Regeln."""
+    """AC-18: po-briefer.md definiert den Abschnitt `## Ampel` und dessen Zeilenformat."""
     text = (REPO_ROOT / "core" / "agents" / "po-briefer.md").read_text()
-    low = text.lower()
+    # Parser-Schnittstelle: workflow.parse_ampel liest `## Ampel` und `Ampel: gruen|rot` (#827).
     assert re.search(r"^#{2,3} Ampel\s*$", text, re.M), "Abschnitt `## Ampel` fehlt"
     assert "Ampel: gruen" in text and "Ampel: rot" in text
-    # #485: Rot nur noch bei den drei abschliessenden Gruenden
-    for needle in ("abweichung", "offene entscheidung", "vag"):
-        assert needle in low, needle
-    assert "im zweifel rot" not in low
-    assert re.search(r"acceptance criterion|\bAC\b", text), "Regel 'AC ohne Test' fehlt"
-    assert "ohne test" in low or "kein test" in low or "ohne einen test" in low
 
 
 # --- AC-19 ------------------------------------------------------------------
@@ -556,15 +550,16 @@ def test_commands_branch_on_auto_approve_and_skills_in_sync():
     write_spec = (REPO_ROOT / "core" / "commands" / "30-write-spec.md").read_text()
     for needle in ("auto-approve", "AUTO_APPROVE=done", "AUTO_APPROVE=human"):
         assert needle in write_spec, needle
+    # Intake: Schnittstellen statt Prosa (#827): Schalter AUTONOMY=auto und Befehl set-briefing.
     intake = (REPO_ROOT / "core" / "commands" / "00-intake.md").read_text()
-    idx = intake.find("Auto-Modus")
-    assert idx >= 0, "00-intake.md erwaehnt den Auto-Modus nicht"
-    assert "Briefing" in intake[idx: idx + 600], "Auto-Modus im Fast Track verlangt Briefing"
+    for needle in ("AUTONOMY=auto", "set-briefing"):
+        assert needle in intake, f"00-intake.md: {needle!r} fehlt"
     for skill in ("30-write-spec", "00-intake"):
         skill_text = (REPO_ROOT / "skills" / skill / "SKILL.md").read_text()
         assert "AUTO_APPROVE" in skill_text or skill == "00-intake", skill
         if skill == "00-intake":
-            assert "Auto-Modus" in skill_text
+            for needle in ("AUTONOMY=auto", "set-briefing"):
+                assert needle in skill_text, f"skills/00-intake: {needle!r} fehlt"
     res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
                           "--check"], capture_output=True, text=True, cwd=str(REPO_ROOT),
                          timeout=60)

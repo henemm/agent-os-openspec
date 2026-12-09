@@ -417,7 +417,6 @@ def test_tdd_red_command_documents_precheck():
     text = TDD_RED_CMD.read_text()
     cmd = "workflow.py phase-skip phase5_tdd_red"
     assert cmd in text, "Vorpruefung mit phase-skip fehlt in 40-tdd-red.md"
-    assert "schon grün" in text.lower() or "schon gruen" in text.lower()
     # Vorpruefung steht vor dem Testlauf/Registrieren des RED-Belegs
     assert text.index(cmd) < text.index("test-red-output.txt")
     assert text.index(cmd) < text.index("mark-red")

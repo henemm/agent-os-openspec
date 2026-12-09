@@ -563,10 +563,10 @@ def test_intake_nennt_direkt_kriterien_und_upgrade(path):
     """AC-12.
     GIVEN Befehlstext /00-intake und Skill
     WHEN  geprüft
-    THEN  genau drei Start-Blöcke (direct, feature, feature-fast), Direkt-Kriterien (alle
-          Risikofragen Nein, höchstens eine Code-Datei oder nur Doku/Konfiguration, etwa
-          30 Zeilen, nichts in core/hooks/), Hinweis auf `workflow.py upgrade`, Vorschlagszeile
-          `→ **Direkt** — <Grund>`, Leitplanken-Satz für Direkt.
+    THEN  genau drei Start-Blöcke (direct, feature, feature-fast) und der Aufruf
+          `workflow.py upgrade` (Schnittstellen, keine Prosa; #827). Die Direkt-Kriterien
+          belegt test_grenze_30_zeilen_app_code, die Leitplanken
+          test_leitplanken_bleiben_fuer_direkt am Verhalten.
     """
     text = path.read_text(encoding="utf-8")
 
@@ -575,18 +575,6 @@ def test_intake_nennt_direkt_kriterien_und_upgrade(path):
 
     assert "workflow.py upgrade" in text or "$WF upgrade" in text, (
         "Hinweis auf workflow.py upgrade fehlt")
-    assert re.search(r"→ \*\*Direkt\*\* — \S", text), (
-        "Vorschlagszeile '→ **Direkt** — <Grund>' fehlt")
-
-    direkt = "\n".join(l for l in text.splitlines() if "Direkt" in l)
-    for needle in ("Nein", "Code-Datei", "Doku", "Konfiguration", "core/hooks/"):
-        assert needle in direkt, f"Direkt-Kriterium {needle!r} fehlt in den Direkt-Zeilen"
-    assert re.search(r"\b30 Zeilen\b", direkt), "Grenze '30 Zeilen' fehlt in den Direkt-Zeilen"
-
-    guard = [l for l in text.splitlines() if "Direkt" in l and "Stop-Lock" in l]
-    assert guard, "Leitplanken-Satz für Direkt fehlt"
-    for needle in ("Rebase-Gate", "Secrets Guard", "Testlauf-Stempel", "Stop-Lock"):
-        assert needle in guard[0], f"Leitplanke {needle!r} fehlt: {guard[0]!r}"
 
 
 # --- Gegenprüfung (BROKEN): F001-F004 ------------------------------------------

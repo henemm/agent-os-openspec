@@ -660,13 +660,12 @@ class TestHerdrAnzeige:
 
 class TestDokumentation:
     def test_befehlstext_und_skill_synchron(self):
-        heading = "### 1a."
+        # Schnittstellen (Flag und Label), ohne Überschriften-Anker und Prosa (#827).
         for where, path in (("command", COMMANDS_DIR / "00-intake.md"),
                             ("skill", SKILLS_DIR / "00-intake" / "SKILL.md")):
-            sec = _section(path.read_text(encoding="utf-8"), heading)
-            assert sec, (where, "Schritt 1a fehlt")
-            for needle in ("--spur <name>", "spur:<name>", "Epic"):
-                assert needle in sec, (where, needle)
+            text = path.read_text(encoding="utf-8")
+            for needle in ("--spur <name>", "spur:<name>"):
+                assert needle in text, (where, needle)
         res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
                               "--check"], capture_output=True, text=True,
                              cwd=str(REPO_ROOT), timeout=60)
