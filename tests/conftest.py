@@ -43,3 +43,77 @@ def _strip_herdr_env(monkeypatch):
     # Kein Test darf echtes GitHub erreichen; Tests der Registrierung (mit
     # Fake-`gh` im PATH) entfernen die Variable gezielt wieder.
     monkeypatch.setenv("OPENSPEC_ISSUE_CLAIM", "0")
+
+
+# --- Lastfester Subprozess-Timeout (Issue #860) -----------------------------
+# Tests geben Subprozessen feste Grenzen (meist timeout=60). Auf einem
+# belasteten Rechner (pytest -n 4, hohe Last) misst eine feste Grenze die
+# Rechnerlast statt des Verhaltens. Diese autouse-Fixture multipliziert ein
+# uebergebenes timeout mit OPENSPEC_TEST_TIMEOUT_FACTOR (Standard 4, `1`
+# schaltet ab) -- aber NUR, wenn der direkte Aufrufer in tests/ liegt.
+# Gepruefter App-/Hook-Code im selben Prozess behaelt seine echte Grenze.
+# Doppel-Skalierung ist ausgeschlossen: subprocess.run ruft communicate/wait
+# intern aus subprocess.py auf, dieser Aufrufer liegt nicht in tests/.
+import os  # noqa: E402
+import subprocess  # noqa: E402
+import sys  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+_TESTS_DIR = Path(__file__).resolve().parent
+_TIMEOUT_FAKTOR_STANDARD = 4
+
+
+def _timeout_faktor():
+    """Faktor aus OPENSPEC_TEST_TIMEOUT_FACTOR (int > 0), sonst Standard 4."""
+    wert = os.environ.get("OPENSPEC_TEST_TIMEOUT_FACTOR", "")
+    try:
+        faktor = int(wert.strip())
+    except ValueError:
+        return _TIMEOUT_FAKTOR_STANDARD
+    return faktor if faktor > 0 else _TIMEOUT_FAKTOR_STANDARD
+
+
+def _aufrufer_in_tests(tiefe=2):
+    """True, wenn der Aufrufer des Wrappers (Frame `tiefe`) unter tests/ liegt."""
+    try:
+        datei = sys._getframe(tiefe).f_code.co_filename
+    except ValueError:
+        return False
+    try:
+        Path(datei).resolve().relative_to(_TESTS_DIR)
+    except (ValueError, OSError):
+        return False
+    return True
+
+
+def _skaliert(timeout):
+    if timeout is None:
+        return None
+    return timeout * _timeout_faktor()
+
+
+@pytest.fixture(autouse=True)
+def _timeout_faktor_860(monkeypatch):
+    orig_run = subprocess.run
+    orig_communicate = subprocess.Popen.communicate
+    orig_wait = subprocess.Popen.wait
+
+    def run(*args, **kwargs):
+        if kwargs.get("timeout") is not None and _aufrufer_in_tests():
+            kwargs["timeout"] = _skaliert(kwargs["timeout"])
+        return orig_run(*args, **kwargs)
+
+    def communicate(self, input=None, timeout=None):
+        if timeout is not None and _aufrufer_in_tests():
+            timeout = _skaliert(timeout)
+        return orig_communicate(self, input=input, timeout=timeout)
+
+    def wait(self, timeout=None):
+        if timeout is not None and _aufrufer_in_tests():
+            timeout = _skaliert(timeout)
+        return orig_wait(self, timeout=timeout)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(subprocess.Popen, "communicate", communicate)
+    monkeypatch.setattr(subprocess.Popen, "wait", wait)
+    yield

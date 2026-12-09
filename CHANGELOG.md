@@ -7,11 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.28] - 2026-12-09
+## [4.48.29] - 2026-12-09
 
 ### Fixed — `ship.py` liefert bei verspätet anlaufender CI nicht mehr ungeprüft aus (#791, Epic #734)
 
 - `wait_ci` meldet `CI=none` nach der Wartezeit nur noch, wenn für den PR-Branch überhaupt kein Workflow-Lauf existiert (`gh run list --branch <headRefName> --limit 1`). Gibt es einen Lauf oder schlägt die Abfrage fehl, wartet `ship.py` weiter und endet spätestens mit `CI=timeout` (kein Merge). Repos ohne Pipeline liefern weiter wie bisher aus.
+
+## [4.48.28] - 2026-12-09
+
+### Fixed — Subprozess-Timeouts der Tests lastfest (#860)
+
+- Eine autouse-Fixture in `tests/conftest.py` multipliziert ein `timeout`, das ein Test an `subprocess.run`, `Popen.communicate` oder `Popen.wait` übergibt, mit `OPENSPEC_TEST_TIMEOUT_FACTOR` (Standard 4, `1` schaltet ab; ungültige Werte fallen auf 4 zurück). Auf belasteten Rechnern scheitern Tests so nicht mehr an `subprocess.TimeoutExpired`, nur weil der Rechner langsam ist.
+- Skaliert wird nur, wenn der Aufrufer in `tests/` liegt; App- und Hook-Code im selben Prozess behält seine echte Grenze. `timeout=None` bleibt unverändert. Regel in `docs/tests/timeout-faktor-860.md`.
 
 ## [4.48.27] - 2026-12-09
 
