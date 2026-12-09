@@ -107,7 +107,6 @@ class TestDefaultBranch:
         assert ship.default_branch() == "develop"
         assert fake.index(LS_SYMREF) == -1
 
-    @pytest.mark.xfail(strict=True, reason="#853: ls-remote-Ausweichweg liefert '' (Fehler in ship.default_branch)")
     def test_ls_remote_fallback_after_symbolic_ref_fails(self, fake):
         fake.git(SYMREF, 128, "")
         fake.git(LS_SYMREF, 0, LS_SYMREF_OUT)
@@ -138,7 +137,6 @@ class TestRefusesDefaultBranch:
         assert ship.main(["--title", "T"]) == 2
         assert fake.pushes() == []
 
-    @pytest.mark.xfail(strict=True, reason="#853: ls-remote-Ausweichweg liefert '' (Fehler in ship.default_branch)")
     def test_remote_default_via_fallback_is_refused(self, fake):
         """Default-Branch `trunk` nur ueber `ls-remote --symref` ermittelbar -> Exit 2."""
         _on_branch(fake, "trunk")
