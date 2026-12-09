@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.27] - 2026-12-09
+
+### Fixed — Restliche Workflow-State-Schreiber unter der Dateisperre (#859)
+
+- `workflow.py waiting`, `deploy-status`, `ship-status`, das Zurücksetzen des Statusvermerks beim Sitzungsstart und `handoff --same --start` lesen den Workflow-State jetzt unter der Dateisperre `<state>.json.lock` (#737) frisch von der Platte, setzen nur ihre eigenen Felder und schreiben unter derselben Sperre. Ein parallel geschriebener Eintrag (z. B. die Hintergrund-Registrierung `claim nachholen` oder ein Phasenwechsel) geht nicht mehr verloren.
+- Neue Hilfsfunktion `_patch_state(path, apply)`. Netz- und herdr-Aufrufe (Freigabe am Issue, Sitzungsstart) laufen weiterhin außerhalb der Sperre; bei `ship-status done|skipped` gewinnt der freigegebene `issue_claim`.
+
 ## [4.48.26] - 2026-12-09
 
 ### Changed — Wortlaut-Tests zu Intake, Typen, Freigabe, Ampel, Spec-Freeze und Phase-Listener prüfen Schnittstellen (#827, Epic #734)
