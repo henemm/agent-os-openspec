@@ -166,15 +166,20 @@ def _shipping_workflow() -> "dict | None":
                 continue
             data = {**data, "name": data.get("name") or f.stem}
             score = _branch_match(data, branch)
+            if name and f.parent.name != "_archive" and f.stem == name:
+                score = max(score, 3)  # #810: aktiver Workflow der eigenen Sitzung
             if score:
                 hits.append((score, data))
-    except Exception:
+    except Exception as exc:
+        _note(f"Hinweis: Spec-Gate-Vermerk: Workflow-State nicht lesbar ({exc})")
         return None
     best = [d for sc, d in hits if sc == max((h[0] for h in hits), default=0)]
     if len({d["name"] for d in best}) == 1:
         return best[0]
     if best:
         _note(f"Hinweis: mehrere Workflows passen zu Branch {branch!r}, kein Spec-Gate-Vermerk")
+    else:
+        _note(f"Hinweis: kein Workflow passt zu Branch {branch!r}, kein Spec-Gate-Vermerk")
     return None
 
 

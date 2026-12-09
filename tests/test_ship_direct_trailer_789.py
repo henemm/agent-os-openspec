@@ -126,6 +126,33 @@ def test_ac6_foreign_newer_direct_archive_ignored(repo, monkeypatch):
     assert _count(repo) == 1 and "Spec-Gate" not in _log(repo)
 
 
+def _active(repo: Path, name: str, wf_type: str, issue: int):
+    d = repo / ".claude" / "workflows"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{name}.json").write_text(json.dumps({"name": name, "workflow_type": wf_type,
+                                                "issue": issue, "phase": "phase8_complete"}))
+
+
+def test_810_active_workflow_matches_random_worktree_branch(repo, monkeypatch):
+    """#810: Worktree-Branch ohne Workflow-Namen und ohne Issue-Nummer, aber der aktive
+    Workflow der Sitzung ist ein Direkt-Workflow -> Vermerk wird gesetzt."""
+    _git(repo, "branch", "-m", "worktree-melodic-prancing-wilkes")
+    _active(repo, "fix-810-direkt", "direct", 810)
+    monkeypatch.setenv("OPENSPEC_ACTIVE_WORKFLOW", "fix-810-direkt")
+    wf = ship._shipping_workflow()
+    assert wf and wf.get("name") == "fix-810-direkt"
+    ship.ensure_direct_trailer("main")
+    assert "Spec-Gate: skip Direkt-Weg #810" in _log(repo)
+
+
+def test_810_no_match_says_so_on_stderr(repo, monkeypatch, capsys):
+    """#810: kein passender Workflow -> Hinweis auf stderr statt Schweigen."""
+    monkeypatch.delenv("OPENSPEC_ACTIVE_WORKFLOW", raising=False)
+    _archive(repo, "fremd-600", "direct", 600)
+    assert ship._shipping_workflow() is None
+    assert "Spec-Gate-Vermerk" in capsys.readouterr().err
+
+
 def test_ac6_no_matching_workflow_no_trailer(repo, monkeypatch):
     """F002: nur fremder Direkt-Workflow, Branch `feat` passt zu nichts -> kein Vermerk."""
     monkeypatch.delenv("OPENSPEC_ACTIVE_WORKFLOW", raising=False)
