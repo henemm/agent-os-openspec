@@ -1,0 +1,26 @@
+core/commands/40-tdd-red.md|workflow.py chain 50-implement|tests/test_autonomy_kette_472.py|test_tdd_red_chain_exists
+core/commands/00-intake.md|AUTONOMY=auto|tests/test_autonomy_kette_472.py|test_intake_auto_starts_without_question
+core/commands/00-intake.md|STOP|tests/test_autonomy_kette_472.py|test_intake_auto_keeps_bug_stop
+core/commands/10-context.md|/20-analyse #<N>|tests/test_autonomy_kette_472.py|test_context_analyse_chain_self_invokes
+core/commands/20-analyse.md|workflow.py chain 30-write-spec|tests/test_autonomy_kette_472.py|test_analyse_open_questions_still_stop
+docs/befehle/60-validate.md|git push|tests/test_autonomy_kette_472.py|test_validate_auto_commit_and_push_feature_branch
+docs/befehle/60-validate.md|git symbolic-ref --short refs/remotes/origin/HEAD|tests/test_autonomy_kette_472.py|test_validate_auto_push_skips_remote_default_branch
+docs/befehle/60-validate.md|deploy.autonomous|tests/test_autonomy_kette_472.py|test_validate_auto_never_deploys
+core/commands/60-validate.md|approvals --auto|tests/test_autonomy_kette_472.py|test_validate_lists_auto_approvals
+core/commands/30-write-spec.md|workflow.py chain 40-tdd-red|tests/test_auto_chain_flat_662.py|test_phase_commands_without_herdr_paragraph
+core/commands/70-deploy.md|create_session|tests/test_handoff_667.py|test_command_texts_mention_handoff
+core/commands/60-validate.md|HANDOFF_DONE=|tests/test_handoff_668.py|test_command_texts_handoff_done
+core/commands/80-workflow.md|handoff --same|tests/test_handoff_workspace_743.py|test_command_texts_say_workspace_and_skills_in_sync
+core/commands/50-implement.md|CHAIN=|tests/test_fix_774_handoff_doppelstart.py|test_docs_skills_and_version_consistent
+CHANGELOG.md|#774|tests/test_fix_774_handoff_doppelstart.py|test_docs_skills_and_version_consistent
+core/commands/50-implement.md|❗ Du: `/60-validate #<N>`|tests/test_context_stop_658.py|test_phase_commands_read_context_stop
+CHANGELOG.md|#663|tests/test_rueckbau_autoclear_663.py|test_docs_and_version_consistent
+core/commands/40-tdd-red.md|`stop`|tests/test_kontext_haushalt.py|test_phase_commands_stop_chain_at_context_cut
+core/commands/10-context.md|workflow.py batch|tests/test_kontext_haushalt.py|test_lookup_rule_in_context_and_implement
+templates/agent_orchestration.md|subagent_type="Explore"|tests/test_kontext_haushalt.py|test_orchestration_template_has_lookup_agent
+core/commands/10-context.md|### Ausgabe: Zusammenfassung|tests/test_clear_checkpoint_blocks.py|test_summary_stays_single_and_last
+core/commands/20-analyse.md|TaskList|tests/test_wakeup_blocks.py|test_replacement_paragraph_mentions_task_list
+docs/modell-je-sitzung.md|session_model|tests/test_session_model_759.py|test_docs_and_config_example_present
+core/commands/00-intake.md|session_singleton_guard.py claim --issue|tests/test_session_register_docs_120_121.py|test_intake_claims_issue_before_track_assessment
+core/commands/60-validate.md|SUGGEST_ISSUE|tests/test_naechster_vorschlag_589.py|test_befehlstext_skill_sync_und_changelog
+CHANGELOG.md|#589|tests/test_naechster_vorschlag_589.py|test_befehlstext_skill_sync_und_changelog

@@ -542,9 +542,9 @@ def test_auto_clear_files_removed():
 
 # --- AC-10: Doku und Version -------------------------------------------------------
 
+# #825: nur Code-/Konfig-Tokens (Funktionen, Unterbefehl, Logdatei), keine Prosa.
 DOC_FORBIDDEN = ("maybe_auto_clear", "auto_clear_active", "record_signal",
-                 "auto_clear_boundary", "signal activity", "herdr_auto_clear.log",
-                 "Rueckbau #663", "Rückbau #663")
+                 "auto_clear_boundary", "signal activity", "herdr_auto_clear.log")
 
 
 def test_docs_and_version_consistent():
@@ -555,10 +555,6 @@ def test_docs_and_version_consistent():
     for name, text in (("CLAUDE.md", claude), ("README.md", readme)):
         found = [tok for tok in DOC_FORBIDDEN if tok in text]
         assert not found, f"{name} beschreibt noch Auto-/clear-Code: {found}"
-    stale = [ln for ln in claude.splitlines()
-             if re.search(r"auto-?/?clear", ln, re.I) and "stillgelegt" in ln]
-    assert not stale, "CLAUDE.md beschreibt Auto-/clear noch als stillgelegt vorhanden:\n" + \
-        "\n".join(stale)
 
     # #817: ohne Abschnitt 4.24.0; tragend bleiben die Migrationshinweise
     # (abgeschaltete Schalter) und die Kompatibilitaetszeile `autoclear`.

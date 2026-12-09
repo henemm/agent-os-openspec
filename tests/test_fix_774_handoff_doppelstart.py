@@ -24,7 +24,6 @@ Die Hooks laufen als echte Subprozesse aus der Hook-Kopie im tmp-Projekt.
 from __future__ import annotations
 
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -328,18 +327,16 @@ PHASE_END_FILES = ["10-context.md", "20-analyse.md", "30-write-spec.md", "40-tdd
 
 
 def test_docs_skills_and_version_consistent():
-    """AC-9: Befehlstexte nennen die erste Zeile, skills/ synchron, Version 4.44.1 mit #774."""
+    """AC-9: Phasenende nennt `workflow.py chain` mit dem Marker `CHAIN=`, skills/ synchron,
+    #774 im CHANGELOG. #825: Token `CHAIN=` statt Prosa „erste Zeile“; dass die Entscheidung
+    in der ersten Zeile steht, prüft test_chain_decision_is_first_line."""
     for fname in PHASE_END_FILES:
-        text = (COMMANDS_DIR / fname).read_text(encoding="utf-8")
-        lines = [l for l in text.splitlines() if "workflow.py chain" in l]
-        assert lines, (fname, "Phasenende mit `chain` fehlt")
-        assert any(re.search(r"erste[nr]? Zeile", l) for l in lines), (
-            fname, "Phasenende muss die erste Zeile als Ort der Entscheidung nennen", lines)
-        skill = SKILLS_DIR / fname[:-3] / "SKILL.md"
-        assert skill.exists(), skill
-        assert any(re.search(r"erste[nr]? Zeile", l)
-                   for l in skill.read_text(encoding="utf-8").splitlines()
-                   if "workflow.py chain" in l), (str(skill), "Skill nicht neu generiert")
+        for path in (COMMANDS_DIR / fname, SKILLS_DIR / fname[:-3] / "SKILL.md"):
+            assert path.exists(), path
+            lines = [l for l in path.read_text(encoding="utf-8").splitlines()
+                     if "workflow.py chain" in l]
+            assert lines, (str(path), "Phasenende mit `chain` fehlt")
+            assert any("CHAIN=" in l for l in lines), (str(path), "Marker `CHAIN=` fehlt", lines)
 
     res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
                           "--check"], cwd=str(REPO_ROOT), capture_output=True, text=True,

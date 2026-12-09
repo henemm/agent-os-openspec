@@ -224,8 +224,8 @@ def test_token_report_shows_model_per_session(tmp_path, capsys):
 
 def test_docs_and_config_example_present():
     doc = (REPO_ROOT / "docs" / "modell-je-sitzung.md").read_text(encoding="utf-8")
-    for word in ("default", "deep", "4-6", "/20-analyse", "/30-write-spec", "Alias",
-                 "Cloud", "session_model: false"):
+    # #825: nur Schnittstellen-Tokens (Konfig-Schlüssel, Befehle), keine Prosa.
+    for word in ("session_model", "/20-analyse", "/30-write-spec"):
         assert word in doc, word
     cfg = (REPO_ROOT / "config.yaml").read_text(encoding="utf-8")
     assert "session_model" in cfg

@@ -328,14 +328,13 @@ def test_phase_commands_stop_chain_at_context_cut(name, follow):
     para = next(p for p in text.split("\n\n") if f"workflow.py chain {follow}" in p)
     assert "`stop`" in para
     assert f"❗ Du: `/{follow} #<N>`" in para
-    # #662: Herdr tippt kein `/clear` mehr
-    assert "Herdr" not in para, para
 
 
 def test_lookup_rule_in_context_and_implement():
     for name in ("10-context.md", "50-implement.md"):
         text = (COMMANDS / name).read_text()
-        assert "Explore-Teilagenten" in text and "Zeilenbereich" in text and "workflow.py batch" in text
+        # #825: nur der Befehl `workflow.py batch`, keine Prosa.
+        assert "workflow.py batch" in text, name
 
 
 def test_validate_offers_ship_script():
@@ -351,7 +350,8 @@ def test_config_yaml_has_context_budget_section():
 
 def test_orchestration_template_has_lookup_agent():
     text = (REPO / "templates" / "agent_orchestration.md").read_text()
-    assert "### Nachschlage-Agent (1x Explore/Haiku)" in text
+    # #825: Agententyp `Explore` als Aufruf statt Prosa-Überschrift.
+    assert 'subagent_type="Explore"' in text
 
 
 def test_gitignore_covers_context_usage():

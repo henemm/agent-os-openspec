@@ -482,19 +482,16 @@ CHAIN = ["10-context", "20-analyse", "30-write-spec", "40-tdd-red", "50-implemen
 def test_phase_commands_without_herdr_paragraph(name):
     for path in (COMMANDS / f"{name}.md", SKILLS / name / "SKILL.md"):
         text = path.read_text(encoding="utf-8")
-        assert "Herdr-Auto-/clear" not in text, (
-            f"{path}: Herdr-Auto-/clear-Absatz bzw. -Verweis steht noch")
         assert not re.search(r"(?:workflow\.py|\$WF) autoclear", text), (
             f"{path}: ruft noch `workflow.py autoclear` auf")
         assert "AUTO_CLEAR" not in text, f"{path}: nennt noch AUTO_CLEAR"
         # #740 (Regel c): der Halt (CONTEXT_STOP=on, nur Modus manual) steckt in
-        # `workflow.py chain` und kommt als `CHAIN=stop`; der Befehl hat dafür genau
-        # einen Phasenende-Absatz mit dem chain-Aufruf, ohne Herdr-Prosa.
-        paras = [p for p in text.split("\n\n")
-                 if re.search(r"(?:workflow\.py|\$WF) chain \d\d-", p)]
-        assert len(paras) == 1, (path, len(paras))
-        assert "`stop`" in paras[0], (path, paras[0])
-        assert "Herdr" not in paras[0], (f"{path}: Phasenende nennt noch Herdr", paras[0])
+        # `workflow.py chain` und kommt als `CHAIN=stop`; der Befehl ruft genau einmal
+        # `workflow.py chain NN-…` auf und behandelt den Zustand `stop`.
+        # #825: ohne Absatzzählung und ohne Herdr-Prosa-Verbote.
+        calls = re.findall(r"(?:workflow\.py|\$WF) chain \d\d-", text)
+        assert len(calls) == 1, (path, calls)
+        assert "`stop`" in text, (path, "Zustand `stop` (CHAIN=stop) fehlt")
 
     res = subprocess.run([sys.executable, str(SYNC), "--check"], capture_output=True,
                          text=True, cwd=str(REPO), timeout=60)

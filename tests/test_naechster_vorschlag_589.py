@@ -766,6 +766,7 @@ class TestFooterGate:
 # --- AC-17 ---------------------------------------------------------------------------------
 
 def _section(text: str, heading: str) -> str:
+    # Von tests/test_spur_591.py importiert (#825: hier selbst nicht mehr genutzt).
     start = text.find(heading)
     if start < 0:
         return ""
@@ -776,14 +777,12 @@ def _section(text: str, heading: str) -> str:
 
 class TestDokumentation:
     def test_befehlstext_skill_sync_und_changelog(self):
-        heading = "### Abschluss: Endzustand melden"
+        # #825: nur Marker in der ganzen Datei, kein Überschriftsanker, keine Prosa.
         for where, path in (("command", COMMANDS_DIR / "60-validate.md"),
                             ("skill", SKILLS_DIR / "60-validate" / "SKILL.md")):
-            sec = _section(path.read_text(encoding="utf-8"), heading)
-            assert sec, (where, "Abschnitt fehlt")
-            for needle in ("SUGGEST_ISSUE", "SUGGEST_SOURCE", "SUGGEST_REASON",
-                           "Vorschlag", "aus deinem Auftrag", "FOOTER="):
-                assert needle in sec, (where, needle)
+            text = path.read_text(encoding="utf-8")
+            for needle in ("SUGGEST_ISSUE", "SUGGEST_SOURCE", "SUGGEST_REASON", "FOOTER="):
+                assert needle in text, (where, needle)
 
         res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
                               "--check"], capture_output=True, text=True,

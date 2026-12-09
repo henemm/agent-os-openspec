@@ -7,8 +7,6 @@ Befehlen), plus CLI-Tests fuer `workflow.py approvals` (nur Anzeige, Exit 0).
 Festgelegte Vertraege:
 - Jede Verzweigung nennt den Schalter woertlich als `AUTONOMY=auto` und die
   Abfrage `workflow.py autonomy`.
-- Eine Zeile mit "Immer menschlich" nennt AMBIGUOUS, zweites BROKEN, Circuit
-  Breaker, Override, Deploy und Stop-Lock (in 00/10/20/40/60).
 - `workflow.py approvals [--auto]`: erste Zeile `APPROVALS=<n>`, danach je
   Eintrag `- <gate> | <by> | <at> | <reason>`; ohne aktiven Workflow
   `APPROVALS=0`. Exit immer 0.
@@ -16,6 +14,7 @@ Festgelegte Vertraege:
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -30,10 +29,6 @@ COMMANDS = REPO_ROOT / "core" / "commands"
 SKILLS = REPO_ROOT / "skills"
 WORKFLOW_PY = REPO_ROOT / "core" / "hooks" / "workflow.py"
 
-HUMAN_TERMS = ["AMBIGUOUS", "zweites BROKEN", "Circuit Breaker", "Override",
-               "Deploy", "Stop-Lock"]
-
-
 def _sources(name: str):
     return [COMMANDS / f"{name}.md", SKILLS / name / "SKILL.md"]
 
@@ -45,13 +40,6 @@ def _text(path: Path) -> str:
 def _has_cmd(text: str, sub: str) -> bool:
     """Befehle stehen als `workflow.py <sub>`; sync_skills schreibt sie als `$WF <sub>`."""
     return f"workflow.py {sub}" in text or f"$WF {sub}" in text
-
-
-def _cmd_index(text: str, sub: str) -> int:
-    hits = [text.index(f) for f in (f"workflow.py {sub}", f"$WF {sub}") if f in text]
-    if not hits:
-        raise AssertionError(f"Befehl {sub!r} fehlt")
-    return min(hits)
 
 
 def _params(*names):
@@ -74,111 +62,98 @@ def test_auto_branch_present(path):
         assert _has_cmd(text, "autonomy")
 
 
-@pytest.mark.parametrize("path", _params("00-intake", "10-context", "20-analyse",
-                                         "40-tdd-red", "60-validate"))
-def test_human_gates_named(path):
-    lines = [l for l in _text(path).splitlines() if "Immer menschlich" in l]
-    assert lines, "Zeile 'Immer menschlich …' fehlt"
-    line = lines[0]
-    missing = [t for t in HUMAN_TERMS if t not in line]
-    assert not missing, f"fehlt in Immer-menschlich-Zeile: {missing}"
+# #825: test_human_gates_named gestrichen — die Zeile „Immer menschlich …“ ist eine
+# Anweisung an Claude, kein Ausgabeblock; die Gates selbst erzwingen und testen die Hooks
+# (Begründung: docs/artifacts/wortlaut-tests-825/streichungen.md).
 
 
 # --- 00-intake ---------------------------------------------------------------
 
 @pytest.mark.parametrize("path", _params("00-intake"))
 def test_intake_auto_starts_without_question(path):
+    # #825: nur Schnittstellen — Marker `AUTONOMY=auto` und der Aufruf `workflow.py start`.
     text = _text(path)
-    assert "ohne Rückfrage" in text
-    assert "sofort" in text and _has_cmd(text, "start")
-    # #742: Standardpfad ist die Risikoregel; „Fast Track nur bei Summe 0“ gilt nur noch
-    # als score-Rückfall (geprüft in test_fast_track_standard_742.py).
-    assert "Fast Track ist Standard" in text
+    assert "AUTONOMY=auto" in text
+    assert _has_cmd(text, "start")
 
 
 @pytest.mark.parametrize("path", _params("00-intake"))
 def test_intake_auto_keeps_bug_stop(path):
-    text = _text(path)
-    idx = text.index("AUTONOMY=auto")
-    block = text[idx:idx + 2500]
-    assert "STOP" in block and "Ursache unklar" in block
+    # #825: nur der Marker `STOP` (Bug-Vorprüfung) im Intake, ohne Zeichenfenster.
+    assert "STOP" in _text(path)
 
 
-# --- 10/20: Kette selbst weiter, /clear-Checkpoint bleibt -----------------------
+# --- 10/20: Kette selbst weiter -------------------------------------------------
 
 @pytest.mark.parametrize("path,nxt", [
     *[(p, "20-analyse") for p in _sources("10-context")],
     *[(p, "30-write-spec") for p in _sources("20-analyse")],
 ])
 def test_context_analyse_chain_self_invokes(path, nxt):
+    # #825: Phasenende ruft `workflow.py chain <nxt>` auf, ❗Du-Zeile `/<nxt> #<N>`.
     text = _text(path)
-    assert f"Rufe den Skill `{nxt}` jetzt sofort selbst auf" in text
     assert f"/{nxt} #<N>" in text
-    # #740 Regel (c): das Checkpoint-Gerüst entfällt; das Phasenende ruft `chain` auf.
     assert _has_cmd(text, f"chain {nxt}")
 
 
 @pytest.mark.parametrize("path", _params("20-analyse"))
 def test_analyse_open_questions_still_stop(path):
-    text = _text(path)
-    assert "offene Fragen" in text
-    idx = text.index("Rufe den Skill `30-write-spec` jetzt sofort selbst auf")
-    assert "offene Frage" in text[max(0, idx - 1500):idx + 800]
+    # #825: Anker ist der Aufruf `workflow.py chain 30-write-spec` (Halt per `CHAIN=wait`/
+    # `stop` liefert workflow.py chain, getestet in test_chain_740.py); Prosa-Fenster weg.
+    assert _has_cmd(_text(path), "chain 30-write-spec")
 
 
 # --- 40: Kette besteht schon -------------------------------------------------------
 
 @pytest.mark.parametrize("path", _params("40-tdd-red"))
 def test_tdd_red_chain_exists(path):
-    text = _text(path)
-    assert "Rufe den Skill `50-implement` jetzt sofort selbst" in text
+    assert _has_cmd(_text(path), "chain 50-implement")
 
 
 # --- 60-validate ----------------------------------------------------------------
 
 def _auslieferung_doku():
-    """#740 Regel (b): die Auslieferungs-Einzelheiten des Auto-Modus stehen wörtlich in
-    docs/befehle/60-validate.md (der Befehl nennt die Kurzform)."""
+    """#740 Regel (b): die Auslieferungs-Einzelheiten des Auto-Modus stehen in
+    docs/befehle/60-validate.md. #825: kein Prosa-Anker, kein Zeichenfenster; den
+    Auto-Block schneidet `_after_auto` am Befehl `workflow.py auto-ship`."""
     text = doku("60-validate")
-    return [pytest.param(text[text.index("Bei `AUTONOMY=auto` (nach Step 4, also"):],
-                         id="docs/befehle/60-validate.md")]
+    return [pytest.param(text, id="docs/befehle/60-validate.md")]
+
+
+def _after_auto(text: str) -> str:
+    """Der Auto-Block: ab dem Befehl `workflow.py auto-ship` (Punkt 1 des Auto-Modus) bis zur
+    nächsten Markdown-Überschrift. #825: Anker ist der Befehl, nicht das erste `AUTONOMY=auto`
+    — davor liegen Archivabschnitte („Wortlaut vor #678“) mit denselben Tokens."""
+    assert "AUTONOMY=auto" in text, "Marker `AUTONOMY=auto` fehlt"
+    assert "workflow.py auto-ship" in text, "Befehl `workflow.py auto-ship` fehlt"
+    rest = text[text.index("workflow.py auto-ship"):]
+    m = re.search(r"^#{1,6} ", rest, re.MULTILINE)
+    return rest[:m.start()] if m else rest
 
 
 @pytest.mark.parametrize("text", _auslieferung_doku())
 def test_validate_auto_commit_and_push_feature_branch(text):
-    idx = text.index("AUTONOMY=auto")
-    block = text[idx:idx + 4000]
-    assert "ohne Rückfrage" in block
-    assert "git push" in block
-    assert "Feature-Branch" in block
-    assert "`main`" in block and "`master`" in block
-    assert "nie" in block
+    rest = _after_auto(text)
+    assert "git push" in rest
+    assert "`main`" in rest and "`master`" in rest
 
 
 @pytest.mark.parametrize("text", _auslieferung_doku())
 def test_validate_auto_push_skips_remote_default_branch(text):
-    idx = text.index("AUTONOMY=auto")
-    block = text[idx:idx + 4000]
-    assert "git symbolic-ref --short refs/remotes/origin/HEAD" in block
-    assert "Default-Branch des Remotes" in block
-    assert "nicht gepusht" in block
+    rest = _after_auto(text)
+    assert "git symbolic-ref --short refs/remotes/origin/HEAD" in rest
+    assert "`main`" in rest and "`master`" in rest
 
 
 @pytest.mark.parametrize("text", _auslieferung_doku())
 def test_validate_auto_never_deploys(text):
-    idx = text.index("AUTONOMY=auto")
-    block = text[idx:idx + 4000]
-    assert "löst nie ein Deploy aus" in block
-    assert "deploy.autonomous" in block
-    assert "Merge" in block and "PR" in block
+    assert "deploy.autonomous" in _after_auto(text)
 
 
 @pytest.mark.parametrize("path", _params("60-validate"))
 def test_validate_lists_auto_approvals(path):
-    text = _text(path)
-    idx = _cmd_index(text, "approvals --auto")
-    block = text[idx:idx + 1500]
-    assert "Gate" in block and "Zeit" in block and "Grund" in block
+    # #825: nur der Befehl `workflow.py approvals --auto` (Ausgabeformat: CLI-Tests unten).
+    assert _has_cmd(_text(path), "approvals --auto")
 
 
 # --- CLI: workflow.py approvals ----------------------------------------------------

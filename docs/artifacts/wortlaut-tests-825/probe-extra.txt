@@ -1,0 +1,145 @@
+
+######## Kontrolllauf: Klon ohne Aenderung (Token existiert nicht)
+== Modus: schnittstelle
+== Aenderungen im Klon:
+   NULL   0x  Token '@@kein-token@@' aus CLAUDE.md entfernt
+== sync_skills.py: exit 0
+== pytest (Kurzfassung):
+   ============================= 329 passed in 24.11s =============================
+== pytest exit: 0
+== Zielfunktionen: 26 Funktionen = 28 Eintraege aus #825
+== ROT: 0 Funktionen (0 Eintraege)
+
+== GRUEN: 26 Funktionen (28 Eintraege)
+   test_autonomy_kette_472::test_human_gates_named  (0/10 Faelle rot)
+   test_autonomy_kette_472::test_intake_auto_starts_without_question  (0/2 Faelle rot)
+   test_autonomy_kette_472::test_intake_auto_keeps_bug_stop  (0/2 Faelle rot)
+   test_autonomy_kette_472::test_context_analyse_chain_self_invokes  (0/4 Faelle rot)
+   test_autonomy_kette_472::test_analyse_open_questions_still_stop  (0/2 Faelle rot)
+   test_autonomy_kette_472::test_tdd_red_chain_exists  (0/2 Faelle rot)
+   test_autonomy_kette_472::test_validate_auto_commit_and_push_feature_branch  (0/1 Faelle rot)
+   test_autonomy_kette_472::test_validate_auto_push_skips_remote_default_branch  (0/1 Faelle rot)
+   test_autonomy_kette_472::test_validate_auto_never_deploys  (0/1 Faelle rot)
+   test_autonomy_kette_472::test_validate_lists_auto_approvals  (0/2 Faelle rot)
+   test_auto_chain_flat_662::test_phase_commands_without_herdr_paragraph  (0/5 Faelle rot)
+   test_handoff_667::test_command_texts_mention_handoff  (0/1 Faelle rot)
+   test_handoff_668::test_command_texts_handoff_done  (0/1 Faelle rot)
+   test_handoff_workspace_743::test_command_texts_say_workspace_and_skills_in_sync  (0/1 Faelle rot)
+   test_fix_774_handoff_doppelstart::test_docs_skills_and_version_consistent  (0/1 Faelle rot)
+   test_context_stop_658::test_phase_commands_read_context_stop  (0/5 Faelle rot)
+   test_rueckbau_autoclear_663::test_docs_and_version_consistent  (0/1 Faelle rot)
+   test_kontext_haushalt::test_phase_commands_stop_chain_at_context_cut  (0/5 Faelle rot)
+   test_kontext_haushalt::test_lookup_rule_in_context_and_implement  (0/1 Faelle rot)
+   test_kontext_haushalt::test_orchestration_template_has_lookup_agent  (0/1 Faelle rot)
+   test_clear_checkpoint_blocks::test_summary_stays_single_and_last  (0/5 Faelle rot)
+   test_wakeup_blocks::test_replacement_paragraph_mentions_automatic_recall  (0/4 Faelle rot)
+   test_session_model_759::test_docs_and_config_example_present  (0/1 Faelle rot)
+   test_session_register_docs_120_121::test_feat_106_ac11_marked_superseded  (0/1 Faelle rot)
+   test_session_register_docs_120_121::test_intake_claims_issue_before_track_assessment  (0/2 Faelle rot)
+   test_naechster_vorschlag_589::test_befehlstext_skill_sync_und_changelog  (0/1 Faelle rot)
+== Nicht-Zielfunktionen rot: 0
+
+exit 0
+
+######## Modus --streng
+== Modus: umformulierung-streng
+== Aenderungen im Klon:
+   OK    6x  Gate-Zeile (472): /Immer menschlich/
+   OK    5x  Satz (472): /ohne Rückfrage/
+   OK    3x  Wort 'sofort' in 00-intake (472): /\bsofort\b/
+   OK    2x  Satz (472): /Fast Track ist Standard/
+   OK    3x  Bug-STOP-Satz (472): /Ursache unklar/
+   OK    7x  Kettensatz (472/658): /Rufe den Skill `([0-9]{2}-[\w-]+)` jetzt sofort selbst auf/
+   OK    5x  Phrase 'Skill `x`' (658): /Skill `([0-9]{2}-[\w-]+)`/
+   OK    4x  Phrase (472): /offene Fragen?/
+   OK    7x  Prosa Auslieferung (472): /Feature-Branch/
+   OK    4x  Prosa Auslieferung (472): /Default-Branch des Remotes/
+   OK    2x  Prosa Auslieferung (472): /nicht gepusht/
+   OK    3x  Prosa Auslieferung (472): /löst nie ein Deploy aus/
+   OK    1x  approvals-Satz (472): /Gate, Zeit, Grund/
+   OK    5x  Prosa-Abschnittsanker (667): /Kette bei offenem Auftrag/
+   OK    4x  Fenster-Prosa (668): /keine weitere Sitzung/
+   OK    9x  Prosa herdr (743): /Seitenleiste/
+   OK    7x  Prosa 'erste Zeile' (774): /erste[nr]? Zeile/
+   OK    5x  Prosa (kontext_haushalt): /Explore-Teilagenten/
+   OK    4x  Prosa (kontext_haushalt): /Zeilenbereich/
+   OK    9x  Ersatz-Absatz (wakeup): /automatisch erneut aufgerufen/
+   OK    3x  Prosa (759): /Alias/
+   OK    1x  historische Spec (120/121): /ÜBERHOLT|UEBERHOLT|[Üü]berholt/
+   OK   11x  Prosa Abschluss (589): /aus deinem Auftrag/
+   OK    5x  Herdr-Satz im Phasenende (662/kontext_haushalt): /(?m)^(\*\*Phasenende:\*\*.*)$/
+   OK    1x  CLAUDE.md: Prosa-Zeile 'Rückbau #663 stillgelegt' angehaengt
+   OK  304x  Prosa-Ueberschriften (##/###, ohne Ausgabebloecke) umbenannt
+   OK    1x  Import-Anker _auslieferung_doku (472): /\(nach Step 4, also/
+== sync_skills.py: exit 0
+== pytest (Kurzfassung):
+   ==================================== ERRORS ====================================
+   FAILED tests/test_handoff_667.py::test_command_texts_mention_handoff - Assert...
+   FAILED tests/test_fix_774_handoff_doppelstart.py::test_docs_skills_and_version_consistent
+   FAILED tests/test_handoff_668.py::test_command_texts_handoff_done - Assertion...
+   FAILED tests/test_context_stop_658.py::test_phase_commands_read_context_stop[10-context-20-analyse]
+   FAILED tests/test_context_stop_658.py::test_phase_commands_read_context_stop[20-analyse-30-write-spec]
+   FAILED tests/test_context_stop_658.py::test_phase_commands_read_context_stop[30-write-spec-40-tdd-red]
+   FAILED tests/test_context_stop_658.py::test_phase_commands_read_context_stop[40-tdd-red-50-implement]
+   FAILED tests/test_context_stop_658.py::test_phase_commands_read_context_stop[50-implement-60-validate]
+   FAILED tests/test_handoff_workspace_743.py::test_command_texts_say_workspace_and_skills_in_sync
+   FAILED tests/test_kontext_haushalt.py::test_phase_commands_stop_chain_at_context_cut[10-context.md-20-analyse]
+   FAILED tests/test_kontext_haushalt.py::test_phase_commands_stop_chain_at_context_cut[20-analyse.md-30-write-spec]
+   FAILED tests/test_kontext_haushalt.py::test_phase_commands_stop_chain_at_context_cut[30-write-spec.md-40-tdd-red]
+   FAILED tests/test_kontext_haushalt.py::test_phase_commands_stop_chain_at_context_cut[40-tdd-red.md-50-implement]
+   FAILED tests/test_wakeup_blocks.py::test_replacement_paragraph_mentions_automatic_recall[20-analyse.md]
+   FAILED tests/test_wakeup_blocks.py::test_replacement_paragraph_mentions_automatic_recall[30-write-spec.md]
+   FAILED tests/test_wakeup_blocks.py::test_replacement_paragraph_mentions_automatic_recall[50-implement.md]
+   FAILED tests/test_wakeup_blocks.py::test_replacement_paragraph_mentions_automatic_recall[60-validate.md]
+   FAILED tests/test_auto_chain_flat_662.py::test_phase_commands_without_herdr_paragraph[10-context]
+   FAILED tests/test_auto_chain_flat_662.py::test_phase_commands_without_herdr_paragraph[20-analyse]
+   FAILED tests/test_auto_chain_flat_662.py::test_phase_commands_without_herdr_paragraph[30-write-spec]
+   FAILED tests/test_auto_chain_flat_662.py::test_phase_commands_without_herdr_paragraph[40-tdd-red]
+   FAILED tests/test_auto_chain_flat_662.py::test_phase_commands_without_herdr_paragraph[50-implement]
+   FAILED tests/test_kontext_haushalt.py::test_phase_commands_stop_chain_at_context_cut[50-implement.md-60-validate]
+   FAILED tests/test_kontext_haushalt.py::test_lookup_rule_in_context_and_implement
+   FAILED tests/test_kontext_haushalt.py::test_orchestration_template_has_lookup_agent
+   FAILED tests/test_session_register_docs_120_121.py::test_feat_106_ac11_marked_superseded
+   FAILED tests/test_session_register_docs_120_121.py::test_intake_claims_issue_before_track_assessment[core/commands/00-intake.md]
+   FAILED tests/test_session_register_docs_120_121.py::test_intake_claims_issue_before_track_assessment[skills/00-intake/SKILL.md]
+   FAILED tests/test_session_model_759.py::test_docs_and_config_example_present
+   FAILED tests/test_naechster_vorschlag_589.py::TestDokumentation::test_befehlstext_skill_sync_und_changelog
+   FAILED tests/test_rueckbau_autoclear_663.py::test_docs_and_version_consistent
+   ERROR tests/test_autonomy_kette_472.py - ValueError: substring not found
+   ERROR tests/test_autonomy_kette_472.py - ValueError: substring not found
+   ERROR tests/test_autonomy_kette_472.py - ValueError: substring not found
+   ERROR tests/test_autonomy_kette_472.py - ValueError: substring not found
+   ================== 31 failed, 258 passed, 4 errors in 28.05s ===================
+== pytest exit: 1
+== Zielfunktionen: 26 Funktionen = 28 Eintraege aus #825
+== ROT: 25 Funktionen (27 Eintraege)
+   test_autonomy_kette_472::test_human_gates_named  (nicht gesammelt / Collection-Fehler)
+   test_autonomy_kette_472::test_intake_auto_starts_without_question  (nicht gesammelt / Collection-Fehler)
+   test_autonomy_kette_472::test_intake_auto_keeps_bug_stop  (nicht gesammelt / Collection-Fehler)
+   test_autonomy_kette_472::test_context_analyse_chain_self_invokes  (nicht gesammelt / Collection-Fehler)
+   test_autonomy_kette_472::test_analyse_open_questions_still_stop  (nicht gesammelt / Collection-Fehler)
+   test_autonomy_kette_472::test_tdd_red_chain_exists  (nicht gesammelt / Collection-Fehler)
+   test_autonomy_kette_472::test_validate_auto_commit_and_push_feature_branch  (nicht gesammelt / Collection-Fehler)
+   test_autonomy_kette_472::test_validate_auto_push_skips_remote_default_branch  (nicht gesammelt / Collection-Fehler)
+   test_autonomy_kette_472::test_validate_auto_never_deploys  (nicht gesammelt / Collection-Fehler)
+   test_autonomy_kette_472::test_validate_lists_auto_approvals  (nicht gesammelt / Collection-Fehler)
+   test_auto_chain_flat_662::test_phase_commands_without_herdr_paragraph  (5/5 Faelle rot)
+   test_handoff_667::test_command_texts_mention_handoff  (1/1 Faelle rot)
+   test_handoff_668::test_command_texts_handoff_done  (1/1 Faelle rot)
+   test_handoff_workspace_743::test_command_texts_say_workspace_and_skills_in_sync  (1/1 Faelle rot)
+   test_fix_774_handoff_doppelstart::test_docs_skills_and_version_consistent  (1/1 Faelle rot)
+   test_context_stop_658::test_phase_commands_read_context_stop  (5/5 Faelle rot)
+   test_rueckbau_autoclear_663::test_docs_and_version_consistent  (1/1 Faelle rot)
+   test_kontext_haushalt::test_phase_commands_stop_chain_at_context_cut  (5/5 Faelle rot)
+   test_kontext_haushalt::test_lookup_rule_in_context_and_implement  (1/1 Faelle rot)
+   test_kontext_haushalt::test_orchestration_template_has_lookup_agent  (1/1 Faelle rot)
+   test_wakeup_blocks::test_replacement_paragraph_mentions_automatic_recall  (4/4 Faelle rot)
+   test_session_model_759::test_docs_and_config_example_present  (1/1 Faelle rot)
+   test_session_register_docs_120_121::test_feat_106_ac11_marked_superseded  (1/1 Faelle rot)
+   test_session_register_docs_120_121::test_intake_claims_issue_before_track_assessment  (2/2 Faelle rot)
+   test_naechster_vorschlag_589::test_befehlstext_skill_sync_und_changelog  (1/1 Faelle rot)
+== GRUEN: 1 Funktionen (1 Eintraege)
+   test_clear_checkpoint_blocks::test_summary_stays_single_and_last  (0/5 Faelle rot)
+== Nicht-Zielfunktionen rot: 1
+   ::tests.test_autonomy_kette_472
+exit 1

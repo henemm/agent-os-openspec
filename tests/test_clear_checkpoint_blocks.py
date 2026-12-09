@@ -64,6 +64,7 @@ def test_phase_end_calls_chain_with_follow_command(name, follow):
         f"{name}: ❗Du-Zeile `/{follow} #<N>` für `CHAIN=stop` fehlt")
 
 
+# Wortlaut bewusst festgeschrieben (#817): Ausgabeblock-Überschrift an den PO; der Parser aus #597 (test_vorlagen_klartext_597.output_blocks) erkennt Ausgabeblöcke an „Ausgabe“ in der Überschrift
 @pytest.mark.parametrize("name", list(FOLLOW_COMMAND))
 def test_summary_stays_single_and_last(name):
     """Die fachliche Zusammenfassung an den PO bleibt, genau ein `---`-Block davon."""
