@@ -95,7 +95,7 @@ Fertig ist diese Änderung, wenn:
   - Test: tests/test_claude_md_slim_580.py::test_claude_md_links_architektur
 
 - **AC-3:** Given `docs/architektur.md` / When ihre Überschriften geprüft werden / Then enthält sie die verschobenen Abschnitte Architektur, 8-Phasen-Workflow, Parallele Workflows, TDD mit ECHTEN Artefakten, Modell-Zuweisungsstrategie, Adversary System, PO-Briefing-Gate, CI-Spec-Gate, Stop Lock, Override Token, Hook-Architektur, Session-Register, Improvement-Flow, Wichtige Dateien, Slash-Commands Übersicht
-  - Test: tests/test_claude_md_slim_580.py::test_architektur_has_moved_sections
+  - Test: (gestrichen in #828, Wortlaut-Test; Begründung in docs/artifacts/wortlaut-doku-828/streichungen.md)
 
 - **AC-4:** Given `CLAUDE.md` / When die Kernregeln geprüft werden / Then enthält sie die Abschnitte Rollen und Zusammenarbeit, Arbeitsweise, Orchestrator-Prinzip, Workflow-Isolation, Adversary-Limit sowie die Regeln zu Hook-Pfaden (#165), zum Infrastruktur-Schutz von `core/hooks/` und `core/agents/` (Override) und zu generierten `skills/`, dazu die Zeile `**Version**:`
   - Test: tests/test_claude_md_slim_580.py::test_claude_md_keeps_core_rules

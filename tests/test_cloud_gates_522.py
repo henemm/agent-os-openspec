@@ -946,19 +946,11 @@ def test_cloud_session_proof_artifact_present():
 
 # ------------------------------------------------------------------ AC-17
 def test_readme_and_changelog_document_cloud_gates():
+    """#828: Schnittstellen (Schalter, Skript, Ziel-Host) im README ohne Ueberschriften-
+    Anker; die Prosa-Pruefung "#522 offen" entfaellt."""
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    m = re.search(r"^(#+) .*Cloud sessions.*$", readme, re.M | re.I)
-    assert m, "README: Abschnitt Cloud sessions fehlt"
-    level = len(m.group(1))
-    rest = readme[m.end():]
-    end = re.search(rf"^#{{1,{level}}} ", rest, re.M)
-    section = rest[:end.start()] if end else rest
     for needle in ("--cloud-gates", "cloud_bootstrap.py", "--retry", "github.com"):
-        assert needle in section, f"README-Abschnitt nennt {needle!r} nicht"
-    for line in section.splitlines():
-        if "#522" in line:
-            assert not re.search(r"follow-up|yet|offen|open|folge", line, re.I), \
-                f"README verweist noch auf #522 als offen: {line.strip()[:120]!r}"
+        assert needle in readme, f"README nennt {needle!r} nicht"
 
     assert_changelog_mentions(522, "--cloud-gates")
 

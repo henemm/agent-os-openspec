@@ -64,11 +64,9 @@ def test_auto_approval_note_within_budget():
 
 
 def test_background_doc_holds_the_reasons():
+    """#828: nur die Existenz der Hintergrund-Doku (Verweis im Block prueft
+    test_marker_block_points_to_background_doc); Prosa-Anker entfallen."""
     assert FUSSZEILE_DOC.is_file()
-    text = FUSSZEILE_DOC.read_text(encoding="utf-8")
-    for anchor in ("Turn-Beginn", "Übergabe-Blöcke", "Platzhalter",
-                   "Emoji", "es gibt keine vierte"):
-        assert anchor in text, anchor
 
 
 def test_generated_skills_carry_the_slim_block():

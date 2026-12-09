@@ -121,7 +121,7 @@ Fertig ist diese Änderung, wenn:
   - Test: tests/test_commands_slim_674.py::test_skills_carry_link
 
 - **AC-8:** Given die Überschrift „Step 3b“ in `30-write-spec.md` sowie „### 1a.“ und der Bug-Abschnitt vor „### 2. Score präsentieren“ in `00-intake.md` / When die Befehlstexte geprüft werden / Then sind sie unverändert vorhanden
-  - Test: tests/test_commands_slim_677.py::test_anchor_headings_kept
+  - Test: tests/test_commands_slim_677.py::test_step_cross_references_resolve (ersetzt test_anchor_headings_kept, #828)
 
 - **AC-9:** Given die bestehenden Pin-Tests auf Wortlaute in 00/30/80 / When die Gesamtsuite läuft / Then bleibt sie grün, ohne `skip`/`xfail`
   - Test: tests/ (Gesamtsuite)

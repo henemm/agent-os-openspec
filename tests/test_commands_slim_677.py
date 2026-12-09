@@ -3,7 +3,8 @@
 Die drei Befehlstexte werden bei jedem Aufruf vollstaendig geladen.
 Begruendungen und Nachschlagewissen wandern nach docs/befehle/; die
 Budgets sinken, zusammen um mindestens 40 % gegenueber 38 043 Bytes.
-Ankerueberschriften, auf die andere Stellen verweisen, bleiben erhalten.
+Ankerueberschriften, auf die andere Stellen verweisen, bleiben erhalten (#828:
+geprueft ueber die Querverweise selbst, nicht ueber feste Ueberschriftenlisten).
 """
 
 import re
@@ -53,18 +54,35 @@ def test_total_within_budget():
     )
 
 
-def test_anchor_headings_kept():
-    spec = _text("30-write-spec.md")
-    assert any(
-        line.startswith("### Step 3b") for line in spec.splitlines()
-    ), "30-write-spec.md: Ueberschrift '### Step 3b' fehlt"
+# Querverweis der Form `/<befehl>` Step <X> (Backticks optional), z. B. `/30-write-spec` Step 3b
+STEP_REF = re.compile(r"/(\d{2}-[a-z][a-z-]*)`? Step (\d+[a-z]?)\b")
+REF_DIRS = (COMMANDS, REPO_ROOT / "core" / "agents", REPO_ROOT / "docs" / "befehle")
 
-    intake = _text("00-intake.md")
-    assert "### 1a." in intake, "00-intake.md: '### 1a.' fehlt"
-    score = "### 2. Score präsentieren"
-    assert score in intake, f"00-intake.md: '{score}' fehlt"
-    bug = re.search(r"^#{2,3} .*Bugs?\b.*$", intake, re.M)
-    assert bug, "00-intake.md: Bug-Abschnitt fehlt"
-    assert bug.start() < intake.index(score), (
-        f"00-intake.md: Bug-Abschnitt '{bug.group(0)}' steht nicht vor '{score}'"
-    )
+
+def _step_refs() -> "list[tuple[str, str, str]]":
+    refs = []
+    for d in REF_DIRS:
+        for path in sorted(d.glob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            for m in STEP_REF.finditer(text):
+                refs.append((str(path.relative_to(REPO_ROOT)), m.group(1), m.group(2)))
+    return refs
+
+
+def _resolves(befehl: str, step: str) -> bool:
+    target = COMMANDS / f"{befehl}.md"
+    if not target.is_file():
+        return False
+    pat = re.compile(rf"^#+\s+(?:Step\s+{re.escape(step)}|{re.escape(step)}\.)(?![\w])", re.M)
+    return bool(pat.search(target.read_text(encoding="utf-8")))
+
+
+def test_step_cross_references_resolve():
+    """#828 (ersetzt die festen Ankerlisten aus #677/#678): jeder Querverweis
+    `/<befehl>` Step <X> in core/commands/, core/agents/ und docs/befehle/ zeigt auf
+    eine Ueberschrift `Step <X>` bzw. `<X>.` in core/commands/<befehl>.md."""
+    refs = _step_refs()
+    assert refs, "kein Querverweis `/<befehl>` Step <X> gefunden (Muster veraltet?)"
+    broken = sorted({f"{src}: /{cmd} Step {step}" for src, cmd, step in refs
+                     if not _resolves(cmd, step)})
+    assert not broken, "Querverweise ohne Ziel-Ueberschrift:\n" + "\n".join(broken)

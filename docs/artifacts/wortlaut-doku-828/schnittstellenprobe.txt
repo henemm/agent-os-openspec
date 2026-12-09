@@ -1,0 +1,67 @@
+ROT-OK | Token #165 | Datei CLAUDE.md | Exit 1 | erwartet rot: test_claude_md_keeps_core_rules
+    entfernt: OK    1x  Token '#165' aus CLAUDE.md entfernt
+    rot: tests/test_claude_md_slim_580.py::test_claude_md_keeps_core_rules 
+ROT-OK | Token **Version**: | Datei CLAUDE.md | Exit 1 | erwartet rot: test_claude_md_keeps_core_rules
+    entfernt: OK    1x  Token '**Version**:' aus CLAUDE.md entfernt
+    rot: tests/test_claude_md_slim_580.py::test_claude_md_keeps_core_rules 
+ROT-OK | Token Rollen und Zusammenarbeit | Datei CLAUDE.md | Exit 1 | erwartet rot: test_claude_md_keeps_core_rules
+    entfernt: OK    1x  Token 'Rollen und Zusammenarbeit' aus CLAUDE.md entfernt
+    rot: tests/test_claude_md_slim_580.py::test_claude_md_keeps_core_rules 
+ROT-OK | Token is_stop_locked | Datei docs/architektur.md | Exit 1 | erwartet rot: test_reference_facts_still_documented
+    entfernt: OK    1x  Token 'is_stop_locked' aus docs/architektur.md entfernt
+    rot: tests/test_claude_md_slim_580.py::test_reference_facts_still_documented 
+ROT-OK | Token Step 3b | Datei core/commands/30-write-spec.md | Exit 1 | erwartet rot: test_step_cross_references_resolve
+    entfernt: OK    1x  Token 'Step 3b' aus core/commands/30-write-spec.md entfernt (nur das Vorkommen in '### Step 3b:'; uebrige bleiben)
+    rot: tests/test_commands_slim_677.py::test_step_cross_references_resolve 
+ROT-OK | Token Step 2b | Datei core/commands/20-analyse.md | Exit 1 | erwartet rot: test_step_cross_references_resolve
+    entfernt: OK    1x  Token 'Step 2b' aus core/commands/20-analyse.md entfernt (nur das Vorkommen in '### Step 2b:'; uebrige bleiben)
+    rot: tests/test_commands_slim_677.py::test_step_cross_references_resolve 
+ROT-OK | Token 8d. | Datei core/commands/50-implement.md | Exit 1 | erwartet rot: test_step_cross_references_resolve
+    entfernt: OK    1x  Token '8d.' aus core/commands/50-implement.md entfernt (nur das Vorkommen in '#### 8d.'; uebrige bleiben)
+    rot: tests/test_commands_slim_677.py::test_step_cross_references_resolve 
+ROT-OK | Token Step 4 | Datei core/commands/70-deploy.md | Exit 1 | erwartet rot: test_step_cross_references_resolve
+    entfernt: OK    1x  Token 'Step 4' aus core/commands/70-deploy.md entfernt (nur das Vorkommen in '## Step 4:'; uebrige bleiben)
+    rot: tests/test_commands_slim_677.py::test_step_cross_references_resolve 
+ROT-OK | Token docs/befehle/60-validate.md | Datei core/commands/60-validate.md | Exit 1 | erwartet rot: test_background_link_and_moved_text
+    entfernt: OK    2x  Token 'docs/befehle/60-validate.md' aus core/commands/60-validate.md entfernt
+    rot: tests/test_commands_slim_740.py::test_background_link_and_moved_text 
+ROT-OK | Token __DATEI__ | Datei docs/befehle/00-intake.md | Exit 1 | erwartet rot: test_background_link_and_moved_text
+    entfernt: OK    1x  Token '__DATEI__': Datei docs/befehle/00-intake.md geloescht
+    rot: tests/test_commands_slim_740.py::test_background_link_and_moved_text 
+ROT-OK | Token workflow.py chain 40-tdd-red | Datei core/commands/30-write-spec.md | Exit 1 | erwartet rot: test_scaffold_removed_summary_kept
+    entfernt: OK    1x  Token 'workflow.py chain 40-tdd-red' aus core/commands/30-write-spec.md entfernt
+    rot: tests/test_commands_slim_740.py::test_scaffold_removed_summary_kept 
+ROT-OK | Token chain 50-implement | Datei skills/40-tdd-red/SKILL.md | Exit 1 | erwartet rot: test_skills_and_aliases_in_sync
+    entfernt: OK    1x  Token 'chain 50-implement' aus skills/40-tdd-red/SKILL.md entfernt
+    rot: tests/test_commands_slim_740.py::test_skills_and_aliases_in_sync 
+ROT-OK | Token endstate <name> | Datei .claude/commands/70-deploy.md | Exit 1 | erwartet rot: test_skills_and_aliases_in_sync
+    entfernt: OK    1x  Token 'endstate <name>' aus .claude/commands/70-deploy.md entfernt
+    rot: tests/test_commands_slim_740.py::test_skills_and_aliases_in_sync 
+ROT-OK | Token __DATEI__ | Datei docs/befehle/fusszeile.md | Exit 1 | erwartet rot: test_background_doc_holds_the_reasons
+    entfernt: OK    1x  Token '__DATEI__': Datei docs/befehle/fusszeile.md geloescht
+    rot: tests/test_marker_slim_679.py::test_background_doc_holds_the_reasons 
+ROT-OK | Token --cloud-gates | Datei README.md | Exit 1 | erwartet rot: test_readme_and_changelog_document_cloud_gates
+    entfernt: OK    5x  Token '--cloud-gates' aus README.md entfernt
+    rot: tests/test_cloud_gates_522.py::test_readme_and_changelog_document_cloud_gates 
+ROT-OK | Token cloud_bootstrap.py | Datei README.md | Exit 1 | erwartet rot: test_readme_and_changelog_document_cloud_gates
+    entfernt: OK    3x  Token 'cloud_bootstrap.py' aus README.md entfernt
+    rot: tests/test_cloud_gates_522.py::test_readme_and_changelog_document_cloud_gates 
+ROT-OK | Token #522 | Datei CHANGELOG.md | Exit 1 | erwartet rot: test_readme_and_changelog_document_cloud_gates
+    entfernt: OK    5x  Token '#522' aus CHANGELOG.md entfernt
+    rot: tests/test_cloud_gates_522.py::test_readme_and_changelog_document_cloud_gates 
+ROT-OK | Token CLAUDE_CODE_REMOTE | Datei README.md | Exit 1 | erwartet rot: test_readme_documents_cloud_sessions
+    entfernt: OK    3x  Token 'CLAUDE_CODE_REMOTE' aus README.md entfernt
+    rot: tests/test_cloud_hooks_520.py::test_readme_documents_cloud_sessions 
+ROT-OK | Token sync_cloud_hooks.py | Datei README.md | Exit 1 | erwartet rot: test_readme_documents_cloud_sessions
+    entfernt: OK    3x  Token 'sync_cloud_hooks.py' aus README.md entfernt
+    rot: tests/test_cloud_hooks_520.py::test_readme_documents_cloud_sessions 
+ROT-OK | Token endstate <name> | Datei core/commands/70-deploy.md | Exit 1 | erwartet rot: test_command_texts_chain_only_on_auftrag_and_skills_synced
+    entfernt: OK    1x  Token 'endstate <name>' aus core/commands/70-deploy.md entfernt
+    rot: tests/test_nacharbeit_555.py::test_command_texts_chain_only_on_auftrag_and_skills_synced 
+ROT-OK | Token endstate <name> | Datei skills/70-deploy/SKILL.md | Exit 1 | erwartet rot: test_command_texts_chain_only_on_auftrag_and_skills_synced
+    entfernt: OK    1x  Token 'endstate <name>' aus skills/70-deploy/SKILL.md entfernt
+    rot: tests/test_nacharbeit_555.py::test_command_texts_chain_only_on_auftrag_and_skills_synced 
+ROT-OK | Token auftrag: | Datei config.yaml | Exit 1 | erwartet rot: test_config_has_auftrag_block_and_no_stale_deploy_text
+    entfernt: OK    1x  Token 'auftrag:' aus config.yaml entfernt
+    rot: tests/test_nacharbeit_555.py::test_config_has_auftrag_block_and_no_stale_deploy_text 
+== Ergebnis (docs/artifacts/wortlaut-doku-828/schnittstellenprobe-liste.txt): 22 ROT-OK, 0 FEHLT

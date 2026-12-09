@@ -4,11 +4,10 @@ Spec: docs/specs/feat-740-texte-kuerzen.md (Epic #734 Abschnitt B, „Flow vor A
 
 - AC-1: Summe `core/commands/*.md` ≤ 50 000 Bytes (Stand 4.37.0: 83 066).
 - AC-2: jeder Befehl ≤ 8 000 Bytes und in seinem Budget aus der Spec-Tabelle.
-- AC-3: ausgelagerter Text steht wörtlich in `docs/befehle/<name>.md`; der Befehl nennt
-  den Hintergrund-Verweis. Geprüft über den Helfer `tests/_befehl_doku.py`.
-- AC-4: Checkpoint-Gerüst, Positiv-/Negativ-Block und „/clear ist jetzt gefahrlos“ sind
-  aus 10/20/30/40/50 entfernt, die fachliche Zusammenfassung an den PO bleibt; das
-  Phasenende ruft `workflow.py chain <nächster-skill>` auf.
+- AC-3: der Befehl nennt den Hintergrund-Verweis `docs/befehle/<name>.md`, die Doku
+  existiert (#828: wortgleiche MOVED-Sätze entfallen, AC #740 erfüllt).
+- AC-4: das Phasenende ruft `workflow.py chain <nächster-skill>` auf (#828: Gerüst-
+  Verbote und Überschriften-Pflicht entfallen).
 - AC-5: `scripts/sync_skills.py --check` ohne Abweichung, Aliase in `.claude/commands/`
   gleich dem Soll aus `alias_sync.alias_content`.
 - AC-16: Version 4.38.0 in plugin.json, CLAUDE.md und CHANGELOG.
@@ -22,7 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _befehl_doku import befehl, doku, enthaelt  # noqa: E402
+from _befehl_doku import befehl  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
@@ -48,45 +47,8 @@ PHASE_CHAIN = {
     "40-tdd-red": "50-implement",
     "50-implement": "60-validate",
 }
-SCAFFOLD = ("Positiv-Block", "Negativ-Block", "gefahrlos", "Checkpoint prüfen")
-
-# Wortlaut vom Stand 4.37.0, der laut Spec aus dem Befehl in die Hintergrund-Doku
-# umzieht (Regel b). Jeder Satz muss in Befehl ODER Doku stehen, die Doku mindestens
-# einen davon (Beleg, dass wirklich ausgelagert wurde). Vergleich leerraum-normalisiert.
-MOVED = {
-    "60-validate": [  # Default-Branch, AUTO_SHIP=off, Bump-Regel
-        "Existiert der Name schon lokal oder auf dem Remote, wird `-2`, `-3` und so "
-        "weiter angehängt.",
-        "Merge-Konflikt: Default-Branch in den Feature-Branch mergen, Konflikt lösen, "
-        "Tests erneut laufen lassen, wieder warten.",
-        "ein Issue allein und sofort veröffentlicht → Bump im Fix-/Feature-PR; "
-        "Release-PR nur beim Bündeln mehrerer Issues.",
-    ],
-    "50-implement": [  # Infra-Codeblock (8d), Step 6
-        "# Fuer Infra-Tickets (ohne UI):",
-        '--infra --no-visual "Infra-Ticket ohne UI"',
-        "Du darfst NICHT selbst entscheiden ob Auffaelligkeiten relevant sind",
-    ],
-    "30-write-spec": [  # Sonderfälle
-        "**Kein PO-Briefing**, außer bei `po_briefing_gate.skip_fast_track: false` "
-        "oder Auto-Modus (dann Step 3b).",
-        # #803: Step 3 ist `workflow.py spec-check` statt spec-validator-Agent.
-        "Befunde in der Spec beheben und erneut prüfen bis `SPEC_CHECK=ok`.",
-        "Ein **unabhängiger** Briefer prüft die Spec gegen die Ursprungsanfrage:",
-    ],
-    "00-intake": [  # Sonderfälle
-        'Bei Unklarheit über Scope: `grep -rn "keyword" --include="*.py" -l | head -10`.',
-        "Kein eigener Bug-Typ: Nachweis ist ein Test, der den Fehler vorher rot zeigt.",
-        "Meldet `workflow.py queue` `ALTAUFTRAG=`, nur per `workflow.py queue claim` "
-        "übernehmen, wenn er nachweislich dieser Sitzung gilt.",
-    ],
-    "40-tdd-red": [  # Common Mistakes, Checkliste
-        "❌ Grüne Tests (wertlos) · alles gemockt · Platzhalter-Artefakte oder Sprung "
-        "zur Implementierung (Hook blockt)",
-        "**Checkliste:** alle Anforderungen getestet und RED, echtes Artefakt mit "
-        "Fehlerbeleg registriert, `mark-red` ausgeführt.",
-    ],
-}
+# #828: SCAFFOLD-Verbote und MOVED-Saetze entfallen (AC #740 erfuellt, reine Prosa;
+# Begruendung docs/artifacts/wortlaut-doku-828/streichungen.md).
 
 
 def _size(name: str) -> int:
@@ -120,38 +82,28 @@ def test_each_command_within_budget():
 # --- AC-3 -------------------------------------------------------------------
 
 def test_background_link_and_moved_text():
+    """#828: nur noch die Schnittstelle Hintergrund-Verweis: wo docs/befehle/<name>.md
+    existiert, nennt der Befehl den Pfad; die Befehle mit ausgelagertem Text (#740)
+    haben ihre Doku. Wortgleiche MOVED-Saetze entfallen."""
     problems = []
     for name in _names():
         if not (DOCS / f"{name}.md").is_file():
             continue
         if f"docs/befehle/{name}.md" not in befehl(name):
             problems.append(f"{name}: Hintergrund-Verweis `docs/befehle/{name}.md` fehlt")
-    for name, sentences in MOVED.items():
+    for name in ("60-validate", "50-implement", "30-write-spec", "00-intake", "40-tdd-red"):
         if not (DOCS / f"{name}.md").is_file():
             problems.append(f"{name}: docs/befehle/{name}.md fehlt")
-            continue
-        cmd, bg = befehl(name), doku(name)
-        for s in sentences:
-            if not (enthaelt(cmd, s) or enthaelt(bg, s)):
-                problems.append(f"{name}: Wortlaut weder im Befehl noch in der Doku: {s!r}")
-        if not any(enthaelt(bg, s) for s in sentences):
-            problems.append(f"{name}: keiner der umziehenden Sätze steht wörtlich in "
-                            f"docs/befehle/{name}.md (nichts ausgelagert)")
     assert not problems, "\n".join(problems)
 
 
 # --- AC-4 -------------------------------------------------------------------
 
 def test_scaffold_removed_summary_kept():
+    """#828: nur noch die Schnittstelle `workflow.py chain <naechster>` je Phase."""
     problems = []
     for name, nxt in PHASE_CHAIN.items():
         text = befehl(name)
-        for word in SCAFFOLD:
-            if word in text:
-                problems.append(f"{name}: Gerüst „{word}“ steht noch im Befehl")
-        summary = "Freigabe-Ausgabe" if name == "30-write-spec" else "Ausgabe: Zusammenfassung"
-        if summary not in text:
-            problems.append(f"{name}: fachliche Zusammenfassung „{summary}“ fehlt")
         if not re.search(rf"workflow\.py chain `?/?{re.escape(nxt)}\b", text):
             problems.append(f"{name}: Phasenende ruft `workflow.py chain {nxt}` nicht auf")
     assert not problems, "\n".join(problems)
@@ -176,12 +128,6 @@ def test_skills_and_aliases_in_sync():
         if alias.read_text() != alias_sync.alias_content(name, skill):
             drift.append(name)
     assert not drift, f"Aliase in .claude/commands/ weichen vom Soll ab: {drift}"
-
-    leftovers = []
-    for name in PHASE_CHAIN:
-        text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
-        leftovers += [f"{name}: {w}" for w in SCAFFOLD if w in text]
-    assert not leftovers, f"Gerüst steht noch in skills/*/SKILL.md: {leftovers}"
 
 
 # --- AC-16 ------------------------------------------------------------------
