@@ -1,0 +1,425 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+........................................................................ [  7%]
+........................F............................................... [  8%]
+................................s....................................... [  9%]
+........................................................................ [ 11%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+............................................F...F..FF.F.F..FF..F........ [ 15%]
+........................................................................ [ 16%]
+..................F..................................................... [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+.................F...................................................... [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+............................................................F........... [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+.....................F.................................................. [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+.....................................F.................................. [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+......................................F................................. [ 53%]
+........................................................................ [ 54%]
+.........................................F...s...FF.............F..F.F.. [ 56%]
+........F.......F..F....................F............................... [ 57%]
+........................................................................ [ 58%]
+..........................F............................................. [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+.................................................F...........F.......... [ 65%]
+........................................................................ [ 67%]
+.F............................................................s......... [ 68%]
+.sss..s................................................................. [ 70%]
+........................................................................ [ 71%]
+...........................................................F............ [ 72%]
+........................F............................................... [ 74%]
+........................................................................ [ 75%]
+.................F...................................................... [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+.................                                                        [100%]
+=================================== FAILURES ===================================
+_____________________ test_spawns_are_counted_best_effort ______________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_agent_spawn_gate_578.py:330: in test_spawns_are_counted_best_effort
+    assert data.get("agent_spawns") == 2
+E   AssertionError: assert 1 == 2
+E    +  where 1 = <built-in method get of dict object at 0x10aac68c0>('agent_spawns')
+E    +    where <built-in method get of dict object at 0x10aac68c0> = {'name': 'feat-578-limit-wf', 'workflow_type': 'feature', 'current_phase': 'phase6b_adversary', 'issue_number': '578', ...}.get
+_________________ test_failed_fetch_shows_nothing_and_is_fast __________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_banner_behind_origin_185.py:69: in test_failed_fetch_shows_nothing_and_is_fast
+    assert time.monotonic() - start < 5
+E   assert (1434485.698443083 - 1434477.266289666) < 5
+E    +  where 1434485.698443083 = <built-in function monotonic>()
+E    +    where <built-in function monotonic> = time.monotonic
+_______________________ test_no_askpass_dialog_on_fetch ________________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_banner_behind_origin_185.py:108: in test_no_askpass_dialog_on_fetch
+    assert any("fetch" in a for a in calls)
+E   assert False
+E    +  where False = any(<generator object test_no_askpass_dialog_on_fetch.<locals>.<genexpr> at 0x10967ac20>)
+_________________________ test_remote_name_with_slash __________________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_banner_behind_origin_185.py:118: in test_remote_name_with_slash
+    assert lines == ["Projektstand aktualisiert (1 Änderungen)"], lines
+E   AssertionError: []
+E   assert [] == ['Projektstan... Änderungen)']
+E     
+E     Right contains one more item: 'Projektstand aktualisiert (1 Änderungen)'
+E     Use -v to get more diff
+_____________________ test_tampered_cache_is_not_executed ______________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_cloud_gates_522.py:368: in test_tampered_cache_is_not_executed
+    assert_original_ran(ctx.run("probe.py", payload=payload), 4)
+tests/test_cloud_gates_522.py:349: in assert_original_ran
+    assert len(ctx.probe_records()) == runs
+E   assert 3 == 4
+E    +  where 3 = len([{'marker': 'probe-ran', 'stdin': '{"hook_event_name": "PreToolUse", "session_id": "sessA", "cwd": "/x", "tool_name": ...00gn/T/pytest-of-hem/pytest-9997/popen-gw0/test_tampered_cache_is_not_exe0/cache-base/run/hooks-wkuemmyc', 'argv': []}])
+E    +    where [{'marker': 'probe-ran', 'stdin': '{"hook_event_name": "PreToolUse", "session_id": "sessA", "cwd": "/x", "tool_name": ...00gn/T/pytest-of-hem/pytest-9997/popen-gw0/test_tampered_cache_is_not_exe0/cache-base/run/hooks-wkuemmyc', 'argv': []}] = probe_records()
+E    +      where probe_records = <test_cloud_gates_522.Ctx object at 0x10ab7a4e0>.probe_records
+_______________ test_hanging_credential_helper_leaves_no_orphans _______________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_banner_behind_origin_185.py:136: in test_hanging_credential_helper_leaves_no_orphans
+    assert time.monotonic() - start < 5
+E   AssertionError: assert (1434706.244131041 - 1434647.655894208) < 5
+E    +  where 1434706.244131041 = <built-in function monotonic>()
+E    +    where <built-in function monotonic> = <module 'time' (built-in)>.monotonic
+__________ test_generated_command_ignores_shadow_module_in_claude_dir __________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_cloud_gates_522.py:442: in test_generated_command_ignores_shadow_module_in_claude_dir
+    _assert_not_hijacked(ctx, _hijack_run(ctx, cmd), evil)
+tests/test_cloud_gates_522.py:428: in _assert_not_hijacked
+    assert len(recs) == 1 and recs[0]["marker"] == "probe-ran", recs
+E   AssertionError: []
+E   assert (0 == 1)
+E    +  where 0 = len([])
+____________ test_behind_sauber_wird_nachgezogen_ohne_git_vokabular ____________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_banner_behind_origin_185.py:212: in test_behind_sauber_wird_nachgezogen_ohne_git_vokabular
+    assert (main / "b0.txt").exists()
+E   AssertionError: assert False
+E    +  where False = exists()
+E    +    where exists = (PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9997/popen-gw2/test_behind_sauber_wird_nachge0/main') / 'b0.txt').exists
+________ test_old_command_without_isolation_ignores_shadow_module[json] ________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_cloud_gates_522.py:461: in test_old_command_without_isolation_ignores_shadow_module
+    _assert_not_hijacked(ctx, _hijack_run(ctx, cmd), evil)
+tests/test_cloud_gates_522.py:428: in _assert_not_hijacked
+    assert len(recs) == 1 and recs[0]["marker"] == "probe-ran", recs
+E   AssertionError: []
+E   assert (0 == 1)
+E    +  where 0 = len([])
+____________ test_behind_mit_lokalen_aenderungen_nur_claude_hinweis ____________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_banner_behind_origin_185.py:232: in test_behind_mit_lokalen_aenderungen_nur_claude_hinweis
+    assert ctx.strip(), "Hinweis an Claude fehlt in additionalContext"
+E   AssertionError: Hinweis an Claude fehlt in additionalContext
+E   assert ''
+E    +  where '' = <built-in method strip of str object at 0x101c81648>()
+E    +    where <built-in method strip of str object at 0x101c81648> = ''.strip
+___________________ test_parallel_cache_writes_lose_no_entry ___________________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_befehlsform_context_titel_499.py:362: in test_parallel_cache_writes_lose_no_entry
+    assert elapsed < 8.0, f"Gesperrter Cache blockierte {elapsed:.1f}s"
+E   AssertionError: Gesperrter Cache blockierte 48.3s
+E   assert 48.33453854219988 < 8.0
+_________________ test_rebase_pflicht_meldung_nennt_autostash __________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_bash_gate_erkennung_299.py:353: in test_rebase_pflicht_meldung_nennt_autostash
+    assert proc.returncode == 2 and "hinter origin/main" in proc.stderr, (
+E   AssertionError: Vorbedingung: 5b muss den Rueckstand blocken. rc=0 stderr='E2E scope: full-stack\n'
+E   assert (0 == 2)
+E    +  where 0 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...trees/functional-noodling-lampson/core/hooks/bash_gate.py'], returncode=0, stdout='', stderr='E2E scope: full-stack\n').returncode
+___________________ test_start_uses_worktree_toplevel_as_cwd ___________________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_feat_696_handoff_same.py:318: in test_start_uses_worktree_toplevel_as_cwd
+    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
+E   AssertionError: ('HANDOFF=herdr
+E     NEXT=/50-implement #547
+E     STARTED=no
+E     REASON=pane run Zeitlimit/Fehler, neuer Tab geschlossen
+E     PROMPT_...nNenne in deiner ersten Meldung in einem Satz den Stand des Workflows (Phase und nächster Schritt).
+E     PROMPT_END
+E     ', '')
+E   assert 'no' == 'yes'
+E     
+E     - yes
+E     + no
+___________ test_note_records_target_pane_and_legacy_note_unchanged ____________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_fix_774_handoff_doppelstart.py:265: in test_note_records_target_pane_and_legacy_note_unchanged
+    assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
+E   AssertionError: ('HANDOFF=herdr
+E     NEXT=/50-implement #547
+E     STARTED=no
+E     REASON=pane run Zeitlimit/Fehler, neuer Tab geschlossen
+E     PROMPT_...nNenne in deiner ersten Meldung in einem Satz den Stand des Workflows (Phase und nächster Schritt).
+E     PROMPT_END
+E     ', '')
+E   assert 'no' == 'yes'
+E     
+E     - yes
+E     + no
+_____________ test_already_only_for_same_pane_legacy_marker_counts _____________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_feat_739_uebergabe_datei.py:701: in test_already_only_for_same_pane_legacy_marker_counts
+    assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
+E   AssertionError: ('HANDOFF=herdr
+E     NEXT=/50-implement #547
+E     STARTED=no
+E     REASON=pane run Zeitlimit/Fehler, neuer Arbeitsbereich geschloss...nNenne in deiner ersten Meldung in einem Satz den Stand des Workflows (Phase und nächster Schritt).
+E     PROMPT_END
+E     ', '')
+E   assert 'no' == 'yes'
+E     
+E     - yes
+E     + no
+_____________________ test_pane_run_failure_closes_new_tab _____________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_handoff_tab_694.py:341: in test_pane_run_failure_closes_new_tab
+    assert len(_of(calls, "tab create")) == 1, calls
+E   AssertionError: [['workspace', 'create', '--cwd', '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9997/...; bleibt sie offen, schließe sie mit `python3 .claude/hooks/herdr_bridge.py handoff-cleanup pane-667` als Rückfall.'"]]
+E   assert 0 == 1
+E    +  where 0 = len([])
+E    +    where [] = _of([['workspace', 'create', '--cwd', '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9997/...; bleibt sie offen, schließe sie mit `python3 .claude/hooks/herdr_bridge.py handoff-cleanup pane-667` als Rückfall.'"]], 'tab create')
+______________________ test_sweep_closes_each_stale_rule _______________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_plan_pane_lifecycle_496.py:460: in test_sweep_closes_each_stale_rule
+    assert c.closed() == ["pp-x"], f"{label}: erwartet pane close pp-x, gesehen {c.calls()}"
+E   AssertionError: ohne-owner: erwartet pane close pp-x, gesehen [['pane', 'list', '--workspace', 'ws-1'], ['pane', 'process-info', '--pane', 'pane-claude-496'], ['pane', 'list', '--workspace', 'ws-1'], ['pane', 'close', 'pp-x'], ['pane', 'split', 'pane-claude-496', '--direction', 'right', '--ratio', '0.75', '--cwd', '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9997/popen-gw0/test_sweep_closes_each_stale_r0/ohne-owner/proj', '--no-focus'], ['pane', 'report-metadata', 'pane-new-1', '--source', 'user:openspec', '--token', 'owner=pane-claude-496', '--token', 'workflow=fix-496-demo', '--token', 'version=4.48.35'], ['pane', 'close', 'pane-new-1']]
+E   assert ['pp-x', 'pane-new-1'] == ['pp-x']
+E     
+E     Left contains one more item: 'pane-new-1'
+E     Use -v to get more diff
+________________ test_workspace_create_with_label_env_no_focus _________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_handoff_workspace_743.py:244: in test_workspace_create_with_label_env_no_focus
+    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
+E   AssertionError: ('HANDOFF=herdr
+E     NEXT=548
+E     STARTED=no
+E     REASON=pane run Zeitlimit/Fehler, neuer Arbeitsbereich geschlossen
+E     PROMPT_BEGI...en, schließe sie mit `python3 .claude/hooks/herdr_bridge.py handoff-cleanup pane-667` als Rückfall.
+E     PROMPT_END
+E     ', '')
+E   assert 'no' == 'yes'
+E     
+E     - yes
+E     + no
+_________________ test_sweep_never_closes_foreign_living_owner _________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_plan_pane_lifecycle_496.py:487: in test_sweep_never_closes_foreign_living_owner
+    assert "pp-stale" in c.closed(), f"Kontrolle: Sweep lief nicht: {c.calls()}"
+E   AssertionError: Kontrolle: Sweep lief nicht: [['pane', 'list', '--workspace', 'ws-1'], ['pane', 'process-info', '--pane', 'pane-claude-496'], ['pane', 'list', '--workspace', 'ws-1'], ['pane', 'split', 'pane-claude-496', '--direction', 'right', '--ratio', '0.75', '--cwd', '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9997/popen-gw0/test_sweep_never_closes_foreig0/foreign/proj', '--no-focus'], ['pane', 'report-metadata', 'pane-new-1', '--source', 'user:openspec', '--token', 'owner=pane-claude-496', '--token', 'workflow=fix-496-demo', '--token', 'version=4.48.35'], ['pane', 'rename', 'pane-new-1', 'Workflow'], ['pane', 'run', 'pane-new-1', 'exec /Users/hem/Developer/agent-os-openspec/.venv/bin/python /Users/hem/Developer/agent-os-openspec/.claude/worktrees/functional-noodling-lampson/core/hooks/workflow.py plan --watch --target pane-claude-496']]
+E   assert 'pp-stale' in []
+E    +  where [] = closed()
+E    +    where closed = <test_plan_pane_lifecycle_496.Case object at 0x10aeeb650>.closed
+_________ test_workspace_failure_falls_back_to_tab_with_log[own_pane] __________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_handoff_workspace_743.py:293: in test_workspace_failure_falls_back_to_tab_with_log
+    assert len(_of(calls, "workspace create")) == 1, (case, calls)
+E   AssertionError: ('own_pane', [['tab', 'create', '--workspace', 'w9', '--cwd', '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/...ie mit `python3 .claude/hooks/herdr_bridge.py handoff-cleanup pane-667` als Rückfall.'"], ['pane', 'get', 'pane-new']])
+E   assert 0 == 1
+E    +  where 0 = len([])
+E    +    where [] = _of([['tab', 'create', '--workspace', 'w9', '--cwd', '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-h...sie mit `python3 .claude/hooks/herdr_bridge.py handoff-cleanup pane-667` als Rückfall.'"], ['pane', 'get', 'pane-new']], 'workspace create')
+__________ test_workspace_failure_falls_back_to_tab_with_log[own_ws] ___________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_handoff_workspace_743.py:290: in test_workspace_failure_falls_back_to_tab_with_log
+    assert _kv(lines, "STARTED") == "yes", (case, res.stdout, res.stderr)
+E   AssertionError: ('own_ws', 'HANDOFF=herdr
+E     NEXT=548
+E     STARTED=no
+E     REASON=pane run Zeitlimit/Fehler, neuer Tab geschlossen
+E     PROMPT_BEGIN...en, schließe sie mit `python3 .claude/hooks/herdr_bridge.py handoff-cleanup pane-667` als Rückfall.
+E     PROMPT_END
+E     ', '')
+E   assert 'no' == 'yes'
+E     
+E     - yes
+E     + no
+________________________ test_chain_workspace_tab_split ________________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_handoff_workspace_743.py:321: in test_chain_workspace_tab_split
+    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
+E   AssertionError: ('HANDOFF=herdr
+E     NEXT=548
+E     STARTED=no
+E     REASON=neue Pane pane-new nach dem Start nicht auffindbar
+E     PROMPT_BEGIN
+E     Nenne ...en, schließe sie mit `python3 .claude/hooks/herdr_bridge.py handoff-cleanup pane-667` als Rückfall.
+E     PROMPT_END
+E     ', '')
+E   assert 'no' == 'yes'
+E     
+E     - yes
+E     + no
+___________ test_session_start_not_delayed_and_close_is_lightweight ____________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_plan_pane_lifecycle_496.py:723: in test_session_start_not_delayed_and_close_is_lightweight
+    assert elapsed < 3.0, f"session_banner wartete auf Herdr: {elapsed:.2f}s"
+E   AssertionError: session_banner wartete auf Herdr: 6.18s
+E   assert 6.180338459089398 < 3.0
+_______________ test_cleanup_keeps_workspace_with_other_sessions _______________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_handoff_workspace_743.py:471: in test_cleanup_keeps_workspace_with_other_sessions
+    assert closed == sorted([PREV, PLAN]), (name, calls)
+E   AssertionError: ('shell', [['agent', 'wait', 'pane-prev', '--until', 'idle', '--until', ...]])
+E   assert [] == ['pane-plan', 'pane-prev']
+E     
+E     Right contains 2 more items, first extra item: 'pane-plan'
+E     Use -v to get more diff
+________________ test_concurrent_spawn_sets_owner_before_label _________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_plan_pane_lifecycle_496.py:893: in test_concurrent_spawn_sets_owner_before_label
+    assert not bad, f"gleichzeitiger Start: Session ohne eigenes Plan-Pane: {bad}"
+E   AssertionError: gleichzeitiger Start: Session ohne eigenes Plan-Pane: [(0.0, ['pane-claude-other'], []), (0.05, ['pane-claude-other'], []), (0.1, ['pane-claude-other'], []), (0.15, ['pane-claude-other'], []), (0.2, ['pane-claude-other'], []), (0.3, ['pane-claude-other'], []), (0.35, ['pane-claude-other'], [])]
+E   assert not [(0.0, ['pane-claude-other'], []), (0.05, ['pane-claude-other'], []), (0.1, ['pane-claude-other'], []), (0.15, ['pane-claude-other'], []), (0.2, ['pane-claude-other'], []), (0.3, ['pane-claude-other'], []), ...]
+______________ test_auftrag_file_removed_only_with_handoff_marker ______________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_handoff_workspace_743.py:529: in test_auftrag_file_removed_only_with_handoff_marker
+    assert _of(calls, "workspace close") == [["workspace", "close", PREV_WS]], (name, calls)
+E   AssertionError: ('no_file', [['agent', 'wait', 'pane-prev', '--until', 'idle', '--until', ...], ['pane', 'get', 'pane-prev']])
+E   assert [] == [['workspace', 'close', 'w5']]
+E     
+E     Right contains one more item: ['workspace', 'close', 'w5']
+E     Use -v to get more diff
+___________ test_session_start_no_pane_without_workflow_or_disabled ____________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_herdr_plan_deploy_sessionstart_478.py:317: in test_session_start_no_pane_without_workflow_or_disabled
+    assert _wait_kind(log, "pane split"), "Kontrolle: SessionStart oeffnet keinen Pane"
+E   AssertionError: Kontrolle: SessionStart oeffnet keinen Pane
+E   assert []
+E    +  where [] = _wait_kind(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9997/popen-gw2/test_session_start_no_pane_wit0/control/stub.log'), 'pane split')
+_ test_offline_startet_mit_warnung_pending_und_holt_bei_switch_und_phasenwechsel_nach _
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_issue_claim_461.py:794: in test_offline_startet_mit_warnung_pending_und_holt_bei_switch_und_phasenwechsel_nach
+    assert _wait(caught_up, timeout=8), \
+E   AssertionError: [exit1] Registrierung nicht nachgeholt: {'issue': '463', 'comment_id': None, 'status': 'pending', 'token': '90f46ecc', 'place': 'iMac', 'reach': 'Terminal', 'began': '2026-12-10 01:53 UTC', 'created_at': None, 'updated_at': '2026-12-10T01:53:47Z'}
+E   assert False
+E    +  where False = _wait(<function test_offline_startet_mit_warnung_pending_und_holt_bei_switch_und_phasenwechsel_nach.<locals>.caught_up at 0x108d86200>, timeout=8)
+_______________ test_f002_dead_pid_lock_taken_over_and_released ________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_plugin_refresh_746.py:1367: in test_f002_dead_pid_lock_taken_over_and_released
+    assert world.count(["agent", "list"]) >= 1
+E   AssertionError: assert 0 >= 1
+E    +  where 0 = count(['agent', 'list'])
+E    +    where count = <test_plugin_refresh_746.World object at 0x10af06c00>.count
+____________________ test_parallel_runners_keep_all_entries ____________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_herdr_plan_pane_reuse_493.py:396: in test_parallel_runners_keep_all_entries
+    assert not missing, f"Durchgang {r}: Eintraege verloren: {missing}"
+E   AssertionError: Durchgang 0: Eintraege verloren: ['P0-3', 'P0-4', 'P0-5']
+E   assert not ['P0-3', 'P0-4', 'P0-5']
+_________________________ test_reconcile_is_fail_open __________________________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_reconcile_514.py:240: in test_reconcile_is_fail_open
+    assert elapsed < 30, f"Timeout greift nicht ({elapsed:.1f}s)"
+E   AssertionError: Timeout greift nicht (35.8s)
+E   assert 35.788315375102684 < 30
+__ test_default_for_all_other_phases_and_stages[phase1_context-5-/10-context] __
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_session_model_759.py:101: in test_default_for_all_other_phases_and_stages
+    proj, nxt, _ = _same_start(tmp_path, _cfg(default="sonnet", deep="opus"), phase, score,
+tests/test_session_model_759.py:59: in _same_start
+    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
+E   AssertionError: ('HANDOFF=herdr
+E     NEXT=/10-context #547
+E     STARTED=no
+E     REASON=neue Pane pane-new nach dem Start nicht auffindbar
+E     PROMPT_...nNenne in deiner ersten Meldung in einem Satz den Stand des Workflows (Phase und nächster Schritt).
+E     PROMPT_END
+E     ', '')
+E   assert 'no' == 'yes'
+E     
+E     - yes
+E     + no
+________ test_invalid_model_starts_without_model_flag["$(touch PWNED)"] ________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_session_model_759.py:131: in test_invalid_model_starts_without_model_flag
+    proj, prompt = _start(tmp_path, _cfg(default=value), name="inv")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_session_model_759.py:47: in _start
+    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
+E   AssertionError: ('HANDOFF=herdr
+E     NEXT=548
+E     STARTED=no
+E     REASON=neue Pane pane-new nach dem Start nicht auffindbar
+E     PROMPT_BEGIN
+E     Nenne ...en, schließe sie mit `python3 .claude/hooks/herdr_bridge.py handoff-cleanup pane-667` als Rückfall.
+E     PROMPT_END
+E     ', '')
+E   assert 'no' == 'yes'
+E     
+E     - yes
+E     + no
+=========================== short test summary info ============================
+FAILED tests/test_agent_spawn_gate_578.py::test_spawns_are_counted_best_effort
+FAILED tests/test_banner_behind_origin_185.py::test_failed_fetch_shows_nothing_and_is_fast
+FAILED tests/test_banner_behind_origin_185.py::test_no_askpass_dialog_on_fetch
+FAILED tests/test_banner_behind_origin_185.py::test_remote_name_with_slash - ...
+FAILED tests/test_cloud_gates_522.py::test_tampered_cache_is_not_executed - a...
+FAILED tests/test_banner_behind_origin_185.py::test_hanging_credential_helper_leaves_no_orphans
+FAILED tests/test_cloud_gates_522.py::test_generated_command_ignores_shadow_module_in_claude_dir
+FAILED tests/test_banner_behind_origin_185.py::test_behind_sauber_wird_nachgezogen_ohne_git_vokabular
+FAILED tests/test_cloud_gates_522.py::test_old_command_without_isolation_ignores_shadow_module[json]
+FAILED tests/test_banner_behind_origin_185.py::test_behind_mit_lokalen_aenderungen_nur_claude_hinweis
+FAILED tests/test_befehlsform_context_titel_499.py::test_parallel_cache_writes_lose_no_entry
+FAILED tests/test_bash_gate_erkennung_299.py::test_rebase_pflicht_meldung_nennt_autostash
+FAILED tests/test_feat_696_handoff_same.py::test_start_uses_worktree_toplevel_as_cwd
+FAILED tests/test_fix_774_handoff_doppelstart.py::test_note_records_target_pane_and_legacy_note_unchanged
+FAILED tests/test_feat_739_uebergabe_datei.py::test_already_only_for_same_pane_legacy_marker_counts
+FAILED tests/test_handoff_tab_694.py::test_pane_run_failure_closes_new_tab - ...
+FAILED tests/test_plan_pane_lifecycle_496.py::test_sweep_closes_each_stale_rule
+FAILED tests/test_handoff_workspace_743.py::test_workspace_create_with_label_env_no_focus
+FAILED tests/test_plan_pane_lifecycle_496.py::test_sweep_never_closes_foreign_living_owner
+FAILED tests/test_handoff_workspace_743.py::test_workspace_failure_falls_back_to_tab_with_log[own_pane]
+FAILED tests/test_handoff_workspace_743.py::test_workspace_failure_falls_back_to_tab_with_log[own_ws]
+FAILED tests/test_handoff_workspace_743.py::test_chain_workspace_tab_split - ...
+FAILED tests/test_plan_pane_lifecycle_496.py::test_session_start_not_delayed_and_close_is_lightweight
+FAILED tests/test_handoff_workspace_743.py::test_cleanup_keeps_workspace_with_other_sessions
+FAILED tests/test_plan_pane_lifecycle_496.py::test_concurrent_spawn_sets_owner_before_label
+FAILED tests/test_handoff_workspace_743.py::test_auftrag_file_removed_only_with_handoff_marker
+FAILED tests/test_herdr_plan_deploy_sessionstart_478.py::test_session_start_no_pane_without_workflow_or_disabled
+FAILED tests/test_issue_claim_461.py::test_offline_startet_mit_warnung_pending_und_holt_bei_switch_und_phasenwechsel_nach
+FAILED tests/test_plugin_refresh_746.py::test_f002_dead_pid_lock_taken_over_and_released
+FAILED tests/test_herdr_plan_pane_reuse_493.py::test_parallel_runners_keep_all_entries
+FAILED tests/test_reconcile_514.py::test_reconcile_is_fail_open - AssertionEr...
+FAILED tests/test_session_model_759.py::test_default_for_all_other_phases_and_stages[phase1_context-5-/10-context]
+FAILED tests/test_session_model_759.py::test_invalid_model_starts_without_model_flag["$(touch PWNED)"]
+33 failed, 5089 passed, 7 skipped in 5251.68s (1:27:31)

@@ -1,0 +1,219 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+................................s....................................... [ 11%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+.................................................F...................... [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+.............................................................F.......... [ 36%]
+.................................................F...................... [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+s....................................................................... [ 42%]
+............................................F........................... [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+...........................s..........sss..s............................ [ 65%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+......................................................................FF [ 72%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+............F....                                                        [100%]
+=================================== FAILURES ===================================
+___________________ test_parallel_cache_writes_lose_no_entry ___________________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_befehlsform_context_titel_499.py:362: in test_parallel_cache_writes_lose_no_entry
+    assert elapsed < 8.0, f"Gesperrter Cache blockierte {elapsed:.1f}s"
+E   AssertionError: Gesperrter Cache blockierte 25.3s
+E   assert 25.33455741684884 < 8.0
+__________________________ test_plan_open_forces_pane __________________________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_herdr_plan_pane_476.py:456: in test_plan_open_forces_pane
+    assert _wait_kind(log, "pane split"), f"Kein pane split: {_calls(log)}"
+E   AssertionError: Kein pane split: []
+E   assert []
+E    +  where [] = _wait_kind(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9970/popen-gw1/test_plan_open_forces_pane0/forced/stub.log'), 'pane split')
+_______________ test_watcher_follows_after_old_worktree_deleted ________________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_herdr_plan_pane_reuse_493.py:359: in test_watcher_follows_after_old_worktree_deleted
+    frame = _last_frame(out.read_text())
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_plan_pane_reuse_493.py:203: in _last_frame
+    assert frames, repr(stdout)
+E   AssertionError: ''
+E   assert []
+_____________ test_ac5_existing_issue_unchanged_no_duplicate[done] _____________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_gestartete_sitzungen_867.py:405: in test_ac5_existing_issue_unchanged_no_duplicate
+    assert res["ok"] is True, res
+E   AssertionError: {'ok': False, 'reason': 'neue Pane pane-new-867 nach dem Start nicht auffindbar', 'plan': 0}
+E   assert False is True
+____ test_default_for_all_other_phases_and_stages[phase0_idle-5-/00-intake] ____
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_session_model_759.py:101: in test_default_for_all_other_phases_and_stages
+    proj, nxt, _ = _same_start(tmp_path, _cfg(default="sonnet", deep="opus"), phase, score,
+tests/test_session_model_759.py:59: in _same_start
+    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
+E   AssertionError: ('HANDOFF=herdr
+E     NEXT=/00-intake #547
+E     STARTED=no
+E     REASON=pane run Zeitlimit/Fehler, neuer Arbeitsbereich geschlossen\...nNenne in deiner ersten Meldung in einem Satz den Stand des Workflows (Phase und nächster Schritt).
+E     PROMPT_END
+E     ', '')
+E   assert 'no' == 'yes'
+E     
+E     - yes
+E     + no
+____________________ test_cleanup_same_workspace_unchanged _____________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_handoff_workspace_743.py:495: in test_cleanup_same_workspace_unchanged
+    assert _of(calls, "tab close") == [["tab", "close", PREV_TAB]], (name, calls)
+E   AssertionError: ('same_ws_pure_tab', [['agent', 'wait', 'pane-prev', '--until', 'idle', '--until', ...]])
+E   assert [] == [['tab', 'close', 'w9:t1']]
+E     
+E     Right contains one more item: ['tab', 'close', 'w9:t1']
+E     Use -v to get more diff
+___________ test_ac4_robustness_probe_renamed_versions_no_unreleased ___________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_wortlaut_proben_817.py:207: in test_ac4_robustness_probe_renamed_versions_no_unreleased
+    assert result.returncode == 0, (result.stdout[-4000:] + result.stderr[-2000:])
+E   AssertionError: test-9976/popen-gw1/test_fail_open_ohne_gh_fehler_0/timeout/gh.log'))
+E     
+E     tests/test_naechster_vorschlag_589.py:461: AssertionError
+E     ___________ TestAutarkSpur.test_anhaengen_idempotent_nur_bei_autark ____________
+E     [gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E     
+E     self = <test_spur_591.TestAutarkSpur object at 0x10b95a270>
+E     tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9976/popen-gw2/test_anhaengen_idempotent_nur_0')
+E     
+E         def test_anhaengen_idempotent_nur_bei_autark(self, tmp_path):
+E             wait = WAIT.format(n=SPUR_N)
+E             proj, log, env = _spur_case(tmp_path, "autark")
+E             _write_spur_auftrag(proj, [(DONE, "done")], "thema", autark=True)
+E             for run in (1, 2):
+E                 res = _cli(proj, "endstate", env=env)
+E                 assert res.returncode == 0, (run, res.stdout, res.stderr)
+E                 assert _kv(res.stdout, "ENDSTATE") == "waiting", (run, res.stdout)
+E                 assert _kv(res.stdout, "FOOTER") == wait, (run, res.stdout)
+E                 data = _read_auftrag(proj)
+E                 nums = [e["n"] for e in data["issues"]]
+E                 assert nums.count(SPUR_N) == 1, (run, nums)
+E                 assert {e["n"]: e["status"] for e in data["issues"]} == \
+E                     {DONE: "done", SPUR_N: "open"}, (run, data)
+E                 assert data["autark"] is True and data["spur"] == "thema", (run, data)
+E             assert _plan_tail(proj, env) == wait
+E         
+E             # Nicht autark: nur Vorschlagszeile, nichts angehaengt
+E             proj, log, env = _spur_case(tmp_path, "manuell")
+E             path = _write_spur_auftrag(proj, [(DONE, "done")], "thema", autark=False)
+E             before = path.read_bytes()
+E             res = _cli(proj, "endstate", env=env)
+E             assert res.returncode == 0, (res.stdout, res.stderr)
+E             assert _kv(res.stdout, "ENDSTATE") == "done", res.stdout
+E             assert _kv(res.stdout, "SUGGEST_SOURCE") == "spur", res.stdout
+E             reason = _kv(res.stdout, "SUGGEST_REASON")
+E             assert _kv(res.stdout, "FOOTER") == _suggest_line(SPUR_N, reason), res.stdout
+E             assert path.read_bytes() == before
+E         
+E             # Epic/Meilenstein starten weiterhin selbst (vor der Spur)
+E             for kind in ("epic", "milestone"):
+E                 n = EXPECT[kind]
+E                 proj, log, env = _spur_case(tmp_path, f"vorrang-{kind}", kind=kind)
+E                 _write_spur_auftrag(proj, [(DONE, "done")], "thema", autark=True)
+E                 res = _cli(proj, "endstate", env=env)
+E                 assert res.returncode == 0, (kind, res.stdout, res.stderr)
+E     >           assert _kv(res.stdout, "FOOTER") == WAIT.format(n=n), (kind, res.stdout)
+E     E           AssertionError: ('epic', 'ENDSTATE=done
+E     E             FOOTER=✅ Erledigt: #547 ist fertig. Du kannst /clear ausführen und das nächste Issue starten.
+E     E             ')
+E     E           assert '✅ Erledigt: ...ssue starten.' == '⏳ Läuft noch...h melde mich.'
+E     E             
+E     E             - ⏳ Läuft noch: Claude startet #610 aus deinem Auftrag. Du musst nichts tun, ich melde mich.
+E     E             + ✅ Erledigt: #547 ist fertig. Du kannst /clear ausführen und das nächste Issue starten.
+E     
+E     tests/test_spur_591.py:540: AssertionError
+E     =========================== short test summary info ============================
+E     FAILED tests/test_cloud_gates_522.py::test_generated_command_ignores_shadow_module_in_claude_dir
+E     FAILED tests/test_feat_739_uebergabe_datei.py::test_already_only_for_same_pane_legacy_marker_counts
+E     FAILED tests/test_fix_756_kette.py::test_cleanup_skips_close_when_successor_missing
+E     FAILED tests/test_fix_756_kette.py::test_cleanup_closes_predecessor_when_successor_exists
+E     FAILED tests/test_handoff_self_766.py::test_self_cleanup_tab_then_pane_never_foreign
+E     FAILED tests/test_feat_696_handoff_same.py::test_start_uses_worktree_toplevel_as_cwd
+E     FAILED tests/test_naechster_vorschlag_589.py::TestFetch::test_fail_open_ohne_gh_fehler_timeout_json
+E     FAILED tests/test_spur_591.py::TestAutarkSpur::test_anhaengen_idempotent_nur_bei_autark
+E     8 failed, 697 passed in 1056.83s (0:17:36)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '-m', 'pytest', '/Users/hem/Develope...py::TestAutarkSpur::test_anhaengen_idempotent_nur_bei_autark\n8 failed, 697 passed in 1056.83s (0:17:36)\n', stderr='').returncode
+=============================== warnings summary ===============================
+tests/test_adversary_dialog_parse.py:201
+tests/test_adversary_dialog_parse.py:201
+tests/test_adversary_dialog_parse.py:201
+tests/test_adversary_dialog_parse.py:201
+  /Users/hem/Developer/agent-os-openspec/.claude/worktrees/functional-noodling-lampson/tests/test_adversary_dialog_parse.py:201: SyntaxWarning: invalid escape sequence '\s'
+    (`re.sub(r'^-\s+', '', stripped)`) fuer einen einzeiligen AC-Bullet.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_befehlsform_context_titel_499.py::test_parallel_cache_writes_lose_no_entry
+FAILED tests/test_herdr_plan_pane_476.py::test_plan_open_forces_pane - Assert...
+FAILED tests/test_herdr_plan_pane_reuse_493.py::test_watcher_follows_after_old_worktree_deleted
+FAILED tests/test_gestartete_sitzungen_867.py::test_ac5_existing_issue_unchanged_no_duplicate[done]
+FAILED tests/test_session_model_759.py::test_default_for_all_other_phases_and_stages[phase0_idle-5-/00-intake]
+FAILED tests/test_handoff_workspace_743.py::test_cleanup_same_workspace_unchanged
+FAILED tests/test_wortlaut_proben_817.py::test_ac4_robustness_probe_renamed_versions_no_unreleased
+7 failed, 5115 passed, 7 skipped, 4 warnings in 3679.98s (1:01:19)
