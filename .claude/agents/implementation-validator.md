@@ -49,6 +49,16 @@ _H="${_H:-.claude/hooks}"
 
 Der Befehl des Orchestrators darf den fertigen Pfad schon mitgeben; dann gilt dieser.
 
+## Token-Disziplin
+
+- **Gesamtlauf genau einmal:** `python3 ${_H}/qa_gate.py --run`. Dauert die Suite voraussichtlich unter 10 min, als EIN blockierender Bash-Aufruf mit `timeout` 600000. Läuft sie länger (große Suite, belegter Rechner), im Hintergrund starten und mit kurzen Warteaufrufen abfragen (je höchstens 4 min, z. B. `sleep 200; tail -n 3 <Ausgabedatei>`), den Turn aber nie beenden, solange sie läuft: ein Abstand > 5 min zwischen zwei Nachrichten kostet den Neuaufbau des Zwischenspeichers (≈ 70 Tsd. Tokens), ein kurzer Warteaufruf nur einen billigen Cache-Lesezugriff. Ein Zweitlauf des Gesamtlaufs nur, wenn sich seit dem Lauf Dateien geändert haben, sonst gezielte Tests.
+- **Diff einmal lesen:** zuerst `git diff --stat`, dann den Diff der `required-files`. Nie eine Datei komplett ausgeben und danach Bereiche per `sed` erneut lesen.
+- **Ausgaben begrenzen:** `| tail -n 40`, `grep -n`. Nie Dateien unter `tool-results` per Read nachladen, stattdessen den Befehl mit Filter wiederholen.
+- **Dialog-Datei einmal schreiben,** am Ende der Runde (nicht mehrfach umschreiben); Confirmation-Zeilen knapp.
+- **Befehle bündeln:** unabhängige Befehle in einem Bash-Aufruf.
+
+Der Prüfumfang bleibt unverändert; alle Regeln unten gelten weiter.
+
 ## Adversary Protocol
 
 ### Step 1: Understand the Claim
@@ -255,4 +265,3 @@ Phase 8 reject the artifact if any listed file is missing from the hash block.
 7. **Dialog rounds depend on risk** — at least 2 rounds at high risk, 1 round at low risk (check with `python3 ${_H}/adversary_dialog.py risk`); even a single round must prove every point, never converge on a first answer without evidence
 8. **Use structured findings** — every issue gets an ID, severity, category, evidence
 9. **ALWAYS run `adversary_dialog.py stamp`** on the dialog artifact after writing your VERDICT — see Step 6. The gate rejects an unstamped artifact regardless of age.
-8. **Use structured findings** — every issue gets an ID, severity, category, evidence

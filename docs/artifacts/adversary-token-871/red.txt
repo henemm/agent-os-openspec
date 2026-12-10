@@ -1,0 +1,100 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+___________________ test_aufschluesselung_je_lauf_und_gesamt ___________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9965/test_aufschluesselung_je_lauf_0')
+
+    def test_aufschluesselung_je_lauf_und_gesamt(tmp_path):
+        _fixture(tmp_path)
+>       res = _mod().analyse([tmp_path])
+              ^^^^^^
+
+tests/test_pruefer_report_871.py:57: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_pruefer_report_871.py:13: in _mod
+    SPEC.loader.exec_module(mod)
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x10a62a6c0>
+path = '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/functional-noodling-lampson/scripts/pruefer_report.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/functional-noodling-lampson/scripts/pruefer_report.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+________________ test_pause_nur_zwischen_assistent_nachrichten _________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9965/test_pause_nur_zwischen_assist0')
+
+    def test_pause_nur_zwischen_assistent_nachrichten(tmp_path):
+        # Langes Tool innerhalb einer Nachricht-Folge zaehlt nicht, wenn die naechste
+        # Assistent-Nachricht innerhalb von 300 s nach der vorigen kommt.
+        _write(tmp_path, "agent-c", "implementation-validator", [
+            _assistant("a1", "2026-12-09T10:00:00Z", 10, 5000, "Bash", "ls"),
+            _result("a1", "2026-12-09T10:04:00Z", 10),
+            _assistant("a2", "2026-12-09T10:04:59Z", 10, 7000),
+        ])
+>       res = _mod().analyse([tmp_path])
+              ^^^^^^
+
+tests/test_pruefer_report_871.py:78: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_pruefer_report_871.py:13: in _mod
+    SPEC.loader.exec_module(mod)
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x10a62a6c0>
+path = '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/functional-noodling-lampson/scripts/pruefer_report.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/functional-noodling-lampson/scripts/pruefer_report.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+________________________ test_bericht_enthaelt_anteile _________________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-9965/test_bericht_enthaelt_anteile0')
+
+    def test_bericht_enthaelt_anteile(tmp_path):
+        _fixture(tmp_path)
+>       text = _mod().render(_mod().analyse([tmp_path]))
+               ^^^^^^
+
+tests/test_pruefer_report_871.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_pruefer_report_871.py:13: in _mod
+    SPEC.loader.exec_module(mod)
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x10a62a6c0>
+path = '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/functional-noodling-lampson/scripts/pruefer_report.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/functional-noodling-lampson/scripts/pruefer_report.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+______________ test_anweisung_kuerzt_ohne_pflichten_zu_verlieren _______________
+
+    def test_anweisung_kuerzt_ohne_pflichten_zu_verlieren():
+        quelle = (ROOT / "core/agents/implementation-validator.md").read_text()
+>       assert "## Token-Disziplin" in quelle
+E       AssertionError: assert '## Token-Disziplin' in '---\nname: implementation-validator\ndescription: Adversary agent that actively tries to BREAK the implementation. Ru...d artifact regardless of age.\n8. **Use structured findings** — every issue gets an ID, severity, category, evidence\n'
+
+tests/test_pruefer_report_871.py:91: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_pruefer_report_871.py::test_aufschluesselung_je_lauf_und_gesamt
+FAILED tests/test_pruefer_report_871.py::test_pause_nur_zwischen_assistent_nachrichten
+FAILED tests/test_pruefer_report_871.py::test_bericht_enthaelt_anteile - File...
+FAILED tests/test_pruefer_report_871.py::test_anweisung_kuerzt_ohne_pflichten_zu_verlieren
+4 failed in 0.40s

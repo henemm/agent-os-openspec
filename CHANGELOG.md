@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.35] - 2026-12-09
+
+### Changed — Gegenprüfung: Token-Verschwendung des Prüfers entfernt (#871, Folge aus Epic #734)
+
+- Messung (25 Prüfer-Läufe seit 08.12., 3,0 Mio. Neu-Tokens): 18 % Ausgabe, 18–22 % Neuaufbau des Zwischenspeichers nach Wartepausen > 5 min (Polling auf Hintergrund-Gesamtlauf, Gesamtlauf doppelt), Ergebnisvolumen zu 62 % Dateien und Diffs (doppelt gelesen), Dialog-Datei mehrfach neu geschrieben.
+- `core/agents/implementation-validator.md`: neuer Abschnitt „Token-Disziplin“ (Gesamtlauf einmal, unter 10 min blockierend, sonst mit kurzen Warteaufrufen ohne Turn-Ende, Diff einmal lesen, Ausgaben begrenzen, Dialog-Datei einmal schreiben, Befehle bündeln). Prüfumfang und alle Pflichten unverändert; doppelte Regelzeile 8 entfernt; Generat `.claude/agents/` nachgezogen.
+- Neu: `scripts/pruefer_report.py` schlüsselt Prüfer-Läufe auf (Ausgabe, Neuaufbau nach Pause, Ergebnisvolumen je Werkzeugklasse) für die Nachmessung (AC-3: nach 3 Issues an #871 posten).
+
 ## [4.48.34] - 2026-12-09
 
 ### Fixed — Anderswo abgeschlossene Workflows sauber beenden (#755, Epic #734)

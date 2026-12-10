@@ -1,0 +1,25 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/functional-noodling-lampson
+plugins: xdist-3.8.0
+collected 4 items
+
+tests/test_pruefer_report_871.py ...F                                    [100%]
+
+=================================== FAILURES ===================================
+______________ test_anweisung_kuerzt_ohne_pflichten_zu_verlieren _______________
+tests/test_pruefer_report_871.py:96: in test_anweisung_kuerzt_ohne_pflichten_zu_verlieren
+    assert generat.read_text() == quelle
+E   AssertionError: assert '---\nname: i...ess of age.\n' == '---\nname: i...ess of age.\n'
+E     
+E     Skipping 38 identical leading characters in diff, use -v to show
+E     - cription: Adversary agent that actively tries to BREAK the implementation. Runs tests, probes edge cases, and issues a VERDICT (VERIFIED/BROKEN/AMBIGUOUS).
+E     + cription: Cloud-Kopie von agent-os-openspec:implementation-validator
+E       model: sonnet
+E       tools:
+E         - Read...
+E     
+E     ...Full output truncated, use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/test_pruefer_report_871.py::test_anweisung_kuerzt_ohne_pflichten_zu_verlieren
+========================= 1 failed, 3 passed in 1.11s ==========================

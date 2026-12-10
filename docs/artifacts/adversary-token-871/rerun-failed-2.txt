@@ -1,0 +1,26 @@
+........................................................................ [ 25%]
+........................................................................ [ 51%]
+........................................................................ [ 76%]
+.....................................................F............       [100%]
+=================================== FAILURES ===================================
+___________ test_invalid_model_starts_without_model_flag["-sonnet"] ____________
+tests/test_session_model_759.py:131: in test_invalid_model_starts_without_model_flag
+    proj, prompt = _start(tmp_path, _cfg(default=value), name="inv")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_session_model_759.py:47: in _start
+    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
+E   AssertionError: ('HANDOFF=herdr
+E     NEXT=548
+E     STARTED=no
+E     REASON=neue Pane pane-new nach dem Start nicht auffindbar
+E     PROMPT_BEGIN
+E     Nenne ...en, schließe sie mit `python3 .claude/hooks/herdr_bridge.py handoff-cleanup pane-667` als Rückfall.
+E     PROMPT_END
+E     ', '')
+E   assert 'no' == 'yes'
+E     
+E     - yes
+E     + no
+=========================== short test summary info ============================
+FAILED tests/test_session_model_759.py::test_invalid_model_starts_without_model_flag["-sonnet"]
+1 failed, 281 passed in 234.46s (0:03:54)
