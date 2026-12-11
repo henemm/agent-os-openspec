@@ -33,7 +33,7 @@ from pathlib import Path
 from hook_utils import (
     extract_ac_entries, find_project_root, find_worktree_root, is_gated_code_path,
     resolve_active_workflow, read_state_json, UnsafeStateError,
-    resolve_worktree_first, inside_own_roots,
+    resolve_worktree_first, inside_own_roots, workflow_base_ref,
 )
 
 # Circuit Breaker: max iterations before escalation to the PO — Adversary-Limit (#578):
@@ -842,8 +842,10 @@ def _git_bytes(args: "list[str]", cwd, stdin: "bytes | None" = None) -> "bytes |
     return proc.stdout if proc.returncode == 0 else None
 
 
-def _review_base(top: str) -> "str | None":
-    out = (_git_bytes(["merge-base", "origin/main", "HEAD"], top) or b"").decode().strip()
+def _review_base(top: str, wf: "dict | None" = None) -> "str | None":
+    """merge-base(Basiszweig, HEAD); Basiszweig aus `wf` (#875), ohne wf origin/main."""
+    ref = f"refs/remotes/{workflow_base_ref(wf)}"
+    out = (_git_bytes(["merge-base", ref, "HEAD"], top) or b"").decode().strip()
     return out if re.fullmatch(r"[0-9a-f]{7,64}", out) else None
 
 
@@ -921,7 +923,7 @@ def _own_change_survived_rebase(rel_path: str, expected_hash: str, rebase: dict)
     reviewed = _git_bytes(["cat-file", "blob", oid], top)
     if reviewed is None or hashlib.sha256(reviewed).hexdigest() != expected_hash:
         return False  # Blob fehlt (gc) oder passt nicht zum gestempelten Hash
-    new_base = _review_base(top)
+    new_base = _review_base(top, _active_workflow_state())
     if not new_base or new_base.startswith(old_base) or old_base.startswith(new_base):
         return False  # Basis unveraendert: jede Abweichung ist eigene Nacharbeit
     if _git_bytes(["merge-base", "--is-ancestor", old_base, new_base], top) is None:
@@ -941,14 +943,14 @@ def _own_change_survived_rebase(rel_path: str, expected_hash: str, rebase: dict)
 
 
 def _review_base_block(hashes: dict) -> str:
-    """'## Prüfbasis'-Block fuer den Stempel; '' ohne Git/origin/main (best-effort)."""
+    """'## Prüfbasis'-Block fuer den Stempel; '' ohne Git/Basiszweig (best-effort)."""
     try:
         top = git_toplevel(_hash_root())
     except ChangeSetError:
         return ""
     if not top:
         return ""
-    base = _review_base(top)
+    base = _review_base(top, _active_workflow_state())
     if not base:
         return ""
     blobs, fps = {}, {}
@@ -1170,22 +1172,28 @@ def _precondition_gate_config() -> dict:
     return gate
 
 
-def _active_workflow_is_fast_track() -> bool:
-    """workflow_type des aktiven Workflows ist 'feature-fast'.
-
-    Kein aktiver Workflow oder State nicht lesbar -> False (die Pruefung laeuft).
-    """
+def _active_workflow_state() -> "dict | None":
+    """State des aktiven Workflows; kein aktiver Workflow oder nicht lesbar -> None."""
     try:
         name = resolve_active_workflow()[0]
         if not name:
-            return False
+            return None
         root = find_project_root()
         state = root / ".claude" / "workflows" / f"{name}.json"
         wf = read_state_json(state, root)
     except (OSError, ValueError, UnsafeStateError):
         # UnsafeStateError (#416): Verweis auf den State -> keine Freigabe.
-        return False
-    return isinstance(wf, dict) and wf.get("workflow_type") in _FAST_TRACK_TYPES
+        return None
+    return wf if isinstance(wf, dict) else None
+
+
+def _active_workflow_is_fast_track() -> bool:
+    """workflow_type des aktiven Workflows ist 'feature-fast'.
+
+    Kein aktiver Workflow oder State nicht lesbar -> False (die Pruefung laeuft).
+    """
+    wf = _active_workflow_state()
+    return wf is not None and wf.get("workflow_type") in _FAST_TRACK_TYPES
 
 
 def stamp_dialog_artifact(artifact_path: str) -> tuple[bool, str]:
@@ -1402,7 +1410,8 @@ def check_dialog_evidence(wf: dict, changed_files: "list[str] | None" = None) ->
 # --- Abdeckung der Änderungsmenge (Issue #259) ---
 
 DEGRADED_BASE_NOTE = (
-    "Basis nur HEAD — kein `base_commit` und kein `origin/main`; "
+    "Basis nur HEAD — kein `base_commit` und kein Basiszweig (`base_branch`, Vorgabe "
+    "`origin/main`); "
     "bereits committete Änderungen sind nicht erfasst"
 )
 _UNCOVERED_LIMIT = 10
@@ -1534,22 +1543,25 @@ def git_code_files(args: "list[str]", top: str) -> "list[str]":
 def _phase8_base(wf: dict, top: str) -> "tuple[str | None, str]":
     """Basis der Phase-8-Menge (#259 §5): der juengere gueltige Vorfahre von HEAD.
 
-    base_commit (S) gewinnt, wenn er Vorfahre von HEAD ist und merge-base(origin/main,
-    HEAD) (M) fehlt oder Vorfahre von S ist; sonst M. Rueckfall: nur HEAD (degradiert),
-    ohne HEAD None (Index plus untrackte Dateien).
+    base_commit (S) gewinnt, wenn er Vorfahre von HEAD ist und merge-base(Basiszweig,
+    HEAD) (M) fehlt oder Vorfahre von S ist; sonst M. Basiszweig aus `base_branch`
+    (#875, Vorgabe origin/main). Rueckfall: nur HEAD (degradiert), ohne HEAD None
+    (Index plus untrackte Dateien).
     """
     def holds(*args: str) -> bool:
         return run_git(list(args), top, probe=True) is not None
 
     if not holds("rev-parse", "--verify", "-q", "HEAD"):
         return None, "Basis: kein HEAD — Index und untrackte Dateien zählen"
-    m = (run_git(["merge-base", "origin/main", "HEAD"], top, probe=True) or "").strip()
+    base_ref = workflow_base_ref(wf)
+    m = (run_git(["merge-base", f"refs/remotes/{base_ref}", "HEAD"], top,
+                 probe=True) or "").strip()
     s = str(wf.get("base_commit") or "").strip()
     if (s and not s.startswith("-") and holds("merge-base", "--is-ancestor", s, "HEAD")
             and (not m or holds("merge-base", "--is-ancestor", m, s))):
         return s, f"Basis: base_commit {s}"
     if m:
-        return m, f"Basis: merge-base(origin/main, HEAD) {m}"
+        return m, f"Basis: merge-base({base_ref}, HEAD) {m}"
     return "HEAD", DEGRADED_BASE_NOTE
 
 

@@ -239,6 +239,15 @@ beide nur HEAD (degradiert, die Meldung sagt es). `adversary_dialog.py required-
 listet genau diese Phase-8-Menge. Kill-Switch: `config.yaml` →
 `adversary_coverage_gate.enabled: false`.
 
+Basiszweig je Workflow (#875): `origin/main` in Gate 6b und in der Basis oben ist nur die
+Vorgabe. Der Workflow-State trägt das Feld `base_branch` (fehlt es, gilt `origin/main`;
+Helfer `workflow_base_ref` / `normalize_base_ref` in `hook_utils.py`). Gate 6b,
+Änderungsmenge und Prüfbasis (`adversary_dialog.py`) nutzen diesen Zweig. Das Feld ist über
+`set-field` geschützt; nachsetzen nur mit `workflow.py set-base origin/<zweig>` (prüft den
+Zweig, protokolliert im `phase_log`; nach einem Adversary-Stempel nur mit `--force <grund>`).
+Fehlt die Remote-Ref eines explizit gesetzten Zweigs, blockt das Gate; ein fehlgeschlagener
+`git fetch` allein blockt nicht.
+
 ### `post_bash.py` — Test-Detektor (PostToolUse Bash)
 
 Läuft **nachdem Claude einen Bash-Befehl ausgeführt hat**. Erkennt Test-Framework-Output:

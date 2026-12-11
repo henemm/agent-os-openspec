@@ -9,7 +9,8 @@ cross-session drift. Always set: export OPENSPEC_ACTIVE_WORKFLOW=<name>
 Atomic writes via tempfile + rename (no file locks).
 
 Usage:
-    python3 workflow.py start <name> [--type feature|feature-fast|direct] [--issue N] [--uebernehmen]
+    python3 workflow.py start <name> [--type feature|feature-fast|direct] [--issue N] [--base <zweig>] [--uebernehmen]
+    python3 workflow.py set-base origin/<zweig> [--force <grund>]
     python3 workflow.py switch <name>
     python3 workflow.py status
     python3 workflow.py phase <phase>
@@ -3673,8 +3674,8 @@ def _final_loc(data: dict) -> "tuple[int, int] | None":
     """Hinzugefuegte Zeilen seit der Phase-8-Basis als (prod, test) (#250 B, #341).
 
     Gleiche Ausschluesse und Testmuster wie edit_gate._check_loc_delta. Basis wie
-    adversary_dialog._phase8_base (base_commit bzw. merge-base gegen origin/main,
-    rebase-fest). None ohne aufloesbare Basis oder bei jedem Fehler.
+    adversary_dialog._phase8_base (base_commit bzw. merge-base gegen den Basiszweig
+    `base_branch`, Vorgabe origin/main, #875; rebase-fest). None ohne aufloesbare Basis oder bei jedem Fehler.
     """
     try:
         import subprocess
@@ -3725,7 +3726,17 @@ def _direct_untracked_snapshot() -> "dict[str, int]":
 # --- Commands ---
 
 START_USAGE = ("Usage: workflow.py start <name> [--type feature|feature-fast|direct] [--issue N] "
-               "[--score 0-6] [--uebernehmen]")
+               "[--score 0-6] [--base <zweig>] [--uebernehmen]")
+
+
+def _base_arg_or_exit(raw: str) -> str:
+    """Basiszweig-Eingabe → `origin/<zweig>` (#875); ungueltig → Abbruch ohne State-Aenderung."""
+    from hook_utils import normalize_base_ref
+    try:
+        return normalize_base_ref(raw)
+    except ValueError as exc:
+        print(f"BLOCKED: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 def _stamp_intake_estimate(data: dict, score: int) -> None:
@@ -3927,6 +3938,7 @@ def cmd_start(args: list[str]) -> None:
     workflow_type = "feature"
     issue_arg = None
     score_arg = None
+    base_arg = None
     take_over = "--uebernehmen" in args  # #461: fremden Eintrag am Issue uebernehmen
     args = [a for a in args if a != "--uebernehmen"]
     name_args = []
@@ -3944,6 +3956,9 @@ def cmd_start(args: list[str]) -> None:
             i += 2
         elif args[i] == "--score":
             score_arg = args[i + 1] if i + 1 < len(args) else ""
+            i += 2
+        elif args[i] == "--base":  # #875: Basiszweig des Workflows
+            base_arg = _base_arg_or_exit(args[i + 1] if i + 1 < len(args) else "")
             i += 2
         else:
             name_args.append(args[i])
@@ -3981,6 +3996,8 @@ def cmd_start(args: list[str]) -> None:
     if issue_arg is not None:
         data["issue_number"] = issue_arg  # #513: echte Nummer statt Namensregel
     data["base_commit"] = _start_base_commit()  # #259: Basis-Kandidat fuer Phase 8
+    if base_arg is not None:
+        data["base_branch"] = base_arg  # #875: ohne Angabe fehlt das Feld = origin/main
     if workflow_type == "feature-fast":
         # Fast-track for small features: skip context/analyse, start at spec
         data["current_phase"] = "phase3_spec"
@@ -4534,6 +4551,7 @@ _SET_FIELD_PROTECTED = {
     "status": "workflow.py finish / abandon",
     "name": "workflow.py start <name>",
     "base_commit": "wird von workflow.py start gesetzt (Basis der Phase-8-Abdeckung)",
+    "base_branch": "workflow.py start <name> --base <zweig> bzw. workflow.py set-base origin/<zweig> (#875)",
     "qa_run_stamp": "wird von qa_gate.py gesetzt",
     "no_build_reason": "workflow.py no-build --reason \"<Begruendung>\"",
     "approvals": "wird nur von workflow.record_approval(...) gefuehrt (#469)",
@@ -4647,6 +4665,59 @@ def cmd_set_field(args: list[str]) -> None:
     data[key] = value
     _save_active(data)
     print(f"Set {key} = {value} on workflow {name}")
+
+
+def _base_ref_exists(base: str) -> bool:
+    """`refs/remotes/<base>` im Mess-Root vorhanden (#875); git-Fehler = nein."""
+    try:
+        from adversary_dialog import git_toplevel, run_git
+        top = git_toplevel(_worktree_root_if_any() or find_project_root())
+        return bool(top) and run_git(["rev-parse", "--verify", "-q", f"refs/remotes/{base}"],
+                                     top, probe=True) is not None
+    except Exception:
+        return False
+
+
+def _fail(msg: str) -> None:
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def cmd_set_base(args: list[str]) -> None:
+    """Basiszweig eines laufenden Workflows protokolliert umstellen (#875).
+
+    Prueft Eingabe und Existenz (`rev-parse --verify`); nach einem Adversary-Stempel
+    nur mit `--force <grund>`. Alter/neuer Wert, Zeit und Grund stehen als neues
+    Segment der laufenden Phase im phase_log (die Phase selbst bleibt)."""
+    from hook_utils import workflow_base_ref
+    usage = "Usage: workflow.py set-base origin/<zweig> [--force <grund>]"
+    reason = None
+    if "--force" in args:
+        i = args.index("--force")
+        reason, args = " ".join(args[i + 1:]).strip(), args[:i]
+        if not reason:
+            _fail("BLOCKED: --force braucht einen Grund.\n" + usage)
+    if len(args) != 1:
+        _fail(usage)
+    base = _base_arg_or_exit(args[0])
+    data, name = _read_active()
+    if reason is None and (data.get("adversary_verdict") or data.get("adversary_results")):
+        _fail("BLOCKED: Es gibt schon einen Adversary-Stempel; die Prüfung lief gegen den "
+              f"bisherigen Basiszweig {workflow_base_ref(data)}.\n"
+              "Bewusst umstellen: workflow.py set-base origin/<zweig> --force <grund>")
+    if not _base_ref_exists(base):
+        _fail(f"BLOCKED: Basiszweig {base} nicht gefunden (refs/remotes/{base} fehlt).\n"
+              f"Erst: git fetch origin {base[len('origin/'):]}")
+    old = workflow_base_ref(data)
+    _log_phase_transition(data, data.get("current_phase", "phase0_idle"))
+    entry = data["phase_log"][-1]
+    entry.update({"event": "set-base", "base_old": old, "base_new": base,
+                  "at": entry["entered_at"]})
+    if reason:
+        entry["force_reason"] = reason
+    data["base_branch"] = base
+    _save_active(data)
+    print(f"Basiszweig von {name}: {old} -> {base}" + (f" (--force: {reason})" if reason else ""))
 
 
 def record_verdict(verdict: str, source: str, append: bool = True) -> str:
@@ -8161,6 +8232,7 @@ COMMANDS = {
     "phase": cmd_phase,
     "phase-log": cmd_phase_log,
     "set-field": cmd_set_field,
+    "set-base": cmd_set_base,
     "set-verdict": cmd_set_verdict,
     "record-spawn": cmd_record_spawn,
     "set-briefing": cmd_set_briefing,
