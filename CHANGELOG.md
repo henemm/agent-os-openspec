@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.36] - 2026-12-11
+
+### Added — Basiszweig je Workflow (#875)
+
+- Der Workflow-State trägt das Feld `base_branch` (Vorgabe `origin/main`, alte States ohne Feld bleiben gültig). Prüfbasis der Gegenprüfung und Phase-8-Änderungsmenge (`adversary_dialog.py`), Commit-Gate (`bash_gate.py`) und `workflow.py` lösen den Vergleichszweig daraus auf statt fest `origin/main`; Hilfsfunktionen `workflow_base_ref` und `normalize_base_ref` in `hook_utils.py`. Nachsetzen nur über `workflow.py set-base`.
+- Tests: `tests/test_base_branch_875.py`; Doku: `docs/WORKFLOW_GUIDE.md`.
+
 ## [4.48.35] - 2026-12-09
 
 ### Changed — Gegenprüfung: Token-Verschwendung des Prüfers entfernt (#871, Folge aus Epic #734)

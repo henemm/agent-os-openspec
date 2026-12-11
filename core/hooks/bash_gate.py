@@ -25,7 +25,7 @@ from hook_utils import (
     framework_disabled, _git_segments, git_runs_foreign_code,
     _git_lex_robust, _is_git_redirect, _QuotedWord, read_state_json, UnsafeStateError,
     is_stop_locked, stop_lock_state, _STDIN_PAYLOAD,
-    SECRETS_STAGING_HINT, secrets_staging_active,
+    SECRETS_STAGING_HINT, secrets_staging_active, workflow_base_ref, normalize_base_ref,
 )
 setup_path()
 
@@ -1804,7 +1804,8 @@ def _commit_form(command: str) -> "tuple[bool, bool, bool, bool]":
     return all_files, pathspec, "add" in git_subcommands(command), amend
 
 
-def _commit_change_set(command: str) -> "tuple[list | None, list, str | None]":
+def _commit_change_set(command: str,
+                       wf: "dict | None" = None) -> "tuple[list | None, list, str | None]":
     """(Commit-Menge, teilweise gestagte Dateien, git-Fehler) — Code-Dateien, realpath-absolut.
 
     Commit-Menge (#259 §3), immer als Vereinigung mit dem Index (nie kleiner als er):
@@ -1830,12 +1831,13 @@ def _commit_change_set(command: str) -> "tuple[list | None, list, str | None]":
         # zaehlte jede per `git merge origin/main` hereingeholte Datei als eigene
         # Aenderung, die der Dialog binden muesste (dieselbe Menge wie Phase 8
         # gegen merge-base).
-        # Nur wenn MERGE_HEAD aus origin/main stammt: das Merge-Ziel waehlt der Agent
-        # selbst (`git stash; git merge --no-commit stash@{0}` versteckte sonst eigenen
-        # Code). Sonst gegen HEAD — die groessere Menge.
+        # Nur wenn MERGE_HEAD aus dem Basiszweig stammt (#875, Vorgabe origin/main): das
+        # Merge-Ziel waehlt der Agent selbst (`git stash; git merge --no-commit
+        # stash@{0}` versteckte sonst eigenen Code). Sonst gegen HEAD — die groessere Menge.
         base = "HEAD"
+        base_ref = f"refs/remotes/{workflow_base_ref(wf)}"
         if has("MERGE_HEAD") and run_git(
-                ["merge-base", "--is-ancestor", "MERGE_HEAD", "origin/main"], top,
+                ["merge-base", "--is-ancestor", "MERGE_HEAD", base_ref], top,
                 probe=True) is not None:
             base = "MERGE_HEAD"
         staged = git_names(["diff", "--cached", *DIFF_NAMES, *([base] if base != "HEAD" else [])],
@@ -1857,7 +1859,73 @@ def _commit_change_set(command: str) -> "tuple[list | None, list, str | None]":
     return sorted(set(files)), partial, None
 
 
-_QA_STAMP_PHASES = ("phase6_implement", "phase6b_adversary", "phase7_validate")
+def _gate_base_ref(wf: dict) -> "tuple[str, str, bool]":
+    """(Basis `origin/<zweig>`, Zweigname, explizit gesetzt?) fuer Gate 5b (#875).
+    Ein unbrauchbarer Wert im State blockt, statt still auf origin/main zu fallen."""
+    explicit = bool(wf.get("base_branch"))
+    base = workflow_base_ref(wf)
+    if explicit:
+        try:
+            base = normalize_base_ref(base)
+        except ValueError as exc:
+            block(f"BLOCKED — Basiszweig im Workflow-State nicht verwendbar: {exc}\n"
+                  "Korrigieren: workflow.py set-base origin/<zweig>")
+    return base, base[len("origin/"):], explicit
+
+
+def _merge_basis(git) -> str:
+    """Laufender Merge: Rueckstand gegen MERGE_HEAD messen (#352); Fehler/Timeout → HEAD."""
+    import subprocess
+    try:
+        mh = git("rev-parse", "-q", "--verify", "MERGE_HEAD")
+    except (subprocess.TimeoutExpired, OSError):
+        return "HEAD"
+    return "MERGE_HEAD" if mh.returncode == 0 and mh.stdout.strip() else "HEAD"
+
+
+def _rebase_gate(wf: dict) -> None:
+    """5b. Rebase-Pflicht: Branch darf nicht hinter dem Basiszweig liegen (#875).
+
+    Ohne `base_branch` wie bisher gegen origin/main: fetch scheitert → kein Block.
+    Mit explizitem Basiszweig: fehlt `refs/remotes/origin/<zweig>` → Block mit
+    Zweignamen; ist die Ref da und nur der fetch gescheitert → mit lokaler Ref weiter."""
+    import subprocess
+    base, branch, explicit = _gate_base_ref(wf)
+    cwd = os.getcwd()
+
+    def git(*args: str, timeout: int = 5) -> "subprocess.CompletedProcess":
+        return subprocess.run(["git", *args], cwd=cwd, capture_output=True,
+                              text=True, timeout=timeout)
+
+    try:
+        fetch_ok = git("fetch", "--quiet", "--end-of-options", "origin", branch,
+                       timeout=10).returncode == 0
+    except (subprocess.TimeoutExpired, OSError):
+        fetch_ok = False
+    try:
+        if explicit and git("rev-parse", "--verify", "-q", f"refs/remotes/{base}").returncode != 0:
+            block(f"BLOCKED — Basiszweig {base} nicht gefunden (refs/remotes/{base} fehlt).\n"
+                  f"Offline und nie gefetcht? Erst: git fetch origin {branch}\n"
+                  "Falscher Zweig? workflow.py set-base origin/<zweig>")
+        if not explicit and not fetch_ok:
+            return  # kein Netz → silent skip (bisheriges Verhalten)
+        basis = _merge_basis(git)
+        behind = int(git("rev-list", "--count", f"{basis}..refs/remotes/{base}").stdout.strip() or "0")
+    except (subprocess.TimeoutExpired, OSError, ValueError):
+        return  # git nicht auswertbar → kein Block
+    if behind > 0 and basis == "MERGE_HEAD":
+        block(f"BLOCKED — Merge bringt {base} nicht vollständig herein "
+              f"({behind} Commit(s) fehlen).\n"
+              f"Bitte erst: git fetch origin && git merge {base}")
+    if behind > 0:
+        # --autostash: vorgemerkte Dateien ueberleben den Rebase (#284)
+        block(f"BLOCKED — Branch ist {behind} Commit(s) hinter {base}.\n"
+              f"Bitte erst: git fetch origin && git rebase --autostash {base}\n"
+              "Ein gestempelter Adversary-Nachweis bleibt dabei gueltig, solange sich\n"
+              f"die eigene Aenderung konfliktfrei auf {branch} setzen laesst (#289).")
+
+
+_QA_STAMP_PHASES =("phase6_implement", "phase6b_adversary", "phase7_validate")
 
 
 def _require_qa_run_stamp(wf: dict, phase: str) -> None:
@@ -1893,7 +1961,7 @@ def _require_dialog_evidence(wf: dict, verdict: str, command: str) -> None:
         from adversary_dialog import check_dialog_evidence, coverage_gate_enabled, display_path
         changed, partial, git_error = None, [], None
         if coverage_gate_enabled():
-            changed, partial, git_error = _commit_change_set(command)
+            changed, partial, git_error = _commit_change_set(command, wf)
         reasons.append(git_error or check_dialog_evidence(wf, changed_files=changed))
         reasons += [
             f"teilweise gestagt: `{display_path(f)}` — geprüft wurde der Arbeitsbaum, committet "
@@ -2525,52 +2593,14 @@ def main():
                 if diff.stdout.strip():
                     block(f"BLOCKED: {req_file} has unstaged changes. Stage it first.")
 
-        # 5b. Rebase-Pflicht: Branch darf nicht hinter origin/main zurückliegen
+        # 5b. Rebase-Pflicht: Branch darf nicht hinter dem Basiszweig zurückliegen (#875)
         try:
             wf = _read_active_workflow()
         except UnsafeStateError as exc:
             # #416: kein vertrauenswuerdiger State = keine Commit-Freigabe
             block(f"BLOCKED: {exc}")
         if wf:
-            try:
-                fetch = subprocess.run(
-                    ["git", "fetch", "origin", "main", "--quiet"],
-                    cwd=os.getcwd(), capture_output=True, timeout=10
-                )
-                if fetch.returncode == 0:
-                    # Laufender Merge: Rueckstand gegen MERGE_HEAD messen (#352)
-                    basis = "HEAD"
-                    try:
-                        mh = subprocess.run(
-                            ["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"],
-                            cwd=os.getcwd(), capture_output=True, text=True, timeout=5
-                        )
-                        if mh.returncode == 0 and mh.stdout.strip():
-                            basis = "MERGE_HEAD"
-                    except (subprocess.TimeoutExpired, OSError):
-                        basis = "HEAD"
-                    behind_result = subprocess.run(
-                        ["git", "rev-list", "--count", f"{basis}..origin/main"],
-                        cwd=os.getcwd(), capture_output=True, text=True, timeout=5
-                    )
-                    behind = int(behind_result.stdout.strip() or "0")
-                    if behind > 0 and basis == "MERGE_HEAD":
-                        block(
-                            "BLOCKED — Merge bringt origin/main nicht vollständig herein "
-                            f"({behind} Commit(s) fehlen).\n"
-                            "Bitte erst: git fetch origin && git merge origin/main"
-                        )
-                    if behind > 0:
-                        # --autostash: vorgemerkte Dateien ueberleben den Rebase (#284)
-                        block(
-                            f"BLOCKED — Branch ist {behind} Commit(s) hinter origin/main.\n"
-                            "Bitte erst: git fetch origin && git rebase --autostash origin/main\n"
-                            "Ein gestempelter Adversary-Nachweis bleibt dabei gueltig, solange sich\n"
-                            "die eigene Aenderung konfliktfrei auf main setzen laesst (#289)."
-                        )
-                # fetch returncode != 0 → kein Netz → silent skip
-            except (subprocess.TimeoutExpired, OSError, ValueError):
-                pass  # Netzwerk nicht erreichbar → kein Block
+            _rebase_gate(wf)
 
         # 5c. Adversary verdict check (if in phase6+)
         if wf:

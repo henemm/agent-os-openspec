@@ -1,0 +1,98 @@
+FF.FFFFFFFFF                                                             [100%]
+=================================== FAILURES ===================================
+_______________ test_commit_allowed_when_not_behind_base_branch ________________
+tests/test_base_branch_875.py:104: in test_commit_allowed_when_not_behind_base_branch
+    assert proc.returncode == 0, (
+E   AssertionError: AC-1 #875: Workflow mit base_branch=origin/feature-x wird trotzdem gegen origin/main geprueft: rc=2 stderr='BLOCKED — Branch ist 1 Commit(s) hinter origin/main.\nBitte erst: git fetch origin && git rebase --autostash origin/main\nEin gestempelter Adversary-Nachweis bleibt dabei gueltig, solange sich\ndie eigene Aenderung konfliktfrei auf main setzen laesst (#289).\n'
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-875-bas...rsary-Nachweis bleibt dabei gueltig, solange sich\ndie eigene Aenderung konfliktfrei auf main setzen laesst (#289).\n').returncode
+_____________ test_commit_blocked_behind_base_branch_names_branch ______________
+tests/test_base_branch_875.py:121: in test_commit_blocked_behind_base_branch_names_branch
+    assert proc.returncode == 2, (
+E   AssertionError: AC-2 #875: Rueckstand gegen origin/feature-x wird nicht geblockt: rc=0 stderr='E2E scope: full-stack\n'
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-875-bas...de/worktrees/issue-875-basiszweig/core/hooks/bash_gate.py'], returncode=0, stdout='', stderr='E2E scope: full-stack\n').returncode
+_______________________ test_missing_base_branch_blocks ________________________
+tests/test_base_branch_875.py:187: in test_missing_base_branch_blocks
+    assert proc.returncode == 2, (
+E   AssertionError: AC-4 #875: fehlender Basiszweig blockt nicht: rc=0 stderr='E2E scope: full-stack\n'
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-875-bas...de/worktrees/issue-875-basiszweig/core/hooks/bash_gate.py'], returncode=0, stdout='', stderr='E2E scope: full-stack\n').returncode
+_______________ test_fetch_failure_with_local_ref_does_not_block _______________
+tests/test_base_branch_875.py:220: in test_fetch_failure_with_local_ref_does_not_block
+    assert proc.returncode == 2 and BASIS in proc.stderr, (
+E   AssertionError: AC-5 #875: nach gescheitertem fetch wird nicht mit der lokalen Ref origin/feature-x weitergeprueft: rc=0 stderr='E2E scope: full-stack\n'
+E   assert (0 == 2)
+E    +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-875-bas...de/worktrees/issue-875-basiszweig/core/hooks/bash_gate.py'], returncode=0, stdout='', stderr='E2E scope: full-stack\n').returncode
+__________________ test_base_input_validation_rejects_invalid __________________
+tests/test_base_branch_875.py:260: in test_base_input_validation_rejects_invalid
+    assert not wrong, "AC-6 #875: ungueltige Basiszweig-Eingabe angenommen:\n" + "\n".join(wrong)
+E   AssertionError: AC-6 #875: ungueltige Basiszweig-Eingabe angenommen:
+E       start --base 'a..b': rc=0, State angelegt=True
+E       start --base 'x//y': rc=0, State angelegt=True
+E       start --base 'x@{1}': rc=0, State angelegt=True
+E       start --base 'x/': rc=0, State angelegt=True
+E       start --base 'x.': rc=0, State angelegt=True
+E       start --base 'x.lock': rc=0, State angelegt=True
+E       start --base 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa': rc=0, State angelegt=True
+E       start --base 'a b': rc=0, State angelegt=True
+E   assert not ["  start --base 'a..b': rc=0, State angelegt=True", "  start --base 'x//y': rc=0, State angelegt=True", "  start --ba...egt=True", "  start --base 'x.': rc=0, State angelegt=True", "  start --base 'x.lock': rc=0, State angelegt=True", ...]
+_________________ test_start_base_normalizes_to_origin_prefix __________________
+tests/test_base_branch_875.py:274: in test_start_base_normalizes_to_origin_prefix
+    assert data.get("base_branch") == BASIS, (
+E   AssertionError: AC-7 #875: base_branch = None, erwartet 'origin/feature-x'
+E   assert None == 'origin/feature-x'
+E    +  where None = <built-in method get of dict object at 0x10bd3f700>('base_branch')
+E    +    where <built-in method get of dict object at 0x10bd3f700> = {'name': 'x', 'workflow_type': 'feature', 'current_phase': 'phase1_context', 'created': '2026-12-11T07:24:32.497288', ...}.get
+______________ test_set_base_checks_existence_and_logs_phase_log _______________
+tests/test_base_branch_875.py:286: in test_set_base_checks_existence_and_logs_phase_log
+    assert r.returncode == 0, f"AC-8 #875: set-base {BASIS} scheitert: {r.stdout}{r.stderr}"
+E   AssertionError: AC-8 #875: set-base origin/feature-x scheitert: Unknown command: set-base
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-875-bas...ore/hooks/workflow.py', 'set-base', 'origin/feature-x'], returncode=1, stdout='', stderr='Unknown command: set-base\n').returncode
+___________ test_set_base_refused_after_adversary_stamp_unless_force ___________
+tests/test_base_branch_875.py:327: in test_set_base_refused_after_adversary_stamp_unless_force
+    assert r.returncode == 0, f"AC-9 #875: set-base --force scheitert: {r.stdout}{r.stderr}"
+E   AssertionError: AC-9 #875: set-base --force scheitert: Unknown command: set-base
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-875-bas...ure-x', '--force', 'Integrationszweig nachgezogen 875'], returncode=1, stdout='', stderr='Unknown command: set-base\n').returncode
+_____________________ test_set_field_protects_base_branch ______________________
+tests/test_base_branch_875.py:340: in test_set_field_protects_base_branch
+    assert r.returncode == 1 and "BLOCKED" in r.stderr, (
+E   AssertionError: AC-10 #875: set-field base_branch nicht gesperrt: rc=0 stdout='Set base_branch = origin/feature-x on workflow x\n' stderr=''
+E   assert (0 == 1)
+E    +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-875-bas...ase_branch', 'origin/feature-x'], returncode=0, stdout='Set base_branch = origin/feature-x on workflow x\n', stderr='').returncode
+_____________ test_old_state_without_field_defaults_to_origin_main _____________
+tests/test_base_branch_875.py:354: in test_old_state_without_field_defaults_to_origin_main
+    from hook_utils import workflow_base_ref
+E   ImportError: cannot import name 'workflow_base_ref' from 'hook_utils' (/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-875-basiszweig/core/hooks/hook_utils.py)
+
+During handling of the above exception, another exception occurred:
+tests/test_base_branch_875.py:356: in test_old_state_without_field_defaults_to_origin_main
+    pytest.fail(f"AC-11 #875: hook_utils.workflow_base_ref fehlt: {exc}")
+E   Failed: AC-11 #875: hook_utils.workflow_base_ref fehlt: cannot import name 'workflow_base_ref' from 'hook_utils' (/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-875-basiszweig/core/hooks/hook_utils.py)
+________________ test_adversary_review_base_uses_workflow_base _________________
+tests/test_base_branch_875.py:397: in test_adversary_review_base_uses_workflow_base
+    got = adversary_dialog._review_base(top, wf)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _review_base() takes 1 positional argument but 2 were given
+
+During handling of the above exception, another exception occurred:
+tests/test_base_branch_875.py:399: in test_adversary_review_base_uses_workflow_base
+    pytest.fail(f"AC-12 #875: _review_base nimmt kein wf an: {exc}")
+E   Failed: AC-12 #875: _review_base nimmt kein wf an: _review_base() takes 1 positional argument but 2 were given
+=========================== short test summary info ============================
+FAILED tests/test_base_branch_875.py::test_commit_allowed_when_not_behind_base_branch
+FAILED tests/test_base_branch_875.py::test_commit_blocked_behind_base_branch_names_branch
+FAILED tests/test_base_branch_875.py::test_missing_base_branch_blocks - Asser...
+FAILED tests/test_base_branch_875.py::test_fetch_failure_with_local_ref_does_not_block
+FAILED tests/test_base_branch_875.py::test_base_input_validation_rejects_invalid
+FAILED tests/test_base_branch_875.py::test_start_base_normalizes_to_origin_prefix
+FAILED tests/test_base_branch_875.py::test_set_base_checks_existence_and_logs_phase_log
+FAILED tests/test_base_branch_875.py::test_set_base_refused_after_adversary_stamp_unless_force
+FAILED tests/test_base_branch_875.py::test_set_field_protects_base_branch - A...
+FAILED tests/test_base_branch_875.py::test_old_state_without_field_defaults_to_origin_main
+FAILED tests/test_base_branch_875.py::test_adversary_review_base_uses_workflow_base
+11 failed, 1 passed in 8.45s

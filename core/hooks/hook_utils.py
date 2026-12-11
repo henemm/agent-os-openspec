@@ -2556,6 +2556,40 @@ def _observable_base(cwd: Path, base_branch: str) -> "tuple[str | None, str]":
     return out.strip(), ""
 
 
+DEFAULT_BASE_REF = "origin/main"
+_BASE_REF_RE = re.compile(r"^origin/[A-Za-z0-9][A-Za-z0-9._/-]*$")
+
+
+def workflow_base_ref(wf: "dict | None") -> str:
+    """Basiszweig des Workflows (#875); fehlt das Feld (alter State): origin/main.
+    Liest nur, migriert den State nicht."""
+    value = (wf or {}).get("base_branch")
+    return value if isinstance(value, str) and value else DEFAULT_BASE_REF
+
+
+def normalize_base_ref(name: str) -> str:
+    """Eingabe → `origin/<zweig>` (#875); ungueltig → ValueError mit Grund.
+
+    Erlaubt `^origin/[A-Za-z0-9][A-Za-z0-9._/-]*$`, kein `..`, `//`, `@{`, kein
+    Ende auf `/`, `.` oder `.lock`, hoechstens 200 Zeichen; zusaetzlich muss
+    `git check-ref-format --branch` den Zweignamen annehmen."""
+    raw = name if isinstance(name, str) else ""
+    ref = raw if raw.startswith("origin/") else f"origin/{raw}"
+    if (len(ref) > 200 or not _BASE_REF_RE.match(ref)
+            or any(bad in ref for bad in ("..", "//", "@{"))
+            or ref.endswith(("/", ".", ".lock"))):
+        raise ValueError(f"ungueltiger Basiszweig: {raw[:60]!r} "
+                         "(erlaubt: origin/<zweig> aus A-Z a-z 0-9 . _ / -)")
+    try:
+        proc = subprocess.run(["git", "check-ref-format", "--branch", ref[len("origin/"):]],
+                              capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValueError(f"git check-ref-format nicht ausfuehrbar: {exc}") from exc
+    if proc.returncode != 0:
+        raise ValueError(f"ungueltiger Basiszweig: {raw[:60]!r} (git check-ref-format)")
+    return ref
+
+
 def _observable_files(cwd: Path, merge_base: str) -> "tuple[list[str] | None, str]":
     """Vereinigung aus vier git-Quellen → (sortierte Pfade, fehlergrund). Je
     nach Stand der Phase 7 ist alles, nichts oder nur ein Teil eingecheckt;
