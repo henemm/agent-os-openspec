@@ -1,0 +1,267 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFF                                            [100%]
+=================================== FAILURES ===================================
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:153: AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:160: AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:153: AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:182: AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:182: AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:153: AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:153: AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:182: AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+      
+    assert ('blocked' in '2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente\n')
+     +  where '2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente\n' = _log(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10004/popen-gw2/test_busy_or_asking_predecesso0/blocked/proj'))
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:191: AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:182: AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+      
+    assert ('working' in '2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente\n')
+     +  where '2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente\n' = _log(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10004/popen-gw1/test_busy_or_asking_predecesso0/working/proj'))
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:191: AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+      
+    assert ('unknown' in '2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente\n')
+     +  where '2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente\n' = _log(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10004/popen-gw3/test_busy_or_asking_predecesso0/unknown/proj'))
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:191: AssertionError: 2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: assert ('existiert nicht mehr' in '2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente\n')
+     +  where '2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente\n' = _log(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10004/popen-gw0/test_watch_ends_when_a_side_is0/me_gone/proj'))
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:204: AssertionError: assert ('existiert nicht mehr' in '2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente\n')
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup-self: ABBRUCH: ungueltige Argumente
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:219: AssertionError: 2026-12-11T16:59:40 handoff-cleanup-self: ABBRUCH: ungueltige Argumente
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: assert ('existiert nicht mehr' in '2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente\n')
+     +  where '2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente\n' = _log(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10004/popen-gw2/test_watch_ends_when_a_side_is0/prev_gone/proj'))
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:204: AssertionError: assert ('existiert nicht mehr' in '2026-12-11T16:59:40 handoff-cleanup: ABBRUCH: ungueltige Argumente\n')
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:40 handoff-cleanup-self: ABBRUCH: ungueltige Argumente
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:219: AssertionError: 2026-12-11T16:59:40 handoff-cleanup-self: ABBRUCH: ungueltige Argumente
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 
+    assert ([] == ['CLOSED=yes']
+      
+      Right contains one more item: 'CLOSED=yes'
+      Use -v to get more diff)
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:236: AssertionError:
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 
+    assert ([] == ['CLOSED=yes']
+      
+      Right contains one more item: 'CLOSED=yes'
+      Use -v to get more diff)
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:236: AssertionError:
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 
+    assert ([] == ['CLOSED=yes']
+      
+      Right contains one more item: 'CLOSED=yes'
+      Use -v to get more diff)
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:236: AssertionError:
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: assert False
+     +  where False = <built-in method startswith of str object at 0x103087638>('CLOSED=yes')
+     +    where <built-in method startswith of str object at 0x103087638> = ''.startswith
+     +      where '' = CompletedProcess(args=['/private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad3...turncode=1, stdout='', stderr='Usage: workflow.py handoff [--start] [--mark cloud|herdr] | handoff --same [--start]\n').stdout
+     +        where CompletedProcess(args=['/private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad3...turncode=1, stdout='', stderr='Usage: workflow.py handoff [--start] [--mark cloud|herdr] | handoff --same [--start]\n') = _close_prev(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10004/popen-gw3/test_close_prev_works_without_0/ssh/proj'), {'COLORTERM': 'truecolor', 'HOME': '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10004/popen-gw3/test_close_prev_works_without_0/ssh/proj/_home', 'LANG': 'de_DE.UTF-8', 'LOGNAME': 'hem', ...}, 'w70:p1')
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:246: AssertionError: assert False
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: ('', 'Usage: workflow.py handoff [--start] [--mark cloud|herdr] | handoff --same [--start]
+      ')
+    assert ([] == ['CLOSED=no']
+      
+      Right contains one more item: 'CLOSED=no'
+      Use -v to get more diff)
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:265: AssertionError: ('', 'Usage: workflow.py handoff [--start] [--mark cloud|herdr] | handoff --same [--start]
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: ('', 'Usage: workflow.py handoff [--start] [--mark cloud|herdr] | handoff --same [--start]
+      ')
+    assert ([] == ['CLOSED=no']
+      
+      Right contains one more item: 'CLOSED=no'
+      Use -v to get more diff)
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:265: AssertionError: ('', 'Usage: workflow.py handoff [--start] [--mark cloud|herdr] | handoff --same [--start]
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: ('', 'Usage: workflow.py handoff [--start] [--mark cloud|herdr] | handoff --same [--start]
+      ')
+    assert ([] == ['CLOSED=no']
+      
+      Right contains one more item: 'CLOSED=no'
+      Use -v to get more diff)
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:265: AssertionError: ('', 'Usage: workflow.py handoff [--start] [--mark cloud|herdr] | handoff --same [--start]
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: ('', 'Usage: workflow.py handoff [--start] [--mark cloud|herdr] | handoff --same [--start]
+      ')
+    assert ([] == ['CLOSED=no']
+      
+      Right contains one more item: 'CLOSED=no'
+      Use -v to get more diff)
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:265: AssertionError: ('', 'Usage: workflow.py handoff [--start] [--mark cloud|herdr] | handoff --same [--start]
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: Bitte den laufenden Workflow `fix-706` für Issue #706 in diesem Worktree fortsetzen.
+      
+      Hebe dann den Wartevermerk der Vorgängerin auf: `python3 core/hooks/workflow.py waiting --clear`
+      
+      Lies den Stand mit `python3 core/hooks/workflow.py resume fix-706` (Status und Übergabe-Datei).
+      
+      Führe danach den nächsten Schritt `/50-implement #706` aus (Kurzbefehl `50-implement` mit Argument `#706`; fehlt das Plugin, liegt der Befehlstext unter skills/50-implement/SKILL.md bzw. im Konsumenten-Projekt der Redirect-Alias) und folge dem Workflow weiter.
+      
+      Diese Sitzung setzt den Workflow mit frischem Kontext fort (#696).
+      
+      Diese Sitzung schließt die Vorgängerin selbst, sobald sie fertig ist; bleibt sie offen, schließe sie mit `python3 core/hooks/herdr_bridge.py handoff-cleanup w70:p1` als Rückfall.
+      
+      Nenne in deiner ersten Meldung in einem Satz den Stand des Workflows (Phase und nächster Schritt).
+    assert (0 >= 2)
+     +  where 0 = len([])
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:274: AssertionError: Bitte den laufenden Workflow `fix-706` für Issue #706 in diesem Worktree fortsetzen.
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: ('', 'Usage: workflow.py handoff [--start] [--mark cloud|herdr] | handoff --same [--start]
+      ')
+    assert ([] == ['CLOSED=no']
+      
+      Right contains one more item: 'CLOSED=no'
+      Use -v to get more diff)
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:265: AssertionError: ('', 'Usage: workflow.py handoff [--start] [--mark cloud|herdr] | handoff --same [--start]
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   KeyError: 'quelle'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:325: KeyError: 'quelle'
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: Nenne in deiner ersten Meldung in einem Satz das Ergebnis von #547 (Abschlusskommentar am Issue).
+      
+      Bitte Issue #548 in diesem Repo bearbeiten: beginne mit dem Befehl 00-intake für #548 (Kurzbefehl `00-intake` mit Argument `#548`; fehlt das Plugin, liegt der Befehlstext unter skills/00-intake/SKILL.md bzw. im Konsumenten-Projekt der Redirect-Alias) und folge dem Workflow bis zur Auslieferung.
+      
+      Lege zuerst den Auftrag neu an: `python3 .claude/hooks/workflow.py queue add 548 549 --autark`
+      
+      Autarker Auftrag: kein Halt für /clear; halte nur an PO-Punkten (Freigabe ohne Auto-Freigabe, AMBIGUOUS, Override, Produktfragen per AskUserQuestion).
+      
+      Diese Sitzung startet bewusst mit frischem Kontext (#667).
+      
+      Nenne beim Abschluss im Abschlusskommentar des Issues den Wert `CONTEXT_TOKENS` aus `python3 .claude/hooks/workflow.py context` (Kontextgröße dieser Sitzung).
+      
+      Diese Sitzung schließt die Vorgängerin selbst, sobald sie fertig ist; bleibt sie offen, schließe sie mit `python3 .claude/hooks/herdr_bridge.py handoff-cleanup pane-667` als Rückfall.
+    assert (0 >= 2)
+     +  where 0 = len([])
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:274: AssertionError: Nenne in deiner ersten Meldung in einem Satz das Ergebnis von #547 (Abschlusskommentar am Issue).
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: Nenne in deiner ersten Meldung in einem Satz das Ergebnis von #547 (Abschlusskommentar am Issue).
+      
+      Bitte Issue #548 in diesem Repo bearbeiten: beginne mit dem Befehl 00-intake für #548 (Kurzbefehl `00-intake` mit Argument `#548`; fehlt das Plugin, liegt der Befehlstext unter skills/00-intake/SKILL.md bzw. im Konsumenten-Projekt der Redirect-Alias) und folge dem Workflow bis zur Auslieferung.
+      
+      Lege zuerst den Auftrag neu an: `python3 .claude/hooks/workflow.py queue add 548 549 --autark`
+      
+      Autarker Auftrag: kein Halt für /clear; halte nur an PO-Punkten (Freigabe ohne Auto-Freigabe, AMBIGUOUS, Override, Produktfragen per AskUserQuestion).
+      
+      Diese Sitzung startet bewusst mit frischem Kontext (#667).
+      
+      Nenne beim Abschluss im Abschlusskommentar des Issues den Wert `CONTEXT_TOKENS` aus `python3 .claude/hooks/workflow.py context` (Kontextgröße dieser Sitzung).
+    assert (0 >= 2)
+     +  where 0 = len([])
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_fix_706_vorgaengerin.py:274: AssertionError: Nenne in deiner ersten Meldung in einem Satz das Ergebnis von #547 (Abschlusskommentar am Issue).
+=========================== short test summary info ============================
+FAILED tests/test_fix_706_vorgaengerin.py::test_alarm_mark_with_evidence_closes[state]
+FAILED tests/test_fix_706_vorgaengerin.py::test_alarm_mark_without_evidence_keeps_watching
+FAILED tests/test_fix_706_vorgaengerin.py::test_alarm_mark_with_evidence_closes[auftrag]
+FAILED tests/test_fix_706_vorgaengerin.py::test_cleanup_survives_protocol_cases[unreadable-extra1]
+FAILED tests/test_fix_706_vorgaengerin.py::test_cleanup_survives_protocol_cases[wait_failed-extra0]
+FAILED tests/test_fix_706_vorgaengerin.py::test_alarm_mark_with_evidence_closes[archive]
+FAILED tests/test_fix_706_vorgaengerin.py::test_alarm_mark_with_evidence_closes[env]
+FAILED tests/test_fix_706_vorgaengerin.py::test_cleanup_survives_protocol_cases[working-extra2]
+FAILED tests/test_fix_706_vorgaengerin.py::test_busy_or_asking_predecessor_is_never_closed[blocked]
+FAILED tests/test_fix_706_vorgaengerin.py::test_cleanup_survives_protocol_cases[agent_ended-extra3]
+FAILED tests/test_fix_706_vorgaengerin.py::test_busy_or_asking_predecessor_is_never_closed[working]
+FAILED tests/test_fix_706_vorgaengerin.py::test_busy_or_asking_predecessor_is_never_closed[unknown]
+FAILED tests/test_fix_706_vorgaengerin.py::test_watch_ends_when_a_side_is_gone[me_gone-extra1-Nachfolgerin]
+FAILED tests/test_fix_706_vorgaengerin.py::test_self_cleanup_is_as_persistent[extra0]
+FAILED tests/test_fix_706_vorgaengerin.py::test_watch_ends_when_a_side_is_gone[prev_gone-extra0-w70:p1]
+FAILED tests/test_fix_706_vorgaengerin.py::test_self_cleanup_is_as_persistent[extra1]
+FAILED tests/test_fix_706_vorgaengerin.py::test_close_prev_closes_and_verifies[extra0]
+FAILED tests/test_fix_706_vorgaengerin.py::test_close_prev_closes_and_verifies[extra2]
+FAILED tests/test_fix_706_vorgaengerin.py::test_close_prev_closes_and_verifies[extra1]
+FAILED tests/test_fix_706_vorgaengerin.py::test_close_prev_works_without_own_pane_and_with_env_target
+FAILED tests/test_fix_706_vorgaengerin.py::test_close_prev_refuses[no_evidence-None-extra2-w70:p1-Beleg]
+FAILED tests/test_fix_706_vorgaengerin.py::test_close_prev_refuses[working-state-extra0-w70:p1-working]
+FAILED tests/test_fix_706_vorgaengerin.py::test_close_prev_refuses[blocked-state-extra1-w70:p1-blocked]
+FAILED tests/test_fix_706_vorgaengerin.py::test_close_prev_refuses[own_pane-state-extra3-pane-667-eigene]
+FAILED tests/test_fix_706_vorgaengerin.py::test_same_prompt_has_mandatory_first_step
+FAILED tests/test_fix_706_vorgaengerin.py::test_close_prev_refuses[no_target-None-extra4-None-Pane]
+FAILED tests/test_fix_706_vorgaengerin.py::test_source_host_from_config - Key...
+FAILED tests/test_fix_706_vorgaengerin.py::test_next_issue_prompt_has_mandatory_first_step
+FAILED tests/test_fix_706_vorgaengerin.py::test_remote_prompt_closes_over_ssh
+29 failed in 2.06s

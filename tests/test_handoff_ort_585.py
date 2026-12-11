@@ -17,6 +17,7 @@ absichtlich nie greift). Fake-herdr protokolliert jeden Aufruf samt `--machine`.
 
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -230,9 +231,13 @@ def test_handoff_starts_remote_and_marks(tmp_path):
     sent = shlex.split(remote[1][5])[-1]
     assert "queue add" in sent, sent
     assert "python3 .claude/hooks/workflow.py queue add 548 549 --autark" in sent, sent
-    assert str(proj) not in sent and os.path.realpath(proj) not in sent, sent
-    assert str(HOOKS_DIR) not in sent, sent
-    assert "handoff-cleanup" not in sent and PANE not in sent, sent
+    # #706: Pfade und Pane des Quell-Rechners nur im ssh-Schließbefehl (läuft dort)
+    m = re.search(r"`ssh -o [^`]+ handoff --close-prev [^`]+`", sent)
+    assert m and PANE in m.group(0), sent
+    rest = sent.replace(m.group(0), "").replace(f"Vorgängerin {PANE},", "")
+    assert str(proj) not in rest and os.path.realpath(proj) not in rest, sent
+    assert str(HOOKS_DIR) not in rest, sent
+    assert "handoff-cleanup" not in sent and PANE not in rest, sent
 
 
 @pytest.mark.parametrize("extra", [
@@ -252,7 +257,7 @@ def test_handoff_falls_back_local(tmp_path, extra):
     assert local[0][:2] == ["workspace", "create"], local
     run = [c for c in local if c[:2] == ["pane", "run"]][0]
     assert run[3].startswith("exec claude "), run
-    assert "handoff-cleanup" in prompt, prompt
+    assert f"handoff --close-prev {PANE}`" in prompt and "ssh " not in prompt, prompt
 
 
 # --- AC-4: kein Starter-Aufruf ----------------------------------------------

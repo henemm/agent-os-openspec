@@ -45,13 +45,15 @@ Claude-Pane.
 
 #694: Neuer Tab „#M Titel“ (`tab create ... --env OPENSPEC_HANDOFF_PREV_PANE=<eigen>
 --no-focus`, Rueckfall `pane split` mit demselben Env). Der SessionStart der
-Nachfolgerin startet `handoff-cleanup <prev>`: nach idle/done (Nachpruefung) und
-letzter Marke ⏳ schliesst er den Tab der Vorgaengerin bzw. nur sie und ihre
+Nachfolgerin startet `handoff-cleanup <prev>`: ruht die Vorgaengerin und ist die
+Uebergabe belegt (sonst: letzte Marke ⏳), schliesst er den Tab der Vorgaengerin bzw. nur sie und ihre
 Plan-Panes. Sperre `.claude/herdr_handoff_cleanup_<pane>.lock`, immer Exit 0.
+#706: Er beobachtet bis 12 h (`_hc_watch`), solange beide Sitzungen existieren; zusaetzlich
+schliesst die Nachfolgerin selbst: `workflow.py handoff --close-prev` (`close_predecessor`).
 
 #766: Startet `handoff --start` die Folgesitzung per `--machine` auf einem anderen
 Rechner, startet die Vorgaengerin `handoff-cleanup-self --machine <m> --successor <neu>`
-auf ihrem eigenen Rechner: nach idle/done, Marke ⏳ (bzw. ✅ mit Vermerk) und
+auf ihrem eigenen Rechner: unter denselben Bedingungen (#706) und nach
 bestaetigter Nachfolgerin (`--machine <m> pane get <neu>`) schliesst er den eigenen
 Arbeitsbereich (sonst Tab, sonst eigene Panes einzeln), nie fremde Panes.
 """
@@ -613,20 +615,22 @@ def plugin_version() -> str:
     return PP_VERSION_UNKNOWN
 
 
-def _pp_quick(binary: str, argv, timeout: float):
+def _pp_quick(binary: str, argv, timeout: float, with_err: bool = False):
     """Herdr-Aufruf mit hartem Zeitlimit (eigene Prozessgruppe, Kill der Gruppe).
 
     Rueckgabe (returncode, stdout) oder None bei Fehler/Zeitlimit; wirft nie.
+    `with_err` (#706): (returncode, stdout, stderr).
     """
     try:
         proc = subprocess.Popen([binary, *argv], stdin=subprocess.DEVNULL,
-                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE if with_err else subprocess.DEVNULL,
                                 text=True, close_fds=True, start_new_session=True)
     except Exception:
         return None
     try:
-        out, _ = proc.communicate(timeout=max(0.05, timeout))
-        return proc.returncode, out or ""
+        out, err = proc.communicate(timeout=max(0.05, timeout))
+        return (proc.returncode, out or "") + ((err or "",) if with_err else ())
     except Exception:
         try:
             os.killpg(proc.pid, 9)
@@ -1326,8 +1330,11 @@ def ensure_plugin_enabled(cwd) -> str:
 
 # --- Nachfolgerin raeumt den Tab der Vorgaengerin auf (#694) ----------------
 
-HC_WAIT_MS = 30 * 60 * 1000  # Warte-Frist auf idle/done
+HC_WAIT_MS = 30 * 60 * 1000  # Obergrenze EINES `agent wait` auf idle/done
+HC_TOTAL_MS = 12 * 60 * 60 * 1000  # Gesamtfrist der Beobachtung (#706)
+HC_RETRY_S = 10.0  # Pause zwischen zwei Beobachtungsrunden (#706)
 HC_GRACE_S = 5.0  # Nachpruefung (Footer-Gate kann den Turn wieder aufnehmen)
+HC_REST = ("idle", "done", "ended")  # ruht; "ended": Pane ohne Claude (#706)
 HC_MARKS = ("⏳", "✅", "❗", "‼")  # Endzustandsmarken; die letzte im Text gewinnt
 
 
@@ -1353,11 +1360,11 @@ def start_predecessor_cleanup() -> bool:
 
 
 def _hc_parse(argv) -> "tuple | None":
-    """`<prev> [--timeout-ms N] [--grace S]` ohne argparse (keine Ausgabe); None = ungueltig."""
+    """`<prev> [--timeout-ms N] [--grace S] [--retry S]` ohne Ausgabe; None = ungueltig."""
     args = [str(a) for a in argv]
     if not args or args[0].startswith("-") or not args[0].strip():
         return None
-    prev, timeout_ms, grace = args[0].strip(), HC_WAIT_MS, HC_GRACE_S
+    prev, timeout_ms, grace, retry = args[0].strip(), HC_TOTAL_MS, HC_GRACE_S, HC_RETRY_S
     rest = args[1:]
     while rest:
         if len(rest) < 2:
@@ -1368,12 +1375,14 @@ def _hc_parse(argv) -> "tuple | None":
                 timeout_ms = max(1, int(value))
             elif flag == "--grace":
                 grace = max(0.0, float(value))
+            elif flag == "--retry":
+                retry = max(0.0, float(value))
             else:
                 return None
         except ValueError:
             return None
         rest = rest[2:]
-    return prev, timeout_ms, grace
+    return prev, timeout_ms, grace, retry
 
 
 def _hc_lock(prev: str) -> Path:
@@ -1397,7 +1406,7 @@ def _hc_pid_alive(path: Path) -> bool:
 
 def _hc_take_lock(path: Path) -> bool:
     """Sperre per O_EXCL mit PID (Muster `_pp_take_lock`); gehalten, solange der Halter
-    lebt oder die Datei juenger als PP_LOCK_STALE_S ist (der Runner wartet bis 30 min)."""
+    lebt oder die Datei juenger als PP_LOCK_STALE_S ist (der Runner beobachtet bis 12 h)."""
     for _ in range(2):
         try:
             fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
@@ -1415,39 +1424,70 @@ def _hc_take_lock(path: Path) -> bool:
     return False
 
 
-def _hc_settled(binary: str, prev: str, timeout_ms: int, grace: float) -> bool:
-    """`agent wait` auf idle/done, nach `grace` Sekunden per `pane get` bestaetigt.
+def _hc_state(binary: str, pane: str) -> str:
+    """Zustand per `pane get` (#706), wirft nie: "gone", "unreadable", "ended" (Pane ohne
+    Claude), sonst der `agent_status` von herdr (idle, done, working, blocked, unknown)."""
+    res = _pp_quick(binary, ["pane", "get", pane], 5, with_err=True)
+    try:
+        if res[0] != 0:
+            return "gone" if "not_found" in res[1] + res[2] else "unreadable"
+        info = json.loads(res[1])["result"]["pane"]
+        status = str(info["agent_status"])
+        return status if info.get("agent") or status in ("working", "blocked") else "ended"
+    except Exception:
+        return "unreadable"
 
-    Zeigt die Nachpruefung wieder Arbeit (Footer-Gate nimmt den Turn auf), wird erneut
-    gewartet und geprueft, bis die Gesamtfrist `timeout_ms` ablaeuft (#706 Fehler 1).
-    Unlesbare Nachpruefung (Fehler, kein Status): Abbruch wie bisher, nichts geschlossen.
-    """
+
+def _hc_wait(binary: str, prev: str, left_ms: int, grace: float) -> bool:
+    """Ein `agent wait` auf idle/done (hoechstens HC_WAIT_MS); bei Erfolg `grace` Sekunden
+    Abstand zur Nachpruefung. False = Frist, blocked, kein Claude oder Fehler (#706)."""
+    wait_ms = min(left_ms, HC_WAIT_MS)
+    res = _pp_quick(binary, ["agent", "wait", prev, "--until", "idle", "--until", "done",
+                             "--timeout", str(wait_ms)], wait_ms / 1000.0 + 5)
+    ok = res is not None and res[0] == 0
+    time.sleep(grace if ok else 0)
+    return ok
+
+
+def _hc_me_gone(binary: str, me: "str | None", states=("gone",)) -> bool:
+    """Existiert die Nachfolgerin `me` nicht mehr (#756)? Dann Log-Zeile und True."""
+    if not me or _hc_state(binary, me) not in states:
+        return False
+    _pp_log(f"handoff-cleanup: Nachfolgerin {me} existiert nicht mehr, nichts geschlossen")
+    return True
+
+
+def _hc_watch(binary: str, prev: str, me: "str | None", timeout_ms: int, grace: float,
+              retry: float) -> bool:
+    """Vorgaengerin beobachten, bis sie ruht und uebergeben hat (#706); True = schliessen.
+
+    Nach einem Fehlversuch naechste Runde in `retry` Sekunden. False erst, wenn sie oder die
+    Nachfolgerin `me` (None beim Fernstart) weg ist oder die Frist ablaeuft. Schliessen nur
+    nach erfolgreichem `agent wait` mit Nachpruefung; bei beendetem Claude (dort scheitert
+    `agent wait` immer) nach zwei Runden "ended". Log nur beim Wechsel des Grundes."""
     deadline = time.monotonic() + timeout_ms / 1000.0
-    status, again, left_ms = None, False, timeout_ms
-    while True:
-        if again:  # erste Runde mit der vollen Frist
-            left_ms = int((deadline - time.monotonic()) * 1000)
-        if left_ms <= 0:
-            _pp_log(f"handoff-cleanup: {prev} Nachpruefung {status!r} bis zur Frist, "
-                    "nichts geschlossen")
+    left_ms, seen, state = timeout_ms, "noch nicht geprüft", ""
+    while left_ms > 0:
+        settled, was_ended = _hc_wait(binary, prev, left_ms, grace), state == "ended"
+        state = _hc_state(binary, prev)
+        if state == "gone":
+            _pp_log(f"handoff-cleanup: {prev} existiert nicht mehr, nichts geschlossen")
             return False
-        res = _pp_quick(binary, ["agent", "wait", prev, "--until", "idle", "--until", "done",
-                                 "--timeout", str(left_ms)], left_ms / 1000.0 + 5)
-        if res is None or res[0] != 0:
-            _pp_log(f"handoff-cleanup: {prev} nicht idle/done (Frist, blocked oder Fehler)")
+        why = f"Zustand {state!r}"
+        if state in HC_REST and (settled or (was_ended and state == "ended")):
+            why = _hc_open_reason(binary, prev)
+            if not why:  # #756: unmittelbar vor dem Schliessen zaehlt auch unlesbar als weg
+                return not _hc_me_gone(binary, me, ("gone", "unreadable"))
+        if _hc_me_gone(binary, me):
             return False
-        if grace > 0:
-            time.sleep(grace)
-        status = _hc_pane_info(binary, prev).get("agent_status")
-        if status in ("idle", "done"):
-            return True
-        if not isinstance(status, str) or not status:
-            _pp_log(f"handoff-cleanup: {prev} Nachpruefung {status!r}, nichts geschlossen")
-            return False
-        if not again:  # nur einmal loggen
-            _pp_log(f"handoff-cleanup: {prev} Nachpruefung {status!r}, pruefe erneut")
-            again = True
-        time.sleep(max(0.0, min(0.5, deadline - time.monotonic())))  # nicht heiss drehen
+        if why != seen:
+            _pp_log(f"handoff-cleanup: {prev} {why}, beobachte weiter")
+            seen = why
+        pause = min(0.5, retry) if state == "working" else retry
+        time.sleep(max(0.0, min(max(0.05, pause), deadline - time.monotonic())))
+        left_ms = int((deadline - time.monotonic()) * 1000)
+    _pp_log(f"handoff-cleanup: {prev} Frist um, zuletzt {seen}, nichts geschlossen")
+    return False
 
 
 def _hc_pane_info(binary: str, prev: str) -> dict:
@@ -1467,28 +1507,30 @@ def last_end_mark(text) -> "str | None":
     return mark if pos >= 0 else None
 
 
-def _hc_handed_over(binary: str, prev: str) -> bool:
-    """True, wenn der Bildschirm der Vorgaengerin zuletzt ⏳ zeigt oder (#716) ✅ und ein
-    Uebergabe-Vermerk ihre Pane belegt (`_hc_marker_for`). Nie bei ❗ oder ‼."""
+def _hc_open_reason(binary: str, prev: str) -> str:
+    """Leer, wenn die Uebergabe feststeht, sonst der Grund (#706): mit Beleg
+    (`_hc_marker_for`) bei jeder letzten Marke, ohne Beleg nur bei ⏳."""
+    if _hc_marker_for(prev):
+        return ""
     res = _pp_quick(binary, ["pane", "read", prev, "--source", "recent-unwrapped"], 5)
     if res is None or res[0] != 0:
-        _pp_log(f"handoff-cleanup: {prev} nicht lesbar, nichts geschlossen")
-        return False
+        return "Bildschirm nicht lesbar"
     mark = last_end_mark(res[1])
-    if mark == "⏳" or (mark == "✅" and _hc_marker_for(prev)):
-        return True
-    _pp_log(f"handoff-cleanup: {prev} letzte Marke {mark!r}, nichts geschlossen")
-    return False
+    return "" if mark == "⏳" else f"letzte Marke {mark!r} ohne Beleg"
 
 
 def _hc_marker_for(prev: str) -> bool:
-    """Belegt ein Uebergabe-Vermerk die Pane `prev`? (#716) Workflow-States
-    (`handoff_same.pane`, `handed_over_panes`) und Auftraege (`handoff.pane`). Wirft nie."""
+    """Belegt ein Uebergabe-Vermerk die Pane `prev`? (#716) Startumgebung der Nachfolgerin
+    (#706, setzt nur eine Uebergabe), Workflow-States, auch archivierte (`handoff_same.pane`,
+    `handed_over_panes`), und Auftraege (`handoff.pane`). Wirft nie."""
+    if prev and os.environ.get(HANDOFF_ENV, "").strip() == prev:
+        return True
     try:
         _hooks_on_path()
         import hook_utils
         claude = Path(hook_utils.find_project_root()) / ".claude"
-        for path in sorted((claude / "workflows").glob("*.json")):
+        flows = claude / "workflows"
+        for path in sorted(flows.glob("*.json")) + sorted(flows.glob("_archive/*.json")):
             data = None if path.is_symlink() else _read_json_object(path)
             note = (data or {}).get("handoff_same")
             panes = (data or {}).get("handed_over_panes")
@@ -1505,7 +1547,7 @@ def _hc_marker_for(prev: str) -> bool:
     return False
 
 
-def _hc_close(binary: str, prev: str, me: str) -> None:
+def _hc_close(binary: str, prev: str, me: "str | None") -> None:
     """Arbeitsbereich der Vorgaengerin per `pane get` (#743). Fremder Arbeitsbereich nur mit
     Vorgaengerin + ihren Plan-Panes: `workspace close`; gleicher Arbeitsbereich: ganzen Tab
     schliessen, wenn er nur diese enthaelt (#694). Sonst nur diese einzeln. Nie das eigene
@@ -1578,14 +1620,14 @@ def _hc_drop_auftrag(ws: str) -> None:
 
 
 def run_handoff_cleanup(argv) -> int:
-    """CLI `handoff-cleanup <prev> [--timeout-ms N] [--grace S]` (#694); immer 0, stumm."""
+    """CLI `handoff-cleanup`, Argumente siehe `_hc_parse` (#694, #706); immer 0, stumm."""
     lock = None
     try:
         parsed = _hc_parse(argv)
         if parsed is None:
             _pp_log("handoff-cleanup: ABBRUCH: ungueltige Argumente")
             return 0
-        prev, timeout_ms, grace = parsed
+        prev, timeout_ms, grace, retry = parsed
         me, binary = _pane(), _binary()
         if me is None or binary is None or prev == me:
             _pp_log("handoff-cleanup: ABBRUCH: kein Herdr oder Vorgaengerin = eigenes Pane")
@@ -1595,12 +1637,7 @@ def run_handoff_cleanup(argv) -> int:
             _pp_log(f"handoff-cleanup: {prev} läuft bereits")
             return 0
         lock = path
-        if _hc_settled(binary, prev, timeout_ms, grace) and _hc_handed_over(binary, prev):
-            # #756: nur schliessen, wenn die Nachfolgerin (dieses Pane) noch existiert.
-            if not _hc_pane_info(binary, me):
-                _pp_log(f"handoff-cleanup: Nachfolgerin {me} existiert nicht mehr, "
-                        "nichts geschlossen")
-                return 0
+        if _hc_watch(binary, prev, me, timeout_ms, grace, retry):
             _hc_close(binary, prev, me)
     except BaseException as exc:
         _pp_log(f"handoff-cleanup: ABBRUCH: Fehler {type(exc).__name__}")
@@ -1611,6 +1648,40 @@ def run_handoff_cleanup(argv) -> int:
             except Exception:
                 pass
     return 0
+
+
+def close_predecessor(prev: str, timeout_ms: int, grace: float,
+                      retry: float) -> "tuple[bool, str]":
+    """`workflow.py handoff --close-prev` (#706): (weg?, Grund) im Vordergrund, wirft nie.
+
+    Laeuft auch ohne eigenes Pane (Aufruf per ssh). Die Sperre des Hintergrund-Laeufers
+    bleibt unbeachtet: er haelt sie stundenlang, doppeltes Schliessen ist harmlos."""
+    try:
+        binary, me = _binary(), os.environ.get("HERDR_PANE_ID", "").strip() or None
+        if binary is None:
+            return False, "kein herdr auf diesem Rechner (HERDR_BIN_PATH)"
+        if prev == me:
+            return False, f"{prev} ist die eigene Pane"
+        deadline = time.monotonic() + timeout_ms / 1000.0
+        state = _hc_state(binary, prev)
+        # schon weg zaehlt ohne Beleg: das Aufraeumen loescht den Auftrag mit dem Vermerk
+        if state != "gone" and not _hc_marker_for(prev):
+            return False, f"kein Beleg, dass {prev} übergeben hat"
+        while state != "gone":
+            if state in HC_REST:
+                time.sleep(grace)
+                if _hc_state(binary, prev) in HC_REST:
+                    _hc_close(binary, prev, me)
+                    if _hc_state(binary, prev) == "gone":
+                        break
+            left = deadline - time.monotonic()
+            if left <= 0:
+                return False, f"{prev} nicht geschlossen, Frist um, Zustand {state}"
+            time.sleep(min(max(0.05, retry), left))
+            state = _hc_state(binary, prev)
+        return True, f"{prev} ist weg"
+    except Exception as exc:
+        return False, f"Fehler {type(exc).__name__}"
 
 
 # --- Vorgaengerin raeumt sich nach einem Fernstart selbst auf (#766) ----------
@@ -1640,24 +1711,25 @@ def start_self_cleanup(machine, successor) -> bool:
 
 
 def _hcs_parse(argv) -> "tuple | None":
-    """`--machine M --successor P [--timeout-ms N] [--grace S]` ohne argparse; None = ungueltig."""
+    """`--machine M --successor P [--timeout-ms N] [--grace S] [--retry S]`; None = ungueltig."""
     args = [str(a) for a in argv]
     if len(args) % 2:
         return None
     opts = dict(zip(args[0::2], args[1::2]))
     if len(opts) != len(args) // 2 or not set(opts) <= {"--machine", "--successor",
-                                                          "--timeout-ms", "--grace"}:
+                                                          "--timeout-ms", "--grace", "--retry"}:
         return None
     machine, successor = opts.get("--machine"), opts.get("--successor")
     if (machine is None or successor is None or not re.fullmatch(MODEL_NAME_RE, machine)
             or not re.fullmatch(HCS_PANE_RE, successor)):
         return None
     try:
-        timeout_ms = max(1, int(opts.get("--timeout-ms", HC_WAIT_MS)))
+        timeout_ms = max(1, int(opts.get("--timeout-ms", HC_TOTAL_MS)))
         grace = max(0.0, float(opts.get("--grace", HC_GRACE_S)))
+        retry = max(0.0, float(opts.get("--retry", HC_RETRY_S)))
     except ValueError:
         return None
-    return machine, successor, timeout_ms, grace
+    return machine, successor, timeout_ms, grace, retry
 
 
 def _hcs_confirmed(binary: str, machine: str, successor: str) -> bool:
@@ -1730,14 +1802,14 @@ def _hcs_drop_own_auftrag(ws: str) -> None:
 
 def run_handoff_self_cleanup(argv) -> int:
     """CLI `handoff-cleanup-self --machine <m> --successor <neu> [--timeout-ms N]
-    [--grace S]` (#766); immer 0, stumm, Log `.claude/herdr_plan_pane.log`."""
+    [--grace S] [--retry S]` (#766, #706); immer 0, stumm, Log `.claude/herdr_plan_pane.log`."""
     lock = None
     try:
         parsed = _hcs_parse(argv)
         if parsed is None:
             _pp_log(f"{HCS}: ABBRUCH: ungueltige Argumente")
             return 0
-        machine, successor, timeout_ms, grace = parsed
+        machine, successor, timeout_ms, grace, retry = parsed
         me, binary = _pane(), _binary()
         if me is None or binary is None or successor == me:
             _pp_log(f"{HCS}: ABBRUCH: kein Herdr oder Nachfolgerin = eigenes Pane")
@@ -1747,7 +1819,7 @@ def run_handoff_self_cleanup(argv) -> int:
             _pp_log(f"{HCS}: {me} läuft bereits")
             return 0
         lock = path
-        if (_hc_settled(binary, me, timeout_ms, grace) and _hc_handed_over(binary, me)
+        if (_hc_watch(binary, me, None, timeout_ms, grace, retry)
                 and _hcs_confirmed(binary, machine, successor)):
             _hcs_close(binary, me)
     except BaseException as exc:

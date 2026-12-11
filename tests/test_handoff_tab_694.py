@@ -456,8 +456,12 @@ def test_cleanup_closes_only_own_panes_in_shared_tab(tmp_path):
 
 # --- AC-9 -------------------------------------------------------------------
 
+# #706: ohne Schließgrund beobachtet der Runner bis zur Frist weiter; hier verkürzt.
+SHORT = ("--timeout-ms", "900", "--retry", "0.05")
+
+
 def test_cleanup_marker_matrix_last_wins(tmp_path):
-    """AC-9: Schließen nur, wenn die zuletzt vorkommende Endzustandsmarke ⏳ ist."""
+    """AC-9: Schließen ohne Beleg nur, wenn die zuletzt vorkommende Endzustandsmarke ⏳ ist."""
     cases = {
         "you": (dict(FAKE_SCREEN=f"x\n{YOU}\n"), False),
         "done": (dict(FAKE_SCREEN=f"x\n{DONE}\n"), False),
@@ -472,7 +476,7 @@ def test_cleanup_marker_matrix_last_wins(tmp_path):
     for name, (extra, closes) in cases.items():
         proj = _project(tmp_path / name)
         herdr = _fake(tmp_path / name)
-        res = _runner(proj, _runner_env(proj, herdr, **extra))
+        res = _runner(proj, _runner_env(proj, herdr, **extra), *(() if closes else SHORT))
         _assert_silent_ok(res, name)
         calls = _calls(proj)
         assert _of(calls, "pane read"), (name, "Runner hat den Bildschirm nicht gelesen", calls)
@@ -487,11 +491,12 @@ def test_cleanup_marker_matrix_last_wins(tmp_path):
 def test_cleanup_no_close_when_not_idle_or_timeout_or_resumed(tmp_path):
     """AC-10: blocked, Frist abgelaufen (verkürzt) oder nach Nachprüfung working -> nichts.
     Seit #743 (AC-17) prüft der Runner bei working/blocked wiederholt nach, bis die
-    (hier verkürzte) Gesamtfrist abläuft; geschlossen wird weiterhin nichts."""
-    recheck = ("--timeout-ms", "600")
+    (hier verkürzte) Gesamtfrist abläuft; geschlossen wird weiterhin nichts.
+    #706: auch ein gescheitertes `agent wait` (blocked_wait) beendet die Beobachtung nicht."""
+    recheck = SHORT
     cases = {
         "timeout": (dict(FAKE_WAIT_EXIT="1"), ("--timeout-ms", "200")),
-        "blocked_wait": (dict(FAKE_WAIT_EXIT="1", FAKE_PREV_STATUS="blocked"), ()),
+        "blocked_wait": (dict(FAKE_WAIT_EXIT="1", FAKE_PREV_STATUS="blocked"), recheck),
         "blocked_get": (dict(FAKE_PREV_STATUS="blocked"), recheck),
         "resumed": (dict(FAKE_PREV_STATUS="working"), recheck),
         "unknown": (dict(FAKE_PREV_STATUS="unknown"), recheck),
@@ -512,13 +517,19 @@ def test_cleanup_no_close_when_not_idle_or_timeout_or_resumed(tmp_path):
             assert _of(calls, "pane get"), (name, "Nachprüfung fehlt", calls)
         assert _closes(proj) == [], (name, calls)
 
-    # Default-Frist 30 Minuten
+    # Ein einzelnes `agent wait` wartet höchstens 30 Minuten; der Runner selbst beobachtet
+    # seit #706 bis 12 Stunden weiter, deshalb hier nach dem ersten Aufruf beendet.
     proj = _project(tmp_path / "default")
     herdr = _fake(tmp_path / "default")
-    res = _runner(proj, _runner_env(proj, herdr, FAKE_WAIT_EXIT="1"))
-    _assert_silent_ok(res, "default")
-    waits = _of(_calls(proj), "agent wait")
+    with subprocess.Popen(
+            [sys.executable, str(_hooks(proj) / "herdr_bridge.py"), "handoff-cleanup", PREV],
+            env=_runner_env(proj, herdr, FAKE_WAIT_EXIT="1"), cwd=str(proj)) as run:
+        try:
+            waits = _wait_for(proj, "agent wait")
+        finally:
+            run.kill()
     assert waits and _opt(waits[0], "--timeout") == "1800000", _calls(proj)
+    assert _closes(proj) == [], _calls(proj)
 
 
 # --- AC-11 ------------------------------------------------------------------
@@ -560,9 +571,9 @@ def test_cleanup_fail_open_silent(tmp_path):
 
     cases = {
         "nobin": (dict(HERDR_BIN_PATH="/nonexistent/herdr-694"), (), False),
-        "wait_exit": (dict(FAKE_WAIT_EXIT="2"), (), True),
-        "get_exit": (dict(FAKE_GET_EXIT="1"), (), True),
-        "get_garbage": (dict(FAKE_GET_OUT="kein json"), (), True),
+        "wait_exit": (dict(FAKE_WAIT_EXIT="2"), SHORT, True),
+        "get_exit": (dict(FAKE_GET_EXIT="1"), SHORT, True),
+        "get_garbage": (dict(FAKE_GET_OUT="kein json"), SHORT, True),
         "list_garbage": (dict(FAKE_PANES="müll"), (), True),
         "list_exit": (dict(FAKE_LIST_EXIT="1"), (), True),
         "hang": (dict(FAKE_WAIT_SLEEP="8"), ("--timeout-ms", "300"), True),

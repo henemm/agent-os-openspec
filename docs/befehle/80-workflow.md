@@ -59,14 +59,14 @@ Sitzung starten). `--mark` meldet `MARKED=yes|no`; scheitert der Vermerk, folgt
 Exit 0; nur ungültige Argumente (etwa `--mark` mit anderem Weg) enden mit Usage und Exit 1.
 Im Weg herdr startet `--start` die neue Sitzung als eigenen Eintrag in der Seitenleiste
 (eigener Arbeitsbereich „#M Titel“, #743); geht das nicht, Rückfall Tab (#694), dann Split.
-Nach sauberer Übergabe (⏳) schließt die neue Sitzung den Arbeitsbereich der Vorgängerin,
+Nach der Übergabe schließt die neue Sitzung den Arbeitsbereich der Vorgängerin,
 wenn dort nur diese und ihre Plan-Fenster laufen, sonst nur diese einzeln; ihre
 Auftragsdatei mit Übergabe-Vermerk wird dabei entfernt.
 Mit `autonomy.handoff_ort` (#585) kann `--start` die Folgesitzung auf dem iMac statt lokal starten
 (`herdr --machine iMac`, Rückfall lokal); Einzelheiten in `docs/modell-je-sitzung.md`.
 Gelingt der Fernstart, räumt die Vorgängerin selbst auf (#766): Nach `STARTED=yes` folgt
 `CLEANUP=self|no`; der abgelöste Runner `herdr_bridge.py handoff-cleanup-self` schließt nach
-⏳ und bestätigter Nachfolgerin nur den eigenen Arbeitsbereich (sonst Tab, sonst Pane).
+belegter Übergabe (#706) und bestätigter Nachfolgerin nur den eigenen Arbeitsbereich (sonst Tab, sonst Pane).
 
 `handoff --same [--start]` (#696) übergibt den laufenden Workflow an eine frische Sitzung im
 selben Worktree (Arbeitsordner `git rev-parse --show-toplevel`), wenn `workflow.py context` am
@@ -81,9 +81,11 @@ ihr Tab geschlossen wird. `--same` mit `--mark` endet mit Usage und Exit 1.
 Seit #739: Der Vermerk trägt die Pane der Absenderin; `already` gilt nur aus derselben Pane
 (Vermerk ohne Pane wie bisher), ohne herdr-Abfrage (#706). `STARTED=yes` erst, wenn die neue
 Pane nach dem Start per `pane get` auffindbar ist, sonst `STARTED=no` mit `REASON=` (#719); bei
-`yes` folgt `FOOTER=⏳ …` als Endzeile. Beide Startaufträge nennen das Schließen der Vorgängerin
-mit Rückfall `herdr_bridge.py handoff-cleanup <pane>`; das Aufräumen schließt auch bei ✅, wenn
-ein Übergabe-Vermerk ihre Pane belegt, nie bei ❗/‼️ (#716). Der Hook-Pfad im Startauftrag
+`yes` folgt `FOOTER=⏳ …` als Endzeile. Schritt 1 jedes Startauftrags ist das Schließen der
+Vorgängerin mit `workflow.py handoff --close-prev <pane>` (#706): wartet bis 90 s, schließt sie,
+sobald sie ruht, und meldet `CLOSED=yes` erst, wenn ihre Pane weg ist, sonst `CLOSED=no` mit
+`REASON=`. Das automatische Aufräumen läuft daneben bis zu 12 Stunden weiter; ist die Übergabe
+belegt, zählt nur, dass sie ruht, auch bei ❗. `working` und `blocked` bleiben geschützt. Der Hook-Pfad im Startauftrag
 `--same` ist relativ zur Worktree-Wurzel (#701).
 
 Seit #815: Steht die eigene Pane bereits in `handed_over_panes`, gibt `handoff --same --start`

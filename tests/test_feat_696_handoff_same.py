@@ -518,7 +518,8 @@ def test_prompt_contains_all_building_blocks(tmp_path):
     assert HANDOFF_NOTE_696 in prompt, prompt
     assert "Autarker Auftrag" in prompt and "PO-Punkten" in prompt, prompt
     assert "AskUserQuestion" in prompt, prompt
-    stand = [l for l in prompt.splitlines() if "ersten Meldung" in l]
+    # #706: auch der Schließ-Schritt nennt die erste Meldung, deshalb am Satzanfang suchen
+    stand = [l for l in prompt.splitlines() if l.startswith("Nenne in deiner ersten Meldung")]
     assert len(stand) == 1, prompt
     assert "einem Satz" in stand[0] and "Stand" in stand[0], stand
     assert "00-intake" not in prompt, prompt
