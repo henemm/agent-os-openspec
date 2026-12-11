@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.37] - 2026-12-11
+
+### Fixed — Vorgängerin wird nach der Übergabe zuverlässig geschlossen (#706)
+
+- Schritt 1 jedes Startauftrags (`handoff --same`, nächstes Issue, anderer Rechner, `model-switch --start`) ist jetzt Pflicht: Vorgängerin mit genauem Befehl schließen und prüfen, dass sie weg ist. Bisher stand das nur als Rückfall im Text.
+- Neuer Befehl `workflow.py handoff --close-prev [<pane>]`: wartet bis 90 s, schließt die ruhende Vorgängerin und meldet `CLOSED=yes` erst nach Gegenprüfung, sonst `CLOSED=no` mit `REASON=`. Auf einem anderen Rechner läuft er per `ssh` (`autonomy.handoff_ort.quelle`, Standard: Rechnername).
+- `handoff-cleanup` und `handoff-cleanup-self` geben nicht mehr auf: bei letzter Marke ❗, `blocked`, `working` oder nicht lesbarem Zustand beobachten sie bis zu 12 Stunden weiter. Ist die Übergabe belegt (auch im archivierten Workflow), wird die ruhende Vorgängerin bei jeder Endmarke geschlossen. `working` und `blocked` werden nie geschlossen.
+- Tests: `tests/test_fix_706_vorgaengerin.py` mit den Protokollfällen vom 11.12.2026.
+
 ## [4.48.36] - 2026-12-11
 
 ### Added — Basiszweig je Workflow (#875)

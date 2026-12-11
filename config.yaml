@@ -475,6 +475,7 @@ autonomy:
     starter: /home/hem/henemm-infra/scripts/sitzung-starten.sh
     projekt: agent-os-openspec
     maschine: iMac
+    quelle: henemm  # ssh-Name des Servers auf dem iMac (#706)
 
 # Abdeckungspruefung des Adversary-Nachweises (Issue #259)
 # Commit-Gate und Phase 8 verlangen, dass das Dialog-Protokoll jede Code-Datei

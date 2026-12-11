@@ -1,0 +1,115 @@
+FFFFFFF...FFFFFF                                                         [100%]
+=================================== FAILURES ===================================
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 Nachpruefung None, nichts geschlossen
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:182: AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 Nachpruefung None, nichts geschlossen
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 letzte Marke '❗', nichts geschlossen
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:153: AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 letzte Marke '❗', nichts geschlossen
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 letzte Marke '❗', nichts geschlossen
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:160: AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 letzte Marke '❗', nichts geschlossen
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 letzte Marke '❗', nichts geschlossen
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:153: AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 letzte Marke '❗', nichts geschlossen
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 nicht idle/done (Frist, blocked oder Fehler)
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:182: AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 nicht idle/done (Frist, blocked oder Fehler)
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 letzte Marke '❗', nichts geschlossen
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:153: AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 letzte Marke '❗', nichts geschlossen
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 letzte Marke '❗', nichts geschlossen
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:153: AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 letzte Marke '❗', nichts geschlossen
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: assert ('existiert nicht mehr' in '2026-12-11T16:59:55 handoff-cleanup: w70:p1 nicht idle/done (Frist, blocked oder Fehler)\n')
+     +  where '2026-12-11T16:59:55 handoff-cleanup: w70:p1 nicht idle/done (Frist, blocked oder Fehler)\n' = _log(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10005/popen-gw2/test_watch_ends_when_a_side_is0/prev_gone/proj'))
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:204: AssertionError: assert ('existiert nicht mehr' in '2026-12-11T16:59:55 handoff-cleanup: w70:p1 nicht idle/done (Frist, blocked oder Fehler)\n')
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: assert ('existiert nicht mehr' in '2026-12-11T16:59:55 handoff-cleanup: w70:p1 letzte Marke None, nichts geschlossen\n')
+     +  where '2026-12-11T16:59:55 handoff-cleanup: w70:p1 letzte Marke None, nichts geschlossen\n' = _log(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10005/popen-gw1/test_watch_ends_when_a_side_is0/me_gone/proj'))
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:204: AssertionError: assert ('existiert nicht mehr' in '2026-12-11T16:59:55 handoff-cleanup: w70:p1 letzte Marke None, nichts geschlossen\n')
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:55 handoff-cleanup: pane-667 letzte Marke '❗', nichts geschlossen
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:219: AssertionError: 2026-12-11T16:59:55 handoff-cleanup: pane-667 letzte Marke '❗', nichts geschlossen
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:56 handoff-cleanup: pane-667 nicht idle/done (Frist, blocked oder Fehler)
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:219: AssertionError: 2026-12-11T16:59:56 handoff-cleanup: pane-667 nicht idle/done (Frist, blocked oder Fehler)
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 Nachpruefung 'working', pruefe erneut
+      2026-12-11T16:59:56 handoff-cleanup: w70:p1 letzte Marke '❗', nichts geschlossen
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:182: AssertionError: 2026-12-11T16:59:54 handoff-cleanup: w70:p1 Nachpruefung 'working', pruefe erneut
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/d3845cb7-a3eb-4605-9bb7-563fad32b15a/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-11T16:59:56 handoff-cleanup: w70:p1 Nachpruefung 'unknown', pruefe erneut
+      2026-12-11T17:00:04 handoff-cleanup: w70:p1 Nachpruefung 'unknown' bis zur Frist, nichts geschlossen
+      
+    assert [] == [['workspace'...lose', 'w70']]
+      
+      Right contains one more item: ['workspace', 'close', 'w70']
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-706-handoff-schliessen/tests/test_tmp706.py:182: AssertionError: 2026-12-11T16:59:56 handoff-cleanup: w70:p1 Nachpruefung 'unknown', pruefe erneut
+=========================== short test summary info ============================
+FAILED tests/test_tmp706.py::test_cleanup_survives_protocol_cases[unreadable-extra1]
+FAILED tests/test_tmp706.py::test_alarm_mark_with_evidence_closes[auftrag] - ...
+FAILED tests/test_tmp706.py::test_alarm_mark_without_evidence_keeps_watching
+FAILED tests/test_tmp706.py::test_alarm_mark_with_evidence_closes[state] - As...
+FAILED tests/test_tmp706.py::test_cleanup_survives_protocol_cases[wait_failed-extra0]
+FAILED tests/test_tmp706.py::test_alarm_mark_with_evidence_closes[env] - Asse...
+FAILED tests/test_tmp706.py::test_alarm_mark_with_evidence_closes[archive] - ...
+FAILED tests/test_tmp706.py::test_watch_ends_when_a_side_is_gone[prev_gone-extra0-w70:p1]
+FAILED tests/test_tmp706.py::test_watch_ends_when_a_side_is_gone[me_gone-extra1-Nachfolgerin]
+FAILED tests/test_tmp706.py::test_self_cleanup_is_as_persistent[extra0] - Ass...
+FAILED tests/test_tmp706.py::test_self_cleanup_is_as_persistent[extra1] - Ass...
+FAILED tests/test_tmp706.py::test_cleanup_survives_protocol_cases[working-extra2]
+FAILED tests/test_tmp706.py::test_cleanup_survives_protocol_cases[agent_ended-extra3]
+13 failed, 3 passed in 12.74s

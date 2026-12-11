@@ -540,14 +540,16 @@ def test_auftrag_file_removed_only_with_handoff_marker(tmp_path):
 
 def test_cleanup_preconditions_unchanged(tmp_path):
     """AC-11: Vorbedingungen verletzt -> auch im fremden Arbeitsbereich nichts schließen,
-    keine Auftragsdatei löschen."""
+    keine Auftragsdatei löschen. #706: Marken ohne Beleg beenden die Beobachtung nicht,
+    deshalb auch dort eine kurze Frist."""
+    short = ("--timeout-ms", "900", "--retry", "0.05")
     cases = {
         "timeout": (dict(FAKE_WAIT_EXIT="1"), ("--timeout-ms", "300")),
         "still_working": (dict(FAKE_PREV_STATUS="working"), ("--timeout-ms", "600")),
         "blocked": (dict(FAKE_PREV_STATUS="blocked"), ("--timeout-ms", "600")),
-        "marker_you": (dict(FAKE_SCREEN=f"x\n{YOU}\n"), ()),
-        "marker_done": (dict(FAKE_SCREEN=f"x\n{DONE}\n"), ()),
-        "marker_alert": (dict(FAKE_SCREEN=f"{WAIT}\n{ALERT}\n"), ()),
+        "marker_you": (dict(FAKE_SCREEN=f"x\n{YOU}\n"), short),
+        "marker_done": (dict(FAKE_SCREEN=f"x\n{DONE}\n"), short),
+        "marker_alert": (dict(FAKE_SCREEN=f"{WAIT}\n{ALERT}\n"), short),
     }
     for name, (extra, args) in cases.items():
         proj = _project(tmp_path / name)

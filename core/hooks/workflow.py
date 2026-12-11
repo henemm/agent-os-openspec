@@ -7210,8 +7210,27 @@ def cmd_queue(args: list[str]) -> None:
 
 
 HANDOFF_USAGE = ("Usage: workflow.py handoff [--start] [--mark cloud|herdr] | "
-                 "handoff --same [--start]")
+                 "handoff --same [--start] | "
+                 "handoff --close-prev [<pane>] [--timeout-ms N] [--grace S] [--retry S]")
 HANDOFF_MARK_MODES = ("cloud", "herdr")
+
+
+def _cmd_handoff_close_prev(rest: list[str]) -> None:
+    """`handoff --close-prev [<pane>]` (#706): Vorgaengerin (Standard: aus der Startumgebung)
+    schliessen und nachpruefen. `CLOSED=yes`, wenn ihre Pane weg ist, sonst `CLOSED=no` +
+    `REASON=` mit Exit 1. Standardfrist 90 s: unter dem Zeitlimit des Bash-Werkzeugs."""
+    import herdr_bridge
+    given = int(bool(rest) and not rest[0].startswith("-"))
+    pane = (rest[0] if given else os.environ.get(herdr_bridge.HANDOFF_ENV, "")).strip()
+    parsed = herdr_bridge._hc_parse([pane or "?", "--timeout-ms", "90000", "--retry", "3",
+                                     *rest[given:]])
+    if parsed is None:
+        sys.exit(HANDOFF_USAGE)  # stderr, Exit 1
+    closed, reason = False, "keine gültige Pane der Vorgängerin angegeben"
+    if _re.fullmatch(herdr_bridge.HCS_PANE_RE, pane):
+        closed, reason = herdr_bridge.close_predecessor(*parsed)
+    print("CLOSED=yes" if closed else f"CLOSED=no\nREASON={' '.join(reason.split())}")
+    sys.exit(0 if closed else 1)
 
 
 def _handoff_parse(args: list[str]) -> "tuple[bool, str | None, bool]":
@@ -7297,13 +7316,35 @@ def _handoff_same_hooks() -> str:
     return str(Path(os.path.realpath(hooks)))
 
 
-def _handoff_close_line(hooks: str, pane: "str | None") -> str:
-    """Satz fuer beide Startauftraege (#719-2): die Nachfolgerin schliesst die Vorgaengerin;
-    Rueckfall `handoff-cleanup <pane>` (nie `herdr tab close`, Tabs mit mehreren Panes)."""
-    target = pane or "$OPENSPEC_HANDOFF_PREV_PANE"
-    return ("Diese Sitzung schließt die Vorgängerin selbst, sobald sie fertig ist; bleibt "
-            "sie offen, schließe sie mit "
-            f"`python3 {hooks}/herdr_bridge.py handoff-cleanup {target}` als Rückfall.")
+def _handoff_steps(steps: "list[str | None]") -> "list[str]":
+    """Nummerierte Schritte eines Startauftrags (#706); None faellt weg."""
+    return [f"{i}. {step}" for i, step in enumerate(filter(None, steps), 1)]
+
+
+def _handoff_close_line(hooks: str, pane: "str | None", ssh: "str | None" = None) -> str:
+    """Pflichtschritt 1 der Startauftraege (#706): Vorgaengerin schliessen und nachpruefen. Ohne
+    Pane gilt die Startumgebung (kein `$`: Sitzungsschutz). `ssh`: fertiger Befehl (Fernstart)."""
+    import shlex
+    cmd = ssh or shlex.join(["python3", f"{hooks}/workflow.py", "handoff", "--close-prev",
+                             *([pane] if pane else [])])
+    where = (" Dieser Befehl geht erst im eigenen Worktree (EnterWorktree zuerst), im "
+             "Haupt-Ordner sperrt ihn der Sitzungsschutz." if ssh else "")
+    return (f"Pflicht, sofort, vor allem anderen: Schließe die Vorgängerin{' ' + pane if pane else ''}, "
+            f"die diese Sitzung gestartet hat, und prüfe, dass sie weg ist: `{cmd}`.{where} "
+            "Erledigt ist der Schritt erst bei `CLOSED=yes`. Bei `CLOSED=no` (sie arbeitet noch "
+            "oder wartet auf eine Antwort) weiterarbeiten und den Befehl vor deiner ersten "
+            "Meldung und an jeder Phasengrenze erneut ausführen, bis `CLOSED=yes` kommt. "
+            "Nur diese Vorgängerin schließen, keinen anderen Bereich.")
+
+
+def _handoff_close_ssh(root: Path, pane: str, quelle: str) -> str:
+    """Schliess-Befehl vom Zielrechner aus (#706): per ssh, mit absoluten Pfaden und herdr-Env."""
+    import shlex
+    script = Path(os.path.abspath(__file__)).parent / "workflow.py"
+    inner = ["env", "HERDR_ENV=1", f"HERDR_BIN_PATH={os.environ.get('HERDR_BIN_PATH', '')}",
+             f"CLAUDE_PROJECT_DIR={os.path.abspath(root)}", "python3", str(script)]
+    return shlex.join(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", quelle,
+                       shlex.join([*inner, "handoff", "--close-prev", pane])])
 
 
 def _handoff_label(number: int) -> str:
@@ -7346,11 +7387,12 @@ def _handoff_cloud_core(number: int) -> str:
 
 def handoff_prompt(number: int, open_rest: "list[int]", auftrag: dict, hooks: str,
                    prev: "int | None" = None, route: "str | None" = None,
-                   pane: "str | None" = None) -> str:
+                   pane: "str | None" = None, close: "str | None" = None) -> str:
     """Startauftrag der frischen Sitzung (#667), ohne Gespraechswissen lesbar.
 
     Weg cloud: Kerninhalt (Ziel, Phase, naechster Schritt) im Auftrag selbst (#739);
-    Weg herdr: Satz zum Schliessen der Vorgaengerin mit Rueckfallbefehl (#719-2).
+    Weg herdr: Schritt 1 schliesst die Vorgaengerin (#706), absoluter Hook-Pfad wegen des
+    Sitzungsschutzes im Haupt-Ordner; `close`: fertiger Schritt 1 (Fernstart).
     """
     queue_add = _handoff_queue_add(open_rest, auftrag, hooks)
     report = ([f"Nenne in deiner ersten Meldung in einem Satz das Ergebnis von #{prev} "
@@ -7359,15 +7401,16 @@ def handoff_prompt(number: int, open_rest: "list[int]", auftrag: dict, hooks: st
     if route == "cloud":
         extra = ["", _handoff_cloud_core(number)]
     elif route == "herdr":
-        extra = ["", _handoff_close_line(hooks, pane)]
-    return "\n".join(report + [
-        f"Bitte Issue #{number} in diesem Repo bearbeiten: beginne mit dem Befehl 00-intake "
+        close = _handoff_close_line(str(Path(os.path.abspath(__file__)).parent), pane)
+    return "\n".join([
+        f"Bitte Issue #{number} in diesem Repo bearbeiten: erst die Schritte unten, dann der Befehl 00-intake "
         f"für #{number} (Kurzbefehl `00-intake` mit Argument `#{number}`; fehlt das Plugin, "
         "liegt der Befehlstext unter skills/00-intake/SKILL.md bzw. im Konsumenten-Projekt "
-        "der Redirect-Alias) und folge dem Workflow bis zur Auslieferung.",
+        "der Redirect-Alias); folge dem Workflow bis zur Auslieferung.",
         "",
-        f"Lege zuerst den Auftrag neu an: `{queue_add}`",
+        *_handoff_steps([close, f"Lege den Auftrag neu an: `{queue_add}`"]),
         "",
+        *report,
         HANDOFF_AUTARK_LINE,
         "",
         "Diese Sitzung startet bewusst mit frischem Kontext (#667).",
@@ -7443,32 +7486,27 @@ def handoff_same_prompt(name: str, number: "int | None", next_cmd: str,
 
     `auftrag` nur, wenn `.claude/auftrag.json` offene Issues hat; dann dieselbe
     `queue add`-Zeile wie `handoff_prompt` (alle offenen Issues) und die autark-Zeile.
-    Stand ueber `workflow.py resume <name>` (#739), Schliess-Satz mit Rueckfall (#719-2).
+    Stand ueber `workflow.py resume <name>` (#739); Schritt 1 schliesst die Vorgaengerin (#706).
     """
     cmd, _sep, arg = next_cmd.lstrip("/").partition(" ")
     issue = f" für Issue #{number}" if number else ""
     call = f"Kurzbefehl `{cmd}`" + (f" mit Argument `{arg}`" if arg else "")
-    lines = [f"Bitte den laufenden Workflow `{name}`{issue} in diesem Worktree fortsetzen.",
-             ""]
+    steps = [_handoff_close_line(hooks, pane)]
     if auftrag:
         queue_add = _handoff_queue_add(auftrag_open_issues(auftrag), auftrag, hooks)
-        lines += [f"Lege zuerst den Auftrag neu an: `{queue_add}`", ""]
-    lines += [
+        steps += [f"Lege den Auftrag neu an: `{queue_add}`"]
+    steps += [
         f"Hebe dann den Wartevermerk der Vorgängerin auf: `python3 {hooks}/workflow.py "
         "waiting --clear`",
-        "",
         f"Lies den Stand mit `python3 {hooks}/workflow.py resume {name}` (Status und "
         "Übergabe-Datei).",
-        "",
         f"Führe danach den nächsten Schritt `{next_cmd}` aus ({call}; fehlt das Plugin, "
         f"liegt der Befehlstext unter skills/{cmd}/SKILL.md bzw. im Konsumenten-Projekt "
         "der Redirect-Alias) und folge dem Workflow weiter.",
-        "",
-        "Diese Sitzung setzt den Workflow mit frischem Kontext fort (#696).",
-        "",
-        _handoff_close_line(hooks, pane),
-        "",
     ]
+    lines = [f"Bitte den laufenden Workflow `{name}`{issue} in diesem Worktree fortsetzen.",
+             "", *_handoff_steps(steps), "",
+             "Diese Sitzung setzt den Workflow mit frischem Kontext fort (#696).", ""]
     if auftrag:
         lines += [HANDOFF_AUTARK_LINE, ""]
     lines.append("Nenne in deiner ersten Meldung in einem Satz den Stand des Workflows "
@@ -7563,7 +7601,8 @@ def _handoff_ort_query(starter: str, projekt: str) -> "tuple[str, str] | None":
 
 
 def _handoff_ort_cfg() -> "dict | None":
-    """`autonomy.handoff_ort: {starter, projekt, maschine}` (#585); unvollstaendig -> None."""
+    """`autonomy.handoff_ort: {starter, projekt, maschine, quelle}` (#585); unvollstaendig ->
+    None. `quelle` (#706): ssh-Name dieses Rechners, Standard kurzer Rechnername."""
     try:
         cfg = trusted_config()
         section = cfg.get("autonomy") if isinstance(cfg, dict) else None
@@ -7574,8 +7613,12 @@ def _handoff_ort_cfg() -> "dict | None":
         machine = ort.get("maschine", "iMac")
         if not all(isinstance(v, str) and v.strip() for v in (starter, projekt, machine)):
             return None
+        import socket
+        names = (ort.get("quelle"), socket.gethostname().split(".")[0].lower(), "localhost")
         return {"starter": os.path.expanduser(starter.strip()), "projekt": projekt.strip(),
-                "maschine": machine.strip()}
+                "maschine": machine.strip(),
+                "quelle": next(n for n in names if isinstance(n, str) and _re.fullmatch(
+                    r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", n))}
     except Exception:
         return None
 
@@ -7608,7 +7651,9 @@ def _handoff_try_remote(root: Path, nxt: int, auftrag: dict,
             return False, ""
         own = _handoff_own_issue()
         rest = [n for n in auftrag_open_issues(auftrag) if n != own]
-        prompt = handoff_prompt(nxt, rest, auftrag, _handoff_remote_hooks(root), own)
+        pane = _handoff_own_pane()
+        close = pane and _handoff_close_line("", pane, _handoff_close_ssh(root, pane, cfg["quelle"]))
+        prompt = handoff_prompt(nxt, rest, auftrag, _handoff_remote_hooks(root), own, close=close)
         import herdr_bridge
         return herdr_bridge.start_session_remote(prompt, ort[1], _handoff_label(nxt),
                                                  cfg["maschine"],
@@ -7868,7 +7913,10 @@ def cmd_handoff(args: list[str]) -> None:
     macht `--start` zu `STARTED=already`. Exit immer 0 (fail-open), ausser
     ungueltigen Argumenten (Usage auf stderr, Exit 1, keine Schreibung).
     `--same` (#696) uebergibt stattdessen den laufenden Workflow, siehe `_cmd_handoff_same`.
+    `--close-prev` (#706) schliesst die Vorgaengerin, siehe `_cmd_handoff_close_prev`.
     """
+    if args[:1] == ["--close-prev"]:
+        return _cmd_handoff_close_prev(args[1:])
     start, mark, same = _handoff_parse(args)
     if same:
         _cmd_handoff_same(start)

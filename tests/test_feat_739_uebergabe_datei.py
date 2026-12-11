@@ -31,8 +31,8 @@ Schnittstellen-Annahmen, gegen die diese Tests prüfen (die Spec lässt sie offe
   Cloud-Startauftrag (`handoff_prompt`, Weg cloud) nennt die Wörter Ziel, Phase und
   nächster Schritt. Beide Startaufträge (`handoff_prompt`, `handoff_same_prompt`) enthalten
   eine Zeile, die sagt, dass die Nachfolgerin die Vorgängerin schließt, mit
-  `herdr_bridge.py handoff-cleanup <pane>` (Pane = eigenes Pane der Absenderin oder
-  `$OPENSPEC_HANDOFF_PREV_PANE`), ohne `herdr tab close`.
+  `workflow.py handoff --close-prev <pane>` (#706; Pane = eigenes Pane der Absenderin),
+  ohne `herdr tab close`.
 - Vermerk `handoff_same` im Workflow-State bekommt das Feld `pane` (= `HERDR_PANE_ID` der
   Aufruferin). `already` nur bei gleicher Pane oder Vermerk ohne `pane`; dabei kein
   herdr-Aufruf.
@@ -41,7 +41,7 @@ Schnittstellen-Annahmen, gegen die diese Tests prüfen (die Spec lässt sie offe
   Fake-Binary dieser Datei bedient beide Abfragen (`FAKE_GONE` = Liste verschwundener Panes).
 - Runner `herdr_bridge.py handoff-cleanup <prev>` schließt auch bei letzter Marke ✅, wenn
   ein Workflow-State unter `<Projekt-Root>/.claude/workflows/` einen Vermerk
-  `handoff_same` mit `pane == <prev>` trägt; nie bei ❗/‼️.
+  `handoff_same` mit `pane == <prev>` trägt; seit #706 mit diesem Beleg auch bei ❗/‼️.
 - `workflow.py handoff --same --start` und `handoff --start` geben bei `STARTED=yes` die
   Zeile `FOOTER=⏳ …` aus.
 
@@ -748,20 +748,19 @@ def test_started_yes_only_after_pane_exists(tmp_path):
 # --- AC-20 ------------------------------------------------------------------
 
 def _assert_close_sentence(prompt: str, label: str) -> None:
-    hits = [l for l in prompt.splitlines() if "handoff-cleanup" in l]
+    hits = [l for l in prompt.splitlines() if "--close-prev" in l]
     assert hits, (label, prompt)
     line = hits[0]
-    assert re.search(r"schlie(ß|ss)", line) and "Vorgänger" in line, (label, line)
-    m = re.search(r"herdr_bridge\.py handoff-cleanup (\S+)", line)
+    assert re.search(r"[Ss]chlie(ß|ss)", line) and "Vorgänger" in line, (label, line)
+    m = re.search(r"workflow\.py handoff --close-prev (\S+)`", line)
     assert m, (label, line)
-    arg = m.group(1).strip("`\"'")
-    assert arg == PANE or "OPENSPEC_HANDOFF_PREV_PANE" in arg, (label, arg)
+    assert m.group(1) == PANE, (label, line)
     assert "herdr tab close" not in prompt, (label, prompt)
 
 
-def test_start_prompts_contain_close_sentence_with_cleanup_fallback(tmp_path):
-    """AC-20 (#719-2): beide Startaufträge nennen das Schließen der Vorgängerin samt
-    Rückfall `handoff-cleanup <pane>`, ohne `herdr tab close`."""
+def test_start_prompts_contain_close_sentence(tmp_path):
+    """AC-20 (#719-2, seit #706 Pflichtschritt statt Rückfall): beide Startaufträge nennen
+    das Schließen der Vorgängerin mit `handoff --close-prev <pane>`, ohne `herdr tab close`."""
     proj = _wf_project(tmp_path / "same")
     herdr = _fake(tmp_path / "same")
     res = _same(proj, env=_full_env(proj, herdr))
@@ -779,23 +778,26 @@ def test_start_prompts_contain_close_sentence_with_cleanup_fallback(tmp_path):
 
 # --- AC-21 ------------------------------------------------------------------
 
-def test_cleanup_closes_on_done_mark_with_marker_never_on_alarm_marks(tmp_path):
-    """AC-21 (#716): letzte Marke ✅ + Vermerk mit Vorgänger-Pane -> schließen; ohne
-    belegenden Vermerk oder bei ❗/‼️ nichts; `handoff` gibt `FOOTER=⏳ …` aus."""
+def test_cleanup_closes_on_any_mark_with_marker_never_without(tmp_path):
+    """AC-21 (#716): letzte Marke ✅ + Vermerk mit Vorgänger-Pane -> schließen, seit #706
+    auch bei ❗/‼️; ohne belegenden Vermerk nichts; `handoff` gibt `FOOTER=⏳ …` aus."""
     mark = {"phase": "phase5_tdd_red", "next": NEXT, "at": AT, "pane": PREV}
     cases = {
         "done_mark": (DONE, mark, True),
         "done_no_mark": (DONE, None, False),
         "done_other_pane": (DONE, dict(mark, pane="pane-fremd"), False),
-        "you_mark": (YOU, mark, False),
-        "alert_mark": (ALERT, mark, False),
+        "you_mark": (YOU, mark, True),
+        "alert_mark": (ALERT, mark, True),
+        "you_no_mark": (YOU, None, False),
+        "alert_other_pane": (ALERT, dict(mark, pane="pane-fremd"), False),
     }
     for name, (screen, note, close) in cases.items():
         proj = _wf_project(tmp_path / name)
         if note is not None:
             _set_state(proj, handoff_same=note)
         herdr = _fake743(tmp_path / name)
-        res = _runner(proj, _runner_env(proj, herdr, FAKE_SCREEN=f"Fertig.\n\n{screen}\n"))
+        res = _runner(proj, _runner_env(proj, herdr, FAKE_SCREEN=f"Fertig.\n\n{screen}\n"),
+                      *(() if close else ("--timeout-ms", "900", "--retry", "0.05")))
         assert res.returncode == 0, (name, res.stdout, res.stderr)
         closes = _closes(proj)
         if close:
