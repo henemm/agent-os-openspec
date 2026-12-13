@@ -28,6 +28,10 @@ SCHWELLE_STANDARD_MIN = 10
 ENTPRELLEN_S = 60
 ZEITLIMIT_S = 20 * 60
 _VORGAENGER_RE = re.compile(r"(?:wartet auf|blocked by)\s+#(\d+)", re.IGNORECASE)
+ORT_IMAC_LABEL = "ort:imac"
+PROJEKTE_PFADE = ("~/henemm-infra/scripts/sitzung-starten.sh",
+                  "~/Developer/henemm-infra/scripts/sitzung-starten.sh")
+_PROJEKT_RE = re.compile(r'^\s*"([^"|]*)\|([^"|]*)\|([^"|]*)\|([^"|]*)"\s*$')
 _PHASE_WORTE = (("adversary", "phase6b_adversary"), ("gegenpr", "phase6b_adversary"),
                 ("analyse", "phase2_analyse"), ("spec", "phase3_spec"),
                 ("tdd", "phase5_tdd_red"), ("implement", "phase6_implement"),
@@ -47,6 +51,47 @@ def phase_schluessel(text) -> "str | None":
             return schluessel
     m = re.match(r"(\d+)/\d+", roh)
     return _PHASE_NUMMERN.get(m.group(1)) if m else None
+
+
+def _tabelle_text() -> "str | None":
+    """Text von sitzung-starten.sh (PROJEKTE, #888); erste lesbare Datei, sonst None."""
+    for pfad in PROJEKTE_PFADE:
+        try:
+            return Path(pfad).expanduser().read_text()
+        except (OSError, UnicodeDecodeError):
+            continue
+    return None
+
+
+def _erlaubt(imac: str, server: str, alle: set) -> set:
+    """Erlaubte Rechner eines Tabelleneintrags."""
+    if imac and server:
+        return set(alle)
+    return {"Server"} if server else {"iMac"}
+
+
+def ortsplaetze(repo: str, plaetze: dict, tabelle_text) -> dict:
+    """Plaetze auf die Rechner begrenzen, auf denen `repo` laufen darf (rein, #888).
+
+    Zeilen `"schluessel|Name|iMac-Ordner|Server-Ordner"`; Repo = Ordner-Basisname.
+    Mehrere Eintraege: Schnittmenge; Eintraege mit iMac-Ordner gehen reinen
+    Server-Eintraegen vor (Meditationstimer -> nur iMac). Unbekannt/keine Tabelle -> unveraendert.
+    """
+    treffer = []
+    for zeile in str(tabelle_text or "").splitlines():
+        m = _PROJEKT_RE.match(zeile)
+        if not m:
+            continue
+        imac, server = m.group(3).strip(), m.group(4).strip()
+        if repo in {Path(o.rstrip("/")).name for o in (imac, server) if o}:
+            treffer.append((imac, server))
+    if not treffer:
+        return dict(plaetze)
+    treffer = [t for t in treffer if t[0]] or treffer
+    erlaubt = set(plaetze)
+    for imac, server in treffer:
+        erlaubt &= _erlaubt(imac, server, set(plaetze))
+    return {r: (n if r in erlaubt else 0) for r, n in plaetze.items()}
 
 
 def _sitzung_aktion(s: dict, geschlossen: set, jetzt: float) -> "dict | None":
@@ -95,8 +140,14 @@ def _freie_rechner(ist: dict, plaetze: dict, frisch: dict) -> list:
             and plaetze.get(r, 0) - belegung.get(r, 0) > 0]
 
 
-def plan(soll: list, ist: dict, plaetze: dict, jetzt: float) -> list:
-    """Aktionen einer Runde; rein, deterministisch, Eingaben bleiben unveraendert."""
+def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None" = None) -> list:
+    """Aktionen einer Runde; rein, deterministisch, Eingaben bleiben unveraendert.
+
+    `plaetze` sind die laut Ortsregel begrenzten Plaetze, `frei` die ungekuerzten
+    (fuer Issues mit Label `ort:imac`, #888); Fallback `ist["frei"]`, sonst `plaetze`.
+    Label-Issues starten nur auf dem iMac, sonst warten sie.
+    """
+    frei = frei or ist.get("frei") or plaetze
     aktionen = [{"art": "melden_rechner", "rechner": r}
                 for r, ok in (ist.get("erreichbar") or {}).items() if not ok]
     geschlossen = {s["n"] for s in soll if s.get("status") == "closed"}
@@ -108,8 +159,16 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float) -> list:
               if str(n).isdigit() and jetzt - float(g.get("ts") or 0) < FRISCH_S}
     belegt = ({s.get("issue") for s in ist.get("sitzungen") or []}
               | set(ist.get("claims") or []) | set(frisch))
-    for n, rechner in zip(_bereit(soll, belegt), _freie_rechner(ist, plaetze, frisch)):
-        aktionen.append({"art": "starten", "issue": n, "rechner": rechner})
+    labels = {s["n"]: s.get("labels") or [] for s in soll}
+    verwendet: set = set()
+    for n in _bereit(soll, belegt):
+        quelle = ({"iMac": frei.get("iMac", 0)} if ORT_IMAC_LABEL in labels.get(n, [])
+                  else plaetze)
+        rechner = next((r for r in _freie_rechner(ist, quelle, frisch)
+                        if r not in verwendet), None)
+        if rechner is not None:
+            verwendet.add(rechner)
+            aktionen.append({"art": "starten", "issue": n, "rechner": rechner})
     return aktionen
 
 
@@ -207,9 +266,12 @@ def _runde(root) -> list:
     if not d:
         return [{"art": "fehler", "text": "kein Dirigent im Auftrag (/dirigent <Repo> #<Epic>)"}]
     d = dict(d, plaetze=d.get("plaetze") or dict(PLAETZE))
+    repo = Path(str(d.get("repo") or "").rstrip("/")).name
+    begrenzt = ortsplaetze(repo, d["plaetze"], _tabelle_text())
     jetzt = time.time()
     soll = _soll(root, d["epic"])
-    return plan(soll, _ist(root, d, soll, jetzt), d["plaetze"], jetzt)
+    ist = dict(_ist(root, d, soll, jetzt), frei=d["plaetze"])
+    return plan(soll, ist, begrenzt, jetzt)
 
 
 def _gestartet(root, n: int, rechner: str) -> "str | None":

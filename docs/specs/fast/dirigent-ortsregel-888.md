@@ -26,7 +26,7 @@ Repo = Ordner-Basisname (`basename` des Pfads). Alle Einträge, deren iMac- oder
 - iMac- und Server-Ordner vorhanden: Plätze unverändert (alle Rechner).
 - Nur Server-Ordner: Mac-Plätze (iMac, MacBook Pro, MacBook Air) = 0.
 - Nur iMac-Ordner: nur der iMac behält seine Plätze; Server, MacBook Pro und MacBook Air = 0.
-- Mehrere Einträge mit demselben Basisnamen (Meditationstimer): Schnittmenge der erlaubten Rechner (Healthy Habits → nur iMac).
+- Mehrere Einträge mit demselben Basisnamen (Meditationstimer): Hat einer einen iMac-Ordner, entfallen reine Server-Einträge; unter den übrigen gilt die Schnittmenge (Healthy Habits → nur iMac).
 - Repo nicht in der Tabelle oder Tabelle nicht lesbar/fehlt: Plätze unverändert.
 
 ## Acceptance Criteria

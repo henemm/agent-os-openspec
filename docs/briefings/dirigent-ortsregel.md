@@ -1,7 +1,7 @@
 ---
 spec_file: docs/specs/fast/dirigent-ortsregel-888.md
-spec_sha256: 782209900cffb46068dc1ec562e94507b067610e03f12da71dc302b82ed81d52
-spec_frozen_sha256: 1b482f2bb29b544ee59e677b47b9c71e618c1babd886de32cd3547c11cd3a403
+spec_sha256: 6a2813ffaa57da763b9c308051379910bba96ac4f57e2894e6174ba5dff5d53d
+spec_frozen_sha256: 7566bf1a324f4ac2bd03330cc3d7ffa431ed0db67bc5d04b3dec2c186d2154a1
 ---
 
 # PO-Briefing: dirigent-ortsregel
@@ -24,7 +24,7 @@ Automatische Tests prüfen Ortsregel, Label-Ausnahme, Rundenverhalten und Befehl
 
 ## Kritische Anmerkungen
 
-- Die Definition of Done nennt AC-1 bis AC-5, AC-6 (Label-Ausnahme) fehlt dort, ist aber im Test Plan abgedeckt.
+- Mehrere Tabelleneinträge mit gleichem Ordnernamen (Meditationstimer): Server-only-Einträge entfallen, übrige ergeben die Schnittmenge, also nur iMac. Die Spec nennt diese Regel samt Test.
 - Unbekanntes Repo oder fehlende Tabelle: Plätze bleiben unverändert, es wird also nichts eingeschränkt.
 
 ## Freigabe-Frage

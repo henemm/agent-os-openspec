@@ -82,6 +82,18 @@ def test_ac6_label_ort_imac_erlaubt_imac():
     assert {a["rechner"] for a in ohne if a["art"] == "starten"} == {"Server"}
 
 
+def test_ac6_label_ort_imac_startet_nur_auf_imac():
+    d = _d()
+    infra = d.ortsplaetze("henemm-infra", PLAETZE, TABELLE)
+    ist = {"sitzungen": [], "claims": [], "gestartet": {}, "erreichbar": {}}
+    soll = [{"n": 1, "status": "open", "labels": ["ort:imac"], "pr_offen": False, "vorgaenger": []},
+            {"n": 2, "status": "open", "labels": [], "pr_offen": False, "vorgaenger": []},
+            {"n": 3, "status": "open", "labels": ["ort:imac"], "pr_offen": False, "vorgaenger": []}]
+    start = {a["issue"]: a["rechner"] for a in d.plan(soll, ist, infra, 1000.0, frei=PLAETZE)
+             if a["art"] == "starten"}
+    assert start == {1: "iMac", 2: "Server"}  # 3 wartet, landet nicht auf einem MacBook
+
+
 def test_ac5_befehlstext_nennt_ortsregel():
     text = (REPO_ROOT / "core" / "commands" / "dirigent.md").read_text()
     assert "sitzung-starten.sh" in text and "Ortsregel" in text
