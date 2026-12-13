@@ -111,6 +111,26 @@ Confirmation:
   Evidence: dirigent_uebernehmen schliesst eigene Vorgaengerdatei aus, fremde lebende Sitzung mit gleichem Epic wird abgelehnt (Eigenlauf).
   Status: CONFIRMED
 
+### Runde 4
+**Adversary:** Gekuerzte dirigent.md (1687 Byte) gegen Spec, dirigent.py, hook_utils.py, herdr_bridge.py, workflow.py geprueft. Pflichtinhalte vorhanden: Uebernehmen (`hook_utils.dirigent_uebernehmen(None, repo, epic, plaetze)`, Signatur stimmt, False = anderer Dirigent), Runde `plan` -> Ausfuehren (starten/schliessen/melden_*/fehler) -> Pflicht-Wecker `dirigent.py warten` mit `run_in_background`, Plaetze iMac 5/Server 2/MBP 4/Air 0, Grenzen. CLI-Unterbefehle `plan|warten|gestartet <issue> <rechner>` existieren (dirigent.py:228-245); `start_session(prompt,cwd,label,workspace)` und `start_session_remote(prompt,cwd,label,machine)` passen (herdr_bridge.py:893/966); `workflow.py handoff --close-prev` (workflow.py:7214) und `queue clear` (workflow.py:2442) vorhanden; keine toten Pfade. Entfallen ist nur der Hinweis auf `workflow.py start --issue`/`claim status`; der Claim erfolgt in der neuen Sitzung durch `/00-intake` (00-intake.md:30), `gestartet` deckt die 5-min-Belegung. Testanpassungen: Budgets +1700 exakt die neue Datei (Datei 1687 <= 1700), Zaehlungen 15->16 Skills, 14->15 Snippet-Skills, `full`-Set + dirigent, REENTRY_EXEMPT + dirigent (Befehl hat keinen workflow-Zustand, Wiedereinstieg ueber Auftrag): alles sachlich, keine Erwartung aufgeweicht. `sync_skills.py --check` gruen. Tests: 64 passed (test_dirigent, slim_674/678/740, skills_sync).
+**Implementierer:** (nicht beteiligt)
+
+Finding:
+  ID: F007
+  Severity: LOW
+  Category: spec_violation
+  Code reference: core/commands/dirigent.md:18
+  Description: Der Befehlstext nennt `workflow.py claim` nicht mehr, die Spec ("Start ... plus `workflow.py claim`") erwaehnt es. Der Claim passiert in der gestarteten Sitzung via `/00-intake #<issue>`.
+  Spec requirement: AC-12 — Befehlstext enthaelt plan, Ausfuehren, `dirigent.py warten` im Hintergrund
+  Conflict: Nur Wortlaut; AC-12 und AC-3 bleiben erfuellt (gestartet-Vermerk), kein Blocker.
+  Remediation: Optional ein Halbsatz "Claim macht /00-intake", wenn Budget es hergibt.
+
+Confirmation:
+  AC: AC-12
+  Code reference: core/commands/dirigent.md:14
+  Evidence: Schritte plan, Ausfuehren und warten im Hintergrund (Zeile 22) vorhanden; SKILL.md synchron; test_befehl_und_skill_vorhanden gruen.
+  Status: CONFIRMED
+
 ## Confirmations
 
 Confirmation:
@@ -180,6 +200,7 @@ kein Sprachprofil konfiguriert (`precondition_origins.default_lang`)
 
 ## Verdict
 
+Runde 4 (gekuerzte dirigent.md): VERIFIED, nur F007 LOW.
 VERDICT: VERIFIED
 Testlauf: tests/test_dirigent.py + tests/test_auftrag_551.py: 26 passed, 0 failed.
 Befunde Runde 3: nur F006 LOW (kein Blocker); F001, F002, F004, F005 behoben, F003 LOW akzeptiert.
@@ -213,5 +234,21 @@ Befunde Runde 3: nur F006 LOW (kein Blocker); F001, F002, F004, F005 behoben, F0
 - blob:f44df8cd84150a79dba536801db2e2a4428fc8fd  core/hooks/dirigent.py
 - blob:e232fc7c2b44e35bbd418ab6c262cbda1f71ae8a  core/hooks/hook_utils.py
 - fp:fbeb3d2b956fd333f88199924338ebad0a0e4811b0eff3f8741a0f41179caa48  core/commands/dirigent.md
+- fp:53f1ee12666a2c9a694541d9c4db22e290c8f27103f3cabf08fd314eee14ea23  core/hooks/dirigent.py
+- fp:59777441845dc87a097674522d14082b80525906216d7f80e93f4db5776fe964  core/hooks/hook_utils.py
+
+## Geprüfte Dateien
+
+- sha256:a16f6b4e1ea343851352194a3fb08e491a061fe76c9339d367b2ce030713a81b  core/commands/dirigent.md
+- sha256:c617e9893d3b48dc52d369c534050a307078c5a46c097e13e022ff4435e5e65b  core/hooks/dirigent.py
+- sha256:9fa6c2ea8868053f57c03799aeba495b1e70e275a02c8d7689f6fb3249f808e8  core/hooks/hook_utils.py
+
+## Prüfbasis
+
+- base: f6fc93943cdc24b3c63e0ea57a572f21c9c6111b
+- blob:8318921de242208b6e70b3b4902204613f1f41c9  core/commands/dirigent.md
+- blob:f44df8cd84150a79dba536801db2e2a4428fc8fd  core/hooks/dirigent.py
+- blob:e232fc7c2b44e35bbd418ab6c262cbda1f71ae8a  core/hooks/hook_utils.py
+- fp:80b646cde9c98f3ebccc899947c11838f96503118bd78f05a5ddc8fc542a8f59  core/commands/dirigent.md
 - fp:53f1ee12666a2c9a694541d9c4db22e290c8f27103f3cabf08fd314eee14ea23  core/hooks/dirigent.py
 - fp:59777441845dc87a097674522d14082b80525906216d7f80e93f4db5776fe964  core/hooks/hook_utils.py
