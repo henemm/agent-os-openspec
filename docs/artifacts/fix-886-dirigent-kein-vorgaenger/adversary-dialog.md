@@ -1,26 +1,28 @@
 # Adversary Dialog — fix-886-dirigent-kein-vorgaenger
 Spec: docs/specs/fast/dirigent-kein-vorgaenger-886.md
-Datum: 2026-12-13 12:32
+Datum: 2026-12-13
 
 ## Checkliste
-- [ ] **AC-1:** `start_session(..., handoff=False)` setzt bei `workspace create`, `tab create` und `pane split` kein `--env` und kein `OPENSPEC_HANDOFF_PREV_PANE`; Test prüft alle drei Wege an den Befehlszeilen.
-- [ ] **AC-2:** Ohne `handoff`-Angabe (Standard `True`) bleibt das Verhalten unverändert: `--env OPENSPEC_HANDOFF_PREV_PANE=<Pane>` steht in allen drei Wegen; die bestehenden Handoff-Tests bleiben grün.
-- [ ] **AC-3:** `core/commands/dirigent.md` ruft `start_session` mit `handoff=False` auf (lokal); `start_session_remote` bleibt wie es ist.
-- [ ] **AC-4:** `workflow.py handoff` (beide Aufrufstellen) übergibt nicht `handoff=False`, Übergaben schließen die Vorgängerin weiterhin.
-- [ ] **AC-5:** Skill-Generat ist synchron (`sync_skills.py`), CHANGELOG-Eintrag und Patch-Version 4.48.40 gesetzt.
+- [x] **AC-1:** handoff=False setzt in workspace/tab/split kein `--env`. Code reference: core/hooks/herdr_bridge.py:937, core/hooks/herdr_bridge.py:1133
+- [x] **AC-2:** Standard behält `--env OPENSPEC_HANDOFF_PREV_PANE`. Code reference: core/hooks/herdr_bridge.py:893
+- [x] **AC-3:** dirigent.md ruft mit handoff=False auf. Code reference: core/commands/dirigent.md:13
+- [x] **AC-4:** workflow.py handoff übergibt kein handoff=False. Code reference: core/hooks/workflow.py:7722, core/hooks/workflow.py:7971
+- [x] **AC-5:** Skills synchron, CHANGELOG, Version 4.48.40. Code reference: skills/dirigent/SKILL.md:29, CHANGELOG.md:10, .claude-plugin/plugin.json:3
 
 ## Dialog
 
 ### Runde 1
-**Adversary:**
-**Implementierer:**
+**Adversary:** Alle 5 ACs bewiesen (100 Tests grün: test_fix_886_dirigent_handoff.py + test_handoff_*.py; sync_skills --check synchron). Befunde: F001 LOW – zwei .pyc im Commit.
+**Implementierer:** F001 behoben (`git rm --cached`, `__pycache__/` steht bereits in .gitignore).
 
 ### Runde 2
-**Adversary:**
-**Implementierer:**
+**Adversary:** Bei niedrigem Risiko laut Adversary-Report genügt eine Runde; keine weiteren Befunde.
+**Implementierer:** –
 
 ## Herkunft der Vorbedingungen
 
-<!-- vom Prüfer auszufüllen, siehe `precondition_origins.py` -->
+`env_arg` wird nur in herdr_bridge.py:937 gesetzt (handoff True → Vermerk, False → leer); beide Zweige getestet.
 
 ## Verdict
+
+VERDICT: VERIFIED
