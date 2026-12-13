@@ -1,0 +1,27 @@
+FFF...F.                                                                 [100%]
+=================================== FAILURES ===================================
+___________ test_handoff_false_setzt_keinen_vermerk[workspace-verb0] ___________
+tests/test_fix_886_dirigent_handoff.py:88: in test_handoff_false_setzt_keinen_vermerk
+    ok, _ = hb.start_session("p", tmp_path, label="#1", workspace=True, handoff=False)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: start_session() got an unexpected keyword argument 'handoff'
+______________ test_handoff_false_setzt_keinen_vermerk[tab-verb1] ______________
+tests/test_fix_886_dirigent_handoff.py:88: in test_handoff_false_setzt_keinen_vermerk
+    ok, _ = hb.start_session("p", tmp_path, label="#1", workspace=True, handoff=False)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: start_session() got an unexpected keyword argument 'handoff'
+_____________ test_handoff_false_setzt_keinen_vermerk[split-verb2] _____________
+tests/test_fix_886_dirigent_handoff.py:88: in test_handoff_false_setzt_keinen_vermerk
+    ok, _ = hb.start_session("p", tmp_path, label="#1", workspace=True, handoff=False)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: start_session() got an unexpected keyword argument 'handoff'
+________________ test_dirigent_anleitung_ruft_mit_handoff_false ________________
+tests/test_fix_886_dirigent_handoff.py:111: in test_dirigent_anleitung_ruft_mit_handoff_false
+    assert "handoff=False" in text
+E   AssertionError: assert 'handoff=False' in '# Dirigent\n\n`/dirigent <Repo> #<Epic>` (#881): hält alle Rechner mit offenen Epic-Kindern ausgelastet, schließt Fer...k zu 1.\n\n## Grenzen\n\n`dirigent.py` handelt nie selbst. Ein Dirigent je Epic. Beenden: `workflow.py queue clear`.\n'
+=========================== short test summary info ============================
+FAILED tests/test_fix_886_dirigent_handoff.py::test_handoff_false_setzt_keinen_vermerk[workspace-verb0]
+FAILED tests/test_fix_886_dirigent_handoff.py::test_handoff_false_setzt_keinen_vermerk[tab-verb1]
+FAILED tests/test_fix_886_dirigent_handoff.py::test_handoff_false_setzt_keinen_vermerk[split-verb2]
+FAILED tests/test_fix_886_dirigent_handoff.py::test_dirigent_anleitung_ruft_mit_handoff_false
+4 failed, 4 passed in 0.10s
