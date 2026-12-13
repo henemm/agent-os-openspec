@@ -1,7 +1,7 @@
 ---
 spec_file: docs/specs/fast/dirigent-ortsregel-888.md
-spec_sha256: dd5d1531fed3757cf5250984f208c929ed31fb5438735f70aedd657d401b77a8
-spec_frozen_sha256: 13887725e788c6045f54561a7e617f650085bdaf19e9fb8d3a3aa30f60023eea
+spec_sha256: 782209900cffb46068dc1ec562e94507b067610e03f12da71dc302b82ed81d52
+spec_frozen_sha256: 1b482f2bb29b544ee59e677b47b9c71e618c1babd886de32cd3547c11cd3a403
 ---
 
 # PO-Briefing: dirigent-ortsregel
@@ -12,21 +12,20 @@ spec_frozen_sha256: 13887725e788c6045f54561a7e617f650085bdaf19e9fb8d3a3aa30f6002
 
 ## Was gebaut wird
 
-Der Dirigent verteilt Sitzungen eines Projekts nur noch auf Rechner, auf denen dieses Projekt laut Projekttabelle laufen darf.
+Der Dirigent startet Projekte nur auf Rechnern, die laut Projekttabelle erlaubt sind, mit Ausnahme per Label "ort:imac".
 
 ## Definition of Done
 
-Für henemm-infra plant der Dirigent keinen Start auf dem iMac mehr, und ein gesperrter Rechner wird mit Fehlermeldung abgelehnt.
+Für henemm-infra plant der Dirigent keinen Start auf dem iMac, ein Issue mit Label "ort:imac" darf dort laufen, Suite und CI sind grün.
 
 ## Wie geprüft wird
 
-Automatische Tests prüfen Platzverteilung, Ablehnung und Befehlstext; nicht geprüft wird ein echter Lauf mit mehreren Rechnern.
+Automatische Tests prüfen Ortsregel, Label-Ausnahme, Rundenverhalten und Befehlstext; ein echter Lauf auf den Rechnern wird nicht getestet.
 
 ## Kritische Anmerkungen
 
-- Regeltext für "nur iMac-Ordner" widerspricht sich bei den MacBooks (unverändert oder 0); gemeint ist wohl 0, nur Meditationstimer-Fall getestet.
-- Fehlt die Tabelle oder das Projekt, gilt keine Begrenzung; das Problem kann dann stillschweigend wieder auftreten.
-- Definition of Done enthält Zusatzschritt: danach Sitzung #891 starten, was die Anfrage nicht verlangt.
+- Die Definition of Done nennt AC-1 bis AC-5, AC-6 (Label-Ausnahme) fehlt dort, ist aber im Test Plan abgedeckt.
+- Unbekanntes Repo oder fehlende Tabelle: Plätze bleiben unverändert, es wird also nichts eingeschränkt.
 
 ## Freigabe-Frage
 

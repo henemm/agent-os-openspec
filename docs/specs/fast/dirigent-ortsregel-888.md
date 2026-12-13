@@ -45,4 +45,4 @@ Fixture-Auftrag (AC-4), `plan()` mit Label (AC-6), Befehlstext (AC-5). Zuerst ro
 
 ## Definition of Done
 
-AC-1 bis AC-5, Suite und CI grün, Version veröffentlicht. Danach #891 als neue iMac-Sitzung starten und eigenen Bereich schließen.
+AC-1 bis AC-6, Suite und CI grün, Version veröffentlicht. Danach #891 als neue iMac-Sitzung starten und eigenen Bereich schließen.
