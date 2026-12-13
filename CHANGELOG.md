@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.38] - 2026-12-13
+
+### Added — Dirigent-Kern und Befehl `/dirigent` (#881)
+
+- Neuer Befehl `/dirigent`: eine Sitzung steuert ein Epic, plant je Runde die Starts nach freien Plätzen je Rechner (iMac 5, Server 2, MacBook Pro 4, MacBook Air 0), startet Folgesitzungen und wartet im Hintergrund.
+- Neues Modul `core/hooks/dirigent.py` (`plan`, `warten`, `gestartet`) und `hook_utils.dirigent_uebernehmen`.
+- Befehlsbudget in den Tests um 1200 Bytes auf 51 200 angehoben (dirigent.md 1687 Bytes).
+
 ## [4.48.37] - 2026-12-11
 
 ### Fixed — Vorgängerin wird nach der Übergabe zuverlässig geschlossen (#706)

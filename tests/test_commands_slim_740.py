@@ -30,13 +30,14 @@ SKILLS = REPO_ROOT / "skills"
 DOCS = REPO_ROOT / "docs" / "befehle"
 ALIASES = REPO_ROOT / ".claude" / "commands"
 
-TOTAL_BUDGET = 50_000
+TOTAL_BUDGET = 51_200  # #881: +1 700 für dirigent (Budget-Summe); vorher 50_000
 MAX_SINGLE = 8_000
 BUDGETS = {
     "60-validate": 7900, "50-implement": 7700, "30-write-spec": 5000,
     "00-intake": 5200, "20-analyse": 3000, "40-tdd-red": 2900, "10-context": 2500,
     "80-workflow": 3800, "70-deploy": 3200, "90-retro": 1700, "01-feature": 1500,
     "81-add-artifact": 1300, "82-test": 1300, "83-user-story": 1300, "99-reset": 1200,
+    "dirigent": 1700,  # #881
 }
 
 # Phasen-Befehle mit entfallendem Gerüst -> nächster Skill der Kette

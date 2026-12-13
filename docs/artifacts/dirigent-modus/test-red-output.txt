@@ -1,0 +1,97 @@
+FFFFFFFFFFFF                                                             [100%]
+=================================== FAILURES ===================================
+____________________ test_plaetze_und_ein_start_je_rechner _____________________
+tests/test_dirigent.py:71: in test_plaetze_und_ein_start_je_rechner
+    d = _dirigent()
+        ^^^^^^^^^^^
+tests/test_dirigent.py:41: in _dirigent
+    import dirigent
+E   ModuleNotFoundError: No module named 'dirigent'
+__________________ test_nicht_erreichbar_null_plaetze_meldung __________________
+tests/test_dirigent.py:83: in test_nicht_erreichbar_null_plaetze_meldung
+    d = _dirigent()
+        ^^^^^^^^^^^
+tests/test_dirigent.py:41: in _dirigent
+    import dirigent
+E   ModuleNotFoundError: No module named 'dirigent'
+_____________ test_belegt_durch_sitzung_claim_oder_frischen_start ______________
+tests/test_dirigent.py:96: in test_belegt_durch_sitzung_claim_oder_frischen_start
+    d = _dirigent()
+        ^^^^^^^^^^^
+tests/test_dirigent.py:41: in _dirigent
+    import dirigent
+E   ModuleNotFoundError: No module named 'dirigent'
+______________________ test_bereit_filter_und_vorgaenger _______________________
+tests/test_dirigent.py:109: in test_bereit_filter_und_vorgaenger
+    d = _dirigent()
+        ^^^^^^^^^^^
+tests/test_dirigent.py:41: in _dirigent
+    import dirigent
+E   ModuleNotFoundError: No module named 'dirigent'
+________________________ test_reihenfolge_und_ortswahl _________________________
+tests/test_dirigent.py:125: in test_reihenfolge_und_ortswahl
+    d = _dirigent()
+        ^^^^^^^^^^^
+tests/test_dirigent.py:41: in _dirigent
+    import dirigent
+E   ModuleNotFoundError: No module named 'dirigent'
+__________________ test_steht_und_haenger_schwellen_je_phase ___________________
+tests/test_dirigent.py:133: in test_steht_und_haenger_schwellen_je_phase
+    d = _dirigent()
+        ^^^^^^^^^^^
+tests/test_dirigent.py:41: in _dirigent
+    import dirigent
+E   ModuleNotFoundError: No module named 'dirigent'
+_________________________ test_wartet_auf_dich_sofort __________________________
+tests/test_dirigent.py:152: in test_wartet_auf_dich_sofort
+    d = _dirigent()
+        ^^^^^^^^^^^
+tests/test_dirigent.py:41: in _dirigent
+    import dirigent
+E   ModuleNotFoundError: No module named 'dirigent'
+_______________________ test_fertige_sitzung_schliessen ________________________
+tests/test_dirigent.py:162: in test_fertige_sitzung_schliessen
+    d = _dirigent()
+        ^^^^^^^^^^^
+tests/test_dirigent.py:41: in _dirigent
+    import dirigent
+E   ModuleNotFoundError: No module named 'dirigent'
+_____________________________ test_plan_idempotent _____________________________
+tests/test_dirigent.py:173: in test_plan_idempotent
+    d = _dirigent()
+        ^^^^^^^^^^^
+tests/test_dirigent.py:41: in _dirigent
+    import dirigent
+E   ModuleNotFoundError: No module named 'dirigent'
+_________________ test_warten_aendert_entprellt_und_zeitlimit __________________
+tests/test_dirigent.py:200: in test_warten_aendert_entprellt_und_zeitlimit
+    d = _dirigent()
+        ^^^^^^^^^^^
+tests/test_dirigent.py:41: in _dirigent
+    import dirigent
+E   ModuleNotFoundError: No module named 'dirigent'
+_______________________ test_sperre_ein_dirigent_je_epic _______________________
+tests/test_dirigent.py:224: in test_sperre_ein_dirigent_je_epic
+    assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 881, plaetze) is True
+           ^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'hook_utils' has no attribute 'dirigent_uebernehmen'
+_______________________ test_befehl_und_skill_vorhanden ________________________
+tests/test_dirigent.py:242: in test_befehl_und_skill_vorhanden
+    assert quelle.is_file()
+E   AssertionError: assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/dirigent-modus/core/commands/dirigent.md').is_file
+=========================== short test summary info ============================
+FAILED tests/test_dirigent.py::test_plaetze_und_ein_start_je_rechner - Module...
+FAILED tests/test_dirigent.py::test_nicht_erreichbar_null_plaetze_meldung - M...
+FAILED tests/test_dirigent.py::test_belegt_durch_sitzung_claim_oder_frischen_start
+FAILED tests/test_dirigent.py::test_bereit_filter_und_vorgaenger - ModuleNotF...
+FAILED tests/test_dirigent.py::test_reihenfolge_und_ortswahl - ModuleNotFound...
+FAILED tests/test_dirigent.py::test_steht_und_haenger_schwellen_je_phase - Mo...
+FAILED tests/test_dirigent.py::test_wartet_auf_dich_sofort - ModuleNotFoundEr...
+FAILED tests/test_dirigent.py::test_fertige_sitzung_schliessen - ModuleNotFou...
+FAILED tests/test_dirigent.py::test_plan_idempotent - ModuleNotFoundError: No...
+FAILED tests/test_dirigent.py::test_warten_aendert_entprellt_und_zeitlimit - ...
+FAILED tests/test_dirigent.py::test_sperre_ein_dirigent_je_epic - AttributeEr...
+FAILED tests/test_dirigent.py::test_befehl_und_skill_vorhanden - AssertionErr...
+12 failed in 0.19s
