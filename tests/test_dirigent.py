@@ -1,0 +1,250 @@
+"""Dirigentenmodus, Plugin-Kern (Issue #881).
+
+Spec: docs/specs/feat-881-dirigent-kern.md (AC-1 bis AC-12).
+
+Vertraege, die diese Tests festlegen (Spec laesst die Formen offen):
+- `dirigent.plan(soll, ist, plaetze, jetzt) -> list[dict]`, ohne I/O. Jede Aktion hat `art`
+  in {starten, schliessen, melden_wartet, melden_steht, melden_haenger, melden_rechner}
+  sowie `issue` bzw. `rechner`. Zeiten sind Sekunden (float).
+- soll: `[{"n": int, "status": "open"|"closed", "labels": [str], "pr_offen": bool,
+  "vorgaenger": [int]}]` in Plan-Reihenfolge des Epics.
+- ist: `{"sitzungen": [{"issue", "rechner", "zustand": "arbeitet"|"wartet_auf_dich",
+  "phase": "phase2_analyse"|..., "seit": ts}], "claims": [issue],
+  "gestartet": {issue: {"rechner", "ts"}}, "erreichbar": {rechner: bool}}`.
+- plaetze: `{rechner: anzahl}`.
+- `dirigent.warten(quelle, uhr, schlaf, poll=10) -> dict` mit `ereignis` in
+  {"aenderung", "zeitlimit"} und `t`; CLI `dirigent.py plan|warten` endet mit Exit 0.
+- hook_utils: `dirigent_uebernehmen(root, repo, epic, plaetze) -> bool` (False, wenn eine
+  andere Sitzung das Epic haelt); Feld `dirigent` im Auftrag (`epic`, `repo`, `plaetze`,
+  `gestartet_um`) ueberlebt `read_auftrag`.
+
+Module werden erst im Testkoerper importiert: fehlende Funktionen sind Test-FAIL,
+kein Collection-Error.
+"""
+
+import copy
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+HOOKS_DIR = REPO_ROOT / "core" / "hooks"
+sys.path.insert(0, str(HOOKS_DIR))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+MIN = 60.0
+JETZT = 1_000_000.0
+PLAETZE = {"iMac": 5, "Server": 2, "MacBook Pro": 4, "MacBook Air": 0}
+ALLE_DA = {r: True for r in PLAETZE}
+
+
+def _dirigent():
+    import dirigent
+    return dirigent
+
+
+def _soll(*nummern, **extra):
+    return [dict({"n": n, "status": "open", "labels": [], "pr_offen": False,
+                  "vorgaenger": []}, **extra.get(n, {})) for n in nummern]
+
+
+def _ist(sitzungen=(), claims=(), gestartet=None, erreichbar=None):
+    return {"sitzungen": list(sitzungen), "claims": list(claims),
+            "gestartet": gestartet or {}, "erreichbar": erreichbar or dict(ALLE_DA)}
+
+
+def _sitz(issue, rechner="iMac", zustand="arbeitet", phase="phase6_implement", seit=JETZT):
+    return {"issue": issue, "rechner": rechner, "zustand": zustand, "phase": phase,
+            "seit": seit}
+
+
+def _arten(aktionen, art):
+    return [a for a in aktionen if a["art"] == art]
+
+
+def _starts(aktionen):
+    return [(a["issue"], a["rechner"]) for a in _arten(aktionen, "starten")]
+
+
+# --- AC-1 ------------------------------------------------------------------
+
+def test_plaetze_und_ein_start_je_rechner():
+    d = _dirigent()
+    aktionen = d.plan(_soll(*range(1, 20)), _ist(), PLAETZE, JETZT)
+    starts = _starts(aktionen)
+    assert starts, "bei genug bereiten Issues muss gestartet werden"
+    assert all(r != "MacBook Air" for _, r in starts)
+    rechner = [r for _, r in starts]
+    assert len(rechner) == len(set(rechner)), "hoechstens ein Start je Rechner und Runde"
+
+
+# --- AC-2 ------------------------------------------------------------------
+
+def test_nicht_erreichbar_null_plaetze_meldung():
+    d = _dirigent()
+    erreichbar = dict(ALLE_DA, iMac=False)
+    aktionen = d.plan(_soll(1, 2, 3), _ist(erreichbar=erreichbar), PLAETZE, JETZT)
+    assert all(r != "iMac" for _, r in _starts(aktionen))
+    meldungen = _arten(aktionen, "melden_rechner")
+    assert [m["rechner"] for m in meldungen] == ["iMac"]
+    assert not [a for a in aktionen if "telegram" in a["art"].lower()]
+    assert not hasattr(d, "telegram") and not hasattr(d, "send_telegram")
+
+
+# --- AC-3 ------------------------------------------------------------------
+
+def test_belegt_durch_sitzung_claim_oder_frischen_start():
+    d = _dirigent()
+    soll = _soll(1, 2, 3, 4)
+    ist = _ist(sitzungen=[_sitz(1)], claims=[2],
+               gestartet={3: {"rechner": "Server", "ts": JETZT - 4 * MIN}})
+    assert [n for n, _ in _starts(d.plan(soll, ist, PLAETZE, JETZT))] == [4]
+    alt = _ist(sitzungen=[], claims=[],
+               gestartet={3: {"rechner": "Server", "ts": JETZT - 5 * MIN}})
+    assert 3 in [n for n, _ in _starts(d.plan(_soll(3), alt, PLAETZE, JETZT))]
+
+
+# --- AC-4 ------------------------------------------------------------------
+
+def test_bereit_filter_und_vorgaenger():
+    d = _dirigent()
+    soll = _soll(10, 11, 12, 13, **{
+        10: {"labels": ["status:deferred"]},
+        11: {"pr_offen": True},
+        12: {"vorgaenger": [13]},
+    })
+    gestartet = [n for n, _ in _starts(d.plan(soll, _ist(), PLAETZE, JETZT))]
+    assert gestartet == [13]
+    soll[3]["status"] = "closed"
+    gestartet = [n for n, _ in _starts(d.plan(soll, _ist(), PLAETZE, JETZT))]
+    assert gestartet == [12]
+
+
+# --- AC-5 ------------------------------------------------------------------
+
+def test_reihenfolge_und_ortswahl():
+    d = _dirigent()
+    starts = _starts(d.plan(_soll(7, 8, 9, 10, 11), _ist(), PLAETZE, JETZT))
+    assert starts == [(7, "iMac"), (8, "Server"), (9, "MacBook Pro")]
+
+
+# --- AC-6 ------------------------------------------------------------------
+
+def test_steht_und_haenger_schwellen_je_phase():
+    d = _dirigent()
+    schwellen = {"phase2_analyse": 20, "phase3_spec": 20, "phase5_tdd_red": 20,
+                 "phase6_implement": 30, "phase6b_adversary": 25,
+                 "phase7_validate": 25, None: 10}
+    for phase, minuten in schwellen.items():
+        def lauf(dauer):
+            ist = _ist(sitzungen=[_sitz(5, phase=phase, seit=JETZT - dauer * MIN)])
+            return d.plan(_soll(5), ist, PLAETZE, JETZT)
+        a = lauf(minuten - 1)
+        assert not _arten(a, "melden_steht") and not _arten(a, "melden_haenger"), phase
+        a = lauf(minuten + 1)
+        assert _arten(a, "melden_steht") and not _arten(a, "melden_haenger"), phase
+        a = lauf(2 * minuten + 1)
+        assert _arten(a, "melden_haenger"), phase
+
+
+# --- AC-7 ------------------------------------------------------------------
+
+def test_wartet_auf_dich_sofort():
+    d = _dirigent()
+    ist = _ist(sitzungen=[_sitz(5, zustand="wartet_auf_dich", seit=JETZT)])
+    a = d.plan(_soll(5), ist, PLAETZE, JETZT)
+    assert [x["issue"] for x in _arten(a, "melden_wartet")] == [5]
+    assert not _arten(a, "melden_steht")
+
+
+# --- AC-8 ------------------------------------------------------------------
+
+def test_fertige_sitzung_schliessen():
+    d = _dirigent()
+    soll = _soll(5, 6, **{5: {"status": "closed"}})
+    ist = _ist(sitzungen=[_sitz(5, rechner="Server"), _sitz(6)])
+    a = d.plan(soll, ist, PLAETZE, JETZT)
+    schliessen = _arten(a, "schliessen")
+    assert [(x["issue"], x["rechner"]) for x in schliessen] == [(5, "Server")]
+
+
+# --- AC-9 ------------------------------------------------------------------
+
+def test_plan_idempotent():
+    d = _dirigent()
+    soll = _soll(1, 2, 3, 4)
+    ist = _ist(sitzungen=[_sitz(1, seit=JETZT - 50 * MIN)], claims=[2])
+    vorher = (copy.deepcopy(soll), copy.deepcopy(ist))
+    assert d.plan(soll, ist, PLAETZE, JETZT) == d.plan(soll, ist, PLAETZE, JETZT)
+    assert (soll, ist) == vorher, "plan darf Eingaben nicht veraendern"
+    # gestartet, aber noch unsichtbar: kein zweiter Start in der naechsten Runde
+    runde1 = d.plan(_soll(1), _ist(), PLAETZE, JETZT)
+    (n, rechner), = _starts(runde1)
+    ist2 = _ist(gestartet={n: {"rechner": rechner, "ts": JETZT}})
+    assert not _starts(d.plan(_soll(1), ist2, PLAETZE, JETZT + MIN))
+
+
+# --- AC-10 -----------------------------------------------------------------
+
+class _Uhr:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+    def schlaf(self, s):
+        self.t += s
+
+
+def test_warten_aendert_entprellt_und_zeitlimit():
+    d = _dirigent()
+    uhr = _Uhr()
+    quelle = lambda: ["a"] if uhr.t < 100 else ["a", "b"]
+    erg = d.warten(quelle, uhr, uhr.schlaf)
+    assert erg["ereignis"] == "aenderung"
+    assert 160 <= erg["t"] < 20 * MIN, "Entprellen: erst 60 s nach der Aenderung"
+
+    uhr2 = _Uhr()
+    erg = d.warten(lambda: ["a"], uhr2, uhr2.schlaf)
+    assert erg["ereignis"] == "zeitlimit"
+    assert 20 * MIN <= erg["t"] <= 20 * MIN + 10
+
+    uhr3 = _Uhr()
+    flackern = lambda: ["b"] if 100 <= uhr3.t < 130 else ["a"]
+    erg = d.warten(flackern, uhr3, uhr3.schlaf)
+    assert erg["ereignis"] == "zeitlimit", "Flackern unter 60 s loest nichts aus"
+
+
+# --- AC-11 -----------------------------------------------------------------
+
+def test_sperre_ein_dirigent_je_epic(tmp_path, monkeypatch):
+    import hook_utils as hu
+    plaetze = {"iMac": 5, "Server": 2}
+    monkeypatch.setenv("HERDR_WORKSPACE_ID", "wA")
+    assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 881, plaetze) is True
+    monkeypatch.setenv("HERDR_WORKSPACE_ID", "wB")
+    assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 881, plaetze) is False
+    assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 900, plaetze) is True
+    monkeypatch.setenv("HERDR_WORKSPACE_ID", "wA")  # wie nach /clear: gleiche Kennung
+    assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 881, plaetze) is True
+    data = hu.read_auftrag(tmp_path)
+    assert data is not None and data["dirigent"]["epic"] == 881
+    assert data["dirigent"]["repo"] == "henemm/x"
+    assert data["dirigent"]["plaetze"] == plaetze
+    assert "gestartet_um" in data["dirigent"]
+
+
+# --- AC-12 -----------------------------------------------------------------
+
+def test_befehl_und_skill_vorhanden():
+    import subprocess
+    quelle = REPO_ROOT / "core" / "commands" / "dirigent.md"
+    assert quelle.is_file()
+    text = quelle.read_text(encoding="utf-8")
+    assert "dirigent.py plan" in text
+    assert "dirigent.py warten" in text and "Hintergrund" in text
+    r = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"), "--check"],
+                       capture_output=True, text=True, cwd=REPO_ROOT)
+    skill = REPO_ROOT / "skills" / "dirigent" / "SKILL.md"
+    assert skill.is_file(), "skills/dirigent/SKILL.md fehlt (sync_skills.py)"
+    assert r.returncode == 0, r.stdout + r.stderr
