@@ -303,7 +303,8 @@ def test_same_prompt_has_mandatory_first_step():
 def test_remote_prompt_closes_over_ssh(tmp_path):
     root, proj, env, _ = _ort_setup(tmp_path)
     res = _ort_run(proj, env, "handoff", "--start")
-    sent = shlex.split(_remote(_ort_calls(root))[1][5])[-1]
+    run = next(c for c in _remote(_ort_calls(root)) if c[2:4] == ["pane", "run"])
+    sent = shlex.split(run[5])[-1]
     step = _step_one(sent)
     m = re.search(r"`(ssh [^`]+)`", step)
     assert m, (step, res.stdout)

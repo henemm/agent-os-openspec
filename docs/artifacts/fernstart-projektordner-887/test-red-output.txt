@@ -1,0 +1,85 @@
+FFFFFF.FFFF.F..............                                              [100%]
+=================================== FAILURES ===================================
+_ test_remote_cwd_translation[/home/hem/agent-os-openspec/.claude/worktrees/x-/Users/hem/Developer/agent-os-openspec] _
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/venv887/bin/python
+tests/test_fernstart_cwd_887.py:65: in test_remote_cwd_translation
+    import herdr_bridge
+E   ModuleNotFoundError: No module named 'herdr_bridge'
+_ test_remote_cwd_translation[/Users/hem/Developer/henemm-infra-/Users/hem/Developer/henemm-infra] _
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/venv887/bin/python
+tests/test_fernstart_cwd_887.py:65: in test_remote_cwd_translation
+    import herdr_bridge
+E   ModuleNotFoundError: No module named 'herdr_bridge'
+_ test_remote_cwd_translation[/Users/hem/Developer/henemm-infra/sub-/Users/hem/Developer/henemm-infra/sub] _
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/venv887/bin/python
+tests/test_fernstart_cwd_887.py:65: in test_remote_cwd_translation
+    import herdr_bridge
+E   ModuleNotFoundError: No module named 'herdr_bridge'
+_ test_remote_cwd_translation[/home/hem/henemm-infra-/Users/hem/Developer/henemm-infra] _
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/venv887/bin/python
+tests/test_fernstart_cwd_887.py:65: in test_remote_cwd_translation
+    import herdr_bridge
+E   ModuleNotFoundError: No module named 'herdr_bridge'
+_____________ test_remote_cwd_translation[/srv/anders-/srv/anders] _____________
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/venv887/bin/python
+tests/test_fernstart_cwd_887.py:65: in test_remote_cwd_translation
+    import herdr_bridge
+E   ModuleNotFoundError: No module named 'herdr_bridge'
+_ test_remote_cwd_translation[/home/hem/henemm-infra/-/Users/hem/Developer/henemm-infra] _
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/venv887/bin/python
+tests/test_fernstart_cwd_887.py:65: in test_remote_cwd_translation
+    import herdr_bridge
+E   ModuleNotFoundError: No module named 'herdr_bridge'
+___________________ test_pane_get_failure_before_run_closes ____________________
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/venv887/bin/python
+tests/test_fernstart_cwd_887.py:105: in test_pane_get_failure_before_run_closes
+    assert ["pane", "run"] not in kinds and ["workspace", "close"] in kinds, kinds
+E   AssertionError: [['workspace', 'create'], ['pane', 'run'], ['pane', 'get'], ['workspace', 'close']]
+E   assert (['pane', 'run'] not in [['workspace', 'create'], ['pane', 'run'], ['pane', 'get'], ['workspace', 'close']])
+_______________________________ test_cwd_ok_runs _______________________________
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/venv887/bin/python
+tests/test_fernstart_cwd_887.py:92: in test_cwd_ok_runs
+    assert kinds.index(["pane", "get"]) < kinds.index(["pane", "run"]), kinds
+E   AssertionError: [['workspace', 'create'], ['pane', 'run'], ['pane', 'get']]
+E   assert 2 < 1
+E    +  where 2 = <built-in method index of list object at 0x107bc7c40>(['pane', 'get'])
+E    +    where <built-in method index of list object at 0x107bc7c40> = [['workspace', 'create'], ['pane', 'run'], ['pane', 'get']].index
+E    +  and   1 = <built-in method index of list object at 0x107bc7c40>(['pane', 'run'])
+E    +    where <built-in method index of list object at 0x107bc7c40> = [['workspace', 'create'], ['pane', 'run'], ['pane', 'get']].index
+____________________________ test_remote_call_order ____________________________
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/venv887/bin/python
+tests/test_handoff_ort_585.py:182: in test_remote_call_order
+    assert [c[:4] for c in calls] == [["--machine", "iMac", "workspace", "create"],
+E   AssertionError: [['--machine', 'iMac', 'workspace', 'create', '--cwd', '/Users/hem/Developer/agent-os-openspec', ...], ['--machine', '..., 'run', 'imac-p7', "taskpolicy -b claude --model sonnet 'Bitte #9'"], ['--machine', 'iMac', 'pane', 'get', 'imac-p7']]
+E   assert [['--machine'...pane', 'get']] == [['--machine'...pane', 'get']]
+E     
+E     At index 1 diff: ['--machine', 'iMac', 'pane', 'run'] != ['--machine', 'iMac', 'pane', 'get']
+E     Right contains one more item: ['--machine', 'iMac', 'pane', 'get']
+E     Use -v to get more diff
+__________________ test_workspace_create_gets_translated_cwd ___________________
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/venv887/bin/python
+tests/test_fernstart_cwd_887.py:74: in test_workspace_create_gets_translated_cwd
+    assert ws[ws.index("--cwd") + 1] == REPO_DIR, ws
+E   AssertionError: ['--machine', 'iMac', 'workspace', 'create', '--cwd', '/home/hem/henemm-infra', ...]
+E   assert '/home/hem/henemm-infra' == '/Users/hem/D.../henemm-infra'
+E     
+E     - /Users/hem/Developer/henemm-infra
+E     + /home/hem/henemm-infra
+_____________________ test_cwd_mismatch_closes_before_run ______________________
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/venv887/bin/python
+tests/test_fernstart_cwd_887.py:80: in test_cwd_mismatch_closes_before_run
+    assert ok is False
+E   assert True is False
+=========================== short test summary info ============================
+FAILED tests/test_fernstart_cwd_887.py::test_remote_cwd_translation[/home/hem/agent-os-openspec/.claude/worktrees/x-/Users/hem/Developer/agent-os-openspec]
+FAILED tests/test_fernstart_cwd_887.py::test_remote_cwd_translation[/Users/hem/Developer/henemm-infra-/Users/hem/Developer/henemm-infra]
+FAILED tests/test_fernstart_cwd_887.py::test_remote_cwd_translation[/Users/hem/Developer/henemm-infra/sub-/Users/hem/Developer/henemm-infra/sub]
+FAILED tests/test_fernstart_cwd_887.py::test_remote_cwd_translation[/home/hem/henemm-infra-/Users/hem/Developer/henemm-infra]
+FAILED tests/test_fernstart_cwd_887.py::test_remote_cwd_translation[/srv/anders-/srv/anders]
+FAILED tests/test_fernstart_cwd_887.py::test_remote_cwd_translation[/home/hem/henemm-infra/-/Users/hem/Developer/henemm-infra]
+FAILED tests/test_fernstart_cwd_887.py::test_pane_get_failure_before_run_closes
+FAILED tests/test_fernstart_cwd_887.py::test_cwd_ok_runs - AssertionError: [[...
+FAILED tests/test_handoff_ort_585.py::test_remote_call_order - AssertionError...
+FAILED tests/test_fernstart_cwd_887.py::test_workspace_create_gets_translated_cwd
+FAILED tests/test_fernstart_cwd_887.py::test_cwd_mismatch_closes_before_run
+11 failed, 16 passed in 3.03s
