@@ -1651,11 +1651,13 @@ def run_handoff_cleanup(argv) -> int:
 
 
 def close_predecessor(prev: str, timeout_ms: int, grace: float,
-                      retry: float) -> "tuple[bool, str]":
+                      retry: float, fertig: bool = False) -> "tuple[bool, str]":
     """`workflow.py handoff --close-prev` (#706): (weg?, Grund) im Vordergrund, wirft nie.
 
     Laeuft auch ohne eigenes Pane (Aufruf per ssh). Die Sperre des Hintergrund-Laeufers
-    bleibt unbeachtet: er haelt sie stundenlang, doppeltes Schliessen ist harmlos."""
+    bleibt unbeachtet: er haelt sie stundenlang, doppeltes Schliessen ist harmlos.
+    `fertig=True` (#882, Dirigent: Issue geschlossen) entbindet nur von der Beleg-Pruefung;
+    eigene Pane, nur ruhende Panes schliessen und "schon weg = Erfolg" gelten unveraendert."""
     try:
         binary, me = _binary(), os.environ.get("HERDR_PANE_ID", "").strip() or None
         if binary is None:
@@ -1665,7 +1667,7 @@ def close_predecessor(prev: str, timeout_ms: int, grace: float,
         deadline = time.monotonic() + timeout_ms / 1000.0
         state = _hc_state(binary, prev)
         # schon weg zaehlt ohne Beleg: das Aufraeumen loescht den Auftrag mit dem Vermerk
-        if state != "gone" and not _hc_marker_for(prev):
+        if state != "gone" and not fertig and not _hc_marker_for(prev):
             return False, f"kein Beleg, dass {prev} übergeben hat"
         while state != "gone":
             if state in HC_REST:

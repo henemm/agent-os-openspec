@@ -7211,15 +7211,18 @@ def cmd_queue(args: list[str]) -> None:
 
 HANDOFF_USAGE = ("Usage: workflow.py handoff [--start] [--mark cloud|herdr] | "
                  "handoff --same [--start] | "
-                 "handoff --close-prev [<pane>] [--timeout-ms N] [--grace S] [--retry S]")
+                 "handoff --close-prev [<pane>] [--timeout-ms N] [--grace S] [--retry S] [--fertig]")
 HANDOFF_MARK_MODES = ("cloud", "herdr")
 
 
 def _cmd_handoff_close_prev(rest: list[str]) -> None:
     """`handoff --close-prev [<pane>]` (#706): Vorgaengerin (Standard: aus der Startumgebung)
     schliessen und nachpruefen. `CLOSED=yes`, wenn ihre Pane weg ist, sonst `CLOSED=no` +
-    `REASON=` mit Exit 1. Standardfrist 90 s: unter dem Zeitlimit des Bash-Werkzeugs."""
+    `REASON=` mit Exit 1. Standardfrist 90 s: unter dem Zeitlimit des Bash-Werkzeugs.
+    `--fertig` (#882, Dirigent): Issue geschlossen, Schliessen ohne Uebergabe-Beleg."""
     import herdr_bridge
+    fertig = "--fertig" in rest
+    rest = [a for a in rest if a != "--fertig"]
     given = int(bool(rest) and not rest[0].startswith("-"))
     pane = (rest[0] if given else os.environ.get(herdr_bridge.HANDOFF_ENV, "")).strip()
     parsed = herdr_bridge._hc_parse([pane or "?", "--timeout-ms", "90000", "--retry", "3",
@@ -7228,7 +7231,8 @@ def _cmd_handoff_close_prev(rest: list[str]) -> None:
         sys.exit(HANDOFF_USAGE)  # stderr, Exit 1
     closed, reason = False, "keine gültige Pane der Vorgängerin angegeben"
     if _re.fullmatch(herdr_bridge.HCS_PANE_RE, pane):
-        closed, reason = herdr_bridge.close_predecessor(*parsed)
+        extra = {"fertig": True} if fertig else {}
+        closed, reason = herdr_bridge.close_predecessor(*parsed, **extra)
     print("CLOSED=yes" if closed else f"CLOSED=no\nREASON={' '.join(reason.split())}")
     sys.exit(0 if closed else 1)
 
