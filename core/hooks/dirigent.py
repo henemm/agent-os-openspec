@@ -8,6 +8,7 @@ Claude-Sitzung (Befehl `/dirigent`), nie von diesem Skript.
     dirigent.py plan                      # Aktionen der aktuellen Runde
     dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
     dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+    dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
 """
 
 import json
@@ -225,6 +226,40 @@ def _gestartet(root, n: int, rechner: str) -> "str | None":
     return None
 
 
+def ausfall_pruefen(zustand: dict, down: list) -> list:
+    """Rein (#882): Ausfallzaehler {rechner: {"runden", "gemeldet"}} in-place fortschreiben.
+    Erreichbare Rechner fallen heraus; ab der 2. Runde in Folge einmal je Stoerung melden."""
+    for rechner in [r for r in zustand if r not in down]:
+        del zustand[rechner]
+    neu = []
+    for rechner in down:
+        e = zustand.setdefault(rechner, {"runden": 0, "gemeldet": False})
+        e["runden"] += 1
+        if e["runden"] >= 2 and not e["gemeldet"]:
+            e["gemeldet"] = True
+            neu.append(rechner)
+    return neu
+
+
+def _ausfall(root) -> list:
+    """CLI `ausfall`: Zustand im Auftrag fortschreiben, `senden`-Aktionen liefern."""
+    import hook_utils
+    aktionen = _runde(root)
+    fehler = [a for a in aktionen if a["art"] == "fehler"]
+    if fehler:
+        return fehler
+    down = [a["rechner"] for a in aktionen if a["art"] == "melden_rechner"]
+    data = hook_utils.read_auftrag(root) or {}
+    d = data.get("dirigent")
+    if not d:
+        return [{"art": "fehler", "text": "kein Dirigent im Auftrag (/dirigent <Repo> #<Epic>)"}]
+    zustand = d.get("ausfall") or {}
+    neu = ausfall_pruefen(zustand, down)
+    d["ausfall"] = zustand
+    hook_utils.write_auftrag(root, data)
+    return [{"art": "senden", "rechner": r} for r in neu]
+
+
 def main(argv: list) -> int:
     import hook_utils
     root = hook_utils.find_project_root()
@@ -236,6 +271,9 @@ def main(argv: list) -> int:
         elif befehl == "warten":
             quelle = lambda: [a for a in _runde(root) if a["art"] != "fehler"]  # noqa: E731
             print(json.dumps(warten(quelle, time.time, time.sleep, poll=30)))
+        elif befehl == "ausfall":
+            for a in _ausfall(root):
+                print(json.dumps(a, ensure_ascii=False))
         elif befehl == "gestartet" and len(argv) > 3:
             fehler = _gestartet(root, int(argv[2]), argv[3])
             if fehler:

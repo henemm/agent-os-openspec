@@ -322,3 +322,116 @@ def test_gestartet_ohne_dirigent_meldet_fehler(tmp_path, monkeypatch):
     assert d._gestartet(tmp_path, 7, "Toaster")
     assert d._gestartet(tmp_path, 7, "iMac") is None
     assert "7" in hu.read_auftrag(tmp_path)["dirigent"]["gestartet_um"]
+
+
+# --- #882: Abstimmung mit dem Aufraeumer, Rechner-Ausfall --------------------
+
+def _fake_pane(monkeypatch, zustaende, beleg=False):
+    """herdr_bridge mit Zustandsfolge einer Pane; `_hc_close` setzt sie auf 'gone'."""
+    import herdr_bridge as hb
+    folge = list(zustaende)
+    geschlossen = []
+
+    def zustand(binary, pane):
+        return folge[0] if len(folge) == 1 else folge.pop(0)
+
+    def schliessen(binary, pane, me):
+        geschlossen.append(pane)
+        folge[:] = ["gone"]
+    monkeypatch.setattr(hb, "_binary", lambda: "herdr")
+    monkeypatch.setattr(hb, "_hc_state", zustand)
+    monkeypatch.setattr(hb, "_hc_marker_for", lambda prev: beleg)
+    monkeypatch.setattr(hb, "_hc_close", schliessen)
+    monkeypatch.setattr(hb.time, "sleep", lambda s: None)
+    monkeypatch.delenv("HERDR_PANE_ID", raising=False)
+    return hb, geschlossen
+
+
+def test_882_fertig_schliesst_ohne_beleg(monkeypatch):
+    hb, zu = _fake_pane(monkeypatch, ["idle"])
+    ok, grund = hb.close_predecessor("p1", 1000, 0, 0, fertig=True)
+    assert ok, grund
+    assert zu == ["p1"]
+
+
+def test_882_ohne_fertig_bleibt_verweigerung(monkeypatch):
+    hb, zu = _fake_pane(monkeypatch, ["idle"])
+    ok, grund = hb.close_predecessor("p1", 1000, 0, 0)
+    assert not ok and "kein Beleg" in grund
+    assert zu == []
+
+
+def test_882_schon_weg_ist_erfolg_mit_und_ohne_fertig(monkeypatch):
+    for fertig in (False, True):
+        hb, zu = _fake_pane(monkeypatch, ["gone"])
+        ok, _ = hb.close_predecessor("p1", 1000, 0, 0, fertig=fertig)
+        assert ok and zu == []
+
+
+def test_882_wettlauf_zweiter_schliesser_meldet_erfolg(monkeypatch):
+    hb, zu = _fake_pane(monkeypatch, ["idle"], beleg=True)
+    assert hb.close_predecessor("p1", 1000, 0, 0, fertig=True)[0]
+    assert hb.close_predecessor("p1", 1000, 0, 0, fertig=True)[0]
+    assert zu == ["p1"]
+
+
+def test_882_fertig_schliesst_nie_arbeitende_oder_eigene_pane(monkeypatch):
+    hb, zu = _fake_pane(monkeypatch, ["working"])
+    ok, _ = hb.close_predecessor("p1", 50, 0, 0.01, fertig=True)
+    assert not ok and zu == []
+    monkeypatch.setenv("HERDR_PANE_ID", "p1")
+    ok, _ = hb.close_predecessor("p1", 1000, 0, 0, fertig=True)
+    assert not ok and zu == []
+
+
+def test_882_cli_reicht_fertig_durch(monkeypatch, capsys):
+    import workflow
+    import herdr_bridge as hb
+    aufrufe = []
+    monkeypatch.setattr(hb, "close_predecessor",
+                        lambda *a, **k: aufrufe.append((a, k)) or (True, "weg"))
+    try:
+        workflow._cmd_handoff_close_prev(["p1", "--fertig"])
+    except SystemExit as e:
+        assert e.code == 0
+    assert aufrufe and aufrufe[0][1].get("fertig") is True
+    assert aufrufe[0][0][0] == "p1"
+    assert "CLOSED=yes" in capsys.readouterr().out
+
+
+def test_882_cli_unbekanntes_flag_bleibt_ungueltig(monkeypatch):
+    import workflow
+    import pytest
+    with pytest.raises(SystemExit) as e:
+        workflow._cmd_handoff_close_prev(["p1", "--quatsch"])
+    assert e.value.code not in (0, None)
+
+
+def _ausfall(zustand, down):
+    d = _dirigent()
+    return d.ausfall_pruefen(zustand, down)
+
+
+def test_882_ausfall_erst_nach_zwei_runden_und_einmal():
+    z = {}
+    assert _ausfall(z, ["iMac"]) == []
+    assert _ausfall(z, ["iMac"]) == ["iMac"]
+    assert _ausfall(z, ["iMac"]) == []
+    assert _ausfall(z, ["iMac"]) == []
+
+
+def test_882_ausfall_zuruecksetzen_und_neue_stoerung():
+    z = {}
+    _ausfall(z, ["iMac"])
+    assert _ausfall(z, ["iMac"]) == ["iMac"]
+    assert _ausfall(z, []) == []
+    assert z == {}
+    assert _ausfall(z, ["iMac"]) == []
+    assert _ausfall(z, ["iMac"]) == ["iMac"]
+
+
+def test_882_ausfall_kurzer_aussetzer_meldet_nichts():
+    z = {}
+    assert _ausfall(z, ["Server"]) == []
+    assert _ausfall(z, []) == []
+    assert _ausfall(z, ["Server"]) == []

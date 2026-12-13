@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.39] - 2026-12-13
+
+### Changed — Dirigent: Abstimmung mit dem Aufräumer, Telegram nur bei Rechner-Ausfall (#882)
+
+- `workflow.py handoff --close-prev <pane> --fertig`: der Dirigent kann Sitzungen geschlossener Issues ohne Übergabe-Beleg schließen (ruhende Pane, nie die eigene); „schon weg" bleibt Erfolg, auch im Wettlauf mit dem Aufräumer.
+- `dirigent.py ausfall`: meldet einen Rechner-Ausfall erst nach zwei Runden und einmal je Störung (eine Nachricht über Claude MQ); Wartestellen und Hänger bleiben in Sitzung und Leiste.
+- `dirigent.md` gekürzt und um „Wer schließt was" ergänzt.
+
 ## [4.48.38] - 2026-12-13
 
 ### Added — Dirigent-Kern und Befehl `/dirigent` (#881)
