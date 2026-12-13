@@ -10,7 +10,7 @@
 
 1. `python3 .claude/hooks/dirigent.py plan`: je Zeile eine Aktion (JSON: `art`, `issue`, `rechner`, ggf. `pane`, `minuten`).
 2. Ausführen:
-   - `starten`: erst `dirigent.py gestartet <issue> <rechner>`, dann `/00-intake #<issue>` per `herdr_bridge.start_session(prompt, cwd, label=f"#<issue>", workspace=True)` bzw. `start_session_remote(..., "<rechner>")`.
+   - `starten`: erst `dirigent.py gestartet <issue> <rechner>`, dann `/00-intake #<issue>` per `herdr_bridge.start_session(prompt, cwd, label=f"#<issue>", workspace=True, handoff=False)` bzw. `start_session_remote(..., "<rechner>")`.
    - `schliessen`: `workflow.py handoff --close-prev <pane> --fertig`; schon weg = Erfolg. Wer schließt was: der Aufräumer schließt nur Vorgängerinnen mit Übergabe-Beleg (ohne `--fertig`), der Dirigent nur Panes geschlossener Issues.
    - Alle `melden_*` (außer `melden_rechner`) und `fehler`: eine Zeile in Sitzung/Leiste, nie Telegram.
 3. `dirigent.py ausfall`: je `senden`-Zeile eine Nachricht, auf dem Server `/home/hem/claude-mq/send.sh infra broadcast high "Rechner <R> nicht erreichbar" "<Details>"` (Mac: `ssh henemm`); nach 2 Runden, einmal je Störung.
