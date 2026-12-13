@@ -42,7 +42,8 @@ def _dirigent():
     return dirigent
 
 
-def _soll(*nummern, **extra):
+def _soll(*nummern, extra=None):
+    extra = extra or {}
     return [dict({"n": n, "status": "open", "labels": [], "pr_offen": False,
                   "vorgaenger": []}, **extra.get(n, {})) for n in nummern]
 
@@ -107,7 +108,7 @@ def test_belegt_durch_sitzung_claim_oder_frischen_start():
 
 def test_bereit_filter_und_vorgaenger():
     d = _dirigent()
-    soll = _soll(10, 11, 12, 13, **{
+    soll = _soll(10, 11, 12, 13, extra={
         10: {"labels": ["status:deferred"]},
         11: {"pr_offen": True},
         12: {"vorgaenger": [13]},
@@ -160,7 +161,7 @@ def test_wartet_auf_dich_sofort():
 
 def test_fertige_sitzung_schliessen():
     d = _dirigent()
-    soll = _soll(5, 6, **{5: {"status": "closed"}})
+    soll = _soll(5, 6, extra={5: {"status": "closed"}})
     ist = _ist(sitzungen=[_sitz(5, rechner="Server"), _sitz(6)])
     a = d.plan(soll, ist, PLAETZE, JETZT)
     schliessen = _arten(a, "schliessen")
@@ -248,3 +249,76 @@ def test_befehl_und_skill_vorhanden():
     skill = REPO_ROOT / "skills" / "dirigent" / "SKILL.md"
     assert skill.is_file(), "skills/dirigent/SKILL.md fehlt (sync_skills.py)"
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+# --- Regression Gegenpruefung (F001-F005) ------------------------------------
+
+def test_phase_aus_realer_herdr_anzeige():
+    """F001: lage_uebersicht liefert `<n>/<m> <SCHRITT>` (herdr_bridge), nicht den Schluessel."""
+    d = _dirigent()
+    faelle = {"2/8 ANALYSE": "phase2_analyse", "3/8 SPEC": "phase3_spec",
+              "5/8 TDD-RED": "phase5_tdd_red", "6/8 IMPLEMENT": "phase6_implement",
+              "6/8 ADVERSARY": "phase6b_adversary", "7/8 VALIDATE": "phase7_validate",
+              "6/9 Implementierung": "phase6_implement", "6/8 SHIP": "phase6_implement",
+              "phase7_validate": "phase7_validate", "": None, None: None, "1/8 CONTEXT": None}
+    for text, erwartet in faelle.items():
+        assert d.phase_schluessel(text) == erwartet, text
+    # Implementierung nach 15 min steht noch nicht (Schwelle 30, nicht 10)
+    ist = _ist(sitzungen=[_sitz(5, phase=d.phase_schluessel("6/8 IMPLEMENT"),
+                                seit=JETZT - 15 * MIN)])
+    assert not _arten(d.plan(_soll(5), ist, PLAETZE, JETZT), "melden_steht")
+
+
+def test_warten_quelle_fehler_keine_heissschleife():
+    """F002: wirft die Quelle (gh-Ausfall), wartet `warten` bis zum Zeitlimit."""
+    d = _dirigent()
+    uhr = _Uhr()
+
+    def kaputt():
+        raise RuntimeError("gh api Exit 1")
+    erg = d.warten(kaputt, uhr, uhr.schlaf)
+    assert erg["ereignis"] == "zeitlimit" and erg["t"] >= 20 * MIN
+    uhr2 = _Uhr()
+
+    def zeitweise():
+        if 100 <= uhr2.t < 200:
+            raise RuntimeError("Netz weg")
+        return ["a"]
+    assert d.warten(zeitweise, uhr2, uhr2.schlaf)["ereignis"] == "zeitlimit"
+
+
+def test_seit_null_und_string_schluessel():
+    """F003: seit=0 ist ein Zeitpunkt; `gestartet` mit String-Schluesseln (aus JSON) zaehlt."""
+    d = _dirigent()
+    ist = _ist(sitzungen=[_sitz(5, seit=0.0)])
+    assert _arten(d.plan(_soll(5), ist, PLAETZE, JETZT), "melden_haenger")
+    ist = _ist(gestartet={"3": {"rechner": "iMac", "ts": JETZT - MIN}})
+    assert not _starts(d.plan(_soll(3), ist, PLAETZE, JETZT))
+
+
+def test_sperre_ohne_herdr_nach_clear(tmp_path, monkeypatch):
+    """F004: ohne herdr wechselt die Sitzungs-ID nach /clear, der Claude-Prozess bleibt."""
+    import os
+    import hook_utils as hu
+    monkeypatch.delenv("HERDR_WORKSPACE_ID", raising=False)
+    monkeypatch.setenv("CLAUDE_PID", str(os.getpid()))
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s1")
+    assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 9, {"iMac": 5}) is True
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s2")  # /clear, gleicher Prozess
+    assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 9, {"iMac": 5}) is True
+    assert hu.read_auftrag(tmp_path)["dirigent"]["epic"] == 9
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s3")  # andere lebende Sitzung
+    monkeypatch.setenv("CLAUDE_PID", str(os.getppid()))
+    assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 9, {"iMac": 5}) is False
+
+
+def test_gestartet_ohne_dirigent_meldet_fehler(tmp_path, monkeypatch):
+    """F005: kein stiller No-op; unbekannter Rechner wird abgelehnt."""
+    import hook_utils as hu
+    d = _dirigent()
+    monkeypatch.setenv("HERDR_WORKSPACE_ID", "wA")
+    assert d._gestartet(tmp_path, 7, "iMac")
+    assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 881, dict(PLAETZE)) is True
+    assert d._gestartet(tmp_path, 7, "Toaster")
+    assert d._gestartet(tmp_path, 7, "iMac") is None
+    assert "7" in hu.read_auftrag(tmp_path)["dirigent"]["gestartet_um"]

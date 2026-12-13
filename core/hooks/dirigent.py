@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+
+`plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+sie zeilenweise als JSON aus. Gestartet, geschlossen und gemeldet wird nur von der
+Claude-Sitzung (Befehl `/dirigent`), nie von diesem Skript.
+
+    dirigent.py plan                      # Aktionen der aktuellen Runde
+    dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+    dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+"""
+
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+PLAETZE = {"iMac": 5, "Server": 2, "MacBook Pro": 4, "MacBook Air": 0}
+ORTSWAHL = ("iMac", "Server", "MacBook Pro")
+FRISCH_S = 5 * 60
+SCHWELLE_MIN = {"phase2_analyse": 20, "phase3_spec": 20, "phase5_tdd_red": 20,
+                "phase6_implement": 30, "phase6b_adversary": 25, "phase7_validate": 25}
+SCHWELLE_STANDARD_MIN = 10
+ENTPRELLEN_S = 60
+ZEITLIMIT_S = 20 * 60
+_VORGAENGER_RE = re.compile(r"(?:wartet auf|blocked by)\s+#(\d+)", re.IGNORECASE)
+_PHASE_WORTE = (("adversary", "phase6b_adversary"), ("gegenpr", "phase6b_adversary"),
+                ("analyse", "phase2_analyse"), ("spec", "phase3_spec"),
+                ("tdd", "phase5_tdd_red"), ("implement", "phase6_implement"),
+                ("valid", "phase7_validate"))
+_PHASE_NUMMERN = {"2": "phase2_analyse", "3": "phase3_spec", "5": "phase5_tdd_red",
+                  "6": "phase6_implement", "7": "phase7_validate"}
+
+
+def phase_schluessel(text) -> "str | None":
+    """herdr-Anzeige (`"6/8 IMPLEMENT"`, `"6/8 ADVERSARY"`, Schluessel) -> Schwellenschluessel."""
+    roh = str(text or "").strip()
+    if roh in SCHWELLE_MIN:
+        return roh
+    klein = roh.lower()
+    for wort, schluessel in _PHASE_WORTE:
+        if wort in klein:
+            return schluessel
+    m = re.match(r"(\d+)/\d+", roh)
+    return _PHASE_NUMMERN.get(m.group(1)) if m else None
+
+
+def _sitzung_aktion(s: dict, geschlossen: set, jetzt: float) -> "dict | None":
+    """schliessen / melden_wartet / melden_steht / melden_haenger fuer eine Sitzung."""
+    basis = {"issue": s.get("issue"), "rechner": s.get("rechner")}
+    if s.get("pane"):
+        basis["pane"] = s["pane"]
+    if s.get("issue") in geschlossen:
+        return dict(basis, art="schliessen")
+    if s.get("zustand") == "wartet_auf_dich":
+        return dict(basis, art="melden_wartet")
+    schwelle = SCHWELLE_MIN.get(s.get("phase"), SCHWELLE_STANDARD_MIN) * 60
+    dauer = jetzt - float(jetzt if s.get("seit") is None else s["seit"])
+    if dauer > 2 * schwelle:
+        return dict(basis, art="melden_haenger", minuten=int(dauer // 60))
+    if dauer > schwelle:
+        return dict(basis, art="melden_steht", minuten=int(dauer // 60))
+    return None
+
+
+def _bereit(soll: list, belegt: set) -> list:
+    """Bereite Issue-Nummern in Plan-Reihenfolge."""
+    erledigt = {s["n"] for s in soll if s.get("status") == "closed"}
+    out = []
+    for s in soll:
+        if (s.get("status") != "open" or s["n"] in belegt or s.get("pr_offen")
+                or "status:deferred" in (s.get("labels") or [])):
+            continue
+        if all(v in erledigt for v in s.get("vorgaenger") or []):
+            out.append(s["n"])
+    return out
+
+
+def _freie_rechner(ist: dict, plaetze: dict, frisch: dict) -> list:
+    """Rechner mit freien Plaetzen in Ortswahl-Reihenfolge."""
+    erreichbar = ist.get("erreichbar") or {}
+    belegung: dict = {}
+    sichtbar = {s.get("issue") for s in ist.get("sitzungen") or []}
+    for s in ist.get("sitzungen") or []:
+        belegung[s.get("rechner")] = belegung.get(s.get("rechner"), 0) + 1
+    for n, g in frisch.items():
+        if n not in sichtbar:
+            belegung[g.get("rechner")] = belegung.get(g.get("rechner"), 0) + 1
+    reihe = list(ORTSWAHL) + [r for r in plaetze if r not in ORTSWAHL]
+    return [r for r in reihe if erreichbar.get(r, True)
+            and plaetze.get(r, 0) - belegung.get(r, 0) > 0]
+
+
+def plan(soll: list, ist: dict, plaetze: dict, jetzt: float) -> list:
+    """Aktionen einer Runde; rein, deterministisch, Eingaben bleiben unveraendert."""
+    aktionen = [{"art": "melden_rechner", "rechner": r}
+                for r, ok in (ist.get("erreichbar") or {}).items() if not ok]
+    geschlossen = {s["n"] for s in soll if s.get("status") == "closed"}
+    for s in ist.get("sitzungen") or []:
+        aktion = _sitzung_aktion(s, geschlossen, jetzt)
+        if aktion is not None:
+            aktionen.append(aktion)
+    frisch = {int(n): g for n, g in (ist.get("gestartet") or {}).items()
+              if str(n).isdigit() and jetzt - float(g.get("ts") or 0) < FRISCH_S}
+    belegt = ({s.get("issue") for s in ist.get("sitzungen") or []}
+              | set(ist.get("claims") or []) | set(frisch))
+    for n, rechner in zip(_bereit(soll, belegt), _freie_rechner(ist, plaetze, frisch)):
+        aktionen.append({"art": "starten", "issue": n, "rechner": rechner})
+    return aktionen
+
+
+def warten(quelle, uhr, schlaf, poll: float = 10) -> dict:
+    """Blockiert, bis `quelle()` 60 s stabil anders ist als zu Beginn, hoechstens 20 min.
+
+    Wirft `quelle` (gh-/Netzausfall), gilt die Abfrage als unveraendert."""
+    start = uhr()
+
+    def abfrage(vorgabe):
+        try:
+            return quelle()
+        except Exception:
+            return vorgabe
+    basis, kandidat, seit = abfrage(None), None, None
+    while uhr() - start < ZEITLIMIT_S:
+        schlaf(poll)
+        jetzt, aktuell = uhr(), abfrage(basis)
+        if aktuell == basis:
+            kandidat = None
+        elif aktuell != kandidat:
+            kandidat, seit = aktuell, jetzt
+        elif jetzt - seit >= ENTPRELLEN_S:
+            return {"ereignis": "aenderung", "t": jetzt}
+    return {"ereignis": "zeitlimit", "t": uhr()}
+
+
+# --- I/O-Huelle ------------------------------------------------------------
+
+def _soll(root, epic: int) -> list:
+    import shutil
+    import next_suggestion as ns
+    gh = shutil.which("gh")
+    deadline = time.monotonic() + 30
+    subs = ns._fetch_session(gh, root, deadline, {"epic": epic, "busy": []})["sub_issues"]
+    prs = ns._open_pr_numbers(ns._gh_json(gh, "pulls?state=open&per_page=100", root, deadline))
+    out = []
+    for i in subs:
+        n = ns._num(i.get("number")) if isinstance(i, dict) else None
+        if n is None or n == epic:
+            continue
+        out.append({"n": n, "status": "closed" if i.get("state") == "closed" else "open",
+                    "labels": sorted(ns._labels(i)), "pr_offen": n in prs,
+                    "vorgaenger": [int(v) for v in _VORGAENGER_RE.findall(i.get("body") or "")]})
+    nummern = {s["n"] for s in out}
+    for s in out:  # Vorgaenger ausserhalb des Epics: Status unbekannt, bewusst ignoriert
+        s["vorgaenger"] = [v for v in s["vorgaenger"] if v in nummern]
+    return out
+
+
+def _seit(root, sitzungen: list, jetzt: float) -> None:
+    """`seit` je Sitzung aus dem letzten Lauf: unveraendert seit Zustand+Phase gleich."""
+    pfad = Path(root) / ".claude" / "auftrag" / "dirigent-seit.state"
+    try:
+        alt = json.loads(pfad.read_text(encoding="utf-8"))
+    except Exception:
+        alt = {}
+    neu = {}
+    for s in sitzungen:
+        key, merkmal = str(s["issue"]), [s["zustand"], s["phase"]]
+        frueher = alt.get(key)
+        s["seit"] = frueher[2] if frueher and frueher[:2] == merkmal else jetzt
+        neu[key] = merkmal + [s["seit"]]
+    try:
+        pfad.parent.mkdir(parents=True, exist_ok=True)
+        pfad.write_text(json.dumps(neu), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
+    import lage_uebersicht as lu
+    roh, unerreichbar = lu.collect_sessions(d["repo"].split("/")[-1] or Path(root).name)
+    sitzungen = []
+    for s in roh:
+        n = lu._issue_of(s)
+        phase = phase_schluessel(s.get("phase"))
+        sitzungen.append({"issue": n, "rechner": s.get("machine"), "phase": phase,
+                          "pane": s.get("pane"),
+                          "zustand": "wartet_auf_dich" if s.get("status") == "blocked"
+                          else "arbeitet"})
+    _seit(root, sitzungen, jetzt)
+    offen = [s["n"] for s in soll if s["status"] == "open"]
+    claims = sorted(lu._github_info(offen, str(root))[1]) if offen else []
+    gestartet = {int(n): g for n, g in (d.get("gestartet_um") or {}).items()
+                 if str(n).isdigit() and isinstance(g, dict)}
+    erreichbar = {r: r not in unerreichbar for r in list(d["plaetze"]) + list(unerreichbar)}
+    return {"sitzungen": sitzungen, "claims": claims, "gestartet": gestartet,
+            "erreichbar": erreichbar}
+
+
+def _runde(root) -> list:
+    import hook_utils
+    d = (hook_utils.read_auftrag(root) or {}).get("dirigent")
+    if not d:
+        return [{"art": "fehler", "text": "kein Dirigent im Auftrag (/dirigent <Repo> #<Epic>)"}]
+    d = dict(d, plaetze=d.get("plaetze") or dict(PLAETZE))
+    jetzt = time.time()
+    soll = _soll(root, d["epic"])
+    return plan(soll, _ist(root, d, soll, jetzt), d["plaetze"], jetzt)
+
+
+def _gestartet(root, n: int, rechner: str) -> "str | None":
+    """Start vermerken; Fehlertext statt stillem No-op (kein Dirigent, fremder Rechner)."""
+    import hook_utils
+    data = hook_utils.read_auftrag(root) or {}
+    d = data.get("dirigent")
+    if not d:
+        return "kein Dirigent im Auftrag, Start nicht vermerkt"
+    if rechner not in (d.get("plaetze") or PLAETZE):
+        return f"unbekannter Rechner: {rechner}"
+    d["gestartet_um"][str(n)] = {"rechner": rechner, "ts": time.time()}
+    hook_utils.write_auftrag(root, data)
+    return None
+
+
+def main(argv: list) -> int:
+    import hook_utils
+    root = hook_utils.find_project_root()
+    befehl = argv[1] if len(argv) > 1 else ""
+    try:
+        if befehl == "plan":
+            for a in _runde(root):
+                print(json.dumps(a, ensure_ascii=False))
+        elif befehl == "warten":
+            quelle = lambda: [a for a in _runde(root) if a["art"] != "fehler"]  # noqa: E731
+            print(json.dumps(warten(quelle, time.time, time.sleep, poll=30)))
+        elif befehl == "gestartet" and len(argv) > 3:
+            fehler = _gestartet(root, int(argv[2]), argv[3])
+            if fehler:
+                print(json.dumps({"art": "fehler", "text": fehler}, ensure_ascii=False))
+        else:
+            print(__doc__.strip())
+    except Exception as exc:  # Befehlsschleife darf nicht abbrechen
+        print(json.dumps({"art": "fehler", "text": str(exc)[:200]}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
