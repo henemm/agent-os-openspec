@@ -61,9 +61,8 @@ def _kinds(tmp_path):
     ("/Users/hem/Developer/henemm-infra/sub", "/Users/hem/Developer/henemm-infra/sub"),
     ("/srv/anders", "/srv/anders"),
 ])
-def test_remote_cwd_translation(given, expected):
-    import herdr_bridge
-    assert herdr_bridge.remote_cwd(given) == expected
+def test_remote_cwd_translation(given, expected, bridge):
+    assert bridge.remote_cwd(given) == expected
 
 
 def test_workspace_create_gets_translated_cwd(tmp_path, monkeypatch, bridge):

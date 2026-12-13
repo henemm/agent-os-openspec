@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.41] - 2026-12-13
+
+### Fixed — Fernstart landet im Projektordner (#887)
+
+- `herdr_bridge.remote_cwd`: beim Fernstart wird der Server-Pfad (`/home/hem/<repo>`, auch Worktree) in den Mac-Pfad `/Users/hem/Developer/<repo>` übersetzt, statt still in `/Users/hem` zu landen.
+- `_start_session_remote` prüft vor `pane run` per `pane get` den Ordner der neuen Pane; weicht er ab oder scheitert die Abfrage, wird der Arbeitsbereich geschlossen und der Start meldet Fehlschlag (Soll und Ist im Grund).
+
 ## [4.48.39] - 2026-12-13
 
 ### Changed — Dirigent: Abstimmung mit dem Aufräumer, Telegram nur bei Rechner-Ausfall (#882)

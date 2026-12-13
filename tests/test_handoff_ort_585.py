@@ -229,7 +229,8 @@ def test_handoff_starts_remote_and_marks(tmp_path):
     auftrag = _auftrag_any(proj, "w1")
     assert auftrag["handoff"]["issue"] == 548 and auftrag["handoff"]["mode"] == "herdr"
 
-    sent = shlex.split(remote[1][5])[-1]
+    run = next(c for c in remote if c[2:4] == ["pane", "run"])
+    sent = shlex.split(run[5])[-1]
     assert "queue add" in sent, sent
     assert "python3 .claude/hooks/workflow.py queue add 548 549 --autark" in sent, sent
     # #706: Pfade und Pane des Quell-Rechners nur im ssh-Schließbefehl (läuft dort)

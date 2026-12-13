@@ -982,6 +982,8 @@ def _start_session_remote(prompt: str, cwd, label, machine,
     `herdr --machine <m> workspace create --cwd <cwd> [--label <l>] --no-focus`, dann
     `pane run <neu> "taskpolicy -b claude [--model x] <prompt>"`, Nachpruefung
     `pane get <neu>` (Exit 0). Scheitert run/get: Arbeitsbereich auf <m> schliessen.
+    #887: `cwd` per `remote_cwd` auf den Mac-Pfad uebersetzt; vor `pane run` prueft
+    `_ssr_check_cwd` den Ordner der neuen Pane (Abweichung/Fehler: schliessen, False).
     Kein `--env` (Vorgaengerin liegt auf einem anderen Rechner), kein Plugin-Check.
     Nur bei Erfolg und `info` als dict: `info["pane"]`, `info["workspace"]` (#766).
     """
@@ -993,10 +995,14 @@ def _start_session_remote(prompt: str, cwd, label, machine,
         if not isinstance(machine, str) or not re.fullmatch(MODEL_NAME_RE, machine):
             return _ss_done(False, "ungueltiger Rechnername")
         base = ["--machine", machine]
-        created = _ssr_workspace(binary, base, cwd, label)
+        target = remote_cwd(cwd)
+        created = _ssr_workspace(binary, base, target, label)
         if isinstance(created, str):
             return _ss_done(False, f"{machine}: {created}")
         ws, new = created
+        bad = _ssr_check_cwd(binary, base, ws, new, target)
+        if bad is not None:
+            return _ss_done(False, f"{machine}: {bad}")
         command = f"taskpolicy -b claude {_model_arg(model)}{shlex.quote(prompt)}"
         run = _pp_call(binary, base + ["pane", "run", new, command], 10)
         if run is not None and run.returncode == 0:
@@ -1080,6 +1086,43 @@ def _record_started(cwd, label, prompt) -> None:
             _pp_log(f"start: Auftrag nicht ergaenzt (Fehler {type(exc).__name__})")
         except Exception:
             pass
+
+
+def remote_cwd(cwd) -> str:
+    """Server-Pfad fuer den Fernstart auf den Mac uebersetzen (#887). Rein, wirft nie.
+
+    `/home/hem/<repo>[/...]` (auch Worktree) -> `/Users/hem/Developer/<repo>`;
+    alles andere unveraendert als str.
+    """
+    try:
+        m = re.match(r"^/home/hem/([^/]+)(?:/.*)?$", str(cwd))
+        if m:
+            return f"/Users/hem/Developer/{m.group(1)}"
+        return str(cwd)
+    except Exception:
+        return ""
+
+
+def _ssr_check_cwd(binary: str, base: list, ws, new, target: str) -> "str | None":
+    """Ordner der neuen Pane vor `pane run` pruefen (#887): None = weiter, sonst Grund.
+
+    `pane get` scheitert oder `result.pane.cwd` weicht vom Ziel ab: Arbeitsbereich
+    schliessen. Fehlt der cwd-Wert, geht es weiter.
+    """
+    got = _pp_quick(binary, base + ["pane", "get", new], 10)
+    if got is None or got[0] != 0:
+        why = f"pane get vor dem Start {'Zeitlimit/Fehler' if got is None else f'Exit {got[0]}'}"
+    else:
+        try:
+            actual = json.loads(got[1])["result"]["pane"].get("cwd")
+        except Exception:
+            actual = None
+        if not isinstance(actual, str) or not actual \
+                or actual.rstrip("/") == target.rstrip("/"):
+            return None
+        why = f"neue Pane im falschen Ordner (Soll {target}, Ist {actual})"
+    _pp_quick(binary, base + ["workspace", "close", ws], 5)
+    return f"{why}, Arbeitsbereich {ws} geschlossen"
 
 
 def _ssr_workspace(binary: str, base: list, cwd, label) -> "tuple | str":
