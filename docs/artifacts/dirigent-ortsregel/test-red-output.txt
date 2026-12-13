@@ -1,0 +1,41 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+_____________________ test_ac1_nur_server_und_alle_rechner _____________________
+tests/test_dirigent_ortsregel_888.py:33: in test_ac1_nur_server_und_alle_rechner
+    infra = d.ortsplaetze("henemm-infra", PLAETZE, TABELLE)
+            ^^^^^^^^^^^^^
+E   AttributeError: module 'dirigent' has no attribute 'ortsplaetze'
+________________ test_ac2_schnittmenge_bei_mehreren_eintraegen _________________
+tests/test_dirigent_ortsregel_888.py:41: in test_ac2_schnittmenge_bei_mehreren_eintraegen
+    assert d.ortsplaetze("Meditationstimer", PLAETZE, TABELLE) == {
+           ^^^^^^^^^^^^^
+E   AttributeError: module 'dirigent' has no attribute 'ortsplaetze'
+__________________ test_ac3_unbekannt_leer_fehlt_unveraendert __________________
+tests/test_dirigent_ortsregel_888.py:47: in test_ac3_unbekannt_leer_fehlt_unveraendert
+    assert d.ortsplaetze("anderes-repo", PLAETZE, TABELLE) == PLAETZE
+           ^^^^^^^^^^^^^
+E   AttributeError: module 'dirigent' has no attribute 'ortsplaetze'
+______________ test_ac4_runde_begrenzt_auch_gespeicherte_plaetze _______________
+tests/test_dirigent_ortsregel_888.py:62: in test_ac4_runde_begrenzt_auch_gespeicherte_plaetze
+    d = _auftrag(tmp_path, monkeypatch, "henemm/henemm-infra")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_ortsregel_888.py:56: in _auftrag
+    monkeypatch.setattr(d, "_tabelle_text", lambda: TABELLE)
+E   AttributeError: <module 'dirigent' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-888-dirigent-rechner/core/hooks/dirigent.py'> has no attribute '_tabelle_text'
+_____________________ test_ac6_label_ort_imac_erlaubt_imac _____________________
+tests/test_dirigent_ortsregel_888.py:73: in test_ac6_label_ort_imac_erlaubt_imac
+    infra = d.ortsplaetze("henemm-infra", PLAETZE, TABELLE)
+            ^^^^^^^^^^^^^
+E   AttributeError: module 'dirigent' has no attribute 'ortsplaetze'
+_____________________ test_ac5_befehlstext_nennt_ortsregel _____________________
+tests/test_dirigent_ortsregel_888.py:87: in test_ac5_befehlstext_nennt_ortsregel
+    assert "sitzung-starten.sh" in text and "Ortsregel" in text
+E   AssertionError: assert ('sitzung-starten.sh' in '# Dirigent\n\n`/dirigent <Repo> #<Epic>` (#881): hält alle Rechner mit offenen Epic-Kindern ausgelastet, schließt Fer...k zu 1.\n\n## Grenzen\n\n`dirigent.py` handelt nie selbst. Ein Dirigent je Epic. Beenden: `workflow.py queue clear`.\n')
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_ortsregel_888.py::test_ac1_nur_server_und_alle_rechner
+FAILED tests/test_dirigent_ortsregel_888.py::test_ac2_schnittmenge_bei_mehreren_eintraegen
+FAILED tests/test_dirigent_ortsregel_888.py::test_ac3_unbekannt_leer_fehlt_unveraendert
+FAILED tests/test_dirigent_ortsregel_888.py::test_ac4_runde_begrenzt_auch_gespeicherte_plaetze
+FAILED tests/test_dirigent_ortsregel_888.py::test_ac6_label_ort_imac_erlaubt_imac
+FAILED tests/test_dirigent_ortsregel_888.py::test_ac5_befehlstext_nennt_ortsregel
+6 failed in 0.05s

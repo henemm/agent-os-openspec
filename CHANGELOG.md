@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.42] - 2026-12-13
+
+### Fixed — Dirigent hält die Ortsregel ein (#888)
+
+- `dirigent.ortsplaetze()` begrenzt die Plätze auf die erlaubten Rechner laut Tabelle `PROJEKTE` in `henemm-infra/scripts/sitzung-starten.sh` (nur Server-Ordner → nur Server, nur iMac-Ordner → nur iMac, mehrere Einträge → Schnittmenge, Einträge mit iMac-Ordner gehen reinen Server-Einträgen vor, unbekannt/Tabelle fehlt → unverändert). Gilt jede Runde, auch für laufende Dirigenten.
+- `plan()`: Issues mit Label `ort:imac` dürfen auch auf gesperrten Rechnern starten; je Rechner höchstens ein Start pro Runde.
+
 ## [4.48.41] - 2026-12-13
 
 ### Fixed — Fernstart landet im Projektordner (#887)
