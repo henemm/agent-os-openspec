@@ -180,17 +180,18 @@ def test_remote_call_order(tmp_path, monkeypatch):
     assert ok, reason
     calls = _calls(tmp_path)
     assert [c[:4] for c in calls] == [["--machine", "iMac", "workspace", "create"],
+                                      ["--machine", "iMac", "pane", "get"],
                                       ["--machine", "iMac", "pane", "run"],
                                       ["--machine", "iMac", "pane", "get"]], calls
     ws = calls[0]
     assert ws[ws.index("--cwd") + 1] == IMAC_DIR and "--no-focus" in ws, ws
     assert ws[ws.index("--label") + 1] == "#9 Titel", ws
     assert "--env" not in ws, ws
-    run = calls[1]
+    run = calls[2]
     assert run[4] == REMOTE_PANE, run
     assert shlex.split(run[5]) == ["taskpolicy", "-b", "claude", "--model", "sonnet",
                                    "Bitte #9"], run
-    assert calls[2][4] == REMOTE_PANE, calls
+    assert calls[1][4] == calls[3][4] == REMOTE_PANE, calls
 
 
 @pytest.mark.parametrize("key", ["FAKE_R_RUN_EXIT", "FAKE_R_GET_EXIT"])
