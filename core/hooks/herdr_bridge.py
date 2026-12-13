@@ -891,20 +891,24 @@ def _model_arg(model) -> str:
 
 
 def start_session(prompt: str, cwd, label=None, workspace=False,
-                  info: "dict | None" = None, model=None, track=True) -> "tuple[bool, str]":
+                  info: "dict | None" = None, model=None, track=True,
+                  handoff=True) -> "tuple[bool, str]":
     """Neue Claude-Sitzung starten; Rueckgabe wie `_start_session`. Wirft nie.
 
     #867: bei Erfolg und `track` wird das gestartete Issue in den eigenen Auftrag
     aufgenommen (`_record_started`); `handoff --same` uebergibt `track=False`.
+    #886: `handoff=False` (Dirigent, Geschwister-Start) setzt keinen Uebergabe-Vermerk
+    (`OPENSPEC_HANDOFF_PREV_PANE`), die neue Sitzung schliesst den Starter nicht.
     """
-    result = _start_session(prompt, cwd, label, workspace, info, model)
+    result = _start_session(prompt, cwd, label, workspace, info, model, handoff)
     if result[0] and track:
         _record_started(cwd, label, prompt)
     return result
 
 
 def _start_session(prompt: str, cwd, label=None, workspace=False,
-                   info: "dict | None" = None, model=None) -> "tuple[bool, str]":
+                   info: "dict | None" = None, model=None,
+                   handoff=True) -> "tuple[bool, str]":
     """Neue Claude-Sitzung starten: eigener Arbeitsbereich (#743), Tab (#694), Split (#667).
 
     Mit `workspace=True` zuerst `workspace create --cwd <cwd> --label <label> --env
@@ -930,7 +934,7 @@ def _start_session(prompt: str, cwd, label=None, workspace=False,
             ensure_plugin_enabled(cwd)  # vor tab create / pane split (#728)
         except Exception as exc:
             _pp_log(f"handoff: Plugin nicht geprueft (Fehler {type(exc).__name__})")
-        env_arg = f"{HANDOFF_ENV}={pane}"
+        env_arg = f"{HANDOFF_ENV}={pane}" if handoff else ""
         command = f"exec claude {_model_arg(model)}{shlex.quote(prompt)}"
         if workspace:
             created = _ss_workspace(binary, pane, cwd, label, env_arg)
@@ -1126,6 +1130,11 @@ def _ss_verified(binary: str, new: str, ok: bool, reason: str, info, closer,
     return _ss_done(ok, reason) if log else (ok, reason)
 
 
+def _env_args(env_arg: str) -> list:
+    """`--env <Vermerk>` oder nichts (#886: Start ohne Uebergabe)."""
+    return ["--env", env_arg] if env_arg else []
+
+
 def _ss_workspace(binary: str, pane: str, cwd, label, env_arg: str) -> "tuple | None":
     """`workspace create` (#743); (Arbeitsbereich, neues Pane) oder None = Rueckfall Tab.
 
@@ -1137,7 +1146,7 @@ def _ss_workspace(binary: str, pane: str, cwd, label, env_arg: str) -> "tuple | 
     text = _clean(label or "").strip()
     if text:
         argv += ["--label", text]
-    res = _pp_call(binary, argv + ["--env", env_arg, "--no-focus"], 5)
+    res = _pp_call(binary, argv + _env_args(env_arg) + ["--no-focus"], 5)
     if res is None or res.returncode != 0:
         code = "Zeitlimit/Fehler" if res is None else f"Exit {res.returncode}"
         _pp_log(f"handoff: workspace create {code}, Rueckfall Tab")
@@ -1189,7 +1198,7 @@ def _ss_tab(binary: str, pane: str, cwd, label, env_arg: str) -> "tuple | None":
     text = _clean(label or "").strip()
     if text:
         argv += ["--label", text]
-    res = _pp_quick(binary, argv + ["--env", env_arg, "--no-focus"], 5)
+    res = _pp_quick(binary, argv + _env_args(env_arg) + ["--no-focus"], 5)
     if res is None or res[0] != 0:
         code = "Zeitlimit/Fehler" if res is None else f"Exit {res[0]}"
         _pp_log(f"handoff: tab create {code}, Rueckfall Split")
@@ -1209,7 +1218,7 @@ def _ss_tab(binary: str, pane: str, cwd, label, env_arg: str) -> "tuple | None":
 def _ss_split(binary: str, pane: str, cwd, env_arg: str) -> "tuple":
     """Rueckfall `pane split` (#667) mit Env (#694); (neues Pane, "") oder (None, Grund)."""
     res = _pp_call(binary, ["pane", "split", pane, "--direction", "right",
-                            "--cwd", str(cwd), "--no-focus", "--env", env_arg], 5)
+                            "--cwd", str(cwd), "--no-focus"] + _env_args(env_arg), 5)
     if res is None or res.returncode != 0:
         code = "Zeitlimit/Fehler" if res is None else f"Exit {res.returncode}"
         return None, f"pane split {code}"

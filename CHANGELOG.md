@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.40] - 2026-12-13
+
+### Fixed — Dirigent schließt sich nicht mehr selbst (#886)
+
+- `herdr_bridge.start_session(..., handoff=False)` setzt keinen Übergabe-Vermerk (`OPENSPEC_HANDOFF_PREV_PANE`); der Dirigent startet damit Geschwister, ohne dass die neue Sitzung ihn als Vorgängerin schließt. Standard bleibt `handoff=True`.
+
 ## [4.48.39] - 2026-12-13
 
 ### Changed — Dirigent: Abstimmung mit dem Aufräumer, Telegram nur bei Rechner-Ausfall (#882)
