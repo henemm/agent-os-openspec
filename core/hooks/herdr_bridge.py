@@ -876,6 +876,8 @@ SS_VERIFY_DELAY_S = 0.3  # kurze Nachpruefung nach `pane run` (#719-1)
 
 
 MODEL_NAME_RE = r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
+# #895: herdr-Rechnernamen duerfen Leerzeichen enthalten ("MacBook Pro"); argv-Liste, keine Shell
+MACHINE_NAME_RE = r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}"
 
 
 def _model_arg(model) -> str:
@@ -990,16 +992,20 @@ def _start_session_remote(prompt: str, cwd, label, machine,
     `_ssr_check_cwd` den Ordner der neuen Pane (Abweichung/Fehler: schliessen, False).
     Kein `--env` (Vorgaengerin liegt auf einem anderen Rechner), kein Plugin-Check.
     Nur bei Erfolg und `info` als dict: `info["pane"]`, `info["workspace"]` (#766).
+    #895: `machine=None` = eigener Rechner (Dirigent-Dienst ohne eigene Pane): ohne
+    `--machine`, ohne Pfaduebersetzung; Rechnernamen nach `MACHINE_NAME_RE`.
     """
     try:
         import shlex
         binary = _binary()
         if binary is None:
             return _ss_done(False, "kein herdr")
-        if not isinstance(machine, str) or not re.fullmatch(MODEL_NAME_RE, machine):
+        if machine is None:
+            base, target, machine = [], str(cwd), "eigenem Rechner"
+        elif isinstance(machine, str) and re.fullmatch(MACHINE_NAME_RE, machine):
+            base, target = ["--machine", machine], remote_cwd(cwd)
+        else:
             return _ss_done(False, "ungueltiger Rechnername")
-        base = ["--machine", machine]
-        target = remote_cwd(cwd)
         created = _ssr_workspace(binary, base, target, label)
         if isinstance(created, str):
             return _ss_done(False, f"{machine}: {created}")
@@ -1025,6 +1031,42 @@ def _start_session_remote(prompt: str, cwd, label, machine,
         return _ss_done(False, f"{machine}: {why}, Arbeitsbereich {ws} geschlossen")
     except Exception as exc:
         return _ss_done(False, f"Fehler {type(exc).__name__}")
+
+
+def close_pane_workspace(pane, machine=None) -> "tuple[bool, str]":
+    """Arbeitsbereich einer Pane schliessen (#895, Dirigent-Dienst). Wirft nie.
+
+    `[--machine M] pane get <pane>` -> `workspace_id`, dann `workspace close`.
+    Pane nicht mehr da (`pane get` Exit != 0) = Erfolg. `machine=None` = eigener Rechner.
+    """
+    try:
+        binary = _binary()
+        if binary is None:
+            return False, "kein herdr"
+        if not isinstance(pane, str) or not pane.strip():
+            return False, "keine Pane"
+        if machine is not None and not (isinstance(machine, str)
+                                        and re.fullmatch(MACHINE_NAME_RE, machine)):
+            return False, "ungueltiger Rechnername"
+        base = ["--machine", machine] if machine else []
+        got = _pp_quick(binary, base + ["pane", "get", pane], 10)
+        if got is None:
+            return False, "pane get Zeitlimit/Fehler"
+        if got[0] != 0:
+            return True, f"Pane {pane} schon weg"
+        try:
+            ws = json.loads(got[1])["result"]["pane"].get("workspace_id")
+        except Exception:
+            ws = None
+        if not isinstance(ws, str) or not ws.strip():
+            return False, f"Pane {pane} ohne workspace_id"
+        res = _pp_quick(binary, base + ["workspace", "close", ws], 10)
+        if res is None or res[0] != 0:
+            code = "Zeitlimit/Fehler" if res is None else f"Exit {res[0]}"
+            return False, f"workspace close {ws} {code}"
+        return True, f"Arbeitsbereich {ws} geschlossen"
+    except Exception as exc:
+        return False, f"Fehler {type(exc).__name__}"
 
 
 _LABEL_ISSUE_RE = re.compile(r"^\s*#(\d+)\b")

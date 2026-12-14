@@ -36,9 +36,13 @@ Plätze nur auf erlaubten Rechnern laut `PROJEKTE` in `henemm-infra/scripts/sitz
 3. `dirigent.py ausfall`: je `senden`-Zeile eine Nachricht, auf dem Server `/home/hem/claude-mq/send.sh infra broadcast high "Rechner <R> nicht erreichbar" "<Details>"` (Mac: `ssh henemm`); nach 2 Runden, einmal je Störung.
 4. **Pflicht:** `dirigent.py warten` im Hintergrund als Wecker, dann Turn beenden. Bei `aenderung`/`zeitlimit` zurück zu 1.
 
+## Dienst ohne Sitzung (#895)
+
+`dirigent.py run` führt je Auftrag eine Runde selbst aus (Start über den Fernstart-Weg, Schließen des Arbeitsbereichs, Meldungen nur ins Protokoll `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei gescheiterter Aktion. Aufträge: `dirigent.py auftrag add <Repo> #<Epic>` oder Kette `#<N> [<Repo>]#<M> …`, `auftrag list`, `auftrag remove <Schlüssel>`; Daten in `$OPENSPEC_DIRIGENT_DIR`. Takt und Heartbeat folgen in #896.
+
 ## Grenzen
 
-`dirigent.py` handelt nie selbst. Ein Dirigent je Epic. Beenden: `workflow.py queue clear`.
+`dirigent.py plan` handelt nie selbst; ausgeführt wird von der Sitzung oder von `dirigent.py run`. Ein Dirigent je Epic. Beenden: `workflow.py queue clear`.
 
 ## Versions-Marker (Pflicht)
 
@@ -46,7 +50,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.48.43
+⚙ /dirigent · agent-os-openspec 4.48.45
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
