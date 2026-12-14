@@ -213,6 +213,65 @@ def _track_context(payload: dict) -> None:
         pass
 
 
+_EPIC_RE = re.compile(r"(?:teil von|part of)\s+#(\d+)", re.IGNORECASE)
+_ISSUE_URL_RE = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/issues/(\d+)")
+
+
+def _body_file_text(command: str) -> str:
+    m = re.search(r"(?:^|\s)(?:--body-file|-F)[ =]+(\"[^\"]+\"|'[^']+'|\S+)", command)
+    if not m:
+        return ""
+    try:
+        return Path(m.group(1).strip("\"'")).expanduser().read_text()
+    except OSError:
+        return ""
+
+
+def link_sub_issue(command: str, stdout: str, run=None):
+    """#900: `gh issue create` mit „Teil von #N“ haengt das neue Issue als Unter-Issue unter #N.
+
+    Gibt eine Meldung (Erfolg oder FEHLGESCHLAGEN) zurueck, sonst None (kein API-Aufruf).
+    Die Meldung geht als additionalContext an Claude; der Exit-Code bleibt 0.
+    """
+    if not re.search(r"\bgh\s+issue\s+create\b", command):
+        return None
+    url = _ISSUE_URL_RE.search(stdout or "")
+    if not url:
+        return None
+    epic = _EPIC_RE.search(command) or _EPIC_RE.search(_body_file_text(command))
+    if not epic:
+        return None
+    if run is None:
+        import subprocess
+        run = lambda args, **kw: subprocess.run(args, capture_output=True, text=True, timeout=30, **kw)
+    repo, num, epic_n = url.group(1), url.group(2), epic.group(1)
+    fail = f"FEHLGESCHLAGEN: #{num} konnte nicht als Unter-Issue von #{epic_n} verknüpft werden"
+    try:
+        r = run(["gh", "api", f"repos/{repo}/issues/{num}", "--jq", ".id"])
+        issue_id = (r.stdout or "").strip()
+        if r.returncode != 0 or not issue_id.isdigit():
+            return f"{fail} (Issue-ID nicht ermittelbar). Bitte manuell verknüpfen."
+        r = run(["gh", "api", "-X", "POST", f"repos/{repo}/issues/{epic_n}/sub_issues",
+                 "-F", f"sub_issue_id={issue_id}"])
+        if r.returncode != 0:
+            return f"{fail}: {(r.stderr or '').strip()[:200]}. Bitte manuell verknüpfen."
+    except Exception as e:  # noqa: BLE001 - nichts verschlucken, melden
+        return f"{fail}: {e}. Bitte manuell verknüpfen."
+    return f"#{num} als Unter-Issue von #{epic_n} verknüpft"
+
+
+def _announce_sub_issue(payload: dict, command: str) -> None:
+    try:
+        msg = link_sub_issue(command, _extract_stdout(payload))
+    except Exception:
+        return
+    if msg:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": payload.get("hook_event_name") or "PostToolUse",
+            "additionalContext": msg,
+        }}, ensure_ascii=False))
+
+
 def main():
     # Testlauf-Erkennung gehoert zum Workflow; ohne ihn gibt es keine Phase,
     # in die ein Test-Ergebnis gemeldet werden koennte (#132).
@@ -228,6 +287,7 @@ def main():
     failed_exit = (payload.get("hook_event_name") == "PostToolUseFailure"
                    or (not payload.get("tool_response") and bool(payload.get("error"))))
     _detect_test_output(command, _extract_stdout(payload), failed_exit)
+    _announce_sub_issue(payload, command)
     _track_context(payload)
 
     sys.exit(0)

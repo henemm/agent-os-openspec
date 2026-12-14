@@ -1,0 +1,40 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+_______________________ test_teil_von_im_body_verknuepft _______________________
+tests/test_unterissue_verknuepfen_900.py:32: in test_teil_von_im_body_verknuepft
+    msg = pb.link_sub_issue(cmd, URL, run=gh)
+          ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'post_bash_900' has no attribute 'link_sub_issue'
+_______________________ test_part_of_klein_und_in_titel ________________________
+tests/test_unterissue_verknuepfen_900.py:42: in test_part_of_klein_und_in_titel
+    msg = pb.link_sub_issue('gh issue create -t "x (part of #12)" -b y', URL, run=gh)
+          ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'post_bash_900' has no attribute 'link_sub_issue'
+________________________________ test_body_file ________________________________
+tests/test_unterissue_verknuepfen_900.py:50: in test_body_file
+    msg = pb.link_sub_issue(f"gh issue create --title t --body-file {f}", URL, run=gh)
+          ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'post_bash_900' has no attribute 'link_sub_issue'
+________________________ test_kein_treffer_kein_aufruf _________________________
+tests/test_unterissue_verknuepfen_900.py:56: in test_kein_treffer_kein_aufruf
+    assert pb.link_sub_issue('gh issue create --title t --body "nichts"', URL, run=gh) is None
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'post_bash_900' has no attribute 'link_sub_issue'
+________________________ test_api_fehler_wird_gemeldet _________________________
+tests/test_unterissue_verknuepfen_900.py:64: in test_api_fehler_wird_gemeldet
+    msg = pb.link_sub_issue('gh issue create --body "Teil von #894"', URL, run=gh)
+          ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'post_bash_900' has no attribute 'link_sub_issue'
+___________________ test_id_nicht_ermittelbar_wird_gemeldet ____________________
+tests/test_unterissue_verknuepfen_900.py:70: in test_id_nicht_ermittelbar_wird_gemeldet
+    msg = pb.link_sub_issue('gh issue create --body "Teil von #894"', URL, run=gh)
+          ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'post_bash_900' has no attribute 'link_sub_issue'
+=========================== short test summary info ============================
+FAILED tests/test_unterissue_verknuepfen_900.py::test_teil_von_im_body_verknuepft
+FAILED tests/test_unterissue_verknuepfen_900.py::test_part_of_klein_und_in_titel
+FAILED tests/test_unterissue_verknuepfen_900.py::test_body_file - AttributeEr...
+FAILED tests/test_unterissue_verknuepfen_900.py::test_kein_treffer_kein_aufruf
+FAILED tests/test_unterissue_verknuepfen_900.py::test_api_fehler_wird_gemeldet
+FAILED tests/test_unterissue_verknuepfen_900.py::test_id_nicht_ermittelbar_wird_gemeldet
+6 failed in 0.42s
