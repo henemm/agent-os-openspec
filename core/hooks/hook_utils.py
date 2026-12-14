@@ -3369,6 +3369,9 @@ def dirigent_uebernehmen(root, repo: str, epic: int, plaetze: dict) -> bool:
     das Epic schon haelt. Gleiche Kennung bzw. ohne herdr derselbe Claude-Prozess
     (`_auftrag_predecessor`, nach `/clear`) darf erneut uebernehmen."""
     base = Path(root) if root is not None else find_project_root()
+    if root is None and not (base / ".git").exists() \
+            and (base / ".claude-plugin" / "plugin.json").is_file():
+        return False  # #891: Plugin-Cache, nie dorthin schreiben
     key = auftrag_owner_key()
     selbst = _auftrag_predecessor(base, key)
     for path, owner in _session_files(base, key):

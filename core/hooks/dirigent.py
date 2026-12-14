@@ -12,6 +12,7 @@ Claude-Sitzung (Befehl `/dirigent`), nie von diesem Skript.
 """
 
 import json
+import os
 import re
 import sys
 import time
@@ -29,6 +30,7 @@ ENTPRELLEN_S = 60
 ZEITLIMIT_S = 20 * 60
 _VORGAENGER_RE = re.compile(r"(?:wartet auf|blocked by)\s+#(\d+)", re.IGNORECASE)
 ORT_IMAC_LABEL = "ort:imac"
+PHASE8 = "phase8_complete"
 PROJEKTE_PFADE = ("~/henemm-infra/scripts/sitzung-starten.sh",
                   "~/Developer/henemm-infra/scripts/sitzung-starten.sh")
 _PROJEKT_RE = re.compile(r'^\s*"([^"|]*)\|([^"|]*)\|([^"|]*)\|([^"|]*)"\s*$')
@@ -43,6 +45,8 @@ _PHASE_NUMMERN = {"2": "phase2_analyse", "3": "phase3_spec", "5": "phase5_tdd_re
 def phase_schluessel(text) -> "str | None":
     """herdr-Anzeige (`"6/8 IMPLEMENT"`, `"6/8 ADVERSARY"`, Schluessel) -> Schwellenschluessel."""
     roh = str(text or "").strip()
+    if roh == PHASE8 or re.fullmatch(r"8/8|8(?:/8)?\s+abgeschlossen", roh.lower()):
+        return PHASE8  # #891: Sitzung fertig; "8/8 SHIP" liefert noch aus
     if roh in SCHWELLE_MIN:
         return roh
     klein = roh.lower()
@@ -101,6 +105,8 @@ def _sitzung_aktion(s: dict, geschlossen: set, jetzt: float) -> "dict | None":
         basis["pane"] = s["pane"]
     if s.get("issue") in geschlossen:
         return dict(basis, art="schliessen")
+    if s.get("phase") == PHASE8:  # #891: fertig, wartet nur aufs Schliessen
+        return None
     if s.get("zustand") == "wartet_auf_dich":
         return dict(basis, art="melden_wartet")
     schwelle = SCHWELLE_MIN.get(s.get("phase"), SCHWELLE_STANDARD_MIN) * 60
@@ -131,6 +137,8 @@ def _freie_rechner(ist: dict, plaetze: dict, frisch: dict) -> list:
     belegung: dict = {}
     sichtbar = {s.get("issue") for s in ist.get("sitzungen") or []}
     for s in ist.get("sitzungen") or []:
+        if s.get("phase") == PHASE8:  # #891: fertige Sitzung belegt keinen Platz
+            continue
         belegung[s.get("rechner")] = belegung.get(s.get("rechner"), 0) + 1
     for n, g in frisch.items():
         if n not in sichtbar:
@@ -243,7 +251,10 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
     import lage_uebersicht as lu
     roh, unerreichbar = lu.collect_sessions(d["repo"].split("/")[-1] or Path(root).name)
     sitzungen = []
+    eigen = os.environ.get("HERDR_PANE_ID")
     for s in roh:
+        if eigen and s.get("pane") == eigen and s.get("machine") == lu.LOCAL_MACHINE:
+            continue  # #891: der Dirigent selbst belegt keinen Platz
         n = lu._issue_of(s)
         phase = phase_schluessel(s.get("phase"))
         sitzungen.append({"issue": n, "rechner": s.get("machine"), "phase": phase,

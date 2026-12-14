@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.43] - 2026-12-14
+
+### Fixed — Dirigent zählt Plätze richtig (#891)
+
+- `_ist` lässt die eigene Pane (`HERDR_PANE_ID` auf dem lokalen Rechner) aus: Der Dirigent belegt keinen Platz mehr.
+- `phase_schluessel` erkennt „8 abgeschlossen“, „8/8“ und `phase8_complete` als `phase8_complete` („8/8 SHIP“ bleibt offen). Solche Sitzungen belegen keinen Platz, halten aber ihre Issue-Nummer belegt und lösen nur noch `schliessen` aus, keine Meldungen.
+- `dirigent_uebernehmen(None, …)` schreibt nicht mehr in den Plugin-Cache (Ordner ohne `.git` mit `.claude-plugin/plugin.json`), Rückgabe False.
+
 ## [4.48.42] - 2026-12-13
 
 ### Fixed — Dirigent hält die Ortsregel ein (#888)
