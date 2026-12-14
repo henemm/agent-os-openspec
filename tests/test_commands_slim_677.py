@@ -15,11 +15,11 @@ COMMANDS = REPO_ROOT / "core" / "commands"
 
 # #740: Grenzen aus docs/specs/feat-740-texte-kuerzen.md (Byte-Budget).
 BUDGETS = {
-    "00-intake.md": 5200,
+    "00-intake.md": 5600,  # #905: +400 Phasenende (chain)
     "30-write-spec.md": 5000,
     "80-workflow.md": 3800,
 }
-TOTAL_BUDGET = 14000  # #740; vorher 22825 (-40 % gegenueber 38 043 Bytes)
+TOTAL_BUDGET = 14400  # #905: +400 Phasenende 00-intake; #740 14000; vorher 22825 (-40 % gegenueber 38 043 Bytes)
 
 
 def _size(name: str) -> int:

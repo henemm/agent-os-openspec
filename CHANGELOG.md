@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.48] - 2026-12-14
+
+### Fixed — Kette läuft nach /00-intake weiter (#905)
+
+- `/00-intake` hat jetzt ein Phasenende wie die übrigen Phasenbefehle: `workflow.py chain 30-write-spec` (Fast Track) bzw. `workflow.py chain 10-context` (voller Prozess). Im Auto-Modus ruft Claude den nächsten Schritt sofort selbst auf, statt nach dem Intake stehen zu bleiben; die ⏳-Zeile erscheint nur noch bei Übergabe an eine Folgesitzung.
+- Neuer Test prüft, dass jeder Phasenbefehl mit Folgeschritt (00 bis 50) den chain-Aufruf enthält.
+
 ## [4.48.47] - 2026-12-14
 
 ### Changed — Dirigent läuft im Server-Takt mit Heartbeat (#896)

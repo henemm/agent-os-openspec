@@ -88,4 +88,6 @@ export OPENSPEC_ACTIVE_WORKFLOW=[name]
 
 Nach dem Start `workflow.py estimate` (`ESTIMATE=on`: `LINE=` als Schlusszeile), dann `workflow.py model-switch --start`: `STARTED=yes` → mit `FOOTER=` enden; `SWITCH=hint` → `HINT=` dazu.
 
+**Phasenende:** ohne `STARTED=yes`, nicht bei Direkt: `python3 .claude/hooks/workflow.py chain 30-write-spec` (Fast Track) bzw. `python3 .claude/hooks/workflow.py chain 10-context` (voller Prozess). Erste Zeile `CHAIN=call`: Folgeskill sofort selbst aufrufen; `wait`: PO abwarten; `stop`: Übergabe und ❗ Du: `/<Folgeskill> #<N>`; `handoff`: ⏳-Zeile (nur dann).
+
 IMMER aktiv, Fast Track: Spec + Freigabe, Rebase-Gate, Secrets Guard, Stop-Lock; bei Direkt: Rebase-Gate, Secrets Guard, Testlauf-Stempel, Stop-Lock.
