@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.45] - 2026-12-14
+
+### Added — Unter-Issue wird automatisch verknüpft (#900)
+
+- `post_bash.py`: Nach `gh issue create`, dessen Titel, `--body` oder `--body-file` „Teil von #N“ oder „Part of #N“ enthält, hängt der Hook das neue Issue per GitHub-Sub-Issue-API unter #N und meldet „#M als Unter-Issue von #N verknüpft“.
+- Schlägt das Verknüpfen fehl (Issue-ID nicht ermittelbar, API-Fehler), kommt ein Hinweis „FEHLGESCHLAGEN“ mit #M und #N an Claude; der Exit-Code bleibt 0.
+
 ## [4.48.43] - 2026-12-14
 
 ### Fixed — Dirigent zählt Plätze richtig (#891)
