@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.45] - 2026-12-14
+## [4.48.46] - 2026-12-14
 
 ### Added — Dirigent als Dienst ohne Modell (#895)
 
@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Auftragsliste unabhängig von einer Sitzung: `dirigent.py auftrag add <Repo> #<Epic>` bzw. Kette `#<N> #<M> …` (auch über Repos), `auftrag list`, `auftrag remove`. Daten in `$OPENSPEC_DIRIGENT_DIR` (Standard `~/.openspec/dirigent/`).
 - Dateisperre gegen Doppelläufe („läuft schon“, Exit 0), Starts gelten 5 Minuten als belegt (auch für andere Aufträge desselben Laufs), Exit 1 bei gescheiterter Aktion, Protokoll `dirigent.log` auf 1000 Zeilen begrenzt, Seitenleiste nach Start/Schließen.
 - `herdr_bridge`: Rechnernamen mit Leerzeichen (z. B. „MacBook Pro“) für `--machine`, neue Funktion `close_pane_workspace`. Takt und Heartbeat folgen in #896.
+
+## [4.48.45] - 2026-12-14
+
+### Added — Unter-Issue wird automatisch verknüpft (#900)
+
+- `post_bash.py`: Nach `gh issue create`, dessen Titel, `--body` oder `--body-file` „Teil von #N“ oder „Part of #N“ enthält, hängt der Hook das neue Issue per GitHub-Sub-Issue-API unter #N und meldet „#M als Unter-Issue von #N verknüpft“.
+- Schlägt das Verknüpfen fehl (Issue-ID nicht ermittelbar, API-Fehler), kommt ein Hinweis „FEHLGESCHLAGEN“ mit #M und #N an Claude; der Exit-Code bleibt 0.
 
 ## [4.48.43] - 2026-12-14
 
