@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.49] - 2026-12-14
+
+### Fixed — ship.py stellt den Schließ-Vermerk `Closes #N` sicher (#906)
+
+- `scripts/ship.py` holt die Issue-Nummer aus dem zum Branch passenden Workflow und ergänzt `Closes #<N>` im PR-Text per `gh pr edit`, falls er fehlt (beim Anlegen und bei bestehendem PR, auch ohne `--merge`). `Fixes`/`Resolves` zählen ebenfalls.
+- Mit `--merge` wird nur gemergt, wenn der Vermerk danach im PR-Text steht; ohne bekannte Issue-Nummer oder bei misslungener Ergänzung meldet ship.py `MERGED=no` mit Hinweis und endet mit Exit 1. So bleiben ausgelieferte Issues nicht mehr offen.
+- Neuer Test `tests/test_ship_closes_vermerk_906.py`; `tests/test_ship_verhalten_824.py` liefert für den vollen Merge-Lauf jetzt eine Issue-Nummer mit Vermerk.
+
 ## [4.48.48] - 2026-12-14
 
 ### Fixed — Kette läuft nach /00-intake weiter (#905)

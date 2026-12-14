@@ -1,0 +1,41 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/zazzy-launching-bird
+plugins: xdist-3.8.0
+collected 9 items
+
+tests/test_ship_closes_vermerk_906.py FFFFFF.FF                          [100%]
+
+=================================== FAILURES ===================================
+E   AttributeError: module 'ship_906' has no attribute '_issue_number'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/zazzy-launching-bird/tests/test_ship_closes_vermerk_906.py:106: AttributeError: module 'ship_906' has no attribute '_issue_number'
+E   AssertionError: fehlender Vermerk wird per gh pr edit ergänzt
+    assert []
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/zazzy-launching-bird/tests/test_ship_closes_vermerk_906.py:129: AssertionError: fehlender Vermerk wird per gh pr edit ergänzt
+E   assert 0 == 1
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/zazzy-launching-bird/tests/test_ship_closes_vermerk_906.py:144: assert 0 == 1
+E   AttributeError: module 'ship_906' has no attribute '_issue_number'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/zazzy-launching-bird/tests/test_ship_closes_vermerk_906.py:152: AttributeError: module 'ship_906' has no attribute '_issue_number'
+E   AttributeError: module 'ship_906' has no attribute '_issue_number'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/zazzy-launching-bird/tests/test_ship_closes_vermerk_906.py:163: AttributeError: module 'ship_906' has no attribute '_issue_number'
+E   AssertionError: Vermerk wird auch ohne --merge ergänzt
+    assert []
+     +  where [] = did('pr', 'edit')
+     +    where did = <test_ship_closes_vermerk_906.FakeGh object at 0x109015b20>.did
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/zazzy-launching-bird/tests/test_ship_closes_vermerk_906.py:173: AssertionError: Vermerk wird auch ohne --merge ergänzt
+E   AssertionError: assert 'Closes #906' in ''
+     +  where '' = <test_ship_closes_vermerk_906.FakeGh object at 0x109023170>.body
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/zazzy-launching-bird/tests/test_ship_closes_vermerk_906.py:193: AssertionError: assert 'Closes #906' in ''
+E   AssertionError: assert 'Closes #906' in 'Text ohne Vermerk\n'
+     +  where 'Text ohne Vermerk\n' = <test_ship_closes_vermerk_906.FakeGh object at 0x109016090>.body
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/zazzy-launching-bird/tests/test_ship_closes_vermerk_906.py:205: AssertionError: assert 'Closes #906' in 'Text ohne Vermerk\n'
+=========================== short test summary info ============================
+FAILED tests/test_ship_closes_vermerk_906.py::test_ac1_merge_with_vermerk - A...
+FAILED tests/test_ship_closes_vermerk_906.py::test_ac2_missing_vermerk_is_added_before_merge
+FAILED tests/test_ship_closes_vermerk_906.py::test_ac2_edit_fails_no_merge - ...
+FAILED tests/test_ship_closes_vermerk_906.py::test_ac3_no_issue_number_no_merge
+FAILED tests/test_ship_closes_vermerk_906.py::test_ac3_non_numeric_issue_is_unknown
+FAILED tests/test_ship_closes_vermerk_906.py::test_ac4_without_merge_adds_vermerk_no_abort
+FAILED tests/test_ship_closes_vermerk_906.py::test_ac5_new_pr_title_only_gets_vermerk
+FAILED tests/test_ship_closes_vermerk_906.py::test_ac5_new_pr_body_file_without_vermerk
+========================= 8 failed, 1 passed in 0.07s ==========================

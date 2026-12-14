@@ -1,0 +1,9 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/zazzy-launching-bird
+plugins: xdist-3.8.0
+collected 9 items
+
+tests/test_ship_closes_vermerk_906.py .........                          [100%]
+
+============================== 9 passed in 0.07s ===============================

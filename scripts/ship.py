@@ -324,6 +324,45 @@ def create_pr(branch: str, base: "str | None", title: "str | None",
     return find_pr(branch)
 
 
+def _issue_number() -> "int | None":
+    """Issue-Nummer des ausgelieferten Workflows (#906), sonst None."""
+    wf = _shipping_workflow() or {}
+    raw = str(wf.get("issue") or "").strip().lstrip("#")
+    return int(raw) if raw.isdigit() else None
+
+
+def _pr_body(number: int) -> "str | None":
+    res = _gh("pr", "view", str(number), "--json", "body")
+    if res.returncode != 0:
+        return None
+    try:
+        data = json.loads(res.stdout or "{}")
+    except json.JSONDecodeError:
+        return None
+    return str(data.get("body") or "") if isinstance(data, dict) else None
+
+
+def _has_closes(body: str, issue: int) -> bool:
+    return bool(re.search(rf"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#{issue}(?!\d)",
+                          body, re.IGNORECASE))
+
+
+def ensure_closes(number: int, issue: int) -> bool:
+    """Schließ-Vermerk `Closes #<issue>` im PR-Text sicherstellen (#906)."""
+    body = _pr_body(number)
+    if body is None:
+        return False
+    if _has_closes(body, issue):
+        return True
+    new = (body.rstrip() + "\n\n" if body.strip() else "") + f"Closes #{issue}"
+    res = _gh("pr", "edit", str(number), "--body", new)
+    if res.returncode != 0:
+        _note(f"gh pr edit fehlgeschlagen: {res.stderr.strip()[:300]}")
+        return False
+    body = _pr_body(number)
+    return body is not None and _has_closes(body, issue)
+
+
 def classify(rollup: list) -> "tuple[str, list[str]]":
     """('none'|'pending'|'red'|'green', rote Check-Namen) aus `statusCheckRollup`."""
     if not rollup:
@@ -507,6 +546,8 @@ def main(argv: "list[str] | None" = None) -> int:
         return 1
     number = int(pr["number"])
     print(f"PR={pr.get('url', '')}")
+    issue = _issue_number()  # #906: Schließ-Vermerk sicherstellen, auch ohne --merge
+    closes_ok = bool(issue) and ensure_closes(number, issue)
     if args.no_wait:
         print("CI=skipped")
         print("MERGED=skipped")
@@ -532,6 +573,13 @@ def main(argv: "list[str] | None" = None) -> int:
         _note("Merge-Konflikt mit dem Default-Branch: erst aufloesen")
         print("MERGED=no")
         ship_status("failed", f"PR {number}: Merge-Konflikt mit dem Default-Branch")
+        return 1
+    if not closes_ok:
+        _note("kein Schließ-Vermerk `Closes #<N>` im PR-Text (" + (
+            f"Ergänzung für #{issue} fehlgeschlagen" if issue
+            else "keine Issue-Nummer des Workflows bekannt") + "): nicht gemergt")
+        print("MERGED=no")
+        ship_status("failed", f"PR {number}: Schließ-Vermerk fehlt")
         return 1
     merged = merge_pr(number, args.merge, bool(pr.get("isDraft") or view.get("isDraft")))
     print(f"MERGED={'yes' if merged else 'no'}")

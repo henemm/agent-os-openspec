@@ -168,7 +168,8 @@ def test_name_only_on_remote_gets_suffix(fake, capsys):
 
 # --- Voller Lauf: nie reset/--force, nie Default-Branch pushen (ersetzt 528 test_no_reset_and_no_force) ---
 
-def test_full_run_never_resets_forces_or_pushes_default(fake, capsys):
+def test_full_run_never_resets_forces_or_pushes_default(fake, capsys, monkeypatch):
+    monkeypatch.setattr(ship, "_issue_number", lambda: 824)  # #906: Merge braucht Closes-Vermerk
     _on_branch(fake, "main")
     fake.git(SYMREF, 0, "origin/main\n")
     fake.git(("rev-parse", "--verify", "--quiet"), 1, "")
@@ -182,7 +183,7 @@ def test_full_run_never_resets_forces_or_pushes_default(fake, capsys):
         "statusCheckRollup": [{"__typename": "CheckRun", "name": "tests",
                                "status": "COMPLETED", "conclusion": "SUCCESS"}],
         "mergeStateStatus": "CLEAN", "mergeable": "MERGEABLE",
-        "url": "https://example.invalid/pr/7", "isDraft": False}))
+        "url": "https://example.invalid/pr/7", "isDraft": False, "body": "Closes #824"}))
 
     rc = ship.main(["--branch", "feat-x", "--merge", "squash", "--title", "T"])
     out = capsys.readouterr().out.splitlines()
