@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.47] - 2026-12-14
+
+### Changed — Dirigent läuft im Server-Takt mit Heartbeat (#896)
+
+- `/dirigent <Repo> #<Epic>` registriert nur noch den Auftrag im Dienst (`dirigent.py auftrag add`) und zeigt den Stand (`auftrag list`, `dirigent.log`); keine Runde-Schleife und kein `warten`-Wecker mehr in der Sitzung. `plan`, `ausfall` und `warten` bleiben als Altweg erhalten.
+- Takt auf dem Server: `henemm-infra/scripts/dirigent-takt.sh` läuft per Cron alle 2 Minuten, aktualisiert einen eigenen Checkout auf `origin/main`, ruft `dirigent.py run` genau einmal und pingt den BetterStack-Heartbeat nur bei Erfolg; Sperre gegen Doppelläufe, Ursache jedes ausbleibenden Pings im Log.
+
 ## [4.48.46] - 2026-12-14
 
 ### Added — Dirigent als Dienst ohne Modell (#895)
