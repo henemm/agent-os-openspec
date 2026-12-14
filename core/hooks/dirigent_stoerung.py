@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 KLARE_ARTEN = ("starten", "schliessen", "melden_wartet", "melden_steht", "melden_rechner",
-               "senden")
+               "senden", "anstossen")
 FRAGE_RECHNER = "iMac"
 PROTOKOLL_ZEILEN = 5
 ENTSCHEIDUNG = {

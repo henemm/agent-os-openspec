@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.51] - 2026-12-14
+
+### Added — Dirigent stößt eine stehende Sitzung einmal selbst an (#913)
+
+- Steht eine Sitzung (Agent `idle`/`done`, `next` beginnt mit `/`) seit mindestens 5 Minuten ohne echtes Warten, sendet der Dienst `next` per `herdr [--machine M] agent prompt <pane> <befehl>` (neu: `herdr_bridge.prompt_pane`) und vermerkt `{next, ts}` je `rechner|pane` in `zustand.json` (`angestossen`). Genau einmal je `next`; steht sie 5 Minuten nach dem Anstoß weiter, folgt `melden_haenger` (Fragesitzung nach #897). Der Vermerk verfällt, sobald die Sitzung weiterläuft oder `next` sich ändert; ein gescheiterter Anstoß steht im Protokoll und wird im nächsten Lauf wiederholt (Exit 1).
+- Neues Seitenleisten-Token `wartet` (= `waiting_on`, leer ohne); wartende und `blocked` Sitzungen werden nie angestoßen. `lage_uebersicht.parse_agents` reicht `next` und `wartet` weiter; `anstossen` löst keine Fragesitzung aus.
+
 ## [4.48.50] - 2026-12-14
 
 ### Added — Dirigent meldet unklare Fälle an eine Fragesitzung (#897)

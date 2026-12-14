@@ -16,6 +16,8 @@ Beenden: `dirigent.py auftrag remove <Schlüssel>`.
 
 Unklare Fälle (#897): `fehler`, `melden_haenger` und unbekannte Aktionen werden zu Störungen; je Störung startet der Dienst genau eine Fragesitzung (Sonnet, bevorzugt iMac) mit Issue, Beleg und erwarteter Entscheidung. Ablage `stoerungen.json` (Eintrag fällt weg, sobald die Störung nicht mehr vorkommt; gescheiterter Start wird im nächsten Lauf wiederholt). Wartende Sitzungen stehen in `wartet.json`, der Pfad geht in `OPENSPEC_DIRIGENT_WARTET` an das Seitenleisten-Skript.
 
+Anstoßen (#913): Idle-Sitzung ohne `wartet` und nicht `blocked`: nach 5 Min sendet der Dienst `next` einmal; nach 5 weiteren Min `melden_haenger`.
+
 ## Ortsregel
 
 Plätze nur auf erlaubten Rechnern laut `PROJEKTE` in `henemm-infra/scripts/sitzung-starten.sh` (#888); Label `ort:imac` am Issue erlaubt den iMac.

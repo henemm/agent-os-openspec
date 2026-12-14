@@ -71,7 +71,7 @@ _HOOK_DIR = Path(__file__).resolve().parent
 
 SOURCE = "user:openspec"
 AGENT = "claude"
-TOKEN_NAMES = ("workflow", "issue", "phase", "step", "next", "state", "spur")
+TOKEN_NAMES = ("workflow", "issue", "phase", "step", "next", "state", "spur", "wartet")
 # Endzustand (#550) als Seitenleisten-Token: dieselbe Quelle wie Chat und Plan.
 STATE_TOKENS = {"done": "erledigt", "waiting": "läuft", "you": "du"}
 MAX_LEN = 80  # Herdr kappt Titel/Token-Werte ohnehin bei 80 Zeichen
@@ -281,6 +281,8 @@ def build_report(data) -> "dict | None":
                 workflow.end_state(data, **workflow.queue_end_args(data))["kind"], "du"),
             # #591: nur Anzeige, die Hoheit ueber die Spur liegt beim Framework
             "spur": _spur_token(workflow),
+            # #913: echtes Warten (CI, Hintergrund, frische Sitzung), leer ohne `waiting_on`
+            "wartet": _clean(workflow._one_line(data.get("waiting_on") or "")),
         },
     }
 
@@ -1065,6 +1067,32 @@ def close_pane_workspace(pane, machine=None) -> "tuple[bool, str]":
             code = "Zeitlimit/Fehler" if res is None else f"Exit {res[0]}"
             return False, f"workspace close {ws} {code}"
         return True, f"Arbeitsbereich {ws} geschlossen"
+    except Exception as exc:
+        return False, f"Fehler {type(exc).__name__}"
+
+
+def prompt_pane(pane, text, machine=None) -> "tuple[bool, str]":
+    """Text an den Agenten einer Pane senden (#913, Dirigent stoesst an). Wirft nie.
+
+    `[--machine M] agent prompt <pane> <text>` mit Zeitlimit. `machine=None` = eigener Rechner.
+    """
+    try:
+        binary = _binary()
+        if binary is None:
+            return False, "kein herdr"
+        if not isinstance(pane, str) or not pane.strip():
+            return False, "keine Pane"
+        if not isinstance(text, str) or not text.strip():
+            return False, "kein Text"
+        if machine is not None and not (isinstance(machine, str)
+                                        and re.fullmatch(MACHINE_NAME_RE, machine)):
+            return False, "ungueltiger Rechnername"
+        base = ["--machine", machine] if machine else []
+        res = _pp_quick(binary, base + ["agent", "prompt", pane, text], 15)
+        if res is None or res[0] != 0:
+            code = "Zeitlimit/Fehler" if res is None else f"Exit {res[0]}"
+            return False, f"agent prompt {pane} {code}"
+        return True, f"an {pane} gesendet"
     except Exception as exc:
         return False, f"Fehler {type(exc).__name__}"
 
