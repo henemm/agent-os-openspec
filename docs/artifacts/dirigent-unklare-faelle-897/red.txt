@@ -1,0 +1,61 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle
+plugins: xdist-3.8.0
+collected 12 items
+
+tests/test_dirigent_stoerung_897.py FFFFFFF.FFFF                         [100%]
+
+=================================== FAILURES ===================================
+E   assert 0 == 1
+     +  where 0 = len([])
+     +    where [] = _fragen([])
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle/tests/test_dirigent_stoerung_897.py:71: assert 0 == 1
+E   IndexError: list index out of range
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle/tests/test_dirigent_stoerung_897.py:98: IndexError: list index out of range
+E   assert 0 == 1
+     +  where 0 = len([])
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle/tests/test_dirigent_stoerung_897.py:117: assert 0 == 1
+E   assert 0 == 1
+     +  where 0 = len([])
+     +    where [] = _fragen([])
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle/tests/test_dirigent_stoerung_897.py:130: assert 0 == 1
+E   IndexError: list index out of range
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle/tests/test_dirigent_stoerung_897.py:140: IndexError: list index out of range
+E   AssertionError: assert 0 == 1
+     +  where 0 = <function run at 0x108af1da0>(jetzt=1000000.0)
+     +    where <function run at 0x108af1da0> = <module 'dirigent_dienst' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle/core/hooks/dirigent_dienst.py'>.run
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle/tests/test_dirigent_stoerung_897.py:153: AssertionError: assert 0 == 1
+E   AssertionError: assert 0 == 1
+     +  where 0 = <function run at 0x108af1da0>(jetzt=1000000.0)
+     +    where <function run at 0x108af1da0> = <module 'dirigent_dienst' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle/core/hooks/dirigent_dienst.py'>.run
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle/tests/test_dirigent_stoerung_897.py:169: AssertionError: assert 0 == 1
+E   assert [] == [None]
+      
+      Right contains one more item: None
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle/tests/test_dirigent_stoerung_897.py:205: assert [] == [None]
+E   AssertionError: assert [] == ['iMac']
+      
+      Right contains one more item: 'iMac'
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle/tests/test_dirigent_stoerung_897.py:214: AssertionError: assert [] == ['iMac']
+E   FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10745/test_ac6_wartet_json_mit_und_o0/dirigent-daten/wartet.json'
+/Users/hem/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/pathlib.py:1013: FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10745/test_ac6_wartet_json_mit_und_o0/dirigent-daten/wartet.json'
+E   AssertionError: assert '' == '/private/var...n/wartet.json'
+      
+      - /private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10745/test_ac6_seitenleiste_bekommt_0/dirigent-daten/wartet.json
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/floofy-dancing-sparkle/tests/test_dirigent_stoerung_897.py:249: AssertionError: assert '' == '/private/var...n/wartet.json'
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_stoerung_897.py::test_ac1_ac2_ac3_einmal_je_stoerung_und_ende_bei_gutem_zustand
+FAILED tests/test_dirigent_stoerung_897.py::test_ac1_auftrag_nennt_issue_beleg_und_entscheidung
+FAILED tests/test_dirigent_stoerung_897.py::test_ac1_fehler_soll_ist_startet_fragesitzung_mit_fehlertext
+FAILED tests/test_dirigent_stoerung_897.py::test_ac1_unbekannte_art_ist_unklar
+FAILED tests/test_dirigent_stoerung_897.py::test_auftrag_ohne_umgebungswerte
+FAILED tests/test_dirigent_stoerung_897.py::test_ac4_start_fehler_protokolliert_und_wiederholt
+FAILED tests/test_dirigent_stoerung_897.py::test_ac4_ausnahme_der_stoerungsbehandlung_bricht_nicht_ab
+FAILED tests/test_dirigent_stoerung_897.py::test_frage_auf_eigenem_rechner_wenn_imac_ausgefallen
+FAILED tests/test_dirigent_stoerung_897.py::test_frage_bevorzugt_imac - Asser...
+FAILED tests/test_dirigent_stoerung_897.py::test_ac6_wartet_json_mit_und_ohne_wartende
+FAILED tests/test_dirigent_stoerung_897.py::test_ac6_seitenleiste_bekommt_pfad_in_umgebung
+========================= 11 failed, 1 passed in 1.55s =========================

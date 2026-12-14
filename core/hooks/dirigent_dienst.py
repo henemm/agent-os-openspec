@@ -288,7 +288,7 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt) -> "tuple[bool, bool]":
     """(Erfolg, Start/Schliessen ausgefuehrt). Wirft nie; jede Aktion eine Protokollzeile."""
     art = aktion.get("art")
     if art not in ("starten", "schliessen"):
-        _log(auftrag, aktion, "ok", jetzt)  # melden_*, fehler: Weiterleitung in #896/#897
+        _log(auftrag, aktion, "ok", jetzt)  # melden_*, fehler: Stoerungen in #897
         return True, False
     try:
         ok, grund = (_starten(aktion, repos, zustand, jetzt) if art == "starten"
@@ -308,8 +308,10 @@ def _seitenleiste(auftrag: dict, jetzt: float) -> None:
         return
     args = (["--epic", str(auftrag["epic"])] if auftrag.get("art") == "epic"
             else ["--issues", ",".join(f"{g['repo']}#{g['n']}" for g in auftrag["glieder"])])
+    import dirigent_stoerung
+    env = dict(os.environ, OPENSPEC_DIRIGENT_WARTET=str(dirigent_stoerung.wartet_pfad()))
     try:
-        res = subprocess.run([str(skript)] + args, stdin=subprocess.DEVNULL,
+        res = subprocess.run([str(skript)] + args, stdin=subprocess.DEVNULL, env=env,
                              capture_output=True, text=True, timeout=60)
         ergebnis = "ok" if res.returncode == 0 else f"fehler: Exit {res.returncode}"
     except Exception as exc:
@@ -317,15 +319,22 @@ def _seitenleiste(auftrag: dict, jetzt: float) -> None:
     _log(auftrag, aktion, ergebnis, jetzt)
 
 
-def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float) -> bool:
-    """Eine Runde fuer einen Auftrag; False, wenn etwas scheiterte."""
+def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
+                  wartend: "dict | None" = None) -> bool:
+    """Eine Runde fuer einen Auftrag; False, wenn etwas scheiterte. `wartend` sammelt
+    `melden_wartet` ueber alle Auftraege (#897, `wartet.json`): {"liste", "ausfall"};
+    nach einem Soll/Ist-Ausfall bleibt der letzte Stand von `wartet.json` stehen."""
     import dirigent
+    import dirigent_stoerung
+    wartend = {"liste": [], "ausfall": False} if wartend is None else wartend
     try:
         soll = _soll_von(auftrag)
         ist = ist_sammeln(auftrag, soll, jetzt)
     except Exception as exc:
-        _log(auftrag, {"art": "fehler", "text": "Soll/Ist nicht ermittelt"},
-             f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+        fehler = {"art": "fehler", "text": "Soll/Ist nicht ermittelt"}
+        _log(auftrag, fehler, f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+        dirigent_stoerung.behandeln(auftrag, [fehler], jetzt, bereinigen=False)
+        wartend["ausfall"] = True
         return False
     ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand, gesehen)
     aktionen = dirigent.plan(soll, ist, begrenzt, jetzt, frei=frei)
@@ -337,6 +346,10 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float) -> 
     for aktion in aktionen:
         ok, ausgefuehrt = _ausfuehren(auftrag, aktion, repos, zustand, jetzt)
         alles_ok, geaendert = alles_ok and ok, geaendert or ausgefuehrt
+    alles_ok = dirigent_stoerung.behandeln(auftrag, aktionen, jetzt, repos) and alles_ok
+    wartend["liste"] += dirigent_stoerung.wartend(aktionen, repos, auftrag)
+    if not wartend["ausfall"]:
+        dirigent_stoerung.wartet_schreiben(wartend["liste"])
     if geaendert:
         _seitenleiste(auftrag, jetzt)
     return alles_ok
@@ -354,7 +367,11 @@ def run(jetzt: "float | None" = None) -> int:
         if not auftraege:
             print("kein Auftrag")
             return 0
+        import dirigent_stoerung
         zustand, gesehen, alles_ok = _zustand_lesen(jetzt), {}, True
+        wartend = {"liste": [], "ausfall": False}
         for auftrag in auftraege:
-            alles_ok = _auftrag_lauf(auftrag, zustand, gesehen, jetzt) and alles_ok
+            alles_ok = _auftrag_lauf(auftrag, zustand, gesehen, jetzt, wartend) and alles_ok
+        if not wartend["ausfall"]:
+            dirigent_stoerung.wartet_schreiben(wartend["liste"])
         return 0 if alles_ok else 1
