@@ -186,7 +186,10 @@ def parse_agents(text: str, machine: str) -> list:
             issue = m.group(1) if m else None
         out.append({"issue": issue, "machine": machine, "status": a.get("agent_status"),
                     "phase": _phase_of(tokens), "repo": repo_from_path(a.get("cwd")),
-                    "pane": a.get("pane_id")})
+                    "pane": a.get("pane_id"),
+                    # #913: naechster Schritt und Wartegrund fuer den Dirigenten
+                    "next": str(tokens.get("next") or ""),
+                    "wartet": str(tokens.get("wartet") or "")})
     return out
 
 

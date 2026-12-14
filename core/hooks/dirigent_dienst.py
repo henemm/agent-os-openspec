@@ -194,13 +194,17 @@ def _sperre():
 
 
 def _zustand_lesen(jetzt: float) -> dict:
-    """Frische Starts (`repo#n` -> {repo, n, rechner, ts}), aeltere fallen heraus."""
+    """Frische Starts (`repo#n` -> {repo, n, rechner, ts}), aeltere fallen heraus;
+    #913: `angestossen` (`rechner|pane` -> {next, ts})."""
     import dirigent
     roh = _lesen("zustand.json", {})
     gestartet = roh.get("gestartet") if isinstance(roh, dict) else None
+    angestossen = roh.get("angestossen") if isinstance(roh, dict) else None
     return {"gestartet": {k: g for k, g in (gestartet or {}).items()
                           if isinstance(g, dict)
-                          and jetzt - float(g.get("ts") or 0) < dirigent.FRISCH_S}}
+                          and jetzt - float(g.get("ts") or 0) < dirigent.FRISCH_S},
+            "angestossen": {k: a for k, a in (angestossen or {}).items()
+                            if isinstance(a, dict)} if isinstance(angestossen, dict) else {}}
 
 
 # --- Lauf -------------------------------------------------------------------
@@ -255,7 +259,7 @@ def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict, gesehen: d
     gestartet = {int(g["n"]): {"rechner": g.get("rechner"), "ts": g.get("ts")}
                  for g in zustand["gestartet"].values()
                  if (g.get("repo"), int(g.get("n") or 0)) in eigen}
-    ist = dict(ist, gestartet=gestartet)
+    ist = dict(ist, gestartet=gestartet, angestossen=dict(zustand.get("angestossen") or {}))
     offen = next((s for s in soll if s.get("status") == "open"), None)
     ort_repo = (offen or {}).get("repo") or auftrag.get("repo")
     begrenzt = dirigent.ortsplaetze(ort_repo, dict(dirigent.PLAETZE), dirigent._tabelle_text())
@@ -284,19 +288,58 @@ def _schliessen(aktion: dict) -> "tuple[bool, str]":
     return herdr_bridge.close_pane_workspace(aktion.get("pane"), machine)
 
 
+def _anstossen(aktion: dict, zustand: dict, jetzt: float) -> "tuple[bool, str]":
+    """#913: `next` an die stehende Sitzung senden; bei Erfolg `{next, ts}` vermerken."""
+    import dirigent
+    import herdr_bridge
+    befehl, pane = str(aktion.get("befehl") or ""), aktion.get("pane")
+    if not befehl.startswith("/"):
+        return False, "kein Befehl"
+    rechner = aktion.get("rechner")
+    machine = None if rechner == eigener_rechner() else rechner
+    ok, grund = herdr_bridge.prompt_pane(pane, befehl, machine)
+    if ok:
+        key = dirigent.anstoss_key({"rechner": rechner, "pane": pane})
+        zustand.setdefault("angestossen", {})[key] = {"next": befehl, "ts": jetzt}
+        _schreiben("zustand.json", zustand)
+    return ok, grund
+
+
 def _ausfuehren(auftrag, aktion, repos, zustand, jetzt) -> "tuple[bool, bool]":
     """(Erfolg, Start/Schliessen ausgefuehrt). Wirft nie; jede Aktion eine Protokollzeile."""
     art = aktion.get("art")
-    if art not in ("starten", "schliessen"):
+    if art not in ("starten", "schliessen", "anstossen"):
         _log(auftrag, aktion, "ok", jetzt)  # melden_*, fehler: Stoerungen in #897
         return True, False
     try:
-        ok, grund = (_starten(aktion, repos, zustand, jetzt) if art == "starten"
-                     else _schliessen(aktion))
+        if art == "anstossen":
+            ok, grund = _anstossen(aktion, zustand, jetzt)
+        else:
+            ok, grund = (_starten(aktion, repos, zustand, jetzt) if art == "starten"
+                         else _schliessen(aktion))
     except Exception as exc:
         ok, grund = False, f"Fehler {type(exc).__name__}: {str(exc)[:150]}"
     _log(auftrag, aktion, "ok" if ok else f"fehler: {grund}", jetzt)
-    return ok, True
+    return ok, art != "anstossen"
+
+
+def _anstoss_verfall(ist: dict, zustand: dict) -> None:
+    """#913: Vermerke sichtbarer Sitzungen fallen weg, sobald sie nicht mehr stehen oder
+    `next` anders ist (nur diese Sitzungen; andere Auftraege bleiben unberuehrt)."""
+    import dirigent
+    angestossen = zustand.setdefault("angestossen", {})
+    weg = [dirigent.anstoss_key(s) for s in ist.get("sitzungen") or []
+           if dirigent.anstoss_key(s) in angestossen
+           and (not dirigent.stehend(s)
+                or angestossen[dirigent.anstoss_key(s)].get("next") != s.get("next"))]
+    if not weg:
+        return
+    for key in weg:
+        angestossen.pop(key, None)
+    try:
+        _schreiben("zustand.json", zustand)
+    except OSError:
+        pass
 
 
 def _seitenleiste(auftrag: dict, jetzt: float) -> None:
@@ -336,6 +379,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
         dirigent_stoerung.behandeln(auftrag, [fehler], jetzt, bereinigen=False)
         wartend["ausfall"] = True
         return False
+    _anstoss_verfall(ist, zustand)
     ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand, gesehen)
     aktionen = dirigent.plan(soll, ist, begrenzt, jetzt, frei=frei)
     for s in ist.get("sitzungen") or []:

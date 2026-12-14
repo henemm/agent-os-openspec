@@ -27,6 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 PLAETZE = {"iMac": 5, "Server": 2, "MacBook Pro": 4, "MacBook Air": 0}
 ORTSWAHL = ("iMac", "Server", "MacBook Pro")
 FRISCH_S = 5 * 60
+ANSTOSS_S = 5 * 60  # #913: steht so lange, dann einmal anstossen; danach so lange bis Haenger
+STEHEND_STATUS = ("idle", "done")
 SCHWELLE_MIN = {"phase2_analyse": 20, "phase3_spec": 20, "phase5_tdd_red": 20,
                 "phase6_implement": 30, "phase6b_adversary": 25, "phase7_validate": 25}
 SCHWELLE_STANDARD_MIN = 10
@@ -102,8 +104,35 @@ def ortsplaetze(repo: str, plaetze: dict, tabelle_text) -> dict:
     return {r: (n if r in erlaubt else 0) for r, n in plaetze.items()}
 
 
-def _sitzung_aktion(s: dict, geschlossen: set, jetzt: float) -> "dict | None":
-    """schliessen / melden_wartet / melden_steht / melden_haenger fuer eine Sitzung."""
+def stehend(s: dict) -> bool:
+    """#913: Agent idle/done und `next` ist ein Befehl (`/...`)."""
+    return (s.get("agent_status") in STEHEND_STATUS
+            and str(s.get("next") or "").startswith("/"))
+
+
+def anstoss_key(s: dict) -> str:
+    return f"{s.get('rechner')}|{s.get('pane')}"
+
+
+def _anstoss_aktion(s: dict, basis: dict, angestossen: dict, jetzt: float) -> "dict | None":
+    """#913: `anstossen` (einmal je `next`) bzw. `melden_haenger`, wenn es nicht half."""
+    if not stehend(s) or s.get("wartet") or not s.get("pane"):
+        return None
+    eintrag = angestossen.get(anstoss_key(s))
+    if isinstance(eintrag, dict) and eintrag.get("next") == s.get("next"):
+        seit_anstoss = jetzt - float(eintrag.get("ts") or 0)
+        if seit_anstoss >= ANSTOSS_S:
+            return dict(basis, art="melden_haenger", minuten=int(seit_anstoss // 60),
+                        befehl=s.get("next"))
+        return None
+    if s.get("steht_seit") is not None and jetzt - float(s["steht_seit"]) >= ANSTOSS_S:
+        return dict(basis, art="anstossen", befehl=s.get("next"))
+    return None
+
+
+def _sitzung_aktion(s: dict, geschlossen: set, jetzt: float,
+                    angestossen: "dict | None" = None) -> "dict | None":
+    """schliessen / melden_wartet / anstossen / melden_steht / melden_haenger fuer eine Sitzung."""
     basis = {"issue": s.get("issue"), "rechner": s.get("rechner")}
     if s.get("pane"):
         basis["pane"] = s["pane"]
@@ -113,6 +142,9 @@ def _sitzung_aktion(s: dict, geschlossen: set, jetzt: float) -> "dict | None":
         return None
     if s.get("zustand") == "wartet_auf_dich":
         return dict(basis, art="melden_wartet")
+    aktion = _anstoss_aktion(s, basis, angestossen or {}, jetzt)
+    if aktion is not None:
+        return aktion
     schwelle = SCHWELLE_MIN.get(s.get("phase"), SCHWELLE_STANDARD_MIN) * 60
     dauer = jetzt - float(jetzt if s.get("seit") is None else s["seit"])
     if dauer > 2 * schwelle:
@@ -164,7 +196,7 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
                 for r, ok in (ist.get("erreichbar") or {}).items() if not ok]
     geschlossen = {s["n"] for s in soll if s.get("status") == "closed"}
     for s in ist.get("sitzungen") or []:
-        aktion = _sitzung_aktion(s, geschlossen, jetzt)
+        aktion = _sitzung_aktion(s, geschlossen, jetzt, ist.get("angestossen") or {})
         if aktion is not None:
             aktionen.append(aktion)
     frisch = {int(n): g for n, g in (ist.get("gestartet") or {}).items()
@@ -232,7 +264,9 @@ def _soll(root, epic: int) -> list:
 
 
 def _seit(root, sitzungen: list, jetzt: float) -> None:
-    """`seit` je Sitzung aus dem letzten Lauf: unveraendert seit Zustand+Phase gleich."""
+    """`seit` je Sitzung aus dem letzten Lauf: unveraendert seit Zustand+Phase gleich.
+
+    #913: `steht_seit` analog mit Merkmal Status+`next`, nur fuer stehende Sitzungen (sonst None)."""
     pfad = Path(root) / ".claude" / "auftrag" / "dirigent-seit.state"
     try:
         alt = json.loads(pfad.read_text(encoding="utf-8"))
@@ -243,7 +277,13 @@ def _seit(root, sitzungen: list, jetzt: float) -> None:
         key, merkmal = str(s["issue"]), [s["zustand"], s["phase"]]
         frueher = alt.get(key)
         s["seit"] = frueher[2] if frueher and frueher[:2] == merkmal else jetzt
-        neu[key] = merkmal + [s["seit"]]
+        steh = f"{s.get('agent_status')}|{s.get('next')}" if stehend(s) else None
+        if steh is None:
+            s["steht_seit"] = None
+        else:
+            s["steht_seit"] = (frueher[4] if frueher and len(frueher) > 4
+                               and frueher[3] == steh and frueher[4] is not None else jetzt)
+        neu[key] = merkmal + [s["seit"], steh, s["steht_seit"]]
     try:
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text(json.dumps(neu), encoding="utf-8")
@@ -263,6 +303,8 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
         phase = phase_schluessel(s.get("phase"))
         sitzungen.append({"issue": n, "rechner": s.get("machine"), "phase": phase,
                           "pane": s.get("pane"),
+                          "agent_status": s.get("status"), "next": s.get("next") or "",
+                          "wartet": s.get("wartet") or "",
                           "zustand": "wartet_auf_dich" if s.get("status") == "blocked"
                           else "arbeitet"})
     _seit(root, sitzungen, jetzt)
