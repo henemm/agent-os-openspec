@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.50] - 2026-12-14
+
+### Added — Dirigent meldet unklare Fälle an eine Fragesitzung (#897)
+
+- Was die Regeln von `plan()` nicht lösen (`fehler`, `melden_haenger`, unbekannte Aktion), wird zur Störung `<Auftrag>|<Art>|<Issue oder Text>`; je neuer Störung startet der Dienst genau eine Claude-Sitzung (Sonnet, bevorzugt iMac, sonst eigener Rechner), deren Auftrag Issue, Beleg (Aktion, letzte Protokollzeilen) und erwartete Entscheidung nennt. Ablage `stoerungen.json`; der Eintrag fällt weg, sobald die Störung nicht mehr vorkommt. Scheitert der Start, steht der Grund im Protokoll, der nächste Lauf versucht es erneut (Exit 1).
+- `wartet.json`: Sitzungen, die auf den PO warten (`repo#n` mit Rechner); der Pfad geht in `OPENSPEC_DIRIGENT_WARTET` an das Seitenleisten-Skript. `starten`, `schliessen`, `melden_wartet`, `melden_steht` und `melden_rechner` lösen keine Fragesitzung aus.
+
 ## [4.48.49] - 2026-12-14
 
 ### Fixed — ship.py stellt den Schließ-Vermerk `Closes #N` sicher (#906)

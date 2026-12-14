@@ -30,6 +30,8 @@ Beenden: `dirigent.py auftrag remove <Schlüssel>`.
 
 `dirigent.py run` führt je Auftrag eine Runde von `dirigent.py plan` aus (Start über den Fernstart-Weg, Schließen des Arbeitsbereichs, Meldungen nur ins Protokoll `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei gescheiterter Aktion. Der Server-Cron ruft alle 2 Minuten `henemm-infra/scripts/dirigent-takt.sh` auf: eigener Checkout auf `origin/main`, ein `run`, Heartbeat nur bei Erfolg.
 
+Unklare Fälle (#897): `fehler`, `melden_haenger` und unbekannte Aktionen werden zu Störungen; je Störung startet der Dienst genau eine Fragesitzung (Sonnet, bevorzugt iMac) mit Issue, Beleg und erwarteter Entscheidung. Ablage `stoerungen.json` (Eintrag fällt weg, sobald die Störung nicht mehr vorkommt; gescheiterter Start wird im nächsten Lauf wiederholt). Wartende Sitzungen stehen in `wartet.json`, der Pfad geht in `OPENSPEC_DIRIGENT_WARTET` an das Seitenleisten-Skript.
+
 ## Ortsregel
 
 Plätze nur auf erlaubten Rechnern laut `PROJEKTE` in `henemm-infra/scripts/sitzung-starten.sh` (#888); Label `ort:imac` am Issue erlaubt den iMac.
@@ -48,7 +50,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.48.49
+⚙ /dirigent · agent-os-openspec 4.48.50
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
