@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.45] - 2026-12-14
+
 ### Added — Dirigent als Dienst ohne Modell (#895)
 
 - `dirigent.py run` führt Starten und Schließen selbst aus, ohne Claude-Sitzung und ohne eigene Pane: je Auftrag eine Runde von `plan()`; Start über den Fernstart-Weg (eigener Rechner ohne `--machine` und ohne Pfadübersetzung), Schließen des Arbeitsbereichs (Pane schon weg = Erfolg), Meldungen nur ins Protokoll.
