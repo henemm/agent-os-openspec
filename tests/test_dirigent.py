@@ -435,3 +435,89 @@ def test_882_ausfall_kurzer_aussetzer_meldet_nichts():
     assert _ausfall(z, ["Server"]) == []
     assert _ausfall(z, []) == []
     assert _ausfall(z, ["Server"]) == []
+
+
+# --- #891: Belegung ohne eigene Pane und ohne fertige Sitzungen --------------
+# Spec: docs/specs/fast/dirigent-belegung-891.md (AC-1 bis AC-5).
+
+def test_891_ist_ohne_eigene_pane(tmp_path, monkeypatch):
+    """AC-1: eigene Pane (HERDR_PANE_ID, lokaler Rechner) faellt aus `_ist`."""
+    import lage_uebersicht as lu
+    d = _dirigent()
+    lokal = lu.LOCAL_MACHINE
+    anderer = next(r for r in PLAETZE if r != lokal)
+    roh = [{"issue": 5, "machine": lokal, "pane": "p-eigen", "phase": "6/8 IMPLEMENT",
+            "status": "working"},
+           {"issue": 6, "machine": lokal, "pane": "p-fremd", "phase": "6/8 IMPLEMENT",
+            "status": "working"},
+           {"issue": 7, "machine": anderer, "pane": "p-eigen", "phase": "6/8 IMPLEMENT",
+            "status": "working"}]
+    monkeypatch.setattr(lu, "collect_sessions", lambda repo: (copy.deepcopy(roh), []))
+    monkeypatch.setenv("HERDR_PANE_ID", "p-eigen")
+    auftrag = {"repo": "henemm/x", "plaetze": {lokal: 1, anderer: 1}}
+    ist = d._ist(tmp_path, auftrag, [], JETZT)
+    assert sorted((s["issue"], s["rechner"]) for s in ist["sitzungen"]) == \
+        [(6, lokal), (7, anderer)]
+    # nur die eigene Pane sichtbar: der lokale Platz bleibt frei
+    monkeypatch.setattr(lu, "collect_sessions", lambda repo: ([dict(roh[0])], []))
+    ist = d._ist(tmp_path, auftrag, [], JETZT)
+    assert ist["sitzungen"] == []
+    assert d._freie_rechner(ist, {lokal: 1}, {}) == [lokal]
+
+
+def test_891_phase8_schluessel():
+    """AC-2: abgeschlossene Phase 8 wird erkannt, '8/8 SHIP' liefert noch aus."""
+    d = _dirigent()
+    for text in ("8 abgeschlossen", "8/8", "phase8_complete"):
+        assert d.phase_schluessel(text) == "phase8_complete", text
+    assert d.phase_schluessel("8/8 SHIP") is None
+
+
+def test_891_phase8_belegt_keinen_platz_aber_issue():
+    """AC-3: Phase-8-Sitzung zaehlt nicht als Platz, ihr Issue startet nicht erneut."""
+    d = _dirigent()
+    ist = _ist(sitzungen=[_sitz(5, rechner="Server", phase="phase8_complete")])
+    assert d._freie_rechner(ist, {"Server": 1}, {}) == ["Server"]
+    starts = _starts(d.plan(_soll(5, 6), ist, {"Server": 1}, JETZT))
+    assert starts == [(6, "Server")]
+    assert not _starts(d.plan(_soll(5), ist, {"Server": 1}, JETZT))
+
+
+def test_891_phase8_nur_schliessen_nie_melden():
+    """AC-4: Phase-8-Sitzung: nie melden_*, bei geschlossenem Issue nur schliessen."""
+    d = _dirigent()
+    melden = ("melden_wartet", "melden_steht", "melden_haenger")
+    for zustand in ("arbeitet", "wartet_auf_dich"):
+        for dauer in (0, 15, 100):
+            s = _sitz(5, zustand=zustand, phase="phase8_complete", seit=JETZT - dauer * MIN)
+            a = d.plan(_soll(5), _ist(sitzungen=[s]), PLAETZE, JETZT)
+            assert not [x for x in a if x["art"] in melden], (zustand, dauer, a)
+            zu = d.plan(_soll(5, extra={5: {"status": "closed"}}), _ist(sitzungen=[s]),
+                        PLAETZE, JETZT)
+            assert [x["art"] for x in zu if x.get("issue") == 5] == ["schliessen"]
+
+
+def test_891_uebernehmen_nicht_im_plugin_cache(tmp_path, monkeypatch):
+    """AC-5: root=None im Plugin-Ordner (ohne .git) schreibt nichts, gibt False."""
+    import hook_utils as hu
+    cache = tmp_path / "cache"
+    (cache / ".claude-plugin").mkdir(parents=True)
+    (cache / ".claude-plugin" / "plugin.json").write_text('{"name": "x"}', encoding="utf-8")
+    vorher = sorted(p.relative_to(cache) for p in cache.rglob("*"))
+    monkeypatch.setenv("HERDR_WORKSPACE_ID", "wA")
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(cache))
+    monkeypatch.chdir(cache)
+    assert hu.dirigent_uebernehmen(None, "henemm/x", 881, {"iMac": 5}) is False
+    assert sorted(p.relative_to(cache) for p in cache.rglob("*")) == vorher
+
+
+def test_891_uebernehmen_normales_projekt_unveraendert(tmp_path, monkeypatch):
+    """AC-5 Gegentest: normales Projekt (mit .git) arbeitet wie bisher."""
+    import hook_utils as hu
+    projekt = tmp_path / "projekt"
+    (projekt / ".git").mkdir(parents=True)
+    monkeypatch.setenv("HERDR_WORKSPACE_ID", "wA")
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(projekt))
+    monkeypatch.chdir(projekt)
+    assert hu.dirigent_uebernehmen(None, "henemm/x", 881, {"iMac": 5}) is True
+    assert hu.read_auftrag(projekt)["dirigent"]["epic"] == 881
