@@ -5,7 +5,7 @@ disable-model-invocation: true
 
 # Dirigent
 
-`/dirigent <Repo> #<Epic>` (#881): hält alle Rechner mit offenen Epic-Kindern ausgelastet, schließt Fertiges, meldet Wartestellen und Hänger. `dirigent.py plan` entscheidet, die Sitzung führt aus.
+`/dirigent <Repo> #<Epic>` (#881, #896): registriert den Auftrag im Dirigent-Dienst und zeigt den Stand. Die Sitzung startet keine Schleife; die Runden fährt der Dienst.
 
 ## Setup
 
@@ -18,31 +18,29 @@ WF="python3 ${_H}/workflow.py"
 _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scripts"
 ```
 
-## Übernehmen (auch nach `/clear`)
+## Ablauf
 
-`hook_utils.dirigent_uebernehmen(None, '<Repo>', <Epic>, {'iMac': 5, 'Server': 2, 'MacBook Pro': 4, 'MacBook Air': 0})`. `False`: anderer Dirigent aktiv, dem PO sagen, aufhören. Seitenleiste einmal: `unteraufgaben-seitenleiste.sh --epic <Epic>` (henemm-infra).
+1. `python3 ${_H}/dirigent.py auftrag add <Repo> #<Epic>` (Kette: `#<N> [<Repo>]#<M> …`).
+2. Stand zeigen: `dirigent.py auftrag list` und die letzten Zeilen von `dirigent.log` (in `$OPENSPEC_DIRIGENT_DIR`, Standard `~/.openspec/dirigent/`).
+3. Seitenleiste einmal: `unteraufgaben-seitenleiste.sh --epic <Epic>` (henemm-infra). Dann fertig.
+
+Beenden: `dirigent.py auftrag remove <Schlüssel>`.
+
+## Dienst (#895, #896)
+
+`dirigent.py run` führt je Auftrag eine Runde von `dirigent.py plan` aus (Start über den Fernstart-Weg, Schließen des Arbeitsbereichs, Meldungen nur ins Protokoll `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei gescheiterter Aktion. Der Server-Cron ruft alle 2 Minuten `henemm-infra/scripts/dirigent-takt.sh` auf: eigener Checkout auf `origin/main`, ein `run`, Heartbeat nur bei Erfolg.
 
 ## Ortsregel
 
 Plätze nur auf erlaubten Rechnern laut `PROJEKTE` in `henemm-infra/scripts/sitzung-starten.sh` (#888); Label `ort:imac` am Issue erlaubt den iMac.
 
-## Runde
+## Altweg (Sitzung ohne Dienst)
 
-1. `python3 ${_H}/dirigent.py plan`: je Zeile eine Aktion (JSON: `art`, `issue`, `rechner`, ggf. `pane`, `minuten`).
-2. Ausführen:
-   - `starten`: erst `dirigent.py gestartet <issue> <rechner>`, dann `/00-intake #<issue>` per `herdr_bridge.start_session(prompt, cwd, label=f"#<issue>", workspace=True, handoff=False)` bzw. `start_session_remote(..., "<rechner>")`.
-   - `schliessen`: `workflow.py handoff --close-prev <pane> --fertig`; schon weg = Erfolg. Wer schließt was: der Aufräumer schließt nur Vorgängerinnen mit Übergabe-Beleg (ohne `--fertig`), der Dirigent nur Panes geschlossener Issues.
-   - Alle `melden_*` (außer `melden_rechner`) und `fehler`: eine Zeile in Sitzung/Leiste, nie Telegram.
-3. `dirigent.py ausfall`: je `senden`-Zeile eine Nachricht, auf dem Server `/home/hem/claude-mq/send.sh infra broadcast high "Rechner <R> nicht erreichbar" "<Details>"` (Mac: `ssh henemm`); nach 2 Runden, einmal je Störung.
-4. **Pflicht:** `dirigent.py warten` im Hintergrund als Wecker, dann Turn beenden. Bei `aenderung`/`zeitlimit` zurück zu 1.
-
-## Dienst ohne Sitzung (#895)
-
-`dirigent.py run` führt je Auftrag eine Runde selbst aus (Start über den Fernstart-Weg, Schließen des Arbeitsbereichs, Meldungen nur ins Protokoll `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei gescheiterter Aktion. Aufträge: `dirigent.py auftrag add <Repo> #<Epic>` oder Kette `#<N> [<Repo>]#<M> …`, `auftrag list`, `auftrag remove <Schlüssel>`; Daten in `$OPENSPEC_DIRIGENT_DIR`. Takt und Heartbeat folgen in #896.
+Bleibt als Migrationspfad: `hook_utils.dirigent_uebernehmen(None, '<Repo>', <Epic>, {'iMac': 5, 'Server': 2, 'MacBook Pro': 4, 'MacBook Air': 0})` (`False`: anderer Dirigent aktiv), dann `dirigent.py plan` und die Aktionen selbst ausführen (`starten` per `herdr_bridge.start_session(..., handoff=False)`, `schliessen` per `workflow.py handoff --close-prev <pane> --fertig`), `dirigent.py ausfall` für Rechner-Ausfall. Altweg: `dirigent.py warten` im Hintergrund weckt bei Änderung.
 
 ## Grenzen
 
-`dirigent.py plan` handelt nie selbst; ausgeführt wird von der Sitzung oder von `dirigent.py run`. Ein Dirigent je Epic. Beenden: `workflow.py queue clear`.
+`dirigent.py plan` handelt nie selbst; ausgeführt wird von `dirigent.py run` (oder im Altweg von der Sitzung). Ein Dirigent je Epic. Telegram nur bei Rechner-Ausfall, entprellt.
 
 ## Versions-Marker (Pflicht)
 
@@ -50,7 +48,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.48.47
+⚙ /dirigent · agent-os-openspec 4.48.48
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
