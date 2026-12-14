@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+"""Dirigent als Dienst ohne Modell (#895): Auftragsliste, Lauf, Ausfuehrung, Sperre, Protokoll.
+
+`dirigent.plan()` bleibt die einzige Entscheidungsstelle; dieses Modul sammelt Soll/Ist je
+Auftrag und fuehrt `starten`/`schliessen` selbst aus (herdr-Fernstart-Weg, ohne eigene Pane).
+Daten in `$OPENSPEC_DIRIGENT_DIR` (Standard `~/.openspec/dirigent/`): `auftraege.json`,
+`zustand.json`, `dirigent.log`, Sperre `dirigent.lock`. Takt und Heartbeat folgen in #896.
+
+Austauschbare I/O-Stellen (Modulattribute, zur Laufzeit nachgeschlagen): `issue_status`,
+`epic_soll`, `ist_sammeln`, `eigener_rechner`, `repo_ordner`, `seitenleiste_skript`.
+"""
+
+import contextlib
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+LOG_MAX_ZEILEN = 1000
+SEITENLEISTE_PFADE = ("~/henemm-infra/scripts/unteraufgaben-seitenleiste.sh",
+                      "~/Developer/henemm-infra/scripts/unteraufgaben-seitenleiste.sh")
+_GLIED_RE = re.compile(r"^([A-Za-z0-9_.-]+)?#(\d+)$")
+
+
+# --- Ablage -----------------------------------------------------------------
+
+def ordner() -> Path:
+    return Path(os.environ.get("OPENSPEC_DIRIGENT_DIR") or "~/.openspec/dirigent").expanduser()
+
+
+def _lesen(name: str, vorgabe):
+    try:
+        return json.loads((ordner() / name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return vorgabe
+
+
+def _schreiben(name: str, daten) -> None:
+    """Atomar: temporaere Datei, dann `os.replace`."""
+    ordner().mkdir(parents=True, exist_ok=True)
+    ziel = ordner() / name
+    tmp = ziel.with_name(f".{name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, ziel)
+
+
+# --- Auftragsliste ----------------------------------------------------------
+
+def _glied(text: str, repo: str) -> dict:
+    m = _GLIED_RE.match(str(text).strip())
+    if not m:
+        raise ValueError(f"ungueltiges Glied: {text} (erwartet #N oder <repo>#N)")
+    return {"repo": m.group(1) or repo, "n": int(m.group(2))}
+
+
+def _neuer_auftrag(repo: str, glieder: list) -> dict:
+    repo = Path(str(repo).rstrip("/")).name
+    if not repo or not glieder:
+        raise ValueError("Repo und mindestens eine Issue-Nummer noetig")
+    teile = [_glied(g, repo) for g in glieder]
+    if len(teile) == 1:
+        if teile[0]["repo"] != repo:
+            raise ValueError("Epic-Auftrag: Epic liegt im Repo des Auftrags")
+        return {"schluessel": f"epic:{repo}#{teile[0]['n']}", "art": "epic", "repo": repo,
+                "epic": teile[0]["n"]}
+    nummern = [t["n"] for t in teile]
+    if len(set(nummern)) != len(nummern):
+        raise ValueError("Nummern einer Kette muessen ueber Repos eindeutig sein")
+    schluessel = "kette:" + ">".join(f"{t['repo']}#{t['n']}" for t in teile)
+    return {"schluessel": schluessel, "art": "kette", "repo": repo, "glieder": teile}
+
+
+def auftrag_add(repo: str, glieder: list) -> dict:
+    """Auftrag anlegen (gleicher Auftrag zweimal = ein Eintrag); ValueError bei Unsinn."""
+    neu = _neuer_auftrag(repo, glieder)
+    liste = auftrag_list()
+    if all(a.get("schluessel") != neu["schluessel"] for a in liste):
+        _schreiben("auftraege.json", liste + [neu])
+    return neu
+
+
+def auftrag_list() -> list:
+    daten = _lesen("auftraege.json", [])
+    return [a for a in daten if isinstance(a, dict) and a.get("schluessel")] \
+        if isinstance(daten, list) else []
+
+
+def auftrag_remove(schluessel: str) -> bool:
+    liste = auftrag_list()
+    rest = [a for a in liste if a.get("schluessel") != schluessel]
+    if len(rest) == len(liste):
+        return False
+    _schreiben("auftraege.json", rest)
+    return True
+
+
+# --- Austauschbare I/O-Stellen ----------------------------------------------
+
+def eigener_rechner() -> str:
+    """Name dieses Rechners in herdr-Sitzungsdaten (`OPENSPEC_DIRIGENT_RECHNER`, sonst Server)."""
+    import lage_uebersicht as lu
+    return os.environ.get("OPENSPEC_DIRIGENT_RECHNER") or lu.LOCAL_MACHINE
+
+
+def repo_ordner(repo: str) -> str:
+    """Lokaler Ordner des Repos: `~/<repo>` (Server) oder `~/Developer/<repo>` (Mac)."""
+    for basis in (Path.home(), Path.home() / "Developer"):
+        if (basis / repo).is_dir():
+            return str(basis / repo)
+    return str(Path.home() / repo)
+
+
+def seitenleiste_skript() -> "Path | None":
+    for pfad in SEITENLEISTE_PFADE:
+        p = Path(pfad).expanduser()
+        if p.is_file() and os.access(p, os.X_OK):
+            return p
+    return None
+
+
+def issue_status(repo: str, n: int) -> dict:
+    """Status, offener PR und Labels eines Issues per `gh` im Ordner des Repos."""
+    import shutil
+    import next_suggestion as ns
+    gh = shutil.which("gh")
+    if not gh:
+        raise RuntimeError("gh fehlt")
+    root, deadline = repo_ordner(repo), time.monotonic() + 30
+    issue = ns._gh_json(gh, f"issues/{int(n)}", root, deadline)
+    prs = ns._open_pr_numbers(ns._gh_json(gh, "pulls?state=open&per_page=100", root, deadline))
+    return {"status": "closed" if issue.get("state") == "closed" else "open",
+            "pr_offen": int(n) in prs, "labels": sorted(ns._labels(issue))}
+
+
+def epic_soll(repo: str, epic: int) -> list:
+    import dirigent
+    return dirigent._soll(repo_ordner(repo), epic)
+
+
+def ist_sammeln(auftrag: dict, soll: list, jetzt: float) -> dict:
+    """Ist je beteiligtem Repo ueber `dirigent._ist`, zusammengefuehrt (Ausfall gewinnt)."""
+    import dirigent
+    repos = list(dict.fromkeys([s.get("repo") for s in soll] + [auftrag.get("repo")]))
+    out: dict = {"sitzungen": [], "claims": [], "erreichbar": {}}
+    for repo in [r for r in repos if r]:
+        teil = [s for s in soll if s.get("repo") == repo]
+        d = {"repo": repo, "plaetze": dict(dirigent.PLAETZE), "gestartet_um": {}}
+        ist = dirigent._ist(repo_ordner(repo), d, teil, jetzt)
+        out["sitzungen"] += [dict(s, repo=repo) for s in ist.get("sitzungen") or []]
+        out["claims"] += list(ist.get("claims") or [])
+        for r, ok in (ist.get("erreichbar") or {}).items():
+            out["erreichbar"][r] = out["erreichbar"].get(r, True) and ok
+    return out
+
+
+# --- Protokoll, Sperre, Zustand ---------------------------------------------
+
+def _log(auftrag: dict, aktion: dict, ergebnis: str, jetzt: float) -> None:
+    """JSON-Zeile anhaengen, Datei auf LOG_MAX_ZEILEN begrenzen. Wirft nie."""
+    zeile = json.dumps({"zeit": jetzt, "auftrag": auftrag.get("schluessel"), "aktion": aktion,
+                        "ergebnis": ergebnis}, ensure_ascii=False)
+    try:
+        ordner().mkdir(parents=True, exist_ok=True)
+        pfad = ordner() / "dirigent.log"
+        alt = pfad.read_text(encoding="utf-8").splitlines() if pfad.exists() else []
+        zeilen = (alt + [zeile])[-LOG_MAX_ZEILEN:]
+        tmp = pfad.with_name(f".dirigent.log.{os.getpid()}.tmp")
+        tmp.write_text("\n".join(zeilen) + "\n", encoding="utf-8")
+        os.replace(tmp, pfad)
+    except OSError:
+        pass
+
+
+@contextlib.contextmanager
+def _sperre():
+    """`flock` nicht blockierend auf `dirigent.lock`; liefert False, wenn belegt."""
+    ordner().mkdir(parents=True, exist_ok=True)
+    with open(ordner() / "dirigent.lock", "a") as fd:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+
+
+def _zustand_lesen(jetzt: float) -> dict:
+    """Frische Starts (`repo#n` -> {repo, n, rechner, ts}), aeltere fallen heraus."""
+    import dirigent
+    roh = _lesen("zustand.json", {})
+    gestartet = roh.get("gestartet") if isinstance(roh, dict) else None
+    return {"gestartet": {k: g for k, g in (gestartet or {}).items()
+                          if isinstance(g, dict)
+                          and jetzt - float(g.get("ts") or 0) < dirigent.FRISCH_S}}
+
+
+# --- Lauf -------------------------------------------------------------------
+
+def _soll_von(auftrag: dict) -> list:
+    """Soll eines Auftrags mit `repo` je Eintrag; Kette: Vorgaenger = Glied davor."""
+    if auftrag.get("art") == "epic":
+        return [dict(s, repo=auftrag["repo"])
+                for s in epic_soll(auftrag["repo"], int(auftrag["epic"]))]
+    soll, vorher = [], None
+    for g in auftrag.get("glieder") or []:
+        st = issue_status(g["repo"], g["n"])
+        soll.append({"n": int(g["n"]), "repo": g["repo"],
+                     "status": "closed" if st.get("status") == "closed" else "open",
+                     "pr_offen": bool(st.get("pr_offen")), "labels": list(st.get("labels") or []),
+                     "vorgaenger": [] if vorher is None else [vorher]})
+        vorher = int(g["n"])
+    return soll
+
+
+def _sitz_key(s: dict) -> tuple:
+    return (s.get("rechner"), s.get("pane") or f"#{s.get('issue')}")
+
+
+def _fremd(ist: dict, soll: list, zustand: dict, gesehen: dict) -> dict:
+    """Belegung je Rechner durch andere Auftraege: dort gesehene Sitzungen, die hier
+    nicht sichtbar sind, und frische Starts, die nicht zu diesem Soll gehoeren und
+    noch nirgends als Sitzung sichtbar sind. `gesehen`: Schluessel -> (Rechner, Issue)."""
+    hier = {_sitz_key(s): (s.get("rechner"), s.get("issue")) for s in ist.get("sitzungen") or []}
+    sichtbar = set(hier.values()) | set(gesehen.values())
+    eigen = {(s.get("repo"), int(s["n"])) for s in soll}
+    zaehl: dict = {}
+    for key, (rechner, _issue) in gesehen.items():
+        if key not in hier:
+            zaehl[rechner] = zaehl.get(rechner, 0) + 1
+    for g in zustand["gestartet"].values():
+        if ((g.get("repo"), int(g.get("n") or 0)) in eigen
+                or (g.get("rechner"), int(g.get("n") or 0)) in sichtbar):
+            continue
+        zaehl[g.get("rechner")] = zaehl.get(g.get("rechner"), 0) + 1
+    return zaehl
+
+
+def _abzug(plaetze: dict, fremd: dict) -> dict:
+    return {r: max(0, n - fremd.get(r, 0)) for r, n in plaetze.items()}
+
+
+def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict, gesehen: dict) -> tuple:
+    """(ist mit eigenen frischen Starts, begrenzte Plaetze, freie Plaetze)."""
+    import dirigent
+    eigen = {(s.get("repo"), int(s["n"])) for s in soll}
+    gestartet = {int(g["n"]): {"rechner": g.get("rechner"), "ts": g.get("ts")}
+                 for g in zustand["gestartet"].values()
+                 if (g.get("repo"), int(g.get("n") or 0)) in eigen}
+    ist = dict(ist, gestartet=gestartet)
+    offen = next((s for s in soll if s.get("status") == "open"), None)
+    ort_repo = (offen or {}).get("repo") or auftrag.get("repo")
+    begrenzt = dirigent.ortsplaetze(ort_repo, dict(dirigent.PLAETZE), dirigent._tabelle_text())
+    fremd = _fremd(ist, soll, zustand, gesehen)
+    return ist, _abzug(begrenzt, fremd), _abzug(dict(dirigent.PLAETZE), fremd)
+
+
+def _starten(aktion: dict, repos: dict, zustand: dict, jetzt: float) -> "tuple[bool, str]":
+    import herdr_bridge
+    n, rechner = int(aktion["issue"]), aktion.get("rechner")
+    repo = repos.get(n)
+    machine = None if rechner == eigener_rechner() else rechner
+    ok, grund = herdr_bridge.start_session_remote(f"/00-intake #{n}", repo_ordner(repo),
+                                                  f"#{n}", machine, track=False)
+    if ok:
+        zustand["gestartet"][f"{repo}#{n}"] = {"repo": repo, "n": n, "rechner": rechner,
+                                               "ts": jetzt}
+        _schreiben("zustand.json", zustand)
+    return ok, grund
+
+
+def _schliessen(aktion: dict) -> "tuple[bool, str]":
+    import herdr_bridge
+    rechner = aktion.get("rechner")
+    machine = None if rechner == eigener_rechner() else rechner
+    return herdr_bridge.close_pane_workspace(aktion.get("pane"), machine)
+
+
+def _ausfuehren(auftrag, aktion, repos, zustand, jetzt) -> "tuple[bool, bool]":
+    """(Erfolg, Start/Schliessen ausgefuehrt). Wirft nie; jede Aktion eine Protokollzeile."""
+    art = aktion.get("art")
+    if art not in ("starten", "schliessen"):
+        _log(auftrag, aktion, "ok", jetzt)  # melden_*, fehler: Weiterleitung in #896/#897
+        return True, False
+    try:
+        ok, grund = (_starten(aktion, repos, zustand, jetzt) if art == "starten"
+                     else _schliessen(aktion))
+    except Exception as exc:
+        ok, grund = False, f"Fehler {type(exc).__name__}: {str(exc)[:150]}"
+    _log(auftrag, aktion, "ok" if ok else f"fehler: {grund}", jetzt)
+    return ok, True
+
+
+def _seitenleiste(auftrag: dict, jetzt: float) -> None:
+    """Seitenleiste aktualisieren; fehlt oder scheitert das Skript: nur Protokoll."""
+    aktion = {"art": "seitenleiste"}
+    skript = seitenleiste_skript()
+    if skript is None:
+        _log(auftrag, aktion, "fehlt", jetzt)
+        return
+    args = (["--epic", str(auftrag["epic"])] if auftrag.get("art") == "epic"
+            else ["--issues", ",".join(f"{g['repo']}#{g['n']}" for g in auftrag["glieder"])])
+    try:
+        res = subprocess.run([str(skript)] + args, stdin=subprocess.DEVNULL,
+                             capture_output=True, text=True, timeout=60)
+        ergebnis = "ok" if res.returncode == 0 else f"fehler: Exit {res.returncode}"
+    except Exception as exc:
+        ergebnis = f"fehler: {type(exc).__name__}"
+    _log(auftrag, aktion, ergebnis, jetzt)
+
+
+def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float) -> bool:
+    """Eine Runde fuer einen Auftrag; False, wenn etwas scheiterte."""
+    import dirigent
+    try:
+        soll = _soll_von(auftrag)
+        ist = ist_sammeln(auftrag, soll, jetzt)
+    except Exception as exc:
+        _log(auftrag, {"art": "fehler", "text": "Soll/Ist nicht ermittelt"},
+             f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+        return False
+    ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand, gesehen)
+    aktionen = dirigent.plan(soll, ist, begrenzt, jetzt, frei=frei)
+    for s in ist.get("sitzungen") or []:
+        if s.get("phase") != dirigent.PHASE8:
+            gesehen[_sitz_key(s)] = (s.get("rechner"), s.get("issue"))
+    repos = {int(s["n"]): s.get("repo") for s in soll}
+    alles_ok, geaendert = True, False
+    for aktion in aktionen:
+        ok, ausgefuehrt = _ausfuehren(auftrag, aktion, repos, zustand, jetzt)
+        alles_ok, geaendert = alles_ok and ok, geaendert or ausgefuehrt
+    if geaendert:
+        _seitenleiste(auftrag, jetzt)
+    return alles_ok
+
+
+def run(jetzt: "float | None" = None) -> int:
+    """Ein Lauf: je Auftrag eine Runde. Exit 0 = alles erfolgreich (oder nichts zu tun,
+    oder Lauf schon aktiv), 1 = mindestens eine Aktion bzw. Abfrage scheiterte."""
+    jetzt = time.time() if jetzt is None else float(jetzt)
+    with _sperre() as frei:
+        if not frei:
+            print("läuft schon")
+            return 0
+        auftraege = auftrag_list()
+        if not auftraege:
+            print("kein Auftrag")
+            return 0
+        zustand, gesehen, alles_ok = _zustand_lesen(jetzt), {}, True
+        for auftrag in auftraege:
+            alles_ok = _auftrag_lauf(auftrag, zustand, gesehen, jetzt) and alles_ok
+        return 0 if alles_ok else 1

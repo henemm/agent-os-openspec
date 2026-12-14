@@ -32,7 +32,7 @@ BUDGETS = {
     "83-user-story.md": 1300,
     "90-retro.md": 1700,
     "99-reset.md": 1200,
-    "dirigent.md": 1900,  # #881, #888 Ortsregel
+    "dirigent.md": 2400,  # #881, #888 Ortsregel, #895 Dienst (run, auftrag)
 }
 
 LINKED = [

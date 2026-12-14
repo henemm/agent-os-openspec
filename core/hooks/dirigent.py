@@ -2,13 +2,17 @@
 """Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
 
 `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
-sie zeilenweise als JSON aus. Gestartet, geschlossen und gemeldet wird nur von der
-Claude-Sitzung (Befehl `/dirigent`), nie von diesem Skript.
+sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
 
     dirigent.py plan                      # Aktionen der aktuellen Runde
     dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
     dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
     dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+    dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+    dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+    dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+    dirigent.py auftrag list | remove <Schluessel>
 """
 
 import json
@@ -333,10 +337,38 @@ def _ausfall(root) -> list:
     return [{"art": "senden", "rechner": r} for r in neu]
 
 
+def _auftrag_cli(args: list) -> int:
+    """`auftrag add|list|remove` (#895); Ausgabe je Zeile JSON."""
+    import dirigent_dienst as dd
+    unter = args[0] if args else ""
+    try:
+        if unter == "add" and len(args) > 2:
+            print(json.dumps(dd.auftrag_add(args[1], args[2:]), ensure_ascii=False))
+        elif unter == "list":
+            for a in dd.auftrag_list():
+                print(json.dumps(a, ensure_ascii=False))
+        elif unter == "remove" and len(args) > 1:
+            if not dd.auftrag_remove(args[1]):
+                print(json.dumps({"art": "fehler", "text": f"kein Auftrag {args[1]}"}))
+                return 1
+        else:
+            print(__doc__.strip())
+            return 1
+    except ValueError as exc:
+        print(json.dumps({"art": "fehler", "text": str(exc)}, ensure_ascii=False))
+        return 1
+    return 0
+
+
 def main(argv: list) -> int:
+    befehl = argv[1] if len(argv) > 1 else ""
+    if befehl == "run":
+        import dirigent_dienst
+        return dirigent_dienst.run()
+    if befehl == "auftrag":
+        return _auftrag_cli(argv[2:])
     import hook_utils
     root = hook_utils.find_project_root()
-    befehl = argv[1] if len(argv) > 1 else ""
     try:
         if befehl == "plan":
             for a in _runde(root):

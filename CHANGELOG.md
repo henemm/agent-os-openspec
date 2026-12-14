@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.46] - 2026-12-14
+
+### Added — Dirigent als Dienst ohne Modell (#895)
+
+- `dirigent.py run` führt Starten und Schließen selbst aus, ohne Claude-Sitzung und ohne eigene Pane: je Auftrag eine Runde von `plan()`; Start über den Fernstart-Weg (eigener Rechner ohne `--machine` und ohne Pfadübersetzung), Schließen des Arbeitsbereichs (Pane schon weg = Erfolg), Meldungen nur ins Protokoll.
+- Auftragsliste unabhängig von einer Sitzung: `dirigent.py auftrag add <Repo> #<Epic>` bzw. Kette `#<N> #<M> …` (auch über Repos), `auftrag list`, `auftrag remove`. Daten in `$OPENSPEC_DIRIGENT_DIR` (Standard `~/.openspec/dirigent/`).
+- Dateisperre gegen Doppelläufe („läuft schon“, Exit 0), Starts gelten 5 Minuten als belegt (auch für andere Aufträge desselben Laufs), Exit 1 bei gescheiterter Aktion, Protokoll `dirigent.log` auf 1000 Zeilen begrenzt, Seitenleiste nach Start/Schließen.
+- `herdr_bridge`: Rechnernamen mit Leerzeichen (z. B. „MacBook Pro“) für `--machine`, neue Funktion `close_pane_workspace`. Takt und Heartbeat folgen in #896.
+
 ## [4.48.45] - 2026-12-14
 
 ### Added — Unter-Issue wird automatisch verknüpft (#900)
