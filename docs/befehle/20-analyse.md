@@ -118,3 +118,7 @@ Bei `AUTONOMY=auto`, ohne offene Frage an den User und ohne `/clear` in derselbe
 ## Kontext-Haushalt beim Selbstaufruf
 
 Ein Schritt mit 200k Token Kontext kostet etwa das Fünffache eines Schritts mit 40k. Bei `CONTEXT_STOP=off` (auch mit `CONTEXT_REASON=AUTO_NO_CLEAR`: Auto-Modus, niemand tippt `/clear`, Nachschlagen an Teilagenten abgeben, Claude Code komprimiert automatisch) oder `CONTEXT_TOKENS=unknown`: Kette unverändert selbst fortsetzen (#658).
+
+## Ausgang „nichts bauen“ (#424, #926)
+
+Entscheidet der PO, dass nichts gebaut wird, hält `workflow.py no-build --reason "<Grund>"` das fest. Erlaubt ist das in jeder Phase vor `phase8_complete` (phase1 bis phase7, auch nach Beginn der Umsetzung); `next_step` nennt danach `/99-reset`, das den Workflow per `abandon` mit Status `abandoned` und sichtbarem Grund archiviert, ohne Adversary-Verdict. Code, der schon im Worktree oder PR liegt, wird dabei nicht automatisch verworfen.

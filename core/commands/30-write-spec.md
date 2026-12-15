@@ -70,5 +70,5 @@ Nach "approved" (State `phase4_approved`) bzw. `AUTO_APPROVE=done`:
 **Phasenende:** `python3 .claude/hooks/workflow.py chain 40-tdd-red` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `40-tdd-red` jetzt sofort selbst auf ("approved" ist die Entscheidung); `stop`: Turn mit Übergabe und ❗ Du: `/40-tdd-red #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
 **IMPORTANT:**
-- Do NOT implement until approved; nichts zu bauen: `workflow.py no-build --reason "…"` (nur bis phase5), dann `/99-reset`
+- Do NOT implement until approved; nichts zu bauen: `workflow.py no-build --reason "…"`, dann `/99-reset`
 - Die Spec-Freigabe nie per Auswahldialog (`AskUserQuestion`) erfragen, sondern immer mit der ❗Du-Zeile `approved`: der `phase_listener` sieht nur getippte Nachrichten, eine im Dialog geklickte Freigabe wirkt nicht. Schon im Dialog freigegeben: in genau einer Zeile um das Stichwort bitten (#183, #485)

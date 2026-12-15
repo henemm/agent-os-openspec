@@ -47,3 +47,7 @@ Hast DU SELBST in dieser Nachricht per `workflow.py phase <x>` (oder `complete`)
 Diesen Schritt führst du selbst aus (Auto-Modus, Ampel im PO-Briefing grün) — der PO muss dafür nichts tippen, es gibt dafür KEINE Du-Zeile; die Fußzeile lautet „⏳ Läuft noch: Auto-Freigabe der Spec läuft. Du musst nichts tun, ich melde mich.“ Meldet `workflow.py auto-approve` AUTO_APPROVE=human, entscheidet der PO wie bisher per Freigabe-Stichwort.
 
 „fertig“/„abgeschlossen“/„erledigt“ gilt für den Workflow erst ab phase8_complete.
+
+## Ausgang „nichts bauen“ in der Fußzeile (#424, #926)
+
+Nach `workflow.py no-build --reason "<Grund>"` (jede Phase vor `phase8_complete`) nennt die Fußzeile `/99-reset #<N>` als nächsten Schritt: im Auto-Modus als ⏳-Zeile (Claude ruft `/99-reset` selbst auf), sonst als „❗ Du: /99-reset #<N>“. `/99-reset` archiviert dann per `abandon`; `finish` ist für diesen Weg nicht vorgesehen.

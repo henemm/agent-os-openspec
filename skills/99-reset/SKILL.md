@@ -29,6 +29,7 @@ ZUERST `$WF resume 42` — steht der falsche aktiv, trifft es fremde Arbeit. Sta
 Erst prüfen, ob gebaut wurde (`$WF status`):
 
 - Feld `no_build_reason` (PO-Entscheidung, per `workflow.py no-build --reason "..."`) **oder** nie eine `spec_file`: **nicht** `finish`, sondern `$WF abandon --reason "<Begründung>"` (Begründung für `workflow.py abandon --reason` = `no_build_reason`; fehlt es, den PO nach dem Grund fragen).
+- Code ab phase6 (Worktree, PR) verwirft `abandon` nicht; dem PO nennen.
 - Nur bei geschriebener Spec und abgeschlossener Arbeit: `$WF finish`
 
 Danach neu starten mit `/10-context` bzw. `/20-analyse [feature/bug]`.
@@ -39,7 +40,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /99-reset · agent-os-openspec 4.48.60
+⚙ /99-reset · agent-os-openspec 4.48.61
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

@@ -116,26 +116,6 @@ def test_no_build_ohne_begruendung_schlaegt_fehl(tmp_path):
         assert "no_build_reason" not in _state(tmp_path), args
 
 
-# --- AC-7 ------------------------------------------------------------------
-
-def test_no_build_ab_phase6_schlaegt_fehl(tmp_path):
-    """AC-7 (#926: Sperre ab phase6_implement): no-build in phase6_implement
-    -> Exit 1, Feld ungesetzt. Gegenprobe: phase3_spec wird angenommen."""
-    allowed = tmp_path / "phase3"
-    _make_project(allowed, "phase3_spec")
-    ok = _run_workflow(allowed, ["no-build", "--reason", "x"])
-    assert ok.returncode == 0, f"Gegenprobe phase3_spec: {ok.stderr.strip()!r}"
-    assert _state(allowed).get("no_build_reason") == "x"
-
-    for phase in ("phase6_implement", "phase7_validate"):
-        blocked = tmp_path / phase
-        _make_project(blocked, phase)
-        result = _run_workflow(blocked, ["no-build", "--reason", "x"])
-        assert result.returncode == 1, f"{phase}: Exit {result.returncode}"
-        assert "no_build_reason" not in _state(blocked)
-        assert _state(blocked)["current_phase"] == phase
-
-
 # --- #926 ------------------------------------------------------------------
 
 def test_no_build_phasen_matrix_926(tmp_path):
