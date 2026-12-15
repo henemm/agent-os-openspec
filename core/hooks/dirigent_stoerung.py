@@ -26,6 +26,13 @@ PROTOKOLL_ZEILEN = 5
 ENTSCHEIDUNG = {
     "melden_haenger": "Sitzung anstossen, schliessen und neu starten oder den PO fragen?",
     "fehler": "Ursache beheben, Auftrag anpassen/entfernen oder den PO fragen?",
+    # #916
+    "epic_ohne_luecken": ("Epic-Abnahme nicht erreicht, aber kein neues Teil-Issue: fehlende "
+                          "Teil-Issues anlegen, neue Runde freigeben oder den PO fragen?"),
+    "epic_ohne_ergebnis": ("Epic-Abnahmesitzung ohne Ergebnis: Sitzung anstossen, Ergebnis "
+                           "nachtragen oder den PO fragen?"),
+    "wiederholung": ("Dieselbe Aktion wiederholt sich ohne Wirkung: Ursache beheben, Auftrag "
+                     "anpassen/entfernen oder den PO fragen?"),
 }
 
 

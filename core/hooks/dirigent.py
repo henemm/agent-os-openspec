@@ -13,7 +13,7 @@ Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst 
     dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
     dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
     dirigent.py auftrag list | remove <Schluessel>
-    dirigent.py abnahme neu <repo>#<N>    # #915: neuer Anlauf nach PO-Entscheidung
+    dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
 """
 
 import json
@@ -413,16 +413,17 @@ def _auftrag_cli(args: list) -> int:
 def _abnahme_cli(args: list) -> int:
     """`abnahme neu <repo>#<n>` (#915): neuer Anlauf nach PO-Entscheidung."""
     import dirigent_abnahme as da
+    import dirigent_epic as de
     if args[:1] != ["neu"] or len(args) < 2:
         print(__doc__.strip())
         return 1
     try:
-        ok = da.neu(args[1])
+        ok = da.neu(args[1]) or de.neu(args[1])  # #916: auch Epics an der Grenze
     except (ValueError, OSError) as exc:
         print(json.dumps({"art": "fehler", "text": str(exc)}, ensure_ascii=False))
         return 1
     if not ok:
-        print(json.dumps({"art": "fehler", "text": f"keine Abnahme im Status po: {args[1]}"},
+        print(json.dumps({"art": "fehler", "text": f"keine Abnahme an der Grenze: {args[1]}"},
                          ensure_ascii=False))
         return 1
     print(json.dumps({"art": "abnahme_neu", "issue": args[1]}, ensure_ascii=False))

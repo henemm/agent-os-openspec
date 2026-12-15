@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.56] - 2026-12-15
+
+### Added — Dirigent nimmt das ganze Epic ab und meldet Wiederholung ohne Wirkung (#916)
+
+- Neu `core/hooks/dirigent_epic.py`: Sind bei einem Epic-Auftrag alle Teile fertig (geschlossen und nach #915 abgenommen bzw. nicht abnahmepflichtig) und ist das Epic offen, startet genau eine Sitzung `Epic-Abnahme #n` (Opus, Ortsregel, höchstens eine gleichzeitig, belegt keinen Umsetzungsplatz). Ihr Kommentar `Epic-Abnahme: erreicht` / `nicht erreicht` / `warten bis <Zeitpunkt>` entscheidet: erreicht schließt das Epic und meldet den PO-Satz im herdr und im Protokoll; nicht erreicht lässt neue Teile über den Plan laufen und startet danach die nächste Runde; warten startet erst nach dem Zeitpunkt neu. Nach drei Runden gleicher Art entscheidet der PO (`wartet.json`, `dirigent.py abnahme neu <repo>#<Epic>`). Störungen `epic_ohne_luecken` und `epic_ohne_ergebnis` als Fragesitzung. Ablage `epic_abnahmen.json`.
+- Neu `core/hooks/dirigent_wiederholung.py`: Am Ende jedes Laufs zählt der Dienst gleiche Aktionen (`starten` ab 3, sonst ab 10; Verfall nach 60 Minuten) und meldet die Störung `wiederholung` mit genau einer Fragesitzung, ohne die Aktion zu unterdrücken. Ablage `wiederholungen.json`.
+
 ## [4.48.55] - 2026-12-15
 
 ### Fixed — Dirigent-Dienst hält die Seitenleiste je Auftrag zuverlässig (#922)

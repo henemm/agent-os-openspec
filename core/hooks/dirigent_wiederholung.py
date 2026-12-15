@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Wiederholung ohne Wirkung (#916), Regel ohne Modell.
+
+Am Ende jedes Laufs zaehlt `lauf` die eigenen Protokollzeilen dieses Laufs je gleicher Aktion
+(Art und Ziel: Issue, Rechner oder Pane), hoechstens einmal je Lauf. Gezaehlt werden
+`starten`, `schliessen`, `anstossen`, `melden_rechner` und jede Aktion mit Ergebnis `fehler`;
+nicht gezaehlt wird regulaer Wiederkehrendes oder schon eigene Stoerungen. Schwelle: `starten`
+ab 3, sonst ab 10; eine Zaehlung verfaellt nach 60 Minuten ohne die Aktion. Ab der Schwelle
+entsteht die Stoerung `wiederholung` (eine Fragesitzung ueber `dirigent_stoerung`), mit dem
+Verfall gilt sie als behoben. Die Aktion selbst wird nicht unterdrueckt.
+
+Ablage `wiederholungen.json`: Schluessel -> {aktion, anzahl, beginn, zuletzt}.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+ABLAGE = "wiederholungen.json"
+VERFALL_S = 60 * 60
+SCHWELLE = 10
+SCHWELLE_STARTEN = 3
+STOERUNG = "wiederholung"
+GEZAEHLT = ("starten", "schliessen", "anstossen", "melden_rechner")
+NIE = ("melden_wartet", "melden_steht", "melden_haenger", "fehler")
+
+
+def _dd():
+    import dirigent_dienst
+    return dirigent_dienst
+
+
+def schluessel(aktion: dict, ergebnis: str) -> "str | None":
+    """Rein: Schluessel der Aktion fuer die Zaehlung, None = wird nicht gezaehlt.
+    Veraenderliche Angaben (Minuten, Fehlertext, Befehl) gehoeren nicht dazu."""
+    art = str((aktion or {}).get("art") or "")
+    if not art or art in NIE or art.startswith("fragesitzung"):
+        return None
+    if art == "starten":
+        return f"starten|{aktion.get('issue')}"
+    if art == "melden_rechner":
+        return f"melden_rechner|{aktion.get('rechner')}"
+    if art in GEZAEHLT:
+        ziel = aktion.get("pane") or f"#{aktion.get('issue')}"
+        return f"{art}|{aktion.get('rechner')}|{ziel}"
+    if str(ergebnis or "").startswith("fehler"):
+        return (f"{art}|fehler|{aktion.get('issue')}|{aktion.get('rechner')}|"
+                f"{aktion.get('pane')}")
+    return None
+
+
+def _zeilen_des_laufs(jetzt: float) -> dict:
+    """Schluessel -> Aktion aus den Protokollzeilen mit `zeit == jetzt`."""
+    try:
+        text = (_dd().ordner() / "dirigent.log").read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    gesehen: dict = {}
+    for roh in text.splitlines():
+        try:
+            z = json.loads(roh)
+        except ValueError:
+            continue
+        if not isinstance(z, dict) or z.get("zeit") != jetzt:
+            continue
+        aktion = z.get("aktion") if isinstance(z.get("aktion"), dict) else {}
+        key = schluessel(aktion, str(z.get("ergebnis") or ""))
+        if key is not None:
+            gesehen.setdefault(key, aktion)
+    return gesehen
+
+
+def zaehlen(ablage: dict, gesehen: dict, jetzt: float) -> dict:
+    """Rein: neue Ablage aus alter Ablage und den Aktionen dieses Laufs."""
+    neu = {}
+    for key, e in ablage.items():
+        if isinstance(e, dict) and key not in gesehen \
+                and jetzt - float(e.get("zuletzt") or 0) < VERFALL_S:
+            neu[key] = e
+    for key, aktion in gesehen.items():
+        alt = ablage.get(key) if isinstance(ablage.get(key), dict) else None
+        if alt is not None and jetzt - float(alt.get("zuletzt") or 0) < VERFALL_S:
+            neu[key] = dict(alt, anzahl=int(alt.get("anzahl") or 0) + 1, zuletzt=jetzt)
+        else:
+            neu[key] = {"aktion": aktion, "anzahl": 1, "beginn": jetzt, "zuletzt": jetzt}
+    return neu
+
+
+def _schwelle(key: str) -> int:
+    return SCHWELLE_STARTEN if key.startswith("starten|") else SCHWELLE
+
+
+def stoerungen(ablage: dict) -> list:
+    """Rein: Stoerungs-Aktionen `wiederholung` fuer alle Zaehlungen ab der Schwelle."""
+    return [{"art": STOERUNG, "text": key, "aktion": e.get("aktion"),
+             "anzahl": e.get("anzahl"), "beginn": e.get("beginn")}
+            for key, e in sorted(ablage.items())
+            if int(e.get("anzahl") or 0) >= _schwelle(key)]
+
+
+def lauf(jetzt: float, repo: "str | None") -> bool:
+    """Zaehlen, Ablage schreiben, Stoerungen an `dirigent_stoerung`. False, wenn das
+    Schreiben oder eine Fragesitzung scheiterte."""
+    import dirigent_stoerung
+    dd = _dd()
+    alt = dd._lesen(ABLAGE, {})
+    ablage = zaehlen(alt if isinstance(alt, dict) else {}, _zeilen_des_laufs(jetzt), jetzt)
+    dd._schreiben(ABLAGE, ablage)
+    aktionen = stoerungen(ablage)
+    auftrag = {"schluessel": STOERUNG, "repo": repo}
+    ok = dirigent_stoerung.aufraeumen(auftrag, aktionen, jetzt, {})
+    return dirigent_stoerung.behandeln(auftrag, aktionen, jetzt, {}) and ok
