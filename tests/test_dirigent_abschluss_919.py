@@ -656,3 +656,32 @@ def test_ergebnis_rein():
 def test_stoerung_hat_erwartete_entscheidung():
     import dirigent_stoerung as ds
     assert ds.ENTSCHEIDUNG.get("abschluss_ohne_bericht")
+
+
+# --- Nachbesserung nach Gegenpruefung (F002, F003) ---------------------------------------------
+
+def test_f002_bestaetigt_ohne_bericht_schliesst_epic_nicht(tmp_path, monkeypatch):
+    w = AWelt(tmp_path, monkeypatch)
+    t, pane = _abschluss_laeuft(w)
+    w.ergebnis(EPIC, BESTAETIGT, t + MIN)  # kein `vorgestellt` davor
+    w.panes[pane] = "idle"
+    for dt in (10, 20):
+        assert w.lauf(t + dt * MIN) == 0
+    assert not w.geschlossen and w.status[EPIC] == "open" and not w.ok_meldungen()
+    assert pane not in w.zu_panes()
+    w.ergebnis(EPIC, BERICHT, t + 25 * MIN)  # Bericht kommt nach: jetzt gilt er
+    assert w.lauf(t + 30 * MIN) == 0
+    assert len(w.epic_zu()) == 1 and len(w.ok_meldungen()) == 1
+
+
+def test_f003_befehl_bei_laufender_sitzung_ueberschreibt_nichts(tmp_path, monkeypatch):
+    import dirigent
+    w = AWelt(tmp_path, monkeypatch)
+    t, pane = _abschluss_laeuft(w)
+    vorher = w.epic_ablage()[EKEY]["abschluss"]
+    assert vorher["status"] == "laeuft" and vorher["pane"] == pane
+    assert dirigent.main(["dirigent.py", "abschluss", EKEY]) == 1
+    assert w.epic_ablage()[EKEY]["abschluss"] == vorher
+    for dt in (10, 20):
+        assert w.lauf(t + dt * MIN) == 0
+    assert len(w.abschluss_starts()) == 1

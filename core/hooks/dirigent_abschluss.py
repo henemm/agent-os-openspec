@@ -360,17 +360,18 @@ def _laeuft(key, info, e, a, st, fertig, jetzt, wartend) -> bool:
     status, text = _pane(a, jetzt)
     if status == "blocked":
         wartend.append({"issue": key, "rechner": a.get("rechner")})
-    if erg is None:
+    if erg is not None and erg["wert"] == "einwaende":
+        a.pop("ohne_bericht", None)
+        return _einwaende(key, info, e, a, st, jetzt)
+    if bericht is None:  # ohne `vorgestellt` schliesst nichts das Epic (auch nicht bestaetigt)
         stehend = status in STEHEND and jetzt - float(a.get("idle_seit") or jetzt) >= IDLE_S
         if (not a.get("pane") or stehend) and not a.get("ohne_bericht"):
             a["ohne_bericht"] = True
             _log({"art": OHNE_BERICHT, "issue": key, "grund": status or "Pane weg"}, "ok", jetzt)
         return True
     a.pop("ohne_bericht", None)
-    if erg["wert"] == "einwaende":
-        return _einwaende(key, info, e, a, st, jetzt)
-    a.setdefault("bericht_um", (bericht or erg)["zeit"])
-    if bericht and not a.get("po"):
+    a.setdefault("bericht_um", bericht["zeit"])
+    if not a.get("po"):
         a["po"] = bericht.get("po")
     ok = _epic_schliessen(key, info, e, a, st, fertig, jetzt)
     if a.get("status") != "laeuft" or not a.get("epic_zu"):
@@ -461,6 +462,8 @@ def anfordern(key: str, jetzt: "float | None" = None) -> "tuple[bool, str]":
         return False, f"Teile nicht fertig: {key}"
     daten = _de().ablage()
     e = daten.setdefault(key, {})
+    if (e.get("abschluss") or {}).get("pane"):  # laufende Sitzung nie ueberschreiben
+        return False, f"Abschluss-Sitzung laeuft schon: {key}"
     if e.get("status") in (None, "erreicht", "abschluss"):
         e["status"] = "abschluss"
     e["abschluss"] = {"status": "angefordert", "seit": jetzt}
