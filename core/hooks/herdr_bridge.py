@@ -1125,6 +1125,47 @@ def prompt_pane(pane, text, machine=None) -> "tuple[bool, str]":
         return False, f"Fehler {type(exc).__name__}"
 
 
+PANE_LESEN_ZEILEN = 40
+
+
+def pane_lesen(pane, machine=None) -> "tuple[str, str] | None":
+    """Status und letzte Ausgabe einer Pane (#917, Dirigent schliesst Fragesitzungen).
+
+    `[--machine M] pane get` (Exit != 0 -> `("weg", "")`), `agent list` -> `agent_status`
+    der Pane (kein Agent mehr in der Pane -> `done`), `pane read --source recent-unwrapped`
+    -> letzte `PANE_LESEN_ZEILEN` Zeilen. Fehler/Zeitlimit/Unlesbares -> None. Wirft nie.
+    """
+    try:
+        binary = _binary()
+        if binary is None or not isinstance(pane, str) or not pane.strip():
+            return None
+        if machine is not None and not (isinstance(machine, str)
+                                        and re.fullmatch(MACHINE_NAME_RE, machine)):
+            return None
+        base = ["--machine", machine] if machine else []
+        got = _pp_quick(binary, base + ["pane", "get", pane], 10)
+        if got is None:
+            return None
+        if got[0] != 0:
+            return "weg", ""
+        liste = _pp_quick(binary, base + ["agent", "list"], 10)
+        if liste is None or liste[0] != 0:
+            return None
+        agents = json.loads(liste[1])["result"]["agents"]
+        agent = next((a for a in agents if isinstance(a, dict) and a.get("pane_id") == pane),
+                     None)
+        status = "done" if agent is None else agent.get("agent_status")
+        if not isinstance(status, str) or not status:
+            return None
+        text = _pp_quick(binary, base + ["pane", "read", pane, "--source",
+                                         "recent-unwrapped"], 10)
+        if text is None or text[0] != 0:
+            return None
+        return status, "\n".join(str(text[1]).splitlines()[-PANE_LESEN_ZEILEN:])
+    except Exception:
+        return None
+
+
 _LABEL_ISSUE_RE = re.compile(r"^\s*#(\d+)\b")
 _INTAKE_ISSUE_RE = re.compile(r"/00-intake\s+#(\d+)\b")
 

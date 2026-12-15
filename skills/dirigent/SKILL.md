@@ -32,6 +32,8 @@ Beenden: `dirigent.py auftrag remove <Schlüssel>`.
 
 Unklare Fälle (#897): `fehler`, `melden_haenger` und unbekannte Aktionen werden zu Störungen; je Störung startet der Dienst genau eine Fragesitzung (Sonnet, bevorzugt iMac) mit Issue, Beleg und erwarteter Entscheidung. Ablage `stoerungen.json` (Eintrag fällt weg, sobald die Störung nicht mehr vorkommt; gescheiterter Start wird im nächsten Lauf wiederholt). Wartende Sitzungen stehen in `wartet.json`, der Pfad geht in `OPENSPEC_DIRIGENT_WARTET` an das Seitenleisten-Skript.
 
+Fragesitzungen schließt der Dienst selbst (#917): Er merkt sich ihre Pane in `stoerungen.json` und schließt sie, sobald die Störung behoben ist oder die Pane 30 Minuten durchgehend idle/done steht (nie bei `working`/`blocked`); vorher geht die letzte Ausgabe als Kommentar ins Issue der Störung. Offene Fragesitzungen belegen keinen Umsetzungsplatz; nach dem Schließen startet für dieselbe Störung keine zweite. Gescheitertes Schließen: Protokoll `fragesitzung_schliessen`, Exit 1, erneuter Versuch im nächsten Lauf.
+
 Anstoßen (#913): Idle-Sitzung ohne `wartet` und nicht `blocked`: nach 5 Min sendet der Dienst `next` einmal; nach 5 weiteren Min `melden_haenger`.
 
 ## Ortsregel
@@ -52,7 +54,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.48.52
+⚙ /dirigent · agent-os-openspec 4.48.53
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
