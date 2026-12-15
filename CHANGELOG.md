@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.67] - 2026-12-15
+
+### Fixed — Dirigent: Rechnerliste im Cron, gestartete Sitzungen werden mitgeprüft (#943)
+
+- `lage_uebersicht._machines()`: Ist `herdr.plan_pane.machines` leer (Cron startet im Home-Verzeichnis, keine Config in Sicht), gilt die `config.yaml` im Wurzelordner des Plugins neben `core/hooks`. Eine gefüllte Liste bleibt unverändert.
+- `dirigent_dienst._starten` merkt sich die Pane jeder erfolgreich gestarteten Sitzung als `rechner|pane` unter `starts` in `zustand.json`; `_zustand_lesen` verwirft Einträge älter als 7 Tage und liest alte Dateien ohne `starts` fehlerfrei.
+- `dirigent_po._panes()` nimmt diese Panes hinzu: Läuft dort zwei Takte in Folge kein Claude-Agent mehr, schließt der Dienst den Bereich und protokolliert `verwaist_schliessen`.
+
 ## [4.48.66] - 2026-12-15
 
 ### Fixed — Dirigent: PO-Entscheidungen und Stillstand erreichen den PO (#943)

@@ -135,6 +135,10 @@ def _panes() -> set:
     offen: set = set()
     for modul in (dirigent_stoerung, dirigent_abnahme, dirigent_epic, dirigent_abschluss):
         offen |= modul.offene_panes()
+    zustand = _dd()._lesen("zustand.json", {})  # #943: gestartete Sitzungen mitpruefen
+    starts = zustand.get("starts") if isinstance(zustand, dict) else None
+    if isinstance(starts, dict):
+        offen |= {k for k in starts if isinstance(k, str) and "|" in k}
     return offen
 
 

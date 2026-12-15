@@ -26,6 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 LOG_MAX_ZEILEN = 1000
+STARTS_S = 7 * 24 * 3600  # #943: gemerkte Start-Panes so lange mitpruefen
 _GLIED_RE = re.compile(r"^([A-Za-z0-9_.-]+)?#(\d+)$")
 
 
@@ -206,19 +207,30 @@ def _sperre():
 def _zustand_lesen(jetzt: float) -> dict:
     """Frische Starts (`repo#n` -> {repo, n, rechner, ts}), aeltere fallen heraus;
     #913: `angestossen` (`rechner|pane` -> {next, ts}); #922: `leisten` (Auftragsschluessel ->
-    {ws, pane, label} alter Leisten-Bereiche, #936: werden einmal geschlossen)."""
+    {ws, pane, label} alter Leisten-Bereiche, #936: werden einmal geschlossen);
+    #943: `starts` (`rechner|pane` -> {ts}) gestarteter Sitzungen, juenger als 7 Tage."""
     import dirigent
     roh = _lesen("zustand.json", {})
     roh = roh if isinstance(roh, dict) else {}
-    gestartet, angestossen, leisten = (roh.get(k) for k in ("gestartet", "angestossen",
-                                                            "leisten"))
+    gestartet, angestossen, leisten, starts = (roh.get(k) for k in (
+        "gestartet", "angestossen", "leisten", "starts"))
     return {"gestartet": {k: g for k, g in (gestartet or {}).items()
                           if isinstance(g, dict)
                           and jetzt - float(g.get("ts") or 0) < dirigent.FRISCH_S},
             "angestossen": {k: a for k, a in (angestossen or {}).items()
                             if isinstance(a, dict)} if isinstance(angestossen, dict) else {},
             "leisten": {k: e for k, e in leisten.items() if isinstance(e, dict)}
-            if isinstance(leisten, dict) else {}}
+            if isinstance(leisten, dict) else {},
+            "starts": {k: e for k, e in starts.items()
+                       if isinstance(e, dict) and jetzt - _ts(e) < STARTS_S}
+            if isinstance(starts, dict) else {}}
+
+
+def _ts(eintrag: dict) -> float:
+    try:
+        return float(eintrag.get("ts") or 0)
+    except (TypeError, ValueError):
+        return 0.0
 
 
 # --- Lauf -------------------------------------------------------------------
@@ -287,11 +299,14 @@ def _starten(aktion: dict, repos: dict, zustand: dict, jetzt: float) -> "tuple[b
     n, rechner = int(aktion["issue"]), aktion.get("rechner")
     repo = repos.get(n)
     machine = None if rechner == eigener_rechner() else rechner
+    info: dict = {}
     ok, grund = herdr_bridge.start_session_remote(f"/00-intake #{n}", repo_ordner(repo),
-                                                  f"#{n}", machine, track=False)
+                                                  f"#{n}", machine, info=info, track=False)
     if ok:
         zustand["gestartet"][f"{repo}#{n}"] = {"repo": repo, "n": n, "rechner": rechner,
                                                "ts": jetzt}
+        if info.get("pane"):  # #943: Pane merken, verwaiste() prueft sie mit
+            zustand.setdefault("starts", {})[f"{rechner}|{info['pane']}"] = {"ts": jetzt}
         _schreiben("zustand.json", zustand)
     return ok, grund
 
