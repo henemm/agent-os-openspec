@@ -28,17 +28,17 @@ Beenden: `dirigent.py auftrag remove <Schlüssel>`.
 
 ## Dienst (#895, #896)
 
-`dirigent.py run` führt je Auftrag eine Runde von `dirigent.py plan` aus (Start über den Fernstart-Weg, Schließen des Arbeitsbereichs, Meldungen nur ins Protokoll `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei gescheiterter Aktion. Der Server-Cron ruft alle 2 Minuten `henemm-infra/scripts/dirigent-takt.sh` auf: eigener Checkout auf `origin/main`, ein `run`, Heartbeat nur bei Erfolg.
+`dirigent.py run` führt je Auftrag eine Runde von `dirigent.py plan` aus (Start per Fernstart, Schließen, Meldungen ins Protokoll `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei gescheiterter Aktion. Server-Cron alle 2 Minuten: `henemm-infra/scripts/dirigent-takt.sh` (Checkout `origin/main`, ein `run`, Heartbeat nur bei Erfolg).
 
-Unklare Fälle (#897): `fehler`, `melden_haenger` und unbekannte Aktionen werden zu Störungen; je Störung startet der Dienst genau eine Fragesitzung (Sonnet, bevorzugt iMac) mit Issue, Beleg und erwarteter Entscheidung. Ablage `stoerungen.json` (Eintrag fällt weg, sobald die Störung nicht mehr vorkommt; gescheiterter Start wird im nächsten Lauf wiederholt). Wartende Sitzungen stehen in `wartet.json`, der Pfad geht in `OPENSPEC_DIRIGENT_WARTET` an das Seitenleisten-Skript.
+Störungen (#897): `fehler`, `melden_haenger`, unbekannte Aktionen → je Störung genau eine Fragesitzung (Sonnet) mit Issue, Beleg und erwarteter Entscheidung; Ablage `stoerungen.json`. Wartende Sitzungen in `wartet.json` (`OPENSPEC_DIRIGENT_WARTET` an die Seitenleiste). Fragesitzungen schließt der Dienst (#917), sobald die Störung behoben ist oder sie 30 Min idle/done stehen; letzte Ausgabe als Kommentar ins Issue. Sie belegen keinen Platz.
 
-Fragesitzungen schließt der Dienst selbst (#917): Er merkt sich ihre Pane in `stoerungen.json` und schließt sie, sobald die Störung behoben ist oder die Pane 30 Minuten durchgehend idle/done steht (nie bei `working`/`blocked`); vorher geht die letzte Ausgabe als Kommentar ins Issue der Störung. Offene Fragesitzungen belegen keinen Umsetzungsplatz; nach dem Schließen startet für dieselbe Störung keine zweite. Gescheitertes Schließen: Protokoll `fragesitzung_schliessen`, Exit 1, erneuter Versuch im nächsten Lauf.
+Abnahme (#915): Geschlossenes Issue → Vorprüfung (PR, Release, DoD), dann Sitzung `Abnahme #n` (Opus); `Abnahme: erreicht`/`nicht erreicht` entscheidet, beim zweiten Mal Status `po` (`dirigent.py abnahme neu <repo>#<n>`). Ablage `abnahmen.json`.
 
-Abnahme (#915): Ein offen gesehenes, nun geschlossenes Issue bekommt nach einer Vorprüfung (PR, Release, DoD) eine Abnahmesitzung (`Abnahme #n`, Opus, max. 2). Ihr Kommentar `Abnahme: erreicht`/`nicht erreicht` entscheidet: Nachfolger starten erst nach `erreicht`; nicht erreicht öffnet das Issue, beim zweiten Mal Status `po` (frei per `dirigent.py abnahme neu <repo>#<n>`). Ablage `abnahmen.json`.
+Epic-Abnahme (#916): Alle Teile fertig → Sitzung `Epic-Abnahme #n`; `erreicht` (Status `abschluss`), `nicht erreicht` (neue Teile, neue Runde) oder `… bis <ISO-Zeit>`; nach 3 Runden ohne Erfolg der PO (`abnahme neu`). Ablage `epic_abnahmen.json`. Gleiche Aktion zu oft → Störung `wiederholung`.
 
-Epic-Abnahme (#916): Epic offen, alle Teile fertig → eine Sitzung `Epic-Abnahme #n` (Opus); Kommentar `Epic-Abnahme: erreicht` (Dienst schließt, meldet `Für den PO:`-Satz), `nicht erreicht` (neue Teile, dann neue Runde) oder `… bis <ISO-Zeit>`. Nach 3 Runden ohne Erfolg entscheidet der PO (`abnahme neu`). Ablage `epic_abnahmen.json`. Gleiche Aktion zu oft (`starten` 3, sonst 10 je 60 Min) → Störung `wiederholung`.
+Abschluss (#919): Danach Sitzung `Abschluss Epic #n` (Opus, Rechner des Dienstes): Bericht und Vorführung als `Epic-Abschluss: vorgestellt` + `Für den PO:`; der Dienst schließt das Epic und meldet den Satz. `bestätigt` → Sitzung zu; `Einwände` → Epic wieder offen. Ohne Bericht Störung `abschluss_ohne_bericht`. Nachträglich: `dirigent.py abschluss <repo>#<Epic>`.
 
-Anstoßen (#913): Idle-Sitzung ohne `wartet` und nicht `blocked`: nach 5 Min sendet der Dienst `next` einmal; nach 5 weiteren Min `melden_haenger`.
+Anstoßen (#913): Idle-Sitzung ohne `wartet`, nicht `blocked`: nach 5 Min einmal `next`, nach 5 weiteren `melden_haenger`.
 
 ## Ortsregel
 
@@ -58,7 +58,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.48.61
+⚙ /dirigent · agent-os-openspec 4.48.62
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

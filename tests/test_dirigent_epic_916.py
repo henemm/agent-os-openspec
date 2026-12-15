@@ -23,6 +23,9 @@ Vertraege, die diese Tests festlegen:
   `dirigent_stoerung.ENTSCHEIDUNG` kennt beide und `wiederholung`.
 - CLI `dirigent.py abnahme neu <repo>#<Epic>` gibt ein Epic nach der Grenze frei.
 
+#919: „erreicht" schliesst das Epic nicht mehr selbst und meldet nichts; das Epic bleibt offen
+mit Status `abschluss`, die Abschluss-Sitzung uebernimmt (tests/test_dirigent_abschluss_919.py).
+
 Alles ueber Attrappen: kein echtes herdr, kein gh. Jeder Ablauf ueber mehrere `run`-Laeufe.
 """
 
@@ -96,6 +99,17 @@ class Welt:
         monkeypatch.setattr(herdr_bridge, "start_session_remote", self._start)
         monkeypatch.setattr(herdr_bridge, "pane_lesen", self._lesen)
         monkeypatch.setattr(herdr_bridge, "close_pane_workspace", self._zu)
+        # #919: Abschluss-Modul (falls vorhanden) an dieselben Attrappen haengen
+        try:
+            import dirigent_abschluss as dab
+        except ImportError:
+            dab = None
+        self.dab = dab
+        if dab is not None:
+            for name, fn in (("kommentare", self._kommentare),
+                             ("issue_schliessen", self._schliessen),
+                             ("issue_oeffnen", self._oeffnen), ("melden", self._melden)):
+                monkeypatch.setattr(dab, name, fn, raising=False)
 
     # I/O-Attrappen
     def _issue_status(self, repo, n):
@@ -297,37 +311,44 @@ def test_ac2_keine_epic_abnahme(tmp_path, monkeypatch, fall):
 
 # --- AC-3: erreicht -----------------------------------------------------------------
 
-def test_ac3_erreicht_epic_zu_meldung_einmal_sitzung_zu(tmp_path, monkeypatch):
+def _pane_zu(w, pane):
+    return [z for z in w.zu if z[0] == pane]
+
+
+def test_ac3_erreicht_loest_abschluss_aus_epic_bleibt_offen(tmp_path, monkeypatch):
+    # #919: „erreicht" schliesst nicht mehr sofort; Status `abschluss`, keine Meldung
     w = Welt(tmp_path, monkeypatch)
     t, pane = _epic_laeuft(w)
     w.ergebnis(EPIC, ERREICHT, t + MIN)
     assert w.lauf(t + 10 * MIN) == 0
-    assert len(w.epic_zu()) == 1 and w.status[EPIC] == "closed"
-    assert [m["text"] for m in w.meldungen if m["ok"]] and \
-        all(PO_SATZ in m["text"] for m in w.meldungen)
-    assert any(PO_SATZ in z for z in w.protokoll_text())
+    assert not w.geschlossen and w.status[EPIC] == "open"
+    assert w.epic_ablage()[EKEY]["status"] == "abschluss"
+    assert not w.meldungen
     assert not [g for g in w.gesendet if g["n"] == EPIC]  # Kommentar der Sitzung ist Beleg
-    assert not w.zu  # Sitzung arbeitet noch
+    assert not _pane_zu(w, pane)  # Sitzung arbeitet noch
     w.panes[pane] = "idle"
     assert w.lauf(t + 20 * MIN) == 0
-    assert w.zu == [(pane, "iMac")]
+    assert _pane_zu(w, pane) == [(pane, "iMac")]
     for i in range(3, 6):
         assert w.lauf(t + i * 10 * MIN) == 0
-    assert len(w.meldungen) == 1 and len(w.geschlossen) == 1
-    assert len(w.epic_starts()) == 1 and len(w.zu) == 1
+    assert not w.meldungen and not w.geschlossen
+    assert len(w.epic_starts()) == 1 and len(_pane_zu(w, pane)) == 1
 
 
-def test_ac3_meldung_scheitert_epic_bleibt_zu(tmp_path, monkeypatch):
+def test_ac3_erreicht_mehrere_laeufe_kein_schliessen_keine_meldung(tmp_path, monkeypatch):
+    # #919: frueher „Meldung scheitert, Epic bleibt zu"; jetzt schliesst und meldet die
+    # Epic-Abnahme gar nicht mehr selbst
     w = Welt(tmp_path, monkeypatch)
     t, pane = _epic_laeuft(w)
     w.fehler.add("melden")
     w.ergebnis(EPIC, ERREICHT, t + MIN)
     w.lauf(t + 10 * MIN)
-    assert w.status[EPIC] == "closed" and len(w.epic_zu()) == 1
+    assert w.status[EPIC] == "open" and not w.geschlossen
     w.fehler.clear()
     for i in range(2, 5):
         w.lauf(t + i * 10 * MIN)
-    assert w.status[EPIC] == "closed" and len(w.geschlossen) == 1
+    assert w.status[EPIC] == "open" and not w.geschlossen and not w.meldungen
+    assert w.epic_ablage()[EKEY]["status"] == "abschluss"
     assert len(w.epic_starts()) == 1
 
 
@@ -351,7 +372,8 @@ def test_ac4_teil_wieder_offen_nicht_schliessen_dann_neue_runde(tmp_path, monkey
     neu = w.epic_starts()[-1]
     w.ergebnis(EPIC, ERREICHT, t2 + 21 * MIN)
     assert w.lauf(t2 + 30 * MIN) == 0
-    assert len(w.epic_zu()) == 1 and neu["t"] < t2 + 21 * MIN
+    assert neu["t"] < t2 + 21 * MIN
+    assert not w.geschlossen and w.epic_ablage()[EKEY]["status"] == "abschluss"  # #919
 
 
 # --- AC-5: nicht erreicht mit neuen Teilen ------------------------------------------
@@ -430,7 +452,7 @@ def test_ac7_ungueltiger_zeitpunkt_ist_kein_ergebnis(tmp_path, monkeypatch, fall
     assert not w.zu and not w.geschlossen
     w.ergebnis(EPIC, ERREICHT, t + 8 * TAG + 2 * STUNDE)
     assert w.lauf(t + 8 * TAG + 3 * STUNDE) == 0
-    assert len(w.epic_zu()) == 1
+    assert not w.geschlossen and w.epic_ablage()[EKEY]["status"] == "abschluss"  # #919
 
 
 # --- AC-8: Grenze nach drei Runden ohne Erfolg ---------------------------------------
@@ -513,7 +535,8 @@ def test_ac9_idle_30_min_ohne_ergebnis_genau_eine_stoerung(tmp_path, monkeypatch
     assert len(w.fragen()) == 1 and len(w.epic_starts()) == 1
     w.ergebnis(EPIC, ERREICHT, t + 55 * MIN)  # spaetes Ergebnis gilt weiterhin
     assert w.lauf(t + 60 * MIN) == 0
-    assert len(w.epic_zu()) == 1 and len(w.epic_starts()) == 1
+    assert w.epic_ablage()[EKEY]["status"] == "abschluss"  # #919
+    assert not w.geschlossen and len(w.epic_starts()) == 1
 
 
 def test_ac9_pane_weg_ohne_ergebnis_stoerung(tmp_path, monkeypatch):
@@ -555,20 +578,20 @@ def test_ac10_start_scheitert_exit_1_andere_laufen_weiter(tmp_path, monkeypatch)
     assert len(w.epic_starts()) == 1
 
 
-def test_ac10_epic_schliessen_scheitert_exit_1_und_erneut(tmp_path, monkeypatch):
+def test_ac10_erreicht_versucht_kein_schliessen(tmp_path, monkeypatch):
+    # #919: Schliessen (und dessen Fehlerweg) liegt beim Abschluss-Modul
+    # (tests/test_dirigent_abschluss_919.py); die Epic-Abnahme schliesst nie selbst
     w = Welt(tmp_path, monkeypatch)
     t, pane = _epic_laeuft(w)
     w.ergebnis(EPIC, ERREICHT, t + MIN)
     w.fehler.add("schliessen")
-    assert w.lauf(t + 10 * MIN) == 1
-    assert w.status[EPIC] == "open"
-    assert any("gh kaputt" in z for z in w.protokoll_text())
+    assert w.lauf(t + 10 * MIN) == 0
+    assert w.status[EPIC] == "open" and not w.geschlossen
     w.fehler.clear()
     assert w.lauf(t + 20 * MIN) == 0
-    assert len(w.epic_zu()) == 1 and w.status[EPIC] == "closed"
     assert w.lauf(t + 30 * MIN) == 0
-    assert len(w.epic_zu()) == 1
-    assert len([m for m in w.meldungen if m["ok"]]) == 1
+    assert not w.geschlossen and not w.meldungen
+    assert w.epic_ablage()[EKEY]["status"] == "abschluss"
 
 
 def test_ac10_sitzung_schliessen_scheitert_exit_1_und_erneut(tmp_path, monkeypatch):
@@ -581,9 +604,9 @@ def test_ac10_sitzung_schliessen_scheitert_exit_1_und_erneut(tmp_path, monkeypat
     assert any("zu kaputt" in z for z in w.protokoll_text())
     w.fehler.clear()
     assert w.lauf(t + 20 * MIN) == 0
-    assert w.zu == [(pane, "iMac"), (pane, "iMac")]
+    assert _pane_zu(w, pane) == [(pane, "iMac"), (pane, "iMac")]
     assert w.lauf(t + 30 * MIN) == 0
-    assert len(w.zu) == 2
+    assert len(_pane_zu(w, pane)) == 2
 
 
 def test_ac10_kommentar_scheitert_exit_1_und_erneut(tmp_path, monkeypatch):
@@ -614,7 +637,8 @@ def test_ac10_abfragefehler_schliesst_nie_ein_epic(tmp_path, monkeypatch, abfrag
     assert len(w.epic_starts()) == 1
     w.fehler.clear()
     assert w.lauf(t + 30 * MIN) == 0
-    assert len(w.epic_zu()) == 1
+    assert w.epic_ablage()[EKEY]["status"] == "abschluss"  # #919: Epic bleibt offen
+    assert not w.geschlossen
 
 
 def test_ac10_ausnahme_der_epic_abnahme_bricht_lauf_nicht_ab(tmp_path, monkeypatch):
@@ -752,10 +776,11 @@ def test_f003_po_satz_auch_nach_leerzeilen():
     assert e["wert"] == "erreicht" and e["po"] == PO_SATZ
 
 
-def test_f003_erreicht_ohne_po_satz_protokollzeile(tmp_path, monkeypatch):
+def test_f003_erreicht_ohne_po_satz_loest_abschluss_aus(tmp_path, monkeypatch):
+    # #919: der PO-Satz kommt jetzt aus dem Abschlussbericht; ohne Satz trotzdem `abschluss`
     w = Welt(tmp_path, monkeypatch)
     t, pane = _epic_laeuft(w)
     w.ergebnis(EPIC, "Epic-Abnahme: erreicht\nBeleg ohne Satz", t + MIN)
     assert w.lauf(t + 10 * MIN) == 0
-    assert len(w.epic_zu()) == 1 and not w.meldungen
-    assert any("kein PO-Satz" in z for z in w.protokoll_text())
+    assert not w.geschlossen and not w.meldungen and w.status[EPIC] == "open"
+    assert w.epic_ablage()[EKEY]["status"] == "abschluss"

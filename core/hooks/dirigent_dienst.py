@@ -389,6 +389,7 @@ def _seitenleiste(auftrag: dict, jetzt: float, zustand: "dict | None" = None,
     (auch ohne `erneuern`) neu angelegt und die Leiste aufgebaut. Fehler: nur Protokoll."""
     import dirigent_leiste
     aktion = {"art": "seitenleiste"}
+    auftrag = _mit_abschluss(auftrag)  # #919: Eintrag „Abschluss"
     skript = seitenleiste_skript()
     if skript is None:
         if erneuern:
@@ -401,6 +402,8 @@ def _seitenleiste(auftrag: dict, jetzt: float, zustand: "dict | None" = None,
     except Exception as exc:
         _log(auftrag, aktion, f"fehler: {exc or type(exc).__name__}"[:200], jetzt)
         return
+    if bool(eintrag.get("abschluss")) != bool(auftrag.get("abschluss")):  # #919
+        eintrag["abschluss"], neu = bool(auftrag.get("abschluss")), True
     if neu:
         _zustand_sichern(zustand)
     if neu or erneuern:
@@ -429,13 +432,15 @@ def _leiste_aufrufen(skript: Path, auftrag: dict, eintrag: dict) -> str:
 
 def _ohne_fragesitzungen(ist: dict) -> dict:
     """#917: offene Fragesitzungen belegen keinen Platz und erhalten keine Aktion;
-    #915: Abnahmesitzungen ebenso; #916: Epic-Abnahmesitzungen ebenso."""
+    #915: Abnahmesitzungen ebenso; #916: Epic-Abnahmesitzungen ebenso; #919: Abschluss-
+    Sitzungen ebenso."""
     import dirigent_abnahme
+    import dirigent_abschluss
     import dirigent_epic
     import dirigent_stoerung
     offen: set = set()
     for quelle in (dirigent_stoerung.offene_panes, dirigent_abnahme.offene_panes,
-                   dirigent_epic.offene_panes):
+                   dirigent_epic.offene_panes, dirigent_abschluss.offene_panes):
         try:
             offen |= quelle()
         except Exception:
@@ -537,12 +542,25 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
     wartend["liste"] += dirigent_stoerung.wartend(aktionen, repos, auftrag)
     if not wartend["ausfall"]:
         dirigent_stoerung.wartet_schreiben(wartend["liste"])
-    if soll and all(dirigent._erledigt(s) for s in soll):  # #922: fertig -> Leiste zu
-        abnahme.setdefault("fertig", set()).add(auftrag.get("schluessel"))
+    auftrag = _mit_abschluss(auftrag)  # #919: offene Abschluss-Sitzung haelt die Leiste
+    if soll and all(dirigent._erledigt(s) for s in soll) and not auftrag.get("abschluss"):
+        abnahme.setdefault("fertig", set()).add(auftrag.get("schluessel"))  # #922: Leiste zu
         _leisten_schliessen(zustand, [auftrag.get("schluessel")], jetzt)
     else:
         _seitenleiste(auftrag, jetzt, zustand, erneuern=geaendert)  # #922: jeder Lauf
     return alles_ok
+
+
+def _mit_abschluss(auftrag: dict) -> dict:
+    """#919: Epic-Auftrag mit `abschluss=True`, solange seine Abschluss-Sitzung offen ist."""
+    if auftrag.get("art") != "epic":
+        return auftrag
+    import dirigent_abschluss
+    try:
+        offen = dirigent_abschluss.offen(f"{auftrag['repo']}#{int(auftrag['epic'])}")
+    except Exception:
+        offen = False
+    return dict(auftrag, abschluss=True) if offen else auftrag
 
 
 def run(jetzt: "float | None" = None) -> int:
@@ -568,6 +586,7 @@ def run(jetzt: "float | None" = None) -> int:
                                      abnahme) and alles_ok
         alles_ok = _abnahme_lauf(abnahme, wartend, jetzt, zustand) and alles_ok
         alles_ok = _epic_lauf(abnahme, wartend, jetzt) and alles_ok
+        alles_ok = _abschluss_lauf(abnahme, wartend, jetzt) and alles_ok
         if not wartend["ausfall"]:
             dirigent_stoerung.wartet_schreiben(wartend["liste"])
         alles_ok = _wiederholung_lauf(jetzt, auftraege) and alles_ok
@@ -582,6 +601,20 @@ def _epic_lauf(abnahme: dict, wartend: dict, jetzt: float) -> bool:
                                        abnahme["erreichbar"], jetzt)
     except Exception as exc:
         _log({"schluessel": "epic-abnahme"}, {"art": "epic_abnahme"},
+             f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+        return False
+    wartend["liste"] += list(liste)
+    return ok
+
+
+def _abschluss_lauf(abnahme: dict, wartend: dict, jetzt: float) -> bool:
+    """#919: Abschlussbericht einmal je Lauf (nach der Epic-Abnahme). Wirft nie."""
+    import dirigent_abschluss
+    try:
+        ok, liste = dirigent_abschluss.lauf(dict(abnahme.get("epics") or {}),
+                                            abnahme["erreichbar"], jetzt)
+    except Exception as exc:
+        _log({"schluessel": "epic-abschluss"}, {"art": "abschluss"},
              f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
         return False
     wartend["liste"] += list(liste)

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.62] - 2026-12-15
+
+### Added — Dirigent stellt das fertige Epic vor: Abschlussbericht mit Vorführung (#919)
+
+- Neu `core/hooks/dirigent_abschluss.py`: Ergibt die Epic-Abnahme „erreicht“ (alle Teile fertig), schließt der Dienst das Epic nicht mehr sofort. Es bleibt offen mit Status `abschluss`, und genau eine Sitzung `Abschluss Epic #n` startet (Opus, immer auf dem Rechner des Dienstes, belegt keinen Platz, erhält keine Aktion). Sie schreibt einen kurzen Bericht in Alltagssprache mit vorbereiteter Vorführung als Kommentar `Epic-Abschluss: vorgestellt` + `Für den PO: <Satz>` und fragt danach den PO per Auswahlfrage. Auf Geräten des PO handelt sie nur nach seinem Wort „jetzt ist ein Test möglich“.
+- Liegt der Bericht vor, schließt der Dienst das Epic und meldet den PO-Satz einmal (ist ein Teil wieder offen: Epic bleibt offen, neue Abnahme-Runde danach). `Epic-Abschluss: bestätigt` → Sitzung zu, sobald idle/done; `Epic-Abschluss: Einwände` → Sitzung zu, Epic wieder offen, neue Teile laufen über den Plan, danach Abnahme und neuer Bericht.
+- Ohne Antwort: war die Sitzung beim PO und steht danach 30 Minuten, schreibt der Dienst ihre letzte Ausgabe ins Epic und schließt sie; sonst nach 7 Tagen. Ohne Bericht (30 Minuten idle oder Pane weg) → Störung `abschluss_ohne_bericht` als Fragesitzung, keine zweite Sitzung.
+- Seitenleiste des Epic-Auftrags bleibt stehen, solange die Abschluss-Sitzung offen ist, mit Eintrag `<Repo> #N:Abschluss`; eine wartende Sitzung steht in `wartet.json`.
+- Neuer Befehl `dirigent.py abschluss <repo>#<Epic>` fordert den Bericht für ein registriertes, fertiges Epic an (auch geschlossen); ohne Auftrag oder bei offenen Teilen Fehlermeldung. Ablage: Feld `abschluss` je Epic in `epic_abnahmen.json`; schon geschlossene Epics lösen beim Update nichts aus.
+
 ## [4.48.61] - 2026-12-15
 
 ### Fixed — Ausgang „nichts bauen“ auch nach Beginn der Umsetzung (#926)

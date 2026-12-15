@@ -59,9 +59,13 @@ def label(auftrag: dict) -> str:
 
 
 def argumente(auftrag: dict) -> list:
-    """Skript-Argumente: `--neu --epic '<Repo> #N'` bzw. `--neu '<Repo> #N' ...`."""
+    """Skript-Argumente: `--neu --epic '<Repo> #N'` bzw. `--neu '<Repo> #N' ...`. #919: mit
+    offener Abschluss-Sitzung zusaetzlich der Filter `'<Repo> #N:Abschluss'` (Eintrag
+    „Abschluss #N")."""
     if auftrag.get("art") == "epic":
-        return ["--neu", "--epic", f"{auftrag['repo']} #{int(auftrag['epic'])}"]
+        epic = f"{auftrag['repo']} #{int(auftrag['epic'])}"
+        return ["--neu", "--epic", epic] + ([f"{epic}:Abschluss"]
+                                             if auftrag.get("abschluss") else [])
     return ["--neu"] + [f"{g['repo']} #{int(g['n'])}" for g in auftrag.get("glieder") or []]
 
 

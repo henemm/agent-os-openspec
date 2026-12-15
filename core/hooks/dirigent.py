@@ -14,6 +14,7 @@ Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst 
     dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
     dirigent.py auftrag list | remove <Schluessel>
     dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+    dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
 """
 
 import json
@@ -430,6 +431,23 @@ def _abnahme_cli(args: list) -> int:
     return 0
 
 
+def _abschluss_cli(args: list) -> int:
+    """`abschluss <repo>#<Epic>` (#919): Bericht fuer ein registriertes, fertiges Epic."""
+    import dirigent_abschluss
+    if len(args) != 1:
+        print(__doc__.strip())
+        return 1
+    try:
+        ok, grund = dirigent_abschluss.anfordern(args[0])
+    except Exception as exc:  # ungueltiger Schluessel, gh- oder Dateifehler
+        ok, grund = False, f"{type(exc).__name__}: {str(exc)[:150]}"
+    if not ok:
+        print(json.dumps({"art": "fehler", "text": grund}, ensure_ascii=False))
+        return 1
+    print(json.dumps({"art": "abschluss", "issue": args[0]}, ensure_ascii=False))
+    return 0
+
+
 def main(argv: list) -> int:
     befehl = argv[1] if len(argv) > 1 else ""
     if befehl == "run":
@@ -439,6 +457,8 @@ def main(argv: list) -> int:
         return _auftrag_cli(argv[2:])
     if befehl == "abnahme":
         return _abnahme_cli(argv[2:])
+    if befehl == "abschluss":
+        return _abschluss_cli(argv[2:])
     import hook_utils
     root = hook_utils.find_project_root()
     try:
