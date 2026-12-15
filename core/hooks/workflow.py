@@ -5338,6 +5338,54 @@ def _reconcile_pr_merged(root: Path, issue: "str | None") -> str:
     return "ja" if hit else "nein"
 
 
+def _reconcile_pr_any(root: Path, issue: "str | None") -> str:
+    """Irgendein PR (offen, gemergt, geschlossen) zur Issue-Nummer? (#947, gh, Timeout 10 s)."""
+    import subprocess
+    if not issue:
+        return _RECONCILE_UNKNOWN
+    try:
+        res = subprocess.run(
+            ["gh", "pr", "list", "--search", str(issue), "--state", "all",
+             "--json", "number,title,body", "--limit", "30"],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL,
+            timeout=RECONCILE_GH_TIMEOUT, cwd=str(root))
+        if res.returncode != 0:
+            return _RECONCILE_UNKNOWN
+        prs = json.loads(res.stdout or "[]")
+    except Exception:
+        return _RECONCILE_UNKNOWN
+    if not isinstance(prs, list):
+        return _RECONCILE_UNKNOWN
+    ref = _re.compile(rf"#{_re.escape(str(issue))}(?!\d)")
+    hit = any(isinstance(p, dict) and ref.search(f"{p.get('title') or ''}\n{p.get('body') or ''}")
+              for p in prs)
+    return "ja" if hit else "nein"
+
+
+def _reconcile_unshipped_commits(root: Path, issue: "str | None") -> str:
+    """Commit mit `#N` im Betreff auf einem Zweig ausserhalb `origin/main`? (#947, git)."""
+    import subprocess
+    if not issue:
+        return _RECONCILE_UNKNOWN
+    base = ["git", "-C", str(root)]
+    try:
+        ref = subprocess.run(base + ["rev-parse", "--verify", "-q", "origin/main"],
+                             capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                             timeout=RECONCILE_GIT_TIMEOUT)
+        if ref.returncode != 0:
+            return _RECONCILE_UNKNOWN
+        res = subprocess.run(base + ["log", "--all", "--not", "origin/main", "--fixed-strings",
+                                     f"--grep=#{issue}", "--format=%s"],
+                             capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                             timeout=RECONCILE_GIT_TIMEOUT)
+        if res.returncode != 0:
+            return _RECONCILE_UNKNOWN
+    except Exception:
+        return _RECONCILE_UNKNOWN
+    pat = _re.compile(rf"#{_re.escape(str(issue))}(?!\d)")
+    return "ja" if any(pat.search(ln) for ln in res.stdout.splitlines()) else "nein"
+
+
 def _reconcile_issue_closed(root: Path, issue: "str | None") -> str:
     """Issue geschlossen? `ja`/`nein`/`unbekannt` (gh, Timeout 10 s, #755)."""
     import subprocess
@@ -6159,11 +6207,29 @@ def cmd_waiting(args: list[str]) -> None:
     print(f"WAITING_ON={data.get('waiting_on', '')} ({name})")
 
 
+def _endstate_outcome(root: Path, issue: "str | None") -> "tuple[str, str] | None":
+    """Ausgang des Abgleichs: (ship_status, Notiz) oder None (unveraendert).
+
+    #927: Issue zu und PR gemergt -> done. #947: Issue zu, kein PR zur Nummer und kein
+    Commit `#N` ausserhalb `origin/main` -> skipped. Jedes `unbekannt` -> None."""
+    if _reconcile_issue_closed(root, issue) != "ja":
+        return None
+    merged = _reconcile_pr_merged(root, issue)
+    if merged == "ja":
+        return "done", "Abgleich: Issue geschlossen, PR gemergt"
+    if merged != "nein" or _reconcile_pr_any(root, issue) != "nein":
+        return None
+    if _reconcile_unshipped_commits(root, issue) != "nein":
+        return None
+    return "skipped", "Abgleich: Issue geschlossen, kein PR"
+
+
 def _endstate_reconcile(path: Path, data: dict, name: str, is_active: bool) -> "tuple[Path, dict]":
     """#927: offene Auslieferung gegen die Wirklichkeit abgleichen (Issue zu, PR gemergt).
 
     Nur in phase8_complete oder archiviert und nur bei `_ship_pending`; sonst
-    unveraendert. Bei `ja`/`ja`: `ship_status: done`, abschliessen, Wartevermerk leeren.
+    unveraendert. Ausgang aus `_endstate_outcome` (done, #947 auch skipped):
+    schreiben, abschliessen, Wartevermerk leeren.
     Fail-open: jede Ausnahme liefert den unveraenderten Stand."""
     try:
         archived = path.parent == _archive_dir()
@@ -6171,9 +6237,10 @@ def _endstate_reconcile(path: Path, data: dict, name: str, is_active: bool) -> "
             return path, data
         root = find_project_root()
         issue = workflow_issue_number(data)
-        if _reconcile_issue_closed(root, issue) != "ja" or _reconcile_pr_merged(root, issue) != "ja":
+        outcome = _endstate_outcome(root, issue)
+        if outcome is None:
             return path, data
-        data = _ship_write(path, dict(data), name, "done", "Abgleich: Issue geschlossen, PR gemergt")
+        data = _ship_write(path, dict(data), name, *outcome)
         _ship_finalize(path, data, name, is_active)
         if not archived and (_archive_dir() / path.name).exists():
             path = _archive_dir() / path.name
