@@ -141,6 +141,14 @@ def _umgebung(tmp_path, monkeypatch, status=None, sitzungen=None, rechner="iMac"
     monkeypatch.setattr(dd, "eigener_rechner", lambda: rechner)
     monkeypatch.setattr(dd, "repo_ordner", lambda repo: f"/home/hem/{repo}")
     monkeypatch.setattr(dd, "seitenleiste_skript", lambda: None)
+    # #915: Abnahme-Abfragen nie gegen echtes gh (Abfragefehler = nichts passiert)
+    import dirigent_abnahme as da
+
+    def kein_gh(*a, **k):
+        raise RuntimeError("kein gh im Test")
+    for name in ("verknuepfte_prs", "hat_release_workflow", "letztes_release", "kommentare",
+                 "issue_oeffnen"):
+        monkeypatch.setattr(da, name, kein_gh)
     return dd, ordner, log
 
 
@@ -217,6 +225,9 @@ def test_ac2_kette_startet_der_reihe_nach_ueber_repos(tmp_path, monkeypatch):
     assert "/home/hem/henemm-infra" in _creates(log)[0]
 
     status[888] = "closed"
+    # #915: Nachfolger erst nach der Abnahme; hier gilt #888 als abgenommen
+    (ordner / "abnahmen.json").write_text(json.dumps(
+        {"henemm-infra#888": {"status": "erreicht", "versuche": 0, "seit": JETZT}}))
     log.write_text("")
     assert dd.run(jetzt=JETZT + 3600) == 0
     creates = _creates(log)

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.54] - 2026-12-15
+
+### Added — Dirigent nimmt jedes Issue gegen sein eigentliches Ziel ab (#915)
+
+- Neu `core/hooks/dirigent_abnahme.py`, Ablage `abnahmen.json` (`repo#n` → Status `offen`/`geschlossen`/`laeuft`/`erreicht`/`nicht_erreicht`/`po`). Abnahmepflichtig ist nur ein Issue, das der Dienst offen gesehen hat; „not planned“ zählt sofort als fertig.
+- Vorprüfung ohne Modell: verknüpfter PR nicht gemergt (offener PR oder keiner gemergt), Release fehlt 30 Minuten nach dem Merge (bei `release.yml`), offene Kästchen unter `## Definition of Done` einer geänderten Spec → „nicht erreicht“ mit Befund-Kommentar. Abfragefehler oder ein jüngerer Merge: nichts passiert, der nächste Lauf prüft erneut.
+- Sonst genau eine Abnahmesitzung je Schließung (`Abnahme #n`, Opus, Ortsregel, höchstens 2, belegt keinen Umsetzungsplatz, erhält keine Plan-Aktion). Ergebnis aus dem jüngsten Kommentar nach dem Start von OWNER/MEMBER/COLLABORATOR mit erster Zeile `Abnahme: erreicht` bzw. `Abnahme: nicht erreicht`. Erreicht → Nachfolger dürfen starten, Sitzung wird bei idle/done geschlossen. Nicht erreicht → Issue wieder offen, normaler Neustart; beim zweiten Mal Status `po` (Kommentar, `wartet.json`, kein Neustart), Freigabe per `dirigent.py abnahme neu <repo>#<n>`. 30 Min idle oder Pane weg ohne Ergebnis → Störung `abnahme_ohne_ergebnis` mit genau einer Fragesitzung. Gescheiterter Start, Öffnen oder Schließen: Protokoll, Exit 1, erneuter Versuch.
+- `dirigent.plan()` bleibt rein: Soll-Einträge tragen `abnahme`; geschlossen zählt nur ohne Angabe (Altweg) oder mit `erreicht` als fertig. Schließgrund (`state_reason`) als `grund` im Soll. Seitenleiste bekommt `OPENSPEC_DIRIGENT_ABNAHMEN` und wird bei Statuswechsel neu gezeichnet.
+
 ## [4.48.53] - 2026-12-15
 
 ### Added — Dirigent-Dienst schließt erledigte Fragesitzungen selbst (#917)
