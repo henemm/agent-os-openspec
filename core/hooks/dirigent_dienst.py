@@ -156,12 +156,13 @@ def ist_sammeln(auftrag: dict, soll: list, jetzt: float) -> dict:
     """Ist je beteiligtem Repo ueber `dirigent._ist`, zusammengefuehrt (Ausfall gewinnt)."""
     import dirigent
     repos = list(dict.fromkeys([s.get("repo") for s in soll] + [auftrag.get("repo")]))
-    out: dict = {"sitzungen": [], "claims": [], "erreichbar": {}}
+    out: dict = {"sitzungen": [], "claims": [], "erreichbar": {}, "besetzt": []}
     for repo in [r for r in repos if r]:
         teil = [s for s in soll if s.get("repo") == repo]
         d = {"repo": repo, "plaetze": dict(dirigent.PLAETZE), "gestartet_um": {}}
         ist = dirigent._ist(repo_ordner(repo), d, teil, jetzt)
         out["sitzungen"] += [dict(s, repo=repo) for s in ist.get("sitzungen") or []]
+        out["besetzt"] += list(ist.get("besetzt") or [])  # #938: Sitzungen ohne Token
         out["claims"] += list(ist.get("claims") or [])
         for r, ok in (ist.get("erreichbar") or {}).items():
             out["erreichbar"][r] = out["erreichbar"].get(r, True) and ok
@@ -325,6 +326,9 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt) -> "tuple[bool, bool]":
     if art not in ("starten", "schliessen", "anstossen"):
         _log(auftrag, aktion, "ok", jetzt)  # melden_*, fehler: Stoerungen in #897
         return True, False
+    if art == "starten" and _start_gesperrt(aktion, jetzt):
+        _log(auftrag, aktion, "gesperrt", jetzt)  # #938: Zaehlung -> Stoerung `wiederholung`
+        return True, False
     try:
         if art == "anstossen":
             ok, grund = _anstossen(aktion, zustand, jetzt)
@@ -335,6 +339,15 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt) -> "tuple[bool, bool]":
         ok, grund = False, f"Fehler {type(exc).__name__}: {str(exc)[:150]}"
     _log(auftrag, aktion, "ok" if ok else f"fehler: {grund}", jetzt)
     return ok, art != "anstossen"
+
+
+def _start_gesperrt(aktion: dict, jetzt: float) -> bool:
+    """#938: Startsperre aus `wiederholungen.json`; Lesefehler sperren nicht."""
+    try:
+        import dirigent_wiederholung
+        return dirigent_wiederholung.start_gesperrt(aktion, jetzt)
+    except Exception:
+        return False
 
 
 def _anstoss_verfall(ist: dict, zustand: dict) -> None:
@@ -474,7 +487,9 @@ def _ohne_fragesitzungen(ist: dict) -> dict:
     if not offen:
         return ist
     return dict(ist, sitzungen=[s for s in ist.get("sitzungen") or []
-                                if f"{s.get('rechner')}|{s.get('pane')}" not in offen])
+                                if f"{s.get('rechner')}|{s.get('pane')}" not in offen],
+                besetzt=[b for b in ist.get("besetzt") or []  # #938: Titel `#<N> ...`
+                         if f"{b.get('rechner')}|{b.get('pane')}" not in offen])
 
 
 def _neue_abnahme() -> dict:

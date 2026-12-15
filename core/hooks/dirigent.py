@@ -36,7 +36,8 @@ SCHWELLE_MIN = {"phase2_analyse": 20, "phase3_spec": 20, "phase5_tdd_red": 20,
 SCHWELLE_STANDARD_MIN = 10
 ENTPRELLEN_S = 60
 ZEITLIMIT_S = 20 * 60
-_VORGAENGER_RE = re.compile(r"(?:wartet auf|blocked by)\s+#(\d+)", re.IGNORECASE)
+_VORGAENGER_RE = re.compile(r"(?:wartet auf|blocked by)\s+((?:[\w.-]+/)?[\w.-]+)?#(\d+)",
+                            re.IGNORECASE)
 ORT_IMAC_LABEL = "ort:imac"
 PHASE8 = "phase8_complete"
 PROJEKTE_PFADE = ("~/henemm-infra/scripts/sitzung-starten.sh",
@@ -167,7 +168,7 @@ def _bereit(soll: list, belegt: set) -> list:
     out = []
     for s in soll:
         if (s.get("status") != "open" or s["n"] in belegt or s.get("pr_offen")
-                or s.get("abnahme") == "po"
+                or s.get("abnahme") == "po" or s.get("vorgaenger_extern_offen")
                 or "status:deferred" in (s.get("labels") or [])):
             continue
         if all(v in erledigt for v in s.get("vorgaenger") or []):
@@ -210,7 +211,8 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
     frisch = {int(n): g for n, g in (ist.get("gestartet") or {}).items()
               if str(n).isdigit() and jetzt - float(g.get("ts") or 0) < FRISCH_S}
     belegt = ({s.get("issue") for s in ist.get("sitzungen") or []}
-              | set(ist.get("claims") or []) | set(frisch))
+              | set(ist.get("claims") or []) | set(frisch)
+              | {b.get("issue") for b in ist.get("besetzt") or []})  # #938: ohne Token
     labels = {s["n"]: s.get("labels") or [] for s in soll}
     verwendet: set = set()
     for n in _bereit(soll, belegt):
@@ -257,19 +259,41 @@ def _soll(root, epic: int) -> list:
     deadline = time.monotonic() + 30
     subs = ns._fetch_session(gh, root, deadline, {"epic": epic, "busy": []})["sub_issues"]
     prs = ns._open_pr_numbers(ns._gh_json(gh, "pulls?state=open&per_page=100", root, deadline))
-    out = []
+    out, refs = [], {}
     for i in subs:
         n = ns._num(i.get("number")) if isinstance(i, dict) else None
         if n is None or n == epic:
             continue
+        refs[n] = [(r, int(v)) for r, v in _VORGAENGER_RE.findall(i.get("body") or "")]
         out.append({"n": n, "status": "closed" if i.get("state") == "closed" else "open",
                     "labels": sorted(ns._labels(i)), "pr_offen": n in prs,
-                    "grund": i.get("state_reason"),
-                    "vorgaenger": [int(v) for v in _VORGAENGER_RE.findall(i.get("body") or "")]})
+                    "grund": i.get("state_reason"), "vorgaenger": []})
     nummern = {s["n"] for s in out}
-    for s in out:  # Vorgaenger ausserhalb des Epics: Status unbekannt, bewusst ignoriert
-        s["vorgaenger"] = [v for v in s["vorgaenger"] if v in nummern]
+    eigen = ("", Path(str(root)).name)
+    for s in out:  # #938: Vorgaenger ausserhalb des Epics per gh (offen -> wartet)
+        im_epic = [(r in eigen and v in nummern) for r, v in refs[s["n"]]]
+        s["vorgaenger"] = [v for (r, v), ja in zip(refs[s["n"]], im_epic) if ja]
+        extern = [rv for rv, ja in zip(refs[s["n"]], im_epic) if not ja]
+        if s["status"] == "open" and any(_extern_offen(gh, root, r, v, deadline)
+                                         for r, v in extern):
+            s["vorgaenger_extern_offen"] = True
     return out
+
+
+def _extern_offen(gh, root, ref: str, n: int, deadline: float) -> bool:
+    """#938: Vorgaenger ausserhalb des Epics noch offen? gh-Fehler blockieren nicht."""
+    import subprocess
+    if "/" in ref:
+        pfad = f"repos/{ref}/issues/{n}"
+    else:
+        pfad = f"repos/{{owner}}/{ref or '{repo}'}/issues/{n}"
+    try:
+        res = subprocess.run([gh, "api", pfad], capture_output=True, text=True, cwd=str(root),
+                             timeout=max(1.0, deadline - time.monotonic()),
+                             stdin=subprocess.DEVNULL)
+        return res.returncode == 0 and json.loads(res.stdout).get("state") == "open"
+    except Exception:
+        return False
 
 
 def _seit(root, sitzungen: list, jetzt: float) -> None:
@@ -303,12 +327,16 @@ def _seit(root, sitzungen: list, jetzt: float) -> None:
 def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
     import lage_uebersicht as lu
     roh, unerreichbar = lu.collect_sessions(d["repo"].split("/")[-1] or Path(root).name)
-    sitzungen = []
+    sitzungen, besetzt = [], []
     eigen = os.environ.get("HERDR_PANE_ID")
     for s in roh:
         if eigen and s.get("pane") == eigen and s.get("machine") == lu.LOCAL_MACHINE:
             continue  # #891: der Dirigent selbst belegt keinen Platz
         n = lu._issue_of(s)
+        if n is None:  # #938: lebt ohne Token (z. B. nach /99-reset) -> nur besetzt
+            besetzt.append({"issue": s.get("issue_ersatz"), "rechner": s.get("machine"),
+                            "pane": s.get("pane")})
+            continue
         phase = phase_schluessel(s.get("phase"))
         sitzungen.append({"issue": n, "rechner": s.get("machine"), "phase": phase,
                           "pane": s.get("pane"),
@@ -323,7 +351,7 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
                  if str(n).isdigit() and isinstance(g, dict)}
     erreichbar = {r: r not in unerreichbar for r in list(d["plaetze"]) + list(unerreichbar)}
     return {"sitzungen": sitzungen, "claims": claims, "gestartet": gestartet,
-            "erreichbar": erreichbar}
+            "erreichbar": erreichbar, "besetzt": besetzt}
 
 
 def _runde(root) -> list:

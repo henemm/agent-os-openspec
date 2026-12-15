@@ -7,7 +7,8 @@ Am Ende jedes Laufs zaehlt `lauf` die eigenen Protokollzeilen dieses Laufs je gl
 nicht gezaehlt wird regulaer Wiederkehrendes oder schon eigene Stoerungen. Schwelle: `starten`
 ab 3, sonst ab 10; eine Zaehlung verfaellt nach 60 Minuten ohne die Aktion. Ab der Schwelle
 entsteht die Stoerung `wiederholung` (eine Fragesitzung ueber `dirigent_stoerung`), mit dem
-Verfall gilt sie als behoben. Die Aktion selbst wird nicht unterdrueckt.
+Verfall gilt sie als behoben. Die Aktion selbst wird nicht unterdrueckt; Ausnahme #938:
+`starten` ist nach dem zweiten Start gesperrt (`start_gesperrt`, Protokoll `gesperrt`).
 
 Ablage `wiederholungen.json`: Schluessel -> {aktion, anzahl, beginn, zuletzt}.
 """
@@ -98,6 +99,16 @@ def stoerungen(ablage: dict) -> list:
              "anzahl": e.get("anzahl"), "beginn": e.get("beginn")}
             for key, e in sorted(ablage.items())
             if int(e.get("anzahl") or 0) >= _schwelle(key)]
+
+
+def start_gesperrt(aktion: dict, jetzt: float) -> bool:
+    """#938: nach dem ersten Start hoechstens ein weiterer innerhalb der Zaehlfrist; ab dann
+    wird `starten` fuer dieses Issue nicht ausgefuehrt (bis die Zaehlung verfaellt)."""
+    key = schluessel(aktion, "")
+    ablage = _dd()._lesen(ABLAGE, {})
+    e = ablage.get(key) if isinstance(ablage, dict) and key else None
+    return (isinstance(e, dict) and jetzt - float(e.get("zuletzt") or 0) < VERFALL_S
+            and int(e.get("anzahl") or 0) >= SCHWELLE_STARTEN - 1)
 
 
 def lauf(jetzt: float, repo: "str | None") -> bool:
