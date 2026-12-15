@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.57] - 2026-12-15
+
+### Fixed — `--help` hinter Unterbefehlen von `workflow.py` hat keine Wirkung mehr (#928)
+
+- `workflow.py <unterbefehl> --help` (oder `-h`) zeigt nur noch die Hilfe (Aufrufform und Liste der Unterbefehle), Exit 0, und führt den Unterbefehl nicht aus. Bisher brach `abandon --help` den aktiven Workflow ab und `start --help` legte einen Workflow namens `--help` an.
+- `start` lehnt Workflow-Namen ab, die mit `-` beginnen (BLOCKED, Exit 1, nichts angelegt); `abandon` lehnt eine Begründung ab, die mit `-` beginnt.
+
 ## [4.48.56] - 2026-12-15
 
 ### Added — Dirigent nimmt das ganze Epic ab und meldet Wiederholung ohne Wirkung (#916)

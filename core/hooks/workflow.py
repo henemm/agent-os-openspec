@@ -3966,6 +3966,10 @@ def cmd_start(args: list[str]) -> None:
     if not name_args or (score_arg is not None and not _re.fullmatch(r"[0-6]", score_arg)):
         print(START_USAGE, file=sys.stderr)
         sys.exit(1)
+    if name_args[0].startswith("-"):  # #928: Optionen sind keine Workflow-Namen
+        print(f"BLOCKED: Workflow-Name darf nicht mit '-' beginnen: {name_args[0]!r}\n"
+              + START_USAGE, file=sys.stderr)
+        sys.exit(1)
     if issue_arg is not None:
         issue_arg = issue_arg[1:] if issue_arg.startswith("#") else issue_arg
         if not _re.fullmatch(r"[0-9]+", issue_arg) or int(issue_arg) <= 0:
@@ -5566,6 +5570,10 @@ def cmd_abandon(args: list[str]) -> None:
     if not reason:
         print("Usage: workflow.py abandon --reason \"<warum kein Abschluss>\"", file=sys.stderr)
         print("  Die Begruendung ist Pflicht — sie ersetzt den fehlenden Nachweis.", file=sys.stderr)
+        sys.exit(1)
+    if reason.startswith("-"):  # #928: eine Option ist keine Begruendung
+        print(f"BLOCKED: Begruendung darf nicht mit '-' beginnen: {reason!r}\n"
+              "Usage: workflow.py abandon --reason \"<warum kein Abschluss>\"", file=sys.stderr)
         sys.exit(1)
 
     data, name = _read_active()
@@ -8351,6 +8359,11 @@ def main():
     if cmd not in COMMANDS:
         print(f"Unknown command: {cmd}", file=sys.stderr)
         sys.exit(1)
+
+    if any(a in ("--help", "-h") for a in sys.argv[2:]):  # #928: Hilfe ohne Wirkung
+        print(f"Usage: workflow.py <cmd> [args...]  (aufgerufen: {cmd})")
+        print(f"Commands: {', '.join(COMMANDS.keys())}")
+        sys.exit(0)
 
     try:
         COMMANDS[cmd](sys.argv[2:])
