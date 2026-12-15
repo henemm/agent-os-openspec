@@ -135,30 +135,38 @@ Confirmation:
 kein Sprachprofil konfiguriert (`precondition_origins.default_lang`)
 
 
+
+## Round 3 (Nachpruefung der Fixes F001-F003)
+
+F001 behoben: core/commands/dirigent.md 3342 Bytes, skills/dirigent/SKILL.md 5281 Bytes; `pytest tests/test_dirigent*.py` 231 passed, 6 skipped (skips vorbestehend); Vollsuite laut test-run-output.txt 5589 passed.
+F002 behoben: core/hooks/dirigent_abschluss.py:363-371 wertet `einwaende` zuerst aus, ohne `vorgestellt` (`bericht is None`) schliesst nichts das Epic, auch nicht `bestaetigt`; Test test_f002 deckt es, spaeterer Bericht gilt weiter (AC-3 unveraendert).
+F003 behoben: core/hooks/dirigent_abschluss.py:465 lehnt `anfordern` bei gesetzter `pane` ab; `_zu` entfernt `pane` erst nach erfolgreichem Schliessen (Zeile 231), danach ist der Befehl wieder moeglich.
+Eigene Probe (Scratchpad, nicht im Repo): Einwaende ohne Bericht bei offenem Epic: Sitzung genau einmal geschlossen, Epic bleibt offen, nicht geschlossen, keine zweite Sitzung. Einwaende ohne Bericht bei geschlossenem Epic: genau eine Oeffnung ueber 3 Laeufe (Doppeloeffnung durch `epic_offen` verhindert). Nebenwirkungen auf AC-3/5/6/7/8/9: Tests gruen, Reihenfolge ohne_bericht (AC-9) nur bei `bericht is None` ohne Einwaende, AC-7/8 liegen hinter dem Bericht-Pfad unveraendert.
+Restbeobachtung (LOW, kein Befund): fuer `einwaende` ohne Bericht gibt es keinen eigenen Test im Repo.
+
 ## Verdict
 
 ═══════════════════════════════════════
-VERDICT: BROKEN
+VERDICT: VERIFIED
 ═══════════════════════════════════════
-F001 (HIGH): dirigent.md ueber Budget, 4 Tests der Vollsuite rot (core/hooks/dirigent.py:434 / core/commands/dirigent.md).
-F002 (MEDIUM): `bestätigt` ohne `vorgestellt` schliesst das Epic (core/hooks/dirigent_abschluss.py:372).
-F003 (MEDIUM): `anfordern` waehrend laufender Sitzung startet zweite, erste verwaist (core/hooks/dirigent_abschluss.py:466).
+F001-F003 behoben, Nebenwirkungen nicht gefunden.
+Tests: 231 passed (dirigent), Vollsuite 5589 passed, 0 failed
 
 ## Geprüfte Dateien
 
 - sha256:cbb9f923bebe3d060f48181848294c66b5a87f44f00e7da1229dab384ecf504d  core/hooks/dirigent.py
-- sha256:b0489649ae730013689e0660cd38e0718a183cc732dd58191c0cbc7c310cb104  core/hooks/dirigent_abschluss.py
+- sha256:25e3d109b47ea639a1d4745027318c89f9a5b11b336e8d200daa70fe06dc1549  core/hooks/dirigent_abschluss.py
 - sha256:88df0da46fcd9af8e8443268324efdd36b70e882974c853b71ede204f560a281  core/hooks/dirigent_dienst.py
 - sha256:73222213945ab1de1ec3d038c55471f734d31bcdf69e714156e8be287bff23a3  core/hooks/dirigent_epic.py
 
 ## Prüfbasis
 
-- base: b25360919eeb465d2ab00262e3f90aec662909de
+- base: ccd62f265b9b133a2a14fb0f5646fe8d06bfb16b
 - blob:181a32d87084e04a6358470c78301b72dc7d8165  core/hooks/dirigent.py
-- blob:2bd7bb9816f9ccb91c875dceb27aeb7438f1f2b6  core/hooks/dirigent_abschluss.py
+- blob:4dd2d79f2807c7e95241234ad523e4a541d8d4a0  core/hooks/dirigent_abschluss.py
 - blob:27fcdf5458da408049acada1757d27900ca0eeed  core/hooks/dirigent_dienst.py
 - blob:ca89e59473433683278dc73981e8e52edc6c1fc3  core/hooks/dirigent_epic.py
 - fp:527288fc4c2ecda7799b1490124269e89ac6a8e9628e1d0587a7fd43eff9bc65  core/hooks/dirigent.py
-- fp:7ef97e28f7d1646a454b2ad0deb3484f06491fd9d2e2f46675aa29a9d8dff71c  core/hooks/dirigent_abschluss.py
+- fp:d39334cdc49c5e81bdd60d6b97c63328ad854daf0a47e3b40a74839e807870f4  core/hooks/dirigent_abschluss.py
 - fp:99b7be0c54515d6d53ee9e96f0c762e40af062a548b7416320a50825b56b4ce8  core/hooks/dirigent_dienst.py
 - fp:e3b5a989e6b989ef0e2ea72f5c595be32c962fdb708c1357afdb97684a059a96  core/hooks/dirigent_epic.py
