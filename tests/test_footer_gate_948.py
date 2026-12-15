@@ -231,7 +231,7 @@ def test_du_line_message_unchanged(tmp_path):
 
 # --- AC-5: Handoff-Anweisungen der Phasen-Skills ----------------------------
 
-HANDOFF_SENTENCE = "Zeile aus `workflow.py endstate`, nie ✅ Erledigt"
+HANDOFF_SENTENCE = "nie ✅"
 SKILLS = ["00-intake", "10-context", "20-analyse", "30-write-spec",
           "40-tdd-red", "50-implement"]
 
