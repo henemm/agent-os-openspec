@@ -372,6 +372,28 @@ def _open_children(issue) -> bool:
     return (_num(summary.get("total")) or 0) - done > 0
 
 
+def partial_note(raw) -> "str | None":
+    """Hinweis „N Unter-Issues offen“ (#600), wenn das eigene Issue OPEN ist und
+    `sub_issues_summary` offene Unter-Issues ausweist; sonst None. Pure, wirft nie."""
+    try:
+        done = raw.get("done") if isinstance(raw, dict) else None
+        if not isinstance(done, dict) or str(done.get("state") or "").lower() != "open":
+            return None
+        summary = done.get("sub_issues_summary")
+        if not isinstance(summary, dict):
+            return None
+        total = _num(summary.get("total"))
+        completed = summary.get("completed")
+        if isinstance(completed, bool) or not isinstance(completed, int) or completed < 0:
+            completed = 0
+        if total is None or total <= completed:
+            return None
+        rest = total - completed
+        return f"{rest} Unter-Issue offen" if rest == 1 else f"{rest} Unter-Issues offen"
+    except Exception:
+        return None
+
+
 def _fetch_session(gh: str, root, deadline: float, scope) -> "dict | None":
     """`raw["session"]` (#610) aus `herdr_bridge.session_scope()` oder None.
 

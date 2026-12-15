@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.60] - 2026-12-15
+
+### Fixed — Teilschritt eines offenen Epics heißt nicht mehr „#N ist fertig“ (#600)
+`workflow.py endstate`, Plan-Schluss und Seitenleiste melden bei einem offenen Issue mit offenen Unter-Issues „✅ Erledigt: Teilschritt von #N fertig, das Issue bleibt offen (M Unter-Issues offen)“ (mit „und ausgeliefert“/„und deployt“, falls zutreffend). Der Hinweis kommt aus dem Cache der Vorschlags-Rohdaten (`next_suggestion.partial_note`); `endstate` holt die Rohdaten bei leerem Cache einmalig, ohne Netz bleibt die Zeile wie bisher.
+
 ## [4.48.59] - 2026-12-15
 
 ### Fixed — Ausgang „nichts bauen“ auch ab der Spec-Phase (#926)

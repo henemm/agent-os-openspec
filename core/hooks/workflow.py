@@ -529,16 +529,24 @@ def _end_state_ship(data: dict, head: str, issue, auto_mode: bool) -> dict:
 
 
 def _end_state_final(data: dict, deploy, autonomous: bool, suggest=None,
-                     auto_mode: bool = False) -> dict:
+                     auto_mode: bool = False, partial=None) -> dict:
     """Endzustand fuer Phase 8 bzw. archiviert (#550, Tabelle der Spec).
 
     `suggest` (#589) aendert nur die ✅-Zeilen: Schluss nennt die naechste Aufgabe.
     Eine nicht abgeschlossene Auslieferung (#612, `ship_status`) kommt vor dem
-    Deploy: erst gemergt, dann deployt, dann ✅.
+    Deploy: erst gemergt, dann deployt, dann ✅. `partial` (#600, Text aus
+    `next_suggestion.partial_note`): offenes Epic/Arbeitsplan mit offenen
+    Unter-Issues — „Teilschritt von #N fertig, das Issue bleibt offen (…)“.
     """
     issue = workflow_issue_number(data)
     head = f"#{issue}" if issue else (str(data.get("name") or "") or "der Workflow")
     parts = _suggest_parts(suggest, issue)
+    note = _one_line(partial) if isinstance(partial, str) and partial.strip() else ""
+
+    def finished(extra: str = "") -> str:
+        if note:
+            return f"Teilschritt von {head} fertig{extra}, das Issue bleibt offen ({note})"
+        return f"{head} ist fertig{extra}"
 
     def done(what: str) -> dict:
         if parts:
@@ -553,11 +561,11 @@ def _end_state_final(data: dict, deploy, autonomous: bool, suggest=None,
         return _end_state_ship(data, head, issue, auto_mode)
     shipped = data.get("ship_status") == "done"
     if _plan_deploy_mode(deploy) != "configured":
-        return done(f"{head} ist fertig und ausgeliefert" if shipped else f"{head} ist fertig")
+        return done(finished(" und ausgeliefert") if shipped else finished())
     status = data.get("deploy_status")
     cmd = f"/70-deploy #{issue}" if issue else "/70-deploy"
     if status == "done":
-        return done(f"{head} ist fertig und deployt")
+        return done(finished(" und deployt"))
     if status == "running":
         return _end("waiting", END_WAITING.format(f"das Deploy von {head}"))
     if status == "failed":
@@ -653,7 +661,8 @@ def _end_state_queue(number: int, autark: bool) -> dict:
 
 def end_state(data, archived: bool = False, deploy="off",
               autonomous: bool = False, queue_next=None, autark: bool = False,
-              self_driven: bool = False, suggest=None, auto_mode: bool = False) -> dict:
+              self_driven: bool = False, suggest=None, auto_mode: bool = False,
+              partial=None) -> dict:
     """Genau einer von drei Endzustaenden (#550): done | waiting | you.
 
     Rueckgabe `{"kind", "line", "cmd"}`; `line` ist die ganze Zeile fuer
@@ -668,10 +677,12 @@ def end_state(data, archived: bool = False, deploy="off",
     naechstes Issue aus dem Auftrag: "mit /00-intake #M weitermachen (<Grund>)".
     `auto_mode` (#612, aus `queue_end_args`): Autonomie `auto` — eine offene
     Auslieferung ist dann ⏳ (Claude liefert selbst aus) statt ❗.
+    `partial` (#600, aus `queue_end_args`): Teilschritt eines offenen Epics.
     """
     data = data if isinstance(data, dict) else {}
     final = archived or data.get("current_phase") == "phase8_complete"
-    state = _end_state_final(data, deploy, autonomous, suggest, auto_mode is True) \
+    state = _end_state_final(data, deploy, autonomous, suggest, auto_mode is True,
+                             partial) \
         if final else _end_state_open(data, self_driven is True, auto_mode is True)
     waiting = _one_line(data.get("waiting_on") or "")
     failed = state["kind"] == "you" and final and (
@@ -736,6 +747,20 @@ def cached_suggestion(data) -> "dict | None":
         return None
 
 
+def cached_partial(data) -> "str | None":
+    """Teilschritt-Hinweis (#600) nur aus dem Cache der Vorschlags-Rohdaten. Wirft nie."""
+    try:
+        import next_suggestion
+        cfg = next_suggestion.settings()
+        done = _queue_number(workflow_issue_number(data))
+        if not cfg["enabled"] or done is None:
+            return None
+        raw = next_suggestion.read_cache(find_project_root(), done, ttl_s=cfg["cache_ttl_s"])
+        return next_suggestion.partial_note(raw)
+    except Exception:
+        return None
+
+
 def _auto_mode_flag() -> bool:
     """Autonomie `auto` als Flag fuer `end_state` (#612); jede Ausnahme -> False."""
     try:
@@ -751,15 +776,17 @@ def queue_end_args(data) -> dict:
     `queue_next` ist die erste offene Nummer, die nicht die des geprueften
     Workflows ist; `self_driven` ist Autonomie `auto` UND ein offener autarker
     Auftrag. Ohne Auftrag, mit Kill-Switch oder bei Fehlern alles leer bzw.
-    False. `suggest` (#589) kommt nur ohne `queue_next` und nur aus dem Cache.
+    False. `suggest` (#589) kommt nur ohne `queue_next` und nur aus dem Cache,
+    `partial` (#600) immer und nur aus dem Cache.
     """
     empty = {"queue_next": None, "autark": False, "self_driven": False,
-             "auto_mode": False}
+             "auto_mode": False, "partial": None}
     try:
         auto = _auto_mode_flag()
         auftrag = read_auftrag()
         if not auftrag:
-            return {**empty, "auto_mode": auto, "suggest": cached_suggestion(data)}
+            return {**empty, "auto_mode": auto, "suggest": cached_suggestion(data),
+                    "partial": cached_partial(data)}
         own = workflow_issue_number(data)
         own_n = int(own) if own else None
         open_issues = auftrag_open_issues(auftrag)
@@ -768,7 +795,8 @@ def queue_end_args(data) -> dict:
         driven = bool(autark and open_issues) and autonomy_mode() == "auto"
         return {"queue_next": nxt, "autark": autark, "self_driven": driven,
                 "auto_mode": auto,
-                "suggest": None if nxt is not None else cached_suggestion(data)}
+                "suggest": None if nxt is not None else cached_suggestion(data),
+                "partial": cached_partial(data)}
     except Exception:
         return empty
 
