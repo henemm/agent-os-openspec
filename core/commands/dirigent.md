@@ -18,6 +18,8 @@ Unklare Fälle (#897): `fehler`, `melden_haenger` und unbekannte Aktionen werden
 
 Fragesitzungen schließt der Dienst selbst (#917): Er merkt sich ihre Pane in `stoerungen.json` und schließt sie, sobald die Störung behoben ist oder die Pane 30 Minuten durchgehend idle/done steht (nie bei `working`/`blocked`); vorher geht die letzte Ausgabe als Kommentar ins Issue der Störung. Offene Fragesitzungen belegen keinen Umsetzungsplatz; nach dem Schließen startet für dieselbe Störung keine zweite. Gescheitertes Schließen: Protokoll `fragesitzung_schliessen`, Exit 1, erneuter Versuch im nächsten Lauf.
 
+Abnahme (#915): Ein offen gesehenes, nun geschlossenes Issue bekommt nach einer Vorprüfung (PR, Release, DoD) eine Abnahmesitzung (`Abnahme #n`, Opus, max. 2). Ihr Kommentar `Abnahme: erreicht`/`nicht erreicht` entscheidet: Nachfolger starten erst nach `erreicht`; nicht erreicht öffnet das Issue, beim zweiten Mal Status `po` (frei per `dirigent.py abnahme neu <repo>#<n>`). Ablage `abnahmen.json`.
+
 Anstoßen (#913): Idle-Sitzung ohne `wartet` und nicht `blocked`: nach 5 Min sendet der Dienst `next` einmal; nach 5 weiteren Min `melden_haenger`.
 
 ## Ortsregel

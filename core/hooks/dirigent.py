@@ -13,6 +13,7 @@ Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst 
     dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
     dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
     dirigent.py auftrag list | remove <Schluessel>
+    dirigent.py abnahme neu <repo>#<N>    # #915: neuer Anlauf nach PO-Entscheidung
 """
 
 import json
@@ -154,12 +155,18 @@ def _sitzung_aktion(s: dict, geschlossen: set, jetzt: float,
     return None
 
 
+def _erledigt(s: dict) -> bool:
+    """#915: geschlossen zaehlt nur ohne Abnahme-Angabe (Altweg) oder abgenommen als fertig."""
+    return s.get("status") == "closed" and s.get("abnahme") in (None, "erreicht")
+
+
 def _bereit(soll: list, belegt: set) -> list:
-    """Bereite Issue-Nummern in Plan-Reihenfolge."""
-    erledigt = {s["n"] for s in soll if s.get("status") == "closed"}
+    """Bereite Issue-Nummern in Plan-Reihenfolge; #915: Abnahme-Status `po` startet nicht."""
+    erledigt = {s["n"] for s in soll if _erledigt(s)}
     out = []
     for s in soll:
         if (s.get("status") != "open" or s["n"] in belegt or s.get("pr_offen")
+                or s.get("abnahme") == "po"
                 or "status:deferred" in (s.get("labels") or [])):
             continue
         if all(v in erledigt for v in s.get("vorgaenger") or []):
@@ -256,6 +263,7 @@ def _soll(root, epic: int) -> list:
             continue
         out.append({"n": n, "status": "closed" if i.get("state") == "closed" else "open",
                     "labels": sorted(ns._labels(i)), "pr_offen": n in prs,
+                    "grund": i.get("state_reason"),
                     "vorgaenger": [int(v) for v in _VORGAENGER_RE.findall(i.get("body") or "")]})
     nummern = {s["n"] for s in out}
     for s in out:  # Vorgaenger ausserhalb des Epics: Status unbekannt, bewusst ignoriert
@@ -402,6 +410,25 @@ def _auftrag_cli(args: list) -> int:
     return 0
 
 
+def _abnahme_cli(args: list) -> int:
+    """`abnahme neu <repo>#<n>` (#915): neuer Anlauf nach PO-Entscheidung."""
+    import dirigent_abnahme as da
+    if args[:1] != ["neu"] or len(args) < 2:
+        print(__doc__.strip())
+        return 1
+    try:
+        ok = da.neu(args[1])
+    except (ValueError, OSError) as exc:
+        print(json.dumps({"art": "fehler", "text": str(exc)}, ensure_ascii=False))
+        return 1
+    if not ok:
+        print(json.dumps({"art": "fehler", "text": f"keine Abnahme im Status po: {args[1]}"},
+                         ensure_ascii=False))
+        return 1
+    print(json.dumps({"art": "abnahme_neu", "issue": args[1]}, ensure_ascii=False))
+    return 0
+
+
 def main(argv: list) -> int:
     befehl = argv[1] if len(argv) > 1 else ""
     if befehl == "run":
@@ -409,6 +436,8 @@ def main(argv: list) -> int:
         return dirigent_dienst.run()
     if befehl == "auftrag":
         return _auftrag_cli(argv[2:])
+    if befehl == "abnahme":
+        return _abnahme_cli(argv[2:])
     import hook_utils
     root = hook_utils.find_project_root()
     try:

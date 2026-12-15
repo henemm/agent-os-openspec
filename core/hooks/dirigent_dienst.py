@@ -136,7 +136,8 @@ def issue_status(repo: str, n: int) -> dict:
     issue = ns._gh_json(gh, f"issues/{int(n)}", root, deadline)
     prs = ns._open_pr_numbers(ns._gh_json(gh, "pulls?state=open&per_page=100", root, deadline))
     return {"status": "closed" if issue.get("state") == "closed" else "open",
-            "pr_offen": int(n) in prs, "labels": sorted(ns._labels(issue))}
+            "pr_offen": int(n) in prs, "labels": sorted(ns._labels(issue)),
+            "grund": issue.get("state_reason")}  # #915: Schliessgrund
 
 
 def issue_kommentar(repo: str, n: int, text: str) -> "tuple[bool, str]":
@@ -236,6 +237,7 @@ def _soll_von(auftrag: dict) -> list:
         soll.append({"n": int(g["n"]), "repo": g["repo"],
                      "status": "closed" if st.get("status") == "closed" else "open",
                      "pr_offen": bool(st.get("pr_offen")), "labels": list(st.get("labels") or []),
+                     "grund": st.get("grund"),
                      "vorgaenger": [] if vorher is None else [vorher]})
         vorher = int(g["n"])
     return soll
@@ -368,7 +370,8 @@ def _seitenleiste(auftrag: dict, jetzt: float) -> None:
     args = (["--epic", str(auftrag["epic"])] if auftrag.get("art") == "epic"
             else ["--issues", ",".join(f"{g['repo']}#{g['n']}" for g in auftrag["glieder"])])
     import dirigent_stoerung
-    env = dict(os.environ, OPENSPEC_DIRIGENT_WARTET=str(dirigent_stoerung.wartet_pfad()))
+    env = dict(os.environ, OPENSPEC_DIRIGENT_WARTET=str(dirigent_stoerung.wartet_pfad()),
+               OPENSPEC_DIRIGENT_ABNAHMEN=str(ordner() / "abnahmen.json"))  # #915
     try:
         res = subprocess.run([str(skript)] + args, stdin=subprocess.DEVNULL, env=env,
                              capture_output=True, text=True, timeout=60)
@@ -382,26 +385,80 @@ def _seitenleiste(auftrag: dict, jetzt: float) -> None:
 
 
 def _ohne_fragesitzungen(ist: dict) -> dict:
-    """#917: offene Fragesitzungen belegen keinen Platz und erhalten keine Aktion."""
+    """#917: offene Fragesitzungen belegen keinen Platz und erhalten keine Aktion;
+    #915: Abnahmesitzungen ebenso."""
+    import dirigent_abnahme
     import dirigent_stoerung
-    try:
-        offen = dirigent_stoerung.offene_panes()
-    except Exception:
-        return ist
+    offen: set = set()
+    for quelle in (dirigent_stoerung.offene_panes, dirigent_abnahme.offene_panes):
+        try:
+            offen |= quelle()
+        except Exception:
+            pass
     if not offen:
         return ist
     return dict(ist, sitzungen=[s for s in ist.get("sitzungen") or []
                                 if f"{s.get('rechner')}|{s.get('pane')}" not in offen])
 
 
+def _neue_abnahme() -> dict:
+    """#915: je Lauf gesammelt: gesehene Issues (`repo#n` -> Auftraege), Erreichbarkeit."""
+    return {"auftraege": {}, "erreichbar": {}}
+
+
+def _abnahme_markieren(auftrag: dict, soll: list, ist: dict, jetzt: float,
+                       abnahme: dict) -> "tuple[list, bool]":
+    """#915: Abnahme-Status ins Soll; Fehler: Protokoll, Soll unveraendert, False."""
+    import dirigent_abnahme
+    for r, ok in (ist.get("erreichbar") or {}).items():
+        abnahme["erreichbar"][r] = abnahme["erreichbar"].get(r, True) and ok
+    try:
+        markiert = dirigent_abnahme.markieren(soll, jetzt)
+    except Exception as exc:
+        _log(auftrag, {"art": "abnahme"}, f"fehler: {type(exc).__name__}: {str(exc)[:150]}",
+             jetzt)
+        return soll, False
+    for s in markiert:
+        liste = abnahme["auftraege"].setdefault(f"{s.get('repo')}#{int(s['n'])}", [])
+        if auftrag not in liste:
+            liste.append(auftrag)
+    return markiert, True
+
+
+def _abnahme_lauf(abnahme: dict, wartend: dict, jetzt: float) -> bool:
+    """#915: Abnahme-Schritte einmal je Lauf; Seitenleiste der Auftraege mit Statuswechsel.
+    Wirft nie; False bei gescheitertem Schritt."""
+    import dirigent_abnahme
+    try:
+        ok, liste, gewechselt = dirigent_abnahme.lauf(list(abnahme["auftraege"]),
+                                                       abnahme["erreichbar"], jetzt)
+    except Exception as exc:
+        _log({"schluessel": "abnahme"}, {"art": "abnahme"},
+             f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+        return False
+    wartend["liste"] += list(liste)
+    if not wartend["ausfall"]:
+        import dirigent_stoerung
+        dirigent_stoerung.wartet_schreiben(wartend["liste"])
+    erneuert: list = []
+    for key in sorted(gewechselt):
+        for auftrag in abnahme["auftraege"].get(key, []):
+            if auftrag not in erneuert:
+                erneuert.append(auftrag)
+                _seitenleiste(auftrag, jetzt)
+    return ok
+
+
 def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
-                  wartend: "dict | None" = None) -> bool:
+                  wartend: "dict | None" = None, abnahme: "dict | None" = None) -> bool:
     """Eine Runde fuer einen Auftrag; False, wenn etwas scheiterte. `wartend` sammelt
     `melden_wartet` ueber alle Auftraege (#897, `wartet.json`): {"liste", "ausfall"};
-    nach einem Soll/Ist-Ausfall bleibt der letzte Stand von `wartet.json` stehen."""
+    nach einem Soll/Ist-Ausfall bleibt der letzte Stand von `wartet.json` stehen.
+    `abnahme` (#915) sammelt die gesehenen Issues fuer den Abnahme-Schritt des Laufs."""
     import dirigent
     import dirigent_stoerung
     wartend = {"liste": [], "ausfall": False} if wartend is None else wartend
+    abnahme = _neue_abnahme() if abnahme is None else abnahme
     try:
         soll = _soll_von(auftrag)
         ist = ist_sammeln(auftrag, soll, jetzt)
@@ -411,6 +468,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
         dirigent_stoerung.behandeln(auftrag, [fehler], jetzt, bereinigen=False)
         wartend["ausfall"] = True
         return False
+    soll, abnahme_ok = _abnahme_markieren(auftrag, soll, ist, jetzt, abnahme)
     ist = _ohne_fragesitzungen(ist)
     _anstoss_verfall(ist, zustand)
     ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand, gesehen)
@@ -419,7 +477,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
         if s.get("phase") != dirigent.PHASE8:
             gesehen[_sitz_key(s)] = (s.get("rechner"), s.get("issue"))
     repos = {int(s["n"]): s.get("repo") for s in soll}
-    alles_ok, geaendert = True, False
+    alles_ok, geaendert = abnahme_ok, False
     for aktion in aktionen:
         ok, ausgefuehrt = _ausfuehren(auftrag, aktion, repos, zustand, jetzt)
         alles_ok, geaendert = alles_ok and ok, geaendert or ausgefuehrt
@@ -447,9 +505,11 @@ def run(jetzt: "float | None" = None) -> int:
             return 0
         import dirigent_stoerung
         zustand, gesehen, alles_ok = _zustand_lesen(jetzt), {}, True
-        wartend = {"liste": [], "ausfall": False}
+        wartend, abnahme = {"liste": [], "ausfall": False}, _neue_abnahme()
         for auftrag in auftraege:
-            alles_ok = _auftrag_lauf(auftrag, zustand, gesehen, jetzt, wartend) and alles_ok
+            alles_ok = _auftrag_lauf(auftrag, zustand, gesehen, jetzt, wartend,
+                                     abnahme) and alles_ok
+        alles_ok = _abnahme_lauf(abnahme, wartend, jetzt) and alles_ok
         if not wartend["ausfall"]:
             dirigent_stoerung.wartet_schreiben(wartend["liste"])
         return 0 if alles_ok else 1
