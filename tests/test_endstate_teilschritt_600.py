@@ -165,7 +165,7 @@ def _assert_partial(line: str):
     assert line is not None
     assert line.startswith("✅ Erledigt: Teilschritt "), line
     assert f"#{N} bleibt offen" in line, line
-    assert f"#{N} ist fertig" not in line, line
+    assert not line.startswith(f"✅ Erledigt: #{N} ist fertig"), line
     assert line.endswith(DONE_TAIL), line
 
 

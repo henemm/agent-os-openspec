@@ -1,0 +1,9 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.0.3, pluggy-1.6.0
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/whimsical-marinating-turtle
+plugins: anyio-4.13.0
+collected 27 items
+
+tests/test_endstate_teilschritt_600.py ...........................       [100%]
+
+============================== 27 passed in 4.59s ==============================

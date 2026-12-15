@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.60] - 2026-12-15
+
+### Fixed — Teilschritt eines offenen Epics meldet nicht mehr „ist fertig“ (#600)
+
+- `workflow.py endstate` holt vor der ✅-Zeile Zustand, Labels und offene Unter-Issues des Issues (`gh api`, fail-open, Cache `.claude/issue_facts.json`). Ist das Issue offen und ein Epic, hat es offene Unter-Issues oder ist der Workflow bereits ausgeliefert, lautet die Zeile „Teilschritt <Workflow> von #N ist fertig, #N bleibt offen“ statt „#N ist fertig“. Geschlossene und normale offene Issues sowie Läufe ohne Netz bleiben wie bisher.
+- Plan und Seitenleiste lesen dieselben Fakten nur aus dem Cache (`queue_end_args`), damit sie nie von `endstate` abweichen; `end_state` bleibt rein.
+- `start --issue N` und `find N` geben bei einem offenen Epic die Hinweiszeile `EPIC_WARNUNG=#N ist ein Epic, bitte ein Kind-Issue verwenden` aus (kein Abbruch).
+
 ## [4.48.59] - 2026-12-15
 
 ### Fixed — Ausgang „nichts bauen“ auch ab der Spec-Phase (#926)

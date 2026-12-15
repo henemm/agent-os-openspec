@@ -528,13 +528,22 @@ def _end_state_ship(data: dict, head: str, issue, auto_mode: bool) -> dict:
         f"der Code von {head} ist fertig, Commit und Auslieferung stehen noch aus"))
 
 
+def _finished(head: str, issue, partial, suffix: str = "") -> str:
+    """„#N ist fertig<suffix>“ bzw. mit `partial` (#600) der Teilschritt-Text."""
+    title = partial.get("title") if isinstance(partial, dict) else None
+    if issue and isinstance(title, str) and title.strip():
+        return f"Teilschritt {_one_line(title)} von {head} ist fertig{suffix}, {head} bleibt offen"
+    return f"{head} ist fertig{suffix}"
+
+
 def _end_state_final(data: dict, deploy, autonomous: bool, suggest=None,
-                     auto_mode: bool = False) -> dict:
+                     auto_mode: bool = False, partial=None) -> dict:
     """Endzustand fuer Phase 8 bzw. archiviert (#550, Tabelle der Spec).
 
     `suggest` (#589) aendert nur die ✅-Zeilen: Schluss nennt die naechste Aufgabe.
     Eine nicht abgeschlossene Auslieferung (#612, `ship_status`) kommt vor dem
-    Deploy: erst gemergt, dann deployt, dann ✅.
+    Deploy: erst gemergt, dann deployt, dann ✅. `partial` (#600) macht aus
+    „#N ist fertig“ den Teilschritt eines offen bleibenden Issues.
     """
     issue = workflow_issue_number(data)
     head = f"#{issue}" if issue else (str(data.get("name") or "") or "der Workflow")
@@ -553,11 +562,11 @@ def _end_state_final(data: dict, deploy, autonomous: bool, suggest=None,
         return _end_state_ship(data, head, issue, auto_mode)
     shipped = data.get("ship_status") == "done"
     if _plan_deploy_mode(deploy) != "configured":
-        return done(f"{head} ist fertig und ausgeliefert" if shipped else f"{head} ist fertig")
+        return done(_finished(head, issue, partial, " und ausgeliefert" if shipped else ""))
     status = data.get("deploy_status")
     cmd = f"/70-deploy #{issue}" if issue else "/70-deploy"
     if status == "done":
-        return done(f"{head} ist fertig und deployt")
+        return done(_finished(head, issue, partial, " und deployt"))
     if status == "running":
         return _end("waiting", END_WAITING.format(f"das Deploy von {head}"))
     if status == "failed":
@@ -653,7 +662,8 @@ def _end_state_queue(number: int, autark: bool) -> dict:
 
 def end_state(data, archived: bool = False, deploy="off",
               autonomous: bool = False, queue_next=None, autark: bool = False,
-              self_driven: bool = False, suggest=None, auto_mode: bool = False) -> dict:
+              self_driven: bool = False, suggest=None, auto_mode: bool = False,
+              partial=None) -> dict:
     """Genau einer von drei Endzustaenden (#550): done | waiting | you.
 
     Rueckgabe `{"kind", "line", "cmd"}`; `line` ist die ganze Zeile fuer
@@ -668,10 +678,12 @@ def end_state(data, archived: bool = False, deploy="off",
     naechstes Issue aus dem Auftrag: "mit /00-intake #M weitermachen (<Grund>)".
     `auto_mode` (#612, aus `queue_end_args`): Autonomie `auto` — eine offene
     Auslieferung ist dann ⏳ (Claude liefert selbst aus) statt ❗.
+    `partial` (#600, `{"title": T}` aus `queue_end_args`): nur die ✅-Zeile wird
+    „Teilschritt T von #N ist fertig, #N bleibt offen“.
     """
     data = data if isinstance(data, dict) else {}
     final = archived or data.get("current_phase") == "phase8_complete"
-    state = _end_state_final(data, deploy, autonomous, suggest, auto_mode is True) \
+    state = _end_state_final(data, deploy, autonomous, suggest, auto_mode is True, partial) \
         if final else _end_state_open(data, self_driven is True, auto_mode is True)
     waiting = _one_line(data.get("waiting_on") or "")
     failed = state["kind"] == "you" and final and (
@@ -744,14 +756,48 @@ def _auto_mode_flag() -> bool:
         return False
 
 
+def partial_from_facts(data, facts) -> "dict | None":
+    """`{"title": T}` (#600), wenn der Workflow nur ein Teilschritt eines offenen Issues ist.
+
+    Teilschritt: Issue nicht geschlossen UND (Label `epic` ODER offene Unter-Issues
+    ODER Workflow bereits ausgeliefert). `facts` aus `next_suggestion.issue_facts`;
+    None ohne Fakten. Rein, wirft nie.
+    """
+    if not isinstance(facts, dict) or not isinstance(data, dict):
+        return None
+    if facts.get("state") == "closed":
+        return None
+    labels = facts.get("labels") if isinstance(facts.get("labels"), list) else []
+    if not ("epic" in labels or facts.get("open_children") is True
+            or data.get("ship_status") == "done"):
+        return None
+    title = str(data.get("name") or "").strip() or "Workflow"
+    return {"title": title}
+
+
+def cached_partial(data) -> "dict | None":
+    """Teilschritt (#600) nur aus dem Cache `issue_facts.json`, kein Netz. Wirft nie."""
+    try:
+        import next_suggestion
+        number = _queue_number(workflow_issue_number(data))
+        if number is None:
+            return None
+        facts = next_suggestion.read_issue_facts(find_project_root(), number)
+        return partial_from_facts(data, facts)
+    except Exception:
+        return None
+
+
 def queue_end_args(data) -> dict:
-    """`{"queue_next", "autark", "self_driven", "auto_mode", "suggest"}` fuer `end_state`. Wirft nie.
+    """`{"queue_next", "autark", "self_driven", "auto_mode", "suggest", "partial"}`
+    fuer `end_state`. Wirft nie.
 
     Gemeinsame Quelle fuer `endstate`, Plan und Seitenleiste (#551, #555):
     `queue_next` ist die erste offene Nummer, die nicht die des geprueften
     Workflows ist; `self_driven` ist Autonomie `auto` UND ein offener autarker
     Auftrag. Ohne Auftrag, mit Kill-Switch oder bei Fehlern alles leer bzw.
-    False. `suggest` (#589) kommt nur ohne `queue_next` und nur aus dem Cache.
+    False. `suggest` (#589) kommt nur ohne `queue_next` und nur aus dem Cache,
+    `partial` (#600) nur aus dem Cache der Issue-Fakten.
     """
     empty = {"queue_next": None, "autark": False, "self_driven": False,
              "auto_mode": False}
@@ -759,7 +805,8 @@ def queue_end_args(data) -> dict:
         auto = _auto_mode_flag()
         auftrag = read_auftrag()
         if not auftrag:
-            return {**empty, "auto_mode": auto, "suggest": cached_suggestion(data)}
+            return {**empty, "auto_mode": auto, "suggest": cached_suggestion(data),
+                    "partial": cached_partial(data)}
         own = workflow_issue_number(data)
         own_n = int(own) if own else None
         open_issues = auftrag_open_issues(auftrag)
@@ -768,7 +815,8 @@ def queue_end_args(data) -> dict:
         driven = bool(autark and open_issues) and autonomy_mode() == "auto"
         return {"queue_next": nxt, "autark": autark, "self_driven": driven,
                 "auto_mode": auto,
-                "suggest": None if nxt is not None else cached_suggestion(data)}
+                "suggest": None if nxt is not None else cached_suggestion(data),
+                "partial": cached_partial(data)}
     except Exception:
         return empty
 
@@ -4032,6 +4080,8 @@ def cmd_start(args: list[str]) -> None:
     else:
         type_note = ""
     print(f"Started workflow: {name}{type_note}")
+    if issue_arg is not None:
+        _print_epic_warning(issue_arg)  # #600: nur Hinweis, kein Abbruch
     print(
         f"\nOPENSPEC_ACTIVE_WORKFLOW={name} written to all settings.local.json files.\n"
         f"Hooks read this directly — no session restart required.\n"
@@ -6142,6 +6192,9 @@ def cmd_endstate(args: list[str]) -> None:
         if _refresh_suggestion(data, queue):
             queue = queue_end_args(data)
             plain = {**queue, "suggest": None}
+    if _refresh_issue_facts(data, kw, plain):  # #600: Teilschritt-Fakten fuer die ✅-Zeile
+        queue = queue_end_args(data)
+        plain = {**queue, "suggest": None}
     state = end_state(data, **kw, **queue)
     print(f"ENDSTATE={state['kind']}")
     print(f"FOOTER={state['line']}")
@@ -6157,6 +6210,55 @@ def cmd_endstate(args: list[str]) -> None:
         print(f"SUGGEST_ISSUE={suggest['n']}")
         print(f"SUGGEST_SOURCE={suggest['source']}")
         print(f"SUGGEST_REASON={suggest['reason']}")
+
+
+ISSUE_FACTS_TIMEOUT_S = 5
+
+
+def _fetch_issue_facts(issue) -> "dict | None":
+    """Issue-Fakten (#600) per `gh api`, fail-open (None). Wirft nie."""
+    try:
+        import next_suggestion
+        number = _queue_number(issue)
+        if number is None:
+            return None
+        return next_suggestion.issue_facts(find_project_root(), number,
+                                           timeout_s=ISSUE_FACTS_TIMEOUT_S)
+    except Exception:
+        return None
+
+
+def _refresh_issue_facts(data: dict, kw: dict, queue: dict) -> bool:
+    """Cache der Issue-Fakten (#600) fuellen, nur bei Art done. True, wenn neu geschrieben.
+
+    Gueltiger Fakten-Cache: nichts tun. Sonst zuerst `raw["done"]` aus dem
+    Vorschlags-Cache (#589), erst dann `gh api`. Kill-Switch
+    `next_suggestion.enabled: false` gilt auch hier (kein Netz). Wirft nie.
+    """
+    try:
+        import next_suggestion
+        done = _queue_number(workflow_issue_number(data))
+        cfg = next_suggestion.settings()
+        if done is None or not cfg["enabled"] \
+                or end_state(data, **kw, **queue)["kind"] != "done":
+            return False
+        root = find_project_root()
+        if next_suggestion.read_issue_facts(root, done) is not None:
+            return False
+        raw = next_suggestion.read_cache(root, done, ttl_s=cfg["cache_ttl_s"])
+        facts = next_suggestion.facts_from_issue((raw or {}).get("done"))
+        facts = facts if facts is not None else _fetch_issue_facts(done)
+        return facts is not None and next_suggestion.write_issue_facts(root, done, facts)
+    except Exception:
+        return False
+
+
+def _print_epic_warning(issue) -> None:
+    """`EPIC_WARNUNG=` (#600), wenn `issue` ein offenes Epic ist; nur Hinweis. Wirft nie."""
+    facts = _fetch_issue_facts(issue)
+    if facts and facts.get("state") != "closed" and "epic" in (facts.get("labels") or []):
+        print(f"EPIC_WARNUNG=#{_queue_number(issue)} ist ein Epic, "
+              "bitte ein Kind-Issue verwenden")
 
 
 def _session_scope() -> "dict | None":
@@ -6271,6 +6373,7 @@ def cmd_find(args: list[str]) -> None:
                 continue
         hits.append((f.stem, d.get("current_phase"), d.get("spec_file") or "Not created",
                      d.get("adversary_verdict"), d.get("affected_files") or []))
+    _print_epic_warning(issue)  # #600: nur Hinweis
     if not hits:
         print(f"KEIN laufender Workflow fuer #{issue} "
               "(evtl. abgeschlossen -> .claude/workflows/_archive/).")
