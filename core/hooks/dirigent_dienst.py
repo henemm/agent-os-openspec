@@ -357,6 +357,9 @@ def _seitenleiste(auftrag: dict, jetzt: float) -> None:
         res = subprocess.run([str(skript)] + args, stdin=subprocess.DEVNULL, env=env,
                              capture_output=True, text=True, timeout=60)
         ergebnis = "ok" if res.returncode == 0 else f"fehler: Exit {res.returncode}"
+        zeile = next((z.strip() for z in (res.stderr or "").splitlines() if z.strip()), "")
+        if res.returncode != 0 and zeile:
+            ergebnis += f": {zeile[:150]}"
     except Exception as exc:
         ergebnis = f"fehler: {type(exc).__name__}"
     _log(auftrag, aktion, ergebnis, jetzt)

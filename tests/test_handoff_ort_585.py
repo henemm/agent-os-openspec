@@ -55,6 +55,10 @@ if kind == ["pane", "run"]:
 if kind == ["pane", "get"]:
     print(json.dumps({{"result": {{"pane": {{"pane_id": args[-1]}}}}}}))
     sys.exit(code("GET_EXIT"))
+if kind == ["agent", "list"]:  # #918: Erfolg erst mit Claude-Agent in der neuen Pane
+    print(json.dumps({{"result": {{"agents": [{{"pane_id": "{rpane}", "agent": "claude"}},
+                                              {{"pane_id": "{new}", "agent": "claude"}}]}}}}))
+    sys.exit(0)
 sys.exit(0)
 """
 
@@ -182,7 +186,7 @@ def test_remote_call_order(tmp_path, monkeypatch):
     assert [c[:4] for c in calls] == [["--machine", "iMac", "workspace", "create"],
                                       ["--machine", "iMac", "pane", "get"],
                                       ["--machine", "iMac", "pane", "run"],
-                                      ["--machine", "iMac", "pane", "get"]], calls
+                                      ["--machine", "iMac", "agent", "list"]], calls
     ws = calls[0]
     assert ws[ws.index("--cwd") + 1] == IMAC_DIR and "--no-focus" in ws, ws
     assert ws[ws.index("--label") + 1] == "#9 Titel", ws
@@ -191,7 +195,7 @@ def test_remote_call_order(tmp_path, monkeypatch):
     assert run[4] == REMOTE_PANE, run
     assert shlex.split(run[5]) == ["taskpolicy", "-b", "claude", "--model", "sonnet",
                                    "Bitte #9"], run
-    assert calls[1][4] == calls[3][4] == REMOTE_PANE, calls
+    assert calls[1][4] == REMOTE_PANE, calls  # #918: agent list ohne Pane-Argument
 
 
 @pytest.mark.parametrize("key", ["FAKE_R_RUN_EXIT", "FAKE_R_GET_EXIT"])
