@@ -133,10 +133,10 @@ def test_ac14_drittes_starten_unter_60_min_stoerung(tmp_path, monkeypatch):
         assert w.lauf(JETZT + i * 10 * MIN) == 0
     assert len(w.umsetzungen(985)) == 2 and not w.fragen()
     assert w.lauf(JETZT + 20 * MIN) == 0
-    assert len(w.umsetzungen(985)) == 3
+    assert len(w.umsetzungen(985)) == 2  # #938: dritter Start gesperrt
     assert len(w.fragen()) == 1 and len(_wiederholungen(w)) == 1
     assert w.lauf(JETZT + 30 * MIN) == 0
-    assert len(w.umsetzungen(985)) == 4  # Aktion wird nicht unterdrueckt
+    assert len(w.umsetzungen(985)) == 2  # #938: bleibt gesperrt
     assert len(w.fragen()) == 1
 
 

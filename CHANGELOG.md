@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.65] - 2026-12-15
+
+### Fixed — Dirigent startet ein Issue nicht mehr doppelt (#938)
+
+- Besetzt auch ohne Token: Eine lebende Sitzung, deren Worktree-Pfad auf `issue-<N>` endet (ersatzweise Sitzungstitel beginnt mit `#<N>`), gilt im Plan als besetzt, auch nachdem der Startvermerk (5 min) abgelaufen ist, z. B. nach `/99-reset`. `lage_uebersicht.parse_agents` liefert dazu das Zusatzfeld `issue_ersatz`; die Anzeige „Lage“ bleibt unverändert. Sitzungen mit Token verhalten sich wie bisher, Sitzungen anderer Repos zählen nicht.
+- Startsperre: Pro Issue führt der Dienst nach dem ersten Start höchstens einen weiteren innerhalb der Zählfrist (`wiederholungen.json`, 60 min) aus; weitere Versuche werden nicht ausgeführt (Protokollzeile `gesperrt`) und lösen die Störung `wiederholung` aus.
+- Vorgänger außerhalb des Epics (`wartet auf`/`blocked by` mit `#N`, `repo#N` oder `owner/repo#N`) werden per `gh api` geprüft: offen → das Issue startet nicht, geschlossen → es startet. Ist der Vorgänger nicht abfragbar, blockiert er nicht.
+
 ## [4.48.64] - 2026-12-15
 
 ### Added — Test-Simulatoren nach Ticket-Abschluss löschen (#939)
