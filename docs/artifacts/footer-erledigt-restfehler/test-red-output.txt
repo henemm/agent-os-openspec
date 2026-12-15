@@ -1,0 +1,31 @@
+bringing up nodes...
+bringing up nodes...
+
+....................FFF                                                  [100%]
+=================================== FAILURES ===================================
+_ test_done_line_before_phase8_blocks_with_endstate_line_auto[phase7_validate] _
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_footer_gate_948.py:282: in test_done_line_before_phase8_blocks_with_endstate_line_auto
+    assert expected in result.stderr, (
+E   AssertionError: AC-1: Meldung muss '⏳ Läuft noch: Claude führt /60-validate #948 selbst aus. Du musst nichts tun, ich melde mich.' nennen. stderr='FUSSZEILE FALSCH: „✅ Erledigt“ gilt erst in `phase8_complete`; Workflow `fix-948-beispiel` ist noch nicht fertig.\nKorrekte Zeile (aus `workflow.py endstate`): ❗ Du: /60-validate #948 — als Nächstes wird die Umsetzung geprüft\nGib die Fußzeile erneut mit dieser Zeile aus.\n'
+E   assert '⏳ Läuft noch: Claude führt /60-validate #948 selbst aus. Du musst nichts tun, ich melde mich.' in 'FUSSZEILE FALSCH: „✅ Erledigt“ gilt erst in `phase8_complete`; Workflow `fix-948-beispiel` ist noch nicht fertig.\nKo...`): ❗ Du: /60-validate #948 — als Nächstes wird die Umsetzung geprüft\nGib die Fußzeile erneut mit dieser Zeile aus.\n'
+E    +  where 'FUSSZEILE FALSCH: „✅ Erledigt“ gilt erst in `phase8_complete`; Workflow `fix-948-beispiel` ist noch nicht fertig.\nKo...`): ❗ Du: /60-validate #948 — als Nächstes wird die Umsetzung geprüft\nGib die Fußzeile erneut mit dieser Zeile aus.\n' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...): ❗ Du: /60-validate #948 — als Nächstes wird die Umsetzung geprüft\nGib die Fußzeile erneut mit dieser Zeile aus.\n').stderr
+___ test_done_line_before_phase8_blocks_with_endstate_line_auto[phase3_spec] ___
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_footer_gate_948.py:282: in test_done_line_before_phase8_blocks_with_endstate_line_auto
+    assert expected in result.stderr, (
+E   AssertionError: AC-1: Meldung muss '⏳ Läuft noch: Claude führt /30-write-spec #948 selbst aus. Du musst nichts tun, ich melde mich.' nennen. stderr='FUSSZEILE FALSCH: „✅ Erledigt“ gilt erst in `phase8_complete`; Workflow `fix-948-beispiel` ist noch nicht fertig.\nKorrekte Zeile (aus `workflow.py endstate`): ❗ Du: /30-write-spec #948 — als Nächstes wird die Spec geschrieben\nGib die Fußzeile erneut mit dieser Zeile aus.\n'
+E   assert '⏳ Läuft noch: Claude führt /30-write-spec #948 selbst aus. Du musst nichts tun, ich melde mich.' in 'FUSSZEILE FALSCH: „✅ Erledigt“ gilt erst in `phase8_complete`; Workflow `fix-948-beispiel` ist noch nicht fertig.\nKo...): ❗ Du: /30-write-spec #948 — als Nächstes wird die Spec geschrieben\nGib die Fußzeile erneut mit dieser Zeile aus.\n'
+E    +  where 'FUSSZEILE FALSCH: „✅ Erledigt“ gilt erst in `phase8_complete`; Workflow `fix-948-beispiel` ist noch nicht fertig.\nKo...): ❗ Du: /30-write-spec #948 — als Nächstes wird die Spec geschrieben\nGib die Fußzeile erneut mit dieser Zeile aus.\n' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...: ❗ Du: /30-write-spec #948 — als Nächstes wird die Spec geschrieben\nGib die Fußzeile erneut mit dieser Zeile aus.\n').stderr
+_ test_done_line_before_phase8_blocks_with_endstate_line_auto[phase6_implement] _
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_footer_gate_948.py:282: in test_done_line_before_phase8_blocks_with_endstate_line_auto
+    assert expected in result.stderr, (
+E   AssertionError: AC-1: Meldung muss '⏳ Läuft noch: Claude führt /50-implement #948 selbst aus. Du musst nichts tun, ich melde mich.' nennen. stderr='FUSSZEILE FALSCH: „✅ Erledigt“ gilt erst in `phase8_complete`; Workflow `fix-948-beispiel` ist noch nicht fertig.\nKorrekte Zeile (aus `workflow.py endstate`): ❗ Du: /50-implement #948 — als Nächstes wird umgesetzt\nGib die Fußzeile erneut mit dieser Zeile aus.\n'
+E   assert '⏳ Läuft noch: Claude führt /50-implement #948 selbst aus. Du musst nichts tun, ich melde mich.' in 'FUSSZEILE FALSCH: „✅ Erledigt“ gilt erst in `phase8_complete`; Workflow `fix-948-beispiel` ist noch nicht fertig.\nKo...py endstate`): ❗ Du: /50-implement #948 — als Nächstes wird umgesetzt\nGib die Fußzeile erneut mit dieser Zeile aus.\n'
+E    +  where 'FUSSZEILE FALSCH: „✅ Erledigt“ gilt erst in `phase8_complete`; Workflow `fix-948-beispiel` ist noch nicht fertig.\nKo...py endstate`): ❗ Du: /50-implement #948 — als Nächstes wird umgesetzt\nGib die Fußzeile erneut mit dieser Zeile aus.\n' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...y endstate`): ❗ Du: /50-implement #948 — als Nächstes wird umgesetzt\nGib die Fußzeile erneut mit dieser Zeile aus.\n').stderr
+=========================== short test summary info ============================
+FAILED tests/test_footer_gate_948.py::test_done_line_before_phase8_blocks_with_endstate_line_auto[phase7_validate]
+FAILED tests/test_footer_gate_948.py::test_done_line_before_phase8_blocks_with_endstate_line_auto[phase3_spec]
+FAILED tests/test_footer_gate_948.py::test_done_line_before_phase8_blocks_with_endstate_line_auto[phase6_implement]
+3 failed, 20 passed in 0.61s

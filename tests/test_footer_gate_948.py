@@ -248,3 +248,37 @@ def test_handoff_instruction_names_endstate_line(skill):
         f"AC-5: {skill}.md: Handoff-Zeile ohne Satz {HANDOFF_SENTENCE!r}: "
         f"{missing[0][:160]!r}"
     )
+
+
+# --- AC-1 (Restfehler): Hook nennt dieselbe Zeile wie `workflow.py endstate` --
+
+def _endstate_footer(project: Path, env_extra: dict) -> str:
+    """FOOTER= aus `workflow.py endstate` als Subprozess im selben Projekt."""
+    env = dict(os.environ)
+    env["CLAUDE_PROJECT_DIR"] = str(project)
+    env["OPENSPEC_ACTIVE_WORKFLOW"] = WF_NAME
+    env.pop("OPENSPEC_FRAMEWORK", None)
+    env.update(env_extra)
+    res = subprocess.run(
+        [sys.executable, str(HOOKS_DIR / "workflow.py"), "endstate"],
+        capture_output=True, text=True, env=env, cwd=str(project),
+    )
+    lines = [ln[len("FOOTER="):] for ln in res.stdout.splitlines()
+             if ln.startswith("FOOTER=")]
+    assert lines, f"endstate ohne FOOTER: out={res.stdout!r} err={res.stderr!r}"
+    return lines[0]
+
+
+@pytest.mark.parametrize("phase", ["phase3_spec", "phase6_implement",
+                                   "phase7_validate"])
+def test_done_line_before_phase8_blocks_with_endstate_line_auto(
+        tmp_path, monkeypatch, phase):
+    """AC-1: im Auto-Modus nennt die Meldung wörtlich die endstate-Zeile (⏳)."""
+    monkeypatch.setenv("OPENSPEC_AUTONOMY", "auto")
+    project = _project(tmp_path, phase=phase)
+    expected = _endstate_footer(project, {"OPENSPEC_AUTONOMY": "auto"})
+    result = _run_hook(project, _message())
+    assert result.returncode == 2, f"stderr={result.stderr!r}"
+    assert expected in result.stderr, (
+        f"AC-1: Meldung muss {expected!r} nennen. stderr={result.stderr!r}"
+    )
