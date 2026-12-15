@@ -5386,6 +5386,41 @@ def _reconcile_unshipped_commits(root: Path, issue: "str | None") -> str:
     return "ja" if any(pat.search(ln) for ln in res.stdout.splitlines()) else "nein"
 
 
+def _unsecured_ahead(root: Path, ref: str) -> "bool | None":
+    """Hat `ref` Commits ausserhalb `origin/main`? None bei Git-Fehler (#947)."""
+    out = _git_out(root, "rev-list", "--count", ref, "--not", "origin/main")
+    if out is None or not out.strip().isdigit():
+        return None
+    return int(out.strip()) > 0
+
+
+def _reconcile_unsecured_work(root: Path, issue: "str | None") -> str:
+    """Ungesicherte Arbeit im Projektordner? `ja`/`nein`/`unbekannt` (#947 Nacharbeit).
+
+    `ja` bei (a) geaenderter tracked Datei, (b) ausgechecktem Zweig (auch main) mit
+    Commits ausserhalb `origin/main`, (c) lokalem Zweig mit der Issue-Nummer als ganzer
+    Zahl im Namen und Commits ausserhalb `origin/main`. Git-Fehler -> `unbekannt`."""
+    if _git_out(root, "rev-parse", "--verify", "-q", "origin/main") is None:
+        return _RECONCILE_UNKNOWN
+    status = _git_out(root, "status", "--porcelain", "--untracked-files=no")
+    refs = _git_out(root, "for-each-ref", "--format=%(refname:short)", "refs/heads/")
+    if status is None or refs is None:
+        return _RECONCILE_UNKNOWN
+    if status.strip():
+        return "ja"
+    branches = ["HEAD"]  # auch main/master: lokal voraus ist ungesichert
+    if issue:
+        pat = _re.compile(rf"(?<!\d){_re.escape(str(issue))}(?!\d)")
+        branches += [b for b in refs.split() if pat.search(b)]
+    for ref in branches:
+        ahead = _unsecured_ahead(root, ref)
+        if ahead is None:
+            return _RECONCILE_UNKNOWN
+        if ahead:
+            return "ja"
+    return "nein"
+
+
 def _reconcile_issue_closed(root: Path, issue: "str | None") -> str:
     """Issue geschlossen? `ja`/`nein`/`unbekannt` (gh, Timeout 10 s, #755)."""
     import subprocess
@@ -6210,8 +6245,9 @@ def cmd_waiting(args: list[str]) -> None:
 def _endstate_outcome(root: Path, issue: "str | None") -> "tuple[str, str] | None":
     """Ausgang des Abgleichs: (ship_status, Notiz) oder None (unveraendert).
 
-    #927: Issue zu und PR gemergt -> done. #947: Issue zu, kein PR zur Nummer und kein
-    Commit `#N` ausserhalb `origin/main` -> skipped. Jedes `unbekannt` -> None."""
+    #927: Issue zu und PR gemergt -> done. #947: Issue zu, kein PR zur Nummer, kein
+    Commit `#N` ausserhalb `origin/main` und keine ungesicherte Arbeit -> skipped.
+    Jedes `unbekannt` -> None."""
     if _reconcile_issue_closed(root, issue) != "ja":
         return None
     merged = _reconcile_pr_merged(root, issue)
@@ -6220,6 +6256,8 @@ def _endstate_outcome(root: Path, issue: "str | None") -> "tuple[str, str] | Non
     if merged != "nein" or _reconcile_pr_any(root, issue) != "nein":
         return None
     if _reconcile_unshipped_commits(root, issue) != "nein":
+        return None
+    if _reconcile_unsecured_work(root, issue) != "nein":  # #947: nie ungesicherte Arbeit
         return None
     return "skipped", "Abgleich: Issue geschlossen, kein PR"
 
@@ -6250,6 +6288,50 @@ def _endstate_reconcile(path: Path, data: dict, name: str, is_active: bool) -> "
         return path, data
     except (Exception, SystemExit):
         return path, data
+
+
+SHIP_SWEEP_LIMIT = 20
+
+
+def _ship_sweep_candidates() -> "list[tuple[Path, dict, str]]":
+    """Staende mit `ship_status: open` in phase8_complete oder archiviert, hoechstens 20."""
+    found = []
+    for folder in (_workflows_dir(), _archive_dir()):
+        for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+            try:
+                data = dict(_read_workflow(path))
+            except (Exception, SystemExit):
+                continue
+            archived = folder == _archive_dir()
+            if data.get("ship_status") == "open" and \
+                    (archived or data.get("current_phase") == "phase8_complete"):
+                found.append((path, data, path.stem))
+            if len(found) >= SHIP_SWEEP_LIMIT:
+                return found
+    return found
+
+
+def cmd_ship_sweep(args: list[str]) -> None:
+    """`ship-sweep` (#947): offene Altfaelle mit `_endstate_reconcile` aufraeumen.
+
+    Gibt nur Zaehler aus (`done=`, `skipped=`, `open=`); idempotent, Fehler pro
+    Stand werden verschluckt, Exit 0."""
+    import contextlib
+    import io
+    counts = {"done": 0, "skipped": 0, "open": 0}
+    try:
+        active = _active_name_quiet()
+        for path, data, name in _ship_sweep_candidates():
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    _, data = _endstate_reconcile(path, data, name, is_active=name == active)
+                status = data.get("ship_status")
+            except (Exception, SystemExit):
+                status = "open"
+            counts[status if status in counts else "open"] += 1
+    except (Exception, SystemExit):
+        pass
+    print(" ".join(f"{k}={v}" for k, v in counts.items()))
 
 
 def end_state_kwargs(data) -> dict:
@@ -8555,6 +8637,7 @@ COMMANDS = {
     "ship-status": cmd_ship_status,
     "waiting": cmd_waiting,
     "endstate": cmd_endstate,
+    "ship-sweep": cmd_ship_sweep,
     "queue": cmd_queue,
     "spur": cmd_spur,
     "handoff": cmd_handoff,

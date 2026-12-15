@@ -82,10 +82,9 @@ def test_sweep_raeumt_auf_idempotent(tmp_path):
     # Ein Projekt, Issue 9470 geschlossen und sauber -> skipped; eine zweite Nummer mit
     # gemergtem PR -> done; offenes Issue und gh-Fehler bleiben open.
     proj, env = _case(tmp_path, "sweep", prs_all=MERGED_PR, prs_merged=MERGED_PR)
-    sauber = {"name": "a-sauber", "issue": "9471"}
     # Fake-gh unterscheidet die Issues nicht -> pro Lauf eine Konstellation.
     wf = _wf_dir(proj)
-    (wf / "a-sauber.json").write_text(json.dumps(_data(name="a-sauber", ship_status="open")))
+    (wf / "a-sauber.json").write_text(json.dumps(_data(name="a-sauber", ship_status="open", issue_number=ISSUE)))
     first = _sweep(env, proj)
     assert first.returncode == 0, first.stderr
     assert _status(proj, "a-sauber") in ("done", "skipped")
@@ -96,18 +95,18 @@ def test_sweep_raeumt_auf_idempotent(tmp_path):
     assert "done=" in first.stdout and "skipped=" in first.stdout and "open=" in first.stdout
 
     proj2, env2 = _case(tmp_path, "sweep-err", fail=True)
-    (_wf_dir(proj2) / "b.json").write_text(json.dumps(_data(name="b", ship_status="open")))
+    (_wf_dir(proj2) / "b.json").write_text(json.dumps(_data(name="b", ship_status="open", issue_number=ISSUE)))
     res = _sweep(env2, proj2)
     assert res.returncode == 0, res.stderr
     assert _status(proj2, "b") == "open"
 
     proj3, env3 = _case(tmp_path, "sweep-offen", issue_state="OPEN")
-    (_wf_dir(proj3) / "c.json").write_text(json.dumps(_data(name="c", ship_status="open")))
+    (_wf_dir(proj3) / "c.json").write_text(json.dumps(_data(name="c", ship_status="open", issue_number=ISSUE)))
     assert _sweep(env3, proj3).returncode == 0
     assert _status(proj3, "c") == "open"
 
     proj4, env4 = _case(tmp_path, "sweep-skip")
-    (_wf_dir(proj4) / "d.json").write_text(json.dumps(_data(name="d", ship_status="open")))
+    (_wf_dir(proj4) / "d.json").write_text(json.dumps(_data(name="d", ship_status="open", issue_number=ISSUE)))
     assert _sweep(env4, proj4).returncode == 0
     assert _status(proj4, "d") == "skipped"
 
@@ -131,3 +130,11 @@ def test_banner_startet_sweep_failopen(tmp_path, monkeypatch):
     monkeypatch.setattr(session_banner.subprocess, "Popen", boom)
     session_banner.start_ship_sweep(tmp_path)  # darf nicht werfen
     assert "start_ship_sweep" in Path(session_banner.__file__).read_text().split("def main()")[1]
+
+
+def test_main_voraus_bleibt_open(tmp_path):
+    proj, env = _case(tmp_path, "main-voraus")
+    (proj / "neu.txt").write_text("y\n")
+    _git(proj, "add", "neu.txt")
+    _git(proj, "commit", "-q", "-m", "fix: direkt auf main")
+    _assert_open(_run_open(proj, env), proj)

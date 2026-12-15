@@ -155,9 +155,13 @@ endet, zeigt dem PO ⏳ (Auto-Modus) bzw. ❗ „Sichern freigeben“ — nie ei
 Abgleich, reine Betriebsarbeit), ist der Ausgang `skipped`. Den setzt der Abgleich in
 `workflow.py endstate` selbst (Notiz „Abgleich: Issue geschlossen, kein PR“), wenn das
 Issue geschlossen ist, es zur Nummer keinen PR gibt (`gh pr list --state all`) und kein
-Commit mit `#<N>` auf einem Zweig außerhalb von `origin/main` liegt. Antwortet eine Prüfung
-nicht eindeutig (kein Netz, git-Fehler), bleibt der Stand unverändert. Gemergter PR: wie
-bisher `done` (#927).
+Commit mit `#<N>` auf einem Zweig außerhalb von `origin/main` liegt. Ungesicherte Arbeit
+verhindert `skipped`: eine geänderte Datei im Projektordner, Commits des ausgecheckten Zweigs
+außerhalb von `origin/main` oder ein lokaler Zweig mit der Issue-Nummer im Namen und Commits
+außerhalb von `origin/main` lassen den Stand `open`. Antwortet eine Prüfung nicht eindeutig
+(kein Netz, git-Fehler), bleibt der Stand unverändert. Gemergter PR: wie bisher `done` (#927).
+Altfälle mit `ship_status: open` räumt `workflow.py ship-sweep` beim Sitzungsstart auf
+(höchstens 20 je Lauf, gleicher Abgleich).
 
 ## Validation Report
 
