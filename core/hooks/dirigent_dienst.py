@@ -430,21 +430,37 @@ def _vorhaben(auftrag: dict) -> str:
     return "Kette " + " > ".join(f"{g['repo']} #{g['n']}" for g in auftrag.get("glieder") or [])
 
 
-def _stand_eintrag(auftrag: dict, soll: list, ist: dict, aktionen: list, jetzt: float) -> dict:
+def _stand_eintrag(auftrag: dict, soll: list, ist: dict, jetzt: float) -> dict:
     """#936: Stand eines Auftrags: erledigte/alle Teile, laufende (offene oder frisch
-    gestartete Sitzung), naechste (bereit ohne Sitzung, Plan-Reihenfolge), wartende."""
+    gestartete Sitzung), naechste (bereit ohne Sitzung, Plan-Reihenfolge); die wartenden
+    traegt `_stand_wartet` am Laufende nach (#958)."""
     import dirigent
     repos = {int(s["n"]): s.get("repo") for s in soll}
     belegt = [s.get("issue") for s in ist.get("sitzungen") or []] + \
         [int(n) for n in ist.get("gestartet") or {}]
     laeuft = [n for n in dict.fromkeys(belegt) if n in repos]
-    wartet = [int(a["issue"]) for a in aktionen
-              if a.get("art") == "melden_wartet" and a.get("issue") in repos]
     return {"vorhaben": _vorhaben(auftrag), "fertig": sum(1 for s in soll if dirigent._erledigt(s)),
             "von": len(soll), "laeuft": _issues(laeuft, repos),
             "als_naechstes": _issues(dirigent._bereit(soll, set(belegt)), repos),
-            "wartet_auf_po": _issues(dict.fromkeys(wartet), repos),
+            "wartet_auf_po": [],
             "abschluss": bool(auftrag.get("abschluss")), "zeitpunkt": jetzt}
+
+
+def _teile(auftrag: dict, soll: list) -> list:
+    """#958: alle Teile eines Auftrags als `repo#n`; beim Epic zuletzt das Epic selbst."""
+    teile = [f"{s.get('repo')}#{int(s['n'])}" for s in soll]
+    if auftrag.get("art") == "epic":
+        teile.append(f"{auftrag.get('repo')}#{int(auftrag['epic'])}")
+    return teile
+
+
+def _stand_wartet(stand: dict, wartend: dict) -> None:
+    """#958: `wartet_auf_po` jedes in diesem Lauf ermittelten Auftrags aus der vollstaendigen
+    Warteliste; ein Auftrag ohne ermittelte Teile (Ausfall) behaelt seinen alten Stand."""
+    offen = {w.get("issue") for w in wartend.get("liste") or []}
+    for key, teile in (wartend.get("teile") or {}).items():
+        if key in stand:
+            stand[key]["wartet_auf_po"] = [t for t in dict.fromkeys(teile) if t in offen]
 
 
 def _stand_lesen(schluessel: set) -> dict:
@@ -490,14 +506,13 @@ def _abmelden(auftrag: dict, stand: dict, jetzt: float) -> None:
     _log(auftrag, {"art": "abmelden"}, ergebnis, jetzt)
 
 
-def _auftrag_ende(auftrag: dict, soll: list, ist: dict, aktionen: list, stand: dict,
-                  jetzt: float) -> None:
+def _auftrag_ende(auftrag: dict, soll: list, ist: dict, stand: dict, jetzt: float) -> None:
     """#936: Stand eintragen oder, wenn erledigt, Auftrag abmelden."""
     auftrag = _mit_abschluss(auftrag)  # #919: offene Abschluss-Sitzung haelt den Auftrag
     if _auftrag_erledigt(auftrag, soll):
         _abmelden(auftrag, stand, jetzt)
     else:
-        stand[auftrag["schluessel"]] = _stand_eintrag(auftrag, soll, ist, aktionen, jetzt)
+        stand[auftrag["schluessel"]] = _stand_eintrag(auftrag, soll, ist, jetzt)
 
 
 def _ohne_fragesitzungen(ist: dict) -> dict:
@@ -559,9 +574,6 @@ def _abnahme_lauf(abnahme: dict, wartend: dict, jetzt: float) -> bool:
              f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
         return False
     wartend["liste"] += list(liste)
-    if not wartend["ausfall"]:
-        import dirigent_stoerung
-        dirigent_stoerung.wartet_schreiben(wartend["liste"])
     return ok
 
 
@@ -587,6 +599,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
         dirigent_stoerung.behandeln(auftrag, [fehler], jetzt, bereinigen=False)
         wartend["ausfall"] = True
         return False
+    wartend.setdefault("teile", {})[auftrag.get("schluessel")] = _teile(auftrag, soll)  # #958
     soll, abnahme_ok = _abnahme_markieren(auftrag, soll, ist, jetzt, abnahme)
     if auftrag.get("art") == "epic" and abnahme_ok:  # #916: Epic-Abnahme am Laufende
         abnahme.setdefault("epics", {})[f"{auftrag['repo']}#{int(auftrag['epic'])}"] = {
@@ -607,9 +620,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
     alles_ok = dirigent_stoerung.aufraeumen(auftrag, unklar, jetzt, repos) and alles_ok
     alles_ok = dirigent_stoerung.behandeln(auftrag, unklar, jetzt, repos) and alles_ok and still_ok
     wartend["liste"] += dirigent_stoerung.wartend(aktionen, repos, auftrag)
-    if not wartend["ausfall"]:
-        dirigent_stoerung.wartet_schreiben(wartend["liste"])
-    _auftrag_ende(auftrag, soll, ist, aktionen, {} if stand is None else stand, jetzt)
+    _auftrag_ende(auftrag, soll, ist, {} if stand is None else stand, jetzt)
     return alles_ok
 
 
@@ -656,10 +667,13 @@ def run(jetzt: "float | None" = None) -> int:
         for auftrag in auftraege:
             alles_ok = _auftrag_lauf(auftrag, zustand, gesehen, jetzt, wartend,
                                      abnahme, stand) and alles_ok
-        _stand_schreiben(stand, jetzt)
-        alles_ok = _abnahme_lauf(abnahme, wartend, jetzt) and alles_ok
-        alles_ok = _epic_lauf(abnahme, wartend, jetzt) and alles_ok
-        alles_ok = _abschluss_lauf(abnahme, wartend, jetzt) and alles_ok
+        try:  # #958: stand.json erst mit der vollstaendigen Warteliste, auch bei Ausnahme
+            alles_ok = _abnahme_lauf(abnahme, wartend, jetzt) and alles_ok
+            alles_ok = _epic_lauf(abnahme, wartend, jetzt) and alles_ok
+            alles_ok = _abschluss_lauf(abnahme, wartend, jetzt) and alles_ok
+        finally:
+            _stand_wartet(stand, wartend)
+            _stand_schreiben(stand, jetzt)
         import dirigent_po  # #943: PO-Faelle an eine Sitzung, verwaiste Bereiche zu
         alles_ok = dirigent_po.po_lauf(wartend["liste"], wartend["ausfall"], jetzt) and alles_ok
         alles_ok = dirigent_po.verwaiste(jetzt) and alles_ok
