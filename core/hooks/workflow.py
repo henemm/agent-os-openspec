@@ -4557,6 +4557,7 @@ def cmd_phase(args: list[str]) -> None:
     data["current_phase"] = target
     if target == "phase8_complete":
         _mark_ship_open(data)  # #612: Code fertig, Auslieferung steht aus
+        _sim_cleanup_hint(name)  # #939
     _save_active(data)
     _spawn_claim_sync(name, data)  # #461: Stand am Issue abgekoppelt nachtragen
     print(f"Set phase to: {target}")
@@ -5554,6 +5555,7 @@ def cmd_complete(args: list[str]) -> None:
     data.pop("handoff_same", None)  # #700: Doppelstart-Vermerk gilt nur bis zum naechsten Wechsel
     data.pop("step_override", None)  # #514: Override gilt nur in seiner Phase
     _mark_ship_open(data)  # #612
+    _sim_cleanup_hint(name)  # #939
     try:  # #250 B: Messung blockiert den Abschluss nie
         final = _final_loc(data)
         if final is not None:
@@ -5825,6 +5827,17 @@ def _mark_ship_open(data: dict) -> None:
         return
     if "ship_status" not in data:
         data["ship_status"] = "open"
+
+
+def _sim_cleanup_hint(name: str) -> None:
+    """Test-Simulatoren nach Ticket-Abschluss loeschen (#939). Wirft nie."""
+    try:
+        import sim_cleanup
+        hint = sim_cleanup.cleanup(name, _workflows_dir())
+        if hint:
+            print(hint)
+    except Exception:
+        pass
 
 
 def _ship_fallback_target() -> "tuple[Path, dict, str] | None":

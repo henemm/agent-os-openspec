@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.63] - 2026-12-15
+
+### Added — Test-Simulatoren nach Ticket-Abschluss löschen (#939)
+
+- Neu `core/hooks/sim_cleanup.py`: Beim Wechsel auf `phase8_complete` (über `phase` und `complete`) löscht `workflow.py` per `xcrun simctl delete` die eigenen Simulator-Geräte des Workflows (Name enthält Workflow-Name oder `issue<N>`/`feat<N>`) sowie benannte Geräte, die laut `lastUsedAt` länger als 3 Tage nicht benutzt wurden. Standardgeräte (Name gleich Gerätetyp), gebootete Geräte und Geräte, die zu einem anderen aktiven Workflow gehören, bleiben stehen; ohne `lastUsedAt` wird nie nach Alter gelöscht. Ohne `xcrun` oder bei Fehlern läuft der Abschluss unverändert weiter (höchstens eine Hinweiszeile). `OPENSPEC_SIM_CLEANUP=0` schaltet das Aufräumen ab; die Test-Suite setzt die Variable per autouse-Fixture in `tests/conftest.py`, damit Testläufe nie echte Geräte löschen.
+
 ## [4.48.62] - 2026-12-15
 
 ### Added — Dirigent stellt das fertige Epic vor: Abschlussbericht mit Vorführung (#919)
