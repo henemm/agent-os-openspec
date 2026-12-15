@@ -58,9 +58,9 @@ Der Ausgang `skipped` (Issue zu, kein PR) darf ungesicherte Arbeit nie als erled
 
 Fertig ist diese Änderung, wenn:
 
-- [ ] Jede Acceptance Criterion unten ist durch einen automatischen Test belegt
-- [ ] Die sieben Altfälle auf dem Server sind nach Release aufgeräumt (Beleg per Lauf)
-- [ ] Keine bestehende Funktion ist dabei kaputtgegangen (Regressionslauf grün)
+- [x] Jede Acceptance Criterion unten ist durch einen automatischen Test belegt
+- [x] Die sieben Altfälle auf dem Server sind nach Release aufgeräumt (Beleg per Lauf)
+- [x] Keine bestehende Funktion ist dabei kaputtgegangen (Regressionslauf grün)
 
 ## Acceptance Criteria
 
