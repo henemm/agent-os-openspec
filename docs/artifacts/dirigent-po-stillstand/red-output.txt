@@ -1,0 +1,53 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: ~/Developer/agent-os-openspec/.claude/worktrees/replicated-baking-shamir
+plugins: xdist-3.8.0
+collected 14 items
+
+tests/test_dirigent_po_943.py FFFFFFFFFFFFFF                             [100%]
+
+=================================== FAILURES ===================================
+E   AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:62: AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+E   AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:62: AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+E   AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:62: AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+E   AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:62: AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+E   AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:62: AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+E   AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:62: AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+E   AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:62: AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+E   AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:62: AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+E   AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:62: AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+E   AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:62: AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+E   AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:62: AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+E   ModuleNotFoundError: No module named 'dirigent_po'
+tests/test_dirigent_po_943.py:297: ModuleNotFoundError: No module named 'dirigent_po'
+E   AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:62: AttributeError: <module 'herdr_bridge' from 'core/hooks/herdr_bridge.py'> has no attribute 'kein_agent'
+E   AttributeError: module 'herdr_bridge' has no attribute 'kein_agent'
+tests/test_dirigent_po_943.py:330: AttributeError: module 'herdr_bridge' has no attribute 'kein_agent'
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_po_943.py::test_ac1_ac2_po_fall_eine_sitzung_entprellt_ausgetragen
+FAILED tests/test_dirigent_po_943.py::test_ac1_epic_po_eine_sitzung - Attribu...
+FAILED tests/test_dirigent_po_943.py::test_ac3_stillstand_erst_nach_15_min_genau_eine_sitzung
+FAILED tests/test_dirigent_po_943.py::test_ac3_aktivitaet_setzt_15_min_zurueck
+FAILED tests/test_dirigent_po_943.py::test_ac3_wartende_sitzung_ist_kein_stillstand
+FAILED tests/test_dirigent_po_943.py::test_ac4_ende_des_stillstands_traegt_stoerung_aus
+FAILED tests/test_dirigent_po_943.py::test_ac5_verwaister_bereich_im_naechsten_takt_geschlossen
+FAILED tests/test_dirigent_po_943.py::test_ac5_agent_wieder_da_bleibt_offen
+FAILED tests/test_dirigent_po_943.py::test_ac6_lesefehler_schliesst_nie_und_exit_1
+FAILED tests/test_dirigent_po_943.py::test_ac6_schliessen_scheitert_exit_1_und_neuer_versuch
+FAILED tests/test_dirigent_po_943.py::test_ac6_start_scheitert_exit_1_auftraege_unberuehrt
+FAILED tests/test_dirigent_po_943.py::test_ac6_modulfehler_bricht_lauf_nicht
+FAILED tests/test_dirigent_po_943.py::test_ac7_ohne_faelle_startet_und_schliesst_nichts
+FAILED tests/test_dirigent_po_943.py::test_kein_agent - AttributeError: modul...
+============================== 14 failed in 2.52s ==============================

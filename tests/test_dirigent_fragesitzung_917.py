@@ -57,6 +57,8 @@ def _attrappen(tmp_path, monkeypatch, status=("idle", "zeile 1\nzeile 2"), komme
         aufrufe.append(("kommentar", repo, n, text))
         return (True, "ok") if kommentar else (False, "gh kaputt")
     monkeypatch.setattr(herdr_bridge, "pane_lesen", lesen)
+    # #943: in jeder Pane laeuft ein Agent (kein verwaister Bereich)
+    monkeypatch.setattr(herdr_bridge, "kein_agent", lambda pane, machine=None: False)
     monkeypatch.setattr(herdr_bridge, "close_pane_workspace", zu)
     monkeypatch.setattr(dd, "issue_kommentar", komm)
     return ds, ordner, aufrufe
