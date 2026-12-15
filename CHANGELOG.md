@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.52] - 2026-12-15
+
+### Fixed — Dirigent-Dienst startet Sitzungen auch auf dem Server (#918)
+
+- `herdr_bridge._start_session_remote`: ohne `machine` und ohne `taskpolicy` (Linux) startet `nice -n 10 claude …`; Mac-Ziele und eigener Mac bleiben bei `taskpolicy -b`. Erfolg gilt erst, wenn `herdr agent list` in der neuen Pane einen Agenten zeigt (Wartezeit `SS_AGENT_WAIT_S`, Standard 20 s); sonst Arbeitsbereich schließen und `False` (der Dienst protokolliert `fehler` statt `ok`).
+- `dirigent_dienst._seitenleiste`: bei Exit ≠ 0 steht die erste stderr-Zeile (150 Zeichen) im Protokoll.
+
 ## [4.48.51] - 2026-12-14
 
 ### Added — Dirigent stößt eine stehende Sitzung einmal selbst an (#913)

@@ -73,6 +73,9 @@ if kind == ["pane", "get"]:
 if kind == ["pane", "list"]:
     print(json.dumps({{"result": {{"panes": []}}}}))
     sys.exit(0)
+if kind == ["agent", "list"]:  # #918
+    print(json.dumps({{"result": {{"agents": [{{"pane_id": "{new}", "agent": "claude"}}]}}}}))
+    sys.exit(0)
 sys.exit(0)
 """
 

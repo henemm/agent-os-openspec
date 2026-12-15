@@ -35,6 +35,8 @@ elif kind == ["pane", "get"]:
         pane["cwd"] = os.environ["FAKE_PANE_CWD"]
     print(json.dumps({{"result": {{"pane": pane}}}}))
     sys.exit(int(os.environ.get("FAKE_GET_EXIT", "0")))
+elif kind == ["agent", "list"]:  # #918
+    print(json.dumps({{"result": {{"agents": [{{"pane_id": "r-p1", "agent": "claude"}}]}}}}))
 sys.exit(0)
 """
 

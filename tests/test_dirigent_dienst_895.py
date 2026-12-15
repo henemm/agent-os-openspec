@@ -62,6 +62,13 @@ FAKE_HERDR = textwrap.dedent('''\
         out({{"result": {{"pane": {{"pane_id": pane, "workspace_id": "ws-" + pane}}}}}})
     elif rest[:2] == ["pane", "run"]:
         out({{"result": {{}}}})
+    elif rest[:2] == ["agent", "list"]:  # #918: Agent in jeder angelegten Pane
+        with open(os.environ["FAKE_HERDR_LOG"]) as f:
+            made = [json.loads(z) for z in f if z.strip()]
+        made = [a[a.index("--label") + 1].lstrip("#") or "x" if "--label" in a else "x"
+                for a in made if "create" in a and "workspace" in a]
+        out({{"result": {{"agents": [{{"pane_id": "pnew-" + nr, "agent": "claude"}}
+                                     for nr in made]}}}})
     elif rest[:2] == ["workspace", "close"]:
         if os.environ.get("FAKE_FAIL_CLOSE"):
             sys.exit(4)

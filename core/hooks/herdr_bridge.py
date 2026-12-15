@@ -62,6 +62,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -875,6 +876,7 @@ HANDOFF_ENV = "OPENSPEC_HANDOFF_PREV_PANE"
 
 
 SS_VERIFY_DELAY_S = 0.3  # kurze Nachpruefung nach `pane run` (#719-1)
+SS_AGENT_WAIT_S = 20.0  # Hoechstwartezeit auf den Claude-Agenten nach Fernstart (#918)
 
 
 MODEL_NAME_RE = r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
@@ -983,13 +985,43 @@ def start_session_remote(prompt: str, cwd, label, machine,
     return result
 
 
+def _ssr_command(prompt: str, model, remote: bool) -> str:
+    """Startbefehl fuer den Fernstart (#918).
+
+    Mac-Ziel (`remote`) oder eigener Rechner mit `taskpolicy`: `taskpolicy -b claude ...`;
+    sonst (z. B. Linux-Server) `nice -n 10 claude ...`.
+    """
+    import shlex
+    prefix = "taskpolicy -b" if remote or shutil.which("taskpolicy") else "nice -n 10"
+    return f"{prefix} claude {_model_arg(model)}{shlex.quote(prompt)}"
+
+
+def _ssr_agent_ready(binary: str, base, pane: str) -> bool:
+    """Wartet (Takt `SS_VERIFY_DELAY_S`, hoechstens `SS_AGENT_WAIT_S`), bis
+    `[--machine M] agent list` einen Agenten in `pane` zeigt (#918). Wirft nie."""
+    deadline = time.monotonic() + max(0.0, SS_AGENT_WAIT_S)
+    while True:
+        if SS_VERIFY_DELAY_S > 0:
+            time.sleep(SS_VERIFY_DELAY_S)
+        got = _pp_quick(binary, base + ["agent", "list"], 10)
+        if got is not None and got[0] == 0:
+            try:
+                agents = (json.loads(got[1]).get("result") or {}).get("agents") or []
+            except (ValueError, AttributeError):
+                agents = []
+            if any(isinstance(a, dict) and a.get("pane_id") == pane for a in agents):
+                return True
+        if SS_VERIFY_DELAY_S <= 0 or time.monotonic() >= deadline:
+            return False
+
+
 def _start_session_remote(prompt: str, cwd, label, machine,
                           model=None, info=None) -> "tuple[bool, str]":
     """Neue Claude-Sitzung auf einem anderen Rechner starten (#585). Wirft nie.
 
     `herdr --machine <m> workspace create --cwd <cwd> [--label <l>] --no-focus`, dann
-    `pane run <neu> "taskpolicy -b claude [--model x] <prompt>"`, Nachpruefung
-    `pane get <neu>` (Exit 0). Scheitert run/get: Arbeitsbereich auf <m> schliessen.
+    `pane run <neu> "<Startbefehl>"` (`_ssr_command`), Nachpruefung per `agent list`
+    (`_ssr_agent_ready`, #918). Scheitert run/kein Agent: Arbeitsbereich schliessen.
     #887: `cwd` per `remote_cwd` auf den Mac-Pfad uebersetzt; vor `pane run` prueft
     `_ssr_check_cwd` den Ordner der neuen Pane (Abweichung/Fehler: schliessen, False).
     Kein `--env` (Vorgaengerin liegt auf einem anderen Rechner), kein Plugin-Check.
@@ -998,7 +1030,6 @@ def _start_session_remote(prompt: str, cwd, label, machine,
     `--machine`, ohne Pfaduebersetzung; Rechnernamen nach `MACHINE_NAME_RE`.
     """
     try:
-        import shlex
         binary = _binary()
         if binary is None:
             return _ss_done(False, "kein herdr")
@@ -1015,18 +1046,15 @@ def _start_session_remote(prompt: str, cwd, label, machine,
         bad = _ssr_check_cwd(binary, base, ws, new, target)
         if bad is not None:
             return _ss_done(False, f"{machine}: {bad}")
-        command = f"taskpolicy -b claude {_model_arg(model)}{shlex.quote(prompt)}"
+        command = _ssr_command(prompt, model, bool(base))
         run = _pp_call(binary, base + ["pane", "run", new, command], 10)
         if run is not None and run.returncode == 0:
-            if SS_VERIFY_DELAY_S > 0:
-                time.sleep(SS_VERIFY_DELAY_S)
-            got = _pp_quick(binary, base + ["pane", "get", new], 10)
-            if got is not None and got[0] == 0:
+            if _ssr_agent_ready(binary, base, new):
                 if isinstance(info, dict):
                     info["pane"], info["workspace"] = new, ws
                 return _ss_done(True, f"Sitzung auf {machine} in {new} "
                                       f"(Arbeitsbereich {ws}) gestartet")
-            why = f"neue Pane {new} nach dem Start nicht auffindbar"
+            why = f"kein Claude-Agent in {new} nach dem Start"
         else:
             why = f"pane run {'Zeitlimit/Fehler' if run is None else f'Exit {run.returncode}'}"
         _pp_quick(binary, base + ["workspace", "close", ws], 5)
