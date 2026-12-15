@@ -17,6 +17,8 @@ Utility fuer `workflow.py endstate`, Plan und Seitenleiste: Meldet ein Workflow
 - `write_cache`/`read_cache`: Rohdaten in `<root>/.claude/next_suggestion.json`
   (atomar, Schluessel erledigte Nummer, TTL); `choose` laeuft bei jedem Lesen
   frisch, damit das Session-Register nie veraltet.
+- `issue_facts`/`write_issue_facts`/`read_issue_facts` (#600): Zustand, Labels und
+  offene Unter-Issues eines Issues, Cache `<root>/.claude/issue_facts.json`.
 - `settings(config)`: Kill-Switch `next_suggestion.enabled` (nur das Literal
   `false` schaltet ab), `timeout_s`, `cache_ttl_s`.
 
@@ -490,5 +492,85 @@ def read_cache(root, done_number, ttl_s=DEFAULT_CACHE_TTL_S, now=None) -> "dict 
             return None
         raw = data.get("raw")
         return raw if isinstance(raw, dict) else None
+    except Exception:
+        return None
+
+
+# --- Issue-Fakten (#600): Zustand, Labels, offene Unter-Issues ----------------------
+
+FACTS_FILENAME = "issue_facts.json"
+
+
+def issue_facts(root, number, timeout_s=DEFAULT_TIMEOUT_S) -> "dict | None":
+    """`{"state", "labels", "open_children"}` per `gh api issues/N` oder None. Wirft nie.
+
+    `labels` klein geschrieben; `open_children` aus `sub_issues_summary`.
+    """
+    try:
+        import shutil
+        n = _num(number)
+        gh = shutil.which("gh")
+        if n is None or not gh:
+            return None
+        deadline = time.monotonic() + float(_positive(timeout_s, DEFAULT_TIMEOUT_S))
+        return facts_from_issue(_gh_json(gh, f"issues/{n}", root, deadline))
+    except Exception:
+        return None
+
+
+def facts_from_issue(issue) -> "dict | None":
+    """Fakten aus einem `gh api issues/N`-Objekt (auch `raw["done"]`), sonst None. Rein."""
+    if not isinstance(issue, dict) or not isinstance(issue.get("state"), str):
+        return None
+    return {"state": issue["state"].lower(),
+            "labels": sorted({name.lower() for name in _labels(issue)}),
+            "open_children": _open_children(issue)}
+
+
+def facts_path(root) -> Path:
+    return Path(root) / ".claude" / FACTS_FILENAME
+
+
+def _read_facts_file(root) -> dict:
+    try:
+        from hook_utils import read_state_text
+        data = json.loads(read_state_text(facts_path(root), Path(root)))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def write_issue_facts(root, number, facts, now=None) -> bool:
+    """Fakten zu Issue N atomar nach `<root>/.claude/issue_facts.json`. Wirft nie."""
+    try:
+        from hook_utils import atomic_write_text
+        n = _num(number)
+        if n is None or not isinstance(facts, dict):
+            return False
+        data = _read_facts_file(root)
+        data[str(n)] = {"ts": float(now) if now is not None else time.time(),
+                        "facts": facts}
+        atomic_write_text(facts_path(root), json.dumps(data, ensure_ascii=False),
+                          root=Path(root))
+        return True
+    except Exception:
+        return False
+
+
+def read_issue_facts(root, number, ttl_s=DEFAULT_CACHE_TTL_S, now=None) -> "dict | None":
+    """Fakten zu Issue N aus dem Cache, wenn innerhalb der TTL. Wirft nie."""
+    try:
+        n = _num(number)
+        entry = _read_facts_file(root).get(str(n)) if n is not None else None
+        if not isinstance(entry, dict):
+            return None
+        stamp = entry.get("ts")
+        if isinstance(stamp, bool) or not isinstance(stamp, (int, float)):
+            return None
+        age = (float(now) if now is not None else time.time()) - stamp
+        if age < 0 or age > _positive(ttl_s, DEFAULT_CACHE_TTL_S):
+            return None
+        facts = entry.get("facts")
+        return facts if isinstance(facts, dict) else None
     except Exception:
         return None
