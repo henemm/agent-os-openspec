@@ -1,0 +1,145 @@
+FFFFFFFFFF..FFF..FFFF...F..                                              [100%]
+=================================== FAILURES ===================================
+_________________________ test_end_state_partial_line __________________________
+tests/test_endstate_teilschritt_600.py:192: in test_end_state_partial_line
+    line = wf.end_state(_data(), partial={"title": "Login-Teil"})["line"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: end_state() got an unexpected keyword argument 'partial'
+_________________ test_end_state_partial_archived_and_shipped __________________
+tests/test_endstate_teilschritt_600.py:200: in test_end_state_partial_archived_and_shipped
+    state = wf.end_state(data, archived=archived, partial={"title": "Login-Teil"})
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: end_state() got an unexpected keyword argument 'partial'
+___________________ test_end_state_without_partial_unchanged ___________________
+tests/test_endstate_teilschritt_600.py:212: in test_end_state_without_partial_unchanged
+    assert wf.end_state(data, partial=None) == base
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: end_state() got an unexpected keyword argument 'partial'
+_______________________ test_partial_decision_from_facts _______________________
+tests/test_endstate_teilschritt_600.py:225: in test_partial_decision_from_facts
+    got = wf.partial_from_facts(data, facts)
+          ^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'workflow' has no attribute 'partial_from_facts'
+__________________________ test_issue_facts_parses_gh __________________________
+tests/test_endstate_teilschritt_600.py:239: in test_issue_facts_parses_gh
+    facts = ns.issue_facts(proj, N, timeout_s=10)
+            ^^^^^^^^^^^^^^
+E   AttributeError: module 'next_suggestion' has no attribute 'issue_facts'
+______________________ test_issue_facts_fail_open[False-] ______________________
+tests/test_endstate_teilschritt_600.py:250: in test_issue_facts_fail_open
+    assert ns.issue_facts(proj, N, timeout_s=10) is None
+           ^^^^^^^^^^^^^^
+E   AttributeError: module 'next_suggestion' has no attribute 'issue_facts'
+____________________ test_issue_facts_fail_open[True-fail] _____________________
+tests/test_endstate_teilschritt_600.py:250: in test_issue_facts_fail_open
+    assert ns.issue_facts(proj, N, timeout_s=10) is None
+           ^^^^^^^^^^^^^^
+E   AttributeError: module 'next_suggestion' has no attribute 'issue_facts'
+___________________ test_issue_facts_fail_open[True-garbage] ___________________
+tests/test_endstate_teilschritt_600.py:250: in test_issue_facts_fail_open
+    assert ns.issue_facts(proj, N, timeout_s=10) is None
+           ^^^^^^^^^^^^^^
+E   AttributeError: module 'next_suggestion' has no attribute 'issue_facts'
+___________________________ test_issue_facts_timeout ___________________________
+tests/test_endstate_teilschritt_600.py:257: in test_issue_facts_timeout
+    assert ns.issue_facts(proj, N, timeout_s=1) is None
+           ^^^^^^^^^^^^^^
+E   AttributeError: module 'next_suggestion' has no attribute 'issue_facts'
+_______________________ test_issue_facts_cache_roundtrip _______________________
+tests/test_endstate_teilschritt_600.py:265: in test_issue_facts_cache_roundtrip
+    assert ns.write_issue_facts(proj, N, facts, now=1000.0) is True
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'next_suggestion' has no attribute 'write_issue_facts'
+__________________ test_cli_endstate_open_epic_partial[epic] ___________________
+tests/test_endstate_teilschritt_600.py:289: in test_cli_endstate_open_epic_partial
+    _assert_partial(_kv(res.stdout, "FOOTER"))
+tests/test_endstate_teilschritt_600.py:166: in _assert_partial
+    assert line.startswith("✅ Erledigt: Teilschritt "), line
+E   AssertionError: ✅ Erledigt: #600 ist fertig. Du kannst /clear ausführen und das nächste Issue starten.
+E   assert False
+E    +  where False = <built-in method startswith of str object at 0x7c4ad71afc30>('✅ Erledigt: Teilschritt ')
+E    +    where <built-in method startswith of str object at 0x7c4ad71afc30> = '✅ Erledigt: #600 ist fertig. Du kannst /clear ausführen und das nächste Issue starten.'.startswith
+_________________ test_cli_endstate_open_epic_partial[kinder] __________________
+tests/test_endstate_teilschritt_600.py:289: in test_cli_endstate_open_epic_partial
+    _assert_partial(_kv(res.stdout, "FOOTER"))
+tests/test_endstate_teilschritt_600.py:166: in _assert_partial
+    assert line.startswith("✅ Erledigt: Teilschritt "), line
+E   AssertionError: ✅ Erledigt: #600 ist fertig. Du kannst /clear ausführen und das nächste Issue starten.
+E   assert False
+E    +  where False = <built-in method startswith of str object at 0x7c4ad71afe10>('✅ Erledigt: Teilschritt ')
+E    +    where <built-in method startswith of str object at 0x7c4ad71afe10> = '✅ Erledigt: #600 ist fertig. Du kannst /clear ausführen und das nächste Issue starten.'.startswith
+__________________ test_cli_endstate_shipped_but_open_partial __________________
+tests/test_endstate_teilschritt_600.py:296: in test_cli_endstate_shipped_but_open_partial
+    _assert_partial(_kv(res.stdout, "FOOTER"))
+tests/test_endstate_teilschritt_600.py:166: in _assert_partial
+    assert line.startswith("✅ Erledigt: Teilschritt "), line
+E   AssertionError: ✅ Erledigt: #600 ist fertig und ausgeliefert. Du kannst /clear ausführen und das nächste Issue starten.
+E   assert False
+E    +  where False = <built-in method startswith of str object at 0x7c4ad7208f10>('✅ Erledigt: Teilschritt ')
+E    +    where <built-in method startswith of str object at 0x7c4ad7208f10> = '✅ Erledigt: #600 ist fertig und ausgeliefert. Du kannst /clear ausführen und das nächste Issue starten.'.startswith
+____________________ test_queue_end_args_partial_from_cache ____________________
+/home/hem/agent-os-openspec/.claude/worktrees/whimsical-marinating-turtle/tests/test_endstate_teilschritt_600.py:317: in test_queue_end_args_partial_from_cache
+    ns.write_issue_facts(proj, N, {"state": "open", "labels": ["epic"],
+    ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'next_suggestion' has no attribute 'write_issue_facts'
+_______________________ test_end_state_no_net_no_config ________________________
+tests/test_endstate_teilschritt_600.py:346: in test_end_state_no_net_no_config
+    _assert_partial(wf.end_state(_data(), partial={"title": "Login-Teil"})["line"])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: end_state() got an unexpected keyword argument 'partial'
+________________________ test_cli_plan_matches_endstate ________________________
+tests/test_endstate_teilschritt_600.py:355: in test_cli_plan_matches_endstate
+    _assert_partial(footer)
+tests/test_endstate_teilschritt_600.py:166: in _assert_partial
+    assert line.startswith("✅ Erledigt: Teilschritt "), line
+E   AssertionError: ✅ Erledigt: #600 ist fertig. Du kannst /clear ausführen und das nächste Issue starten.
+E   assert False
+E    +  where False = <built-in method startswith of str object at 0x7c4ad77184e0>('✅ Erledigt: Teilschritt ')
+E    +    where <built-in method startswith of str object at 0x7c4ad77184e0> = '✅ Erledigt: #600 ist fertig. Du kannst /clear ausführen und das nächste Issue starten.'.startswith
+________________________ test_start_warns_on_open_epic _________________________
+tests/test_endstate_teilschritt_600.py:369: in test_start_warns_on_open_epic
+    assert WARN in res.stdout.splitlines(), res.stdout
+E   AssertionError: Started workflow: fix-600-teil-login
+E     
+E     OPENSPEC_ACTIVE_WORKFLOW=fix-600-teil-login written to all settings.local.json files.
+E     Hooks read this directly — no session restart required.
+E     Shell (for manual workflow.py calls in terminal):
+E       export OPENSPEC_ACTIVE_WORKFLOW=fix-600-teil-login
+E     Agent spawns:
+E       Agent(prompt="... ## Required\nexport OPENSPEC_ACTIVE_WORKFLOW=fix-600-teil-login\n...")
+E     
+E   assert 'EPIC_WARNUNG=#600 ist ein Epic, bitte ein Kind-Issue verwenden' in ['Started workflow: fix-600-teil-login', '', 'OPENSPEC_ACTIVE_WORKFLOW=fix-600-teil-login written to all settings.loca...ed.', 'Shell (for manual workflow.py calls in terminal):', '  export OPENSPEC_ACTIVE_WORKFLOW=fix-600-teil-login', ...]
+E    +  where ['Started workflow: fix-600-teil-login', '', 'OPENSPEC_ACTIVE_WORKFLOW=fix-600-teil-login written to all settings.loca...ed.', 'Shell (for manual workflow.py calls in terminal):', '  export OPENSPEC_ACTIVE_WORKFLOW=fix-600-teil-login', ...] = <built-in method splitlines of str object at 0x395fa9f0>()
+E    +    where <built-in method splitlines of str object at 0x395fa9f0> = 'Started workflow: fix-600-teil-login\n\nOPENSPEC_ACTIVE_WORKFLOW=fix-600-teil-login written to all settings.local.jso...l-login\nAgent spawns:\n  Agent(prompt="... ## Required\\nexport OPENSPEC_ACTIVE_WORKFLOW=fix-600-teil-login\\n...")\n'.splitlines
+E    +      where 'Started workflow: fix-600-teil-login\n\nOPENSPEC_ACTIVE_WORKFLOW=fix-600-teil-login written to all settings.local.jso...l-login\nAgent spawns:\n  Agent(prompt="... ## Required\\nexport OPENSPEC_ACTIVE_WORKFLOW=fix-600-teil-login\\n...")\n' = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/whimsical-marinating-turtle/...nt spawns:\n  Agent(prompt="... ## Required\\nexport OPENSPEC_ACTIVE_WORKFLOW=fix-600-teil-login\\n...")\n', stderr='').stdout
+_________________________ test_find_warns_on_open_epic _________________________
+tests/test_endstate_teilschritt_600.py:387: in test_find_warns_on_open_epic
+    assert WARN in res.stdout.splitlines(), res.stdout
+E   AssertionError: GEFUNDEN: fix-600-teil-login | Phase=phase5_tdd_red | Spec=Not created | Verdict=None
+E     
+E     NAME=fix-600-teil-login
+E     
+E   assert 'EPIC_WARNUNG=#600 ist ein Epic, bitte ein Kind-Issue verwenden' in ['GEFUNDEN: fix-600-teil-login | Phase=phase5_tdd_red | Spec=Not created | Verdict=None', '', 'NAME=fix-600-teil-login']
+E    +  where ['GEFUNDEN: fix-600-teil-login | Phase=phase5_tdd_red | Spec=Not created | Verdict=None', '', 'NAME=fix-600-teil-login'] = <built-in method splitlines of str object at 0x7c4ad7205570>()
+E    +    where <built-in method splitlines of str object at 0x7c4ad7205570> = 'GEFUNDEN: fix-600-teil-login | Phase=phase5_tdd_red | Spec=Not created | Verdict=None\n\nNAME=fix-600-teil-login\n'.splitlines
+E    +      where 'GEFUNDEN: fix-600-teil-login | Phase=phase5_tdd_red | Spec=Not created | Verdict=None\n\nNAME=fix-600-teil-login\n' = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/whimsical-marinating-turtle/...: fix-600-teil-login | Phase=phase5_tdd_red | Spec=Not created | Verdict=None\n\nNAME=fix-600-teil-login\n', stderr='').stdout
+=========================== short test summary info ============================
+FAILED tests/test_endstate_teilschritt_600.py::test_end_state_partial_line - ...
+FAILED tests/test_endstate_teilschritt_600.py::test_end_state_partial_archived_and_shipped
+FAILED tests/test_endstate_teilschritt_600.py::test_end_state_without_partial_unchanged
+FAILED tests/test_endstate_teilschritt_600.py::test_partial_decision_from_facts
+FAILED tests/test_endstate_teilschritt_600.py::test_issue_facts_parses_gh - A...
+FAILED tests/test_endstate_teilschritt_600.py::test_issue_facts_fail_open[False-]
+FAILED tests/test_endstate_teilschritt_600.py::test_issue_facts_fail_open[True-fail]
+FAILED tests/test_endstate_teilschritt_600.py::test_issue_facts_fail_open[True-garbage]
+FAILED tests/test_endstate_teilschritt_600.py::test_issue_facts_timeout - Att...
+FAILED tests/test_endstate_teilschritt_600.py::test_issue_facts_cache_roundtrip
+FAILED tests/test_endstate_teilschritt_600.py::test_cli_endstate_open_epic_partial[epic]
+FAILED tests/test_endstate_teilschritt_600.py::test_cli_endstate_open_epic_partial[kinder]
+FAILED tests/test_endstate_teilschritt_600.py::test_cli_endstate_shipped_but_open_partial
+FAILED tests/test_endstate_teilschritt_600.py::test_queue_end_args_partial_from_cache
+FAILED tests/test_endstate_teilschritt_600.py::test_end_state_no_net_no_config
+FAILED tests/test_endstate_teilschritt_600.py::test_cli_plan_matches_endstate
+FAILED tests/test_endstate_teilschritt_600.py::test_start_warns_on_open_epic
+FAILED tests/test_endstate_teilschritt_600.py::test_find_warns_on_open_epic
+18 failed, 9 passed in 3.40s
