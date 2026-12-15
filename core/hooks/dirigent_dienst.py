@@ -7,7 +7,8 @@ Daten in `$OPENSPEC_DIRIGENT_DIR` (Standard `~/.openspec/dirigent/`): `auftraege
 `zustand.json`, `dirigent.log`, Sperre `dirigent.lock`. Takt und Heartbeat folgen in #896.
 
 Austauschbare I/O-Stellen (Modulattribute, zur Laufzeit nachgeschlagen): `issue_status`,
-`epic_soll`, `ist_sammeln`, `eigener_rechner`, `repo_ordner`, `seitenleiste_skript`.
+`epic_soll`, `ist_sammeln`, `eigener_rechner`, `repo_ordner`, `seitenleiste_skript`,
+`issue_kommentar` (#917).
 """
 
 import contextlib
@@ -136,6 +137,21 @@ def issue_status(repo: str, n: int) -> dict:
     prs = ns._open_pr_numbers(ns._gh_json(gh, "pulls?state=open&per_page=100", root, deadline))
     return {"status": "closed" if issue.get("state") == "closed" else "open",
             "pr_offen": int(n) in prs, "labels": sorted(ns._labels(issue))}
+
+
+def issue_kommentar(repo: str, n: int, text: str) -> "tuple[bool, str]":
+    """#917: Kommentar ins Issue per `gh issue comment` im Ordner des Repos."""
+    import shutil
+    gh = shutil.which("gh")
+    if not gh:
+        return False, "gh fehlt"
+    res = subprocess.run([gh, "issue", "comment", str(int(n)), "--body-file", "-"],
+                         input=text, cwd=repo_ordner(repo), capture_output=True, text=True,
+                         timeout=30)
+    if res.returncode == 0:
+        return True, "ok"
+    zeile = next((z.strip() for z in (res.stderr or "").splitlines() if z.strip()), "")
+    return False, f"gh Exit {res.returncode}: {zeile[:150]}"
 
 
 def epic_soll(repo: str, epic: int) -> list:
@@ -365,6 +381,19 @@ def _seitenleiste(auftrag: dict, jetzt: float) -> None:
     _log(auftrag, aktion, ergebnis, jetzt)
 
 
+def _ohne_fragesitzungen(ist: dict) -> dict:
+    """#917: offene Fragesitzungen belegen keinen Platz und erhalten keine Aktion."""
+    import dirigent_stoerung
+    try:
+        offen = dirigent_stoerung.offene_panes()
+    except Exception:
+        return ist
+    if not offen:
+        return ist
+    return dict(ist, sitzungen=[s for s in ist.get("sitzungen") or []
+                                if f"{s.get('rechner')}|{s.get('pane')}" not in offen])
+
+
 def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
                   wartend: "dict | None" = None) -> bool:
     """Eine Runde fuer einen Auftrag; False, wenn etwas scheiterte. `wartend` sammelt
@@ -382,6 +411,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
         dirigent_stoerung.behandeln(auftrag, [fehler], jetzt, bereinigen=False)
         wartend["ausfall"] = True
         return False
+    ist = _ohne_fragesitzungen(ist)
     _anstoss_verfall(ist, zustand)
     ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand, gesehen)
     aktionen = dirigent.plan(soll, ist, begrenzt, jetzt, frei=frei)
@@ -393,6 +423,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
     for aktion in aktionen:
         ok, ausgefuehrt = _ausfuehren(auftrag, aktion, repos, zustand, jetzt)
         alles_ok, geaendert = alles_ok and ok, geaendert or ausgefuehrt
+    alles_ok = dirigent_stoerung.aufraeumen(auftrag, aktionen, jetzt, repos) and alles_ok
     alles_ok = dirigent_stoerung.behandeln(auftrag, aktionen, jetzt, repos) and alles_ok
     wartend["liste"] += dirigent_stoerung.wartend(aktionen, repos, auftrag)
     if not wartend["ausfall"]:

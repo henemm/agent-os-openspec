@@ -10,6 +10,7 @@ Ausserdem `wartet.json`: Sitzungen, die auf den PO warten (fuer die Seitenleiste
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -18,6 +19,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 KLARE_ARTEN = ("starten", "schliessen", "melden_wartet", "melden_steht", "melden_rechner",
                "senden", "anstossen")
 FRAGE_RECHNER = "iMac"
+FRAGE_IDLE_S = 30 * 60  # #917: Fragesitzung so lange idle/done -> schliessen
+KOMMENTAR_MAX = 1500
+_ISSUE_RE = re.compile(r"^([A-Za-z0-9_.-]+)#(\d+)$")
 PROTOKOLL_ZEILEN = 5
 ENTSCHEIDUNG = {
     "melden_haenger": "Sitzung anstossen, schliessen und neu starten oder den PO fragen?",
@@ -88,21 +92,32 @@ def _rechner(aktionen: list):
     return FRAGE_RECHNER
 
 
-def _fragen(auftrag: dict, aktion: dict, aktionen: list, repos: dict, jetzt: float) -> bool:
-    """Eine Fragesitzung starten und protokollieren; True bei Erfolg. Wirft nie."""
+def _fragen(auftrag: dict, aktion: dict, aktionen: list, repos: dict,
+            jetzt: float) -> "dict | None":
+    """Eine Fragesitzung starten und protokollieren; bei Erfolg der Ablage-Eintrag
+    (#917: mit `pane`, `workspace`, `rechner`, `issue`, sofern die Pane bekannt ist),
+    sonst None. Wirft nie."""
     import herdr_bridge
     dd = _dd()
     n = aktion.get("issue")
     eintrag = {"art": "fragesitzung", "stoerung": stoerung_schluessel(auftrag, aktion)}
+    info: dict = {}
     try:
         label = f"Frage #{n}" if n is not None else "Frage Dirigent"
+        machine = _rechner(aktionen)
         ok, grund = herdr_bridge.start_session_remote(
             auftrag_text(auftrag, aktion, repos), dd.repo_ordner(auftrag.get("repo")), label,
-            _rechner(aktionen), model="sonnet", track=False)
+            machine, model="sonnet", info=info, track=False)
+        if ok and info.get("pane"):
+            info = {"pane": info["pane"], "workspace": info.get("workspace"),
+                    "rechner": machine or dd.eigener_rechner(),
+                    "issue": "" if n is None else _issue_text(auftrag, aktion, repos)}
+        else:
+            info = {}
     except Exception as exc:
         ok, grund = False, f"Fehler {type(exc).__name__}: {str(exc)[:150]}"
     dd._log(auftrag, eintrag, "ok" if ok else f"fehler: {grund}", jetzt)
-    return bool(ok)
+    return dict(info, seit=jetzt) if ok else None
 
 
 def _ablage() -> dict:
@@ -131,18 +146,126 @@ def behandeln(auftrag: dict, aktionen: list, jetzt: float, repos: "dict | None" 
         praefix = f"{auftrag.get('schluessel')}|"
         unklar = {stoerung_schluessel(auftrag, a): a for a in aktionen if ist_unklar(a)}
         ablage = {k: v for k, v in _ablage().items()
-                  if not bereinigen or not k.startswith(praefix) or k in unklar}
+                  if not bereinigen or not k.startswith(praefix) or k in unklar
+                  or (isinstance(v, dict) and v.get("pane"))}  # #917: noch offen
         alles_ok = True
         for schluessel, aktion in unklar.items():
             if schluessel in ablage:
                 continue
-            if _fragen(auftrag, aktion, aktionen, repos, jetzt):
-                ablage[schluessel] = {"seit": jetzt}
+            neu = _fragen(auftrag, aktion, aktionen, repos, jetzt)
+            if neu is not None:
+                ablage[schluessel] = neu
             else:
                 alles_ok = False
         return _ablage_schreiben(auftrag, ablage, jetzt) and alles_ok
     except Exception:
         return False
+
+
+# --- #917: erledigte Fragesitzungen schliessen ------------------------------
+
+def offene_panes() -> set:
+    """`rechner|pane` aller offenen Fragesitzungen (belegen keinen Umsetzungsplatz)."""
+    return {f"{v.get('rechner')}|{v.get('pane')}" for v in _ablage().values()
+            if isinstance(v, dict) and v.get("pane")}
+
+
+def _machine(eintrag: dict):
+    rechner = eintrag.get("rechner")
+    return None if not rechner or rechner == _dd().eigener_rechner() else rechner
+
+
+def _kommentar(eintrag: dict, grund: str, text: str) -> str:
+    """Issue-Kommentar vor dem Schliessen; Ergebnis fuer das Protokoll. Wirft nie."""
+    m = _ISSUE_RE.match(str(eintrag.get("issue") or ""))
+    if not m:
+        return "kein Issue"
+    if eintrag.get("kommentiert"):
+        return "schon gesendet"
+    rest = str(text or "").replace("```", "'''")[-KOMMENTAR_MAX:]
+    body = (f"Fragesitzung vom Dirigenten geschlossen (Grund: {grund}). Letzte Ausgabe:\n\n"
+            f"```\n{rest}\n```")
+    try:
+        ok, why = _dd().issue_kommentar(m.group(1), int(m.group(2)), body)
+    except Exception as exc:
+        ok, why = False, f"Fehler {type(exc).__name__}: {str(exc)[:150]}"
+    if ok:
+        eintrag["kommentiert"] = True
+        return "ok"
+    return f"fehler: {why}"
+
+
+def _schliessen(auftrag, schluessel, eintrag, grund, text, jetzt) -> bool:
+    """Kommentar, dann Arbeitsbereich schliessen; Protokollzeile. True bei Erfolg."""
+    import herdr_bridge
+    kommentar = _kommentar(eintrag, grund, text)
+    try:
+        ok, why = herdr_bridge.close_pane_workspace(eintrag.get("pane"), _machine(eintrag))
+    except Exception as exc:
+        ok, why = False, f"Fehler {type(exc).__name__}: {str(exc)[:150]}"
+    _dd()._log(auftrag, {"art": "fragesitzung_schliessen", "stoerung": schluessel,
+                         "grund": grund, "kommentar": kommentar},
+               "ok" if ok else f"fehler: {why}", jetzt)
+    return bool(ok)
+
+
+def _pruefen(auftrag, schluessel, eintrag, besteht, jetzt) -> "tuple[bool, bool]":
+    """Eine Fragesitzung pruefen: (Schliessen ok, Pane erledigt)."""
+    import herdr_bridge
+    gelesen = herdr_bridge.pane_lesen(eintrag.get("pane"), _machine(eintrag))
+    if gelesen is None:
+        return True, False
+    status, text = gelesen
+    if status == "weg":
+        _dd()._log(auftrag, {"art": "fragesitzung_schliessen", "stoerung": schluessel,
+                             "grund": "Pane weg"}, "ok", jetzt)
+        return True, True
+    if status in ("working", "blocked"):
+        eintrag.pop("idle_seit", None)
+        return True, False
+    if status not in ("idle", "done"):
+        return True, False
+    eintrag.setdefault("idle_seit", jetzt)
+    if not besteht:
+        grund = "Stoerung behoben"
+    elif jetzt - float(eintrag["idle_seit"]) >= FRAGE_IDLE_S:
+        grund = "30 min idle"
+    else:
+        return True, False
+    ok = _schliessen(auftrag, schluessel, eintrag, grund, text, jetzt)
+    return ok, ok
+
+
+def aufraeumen(auftrag: dict, aktionen: list, jetzt: float,
+               repos: "dict | None" = None) -> bool:
+    """Offene Fragesitzungen dieses Auftrags pruefen und erledigte schliessen (#917).
+    False nur, wenn ein Schliessen scheiterte; sonst (auch bei Fehlern) True."""
+    try:
+        praefix = f"{auftrag.get('schluessel')}|"
+        unklar = {stoerung_schluessel(auftrag, a) for a in aktionen if ist_unklar(a)}
+        ablage, alles_ok, geaendert = _ablage(), True, False
+        for schluessel, eintrag in list(ablage.items()):
+            if not (schluessel.startswith(praefix) and isinstance(eintrag, dict)
+                    and eintrag.get("pane")):
+                continue
+            vorher = dict(eintrag)
+            ok, erledigt = _pruefen(auftrag, schluessel, eintrag, schluessel in unklar, jetzt)
+            alles_ok = alles_ok and ok
+            if erledigt:
+                if schluessel in unklar:
+                    for feld in ("pane", "workspace", "idle_seit"):
+                        eintrag.pop(feld, None)
+                    eintrag["geschlossen"] = jetzt
+                else:
+                    del ablage[schluessel]
+            geaendert = geaendert or erledigt or eintrag != vorher
+        if geaendert:
+            _ablage_schreiben(auftrag, ablage, jetzt)
+        return alles_ok
+    except Exception as exc:
+        _dd()._log(auftrag, {"art": "fragesitzung_schliessen"},
+                   f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+        return True
 
 
 def wartend(aktionen: list, repos: dict, auftrag: dict) -> list:

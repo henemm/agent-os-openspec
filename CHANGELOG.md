@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.53] - 2026-12-15
+
+### Added — Dirigent-Dienst schließt erledigte Fragesitzungen selbst (#917)
+
+- `dirigent_stoerung._fragen` merkt sich Pane, Arbeitsbereich, Rechner und Issue der Fragesitzung in `stoerungen.json`. Neu `dirigent_stoerung.aufraeumen` je Lauf: Status per `herdr_bridge.pane_lesen` (neu: `agent list` + letzte 40 Zeilen aus `pane read`; Pane weg → `weg`, Fehler → `None`). `idle`/`done` seit 30 Minuten oder Störung behoben → zuerst Kommentar ins Issue (`gh issue comment`, letzte Ausgabe auf 1500 Zeichen gekürzt), dann `close_pane_workspace`; `working`/`blocked` nie. Der Eintrag bleibt mit `geschlossen` stehen, solange die Störung vorkommt (keine zweite Fragesitzung). Gescheitertes Schließen: Protokoll `fragesitzung_schliessen`, Exit 1, erneuter Versuch; ein gescheiterter Kommentar verhindert das Schließen nicht.
+- Offene Fragesitzungen fallen vor `plan()` aus den Ist-Sitzungen: kein belegter Platz, kein `anstossen`/`melden_*`.
+
 ## [4.48.52] - 2026-12-15
 
 ### Fixed — Dirigent-Dienst startet Sitzungen auch auf dem Server (#918)
