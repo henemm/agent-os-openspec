@@ -6252,6 +6252,19 @@ def _endstate_reconcile(path: Path, data: dict, name: str, is_active: bool) -> "
         return path, data
 
 
+def end_state_kwargs(data) -> dict:
+    """Gemeinsame `end_state`-Argumente (#948): deploy, autonomous, Queue.
+
+    Ohne Netz (kein Vorschlags-Refresh), ohne `archived`. Wirft nie; bei
+    Fehlern `{}`.
+    """
+    try:
+        return {"deploy": deploy_mode(), "autonomous": deploy_autonomous(),
+                **queue_end_args(data)}
+    except Exception:
+        return {}
+
+
 def cmd_endstate(args: list[str]) -> None:
     """`endstate [#N|name]` (#550): Endzustand fuer Chat-Fusszeile, wie im Plan.
 
@@ -6265,9 +6278,11 @@ def cmd_endstate(args: list[str]) -> None:
     path, data = _endstate_reconcile(path, data, name, is_active=not args)
     data = dict(data)
     data.setdefault("name", name)
-    kw = {"archived": path.parent == _archive_dir(), "deploy": deploy_mode(),
-          "autonomous": deploy_autonomous()}
-    queue = queue_end_args(data)
+    base = end_state_kwargs(data)
+    kw = {"archived": path.parent == _archive_dir(),
+          "deploy": base.get("deploy", "off"),
+          "autonomous": base.get("autonomous", False)}
+    queue = {k: v for k, v in base.items() if k not in ("deploy", "autonomous")}
     plain = {**queue, "suggest": None}
     if queue.get("queue_next") is None and end_state(data, **kw, **plain)["kind"] == "done":
         if _refresh_suggestion(data, queue):

@@ -24,7 +24,8 @@ setup_path()
 
 from hook_utils import adopt_payload_cwd, block, find_project_root, framework_disabled, resolve_active_workflow  # noqa: E402
 from hook_utils import atomic_write_json, read_state_json, UnsafeStateError  # noqa: E402
-from workflow import PHASE_NAMES, end_state, expected_footer_command  # noqa: E402
+from workflow import (  # noqa: E402
+    PHASE_NAMES, end_state, end_state_kwargs, expected_footer_command)
 
 # Marker-Zeile: „❗ Du: ..." bzw. „‼️ Du: ..." (Variation Selector optional).
 DU_LINE_RE = re.compile(r"^\s*(?:❗|‼)️?\s*Du\s*:")
@@ -217,7 +218,7 @@ def _done_line_hint(name: str) -> "str | None":
     try:
         if data.get("current_phase") == "phase8_complete":
             return None
-        line = end_state(data)["line"]
+        line = end_state(data, **end_state_kwargs(data))["line"]
     except Exception:
         return None
     return line if isinstance(line, str) and line else None
