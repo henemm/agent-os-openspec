@@ -1,0 +1,54 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/whimsical-juggling-seal
+plugins: xdist-3.8.0
+collected 42 items
+
+tests/test_footer_gate_948.py ....................                       [ 47%]
+tests/test_footer_gate_234.py ......................                     [100%]
+
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_footer_gate_948.py::test_done_line_before_phase8_blocks_with_endstate_line[phase3_spec]
+PASSED tests/test_footer_gate_948.py::test_done_line_before_phase8_blocks_with_endstate_line[phase6_implement]
+PASSED tests/test_footer_gate_948.py::test_done_line_before_phase8_blocks_with_endstate_line[phase7_validate]
+PASSED tests/test_footer_gate_948.py::test_correct_du_line_plus_done_line_still_blocks
+PASSED tests/test_footer_gate_948.py::test_done_line_with_variation_selector_blocks
+PASSED tests/test_footer_gate_948.py::test_done_line_in_phase8_exits_zero
+PASSED tests/test_footer_gate_948.py::test_done_line_archived_workflow_exits_zero
+PASSED tests/test_footer_gate_948.py::test_done_line_without_workflow_exits_zero
+PASSED tests/test_footer_gate_948.py::test_second_run_same_turn_exits_zero
+PASSED tests/test_footer_gate_948.py::test_second_run_without_prompt_id_exits_zero
+PASSED tests/test_footer_gate_948.py::test_done_line_corrupt_state_exits_zero
+PASSED tests/test_footer_gate_948.py::test_done_line_missing_workflow_file_exits_zero
+PASSED tests/test_footer_gate_948.py::test_malformed_payload_exits_zero
+PASSED tests/test_footer_gate_948.py::test_du_line_message_unchanged
+PASSED tests/test_footer_gate_948.py::test_handoff_instruction_names_endstate_line[00-intake]
+PASSED tests/test_footer_gate_948.py::test_handoff_instruction_names_endstate_line[10-context]
+PASSED tests/test_footer_gate_948.py::test_handoff_instruction_names_endstate_line[20-analyse]
+PASSED tests/test_footer_gate_948.py::test_handoff_instruction_names_endstate_line[30-write-spec]
+PASSED tests/test_footer_gate_948.py::test_handoff_instruction_names_endstate_line[40-tdd-red]
+PASSED tests/test_footer_gate_948.py::test_handoff_instruction_names_endstate_line[50-implement]
+PASSED tests/test_footer_gate_234.py::test_mismatch_blocks_with_both_commands_in_stderr
+PASSED tests/test_footer_gate_234.py::test_matching_footer_exits_zero
+PASSED tests/test_footer_gate_234.py::test_no_active_workflow_exits_zero
+PASSED tests/test_footer_gate_234.py::test_phase8_complete_exits_zero
+PASSED tests/test_footer_gate_234.py::test_corrupt_workflow_state_exits_zero
+PASSED tests/test_footer_gate_234.py::test_framework_disabled_exits_zero
+PASSED tests/test_footer_gate_234.py::test_no_du_line_exits_zero
+PASSED tests/test_footer_gate_234.py::test_non_slash_next_step_exits_zero
+PASSED tests/test_footer_gate_234.py::test_second_run_same_turn_exits_zero
+PASSED tests/test_footer_gate_234.py::test_expected_footer_command_matches_next_step_plus_issue
+PASSED tests/test_footer_gate_234.py::test_malformed_stdin_payload_exits_zero
+PASSED tests/test_footer_gate_234.py::test_loop_guard_works_without_prompt_id
+PASSED tests/test_footer_gate_234.py::test_path_before_command_does_not_block
+PASSED tests/test_footer_gate_234.py::test_url_in_du_line_does_not_block
+PASSED tests/test_footer_gate_234.py::test_mismatch_with_path_before_command_still_blocks
+PASSED tests/test_footer_gate_234.py::test_loop_guard_bounds_blocks_without_prompt_id
+PASSED tests/test_footer_gate_234.py::test_loop_guard_window_expires
+PASSED tests/test_footer_gate_234.py::test_correct_command_after_other_command_does_not_block
+PASSED tests/test_footer_gate_234.py::test_markdown_link_to_other_command_does_not_block
+PASSED tests/test_footer_gate_234.py::test_absolute_path_before_command_does_not_block
+PASSED tests/test_footer_gate_234.py::test_future_block_timestamp_does_not_disable_gate
+PASSED tests/test_footer_gate_234.py::test_only_wrong_command_still_blocks
+============================== 42 passed in 1.55s ==============================

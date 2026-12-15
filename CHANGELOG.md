@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.68] - 2026-12-15
+
+### Fixed — Fußzeile „✅ Erledigt“ vor Phase 8 wird beanstandet (#948)
+
+- `footer_gate.py` blockiert „✅ Erledigt …“, solange ein aktiver Workflow vor `phase8_complete` steht, und nennt die Zeile aus `workflow.py endstate`; die Prüfung läuft auch nach einer korrekten ❗Du-Zeile.
+- Die `handoff`-Anweisung der Phasen-Befehle (00-intake bis 50-implement) sagt ausdrücklich „nie ✅“.
+- Versehentlich eingecheckte `__pycache__`-Dateien entfernt, `__pycache__/` in `.gitignore`.
+
 ## [4.48.67] - 2026-12-15
 
 ### Fixed — Dirigent: Rechnerliste im Cron, gestartete Sitzungen werden mitgeprüft (#943)

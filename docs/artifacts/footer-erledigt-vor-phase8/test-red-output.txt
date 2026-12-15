@@ -1,0 +1,75 @@
+FFF...FF....FFFFFF                                                       [100%]
+=================================== FAILURES ===================================
+_____ test_done_line_before_phase8_blocks_with_endstate_line[phase3_spec] ______
+tests/test_footer_gate_948.py:110: in test_done_line_before_phase8_blocks_with_endstate_line
+    assert result.returncode == 2, (
+E   AssertionError: AC-1: ✅ Erledigt in phase3_spec muss blocken (Exit 2), war 0. stderr=''
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/whimsical-juggling-seal/core/hooks/footer_gate.py'], returncode=0, stdout='', stderr='').returncode
+___ test_done_line_before_phase8_blocks_with_endstate_line[phase6_implement] ___
+tests/test_footer_gate_948.py:110: in test_done_line_before_phase8_blocks_with_endstate_line
+    assert result.returncode == 2, (
+E   AssertionError: AC-1: ✅ Erledigt in phase6_implement muss blocken (Exit 2), war 0. stderr=''
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/whimsical-juggling-seal/core/hooks/footer_gate.py'], returncode=0, stdout='', stderr='').returncode
+___ test_done_line_before_phase8_blocks_with_endstate_line[phase7_validate] ____
+tests/test_footer_gate_948.py:110: in test_done_line_before_phase8_blocks_with_endstate_line
+    assert result.returncode == 2, (
+E   AssertionError: AC-1: ✅ Erledigt in phase7_validate muss blocken (Exit 2), war 0. stderr=''
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/whimsical-juggling-seal/core/hooks/footer_gate.py'], returncode=0, stdout='', stderr='').returncode
+_____________________ test_second_run_same_turn_exits_zero _____________________
+tests/test_footer_gate_948.py:151: in test_second_run_same_turn_exits_zero
+    assert first.returncode == 2, (
+E   AssertionError: AC-3: erster Lauf muss blocken, war 0. stderr=''
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/whimsical-juggling-seal/core/hooks/footer_gate.py'], returncode=0, stdout='', stderr='').returncode
+_________________ test_second_run_without_prompt_id_exits_zero _________________
+tests/test_footer_gate_948.py:166: in test_second_run_without_prompt_id_exits_zero
+    assert first.returncode == 2, (
+E   AssertionError: AC-3: erster Lauf muss blocken, war 0. stderr=''
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/whimsical-juggling-seal/core/hooks/footer_gate.py'], returncode=0, stdout='', stderr='').returncode
+___________ test_handoff_instruction_names_endstate_line[00-intake] ____________
+tests/test_footer_gate_948.py:229: in test_handoff_instruction_names_endstate_line
+    assert not missing, (
+E   AssertionError: AC-5: 00-intake.md: Handoff-Zeile ohne Satz 'Zeile aus `workflow.py endstate`, nie ✅ Erledigt': '**Phasenende:** ohne `STARTED=yes`, nicht bei Direkt: `python3 .claude/hooks/workflow.py chain 30-write-spec` (Fast Track) bzw. `python3 .claude/hooks/workflow.'
+E   assert not ['**Phasenende:** ohne `STARTED=yes`, nicht bei Direkt: `python3 .claude/hooks/workflow.py chain 30-write-spec` (Fast ...selbst aufrufen; `wait`: PO abwarten; `stop`: Übergabe und ❗ Du: `/<Folgeskill> #<N>`; `handoff`: ⏳-Zeile (nur dann).']
+___________ test_handoff_instruction_names_endstate_line[10-context] ___________
+tests/test_footer_gate_948.py:229: in test_handoff_instruction_names_endstate_line
+    assert not missing, (
+E   AssertionError: AC-5: 10-context.md: Handoff-Zeile ohne Satz 'Zeile aus `workflow.py endstate`, nie ✅ Erledigt': '**Phasenende:** `python3 .claude/hooks/workflow.py chain 20-analyse` → erste Zeile von `workflow.py chain`: `CHAIN=call` (`AUTONOMY=auto`): Rufe den Skill `20-a'
+E   assert not ['**Phasenende:** `python3 .claude/hooks/workflow.py chain 20-analyse` → erste Zeile von `workflow.py chain`: `CHAIN=c...f den PO warten; `stop`: Turn mit Übergabe und ❗ Du: `/20-analyse #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.']
+___________ test_handoff_instruction_names_endstate_line[20-analyse] ___________
+tests/test_footer_gate_948.py:229: in test_handoff_instruction_names_endstate_line
+    assert not missing, (
+E   AssertionError: AC-5: 20-analyse.md: Handoff-Zeile ohne Satz 'Zeile aus `workflow.py endstate`, nie ✅ Erledigt': '**Phasenende:** `python3 .claude/hooks/workflow.py chain 30-write-spec` → erste Zeile von `workflow.py chain`: `CHAIN=call`: Rufe den Skill `30-write-spec` jetz'
+E   assert not ['**Phasenende:** `python3 .claude/hooks/workflow.py chain 30-write-spec` → erste Zeile von `workflow.py chain`: `CHAI... PO abwarten; `stop`: Turn mit Übergabe und ❗ Du: `/30-write-spec #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.']
+_________ test_handoff_instruction_names_endstate_line[30-write-spec] __________
+tests/test_footer_gate_948.py:229: in test_handoff_instruction_names_endstate_line
+    assert not missing, (
+E   AssertionError: AC-5: 30-write-spec.md: Handoff-Zeile ohne Satz 'Zeile aus `workflow.py endstate`, nie ✅ Erledigt': '**Phasenende:** `python3 .claude/hooks/workflow.py chain 40-tdd-red` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `40-tdd-red'
+E   assert not ['**Phasenende:** `python3 .claude/hooks/workflow.py chain 40-tdd-red` → erste Zeile von `workflow.py chain`: `CHAIN=c...e Entscheidung); `stop`: Turn mit Übergabe und ❗ Du: `/40-tdd-red #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.']
+___________ test_handoff_instruction_names_endstate_line[40-tdd-red] ___________
+tests/test_footer_gate_948.py:229: in test_handoff_instruction_names_endstate_line
+    assert not missing, (
+E   AssertionError: AC-5: 40-tdd-red.md: Handoff-Zeile ohne Satz 'Zeile aus `workflow.py endstate`, nie ✅ Erledigt': '**Phasenende:** `python3 .claude/hooks/workflow.py chain 50-implement` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `50-imple'
+E   assert not ['**Phasenende:** `python3 .claude/hooks/workflow.py chain 50-implement` → erste Zeile von `workflow.py chain`: `CHAIN...-Modus, #472); `stop`: Turn mit Übergabe und ❗ Du: `/50-implement #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.']
+__________ test_handoff_instruction_names_endstate_line[50-implement] __________
+tests/test_footer_gate_948.py:229: in test_handoff_instruction_names_endstate_line
+    assert not missing, (
+E   AssertionError: AC-5: 50-implement.md: Handoff-Zeile ohne Satz 'Zeile aus `workflow.py endstate`, nie ✅ Erledigt': '**Phasenende:** `python3 .claude/hooks/workflow.py chain 60-validate` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `60-valida'
+E   assert not ['**Phasenende:** `python3 .claude/hooks/workflow.py chain 60-validate` → erste Zeile von `workflow.py chain`: `CHAIN=...FIED und `go`); `stop`: Turn mit Übergabe und ❗ Du: `/60-validate #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.']
+=========================== short test summary info ============================
+FAILED tests/test_footer_gate_948.py::test_done_line_before_phase8_blocks_with_endstate_line[phase3_spec]
+FAILED tests/test_footer_gate_948.py::test_done_line_before_phase8_blocks_with_endstate_line[phase6_implement]
+FAILED tests/test_footer_gate_948.py::test_done_line_before_phase8_blocks_with_endstate_line[phase7_validate]
+FAILED tests/test_footer_gate_948.py::test_second_run_same_turn_exits_zero - ...
+FAILED tests/test_footer_gate_948.py::test_second_run_without_prompt_id_exits_zero
+FAILED tests/test_footer_gate_948.py::test_handoff_instruction_names_endstate_line[00-intake]
+FAILED tests/test_footer_gate_948.py::test_handoff_instruction_names_endstate_line[10-context]
+FAILED tests/test_footer_gate_948.py::test_handoff_instruction_names_endstate_line[20-analyse]
+FAILED tests/test_footer_gate_948.py::test_handoff_instruction_names_endstate_line[30-write-spec]
+FAILED tests/test_footer_gate_948.py::test_handoff_instruction_names_endstate_line[40-tdd-red]
+FAILED tests/test_footer_gate_948.py::test_handoff_instruction_names_endstate_line[50-implement]
+11 failed, 7 passed in 0.56s

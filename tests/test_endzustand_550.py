@@ -370,11 +370,11 @@ def test_early_phase_you_line_has_command_and_why(monkeypatch):
 
 # --- AC-11 ------------------------------------------------------------------
 
-def _footer_project(tmp_path: Path) -> Path:
+def _footer_project(tmp_path: Path, phase: str = "phase6_implement") -> Path:
     (tmp_path / ".git").mkdir(parents=True, exist_ok=True)
     wf_dir = tmp_path / ".claude" / "workflows"
     wf_dir.mkdir(parents=True, exist_ok=True)
-    (wf_dir / f"{WF}.json").write_text(json.dumps(_data(phase="phase6_implement")))
+    (wf_dir / f"{WF}.json").write_text(json.dumps(_data(phase=phase)))
     (tmp_path / ".claude" / "active_workflow").write_text(WF)
     return tmp_path
 
@@ -398,7 +398,9 @@ def test_footer_gate_accepts_done_and_waiting(tmp_path):
         f"⏳ Läuft noch: CI von PR 12{WAIT_TAIL}",
     ]
     for i, line in enumerate(lines):
-        proj = _footer_project(tmp_path / f"case{i}")
+        # #948: ✅ Erledigt gilt erst ab phase8_complete
+        proj = _footer_project(tmp_path / f"case{i}",
+                               phase="phase8_complete" if i == 0 else "phase6_implement")
         msg = f"Arbeit beendet.\n\n{line}\n⚙ /60-validate · agent-os-openspec 9.9.9"
         res = _run_footer_gate(proj, msg, f"00000000-0000-0000-0000-00000000055{i}")
         assert res.returncode == 0, (line, res.stderr)
