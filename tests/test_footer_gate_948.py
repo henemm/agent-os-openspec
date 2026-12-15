@@ -118,6 +118,24 @@ def test_done_line_before_phase8_blocks_with_endstate_line(tmp_path, phase):
     )
 
 
+def test_correct_du_line_plus_done_line_still_blocks(tmp_path):
+    """AC-1 (F001): korrekte ❗ Du-Zeile verhindert die ✅-Pruefung nicht."""
+    project = _project(tmp_path, phase="phase6_implement")
+    message = ("Phase abgeschlossen.\n\n❗ Du: `/50-implement #1` — weiter\n"
+               f"{DONE_LINE}\n")
+    result = _run_hook(project, message)
+    assert result.returncode == 2, f"stderr={result.stderr!r}"
+    expected = workflow.end_state(_wf_data("phase6_implement"))["line"]
+    assert expected in result.stderr
+
+
+def test_done_line_with_variation_selector_blocks(tmp_path):
+    """AC-1 (F002): „✅\ufe0f Erledigt" (mit Variation Selector) blockt ebenso."""
+    project = _project(tmp_path, phase="phase6_implement")
+    result = _run_hook(project, _message(DONE_LINE.replace("✅", "✅\ufe0f", 1)))
+    assert result.returncode == 2, f"stderr={result.stderr!r}"
+
+
 # --- AC-2: Phase 8, archiviert, kein Workflow -> still ----------------------
 
 def test_done_line_in_phase8_exits_zero(tmp_path):

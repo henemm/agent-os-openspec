@@ -2,9 +2,9 @@
 platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
 rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/whimsical-juggling-seal
 plugins: xdist-3.8.0
-collected 40 items
+collected 42 items
 
-tests/test_footer_gate_948.py ..................                         [ 45%]
+tests/test_footer_gate_948.py ....................                       [ 47%]
 tests/test_footer_gate_234.py ......................                     [100%]
 
 ==================================== PASSES ====================================
@@ -12,6 +12,8 @@ tests/test_footer_gate_234.py ......................                     [100%]
 PASSED tests/test_footer_gate_948.py::test_done_line_before_phase8_blocks_with_endstate_line[phase3_spec]
 PASSED tests/test_footer_gate_948.py::test_done_line_before_phase8_blocks_with_endstate_line[phase6_implement]
 PASSED tests/test_footer_gate_948.py::test_done_line_before_phase8_blocks_with_endstate_line[phase7_validate]
+PASSED tests/test_footer_gate_948.py::test_correct_du_line_plus_done_line_still_blocks
+PASSED tests/test_footer_gate_948.py::test_done_line_with_variation_selector_blocks
 PASSED tests/test_footer_gate_948.py::test_done_line_in_phase8_exits_zero
 PASSED tests/test_footer_gate_948.py::test_done_line_archived_workflow_exits_zero
 PASSED tests/test_footer_gate_948.py::test_done_line_without_workflow_exits_zero
@@ -49,4 +51,4 @@ PASSED tests/test_footer_gate_234.py::test_markdown_link_to_other_command_does_n
 PASSED tests/test_footer_gate_234.py::test_absolute_path_before_command_does_not_block
 PASSED tests/test_footer_gate_234.py::test_future_block_timestamp_does_not_disable_gate
 PASSED tests/test_footer_gate_234.py::test_only_wrong_command_still_blocks
-============================== 40 passed in 1.43s ==============================
+============================== 42 passed in 1.55s ==============================

@@ -30,7 +30,7 @@ from workflow import PHASE_NAMES, end_state, expected_footer_command  # noqa: E4
 DU_LINE_RE = re.compile(r"^\s*(?:❗|‼)️?\s*Du\s*:")
 
 # Abschluss-Zeile „✅ Erledigt …" — vor Phase 8 falsch (#948).
-DONE_LINE_RE = re.compile(r"^\s*✅\s*Erledigt", re.MULTILINE)
+DONE_LINE_RE = re.compile(r"^\s*✅\ufe0f?\s*Erledigt", re.MULTILINE)
 
 # Slash-Befehl. Zwei Feinheiten, beide belegt:
 # 1. Die Befehle dieses Frameworks beginnen mit Ziffern (/40-tdd-red,
@@ -253,12 +253,13 @@ def _active_name() -> "str | None":
 
 
 def _check_du_line(payload: dict, message: str, actuals: list) -> None:
+    """Blockt bei falscher ❗Du-Zeile; sonst Rueckkehr (✅-Pruefung folgt, #948)."""
     name = _active_name()
     if not name:
-        sys.exit(0)
+        return
     expected, phase = _expected_command(name)
     if not expected or expected in actuals:
-        sys.exit(0)
+        return
     if _already_blocked(payload, message):
         sys.exit(0)
     # Genannt wird der ERSTE Treffer — die Meldung bleibt damit wortgleich zum
