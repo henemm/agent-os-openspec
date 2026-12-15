@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.73] - 2026-12-16
+
+### Fixed — Dirigent-Stand: wartende Teile eines Epics stehen beim Vorhaben (#958)
+
+- `stand.json` wird erst nach Abnahme-, Epic- und Abschluss-Schritt geschrieben; `wartet_auf_po` jedes Auftrags enthält alle seine wartenden Teile (Sitzung, `abnahme_po`, Epic-Fälle), einmal je Issue, das Epic selbst beim Epic-Auftrag. Fremde Issues stehen in keinem Auftrag.
+- `wartet.json` wird je Lauf nur noch einmal am Ende geschrieben (nach Soll/Ist-Ausfall bleibt der letzte Stand).
+
 ## [4.48.72] - 2026-12-15
 
 ### Fixed — Abnahme: formale Lücken zählen nicht als gescheitertes Ziel (#944)
