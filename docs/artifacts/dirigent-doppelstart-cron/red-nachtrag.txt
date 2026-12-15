@@ -1,0 +1,40 @@
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b138290>
+
+    def test_n_ac3_kette_gh_fehler_startet(monkeypatch):
+        import shutil
+        import dirigent_dienst as dd
+        import dirigent
+        monkeypatch.setattr(shutil, "which", lambda name: "gh")
+        monkeypatch.setattr(dd, "repo_ordner", lambda repo: "/nicht/da")
+        monkeypatch.setattr(dd, "issue_status", lambda repo, n: {
+            "status": "open", "pr_offen": False, "labels": [], "grund": None,
+            "text": "wartet auf owner-x/anderes-repo#9"})
+        aufrufe = []
+    
+        def run(argv, **kw):
+            aufrufe.append(argv)
+            return subprocess.CompletedProcess(argv, 1, "", "HTTP 500")
+        monkeypatch.setattr(subprocess, "run", run)
+        soll = dd._soll_von({"art": "kette", "repo": REPO, "glieder": [{"repo": REPO, "n": 20}]})
+>       assert aufrufe  # Vorgaenger wurde abgefragt
+        ^^^^^^^^^^^^^^
+E       assert []
+
+tests/test_dirigent_doppelstart_938.py:429: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac1_parse_agents_ersatz_aus_label
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac1_label_nur_am_anfang_und_nachrangig
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac1_label_ersatz_blockiert_start_im_plan
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac2_herdr_agents_ordnet_label_zu
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac2_workspace_list_exit_ungleich_null
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac2_workspace_list_unlesbar
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac2_workspace_list_falsche_form
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac2_workspace_list_timeout
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac2_rechner_bleibt_erreichbar
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac3_issue_status_liefert_text
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac3_kette_vorgaenger_offen_startet_nicht
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac3_kette_blocked_by_offen
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac3_kette_vorgaenger_geschlossen_startet
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac3_kette_gh_fehler_startet
+14 failed, 16 passed in 0.24s

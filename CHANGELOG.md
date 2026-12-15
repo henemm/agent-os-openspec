@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.71] - 2026-12-15
+
+### Fixed — Dirigent: Label des Bereichs und Vorgänger-Vermerk in Ketten (#938, Nachtrag)
+
+- `lage_uebersicht._herdr_agents` fragt je Rechner zusätzlich `workspace list` und ordnet das Label über `workspace_id` zu; die Ersatz-Nummer (`issue_ersatz`) nimmt Pfad, dann Titel, dann Label (`#<N>` am Anfang). Fehler oder Unlesbares bei `workspace list` blockieren nicht (Sitzungen ohne Label-Ersatz, Rechner bleibt erreichbar).
+- `dirigent_dienst.issue_status` liefert den Issue-Text (`text`); `_soll_von` setzt bei Ketten `vorgaenger_extern_offen`, wenn `wartet auf <Ref>` / `blocked by <Ref>` auf ein offenes Issue zeigt. Geschlossen oder gh-Fehler: das Glied startet.
+
 ## [4.48.70] - 2026-12-15
 
 ### Fixed — Fußzeile ohne PR: ungesicherte Arbeit nie als erledigt, Altfälle räumen sich auf (#947)

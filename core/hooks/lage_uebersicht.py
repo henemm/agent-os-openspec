@@ -168,18 +168,23 @@ def _phase_of(tokens: dict) -> str:
                                 str(tokens.get("step") or "")) if p).strip()
 
 
-def _ersatz_nummer(a: dict) -> "int | None":
+def _ersatz_nummer(a: dict, label: str = "") -> "int | None":
     """#938: Nummer ohne Token aus dem Pfad (`.../issue-<N>`), ersatzweise `#<N>` am
-    Titelanfang; nur fuer den Dirigenten (Besetzt-Erkennung), nicht fuer die Anzeige."""
+    Titelanfang, dann am Anfang des Bereichs-Labels; nur fuer den Dirigenten
+    (Besetzt-Erkennung), nicht fuer die Anzeige."""
     m = _PFAD_ISSUE_RE.search(str(a.get("cwd") or "").rstrip("/"))
     if not m:
         m = _WF_ISSUE_RE.match(str(a.get("title") or ""))
+    if not m:
+        m = _WF_ISSUE_RE.match(str(label or ""))
     n = int(m.group(1)) if m else 0
     return n if n > 0 else None
 
 
-def parse_agents(text: str, machine: str) -> list:
-    """`agent list`-Antwort -> Sitzungs-Dicts (mit `repo`); ValueError bei Unlesbarem."""
+def parse_agents(text: str, machine: str, labels: "dict | None" = None) -> list:
+    """`agent list`-Antwort -> Sitzungs-Dicts (mit `repo`); ValueError bei Unlesbarem.
+    #938: `labels` = workspace_id -> Label des Bereichs (Ersatz-Nummer nach Pfad/Titel)."""
+    labels = labels if isinstance(labels, dict) else {}
     try:
         agents = json.loads(text)["result"]["agents"]
         if not isinstance(agents, list):
@@ -201,7 +206,8 @@ def parse_agents(text: str, machine: str) -> list:
                     # #913: naechster Schritt und Wartegrund fuer den Dirigenten
                     "next": str(tokens.get("next") or ""),
                     "wartet": str(tokens.get("wartet") or ""),
-                    "issue_ersatz": _ersatz_nummer(a)})
+                    "workspace_id": a.get("workspace_id"),
+                    "issue_ersatz": _ersatz_nummer(a, labels.get(a.get("workspace_id")))})
     return out
 
 
@@ -211,7 +217,23 @@ def _herdr_agents(binary: str, machine: "str | None") -> list:
                          timeout=HERDR_TIMEOUT_S, close_fds=True)
     if res.returncode != 0:
         raise RuntimeError(f"Exit {res.returncode}")
-    return parse_agents(res.stdout, machine or LOCAL_MACHINE)
+    return parse_agents(res.stdout, machine or LOCAL_MACHINE,
+                        labels=_workspace_labels(binary, machine))
+
+
+def _workspace_labels(binary: str, machine: "str | None") -> dict:
+    """#938: workspace_id -> Label per `workspace list`; {} bei jedem Fehler."""
+    argv = [binary] + (["--machine", machine] if machine else []) + ["workspace", "list"]
+    try:
+        res = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                             timeout=HERDR_TIMEOUT_S, close_fds=True)
+        if res.returncode != 0:
+            return {}
+        spaces = json.loads(res.stdout)["result"]["workspaces"]
+        return {w["workspace_id"]: str(w.get("label") or "") for w in spaces
+                if isinstance(w, dict) and w.get("workspace_id")}
+    except Exception:
+        return {}
 
 
 def _machines() -> list:

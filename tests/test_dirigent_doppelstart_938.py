@@ -221,3 +221,210 @@ def test_ac4_vorgaenger_im_epic_wie_bisher(tmp_path, monkeypatch):
     gh = _Gh(monkeypatch, "wartet auf #21", {}, epic_kinder=[(21, "open")])
     assert _plan_soll(tmp_path) == [21]
     assert not gh.aufrufe  # im Epic: kein gh-Aufruf noetig
+
+
+# === Nachtrag (Spec docs/specs/fast/dirigent-doppelstart-938-nachtrag.md) ============
+# Vertraege:
+# - `lage_uebersicht.parse_agents(text, machine, labels=None)`: `labels` = workspace_id -> Label;
+#   jede Sitzung traegt `workspace_id`; `issue_ersatz` = Pfad, dann Titel, dann Label (`#<N>`).
+# - `_herdr_agents` fragt zusaetzlich `workspace list`; Fehler dort blockieren nicht.
+# - `dirigent_dienst.issue_status` liefert `text` (Issue-Body); `_soll_von` (Kette) setzt
+#   `vorgaenger_extern_offen`, wenn `wartet auf <Ref>` auf ein offenes Issue zeigt.
+
+def _ws(agent, workspace_id):
+    agent["workspace_id"] = workspace_id
+    return agent
+
+
+def _workspaces(*paare):
+    return json.dumps({"result": {"workspaces": [{"workspace_id": w, "label": l}
+                                                 for w, l in paare]}})
+
+
+# --- Nachtrag AC-1: Label des Bereichs ------------------------------------------------
+
+def test_n_ac1_parse_agents_ersatz_aus_label():
+    import lage_uebersicht as lu
+    text = json.dumps({"result": {"agents": [_ws(_agent(f"~/{REPO}"), "w6")]}})
+    (s,) = lu.parse_agents(text, "iMac", labels={"w6": "#938 Doppelstart"})
+    assert s["issue_ersatz"] == 938
+    assert s["workspace_id"] == "w6"
+    assert not s["issue"]  # Anzeige unveraendert
+
+
+def test_n_ac1_label_nur_am_anfang_und_nachrangig():
+    import lage_uebersicht as lu
+    text = json.dumps({"result": {"agents": [
+        _ws(_agent(f"~/{REPO}"), "w1"),
+        _ws(_agent(f"~/{REPO}/.claude/worktrees/issue-926", pane="p2"), "w2"),
+        _ws(_agent(f"~/{REPO}", title="#55 Titel", pane="p3"), "w2"),
+        _ws(_agent(f"~/{REPO}", pane="p4"), "w3")]}})
+    a, b, c, d = lu.parse_agents(text, "iMac", labels={"w1": "Etwas #938", "w2": "#938 X",
+                                                       "w3": "#940 Y"})
+    assert a["issue_ersatz"] is None  # `#N` nicht am Anfang
+    assert b["issue_ersatz"] == 926   # Pfad vor Label
+    assert c["issue_ersatz"] == 55    # Titel vor Label
+    assert d["issue_ersatz"] == 940
+
+
+def test_n_ac1_label_ersatz_blockiert_start_im_plan(tmp_path, monkeypatch):
+    import dirigent
+    import lage_uebersicht as lu
+    _herdr(monkeypatch, [])
+    text = json.dumps({"result": {"agents": [_ws(_agent(f"~/{REPO}"), "w6")]}})
+    monkeypatch.setattr(lu, "_herdr_agents", lambda binary, machine: lu.parse_agents(
+        text, machine or lu.LOCAL_MACHINE, labels={"w6": "#938 Doppelstart"}))
+    soll = _soll(938)
+    d = {"repo": REPO, "plaetze": dict(PLAETZE),
+         "gestartet_um": {"938": {"rechner": "Server", "ts": JETZT - 10 * MIN}}}
+    ist = dirigent._ist(tmp_path, d, soll, JETZT)
+    assert 938 not in _starts(dirigent.plan(soll, ist, PLAETZE, JETZT))
+
+
+# --- Nachtrag AC-2: `workspace list` in `_herdr_agents` --------------------------------
+
+class _Run:
+    """Attrappe fuer `herdr agent list` / `herdr workspace list`."""
+
+    def __init__(self, monkeypatch, agents, workspace):
+        self.agents, self.workspace, self.aufrufe = agents, workspace, []
+        monkeypatch.setattr(subprocess, "run", self.run)
+
+    def run(self, argv, **kw):
+        self.aufrufe.append(list(argv))
+        if "workspace" in argv:
+            if isinstance(self.workspace, BaseException):
+                raise self.workspace
+            code, out = self.workspace
+            return subprocess.CompletedProcess(argv, code, out, "")
+        return subprocess.CompletedProcess(
+            argv, 0, json.dumps({"result": {"agents": self.agents}}), "")
+
+    def ws_aufrufe(self):
+        return [a for a in self.aufrufe if "workspace" in a and "list" in a]
+
+
+def _agents_gemischt():
+    return [_ws(_agent(f"~/{REPO}"), "w6"),
+            _ws(_agent(f"~/{REPO}", tokens={"issue": "5"}, pane="p2"), "w6"),
+            _ws(_agent(f"~/{REPO}/.claude/worktrees/issue-926", pane="p3"), "w7")]
+
+
+def test_n_ac2_herdr_agents_ordnet_label_zu(monkeypatch):
+    import lage_uebersicht as lu
+    r = _Run(monkeypatch, _agents_gemischt(), (0, _workspaces(("w6", "#938 Doppelstart"),
+                                                             ("w7", "#999 Anders"))))
+    a, b, c = lu._herdr_agents("herdr", "iMac")
+    assert len(r.ws_aufrufe()) == 1
+    assert "--machine" in r.ws_aufrufe()[0] and "iMac" in r.ws_aufrufe()[0]
+    assert a["issue_ersatz"] == 938
+    assert b["issue"] == "5"
+    assert c["issue_ersatz"] == 926
+
+
+def _ausfall(monkeypatch, workspace):
+    import lage_uebersicht as lu
+    r = _Run(monkeypatch, _agents_gemischt(), workspace)
+    a, b, c = lu._herdr_agents("herdr", None)
+    assert r.ws_aufrufe(), "workspace list wurde nicht abgefragt"
+    assert a["issue_ersatz"] is None  # ohne Label kein Ersatz
+    assert b["issue"] == "5"          # Token unveraendert
+    assert c["issue_ersatz"] == 926   # Pfad unveraendert
+
+
+def test_n_ac2_workspace_list_exit_ungleich_null(monkeypatch):
+    _ausfall(monkeypatch, (1, ""))
+
+
+def test_n_ac2_workspace_list_unlesbar(monkeypatch):
+    _ausfall(monkeypatch, (0, "kein json"))
+
+
+def test_n_ac2_workspace_list_falsche_form(monkeypatch):
+    _ausfall(monkeypatch, (0, json.dumps({"result": {"workspaces": "x"}})))
+
+
+def test_n_ac2_workspace_list_timeout(monkeypatch):
+    _ausfall(monkeypatch, subprocess.TimeoutExpired(["herdr"], 5))
+
+
+def test_n_ac2_rechner_bleibt_erreichbar(monkeypatch):
+    import lage_uebersicht as lu
+    r = _Run(monkeypatch, _agents_gemischt(), (1, ""))
+    monkeypatch.setattr(lu, "_binary", lambda: "herdr")
+    monkeypatch.setattr(lu, "_machines", lambda: [])
+    sessions, unreachable = lu.collect_sessions(REPO)
+    assert unreachable == []
+    assert r.ws_aufrufe()
+    assert sorted(s["pane"] for s in sessions) == ["p2", "p3"]
+
+
+# --- Nachtrag AC-3: Kette wertet `wartet auf` im Issue-Text aus ------------------------
+
+def test_n_ac3_issue_status_liefert_text(monkeypatch, tmp_path):
+    import shutil
+    import dirigent_dienst as dd
+    import next_suggestion as ns
+    monkeypatch.setattr(shutil, "which", lambda name: "gh")
+    monkeypatch.setattr(dd, "repo_ordner", lambda repo: str(tmp_path))
+
+    def gh_json(gh, path, root, deadline):
+        if path.startswith("issues/"):
+            return {"state": "open", "body": "wartet auf #30", "labels": []}
+        return []
+    monkeypatch.setattr(ns, "_gh_json", gh_json)
+    assert dd.issue_status(REPO, 20)["text"] == "wartet auf #30"
+
+
+def _kette(monkeypatch, text, offen):
+    import dirigent
+    import dirigent_dienst as dd
+    aufrufe = []
+    monkeypatch.setattr(dd, "issue_status", lambda repo, n: {
+        "status": "open", "pr_offen": False, "labels": [], "grund": None, "text": text})
+
+    def extern(gh, root, ref, n, deadline):
+        aufrufe.append((ref, n))
+        return offen
+    monkeypatch.setattr(dirigent, "_extern_offen", extern)
+    soll = dd._soll_von({"art": "kette", "repo": REPO, "glieder": [{"repo": REPO, "n": 20}]})
+    return soll, _starts(dirigent.plan(soll, {}, PLAETZE, JETZT)), aufrufe
+
+
+def test_n_ac3_kette_vorgaenger_offen_startet_nicht(monkeypatch):
+    soll, starts, aufrufe = _kette(monkeypatch, "wartet auf henemm-infra#737", True)
+    assert aufrufe and aufrufe[0][1] == 737
+    assert soll[0].get("vorgaenger_extern_offen") is True
+    assert starts == []
+
+
+def test_n_ac3_kette_blocked_by_offen(monkeypatch):
+    soll, starts, _ = _kette(monkeypatch, "Blocked by #30", True)
+    assert starts == []
+
+
+def test_n_ac3_kette_vorgaenger_geschlossen_startet(monkeypatch):
+    soll, starts, aufrufe = _kette(monkeypatch, "wartet auf henemm-infra#737", False)
+    assert aufrufe
+    assert not soll[0].get("vorgaenger_extern_offen")
+    assert starts == [20]
+
+
+def test_n_ac3_kette_gh_fehler_startet(monkeypatch):
+    import shutil
+    import dirigent_dienst as dd
+    import dirigent
+    monkeypatch.setattr(shutil, "which", lambda name: "gh")
+    monkeypatch.setattr(dd, "repo_ordner", lambda repo: "/nicht/da")
+    monkeypatch.setattr(dd, "issue_status", lambda repo, n: {
+        "status": "open", "pr_offen": False, "labels": [], "grund": None,
+        "text": "wartet auf owner-x/anderes-repo#9"})
+    aufrufe = []
+
+    def run(argv, **kw):
+        aufrufe.append(argv)
+        return subprocess.CompletedProcess(argv, 1, "", "HTTP 500")
+    monkeypatch.setattr(subprocess, "run", run)
+    soll = dd._soll_von({"art": "kette", "repo": REPO, "glieder": [{"repo": REPO, "n": 20}]})
+    assert aufrufe  # Vorgaenger wurde abgefragt
+    assert _starts(dirigent.plan(soll, {}, PLAETZE, JETZT)) == [20]
