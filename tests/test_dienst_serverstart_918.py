@@ -102,17 +102,3 @@ def test_ac4_pane_run_scheitert_schliesst(tmp_path, monkeypatch, bridge):
     ok, reason = bridge.start_session_remote("hallo", "/srv/x", "#1", None)
     assert ok is False and "geschlossen" in reason
     assert any(c[:2] == ["workspace", "close"] for c in _calls(tmp_path))
-
-
-def test_ac5_seitenleiste_fehlergrund_im_protokoll(tmp_path, monkeypatch):
-    from test_dirigent_dienst_895 import _protokoll, _umgebung
-    dd, ordner, log = _umgebung(tmp_path, monkeypatch, status={888: "open", 889: "open"})
-    skript = tmp_path / "leiste.sh"
-    skript.write_text('#!/bin/sh\necho "HERDR_WORKSPACE_ID fehlt" >&2\necho zweite >&2\nexit 2\n')
-    skript.chmod(0o755)
-    monkeypatch.setattr(dd, "seitenleiste_skript", lambda: skript)
-    dd.auftrag_add("henemm-infra", ["#888", "#889"])
-    dd.run(jetzt=1_000_000.0)
-    erg = [z["ergebnis"] for z in _protokoll(ordner) if z["aktion"]["art"] == "seitenleiste"]
-    assert erg and erg[0].startswith("fehler: Exit 2") and "HERDR_WORKSPACE_ID fehlt" in erg[0]
-    assert "zweite" not in erg[0] and len(erg[0]) <= 200

@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""Seitenleiste je Dirigent-Auftrag in einem eigenen herdr-Bereich (#922).
+"""herdr-Zugang des Dirigent-Dienstes und Aufraeumen alter Leisten-Bereiche (#922, #936).
 
-Der Dienst laeuft unter Cron ohne `HERDR_WORKSPACE_ID`/`HERDR_PANE_ID`; je Auftrag legt er
-deshalb einen eigenen Arbeitsbereich an (`workspace create --label "Dirigent ..."`) und merkt
-sich die Zuordnung Auftragsschluessel -> {ws, pane, label} in `zustand.json` unter `leisten`.
-Geschlossen werden nur Bereiche aus dieser Zuordnung mit Label `Dirigent ` (nie fremde).
+#936: Der Dienst legt keine eigenen Arbeitsbereiche mehr an. Aus #922 stehen evtl. noch
+Zuordnungen Auftragsschluessel -> {ws, pane, label} in `zustand.json` unter `leisten`; diese
+Bereiche schliesst `schliessen` einmal, nur mit Label `Dirigent ` (nie fremde).
 
 Austauschbare I/O-Stelle (Modulattribut, zur Laufzeit nachgeschlagen): `herdr(argv, timeout)`.
 herdr wird wie beim Fernstart ueber `HERDR_BIN_PATH` gefunden (`herdr_bridge._binary`).
 """
 
-import json
 import sys
 from pathlib import Path
 
@@ -33,70 +31,6 @@ def herdr(argv, timeout: float = 15.0) -> "tuple[int, str]":
     if res is None:
         raise Fehler(f"herdr {' '.join(argv[:2])}: Zeitlimit/Fehler")
     return res.returncode, res.stdout or ""
-
-
-def _ergebnis(argv) -> dict:
-    was = " ".join(argv[:2])
-    code, out = herdr(argv)
-    if code != 0:
-        raise Fehler(f"herdr {was}: Exit {code}")
-    try:
-        result = json.loads(out)["result"]
-    except (ValueError, KeyError, TypeError):
-        result = None
-    if not isinstance(result, dict):
-        raise Fehler(f"herdr {was}: keine JSON-Antwort")
-    return result
-
-
-def label(auftrag: dict) -> str:
-    """`Dirigent <Kurzform des Auftragsschluessels>`."""
-    if auftrag.get("art") == "epic":
-        return f"{PRAEFIX}Epic {auftrag['repo']} #{auftrag['epic']}"
-    glieder = auftrag.get("glieder") or []
-    erstes = f"{glieder[0]['repo']} #{glieder[0]['n']}" if glieder else "?"
-    return f"{PRAEFIX}Kette {erstes}" + (f" +{len(glieder) - 1}" if len(glieder) > 1 else "")
-
-
-def argumente(auftrag: dict) -> list:
-    """Skript-Argumente: `--neu --epic '<Repo> #N'` bzw. `--neu '<Repo> #N' ...`. #919: mit
-    offener Abschluss-Sitzung zusaetzlich der Filter `'<Repo> #N:Abschluss'` (Eintrag
-    „Abschluss #N")."""
-    if auftrag.get("art") == "epic":
-        epic = f"{auftrag['repo']} #{int(auftrag['epic'])}"
-        return ["--neu", "--epic", epic] + ([f"{epic}:Abschluss"]
-                                             if auftrag.get("abschluss") else [])
-    return ["--neu"] + [f"{g['repo']} #{int(g['n'])}" for g in auftrag.get("glieder") or []]
-
-
-def _vorhanden() -> "set | None":
-    """IDs der Arbeitsbereiche; None, wenn herdr keine Liste liefert (Zuordnung bleibt)."""
-    liste = _ergebnis(["workspace", "list"]).get("workspaces")
-    if not isinstance(liste, list):
-        return None
-    return {w.get("workspace_id") for w in liste if isinstance(w, dict)}
-
-
-def bereich(auftrag: dict, leisten: dict, cwd: str) -> "tuple[dict, bool]":
-    """(Eintrag {ws, pane, label}, neu angelegt); vorhandener Bereich wird wiederverwendet.
-    Wirft bei herdr-Fehlern; `leisten` wird bei Neuanlage ergaenzt."""
-    alt = leisten.get(auftrag["schluessel"])
-    if isinstance(alt, dict) and alt.get("ws") and alt.get("pane"):
-        ids = _vorhanden()
-        if ids is None or alt["ws"] in ids:
-            return alt, False
-    text = label(auftrag)
-    result = _ergebnis(["workspace", "create", "--cwd", str(cwd), "--label", text,
-                        "--no-focus"])
-    ws = (result.get("workspace") or {}).get("workspace_id")
-    pane = (result.get("root_pane") or {}).get("pane_id")
-    if not ws or not pane:
-        if ws:
-            herdr(["workspace", "close", ws], 5)
-        raise Fehler("herdr workspace create ohne workspace_id/pane_id")
-    eintrag = {"ws": ws, "pane": pane, "label": text}
-    leisten[auftrag["schluessel"]] = eintrag
-    return eintrag, True
 
 
 def schliessen(leisten: dict, schluessel) -> list:
