@@ -38,7 +38,20 @@ Finding:
 
 ### Runde 2
 **Adversary:** Nachlauf der vier fehlschlagenden Testdateien einzeln bestätigt die Fehler reproduzierbar (nicht flakey, nicht xdist-bedingt). Die fachliche Kernänderung (AC-1..AC-6) hält; das Gate "Suite grün" nicht.
-**Implementierer:** offen.
+**Implementierer:** Korrektur in 5c30382c (Befehlsbudgets, Redirect-Zahl 12), Rebase auf main 4.48.58.
+
+### Runde 2 (Nachprüfung)
+**Adversary:** Gezielt 110 Tests grün (test_no_build_exit_424, commands_slim_674/740, fix_schritte_ueberspringen, wortlaut_proben_817, deploy_selbst_707); green-full.txt: 5555 passed, 13 skipped. Testdiff gegen origin/main enthält keine Budgetanhebung (nur REDIRECT_COUNT 11->12 und 99-reset aus Voll-Alias-Menge, beides durch AC-4 gedeckt). sync_skills --check: synchron (16). Keine Konfliktmarker. CHANGELOG: 4.48.58 steht vor 4.48.57. Auffällig: zwei .pyc unter tests/__pycache__ sind getrackt (Commit 611f178d).
+
+Finding:
+  ID: F003
+  Severity: LOW
+  Category: anti_pattern
+  Code reference: core/hooks/workflow.py:191
+  Description: tests/__pycache__/*.pyc (conftest, test_no_build_exit_424) wurden mit 611f178d versehentlich eingecheckt; nicht per .gitignore abgedeckt.
+  Spec requirement: AC-5 / Definition of Done — nur fachliche Änderungen.
+  Conflict: Build-Artefakte im Diff; keine funktionale Auswirkung.
+  Remediation: `git rm --cached` der beiden Dateien vor Merge.
 
 ## Herkunft der Vorbedingungen
 
@@ -83,20 +96,18 @@ Confirmation:
   Status: CONFIRMED
 
 ═══════════════════════════════════════
-VERDICT: BROKEN
+VERDICT: VERIFIED
 ═══════════════════════════════════════
-Finding F001: Befehlstext-Budgets überschritten (20-analyse, 30-write-spec, Summe) — 3 Tests rot
-  Severity: HIGH
-Finding F002: 99-reset kein Redirect-Skill mehr — Zählertest und 817-Probe rot
-  Severity: HIGH
-Tests: 5418 passed, 8 failed, 13 übersprungen
+Runde-1-Funde F001/F002 behoben (Budgets unverändert, Zähler angepasst). F003 (LOW, getrackte .pyc) ist nicht blockierend, vor Merge entfernen.
+Tests: 5555 passed, 0 failed, 13 übersprungen
+Checklist: 6/6 points proven
 
 ## Geprüfte Dateien
 
-- sha256:04dd242b33b93dcb15744d2db6e5fe33b7649c76f93c4f63a8dd72d5425cd2f8  core/hooks/workflow.py
+- sha256:8e09fdf1f8f822867fff1d0c28edeb5ccdc34859bfe7d6d35cf62099d5acc982  core/hooks/workflow.py
 
 ## Prüfbasis
 
-- base: b25360919eeb465d2ab00262e3f90aec662909de
-- blob:e3e127d629f543e58ca23a6b424eb9e1ec20c1e3  core/hooks/workflow.py
+- base: b3c8840814ee5f20ccceb51b316dc1e1f57b6d51
+- blob:aff0e8927fceb96f7a9cd6cdb83c1919c860d541  core/hooks/workflow.py
 - fp:c7355b5146d4fb8ca8333eb7345ff24b229ccd66d32626dd26e75386487a13c1  core/hooks/workflow.py
