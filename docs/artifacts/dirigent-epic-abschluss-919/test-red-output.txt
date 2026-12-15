@@ -1,0 +1,299 @@
+bringing up nodes...
+bringing up nodes...
+
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                                        [100%]
+=================================== FAILURES ===================================
+________ test_ac2_auftragstext_bericht_vorfuehrung_reihenfolge_geraete _________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:155: in test_ac2_auftragstext_bericht_vorfuehrung_reihenfolge_geraete
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+__________ test_ac1_erreicht_genau_eine_abschluss_sitzung_epic_offen ___________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:123: in test_ac1_erreicht_genau_eine_abschluss_sitzung_epic_offen
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+____________ test_ac4_bericht_teil_offen_epic_offen_dann_neue_runde ____________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:197: in test_ac4_bericht_teil_offen_epic_offen_dann_neue_runde
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+____________ test_ac3_bericht_epic_zu_po_satz_einmal_sitzung_offen _____________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:178: in test_ac3_bericht_epic_zu_po_satz_einmal_sitzung_offen
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+_________ test_ac5_bestaetigt_und_idle_sitzung_zu_epic_bleibt_zu[done] _________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:223: in test_ac5_bestaetigt_und_idle_sitzung_zu_epic_bleibt_zu
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+_________ test_ac5_bestaetigt_und_idle_sitzung_zu_epic_bleibt_zu[idle] _________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:223: in test_ac5_bestaetigt_und_idle_sitzung_zu_epic_bleibt_zu
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+___________ test_ac1_erreicht_aber_teil_wieder_offen_kein_abschluss ____________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:141: in test_ac1_erreicht_aber_teil_wieder_offen_kein_abschluss
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+______ test_ac6_einwaende_epic_auf_sitzung_zu_teile_laufen_neuer_bericht _______
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:242: in test_ac6_einwaende_epic_auf_sitzung_zu_teile_laufen_neuer_bericht
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+_________ test_ac8_bericht_7_tage_alt_sitzung_zu_vorher_offen[blocked] _________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:325: in test_ac8_bericht_7_tage_alt_sitzung_zu_vorher_offen
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+______________________ test_ac7_nie_beim_po_bleibt_offen _______________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:311: in test_ac7_nie_beim_po_bleibt_offen
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+________ test_ac6_einwaende_ohne_neue_teile_stoerung_epic_ohne_luecken _________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:269: in test_ac6_einwaende_ohne_neue_teile_stoerung_epic_ohne_luecken
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+_________ test_ac9_pane_weg_ohne_bericht_stoerung_keine_zweite_sitzung _________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:366: in test_ac9_pane_weg_ohne_bericht_stoerung_keine_zweite_sitzung
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+__________ test_ac8_bericht_7_tage_alt_sitzung_zu_vorher_offen[idle] ___________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:325: in test_ac8_bericht_7_tage_alt_sitzung_zu_vorher_offen
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+_____ test_ac7_war_beim_po_30_min_idle_letzte_ausgabe_ins_epic_sitzung_zu ______
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:290: in test_ac7_war_beim_po_30_min_idle_letzte_ausgabe_ins_epic_sitzung_zu
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+____________ test_ac9_idle_30_min_ohne_bericht_genau_eine_stoerung _____________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:345: in test_ac9_idle_30_min_ohne_bericht_genau_eine_stoerung
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+____________ test_ac10_epic_schliessen_scheitert_exit_1_und_erneut _____________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:401: in test_ac10_epic_schliessen_scheitert_exit_1_und_erneut
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+_____ test_ac10_start_scheitert_exit_1_andere_aktion_laeuft_neuer_versuch ______
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:381: in test_ac10_start_scheitert_exit_1_andere_aktion_laeuft_neuer_versuch
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+___________ test_ac10_sitzung_schliessen_scheitert_exit_1_und_erneut ___________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:416: in test_ac10_sitzung_schliessen_scheitert_exit_1_und_erneut
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+______ test_ac10_oeffnen_scheitert_exit_1_sitzung_trotzdem_zu_und_erneut _______
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:433: in test_ac10_oeffnen_scheitert_exit_1_sitzung_trotzdem_zu_und_erneut
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+_______ test_ac10_abfragefehler_schliesst_nie_und_ist_kein_befund[soll] ________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:454: in test_ac10_abfragefehler_schliesst_nie_und_ist_kein_befund
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+______ test_ac10_abfragefehler_schliesst_nie_und_ist_kein_befund[status] _______
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:454: in test_ac10_abfragefehler_schliesst_nie_und_ist_kein_befund
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+____ test_ac10_abfragefehler_schliesst_nie_und_ist_kein_befund[kommentare] _____
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:454: in test_ac10_abfragefehler_schliesst_nie_und_ist_kein_befund
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+_____________________ test_ac10_abfragefehler_oeffnet_nie ______________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:470: in test_ac10_abfragefehler_oeffnet_nie
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+_____________ test_ac10_ausnahme_im_abschluss_bricht_lauf_nicht_ab _____________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:486: in test_ac10_ausnahme_im_abschluss_bricht_lauf_nicht_ab
+    w = AWelt(tmp_path, monkeypatch, status={EPIC: "open", 951: "closed", 952: "closed",
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+____________ test_ac12_befehl_geschlossenes_epic_genau_eine_sitzung ____________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:585: in test_ac12_befehl_geschlossenes_epic_genau_eine_sitzung
+    w = AWelt(tmp_path, monkeypatch, status={EPIC: "closed", 951: "closed", 952: "closed"})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+___ test_ac11_abschluss_sitzung_belegt_keinen_platz_und_erhaelt_keine_aktion ___
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:503: in test_ac11_abschluss_sitzung_belegt_keinen_platz_und_erhaelt_keine_aktion
+    w = AWelt(tmp_path, monkeypatch, status={EPIC: "open", 951: "closed", 952: "closed",
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+_________ test_ac11_leiste_bleibt_mit_eintrag_abschluss_bis_sitzung_zu _________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:541: in test_ac11_leiste_bleibt_mit_eintrag_abschluss_bis_sitzung_zu
+    w = AWelt(tmp_path, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+______ test_ac12_befehl_ohne_auftrag_oder_offene_teile_fehler[ungueltig] _______
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:602: in test_ac12_befehl_ohne_auftrag_oder_offene_teile_fehler
+    w = AWelt(tmp_path, monkeypatch, status=status)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+______ test_ac12_befehl_ohne_auftrag_oder_offene_teile_fehler[teil_offen] ______
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:602: in test_ac12_befehl_ohne_auftrag_oder_offene_teile_fehler
+    w = AWelt(tmp_path, monkeypatch, status=status)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+______________________________ test_ergebnis_rein ______________________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:629: in test_ergebnis_rein
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+_____ test_ac12_befehl_ohne_auftrag_oder_offene_teile_fehler[ohne_auftrag] _____
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:602: in test_ac12_befehl_ohne_auftrag_oder_offene_teile_fehler
+    w = AWelt(tmp_path, monkeypatch, status=status)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+_________ test_ac12_update_schon_geschlossene_epics_loesen_nichts_aus __________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:614: in test_ac12_update_schon_geschlossene_epics_loesen_nichts_aus
+    w = AWelt(tmp_path, monkeypatch, status={EPIC: "closed", 951: "closed", 952: "closed"})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_abschluss_919.py:60: in __init__
+    import dirigent_abschluss as dab
+E   ModuleNotFoundError: No module named 'dirigent_abschluss'
+___________________ test_stoerung_hat_erwartete_entscheidung ___________________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abschluss_919.py:658: in test_stoerung_hat_erwartete_entscheidung
+    assert ds.ENTSCHEIDUNG.get("abschluss_ohne_bericht")
+E   AssertionError: assert None
+E    +  where None = <built-in method get of dict object at 0x1097614c0>('abschluss_ohne_bericht')
+E    +    where <built-in method get of dict object at 0x1097614c0> = {'melden_haenger': 'Sitzung anstossen, schliessen und neu starten oder den PO fragen?', 'fehler': 'Ursache beheben, Au...c_ohne_ergebnis': 'Epic-Abnahmesitzung ohne Ergebnis: Sitzung anstossen, Ergebnis nachtragen oder den PO fragen?', ...}.get
+E    +      where {'melden_haenger': 'Sitzung anstossen, schliessen und neu starten oder den PO fragen?', 'fehler': 'Ursache beheben, Au...c_ohne_ergebnis': 'Epic-Abnahmesitzung ohne Ergebnis: Sitzung anstossen, Ergebnis nachtragen oder den PO fragen?', ...} = <module 'dirigent_stoerung' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/magical-gliding-moon/core/hooks/dirigent_stoerung.py'>.ENTSCHEIDUNG
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_abschluss_919.py::test_ac2_auftragstext_bericht_vorfuehrung_reihenfolge_geraete
+FAILED tests/test_dirigent_abschluss_919.py::test_ac1_erreicht_genau_eine_abschluss_sitzung_epic_offen
+FAILED tests/test_dirigent_abschluss_919.py::test_ac4_bericht_teil_offen_epic_offen_dann_neue_runde
+FAILED tests/test_dirigent_abschluss_919.py::test_ac3_bericht_epic_zu_po_satz_einmal_sitzung_offen
+FAILED tests/test_dirigent_abschluss_919.py::test_ac5_bestaetigt_und_idle_sitzung_zu_epic_bleibt_zu[done]
+FAILED tests/test_dirigent_abschluss_919.py::test_ac5_bestaetigt_und_idle_sitzung_zu_epic_bleibt_zu[idle]
+FAILED tests/test_dirigent_abschluss_919.py::test_ac1_erreicht_aber_teil_wieder_offen_kein_abschluss
+FAILED tests/test_dirigent_abschluss_919.py::test_ac6_einwaende_epic_auf_sitzung_zu_teile_laufen_neuer_bericht
+FAILED tests/test_dirigent_abschluss_919.py::test_ac8_bericht_7_tage_alt_sitzung_zu_vorher_offen[blocked]
+FAILED tests/test_dirigent_abschluss_919.py::test_ac7_nie_beim_po_bleibt_offen
+FAILED tests/test_dirigent_abschluss_919.py::test_ac6_einwaende_ohne_neue_teile_stoerung_epic_ohne_luecken
+FAILED tests/test_dirigent_abschluss_919.py::test_ac9_pane_weg_ohne_bericht_stoerung_keine_zweite_sitzung
+FAILED tests/test_dirigent_abschluss_919.py::test_ac8_bericht_7_tage_alt_sitzung_zu_vorher_offen[idle]
+FAILED tests/test_dirigent_abschluss_919.py::test_ac7_war_beim_po_30_min_idle_letzte_ausgabe_ins_epic_sitzung_zu
+FAILED tests/test_dirigent_abschluss_919.py::test_ac9_idle_30_min_ohne_bericht_genau_eine_stoerung
+FAILED tests/test_dirigent_abschluss_919.py::test_ac10_epic_schliessen_scheitert_exit_1_und_erneut
+FAILED tests/test_dirigent_abschluss_919.py::test_ac10_start_scheitert_exit_1_andere_aktion_laeuft_neuer_versuch
+FAILED tests/test_dirigent_abschluss_919.py::test_ac10_sitzung_schliessen_scheitert_exit_1_und_erneut
+FAILED tests/test_dirigent_abschluss_919.py::test_ac10_oeffnen_scheitert_exit_1_sitzung_trotzdem_zu_und_erneut
+FAILED tests/test_dirigent_abschluss_919.py::test_ac10_abfragefehler_schliesst_nie_und_ist_kein_befund[soll]
+FAILED tests/test_dirigent_abschluss_919.py::test_ac10_abfragefehler_schliesst_nie_und_ist_kein_befund[status]
+FAILED tests/test_dirigent_abschluss_919.py::test_ac10_abfragefehler_schliesst_nie_und_ist_kein_befund[kommentare]
+FAILED tests/test_dirigent_abschluss_919.py::test_ac10_abfragefehler_oeffnet_nie
+FAILED tests/test_dirigent_abschluss_919.py::test_ac10_ausnahme_im_abschluss_bricht_lauf_nicht_ab
+FAILED tests/test_dirigent_abschluss_919.py::test_ac12_befehl_geschlossenes_epic_genau_eine_sitzung
+FAILED tests/test_dirigent_abschluss_919.py::test_ac11_abschluss_sitzung_belegt_keinen_platz_und_erhaelt_keine_aktion
+FAILED tests/test_dirigent_abschluss_919.py::test_ac11_leiste_bleibt_mit_eintrag_abschluss_bis_sitzung_zu
+FAILED tests/test_dirigent_abschluss_919.py::test_ac12_befehl_ohne_auftrag_oder_offene_teile_fehler[ungueltig]
+FAILED tests/test_dirigent_abschluss_919.py::test_ac12_befehl_ohne_auftrag_oder_offene_teile_fehler[teil_offen]
+FAILED tests/test_dirigent_abschluss_919.py::test_ergebnis_rein - ModuleNotFo...
+FAILED tests/test_dirigent_abschluss_919.py::test_ac12_befehl_ohne_auftrag_oder_offene_teile_fehler[ohne_auftrag]
+FAILED tests/test_dirigent_abschluss_919.py::test_ac12_update_schon_geschlossene_epics_loesen_nichts_aus
+FAILED tests/test_dirigent_abschluss_919.py::test_stoerung_hat_erwartete_entscheidung
+33 failed in 1.18s
