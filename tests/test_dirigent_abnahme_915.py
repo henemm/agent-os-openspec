@@ -227,7 +227,7 @@ def test_ac2_not_planned_zaehlt_sofort_als_fertig(tmp_path, monkeypatch):
 
 # --- AC-3: Vorpruefung mit Befund ------------------------------------------------
 
-@pytest.mark.parametrize("fall", ["nicht_gemergt", "release_fehlt", "dod_offen"])
+@pytest.mark.parametrize("fall", ["nicht_gemergt", "release_fehlt"])
 def test_ac3_vorpruefung_befund_ohne_sitzung(tmp_path, monkeypatch, fall):
     w = Welt(tmp_path, monkeypatch, {888: "open", 889: "open"})
     w.kette(888, 889)
@@ -235,13 +235,9 @@ def test_ac3_vorpruefung_befund_ohne_sitzung(tmp_path, monkeypatch, fall):
     merge = JETZT + 5 * MIN
     if fall == "nicht_gemergt":
         w.prs[888] = [_pr(gemergt=False, offen=True)]
-    elif fall == "release_fehlt":
+    else:
         w.prs[888] = [_pr(um=merge)]
         w.release_yml, w.release = True, JETZT - 3600
-    else:
-        w.prs[888] = [_pr(um=merge, specs={"docs/specs/fast/x.md": (
-            "# X\n## Definition of Done\n- [x] Tests gruen\n- [ ] Echtlauf belegt\n"
-            "## Acceptance Criteria\n- [ ] gehoert nicht zur DoD\n")})]
     w.status[888] = "closed"
     assert w.lauf(merge + 31 * MIN) == 0
     assert not w.abnahmen()
@@ -251,8 +247,7 @@ def test_ac3_vorpruefung_befund_ohne_sitzung(tmp_path, monkeypatch, fall):
     assert len(w.gesendet) == 1
     text = w.gesendet[0][2]
     assert text.splitlines()[0] == "Abnahme: nicht erreicht"
-    stichwort = {"nicht_gemergt": "#5", "release_fehlt": "Release",
-                 "dod_offen": "Definition of Done"}[fall]
+    stichwort = {"nicht_gemergt": "#5", "release_fehlt": "Release"}[fall]
     assert stichwort in text
     assert w.zeilen("abnahme_vorpruefung")
     assert w.lauf(merge + 41 * MIN) == 0
@@ -274,6 +269,54 @@ def test_ac3_vorpruefung_ohne_befund_startet_sitzung(tmp_path, monkeypatch):
     assert "keinen verknuepften PR" not in w.abnahmen()[0]["prompt"]
 
 
+# --- #944: offene DoD-Kaestchen sind nur ein Hinweis -------------------------------
+
+_DOD_OFFEN = ("# X\n## Definition of Done\n- [x] Tests gruen\n- [ ] Echtlauf belegt\n"
+              "## Acceptance Criteria\n- [ ] gehoert nicht zur DoD\n")
+
+
+def test_944_ac2_ac3_dod_offen_startet_sitzung_mit_hinweis(tmp_path, monkeypatch):
+    w = Welt(tmp_path, monkeypatch, {888: "open", 889: "open"})
+    w.kette(888, 889)
+    assert w.lauf(JETZT) == 0
+    merge = JETZT + 5 * MIN
+    w.prs[888] = [_pr(um=merge, specs={"docs/specs/fast/x.md": _DOD_OFFEN})]
+    w.status[888] = "closed"
+    assert w.lauf(merge + 31 * MIN) == 0
+    assert len(w.abnahmen()) == 1
+    assert not w.oeffnen and not w.gesendet
+    e = w.eintrag()
+    assert e["status"] == "laeuft" and e.get("versuche", 0) == 0
+    prompt = w.abnahmen()[0]["prompt"]
+    assert "Echtlauf belegt" in prompt
+    assert "gehoert nicht zur DoD" not in prompt
+    assert "formale" in prompt.lower()
+    assert "kein Grund" in prompt and "nicht erreicht" in prompt
+
+
+def test_944_ac4_hinweis_nach_gezaehltem_versuch_erreicht(tmp_path, monkeypatch):
+    w = Welt(tmp_path, monkeypatch, {888: "open", 889: "open"})
+    t = _bis_laeuft(w)  # kein PR: Sitzung startet
+    w.ergebnis(888, "Abnahme: nicht erreicht\nerster Befund", t + MIN)
+    assert w.lauf(t + 10 * MIN) == 0
+    assert w.eintrag()["versuche"] == 1 and w.oeffnen == [(REPO, 888)]
+    w.prs[888] = [_pr(um=t + 15 * MIN, specs={"docs/specs/fast/x.md": _DOD_OFFEN})]
+    w.status[888] = "closed"
+    assert w.lauf(t + 20 * MIN) == 0
+    assert len(w.abnahmen()) == 2
+    e = w.eintrag()
+    assert e["status"] == "laeuft" and e["versuche"] == 1
+    assert len(w.oeffnen) == 1
+    w.ergebnis(888, "Abnahme: erreicht\n\nZiel geprueft, Echtlauf belegt.", t + 21 * MIN)
+    for dt in (30, 40):
+        assert w.lauf(t + dt * MIN) == 0
+        e = w.eintrag()
+        assert e["status"] == "erreicht" and e["versuche"] == 1
+    assert len(w.oeffnen) == 1
+    assert not any("PO" in g[2] for g in w.gesendet)
+    assert not any(x.get("issue") == KEY for x in w.wartet())
+
+
 def test_vorpruefung_rein():
     import dirigent_abnahme as da
     jetzt = JETZT
@@ -287,6 +330,12 @@ def test_vorpruefung_rein():
                           jetzt)[0] == "befund"
     assert da.vorpruefung([_pr(um=jetzt - 31 * MIN)], True, jetzt - 20 * MIN,
                           jetzt)[0] == "ok"
+    # #944 AC-1: offene DoD-Kaestchen sind ein Hinweis, kein Befund
+    art, text = da.vorpruefung([_pr(um=jetzt - 3600, specs={"docs/specs/fast/x.md":
+                                                            _DOD_OFFEN})], False, None, jetzt)
+    assert art == "hinweis"
+    assert "Definition of Done" in text and "Echtlauf belegt" in text
+    assert "gehoert nicht zur DoD" not in text
 
 
 # --- AC-4: Abfrage scheitert / Release noch jung --------------------------------

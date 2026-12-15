@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.72] - 2026-12-15
+
+### Fixed — Abnahme: formale Lücken zählen nicht als gescheitertes Ziel (#944)
+
+- `dirigent_abnahme.vorpruefung` liefert für offene Kästchen unter `## Definition of Done` die Art `hinweis` mit dem Wortlaut der Kästchen statt `befund`; echte Befunde (PR nicht gemergt, Release fehlt) und `warten` gehen vor und bleiben unverändert.
+- Bei `hinweis` startet der Dirigent die Abnahme-Sitzung (kein Öffnen, kein „nicht erreicht“-Kommentar, `versuche` unverändert); `auftrag_text` nennt die offenen Kästchen: Ziel am laufenden Stand prüfen, Kästchen mit Beleg im Ergebniskommentar nachtragen, formale Lücken allein sind kein Grund für „Abnahme: nicht erreicht“.
+
 ## [4.48.71] - 2026-12-15
 
 ### Fixed — Dirigent: Label des Bereichs und Vorgänger-Vermerk in Ketten (#938, Nachtrag)
