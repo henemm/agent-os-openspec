@@ -1,0 +1,45 @@
+.FFFFFF....                                                              [100%]
+=================================== FAILURES ===================================
+____________________ test_no_build_ab_phase6_schlaegt_fehl _____________________
+tests/test_no_build_exit_424.py:127: in test_no_build_ab_phase6_schlaegt_fehl
+    assert ok.returncode == 0, f"Gegenprobe phase3_spec: {ok.stderr.strip()!r}"
+E   AssertionError: Gegenprobe phase3_spec: 'BLOCKED: no-build nur in phase1_context/phase2_analyse erlaubt (aktuell: phase3_spec). Spaeter gilt der normale Abschluss.'
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/snazzy-dancing-wren/../../../.venv/bi...: no-build nur in phase1_context/phase2_analyse erlaubt (aktuell: phase3_spec). Spaeter gilt der normale Abschluss.\n').returncode
+_______________________ test_no_build_phasen_matrix_926 ________________________
+tests/test_no_build_exit_424.py:148: in test_no_build_phasen_matrix_926
+    assert result.returncode == 0, f"{phase}: {result.stderr.strip()!r}"
+E   AssertionError: phase3_spec: 'BLOCKED: no-build nur in phase1_context/phase2_analyse erlaubt (aktuell: phase3_spec). Spaeter gilt der normale Abschluss.'
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/snazzy-dancing-wren/../../../.venv/bi...: no-build nur in phase1_context/phase2_analyse erlaubt (aktuell: phase3_spec). Spaeter gilt der normale Abschluss.\n').returncode
+_____________ test_fusszeile_99_reset_nach_no_build_in_phase3_926 ______________
+tests/test_no_build_exit_424.py:155: in test_fusszeile_99_reset_nach_no_build_in_phase3_926
+    assert _run_workflow(tmp_path, ["no-build", "--reason", REASON]).returncode == 0
+E   AssertionError: assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/snazzy-dancing-wren/../../../.venv/bi...: no-build nur in phase1_context/phase2_analyse erlaubt (aktuell: phase3_spec). Spaeter gilt der normale Abschluss.\n').returncode
+E    +    where CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/snazzy-dancing-wren/../../../.venv/bi...: no-build nur in phase1_context/phase2_analyse erlaubt (aktuell: phase3_spec). Spaeter gilt der normale Abschluss.\n') = _run_workflow(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10956/test_fusszeile_99_reset_nach_n0'), ['no-build', '--reason', 'Analyse ergab: Verhalten ist gewollt, nichts zu bauen'])
+________________ test_99_reset_skill_fuer_claude_aufrufbar_926 _________________
+tests/test_no_build_exit_424.py:164: in test_99_reset_skill_fuer_claude_aufrufbar_926
+    assert "disable-model-invocation: false" in text
+E   assert 'disable-model-invocation: false' in '---\ndescription: "Reset or complete the current workflow"\ndisable-model-invocation: true\n---\n\n# Reset Workflow\n...t). Platzhalter ersetzen; nach dem Übergabe-Block, ⚙-Zeile wörtlich zuletzt, auch wenn die übrigen Zeilen entfallen.\n'
+___________________ test_befehle_nennen_no_build_ausgang_926 ___________________
+tests/test_no_build_exit_424.py:176: in test_befehle_nennen_no_build_ausgang_926
+    assert "workflow.py no-build" in (REPO_ROOT / rel).read_text(), rel
+E   AssertionError: core/commands/10-context.md
+E   assert 'workflow.py no-build' in '# Phase 1: Context Generation\n\nHintergrund (Begründungen, Sonderfälle): `docs/befehle/10-context.md` im Plugin-Ordn... Override, Deploy, Stop-Lock.\n\n**IMPORTANT:** Do NOT skip to implementation. Context → Analyse → Spec → Implement.\n'
+E    +  where '# Phase 1: Context Generation\n\nHintergrund (Begründungen, Sonderfälle): `docs/befehle/10-context.md` im Plugin-Ordn... Override, Deploy, Stop-Lock.\n\n**IMPORTANT:** Do NOT skip to implementation. Context → Analyse → Spec → Implement.\n' = read_text()
+E    +    where read_text = (PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/snazzy-dancing-wren') / 'core/commands/10-context.md').read_text
+___________________ test_abandon_nach_no_build_in_phase3_926 ___________________
+tests/test_no_build_exit_424.py:182: in test_abandon_nach_no_build_in_phase3_926
+    assert _run_workflow(tmp_path, ["no-build", "--reason", REASON]).returncode == 0
+E   AssertionError: assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/snazzy-dancing-wren/../../../.venv/bi...: no-build nur in phase1_context/phase2_analyse erlaubt (aktuell: phase3_spec). Spaeter gilt der normale Abschluss.\n').returncode
+E    +    where CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/snazzy-dancing-wren/../../../.venv/bi...: no-build nur in phase1_context/phase2_analyse erlaubt (aktuell: phase3_spec). Spaeter gilt der normale Abschluss.\n') = _run_workflow(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-10956/test_abandon_nach_no_build_in_0'), ['no-build', '--reason', 'Analyse ergab: Verhalten ist gewollt, nichts zu bauen'])
+=========================== short test summary info ============================
+FAILED tests/test_no_build_exit_424.py::test_no_build_ab_phase6_schlaegt_fehl
+FAILED tests/test_no_build_exit_424.py::test_no_build_phasen_matrix_926 - Ass...
+FAILED tests/test_no_build_exit_424.py::test_fusszeile_99_reset_nach_no_build_in_phase3_926
+FAILED tests/test_no_build_exit_424.py::test_99_reset_skill_fuer_claude_aufrufbar_926
+FAILED tests/test_no_build_exit_424.py::test_befehle_nennen_no_build_ausgang_926
+FAILED tests/test_no_build_exit_424.py::test_abandon_nach_no_build_in_phase3_926
+6 failed, 5 passed in 14.43s

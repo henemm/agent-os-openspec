@@ -118,22 +118,70 @@ def test_no_build_ohne_begruendung_schlaegt_fehl(tmp_path):
 
 # --- AC-7 ------------------------------------------------------------------
 
-def test_no_build_ausserhalb_phase1_2_schlaegt_fehl(tmp_path):
-    """AC-7: no-build in phase3_spec -> Exit 1, Feld ungesetzt. Gegenprobe:
-    derselbe Aufruf in phase2_analyse wird angenommen (die Sperre haengt an
-    der Phase, nicht daran, dass der Befehl fehlt)."""
-    allowed = tmp_path / "phase2"
-    _make_project(allowed, "phase2_analyse")
+def test_no_build_ab_phase6_schlaegt_fehl(tmp_path):
+    """AC-7 (#926: Sperre ab phase6_implement): no-build in phase6_implement
+    -> Exit 1, Feld ungesetzt. Gegenprobe: phase3_spec wird angenommen."""
+    allowed = tmp_path / "phase3"
+    _make_project(allowed, "phase3_spec")
     ok = _run_workflow(allowed, ["no-build", "--reason", "x"])
-    assert ok.returncode == 0, f"Gegenprobe phase2_analyse: {ok.stderr.strip()!r}"
+    assert ok.returncode == 0, f"Gegenprobe phase3_spec: {ok.stderr.strip()!r}"
     assert _state(allowed).get("no_build_reason") == "x"
 
-    blocked = tmp_path / "phase3"
-    _make_project(blocked, "phase3_spec")
-    result = _run_workflow(blocked, ["no-build", "--reason", "x"])
-    assert result.returncode == 1, f"phase3_spec: Exit {result.returncode}"
-    assert "no_build_reason" not in _state(blocked)
-    assert _state(blocked)["current_phase"] == "phase3_spec"
+    for phase in ("phase6_implement", "phase7_validate"):
+        blocked = tmp_path / phase
+        _make_project(blocked, phase)
+        result = _run_workflow(blocked, ["no-build", "--reason", "x"])
+        assert result.returncode == 1, f"{phase}: Exit {result.returncode}"
+        assert "no_build_reason" not in _state(blocked)
+        assert _state(blocked)["current_phase"] == phase
+
+
+# --- #926 ------------------------------------------------------------------
+
+def test_no_build_phasen_matrix_926(tmp_path):
+    """#926 AC-1: no-build wird in phase1..phase5 angenommen."""
+    for phase in ("phase1_context", "phase2_analyse", "phase3_spec",
+                  "phase4_approved", "phase5_tdd_red"):
+        proj = tmp_path / phase
+        _make_project(proj, phase)
+        result = _run_workflow(proj, ["no-build", "--reason", "x"])
+        assert result.returncode == 0, f"{phase}: {result.stderr.strip()!r}"
+        assert _state(proj).get("no_build_reason") == "x", phase
+
+
+def test_fusszeile_99_reset_nach_no_build_in_phase3_926(tmp_path):
+    """#926 AC-3: nach no-build in phase3_spec ist /99-reset der Schritt."""
+    _make_project(tmp_path, "phase3_spec")
+    assert _run_workflow(tmp_path, ["no-build", "--reason", REASON]).returncode == 0
+    assert workflow.expected_footer_command(_state(tmp_path)) == "/99-reset #424"
+    gate = _run_footer_gate(tmp_path, "/99-reset #424")
+    assert gate.returncode == 0, gate.stderr.strip()
+
+
+def test_99_reset_skill_fuer_claude_aufrufbar_926():
+    """#926 AC-4: Skill nicht mehr disable-model-invocation, keine Drift."""
+    text = (REPO_ROOT / "skills/99-reset/SKILL.md").read_text()
+    assert "disable-model-invocation: false" in text
+    check = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"), "--check"],
+        capture_output=True, text=True,
+    )
+    assert check.returncode == 0, f"Skill-Drift: {check.stdout}{check.stderr}"
+
+
+def test_befehle_nennen_no_build_ausgang_926():
+    """#926 AC-5: 10-context, 20-analyse, 30-write-spec nennen den Ausgang."""
+    for name in ("10-context", "20-analyse", "30-write-spec"):
+        for rel in (f"core/commands/{name}.md", f"skills/{name}/SKILL.md"):
+            assert "workflow.py no-build" in (REPO_ROOT / rel).read_text(), rel
+
+
+def test_abandon_nach_no_build_in_phase3_926(tmp_path):
+    """#926 AC-6: no-build + abandon in phase3_spec archiviert ohne Fehler."""
+    _make_project(tmp_path, "phase3_spec")
+    assert _run_workflow(tmp_path, ["no-build", "--reason", REASON]).returncode == 0
+    result = _run_workflow(tmp_path, ["abandon", "--reason", REASON])
+    assert result.returncode == 0, result.stderr.strip()
 
 
 # --- AC-8 ------------------------------------------------------------------
