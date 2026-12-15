@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.68] - 2026-12-15
+
+### Fixed — Fußzeile: Aufträge ohne PR enden nicht mehr in Dauer-⏳ (#947)
+
+- `workflow.py endstate` gleicht jetzt auch Aufträge ohne PR ab (Analyse, Abgleich, reine Betriebsarbeit): Ist das Issue geschlossen, gibt es zur Nummer keinen PR (`gh pr list --state all`, neu `_reconcile_pr_any`) und keinen Commit mit `#<N>` auf einem Zweig außerhalb von `origin/main` (neu `_reconcile_unshipped_commits`), setzt der Abgleich `ship_status: skipped` (Notiz „Abgleich: Issue geschlossen, kein PR“) und schließt ab; die Fußzeile zeigt ✅ statt ⏳ bzw. ❗.
+- Gemergter PR bleibt `done` (#927); offener PR, offenes Issue, unausgelieferter Commit oder eine Prüfung ohne eindeutige Antwort (kein Netz, git-Fehler) lassen den Stand unverändert.
+- `docs/befehle/60-validate.md` nennt den Ausgang `skipped` für Analyse- und Betriebsaufträge ohne PR.
+
 ## [4.48.67] - 2026-12-15
 
 ### Fixed — Dirigent: Rechnerliste im Cron, gestartete Sitzungen werden mitgeprüft (#943)
@@ -14,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `lage_uebersicht._machines()`: Ist `herdr.plan_pane.machines` leer (Cron startet im Home-Verzeichnis, keine Config in Sicht), gilt die `config.yaml` im Wurzelordner des Plugins neben `core/hooks`. Eine gefüllte Liste bleibt unverändert.
 - `dirigent_dienst._starten` merkt sich die Pane jeder erfolgreich gestarteten Sitzung als `rechner|pane` unter `starts` in `zustand.json`; `_zustand_lesen` verwirft Einträge älter als 7 Tage und liest alte Dateien ohne `starts` fehlerfrei.
 - `dirigent_po._panes()` nimmt diese Panes hinzu: Läuft dort zwei Takte in Folge kein Claude-Agent mehr, schließt der Dienst den Bereich und protokolliert `verwaist_schliessen`.
+
+
 
 ## [4.48.66] - 2026-12-15
 
