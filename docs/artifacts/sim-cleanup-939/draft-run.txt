@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-939
+plugins: xdist-3.8.0
+collected 21 items
+
+tests/test_sim_cleanup_939.py ....................F                      [100%]
+
+=================================== FAILURES ===================================
+E   assert 'def _sim_cleanup_hint' in '#!/usr/bin/env python3\n"""\nWorkflow v3 — Isolated State Manager\n\nEach workflow gets its own JSON file in .claude/...\n        print(f"BLOCKED: {exc}", file=sys.stderr)\n        sys.exit(1)\n\n\nif __name__ == "__main__":\n    main()\n'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-939/tests/test_sim_cleanup_939.py:187: assert 'def _sim_cleanup_hint' in '#!/usr/bin/env python3\n"""\nWorkflow v3 — Isolated State Manager\n\nEach workflow gets its own JSON file in .claude/...\n        print(f"BLOCKED: {exc}", file=sys.stderr)\n        sys.exit(1)\n\n\nif __name__ == "__main__":\n    main()\n'
+=========================== short test summary info ============================
+FAILED tests/test_sim_cleanup_939.py::test_workflow_hook_wired_at_both_phase8_points
+========================= 1 failed, 20 passed in 0.13s =========================

@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-939
+plugins: xdist-3.8.0
+collected 0 items / 1 error
+
+==================================== ERRORS ====================================
+________________ ERROR collecting tests/test_sim_cleanup_939.py ________________
+ImportError while importing test module '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-939/tests/test_sim_cleanup_939.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/Users/hem/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_sim_cleanup_939.py:15: in <module>
+    import sim_cleanup  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'sim_cleanup'
+=========================== short test summary info ============================
+ERROR tests/test_sim_cleanup_939.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.07s ===============================

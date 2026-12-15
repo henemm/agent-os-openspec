@@ -45,6 +45,15 @@ def _strip_herdr_env(monkeypatch):
     monkeypatch.setenv("OPENSPEC_ISSUE_CLAIM", "0")
 
 
+# --- Simulator-Aufraeumen abschalten (Issue #939) ---------------------------
+# `workflow.py phase/complete` loescht beim Erreichen von phase8_complete echte
+# Simulator-Geraete per `xcrun simctl`. Tests duerfen das nie ausloesen; Tests
+# des Aufraeumens entfernen die Variable gezielt und nutzen ein simuliertes simctl.
+@pytest.fixture(autouse=True)
+def _disable_sim_cleanup(monkeypatch):
+    monkeypatch.setenv("OPENSPEC_SIM_CLEANUP", "0")
+
+
 # --- Lastfester Subprozess-Timeout (Issue #860) -----------------------------
 # Tests geben Subprozessen feste Grenzen (meist timeout=60). Auf einem
 # belasteten Rechner (pytest -n 4, hohe Last) misst eine feste Grenze die
