@@ -72,7 +72,7 @@ ART_DIR = f"docs/artifacts/{WF}"
 DIALOG_REL = f"{ART_DIR}/adversary-dialog.md"
 EXAMINED = "src/checked_module.py"
 REDIRECT_SKILL = "50-implement"
-REDIRECT_COUNT = 11  # Kontext: 11 Aliase mit disable-model-invocation: false
+REDIRECT_COUNT = 12  # Kontext: 12 Aliase mit disable-model-invocation: false (#926: +99-reset)
 
 _SCRUBBED = {"CLAUDE_TOOL_INPUT", "CLAUDE_TOOL_NAME", "CLAUDE_PROJECT_DIR",
              "CLAUDE_PLUGIN_ROOT", "CLAUDE_CODE_SESSION_ID", "PYTHONPATH",

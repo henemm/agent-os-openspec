@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.48.58 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.48.59 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -214,7 +214,7 @@ python3 .claude/hooks/workflow.py phase phase4_approved
 python3 .claude/hooks/workflow.py set-field spec_file "docs/specs/auth/login.md"
 python3 .claude/hooks/workflow.py set-field github_issue 42
 python3 .claude/hooks/workflow.py set-affected-files src/auth.py src/login.py
-python3 .claude/hooks/workflow.py no-build --reason "analysis: nothing to build"   # phase1/phase2 only; footer then points to /99-reset
+python3 .claude/hooks/workflow.py no-build --reason "analysis: nothing to build"   # phase1 to phase5 only (never from phase6_implement); footer then points to /99-reset
 
 # TDD artifacts
 python3 .claude/hooks/workflow.py add-artifact test_output "logs/test.log" "3 failed" phase5_tdd_red

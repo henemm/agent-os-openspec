@@ -18,9 +18,9 @@ WF="python3 ${_H}/workflow.py"
 _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scripts"
 ```
 
-## Step 0: Workflow-State auflösen (ZUERST)
+## Step 0: Workflow-State auflösen
 
-Mit Issue-Nummer (`/20-analyse #42`, typisch nach `/clear`): `$WF resume 42` (`export` reicht NICHT), Stand in 2 Sätzen. Ohne Issue-Argument reicht `workflow.py status`.
+Mit Issue-Nummer (`/20-analyse #42`, nach `/clear`): `$WF resume 42` (`export` reicht NICHT), Stand in 2 Sätzen. Ohne Issue: `workflow.py status`.
 
 ## Your Tasks
 
@@ -62,13 +62,13 @@ Fallback: bug-intake → `agent-os-openspec:bug-intake`, sonst `Agent(subagent_t
 
 ---
 
-Wenn noch offene Fragen bestehen: Zuerst den User fragen, kein Selbstaufruf (offene Frage = Halt).
+Offene Fragen: erst den User fragen, kein Selbstaufruf. Nichts zu bauen: `workflow.py no-build --reason "…"` (nur bis phase5), dann `/99-reset`.
 
 **Phasenende:** `$WF chain 30-write-spec` → erste Zeile von `workflow.py chain`: `CHAIN=call`: Rufe den Skill `30-write-spec` jetzt sofort selbst auf; `wait`: PO abwarten; `stop`: Turn mit Übergabe und ❗ Du: `/30-write-spec #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
-**IMPORTANT:** Do NOT start implementation. Analysis -> Spec -> Approve -> TDD RED -> Implement.
+**IMPORTANT:** Do NOT start implementation.
 
 ## Versions-Marker (Pflicht)
 
@@ -76,7 +76,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /20-analyse · agent-os-openspec 4.48.58
+⚙ /20-analyse · agent-os-openspec 4.48.59
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
