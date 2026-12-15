@@ -42,6 +42,7 @@ REST_TEXT = "ruht"
 NO_SESSION = "offen, keine Sitzung"
 
 _WF_ISSUE_RE = re.compile(r"^\s*#(\d+)")
+_PFAD_ISSUE_RE = re.compile(r"(?:^|/)issue-(\d+)$")
 _MAC_REPO_RE = re.compile(r"^/Users/[^/]+/Developer/([^/]+)")
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
@@ -167,6 +168,16 @@ def _phase_of(tokens: dict) -> str:
                                 str(tokens.get("step") or "")) if p).strip()
 
 
+def _ersatz_nummer(a: dict) -> "int | None":
+    """#938: Nummer ohne Token aus dem Pfad (`.../issue-<N>`), ersatzweise `#<N>` am
+    Titelanfang; nur fuer den Dirigenten (Besetzt-Erkennung), nicht fuer die Anzeige."""
+    m = _PFAD_ISSUE_RE.search(str(a.get("cwd") or "").rstrip("/"))
+    if not m:
+        m = _WF_ISSUE_RE.match(str(a.get("title") or ""))
+    n = int(m.group(1)) if m else 0
+    return n if n > 0 else None
+
+
 def parse_agents(text: str, machine: str) -> list:
     """`agent list`-Antwort -> Sitzungs-Dicts (mit `repo`); ValueError bei Unlesbarem."""
     try:
@@ -189,7 +200,8 @@ def parse_agents(text: str, machine: str) -> list:
                     "pane": a.get("pane_id"),
                     # #913: naechster Schritt und Wartegrund fuer den Dirigenten
                     "next": str(tokens.get("next") or ""),
-                    "wartet": str(tokens.get("wartet") or "")})
+                    "wartet": str(tokens.get("wartet") or ""),
+                    "issue_ersatz": _ersatz_nummer(a)})
     return out
 
 
@@ -219,7 +231,8 @@ def _binary() -> "str | None":
 
 
 def collect_sessions(repo: str) -> "tuple[list, list]":
-    """(Sitzungen dieses Projekts mit Issue, nicht erreichbare Rechner). Wirft nie."""
+    """(Sitzungen dieses Projekts mit Issue, nicht erreichbare Rechner). Wirft nie.
+    #938: auch Sitzungen ohne Token mit Ersatz-Nummer (`issue_ersatz`)."""
     machines = [None] + [m for m in _machines() if m != LOCAL_MACHINE]
     binary = _binary()
     if binary is None:
@@ -238,7 +251,8 @@ def collect_sessions(repo: str) -> "tuple[list, list]":
         if found is None:
             unreachable.append(machine or LOCAL_MACHINE)
             continue
-        sessions += [s for s in found if s.get("repo") == repo and _issue_of(s)]
+        sessions += [s for s in found if s.get("repo") == repo
+                     and (_issue_of(s) or s.get("issue_ersatz"))]
     return sessions, unreachable
 
 
