@@ -33,6 +33,9 @@ ENTSCHEIDUNG = {
                            "nachtragen oder den PO fragen?"),
     "wiederholung": ("Dieselbe Aktion wiederholt sich ohne Wirkung: Ursache beheben, Auftrag "
                      "anpassen/entfernen oder den PO fragen?"),
+    # #919
+    "abschluss_ohne_bericht": ("Abschluss-Sitzung ohne Bericht-Kommentar: Sitzung anstossen, "
+                               "Bericht nachtragen oder den PO fragen?"),
 }
 
 

@@ -5,15 +5,17 @@ Der Dienst (`dirigent_dienst.run`) sammelt je Lauf die Epic-Auftraege mit ihrem 
 wenn das Soll ermittelt wurde) und ruft danach einmal `lauf`. Ausloeser: Epic offen, mindestens
 ein Teil, alle Teile fertig (geschlossen und nach #915 abgenommen bzw. nicht abnahmepflichtig).
 Dann startet genau eine frische Sitzung `Epic-Abnahme #n` (Opus, Ortsregel, hoechstens eine
-gleichzeitig). Ihr Kommentar im Epic entscheidet: `erreicht` (Dienst schliesst das Epic und
-meldet den PO-Satz), `nicht erreicht` (neue Teile laufen, danach naechste Runde) oder
+gleichzeitig). Ihr Kommentar im Epic entscheidet: `erreicht` (#919: Status `abschluss`, das
+Epic bleibt offen; Abschlussbericht, Schliessen und Melden in `dirigent_abschluss`),
+`nicht erreicht` (neue Teile laufen, danach naechste Runde) oder
 `warten bis <Zeitpunkt>`. Nach drei Runden gleicher Art in Folge entscheidet der PO
 (`dirigent.py abnahme neu <repo>#<Epic>`).
 
 Ablage `epic_abnahmen.json`: `repo#n` -> {status, gestartet, teile, pane, rechner, folge, ...}.
-Status: `offen` -> `laeuft` -> `erreicht` | `nicht_erreicht` | `warten` | `po`
+Status: `offen` -> `laeuft` -> `abschluss` (-> `erreicht`) | `nicht_erreicht` | `warten` | `po`
 | `extern_geschlossen` (Epic waehrend der Runde von aussen geschlossen).
-Austauschbare I/O-Stellen (Modulattribute): `kommentare`, `issue_schliessen`, `melden`.
+Austauschbare I/O-Stellen (Modulattribute): `kommentare`, `issue_schliessen`, `melden`
+(die beiden letzten nutzt seit #919 `dirigent_abschluss`).
 """
 
 import re
@@ -245,36 +247,19 @@ def _pane(key, e, schliessen, jetzt) -> "tuple[bool, str | None]":
     return bool(ok), status
 
 
-def _melden(key, po, jetzt) -> None:
-    """PO-Satz als Meldung und ins Protokoll; Fehler nur im Protokoll."""
-    try:
-        ok, grund = melden(po)
-    except Exception as exc:
-        ok, grund = False, f"Fehler {_kurz(exc)}"
-    _log({"art": "epic_meldung", "issue": key, "text": po}, "ok" if ok else f"fehler: {grund}",
-         jetzt)
-
-
 def _erreicht(key, info, e, erg, fertig, jetzt) -> bool:
-    """Epic schliessen und PO-Satz melden; ist ein Teil wieder offen, neue Runde spaeter."""
+    """#919: Abschluss anfordern (Epic bleibt offen, Status `abschluss`; schliessen und
+    melden uebernimmt `dirigent_abschluss`); ist ein Teil wieder offen, neue Runde spaeter."""
     if not fertig:
         e.update(status="offen", seit=jetzt)
         _log({"art": "epic_ergebnis", "issue": key, "ergebnis": "erreicht"},
              "Teil wieder offen: neue Runde nach dessen Abschluss", jetzt)
         return True
-    try:
-        ok, grund = issue_schliessen(info["repo"], int(info["n"]))
-    except Exception as exc:
-        ok, grund = False, f"Fehler {_kurz(exc)}"
-    _log({"art": "epic_schliessen", "issue": key}, "ok" if ok else f"fehler: {grund}", jetzt)
-    if not ok:
-        return False
-    e.update(status="erreicht", seit=jetzt, befund=str(erg["text"])[:500], po=erg.get("po"))
+    e.update(status="abschluss", seit=jetzt, befund=str(erg["text"])[:500], po=erg.get("po"),
+             abschluss={"status": "angefordert", "seit": jetzt})
     e.pop("folge", None)
-    if erg.get("po"):
-        _melden(key, erg["po"], jetzt)
-    else:
-        _log({"art": "epic_meldung", "issue": key}, "fehlt: kein PO-Satz im Ergebnis", jetzt)
+    _log({"art": "epic_ergebnis", "issue": key, "ergebnis": "erreicht"},
+         "ok: Abschluss angefordert", jetzt)
     return True
 
 
