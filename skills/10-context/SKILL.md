@@ -44,7 +44,7 @@ Was ich gefunden habe: [betroffene Bereiche, ähnliche Lösungen, Risiken — oh
 
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
-Nichts zu bauen: `workflow.py no-build --reason "…"` (jede Phase vor phase8_complete), dann `/99-reset`.
+Nichts zu bauen: `workflow.py no-build --reason "…"`, dann `/99-reset`.
 
 **IMPORTANT:** Do NOT skip to implementation. Context → Analyse → Spec → Implement.
 
@@ -54,7 +54,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /10-context · agent-os-openspec 4.48.60
+⚙ /10-context · agent-os-openspec 4.48.61
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

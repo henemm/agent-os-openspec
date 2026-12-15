@@ -103,3 +103,13 @@ Alle 9 Checklistenpunkte belegt (Code reference core/hooks/workflow.py:191, :326
 - base: f1b1dc7f293a9920fbeba9c74a3088cf7bffdfda
 - blob:6ef6f114e53cfc6f50ad2d380259b9308f633188  core/hooks/workflow.py
 - fp:5ddfd7f9000682c6a827914e281633642cf7c53cbdd8e1baee0cc0defb3dd608  core/hooks/workflow.py
+
+## Geprüfte Dateien
+
+- sha256:ed3fac658d29383bfd1037aeca79f07bc6cfd4ce04958d22d1d1c7841ebac95d  core/hooks/workflow.py
+
+## Prüfbasis
+
+- base: 6ff633047aa1470729301ddb9db5b74521ebc204
+- blob:736f64a07758eeeabe7166451d9949c54e964409  core/hooks/workflow.py
+- fp:5ddfd7f9000682c6a827914e281633642cf7c53cbdd8e1baee0cc0defb3dd608  core/hooks/workflow.py

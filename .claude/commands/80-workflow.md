@@ -52,7 +52,7 @@ python3 ${_H}/qa_gate.py --run [--checklist <dialog.md>]   # Testlauf, setzt Adv
 nennt Sitzung, Ort, Beginn. `workflow.py claim status` (Übersicht), `workflow.py claim nachholen` (nach Offline-Start),
 `workflow.py start "feature-name" --uebernehmen` (bewusste Übernahme).
 
-`abandon` nur für Workflows OHNE Prüfgegenstand (nur bis phase5); NICHT den workflow_type umklassifizieren,
+`abandon` für Workflows OHNE Prüfgegenstand (vor phase8); NICHT den workflow_type umklassifizieren,
 um das Gate loszuwerden. Die Begründung ist Pflicht.
 
 ### Endzustand der Fußzeile (#550)
@@ -85,7 +85,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /80-workflow · agent-os-openspec 4.48.60
+⚙ /80-workflow · agent-os-openspec 4.48.61
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
