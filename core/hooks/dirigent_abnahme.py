@@ -130,23 +130,27 @@ def markieren(soll: list, jetzt: float) -> list:
 
 # --- Reine Pruefungen -----------------------------------------------------------
 
-def _dod_offen(text: str) -> bool:
-    """Offene Kaestchen `- [ ]` unter `## Definition of Done` (bis zur naechsten `## `)."""
-    drin = False
+def _dod_offen(text: str) -> list:
+    """Wortlaut der offenen Kaestchen `- [ ]` unter `## Definition of Done`
+    (bis zur naechsten `## `); leer, wenn keins offen ist."""
+    drin, offen = False, []
     for zeile in str(text or "").splitlines():
         if zeile.startswith("## "):
             drin = zeile[3:].strip().lower() == "definition of done"
             continue
-        if drin and _KASTEN_OFFEN_RE.match(zeile):
-            return True
-    return False
+        m = _KASTEN_OFFEN_RE.match(zeile) if drin else None
+        if m:
+            offen.append(zeile[m.end():].strip())
+    return offen
 
 
 def vorpruefung(prs: list, release_yml: bool, letztes, jetzt: float) -> "tuple[str, str]":
-    """Rein: (`kein_pr` | `befund` | `warten` | `ok`, Text).
+    """Rein: (`kein_pr` | `befund` | `warten` | `hinweis` | `ok`, Text).
 
     Nicht gemergt zaehlt fuer offene PRs und, wenn keiner gemergt ist, fuer jeden PR
-    (ein verworfener PR neben dem gemergten ist kein Befund)."""
+    (ein verworfener PR neben dem gemergten ist kein Befund). Offene Kaestchen unter
+    `## Definition of Done` sind kein Befund, sondern ein `hinweis` an die Abnahme-Sitzung
+    (#944); echte Befunde und `warten` gehen vor."""
     if not prs:
         return "kein_pr", "kein verknuepfter PR"
     gemergt = [p for p in prs if p.get("gemergt")]
@@ -154,17 +158,21 @@ def vorpruefung(prs: list, release_yml: bool, letztes, jetzt: float) -> "tuple[s
     if offen:
         nummern = ", ".join(f"#{p.get('nummer')}" for p in offen)
         return "befund", f"verknuepfter PR {nummern} ist nicht gemergt"
+    hinweise = []
     for p in gemergt:
         for pfad, text in sorted((p.get("specs") or {}).items()):
-            if _dod_offen(text):
-                return "befund", (f"Spec {pfad} (PR #{p.get('nummer')}): Definition of Done "
-                                  "hat offene Kaestchen")
+            kaestchen = _dod_offen(text)
+            if kaestchen:
+                hinweise.append(f"Spec {pfad} (PR #{p.get('nummer')}): Definition of Done hat "
+                                "offene Kaestchen: " + "; ".join(kaestchen))
     if release_yml:
         merge = max(float(p.get("gemergt_um") or 0) for p in gemergt)
         if letztes is None or float(letztes) <= merge:
             if jetzt - merge < RELEASE_WARTEN_S:
                 return "warten", "Release nach dem Merge steht noch aus"
             return "befund", "kein Release nach dem Merge (release.yml vorhanden, 30 Minuten)"
+    if hinweise:
+        return "hinweis", " | ".join(hinweise)
     return "ok", ""
 
 
@@ -276,7 +284,7 @@ def issue_oeffnen(repo: str, n: int) -> "tuple[bool, str]":
 
 # --- Schritte -----------------------------------------------------------------------
 
-def auftrag_text(repo: str, n: int, kein_pr: bool) -> str:
+def auftrag_text(repo: str, n: int, kein_pr: bool, hinweis: str = "") -> str:
     """Einzeiliger Auftrag der Abnahmesitzung."""
     text = (f"Abnahme von {repo}#{n} im Auftrag des Dirigenten. Lies Problem, "
             f"Akzeptanzkriterien und Definition of Done des Issues (gh issue view {n} "
@@ -289,6 +297,11 @@ def auftrag_text(repo: str, n: int, kein_pr: bool) -> str:
     if kein_pr:
         text += (" Hinweis: Zum Issue gibt es keinen verknuepften PR (etwa eine Betriebs- oder "
                  "Messaufgabe); entscheide allein am laufenden Zustand.")
+    if hinweis:
+        text += (f" Hinweis der Vorpruefung (formale Luecke): {hinweis}. Pruefe das Ziel "
+                 "trotzdem am laufenden Stand und trage die Kaestchen mit Beleg im "
+                 "Ergebniskommentar nach; formale Luecken allein sind kein Grund fuer "
+                 "'Abnahme: nicht erreicht'.")
     return text
 
 
@@ -304,7 +317,7 @@ def _machine(rechner):
     return None if not rechner or rechner == _dd().eigener_rechner() else rechner
 
 
-def _starten(key, repo, n, e, daten, erreichbar, kein_pr, jetzt) -> bool:
+def _starten(key, repo, n, e, daten, erreichbar, kein_pr, jetzt, hinweis="") -> bool:
     import herdr_bridge
     if sum(1 for v in daten.values() if v.get("pane")) >= MAX_SITZUNGEN:
         return True
@@ -315,7 +328,7 @@ def _starten(key, repo, n, e, daten, erreichbar, kein_pr, jetzt) -> bool:
     info: dict = {}
     try:
         ok, grund = herdr_bridge.start_session_remote(
-            auftrag_text(repo, n, kein_pr), _dd().repo_ordner(repo), f"Abnahme #{n}",
+            auftrag_text(repo, n, kein_pr, hinweis), _dd().repo_ordner(repo), f"Abnahme #{n}",
             _machine(rechner), model="opus", info=info, track=False)
     except Exception as exc:
         ok, grund = False, f"Fehler {_kurz(exc)}"
@@ -433,7 +446,8 @@ def _geschlossen(key, repo, n, e, daten, erreichbar, jetzt) -> bool:
         return _nicht_erreicht(key, repo, n, e, text, True, jetzt)
     if art == "warten":
         return True
-    return _starten(key, repo, n, e, daten, erreichbar, art == "kein_pr", jetzt)
+    return _starten(key, repo, n, e, daten, erreichbar, art == "kein_pr", jetzt,
+                    text if art == "hinweis" else "")
 
 
 def _schritt(key, e, daten, erreichbar, jetzt, wartend) -> bool:

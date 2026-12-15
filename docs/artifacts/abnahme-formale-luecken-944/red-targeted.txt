@@ -1,0 +1,38 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/vast-stirring-babbage
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [28 items]
+
+...F....F..F................                                             [100%]
+=================================== FAILURES ===================================
+____________ test_944_ac2_ac3_dod_offen_startet_sitzung_mit_hinweis ____________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abnahme_915.py:286: in test_944_ac2_ac3_dod_offen_startet_sitzung_mit_hinweis
+    assert len(w.abnahmen()) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+E    +    where [] = abnahmen()
+E    +      where abnahmen = <test_dirigent_abnahme_915.Welt object at 0x10b60a1e0>.abnahmen
+____________________________ test_vorpruefung_rein _____________________________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abnahme_915.py:336: in test_vorpruefung_rein
+    assert art == "hinweis"
+E   AssertionError: assert 'befund' == 'hinweis'
+E     
+E     - hinweis
+E     + befund
+____________ test_944_ac4_hinweis_nach_gezaehltem_versuch_erreicht _____________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_abnahme_915.py:306: in test_944_ac4_hinweis_nach_gezaehltem_versuch_erreicht
+    assert len(w.abnahmen()) == 2
+E   AssertionError: assert 1 == 2
+E    +  where 1 = len([{'prompt': 'Abnahme von henemm-infra#888 im Auftrag des Dirigenten. Lies Problem, Akzeptanzkriterien und Definition o...saufgabe); entscheide allein am laufenden Zustand.', 'label': 'Abnahme #888', 'machine': 'iMac', 'model': 'opus', ...}])
+E    +    where [{'prompt': 'Abnahme von henemm-infra#888 im Auftrag des Dirigenten. Lies Problem, Akzeptanzkriterien und Definition o...saufgabe); entscheide allein am laufenden Zustand.', 'label': 'Abnahme #888', 'machine': 'iMac', 'model': 'opus', ...}] = abnahmen()
+E    +      where abnahmen = <test_dirigent_abnahme_915.Welt object at 0x10b5e0350>.abnahmen
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_abnahme_915.py::test_944_ac2_ac3_dod_offen_startet_sitzung_mit_hinweis
+FAILED tests/test_dirigent_abnahme_915.py::test_vorpruefung_rein - AssertionE...
+FAILED tests/test_dirigent_abnahme_915.py::test_944_ac4_hinweis_nach_gezaehltem_versuch_erreicht
+======================== 3 failed, 25 passed in 12.00s =========================
