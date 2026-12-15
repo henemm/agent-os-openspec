@@ -1,0 +1,39 @@
+FFF...                                                                   [100%]
+=================================== FAILURES ===================================
+________ test_ac1_open_ship_closed_and_merged_becomes_done_and_archived ________
+tests/test_endstate_abgleich_927.py:127: in test_ac1_open_ship_closed_and_merged_becomes_done_and_archived
+    assert _kv(res.stdout, "SHIP_STATUS") == "done", res.stdout
+E   AssertionError: ENDSTATE=you
+E     FOOTER=❗ Du: Sichern freigeben — der Code von #9270 ist fertig, Commit und Auslieferung stehen noch aus
+E     SHIP_STATUS=open
+E     
+E   assert 'open' == 'done'
+E     
+E     - done
+E     + open
+_____________________ test_ac2_stale_waiting_on_is_cleared _____________________
+tests/test_endstate_abgleich_927.py:149: in test_ac2_stale_waiting_on_is_cleared
+    assert _kv(res.stdout, "ENDSTATE") != "waiting", res.stdout
+E   AssertionError: ENDSTATE=waiting
+E     FOOTER=⏳ Läuft noch: CI auf PR 5. Du musst nichts tun, ich melde mich.
+E     SHIP_STATUS=running
+E     
+E   assert 'waiting' != 'waiting'
+E    +  where 'waiting' = _kv('ENDSTATE=waiting\nFOOTER=⏳ Läuft noch: CI auf PR 5. Du musst nichts tun, ich melde mich.\nSHIP_STATUS=running\n', 'ENDSTATE')
+E    +    where 'ENDSTATE=waiting\nFOOTER=⏳ Läuft noch: CI auf PR 5. Du musst nichts tun, ich melde mich.\nSHIP_STATUS=running\n' = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/issue-927/core/hooks/workflo...ATE=waiting\nFOOTER=⏳ Läuft noch: CI auf PR 5. Du musst nichts tun, ich melde mich.\nSHIP_STATUS=running\n', stderr='').stdout
+_______________ test_ac3_archived_running_or_failed_becomes_done _______________
+tests/test_endstate_abgleich_927.py:166: in test_ac3_archived_running_or_failed_becomes_done
+    assert _kv(res.stdout, "SHIP_STATUS") == "done", (status, res.stdout)
+E   AssertionError: ('running', 'ENDSTATE=waiting
+E     FOOTER=⏳ Läuft noch: die Auslieferung von #9270 (x). Du musst nichts tun, ich melde mich.
+E     SHIP_STATUS=running
+E     ')
+E   assert 'running' == 'done'
+E     
+E     - done
+E     + running
+=========================== short test summary info ============================
+FAILED tests/test_endstate_abgleich_927.py::test_ac1_open_ship_closed_and_merged_becomes_done_and_archived
+FAILED tests/test_endstate_abgleich_927.py::test_ac2_stale_waiting_on_is_cleared
+FAILED tests/test_endstate_abgleich_927.py::test_ac3_archived_running_or_failed_becomes_done
+3 failed, 3 passed in 1.66s

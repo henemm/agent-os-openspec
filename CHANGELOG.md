@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.58] - 2026-12-15
+
+### Fixed — `endstate` meldet nach fremdem Merge nicht mehr „läuft noch“ (#927)
+`workflow.py endstate` gleicht eine offene Auslieferung mit der Wirklichkeit ab: Ist das Issue geschlossen und der PR gemergt (auch ohne `ship.py`), wird der Stand auf `done` gesetzt, der Workflow archiviert und ein alter Wartevermerk geleert.
+
 ## [4.48.57] - 2026-12-15
 
 ### Fixed — `--help` hinter Unterbefehlen von `workflow.py` hat keine Wirkung mehr (#928)

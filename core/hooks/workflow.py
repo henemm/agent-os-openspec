@@ -6092,6 +6092,32 @@ def cmd_waiting(args: list[str]) -> None:
     print(f"WAITING_ON={data.get('waiting_on', '')} ({name})")
 
 
+def _endstate_reconcile(path: Path, data: dict, name: str, is_active: bool) -> "tuple[Path, dict]":
+    """#927: offene Auslieferung gegen die Wirklichkeit abgleichen (Issue zu, PR gemergt).
+
+    Nur in phase8_complete oder archiviert und nur bei `_ship_pending`; sonst
+    unveraendert. Bei `ja`/`ja`: `ship_status: done`, abschliessen, Wartevermerk leeren.
+    Fail-open: jede Ausnahme liefert den unveraenderten Stand."""
+    try:
+        archived = path.parent == _archive_dir()
+        if not _ship_pending(data) or not (archived or data.get("current_phase") == "phase8_complete"):
+            return path, data
+        root = find_project_root()
+        issue = workflow_issue_number(data)
+        if _reconcile_issue_closed(root, issue) != "ja" or _reconcile_pr_merged(root, issue) != "ja":
+            return path, data
+        data = _ship_write(path, dict(data), name, "done", "Abgleich: Issue geschlossen, PR gemergt")
+        _ship_finalize(path, data, name, is_active)
+        if not archived and (_archive_dir() / path.name).exists():
+            path = _archive_dir() / path.name
+        data = dict(_read_workflow(path))
+        if data.get("waiting_on"):
+            data = _patch_state(path, lambda fresh: fresh.pop("waiting_on", None))
+        return path, data
+    except (Exception, SystemExit):
+        return path, data
+
+
 def cmd_endstate(args: list[str]) -> None:
     """`endstate [#N|name]` (#550): Endzustand fuer Chat-Fusszeile, wie im Plan.
 
@@ -6102,6 +6128,7 @@ def cmd_endstate(args: list[str]) -> None:
     `SUGGEST_ISSUE=`, `SUGGEST_SOURCE=` und `SUGGEST_REASON=`.
     """
     path, data, name = _status_target(args[0] if args else None)
+    path, data = _endstate_reconcile(path, data, name, is_active=not args)
     data = dict(data)
     data.setdefault("name", name)
     kw = {"archived": path.parent == _archive_dir(), "deploy": deploy_mode(),
