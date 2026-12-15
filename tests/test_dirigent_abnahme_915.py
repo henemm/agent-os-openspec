@@ -66,6 +66,8 @@ class Welt:
         monkeypatch.setattr(da, "issue_oeffnen", self._oeffnen)
         monkeypatch.setattr(herdr_bridge, "start_session_remote", self._start)
         monkeypatch.setattr(herdr_bridge, "pane_lesen", self._lesen)
+        # #943: in jeder Pane laeuft ein Agent (kein verwaister Bereich)
+        monkeypatch.setattr(herdr_bridge, "kein_agent", lambda pane, machine=None: False)
         monkeypatch.setattr(herdr_bridge, "close_pane_workspace", self._zu)
 
     # I/O-Attrappen

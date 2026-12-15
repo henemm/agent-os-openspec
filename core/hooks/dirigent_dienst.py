@@ -543,6 +543,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
     `abnahme` (#915) sammelt die gesehenen Issues fuer den Abnahme-Schritt des Laufs;
     `stand` (#936) bekommt den Stand des Auftrags (nach einem Ausfall bleibt der alte)."""
     import dirigent
+    import dirigent_po
     import dirigent_stoerung
     wartend = {"liste": [], "ausfall": False} if wartend is None else wartend
     abnahme = _neue_abnahme() if abnahme is None else abnahme
@@ -570,8 +571,10 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
     alles_ok = abnahme_ok
     for aktion in aktionen:
         alles_ok = _ausfuehren(auftrag, aktion, repos, zustand, jetzt)[0] and alles_ok
-    alles_ok = dirigent_stoerung.aufraeumen(auftrag, aktionen, jetzt, repos) and alles_ok
-    alles_ok = dirigent_stoerung.behandeln(auftrag, aktionen, jetzt, repos) and alles_ok
+    still, still_ok = dirigent_po.stillstand(auftrag, soll, ist, aktionen, jetzt)  # #943
+    unklar = aktionen + still
+    alles_ok = dirigent_stoerung.aufraeumen(auftrag, unklar, jetzt, repos) and alles_ok
+    alles_ok = dirigent_stoerung.behandeln(auftrag, unklar, jetzt, repos) and alles_ok and still_ok
     wartend["liste"] += dirigent_stoerung.wartend(aktionen, repos, auftrag)
     if not wartend["ausfall"]:
         dirigent_stoerung.wartet_schreiben(wartend["liste"])
@@ -626,6 +629,9 @@ def run(jetzt: "float | None" = None) -> int:
         alles_ok = _abnahme_lauf(abnahme, wartend, jetzt) and alles_ok
         alles_ok = _epic_lauf(abnahme, wartend, jetzt) and alles_ok
         alles_ok = _abschluss_lauf(abnahme, wartend, jetzt) and alles_ok
+        import dirigent_po  # #943: PO-Faelle an eine Sitzung, verwaiste Bereiche zu
+        alles_ok = dirigent_po.po_lauf(wartend["liste"], wartend["ausfall"], jetzt) and alles_ok
+        alles_ok = dirigent_po.verwaiste(jetzt) and alles_ok
         if not wartend["ausfall"]:
             dirigent_stoerung.wartet_schreiben(wartend["liste"])
         alles_ok = _wiederholung_lauf(jetzt, auftraege) and alles_ok

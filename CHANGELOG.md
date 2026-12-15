@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.66] - 2026-12-15
+
+### Fixed — Dirigent: PO-Entscheidungen und Stillstand erreichen den PO (#943)
+
+- Neu `core/hooks/dirigent_po.py`: Steht ein Abnahme- oder Epic-Fall auf `po` (`abnahme_po`, `epic_po` in der Wartendenliste), startet der Dienst genau eine Fragesitzung (Sonnet) mit Issue und Befund. Sie klärt technische Ursachen selbst und legt dem PO nur seine Entscheidung in Alltagssprache mit Empfehlung per AskUserQuestion vor. Ist der Fall erledigt, wird er ausgetragen und die Sitzung nach Rückkehr in den Ruhezustand geschlossen; tritt er erneut auf, startet wieder eine.
+- Stillstand ist eine Störung: Hat ein Auftrag offene Aufgaben, aber seit 15 Minuten ununterbrochen keine arbeitende, beim PO wartende oder startende Sitzung (und keinen PO-Fall, keine laufende Abnahme), startet genau eine Klärungssitzung (`stillstand`); jede Aktivität setzt die Uhr zurück, Ende des Stillstands trägt die Störung aus.
+- Vom Dienst geöffnete Bereiche (Frage-, Abnahme-, Epic-, Abschluss-Sitzung), deren Pane noch existiert, in der aber kein Claude-Agent mehr läuft, schließt der nächste Takt (Protokoll `verwaist_schliessen` mit Pane, Rechner, Grund); ist der Agent wieder da, bleibt der Bereich offen. Neu `herdr_bridge.kein_agent`. Lese- oder Schließfehler: Protokoll, Exit 1, neuer Versuch im nächsten Lauf. Ablage `po.json`.
+
 ## [4.48.65] - 2026-12-15
 
 ### Fixed — Dirigent startet ein Issue nicht mehr doppelt (#938)

@@ -24,6 +24,8 @@ Abschluss (#919): Danach Sitzung `Abschluss Epic #n` (Opus, Rechner des Dienstes
 
 Anstoßen (#913): Idle-Sitzung ohne `wartet`, nicht `blocked`: nach 5 Min einmal `next`, nach 5 weiteren `melden_haenger`.
 
+PO und Stillstand (#943): Abnahme- oder Epic-Fall `po` → genau eine Fragesitzung (Sonnet), die technische Ursachen selbst klärt und dem PO den Rest in Alltagssprache mit Empfehlung per AskUserQuestion vorlegt; nach Erledigung und Ruhezustand zu. Offene Aufgaben ohne arbeitende, beim PO offene oder startende Sitzung seit 15 Min → Störung `stillstand` (eine Klärungssitzung). Vom Dienst geöffnete Bereiche ohne Claude-Agent schließt der nächste Takt (Protokoll `verwaist_schliessen`). Ablage `po.json`.
+
 ## Ortsregel
 
 Plätze nur auf erlaubten Rechnern laut `PROJEKTE` in `henemm-infra/scripts/sitzung-starten.sh` (#888); Label `ort:imac` am Issue erlaubt den iMac.

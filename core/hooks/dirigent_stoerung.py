@@ -36,6 +36,16 @@ ENTSCHEIDUNG = {
     # #919
     "abschluss_ohne_bericht": ("Abschluss-Sitzung ohne Bericht-Kommentar: Sitzung anstossen, "
                                "Bericht nachtragen oder den PO fragen?"),
+    # #943
+    "abnahme_po": ("Abnahme zweimal nicht erreicht, der PO entscheidet. Technische Ursachen "
+                   "klaerst du selbst ohne den PO; was nur er entscheiden kann, legst du ihm "
+                   "in Alltagssprache mit deiner Empfehlung per AskUserQuestion vor."),
+    "epic_po": ("Epic-Abnahme mehrmals ohne Erfolg, der PO entscheidet. Technische Ursachen "
+                "klaerst du selbst ohne den PO; was nur er entscheiden kann, legst du ihm in "
+                "Alltagssprache mit deiner Empfehlung per AskUserQuestion vor."),
+    "stillstand": ("Der Auftrag hat offene Aufgaben, aber seit 15 Minuten keine arbeitende "
+                   "oder wartende Sitzung. Klaere und behebe die Ursache selbst; braucht es "
+                   "den PO, frage ihn in Alltagssprache mit Empfehlung per AskUserQuestion."),
 }
 
 

@@ -1166,6 +1166,31 @@ def pane_lesen(pane, machine=None) -> "tuple[str, str] | None":
         return None
 
 
+def kein_agent(pane, machine=None) -> "bool | None":
+    """#943: True = Pane da, aber kein Agent in `agent list`; False = Agent da oder Pane
+    weg (Sache der Module); None = Fehler/Zeitlimit/Unlesbares. Wirft nie."""
+    try:
+        binary = _binary()
+        if binary is None or not isinstance(pane, str) or not pane.strip():
+            return None
+        if machine is not None and not (isinstance(machine, str)
+                                        and re.fullmatch(MACHINE_NAME_RE, machine)):
+            return None
+        base = ["--machine", machine] if machine else []
+        got = _pp_quick(binary, base + ["pane", "get", pane], 10)
+        if got is None:
+            return None
+        if got[0] != 0:
+            return False
+        liste = _pp_quick(binary, base + ["agent", "list"], 10)
+        if liste is None or liste[0] != 0:
+            return None
+        agents = json.loads(liste[1])["result"]["agents"]
+        return not any(isinstance(a, dict) and a.get("pane_id") == pane for a in agents)
+    except Exception:
+        return None
+
+
 _LABEL_ISSUE_RE = re.compile(r"^\s*#(\d+)\b")
 _INTAKE_ISSUE_RE = re.compile(r"/00-intake\s+#(\d+)\b")
 
