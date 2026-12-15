@@ -215,9 +215,23 @@ def _herdr_agents(binary: str, machine: "str | None") -> list:
 
 
 def _machines() -> list:
+    """#943: leer (Cron im Home, keine Config in Sicht) -> `config.yaml` neben `core/hooks`."""
     try:
         import herdr_bridge
-        return list(herdr_bridge.plan_pane_settings().get("machines") or [])
+        machines = list(herdr_bridge.plan_pane_settings().get("machines") or [])
+    except Exception:
+        machines = []
+    return machines or _repo_machines()
+
+
+def _repo_machines() -> list:
+    try:
+        import yaml
+        pfad = Path(__file__).resolve().parent.parent.parent / "config.yaml"
+        cfg = yaml.safe_load(pfad.read_text(encoding="utf-8")) or {}
+        pp = ((cfg.get("herdr") or {}).get("plan_pane") or {}).get("machines")
+        return [m.strip() for m in pp if isinstance(m, str) and m.strip()] \
+            if isinstance(pp, list) else []
     except Exception:
         return []
 
