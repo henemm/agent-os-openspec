@@ -125,7 +125,7 @@ python3 .claude/hooks/workflow.py finish
 ### Abandon Workflow (ehrlicher Abbruch ohne Abschluss-Gates)
 ```bash
 # Fuer Workflows OHNE Pruefgegenstand (reine Analyse-/Kontext-Arbeit,
-# nie in phase6_implement): complete verlangt ein Adversary-Verdict,
+# jede Phase vor phase8_complete, etwa nach no-build): complete verlangt ein Adversary-Verdict,
 # das es hier nie geben kann. NICHT den workflow_type umklassifizieren,
 # um das Gate loszuwerden — stattdessen:
 python3 .claude/hooks/workflow.py abandon --reason "Analyse-Vorlauf, Umsetzung in FEAT_002 abgeschlossen"

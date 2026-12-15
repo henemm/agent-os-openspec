@@ -29,6 +29,7 @@ ZUERST `$WF resume 42` — steht der falsche aktiv, trifft es fremde Arbeit. Sta
 Erst prüfen, ob gebaut wurde (`$WF status`):
 
 - Feld `no_build_reason` (PO-Entscheidung, per `workflow.py no-build --reason "..."`) **oder** nie eine `spec_file`: **nicht** `finish`, sondern `$WF abandon --reason "<Begründung>"` (Begründung für `workflow.py abandon --reason` = `no_build_reason`; fehlt es, den PO nach dem Grund fragen).
+- Ab phase6 vorhandener Code (Worktree, offener PR) wird durch `abandon` nicht automatisch verworfen; dem PO nennen, was noch offen liegt.
 - Nur bei geschriebener Spec und abgeschlossener Arbeit: `$WF finish`
 
 Danach neu starten mit `/10-context` bzw. `/20-analyse [feature/bug]`.

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.61] - 2026-12-15
+
+### Fixed — Ausgang „nichts bauen“ auch nach Beginn der Umsetzung (#926)
+
+- `workflow.py no-build --reason "…"` ist jetzt in jeder Phase vor `phase8_complete` erlaubt, auch in `phase6_implement`, `phase6b_adversary` und `phase7_validate`; `next_step` und Fußzeile nennen danach `/99-reset`, das per `abandon` archiviert. In `phase8_complete` und `phase0_idle` bleibt `no-build` gesperrt.
+- `/99-reset` weist darauf hin, dass vorhandener Code (Worktree, PR) nicht automatisch verworfen wird.
+- Doku (`80-workflow`, `abandon`-Docstring, README, `docs/befehle/{10-context,20-analyse,30-write-spec,fusszeile}`) sagt nicht mehr „nur bis phase5“.
+
 ## [4.48.60] - 2026-12-15
 
 ### Fixed — Teilschritt eines offenen Epics meldet nicht mehr „ist fertig“ (#600)

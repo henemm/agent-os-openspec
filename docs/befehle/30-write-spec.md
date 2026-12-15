@@ -258,3 +258,7 @@ python3 .claude/hooks/workflow.py set-briefing docs/briefings/[workflow-name].md
 **Autarker Auftrag (#622):** Bei `AUTARK=on` (`workflow.py queue`) keine Spec-Schritte einplanen, die eine
 menschliche Sperre (override) brauchen, wenn Standardwerte oder ein anderer Weg genügen; keine Änderungen an der
 wirksamen Gate-Config (nur `next_suggestion` und `time_estimate` per Edit ohne override). Hinweis an den spec-writer weiterreichen.
+
+## Ausgang „nichts bauen“ (#424, #926)
+
+Entscheidet der PO, dass nichts gebaut wird, hält `workflow.py no-build --reason "<Grund>"` das fest. Erlaubt ist das in jeder Phase vor `phase8_complete` (phase1 bis phase7, auch nach Beginn der Umsetzung); `next_step` nennt danach `/99-reset`, das den Workflow per `abandon` mit Status `abandoned` und sichtbarem Grund archiviert, ohne Adversary-Verdict. Code, der schon im Worktree oder PR liegt, wird dabei nicht automatisch verworfen.

@@ -190,7 +190,8 @@ STATUS_NOTE_PREFIX = "[agent-os-openspec]"
 # Phasen, in denen `no-build` erlaubt ist und next_step() den Marker auswertet (#424).
 _NO_BUILD_PHASES = (
     "phase1_context", "phase2_analyse", "phase3_spec", "phase4_approved", "phase5_tdd_red",
-)  # #926: Ausgang in allen Phasen vor phase6_implement
+    "phase6_implement", "phase6b_adversary", "phase7_validate",
+)  # #926: Ausgang in allen Phasen vor phase8_complete
 
 
 # Freitext-Schritt (kein "/"), den Claude selbst ausfuehrt (#470). Beginnt mit
@@ -5599,8 +5600,8 @@ def _finalize_archive(data: dict, name: str, clear_active: bool = True) -> None:
 def cmd_abandon(args: list[str]) -> None:
     """Bricht den aktiven Workflow ehrlich ab — ohne Abschluss-Gates.
 
-    Fuer Workflows OHNE Pruefgegenstand (Analyse-/Kontext-/Spec-Arbeit bis
-    phase5_tdd_red, nie ab phase6_implement): `complete` verlangt ein Adversary-Verdict, das es
+    Fuer Workflows OHNE Pruefgegenstand (jede Phase vor phase8_complete,
+    etwa nach `no-build`, #926): `complete` verlangt ein Adversary-Verdict, das es
     hier nie geben kann; der bisher einzige Ausweg war eine Typ-
     Umklassifizierung — genau das Gaming-Muster, das die Gates verhindern
     sollen (Issue #82). `abandon` archiviert stattdessen mit status
@@ -5681,7 +5682,7 @@ def cmd_closed_elsewhere(args: list[str]) -> None:
 def cmd_no_build(args: list[str]) -> None:
     """Haelt die PO-Entscheidung "nichts bauen" fest (#424).
 
-    Nur in den Phasen aus _NO_BUILD_PHASES (phase1 bis phase5, #926); danach
+    Nur in den Phasen aus _NO_BUILD_PHASES (phase1 bis phase7, #926); danach
     nennt next_step() /99-reset,
     das den Workflow per `abandon` archiviert.
     """
@@ -5697,7 +5698,7 @@ def cmd_no_build(args: list[str]) -> None:
     if phase not in _NO_BUILD_PHASES:
         print(
             f"BLOCKED: no-build nur in {'/'.join(_NO_BUILD_PHASES)} erlaubt "
-            f"(aktuell: {phase}). Ab phase6_implement gilt der normale Abschluss.",
+            f"(aktuell: {phase}). Ab phase8_complete ist der Workflow abgeschlossen.",
             file=sys.stderr,
         )
         sys.exit(1)

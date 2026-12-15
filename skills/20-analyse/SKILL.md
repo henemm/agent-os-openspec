@@ -62,7 +62,7 @@ Fallback: bug-intake → `agent-os-openspec:bug-intake`, sonst `Agent(subagent_t
 
 ---
 
-Offene Fragen: erst den User fragen, kein Selbstaufruf. Nichts zu bauen: `workflow.py no-build --reason "…"` (nur bis phase5), dann `/99-reset`.
+Offene Fragen: erst den User fragen, kein Selbstaufruf. Nichts zu bauen: `workflow.py no-build --reason "…"` (jede Phase vor phase8_complete), dann `/99-reset`.
 
 **Phasenende:** `$WF chain 30-write-spec` → erste Zeile von `workflow.py chain`: `CHAIN=call`: Rufe den Skill `30-write-spec` jetzt sofort selbst auf; `wait`: PO abwarten; `stop`: Turn mit Übergabe und ❗ Du: `/30-write-spec #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
