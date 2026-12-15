@@ -5,9 +5,11 @@
 Auftrag und fuehrt `starten`/`schliessen` selbst aus (herdr-Fernstart-Weg, ohne eigene Pane).
 Daten in `$OPENSPEC_DIRIGENT_DIR` (Standard `~/.openspec/dirigent/`): `auftraege.json`,
 `zustand.json`, `dirigent.log`, Sperre `dirigent.lock`. Takt und Heartbeat folgen in #896.
+#936: kein eigener herdr-Bereich mehr; Stand je Auftrag in `stand.json`, erledigte Auftraege
+melden sich selbst ab.
 
 Austauschbare I/O-Stellen (Modulattribute, zur Laufzeit nachgeschlagen): `issue_status`,
-`epic_soll`, `ist_sammeln`, `eigener_rechner`, `repo_ordner`, `seitenleiste_skript`,
+`epic_soll`, `ist_sammeln`, `eigener_rechner`, `repo_ordner`,
 `issue_kommentar` (#917).
 """
 
@@ -24,8 +26,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 LOG_MAX_ZEILEN = 1000
-SEITENLEISTE_PFADE = ("~/henemm-infra/scripts/unteraufgaben-seitenleiste.sh",
-                      "~/Developer/henemm-infra/scripts/unteraufgaben-seitenleiste.sh")
 _GLIED_RE = re.compile(r"^([A-Za-z0-9_.-]+)?#(\d+)$")
 
 
@@ -117,14 +117,6 @@ def repo_ordner(repo: str) -> str:
     return str(Path.home() / repo)
 
 
-def seitenleiste_skript() -> "Path | None":
-    for pfad in SEITENLEISTE_PFADE:
-        p = Path(pfad).expanduser()
-        if p.is_file() and os.access(p, os.X_OK):
-            return p
-    return None
-
-
 def issue_status(repo: str, n: int) -> dict:
     """Status, offener PR und Labels eines Issues per `gh` im Ordner des Repos."""
     import shutil
@@ -213,7 +205,7 @@ def _sperre():
 def _zustand_lesen(jetzt: float) -> dict:
     """Frische Starts (`repo#n` -> {repo, n, rechner, ts}), aeltere fallen heraus;
     #913: `angestossen` (`rechner|pane` -> {next, ts}); #922: `leisten` (Auftragsschluessel ->
-    {ws, pane, label} des eigenen herdr-Bereichs der Seitenleiste)."""
+    {ws, pane, label} alter Leisten-Bereiche, #936: werden einmal geschlossen)."""
     import dirigent
     roh = _lesen("zustand.json", {})
     roh = roh if isinstance(roh, dict) else {}
@@ -371,63 +363,97 @@ def _zustand_sichern(zustand: dict) -> None:
         pass
 
 
-def _leisten_schliessen(zustand: dict, schluessel, jetzt: float) -> None:
-    """#922: eigene Leisten-Bereiche der Schluessel schliessen; je Bereich eine Zeile."""
+def _leisten_schliessen(zustand: dict, jetzt: float) -> None:
+    """#936: alte Leisten-Bereiche (#922) einmal schliessen, nur Label `Dirigent `;
+    `leisten` danach leer. Je geschlossenem Bereich eine Zeile."""
     import dirigent_leiste
     leisten = zustand.setdefault("leisten", {})
-    schluessel = [k for k in schluessel if k in leisten]
-    if not schluessel:
+    if not leisten:
         return
-    for key, ws, ergebnis in dirigent_leiste.schliessen(leisten, schluessel):
+    for key, ws, ergebnis in dirigent_leiste.schliessen(leisten, list(leisten)):
         _log({"schluessel": key}, {"art": "seitenleiste", "schliessen": ws}, ergebnis, jetzt)
+    leisten.clear()
     _zustand_sichern(zustand)
 
 
-def _seitenleiste(auftrag: dict, jetzt: float, zustand: "dict | None" = None,
-                  erneuern: bool = True) -> None:
-    """#922: Seitenleiste im eigenen herdr-Bereich des Auftrags. Fehlt der Bereich, wird er
-    (auch ohne `erneuern`) neu angelegt und die Leiste aufgebaut. Fehler: nur Protokoll."""
-    import dirigent_leiste
-    aktion = {"art": "seitenleiste"}
-    auftrag = _mit_abschluss(auftrag)  # #919: Eintrag „Abschluss"
-    skript = seitenleiste_skript()
-    if skript is None:
-        if erneuern:
-            _log(auftrag, aktion, "fehlt", jetzt)
-        return
-    zustand = _zustand_lesen(jetzt) if zustand is None else zustand
-    try:
-        eintrag, neu = dirigent_leiste.bereich(auftrag, zustand.setdefault("leisten", {}),
-                                               repo_ordner(auftrag["repo"]))
-    except Exception as exc:
-        _log(auftrag, aktion, f"fehler: {exc or type(exc).__name__}"[:200], jetzt)
-        return
-    if bool(eintrag.get("abschluss")) != bool(auftrag.get("abschluss")):  # #919
-        eintrag["abschluss"], neu = bool(auftrag.get("abschluss")), True
-    if neu:
-        _zustand_sichern(zustand)
-    if neu or erneuern:
-        _log(auftrag, aktion, _leiste_aufrufen(skript, auftrag, eintrag), jetzt)
+def _issues(nummern, repos: dict) -> list:
+    return [f"{repos.get(n)}#{n}" for n in nummern]
 
 
-def _leiste_aufrufen(skript: Path, auftrag: dict, eintrag: dict) -> str:
-    """Leisten-Skript im Bereich `eintrag` aufrufen; Ergebnis fuers Protokoll."""
-    import dirigent_leiste
-    import dirigent_stoerung
-    env = dict(os.environ, OPENSPEC_DIRIGENT_WARTET=str(dirigent_stoerung.wartet_pfad()),
-               OPENSPEC_DIRIGENT_ABNAHMEN=str(ordner() / "abnahmen.json"),  # #915
-               HERDR_WORKSPACE_ID=str(eintrag["ws"]), HERDR_PANE_ID=str(eintrag["pane"]))
+def _vorhaben(auftrag: dict) -> str:
+    if auftrag.get("art") == "epic":
+        return f"Epic {auftrag.get('repo')} #{auftrag.get('epic')}"
+    return "Kette " + " > ".join(f"{g['repo']} #{g['n']}" for g in auftrag.get("glieder") or [])
+
+
+def _stand_eintrag(auftrag: dict, soll: list, ist: dict, aktionen: list, jetzt: float) -> dict:
+    """#936: Stand eines Auftrags: erledigte/alle Teile, laufende (offene oder frisch
+    gestartete Sitzung), naechste (bereit ohne Sitzung, Plan-Reihenfolge), wartende."""
+    import dirigent
+    repos = {int(s["n"]): s.get("repo") for s in soll}
+    belegt = [s.get("issue") for s in ist.get("sitzungen") or []] + \
+        [int(n) for n in ist.get("gestartet") or {}]
+    laeuft = [n for n in dict.fromkeys(belegt) if n in repos]
+    wartet = [int(a["issue"]) for a in aktionen
+              if a.get("art") == "melden_wartet" and a.get("issue") in repos]
+    return {"vorhaben": _vorhaben(auftrag), "fertig": sum(1 for s in soll if dirigent._erledigt(s)),
+            "von": len(soll), "laeuft": _issues(laeuft, repos),
+            "als_naechstes": _issues(dirigent._bereit(soll, set(belegt)), repos),
+            "wartet_auf_po": _issues(dict.fromkeys(wartet), repos),
+            "abschluss": bool(auftrag.get("abschluss")), "zeitpunkt": jetzt}
+
+
+def _stand_lesen(schluessel: set) -> dict:
+    daten = _lesen("stand.json", {})
+    return {k: e for k, e in daten.items() if k in schluessel} if isinstance(daten, dict) else {}
+
+
+def _stand_schreiben(stand: dict, jetzt: float) -> None:
+    """#936: `stand.json` atomar schreiben; ein Fehler ist nur eine Protokollzeile."""
     try:
-        res = subprocess.run([str(skript)] + dirigent_leiste.argumente(auftrag),
-                             stdin=subprocess.DEVNULL, env=env,
-                             capture_output=True, text=True, timeout=60)
-        ergebnis = "ok" if res.returncode == 0 else f"fehler: Exit {res.returncode}"
-        zeile = next((z.strip() for z in (res.stderr or "").splitlines() if z.strip()), "")
-        if res.returncode != 0 and zeile:
-            ergebnis += f": {zeile[:150]}"
-    except Exception as exc:
-        ergebnis = f"fehler: {type(exc).__name__}"
-    return ergebnis
+        _schreiben("stand.json", stand)
+    except OSError as exc:
+        _log({"schluessel": "stand"}, {"art": "stand"},
+             f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+        with contextlib.suppress(OSError):
+            (ordner() / f".stand.json.{os.getpid()}.tmp").unlink()
+
+
+def _auftrag_erledigt(auftrag: dict, soll: list) -> bool:
+    """#936: Kette: alle Glieder erledigt; Epic: alle Teile erledigt, Epic geschlossen und
+    keine Abschluss-Sitzung (#919) offen. Abfragefehler: nicht erledigt."""
+    import dirigent
+    if not soll or not all(dirigent._erledigt(s) for s in soll):
+        return False
+    if auftrag.get("art") != "epic":
+        return True
+    if auftrag.get("abschluss"):
+        return False
+    try:
+        return issue_status(auftrag["repo"], int(auftrag["epic"])).get("status") == "closed"
+    except Exception:
+        return False
+
+
+def _abmelden(auftrag: dict, stand: dict, jetzt: float) -> None:
+    """#936: erledigten Auftrag aus Auftragsliste und Stand nehmen; eine Protokollzeile."""
+    key = auftrag.get("schluessel")
+    try:
+        ergebnis = "ok" if auftrag_remove(key) else "nicht in der Auftragsliste"
+        stand.pop(key, None)
+    except OSError as exc:
+        ergebnis = f"fehler: {type(exc).__name__}: {str(exc)[:150]}"
+    _log(auftrag, {"art": "abmelden"}, ergebnis, jetzt)
+
+
+def _auftrag_ende(auftrag: dict, soll: list, ist: dict, aktionen: list, stand: dict,
+                  jetzt: float) -> None:
+    """#936: Stand eintragen oder, wenn erledigt, Auftrag abmelden."""
+    auftrag = _mit_abschluss(auftrag)  # #919: offene Abschluss-Sitzung haelt den Auftrag
+    if _auftrag_erledigt(auftrag, soll):
+        _abmelden(auftrag, stand, jetzt)
+    else:
+        stand[auftrag["schluessel"]] = _stand_eintrag(auftrag, soll, ist, aktionen, jetzt)
 
 
 def _ohne_fragesitzungen(ist: dict) -> dict:
@@ -476,13 +502,11 @@ def _abnahme_markieren(auftrag: dict, soll: list, ist: dict, jetzt: float,
     return markiert, True
 
 
-def _abnahme_lauf(abnahme: dict, wartend: dict, jetzt: float,
-                  zustand: "dict | None" = None) -> bool:
-    """#915: Abnahme-Schritte einmal je Lauf; Seitenleiste der Auftraege mit Statuswechsel
-    (#922: nicht fuer in diesem Lauf fertige Auftraege). Wirft nie; False bei Fehlschritt."""
+def _abnahme_lauf(abnahme: dict, wartend: dict, jetzt: float) -> bool:
+    """#915: Abnahme-Schritte einmal je Lauf. Wirft nie; False bei Fehlschritt."""
     import dirigent_abnahme
     try:
-        ok, liste, gewechselt = dirigent_abnahme.lauf(list(abnahme["auftraege"]),
+        ok, liste, _gewechselt = dirigent_abnahme.lauf(list(abnahme["auftraege"]),
                                                        abnahme["erreichbar"], jetzt)
     except Exception as exc:
         _log({"schluessel": "abnahme"}, {"art": "abnahme"},
@@ -492,22 +516,17 @@ def _abnahme_lauf(abnahme: dict, wartend: dict, jetzt: float,
     if not wartend["ausfall"]:
         import dirigent_stoerung
         dirigent_stoerung.wartet_schreiben(wartend["liste"])
-    erneuert: list = []
-    for key in sorted(gewechselt):
-        for auftrag in abnahme["auftraege"].get(key, []):
-            if auftrag not in erneuert and \
-                    auftrag.get("schluessel") not in abnahme.get("fertig", ()):
-                erneuert.append(auftrag)
-                _seitenleiste(auftrag, jetzt, zustand)
     return ok
 
 
 def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
-                  wartend: "dict | None" = None, abnahme: "dict | None" = None) -> bool:
+                  wartend: "dict | None" = None, abnahme: "dict | None" = None,
+                  stand: "dict | None" = None) -> bool:
     """Eine Runde fuer einen Auftrag; False, wenn etwas scheiterte. `wartend` sammelt
     `melden_wartet` ueber alle Auftraege (#897, `wartet.json`): {"liste", "ausfall"};
     nach einem Soll/Ist-Ausfall bleibt der letzte Stand von `wartet.json` stehen.
-    `abnahme` (#915) sammelt die gesehenen Issues fuer den Abnahme-Schritt des Laufs."""
+    `abnahme` (#915) sammelt die gesehenen Issues fuer den Abnahme-Schritt des Laufs;
+    `stand` (#936) bekommt den Stand des Auftrags (nach einem Ausfall bleibt der alte)."""
     import dirigent
     import dirigent_stoerung
     wartend = {"liste": [], "ausfall": False} if wartend is None else wartend
@@ -533,34 +552,38 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
         if s.get("phase") != dirigent.PHASE8:
             gesehen[_sitz_key(s)] = (s.get("rechner"), s.get("issue"))
     repos = {int(s["n"]): s.get("repo") for s in soll}
-    alles_ok, geaendert = abnahme_ok, False
+    alles_ok = abnahme_ok
     for aktion in aktionen:
-        ok, ausgefuehrt = _ausfuehren(auftrag, aktion, repos, zustand, jetzt)
-        alles_ok, geaendert = alles_ok and ok, geaendert or ausgefuehrt
+        alles_ok = _ausfuehren(auftrag, aktion, repos, zustand, jetzt)[0] and alles_ok
     alles_ok = dirigent_stoerung.aufraeumen(auftrag, aktionen, jetzt, repos) and alles_ok
     alles_ok = dirigent_stoerung.behandeln(auftrag, aktionen, jetzt, repos) and alles_ok
     wartend["liste"] += dirigent_stoerung.wartend(aktionen, repos, auftrag)
     if not wartend["ausfall"]:
         dirigent_stoerung.wartet_schreiben(wartend["liste"])
-    auftrag = _mit_abschluss(auftrag)  # #919: offene Abschluss-Sitzung haelt die Leiste
-    if soll and all(dirigent._erledigt(s) for s in soll) and not auftrag.get("abschluss"):
-        abnahme.setdefault("fertig", set()).add(auftrag.get("schluessel"))  # #922: Leiste zu
-        _leisten_schliessen(zustand, [auftrag.get("schluessel")], jetzt)
-    else:
-        _seitenleiste(auftrag, jetzt, zustand, erneuern=geaendert)  # #922: jeder Lauf
+    _auftrag_ende(auftrag, soll, ist, aktionen, {} if stand is None else stand, jetzt)
     return alles_ok
 
 
 def _mit_abschluss(auftrag: dict) -> dict:
-    """#919: Epic-Auftrag mit `abschluss=True`, solange seine Abschluss-Sitzung offen ist."""
+    """#919: Epic-Auftrag mit `abschluss=True`, solange seine Abschluss-Sitzung offen ist
+    (#936: oder angefordert)."""
     if auftrag.get("art") != "epic":
         return auftrag
     import dirigent_abschluss
+    key = f"{auftrag['repo']}#{int(auftrag['epic'])}"
     try:
-        offen = dirigent_abschluss.offen(f"{auftrag['repo']}#{int(auftrag['epic'])}")
+        offen = dirigent_abschluss.offen(key) or _abschluss_angefordert(key)
     except Exception:
         offen = False
     return dict(auftrag, abschluss=True) if offen else auftrag
+
+
+def _abschluss_angefordert(key: str) -> bool:
+    """#936: ein angeforderter Abschluss (#919, Sitzung noch nicht gestartet) haelt den
+    Auftrag ebenso, sonst meldete er sich vor dem Start der Abschluss-Sitzung ab."""
+    import dirigent_epic
+    a = (dirigent_epic.ablage().get(key) or {}).get("abschluss")
+    return isinstance(a, dict) and a.get("status") == "angefordert"
 
 
 def run(jetzt: "float | None" = None) -> int:
@@ -572,10 +595,10 @@ def run(jetzt: "float | None" = None) -> int:
             print("läuft schon")
             return 0
         auftraege, zustand = auftrag_list(), _zustand_lesen(jetzt)
-        schluessel = {a.get("schluessel") for a in auftraege}  # #922: Leisten ohne Auftrag zu
-        _leisten_schliessen(zustand, [k for k in zustand["leisten"] if k not in schluessel],
-                            jetzt)
+        _leisten_schliessen(zustand, jetzt)  # #936: alte Bereiche einmal zu
+        stand = _stand_lesen({a.get("schluessel") for a in auftraege})
         if not auftraege:
+            _stand_schreiben(stand, jetzt)
             print("kein Auftrag")
             return 0
         import dirigent_stoerung
@@ -583,8 +606,9 @@ def run(jetzt: "float | None" = None) -> int:
         wartend, abnahme = {"liste": [], "ausfall": False}, _neue_abnahme()
         for auftrag in auftraege:
             alles_ok = _auftrag_lauf(auftrag, zustand, gesehen, jetzt, wartend,
-                                     abnahme) and alles_ok
-        alles_ok = _abnahme_lauf(abnahme, wartend, jetzt, zustand) and alles_ok
+                                     abnahme, stand) and alles_ok
+        _stand_schreiben(stand, jetzt)
+        alles_ok = _abnahme_lauf(abnahme, wartend, jetzt) and alles_ok
         alles_ok = _epic_lauf(abnahme, wartend, jetzt) and alles_ok
         alles_ok = _abschluss_lauf(abnahme, wartend, jetzt) and alles_ok
         if not wartend["ausfall"]:

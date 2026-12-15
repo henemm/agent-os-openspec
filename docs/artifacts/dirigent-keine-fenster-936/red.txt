@@ -1,0 +1,68 @@
+FFFFFFFFFFF                                                              [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert [['workspace'...888 +1', ...]] == []
+      
+      Left contains one more item: ['workspace', 'create', '--cwd', '/home/hem/repo-alpha', '--label', 'Dirigent Kette repo-alpha #888 +1', ...]
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-936/tests/test_dirigent_stand_936.py:103: AssertionError: assert [['workspace'...888 +1', ...]] == []
+E   AssertionError: assert [['workspace'...ha #50', ...]] == []
+      
+      Left contains one more item: ['workspace', 'create', '--cwd', '/home/hem/repo-alpha', '--label', 'Dirigent Epic repo-alpha #50', ...]
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-936/tests/test_dirigent_stand_936.py:103: AssertionError: assert [['workspace'...ha #50', ...]] == []
+E   AssertionError: assert ['w2'] == ['w1', 'w2']
+      
+      At index 0 diff: 'w2' != 'w1'
+      Right contains one more item: 'w2'
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-936/tests/test_dirigent_stand_936.py:150: AssertionError: assert ['w2'] == ['w1', 'w2']
+E   AssertionError: stand.json fehlt
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-11177/test_ac3_stand_je_auftrag_mit_0/dirigent-daten/stand.json').is_file
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-936/tests/test_dirigent_stand_936.py:77: AssertionError: stand.json fehlt
+E   assert []
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-936/tests/test_dirigent_stand_936.py:197: assert []
+E   AssertionError: stand.json fehlt
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-11177/test_ac4_epic_zaehlung_laeuft_0/dirigent-daten/stand.json').is_file
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-936/tests/test_dirigent_stand_936.py:77: AssertionError: stand.json fehlt
+E   AssertionError: stand.json fehlt
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-11177/test_ac4_kette_fertig_nur_mit_0/dirigent-daten/stand.json').is_file
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-936/tests/test_dirigent_stand_936.py:77: AssertionError: stand.json fehlt
+E   AssertionError: stand.json fehlt
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-11177/test_ac4_kette_laufende_sitzun0/dirigent-daten/stand.json').is_file
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-936/tests/test_dirigent_stand_936.py:77: AssertionError: stand.json fehlt
+E   AssertionError: stand.json fehlt
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-11177/test_ac5_kette_meldet_sich_ab_0/dirigent-daten/stand.json').is_file
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-936/tests/test_dirigent_stand_936.py:77: AssertionError: stand.json fehlt
+E   AssertionError: stand.json fehlt
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-11177/test_ac5_epic_erst_nach_epic_z0/dirigent-daten/stand.json').is_file
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-936/tests/test_dirigent_stand_936.py:77: AssertionError: stand.json fehlt
+E   AssertionError: stand.json fehlt
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-11177/test_ac6_ausfall_laesst_stand_0/dirigent-daten/stand.json').is_file
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-936/tests/test_dirigent_stand_936.py:77: AssertionError: stand.json fehlt
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_stand_936.py::test_ac1_kette_neu_und_laufend_legt_keinen_bereich_an
+FAILED tests/test_dirigent_stand_936.py::test_ac1_epic_legt_keinen_bereich_an
+FAILED tests/test_dirigent_stand_936.py::test_ac2_alte_bereiche_einmal_schliessen_fremde_nie
+FAILED tests/test_dirigent_stand_936.py::test_ac3_stand_je_auftrag_mit_allen_feldern
+FAILED tests/test_dirigent_stand_936.py::test_ac3_schreibfehler_nur_protokoll
+FAILED tests/test_dirigent_stand_936.py::test_ac4_epic_zaehlung_laeuft_naechstes_wartet
+FAILED tests/test_dirigent_stand_936.py::test_ac4_kette_fertig_nur_mit_abnahme
+FAILED tests/test_dirigent_stand_936.py::test_ac4_kette_laufende_sitzung - As...
+FAILED tests/test_dirigent_stand_936.py::test_ac5_kette_meldet_sich_ab_wenn_alle_glieder_erledigt
+FAILED tests/test_dirigent_stand_936.py::test_ac5_epic_erst_nach_epic_zu_und_ohne_abschluss
+FAILED tests/test_dirigent_stand_936.py::test_ac6_ausfall_laesst_stand_stehen_und_meldet_nicht_ab
+11 failed in 9.44s

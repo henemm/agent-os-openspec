@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.63] - 2026-12-15
+
+### Fixed — Dirigent-Dienst öffnet keine eigenen Fenster mehr, fertige Aufträge räumen sich weg (#936)
+
+- `dirigent_dienst` legt keinen herdr-Arbeitsbereich mehr an und ruft das Leisten-Skript nicht mehr auf (`_seitenleiste`, `_leiste_aufrufen`, `seitenleiste_skript` entfallen); `dirigent_leiste` behält nur `herdr` und das Schließen.
+- Alte Bereiche „Dirigent …“ aus `zustand.json` (`leisten`) schließt der nächste Lauf einmal, je Bereich eine Protokollzeile; fremde Bereiche ohne Label-Präfix `Dirigent ` bleiben offen.
+- Neu `stand.json` im Ordner des Dienstes: je Auftrag Vorhaben, `fertig`/`von` (erledigt = geschlossen und abgenommen), `laeuft`, `als_naechstes` (bereit ohne Sitzung, Plan-Reihenfolge), `wartet_auf_po`, `abschluss` und Zeitpunkt; atomar geschrieben, ein Schreibfehler ist nur eine Protokollzeile. Scheitert Soll/Ist, bleibt der letzte Stand stehen.
+- Erledigte Aufträge melden sich selbst ab (Auftragsliste und `stand.json`, Protokollzeile `abmelden`): Kette, wenn alle Glieder erledigt sind; Epic, wenn alle Teile erledigt sind, das Epic geschlossen ist und kein Abschluss (#919) offen oder angefordert ist. Für `dirigent.py abschluss` auf ein schon abgemeldetes Epic den Auftrag vorher neu eintragen.
+
 ## [4.48.62] - 2026-12-15
 
 ### Added — Dirigent stellt das fertige Epic vor: Abschlussbericht mit Vorführung (#919)

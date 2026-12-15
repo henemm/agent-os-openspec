@@ -1,6 +1,9 @@
 """#922: Dirigent-Dienst haelt die Seitenleiste je Auftrag (auch unter Cron).
 
 Spec: docs/specs/fast/dirigent-leiste-922.md (AC-1 bis AC-7).
+#936 (docs/specs/fast/dirigent-stand-ohne-fenster-936.md): der Dienst legt keine Bereiche mehr
+an und ruft kein Leisten-Skript mehr auf; die Tests dazu sind entfernt. Hier bleiben die
+Attrappen (auch von #919/#936 genutzt) und das Aufraeumen alter Bereiche.
 
 Vertraege, die diese Tests festlegen:
 - Neues Modul `core/hooks/dirigent_leiste.py`; austauschbare I/O-Stelle
@@ -8,7 +11,7 @@ Vertraege, die diese Tests festlegen:
   wirft bei fehlendem/haengendem herdr).
 - Zuordnung Auftragsschluessel -> Bereich in `zustand.json` unter `leisten`:
   {schluessel: {"ws", "pane", "label"}}; Label beginnt mit `Dirigent `.
-- Skript-Aufruf mit `HERDR_WORKSPACE_ID`/`HERDR_PANE_ID` des Bereichs und `--neu ...`.
+- (#922, entfaellt mit #936) Skript-Aufruf mit Umgebung des Bereichs und `--neu ...`.
 
 Alles ueber Attrappen: kein echtes herdr, erfundene Repos und Nummern.
 """
@@ -91,7 +94,7 @@ def _welt(tmp_path, monkeypatch, status=None):
     skript = tmp_path / "unteraufgaben-seitenleiste.sh"
     skript.write_text(SKRIPT.format(python=sys.executable, log=str(aufrufe)))
     skript.chmod(0o755)
-    monkeypatch.setattr(dd, "seitenleiste_skript", lambda: skript)
+    monkeypatch.setattr(dd, "seitenleiste_skript", lambda: skript, raising=False)
     monkeypatch.setattr(dirigent, "plan", lambda *a, **k: [])  # keine Start-/Schliess-Aktion
     return dd, ordner, herdr, aufrufe
 
@@ -110,33 +113,7 @@ def _ergebnisse(ordner: Path) -> list:
     return [z["ergebnis"] for z in _protokoll(ordner) if z["aktion"]["art"] == "seitenleiste"]
 
 
-# --- AC-1, AC-2, AC-6 -------------------------------------------------------
-
-def test_ac1_ac2_ac6_kette_eigener_bereich_ohne_herdr_umgebung(tmp_path, monkeypatch):
-    dd, ordner, herdr, aufrufe = _welt(tmp_path, monkeypatch)
-    dd.auftrag_add(REPO, ["#888", "#889"])
-    assert dd.run(jetzt=JETZT) == 0  # Lauf ohne Start/Schliessen (AC-6)
-    creates = herdr.creates()
-    assert len(creates) == 1
-    argv = creates[0]
-    assert argv[argv.index("--label") + 1].startswith("Dirigent ")
-    assert "--no-focus" in argv and argv[argv.index("--cwd") + 1] == f"/home/hem/{REPO}"
-    leiste = _leiste(aufrufe)
-    assert leiste == [{"ws": "w1", "pane": "w1-1",
-                       "args": ["--neu", f"{REPO} #888", f"{REPO} #889"]}]
-    assert _ergebnisse(ordner) == ["ok"]
-    assert _leisten(ordner)[f"kette:{REPO}#888>{REPO}#889"]["ws"] == "w1"
-
-
-def test_ac2_epic_argumente(tmp_path, monkeypatch):
-    dd, ordner, herdr, aufrufe = _welt(tmp_path, monkeypatch)
-    monkeypatch.setattr(dd, "epic_soll", lambda repo, epic: [
-        {"n": 51, "status": "open", "pr_offen": False, "labels": [], "vorgaenger": []}])
-    dd.auftrag_add(REPO, ["#50"])
-    assert dd.run(jetzt=JETZT) == 0
-    assert [z["args"] for z in _leiste(aufrufe)] == [["--neu", "--epic", f"{REPO} #50"]]
-    assert _ergebnisse(ordner) == ["ok"]
-
+# --- Attrappe, Zustand ----------------------------------------------------------
 
 def test_ac2_attrappe_lehnt_altes_format_ab(tmp_path, monkeypatch):
     import subprocess
@@ -150,27 +127,6 @@ def test_ac2_attrappe_lehnt_altes_format_ab(tmp_path, monkeypatch):
                           capture_output=True).returncode == 2
 
 
-# --- AC-3 -------------------------------------------------------------------
-
-def test_ac3_bereich_wird_wiederverwendet(tmp_path, monkeypatch):
-    import dirigent
-    dd, ordner, herdr, aufrufe = _welt(tmp_path, monkeypatch)
-    dd.auftrag_add(REPO, ["#888", "#889"])
-    assert dd.run(jetzt=JETZT) == 0
-    # zweiter Lauf mit Start -> Leiste erneuern im selben Bereich
-    monkeypatch.setattr(dirigent, "plan", lambda *a, **k: [
-        {"art": "starten", "issue": 888, "rechner": "iMac"}])
-    import herdr_bridge
-    monkeypatch.setattr(herdr_bridge, "start_session_remote", lambda *a, **k: (True, "ok"))
-    assert dd.run(jetzt=JETZT + 60) == 0
-    assert dd.run(jetzt=JETZT + 120) == 0
-    assert len(herdr.creates()) == 1 and list(herdr.bereiche) == ["w1"]
-    assert any(a[:2] == ["workspace", "list"] for a in herdr.aufrufe)
-    leiste = _leiste(aufrufe)
-    assert len(leiste) == 3 and {z["ws"] for z in leiste} == {"w1"}
-    assert all(z["args"][0] == "--neu" for z in leiste)
-
-
 def test_ac3_zustand_lesen_erhaelt_leisten(tmp_path, monkeypatch):
     dd, ordner, _herdr, _aufrufe = _welt(tmp_path, monkeypatch)
     ordner.mkdir(parents=True, exist_ok=True)
@@ -179,57 +135,7 @@ def test_ac3_zustand_lesen_erhaelt_leisten(tmp_path, monkeypatch):
     assert dd._zustand_lesen(JETZT)["leisten"] == eintrag
 
 
-# --- AC-4 -------------------------------------------------------------------
-
-def test_ac4_kettenwechsel_schliesst_alten_bereich(tmp_path, monkeypatch):
-    dd, ordner, herdr, aufrufe = _welt(tmp_path, monkeypatch, status={888: "open", 889: "open",
-                                                                      890: "open"})
-    alt = dd.auftrag_add(REPO, ["#888", "#889"])
-    assert dd.run(jetzt=JETZT) == 0
-    dd.auftrag_remove(alt["schluessel"])
-    neu = dd.auftrag_add(REPO, ["#888", "#889", "#890"])
-    assert dd.run(jetzt=JETZT + 60) == 0
-    assert herdr.closes() == ["w1"]
-    assert list(herdr.bereiche) == ["w2"]
-    assert set(_leisten(ordner)) == {neu["schluessel"]}
-    assert _leiste(aufrufe)[-1]["args"] == ["--neu", f"{REPO} #888", f"{REPO} #889",
-                                            f"{REPO} #890"]
-
-
-# --- AC-5 -------------------------------------------------------------------
-
-def test_ac5_entfernter_auftrag_schliesst_nur_eigenen_bereich(tmp_path, monkeypatch):
-    dd, ordner, herdr, _aufrufe = _welt(tmp_path, monkeypatch)
-    herdr.bereiche["fremd1"] = "Dirigent fremd"  # nicht in zustand.json
-    herdr.bereiche["fremd2"] = "Projekt"
-    auftrag = dd.auftrag_add(REPO, ["#888", "#889"])
-    assert dd.run(jetzt=JETZT) == 0
-    dd.auftrag_remove(auftrag["schluessel"])
-    assert dd.run(jetzt=JETZT + 60) == 0  # kein Auftrag mehr: trotzdem aufraeumen
-    assert herdr.closes() == ["w1"]
-    assert set(herdr.bereiche) == {"fremd1", "fremd2"}
-    assert _leisten(ordner) == {}
-
-
-def test_ac5_fertiger_auftrag_schliesst_bereich(tmp_path, monkeypatch):
-    dd, ordner, herdr, _aufrufe = _welt(tmp_path, monkeypatch)
-    dd.auftrag_add(REPO, ["#888", "#889"])
-    assert dd.run(jetzt=JETZT) == 0
-    zu = set()
-
-    def status(repo, n):  # geschlossen ohne ausstehende Abnahme (nicht geplant)
-        return {"status": "closed" if int(n) in zu else "open", "pr_offen": False,
-                "labels": [], "grund": "not_planned" if int(n) in zu else None}
-    monkeypatch.setattr(dd, "issue_status", status)
-    zu.add(888)
-    assert dd.run(jetzt=JETZT + 30) == 0  # noch nicht fertig: Bereich bleibt
-    assert herdr.closes() == [] and list(herdr.bereiche) == ["w1"]
-    zu.add(889)  # alle Glieder fertig
-    assert dd.run(jetzt=JETZT + 60) == 0
-    assert herdr.closes() == ["w1"] and herdr.bereiche == {}
-    assert dd.run(jetzt=JETZT + 120) == 0  # fertig bleibt zu, kein neuer Bereich
-    assert len(herdr.creates()) == 1
-
+# --- Alte Bereiche schliessen (#936) ------------------------------------------
 
 def test_ac5_fremdes_label_wird_nie_geschlossen(tmp_path, monkeypatch):
     dd, ordner, herdr, _aufrufe = _welt(tmp_path, monkeypatch)
@@ -243,55 +149,14 @@ def test_ac5_fremdes_label_wird_nie_geschlossen(tmp_path, monkeypatch):
     assert "w7" not in herdr.closes() and "w7" in herdr.bereiche
 
 
-# --- AC-6 -------------------------------------------------------------------
-
-def test_ac6_fehlender_bereich_wird_neu_angelegt(tmp_path, monkeypatch):
-    dd, ordner, herdr, aufrufe = _welt(tmp_path, monkeypatch)
-    dd.auftrag_add(REPO, ["#888", "#889"])
-    assert dd.run(jetzt=JETZT) == 0
-    assert dd.run(jetzt=JETZT + 60) == 0
-    assert len(_leiste(aufrufe)) == 1  # Bereich da, nichts geaendert: kein Neuaufbau
-    herdr.bereiche.clear()  # von Hand geschlossen
-    assert dd.run(jetzt=JETZT + 120) == 0
-    assert len(herdr.creates()) == 2 and list(herdr.bereiche) == ["w2"]
-    leiste = _leiste(aufrufe)
-    assert len(leiste) == 2 and leiste[-1]["ws"] == "w2"
-    assert _leisten(ordner)[f"kette:{REPO}#888>{REPO}#889"]["ws"] == "w2"
-
-
-# --- AC-7 -------------------------------------------------------------------
-
-def test_ac7_herdr_kaputt_nur_protokoll(tmp_path, monkeypatch):
-    dd, ordner, herdr, aufrufe = _welt(tmp_path, monkeypatch)
-    herdr.kaputt = True
-    dd.auftrag_add(REPO, ["#888", "#889"])
-    assert dd.run(jetzt=JETZT) == 0
-    erg = _ergebnisse(ordner)
-    assert erg and all(e.startswith("fehler: ") for e in erg)
-    assert _leiste(aufrufe) == []
-
-
-def test_ac7_ohne_herdr_binary_nur_protokoll(tmp_path, monkeypatch):
-    import dirigent_leiste
-    echt = dirigent_leiste.herdr  # echte herdr-Stelle, aber ohne HERDR_BIN_PATH
-    dd, ordner, _herdr, _aufrufe = _welt(tmp_path, monkeypatch)
-    monkeypatch.setattr(dirigent_leiste, "herdr", echt)
-    monkeypatch.delenv("HERDR_BIN_PATH", raising=False)
-    dd.auftrag_add(REPO, ["#888", "#889"])
-    assert dd.run(jetzt=JETZT) == 0
-    erg = _ergebnisse(ordner)
-    assert erg and erg[0].startswith("fehler: ") and "herdr" in erg[0]
-
-
-def test_ac7_skript_fehlt_nur_protokoll(tmp_path, monkeypatch):
-    import dirigent
-    import herdr_bridge
+def test_936_herdr_kaputt_beim_schliessen_nur_protokoll(tmp_path, monkeypatch):
     dd, ordner, herdr, _aufrufe = _welt(tmp_path, monkeypatch)
-    monkeypatch.setattr(dd, "seitenleiste_skript", lambda: None)
-    monkeypatch.setattr(dirigent, "plan", lambda *a, **k: [
-        {"art": "starten", "issue": 888, "rechner": "iMac"}])
-    monkeypatch.setattr(herdr_bridge, "start_session_remote", lambda *a, **k: (True, "ok"))
+    herdr.kaputt = True
+    ordner.mkdir(parents=True, exist_ok=True)
+    (ordner / "zustand.json").write_text(json.dumps(
+        {"gestartet": {}, "leisten": {"k": {"ws": "w3", "pane": "w3-1", "label": "Dirigent x"}}}))
     dd.auftrag_add(REPO, ["#888", "#889"])
     assert dd.run(jetzt=JETZT) == 0
-    assert _ergebnisse(ordner) == ["fehlt"]
-    assert herdr.creates() == []
+    erg = _ergebnisse(ordner)
+    assert len(erg) == 1 and erg[0].startswith("fehler: ")
+    assert _leisten(ordner) == {}

@@ -8,13 +8,12 @@ Vertraege, die diese Tests festlegen:
 - Fragesitzung ueber `herdr_bridge.start_session_remote(prompt, cwd, label, machine,
   model="sonnet", track=False)`, Label beginnt mit `Frage`.
 - Protokollzeile je Fragesitzung mit `aktion.art == "fragesitzung"`.
-- Seitenleisten-Skript bekommt `OPENSPEC_DIRIGENT_WARTET=<Pfad zu wartet.json>`.
+- (entfaellt mit #936) Seitenleisten-Skript bekommt `OPENSPEC_DIRIGENT_WARTET`.
 
 Laeufe ueber `dirigent_dienst.run`; Hilfen aus den #895-Tests.
 """
 
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -228,27 +227,6 @@ def test_ac6_wartet_json_mit_und_ohne_wartende(tmp_path, monkeypatch):
     _sitzungen(monkeypatch, dd, [_sitzung(888, "Server", "pA")])
     assert dd.run(jetzt=JETZT + 60) == 0
     assert json.loads((ordner / "wartet.json").read_text()) == []
-
-
-def test_ac6_seitenleiste_bekommt_pfad_in_umgebung(tmp_path, monkeypatch):
-    import dirigent
-    dd, ordner, _log = _umgebung(tmp_path, monkeypatch, status={888: "open", 889: "open"})
-    plan = [{"art": "melden_wartet", "issue": 888, "rechner": "Server", "pane": "pA"},
-            {"art": "starten", "issue": 889, "rechner": "iMac"}]
-    monkeypatch.setattr(dirigent, "plan", lambda *a, **k: list(plan))
-    _starts(monkeypatch)
-    aus = tmp_path / "leiste.txt"
-    skript = tmp_path / "unteraufgaben-seitenleiste.sh"
-    skript.write_text(f'#!/bin/sh\necho "$OPENSPEC_DIRIGENT_WARTET" > {aus}\n'
-                      f'cat "$OPENSPEC_DIRIGENT_WARTET" >> {aus}\n')
-    skript.chmod(0o755)
-    monkeypatch.setattr(dd, "seitenleiste_skript", lambda: skript)
-    dd.auftrag_add("henemm-infra", ["#888", "#889"])  # Start -> Seitenleiste
-    assert dd.run(jetzt=JETZT) == 0
-    text = aus.read_text()
-    assert text.splitlines()[0] == str(ordner / "wartet.json")
-    assert "henemm-infra#888" in text
-    assert os.environ.get("OPENSPEC_DIRIGENT_WARTET") is None
 
 
 # --- Adversary F001 / F002 ----------------------------------------------------

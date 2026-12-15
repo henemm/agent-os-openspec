@@ -13,7 +13,7 @@ Vertraege, die diese Tests festlegen (Spec laesst die Formen offen):
   attribute, zur Laufzeit nachgeschlagen): `issue_status(repo, n) -> {"status", "pr_offen",
   "labels"}` (Kettenglied per gh), `epic_soll(repo, epic) -> list` (Soll eines Epics),
   `ist_sammeln(auftrag, soll, jetzt) -> dict` (Ist ohne Dienst-Zustand), `eigener_rechner()
-  -> str`, `repo_ordner(repo) -> str` (lokaler Pfad), `seitenleiste_skript() -> Path | None`;
+  -> str`, `repo_ordner(repo) -> str` (lokaler Pfad) (#936: `seitenleiste_skript` entfaellt);
   Ortsregel ueber `dirigent._tabelle_text()`.
 - Protokollzeile: JSON mit `zeit`, `auftrag`, `aktion` (Aktions-Dict mit `art`), `ergebnis`
   (`"ok"` bei Erfolg, sonst ein anderer Text).
@@ -140,7 +140,6 @@ def _umgebung(tmp_path, monkeypatch, status=None, sitzungen=None, rechner="iMac"
     monkeypatch.setattr(dd, "ist_sammeln", _ist_leer(sitzungen))
     monkeypatch.setattr(dd, "eigener_rechner", lambda: rechner)
     monkeypatch.setattr(dd, "repo_ordner", lambda repo: f"/home/hem/{repo}")
-    monkeypatch.setattr(dd, "seitenleiste_skript", lambda: None)
     # #915: Abnahme-Abfragen nie gegen echtes gh (Abfragefehler = nichts passiert)
     import dirigent_abnahme as da
 
@@ -411,7 +410,7 @@ def test_ac7_nur_melden_und_ohne_aktionen_exit_0(tmp_path, monkeypatch):
     assert dd.run(jetzt=JETZT + 60) == 0
 
 
-# --- AC-8: Protokoll und Seitenleiste ----------------------------------------
+# --- AC-8: Protokoll (#936: ohne Seitenleiste) -------------------------------------
 
 def test_ac8_protokoll_json_zeilen_auf_1000_begrenzt(tmp_path, monkeypatch):
     dd, ordner, log = _umgebung(tmp_path, monkeypatch, status={888: "open", 889: "open"})
@@ -427,39 +426,15 @@ def test_ac8_protokoll_json_zeilen_auf_1000_begrenzt(tmp_path, monkeypatch):
     starts = [z for z in neu if z["aktion"]["art"] == "starten"]
     assert len(starts) == 1 and starts[0]["aktion"]["issue"] == 888
     assert starts[0]["ergebnis"] == "ok"
-    # fehlendes Seitenleisten-Skript (Standard in _umgebung) steht nur im Protokoll
-    assert any(z["aktion"]["art"] == "seitenleiste" for z in neu)
+    # #936: keine Seitenleiste mehr, also auch keine Protokollzeile dazu
+    assert not any(z["aktion"]["art"] == "seitenleiste" for z in neu)
 
 
-def _leisten_skript(tmp_path, exit_code=0) -> "tuple[Path, Path]":
-    aufrufe = tmp_path / "leiste.log"
-    skript = tmp_path / "unteraufgaben-seitenleiste.sh"
-    skript.write_text(f'#!/bin/sh\necho "$@" >> "{aufrufe}"\nexit {exit_code}\n')
-    skript.chmod(0o755)
-    return skript, aufrufe
-
-
-def test_ac8_seitenleiste_einmal_nach_start(tmp_path, monkeypatch):
+def test_ac8_weiterer_auftrag_startet(tmp_path, monkeypatch):
+    """#936: frueher Seitenleisten-Fehler; heute: ein weiterer Auftrag startet normal."""
     dd, ordner, log = _umgebung(tmp_path, monkeypatch, status={888: "open", 889: "open"})
-    skript, aufrufe = _leisten_skript(tmp_path)
-    monkeypatch.setattr(dd, "seitenleiste_skript", lambda: skript)
     dd.auftrag_add("henemm-infra", ["#888", "#889"])
     assert dd.run(jetzt=JETZT) == 0
-    assert aufrufe.exists() and len(aufrufe.read_text().splitlines()) == 1
-    # Lauf ohne Start/Schliessen: keine Aktualisierung
-    assert dd.run(jetzt=JETZT + 60) == 0
-    assert len(aufrufe.read_text().splitlines()) == 1
-
-
-def test_ac8_seitenleiste_fehlt_oder_scheitert_bricht_nicht_ab(tmp_path, monkeypatch):
-    dd, ordner, log = _umgebung(tmp_path, monkeypatch, status={888: "open", 889: "open"})
-    skript, aufrufe = _leisten_skript(tmp_path, exit_code=2)
-    monkeypatch.setattr(dd, "seitenleiste_skript", lambda: skript)
-    dd.auftrag_add("henemm-infra", ["#888", "#889"])
-    assert dd.run(jetzt=JETZT) == 0
-    assert aufrufe.exists()
-    # fehlendes Skript (None, Standard in _umgebung) bei weiterem Start
-    monkeypatch.setattr(dd, "seitenleiste_skript", lambda: None)
     dd.auftrag_add("repo-b", ["#5", "#6"])
     monkeypatch.setattr(dd, "issue_status", _status({888: "open", 889: "open",
                                                      5: "open", 6: "open"}))

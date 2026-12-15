@@ -528,54 +528,36 @@ def test_ac11_abschluss_sitzung_belegt_keinen_platz_und_erhaelt_keine_aktion(tmp
     assert pane not in w.zu_panes() and len(w.abschluss_starts()) == 1
 
 
-LEISTE_SKRIPT = '''#!{python}
-import json, os, sys
-with open({log!r}, "a") as f:
-    f.write(json.dumps({{"ws": os.environ.get("HERDR_WORKSPACE_ID"),
-                        "args": sys.argv[1:]}}) + "\\n")
-'''
-
-
-def test_ac11_leiste_bleibt_mit_eintrag_abschluss_bis_sitzung_zu(tmp_path, monkeypatch):
+def test_ac11_auftrag_bleibt_mit_abschluss_bis_sitzung_zu(tmp_path, monkeypatch):
+    """#936 statt Leiste: Stand mit `abschluss`, Abmeldung erst nach der Abschluss-Sitzung."""
     import dirigent_leiste
     w = AWelt(tmp_path, monkeypatch)
     herdr = Herdr()
     monkeypatch.setattr(dirigent_leiste, "herdr", herdr)
-    log = tmp_path / "leiste.jsonl"
-    skript = tmp_path / "unteraufgaben-seitenleiste.sh"
-    skript.write_text(LEISTE_SKRIPT.format(python=sys.executable, log=str(log)))
-    skript.chmod(0o755)
-    monkeypatch.setattr(w.dd, "seitenleiste_skript", lambda: skript)
+    key = f"epic:{EKEY}"
 
-    def leisten():
-        pfad = w.ordner / "zustand.json"
-        return (json.loads(pfad.read_text()).get("leisten") or {}) if pfad.exists() else {}
+    def stand():
+        pfad = w.ordner / "stand.json"
+        return json.loads(pfad.read_text()) if pfad.exists() else {}
 
-    def aufrufe():
-        return [json.loads(z) for z in log.read_text().splitlines() if z.strip()] \
-            if log.exists() else []
+    def da():
+        return key in {a["schluessel"] for a in w.dd.auftrag_list()}
 
     t, pane = _abschluss_laeuft(w)
-    vorher = len(aufrufe())
     for i in (1, 2):
         assert w.lauf(t + i * 10 * MIN) == 0
     t += 20 * MIN
-    key = next(k for k in leisten() if str(EPIC) in k)
-    ws = leisten()[key]["ws"]
-    assert ws in herdr.bereiche
-    neu = aufrufe()[vorher:] or aufrufe()[-1:]
-    assert any("abschluss" in _norm(" ".join(a["args"])) and str(EPIC) in " ".join(a["args"])
-               for a in neu), neu
-    t = _vorgestellt(w, t)  # Epic zu, Sitzung offen: Leiste bleibt
+    assert da() and stand()[key]["abschluss"] is True
+    t = _vorgestellt(w, t)  # Epic zu, Sitzung offen: Auftrag bleibt
     assert w.lauf(t + 5 * MIN) == 0
-    assert key in leisten() and leisten()[key]["ws"] in herdr.bereiche
-    ws = leisten()[key]["ws"]
+    assert da() and stand()[key]["abschluss"] is True
     w.ergebnis(EPIC, BESTAETIGT, t + 6 * MIN)
     w.panes[pane] = "idle"
     for i in (1, 2, 3):
         assert w.lauf(t + i * 10 * MIN) == 0
     assert pane in w.zu_panes()
-    assert key not in leisten() and ws in herdr.closes() and ws not in herdr.bereiche
+    assert not da() and key not in stand()
+    assert herdr.creates() == []
 
 
 # --- AC-12: Befehl `abschluss` ------------------------------------------------------------------
@@ -587,12 +569,15 @@ def test_ac12_befehl_geschlossenes_epic_genau_eine_sitzung(tmp_path, monkeypatch
     for i in (0, 1, 2):
         assert w.lauf(JETZT + i * 10 * MIN) == 0
     assert not w.abschluss_starts() and not w.epic_starts()  # geschlossen: loest nichts aus
+    w.epic()  # #936: der erledigte Auftrag hat sich abgemeldet; fuer den Befehl neu eintragen
     assert dirigent.main(["dirigent.py", "abschluss", EKEY]) == 0
     for i in (3, 4, 5, 6):
         assert w.lauf(JETZT + i * 10 * MIN) == 0
     starts = w.abschluss_starts()
     assert len(starts) == 1 and starts[0]["machine"] in (None, "Server")
     assert not w.epic_auf() and w.status[EPIC] == "closed"
+    # #936: angeforderter bzw. laufender Abschluss haelt den Auftrag (keine Abmeldung davor)
+    assert f"epic:{EKEY}" in {x["schluessel"] for x in w.dd.auftrag_list()}
 
 
 @pytest.mark.parametrize("fall", ["ohne_auftrag", "teil_offen", "ungueltig"])

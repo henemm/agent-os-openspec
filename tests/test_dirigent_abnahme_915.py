@@ -636,19 +636,3 @@ def test_ac12_ausnahme_der_abnahme_bricht_lauf_nicht_ab(tmp_path, monkeypatch):
     w.kette(888, 889)
     assert w.lauf(JETZT) == 1
     assert w.umsetzungen(888)
-
-
-def test_seitenleiste_bekommt_abnahmen_pfad(tmp_path, monkeypatch):
-    w = Welt(tmp_path, monkeypatch, {888: "open", 889: "open"})
-    skript = tmp_path / "leiste.sh"
-    aus = tmp_path / "leiste.env"
-    skript.write_text(f"#!/bin/sh\necho \"$OPENSPEC_DIRIGENT_ABNAHMEN\" >> {aus}\n")
-    skript.chmod(0o755)
-    monkeypatch.setattr(w.dd, "seitenleiste_skript", lambda: skript)
-    t = _bis_laeuft(w)
-    w.ergebnis(888, "Abnahme: erreicht\nok", t + MIN)
-    zeilen_vorher = len(aus.read_text().splitlines()) if aus.exists() else 0
-    assert w.lauf(t + 10 * MIN) == 0  # Status wechselt auf erreicht -> Seitenleiste neu
-    zeilen = aus.read_text().splitlines()
-    assert len(zeilen) > zeilen_vorher
-    assert zeilen[-1] == str(w.ordner / "abnahmen.json")
