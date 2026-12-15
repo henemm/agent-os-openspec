@@ -1,0 +1,171 @@
+bringing up nodes...
+bringing up nodes...
+
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                                 [100%]
+=================================== FAILURES ===================================
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:687: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: epic_ohne_luecken
+    assert None
+     +  where None = <built-in method get of dict object at 0x10af6da00>('epic_ohne_luecken')
+     +    where <built-in method get of dict object at 0x10af6da00> = {'melden_haenger': 'Sitzung anstossen, schliessen und neu starten oder den PO fragen?', 'fehler': 'Ursache beheben, Auftrag anpassen/entfernen oder den PO fragen?'}.get
+     +      where {'melden_haenger': 'Sitzung anstossen, schliessen und neu starten oder den PO fragen?', 'fehler': 'Ursache beheben, Auftrag anpassen/entfernen oder den PO fragen?'} = <module 'dirigent_stoerung' from '~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/core/hooks/dirigent_stoerung.py'>.ENTSCHEIDUNG
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:723: AssertionError: epic_ohne_luecken
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_wiederholung'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_wiederholung_916.py:101: ModuleNotFoundError: No module named 'dirigent_wiederholung'
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   ModuleNotFoundError: No module named 'dirigent_epic'
+~/Developer/agent-os-openspec/.claude/worktrees/jazzy-marinating-naur/tests/test_dirigent_epic_916.py:67: ModuleNotFoundError: No module named 'dirigent_epic'
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_epic_916.py::test_ac1_letztes_teil_abgenommen_genau_eine_epic_abnahme
+FAILED tests/test_dirigent_epic_916.py::test_ac2_keine_epic_abnahme[ohne_teile]
+FAILED tests/test_dirigent_epic_916.py::test_ac2_keine_epic_abnahme[nicht_abgenommen]
+FAILED tests/test_dirigent_epic_916.py::test_ac3_erreicht_epic_zu_meldung_einmal_sitzung_zu
+FAILED tests/test_dirigent_epic_916.py::test_ac2_keine_epic_abnahme[kette] - ...
+FAILED tests/test_dirigent_epic_916.py::test_ac2_keine_epic_abnahme[teil_offen]
+FAILED tests/test_dirigent_epic_916.py::test_ac7_warten_bis_gueltig_neue_sitzung_erst_danach
+FAILED tests/test_dirigent_epic_916.py::test_ac2_keine_epic_abnahme[epic_zu]
+FAILED tests/test_dirigent_epic_916.py::test_ac3_meldung_scheitert_epic_bleibt_zu
+FAILED tests/test_dirigent_epic_916.py::test_ac7_ungueltiger_zeitpunkt_ist_kein_ergebnis[ueber_7_tage]
+FAILED tests/test_dirigent_epic_916.py::test_ac4_teil_wieder_offen_nicht_schliessen_dann_neue_runde
+FAILED tests/test_dirigent_epic_916.py::test_ac5_nicht_erreicht_neue_teile_laufen_dann_naechste_runde
+FAILED tests/test_dirigent_epic_916.py::test_ac7_ungueltiger_zeitpunkt_ist_kein_ergebnis[vergangen]
+FAILED tests/test_dirigent_epic_916.py::test_ac7_ungueltiger_zeitpunkt_ist_kein_ergebnis[ohne_zone]
+FAILED tests/test_dirigent_epic_916.py::test_ac6_ohne_luecken_nach_30_min_genau_eine_stoerung
+FAILED tests/test_dirigent_epic_916.py::test_ac8_dritte_runde_ohne_erfolg_po_und_abnahme_neu[warten]
+FAILED tests/test_dirigent_epic_916.py::test_ac9_idle_30_min_ohne_ergebnis_genau_eine_stoerung
+FAILED tests/test_dirigent_epic_916.py::test_ac9_pane_weg_ohne_ergebnis_stoerung
+FAILED tests/test_dirigent_epic_916.py::test_ac8_abnahme_neu_epic_nicht_an_der_grenze
+FAILED tests/test_dirigent_epic_916.py::test_ac8_dritte_runde_ohne_erfolg_po_und_abnahme_neu[nicht_erreicht]
+FAILED tests/test_dirigent_epic_916.py::test_ac10_epic_schliessen_scheitert_exit_1_und_erneut
+FAILED tests/test_dirigent_epic_916.py::test_ac10_sitzung_schliessen_scheitert_exit_1_und_erneut
+FAILED tests/test_dirigent_epic_916.py::test_ac9_sitzung_wartet_auf_po_epic_in_wartet
+FAILED tests/test_dirigent_epic_916.py::test_ac10_start_scheitert_exit_1_andere_laufen_weiter
+FAILED tests/test_dirigent_epic_916.py::test_ac10_abfragefehler_schliesst_nie_ein_epic[kommentare]
+FAILED tests/test_dirigent_epic_916.py::test_ac10_abfragefehler_schliesst_nie_ein_epic[status]
+FAILED tests/test_dirigent_epic_916.py::test_ac10_abfragefehler_schliesst_nie_ein_epic[soll]
+FAILED tests/test_dirigent_epic_916.py::test_ac10_kommentar_scheitert_exit_1_und_erneut
+FAILED tests/test_dirigent_epic_916.py::test_ac10_ausnahme_der_epic_abnahme_bricht_lauf_nicht_ab
+FAILED tests/test_dirigent_epic_916.py::test_ac11_hoechstens_eine_epic_abnahme_gleichzeitig
+FAILED tests/test_dirigent_epic_916.py::test_ergebnis_rein - ModuleNotFoundEr...
+FAILED tests/test_dirigent_epic_916.py::test_ac11_epic_sitzung_belegt_keinen_platz_und_erhaelt_keine_aktion
+FAILED tests/test_dirigent_epic_916.py::test_stoerungen_haben_erwartete_entscheidung
+FAILED tests/test_dirigent_wiederholung_916.py::test_ac12_verfall_behebt_stoerung_und_zaehlung_beginnt_neu
+FAILED tests/test_dirigent_wiederholung_916.py::test_ac12_ausfallmeldung_355_mal_genau_eine_stoerung_ab_lauf_10
+FAILED tests/test_dirigent_wiederholung_916.py::test_ac13_melden_wartet_und_steht_keine_stoerung
+FAILED tests/test_dirigent_wiederholung_916.py::test_ac13_schluessel_rein - M...
+FAILED tests/test_dirigent_wiederholung_916.py::test_ac14_ueber_60_min_auseinander_zaehlung_neu
+FAILED tests/test_dirigent_wiederholung_916.py::test_ausnahme_der_wiederholung_verhindert_keine_aktion
+FAILED tests/test_dirigent_wiederholung_916.py::test_ac14_drittes_starten_unter_60_min_stoerung
+40 failed in 2.94s

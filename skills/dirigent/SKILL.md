@@ -36,6 +36,8 @@ Fragesitzungen schließt der Dienst selbst (#917): Er merkt sich ihre Pane in `s
 
 Abnahme (#915): Ein offen gesehenes, nun geschlossenes Issue bekommt nach einer Vorprüfung (PR, Release, DoD) eine Abnahmesitzung (`Abnahme #n`, Opus, max. 2). Ihr Kommentar `Abnahme: erreicht`/`nicht erreicht` entscheidet: Nachfolger starten erst nach `erreicht`; nicht erreicht öffnet das Issue, beim zweiten Mal Status `po` (frei per `dirigent.py abnahme neu <repo>#<n>`). Ablage `abnahmen.json`.
 
+Epic-Abnahme (#916): Epic offen, alle Teile fertig → eine Sitzung `Epic-Abnahme #n` (Opus); Kommentar `Epic-Abnahme: erreicht` (Dienst schließt, meldet `Für den PO:`-Satz), `nicht erreicht` (neue Teile, dann neue Runde) oder `… bis <ISO-Zeit>`. Nach 3 Runden ohne Erfolg entscheidet der PO (`abnahme neu`). Ablage `epic_abnahmen.json`. Gleiche Aktion zu oft (`starten` 3, sonst 10 je 60 Min) → Störung `wiederholung`.
+
 Anstoßen (#913): Idle-Sitzung ohne `wartet` und nicht `blocked`: nach 5 Min sendet der Dienst `next` einmal; nach 5 weiteren Min `melden_haenger`.
 
 ## Ortsregel
@@ -56,7 +58,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.48.55
+⚙ /dirigent · agent-os-openspec 4.48.56
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

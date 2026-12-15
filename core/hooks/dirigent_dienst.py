@@ -429,11 +429,13 @@ def _leiste_aufrufen(skript: Path, auftrag: dict, eintrag: dict) -> str:
 
 def _ohne_fragesitzungen(ist: dict) -> dict:
     """#917: offene Fragesitzungen belegen keinen Platz und erhalten keine Aktion;
-    #915: Abnahmesitzungen ebenso."""
+    #915: Abnahmesitzungen ebenso; #916: Epic-Abnahmesitzungen ebenso."""
     import dirigent_abnahme
+    import dirigent_epic
     import dirigent_stoerung
     offen: set = set()
-    for quelle in (dirigent_stoerung.offene_panes, dirigent_abnahme.offene_panes):
+    for quelle in (dirigent_stoerung.offene_panes, dirigent_abnahme.offene_panes,
+                   dirigent_epic.offene_panes):
         try:
             offen |= quelle()
         except Exception:
@@ -445,8 +447,9 @@ def _ohne_fragesitzungen(ist: dict) -> dict:
 
 
 def _neue_abnahme() -> dict:
-    """#915: je Lauf gesammelt: gesehene Issues (`repo#n` -> Auftraege), Erreichbarkeit."""
-    return {"auftraege": {}, "erreichbar": {}}
+    """#915: je Lauf gesammelt: gesehene Issues (`repo#n` -> Auftraege), Erreichbarkeit;
+    #916: Epic-Auftraege mit ermitteltem Soll (`repo#epic` -> {repo, n, soll})."""
+    return {"auftraege": {}, "erreichbar": {}, "epics": {}}
 
 
 def _abnahme_markieren(auftrag: dict, soll: list, ist: dict, jetzt: float,
@@ -514,6 +517,9 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
         wartend["ausfall"] = True
         return False
     soll, abnahme_ok = _abnahme_markieren(auftrag, soll, ist, jetzt, abnahme)
+    if auftrag.get("art") == "epic" and abnahme_ok:  # #916: Epic-Abnahme am Laufende
+        abnahme.setdefault("epics", {})[f"{auftrag['repo']}#{int(auftrag['epic'])}"] = {
+            "repo": auftrag["repo"], "n": int(auftrag["epic"]), "soll": list(soll)}
     ist = _ohne_fragesitzungen(ist)
     _anstoss_verfall(ist, zustand)
     ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand, gesehen)
@@ -561,6 +567,33 @@ def run(jetzt: "float | None" = None) -> int:
             alles_ok = _auftrag_lauf(auftrag, zustand, gesehen, jetzt, wartend,
                                      abnahme) and alles_ok
         alles_ok = _abnahme_lauf(abnahme, wartend, jetzt, zustand) and alles_ok
+        alles_ok = _epic_lauf(abnahme, wartend, jetzt) and alles_ok
         if not wartend["ausfall"]:
             dirigent_stoerung.wartet_schreiben(wartend["liste"])
+        alles_ok = _wiederholung_lauf(jetzt, auftraege) and alles_ok
         return 0 if alles_ok else 1
+
+
+def _epic_lauf(abnahme: dict, wartend: dict, jetzt: float) -> bool:
+    """#916: Epic-Abnahme einmal je Lauf. Wirft nie; False bei Fehlschritt."""
+    import dirigent_epic
+    try:
+        ok, liste = dirigent_epic.lauf(dict(abnahme.get("epics") or {}),
+                                       abnahme["erreichbar"], jetzt)
+    except Exception as exc:
+        _log({"schluessel": "epic-abnahme"}, {"art": "epic_abnahme"},
+             f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+        return False
+    wartend["liste"] += list(liste)
+    return ok
+
+
+def _wiederholung_lauf(jetzt: float, auftraege: list) -> bool:
+    """#916: Wiederholung ohne Wirkung am Laufende. Wirft nie; False bei Fehlschritt."""
+    import dirigent_wiederholung
+    try:
+        return dirigent_wiederholung.lauf(jetzt, (auftraege[0] if auftraege else {}).get("repo"))
+    except Exception as exc:
+        _log({"schluessel": "wiederholung"}, {"art": "wiederholung"},
+             f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+        return False
