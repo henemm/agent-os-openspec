@@ -83,7 +83,7 @@ Dann registrieren (sonst blockiert das Gate): `$WF set-briefing docs/briefings/[
 ## After Approval
 
 Nach "approved" (State `phase4_approved`) bzw. `AUTO_APPROVE=done`:
-**Phasenende:** `$WF chain 40-tdd-red` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `40-tdd-red` jetzt sofort selbst auf ("approved" ist die Entscheidung); `stop`: Turn mit Übergabe und ❗ Du: `/40-tdd-red #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
+**Phasenende:** `$WF chain 40-tdd-red` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `40-tdd-red` jetzt sofort selbst auf ("approved" ist die Entscheidung); `stop`: Turn mit Übergabe und ❗ Du: `/40-tdd-red #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden (Zeile aus `workflow.py endstate`, nie ✅ Erledigt).
 
 **IMPORTANT:**
 - Do NOT implement until approved; nichts zu bauen: `workflow.py no-build --reason "…"`, dann `/99-reset`

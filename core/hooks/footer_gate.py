@@ -24,10 +24,13 @@ setup_path()
 
 from hook_utils import adopt_payload_cwd, block, find_project_root, framework_disabled, resolve_active_workflow  # noqa: E402
 from hook_utils import atomic_write_json, read_state_json, UnsafeStateError  # noqa: E402
-from workflow import PHASE_NAMES, expected_footer_command  # noqa: E402
+from workflow import PHASE_NAMES, end_state, expected_footer_command  # noqa: E402
 
 # Marker-Zeile: „❗ Du: ..." bzw. „‼️ Du: ..." (Variation Selector optional).
 DU_LINE_RE = re.compile(r"^\s*(?:❗|‼)️?\s*Du\s*:")
+
+# Abschluss-Zeile „✅ Erledigt …" — vor Phase 8 falsch (#948).
+DONE_LINE_RE = re.compile(r"^\s*✅\s*Erledigt", re.MULTILINE)
 
 # Slash-Befehl. Zwei Feinheiten, beide belegt:
 # 1. Die Befehle dieses Frameworks beginnen mit Ziffern (/40-tdd-red,
@@ -187,6 +190,102 @@ def _reason_line(name: str, phase: "str | None", expected: str) -> str:
         return ""
 
 
+def _workflow_data(name: str) -> "dict | None":
+    """State des aktiven Workflows; None bei jedem Fehler (fail-open)."""
+    try:
+        root = find_project_root()
+        data = read_state_json(root / ".claude" / "workflows" / f"{name}.json", root)
+    except UnsafeStateError as exc:
+        print(f"WARNUNG: {exc}", file=sys.stderr)
+        return None
+    except Exception:
+        return None
+    if not isinstance(data, dict):
+        return None
+    data.setdefault("name", name)
+    return data
+
+
+def _done_line_hint(name: str) -> "str | None":
+    """Korrekte end_state-Zeile, wenn „✅ Erledigt" vor Phase 8 steht (#948).
+
+    None, wenn nichts zu beanstanden ist oder irgendetwas unklar bleibt.
+    """
+    data = _workflow_data(name)
+    if data is None:
+        return None
+    try:
+        if data.get("current_phase") == "phase8_complete":
+            return None
+        line = end_state(data)["line"]
+    except Exception:
+        return None
+    return line if isinstance(line, str) and line else None
+
+
+def _already_blocked(payload: dict, message: str) -> bool:
+    """Schleifenschutz: True = diese Runde nicht (erneut) blocken.
+
+    Exit 2 setzt den Turn fort — ohne Schutz entstuende eine Endlosschleife.
+    Der eigene Zaehler traegt die Garantie allein; `stop_hook_active` ist ein
+    undokumentierter, rein defensiver Zusatz. Merkt sich sonst die Runde.
+    """
+    if payload.get("stop_hook_active") is True:
+        return True
+    state = _read_state()
+    turn_id = _turn_id(payload, message)
+    if state.get("last_turn_id") == turn_id:
+        return True
+    if _prompt_id(payload) is None and _blocked_within_window(state):
+        return True
+    _remember(turn_id)
+    return False
+
+
+def _active_name() -> "str | None":
+    try:
+        name, source = resolve_active_workflow()
+    except Exception:
+        return None
+    if not name or source == "none":
+        return None
+    return name
+
+
+def _check_du_line(payload: dict, message: str, actuals: list) -> None:
+    name = _active_name()
+    if not name:
+        sys.exit(0)
+    expected, phase = _expected_command(name)
+    if not expected or expected in actuals:
+        sys.exit(0)
+    if _already_blocked(payload, message):
+        sys.exit(0)
+    # Genannt wird der ERSTE Treffer — die Meldung bleibt damit wortgleich zum
+    # bisherigen Verhalten.
+    block(
+        f"FUSSZEILE FALSCH: Fußzeile nennt `{actuals[0]}`, korrekt ist `{expected}`.\n"
+        f"{_reason_line(name, phase, expected)}"
+        "Gib die Fußzeile erneut mit dem korrekten Befehl aus."
+    )
+
+
+def _check_done_line(payload: dict, message: str) -> None:
+    """„✅ Erledigt" vor `phase8_complete` beanstanden (#948)."""
+    name = _active_name()
+    if not name:
+        sys.exit(0)
+    line = _done_line_hint(name)
+    if not line or _already_blocked(payload, message):
+        sys.exit(0)
+    block(
+        "FUSSZEILE FALSCH: „✅ Erledigt“ gilt erst in `phase8_complete`; "
+        f"Workflow `{name}` ist noch nicht fertig.\n"
+        f"Korrekte Zeile (aus `workflow.py endstate`): {line}\n"
+        "Gib die Fußzeile erneut mit dieser Zeile aus."
+    )
+
+
 def main() -> None:
     # "aus" wie bisher im Start-cwd
     disabled = framework_disabled()
@@ -203,40 +302,11 @@ def main() -> None:
         sys.exit(0)
 
     actuals = _footer_commands(message)
-    if not actuals:
-        sys.exit(0)
-
-    try:
-        name, source = resolve_active_workflow()
-    except Exception:
-        sys.exit(0)
-    if not name or source == "none":
-        sys.exit(0)
-
-    expected, phase = _expected_command(name)
-    if not expected or expected in actuals:
-        sys.exit(0)
-
-    # Schleifenschutz: Exit 2 setzt den Turn fort — ohne ihn entstuende eine
-    # Endlosschleife. Der eigene Zaehler traegt die Garantie allein;
-    # `stop_hook_active` ist ein undokumentierter, rein defensiver Zusatz.
-    if payload.get("stop_hook_active") is True:
-        sys.exit(0)
-    state = _read_state()
-    turn_id = _turn_id(payload, message)
-    if state.get("last_turn_id") == turn_id:
-        sys.exit(0)
-    if _prompt_id(payload) is None and _blocked_within_window(state):
-        sys.exit(0)
-    _remember(turn_id)
-
-    # Genannt wird der ERSTE Treffer — die Meldung bleibt damit wortgleich zum
-    # bisherigen Verhalten.
-    block(
-        f"FUSSZEILE FALSCH: Fußzeile nennt `{actuals[0]}`, korrekt ist `{expected}`.\n"
-        f"{_reason_line(name, phase, expected)}"
-        "Gib die Fußzeile erneut mit dem korrekten Befehl aus."
-    )
+    if actuals:
+        _check_du_line(payload, message, actuals)
+    if DONE_LINE_RE.search(message):
+        _check_done_line(payload, message)
+    sys.exit(0)
 
 
 if __name__ == "__main__":

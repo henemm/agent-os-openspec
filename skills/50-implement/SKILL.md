@@ -132,7 +132,7 @@ Workflow: `<name>` · Issue: **#<N>** · Verdict: VERIFIED
 
 ---
 
-**Phasenende:** `$WF chain 60-validate` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `60-validate` jetzt sofort selbst auf (jeder Autonomie-Modus; Voraussetzung: VERIFIED und `go`); `stop`: Turn mit Übergabe und ❗ Du: `/60-validate #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
+**Phasenende:** `$WF chain 60-validate` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `60-validate` jetzt sofort selbst auf (jeder Autonomie-Modus; Voraussetzung: VERIFIED und `go`); `stop`: Turn mit Übergabe und ❗ Du: `/60-validate #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden (Zeile aus `workflow.py endstate`, nie ✅ Erledigt).
 
 ## Common Mistakes
 

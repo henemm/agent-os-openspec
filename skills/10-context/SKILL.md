@@ -40,7 +40,7 @@ Was ich gefunden habe: [betroffene Bereiche, ähnliche Lösungen, Risiken — oh
 
 ---
 
-**Phasenende:** `$WF chain 20-analyse` → erste Zeile von `workflow.py chain`: `CHAIN=call` (`AUTONOMY=auto`): Rufe den Skill `20-analyse` jetzt sofort selbst auf; `wait`: auf den PO warten; `stop`: Turn mit Übergabe und ❗ Du: `/20-analyse #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
+**Phasenende:** `$WF chain 20-analyse` → erste Zeile von `workflow.py chain`: `CHAIN=call` (`AUTONOMY=auto`): Rufe den Skill `20-analyse` jetzt sofort selbst auf; `wait`: auf den PO warten; `stop`: Turn mit Übergabe und ❗ Du: `/20-analyse #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden (Zeile aus `workflow.py endstate`, nie ✅ Erledigt).
 
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
