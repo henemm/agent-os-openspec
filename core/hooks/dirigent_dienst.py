@@ -130,7 +130,8 @@ def issue_status(repo: str, n: int) -> dict:
     prs = ns._open_pr_numbers(ns._gh_json(gh, "pulls?state=open&per_page=100", root, deadline))
     return {"status": "closed" if issue.get("state") == "closed" else "open",
             "pr_offen": int(n) in prs, "labels": sorted(ns._labels(issue)),
-            "grund": issue.get("state_reason")}  # #915: Schliessgrund
+            "grund": issue.get("state_reason"),  # #915: Schliessgrund
+            "text": str(issue.get("body") or "")}  # #938: Vorgaenger-Vermerk
 
 
 def issue_kommentar(repo: str, n: int, text: str) -> "tuple[bool, str]":
@@ -248,8 +249,23 @@ def _soll_von(auftrag: dict) -> list:
                      "pr_offen": bool(st.get("pr_offen")), "labels": list(st.get("labels") or []),
                      "grund": st.get("grund"),
                      "vorgaenger": [] if vorher is None else [vorher]})
+        if soll[-1]["status"] == "open" and _vorgaenger_offen(g["repo"], st.get("text")):
+            soll[-1]["vorgaenger_extern_offen"] = True
         vorher = int(g["n"])
     return soll
+
+
+def _vorgaenger_offen(repo: str, text) -> bool:
+    """#938: `wartet auf <Ref>` / `blocked by <Ref>` im Issue-Text zeigt auf ein offenes
+    Issue? gh-Fehler blockieren nicht (wie beim Epic)."""
+    import shutil
+    import dirigent
+    refs = dirigent._VORGAENGER_RE.findall(str(text or ""))
+    if not refs:
+        return False
+    gh = shutil.which("gh") or "gh"  # fehlt gh: _extern_offen faengt den Fehler ab
+    root, deadline = repo_ordner(repo), time.monotonic() + 30
+    return any(dirigent._extern_offen(gh, root, r, int(v), deadline) for r, v in refs)
 
 
 def _sitz_key(s: dict) -> tuple:
