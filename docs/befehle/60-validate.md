@@ -151,6 +151,14 @@ Nummer, solange die Auslieferung offen ist).
 Default-Branch committet bei `AUTO_SHIP=off`). Ein Turn, der mit `open` oder `running`
 endet, zeigt dem PO ⏳ (Auto-Modus) bzw. ❗ „Sichern freigeben“ — nie ein falsches ✅.
 
+**Analyse- und Betriebsaufträge ohne PR (#947):** Endet ein Auftrag ohne PR (Analyse,
+Abgleich, reine Betriebsarbeit), ist der Ausgang `skipped`. Den setzt der Abgleich in
+`workflow.py endstate` selbst (Notiz „Abgleich: Issue geschlossen, kein PR“), wenn das
+Issue geschlossen ist, es zur Nummer keinen PR gibt (`gh pr list --state all`) und kein
+Commit mit `#<N>` auf einem Zweig außerhalb von `origin/main` liegt. Antwortet eine Prüfung
+nicht eindeutig (kein Netz, git-Fehler), bleibt der Stand unverändert. Gemergter PR: wie
+bisher `done` (#927).
+
 ## Validation Report
 
 Ursprüngliche Gliederung der Abschnitte Spec Compliance, Regression Check und Scope Check:
