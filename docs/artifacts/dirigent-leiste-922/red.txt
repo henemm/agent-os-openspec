@@ -1,0 +1,50 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner
+plugins: xdist-3.8.0
+collected 13 items
+
+tests/test_dirigent_leiste_922.py FFFFFFFFFFFFF                          [100%]
+
+=================================== FAILURES ===================================
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:83: ModuleNotFoundError: No module named 'dirigent_leiste'
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:83: ModuleNotFoundError: No module named 'dirigent_leiste'
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:83: ModuleNotFoundError: No module named 'dirigent_leiste'
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:83: ModuleNotFoundError: No module named 'dirigent_leiste'
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:83: ModuleNotFoundError: No module named 'dirigent_leiste'
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:83: ModuleNotFoundError: No module named 'dirigent_leiste'
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:83: ModuleNotFoundError: No module named 'dirigent_leiste'
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:83: ModuleNotFoundError: No module named 'dirigent_leiste'
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:83: ModuleNotFoundError: No module named 'dirigent_leiste'
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:83: ModuleNotFoundError: No module named 'dirigent_leiste'
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:83: ModuleNotFoundError: No module named 'dirigent_leiste'
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:266: ModuleNotFoundError: No module named 'dirigent_leiste'
+E   ModuleNotFoundError: No module named 'dirigent_leiste'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/generic-waddling-milner/tests/test_dirigent_leiste_922.py:83: ModuleNotFoundError: No module named 'dirigent_leiste'
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_leiste_922.py::test_ac1_ac2_ac6_kette_eigener_bereich_ohne_herdr_umgebung
+FAILED tests/test_dirigent_leiste_922.py::test_ac2_epic_argumente - ModuleNot...
+FAILED tests/test_dirigent_leiste_922.py::test_ac2_attrappe_lehnt_altes_format_ab
+FAILED tests/test_dirigent_leiste_922.py::test_ac3_bereich_wird_wiederverwendet
+FAILED tests/test_dirigent_leiste_922.py::test_ac3_zustand_lesen_erhaelt_leisten
+FAILED tests/test_dirigent_leiste_922.py::test_ac4_kettenwechsel_schliesst_alten_bereich
+FAILED tests/test_dirigent_leiste_922.py::test_ac5_entfernter_auftrag_schliesst_nur_eigenen_bereich
+FAILED tests/test_dirigent_leiste_922.py::test_ac5_fertiger_auftrag_schliesst_bereich
+FAILED tests/test_dirigent_leiste_922.py::test_ac5_fremdes_label_wird_nie_geschlossen
+FAILED tests/test_dirigent_leiste_922.py::test_ac6_fehlender_bereich_wird_neu_angelegt
+FAILED tests/test_dirigent_leiste_922.py::test_ac7_herdr_kaputt_nur_protokoll
+FAILED tests/test_dirigent_leiste_922.py::test_ac7_ohne_herdr_binary_nur_protokoll
+FAILED tests/test_dirigent_leiste_922.py::test_ac7_skript_fehlt_nur_protokoll
+============================= 13 failed in 14.22s ==============================

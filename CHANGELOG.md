@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.55] - 2026-12-15
+
+### Fixed — Dirigent-Dienst hält die Seitenleiste je Auftrag zuverlässig (#922)
+
+- Neu `core/hooks/dirigent_leiste.py`: Der Dienst legt je Auftrag einen eigenen herdr-Bereich `Dirigent <Auftrag>` an (auch unter Cron ohne `HERDR_WORKSPACE_ID`/`HERDR_PANE_ID`), ruft das Leisten-Skript mit dessen Umgebung auf und merkt die Zuordnung Auftragsschlüssel → Bereich in `zustand.json` (`leisten`); vorhandene Bereiche werden per `workspace list` geprüft und wiederverwendet, fehlende neu angelegt.
+- Argumente im Format des Skripts: `--neu --epic '<Repo> #N'` bzw. `--neu '<Repo> #N' …` (statt `--issues repo#n`, das Exit 2 ergab).
+- Bereiche ohne Auftrag (Kettenwechsel, entfernter oder fertiger Auftrag) schließt der Dienst; fremde Bereiche nie. herdr- oder Skriptausfall: nur Protokollzeile `seitenleiste: fehler: …`.
+
 ## [4.48.54] - 2026-12-15
 
 ### Added — Dirigent nimmt jedes Issue gegen sein eigentliches Ziel ab (#915)
