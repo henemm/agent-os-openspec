@@ -1,0 +1,63 @@
+FFF.FF                                                                   [100%]
+=================================== FAILURES ===================================
+____________________________ test_dirty_bleibt_open ____________________________
+tests/test_ship_sweep_947.py:39: in test_dirty_bleibt_open
+    _assert_open(_run_open(proj, env), proj)
+tests/test_ship_sweep_947.py:31: in _assert_open
+    assert _kv(res.stdout, "SHIP_STATUS") == "open", res.stdout
+E   AssertionError: ARCHIVED=fix-9470-ohne-pr
+E     ENDSTATE=done
+E     FOOTER=✅ Erledigt: #9470 ist fertig. Du kannst /clear ausführen und das nächste Issue starten.
+E     SHIP_STATUS=skipped
+E     
+E   assert 'skipped' == 'open'
+E     
+E     - open
+E     + skipped
+________________________ test_zweig_voraus_bleibt_open _________________________
+tests/test_ship_sweep_947.py:48: in test_zweig_voraus_bleibt_open
+    _assert_open(_run_open(proj, env), proj)
+tests/test_ship_sweep_947.py:31: in _assert_open
+    assert _kv(res.stdout, "SHIP_STATUS") == "open", res.stdout
+E   AssertionError: ARCHIVED=fix-9470-ohne-pr
+E     ENDSTATE=done
+E     FOOTER=✅ Erledigt: #9470 ist fertig. Du kannst /clear ausführen und das nächste Issue starten.
+E     SHIP_STATUS=skipped
+E     
+E   assert 'skipped' == 'open'
+E     
+E     - open
+E     + skipped
+______________________ test_zweig_mit_nummer_bleibt_open _______________________
+tests/test_ship_sweep_947.py:58: in test_zweig_mit_nummer_bleibt_open
+    _assert_open(_run_open(proj, env), proj)
+tests/test_ship_sweep_947.py:31: in _assert_open
+    assert _kv(res.stdout, "SHIP_STATUS") == "open", res.stdout
+E   AssertionError: ARCHIVED=fix-9470-ohne-pr
+E     ENDSTATE=done
+E     FOOTER=✅ Erledigt: #9470 ist fertig. Du kannst /clear ausführen und das nächste Issue starten.
+E     SHIP_STATUS=skipped
+E     
+E   assert 'skipped' == 'open'
+E     
+E     - open
+E     + skipped
+_______________________ test_sweep_raeumt_auf_idempotent _______________________
+tests/test_ship_sweep_947.py:90: in test_sweep_raeumt_auf_idempotent
+    assert first.returncode == 0, first.stderr
+E   AssertionError: Unknown command: ship-sweep
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/643050094422/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/...-snacking-nova/core/hooks/workflow.py', 'ship-sweep'], returncode=1, stdout='', stderr='Unknown command: ship-sweep\n').returncode
+______________________ test_banner_startet_sweep_failopen ______________________
+tests/test_ship_sweep_947.py:123: in test_banner_startet_sweep_failopen
+    monkeypatch.setattr(session_banner.subprocess, "Popen", Spy)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'session_banner' has no attribute 'subprocess'
+=========================== short test summary info ============================
+FAILED tests/test_ship_sweep_947.py::test_dirty_bleibt_open - AssertionError:...
+FAILED tests/test_ship_sweep_947.py::test_zweig_voraus_bleibt_open - Assertio...
+FAILED tests/test_ship_sweep_947.py::test_zweig_mit_nummer_bleibt_open - Asse...
+FAILED tests/test_ship_sweep_947.py::test_sweep_raeumt_auf_idempotent - Asser...
+FAILED tests/test_ship_sweep_947.py::test_banner_startet_sweep_failopen - Att...
+5 failed, 1 passed in 1.32s

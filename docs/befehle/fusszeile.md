@@ -51,3 +51,9 @@ Diesen Schritt führst du selbst aus (Auto-Modus, Ampel im PO-Briefing grün) �
 ## Ausgang „nichts bauen“ in der Fußzeile (#424, #926)
 
 Nach `workflow.py no-build --reason "<Grund>"` (jede Phase vor `phase8_complete`) nennt die Fußzeile `/99-reset #<N>` als nächsten Schritt: im Auto-Modus als ⏳-Zeile (Claude ruft `/99-reset` selbst auf), sonst als „❗ Du: /99-reset #<N>“. `/99-reset` archiviert dann per `abandon`; `finish` ist für diesen Weg nicht vorgesehen.
+
+## Ausgang „ohne PR“ (`skipped`) und Sweep (#947)
+
+`workflow.py endstate` setzt `ship_status: skipped` (Fußzeile ✅) nur, wenn das Issue geschlossen ist, es keinen PR gibt und keine ungesicherte Arbeit vorliegt: keine geänderte tracked Datei im Projektordner, keine Commits des ausgecheckten Zweigs außerhalb `origin/main` und kein lokaler Zweig mit der Issue-Nummer im Namen mit Commits außerhalb `origin/main`. Bei ungesicherter Arbeit oder einem Git-Fehler bleibt der Stand `open`.
+
+`workflow.py ship-sweep` gleicht Altfälle mit `ship_status: open` (phase8_complete oder archiviert, höchstens 20 je Lauf) ab und gibt nur Zähler aus (`done=`, `skipped=`, `open=`); idempotent. `session_banner.py` startet ihn beim Sitzungsstart losgelöst und fail-open. Grenze: Arbeit in einem fremden Worktree ohne Issue-Nummer im Zweignamen bleibt unsichtbar.

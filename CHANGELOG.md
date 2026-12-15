@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.70] - 2026-12-15
+
+### Fixed — Fußzeile ohne PR: ungesicherte Arbeit nie als erledigt, Altfälle räumen sich auf (#947)
+
+- `workflow.py endstate` setzt `skipped` nur noch, wenn keine ungesicherte Arbeit vorliegt (neu `_reconcile_unsecured_work`): geänderte tracked Datei, Commits des ausgecheckten Zweigs außerhalb `origin/main` oder ein lokaler Zweig mit der Issue-Nummer im Namen und Commits außerhalb `origin/main` lassen den Stand `open`; Git-Fehler ebenso.
+- Neu `workflow.py ship-sweep`: gleicht bis zu 20 Stände mit `ship_status: open` (phase8_complete oder archiviert) ab, gibt nur Zähler aus (`done=`, `skipped=`, `open=`), idempotent.
+- `session_banner.py` startet `ship-sweep` beim Sitzungsstart losgelöst (ohne Warten, fail-open).
+
 ## [4.48.69] - 2026-12-15
 
 ### Fixed — Fußzeile: Aufträge ohne PR enden nicht mehr in Dauer-⏳ (#947)
