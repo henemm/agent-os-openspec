@@ -1,0 +1,42 @@
+F.F.FF.FF                                                                [100%]
+=================================== FAILURES ===================================
+__________ test_ac1_leere_einstellung_faellt_auf_repo_config_zurueck ___________
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/binary-riding-eclipse/tests/test_dirigent_cron_rechner_943.py:32: in test_ac1_leere_einstellung_faellt_auf_repo_config_zurueck
+    assert "iMac" in lage_uebersicht._machines()
+E   AssertionError: assert 'iMac' in []
+E    +  where [] = <function _machines at 0x106975f80>()
+E    +    where <function _machines at 0x106975f80> = <module 'lage_uebersicht' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/binary-riding-eclipse/core/hooks/lage_uebersicht.py'>._machines
+__________________________ test_ac2_start_merkt_pane ___________________________
+tests/test_dirigent_cron_rechner_943.py:55: in test_ac2_start_merkt_pane
+    assert zustand["starts"]["iMac|p1"]["ts"] == JETZT
+           ^^^^^^^^^^^^^^^^^
+E   KeyError: 'starts'
+___________________ test_ac3_panes_enthaelt_gemerkte_starts ____________________
+tests/test_dirigent_cron_rechner_943.py:76: in test_ac3_panes_enthaelt_gemerkte_starts
+    assert "iMac|p7" in dirigent_po._panes()
+E   AssertionError: assert 'iMac|p7' in set()
+E    +  where set() = <function _panes at 0x106b6b100>()
+E    +    where <function _panes at 0x106b6b100> = <module 'dirigent_po' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/binary-riding-eclipse/core/hooks/dirigent_po.py'>._panes
+____________ test_ac3_verwaiste_start_pane_erst_im_zweiten_takt_zu _____________
+tests/test_dirigent_cron_rechner_943.py:88: in test_ac3_verwaiste_start_pane_erst_im_zweiten_takt_zu
+    assert len(zu) == 1 and zu[0][1] == "p7"
+E   assert (0 == 1)
+E    +  where 0 = len([])
+______________ test_ac4_alte_starts_fallen_heraus_frische_bleiben ______________
+tests/test_dirigent_cron_rechner_943.py:109: in test_ac4_alte_starts_fallen_heraus_frische_bleiben
+    starts = dd._zustand_lesen(JETZT)["starts"]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'starts'
+_______________ test_ac4_altes_zustand_ohne_starts_wird_gelesen ________________
+tests/test_dirigent_cron_rechner_943.py:116: in test_ac4_altes_zustand_ohne_starts_wird_gelesen
+    assert dd._zustand_lesen(JETZT)["starts"] == {}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'starts'
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_cron_rechner_943.py::test_ac1_leere_einstellung_faellt_auf_repo_config_zurueck
+FAILED tests/test_dirigent_cron_rechner_943.py::test_ac2_start_merkt_pane - K...
+FAILED tests/test_dirigent_cron_rechner_943.py::test_ac3_panes_enthaelt_gemerkte_starts
+FAILED tests/test_dirigent_cron_rechner_943.py::test_ac3_verwaiste_start_pane_erst_im_zweiten_takt_zu
+FAILED tests/test_dirigent_cron_rechner_943.py::test_ac4_alte_starts_fallen_heraus_frische_bleiben
+FAILED tests/test_dirigent_cron_rechner_943.py::test_ac4_altes_zustand_ohne_starts_wird_gelesen
+6 failed, 3 passed in 0.15s
