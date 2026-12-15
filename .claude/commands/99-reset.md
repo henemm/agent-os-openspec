@@ -1,47 +1,13 @@
 ---
-description: "Reset or complete the current workflow"
-disable-model-invocation: true
+description: Kurz-Alias für /agent-os-openspec:99-reset
+allowed-tools: Bash(python3 -c *)
 ---
 <!-- openspec-alias: do-not-treat-as-legacy-duplicate -->
 
-# Reset Workflow
+/agent-os-openspec:99-reset $ARGUMENTS
 
-Schließt den aktiven Workflow ab und archiviert ihn.
+Ist das Plugin agent-os-openspec geladen, gilt die Weiterleitung oben und der Block unten gibt nichts aus. Steht unten der Befehlstext, arbeite danach. Steht unten BEFEHLSTEXT FEHLT, beginne die Phase nicht und informiere den PO. Erscheint der Codeblock unten wörtlich statt seiner Ausgabe, führe ihn per Bash aus.
 
-Hintergrund (Begründungen, Sonderfälle): `docs/befehle/99-reset.md` im Plugin-Ordner — nur bei Bedarf lesen.
-
-## Setup
-
-```bash
-# Hook-Pfad: (1) CLAUDE_PLUGIN_ROOT (2) installed_plugins.json (3) .claude/hooks
-_H="${CLAUDE_PLUGIN_ROOT:+${CLAUDE_PLUGIN_ROOT}/core/hooks}"
-if [ -z "$_H" ]; then _p="$(python3 -c 'import json,os;d=json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json")));print(next((e["installPath"] for k,v in d.get("plugins",{}).items() if k.startswith("agent-os-openspec@") for e in [next((x for x in v if x.get("scope")=="user"),v[0])]),""))' 2>/dev/null)"; [ -n "$_p" ] && [ -d "$_p/core/hooks" ] && _H="$_p/core/hooks"; fi
-_H="${_H:-.claude/hooks}"
-WF="python3 ${_H}/workflow.py"
-_S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scripts"
+```!
+python3 -c 'exec("import json, os, re, sys\nn = sys.argv[1]\ntry:\n    d = json.load(open(os.path.expanduser(\"~/.claude/plugins/installed_plugins.json\")))\n    ok = any(str(k).startswith(\"agent-os-openspec@\") for k in (d.get(\"plugins\") or {}))\nexcept Exception:\n    ok = False\nc = [os.environ.get(\"CLAUDE_PROJECT_DIR\") or \"\", os.getcwd()]\nc += [a for a in sys.argv[2:] if a and not a.startswith(\"${\")]\ns = lambda x: os.path.join(x, \"skills\", n, \"SKILL.md\")\ndef p(q):\n    try:\n        f = json.load(open(os.path.join(q, \".claude\", \"framework_version.json\"), encoding=\"utf-8\"))\n        b = os.environ.get(\"AGENT_OS_CLOUD_CACHE\") or os.path.expanduser(\"~/.cache/agent-os-openspec\")\n        x = os.path.join(b, f[\"cloud_ref\"])\n        k = os.path.join(x, \".ok\")\n        w = (x, k, os.path.join(x, \"skills\"), os.path.dirname(s(x)), s(x))\n        v = re.fullmatch(\"agent-os-openspec--v[0-9]+[.][0-9]+[.][0-9]+\", f[\"cloud_ref\"])\n        v = v and re.fullmatch(\"[0-9a-f]{40}\", f[\"cloud_sha\"]) and os.path.isfile(s(x))\n        v = v and not any(os.path.islink(y) for y in w)\n        return x if v and open(k, encoding=\"utf-8\").read().strip() == f[\"cloud_sha\"] else None\n    except Exception:\n        return None\nr = next((x for x in c if x and os.path.isfile(s(x))), None)\nr = r or p(next((x for x in [c[0]] + c[2:] + [c[1]] if x), \"\"))\nif ok:\n    pass\nelif r:\n    print(\"Plugin agent-os-openspec ist in dieser Sitzung nicht geladen — der folgende Befehlstext gilt.\")\n    if os.path.isdir(os.path.join(r, \"core\", \"hooks\")):\n        print(\"export CLAUDE_PLUGIN_ROOT=\" + r)\n    for line in open(s(r), encoding=\"utf-8\").read().splitlines():\n        v = line.startswith(\"\\u2699 \")\n        print((\"Versionsmarker (als letzte Zeile ausgeben): \" + line) if v else line)\nelse:\n    print(\"BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter \" + s(c[0] or c[1]) + \" liegt keine Kopie. Beginne die Phase NICHT und rate nicht — informiere den PO, dass der Befehlstext in dieser Sitzung fehlt. Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.\")")' 99-reset "${CLAUDE_PROJECT_DIR}"
 ```
-
-## Wiedereinstieg (`/99-reset #<N>`, nach `/clear`)
-
-ZUERST `$WF resume 42` — steht der falsche aktiv, trifft es fremde Arbeit. Stand in 2 Sätzen; vor `phase8_complete` den offenen Pflicht-Schritt nennen und nachfragen.
-
-## Execute Reset
-
-Erst prüfen, ob gebaut wurde (`$WF status`):
-
-- Feld `no_build_reason` (PO-Entscheidung, per `workflow.py no-build --reason "..."`) **oder** nie eine `spec_file`: **nicht** `finish`, sondern `$WF abandon --reason "<Begründung>"` (Begründung für `workflow.py abandon --reason` = `no_build_reason`; fehlt es, den PO nach dem Grund fragen).
-- Nur bei geschriebener Spec und abgeschlossener Arbeit: `$WF finish`
-
-Danach neu starten mit `/10-context` bzw. `/20-analyse [feature/bug]`.
-
-## Versions-Marker (Pflicht)
-
-Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
-
-❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
-ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /99-reset · agent-os-openspec 4.48.58
-
-Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
-
-Schritt/Phase = Stand AM ENDE dieser Nachricht: Hook-Hinweis („Nächster Pflicht-Schritt“), nach eigenem Phasenwechsel `workflow.py status`; ohne Hinweis keine Statuszeile. Vor `phase8_complete` ist der Schritt Pflicht (nie bei Bedarf/optional), Workflow nie fertig/abgeschlossen/erledigt. In frei formulierten Arbeitsstandsmeldungen steht er vor `/clear`- oder Kosten-Empfehlung (Übergabe-Blöcke oben bleiben unverändert). Platzhalter ersetzen; nach dem Übergabe-Block, ⚙-Zeile wörtlich zuletzt, auch wenn die übrigen Zeilen entfallen.

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.59] - 2026-12-15
+
+### Fixed — Ausgang „nichts bauen“ auch ab der Spec-Phase (#926)
+
+- `workflow.py no-build --reason "…"` ist jetzt in `phase1_context` bis `phase5_tdd_red` erlaubt (bisher nur Phase 1/2); `next_step` nennt danach in denselben Phasen `/99-reset`, die Fußzeilenprüfung akzeptiert ihn. Ab `phase6_implement` bleibt `no-build` gesperrt; die Fehlermeldung nennt die erlaubten Phasen aus der Konstante.
+- `/99-reset` ist für Claude per Skill aufrufbar (`disable-model-invocation: false`).
+- `10-context`, `20-analyse` und `30-write-spec` nennen den Ausgang; README, `80-workflow` und der `abandon`-Docstring stimmen mit dem Verhalten überein.
+
 ## [4.48.58] - 2026-12-15
 
 ### Fixed — `endstate` meldet nach fremdem Merge nicht mehr „läuft noch“ (#927)

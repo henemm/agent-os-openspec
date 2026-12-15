@@ -62,6 +62,8 @@ Dann registrieren (sonst blockiert das Gate): `python3 .claude/hooks/workflow.py
 ❗ Du: `approved` — Freigabe der Spec, danach beginnt die Umsetzung
 ⚙ PO-Briefing unabhängig erstellt · agent-os-openspec {{OPENSPEC_VERSION}}
 
+**Nichts zu bauen:** `workflow.py no-build --reason "…"` (nur bis phase5_tdd_red), dann `/99-reset`.
+
 ---
 
 ## After Approval

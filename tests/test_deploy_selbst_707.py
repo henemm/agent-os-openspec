@@ -299,7 +299,8 @@ def test_embeds_full_skill_other_skills_unchanged():
         assert sync.embeds_full_skill(text) is expected, name
         if expected:
             full.add(name)
-    assert full == {"80-workflow", "81-add-artifact", "99-reset", "dirigent"}, full  # #881
+    # #926: 99-reset ist per Skill aufrufbar und daher kein Voll-Alias mehr
+    assert full == {"80-workflow", "81-add-artifact", "dirigent"}, full  # #881
 
     # synthetische Faelle: Semantik ueber das Flag bleibt
     assert sync.embeds_full_skill("---\ndescription: x\ndisable-model-invocation: true\n---\n# X\n")

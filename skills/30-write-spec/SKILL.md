@@ -78,6 +78,8 @@ Dann registrieren (sonst blockiert das Gate): `$WF set-briefing docs/briefings/[
 ❗ Du: `approved` — Freigabe der Spec, danach beginnt die Umsetzung
 ⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.48.58
 
+**Nichts zu bauen:** `workflow.py no-build --reason "…"` (nur bis phase5_tdd_red), dann `/99-reset`.
+
 ---
 
 ## After Approval

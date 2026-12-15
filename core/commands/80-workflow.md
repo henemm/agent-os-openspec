@@ -35,7 +35,7 @@ python3 .claude/hooks/qa_gate.py --run [--checklist <dialog.md>]   # Testlauf, s
 nennt Sitzung, Ort, Beginn. `workflow.py claim status` (Übersicht), `workflow.py claim nachholen` (nach Offline-Start),
 `workflow.py start "feature-name" --uebernehmen` (bewusste Übernahme).
 
-`abandon` nur für Workflows OHNE Prüfgegenstand (nie in phase6_implement); NICHT den workflow_type umklassifizieren,
+`abandon` nur für Workflows OHNE Prüfgegenstand (bis phase5_tdd_red, nie ab phase6_implement); NICHT den workflow_type umklassifizieren,
 um das Gate loszuwerden. Die Begründung ist Pflicht.
 
 ### Endzustand der Fußzeile (#550)

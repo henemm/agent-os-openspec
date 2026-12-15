@@ -52,4 +52,6 @@ Wenn noch offene Fragen bestehen: Zuerst den User fragen, kein Selbstaufruf (off
 
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
+**Nichts zu bauen:** `workflow.py no-build --reason "…"` (nur bis phase5_tdd_red), dann `/99-reset`.
+
 **IMPORTANT:** Do NOT start implementation. Analysis -> Spec -> Approve -> TDD RED -> Implement.

@@ -1,6 +1,6 @@
 ---
 description: "Reset or complete the current workflow"
-disable-model-invocation: true
+disable-model-invocation: false
 ---
 
 # Reset Workflow
