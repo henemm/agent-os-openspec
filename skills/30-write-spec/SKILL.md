@@ -18,9 +18,9 @@ WF="python3 ${_H}/workflow.py"
 _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scripts"
 ```
 
-## Step 0: Workflow-State auflösen (ZUERST)
+## Step 0: Workflow-State auflösen
 
-Mit Issue-Nummer (`/30-write-spec #42`, typisch nach `/clear`): `$WF resume 42` (`export` reicht NICHT), Stand in 2 Sätzen. Ohne Issue-Argument reicht `workflow.py status`.
+Mit Issue-Nummer (`/30-write-spec #42`, nach `/clear`): `$WF resume 42` (`export` reicht NICHT), Stand in 2 Sätzen. Ohne Issue: `workflow.py status`.
 
 ## Fast Track (workflow_type == feature-fast)
 
@@ -52,7 +52,7 @@ Start **ohne `model`**. Fehlt ein Typ:
 
 `$WF spec-check docs/specs/[category]/[entity].md` → `SPEC_CHECK=ok`: weiter. `SPEC_CHECK=fail`:
 die Befund-Zeilen (`- …`) in der Spec beheben (spec-writer per SendMessage oder direkt), erneut prüfen bis `ok`.
-Dieselbe Regel wie Freigabe- und CI-Spec-Gate, ohne Agent und ohne Tokens; der po-briefer bleibt der einzige, unabhängige Leser der Spec.
+Dieselbe Regel wie Freigabe- und CI-Spec-Gate; einziger unabhängiger Spec-Leser bleibt der po-briefer.
 
 ### Step 3b: PO-Briefing (po-briefer) — PFLICHT vor der Freigabe
 
@@ -78,8 +78,6 @@ Dann registrieren (sonst blockiert das Gate): `$WF set-briefing docs/briefings/[
 ❗ Du: `approved` — Freigabe der Spec, danach beginnt die Umsetzung
 ⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.48.58
 
-**Nichts zu bauen:** `workflow.py no-build --reason "…"` (nur bis phase5_tdd_red), dann `/99-reset`.
-
 ---
 
 ## After Approval
@@ -88,5 +86,5 @@ Nach "approved" (State `phase4_approved`) bzw. `AUTO_APPROVE=done`:
 **Phasenende:** `$WF chain 40-tdd-red` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `40-tdd-red` jetzt sofort selbst auf ("approved" ist die Entscheidung); `stop`: Turn mit Übergabe und ❗ Du: `/40-tdd-red #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
 **IMPORTANT:**
-- Do NOT implement until approved
-- Die Spec-Freigabe nie per Auswahldialog (`AskUserQuestion`) erfragen, sondern immer mit der ❗Du-Zeile `approved`: der `phase_listener` sieht ausschließlich getippte Nachrichten, eine im Dialog geklickte Freigabe wirkt nicht. Hat der PO im Dialog bereits freigegeben, bitte in genau einer Zeile um das Stichwort (#183, #485)
+- Do NOT implement until approved; nichts zu bauen: `workflow.py no-build --reason "…"` (nur bis phase5), dann `/99-reset`
+- Die Spec-Freigabe nie per Auswahldialog (`AskUserQuestion`) erfragen, sondern immer mit der ❗Du-Zeile `approved`: der `phase_listener` sieht nur getippte Nachrichten, eine im Dialog geklickte Freigabe wirkt nicht. Schon im Dialog freigegeben: in genau einer Zeile um das Stichwort bitten (#183, #485)

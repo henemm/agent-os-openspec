@@ -51,7 +51,7 @@ python3 ${_H}/qa_gate.py --run [--checklist <dialog.md>]   # Testlauf, setzt Adv
 nennt Sitzung, Ort, Beginn. `workflow.py claim status` (Übersicht), `workflow.py claim nachholen` (nach Offline-Start),
 `workflow.py start "feature-name" --uebernehmen` (bewusste Übernahme).
 
-`abandon` nur für Workflows OHNE Prüfgegenstand (bis phase5_tdd_red, nie ab phase6_implement); NICHT den workflow_type umklassifizieren,
+`abandon` nur für Workflows OHNE Prüfgegenstand (nur bis phase5); NICHT den workflow_type umklassifizieren,
 um das Gate loszuwerden. Die Begründung ist Pflicht.
 
 ### Endzustand der Fußzeile (#550)

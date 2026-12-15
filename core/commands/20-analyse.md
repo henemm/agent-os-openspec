@@ -2,9 +2,9 @@
 
 Hintergrund (Begründungen, Sonderfälle): `docs/befehle/20-analyse.md` im Plugin-Ordner — nur bei Bedarf lesen.
 
-## Step 0: Workflow-State auflösen (ZUERST)
+## Step 0: Workflow-State auflösen
 
-Mit Issue-Nummer (`/20-analyse #42`, typisch nach `/clear`): `python3 .claude/hooks/workflow.py resume 42` (`export` reicht NICHT), Stand in 2 Sätzen. Ohne Issue-Argument reicht `workflow.py status`.
+Mit Issue-Nummer (`/20-analyse #42`, nach `/clear`): `python3 .claude/hooks/workflow.py resume 42` (`export` reicht NICHT), Stand in 2 Sätzen. Ohne Issue: `workflow.py status`.
 
 ## Your Tasks
 
@@ -46,12 +46,10 @@ Fallback: bug-intake → `agent-os-openspec:bug-intake`, sonst `Agent(subagent_t
 
 ---
 
-Wenn noch offene Fragen bestehen: Zuerst den User fragen, kein Selbstaufruf (offene Frage = Halt).
+Offene Fragen: erst den User fragen, kein Selbstaufruf. Nichts zu bauen: `workflow.py no-build --reason "…"` (nur bis phase5), dann `/99-reset`.
 
 **Phasenende:** `python3 .claude/hooks/workflow.py chain 30-write-spec` → erste Zeile von `workflow.py chain`: `CHAIN=call`: Rufe den Skill `30-write-spec` jetzt sofort selbst auf; `wait`: PO abwarten; `stop`: Turn mit Übergabe und ❗ Du: `/30-write-spec #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden.
 
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
-**Nichts zu bauen:** `workflow.py no-build --reason "…"` (nur bis phase5_tdd_red), dann `/99-reset`.
-
-**IMPORTANT:** Do NOT start implementation. Analysis -> Spec -> Approve -> TDD RED -> Implement.
+**IMPORTANT:** Do NOT start implementation.
