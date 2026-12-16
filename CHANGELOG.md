@@ -7,13 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.82] - 2026-12-16
+## [4.48.83] - 2026-12-16
 
 ### Fixed — Dirigent: offene Frage trotz Nachladen und recap erkannt (#970)
 
 - Eine Fragesitzung mit offener Du-Frage wird nicht mehr nach 30 Minuten geschlossen, wenn danach recap-Blöcke, Hinweise oder Plugin-Nachladen eingeblendet wurden.
 - Beantwortet gilt eine Frage erst, wenn danach eine neue Antwort, eine eingegangene Nachricht oder eine getippte Eingabe folgt; Eingabefeld und Statusleiste zählen nicht.
 - Eine erkannte Frage bleibt gemerkt, bis die Sitzung wieder arbeitet.
+
+## [4.48.82] - 2026-12-16
+
+### Fixed — Dirigent führt die Hänger-Uhr je Sitzung (#972)
+
+- `dirigent-seit.state` speichert je Sitzung (`rechner|pane`, ohne Pane weiter je Issue) und führt das Issue mit. Zwei Sitzungen zum selben Issue mit verschiedenen Wartevermerken setzen sich die Uhr nicht mehr gegenseitig zurück; trägt ein Pane ein anderes Issue, beginnen beide Uhren neu.
+- Alt-Einträge je Issue werden beim ersten Lauf übernommen.
 
 ## [4.48.81] - 2026-12-16
 
