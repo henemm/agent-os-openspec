@@ -264,9 +264,24 @@ def hat_release_workflow(repo: str) -> bool:
     raise RuntimeError(f"gh Exit {res.returncode}: release.yml")
 
 
+_RELEASES_QUERY = (
+    "query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { "
+    "releases(first: 100, orderBy: {field: CREATED_AT, direction: DESC}) { "
+    "nodes { publishedAt isDraft } } } }"
+)
+
+
 def letztes_release(repo: str) -> "float | None":
-    daten = _gh_json(["api", "repos/{owner}/{repo}/releases?per_page=10"], repo) or []
-    zeiten = [_ts(r.get("published_at")) for r in daten if isinstance(r, dict)]
+    # #1026: die REST-Liste ist nicht nach Zeit sortiert; GraphQL nach Erstellzeit absteigend.
+    daten = _gh_json(["api", "graphql", "-f", f"query={_RELEASES_QUERY}", "-F", "owner={owner}",
+                      "-F", "name={repo}"], repo) or {}
+    if daten.get("errors"):
+        meldung = str((daten["errors"][0] or {}).get("message") or "GraphQL-Fehler")
+        raise RuntimeError(f"GraphQL: {meldung[:150]}")
+    knoten = ((((daten.get("data") or {}).get("repository") or {}).get("releases") or {})
+              .get("nodes") or [])
+    zeiten = [_ts(r.get("publishedAt")) for r in knoten
+              if isinstance(r, dict) and not r.get("isDraft")]
     zeiten = [z for z in zeiten if z is not None]
     return max(zeiten) if zeiten else None
 
