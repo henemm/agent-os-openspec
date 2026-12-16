@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.49.2] - 2026-12-16
+
+### Fixed — Dirigent: nicht angenommener Start gilt als gescheitert (#981)
+
+- Der Fernstart schaltet das Plugin für die gestartete Sitzung ein (`--settings`) und übergibt den vollen Befehlsnamen `/agent-os-openspec:00-intake #N`; der Kurzbefehl fehlt in manchen Zielprojekten.
+- Ruht eine vom Dirigenten gestartete Sitzung nach 5 Minuten ohne je ein Token und ohne Registrierung bei offenem Issue, wird der Bereich geschlossen und der Start einmal wiederholt; danach Störung `start_gescheitert` und kein weiterer Start (`dirigent.py fehlstart frei <repo>#<n>`, auf dem Rechner des Dienstes).
+- Am Nutzungslimit wartende Sitzungen werden weder geschlossen noch gezählt.
+
 ## [4.49.1] - 2026-12-16
 
 ### Fixed — Wartende Abnahmesitzung ist nicht ergebnislos (#979)

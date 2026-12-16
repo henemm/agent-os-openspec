@@ -268,7 +268,7 @@ def test_ac3_start_lokal_ohne_machine_und_ohne_pfaduebersetzung(tmp_path, monkey
     assert create[create.index("--label") + 1] == "#888"
     assert "--env" not in create  # handoff=False: kein Uebergabe-Vermerk
     runs = [a for a in _aufrufe(log) if "run" in a and "pane" in a]
-    assert runs and "/00-intake #888" in runs[0][-1]
+    assert runs and "00-intake #888" in runs[0][-1]  # #981: Kurzform oder /<plugin>:00-intake
 
 
 def test_ac3_start_auf_mac_mit_machine(tmp_path, monkeypatch):

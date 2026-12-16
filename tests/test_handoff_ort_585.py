@@ -174,6 +174,8 @@ def _bridge_env(tmp_path, monkeypatch, **extra):
         monkeypatch.setenv(key, value)
     bridge = _hooks_mod("herdr_bridge")
     monkeypatch.setattr(bridge, "SS_VERIFY_DELAY_S", 0)
+    # #981: ohne Plugin-Schluessel (sonst haengt der Befehl an der echten Registry)
+    monkeypatch.setattr(bridge, "_plugin_key", lambda: None)
     return bridge
 
 

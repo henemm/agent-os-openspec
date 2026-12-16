@@ -325,13 +325,17 @@ def _starten(aktion: dict, repos: dict, zustand: dict, jetzt: float) -> "tuple[b
     machine = None if rechner == eigener_rechner() else rechner
     info: dict = {}
     cwd = dirigent_rechner.ordner(repo, rechner, dirigent_rechner.laden()) or repo_ordner(repo)
-    ok, grund = herdr_bridge.start_session_remote(f"/00-intake #{n}", cwd,
+    key = herdr_bridge._plugin_key()  # #981: voller Name, Kurzbefehl fehlt mancherorts
+    befehl = f"/{key.split('@')[0]}:00-intake" if key else "/00-intake"
+    ok, grund = herdr_bridge.start_session_remote(f"{befehl} #{n}", cwd,
                                                   f"#{n}", machine, info=info, track=False)
     if ok:
         zustand["gestartet"][f"{repo}#{n}"] = {"repo": repo, "n": n, "rechner": rechner,
                                                "ts": jetzt}
         if info.get("pane"):  # #943: Pane merken, verwaiste() prueft sie mit
             zustand.setdefault("starts", {})[f"{rechner}|{info['pane']}"] = {"ts": jetzt}
+            import dirigent_fehlstart  # #981: Annahme des Starts pruefen
+            dirigent_fehlstart.merken(repo, n, rechner, info["pane"], jetzt)
         _schreiben("zustand.json", zustand)
     return ok, grund
 
@@ -390,6 +394,8 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
         return True, False
     if art == "starten":  # #960: Repo in Aktion, Schluessel `starten|<repo>#<n>`
         aktion["repo"] = repos.get(int(aktion["issue"])) or auftrag.get("repo")
+    if art == "starten" and _fehlstart_gesperrt(aktion):
+        return True, False  # #981: ohne Protokoll (sonst zaehlte die Wiederholung mit)
     if art == "starten" and _start_gesperrt(aktion, jetzt):
         _log(auftrag, aktion, "gesperrt", jetzt)  # #938: Zaehlung -> Stoerung `wiederholung`
         return True, False
@@ -419,6 +425,12 @@ def _start_gesperrt(aktion: dict, jetzt: float) -> bool:
         return dirigent_wiederholung.start_gesperrt(aktion, jetzt)
     except Exception:
         return False
+
+
+def _fehlstart_gesperrt(aktion: dict) -> bool:
+    """#981: nach zwei Fehlstarts kein Start, bis die Sperre endet."""
+    import dirigent_fehlstart
+    return dirigent_fehlstart.gesperrt(aktion.get("repo"), aktion.get("issue"))
 
 
 def _anstoss_verfall(ist: dict, zustand: dict) -> None:
@@ -667,6 +679,8 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
         abnahme.setdefault("epics", {})[f"{auftrag['repo']}#{int(auftrag['epic'])}"] = {
             "repo": auftrag["repo"], "n": int(auftrag["epic"]), "soll": list(soll)}
     ist = _ohne_fragesitzungen(ist)
+    import dirigent_fehlstart  # #981: nicht angenommene Starts vor der Planung
+    ist, fehlstarts = dirigent_fehlstart.pruefen(auftrag, soll, ist, jetzt)
     _anstoss_verfall(ist, zustand)
     ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand)
     eigene = _eigene(auftrag, soll, wartend.setdefault("zustaendig", {}))  # #968
@@ -683,7 +697,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
         alles_ok = _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
                                sitz_repos)[0] and alles_ok
     still, still_ok = dirigent_po.stillstand(auftrag, soll, ist, roh, jetzt)  # #943, #968
-    unklar = aktionen + still
+    unklar = aktionen + still + fehlstarts
     alles_ok = dirigent_stoerung.aufraeumen(auftrag, unklar, jetzt, repos, roh) and alles_ok
     alles_ok = (dirigent_stoerung.behandeln(auftrag, unklar, jetzt, repos, roh=roh)
                 and alles_ok and still_ok)

@@ -46,6 +46,12 @@ ENTSCHEIDUNG = {
     # #919
     "abschluss_ohne_bericht": ("Abschluss-Sitzung ohne Bericht-Kommentar: Sitzung anstossen, "
                                "Bericht nachtragen oder den PO fragen?"),
+    # #981
+    "start_gescheitert": ("Der Start wurde zweimal nicht angenommen (Sitzung ruhte ohne "
+                          "Token, Bildschirmauszug im Beleg). Ursache beheben (z. B. Plugin "
+                          "auf dem Zielrechner), dann die Startsperre aufheben, wie unter "
+                          "`aufheben` im Beleg angegeben: der Befehl wirkt nur auf dem "
+                          "Rechner des Dienstes; oder den PO fragen."),
     # #943
     "abnahme_po": ("Abnahme zweimal nicht erreicht, der PO entscheidet. Technische Ursachen "
                    "klaerst du selbst ohne den PO; was nur er entscheiden kann, legst du ihm "
