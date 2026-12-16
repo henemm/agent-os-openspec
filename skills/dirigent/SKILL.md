@@ -30,7 +30,7 @@ Beenden: `dirigent.py auftrag remove <Schlüssel>`.
 
 `dirigent.py run` führt je Auftrag eine Runde von `dirigent.py plan` aus (Start per Fernstart, Schließen, Meldungen ins Protokoll `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei gescheiterter Aktion. Server-Cron alle 2 Minuten: `henemm-infra/scripts/dirigent-takt.sh` (Checkout `origin/main`, ein `run`, Heartbeat nur bei Erfolg).
 
-Störungen (#897): `fehler`, `melden_haenger`, unbekannte Aktionen → je Störung genau eine Fragesitzung (Sonnet) mit Issue, Beleg und erwarteter Entscheidung; Ablage `stoerungen.json`. Wartende Sitzungen in `wartet.json` (`OPENSPEC_DIRIGENT_WARTET` an die Seitenleiste). Fragesitzungen schließt der Dienst (#917), sobald die Störung behoben ist oder sie 30 Min idle/done stehen; letzte Ausgabe als Kommentar ins Issue. Sie belegen keinen Platz. Je Sitzung meldet nur ein Auftrag, zu dessen Aufgaben sie gehört (#968).
+Störungen (#897): `fehler`, `melden_haenger`, unbekannte Aktionen → je Störung genau eine Fragesitzung (Sonnet) mit Issue, Beleg und erwarteter Entscheidung; Ablage `stoerungen.json`. Wartende Sitzungen in `wartet.json` (`OPENSPEC_DIRIGENT_WARTET` an die Seitenleiste). Fragesitzungen schließt der Dienst (#917), sobald die Störung behoben ist oder sie 30 Min ohne offene Frage idle/done stehen; letzte Ausgabe als Kommentar ins Issue. Sie belegen keinen Platz. Je Sitzung meldet nur ein Auftrag, zu dessen Aufgaben sie gehört (#968).
 
 Abnahme (#915): Geschlossenes Issue → Vorprüfung (PR, Release, DoD), dann Sitzung `Abnahme #n` (Opus); `Abnahme: erreicht`/`nicht erreicht` entscheidet, beim zweiten Mal Status `po` (`dirigent.py abnahme neu <repo>#<n>`). Ablage `abnahmen.json`.
 
@@ -67,7 +67,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.48.84
+⚙ /dirigent · agent-os-openspec 4.48.85
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
