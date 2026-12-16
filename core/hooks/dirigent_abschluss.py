@@ -197,7 +197,7 @@ def _starten(key, info, e, a, fertig, jetzt) -> bool:
         a.pop(feld, None)
     a.update(status="laeuft", gestartet=jetzt, rechner=_dd().eigener_rechner(),
              pane=pane.get("pane"), workspace=pane.get("workspace"))
-    e.setdefault("teile", sorted(int(s["n"]) for s in info.get("soll") or []))
+    e.setdefault("teile", _de().teile_von(info))
     return True
 
 

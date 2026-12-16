@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.88] - 2026-12-16
+
+### Fixed — Epic-Abnahme merkt sich die Teile mit Repo (#989)
+
+- `teile` in `epic_abnahmen.json` steht jetzt als Liste `repo#n` (Start der Epic-Abnahme und der Abschluss-Sitzung).
+- Kommt nach „nicht erreicht“ ein Teil aus einem anderen Repo dazu, dessen Nummer schon bekannt ist, startet eine neue Runde.
+- Alte Ablagen mit reinen Zahlen gelten beim Lesen als `<Epic-Repo>#n`.
+
 ## [4.48.87] - 2026-12-16
 
 ### Fixed
