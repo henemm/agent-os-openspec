@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.49.5] - 2026-12-16
+## [4.49.6] - 2026-12-16
 
 ### Fixed — Dirigent: Reste zum Fehlstart (#988)
 
@@ -15,6 +15,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `stand.json`: gesperrte Issues stehen nicht mehr in `als_naechstes`; die Sperre gilt je Repo (`core/hooks/dirigent_dienst.py`).
 - Doku: `/dirigent` und der Startbefehl (`herdr_bridge._ssr_command`) nennen, dass der Start das Plugin auch gegen `enabledPlugins: false` im Zielrepo einschaltet.
 - Tests: `tests/test_dirigent_fehlstart_reste_988.py`.
+
+## [4.49.5] - 2026-12-16
+
+### Fixed — Fremder Workflow im Haupt-Ordner (#1031)
+
+- Im Haupt-Ordner bekommt jeder Workflow eine Besitzerin: `workflow.py start`, `switch` und `resume` schreiben einen Zeiger je Sitzung nach `.claude/active_workflows/<kennung>.json` (Name, Besitzer, herdr-Pane). Eine neue fremde Sitzung erbt Pflicht-Schritt, Übergabe-Datei und herdr-Issue eines laufenden fremden Workflows nicht mehr, auch nicht über `settings.local.json` oder die eingefrorene Env-Variable.
+- Die Besitzerin behält ihren Workflow nach `/clear` (gleiche Kennung bzw. gleicher `CLAUDE_PID`); `handoff --same --start` setzt den Weitergabe-Vermerk vor dem Start, damit die Nachfolgerin ihn sofort sieht, und nimmt ihn bei Fehlstart zurück. Ein normales `handoff` für ein anderes Issue gibt nichts weiter.
+- Abschluss und Abbruch entfernen alle Zeiger auf den archivierten Namen; den gemeinsamen Zeiger nur, wenn er diesen Namen trägt. Zwei Workflows im selben Haupt-Ordner stören sich nicht mehr.
+- Unverändert: Altbestand ohne Besitzer, Sitzungen ohne Kennung, Einzelsitzungs-Projekte und die Worktree-Auflösung (#58). Neustart ohne herdr neben einer anderen lebenden Sitzung braucht `workflow.py resume`.
+- Der Weitergabe-Vermerk vor dem Start ist vorläufig (`handover_pending`, verfällt nach 10 Minuten); ein Abbruch während des Starts lässt keinen Vermerk zurück, eine Wiederholung startet erneut. Nach mehrfachem `/clear` ohne herdr bleibt je Claude-Prozess nur ein Zeiger.
+- Auch ein Abschluss durch eine andere Sitzung räumt den gemeinsamen Zeiger und `settings.local.json`, wenn sie den archivierten Namen tragen.
+- `.claude/active_workflows/` steht in `.gitignore`, in der Ignorierliste von `setup.py` und in der Schutzliste des Edit-Gates; der Ordner bekommt beim Anlegen eine eigene `.gitignore` (Bestandsprojekte ohne neues Setup).
 
 ## [4.49.4] - 2026-12-16
 

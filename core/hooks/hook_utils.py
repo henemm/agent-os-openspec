@@ -2031,6 +2031,9 @@ def resolve_active_workflow() -> "tuple[str, str]":
       1. Shared active_workflow file ({project_root}/.claude/active_workflow)
       2. {project_root}/.claude/settings.local.json env section
       3. OPENSPEC_ACTIVE_WORKFLOW env var (frozen at session start)
+      With a session key (#1031) first the own pointer `.claude/active_workflows/<key>.json`
+      (or same CLAUDE_PID after /clear), then the predecessor's pointer after
+      `handoff --same --start`; chain candidates owned by another live session are skipped.
     """
     root = find_project_root()
     worktree_root = _find_worktree_root()
@@ -2056,23 +2059,124 @@ def resolve_active_workflow() -> "tuple[str, str]":
         # "file exists" check and hijack this session.
         return "", "none"
 
-    # Main repo session: existing priority chain
+    # Main repo session (#1031): own pointer, handed-over pointer, then the
+    # shared chain with owner check; without a session key the chain as before.
+    key = auftrag_owner_key()
+    pointers = wf_pointers(root) if key else []
+    if key:
+        name = _own_pointer_name(root, key, pointers) or _handed_over_name(root, pointers)
+        if name:
+            return name, "file"
+    for name, source in _main_chain(root):
+        if not key or not _foreign_owned(root, key, name, pointers):
+            return name, source
+    return "", "none"
+
+
+ACTIVE_WORKFLOWS_DIRNAME = "active_workflows"
+
+
+def wf_pointers(root: Path) -> "list[tuple[str, dict]]":
+    """Zeiger je Sitzung im Haupt-Ordner (#1031) als (Kennung, Inhalt); kaputte fallen weg."""
+    folder = root / ".claude" / ACTIVE_WORKFLOWS_DIRNAME
+    out = []
+    if not folder.is_dir():
+        return out
+    for path in sorted(folder.glob("*.json")):
+        try:
+            data = json.loads(read_state_text(path, root))
+        except Exception:
+            continue
+        if isinstance(data, dict) and isinstance(data.get("name"), str) and data["name"].strip():
+            out.append((path.stem, data))
+    return out
+
+
+def _pointer_owner(data: dict) -> dict:
+    owner = data.get("owner")
+    return owner if isinstance(owner, dict) else {}
+
+
+def _own_pointer_name(root: Path, key: str, pointers: list) -> str:
+    """Eigener Zeiger (#1031): gleiche Kennung, sonst gleicher `CLAUDE_PID` (`/clear`)."""
+    for stem, data in pointers:
+        if stem == key and _workflow_file_exists(root, data["name"].strip()):
+            return data["name"].strip()
+    for _stem, data in pointers:
+        if same_claude_process(_pointer_owner(data)) \
+                and _workflow_file_exists(root, data["name"].strip()):
+            return data["name"].strip()
+    return ""
+
+
+def same_claude_process(owner: dict) -> bool:
+    """Gehoert der Vermerk zum eigenen Claude-Prozess (gleicher `CLAUDE_PID`, Boot-Id)?"""
+    pid, boot = (os.environ.get("CLAUDE_PID") or "").strip(), _boot_id()
+    theirs = str(owner.get("boot") or "")
+    return bool(pid) and str(owner.get("pid") or "") == pid and (
+        not boot or not theirs or theirs == boot)
+
+
+def _handed_over_name(root: Path, pointers: list) -> str:
+    """Zeiger der Vorgaengerin (#1031): `OPENSPEC_HANDOFF_PREV_PANE` gleich `pane` im
+    Zeiger und die Pane steht als Weitergabe-Vermerk in `handed_over_panes`."""
+    prev = (os.environ.get("OPENSPEC_HANDOFF_PREV_PANE") or "").strip()
+    if not prev:
+        return ""
+    for _stem, data in pointers:
+        if data.get("pane") != prev:
+            continue
+        name = data["name"].strip()
+        try:
+            state = json.loads(read_state_text(
+                root / ".claude" / "workflows" / f"{name}.json", root))
+        except Exception:
+            continue
+        state = state if isinstance(state, dict) else {}
+        panes, pend = state.get("handed_over_panes"), state.get("handover_pending")
+        if isinstance(panes, list) and prev in panes:
+            return name
+        try:  # vorlaeufiger Vermerk waehrend des Starts; verfaellt (Abbruch, SIGKILL)
+            if pend.get("pane") == prev and time.time() - float(pend["at"]) < HANDOVER_PENDING_TTL:
+                return name
+        except Exception:
+            pass
+    return ""
+
+
+HANDOVER_PENDING_TTL = 600  # Sekunden
+
+
+def _main_chain(root: Path):
+    """Bisherige Kette im Haupt-Ordner: Datei, settings.local.json, Env."""
     name = _read_active_file(root)
     if name:
-        return name, "file"
+        yield name, "file"
+    name = ""
     try:
         settings_path = root / ".claude" / "settings.local.json"
         if settings_path.exists():
             settings = json.loads(settings_path.read_text())
             name = (settings.get("env") or {}).get("OPENSPEC_ACTIVE_WORKFLOW", "").strip()
-            if name:
-                return name, "settings"
-    except (OSError, json.JSONDecodeError, KeyError):
-        pass
+    except (OSError, json.JSONDecodeError, KeyError, AttributeError):
+        name = ""
+    if name:
+        yield name, "settings"
     name = os.environ.get("OPENSPEC_ACTIVE_WORKFLOW", "").strip()
     if name:
-        return name, "env"
-    return "", "none"
+        yield name, "env"
+
+
+def _foreign_owned(root: Path, key: str, name: str, pointers: list) -> bool:
+    """Gehoert `name` einer anderen Sitzung (#1031)? Ohne Besitzer nein (Altbestand);
+    lebt ein fremder Besitzer ja; sind alle tot, nur bei anderer lebender Sitzung."""
+    owners = [_pointer_owner(data) for stem, data in pointers
+              if stem != key and data["name"].strip() == name]
+    if not owners:
+        return False
+    if any(_owner_process_alive(owner) for owner in owners):
+        return True
+    return _other_live_session(root)
 
 
 def find_worktree_root() -> "Path | None":
