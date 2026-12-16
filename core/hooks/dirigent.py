@@ -135,9 +135,35 @@ def _anstoss_aktion(s: dict, basis: dict, angestossen: dict, jetzt: float) -> "d
     return None
 
 
+def _frist(s: dict) -> "float | None":
+    """#902: `wartet_bis` als Zeitstempel; None ohne gueltige Frist mit Zeitzone."""
+    from datetime import datetime
+    try:
+        bis = datetime.fromisoformat(s.get("wartet_bis"))
+    except (TypeError, ValueError):
+        return None
+    return bis.timestamp() if bis.tzinfo is not None else None
+
+
+def _frist_aktion(s: dict, basis: dict, geweckt: dict, jetzt: float,
+                  frist: float) -> "dict | None":
+    """#902: vor der Frist `melden_geplant`; danach einmal `wecken`, 5 min spaeter Haenger."""
+    if jetzt < frist:
+        return dict(basis, art="melden_geplant", bis=s.get("wartet_bis"))
+    eintrag = geweckt.get(anstoss_key(s))
+    if isinstance(eintrag, dict) and eintrag.get("bis") == s.get("wartet_bis"):
+        seit_wecken = jetzt - float(eintrag.get("ts") or 0)
+        if seit_wecken >= ANSTOSS_S:
+            return dict(basis, art="melden_haenger", minuten=int(seit_wecken // 60))
+        return None
+    return dict(basis, art="wecken", bis=s.get("wartet_bis"))
+
+
 def _sitzung_aktion(s: dict, geschlossen: set, jetzt: float,
-                    angestossen: "dict | None" = None) -> "dict | None":
-    """schliessen / melden_wartet / anstossen / melden_steht / melden_haenger fuer eine Sitzung."""
+                    angestossen: "dict | None" = None,
+                    geweckt: "dict | None" = None) -> "dict | None":
+    """schliessen / melden_wartet / melden_geplant / wecken / anstossen / melden_steht /
+    melden_haenger fuer eine Sitzung."""
     basis = {"issue": s.get("issue"), "rechner": s.get("rechner")}
     if s.get("pane"):
         basis["pane"] = s["pane"]
@@ -147,11 +173,15 @@ def _sitzung_aktion(s: dict, geschlossen: set, jetzt: float,
         return None
     if s.get("zustand") == "wartet_auf_dich":
         return dict(basis, art="melden_wartet")
+    frist = _frist(s)
+    if frist is not None and (jetzt < frist or (
+            s.get("agent_status") in STEHEND_STATUS and s.get("pane"))):
+        return _frist_aktion(s, basis, geweckt or {}, jetzt, frist)
     aktion = _anstoss_aktion(s, basis, angestossen or {}, jetzt)
     if aktion is not None:
         return aktion
     schwelle = SCHWELLE_MIN.get(s.get("phase"), SCHWELLE_STANDARD_MIN) * 60
-    dauer = jetzt - float(jetzt if s.get("seit") is None else s["seit"])
+    dauer = jetzt - max(float(jetzt if s.get("seit") is None else s["seit"]), frist or 0)
     if dauer > 2 * schwelle:
         return dict(basis, art="melden_haenger", minuten=int(dauer // 60))
     if dauer > schwelle:
@@ -224,7 +254,8 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
                 for r, ok in (ist.get("erreichbar") or {}).items() if not ok]
     geschlossen = {s["n"] for s in soll if s.get("status") == "closed"}
     for s in ist.get("sitzungen") or []:
-        aktion = _sitzung_aktion(s, geschlossen, jetzt, ist.get("angestossen") or {})
+        aktion = _sitzung_aktion(s, geschlossen, jetzt, ist.get("angestossen") or {},
+                                 ist.get("geweckt") or {})
         if aktion is not None and _eigene_meldung(aktion, s, ist.get("eigene")):
             aktionen.append(aktion)
     frisch = {int(n): g for n, g in (ist.get("gestartet") or {}).items()
@@ -318,7 +349,9 @@ def _extern_offen(gh, root, ref: str, n: int, deadline: float) -> bool:
 def _seit(root, sitzungen: list, jetzt: float) -> None:
     """`seit` je Sitzung aus dem letzten Lauf: unveraendert seit Zustand+Phase gleich.
 
-    #913: `steht_seit` analog mit Merkmal Status+`next`, nur fuer stehende Sitzungen (sonst None)."""
+    #913: `steht_seit` analog mit Merkmal Status+`next`, nur fuer stehende Sitzungen (sonst None).
+    #902: aendert sich der Wartevermerk (`wartet`, `wartet_bis`), beginnen beide Uhren neu;
+    Alt-Eintraege ohne Vermerk (Index 5) setzen sie nicht zurueck."""
     pfad = Path(root) / ".claude" / "auftrag" / "dirigent-seit.state"
     try:
         alt = json.loads(pfad.read_text(encoding="utf-8"))
@@ -328,6 +361,9 @@ def _seit(root, sitzungen: list, jetzt: float) -> None:
     for s in sitzungen:
         key, merkmal = str(s["issue"]), [s["zustand"], s["phase"]]
         frueher = alt.get(key)
+        vermerk = f"{s.get('wartet') or ''}|{s.get('wartet_bis') or ''}"
+        if frueher and len(frueher) > 5 and frueher[5] != vermerk:
+            frueher = None  # #902: Wartevermerk geaendert -> Uhr neu
         s["seit"] = frueher[2] if frueher and frueher[:2] == merkmal else jetzt
         steh = f"{s.get('agent_status')}|{s.get('next')}" if stehend(s) else None
         if steh is None:
@@ -335,7 +371,7 @@ def _seit(root, sitzungen: list, jetzt: float) -> None:
         else:
             s["steht_seit"] = (frueher[4] if frueher and len(frueher) > 4
                                and frueher[3] == steh and frueher[4] is not None else jetzt)
-        neu[key] = merkmal + [s["seit"], steh, s["steht_seit"]]
+        neu[key] = merkmal + [s["seit"], steh, s["steht_seit"], vermerk]
     try:
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text(json.dumps(neu), encoding="utf-8")
@@ -364,6 +400,7 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
                           "pane": s.get("pane"),
                           "agent_status": s.get("status"), "next": s.get("next") or "",
                           "wartet": s.get("wartet") or "",
+                          "wartet_bis": s.get("wartet_bis") or "",  # #902
                           "zustand": "wartet_auf_dich" if s.get("status") == "blocked"
                           else "arbeitet"})
     _seit(root, sitzungen, jetzt)

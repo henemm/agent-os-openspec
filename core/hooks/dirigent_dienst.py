@@ -217,12 +217,13 @@ def _zustand_lesen(jetzt: float) -> dict:
     """Frische Starts (`repo#n` -> {repo, n, rechner, ts}), aeltere fallen heraus;
     #913: `angestossen` (`rechner|pane` -> {next, ts}); #922: `leisten` (Auftragsschluessel ->
     {ws, pane, label} alter Leisten-Bereiche, #936: werden einmal geschlossen);
-    #943: `starts` (`rechner|pane` -> {ts}) gestarteter Sitzungen, juenger als 7 Tage."""
+    #943: `starts` (`rechner|pane` -> {ts}) gestarteter Sitzungen, juenger als 7 Tage;
+    #902: `geweckt` (`rechner|pane` -> {bis, ts})."""
     import dirigent
     roh = _lesen("zustand.json", {})
     roh = roh if isinstance(roh, dict) else {}
-    gestartet, angestossen, leisten, starts = (roh.get(k) for k in (
-        "gestartet", "angestossen", "leisten", "starts"))
+    gestartet, angestossen, leisten, starts, geweckt = (roh.get(k) for k in (
+        "gestartet", "angestossen", "leisten", "starts", "geweckt"))
     return {"gestartet": {k: g for k, g in (gestartet or {}).items()
                           if isinstance(g, dict)
                           and jetzt - float(g.get("ts") or 0) < dirigent.FRISCH_S},
@@ -232,7 +233,9 @@ def _zustand_lesen(jetzt: float) -> dict:
             if isinstance(leisten, dict) else {},
             "starts": {k: e for k, e in starts.items()
                        if isinstance(e, dict) and jetzt - _ts(e) < STARTS_S}
-            if isinstance(starts, dict) else {}}
+            if isinstance(starts, dict) else {},
+            "geweckt": {k: e for k, e in geweckt.items() if isinstance(e, dict)}
+            if isinstance(geweckt, dict) else {}}
 
 
 def _ts(eintrag: dict) -> float:
@@ -311,7 +314,8 @@ def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict, gesehen: d
     gestartet = {int(g["n"]): {"rechner": g.get("rechner"), "ts": g.get("ts")}
                  for g in zustand["gestartet"].values()
                  if (g.get("repo"), int(g.get("n") or 0)) in eigen}
-    ist = dict(ist, gestartet=gestartet, angestossen=dict(zustand.get("angestossen") or {}))
+    ist = dict(ist, gestartet=gestartet, angestossen=dict(zustand.get("angestossen") or {}),
+               geweckt=dict(zustand.get("geweckt") or {}))
     offen = next((s for s in soll if s.get("status") == "open"), None)
     ort_repo = (offen or {}).get("repo") or auftrag.get("repo")
     basis = dict(ist.get("plaetze") or dirigent.PLAETZE)  # #963: aus ist_sammeln
@@ -365,12 +369,30 @@ def _anstossen(aktion: dict, zustand: dict, jetzt: float) -> "tuple[bool, str]":
     return ok, grund
 
 
+WECKSATZ = ("Die Wartefrist ist abgelaufen. Prüfe den Wartepunkt, hebe den Wartevermerk auf "
+            "und setze die Arbeit fort.")
+
+
+def _wecken(aktion: dict, zustand: dict, jetzt: float) -> "tuple[bool, str]":
+    """#902: Frist abgelaufen -> festen Satz senden; bei Erfolg `{bis, ts}` vermerken."""
+    import dirigent
+    import herdr_bridge
+    rechner, pane = aktion.get("rechner"), aktion.get("pane")
+    machine = None if rechner == eigener_rechner() else rechner
+    ok, grund = herdr_bridge.prompt_pane(pane, WECKSATZ, machine)
+    if ok:
+        key = dirigent.anstoss_key({"rechner": rechner, "pane": pane})
+        zustand.setdefault("geweckt", {})[key] = {"bis": aktion.get("bis"), "ts": jetzt}
+        _schreiben("zustand.json", zustand)
+    return ok, grund
+
+
 def _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
                 sitz_repos: "dict | None" = None) -> "tuple[bool, bool]":
     """(Erfolg, Start/Schliessen ausgefuehrt). Wirft nie; jede Aktion eine Protokollzeile.
     `sitz_repos` (#966): (Rechner, Pane) -> Repo der sichtbaren Sitzungen."""
     art = aktion.get("art")
-    if art not in ("starten", "schliessen", "anstossen"):
+    if art not in ("starten", "schliessen", "anstossen", "wecken"):
         _log(auftrag, aktion, "ok", jetzt)  # melden_*, fehler: Stoerungen in #897
         return True, False
     if art == "starten":  # #960: Repo in Aktion, Schluessel `starten|<repo>#<n>`
@@ -381,6 +403,8 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
     try:
         if art == "anstossen":
             ok, grund = _anstossen(aktion, zustand, jetzt)
+        elif art == "wecken":
+            ok, grund = _wecken(aktion, zustand, jetzt)
         else:
             ok, grund = (_starten(aktion, repos, zustand, jetzt) if art == "starten"
                          else _schliessen(aktion))
@@ -392,7 +416,7 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
         repo = (sitz_repos or {}).get((aktion.get("rechner"), aktion.get("pane")))
         dirigent_registrierung.vormerken(repo or repos.get(aktion.get("issue")),
                                          aktion.get("issue"), jetzt)
-    return ok, art != "anstossen"
+    return ok, art not in ("anstossen", "wecken")
 
 
 def _start_gesperrt(aktion: dict, jetzt: float) -> bool:

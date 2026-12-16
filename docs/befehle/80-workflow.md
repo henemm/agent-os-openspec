@@ -37,6 +37,12 @@ Projekts. Fehlende optionale Felder erscheinen in der Tabelle als `–`.
 (der PO muss handeln). `waiting` setzt bzw. löscht (`--clear`) den Vermerk „läuft noch";
 ein Phasenwechsel leert ihn automatisch.
 
+Geplantes Warten auf einen Termin (#902): `waiting "<worauf>" --bis <ISO-Zeit>` vermerkt
+zusätzlich eine Frist (ohne Zeitzone Ortszeit; ungültige oder vergangene Zeit: Exit 1, nichts
+wird geschrieben). `--clear`, `waiting` ohne `--bis` und ein anderer Wartegrund lassen sie
+verfallen. Vor der Frist meldet der Dirigent die Sitzung nur als geplant wartend, nicht als
+Hänger; steht sie nach Ablauf, weckt er sie einmal.
+
 ### Auftragsliste (#551)
 Sichert einen Mehr-Issue-Auftrag der laufenden Sitzung im Haupt-Repo (überlebt `/clear`):
 `.claude/auftrag/<sitzung>.json` (herdr-Workspace, sonst Sitzungs-Id), ohne beides
