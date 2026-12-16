@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.82] - 2026-12-16
+
+### Fixed — Dirigent führt die Hänger-Uhr je Sitzung (#972)
+
+- `dirigent-seit.state` speichert je Sitzung (`rechner|pane`, ohne Pane weiter je Issue) und führt das Issue mit. Zwei Sitzungen zum selben Issue mit verschiedenen Wartevermerken setzen sich die Uhr nicht mehr gegenseitig zurück; trägt ein Pane ein anderes Issue, beginnen beide Uhren neu.
+- Alt-Einträge je Issue werden beim ersten Lauf übernommen.
+
 ## [4.48.81] - 2026-12-16
 
 ### Fixed — `ship.py` findet die Issue-Nummer und mergt wieder (#912)
