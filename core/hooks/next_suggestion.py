@@ -410,11 +410,47 @@ def _open_children(issue) -> bool:
     return (_num(summary.get("total")) or 0) - done > 0
 
 
-def _fetch_session(gh: str, root, deadline: float, scope) -> "dict | None":
+def _sub_issues(gh: str, epic: int, root, deadline: float) -> list:
+    try:
+        top = _gh_json(gh, f"issues/{epic}/sub_issues?per_page=100", root, deadline)
+    except _NotFound:
+        top = []
+    return top if isinstance(top, list) else []
+
+
+def _resolve_epic(gh: str, root, deadline: float, epic: int, issues) -> tuple:
+    """#1003: Sitzungs-Epic N ohne Unter-Issues pruefen -> (Epic oder None, Unter-Issues).
+
+    N bleibt bei Label `epic` oder offenem Issue „Teil von #N“; sonst gilt das
+    Eltern-Issue im selben Repo, ohne Eltern None. N oder Eltern unlesbar: N bleibt.
+    """
+    try:
+        own = _gh_json(gh, f"issues/{epic}", root, deadline)
+        if not isinstance(own, dict) or "epic" in {lb.lower() for lb in _labels(own)} \
+                or any(isinstance(i, dict) and isinstance(i.get("body"), str)
+                       and "pull_request" not in i and _teil_von(i, epic)
+                       for i in issues or []):
+            return epic, []
+        try:
+            parent = _gh_json(gh, f"issues/{epic}/parent", root, deadline)
+        except _NotFound:
+            return None, []
+    except Exception:
+        return epic, []
+    p_n = _num(parent.get("number")) if isinstance(parent, dict) else None
+    if p_n is None or _repo_of(parent.get("repository_url")) not in (
+            "", _repo_of(own.get("repository_url"))):
+        return None, []
+    return p_n, _sub_issues(gh, p_n, root, deadline)
+
+
+def _fetch_session(gh: str, root, deadline: float, scope, issues=None) -> "dict | None":
     """`raw["session"]` (#610) aus `herdr_bridge.session_scope()` oder None.
 
     Mit Epic: dessen Sub-Issues in Listenreihenfolge; ein Kind mit offenen
     Unter-Issues wird eine Ebene tief aufgeloest (Unter-Issues direkt dahinter).
+    Ohne Unter-Issues prueft `_resolve_epic` (#1003), ob N wirklich ein Epic ist;
+    nur mit `issues` (Vorschlagsweg `fetch`), nie fuer den Dirigenten (`_soll`).
     """
     if not isinstance(scope, dict):
         return None
@@ -422,10 +458,9 @@ def _fetch_session(gh: str, root, deadline: float, scope) -> "dict | None":
     busy = sorted(_claimed_set(scope.get("busy")))
     subs: list = []
     if epic is not None:
-        try:
-            top = _gh_json(gh, f"issues/{epic}/sub_issues?per_page=100", root, deadline)
-        except _NotFound:
-            top = []
+        top = _sub_issues(gh, epic, root, deadline)
+        if not top and issues is not None:  # nur der Vorschlagsweg, nie der Dirigent
+            epic, top = _resolve_epic(gh, root, deadline, epic, issues)
         nested = 0
         for child in top if isinstance(top, list) else []:
             subs.append(child)
@@ -471,7 +506,8 @@ def fetch(root, done_number, timeout_s=DEFAULT_TIMEOUT_S, scope=None) -> "dict |
             pulls = _gh_json(gh, "pulls?state=open&per_page=100", root, deadline)
         except Exception:
             pulls = []
-        session = _fetch_session(gh, root, deadline, scope)
+        session = _fetch_session(gh, root, deadline, scope,
+                                 issues if isinstance(issues, list) else [])
         if not isinstance(done, dict) or not isinstance(issues, list) \
                 or not isinstance(milestones, list) or not isinstance(subs, list):
             return None
