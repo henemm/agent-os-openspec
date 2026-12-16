@@ -4,7 +4,8 @@ Spec: docs/specs/fast/dirigent-takt-896.md (AC-1 bis AC-5).
 
 Das Takt-Skript liegt in henemm-infra (`scripts/dirigent-takt.sh`); der Pfad kommt aus
 `DIRIGENT_TAKT_SCRIPT` (Standard `~/Developer/henemm-infra/scripts/dirigent-takt.sh`).
-Fehlt das Skript, werden nur die Skript-Tests uebersprungen.
+Fehlt das Skript oder `flock` im Test-PATH (/usr/bin:/bin, etwa auf macOS), werden nur die
+Skript-Tests uebersprungen.
 
 Vertrag des Skripts (per Env konfigurierbar):
 - `DIRIGENT_CHECKOUT` (eigener Checkout von agent-os-openspec), `DIRIGENT_TAKT_LOCK`
@@ -18,6 +19,7 @@ enthaelt sonst nur /usr/bin:/bin, damit ein echtes herdr nicht gefunden wird.
 """
 
 import os
+import shutil
 import subprocess
 import textwrap
 import time
@@ -33,8 +35,13 @@ SKRIPT = Path(os.environ.get(
 ))
 HEARTBEAT = "https://heartbeat.example/test-896"
 
+# Die Attrappen ersetzen flock nicht; das Skript braucht es im Test-PATH (/usr/bin:/bin).
+FLOCK = shutil.which("flock", path="/usr/bin:/bin")
+
 skript_noetig = pytest.mark.skipif(
-    not SKRIPT.is_file(), reason=f"Takt-Skript fehlt: {SKRIPT}")
+    not SKRIPT.is_file() or FLOCK is None,
+    reason=(f"Takt-Skript fehlt: {SKRIPT}" if not SKRIPT.is_file()
+            else "flock fehlt in /usr/bin:/bin (z. B. macOS); Takt-Skript braucht es"))
 
 FAKE_GIT = textwrap.dedent('''\
     #!/bin/bash

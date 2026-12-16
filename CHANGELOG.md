@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.78] - 2026-12-16
+
+### Fixed — Dirigent stellt eine Frage nicht mehr doppelt (#968)
+
+- Ein Auftrag meldet wartende, stehende und hängende Sitzungen nur noch für eigene Issues (Paare aus Repo und Issue; beim Epic-Auftrag samt Epic). Sitzungen außerhalb aller Aufträge meldet der Dirigent nicht mehr, sie belegen aber weiter Plätze.
+- Steht ein Issue in mehreren Aufträgen, meldet es je Lauf nur der erste in der Auftragsliste; fällt dessen Soll aus, übernimmt der nächste.
+- Keine zweite Fragesitzung, wenn ein anderer angemeldeter Auftrag zu derselben Art und demselben `repo#n` schon eine hat. `stoerungen.json` behält Format und Schlüssel.
+
 ## [4.48.77] - 2026-12-16
 
 ### Fixed — Dirigent gibt verwaiste Registrierungen frei (#966)
