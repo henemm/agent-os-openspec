@@ -12,8 +12,13 @@ hat (Token oder Registrierung) oder `frei` ihn aufhebt (`dirigent.py fehlstart f
 Unbekannte Antwort beim Schliessen oder Lesen: Vermerk bleibt, naechster Lauf.
 Ruht die Sitzung am Nutzungslimit (#1012, F009), zaehlt das nicht: die Frist beginnt neu.
 `frei` hebt auch den Start-Zaehler `starten|<repo>#<n>` in `wiederholungen.json` auf (F010).
+#1035: Zeigt der erste Fehlstart `Unknown command`/`Unknown skill`, nutzt der zweite Start den
+Kurzbefehl (`kurz`, F011). Ohne Rechnersperre (nur Meldung oder Pauseneintrag) gilt das Limit
+hoechstens `LIMIT_MAX_S` ab der ersten Beobachtung (`limit_seit`, F012). `frei` wartet bis
+`WARTEN_S` auf die Sperre des Dienstlaufs, sonst Fehler ohne Schreiben (F013).
 
-Ablage `fehlstart.json`: `<repo>#<n>` -> {repo, n, rechner, pane, ts, fehl, gesperrt, auszug}.
+Ablage `fehlstart.json`: `<repo>#<n>` -> {repo, n, rechner, pane, ts, fehl, gesperrt, auszug,
+kurz, limit_seit, limit_sperre}.
 """
 
 import re
@@ -28,6 +33,9 @@ RUHT = ("idle", "done")
 AUSZUG_MAX = 600
 STOERUNG = "start_gescheitert"
 VERFALL_S = 24 * 3600  # F003: Vermerk ohne Sperre
+LIMIT_MAX_S = 6 * 3600  # #1035 F012: Limit ohne Rechnersperre
+WARTEN_S = 120  # #1035 F013: `frei` wartet so lange auf `dirigent.lock`
+_UNBEKANNT_RE = re.compile(r"Unknown (?:command|skill)\b")
 _KEY_RE = re.compile(r"^([A-Za-z0-9_.-]+)#(\d+)$")
 
 
@@ -49,6 +57,8 @@ def merken(repo, n, rechner, pane, jetzt: float) -> None:
         key = f"{repo}#{int(n)}"
         ablage[key] = dict(ablage.get(key) or {}, repo=repo, n=int(n), rechner=rechner,
                            pane=pane, ts=jetzt)
+        ablage[key].pop("limit_seit", None)  # #1035 AC-5: Zaehlung beginnt neu
+        ablage[key].pop("limit_sperre", None)
         _dd()._schreiben(ABLAGE, ablage)
     except Exception:
         pass
@@ -62,16 +72,29 @@ def gesperrt(repo, n) -> bool:
         return False
 
 
+def kurzbefehl(repo, n) -> bool:
+    """#1035 F011: kannte der Zielrechner beim ersten Fehlstart den vollen Namen nicht?
+    Wirft nie."""
+    try:
+        return bool((_ablage().get(f"{repo}#{int(n)}") or {}).get("kurz"))
+    except Exception:
+        return False
+
+
 def frei(text: str) -> bool:
-    """Vermerk und Sperre zu `<repo>#<n>` aufheben; False, wenn keiner da war."""
+    """Vermerk und Sperre zu `<repo>#<n>` aufheben; False, wenn keiner da war.
+    #1035 F013: unter der Sperre des Dienstlaufs; belegt nach `WARTEN_S` -> OSError."""
     if not _KEY_RE.match(str(text or "")):
         raise ValueError(f"erwartet <repo>#<n>: {text}")
-    _zaehler_frei(text)
-    ablage = _ablage()
-    if ablage.pop(text, None) is None:
-        return False
-    _dd()._schreiben(ABLAGE, ablage)
-    return True
+    with _dd()._sperre(warten_s=WARTEN_S) as frei_ok:
+        if not frei_ok:
+            raise OSError(f"Dienstlauf haelt die Sperre laenger als {WARTEN_S} s")
+        _zaehler_frei(text)
+        ablage = _ablage()
+        if ablage.pop(text, None) is None:
+            return False
+        _dd()._schreiben(ABLAGE, ablage)
+        return True
 
 
 def _zaehler_frei(text: str) -> None:
@@ -130,19 +153,28 @@ def _angenommen(e: dict, status: dict, ist: dict) -> bool:
 
 
 def _am_limit(e: dict, jetzt: float) -> "bool | None":
-    """F009: ruht die Sitzung am Nutzungslimit (#1012)? Pausiert, Rechner gesperrt oder
-    eine Limit-Meldung auf dem Bildschirm (auch eine alte). None = unlesbar."""
+    """F009: ruht die Sitzung am Nutzungslimit (#1012)? Rechner gesperrt immer; Pause oder
+    eine Limit-Meldung (auch eine alte) hoechstens `LIMIT_MAX_S` ab der ersten Beobachtung
+    ohne Sperre (#1035 F012): waehrend der Sperre steht `limit_sperre`, die Zaehlung beginnt
+    erst danach, auch wenn der Dienst waehrend der Sperre nicht lief. None = unlesbar."""
     import dirigent_limit
     import herdr_bridge
     rechner, pane = e.get("rechner"), e.get("pane")
-    if (f"{rechner}|{pane}" in dirigent_limit.pausierte_panes()
-            or rechner in dirigent_limit.gesperrt_jetzt(jetzt)):
+    if rechner in dirigent_limit.gesperrt_jetzt(jetzt):
+        e.update(limit_seit=jetzt, limit_sperre=True)
         return True
-    machine = None if rechner == _dd().eigener_rechner() else rechner
-    gelesen = herdr_bridge.pane_lesen(pane, machine, roh=True)
-    if gelesen is None:
-        return None
-    return dirigent_limit.auswerten(gelesen[1], jetzt)[1] is not None
+    if f"{rechner}|{pane}" not in dirigent_limit.pausierte_panes():
+        machine = None if rechner == _dd().eigener_rechner() else rechner
+        gelesen = herdr_bridge.pane_lesen(pane, machine, roh=True)
+        if gelesen is None:
+            return None
+        if dirigent_limit.auswerten(gelesen[1], jetzt)[1] is None:
+            e.pop("limit_seit", None)  # F002: kein Limit mehr, Zaehlung entfaellt
+            e.pop("limit_sperre", None)
+            return False
+    if e.pop("limit_sperre", None) or "limit_seit" not in e:
+        e["limit_seit"] = jetzt
+    return jetzt - float(e["limit_seit"]) <= LIMIT_MAX_S
 
 
 def _faellig_pruefen(auftrag: dict, e: dict, jetzt: float) -> "str | None":
@@ -166,11 +198,11 @@ def _fehlstart(auftrag: dict, e: dict, jetzt: float) -> bool:
     aktion = {"art": "fehlstart", "issue": int(e["n"]), "repo": e.get("repo"),
               "rechner": e.get("rechner"), "pane": e.get("pane")}
     zweiter, bild = int(e.get("fehl") or 0) >= 1, ""
+    gelesen = herdr_bridge.pane_lesen(e.get("pane"), machine)
+    if zweiter and gelesen is None:
+        dd._log(auftrag, dict(aktion, art="fehlstart_lesen"), "fehler: Lesen", jetzt)
+        return False
     if zweiter:
-        gelesen = herdr_bridge.pane_lesen(e.get("pane"), machine)
-        if gelesen is None:
-            dd._log(auftrag, dict(aktion, art="fehlstart_lesen"), "fehler: Lesen", jetzt)
-            return False
         bild = auszug(gelesen[1])
     ok, grund = herdr_bridge.close_pane_workspace(e.get("pane"), machine)
     if not ok:
@@ -179,6 +211,8 @@ def _fehlstart(auftrag: dict, e: dict, jetzt: float) -> bool:
     folge = "zweiter Fehlstart, Start gesperrt" if zweiter else "neuer Versuch"
     dd._log(auftrag, aktion, f"fehler: Start nicht angenommen, {grund} ({folge})", jetzt)
     e.update(pane=None, fehl=int(e.get("fehl") or 0) + 1, gesperrt=zweiter, auszug=bild)
+    if not zweiter:  # #1035 F011: unlesbar oder andere Ursache -> voller Name
+        e["kurz"] = bool(gelesen and _UNBEKANNT_RE.search(gelesen[1]))
     return True
 
 

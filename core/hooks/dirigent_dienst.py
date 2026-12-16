@@ -203,15 +203,21 @@ def _log(auftrag: dict, aktion: dict, ergebnis: str, jetzt: float) -> None:
 
 
 @contextlib.contextmanager
-def _sperre():
-    """`flock` nicht blockierend auf `dirigent.lock`; liefert False, wenn belegt."""
+def _sperre(warten_s: float = 0):
+    """`flock` nicht blockierend auf `dirigent.lock`; liefert False, wenn belegt.
+    #1035: `warten_s` > 0 versucht es so lange erneut (halbsekuendlich)."""
     ordner().mkdir(parents=True, exist_ok=True)
+    ende = time.monotonic() + float(warten_s)
     with open(ordner() / "dirigent.lock", "a") as fd:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            yield False
-            return
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() >= ende:
+                    yield False
+                    return
+                time.sleep(min(0.5, max(0.0, ende - time.monotonic())))
         try:
             yield True
         finally:
@@ -326,7 +332,9 @@ def _starten(aktion: dict, repos: dict, zustand: dict, jetzt: float) -> "tuple[b
     info: dict = {}
     cwd = dirigent_rechner.ordner(repo, rechner, dirigent_rechner.laden()) or repo_ordner(repo)
     key = herdr_bridge._plugin_key()  # #981: voller Name, Kurzbefehl fehlt mancherorts
-    befehl = f"/{key.split('@')[0]}:00-intake" if key else "/00-intake"
+    import dirigent_fehlstart  # #1035 F011: Kurzbefehl nach "Unknown command"
+    kurz = dirigent_fehlstart.kurzbefehl(repo, n)
+    befehl = f"/{key.split('@')[0]}:00-intake" if key and not kurz else "/00-intake"
     ok, grund = herdr_bridge.start_session_remote(f"{befehl} #{n}", cwd,
                                                   f"#{n}", machine, info=info, track=False)
     if ok:
@@ -334,7 +342,7 @@ def _starten(aktion: dict, repos: dict, zustand: dict, jetzt: float) -> "tuple[b
                                                "ts": jetzt}
         if info.get("pane"):  # #943: Pane merken, verwaiste() prueft sie mit
             zustand.setdefault("starts", {})[f"{rechner}|{info['pane']}"] = {"ts": jetzt}
-            import dirigent_fehlstart  # #981: Annahme des Starts pruefen
+            # #981: Annahme des Starts pruefen
             dirigent_fehlstart.merken(repo, n, rechner, info["pane"], jetzt)
         _schreiben("zustand.json", zustand)
     return ok, grund

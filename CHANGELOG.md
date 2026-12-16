@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.49.7] - 2026-12-16
+
+### Fixed — Dirigent: Reste aus dem Fehlstart-Fix (#1035)
+- `core/hooks/dirigent_fehlstart.py`, `core/hooks/dirigent_dienst.py`: Zeigt der Bildschirm beim ersten Fehlstart `Unknown command` oder `Unknown skill`, startet der Dienst das Issue beim zweiten Versuch mit dem Kurzbefehl `/00-intake #N`. Bei jeder anderen Ursache und bei unlesbarem Bildschirm bleibt der volle Name `/agent-os-openspec:00-intake #N` (F011).
+- Ruht eine frisch gestartete Sitzung am Nutzungslimit, wird wie bisher nur die Frist neu gesetzt. Ist der Rechner laut Dienst nicht (mehr) gesperrt und steht nur noch die Limit-Meldung oder ein Pauseneintrag, gilt das höchstens 6 Stunden ab der ersten Limit-Beobachtung ohne Rechnersperre (`limit_seit` im Vermerk; die Zeit der Sperre zählt nicht mit, auch wenn der Dienst währenddessen nicht lief); ohne Limit fällt `limit_seit` weg; danach zählt es als Fehlstart und der Bereich wird geschlossen. Ein neuer Start setzt die Zählung zurück (F012).
+- `dirigent.py fehlstart frei` nimmt dieselbe Sperre `dirigent.lock` wie der Dienstlauf, wartet bis zu 120 Sekunden und meldet sonst einen Fehler mit Rückgabe 1, ohne etwas zu schreiben (F013).
+- Unverändert: zwei Fehlstarts sperren ohne Zeitablauf; ein gültiges Nutzungslimit zählt nicht.
+- Tests: `tests/test_dirigent_fehlstart_reste_1035.py`.
+
 ## [4.49.6] - 2026-12-16
 
 ### Fixed — Dirigent: Reste zum Fehlstart (#988)
