@@ -1,0 +1,126 @@
+FFFFFFFFFFFF......F..FF                                                  [100%]
+=================================== FAILURES ===================================
+________ test_ac1_fester_rechner_genau_beim_zweiten_lauf_eine_nachricht ________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:124: in test_ac1_fester_rechner_genau_beim_zweiten_lauf_eine_nachricht
+    assert w.gesendet() == [_nachricht("iMac")]
+E   AssertionError: assert [] == [['infra', 'b...n Aufgaben.']]
+E     
+E     Right contains one more item: ['infra', 'broadcast', 'high', 'Rechner ausgefallen: iMac', 'Seit zwei Prüfungen nicht erreichbar: iMac. Der Dirigent startet dort keine neuen Aufgaben.']
+E     Use -v to get more diff
+__________ test_ac2_wiederkehr_sendet_nichts_erneuter_ausfall_einmal ___________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:150: in test_ac2_wiederkehr_sendet_nichts_erneuter_ausfall_einmal
+    assert len(w.gesendet()) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+E    +    where [] = gesendet()
+E    +      where gesendet = <test_dirigent_ausfall_983.Welt object at 0x1076add30>.gesendet
+___________ test_ac4_zwei_ausfaelle_eine_nachricht_mit_beiden_namen ____________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:211: in test_ac4_zwei_ausfaelle_eine_nachricht_mit_beiden_namen
+    assert w.gesendet() == [_nachricht("Mac Pro, Mac Studio")]
+E   AssertionError: assert [] == [['infra', 'b...n Aufgaben.']]
+E     
+E     Right contains one more item: ['infra', 'broadcast', 'high', 'Rechner ausgefallen: Mac Pro, Mac Studio', 'Seit zwei Prüfungen nicht erreichbar: Mac Pro, Mac Studio. Der Dirigent startet dort keine neuen Aufgaben.']
+E     Use -v to get more diff
+_____________________ test_ac1_betreff_und_text_woertlich ______________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:136: in test_ac1_betreff_und_text_woertlich
+    (aufruf,) = w.gesendet()
+    ^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 1, got 0)
+_______ test_ac5_server_unerreichbar_nichts_senden_zustand_unveraendert ________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:232: in test_ac5_server_unerreichbar_nichts_senden_zustand_unveraendert
+    assert vorher is not None  # erster Ausfall-Lauf ist festgehalten
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   assert None is not None
+________ test_ac6_versand_scheitert_exit_1_fehler_naechster_lauf_sendet ________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:276: in test_ac6_versand_scheitert_exit_1_fehler_naechster_lauf_sendet
+    assert w.lauf(1) == 1
+E   assert 0 == 1
+E    +  where 0 = lauf(1)
+E    +    where lauf = <test_dirigent_ausfall_983.Welt object at 0x10bbe15b0>.lauf
+_____________________ test_ac6_skript_fehlt_exit_1_fehler ______________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:293: in test_ac6_skript_fehlt_exit_1_fehler
+    assert w.lauf(1) == 1
+E   assert 0 == 1
+E    +  where 0 = lauf(1)
+E    +    where lauf = <test_dirigent_ausfall_983.Welt object at 0x10bbe1e00>.lauf
+___________________ test_ac7_schluessel_melden_rechner_none ____________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:305: in test_ac7_schluessel_melden_rechner_none
+    assert dw.schluessel({"art": "melden_rechner", "rechner": "iMac"}, "ok") is None
+E   AssertionError: assert 'melden_rechner|iMac' is None
+E    +  where 'melden_rechner|iMac' = <function schluessel at 0x10b59cd50>({'art': 'melden_rechner', 'rechner': 'iMac'}, 'ok')
+E    +    where <function schluessel at 0x10b59cd50> = <module 'dirigent_wiederholung' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/snuggly-plotting-tiger/core/hooks/dirigent_wiederholung.py'>.schluessel
+________ test_ac4_widerspruch_ein_auftrag_sieht_rechner_nicht_gemeldet _________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:222: in test_ac4_widerspruch_ein_auftrag_sieht_rechner_nicht_gemeldet
+    assert w.gesendet() == [_nachricht("Mac Pro")]
+E   AssertionError: assert [] == [['infra', 'b...n Aufgaben.']]
+E     
+E     Right contains one more item: ['infra', 'broadcast', 'high', 'Rechner ausgefallen: Mac Pro', 'Seit zwei Prüfungen nicht erreichbar: Mac Pro. Der Dirigent startet dort keine neuen Aufgaben.']
+E     Use -v to get more diff
+_____________ test_ac5_kein_ist_nichts_senden_zustand_unveraendert _____________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:259: in test_ac5_kein_ist_nichts_senden_zustand_unveraendert
+    assert vorher is not None
+E   assert None is not None
+____________ test_ac3_gegenprobe_fester_rechner_aus_mit_echtem_ist _____________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:186: in test_ac3_gegenprobe_fester_rechner_aus_mit_echtem_ist
+    assert _gesendet(send_log) == [_nachricht("iMac")]
+E   AssertionError: assert [] == [['infra', 'b...n Aufgaben.']]
+E     
+E     Right contains one more item: ['infra', 'broadcast', 'high', 'Rechner ausgefallen: iMac', 'Seit zwei Prüfungen nicht erreichbar: iMac. Der Dirigent startet dort keine neuen Aufgaben.']
+E     Use -v to get more diff
+______________ test_ac7_zwoelf_laeufe_ausfall_keine_wiederholung _______________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:316: in test_ac7_zwoelf_laeufe_ausfall_keine_wiederholung
+    assert not [k for k in ablage if k.startswith("melden_rechner")], ablage
+E   AssertionError: {'melden_rechner|iMac': {'aktion': {'art': 'melden_rechner', 'rechner': 'iMac'}, 'anzahl': 12, 'beginn': 1000000.0, 'zuletzt': 1003300.0}}
+E   assert not ['melden_rechner|iMac']
+_______________ test_ac12_ausfallmeldung_355_mal_keine_stoerung ________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_wiederholung_916.py:49: in test_ac12_ausfallmeldung_355_mal_keine_stoerung
+    assert not w.fragen()
+E   assert not [{'prompt': 'Frage des Dirigenten zu Auftrag wiederholung (Auftrag wiederholung). Unklarer Fall, Beleg: Aktion {"aktio...proved, override) stellst du als Auswahlfrage.', 'label': 'Frage Dirigent', 'machine': 'iMac', 'model': 'sonnet', ...}]
+E    +  where [{'prompt': 'Frage des Dirigenten zu Auftrag wiederholung (Auftrag wiederholung). Unklarer Fall, Beleg: Aktion {"aktio...proved, override) stellst du als Auswahlfrage.', 'label': 'Frage Dirigent', 'machine': 'iMac', 'model': 'sonnet', ...}] = fragen()
+E    +    where fragen = <test_dirigent_epic_916.Welt object at 0x10bab2ba0>.fragen
+______________ test_probelauf_cron_umgebung_genau_eine_nachricht _______________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_ausfall_983.py:376: in test_probelauf_cron_umgebung_genau_eine_nachricht
+    assert _gesendet(send_log) == [_nachricht("iMac")], (r2.stdout, r2.stderr)
+E   AssertionError: ('', '')
+E   assert [] == [['infra', 'b...n Aufgaben.']]
+E     
+E     Right contains one more item: ['infra', 'broadcast', 'high', 'Rechner ausgefallen: iMac', 'Seit zwei Prüfungen nicht erreichbar: iMac. Der Dirigent startet dort keine neuen Aufgaben.']
+E     Use -v to get more diff
+__________________________ test_ac13_schluessel_rein ___________________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/715699367497/scratchpad/venv/bin/python
+tests/test_dirigent_wiederholung_916.py:111: in test_ac13_schluessel_rein
+    assert s({"art": "melden_rechner", "rechner": "Server"}, "ok") is None  # #983
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert 'melden_rechner|Server' is None
+E    +  where 'melden_rechner|Server' = <function schluessel at 0x10b59cd50>({'art': 'melden_rechner', 'rechner': 'Server'}, 'ok')
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_ausfall_983.py::test_ac1_fester_rechner_genau_beim_zweiten_lauf_eine_nachricht
+FAILED tests/test_dirigent_ausfall_983.py::test_ac2_wiederkehr_sendet_nichts_erneuter_ausfall_einmal
+FAILED tests/test_dirigent_ausfall_983.py::test_ac4_zwei_ausfaelle_eine_nachricht_mit_beiden_namen
+FAILED tests/test_dirigent_ausfall_983.py::test_ac1_betreff_und_text_woertlich
+FAILED tests/test_dirigent_ausfall_983.py::test_ac5_server_unerreichbar_nichts_senden_zustand_unveraendert
+FAILED tests/test_dirigent_ausfall_983.py::test_ac6_versand_scheitert_exit_1_fehler_naechster_lauf_sendet
+FAILED tests/test_dirigent_ausfall_983.py::test_ac6_skript_fehlt_exit_1_fehler
+FAILED tests/test_dirigent_ausfall_983.py::test_ac7_schluessel_melden_rechner_none
+FAILED tests/test_dirigent_ausfall_983.py::test_ac4_widerspruch_ein_auftrag_sieht_rechner_nicht_gemeldet
+FAILED tests/test_dirigent_ausfall_983.py::test_ac5_kein_ist_nichts_senden_zustand_unveraendert
+FAILED tests/test_dirigent_ausfall_983.py::test_ac3_gegenprobe_fester_rechner_aus_mit_echtem_ist
+FAILED tests/test_dirigent_ausfall_983.py::test_ac7_zwoelf_laeufe_ausfall_keine_wiederholung
+FAILED tests/test_dirigent_wiederholung_916.py::test_ac12_ausfallmeldung_355_mal_keine_stoerung
+FAILED tests/test_dirigent_ausfall_983.py::test_probelauf_cron_umgebung_genau_eine_nachricht
+FAILED tests/test_dirigent_wiederholung_916.py::test_ac13_schluessel_rein - A...
+15 failed, 8 passed in 2.70s

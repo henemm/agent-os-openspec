@@ -3,8 +3,9 @@
 
 Am Ende jedes Laufs zaehlt `lauf` die eigenen Protokollzeilen dieses Laufs je gleicher Aktion
 (Art und Ziel: Issue, Rechner oder Pane), hoechstens einmal je Lauf. Gezaehlt werden
-`starten`, `schliessen`, `anstossen`, `melden_rechner` und jede Aktion mit Ergebnis `fehler`;
-nicht gezaehlt wird regulaer Wiederkehrendes oder schon eigene Stoerungen. Schwelle: `starten`
+`starten`, `schliessen`, `anstossen`, `wecken` und jede Aktion mit Ergebnis `fehler`;
+nicht gezaehlt wird regulaer Wiederkehrendes oder schon eigene Stoerungen. #983: auch nicht
+`melden_rechner` (der PO bekommt die Ausfall-Nachricht, eine Fragesitzung repariert nichts). Schwelle: `starten`
 ab 3, sonst ab 10; eine Zaehlung verfaellt nach 60 Minuten ohne die Aktion. Ab der Schwelle
 entsteht die Stoerung `wiederholung` (eine Fragesitzung ueber `dirigent_stoerung`), mit dem
 Verfall gilt sie als behoben. Die Aktion selbst wird nicht unterdrueckt; Ausnahme #938:
@@ -28,8 +29,9 @@ VERFALL_S = 60 * 60
 SCHWELLE = 10
 SCHWELLE_STARTEN = 3
 STOERUNG = "wiederholung"
-GEZAEHLT = ("starten", "schliessen", "anstossen", "melden_rechner", "wecken")  # #902
-NIE = ("melden_wartet", "melden_steht", "melden_haenger", "fehler", "melden_geplant")
+GEZAEHLT = ("starten", "schliessen", "anstossen", "wecken")  # #902
+NIE = ("melden_wartet", "melden_steht", "melden_haenger", "fehler", "melden_geplant",
+       "melden_rechner")  # #983
 
 
 def _dd():
@@ -45,8 +47,6 @@ def schluessel(aktion: dict, ergebnis: str) -> "str | None":
         return None
     if art == "starten":
         return f"starten|{aktion.get('repo')}#{aktion.get('issue')}"
-    if art == "melden_rechner":
-        return f"melden_rechner|{aktion.get('rechner')}"
     if art in GEZAEHLT:
         ziel = aktion.get("pane") or f"#{aktion.get('issue')}"
         return f"{art}|{aktion.get('rechner')}|{ziel}"

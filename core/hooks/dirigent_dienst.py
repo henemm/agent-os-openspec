@@ -659,6 +659,8 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
         dirigent_stoerung.behandeln(auftrag, [fehler], jetzt, bereinigen=False)
         wartend["ausfall"] = True
         return False
+    import dirigent_ausfall  # #983: Erreichbarkeit fuer die Ausfall-Meldung am Laufende
+    dirigent_ausfall.sammeln(wartend, ist.get("erreichbar"))
     wartend.setdefault("teile", {})[auftrag.get("schluessel")] = _teile(auftrag, soll)  # #958
     soll, abnahme_ok = _abnahme_markieren(auftrag, soll, ist, jetzt, abnahme)
     if auftrag.get("art") == "epic" and abnahme_ok:  # #916: Epic-Abnahme am Laufende
@@ -813,6 +815,8 @@ def run(jetzt: "float | None" = None) -> int:
             _stand_wartet(stand, wartend)
             _stand_schreiben(stand, jetzt)
         alles_ok = po_ok and alles_ok
+        import dirigent_ausfall  # #983: Rechner-Ausfall an den PO
+        alles_ok = dirigent_ausfall.lauf(wartend.get("rechner"), jetzt) and alles_ok
         alles_ok = dirigent_po.verwaiste(jetzt) and alles_ok
         if not wartend["ausfall"]:
             dirigent_stoerung.wartet_schreiben(wartend["liste"])

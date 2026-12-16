@@ -5,7 +5,7 @@
 ## Ablauf
 
 1. `python3 .claude/hooks/dirigent.py auftrag add <Repo> #<Epic>` (Kette: `#<N> [<Repo>]#<M> …`).
-2. Stand zeigen: `dirigent.py auftrag list` und die letzten Zeilen von `dirigent.log` (in `$OPENSPEC_DIRIGENT_DIR`, Standard `~/.openspec/dirigent/`).
+2. Stand zeigen: `dirigent.py auftrag list` und das Ende von `dirigent.log` (in `$OPENSPEC_DIRIGENT_DIR`, Standard `~/.openspec/dirigent/`).
 3. Seitenleiste einmal: `unteraufgaben-seitenleiste.sh --epic <Epic>` (henemm-infra).
 
 Beenden: `dirigent.py auftrag remove <Schlüssel>`.
@@ -38,12 +38,14 @@ Belegt: Arbeitende jedes Projekts, Starts < 5 Min (#969). Nur erlaubte Rechner l
 
 ## Rechner und Auslastung (#963)
 
-Plätze, SSH-Name, `mobil` und optional `ordner` (Repo → Pfad) je Rechner aus `henemm-infra/scripts/rechner.json`; fehlt oder unlesbar → iMac 5, Server 2, MacBook Pro 4, MacBook Air 0. Mit `ordner` laufen dort nur die eingetragenen Repos, im eingetragenen Pfad. Bekannt sind die eingeschalteten Einträge von `herdr machine list` (sonst `config.yaml`); unbekannte und mobile, ausgeschaltete Rechner bekommen keine Plätze und gelten nicht als Ausfall. Je Lauf einmal `lage.py --kapazitaet`: kritischer Speicherdruck oder Load ≥ Kerne → dort kein neuer Start (laufende bleiben); scheitert die Messung, Protokollzeile `kapazitaet` und keine Sperre.
+Plätze, SSH-Name, `mobil` und optional `ordner` (Repo → Pfad) je Rechner aus `henemm-infra/scripts/rechner.json`, sonst iMac 5, Server 2, MacBook Pro 4, MacBook Air 0. Mit `ordner` dort nur die eingetragenen Repos, in deren Pfad. Bekannt sind die eingeschalteten Einträge von `herdr machine list` (sonst `config.yaml`); unbekannte und mobile, ausgeschaltete Rechner bekommen keine Plätze und gelten nicht als Ausfall. Je Lauf einmal `lage.py --kapazitaet`: kritischer Speicherdruck oder Load ≥ Kerne → dort kein neuer Start (laufende bleiben); scheitert die Messung, Protokollzeile `kapazitaet`, keine Sperre.
+
+Ausfall (#983): fester Rechner zwei Läufe in Folge unerreichbar → einmal `~/claude-mq/send.sh` (`OPENSPEC_DIRIGENT_MELDEN`); gescheitert: Exit 1, später erneut. `ausfall.json`.
 
 ## Altweg (Sitzung ohne Dienst)
 
-Migrationspfad: `hook_utils.dirigent_uebernehmen(None, '<Repo>', <Epic>, {'iMac': 5, 'Server': 2, 'MacBook Pro': 4, 'MacBook Air': 0})` (`False`: anderer aktiv), dann `dirigent.py plan` und die Aktionen selbst ausführen (`starten` per `herdr_bridge.start_session(..., handoff=False)`, `schliessen` per `workflow.py handoff --close-prev <pane> --fertig`), `dirigent.py ausfall` für Rechner-Ausfall. Altweg: `dirigent.py warten` (Hintergrund) weckt bei Änderung.
+Migrationspfad: `hook_utils.dirigent_uebernehmen(None, '<Repo>', <Epic>, <Plätze>)` (`False`: anderer aktiv), dann `dirigent.py plan` und die Aktionen selbst ausführen (`starten` per `herdr_bridge.start_session(..., handoff=False)`, `schliessen` per `workflow.py handoff --close-prev <pane> --fertig`), `dirigent.py ausfall` bei Ausfall. Altweg: `dirigent.py warten` (Hintergrund) weckt bei Änderung.
 
 ## Grenzen
 
-`plan` handelt nie selbst. Ein Dirigent je Epic. Telegram nur bei Rechner-Ausfall, entprellt.
+`plan` handelt nie selbst. Ein Dirigent je Epic.

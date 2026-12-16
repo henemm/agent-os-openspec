@@ -63,6 +63,24 @@ def _disable_kapazitaet(monkeypatch):
     monkeypatch.setenv("OPENSPEC_KAPAZITAET", "0")
 
 
+# --- Ausfall-Versand abschalten (Issue #983) --------------------------------
+# Der Dirigent-Dienst meldet einen Rechner-Ausfall ueber `~/claude-mq/send.sh`
+# (ersetzbar per OPENSPEC_DIRIGENT_MELDEN). Kein Test darf das echte send.sh
+# erreichen: Standard ist ein stilles Skript mit Exit 0; Tests des Versands
+# setzen die Variable selbst.
+@pytest.fixture(scope="session")
+def _stilles_senden(tmp_path_factory):
+    skript = tmp_path_factory.mktemp("senden-983") / "send.sh"
+    skript.write_text("#!/bin/sh\nexit 0\n")
+    skript.chmod(0o755)
+    return str(skript)
+
+
+@pytest.fixture(autouse=True)
+def _disable_ausfall_senden(monkeypatch, _stilles_senden):
+    monkeypatch.setenv("OPENSPEC_DIRIGENT_MELDEN", _stilles_senden)
+
+
 # --- Lastfester Subprozess-Timeout (Issue #860) -----------------------------
 # Tests geben Subprozessen feste Grenzen (meist timeout=60). Auf einem
 # belasteten Rechner (pytest -n 4, hohe Last) misst eine feste Grenze die
