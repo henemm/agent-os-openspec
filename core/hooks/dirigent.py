@@ -117,6 +117,14 @@ def stehend(s: dict) -> bool:
             and str(s.get("next") or "").startswith("/"))
 
 
+def wartet_auf_po(roh: dict) -> bool:
+    """#990: `blocked`, oder ruhend mit `state=du` und `next` ohne `/`-Befehl (#913)."""
+    if roh.get("status") == "blocked":
+        return True
+    return (roh.get("status") in STEHEND_STATUS and roh.get("state") == "du"
+            and not str(roh.get("next") or "").startswith("/"))
+
+
 def anstoss_key(s: dict) -> str:
     return f"{s.get('rechner')}|{s.get('pane')}"
 
@@ -470,8 +478,7 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
                           "wartet_bis": s.get("wartet_bis") or "",  # #902
                           "hintergrund": s.get("status") in STEHEND_STATUS  # #967
                           and lu.hintergrund_laeuft(s.get("pane"), s.get("machine")),
-                          "zustand": "wartet_auf_dich" if s.get("status") == "blocked"
-                          else "arbeitet"})
+                          "zustand": "wartet_auf_dich" if wartet_auf_po(s) else "arbeitet"})
     _seit(root, sitzungen, jetzt)
     offen = [s["n"] for s in soll if s["status"] == "open" and not s.get("fremd")]
     claims = sorted(lu._github_info(offen, str(root))[1]) if offen else []

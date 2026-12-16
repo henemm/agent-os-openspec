@@ -38,8 +38,9 @@ Epic-Abnahme (#916): Alle Teile fertig → Sitzung `Epic-Abnahme #n`; `erreicht`
 
 Abschluss (#919): Danach Sitzung `Abschluss Epic #n` (Opus, Rechner des Dienstes): Bericht und Vorführung als `Epic-Abschluss: vorgestellt` + `Für den PO:`; der Dienst schließt das Epic und meldet den Satz. `bestätigt` → Sitzung zu; `Einwände` → Epic wieder offen. Ohne Bericht Störung `abschluss_ohne_bericht`. Nachträglich: `dirigent.py abschluss <repo>#<Epic>`.
 
-Anstoßen (#913): Idle-Sitzung ohne `wartet`, nicht `blocked`: nach 5 Min einmal `next`, nach 5 weiteren `melden_haenger`.
-Arbeitet sie oder zeigt die Fußleiste einen Hintergrundlauf: kein Anstoß, Hänger erst nach 180 Min (#967).
+Anstoßen (#913): ruht sie ohne `wartet`, nach 5 Min einmal `next`, 5 Min darauf `melden_haenger`.
+Arbeitend/Hintergrundlauf: kein Anstoß, Hänger ab 180 Min (#967).
+Ruht sie, `state=du`, `next` ohne `/` (z. B. Freigabe): nur `melden_wartet` (#990).
 
 Wartefrist (#902): `waiting "…" --bis <ISO-Zeit>` → Token `wartet_bis`. Davor nur `melden_geplant`; danach, wenn sie steht, einmal `wecken`, nach 5 Min `melden_haenger` (mit Hintergrundlauf erst nach 180 Min); arbeitet sie, zählt die Schwelle ab Fristablauf.
 
@@ -55,11 +56,11 @@ Plätze, SSH-Name, `mobil` und optional `ordner` (Repo → Pfad) je Rechner aus 
 
 ## Altweg (Sitzung ohne Dienst)
 
-Migrationspfad: `hook_utils.dirigent_uebernehmen(None, '<Repo>', <Epic>, {'iMac': 5, 'Server': 2, 'MacBook Pro': 4, 'MacBook Air': 0})` (`False`: anderer Dirigent aktiv), dann `dirigent.py plan` und die Aktionen selbst ausführen (`starten` per `herdr_bridge.start_session(..., handoff=False)`, `schliessen` per `workflow.py handoff --close-prev <pane> --fertig`), `dirigent.py ausfall` für Rechner-Ausfall. Altweg: `dirigent.py warten` im Hintergrund weckt bei Änderung.
+Migrationspfad: `hook_utils.dirigent_uebernehmen(None, '<Repo>', <Epic>, {'iMac': 5, 'Server': 2, 'MacBook Pro': 4, 'MacBook Air': 0})` (`False`: anderer aktiv), dann `dirigent.py plan` und die Aktionen selbst ausführen (`starten` per `herdr_bridge.start_session(..., handoff=False)`, `schliessen` per `workflow.py handoff --close-prev <pane> --fertig`), `dirigent.py ausfall` für Rechner-Ausfall. Altweg: `dirigent.py warten` (Hintergrund) weckt bei Änderung.
 
 ## Grenzen
 
-`dirigent.py plan` handelt nie selbst. Ein Dirigent je Epic. Telegram nur bei Rechner-Ausfall, entprellt.
+`plan` handelt nie selbst. Ein Dirigent je Epic. Telegram nur bei Rechner-Ausfall, entprellt.
 
 ## Versions-Marker (Pflicht)
 
@@ -67,7 +68,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.48.91
+⚙ /dirigent · agent-os-openspec 4.48.92
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
