@@ -602,6 +602,17 @@ def _abnahme_lauf(abnahme: dict, wartend: dict, jetzt: float) -> bool:
     return ok
 
 
+def _eigene(auftrag: dict, soll: list, zustaendig: dict) -> set:
+    """#968: (Repo, Issue) des Solls (Epic-Auftrag: samt Epic), fuer die dieser Auftrag in
+    diesem Lauf zustaendig ist; `zustaendig` (Paar -> Auftrag): wer zuerst kommt."""
+    paare = {(s.get("repo"), int(s["n"])) for s in soll}
+    if auftrag.get("art") == "epic":
+        paare.add((auftrag.get("repo"), int(auftrag["epic"])))
+    for paar in paare:
+        zustaendig.setdefault(paar, auftrag.get("schluessel"))
+    return {p for p in paare if zustaendig[p] == auftrag.get("schluessel")}
+
+
 def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
                   wartend: "dict | None" = None, abnahme: "dict | None" = None,
                   stand: "dict | None" = None, gesperrt: "set | None" = None) -> bool:
@@ -633,8 +644,10 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
     ist = _ohne_fragesitzungen(ist)
     _anstoss_verfall(ist, zustand)
     ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand, gesehen)
-    aktionen = dirigent.plan(soll, dict(ist, gesperrt=set(gesperrt or ())), begrenzt, jetzt,
-                             frei=frei)
+    eigene = _eigene(auftrag, soll, wartend.setdefault("zustaendig", {}))  # #968
+    ist_plan = dict(ist, gesperrt=set(gesperrt or ()))
+    roh = dirigent.plan(soll, ist_plan, begrenzt, jetzt, frei=frei)  # #968: ungefiltert
+    aktionen = dirigent.plan(soll, dict(ist_plan, eigene=eigene), begrenzt, jetzt, frei=frei)
     for s in ist.get("sitzungen") or []:
         if s.get("phase") != dirigent.PHASE8:
             gesehen[_sitz_key(s)] = (s.get("rechner"), s.get("issue"))
@@ -645,10 +658,11 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
     for aktion in aktionen:
         alles_ok = _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
                                sitz_repos)[0] and alles_ok
-    still, still_ok = dirigent_po.stillstand(auftrag, soll, ist, aktionen, jetzt)  # #943
+    still, still_ok = dirigent_po.stillstand(auftrag, soll, ist, roh, jetzt)  # #943, #968
     unklar = aktionen + still
-    alles_ok = dirigent_stoerung.aufraeumen(auftrag, unklar, jetzt, repos) and alles_ok
-    alles_ok = dirigent_stoerung.behandeln(auftrag, unklar, jetzt, repos) and alles_ok and still_ok
+    alles_ok = dirigent_stoerung.aufraeumen(auftrag, unklar, jetzt, repos, roh) and alles_ok
+    alles_ok = (dirigent_stoerung.behandeln(auftrag, unklar, jetzt, repos, roh=roh)
+                and alles_ok and still_ok)
     wartend["liste"] += dirigent_stoerung.wartend(aktionen, repos, auftrag)
     _auftrag_ende(auftrag, soll, ist, {} if stand is None else stand, jetzt)
     return alles_ok
