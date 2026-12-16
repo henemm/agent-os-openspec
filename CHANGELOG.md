@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.81] - 2026-12-16
+
+### Fixed — `ship.py` findet die Issue-Nummer und mergt wieder (#912)
+
+- Die Issue-Nummer kommt aus `issue_number`, sonst `issue`, sonst `issue_claim.issue` des Workflow-States (bisher nur `issue`, das `workflow.py start` nicht setzt). Gilt für den Schließ-Vermerk, die Zuordnung zum Branch und den Spec-Gate-Vermerk im Direkt-Weg; aus dem Workflow-Namen wird nie geraten.
+- `Closes #N` wird per REST (`gh api -X PATCH …/pulls/<N>`) ergänzt statt per `gh pr edit`, das in gh 2.45 am abgeschafften `projectCards` scheitert.
+
 ## [4.48.80] - 2026-12-16
 
 ### Fixed — Dirigent: ergebnislose Fragesitzung bleibt nicht mehr als „wartet auf dich“ stehen (#970)
