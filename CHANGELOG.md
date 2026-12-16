@@ -7,13 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.82] - 2026-12-16
+## [4.48.83] - 2026-12-16
 
 ### Fixed — „Teil von Epic #N“ hängt neue Issues am Epic, auch über Repos hinweg (#982)
 
 - Neue Issues mit „Teil von Epic #N“, „Part of epic #N“ oder „Teil von [owner/]repo#N“ werden automatisch unter das Epic gehängt, bei Repo-Angabe im genannten Repo; die Meldung nennt das Ziel-Repo.
 - Der Vorschlag „nächste Aufgabe“ erkennt dieselben Schreibweisen; ein Präfix eines anderen Repos zählt nicht. Unter-Issues aus anderen Repos werden nicht vorgeschlagen; sind nur noch solche offen, nennt der Hinweis sie (`repo#N`) statt zum Epic-Abschluss zu raten.
 - Der Dirigent zählt offene Unter-Issues aus anderen Repos als offene Teile (das Epic gilt dann nicht als fertig, keine Epic-Abnahme), startet sie aber nicht und legt für sie keine Abnahme an; gleiche Nummern im eigenen Repo bleiben unberührt.
+
+## [4.48.82] - 2026-12-16
+
+### Fixed — Dirigent führt die Hänger-Uhr je Sitzung (#972)
+
+- `dirigent-seit.state` speichert je Sitzung (`rechner|pane`, ohne Pane weiter je Issue) und führt das Issue mit. Zwei Sitzungen zum selben Issue mit verschiedenen Wartevermerken setzen sich die Uhr nicht mehr gegenseitig zurück; trägt ein Pane ein anderes Issue, beginnen beide Uhren neu.
+- Alt-Einträge je Issue werden beim ersten Lauf übernommen.
 
 ## [4.48.81] - 2026-12-16
 
