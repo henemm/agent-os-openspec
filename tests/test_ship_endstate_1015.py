@@ -17,6 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
@@ -200,3 +202,54 @@ def test_ac6_sidebar_and_plan_say_you(tmp_path):
     assert any(ln.startswith("❗") for ln in tail), res.stdout
     assert not any(ln.startswith("⏳") for ln in tail), res.stdout
     assert RUNNING not in joined, res.stdout
+
+
+# --- #1038: keine Eskalation nach der Auslieferung --------------------------
+
+ESCALATION = "PO-Entscheidung nach zweitem BROKEN"
+TWICE_BROKEN = [{"verdict": "VERIFIED"}, {"verdict": "BROKEN"}, {"verdict": "BROKEN"}]
+
+
+def _broken(tmp_path, label, phase="phase7_validate", ship="done"):
+    proj, env = _case(tmp_path, label)
+    fields = {"ship_status": ship} if ship else {}
+    _write_active(proj, _data(phase=phase, adversary_results=TWICE_BROKEN, **fields))
+    return proj, env
+
+
+def test_1038_shipped_phase7_has_no_escalation(tmp_path):
+    proj, env = _broken(tmp_path, "esc7")
+    kind, footer = _endstate(env, proj)
+    assert f"/60-validate #{ISSUE}" in footer and "ausgeliefert" in footer, footer
+    assert ESCALATION not in footer, footer
+    res = _run(env, proj, "plan")
+    assert res.returncode == 0, res.stderr
+    assert f"/60-validate #{ISSUE}" in res.stdout, res.stdout
+    assert ESCALATION not in res.stdout, res.stdout
+
+
+@pytest.mark.parametrize("phase", ["phase6_implement", "phase6b_adversary"])
+def test_1038_shipped_earlier_phases_have_no_escalation(tmp_path, phase):
+    proj, env = _broken(tmp_path, f"esc-{phase}", phase=phase)
+    kind, footer = _endstate(env, proj)
+    assert ESCALATION not in footer, footer
+    assert kind == "you" and HINT in footer, footer
+
+
+@pytest.mark.parametrize("ship", [None, "open", "running", "failed", "skipped"])
+def test_1038_escalation_unchanged_before_ship(tmp_path, ship):
+    proj, env = _broken(tmp_path, f"esc-before-{ship}", phase="phase6_implement", ship=ship)
+    kind, footer = _endstate(env, proj)
+    if ship is None:
+        assert kind == "you" and ESCALATION in footer, footer
+    assert HINT not in footer, footer
+    res = _run(env, proj, "plan")
+    assert ESCALATION in res.stdout, res.stdout
+
+
+def test_1038_phase_reset_restores_escalation(tmp_path):
+    proj, env = _broken(tmp_path, "esc-reset")
+    res = _run(env, proj, "phase", "phase6_implement")
+    assert res.returncode == 0, res.stdout + res.stderr
+    kind, footer = _endstate(env, proj)
+    assert ESCALATION in footer, footer
