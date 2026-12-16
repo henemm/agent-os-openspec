@@ -6220,11 +6220,11 @@ def _parse_bis(value: str) -> str:
     """`--bis`-Wert als ISO mit Zeitzone (#902); ohne Zone Ortszeit. Ungueltig/vergangen: Exit 1."""
     try:
         bis = datetime.fromisoformat(value.strip())
-    except ValueError:
+        if bis.tzinfo is None:
+            bis = bis.astimezone()
+    except (ValueError, OverflowError, OSError):
         print(f"Ungültige Zeit für --bis: {value}", file=sys.stderr)
         sys.exit(1)
-    if bis.tzinfo is None:
-        bis = bis.astimezone()
     if bis <= datetime.now(timezone.utc):
         print(f"Zeit für --bis liegt in der Vergangenheit: {value}", file=sys.stderr)
         sys.exit(1)

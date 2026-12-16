@@ -334,7 +334,9 @@ def _extern_offen(gh, root, ref: str, n: int, deadline: float) -> bool:
 def _seit(root, sitzungen: list, jetzt: float) -> None:
     """`seit` je Sitzung aus dem letzten Lauf: unveraendert seit Zustand+Phase gleich.
 
-    #913: `steht_seit` analog mit Merkmal Status+`next`, nur fuer stehende Sitzungen (sonst None)."""
+    #913: `steht_seit` analog mit Merkmal Status+`next`, nur fuer stehende Sitzungen (sonst None).
+    #902: aendert sich der Wartevermerk (`wartet`, `wartet_bis`), beginnen beide Uhren neu;
+    Alt-Eintraege ohne Vermerk (Index 5) setzen sie nicht zurueck."""
     pfad = Path(root) / ".claude" / "auftrag" / "dirigent-seit.state"
     try:
         alt = json.loads(pfad.read_text(encoding="utf-8"))
@@ -344,6 +346,9 @@ def _seit(root, sitzungen: list, jetzt: float) -> None:
     for s in sitzungen:
         key, merkmal = str(s["issue"]), [s["zustand"], s["phase"]]
         frueher = alt.get(key)
+        vermerk = f"{s.get('wartet') or ''}|{s.get('wartet_bis') or ''}"
+        if frueher and len(frueher) > 5 and frueher[5] != vermerk:
+            frueher = None  # #902: Wartevermerk geaendert -> Uhr neu
         s["seit"] = frueher[2] if frueher and frueher[:2] == merkmal else jetzt
         steh = f"{s.get('agent_status')}|{s.get('next')}" if stehend(s) else None
         if steh is None:
@@ -351,7 +356,7 @@ def _seit(root, sitzungen: list, jetzt: float) -> None:
         else:
             s["steht_seit"] = (frueher[4] if frueher and len(frueher) > 4
                                and frueher[3] == steh and frueher[4] is not None else jetzt)
-        neu[key] = merkmal + [s["seit"], steh, s["steht_seit"]]
+        neu[key] = merkmal + [s["seit"], steh, s["steht_seit"], vermerk]
     try:
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text(json.dumps(neu), encoding="utf-8")

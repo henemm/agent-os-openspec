@@ -394,3 +394,70 @@ def test_ac8_wiederholung_zaehlt_wecken_nie_melden_geplant():
 def test_ac9_fusszeilen_hinweis_nennt_bis():
     import workflow as wf
     assert "--bis <ISO-Zeit>" in wf.END_STATE_RULE
+
+
+# --- Befunde der Pruefung (F001, F002, F004) ---------------------------------------
+
+def _ist_lauf(tmp_path, monkeypatch, roh, jetzt):
+    import dirigent
+    import lage_uebersicht as lu
+    monkeypatch.delenv("HERDR_PANE_ID", raising=False)
+    monkeypatch.setattr(lu, "collect_sessions", lambda repo, **k: ([dict(r) for r in roh], []))
+    d = {"repo": "agent-os-openspec", "plaetze": {"iMac": 1}, "gestartet_um": {}}
+    return dirigent._ist(tmp_path, d, [], jetzt)
+
+
+def _roh(status, wartet="", bis="", nxt=""):
+    return [{"issue": "5", "machine": "iMac", "status": status, "phase": "5/8 TDD RED",
+             "pane": "p1", "next": nxt, "wartet": wartet, "wartet_bis": bis}]
+
+
+@pytest.mark.parametrize("status,nxt", [("working", ""), ("idle", "/50-implement")])
+def test_f001_vermerk_aufgehoben_uhr_beginnt_neu(tmp_path, monkeypatch, status, nxt):
+    import dirigent
+    t0 = JETZT
+    bis = _iso(t0 + 3600)
+    _ist_lauf(tmp_path, monkeypatch, _roh("idle", GRUND, bis), t0)
+    t1 = t0 + 3660
+    ist = _ist_lauf(tmp_path, monkeypatch, _roh("idle", GRUND, bis), t1)
+    aktionen = dirigent.plan([{"n": 5, "status": "open"}], ist, {"iMac": 0}, t1)
+    assert _sitzungsarten(aktionen) == ["wecken"], aktionen
+    t2 = t1 + 60
+    ist = _ist_lauf(tmp_path, monkeypatch, _roh(status, nxt=nxt), t2)
+    ist["geweckt"] = {"iMac|p1": {"bis": bis, "ts": t1}}
+    aktionen = dirigent.plan([{"n": 5, "status": "open"}], ist, {"iMac": 0}, t2)
+    arten = _sitzungsarten(aktionen)
+    assert not [a for a in arten if a.startswith("melden_") or a == "anstossen"], aktionen
+
+
+def test_f001_alteintrag_ohne_vermerk_setzt_uhr_nicht_zurueck(tmp_path, monkeypatch):
+    pfad = tmp_path / ".claude" / "auftrag" / "dirigent-seit.state"
+    pfad.parent.mkdir(parents=True)
+    pfad.write_text(json.dumps({"5": ["arbeitet", "phase5_tdd_red", JETZT - 7200, None, None]}))
+    ist = _ist_lauf(tmp_path, monkeypatch, _roh("working", GRUND, BIS_ZUKUNFT), JETZT)
+    assert ist["sitzungen"][0]["seit"] == JETZT - 7200
+
+
+@pytest.mark.parametrize("bis", ["9999-12-31T23:59", "0001-01-01T00:00"])
+def test_f002_randjahre_ohne_zone_exit1_ohne_traceback(proj, bis, monkeypatch):
+    import time
+    monkeypatch.setenv("TZ", "CET-1")
+    time.tzset()
+    try:
+        vorher = proj.read_text()
+        with pytest.raises(SystemExit) as exc:
+            _waiting(["x", "--bis", bis])
+        assert exc.value.code == 1
+        assert proj.read_text() == vorher
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+
+@pytest.mark.parametrize("art", ["melden_geplant", "wecken"])
+def test_f004_geplantes_warten_ist_kein_stillstand(art):
+    import dirigent_po
+    soll = [{"n": 5, "status": "open"}]
+    ist = {"sitzungen": [], "gestartet": {}}
+    assert dirigent_po._steht(soll, ist, []) is True
+    assert dirigent_po._steht(soll, ist, [{"art": art, "issue": 5}]) is False
