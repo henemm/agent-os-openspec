@@ -296,7 +296,9 @@ def auftrag_text(repo: str, n: int, kein_pr: bool, hinweis: str = "") -> str:
             "an Phase oder Testlauf. Setze nichts um, oeffne oder schliesse das Issue nicht, "
             "keine Aktion auf Geraeten des PO. Ergebnis: genau ein Kommentar im Issue "
             f"(gh issue comment {n}), dessen erste Zeile genau 'Abnahme: erreicht' oder "
-            "'Abnahme: nicht erreicht' lautet, darunter der Beleg.")
+            "'Abnahme: nicht erreicht' lautet, darunter der Beleg. Bei 'Abnahme: nicht "
+            "erreicht' zusaetzlich eine eigene Zeile 'Fehlt: Nachweis' (Code ausgeliefert, nur "
+            "der Beleg im echten Betrieb fehlt) oder 'Fehlt: Code' (fehlt beides: 'Fehlt: Code').")
     if kein_pr:
         text += (" Hinweis: Zum Issue gibt es keinen verknuepften PR (etwa eine Betriebs- oder "
                  "Messaufgabe); entscheide allein am laufenden Zustand.")

@@ -30,6 +30,11 @@ Aus ARGUMENTS oder letzter Nachricht; nur lesen: `Explore` (#834).
 Mit Issue-Nummer(n): `python3 .claude/hooks/session_singleton_guard.py claim --issue <N>[,<M>...]`.
 Dann `workflow.py issue-brief <N>`; ist `PROBLEM=` oder `ZIEL=` leer oder falsch: `workflow.py issue-brief <N> --problem "<was heute stört>" --ziel "<was danach gilt>"` (Alltagssprache).
 
+### 1d. Nur Nachweis offen? (#994)
+
+Mit Issue-Nummer: `workflow.py nachweis <N>`. `WEG=bau`: weiter wie bisher. `WEG=pruefen`: `BEFUND` lesen; nur Nachweise fehlen → `--nur-nachweis` anhängen, sonst weiter wie bisher.
+`WEG=nachweis`: kein Track, kein `start`; die Nachweise aus `BEFUND` im echten Betrieb erbringen (Abbruch wie Step 3), Beleg per `gh issue comment <N>`, `workflow.py nachweis <N> --fertig`, `gh issue close <N>`. Fehlt doch Code oder Abbruch: erst `--fertig`, dann weiter wie bisher.
+
 ### 1a. Mehr-Issue-Auftrag sichern (#551)
 
 Mehrere Issues: vor dem ersten Workflow `workflow.py queue add <N...> [--autark] [--note "<Wortlaut>"] [--spur <name>]`.

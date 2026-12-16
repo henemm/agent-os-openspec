@@ -46,6 +46,11 @@ Aus ARGUMENTS oder letzter Nachricht; nur lesen: `Explore` (#834).
 Mit Issue-Nummer(n): `python3 ${_H}/session_singleton_guard.py claim --issue <N>[,<M>...]`.
 Dann `workflow.py issue-brief <N>`; ist `PROBLEM=` oder `ZIEL=` leer oder falsch: `workflow.py issue-brief <N> --problem "<was heute stört>" --ziel "<was danach gilt>"` (Alltagssprache).
 
+### 1d. Nur Nachweis offen? (#994)
+
+Mit Issue-Nummer: `workflow.py nachweis <N>`. `WEG=bau`: weiter wie bisher. `WEG=pruefen`: `BEFUND` lesen; nur Nachweise fehlen → `--nur-nachweis` anhängen, sonst weiter wie bisher.
+`WEG=nachweis`: kein Track, kein `start`; die Nachweise aus `BEFUND` im echten Betrieb erbringen (Abbruch wie Step 3), Beleg per `gh issue comment <N>`, `workflow.py nachweis <N> --fertig`, `gh issue close <N>`. Fehlt doch Code oder Abbruch: erst `--fertig`, dann weiter wie bisher.
+
 ### 1a. Mehr-Issue-Auftrag sichern (#551)
 
 Mehrere Issues: vor dem ersten Workflow `workflow.py queue add <N...> [--autark] [--note "<Wortlaut>"] [--spur <name>]`.
@@ -114,7 +119,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /00-intake · agent-os-openspec 4.48.90
+⚙ /00-intake · agent-os-openspec 4.48.91
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
