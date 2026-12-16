@@ -253,7 +253,39 @@ def short_title(title, limit: int = TITLE_MAX) -> str:
 
 
 def _part_of_re(epic: int):
-    return re.compile(rf"(?<!\w)(?:Teil von|Part of)\s+#{epic}(?!\d)", re.IGNORECASE)
+    """#982: auch „Teil von Epic #E“ und mit Repo-Praefix (Gruppe 1, `[owner/]repo`)."""
+    return re.compile(rf"(?<!\w)(?:Teil von|Part of)\s+(?:Epic(?:\s+|(?=#)))?"
+                      rf"([\w.-]+(?:/[\w.-]+)?)?#{epic}(?!\d)", re.IGNORECASE)
+
+
+_REPO_URL_RE = re.compile(r"/repos/([^/]+/[^/]+)")
+
+
+def _repo_of(url) -> str:
+    m = _REPO_URL_RE.search(url) if isinstance(url, str) else None
+    return m.group(1).lower() if m else ""
+
+
+def fremd_repo(issue) -> "str | None":
+    """#982: `owner/name` eines Unter-Issues aus einem anderen Repo als sein Eltern-Issue.
+
+    None, wenn `repository_url` oder `parent_issue_url` fehlen (gilt als eigener Teil)."""
+    if not isinstance(issue, dict):
+        return None
+    eigen, eltern = _repo_of(issue.get("repository_url")), _repo_of(issue.get("parent_issue_url"))
+    if not eigen or not eltern or eigen == eltern:
+        return None
+    return _REPO_URL_RE.search(issue["repository_url"]).group(1)
+
+
+def _teil_von(issue: dict, epic: int) -> bool:
+    """#982: Text nennt Epic #E ohne Praefix oder mit dem eigenen Repo als Praefix."""
+    eigen = _repo_of(issue.get("repository_url"))
+    for m in _part_of_re(epic).finditer(issue["body"]):
+        p = (m.group(1) or "").lower()
+        if not p or (eigen and p in (eigen, eigen.split("/")[-1])):
+            return True
+    return False
 
 
 def _session_choice(session: dict, issues: list, done_n: int, claimed_set: set,
@@ -265,10 +297,12 @@ def _session_choice(session: dict, issues: list, done_n: int, claimed_set: set,
     Ersatz von ausserhalb.
     """
     epic = session["epic"]
-    subs = session.get("sub_issues") if isinstance(session.get("sub_issues"), list) else []
-    part_of = _part_of_re(epic)
+    alle = session.get("sub_issues") if isinstance(session.get("sub_issues"), list) else []
+    subs = [i for i in alle if fremd_repo(i) is None]  # #982: fremde Teile nie vorschlagen
+    fremd_offen = [f"{fremd_repo(i).split('/')[-1]}#{_num(i.get('number'))}" for i in alle
+                   if fremd_repo(i) and i.get("state", "open") == "open"]
     texted = sorted((i for i in issues if isinstance(i, dict) and isinstance(i.get("body"), str)
-                     and part_of.search(i["body"]) and _num(i.get("number"))),
+                     and _teil_von(i, epic) and _num(i.get("number"))),
                     key=lambda i: _num(i["number"]))
     for issue in subs + texted:
         if _num(issue.get("number") if isinstance(issue, dict) else None) == epic:
@@ -278,9 +312,10 @@ def _session_choice(session: dict, issues: list, done_n: int, claimed_set: set,
             title = short_title(issue.get("title")) or f"Aufgabe #{n}"
             return {"n": n, "source": "epic", "title": title,
                     "reason": f"{SOURCE_TEXT['epic']}: {title}"}
+    rest = (f"offen in anderen Repos: {', '.join(fremd_offen)}" if fremd_offen
+            else "Abschlusskriterium des Epics prüfen")
     return {"n": None, "source": "epic-leer", "epic": epic, "title": "",
-            "reason": (f"Sammelaufgabe #{epic} hat keine freie offene Aufgabe mehr; "
-                       "Abschlusskriterium des Epics prüfen")}
+            "reason": f"Sammelaufgabe #{epic} hat keine freie offene Aufgabe mehr; {rest}"}
 
 
 def choose(raw, done_number, claimed, spur=None, now=None) -> "dict | None":
@@ -310,7 +345,8 @@ def choose(raw, done_number, claimed, spur=None, now=None) -> "dict | None":
         stages = []
         if isinstance(raw.get("parent"), dict):
             subs = raw.get("sub_issues")
-            stages.append(("epic", subs if isinstance(subs, list) else []))
+            stages.append(("epic", [i for i in subs if fremd_repo(i) is None]  # #982
+                           if isinstance(subs, list) else []))
         ms = done.get("milestone")
         ms_n = ms.get("number") if isinstance(ms, dict) else None
         if ms_n is not None:
@@ -394,7 +430,8 @@ def _fetch_session(gh: str, root, deadline: float, scope) -> "dict | None":
         for child in top if isinstance(top, list) else []:
             subs.append(child)
             n = _num(child.get("number")) if isinstance(child, dict) else None
-            if n is not None and _open_children(child) and nested < MAX_NESTED_EPICS:
+            if (n is not None and _open_children(child) and nested < MAX_NESTED_EPICS
+                    and fremd_repo(child) is None):  # #982: nie unter eigener Nummer abfragen
                 nested += 1
                 inner = _gh_json(gh, f"issues/{n}/sub_issues?per_page=100", root, deadline)
                 subs.extend(inner if isinstance(inner, list) else [])
@@ -422,7 +459,10 @@ def fetch(root, done_number, timeout_s=DEFAULT_TIMEOUT_S, scope=None) -> "dict |
         except _NotFound:
             parent = None
         subs = []
-        if isinstance(parent, dict) and _num(parent.get("number")):
+        eltern_fremd = (isinstance(parent, dict) and isinstance(done, dict)  # #982
+                        and _repo_of(parent.get("repository_url"))
+                        not in ("", _repo_of(done.get("repository_url"))))
+        if isinstance(parent, dict) and _num(parent.get("number")) and not eltern_fremd:
             subs = _gh_json(gh, f"issues/{_num(parent['number'])}/sub_issues?per_page=100",
                             root, deadline)
         issues = _gh_json(gh, "issues?state=open&per_page=100", root, deadline)

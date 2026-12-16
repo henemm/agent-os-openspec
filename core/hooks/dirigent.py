@@ -198,11 +198,12 @@ def _erledigt(s: dict) -> bool:
 
 
 def _bereit(soll: list, belegt: set) -> list:
-    """Bereite Issue-Nummern in Plan-Reihenfolge; #915: Abnahme-Status `po` startet nicht."""
-    erledigt = {s["n"] for s in soll if _erledigt(s)}
+    """Bereite Issue-Nummern in Plan-Reihenfolge; #915: Abnahme-Status `po` startet nicht.
+    #982: Teile aus fremden Repos (`fremd`) starten nie und erledigen keinen Vorgaenger."""
+    erledigt = {s["n"] for s in soll if _erledigt(s) and not s.get("fremd")}
     out = []
     for s in soll:
-        if (s.get("status") != "open" or s["n"] in belegt or s.get("pr_offen")
+        if (s.get("status") != "open" or s.get("fremd") or s["n"] in belegt or s.get("pr_offen")
                 or s.get("abnahme") == "po" or s.get("vorgaenger_extern_offen")
                 or "status:deferred" in (s.get("labels") or [])):
             continue
@@ -255,7 +256,7 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
     frei = frei or ist.get("frei") or plaetze
     aktionen = [{"art": "melden_rechner", "rechner": r}
                 for r, ok in (ist.get("erreichbar") or {}).items() if not ok]
-    geschlossen = {s["n"] for s in soll if s.get("status") == "closed"}
+    geschlossen = {s["n"] for s in soll if s.get("status") == "closed" and not s.get("fremd")}
     for s in ist.get("sitzungen") or []:
         aktion = _sitzung_aktion(s, geschlossen, jetzt, ist.get("angestossen") or {},
                                  ist.get("geweckt") or {})
@@ -266,7 +267,7 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
     belegt = ({s.get("issue") for s in ist.get("sitzungen") or []}
               | set(ist.get("claims") or []) | set(frisch)
               | {b.get("issue") for b in ist.get("besetzt") or []})  # #938: ohne Token
-    labels = {s["n"]: s.get("labels") or [] for s in soll}
+    labels = {s["n"]: s.get("labels") or [] for s in soll if not s.get("fremd")}
     verwendet: set = set()
     for n in _bereit(soll, belegt):
         quelle = ({"iMac": frei.get("iMac", 0)} if ORT_IMAC_LABEL in labels.get(n, [])
@@ -312,13 +313,19 @@ def _soll(root, epic: int) -> list:
     deadline = time.monotonic() + 30
     subs = ns._fetch_session(gh, root, deadline, {"epic": epic, "busy": []})["sub_issues"]
     prs = ns._open_pr_numbers(ns._gh_json(gh, "pulls?state=open&per_page=100", root, deadline))
-    out, refs = [], {}
+    out, refs, fremde = [], {}, []
     for i in subs:
         n = ns._num(i.get("number")) if isinstance(i, dict) else None
-        if n is None or n == epic:
+        fremd = ns.fremd_repo(i)  # #982: vor dem Epic-Vergleich (gleiche Nummer moeglich)
+        if n is None or (n == epic and not fremd):
+            continue
+        status = "closed" if i.get("state") == "closed" else "open"
+        if fremd:  # #982: Teil aus anderem Repo zaehlt mit, startet nie
+            fremde.append({"n": n, "status": status, "repo": fremd.split("/")[-1],
+                           "fremd": True, "labels": sorted(ns._labels(i)), "vorgaenger": []})
             continue
         refs[n] = [(r, int(v)) for r, v in _VORGAENGER_RE.findall(i.get("body") or "")]
-        out.append({"n": n, "status": "closed" if i.get("state") == "closed" else "open",
+        out.append({"n": n, "status": status,
                     "labels": sorted(ns._labels(i)), "pr_offen": n in prs,
                     "grund": i.get("state_reason"), "vorgaenger": []})
     nummern = {s["n"] for s in out}
@@ -330,7 +337,7 @@ def _soll(root, epic: int) -> list:
         if s["status"] == "open" and any(_extern_offen(gh, root, r, v, deadline)
                                          for r, v in extern):
             s["vorgaenger_extern_offen"] = True
-    return out
+    return out + fremde
 
 
 def _extern_offen(gh, root, ref: str, n: int, deadline: float) -> bool:
@@ -422,7 +429,7 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
                           "zustand": "wartet_auf_dich" if s.get("status") == "blocked"
                           else "arbeitet"})
     _seit(root, sitzungen, jetzt)
-    offen = [s["n"] for s in soll if s["status"] == "open"]
+    offen = [s["n"] for s in soll if s["status"] == "open" and not s.get("fremd")]
     claims = sorted(lu._github_info(offen, str(root))[1]) if offen else []
     gestartet = {int(n): g for n, g in (d.get("gestartet_um") or {}).items()
                  if str(n).isdigit() and isinstance(g, dict)}

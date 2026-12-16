@@ -7,13 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.83] - 2026-12-16
+## [4.48.84] - 2026-12-16
 
 ### Fixed — Dirigent meldet arbeitende Sitzungen nicht mehr als Hänger (#967)
 
 - Arbeitende Sitzungen (`working`) meldet der Dirigent erst nach der Obergrenze von 180 Min als Hänger; ab der Phasen-Schwelle bleibt nur die Information `melden_steht` (ohne Fragesitzung).
 - Ruhende Sitzungen: der Dienst liest den sichtbaren Bildschirm (`herdr pane read`). Zeigt er einen Hintergrundlauf (Zähler in der Fußleiste wie „· 1 shell ·“, laufender Teilagent „◯ …“ unter der Fußleiste, „✻ … · 1 shell still running“ über der Eingabebox), gibt es weder Anstoß noch Hänger bis zur Obergrenze, auch nach abgelaufener Wartefrist nicht (geweckt wird die Sitzung nach Fristablauf weiterhin einmal). Mit dem Ende des Laufs beginnen `seit` und die Anstoß-Uhr neu; ein Anstoß-Vermerk von vor dem Lauf zählt nicht mehr. Verlaufszeilen wie „Ran 2 shell commands“ zählen nicht; nicht lesbar heißt kein Hintergrundlauf.
 - Die Uhr `seit` beginnt auch beim Wechsel zwischen arbeitend und ruhend neu (`idle` und `done` gelten als gleich). Ruhend ohne Hintergrundlauf: unverändert.
+
+## [4.48.83] - 2026-12-16
+
+### Fixed — „Teil von Epic #N“ hängt neue Issues am Epic, auch über Repos hinweg (#982)
+
+- Neue Issues mit „Teil von Epic #N“, „Part of epic #N“ oder „Teil von [owner/]repo#N“ werden automatisch unter das Epic gehängt, bei Repo-Angabe im genannten Repo; die Meldung nennt das Ziel-Repo.
+- Der Vorschlag „nächste Aufgabe“ erkennt dieselben Schreibweisen; ein Präfix eines anderen Repos zählt nicht. Unter-Issues aus anderen Repos werden nicht vorgeschlagen; sind nur noch solche offen, nennt der Hinweis sie (`repo#N`) statt zum Epic-Abschluss zu raten.
+- Der Dirigent zählt offene Unter-Issues aus anderen Repos als offene Teile (das Epic gilt dann nicht als fertig, keine Epic-Abnahme), startet sie aber nicht und legt für sie keine Abnahme an; gleiche Nummern im eigenen Repo bleiben unberührt.
 
 ## [4.48.82] - 2026-12-16
 
