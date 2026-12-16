@@ -131,6 +131,44 @@ def ordner(repo: str, rechner: str, cfg: dict) -> "str | None":
     return str(eintrag[repo])
 
 
+def ordner_zuordnung(cfg: dict) -> dict:
+    """#1046: {Rechner: {Ordnername: Issue-Repo}} aus `arbeitsordner` ({Repo: [Ordnername]}).
+    Falsche Typen werden ignoriert; ein Ordnername unter zwei Repos eines Rechners entfaellt."""
+    out: dict = {}
+    for rechner, werte in (cfg.items() if isinstance(cfg, dict) else ()):
+        eintrag = werte.get("arbeitsordner") if isinstance(werte, dict) else None
+        if not isinstance(eintrag, dict):
+            continue
+        zuordnung: dict = {}
+        doppelt: set = set()
+        for repo, namen in eintrag.items():
+            if not isinstance(repo, str) or not repo or not isinstance(namen, list):
+                continue
+            for name in namen:
+                if not isinstance(name, str) or not name:
+                    continue
+                if zuordnung.get(name, repo) != repo:
+                    doppelt.add(name)
+                zuordnung[name] = repo
+        zuordnung = {n: r for n, r in zuordnung.items() if n not in doppelt}
+        if zuordnung:
+            out[rechner] = zuordnung
+    return out
+
+
+def arbeitsordner_zuordnung(cfg: "dict | None" = None) -> dict:
+    """#1046 AC-7: `arbeitsordner` aus der Plugin-Datei `<dirigent-ordner>/rechner.json`;
+    ist sie lesbar, gilt nur sie. Sonst aus `cfg` bzw. `laden()` (bisheriger Pfad)."""
+    try:
+        import dirigent_dienst
+        daten = json.loads((dirigent_dienst.ordner() / "rechner.json").read_text(encoding="utf-8"))
+    except Exception:
+        daten = None
+    if isinstance(daten, dict):
+        return ordner_zuordnung(daten)
+    return ordner_zuordnung(laden() if cfg is None else cfg)
+
+
 def ordnerplaetze(repo: str, plaetze: dict, cfg: dict) -> dict:
     """Rechner mit `ordner`-Eintrag, in dem das Repo fehlt: Plaetze 0."""
     out = dict(plaetze)

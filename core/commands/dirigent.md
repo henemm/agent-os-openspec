@@ -38,7 +38,7 @@ Belegt: Arbeitende jedes Projekts, Starts < 5 Min (#969). Nur erlaubte Rechner l
 
 ## Rechner und Auslastung (#963)
 
-Plätze, SSH-Name, `mobil` und optional `ordner` (Repo → Pfad) je Rechner aus `henemm-infra/scripts/rechner.json`, sonst iMac 5, Server 2, MacBook Pro 4, MacBook Air 0. Mit `ordner` dort nur die eingetragenen Repos, in deren Pfad. Bekannt sind die eingeschalteten Einträge von `herdr machine list` (sonst `config.yaml`); unbekannte und mobile, ausgeschaltete Rechner bekommen keine Plätze und gelten nicht als Ausfall. Je Lauf einmal `lage.py --kapazitaet`: kritischer Speicherdruck oder Load ≥ Kerne → dort kein neuer Start (laufende bleiben); scheitert die Messung, Protokollzeile `kapazitaet`, keine Sperre.
+Plätze, SSH-Name, `mobil`, optional `ordner` (Repo → Pfad) je Rechner aus `henemm-infra/scripts/rechner.json`, sonst iMac 5, Server 2, MacBook Pro 4, MacBook Air 0; mit `ordner` nur eingetragene Repos, in deren Pfad. `arbeitsordner` (Repo → [Ordner]) im Dienstordner-`rechner.json`: Sitzungen dort zählen fürs Repo (#1046). Bekannt: eingeschaltete aus `herdr machine list` (sonst `config.yaml`); unbekannte und mobile, ausgeschaltete Rechner: keine Plätze, kein Ausfall. Je Lauf einmal `lage.py --kapazitaet`: kritischer Speicherdruck oder Load ≥ Kerne → dort kein Start (laufende bleiben); Messung gescheitert: Protokollzeile `kapazitaet`, keine Sperre.
 
 Ausfall (#983): fester Rechner zwei Läufe in Folge unerreichbar → einmal `~/claude-mq/send.sh` (`OPENSPEC_DIRIGENT_MELDEN`); gescheitert: Exit 1, später erneut. `ausfall.json`.
 

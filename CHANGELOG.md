@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.52.0] - 2026-12-16
+
+### Added — Dirigent erkennt Sitzungen in anderen Arbeitsordnern (#1046)
+- `core/hooks/dirigent_rechner.py`: neu `ordner_zuordnung(cfg)` liest den optionalen Eintrag `"arbeitsordner": {"<issue-repo>": ["<ordnername>", ...]}` je Rechner aus `rechner.json`. Falsche Typen werden ignoriert; ein Ordnername unter zwei Repos desselben Rechners wird keinem zugeordnet.
+- `core/hooks/lage_uebersicht.py` `collect_sessions`: Sitzungen aus eingetragenen Ordnern zählen auf diesem Rechner als Sitzungen des Issue-Repos (auch mit Ersatznummer und in der Gesamtliste). Der Eintrag gilt nur für seinen Rechner.
+- `core/hooks/dirigent_dienst.py`, `core/hooks/dirigent_po.py`: Haben alle eigenen Repos des Epics einen `arbeitsordner`-Eintrag und sind alle offenen, nicht zurückgestellten Teile als „in Arbeit“ registriert, entsteht ohne erkannte Sitzung keine Störung `stillstand`. Fehlt eine Registrierung, wird Stillstand wie bisher gemeldet.
+- `arbeitsordner` kommt aus der Plugin-Datei `~/.openspec/dirigent/rechner.json` (bzw. `$OPENSPEC_DIRIGENT_DIR`), `henemm-infra` ist dafür nicht nötig (`dirigent_rechner.arbeitsordner_zuordnung`). Ist sie lesbar, gilt nur ihr `arbeitsordner`; fehlt sie oder ist sie unlesbar, gilt der Eintrag aus `henemm-infra/scripts/rechner.json`. Plätze, `ordner` und übrige Angaben bleiben unverändert.
+- Ohne Eintrag unverändert; Starts erfolgen weiter im Ordner des Issue-Repos. Beschreibung in `core/commands/dirigent.md` und `docs/dirigent.md`.
+- Für `arbeitsordner` im Dienst zählen nur Repos offener, nicht zurückgestellter eigener Teile; ein geschlossener oder zurückgestellter Teil in einem Repo ohne Eintrag hebt die Regel nicht auf.
+- Budget `core/commands/dirigent.md` 5300 → 5350 Bytes (Gesamtbudget aus #740 56 000 → 56 050); der Rechner-Absatz wurde dafür gestrafft.
+- Tests: `tests/test_dirigent_arbeitsordner_1046.py`.
+
 ## [4.51.0] - 2026-12-16
 
 ### Added — Worktree-Pflicht je Projekt abschaltbar (#1048)

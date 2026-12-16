@@ -42,6 +42,17 @@ def _fehler(schluessel: str, art: str, exc: Exception, jetzt: float) -> None:
 
 # --- Stillstand ---------------------------------------------------------------
 
+def _arbeitsordner_belegt(soll: list, ist: dict) -> bool:
+    """#1046: mit `arbeitsordner` und ohne erkannte Sitzung sind alle offenen, eigenen, nicht
+    zurueckgestellten Teile (mindestens einer) als in Arbeit registriert (`claims`)."""
+    if not ist.get("arbeitsordner") or ist.get("sitzungen"):
+        return False
+    offen = [s.get("n") for s in soll if s.get("status") == "open" and not s.get("fremd")
+             and "status:deferred" not in (s.get("labels") or [])]
+    claims = set(ist.get("claims") or [])
+    return bool(offen) and all(n in claims for n in offen)
+
+
 def _steht(soll: list, ist: dict, aktionen: list) -> bool:
     import dirigent
     if all(dirigent._erledigt(s) or "status:deferred" in (s.get("labels") or [])
@@ -59,6 +70,8 @@ def _steht(soll: list, ist: dict, aktionen: list) -> bool:
         return False  # #969: bereit, aber alle Rechner voll
     if any(b.get("fehlstart") for b in ist.get("besetzt") or []):
         return False  # #988: gesperrtes Issue, Stoerung start_gescheitert ist schon offen
+    if _arbeitsordner_belegt(soll, ist):
+        return False  # #1046: Teile laufen in einem anderen Arbeitsordner
     return not any(s.get("zustand") != "wartet_auf_dich" and s.get("phase") != dirigent.PHASE8
                    for s in ist.get("sitzungen") or [])
 
