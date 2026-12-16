@@ -214,6 +214,7 @@ def parse_agents(text: str, machine: str, labels: "dict | None" = None) -> list:
                     "next": str(tokens.get("next") or ""),
                     "wartet": str(tokens.get("wartet") or ""),
                     "wartet_bis": str(tokens.get("wartet_bis") or ""),  # #902
+                    "state": str(tokens.get("state") or ""),  # #990: `du` = wartet auf PO
                     "workspace_id": a.get("workspace_id"),
                     "issue_ersatz": _ersatz_nummer(a, labels.get(a.get("workspace_id")))})
     return out

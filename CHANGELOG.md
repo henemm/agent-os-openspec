@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.90] - 2026-12-16
+
+### Fixed
+- Dirigent: Eine ruhende Sitzung mit `state=du`, deren `next` kein `/`-Befehl ist (etwa Freigabe der Spec), gilt als wartend auf den PO; sie erscheint nur unter „wartet auf dich“, ohne Hänger-Meldung und Fragesitzung. `lage_uebersicht.parse_agents` übernimmt dafür das Token `state` (#990).
+
 ## [4.48.89] - 2026-12-16
 
 ### Fixed — Fragesitzungen fragen den PO nur als Auswahlfrage (#970)
