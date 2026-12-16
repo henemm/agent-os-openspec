@@ -3,8 +3,9 @@
 Spec: docs/specs/fast/epic-teile-repo-nummer-989.md (AC-1 bis AC-5).
 
 Vertraege, die diese Tests festlegen:
-- `dirigent._soll(root, epic)` uebernimmt je Sub-Issue das Repo aus `repository_url` (letztes
-  Pfadstueck) als Feld `repo`; fehlt die Angabe, fehlt das Feld.
+- `dirigent._soll(root, epic)` markiert ein Sub-Issue aus einem anderen Repo als das Epic
+  (`repository_url` gegen `parent_issue_url`, #982) mit `repo` (letztes Pfadstueck); eigene
+  Teile tragen kein `repo`, auch wenn der GitHub-Name vom Ordnernamen abweicht.
 - `dirigent_dienst._soll_von` und `dirigent_abschluss.anfordern` setzen das Epic-Repo nur ein,
   wenn das Teil kein `repo` hat.
 - `teile` in `epic_abnahmen.json` ist eine Liste `repo#n` (Start der Epic-Abnahme und Start der
@@ -43,12 +44,17 @@ def _sub(n, repo=None, state="closed"):
     return i
 
 
-def _gh_attrappe(monkeypatch, subs_je_epic):
-    """`next_suggestion` ohne gh: Sub-Issues aus `subs_je_epic`, keine offenen PRs."""
+def _gh_attrappe(monkeypatch, subs_je_epic, epic_repo=REPO):
+    """`next_suggestion` ohne gh: Sub-Issues aus `subs_je_epic`, keine offenen PRs. Wie bei
+    echtem GitHub traegt jedes Sub-Issue mit `repository_url` die `parent_issue_url` des Epics
+    (GitHub-Name `epic_repo`)."""
     import next_suggestion as ns
-    monkeypatch.setattr(ns, "_fetch_session",
-                        lambda gh, root, deadline, scope: {
-                            "sub_issues": [dict(i) for i in subs_je_epic.get(scope["epic"], [])]})
+
+    def holen(gh, root, deadline, scope):
+        eltern = f"{_url(epic_repo)}/issues/{scope['epic']}"
+        return {"sub_issues": [dict(i, parent_issue_url=eltern) if "repository_url" in i
+                               else dict(i) for i in subs_je_epic.get(scope["epic"], [])]}
+    monkeypatch.setattr(ns, "_fetch_session", holen)
     monkeypatch.setattr(ns, "_gh_json", lambda gh, path, root, deadline: [])
 
 
@@ -56,13 +62,14 @@ class TWelt(AWelt):
     """Welt aus #916/#919, das Soll des Epics laeuft aber durch das echte `dirigent._soll`
     (gh-Attrappe mit `repository_url` je Teil)."""
 
-    def __init__(self, tmp_path, monkeypatch, teile, epic_status="open"):
-        # teile: Liste (repo, n); alle geschlossen
+    def __init__(self, tmp_path, monkeypatch, teile, epic_status="open", gh_name=REPO):
+        # teile: Liste (repo, n); alle geschlossen. `gh_name`: Name des Epic-Repos auf GitHub
+        # (kann vom Ordnernamen REPO abweichen); Teile mit repo == REPO tragen diesen Namen.
         status = {EPIC: epic_status}
         status.update({n: "closed" for _r, n in teile})
-        self.subs = {EPIC: [_sub(n, r) for r, n in teile]}
+        self.subs = {EPIC: [_sub(n, gh_name if r == REPO else r) for r, n in teile]}
         super().__init__(tmp_path, monkeypatch, status=status, teile=())
-        _gh_attrappe(monkeypatch, self.subs)
+        _gh_attrappe(monkeypatch, self.subs, gh_name)
 
     def _epic_soll(self, repo, epic):
         import dirigent
@@ -79,15 +86,33 @@ def test_ac1_soll_traegt_repo_aus_repository_url(monkeypatch):
     """GIVEN ein Epic mit Sub-Issues aus dem Epic-Repo, aus einem anderen Repo und eins ohne
     `repository_url`
     WHEN `dirigent._soll` das Soll ermittelt
-    THEN traegt das fremde Teil das andere Repo, das eigene das Epic-Repo, das ohne Angabe
-    kein Feld `repo`."""
+    THEN traegt das fremde Teil das andere Repo; das eigene und das ohne Angabe tragen kein
+    Feld `repo` (der Aufrufer setzt den Ordnernamen ein)."""
     import dirigent
     _gh_attrappe(monkeypatch, {EPIC: [_sub(5, REPO), _sub(6, ANDERES), _sub(7)]})
     soll = {s["n"]: s for s in dirigent._soll(f"~/{REPO}", EPIC)}
     assert set(soll) == {5, 6, 7}
     assert soll[6].get("repo") == ANDERES
-    assert soll[5].get("repo") == REPO
+    assert "repo" not in soll[5]
     assert "repo" not in soll[7]
+
+
+@pytest.mark.parametrize("gh_name", ["beispiel_repo", "Beispiel-Repo"])
+def test_ac1_f001_eigenes_teil_ohne_repo_bei_abweichendem_github_namen(monkeypatch, gh_name):
+    """GIVEN Ordner `beispiel-repo`, das Repo heisst auf GitHub anders (`gh_name`), ein Teil
+    aus dem Epic-Repo und eins aus einem anderen Repo
+    WHEN `dirigent._soll` und `_soll_von` das Soll ermitteln
+    THEN traegt das eigene Teil kein `repo` aus GitHub, im Auftrag den Ordnernamen; das fremde
+    Teil sein Repo."""
+    import dirigent
+    import dirigent_dienst as dd
+    _gh_attrappe(monkeypatch, {EPIC: [_sub(5, gh_name), _sub(6, ANDERES)]}, gh_name)
+    soll = {s["n"]: s for s in dirigent._soll(f"~/{REPO}", EPIC)}
+    assert "repo" not in soll[5]
+    assert soll[6]["repo"] == ANDERES
+    monkeypatch.setattr(dd, "repo_ordner", lambda repo: f"~/{repo}")
+    soll = {s["n"]: s for s in dd._soll_von({"art": "epic", "repo": REPO, "epic": EPIC})}
+    assert soll[5]["repo"] == REPO and soll[6]["repo"] == ANDERES
 
 
 def test_ac1_soll_von_behaelt_fremdes_repo(monkeypatch):
@@ -130,6 +155,25 @@ def test_ac3_alte_ablage_reine_zahlen_keine_neue_runde(tmp_path, monkeypatch):
     WHEN der Dienst laeuft
     THEN startet keine neue Epic-Abnahme."""
     w = TWelt(tmp_path, monkeypatch, teile=[(REPO, 5), (REPO, 6)])
+    w.ordner.mkdir(parents=True, exist_ok=True)
+    (w.ordner / "epic_abnahmen.json").write_text(json.dumps(
+        {EKEY: {"status": "nicht_erreicht", "gestartet": JETZT - 20 * MIN,
+                "ergebnis_um": JETZT - 10 * MIN, "teile": [5, 6]}}))
+    w.epic()
+    for i in range(0, 3):
+        assert w.lauf(JETZT + i * 5 * MIN) == 0
+    assert not w.epic_starts()
+    assert w.epic_ablage()[EKEY]["status"] == "nicht_erreicht"
+
+
+@pytest.mark.parametrize("gh_name", ["beispiel_repo", "Beispiel-Repo"])
+def test_ac3_f001_alte_ablage_abweichender_github_name_keine_neue_runde(tmp_path, monkeypatch,
+                                                                         gh_name):
+    """GIVEN Ordner `beispiel-repo` mit anderem GitHub-Namen, alte Ablage `nicht_erreicht` mit
+    reinen Zahlen, unveraenderte Teile des Epic-Repos
+    WHEN der Dienst laeuft
+    THEN startet keine neue Epic-Abnahme."""
+    w = TWelt(tmp_path, monkeypatch, teile=[(REPO, 5), (REPO, 6)], gh_name=gh_name)
     w.ordner.mkdir(parents=True, exist_ok=True)
     (w.ordner / "epic_abnahmen.json").write_text(json.dumps(
         {EKEY: {"status": "nicht_erreicht", "gestartet": JETZT - 20 * MIN,
