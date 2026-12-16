@@ -58,6 +58,7 @@ ORCHESTRATOR_FILES = [
     ".claude/settings.json",
     ".claude/settings.local.json",
     ".claude/active_workflow",
+    ".claude/active_workflows/",  # #1031: Zeiger je Sitzung im Haupt-Ordner
     # #522: Cloud-Startbaustein und Pin — sonst schreibt sich das Modell das Gate weg
     ".claude/cloud_bootstrap.py",
     ".claude/framework_version.json",

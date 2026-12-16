@@ -101,7 +101,7 @@ Workflow eindeutig zum Branch passt und eigene Commits existieren, sonst fail-op
 ## Parallele Workflows (v3 — Isolierter State)
 
 Jeder Workflow bekommt ein eigenes JSON-File in `.claude/workflows/`.
-Aktiver Workflow wird **ausschliesslich** per `OPENSPEC_ACTIVE_WORKFLOW` Env-Var verwaltet.
+Welcher Workflow fuer eine Sitzung aktiv ist, haengt vom Arbeitsordner ab (siehe unten).
 
 **Priorität bei der Namens-Auflösung:** `workflow.py` liest den aktiven Workflow-Namen NICHT
 direkt aus der Env-Var, sondern ueber `hook_utils.resolve_active_workflow()`. Die Priorität haengt
@@ -113,8 +113,23 @@ davon ab, ob die Session in einem Worktree laeuft:
   Workflow einer parallelen Session zeigen — da alle Workflow-JSONs im geteilten Hauptrepo liegen,
   wuerde ein fremder Name sonst die "Datei existiert"-Pruefung bestehen und die Session kapern.
   Sind beide worktree-lokalen Quellen leer, gilt: kein aktiver Workflow.
-- **Main-Repo-Session (kein Worktree):** `.claude/active_workflow`-Datei > `settings.local.json` >
-  `OPENSPEC_ACTIVE_WORKFLOW`-Env-Var (Rueckwaertskompatibilitaet fuer Single-Session-Projekte).
+- **Main-Repo-Session (kein Worktree):** eigener Zeiger der Sitzung > Zeiger der Vorgaengerin >
+  `.claude/active_workflow`-Datei > `settings.local.json` > `OPENSPEC_ACTIVE_WORKFLOW`-Env-Var.
+
+**Besitzerin im Haupt-Ordner (#1031):** `workflow.py start`, `switch` und `resume` schreiben
+zusaetzlich `.claude/active_workflows/<kennung>.json` (`name`, `owner`, `pane`); die Kennung
+liefert `auftrag_owner_key()`.
+
+- Der eigene Zeiger gilt auch nach `/clear` (gleiche Kennung, sonst gleicher `CLAUDE_PID`).
+- Den Zeiger der Vorgaengerin erhaelt nur die Nachfolgerin aus `handoff --same --start`, nicht
+  die aus einem `handoff` fuer ein anderes Issue.
+- Datei, settings und Env-Var werden uebersprungen, wenn der genannte Workflow einer anderen
+  lebenden Sitzung gehoert (auch bei inline gesetzter Env-Var). Ist die Besitzerin tot, gilt er
+  nur, wenn keine andere Sitzung lebt. Uebernehmen: `workflow.py resume <N|name>`; das ist auch
+  nach einem Neustart ohne herdr noetig, solange eine andere Sitzung lebt.
+- Ohne Besitzerin (Altbestand) oder ohne Sitzungskennung gilt die Kette wie bisher.
+- Abschluss und Abbruch entfernen alle Zeiger auf den Workflow, den gemeinsamen Zeiger nur, wenn
+  er dessen Namen traegt.
 
 Eine manuell inline gesetzte Env-Var (`OPENSPEC_ACTIVE_WORKFLOW=x python3 ...`) wird also von einer
 vorhandenen `active_workflow`-Datei ueberstimmt, wenn diese auf einen anderen, existierenden

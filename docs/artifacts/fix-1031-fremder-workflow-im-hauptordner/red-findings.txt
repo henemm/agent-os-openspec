@@ -1,0 +1,46 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: <repo>
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [16 items]
+
+........F.F.FF..                                                         [100%]
+=================================== FAILURES ===================================
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: gemeinsamer Zeiger bleibt besitzerlos auf X
+    assert 'fix-4242-demo-widget' != 'fix-4242-demo-widget'
+     +  where 'fix-4242-demo-widget' = _shared_file(PosixPath('<tmp>/popen-gw1/test_f001_abschluss_durch_frem0/haupt'))
+tests/test_main_folder_owner_1031.py:746: AssertionError: gemeinsamer Zeiger bleibt besitzerlos auf X
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: alter Zeiger desselben Prozesses bleibt stehen
+    assert [PosixPath('/...d-eins.json')] == []
+      
+      Left contains one more item: PosixPath('<tmp>/popen-gw3/test_f002_clear_ohne_herdr_meh0/haupt/.claude/active_workflows/session-sid-eins.json')
+      Use -v to get more diff
+tests/test_main_folder_owner_1031.py:763: AssertionError: alter Zeiger desselben Prozesses bleibt stehen
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: Vermerk bleibt nach Abbruch stehen
+    assert ('fix-4242-de...dget', 'file') == ('', 'none')
+      
+      At index 0 diff: 'fix-4242-demo-widget' != ''
+      Use -v to get more diff
+tests/test_main_folder_owner_1031.py:778: AssertionError: Vermerk bleibt nach Abbruch stehen
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: Zeigerordner taucht im git status auf
+    assert 'active_workflows' not in '?? .claude/...idget.json\n'
+      
+      'active_workflows' is contained here:
+        ?? .claude/active_workflow
+        ?? .claude/active_workflows/session-sid-alpha.json
+      ?            ++++++++++++++++
+        ?? .claude/settings.local.json
+        ?? .claude/workflows/.active
+        ?? .claude/workflows/fix-4242-demo-widget.json
+tests/test_main_folder_owner_1031.py:802: AssertionError: Zeigerordner taucht im git status auf
+=========================== short test summary info ============================
+FAILED tests/test_main_folder_owner_1031.py::test_f001_abschluss_durch_fremde_sitzung_raeumt_gemeinsame_ablagen
+FAILED tests/test_main_folder_owner_1031.py::test_f002_clear_ohne_herdr_mehrfach_nur_ein_zeiger_je_prozess
+FAILED tests/test_main_folder_owner_1031.py::test_f003_abbruch_waehrend_start_laesst_keinen_vermerk
+FAILED tests/test_main_folder_owner_1031.py::test_f004_zeigerordner_vom_git_ausgeschlossen
+========================= 4 failed, 12 passed in 1.93s =========================
