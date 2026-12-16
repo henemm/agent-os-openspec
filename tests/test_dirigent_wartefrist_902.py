@@ -273,8 +273,12 @@ def test_ac6_arbeitet_nach_frist_schwelle_ab_fristablauf():
     lang = _plan([_wartend(bis=_iso(JETZT - 21 * 60), agent_status="working")])
     assert _sitzungsarten(lang) == ["melden_steht"], lang
     assert _arten(lang, "melden_steht")[0]["minuten"] == 21
+    # #967: arbeitende Sitzung erst nach der Obergrenze (180 min) als Haenger
     sehr_lang = _plan([_wartend(bis=_iso(JETZT - 41 * 60), agent_status="working")])
-    assert _sitzungsarten(sehr_lang) == ["melden_haenger"], sehr_lang
+    assert _sitzungsarten(sehr_lang) == ["melden_steht"], sehr_lang
+    ueber = _plan([_wartend(bis=_iso(JETZT - 181 * 60), agent_status="working",
+                            seit=JETZT - 200 * 60)])
+    assert _sitzungsarten(ueber) == ["melden_haenger"], ueber
 
 
 # --- AC-7: ohne Frist wie bisher (Regressionsschutz, schon gruen) -----------------

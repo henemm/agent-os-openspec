@@ -1,0 +1,39 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: ~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [31 items]
+
+....................FF.F...FF..                                          [100%]
+=================================== FAILURES ===================================
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert False is True
+     +  where False = <function hintergrund_aus_text at 0x10b30c2c0>('⏺ Zwischenstand.\n✻ Crunched for 1m 14s · done 9:36 · 1 message hidden (/focus to show) · 1 shell still running\n    ...──────────────────────\n  Organisation | projekt | main\n  ██░░ 25% | Modell\n  ⏵⏵ auto mode on (shift+tab to cycle)\n')
+     +    where <function hintergrund_aus_text at 0x10b30c2c0> = <module 'lage_uebersicht' from '~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/core/hooks/lage_uebersicht.py'>.hintergrund_aus_text
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:213: AssertionError: assert False is True
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert False is True
+     +  where False = <function hintergrund_aus_text at 0x106eac220>('⏺ Die Nachbesserung laeuft.\n────────────────────────────────────────\n❯\n────────────────────────────────────────\n ... to see subagents · ↓ to manage\n  ⏺ main\n  ◯ projekt:developer…  #5 Aufgabe beheben            2s · ↓ 83.0k tokens\n')
+     +    where <function hintergrund_aus_text at 0x106eac220> = <module 'lage_uebersicht' from '~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/core/hooks/lage_uebersicht.py'>.hintergrund_aus_text
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:213: AssertionError: assert False is True
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert False is True
+     +  where False = <function hintergrund_aus_text at 0x10b1cc2c0>('⏺ Fuenf Pruefungen laufen.\n────────────────────────────────────────\n❯\n────────────────────────────────────────\n  ...be beheben            8s · ↓ 83.0k tokens\n  ◯ projekt:developer…  #5 Aufgabe beheben            9s · ↓ 83.0k tokens\n')
+     +    where <function hintergrund_aus_text at 0x10b1cc2c0> = <module 'lage_uebersicht' from '~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/core/hooks/lage_uebersicht.py'>.hintergrund_aus_text
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:213: AssertionError: assert False is True
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: ['melden_haenger']
+    assert ('melden_haenger' not in ['melden_haenger'])
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:222: AssertionError: ['melden_haenger']
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert 'melden_haenger' not in ['melden_haenger']
+     +  where ['melden_haenger'] = _frist_plan({'issue': 5, 'rechner': 'iMac', 'phase': 'phase6_implement', 'pane': 'p1', ...}, {'iMac|p1': {'bis': '1970-01-12T13:16:40+00:00', 'ts': 998800.0}})
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:245: AssertionError: assert 'melden_haenger' not in ['melden_haenger']
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_echte_bildschirme[text1-True]
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_echte_bildschirme[text2-True]
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_echte_bildschirme[text3-True]
+FAILED tests/test_dirigent_fehlalarm_967.py::test_anstoss_vermerk_vor_hintergrundlauf_gilt_nicht_mehr
+FAILED tests/test_dirigent_fehlalarm_967.py::test_frist_abgelaufen_mit_hintergrund_kein_haenger_vor_obergrenze
+========================= 5 failed, 26 passed in 0.42s =========================

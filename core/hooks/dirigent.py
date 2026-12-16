@@ -36,6 +36,7 @@ STEHEND_STATUS = ("idle", "done")
 SCHWELLE_MIN = {"phase2_analyse": 20, "phase3_spec": 20, "phase5_tdd_red": 20,
                 "phase6_implement": 30, "phase6b_adversary": 25, "phase7_validate": 25}
 SCHWELLE_STANDARD_MIN = 10
+OBERGRENZE_S = 180 * 60  # #967: arbeitend oder mit Hintergrundlauf erst dann Haenger
 ENTPRELLEN_S = 60
 ZEITLIMIT_S = 20 * 60
 _VORGAENGER_RE = re.compile(r"(?:wartet auf|blocked by)\s+((?:[\w.-]+/)?[\w.-]+)?#(\d+)",
@@ -120,8 +121,9 @@ def anstoss_key(s: dict) -> str:
 
 
 def _anstoss_aktion(s: dict, basis: dict, angestossen: dict, jetzt: float) -> "dict | None":
-    """#913: `anstossen` (einmal je `next`) bzw. `melden_haenger`, wenn es nicht half."""
-    if not stehend(s) or s.get("wartet") or not s.get("pane"):
+    """#913: `anstossen` (einmal je `next`) bzw. `melden_haenger`, wenn es nicht half.
+    #967: nicht, solange ein Hintergrundlauf laeuft."""
+    if not stehend(s) or s.get("wartet") or not s.get("pane") or s.get("hintergrund"):
         return None
     eintrag = angestossen.get(anstoss_key(s))
     if isinstance(eintrag, dict) and eintrag.get("next") == s.get("next"):
@@ -153,7 +155,7 @@ def _frist_aktion(s: dict, basis: dict, geweckt: dict, jetzt: float,
     eintrag = geweckt.get(anstoss_key(s))
     if isinstance(eintrag, dict) and eintrag.get("bis") == s.get("wartet_bis"):
         seit_wecken = jetzt - float(eintrag.get("ts") or 0)
-        if seit_wecken >= ANSTOSS_S:
+        if seit_wecken >= (OBERGRENZE_S if s.get("hintergrund") else ANSTOSS_S):  # #967
             return dict(basis, art="melden_haenger", minuten=int(seit_wecken // 60))
         return None
     return dict(basis, art="wecken", bis=s.get("wartet_bis"))
@@ -182,7 +184,8 @@ def _sitzung_aktion(s: dict, geschlossen: set, jetzt: float,
         return aktion
     schwelle = SCHWELLE_MIN.get(s.get("phase"), SCHWELLE_STANDARD_MIN) * 60
     dauer = jetzt - max(float(jetzt if s.get("seit") is None else s["seit"]), frist or 0)
-    if dauer > 2 * schwelle:
+    beschaeftigt = s.get("agent_status") == "working" or s.get("hintergrund")  # #967
+    if dauer > (OBERGRENZE_S if beschaeftigt else 2 * schwelle):
         return dict(basis, art="melden_haenger", minuten=int(dauer // 60))
     if dauer > schwelle:
         return dict(basis, art="melden_steht", minuten=int(dauer // 60))
@@ -359,6 +362,9 @@ def _seit(root, sitzungen: list, jetzt: float) -> None:
     #913: `steht_seit` analog mit Merkmal Status+`next`, nur fuer stehende Sitzungen (sonst None).
     #902: aendert sich der Wartevermerk (`wartet`, `wartet_bis`), beginnen beide Uhren neu;
     Alt-Eintraege ohne Vermerk (Index 5) setzen sie nicht zurueck.
+    #967: Wechsel arbeitend <-> ruhend (idle = done) <-> Hintergrundlauf (Index 7) startet
+    beide Uhren neu;
+    waehrend eines Hintergrundlaufs ist `steht_seit` None (laeuft erst nach dessen Ende).
     #972: Schluessel je Sitzung (`anstoss_key`, ohne Pane `str(issue)`), Issue an Index 6;
     fehlt der Schluessel, gilt der Alt-Schluessel `str(issue)`."""
     pfad = Path(root) / ".claude" / "auftrag" / "dirigent-seit.state"
@@ -372,18 +378,23 @@ def _seit(root, sitzungen: list, jetzt: float) -> None:
         key = anstoss_key(s) if s.get("pane") else issue
         frueher = alt.get(key) if key in alt else alt.get(issue)
         vermerk = f"{s.get('wartet') or ''}|{s.get('wartet_bis') or ''}"
+        klasse = ("hintergrund" if s.get("hintergrund") else "ruht"
+                  if s.get("agent_status") in STEHEND_STATUS else s.get("agent_status"))
         if frueher and len(frueher) > 5 and frueher[5] != vermerk:
             frueher = None  # #902: Wartevermerk geaendert -> Uhr neu
         if frueher and len(frueher) > 6 and frueher[6] != issue:
             frueher = None  # #972: Pane traegt jetzt ein anderes Issue -> Uhr neu
+        if frueher and len(frueher) > 7 and frueher[7] != klasse:
+            frueher = None  # #967: arbeitend <-> ruhend -> Uhr neu
         s["seit"] = frueher[2] if frueher and frueher[:2] == merkmal else jetzt
-        steh = f"{s.get('agent_status')}|{s.get('next')}" if stehend(s) else None
+        steh = (f"{s.get('agent_status')}|{s.get('next')}"
+                if stehend(s) and not s.get("hintergrund") else None)
         if steh is None:
             s["steht_seit"] = None
         else:
             s["steht_seit"] = (frueher[4] if frueher and len(frueher) > 4
                                and frueher[3] == steh and frueher[4] is not None else jetzt)
-        neu[key] = merkmal + [s["seit"], steh, s["steht_seit"], vermerk, issue]
+        neu[key] = merkmal + [s["seit"], steh, s["steht_seit"], vermerk, issue, klasse]
     try:
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text(json.dumps(neu), encoding="utf-8")
@@ -413,6 +424,8 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
                           "agent_status": s.get("status"), "next": s.get("next") or "",
                           "wartet": s.get("wartet") or "",
                           "wartet_bis": s.get("wartet_bis") or "",  # #902
+                          "hintergrund": s.get("status") in STEHEND_STATUS  # #967
+                          and lu.hintergrund_laeuft(s.get("pane"), s.get("machine")),
                           "zustand": "wartet_auf_dich" if s.get("status") == "blocked"
                           else "arbeitet"})
     _seit(root, sitzungen, jetzt)

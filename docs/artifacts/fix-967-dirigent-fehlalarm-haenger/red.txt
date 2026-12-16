@@ -1,0 +1,102 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: ~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [23 items]
+
+FFF.FFF.FFFFFFFFFFFFFFF                                                  [100%]
+=================================== FAILURES ===================================
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: ['anstossen']
+    assert ('anstossen' not in ['anstossen'])
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:74: AssertionError: ['anstossen']
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: ['melden_haenger']
+    assert 'melden_haenger' not in ['melden_haenger']
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:58: AssertionError: ['melden_haenger']
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'dirigent' has no attribute 'OBERGRENZE_S'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:47: AttributeError: module 'dirigent' has no attribute 'OBERGRENZE_S'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: ['melden_haenger']
+    assert ('melden_haenger' not in ['melden_haenger'])
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:81: AssertionError: ['melden_haenger']
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert ['anstossen'] == ['melden_haenger']
+      
+      At index 0 diff: 'anstossen' != 'melden_haenger'
+      Use -v to get more diff
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:85: AssertionError: assert ['anstossen'] == ['melden_haenger']
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: ['melden_haenger']
+    assert 'melden_haenger' not in ['melden_haenger']
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:52: AssertionError: ['melden_haenger']
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: <module 'lage_uebersicht' from '~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/core/hooks/lage_uebersicht.py'> has no attribute 'hintergrund_laeuft'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:109: AttributeError: <module 'lage_uebersicht' from '~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/core/hooks/lage_uebersicht.py'> has no attribute 'hintergrund_laeuft'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: <module 'lage_uebersicht' from '~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/core/hooks/lage_uebersicht.py'> has no attribute 'hintergrund_laeuft'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:109: AttributeError: <module 'lage_uebersicht' from '~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/core/hooks/lage_uebersicht.py'> has no attribute 'hintergrund_laeuft'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: <module 'lage_uebersicht' from '~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/core/hooks/lage_uebersicht.py'> has no attribute 'hintergrund_laeuft'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:109: AttributeError: <module 'lage_uebersicht' from '~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/core/hooks/lage_uebersicht.py'> has no attribute 'hintergrund_laeuft'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:171: AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:171: AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:171: AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:171: AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:171: AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:171: AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:171: AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:171: AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:171: AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_aus_text'
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_laeuft'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:181: AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_laeuft'
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_laeuft'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:202: AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_laeuft'
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_laeuft'
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:189: AttributeError: module 'lage_uebersicht' has no attribute 'hintergrund_laeuft'
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac3_ruhend_mit_hintergrund_kein_anstoss_kein_haenger
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac1_arbeitend_phase6_61_min_mit_wartevermerk_kein_haenger
+FAILED tests/test_dirigent_fehlalarm_967.py::test_obergrenze_180_min - Attrib...
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac3_ruhend_mit_hintergrund_nach_anstoss_kein_haenger
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac4_ruhend_mit_hintergrund_ueber_obergrenze_haenger
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac1_arbeitend_unbekannte_phase_21_min_kein_haenger
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac6_steht_seit_beginnt_nach_hintergrundlauf_neu
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ist_liest_bildschirm_nur_fuer_ruhende
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac6_seit_beginnt_bei_wechsel_arbeitend_ruhend_neu
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_fussleiste[text2-True]
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_fussleiste[text1-True]
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_fussleiste[text3-True]
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_fussleiste[text4-True]
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_fussleiste[text0-True]
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_fussleiste[text5-False]
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_fussleiste[None-False]
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_fussleiste[text6-False]
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_fussleiste[-False] - At...
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_lesefehler_kein_hintergrund
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_liest_sichtbaren_bildschirm_mit_machine
+FAILED tests/test_dirigent_fehlalarm_967.py::test_ac7_exit_ungleich_null_kein_hintergrund
+========================= 21 failed, 2 passed in 3.29s =========================

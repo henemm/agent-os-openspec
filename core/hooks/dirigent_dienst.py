@@ -436,12 +436,13 @@ def _start_gesperrt(aktion: dict, jetzt: float) -> bool:
 
 def _anstoss_verfall(ist: dict, zustand: dict) -> None:
     """#913: Vermerke sichtbarer Sitzungen fallen weg, sobald sie nicht mehr stehen oder
-    `next` anders ist (nur diese Sitzungen; andere Auftraege bleiben unberuehrt)."""
+    `next` anders ist (nur diese Sitzungen; andere Auftraege bleiben unberuehrt).
+    #967: auch, solange ein Hintergrundlauf laeuft."""
     import dirigent
     angestossen = zustand.setdefault("angestossen", {})
     weg = [dirigent.anstoss_key(s) for s in ist.get("sitzungen") or []
            if dirigent.anstoss_key(s) in angestossen
-           and (not dirigent.stehend(s)
+           and (not dirigent.stehend(s) or s.get("hintergrund")
                 or angestossen[dirigent.anstoss_key(s)].get("next") != s.get("next"))]
     if not weg:
         return
