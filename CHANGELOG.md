@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.86] - 2026-12-16
+
+### Tests — Epic-Teile aus fremden Repos nach Repo und Nummer unterschieden (#993)
+
+- Je ein Test für die drei gemeldeten Stellen: Teil mit der Nummer des Epics, „wartet auf #N“ in einem fremden Teil, Unter-Issues eines fremden Kindes. Behoben wurden sie bereits mit #982 (4.48.83); gegen den Stand davor schlagen alle drei Tests fehl.
+
 ## [4.48.85] - 2026-12-16
 
 ### Fixed — Dirigent meldet arbeitende Sitzungen nicht mehr als Hänger (#967)
