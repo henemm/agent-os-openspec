@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.50.1] - 2026-12-16
+## [4.50.2] - 2026-12-16
 
 ### Fixed — Dirigent: Reste aus dem Fehlstart-Fix (#1035)
 - `core/hooks/dirigent_fehlstart.py`, `core/hooks/dirigent_dienst.py`: Zeigt der Bildschirm beim ersten Fehlstart `Unknown command` oder `Unknown skill`, startet der Dienst das Issue beim zweiten Versuch mit dem Kurzbefehl `/00-intake #N`. Bei jeder anderen Ursache und bei unlesbarem Bildschirm bleibt der volle Name `/agent-os-openspec:00-intake #N` (F011).
@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `dirigent.py fehlstart frei` nimmt dieselbe Sperre `dirigent.lock` wie der Dienstlauf, wartet bis zu 120 Sekunden und meldet sonst einen Fehler mit Rückgabe 1, ohne etwas zu schreiben (F013).
 - Unverändert: zwei Fehlstarts sperren ohne Zeitablauf; ein gültiges Nutzungslimit zählt nicht.
 - Tests: `tests/test_dirigent_fehlstart_reste_1035.py`.
+
+## [4.50.1] - 2026-12-16
+
+### Fixed — Keine Eskalation nach der Auslieferung, liegen gebliebene Stände (#1038)
+
+- Nach fertiger Auslieferung (`ship_status: done`) nennen `endstate`, Plan und Seitenleiste keine „PO-Entscheidung nach zweitem BROKEN“ mehr; vor der Auslieferung und nach einem Rücksprung gilt #794 unverändert (`next_step` in `core/hooks/workflow.py`).
+- `ship-sweep` schließt ausgelieferte Stände ab, die in `phase7_validate` liegen geblieben sind: nur wenn die jüngste Zeit aus `ship_at`, `last_updated`, `waiting_at` mindestens 24 h zurückliegt, der Stand nicht aktiv ist, kein lebender Sitzungs-Lock zu Name oder Issue besteht, das Issue geschlossen und der PR gemergt ist. Jede unklare Auskunft lässt den Stand liegen, ebenso eine PR-Nummer in anderer Schreibweise und ein unlesbarer Lock-Ordner. Nach den gh-/git-Abfragen wird der Stand unter Sperre neu gelesen; hat er sich geändert oder ist er inzwischen aktiv oder gesperrt, bleibt er liegen. Abschluss: Log `outcome: shipped-unverified`, Archiv ohne `phase8_complete`, Wartevermerk geleert. Löst für diesen Fall den Ausschluss des automatischen Abschlusses aus #1015 ab.
+- Tests: `tests/test_ship_sweep_1038.py`, `tests/test_ship_endstate_1015.py`.
 
 ## [4.50.0] - 2026-12-16
 
