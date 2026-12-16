@@ -1,0 +1,75 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: .
+plugins: xdist-3.8.0
+collected 12 items
+
+tests/test_dirigent_abnahme_wartet_979.py FFFFFFF..FFF                   [100%]
+
+=================================== FAILURES ===================================
+E   assert not [{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a... Pruefe den Fall und entscheide oder frage den PO.', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}]
+     +  where [{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a... Pruefe den Fall und entscheide oder frage den PO.', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}] = fragen()
+     +    where fragen = <test_dirigent_abnahme_915.Welt object at 0x10b133710>.fragen
+tests/test_dirigent_abnahme_wartet_979.py:128: assert not [{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a... Pruefe den Fall und entscheide oder frage den PO.', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}]
+E   AssertionError: Meldung bei 51 min, vor 30 min nach dem Ende
+    assert not [{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a... Pruefe den Fall und entscheide oder frage den PO.', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}]
+     +  where [{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a... Pruefe den Fall und entscheide oder frage den PO.', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}] = fragen()
+     +    where fragen = <test_dirigent_abnahme_915.Welt object at 0x10b0f55b0>.fragen
+tests/test_dirigent_abnahme_wartet_979.py:143: AssertionError: Meldung bei 51 min, vor 30 min nach dem Ende
+E   AssertionError: Meldung bei 31 min, innerhalb der Obergrenze
+    assert not [{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a... Pruefe den Fall und entscheide oder frage den PO.', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}]
+     +  where [{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a... Pruefe den Fall und entscheide oder frage den PO.', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}] = fragen()
+     +    where fragen = <test_dirigent_abnahme_915.Welt object at 0x10b13a480>.fragen
+tests/test_dirigent_abnahme_wartet_979.py:160: AssertionError: Meldung bei 31 min, innerhalb der Obergrenze
+E   AssertionError: neue Fragesitzung bei 66 min, obwohl die Abnahmesitzung working ist
+    assert 2 == (0 + 1)
+     +  where 2 = len([{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a...ohne Ergebnis (weder geloest noch der PO gefragt).', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}])
+     +    where [{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a...ohne Ergebnis (weder geloest noch der PO gefragt).', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}] = fragen()
+     +      where fragen = <test_dirigent_abnahme_915.Welt object at 0x10b11d8e0>.fragen
+tests/test_dirigent_abnahme_wartet_979.py:110: AssertionError: neue Fragesitzung bei 66 min, obwohl die Abnahmesitzung working ist
+E   AssertionError: neue Fragesitzung bei 66 min, obwohl die Abnahmesitzung blocked ist
+    assert 2 == (0 + 1)
+     +  where 2 = len([{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a...ohne Ergebnis (weder geloest noch der PO gefragt).', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}])
+     +    where [{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a...ohne Ergebnis (weder geloest noch der PO gefragt).', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}] = fragen()
+     +      where fragen = <test_dirigent_abnahme_915.Welt object at 0x10b11f8f0>.fragen
+tests/test_dirigent_abnahme_wartet_979.py:110: AssertionError: neue Fragesitzung bei 66 min, obwohl die Abnahmesitzung blocked ist
+E   AssertionError: neue Fragesitzung bei 66 min trotz Hintergrundlauf
+    assert 2 == 1
+     +  where 2 = len([{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a...ohne Ergebnis (weder geloest noch der PO gefragt).', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}])
+     +    where [{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a...ohne Ergebnis (weder geloest noch der PO gefragt).', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}] = fragen()
+     +      where fragen = <test_dirigent_abnahme_915.Welt object at 0x10b139eb0>.fragen
+tests/test_dirigent_abnahme_wartet_979.py:189: AssertionError: neue Fragesitzung bei 66 min trotz Hintergrundlauf
+E   AssertionError: neue Fragesitzung bei 66 min, obwohl die Abnahmesitzung working ist
+    assert 2 == (0 + 1)
+     +  where 2 = len([{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a...ohne Ergebnis (weder geloest noch der PO gefragt).', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}])
+     +    where [{'prompt': 'Frage des Dirigenten zu henemm-infra#888 (Auftrag abnahme:henemm-infra). Unklarer Fall, Beleg: Aktion {"a...ohne Ergebnis (weder geloest noch der PO gefragt).', 'label': 'Frage #888', 'machine': 'iMac', 'model': 'sonnet', ...}] = fragen()
+     +      where fragen = <test_dirigent_abnahme_915.Welt object at 0x10b130a40>.fragen
+tests/test_dirigent_abnahme_wartet_979.py:110: AssertionError: neue Fragesitzung bei 66 min, obwohl die Abnahmesitzung working ist
+E   AssertionError: assert not [{'prompt': 'Frage des Dirigenten zu beispiel-repo#950 (Auftrag epic-abnahme:beispiel-repo). Unklarer Fall, Beleg: Akt... Pruefe den Fall und entscheide oder frage den PO.', 'label': 'Frage #950', 'machine': 'iMac', 'model': 'sonnet', ...}]
+     +  where [{'prompt': 'Frage des Dirigenten zu beispiel-repo#950 (Auftrag epic-abnahme:beispiel-repo). Unklarer Fall, Beleg: Akt... Pruefe den Fall und entscheide oder frage den PO.', 'label': 'Frage #950', 'machine': 'iMac', 'model': 'sonnet', ...}] = fragen()
+     +    where fragen = <test_dirigent_epic_916.Welt object at 0x10b108770>.fragen
+tests/test_dirigent_abnahme_wartet_979.py:242: AssertionError: assert not [{'prompt': 'Frage des Dirigenten zu beispiel-repo#950 (Auftrag epic-abnahme:beispiel-repo). Unklarer Fall, Beleg: Akt... Pruefe den Fall und entscheide oder frage den PO.', 'label': 'Frage #950', 'machine': 'iMac', 'model': 'sonnet', ...}]
+E   AssertionError: neue Fragesitzung bei 66 min, obwohl die Abnahmesitzung working ist
+    assert 2 == (0 + 1)
+     +  where 2 = len([{'prompt': 'Frage des Dirigenten zu beispiel-repo#950 (Auftrag epic-abnahme:beispiel-repo). Unklarer Fall, Beleg: Akt...ohne Ergebnis (weder geloest noch der PO gefragt).', 'label': 'Frage #950', 'machine': 'iMac', 'model': 'sonnet', ...}])
+     +    where [{'prompt': 'Frage des Dirigenten zu beispiel-repo#950 (Auftrag epic-abnahme:beispiel-repo). Unklarer Fall, Beleg: Akt...ohne Ergebnis (weder geloest noch der PO gefragt).', 'label': 'Frage #950', 'machine': 'iMac', 'model': 'sonnet', ...}] = fragen()
+     +      where fragen = <test_dirigent_epic_916.Welt object at 0x10b138c50>.fragen
+tests/test_dirigent_abnahme_wartet_979.py:110: AssertionError: neue Fragesitzung bei 66 min, obwohl die Abnahmesitzung working ist
+E   AssertionError: neue Fragesitzung bei 66 min, obwohl die Abnahmesitzung working ist
+    assert 2 == (0 + 1)
+     +  where 2 = len([{'prompt': 'Frage des Dirigenten zu beispiel-repo#950 (Auftrag epic-abnahme:beispiel-repo). Unklarer Fall, Beleg: Akt...ohne Ergebnis (weder geloest noch der PO gefragt).', 'label': 'Frage #950', 'machine': 'iMac', 'model': 'sonnet', ...}])
+     +    where [{'prompt': 'Frage des Dirigenten zu beispiel-repo#950 (Auftrag epic-abnahme:beispiel-repo). Unklarer Fall, Beleg: Akt...ohne Ergebnis (weder geloest noch der PO gefragt).', 'label': 'Frage #950', 'machine': 'iMac', 'model': 'sonnet', ...}] = fragen()
+     +      where fragen = <test_dirigent_epic_916.Welt object at 0x10b0f6690>.fragen
+tests/test_dirigent_abnahme_wartet_979.py:110: AssertionError: neue Fragesitzung bei 66 min, obwohl die Abnahmesitzung working ist
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_abnahme_wartet_979.py::test_ac1_ruhe_mit_hintergrundlauf_nicht_ergebnislos
+FAILED tests/test_dirigent_abnahme_wartet_979.py::test_ac2_meldung_erst_30_min_nach_ende_des_hintergrundlaufs
+FAILED tests/test_dirigent_abnahme_wartet_979.py::test_ac3_obergrenze_auch_mit_kurzen_luecken
+FAILED tests/test_dirigent_abnahme_wartet_979.py::test_ac4_gemeldete_sitzung_arbeitet_keine_weitere_fragesitzung[working]
+FAILED tests/test_dirigent_abnahme_wartet_979.py::test_ac4_gemeldete_sitzung_arbeitet_keine_weitere_fragesitzung[blocked]
+FAILED tests/test_dirigent_abnahme_wartet_979.py::test_ac4_wartet_auf_hintergrundlauf_pausiert_stoerung
+FAILED tests/test_dirigent_abnahme_wartet_979.py::test_ac5_erneute_ruhe_naechster_anlauf_bis_frage_an_den_po
+FAILED tests/test_dirigent_abnahme_wartet_979.py::test_ac7_epic_ruhe_mit_hintergrundlauf_nicht_ergebnislos
+FAILED tests/test_dirigent_abnahme_wartet_979.py::test_ac7_epic_gemeldete_sitzung_arbeitet_keine_weitere_fragesitzung
+FAILED tests/test_dirigent_abnahme_wartet_979.py::test_ac7_epic_erneute_ruhe_naechster_anlauf_bis_frage_an_den_po
+========================= 10 failed, 2 passed in 5.99s =========================
