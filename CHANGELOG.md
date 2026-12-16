@@ -7,13 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.82] - 2026-12-16
+## [4.48.83] - 2026-12-16
 
 ### Fixed — Dirigent meldet arbeitende Sitzungen nicht mehr als Hänger (#967)
 
 - Arbeitende Sitzungen (`working`) meldet der Dirigent erst nach der Obergrenze von 180 Min als Hänger; ab der Phasen-Schwelle bleibt nur die Information `melden_steht` (ohne Fragesitzung).
 - Ruhende Sitzungen: der Dienst liest den sichtbaren Bildschirm (`herdr pane read`). Zeigt er einen Hintergrundlauf (Zähler in der Fußleiste wie „· 1 shell ·“, laufender Teilagent „◯ …“ unter der Fußleiste, „✻ … · 1 shell still running“ über der Eingabebox), gibt es weder Anstoß noch Hänger bis zur Obergrenze, auch nach abgelaufener Wartefrist nicht (geweckt wird die Sitzung nach Fristablauf weiterhin einmal). Mit dem Ende des Laufs beginnen `seit` und die Anstoß-Uhr neu; ein Anstoß-Vermerk von vor dem Lauf zählt nicht mehr. Verlaufszeilen wie „Ran 2 shell commands“ zählen nicht; nicht lesbar heißt kein Hintergrundlauf.
 - Die Uhr `seit` beginnt auch beim Wechsel zwischen arbeitend und ruhend neu (`idle` und `done` gelten als gleich). Ruhend ohne Hintergrundlauf: unverändert.
+
+## [4.48.82] - 2026-12-16
+
+### Fixed — Dirigent führt die Hänger-Uhr je Sitzung (#972)
+
+- `dirigent-seit.state` speichert je Sitzung (`rechner|pane`, ohne Pane weiter je Issue) und führt das Issue mit. Zwei Sitzungen zum selben Issue mit verschiedenen Wartevermerken setzen sich die Uhr nicht mehr gegenseitig zurück; trägt ein Pane ein anderes Issue, beginnen beide Uhren neu.
+- Alt-Einträge je Issue werden beim ersten Lauf übernommen.
 
 ## [4.48.81] - 2026-12-16
 
