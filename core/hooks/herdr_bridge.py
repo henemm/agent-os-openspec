@@ -243,10 +243,18 @@ def session_scope(timeout: float = SCOPE_TIMEOUT_S) -> "dict | None":
         return None
 
 
+def _wartet(data: dict) -> str:
+    """Gueltiger Wartevermerk (#1011, Regel in `workflow.waiting_note`)."""
+    if str(_HOOK_DIR) not in sys.path:
+        sys.path.insert(0, str(_HOOK_DIR))
+    import workflow  # Lazy: workflow.py importiert diese Datei (zirkulaer vermeiden)
+    return workflow.waiting_note(data)
+
+
 def _wartet_bis(data: dict) -> str:
     """ISO-Frist aus `waiting_until` (#902); leer ohne gueltige Frist oder anderem Wartegrund."""
     frist = data.get("waiting_until")
-    if not isinstance(frist, dict) or not data.get("waiting_on"):
+    if not isinstance(frist, dict) or not _wartet(data):  # #1011: veralteter Vermerk
         return ""
     if frist.get("fuer") != data.get("waiting_on"):
         return ""
@@ -299,7 +307,7 @@ def build_report(data) -> "dict | None":
             # #591: nur Anzeige, die Hoheit ueber die Spur liegt beim Framework
             "spur": _spur_token(workflow),
             # #913: echtes Warten (CI, Hintergrund, frische Sitzung), leer ohne `waiting_on`
-            "wartet": _clean(workflow._one_line(data.get("waiting_on") or "")),
+            "wartet": _clean(_wartet(data)),  # #1011: ohne veralteten Vermerk
             "wartet_bis": _wartet_bis(data),  # #902: geplante Wartefrist
         },
     }

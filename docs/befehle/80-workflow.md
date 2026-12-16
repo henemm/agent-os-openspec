@@ -35,7 +35,10 @@ Projekts. Fehlende optionale Felder erscheinen in der Tabelle als `–`.
 `endstate` gibt die Schlusszeile des Workflows aus — immer eine von drei Formen:
 `✅ Erledigt` (nichts offen), `⏳ Läuft noch` (z. B. Deploy/CI läuft, was wartet), `❗ Du`
 (der PO muss handeln). `waiting` setzt bzw. löscht (`--clear`) den Vermerk „läuft noch";
-ein Phasenwechsel leert ihn automatisch.
+ein Phasenwechsel leert ihn automatisch, ebenso `ship-status done`/`skipped` (#1011). Jeder
+Vermerk trägt `waiting_at`; fehlt es (Altbestand) und ist `ship_status` `done`/`skipped`, gilt
+er als veraltet und Fußzeile, Plan und Seitenleiste zeigen ihn nicht. Ein nach der
+Auslieferung neu gesetzter Vermerk gilt.
 
 Geplantes Warten auf einen Termin (#902): `waiting "<worauf>" --bis <ISO-Zeit>` vermerkt
 zusätzlich eine Frist (ohne Zeitzone Ortszeit; ungültige oder vergangene Zeit: Exit 1, nichts
