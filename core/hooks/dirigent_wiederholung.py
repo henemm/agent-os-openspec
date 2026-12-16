@@ -12,8 +12,11 @@ Verfall gilt sie als behoben. Die Aktion selbst wird nicht unterdrueckt; Ausnahm
 `starten` ist nach dem zweiten Start gesperrt (`start_gesperrt`, Protokoll `gesperrt`).
 #960: Ein gesperrter Versuch aendert `anzahl`, `beginn` und `zuletzt` nicht (die Sperre
 verfaellt 60 Minuten nach dem letzten echten Start), setzt nur `gesperrt` am Eintrag; die
-Stoerung `wiederholung` entsteht ab der Schwelle oder bei `gesperrt`. Schluessel fuer Starts:
-`starten|<repo>#<n>` (das Repo traegt `dirigent_dienst._ausfuehren` in die Aktion ein).
+Stoerung `wiederholung` entsteht ab der Schwelle oder bei `gesperrt`. #1028: `gesperrt` ist der
+Zeitpunkt des letzten gesperrten Versuchs; die Stoerung daraus gilt nur, solange er juenger als
+`RUHE_S` ist, und ist ohne Versuch im aktuellen Lauf `ruhend` (keine neue Fragesitzung). Der
+Altwert `gesperrt: true` zaehlt erst wieder ab dem naechsten gesperrten Versuch. Schluessel fuer
+Starts: `starten|<repo>#<n>` (das Repo traegt `dirigent_dienst._ausfuehren` in die Aktion ein).
 
 Ablage `wiederholungen.json`: Schluessel -> {aktion, anzahl, beginn, zuletzt[, gesperrt]}.
 """
@@ -26,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 ABLAGE = "wiederholungen.json"
 VERFALL_S = 60 * 60
+RUHE_S = 10 * 60  # #1028: fuenf Takte ohne gesperrten Versuch = behoben
 SCHWELLE = 10
 SCHWELLE_STARTEN = 3
 STOERUNG = "wiederholung"
@@ -95,7 +99,7 @@ def zaehlen(ablage: dict, gesehen: dict, jetzt: float) -> dict:
         lebt = alt is not None and jetzt - float(alt.get("zuletzt") or 0) < VERFALL_S
         if gesperrt:
             if lebt:
-                neu[key] = dict(alt, gesperrt=True)
+                neu[key] = dict(alt, gesperrt=jetzt)  # #1028: Zeitpunkt
             continue
         if lebt:
             neu[key] = dict(alt, anzahl=int(alt.get("anzahl") or 0) + 1, zuletzt=jetzt)
@@ -108,13 +112,29 @@ def _schwelle(key: str) -> int:
     return SCHWELLE_STARTEN if key.startswith("starten|") else SCHWELLE
 
 
-def stoerungen(ablage: dict) -> list:
+def _gesperrt_seit(e: dict) -> "float | None":
+    """#1028: Zeitpunkt des letzten gesperrten Versuchs; None ohne oder bei Altwert `true`."""
+    wert = e.get("gesperrt")
+    return float(wert) if isinstance(wert, (int, float)) and not isinstance(wert, bool) else None
+
+
+def stoerungen(ablage: dict, jetzt: "float | None" = None) -> list:
     """Rein: Stoerungs-Aktionen `wiederholung` fuer alle Zaehlungen ab der Schwelle oder
-    mit gesperrtem Versuch (#960)."""
-    return [{"art": STOERUNG, "text": key, "aktion": e.get("aktion"),
-             "anzahl": e.get("anzahl"), "beginn": e.get("beginn")}
-            for key, e in sorted(ablage.items())
-            if int(e.get("anzahl") or 0) >= _schwelle(key) or e.get("gesperrt")]
+    mit gesperrtem Versuch (#960), dieser juenger als `RUHE_S` (#1028). Ohne gesperrten
+    Versuch in diesem Lauf (`jetzt`) traegt die Aktion `ruhend`."""
+    out = []
+    for key, e in sorted(ablage.items()):
+        seit = _gesperrt_seit(e)
+        zahl = int(e.get("anzahl") or 0) >= _schwelle(key)
+        frisch = seit is not None and (jetzt is None or jetzt - seit < RUHE_S)
+        if not (zahl or frisch):
+            continue
+        aktion = {"art": STOERUNG, "text": key, "aktion": e.get("aktion"),
+                  "anzahl": e.get("anzahl"), "beginn": e.get("beginn")}
+        if not zahl and jetzt is not None and seit != jetzt:
+            aktion["ruhend"] = True
+        out.append(aktion)
+    return out
 
 
 def start_gesperrt(aktion: dict, jetzt: float) -> bool:
@@ -135,7 +155,7 @@ def lauf(jetzt: float, repo: "str | None") -> bool:
     alt = dd._lesen(ABLAGE, {})
     ablage = zaehlen(alt if isinstance(alt, dict) else {}, _zeilen_des_laufs(jetzt), jetzt)
     dd._schreiben(ABLAGE, ablage)
-    aktionen = stoerungen(ablage)
+    aktionen = stoerungen(ablage, jetzt)
     auftrag = {"schluessel": STOERUNG, "repo": repo}
     ok = dirigent_stoerung.aufraeumen(auftrag, aktionen, jetzt, {})
     return dirigent_stoerung.behandeln(auftrag, aktionen, jetzt, {}) and ok

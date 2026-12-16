@@ -245,7 +245,7 @@ def behandeln(auftrag: dict, aktionen: list, jetzt: float, repos: "dict | None" 
         for schluessel, aktion in unklar.items():
             if schluessel not in ablage and _anderswo_gefragt(auftrag, aktion, ablage, repos):
                 continue
-            if _rechner(aktionen, gesperrt) is AUSSETZEN:
+            if _rechner(aktionen, gesperrt) is AUSSETZEN or aktion.get("ruhend"):  # #1028
                 continue
             anlauf, ok = _anlauf(auftrag, ablage.get(schluessel), aktion, repos, jetzt)
             alles_ok = alles_ok and ok
