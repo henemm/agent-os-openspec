@@ -119,6 +119,18 @@ def _active_dialog() -> "str | None":
     return str(path) if path is not None and path.is_file() else None
 
 
+def _state_issue(wf: dict) -> "int | None":
+    """Issue-Nummer aus dem State: `issue_number`, sonst `issue`, sonst `issue_claim.issue`
+    (#912). Nie aus dem Namen geraten: `Closes #N` schlösse sonst ein fremdes Issue."""
+    claim = wf.get("issue_claim")
+    for raw in (wf.get("issue_number"), wf.get("issue"),
+                claim.get("issue") if isinstance(claim, dict) else None):
+        digits = str(raw or "").strip().lstrip("#")
+        if re.fullmatch(r"[0-9]+", digits) and int(digits) > 0:
+            return int(digits)
+    return None
+
+
 def _branch_match(wf: dict, branch: str) -> int:
     """Wie fest gehoert der Workflow zum Branch (#789 F002)? 2 = Name, 1 = Issue, 0 = nicht.
 
@@ -127,8 +139,8 @@ def _branch_match(wf: dict, branch: str) -> int:
     name = str(wf.get("name") or "")
     if name and (branch in (name, f"worktree-{name}") or branch.endswith(f"/{name}")):
         return 2
-    issue = str(wf.get("issue") or "")
-    if issue.isdigit() and re.search(rf"(?<![0-9]){issue}(?![0-9])", branch):
+    issue = _state_issue(wf)
+    if issue and re.search(rf"(?<![0-9]){issue}(?![0-9])", branch):
         return 1
     return 0
 
@@ -205,7 +217,7 @@ def ensure_direct_trailer(base: str, dry_run: bool = False) -> None:
         return
     if re.search(r"^\s*Spec-Gate:\s*skip\b", log.stdout, re.IGNORECASE | re.MULTILINE):
         return
-    issue = wf.get("issue")
+    issue = _state_issue(wf)
     label = f"#{issue}" if issue else str(wf.get("name") or "ohne Namen")
     subject = f"chore: Spec-Gate-Vermerk Direkt-Weg ({label})"
     trailer = f"Spec-Gate: skip Direkt-Weg {label}"
@@ -326,9 +338,7 @@ def create_pr(branch: str, base: "str | None", title: "str | None",
 
 def _issue_number() -> "int | None":
     """Issue-Nummer des ausgelieferten Workflows (#906), sonst None."""
-    wf = _shipping_workflow() or {}
-    raw = str(wf.get("issue") or "").strip().lstrip("#")
-    return int(raw) if raw.isdigit() else None
+    return _state_issue(_shipping_workflow() or {})
 
 
 def _pr_body(number: int) -> "str | None":
@@ -355,9 +365,10 @@ def ensure_closes(number: int, issue: int) -> bool:
     if _has_closes(body, issue):
         return True
     new = (body.rstrip() + "\n\n" if body.strip() else "") + f"Closes #{issue}"
-    res = _gh("pr", "edit", str(number), "--body", new)
+    # REST statt `gh pr edit`: das fragt in gh 2.45 das abgeschaffte `projectCards` ab (#912)
+    res = _gh("api", "-X", "PATCH", f"repos/{{owner}}/{{repo}}/pulls/{number}", "-f", f"body={new}")
     if res.returncode != 0:
-        _note(f"gh pr edit fehlgeschlagen: {res.stderr.strip()[:300]}")
+        _note(f"PR-Text ergänzen fehlgeschlagen: {res.stderr.strip()[:300]}")
         return False
     body = _pr_body(number)
     return body is not None and _has_closes(body, issue)
