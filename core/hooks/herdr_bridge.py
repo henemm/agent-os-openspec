@@ -66,13 +66,15 @@ import shutil
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 _HOOK_DIR = Path(__file__).resolve().parent
 
 SOURCE = "user:openspec"
 AGENT = "claude"
-TOKEN_NAMES = ("workflow", "issue", "phase", "step", "next", "state", "spur", "wartet")
+TOKEN_NAMES = ("workflow", "issue", "phase", "step", "next", "state", "spur", "wartet",
+               "wartet_bis")
 # Endzustand (#550) als Seitenleisten-Token: dieselbe Quelle wie Chat und Plan.
 STATE_TOKENS = {"done": "erledigt", "waiting": "läuft", "you": "du"}
 MAX_LEN = 80  # Herdr kappt Titel/Token-Werte ohnehin bei 80 Zeichen
@@ -241,6 +243,20 @@ def session_scope(timeout: float = SCOPE_TIMEOUT_S) -> "dict | None":
         return None
 
 
+def _wartet_bis(data: dict) -> str:
+    """ISO-Frist aus `waiting_until` (#902); leer ohne gueltige Frist oder anderem Wartegrund."""
+    frist = data.get("waiting_until")
+    if not isinstance(frist, dict) or not data.get("waiting_on"):
+        return ""
+    if frist.get("fuer") != data.get("waiting_on"):
+        return ""
+    try:
+        bis = datetime.fromisoformat(str(frist.get("bis") or ""))
+    except ValueError:
+        return ""
+    return _clean(bis.isoformat()) if bis.tzinfo is not None else ""
+
+
 def build_report(data) -> "dict | None":
     """Titel + Tokens fuer den Workflow-Stand; None = Clear statt Report."""
     if not isinstance(data, dict):
@@ -284,6 +300,7 @@ def build_report(data) -> "dict | None":
             "spur": _spur_token(workflow),
             # #913: echtes Warten (CI, Hintergrund, frische Sitzung), leer ohne `waiting_on`
             "wartet": _clean(workflow._one_line(data.get("waiting_on") or "")),
+            "wartet_bis": _wartet_bis(data),  # #902: geplante Wartefrist
         },
     }
 

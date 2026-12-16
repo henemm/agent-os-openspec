@@ -30,7 +30,7 @@ SMALL_BUDGETS = {
 }
 SMALL = list(SMALL_BUDGETS)
 VALIDATE_BUDGET = 7900
-TOTAL_BUDGET = 53100  # #963 (+700 dirigent); #916 (+400 dirigent); #915 (+400 dirigent); #917 (+200 dirigent); #881 (+1700 dirigent); #740: 50000; vorher 84250
+TOTAL_BUDGET = 53300  # #902 (+200 dirigent); #963 (+700 dirigent); #916 (+400 dirigent); #915 (+400 dirigent); #917 (+200 dirigent); #881 (+1700 dirigent); #740: 50000; vorher 84250
 
 
 def _size(name: str) -> int:

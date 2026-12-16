@@ -28,8 +28,8 @@ VERFALL_S = 60 * 60
 SCHWELLE = 10
 SCHWELLE_STARTEN = 3
 STOERUNG = "wiederholung"
-GEZAEHLT = ("starten", "schliessen", "anstossen", "melden_rechner")
-NIE = ("melden_wartet", "melden_steht", "melden_haenger", "fehler")
+GEZAEHLT = ("starten", "schliessen", "anstossen", "melden_rechner", "wecken")  # #902
+NIE = ("melden_wartet", "melden_steht", "melden_haenger", "fehler", "melden_geplant")
 
 
 def _dd():

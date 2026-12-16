@@ -32,7 +32,7 @@ BUDGETS = {
     "83-user-story.md": 1300,
     "90-retro.md": 1700,
     "99-reset.md": 1200,
-    "dirigent.md": 4600,  # #963 Rechner-Abschnitt; #881, #888 Ortsregel, #895 Dienst (run, auftrag), #913 Anstoßen, #917 Fragesitzung, #915 Abnahme, #916 Epic-Abnahme
+    "dirigent.md": 4800,  # #902 Wartefrist; #963 Rechner-Abschnitt; #881, #888 Ortsregel, #895 Dienst (run, auftrag), #913 Anstoßen, #917 Fragesitzung, #915 Abnahme, #916 Epic-Abnahme
 }
 
 LINKED = [

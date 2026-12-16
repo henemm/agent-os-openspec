@@ -34,7 +34,8 @@ SESSION_BANNER = HOOKS_DIR / "session_banner.py"
 
 # #550: Token `state` (erledigt/läuft/du) aus workflow.end_state ergaenzt
 # #591: Token `spur` (nur Anzeige der Spur aus dem Auftrag)
-TOKEN_NAMES = ["workflow", "issue", "phase", "step", "next", "state", "spur", "wartet"]
+TOKEN_NAMES = ["workflow", "issue", "phase", "step", "next", "state", "spur", "wartet",
+               "wartet_bis"]  # #902
 PANE = "pane-466"
 
 # #671: Die Zeile entsteht in EINEM printf (Format vorab in einer Variablen
