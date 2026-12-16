@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-LOG_MAX_ZEILEN = 1000
+LOG_MAX_ZEILEN = 5000  # #967: bei ~190 Zeilen je Stunde rund 26 Stunden
 STARTS_S = 7 * 24 * 3600  # #943: gemerkte Start-Panes so lange mitpruefen
 _GLIED_RE = re.compile(r"^([A-Za-z0-9_.-]+)?#(\d+)$")
 

@@ -419,15 +419,15 @@ def test_ac7_nur_melden_und_ohne_aktionen_exit_0(tmp_path, monkeypatch):
 
 # --- AC-8: Protokoll (#936: ohne Seitenleiste) -------------------------------------
 
-def test_ac8_protokoll_json_zeilen_auf_1000_begrenzt(tmp_path, monkeypatch):
+def test_ac8_protokoll_json_zeilen_auf_5000_begrenzt(tmp_path, monkeypatch):  # #967: vorher 1000
     dd, ordner, log = _umgebung(tmp_path, monkeypatch, status={888: "open", 889: "open"})
     ordner.mkdir(parents=True, exist_ok=True)
     alt = json.dumps({"zeit": 1, "auftrag": "alt", "aktion": {"art": "alt"}, "ergebnis": "ok"})
-    (ordner / "dirigent.log").write_text((alt + "\n") * 1100)
+    (ordner / "dirigent.log").write_text((alt + "\n") * 5100)
     dd.auftrag_add("henemm-infra", ["#888", "#889"])
     assert dd.run(jetzt=JETZT) == 0
     zeilen = (ordner / "dirigent.log").read_text().splitlines()
-    assert len(zeilen) == 1000
+    assert len(zeilen) == 5000
     neu = [json.loads(z) for z in zeilen if json.loads(z)["auftrag"] != "alt"]
     assert neu and all({"zeit", "auftrag", "aktion", "ergebnis"} <= set(z) for z in neu)
     starts = [z for z in neu if z["aktion"]["art"] == "starten"]

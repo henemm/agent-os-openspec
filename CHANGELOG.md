@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.90] - 2026-12-16
+## [4.48.91] - 2026-12-16
 
 ### Fixed — Dirigent zählt Plätze richtig (#969)
 
@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Arbeitende Frage-, Abnahme- und Abschluss-Sitzungen belegen einen Platz (weiterhin ohne Anstoß und Meldung); die eigene Pane des Dirigenten nicht (#891).
 - Im Dienst zählen frische Starts anderer Aufträge für die Plätze, sperren aber keine gleichlautende Issue-Nummer eines anderen Repos; die Zählung über `gesehen` entfällt.
 - `lage_uebersicht.collect_sessions(..., alle=[])` liefert zusätzlich alle Agenten aller Projekte, weiterhin mit einer herdr-Abfrage je Rechner.
+
+## [4.48.90] - 2026-12-16
+
+### Changed — Dirigent: Hänger-Meldung mit Nachweis, Protokoll länger (#967)
+
+- `melden_haenger` trägt zusätzlich `agent_status` (herdr-Status der Sitzung, wie gelesen) und `hintergrund` (Hintergrundlauf erkannt ja/nein), an allen drei Stellen: Obergrenze bzw. doppelte Schwelle, Anstoß ohne Wirkung, Wecken nach Fristablauf ohne Wirkung. Der Hintergrundlauf wird wie bisher nur bei ruhenden Sitzungen geprüft. Wann und mit welchen `minuten`/`befehl` gemeldet wird, bleibt gleich; Zähl- und Störungsschlüssel hängen nicht an den neuen Feldern.
+- `dirigent.log` hält 5000 statt 1000 Zeilen (bei rund 190 Zeilen je Stunde etwa 26 Stunden), damit eine ganze Nacht nachprüfbar bleibt.
 
 ## [4.48.89] - 2026-12-16
 
