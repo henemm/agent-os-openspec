@@ -26,6 +26,7 @@ agent-os-openspec/
 │   │   ├── agent_spawn_gate.py          # PreToolUse Agent|Task: Adversary-Limit (nach VERIFIED/2x BROKEN gesperrt), zaehlt Agent-Starts (#578)
 │   │   ├── workflow.py                  # Workflow State CLI (isolierte JSON-Files)
 │   │   ├── qa_gate.py                   # QA-Gate: Test-Output validieren oder per --run konfigurierten Testbefehl selbst ausfuehren, Verdict setzen
+│   │   ├── volllauf_sperre.py           # Utility (KEIN Hook, #1033): rechnerweite Sperre, Testvolläufe nacheinander; `status` nennt Halter und Wartende
 │   │   ├── adversary_dialog.py          # Adversary-Dialog: Spec-Checkliste, Tri-State-Verdict
 │   │   ├── evidence_gate.py             # Opt-in Evidence-Gate vor phase8_complete (Simulator-Beleg, #447)
 │   │   ├── override_token.py            # Shared Override-Token Management (TTL, Multi-WF)
@@ -526,6 +527,7 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `core/hooks/agent_spawn_gate.py` | PreToolUse Agent\|Task: Adversary-Limit (kein Prüf-Agent nach VERIFIED oder zwei BROKEN, außer PO-„override“), zählt Agent-Starts (#578) |
 | `core/hooks/workflow.py` | Workflow State CLI (isolierte JSON-Files pro Workflow) |
 | `core/hooks/qa_gate.py` | QA-Gate: Test-Output validieren oder per `--run` den konfigurierten Testbefehl (`qa_gate.test_command`) selbst ausfuehren, Verdict setzen |
+| `core/hooks/volllauf_sperre.py` | Utility, KEIN Hook (#1033): rechnerweite Sperre (`fcntl.lockf`, nur Linux, fail-open), damit Testvolläufe nacheinander laufen; Anmeldung per `pytest_anmelden` oder `qa_gate.serial_run`, CLI `status` |
 | `core/hooks/override_token.py` | Shared Override-Token Management (TTL, Multi-WF) |
 | `core/hooks/migrate_state.py` | v2 → v3 State-Migration |
 | `core/hooks/hook_utils.py` | Shared Bootstrap (Imports, Parsing, Exit-Helpers); `read_state_json` liest Workflow-State nur als eigene normale Datei (#416); `read_state_text`, `atomic_write_text`, `is_stop_locked` für die übrigen Zustandsdateien (#422) |
