@@ -600,3 +600,47 @@ def test_n_f002_unbekannter_status_macht_keine_frage(tmp_path, monkeypatch):
     _ruhe_bis_zu(w, (0, 1, 2))
     assert not _stoerungen(w.ordner)[ST_KEY].get("frage")
     assert PO_KEY not in _wartet(w)
+
+
+# --- Zweite Nacharbeit: PO nur per Auswahlfrage (Spec fix-970-frage-nur-als-auswahl) ---
+
+AUSWAHL_SATZ = "nur per AskUserQuestion"
+
+
+def _auftrag_texte(monkeypatch, anlauf=1):
+    import dirigent_stoerung as ds
+    monkeypatch.setattr(ds, "_letzte_zeilen", lambda auftrag: ["start: ok"])
+    auftrag = {"schluessel": "beispiel-auftrag", "repo": "beispiel-repo"}
+    arten = list(ds.ENTSCHEIDUNG) + ["voellig_unbekannt"]
+    return {art: ds.auftrag_text(auftrag, {"art": art, "issue": 4711}, {}, anlauf)
+            for art in arten}
+
+
+def test_auswahl_ac1_jede_art_fragt_nur_per_auswahl(monkeypatch):
+    for art, text in _auftrag_texte(monkeypatch).items():
+        assert AUSWAHL_SATZ in text, art
+        assert "nie als Freitext" in text, art
+
+
+def test_auswahl_ac2_freigabe_wort_als_auswahlfrage(monkeypatch):
+    for art, text in _auftrag_texte(monkeypatch).items():
+        assert "approved" in text and "override" in text, art
+
+
+def test_auswahl_ac3_vor_dem_anlauf_text_und_in_folgeauftraegen(monkeypatch):
+    import dirigent_stoerung as ds
+    for anlauf in (2, ds.ANLAEUFE):
+        for art, text in _auftrag_texte(monkeypatch, anlauf).items():
+            marke = f" Anlauf {anlauf} von {ds.ANLAEUFE}: der vorige Anlauf endete ohne Ergebnis"
+            assert marke in text, art
+            assert text.index(AUSWAHL_SATZ) < text.index(marke), art
+
+
+def test_auswahl_ac4_eine_zeile_mit_issue_beleg_entscheidung(monkeypatch):
+    import dirigent_stoerung as ds
+    for art, text in _auftrag_texte(monkeypatch).items():
+        assert "\n" not in text, art
+        assert "beispiel-repo#4711" in text, art
+        assert f'"art": "{art}"' in text, art
+        erwartet = ds.ENTSCHEIDUNG.get(art, "Wie soll der Dirigent mit dieser Aktion umgehen?")
+        assert " ".join(erwartet.split()) in text, art
