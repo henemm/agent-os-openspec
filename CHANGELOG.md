@@ -7,13 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.81] - 2026-12-16
+## [4.48.82] - 2026-12-16
 
 ### Fixed — Dirigent: offene Frage trotz Nachladen und recap erkannt (#970)
 
 - Eine Fragesitzung mit offener Du-Frage wird nicht mehr nach 30 Minuten geschlossen, wenn danach recap-Blöcke, Hinweise oder Plugin-Nachladen eingeblendet wurden.
 - Beantwortet gilt eine Frage erst, wenn danach eine neue Antwort, eine eingegangene Nachricht oder eine getippte Eingabe folgt; Eingabefeld und Statusleiste zählen nicht.
 - Eine erkannte Frage bleibt gemerkt, bis die Sitzung wieder arbeitet.
+
+## [4.48.81] - 2026-12-16
+
+### Fixed — `ship.py` findet die Issue-Nummer und mergt wieder (#912)
+
+- Die Issue-Nummer kommt aus `issue_number`, sonst `issue`, sonst `issue_claim.issue` des Workflow-States (bisher nur `issue`, das `workflow.py start` nicht setzt). Gilt für den Schließ-Vermerk, die Zuordnung zum Branch und den Spec-Gate-Vermerk im Direkt-Weg; aus dem Workflow-Namen wird nie geraten.
+- `Closes #N` wird per REST (`gh api -X PATCH …/pulls/<N>`) ergänzt statt per `gh pr edit`, das in gh 2.45 am abgeschafften `projectCards` scheitert.
 
 ## [4.48.80] - 2026-12-16
 
