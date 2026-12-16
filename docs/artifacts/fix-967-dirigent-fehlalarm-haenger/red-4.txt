@@ -1,0 +1,36 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: ~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [34 items]
+
+...........................F..F..F                                       [100%]
+=================================== FAILURES ===================================
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert {'iMac|p1': {...s': 996400.0}} == {'iMac|p2': {...s': 996400.0}}
+      
+      Omitting 1 identical items, use -vv to show
+      Left contains 1 more item:
+      {'iMac|p1': {'next': '/50-implement #5', 'ts': 996400.0}}
+      Use -v to get more diff
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:228: AssertionError: assert {'iMac|p1': {...s': 996400.0}} == {'iMac|p2': {...s': 996400.0}}
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: ['anstossen']
+    assert ['anstossen'] == ['melden_haenger']
+      
+      At index 0 diff: 'anstossen' != 'melden_haenger'
+      Use -v to get more diff
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:244: AssertionError: ['anstossen']
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: ['anstossen']
+    assert ['anstossen'] == ['melden_haenger']
+      
+      At index 0 diff: 'anstossen' != 'melden_haenger'
+      Use -v to get more diff
+~/Developer/agent-os-openspec/.claude/worktrees/rustling-yawning-flurry/tests/test_dirigent_fehlalarm_967.py:259: AssertionError: ['anstossen']
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_fehlalarm_967.py::test_anstoss_vermerk_faellt_bei_hintergrundlauf_weg
+FAILED tests/test_dirigent_fehlalarm_967.py::test_f007_done_zu_idle_kein_zweiter_anstoss
+FAILED tests/test_dirigent_fehlalarm_967.py::test_f007_eine_runde_unsichtbar_kein_zweiter_anstoss
+========================= 3 failed, 31 passed in 0.56s =========================

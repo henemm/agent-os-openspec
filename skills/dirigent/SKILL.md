@@ -39,8 +39,9 @@ Epic-Abnahme (#916): Alle Teile fertig → Sitzung `Epic-Abnahme #n`; `erreicht`
 Abschluss (#919): Danach Sitzung `Abschluss Epic #n` (Opus, Rechner des Dienstes): Bericht und Vorführung als `Epic-Abschluss: vorgestellt` + `Für den PO:`; der Dienst schließt das Epic und meldet den Satz. `bestätigt` → Sitzung zu; `Einwände` → Epic wieder offen. Ohne Bericht Störung `abschluss_ohne_bericht`. Nachträglich: `dirigent.py abschluss <repo>#<Epic>`.
 
 Anstoßen (#913): Idle-Sitzung ohne `wartet`, nicht `blocked`: nach 5 Min einmal `next`, nach 5 weiteren `melden_haenger`.
+Arbeitet sie oder zeigt die Fußleiste einen Hintergrundlauf: kein Anstoß, Hänger erst nach 180 Min (#967).
 
-Wartefrist (#902): `waiting "…" --bis <ISO-Zeit>` → Token `wartet_bis`. Davor nur `melden_geplant`; danach, wenn sie steht, einmal `wecken`, nach 5 Min `melden_haenger`; arbeitet sie, zählt die Schwelle ab Fristablauf.
+Wartefrist (#902): `waiting "…" --bis <ISO-Zeit>` → Token `wartet_bis`. Davor nur `melden_geplant`; danach, wenn sie steht, einmal `wecken`, nach 5 Min `melden_haenger` (mit Hintergrundlauf erst nach 180 Min); arbeitet sie, zählt die Schwelle ab Fristablauf.
 
 PO und Stillstand (#943): Abnahme- oder Epic-Fall `po` → genau eine Fragesitzung (Sonnet), die technische Ursachen selbst klärt und dem PO den Rest in Alltagssprache mit Empfehlung per AskUserQuestion vorlegt; nach Erledigung und Ruhezustand zu. Offene Aufgaben ohne arbeitende, beim PO offene oder startende Sitzung seit 15 Min → Störung `stillstand` (eine Klärungssitzung). Vom Dienst geöffnete Bereiche ohne Claude-Agent schließt der nächste Takt (Protokoll `verwaist_schliessen`). Ablage `po.json`.
 
@@ -66,7 +67,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.48.80
+⚙ /dirigent · agent-os-openspec 4.48.81
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

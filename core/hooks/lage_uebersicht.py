@@ -45,6 +45,13 @@ _WF_ISSUE_RE = re.compile(r"^\s*#(\d+)")
 _PFAD_ISSUE_RE = re.compile(r"(?:^|/)issue-(\d+)$")
 _MAC_REPO_RE = re.compile(r"^/Users/[^/]+/Developer/([^/]+)")
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
+# #967: Hintergrundlauf: Zaehler in der Fussleiste ("· 1 shell ·"), laufender Teilagent
+# (Zeile "◯ …" unter der Fussleiste) oder "✻ … · 1 shell still running" ueber der Eingabebox
+_HINTERGRUND_RE = re.compile(r"·\s*\d+\s+(?:shells?|local agents?|monitors?|background tasks?)\b")
+_NOCH_LAUFEND_RE = re.compile(r"^✻.*·\s*\d+\s+[^·]*\bstill running\b")
+_TRENNER_RE = re.compile(r"^─{10,}$")
+FUSSLEISTE_ZEILEN = 6  # ohne erkennbare Eingabebox
+UEBER_BOX_ZEILEN = 3
 
 _gh_cache: dict = {}  # {issue: (zeit, {"title": str|None, "claim": {...}})}
 
@@ -210,6 +217,35 @@ def parse_agents(text: str, machine: str, labels: "dict | None" = None) -> list:
                     "workspace_id": a.get("workspace_id"),
                     "issue_ersatz": _ersatz_nummer(a, labels.get(a.get("workspace_id")))})
     return out
+
+
+def hintergrund_aus_text(text) -> bool:
+    """#967: laeuft ein Hintergrundlauf? Rein. Ausgewertet wird der ganze Block nach der
+    Eingabebox (Fussleiste, Teilagenten-Liste) und die Zeilen direkt ueber der Box."""
+    zeilen = [z.strip() for z in str(text or "").splitlines() if z.strip()]
+    trenner = [i for i, z in enumerate(zeilen) if _TRENNER_RE.match(z)]
+    if len(trenner) >= 2:
+        unten = zeilen[trenner[-1] + 1:]
+        oben = zeilen[max(0, trenner[-2] - UEBER_BOX_ZEILEN):trenner[-2]]
+    else:
+        unten, oben = zeilen[-FUSSLEISTE_ZEILEN:], []
+    return (any(_HINTERGRUND_RE.search(z) or z.startswith("◯") for z in unten)
+            or any(_NOCH_LAUFEND_RE.search(z) for z in oben))
+
+
+def hintergrund_laeuft(pane, machine) -> bool:
+    """#967: sichtbaren Bildschirm per `herdr pane read` lesen; jeder Fehler -> False."""
+    binary = _binary()
+    if binary is None or not pane:
+        return False
+    ort = ["--machine", machine] if machine and machine != LOCAL_MACHINE else []
+    try:
+        res = subprocess.run([binary] + ort + ["pane", "read", "--source", "visible", str(pane)],
+                             stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                             timeout=HERDR_TIMEOUT_S, close_fds=True)
+    except Exception:
+        return False
+    return res.returncode == 0 and hintergrund_aus_text(res.stdout)
 
 
 def _herdr_agents(binary: str, machine: "str | None") -> list:
