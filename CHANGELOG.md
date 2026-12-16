@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.49.4] - 2026-12-16
+
+### Fixed — Gelöste Wiederholungs-Störung gilt als behoben (#1028)
+- `core/hooks/dirigent_wiederholung.py`: `gesperrt` am Eintrag in `wiederholungen.json` trägt jetzt den Zeitpunkt des letzten gesperrten Startversuchs statt `true`. Die Störung `wiederholung` aus gesperrten Versuchen gilt nur, solange dieser weniger als 10 Minuten (fünf Takte) alt ist; danach gilt sie als behoben, und die offene Fragesitzung wird wie bei jeder behobenen Störung geschlossen. Bisher blieb sie bis zum Verfall der Startsperre (60 Minuten nach dem letzten echten Start) bestehen.
+- Ohne Startversuch im aktuellen Lauf ist die noch nicht verfallene Störung als `ruhend` markiert; `dirigent_stoerung.behandeln` startet dafür keine neue Fragesitzung und zählt keinen Anlauf. Wird der Start weiter in jedem Lauf gesperrt, bleiben Störung und Folgeanläufe wie bisher.
+- Die Startsperre selbst (#938, #960) und die Störungen aus der reinen Anzahl sind unverändert. Ein Altwert `gesperrt: true` läuft ohne Fehler und zählt erst ab dem nächsten gesperrten Versuch wieder als Störung.
+- Tests: `tests/test_dirigent_wiederholung_behoben_1028.py`.
+
 ## [4.49.3] - 2026-12-16
 
 ### Fixed — Dirigent: nicht angenommener Start gilt als gescheitert (#981)
