@@ -510,6 +510,10 @@ qa_gate:
   test_command: ""
   run_timeout: 540
   require_run: false
+  # #1033: true = `--run` wartet auf die rechnerweite Volllauf-Sperre
+  # (core/hooks/volllauf_sperre.py), damit Vollaeufe auf demselben Rechner
+  # nacheinander laufen. Die Wartezeit zaehlt nicht gegen run_timeout.
+  serial_run: false
 
 # Aufwandsbremse je Stufe (Issue #250, Teil B)
 # Ueberschreitet ein Workflow Fix-Loops oder Phasen-Wiedereintritte seiner Stufe,

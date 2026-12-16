@@ -738,13 +738,57 @@ def _run_mode(cmd: str, timeout: int, wf_name: str) -> "tuple[str, str]":
     for i in range(1, len(rel.parts) + 1):  # F001: kein Symlink unterhalb der Wurzel
         if root.joinpath(*rel.parts[:i]).is_symlink():
             _usage_error(f"Symlink im Artefaktpfad {root.joinpath(*rel.parts[:i])} — Abbruch.")
+    sperre = _serial_belegen(root)
     print(f"Running qa_gate.test_command (timeout {timeout} s), output: {out_path}")
-    code, timed_out = run_and_capture(cmd, out_path, timeout)
+    try:
+        code, timed_out = run_and_capture(cmd, out_path, timeout)
+    finally:
+        if sperre is not None:
+            sperre.freigeben()
     _write_stamp({"source": "run", "exit_code": code, "output_sha256": _sha256_file(out_path),
                   "output_path": str(out_path),
                   "command_sha256": hashlib.sha256(cmd.encode()).hexdigest(),
                   "code_sha256": _code_sha256()})
     return _judge_run(code, timed_out, timeout, out_path)
+
+
+def _waiting(root: Path, *args: str) -> None:
+    """`workflow.py waiting ...` fuer die Anzeige des Wartegrunds, fail-open (#1033)."""
+    try:
+        subprocess.run([sys.executable, str(Path(__file__).parent / "workflow.py"),
+                        "waiting", *args], cwd=str(root), capture_output=True, timeout=30)
+    except Exception:
+        pass
+
+
+def _serial_belegen(root: Path):
+    """`qa_gate.serial_run: true`: rechnerweite Volllauf-Sperre belegen (#1033).
+
+    Die Wartezeit zaehlt nicht gegen `run_timeout`; der Wartegrund steht
+    waehrenddessen als `waiting_on` im Workflow. None ohne `serial_run`.
+    """
+    from config_loader import load_config
+    section = load_config().get("qa_gate") or {}
+    if not isinstance(section, dict) or section.get("serial_run") is not True:
+        return None
+    import volllauf_sperre
+    gewartet = []
+
+    def melden(text: str) -> None:
+        print(text, flush=True)
+        gewartet.append(text)
+        _waiting(root, text)
+
+    def beenden(signum, _frame):  # SIGTERM beim Warten: finally laeuft noch
+        raise SystemExit(128 + signum)
+
+    alt = signal.signal(signal.SIGTERM, beenden)
+    try:
+        return volllauf_sperre.belegen(root.name, melden)
+    finally:
+        signal.signal(signal.SIGTERM, alt)
+        if gewartet:
+            _waiting(root, "--clear")
 
 
 def _code_sha256() -> "str | None":

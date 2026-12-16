@@ -18,6 +18,27 @@ conftest.py an dieser Stelle aendert daran nichts.
 collect_ignore = ["fixtures"]
 
 
+# --- Volllauf-Sperre (Issue #1033) -------------------------------------------
+# Ein Lauf ueber Testordner (Volllauf) nimmt die rechnerweite Sperre; ein zweiter
+# Volllauf auf demselben Rechner wartet sichtbar. Einzelne Dateien, -k und
+# --collect-only warten nie.
+import importlib.util as _ilu  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+
+# Per Dateipfad geladen: sys.path der Tests bleibt unveraendert. Fehlt das Modul
+# (Tests kopieren diese Datei in fremde Ordner, #1000), entfaellt die Anmeldung.
+_SPERRE = _Path(__file__).resolve().parent.parent / "core" / "hooks" / "volllauf_sperre.py"
+
+
+def pytest_configure(config):
+    if not _SPERRE.is_file():
+        return
+    spec = _ilu.spec_from_file_location("_volllauf_sperre_conftest", _SPERRE)
+    modul = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(modul)
+    modul.pytest_anmelden(config, "agent-os-openspec")
+
+
 # --- Herdr-Isolation (Issue #466, AC-15) ------------------------------------
 # Laeuft ein Entwickler in einem Herdr-Pane, sind HERDR_* im Environment gesetzt
 # und wuerden an jeden Subprozess der Tests vererbt. Die Herdr-Bridge

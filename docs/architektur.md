@@ -26,6 +26,7 @@ agent-os-openspec/
 │   │   ├── agent_spawn_gate.py          # PreToolUse Agent|Task: Adversary-Limit (nach VERIFIED/2x BROKEN gesperrt), zaehlt Agent-Starts (#578)
 │   │   ├── workflow.py                  # Workflow State CLI (isolierte JSON-Files)
 │   │   ├── qa_gate.py                   # QA-Gate: Test-Output validieren oder per --run konfigurierten Testbefehl selbst ausfuehren, Verdict setzen
+│   │   ├── volllauf_sperre.py           # Utility (KEIN Hook, #1033): rechnerweite Sperre, Testvolläufe nacheinander; `status` nennt Halter und Wartende
 │   │   ├── adversary_dialog.py          # Adversary-Dialog: Spec-Checkliste, Tri-State-Verdict
 │   │   ├── evidence_gate.py             # Opt-in Evidence-Gate vor phase8_complete (Simulator-Beleg, #447)
 │   │   ├── override_token.py            # Shared Override-Token Management (TTL, Multi-WF)
@@ -241,7 +242,7 @@ phase6_implement → User-Freigabe ("go") → phase6b_adversary → Dialog → V
 - `post_bash.py` erkennt Test-Framework-Output und vermerkt ihn nur als Hinweis `last_test_run` — es setzt kein Verdict (#253)
 - `bash_gate.py` (bei `git commit`) und die Uebergaenge nach Phase 7 (`workflow.py phase phase7_validate`) und Phase 8 akzeptieren VERIFIED (bzw. AMBIGUOUS+Override) nur mit gueltigem, gestempeltem Dialog-Artefakt (`adversary_dialog.check_dialog_evidence`)
 - Abdeckungsprüfung (#259): der Hash-Block muss jede Code-Datei der Änderungsmenge binden — beim Commit der entstehende Commit (teilweise gestagt blockt), beim Wechsel nach Phase 7 und in Phase 8 alles seit `base_commit` bzw. `merge-base(origin/main, HEAD)`; `adversary_dialog.py required-files` listet sie, Kill-Switch `adversary_coverage_gate.enabled`
-- `qa_gate.py` validiert Test-Output + optional Adversary-Dialog-Checklist (`--checklist`); `--run` führt `qa_gate.test_command` selbst aus und schreibt den Stempel `qa_run_stamp`. Schalter `qa_gate.require_run` (Standard `false`, #404): an = Commit und Phase 8 nur mit grünem, zu Code und Testbefehl passendem Stempel (`workflow.qa_run_stamp_problem`), Datei-Modus abgeschaltet
+- `qa_gate.py` validiert Test-Output + optional Adversary-Dialog-Checklist (`--checklist`); `--run` führt `qa_gate.test_command` selbst aus und schreibt den Stempel `qa_run_stamp`. Schalter `qa_gate.require_run` (Standard `false`, #404): an = Commit und Phase 8 nur mit grünem, zu Code und Testbefehl passendem Stempel (`workflow.qa_run_stamp_problem`), Datei-Modus abgeschaltet. Schalter `qa_gate.serial_run` (Standard `false`, #1033): an = `--run` belegt vor dem Testlauf die rechnerweite Volllauf-Sperre (`volllauf_sperre.py`, `fcntl.lockf`), der Wartegrund steht als `waiting_on` im Workflow, die Zeitgrenze beginnt erst mit dem Testlauf
 - `post_bash.py` läuft auch unter `PostToolUseFailure` (Bash): ein roter Testlauf setzt `last_test_run` auf `failed` (#403)
 
 ### Fresh Eyes Inspector
@@ -526,6 +527,7 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `core/hooks/agent_spawn_gate.py` | PreToolUse Agent\|Task: Adversary-Limit (kein Prüf-Agent nach VERIFIED oder zwei BROKEN, außer PO-„override“), zählt Agent-Starts (#578) |
 | `core/hooks/workflow.py` | Workflow State CLI (isolierte JSON-Files pro Workflow) |
 | `core/hooks/qa_gate.py` | QA-Gate: Test-Output validieren oder per `--run` den konfigurierten Testbefehl (`qa_gate.test_command`) selbst ausfuehren, Verdict setzen |
+| `core/hooks/volllauf_sperre.py` | Utility, KEIN Hook (#1033): rechnerweite Sperre (`fcntl.lockf`, nur Linux, fail-open), damit Testvolläufe nacheinander laufen; Anmeldung per `pytest_anmelden` oder `qa_gate.serial_run`, CLI `status` |
 | `core/hooks/override_token.py` | Shared Override-Token Management (TTL, Multi-WF) |
 | `core/hooks/migrate_state.py` | v2 → v3 State-Migration |
 | `core/hooks/hook_utils.py` | Shared Bootstrap (Imports, Parsing, Exit-Helpers); `read_state_json` liest Workflow-State nur als eigene normale Datei (#416); `read_state_text`, `atomic_write_text`, `is_stop_locked` für die übrigen Zustandsdateien (#422) |

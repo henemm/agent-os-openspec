@@ -128,6 +128,13 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
   `python -m pytest tests/ -n 4 -q --no-header -rfE --tb=short` mit diesem venv (lange Läufe in eine
   Datei, in den Kontext nur `tail -n 30`). `-n 4` statt `-n auto`: auf geteilten Rechnern belegt `auto`
   alle Kerne, und Tests mit knappen Zeitgrenzen werden unter dieser Last rot (#605).
+- Volläufe laufen je Rechner nacheinander (#1033): ein `pytest`-Lauf über Testordner nimmt die
+  Sperre aus `core/hooks/volllauf_sperre.py` (Ablage `~/.openspec/volllauf/`); ein zweiter Volllauf
+  wartet sichtbar (Meldung sofort und alle 5 Minuten) und startet von selbst. Einzelne Dateien, `-k`
+  und `--collect-only` warten nie. Wer wartet: `python3 core/hooks/volllauf_sperre.py status`.
+  Einen wartenden Lauf nicht in eine eigene kurze Zeitgrenze (`timeout 570`) packen. Andere Projekte
+  melden sich mit `volllauf_sperre.pytest_anmelden(config, "<projekt>")` in `pytest_configure` an
+  oder mit `qa_gate.serial_run: true` für `qa_gate.py --run` (Wartezeit zählt nicht gegen `run_timeout`).
 - Neue Tests ohne Wanduhr-Grenzen (#816): Nebenläufigkeit über einen Freigabe-Schalter (Stub wartet
   auf eine Datei/ein Event) statt „fertig in unter X s“, Laufzeitbudgets über CPU-Zeit
   (`resource.getrusage(RUSAGE_CHILDREN)`) statt `time.time()`; Zeitlimits von Fakes großzügig.
