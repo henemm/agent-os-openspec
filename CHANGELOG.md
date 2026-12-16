@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.90] - 2026-12-16
+
+### Changed — Dirigent: Hänger-Meldung mit Nachweis, Protokoll länger (#967)
+
+- `melden_haenger` trägt zusätzlich `agent_status` (herdr-Status der Sitzung, wie gelesen) und `hintergrund` (Hintergrundlauf erkannt ja/nein), an allen drei Stellen: Obergrenze bzw. doppelte Schwelle, Anstoß ohne Wirkung, Wecken nach Fristablauf ohne Wirkung. Der Hintergrundlauf wird wie bisher nur bei ruhenden Sitzungen geprüft. Wann und mit welchen `minuten`/`befehl` gemeldet wird, bleibt gleich; Zähl- und Störungsschlüssel hängen nicht an den neuen Feldern.
+- `dirigent.log` hält 5000 statt 1000 Zeilen (bei rund 190 Zeilen je Stunde etwa 26 Stunden), damit eine ganze Nacht nachprüfbar bleibt.
+
 ## [4.48.89] - 2026-12-16
 
 ### Fixed — Fragesitzungen fragen den PO nur als Auswahlfrage (#970)
