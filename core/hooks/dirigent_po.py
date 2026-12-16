@@ -44,8 +44,9 @@ def _fehler(schluessel: str, art: str, exc: Exception, jetzt: float) -> None:
 
 def _steht(soll: list, ist: dict, aktionen: list) -> bool:
     import dirigent
-    if all(dirigent._erledigt(s) for s in soll):
-        return False
+    if all(dirigent._erledigt(s) or "status:deferred" in (s.get("labels") or [])
+           for s in soll):
+        return False  # #1044: Zurueckgestelltes startet nicht, ist also kein Stillstand
     if any(s.get("abnahme") in ("po", "laeuft") for s in soll):
         return False  # PO entscheidet bzw. Abnahmesitzung arbeitet
     if any(a.get("art") in ("starten", "anstossen", "melden_wartet", "wecken", "melden_geplant",
