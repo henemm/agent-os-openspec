@@ -110,22 +110,24 @@ Checklist: 5/5 points proven
 Seit dem Verdict hat sich an den gebundenen Dateien nur die Versionszeile in `.claude/commands/70-deploy.md` geändert
 (4.48.88 -> 4.48.90, Versions-Bump der Auslieferung; per Blob-Vergleich belegt). Gesamtlauf am Stand 18190607:
 6074 passed, 7 skipped, 0 failed. Danach neu gestempelt.
+Zweiter Nachtrag: `main` hat #967 (4.48.90) ausgeliefert. Konfliktfrei zusammengeführt (Konflikt nur im CHANGELOG),
+Version auf 4.48.91. Gesamtlauf am zusammengeführten Stand: 6084 passed, 7 skipped, 0 failed.
 
 ## Geprüfte Dateien
 
-- sha256:b5f5ed746514c04db52b8177848259d80418420e713fca6f92d8cfe98521d60f  .claude/commands/70-deploy.md
+- sha256:86c6f2e4dd59133754aba9185cfaeb48ed9b8508f894d86daf73460f59509ba0  .claude/commands/70-deploy.md
 - sha256:483d5711ef1f5976fa926322c4368ccf60ba8024413c167ee207c0c7c024feb7  core/commands/dirigent.md
-- sha256:1909dd30aa1ef98d560380477a73d2dc0cb8d3cffe035c9a0aee92151c6e3b5b  core/hooks/dirigent.py
+- sha256:6b24ea63bf10549be850a59858870ce482ef47185170b1c85d38e49af7bf55e9  core/hooks/dirigent.py
 - sha256:0f9cbafb555670293f54dd0c5f368f1b445e9a0a25f6dd629578f4f2d7e44053  core/hooks/lage_uebersicht.py
 
 ## Prüfbasis
 
 - base: 2d7868369d2fb63bef0a465e41821f6f93684c4a
-- blob:4f79352b1065e3538debb79d0fecb553dd947949  .claude/commands/70-deploy.md
+- blob:f1afb2c1caa5f1b287a8f22e26c19e9a7edf6ede  .claude/commands/70-deploy.md
 - blob:86ca94d2f01fd216a43ccc82eb0e685ecf10189e  core/commands/dirigent.md
-- blob:0c317b1f336ac27e085ff5c5a9de98083152ef14  core/hooks/dirigent.py
+- blob:cc2a1127a8c3de814678d2f5578363830874f72b  core/hooks/dirigent.py
 - blob:81723702f39958f7a8ceb82534194683f49cac9d  core/hooks/lage_uebersicht.py
-- fp:cb819550af423eaf2498d57ba0938c43d958cdf6695d2f4e04250938001f328e  .claude/commands/70-deploy.md
+- fp:ec59db49c2d976751f908e8fe10bf5b05689e269d0cd2928914fd5ba4f7b4efd  .claude/commands/70-deploy.md
 - fp:11cb76ca6f95af25fbc30853d6e8d692a89fa55d236593c6b20903b133291cb0  core/commands/dirigent.md
-- fp:6512eba4c1c651a1e50c52c9040bc3db400edbecf72359e433d1c18eb381dc4e  core/hooks/dirigent.py
+- fp:f7ff2381bbec1045dbea92cb8879509cc752978b8bbf4dcda1414da854a91ff6  core/hooks/dirigent.py
 - fp:02197e96bf2eaf7c96c8f853e91051edc0d09cba30358eea506804539252dcba  core/hooks/lage_uebersicht.py

@@ -128,6 +128,11 @@ def anstoss_key(s: dict) -> str:
     return f"{s.get('rechner')}|{s.get('pane')}"
 
 
+def _nachweis(s: dict) -> dict:
+    """#967: Zusatzfelder fuer `melden_haenger` (Status wie gelesen, Hintergrundlauf ja/nein)."""
+    return {"agent_status": s.get("agent_status"), "hintergrund": bool(s.get("hintergrund"))}
+
+
 def _anstoss_aktion(s: dict, basis: dict, angestossen: dict, jetzt: float) -> "dict | None":
     """#913: `anstossen` (einmal je `next`) bzw. `melden_haenger`, wenn es nicht half.
     #967: nicht, solange ein Hintergrundlauf laeuft."""
@@ -138,7 +143,7 @@ def _anstoss_aktion(s: dict, basis: dict, angestossen: dict, jetzt: float) -> "d
         seit_anstoss = jetzt - float(eintrag.get("ts") or 0)
         if seit_anstoss >= ANSTOSS_S:
             return dict(basis, art="melden_haenger", minuten=int(seit_anstoss // 60),
-                        befehl=s.get("next"))
+                        befehl=s.get("next"), **_nachweis(s))
         return None
     if s.get("steht_seit") is not None and jetzt - float(s["steht_seit"]) >= ANSTOSS_S:
         return dict(basis, art="anstossen", befehl=s.get("next"))
@@ -164,7 +169,8 @@ def _frist_aktion(s: dict, basis: dict, geweckt: dict, jetzt: float,
     if isinstance(eintrag, dict) and eintrag.get("bis") == s.get("wartet_bis"):
         seit_wecken = jetzt - float(eintrag.get("ts") or 0)
         if seit_wecken >= (OBERGRENZE_S if s.get("hintergrund") else ANSTOSS_S):  # #967
-            return dict(basis, art="melden_haenger", minuten=int(seit_wecken // 60))
+            return dict(basis, art="melden_haenger", minuten=int(seit_wecken // 60),
+                        **_nachweis(s))
         return None
     return dict(basis, art="wecken", bis=s.get("wartet_bis"))
 
@@ -194,7 +200,7 @@ def _sitzung_aktion(s: dict, geschlossen: set, jetzt: float,
     dauer = jetzt - max(float(jetzt if s.get("seit") is None else s["seit"]), frist or 0)
     beschaeftigt = s.get("agent_status") == "working" or s.get("hintergrund")  # #967
     if dauer > (OBERGRENZE_S if beschaeftigt else 2 * schwelle):
-        return dict(basis, art="melden_haenger", minuten=int(dauer // 60))
+        return dict(basis, art="melden_haenger", minuten=int(dauer // 60), **_nachweis(s))
     if dauer > schwelle:
         return dict(basis, art="melden_steht", minuten=int(dauer // 60))
     return None
