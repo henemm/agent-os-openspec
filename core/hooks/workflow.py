@@ -3605,9 +3605,15 @@ def post_merge_problem(data: dict) -> "str | None":
 
 
 def cmd_nachweis(args: list[str]) -> None:
-    """`nachweis AC-<n> '<beleg>'`: Beleg fuer ein nachgelagertes AC speichern (#444)."""
+    """`nachweis AC-<n> '<beleg>'`: Beleg fuer ein nachgelagertes AC speichern (#444).
+    `nachweis <N>|#<N> [--uebernehmen] [--nur-nachweis] [--fertig]`: Intake-Weg (#994)."""
+    if args and not args[0].strip().upper().startswith("AC-"):
+        import nachweis
+        sys.exit(nachweis.main(args))
     if len(args) < 2:
-        print("Usage: workflow.py nachweis AC-<n> '<beleg>'", file=sys.stderr)
+        print("Usage: workflow.py nachweis AC-<n> '<beleg>'\n"
+              "       workflow.py nachweis <N> [--uebernehmen] [--nur-nachweis] [--fertig]",
+              file=sys.stderr)
         sys.exit(1)
     ac, beleg = args[0].strip(), " ".join(args[1:]).strip()
     if len(beleg) < NACHWEIS_MIN_LEN:
@@ -3842,8 +3848,16 @@ def _claim_on_start(data: dict, take_over: bool) -> None:
         print("Hinweis: kein Issue im Workflow-Namen, daher keine Registrierung am Issue.")
         return
     mod, cfg, issue = ctx
+    pfad, existing = None, {}
+    try:  # #994: eigenen Nachweis-Eintrag dieser Sitzung weiterverwenden
+        import nachweis
+        pfad, existing = nachweis.eigener_stand(int(issue), mod, cfg)
+    except Exception:
+        pass
     res = mod.register(issue, data["name"], data.get("current_phase", ""),
-                       take_over=take_over, cfg=cfg)
+                       take_over=take_over, existing=existing, cfg=cfg)
+    if existing and pfad is not None:
+        pfad.unlink(missing_ok=True)
     if res["result"] == "conflict":
         print(mod.conflict_text(issue, res["winner"], data["name"]), file=sys.stderr)
         sys.exit(1)
