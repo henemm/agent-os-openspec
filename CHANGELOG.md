@@ -7,11 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.49.1] - 2026-12-16
+## [4.49.2] - 2026-12-16
 
 ### Fixed — Abnahme findet das jüngste Release unabhängig von der Versionsnummer (#1026)
 - `core/hooks/dirigent_abnahme.py` (`letztes_release`): Die Abfrage läuft jetzt per `gh api graphql` über `releases(first: 100, orderBy: {field: CREATED_AT, direction: DESC})` statt über die unsortierte REST-Liste `releases?per_page=10`. Ergebnis ist das jüngste `publishedAt` der Nicht-Entwürfe; ohne veröffentlichtes Release `None`. GraphQL-Fehler werden als Ausnahme gemeldet, die Vorprüfung protokolliert sie und zählt keinen Versuch. Damit meldet die Abnahme nicht mehr „kein Release nach dem Merge“, wenn das neue Release in der REST-Liste nicht unter den ersten zehn steht (#1021).
 - Tests: `tests/test_dirigent_abnahme_release_1026.py`.
+
+## [4.49.1] - 2026-12-16
+
+### Fixed — Wartende Abnahmesitzung ist nicht ergebnislos (#979)
+
+- Eine Abnahme- oder Epic-Abnahmesitzung, die ruht, während ein Hintergrundlauf aktiv ist, gilt bis zur Obergrenze von 180 Min (ab erster Erkennung in der Ruhephase) nicht als ergebnislos. Die 30-Minuten-Frist beginnt erst, wenn der Dienst die Sitzung erstmals ohne Lauf sieht; die Dauer des Laufs zählt bis zur letzten Sichtung (eine Dienstpause verkürzt die Frist nicht). Kurze Lücken und „blockiert“ verlängern die Obergrenze nicht, erst echtes Arbeiten setzt sie zurück. Startet eine neue Runde, beginnt sie ohne die Störung der vorigen. Erkennung wie bei #967 (`lage_uebersicht.hintergrund_laeuft`).
+- Eine gemeldete Störung pausiert, solange die Sitzung arbeitet, blockiert ist oder auf einen Hintergrundlauf wartet: keine neue Fragesitzung, der Anlauf-Zähler bleibt. Ruht sie danach wieder 30 Min ohne Ergebnis, folgt der nächste Anlauf (höchstens drei, dann Frage an den PO).
+- Ruhende Sitzung ohne Hintergrundlauf und verschwundene Sitzung: unverändert.
 
 ## [4.49.0] - 2026-12-16
 

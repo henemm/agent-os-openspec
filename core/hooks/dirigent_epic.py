@@ -221,7 +221,8 @@ def _starten(key, info, e, daten, erreichbar, jetzt) -> bool:
     e.update(status="laeuft", gestartet=jetzt, rechner=rechner, pane=pane.get("pane"),
              workspace=pane.get("workspace"),
              teile=teile_von(info))
-    for feld in ("idle_seit", "ohne_ergebnis", "ohne_luecken", "bis", "ergebnis_um"):
+    for feld in ("idle_seit", "ohne_ergebnis", "ohne_luecken", "bis",
+                 "ergebnis_um") + _da().HG_FELDER:
         e.pop(feld, None)
     daten[key] = e
     return True
@@ -292,11 +293,8 @@ def _ohne_ergebnis(key, e, jetzt, wartend) -> None:
     _ok, status = _pane(key, e, False, jetzt)
     if status == "blocked":
         wartend.append({"issue": key, "rechner": e.get("rechner")})
-    ohne = status == "weg" or (
-        status in STEHEND and jetzt - float(e.get("idle_seit") or jetzt) >= IDLE_S)
-    if ohne and not e.get("ohne_ergebnis"):
-        e["ohne_ergebnis"] = True
-        _log({"art": OHNE_ERGEBNIS, "issue": key, "grund": status}, "ok", jetzt)
+    da = _da()  # #979: dieselbe Pruefung und dasselbe Pausieren wie die Abnahme
+    da.melden(e, da.ohne_ergebnis(e, status, jetzt), OHNE_ERGEBNIS, key, status, jetzt, _log)
 
 
 def _laeuft(key, info, e, fertig, jetzt, wartend) -> "bool | None":
@@ -385,23 +383,21 @@ def _schritt(key, info, e, daten, abnahmen, erreichbar, jetzt, wartend) -> bool:
 def _stoerungen(daten: dict, epics: dict, jetzt: float) -> bool:
     """Stoerungen je Repo an `dirigent_stoerung` (Fragesitzung #897, Pseudo-Auftrag
     `epic-abnahme:<repo>`)."""
-    import dirigent_stoerung
     je_repo: dict = {info["repo"]: [] for info in epics.values()}
+    roh: dict = {}  # #979: laufend, gerade nicht ergebnislos -> Stoerung pausiert
     for key, e in daten.items():
         repo, _, n = key.rpartition("#")
         if not n.isdigit():
             continue
-        if e.get("status") == "laeuft" and e.get("ohne_ergebnis"):
-            je_repo.setdefault(repo, []).append({"art": OHNE_ERGEBNIS, "issue": int(n)})
+        if e.get("status") == "laeuft":
+            aktion = {"art": OHNE_ERGEBNIS, "issue": int(n)}
+            if e.get("ohne_ergebnis"):
+                je_repo.setdefault(repo, []).append(aktion)
+            else:
+                roh.setdefault(repo, []).append((aktion, e.get("gestartet")))
         elif e.get("status") == "nicht_erreicht" and e.get("ohne_luecken"):
             je_repo.setdefault(repo, []).append({"art": OHNE_LUECKEN, "issue": int(n)})
-    ok = True
-    for repo, aktionen in sorted(je_repo.items()):
-        auftrag = {"schluessel": f"epic-abnahme:{repo}", "repo": repo}
-        repos = {a["issue"]: repo for a in aktionen}
-        ok = dirigent_stoerung.aufraeumen(auftrag, aktionen, jetzt, repos) and ok
-        ok = dirigent_stoerung.behandeln(auftrag, aktionen, jetzt, repos) and ok
-    return ok
+    return _da().stoerungen_melden("epic-abnahme", je_repo, roh, jetzt)
 
 
 def lauf(epics: dict, erreichbar: dict, jetzt: float) -> "tuple[bool, list]":

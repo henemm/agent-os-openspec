@@ -31,6 +31,7 @@ IDLE_S = 30 * 60
 SCHREIBRECHT = ("OWNER", "MEMBER", "COLLABORATOR")
 STEHEND = ("idle", "done")
 STOERUNG = "abnahme_ohne_ergebnis"
+HG_FELDER = ("hg_seit", "hg_zuletzt", "hg_ende")  # #979: Hintergrundlauf der Ruhephase
 _KEY_RE = re.compile(r"^([A-Za-z0-9_.-]+)#(\d+)$")
 _SPEC_RE = re.compile(r"^docs/specs/.+\.md$")
 _KASTEN_OFFEN_RE = re.compile(r"^\s*[-*]\s+\[ \]")
@@ -368,7 +369,7 @@ def _starten(key, repo, n, e, daten, erreichbar, kein_pr, jetzt, hinweis="") -> 
         return False
     e.update(status="laeuft", gestartet=jetzt, rechner=rechner, pane=info.get("pane"),
              workspace=info.get("workspace"))
-    for feld in ("idle_seit", "ohne_ergebnis"):
+    for feld in ("idle_seit", "ohne_ergebnis") + HG_FELDER:
         e.pop(feld, None)
     return True
 
@@ -461,6 +462,57 @@ def _wartend(key, e, status) -> list:
     return []
 
 
+def _hintergrund(e) -> bool:
+    try:
+        import lage_uebersicht
+        return bool(lage_uebersicht.hintergrund_laeuft(e.get("pane"), _machine(e.get("rechner"))))
+    except Exception:
+        return False
+
+
+def ohne_ergebnis(e: dict, status, jetzt: float) -> bool:
+    """#979: gemeinsame Pruefung fuer Abnahme und Epic-Abnahme (Status aus `_pane`). Weg:
+    ergebnislos. Ruht mit Hintergrundlauf: erst ueber `dirigent.OBERGRENZE_S` ab erster
+    Erkennung (`hg_seit`, Luecken verlaengern nicht); endet er darunter (Dauer bis zur
+    letzten Sichtung `hg_zuletzt`), 30 min Ruhe ab erster Beobachtung ohne Lauf (`hg_ende`).
+    Nur Arbeiten setzt das zurueck; blockiert pausiert; unbekannter Status: wie zuvor."""
+    import dirigent
+    if status == "weg":
+        return True
+    if status == "working":
+        for feld in HG_FELDER:
+            e.pop(feld, None)
+        return False
+    if status == "blocked":
+        return False
+    if status not in STEHEND:
+        return bool(e.get("ohne_ergebnis"))
+    ruhe_ab = float(e.get("idle_seit") or jetzt)
+    if _hintergrund(e):
+        e.setdefault("hg_seit", jetzt)
+        e["hg_zuletzt"] = jetzt
+        e.pop("hg_ende", None)
+        if jetzt - float(e["hg_seit"]) < dirigent.OBERGRENZE_S:
+            return False
+    elif "hg_seit" in e:
+        e.setdefault("hg_ende", jetzt)
+        dauer = float(e.get("hg_zuletzt") or e["hg_seit"]) - float(e["hg_seit"])
+        if dauer < dirigent.OBERGRENZE_S:
+            ruhe_ab = max(ruhe_ab, float(e["hg_ende"]))
+    return jetzt - ruhe_ab >= IDLE_S
+
+
+def melden(e: dict, ohne: bool, art: str, key: str, status, jetzt: float, log) -> None:
+    """#979: `ohne_ergebnis` je Lauf neu setzen (False pausiert die Stoerung); Protokoll
+    nur beim Wechsel auf ergebnislos."""
+    if ohne and not e.get("ohne_ergebnis"):
+        log({"art": art, "issue": key, "grund": status}, "ok", jetzt)
+    if ohne:
+        e["ohne_ergebnis"] = True
+    else:
+        e.pop("ohne_ergebnis", None)
+
+
 def _geschlossen(key, repo, n, e, daten, erreichbar, jetzt) -> bool:
     try:
         prs = verknuepfte_prs(repo, n)
@@ -496,11 +548,8 @@ def _schritt(key, e, daten, erreichbar, jetzt, wartend) -> bool:
         if erg is None:
             ok, pane_status = _pane(key, e, False, jetzt)
             wartend += _wartend(key, e, pane_status)
-            ohne = pane_status == "weg" or (
-                pane_status in STEHEND and jetzt - float(e.get("idle_seit") or jetzt) >= IDLE_S)
-            if ohne and not e.get("ohne_ergebnis"):
-                e["ohne_ergebnis"] = True
-                _log({"art": STOERUNG, "issue": key, "grund": pane_status}, "ok", jetzt)
+            melden(e, ohne_ergebnis(e, pane_status, jetzt), STOERUNG, key, pane_status, jetzt,
+                   _log)
             return ok
         wert, text = erg
         _log({"art": "abnahme_ergebnis", "issue": key, "ergebnis": wert}, "ok", jetzt)
@@ -521,8 +570,8 @@ def _schritt(key, e, daten, erreichbar, jetzt, wartend) -> bool:
 def _stoerungen(daten: dict, schluessel: set, jetzt: float) -> bool:
     """Stoerung `abnahme_ohne_ergebnis` je Repo an `dirigent_stoerung` (Fragesitzung #897,
     Pseudo-Auftrag `abnahme:<repo>`)."""
-    import dirigent_stoerung
     je_repo: dict = {}
+    roh: dict = {}
     for key, e in daten.items():
         try:
             repo, n = _teile(key)
@@ -530,14 +579,44 @@ def _stoerungen(daten: dict, schluessel: set, jetzt: float) -> bool:
             continue
         if key in schluessel:
             je_repo.setdefault(repo, [])
-        if e.get("status") == "laeuft" and e.get("ohne_ergebnis"):
-            je_repo.setdefault(repo, []).append({"art": STOERUNG, "issue": n})
+        if e.get("status") == "laeuft":
+            aktion = {"art": STOERUNG, "issue": n}
+            if e.get("ohne_ergebnis"):
+                je_repo.setdefault(repo, []).append(aktion)
+            else:
+                roh.setdefault(repo, []).append((aktion, e.get("gestartet")))
+    return stoerungen_melden("abnahme", je_repo, roh, jetzt)
+
+
+def _aus_dieser_runde(ds, auftrag: dict, roh: list) -> list:
+    """#979 (F001): pausiert wird nur eine Stoerung dieser Runde; ein Eintrag von vor dem
+    Start (`seit` < `gestartet`) wird nicht gehalten, die neue Runde beginnt frisch."""
+    ablage, out = ds._ablage(), []
+    for aktion, gestartet in roh:
+        eintrag = ablage.get(ds.stoerung_schluessel(auftrag, aktion))
+        try:
+            seit = float(eintrag.get("seit")) if isinstance(eintrag, dict) else None
+        except (TypeError, ValueError):
+            seit = None
+        if seit is not None and seit >= float(gestartet or 0):
+            out.append(aktion)
+    return out
+
+
+def stoerungen_melden(praefix: str, je_repo: dict, roh: dict, jetzt: float) -> bool:
+    """Je Repo an `dirigent_stoerung`; #979: `roh` ({repo: [(Aktion, gestartet)]}: laufend,
+    gerade nicht ergebnislos) pausiert eine gemeldete Stoerung dieser Runde ueber den Weg
+    aus #968: Eintrag und Zaehler bleiben, keine neue Fragesitzung."""
+    import dirigent_stoerung
+    for repo in roh:
+        je_repo.setdefault(repo, [])
     ok = True
     for repo, aktionen in sorted(je_repo.items()):
-        auftrag = {"schluessel": f"abnahme:{repo}", "repo": repo}
-        repos = {a["issue"]: repo for a in aktionen}
-        ok = dirigent_stoerung.aufraeumen(auftrag, aktionen, jetzt, repos) and ok
-        ok = dirigent_stoerung.behandeln(auftrag, aktionen, jetzt, repos) and ok
+        auftrag = {"schluessel": f"{praefix}:{repo}", "repo": repo}
+        eigene_roh = _aus_dieser_runde(dirigent_stoerung, auftrag, roh.get(repo, []))
+        repos = {a["issue"]: repo for a in aktionen + eigene_roh}
+        ok = dirigent_stoerung.aufraeumen(auftrag, aktionen, jetzt, repos, eigene_roh) and ok
+        ok = dirigent_stoerung.behandeln(auftrag, aktionen, jetzt, repos, roh=eigene_roh) and ok
     return ok
 
 
