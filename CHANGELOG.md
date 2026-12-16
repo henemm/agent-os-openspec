@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.74] - 2026-12-16
+
+### Fixed — Abschluss-Sitzung zeigt den vollen Bericht im Arbeitsbereich (#919)
+
+- Der Auftrag an die Abschluss-Sitzung verlangt Bericht und Vorführung vollständig als Textblock vor der Auswahlfrage; Kurzfassung oder Verweis auf das Epic genügt nicht (zweite Abnahme: Bericht stand nur im Epic).
+
 ## [4.48.73] - 2026-12-16
 
 ### Fixed — Dirigent-Stand: wartende Teile eines Epics stehen beim Vorhaben (#958)

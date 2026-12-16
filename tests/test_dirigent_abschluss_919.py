@@ -168,8 +168,21 @@ def test_ac2_auftragstext_bericht_vorfuehrung_reihenfolge_geraete(tmp_path, monk
     frage = [klein.find(x) for x in ("askuserquestion", "auswahlfrage") if x in klein]
     assert frage, "keine Auswahlfrage an den PO"
     assert klein.find("epic-abschluss: vorgestellt") < min(frage)
+    # Bericht steht vollstaendig als Textblock im Arbeitsbereich, bevor die Frage kommt
+    assert "textblock" in klein and "verweis auf den kommentar" in klein
+    assert klein.find("textblock") < min(frage)
     # ohne das Wort des PO keine Aktion auf seinen Geraeten
     assert "geraet" in klein
+
+
+def test_ac2b_auftragstext_behaelt_bisherige_vorgaben(tmp_path, monkeypatch):
+    """Spec #919 AC-3: Kommentarzeilen, Geraetegrenze, erfundene Daten bleiben im Auftrag."""
+    w = AWelt(tmp_path, monkeypatch)
+    _abschluss_laeuft(w)
+    prompt = w.abschluss_starts()[0]["prompt"]
+    for teil in ("Epic-Abschluss: vorgestellt", "Epic-Abschluss: bestätigt", "Epic-Abschluss: Einwände",
+                 "jetzt ist ein Test möglich", "erfundene Daten", "Schliesse oder oeffne das Epic nie selbst"):
+        assert teil in prompt, teil
 
 
 # --- AC-3: Bericht liegt vor -----------------------------------------------------------------
