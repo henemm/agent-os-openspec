@@ -140,6 +140,25 @@ ausserhalb des Projekts blockt `secret_egress_guard` (Ausnahme: das eigene Sitzu
 **Circuit Breaker (max 3 Iterationen):**
 Wenn nach 3 QA-Fixer-Loops noch BROKEN: Eskalation an User mit allen Findings.
 
+## Nachprüfung nach neuem Hauptstand (#1006)
+
+Nach VERIFIED auf einen neuen Hauptstand aufgesetzt, und main hat eine geprüfte Datei geändert,
+deren Nachweis #289 nicht überlebt: `next_step`/`endstate` nennen „Auto-Nachprüfung“,
+`agent_spawn_gate` lässt genau diesen Prüferstart ohne „override“ durch
+(`adversary_dialog.recheck_due`). Reine Nacharbeit öffnet nichts; nach zwei BROKEN entscheidet der PO.
+
+1. Konflikte lösen, Merge bzw. Rebase ohne ungelöste Dateien abschließen (vorher ist nichts fällig).
+2. Gerüst in eine **neue** Datei `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md`.
+   Der alte Dialog bleibt unangetastet, sonst hebt das Überschreiben die Ausnahme vor dem Prüferstart auf.
+3. `implementation-validator` wie 8b starten und ihm diesen Pfad im Prompt nennen.
+4. Bei VERIFIED: `mv` der neuen Datei über `adversary-dialog.md`, danach 8c (`add-artifact`, `stamp`)
+   und 8d (`qa_gate.py --run --checklist`). So bleibt genau ein Dialog; ein zweiter, veralteter
+   würde die CI-Prüfung (`ci_adversary_gate.py`) rot machen.
+5. Bei BROKEN: `workflow.py set-verdict BROKEN:<Kurzgrund> --source adversary`, Befunde an den
+   developer-agent (wie 8b), danach `adversary-dialog-nachpruefung.md` löschen; zurück zu
+   `phase6_implement`, normales Kontingent (#259, #794). Bei AMBIGUOUS wie sonst den User fragen.
+6. Danach Phase beibehalten (phase7, phase8) bzw. aus phase6/6b `workflow.py phase phase7_validate`.
+
 ## Implementation Constraints
 
 Follow scoping limits:

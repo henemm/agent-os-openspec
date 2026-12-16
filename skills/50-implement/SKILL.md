@@ -113,6 +113,10 @@ Ohne UI `--infra --no-visual "<Grund>"`; Ausgabe `docs/artifacts/<workflow-name>
 
 Bei VERIFIED oder AMBIGUOUS (mit User-OK): `$WF phase phase7_validate`
 
+### Nachprüfung nach neuem Hauptstand
+
+„Auto-Nachprüfung“ selbst: Konflikte lösen, 8a in `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md` (alter bleibt); 8b mit Pfad; VERIFIED: `mv` auf `adversary-dialog.md`, 8c, 8d, Phase 7/8 bleibt, 6/6b → `phase7_validate`; BROKEN: 8b.
+
 ## Implementation Constraints
 
 Max 4-5 files, max +/-250 LoC, functions <= 50 LoC, no side effects outside spec scope.
@@ -144,7 +148,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /50-implement · agent-os-openspec 4.48.100
+⚙ /50-implement · agent-os-openspec 4.49.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

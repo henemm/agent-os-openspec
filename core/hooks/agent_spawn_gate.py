@@ -18,6 +18,8 @@ Regeln:
   Gross-/Kleinschreibung) wird mit Exit 2 abgelehnt,
   wenn der letzte Eintrag mit VERIFIED beginnt oder mindestens zwei Eintraege
   mit BROKEN beginnen. AMBIGUOUS sperrt nie.
+- Ausnahme (#1006): ist nach VERIFIED die Nachpruefung nach neuem Hauptstand
+  faellig (`adversary_dialog.recheck_due`), entfaellt allein der VERIFIED-Grund.
 - Ein gueltiges PO-„override“-Token (override_token.has_valid_token) laesst
   die Zusatzrunde durch. Einen von Claude aufrufbaren Freigabebefehl gibt es
   bewusst nicht (waere selbst-zertifizierbar).
@@ -61,20 +63,37 @@ def is_adversary_start(tool_input: dict) -> bool:
     return False
 
 
-def limit_reached(results) -> "str | None":
-    """Sperrgrund oder None. Nur eindeutige Eintraege (dict mit str-verdict) zaehlen."""
+def limit_reached(results, recheck=None) -> "str | None":
+    """Sperrgrund oder None. Nur eindeutige Eintraege (dict mit str-verdict) zaehlen.
+
+    `recheck` (#1006): Aufruf ohne Argumente, nur nach VERIFIED gefragt; True laesst
+    allein den VERIFIED-Sperrgrund fallen (Nachpruefung nach neuem Hauptstand).
+    Ein Fehler beim Fragen laesst die Sperre stehen.
+    """
     if not isinstance(results, list):
         return None
     verdicts = [e["verdict"].strip() for e in results
                 if isinstance(e, dict) and isinstance(e.get("verdict"), str)]
     if not verdicts:
         return None
-    if verdicts[-1].upper().startswith("VERIFIED"):
+    if verdicts[-1].upper().startswith("VERIFIED") and not _recheck_open(recheck):
         return "Die letzte Gegenpruefung endete mit VERIFIED"
     broken = sum(1 for v in verdicts if v.upper().startswith("BROKEN"))
     if broken >= 2:
         return f"Die Gegenpruefung endete bereits {broken}x mit BROKEN"
     return None
+
+
+def _recheck_open(recheck) -> bool:
+    try:
+        return recheck is not None and recheck() is True
+    except Exception:
+        return False
+
+
+def _recheck_due(name: str, data: dict) -> bool:
+    from adversary_dialog import recheck_due
+    return recheck_due({**data, "name": data.get("name") or name})
 
 
 def _block_message(reason: str, results: list) -> str:
@@ -140,7 +159,7 @@ def decide() -> int:
     adversary = is_adversary_start(tool_input)
     if adversary:
         results = data.get("adversary_results")
-        reason = limit_reached(results)
+        reason = limit_reached(results, lambda: _recheck_due(name, data))
         if reason:
             try:
                 from override_token import has_valid_token

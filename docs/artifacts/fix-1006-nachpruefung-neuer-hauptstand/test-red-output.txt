@@ -1,0 +1,161 @@
+F..FFFFF.FFFFFFFFFFF                                                     [100%]
+=================================== FAILURES ===================================
+____________ test_konflikt_in_gepruefter_datei_oeffnet_nachpruefung ____________
+tests/test_adversary_nachpruefung_1006.py:349: in test_konflikt_in_gepruefter_datei_oeffnet_nachpruefung
+    _assert_allowed(_gate(proj))
+tests/test_adversary_nachpruefung_1006.py:271: in _assert_allowed
+    assert res.returncode == 0, (
+E   AssertionError: Exit 0 erwartet, war 2. stderr='BLOCKED [agent_spawn_gate]: Adversary-Limit erreicht (#578). Die letzte Gegenpruefung endete mit VERIFIED (bisherige Ergebnisse: VERIFIED).\n  Regel: nach VERIFIED ist Schluss; nach BROKEN hoechstens eine weitere Runde; ein zweites BROKEN eskaliert an den PO.\n  Keine weitere Gegenpruefung starten. Lage dem PO schildern und eine PO-Entscheidung einholen:\n    - weiter: Zusatzrunde, der PO tippt "override" (gilt 1 h)\n    - kleiner schneiden: Rest als eigenes Issue abtrennen\n    - abbrechen: workflow.py abandon --reason "..."\n  Nach VERIFIED stattdessen: workflow.py phase phase7_validate\n'
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/co...    - abbrechen: workflow.py abandon --reason "..."\n  Nach VERIFIED stattdessen: workflow.py phase phase7_validate\n').returncode
+_________________ test_loeschung_und_spaeterer_eintrag_zaehlen _________________
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:409: in test_loeschung_und_spaeterer_eintrag_zaehlen
+    assert _recheck(ad)(_read_state(proj)) is True
+           ^^^^^^^^^^^^
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:313: in _recheck
+    assert hasattr(ad, "recheck_due"), "adversary_dialog.recheck_due fehlt (#1006)"
+E   AssertionError: adversary_dialog.recheck_due fehlt (#1006)
+E   assert False
+E    +  where False = hasattr(<module 'adversary_dialog' from '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/core/hooks/adversary_dialog.py'>, 'recheck_due')
+_________________ test_ungeloester_zustand_noch_nicht_faellig __________________
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:437: in test_ungeloester_zustand_noch_nicht_faellig
+    assert _recheck(ad)(_read_state(proj)) is False
+           ^^^^^^^^^^^^
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:313: in _recheck
+    assert hasattr(ad, "recheck_due"), "adversary_dialog.recheck_due fehlt (#1006)"
+E   AssertionError: adversary_dialog.recheck_due fehlt (#1006)
+E   assert False
+E    +  where False = hasattr(<module 'adversary_dialog' from '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/core/hooks/adversary_dialog.py'>, 'recheck_due')
+_____________________ test_offener_merge_nutzt_merge_head ______________________
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:470: in test_offener_merge_nutzt_merge_head
+    assert _recheck(ad)(_read_state(proj)) is True, "vor dem Stempel fällig"
+           ^^^^^^^^^^^^
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:313: in _recheck
+    assert hasattr(ad, "recheck_due"), "adversary_dialog.recheck_due fehlt (#1006)"
+E   AssertionError: adversary_dialog.recheck_due fehlt (#1006)
+E   assert False
+E    +  where False = hasattr(<module 'adversary_dialog' from '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/core/hooks/adversary_dialog.py'>, 'recheck_due')
+_____________________ test_fremder_merge_head_zaehlt_nicht _____________________
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:505: in test_fremder_merge_head_zaehlt_nicht
+    assert _recheck(ad)(_read_state(proj)) is False
+           ^^^^^^^^^^^^
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:313: in _recheck
+    assert hasattr(ad, "recheck_due"), "adversary_dialog.recheck_due fehlt (#1006)"
+E   AssertionError: adversary_dialog.recheck_due fehlt (#1006)
+E   assert False
+E    +  where False = hasattr(<module 'adversary_dialog' from '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/core/hooks/adversary_dialog.py'>, 'recheck_due')
+__________________ test_neue_datei_haelt_offen_stempel_sperrt __________________
+tests/test_adversary_nachpruefung_1006.py:531: in test_neue_datei_haelt_offen_stempel_sperrt
+    _assert_allowed(_gate(proj))
+tests/test_adversary_nachpruefung_1006.py:271: in _assert_allowed
+    assert res.returncode == 0, (
+E   AssertionError: Exit 0 erwartet, war 2. stderr='BLOCKED [agent_spawn_gate]: Adversary-Limit erreicht (#578). Die letzte Gegenpruefung endete mit VERIFIED (bisherige Ergebnisse: VERIFIED).\n  Regel: nach VERIFIED ist Schluss; nach BROKEN hoechstens eine weitere Runde; ein zweites BROKEN eskaliert an den PO.\n  Keine weitere Gegenpruefung starten. Lage dem PO schildern und eine PO-Entscheidung einholen:\n    - weiter: Zusatzrunde, der PO tippt "override" (gilt 1 h)\n    - kleiner schneiden: Rest als eigenes Issue abtrennen\n    - abbrechen: workflow.py abandon --reason "..."\n  Nach VERIFIED stattdessen: workflow.py phase phase7_validate\n'
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/co...    - abbrechen: workflow.py abandon --reason "..."\n  Nach VERIFIED stattdessen: workflow.py phase phase7_validate\n').returncode
+______________________ test_zwei_broken_bleiben_gesperrt _______________________
+tests/test_adversary_nachpruefung_1006.py:579: in test_zwei_broken_bleiben_gesperrt
+    _assert_allowed(_gate(ok))
+tests/test_adversary_nachpruefung_1006.py:271: in _assert_allowed
+    assert res.returncode == 0, (
+E   AssertionError: Exit 0 erwartet, war 2. stderr='BLOCKED [agent_spawn_gate]: Adversary-Limit erreicht (#578). Die letzte Gegenpruefung endete mit VERIFIED (bisherige Ergebnisse: VERIFIED).\n  Regel: nach VERIFIED ist Schluss; nach BROKEN hoechstens eine weitere Runde; ein zweites BROKEN eskaliert an den PO.\n  Keine weitere Gegenpruefung starten. Lage dem PO schildern und eine PO-Entscheidung einholen:\n    - weiter: Zusatzrunde, der PO tippt "override" (gilt 1 h)\n    - kleiner schneiden: Rest als eigenes Issue abtrennen\n    - abbrechen: workflow.py abandon --reason "..."\n  Nach VERIFIED stattdessen: workflow.py phase phase7_validate\n'
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/co...    - abbrechen: workflow.py abandon --reason "..."\n  Nach VERIFIED stattdessen: workflow.py phase phase7_validate\n').returncode
+__________________ test_zweifel_und_fremder_workflow_sperren ___________________
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:595: in test_zweifel_und_fremder_workflow_sperren
+    assert _recheck(ad)(state) is True, "Positiv-Kontrolle: eigener Workflow ist fällig"
+           ^^^^^^^^^^^^
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:313: in _recheck
+    assert hasattr(ad, "recheck_due"), "adversary_dialog.recheck_due fehlt (#1006)"
+E   AssertionError: adversary_dialog.recheck_due fehlt (#1006)
+E   assert False
+E    +  where False = hasattr(<module 'adversary_dialog' from '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/core/hooks/adversary_dialog.py'>, 'recheck_due')
+________________________ test_ohne_abweichung_kein_git _________________________
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:645: in test_ohne_abweichung_kein_git
+    recheck = _recheck(ad)
+              ^^^^^^^^^^^^
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:313: in _recheck
+    assert hasattr(ad, "recheck_due"), "adversary_dialog.recheck_due fehlt (#1006)"
+E   AssertionError: adversary_dialog.recheck_due fehlt (#1006)
+E   assert False
+E    +  where False = hasattr(<module 'adversary_dialog' from '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/core/hooks/adversary_dialog.py'>, 'recheck_due')
+_____________ test_next_step_nennt_nachpruefung[phase6_implement] ______________
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:667: in test_next_step_nennt_nachpruefung
+    step = _recheck_step(wfm)
+           ^^^^^^^^^^^^^^^^^^
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:318: in _recheck_step
+    assert hasattr(wfm, "RECHECK_STEP"), "workflow.RECHECK_STEP fehlt (#1006)"
+E   AssertionError: workflow.RECHECK_STEP fehlt (#1006)
+E   assert False
+E    +  where False = hasattr(<module 'workflow' from '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/core/hooks/workflow.py'>, 'RECHECK_STEP')
+_____________ test_next_step_nennt_nachpruefung[phase6b_adversary] _____________
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:667: in test_next_step_nennt_nachpruefung
+    step = _recheck_step(wfm)
+           ^^^^^^^^^^^^^^^^^^
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:318: in _recheck_step
+    assert hasattr(wfm, "RECHECK_STEP"), "workflow.RECHECK_STEP fehlt (#1006)"
+E   AssertionError: workflow.RECHECK_STEP fehlt (#1006)
+E   assert False
+E    +  where False = hasattr(<module 'workflow' from '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/core/hooks/workflow.py'>, 'RECHECK_STEP')
+______________ test_next_step_nennt_nachpruefung[phase7_validate] ______________
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:667: in test_next_step_nennt_nachpruefung
+    step = _recheck_step(wfm)
+           ^^^^^^^^^^^^^^^^^^
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:318: in _recheck_step
+    assert hasattr(wfm, "RECHECK_STEP"), "workflow.RECHECK_STEP fehlt (#1006)"
+E   AssertionError: workflow.RECHECK_STEP fehlt (#1006)
+E   assert False
+E    +  where False = hasattr(<module 'workflow' from '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/core/hooks/workflow.py'>, 'RECHECK_STEP')
+_____________ test_endstate_zeigt_nachpruefung_als_laufend[manual] _____________
+tests/test_adversary_nachpruefung_1006.py:707: in test_endstate_zeigt_nachpruefung_als_laufend
+    assert "ENDSTATE=waiting" in res.stdout, res.stdout
+E   AssertionError: ENDSTATE=you
+E     FOOTER=❗ Du: /50-implement #1006 — als Nächstes wird umgesetzt
+E     
+E   assert 'ENDSTATE=waiting' in 'ENDSTATE=you\nFOOTER=❗ Du: /50-implement #1006 — als Nächstes wird umgesetzt\n'
+E    +  where 'ENDSTATE=you\nFOOTER=❗ Du: /50-implement #1006 — als Nächstes wird umgesetzt\n' = CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/co...te'], returncode=0, stdout='ENDSTATE=you\nFOOTER=❗ Du: /50-implement #1006 — als Nächstes wird umgesetzt\n', stderr='').stdout
+______________ test_endstate_zeigt_nachpruefung_als_laufend[auto] ______________
+tests/test_adversary_nachpruefung_1006.py:709: in test_endstate_zeigt_nachpruefung_als_laufend
+    _assert_recheck_line(footer)
+tests/test_adversary_nachpruefung_1006.py:696: in _assert_recheck_line
+    assert "Nachprüfung" in line, line
+E   AssertionError: FOOTER=⏳ Läuft noch: Claude führt /50-implement #1006 selbst aus. Du musst nichts tun, ich melde mich.
+E   assert 'Nachprüfung' in 'FOOTER=⏳ Läuft noch: Claude führt /50-implement #1006 selbst aus. Du musst nichts tun, ich melde mich.'
+___________________ test_phase8_nur_bei_offener_auslieferung ___________________
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:736: in test_phase8_nur_bei_offener_auslieferung
+    assert state["kind"] == "waiting", (status, auto, state)
+E   AssertionError: ('open', False, {'cmd': None, 'kind': 'you', 'line': '❗ Du: Sichern freigeben — der Code von #1006 ist fertig, Commit und Auslieferung stehen noch aus'})
+E   assert 'you' == 'waiting'
+E     
+E     - waiting
+E     + you
+_________________ test_phase7_zweites_broken_nach_nachpruefung _________________
+/home/hem/agent-os-openspec/.claude/worktrees/majestic-fluttering-eagle/tests/test_adversary_nachpruefung_1006.py:761: in test_phase7_zweites_broken_nach_nachpruefung
+    assert wfm.next_step(mixed) == wfm.ESCALATION_STEP
+E   AssertionError: assert '/60-validate' == 'PO-Entscheid...der abbrechen'
+E     
+E     - PO-Entscheidung nach zweitem BROKEN: weiter (override), kleiner schneiden oder abbrechen
+E     + /60-validate
+_____________________ test_anleitung_und_generate_aktuell ______________________
+tests/test_adversary_nachpruefung_1006.py:777: in test_anleitung_und_generate_aktuell
+    assert "Nachprüfung nach neuem Hauptstand" in text, rel
+E   AssertionError: core/commands/50-implement.md
+E   assert 'Nachprüfung nach neuem Hauptstand' in '# Phase 6: Implementation (TDD GREEN)\n\nHintergrund (Begründungen, Sonderfälle): `docs/befehle/50-implement.md` im P...ed tests, large functions · Adversary oder User-Freigabe übersprungen -> BLOCKED · Orchestrator schreibt Code selbst\n'
+=========================== short test summary info ============================
+FAILED tests/test_adversary_nachpruefung_1006.py::test_konflikt_in_gepruefter_datei_oeffnet_nachpruefung
+FAILED tests/test_adversary_nachpruefung_1006.py::test_loeschung_und_spaeterer_eintrag_zaehlen
+FAILED tests/test_adversary_nachpruefung_1006.py::test_ungeloester_zustand_noch_nicht_faellig
+FAILED tests/test_adversary_nachpruefung_1006.py::test_offener_merge_nutzt_merge_head
+FAILED tests/test_adversary_nachpruefung_1006.py::test_fremder_merge_head_zaehlt_nicht
+FAILED tests/test_adversary_nachpruefung_1006.py::test_neue_datei_haelt_offen_stempel_sperrt
+FAILED tests/test_adversary_nachpruefung_1006.py::test_zwei_broken_bleiben_gesperrt
+FAILED tests/test_adversary_nachpruefung_1006.py::test_zweifel_und_fremder_workflow_sperren
+FAILED tests/test_adversary_nachpruefung_1006.py::test_ohne_abweichung_kein_git
+FAILED tests/test_adversary_nachpruefung_1006.py::test_next_step_nennt_nachpruefung[phase6_implement]
+FAILED tests/test_adversary_nachpruefung_1006.py::test_next_step_nennt_nachpruefung[phase6b_adversary]
+FAILED tests/test_adversary_nachpruefung_1006.py::test_next_step_nennt_nachpruefung[phase7_validate]
+FAILED tests/test_adversary_nachpruefung_1006.py::test_endstate_zeigt_nachpruefung_als_laufend[manual]
+FAILED tests/test_adversary_nachpruefung_1006.py::test_endstate_zeigt_nachpruefung_als_laufend[auto]
+FAILED tests/test_adversary_nachpruefung_1006.py::test_phase8_nur_bei_offener_auslieferung
+FAILED tests/test_adversary_nachpruefung_1006.py::test_phase7_zweites_broken_nach_nachpruefung
+FAILED tests/test_adversary_nachpruefung_1006.py::test_anleitung_und_generate_aktuell
+17 failed, 3 passed in 19.01s
