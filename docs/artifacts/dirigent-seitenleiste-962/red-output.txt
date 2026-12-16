@@ -1,0 +1,948 @@
+bringing up nodes...
+bringing up nodes...
+
+...F..FF...F.FF.......F....F.F..FFF..FFFFFFFFFFFFFF.F.FFFFFFFF.FsFF      [100%]
+=================================== FAILURES ===================================
+________________________ test_ac5_naechstes_und_spaeter ________________________
+[gw2] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10aa7af30>
+
+    def test_ac5_naechstes_und_spaeter(welt):
+        welt.gh({"r_gregor_zwanzig": {"i1": issue("CLOSED"), "i2": issue(), "i3": issue()}})
+        out = welt.py("gregor_zwanzig #1", "gregor_zwanzig #2", "gregor_zwanzig #3").stdout
+>       teil = klar(out).split("Als Nächstes\n", 1)[1]          # #962 AC-6
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       IndexError: list index out of range
+
+tests/test_unteraufgaben_seitenleiste.py:253: IndexError
+____________ test_ac8_genau_ein_gh_aufruf_mehrere_repos_mit_kuerzel ____________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x1096fc8f0>
+
+    def test_ac8_genau_ein_gh_aufruf_mehrere_repos_mit_kuerzel(welt):
+        welt.gh({"r_gregor_zwanzig": {"i1": issue(), "i2": issue()},
+                 "r_henemm_infra": {"i3": issue("CLOSED")}})
+        out = klar(welt.py("gregor_zwanzig #1:GZ", "gregor_zwanzig #2", "henemm-infra #3").stdout)
+        aufrufe = welt.gh_aufrufe()
+        assert len(aufrufe) == 1 and aufrufe[0].startswith("api graphql")
+        assert "○ GZ #1 noch nicht gestartet" in out
+        assert "· gregor_zwanzig #2" in out
+>       assert "henemm-infra #3" not in out and "Fertig (1) – eingeklappt" in out   # #962 AC-6
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert ('henemm-infra #3' not in 'Unteraufgab...  · später\n'
+E         
+E         'henemm-infra #3' is contained here:
+E           nzig #2
+E           ✓ henemm-infra #3 fertig
+E           
+E           ● arbeitet  ◐ steht
+E           ❗ wartet auf dich
+E           ◆ ausgeliefert, Abschluss offen
+E           ✓ fertig  ○ als Nächstes  · später)
+
+tests/test_unteraufgaben_seitenleiste.py:319: AssertionError
+________________________ test_ac3_zustaende_und_farben _________________________
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b1eaba0>
+
+    def test_ac3_zustaende_und_farben(welt):
+        welt.agenten("server", [agent("s:1", "working", GZ, "#1 · 5 a"),
+                                agent("s:2", "blocked", GZ, "#2 · 5 b"),
+                                agent("s:3", "idle", GZ, "#3 · 5 c"),
+                                agent("s:4", "done", GZ, "#4 · 5 d"),
+                                agent("s:5", "idle", GZ, "#5 · 5 e"),
+                                agent("s:6", "working", GZ, "#6 · 5 f")])
+        welt.pane("server", "s:5", "viel Text\n\n  ◯ Waiting for 2 background tasks\n")
+        welt.gh({"r_gregor_zwanzig": {f"i{n}": issue() for n in range(1, 6)}
+                 | {"i6": issue("CLOSED")}})
+        out = welt.py(*[f"gregor_zwanzig #{n}" for n in range(1, 7)]).stdout
+        assert zeile(out, "#1 arbeitet").startswith(f"{G}●")
+        z = zeile(out, "#2 WARTET AUF DICH")
+        assert z.startswith(f"{RD}❗") and klar(z) == "❗ #2 WARTET AUF DICH"
+        assert zeile(out, "#3 steht").startswith(f"{Y}◐")
+        assert zeile(out, "#4 steht").startswith(f"{Y}◐")
+        assert klar(zeile(out, "#5 ")) == "● #5 arbeitet"
+>       assert "#6" not in klar(out) and "Fertig (1) – eingeklappt" in klar(out)   # #962 AC-6
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert ('#6' not in 'Unteraufgab...  · später\n'
+E         
+E         '#6' is contained here:
+E           Sitzung
+E           ✓ #6 fertig
+E         ?   ++
+E           
+E           ● arbeitet  ◐ steht...
+E         
+E         ...Full output truncated, use '-vv' to show)
+
+tests/test_unteraufgaben_seitenleiste.py:222: AssertionError
+_______________________ test_ac8_epic_zeigt_unter_issues _______________________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x1096ffb30>
+
+    def test_ac8_epic_zeigt_unter_issues(welt):
+        welt.gh({"epic": {"issue": {"title": "Umbau", "subIssues": {"nodes": [
+            {"number": 161, "state": "CLOSED", "repository": {"name": "Meditationstimer"},
+             "closedByPullRequestsReferences": {"nodes": []}},
+            {"number": 162, "state": "OPEN", "repository": {"name": "Meditationstimer"},
+             "closedByPullRequestsReferences": {"nodes": [{"merged": True}]}},
+            {"number": 163, "state": "OPEN", "repository": {"name": "Meditationstimer"},
+             "closedByPullRequestsReferences": {"nodes": []}}]}}}})
+        r = welt.py("--epic", "Meditationstimer #160")
+        assert r.returncode == 0, r.stderr
+        out = klar(r.stdout)
+        assert out.splitlines()[0].startswith("Epic Meditationstimer #160")
+        assert "◆ #162 ausgeliefert, Abschluss offen" in out              # #962 AC-6
+        assert "○ #163 noch nicht gestartet" in out
+>       assert "#161" not in out and "Fertig (1) – eingeklappt" in out
+E       AssertionError: assert ('#161' not in 'Epic Medita...  · später\n'
+E         
+E         '#161' is contained here:
+E           Sitzung
+E           ✓ #161 fertig
+E         ?   ++++
+E           ◆ #162 ausgeliefert, Abschluss offen
+E           ○ #163 noch nicht gestartet...
+E         
+E         ...Full output truncated, use '-vv' to show)
+
+tests/test_unteraufgaben_seitenleiste.py:336: AssertionError
+____________________ test_ac9_zeigen_gibt_leiste_einmal_aus ____________________
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b1d0920>
+
+    def test_ac9_zeigen_gibt_leiste_einmal_aus(welt):
+        welt.gh({"r_gregor_zwanzig": {"i1": issue()}})
+        r = welt.sh("--zeigen", "gregor_zwanzig #1")
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: ~/Developer/henemm-infra-wt-962/scripts/unteraufgaben-seitenleiste.sh: line 55: mapfile: command not found
+E         ~/Developer/henemm-infra-wt-962/scripts/unteraufgaben-seitenleiste.sh: line 56: args[@]: unbound variable
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['bash', '~/Developer/henemm-infra-wt-962/scripts/unteraufgaben-seitenleiste.sh', '--ze...n~/Developer/henemm-infra-wt-962/scripts/unteraufgaben-seitenleiste.sh: line 56: args[@]: unbound variable\n').returncode
+
+tests/test_unteraufgaben_seitenleiste.py:353: AssertionError
+___________________________ test_ac9_zeigen_mit_epic ___________________________
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b1ea4e0>
+
+    def test_ac9_zeigen_mit_epic(welt):
+        welt.gh({"epic": {"issue": {"title": "E", "subIssues": {"nodes": []}}}})
+        r = welt.sh("--zeigen", "--epic", "Meditationstimer #160")
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: ~/Developer/henemm-infra-wt-962/scripts/unteraufgaben-seitenleiste.sh: line 70: FILTER[@]: unbound variable
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['bash', '~/Developer/henemm-infra-wt-962/scripts/unteraufgaben-seitenleiste.sh', '--ze...Users/hem/Developer/henemm-infra-wt-962/scripts/unteraufgaben-seitenleiste.sh: line 70: FILTER[@]: unbound variable\n').returncode
+
+tests/test_unteraufgaben_seitenleiste.py:362: AssertionError
+_____________ test_697_label_kein_teiltreffer_und_repo_muss_passen _____________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x109643650>
+
+    def test_697_label_kein_teiltreffer_und_repo_muss_passen(welt):
+        welt.agenten("server", [agent("s:1", "working", ZUFALL, None, ws="w1"),
+                                agent("s:2", "working", GZ, None, ws="w2")])
+        welt.arbeitsbereiche("server", {"w1": "#6820", "w2": "#682"})
+        welt.gh({"r_henemm_infra": {"i682": issue()}})
+        out = klar(welt.py("henemm-infra #682").stdout)
+>       assert "Als Nächstes\n" in out                               # #962 AC-6
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 'Als Nächstes\n' in 'Unteraufgaben  12:05 MEZ\n\nOhne Sitzung\n○ #682 noch nicht gestartet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+
+tests/test_unteraufgaben_seitenleiste.py:469: AssertionError
+______________ test_719_allein_und_alles_fertig_schliesst_bereich ______________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x1096a2660>
+
+    def test_719_allein_und_alles_fertig_schliesst_bereich(welt):
+        beendet, closed = laufen_719(welt, [("wE2", "p3")], "CLOSED")
+>       assert beendet and closed == ["wE2"]
+E       assert (False)
+
+tests/test_unteraufgaben_seitenleiste.py:509: AssertionError
+_________________ test_ac9_laufen_baut_ausgabe_und_wiederholt __________________
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b1d0c20>
+
+    def test_ac9_laufen_baut_ausgabe_und_wiederholt(welt):
+        import signal
+        import time
+        welt.gh({"r_gregor_zwanzig": {"i1": issue()}})
+        ausgabe = welt.d / "laufen.txt"
+        with open(ausgabe, "w") as f:
+            p = subprocess.Popen(["bash", str(SH), "--laufen", "gregor_zwanzig #1"], stdout=f,
+                                 stderr=subprocess.STDOUT, env=dict(welt.umgebung(), TERM="dumb"),
+                                 start_new_session=True)
+            try:
+                for _ in range(50):
+                    if "später" in ausgabe.read_text():
+                        break
+                    time.sleep(0.1)
+                assert p.poll() is None, "--laufen sollte nicht von selbst enden"
+            finally:
+                os.killpg(p.pid, signal.SIGKILL)
+                p.wait()
+        out = klar(ausgabe.read_text())
+>       assert "Unteraufgaben" in out and "○ #1 noch nicht gestartet" in out
+E       AssertionError: assert ('Unteraufgaben' in '~/Developer/henemm-infra-wt-962/scripts/unteraufgaben-seitenleiste.sh: line 55: mapfile: command not found\n~/Developer/henemm-infra-wt-962/scripts/unteraufgaben-seitenleiste.sh: line 56: args[@]: unbound variable\n')
+
+tests/test_unteraufgaben_seitenleiste.py:392: AssertionError
+________________ test_f001_gh_exit_1_mit_teildaten_wird_genutzt ________________
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b1e9910>
+
+    def test_f001_gh_exit_1_mit_teildaten_wird_genutzt(welt):
+        (welt.d / "gh").write_text(
+            f'#!/bin/bash\necho "$*" >> "{welt.d}/gh.log"\n'
+            'echo \'{"data":{"r_gregor_zwanzig":{"i1":{"state":"CLOSED","title":"t",'
+            '"closedByPullRequestsReferences":{"nodes":[]}},"i99999":null}},'
+            '"errors":[{"message":"Could not resolve"}]}\'\nexit 1\n')
+        r = welt.py("gregor_zwanzig #1", "gregor_zwanzig #99999")
+        assert r.returncode == 0, r.stderr
+        out = klar(r.stdout)
+        assert "GitHub nicht erreichbar" not in out
+>       assert "Fertig (1) – eingeklappt" in out and "○ #99999 noch nicht gestartet" in out
+E       AssertionError: assert ('Fertig (1) – eingeklappt' in 'Unteraufgaben  12:05 MEZ\n\nOhne Sitzung\n✓ #1 fertig\n○ #99999 noch nicht gestartet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+
+tests/test_unteraufgaben_seitenleiste.py:407: AssertionError
+__________ test_962_ac1_braucht_dich_gruende_und_eintrag_ohne_rechner __________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x109679ca0>
+
+    def test_962_ac1_braucht_dich_gruende_und_eintrag_ohne_rechner(welt):
+        dirigent(welt, [wartet(1, "abnahme_po", "Server"), wartet(2, None, None)])
+        welt.agenten("server", [agent("s:3", "blocked", DR, "#3 · 5 Umsetzung"),
+                                agent("s:4", "working", DR, "#4 · 5 Umsetzung")])
+        welt.gh({"r_demo_repo": {"i1": issue(title="Fussnote pruefen"),
+                                 "i2": issue(title="Ohne Rechner"),
+                                 "i3": issue(title="Frage offen"), "i4": issue()}})
+        r = welt.py(*[f"demo-repo #{n}" for n in (1, 2, 3, 4)])
+        assert r.returncode == 0, r.stderr
+        ohne_dirigent = [z for z in nach_kopf(r.stdout) if not z.startswith("Dirigent")]
+>       assert ohne_dirigent[0] == "Braucht dich (3)"
+E       AssertionError: assert 'Server' == 'Braucht dich (3)'
+E         
+E         - Braucht dich (3)
+E         + Server
+
+tests/test_unteraufgaben_seitenleiste.py:703: AssertionError
+___________ test_737_geschlossen_ohne_wartende_sitzung_bleibt_fertig ___________
+[gw0] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x108e54a40>
+
+    def test_737_geschlossen_ohne_wartende_sitzung_bleibt_fertig(welt):
+        welt.agenten("server", [agent("s:1", "working", GZ, "#1 · 5 a"),
+                                agent("s:2", "idle", GZ, "#2 · 5 b")])
+        welt.gh({"r_gregor_zwanzig": {"i1": issue("CLOSED"), "i2": issue("CLOSED")}})
+        out = welt.py("gregor_zwanzig #1", "gregor_zwanzig #2").stdout
+>       assert "#1" not in klar(out) and "#2" not in klar(out)          # #962 AC-6
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert ('#1' not in 'Unteraufgab...  · später\n'
+E         
+E         '#1' is contained here:
+E           Unteraufgaben  12:05 MEZ
+E           
+E           Ohne Sitzung
+E           ✓ #1 fertig
+E         ?   ++...
+E         
+E         ...Full output truncated, use '-vv' to show)
+
+tests/test_unteraufgaben_seitenleiste.py:571: AssertionError
+__________________________ test_962_ac1_epic_abnahme ___________________________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x1096a1b20>
+
+    def test_962_ac1_epic_abnahme(welt):
+        dirigent(welt, [wartet(100, "epic_po")])
+        welt.gh({"epic": {"issue": {"title": "Umbau Demo", "subIssues": {"nodes": [
+            {"number": 101, "state": "CLOSED", "title": "Teil A", "repository": {"name": "demo-repo"},
+             "closedByPullRequestsReferences": {"nodes": []}}]}}}})
+        r = welt.py("--epic", "demo-repo #100")
+        assert r.returncode == 0, r.stderr
+>       block = braucht_block(r.stdout)
+                ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_unteraufgaben_seitenleiste.py:725: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '\x1b[1mEpic demo-repo #100\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mOhne Sitzung\x1b[0m\n\x1b[32m✓\x1b[0m #101 \x1b[...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n'
+
+    def braucht_block(text):
+        """Zeilen des Blocks "Braucht dich (N)" bis zur naechsten Leerzeile."""
+        zeilen = klar(text).splitlines()
+>       start = next(i for i, z in enumerate(zeilen) if z.startswith("Braucht dich"))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests/test_unteraufgaben_seitenleiste.py:647: StopIteration
+__________ test_962_ac1_eintrag_und_blockierte_sitzung_zaehlen_einmal __________
+[gw0] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x108e86f60>
+
+    def test_962_ac1_eintrag_und_blockierte_sitzung_zaehlen_einmal(welt):
+        dirigent(welt, [wartet(1, "abnahme_po", "Server")])
+        welt.agenten("server", [agent("s:1", "blocked", DR, "#1 · 7 Abnahme")])
+        welt.gh({"r_demo_repo": {"i1": issue()}})
+>       block = braucht_block(welt.py("demo-repo #1").stdout)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_unteraufgaben_seitenleiste.py:753: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mServer\x1b[0m\n\x1b[31m❗ #1 WARTET AUF DICH\x1b[0m\n  ...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n'
+
+    def braucht_block(text):
+        """Zeilen des Blocks "Braucht dich (N)" bis zur naechsten Leerzeile."""
+        zeilen = klar(text).splitlines()
+>       start = next(i for i, z in enumerate(zeilen) if z.startswith("Braucht dich"))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests/test_unteraufgaben_seitenleiste.py:647: StopIteration
+__________ test_962_ac1_blockierte_sitzung_reicht_auch_ohne_dirigent ___________
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b1d0a70>
+
+    def test_962_ac1_blockierte_sitzung_reicht_auch_ohne_dirigent(welt):
+        welt.agenten("imac", [agent("i:1", "blocked", DR, "#7 · 3 Spec")])
+        welt.gh({"r_demo_repo": {"i7": issue(title="Rueckfrage")}})
+        r = welt.py("demo-repo #7")
+        assert r.returncode == 0, r.stderr
+>       block = braucht_block(r.stdout)
+                ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_unteraufgaben_seitenleiste.py:744: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1miMac\x1b[0m\n\x1b[31m❗ #7 WARTET AUF DICH\x1b[0m\n  \x...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n'
+
+    def braucht_block(text):
+        """Zeilen des Blocks "Braucht dich (N)" bis zur naechsten Leerzeile."""
+        zeilen = klar(text).splitlines()
+>       start = next(i for i, z in enumerate(zeilen) if z.startswith("Braucht dich"))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests/test_unteraufgaben_seitenleiste.py:647: StopIteration
+_________________ test_962_ac2_wartet_erst_bemerkt_dann_dauer __________________
+[gw0] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x108e55fd0>
+
+    def test_962_ac2_wartet_erst_bemerkt_dann_dauer(welt):
+        ordner = dirigent(welt, [wartet(1, "abnahme_po")])
+        welt.gh({"r_demo_repo": {"i1": issue(title="Abnahme Demo")}})
+        welt.jetzt = _zeit(0)
+        r = welt.py("demo-repo #1")
+        assert r.returncode == 0, r.stderr
+>       assert "gerade erst bemerkt" in unter(r.stdout, "❗ #1")
+                                        ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_unteraufgaben_seitenleiste.py:765: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mOhne Sitzung\x1b[0m\n\x1b[2m○ #1 noch nicht gestartet\...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n'
+teil = '❗ #1'
+
+    def unter(text, teil):
+        """Die Zeile direkt unter der ersten Zeile mit `teil` (ohne Farben)."""
+        zeilen = klar(text).splitlines()
+        for i, z in enumerate(zeilen):
+            if teil in z:
+                return zeilen[i + 1] if i + 1 < len(zeilen) else ""
+>       raise AssertionError(f"{teil!r} nicht in:\n{klar(text)}")
+E       AssertionError: '❗ #1' nicht in:
+E       Unteraufgaben  12:05 MEZ
+E       
+E       Ohne Sitzung
+E       ○ #1 noch nicht gestartet
+E       
+E       ● arbeitet  ◐ steht
+E       ❗ wartet auf dich
+E       ◆ ausgeliefert, Abschluss offen
+E       ✓ fertig  ○ als Nächstes  · später
+
+tests/test_unteraufgaben_seitenleiste.py:641: AssertionError
+______________________ test_962_ac2_steht_seit_mit_phase _______________________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x109678860>
+
+    def test_962_ac2_steht_seit_mit_phase(welt):
+        dirigent(welt, [])
+        welt.agenten("server", [agent("s:1", "idle", DR, "#1 · 5 Umsetzung")])
+        welt.gh({"r_demo_repo": {"i1": issue()}})
+        welt.jetzt = _zeit(0)
+>       assert "gerade erst bemerkt" in unter(welt.py("demo-repo #1").stdout, "◐ #1")
+E       AssertionError: assert 'gerade erst bemerkt' in '  5 Umsetzung · ?'
+E        +  where '  5 Umsetzung · ?' = unter('\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mServer\x1b[0m\n\x1b[33m◐ #1 steht\x1b[0m\n  \x1b[2m5 U...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n', '◐ #1')
+E        +    where '\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mServer\x1b[0m\n\x1b[33m◐ #1 steht\x1b[0m\n  \x1b[2m5 U...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n' = CompletedProcess(args=['python3', '~/Developer/henemm-infra-wt-962/scripts/seitenleiste.py', 'demo-repo #1'],...\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n', stderr='').stdout
+E        +      where CompletedProcess(args=['python3', '~/Developer/henemm-infra-wt-962/scripts/seitenleiste.py', 'demo-repo #1'],...\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n', stderr='') = py('demo-repo #1')
+E        +        where py = <test_unteraufgaben_seitenleiste.Welt object at 0x109678860>.py
+
+tests/test_unteraufgaben_seitenleiste.py:779: AssertionError
+__________________ test_962_ac2_kaputte_merkdatei_beginnt_neu __________________
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b1beea0>
+
+    def test_962_ac2_kaputte_merkdatei_beginnt_neu(welt):
+        ordner = dirigent(welt, [wartet(1, "abnahme_po")])
+        welt.gh({"r_demo_repo": {"i1": issue()}})
+        welt.jetzt = _zeit(0)
+        welt.py("demo-repo #1")
+        merk = [p for p in ordner.iterdir() if p.name not in ("wartet.json", "stand.json")]
+>       assert merk, "Merkdatei der Leiste fehlt im Dirigent-Ordner"
+E       AssertionError: Merkdatei der Leiste fehlt im Dirigent-Ordner
+E       assert []
+
+tests/test_unteraufgaben_seitenleiste.py:810: AssertionError
+_________________ test_962_ac3_titel_in_sitzungszeile_und_epic _________________
+[gw0] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x108e56360>
+
+    def test_962_ac3_titel_in_sitzungszeile_und_epic(welt):
+        welt.agenten("server", [agent("s:1", "working", DR, "#161 · 5 Umsetzung")])
+        welt.gh({"epic": {"issue": {"title": "Umbau Demo", "subIssues": {"nodes": [
+            {"number": 161, "state": "OPEN", "title": "Teil Eins", "repository": {"name": "demo-repo"},
+             "closedByPullRequestsReferences": {"nodes": []}},
+            {"number": 162, "state": "OPEN", "title": "Teil Zwei", "repository": {"name": "demo-repo"},
+             "closedByPullRequestsReferences": {"nodes": []}}]}}}})
+        r = welt.py("--epic", "demo-repo #100")
+        assert r.returncode == 0, r.stderr
+>       assert "#161 Teil Eins" in klar(zeile(r.stdout, "● #161"))
+E       AssertionError: assert '#161 Teil Eins' in '● #161 arbeitet'
+E        +  where '● #161 arbeitet' = klar('\x1b[32m●\x1b[0m #161 arbeitet')
+E        +    where '\x1b[32m●\x1b[0m #161 arbeitet' = zeile('\x1b[1mEpic demo-repo #100\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mServer\x1b[0m\n\x1b[32m●\x1b[0m #161 arbeitet\n ...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n', '● #161')
+E        +      where '\x1b[1mEpic demo-repo #100\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mServer\x1b[0m\n\x1b[32m●\x1b[0m #161 arbeitet\n ...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n' = CompletedProcess(args=['python3', '~/Developer/henemm-infra-wt-962/scripts/seitenleiste.py', '--epic', 'demo-...\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n', stderr='').stdout
+
+tests/test_unteraufgaben_seitenleiste.py:851: AssertionError
+____________________ test_962_ac2_statuswechsel_beginnt_neu ____________________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10971e0f0>
+
+    def test_962_ac2_statuswechsel_beginnt_neu(welt):
+        dirigent(welt, [])
+        welt.gh({"r_demo_repo": {"i1": issue()}})
+    
+        def lauf(minuten, status):
+            welt.jetzt = _zeit(minuten)
+            dirigent(welt, [])
+            welt.agenten("server", [agent("s:1", status, DR, "#1 · 5 Umsetzung")])
+            r = welt.py("demo-repo #1")
+            assert r.returncode == 0, r.stderr
+            return r.stdout
+    
+        lauf(0, "idle")
+>       assert "steht seit 10 Min" in unter(lauf(10, "idle"), "◐ #1")
+E       AssertionError: assert 'steht seit 10 Min' in '  5 Umsetzung · ?'
+E        +  where '  5 Umsetzung · ?' = unter('\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:15 MEZ\x1b[0m\n\n\x1b[1mServer\x1b[0m\n\x1b[33m◐ #1 steht\x1b[0m\n  \x1b[2m5 U...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n', '◐ #1')
+E        +    where '\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:15 MEZ\x1b[0m\n\n\x1b[1mServer\x1b[0m\n\x1b[33m◐ #1 steht\x1b[0m\n  \x1b[2m5 U...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n' = <function test_962_ac2_statuswechsel_beginnt_neu.<locals>.lauf at 0x109749d00>(10, 'idle')
+
+tests/test_unteraufgaben_seitenleiste.py:798: AssertionError
+________________ test_962_ac4_standardplaetze_ohne_rechner_json ________________
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b1bda00>
+
+    def test_962_ac4_standardplaetze_ohne_rechner_json(welt):
+        skript = skripte_kopie(welt)
+        _je_rechner_eine_arbeitende(welt)
+        r = py_mit(welt, skript, *[f"demo-repo #{n}" for n in (1, 2, 3, 4)])
+        assert r.returncode == 0, r.stderr
+        koepfe = [z for _, z in rechner_koepfe(r.stdout)]
+>       assert koepfe == ["Server · 1 von 2 Plätzen frei", "iMac · 4 von 5 Plätzen frei",
+                          "MacBook Pro · 3 von 4 Plätzen frei", "MacBook Air · 0 von 0 Plätzen frei"]
+E       AssertionError: assert ['Server', 'i...'MacBook Air'] == ['Server · 1 ...Plätzen frei']
+E         
+E         At index 0 diff: 'Server' != 'Server · 1 von 2 Plätzen frei'
+E         Use -v to get more diff
+
+tests/test_unteraufgaben_seitenleiste.py:869: AssertionError
+___________________ test_962_ac4_nicht_erreichbar_null_frei ____________________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10971d100>
+
+    def test_962_ac4_nicht_erreichbar_null_frei(welt):
+        skript = skripte_kopie(welt)
+        (welt.d / "imac.json").unlink()
+        (welt.d / "mba.json").unlink()
+        welt.agenten("server", [agent(f"s:{n}", "working", DR, f"#{n} · 5 x") for n in (1, 2, 3)])
+        welt.gh({"r_demo_repo": {f"i{n}": issue() for n in (1, 2, 3)}})
+        r = py_mit(welt, skript, "demo-repo #1", "demo-repo #2", "demo-repo #3")
+        assert r.returncode == 0, r.stderr
+        out = klar(r.stdout)
+>       assert "Server · 0 von 2 Plätzen frei\n" in out
+E       AssertionError: assert 'Server · 0 von 2 Plätzen frei\n' in 'Unteraufgaben  12:05 MEZ\n\nServer\n● #1 arbeitet\n  5 x · ?\n● #2 arbeitet\n  5 x · ?\n● #3 arbeitet\n  5 x · ?\n\ni...chbar\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+
+tests/test_unteraufgaben_seitenleiste.py:898: AssertionError
+_____________ test_962_ac4_plaetze_aus_rechner_json_nie_unter_null _____________
+[gw0] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x108e54620>
+
+    def test_962_ac4_plaetze_aus_rechner_json_nie_unter_null(welt):
+        skript = skripte_kopie(welt, {"Server": {"plaetze": 3, "ssh": None},
+                                      "iMac": {"plaetze": 1, "ssh": "imac"},
+                                      "MacBook Pro": {"plaetze": 2, "ssh": "mbp"},
+                                      "MacBook Air": {"plaetze": 0, "ssh": "mba"}})
+        welt.agenten("server", [agent("s:1", "working", DR, "#1 · 5 x")])
+        welt.agenten("imac", [agent("i:1", "working", DR, "#2 · 5 x"),
+                              agent("i:2", "working", DR, "#3 · 5 x")])
+        welt.gh({"r_demo_repo": {f"i{n}": issue() for n in (1, 2, 3)}})
+        r = py_mit(welt, skript, "demo-repo #1", "demo-repo #2", "demo-repo #3")
+        assert r.returncode == 0, r.stderr
+        koepfe = dict((z.split(" · ")[0], z) for _, z in rechner_koepfe(r.stdout))
+>       assert koepfe["Server"] == "Server · 2 von 3 Plätzen frei"
+E       AssertionError: assert 'Server' == 'Server · 2 v... Plätzen frei'
+E         
+E         - Server · 2 von 3 Plätzen frei
+E         + Server
+
+tests/test_unteraufgaben_seitenleiste.py:885: AssertionError
+__________________________ test_962_ac5_dirigent_lebt __________________________
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b1a3ce0>
+
+    def test_962_ac5_dirigent_lebt(welt):
+        dirigent(welt, [], stand(_ts(T0, -1)))
+        welt.gh({"r_demo_repo": {"i1": issue()}})
+        r = welt.py("demo-repo #1")
+        assert r.returncode == 0, r.stderr
+>       assert nach_kopf(r.stdout)[0] == "Dirigent lebt · Stand 12:04 MEZ"
+E       AssertionError: assert 'Ohne Sitzung' == 'Dirigent leb...and 12:04 MEZ'
+E         
+E         - Dirigent lebt · Stand 12:04 MEZ
+E         + Ohne Sitzung
+
+tests/test_unteraufgaben_seitenleiste.py:910: AssertionError
+_______________________ test_962_ac5_stand_veraltet_rot ________________________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10971e210>
+
+    def test_962_ac5_stand_veraltet_rot(welt):
+        dirigent(welt, [], stand(_ts(T0, -25)))
+        welt.gh({"r_demo_repo": {"i1": issue()}})
+        out = welt.py("demo-repo #1").stdout
+>       z = zeile(out, "Dirigent:")
+            ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_unteraufgaben_seitenleiste.py:924: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mOhne Sitzung\x1b[0m\n\x1b[2m○ #1 noch nicht gestartet\...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n'
+teil = 'Dirigent:'
+
+    def zeile(text, teil):
+        for z in text.splitlines():
+            if teil in klar(z):
+                return z
+>       raise AssertionError(f"{teil!r} nicht in:\n{klar(text)}")
+E       AssertionError: 'Dirigent:' nicht in:
+E       Unteraufgaben  12:05 MEZ
+E       
+E       Ohne Sitzung
+E       ○ #1 noch nicht gestartet
+E       
+E       ● arbeitet  ◐ steht
+E       ❗ wartet auf dich
+E       ◆ ausgeliefert, Abschluss offen
+E       ✓ fertig  ○ als Nächstes  · später
+
+tests/test_unteraufgaben_seitenleiste.py:129: AssertionError
+_______________________ test_962_ac5_dirigent_lebt_mesz ________________________
+[gw0] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x108e3fd70>
+
+    def test_962_ac5_dirigent_lebt_mesz(welt):
+        welt.jetzt = "2026-07-01T10:30:00+00:00"
+        dirigent(welt, [], stand(_ts(welt.jetzt, -1)))
+        welt.gh({"r_demo_repo": {"i1": issue()}})
+>       assert nach_kopf(welt.py("demo-repo #1").stdout)[0] == "Dirigent lebt · Stand 12:29 MESZ"
+E       AssertionError: assert 'Ohne Sitzung' == 'Dirigent leb...nd 12:29 MESZ'
+E         
+E         - Dirigent lebt · Stand 12:29 MESZ
+E         + Ohne Sitzung
+
+tests/test_unteraufgaben_seitenleiste.py:917: AssertionError
+_______________________ test_962_ac5_stand_unlesbar_rot ________________________
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b1be600>
+
+    def test_962_ac5_stand_unlesbar_rot(welt):
+        ordner = dirigent(welt, [], None)
+        (ordner / "stand.json").write_text("{kaputt")
+        welt.gh({"r_demo_repo": {"i1": issue()}})
+        r = welt.py("demo-repo #1")
+        assert r.returncode == 0, r.stderr
+>       z = zeile(r.stdout, "Dirigent:")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_unteraufgaben_seitenleiste.py:935: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mOhne Sitzung\x1b[0m\n\x1b[2m○ #1 noch nicht gestartet\...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n'
+teil = 'Dirigent:'
+
+    def zeile(text, teil):
+        for z in text.splitlines():
+            if teil in klar(z):
+                return z
+>       raise AssertionError(f"{teil!r} nicht in:\n{klar(text)}")
+E       AssertionError: 'Dirigent:' nicht in:
+E       Unteraufgaben  12:05 MEZ
+E       
+E       Ohne Sitzung
+E       ○ #1 noch nicht gestartet
+E       
+E       ● arbeitet  ◐ steht
+E       ❗ wartet auf dich
+E       ◆ ausgeliefert, Abschluss offen
+E       ✓ fertig  ○ als Nächstes  · später
+
+tests/test_unteraufgaben_seitenleiste.py:129: AssertionError
+________ test_962_ac6_geschlossen_mit_wartender_sitzung_bleibt_sichtbar ________
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b217fe0>
+
+    def test_962_ac6_geschlossen_mit_wartender_sitzung_bleibt_sichtbar(welt):
+        welt.agenten("server", [agent("s:1", "blocked", DR, "#1 · 7 Abnahme")])
+        welt.gh({"r_demo_repo": {"i1": issue("CLOSED"), "i2": issue("CLOSED")}})
+        out = welt.py("demo-repo #1", "demo-repo #2").stdout
+        assert klar(zeile(out, "#1 WARTET")) == "❗ #1 WARTET AUF DICH"
+>       assert "Fertig (1) – eingeklappt" in klar(out)
+E       AssertionError: assert 'Fertig (1) – eingeklappt' in 'Unteraufgaben  12:05 MEZ\n\nServer\n❗ #1 WARTET AUF DICH\n  7 Abnahme · ?\n\nOhne Sitzung\n✓ #2 fertig\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+E        +  where 'Unteraufgaben  12:05 MEZ\n\nServer\n❗ #1 WARTET AUF DICH\n  7 Abnahme · ?\n\nOhne Sitzung\n✓ #2 fertig\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n' = klar('\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mServer\x1b[0m\n\x1b[31m❗ #1 WARTET AUF DICH\x1b[0m\n  ...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n')
+
+tests/test_unteraufgaben_seitenleiste.py:970: AssertionError
+______________ test_962_ac6_als_naechstes_und_fertig_eingeklappt _______________
+[gw0] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x108e3d070>
+
+    def test_962_ac6_als_naechstes_und_fertig_eingeklappt(welt):
+        welt.agenten("server", [agent("s:6", "working", DR, "#6 · 5 x")])
+        welt.gh({"r_demo_repo": {"i1": issue("CLOSED"), "i2": issue(), "i3": issue("CLOSED"),
+                                 "i4": issue(), "i5": issue(), "i6": issue()}})
+        r = welt.py(*[f"demo-repo #{n}" for n in (1, 2, 3, 4, 5, 6)])
+        assert r.returncode == 0, r.stderr
+        zeilen = klar(r.stdout).splitlines()
+>       i = zeilen.index("Als Nächstes")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: 'Als Nächstes' is not in list
+
+tests/test_unteraufgaben_seitenleiste.py:956: ValueError
+_________________________ test_962_ac3_titel_in_zeilen _________________________
+[gw2] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10aa79220>
+
+    def test_962_ac3_titel_in_zeilen(welt):
+        welt.gh({"r_demo_repo": {"i1": issue(title="Kurzer Titel"), "i2": issue(title=LANG),
+                                 "i3": issue(), "i4": issue(title=GENAU)}})
+        r = welt.py(*[f"demo-repo #{n}" for n in (1, 2, 3, 4)])
+        assert r.returncode == 0, r.stderr
+        out = klar(r.stdout)
+>       assert "#1 Kurzer Titel" in out
+E       AssertionError: assert '#1 Kurzer Titel' in 'Unteraufgaben  12:05 MEZ\n\nOhne Sitzung\n○ #1 noch nicht gestartet\n· #2\n· #3\n· #4\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+
+tests/test_unteraufgaben_seitenleiste.py:833: AssertionError
+_____________________ test_962_ac7_standardordner_im_home ______________________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10971c530>
+
+    def test_962_ac7_standardordner_im_home(welt):
+        home = welt.d / "home"
+        ordner = home / ".openspec" / "dirigent"
+        ordner.mkdir(parents=True)
+        (ordner / "stand.json").write_text(json.dumps(stand(_ts(T0, -1))))
+        (ordner / "wartet.json").write_text(json.dumps([wartet(1, "abnahme_po")]))
+        welt.gh({"r_demo_repo": {"i1": issue()}})
+        env = welt.umgebung()
+        env.pop("OPENSPEC_DIRIGENT_DIR")
+        env["HOME"] = str(home)
+        r = py_mit(welt, PY, "demo-repo #1", env=env)
+        assert r.returncode == 0, r.stderr
+>       assert "Dirigent lebt · Stand 12:04 MEZ" in klar(r.stdout)
+E       AssertionError: assert 'Dirigent lebt · Stand 12:04 MEZ' in 'Unteraufgaben  12:05 MEZ\n\nOhne Sitzung\n○ #1 noch nicht gestartet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+E        +  where 'Unteraufgaben  12:05 MEZ\n\nOhne Sitzung\n○ #1 noch nicht gestartet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n' = klar('\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mOhne Sitzung\x1b[0m\n\x1b[2m○ #1 noch nicht gestartet\...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n')
+E        +    where '\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mOhne Sitzung\x1b[0m\n\x1b[2m○ #1 noch nicht gestartet\...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n' = CompletedProcess(args=['python3', '~/Developer/henemm-infra-wt-962/scripts/seitenleiste.py', 'demo-repo #1'],...\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n', stderr='').stdout
+
+tests/test_unteraufgaben_seitenleiste.py:988: AssertionError
+_________ test_962_ac7_wartet_kaputt_oder_fehlend_fehlerzeile[{kaputt] _________
+[gw2] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10aa7b620>
+inhalt = '{kaputt'
+
+    @pytest.mark.parametrize("inhalt", ["{kaputt", json.dumps({"kein": "liste"}), None])
+    def test_962_ac7_wartet_kaputt_oder_fehlend_fehlerzeile(welt, inhalt):
+        ordner = dirigent(welt, None)
+        if inhalt is not None:
+            (ordner / "wartet.json").write_text(inhalt)
+        welt.gh({"r_demo_repo": {"i1": issue()}})
+        r = welt.py("demo-repo #1")
+        assert r.returncode == 0, r.stderr
+        assert "Traceback" not in r.stderr
+        fehler = [z for z in r.stdout.splitlines() if z.startswith(RD) and "Dirigent" in klar(z)]
+>       assert fehler, f"keine rote Fehlerzeile:\n{klar(r.stdout)}"
+E       AssertionError: keine rote Fehlerzeile:
+E         Unteraufgaben  12:05 MEZ
+E         
+E         Ohne Sitzung
+E         ○ #1 noch nicht gestartet
+E         
+E         ● arbeitet  ◐ steht
+E         ❗ wartet auf dich
+E         ◆ ausgeliefert, Abschluss offen
+E         ✓ fertig  ○ als Nächstes  · später
+E         
+E       assert []
+
+tests/test_unteraufgaben_seitenleiste.py:1015: AssertionError
+____ test_962_ac7_wartet_kaputt_oder_fehlend_fehlerzeile[{"kein": "liste"}] ____
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b1bf980>
+inhalt = '{"kein": "liste"}'
+
+    @pytest.mark.parametrize("inhalt", ["{kaputt", json.dumps({"kein": "liste"}), None])
+    def test_962_ac7_wartet_kaputt_oder_fehlend_fehlerzeile(welt, inhalt):
+        ordner = dirigent(welt, None)
+        if inhalt is not None:
+            (ordner / "wartet.json").write_text(inhalt)
+        welt.gh({"r_demo_repo": {"i1": issue()}})
+        r = welt.py("demo-repo #1")
+        assert r.returncode == 0, r.stderr
+        assert "Traceback" not in r.stderr
+        fehler = [z for z in r.stdout.splitlines() if z.startswith(RD) and "Dirigent" in klar(z)]
+>       assert fehler, f"keine rote Fehlerzeile:\n{klar(r.stdout)}"
+E       AssertionError: keine rote Fehlerzeile:
+E         Unteraufgaben  12:05 MEZ
+E         
+E         Ohne Sitzung
+E         ○ #1 noch nicht gestartet
+E         
+E         ● arbeitet  ◐ steht
+E         ❗ wartet auf dich
+E         ◆ ausgeliefert, Abschluss offen
+E         ✓ fertig  ○ als Nächstes  · später
+E         
+E       assert []
+
+tests/test_unteraufgaben_seitenleiste.py:1015: AssertionError
+_____________ test_962_ac7_openspec_dirigent_wartet_wird_ignoriert _____________
+[gw0] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x108e3ff80>
+
+    def test_962_ac7_openspec_dirigent_wartet_wird_ignoriert(welt):
+        dirigent(welt, [wartet(1, "abnahme_po")])
+        fremd = welt.d / "fremd-wartet.json"
+        fremd.write_text(json.dumps([wartet(2, "abnahme_po")]))
+        welt.extra["OPENSPEC_DIRIGENT_WARTET"] = str(fremd)
+        welt.gh({"r_demo_repo": {"i1": issue(), "i2": issue()}})
+        r = welt.py("demo-repo #1", "demo-repo #2")
+        assert r.returncode == 0, r.stderr
+>       block = braucht_block(r.stdout)
+                ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_unteraufgaben_seitenleiste.py:1000: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mOhne Sitzung\x1b[0m\n\x1b[2m○ #1 noch nicht gestartet\...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n'
+
+    def braucht_block(text):
+        """Zeilen des Blocks "Braucht dich (N)" bis zur naechsten Leerzeile."""
+        zeilen = klar(text).splitlines()
+>       start = next(i for i, z in enumerate(zeilen) if z.startswith("Braucht dich"))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests/test_unteraufgaben_seitenleiste.py:647: StopIteration
+__________ test_962_ac7_wartet_kaputt_oder_fehlend_fehlerzeile[None] ___________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10971c920>
+inhalt = None
+
+    @pytest.mark.parametrize("inhalt", ["{kaputt", json.dumps({"kein": "liste"}), None])
+    def test_962_ac7_wartet_kaputt_oder_fehlend_fehlerzeile(welt, inhalt):
+        ordner = dirigent(welt, None)
+        if inhalt is not None:
+            (ordner / "wartet.json").write_text(inhalt)
+        welt.gh({"r_demo_repo": {"i1": issue()}})
+        r = welt.py("demo-repo #1")
+        assert r.returncode == 0, r.stderr
+        assert "Traceback" not in r.stderr
+        fehler = [z for z in r.stdout.splitlines() if z.startswith(RD) and "Dirigent" in klar(z)]
+>       assert fehler, f"keine rote Fehlerzeile:\n{klar(r.stdout)}"
+E       AssertionError: keine rote Fehlerzeile:
+E         Unteraufgaben  12:05 MEZ
+E         
+E         Ohne Sitzung
+E         ○ #1 noch nicht gestartet
+E         
+E         ● arbeitet  ◐ steht
+E         ❗ wartet auf dich
+E         ◆ ausgeliefert, Abschluss offen
+E         ✓ fertig  ○ als Nächstes  · später
+E         
+E       assert []
+
+tests/test_unteraufgaben_seitenleiste.py:1015: AssertionError
+____________ test_962_ac8_eintrag_in_braucht_dich_zaehlt_als_offen _____________
+[gw2] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10aa7a8a0>
+
+    def test_962_ac8_eintrag_in_braucht_dich_zaehlt_als_offen(welt):
+        dirigent(welt, [wartet(2, "abnahme_po")])
+        welt.gh({"r_demo_repo": {"i1": issue("CLOSED"), "i2": issue("CLOSED")}})
+>       assert status_nach_lauf(welt, "demo-repo #1", "demo-repo #2") == "offen"
+E       AssertionError: assert 'fertig' == 'offen'
+E         
+E         - offen
+E         + fertig
+
+tests/test_unteraufgaben_seitenleiste.py:1041: AssertionError
+_________________ test_962_ac7_kaputte_eintraege_uebersprungen _________________
+[gw1] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x10b215820>
+
+    def test_962_ac7_kaputte_eintraege_uebersprungen(welt):
+        dirigent(welt, [None, 5, "x", {"issue": 7}, {"issue": "demo-repo#1", "grund": 3},
+                        wartet(2, "abnahme_po")])
+        welt.gh({"r_demo_repo": {"i1": issue(), "i2": issue()}})
+        r = welt.py("demo-repo #1", "demo-repo #2")
+        assert r.returncode == 0, r.stderr
+>       block = braucht_block(r.stdout)
+                ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_unteraufgaben_seitenleiste.py:1026: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\n\x1b[1mOhne Sitzung\x1b[0m\n\x1b[2m○ #1 noch nicht gestartet\...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n'
+
+    def braucht_block(text):
+        """Zeilen des Blocks "Braucht dich (N)" bis zur naechsten Leerzeile."""
+        zeilen = klar(text).splitlines()
+>       start = next(i for i, z in enumerate(zeilen) if z.startswith("Braucht dich"))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests/test_unteraufgaben_seitenleiste.py:647: StopIteration
+____________________ test_962_ac8_epic_abnahme_haelt_offen _____________________
+[gw3] darwin -- Python 3.12.16 ~/.cache/uv/builds-v0/.tmpAOD5QS/bin/python
+
+welt = <test_unteraufgaben_seitenleiste.Welt object at 0x1096a1370>
+
+    def test_962_ac8_epic_abnahme_haelt_offen(welt):
+        dirigent(welt, [wartet(100, "epic_po")])
+        welt.gh({"epic": {"issue": {"title": "Umbau Demo", "subIssues": {"nodes": [
+            {"number": 101, "state": "CLOSED", "title": "Teil A", "repository": {"name": "demo-repo"},
+             "closedByPullRequestsReferences": {"nodes": []}}]}}}})
+>       assert status_nach_lauf(welt, "--epic", "demo-repo #100") == "offen"
+E       AssertionError: assert 'fertig' == 'offen'
+E         
+E         - offen
+E         + fertig
+
+tests/test_unteraufgaben_seitenleiste.py:1049: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac1_kopf_mez_im_dezember_und_legende
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac2_mehrtreffer_working_vor_blocked_vor_rest
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac7_macbook_air_mit_treffer
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac5_kein_naechstes_wenn_davor_aktiv
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac1_kopf_mesz_im_juli
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac3_hintergrundmuster_varianten
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac4_phase_8_und_gemergter_pr
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac2_zuordnung_exakt_und_unter_rechner
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac6_phase_modell_fable_rot
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac9_ungueltiger_und_kein_filter
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac8_gh_ausfall_zeigt_trotzdem
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac7_rechner_nicht_erreichbar_rest_laeuft
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_ac2_zuordnung_ueber_cwd_und_repo_muss_passen
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_f001_gh_exit_1_ohne_daten_nicht_erreichbar
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_697_label_mit_titel_auf_mac
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_f002_kaputte_agenteneintraege_werden_uebersprungen
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_f003_epic_null_knoten_und_filter_kuerzel_gewinnt
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_697_arbeitsbereiche_nicht_lesbar_rest_laeuft
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_697_label_ordnet_frische_sitzung_zu
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_719_allein_aber_offen_bleibt_stehen
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_719_gh_ausfall_zaehlt_nicht_als_fertig
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_737_wartende_sitzung_haelt_leiste_offen
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_737_geschlossen_mit_blocked_sitzung_wartet
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_962_ac1_ohne_eintraege_kein_block
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_719_fertig_aber_weiteres_pane_bleibt_stehen
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_719_pane_list_fehlt_bleibt_stehen
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_962_ac5_ohne_ordner_keine_zeile
+PASSED tests/test_unteraufgaben_seitenleiste.py::test_962_ac8_alles_fertig_ohne_wartende_schreibt_fertig
+SKIPPED [1] tests/test_unteraufgaben_seitenleiste.py:1057: unteraufgaben-seitenleiste.sh braucht bash >= 4
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac5_naechstes_und_spaeter
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac8_genau_ein_gh_aufruf_mehrere_repos_mit_kuerzel
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac3_zustaende_und_farben
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac8_epic_zeigt_unter_issues
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_zeigen_gibt_leiste_einmal_aus
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_zeigen_mit_epic - A...
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_697_label_kein_teiltreffer_und_repo_muss_passen
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_719_allein_und_alles_fertig_schliesst_bereich
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_laufen_baut_ausgabe_und_wiederholt
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_f001_gh_exit_1_mit_teildaten_wird_genutzt
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac1_braucht_dich_gruende_und_eintrag_ohne_rechner
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_737_geschlossen_ohne_wartende_sitzung_bleibt_fertig
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac1_epic_abnahme - ...
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac1_eintrag_und_blockierte_sitzung_zaehlen_einmal
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac1_blockierte_sitzung_reicht_auch_ohne_dirigent
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac2_wartet_erst_bemerkt_dann_dauer
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac2_steht_seit_mit_phase
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac2_kaputte_merkdatei_beginnt_neu
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac3_titel_in_sitzungszeile_und_epic
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac2_statuswechsel_beginnt_neu
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac4_standardplaetze_ohne_rechner_json
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac4_nicht_erreichbar_null_frei
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac4_plaetze_aus_rechner_json_nie_unter_null
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac5_dirigent_lebt
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac5_stand_veraltet_rot
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac5_dirigent_lebt_mesz
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac5_stand_unlesbar_rot
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac6_geschlossen_mit_wartender_sitzung_bleibt_sichtbar
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac6_als_naechstes_und_fertig_eingeklappt
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac3_titel_in_zeilen
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac7_standardordner_im_home
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac7_wartet_kaputt_oder_fehlend_fehlerzeile[{kaputt]
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac7_wartet_kaputt_oder_fehlend_fehlerzeile[{"kein": "liste"}]
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac7_openspec_dirigent_wartet_wird_ignoriert
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac7_wartet_kaputt_oder_fehlend_fehlerzeile[None]
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac8_eintrag_in_braucht_dich_zaehlt_als_offen
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac7_kaputte_eintraege_uebersprungen
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_962_ac8_epic_abnahme_haelt_offen
+38 failed, 28 passed, 1 skipped in 13.54s
