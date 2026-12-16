@@ -461,7 +461,7 @@ def anfordern(key: str, jetzt: "float | None" = None) -> "tuple[bool, str]":
     if not any(a.get("art") == "epic" and a.get("repo") == repo and int(a.get("epic")) == n
                for a in dd.auftrag_list()):
         return False, f"kein Epic-Auftrag: {key}"
-    soll = [dict(s, repo=repo) for s in dd.epic_soll(repo, n)]
+    soll = [{"repo": repo, **s} for s in dd.epic_soll(repo, n)]  # #982: Repo je Teil
     if not _de()._fertig({"soll": soll}, _da().ablage()):
         return False, f"Teile nicht fertig: {key}"
     daten = _de().ablage()
