@@ -199,6 +199,7 @@ python3 .claude/hooks/workflow.py endstate [#N|name]   # prints the final footer
 python3 .claude/hooks/workflow.py waiting "<text>"     # mark "⏳ Läuft noch" (what is still running)
 python3 .claude/hooks/workflow.py waiting --clear      # remove the marker (also cleared on phase change and ship-status done/skipped)
 python3 .claude/hooks/workflow.py waiting "<text>" --bis <ISO-time>   # planned wait with deadline (#902)
+python3 .claude/hooks/workflow.py ship-sweep         # reconcile open shipments; also archives shipped phase7 leftovers after 24 h quiet (#1038; runs at session start)
 
 # Multi-issue order (#551) — survives /clear, belongs to this session (#613):
 # <main repo>/.claude/auftrag/<herdr workspace|session>.json, without either <main repo>/.claude/auftrag.json
