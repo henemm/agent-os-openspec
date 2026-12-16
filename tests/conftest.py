@@ -135,3 +135,29 @@ def _timeout_faktor_860(monkeypatch):
     monkeypatch.setattr(subprocess.Popen, "communicate", communicate)
     monkeypatch.setattr(subprocess.Popen, "wait", wait)
     yield
+
+
+# --- Abgekoppelte Aufraeumer beenden (Issue #1000) --------------------------
+# Uebergabe-Tests starten `herdr_bridge.py handoff-cleanup[-self]` abgekoppelt; mit
+# simuliertem herdr ruht die Vorgaengerin nie, der Prozess liefe bis zu 12 h weiter.
+# Am Ende des Laufs (bei xdist: je Worker) werden genau die Aufraeumer beendet, deren
+# Skript im Temp-Ordner dieses Laufs liegt, nie andere.
+import signal  # noqa: E402
+
+
+def _beende_aufraeumer(basetemp):
+    out = subprocess.run(["ps", "-axww", "-o", "pid=,command="],
+                         capture_output=True, text=True).stdout
+    for zeile in out.splitlines():
+        pid, _, befehl = zeile.strip().partition(" ")
+        if f"{basetemp}{os.sep}" in befehl and "herdr_bridge.py handoff-cleanup" in befehl:
+            try:
+                os.kill(int(pid), signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _aufraeumer_beenden_1000(tmp_path_factory):
+    yield
+    _beende_aufraeumer(tmp_path_factory.getbasetemp().resolve())

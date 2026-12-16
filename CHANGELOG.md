@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.96] - 2026-12-16
+
+### Fixed — Testläufe lassen keine Aufräum-Prozesse mehr zurück (#1000)
+- `tests/conftest.py`: am Ende jedes Testlaufs (bei xdist je Worker) werden die abgekoppelten `herdr_bridge.py handoff-cleanup[-self]`-Prozesse beendet, deren Skript im Temp-Ordner dieses Laufs liegt; andere Prozesse bleiben unberührt. Vorher liefen sie bis zur Höchstlaufzeit von 12 Stunden weiter. Verhalten im Betrieb unverändert; die Höchstlaufzeit beider Aufräumer ist jetzt per Test festgehalten.
+
 ## [4.48.95] - 2026-12-16
 
 ### Fixed — Kein „Läuft noch“ nach abgeschlossener Auslieferung (#1011)
