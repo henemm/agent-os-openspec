@@ -213,7 +213,9 @@ def _track_context(payload: dict) -> None:
         pass
 
 
-_EPIC_RE = re.compile(r"(?:teil von|part of)\s+#(\d+)", re.IGNORECASE)
+# #982: auch „Teil von Epic #N“ und „Teil von [owner/]repo#N“
+_EPIC_RE = re.compile(r"(?:teil von|part of)\s+(?:epic(?:\s+|(?=#)))?"
+                      r"(?:(?:([\w.-]+)/)?([\w.-]+))?#(\d+)", re.IGNORECASE)
 _ISSUE_URL_RE = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/issues/(\d+)")
 
 
@@ -244,20 +246,22 @@ def link_sub_issue(command: str, stdout: str, run=None):
     if run is None:
         import subprocess
         run = lambda args, **kw: subprocess.run(args, capture_output=True, text=True, timeout=30, **kw)
-    repo, num, epic_n = url.group(1), url.group(2), epic.group(1)
-    fail = f"FEHLGESCHLAGEN: #{num} konnte nicht als Unter-Issue von #{epic_n} verknüpft werden"
+    repo, num, epic_n = url.group(1), url.group(2), epic.group(3)
+    ziel = f"{epic.group(1) or repo.split('/')[0]}/{epic.group(2)}" if epic.group(2) else repo
+    fail = (f"FEHLGESCHLAGEN: #{num} konnte nicht als Unter-Issue von {ziel}#{epic_n} "
+            "verknüpft werden")
     try:
         r = run(["gh", "api", f"repos/{repo}/issues/{num}", "--jq", ".id"])
         issue_id = (r.stdout or "").strip()
         if r.returncode != 0 or not issue_id.isdigit():
             return f"{fail} (Issue-ID nicht ermittelbar). Bitte manuell verknüpfen."
-        r = run(["gh", "api", "-X", "POST", f"repos/{repo}/issues/{epic_n}/sub_issues",
+        r = run(["gh", "api", "-X", "POST", f"repos/{ziel}/issues/{epic_n}/sub_issues",
                  "-F", f"sub_issue_id={issue_id}"])
         if r.returncode != 0:
             return f"{fail}: {(r.stderr or '').strip()[:200]}. Bitte manuell verknüpfen."
     except Exception as e:  # noqa: BLE001 - nichts verschlucken, melden
         return f"{fail}: {e}. Bitte manuell verknüpfen."
-    return f"#{num} als Unter-Issue von #{epic_n} verknüpft"
+    return f"{repo}#{num} als Unter-Issue von {ziel}#{epic_n} verknüpft"
 
 
 def _announce_sub_issue(payload: dict, command: str) -> None:

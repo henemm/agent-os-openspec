@@ -162,7 +162,8 @@ def ist_sammeln(auftrag: dict, soll: list, jetzt: float) -> dict:
     import dirigent_rechner
     cfg, bekannt = dirigent_rechner.laden(), dirigent_rechner.bekannte_holen()
     plaetze = dirigent_rechner.plaetze(cfg)
-    repos = list(dict.fromkeys([s.get("repo") for s in soll] + [auftrag.get("repo")]))
+    repos = list(dict.fromkeys([s.get("repo") for s in soll if not s.get("fremd")]  # #982
+                               + [auftrag.get("repo")]))
     out: dict = {"sitzungen": [], "claims": [], "erreichbar": {}, "besetzt": []}
     for repo in [r for r in repos if r]:
         teil = [s for s in soll if s.get("repo") == repo]
@@ -250,7 +251,7 @@ def _ts(eintrag: dict) -> float:
 def _soll_von(auftrag: dict) -> list:
     """Soll eines Auftrags mit `repo` je Eintrag; Kette: Vorgaenger = Glied davor."""
     if auftrag.get("art") == "epic":
-        return [dict(s, repo=auftrag["repo"])
+        return [{"repo": auftrag["repo"], **s}  # #982: Teile fremder Repos behalten ihr Repo
                 for s in epic_soll(auftrag["repo"], int(auftrag["epic"]))]
     soll, vorher = [], None
     for g in auftrag.get("glieder") or []:
@@ -283,13 +284,18 @@ def _sitz_key(s: dict) -> tuple:
     return (s.get("rechner"), s.get("pane") or f"#{s.get('issue')}")
 
 
+def _eigen_paare(soll: list) -> set:
+    """(Repo, Issue) der eigenen Teile; #982: fremde Teile zaehlen nur im Soll mit."""
+    return {(s.get("repo"), int(s["n"])) for s in soll if not s.get("fremd")}
+
+
 def _fremd(ist: dict, soll: list, zustand: dict, gesehen: dict) -> dict:
     """Belegung je Rechner durch andere Auftraege: dort gesehene Sitzungen, die hier
     nicht sichtbar sind, und frische Starts, die nicht zu diesem Soll gehoeren und
     noch nirgends als Sitzung sichtbar sind. `gesehen`: Schluessel -> (Rechner, Issue)."""
     hier = {_sitz_key(s): (s.get("rechner"), s.get("issue")) for s in ist.get("sitzungen") or []}
     sichtbar = set(hier.values()) | set(gesehen.values())
-    eigen = {(s.get("repo"), int(s["n"])) for s in soll}
+    eigen = _eigen_paare(soll)
     zaehl: dict = {}
     for key, (rechner, _issue) in gesehen.items():
         if key not in hier:
@@ -310,13 +316,13 @@ def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict, gesehen: d
     """(ist mit eigenen frischen Starts, begrenzte Plaetze, freie Plaetze)."""
     import dirigent
     import dirigent_rechner
-    eigen = {(s.get("repo"), int(s["n"])) for s in soll}
+    eigen = _eigen_paare(soll)
     gestartet = {int(g["n"]): {"rechner": g.get("rechner"), "ts": g.get("ts")}
                  for g in zustand["gestartet"].values()
                  if (g.get("repo"), int(g.get("n") or 0)) in eigen}
     ist = dict(ist, gestartet=gestartet, angestossen=dict(zustand.get("angestossen") or {}),
                geweckt=dict(zustand.get("geweckt") or {}))
-    offen = next((s for s in soll if s.get("status") == "open"), None)
+    offen = next((s for s in soll if s.get("status") == "open" and not s.get("fremd")), None)
     ort_repo = (offen or {}).get("repo") or auftrag.get("repo")
     basis = dict(ist.get("plaetze") or dirigent.PLAETZE)  # #963: aus ist_sammeln
     if ist.get("rechner_cfg"):
@@ -477,12 +483,17 @@ def _vorhaben(auftrag: dict) -> str:
     return "Kette " + " > ".join(f"{g['repo']} #{g['n']}" for g in auftrag.get("glieder") or [])
 
 
+def _nr_repos(soll: list) -> dict:
+    """Nummer -> Repo der eigenen Teile; #982: fremde Teile (gleiche Nummer) ueberdecken nichts."""
+    return {int(s["n"]): s.get("repo") for s in soll if not s.get("fremd")}
+
+
 def _stand_eintrag(auftrag: dict, soll: list, ist: dict, jetzt: float) -> dict:
     """#936: Stand eines Auftrags: erledigte/alle Teile, laufende (offene oder frisch
     gestartete Sitzung), naechste (bereit ohne Sitzung, Plan-Reihenfolge); die wartenden
     traegt `_stand_wartet` am Laufende nach (#958)."""
     import dirigent
-    repos = {int(s["n"]): s.get("repo") for s in soll}
+    repos = _nr_repos(soll)
     belegt = [s.get("issue") for s in ist.get("sitzungen") or []] + \
         [int(n) for n in ist.get("gestartet") or {}]
     laeuft = [n for n in dict.fromkeys(belegt) if n in repos]
@@ -605,7 +616,7 @@ def _abnahme_markieren(auftrag: dict, soll: list, ist: dict, jetzt: float,
         _log(auftrag, {"art": "abnahme"}, f"fehler: {type(exc).__name__}: {str(exc)[:150]}",
              jetzt)
         return soll, False
-    for s in markiert:
+    for s in (s for s in markiert if not s.get("fremd")):  # #982: keine Abnahme fremder Teile
         liste = abnahme["auftraege"].setdefault(f"{s.get('repo')}#{int(s['n'])}", [])
         if auftrag not in liste:
             liste.append(auftrag)
@@ -629,7 +640,7 @@ def _abnahme_lauf(abnahme: dict, wartend: dict, jetzt: float) -> bool:
 def _eigene(auftrag: dict, soll: list, zustaendig: dict) -> set:
     """#968: (Repo, Issue) des Solls (Epic-Auftrag: samt Epic), fuer die dieser Auftrag in
     diesem Lauf zustaendig ist; `zustaendig` (Paar -> Auftrag): wer zuerst kommt."""
-    paare = {(s.get("repo"), int(s["n"])) for s in soll}
+    paare = _eigen_paare(soll)
     if auftrag.get("art") == "epic":
         paare.add((auftrag.get("repo"), int(auftrag["epic"])))
     for paar in paare:
@@ -675,7 +686,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
     for s in ist.get("sitzungen") or []:
         if s.get("phase") != dirigent.PHASE8:
             gesehen[_sitz_key(s)] = (s.get("rechner"), s.get("issue"))
-    repos = {int(s["n"]): s.get("repo") for s in soll}
+    repos = _nr_repos(soll)
     alles_ok = abnahme_ok
     sitz_repos = {(s.get("rechner"), s.get("pane")): s.get("repo")  # #966
                   for s in ist.get("sitzungen") or [] if s.get("pane")}
