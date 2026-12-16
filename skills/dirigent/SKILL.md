@@ -42,6 +42,8 @@ Anstoßen (#913): Idle-Sitzung ohne `wartet`, nicht `blocked`: nach 5 Min einmal
 
 PO und Stillstand (#943): Abnahme- oder Epic-Fall `po` → genau eine Fragesitzung (Sonnet), die technische Ursachen selbst klärt und dem PO den Rest in Alltagssprache mit Empfehlung per AskUserQuestion vorlegt; nach Erledigung und Ruhezustand zu. Offene Aufgaben ohne arbeitende, beim PO offene oder startende Sitzung seit 15 Min → Störung `stillstand` (eine Klärungssitzung). Vom Dienst geöffnete Bereiche ohne Claude-Agent schließt der nächste Takt (Protokoll `verwaist_schliessen`). Ablage `po.json`.
 
+Verwaiste Registrierungen (#966): Schließt der Dienst eine Sitzung oder öffnet die Abnahme ein Issue wieder, merkt er `<repo>#<n>` in `registrierung.json` vor (24 h). Der nächste Lauf gibt vor der Planung die aktiven, vorher angelegten `Erreichbar: herdr`-Einträge des Eigentümers frei, aber nicht bei lebender Sitzung, frischem Start, nicht erreichbarem festem Rechner oder unlesbarer `herdr machine list`. Protokoll `registrierung_freigeben`.
+
 ## Ortsregel
 
 Plätze nur auf erlaubten Rechnern laut `PROJEKTE` in `henemm-infra/scripts/sitzung-starten.sh` (#888); Label `ort:imac` am Issue erlaubt den iMac.
