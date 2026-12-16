@@ -21,7 +21,6 @@ KLARE_ARTEN = ("starten", "schliessen", "melden_wartet", "melden_steht", "melden
 FRAGE_RECHNER = "iMac"
 FRAGE_IDLE_S = 30 * 60  # #917: Fragesitzung so lange idle/done -> schliessen
 ANLAEUFE = 3  # #970: Fragesitzungen je Stoerung
-FRAGE_ZEILEN = 15  # #970: offene Frage = Du-Zeile in den letzten Zeilen der Ausgabe
 # wie footer_gate.DU_LINE_RE, dazu ein Aufzaehlungspunkt der Terminalanzeige davor
 FRAGE_RE = re.compile(r"^\s*(?:[^\w\s]\s+)?(?:\u2757|\u203c)\ufe0f?\s*Du\s*:")
 PO_ARTEN = ("abnahme_po", "epic_po")
@@ -355,12 +354,36 @@ def _schliessen(auftrag, schluessel, eintrag, grund, text, jetzt) -> bool:
     return bool(ok)
 
 
-def _offene_frage(status: str, text: str) -> bool:
-    """#970: `blocked`, oder `idle`/`done` mit Du-Zeile (`FRAGE_RE`) in den letzten Zeilen."""
+NACHLADEN = ("/reload-plugins", "/reload-skills")
+
+
+def _weiter(zeile: str) -> bool:
+    """#970: Zeile zeigt, dass es nach der Frage weiterging (Antwort, Nachricht, Eingabe)."""
+    if zeile.startswith(("\u23fa", "\u25cf", "\u203a")):  # eingerueckt: Hinweis (F001)
+        return "How is Claude doing this session" not in zeile
+    z = zeile.strip()
+    eingabe = z[1:].strip() if z.startswith("\u276f") else ""
+    return bool(eingabe) and eingabe.split()[0] not in NACHLADEN
+
+
+def _offene_frage(status: str, text: str) -> "bool | None":
+    """#970: True bei `blocked` oder Du-Zeile ohne Weitergehen danach, False bei
+    Weitergehen oder `working`, None (unklar) ohne beides oder bei anderem Status.
+    Fussbereich ab dem Eingabefeld zaehlt nicht."""
     if status == "blocked":
         return True
-    zeilen = str(text or "").splitlines()[-FRAGE_ZEILEN:]
-    return status in ("idle", "done") and any(FRAGE_RE.match(z) for z in zeilen)
+    if status not in ("idle", "done"):
+        return False if status == "working" else None  # F002: unklar loescht nichts
+    zeilen = str(text or "").splitlines()
+    linien = [i for i, z in enumerate(zeilen) if z.startswith("\u2500\u2500")]
+    if len(linien) >= 2:
+        zeilen = zeilen[:linien[-2]]
+    for z in reversed(zeilen):
+        if FRAGE_RE.match(z):
+            return True
+        if _weiter(z):
+            return False
+    return None
 
 
 def _pruefen(auftrag, schluessel, eintrag, besteht, jetzt) -> "tuple[bool, bool]":
@@ -377,7 +400,7 @@ def _pruefen(auftrag, schluessel, eintrag, besteht, jetzt) -> "tuple[bool, bool]
     frage = _offene_frage(status, text)
     if frage:
         eintrag["frage"] = True
-    else:
+    elif frage is not None:  # None: Du-Zeile weggerutscht, gemerkte Frage bleibt (#970)
         eintrag.pop("frage", None)
     if status in ("working", "blocked"):
         eintrag.pop("idle_seit", None)
@@ -387,7 +410,7 @@ def _pruefen(auftrag, schluessel, eintrag, besteht, jetzt) -> "tuple[bool, bool]
     eintrag.setdefault("idle_seit", jetzt)
     if not besteht:
         grund = "Stoerung behoben"
-    elif not frage and jetzt - float(eintrag["idle_seit"]) >= FRAGE_IDLE_S:
+    elif not eintrag.get("frage") and jetzt - float(eintrag["idle_seit"]) >= FRAGE_IDLE_S:
         grund = "30 min idle"
     else:
         return True, False
