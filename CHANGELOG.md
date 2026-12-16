@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.51.0] - 2026-12-16
+
+### Added — Worktree-Pflicht je Projekt abschaltbar (#1048)
+- Neu `worktree: required: false` in der Projekt-Konfiguration: Sitzungen im Hauptordner dürfen dann schreiben. Ohne Eintrag ändert sich nichts.
+- `core/hooks/hook_utils.py::worktree_required(cwd)`: liest nur die wirksame Projekt-Datei per `yaml.safe_load` (nicht `settings.local.json`), zählt nur ein ausdrückliches `false` und nur, wenn die Git-Wurzel von `cwd` die Projekt-Wurzel ist; jeder Fehler lässt die Pflicht an.
+- `core/hooks/session_singleton_guard.py`: Ausstieg vor der Override-Prüfung (kein Token, kein Sperr-Ereignis); die Sperrmeldung nennt die Einstellung, die nur der Projektinhaber setzt.
+- `core/hooks/config_loader.py`: `worktree` in `PLUGIN_CONFIG_KEYS`, damit eine Root-`config.yaml` mit diesem Block wirkt und schreibgeschützt ist.
+- `core/hooks/session_banner.py`: Starthinweis bei jeder Start-Quelle, auch bei abgeschaltetem Framework (dann ausschließlich dieser Hinweis).
+- Doku: `docs/WORKFLOW_GUIDE.md` (Konfiguration, Risiken ohne Worktree).
+- Tests: `tests/test_worktree_required.py`, `tests/test_session_banner.py`.
+
 ## [4.50.4] - 2026-12-16
 
 ### Added — Bedienungsanleitung und Dirigent-Doku (#1053)

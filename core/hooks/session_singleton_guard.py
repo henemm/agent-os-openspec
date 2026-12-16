@@ -780,6 +780,17 @@ def _do_guard(payload: dict) -> None:
     if _is_main_workflow_admin_command(tool_name, tool_input):
         sys.exit(0)
 
+    # Projekt-Schalter `worktree: required: false` (#1048): vor dem Override,
+    # damit kein Token angefasst und kein Sperr-Ereignis protokolliert wird.
+    # Jeder Fehler (auch beim Import) laesst die Sperre bestehen.
+    try:
+        from hook_utils import worktree_required
+        required = worktree_required(cwd)
+    except Exception:
+        required = True
+    if not required:
+        sys.exit(0)
+
     # Override-Token: expliziter Notausgang für Ausnahmefälle.
     if _has_override_token():
         sys.exit(0)
@@ -805,7 +816,11 @@ def _do_guard(payload: dict) -> None:
         "\n"
         "(Nur EnterWorktree und lesende Tools sind jetzt erlaubt; zum\n"
         "Nachziehen des Haupt-Ordners: python3 .claude/hooks/\n"
-        "session_singleton_guard.py sync-main)\n",
+        "session_singleton_guard.py sync-main)\n"
+        "\n"
+        "Die Pflicht lässt sich je Projekt mit `worktree: required: false`\n"
+        "in openspec.yaml abschalten. Diese Einstellung setzt nur der\n"
+        "Projektinhaber; Claude nutzt weiterhin EnterWorktree.\n",
         file=sys.stderr,
     )
     sys.exit(2)

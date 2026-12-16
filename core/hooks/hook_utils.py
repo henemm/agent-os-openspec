@@ -2506,6 +2506,45 @@ def framework_disabled() -> bool:
     return isinstance(section, dict) and section.get("enabled") is False
 
 
+def worktree_required(cwd) -> bool:
+    """False nur, wenn das Projekt die Worktree-Pflicht abgeschaltet hat (#1048).
+
+        worktree:
+          required: false               in der Projekt-Konfigurationsdatei
+
+    Gelesen wird bewusst NUR die wirksame Projekt-Datei (`find_config_file`)
+    per `yaml.safe_load`, nicht `load_config()`: dort wird
+    `settings.local.json` darueber gemischt — die Datei liegt nicht im Repo,
+    eine Sitzung koennte den Schutz sonst lokal selbst abschalten.
+
+    Zusaetzlich muss die Git-Wurzel von `cwd` (erster Ordner mit `.git`)
+    die Projekt-Wurzel sein; sonst gaebe `false` auch fremde Repositories,
+    Untermodule oder eine Worktree-Kopie frei. Keine Umgebungsvariable.
+
+    Wirft nie. Jeder Fehler und jeder andere Wert als `False` -> True.
+    """
+    try:
+        import yaml
+        import config_loader
+
+        root = find_project_root().resolve()
+        config_file = config_loader.find_config_file(root)
+        if config_file is None:
+            return True
+        with open(config_file, encoding="utf-8") as fh:
+            data = yaml.safe_load(fh)
+        if not isinstance(data, dict):
+            return True
+        section = data.get("worktree")
+        if not isinstance(section, dict) or section.get("required") is not False:
+            return True
+        start = Path(cwd).resolve()
+        git_root = next((p for p in (start, *start.parents) if (p / ".git").exists()), None)
+        return git_root is None or git_root != root
+    except Exception:
+        return True
+
+
 def is_test_file(file_path: str) -> bool:
     """Check if a file is a test file."""
     test_patterns = [
