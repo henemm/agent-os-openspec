@@ -104,7 +104,8 @@ def test_ac2_idle_mit_du_zeile_wartet_auf_po(tmp_path, monkeypatch):
 
 
 def test_ac2_du_zeile_zu_alt_zaehlt_nicht(tmp_path, monkeypatch):
-    alt = "\n".join(["❗ Du: alte Frage"] + ["weiter gearbeitet"] * 20)
+    # Nacharbeit #970: ohne FRAGE_ZEILEN zaehlt nur echtes Weitergehen (⏺) als beantwortet
+    alt = "\n".join(["❗ Du: alte Frage"] + ["⏺ weiter gearbeitet"] * 20)
     w = _welt(tmp_path, monkeypatch, lesen=("idle", alt))
     assert w.dd.run(jetzt=JETZT) == 0
     assert w.dd.run(jetzt=JETZT + MIN) == 0
@@ -409,3 +410,193 @@ def test_f004_soll_ist_ausfall_haelt_fall(tmp_path, monkeypatch):
     w.dd.run(jetzt=JETZT)
     assert _stoerungen(w.ordner)[st]["anlauf"] == 3
     assert not w.kommentare
+
+
+# === Nacharbeit #970 (16.12.): Frage trotz nachtraeglicher Einblendungen ==============
+# Spec: docs/specs/fast/fix-970-offene-frage-erkennen.md (AC-1 bis AC-6).
+# Bildschirmaufbau wie im Terminal: Verlauf, Trennlinie, Eingabefeld, Trennlinie,
+# Statusleiste, Agentenliste. Inhalte erfunden.
+
+LINIE = "─" * 72
+DU = "  ❗ Du: Soll der Release-Schritt im Ablauf entfallen?"
+ANTWORT_VORHER = [
+    "⏺ Die Pruefung ist durch, zwei Punkte sind offen.",
+    "  - Punkt eins: Versionsnummer passt.",
+    "  - Punkt zwei: Release-Schritt fraglich.",
+    "",
+]
+RECAP = [
+    "",
+    "※ recap: Abnahme laeuft, offen ist nur die Entscheidung zum Release-Schritt.",
+    "  Naechster Schritt: Antwort abwarten, dann Abnahme abschliessen.",
+    "",
+]
+
+
+def _nachladen(befehl="/reload-plugins") -> list:
+    return [
+        f"❯ {befehl}",
+        "  ⎿  Neu geladen: 7 Plugins · 31 Skills · 4 Agenten",
+        "  ⎿  Hinweis: 1 Plugin wurde aktualisiert",
+        "",
+    ]
+
+
+def _fuss(eingabe="") -> list:
+    return [
+        LINIE,
+        f"❯ {eingabe}".rstrip(),
+        LINIE,
+        "  ⏵⏵ auto mode on (shift+tab to cycle) · 2 Agenten · Kontext 41%",
+        "  ● helfer-pruefung   laeuft",
+        "  › helfer-doku       wartet",
+    ]
+
+
+def _schirm(*bloecke, eingabe="") -> str:
+    zeilen = []
+    for b in bloecke:
+        zeilen.extend(b)
+    return "\n".join(zeilen + _fuss(eingabe))
+
+
+# Frage, danach recap und zweimal Nachladen: mehr als 15 Zeilen nach der Du-Zeile
+SCHIRM_RUHEND = _schirm(ANTWORT_VORHER, [DU], RECAP, _nachladen(), _nachladen())
+# Du-Zeile aus dem gelesenen Ausschnitt gerutscht: nur noch Einblendungen
+SCHIRM_GERUTSCHT = _schirm(RECAP, _nachladen(), _nachladen("/reload-skills"),
+                           _nachladen(), RECAP, _nachladen())
+
+
+def _ruhe_bis_zu(w, minuten=(0, 1, 32, 45)):
+    for t in minuten:
+        assert w.dd.run(jetzt=JETZT + t * MIN) == 0
+
+
+def _geschlossen(w) -> int:
+    return len([h for h in w.herdr if h[0] == "schliessen"])
+
+
+# --- Nacharbeit AC-1 ----------------------------------------------------------------
+
+def test_n_ac1_du_zeile_mit_recap_und_nachladen_ist_offen():
+    import dirigent_stoerung as ds
+    nach_du = SCHIRM_RUHEND.split(DU, 1)[1].splitlines()
+    assert len(nach_du) > 15  # Vorbedingung: alte Zeilengrenze greift nicht mehr
+    assert ds._offene_frage("idle", SCHIRM_RUHEND)
+    assert ds._offene_frage("done", SCHIRM_RUHEND)
+
+
+def test_n_ac1_ruhende_sitzung_mit_frage_bleibt_ueber_30_min_offen(tmp_path, monkeypatch):
+    w = _welt(tmp_path, monkeypatch, lesen=("idle", SCHIRM_RUHEND))
+    _ruhe_bis_zu(w, (0, 1, 32, 45, 90))
+    assert _geschlossen(w) == 0
+    assert _stoerungen(w.ordner)[ST_KEY].get("frage")
+    assert len(_po_starts(w)) == 1
+    assert PO_KEY in _wartet(w)
+
+
+# --- Nacharbeit AC-2 ----------------------------------------------------------------
+
+def test_n_ac2_neue_antwort_oder_nachricht_beantwortet_die_frage():
+    import dirigent_stoerung as ds
+    for weiter in (["⏺ Release-Schritt entfaellt, ich passe den Ablauf an."],
+                   ["● Release-Schritt entfaellt, Ablauf angepasst."],
+                   ["› Nachricht vom Dirigenten: bitte fortfahren"]):
+        schirm = _schirm(ANTWORT_VORHER, [DU, ""], weiter, _nachladen())
+        assert not ds._offene_frage("idle", schirm), weiter[0]
+
+
+def test_n_ac2_beantwortete_frage_sitzung_wird_geschlossen(tmp_path, monkeypatch):
+    schirm = _schirm(ANTWORT_VORHER, [DU, "", "⏺ Erledigt, Abnahme abgeschlossen."], RECAP)
+    w = _welt(tmp_path, monkeypatch, lesen=("idle", schirm))
+    _ruhe_bis_zu(w, (0, 1, 32))
+    assert _geschlossen(w) == 1
+    assert PO_KEY not in _wartet(w)
+
+
+# --- Nacharbeit AC-3 ----------------------------------------------------------------
+
+def test_n_ac3_getippte_eingabe_beantwortet_die_frage():
+    import dirigent_stoerung as ds
+    schirm = _schirm(ANTWORT_VORHER, [DU, "", "❯ Ja, der Schritt entfaellt.", ""], RECAP)
+    assert not ds._offene_frage("idle", schirm)
+
+
+def test_n_ac3_nachladen_ist_keine_antwort():
+    import dirigent_stoerung as ds
+    for befehl in ("/reload-plugins", "/reload-skills"):
+        schirm = _schirm(ANTWORT_VORHER, [DU], _nachladen(befehl))
+        assert ds._offene_frage("idle", schirm), befehl
+
+
+# --- Nacharbeit AC-4 ----------------------------------------------------------------
+
+def test_n_ac4_erkannte_frage_bleibt_wenn_du_zeile_weggerutscht(tmp_path, monkeypatch):
+    w = _welt(tmp_path, monkeypatch, lesen=("idle", SCHIRM_RUHEND))
+    _ruhe_bis_zu(w, (0, 1))
+    assert _stoerungen(w.ordner)[ST_KEY].get("frage")
+    w.zustand["lesen"] = ("idle", SCHIRM_GERUTSCHT)
+    _ruhe_bis_zu(w, (2, 32, 45, 90))
+    assert _geschlossen(w) == 0
+    assert _stoerungen(w.ordner)[ST_KEY].get("frage")
+    assert PO_KEY in _wartet(w)
+
+
+# --- Nacharbeit AC-5 ----------------------------------------------------------------
+
+def test_n_ac5_working_loescht_gemerkte_frage(tmp_path, monkeypatch):
+    w = _welt(tmp_path, monkeypatch, lesen=("idle", SCHIRM_RUHEND))
+    _ruhe_bis_zu(w, (0, 1))
+    assert _stoerungen(w.ordner)[ST_KEY].get("frage")
+    w.zustand["lesen"] = ("working", SCHIRM_GERUTSCHT)
+    _ruhe_bis_zu(w, (2,))
+    assert not _stoerungen(w.ordner)[ST_KEY].get("frage")
+    w.zustand["lesen"] = ("idle", SCHIRM_GERUTSCHT)
+    _ruhe_bis_zu(w, (3, 34))
+    assert _geschlossen(w) == 1
+
+
+# --- Nacharbeit AC-6 ----------------------------------------------------------------
+
+def test_n_ac6_fussbereich_zaehlt_nicht_als_weitergehen():
+    import dirigent_stoerung as ds
+    # leeres Eingabefeld, Statusleiste, Agentenliste mit ● und ›
+    assert ds._offene_frage("idle", _schirm(ANTWORT_VORHER, [DU]))
+    # getippt, aber nicht abgeschickt: steht im Eingabefeld, zaehlt nicht
+    assert ds._offene_frage("idle", _schirm(ANTWORT_VORHER, [DU], eingabe="ja, entfaellt"))
+    # langer Verlauf mit Nachladen, danach der volle Fussbereich
+    assert ds._offene_frage("idle", _schirm([DU], RECAP, _nachladen(), _nachladen(),
+                                            _nachladen("/reload-skills")))
+
+
+# --- Gegenpruefung Nacharbeit F001: Oberflaechen-Hinweise ueber dem Eingabefeld ------
+
+def test_n_f001_hinweise_ueber_eingabefeld_sind_kein_weitergehen():
+    import dirigent_stoerung as ds
+    hinweise = ["", "                                                  ● high · /effort",
+                "● How is Claude doing this session? (optional)",
+                "  1: Bad    2: Fine   3: Good   0: Dismiss"]
+    assert ds._offene_frage("idle", _schirm(ANTWORT_VORHER, [DU], RECAP, hinweise))
+    # eingerueckte Punkte zaehlen nicht, nicht eingerueckte schon
+    assert ds._offene_frage("idle", _schirm([DU, "    ⏺ eingerueckt"]))
+    assert not ds._offene_frage("idle", _schirm([DU, "⏺ neue Antwort"]))
+
+
+# --- Gegenpruefung Nacharbeit F002: unbekannter Status ------------------------------
+
+def test_n_f002_unbekannter_status_loescht_frage_nicht(tmp_path, monkeypatch):
+    import dirigent_stoerung as ds
+    assert ds._offene_frage("unknown", SCHIRM_GERUTSCHT) is None
+    assert ds._offene_frage("working", SCHIRM_RUHEND) is False
+    w = _welt(tmp_path, monkeypatch, lesen=("idle", SCHIRM_RUHEND))
+    _ruhe_bis_zu(w, (0, 1))
+    w.zustand["lesen"] = ("unknown", SCHIRM_GERUTSCHT)
+    _ruhe_bis_zu(w, (2, 3))
+    assert _stoerungen(w.ordner)[ST_KEY].get("frage")
+
+
+def test_n_f002_unbekannter_status_macht_keine_frage(tmp_path, monkeypatch):
+    w = _welt(tmp_path, monkeypatch, lesen=("unknown", SCHIRM_RUHEND))
+    _ruhe_bis_zu(w, (0, 1, 2))
+    assert not _stoerungen(w.ordner)[ST_KEY].get("frage")
+    assert PO_KEY not in _wartet(w)

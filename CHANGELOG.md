@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.81] - 2026-12-16
+
+### Fixed — Dirigent: offene Frage trotz Nachladen und recap erkannt (#970)
+
+- Eine Fragesitzung mit offener Du-Frage wird nicht mehr nach 30 Minuten geschlossen, wenn danach recap-Blöcke, Hinweise oder Plugin-Nachladen eingeblendet wurden.
+- Beantwortet gilt eine Frage erst, wenn danach eine neue Antwort, eine eingegangene Nachricht oder eine getippte Eingabe folgt; Eingabefeld und Statusleiste zählen nicht.
+- Eine erkannte Frage bleibt gemerkt, bis die Sitzung wieder arbeitet.
+
 ## [4.48.80] - 2026-12-16
 
 ### Fixed — Dirigent: ergebnislose Fragesitzung bleibt nicht mehr als „wartet auf dich“ stehen (#970)
