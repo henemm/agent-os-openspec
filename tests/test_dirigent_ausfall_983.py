@@ -377,3 +377,44 @@ def test_probelauf_cron_umgebung_genau_eine_nachricht(tmp_path):
     _probelauf(env, treiber, home)
     assert _gesendet(send_log) == [_nachricht("iMac")]
     assert os.path.exists(ordner / "ausfall.json")
+
+
+# --- Befunde der Pruefung (F002-F004) -----------------------------------------------
+
+def test_f002_unlesbare_ausgabe_des_versands_genau_eine_nachricht(tmp_path, monkeypatch):
+    w = Welt(tmp_path, monkeypatch)
+    skript = tmp_path / "bin" / "send.sh"
+    skript.write_text(skript.read_text().replace(
+        "sys.exit(", "sys.stdout.buffer.write(b'\\377\\376\\n'); "
+        "sys.stderr.buffer.write(b'\\377\\376\\n'); sys.exit(", 1))
+    w.erreichbar["henemm-infra"] = {"Server": True, "iMac": False}
+    assert w.lauf(0) == 0
+    assert w.lauf(1) == 0
+    assert w.lauf(2) == 0
+    assert w.gesendet() == [_nachricht("iMac")]
+
+
+def test_f003_kaputter_eintrag_in_ausfall_json_kein_dauerfehler(tmp_path, monkeypatch):
+    w = Welt(tmp_path, monkeypatch)
+    w.ordner.mkdir(parents=True, exist_ok=True)
+    (w.ordner / "ausfall.json").write_text(json.dumps({"Mac Studio": {}, "Mac Pro": "x"}))
+    w.erreichbar["henemm-infra"] = {"Server": True, "Mac Studio": False, "Mac Pro": False}
+    assert w.lauf(0) == 0
+    assert w.lauf(1) == 0
+    assert w.gesendet() == [_nachricht("Mac Pro, Mac Studio")]
+    assert w.lauf(2) == 0
+    assert len(w.gesendet()) == 1
+
+
+def test_f004_ungesehener_rechner_faellt_nicht_aus_dem_zustand(tmp_path, monkeypatch):
+    w = Welt(tmp_path, monkeypatch)
+    w.erreichbar["henemm-infra"] = {"Server": True, "iMac": False}
+    w.lauf(0)
+    w.lauf(1)
+    assert len(w.gesendet()) == 1
+    w.erreichbar["henemm-infra"] = {"Server": True}  # iMac in diesem Lauf nicht gesehen
+    assert w.lauf(2) == 0
+    w.erreichbar["henemm-infra"] = {"Server": True, "iMac": False}
+    for i in range(3, 6):
+        assert w.lauf(i) == 0
+    assert len(w.gesendet()) == 1  # derselbe Ausfall, keine zweite Nachricht

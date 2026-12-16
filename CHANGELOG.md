@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.97] - 2026-12-16
+
+### Fixed — Dirigent-Dienst meldet Rechner-Ausfall an den PO (#983)
+
+- Ist ein fester Rechner zwei Läufe in Folge für keinen Auftrag erreichbar, sendet der Dienst einmal je Ausfall eine Nachricht: `send.sh infra broadcast high "Rechner ausgefallen: <Namen>" "Seit zwei Prüfungen nicht erreichbar: <Namen>. Der Dirigent startet dort keine neuen Aufgaben."` (Standard `~/claude-mq/send.sh`, ersetzbar über `OPENSPEC_DIRIGENT_MELDEN`). Mehrere neue Ausfälle gehen in eine Nachricht; die Wiederkehr sendet nichts, ein erneuter Ausfall wieder einmal. Neues Modul `core/hooks/dirigent_ausfall.py`, Zustand `ausfall.json` im Datenordner des Dienstes.
+- Mobile, ausgeschaltete und nur ausgelastete Rechner zählen nicht. Erscheint der eigene Rechner unerreichbar oder liefert kein Auftrag ein Ist, wird nichts ausgewertet (Protokollzeile, Zustand unverändert).
+- Scheitert der Versand (Skript fehlt, Exit ≠ 0, 30 s), gilt der Ausfall nicht als gemeldet: Protokollzeile `fehler`, Exit 1, der nächste Lauf versucht es erneut.
+- `melden_rechner` zählt nicht mehr für die Wiederholungs-Erkennung (#916); ein Ausfall startet keine Fragesitzung mehr.
+
 ## [4.48.96] - 2026-12-16
 
 ### Fixed — Testläufe lassen keine Aufräum-Prozesse mehr zurück (#1000)
