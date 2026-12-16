@@ -9,7 +9,9 @@ Zwei Verteidigungslinien in core/hooks/phase_listener.py:
      <local-command-caveat>) überspringen JEDE Keyword-Erkennung für diesen Turn.
   2. Positionsregel: freigabe-relevante Phrasen (approval/GREEN/override) müssen
      in der ersten Zeile UND innerhalb der ersten 120 Zeichen stehen.
-     Stop-Lock-Phrasen bleiben BEWUSST unverändert großzügig (matchen überall).
+     Stop-Lock-Phrasen folgen seit #754 einer eigenen Satzbau-Regel: gesperrt
+     wird nur, wenn ein Teilsatz selbst ein Halt ist; eine bloße Erwähnung tief
+     im Text sperrt nicht (docs/specs/fix-754-stop-wort-fehlalarm.md).
 """
 
 import json
@@ -80,10 +82,13 @@ def test_matches_leading_rejects_second_line():
     assert pl._matches(msg, pl.APPROVAL_PHRASES, leading_only=True) is False
 
 
-def test_matches_without_leading_still_matches_deep():
-    """Ohne leading_only (Stop-Pfad) matcht ein Stichwort weiterhin überall."""
-    msg = "Bitte lies erst den Bericht, danach kannst du stop sagen."
-    assert pl._matches(msg, pl.STOP_PHRASES) is True
+def test_stop_mention_deep_in_text_is_no_halt(tmp_path):
+    """Ein Stop-Wort mitten im Satz ist kein Halt (#754)."""
+    project, wf = _make_project(tmp_path)
+    prompt = "Bitte lies erst den Bericht, danach kannst du stop sagen."
+    res = _run_listener(project, wf, prompt)
+    assert res.returncode == 0, res.stderr
+    assert not _stop_locked(project)
 
 
 def test_matches_leading_override_and_green():
@@ -131,6 +136,11 @@ def _wf_state(project: Path, wf_name: str) -> dict:
     return json.loads((project / ".claude" / "workflows" / f"{wf_name}.json").read_text())
 
 
+def _stop_locked(project: Path) -> bool:
+    lock = project / ".claude" / "stop_lock.json"
+    return lock.exists() and json.loads(lock.read_text()).get("enabled") is True
+
+
 def test_integration_real_approval_sets_flag(tmp_path):
     """Echter Freigabe-Text 'approved (...)' in erster Zeile → spec_approved=True."""
     project, wf = _make_project(tmp_path)
@@ -172,14 +182,13 @@ def test_integration_system_notification_does_not_approve(tmp_path):
 
 
 # =====================================================================
-# Regression: Stop-Lock bleibt großzügig (unverändert, matcht überall)
+# Stop-Lock: eine Erwähnung tief im Text sperrt nicht (#754)
 # =====================================================================
 
-def test_integration_stop_lock_matches_deep_in_text(tmp_path):
-    """Stop-Phrase mitten im Text → Stop-Lock greift weiterhin (unverändert)."""
+def test_integration_stop_lock_ignores_mention_deep_in_text(tmp_path):
+    """Stop-Phrase mitten im Text → kein Stop-Lock."""
     project, wf = _make_project(tmp_path)
     prompt = "Mach bitte erst den Bericht fertig und danach stop."
     res = _run_listener(project, wf, prompt)
-    assert res.returncode == 0
-    lock = json.loads((project / ".claude" / "stop_lock.json").read_text())
-    assert lock.get("enabled") is True
+    assert res.returncode == 0, res.stderr
+    assert not _stop_locked(project)
