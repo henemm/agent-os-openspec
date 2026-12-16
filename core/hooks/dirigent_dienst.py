@@ -179,6 +179,9 @@ def ist_sammeln(auftrag: dict, soll: list, jetzt: float) -> dict:
         out["claims"] += list(ist.get("claims") or [])
         for r, ok in (ist.get("erreichbar") or {}).items():
             out["erreichbar"][r] = out["erreichbar"].get(r, True) and ok
+    zugeordnet = {r for z in dirigent_rechner.ordner_zuordnung(cfg).values() for r in z.values()}
+    eigene = {s.get("repo") for s in soll if not s.get("fremd")}
+    out["arbeitsordner"] = bool(eigene) and eigene <= zugeordnet  # #1046
     p2, e2 = dirigent_rechner.anwenden(plaetze, out["erreichbar"], cfg, bekannt)
     weg = sorted(r for r in set(out["erreichbar"]) | set(plaetze) if r not in e2)
     return dict(out, plaetze=p2, erreichbar=e2, ausgeschlossen=weg, rechner_cfg=cfg)

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.50.3] - 2026-12-16
+
+### Fixed — Dirigent erkennt Sitzungen in anderen Arbeitsordnern (#1046)
+- `core/hooks/dirigent_rechner.py`: neu `ordner_zuordnung(cfg)` liest den optionalen Eintrag `"arbeitsordner": {"<issue-repo>": ["<ordnername>", ...]}` je Rechner aus `rechner.json`. Falsche Typen werden ignoriert; ein Ordnername unter zwei Repos desselben Rechners wird keinem zugeordnet.
+- `core/hooks/lage_uebersicht.py` `collect_sessions`: Sitzungen aus eingetragenen Ordnern zählen auf diesem Rechner als Sitzungen des Issue-Repos (auch mit Ersatznummer und in der Gesamtliste). Der Eintrag gilt nur für seinen Rechner.
+- `core/hooks/dirigent_dienst.py`, `core/hooks/dirigent_po.py`: Haben alle eigenen Repos des Epics einen `arbeitsordner`-Eintrag und sind alle offenen, nicht zurückgestellten Teile als „in Arbeit“ registriert, entsteht ohne erkannte Sitzung keine Störung `stillstand`. Fehlt eine Registrierung, wird Stillstand wie bisher gemeldet.
+- Ohne Eintrag unverändert; Starts erfolgen weiter im Ordner des Issue-Repos. Beschreibung in `core/commands/dirigent.md`.
+- Tests: `tests/test_dirigent_arbeitsordner_1046.py`.
+
 ## [4.50.2] - 2026-12-16
 
 ### Fixed — Dirigent: Reste aus dem Fehlstart-Fix (#1035)

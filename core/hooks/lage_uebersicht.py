@@ -304,6 +304,15 @@ def _binary() -> "str | None":
         return None
 
 
+def _arbeitsordner() -> dict:
+    """#1046: {Rechner: {Ordnername: Issue-Repo}} laut rechner.json; bei Fehlern leer."""
+    try:
+        import dirigent_rechner
+        return dirigent_rechner.ordner_zuordnung(dirigent_rechner.laden())
+    except Exception:
+        return {}
+
+
 def collect_sessions(repo: str, zusatz: "list | None" = None,
                      alle: "list | None" = None) -> "tuple[list, list]":
     """(Sitzungen dieses Projekts mit Issue, nicht erreichbare Rechner). Wirft nie.
@@ -325,10 +334,15 @@ def collect_sessions(repo: str, zusatz: "list | None" = None,
 
     with ThreadPoolExecutor(max_workers=max(1, len(machines))) as pool:
         results = list(pool.map(ask, machines))
+    zuordnung = _arbeitsordner()
     for machine, found in results:
         if found is None:
             unreachable.append(machine or LOCAL_MACHINE)
             continue
+        eigen = zuordnung.get(machine or LOCAL_MACHINE) or {}
+        for s in found:  # #1046: Sitzung im Arbeitsordner zaehlt fuer das Issue-Repo
+            if s.get("repo") in eigen:
+                s["repo"] = eigen[s["repo"]]
         if alle is not None:
             alle.extend(found)
         sessions += [s for s in found if s.get("repo") == repo
