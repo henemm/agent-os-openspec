@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.100] - 2026-12-16
+
+### Fixed — Auslieferungsstand nach Hochstufen und im Plan vor Phase 8 (#1021)
+- `core/hooks/workflow.py` (`cmd_upgrade`): Das Hochstufen vom Direkt-Weg entfernt jetzt dieselben Auslieferungs- und Deploy-Felder (`ship_status`, `ship_at`, `ship_note`, `deploy_*`) wie der Phasen-Rücksprung; beide nutzen die gemeinsame Feldliste `DELIVERY_FIELDS`. Danach meldet die Fußzeile nicht mehr „ausgeliefert“, und der Plan zeigt «Ausliefern» wieder offen.
+- `core/hooks/workflow.py` (`_plan_ship_line`): Bei `ship_status: done` zeigt der Plan auch vor Phase 8 `✔ Ausliefern`; ohne Marker oder mit anderem Stand bleibt `○ Ausliefern`.
+- Tests: `tests/test_ship_upgrade_plan_1021.py`, darunter ein Test für den Fußzeilen-Rückfall `/00-intake #N` im Direkt-Weg.
+
 ## [4.48.99] - 2026-12-16
 
 ### Fixed — Ausgeliefert vor Phase 8 meldet kein dauerhaftes „Läuft noch“ (#1015)

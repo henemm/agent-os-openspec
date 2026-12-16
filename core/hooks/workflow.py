@@ -954,8 +954,8 @@ def _plan_lines(data: dict, archived: bool, deploy,
 
 def _plan_ship_line(status, done_all: bool) -> str:
     """Zeile „Ausliefern“ des Plans (#612): Commit, Push, PR, CI, Merge."""
-    if not done_all:
-        return "○ Ausliefern"
+    if not done_all:  # #1021: erledigte Auslieferung auch vor Phase 8
+        return "✔ Ausliefern" if status == "done" else "○ Ausliefern"
     return {"done": "✔ Ausliefern", "running": "▶ Ausliefern  (läuft)",
             "failed": "✘ Ausliefern  (fehlgeschlagen)",
             "skipped": "○ Ausliefern  (entfällt)"}.get(status, "▶ Ausliefern  (offen)")
@@ -4560,9 +4560,18 @@ def _reset_approvals_on_backstep(data: dict, current: str, target: str) -> None:
     if tgt_idx < PHASES.index("phase6_implement"):
         data["green_approved"] = False
     if tgt_idx < PHASES.index("phase8_complete"):
-        for key in ("deploy_status", "deploy_at", "deploy_note",
-                    "ship_status", "ship_at", "ship_note"):
-            data.pop(key, None)
+        _drop_delivery_fields(data)
+
+
+# Auslieferungs- und Deploy-Stand: faellt bei Ruecksprung und `upgrade` weg (#1021).
+DELIVERY_FIELDS = ("deploy_status", "deploy_at", "deploy_note",
+                   "ship_status", "ship_at", "ship_note")
+
+
+def _drop_delivery_fields(data: dict) -> None:
+    """Auslieferungs- und Deploy-Felder aus dem Stand entfernen (#1021)."""
+    for key in DELIVERY_FIELDS:
+        data.pop(key, None)
 
 
 _BRIEFING_HISTORY_MAX = 5
@@ -5171,6 +5180,7 @@ def cmd_upgrade(args: list[str]) -> None:
         sys.exit(1)
     data["workflow_type"] = "feature-fast"
     data["upgraded_from"] = "direct"
+    _drop_delivery_fields(data)  # #1021: wie der Phasen-Ruecksprung
     _log_phase_transition(data, "phase3_spec")
     data["current_phase"] = "phase3_spec"
     _save_active(data)  # atomar, meldet herdr report
