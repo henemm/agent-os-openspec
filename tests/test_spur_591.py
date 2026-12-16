@@ -726,8 +726,8 @@ class TestRegression:
         _write_auftrag(side, [(548, "open")])
         got = _report(side, data)
         tokens = got["rep"]["tokens"]
-        assert set(tokens) - {"spur", "wartet"} == OLD_TOKENS, tokens  # #913: wartet neu
+        assert set(tokens) - {"spur", "wartet", "wartet_bis"} == OLD_TOKENS, tokens  # #913: wartet neu
         assert tokens.get("spur", "") == "", tokens
-        assert set(got["names"]) - {"spur", "wartet"} == OLD_TOKENS, got["names"]
+        assert set(got["names"]) - {"spur", "wartet", "wartet_bis"} == OLD_TOKENS, got["names"]
         assert tokens["issue"] == "547" and tokens["step"] == "IMPLEMENT", tokens
         assert tokens["next"] == "/50-implement #547", tokens

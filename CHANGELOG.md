@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.78] - 2026-12-16
+
+### Fixed — Dirigent respektiert geplantes Warten mit Frist (#902)
+
+- `workflow.py waiting "<worauf>" --bis <ISO-Zeit>` speichert `waiting_until` = `{fuer, bis}` (ohne Zone Ortszeit; ungültige oder vergangene Zeit: Exit 1, nichts geschrieben). `--clear`, `waiting` ohne `--bis` und ein anderer Wartegrund lassen die Frist verfallen; der Fußzeilen-Hinweis nennt `--bis`.
+- Seitenleisten-Token `wartet_bis`, durchgereicht von `parse_agents` und `_ist`.
+- Vor der Frist meldet der Dirigent nur `melden_geplant` (kein Anstoßen, kein Hänger). Danach, wenn die Sitzung steht: einmal `wecken` mit festem Satz, vermerkt unter `geweckt` in `zustand.json`; steht sie 5 Min später noch, `melden_haenger`. Arbeitet sie, zählt die Schwelle ab Fristablauf.
+- `melden_geplant` und `wecken` sind klare Arten; `wecken` zählt für Wiederholungen wie `anstossen`, `melden_geplant` nie; beide gelten nicht als Stillstand.
+
 ## [4.48.77] - 2026-12-16
 
 ### Fixed — Dirigent gibt verwaiste Registrierungen frei (#966)

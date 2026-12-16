@@ -60,6 +60,7 @@ import tempfile
 import time
 from datetime import datetime
 from datetime import timedelta
+from datetime import timezone
 from pathlib import Path
 
 _NAME_RE = _re.compile(r'^[a-zA-Z0-9_-]{1,64}$')
@@ -472,7 +473,8 @@ END_YOU = "❗ Du: {} — {}"
 # scripts/sync_skills.py::marker_block — beide nennen nur die drei Formen.
 END_STATE_RULE = (  # #740 gestrafft
     "Fußzeile GENAU EINMAL: „✅ Erledigt: <was>. …“, „⏳ Läuft noch: <worauf>. …“ "
-    "(vorher `workflow.py waiting \"…\"`, danach `--clear`) oder "
+    "(vorher `workflow.py waiting \"…\"`, danach `--clear`; bei geplantem Warten auf einen "
+    "Termin `waiting \"…\" --bis <ISO-Zeit>`) oder "
     "„❗ Du: <Schritt> — <warum>“ (PO am Zug); FOOTER aus `workflow.py endstate`."
 )
 
@@ -6214,25 +6216,50 @@ def _merged_deploy_autonomous() -> "bool | None":
     return isinstance(block, dict) and block.get("autonomous") is True
 
 
+def _parse_bis(value: str) -> str:
+    """`--bis`-Wert als ISO mit Zeitzone (#902); ohne Zone Ortszeit. Ungueltig/vergangen: Exit 1."""
+    try:
+        bis = datetime.fromisoformat(value.strip())
+    except ValueError:
+        print(f"Ungültige Zeit für --bis: {value}", file=sys.stderr)
+        sys.exit(1)
+    if bis.tzinfo is None:
+        bis = bis.astimezone()
+    if bis <= datetime.now(timezone.utc):
+        print(f"Zeit für --bis liegt in der Vergangenheit: {value}", file=sys.stderr)
+        sys.exit(1)
+    return bis.isoformat()
+
+
 def cmd_waiting(args: list[str]) -> None:
-    """`waiting "<worauf>" [<issue-nr|name>]` / `waiting --clear [...]` (#550).
+    """`waiting "<worauf>" [--bis <ISO>] [<issue-nr|name>]` / `waiting --clear [...]` (#550).
 
     Setzt bzw. loescht `waiting_on` (CI, Hintergrund-Agent, Server). Solange es
     gesetzt ist, liefert `end_state` den Zustand ⏳; jeder Phasenwechsel leert es.
+    `--bis` (#902) vermerkt `waiting_until` = {fuer, bis}; ohne `--bis` entfaellt es.
     Rein informativ, keine Gate-Wirkung.
     """
-    if not args or not args[0].strip():
-        print('Usage: workflow.py waiting "<worauf>" | --clear [<issue-nr|name>]',
-              file=sys.stderr)
+    args, bis = list(args), None
+    if "--bis" in args:
+        i = args.index("--bis")
+        bis = args[i + 1] if i + 1 < len(args) else ""
+        del args[i:i + 2]
+    if not args or not args[0].strip() or (bis is not None and args[0] == "--clear"):
+        print('Usage: workflow.py waiting "<worauf>" [--bis <ISO-Zeit>] | --clear '
+              '[<issue-nr|name>]', file=sys.stderr)
         sys.exit(1)
-    path, data, name = _status_target(args[1] if len(args) > 1 else None)
     line = None if args[0] == "--clear" else _one_line(args[0])
+    bis = _parse_bis(bis) if bis is not None else None
+    path, data, name = _status_target(args[1] if len(args) > 1 else None)
 
     def apply(fresh: dict) -> None:  # #859: frischer Stand unter der Sperre
+        fresh.pop("waiting_until", None)
         if line is None:
             fresh.pop("waiting_on", None)
         else:
             fresh["waiting_on"] = line
+            if bis:
+                fresh["waiting_until"] = {"fuer": line, "bis": bis}
 
     data = _patch_state(path, apply)
     try:  # #555: Seitenleiste zeigt den neuen Stand, fail-open
