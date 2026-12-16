@@ -17,8 +17,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 KLARE_ARTEN = ("starten", "schliessen", "melden_wartet", "melden_steht", "melden_rechner",
-               "senden", "anstossen", "melden_geplant", "wecken")  # #902
+               "senden", "anstossen", "melden_geplant", "wecken",  # #902
+               "melden_pausiert")  # #1012
 FRAGE_RECHNER = "iMac"
+AUSSETZEN = object()  # #1012: alle moeglichen Rechner am Nutzungslimit
 FRAGE_IDLE_S = 30 * 60  # #917: Fragesitzung so lange idle/done -> schliessen
 ANLAEUFE = 3  # #970: Fragesitzungen je Stoerung
 # wie footer_gate.DU_LINE_RE, dazu ein Aufzaehlungspunkt der Terminalanzeige davor
@@ -123,17 +125,19 @@ def auftrag_text(auftrag: dict, aktion: dict, repos: dict, anlauf: int = 1) -> s
     return " ".join(text.split())
 
 
-def _rechner(aktionen: list):
-    """`machine` fuer den Start: iMac, ausser er ist ausgefallen oder der eigene Rechner."""
+def _rechner(aktionen: list, gesperrt=()):
+    """`machine` fuer den Start: iMac, ausser er ist ausgefallen oder der eigene Rechner.
+    #1012: Rechner am Nutzungslimit (`gesperrt`) weichen aus; beide gesperrt: AUSSETZEN."""
     imac_weg = any(a.get("art") == "melden_rechner" and a.get("rechner") == FRAGE_RECHNER
                    for a in aktionen)
-    if imac_weg or _dd().eigener_rechner() == FRAGE_RECHNER:
-        return None
-    return FRAGE_RECHNER
+    eigen = _dd().eigener_rechner()
+    if not imac_weg and eigen != FRAGE_RECHNER and FRAGE_RECHNER not in gesperrt:
+        return FRAGE_RECHNER
+    return AUSSETZEN if eigen in set(gesperrt or ()) else None
 
 
 def _fragen(auftrag: dict, aktion: dict, aktionen: list, repos: dict,
-            jetzt: float, anlauf: int = 1) -> "dict | None":
+            jetzt: float, anlauf: int = 1, gesperrt=()) -> "dict | None":
     """Eine Fragesitzung starten und protokollieren; bei Erfolg der Ablage-Eintrag
     (#917: mit `pane`, `workspace`, `rechner`, `issue`, sofern die Pane bekannt ist),
     sonst None. Wirft nie."""
@@ -144,7 +148,7 @@ def _fragen(auftrag: dict, aktion: dict, aktionen: list, repos: dict,
     info: dict = {}
     try:
         label = f"Frage #{n}" if n is not None else "Frage Dirigent"
-        machine = _rechner(aktionen)
+        machine = _rechner(aktionen, gesperrt)
         ok, grund = herdr_bridge.start_session_remote(
             auftrag_text(auftrag, aktion, repos, anlauf), dd.repo_ordner(auftrag.get("repo")), label,
             machine, model="sonnet", info=info, track=False)
@@ -214,11 +218,16 @@ def bestehend(auftrag: dict, aktionen: list, roh: "list | None", ablage: dict,
 
 
 def behandeln(auftrag: dict, aktionen: list, jetzt: float, repos: "dict | None" = None,
-              bereinigen: bool = True, roh: "list | None" = None) -> bool:
+              bereinigen: bool = True, roh: "list | None" = None, gesperrt=None) -> bool:
     """Neue Stoerungen melden, erledigte austragen (nur mit `bereinigen`, also nicht bei
     Soll/Ist-Ausfall); False, wenn ein Start oder die Ablage scheiterte. #968: `roh`
-    (ungefilterter Plan) haelt eigene Eintraege, neue Fragen nur aus `aktionen`."""
+    (ungefilterter Plan) haelt eigene Eintraege, neue Fragen nur aus `aktionen`.
+    #1012: `gesperrt` (Nutzungslimit, sonst aus `zustand.json`) bestimmt den Rechner; ist
+    keiner frei, entfaellt der Start bis zum naechsten Lauf, ohne Fehler und ohne Anlauf."""
     try:
+        if gesperrt is None:
+            import dirigent_limit
+            gesperrt = dirigent_limit.gesperrt_jetzt(jetzt)
         repos = repos or {}
         praefix = f"{auftrag.get('schluessel')}|"
         unklar = {stoerung_schluessel(auftrag, a): a for a in aktionen if ist_unklar(a)}
@@ -230,11 +239,13 @@ def behandeln(auftrag: dict, aktionen: list, jetzt: float, repos: "dict | None" 
         for schluessel, aktion in unklar.items():
             if schluessel not in ablage and _anderswo_gefragt(auftrag, aktion, ablage, repos):
                 continue
+            if _rechner(aktionen, gesperrt) is AUSSETZEN:
+                continue
             anlauf, ok = _anlauf(auftrag, ablage.get(schluessel), aktion, repos, jetzt)
             alles_ok = alles_ok and ok
             if anlauf is None:
                 continue
-            neu = _fragen(auftrag, aktion, aktionen, repos, jetzt, anlauf)
+            neu = _fragen(auftrag, aktion, aktionen, repos, jetzt, anlauf, gesperrt)
             if neu is not None:
                 ablage[schluessel] = neu
             else:
@@ -421,17 +432,22 @@ def _pruefen(auftrag, schluessel, eintrag, besteht, jetzt) -> "tuple[bool, bool]
 
 
 def aufraeumen(auftrag: dict, aktionen: list, jetzt: float,
-               repos: "dict | None" = None, roh: "list | None" = None) -> bool:
+               repos: "dict | None" = None, roh: "list | None" = None, pausiert=None) -> bool:
     """Offene Fragesitzungen dieses Auftrags pruefen und erledigte schliessen (#917).
     False nur, wenn ein Schliessen scheiterte; sonst (auch bei Fehlern) True.
-    #968: `roh` wie bei `behandeln`."""
+    #968: `roh` wie bei `behandeln`. #1012: am Nutzungslimit pausierte Panes (`pausiert`,
+    `rechner|pane`, sonst aus `zustand.json`) bleiben unberuehrt."""
     try:
+        if pausiert is None:
+            import dirigent_limit
+            pausiert = dirigent_limit.pausierte_panes()
         praefix = f"{auftrag.get('schluessel')}|"
         ablage, alles_ok, geaendert = _ablage(), True, False
         unklar = bestehend(auftrag, aktionen, roh, ablage, repos or {})
         for schluessel, eintrag in list(ablage.items()):
             if not (schluessel.startswith(praefix) and isinstance(eintrag, dict)
-                    and eintrag.get("pane")):
+                    and eintrag.get("pane")) or (
+                    f"{eintrag.get('rechner')}|{eintrag.get('pane')}" in set(pausiert or ())):
                 continue
             vorher = dict(eintrag)
             ok, erledigt = _pruefen(auftrag, schluessel, eintrag, schluessel in unklar, jetzt)

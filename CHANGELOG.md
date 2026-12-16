@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.97] - 2026-12-16
+## [4.48.98] - 2026-12-16
 
 ### Fixed — Dirigent-Dienst meldet Rechner-Ausfall an den PO (#983)
 
@@ -15,6 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mobile, ausgeschaltete und nur ausgelastete Rechner zählen nicht. Erscheint der eigene Rechner unerreichbar oder liefert kein Auftrag ein Ist, wird nichts ausgewertet (Protokollzeile, Zustand unverändert).
 - Scheitert der Versand (Skript fehlt, Exit ≠ 0, 30 s), gilt der Ausfall nicht als gemeldet: Protokollzeile `fehler`, Exit 1, der nächste Lauf versucht es erneut.
 - `melden_rechner` zählt nicht mehr für die Wiederholungs-Erkennung (#916); ein Ausfall startet keine Fragesitzung mehr.
+
+## [4.48.97] - 2026-12-16
+
+### Added — Dirigent erkennt das Nutzungslimit und macht danach selbst weiter (#1012)
+- Neues Modul `core/hooks/dirigent_limit.py`: erkennt auf dem Bildschirm ruhender Sitzungen die Meldung `You've hit your … limit · resets …` (beide Apostroph-Arten, Zeitformen `3:40pm`, `3pm`, `Dec 4 at 1am`; ohne oder mit unbekannter Zone Europe/Berlin). Zitate, Meldungen mit späterer Antwort oder Eingabe, unlesbare Zeiten, 5-Stunden-Meldungen mehr als 5 Stunden und andere mehr als 8 Tage voraus zählen nicht; eine Meldung, deren Rücksetzzeit schon vorbei ist, löst unverändert nie wieder eine Pause aus. Die Sperre steht aus den Sitzungen aller Aufträge fest, bevor ein Auftrag startet, anstößt oder weckt.
+- Pausierte Sitzungen bekommen nur `melden_pausiert` (klar, kein Stillstand, nicht protokolliert). Ihr Rechner bekommt bis zur Rücksetzzeit keine Starts, Anstöße, Weckrufe, Hänger- und Steht-Meldungen, auch keine Abnahme-, Epic- und Abschluss-Starts; Fragesitzungen weichen auf den anderen Rechner aus oder entfallen bis zum nächsten Lauf, ohne Fehler und ohne Anlauf.
+- 60 Sekunden nach der Rücksetzzeit bekommt jede eigene pausierte Sitzung genau einmal einen festen Fortsetzen-Satz, danach 5 Minuten Ruhe; fremde Sitzungen werden nie angesprochen. Arbeitet eine pausierte Sitzung vorher 60 Sekunden ohne Meldung (Kontowechsel), endet die Sperre früher.
+- `zustand.json` bekommt `limit`, `limit.json` je gesperrtem Rechner `{"rechner", "bis"}`; Protokoll `limit_beginn`, `limit_ende`, `fortsetzen`. `herdr_bridge.pane_lesen` meldet eine ruhende Pane mit gültiger Meldung als `working`, die 30-Minuten-Uhren der Sondersitzungen laufen in der Pause nicht.
+- Ruhende Agenten aller Projekte (auch ohne Issue) stehen im Ist als `ruhend`, damit auch fremde Sitzungen den Rechner sperren.
+- Das Eingabefeld (zwischen den letzten Trennlinien) zählt bei der Erkennung nicht; als Antwort gelten `⏺`, `●` und `›`. Eine Meldung, deren Pause vorbei ist, gilt als alt, solange genau diese Zeile dasteht, auch in `pane_lesen`. Vor dem Fortsetzen liest der Dienst die Pane frisch und sichert den Versand vorher; die Sperre endet früher erst nach zwei Beobachtungen ohne Meldung. Alle Fragesitzungen und der Abschluss-Start beachten die Sperre; der Limit-Schritt läuft auch ohne Aufträge.
 
 ## [4.48.96] - 2026-12-16
 

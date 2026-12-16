@@ -1,0 +1,470 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF..F...F           [100%]
+=================================== FAILURES ===================================
+_________ test_ac1_fuenf_stunden_meldung_pausiert_bis_1540_berlin[UTC] _________
+tests/test_dirigent_nutzungslimit_1012.py:116: in test_ac1_fuenf_stunden_meldung_pausiert_bis_1540_berlin
+    bis = _erkennen(LIMIT, J)
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_ test_ac1_fuenf_stunden_meldung_pausiert_bis_1540_berlin[America/Los_Angeles] _
+tests/test_dirigent_nutzungslimit_1012.py:116: in test_ac1_fuenf_stunden_meldung_pausiert_bis_1540_berlin
+    bis = _erkennen(LIMIT, J)
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_____________ test_ac1_beide_apostrophe_und_praefixe[  \u23bf  -'] _____________
+tests/test_dirigent_nutzungslimit_1012.py:124: in test_ac1_beide_apostrophe_und_praefixe
+    assert _als_ts(_erkennen(_bildschirm(_meldung(apo=apo), praefix=praefix), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+__________ test_ac1_beide_apostrophe_und_praefixe[  \u23bf  -\u2019] ___________
+tests/test_dirigent_nutzungslimit_1012.py:124: in test_ac1_beide_apostrophe_und_praefixe
+    assert _als_ts(_erkennen(_bildschirm(_meldung(apo=apo), praefix=praefix), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+______________ test_ac1_beide_apostrophe_und_praefixe[\u23fa -'] _______________
+tests/test_dirigent_nutzungslimit_1012.py:124: in test_ac1_beide_apostrophe_und_praefixe
+    assert _als_ts(_erkennen(_bildschirm(_meldung(apo=apo), praefix=praefix), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+____________ test_ac1_beide_apostrophe_und_praefixe[\u23fa -\u2019] ____________
+tests/test_dirigent_nutzungslimit_1012.py:124: in test_ac1_beide_apostrophe_und_praefixe
+    assert _als_ts(_erkennen(_bildschirm(_meldung(apo=apo), praefix=praefix), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+__________________ test_ac1_beide_apostrophe_und_praefixe[-'] __________________
+tests/test_dirigent_nutzungslimit_1012.py:124: in test_ac1_beide_apostrophe_und_praefixe
+    assert _als_ts(_erkennen(_bildschirm(_meldung(apo=apo), praefix=praefix), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_______________ test_ac1_beide_apostrophe_und_praefixe[-\u2019] ________________
+tests/test_dirigent_nutzungslimit_1012.py:124: in test_ac1_beide_apostrophe_und_praefixe
+    assert _als_ts(_erkennen(_bildschirm(_meldung(apo=apo), praefix=praefix), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+________________ test_ac1_beide_apostrophe_und_praefixe[   -'] _________________
+tests/test_dirigent_nutzungslimit_1012.py:124: in test_ac1_beide_apostrophe_und_praefixe
+    assert _als_ts(_erkennen(_bildschirm(_meldung(apo=apo), praefix=praefix), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+______________ test_ac1_beide_apostrophe_und_praefixe[   -\u2019] ______________
+tests/test_dirigent_nutzungslimit_1012.py:124: in test_ac1_beide_apostrophe_und_praefixe
+    assert _als_ts(_erkennen(_bildschirm(_meldung(apo=apo), praefix=praefix), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_ test_ac1_formen_ohne_datum_naechster_zeitpunkt[UTC-3pm-1797427800.0-1797429600.0] _
+tests/test_dirigent_nutzungslimit_1012.py:133: in test_ac1_formen_ohne_datum_naechster_zeitpunkt
+    assert _als_ts(_erkennen(_bildschirm(_meldung(zeit=zeit)), jetzt)) == erwartet
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_ test_ac1_formen_ohne_datum_naechster_zeitpunkt[UTC-1am-1797460200.0-1797465600.0] _
+tests/test_dirigent_nutzungslimit_1012.py:133: in test_ac1_formen_ohne_datum_naechster_zeitpunkt
+    assert _als_ts(_erkennen(_bildschirm(_meldung(zeit=zeit)), jetzt)) == erwartet
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_ test_ac1_formen_ohne_datum_naechster_zeitpunkt[UTC-12:15am-1797454800.0-1797462900.0] _
+tests/test_dirigent_nutzungslimit_1012.py:133: in test_ac1_formen_ohne_datum_naechster_zeitpunkt
+    assert _als_ts(_erkennen(_bildschirm(_meldung(zeit=zeit)), jetzt)) == erwartet
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_ test_ac1_formen_ohne_datum_naechster_zeitpunkt[America/Los_Angeles-3pm-1797427800.0-1797429600.0] _
+tests/test_dirigent_nutzungslimit_1012.py:133: in test_ac1_formen_ohne_datum_naechster_zeitpunkt
+    assert _als_ts(_erkennen(_bildschirm(_meldung(zeit=zeit)), jetzt)) == erwartet
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_ test_ac1_formen_ohne_datum_naechster_zeitpunkt[America/Los_Angeles-1am-1797460200.0-1797465600.0] _
+tests/test_dirigent_nutzungslimit_1012.py:133: in test_ac1_formen_ohne_datum_naechster_zeitpunkt
+    assert _als_ts(_erkennen(_bildschirm(_meldung(zeit=zeit)), jetzt)) == erwartet
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_ test_ac1_formen_ohne_datum_naechster_zeitpunkt[America/Los_Angeles-12:15am-1797454800.0-1797462900.0] _
+tests/test_dirigent_nutzungslimit_1012.py:133: in test_ac1_formen_ohne_datum_naechster_zeitpunkt
+    assert _als_ts(_erkennen(_bildschirm(_meldung(zeit=zeit)), jetzt)) == erwartet
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_____________ test_ac1_ohne_oder_unbekannte_zone_gilt_berlin[UTC-] _____________
+tests/test_dirigent_nutzungslimit_1012.py:138: in test_ac1_ohne_oder_unbekannte_zone_gilt_berlin
+    assert _als_ts(_erkennen(_bildschirm(_meldung(zone=zone)), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+___ test_ac1_ohne_oder_unbekannte_zone_gilt_berlin[UTC- (Mars/Olympus_Mons)] ___
+tests/test_dirigent_nutzungslimit_1012.py:138: in test_ac1_ohne_oder_unbekannte_zone_gilt_berlin
+    assert _als_ts(_erkennen(_bildschirm(_meldung(zone=zone)), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+___________ test_ac1_ohne_oder_unbekannte_zone_gilt_berlin[UTC- ()] ____________
+tests/test_dirigent_nutzungslimit_1012.py:138: in test_ac1_ohne_oder_unbekannte_zone_gilt_berlin
+    assert _als_ts(_erkennen(_bildschirm(_meldung(zone=zone)), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_____ test_ac1_ohne_oder_unbekannte_zone_gilt_berlin[America/Los_Angeles-] _____
+tests/test_dirigent_nutzungslimit_1012.py:138: in test_ac1_ohne_oder_unbekannte_zone_gilt_berlin
+    assert _als_ts(_erkennen(_bildschirm(_meldung(zone=zone)), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_ test_ac1_ohne_oder_unbekannte_zone_gilt_berlin[America/Los_Angeles- (Mars/Olympus_Mons)] _
+tests/test_dirigent_nutzungslimit_1012.py:138: in test_ac1_ohne_oder_unbekannte_zone_gilt_berlin
+    assert _als_ts(_erkennen(_bildschirm(_meldung(zone=zone)), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+___ test_ac1_ohne_oder_unbekannte_zone_gilt_berlin[America/Los_Angeles- ()] ____
+tests/test_dirigent_nutzungslimit_1012.py:138: in test_ac1_ohne_oder_unbekannte_zone_gilt_berlin
+    assert _als_ts(_erkennen(_bildschirm(_meldung(zone=zone)), J)) == BIS
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+___________________ test_ac1_bekannte_andere_zone_gilt[UTC] ____________________
+tests/test_dirigent_nutzungslimit_1012.py:144: in test_ac1_bekannte_andere_zone_gilt
+    assert _als_ts(_erkennen(text, J)) == _berlin(2026, 12, 16, 16, 0)
+                   ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+___________ test_ac1_bekannte_andere_zone_gilt[America/Los_Angeles] ____________
+tests/test_dirigent_nutzungslimit_1012.py:144: in test_ac1_bekannte_andere_zone_gilt
+    assert _als_ts(_erkennen(text, J)) == _berlin(2026, 12, 16, 16, 0)
+                   ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_____________________ test_ac2_wochenlimit_mit_datum[UTC] ______________________
+tests/test_dirigent_nutzungslimit_1012.py:150: in test_ac2_wochenlimit_mit_datum
+    assert _als_ts(_erkennen(text, jetzt)) == _berlin(2026, 12, 4, 1, 0)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_____________ test_ac2_wochenlimit_mit_datum[America/Los_Angeles] ______________
+tests/test_dirigent_nutzungslimit_1012.py:150: in test_ac2_wochenlimit_mit_datum
+    assert _als_ts(_erkennen(text, jetzt)) == _berlin(2026, 12, 4, 1, 0)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_________________ test_ac2_wochenlimit_ueber_den_jahreswechsel _________________
+tests/test_dirigent_nutzungslimit_1012.py:157: in test_ac2_wochenlimit_ueber_den_jahreswechsel
+    assert _als_ts(_erkennen(text, _berlin(2026, 12, 30, 9, 0))) == _berlin(2027, 1, 2, 15, 30)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_________________________ test_ac3_keine_pause[zitat] __________________________
+tests/test_dirigent_nutzungslimit_1012.py:184: in test_ac3_keine_pause
+    assert _erkennen(text, J) is None
+           ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_____________________ test_ac3_keine_pause[zitat_beispiel] _____________________
+tests/test_dirigent_nutzungslimit_1012.py:184: in test_ac3_keine_pause
+    assert _erkennen(text, J) is None
+           ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_____________________ test_ac3_keine_pause[antwort_danach] _____________________
+tests/test_dirigent_nutzungslimit_1012.py:184: in test_ac3_keine_pause
+    assert _erkennen(text, J) is None
+           ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_____________________ test_ac3_keine_pause[eingabe_danach] _____________________
+tests/test_dirigent_nutzungslimit_1012.py:184: in test_ac3_keine_pause
+    assert _erkennen(text, J) is None
+           ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+__________________________ test_ac3_keine_pause[soon] __________________________
+tests/test_dirigent_nutzungslimit_1012.py:184: in test_ac3_keine_pause
+    assert _erkennen(text, J) is None
+           ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_________________________ test_ac3_keine_pause[99min] __________________________
+tests/test_dirigent_nutzungslimit_1012.py:184: in test_ac3_keine_pause
+    assert _erkennen(text, J) is None
+           ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_________________________ test_ac3_keine_pause[monat] __________________________
+tests/test_dirigent_nutzungslimit_1012.py:184: in test_ac3_keine_pause
+    assert _erkennen(text, J) is None
+           ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+________________________ test_ac3_keine_pause[ueber_5h] ________________________
+tests/test_dirigent_nutzungslimit_1012.py:184: in test_ac3_keine_pause
+    assert _erkennen(text, J) is None
+           ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+__________________________ test_ac3_keine_pause[alt] ___________________________
+tests/test_dirigent_nutzungslimit_1012.py:184: in test_ac3_keine_pause
+    assert _erkennen(text, J) is None
+           ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_________________________ test_ac3_keine_pause[normal] _________________________
+tests/test_dirigent_nutzungslimit_1012.py:184: in test_ac3_keine_pause
+    assert _erkennen(text, J) is None
+           ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+__________________________ test_ac3_keine_pause[leer] __________________________
+tests/test_dirigent_nutzungslimit_1012.py:184: in test_ac3_keine_pause
+    assert _erkennen(text, J) is None
+           ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+__________________________ test_ac3_keine_pause[none] __________________________
+tests/test_dirigent_nutzungslimit_1012.py:184: in test_ac3_keine_pause
+    assert _erkennen(text, J) is None
+           ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_________________ test_ac3_wochenlimit_darf_weit_voraus_liegen _________________
+tests/test_dirigent_nutzungslimit_1012.py:189: in test_ac3_wochenlimit_darf_weit_voraus_liegen
+    assert _als_ts(_erkennen(text, J)) == _berlin(2026, 12, 20, 1, 0)
+                   ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:109: in _erkennen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+______________ test_ac4_plan_liefert_nur_melden_pausiert[anstoss] ______________
+tests/test_dirigent_nutzungslimit_1012.py:217: in test_ac4_plan_liefert_nur_melden_pausiert
+    assert [a["art"] for a in aktionen] == ["melden_pausiert"], aktionen
+E   AssertionError: [{'issue': 5, 'rechner': 'iMac', 'pane': 'p5', 'art': 'anstossen', ...}]
+E   assert ['anstossen'] == ['melden_pausiert']
+E     
+E     At index 0 diff: 'anstossen' != 'melden_pausiert'
+E     Use -v to get more diff
+_____________ test_ac4_plan_liefert_nur_melden_pausiert[state_du] ______________
+tests/test_dirigent_nutzungslimit_1012.py:217: in test_ac4_plan_liefert_nur_melden_pausiert
+    assert [a["art"] for a in aktionen] == ["melden_pausiert"], aktionen
+E   AssertionError: [{'issue': 5, 'rechner': 'iMac', 'pane': 'p5', 'art': 'melden_wartet'}]
+E   assert ['melden_wartet'] == ['melden_pausiert']
+E     
+E     At index 0 diff: 'melden_wartet' != 'melden_pausiert'
+E     Use -v to get more diff
+___________ test_ac4_plan_liefert_nur_melden_pausiert[frist_vorbei] ____________
+tests/test_dirigent_nutzungslimit_1012.py:217: in test_ac4_plan_liefert_nur_melden_pausiert
+    assert [a["art"] for a in aktionen] == ["melden_pausiert"], aktionen
+E   AssertionError: [{'issue': 5, 'rechner': 'iMac', 'pane': 'p5', 'art': 'wecken', ...}]
+E   assert ['wecken'] == ['melden_pausiert']
+E     
+E     At index 0 diff: 'wecken' != 'melden_pausiert'
+E     Use -v to get more diff
+______________ test_ac4_plan_liefert_nur_melden_pausiert[haenger] ______________
+tests/test_dirigent_nutzungslimit_1012.py:217: in test_ac4_plan_liefert_nur_melden_pausiert
+    assert [a["art"] for a in aktionen] == ["melden_pausiert"], aktionen
+E   AssertionError: [{'issue': 5, 'rechner': 'iMac', 'pane': 'p5', 'art': 'melden_haenger', ...}]
+E   assert ['melden_haenger'] == ['melden_pausiert']
+E     
+E     At index 0 diff: 'melden_haenger' != 'melden_pausiert'
+E     Use -v to get more diff
+______ test_ac5_gesperrter_imac_startet_nichts_freier_rechner_wie_bisher _______
+tests/test_dirigent_nutzungslimit_1012.py:340: in test_ac5_gesperrter_imac_startet_nichts_freier_rechner_wie_bisher
+    assert [p for p in prompts if p["machine"] == "iMac"] == [], prompts
+E   AssertionError: [{'pane': 'p5', 'text': '/50-implement #5', 'machine': 'iMac'}, {'pane': 'p6', 'text': '/50-implement #5', 'machine': ...und setze die Arbeit fort.', 'machine': 'iMac'}, {'pane': 'm11', 'text': '/50-implement #5', 'machine': 'MacBook Pro'}]
+E   assert [{'pane': 'p5...ine': 'iMac'}] == []
+E     
+E     Left contains 3 more items, first extra item: {'pane': 'p5', 'text': '/50-implement #5', 'machine': 'iMac'}
+E     Use -v to get more diff
+__________ test_ac6_frage_auf_rechner_des_dienstes_wenn_imac_gesperrt __________
+tests/test_dirigent_nutzungslimit_1012.py:364: in test_ac6_frage_auf_rechner_des_dienstes_wenn_imac_gesperrt
+    assert fragen[0]["machine"] is None  # Server = Rechner des Dienstes, nicht der iMac
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert 'iMac' is None
+__________ test_ac6_beide_gesperrt_keine_frage_ohne_fehler_und_anlauf __________
+tests/test_dirigent_nutzungslimit_1012.py:375: in test_ac6_beide_gesperrt_keine_frage_ohne_fehler_und_anlauf
+    assert not _fragen(starts), starts
+E   AssertionError: [{'prompt': 'Frage des Dirigenten zu beispiel-app#11 (Auftrag kette:beispiel-app#5>beispiel-app#11>beispiel-app#12). U...roved, override) stellst du als Auswahlfrage.', 'cwd': '~/beispiel-app', 'label': 'Frage #11', 'machine': 'iMac', ...}]
+E   assert not [{'prompt': 'Frage des Dirigenten zu beispiel-app#11 (Auftrag kette:beispiel-app#5>beispiel-app#11>beispiel-app#12). U...roved, override) stellst du als Auswahlfrage.', 'cwd': '~/beispiel-app', 'label': 'Frage #11', 'machine': 'iMac', ...}]
+E    +  where [{'prompt': 'Frage des Dirigenten zu beispiel-app#11 (Auftrag kette:beispiel-app#5>beispiel-app#11>beispiel-app#12). U...roved, override) stellst du als Auswahlfrage.', 'cwd': '~/beispiel-app', 'label': 'Frage #11', 'machine': 'iMac', ...}] = _fragen([{'prompt': 'Frage des Dirigenten zu beispiel-app#11 (Auftrag kette:beispiel-app#5>beispiel-app#11>beispiel-app#12). U...roved, override) stellst du als Auswahlfrage.', 'cwd': '~/beispiel-app', 'label': 'Frage #11', 'machine': 'iMac', ...}])
+___________ test_ac7_fortsetzen_genau_einmal_dann_5_min_kein_anstoss ___________
+tests/test_dirigent_nutzungslimit_1012.py:392: in test_ac7_fortsetzen_genau_einmal_dann_5_min_kein_anstoss
+    assert prompts == [], prompts  # vor Ablauf der 60 Sekunden nichts
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: [{'pane': 'p5', 'text': '/50-implement #5', 'machine': 'iMac'}]
+E   assert [{'pane': 'p5...ine': 'iMac'}] == []
+E     
+E     Left contains one more item: {'pane': 'p5', 'text': '/50-implement #5', 'machine': 'iMac'}
+E     Use -v to get more diff
+______________ test_ac8_fremde_sitzung_sperrt_aber_bekommt_nichts ______________
+tests/test_dirigent_nutzungslimit_1012.py:420: in test_ac8_fremde_sitzung_sperrt_aber_bekommt_nichts
+    assert neu and all(s["machine"] != "iMac" for s in neu), starts
+E   AssertionError: [{'prompt': '/00-intake #8', 'cwd': '~/beispiel-app', 'label': '#8', 'machine': 'iMac', ...}]
+E   assert ([{'prompt': '/00-intake #8', 'cwd': '~/beispiel-app', 'label': '#8', 'machine': 'iMac', ...}] and False)
+E    +  where False = all(<generator object test_ac8_fremde_sitzung_sperrt_aber_bekommt_nichts.<locals>.<genexpr> at 0x10957f440>)
+____________________ test_ac9_neue_meldung_pausiert_erneut _____________________
+tests/test_dirigent_nutzungslimit_1012.py:444: in test_ac9_neue_meldung_pausiert_erneut
+    dd, ordner, lage, prompts, starts = _bis_fortgesetzt(tmp_path, monkeypatch)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:436: in _bis_fortgesetzt
+    assert len(_fortsetzen(prompts)) == 1
+               ^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:318: in _fortsetzen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+________________ test_ac9_nur_alte_meldung_verhalten_wie_bisher ________________
+tests/test_dirigent_nutzungslimit_1012.py:458: in test_ac9_nur_alte_meldung_verhalten_wie_bisher
+    dd, ordner, lage, prompts, starts = _bis_fortgesetzt(tmp_path, monkeypatch)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:436: in _bis_fortgesetzt
+    assert len(_fortsetzen(prompts)) == 1
+               ^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_nutzungslimit_1012.py:318: in _fortsetzen
+    import dirigent_limit
+E   ModuleNotFoundError: No module named 'dirigent_limit'
+_______ test_ac10_konto_frueher_frei_sperre_endet_rest_wird_fortgesetzt ________
+tests/test_dirigent_nutzungslimit_1012.py:478: in test_ac10_konto_frueher_frei_sperre_endet_rest_wird_fortgesetzt
+    assert [e["rechner"] for e in _limit_json(ordner)] == ["iMac"]
+                                  ^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not iterable
+_______________ test_ac11_drei_pausierte_ein_eintrag_eine_zeile ________________
+tests/test_dirigent_nutzungslimit_1012.py:503: in test_ac11_drei_pausierte_ein_eintrag_eine_zeile
+    assert len(eintraege) == 1, eintraege
+           ^^^^^^^^^^^^^^
+E   TypeError: object of type 'NoneType' has no len()
+_________ test_merken_ruecksetzzeit_bleibt_auch_wenn_pane_verschwindet _________
+tests/test_dirigent_nutzungslimit_1012.py:522: in test_merken_ruecksetzzeit_bleibt_auch_wenn_pane_verschwindet
+    eintrag = zustand["limit"]["iMac|p5"]
+              ^^^^^^^^^^^^^^^^
+E   KeyError: 'limit'
+_____________ test_ac12_pane_lesen_limit_meldung_gilt_als_working ______________
+tests/test_dirigent_nutzungslimit_1012.py:545: in test_ac12_pane_lesen_limit_meldung_gilt_als_working
+    assert gelesen is not None and gelesen[0] == "working", (status, gelesen)
+E   AssertionError: ('idle', ('idle', "❯ /50-implement #5
+E     ⏺ Ich setze AC-3 um.
+E       ⎿  You've hit your weekly limit · resets Dec 4 at 1am (...──────────────────────────────
+E     ❯ 
+E     ────────────────────────────────────────
+E       ⏵⏵ auto mode on (shift+tab to cycle)"))
+E   assert (('idle', "❯ /50-implement #5\n⏺ Ich setze AC-3 um.\n  ⎿  You've hit your weekly limit · resets Dec 4 at 1am (Europe/Be...───────────────────────────────\n❯ \n────────────────────────────────────────\n  ⏵⏵ auto mode on (shift+tab to cycle)") is not None and 'idle' == 'working'
+E     
+E     - working
+E     + idle)
+_________ test_ac12_fragesitzung_am_limit_bleibt_und_wird_fortgesetzt __________
+tests/test_dirigent_nutzungslimit_1012.py:574: in test_ac12_fragesitzung_am_limit_bleibt_und_wird_fortgesetzt
+    assert geschlossen == [], geschlossen
+E   AssertionError: [('pF', 'iMac')]
+E   assert [('pF', 'iMac')] == []
+E     
+E     Left contains one more item: ('pF', 'iMac')
+E     Use -v to get more diff
+___________________ test_alte_zustand_json_ohne_limit_lesbar ___________________
+tests/test_dirigent_nutzungslimit_1012.py:622: in test_alte_zustand_json_ohne_limit_lesbar
+    assert gelesen.get("limit") == {}, sorted(gelesen)
+E   AssertionError: ['angestossen', 'gestartet', 'geweckt', 'leisten', 'starts']
+E   assert None == {}
+E    +  where None = <built-in method get of dict object at 0x1093a6c80>('limit')
+E    +    where <built-in method get of dict object at 0x1093a6c80> = {'gestartet': {}, 'angestossen': {}, 'leisten': {}, 'starts': {}, ...}.get
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_fuenf_stunden_meldung_pausiert_bis_1540_berlin[UTC]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_fuenf_stunden_meldung_pausiert_bis_1540_berlin[America/Los_Angeles]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_beide_apostrophe_und_praefixe[  \u23bf  -']
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_beide_apostrophe_und_praefixe[  \u23bf  -\u2019]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_beide_apostrophe_und_praefixe[\u23fa -']
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_beide_apostrophe_und_praefixe[\u23fa -\u2019]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_beide_apostrophe_und_praefixe[-']
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_beide_apostrophe_und_praefixe[-\u2019]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_beide_apostrophe_und_praefixe[   -']
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_beide_apostrophe_und_praefixe[   -\u2019]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_formen_ohne_datum_naechster_zeitpunkt[UTC-3pm-1797427800.0-1797429600.0]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_formen_ohne_datum_naechster_zeitpunkt[UTC-1am-1797460200.0-1797465600.0]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_formen_ohne_datum_naechster_zeitpunkt[UTC-12:15am-1797454800.0-1797462900.0]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_formen_ohne_datum_naechster_zeitpunkt[America/Los_Angeles-3pm-1797427800.0-1797429600.0]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_formen_ohne_datum_naechster_zeitpunkt[America/Los_Angeles-1am-1797460200.0-1797465600.0]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_formen_ohne_datum_naechster_zeitpunkt[America/Los_Angeles-12:15am-1797454800.0-1797462900.0]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_ohne_oder_unbekannte_zone_gilt_berlin[UTC-]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_ohne_oder_unbekannte_zone_gilt_berlin[UTC- (Mars/Olympus_Mons)]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_ohne_oder_unbekannte_zone_gilt_berlin[UTC- ()]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_ohne_oder_unbekannte_zone_gilt_berlin[America/Los_Angeles-]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_ohne_oder_unbekannte_zone_gilt_berlin[America/Los_Angeles- (Mars/Olympus_Mons)]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_ohne_oder_unbekannte_zone_gilt_berlin[America/Los_Angeles- ()]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_bekannte_andere_zone_gilt[UTC]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac1_bekannte_andere_zone_gilt[America/Los_Angeles]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac2_wochenlimit_mit_datum[UTC]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac2_wochenlimit_mit_datum[America/Los_Angeles]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac2_wochenlimit_ueber_den_jahreswechsel
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_keine_pause[zitat]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_keine_pause[zitat_beispiel]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_keine_pause[antwort_danach]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_keine_pause[eingabe_danach]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_keine_pause[soon]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_keine_pause[99min]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_keine_pause[monat]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_keine_pause[ueber_5h]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_keine_pause[alt]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_keine_pause[normal]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_keine_pause[leer]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_keine_pause[none]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac3_wochenlimit_darf_weit_voraus_liegen
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac4_plan_liefert_nur_melden_pausiert[anstoss]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac4_plan_liefert_nur_melden_pausiert[state_du]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac4_plan_liefert_nur_melden_pausiert[frist_vorbei]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac4_plan_liefert_nur_melden_pausiert[haenger]
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac5_gesperrter_imac_startet_nichts_freier_rechner_wie_bisher
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac6_frage_auf_rechner_des_dienstes_wenn_imac_gesperrt
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac6_beide_gesperrt_keine_frage_ohne_fehler_und_anlauf
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac7_fortsetzen_genau_einmal_dann_5_min_kein_anstoss
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac8_fremde_sitzung_sperrt_aber_bekommt_nichts
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac9_neue_meldung_pausiert_erneut
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac9_nur_alte_meldung_verhalten_wie_bisher
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac10_konto_frueher_frei_sperre_endet_rest_wird_fortgesetzt
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac11_drei_pausierte_ein_eintrag_eine_zeile
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_merken_ruecksetzzeit_bleibt_auch_wenn_pane_verschwindet
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac12_pane_lesen_limit_meldung_gilt_als_working
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_ac12_fragesitzung_am_limit_bleibt_und_wird_fortgesetzt
+FAILED tests/test_dirigent_nutzungslimit_1012.py::test_alte_zustand_json_ohne_limit_lesbar
+57 failed, 5 passed in 0.43s
