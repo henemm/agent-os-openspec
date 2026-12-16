@@ -1015,10 +1015,15 @@ def _ssr_command(prompt: str, model, remote: bool) -> str:
 
     Mac-Ziel (`remote`) oder eigener Rechner mit `taskpolicy`: `taskpolicy -b claude ...`;
     sonst (z. B. Linux-Server) `nice -n 10 claude ...`.
+    #981: mit eindeutigem Plugin-Schluessel (`_plugin_key`) schaltet
+    `--settings '{"enabledPlugins":{"<key>":true}}'` das Plugin nur fuer diese Sitzung ein.
     """
     import shlex
     prefix = "taskpolicy -b" if remote or shutil.which("taskpolicy") else "nice -n 10"
-    return f"{prefix} claude {_model_arg(model)}{shlex.quote(prompt)}"
+    key = _plugin_key()
+    plugin = (f"--settings {shlex.quote(json.dumps({'enabledPlugins': {key: True}}))} "
+              if key else "")
+    return f"{prefix} claude {plugin}{_model_arg(model)}{shlex.quote(prompt)}"
 
 
 def _ssr_agent_ready(binary: str, base, pane: str) -> bool:
@@ -1230,7 +1235,7 @@ def kein_agent(pane, machine=None) -> "bool | None":
 
 
 _LABEL_ISSUE_RE = re.compile(r"^\s*#(\d+)\b")
-_INTAKE_ISSUE_RE = re.compile(r"/00-intake\s+#(\d+)\b")
+_INTAKE_ISSUE_RE = re.compile(r"/(?:[\w.-]+:)?00-intake\s+#(\d+)\b")  # #981: auch /<plugin>:
 
 
 def started_issue(prompt, label) -> "int | None":

@@ -15,6 +15,7 @@ Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst 
     dirigent.py auftrag list | remove <Schluessel>
     dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
     dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
 """
 
 import json
@@ -490,7 +491,8 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
         n = lu._issue_of(s)
         if n is None:  # #938: lebt ohne Token (z. B. nach /99-reset) -> nur besetzt
             besetzt.append({"issue": s.get("issue_ersatz"), "rechner": s.get("machine"),
-                            "pane": s.get("pane")})
+                            "pane": s.get("pane"),
+                            "agent_status": s.get("status")})  # #981: Fehlstart
             continue
         phase = phase_schluessel(s.get("phase"))
         sitzungen.append({"issue": n, "rechner": s.get("machine"), "phase": phase,
@@ -668,8 +670,27 @@ def _abschluss_cli(args: list) -> int:
     return 0
 
 
+def _fehlstart_cli(args: list) -> int:
+    """`fehlstart frei <repo>#<n>` (#981): Sperre und Vermerk eines Issues aufheben."""
+    import dirigent_fehlstart
+    if args[:1] != ["frei"] or len(args) != 2:
+        print(__doc__.strip())
+        return 1
+    try:
+        grund = None if dirigent_fehlstart.frei(args[1]) else f"kein Vermerk: {args[1]}"
+    except (ValueError, OSError) as exc:
+        grund = str(exc)[:200]
+    if grund:
+        print(json.dumps({"art": "fehler", "text": grund}, ensure_ascii=False))
+        return 1
+    print(json.dumps({"art": "fehlstart_frei", "issue": args[1]}, ensure_ascii=False))
+    return 0
+
+
 def main(argv: list) -> int:
     befehl = argv[1] if len(argv) > 1 else ""
+    if befehl == "fehlstart":
+        return _fehlstart_cli(argv[2:])
     if befehl == "run":
         import dirigent_dienst
         return dirigent_dienst.run()
