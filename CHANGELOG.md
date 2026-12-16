@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.78] - 2026-12-16
+## [4.48.79] - 2026-12-16
 
 ### Fixed — Dirigent respektiert geplantes Warten mit Frist (#902)
 
@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Seitenleisten-Token `wartet_bis`, durchgereicht von `parse_agents` und `_ist`.
 - Vor der Frist meldet der Dirigent nur `melden_geplant` (kein Anstoßen, kein Hänger). Danach, wenn die Sitzung steht: einmal `wecken` mit festem Satz, vermerkt unter `geweckt` in `zustand.json`; steht sie 5 Min später noch, `melden_haenger`. Arbeitet sie, zählt die Schwelle ab Fristablauf.
 - `melden_geplant` und `wecken` sind klare Arten; `wecken` zählt für Wiederholungen wie `anstossen`, `melden_geplant` nie; beide gelten nicht als Stillstand.
+
+## [4.48.78] - 2026-12-16
+
+### Fixed — Dirigent stellt eine Frage nicht mehr doppelt (#968)
+
+- Ein Auftrag meldet wartende, stehende und hängende Sitzungen nur noch für eigene Issues (Paare aus Repo und Issue; beim Epic-Auftrag samt Epic). Sitzungen außerhalb aller Aufträge meldet der Dirigent nicht mehr, sie belegen aber weiter Plätze.
+- Steht ein Issue in mehreren Aufträgen, meldet es je Lauf nur der erste in der Auftragsliste; fällt dessen Soll aus, übernimmt der nächste.
+- Keine zweite Fragesitzung, wenn ein anderer angemeldeter Auftrag zu derselben Art und demselben `repo#n` schon eine hat. `stoerungen.json` behält Format und Schlüssel.
 
 ## [4.48.77] - 2026-12-16
 

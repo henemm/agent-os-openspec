@@ -226,13 +226,28 @@ def _freie_rechner(ist: dict, plaetze: dict, frisch: dict) -> list:
             and plaetze.get(r, 0) - belegung.get(r, 0) > 0]
 
 
+def _eigene_meldung(aktion: dict, s: dict, eigene) -> bool:
+    """#968: `melden_*` nur fuer eigene Sitzungen (`eigene`: Paare aus Repo und Issue);
+    ohne `eigene` wie bisher; Sitzung ohne Repo-Angabe: Abgleich nur ueber die Nummer."""
+    if eigene is None or not str(aktion.get("art")).startswith("melden_"):
+        return True
+    try:
+        n = int(s.get("issue"))
+    except (TypeError, ValueError):
+        return False
+    if s.get("repo") is None:
+        return any(e[1] == n for e in eigene)
+    return (s.get("repo"), n) in eigene
+
+
 def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None" = None) -> list:
     """Aktionen einer Runde; rein, deterministisch, Eingaben bleiben unveraendert.
 
     `plaetze` sind die laut Ortsregel begrenzten Plaetze, `frei` die ungekuerzten
     (fuer Issues mit Label `ort:imac`, #888); Fallback `ist["frei"]`, sonst `plaetze`.
     Label-Issues starten nur auf dem iMac, sonst warten sie. #963: Rechner in
-    `ist["gesperrt"]` (Auslastung) bekommen keinen neuen Start.
+    `ist["gesperrt"]` (Auslastung) bekommen keinen neuen Start. #968: mit `ist["eigene"]`
+    melden nur eigene Sitzungen.
     """
     frei = frei or ist.get("frei") or plaetze
     aktionen = [{"art": "melden_rechner", "rechner": r}
@@ -241,7 +256,7 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
     for s in ist.get("sitzungen") or []:
         aktion = _sitzung_aktion(s, geschlossen, jetzt, ist.get("angestossen") or {},
                                  ist.get("geweckt") or {})
-        if aktion is not None:
+        if aktion is not None and _eigene_meldung(aktion, s, ist.get("eigene")):
             aktionen.append(aktion)
     frisch = {int(n): g for n, g in (ist.get("gestartet") or {}).items()
               if str(n).isdigit() and jetzt - float(g.get("ts") or 0) < FRISCH_S}
