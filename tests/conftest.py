@@ -54,6 +54,15 @@ def _disable_sim_cleanup(monkeypatch):
     monkeypatch.setenv("OPENSPEC_SIM_CLEANUP", "0")
 
 
+# --- Auslastungsmessung abschalten (Issue #963) -----------------------------
+# Der Dirigent-Dienst ruft je Lauf `lage.py --kapazitaet` (ssh zu allen Rechnern).
+# Tests duerfen echte Rechner nie messen; Tests der Messung uebergeben `lauf` selbst
+# oder ersetzen `kapazitaet_holen`.
+@pytest.fixture(autouse=True)
+def _disable_kapazitaet(monkeypatch):
+    monkeypatch.setenv("OPENSPEC_KAPAZITAET", "0")
+
+
 # --- Lastfester Subprozess-Timeout (Issue #860) -----------------------------
 # Tests geben Subprozessen feste Grenzen (meist timeout=60). Auf einem
 # belasteten Rechner (pytest -n 4, hohe Last) misst eine feste Grenze die

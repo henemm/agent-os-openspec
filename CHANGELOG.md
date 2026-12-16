@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.75] - 2026-12-16
+
+### Fixed — Dirigent lastet alle bekannten Rechner aus, auch das MacBook Pro (#963)
+
+- Plätze, Ordner und `mobil` je Rechner aus `henemm-infra/scripts/rechner.json` (neues Modul `dirigent_rechner.py`); fehlt die Datei, gelten iMac 5, Server 2, MacBook Pro 4, MacBook Air 0.
+- Bekannte Rechner aus `herdr machine list` (sonst `config.yaml`); unbekannte und mobile, ausgeschaltete Rechner bekommen keine Plätze, keine Ausfallmeldung, der Lauf endet mit Exit 0 (#929). Abnahme- und Epic-Sitzungen wählen sie ebenfalls nicht.
+- Mit `ordner` startet ein Repo dort nur, wenn es eingetragen ist, und im eingetragenen Pfad.
+- Auslastung einmal je Lauf per `lage.py --kapazitaet`: kritischer Speicherdruck oder Load ≥ Kerne sperrt neue Starts auf dem Rechner; scheitert die Messung, eine Protokollzeile und keine Sperre.
+
 ## [4.48.74] - 2026-12-16
 
 ### Fixed — Abschluss-Sitzung zeigt den vollen Bericht im Arbeitsbereich (#919)

@@ -155,20 +155,28 @@ def epic_soll(repo: str, epic: int) -> list:
 
 
 def ist_sammeln(auftrag: dict, soll: list, jetzt: float) -> dict:
-    """Ist je beteiligtem Repo ueber `dirigent._ist`, zusammengefuehrt (Ausfall gewinnt)."""
+    """Ist je beteiligtem Repo ueber `dirigent._ist`, zusammengefuehrt (Ausfall gewinnt).
+    #963: Sitzungen aller bekannten Rechner; `plaetze` laut rechner.json, unbekannte und
+    mobile, ausgeschaltete Rechner ohne Plaetze und ohne Ausfall (`ausgeschlossen`)."""
     import dirigent
+    import dirigent_rechner
+    cfg, bekannt = dirigent_rechner.laden(), dirigent_rechner.bekannte_holen()
+    plaetze = dirigent_rechner.plaetze(cfg)
     repos = list(dict.fromkeys([s.get("repo") for s in soll] + [auftrag.get("repo")]))
     out: dict = {"sitzungen": [], "claims": [], "erreichbar": {}, "besetzt": []}
     for repo in [r for r in repos if r]:
         teil = [s for s in soll if s.get("repo") == repo]
-        d = {"repo": repo, "plaetze": dict(dirigent.PLAETZE), "gestartet_um": {}}
+        d = {"repo": repo, "plaetze": dict(plaetze), "gestartet_um": {},
+             "rechner": dirigent_rechner.zusatz(bekannt, cfg)}
         ist = dirigent._ist(repo_ordner(repo), d, teil, jetzt)
         out["sitzungen"] += [dict(s, repo=repo) for s in ist.get("sitzungen") or []]
         out["besetzt"] += list(ist.get("besetzt") or [])  # #938: Sitzungen ohne Token
         out["claims"] += list(ist.get("claims") or [])
         for r, ok in (ist.get("erreichbar") or {}).items():
             out["erreichbar"][r] = out["erreichbar"].get(r, True) and ok
-    return out
+    p2, e2 = dirigent_rechner.anwenden(plaetze, out["erreichbar"], cfg, bekannt)
+    weg = sorted(r for r in set(out["erreichbar"]) | set(plaetze) if r not in e2)
+    return dict(out, plaetze=p2, erreichbar=e2, ausgeschlossen=weg, rechner_cfg=cfg)
 
 
 # --- Protokoll, Sperre, Zustand ---------------------------------------------
@@ -298,6 +306,7 @@ def _abzug(plaetze: dict, fremd: dict) -> dict:
 def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict, gesehen: dict) -> tuple:
     """(ist mit eigenen frischen Starts, begrenzte Plaetze, freie Plaetze)."""
     import dirigent
+    import dirigent_rechner
     eigen = {(s.get("repo"), int(s["n"])) for s in soll}
     gestartet = {int(g["n"]): {"rechner": g.get("rechner"), "ts": g.get("ts")}
                  for g in zustand["gestartet"].values()
@@ -305,18 +314,23 @@ def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict, gesehen: d
     ist = dict(ist, gestartet=gestartet, angestossen=dict(zustand.get("angestossen") or {}))
     offen = next((s for s in soll if s.get("status") == "open"), None)
     ort_repo = (offen or {}).get("repo") or auftrag.get("repo")
-    begrenzt = dirigent.ortsplaetze(ort_repo, dict(dirigent.PLAETZE), dirigent._tabelle_text())
+    basis = dict(ist.get("plaetze") or dirigent.PLAETZE)  # #963: aus ist_sammeln
+    if ist.get("rechner_cfg"):
+        basis = dirigent_rechner.ordnerplaetze(ort_repo, basis, ist["rechner_cfg"])
+    begrenzt = dirigent.ortsplaetze(ort_repo, basis, dirigent._tabelle_text())
     fremd = _fremd(ist, soll, zustand, gesehen)
-    return ist, _abzug(begrenzt, fremd), _abzug(dict(dirigent.PLAETZE), fremd)
+    return ist, _abzug(begrenzt, fremd), _abzug(basis, fremd)
 
 
 def _starten(aktion: dict, repos: dict, zustand: dict, jetzt: float) -> "tuple[bool, str]":
+    import dirigent_rechner
     import herdr_bridge
     n, rechner = int(aktion["issue"]), aktion.get("rechner")
     repo = repos.get(n)
     machine = None if rechner == eigener_rechner() else rechner
     info: dict = {}
-    ok, grund = herdr_bridge.start_session_remote(f"/00-intake #{n}", repo_ordner(repo),
+    cwd = dirigent_rechner.ordner(repo, rechner, dirigent_rechner.laden()) or repo_ordner(repo)
+    ok, grund = herdr_bridge.start_session_remote(f"/00-intake #{n}", cwd,
                                                   f"#{n}", machine, info=info, track=False)
     if ok:
         zustand["gestartet"][f"{repo}#{n}"] = {"repo": repo, "n": n, "rechner": rechner,
@@ -550,6 +564,8 @@ def _abnahme_markieren(auftrag: dict, soll: list, ist: dict, jetzt: float,
     import dirigent_abnahme
     for r, ok in (ist.get("erreichbar") or {}).items():
         abnahme["erreichbar"][r] = abnahme["erreichbar"].get(r, True) and ok
+    for r in ist.get("ausgeschlossen") or []:  # #963: unbekannt/mobil aus -> nie waehlen
+        abnahme["erreichbar"][r] = False
     try:
         markiert = dirigent_abnahme.markieren(soll, jetzt)
     except Exception as exc:
@@ -579,12 +595,13 @@ def _abnahme_lauf(abnahme: dict, wartend: dict, jetzt: float) -> bool:
 
 def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
                   wartend: "dict | None" = None, abnahme: "dict | None" = None,
-                  stand: "dict | None" = None) -> bool:
+                  stand: "dict | None" = None, gesperrt: "set | None" = None) -> bool:
     """Eine Runde fuer einen Auftrag; False, wenn etwas scheiterte. `wartend` sammelt
     `melden_wartet` ueber alle Auftraege (#897, `wartet.json`): {"liste", "ausfall"};
     nach einem Soll/Ist-Ausfall bleibt der letzte Stand von `wartet.json` stehen.
     `abnahme` (#915) sammelt die gesehenen Issues fuer den Abnahme-Schritt des Laufs;
-    `stand` (#936) bekommt den Stand des Auftrags (nach einem Ausfall bleibt der alte)."""
+    `stand` (#936) bekommt den Stand des Auftrags (nach einem Ausfall bleibt der alte);
+    `gesperrt` (#963): Rechner ohne neuen Start wegen Auslastung."""
     import dirigent
     import dirigent_po
     import dirigent_stoerung
@@ -607,7 +624,8 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
     ist = _ohne_fragesitzungen(ist)
     _anstoss_verfall(ist, zustand)
     ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand, gesehen)
-    aktionen = dirigent.plan(soll, ist, begrenzt, jetzt, frei=frei)
+    aktionen = dirigent.plan(soll, dict(ist, gesperrt=set(gesperrt or ())), begrenzt, jetzt,
+                             frei=frei)
     for s in ist.get("sitzungen") or []:
         if s.get("phase") != dirigent.PHASE8:
             gesehen[_sitz_key(s)] = (s.get("rechner"), s.get("issue"))
@@ -662,11 +680,13 @@ def run(jetzt: "float | None" = None) -> int:
             print("kein Auftrag")
             return 0
         import dirigent_stoerung
-        gesehen, alles_ok = {}, True
+        gesehen, alles_ok, gesperrt = {}, True, _gesperrt(jetzt)
         wartend, abnahme = {"liste": [], "ausfall": False}, _neue_abnahme()
         for auftrag in auftraege:
             alles_ok = _auftrag_lauf(auftrag, zustand, gesehen, jetzt, wartend,
-                                     abnahme, stand) and alles_ok
+                                     abnahme, stand, gesperrt) and alles_ok
+        for r in gesperrt:  # #963: auch Abnahme-/Epic-Starts nicht auf gesperrte Rechner
+            abnahme["erreichbar"][r] = False
         try:  # #958: stand.json erst mit der vollstaendigen Warteliste, auch bei Ausnahme
             alles_ok = _abnahme_lauf(abnahme, wartend, jetzt) and alles_ok
             alles_ok = _epic_lauf(abnahme, wartend, jetzt) and alles_ok
@@ -681,6 +701,24 @@ def run(jetzt: "float | None" = None) -> int:
             dirigent_stoerung.wartet_schreiben(wartend["liste"])
         alles_ok = _wiederholung_lauf(jetzt, auftraege) and alles_ok
         return 0 if alles_ok else 1
+
+
+def _gesperrt(jetzt: float) -> set:
+    """#963: Auslastung einmal je Lauf; gescheiterte Messung: Protokollzeile, keine Sperre."""
+    import dirigent_rechner
+    try:
+        kapazitaet = dirigent_rechner.kapazitaet_holen()
+    except Exception:
+        kapazitaet = None
+    if kapazitaet is None:
+        _log({"schluessel": "kapazitaet"}, {"art": "kapazitaet"},
+             "Auslastung nicht gemessen (lage.py --kapazitaet), keine Sperre", jetzt)
+        return set()
+    gesperrt = dirigent_rechner.sperren(kapazitaet)
+    if gesperrt:
+        _log({"schluessel": "kapazitaet"}, {"art": "kapazitaet", "gesperrt": sorted(gesperrt)},
+             "ok", jetzt)
+    return gesperrt
 
 
 def _epic_lauf(abnahme: dict, wartend: dict, jetzt: float) -> bool:

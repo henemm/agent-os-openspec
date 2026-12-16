@@ -306,11 +306,21 @@ def auftrag_text(repo: str, n: int, kein_pr: bool, hinweis: str = "") -> str:
 
 
 def _rechner(repo: str, erreichbar: dict) -> "str | None":
-    """Erster erreichbarer Rechner laut Ortsregel (#888)."""
+    """Erster erreichbarer Rechner laut Ortsregel (#888); #963: nur mit eingetragenem Ordner."""
     import dirigent
-    plaetze = dirigent.ortsplaetze(repo, dict(dirigent.PLAETZE), dirigent._tabelle_text())
+    import dirigent_rechner
+    cfg = dirigent_rechner.laden()  # #963: Plaetze aus rechner.json
+    basis = dirigent_rechner.ordnerplaetze(repo, dirigent_rechner.plaetze(cfg), cfg)
+    plaetze = dirigent.ortsplaetze(repo, basis, dirigent._tabelle_text())
     reihe = list(dirigent.ORTSWAHL) + [r for r in plaetze if r not in dirigent.ORTSWAHL]
     return next((r for r in reihe if plaetze.get(r, 0) > 0 and erreichbar.get(r, True)), None)
+
+
+def _ordner(repo: str, rechner) -> str:
+    """#963: eingetragener Ordner des Repos auf dem Rechner (rechner.json), sonst lokal."""
+    import dirigent_rechner
+    return (dirigent_rechner.ordner(repo, rechner, dirigent_rechner.laden())
+            or _dd().repo_ordner(repo))
 
 
 def _machine(rechner):
@@ -328,7 +338,7 @@ def _starten(key, repo, n, e, daten, erreichbar, kein_pr, jetzt, hinweis="") -> 
     info: dict = {}
     try:
         ok, grund = herdr_bridge.start_session_remote(
-            auftrag_text(repo, n, kein_pr, hinweis), _dd().repo_ordner(repo), f"Abnahme #{n}",
+            auftrag_text(repo, n, kein_pr, hinweis), _ordner(repo, rechner), f"Abnahme #{n}",
             _machine(rechner), model="opus", info=info, track=False)
     except Exception as exc:
         ok, grund = False, f"Fehler {_kurz(exc)}"

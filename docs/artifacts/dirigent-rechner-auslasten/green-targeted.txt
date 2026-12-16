@@ -1,0 +1,9 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.0.3, pluggy-1.6.0
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson
+plugins: anyio-4.13.0
+collected 32 items
+
+tests/test_dirigent_rechner_963.py ................................      [100%]
+
+============================== 32 passed in 3.06s ==============================
