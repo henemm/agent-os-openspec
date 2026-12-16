@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.50.3 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.50.4 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -90,33 +90,45 @@ Already on Option B and want to switch to the plugin? Run `python3 migrate_to_pl
 
 ---
 
-## First Conversation Prompt
+## First Steps
 
-After installation, paste this into Claude Code to orient it:
+**German user guide:** [docs/bedienung.md](docs/bedienung.md) – what to type, what to expect, what to do when something is stuck.
 
-**For a new feature:**
-```
-This project uses the OpenSpec workflow framework (installed in .claude/).
-Start a new workflow: python3 .claude/hooks/workflow.py start "feature-[name]"
-Then begin with /10-context.
-```
+Start every task, features and bugs alike, with the intake:
 
-**For a bug fix:**
 ```
-This project uses the OpenSpec workflow framework.
-Start with /00-intake: for a bug it checks for duplicates, reproduces the error and pins the cause (file:line) before touching any code, then starts the workflow.
+/00-intake #42
+/00-intake The export should also support CSV
 ```
 
-**To check current state (resuming an existing session):**
-```
-Check the active workflow: python3 .claude/hooks/workflow.py status
-Then list all workflows: python3 .claude/hooks/workflow.py list
-Continue from the current phase.
-```
+Claude picks a track and then calls the following steps itself:
+
+| Track | When | Steps |
+|---|---|---|
+| **Direct** | tiny and without risk (about 30 lines, one code file or docs only) | change → test → ship |
+| **Fast Track** (default) | no risk for data, security or customers, regardless of size | short spec → approval → implement |
+| **Full process** | any of these risks | all phases below |
+
+What you type:
+
+| Word | Effect |
+|---|---|
+| `approved` | approves the spec |
+| `go` | approves the implementation result |
+| `stop` / `weiter` (`continue`) | emergency stop for this worktree / release it |
+| `override` | exception from a gate, valid for one hour, must be the whole message |
+
+Type these words in the session that asks for them. With `autonomy: {mode: auto}` in `openspec.yaml`, Claude passes `approved` and `go` itself after an inconspicuous check; ambiguous results, overrides and deploys still need you.
+
+Every session works in its own git worktree under `.claude/worktrees/`; writing tools are blocked in the main checkout. There is no setting to turn this off yet ([#1048](https://github.com/henemm/agent-os-openspec/issues/1048)).
+
+To let a whole epic run by itself, see [docs/dirigent.md](docs/dirigent.md).
 
 ---
 
 ## The 8-Phase Workflow
+
+This is the full process; Direct and Fast Track skip phases (see [First Steps](#first-steps)).
 
 ```
 phase0_idle
@@ -163,7 +175,7 @@ between.
 
 | Command | Phase | Description |
 |---------|-------|-------------|
-| `/00-intake` | — | Classify a task (Fast Track / full process) — always run first |
+| `/00-intake` | — | Classify a task (Direct / Fast Track / full process) — always run first |
 | `/01-feature` | — | Plan a new feature (creates GitHub Issue) |
 | `/10-context` | 1 | Collect relevant context |
 | `/20-analyse` | 2 | Analyse requirements |
@@ -178,6 +190,7 @@ between.
 | `/83-user-story` | — | JTBD-based user story discovery |
 | `/90-retro` | — | Analyse a completed/archived workflow (phase timings, quality signals) |
 | `/99-reset` | — | Complete/archive the current workflow and start fresh |
+| `/dirigent` | — | Let the conductor service work through a whole epic ([docs](docs/dirigent.md)) |
 
 ---
 
@@ -356,6 +369,12 @@ Customize `openspec.yaml` in your project root. A root-level `config.yaml` is on
 ```yaml
 framework:
   enabled: false                # Turns workflow enforcement off entirely (default: on)
+
+autonomy:
+  mode: auto                    # auto = fewer approvals, manual = wait for `approved` and `go` (default)
+
+stop_lock:
+  stop_keywords: ["stop", "stopp", "anhalten"]   # words that trigger the emergency stop anywhere in a message
 
 strict_code_gate:
   code_extensions: [".swift", ".py", ".ts"]
