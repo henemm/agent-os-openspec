@@ -99,6 +99,9 @@ def markieren(soll: list, jetzt: float) -> list:
     Mehrfach im selben Lauf (Issue in mehreren Auftraegen) ohne weitere Wirkung."""
     daten, neu, geaendert = ablage(), [], False
     for s in soll:
+        if s.get("fremd"):  # #982: Teil aus fremdem Repo: keine Abnahme, unveraendert
+            neu.append(dict(s))
+            continue
         key = f"{s.get('repo')}#{int(s['n'])}"
         e = daten.get(key)
         vorher = None if e is None else e.get("status")
