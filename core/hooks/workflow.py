@@ -2486,7 +2486,7 @@ def _set_active(name: str) -> None:
     _persist_env(name)
 
 
-def _persist_env(name: "str | None") -> None:
+def _persist_env(name: "str | None", clearing: "str | None" = None) -> None:
     """Write (or remove) OPENSPEC_ACTIVE_WORKFLOW to session-local storage.
 
     Worktree-aware: when called from a worktree session, writes ONLY to the worktree's
@@ -2499,6 +2499,8 @@ def _persist_env(name: "str | None") -> None:
 
     On completion (name=None) from a worktree: also clears the main repo's settings to
     avoid stale state if the main settings.local.json was set before isolation was in place.
+    #1031: in the main repo `name` also writes the session's own pointer; with
+    `clearing` a shared pointer is removed only if it carries that name.
     """
     project_root = find_project_root()
     worktree_root = _worktree_root_if_any()
@@ -2511,11 +2513,13 @@ def _persist_env(name: "str | None") -> None:
         if not name:
             # On complete: also clear the shared main repo locations so future
             # main-repo sessions start clean (handles pre-isolation contamination).
-            _clear_shared_env(project_root)
+            _clear_shared_env(project_root, clearing)
     else:
         # Main repo: write to main locations (single-session backward compat)
         targets = [project_root / ".claude" / "settings.local.json"]
         active_file = project_root / ".claude" / "active_workflow"
+        if name:
+            _write_own_pointer(project_root, name)
 
     for settings_path in targets:
         try:
@@ -2526,7 +2530,7 @@ def _persist_env(name: "str | None") -> None:
         env = settings.setdefault("env", {})
         if name:
             env["OPENSPEC_ACTIVE_WORKFLOW"] = name
-        else:
+        elif not clearing or env.get("OPENSPEC_ACTIVE_WORKFLOW") == clearing:
             env.pop("OPENSPEC_ACTIVE_WORKFLOW", None)
             if not env:
                 settings.pop("env", None)
@@ -2546,14 +2550,54 @@ def _persist_env(name: "str | None") -> None:
                 os.unlink(tmp)
             except OSError:
                 pass
-    else:
+    elif not clearing or _pointer_text(active_file) == clearing:
         try:
             active_file.unlink(missing_ok=True)
         except OSError:
             pass
 
 
-def _clear_shared_env(project_root: Path) -> None:
+def _pointer_text(path: Path) -> str:
+    """Inhalt eines gemeinsamen Zeigers (#1031), "" wenn nicht lesbar."""
+    try:
+        return path.read_text().strip()
+    except (OSError, ValueError):
+        return ""
+
+
+def _write_own_pointer(project_root: Path, name: str) -> None:
+    """Zeiger je Sitzung `.claude/active_workflows/<key>.json` (#1031); ohne Kennung nichts."""
+    import hook_utils
+    key = hook_utils.auftrag_owner_key()
+    if not key:
+        return
+    folder = project_root / ".claude" / hook_utils.ACTIVE_WORKFLOWS_DIRNAME
+    folder.mkdir(parents=True, exist_ok=True)
+    if not (folder / ".gitignore").exists():  # Bestandsprojekte ohne neues Setup
+        (folder / ".gitignore").write_text("*\n")
+    for other, data in hook_utils.wf_pointers(project_root):  # ein Zeiger je Prozess
+        if other != key and hook_utils.same_claude_process(hook_utils._pointer_owner(data)):
+            (folder / f"{other}.json").unlink(missing_ok=True)
+    _atomic_write(folder / f"{key}.json", {
+        "name": name, "owner": hook_utils._auftrag_owner_record(key),
+        "pane": (os.environ.get("HERDR_PANE_ID") or "").strip()})
+
+
+def _drop_pointers(name: str) -> None:
+    """Alle Zeiger je Sitzung auf `name` entfernen (#1031, Abschluss und Abbruch)."""
+    import hook_utils
+    root = find_project_root()
+    folder = root / ".claude" / hook_utils.ACTIVE_WORKFLOWS_DIRNAME
+    for key, data in hook_utils.wf_pointers(root):
+        if data["name"].strip() == name:
+            try:
+                (folder / f"{key}.json").unlink(missing_ok=True)
+            except OSError:
+                pass
+    _clear_shared_env(root, name)  # gemeinsame Ablagen nur bei diesem Namen (F001)
+
+
+def _clear_shared_env(project_root: Path, clearing: "str | None" = None) -> None:
     """Remove OPENSPEC_ACTIVE_WORKFLOW from the main repo's shared locations.
 
     Called by _persist_env(None) from a worktree to ensure cleanup propagates
@@ -2563,7 +2607,8 @@ def _clear_shared_env(project_root: Path) -> None:
     try:
         settings = json.loads(settings_path.read_text()) if settings_path.exists() else {}
         env = settings.get("env", {})
-        if "OPENSPEC_ACTIVE_WORKFLOW" in env:
+        if "OPENSPEC_ACTIVE_WORKFLOW" in env and (
+                not clearing or env["OPENSPEC_ACTIVE_WORKFLOW"] == clearing):
             env.pop("OPENSPEC_ACTIVE_WORKFLOW")
             if not env:
                 settings.pop("env", None)
@@ -2571,6 +2616,8 @@ def _clear_shared_env(project_root: Path) -> None:
     except (OSError, json.JSONDecodeError):
         pass
     active_file = project_root / ".claude" / "active_workflow"
+    if clearing and _pointer_text(active_file) != clearing:
+        return
     try:
         active_file.unlink(missing_ok=True)
     except OSError:
@@ -5790,11 +5837,12 @@ def _finalize_archive(data: dict, name: str, clear_active: bool = True) -> None:
         handoff_file.remove_handoff(name)
     except Exception:
         pass
+    _drop_pointers(name)  # #1031: auch bei clear_active=False
     if clear_active:
         link = _active_link()
         if link.is_symlink():
             link.unlink()
-        _persist_env(None)
+        _persist_env(None, clearing=name)
         _herdr("clear")
     _auftrag_mark_issue(data, name)
 
@@ -5853,7 +5901,8 @@ def _release_and_archive(data: dict, name: str) -> None:
     link = _active_link()
     if link.is_symlink():
         link.unlink()
-    _persist_env(None)
+    _drop_pointers(name)  # #1031
+    _persist_env(None, clearing=name)
     _herdr("clear")
 
 
@@ -8227,9 +8276,15 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
     number = workflow_issue_number(data)
     label = _handoff_label(int(number)) if number else name[:40]
     info: dict = {}
-    ok, reason = herdr_bridge.start_session(prompt, cwd, label, workspace=True,
-                                            model=_session_model(nxt, data), info=info,
-                                            track=False)  # #867: eigener Workflow
+    before = _handover_note(name, pane)  # #1031: vorlaeufiger Vermerk vor dem Start
+    ok, reason = False, "Start abgebrochen"
+    try:
+        ok, reason = herdr_bridge.start_session(prompt, cwd, label, workspace=True,
+                                                model=_session_model(nxt, data), info=info,
+                                                track=False)  # #867: eigener Workflow
+    finally:
+        if not ok and before is not None:
+            _handover_note_undo(name, before)  # #1031: auch bei Ausnahme/Abbruch
     if not ok:
         return "no", reason
     mark = {"phase": phase, "next": nxt,
@@ -8245,6 +8300,7 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
             panes = [p for p in panes if isinstance(p, str)] if isinstance(panes, list) else []
             fresh["handed_over_panes"] = (
                 [p for p in panes if p != pane] + [pane])[-HANDED_OVER_MAX:]
+        fresh.pop("handover_pending", None)  # #1031: jetzt dauerhaft belegt
         fresh["handoff_same"] = mark
         fresh["waiting_on"] = _one_line(f"frische Sitzung setzt {nxt} fort")
         fresh["waiting_at"] = _waiting_stamp()  # #1011
@@ -8254,6 +8310,41 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
 
 
 HANDED_OVER_MAX = 20  # dauerhafter Beleg je Workflow (#716), aelteste fallen weg
+
+
+def _handover_note(name: str, pane: "str | None") -> "str | None":
+    """Vorlaeufiger Weitergabe-Vermerk (#1031) `handover_pending` vor dem Start; nur die
+    Aufloesung liest ihn, er verfaellt nach `HANDOVER_PENDING_TTL` (SIGKILL).
+    Rueckgabe: State-Text davor, sonst None. Wirft nie."""
+    if not pane:
+        return None
+    path = _workflow_file(name)
+    try:
+        with _state_lock(path):
+            before = path.read_text()
+            data = _read_workflow(path)
+            data["handover_pending"] = {"pane": pane, "at": time.time()}
+            _atomic_write(path, data)
+        return before
+    except Exception:
+        return None
+
+
+def _handover_note_undo(name: str, before: str) -> None:
+    """Fehlstart (#1031): Vermerk zuruecknehmen; ohne fremde Aenderung byte-genau."""
+    from hook_utils import atomic_write_text
+    path = _workflow_file(name)
+    try:
+        with _state_lock(path):
+            data = _read_workflow(path)
+            data.pop("handover_pending", None)
+            orig = json.loads(before)
+            if data == orig:
+                atomic_write_text(path, before)
+            else:
+                _atomic_write(path, data)
+    except Exception:
+        pass
 
 
 def _handoff_own_pane() -> "str | None":

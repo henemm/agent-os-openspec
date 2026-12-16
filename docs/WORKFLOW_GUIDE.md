@@ -324,7 +324,7 @@ Jede Aufgabe speichert ihren State in einer eigenen JSON-Datei:
     └── feature-old.json     ← abgeschlossen
 ```
 
-Der aktive Workflow wird über die Umgebungsvariable `OPENSPEC_ACTIVE_WORKFLOW` identifiziert. Alle Hooks lesen diese Variable, um den richtigen State zu laden.
+Welcher Workflow aktiv ist, ermitteln alle Hooks je Sitzung; `OPENSPEC_ACTIVE_WORKFLOW` ist nur eine der Quellen. Im Haupt-Ordner gehört jeder Workflow der Sitzung, die ihn mit `start`, `switch` oder `resume` übernommen hat; fremde Sitzungen erben ihn nicht. Reihenfolge und Ausnahmen: [architektur.md](architektur.md#parallele-workflows-v3--isolierter-state).
 
 **Wichtige Felder im Workflow-JSON:**
 
@@ -449,14 +449,14 @@ Commit wird erstellt
 
 ## Parallele Workflows
 
-Mehrere Features/Bugs können gleichzeitig laufen, jeder in einem eigenen State-File. Der aktive Workflow wird per `OPENSPEC_ACTIVE_WORKFLOW` umgeschaltet:
+Mehrere Features/Bugs können gleichzeitig laufen, jeder in einem eigenen State-File. Umgeschaltet wird mit `workflow.py switch` (ein bloßes `export` wird von vorhandenen Zeigern überstimmt):
 
 ```bash
-export OPENSPEC_ACTIVE_WORKFLOW=feature-login
-# Alle Hooks arbeiten jetzt mit feature-login.json
+python3 .claude/hooks/workflow.py switch feature-login
+# Die Hooks dieser Sitzung arbeiten jetzt mit feature-login.json
 
-export OPENSPEC_ACTIVE_WORKFLOW=bug-checkout-error
-# Alle Hooks arbeiten jetzt mit bug-checkout-error.json
+python3 .claude/hooks/workflow.py switch bug-checkout-error
+# Die Hooks dieser Sitzung arbeiten jetzt mit bug-checkout-error.json
 ```
 
 Das verhindert, dass parallele Arbeiten sich gegenseitig den State überschreiben.

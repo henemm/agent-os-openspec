@@ -1,0 +1,93 @@
+FFFFFFFFFF..                                                             [100%]
+=================================== FAILURES ===================================
+________________ test_fremde_sitzung_bekommt_nichts_echte_hooks ________________
+tests/test_main_folder_owner_1031.py:354: in test_fremde_sitzung_bekommt_nichts_echte_hooks
+    assert marker not in banner_b.stdout and WF_X not in banner_b.stdout, (
+E   AssertionError: B bekommt A's Uebergabe-Datei: '{"systemMessage": "agent-os-openspec 4.49.2 aktiv", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "Übergabe-Datei des aktiven Workflows `fix-4242-demo-widget` (<tmp>/haupt/.claude/workflows/_handoff/fix-4242-demo-widget.md), lies sie zuerst:\\n# Uebergabe fix-4242-demo-widget\\n\\nUebergabe-Marker-Alpha-1031"}}\n'
+E   assert ('Uebergabe-M...r-Alpha-1031' not in '{"systemMes...ha-1031"}}\n'
+E     
+E     'Uebergabe-Marker-Alpha-1031' is contained here:
+E       widget\n\nUebergabe-Marker-Alpha-1031"}})
+_________ test_fremder_name_ueber_settings_und_env_wird_uebersprungen __________
+tests/test_main_folder_owner_1031.py:383: in test_fremder_name_ueber_settings_und_env_wird_uebersprungen
+    assert _resolve(ident_b) == ("", "none"), "B bekommt X ueber settings.local.json"
+E   AssertionError: B bekommt X ueber settings.local.json
+E   assert ('fix-4242-de...', 'settings') == ('', 'none')
+E     
+E     At index 0 diff: 'fix-4242-demo-widget' != ''
+E     Use -v to get more diff
+_______________ test_zwei_workflows_parallel_stoeren_sich_nicht ________________
+tests/test_main_folder_owner_1031.py:411: in test_zwei_workflows_parallel_stoeren_sich_nicht
+    assert _resolve(ident_a)[0] == WF_X, "Start von Y durch B nimmt A den Workflow X"
+E   AssertionError: Start von Y durch B nimmt A den Workflow X
+E   assert 'feat-4243-demo-gadget' == 'fix-4242-demo-widget'
+E     
+E     - fix-4242-demo-widget
+E     + feat-4243-demo-gadget
+________________ test_clear_behaelt_workflow_mit_und_ohne_herdr ________________
+tests/test_main_folder_owner_1031.py:435: in test_clear_behaelt_workflow_mit_und_ohne_herdr
+    assert _resolve(ident_b) == ("", "none"), f"{label}: fremde Sitzung B bekommt X"
+E   AssertionError: mit-herdr: fremde Sitzung B bekommt X
+E   assert ('fix-4242-de...dget', 'file') == ('', 'none')
+E     
+E     At index 0 diff: 'fix-4242-demo-widget' != ''
+E     Use -v to get more diff
+___________ test_handoff_same_start_gibt_weiter_auch_vor_befehlsende ___________
+tests/test_main_folder_owner_1031.py:486: in test_handoff_same_start_gibt_weiter_auch_vor_befehlsende
+    assert seen["fremd"] == ("", "none"), f"fremde Sitzung C bekommt X: {seen['fremd']}"
+E   AssertionError: fremde Sitzung C bekommt X: ('fix-4242-demo-widget', 'file')
+E   assert ('fix-4242-de...dget', 'file') == ('', 'none')
+E     
+E     At index 0 diff: 'fix-4242-demo-widget' != ''
+E     Use -v to get more diff
+_____________________ test_fehlstart_nimmt_vermerk_zurueck _____________________
+tests/test_main_folder_owner_1031.py:507: in test_fehlstart_nimmt_vermerk_zurueck
+    assert _resolve(ident_s) == ("", "none"), (
+E   AssertionError: Nach Fehlstart bekommt eine Sitzung mit OPENSPEC_HANDOFF_PREV_PANE noch X
+E   assert ('fix-4242-de...dget', 'file') == ('', 'none')
+E     
+E     At index 0 diff: 'fix-4242-demo-widget' != ''
+E     Use -v to get more diff
+___________________ test_normales_handoff_gibt_nicht_weiter ____________________
+tests/test_main_folder_owner_1031.py:535: in test_normales_handoff_gibt_nicht_weiter
+    assert seen["neu"] == ("", "none"), (
+E   AssertionError: neue Sitzung (nur PREV_PANE) bekommt X der Vorgaengerin: ('fix-4242-demo-widget', 'file')
+E   assert ('fix-4242-de...dget', 'file') == ('', 'none')
+E     
+E     At index 0 diff: 'fix-4242-demo-widget' != ''
+E     Use -v to get more diff
+______ test_abschluss_laesst_fremden_zeiger_und_hinterlaesst_keine_waisen ______
+tests/test_main_folder_owner_1031.py:565: in test_abschluss_laesst_fremden_zeiger_und_hinterlaesst_keine_waisen
+    assert _resolve(ident_b)[0] == WF_Y, "complete von X nimmt B den Workflow Y"
+E   AssertionError: complete von X nimmt B den Workflow Y
+E   assert '' == 'feat-4243-demo-gadget'
+E     
+E     - feat-4243-demo-gadget
+_________________ test_resume_und_switch_machen_zur_besitzerin _________________
+tests/test_main_folder_owner_1031.py:604: in test_resume_und_switch_machen_zur_besitzerin
+    assert _resolve(ident_b) == ("", "none"), "Vor switch: B (nicht Besitzerin) bekommt X"
+E   AssertionError: Vor switch: B (nicht Besitzerin) bekommt X
+E   assert ('fix-4242-de...dget', 'file') == ('', 'none')
+E     
+E     At index 0 diff: 'fix-4242-demo-widget' != ''
+E     Use -v to get more diff
+_____ test_neustart_ohne_herdr_mit_lebender_anderer_sitzung_braucht_resume _____
+tests/test_main_folder_owner_1031.py:641: in test_neustart_ohne_herdr_mit_lebender_anderer_sitzung_braucht_resume
+    assert _resolve(ident_new) == ("", "none"), (
+E   AssertionError: Neustart bekommt X automatisch, obwohl eine andere Sitzung lebt
+E   assert ('fix-4242-de...dget', 'file') == ('', 'none')
+E     
+E     At index 0 diff: 'fix-4242-demo-widget' != ''
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_main_folder_owner_1031.py::test_fremde_sitzung_bekommt_nichts_echte_hooks
+FAILED tests/test_main_folder_owner_1031.py::test_fremder_name_ueber_settings_und_env_wird_uebersprungen
+FAILED tests/test_main_folder_owner_1031.py::test_zwei_workflows_parallel_stoeren_sich_nicht
+FAILED tests/test_main_folder_owner_1031.py::test_clear_behaelt_workflow_mit_und_ohne_herdr
+FAILED tests/test_main_folder_owner_1031.py::test_handoff_same_start_gibt_weiter_auch_vor_befehlsende
+FAILED tests/test_main_folder_owner_1031.py::test_fehlstart_nimmt_vermerk_zurueck
+FAILED tests/test_main_folder_owner_1031.py::test_normales_handoff_gibt_nicht_weiter
+FAILED tests/test_main_folder_owner_1031.py::test_abschluss_laesst_fremden_zeiger_und_hinterlaesst_keine_waisen
+FAILED tests/test_main_folder_owner_1031.py::test_resume_und_switch_machen_zur_besitzerin
+FAILED tests/test_main_folder_owner_1031.py::test_neustart_ohne_herdr_mit_lebender_anderer_sitzung_braucht_resume
+10 failed, 2 passed in 1.76s

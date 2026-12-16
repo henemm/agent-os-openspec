@@ -722,3 +722,82 @@ def test_worktree_aufloesung_unveraendert(monkeypatch, tmp_path, live_pid):
     assert _resolve({**ident_a, "OPENSPEC_ACTIVE_WORKFLOW": WF_X}) == (WF_Y, "settings")
     (wt / ".claude" / "active_workflow").write_text(WF_Y)
     assert _resolve({**ident_a, "OPENSPEC_ACTIVE_WORKFLOW": WF_X}) == (WF_Y, "file")
+
+
+# --------------------------------------------------------------------------
+# Befunde der Gegenpruefung (F001 bis F004)
+# --------------------------------------------------------------------------
+
+def test_f001_abschluss_durch_fremde_sitzung_raeumt_gemeinsame_ablagen(monkeypatch, tmp_path,
+                                                                     live_pid):
+    """F001 (AC-8): clear_active=False durch eine Nicht-Besitzerin laesst keinen
+    besitzerlosen gemeinsamen Zeiger auf den archivierten Namen zurueck."""
+    root = _main_folder(tmp_path / "haupt")
+    _bind(monkeypatch, root)
+    pid_a, pid_b = live_pid(), live_pid()
+    ident_a, ident_b = _ident("sid-alpha", pid_a), _ident("sid-beta", pid_b)
+    _register(root, "sid-alpha", pid_a)
+    _register(root, "sid-beta", pid_b)
+    _start(root, ident_a, WF_X, phase="phase8_complete")
+    assert _shared_file(root) == WF_X, "Fixture: gemeinsamer Zeiger traegt nicht X"
+    with _session(ident_b):
+        wf_module._finalize_archive(_read_state(root, WF_X), WF_X, clear_active=False)
+    assert _pointers_naming(root, WF_X) == []
+    assert _shared_file(root) != WF_X, "gemeinsamer Zeiger bleibt besitzerlos auf X"
+    settings = json.loads((root / ".claude" / "settings.local.json").read_text())
+    assert (settings.get("env") or {}).get("OPENSPEC_ACTIVE_WORKFLOW") != WF_X, (
+        "settings.local.json behaelt den archivierten Namen X")
+    assert _resolve(_ident("sid-gamma", live_pid())) == ("", "none")
+
+
+def test_f002_clear_ohne_herdr_mehrfach_nur_ein_zeiger_je_prozess(monkeypatch, tmp_path,
+                                                                 live_pid):
+    """F002: ohne herdr start X, /clear, start Y, /clear -> Nachfolgerin bekommt Y."""
+    root = _main_folder(tmp_path / "haupt")
+    _bind(monkeypatch, root)
+    pid = live_pid()
+    for sid in ("sid-eins", "sid-zwei", "sid-drei"):
+        _register(root, sid, pid)
+    _start(root, _ident("sid-eins", pid), WF_X)
+    _start(root, _ident("sid-zwei", pid), WF_Y)
+    assert _pointers_naming(root, WF_X) == [], "alter Zeiger desselben Prozesses bleibt stehen"
+    assert _resolve(_ident("sid-drei", pid))[0] == WF_Y
+
+
+def test_f003_abbruch_waehrend_start_laesst_keinen_vermerk(monkeypatch, tmp_path, live_pid):
+    """F003: Ausnahme in start_session -> kein Vermerk, Wiederholung startet erneut;
+    ein liegengebliebener vorlaeufiger Vermerk (SIGKILL) verfaellt."""
+    root, ident_a, _ident_c, ident_s = _handoff_setup(monkeypatch, tmp_path, live_pid)
+
+    def boom(*a, **k):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(herdr_bridge, "start_session", boom)
+    with _session(ident_a), pytest.raises(KeyboardInterrupt):
+        wf_module._handoff_same_start(WF_X, _read_state(root, WF_X), NEXT_CMD, "Auftrag")
+    assert _resolve(ident_s) == ("", "none"), "Vermerk bleibt nach Abbruch stehen"
+    assert "pane-alpha" not in (_read_state(root, WF_X).get("handed_over_panes") or [])
+
+    monkeypatch.setattr(herdr_bridge, "start_session", lambda *a, **k: (True, ""))
+    with _session(ident_a):
+        started, _r = wf_module._handoff_same_start(
+            WF_X, _read_state(root, WF_X), NEXT_CMD, "Auftrag")
+    assert started == "yes", "Wiederholung nach Abbruch meldet nicht yes"
+
+    state_path = root / ".claude" / "workflows" / f"{WF_X}.json"
+    state = _read_state(root, WF_X)
+    state["handed_over_panes"] = []
+    state["handover_pending"] = {"pane": "pane-alpha", "at": time.time() - 10 ** 5}
+    state_path.write_text(json.dumps(state))
+    assert _resolve(ident_s) == ("", "none"), "veralteter vorlaeufiger Vermerk gilt noch"
+
+
+def test_f004_zeigerordner_vom_git_ausgeschlossen(monkeypatch, tmp_path, live_pid):
+    """F004: Zeigerordner traegt eine eigene .gitignore; das Repo ignoriert ihn."""
+    root = _main_folder(tmp_path / "haupt")
+    _bind(monkeypatch, root)
+    _start(root, _ident("sid-alpha", live_pid()), WF_X)
+    status = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"],
+                            cwd=str(root), capture_output=True, text=True, check=True).stdout
+    assert "active_workflows" not in status, "Zeigerordner taucht im git status auf"
+    assert ".claude/active_workflows/" in (REPO_ROOT / ".gitignore").read_text().splitlines()

@@ -78,6 +78,7 @@ GITIGNORE_RUNTIME_ENTRIES = [
     ".claude/active_workflow",
     ".claude/workflows/",
     ".claude/session-locks/",
+    ".claude/active_workflows/",  # #1031: Zeiger je Sitzung im Haupt-Ordner
     ".claude/stop_lock.json",
     ".claude/user_override_token.json",
     ".claude/pending_validation_*.json",
