@@ -53,6 +53,16 @@ Track-Bewertung, denn im Fast Track entsteht nie ein Workflow:
 Damit weiß jede andere Session, wer gerade an Issue #N arbeitet. Ohne Issue-Nummer
 (z.B. reiner Wartungs-Task) entfällt der Schritt.
 
+## Nur der Nachweis fehlt (#994)
+
+Ein ausgeliefertes Issue kann nach der Abnahme wieder offen sein, weil nur der Beleg im echten
+Betrieb fehlt (Beleg: #982). Dafür gibt es keinen Workflow: `workflow.py nachweis <N>` wertet die
+jüngste gültige Abnahme nach dem letzten Merge aus. Die Abnahmesitzung schreibt bei „nicht
+erreicht“ die Zeile `Fehlt: Nachweis` oder `Fehlt: Code` (fehlt beides: `Fehlt: Code`). Ältere
+Kommentare ohne diese Zeile ergeben `WEG=pruefen`; dann liest die Sitzung den Befund selbst. Im
+Zweifel und bei gescheiterter Abfrage gilt `WEG=bau`, also der bisherige Weg. Nicht zu verwechseln
+mit `workflow.py nachweis AC-<n> '<beleg>'` für nachgelagerte ACs (#444).
+
 ## 1c. Issue-Kurzfassung für den Plan
 
 Der Plan-Pane zeigt im Kopf den Issue-Titel und darunter „Problem: …“ / „Ziel: …“. Beides
