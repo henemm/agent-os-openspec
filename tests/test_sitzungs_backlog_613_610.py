@@ -528,3 +528,110 @@ def test_endstate_loest_unter_epic_auf_und_bleibt_ohne_herdr_still(tmp_path):
     assert _kv(res.stdout, "SUGGEST_ISSUE") is None, res.stdout
     assert "#2221" not in _kv(res.stdout, "FOOTER"), res.stdout
     assert not (proj2 / ".claude" / "next_suggestion.json").exists()
+
+
+# --- #1003: Arbeitsbereich "#N ..." mit N ohne Sammelaufgaben-Merkmale ----------------------
+# Workspace w19 heisst "#3048 Einzelauftrag ..."; belegt (andere Sitzungen): 2981, 2999.
+
+def _teil_world(n_issue=None, parent=None, children=(), extra=()) -> dict:
+    done = _iss(DONE, "Erledigte Aufgabe", state="closed")
+    world = {f"issues/{DONE}": done, "milestones": [], "pulls": [],
+             "issues": [c for c in children if c["state"] == "open"] + list(extra)
+             + [_iss(2221, "Fachfremd", labels=["priority:high"])]}
+    if n_issue is not None:
+        world["issues/3048"] = n_issue
+    if parent is not None:
+        world["issues/3048/parent"] = parent
+        world[f"issues/{parent['number']}/sub_issues"] = [_iss(3048, state="closed")] + list(children)
+    return world
+
+
+def _endstate_w19(tmp_path, world):
+    proj = _active_project(tmp_path / "p", _data())
+    env, log, _ = _herdr_env(tmp_path, proj, world, ws="w19")
+    res = _cli(proj, "endstate", env=env)
+    assert res.returncode == 0, (res.stdout, res.stderr)
+    return res.stdout
+
+
+def test_1003_ac1_teil_issue_nimmt_eltern_epic(tmp_path):
+    e = _iss(2913, "Eltern-Epic", labels=["epic"])
+    out = _endstate_w19(tmp_path / "a", _teil_world(
+        _iss(3048), e, [_iss(2999, "Belegt"), _iss(3003, "Frei")]))
+    assert (_kv(out, "SUGGEST_ISSUE"), _kv(out, "SUGGEST_SOURCE")) == ("3003", "epic"), out
+    out = _endstate_w19(tmp_path / "b", _teil_world(_iss(3048), e, [_iss(2999, "Belegt")]))
+    assert _kv(out, "SUGGEST_SOURCE") == "epic-leer", out
+    assert _kv(out, "SUGGEST_EPIC") == "2913", out
+
+
+def test_1003_ac2_ohne_eltern_uebliche_rangfolge(tmp_path):
+    out = _endstate_w19(tmp_path, _teil_world(_iss(3048)))
+    assert _kv(out, "SUGGEST_SOURCE") != "epic-leer", out
+    assert _kv(out, "SUGGEST_EPIC") is None, out
+    assert (_kv(out, "SUGGEST_ISSUE"), _kv(out, "SUGGEST_SOURCE")) == ("2221", "priority"), out
+
+
+def test_1003_ac3_label_oder_textkind_bleibt_epic(tmp_path):
+    e = _iss(2913, "Eltern-Epic", labels=["epic"])
+    out = _endstate_w19(tmp_path / "a", _teil_world(
+        _iss(3048, labels=["epic"]), e, [_iss(3003, "Frei im Eltern-Epic")]))
+    assert _kv(out, "SUGGEST_SOURCE") == "epic-leer", out
+    assert _kv(out, "SUGGEST_EPIC") == "3048", out
+    out = _endstate_w19(tmp_path / "b", _teil_world(
+        _iss(3048), e, [_iss(3003, "Frei im Eltern-Epic")],
+        extra=[_iss(3060, "Textkind", body="Teil von #3048")]))
+    assert (_kv(out, "SUGGEST_ISSUE"), _kv(out, "SUGGEST_SOURCE")) == ("3060", "epic"), out
+
+
+def test_1003_ac4_n_unlesbar_bleibt_wie_bisher(tmp_path):
+    out = _endstate_w19(tmp_path, _teil_world(None))  # issues/3048 -> 404
+    assert _kv(out, "SUGGEST_SOURCE") == "epic-leer", out
+    assert _kv(out, "SUGGEST_EPIC") == "3048", out
+
+
+def test_1003_ac5_belegtes_teil_bleibt_ausgeschlossen(tmp_path):
+    e = _iss(2913, "Eltern-Epic", labels=["epic"])
+    out = _endstate_w19(tmp_path / "a", _teil_world(
+        _iss(3048), e, [_iss(2999, "Belegt"), _iss(3003, "Frei")]))
+    assert _kv(out, "SUGGEST_ISSUE") == "3003", out
+    out = _endstate_w19(tmp_path / "b", _teil_world(
+        _iss(3048), extra=[_iss(2999, "Belegt, wichtigste", labels=["priority:critical"])]))
+    assert _kv(out, "SUGGEST_ISSUE") == "2221", out
+
+
+def _fake_gh(antworten: dict):
+    """In-Prozess-Ersatz fuer `_gh_json`: Pfad ohne Query -> Antwort, Ausnahme oder 404."""
+    ns = _ns()
+
+    def gh_json(gh, path, root, deadline):
+        got = antworten.get(path.split("?")[0], ns._NotFound(path))
+        if isinstance(got, Exception):
+            raise got
+        return got
+    return gh_json
+
+
+def test_1003_dirigent_soll_folgt_nie_dem_eltern_epic(monkeypatch):
+    """Prueferbefund F001: der Dirigent startet nie Teile des Eltern-Epics."""
+    ns = _ns()
+    import dirigent as d  # noqa: PLC0415
+    monkeypatch.setattr(ns, "_gh_json", _fake_gh({
+        "issues/5": _iss(5), "issues/5/parent": _iss(2913, labels=["epic"]),
+        "issues/2913/sub_issues": [_iss(3003, "Teil des Eltern-Epics")], "pulls": []}))
+    assert d._soll("/x", 5) == []
+
+
+def test_1003_offener_pr_ist_kein_textkind(tmp_path):
+    """Prueferbefund F002: ein PR mit „Teil von #N“ macht N nicht zur Sammelaufgabe."""
+    pr = _iss(3070, "PR", body="Teil von #3048", pull_request={"url": "x"})
+    out = _endstate_w19(tmp_path, _teil_world(
+        _iss(3048), _iss(2913, labels=["epic"]), [_iss(3003, "Frei")], extra=[pr]))
+    assert (_kv(out, "SUGGEST_ISSUE"), _kv(out, "SUGGEST_SOURCE")) == ("3003", "epic"), out
+
+
+def test_1003_ac4_eltern_abruf_fehler_bleibt_wie_bisher(monkeypatch):
+    ns = _ns()
+    monkeypatch.setattr(ns, "_gh_json", _fake_gh({
+        "issues/5": _iss(5), "issues/5/parent": RuntimeError("gh api Exit 1")}))
+    got = ns._fetch_session("gh", "/x", 0.0, {"epic": 5, "busy": []}, [])
+    assert got["epic"] == 5 and got["sub_issues"] == [], got

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.93] - 2026-12-16
+
+### Fixed — Vorschlag nach Abschluss nennt kein Teil-Issue als Sammelaufgabe (#1003)
+
+- Heißt der Arbeitsbereich „#N …“ und hat N keine Unter-Issues, prüft `endstate` jetzt, ob N wirklich eine Sammelaufgabe ist (Label `epic` oder offenes Issue „Teil von #N“).
+- Sonst gilt das Eltern-Epic von N im selben Repo als Sitzungs-Epic; ohne Eltern-Issue gilt die übliche Rangfolge statt `epic-leer`.
+- Ist N nicht lesbar, bleibt alles wie bisher. Teile, die eine andere Sitzung bearbeitet, werden weiter nicht vorgeschlagen.
+
 ## [4.48.92] - 2026-12-16
 
 ### Fixed — Dirigent zählt Plätze richtig (#969)
