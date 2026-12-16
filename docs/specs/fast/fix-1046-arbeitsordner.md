@@ -36,7 +36,8 @@ und startet Aufgaben doppelt (Issue #1046).
 
 ## Expected Behavior
 
-- **Input:** optionaler Eintrag je Rechner in `rechner.json`:
+- **Input:** optionaler Eintrag je Rechner in der Einstellungsdatei des Plugins
+  `~/.openspec/dirigent/rechner.json` (bzw. `$OPENSPEC_DIRIGENT_DIR`):
   `"arbeitsordner": {"<issue-repo>": ["<ordnername>", ...]}`. Ordnername = Basisname des Projektordners.
 - **Output:** Sitzungen aus diesen Ordnern zählen wie Sitzungen des Issue-Repos.
 - **Side effects:** keine; Starts erfolgen weiter im Ordner des Issue-Repos.
@@ -55,6 +56,9 @@ und startet Aufgaben doppelt (Issue #1046).
   unverändert; ein fehlerhafter Eintrag (falscher Typ) wird ignoriert und führt nicht zum Abbruch.
 - **AC-6:** Steht derselbe Ordnername auf einem Rechner unter zwei Repos, wird er keinem zugeordnet,
   damit keine Sitzung unter einer falschen Aufgabennummer geschlossen wird.
+- **AC-7:** `arbeitsordner` kommt aus der Einstellungsdatei des Plugins; `henemm-infra` ist dafür
+  nicht nötig. Die übrigen Einstellungen (Plätze, Ordner) bleiben dabei unverändert. Fehlt die Datei
+  oder ist sie unlesbar, gilt für `arbeitsordner` der bisherige Pfad.
 
 ## Scope
 
@@ -63,14 +67,17 @@ Nicht enthalten: Seitenleiste (henemm-infra), eigener Start-Ordner, Änderung de
 
 ## Test Plan
 
-- Automatisierte Tests zuerst rot, dann grün, je Kriterium AC-1 bis AC-6, mit erfundenen
+- Automatisierte Tests zuerst rot, dann grün, je Kriterium AC-1 bis AC-7, mit erfundenen
   `agent list`-Antworten und Rechner-Konfigurationen.
+- AC-7: Plugin-Datei in einem leeren Benutzerordner ohne `henemm-infra` wirkt; Plätze bleiben
+  unverändert; fehlende oder unlesbare Plugin-Datei fällt auf den bisherigen Pfad zurück.
 - Bestehende Dirigent- und Übersichtstests bleiben grün.
 
 ## Definition of Done
 
 - Alle Kriterien durch Tests belegt, Gesamtlauf grün, Version und CHANGELOG nachgeführt,
-  Folge-Issue für die Seitenleiste in henemm-infra angelegt, ausgeliefert.
+  ausgeliefert. Der Umzug der übrigen Einstellungen folgt in #1049, Taktgeber und
+  Seitenleiste in #1050.
 
 ## Known Limitations
 
@@ -81,3 +88,4 @@ Nicht enthalten: Seitenleiste (henemm-infra), eigener Start-Ordner, Änderung de
 ## Changelog
 
 - 2026-12-16: Initial spec created
+- 2026-12-16: Vorgabe aus dem Issue: Einstellung aus der Plugin-Datei (AC-7)

@@ -1,7 +1,7 @@
 ---
 spec_file: docs/specs/fast/fix-1046-arbeitsordner.md
-spec_sha256: 9df8aa0efeef1f0e0d197801550b1fedb99738d4a3f8c1ab6498d1f45f436ac7
-spec_frozen_sha256: 3283c180f0636041385c56234f28c9f134514384743f9a1be15fbec4b066f418
+spec_sha256: 5cbba1daed9a6e11065a444058fd5d22fada69fe6fa4d637e65ba4d917d5f559
+spec_frozen_sha256: c4d6a48682a342efdfa35543a89bf454983d79c12fef36de2cc5453997599b89
 ---
 
 # PO-Briefing: fix-1046-arbeitsordner
@@ -20,13 +20,13 @@ Sitzungen aus eingetragenen Ordnern zählen zur richtigen Aufgabe, vollständig 
 
 ## Wie geprüft wird
 
-Automatische Tests mit erfundenen Sitzungen belegen alle sechs Kriterien; das Verhalten im echten Betrieb weisen sie nicht nach.
+Automatische Tests mit erfundenen Sitzungen und Einstellungen sollen alle sieben Kriterien belegen, nicht aber den echten Betrieb.
 
 ## Kritische Anmerkungen
 
-- Seitenleiste zeigt fremde Sitzungen vorerst weiter nicht richtig; dafür entsteht ein eigenes Folge-Issue.
-- Sind alle offenen Teile als belegt eingetragen, bleibt auch eine tatsächlich abgestürzte Sitzung ohne Stillstandsmeldung.
+- Sind alle offenen Teile als belegt eingetragen, bleibt auch eine abgestürzte Sitzung ohne Stillstandsmeldung.
 - Zusätzlich: Ein Ordner, der zwei Projekten zugeordnet ist, wird keinem zugerechnet.
+- Die Seitenleiste nutzt die neue Zuordnung noch nicht; sie folgt separat.
 
 ## Freigabe-Frage
 
