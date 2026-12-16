@@ -175,6 +175,16 @@ def test_ac2_auftragstext_bericht_vorfuehrung_reihenfolge_geraete(tmp_path, monk
     assert "geraet" in klein
 
 
+def test_ac2b_auftragstext_behaelt_bisherige_vorgaben(tmp_path, monkeypatch):
+    """Spec #919 AC-3: Kommentarzeilen, Geraetegrenze, erfundene Daten bleiben im Auftrag."""
+    w = AWelt(tmp_path, monkeypatch)
+    _abschluss_laeuft(w)
+    prompt = w.abschluss_starts()[0]["prompt"]
+    for teil in ("Epic-Abschluss: vorgestellt", "Epic-Abschluss: bestätigt", "Epic-Abschluss: Einwände",
+                 "jetzt ist ein Test möglich", "erfundene Daten", "Schliesse oder oeffne das Epic nie selbst"):
+        assert teil in prompt, teil
+
+
 # --- AC-3: Bericht liegt vor -----------------------------------------------------------------
 
 def test_ac3_bericht_epic_zu_po_satz_einmal_sitzung_offen(tmp_path, monkeypatch):
