@@ -168,6 +168,9 @@ def test_ac2_auftragstext_bericht_vorfuehrung_reihenfolge_geraete(tmp_path, monk
     frage = [klein.find(x) for x in ("askuserquestion", "auswahlfrage") if x in klein]
     assert frage, "keine Auswahlfrage an den PO"
     assert klein.find("epic-abschluss: vorgestellt") < min(frage)
+    # Bericht steht vollstaendig als Textblock im Arbeitsbereich, bevor die Frage kommt
+    assert "textblock" in klein and "verweis auf den kommentar" in klein
+    assert klein.find("textblock") < min(frage)
     # ohne das Wort des PO keine Aktion auf seinen Geraeten
     assert "geraet" in klein
 
