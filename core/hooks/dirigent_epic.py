@@ -177,6 +177,18 @@ def _machine(rechner):
     return None if not rechner or rechner == _dd().eigener_rechner() else rechner
 
 
+def teile_von(info: dict) -> list:
+    """#989: Teile eines Epics als sortierte Liste `repo#n` (ohne `repo`: Epic-Repo)."""
+    return sorted({f"{s.get('repo') or info.get('repo')}#{int(s['n'])}"
+                   for s in info.get("soll") or []})
+
+
+def teile_lesen(teile, repo: str) -> list:
+    """#989: gemerkte Teile als `repo#n`; alte Ablage mit reinen Zahlen gilt als `repo#n`."""
+    return [f"{repo}#{int(t)}" if isinstance(t, int) or str(t).isdigit() else str(t)
+            for t in teile or []]
+
+
 def _fertig(info: dict, abnahmen: dict) -> bool:
     """Mindestens ein Teil, alle geschlossen und abgenommen bzw. nicht abnahmepflichtig."""
     soll = info.get("soll") or []
@@ -208,7 +220,7 @@ def _starten(key, info, e, daten, erreichbar, jetzt) -> bool:
         return False
     e.update(status="laeuft", gestartet=jetzt, rechner=rechner, pane=pane.get("pane"),
              workspace=pane.get("workspace"),
-             teile=sorted(int(s["n"]) for s in info.get("soll") or []))
+             teile=teile_von(info))
     for feld in ("idle_seit", "ohne_ergebnis", "ohne_luecken", "bis", "ergebnis_um"):
         e.pop(feld, None)
     daten[key] = e
@@ -333,7 +345,7 @@ def _naechste_runde(e, info, fertig, jetzt) -> bool:
     if status != "nicht_erreicht":
         return False
     soll = info.get("soll") or []
-    neue = {int(s["n"]) for s in soll} - set(e.get("teile") or [])
+    neue = set(teile_von(info)) - set(teile_lesen(e.get("teile"), info["repo"]))
     offen = any(s.get("status") != "closed" for s in soll)
     if fertig and neue:
         return True

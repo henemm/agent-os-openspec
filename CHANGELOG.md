@@ -7,11 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.88] - 2026-12-16
+## [4.48.89] - 2026-12-16
 
 ### Fixed — Fragesitzungen fragen den PO nur als Auswahlfrage (#970)
 
 - Der Auftrag jeder Fragesitzung schreibt für alle Störungsarten und ab dem ersten Anlauf vor, den PO nur per AskUserQuestion zu fragen, nie als Freitext; das gilt auch für die Bitte um ein Freigabe-Wort (approved, override). So steht die Sitzung auf `blocked`, gilt als wartend und wird nicht nach 30 Minuten geschlossen.
+
+## [4.48.88] - 2026-12-16
+
+### Fixed — Epic-Abnahme merkt sich die Teile mit Repo (#989)
+
+- `teile` in `epic_abnahmen.json` steht jetzt als Liste `repo#n` (Start der Epic-Abnahme und der Abschluss-Sitzung).
+- Kommt nach „nicht erreicht“ ein Teil aus einem anderen Repo dazu, dessen Nummer schon bekannt ist, startet eine neue Runde.
+- Alte Ablagen mit reinen Zahlen gelten beim Lesen als `<Epic-Repo>#n`.
 
 ## [4.48.87] - 2026-12-16
 
