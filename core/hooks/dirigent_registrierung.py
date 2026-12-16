@@ -140,11 +140,21 @@ def _repo_lauf(repo: str, vermerke: list, zustand: dict, jetzt: float) -> "tuple
     return ok, fertig
 
 
+def _rechner_bekannt() -> bool:
+    """Ohne lesbare Rechnerliste kann eine Sitzung auf einem nicht konfigurierten Rechner
+    unsichtbar bleiben: dann nichts freigeben."""
+    import dirigent_rechner
+    return dirigent_rechner.bekannte(dirigent_rechner.maschinen_text()) is not None
+
+
 def lauf(zustand: dict, jetzt: float) -> bool:
     """Vorgemerkte Issues freigeben; False, wenn etwas scheiterte. Wirft nie."""
     try:
         alle = _laden(jetzt)
         if not alle:
+            return True
+        if not _rechner_bekannt():
+            _log("-", "wartet: herdr machine list unlesbar, nichts freigegeben", jetzt)
             return True
         ok, fertig = True, []
         for repo in sorted({v["repo"] for v in alle.values()}):

@@ -415,6 +415,43 @@ def test_ac2_freigabe_auch_ohne_verbliebenen_auftrag(tmp_path, monkeypatch):
     assert w.status(972, CLAIM_ID) == "aktiv", "nur das Issue der geschlossenen Sitzung"
 
 
+def test_f001_vormerken_im_repo_der_geschlossenen_sitzung(tmp_path, monkeypatch):
+    # Kette ueber zwei Repos; die geschlossene Sitzung (#971) liegt in beispiel-repo, das
+    # Kettenglied #971 in zweit-repo. Freigegeben wird im Repo der Sitzung.
+    w = Welt(tmp_path, monkeypatch)
+    zweit = w.repo_pfad.parent / "zweit-repo"
+    zweit.mkdir()
+    w.issue(970, state="closed")
+    w.issue(971, state="closed")
+    w.claim(971, CLAIM_ID)
+    w.agents("Server", [_sitzung(971, "p971", phase="phase8_complete", status="idle")])
+    w.dd.auftrag_add(REPO, ["#970", "zweit-repo#971"])
+    w.lauf(T1)
+    assert w.agents_von("Server") == [], "Vorbedingung: Sitzung geschlossen"
+    vorher = len(w.gh_aufrufe())
+    w.lauf(T2)
+    lesen = [a for a in w.gh_aufrufe()[vorher:]
+             if a["args"][:1] == ["api"] and any("issues/971/comments" in x for x in a["args"])]
+    assert lesen, "Eintraege von #971 gelesen"
+    assert all(Path(a["cwd"]).resolve() == w.repo_pfad.resolve() for a in lesen)
+    assert w.status(971, CLAIM_ID) == "freigegeben"
+
+
+def test_f002_rechnerliste_unlesbar_nichts_freigegeben(tmp_path, monkeypatch):
+    w = Welt(tmp_path, monkeypatch)
+    _wiedergeoeffnet(w)
+    monkeypatch.setenv("FAKE_MASCHINEN", "kein lesbares Format\n")
+    w.lauf(T2)
+    assert w.status(971, CLAIM_ID) == "aktiv"
+    assert not [a for a in w.gh_aufrufe() if "PATCH" in a["args"]]
+    zeilen = [z for z in w.protokoll() if z.get("zeit") == T2
+              and str(z.get("aktion", {}).get("art", "")).startswith("registrierung")]
+    assert zeilen, "Protokollzeile: Rechnerliste unlesbar"
+    monkeypatch.setenv("FAKE_MASCHINEN", MASCHINEN)
+    w.lauf(T3)
+    assert w.status(971, CLAIM_ID) == "freigegeben", "Vermerk blieb"
+
+
 # --- Verfall: der Vermerk gilt 24 Stunden ---------------------------------------------------
 
 @pytest.mark.parametrize("abstand,erwartet", [(23 * STUNDE, "freigegeben"),

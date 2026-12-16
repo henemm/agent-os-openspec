@@ -365,8 +365,10 @@ def _anstossen(aktion: dict, zustand: dict, jetzt: float) -> "tuple[bool, str]":
     return ok, grund
 
 
-def _ausfuehren(auftrag, aktion, repos, zustand, jetzt) -> "tuple[bool, bool]":
-    """(Erfolg, Start/Schliessen ausgefuehrt). Wirft nie; jede Aktion eine Protokollzeile."""
+def _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
+                sitz_repos: "dict | None" = None) -> "tuple[bool, bool]":
+    """(Erfolg, Start/Schliessen ausgefuehrt). Wirft nie; jede Aktion eine Protokollzeile.
+    `sitz_repos` (#966): (Rechner, Pane) -> Repo der sichtbaren Sitzungen."""
     art = aktion.get("art")
     if art not in ("starten", "schliessen", "anstossen"):
         _log(auftrag, aktion, "ok", jetzt)  # melden_*, fehler: Stoerungen in #897
@@ -385,8 +387,9 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt) -> "tuple[bool, bool]":
     _log(auftrag, aktion, "ok" if ok else f"fehler: {grund}", jetzt)
     if ok and art == "schliessen":  # #966: Registrierung im naechsten Lauf freigeben
         import dirigent_registrierung
-        dirigent_registrierung.vormerken(repos.get(aktion.get("issue")), aktion.get("issue"),
-                                         jetzt)
+        repo = (sitz_repos or {}).get((aktion.get("rechner"), aktion.get("pane")))
+        dirigent_registrierung.vormerken(repo or repos.get(aktion.get("issue")),
+                                         aktion.get("issue"), jetzt)
     return ok, art != "anstossen"
 
 
@@ -635,8 +638,11 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
             gesehen[_sitz_key(s)] = (s.get("rechner"), s.get("issue"))
     repos = {int(s["n"]): s.get("repo") for s in soll}
     alles_ok = abnahme_ok
+    sitz_repos = {(s.get("rechner"), s.get("pane")): s.get("repo")  # #966
+                  for s in ist.get("sitzungen") or [] if s.get("pane")}
     for aktion in aktionen:
-        alles_ok = _ausfuehren(auftrag, aktion, repos, zustand, jetzt)[0] and alles_ok
+        alles_ok = _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
+                               sitz_repos)[0] and alles_ok
     still, still_ok = dirigent_po.stillstand(auftrag, soll, ist, aktionen, jetzt)  # #943
     unklar = aktionen + still
     alles_ok = dirigent_stoerung.aufraeumen(auftrag, unklar, jetzt, repos) and alles_ok
