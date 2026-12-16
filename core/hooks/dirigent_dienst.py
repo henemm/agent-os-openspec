@@ -491,15 +491,18 @@ def _nr_repos(soll: list) -> dict:
 def _stand_eintrag(auftrag: dict, soll: list, ist: dict, jetzt: float) -> dict:
     """#936: Stand eines Auftrags: erledigte/alle Teile, laufende (offene oder frisch
     gestartete Sitzung), naechste (bereit ohne Sitzung, Plan-Reihenfolge); die wartenden
-    traegt `_stand_wartet` am Laufende nach (#958)."""
+    traegt `_stand_wartet` am Laufende nach (#958); #988: ohne gesperrte Issues."""
     import dirigent
+    import dirigent_fehlstart
     repos = _nr_repos(soll)
     belegt = [s.get("issue") for s in ist.get("sitzungen") or []] + \
         [int(n) for n in ist.get("gestartet") or {}]
     laeuft = [n for n in dict.fromkeys(belegt) if n in repos]
+    naechste = [n for n in dirigent._bereit(soll, set(belegt))
+                if not dirigent_fehlstart.gesperrt(repos.get(n), n)]
     return {"vorhaben": _vorhaben(auftrag), "fertig": sum(1 for s in soll if dirigent._erledigt(s)),
             "von": len(soll), "laeuft": _issues(laeuft, repos),
-            "als_naechstes": _issues(dirigent._bereit(soll, set(belegt)), repos),
+            "als_naechstes": _issues(naechste, repos),
             "wartet_auf_po": [],
             "abschluss": bool(auftrag.get("abschluss")), "zeitpunkt": jetzt}
 
