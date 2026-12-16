@@ -7,13 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.76] - 2026-12-16
+## [4.48.77] - 2026-12-16
 
 ### Fixed — Dirigent gibt verwaiste Registrierungen frei (#966)
 
 - Schließt der Dienst eine fertige Sitzung oder öffnet die Abnahme ein Issue wieder, merkt er das Issue vor (neues Modul `dirigent_registrierung.py`, Datei `registrierung.json` im Dienst-Ordner, gültig 24 Stunden).
 - Im nächsten Lauf, vor der Planung und auch ohne verbliebenen Auftrag, setzt er aktive Eigentümer-Einträge mit `Erreichbar: herdr`, die vor dem Vormerken angelegt wurden, auf `freigegeben`; das wiedergeöffnete Issue startet im selben Lauf neu.
 - Nichts wird freigegeben, solange eine Sitzung des Issues lebt (mit oder ohne Kennung), ein frischer Start läuft oder ein fester Rechner nicht antwortet oder die Rechnerliste von herdr unlesbar ist; Cloud-, Terminal-, fremde und spätere Einträge bleiben unberührt. Scheitert gh, steht eine Protokollzeile da und der Vermerk bleibt.
+
+## [4.48.76] - 2026-12-16
+
+### Fixed — Dirigent: Startsperre läuft ab und gilt je Repo (#960)
+
+- Ein gesperrter Start (`gesperrt` im Protokoll) zählt nicht mehr mit und erneuert `zuletzt` nicht: 60 Minuten nach dem zweiten Start wird das Issue wieder gestartet. Die Störung `wiederholung` bleibt bestehen, solange gesperrt wird.
+- Startschlüssel nennt das Repo (`starten|<repo>#<n>`), die Protokollzeile ebenfalls: gleiche Issue-Nummern zweier Repos sperren sich nicht mehr gegenseitig.
 
 ## [4.48.75] - 2026-12-16
 

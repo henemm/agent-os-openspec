@@ -373,6 +373,8 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
     if art not in ("starten", "schliessen", "anstossen"):
         _log(auftrag, aktion, "ok", jetzt)  # melden_*, fehler: Stoerungen in #897
         return True, False
+    if art == "starten":  # #960: Repo in Aktion, Schluessel `starten|<repo>#<n>`
+        aktion["repo"] = repos.get(int(aktion["issue"])) or auftrag.get("repo")
     if art == "starten" and _start_gesperrt(aktion, jetzt):
         _log(auftrag, aktion, "gesperrt", jetzt)  # #938: Zaehlung -> Stoerung `wiederholung`
         return True, False
