@@ -39,33 +39,39 @@ def _zwei_auftraege(tmp_path, monkeypatch):
     return w
 
 
-# --- AC-12: dieselbe Ausfallmeldung in 355 Laeufen -------------------------------------
+# --- AC-12: Wiederholung mit Verfall; Ausfallmeldung zaehlt nicht (#983) ----------------
 
-def test_ac12_ausfallmeldung_355_mal_genau_eine_stoerung_ab_lauf_10(tmp_path, monkeypatch):
+def test_ac12_ausfallmeldung_355_mal_keine_stoerung(tmp_path, monkeypatch):
+    # #983: `melden_rechner` zaehlt nicht mehr (der PO bekommt die Ausfall-Nachricht)
     w = _zwei_auftraege(tmp_path, monkeypatch)
     for i in range(355):
         assert w.lauf(JETZT + i * 5 * MIN) == 0, i
-        if i == 8:
-            assert not w.fragen() and not _wiederholungen(w)
-        if i == 9:
-            assert len(w.fragen()) == 1, "ab dem 10. Lauf"
-    assert len(w.fragen()) == 1
-    assert len(_wiederholungen(w)) == 1
-    prompt = w.fragen()[0]["prompt"]
-    assert "melden_rechner" in prompt and "Server" in prompt
-    assert (w.ordner / "wiederholungen.json").exists()
+    assert not w.fragen()
+    assert not _wiederholungen(w)
     zeilen = [z for z in _protokoll(w.ordner) if z["aktion"].get("art") == "melden_rechner"]
     assert zeilen[-1]["zeit"] == JETZT + 354 * 5 * MIN  # Aktion wird nicht unterdrueckt
 
 
+def _anstoss_zeile(w, t):
+    """Eine gezaehlte Aktion (`anstossen`, Schwelle 10) in der Protokollzeit des Laufs."""
+    w.dd._log({"schluessel": "test"}, {"art": "anstossen", "issue": 981, "rechner": "iMac",
+                                       "pane": "pA", "befehl": "/50-implement"}, "ok", t)
+
+
 def test_ac12_verfall_behebt_stoerung_und_zaehlung_beginnt_neu(tmp_path, monkeypatch):
+    # #983: vorher mit `melden_rechner`; jetzt mit einer gezaehlten Aktion je Lauf
     w = _zwei_auftraege(tmp_path, monkeypatch)
+    w.erreichbar = {}
     for i in range(10):
+        if i == 9:
+            assert not w.fragen() and not _wiederholungen(w)
+        _anstoss_zeile(w, JETZT + i * 5 * MIN)
         assert w.lauf(JETZT + i * 5 * MIN) == 0
     fragen = w.fragen()
-    assert len(fragen) == 1
+    assert len(fragen) == 1, "ab dem 10. Lauf"
+    assert len(_wiederholungen(w)) == 1
+    assert "anstossen" in fragen[0]["prompt"]
     t = JETZT + 9 * 5 * MIN
-    w.erreichbar = {}
     for dt in range(10, 90, 10):  # #970: arbeitend, sonst Folgesitzung nach 30 min Ruhe
         assert w.lauf(t + dt * MIN) == 0
     w.panes[fragen[0]["pane"]] = "idle"
@@ -73,10 +79,11 @@ def test_ac12_verfall_behebt_stoerung_und_zaehlung_beginnt_neu(tmp_path, monkeyp
     assert (fragen[0]["pane"], "iMac") in w.zu  # behoben -> Fragesitzung zu
     assert not _wiederholungen(w)
     t2 = t + 100 * MIN
-    w.erreichbar = {"Server": False}
     for i in range(9):
+        _anstoss_zeile(w, t2 + i * 5 * MIN)
         assert w.lauf(t2 + i * 5 * MIN) == 0
     assert len(w.fragen()) == 1  # Zaehlung beginnt neu
+    _anstoss_zeile(w, t2 + 9 * 5 * MIN)
     assert w.lauf(t2 + 9 * 5 * MIN) == 0
     assert len(w.fragen()) == 2
 
@@ -101,9 +108,7 @@ def test_ac13_melden_wartet_und_steht_keine_stoerung(tmp_path, monkeypatch):
 def test_ac13_schluessel_rein():
     import dirigent_wiederholung as dw
     s = dw.schluessel
-    a = s({"art": "melden_rechner", "rechner": "Server"}, "ok")
-    assert a is not None and a == s({"art": "melden_rechner", "rechner": "Server"}, "ok")
-    assert a != s({"art": "melden_rechner", "rechner": "iMac"}, "ok")
+    assert s({"art": "melden_rechner", "rechner": "Server"}, "ok") is None  # #983
     st = s({"art": "starten", "issue": 5, "rechner": "iMac"}, "ok")
     assert st is not None and st != s({"art": "starten", "issue": 6, "rechner": "iMac"}, "ok")
     assert s({"art": "schliessen", "issue": 5, "rechner": "iMac", "pane": "p1"}, "ok")
