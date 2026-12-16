@@ -160,8 +160,16 @@ verhindert `skipped`: eine geänderte Datei im Projektordner, Commits des ausgec
 außerhalb von `origin/main` oder ein lokaler Zweig mit der Issue-Nummer im Namen und Commits
 außerhalb von `origin/main` lassen den Stand `open`. Antwortet eine Prüfung nicht eindeutig
 (kein Netz, git-Fehler), bleibt der Stand unverändert. Gemergter PR: wie bisher `done` (#927).
-Altfälle mit `ship_status: open` räumt `workflow.py ship-sweep` beim Sitzungsstart auf
-(höchstens 20 je Lauf, gleicher Abgleich).
+Altfälle mit `ship_status` `open`, `running` oder `failed` räumt `workflow.py ship-sweep`
+beim Sitzungsstart auf (gleicher Abgleich, #984). `running` erst, wenn `ship_at` älter als
+eine Stunde ist oder fehlt. Je Lauf höchstens 20, die neuesten `ship_at` zuerst.
+
+**Eigener PR entscheidet (#984):** Beginnt `ship_note` mit `PR <N>` (so schreibt
+`scripts/ship.py`), fragt der Abgleich zuerst diesen PR ab (`gh pr view <N> --json state`).
+Offen oder nicht eindeutig: unverändert, auch bei geschlossenem Issue und älterem gemergtem PR.
+Gemergt bei `failed`: `done`, auch wenn das Issue wieder offen ist (die Nacharbeit bekommt einen
+eigenen Workflow). Sonst gelten die Regeln oben. `failed` ohne PR-Nummer bei wieder offenem
+Issue bleibt stehen.
 
 ## Validation Report
 

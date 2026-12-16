@@ -6269,12 +6269,37 @@ def cmd_waiting(args: list[str]) -> None:
     print(f"WAITING_ON={data.get('waiting_on', '')} ({name})")
 
 
-def _endstate_outcome(root: Path, issue: "str | None") -> "tuple[str, str] | None":
+def _own_pr_state(root: Path, note) -> "str | None":
+    """#984: Zustand des in `ship_note` genannten PR (`PR <N>`, scripts/ship.py).
+
+    None ohne PR-Nummer; `unbekannt` bei Fehler oder unklarer Auskunft."""
+    import subprocess
+    m = _re.match(r"PR (\d+)\b", note) if isinstance(note, str) else None
+    if not m:
+        return None
+    try:
+        res = subprocess.run(["gh", "pr", "view", m.group(1), "--json", "state"],
+                             capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                             timeout=RECONCILE_GH_TIMEOUT, cwd=str(root))
+        state = (json.loads(res.stdout or "{}") or {}).get("state") if res.returncode == 0 else None
+    except Exception:
+        state = None
+    return state if state in ("OPEN", "MERGED", "CLOSED") else _RECONCILE_UNKNOWN
+
+
+def _endstate_outcome(root: Path, issue: "str | None",
+                      data: "dict | None" = None) -> "tuple[str, str] | None":
     """Ausgang des Abgleichs: (ship_status, Notiz) oder None (unveraendert).
 
-    #927: Issue zu und PR gemergt -> done. #947: Issue zu, kein PR zur Nummer, kein
-    Commit `#N` ausserhalb `origin/main` und keine ungesicherte Arbeit -> skipped.
-    Jedes `unbekannt` -> None."""
+    #984: zuerst der eigene PR aus `ship_note`: offen/unklar -> None, gemergt bei
+    `failed` -> done (auch bei wieder offenem Issue). #927: Issue zu und PR gemergt
+    -> done. #947: Issue zu, kein PR zur Nummer, kein Commit `#N` ausserhalb
+    `origin/main` und keine ungesicherte Arbeit -> skipped. Jedes `unbekannt` -> None."""
+    own = _own_pr_state(root, (data or {}).get("ship_note"))
+    if own in ("OPEN", _RECONCILE_UNKNOWN):
+        return None
+    if own == "MERGED" and (data or {}).get("ship_status") == "failed":
+        return "done", "Abgleich: eigener PR gemergt"
     if _reconcile_issue_closed(root, issue) != "ja":
         return None
     merged = _reconcile_pr_merged(root, issue)
@@ -6302,7 +6327,7 @@ def _endstate_reconcile(path: Path, data: dict, name: str, is_active: bool) -> "
             return path, data
         root = find_project_root()
         issue = workflow_issue_number(data)
-        outcome = _endstate_outcome(root, issue)
+        outcome = _endstate_outcome(root, issue, data)
         if outcome is None:
             return path, data
         data = _ship_write(path, dict(data), name, *outcome)
@@ -6318,11 +6343,24 @@ def _endstate_reconcile(path: Path, data: dict, name: str, is_active: bool) -> "
 
 
 SHIP_SWEEP_LIMIT = 20
+SHIP_SWEEP_RUNNING_MIN_AGE = 3600  # #984: doppelter Standard-Timeout von scripts/ship.py
+
+
+def _ship_at_ts(data: dict) -> "float | None":
+    """`ship_at` als Zeitstempel (Sekunden), None wenn fehlend oder unlesbar."""
+    try:
+        return _parse_time(data["ship_at"]).timestamp() if data.get("ship_at") else None
+    except Exception:
+        return None
 
 
 def _ship_sweep_candidates() -> "list[tuple[Path, dict, str]]":
-    """Staende mit `ship_status: open` in phase8_complete oder archiviert, hoechstens 20."""
+    """Offene Auslieferungen (#984: open, running, failed) in phase8_complete oder
+    archiviert, neueste `ship_at` zuerst (ohne zuletzt), hoechstens SHIP_SWEEP_LIMIT.
+
+    `running` erst, wenn `ship_at` aelter als 3600 s ist oder fehlt (Wettlauf mit ship.py)."""
     found = []
+    now = datetime.now().timestamp()
     for folder in (_workflows_dir(), _archive_dir()):
         for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
             try:
@@ -6330,12 +6368,16 @@ def _ship_sweep_candidates() -> "list[tuple[Path, dict, str]]":
             except (Exception, SystemExit):
                 continue
             archived = folder == _archive_dir()
-            if data.get("ship_status") == "open" and \
-                    (archived or data.get("current_phase") == "phase8_complete"):
-                found.append((path, data, path.stem))
-            if len(found) >= SHIP_SWEEP_LIMIT:
-                return found
-    return found
+            if data.get("ship_status") not in SHIP_PENDING_VALUES or \
+                    not (archived or data.get("current_phase") == "phase8_complete"):
+                continue
+            at = _ship_at_ts(data)
+            if data.get("ship_status") == "running" and at is not None and \
+                    now - at < SHIP_SWEEP_RUNNING_MIN_AGE:
+                continue
+            found.append((at, path, data))
+    found.sort(key=lambda c: (c[0] is None, -(c[0] or 0)))
+    return [(path, data, path.stem) for _, path, data in found[:SHIP_SWEEP_LIMIT]]
 
 
 def cmd_ship_sweep(args: list[str]) -> None:
