@@ -2,6 +2,8 @@
 
 Dieses Dokument erklärt, was das Framework tut, warum es existiert, und wie die einzelnen Teile zusammenspielen. Es richtet sich sowohl an Entwickler, die mit dem System arbeiten, als auch an Product Owner, die verstehen wollen, welche Absicherungen es gibt und wann sie eingreifen.
 
+Wer das Plugin nur benutzen will, beginnt mit der [Bedienung](bedienung.md). Ganze Vorhaben: [Dirigent](dirigent.md).
+
 ---
 
 ## Wofür ist das Framework gut?
@@ -71,6 +73,7 @@ Für Bugs und schnelle Features gibt es verkürzte Tracks (siehe unten).
 
 - **Alle Nein** → Fast Track (`feature-fast`): Phasen 3 → 4 → 6 → 8, auch bei großem Umfang
 - **Ein Ja** (im Zweifel Ja) → voller Prozess (`feature`): alle Phasen
+- **Winzig und ohne Risiko** (höchstens eine Code-Datei oder nur Doku, etwa 30 Zeilen) → Direkt-Weg (`direct`, #781): Phasen 6 → 8, ohne Spec und Freigabe
 
 Die Punkte (Scope, Blast Radius, Unsicherheit, je 0–2) bleiben für Zeitschätzung, Modellwahl und die Tiefe im vollen Prozess (Summe ≤3: Kontext und Analyse in einem Durchgang; 4–6: getrennt). Die alte Regel („Fast Track nur bei Summe 0“) stellt `intake: {track_rule: score}` wieder her.
 
@@ -111,7 +114,7 @@ Der User liest die Spec und sagt `approved` (oder ähnliche Varianten: "freigabe
 
 **Was technisch passiert:** `phase_listener.py` erkennt das Keyword im User-Prompt, setzt `spec_approved: true` im Workflow-JSON und wechselt die Phase automatisch. Ohne diese Freigabe blockiert das edit_gate.py alle Code-Edits.
 
-**Warum:** Der Product Owner gibt explizit grünes Licht für die Spezifikation. Claude kann nicht heimlich weitermachen, wenn die Anforderungen unklar sind.
+**Warum:** Der Product Owner gibt explizit grünes Licht für die Spezifikation. Claude kann nicht heimlich weitermachen, wenn die Anforderungen unklar sind. Im Auto-Modus (`autonomy.mode: auto`) gibt ein unabhängig geschriebenes, unauffälliges PO-Briefing frei; sonst wartet Claude auf `approved`.
 
 ### Phase 5 — Failing Tests schreiben (`/40-tdd-red`)
 
@@ -136,11 +139,11 @@ Ein spezialisierter Developer Agent bekommt die Spec und die failing Tests und s
 
 ### Phase 6b — Adversary-Check [GATE]
 
-Der User sagt `go`. Dann startet der Adversary-Dialog:
+Der User sagt `go`; im Auto-Modus (`autonomy.mode: auto`) entfällt das, wenn die Prüfung unauffällig ist. Dann startet der Adversary-Dialog:
 
 1. Ein `implementation-validator`-Agent (Sonnet) versucht aktiv, die Implementierung zu brechen
 2. Er liest die Spec, prüft die ACs, sucht nach Edge Cases
-3. Mindestens 2 Runden Dialog zwischen Fixer (Hauptkontext) und Adversary
+3. Dialog zwischen Fixer (Hauptkontext) und Adversary: mindestens 2 Runden bei hohem Risiko, eine bei niedrigem
 4. Ergebnis: **VERIFIED** / **BROKEN** / **AMBIGUOUS**
 
 - `VERIFIED` → Phase 7 freigegeben, git commit möglich (mit gültigem Dialog-Artefakt, #253)
@@ -177,7 +180,7 @@ Läuft bei **jeder User-Eingabe**. Erkennt Schlüsselwörter und aktualisiert de
 |---------|--------|
 | `approved`, `freigabe`, `lgtm`, `sieht gut aus` | Phase 3 → 4, spec_approved = true |
 | `go`, `green ok`, `tests ok` | Phase 6/6b → validated, green_approved = true |
-| `stop`, `stopp`, `halt` | Stop-Lock aktivieren |
+| `stop`, `stopp`, `anhalten` | Stop-Lock aktivieren, auch mitten im Text (#754) |
 | `weiter`, `continue`, `resume` | Stop-Lock deaktivieren |
 | `override`, `ich genehmige` | Override-Token erstellen |
 
@@ -357,10 +360,10 @@ Startet bei Phase 3 (Spec). Überspringt: Kontext, Analyse.
 ## Stop-Lock und Override-Token
 
 ### Stop-Lock
-Sofortbremse: User sagt `stop` → alle Edit/Write/Bash-Operationen werden blockiert, bis der User `weiter` oder `continue` sagt. Nützlich, wenn Claude in eine falsche Richtung läuft und sofort gestoppt werden muss.
+Sofortbremse: User sagt `stop` → alle Edit/Write/Bash-Operationen werden blockiert, bis der User `weiter` oder `continue` sagt. Nützlich, wenn Claude in eine falsche Richtung läuft und sofort gestoppt werden muss. Die Sperre gilt je Worktree, im Hauptordner für alle Sitzungen dort; `weiter` ist deshalb in jeder betroffenen Sitzung nötig.
 
 ### Override-Token
-Einmal-Bypass: User sagt `override` oder `ich genehmige` → ein Token wird erstellt, das den Phase- und TDD-Check für den nächsten Edit-Vorgang überspringt. Das Token ist einmalig und workflow-spezifisch.
+Ausnahme auf Zeit: User sagt `override` oder `ich genehmige` (als ganze Nachricht) → ein Token wird erstellt, das Phase- und TDD-Check eine Stunde lang überspringt. Es gehört zum aktiven Workflow und öffnet nie den freigegebenen Teil einer Spec (#439).
 
 **Wann sinnvoll:** Wenn ein Gate irrtümlich blockiert (z.B. Phase-State inkonsistent) oder wenn bewusst eine Ausnahme gemacht werden soll.
 
@@ -483,7 +486,7 @@ Nützlich für: Prozess-Verbesserungen, Team-Reflektionen, Schätzungs-Kalibrier
 
 | Command | Phase | Beschreibung |
 |---------|-------|--------------|
-| `/00-intake` | vor 1 | Aufgabe bewerten, Track wählen (feature-fast / feature), auch für Bugs |
+| `/00-intake` | vor 1 | Aufgabe bewerten, Track wählen (direct / feature-fast / feature), auch für Bugs |
 | `/01-feature` | — | Feature planen (startet feature-planner Agent) |
 | `/10-context` | 1 | Relevanten Kontext sammeln |
 | `/20-analyse` | 2 | Anforderungen analysieren |
@@ -498,6 +501,7 @@ Nützlich für: Prozess-Verbesserungen, Team-Reflektionen, Schätzungs-Kalibrier
 | `/83-user-story` | — | JTBD-basierte User Story Discovery |
 | `/90-retro` | nach 8 | Abgeschlossenen Workflow analysieren |
 | `/99-reset` | — | Workflow abschließen oder abbrechen |
+| `/dirigent` | — | Ganzes Epic vom Dienst abarbeiten lassen ([Dirigent](dirigent.md)) |
 
 ---
 
@@ -513,7 +517,8 @@ Das Framework wird über `openspec.yaml` im Projektverzeichnis konfiguriert. Wic
 | `fast_track.require_tdd` | false | TDD-Pflicht auch für Fast Track (`feature-fast`) |
 | `workflow.approval_phrases` | [approved, lgtm, ...] | Freigabe-Keywords (wirken nur in `phase3_spec`) |
 | `workflow.green_phrases` | [go, green ok, tests ok, gruen ok] | GREEN-Keywords (wirken nur in `phase6_implement`/`phase6b_adversary`) |
-| `stop_lock.stop_keywords` | [stop, stopp, ...] | Stopp-Keywords |
+| `stop_lock.stop_keywords` | [stop, stopp, anhalten] | Stopp-Keywords |
+| `autonomy.mode` | manual | `auto`: Freigaben nach unauffälliger Prüfung ohne User |
 | `bash_gate.whitelist` | [] | Scripts, die den State-Integritäts-Check überspringen |
 
 ---

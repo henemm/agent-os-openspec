@@ -204,10 +204,11 @@ def test_ac4_ein_teil_nicht_registriert_steht():
     assert dirigent_po._steht(soll, ist, []) is True
 
 
-def test_ac4_nur_zurueckgestellte_offen_steht():
+def test_ac4_registrierter_zurueckgestellter_teil_zaehlt_nicht():
+    # Nur Zurueckgestelltes offen ist seit #1044 nie Stillstand; hier ein weiterer offener Teil.
     import dirigent_po
-    soll = [_teil(7, labels=["status:deferred"])]
-    ist = {"sitzungen": [], "gestartet": {}, "claims": [], "arbeitsordner": True}
+    soll = [_teil(7, labels=["status:deferred"]), _teil(8)]
+    ist = {"sitzungen": [], "gestartet": {}, "claims": [7], "arbeitsordner": True}
     assert dirigent_po._steht(soll, ist, []) is True
 
 
@@ -334,3 +335,15 @@ def test_ac7_kaputte_plugin_datei_rueckfall(monkeypatch, _plugin_ordner, inhalt)
           _cfg(Server={ISSUE_REPO: [ORDNER]}))
     assert dirigent_rechner.arbeitsordner_zuordnung() == {"Server": {ORDNER: ISSUE_REPO}}
     assert [s["repo"] for s in _sammeln()[0]] == [ISSUE_REPO]
+
+
+# --- F002: nur offene, nicht zurueckgestellte Teile bestimmen die eigenen Repos --------
+
+def test_f002_geschlossener_oder_zurueckgestellter_teil_ohne_eintrag(tmp_path, monkeypatch):
+    import dirigent_dienst as dd
+    _welt(monkeypatch, {"Server": []}, _cfg(Server={ISSUE_REPO: [ORDNER]}))
+    monkeypatch.setattr(dd, "repo_ordner", lambda repo: str(tmp_path))
+    soll = [_teil(5), dict(_teil(6, status="closed"), repo=ANDERES_REPO),
+            dict(_teil(7, labels=["status:deferred"]), repo=ANDERES_REPO)]
+    ist = dd.ist_sammeln({"repo": ISSUE_REPO}, soll, JETZT)
+    assert ist["arbeitsordner"] is True

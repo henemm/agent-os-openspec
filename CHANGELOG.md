@@ -7,15 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.50.3] - 2026-12-16
+## [4.50.5] - 2026-12-16
 
 ### Fixed — Dirigent erkennt Sitzungen in anderen Arbeitsordnern (#1046)
 - `core/hooks/dirigent_rechner.py`: neu `ordner_zuordnung(cfg)` liest den optionalen Eintrag `"arbeitsordner": {"<issue-repo>": ["<ordnername>", ...]}` je Rechner aus `rechner.json`. Falsche Typen werden ignoriert; ein Ordnername unter zwei Repos desselben Rechners wird keinem zugeordnet.
 - `core/hooks/lage_uebersicht.py` `collect_sessions`: Sitzungen aus eingetragenen Ordnern zählen auf diesem Rechner als Sitzungen des Issue-Repos (auch mit Ersatznummer und in der Gesamtliste). Der Eintrag gilt nur für seinen Rechner.
 - `core/hooks/dirigent_dienst.py`, `core/hooks/dirigent_po.py`: Haben alle eigenen Repos des Epics einen `arbeitsordner`-Eintrag und sind alle offenen, nicht zurückgestellten Teile als „in Arbeit“ registriert, entsteht ohne erkannte Sitzung keine Störung `stillstand`. Fehlt eine Registrierung, wird Stillstand wie bisher gemeldet.
 - `arbeitsordner` kommt aus der Plugin-Datei `~/.openspec/dirigent/rechner.json` (bzw. `$OPENSPEC_DIRIGENT_DIR`), `henemm-infra` ist dafür nicht nötig (`dirigent_rechner.arbeitsordner_zuordnung`). Ist sie lesbar, gilt nur ihr `arbeitsordner`; fehlt sie oder ist sie unlesbar, gilt der Eintrag aus `henemm-infra/scripts/rechner.json`. Plätze, `ordner` und übrige Angaben bleiben unverändert.
-- Ohne Eintrag unverändert; Starts erfolgen weiter im Ordner des Issue-Repos. Beschreibung in `core/commands/dirigent.md`.
+- Ohne Eintrag unverändert; Starts erfolgen weiter im Ordner des Issue-Repos. Beschreibung in `core/commands/dirigent.md` und `docs/dirigent.md`.
+- Für `arbeitsordner` im Dienst zählen nur Repos offener, nicht zurückgestellter eigener Teile; ein geschlossener oder zurückgestellter Teil in einem Repo ohne Eintrag hebt die Regel nicht auf.
+- Budget `core/commands/dirigent.md` 5300 → 5350 Bytes (Gesamtbudget aus #740 56 000 → 56 050); der Rechner-Absatz wurde dafür gestrafft.
 - Tests: `tests/test_dirigent_arbeitsordner_1046.py`.
+
+## [4.50.4] - 2026-12-16
+
+### Added — Bedienungsanleitung und Dirigent-Doku (#1053)
+- Neu `docs/bedienung.md`: Einrichten, erste Aufgabe, Freigabewörter, Auto-Modus, mehrere Aufgaben, Hilfe bei Sperren, Einstellungen.
+- Neu `docs/dirigent.md`: Benutzen des Dirigenten samt heutiger Einschränkung auf fremden Rechnern (#1049, #1050).
+- README: Einstieg über `/00-intake` statt veralteter Startbefehle, drei Wege, Worktree-Pflicht, `/dirigent`, Einstellungen `autonomy` und `stop_lock`.
+- `docs/WORKFLOW_GUIDE.md` berichtigt: Stop-Wörter (`anhalten` statt `halt`), `override` gilt eine Stunde statt einmal, Direkt-Weg und Auto-Modus ergänzt.
+- `CLAUDE.md`: Regel, dass Änderungen am Bedienen die Anleitung mitändern.
+
+## [4.50.3] - 2026-12-16
+
+### Fixed — Dirigent: kein Stillstand, wenn alles Offene zurückgestellt ist (#1044)
+- `core/hooks/dirigent_po.py`, `_steht`: Sind alle Soll-Einträge erledigt oder mit `status:deferred` zurückgestellt, ist das kein Stillstand. Bisher startete `_bereit` zurückgestellte Issues nicht, `_steht` zählte sie aber als offen, und nach 15 Minuten kam eine Fragesitzung `stillstand`.
+- Unverändert: Gibt es daneben ein offenes, nicht zurückgestelltes Teil, wird Stillstand weiter gemeldet.
+- Tests: `tests/test_dirigent_stillstand_deferred_1044.py`.
 
 ## [4.50.2] - 2026-12-16
 
