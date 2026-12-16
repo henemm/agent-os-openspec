@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.99] - 2026-12-16
+
+### Fixed — Ausgeliefert vor Phase 8 meldet kein dauerhaftes „Läuft noch“ (#1015)
+- `core/hooks/workflow.py` (`_end_state_open`): Ist `ship_status: done`, der Workflow aber noch nicht in Phase 8, wird aus jedem ⏳ „Läuft noch“ (Auto-Modus, autarker Auftrag, Auto-Freigabe, Direkt-Weg) eine ❗-Zeile mit dem nächsten Befehl samt Issue-Nummer (z. B. `/60-validate #N`, ohne Befehl `/00-intake #N`) und der Begründung „ausgeliefert, der Workflow ist aber noch nicht abgeschlossen“. Fußzeile, Plan und Seitenleiste folgen derselben Funktion. Ein neuer `waiting`-Vermerk hat weiter Vorrang; `open`, `running`, `failed`, `skipped` unverändert.
+
 ## [4.48.98] - 2026-12-16
 
 ### Fixed — Dirigent-Dienst meldet Rechner-Ausfall an den PO (#983)
