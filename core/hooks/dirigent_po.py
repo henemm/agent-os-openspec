@@ -48,7 +48,8 @@ def _steht(soll: list, ist: dict, aktionen: list) -> bool:
         return False
     if any(s.get("abnahme") in ("po", "laeuft") for s in soll):
         return False  # PO entscheidet bzw. Abnahmesitzung arbeitet
-    if any(a.get("art") in ("starten", "anstossen", "melden_wartet", "wecken", "melden_geplant")
+    if any(a.get("art") in ("starten", "anstossen", "melden_wartet", "wecken", "melden_geplant",
+                                       "melden_pausiert")
            for a in aktionen):  # #902: geplantes Warten ist kein Stillstand
         return False
     if ist.get("gestartet"):
