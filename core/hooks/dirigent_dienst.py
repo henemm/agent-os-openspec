@@ -165,14 +165,14 @@ def ist_sammeln(auftrag: dict, soll: list, jetzt: float) -> dict:
     repos = list(dict.fromkeys([s.get("repo") for s in soll if not s.get("fremd")]  # #982
                                + [auftrag.get("repo")]))
     out: dict = {"sitzungen": [], "claims": [], "erreichbar": {}, "besetzt": [],
-                 "arbeitend": [], "erkannt": []}
+                 "arbeitend": [], "erkannt": [], "ruhend": []}
     for repo in [r for r in repos if r]:
         teil = [s for s in soll if s.get("repo") == repo]
         d = {"repo": repo, "plaetze": dict(plaetze), "gestartet_um": {},
              "rechner": dirigent_rechner.zusatz(bekannt, cfg)}
         ist = dirigent._ist(repo_ordner(repo), d, teil, jetzt)
         out["sitzungen"] += [dict(s, repo=repo) for s in ist.get("sitzungen") or []]
-        for k in ("arbeitend", "erkannt"):  # #969: alle Projekte, je Pane nur einmal
+        for k in ("arbeitend", "erkannt", "ruhend"):  # #969, #1012: alle Projekte, je Pane einmal
             da = {(a.get("rechner"), a.get("pane")) for a in out[k]}
             out[k] += [a for a in ist.get(k) or [] if (a.get("rechner"), a.get("pane")) not in da]
         out["besetzt"] += list(ist.get("besetzt") or [])  # #938: Sitzungen ohne Token
@@ -223,12 +223,13 @@ def _zustand_lesen(jetzt: float) -> dict:
     #913: `angestossen` (`rechner|pane` -> {next, ts}); #922: `leisten` (Auftragsschluessel ->
     {ws, pane, label} alter Leisten-Bereiche, #936: werden einmal geschlossen);
     #943: `starts` (`rechner|pane` -> {ts}) gestarteter Sitzungen, juenger als 7 Tage;
-    #902: `geweckt` (`rechner|pane` -> {bis, ts})."""
+    #902: `geweckt` (`rechner|pane` -> {bis, ts}); #1012: `limit` (`rechner|pane` -> {bis,
+    rechner, ...}) und `limit_alt` (`rechner|pane` -> alte Meldung), siehe dirigent_limit."""
     import dirigent
     roh = _lesen("zustand.json", {})
     roh = roh if isinstance(roh, dict) else {}
-    gestartet, angestossen, leisten, starts, geweckt = (roh.get(k) for k in (
-        "gestartet", "angestossen", "leisten", "starts", "geweckt"))
+    gestartet, angestossen, leisten, starts, geweckt, limit, alt = (roh.get(k) for k in (
+        "gestartet", "angestossen", "leisten", "starts", "geweckt", "limit", "limit_alt"))
     return {"gestartet": {k: g for k, g in (gestartet or {}).items()
                           if isinstance(g, dict)
                           and jetzt - float(g.get("ts") or 0) < dirigent.FRISCH_S},
@@ -240,7 +241,11 @@ def _zustand_lesen(jetzt: float) -> dict:
                        if isinstance(e, dict) and jetzt - _ts(e) < STARTS_S}
             if isinstance(starts, dict) else {},
             "geweckt": {k: e for k, e in geweckt.items() if isinstance(e, dict)}
-            if isinstance(geweckt, dict) else {}}
+            if isinstance(geweckt, dict) else {},
+            "limit": {k: e for k, e in limit.items() if isinstance(e, dict)}
+            if isinstance(limit, dict) else {},
+            "limit_alt": {k: z for k, z in alt.items() if isinstance(z, str)}
+            if isinstance(alt, dict) else {}}
 
 
 def _ts(eintrag: dict) -> float:
@@ -378,6 +383,8 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
     """(Erfolg, Start/Schliessen ausgefuehrt). Wirft nie; jede Aktion eine Protokollzeile.
     `sitz_repos` (#966): (Rechner, Pane) -> Repo der sichtbaren Sitzungen."""
     art = aktion.get("art")
+    if art == "melden_pausiert":  # #1012: nicht protokolliert
+        return True, False
     if art not in ("starten", "schliessen", "anstossen", "wecken"):
         _log(auftrag, aktion, "ok", jetzt)  # melden_*, fehler: Stoerungen in #897
         return True, False
@@ -661,7 +668,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
     _anstoss_verfall(ist, zustand)
     ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand)
     eigene = _eigene(auftrag, soll, wartend.setdefault("zustaendig", {}))  # #968
-    ist_plan = dict(ist, gesperrt=set(gesperrt or ()))
+    ist_plan = dict(ist, **_limit_ist(ist, zustand, jetzt, wartend, gesperrt))  # #1012
     roh = dirigent.plan(soll, ist_plan, begrenzt, jetzt, frei=frei)  # #968: ungefiltert
     aktionen = dirigent.plan(soll, dict(ist_plan, eigene=eigene), begrenzt, jetzt, frei=frei)
     ist = dict(ist, ohne_platz=dirigent.ohne_platz(soll, ist_plan, begrenzt, jetzt,
@@ -681,6 +688,66 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
     wartend["liste"] += dirigent_stoerung.wartend(aktionen, repos, auftrag)
     _auftrag_ende(auftrag, soll, ist, {} if stand is None else stand, jetzt)
     return alles_ok
+
+
+def _limit_beobachten(ist: dict, zustand: dict, jetzt: float, wartend: dict) -> set:
+    """#1012: Bildschirme dieses Ist pruefen; Rechner am Nutzungslimit. Wirft nie."""
+    import dirigent_limit
+    lauf = wartend.setdefault("limit", {"gesehen": set(), "repos": set()})
+    try:
+        dirigent_limit.beobachten(dirigent_limit.kandidaten(ist, lauf["repos"]), zustand,
+                                  jetzt, lauf["gesehen"])
+        _zustand_sichern(zustand)
+        return dirigent_limit.gesperrt(zustand.get("limit"), jetzt)
+    except Exception as exc:
+        _log({"schluessel": "limit"}, {"art": "limit"},
+             f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+        return set()
+
+
+def _limit_ist(ist: dict, zustand: dict, jetzt: float, wartend: dict, gesperrt) -> dict:
+    """#1012: Bildschirme pruefen; `gesperrt` samt Limit-Rechnern und `limit` fuer `plan`.
+    Der Zustand ist danach gesichert (Stoerungen lesen die Sperre von dort)."""
+    limit_gesperrt = _limit_beobachten(ist, zustand, jetzt, wartend)
+    return {"gesperrt": set(gesperrt or ()) | limit_gesperrt,
+            "limit": dict(zustand.get("limit") or {})}
+
+
+def _limit_vorab(auftraege: list, zustand: dict, jetzt: float, wartend: dict) -> None:
+    """#1012: Sitzungen je Repo nur zur Limit-Erkennung lesen, damit die Sperre feststeht,
+    bevor ein Auftrag handelt (Soll leer: keine gh-Abfragen; die Runde holt frisch)."""
+    for repo in dict.fromkeys(a.get("repo") for a in auftraege):
+        auftrag = next(a for a in auftraege if a.get("repo") == repo)
+        try:
+            ist = ist_sammeln(auftrag, [], jetzt)
+        except Exception:
+            continue  # Ausfall meldet die Runde des Auftrags selbst
+        _limit_beobachten(_ohne_fragesitzungen(ist), zustand, jetzt, wartend)
+
+
+def _limit_lauf(zustand: dict, jetzt: float, wartend: dict, auftraege: list,
+                ende: bool) -> bool:
+    """#1012: Laufbeginn: eigene Sondersitzungen pruefen; Laufende: fortsetzen,
+    `limit.json`. Wirft nie; False bei Sendefehler."""
+    import dirigent_limit
+    try:
+        if not ende:
+            wartend["limit"] = {"gesehen": set(),
+                                "repos": {a.get("repo") for a in auftraege}
+                                | {g.get("repo") for a in auftraege
+                                   for g in a.get("glieder") or []}}
+            dirigent_limit.beobachten(dirigent_limit.sonder_kandidaten(), zustand, jetzt,
+                                      wartend["limit"]["gesehen"])
+            _zustand_sichern(zustand)
+            _limit_vorab(auftraege, zustand, jetzt, wartend)
+            return True
+        ok = dirigent_limit.abschluss(zustand, jetzt)
+        _zustand_sichern(zustand)
+        return ok
+    except Exception as exc:
+        _log({"schluessel": "limit"}, {"art": "limit"},
+             f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+        return True
 
 
 def _mit_abschluss(auftrag: dict) -> dict:
@@ -718,17 +785,22 @@ def run(jetzt: "float | None" = None) -> int:
         import dirigent_registrierung  # #966: vor der Planung, auch ohne Auftrag
         frei_ok = dirigent_registrierung.lauf(zustand, jetzt)
         stand = _stand_lesen({a.get("schluessel") for a in auftraege})
+        wartend, abnahme = {"liste": [], "ausfall": False}, _neue_abnahme()
+        _limit_lauf(zustand, jetzt, wartend, auftraege, ende=False)  # #1012
         if not auftraege:
+            frei_ok = _limit_lauf(zustand, jetzt, wartend, [], ende=True) and frei_ok
             _stand_schreiben(stand, jetzt)
             print("kein Auftrag")
             return 0 if frei_ok else 1
         import dirigent_stoerung
         alles_ok, gesperrt = frei_ok, _gesperrt(jetzt)
-        wartend, abnahme = {"liste": [], "ausfall": False}, _neue_abnahme()
         for auftrag in auftraege:
             alles_ok = _auftrag_lauf(auftrag, zustand, jetzt, wartend,
                                      abnahme, stand, gesperrt) and alles_ok
-        for r in gesperrt:  # #963: auch Abnahme-/Epic-Starts nicht auf gesperrte Rechner
+        alles_ok = _limit_lauf(zustand, jetzt, wartend, auftraege, ende=True) and alles_ok
+        import dirigent_limit
+        for r in set(gesperrt) | dirigent_limit.gesperrt(zustand.get("limit"), jetzt):
+            # #963: auch Abnahme-/Epic-Starts nicht auf gesperrte Rechner; #1012: Limit
             abnahme["erreichbar"][r] = False
         import dirigent_po  # #943: PO-Faelle an eine Sitzung, verwaiste Bereiche zu
         try:  # #958: stand.json erst mit der vollstaendigen Warteliste, auch bei Ausnahme

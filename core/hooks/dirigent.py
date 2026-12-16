@@ -40,6 +40,7 @@ SCHWELLE_STANDARD_MIN = 10
 OBERGRENZE_S = 180 * 60  # #967: arbeitend oder mit Hintergrundlauf erst dann Haenger
 ENTPRELLEN_S = 60
 ZEITLIMIT_S = 20 * 60
+LIMIT_STILL = ("anstossen", "wecken", "melden_haenger", "melden_steht")  # #1012
 _VORGAENGER_RE = re.compile(r"(?:wartet auf|blocked by)\s+((?:[\w.-]+/)?[\w.-]+)?#(\d+)",
                             re.IGNORECASE)
 ORT_IMAC_LABEL = "ort:imac"
@@ -269,6 +270,19 @@ def _eigene_meldung(aktion: dict, s: dict, eigene) -> bool:
     return (s.get("repo"), n) in eigene
 
 
+def _limit_aktion(s: dict, aktion, limit: dict, gesperrt: set):
+    """#1012: pausierte Sitzung -> `melden_pausiert` (nach dem Fortsetzen: Ruhe); auf einem
+    gesperrten Rechner keine Anstoesse, kein Wecken, keine Haenger-/Steht-Meldungen."""
+    e = limit.get(anstoss_key(s))
+    if aktion is not None and aktion.get("art") == "schliessen":
+        return aktion
+    if isinstance(e, dict) and not e.get("fort"):
+        return {"issue": s.get("issue"), "rechner": s.get("rechner"), "pane": s.get("pane"),
+                "art": "melden_pausiert", "bis": e.get("bis")}
+    still = isinstance(e, dict) or s.get("rechner") in gesperrt
+    return None if still and aktion is not None and aktion.get("art") in LIMIT_STILL else aktion
+
+
 def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None" = None) -> list:
     """Aktionen einer Runde; rein, deterministisch, Eingaben bleiben unveraendert.
 
@@ -276,14 +290,22 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
     (fuer Issues mit Label `ort:imac`, #888); Fallback `ist["frei"]`, sonst `plaetze`.
     Label-Issues starten nur auf dem iMac, sonst warten sie. #963: Rechner in
     `ist["gesperrt"]` (Auslastung) bekommen keinen neuen Start. #968: mit `ist["eigene"]`
-    melden nur eigene Sitzungen.
+    melden nur eigene Sitzungen. #1012: `ist["limit"]` (wie `zustand.json`) pausiert
+    Sitzungen und sperrt ihren Rechner bis zur Ruecksetzzeit.
     """
+    import dirigent_limit
+    limit = ist.get("limit") or {}
+    limit_gesperrt = dirigent_limit.gesperrt(limit, jetzt)
+    if limit_gesperrt:
+        ist = dict(ist, gesperrt=set(ist.get("gesperrt") or ()) | limit_gesperrt)
     aktionen = [{"art": "melden_rechner", "rechner": r}
                 for r, ok in (ist.get("erreichbar") or {}).items() if not ok]
     geschlossen = {s["n"] for s in soll if s.get("status") == "closed" and not s.get("fremd")}
     for s in ist.get("sitzungen") or []:
         aktion = _sitzung_aktion(s, geschlossen, jetzt, ist.get("angestossen") or {},
                                  ist.get("geweckt") or {})
+        if limit:
+            aktion = _limit_aktion(s, aktion, limit, limit_gesperrt)
         if aktion is not None and _eigene_meldung(aktion, s, ist.get("eigene")):
             aktionen.append(aktion)
     ist, frisch, kandidaten = _kandidaten(soll, ist, plaetze, jetzt, frei)
@@ -461,7 +483,7 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
                                             alle=alle, **zusatz)
     sitzungen, besetzt = [], []
     eigen = os.environ.get("HERDR_PANE_ID")
-    arbeitend, erkannt = _belegung(alle, eigen, lu)
+    arbeitend, erkannt, ruhend = _belegung(alle, eigen, lu)
     for s in roh:
         if eigen and s.get("pane") == eigen and s.get("machine") == lu.LOCAL_MACHINE:
             continue  # #891: der Dirigent selbst belegt keinen Platz
@@ -488,13 +510,14 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
     erreichbar = {r: r not in unerreichbar for r in list(d["plaetze"]) + list(unerreichbar)}
     return {"sitzungen": sitzungen, "claims": claims, "gestartet": gestartet,
             "erreichbar": erreichbar, "besetzt": besetzt, "arbeitend": arbeitend,
-            "erkannt": erkannt}
+            "erkannt": erkannt, "ruhend": ruhend}
 
 
-def _belegung(alle: list, eigen, lu) -> "tuple[list, list]":
+def _belegung(alle: list, eigen, lu) -> "tuple[list, list, list]":
     """#969: (arbeitende Agenten aller Projekte, Agenten mit Issue fuer `_erkennbar`),
-    je {rechner, pane, repo, issue}; ohne die eigene Dirigenten-Pane (#891)."""
-    arbeitend, erkannt = [], []
+    je {rechner, pane, repo, issue}; ohne die eigene Dirigenten-Pane (#891).
+    #1012: dazu ruhende Agenten aller Projekte, auch ohne Issue (Limit-Pruefung)."""
+    arbeitend, erkannt, ruhend = [], [], []
     for s in alle:
         if eigen and s.get("pane") == eigen and s.get("machine") == lu.LOCAL_MACHINE:
             continue
@@ -502,11 +525,13 @@ def _belegung(alle: list, eigen, lu) -> "tuple[list, list]":
                    "issue": lu._issue_of(s) or s.get("issue_ersatz")}
         if s.get("status") == "working":
             arbeitend.append(eintrag)
+        if s.get("status") in STEHEND_STATUS:
+            ruhend.append(dict(eintrag, agent_status=s.get("status")))
         if eintrag["issue"] is not None:
             erkannt.append(dict(eintrag, agent_status=s.get("status"),
                                 wartet=s.get("wartet") or "",
                                 phase=phase_schluessel(s.get("phase"))))
-    return arbeitend, erkannt
+    return arbeitend, erkannt, ruhend
 
 
 def _runde(root) -> list:

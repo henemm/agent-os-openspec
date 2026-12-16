@@ -181,6 +181,9 @@ def _starten(key, info, e, a, fertig, jetzt) -> bool:
     import herdr_bridge
     if not fertig:  # ein Teil ist wieder offen: kein Abschluss
         return _verwerfen(key, e, a, jetzt)
+    import dirigent_limit
+    if _dd().eigener_rechner() in dirigent_limit.gesperrt_jetzt(jetzt):
+        return True  # #1012: Nutzungslimit, Start im naechsten freien Lauf
     repo, n = info["repo"], int(info["n"])
     pane: dict = {}
     try:

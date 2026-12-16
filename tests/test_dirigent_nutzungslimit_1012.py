@@ -28,7 +28,7 @@ Sitzungsdaten sind erfunden.
 import json
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -184,6 +184,16 @@ def test_ac3_keine_pause(text):
     assert _erkennen(text, J) is None
 
 
+@pytest.mark.parametrize("zeit,erwartet", [
+    ("Dec 24 at 1am", _berlin(2026, 12, 24, 1, 0)),  # 7,4 Tage voraus: gilt
+    ("Dec 30 at 1am", None),                          # 13 Tage voraus: alte Meldung
+    ("Dec 16 at 1am", None),                          # heute schon vorbei -> 2027: alt
+])
+def test_ac3_datierte_meldung_mehr_als_8_tage_voraus_ist_alt(zeit, erwartet):
+    bis = _erkennen(_bildschirm(_meldung(zeit=zeit, art="weekly")), J)
+    assert (None if bis is None else _als_ts(bis)) == erwartet
+
+
 def test_ac3_wochenlimit_darf_weit_voraus_liegen():
     text = _bildschirm(_meldung(zeit="Dec 20 at 1am", art="weekly"))
     assert _als_ts(_erkennen(text, J)) == _berlin(2026, 12, 20, 1, 0)
@@ -275,7 +285,8 @@ class Lage:
 
     def __call__(self, auftrag, soll, jetzt):
         nummern = {int(s["n"]) for s in soll}
-        return {"sitzungen": [dict(s) for s in self.sitzungen if s["issue"] in nummern],
+        return {"sitzungen": [dict(s) for s in self.sitzungen  # ohne Soll: alle des Repos
+                              if not soll or s["issue"] in nummern],
                 "claims": [], "erreichbar": {}, "erkannt": [dict(e) for e in self.erkannt]}
 
 
@@ -532,9 +543,11 @@ def test_merken_ruecksetzzeit_bleibt_auch_wenn_pane_verschwindet(tmp_path, monke
 
 # --- AC-12: eigene Sondersitzungen ------------------------------------------------
 
-def test_ac12_pane_lesen_limit_meldung_gilt_als_working(monkeypatch):
+def test_ac12_pane_lesen_limit_meldung_gilt_als_working(tmp_path, monkeypatch):
     import herdr_bridge
-    woche = _bildschirm(_meldung(zeit="Dec 4 at 1am", art="weekly"))  # gilt zu jeder Uhrzeit
+    monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(tmp_path / "leer"))
+    tag = datetime.fromtimestamp(time.time(), BERLIN) + timedelta(days=2)  # gilt immer
+    woche = _bildschirm(_meldung(zeit=f"{tag:%b} {tag.day} at 1am", art="weekly"))
     for status in ("idle", "done"):
         agents = {"result": {"agents": [{"pane_id": "pF", "agent_status": status}]}}
         _pp_attrappe(monkeypatch, {
@@ -621,3 +634,249 @@ def test_alte_zustand_json_ohne_limit_lesbar(tmp_path, monkeypatch):
     gelesen = dd._zustand_lesen(J)
     assert gelesen.get("limit") == {}, sorted(gelesen)
     assert dd.run(jetzt=J) == 0
+
+
+# --- Nachtrag: alte Meldung sperrt nie erneut; Sperre vor dem ersten Auftrag ---------
+
+TAG = 24 * 3600
+
+
+@pytest.mark.parametrize("zeit,art,bis", [
+    ("Dec 18 at 1am", "weekly", _berlin(2026, 12, 18, 1, 0)),
+    ("1am", "weekly", _berlin(2026, 12, 17, 1, 0)),
+    ("1am", "Opus", _berlin(2026, 12, 17, 1, 0)),
+    ("3:40pm", "5-hour", BIS),  # F003: am Folgetag waere dieselbe Zeile wieder "gueltig"
+], ids=["woche_datiert", "woche_ohne_datum", "opus_ohne_datum", "fuenf_stunden"])
+def test_ac9_alte_meldung_fremder_sitzung_sperrt_nie_erneut(tmp_path, monkeypatch, zeit, art,
+                                                           bis):
+    dd, ordner, lage, prompts, starts, _zu = _dienst(tmp_path, monkeypatch, [["#8", "#9"]],
+                                                     {8: "open", 9: "open"})
+    lage.setzen(erkannt=[_fremd()], bildschirm={"f1": _bildschirm(_meldung(zeit=zeit, art=art))})
+    assert dd.run(jetzt=J) == 0
+    assert [e["rechner"] for e in _limit_json(ordner)] == ["iMac"]
+    for t in (bis + 61, bis + 120, bis + 10 * MIN, bis + 20 * 3600, bis + 21 * 3600,
+              bis + TAG, bis + 44 * 3600, bis + 2 * TAG + 5,
+              bis + 8 * TAG):
+        del starts[:]
+        assert dd.run(jetzt=t) == 0
+        assert _limit_json(ordner) == [], t
+        assert [s["machine"] for s in _umsetzungs_starts(starts)] in ([], ["iMac"]), t
+        gelesen = dd._zustand_lesen(t)
+        assert gelesen["limit"] == {}, (t, gelesen["limit"])
+    assert prompts == []
+    assert len(_zeilen(ordner, "limit_beginn")) == 1
+
+
+@pytest.mark.parametrize("art", ["weekly", "Opus"])
+def test_ac9_alte_meldung_ohne_datum_eigene_sitzung_wie_bisher(tmp_path, monkeypatch, art):
+    dd, ordner, lage, prompts, starts, _zu = _dienst(tmp_path, monkeypatch, [["#5", "#6"]],
+                                                     {5: "open", 6: "open"})
+    text = _bildschirm(_meldung(zeit="1am", art=art))
+    bis = _berlin(2026, 12, 17, 1, 0)
+    lage.setzen(sitzungen=[_steht(5, pane="p5")], bildschirm={"p5": text})
+    assert dd.run(jetzt=J) == 0
+    assert dd.run(jetzt=bis + 61) == 0
+    assert len(_fortsetzen(prompts)) == 1
+    for t in (bis + 61 + 5 * MIN + 10, bis + TAG, bis + 3 * TAG):
+        assert dd.run(jetzt=t) == 0
+        assert _limit_json(ordner) == [], t
+    assert len(_fortsetzen(prompts)) == 1
+    assert [p for p in prompts if p["text"] == BEFEHL] or _fragen(starts)
+
+
+def test_ac5_erster_lauf_sperre_vor_jedem_auftrag(tmp_path, monkeypatch):
+    # Auftrag mit Start und Anstoss auf dem iMac kommt zuerst, die Limit-Sitzung danach
+    dd, ordner, lage, prompts, starts, _zu = _dienst(
+        tmp_path, monkeypatch, [["#8", "#9", "#10"], ["#5", "#6"]],
+        {n: "open" for n in (5, 6, 8, 9, 10)})
+    lage.setzen(sitzungen=[
+        _steht(9, pane="p9"),
+        _steht(10, pane="p10", next="", wartet="Aussenpruefung", wartet_bis=_iso(J - 60)),
+        _steht(5, pane="p5")],
+        bildschirm={"p9": NORMAL, "p10": NORMAL, "p5": LIMIT})
+    assert dd.run(jetzt=J) == 0
+    assert [p for p in prompts if p["machine"] == "iMac"] == [], prompts
+    neu = _umsetzungs_starts(starts)
+    assert [s["label"] for s in neu] == ["#8"] and neu[0]["machine"] != "iMac", starts
+    assert [e["rechner"] for e in _limit_json(ordner)] == ["iMac"]
+
+
+# --- Gegenpruefung (F001-F011) ------------------------------------------------------
+
+@pytest.mark.parametrize("box", ['\u276f Try "how do I log an error?"', "\u276f continue",
+                                 "\u276f /usage-credits", "\u276f"])
+def test_f001_entwurf_im_eingabefeld_hebt_meldung_nicht_auf(box):
+    text = LIMIT.replace("\u276f \n", box + "\n") + "\n\n  \u23fa main\n  \u25ef agent"
+    assert _als_ts(_erkennen(text, J)) == BIS
+
+
+def test_f001_abgeschickte_eingabe_im_verlauf_zaehlt_weiter():
+    text = _bildschirm(_meldung(), danach=["\u276f mach weiter"]).replace(
+        "\u276f \n", '\u276f Try "x"\n')
+    assert _erkennen(text, J) is None
+
+
+@pytest.mark.parametrize("antwort", ["\u25cf Weiter.", "\u203a Weiter.", "\u23fa Weiter."])
+def test_f010_alle_antwort_marker(antwort):
+    assert _erkennen(_bildschirm(_meldung(), danach=[antwort]), J) is None
+
+
+def _zustand_datei(ordner, daten):
+    ordner.mkdir(parents=True, exist_ok=True)
+    (ordner / "zustand.json").write_text(json.dumps(daten))
+
+
+def test_f004_pane_lesen_alte_meldung_nie_working(tmp_path, monkeypatch):
+    import dirigent_dienst as dd
+    import herdr_bridge
+    ordner = tmp_path / "daten"
+    monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(ordner))
+    monkeypatch.setattr(dd, "eigener_rechner", lambda: "Server")
+    tag = datetime.fromtimestamp(time.time(), BERLIN) + timedelta(days=2)
+    zeile = _meldung(zeit=f"{tag:%b} {tag.day} at 1am", art="weekly")
+    agents = {"result": {"agents": [{"pane_id": "pF", "agent_status": "idle"}]}}
+    _pp_attrappe(monkeypatch, {
+        ("pane", "get"): (0, json.dumps({"result": {"pane": {"pane_id": "pF"}}})),
+        ("agent", "list"): (0, json.dumps(agents)),
+        ("pane", "read"): (0, _bildschirm(zeile))})
+    assert herdr_bridge.pane_lesen("pF")[0] == "working"
+    _zustand_datei(ordner, {"limit_alt": {"Server|pF": zeile}})
+    assert herdr_bridge.pane_lesen("pF")[0] == "idle"
+    _zustand_datei(ordner, {"limit_alt": {"iMac|pF": zeile}})
+    assert herdr_bridge.pane_lesen("pF", "iMac")[0] == "idle"
+
+
+def test_f002_abnahme_frage_nicht_auf_gesperrtem_imac(tmp_path, monkeypatch):
+    dd, ordner, lage, _p, starts, _zu = _dienst(tmp_path, monkeypatch, [["#5", "#6"]],
+                                                {5: "open", 6: "open"})
+    lage.setzen(sitzungen=[_steht(5, pane="p5")], bildschirm={"p5": LIMIT})
+    ordner.mkdir(parents=True, exist_ok=True)
+    (ordner / "abnahmen.json").write_text(json.dumps({f"{REPO}#77": {
+        "status": "laeuft", "ohne_ergebnis": True, "gestartet": J - 3600}}))
+    dd.run(jetzt=J)
+    assert [e["rechner"] for e in _limit_json(ordner)] == ["iMac"]
+    assert [s["machine"] for s in _fragen(starts)] in ([], [None]), starts
+
+
+def test_f002_behandeln_liest_sperre_selbst(tmp_path, monkeypatch):
+    import dirigent_stoerung as ds
+    dd, ordner, _l, _p, starts, _zu = _dienst(tmp_path, monkeypatch, [["#5", "#6"]],
+                                              {5: "open", 6: "open"})
+    sperre = {"bis": _iso(BIS), "rechner": "iMac"}
+    _zustand_datei(ordner, {"limit": {"iMac|p5": sperre}})
+    auftrag = dd.auftrag_list()[0]
+    assert ds.behandeln(auftrag, [{"art": "melden_haenger", "issue": 5, "rechner": "x"}], J,
+                        {5: REPO}) is True
+    assert [s["machine"] for s in _fragen(starts)] == [None]
+    del starts[:]
+    _zustand_datei(ordner, {"limit": {"iMac|p5": sperre,
+                                      "Server|s1": dict(sperre, rechner="Server")}})
+    assert ds.behandeln(auftrag, [{"art": "melden_haenger", "issue": 6, "rechner": "x"}], J,
+                        {6: REPO}) is True
+    assert _fragen(starts) == []
+
+
+def test_f006_abschluss_startet_nicht_auf_gesperrtem_rechner(tmp_path, monkeypatch):
+    import dirigent_abschluss
+    dd, ordner, _l, _p, starts, _zu = _dienst(tmp_path, monkeypatch, [["#5", "#6"]],
+                                              {5: "open", 6: "open"})
+    _zustand_datei(ordner, {"limit": {"Server|s1": {"bis": _iso(BIS), "rechner": "Server"}}})
+    a = {"status": "angefordert"}
+    ok = dirigent_abschluss._starten(f"{REPO}#100", {"repo": REPO, "n": 100}, {}, a, True, J)
+    assert ok is True and starts == [] and a["status"] == "angefordert"
+
+
+def test_f005_ohne_meldung_ein_schliessen_wie_bisher(tmp_path, monkeypatch):
+    import herdr_bridge
+    dd, ordner, lage, _p, _s, geschlossen = _dienst(
+        tmp_path, monkeypatch, [["#5", "#6"], ["#5", "#9"]], {5: "closed", 6: "open", 9: "open"})
+    lage.setzen(sitzungen=[_steht(5, pane="p5")], bildschirm={"p5": NORMAL})
+
+    def zu(pane, machine=None):
+        ok = bool(lage.sitzungen)
+        geschlossen.append((pane, ok))
+        lage.sitzungen = []
+        return (ok, "zu") if ok else (False, "Pane weg")
+    monkeypatch.setattr(herdr_bridge, "close_pane_workspace", zu)
+    rc = dd.run(jetzt=J)
+    assert geschlossen == [("p5", True)]
+    assert rc == 0
+
+
+def test_f007_schreibfehler_nie_zweites_senden(tmp_path, monkeypatch):
+    dd, ordner, lage, prompts, _s, _zu = _dienst(tmp_path, monkeypatch, [["#5", "#6"]],
+                                                 {5: "open", 6: "open"})
+    lage.setzen(sitzungen=[_steht(5, pane="p5")], bildschirm={"p5": LIMIT})
+    dd.run(jetzt=J)
+    echt, kaputt = dd._schreiben, {"limit.json"}
+
+    def schreiben(name, daten):
+        if name in kaputt:
+            raise OSError("voll")
+        return echt(name, daten)
+    monkeypatch.setattr(dd, "_schreiben", schreiben)
+    dd.run(jetzt=FORT)
+    dd.run(jetzt=FORT + MIN)
+    assert len(_fortsetzen(prompts)) == 1
+    kaputt.add("zustand.json")
+    dd.run(jetzt=FORT + 2 * MIN)
+    kaputt.clear()
+    dd.run(jetzt=FORT + 3 * MIN)
+    assert len(_fortsetzen(prompts)) == 1
+
+
+def test_f007_zustand_nicht_schreibbar_kein_senden(tmp_path, monkeypatch):
+    dd, ordner, lage, prompts, _s, _zu = _dienst(tmp_path, monkeypatch, [["#5", "#6"]],
+                                                 {5: "open", 6: "open"})
+    lage.setzen(sitzungen=[_steht(5, pane="p5")], bildschirm={"p5": LIMIT})
+    dd.run(jetzt=J)
+    echt = dd._schreiben
+
+    def schreiben(name, daten):
+        if name == "zustand.json":
+            raise OSError("voll")
+        return echt(name, daten)
+    monkeypatch.setattr(dd, "_schreiben", schreiben)
+    dd.run(jetzt=FORT)
+    dd.run(jetzt=FORT + MIN)
+    assert _fortsetzen(prompts) == []
+    monkeypatch.setattr(dd, "_schreiben", echt)
+    dd.run(jetzt=FORT + 2 * MIN)
+    dd.run(jetzt=FORT + 3 * MIN)
+    assert len(_fortsetzen(prompts)) == 1
+
+
+def test_f008_limit_schritt_auch_ohne_auftraege(tmp_path, monkeypatch):
+    dd, ordner, lage, prompts, _s, _zu = _dienst(tmp_path, monkeypatch, [["#5", "#6"]],
+                                                 {5: "open", 6: "open"})
+    lage.setzen(sitzungen=[_steht(5, pane="p5")], bildschirm={"p5": LIMIT})
+    dd.run(jetzt=J)
+    monkeypatch.setattr(dd, "auftrag_list", lambda: [])
+    assert dd.run(jetzt=FORT + 24 * 3600) == 0
+    assert _limit_json(ordner) == []
+    assert len(_fortsetzen(prompts)) == 1
+
+
+def test_f009_nicht_an_wieder_arbeitende_senden(tmp_path, monkeypatch):
+    dd, ordner, lage, prompts, _s, _zu = _dienst(tmp_path, monkeypatch, [["#5", "#6"]],
+                                                 {5: "open", 6: "open"})
+    lage.setzen(sitzungen=[_steht(5, pane="p5")], bildschirm={"p5": LIMIT})
+    dd.run(jetzt=J)
+    lage.setzen(sitzungen=[_steht(5, pane="p5", agent_status="working", steht_seit=None)],
+                bildschirm={"p5": WEITER})
+    dd.run(jetzt=BIS + 10)
+    dd.run(jetzt=FORT)
+    dd.run(jetzt=FORT + MIN)
+    assert _fortsetzen(prompts) == []
+
+
+def test_f011_lesefehler_hebt_sperre_nicht_auf(tmp_path, monkeypatch):
+    dd, ordner, lage, _p, _s, _zu = _dienst(tmp_path, monkeypatch, [["#5", "#6"]],
+                                            {5: "open", 6: "open"})
+    lage.setzen(sitzungen=[_steht(5, pane="p5")], bildschirm={"p5": LIMIT})
+    dd.run(jetzt=J)
+    lage.setzen(bildschirm={"p5": NORMAL})
+    dd.run(jetzt=J + 60)
+    lage.herdr.lesefehler = True
+    dd.run(jetzt=J + 125)
+    assert [e["rechner"] for e in _limit_json(ordner)] == ["iMac"]
