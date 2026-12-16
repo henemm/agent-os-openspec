@@ -46,7 +46,7 @@ Wartefrist (#902): `waiting "…" --bis <ISO-Zeit>` → Token `wartet_bis`. Davo
 
 Nutzungslimit (#1012): ruhend mit `You've hit your … limit · resets …` als letzter Meldung → `melden_pausiert`; der Rechner bis zur Rücksetzzeit ohne Start, Anstoß, Wecken, Meldung, Fragesitzung (weicht aus). Danach einmal Fortsetzen-Satz an eigene Sitzungen, 5 Min Ruhe; 60 s ohne Meldung beendet die Sperre früher. `limit.json`.
 
-PO und Stillstand (#943): Abnahme- oder Epic-Fall `po` → genau eine Fragesitzung (Sonnet), die technische Ursachen selbst klärt und dem PO den Rest in Alltagssprache mit Empfehlung per AskUserQuestion vorlegt; nach Erledigung und Ruhezustand zu. Offene Aufgaben ohne arbeitende, beim PO offene oder startende Sitzung seit 15 Min, ohne Fehlstartsperre → Störung `stillstand`. Vom Dienst geöffnete Bereiche ohne Claude-Agent schließt der nächste Takt (Protokoll `verwaist_schliessen`). Ablage `po.json`.
+PO und Stillstand (#943): Abnahme- oder Epic-Fall `po` → genau eine Fragesitzung (Sonnet), die technische Ursachen selbst klärt und dem PO den Rest in Alltagssprache mit Empfehlung per AskUserQuestion vorlegt; erledigt und ruhend zu. Offene, nicht-`deferred` Aufgaben ohne arbeitende, beim PO offene oder startende Sitzung seit 15 Min, ohne Fehlstartsperre → Störung `stillstand`. Vom Dienst geöffnete Bereiche ohne Claude-Agent schließt der nächste Takt (Protokoll `verwaist_schliessen`). Ablage `po.json`.
 
 ## Ortsregel
 
@@ -74,7 +74,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.50.2
+⚙ /dirigent · agent-os-openspec 4.50.3
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

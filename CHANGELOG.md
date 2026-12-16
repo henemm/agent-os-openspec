@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.50.3] - 2026-12-16
+
+### Fixed — Dirigent: kein Stillstand, wenn alles Offene zurückgestellt ist (#1044)
+- `core/hooks/dirigent_po.py`, `_steht`: Sind alle Soll-Einträge erledigt oder mit `status:deferred` zurückgestellt, ist das kein Stillstand. Bisher startete `_bereit` zurückgestellte Issues nicht, `_steht` zählte sie aber als offen, und nach 15 Minuten kam eine Fragesitzung `stillstand`.
+- Unverändert: Gibt es daneben ein offenes, nicht zurückgestelltes Teil, wird Stillstand weiter gemeldet.
+- Tests: `tests/test_dirigent_stillstand_deferred_1044.py`.
+
 ## [4.50.2] - 2026-12-16
 
 ### Fixed — Dirigent: Reste aus dem Fehlstart-Fix (#1035)
