@@ -401,7 +401,7 @@ diesen einen Bash-Aufruf durch; bei Änderungen, abweichender Historie oder ohne
 ab, ohne etwas zu ändern. Nur aus einer Session im Haupt-Ordner nutzbar — Worktree-Sessions dürfen
 laut Claude Code keine Git-Aufrufe auf den Haupt-Ordner richten.
 
-**Kein Hook — Registrierung je Issue:** `issue_claim.py` (#461), aufgerufen von `workflow.py start/switch/phase/abandon/ship-status/claim`: Eintrag als Kommentar am Issue, Doppelstart bricht ab (`--uebernehmen`), fail-open ohne Netz; aus mit `issue_claim.enabled: false` oder `OPENSPEC_ISSUE_CLAIM=0`.
+**Kein Hook — Registrierung je Issue:** `issue_claim.py` (#461), aufgerufen von `workflow.py start/switch/phase/abandon/ship-status/claim`: Eintrag als Kommentar am Issue, Doppelstart bricht ab (`--uebernehmen`), fail-open ohne Netz; aus mit `issue_claim.enabled: false` oder `OPENSPEC_ISSUE_CLAIM=0`. Ohne Workflow registriert auch `workflow.py nachweis <N>` (`nachweis.py`, #994, Stand je Sitzung in `.claude/nachweis/`, Freigabe mit `--fertig`); ein späteres `start` derselben Sitzung verwendet den Eintrag weiter.
 
 ## Session-Register
 
