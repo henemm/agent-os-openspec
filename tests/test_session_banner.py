@@ -472,3 +472,69 @@ def test_registered_in_hooks_json():
     commands = [h["command"] for entry in hooks["hooks"]["SessionStart"] for h in entry["hooks"]]
     assert "${CLAUDE_PLUGIN_ROOT}/core/hooks/session_banner.py" in commands
     assert os.access(BANNER, os.X_OK), "Hook wird direkt ausgefuehrt — braucht +x"
+
+
+# --- Worktree-Pflicht abgeschaltet (#1048) -----------------------------------
+
+_WORKTREE_OFF = "worktree:\n  required: false\n"
+_FRAMEWORK_OFF = "framework:\n  enabled: false\n"
+
+
+def _start(source: str, project: Path) -> str:
+    return json.dumps({"source": source, "cwd": str(project)})
+
+
+def _assert_worktree_notice(result) -> None:
+    msg = _message(result)
+    assert "Worktree-Pflicht" in msg
+    assert "abgeschaltet" in msg
+    assert "Git-Stand" in msg
+    ctx = _context(result)
+    for folge in ("Zweig", "Stop-Lock", "LoC"):
+        assert folge in ctx
+
+
+def test_worktree_disabled_notice_shown(tmp_path):
+    """AC-10 (#1048)."""
+    plugin = _plugin(tmp_path)
+    home, project = _dirs(tmp_path)
+    (project / "openspec.yaml").write_text(_WORKTREE_OFF)
+    for source in ("startup", "resume", "clear", "compact"):
+        result = _run(plugin, home, project, stdin=_start(source, project))
+        _assert_worktree_notice(result)
+        assert "agent-os-openspec 9.9.9 aktiv" in _message(result), source
+
+
+def test_worktree_notice_survives_framework_off(tmp_path):
+    """AC-11 (#1048): nur der Hinweis, keine Wartung, keine Versionszeile."""
+    plugin = _plugin(tmp_path)
+    home, project = _dirs(tmp_path)
+    _installed(tmp_path, home)
+    target = home / ".claude" / "commands" / "40-tdd-red.md"
+    old = f"{ALIAS_MARKER}\n{SKILL_INVOCABLE.replace('Neue', 'Alte')}".encode()
+    target.write_bytes(old)
+    for config, env in ((_WORKTREE_OFF + _FRAMEWORK_OFF, {}),
+                        (_WORKTREE_OFF, {"OPENSPEC_FRAMEWORK": "off"})):
+        (project / "openspec.yaml").write_text(config)
+        result = _run(plugin, home, project, stdin=_start("startup", project), **env)
+        _assert_worktree_notice(result)
+        msg = _message(result)
+        assert len(msg.strip().splitlines()) == 1, msg
+        assert "9.9.9" not in msg
+        assert "Kurzbefehl" not in msg + _context(result)
+        assert target.read_bytes() == old
+
+
+def test_no_worktree_notice_by_default(tmp_path):
+    """AC-12 (#1048)."""
+    plugin = _plugin(tmp_path)
+    home, project = _dirs(tmp_path)
+    for config in (None, "worktree:\n  required: true\n"):
+        if config:
+            (project / "openspec.yaml").write_text(config)
+        result = _run(plugin, home, project, stdin=_start("startup", project))
+        assert "Worktree-Pflicht" not in _message(result) + _context(result)
+    (project / "openspec.yaml").write_text(_FRAMEWORK_OFF)
+    result = _run(plugin, home, project, stdin=_start("startup", project))
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == ""

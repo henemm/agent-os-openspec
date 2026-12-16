@@ -7,9 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.50.5] - 2026-12-16
+## [4.52.0] - 2026-12-16
 
-### Fixed — Dirigent erkennt Sitzungen in anderen Arbeitsordnern (#1046)
+### Added — Dirigent erkennt Sitzungen in anderen Arbeitsordnern (#1046)
 - `core/hooks/dirigent_rechner.py`: neu `ordner_zuordnung(cfg)` liest den optionalen Eintrag `"arbeitsordner": {"<issue-repo>": ["<ordnername>", ...]}` je Rechner aus `rechner.json`. Falsche Typen werden ignoriert; ein Ordnername unter zwei Repos desselben Rechners wird keinem zugeordnet.
 - `core/hooks/lage_uebersicht.py` `collect_sessions`: Sitzungen aus eingetragenen Ordnern zählen auf diesem Rechner als Sitzungen des Issue-Repos (auch mit Ersatznummer und in der Gesamtliste). Der Eintrag gilt nur für seinen Rechner.
 - `core/hooks/dirigent_dienst.py`, `core/hooks/dirigent_po.py`: Haben alle eigenen Repos des Epics einen `arbeitsordner`-Eintrag und sind alle offenen, nicht zurückgestellten Teile als „in Arbeit“ registriert, entsteht ohne erkannte Sitzung keine Störung `stillstand`. Fehlt eine Registrierung, wird Stillstand wie bisher gemeldet.
@@ -18,6 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Für `arbeitsordner` im Dienst zählen nur Repos offener, nicht zurückgestellter eigener Teile; ein geschlossener oder zurückgestellter Teil in einem Repo ohne Eintrag hebt die Regel nicht auf.
 - Budget `core/commands/dirigent.md` 5300 → 5350 Bytes (Gesamtbudget aus #740 56 000 → 56 050); der Rechner-Absatz wurde dafür gestrafft.
 - Tests: `tests/test_dirigent_arbeitsordner_1046.py`.
+
+## [4.51.0] - 2026-12-16
+
+### Added — Worktree-Pflicht je Projekt abschaltbar (#1048)
+- Neu `worktree: required: false` in der Projekt-Konfiguration: Sitzungen im Hauptordner dürfen dann schreiben. Ohne Eintrag ändert sich nichts.
+- `core/hooks/hook_utils.py::worktree_required(cwd)`: liest nur die wirksame Projekt-Datei per `yaml.safe_load` (nicht `settings.local.json`), zählt nur ein ausdrückliches `false` und nur, wenn die Git-Wurzel von `cwd` die Projekt-Wurzel ist; jeder Fehler lässt die Pflicht an.
+- `core/hooks/session_singleton_guard.py`: Ausstieg vor der Override-Prüfung (kein Token, kein Sperr-Ereignis); die Sperrmeldung nennt die Einstellung, die nur der Projektinhaber setzt.
+- `core/hooks/config_loader.py`: `worktree` in `PLUGIN_CONFIG_KEYS`, damit eine Root-`config.yaml` mit diesem Block wirkt und schreibgeschützt ist.
+- `core/hooks/session_banner.py`: Starthinweis bei jeder Start-Quelle, auch bei abgeschaltetem Framework (dann ausschließlich dieser Hinweis).
+- Doku: `docs/WORKFLOW_GUIDE.md` (Konfiguration, Risiken ohne Worktree).
+- Tests: `tests/test_worktree_required.py`, `tests/test_session_banner.py`.
 
 ## [4.50.4] - 2026-12-16
 

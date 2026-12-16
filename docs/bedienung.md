@@ -76,7 +76,7 @@ Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den 
 
 **Nacheinander:** `/00-intake #42 #43 #44`. Claude merkt sich die Reihenfolge, auch über ein `/clear` hinweg.
 
-**Gleichzeitig:** je Aufgabe eine eigene Sitzung. Jede arbeitet in einer eigenen Arbeitskopie (Worktree) unter `.claude/worktrees/`. Das ist Pflicht: Im Hauptordner sind ändernde Werkzeuge gesperrt, damit Sitzungen sich nicht gegenseitig Dateien überschreiben. Claude legt die Arbeitskopie selbst an. Eine Einstellung, um die Pflicht abzuschalten, gibt es noch nicht ([#1048](https://github.com/henemm/agent-os-openspec/issues/1048)).
+**Gleichzeitig:** je Aufgabe eine eigene Sitzung. Jede arbeitet in einer eigenen Arbeitskopie (Worktree) unter `.claude/worktrees/`. Das ist Pflicht: Im Hauptordner sind ändernde Werkzeuge gesperrt, damit Sitzungen sich nicht gegenseitig Dateien überschreiben. Claude legt die Arbeitskopie selbst an. Arbeitet ein Projekt bewusst im Hauptordner, lässt sich die Pflicht mit `worktree: required: false` abschalten (siehe Einstellungen). Dann teilen sich alle Sitzungen dort Dateien, Stand und Not-Aus.
 
 **Ganze Vorhaben:** Der Dirigent startet die Aufgaben eines Epics selbst und prüft die Ergebnisse. Siehe [Dirigent](dirigent.md).
 
@@ -103,6 +103,8 @@ autonomy:
   mode: auto                   # weniger Rückfragen
 framework:
   enabled: false               # Ablauf ganz aus; Schutz für Zugangsdaten und Worktree-Pflicht bleiben
+worktree:
+  required: false              # Sitzungen dürfen im Hauptordner schreiben
 ```
 
 Alle weiteren Einstellungen: [README, Configuration](../README.md#configuration).

@@ -562,6 +562,26 @@ def cloud_pin_drift(root: Path, project: Path) -> "tuple[list[str], list[str]]":
              f"`{cmd}` ausführen und die geänderten Dateien committen."])
 
 
+def worktree_notice(cwd: Path) -> "tuple[str, str] | None":
+    """Starthinweis, wenn das Projekt die Worktree-Pflicht abgeschaltet hat (#1048).
+
+    (sichtbare Zeile, Kontext-Satz fuer Claude) oder None. Wirft nie.
+    """
+    try:
+        from hook_utils import worktree_required
+        if worktree_required(cwd):
+            return None
+    except Exception:
+        return None
+    return ("Worktree-Pflicht ist für dieses Projekt abgeschaltet: parallele "
+            "Sitzungen im Hauptordner teilen sich Dateien und Git-Stand.",
+            "Worktree-Pflicht abgeschaltet (worktree: required: false): alle "
+            "Sitzungen im Hauptordner arbeiten im selben Zweig (ship.py schaltet "
+            "den gemeinsamen Ordner auf den Feature-Zweig), teilen sich den "
+            "Stop-Lock, und das LoC-Gate zählt alle offenen Änderungen mit, auch "
+            "fremde.")
+
+
 def build_output(root: Path, project: Path, cwd: "Path | None" = None,
                  source: "str | None" = None) -> "dict | None":
     """Hook-Ausgabe: sichtbare `systemMessage`, optional `additionalContext` fuer Claude."""
@@ -570,6 +590,10 @@ def build_output(root: Path, project: Path, cwd: "Path | None" = None,
         return None
     lines = [f"agent-os-openspec {version} aktiv"]
     context: "list[str]" = []
+    notice = worktree_notice(cwd or project)  # #1048: bei jeder Quelle
+    if notice:
+        lines.append(notice[0])
+        context.append(notice[1])
     if source != "compact":  # nach Kontext-Kompaktierung keine Wartung (#399)
         lines.extend(refresh_home_aliases(root))
         try:
@@ -616,6 +640,14 @@ def main() -> None:
     payload = _read_payload()
     payload_cwd = _payload_str(payload, "cwd")
     if framework_disabled():
+        # #1048: auch ohne Framework nur den Worktree-Hinweis, sonst nichts.
+        notice = worktree_notice(Path(payload_cwd) if payload_cwd
+                                 else project_dir(payload_cwd))
+        if notice:
+            print(json.dumps({"systemMessage": notice[0],
+                              "hookSpecificOutput": {"hookEventName": "SessionStart",
+                                                     "additionalContext": notice[1]}},
+                             ensure_ascii=False))
         return
     output = build_output(plugin_root(), project_dir(payload_cwd),
                           Path(payload_cwd) if payload_cwd else None,
