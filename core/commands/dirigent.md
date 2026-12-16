@@ -1,6 +1,6 @@
 # Dirigent
 
-`/dirigent <Repo> #<Epic>` (#881, #896): registriert den Auftrag im Dirigent-Dienst und zeigt den Stand. Die Runden fährt der Dienst.
+`/dirigent <Repo> #<Epic>` (#881, #896): registriert den Auftrag im Dirigent-Dienst und zeigt den Stand.
 
 ## Ablauf
 
@@ -41,6 +41,8 @@ Belegt: Arbeitende jedes Projekts, Starts < 5 Min (#969). Nur erlaubte Rechner l
 Plätze, SSH-Name, `mobil` und optional `ordner` (Repo → Pfad) je Rechner aus `henemm-infra/scripts/rechner.json`, sonst iMac 5, Server 2, MacBook Pro 4, MacBook Air 0. Mit `ordner` dort nur die eingetragenen Repos, in deren Pfad. Bekannt sind die eingeschalteten Einträge von `herdr machine list` (sonst `config.yaml`); unbekannte und mobile, ausgeschaltete Rechner bekommen keine Plätze und gelten nicht als Ausfall. Je Lauf einmal `lage.py --kapazitaet`: kritischer Speicherdruck oder Load ≥ Kerne → dort kein neuer Start (laufende bleiben); scheitert die Messung, Protokollzeile `kapazitaet`, keine Sperre.
 
 Ausfall (#983): fester Rechner zwei Läufe in Folge unerreichbar → einmal `~/claude-mq/send.sh` (`OPENSPEC_DIRIGENT_MELDEN`); gescheitert: Exit 1, später erneut. `ausfall.json`.
+
+Fehlstart: Start übersteuert `enabledPlugins: false`.
 
 ## Altweg (Sitzung ohne Dienst)
 

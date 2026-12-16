@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.49.5] - 2026-12-16
+
+### Fixed — Dirigent: Reste zum Fehlstart (#988)
+
+- Solange ein Issue nach dem zweiten Fehlstart gesperrt ist, meldet der Auftrag keinen `stillstand` mehr; es bleibt bei der Störung `start_gescheitert` und einer Fragesitzung. Nach `dirigent.py fehlstart frei` beginnen die 15 Minuten neu (`core/hooks/dirigent_po.py`).
+- `stand.json`: gesperrte Issues stehen nicht mehr in `als_naechstes`; die Sperre gilt je Repo (`core/hooks/dirigent_dienst.py`).
+- Doku: `/dirigent` und der Startbefehl (`herdr_bridge._ssr_command`) nennen, dass der Start das Plugin auch gegen `enabledPlugins: false` im Zielrepo einschaltet.
+- Tests: `tests/test_dirigent_fehlstart_reste_988.py`.
+
 ## [4.49.4] - 2026-12-16
 
 ### Fixed — Gelöste Wiederholungs-Störung gilt als behoben (#1028)

@@ -1017,6 +1017,8 @@ def _ssr_command(prompt: str, model, remote: bool) -> str:
     sonst (z. B. Linux-Server) `nice -n 10 claude ...`.
     #981: mit eindeutigem Plugin-Schluessel (`_plugin_key`) schaltet
     `--settings '{"enabledPlugins":{"<key>":true}}'` das Plugin nur fuer diese Sitzung ein.
+    #988: das gilt auch gegen `enabledPlugins: false` in den Einstellungen des Zielrepos
+    (die `--settings`-Angabe hat Vorrang); die Einstellungen des Repos bleiben unveraendert.
     """
     import shlex
     prefix = "taskpolicy -b" if remote or shutil.which("taskpolicy") else "nice -n 10"

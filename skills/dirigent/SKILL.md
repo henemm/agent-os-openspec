@@ -5,7 +5,7 @@ disable-model-invocation: true
 
 # Dirigent
 
-`/dirigent <Repo> #<Epic>` (#881, #896): registriert den Auftrag im Dirigent-Dienst und zeigt den Stand. Die Runden fährt der Dienst.
+`/dirigent <Repo> #<Epic>` (#881, #896): registriert den Auftrag im Dirigent-Dienst und zeigt den Stand.
 
 ## Setup
 
@@ -58,6 +58,8 @@ Plätze, SSH-Name, `mobil` und optional `ordner` (Repo → Pfad) je Rechner aus 
 
 Ausfall (#983): fester Rechner zwei Läufe in Folge unerreichbar → einmal `~/claude-mq/send.sh` (`OPENSPEC_DIRIGENT_MELDEN`); gescheitert: Exit 1, später erneut. `ausfall.json`.
 
+Fehlstart: Start übersteuert `enabledPlugins: false`.
+
 ## Altweg (Sitzung ohne Dienst)
 
 Migrationspfad: `hook_utils.dirigent_uebernehmen(None, '<Repo>', <Epic>, <Plätze>)` (`False`: anderer aktiv), dann `dirigent.py plan` und die Aktionen selbst ausführen (`starten` per `herdr_bridge.start_session(..., handoff=False)`, `schliessen` per `workflow.py handoff --close-prev <pane> --fertig`), `dirigent.py ausfall` bei Ausfall. Altweg: `dirigent.py warten` (Hintergrund) weckt bei Änderung.
@@ -72,7 +74,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.49.4
+⚙ /dirigent · agent-os-openspec 4.49.5
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
