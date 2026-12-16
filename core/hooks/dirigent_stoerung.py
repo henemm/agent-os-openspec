@@ -108,7 +108,9 @@ def auftrag_text(auftrag: dict, aktion: dict, repos: dict, anlauf: int = 1) -> s
     text = (f"Frage des Dirigenten zu {_issue_text(auftrag, aktion, repos)} "
             f"(Auftrag {auftrag.get('schluessel')}). Unklarer Fall, Beleg: Aktion {beleg}. "
             f"Letzte Protokollzeilen: {protokoll}. Erwartete Entscheidung: {entscheidung} "
-            f"Pruefe den Fall und entscheide oder frage den PO.")
+            f"Pruefe den Fall und entscheide oder frage den PO. Den PO fragst du nur per "
+            f"AskUserQuestion, nie als Freitext; auch die Bitte um ein Freigabe-Wort "
+            f"(approved, override) stellst du als Auswahlfrage.")
     if aktion.get("art") in PO_ARTEN:
         text += (" Technische Reste gibst du selbst zurueck in die Arbeit mit: dirigent.py "
                  f"abnahme neu {_issue_text(auftrag, aktion, repos)} (gilt auch fuer Epics).")

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.87] - 2026-12-16
+
+### Fixed — Fragesitzungen fragen den PO nur als Auswahlfrage (#970)
+
+- Der Auftrag jeder Fragesitzung schreibt für alle Störungsarten und ab dem ersten Anlauf vor, den PO nur per AskUserQuestion zu fragen, nie als Freitext; das gilt auch für die Bitte um ein Freigabe-Wort (approved, override). So steht die Sitzung auf `blocked`, gilt als wartend und wird nicht nach 30 Minuten geschlossen.
+
 ## [4.48.86] - 2026-12-16
 
 ### Tests — Epic-Teile aus fremden Repos nach Repo und Nummer unterschieden (#993)
