@@ -203,6 +203,11 @@ APPROVAL_STEP = "Freigabe der Spec (Stichwort: approved)"
 # Freitext-Schritt nach dem zweiten BROKEN des Pruef-Agenten (#794): der PO entscheidet.
 ESCALATION_STEP = ("PO-Entscheidung nach zweitem BROKEN: weiter (override), "
                    "kleiner schneiden oder abbrechen")
+# Freitext-Schritt (#1006): nach VERIFIED auf neuen Hauptstand aufgesetzt, main hat eine
+# gepruefte Datei geaendert -> Claude fuehrt die Nachpruefung selbst aus ("Auto-": next=auto).
+RECHECK_STEP = ("Auto-Nachprüfung nach neuem Hauptstand (Abschnitt „Nachprüfung nach "
+                "neuem Hauptstand“ in 50-implement)")
+_RECHECK_PHASES = ("phase6_implement", "phase6b_adversary", "phase7_validate")
 
 
 def _auto_approval_pending(data: dict) -> bool:
@@ -321,6 +326,8 @@ def next_step(data: dict) -> "str | None":
     phase = data.get("current_phase")
     if not isinstance(phase, str) or phase not in NEXT_STEP:
         return None
+    if phase in _RECHECK_PHASES and not data.get("no_build_reason") and _recheck_open(data):
+        return RECHECK_STEP  # #1006: vor step_override, /99-reset behaelt Vorrang
     override = _valid_step_override(data, phase)
     if override:
         return override  # #514: von `reconcile --apply` gesetzt, gilt bis zum Wechsel
@@ -337,11 +344,38 @@ def next_step(data: dict) -> "str | None":
         return "/50-implement"
     if phase == "phase4_approved" and data.get("workflow_type") == "feature-fast":
         return "/50-implement"  # Fast Track ohne RED-Schritt (#688)
-    if phase in ("phase6_implement", "phase6b_adversary") and _second_broken(data):
+    if (phase in ("phase6_implement", "phase6b_adversary") or (
+            phase == "phase7_validate"
+            and any(v.startswith("VERIFIED") for v in _verdicts(data)))) \
+            and _second_broken(data):
         return ESCALATION_STEP  # #794: zweites BROKEN im Zustand -> PO entscheidet
     if phase == "phase6_implement" and data.get("workflow_type") == "direct":
         return DIRECT_STEP  # Direkt-Weg (#781): ein Zug bis Phase 8, keine Uebergabe
     return NEXT_STEP[phase]
+
+
+def _verdicts(data: dict) -> list:
+    """Verdicts aus `adversary_results` (nur dict mit str-`verdict`), gross, ohne Rand."""
+    results = data.get("adversary_results")
+    if not isinstance(results, list):
+        return []
+    return [e["verdict"].strip().upper() for e in results
+            if isinstance(e, dict) and isinstance(e.get("verdict"), str)]
+
+
+def _recheck_open(data: dict) -> bool:
+    """Nachpruefung offen (#1006): letztes Ergebnis VERIFIED, weniger als zwei BROKEN
+    und `adversary_dialog.recheck_due`. Wirft nie, im Zweifel False."""
+    verdicts = _verdicts(data)
+    if not verdicts or not verdicts[-1].startswith("VERIFIED"):
+        return False
+    if sum(1 for v in verdicts if v.startswith("BROKEN")) >= 2:
+        return False
+    try:
+        from adversary_dialog import recheck_due
+        return recheck_due(data) is True
+    except Exception:
+        return False
 
 
 def _second_broken(data: dict) -> bool:
@@ -350,11 +384,7 @@ def _second_broken(data: dict) -> bool:
     Zaehlt wie agent_spawn_gate nur dict-Eintraege mit str-`verdict`; kaputte
     oder fehlende Daten -> False.
     """
-    results = data.get("adversary_results")
-    if not isinstance(results, list):
-        return False
-    verdicts = [e["verdict"].strip().upper() for e in results
-                if isinstance(e, dict) and isinstance(e.get("verdict"), str)]
+    verdicts = _verdicts(data)
     broken = [v for v in verdicts if v.startswith("BROKEN")]
     return len(broken) >= 2 and verdicts[-1].startswith("BROKEN")
 
@@ -469,6 +499,7 @@ END_DONE_SUGGEST = ("✅ Erledigt: {}. Du kannst /clear ausführen und mit /00-i
 END_WAITING = "⏳ Läuft noch: {}. Du musst nichts tun, ich melde mich."
 END_YOU = "❗ Du: {} — {}"
 SHIPPED_OPEN_WHY = "ausgeliefert, der Workflow ist aber noch nicht abgeschlossen"  # #1015
+RECHECK_WAITING = "Claude führt die Nachprüfung selbst aus"
 
 # Fusszeilen-Regel fuer status_note (#550); gleicher Inhalt wie
 # scripts/sync_skills.py::marker_block — beide nennen nur die drei Formen.
@@ -653,6 +684,8 @@ def _end_state_steps(data: dict, self_driven: bool, auto_mode: bool) -> dict:
     step = next_step(data)
     if step == AUTO_APPROVAL_STEP:
         return _end("waiting", END_WAITING.format("Auto-Freigabe der Spec läuft"))
+    if step == RECHECK_STEP:  # #1006: Claude fuehrt sie selbst aus, auch ohne Auto-Modus
+        return _end("waiting", END_WAITING.format(RECHECK_WAITING))
     if step == DIRECT_STEP:  # #781 F002: Claude arbeitet in einem Zug bis Phase 8
         return _end("waiting", END_WAITING.format("Claude setzt die Direkt-Änderung um"))
     why = NEXT_WHY.get(step or "", NEXT_WHY[""])
@@ -727,8 +760,13 @@ def end_state(data, archived: bool = False, deploy="off",
     """
     data = data if isinstance(data, dict) else {}
     final = archived or data.get("current_phase") == "phase8_complete"
-    state = _end_state_final(data, deploy, autonomous, suggest, auto_mode is True, partial) \
-        if final else _end_state_open(data, self_driven is True, auto_mode is True)
+    if final and not archived and data.get("ship_status") in ("open", "failed") \
+            and _recheck_open(data):
+        state = _end("waiting", END_WAITING.format(RECHECK_WAITING))  # #1006
+    elif final:
+        state = _end_state_final(data, deploy, autonomous, suggest, auto_mode is True, partial)
+    else:
+        state = _end_state_open(data, self_driven is True, auto_mode is True)
     waiting = waiting_note(data)  # #1011: veralteter Vermerk nach Auslieferung zaehlt nicht
     failed = state["kind"] == "you" and final and (
         data.get("deploy_status") == "failed" or data.get("ship_status") == "failed")
@@ -1753,6 +1791,16 @@ def _status_note_base(data: dict) -> "str | None":
         issue = workflow_issue_number(data)
         if issue:
             step = f"{step} #{issue}"
+    if step == RECHECK_STEP:
+        return (  # #1006: Claude fuehrt die Nachpruefung selbst aus, keine Du-Pflicht
+            f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
+            f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
+            f"Nächster Pflicht-Schritt: {step}\n"
+            "Schritt selbst ausführen (Abschnitt „Nachprüfung nach neuem Hauptstand“ in "
+            "50-implement), ohne Du-Zeile; Fußzeile: „⏳ Läuft noch: Claude führt die "
+            "Nachprüfung selbst aus. Du musst nichts tun, ich melde mich.“\n"
+            "Workflow „fertig“ erst ab phase8_complete."
+        ) + _reconcile_hint(data, phase)
     if step == AUTO_APPROVAL_STEP:
         # Auto-Fall (#470): der PO muss nichts tippen — keine Du-Pflicht.
         return (

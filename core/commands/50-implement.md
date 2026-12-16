@@ -97,6 +97,10 @@ Ohne UI `--infra --no-visual "<Grund>"`; Ausgabe `docs/artifacts/<workflow-name>
 
 Bei VERIFIED oder AMBIGUOUS (mit User-OK): `python3 .claude/hooks/workflow.py phase phase7_validate`
 
+### Nachprüfung nach neuem Hauptstand
+
+„Auto-Nachprüfung“ selbst: Konflikte lösen, 8a in `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md` (alter bleibt); 8b mit Pfad; VERIFIED: `mv` auf `adversary-dialog.md`, 8c, 8d, Phase 7/8 bleibt, 6/6b → `phase7_validate`; BROKEN: 8b.
+
 ## Implementation Constraints
 
 Max 4-5 files, max +/-250 LoC, functions <= 50 LoC, no side effects outside spec scope.

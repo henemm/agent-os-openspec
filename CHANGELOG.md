@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.49.0] - 2026-12-16
+
+### Fixed — Nachprüfung nach neuem Hauptstand (#1006)
+- Wird nach VERIFIED auf einen neuen Hauptstand aufgesetzt und hat main dabei eine geprüfte Datei geändert, deren Nachweis #289 nicht überlebt, lässt `agent_spawn_gate` einen neuen Prüferstart ohne „override“ durch (`adversary_dialog.recheck_due`). Reine Nacharbeit, ungelöste Konflikte, laufender Rebase, fremder Workflow, fehlende Prüfbasis oder Git-Fehler öffnen nichts; nach zwei BROKEN bleibt die Sperre. Ohne Hash-Abweichung läuft kein Git-Aufruf.
+- Ein offener Merge aus dem Basiszweig zählt mit MERGE_HEAD als neue Prüfbasis (auch für den Stempel).
+- `next_step` nennt in phase6, 6b und 7 „Auto-Nachprüfung …“ (vor `step_override`, nach `/99-reset`); `endstate` und Statusvermerk zeigen ⏳, in phase8 nur bei `ship_status` open/failed. Ein zweites BROKEN nach einem VERIFIED eskaliert auch in phase7.
+- `/50-implement`: Abschnitt „Nachprüfung nach neuem Hauptstand“ (neue Datei `adversary-dialog-nachpruefung.md`, nach VERIFIED über den alten Dialog verschieben); `implementation-validator` nutzt einen im Auftrag genannten Dialog-Pfad.
+
 ## [4.48.100] - 2026-12-16
 
 ### Fixed — Auslieferungsstand nach Hochstufen und im Plan vor Phase 8 (#1021)
@@ -255,7 +263,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `lage_uebersicht._machines()`: Ist `herdr.plan_pane.machines` leer (Cron startet im Home-Verzeichnis, keine Config in Sicht), gilt die `config.yaml` im Wurzelordner des Plugins neben `core/hooks`. Eine gefüllte Liste bleibt unverändert.
 - `dirigent_dienst._starten` merkt sich die Pane jeder erfolgreich gestarteten Sitzung als `rechner|pane` unter `starts` in `zustand.json`; `_zustand_lesen` verwirft Einträge älter als 7 Tage und liest alte Dateien ohne `starts` fehlerfrei.
 - `dirigent_po._panes()` nimmt diese Panes hinzu: Läuft dort zwei Takte in Folge kein Claude-Agent mehr, schließt der Dienst den Bereich und protokolliert `verwaist_schliessen`.
-
 
 
 ## [4.48.66] - 2026-12-15

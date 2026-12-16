@@ -843,8 +843,16 @@ def _git_bytes(args: "list[str]", cwd, stdin: "bytes | None" = None) -> "bytes |
 
 
 def _review_base(top: str, wf: "dict | None" = None) -> "str | None":
-    """merge-base(Basiszweig, HEAD); Basiszweig aus `wf` (#875), ohne wf origin/main."""
+    """merge-base(Basiszweig, HEAD); Basiszweig aus `wf` (#875), ohne wf origin/main.
+
+    Offener Merge (#1006): stammt MERGE_HEAD aus dem Basiszweig, ist er die neue Basis.
+    """
     ref = f"refs/remotes/{workflow_base_ref(wf)}"
+    merge_head = (_git_bytes(["rev-parse", "-q", "--verify", "MERGE_HEAD^{commit}"], top)
+                  or b"").decode().strip()
+    if re.fullmatch(r"[0-9a-f]{40,64}", merge_head) and _git_bytes(
+            ["merge-base", "--is-ancestor", merge_head, ref], top) is not None:
+        return merge_head
     out = (_git_bytes(["merge-base", ref, "HEAD"], top) or b"").decode().strip()
     return out if re.fullmatch(r"[0-9a-f]{7,64}", out) else None
 
@@ -940,6 +948,82 @@ def _own_change_survived_rebase(rel_path: str, expected_hash: str, rebase: dict)
         return False
     expected = _merge3(after, before, reviewed)
     return expected is not None and expected == current
+
+
+# --- Nachpruefung nach neuem Hauptstand (Issue #1006) ---
+#
+# Faellig, wenn main eine gepruefte Datei seit dem Stempel geaendert hat und ihr
+# Nachweis #289 nicht ueberlebt. Reine Nacharbeit oeffnet nichts. Billig vor teuer:
+# State, Hashes, erst bei Abweichung Git. Jeder Fehler -> False.
+
+def recheck_due(wf) -> bool:
+    """Nachpruefung faellig? Sagt nichts ueber die Verdict-Historie (das pruefen Aufrufer)."""
+    try:
+        return _recheck_due(wf)
+    except Exception:
+        return False
+
+
+def _deviating_entries(wf: dict) -> "tuple[list, dict | None]":
+    """(abweichende (hash, pfad)-Eintraege, Pruefbasis) des registrierten Dialogs."""
+    art = find_dialog_artifact(wf)
+    if art is None or _outside_roots(art):
+        return [], None
+    scan = _strip_fenced_code_blocks(art.read_text(errors="replace"))
+    entries = _parse_examined_files_section(scan)
+    rebase = _parse_review_base_section(scan)
+    if not entries or not rebase:
+        return [], None
+    deviating = []
+    for expected, rel in entries:
+        try:
+            actual = hashlib.sha256(_resolve_hash_path(rel).read_bytes()).hexdigest()
+        except OSError:
+            actual = None
+        if actual != expected:
+            deviating.append((expected, rel))
+    return deviating, rebase
+
+
+def _unresolved(top: str) -> bool:
+    """Ungeloeste Dateien oder laufender Rebase; im Zweifel True."""
+    unmerged = _git_bytes(["ls-files", "-u"], top)
+    if unmerged is None or unmerged.strip():
+        return True
+    for name in ("rebase-merge", "rebase-apply"):
+        out = _git_bytes(["rev-parse", "--git-path", name], top)
+        if out is None or os.path.exists(os.path.join(top, out.decode().strip())):
+            return True
+    return False
+
+
+def _main_changed(rel: str, old_base: str, new_base: str, top: str) -> bool:
+    git_rel = _rel_to_top(rel, top)
+    if git_rel is None:
+        return False
+    before, after = _blob_at(old_base, git_rel, top), _blob_at(new_base, git_rel, top)
+    return before is not None and after is not None and before != after
+
+
+def _recheck_due(wf) -> bool:
+    if not isinstance(wf, dict) or not wf.get("name"):
+        return False
+    if resolve_active_workflow()[0] != wf["name"]:
+        return False
+    deviating, rebase = _deviating_entries(wf)
+    if not deviating:
+        return False  # ohne Abweichung kein Git-Aufruf
+    top = git_toplevel(_hash_root())
+    if not top or _unresolved(top):
+        return False
+    old_base, new_base = rebase["base"], _review_base(top, wf)
+    if not new_base or new_base.startswith(old_base) or old_base.startswith(new_base):
+        return False
+    if _git_bytes(["merge-base", "--is-ancestor", old_base, new_base], top) is None:
+        return False
+    return any(_main_changed(rel, old_base, new_base, top)
+               and not _own_change_survived_rebase(rel, expected, rebase)
+               for expected, rel in deviating)
 
 
 def _review_base_block(hashes: dict) -> str:

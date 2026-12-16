@@ -75,6 +75,10 @@ python3 ${_H}/adversary_dialog.py scaffold <workflow-name> <spec-path> \
     > docs/artifacts/<workflow-name>/adversary-dialog.md
 ```
 
+Nennt dein Auftrag einen anderen Dialog-Pfad (etwa bei der Nachprüfung nach neuem Hauptstand
+`docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md`, #1006), gilt dieser Pfad
+statt des Standardpfads — für Gerüst, Dialog und Stempel; den alten Dialog nicht anfassen.
+
 ### Step 2: Run the Test Suite
 
 Execute the project's test suite through the QA gate (#404) — it runs `qa_gate.test_command`

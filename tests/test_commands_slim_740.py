@@ -30,10 +30,10 @@ SKILLS = REPO_ROOT / "skills"
 DOCS = REPO_ROOT / "docs" / "befehle"
 ALIASES = REPO_ROOT / ".claude" / "commands"
 
-TOTAL_BUDGET = 55_700  # #1012: +400 Nutzungslimit; #994: +500 Nachweis-Weg 00-intake; #967: +100 Hintergrundlauf; #902: +200 Wartefrist; #963: +700 Rechner-Abschnitt; #916: +400 Epic-Abnahme; #915: +400 Abnahme; #917: +500 Fragesitzung; #913: +200 Anstoßen; #905: +400 Phasenende 00-intake; #881: +1 700 für dirigent; #888: +200 Ortsregel; #895: +500 Dienst; vorher 50_000
+TOTAL_BUDGET = 56_000  # #1006: +300 Nachprüfung 50-implement; #1012: +400 Nutzungslimit; #994: +500 Nachweis-Weg 00-intake; #967: +100 Hintergrundlauf; #902: +200 Wartefrist; #963: +700 Rechner-Abschnitt; #916: +400 Epic-Abnahme; #915: +400 Abnahme; #917: +500 Fragesitzung; #913: +200 Anstoßen; #905: +400 Phasenende 00-intake; #881: +1 700 für dirigent; #888: +200 Ortsregel; #895: +500 Dienst; vorher 50_000
 MAX_SINGLE = 8_000
 BUDGETS = {
-    "60-validate": 7900, "50-implement": 7700, "30-write-spec": 5000,
+    "60-validate": 7900, "50-implement": 8000, "30-write-spec": 5000,
     "00-intake": 6100, "20-analyse": 3000, "40-tdd-red": 2900, "10-context": 2500,
     "80-workflow": 3800, "70-deploy": 3200, "90-retro": 1700, "01-feature": 1500,
     "81-add-artifact": 1300, "82-test": 1300, "83-user-story": 1300, "99-reset": 1200,

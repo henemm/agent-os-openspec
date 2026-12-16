@@ -23,7 +23,7 @@ BUDGETS = {
     "20-analyse.md": 3000,
     "30-write-spec.md": 5000,
     "40-tdd-red.md": 2900,
-    "50-implement.md": 7700,
+    "50-implement.md": 8000,  # #1006: +300 Nachprüfung nach neuem Hauptstand
     "60-validate.md": 7900,
     "70-deploy.md": 3200,
     "80-workflow.md": 3800,
