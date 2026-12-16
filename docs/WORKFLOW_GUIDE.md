@@ -520,6 +520,25 @@ Das Framework wird über `openspec.yaml` im Projektverzeichnis konfiguriert. Wic
 | `stop_lock.stop_keywords` | [stop, stopp, anhalten] | Stopp-Keywords |
 | `autonomy.mode` | manual | `auto`: Freigaben nach unauffälliger Prüfung ohne User |
 | `bash_gate.whitelist` | [] | Scripts, die den State-Integritäts-Check überspringen |
+| `worktree.required` | true | `false` schaltet die Worktree-Pflicht für den Hauptordner ab (#1048) |
+
+### Worktree-Pflicht abschalten (`worktree.required`)
+
+Standardmäßig darf eine Sitzung im Hauptordner eines Git-Projekts nur lesen und wechselt für Änderungen per `EnterWorktree` in eine eigene Arbeitskopie. Ein Projekt, dessen Ablauf im Hauptordner stattfindet, kann das abschalten:
+
+```yaml
+worktree:
+  required: false
+```
+
+- Wirkt nur aus der wirksamen Projekt-Konfigurationsdatei im Hauptordner (`openspec.yaml`, eine Root-`config.yaml` mit Plugin-Block oder `.claude/…`). `settings.local.json` und die Konfiguration einer Worktree-Kopie wirken nicht. Es gibt keine Umgebungsvariable.
+- Nur ein ausdrückliches `false` zählt (YAML wertet auch `no`/`off` ohne Anführungszeichen so). `"false"` in Anführungszeichen, `0`, ein leerer Block oder kaputtes YAML lassen die Pflicht an, ebenso fehlendes PyYAML und jeder Lesefehler.
+- Gilt nur für das Git-Repository des Projekts selbst; fremde Repositories, Untermodule, eingebettete Repositories und Projektordner unterhalb der Git-Wurzel bleiben gesperrt.
+- Diese Einstellung setzt nur der Projektinhaber. Die Konfigurationsdatei ist gegen Änderungen ohne Override-Token geschützt; über einen gemergten Commit wird sie aber wirksam und steht dann sichtbar in der Git-Historie.
+- Beim Sitzungsstart zeigt das Banner einen Hinweis, auch nach `clear`/`compact` und auch bei abgeschaltetem Framework (dann ausschließlich diesen Hinweis).
+- Eine App-eigene Root-`config.yaml` mit einem Schlüssel `worktree` auf oberster Ebene gilt dadurch als Plugin-Konfiguration und wird schreibgeschützt.
+
+**Risiken ohne Worktree:** Alle Sitzungen im Hauptordner teilen sich Arbeitsdateien und Git-Stand. `scripts/ship.py` schaltet den gemeinsamen Ordner auf den Feature-Zweig, parallele Sitzungen committen dann dorthin. Der Stop-Lock gilt für alle Sitzungen im Hauptordner, das LoC-Gate zählt auch fremde offene Änderungen. Getrennt bleibt nur der aktive Workflow je Sitzung (#1031). Alle übrigen Gates bleiben unverändert; aus einer Worktree-Sitzung in den Hauptordner schreiben bleibt gesperrt.
 
 ---
 
