@@ -701,15 +701,17 @@ def run(jetzt: "float | None" = None) -> int:
                                      abnahme, stand, gesperrt) and alles_ok
         for r in gesperrt:  # #963: auch Abnahme-/Epic-Starts nicht auf gesperrte Rechner
             abnahme["erreichbar"][r] = False
+        import dirigent_po  # #943: PO-Faelle an eine Sitzung, verwaiste Bereiche zu
         try:  # #958: stand.json erst mit der vollstaendigen Warteliste, auch bei Ausnahme
             alles_ok = _abnahme_lauf(abnahme, wartend, jetzt) and alles_ok
             alles_ok = _epic_lauf(abnahme, wartend, jetzt) and alles_ok
             alles_ok = _abschluss_lauf(abnahme, wartend, jetzt) and alles_ok
-        finally:
+        finally:  # #970: po_lauf vor _stand_wartet, damit beide dieselbe Liste sehen
+            po_ok = dirigent_po.po_lauf(wartend["liste"], wartend["ausfall"], jetzt,
+                                        wartend.get("teile") or {})
             _stand_wartet(stand, wartend)
             _stand_schreiben(stand, jetzt)
-        import dirigent_po  # #943: PO-Faelle an eine Sitzung, verwaiste Bereiche zu
-        alles_ok = dirigent_po.po_lauf(wartend["liste"], wartend["ausfall"], jetzt) and alles_ok
+        alles_ok = po_ok and alles_ok
         alles_ok = dirigent_po.verwaiste(jetzt) and alles_ok
         if not wartend["ausfall"]:
             dirigent_stoerung.wartet_schreiben(wartend["liste"])

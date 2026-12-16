@@ -103,11 +103,54 @@ def _faelle(liste: list) -> dict:
     return faelle
 
 
-def po_lauf(liste: list, ausfall: bool, jetzt: float) -> bool:
+def _offen_halten(liste: list, ablage: dict, bekannt: "set | None") -> None:
+    """#970: PO-Fall mit Stoerungs-Eintrag, der im Lauf fehlt (Abnahme-/Epic-Schritt
+    gescheitert), bleibt bestehen, solange seine Abnahme-Ablage noch `po` sagt und das
+    Issue nicht geschlossen ist und (F004) zu einem Auftrag gehoert: `bekannt` = alle Teile
+    der Auftraege des Laufs; None = nicht sicher bestimmbar (Ausfall), dann behalten."""
+    import dirigent_abnahme
+    import dirigent_epic
+    quellen = {"abnahme_po": dirigent_abnahme.ablage, "epic_po": dirigent_epic.ablage}
+    gemeldet = {(w.get("grund"), str(w.get("issue"))) for w in liste}
+    for k in ablage:
+        teile = k.split("|", 2)
+        if len(teile) != 3 or not teile[0].startswith("po:") or teile[1] not in quellen:
+            continue
+        key = f"{teile[0][3:]}#{teile[2]}"
+        if bekannt is not None and key not in bekannt:
+            continue
+        if (teile[1], key) not in gemeldet and not _zu(teile[0][3:], teile[2]) and \
+                (quellen[teile[1]]().get(key) or {}).get("status") == "po":
+            liste.append({"issue": key, "rechner": None, "grund": teile[1]})
+
+
+def _zu(repo: str, n: str) -> bool:
+    """Issue geschlossen (beendet den Fall); scheitert die Abfrage, gilt es als offen."""
+    try:
+        return _dd().issue_status(repo, int(n)).get("status") == "closed"
+    except Exception:
+        return False
+
+
+def _nur_wartende(liste: list, ablage: dict) -> None:
+    """#970: PO-Fall bleibt in `liste` nur mit offener Frage (`frage`) oder Schlussfrage
+    an den PO (`erschoepft`)."""
+    def wartet(w: dict) -> bool:
+        repo, _, n = str(w.get("issue") or "").rpartition("#")
+        e = ablage.get(f"po:{repo}|{w.get('grund')}|{n}")
+        return isinstance(e, dict) and bool(e.get("frage") or e.get("erschoepft"))
+    liste[:] = [w for w in liste if w.get("grund") not in PO_ARTEN or wartet(w)]
+
+
+def po_lauf(liste: list, ausfall: bool, jetzt: float, teile: "dict | None" = None) -> bool:
     """PO-Faelle melden, erledigte austragen und ihre Sitzungen schliessen. Nach einem
-    Soll/Ist-Ausfall wird nichts ausgetragen oder geschlossen. False bei Fehlschritt."""
+    Soll/Ist-Ausfall wird nichts ausgetragen oder geschlossen. False bei Fehlschritt.
+    #970: danach traegt `liste` nur noch PO-Faelle, die wirklich auf den PO warten."""
     import dirigent_stoerung as ds
     try:
+        bekannt = None if ausfall or teile is None else \
+            {t for liste_t in teile.values() for t in liste_t}
+        _offen_halten(liste, ds._ablage(), bekannt)
         faelle = _faelle(liste)
         offen = {k.split("|", 1)[0][3:] for k in ds._ablage() if k.startswith("po:")}
         alles_ok = True
@@ -119,6 +162,7 @@ def po_lauf(liste: list, ausfall: bool, jetzt: float) -> bool:
                 alles_ok = ds.aufraeumen(auftrag, aktionen, jetzt, repos) and alles_ok
             alles_ok = ds.behandeln(auftrag, aktionen, jetzt, repos,
                                     bereinigen=not ausfall) and alles_ok
+        _nur_wartende(liste, ds._ablage())
         return alles_ok
     except Exception as exc:
         _fehler("po", "po_fall", exc, jetzt)

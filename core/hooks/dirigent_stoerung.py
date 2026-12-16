@@ -20,6 +20,15 @@ KLARE_ARTEN = ("starten", "schliessen", "melden_wartet", "melden_steht", "melden
                "senden", "anstossen")
 FRAGE_RECHNER = "iMac"
 FRAGE_IDLE_S = 30 * 60  # #917: Fragesitzung so lange idle/done -> schliessen
+ANLAEUFE = 3  # #970: Fragesitzungen je Stoerung
+FRAGE_ZEILEN = 15  # #970: offene Frage = Du-Zeile in den letzten Zeilen der Ausgabe
+# wie footer_gate.DU_LINE_RE, dazu ein Aufzaehlungspunkt der Terminalanzeige davor
+FRAGE_RE = re.compile(r"^\s*(?:[^\w\s]\s+)?(?:\u2757|\u203c)\ufe0f?\s*Du\s*:")
+PO_ARTEN = ("abnahme_po", "epic_po")
+PO_FRAGE = ("Frage an dich: Der Dirigent hat diesen Fall dreimal von einer Klaerungssitzung "
+            "pruefen lassen, jedes Mal ohne Ergebnis. Ist der Fall erledigt? Dann schliess "
+            "bitte dieses Issue. Soll der Dirigent es noch einmal versuchen? Dann schreib hier "
+            "einen Kommentar, der mit \u201enochmal\u201c beginnt.")
 KOMMENTAR_MAX = 1500
 _ISSUE_RE = re.compile(r"^([A-Za-z0-9_.-]+)#(\d+)$")
 PROTOKOLL_ZEILEN = 5
@@ -90,8 +99,9 @@ def _letzte_zeilen(auftrag: dict) -> list:
     return zeilen[-PROTOKOLL_ZEILEN:]
 
 
-def auftrag_text(auftrag: dict, aktion: dict, repos: dict) -> str:
-    """Einzeiliger Auftrag der Fragesitzung: Issue, Beleg, erwartete Entscheidung."""
+def auftrag_text(auftrag: dict, aktion: dict, repos: dict, anlauf: int = 1) -> str:
+    """Einzeiliger Auftrag der Fragesitzung: Issue, Beleg, erwartete Entscheidung;
+    #970: Rueckweg in die Arbeit (PO-Faelle) und Anlauf-Nummer (Folgeauftraege)."""
     beleg = json.dumps(aktion, ensure_ascii=False, sort_keys=True)
     protokoll = " ; ".join(_letzte_zeilen(auftrag)) or "keine"
     entscheidung = ENTSCHEIDUNG.get(aktion.get("art"),
@@ -100,6 +110,15 @@ def auftrag_text(auftrag: dict, aktion: dict, repos: dict) -> str:
             f"(Auftrag {auftrag.get('schluessel')}). Unklarer Fall, Beleg: Aktion {beleg}. "
             f"Letzte Protokollzeilen: {protokoll}. Erwartete Entscheidung: {entscheidung} "
             f"Pruefe den Fall und entscheide oder frage den PO.")
+    if aktion.get("art") in PO_ARTEN:
+        text += (" Technische Reste gibst du selbst zurueck in die Arbeit mit: dirigent.py "
+                 f"abnahme neu {_issue_text(auftrag, aktion, repos)} (gilt auch fuer Epics).")
+    if anlauf > 1:
+        text += (f" Anlauf {anlauf} von {ANLAEUFE}: der vorige Anlauf endete ohne Ergebnis "
+                 "(weder geloest noch der PO gefragt).")
+    if anlauf >= ANLAEUFE:
+        text += (" Letzter Anlauf: loese den Fall jetzt technisch selbst oder frage jetzt den "
+                 "PO per AskUserQuestion.")
     return " ".join(text.split())
 
 
@@ -113,7 +132,7 @@ def _rechner(aktionen: list):
 
 
 def _fragen(auftrag: dict, aktion: dict, aktionen: list, repos: dict,
-            jetzt: float) -> "dict | None":
+            jetzt: float, anlauf: int = 1) -> "dict | None":
     """Eine Fragesitzung starten und protokollieren; bei Erfolg der Ablage-Eintrag
     (#917: mit `pane`, `workspace`, `rechner`, `issue`, sofern die Pane bekannt ist),
     sonst None. Wirft nie."""
@@ -126,7 +145,7 @@ def _fragen(auftrag: dict, aktion: dict, aktionen: list, repos: dict,
         label = f"Frage #{n}" if n is not None else "Frage Dirigent"
         machine = _rechner(aktionen)
         ok, grund = herdr_bridge.start_session_remote(
-            auftrag_text(auftrag, aktion, repos), dd.repo_ordner(auftrag.get("repo")), label,
+            auftrag_text(auftrag, aktion, repos, anlauf), dd.repo_ordner(auftrag.get("repo")), label,
             machine, model="sonnet", info=info, track=False)
         if ok and info.get("pane"):
             info = {"pane": info["pane"], "workspace": info.get("workspace"),
@@ -137,7 +156,7 @@ def _fragen(auftrag: dict, aktion: dict, aktionen: list, repos: dict,
     except Exception as exc:
         ok, grund = False, f"Fehler {type(exc).__name__}: {str(exc)[:150]}"
     dd._log(auftrag, eintrag, "ok" if ok else f"fehler: {grund}", jetzt)
-    return dict(info, seit=jetzt) if ok else None
+    return dict(info, seit=jetzt, anlauf=anlauf) if ok else None
 
 
 def _ablage() -> dict:
@@ -170,9 +189,11 @@ def behandeln(auftrag: dict, aktionen: list, jetzt: float, repos: "dict | None" 
                   or (isinstance(v, dict) and v.get("pane"))}  # #917: noch offen
         alles_ok = True
         for schluessel, aktion in unklar.items():
-            if schluessel in ablage:
+            anlauf, ok = _anlauf(auftrag, ablage.get(schluessel), aktion, repos, jetzt)
+            alles_ok = alles_ok and ok
+            if anlauf is None:
                 continue
-            neu = _fragen(auftrag, aktion, aktionen, repos, jetzt)
+            neu = _fragen(auftrag, aktion, aktionen, repos, jetzt, anlauf)
             if neu is not None:
                 ablage[schluessel] = neu
             else:
@@ -180,6 +201,71 @@ def behandeln(auftrag: dict, aktionen: list, jetzt: float, repos: "dict | None" 
         return _ablage_schreiben(auftrag, ablage, jetzt) and alles_ok
     except Exception:
         return False
+
+
+# --- #970: Folgeanlaeufe und Schlussfrage an den PO -------------------------
+
+def kommentare(repo: str, n: int) -> list:
+    """Issue-Kommentare `[{"text", "zeit"}]` (austauschbare I/O-Stelle)."""
+    import dirigent_abnahme
+    return dirigent_abnahme.kommentare(repo, n)
+
+
+def _issue(auftrag: dict, aktion: dict, repos: dict):
+    if aktion.get("issue") is None:
+        return None
+    return _ISSUE_RE.match(_issue_text(auftrag, aktion, repos))
+
+
+def _nochmal(auftrag: dict, eintrag: dict, aktion: dict, repos: dict) -> bool:
+    """Ein nach der Schlussfrage geschriebener Kommentar beginnt mit \u201enochmal\u201c."""
+    m = _issue(auftrag, aktion, repos)
+    if not m:
+        return False
+    try:
+        liste = kommentare(m.group(1), int(m.group(2)))
+    except Exception:
+        return False
+    seit = float(eintrag["erschoepft"])
+    return any(float(k.get("zeit") or 0) > seit
+               and str(k.get("text") or "").strip().lower().startswith("nochmal")
+               for k in liste if isinstance(k, dict))
+
+
+def _schlussfrage(auftrag: dict, eintrag: dict, aktion: dict, repos: dict,
+                  jetzt: float) -> bool:
+    """Einmalig die Frage an den PO ins Issue; erst danach `erschoepft`. False bei Fehler."""
+    dd = _dd()
+    log = {"art": "fragesitzung_po", "stoerung": stoerung_schluessel(auftrag, aktion)}
+    m = _issue(auftrag, aktion, repos)
+    if not m:
+        if not eintrag.get("ohne_issue"):
+            eintrag["ohne_issue"] = jetzt
+            dd._log(auftrag, log, "kein Issue: keine Frage an den PO moeglich", jetzt)
+        return True
+    try:
+        ok, why = dd.issue_kommentar(m.group(1), int(m.group(2)), PO_FRAGE)
+    except Exception as exc:
+        ok, why = False, f"Fehler {type(exc).__name__}: {str(exc)[:150]}"
+    if ok:
+        eintrag["erschoepft"] = jetzt
+    dd._log(auftrag, log, "ok" if ok else f"fehler: {why}", jetzt)
+    return bool(ok)
+
+
+def _anlauf(auftrag, eintrag, aktion, repos, jetzt) -> "tuple[int | None, bool]":
+    """(Anlauf der zu startenden Sitzung oder None, ok). Neu: 1; ohne Ergebnis
+    (`geschlossen`): naechster Anlauf, nach `ANLAEUFE` die Schlussfrage an den PO."""
+    if eintrag is None:
+        return 1, True
+    if not isinstance(eintrag, dict) or eintrag.get("pane") or "geschlossen" not in eintrag:
+        return None, True
+    if eintrag.get("erschoepft"):
+        return (1 if _nochmal(auftrag, eintrag, aktion, repos) else None), True
+    n = int(eintrag.get("anlauf") or 1)  # Altbestand ohne Zaehler = erster Anlauf
+    if n < ANLAEUFE:
+        return n + 1, True
+    return None, _schlussfrage(auftrag, eintrag, aktion, repos, jetzt)
 
 
 # --- #917: erledigte Fragesitzungen schliessen ------------------------------
@@ -229,6 +315,14 @@ def _schliessen(auftrag, schluessel, eintrag, grund, text, jetzt) -> bool:
     return bool(ok)
 
 
+def _offene_frage(status: str, text: str) -> bool:
+    """#970: `blocked`, oder `idle`/`done` mit Du-Zeile (`FRAGE_RE`) in den letzten Zeilen."""
+    if status == "blocked":
+        return True
+    zeilen = str(text or "").splitlines()[-FRAGE_ZEILEN:]
+    return status in ("idle", "done") and any(FRAGE_RE.match(z) for z in zeilen)
+
+
 def _pruefen(auftrag, schluessel, eintrag, besteht, jetzt) -> "tuple[bool, bool]":
     """Eine Fragesitzung pruefen: (Schliessen ok, Pane erledigt)."""
     import herdr_bridge
@@ -240,6 +334,11 @@ def _pruefen(auftrag, schluessel, eintrag, besteht, jetzt) -> "tuple[bool, bool]
         _dd()._log(auftrag, {"art": "fragesitzung_schliessen", "stoerung": schluessel,
                              "grund": "Pane weg"}, "ok", jetzt)
         return True, True
+    frage = _offene_frage(status, text)
+    if frage:
+        eintrag["frage"] = True
+    else:
+        eintrag.pop("frage", None)
     if status in ("working", "blocked"):
         eintrag.pop("idle_seit", None)
         return True, False
@@ -248,7 +347,7 @@ def _pruefen(auftrag, schluessel, eintrag, besteht, jetzt) -> "tuple[bool, bool]
     eintrag.setdefault("idle_seit", jetzt)
     if not besteht:
         grund = "Stoerung behoben"
-    elif jetzt - float(eintrag["idle_seit"]) >= FRAGE_IDLE_S:
+    elif not frage and jetzt - float(eintrag["idle_seit"]) >= FRAGE_IDLE_S:
         grund = "30 min idle"
     else:
         return True, False
@@ -273,7 +372,7 @@ def aufraeumen(auftrag: dict, aktionen: list, jetzt: float,
             alles_ok = alles_ok and ok
             if erledigt:
                 if schluessel in unklar:
-                    for feld in ("pane", "workspace", "idle_seit"):
+                    for feld in ("pane", "workspace", "idle_seit", "frage"):
                         eintrag.pop(feld, None)
                     eintrag["geschlossen"] = jetzt
                 else:

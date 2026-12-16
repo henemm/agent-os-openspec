@@ -433,6 +433,10 @@ def test_ac7_zweites_nicht_erreicht_po_und_abnahme_neu(tmp_path, monkeypatch):
     assert len(w.oeffnen) == 2
     po = [g for g in w.gesendet if "PO" in g[2]]
     assert len(po) == 1 and "abnahme neu" in po[0][2]
+    for i, s in enumerate(w.starts, 1):  # #970: der PO-Fall wartet erst mit offener Frage
+        if str(s["label"]).startswith("Frage") and f"p{i}" in w.panes:
+            w.panes[f"p{i}"] = "blocked"
+    assert w.lauf(t + 35 * MIN) == 0
     assert any(x.get("issue") == KEY for x in w.wartet())
     vorher = len(w.umsetzungen(888))
     assert w.lauf(t + 40 * MIN) == 0
