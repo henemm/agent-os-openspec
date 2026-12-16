@@ -5,7 +5,7 @@ disable-model-invocation: true
 
 # Dirigent
 
-`/dirigent <Repo> #<Epic>` (#881, #896): registriert den Auftrag im Dirigent-Dienst und zeigt den Stand. Die Sitzung startet keine Schleife; die Runden fährt der Dienst.
+`/dirigent <Repo> #<Epic>` (#881, #896): registriert den Auftrag im Dirigent-Dienst und zeigt den Stand. Die Runden fährt der Dienst.
 
 ## Setup
 
@@ -22,7 +22,7 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 
 1. `python3 ${_H}/dirigent.py auftrag add <Repo> #<Epic>` (Kette: `#<N> [<Repo>]#<M> …`).
 2. Stand zeigen: `dirigent.py auftrag list` und die letzten Zeilen von `dirigent.log` (in `$OPENSPEC_DIRIGENT_DIR`, Standard `~/.openspec/dirigent/`).
-3. Seitenleiste einmal: `unteraufgaben-seitenleiste.sh --epic <Epic>` (henemm-infra). Dann fertig.
+3. Seitenleiste einmal: `unteraufgaben-seitenleiste.sh --epic <Epic>` (henemm-infra).
 
 Beenden: `dirigent.py auftrag remove <Schlüssel>`.
 
@@ -30,7 +30,7 @@ Beenden: `dirigent.py auftrag remove <Schlüssel>`.
 
 `dirigent.py run` führt je Auftrag eine Runde von `dirigent.py plan` aus (Start per Fernstart, Schließen, Meldungen ins Protokoll `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei gescheiterter Aktion. Server-Cron alle 2 Minuten: `henemm-infra/scripts/dirigent-takt.sh` (Checkout `origin/main`, ein `run`, Heartbeat nur bei Erfolg).
 
-Störungen (#897): `fehler`, `melden_haenger`, unbekannte Aktionen → je Störung genau eine Fragesitzung (Sonnet) mit Issue, Beleg und erwarteter Entscheidung; Ablage `stoerungen.json`. Wartende Sitzungen in `wartet.json` (`OPENSPEC_DIRIGENT_WARTET` an die Seitenleiste). Fragesitzungen schließt der Dienst (#917), sobald die Störung behoben ist oder sie 30 Min idle/done stehen; letzte Ausgabe als Kommentar ins Issue. Sie belegen keinen Platz.
+Störungen (#897): `fehler`, `melden_haenger`, unbekannte Aktionen → je Störung genau eine Fragesitzung (Sonnet) mit Issue, Beleg und erwarteter Entscheidung; Ablage `stoerungen.json`. Wartende Sitzungen in `wartet.json` (`OPENSPEC_DIRIGENT_WARTET` an die Seitenleiste). Fragesitzungen schließt der Dienst (#917), sobald die Störung behoben ist oder sie 30 Min idle/done stehen; letzte Ausgabe als Kommentar ins Issue. Sie belegen keinen Platz. Je Sitzung meldet nur ein Auftrag, zu dessen Aufgaben sie gehört (#968).
 
 Abnahme (#915): Geschlossenes Issue → Vorprüfung (PR, Release, DoD), dann Sitzung `Abnahme #n` (Opus); `Abnahme: erreicht`/`nicht erreicht` entscheidet, beim zweiten Mal Status `po` (`dirigent.py abnahme neu <repo>#<n>`). Ablage `abnahmen.json`.
 
@@ -52,11 +52,11 @@ Plätze, SSH-Name, `mobil` und optional `ordner` (Repo → Pfad) je Rechner aus 
 
 ## Altweg (Sitzung ohne Dienst)
 
-Bleibt als Migrationspfad: `hook_utils.dirigent_uebernehmen(None, '<Repo>', <Epic>, {'iMac': 5, 'Server': 2, 'MacBook Pro': 4, 'MacBook Air': 0})` (`False`: anderer Dirigent aktiv), dann `dirigent.py plan` und die Aktionen selbst ausführen (`starten` per `herdr_bridge.start_session(..., handoff=False)`, `schliessen` per `workflow.py handoff --close-prev <pane> --fertig`), `dirigent.py ausfall` für Rechner-Ausfall. Altweg: `dirigent.py warten` im Hintergrund weckt bei Änderung.
+Migrationspfad: `hook_utils.dirigent_uebernehmen(None, '<Repo>', <Epic>, {'iMac': 5, 'Server': 2, 'MacBook Pro': 4, 'MacBook Air': 0})` (`False`: anderer Dirigent aktiv), dann `dirigent.py plan` und die Aktionen selbst ausführen (`starten` per `herdr_bridge.start_session(..., handoff=False)`, `schliessen` per `workflow.py handoff --close-prev <pane> --fertig`), `dirigent.py ausfall` für Rechner-Ausfall. Altweg: `dirigent.py warten` im Hintergrund weckt bei Änderung.
 
 ## Grenzen
 
-`dirigent.py plan` handelt nie selbst; ausgeführt wird von `dirigent.py run` (oder im Altweg von der Sitzung). Ein Dirigent je Epic. Telegram nur bei Rechner-Ausfall, entprellt.
+`dirigent.py plan` handelt nie selbst. Ein Dirigent je Epic. Telegram nur bei Rechner-Ausfall, entprellt.
 
 ## Versions-Marker (Pflicht)
 
