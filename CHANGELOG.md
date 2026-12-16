@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.50.0] - 2026-12-16
+
+### Added — Volläufe auf demselben Rechner laufen nacheinander (#1033)
+- Neu `core/hooks/volllauf_sperre.py`: rechnerweite Sperre (`fcntl.lockf` auf `~/.openspec/volllauf/sperre.lock`, Test-Override `OPENSPEC_VOLLLAUF_DIR`). Ein zweiter angemeldeter Volllauf wartet, meldet sofort und alle 5 Minuten Projekt, Prozessnummer und Laufzeit des Halters, versucht es alle 2 Sekunden neu und startet von selbst. Die Sperre endet mit dem Halter, auch bei SIGKILL; `python3 core/hooks/volllauf_sperre.py status` nennt Halter und Wartende.
+- Hält derselbe Halter länger als 90 Minuten (`OPENSPEC_VOLLLAUF_MAX`), läuft der Wartende mit deutlicher Meldung ohne Sperre los. Kindprozesse eines haltenden Laufs (`OPENSPEC_VOLLLAUF_PID`) warten nie. Ohne Linux oder bei nicht beschreibbarem Ablageordner läuft der Lauf ohne Sperre, mit Hinweis.
+- `pytest_anmelden(config, projekt)` für `pytest_configure`: belegt nur bei Läufen über Testordner, nicht bei einzelnen Dateien, `-k`, `--collect-only`, `--help`/`--version` oder xdist-Workern. Dieses Repo ist in `tests/conftest.py` angemeldet.
+- `qa_gate.serial_run` (Standard `false`): `qa_gate.py --run` belegt die Sperre vor dem Testlauf; der Wartegrund steht als `waiting_on` im Workflow, die Zeitgrenze `run_timeout` beginnt erst mit dem Testlauf.
+- Tests: `tests/test_volllauf_sperre_1033.py`.
+
 ## [4.49.6] - 2026-12-16
 
 ### Fixed — Dirigent: Reste zum Fehlstart (#988)
