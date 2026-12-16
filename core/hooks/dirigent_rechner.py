@@ -156,6 +156,19 @@ def ordner_zuordnung(cfg: dict) -> dict:
     return out
 
 
+def arbeitsordner_zuordnung(cfg: "dict | None" = None) -> dict:
+    """#1046 AC-7: `arbeitsordner` aus der Plugin-Datei `<dirigent-ordner>/rechner.json`;
+    ist sie lesbar, gilt nur sie. Sonst aus `cfg` bzw. `laden()` (bisheriger Pfad)."""
+    try:
+        import dirigent_dienst
+        daten = json.loads((dirigent_dienst.ordner() / "rechner.json").read_text(encoding="utf-8"))
+    except Exception:
+        daten = None
+    if isinstance(daten, dict):
+        return ordner_zuordnung(daten)
+    return ordner_zuordnung(laden() if cfg is None else cfg)
+
+
 def ordnerplaetze(repo: str, plaetze: dict, cfg: dict) -> dict:
     """Rechner mit `ordner`-Eintrag, in dem das Repo fehlt: Plaetze 0."""
     out = dict(plaetze)

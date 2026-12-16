@@ -305,10 +305,11 @@ def _binary() -> "str | None":
 
 
 def _arbeitsordner() -> dict:
-    """#1046: {Rechner: {Ordnername: Issue-Repo}} laut rechner.json; bei Fehlern leer."""
+    """#1046: {Rechner: {Ordnername: Issue-Repo}} aus der Plugin-Datei, sonst rechner.json;
+    bei Fehlern leer."""
     try:
         import dirigent_rechner
-        return dirigent_rechner.ordner_zuordnung(dirigent_rechner.laden())
+        return dirigent_rechner.arbeitsordner_zuordnung()
     except Exception:
         return {}
 

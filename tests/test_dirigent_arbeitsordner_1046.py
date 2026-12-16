@@ -19,6 +19,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "core" / "hooks"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -48,6 +50,14 @@ def _agent(cwd, tokens=None, title=None, pane="p1", status="working"):
     return a
 
 
+@pytest.fixture(autouse=True)
+def _plugin_ordner(tmp_path, monkeypatch):
+    """#1046 AC-7: nie die echte Plugin-Datei des Rechners lesen."""
+    ordner = tmp_path / "plugin-dirigent"
+    monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(ordner))
+    return ordner
+
+
 def _welt(monkeypatch, je_rechner, cfg):
     """herdr-Attrappe: `je_rechner` = Rechnername -> Agentenliste; rechner.json = `cfg`."""
     import dirigent_rechner
@@ -63,7 +73,8 @@ def _welt(monkeypatch, je_rechner, cfg):
 
     monkeypatch.setattr(lu, "_herdr_agents", agents)
     monkeypatch.setattr(lu, "_github_info", lambda numbers, cwd: ({}, set()))
-    monkeypatch.setattr(dirigent_rechner, "laden", lambda pfad=None: cfg)
+    if cfg is not None:
+        monkeypatch.setattr(dirigent_rechner, "laden", lambda pfad=None: cfg)
     monkeypatch.setattr(dirigent_rechner, "bekannte_holen", lambda: set(je_rechner) | {"Server"})
     monkeypatch.delenv("HERDR_PANE_ID", raising=False)
 
@@ -259,3 +270,67 @@ def test_ac6_doppelter_ordner_ordnet_keinem_repo_zu(monkeypatch):
           _cfg(Server={ISSUE_REPO: [ORDNER], ANDERES_REPO: [ORDNER]}))
     assert _sammeln(ISSUE_REPO)[0] == []
     assert _sammeln(ANDERES_REPO)[0] == []
+
+
+# --- AC-7: arbeitsordner aus der Plugin-Datei ----------------------------------------
+
+def _plugin_datei(ordner, inhalt):
+    ordner.mkdir(parents=True, exist_ok=True)
+    pfad = ordner / "rechner.json"
+    pfad.write_text(inhalt if isinstance(inhalt, str) else json.dumps(inhalt), encoding="utf-8")
+    return pfad
+
+
+def test_ac7_plugin_datei_wirkt_ohne_henemm_infra(tmp_path, monkeypatch, _plugin_ordner):
+    import dirigent_rechner
+    leer = tmp_path / "home"
+    leer.mkdir()
+    monkeypatch.setenv("HOME", str(leer))
+    _plugin_datei(_plugin_ordner, {"Server": {"arbeitsordner": {ISSUE_REPO: [ORDNER]}}})
+    _welt(monkeypatch, {"Server": [_agent(_wt(), tokens={"issue": "88"})]}, None)
+    assert dirigent_rechner.arbeitsordner_zuordnung() == {"Server": {ORDNER: ISSUE_REPO}}
+    sitzungen, _ = _sammeln()
+    assert [s["repo"] for s in sitzungen] == [ISSUE_REPO]
+    # Plaetze unveraendert (Standard, da ohne henemm-infra)
+    assert dirigent_rechner.plaetze(dirigent_rechner.laden()) == \
+        dirigent_rechner.plaetze(dirigent_rechner.STANDARD)
+
+
+def test_ac7_plugin_datei_gilt_allein_plaetze_aus_laden(tmp_path, monkeypatch, _plugin_ordner):
+    import dirigent_dienst as dd
+    import dirigent_rechner
+    _plugin_datei(_plugin_ordner, {"Server": {"plaetze": 9}})  # ohne arbeitsordner
+    _welt(monkeypatch, {"Server": [_agent(_wt(), tokens={"issue": "88"})]},
+          _cfg(Server={ISSUE_REPO: [ORDNER]}))
+    monkeypatch.setattr(dd, "repo_ordner", lambda repo: str(tmp_path))
+    assert dirigent_rechner.arbeitsordner_zuordnung() == {}
+    assert _sammeln()[0] == []
+    ist = dd.ist_sammeln({"repo": ISSUE_REPO}, [_teil(88)], JETZT)
+    assert not ist["arbeitsordner"]
+    assert ist["plaetze"]["Server"] == 2
+
+
+def test_ac7_plugin_datei_setzt_arbeitsordner_im_dienst(tmp_path, monkeypatch, _plugin_ordner):
+    import dirigent_dienst as dd
+    _plugin_datei(_plugin_ordner, {"iMac": {"arbeitsordner": {ISSUE_REPO: [ORDNER]}}})
+    _welt(monkeypatch, {"Server": [], "iMac": []}, _cfg())
+    monkeypatch.setattr(dd, "repo_ordner", lambda repo: str(tmp_path))
+    ist = dd.ist_sammeln({"repo": ISSUE_REPO}, [_teil(5)], JETZT)
+    assert ist["arbeitsordner"] is True
+    assert ist["plaetze"]["iMac"] == 5
+
+
+def test_ac7_ohne_plugin_datei_rueckfall(monkeypatch):
+    import dirigent_rechner
+    _welt(monkeypatch, {"Server": []}, _cfg(Server={ISSUE_REPO: [ORDNER]}))
+    assert dirigent_rechner.arbeitsordner_zuordnung() == {"Server": {ORDNER: ISSUE_REPO}}
+
+
+@pytest.mark.parametrize("inhalt", ["{kaputt", "[1, 2]", ""])
+def test_ac7_kaputte_plugin_datei_rueckfall(monkeypatch, _plugin_ordner, inhalt):
+    import dirigent_rechner
+    _plugin_datei(_plugin_ordner, inhalt)
+    _welt(monkeypatch, {"Server": [_agent(_wt(), tokens={"issue": "88"})]},
+          _cfg(Server={ISSUE_REPO: [ORDNER]}))
+    assert dirigent_rechner.arbeitsordner_zuordnung() == {"Server": {ORDNER: ISSUE_REPO}}
+    assert [s["repo"] for s in _sammeln()[0]] == [ISSUE_REPO]
