@@ -1,0 +1,231 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-969
+plugins: xdist-3.9.0
+collected 12 items
+
+tests/test_dirigent_plaetze_969.py FFFFFFFFFFF.                          [100%]
+
+=================================== FAILURES ===================================
+________________ test_ac1_wartende_sitzungen_lassen_platz_frei _________________
+
+    def test_ac1_wartende_sitzungen_lassen_platz_frei():
+        d = _d()
+        sitzungen = [_sitz(10, "blocked"),  # wartet auf den PO
+                     _sitz(11, "idle", wartet="anderes-repo#5")]  # wartet auf anderes Projekt
+        aktionen = d.plan([_offen(10), _offen(11), _offen(12)], _ist(sitzungen),
+                          dict(PLAETZE2), T)
+>       assert _starts(aktionen) == {12: "Server"}
+E       AssertionError: assert {} == {12: 'Server'}
+E         
+E         Right contains 1 more item:
+E         {12: 'Server'}
+E         Use -v to get more diff
+
+tests/test_dirigent_plaetze_969.py:78: AssertionError
+______________ test_ac2_plan_fremde_arbeitende_ohne_issue_belegen ______________
+
+    def test_ac2_plan_fremde_arbeitende_ohne_issue_belegen():
+        d = _d()
+        ist = _ist(arbeitend=[_arb("pf1"), _arb("pf2")])
+>       assert _starts(d.plan([_offen(1)], ist, dict(PLAETZE2), T)) == {}
+E       AssertionError: assert {1: 'Server'} == {}
+E         
+E         Left contains 1 more item:
+E         {1: 'Server'}
+E         Use -v to get more diff
+
+tests/test_dirigent_plaetze_969.py:86: AssertionError
+______ test_ac2_collect_sessions_fuellt_alle_mit_einer_abfrage_je_rechner ______
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-54/test_ac2_collect_sessions_fuel0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x108f99130>
+
+    def test_ac2_collect_sessions_fuellt_alle_mit_einer_abfrage_je_rechner(tmp_path, monkeypatch):
+        import lage_uebersicht as lu
+        log = _herdr(tmp_path, monkeypatch)
+        skript = Path(str(tmp_path / "herdr"))
+        skript.write_text(skript.read_text().replace("def out(obj):", AGENTEN_ZUSATZ
+                                                     + "def out(obj):", 1))
+        monkeypatch.setenv("FAKE_AGENTS", json.dumps({
+            "Server": [_agent("pf1", "fremd-projekt"), _agent("pr1", "r", issue="7")],
+            "iMac": [_agent("pf2", "fremd-projekt", status="idle")]}))
+        monkeypatch.setattr(lu, "_machines", lambda: ["iMac"])
+        alle: list = []
+>       sessions, weg = lu.collect_sessions("r", alle=alle)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: collect_sessions() got an unexpected keyword argument 'alle'
+
+tests/test_dirigent_plaetze_969.py:100: TypeError
+___________ test_ac2_dienst_startet_nicht_neben_fremden_arbeitenden ____________
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-54/test_ac2_dienst_startet_nicht_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1095af020>
+
+    def test_ac2_dienst_startet_nicht_neben_fremden_arbeitenden(tmp_path, monkeypatch):
+        dd, ordner, log = _dienst_umgebung(tmp_path, monkeypatch, maschinen=MASCHINEN_NUR_IMAC,
+                                           weg=MBP)
+        _agenten(tmp_path, monkeypatch, {"Server": [_agent("pf1", "fremd-projekt"),
+                                                    _agent("pf2", "fremd-projekt")]})
+        dd.run(jetzt=JETZT)
+>       assert _start_rechner(log) == ["iMac"]
+E       AssertionError: assert ['iMac', 'Server'] == ['iMac']
+E         
+E         Left contains one more item: 'Server'
+E         Use -v to get more diff
+
+tests/test_dirigent_plaetze_969.py:114: AssertionError
+__________ test_ac3_wartende_oder_stehende_sitzung_kein_zweiter_start __________
+
+    def test_ac3_wartende_oder_stehende_sitzung_kein_zweiter_start():
+        d = _d()
+        sitzungen = [_sitz(10, "blocked"),
+                     _sitz(11, "idle", next="/50-implement", steht_seit=T - 60)]
+        besetzt = [{"issue": 12, "rechner": "Server", "pane": "pb"}]
+        aktionen = d.plan([_offen(10), _offen(11), _offen(12), _offen(13)],
+                          _ist(sitzungen, besetzt=besetzt), dict(PLAETZE2), T)
+>       assert _starts(aktionen) == {13: "Server"}
+E       AssertionError: assert {} == {13: 'Server'}
+E         
+E         Right contains 1 more item:
+E         {13: 'Server'}
+E         Use -v to get more diff
+
+tests/test_dirigent_plaetze_969.py:126: AssertionError
+____________ test_ac4_frischer_start_unsichtbar_belegt_einen_platz _____________
+
+    def test_ac4_frischer_start_unsichtbar_belegt_einen_platz():
+        d = _d()
+        ist = _ist(arbeitend=[_arb("pf1")], gestartet=_frisch(5))
+>       assert _starts(d.plan([_offen(5), _offen(6)], ist, dict(PLAETZE2), T)) == {}
+E       AssertionError: assert {6: 'Server'} == {}
+E         
+E         Left contains 1 more item:
+E         {6: 'Server'}
+E         Use -v to get more diff
+
+tests/test_dirigent_plaetze_969.py:138: AssertionError
+__________ test_ac4_frischer_start_noch_nicht_angelaufen_belegt_platz __________
+
+    def test_ac4_frischer_start_noch_nicht_angelaufen_belegt_platz():
+        d = _d()
+        ist = _ist([_sitz(5, "idle")], arbeitend=[_arb("pf1")], gestartet=_frisch(5))
+>       assert _starts(d.plan([_offen(5), _offen(6)], ist, dict(PLAETZE2), T)) == {}
+E       AssertionError: assert {6: 'Server'} == {}
+E         
+E         Left contains 1 more item:
+E         {6: 'Server'}
+E         Use -v to get more diff
+
+tests/test_dirigent_plaetze_969.py:146: AssertionError
+___________ test_ac4_arbeitender_frischer_start_zaehlt_nicht_doppelt ___________
+
+    def test_ac4_arbeitender_frischer_start_zaehlt_nicht_doppelt():
+        d = _d()
+        arbeitend = [_arb("p5", repo="r", issue=5), _arb("pf1"), _arb("pf2")]
+    
+        def ist():
+            return _ist([_sitz(5, "working")], arbeitend=arbeitend, gestartet=_frisch(5))
+        drei = {"iMac": 0, "Server": 3, MBP: 0}
+>       assert _starts(d.plan([_offen(5), _offen(6)], ist(), drei, T)) == {}
+E       AssertionError: assert {6: 'Server'} == {}
+E         
+E         Left contains 1 more item:
+E         {6: 'Server'}
+E         Use -v to get more diff
+
+tests/test_dirigent_plaetze_969.py:156: AssertionError
+___________ test_ac5_dirigenten_sitzungen_belegen_platz_ohne_aktion ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109327110>
+
+    def test_ac5_dirigenten_sitzungen_belegen_platz_ohne_aktion(monkeypatch):
+        import dirigent_abnahme
+        import dirigent_abschluss
+        import dirigent_dienst as dd
+        import dirigent_epic
+        import dirigent_stoerung
+        d = _d()
+        for mod in (dirigent_stoerung, dirigent_epic, dirigent_abschluss):
+            monkeypatch.setattr(mod, "offene_panes", lambda: set())
+        monkeypatch.setattr(dirigent_abnahme, "offene_panes", lambda: {"Server|p10"})
+        alt = _sitz(10, "working", seit=T - 10 * 3600)  # Abnahme-Sitzung, lange unveraendert
+        ist = dd._ohne_fragesitzungen(_ist([alt], arbeitend=[_arb("p10", repo="r", issue=10)]))
+        eins = {"iMac": 0, "Server": 1, MBP: 0}
+        aktionen = d.plan([dict(_offen(10), status="closed"), _offen(11)], ist, eins, T)
+>       assert _starts(aktionen) == {}
+E       AssertionError: assert {11: 'Server'} == {}
+E         
+E         Left contains 1 more item:
+E         {11: 'Server'}
+E         Use -v to get more diff
+
+tests/test_dirigent_plaetze_969.py:177: AssertionError
+_____________ test_ac6_zwei_auftraege_zaehlen_jede_sitzung_einmal ______________
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-54/test_ac6_zwei_auftraege_zaehle0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10956ecf0>
+
+    def test_ac6_zwei_auftraege_zaehlen_jede_sitzung_einmal(tmp_path, monkeypatch):
+        dd, ordner, log = _dienst_umgebung(tmp_path, monkeypatch, maschinen=MASCHINEN_NUR_IMAC,
+                                           weg=MBP)
+        for a in dd.auftrag_list():
+            dd.auftrag_remove(a["schluessel"])
+        monkeypatch.setattr(dd, "issue_status", _status({1: "open", 2: "open", 3: "open"}))
+        dd.auftrag_add("repo-a", ["#1", "#2"])
+        dd.auftrag_add("repo-b", ["#1", "#3"])  # gleiche Nummer, anderes Repo
+        _agenten(tmp_path, monkeypatch, {
+            "iMac": [_agent(f"pi{i}", "fremd-projekt") for i in range(4)],  # 4 von 5
+            "Server": [_agent("ps0", "fremd-projekt")]})  # 1 von 2
+        dd.run(jetzt=JETZT)
+        creates = _creates(log)
+>       assert sorted(_start_rechner(log)) == ["Server", "iMac"]  # kein Rechner ueberbelegt
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert ['iMac', 'iMac'] == ['Server', 'iMac']
+E         
+E         At index 0 diff: 'iMac' != 'Server'
+E         Use -v to get more diff
+
+tests/test_dirigent_plaetze_969.py:196: AssertionError
+___________________ test_ac7_ist_arbeitend_ohne_eigene_pane ____________________
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-54/test_ac7_ist_arbeitend_ohne_ei0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10956e0b0>
+
+    def test_ac7_ist_arbeitend_ohne_eigene_pane(tmp_path, monkeypatch):
+        import lage_uebersicht as lu
+        d = _d()
+        monkeypatch.setenv("HERDR_PANE_ID", "pD")
+        alle_agenten = [
+            _roh("pD", "agent-os-openspec", lu.LOCAL_MACHINE),  # der Dirigent selbst
+            _roh("pF", "fremd", lu.LOCAL_MACHINE),
+            _roh("pR", "r", "iMac", issue="7"),
+            _roh("pE", "r", "iMac", ersatz=9),
+            _roh("pB", "fremd", "iMac", status="blocked"),
+        ]
+    
+        def fake(repo, zusatz=None, alle=None):
+            if alle is not None:
+                alle.extend(dict(a) for a in alle_agenten)
+            return [dict(a) for a in alle_agenten if a["repo"] == repo
+                    and (lu._issue_of(a) or a.get("issue_ersatz"))], []
+        monkeypatch.setattr(lu, "collect_sessions", fake)
+        ist = d._ist(tmp_path, {"repo": "r", "plaetze": {"Server": 2, "iMac": 5}}, [], T)
+>       arbeitend = sorted(ist["arbeitend"], key=lambda a: a["pane"])
+                           ^^^^^^^^^^^^^^^^
+E       KeyError: 'arbeitend'
+
+tests/test_dirigent_plaetze_969.py:223: KeyError
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_plaetze_969.py::test_ac1_wartende_sitzungen_lassen_platz_frei
+FAILED tests/test_dirigent_plaetze_969.py::test_ac2_plan_fremde_arbeitende_ohne_issue_belegen
+FAILED tests/test_dirigent_plaetze_969.py::test_ac2_collect_sessions_fuellt_alle_mit_einer_abfrage_je_rechner
+FAILED tests/test_dirigent_plaetze_969.py::test_ac2_dienst_startet_nicht_neben_fremden_arbeitenden
+FAILED tests/test_dirigent_plaetze_969.py::test_ac3_wartende_oder_stehende_sitzung_kein_zweiter_start
+FAILED tests/test_dirigent_plaetze_969.py::test_ac4_frischer_start_unsichtbar_belegt_einen_platz
+FAILED tests/test_dirigent_plaetze_969.py::test_ac4_frischer_start_noch_nicht_angelaufen_belegt_platz
+FAILED tests/test_dirigent_plaetze_969.py::test_ac4_arbeitender_frischer_start_zaehlt_nicht_doppelt
+FAILED tests/test_dirigent_plaetze_969.py::test_ac5_dirigenten_sitzungen_belegen_platz_ohne_aktion
+FAILED tests/test_dirigent_plaetze_969.py::test_ac6_zwei_auftraege_zaehlen_jede_sitzung_einmal
+FAILED tests/test_dirigent_plaetze_969.py::test_ac7_ist_arbeitend_ohne_eigene_pane
+========================= 11 failed, 1 passed in 1.13s =========================

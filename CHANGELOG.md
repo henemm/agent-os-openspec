@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.89] - 2026-12-16
+
+### Fixed — Dirigent zählt Plätze richtig (#969)
+
+- Ein Platz ist nur belegt, wenn dort eine Sitzung arbeitet (`working`, gleich aus welchem Projekt und auch ohne Issue-Nummer) oder ein Start jünger als 5 Minuten noch nicht als arbeitend, wartend oder fertig erkennbar ist. Wartende und stehende Sitzungen geben ihren Platz frei; für ihr Issue startet trotzdem keine zweite Sitzung.
+- Arbeitende Frage-, Abnahme- und Abschluss-Sitzungen belegen einen Platz (weiterhin ohne Anstoß und Meldung); die eigene Pane des Dirigenten nicht (#891).
+- Im Dienst zählen frische Starts anderer Aufträge für die Plätze, sperren aber keine gleichlautende Issue-Nummer eines anderen Repos; die Zählung über `gesehen` entfällt.
+- `lage_uebersicht.collect_sessions(..., alle=[])` liefert zusätzlich alle Agenten aller Projekte, weiterhin mit einer herdr-Abfrage je Rechner.
+
 ## [4.48.88] - 2026-12-16
 
 ### Fixed — Epic-Abnahme merkt sich die Teile mit Repo (#989)

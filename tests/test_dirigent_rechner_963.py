@@ -63,8 +63,13 @@ def _offen(n, labels=None):
 
 
 def _ist(erreichbar=None, sitzungen=None, **extra):
-    ist = {"sitzungen": list(sitzungen or []), "claims": [], "gestartet": {},
-           "erreichbar": dict(erreichbar or {})}
+    sitzungen = list(sitzungen or [])
+    ist = {"sitzungen": sitzungen, "claims": [], "gestartet": {},
+           "erreichbar": dict(erreichbar or {}),
+           # #969: nur arbeitende Sitzungen belegen Plaetze
+           "arbeitend": [{"rechner": s["rechner"], "pane": s["pane"], "repo": "r",
+                          "issue": s["issue"]} for s in sitzungen
+                         if s.get("zustand") == "arbeitet"]}
     ist.update(extra)
     return ist
 

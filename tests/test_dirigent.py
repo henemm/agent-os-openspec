@@ -452,16 +452,20 @@ def test_891_ist_ohne_eigene_pane(tmp_path, monkeypatch):
             "status": "working"},
            {"issue": 7, "machine": anderer, "pane": "p-eigen", "phase": "6/8 IMPLEMENT",
             "status": "working"}]
-    monkeypatch.setattr(lu, "collect_sessions", lambda repo: (copy.deepcopy(roh), []))
+    monkeypatch.setattr(lu, "collect_sessions", lambda repo, **kw: (copy.deepcopy(roh), []))
     monkeypatch.setenv("HERDR_PANE_ID", "p-eigen")
     auftrag = {"repo": "henemm/x", "plaetze": {lokal: 1, anderer: 1}}
     ist = d._ist(tmp_path, auftrag, [], JETZT)
     assert sorted((s["issue"], s["rechner"]) for s in ist["sitzungen"]) == \
         [(6, lokal), (7, anderer)]
     # nur die eigene Pane sichtbar: der lokale Platz bleibt frei
-    monkeypatch.setattr(lu, "collect_sessions", lambda repo: ([dict(roh[0])], []))
+    def nur_eigen(repo, alle=None, **kw):  # #969: auch in der Liste aller Agenten
+        if alle is not None:
+            alle.append(dict(roh[0]))
+        return [dict(roh[0])], []
+    monkeypatch.setattr(lu, "collect_sessions", nur_eigen)
     ist = d._ist(tmp_path, auftrag, [], JETZT)
-    assert ist["sitzungen"] == []
+    assert ist["sitzungen"] == [] and ist["arbeitend"] == []
     assert d._freie_rechner(ist, {lokal: 1}, {}) == [lokal]
 
 
