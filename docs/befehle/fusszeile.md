@@ -52,6 +52,10 @@ Diesen Schritt führst du selbst aus (Auto-Modus, Ampel im PO-Briefing grün) �
 
 Nach `workflow.py no-build --reason "<Grund>"` (jede Phase vor `phase8_complete`) nennt die Fußzeile `/99-reset #<N>` als nächsten Schritt: im Auto-Modus als ⏳-Zeile (Claude ruft `/99-reset` selbst auf), sonst als „❗ Du: /99-reset #<N>“. `/99-reset` archiviert dann per `abandon`; `finish` ist für diesen Weg nicht vorgesehen.
 
+## Ausgeliefert, aber nicht abgeschlossen (#1015)
+
+Steht `ship_status: done`, der Workflow aber noch vor `phase8_complete`, gibt es kein ⏳ mehr (auch nicht im Auto-Modus, im autarken Auftrag, nach Auto-Freigabe oder auf dem Direkt-Weg), sondern „❗ Du: <nächster Schritt #N> — ausgeliefert, der Workflow ist aber noch nicht abgeschlossen“; ohne Slash-Befehl im Schritt `/00-intake #N`. Ein danach gesetzter `workflow.py waiting "<worauf>"` hat weiter Vorrang.
+
 ## Ausgang „ohne PR“ (`skipped`) und Sweep (#947)
 
 `workflow.py endstate` setzt `ship_status: skipped` (Fußzeile ✅) nur, wenn das Issue geschlossen ist, es keinen PR gibt und keine ungesicherte Arbeit vorliegt: keine geänderte tracked Datei im Projektordner, keine Commits des ausgecheckten Zweigs außerhalb `origin/main` und kein lokaler Zweig mit der Issue-Nummer im Namen mit Commits außerhalb `origin/main`. Bei ungesicherter Arbeit oder einem Git-Fehler bleibt der Stand `open`.

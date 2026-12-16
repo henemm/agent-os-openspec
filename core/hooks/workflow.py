@@ -468,6 +468,7 @@ END_DONE_SUGGEST = ("✅ Erledigt: {}. Du kannst /clear ausführen und mit /00-i
                     "weitermachen ({}).")
 END_WAITING = "⏳ Läuft noch: {}. Du musst nichts tun, ich melde mich."
 END_YOU = "❗ Du: {} — {}"
+SHIPPED_OPEN_WHY = "ausgeliefert, der Workflow ist aber noch nicht abgeschlossen"  # #1015
 
 # Fusszeilen-Regel fuer status_note (#550); gleicher Inhalt wie
 # scripts/sync_skills.py::marker_block — beide nennen nur die drei Formen.
@@ -627,7 +628,28 @@ def _end_state_open(data: dict, self_driven: bool = False,
 
     `auto_mode` (#773): Autonomie `auto` — jeden Slash-Schritt ausser
     `/00-intake` fuehrt Claude selbst aus, also ⏳ statt ❗.
+
+    Ausgeliefert (#1015, `ship_status: done`) vor Phase 8: kein ⏳, sondern ❗
+    mit dem naechsten Befehl (`_end_state_shipped`).
     """
+    state = _end_state_steps(data, self_driven, auto_mode)
+    if state["kind"] == "waiting" and data.get("ship_status") == "done":
+        return _end_state_shipped(data)
+    return state
+
+
+def _end_state_shipped(data: dict) -> dict:
+    """❗-Zeile fuer „ausgeliefert, nicht abgeschlossen“ (#1015): naechster Schritt
+    mit Issue-Nummer, ohne Befehl `/00-intake #N`."""
+    cmd = expected_footer_command(data)
+    if not (cmd and cmd.startswith("/")):
+        issue = workflow_issue_number(data)
+        cmd = f"/00-intake #{issue}" if issue else "/00-intake"
+    return _end("you", END_YOU.format(cmd, SHIPPED_OPEN_WHY), cmd)
+
+
+def _end_state_steps(data: dict, self_driven: bool, auto_mode: bool) -> dict:
+    """Endzustand vor Phase 8 nach Schritt und Autonomie (ohne #1015-Regel)."""
     step = next_step(data)
     if step == AUTO_APPROVAL_STEP:
         return _end("waiting", END_WAITING.format("Auto-Freigabe der Spec läuft"))
