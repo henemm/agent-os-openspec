@@ -157,20 +157,58 @@ def _ablage_schreiben(auftrag: dict, ablage: dict, jetzt: float) -> bool:
         return False
 
 
+def _repo_von(auftrag: dict, n) -> "str | None":
+    """Repo eines Issues laut Auftrag (Kettenglied mit dieser Nummer, sonst Auftrags-Repo)."""
+    for g in auftrag.get("glieder") or []:
+        if str(g.get("n")) == str(n):
+            return g.get("repo")
+    return auftrag.get("repo")
+
+
+def _anderswo_gefragt(auftrag: dict, aktion: dict, ablage: dict, repos: dict) -> bool:
+    """#968: Hat ein anderer angemeldeter Auftrag zu derselben Art und demselben `repo#n`
+    schon eine Fragesitzung? Dann keine zweite."""
+    n = aktion.get("issue")
+    if n is None:
+        return False
+    ziel = _issue_text(auftrag, aktion, repos)
+    for anderer in _dd().auftrag_list():
+        if anderer.get("schluessel") == auftrag.get("schluessel"):
+            continue
+        if (stoerung_schluessel(anderer, aktion) in ablage
+                and f"{_repo_von(anderer, n)}#{n}" == ziel):
+            return True
+    return False
+
+
+def bestehend(auftrag: dict, aktionen: list, roh: "list | None", ablage: dict,
+              repos: dict) -> set:
+    """#968: Schluessel der weiter bestehenden Stoerungen dieses Auftrags: unklar in den
+    eigenen Aktionen oder im ungefilterten Plan `roh`, sofern kein anderer Auftrag zu
+    derselben Art und demselben `repo#n` einen Eintrag hat."""
+    out = {stoerung_schluessel(auftrag, a) for a in aktionen if ist_unklar(a)}
+    for a in roh or []:
+        if ist_unklar(a) and not _anderswo_gefragt(auftrag, a, ablage, repos):
+            out.add(stoerung_schluessel(auftrag, a))
+    return out
+
+
 def behandeln(auftrag: dict, aktionen: list, jetzt: float, repos: "dict | None" = None,
-              bereinigen: bool = True) -> bool:
+              bereinigen: bool = True, roh: "list | None" = None) -> bool:
     """Neue Stoerungen melden, erledigte austragen (nur mit `bereinigen`, also nicht bei
-    Soll/Ist-Ausfall); False, wenn ein Start oder die Ablage scheiterte."""
+    Soll/Ist-Ausfall); False, wenn ein Start oder die Ablage scheiterte. #968: `roh`
+    (ungefilterter Plan) haelt eigene Eintraege, neue Fragen nur aus `aktionen`."""
     try:
         repos = repos or {}
         praefix = f"{auftrag.get('schluessel')}|"
         unklar = {stoerung_schluessel(auftrag, a): a for a in aktionen if ist_unklar(a)}
+        bleibt = bestehend(auftrag, aktionen, roh, _ablage(), repos)
         ablage = {k: v for k, v in _ablage().items()
-                  if not bereinigen or not k.startswith(praefix) or k in unklar
+                  if not bereinigen or not k.startswith(praefix) or k in bleibt
                   or (isinstance(v, dict) and v.get("pane"))}  # #917: noch offen
         alles_ok = True
         for schluessel, aktion in unklar.items():
-            if schluessel in ablage:
+            if schluessel in ablage or _anderswo_gefragt(auftrag, aktion, ablage, repos):
                 continue
             neu = _fragen(auftrag, aktion, aktionen, repos, jetzt)
             if neu is not None:
@@ -257,13 +295,14 @@ def _pruefen(auftrag, schluessel, eintrag, besteht, jetzt) -> "tuple[bool, bool]
 
 
 def aufraeumen(auftrag: dict, aktionen: list, jetzt: float,
-               repos: "dict | None" = None) -> bool:
+               repos: "dict | None" = None, roh: "list | None" = None) -> bool:
     """Offene Fragesitzungen dieses Auftrags pruefen und erledigte schliessen (#917).
-    False nur, wenn ein Schliessen scheiterte; sonst (auch bei Fehlern) True."""
+    False nur, wenn ein Schliessen scheiterte; sonst (auch bei Fehlern) True.
+    #968: `roh` wie bei `behandeln`."""
     try:
         praefix = f"{auftrag.get('schluessel')}|"
-        unklar = {stoerung_schluessel(auftrag, a) for a in aktionen if ist_unklar(a)}
         ablage, alles_ok, geaendert = _ablage(), True, False
+        unklar = bestehend(auftrag, aktionen, roh, ablage, repos or {})
         for schluessel, eintrag in list(ablage.items()):
             if not (schluessel.startswith(praefix) and isinstance(eintrag, dict)
                     and eintrag.get("pane")):
