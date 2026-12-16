@@ -437,3 +437,52 @@ def test_ac8_unbeschreibbare_ablage_laeuft_mit_hinweis(buehne):
     assert "ohne Sperre" in text, text
     stop.touch()
     assert b.ende() == 0, b.text()
+
+
+# --- Befunde der Gegenpruefung (F002 bis F004) --------------------------------
+
+@pytest.mark.parametrize("signum", [signal.SIGTERM, signal.SIGINT], ids=["term", "int"])
+def test_f002_abbruch_beim_warten_leert_waiting_on(buehne, signum):
+    root = _projekt(buehne.tmp, test_command="echo '3 passed in 0.1s'", serial_run=True)
+    buehne.halter("alpha")
+    gate = _gate(buehne, root)
+    ende = time.monotonic() + 20
+    while time.monotonic() < ende and not _wartet_auf(root):
+        assert gate.p.poll() is None, gate.text()
+        time.sleep(0.1)
+    assert _wartet_auf(root), gate.text()
+    os.kill(gate.pid, signum)
+    gate.ende(30)
+    assert _wartet_auf(root) == "", gate.text()
+
+
+def test_f003_anderer_sperrfehler_startet_ohne_sperre(buehne, tmp_path):
+    skript = tmp_path / "enolck.py"
+    skript.write_text(
+        "import errno, fcntl, os, sys\n"
+        f"sys.path.insert(0, {str(HOOKS_DIR)!r})\n"
+        "def kaputt(*a, **k):\n"
+        "    raise OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))\n"
+        "fcntl.lockf = kaputt\n"
+        "import volllauf_sperre as v\n"
+        "v.belegen('beta', lambda t: print('MELDUNG ' + t, flush=True))\n"
+        "print('START', flush=True)\n")
+    p = buehne.start([sys.executable, str(skript)])
+    text = p.warte_auf("START", WENIGE_SEKUNDEN)
+    assert "ohne Sperre" in text, text
+
+
+def test_f004_nur_lesbarer_ordner_startet_ohne_sperre(buehne):
+    if os.geteuid() == 0:
+        pytest.skip("root umgeht Dateirechte")
+    buehne.ablage.mkdir(parents=True)
+    (buehne.ablage / "sperre.lock").write_text("")
+    buehne.ablage.chmod(0o555)
+    try:
+        b, stop = buehne.lauf("beta")
+        text = b.warte_auf("START ", WENIGE_SEKUNDEN)
+        assert "ohne Sperre" in text, text
+        stop.touch()
+        assert b.ende() == 0, b.text()
+    finally:
+        buehne.ablage.chmod(0o755)
