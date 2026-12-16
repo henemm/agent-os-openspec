@@ -46,6 +46,10 @@ PO und Stillstand (#943): Abnahme- oder Epic-Fall `po` → genau eine Fragesitzu
 
 Plätze nur auf erlaubten Rechnern laut `PROJEKTE` in `henemm-infra/scripts/sitzung-starten.sh` (#888); Label `ort:imac` am Issue erlaubt den iMac.
 
+## Rechner und Auslastung (#963)
+
+Plätze, SSH-Name, `mobil` und optional `ordner` (Repo → Pfad) je Rechner aus `henemm-infra/scripts/rechner.json`; fehlt oder unlesbar → iMac 5, Server 2, MacBook Pro 4, MacBook Air 0. Mit `ordner` laufen dort nur die eingetragenen Repos, im eingetragenen Pfad. Bekannt sind die eingeschalteten Einträge von `herdr machine list` (sonst `config.yaml`); unbekannte und mobile, ausgeschaltete Rechner bekommen keine Plätze und gelten nicht als Ausfall. Je Lauf einmal `lage.py --kapazitaet`: kritischer Speicherdruck oder Load ≥ Kerne → dort kein neuer Start (laufende bleiben); scheitert die Messung, Protokollzeile `kapazitaet` und keine Sperre.
+
 ## Altweg (Sitzung ohne Dienst)
 
 Bleibt als Migrationspfad: `hook_utils.dirigent_uebernehmen(None, '<Repo>', <Epic>, {'iMac': 5, 'Server': 2, 'MacBook Pro': 4, 'MacBook Air': 0})` (`False`: anderer Dirigent aktiv), dann `dirigent.py plan` und die Aktionen selbst ausführen (`starten` per `herdr_bridge.start_session(..., handoff=False)`, `schliessen` per `workflow.py handoff --close-prev <pane> --fertig`), `dirigent.py ausfall` für Rechner-Ausfall. Altweg: `dirigent.py warten` im Hintergrund weckt bei Änderung.
@@ -60,7 +64,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.48.74
+⚙ /dirigent · agent-os-openspec 4.48.75
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

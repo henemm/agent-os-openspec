@@ -266,10 +266,12 @@ def _binary() -> "str | None":
         return None
 
 
-def collect_sessions(repo: str) -> "tuple[list, list]":
+def collect_sessions(repo: str, zusatz: "list | None" = None) -> "tuple[list, list]":
     """(Sitzungen dieses Projekts mit Issue, nicht erreichbare Rechner). Wirft nie.
-    #938: auch Sitzungen ohne Token mit Ersatz-Nummer (`issue_ersatz`)."""
-    machines = [None] + [m for m in _machines() if m != LOCAL_MACHINE]
+    #938: auch Sitzungen ohne Token mit Ersatz-Nummer (`issue_ersatz`).
+    #963: `zusatz` = weitere bekannte Rechner (herdr), zusaetzlich zu `config.yaml`."""
+    weitere = list(dict.fromkeys(list(_machines()) + list(zusatz or [])))
+    machines = [None] + [m for m in weitere if m != LOCAL_MACHINE]
     binary = _binary()
     if binary is None:
         return [], [m or LOCAL_MACHINE for m in machines]

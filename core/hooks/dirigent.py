@@ -26,7 +26,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-PLAETZE = {"iMac": 5, "Server": 2, "MacBook Pro": 4, "MacBook Air": 0}
+import dirigent_rechner  # noqa: E402
+
+PLAETZE = dirigent_rechner.plaetze(dirigent_rechner.STANDARD)  # #963: Quelle rechner.json
 ORTSWAHL = ("iMac", "Server", "MacBook Pro")
 FRISCH_S = 5 * 60
 ANSTOSS_S = 5 * 60  # #913: steht so lange, dann einmal anstossen; danach so lange bis Haenger
@@ -177,8 +179,9 @@ def _bereit(soll: list, belegt: set) -> list:
 
 
 def _freie_rechner(ist: dict, plaetze: dict, frisch: dict) -> list:
-    """Rechner mit freien Plaetzen in Ortswahl-Reihenfolge."""
+    """Rechner mit freien Plaetzen in Ortswahl-Reihenfolge; #963: ohne gesperrte."""
     erreichbar = ist.get("erreichbar") or {}
+    gesperrt = set(ist.get("gesperrt") or ())
     belegung: dict = {}
     sichtbar = {s.get("issue") for s in ist.get("sitzungen") or []}
     for s in ist.get("sitzungen") or []:
@@ -189,7 +192,7 @@ def _freie_rechner(ist: dict, plaetze: dict, frisch: dict) -> list:
         if n not in sichtbar:
             belegung[g.get("rechner")] = belegung.get(g.get("rechner"), 0) + 1
     reihe = list(ORTSWAHL) + [r for r in plaetze if r not in ORTSWAHL]
-    return [r for r in reihe if erreichbar.get(r, True)
+    return [r for r in reihe if erreichbar.get(r, True) and r not in gesperrt
             and plaetze.get(r, 0) - belegung.get(r, 0) > 0]
 
 
@@ -198,7 +201,8 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
 
     `plaetze` sind die laut Ortsregel begrenzten Plaetze, `frei` die ungekuerzten
     (fuer Issues mit Label `ort:imac`, #888); Fallback `ist["frei"]`, sonst `plaetze`.
-    Label-Issues starten nur auf dem iMac, sonst warten sie.
+    Label-Issues starten nur auf dem iMac, sonst warten sie. #963: Rechner in
+    `ist["gesperrt"]` (Auslastung) bekommen keinen neuen Start.
     """
     frei = frei or ist.get("frei") or plaetze
     aktionen = [{"art": "melden_rechner", "rechner": r}
@@ -325,8 +329,11 @@ def _seit(root, sitzungen: list, jetzt: float) -> None:
 
 
 def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
+    """#963: `d["rechner"]` = weitere bekannte Rechner, deren Sitzungen mitzaehlen."""
     import lage_uebersicht as lu
-    roh, unerreichbar = lu.collect_sessions(d["repo"].split("/")[-1] or Path(root).name)
+    zusatz = {"zusatz": list(d["rechner"])} if d.get("rechner") else {}
+    roh, unerreichbar = lu.collect_sessions(d["repo"].split("/")[-1] or Path(root).name,
+                                            **zusatz)
     sitzungen, besetzt = [], []
     eigen = os.environ.get("HERDR_PANE_ID")
     for s in roh:
@@ -359,13 +366,19 @@ def _runde(root) -> list:
     d = (hook_utils.read_auftrag(root) or {}).get("dirigent")
     if not d:
         return [{"art": "fehler", "text": "kein Dirigent im Auftrag (/dirigent <Repo> #<Epic>)"}]
-    d = dict(d, plaetze=d.get("plaetze") or dict(PLAETZE))
+    cfg = dirigent_rechner.laden()  # #963: Plaetze, bekannte Rechner, Ordner
+    bekannt = dirigent_rechner.bekannte_holen()
+    d = dict(d, plaetze=d.get("plaetze") or dirigent_rechner.plaetze(cfg),
+             rechner=dirigent_rechner.zusatz(bekannt, cfg))
     repo = Path(str(d.get("repo") or "").rstrip("/")).name
-    begrenzt = ortsplaetze(repo, d["plaetze"], _tabelle_text())
     jetzt = time.time()
     soll = _soll(root, d["epic"])
-    ist = dict(_ist(root, d, soll, jetzt), frei=d["plaetze"])
-    return plan(soll, ist, begrenzt, jetzt)
+    ist = _ist(root, d, soll, jetzt)
+    plaetze, ist["erreichbar"] = dirigent_rechner.anwenden(
+        d["plaetze"], ist.get("erreichbar") or {}, cfg, bekannt)
+    frei = dirigent_rechner.ordnerplaetze(repo, plaetze, cfg)
+    begrenzt = ortsplaetze(repo, frei, _tabelle_text())
+    return plan(soll, dict(ist, frei=frei), begrenzt, jetzt)
 
 
 def _gestartet(root, n: int, rechner: str) -> "str | None":

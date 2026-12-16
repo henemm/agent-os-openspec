@@ -198,7 +198,7 @@ def _starten(key, info, e, daten, erreichbar, jetzt) -> bool:
     pane: dict = {}
     try:
         ok, grund = herdr_bridge.start_session_remote(
-            auftrag_text(repo, n), _dd().repo_ordner(repo), f"Epic-Abnahme #{n}",
+            auftrag_text(repo, n), _da()._ordner(repo, rechner), f"Epic-Abnahme #{n}",
             _machine(rechner), model="opus", info=pane, track=False)
     except Exception as exc:
         ok, grund = False, f"Fehler {_kurz(exc)}"

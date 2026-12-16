@@ -1,0 +1,90 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.0.3, pluggy-1.6.0
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson
+plugins: anyio-4.13.0
+collected 28 items
+
+tests/test_dirigent_rechner_963.py .FFFFFF.FFF.FFFF.FFFFFFFFFFF          [100%]
+
+=================================== FAILURES ===================================
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   AssertionError: assert 'iMac' not in dict_values(['iMac', 'Server', 'MacBook Pro'])
+     +  where dict_values(['iMac', 'Server', 'MacBook Pro']) = <built-in method values of dict object at 0x74a1df7a2480>()
+     +    where <built-in method values of dict object at 0x74a1df7a2480> = {1: 'iMac', 2: 'Server', 3: 'MacBook Pro'}.values
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:207: AssertionError: assert 'iMac' not in dict_values(['iMac', 'Server', 'MacBook Pro'])
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+E   ModuleNotFoundError: No module named 'dirigent_rechner'
+/home/hem/agent-os-openspec/.claude/worktrees/sharded-kindling-patterson/tests/test_dirigent_rechner_963.py:51: ModuleNotFoundError: No module named 'dirigent_rechner'
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_dirigent_rechner_963.py::test_ac1_je_ein_start_auf_imac_server_macbook_pro
+PASSED tests/test_dirigent_rechner_963.py::test_ac4_volle_belegung_kein_start_freier_platz_wird_belegt
+PASSED tests/test_dirigent_rechner_963.py::test_ac5_plan_ohne_sperre_unveraendert
+PASSED tests/test_dirigent_rechner_963.py::test_ac7_ortsregel_haelt_macbook_pro_frei
+FAILED tests/test_dirigent_rechner_963.py::test_ac2_bekannte_parst_herdr_machine_list
+FAILED tests/test_dirigent_rechner_963.py::test_ac2_unbekannter_rechner_keine_plaetze_kein_ausfall
+FAILED tests/test_dirigent_rechner_963.py::test_ac2_bekannt_none_laesst_alles_unveraendert
+FAILED tests/test_dirigent_rechner_963.py::test_ac2_anwenden_aendert_eingaben_nicht
+FAILED tests/test_dirigent_rechner_963.py::test_ac3_mobiler_rechner_aus_kein_ausfall
+FAILED tests/test_dirigent_rechner_963.py::test_ac3_fester_rechner_aus_bleibt_ausfall
+FAILED tests/test_dirigent_rechner_963.py::test_ac5_sperren_kritisch_und_load_ab_kerne
+FAILED tests/test_dirigent_rechner_963.py::test_ac5_sperren_ohne_messung_leer
+FAILED tests/test_dirigent_rechner_963.py::test_ac5_plan_gesperrter_rechner_bekommt_nichts_neues
+FAILED tests/test_dirigent_rechner_963.py::test_ac9_kapazitaet_holen_gueltiges_json_mit_fehlendem_rechner
+FAILED tests/test_dirigent_rechner_963.py::test_ac9_kapazitaet_holen_fehler_und_unlesbares_none
+FAILED tests/test_dirigent_rechner_963.py::test_ac7_nicht_eingetragenes_repo_nie_auf_macbook_pro
+FAILED tests/test_dirigent_rechner_963.py::test_ac7_ordner_liefert_eingetragenen_pfad
+FAILED tests/test_dirigent_rechner_963.py::test_ac8_standard_werte - ModuleNo...
+FAILED tests/test_dirigent_rechner_963.py::test_ac8_laden_liest_geaenderte_platzzahl
+FAILED tests/test_dirigent_rechner_963.py::test_ac8_laden_fehlt_oder_unlesbar_standard
+FAILED tests/test_dirigent_rechner_963.py::test_ac8_laden_ohne_pfad_sucht_kandidaten
+FAILED tests/test_dirigent_rechner_963.py::test_dienst_unbekannter_rechner_aus_konfig_exit_0_kein_ausfall
+FAILED tests/test_dirigent_rechner_963.py::test_dienst_bekanntes_macbook_pro_bekommt_start
+FAILED tests/test_dirigent_rechner_963.py::test_dienst_macbook_pro_aus_kein_ausfall_imac_aus_ausfall
+FAILED tests/test_dirigent_rechner_963.py::test_dienst_messung_scheitert_start_ohne_sperre_mit_protokollzeile
+FAILED tests/test_dirigent_rechner_963.py::test_dienst_kritischer_rechner_bekommt_nichts_neues
+FAILED tests/test_dirigent_rechner_963.py::test_dienst_ordner_und_plaetze_aus_rechner_json
+FAILED tests/test_dirigent_rechner_963.py::test_dienst_nicht_eingetragenes_repo_nie_auf_macbook_pro
+========================= 24 failed, 4 passed in 0.22s =========================
