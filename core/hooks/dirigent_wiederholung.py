@@ -9,8 +9,12 @@ ab 3, sonst ab 10; eine Zaehlung verfaellt nach 60 Minuten ohne die Aktion. Ab d
 entsteht die Stoerung `wiederholung` (eine Fragesitzung ueber `dirigent_stoerung`), mit dem
 Verfall gilt sie als behoben. Die Aktion selbst wird nicht unterdrueckt; Ausnahme #938:
 `starten` ist nach dem zweiten Start gesperrt (`start_gesperrt`, Protokoll `gesperrt`).
+#960: Ein gesperrter Versuch aendert `anzahl`, `beginn` und `zuletzt` nicht (die Sperre
+verfaellt 60 Minuten nach dem letzten echten Start), setzt nur `gesperrt` am Eintrag; die
+Stoerung `wiederholung` entsteht ab der Schwelle oder bei `gesperrt`. Schluessel fuer Starts:
+`starten|<repo>#<n>` (das Repo traegt `dirigent_dienst._ausfuehren` in die Aktion ein).
 
-Ablage `wiederholungen.json`: Schluessel -> {aktion, anzahl, beginn, zuletzt}.
+Ablage `wiederholungen.json`: Schluessel -> {aktion, anzahl, beginn, zuletzt[, gesperrt]}.
 """
 
 import json
@@ -40,7 +44,7 @@ def schluessel(aktion: dict, ergebnis: str) -> "str | None":
     if not art or art in NIE or art.startswith("fragesitzung"):
         return None
     if art == "starten":
-        return f"starten|{aktion.get('issue')}"
+        return f"starten|{aktion.get('repo')}#{aktion.get('issue')}"
     if art == "melden_rechner":
         return f"melden_rechner|{aktion.get('rechner')}"
     if art in GEZAEHLT:
@@ -53,7 +57,8 @@ def schluessel(aktion: dict, ergebnis: str) -> "str | None":
 
 
 def _zeilen_des_laufs(jetzt: float) -> dict:
-    """Schluessel -> Aktion aus den Protokollzeilen mit `zeit == jetzt`."""
+    """Schluessel -> (Aktion, gesperrt) aus den Protokollzeilen mit `zeit == jetzt`;
+    gesperrt nur, wenn zum Schluessel kein echter Versuch (ok/fehler) im Lauf steht."""
     try:
         text = (_dd().ordner() / "dirigent.log").read_text(encoding="utf-8")
     except OSError:
@@ -69,20 +74,30 @@ def _zeilen_des_laufs(jetzt: float) -> dict:
         aktion = z.get("aktion") if isinstance(z.get("aktion"), dict) else {}
         key = schluessel(aktion, str(z.get("ergebnis") or ""))
         if key is not None:
-            gesehen.setdefault(key, aktion)
+            gesperrt = z.get("ergebnis") == "gesperrt"
+            alt = gesehen.get(key)
+            if alt is None or (alt[1] and not gesperrt):
+                gesehen[key] = (aktion, gesperrt)
     return gesehen
 
 
 def zaehlen(ablage: dict, gesehen: dict, jetzt: float) -> dict:
-    """Rein: neue Ablage aus alter Ablage und den Aktionen dieses Laufs."""
+    """Rein: neue Ablage aus alter Ablage und den Aktionen dieses Laufs. `gesehen`:
+    Schluessel -> Aktion oder (Aktion, gesperrt); gesperrt zaehlt nicht (#960)."""
     neu = {}
     for key, e in ablage.items():
         if isinstance(e, dict) and key not in gesehen \
                 and jetzt - float(e.get("zuletzt") or 0) < VERFALL_S:
             neu[key] = e
-    for key, aktion in gesehen.items():
+    for key, wert in gesehen.items():
+        aktion, gesperrt = wert if isinstance(wert, tuple) else (wert, False)
         alt = ablage.get(key) if isinstance(ablage.get(key), dict) else None
-        if alt is not None and jetzt - float(alt.get("zuletzt") or 0) < VERFALL_S:
+        lebt = alt is not None and jetzt - float(alt.get("zuletzt") or 0) < VERFALL_S
+        if gesperrt:
+            if lebt:
+                neu[key] = dict(alt, gesperrt=True)
+            continue
+        if lebt:
             neu[key] = dict(alt, anzahl=int(alt.get("anzahl") or 0) + 1, zuletzt=jetzt)
         else:
             neu[key] = {"aktion": aktion, "anzahl": 1, "beginn": jetzt, "zuletzt": jetzt}
@@ -94,11 +109,12 @@ def _schwelle(key: str) -> int:
 
 
 def stoerungen(ablage: dict) -> list:
-    """Rein: Stoerungs-Aktionen `wiederholung` fuer alle Zaehlungen ab der Schwelle."""
+    """Rein: Stoerungs-Aktionen `wiederholung` fuer alle Zaehlungen ab der Schwelle oder
+    mit gesperrtem Versuch (#960)."""
     return [{"art": STOERUNG, "text": key, "aktion": e.get("aktion"),
              "anzahl": e.get("anzahl"), "beginn": e.get("beginn")}
             for key, e in sorted(ablage.items())
-            if int(e.get("anzahl") or 0) >= _schwelle(key)]
+            if int(e.get("anzahl") or 0) >= _schwelle(key) or e.get("gesperrt")]
 
 
 def start_gesperrt(aktion: dict, jetzt: float) -> bool:
