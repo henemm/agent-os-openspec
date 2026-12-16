@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.95] - 2026-12-16
+
+### Fixed — Kein „Läuft noch“ nach abgeschlossener Auslieferung (#1011)
+- `ship-status done`/`skipped` (auch über `ship-sweep` und den Abgleich in `endstate`) entfernt jetzt den Wartevermerk (`waiting_on`, `waiting_until`, `waiting_at`). Vorher blieb er stehen, hatte in `end_state` Vorrang, und Fußzeile, Plan und Seitenleiste meldeten nach der Auslieferung dauerhaft ⏳ „Läuft noch“.
+- Jeder neu gesetzte Vermerk (`waiting`, Übergabe an eine frische Sitzung) trägt zusätzlich den Zeitpunkt `waiting_at`; `waiting --clear` und der Phasenwechsel entfernen ihn mit.
+- Altbestand: Steht `ship_status` auf `done`/`skipped` und hat der Vermerk kein `waiting_at`, gilt er als veraltet. Fußzeile, Plan-Schlusszeile und Seitenleiste (`wartet`, `wartet_bis`) zeigen ihn nicht; die Regel steht an einer Stelle (`workflow.waiting_note`), der State wird dafür nicht umgeschrieben. `open`, `running` und `failed` verhalten sich wie bisher.
+
 ## [4.48.94] - 2026-12-16
 
 ### Added — Intake-Weg „nur der Nachweis fehlt“ (#994)

@@ -663,6 +663,25 @@ def _end_state_queue(number: int, autark: bool) -> dict:
     return _end("you", END_YOU.format(cmd, "nächstes Issue aus deinem Auftrag"), cmd)
 
 
+def waiting_note(data) -> str:
+    """Gueltiger Wartevermerk (`waiting_on`, einzeilig) oder "" (#1011).
+
+    Einzige Stelle der Regel „Vermerk veraltet“: `ship_status` done/skipped und
+    kein `waiting_at` -> Altbestand aus der Zeit vor #1011, gilt nicht mehr.
+    Der State wird dafuer nicht umgeschrieben."""
+    data = data if isinstance(data, dict) else {}
+    note = _one_line(data.get("waiting_on") or "")
+    if note and data.get("ship_status") in ("done", "skipped") and not data.get("waiting_at"):
+        return ""
+    return note
+
+
+def _waiting_stamp() -> str:
+    """Zeitpunkt fuer `waiting_at` (#1011), UTC ISO in Sekunden."""
+    from datetime import timezone
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
 def end_state(data, archived: bool = False, deploy="off",
               autonomous: bool = False, queue_next=None, autark: bool = False,
               self_driven: bool = False, suggest=None, auto_mode: bool = False,
@@ -688,7 +707,7 @@ def end_state(data, archived: bool = False, deploy="off",
     final = archived or data.get("current_phase") == "phase8_complete"
     state = _end_state_final(data, deploy, autonomous, suggest, auto_mode is True, partial) \
         if final else _end_state_open(data, self_driven is True, auto_mode is True)
-    waiting = _one_line(data.get("waiting_on") or "")
+    waiting = waiting_note(data)  # #1011: veralteter Vermerk nach Auslieferung zaehlt nicht
     failed = state["kind"] == "you" and final and (
         data.get("deploy_status") == "failed" or data.get("ship_status") == "failed")
     number = _queue_number(queue_next)
@@ -2817,6 +2836,7 @@ def record_transition(data: dict, target: str, trigger: str = "command") -> list
     })
     _log_phase_transition(data, target)
     data.pop("waiting_on", None)  # #550: kein veralteter Wartezustand nach dem Wechsel
+    data.pop("waiting_at", None)  # #1011
     data.pop("handoff_same", None)  # #700: Doppelstart-Vermerk gilt nur bis zum naechsten Wechsel
     data.pop("step_override", None)  # #514: Override gilt nur in seiner Phase
     if target in PHASES and PHASES.index(target) >= PHASES.index("phase4_approved"):
@@ -5651,6 +5671,7 @@ def cmd_complete(args: list[str]) -> None:
         sys.exit(1)
     data["current_phase"] = "phase8_complete"
     data.pop("waiting_on", None)  # #550: Phasenwechsel leert den Wartezustand
+    data.pop("waiting_at", None)  # #1011
     data.pop("handoff_same", None)  # #700: Doppelstart-Vermerk gilt nur bis zum naechsten Wechsel
     data.pop("step_override", None)  # #514: Override gilt nur in seiner Phase
     _mark_ship_open(data)  # #612
@@ -6030,6 +6051,9 @@ def _ship_write(path: Path, data: dict, name: str, value: str, note: str) -> dic
             fresh.pop("ship_note", None)
         if changed:
             fresh["issue_claim"] = claim
+        if value in ("done", "skipped"):  # #1011: Auslieferung fertig, Wartevermerk erledigt
+            for key in ("waiting_on", "waiting_until", "waiting_at"):
+                fresh.pop(key, None)
 
     return _patch_state(path, apply)
 
@@ -6270,8 +6294,10 @@ def cmd_waiting(args: list[str]) -> None:
         fresh.pop("waiting_until", None)
         if line is None:
             fresh.pop("waiting_on", None)
+            fresh.pop("waiting_at", None)
         else:
             fresh["waiting_on"] = line
+            fresh["waiting_at"] = _waiting_stamp()  # #1011
             if bis:
                 fresh["waiting_until"] = {"fuer": line, "bis": bis}
 
@@ -8141,6 +8167,7 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
                 [p for p in panes if p != pane] + [pane])[-HANDED_OVER_MAX:]
         fresh["handoff_same"] = mark
         fresh["waiting_on"] = _one_line(f"frische Sitzung setzt {nxt} fort")
+        fresh["waiting_at"] = _waiting_stamp()  # #1011
 
     _patch_state(_workflow_file(name), apply)
     return "yes", ""
