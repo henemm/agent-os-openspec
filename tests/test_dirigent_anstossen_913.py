@@ -97,7 +97,7 @@ def _ist(tmp_path, monkeypatch, roh, jetzt):
     import dirigent
     import lage_uebersicht as lu
     monkeypatch.delenv("HERDR_PANE_ID", raising=False)
-    monkeypatch.setattr(lu, "collect_sessions", lambda repo: (list(roh), []))
+    monkeypatch.setattr(lu, "collect_sessions", lambda repo, **kw: (list(roh), []))
     d = {"repo": "agent-os-openspec", "plaetze": {"iMac": 1}, "gestartet_um": {}}
     return dirigent._ist(tmp_path, d, [], jetzt)["sitzungen"][0]
 

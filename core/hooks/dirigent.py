@@ -33,6 +33,7 @@ ORTSWAHL = ("iMac", "Server", "MacBook Pro")
 FRISCH_S = 5 * 60
 ANSTOSS_S = 5 * 60  # #913: steht so lange, dann einmal anstossen; danach so lange bis Haenger
 STEHEND_STATUS = ("idle", "done")
+ERKENNBAR_STATUS = ("working", "blocked", "done")  # #969: frischer Start ist angelaufen
 SCHWELLE_MIN = {"phase2_analyse": 20, "phase3_spec": 20, "phase5_tdd_red": 20,
                 "phase6_implement": 30, "phase6b_adversary": 25, "phase7_validate": 25}
 SCHWELLE_STANDARD_MIN = 10
@@ -226,19 +227,29 @@ def _bereit(soll: list, belegt: set) -> list:
     return out
 
 
+def _erkennbar(ist: dict, n, g: dict) -> bool:
+    """#969: frischer Start schon als arbeitend, wartend oder fertig erkennbar?"""
+    for s in list(ist.get("sitzungen") or []) + list(ist.get("erkannt") or []):
+        if (s.get("rechner") == g.get("rechner") and s.get("issue") == n
+                and (not g.get("repo") or not s.get("repo") or s["repo"] == g["repo"])
+                and (s.get("agent_status") in ERKENNBAR_STATUS or s.get("wartet")
+                     or s.get("phase") == PHASE8)):
+            return True
+    return False
+
+
 def _freie_rechner(ist: dict, plaetze: dict, frisch: dict) -> list:
-    """Rechner mit freien Plaetzen in Ortswahl-Reihenfolge; #963: ohne gesperrte."""
+    """Rechner mit freien Plaetzen in Ortswahl-Reihenfolge; #963: ohne gesperrte.
+    #969: belegt = arbeitende Sitzungen aller Projekte (`ist["arbeitend"]`) plus frische
+    Starts (eigene `frisch`, fremde `ist["gestartet_fremd"]`), die noch nicht erkennbar sind."""
     erreichbar = ist.get("erreichbar") or {}
     gesperrt = set(ist.get("gesperrt") or ())
     belegung: dict = {}
-    sichtbar = {s.get("issue") for s in ist.get("sitzungen") or []}
-    for s in ist.get("sitzungen") or []:
-        if s.get("phase") == PHASE8:  # #891: fertige Sitzung belegt keinen Platz
-            continue
-        belegung[s.get("rechner")] = belegung.get(s.get("rechner"), 0) + 1
-    for n, g in frisch.items():
-        if n not in sichtbar:
-            belegung[g.get("rechner")] = belegung.get(g.get("rechner"), 0) + 1
+    starts = list(frisch.items()) + [(int(g.get("n") or 0), g)
+                                     for g in ist.get("gestartet_fremd") or []]
+    for g in list(ist.get("arbeitend") or []) + [g for n, g in starts
+                                                  if not _erkennbar(ist, n, g)]:
+        belegung[g.get("rechner")] = belegung.get(g.get("rechner"), 0) + 1
     reihe = list(ORTSWAHL) + [r for r in plaetze if r not in ORTSWAHL]
     return [r for r in reihe if erreichbar.get(r, True) and r not in gesperrt
             and plaetze.get(r, 0) - belegung.get(r, 0) > 0]
@@ -267,7 +278,6 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
     `ist["gesperrt"]` (Auslastung) bekommen keinen neuen Start. #968: mit `ist["eigene"]`
     melden nur eigene Sitzungen.
     """
-    frei = frei or ist.get("frei") or plaetze
     aktionen = [{"art": "melden_rechner", "rechner": r}
                 for r, ok in (ist.get("erreichbar") or {}).items() if not ok]
     geschlossen = {s["n"] for s in soll if s.get("status") == "closed" and not s.get("fremd")}
@@ -276,22 +286,48 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
                                  ist.get("geweckt") or {})
         if aktion is not None and _eigene_meldung(aktion, s, ist.get("eigene")):
             aktionen.append(aktion)
-    frisch = {int(n): g for n, g in (ist.get("gestartet") or {}).items()
-              if str(n).isdigit() and jetzt - float(g.get("ts") or 0) < FRISCH_S}
-    belegt = ({s.get("issue") for s in ist.get("sitzungen") or []}
-              | set(ist.get("claims") or []) | set(frisch)
-              | {b.get("issue") for b in ist.get("besetzt") or []})  # #938: ohne Token
-    labels = {s["n"]: s.get("labels") or [] for s in soll if not s.get("fremd")}
+    ist, frisch, kandidaten = _kandidaten(soll, ist, plaetze, jetzt, frei)
     verwendet: set = set()
-    for n in _bereit(soll, belegt):
-        quelle = ({"iMac": frei.get("iMac", 0)} if ORT_IMAC_LABEL in labels.get(n, [])
-                  else plaetze)
+    for n, quelle in kandidaten:
         rechner = next((r for r in _freie_rechner(ist, quelle, frisch)
                         if r not in verwendet), None)
         if rechner is not None:
             verwendet.add(rechner)
             aktionen.append({"art": "starten", "issue": n, "rechner": rechner})
     return aktionen
+
+
+def _frisch(eintraege, jetzt: float) -> list:
+    return [(n, g) for n, g in eintraege
+            if isinstance(g, dict) and jetzt - float(g.get("ts") or 0) < FRISCH_S]
+
+
+def _kandidaten(soll: list, ist: dict, plaetze: dict, jetzt: float, frei) -> tuple:
+    """(ist mit frischen fremden Starts, eigene frische Starts, [(Issue, Platzquelle)] der
+    bereiten Issues); #969: `gestartet_fremd` mit demselben 5-Min-Filter (F006)."""
+    frei = frei or ist.get("frei") or plaetze
+    frisch = {int(n): g for n, g in _frisch((ist.get("gestartet") or {}).items(), jetzt)
+              if str(n).isdigit()}
+    fremd = [g for _n, g in _frisch([(0, g) for g in ist.get("gestartet_fremd") or []], jetzt)]
+    ist = dict(ist, gestartet_fremd=fremd)
+    belegt = ({s.get("issue") for s in ist.get("sitzungen") or []}
+              | set(ist.get("claims") or []) | set(frisch)
+              | {b.get("issue") for b in ist.get("besetzt") or []})  # #938: ohne Token
+    labels = {s["n"]: s.get("labels") or [] for s in soll if not s.get("fremd")}
+    return ist, frisch, [(n, {"iMac": frei.get("iMac", 0)}
+                          if ORT_IMAC_LABEL in labels.get(n, []) else plaetze)
+                         for n in _bereit(soll, belegt)]
+
+
+def ohne_platz(soll: list, ist: dict, plaetze: dict, jetzt: float,
+               frei: "dict | None" = None) -> bool:
+    """#969 (F002): Aufgaben bereit, aber kein Rechner hat einen freien Platz. F007: nur wenn
+    eine bereite Aufgabe auf einem erreichbaren Rechner Plaetze hat (belegt oder gesperrt)."""
+    ist, frisch, kandidaten = _kandidaten(soll, ist, plaetze, jetzt, frei)
+    erreichbar = ist.get("erreichbar") or {}
+    kapazitaet = any(n > 0 and erreichbar.get(r, True)
+                     for _k, q in kandidaten for r, n in q.items())
+    return kapazitaet and not any(_freie_rechner(ist, q, frisch) for _k, q in kandidaten)
 
 
 def warten(quelle, uhr, schlaf, poll: float = 10) -> dict:
@@ -420,10 +456,12 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
     """#963: `d["rechner"]` = weitere bekannte Rechner, deren Sitzungen mitzaehlen."""
     import lage_uebersicht as lu
     zusatz = {"zusatz": list(d["rechner"])} if d.get("rechner") else {}
+    alle: list = []
     roh, unerreichbar = lu.collect_sessions(d["repo"].split("/")[-1] or Path(root).name,
-                                            **zusatz)
+                                            alle=alle, **zusatz)
     sitzungen, besetzt = [], []
     eigen = os.environ.get("HERDR_PANE_ID")
+    arbeitend, erkannt = _belegung(alle, eigen, lu)
     for s in roh:
         if eigen and s.get("pane") == eigen and s.get("machine") == lu.LOCAL_MACHINE:
             continue  # #891: der Dirigent selbst belegt keinen Platz
@@ -444,11 +482,31 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
     _seit(root, sitzungen, jetzt)
     offen = [s["n"] for s in soll if s["status"] == "open" and not s.get("fremd")]
     claims = sorted(lu._github_info(offen, str(root))[1]) if offen else []
-    gestartet = {int(n): g for n, g in (d.get("gestartet_um") or {}).items()
+    gestartet = {int(n): dict(g, repo=g.get("repo") or _repo_name(root, d))
+                 for n, g in (d.get("gestartet_um") or {}).items()
                  if str(n).isdigit() and isinstance(g, dict)}
     erreichbar = {r: r not in unerreichbar for r in list(d["plaetze"]) + list(unerreichbar)}
     return {"sitzungen": sitzungen, "claims": claims, "gestartet": gestartet,
-            "erreichbar": erreichbar, "besetzt": besetzt}
+            "erreichbar": erreichbar, "besetzt": besetzt, "arbeitend": arbeitend,
+            "erkannt": erkannt}
+
+
+def _belegung(alle: list, eigen, lu) -> "tuple[list, list]":
+    """#969: (arbeitende Agenten aller Projekte, Agenten mit Issue fuer `_erkennbar`),
+    je {rechner, pane, repo, issue}; ohne die eigene Dirigenten-Pane (#891)."""
+    arbeitend, erkannt = [], []
+    for s in alle:
+        if eigen and s.get("pane") == eigen and s.get("machine") == lu.LOCAL_MACHINE:
+            continue
+        eintrag = {"rechner": s.get("machine"), "pane": s.get("pane"), "repo": s.get("repo"),
+                   "issue": lu._issue_of(s) or s.get("issue_ersatz")}
+        if s.get("status") == "working":
+            arbeitend.append(eintrag)
+        if eintrag["issue"] is not None:
+            erkannt.append(dict(eintrag, agent_status=s.get("status"),
+                                wartet=s.get("wartet") or "",
+                                phase=phase_schluessel(s.get("phase"))))
+    return arbeitend, erkannt
 
 
 def _runde(root) -> list:
@@ -471,6 +529,11 @@ def _runde(root) -> list:
     return plan(soll, dict(ist, frei=frei), begrenzt, jetzt)
 
 
+def _repo_name(root, d: dict) -> str:
+    """Repo-Basisname wie bei Sitzungen (`henemm/x` -> `x`)."""
+    return Path(str(d.get("repo") or "").rstrip("/")).name or Path(str(root)).name
+
+
 def _gestartet(root, n: int, rechner: str) -> "str | None":
     """Start vermerken; Fehlertext statt stillem No-op (kein Dirigent, fremder Rechner)."""
     import hook_utils
@@ -480,7 +543,8 @@ def _gestartet(root, n: int, rechner: str) -> "str | None":
         return "kein Dirigent im Auftrag, Start nicht vermerkt"
     if rechner not in (d.get("plaetze") or PLAETZE):
         return f"unbekannter Rechner: {rechner}"
-    d["gestartet_um"][str(n)] = {"rechner": rechner, "ts": time.time()}
+    d["gestartet_um"][str(n)] = {"rechner": rechner, "ts": time.time(),  # #969: mit Repo
+                                 "repo": _repo_name(root, d)}
     hook_utils.write_auftrag(root, data)
     return None
 

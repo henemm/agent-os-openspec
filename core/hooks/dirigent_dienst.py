@@ -164,13 +164,17 @@ def ist_sammeln(auftrag: dict, soll: list, jetzt: float) -> dict:
     plaetze = dirigent_rechner.plaetze(cfg)
     repos = list(dict.fromkeys([s.get("repo") for s in soll if not s.get("fremd")]  # #982
                                + [auftrag.get("repo")]))
-    out: dict = {"sitzungen": [], "claims": [], "erreichbar": {}, "besetzt": []}
+    out: dict = {"sitzungen": [], "claims": [], "erreichbar": {}, "besetzt": [],
+                 "arbeitend": [], "erkannt": []}
     for repo in [r for r in repos if r]:
         teil = [s for s in soll if s.get("repo") == repo]
         d = {"repo": repo, "plaetze": dict(plaetze), "gestartet_um": {},
              "rechner": dirigent_rechner.zusatz(bekannt, cfg)}
         ist = dirigent._ist(repo_ordner(repo), d, teil, jetzt)
         out["sitzungen"] += [dict(s, repo=repo) for s in ist.get("sitzungen") or []]
+        for k in ("arbeitend", "erkannt"):  # #969: alle Projekte, je Pane nur einmal
+            da = {(a.get("rechner"), a.get("pane")) for a in out[k]}
+            out[k] += [a for a in ist.get(k) or [] if (a.get("rechner"), a.get("pane")) not in da]
         out["besetzt"] += list(ist.get("besetzt") or [])  # #938: Sitzungen ohne Token
         out["claims"] += list(ist.get("claims") or [])
         for r, ok in (ist.get("erreichbar") or {}).items():
@@ -280,47 +284,24 @@ def _vorgaenger_offen(repo: str, text) -> bool:
     return any(dirigent._extern_offen(gh, root, r, int(v), deadline) for r, v in refs)
 
 
-def _sitz_key(s: dict) -> tuple:
-    return (s.get("rechner"), s.get("pane") or f"#{s.get('issue')}")
-
-
 def _eigen_paare(soll: list) -> set:
     """(Repo, Issue) der eigenen Teile; #982: fremde Teile zaehlen nur im Soll mit."""
     return {(s.get("repo"), int(s["n"])) for s in soll if not s.get("fremd")}
 
 
-def _fremd(ist: dict, soll: list, zustand: dict, gesehen: dict) -> dict:
-    """Belegung je Rechner durch andere Auftraege: dort gesehene Sitzungen, die hier
-    nicht sichtbar sind, und frische Starts, die nicht zu diesem Soll gehoeren und
-    noch nirgends als Sitzung sichtbar sind. `gesehen`: Schluessel -> (Rechner, Issue)."""
-    hier = {_sitz_key(s): (s.get("rechner"), s.get("issue")) for s in ist.get("sitzungen") or []}
-    sichtbar = set(hier.values()) | set(gesehen.values())
-    eigen = _eigen_paare(soll)
-    zaehl: dict = {}
-    for key, (rechner, _issue) in gesehen.items():
-        if key not in hier:
-            zaehl[rechner] = zaehl.get(rechner, 0) + 1
-    for g in zustand["gestartet"].values():
-        if ((g.get("repo"), int(g.get("n") or 0)) in eigen
-                or (g.get("rechner"), int(g.get("n") or 0)) in sichtbar):
-            continue
-        zaehl[g.get("rechner")] = zaehl.get(g.get("rechner"), 0) + 1
-    return zaehl
-
-
-def _abzug(plaetze: dict, fremd: dict) -> dict:
-    return {r: max(0, n - fremd.get(r, 0)) for r, n in plaetze.items()}
-
-
-def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict, gesehen: dict) -> tuple:
-    """(ist mit eigenen frischen Starts, begrenzte Plaetze, freie Plaetze)."""
+def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict) -> tuple:
+    """(ist mit frischen Starts, begrenzte Plaetze, freie Plaetze). #969: frische Starts
+    anderer Auftraege (`gestartet_fremd`) belegen nur Plaetze, keine Issue-Nummern."""
     import dirigent
     import dirigent_rechner
     eigen = _eigen_paare(soll)
-    gestartet = {int(g["n"]): {"rechner": g.get("rechner"), "ts": g.get("ts")}
-                 for g in zustand["gestartet"].values()
-                 if (g.get("repo"), int(g.get("n") or 0)) in eigen}
-    ist = dict(ist, gestartet=gestartet, angestossen=dict(zustand.get("angestossen") or {}),
+    alle = list(zustand["gestartet"].values())
+    gestartet = {int(g["n"]): {"rechner": g.get("rechner"), "ts": g.get("ts"),
+                               "repo": g.get("repo")}
+                 for g in alle if (g.get("repo"), int(g.get("n") or 0)) in eigen}
+    fremd = [dict(g) for g in alle if (g.get("repo"), int(g.get("n") or 0)) not in eigen]
+    ist = dict(ist, gestartet=gestartet, gestartet_fremd=fremd,
+               angestossen=dict(zustand.get("angestossen") or {}),
                geweckt=dict(zustand.get("geweckt") or {}))
     offen = next((s for s in soll if s.get("status") == "open" and not s.get("fremd")), None)
     ort_repo = (offen or {}).get("repo") or auftrag.get("repo")
@@ -328,8 +309,7 @@ def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict, gesehen: d
     if ist.get("rechner_cfg"):
         basis = dirigent_rechner.ordnerplaetze(ort_repo, basis, ist["rechner_cfg"])
     begrenzt = dirigent.ortsplaetze(ort_repo, basis, dirigent._tabelle_text())
-    fremd = _fremd(ist, soll, zustand, gesehen)
-    return ist, _abzug(begrenzt, fremd), _abzug(basis, fremd)
+    return ist, begrenzt, basis
 
 
 def _starten(aktion: dict, repos: dict, zustand: dict, jetzt: float) -> "tuple[bool, str]":
@@ -649,7 +629,7 @@ def _eigene(auftrag: dict, soll: list, zustaendig: dict) -> set:
     return {p for p in paare if zustaendig[p] == auftrag.get("schluessel")}
 
 
-def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
+def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
                   wartend: "dict | None" = None, abnahme: "dict | None" = None,
                   stand: "dict | None" = None, gesperrt: "set | None" = None) -> bool:
     """Eine Runde fuer einen Auftrag; False, wenn etwas scheiterte. `wartend` sammelt
@@ -679,14 +659,13 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, gesehen: dict, jetzt: float,
             "repo": auftrag["repo"], "n": int(auftrag["epic"]), "soll": list(soll)}
     ist = _ohne_fragesitzungen(ist)
     _anstoss_verfall(ist, zustand)
-    ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand, gesehen)
+    ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand)
     eigene = _eigene(auftrag, soll, wartend.setdefault("zustaendig", {}))  # #968
     ist_plan = dict(ist, gesperrt=set(gesperrt or ()))
     roh = dirigent.plan(soll, ist_plan, begrenzt, jetzt, frei=frei)  # #968: ungefiltert
     aktionen = dirigent.plan(soll, dict(ist_plan, eigene=eigene), begrenzt, jetzt, frei=frei)
-    for s in ist.get("sitzungen") or []:
-        if s.get("phase") != dirigent.PHASE8:
-            gesehen[_sitz_key(s)] = (s.get("rechner"), s.get("issue"))
+    ist = dict(ist, ohne_platz=dirigent.ohne_platz(soll, ist_plan, begrenzt, jetzt,
+                                                   frei=frei))  # #969: volle Rechner
     repos = _nr_repos(soll)
     alles_ok = abnahme_ok
     sitz_repos = {(s.get("rechner"), s.get("pane")): s.get("repo")  # #966
@@ -744,10 +723,10 @@ def run(jetzt: "float | None" = None) -> int:
             print("kein Auftrag")
             return 0 if frei_ok else 1
         import dirigent_stoerung
-        gesehen, alles_ok, gesperrt = {}, frei_ok, _gesperrt(jetzt)
+        alles_ok, gesperrt = frei_ok, _gesperrt(jetzt)
         wartend, abnahme = {"liste": [], "ausfall": False}, _neue_abnahme()
         for auftrag in auftraege:
-            alles_ok = _auftrag_lauf(auftrag, zustand, gesehen, jetzt, wartend,
+            alles_ok = _auftrag_lauf(auftrag, zustand, jetzt, wartend,
                                      abnahme, stand, gesperrt) and alles_ok
         for r in gesperrt:  # #963: auch Abnahme-/Epic-Starts nicht auf gesperrte Rechner
             abnahme["erreichbar"][r] = False

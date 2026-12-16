@@ -154,9 +154,19 @@ def _volle_rechner(extra=()):
             + list(extra))
 
 
+def _arbeitend(dd, monkeypatch, sitzungen, arbeitend):
+    """#969: nur arbeitende Sitzungen (herdr `working`, alle Projekte) belegen Plaetze."""
+    from test_dirigent_dienst_895 import _ist_leer
+    liste = [{"rechner": s["rechner"], "pane": s["pane"], "repo": s.get("repo"),
+              "issue": s.get("issue")} for s in arbeitend]
+    monkeypatch.setattr(dd, "ist_sammeln", lambda auftrag, soll, jetzt: dict(
+        _ist_leer(sitzungen)(auftrag, soll, jetzt), arbeitend=liste))
+
+
 def test_ac3_fremde_sitzungen_belegen_plaetze(tmp_path, monkeypatch):
     dd, ordner, log = _umgebung(tmp_path, monkeypatch, status=_alle_offen(),
                                 sitzungen=_volle_rechner())
+    _arbeitend(dd, monkeypatch, _volle_rechner(), _volle_rechner())
     dd.auftrag_add(REPO, ["#888", "#889"])
     assert dd.run(jetzt=JETZT) == 0
     assert _creates(log) == []
@@ -169,6 +179,8 @@ def test_ac3_sitzung_ausserhalb_aller_auftraege_ohne_meldung(tmp_path, monkeypat
     voll[1] = dict(voll[1], seit=JETZT - 45 * 60)              # steht
     voll[5] = dict(voll[5], zustand="wartet_auf_dich")         # wartet
     dd, ordner, log = _umgebung(tmp_path, monkeypatch, status=_alle_offen(), sitzungen=voll)
+    ohne_issue = {"rechner": "MacBook Pro", "pane": "px", "repo": "fremd-repo", "issue": None}
+    _arbeitend(dd, monkeypatch, voll, voll[:5] + voll[6:] + [ohne_issue])  # #969: voll
     aufrufe = _starts(monkeypatch)
     dd.auftrag_add(REPO, ["#888", "#889"])
     assert dd.run(jetzt=JETZT) == 0
