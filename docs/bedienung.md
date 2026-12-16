@@ -1,0 +1,117 @@
+# Bedienung: So arbeitest du mit dem Plugin
+
+Für alle, die das Plugin benutzen, auch ohne Programmierkenntnisse. Du beschreibst, was du willst, gibst an wenigen Stellen frei und bekommst ein geprüftes Ergebnis. Wie die Teile innen zusammenspielen, steht im [Workflow-Handbuch](WORKFLOW_GUIDE.md).
+
+## 1. Einrichten
+
+```bash
+claude plugin marketplace add henemm/agent-os-openspec
+claude plugin install agent-os-openspec
+```
+
+Danach Claude Code im Projektordner neu starten. Beim Start meldet sich das Plugin mit seiner Versionsnummer. Fehlt diese Zeile, ist es nicht geladen.
+
+Aufgaben liegen als GitHub-Issues. Dafür muss das Projekt auf GitHub liegen und das Programm `gh` angemeldet sein.
+
+Mit dem Plugin heißen die Befehle `/agent-os-openspec:00-intake` und so weiter. Die kurzen Namen (`/00-intake`), die diese Anleitung benutzt, richtest du je Projekt einmal ein: `python3 <Plugin-Ordner>/setup.py <Projektordner> --command-aliases`. Du kannst auch Claude darum bitten.
+
+## 2. Die erste Aufgabe
+
+Schreib:
+
+```
+/00-intake #42
+```
+
+`#42` ist die Nummer des Issues. Ohne Issue beschreibst du die Aufgabe einfach: `/00-intake Der Export soll auch als CSV gehen`. Auch Fehler beginnen so.
+
+Claude stuft die Aufgabe ein und schlägt einen Weg vor:
+
+| Weg | Wann | Ablauf |
+|---|---|---|
+| **Direkt** | winzig und ohne Risiko, etwa ein Text | ändern, testen, ausliefern |
+| **Fast Track** (Standard) | kein besonderes Risiko, auch bei großem Umfang | kurze Anforderung, Freigabe, bauen |
+| **Voller Prozess** | Risiko für Daten, Sicherheit oder Kunden | Kontext, Analyse, Anforderung, Freigabe, Tests, bauen, unabhängige Prüfung |
+
+Danach ruft Claude die nächsten Schritte selbst auf. Die einzelnen Befehle brauchst du nur, wenn du nach einer Unterbrechung selbst weitermachen willst.
+
+## 3. Was du tippst
+
+| Wort | Wirkung |
+|---|---|
+| `approved` | Die Anforderung ist freigegeben, ab jetzt wird gebaut. |
+| `go` | Das gebaute Ergebnis ist freigegeben, es folgt die unabhängige Prüfung. |
+| `stop` | Not-Aus: Claude darf nichts mehr ändern oder ausführen. |
+| `weiter` | Hebt den Not-Aus auf. |
+| `override` | Ausnahme von einer Sperre, gilt eine Stunde. Nur tippen, wenn du den Grund kennst. |
+
+So zählt eine Freigabe:
+
+- Sie steht als eigene kurze Nachricht **in der Sitzung, die danach fragt**. In einem anderen Fenster getippt, bewirkt sie dort nichts.
+- Ein Satz mit Frage oder Einschränkung („approved, aber …?“) zählt nicht. Claude sagt dir das dann.
+- `override` muss allein stehen. Nach einer Stunde ist es abgelaufen.
+
+**Vorsicht beim Not-Aus:** Er greift derzeit auch, wenn „stop“, „stopp“ oder „anhalten“ irgendwo in deiner Nachricht oder in eingefügtem Text steht ([#754](https://github.com/henemm/agent-os-openspec/issues/754)). Tippe dann `weiter`.
+
+### Weniger Rückfragen: Auto-Modus
+
+Ohne Einstellung wartet Claude auf `approved` und `go`. Im Auto-Modus geht es nach unauffälliger Prüfung ohne dich weiter. Bei Unklarheiten, beim `override` und vor dem Deploy wirst du weiterhin gefragt. Einschalten im Projekt, Datei `openspec.yaml`:
+
+```yaml
+autonomy:
+  mode: auto
+```
+
+## 4. Woran du siehst, wer am Zug ist
+
+Antworten im Ablauf enden mit einer dieser Zeilen:
+
+- `✅ Erledigt`: fertig, du musst nichts tun.
+- `⏳ Läuft noch`: Claude wartet auf etwas, du musst nichts tun.
+- `❗ Du`: Es geht erst weiter, wenn du den genannten Schritt machst.
+
+Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den nächsten Befehl aus der letzten Zeile, zum Beispiel `/50-implement #42`.
+
+## 5. Mehrere Aufgaben
+
+**Nacheinander:** `/00-intake #42 #43 #44`. Claude merkt sich die Reihenfolge, auch über ein `/clear` hinweg.
+
+**Gleichzeitig:** je Aufgabe eine eigene Sitzung. Jede arbeitet in einer eigenen Arbeitskopie (Worktree) unter `.claude/worktrees/`. Das ist Pflicht: Im Hauptordner sind ändernde Werkzeuge gesperrt, damit Sitzungen sich nicht gegenseitig Dateien überschreiben. Claude legt die Arbeitskopie selbst an. Eine Einstellung, um die Pflicht abzuschalten, gibt es noch nicht ([#1048](https://github.com/henemm/agent-os-openspec/issues/1048)).
+
+**Ganze Vorhaben:** Der Dirigent startet die Aufgaben eines Epics selbst und prüft die Ergebnisse. Siehe [Dirigent](dirigent.md).
+
+## 6. Wenn etwas hängt
+
+| Meldung oder Lage | Was es bedeutet | Was hilft |
+|---|---|---|
+| `BLOCKED: Stop-lock active` | Der Not-Aus ist an. Er gilt je Arbeitskopie; im Hauptordner für alle Sitzungen dort. | `weiter` in jeder betroffenen Sitzung. |
+| Ständiger Fehlalarm beim Not-Aus | Ein Stop-Wort gehört zu deiner Fachsprache. | Siehe Einstellung `stop_lock` unten. |
+| `BLOCKIERT — Alle Sessions müssen im Worktree laufen!` | Die Sitzung steht im Hauptordner. | Claude wechselt selbst in eine Arbeitskopie. Im Notfall `override`. |
+| „Stichwort erkannt, aber nicht als Freigabe gewertet“ | Die Nachricht war zu lang oder eingeschränkt. | Das Wort allein noch einmal schicken. |
+| Freigabe wirkt nicht | Falsche Sitzung, oder die Aufgabe ist noch nicht an dieser Stelle. | `/80-workflow` zeigt den Stand. |
+| `Usage limit reached` | Das Nutzungslimit deines Claude-Kontos ist erreicht. | Nach der genannten Uhrzeit `weiter`. |
+| Aufgabe soll nicht mehr gebaut werden | – | Sag es Claude oder nutze `/99-reset`. |
+
+## 7. Einstellungen
+
+Datei `openspec.yaml` im Hauptordner des Projekts. Sie gilt auch für alle Arbeitskopien.
+
+```yaml
+stop_lock:
+  stop_keywords: ["nothalt"]   # nur noch dieses Wort löst den Not-Aus aus
+autonomy:
+  mode: auto                   # weniger Rückfragen
+framework:
+  enabled: false               # Ablauf ganz aus; Schutz für Zugangsdaten und Worktree-Pflicht bleiben
+```
+
+Alle weiteren Einstellungen: [README, Configuration](../README.md#configuration).
+
+## 8. Aktualisieren
+
+```bash
+claude plugin marketplace update henemm/agent-os-openspec
+claude plugin update agent-os-openspec
+```
+
+In offenen Sitzungen danach `/reload-plugins` eingeben.

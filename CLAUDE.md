@@ -2,7 +2,7 @@
 
 > **Meta-Projekt**: Dies ist das zentrale Framework-Repository, das abstraktes Projekt- und Workflow-Wissen konsolidiert. Alle Projekte können Improvements hierher zurückführen und von Verbesserungen aus anderen Projekten profitieren.
 
-**Version**: 4.50.3
+**Version**: 4.50.4
 
 ## Rollen und Zusammenarbeit (PO-Vorgabe 2026-11-08, gilt für jede Sitzung, auch Cloud)
 
@@ -78,6 +78,7 @@ Warum: Separation of concerns verhindert Conversation Drift (der Implementierer 
 ## Konventionen (harte Regeln)
 
 - **Keine Breaking Changes** ohne Migration-Pfad.
+- **Anleitung mitändern (#1053):** Ändert sich, was Benutzer tippen, sehen oder einstellen, wird `docs/bedienung.md` bzw. `docs/dirigent.md` im selben PR angepasst.
 - **CHANGELOG.md** bei jeder Änderung aktualisieren; **Versionsnummer** (`.claude-plugin/plugin.json`, semantisch) bei Einzel-Auslieferung im Fix-/Feature-PR selbst erhöhen.
 - **`core/hooks/` und `core/agents/` sind Infrastruktur**: Ohne laufenden Workflow ab phase6 verlangt `edit_gate.py` dafür einen Override-Token — der User tippt **"override"** (gilt 1 h, wird in `.claude/user_override_token.json` protokolliert). Mit Workflow ab phase6 entfällt er (#322); Phase-, TDD- und Adversary-Prüfung gelten stattdessen. Der Override öffnet nie den freigegebenen Teil einer Spec (#439). Niemals per Bash/`sed` am Gate vorbeischreiben: der Umweg ist kein Freibrief, sondern ein Fehler.
 - **`core/commands/*.md` ist die Quelle**; `skills/*/SKILL.md` wird per `python3 scripts/sync_skills.py` generiert, nie direkt editieren. `.claude/agents/` ist ein Generat aus `core/agents` (`python3 scripts/sync_cloud_agents.py`).

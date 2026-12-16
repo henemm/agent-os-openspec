@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.50.4] - 2026-12-16
+
+### Added — Bedienungsanleitung und Dirigent-Doku (#1053)
+- Neu `docs/bedienung.md`: Einrichten, erste Aufgabe, Freigabewörter, Auto-Modus, mehrere Aufgaben, Hilfe bei Sperren, Einstellungen.
+- Neu `docs/dirigent.md`: Benutzen des Dirigenten samt heutiger Einschränkung auf fremden Rechnern (#1049, #1050).
+- README: Einstieg über `/00-intake` statt veralteter Startbefehle, drei Wege, Worktree-Pflicht, `/dirigent`, Einstellungen `autonomy` und `stop_lock`.
+- `docs/WORKFLOW_GUIDE.md` berichtigt: Stop-Wörter (`anhalten` statt `halt`), `override` gilt eine Stunde statt einmal, Direkt-Weg und Auto-Modus ergänzt.
+- `CLAUDE.md`: Regel, dass Änderungen am Bedienen die Anleitung mitändern.
+
 ## [4.50.3] - 2026-12-16
 
 ### Fixed — Dirigent: kein Stillstand, wenn alles Offene zurückgestellt ist (#1044)
