@@ -66,12 +66,13 @@ def test_ac12_verfall_behebt_stoerung_und_zaehlung_beginnt_neu(tmp_path, monkeyp
     assert len(fragen) == 1
     t = JETZT + 9 * 5 * MIN
     w.erreichbar = {}
-    w.panes[fragen[0]["pane"]] = "idle"
-    for dt in range(10, 90, 10):
+    for dt in range(10, 90, 10):  # #970: arbeitend, sonst Folgesitzung nach 30 min Ruhe
         assert w.lauf(t + dt * MIN) == 0
+    w.panes[fragen[0]["pane"]] = "idle"
+    assert w.lauf(t + 90 * MIN) == 0
     assert (fragen[0]["pane"], "iMac") in w.zu  # behoben -> Fragesitzung zu
     assert not _wiederholungen(w)
-    t2 = t + 90 * MIN
+    t2 = t + 100 * MIN
     w.erreichbar = {"Server": False}
     for i in range(9):
         assert w.lauf(t2 + i * 5 * MIN) == 0

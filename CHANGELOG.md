@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.80] - 2026-12-16
+
+### Fixed — Dirigent: ergebnislose Fragesitzung bleibt nicht mehr als „wartet auf dich“ stehen (#970)
+
+- „Wartet auf dich“ erscheint für Abnahme-Fälle nur noch, wenn wirklich eine Frage an den PO offen ist.
+- Endet eine Fragesitzung ohne Ergebnis, folgt ein neuer Anlauf (höchstens drei), danach eine Frage im Issue; „nochmal“ als Kommentar startet neu.
+
 ## [4.48.79] - 2026-12-16
 
 ### Fixed — Dirigent respektiert geplantes Warten mit Frist (#902)

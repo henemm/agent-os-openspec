@@ -301,7 +301,7 @@ def _starts_mit_pane(monkeypatch) -> list:
     return aufrufe
 
 
-def test_ac8_nach_schliessen_keine_zweite_frage(tmp_path, monkeypatch):
+def test_ac8_nach_schliessen_genau_eine_folgesitzung(tmp_path, monkeypatch):
     dd, ordner, _log = _umgebung(tmp_path, monkeypatch, status={888: "open", 889: "open"},
                                  sitzungen=[_haenger()], rechner="Server")
     _ds, _o, aufrufe = _attrappen(tmp_path, monkeypatch)
@@ -315,10 +315,12 @@ def test_ac8_nach_schliessen_keine_zweite_frage(tmp_path, monkeypatch):
     assert dd.run(jetzt=JETZT + 60) == 0  # idle_seit gesetzt
     assert dd.run(jetzt=JETZT + 60 + 31 * MIN) == 0  # 30 min idle -> zu
     assert len(_arten(aufrufe, "schliessen")) == 1
+    # #970: ohne Ergebnis geendet, Stoerung besteht -> genau eine Folgesitzung
+    assert len(_fragen(starts)) == 2
     eintrag = next(iter(_gelesen(ordner).values()))
-    assert "pane" not in eintrag and "geschlossen" in eintrag
+    assert eintrag["pane"] == "pF" and eintrag["anlauf"] == 2
     assert dd.run(jetzt=JETZT + 60 + 40 * MIN) == 0
-    assert len(_fragen(starts)) == 1
+    assert len(_fragen(starts)) == 2
     assert len(_arten(aufrufe, "schliessen")) == 1
 
 

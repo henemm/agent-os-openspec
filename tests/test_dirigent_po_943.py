@@ -133,6 +133,8 @@ def test_ac1_ac2_po_fall_eine_sitzung_entprellt_ausgetragen(tmp_path, monkeypatc
     assert len([a for a in _fragen(aufrufe) if "abnahme_po" in a["prompt"]]) == 1
     # AC-2: Fall erledigt, Sitzung noch aktiv -> bleibt offen
     faelle.clear()
+    (ordner / "abnahmen.json").write_text(json.dumps(  # #970: Fall nachweislich beendet
+        {PO_KEY: {"status": "erreicht", "versuche": 2, "befund": "vom PO geschlossen"}}))
     assert dd.run(jetzt=JETZT + 4 * MIN) == 0
     assert not [h for h in herdr if h[0] == "schliessen"]
     # Ruhezustand -> geschlossen und ausgetragen

@@ -494,6 +494,9 @@ def test_ac8_dritte_runde_ohne_erfolg_po_und_abnahme_neu(tmp_path, monkeypatch, 
         assert w.lauf(weiter) == 0
         assert w.lauf(weiter + 10 * MIN) == 0
         assert len(w.epic_starts()) == min(k + 1, 3), k
+    for f in w.fragen():  # #970: der PO-Fall wartet erst mit offener Frage
+        w.panes[f["pane"]] = "blocked"
+    assert w.lauf(weiter + 15 * MIN) == 0
     assert any(x.get("issue") == EKEY for x in w.wartet())
     po = _po_kommentare(w)
     assert len(po) == 1 and "abnahme neu" in po[0]["text"]

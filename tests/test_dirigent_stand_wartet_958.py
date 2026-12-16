@@ -18,9 +18,18 @@ from test_dirigent_stand_936 import (REPO, _epic_soll, _nr, _sitzung, _stand,  #
 
 
 def _po(monkeypatch, modul, issue, grund):
-    """Attrappe: Abnahme-/Epic-Lauf meldet `issue` als wartend auf den PO."""
+    """Attrappe: Abnahme-/Epic-Lauf meldet `issue` als wartend auf den PO; #970: der Fall
+    wartet erst nach der Schlussfrage an den PO (`erschoepft` in `stoerungen.json`)."""
     import dirigent_abnahme
+    import dirigent_dienst
     import dirigent_epic
+    repo, _, n = issue.rpartition("#")
+    pfad = dirigent_dienst.ordner() / "stoerungen.json"
+    ablage = json.loads(pfad.read_text()) if pfad.exists() else {}
+    ablage[f"po:{repo}|{grund}|{n}"] = {"seit": JETZT, "geschlossen": JETZT, "anlauf": 3,
+                                        "erschoepft": JETZT}
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    pfad.write_text(json.dumps(ablage))
     eintrag = [{"issue": issue, "rechner": None, "grund": grund}]
     if modul == "abnahme":
         monkeypatch.setattr(dirigent_abnahme, "lauf",
