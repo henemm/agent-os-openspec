@@ -197,7 +197,7 @@ def test_ac2_ist_reicht_wartet_bis_durch(tmp_path, monkeypatch):
             "pane": "p1", "next": "", "wartet": GRUND, "wartet_bis": BIS_ZUKUNFT},
            {"issue": "6", "machine": "iMac", "status": "working", "phase": "5/8 TDD RED",
             "pane": "p2", "next": "", "wartet": ""}]
-    monkeypatch.setattr(lu, "collect_sessions", lambda repo: (list(roh), []))
+    monkeypatch.setattr(lu, "collect_sessions", lambda repo, **k: (list(roh), []))  # #969
     d = {"repo": "agent-os-openspec", "plaetze": {"iMac": 1}, "gestartet_um": {}}
     a, b = dirigent._ist(tmp_path, d, [], JETZT)["sitzungen"]
     assert a["wartet_bis"] == BIS_ZUKUNFT

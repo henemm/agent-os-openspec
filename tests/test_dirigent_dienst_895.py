@@ -365,6 +365,10 @@ def test_ac6_start_in_a_belegt_platz_fuer_b(tmp_path, monkeypatch):
     dd, ordner, log = _umgebung(tmp_path, monkeypatch,
                                 status={1: "open", 2: "open", 3: "open", 4: "open"},
                                 sitzungen=voll)
+    arbeitend = [{"rechner": s["rechner"], "pane": s["pane"], "repo": "x", "issue": s["issue"]}
+                 for s in voll]  # #969: nur arbeitende Sitzungen belegen Plaetze
+    monkeypatch.setattr(dd, "ist_sammeln", lambda auftrag, soll, jetzt: dict(
+        _ist_leer(voll)(auftrag, soll, jetzt), arbeitend=arbeitend))
     dd.auftrag_add("repo-a", ["#1", "#2"])
     dd.auftrag_add("repo-b", ["#3", "#4"])
     assert dd.run(jetzt=JETZT) == 0

@@ -53,6 +53,8 @@ def _steht(soll: list, ist: dict, aktionen: list) -> bool:
         return False
     if ist.get("gestartet"):
         return False  # frisch gestartete Sitzung
+    if ist.get("ohne_platz"):
+        return False  # #969: bereit, aber alle Rechner voll
     return not any(s.get("zustand") != "wartet_auf_dich" and s.get("phase") != dirigent.PHASE8
                    for s in ist.get("sitzungen") or [])
 
