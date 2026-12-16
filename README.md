@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.48.77 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.48.78 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -198,6 +198,7 @@ python3 .claude/hooks/workflow.py sessions --json
 python3 .claude/hooks/workflow.py endstate [#N|name]   # prints the final footer line for the workflow
 python3 .claude/hooks/workflow.py waiting "<text>"     # mark "⏳ Läuft noch" (what is still running)
 python3 .claude/hooks/workflow.py waiting --clear      # remove the marker (also cleared on phase change)
+python3 .claude/hooks/workflow.py waiting "<text>" --bis <ISO-time>   # planned wait with deadline (#902)
 
 # Multi-issue order (#551) — survives /clear, belongs to this session (#613):
 # <main repo>/.claude/auftrag/<herdr workspace|session>.json, without either <main repo>/.claude/auftrag.json
