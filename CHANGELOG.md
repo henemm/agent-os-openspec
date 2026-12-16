@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.85] - 2026-12-16
+
+### Fixed
+- `ship-sweep` gleicht neben `open` auch `failed` und `running` (älter als 3600 s) ab; der in der Notiz genannte PR entscheidet (offen oder unklar: unverändert; gemergt bei `failed`: erledigt, auch bei wieder offenem Issue), neueste Stände zuerst (#984).
+
 ## [4.48.84] - 2026-12-16
 
 ### Fixed — Dirigent: offene Frage trotz Nachladen und recap erkannt (#970)
