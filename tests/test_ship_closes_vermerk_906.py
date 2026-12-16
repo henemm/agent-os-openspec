@@ -32,6 +32,9 @@ def _cp(stdout: str = "", rc: int = 0) -> subprocess.CompletedProcess:
     return subprocess.CompletedProcess(args=[], returncode=rc, stdout=stdout, stderr="")
 
 
+PATCH = ("api", "-X", "PATCH")
+
+
 class FakeGh:
     """Simuliert `gh` mit einem einzigen PR (#42) auf Branch `feat`."""
 
@@ -66,10 +69,14 @@ class FakeGh:
             return _cp(json.dumps({"statusCheckRollup": [], "mergeable": "MERGEABLE",
                                    "isDraft": False, "headRefName": "feat",
                                    "url": "https://x/pull/42"}))
-        if args[:2] == ("pr", "edit"):
-            a = list(args)
-            if self.edit_works and "--body" in a:
-                self.body = a[a.index("--body") + 1]
+        if args[:2] == ("pr", "edit"):  # gh 2.45: scheitert an projectCards (#912)
+            return _cp(rc=1)
+        if args[:3] == PATCH:
+            if self.edit_works:
+                assert args[3] == "repos/{owner}/{repo}/pulls/42"
+                field = args[args.index("-f") + 1]
+                assert field.startswith("body=")
+                self.body = field[len("body="):]
             return _cp()
         if args[:2] in {("pr", "merge"), ("pr", "ready")}:
             return _cp()
@@ -109,14 +116,14 @@ def test_ac1_merge_with_vermerk(env, capsys):
     assert rc == 0
     assert "MERGED=yes" in out
     assert gh.did("pr", "merge"), "PR mit Vermerk wird gemergt"
-    assert not gh.did("pr", "edit"), "Vermerk vorhanden: kein Edit"
+    assert not gh.did(*PATCH), "Vermerk vorhanden: kein Edit"
     # Groß/Klein egal, auch Fixes/Resolves zählen
     assert ship.ensure_closes(42, 906) is True
     gh.body = "fixes #906"
     assert ship.ensure_closes(42, 906) is True
     gh.body = "RESOLVES #906"
     assert ship.ensure_closes(42, 906) is True
-    assert not gh.did("pr", "edit")
+    assert not gh.did(*PATCH)
 
 
 def test_ac2_missing_vermerk_is_added_before_merge(env, capsys):
@@ -125,8 +132,8 @@ def test_ac2_missing_vermerk_is_added_before_merge(env, capsys):
     out = capsys.readouterr().out
     assert rc == 0
     assert "MERGED=yes" in out
-    edits = gh.did("pr", "edit")
-    assert edits, "fehlender Vermerk wird per gh pr edit ergänzt"
+    edits = gh.did(*PATCH)
+    assert edits, "fehlender Vermerk wird per REST-Aufruf ergänzt"
     assert "Closes #906" in gh.body
     assert gh.body.startswith("Nur Beschreibung, siehe #9061")
     merge_idx = gh.calls.index(gh.did("pr", "merge")[0])
@@ -170,7 +177,7 @@ def test_ac4_without_merge_adds_vermerk_no_abort(env, capsys):
     assert rc == 0
     assert "MERGED=skipped" in out
     assert not gh.did("pr", "merge")
-    assert gh.did("pr", "edit"), "Vermerk wird auch ohne --merge ergänzt"
+    assert gh.did(*PATCH), "Vermerk wird auch ohne --merge ergänzt"
     assert "Closes #906" in gh.body
 
 
@@ -180,7 +187,7 @@ def test_ac4_without_merge_no_issue_no_abort(env, capsys):
     out = capsys.readouterr().out
     assert rc == 0
     assert "MERGED=skipped" in out
-    assert not gh.did("pr", "edit")
+    assert not gh.did(*PATCH)
     assert not gh.did("pr", "merge")
 
 
@@ -203,3 +210,35 @@ def test_ac5_new_pr_body_file_without_vermerk(env, capsys, tmp_path):
     assert gh.did("pr", "create")
     assert "Text ohne Vermerk" in gh.body
     assert "Closes #906" in gh.body
+
+
+@pytest.mark.parametrize("state", [
+    {"issue_number": "912"},
+    {"issue_number": 912, "issue": None},
+    {"issue_number": "#912", "issue": "7"},
+    {"issue_number": None, "issue": "912"},
+    {"issue_claim": {"issue": "912"}},
+])
+def test_912_issue_number_aus_state(env, monkeypatch, capsys, state):
+    gh = env(FakeGh(body="Beschreibung\n\nCloses #912"))
+    monkeypatch.setattr(ship, "_shipping_workflow", lambda: {"name": "ship-x", **state})
+    assert ship._issue_number() == 912
+    assert ship.main(["--merge", "squash"]) == 0
+    assert "MERGED=yes" in capsys.readouterr().out
+    assert gh.did("pr", "merge")
+
+
+@pytest.mark.parametrize("state", [
+    {}, {"issue_number": "abc"}, {"issue_number": "0"}, {"issue_number": True},
+    {"issue_claim": "kaputt"}, {"name": "fix-404-seite"},
+])
+def test_912_unbekannt_bleibt_unbekannt(env, monkeypatch, state):
+    env(FakeGh())
+    monkeypatch.setattr(ship, "_shipping_workflow", lambda: {"name": "ship-x", **state})
+    assert ship._issue_number() is None, "nie aus dem Namen raten: schlösse ein fremdes Issue"
+
+
+def test_912_branch_match_ueber_issue_number():
+    wf = {"name": "ship-x", "issue_number": "912"}
+    assert ship._branch_match(wf, "worktree-issue-912") == 1
+    assert ship._branch_match(wf, "worktree-issue-9120") == 0
