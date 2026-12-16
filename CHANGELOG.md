@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.48.76] - 2026-12-16
+
+### Fixed — Dirigent: Startsperre läuft ab und gilt je Repo (#960)
+
+- Ein gesperrter Start (`gesperrt` im Protokoll) zählt nicht mehr mit und erneuert `zuletzt` nicht: 60 Minuten nach dem zweiten Start wird das Issue wieder gestartet. Die Störung `wiederholung` bleibt bestehen, solange gesperrt wird.
+- Startschlüssel nennt das Repo (`starten|<repo>#<n>`), die Protokollzeile ebenfalls: gleiche Issue-Nummern zweier Repos sperren sich nicht mehr gegenseitig.
+
 ## [4.48.75] - 2026-12-16
 
 ### Fixed — Dirigent lastet alle bekannten Rechner aus, auch das MacBook Pro (#963)
