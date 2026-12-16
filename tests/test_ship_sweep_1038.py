@@ -198,3 +198,96 @@ def test_only_sweep_closes_and_is_idempotent(tmp_path):
     res = _sweep(env, proj)
     _assert_sweep_ok(res)
     assert "done=0" in res.stdout and _archived(proj).read_bytes() == before, res.stdout
+
+
+# --- Gegenpruefung F001: Stand aendert sich waehrend der Netzabfrage --------
+
+WORKFLOW_PY = Path(__file__).resolve().parent.parent / "core" / "hooks" / "workflow.py"
+OTHER = f"fix-{ISSUE}-zweiter"
+
+GH_HOOK_WRAPPER = r"""#!/bin/bash
+if [ "$1" = "issue" ] && [ "$2" = "view" ] && [ -n "${GH_HOOK:-}" ] \
+    && [ ! -e "$GH_HOOK_DONE" ]; then
+  touch "$GH_HOOK_DONE"
+  ( eval "$GH_HOOK" ) >/dev/null 2>&1
+fi
+exec "$(dirname "$0")/gh-real" "$@"
+"""
+
+
+def _with_hook(proj, env, hook: str) -> None:
+    """Ersatz-gh fuehrt beim ersten `issue view` einmal `hook` aus (echte CLI)."""
+    bindir = proj.parent / "bin"
+    (bindir / "gh").rename(bindir / "gh-real")
+    (bindir / "gh").write_text(GH_HOOK_WRAPPER)
+    (bindir / "gh").chmod(0o755)
+    env["GH_HOOK"] = hook
+    env["GH_HOOK_DONE"] = str(proj.parent / "hook.done")
+
+
+def _cli(*args) -> str:
+    quoted = " ".join(f"'{a}'" for a in args)
+    return f"'{sys.executable}' '{WORKFLOW_PY}' {quoted}"
+
+
+def _hook(proj, kind: str) -> str:
+    active = proj / ".claude" / "active_workflow"
+    activate = f"printf '%s' '{NAME}' > '{active}'"
+    release = f"rm -f '{active}'"
+    if kind == "waiting":
+        return f"{activate}; {_cli('waiting', 'neue Arbeit')}; {release}"
+    if kind == "phase":
+        return f"{activate}; {_cli('phase', 'phase6_implement')}; {release}"
+    if kind == "aktiv":
+        return activate
+    lock = proj / ".claude" / "session-locks"
+    entry = json.dumps({"session_id": "neu", "pid": os.getpid(), "last_seen": 0,
+                        "workflow": NAME})
+    return f"mkdir -p '{lock}'; printf '%s' '{entry}' > '{lock}/neu.json'"
+
+
+@pytest.mark.parametrize("kind", ["waiting", "phase", "aktiv", "lock"])
+def test_change_during_network_check_protects(tmp_path, kind):
+    proj, env, path = _closable(tmp_path, f"f001-{kind}")
+    _with_hook(proj, env, _hook(proj, kind))
+    res = _sweep(env, proj)
+    _assert_sweep_ok(res)
+    assert path.exists() and not _archived(proj).exists(), res.stdout
+    if kind in ("waiting", "phase"):
+        data = json.loads(path.read_text())
+        assert (data.get("waiting_on") == "neue Arbeit") if kind == "waiting" \
+            else data["current_phase"] == "phase6_implement", data
+
+
+def test_change_during_network_check_keeps_other_state(tmp_path):
+    proj, env, path = _closable(tmp_path, "f001-zwei")
+    other = _place(proj, _stale(name=OTHER))
+    _with_hook(proj, env, _hook(proj, "waiting"))
+    res = _sweep(env, proj)
+    _assert_sweep_ok(res)
+    assert path.exists() and not _archived(proj).exists(), res.stdout
+    assert not other.exists() and _archived(proj, OTHER).exists(), res.stdout
+
+
+# --- Gegenpruefung F002: PR-Nummer in anderer Schreibweise ------------------
+
+@pytest.mark.parametrize("note", ["PR #43 offen", "Nachtrag PR 43 offen", "pr 43",
+                                  " PR 43 offen"],
+                         ids=["raute", "nachtrag", "klein", "leerzeichen"])
+def test_unparsed_pr_number_protects(tmp_path, note):
+    proj, env, path = _closable(tmp_path, f"f002-{note.strip().replace(' ', '_')}",
+                                data=_stale(note=note), prs_merged=MERGED_PR, pr_states={})
+    _assert_untouched(env, proj, path)
+
+
+# --- Gegenpruefung F003: unlesbarer Lock-Ordner ----------------------------
+
+def test_unreadable_lock_folder_protects(tmp_path):
+    proj, env, path = _closable(tmp_path, "f003")
+    folder = proj / ".claude" / "session-locks"
+    folder.mkdir(parents=True, exist_ok=True)
+    folder.chmod(0)
+    try:
+        _assert_untouched(env, proj, path)
+    finally:
+        folder.chmod(0o755)

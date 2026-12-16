@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.50.1] - 2026-12-16
+
+### Fixed — Keine Eskalation nach der Auslieferung, liegen gebliebene Stände (#1038)
+
+- Nach fertiger Auslieferung (`ship_status: done`) nennen `endstate`, Plan und Seitenleiste keine „PO-Entscheidung nach zweitem BROKEN“ mehr; vor der Auslieferung und nach einem Rücksprung gilt #794 unverändert (`next_step` in `core/hooks/workflow.py`).
+- `ship-sweep` schließt ausgelieferte Stände ab, die in `phase7_validate` liegen geblieben sind: nur wenn die jüngste Zeit aus `ship_at`, `last_updated`, `waiting_at` mindestens 24 h zurückliegt, der Stand nicht aktiv ist, kein lebender Sitzungs-Lock zu Name oder Issue besteht, das Issue geschlossen und der PR gemergt ist. Jede unklare Auskunft lässt den Stand liegen, ebenso eine PR-Nummer in anderer Schreibweise und ein unlesbarer Lock-Ordner. Nach den gh-/git-Abfragen wird der Stand unter Sperre neu gelesen; hat er sich geändert oder ist er inzwischen aktiv oder gesperrt, bleibt er liegen. Abschluss: Log `outcome: shipped-unverified`, Archiv ohne `phase8_complete`, Wartevermerk geleert. Löst für diesen Fall den Ausschluss des automatischen Abschlusses aus #1015 ab.
+- Tests: `tests/test_ship_sweep_1038.py`, `tests/test_ship_endstate_1015.py`.
+
 ## [4.50.0] - 2026-12-16
 
 ### Added — Volläufe auf demselben Rechner laufen nacheinander (#1033)

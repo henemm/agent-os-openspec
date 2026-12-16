@@ -347,7 +347,8 @@ def next_step(data: dict) -> "str | None":
     if (phase in ("phase6_implement", "phase6b_adversary") or (
             phase == "phase7_validate"
             and any(v.startswith("VERIFIED") for v in _verdicts(data)))) \
-            and _second_broken(data):
+            and _second_broken(data) and data.get("ship_status") != "done":
+        # #1038: nach fertiger Auslieferung gibt es nichts mehr zu entscheiden
         return ESCALATION_STEP  # #794: zweites BROKEN im Zustand -> PO entscheidet
     if phase == "phase6_implement" and data.get("workflow_type") == "direct":
         return DIRECT_STEP  # Direkt-Weg (#781): ein Zug bis Phase 8, keine Uebergabe
@@ -6549,6 +6550,129 @@ def _ship_sweep_candidates() -> "list[tuple[Path, dict, str]]":
     return [(path, data, path.stem) for _, path, data in found[:SHIP_SWEEP_LIMIT]]
 
 
+SHIP_SWEEP_STALE_AGE = 24 * 3600  # #1038: Ruhefrist fuer liegen gebliebene phase7-Staende
+_STALE_TIME_KEYS = ("ship_at", "last_updated", "waiting_at")
+
+
+def _stale_quiet_enough(data: dict, now: float) -> bool:
+    """#1038: juengste Zeit aus ship_at/last_updated/waiting_at >= 24 h alt.
+    Unlesbare oder gar keine Zeit -> False."""
+    stamps = []
+    for key in _STALE_TIME_KEYS:
+        if data.get(key) is None:
+            continue
+        try:
+            stamps.append(_parse_time(data[key]).timestamp())
+        except Exception:
+            return False
+    return bool(stamps) and now - max(stamps) >= SHIP_SWEEP_STALE_AGE
+
+
+def _session_locked(name: str, issue: "str | None") -> bool:
+    """#1038: lebender Sitzungs-Lock zu Name oder Issue (auch Komma-Liste) oder
+    unlesbare Lock-Datei -> True. Liest nur, loescht nichts; Fehler -> True."""
+    try:
+        import session_singleton_guard as guard
+        folder = guard._locks_dir()
+        now = time.time()
+        names = sorted(os.listdir(folder)) if folder.exists() else []  # Fehler -> gesperrt
+        for f in (folder / n for n in names if n.endswith(".json")):
+            entry = guard._read_lock(f)
+            if entry is None:
+                return True
+            if not guard._is_alive(entry, now):
+                continue
+            issues = [s.strip().lstrip("#") for s in str(entry.get("issue") or "").split(",")]
+            if entry.get("workflow") == name or (issue and issue in issues):
+                return True
+        return False
+    except Exception:
+        return True
+
+
+def _stale_shipped_candidates(active: "str | None") -> "list[tuple[Path, dict, str, str]]":
+    """#1038: laufende phase7-Staende mit `ship_status: done`, Ruhefrist vorbei,
+    nicht aktiv, ohne lebenden Lock und mit Issue-Nummer (nur lokale Pruefungen)."""
+    found = []
+    now = datetime.now().timestamp()
+    folder = _workflows_dir()
+    for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+        try:
+            data = dict(_read_workflow(path))
+            name = path.stem
+            issue = workflow_issue_number(data)
+            if _stale_local_ok(data, name, active, now):
+                found.append((path, data, name, str(issue)))
+        except (Exception, SystemExit):
+            continue
+    return found
+
+
+def _stale_local_ok(data: dict, name: str, active: "str | None", now: float) -> bool:
+    """#1038: lokale Bedingungen 1 bis 5 (Phase, done, Ruhefrist, nicht aktiv, kein Lock)."""
+    issue = workflow_issue_number(data)
+    return data.get("current_phase") == "phase7_validate" and \
+        data.get("ship_status") == "done" and name != active and bool(issue) and \
+        _stale_quiet_enough(data, now) and not _session_locked(name, str(issue))
+
+
+def _stale_shipped_settled(root: Path, data: dict, issue: str) -> bool:
+    """#1038: Issue geschlossen und PR gemergt (eigener PR aus ship_note, sonst
+    gemergter PR zum Issue und kein `#N`-Commit ausserhalb origin/main)."""
+    if _reconcile_issue_closed(root, issue) != "ja":
+        return False
+    note = data.get("ship_note")
+    own = _own_pr_state(root, note)
+    if own is not None:
+        return own == "MERGED"
+    if isinstance(note, str) and _re.search(r"\bPR\s*#?\s*\d+", note, _re.I):
+        return False  # PR-Nummer in anderer Schreibweise: nicht raten (Gegenpruefung F002)
+    return _reconcile_pr_merged(root, issue) == "ja" and \
+        _reconcile_unshipped_commits(root, issue) == "nein"
+
+
+def _close_stale_shipped(data: dict, name: str) -> None:
+    """#1038: Log `shipped-unverified`, Wartevermerk leeren, archivieren ohne
+    phase8 und ohne den Aktiv-Zeiger anzufassen."""
+    data = dict(data)
+    for key in ("waiting_on", "waiting_until", "waiting_at"):
+        data.pop(key, None)
+    _write_execution_log(data, name, outcome="shipped-unverified")
+    _finalize_archive(data, name, clear_active=False)
+
+
+def _close_if_unchanged(path: Path, data: dict, name: str) -> int:
+    """#1038 (Gegenpruefung F001): unter `_state_lock` frisch lesen; nur wenn der Stand
+    der vor den Netzabfragen gelesenen Kopie gleicht und die lokalen Bedingungen
+    (auch Aktiv-Zeiger und Locks) weiter gelten, abschliessen. 1 bei Abschluss, sonst 0.
+    Log, Archiv und Loeschen sperren selbst nicht (Sperre nicht reentrant)."""
+    with _state_lock(path):
+        if dict(_read_workflow(path)) != data:
+            return 0
+        if not _stale_local_ok(data, name, _active_name_quiet(), datetime.now().timestamp()):
+            return 0
+        _close_stale_shipped(data, name)
+    return 1
+
+
+def _sweep_stale_shipped(active: "str | None") -> int:
+    """#1038: liegen gebliebene, ausgelieferte phase7-Staende abschliessen.
+    Gibt die Zahl der Abschluesse zurueck; Fehler je Stand werden verschluckt."""
+    import contextlib
+    import io
+    closed = 0
+    root = find_project_root()
+    for path, data, name, issue in _stale_shipped_candidates(active):
+        try:
+            if not _stale_shipped_settled(root, data, issue):
+                continue
+            with contextlib.redirect_stdout(io.StringIO()):
+                closed += _close_if_unchanged(path, data, name)
+        except (Exception, SystemExit):
+            continue
+    return closed
+
+
 def cmd_ship_sweep(args: list[str]) -> None:
     """`ship-sweep` (#947): offene Altfaelle mit `_endstate_reconcile` aufraeumen.
 
@@ -6567,6 +6691,7 @@ def cmd_ship_sweep(args: list[str]) -> None:
             except (Exception, SystemExit):
                 status = "open"
             counts[status if status in counts else "open"] += 1
+        counts["done"] += _sweep_stale_shipped(active)  # #1038
     except (Exception, SystemExit):
         pass
     print(" ".join(f"{k}={v}" for k, v in counts.items()))
