@@ -390,6 +390,8 @@ def _nicht_erreicht(key, repo, n, e, befund, selbst, jetzt) -> bool:
     _log({"art": "abnahme_oeffnen", "issue": key}, "ok" if ok else f"fehler: {grund}", jetzt)
     if not ok:
         return False
+    import dirigent_registrierung  # #966: Registrierung im naechsten Lauf freigeben
+    dirigent_registrierung.vormerken(repo, n, jetzt)
     versuche = int(e.get("versuche") or 0) + 1
     e.update(status="po" if versuche >= 2 else "nicht_erreicht", versuche=versuche,
              befund=str(befund)[:500], seit=jetzt)

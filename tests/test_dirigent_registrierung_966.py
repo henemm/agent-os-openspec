@@ -397,6 +397,43 @@ def test_ac2_geschlossene_sitzung_eintrag_freigegeben_issue_geschlossen(tmp_path
     assert w.status(972, CLAIM_ID) == "freigegeben"
 
 
+def test_ac2_freigabe_auch_ohne_verbliebenen_auftrag(tmp_path, monkeypatch):
+    # Letzte Sitzung der Kette: nach dem Schliessen ist der Auftrag erledigt und abgemeldet;
+    # der folgende Lauf hat nichts mehr zu planen und gibt trotzdem frei.
+    w = Welt(tmp_path, monkeypatch)
+    w.issue(972, state="closed")
+    w.claim(972, CLAIM_ID)
+    w.issue(973, state="closed")
+    w.agents("Server", [_sitzung(973, "p973", phase="phase8_complete", status="idle")])
+    w.claim(973, SPAETER_ID)
+    w.dd.auftrag_add(REPO, ["#972", "#973"])
+    w.lauf(T1)
+    assert w.agents_von("Server") == []
+    assert w.dd.auftrag_list() == [], "Vorbedingung: Auftrag abgemeldet"
+    w.lauf(T2)
+    assert w.status(973, SPAETER_ID) == "freigegeben"
+    assert w.status(972, CLAIM_ID) == "aktiv", "nur das Issue der geschlossenen Sitzung"
+
+
+# --- Verfall: der Vermerk gilt 24 Stunden ---------------------------------------------------
+
+@pytest.mark.parametrize("abstand,erwartet", [(23 * STUNDE, "freigegeben"),
+                                              (25 * STUNDE, "aktiv")])
+def test_vermerk_verfaellt_nach_24_stunden(tmp_path, monkeypatch, abstand, erwartet):
+    w = Welt(tmp_path, monkeypatch)
+    _wiedergeoeffnet(w)
+    monkeypatch.setenv("FAKE_WEG", "iMac")  # bis kurz vor dem Lauf blockiert
+    w.lauf(T2)
+    assert w.status(971, CLAIM_ID) == "aktiv"
+    monkeypatch.setenv("FAKE_WEG", "")
+    w.lauf(T1 + abstand)
+    assert w.status(971, CLAIM_ID) == erwartet
+    if erwartet == "aktiv":
+        assert not [a for a in w.gh_aufrufe() if "PATCH" in a["args"]]
+        assert not [a for a in w.gh_aufrufe()
+                    if a["args"][:1] == ["api"] and any("/comments" in x for x in a["args"])]
+
+
 # --- AC-3: Sitzung lebt noch oder frischer Start -> aktiv, Vermerk bleibt ----------------
 
 @pytest.mark.parametrize("fall", ["mit_kennung", "ohne_kennung", "frischer_start"])

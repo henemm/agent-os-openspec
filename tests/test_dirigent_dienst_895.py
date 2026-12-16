@@ -148,6 +148,9 @@ def _umgebung(tmp_path, monkeypatch, status=None, sitzungen=None, rechner="iMac"
     for name in ("verknuepfte_prs", "hat_release_workflow", "letztes_release", "kommentare",
                  "issue_oeffnen"):
         monkeypatch.setattr(da, name, kein_gh)
+    # #966: Freigabe der Registrierungen nie gegen echtes gh (eigene Tests in #966)
+    import dirigent_registrierung as dr
+    monkeypatch.setattr(dr, "_freigeben", lambda repo, n, seit: 0)
     return dd, ordner, log
 
 

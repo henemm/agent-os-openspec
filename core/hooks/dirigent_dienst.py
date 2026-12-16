@@ -383,6 +383,10 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt) -> "tuple[bool, bool]":
     except Exception as exc:
         ok, grund = False, f"Fehler {type(exc).__name__}: {str(exc)[:150]}"
     _log(auftrag, aktion, "ok" if ok else f"fehler: {grund}", jetzt)
+    if ok and art == "schliessen":  # #966: Registrierung im naechsten Lauf freigeben
+        import dirigent_registrierung
+        dirigent_registrierung.vormerken(repos.get(aktion.get("issue")), aktion.get("issue"),
+                                         jetzt)
     return ok, art != "anstossen"
 
 
@@ -674,13 +678,15 @@ def run(jetzt: "float | None" = None) -> int:
             return 0
         auftraege, zustand = auftrag_list(), _zustand_lesen(jetzt)
         _leisten_schliessen(zustand, jetzt)  # #936: alte Bereiche einmal zu
+        import dirigent_registrierung  # #966: vor der Planung, auch ohne Auftrag
+        frei_ok = dirigent_registrierung.lauf(zustand, jetzt)
         stand = _stand_lesen({a.get("schluessel") for a in auftraege})
         if not auftraege:
             _stand_schreiben(stand, jetzt)
             print("kein Auftrag")
-            return 0
+            return 0 if frei_ok else 1
         import dirigent_stoerung
-        gesehen, alles_ok, gesperrt = {}, True, _gesperrt(jetzt)
+        gesehen, alles_ok, gesperrt = {}, frei_ok, _gesperrt(jetzt)
         wartend, abnahme = {"liste": [], "ausfall": False}, _neue_abnahme()
         for auftrag in auftraege:
             alles_ok = _auftrag_lauf(auftrag, zustand, gesehen, jetzt, wartend,
