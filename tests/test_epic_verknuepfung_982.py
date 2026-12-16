@@ -320,9 +320,9 @@ def test_f002_fremder_start_belegt_eigenes_nicht(monkeypatch):
     zustand = {"gestartet": {"henemm-infra#3": {"repo": "henemm-infra", "n": 3,
                                                 "rechner": "iMac", "ts": JETZT}}}
     ist, _, _ = dd._vorbereiten({"repo": "agent-os-openspec"}, _SOLL_GLEICH,
-                                {"plaetze": dict(PLAETZE)}, zustand, {})
+                                {"plaetze": dict(PLAETZE)}, zustand)
     assert 3 not in ist["gestartet"]
-    assert dd._fremd({}, _SOLL_GLEICH, zustand, {}) == {"iMac": 1}  # anderer Auftrag belegt
+    assert [g["rechner"] for g in ist["gestartet_fremd"]] == ["iMac"]  # #969: belegt Platz
 
 
 def test_f003_fremde_teile_nicht_in_zustaendigkeit():

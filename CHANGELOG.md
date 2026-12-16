@@ -7,12 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.48.92] - 2026-12-16
+## [4.48.93] - 2026-12-16
 
 ### Added — Intake-Weg „nur der Nachweis fehlt“ (#994)
 - Neuer Befehl `workflow.py nachweis <N>` (Modul `core/hooks/nachweis.py`): wertet Issue, verknüpfte gemergte PRs und die jüngste gültige Abnahme nach dem Merge aus und nennt `WEG=nachweis`, `WEG=bau` oder `WEG=pruefen` mit `GRUND=` (und `BEFUND:`). Bei `WEG=nachweis` registriert sich die Sitzung am Issue, ohne Workflow (Stand je Sitzung in `.claude/nachweis/`, Kennung aus `CLAUDE_CODE_SESSION_ID`, sonst Worktree; neu in den Laufzeit-Einträgen der `.gitignore`); fremder aktiver Eintrag bricht mit Exit 1 ab, `--uebernehmen` übernimmt, `--fertig` gibt nur den eigenen Eintrag frei, `--nur-nachweis` macht aus `pruefen` den Nachweis-Weg, unbekannte Schalter werden abgelehnt. Ein erneuter Lauf derselben Sitzung verwendet ihren Kommentar weiter, ein inzwischen übernommener Eintrag wird nicht reaktiviert. `workflow.py start` desselben Issues in derselben Sitzung übernimmt den eigenen Nachweis-Eintrag. `Fehlt:`-Zeilen werden auch mit Listenzeichen, Fettdruck und mehreren Werten erkannt; nennt eine davon Code, gilt `WEG=bau`. Scheitert `gh`: `WEG=bau`, Exit 0. Ohne eingeschaltete Registrierung rein lesend. `workflow.py nachweis AC-<n> '<beleg>'` (#444) bleibt unverändert.
 - Abnahmesitzung des Dirigenten: bei „nicht erreicht“ zusätzlich eine Zeile `Fehlt: Nachweis` oder `Fehlt: Code` (fehlt beides: `Fehlt: Code`).
 - `/00-intake` ruft den Befehl vor der Bewertung auf (Step 1d); Budget des Befehlstexts +500 Bytes.
+
+## [4.48.92] - 2026-12-16
+
+### Fixed — Dirigent zählt Plätze richtig (#969)
+
+- Ein Platz ist nur belegt, wenn dort eine Sitzung arbeitet (`working`, gleich aus welchem Projekt und auch ohne Issue-Nummer) oder ein Start jünger als 5 Minuten noch nicht als arbeitend, wartend oder fertig erkennbar ist. Wartende und stehende Sitzungen geben ihren Platz frei; für ihr Issue startet trotzdem keine zweite Sitzung.
+- Arbeitende Frage-, Abnahme- und Abschluss-Sitzungen belegen einen Platz (weiterhin ohne Anstoß und Meldung); die eigene Pane des Dirigenten nicht (#891).
+- Im Dienst zählen frische Starts anderer Aufträge für die Plätze, sperren aber keine gleichlautende Issue-Nummer eines anderen Repos; die Zählung über `gesehen` entfällt.
+- `lage_uebersicht.collect_sessions(..., alle=[])` liefert zusätzlich alle Agenten aller Projekte, weiterhin mit einer herdr-Abfrage je Rechner.
 
 ## [4.48.91] - 2026-12-16
 
