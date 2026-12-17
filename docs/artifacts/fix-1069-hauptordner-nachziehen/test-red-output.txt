@@ -1,0 +1,234 @@
+bringing up nodes...
+bringing up nodes...
+
+FFFFFFFFFFFFFFF.FF..............FF...FF......F.....                      [100%]
+=================================== FAILURES ===================================
+_______________ test_blocked_by_uncommitted_changes_notes_reason _______________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:381: in test_blocked_by_uncommitted_changes_notes_reason
+    _assert_blocked(repo, res, before, REASON_UNCOMMITTED)
+tests/test_main_folder_sync_1069.py:372: in _assert_blocked
+    assert note, f"kein Hinweis an Claude, stdout={res.stdout!r} stderr={res.stderr!r}"
+E   AssertionError: kein Hinweis an Claude, stdout='' stderr=''
+E   assert ''
+____________ test_gh_pr_merge_pulls_on_success_and_on_failure_event ____________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:322: in test_gh_pr_merge_pulls_on_success_and_on_failure_event
+    _assert_pulled(repo, "(PostToolUse)")
+tests/test_main_folder_sync_1069.py:197: in _assert_pulled
+    assert _head(r.main) == _origin_tip(r), f"Hauptordner nicht nachgezogen {msg}"
+E   AssertionError: Hauptordner nicht nachgezogen (PostToolUse)
+E   assert '8a8e3c41331f...4694f2b7d171d' == '29b1c7c46b6e...76d59c9254b99'
+E     
+E     - 29b1c7c46b6e8c4a52a622bc24676d59c9254b99
+E     + 8a8e3c41331ffccae6accf3a0144694f2b7d171d
+______________ test_git_push_to_default_branch_pulls_main_folder _______________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:301: in test_git_push_to_default_branch_pulls_main_folder
+    _assert_pulled(repo)
+tests/test_main_folder_sync_1069.py:197: in _assert_pulled
+    assert _head(r.main) == _origin_tip(r), f"Hauptordner nicht nachgezogen {msg}"
+E   AssertionError: Hauptordner nicht nachgezogen 
+E   assert '8a8e3c41331f...4694f2b7d171d' == '29b1c7c46b6e...76d59c9254b99'
+E     
+E     - 29b1c7c46b6e8c4a52a622bc24676d59c9254b99
+E     + 8a8e3c41331ffccae6accf3a0144694f2b7d171d
+____________ test_blocked_by_running_merge_or_rebase[rebase_apply] _____________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:395: in test_blocked_by_running_merge_or_rebase
+    _assert_blocked(repo, res, before, REASON_MERGE)
+tests/test_main_folder_sync_1069.py:372: in _assert_blocked
+    assert note, f"kein Hinweis an Claude, stdout={res.stdout!r} stderr={res.stderr!r}"
+E   AssertionError: kein Hinweis an Claude, stdout='' stderr=''
+E   assert ''
+________________ test_blocked_by_running_merge_or_rebase[merge] ________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:395: in test_blocked_by_running_merge_or_rebase
+    _assert_blocked(repo, res, before, REASON_MERGE)
+tests/test_main_folder_sync_1069.py:372: in _assert_blocked
+    assert note, f"kein Hinweis an Claude, stdout={res.stdout!r} stderr={res.stderr!r}"
+E   AssertionError: kein Hinweis an Claude, stdout='' stderr=''
+E   assert ''
+______ test_quiet_push_target_taken_from_refspec[git push -q origin main] ______
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:313: in test_quiet_push_target_taken_from_refspec
+    _assert_pulled(repo)
+tests/test_main_folder_sync_1069.py:197: in _assert_pulled
+    assert _head(r.main) == _origin_tip(r), f"Hauptordner nicht nachgezogen {msg}"
+E   AssertionError: Hauptordner nicht nachgezogen 
+E   assert '8a8e3c41331f...4694f2b7d171d' == '29b1c7c46b6e...76d59c9254b99'
+E     
+E     - 29b1c7c46b6e8c4a52a622bc24676d59c9254b99
+E     + 8a8e3c41331ffccae6accf3a0144694f2b7d171d
+_________________________ test_blocked_by_own_commits __________________________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:405: in test_blocked_by_own_commits
+    _assert_blocked(repo, res, before, REASON_OWN)
+tests/test_main_folder_sync_1069.py:372: in _assert_blocked
+    assert note, f"kein Hinweis an Claude, stdout={res.stdout!r} stderr={res.stderr!r}"
+E   AssertionError: kein Hinweis an Claude, stdout='' stderr=''
+E   assert ''
+__________________ test_gh_pr_merge_without_change_is_silent ___________________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:344: in test_gh_pr_merge_without_change_is_silent
+    _assert_pulled(repo, "(Positivkontrolle)")
+tests/test_main_folder_sync_1069.py:197: in _assert_pulled
+    assert _head(r.main) == _origin_tip(r), f"Hauptordner nicht nachgezogen {msg}"
+E   AssertionError: Hauptordner nicht nachgezogen (Positivkontrolle)
+E   assert '8a8e3c41331f...4694f2b7d171d' == '29b1c7c46b6e...76d59c9254b99'
+E     
+E     - 29b1c7c46b6e8c4a52a622bc24676d59c9254b99
+E     + 8a8e3c41331ffccae6accf3a0144694f2b7d171d
+____________ test_blocked_by_running_merge_or_rebase[rebase_merge] _____________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:395: in test_blocked_by_running_merge_or_rebase
+    _assert_blocked(repo, res, before, REASON_MERGE)
+tests/test_main_folder_sync_1069.py:372: in _assert_blocked
+    assert note, f"kein Hinweis an Claude, stdout={res.stdout!r} stderr={res.stderr!r}"
+E   AssertionError: kein Hinweis an Claude, stdout='' stderr=''
+E   assert ''
+___ test_quiet_push_target_taken_from_refspec[git push -q origin HEAD:main] ____
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:313: in test_quiet_push_target_taken_from_refspec
+    _assert_pulled(repo)
+tests/test_main_folder_sync_1069.py:197: in _assert_pulled
+    assert _head(r.main) == _origin_tip(r), f"Hauptordner nicht nachgezogen {msg}"
+E   AssertionError: Hauptordner nicht nachgezogen 
+E   assert '460e4727b976...9e85e6c843d17' == 'ebae76c49658...08b99a9c1877b'
+E     
+E     - ebae76c49658c86d4bdb4f0aa7508b99a9c1877b
+E     + 460e4727b9764f865ddcfb8773d9e85e6c843d17
+___ test_blocked_when_main_folder_on_other_branch_or_detached[other_branch] ____
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:419: in test_blocked_when_main_folder_on_other_branch_or_detached
+    _assert_blocked(repo, res, before, REASON_BRANCH)
+tests/test_main_folder_sync_1069.py:372: in _assert_blocked
+    assert note, f"kein Hinweis an Claude, stdout={res.stdout!r} stderr={res.stderr!r}"
+E   AssertionError: kein Hinweis an Claude, stdout='' stderr=''
+E   assert ''
+_______________ test_sync_main_from_worktree_acts_on_main_folder _______________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:494: in test_sync_main_from_worktree_acts_on_main_folder
+    assert res.returncode == 0, res.stdout + res.stderr
+E   AssertionError: sync-main: Das ist ein Worktree. Der Befehl gehoert in eine Session im Haupt-Ordner des Projekts — nichts geaendert.
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python3', '/Users/hem/Developer/agent-os-open...as ist ein Worktree. Der Befehl gehoert in eine Session im Haupt-Ordner des Projekts — nichts geaendert.\n', stderr='').returncode
+___________________ test_ship_pulls_main_folder_after_merge ____________________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/synthetic-gliding-bengio/tests/test_main_folder_sync_1069.py:359: in test_ship_pulls_main_folder_after_merge
+    _assert_pulled(r)
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/synthetic-gliding-bengio/tests/test_main_folder_sync_1069.py:197: in _assert_pulled
+    assert _head(r.main) == _origin_tip(r), f"Hauptordner nicht nachgezogen {msg}"
+E   AssertionError: Hauptordner nicht nachgezogen 
+E   assert '460e4727b976...9e85e6c843d17' == 'd2f93fcfb03e...e509023f75674'
+E     
+E     - d2f93fcfb03e3238abcba6f5ed7e509023f75674
+E     + 460e4727b9764f865ddcfb8773d9e85e6c843d17
+_____ test_blocked_when_main_folder_on_other_branch_or_detached[detached] ______
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:419: in test_blocked_when_main_folder_on_other_branch_or_detached
+    _assert_blocked(repo, res, before, REASON_BRANCH)
+tests/test_main_folder_sync_1069.py:372: in _assert_blocked
+    assert note, f"kein Hinweis an Claude, stdout={res.stdout!r} stderr={res.stderr!r}"
+E   AssertionError: kein Hinweis an Claude, stdout='' stderr=''
+E   assert ''
+_____________________ test_concurrent_sync_ends_consistent _____________________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:613: in test_concurrent_sync_ends_consistent
+    assert a.returncode == 0, f"Runde {i}: sync-main {a_out}{a_err}"
+E   AssertionError: Runde 0: sync-main sync-main: Das ist ein Worktree. Der Befehl gehoert in eine Session im Haupt-Ordner des Projekts — nichts geaendert.
+E     
+E   assert 1 == 0
+E    +  where 1 = <Popen: returncode: 1 args: ['/Users/hem/Developer/agent-os-openspec/.venv/b...>.returncode
+_________________ test_sync_failure_never_breaks_push_or_ship __________________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/synthetic-gliding-bengio/tests/test_main_folder_sync_1069.py:646: in test_sync_failure_never_breaks_push_or_ship
+    assert calls["n"] >= 1, "post_bash hat den Kern nicht aufgerufen"
+E   AssertionError: post_bash hat den Kern nicht aufgerufen
+E   assert 0 >= 1
+___________________ test_multiple_notes_are_one_json_object ____________________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:743: in test_multiple_notes_are_one_json_object
+    assert re.search(r"Haupt-?ordner|" + re.escape(str(r.main)), ctx, re.I), \
+E   AssertionError: Hauptordner-Hinweis fehlt: 'KONTEXT-SCHWELLE: Dieser Kontext hat ~150.000 Token (Schwelle 100.000). Jeder weitere Schritt zahlt das Wiederlesen des gesamten Kontexts. Auto-Modus: niemand führt `/clear` aus, die Kette wird nicht angehalten, weiterarbeiten; Claude Code komprimiert den Kontext automatisch (`/compact`). Sichere den Stand laufend auf der Platte (Workflow-State, Commit oder Issue-Kommentar). Sparen: Nachschlagen ("Wo wird X benutzt?") an einen Explore-Teilagenten abgeben, Dateien nur mit Zeilenbereich lesen, Befehle buendeln (`workflow.py batch`, `ship.py`).'
+E   assert None
+E    +  where None = <function search at 0x105d79760>(('Haupt-?ordner|' + '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest\\-of\\-hem/pytest\\-12425/popen\\-gw1/test_multiple_notes_are_one_js0/main'), 'KONTEXT-SCHWELLE: Dieser Kontext hat ~150.000 Token (Schwelle 100.000). Jeder weitere Schritt zahlt das Wiederlesen d...n Explore-Teilagenten abgeben, Dateien nur mit Zeilenbereich lesen, Befehle buendeln (`workflow.py batch`, `ship.py`).', re.IGNORECASE)
+E    +    where <function search at 0x105d79760> = re.search
+E    +    and   '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest\\-of\\-hem/pytest\\-12425/popen\\-gw1/test_multiple_notes_are_one_js0/main' = <function escape at 0x105d79d00>('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12425/popen-gw1/test_multiple_notes_are_one_js0/main')
+E    +      where <function escape at 0x105d79d00> = re.escape
+E    +      and   '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12425/popen-gw1/test_multiple_notes_are_one_js0/main' = str(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12425/popen-gw1/test_multiple_notes_are_one_js0/main'))
+E    +        where PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12425/popen-gw1/test_multiple_notes_are_one_js0/main') = namespace(origin=PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12425/popen-...v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12425/popen-gw1/test_multiple_notes_are_one_js0/main/.claude/worktrees/w1')}).main
+E    +    and   re.IGNORECASE = re.I
+______________________ test_push_to_work_branch_is_silent ______________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:445: in test_push_to_work_branch_is_silent
+    _assert_pulled(repo, "(Positivkontrolle)")
+tests/test_main_folder_sync_1069.py:197: in _assert_pulled
+    assert _head(r.main) == _origin_tip(r), f"Hauptordner nicht nachgezogen {msg}"
+E   AssertionError: Hauptordner nicht nachgezogen (Positivkontrolle)
+E   assert '460e4727b976...9e85e6c843d17' == '354b22fbe07d...367104b71aff3'
+E     
+E     - 354b22fbe07dc8b5901ed53d5db367104b71aff3
+E     + 460e4727b9764f865ddcfb8773d9e85e6c843d17
+_________________ test_sync_runs_even_when_framework_disabled __________________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:708: in test_sync_runs_even_when_framework_disabled
+    _assert_pulled(r)
+tests/test_main_folder_sync_1069.py:197: in _assert_pulled
+    assert _head(r.main) == _origin_tip(r), f"Hauptordner nicht nachgezogen {msg}"
+E   AssertionError: Hauptordner nicht nachgezogen 
+E   assert 'e4847bf00ee2...05854bf03d39c' == '11dbc6ea4ea3...90864ddcd0b19'
+E     
+E     - 11dbc6ea4ea3d174b00b815fa0590864ddcd0b19
+E     + e4847bf00ee299ca3a33b8d78fc05854bf03d39c
+________ test_offline_is_silent_for_automatic_and_exit_1_for_sync_main _________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+tests/test_main_folder_sync_1069.py:455: in test_offline_is_silent_for_automatic_and_exit_1_for_sync_main
+    _assert_pulled(r, "(online)")
+tests/test_main_folder_sync_1069.py:197: in _assert_pulled
+    assert _head(r.main) == _origin_tip(r), f"Hauptordner nicht nachgezogen {msg}"
+E   AssertionError: Hauptordner nicht nachgezogen (online)
+E   assert '6dea81efa408...03f3d0c032124' == '66517ae7a27e...75864b11e4fea'
+E     
+E     - 66517ae7a27ee24ae133915c4ac75864b11e4fea
+E     + 6dea81efa408b3af8e0e746121203f3d0c032124
+____________ test_auto_sync_switch_off_disables_only_the_automatism ____________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/synthetic-gliding-bengio/tests/test_main_folder_sync_1069.py:587: in test_auto_sync_switch_off_disables_only_the_automatism
+    assert res.returncode == 0, res.stdout + res.stderr
+E   AssertionError: sync-main: Das ist ein Worktree. Der Befehl gehoert in eine Session im Haupt-Ordner des Projekts — nichts geaendert.
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python3', '/Users/hem/Developer/agent-os-open...as ist ein Worktree. Der Befehl gehoert in eine Session im Haupt-Ordner des Projekts — nichts geaendert.\n', stderr='').returncode
+_________________________ test_sync_aborts_in_worktree _________________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python3
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/synthetic-gliding-bengio/tests/test_sync_main_169.py:217: in test_sync_aborts_in_worktree
+    assert code == 0, out
+E   AssertionError: sync-main: Das ist ein Worktree. Der Befehl gehoert in eine Session im Haupt-Ordner des Projekts — nichts geaendert.
+E     
+E   assert 1 == 0
+=========================== short test summary info ============================
+FAILED tests/test_main_folder_sync_1069.py::test_blocked_by_uncommitted_changes_notes_reason
+FAILED tests/test_main_folder_sync_1069.py::test_gh_pr_merge_pulls_on_success_and_on_failure_event
+FAILED tests/test_main_folder_sync_1069.py::test_git_push_to_default_branch_pulls_main_folder
+FAILED tests/test_main_folder_sync_1069.py::test_blocked_by_running_merge_or_rebase[rebase_apply]
+FAILED tests/test_main_folder_sync_1069.py::test_blocked_by_running_merge_or_rebase[merge]
+FAILED tests/test_main_folder_sync_1069.py::test_quiet_push_target_taken_from_refspec[git push -q origin main]
+FAILED tests/test_main_folder_sync_1069.py::test_blocked_by_own_commits - Ass...
+FAILED tests/test_main_folder_sync_1069.py::test_gh_pr_merge_without_change_is_silent
+FAILED tests/test_main_folder_sync_1069.py::test_blocked_by_running_merge_or_rebase[rebase_merge]
+FAILED tests/test_main_folder_sync_1069.py::test_quiet_push_target_taken_from_refspec[git push -q origin HEAD:main]
+FAILED tests/test_main_folder_sync_1069.py::test_blocked_when_main_folder_on_other_branch_or_detached[other_branch]
+FAILED tests/test_main_folder_sync_1069.py::test_sync_main_from_worktree_acts_on_main_folder
+FAILED tests/test_main_folder_sync_1069.py::test_ship_pulls_main_folder_after_merge
+FAILED tests/test_main_folder_sync_1069.py::test_blocked_when_main_folder_on_other_branch_or_detached[detached]
+FAILED tests/test_main_folder_sync_1069.py::test_concurrent_sync_ends_consistent
+FAILED tests/test_main_folder_sync_1069.py::test_sync_failure_never_breaks_push_or_ship
+FAILED tests/test_main_folder_sync_1069.py::test_multiple_notes_are_one_json_object
+FAILED tests/test_main_folder_sync_1069.py::test_push_to_work_branch_is_silent
+FAILED tests/test_main_folder_sync_1069.py::test_sync_runs_even_when_framework_disabled
+FAILED tests/test_main_folder_sync_1069.py::test_offline_is_silent_for_automatic_and_exit_1_for_sync_main
+FAILED tests/test_main_folder_sync_1069.py::test_auto_sync_switch_off_disables_only_the_automatism
+FAILED tests/test_sync_main_169.py::test_sync_aborts_in_worktree - AssertionE...
+22 failed, 29 passed in 2.85s
