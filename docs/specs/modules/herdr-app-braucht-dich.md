@@ -35,6 +35,7 @@ Hintergrund: `docs/context/feat-1172-braucht-dich.md`.
 | `scripts/herdr_app_leiste.py` | Modul | Nur importiert: `lies`, `app`, `umschalten`, `schreibe`, `gezeigtes_layout`; nicht verändert |
 | layouts/openspec.json, mods/openspec-tickets/installation.json | Datei | Ausgangslayout und Ort der Lagebild-Datei, nur gelesen |
 | lagebild.json (`wartet_auf`) | Datei | Zahl der aufgehaltenen Tickets |
+| #1176 (`core/hooks/herdr_needs_you.py`) | Konvention | Meldet Warten auf den PO als `blocked` mit Text; nur gelesen, nicht verändert. Ohne #1176 gilt die Fußzeile vom Bildschirm |
 | footer_gate.py | Konvention | Festes Format der Fußzeile (`❗ Du`, `⏳ Läuft noch`, `✅ Erledigt`) |
 | herdr-app (`herdr-app check`) | extern | Prüfung des abgeleiteten Layouts |
 | theme() | API | Alle Farben stammen daraus |
@@ -55,7 +56,7 @@ Hintergrund: `docs/context/feat-1172-braucht-dich.md`.
 | docs/bedienung.md | MODIFY | Ein Absatz zur Liste |
 | CHANGELOG.md, Versionsangaben | MODIFY | Eintrag und Version |
 
-Unverändert bleiben alles unter `core/herdr-app/openspec-tickets/`, `scripts/herdr_app_leiste.py`, Asks sowie die Dateien von #1150, henemm-infra#769 und #770.
+Unverändert bleiben alles unter `core/herdr-app/openspec-tickets/`, `scripts/herdr_app_leiste.py`, Asks sowie die Dateien von #1150, #1176, henemm-infra#769 und #770.
 
 ### Estimated Changes
 
@@ -66,7 +67,7 @@ Unverändert bleiben alles unter `core/herdr-app/openspec-tickets/`, `scripts/he
 
 ### Einträge und Arten (ohne Modell)
 
-Ein Eintrag entsteht bei Zustand `blocked`, oder bei beendetem Zug (`idle`/`done`) durch die Fußzeile `❗ Du: …` oder, wenn keine Fußzeile lesbar ist, durch `openspec.turn=du`. Eine lesbare Fußzeile hat Vorrang vor dem Label; nur Claude-Sitzungen ohne Teilagenten. Quellen: offener Dialog (`report.kind=question` mit `msg` `answer: <Frage> (<Antwort> · <Antwort>)`, „(Recommended)“ = empfohlen; `kind=permission` mit `approve <Werkzeug>: <Inhalt>`; Nummern und Beschreibungen aus `hc read <address> --json`), Fußzeile der letzten Antwort eines beendeten Zugs (einmal je Adresse und `turn`, nur Text nach der letzten Eingabe des PO) und Labels `openspec.*`.
+Ein Eintrag entsteht (1) bei Zustand `blocked`: meldet ihn das Plugin (`report.app=openspec`, #1176), ist `msg` der Text der Fußzeile (`<Schritt> — <warum>`, ohne Auszeichnung, höchstens 100 Zeichen), es gibt dann keinen Dialog; sonst ist ein Dialog offen. (2) Für Rechner ohne #1176 bei beendetem Zug (`idle`/`done`) durch die Fußzeile `❗ Du: …` auf dem Bildschirm oder, wenn keine Fußzeile lesbar ist, durch `openspec.turn=du`. Meldung und lesbare Fußzeile haben Vorrang vor dem Label; nur Claude-Sitzungen ohne Teilagenten. Quellen: offener Dialog (`report.kind=question` mit `msg` `answer: <Frage> (<Antwort> · <Antwort>)`, „(Recommended)“ = empfohlen; `kind=permission` mit `approve <Werkzeug>: <Inhalt>`; Nummern und Beschreibungen aus `hc read <address> --json`), Fußzeile der letzten Antwort eines beendeten Zugs (`hc read --lines 100 <address> --json`, einmal je Adresse und `turn`, nur Text nach der letzten Eingabe des PO) und Labels `openspec.*`.
 
 | Art | Bedingung | Fragetext | Antwort |
 |-----|-----------|-----------|---------|
@@ -90,7 +91,7 @@ Nur Auswahl und Frage, bei gleichem Projekt, gleichem Fragetext und gleichen Ant
 ### Antworten
 
 - Unmittelbar vor dem Senden `hc get <address> --json`: Zustand, `turn` und `msg` müssen gleich sein, sonst „Hat sich erledigt“ und es wird nichts gesendet.
-- Text: `hc send --json <address> <Text>` ohne `--force` (wartet auf einen angefangenen Entwurf). Auswahl: Nummer per `hc keys`, bei noch offenem Dialog danach `enter` (Ablauf wie Asks `main.js`).
+- Text: `hc send --json <address> <Text>` ohne `--force` (wartet auf einen angefangenen Entwurf). Nur wenn die Prüfung `blocked` mit `app=openspec` und gleicher `msg` bestätigt, mit `--force`: `hc` weist sonst jedes `blocked` ab, und ein Dialog, den die Eingabe treffen könnte, ist dann nicht offen. Bei einem echten Dialog nie Text und nie `--force`. Auswahl: Nummer per `hc keys`, bei noch offenem Dialog danach `enter` (Ablauf wie Asks `main.js`).
 - Mehrere Fragen in einem Dialog (Reiterleiste `←  ☐ …  →`): nur „Öffnen“. „Andere Antwort …“ gibt es bei keinem offenen Dialog, dort „Öffnen“; auch ein Dialog ohne lesbare Antworten zeigt nur „Öffnen“.
 - Während des Sendens sind die Knöpfe gesperrt, Doppelklick sendet einmal. Misserfolg: „Nicht angekommen“, der Eintrag bleibt.
 - Keine Vorauswahl, kein „alles freigeben“. Kein Befehl der App zum Antworten (kein `nextCommand`, kein geteilter Wert, der eine Antwort auslöst); nur Klick und Eingabe im Feld.
@@ -144,7 +145,7 @@ Fertig ist diese Änderung, wenn:
   - Test: tests/test_herdr_app_braucht_dich_1172.py::test_freigabearten_und_fragetexte
 - **AC-2:** Given ein Dialog mit Antworten (eine empfohlen), eine Erlaubnis, eine Frage ohne Antworten und `turn=du` ohne Fußzeile / When Einträge gebildet werden / Then entstehen Auswahl, Erlaubnis und Frage mit den Fragetexten der Tabelle und „empfohlen“ an der richtigen Antwort
   - Test: tests/test_herdr_app_braucht_dich_1172.py::test_auswahl_erlaubnis_frage
-- **AC-3:** Given Sitzungen mit Fußzeile `❗ Du` (auch ohne Label), mit `✅` trotz Label `du`, nur Label und nur Dialog, sowie eine Fußzeile vor der letzten Eingabe des PO / When Einträge gebildet werden / Then zählt jede Quelle einmal je (Adresse, `turn`), eine lesbare Fußzeile geht dem Label vor und die veraltete Fußzeile zählt nicht
+- **AC-3:** Given Sitzungen mit Meldung des Plugins (`blocked`, `app=openspec`), auch bei widersprechendem Label, mit Fußzeile `❗ Du` (auch ohne Label), mit `✅` trotz Label `du`, nur Label und nur Dialog, sowie eine Fußzeile vor der letzten Eingabe des PO / When Einträge gebildet werden / Then zählt jede Quelle einmal je (Adresse, `turn`), die Meldung ergibt dieselbe Art wie die Fußzeile und keinen Dialog, Meldung und Fußzeile gehen dem Label vor und die veraltete Fußzeile zählt nicht
   - Test: tests/test_herdr_app_braucht_dich_1172.py::test_quellen_fusszeile_label_dialog
 - **AC-4:** Given Einträge mit unterschiedlich vielen wartenden Sitzungen und Lagebild-Zeilen mit `wartet_auf` / When sortiert wird / Then steht N absteigend vorn, bei Gleichstand die längste Wartezeit, „hält N auf“ erscheint erst ab 2, und ohne Lagebild-Datei zählen nur Sitzungen
   - Test: tests/test_herdr_app_braucht_dich_1172.py::test_reihenfolge_und_haelt_auf
@@ -154,7 +155,7 @@ Fertig ist diese Änderung, wenn:
   - Test: tests/test_herdr_app_braucht_dich_1172.py::test_zusammengefasst_antwort_je_sitzung
 - **AC-7:** Given ein Eintrag, dessen Sitzung sich laut `hc get` in Zustand, `turn` oder `msg` geändert hat / When geantwortet wird / Then erscheint „Hat sich erledigt“ und `hc send` und `hc keys` werden nicht aufgerufen; bei unverändertem Zustand wird einmal gesendet
   - Test: tests/test_herdr_app_braucht_dich_1172.py::test_pruefung_direkt_vor_dem_senden
-- **AC-8:** Given ein Texteintrag und ein Auswahleintrag / When geantwortet wird / Then lautet der Aufruf `hc send --json <address> <Text>` ohne `--force`, bzw. die Nummer per `hc keys` und bei noch offenem Dialog danach `enter`
+- **AC-8:** Given ein Texteintrag und ein Auswahleintrag / When geantwortet wird / Then lautet der Aufruf `hc send --json <address> <Text>` ohne `--force`, bei `blocked` mit `app=openspec` mit `--force`, bei einem echten Dialog nie Text, sondern die Nummer per `hc keys` und bei noch offenem Dialog danach `enter`
   - Test: tests/test_herdr_app_braucht_dich_1172.py::test_aufrufe_beim_antworten
 - **AC-9:** Given ein laufendes Senden / When der Nutzer ein zweites Mal klickt / Then sind die Knöpfe gesperrt und es wird genau einmal gesendet
   - Test: tests/test_herdr_app_braucht_dich_1172.py::test_sperre_gegen_doppelklick
@@ -192,3 +193,4 @@ Beleg außerhalb von pytest: siehe Definition of Done (Absender-Vermerk und Durc
 ## Changelog
 
 - 2026-12-17: Initial spec created
+- 2026-12-17: Meldung aus #1176 als Quelle aufgenommen, Senden dorthin

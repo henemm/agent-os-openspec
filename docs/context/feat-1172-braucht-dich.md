@@ -4,7 +4,7 @@
 Eine Liste in der neuen Herdr-App mit allem, was vom PO gebraucht wird, über alle Rechner (nur neue App, PO-Vorgabe 2026-12-17: altes herdr entfällt). Umfang jetzt: Analyse und Entwurf. Bau erst nach PO-Wahl und freigegebener Spec.
 
 ## Auftrag (Steuerung t1, bei Übergabe weitergeben)
-Herdr-first, Regeln vor Modell. Nur erfundene Daten, auch im Bild „Heute“. Ausgelieferte Dateien von Ticket-Spalte, Lagebild und Asks nicht verändern; #1150, henemm-infra#769 und #770 laufen parallel, deren Dateien nicht anfassen. Nach dem Entwurf `hc send t1` mit Bildpfaden, PO per AskUserQuestion wählen lassen, Wahl wörtlich ins Issue. Am Ende Kurzmeldung an t1 und nur das eigene Fenster (t36) schließen.
+Herdr-first, Regeln vor Modell. Nur erfundene Daten, auch im Bild „Heute“. Ausgelieferte Dateien von Ticket-Spalte, Lagebild und Asks nicht verändern; #1150, henemm-infra#769 und #770 laufen parallel, deren Dateien nicht anfassen. Nach dem Entwurf `hc send t1` mit Bildpfaden, PO per AskUserQuestion wählen lassen, Wahl wörtlich ins Issue. Am Ende Kurzmeldung an t3d (`hc send t3d`, seit 2026-12-17 statt t1) und nur das eigene Fenster (t36) schließen.
 
 ## Vorhandenes
 | Quelle | Liefert | Lücke |
@@ -82,3 +82,6 @@ Unter dem Knopf immer `Sendet „<Wort>“ an diese Sitzung`. Aufgeklappt steht 
 **Nachweis:** Modell über node, Skript gegen Wegwerf-Ordner (`HERDR_APP_HOME`), danach Durchlauf in der laufenden App mit erfundenen Sitzungen: je Rechner eine wartende, Antwort kommt an, Eintrag weg; zwei gleiche Fragen ergeben einen Eintrag. ADR: keine.
 
 **Freigabe:** nur durch den PO (Auftrag t1), kein `auto-approve`.
+
+**Nachtrag #1176 (2026-12-17):** Der Hook `core/hooks/herdr_needs_you.py` (nicht anfassen) meldet Warten auf den PO als `blocked`, `app=openspec`, `kind=question`, `msg` = Text der Fußzeile (max. 100 Zeichen). Das ist kein Dialog; `hc send` braucht dort `--force`. Die Spec ist maßgeblich, wo sie von den Festlegungen oben abweicht.
+**Freigabe-Stand:** Am 2026-12-17 kam „approved“ zusammen mit einer Nachricht von t3d an, für den Stand vor diesem Nachtrag; nicht gewertet, neue Freigabe erbeten.
