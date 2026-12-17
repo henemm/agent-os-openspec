@@ -5,8 +5,8 @@ Phase Listener v3 — Consolidated UserPromptSubmit Hook
 Replaces 6 separate hooks with 1. Listens for keywords in user messages:
 
 - "approved"/"freigabe"/"lgtm" → spec_approved = true
-- "stop"/"stopp" → stop-lock enable
-- "weiter"/"continue" → stop-lock disable
+- "stop"/"stopp" → stop-lock enable (nur wenn ein Teilsatz ein Halt ist, #754)
+- "weiter"/"continue" → stop-lock disable (nur als Aufhebung in Zeile 1, #754)
 - "override"/"ich genehmige" → override token
 - "neues ui" → is_new_ui = true
 - "go"/"green ok"/"tests ok" → green_approved = true
@@ -234,14 +234,15 @@ def _follow_restriction(message: str, budget: int) -> "str | None":
     return None
 
 
-def _phrase_at_start(text: str, phrases: list[str]) -> "str | None":
-    """Längste Phrase, die den Text eröffnet ("ich genehmige" vor "genehmige")."""
+def _phrase_at_start(text: str, phrases: list[str], pos: int = 0) -> "str | None":
+    """Längste Phrase, die den Text (ab `pos`) eröffnet ("ich genehmige" vor "genehmige")."""
     best = None
     for phrase in phrases:
         candidate = phrase.lower()
-        if not text.startswith(candidate):
+        if not candidate or not text.startswith(candidate, pos):
             continue
-        if re.match(r"[a-zA-Z0-9_\-]", text[len(candidate):len(candidate) + 1] or ""):
+        end = pos + len(candidate)
+        if re.match(r"[a-zA-Z0-9_\-]", text[end:end + 1]):
             continue
         if best is None or len(candidate) > len(best):
             best = candidate
@@ -323,6 +324,140 @@ def _trigger(message: str) -> str:
     return "(durch: '" + " ".join(message.strip().splitlines())[:60] + "')"
 
 
+# --- Stop-Lock: Halt-Teilsatz-Regel (#754) ---
+# Der Not-Aus greift nur, wenn ein Teilsatz der Nachricht selbst ein Halt ist.
+# Mitgebrachter Text (eingefügte Blöcke, Code, Zitate, Klammern) zählt nicht.
+STOP_FILLERS = [
+    "ja", "ok", "okay", "yes", "klar", "danke", "super", "top", "bitte", "nein",
+    "no", "und", "aber", "dann", "also", "doch", "jetzt", "nun", "sofort", "mal",
+    "hey", "claude",
+]
+RESUME_FILLERS = STOP_FILLERS + ["mach"]
+STOP_NEGATIONS = ["nicht", "kein", "keine", "keinen", "not", "no", "nie", "niemals", "nichts"]
+_STOP_NEGATION_RE = re.compile(
+    _BOUNDARY_BEFORE + r"(?:" + "|".join(STOP_NEGATIONS) + r")" + _BOUNDARY_AFTER
+)
+# Reihenfolge zählt: erst Blöcke (nicht geschlossen = bis Nachrichtenende),
+# dann Zitatzeilen, Anführungszeichen/Backticks, Apostroph-Paare, Klammern.
+# Jede Innenklasse schließt auch das Öffnungszeichen aus: so prüft die Suche
+# jedes Zeichen nur einmal, auch bei vielen offenen Zeichen (F003).
+_CARRIED_TEXT_RES = [
+    re.compile(r"<pasted_content\b.*?(?:</pasted_content>|\Z)", re.S),
+    re.compile(r"```.*?(?:```|\Z)", re.S),
+    re.compile(r"^[ \t]*>.*$", re.M),
+    re.compile(r'"[^"\n]*"|“[^“”\n]*”|„[^„“”"\n]*[“”"]|«[^«»\n]*»|»[^»«\n]*«|`[^`\n]*`'),
+    re.compile(r"(?<!\w)(?:'[^'\n]*'|‚[^‚‘’\n]*[‘’]|‘[^‘’\n]*’)(?!\w)"),
+    # Klammern: _strip_parens() (F006, verschachtelt)
+]
+_STOP_CLAUSE_RE = re.compile(r"(?<![,.;:!?…])[,.;:!?…]+(?=\s|$)|\s[-–—]\s")
+_WORD_AT_RE = re.compile(r"\w[\w\-]*")
+
+
+def _own_lines(message: str) -> list[str]:
+    """Nichtleere Zeilen ohne mitgebrachten Text, kleingeschrieben (#754)."""
+    text = message.lower()
+    for pattern in _CARRIED_TEXT_RES:
+        text = pattern.sub(" ", text)
+    lines = (_strip_parens(line) for line in text.split("\n"))
+    return [line.strip() for line in lines if line.strip()]
+
+
+def _strip_parens(line: str) -> str:
+    """Klammer-Einschübe einer Zeile in einem Durchlauf entfernen (F006).
+
+    Tiefenzähler: Verschachtelung zählt mit, nur eine nicht geschlossene "("
+    reicht bis Zeilenende, eine einzelne ")" (":)", "a)") bleibt stehen.
+    """
+    out, depth = [], 0
+    for char in line:
+        if char == "(":
+            if depth == 0:
+                out.append(" ")
+            depth += 1
+        elif char == ")" and depth:
+            depth -= 1
+        elif depth == 0:
+            out.append(char)
+    return "".join(out)
+
+
+def _own_clauses(line: str, fillers: set, keep: list) -> list[str]:
+    """Teilsätze ohne führende Füllwörter; reine Füllwort-Teilsätze entfallen.
+
+    Eine konfigurierte Phrase (`keep`) wird nie als Füllwort gestrichen.
+    """
+    clauses = []
+    for part in _STOP_CLAUSE_RE.split(line):
+        text, pos = part.strip(), 0
+        while pos < len(text) and not _phrase_at_start(text, keep, pos):
+            word = _WORD_AT_RE.match(text, pos)
+            if word is None and not (text[pos].isalnum() or text[pos] == "_"):
+                pos += 1  # führendes Sonderzeichen (F002: nur ohne Phrase)
+            elif word is not None and word.group(0) in fillers:
+                pos = word.end()
+            else:
+                break
+        if text[pos:].strip():
+            clauses.append(text[pos:].strip())
+    return clauses
+
+
+def _clause_phrase(clause: str, phrases: list, fillers: set, budget: int) -> "str | None":
+    """Phrase, wenn der Teilsatz mit ihr beginnt, unverneint ist und das Budget hält."""
+    phrase = _phrase_at_start(clause, phrases)
+    if phrase is None or _STOP_NEGATION_RE.search(clause[len(phrase):]):
+        return None
+    extra = [w for w in re.findall(r"\w+", clause[len(phrase):]) if w not in fillers]
+    return phrase if len(extra) <= budget else None
+
+
+def _halt_phrase(message: str, stop: list, cont: list) -> "str | None":
+    """Stop-Phrase, wenn ein Teilsatz der ersten oder letzten Zeile ein Halt ist."""
+    lines = _own_lines(message)
+    fillers = set(STOP_FILLERS)
+    for index, line in enumerate(lines[:1] + lines[1:][-1:]):
+        for pos, clause in enumerate(_own_clauses(line, fillers, list(stop) + list(cont))):
+            budget = MAX_EXTRA_WORDS if index == 0 and pos == 0 else 0
+            hit = _clause_phrase(clause, stop, fillers, budget)
+            if hit:
+                return hit
+    return None
+
+
+def _resume_phrase(message: str, stop: list, cont: list) -> "str | None":
+    """Resume-Phrase, wenn ein Teilsatz der ersten Zeile eine Aufhebung ist."""
+    lines = _own_lines(message)
+    fillers = set(RESUME_FILLERS)
+    clauses = _own_clauses(lines[0], fillers, list(stop) + list(cont)) if lines else []
+    for pos, clause in enumerate(clauses):
+        hit = _clause_phrase(clause, cont, fillers, MAX_EXTRA_WORDS if pos == 0 else 0)
+        if hit:
+            return hit
+    return None
+
+
+def _apply_stop_lock(message: str, stop: list, cont: list) -> bool:
+    """Halt vor Aufhebung (#754); True, wenn der Lock gesetzt wurde."""
+    halt = _halt_phrase(message, stop, cont)
+    if halt:
+        _set_stop_lock(True)
+        resume = cont[0] if cont else CONTINUE_PHRASES[0]
+        _notify(f"Stop-Lock gesetzt durch '{halt}'. Aufheben mit '{resume}'.")
+        return True
+    lines = _own_lines(message)
+    for phrase in stop:
+        if lines and re.search(_phrase_pattern(phrase), lines[0]):
+            _notify(
+                f"HINWEIS: Stop-Wort '{phrase.lower()}' erkannt, aber nicht als Halt "
+                "gewertet — ein Halt ist ein kurzer Teilsatz, der mit dem Stop-Wort "
+                f'beginnt (z. B. "{stop[0]}").'
+            )
+            break
+    if _resume_phrase(message, stop, cont):
+        _set_stop_lock(False)
+    return False
+
+
 def _matches(message: str, phrases: list[str], leading_only: bool = False,
              max_extra_words: "int | None" = None) -> bool:
     """Prüft, ob eine der Phrasen im Prompt vorkommt (mit Wortgrenzen).
@@ -330,8 +465,8 @@ def _matches(message: str, phrases: list[str], leading_only: bool = False,
     leading_only=True (für freigabe-relevante Sets approval/GREEN/override):
     Die Nachricht muss selbst eine Freigabe SEIN (Issue #170) — Phrase führt die
     erste Zeile (höchstens ein Füllwort davor), kurzer Kopfsatz, kein Fragezeichen,
-    keine Negation/Einschränkung. Stop-Lock-Phrasen bleiben bewusst ohne diese
-    Einschränkung (Not-Aus darf großzügig greifen).
+    keine Negation/Einschränkung. Stop-Lock-Phrasen prüft seit #754 eine eigene
+    Satzbau-Regel (`_halt_phrase()`/`_resume_phrase()`), nicht diese Funktion.
     """
     if leading_only:
         return _leading_approval_phrase(message, phrases, max_extra_words) is not None
@@ -385,10 +520,7 @@ def _finish_unsafe(exc: Exception, message: str, stop: list, cont: list) -> None
     Nur der Not-Aus (Stop-Lock) wirkt weiter — er schraenkt ein und haengt
     nicht am Workflow-State.
     """
-    if _matches(message, stop) and not _matches(message, cont):
-        _set_stop_lock(True)
-    elif _matches(message, cont):
-        _set_stop_lock(False)
+    _apply_stop_lock(message, stop, cont)
     _notify(f"WARNUNG: {exc} Freigaben und Phasenwechsel bleiben aus.")
     _finish()
 
@@ -565,17 +697,11 @@ def main():
     else:
         override_discarded = _discard_notice(message, override, OVERRIDE_EXTRA_WORDS)
 
-    # Stop-lock
-    if _matches(message, stop) and not _matches(message, cont):
-        _set_stop_lock(True)
-        # Not-Aus-Bestätigung bleibt reiner Debug-Text (kein Zusatzkontext).
-        print("Stop-lock enabled.", file=sys.stderr)
+    # Stop-lock (#754: Halt-Teilsatz-Regel, Halt gewinnt über Aufhebung)
+    if _apply_stop_lock(message, stop, cont):
         if override_discarded:
             _notify(override_discarded)
         _finish()
-
-    if _matches(message, cont):
-        _set_stop_lock(False)
 
     if not wf_data or not wf_path:
         if override_discarded:

@@ -241,6 +241,7 @@ stop_lock:
     - "weiter"
     - "continue"
     - "weitermachen"
+    - "fortfahren"
 
 # Override Token — One-time gate bypass
 # Used by edit_gate.py, phase_listener.py

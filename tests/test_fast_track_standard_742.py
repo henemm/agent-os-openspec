@@ -300,6 +300,7 @@ def test_root_config_unveraendert():
         (cfg_.get("autonomy") or {}).pop("handoff_ort", None)  # #770 auf origin/main
         (cfg_.get("autonomy") or {}).pop("session_model", None)  # #782: gewollt
         (cfg_.get("qa_gate") or {}).pop("serial_run", None)  # #1033: gewollt
+        (cfg_.get("stop_lock") or {}).pop("resume_keywords", None)  # #754: gewollt
         if not cfg_.get("autonomy"):
             cfg_["autonomy"] = None
     assert now == old, "config.yaml weicht von origin/main ab"

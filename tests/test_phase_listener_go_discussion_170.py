@@ -403,17 +403,24 @@ def test_ac4_e2e_question_about_override_creates_no_token(tmp_path, message):
 # AC-7: Unveraendertes Verhalten von Stop-Lock und Notification-Turns
 # --------------------------------------------------------------------------
 
-def test_ac7_stop_phrase_mid_sentence_still_matches():
-    """AC-7: Der Not-Aus bleibt bewusst grosszuegig.
+def test_ac7_stop_phrase_mid_sentence_is_no_halt(tmp_path):
+    """AC-7, geändert durch #754: ein Stop-Wort mitten im Satz ist kein Halt.
 
-    GIVEN ein Stop-Wort mitten im Satz
-    WHEN `_matches` ohne `leading_only` prueft (so ruft der Hook die
-         Stop-/Continue-Listen auf)
-    THEN greift es weiterhin — die Verschaerfung gilt nur fuer
-         approval/GREEN/override.
+    GIVEN ein Stop- bzw. Weiter-Wort mitten im Satz
+    WHEN der Hook die Nachricht verarbeitet
+    THEN wird weder gesperrt noch eine bestehende Sperre aufgehoben.
     """
-    assert pl._matches("bitte jetzt stopp sagen", pl.STOP_PHRASES) is True
-    assert pl._matches("lass uns jetzt weitermachen", pl.CONTINUE_PHRASES) is True
+    project, wf = _make_project(tmp_path, "phase6_implement")
+    lock = project / ".claude" / "stop_lock.json"
+
+    res = _run_listener(project, wf, "lass uns reden, wann man stopp sagt")
+    assert res.returncode == 0, res.stderr
+    assert not lock.exists() or json.loads(lock.read_text()).get("enabled") is not True
+
+    lock.write_text(json.dumps({"enabled": True}))
+    res = _run_listener(project, wf, "lass uns jetzt weitermachen")
+    assert res.returncode == 0, res.stderr
+    assert json.loads(lock.read_text()).get("enabled") is True
 
 
 def test_ac7_notification_turn_still_ignored(tmp_path):

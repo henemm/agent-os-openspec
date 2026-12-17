@@ -121,7 +121,11 @@ def test_note_is_silent_on_a_stop_message(tmp_path):
     project = _project(tmp_path)
     res = _run(project, "fix-1761-statusvermerk", "stop")
     assert res.returncode == 0
-    assert res.stdout == ""
+    # Seit #754 (AC-15) meldet der Lock sich sichtbar — aber nur als systemMessage.
+    out = json.loads(res.stdout)
+    assert set(out) == {"systemMessage"}
+    assert "Stop-Lock" in out["systemMessage"]
+    assert "Phase " not in res.stdout
 
 
 def test_note_follows_an_approval_within_the_same_turn(tmp_path):

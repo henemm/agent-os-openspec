@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.52.1] - 2026-12-17
+
+### Fixed — Stop-Lock greift nur, wenn die Nachricht selbst ein Halt ist (#754)
+- `core/hooks/phase_listener.py`: Der Not-Aus sperrt nur noch, wenn ein Teilsatz der ersten oder letzten Zeile mit einem Stop-Wort beginnt und keine Verneinung enthält; der erste Teilsatz von Zeile 1 darf höchstens 2 Zusatzwörter haben, jeder andere keine (Füllwörter wie `bitte`, `jetzt`, `dann` zählen nicht). Eingefügte Blöcke (`<pasted_content>`), Codeblöcke, `>`-Zeilen, Zitate (auch „…“, «…», ‚…‘) und Klammern (auch verschachtelt) zählen nicht; Teilsätze trennen auch ` – ` und ` — `; lange Nachrichten werden in linearer Zeit geprüft. `Bitte prüfe, ob der Dienst nach dem stop wieder läuft` sperrt nicht mehr; `stop`, `bitte stopp`, `…, dann stopp.` sperren weiter.
+- Die Aufhebung (`weiter`, …) folgt derselben Regel, nur in Zeile 1; ein Halt in derselben Nachricht gewinnt. Gilt auch im Pfad mit unsicherem Workflow-State (`_finish_unsafe()`) und für konfigurierte Phrasen.
+- Sichtbar: Eine gesetzte Sperre meldet Auslöser und Freigabewort (`systemMessage`), ein erkanntes, aber verworfenes Stop-Wort einen Hinweis.
+- `config.yaml`: `fortfahren` in `stop_lock.resume_keywords` ergänzt (wie im Code-Default). Doku nennt `halt` nicht mehr als Stop-Wort.
+- Bewusste Haltungsänderung: Die frühere Regel „Not-Aus darf großzügig greifen“ entfällt zugunsten der Leitlinie „Flow vor Abwehr“ (#734); bekannte Grenzen stehen in der Spec `docs/specs/fix-754-stop-wort-fehlalarm.md`.
+- Tests: `tests/test_stop_lock_clause_754.py`; angepasst `tests/test_phase_listener_keyword_guard.py`, `tests/test_phase_listener_go_discussion_170.py`, `tests/test_status_note_325.py` (Sperre meldet sich als `systemMessage`), `tests/test_fast_track_standard_742.py` (`resume_keywords` gewollt geändert).
+
 ## [4.52.0] - 2026-12-16
 
 ### Added — Dirigent erkennt Sitzungen in anderen Arbeitsordnern (#1046)

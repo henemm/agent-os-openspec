@@ -180,8 +180,8 @@ Läuft bei **jeder User-Eingabe**. Erkennt Schlüsselwörter und aktualisiert de
 |---------|--------|
 | `approved`, `freigabe`, `lgtm`, `sieht gut aus` | Phase 3 → 4, spec_approved = true |
 | `go`, `green ok`, `tests ok` | Phase 6/6b → validated, green_approved = true |
-| `stop`, `stopp`, `anhalten` | Stop-Lock aktivieren, auch mitten im Text (#754) |
-| `weiter`, `continue`, `resume` | Stop-Lock deaktivieren |
+| `stop`, `stopp`, `anhalten` | Stop-Lock aktivieren (Teilsatz muss selbst ein Halt sein, #754) |
+| `weiter`, `continue`, `resume`, `weitermachen`, `fortfahren` | Stop-Lock deaktivieren (nur Zeile 1) |
 | `override`, `ich genehmige` | Override-Token erstellen |
 
 Dieser Hook blockiert nie — er reagiert nur und aktualisiert State.
@@ -361,6 +361,8 @@ Startet bei Phase 3 (Spec). Überspringt: Kontext, Analyse.
 
 ### Stop-Lock
 Sofortbremse: User sagt `stop` → alle Edit/Write/Bash-Operationen werden blockiert, bis der User `weiter` oder `continue` sagt. Nützlich, wenn Claude in eine falsche Richtung läuft und sofort gestoppt werden muss. Die Sperre gilt je Worktree, im Hauptordner für alle Sitzungen dort; `weiter` ist deshalb in jeder betroffenen Sitzung nötig.
+
+Satzbau-Regel (#754): Gesperrt wird nur, wenn ein Teilsatz der ersten oder letzten Zeile mit dem Stop-Wort beginnt, keine Verneinung enthält und keine Zusatzwörter hat (nur der erste Teilsatz von Zeile 1 darf höchstens 2 haben; Füllwörter wie `bitte` oder `jetzt` zählen nicht). Beispiele, die sperren: `stop`, `Stopp!`, `bitte stopp`, `stopp den Lauf`, `…, dann stopp.` Eine bloße Erwähnung (`Bitte prüfe, ob der Dienst nach dem stop wieder läuft`) sperrt nicht; eingefügter Text, Codeblöcke, `>`-Zeilen, Zitate und Klammern zählen nie. Ein verworfenes Stop-Wort in Zeile 1 meldet ein Hinweis, eine gesetzte Sperre nennt Auslöser und Freigabewort. Für `weiter` gilt dieselbe Regel, nur in Zeile 1; ein Halt in derselben Nachricht gewinnt.
 
 ### Override-Token
 Ausnahme auf Zeit: User sagt `override` oder `ich genehmige` (als ganze Nachricht) → ein Token wird erstellt, das Phase- und TDD-Check eine Stunde lang überspringt. Es gehört zum aktiven Workflow und öffnet nie den freigegebenen Teil einer Spec (#439).
