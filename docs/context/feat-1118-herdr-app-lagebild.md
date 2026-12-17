@@ -36,7 +36,7 @@ Upstream: #1095 (Datei, ausgeliefert), #1117 (Spalte). Downstream: #1119 (Auswer
 ## Auftrag (von der Steuerung t1 formuliert, nicht Hennings Wortlaut; bei Übergabe weitergeben)
 Zuerst Analyse und Vorschau (heute neben Entwurf, hell und dunkel, mind. eine Alternative, Bilder in den Issue-Kommentar), Wahl per AskUserQuestion, dann Spec und Bau. Prüfen, ob das Feld in die vorhandene Spalte gehört. Server nur lesen; iMac/Dirigent nicht anfassen, Epic nicht anmelden. An Phasengrenzen `workflow.py handoff --same --start` mit diesem Auftrag. Nach Abschluss Ergebnis ins Issue, Kurzmeldung `hc send t1`, nur das eigene Fenster schließen.
 
-## Analysis (Zwischenstand, Step 2a erledigt; offen: Step 3 Plan/Sonnet, Vorschau, PO-Wahl)
+## Analysis (Step 3 erledigt, Vorschau im Issue; offen: PO-Wahl A/B)
 
 ### Geklärte Fragen
 1. **Datei lesen geht:** `readTextFile(path, {on})` aus `herdr` (`~/.config/herdr-app/herdr.d.ts:27-29`, bis 1 MiB, `on` = Maschinenname aus `hc machine ls`, null/weggelassen = hier). Kein `exec`, `hc`, ssh nötig. Datei am Server: 42 KB.
@@ -60,3 +60,14 @@ MODIFY main.js, scripts/herdr_app_leiste.py; CREATE core/herdr-app/openspec-tick
 
 ### Nachweis „Fertig, wenn“
 Serverdatei und `herdr-app shot` zum selben Zeitpunkt vergleichen; Bild nicht veröffentlichen (private Sitzungen). Bilder fürs Issue mit erfundenen Daten in einer abgetrennten App (`HERDR_APP_HOME`), Vorlage `docs/artifacts/feat-1117-herdr-app-seitenleiste/bau.py`.
+
+### Strategische Bewertung (Step 3)
+- A trägt: rund 120 bis 150 neue Zeilen App-Code (Grenze 250 gilt je Änderung, nicht für den Bestand). B rund 170 und Layout neu ableiten.
+- Laden im vorhandenen 30-s-Takt (`cx.timer.every`, `cx.spawn`, `cx.notify`), keine zweite Uhr, keine überlappenden Lesungen, `checking()`-Schutz bleibt.
+- `readTextFile`: `null` = fehlt, JSON/zeitpunkt ungültig = nicht lesbar, Ablehnung = Rechner nicht erreichbar. Am laufenden Mod zu prüfen: `~`/relativer Pfad am fernen Rechner; `null` oder Ablehnung bei fehlender Datei dort. `home()` ist nur das lokale Home.
+- Rechnername: Layout-Optionen taugen nicht (nur Auswahl/Schalter); möglich `content.props` am Block (`props()`), das greift aber bei von Hand geändertem Layout nicht. Alternative: Einstellungsdatei im Mod-Ordner. In der Spec festlegen.
+- `zeitpunkt` in Sekunden, App rechnet in ms. `repo` kann null sein; ohne Treffer „Kein Vorhaben für <Projekt>“, nie alles zeigen.
+- Test 1117 prüft Verbote nur in main.js und modell.js: auf lagebild.js erweitern.
+
+### Verworfen
+Kopie auf dem eigenen Rechner lesen: wird durch Testdaten überschrieben (#1134). Kein ADR gekippt.
