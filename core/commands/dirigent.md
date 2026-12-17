@@ -5,28 +5,28 @@
 ## Ablauf
 
 1. `python3 .claude/hooks/dirigent.py auftrag add <Repo> #<Epic>` (Kette: `#<N> [<Repo>]#<M> …`).
-2. Stand zeigen: `dirigent.py auftrag list` und das Ende von `dirigent.log` (in `$OPENSPEC_DIRIGENT_DIR`, Standard `~/.openspec/dirigent/`).
+2. Stand zeigen: `dirigent.py auftrag list` und das Ende von `dirigent.log` (`~/.openspec/dirigent/`).
 3. Seitenleiste einmal: `unteraufgaben-seitenleiste.sh --epic <Epic>` (henemm-infra).
 
-Beenden: `dirigent.py auftrag remove <Schlüssel>`. Probe: `dirigent.py probe <Repo> '#<Epic>'`, nichts ausgeführt oder geändert.
+Beenden/Steuern (#1098): `dirigent.py auftrag remove|anhalten|weiter <V>`, `reihenfolge <V> …` (`<V>`: Schlüssel, `<Repo>#<N>`). Probe: `dirigent.py probe <Repo> '#<Epic>'`, nichts ausgeführt oder geändert.
 
 ## Dienst (#895, #896)
 
-`dirigent.py run` führt je Auftrag eine Runde von `dirigent.py plan` aus (Fernstart, Schließen, Meldungen in `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei Fehlschlag. Cron alle 2 Minuten: Plugin-`scripts/dirigent-takt.sh` (Checkout `origin/main`, ein `run`, Stempel/Heartbeat bei Erfolg).
+`dirigent.py run` führt je Auftrag `dirigent.py plan` aus (Fernstart, Schließen, Meldungen in `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei Fehlschlag. Cron alle 2 Minuten: Plugin-`scripts/dirigent-takt.sh` (Checkout `origin/main`, ein `run`, Stempel/Heartbeat bei Erfolg).
 
-Störungen (#897): `fehler`, `melden_haenger`, unbekannte Aktionen → je Störung genau eine Fragesitzung (Sonnet) mit Issue, Beleg und erwarteter Entscheidung; Ablage `stoerungen.json`. Wartende Sitzungen in `wartet.json` (`OPENSPEC_DIRIGENT_WARTET` an die Seitenleiste). Fragesitzungen schließt der Dienst (#917), sobald die Störung behoben ist oder sie 30 Min ohne offene Frage idle/done stehen; letzte Ausgabe als Kommentar ins Issue. Je Sitzung meldet nur ein Auftrag, zu dessen Aufgaben sie gehört (#968).
+Störungen (#897): `fehler`, `melden_haenger`, unbekannte Aktionen → je Störung genau eine Fragesitzung (Sonnet) mit Issue, Beleg und erwarteter Entscheidung; Ablage `stoerungen.json`. Wartende Sitzungen in `wartet.json` (`OPENSPEC_DIRIGENT_WARTET` an die Seitenleiste). Fragesitzungen schließt der Dienst (#917), sobald die Störung behoben ist oder sie 30 Min ohne offene Frage idle/done stehen; letzte Ausgabe ins Issue. Je Sitzung meldet nur ein Auftrag, zu dessen Aufgaben sie gehört (#968).
 
 Abnahme (#915): Geschlossenes Issue → Vorprüfung (PR, Release, DoD), dann Sitzung `Abnahme #n` (Opus); `Abnahme: erreicht`/`nicht erreicht` entscheidet, beim zweiten Mal Status `po` (`dirigent.py abnahme neu <repo>#<n>`). Ablage `abnahmen.json`.
 
 Epic-Abnahme (#916): Alle Teile fertig → Sitzung `Epic-Abnahme #n`; `erreicht` (Status `abschluss`), `nicht erreicht` (neue Teile, neue Runde) oder `… bis <ISO-Zeit>`; nach 3 Runden ohne Erfolg der PO (`abnahme neu`). Ablage `epic_abnahmen.json`. Gleiche Aktion zu oft → Störung `wiederholung`.
 
-Abschluss (#919): Danach Sitzung `Abschluss Epic #n` (Opus, Rechner des Dienstes): Bericht und Vorführung als `Epic-Abschluss: vorgestellt` + `Für den PO:`; der Dienst schließt das Epic und meldet den Satz. `bestätigt` → Sitzung zu; `Einwände` → Epic wieder offen. Ohne Bericht Störung `abschluss_ohne_bericht`. Nachträglich: `dirigent.py abschluss <repo>#<Epic>`.
+Abschluss (#919): Danach Sitzung `Abschluss Epic #n` (Opus, Dienstrechner): Bericht und Vorführung als `Epic-Abschluss: vorgestellt` + `Für den PO:`; der Dienst schließt das Epic und meldet den Satz. `bestätigt` → Sitzung zu; `Einwände` → Epic wieder offen. Ohne Bericht Störung `abschluss_ohne_bericht`. Nachträglich: `dirigent.py abschluss <repo>#<Epic>`.
 
 Anstoßen (#913): ruht sie ohne `wartet`, nach 5 Min einmal `next`, 5 Min darauf `melden_haenger`.
 Arbeitend/Hintergrundlauf: kein Anstoß, Hänger ab 180 Min (#967).
 Ruht sie, `state=du`, `next` ohne `/` (z. B. Freigabe): nur `melden_wartet` (#990).
 
-Wartefrist (#902): `waiting "…" --bis <ISO-Zeit>` → Token `wartet_bis`. Davor nur `melden_geplant`; danach, wenn sie steht, einmal `wecken`, nach 5 Min `melden_haenger` (mit Hintergrundlauf erst nach 180 Min); arbeitet sie, zählt die Schwelle ab Fristablauf.
+Wartefrist (#902): `waiting "…" --bis <ISO-Zeit>` → Token `wartet_bis`. Davor nur `melden_geplant`; danach, wenn sie steht, einmal `wecken`, nach 5 Min `melden_haenger` (Hintergrundlauf: 180 Min); arbeitet sie, zählt die Schwelle ab Fristablauf.
 
 Nutzungslimit (#1012): ruhend mit `You've hit your … limit · resets …` als letzter Meldung → `melden_pausiert`; der Rechner bis zur Rücksetzzeit ohne Start, Anstoß, Wecken, Meldung, Fragesitzung (weicht aus). Danach einmal Fortsetzen-Satz an eigene Sitzungen, 5 Min Ruhe; 60 s ohne Meldung beendet die Sperre früher. `limit.json`.
 

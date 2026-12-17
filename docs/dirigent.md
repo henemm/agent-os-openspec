@@ -82,7 +82,10 @@ Der Taktgeber `scripts/dirigent-takt.sh` liegt im Plugin. Je Lauf hält er einen
 | vorher sehen, was er täte (Probelauf) | `dirigent.py probe <Repo> '#<Epic>'` (es wird nichts ausgeführt oder geändert) |
 | Aufgaben in fester Reihenfolge | `dirigent.py auftrag add <Repo> '#1' '#2' '#3'` |
 | sehen, was angemeldet ist | `dirigent.py auftrag list` |
-| einen Auftrag beenden | `dirigent.py auftrag remove <Schlüssel>` (laufende Sitzungen bleiben offen) |
+| einen Auftrag beenden | `dirigent.py auftrag remove <Vorhaben>` (laufende Sitzungen bleiben offen) |
+| ein Vorhaben anhalten (keine neuen Starts) | `dirigent.py auftrag anhalten <Vorhaben>` |
+| ein angehaltenes Vorhaben fortsetzen | `dirigent.py auftrag weiter <Vorhaben>` |
+| Vorhaben vorziehen | `dirigent.py auftrag reihenfolge <Vorhaben> [<Vorhaben> …]` (die genannten zuerst, der Rest behält seine Folge) |
 | eine Aufgabe erneut prüfen lassen | `dirigent.py abnahme neu <Repo>#<N>` |
 | einen Abschlussbericht anfordern | `dirigent.py abschluss <Repo>#<Epic>` |
 | eine Startsperre nach zwei Fehlstarts aufheben | `dirigent.py fehlstart frei <Repo>#<N>` |
@@ -91,6 +94,12 @@ Der Taktgeber `scripts/dirigent-takt.sh` liegt im Plugin. Je Lauf hält er einen
 `dirigent.py` liegt im Plugin unter `core/hooks/`. Beim Probelauf gehören die Anführungszeichen um `'#<Epic>'` dazu, sonst liest die Shell das `#` als Kommentar. Er braucht keinen angemeldeten Auftrag und läuft auch, während der Dienst läuft; er zeigt Aufgaben, erkannte Sitzungen, freie Plätze und die geplanten Aktionen, startet aber nichts und schreibt keine Datei. Melde eine Aufgabe nicht zugleich einzeln und über ihr Epic an, sonst gilt die Reihenfolge der Kette nicht.
 
 Eine neue Aufgabe kommt dazu, indem du sie als Unter-Issue an das angemeldete Epic hängst.
+
+**Vorhaben steuern (#1098):** `<Vorhaben>` ist der Schlüssel aus `auftrag list` oder kurz `<Repo>#<N>`: das Epic mit dieser Nummer, sonst die einzige Kette mit diesem Glied (auch bei `remove`). Ist das unbekannt, mehrdeutig oder nennst du bei `reihenfolge` ein Vorhaben doppelt, endet der Befehl mit einer Meldung und ändert nichts. `anhalten` und `weiter` zweimal hintereinander schaden nicht; `add` hebt ein Anhalten nicht auf.
+- **Anhalten:** Er startet keine Aufgabe des Vorhabens mehr, auch nicht, wenn das Anhalten mitten in einem Lauf kommt. Laufende Sitzungen begleitet er weiter (Anstoßen, Wecken, Schließen, Fragen), ebenso Abnahme und Abschluss; einen Stillstand meldet er für ein angehaltenes Vorhaben nicht. Nach `weiter` startet der nächste Lauf wieder, die Stillstandsfrist beginnt neu. Der Probelauf zeigt das Anhalten und plant dann keinen Start.
+- **Reihenfolge:** Der Dienst vergibt freie Plätze von oben nach unten in der Folge der Vorhaben; gemeint ist die Reihenfolge der Vorhaben, nicht der Aufgaben darin.
+- **Sofort sichtbar:** Nach jeder Änderung (auch `add` und `remove`) zieht der Befehl das vorhandene Lagebild nach und verteilt die Kopien, ohne GitHub oder herdr zu fragen. Die Uhrzeit bleibt die des letzten Laufs. Ein neues Vorhaben steht dort als „neu aufgenommen, Aufgaben folgen beim nächsten Lauf“, ein angehaltenes mit „(angehalten)“, seine startbaren Aufgaben als „wartet (angehalten)“. Gibt es kein lesbares Lagebild, gilt die Änderung trotzdem; der Befehl sagt dann, dass sie mit dem nächsten Lauf sichtbar wird.
+- Befehle und Dienst schützen die Auftragsliste und das Lagebild mit der kurzen Sperre `auftraege.lock`; gleichzeitige Änderungen gehen nicht verloren.
 
 Arbeitest du an den Aufgaben eines Repos in einem anderen Projektordner, trag diesen in `~/.openspec/dirigent/rechner.json` beim jeweiligen Rechner ein: `"arbeitsordner": {"<Repo>": ["<Ordnername>"]}`. Sitzungen dort zählen dann für das Repo, ihre Aufgabennummern meinen dessen Issues. Steht ein Ordnername bei zwei Repos desselben Rechners, zählt er für keines. Neue Starts bleiben im Ordner des Repos. Sind alle offenen Aufgaben als „in Arbeit“ eingetragen, meldet er keinen Stillstand, auch wenn er keine Sitzung dazu sieht. Gibt es deine Datei, gilt `arbeitsordner` nur aus ihr, auch wenn sie sonst nichts enthält. Fehlt sie, kommt `arbeitsordner` im Übergang (siehe oben) aus `henemm-infra/scripts/rechner.json`.
 
@@ -125,7 +134,7 @@ Nach jedem Lauf schreibt er `lagebild.json`: je Vorhaben jede Aufgabe genau einm
 | wartet auf dich | offene Frage, Abnahme, Epic-Abnahme, Stillstand oder Störung |
 | ausgeliefert | geliefert, Abschluss oder Abnahme offen |
 | als Nächstes | startet, sobald ein Platz frei ist |
-| wartet | wartet auf eine andere Aufgabe (die Zeile nennt sie), ist zurückgestellt oder nach Fehlstarts gesperrt |
+| wartet | wartet auf eine andere Aufgabe (die Zeile nennt sie), ist zurückgestellt, nach Fehlstarts gesperrt oder ihr Vorhaben ist angehalten |
 | hängt fest | wartet auf eine Aufgabe, die zu keinem angemeldeten Vorhaben gehört (die Zeile nennt nur diese) |
 | fertig | erledigt |
 
@@ -147,6 +156,7 @@ Die Sitzung, aus der du ein Vorhaben mit `/dirigent` angemeldet hast, bekommt da
 - Danach nur, was sich an Zustand, Phase, Grund oder Warten geändert hat (höchstens 600 Zeichen); Uhrzeit, Dauer und Modell zählen nicht. Hat sich nichts geändert, kommt genau eine Zeile.
 - Passt nicht alles hinein, kommt zuerst, was auf dich wartet, dann was festhängt oder steht; der Rest steht als „+N weitere: `dirigent.py lage`“ und gilt als gemeldet.
 - Ist ein Vorhaben fertig und vom Dienst abgemeldet (Zeile `abmelden` im `dirigent.log` oder Ereignis `vorhaben_fertig` im Lagebild, jeweils jünger als die erste Sichtung in der Sitzung), kommt das einmal. Ein nur abgebrochenes Vorhaben (`auftrag remove`) verschwindet ohne Meldung, sobald das Lagebild es nicht mehr führt. Bleibt keines, schweigt der Hook.
+- Wird eines ihrer Vorhaben aufgenommen, angehalten oder fortgesetzt, kommt das einmal als Änderung („Vorhaben neu aufgenommen: …“, „Vorhaben angehalten: …“, „Vorhaben fortgesetzt: …“), auch wenn das Vorhaben noch keine Aufgabenzeile hat.
 - Zeilen eines Vorhabens mit Ausfall tragen wie bei `dirigent.py lage` „(Ausfall, Stand HH:MM)“; beginnt oder endet ein Ausfall, gilt das als Änderung.
 - Vorhaben anderer Bereiche kommen nicht vor. Ist das Lagebild veraltet, steht der Dienst oder fehlt die Datei, steht derselbe Hinweis wie bei `dirigent.py lage` dabei.
 

@@ -98,6 +98,7 @@ def _lauf(auftrag: dict, soll: list, ist: dict, jetzt: float) -> dict:
                               jetzt, set())  # wie `_limit_vorab` vor den Fehlstarts; wirft nie
     ist, sperre, schliessen, kaputt = _fehlstarts(soll, ist, jetzt, zustand.get("limit") or {})
     ist = dirigent_lagebild.halten(auftrag, ist, {})  # #1095: liest nur `lagebild.json`
+    ist = dict(ist, angehalten=dd.angehalten(auftrag))  # #1098 (F002): wie `_auftrag_lauf`
     dd.anstoss_verfall_rein(ist, zustand)
     ist, begrenzt, frei = dd._vorbereiten(auftrag, soll, ist, zustand)
     limit = dirigent_limit.gesperrt(zustand.get("limit"), jetzt)
@@ -126,6 +127,8 @@ def _text(auftrag: dict, lage: dict, jetzt: float) -> str:
                 else "ohne erkennbare Aufgabe") + f"): {_sitz(b)}"
              for b in ist.get("besetzt") or [] if b.get("pane")]
     z = [f"Probelauf für {auftrag['repo']} #{auftrag['epic']}", "", "Aufgaben"]
+    if ist.get("angehalten"):  # #1098 (F002)
+        z[1:1] = ["Vorhaben angehalten: startet nichts (`dirigent.py auftrag weiter`)"]
     z += [f"  #{s['n']}  {_aufgabe(s, lage)}" for s in lage["soll"]] or ["  keine"]
     z += ["", "Erkannte Sitzungen"] + (sitz or ["  keine"])
     z += ["", "Plätze"] + (_plaetze(lage) or ["  keine"])

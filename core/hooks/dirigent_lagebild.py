@@ -33,6 +33,8 @@ TEXTE = {"als_naechstes": "als Nächstes", "wartet_auf_po": "wartet auf dich",
          "haengt_fest": "hängt fest"}
 AKTIV = ("arbeitet", "steht", "wartet_auf_po", "ausgeliefert")
 SPERRE = "Startsperre nach Fehlstarts"
+ANGEHALTEN = "angehalten"  # #1098
+NEU_TEXT = "neu aufgenommen, Aufgaben folgen beim nächsten Lauf"
 
 
 # --- Zuordnung (rein; dieselbe fuer Plan, stand.json und Lagebild) ----------------
@@ -77,8 +79,8 @@ def _ohne_sitzung(s: dict, frisch, lage: dict) -> tuple:
         return "wartet", SPERRE
     if eigen and s["n"] in frisch:
         return "arbeitet", "gestartet"
-    if eigen and s["n"] in lage["bereit"]:
-        return "als_naechstes", ""
+    if eigen and s["n"] in lage["bereit"]:  # #1098: angehaltenes Vorhaben startet nicht
+        return ("wartet", ANGEHALTEN) if lage["angehalten"] else ("als_naechstes", "")
     if s["n"] in lage["claims"]:
         return "steht", "registriert, keine Sitzung sichtbar"
     if s.get("pr_offen") or s.get("abnahme") == "po":
@@ -93,7 +95,7 @@ def zeilen(soll: list, ist: dict, frisch) -> list:
     Gehaltene Aufgaben (F002) behalten ihre letzte Zeile."""
     import dirigent
     lage = {"bereit": set(dirigent._bereit(soll, belegt(ist, frisch))),
-            "claims": set(ist.get("claims") or []),
+            "claims": set(ist.get("claims") or []), "angehalten": bool(ist.get("angehalten")),
             "gesperrt": {b.get("issue") for b in ist.get("besetzt") or [] if b.get("fehlstart")}}
     repos = {int(s["n"]): s.get("repo") for s in soll if not s.get("fremd")}
     offen = {int(s["n"]) for s in soll if not s.get("fremd") and not dirigent._erledigt(s)}
@@ -167,7 +169,8 @@ def vorhaben(auftrag: dict, liste: list, jetzt: float, lage: dict, ist: dict) ->
     return {"schluessel": auftrag.get("schluessel"), "art": auftrag.get("art"),
             "titel": dd._vorhaben(auftrag), "bereich": auftrag.get("bereich"),
             "zeitpunkt": zeit if isinstance(zeit, (int, float)) else jetzt,
-            "ausfall": bool(gehalten), "zeilen": liste}
+            "ausfall": bool(gehalten), "angehalten": bool(ist.get("angehalten")), "neu": False,
+            "zeilen": liste}
 
 
 def rechner(ist: dict, gestartet: list) -> list:
@@ -334,15 +337,62 @@ def _ereignisse(alt: list, neu: list, schluss: list, jetzt: float) -> list:
                  for v in schluss]
 
 
+def _leer(a: dict) -> dict:
+    import dirigent_dienst as dd
+    return {"schluessel": a["schluessel"], "art": a.get("art"), "titel": dd._vorhaben(a),
+            "bereich": a.get("bereich"), "zeitpunkt": None, "ausfall": False,
+            "angehalten": False, "neu": False, "zeilen": []}
+
+
+def _anhalten(v: dict, an: bool) -> dict:
+    """#1098: `angehalten` am Vorhaben; startbare Zeilen `wartet`/angehalten und zurueck."""
+    zeilen = []
+    for z in (dict(z) for z in v.get("zeilen") or [] if isinstance(z, dict)):
+        if an and z.get("zustand") == "als_naechstes":  # F007: ohne Dauer des alten Zustands
+            z["zustand"], z["grund"], z["seit"] = "wartet", ANGEHALTEN, None
+        elif not an and z.get("zustand") == "wartet" and z.get("grund") == ANGEHALTEN:
+            z["zustand"], z["grund"], z["seit"] = "als_naechstes", "", None
+        zeilen.append(z)
+    v["angehalten"], v["zeilen"], v["neu"] = an, zeilen, bool(v.get("neu"))
+    return v
+
+
+def angleichen(neu_v: dict, alt_v: dict, auftraege: list, bekannt=None) -> list:
+    """#1098: Vorhaben in der Folge der Auftragsliste mit frischem `angehalten`. Ohne Ergebnis
+    dieses Laufs: dem Lauf bekannt (`bekannt`, None = alle) -> letzte Zeilen mit `ausfall`;
+    erst danach aufgenommen -> letzter Eintrag oder `neu`, kein Ausfall."""
+    liste = []
+    for a in auftraege:
+        k, v = a["schluessel"], neu_v.get(a["schluessel"])
+        if v is None and (bekannt is None or k in bekannt):
+            v = dict(alt_v.get(k) or _leer(a), ausfall=True, neu=False)
+        elif v is None:
+            v = dict(alt_v.get(k) or dict(_leer(a), neu=True))
+        liste.append(_anhalten(v, bool(a.get("angehalten"))))
+    return liste
+
+
+def nachziehen() -> "dict | None":
+    """#1098: vorhandenes Lagebild an die Auftragsliste angleichen, ohne Abfrage bei GitHub
+    oder herdr; `zeitpunkt` bleibt der des letzten Laufs. None ohne lesbares Lagebild (dann
+    wird keins erfunden). Aufruf unter `auftraege_sperre`; Rueckgabe: die geschriebenen Daten."""
+    import dirigent_dienst as dd
+    daten = dd._lesen(DATEI, None)
+    if not isinstance(daten, dict) or not isinstance(daten.get("zeitpunkt"), (int, float)) \
+            or not isinstance(daten.get("vorhaben"), list):  # F006: wie unlesbar
+        return None
+    alt_v = {v["schluessel"]: v for v in _alt()[0]}
+    daten["vorhaben"] = angleichen({}, alt_v, dd.auftrag_list(), set())
+    dd._schreiben(DATEI, daten)
+    return daten
+
+
 def _bauen(lage: dict, wartend: dict, gestartet: list, jetzt: float, alt: tuple) -> dict:
     import dirigent_dienst as dd
     alt_liste, ereignisse, alt_rechner = alt
     alt_v, neu_v = {v["schluessel"]: v for v in alt_liste}, lage.get("vorhaben") or {}
-    auftraege = dd.auftrag_list()
-    liste = [neu_v.get(a["schluessel"]) or dict(alt_v.get(a["schluessel"]) or {
-        "schluessel": a["schluessel"], "art": a.get("art"), "titel": dd._vorhaben(a),
-        "bereich": a.get("bereich"), "zeitpunkt": None, "zeilen": []}, ausfall=True)
-        for a in auftraege]
+    auftraege = dd.auftrag_list()  # #1098: frisch, unter der Sperre (Befehl mitten im Lauf)
+    liste = angleichen(neu_v, alt_v, auftraege, wartend.get("bekannt"))
     neu = [v for v in liste if v is neu_v.get(v["schluessel"])]
     schluss = list((lage.get("abgemeldet") or {}).values())
     _po_und_fest(liste, neu, wartend, auftraege)
@@ -373,7 +423,23 @@ def _zweimal(tun, jetzt: float) -> bool:
 def schreiben(lage: dict, wartend: dict, gestartet: list, jetzt: float) -> None:
     """`lagebild.json` am Laufende: ermittelte Vorhaben neu, die uebrigen mit ihren letzten
     Zeilen und `ausfall`. Nur wenn der Aufbau an der alten Datei scheitert, ohne sie (F010);
-    scheitert das Schreiben, werden dieselben Daten erneut geschrieben (#1126 F014). Wirft nie."""
+    scheitert das Schreiben, werden dieselben Daten erneut geschrieben (#1126 F014). Wirft nie.
+    #1098: Aufbau und Schreiben unter `auftraege_sperre`, Verteilen danach."""
+    import dirigent_dienst as dd
+    try:
+        with dd.auftraege_sperre():
+            daten = _bauen_schreiben(lage, wartend, gestartet, jetzt)
+    except Exception as exc:  # Sperre nicht zu bekommen
+        _fehler(exc, jetzt)
+        return
+    if daten is not None:
+        try:
+            verteilen(daten, jetzt)
+        except Exception as exc:
+            _fehler(exc, jetzt)
+
+
+def _bauen_schreiben(lage: dict, wartend: dict, gestartet: list, jetzt: float) -> "dict | None":
     import dirigent_dienst as dd
     daten = None
     for versuch in range(2):
@@ -384,15 +450,11 @@ def schreiben(lage: dict, wartend: dict, gestartet: list, jetzt: float) -> None:
         except Exception as exc:
             _fehler(exc, jetzt)
     if daten is None:
-        return
+        return None
     kennungen = daten.pop(KENNUNGEN, None)
     if kennungen is not None:
         _zweimal(lambda: dd._schreiben(KENNUNGEN, kennungen), jetzt)
-    if _zweimal(lambda: dd._schreiben(DATEI, daten), jetzt):
-        try:
-            verteilen(daten, jetzt)
-        except Exception as exc:
-            _fehler(exc, jetzt)
+    return daten if _zweimal(lambda: dd._schreiben(DATEI, daten), jetzt) else None
 
 
 
@@ -490,6 +552,10 @@ def anzeige(daten: dict, jetzt: float) -> list:
         kopf = str(v.get("titel") or v.get("schluessel"))
         if v.get("ausfall"):
             kopf += f" (Ausfall, Stand {_uhr(v.get('zeitpunkt'))})"
+        elif v.get("neu"):  # #1098
+            kopf += f" ({NEU_TEXT})"
+        if v.get("angehalten"):
+            kopf += " (angehalten)"
         aus += ["", kopf] + [_zeile_text(z, jetzt) for z in v.get("zeilen") or []
                              if isinstance(z, dict)]
     ereignisse = [e for e in daten.get("ereignisse") or [] if isinstance(e, dict)][-5:]

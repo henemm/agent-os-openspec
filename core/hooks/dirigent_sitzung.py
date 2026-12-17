@@ -198,18 +198,47 @@ def _kopf(daten: dict, jetzt: float) -> list:
     return dl.anzeige({"zeitpunkt": daten.get("zeitpunkt")}, jetzt)
 
 
+def _status(daten: dict, vorhaben: dict) -> dict:
+    """#1098: {Schluessel: "neu" | "angehalten" | ""} der eigenen Vorhaben im Lagebild."""
+    return {v["schluessel"]: "neu" if v.get("neu") else "angehalten" if v.get("angehalten")
+            else "" for v in daten.get("vorhaben") or []
+            if isinstance(v, dict) and v.get("schluessel") in vorhaben}
+
+
+def _wechsel(status: dict, vorhaben: dict, alt: "dict | None") -> list:
+    """#1098: aufgenommen, angehalten, fortgesetzt je Vorhaben einmal (auch ohne Zeilen);
+    `alt` None = erste Nachricht (nur Bestehendes). Lesestand vor #1098: bekannt, nichts."""
+    aus = []
+    for s, jetzt_ in status.items():
+        vorher = (alt or {}).get(s)
+        if jetzt_ == vorher or (alt is None and not jetzt_):
+            continue
+        if jetzt_ == "angehalten":
+            aus.append(f"Vorhaben angehalten: {vorhaben[s]}")
+        elif vorher == "angehalten":
+            aus.append(f"Vorhaben fortgesetzt: {vorhaben[s]}")
+        elif vorher is None:
+            aus.append(f"Vorhaben neu aufgenommen: {vorhaben[s]}"
+                       + (" (Aufgaben folgen beim nächsten Lauf)" if jetzt_ == "neu" else ""))
+    return aus
+
+
 def _meldung(daten: dict, eigen: dict, gelesen, jetzt: float) -> "tuple[str, dict | None]":
     """(Ausgabe, neuer Lesestand oder None = Lesestand nicht anfassen)."""
     vorhaben, zeilen = _eigene(daten, set(eigen), jetzt)
-    bekannt = dict(eigen, **vorhaben)
+    bekannt, status = dict(eigen, **vorhaben), _status(daten, vorhaben)
     alt = gelesen or {"seit": {}}
     stand = {"zeit": jetzt, "zeilen": {_schluessel(z): _signatur(z) for z in zeilen},
-             "vorhaben": bekannt, "seit": {s: alt["seit"].get(s, jetzt) for s in bekannt}}
+             "vorhaben": bekannt, "seit": {s: alt["seit"].get(s, jetzt) for s in bekannt},
+             "status": status}
     if gelesen is None:
-        return "\n".join(_passend(_kopf(daten, jetzt), [_text(z, jetzt) for z in zeilen],
+        return "\n".join(_passend(_kopf(daten, jetzt), _wechsel(status, vorhaben, None)
+                                  + [_text(z, jetzt) for z in zeilen],
                                   VOLL_MAX)), stand if vorhaben else None
-    neu = [_text(z, jetzt) for z in zeilen
-           if gelesen["zeilen"].get(_schluessel(z)) != _signatur(z)]
+    vorher = gelesen.get("status") if isinstance(gelesen.get("status"), dict) \
+        else {s: "" for s in gelesen["vorhaben"]}
+    neu = _wechsel(status, vorhaben, vorher) + [
+        _text(z, jetzt) for z in zeilen if gelesen["zeilen"].get(_schluessel(z)) != _signatur(z)]
     fertig, behalten = _abgeschlossen(daten, gelesen, bekannt)
     stand["vorhaben"] = dict(bekannt, **{s: gelesen["vorhaben"][s] for s in behalten})
     stand["seit"].update(behalten)

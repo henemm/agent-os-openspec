@@ -55,6 +55,8 @@ def _arbeitsordner_belegt(soll: list, ist: dict) -> bool:
 
 def _steht(soll: list, ist: dict, aktionen: list) -> bool:
     import dirigent
+    if ist.get("angehalten"):
+        return False  # #1098: angehaltenes Vorhaben startet nicht, die Frist beginnt neu
     if all(dirigent._erledigt(s) or "status:deferred" in (s.get("labels") or [])
            for s in soll):
         return False  # #1044: Zurueckgestelltes startet nicht, ist also kein Stillstand
@@ -76,6 +78,18 @@ def _steht(soll: list, ist: dict, aktionen: list) -> bool:
         return False  # #1046: Teile laufen in einem anderen Arbeitsordner
     return not any(s.get("zustand") != "wartet_auf_dich" and s.get("phase") != dirigent.PHASE8
                    for s in ist.get("sitzungen") or [])
+
+
+def frist_neu(key: str) -> None:
+    """#1098 (F003): Stillstandsuhr eines Vorhabens loeschen; wirft nie."""
+    try:
+        daten = _ablage()
+        uhr = daten.get("stillstand")
+        if isinstance(uhr, dict) and uhr.pop(key, None) is not None:
+            _dd()._schreiben(ABLAGE, daten)
+    except Exception as exc:
+        import time
+        _fehler(str(key), "stillstand", exc, time.time())
 
 
 def stillstand(auftrag: dict, soll: list, ist: dict, aktionen: list,

@@ -12,7 +12,10 @@ Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst 
     dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
     dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
     dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
-    dirigent.py auftrag list | remove <Schluessel>
+    dirigent.py auftrag list | remove <Vorhaben>
+    dirigent.py auftrag anhalten | weiter <Vorhaben>   # #1098: keine neuen Starts / wieder frei
+    dirigent.py auftrag reihenfolge <Vorhaben> ...     # #1098: die genannten zuerst
+    (<Vorhaben>: Schluessel oder <repo>#<N>, Epic oder die einzige Kette mit diesem Glied)
     dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
     dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
     dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
@@ -765,26 +768,68 @@ def _ausfall(root) -> list:
     return [{"art": "senden", "rechner": r} for r in neu]
 
 
-def _auftrag_cli(args: list) -> int:
-    """`auftrag add|list|remove` (#895); Ausgabe je Zeile JSON."""
+def _auftrag_aenderung(dd, unter: str, rest: list):
+    """#1098: Aenderung der Auftragsliste als Funktion -> Ausgabe (dict) oder None (nichts
+    auszugeben); None statt Funktion bei unbekanntem Unterbefehl."""
+    if unter == "add" and len(rest) > 1:
+        return lambda: dd.auftrag_add(rest[0], rest[1:])
+    if unter == "remove" and len(rest) == 1:
+        def entfernen():
+            if not dd.auftrag_remove(rest[0]):
+                raise ValueError(f"kein Auftrag {rest[0]}")
+        return entfernen
+    if unter in ("anhalten", "weiter") and len(rest) == 1:
+        return lambda: {"art": unter, "vorhaben": dd.auftrag_anhalten(rest[0],
+                                                                       unter == "anhalten")}
+    if unter == "reihenfolge" and rest:
+        return lambda: {"art": "reihenfolge", "vorhaben": dd.auftrag_reihenfolge(rest)}
+    return None
+
+
+def _nachziehen(jetzt: float) -> "dict | None":
+    """#1098: Lagebild nachziehen; ein Fehler bricht die Aenderung nicht ab. None = ohne
+    lesbares Lagebild (oder Fehler): sichtbar erst mit dem naechsten Lauf."""
     import dirigent_dienst as dd
-    unter = args[0] if args else ""
+    import dirigent_lagebild
     try:
-        if unter == "add" and len(args) > 2:
-            print(json.dumps(dd.auftrag_add(args[1], args[2:]), ensure_ascii=False))
-        elif unter == "list":
-            for a in dd.auftrag_list():
-                print(json.dumps(a, ensure_ascii=False))
-        elif unter == "remove" and len(args) > 1:
-            if not dd.auftrag_remove(args[1]):
-                print(json.dumps({"art": "fehler", "text": f"kein Auftrag {args[1]}"}))
-                return 1
-        else:
-            print(__doc__.strip())
-            return 1
+        with dd.auftraege_sperre():
+            return dirigent_lagebild.nachziehen()
+    except Exception as exc:
+        dirigent_lagebild._fehler(exc, jetzt)
+        return None
+
+
+def _auftrag_cli(args: list) -> int:
+    """`auftrag add|list|remove` (#895), `anhalten|weiter|reihenfolge` (#1098); Ausgabe je
+    Zeile JSON. Nach jeder Aenderung wird das vorhandene Lagebild nachgezogen und verteilt."""
+    import dirigent_dienst as dd
+    import dirigent_lagebild
+    unter = args[0] if args else ""
+    if unter == "list":
+        for a in dd.auftrag_list():
+            print(json.dumps(a, ensure_ascii=False))
+        return 0
+    aenderung = _auftrag_aenderung(dd, unter, args[1:])
+    if aenderung is None:
+        print(__doc__.strip())
+        return 1
+    jetzt = time.time()
+    try:
+        ausgabe = aenderung()
     except ValueError as exc:
         print(json.dumps({"art": "fehler", "text": str(exc)}, ensure_ascii=False))
         return 1
+    daten = _nachziehen(jetzt)
+    if ausgabe is not None:
+        print(json.dumps(ausgabe, ensure_ascii=False))
+    if daten is None:
+        print(json.dumps({"art": "hinweis", "text": "kein lesbares Lagebild; die Änderung "
+                          "wird mit dem nächsten Lauf sichtbar"}, ensure_ascii=False))
+        return 0
+    try:
+        dirigent_lagebild.verteilen(daten, jetzt)
+    except Exception as exc:
+        dirigent_lagebild._fehler(exc, jetzt)
     return 0
 
 

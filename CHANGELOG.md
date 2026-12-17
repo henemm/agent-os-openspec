@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_#1098: nicht ausgeliefert, nur auf diesem Zweig gesichert._
+
+### Added — Leitstand-Sitzung steuert Vorhaben über den Dienst (#1098)
+- `dirigent.py auftrag anhalten|weiter <Vorhaben>` und `auftrag reihenfolge <Vorhaben> …` (die genannten zuerst, der Rest behält seine Folge). `<Vorhaben>` ist der Schlüssel oder kurz `<Repo>#<N>` (Epic, sonst die einzige Kette mit diesem Glied), auch für `remove`. Unbekannt, mehrdeutig oder in `reihenfolge` doppelt: Exit 1 mit Meldung, nichts geändert; `anhalten`/`weiter` zweimal sind wirkungslos; `add` hebt ein Anhalten nicht auf.
+- Ablage: Feld `angehalten` je Eintrag in `auftraege.json`. Ein angehaltenes Vorhaben startet keine Aufgabe (der Dienst liest `angehalten` vor jedem Start frisch); startbare Aufgaben stehen als `wartet`, Grund „angehalten“; keine Störung `stillstand`, nach `weiter` beginnt die Frist sofort neu; der Probelauf (`dirigent.py probe`) zeigt das Anhalten und plant keinen Start. Laufende Sitzungen, Abnahme, Epic-Abnahme und Abschluss laufen weiter.
+- Sofort sichtbar: Nach jeder Änderung (auch `add`, `remove`) zieht der Befehl das vorhandene `lagebild.json` nach und verteilt die Kopien, ohne GitHub oder herdr; `zeitpunkt` bleibt der des letzten Laufs. Neue Felder je Vorhaben `angehalten` und `neu` (`version` bleibt 1); `dirigent.py lage` zeigt „(neu aufgenommen, Aufgaben folgen beim nächsten Lauf)“ bzw. „(angehalten)“. Ohne lesbares Lagebild nennt der Befehl den nächsten Lauf und schreibt keins. Ein während eines Laufs aufgenommenes Vorhaben gilt am Laufende als neu, nicht als Ausfall.
+- Sperre `auftraege.lock` um jedes Lesen-Ändern-Schreiben der Auftragsliste (Befehle und Abmelden des Dienstes) und um Aufbau und Schreiben des Lagebilds.
+- Sitzungs-Hook (#1097): Aufnehmen, Anhalten und Fortsetzen eines eigenen Vorhabens kommen einmal als Änderung, auch ohne Aufgabenzeile.
+- Doku: `docs/dirigent.md`, `core/commands/dirigent.md`. Tests: `tests/test_dirigent_steuern_1098.py`.
+
 ## [4.67.1] - 2026-12-17
 
 ### Fixed — Stillstand ohne Aufgabennummer erreicht den PO (#1144)

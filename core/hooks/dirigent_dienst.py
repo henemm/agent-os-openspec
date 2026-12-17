@@ -83,16 +83,17 @@ def auftrag_add(repo: str, glieder: list) -> dict:
     #1095: `bereich` = herdr-Bereich der aufrufenden (fuehrenden) Sitzung, auch nachgetragen;
     Rueckgabe: der gespeicherte Eintrag."""
     neu, bereich = _neuer_auftrag(repo, glieder), os.environ.get("HERDR_WORKSPACE_ID")
-    liste = auftrag_list()
-    alt = next((a for a in liste if a.get("schluessel") == neu["schluessel"]), None)
-    if alt is None:
-        neu.update({"bereich": bereich} if bereich else {})
-        _schreiben("auftraege.json", liste + [neu])
-        return neu
-    if bereich and alt.get("bereich") != bereich:
-        alt["bereich"] = bereich
-        _schreiben("auftraege.json", liste)
-    return alt
+
+    def tun(liste):
+        alt = next((a for a in liste if a.get("schluessel") == neu["schluessel"]), None)
+        if alt is None:
+            neu.update({"bereich": bereich} if bereich else {})
+            return liste + [neu], neu
+        if bereich and alt.get("bereich") != bereich:
+            alt["bereich"] = bereich
+            return liste, alt
+        return None, alt
+    return _aendern(tun)
 
 
 def auftrag_list() -> list:
@@ -102,12 +103,96 @@ def auftrag_list() -> list:
 
 
 def auftrag_remove(schluessel: str) -> bool:
-    liste = auftrag_list()
-    rest = [a for a in liste if a.get("schluessel") != schluessel]
-    if len(rest) == len(liste):
-        return False
-    _schreiben("auftraege.json", rest)
-    return True
+    """#1098: auch `<Repo>#<N>`; unbekannt -> False, mehrdeutig -> ValueError."""
+    def tun(liste):
+        try:
+            key = vorhaben_finden(schluessel, liste)["schluessel"]
+        except Unbekannt:
+            return None, False
+        return [a for a in liste if a.get("schluessel") != key], True
+    return _aendern(tun)
+
+
+# --- Steuerung (#1098) --------------------------------------------------------
+
+class Unbekannt(ValueError):
+    """Kein Vorhaben zu diesem Text."""
+
+
+@contextlib.contextmanager
+def auftraege_sperre():
+    """#1098: kurze Sperre `auftraege.lock` (blockierend, nicht verschachteln) um
+    Lesen-Aendern-Schreiben der Auftragsliste und um Aufbau und Schreiben des Lagebilds.
+    Nicht `dirigent.lock`: die haelt ein Lauf oft ueber eine Minute. Schliessen gibt frei."""
+    ordner().mkdir(parents=True, exist_ok=True)
+    with open(ordner() / "auftraege.lock", "a") as fd:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+
+
+def _aendern(tun):
+    """`tun(liste)` -> (neue Liste oder None = unveraendert, Ergebnis), unter der Sperre."""
+    with auftraege_sperre():
+        neu, ergebnis = tun(auftrag_list())
+        if neu is not None:
+            _schreiben("auftraege.json", neu)
+        return ergebnis
+
+
+def vorhaben_finden(text: str, liste: list) -> dict:
+    """Voller Schluessel oder `<Repo>#<N>`: das Epic, sonst die einzige Kette mit diesem Glied."""
+    text = str(text).strip()
+    treffer = [a for a in liste if a.get("schluessel") == text]
+    if treffer:  # F005: voller Schluessel (auch doppelt eingetragen) ist nie mehrdeutig
+        return treffer[0]
+    m = _GLIED_RE.match(text)
+    if m and m.group(1):
+        glied = f"{m.group(1)}#{int(m.group(2))}"
+        treffer = [a for a in liste if a.get("schluessel") == f"epic:{glied}"] or [
+            a for a in liste if a.get("art") == "kette" and glied in
+            {f"{g.get('repo')}#{g.get('n')}" for g in a.get("glieder") or []}]
+    if not treffer:
+        raise Unbekannt(f"kein Auftrag {text}")
+    if len(treffer) > 1:
+        raise ValueError(f"mehrdeutig: {text} gehört zu "
+                         f"{', '.join(a['schluessel'] for a in treffer)}; vollen Schlüssel angeben")
+    return treffer[0]
+
+
+def auftrag_anhalten(text: str, an: bool = True) -> str:
+    """`angehalten` setzen bzw. entfernen; zweimal ist wirkungslos. Rueckgabe: Schluessel."""
+    def tun(liste):
+        a = vorhaben_finden(text, liste)
+        if bool(a.get("angehalten")) == an:
+            return None, a["schluessel"]
+        if an:
+            a["angehalten"] = True
+        else:
+            a.pop("angehalten", None)
+            import dirigent_po  # F003: nach `weiter` beginnt die Stillstandsfrist neu
+            dirigent_po.frist_neu(a["schluessel"])
+        return liste, a["schluessel"]
+    return _aendern(tun)
+
+
+def auftrag_reihenfolge(texte: list) -> list:
+    """Die genannten Vorhaben zuerst, der Rest behaelt seine Folge; doppelt -> ValueError."""
+    def tun(liste):
+        if not texte:
+            raise ValueError("mindestens ein Vorhaben nötig")
+        vorn = [vorhaben_finden(t, liste) for t in texte]
+        keys = [a["schluessel"] for a in vorn]
+        doppelt = sorted({k for k in keys if keys.count(k) > 1})
+        if doppelt:
+            raise ValueError(f"doppelt genannt: {', '.join(doppelt)}")
+        return vorn + [a for a in liste if a["schluessel"] not in keys], keys
+    return _aendern(tun)
+
+
+def angehalten(auftrag: dict) -> bool:
+    """Frisch aus der Auftragsliste (Befehl mitten im Lauf)."""
+    return any(a.get("schluessel") == auftrag.get("schluessel") and a.get("angehalten")
+               for a in auftrag_list())
 
 
 # --- Austauschbare I/O-Stellen ----------------------------------------------
@@ -438,6 +523,8 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
         return True, False
     if art == "starten":  # #960: Repo in Aktion, Schluessel `starten|<repo>#<n>`
         aktion["repo"] = repos.get(int(aktion["issue"])) or auftrag.get("repo")
+    if art == "starten" and angehalten(auftrag):  # #1098: frisch vor jedem Start
+        return True, False
     if art == "starten" and _fehlstart_gesperrt(aktion):
         return True, False  # #981: ohne Protokoll (sonst zaehlte die Wiederholung mit)
     if art == "starten" and _start_gesperrt(aktion, jetzt):
@@ -750,6 +837,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
     ist, fehlstarts = dirigent_fehlstart.pruefen(auftrag, soll, ist, jetzt)
     import dirigent_lagebild  # #1095 F002: Aufgaben auf nicht erreichbaren Rechnern halten
     ist = dirigent_lagebild.halten(auftrag, ist, wartend.setdefault("lagebild", {}))
+    ist = dict(ist, angehalten=angehalten(auftrag))  # #1098: keine Starts, kein Stillstand
     _anstoss_verfall(ist, zustand)
     ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand)
     eigene = _eigene(auftrag, soll, wartend.setdefault("zustaendig", {}))  # #968
@@ -875,6 +963,7 @@ def run(jetzt: "float | None" = None) -> int:
         frei_ok = dirigent_registrierung.lauf(zustand, jetzt)
         stand = _stand_lesen({a.get("schluessel") for a in auftraege})
         wartend, abnahme = {"liste": [], "ausfall": False}, _neue_abnahme()
+        wartend["bekannt"] = {a.get("schluessel") for a in auftraege}  # #1098
         _limit_lauf(zustand, jetzt, wartend, auftraege, ende=False)  # #1012
         import dirigent_fenster  # #1071: Fenster ohne Token, auch ohne Auftrag
         frei_ok = dirigent_fenster.lauf(jetzt, auftraege) and frei_ok
