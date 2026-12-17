@@ -228,6 +228,8 @@ def parse_agents(text: str, machine: str, labels: "dict | None" = None) -> list:
                     "wartet_bis": str(tokens.get("wartet_bis") or ""),  # #902
                     "state": str(tokens.get("state") or ""),  # #990: `du` = wartet auf PO
                     "workspace_id": a.get("workspace_id"),
+                    "bereich": labels.get(a.get("workspace_id")),  # #1071: None = unbekannt
+                    "terminal": a.get("terminal_id"), "seq": a.get("state_change_seq"),
                     "issue_ersatz": _ersatz_nummer(a, labels.get(a.get("workspace_id")))})
     return out
 
@@ -246,19 +248,35 @@ def hintergrund_aus_text(text) -> bool:
             or any(_NOCH_LAUFEND_RE.search(z) for z in oben))
 
 
-def hintergrund_laeuft(pane, machine) -> bool:
-    """#967: sichtbaren Bildschirm per `herdr pane read` lesen; jeder Fehler -> False."""
+def eingabe_aus_text(text) -> "str | None":
+    """#1071: Inhalt der Eingabebox (`❯ …` zwischen zwei `─`-Linien); None ohne Box (Dialog)."""
+    zeilen = [z.strip() for z in str(text or "").splitlines() if z.strip()]
+    trenner = [i for i, z in enumerate(zeilen) if _TRENNER_RE.match(z)]
+    box = zeilen[trenner[-2] + 1:trenner[-1]] if len(trenner) >= 2 else []
+    if not box or not box[0].startswith("❯"):
+        return None
+    return "\n".join([box[0][1:].strip()] + box[1:])
+
+
+def bildschirm(pane, machine) -> "str | None":
+    """#1071: sichtbaren Bildschirm per `herdr pane read`; None = unlesbar. Wirft nie."""
     binary = _binary()
     if binary is None or not pane:
-        return False
+        return None
     ort = ["--machine", machine] if machine and machine != _lokal() else []
     try:
         res = subprocess.run([binary] + ort + ["pane", "read", "--source", "visible", str(pane)],
                              stdin=subprocess.DEVNULL, capture_output=True, text=True,
                              timeout=HERDR_TIMEOUT_S, close_fds=True)
     except Exception:
-        return False
-    return res.returncode == 0 and hintergrund_aus_text(res.stdout)
+        return None
+    return res.stdout if res.returncode == 0 else None
+
+
+def hintergrund_laeuft(pane, machine) -> bool:
+    """#967: sichtbaren Bildschirm per `herdr pane read` lesen; jeder Fehler -> False."""
+    text = bildschirm(pane, machine)
+    return text is not None and hintergrund_aus_text(text)
 
 
 def _herdr_agents(binary: str, machine: "str | None") -> list:

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.53.1] - 2026-12-17
+
+### Fixed — Dirigent schließt Fenster fertiger Aufgaben auch ohne Workflow-Token (#1071)
+- `core/hooks/dirigent_fenster.py` (neu): Ablage `fenster.json` (`rechner|pane` → Aufgabe, Fensterkennung, Ruhe-Stand; dazu die betreuten Projekte) und Schließlauf `lauf()`. Geschlossen wird eine tokenlose Sitzung erst nach 600 Sekunden ununterbrochener Ruhe (idle/done, kein Hintergrundlauf, keine Rückfrage, lesbarer Bildschirm mit Eingabebox, unveränderte Eingabezeile und `state_change_seq`, allein im Bereich, kein Sonderfenster) und nur bei geschlossener Aufgabe; der Status wird erst nach der Frist abgefragt. Rückfall ohne Starteintrag: Bereichsname `#N` in einem Projekt mit laufendem oder früherem Auftrag. `zuordnung()` liefert die Einträge (für #1061).
+- `core/hooks/dirigent_dienst.py`: `_starten` merkt Fenster und Aufgabe; `run` ruft den Schließlauf vor dem Ausstieg ohne Auftrag. `plan()` bleibt unverändert.
+- `core/hooks/lage_uebersicht.py`: `parse_agents` liefert `bereich`, `terminal`, `seq`; neu `bildschirm()` (None = unlesbar) und `eingabe_aus_text()`.
+- Doku: `docs/dirigent.md` Abschnitt „Was er selbst tut“.
+- Tests: `tests/test_dirigent_fenster_1071.py`.
+
 ## [4.53.0] - 2026-12-17
 
 ### Changed — Dirigent liest Rechner aus einer eigenen Datei (#1049)

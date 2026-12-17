@@ -349,6 +349,8 @@ def _starten(aktion: dict, repos: dict, zustand: dict, jetzt: float) -> "tuple[b
             zustand.setdefault("starts", {})[f"{rechner}|{info['pane']}"] = {"ts": jetzt}
             # #981: Annahme des Starts pruefen
             dirigent_fehlstart.merken(repo, n, rechner, info["pane"], jetzt)
+            import dirigent_fenster  # #1071: Fenster und Aufgabe fuer den Schliesslauf
+            dirigent_fenster.merken(repo, n, rechner, info["pane"])
         _schreiben("zustand.json", zustand)
     return ok, grund
 
@@ -821,6 +823,8 @@ def run(jetzt: "float | None" = None) -> int:
         stand = _stand_lesen({a.get("schluessel") for a in auftraege})
         wartend, abnahme = {"liste": [], "ausfall": False}, _neue_abnahme()
         _limit_lauf(zustand, jetzt, wartend, auftraege, ende=False)  # #1012
+        import dirigent_fenster  # #1071: Fenster ohne Token, auch ohne Auftrag
+        frei_ok = dirigent_fenster.lauf(jetzt, auftraege) and frei_ok
         if not auftraege:
             frei_ok = _limit_lauf(zustand, jetzt, wartend, [], ende=True) and frei_ok
             _stand_schreiben(stand, jetzt)

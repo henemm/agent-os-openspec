@@ -62,6 +62,7 @@ Arbeitest du an den Aufgaben eines Repos in einem anderen Projektordner, trag di
 2. **Anstoßen:** Bleibt eine Sitzung vor dem nächsten Schritt stehen, schickt er ihn nach fünf Minuten einmal. Nach einem Nutzungslimit geht es zur genannten Uhrzeit weiter.
 3. **Abnehmen:** Ist eine Aufgabe geschlossen, prüft eine frische Sitzung am laufenden Stand, ob das Ziel erreicht ist. Wenn nicht, wird die Aufgabe wieder geöffnet. Nach dem zweiten Mal entscheidest du.
 4. **Abschließen:** Sind alle Teile fertig, prüft er das Ziel des ganzen Epics und stellt dir das Ergebnis vor, wenn möglich mit Vorführung.
+5. **Fenster schließen:** Das Fenster einer geschlossenen Aufgabe macht er auch dann zu, wenn die Sitzung darin keinen Workflow (mehr) trägt. Das gilt für Fenster, die er selbst gestartet hat, und für Bereiche, deren Name mit `#<N>` beginnt, in Projekten, für die er schon einen Auftrag hatte. Geschlossen wird erst, wenn die Sitzung 10 Minuten ununterbrochen ruht: sie arbeitet nicht, kein Hintergrundlauf, keine offene Frage oder Wartevermerk, der Bildschirm ist lesbar, die Eingabezeile bleibt unverändert und die Sitzung ist allein im Bereich. Offen bleiben Frage-, Abnahme-, Epic- und Abschlussfenster, Fenster eines anderen Projekts und Fenster auf einem nicht erreichbaren Rechner. Grenzen: Ein liegengelassener, unveränderter Entwurf in der Eingabezeile hält das Fenster nur 10 Minuten. Eine Rückfrage als Fließtext erkennt er nur an `❗ Du:` oder an einem Fragezeichen am Zeilenende in der letzten Antwort. Steht darunter noch ein weiterer Meldungsblock der Sitzung, kann die Frage übersehen werden. Ist der Anfang einer langen Antwort nicht mehr auf dem Bildschirm, bleibt das Fenster offen. Ebenso bleiben Fenster auf einem Rechner offen, dessen `herdr` keine Fensterkennung oder keinen Änderungszähler (`terminal_id`, `state_change_seq`) meldet.
 
 ## Was er von dir braucht
 
@@ -69,4 +70,4 @@ Freigaben tippst du weiterhin selbst, in der Sitzung der Aufgabe. Bei einem unkl
 
 ## Nachsehen
 
-Alles liegt in `~/.openspec/dirigent/`: `dirigent.log` (was er getan hat), `auftraege.json` (Aufträge), `wartet.json` (was auf dich wartet), `abnahmen.json` (Prüfergebnisse).
+Alles liegt in `~/.openspec/dirigent/`: `dirigent.log` (was er getan hat), `auftraege.json` (Aufträge), `wartet.json` (was auf dich wartet), `abnahmen.json` (Prüfergebnisse), `fenster.json` (gemerkte Fenster und ihre Aufgabe).
