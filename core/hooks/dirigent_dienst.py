@@ -2,7 +2,8 @@
 """Dirigent als Dienst ohne Modell (#895): Auftragsliste, Lauf, Ausfuehrung, Sperre, Protokoll.
 
 `dirigent.plan()` bleibt die einzige Entscheidungsstelle; dieses Modul sammelt Soll/Ist je
-Auftrag und fuehrt `starten`/`schliessen` selbst aus (herdr-Fernstart-Weg, ohne eigene Pane).
+Auftrag und fuehrt `starten` selbst aus (herdr-Fernstart-Weg, ohne eigene Pane); `schliessen`
+merkt das Fenster nur vor, geschlossen wird erst nach Ruhe (#1074, `dirigent_fenster`).
 Daten in `$OPENSPEC_DIRIGENT_DIR` (Standard `~/.openspec/dirigent/`): `auftraege.json`,
 `zustand.json`, `dirigent.log`, Sperre `dirigent.lock`. Takt und Heartbeat folgen in #896.
 #936: kein eigener herdr-Bereich mehr; Stand je Auftrag in `stand.json`, erledigte Auftraege
@@ -380,13 +381,6 @@ def _starten(aktion: dict, repos: dict, zustand: dict, jetzt: float) -> "tuple[b
     return ok, grund
 
 
-def _schliessen(aktion: dict) -> "tuple[bool, str]":
-    import herdr_bridge
-    rechner = aktion.get("rechner")
-    machine = None if rechner == eigener_rechner() else rechner
-    return herdr_bridge.close_pane_workspace(aktion.get("pane"), machine)
-
-
 def _anstossen(aktion: dict, zustand: dict, jetzt: float) -> "tuple[bool, str]":
     """#913: `next` an die stehende Sitzung senden; bei Erfolg `{next, ts}` vermerken."""
     import dirigent
@@ -436,6 +430,12 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
                 f"{aktion.get('rechner')}|{aktion.get('pane')}"] = {
                 "issue": aktion.get("issue"), "ts": jetzt}
         return True, False
+    if art == "schliessen":  # #1074: nur vormerken; der Schliesslauf (#1071) wartet die Ruhe ab
+        import dirigent_fenster
+        repo = (sitz_repos or {}).get((aktion.get("rechner"), aktion.get("pane")))
+        dirigent_fenster.vormerken(repo or repos.get(aktion.get("issue")), aktion.get("issue"),
+                                   aktion.get("rechner"), aktion.get("pane"), jetzt)
+        return True, False
     if art == "starten":  # #960: Repo in Aktion, Schluessel `starten|<repo>#<n>`
         aktion["repo"] = repos.get(int(aktion["issue"])) or auftrag.get("repo")
     if art == "starten" and _fehlstart_gesperrt(aktion):
@@ -449,16 +449,10 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
         elif art == "wecken":
             ok, grund = _wecken(aktion, zustand, jetzt)
         else:
-            ok, grund = (_starten(aktion, repos, zustand, jetzt) if art == "starten"
-                         else _schliessen(aktion))
+            ok, grund = _starten(aktion, repos, zustand, jetzt)
     except Exception as exc:
         ok, grund = False, f"Fehler {type(exc).__name__}: {str(exc)[:150]}"
     _log(auftrag, aktion, "ok" if ok else f"fehler: {grund}", jetzt)
-    if ok and art == "schliessen":  # #966: Registrierung im naechsten Lauf freigeben
-        import dirigent_registrierung
-        repo = (sitz_repos or {}).get((aktion.get("rechner"), aktion.get("pane")))
-        dirigent_registrierung.vormerken(repo or repos.get(aktion.get("issue")),
-                                         aktion.get("issue"), jetzt)
     return ok, art not in ("anstossen", "wecken")
 
 

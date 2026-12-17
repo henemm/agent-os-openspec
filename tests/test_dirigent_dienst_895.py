@@ -311,11 +311,12 @@ def test_ac4_schliessen_lokal_und_auf_mac(tmp_path, monkeypatch):
                                 sitzungen=sitzungen)
     dd.auftrag_add("henemm-infra", ["#888", "#889", "#890"])
     assert dd.run(jetzt=JETZT) == 0
-    aufrufe = _aufrufe(log)
-    assert ["workspace", "close", "ws-pA"] in aufrufe
-    assert ["--machine", "Server", "workspace", "close", "ws-pB"] in aufrufe
-    zeilen = [z for z in _protokoll(ordner) if z["aktion"].get("art") == "schliessen"]
-    assert len(zeilen) == 2 and all(z["ergebnis"] == "ok" for z in zeilen)
+    # #1074: der Lauf merkt nur vor; geschlossen wird erst nach Ruhe (dirigent_fenster)
+    assert not any("close" in a for a in _aufrufe(log))
+    assert [z for z in _protokoll(ordner) if z["aktion"].get("art") == "schliessen"] == []
+    import dirigent_fenster
+    zu = {k: v.get("zu") for k, v in dirigent_fenster.zuordnung().items()}
+    assert zu == {"iMac|pA": 888, "Server|pB": 889}
 
 
 def test_ac4_pane_schon_weg_ist_erfolg(tmp_path, monkeypatch):
@@ -324,8 +325,8 @@ def test_ac4_pane_schon_weg_ist_erfolg(tmp_path, monkeypatch):
     monkeypatch.setenv("FAKE_GONE", "pGone")
     dd.auftrag_add("henemm-infra", ["#888", "#889"])
     assert dd.run(jetzt=JETZT) == 0
-    zeilen = [z for z in _protokoll(ordner) if z["aktion"].get("art") == "schliessen"]
-    assert len(zeilen) == 1 and zeilen[0]["ergebnis"] == "ok"
+    import dirigent_fenster  # #1074: nur vorgemerkt, der Schliesslauf raeumt den Eintrag
+    assert dirigent_fenster.zuordnung()["iMac|pGone"]["zu"] == 888
 
 
 # --- AC-5: Zustand und Sperre -----------------------------------------------
@@ -394,14 +395,15 @@ def test_ac7_gescheiterter_start_andere_laufen_weiter_exit_1(tmp_path, monkeypat
     assert starts[7] != "ok" and starts[8] == "ok"
 
 
-def test_ac7_gescheitertes_schliessen_exit_1(tmp_path, monkeypatch):
+def test_ac7_schliessen_im_lauf_nur_vorgemerkt_exit_0(tmp_path, monkeypatch):
+    # #1074: der Lauf schliesst nicht selbst; Scheitern beim spaeteren Schliessen:
+    # tests/test_dirigent_schliessen_ruhe_1074.py (AC-7)
     dd, ordner, log = _umgebung(tmp_path, monkeypatch, status={888: "closed", 889: "closed"},
                                 sitzungen=[_sitzung(888, "iMac", "pA")])
     monkeypatch.setenv("FAKE_FAIL_CLOSE", "1")
     dd.auftrag_add("henemm-infra", ["#888", "#889"])
-    assert dd.run(jetzt=JETZT) == 1
-    zeilen = [z for z in _protokoll(ordner) if z["aktion"].get("art") == "schliessen"]
-    assert zeilen and zeilen[0]["ergebnis"] != "ok"
+    assert dd.run(jetzt=JETZT) == 0
+    assert not any("close" in a for a in _aufrufe(log))
 
 
 def test_ac7_nur_melden_und_ohne_aktionen_exit_0(tmp_path, monkeypatch):
