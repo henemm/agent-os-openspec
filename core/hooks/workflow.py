@@ -2660,9 +2660,11 @@ def _write_own_pointer(project_root: Path, name: str) -> None:
     for other, data in hook_utils.wf_pointers(project_root):  # ein Zeiger je Prozess
         if other != key and hook_utils.same_claude_process(hook_utils._pointer_owner(data)):
             (folder / f"{other}.json").unlink(missing_ok=True)
+    import herdr_env  # #1116: in der neuen Herdr-App die Terminal-ID
+    pane = (herdr_env.hc_terminal() if herdr_env.umgebung() == "hc"
+            else (os.environ.get("HERDR_PANE_ID") or "").strip())
     _atomic_write(folder / f"{key}.json", {
-        "name": name, "owner": hook_utils._auftrag_owner_record(key),
-        "pane": (os.environ.get("HERDR_PANE_ID") or "").strip()})
+        "name": name, "owner": hook_utils._auftrag_owner_record(key), "pane": pane})
 
 
 def _drop_pointers(name: str) -> None:
@@ -7631,7 +7633,7 @@ def _context_measurement(root) -> "tuple[int | None, int | None, bool]":
 
 def _same_handoff_possible() -> bool:
     """Weg herdr fuer `handoff --same` (#696): Autonomie auto, nicht Cloud, Herdr-Pane
-    und `claude` im PATH. Wirft nie."""
+    bzw. Terminal der neuen App (#1116) und `claude` im PATH. Wirft nie."""
     try:
         if autonomy_mode() != "auto":
             return False
@@ -7639,7 +7641,7 @@ def _same_handoff_possible() -> bool:
             return False
         import shutil
         import herdr_bridge
-        return bool(herdr_bridge._pane() and shutil.which("claude"))
+        return bool(herdr_bridge.eigene_sitzung() and shutil.which("claude"))
     except Exception:
         return False
 
@@ -8211,7 +8213,7 @@ def handoff_route() -> "tuple[str, int | None, dict | None]":
             return "cloud", nxt, auftrag
         import shutil
         import herdr_bridge
-        if herdr_bridge._pane() and shutil.which("claude"):
+        if herdr_bridge.eigene_sitzung() and shutil.which("claude"):
             return "herdr", nxt, auftrag
         return "inline", nxt, auftrag
     except Exception:
@@ -8562,10 +8564,10 @@ def _handover_note_undo(name: str, before: str) -> None:
 
 
 def _handoff_own_pane() -> "str | None":
-    """Eigene Herdr-Pane (`HERDR_PANE_ID`) oder None. Wirft nie."""
+    """Eigene Herdr-Pane, in der neuen App die Terminal-ID (#1116), oder None. Wirft nie."""
     try:
         import herdr_bridge
-        return herdr_bridge._pane()
+        return herdr_bridge.eigene_sitzung()
     except Exception:
         return None
 

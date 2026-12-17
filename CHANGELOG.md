@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.62.0] - 2026-12-17
+
+### Added — Übergabe und Start neuer Sitzungen in der neuen Herdr-App (#1116, Herdr-App 4/7)
+- `workflow.py handoff --start` und `handoff --same --start` starten in der neuen Herdr-App die Folgesitzung in einem eigenen Bereich `#N Titel`, mit dem ganzen Auftrag im Startbefehl (`herdr-app do space.new`). Meldet die App einen Fehler, läuft der Start über `hc run` im Bereich der Vorgängerin; nach einem Zeitlimit gibt es keinen zweiten Start.
+- Als gestartet gilt die Sitzung erst, wenn Claude im neuen Terminal nachweislich läuft (höchstens 20 s); sonst wird das Terminal beendet und `STARTED=no` mit Grund gemeldet.
+- `handoff --close-prev` und der Hintergrund-Läufer beenden die Vorgängerin per `hc kill` unter denselben Bedingungen wie im alten herdr; danach wird nur die Auftragsdatei mit Übergabe-Vermerk auf genau dieses Terminal entfernt.
+- `core/hooks/herdr_app.py` (neu) kapselt die Aufrufe; Vermerke und Zeiger nennen in der App die Terminal-ID. Das alte herdr ist unverändert.
+- Tests: `tests/test_herdr_app_uebergabe_1116.py`.
+
 ## [4.61.0] - 2026-12-17
 
 ### Added — Claude weiß beim Start, in welcher Umgebung es läuft (#1115, Herdr-App 3/7)
@@ -6044,6 +6053,8 @@ python3 /home/hem/agent-os-openspec/migrate_to_plugin.py /path/to/project --appl
 
 ## [Unreleased]
 
+## [4.62.0] - 2026-12-17
+
 ## [4.26.5] - 2026-11-26
 
 ## [3.42.0] - 2026-10-22
@@ -6456,6 +6467,8 @@ adversary_gate, adversary_verdict_guard, claude_md_protection, docs_location_gua
 ---
 
 ## [Unreleased]
+
+## [4.62.0] - 2026-12-17
 
 ## [4.26.5] - 2026-11-26
 

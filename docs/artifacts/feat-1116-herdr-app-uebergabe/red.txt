@@ -1,0 +1,615 @@
+bringing up nodes...
+bringing up nodes...
+
+EEFFEEEFFFFFFFFFFFFFE..                                                  [100%]
+==================================== ERRORS ====================================
+____________ ERROR at setup of test_zeitlimit_startet_nicht_doppelt ____________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x108e1c9d0>
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw3/test_zeitlimit_startet_nicht_d0')
+
+    @pytest.fixture
+    def bridge(monkeypatch, tmp_path):
+        """herdr_bridge im Testprozess, Umgebung der neuen App."""
+        app = App(tmp_path / "p", auftrag=False)
+        for key, value in app.umwelt().items():
+            monkeypatch.setenv(key, value)
+        for key in ("HERDR_WORKSPACE_ID", ENV_KEY):
+            monkeypatch.delenv(key, raising=False)
+        monkeypatch.syspath_prepend(str(HOOKS_DIR))
+        mod = importlib.import_module("herdr_bridge")
+>       return app, mod, importlib.import_module("herdr_app")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_uebergabe_1116.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_app', import_ = <function _gcd_import at 0x1020f3ed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_app'. Did you mean: 'herdr_env'?
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+______________ ERROR at setup of test_modell_steht_im_startbefehl ______________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b6809d0>
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw1/test_modell_steht_im_startbefe0')
+
+    @pytest.fixture
+    def bridge(monkeypatch, tmp_path):
+        """herdr_bridge im Testprozess, Umgebung der neuen App."""
+        app = App(tmp_path / "p", auftrag=False)
+        for key, value in app.umwelt().items():
+            monkeypatch.setenv(key, value)
+        for key in ("HERDR_WORKSPACE_ID", ENV_KEY):
+            monkeypatch.delenv(key, raising=False)
+        monkeypatch.syspath_prepend(str(HOOKS_DIR))
+        mod = importlib.import_module("herdr_bridge")
+>       return app, mod, importlib.import_module("herdr_app")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_uebergabe_1116.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_app', import_ = <function _gcd_import at 0x10444bed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_app'. Did you mean: 'herdr_env'?
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+_____ ERROR at setup of test_start_ohne_uebergabe_traegt_keinen_vorgaenger _____
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b6808a0>
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw1/test_start_ohne_uebergabe_trae0')
+
+    @pytest.fixture
+    def bridge(monkeypatch, tmp_path):
+        """herdr_bridge im Testprozess, Umgebung der neuen App."""
+        app = App(tmp_path / "p", auftrag=False)
+        for key, value in app.umwelt().items():
+            monkeypatch.setenv(key, value)
+        for key in ("HERDR_WORKSPACE_ID", ENV_KEY):
+            monkeypatch.delenv(key, raising=False)
+        monkeypatch.syspath_prepend(str(HOOKS_DIR))
+        mod = importlib.import_module("herdr_bridge")
+>       return app, mod, importlib.import_module("herdr_app")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_uebergabe_1116.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_app', import_ = <function _gcd_import at 0x10444bed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_app'. Did you mean: 'herdr_env'?
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+____________ ERROR at setup of test_start_ohne_claude_wird_beendet _____________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x108e1c8a0>
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw3/test_start_ohne_claude_wird_be0')
+
+    @pytest.fixture
+    def bridge(monkeypatch, tmp_path):
+        """herdr_bridge im Testprozess, Umgebung der neuen App."""
+        app = App(tmp_path / "p", auftrag=False)
+        for key, value in app.umwelt().items():
+            monkeypatch.setenv(key, value)
+        for key in ("HERDR_WORKSPACE_ID", ENV_KEY):
+            monkeypatch.delenv(key, raising=False)
+        monkeypatch.syspath_prepend(str(HOOKS_DIR))
+        mod = importlib.import_module("herdr_bridge")
+>       return app, mod, importlib.import_module("herdr_app")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_uebergabe_1116.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_app', import_ = <function _gcd_import at 0x1020f3ed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_app'. Did you mean: 'herdr_env'?
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+_______ ERROR at setup of test_rueckfall_ohne_fenster_im_eigenen_bereich _______
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109c048a0>
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw2/test_rueckfall_ohne_fenster_im0')
+
+    @pytest.fixture
+    def bridge(monkeypatch, tmp_path):
+        """herdr_bridge im Testprozess, Umgebung der neuen App."""
+        app = App(tmp_path / "p", auftrag=False)
+        for key, value in app.umwelt().items():
+            monkeypatch.setenv(key, value)
+        for key in ("HERDR_WORKSPACE_ID", ENV_KEY):
+            monkeypatch.delenv(key, raising=False)
+        monkeypatch.syspath_prepend(str(HOOKS_DIR))
+        mod = importlib.import_module("herdr_bridge")
+>       return app, mod, importlib.import_module("herdr_app")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_uebergabe_1116.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_app', import_ = <function _gcd_import at 0x102e9bed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_app'. Did you mean: 'herdr_env'?
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+_______ ERROR at setup of test_zeiger_im_haupt_ordner_nennt_das_terminal _______
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109e15f50>
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw2/test_zeiger_im_haupt_ordner_ne0')
+
+    @pytest.fixture
+    def bridge(monkeypatch, tmp_path):
+        """herdr_bridge im Testprozess, Umgebung der neuen App."""
+        app = App(tmp_path / "p", auftrag=False)
+        for key, value in app.umwelt().items():
+            monkeypatch.setenv(key, value)
+        for key in ("HERDR_WORKSPACE_ID", ENV_KEY):
+            monkeypatch.delenv(key, raising=False)
+        monkeypatch.syspath_prepend(str(HOOKS_DIR))
+        mod = importlib.import_module("herdr_bridge")
+>       return app, mod, importlib.import_module("herdr_app")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_uebergabe_1116.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_app', import_ = <function _gcd_import at 0x102e9bed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_app'. Did you mean: 'herdr_env'?
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+=================================== FAILURES ===================================
+______________ test_same_startet_einen_bereich_mit_vollem_auftrag ______________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw0/test_same_startet_einen_bereic0')
+
+    def test_same_startet_einen_bereich_mit_vollem_auftrag(tmp_path):
+        app = _same_app(tmp_path)
+        res = _handoff(app.proj, "--same", "--start", env=app.umwelt())
+        lines, prompt = _parse(res.stdout)
+>       assert _kv(lines, "HANDOFF") == "herdr", (res.stdout, res.stderr)
+E       AssertionError: ('HANDOFF=none
+E         NEXT=none
+E         STARTED=no
+E         REASON=Weg none
+E         ', '')
+E       assert 'none' == 'herdr'
+E         
+E         - herdr
+E         + none
+
+tests/test_herdr_app_uebergabe_1116.py:139: AssertionError
+_______________ test_naechstes_issue_startet_in_eigenem_bereich ________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw2/test_naechstes_issue_startet_i0')
+
+    def test_naechstes_issue_startet_in_eigenem_bereich(tmp_path):
+        app = App(tmp_path, phase="phase8_complete")
+        res = _handoff(app.proj, "--start", env=app.umwelt())
+        lines, _prompt = _parse(res.stdout)
+>       assert (_kv(lines, "HANDOFF"), _kv(lines, "NEXT")) == ("herdr", "548"), res.stdout
+E       AssertionError: HANDOFF=inline
+E         NEXT=548
+E         STARTED=no
+E         REASON=Weg inline
+E         PROMPT_BEGIN
+E         Bitte Issue #548 in diesem Repo bearbeiten: erst die Schritte unten, dann der Befehl 00-intake für #548 (Kurzbefehl `00-intake` mit Argument `#548`; fehlt das Plugin, liegt der Befehlstext unter skills/00-intake/SKILL.md bzw. im Konsumenten-Projekt der Redirect-Alias); folge dem Workflow bis zur Auslieferung.
+E         
+E         1. Lege den Auftrag neu an: `python3 .claude/hooks/workflow.py queue add 548 549 --autark`
+E         
+E         Nenne in deiner ersten Meldung in einem Satz das Ergebnis von #547 (Abschlusskommentar am Issue).
+E         
+E         Autarker Auftrag: kein Halt für /clear; halte nur an PO-Punkten (Freigabe ohne Auto-Freigabe, AMBIGUOUS, Override, Produktfragen per AskUserQuestion).
+E         
+E         Diese Sitzung startet bewusst mit frischem Kontext (#667).
+E         
+E         Nenne beim Abschluss im Abschlusskommentar des Issues den Wert `CONTEXT_TOKENS` aus `python3 .claude/hooks/workflow.py context` (Kontextgröße dieser Sitzung).
+E         PROMPT_END
+E         
+E       assert ('inline', '548') == ('herdr', '548')
+E         
+E         At index 0 diff: 'inline' != 'herdr'
+E         Use -v to get more diff
+
+tests/test_herdr_app_uebergabe_1116.py:183: AssertionError
+______________ test_close_prev_beendet_nur_die_vorgaengerin[done] ______________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw1/test_close_prev_beendet_nur_di0')
+wort = 'done'
+
+    @pytest.mark.parametrize("wort", ["idle", "done"])
+    def test_close_prev_beendet_nur_die_vorgaengerin(tmp_path, wort):
+        app = App(tmp_path, auftrag=False)
+        ruht = dict(CLAUDE, status={"state": wort})
+        app.welt({VOR: ruht, NEU: CLAUDE, "t9": ruht})
+        app.feld(handed_over_panes=[VOR])
+        res = _close(app, VOR)
+>       assert res.stdout.strip() == "CLOSED=yes" and res.returncode == 0, res.stdout
+E       AssertionError: CLOSED=no
+E         REASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)
+E         
+E       assert ('CLOSED=no\nR...RDR_BIN_PATH)' == 'CLOSED=yes'
+E         
+E         - CLOSED=yes
+E         + CLOSED=no
+E         + REASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH))
+
+tests/test_herdr_app_uebergabe_1116.py:242: AssertionError
+______________ test_close_prev_beendet_nur_die_vorgaengerin[idle] ______________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw3/test_close_prev_beendet_nur_di0')
+wort = 'idle'
+
+    @pytest.mark.parametrize("wort", ["idle", "done"])
+    def test_close_prev_beendet_nur_die_vorgaengerin(tmp_path, wort):
+        app = App(tmp_path, auftrag=False)
+        ruht = dict(CLAUDE, status={"state": wort})
+        app.welt({VOR: ruht, NEU: CLAUDE, "t9": ruht})
+        app.feld(handed_over_panes=[VOR])
+        res = _close(app, VOR)
+>       assert res.stdout.strip() == "CLOSED=yes" and res.returncode == 0, res.stdout
+E       AssertionError: CLOSED=no
+E         REASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)
+E         
+E       assert ('CLOSED=no\nR...RDR_BIN_PATH)' == 'CLOSED=yes'
+E         
+E         - CLOSED=yes
+E         + CLOSED=no
+E         + REASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH))
+
+tests/test_herdr_app_uebergabe_1116.py:242: AssertionError
+______________ test_same_zweiter_aufruf_startet_nicht_noch_einmal ______________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw0/test_same_zweiter_aufruf_start0')
+
+    def test_same_zweiter_aufruf_startet_nicht_noch_einmal(tmp_path):
+        app = _same_app(tmp_path)
+        _handoff(app.proj, "--same", "--start", env=app.umwelt())
+        res = _handoff(app.proj, "--same", "--start", env=app.umwelt())
+>       assert "STARTED=already" in res.stdout, res.stdout
+E       AssertionError: HANDOFF=none
+E         NEXT=none
+E         STARTED=no
+E         REASON=Weg none
+E         
+E       assert 'STARTED=already' in 'HANDOFF=none\nNEXT=none\nSTARTED=no\nREASON=Weg none\n'
+E        +  where 'HANDOFF=none\nNEXT=none\nSTARTED=no\nREASON=Weg none\n' = CompletedProcess(args=['/private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python', '/private/var/folders/dk/p...ndoff', '--same', '--start'], returncode=0, stdout='HANDOFF=none\nNEXT=none\nSTARTED=no\nREASON=Weg none\n', stderr='').stdout
+
+tests/test_herdr_app_uebergabe_1116.py:159: AssertionError
+_______________________ test_close_prev_schon_weg[None] ________________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw2/test_close_prev_schon_weg_None0')
+terminal = None
+
+    @pytest.mark.parametrize("terminal", [None, dict(CLAUDE, state="finished")])
+    def test_close_prev_schon_weg(tmp_path, terminal):
+        app = App(tmp_path, auftrag=False)
+        app.welt({NEU: CLAUDE, **({VOR: terminal} if terminal else {})})
+>       assert "CLOSED=yes" in _close(app, VOR).stdout
+E       AssertionError: assert 'CLOSED=yes' in 'CLOSED=no\nREASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)\n'
+E        +  where 'CLOSED=no\nREASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)\n' = CompletedProcess(args=['/private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python', '/private/var/folders/dk/p...--retry', '0.1'], returncode=1, stdout='CLOSED=no\nREASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)\n', stderr='').stdout
+E        +    where CompletedProcess(args=['/private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python', '/private/var/folders/dk/p...--retry', '0.1'], returncode=1, stdout='CLOSED=no\nREASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)\n', stderr='') = _close(<test_herdr_app_uebergabe_1116.App object at 0x109bea5d0>, 't4')
+
+tests/test_herdr_app_uebergabe_1116.py:257: AssertionError
+_____________________ test_close_prev_schon_weg[terminal1] _____________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw1/test_close_prev_schon_weg_term0')
+terminal = {'state': 'finished', 'foreground': {'argv': ['claude', 'x']}, 'status': {'app': 'claude-code', 'state': 'working'}, 'labels': {}}
+
+    @pytest.mark.parametrize("terminal", [None, dict(CLAUDE, state="finished")])
+    def test_close_prev_schon_weg(tmp_path, terminal):
+        app = App(tmp_path, auftrag=False)
+        app.welt({NEU: CLAUDE, **({VOR: terminal} if terminal else {})})
+>       assert "CLOSED=yes" in _close(app, VOR).stdout
+E       AssertionError: assert 'CLOSED=yes' in 'CLOSED=no\nREASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)\n'
+E        +  where 'CLOSED=no\nREASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)\n' = CompletedProcess(args=['/private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python', '/private/var/folders/dk/p...--retry', '0.1'], returncode=1, stdout='CLOSED=no\nREASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)\n', stderr='').stdout
+E        +    where CompletedProcess(args=['/private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python', '/private/var/folders/dk/p...--retry', '0.1'], returncode=1, stdout='CLOSED=no\nREASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)\n', stderr='') = _close(<test_herdr_app_uebergabe_1116.App object at 0x10b681f30>, 't4')
+
+tests/test_herdr_app_uebergabe_1116.py:257: AssertionError
+___________________ test_close_prev_schliesst_nicht[working] ___________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw3/test_close_prev_schliesst_nich0')
+fall = 'working'
+
+    @pytest.mark.parametrize("fall", ["working", "blocked", "error", "ohne_status", "kein_beleg",
+                                      "selbst"])
+    def test_close_prev_schliesst_nicht(tmp_path, fall):
+        app = App(tmp_path, auftrag=False)
+        status = None if fall == "ohne_status" else {
+            "state": fall if fall in ("working", "blocked", "error") else "idle"}
+        app.welt({VOR: dict(CLAUDE, status=status), NEU: CLAUDE})
+        if fall != "kein_beleg":
+            app.feld(handed_over_panes=[VOR])
+        res = _close(app, VOR, me=VOR if fall == "selbst" else NEU)
+        assert "CLOSED=no" in res.stdout and "REASON=" in res.stdout, res.stdout
+>       assert "HERDR_BIN_PATH" not in res.stdout, res.stdout  # Grund aus der App, nicht „kein herdr“
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: CLOSED=no
+E         REASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)
+E         
+E       assert 'HERDR_BIN_PATH' not in 'CLOSED=no\n..._BIN_PATH)\n'
+E         
+E         'HERDR_BIN_PATH' is contained here:
+E            Rechner (HERDR_BIN_PATH)
+
+tests/test_herdr_app_uebergabe_1116.py:272: AssertionError
+____________________ test_close_prev_nach_beendetem_claude _____________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw0/test_close_prev_nach_beendetem0')
+
+    def test_close_prev_nach_beendetem_claude(tmp_path):
+        app = App(tmp_path, auftrag=False)
+        app.welt({VOR: SHELL, NEU: CLAUDE})
+        res = _close(app, **{ENV_KEY: VOR})
+>       assert "CLOSED=yes" in res.stdout, res.stdout
+E       AssertionError: CLOSED=no
+E         REASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)
+E         
+E       assert 'CLOSED=yes' in 'CLOSED=no\nREASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)\n'
+E        +  where 'CLOSED=no\nREASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)\n' = CompletedProcess(args=['/private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python', '/private/var/folders/dk/p...--retry', '0.1'], returncode=1, stdout='CLOSED=no\nREASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)\n', stderr='').stdout
+
+tests/test_herdr_app_uebergabe_1116.py:250: AssertionError
+___________________ test_close_prev_schliesst_nicht[blocked] ___________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw2/test_close_prev_schliesst_nich0')
+fall = 'blocked'
+
+    @pytest.mark.parametrize("fall", ["working", "blocked", "error", "ohne_status", "kein_beleg",
+                                      "selbst"])
+    def test_close_prev_schliesst_nicht(tmp_path, fall):
+        app = App(tmp_path, auftrag=False)
+        status = None if fall == "ohne_status" else {
+            "state": fall if fall in ("working", "blocked", "error") else "idle"}
+        app.welt({VOR: dict(CLAUDE, status=status), NEU: CLAUDE})
+        if fall != "kein_beleg":
+            app.feld(handed_over_panes=[VOR])
+        res = _close(app, VOR, me=VOR if fall == "selbst" else NEU)
+        assert "CLOSED=no" in res.stdout and "REASON=" in res.stdout, res.stdout
+>       assert "HERDR_BIN_PATH" not in res.stdout, res.stdout  # Grund aus der App, nicht „kein herdr“
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: CLOSED=no
+E         REASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)
+E         
+E       assert 'HERDR_BIN_PATH' not in 'CLOSED=no\n..._BIN_PATH)\n'
+E         
+E         'HERDR_BIN_PATH' is contained here:
+E            Rechner (HERDR_BIN_PATH)
+
+tests/test_herdr_app_uebergabe_1116.py:272: AssertionError
+____________________ test_close_prev_schliesst_nicht[error] ____________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw1/test_close_prev_schliesst_nich0')
+fall = 'error'
+
+    @pytest.mark.parametrize("fall", ["working", "blocked", "error", "ohne_status", "kein_beleg",
+                                      "selbst"])
+    def test_close_prev_schliesst_nicht(tmp_path, fall):
+        app = App(tmp_path, auftrag=False)
+        status = None if fall == "ohne_status" else {
+            "state": fall if fall in ("working", "blocked", "error") else "idle"}
+        app.welt({VOR: dict(CLAUDE, status=status), NEU: CLAUDE})
+        if fall != "kein_beleg":
+            app.feld(handed_over_panes=[VOR])
+        res = _close(app, VOR, me=VOR if fall == "selbst" else NEU)
+        assert "CLOSED=no" in res.stdout and "REASON=" in res.stdout, res.stdout
+>       assert "HERDR_BIN_PATH" not in res.stdout, res.stdout  # Grund aus der App, nicht „kein herdr“
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: CLOSED=no
+E         REASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)
+E         
+E       assert 'HERDR_BIN_PATH' not in 'CLOSED=no\n..._BIN_PATH)\n'
+E         
+E         'HERDR_BIN_PATH' is contained here:
+E            Rechner (HERDR_BIN_PATH)
+
+tests/test_herdr_app_uebergabe_1116.py:272: AssertionError
+_________________ test_close_prev_schliesst_nicht[ohne_status] _________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw3/test_close_prev_schliesst_nich1')
+fall = 'ohne_status'
+
+    @pytest.mark.parametrize("fall", ["working", "blocked", "error", "ohne_status", "kein_beleg",
+                                      "selbst"])
+    def test_close_prev_schliesst_nicht(tmp_path, fall):
+        app = App(tmp_path, auftrag=False)
+        status = None if fall == "ohne_status" else {
+            "state": fall if fall in ("working", "blocked", "error") else "idle"}
+        app.welt({VOR: dict(CLAUDE, status=status), NEU: CLAUDE})
+        if fall != "kein_beleg":
+            app.feld(handed_over_panes=[VOR])
+        res = _close(app, VOR, me=VOR if fall == "selbst" else NEU)
+        assert "CLOSED=no" in res.stdout and "REASON=" in res.stdout, res.stdout
+>       assert "HERDR_BIN_PATH" not in res.stdout, res.stdout  # Grund aus der App, nicht „kein herdr“
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: CLOSED=no
+E         REASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)
+E         
+E       assert 'HERDR_BIN_PATH' not in 'CLOSED=no\n..._BIN_PATH)\n'
+E         
+E         'HERDR_BIN_PATH' is contained here:
+E            Rechner (HERDR_BIN_PATH)
+
+tests/test_herdr_app_uebergabe_1116.py:272: AssertionError
+_________________ test_close_prev_schliesst_nicht[kein_beleg] __________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw0/test_close_prev_schliesst_nich0')
+fall = 'kein_beleg'
+
+    @pytest.mark.parametrize("fall", ["working", "blocked", "error", "ohne_status", "kein_beleg",
+                                      "selbst"])
+    def test_close_prev_schliesst_nicht(tmp_path, fall):
+        app = App(tmp_path, auftrag=False)
+        status = None if fall == "ohne_status" else {
+            "state": fall if fall in ("working", "blocked", "error") else "idle"}
+        app.welt({VOR: dict(CLAUDE, status=status), NEU: CLAUDE})
+        if fall != "kein_beleg":
+            app.feld(handed_over_panes=[VOR])
+        res = _close(app, VOR, me=VOR if fall == "selbst" else NEU)
+        assert "CLOSED=no" in res.stdout and "REASON=" in res.stdout, res.stdout
+>       assert "HERDR_BIN_PATH" not in res.stdout, res.stdout  # Grund aus der App, nicht „kein herdr“
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: CLOSED=no
+E         REASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)
+E         
+E       assert 'HERDR_BIN_PATH' not in 'CLOSED=no\n..._BIN_PATH)\n'
+E         
+E         'HERDR_BIN_PATH' is contained here:
+E            Rechner (HERDR_BIN_PATH)
+
+tests/test_herdr_app_uebergabe_1116.py:272: AssertionError
+___________________ test_close_prev_schliesst_nicht[selbst] ____________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw2/test_close_prev_schliesst_nich1')
+fall = 'selbst'
+
+    @pytest.mark.parametrize("fall", ["working", "blocked", "error", "ohne_status", "kein_beleg",
+                                      "selbst"])
+    def test_close_prev_schliesst_nicht(tmp_path, fall):
+        app = App(tmp_path, auftrag=False)
+        status = None if fall == "ohne_status" else {
+            "state": fall if fall in ("working", "blocked", "error") else "idle"}
+        app.welt({VOR: dict(CLAUDE, status=status), NEU: CLAUDE})
+        if fall != "kein_beleg":
+            app.feld(handed_over_panes=[VOR])
+        res = _close(app, VOR, me=VOR if fall == "selbst" else NEU)
+        assert "CLOSED=no" in res.stdout and "REASON=" in res.stdout, res.stdout
+>       assert "HERDR_BIN_PATH" not in res.stdout, res.stdout  # Grund aus der App, nicht „kein herdr“
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: CLOSED=no
+E         REASON=kein herdr auf diesem Rechner (HERDR_BIN_PATH)
+E         
+E       assert 'HERDR_BIN_PATH' not in 'CLOSED=no\n..._BIN_PATH)\n'
+E         
+E         'HERDR_BIN_PATH' is contained here:
+E            Rechner (HERDR_BIN_PATH)
+
+tests/test_herdr_app_uebergabe_1116.py:272: AssertionError
+____________ test_hintergrund_laeufer_schliesst_und_raeumt_auftrag _____________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/886328209862/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-803/popen-gw3/test_hintergrund_laeufer_schli0')
+
+    def test_hintergrund_laeufer_schliesst_und_raeumt_auftrag(tmp_path):
+        app = App(tmp_path, auftrag=False)
+        app.welt({VOR: CLAUDE, NEU: CLAUDE})
+        ordner = app.proj / ".claude" / "auftrag"
+        _auftrag(ordner, "session-alt.json", VOR)
+        _auftrag(ordner, "session-fremd.json", "t9")
+        hooks = app.proj / ".claude" / "hooks"
+        code = (f"import sys; sys.path.insert(0, {str(hooks)!r}); import herdr_bridge; "
+                "print(herdr_bridge.start_predecessor_cleanup())")
+        res = subprocess.run([sys.executable, "-c", code], env=app.umwelt(NEU, **{ENV_KEY: VOR}),
+                             cwd=str(app.proj), capture_output=True, text=True, timeout=30)
+>       assert res.stdout.strip() == "True", (res.stdout, res.stderr)
+E       AssertionError: ('False
+E         ', '')
+E       assert 'False' == 'True'
+E         
+E         - True
+E         + False
+
+tests/test_herdr_app_uebergabe_1116.py:298: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_same_startet_einen_bereich_mit_vollem_auftrag
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_naechstes_issue_startet_in_eigenem_bereich
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_close_prev_beendet_nur_die_vorgaengerin[done]
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_close_prev_beendet_nur_die_vorgaengerin[idle]
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_same_zweiter_aufruf_startet_nicht_noch_einmal
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_close_prev_schon_weg[None]
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_close_prev_schon_weg[terminal1]
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_close_prev_schliesst_nicht[working]
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_close_prev_nach_beendetem_claude
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_close_prev_schliesst_nicht[blocked]
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_close_prev_schliesst_nicht[error]
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_close_prev_schliesst_nicht[ohne_status]
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_close_prev_schliesst_nicht[kein_beleg]
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_close_prev_schliesst_nicht[selbst]
+FAILED tests/test_herdr_app_uebergabe_1116.py::test_hintergrund_laeufer_schliesst_und_raeumt_auftrag
+ERROR tests/test_herdr_app_uebergabe_1116.py::test_zeitlimit_startet_nicht_doppelt
+ERROR tests/test_herdr_app_uebergabe_1116.py::test_modell_steht_im_startbefehl
+ERROR tests/test_herdr_app_uebergabe_1116.py::test_start_ohne_uebergabe_traegt_keinen_vorgaenger
+ERROR tests/test_herdr_app_uebergabe_1116.py::test_start_ohne_claude_wird_beendet
+ERROR tests/test_herdr_app_uebergabe_1116.py::test_rueckfall_ohne_fenster_im_eigenen_bereich
+ERROR tests/test_herdr_app_uebergabe_1116.py::test_zeiger_im_haupt_ordner_nennt_das_terminal
+15 failed, 2 passed, 6 errors in 2.59s

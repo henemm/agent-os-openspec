@@ -76,6 +76,8 @@ In der neuen Herdr-App trägt jede Claude-Sitzung denselben Stand als Labels `op
 
 Beim Start erfährt Claude außerdem, ob es in der neuen Herdr-App, im alten herdr oder in einem gewöhnlichen Terminal läuft und mit welchen Befehlen es dort weitere Sitzungen startet, anschreibt und auflistet. Du siehst davon nichts; in Cloud-Sitzungen und mit demselben Abschalter entfällt es.
 
+Auch in der neuen Herdr-App gibt Claude die Arbeit selbst an eine frische Sitzung weiter: Sie öffnet sich in einem eigenen Bereich mit Nummer und Titel der Aufgabe. Die alte Sitzung schließt sich, sobald sie fertig ist.
+
 Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den nächsten Befehl aus der letzten Zeile, zum Beispiel `/50-implement #42`.
 
 ## 5. Mehrere Aufgaben
