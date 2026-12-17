@@ -102,6 +102,36 @@ def _disable_ausfall_senden(monkeypatch, _stilles_senden):
     monkeypatch.setenv("OPENSPEC_DIRIGENT_MELDEN", _stilles_senden)
 
 
+# --- Rechnerliste als ausdrueckliche Einstellungsdatei (Issue #1049) --------
+# Der Dirigent kennt keine festen Rechner mehr; er liest `<Dirigent-Ordner>/rechner.json`.
+# Die bisherigen Tests bekommen die bisherige Liste als Datei in einem eigenen Ordner, nie
+# den echten `~/.openspec/dirigent`. Tests mit eigenem Ordner rufen `bisherige_rechner`.
+BISHERIGE_RECHNER = {
+    "iMac": {"plaetze": 5, "ssh": "imac", "mobil": False},
+    "Server": {"plaetze": 2, "ssh": None, "mobil": False},
+    "MacBook Pro": {"plaetze": 4, "ssh": "mbp", "mobil": True},
+    "MacBook Air": {"plaetze": 0, "ssh": "mba", "mobil": True},
+}
+
+
+def bisherige_rechner(ordner):
+    """Bisherige Rechnerliste als `rechner.json` in `ordner` schreiben; Rueckgabe: Pfad."""
+    import json as _json
+    ordner = _Path(ordner)
+    ordner.mkdir(parents=True, exist_ok=True)
+    pfad = ordner / "rechner.json"
+    pfad.write_text(_json.dumps(BISHERIGE_RECHNER), encoding="utf-8")
+    return pfad
+
+
+@pytest.fixture(autouse=True)
+def _dirigent_rechnerliste_1049(monkeypatch, tmp_path_factory):
+    ordner = tmp_path_factory.mktemp("dirigent-1049")
+    bisherige_rechner(ordner)
+    monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(ordner))
+    monkeypatch.delenv("OPENSPEC_DIRIGENT_RECHNER", raising=False)
+
+
 # --- Lastfester Subprozess-Timeout (Issue #860) -----------------------------
 # Tests geben Subprozessen feste Grenzen (meist timeout=60). Auf einem
 # belasteten Rechner (pytest -n 4, hohe Last) misst eine feste Grenze die

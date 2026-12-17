@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.53.0] - 2026-12-17
+
+### Changed — Dirigent liest Rechner aus einer eigenen Datei (#1049)
+- Rechner, Plätze und Ortsregel stehen in `<Dirigent-Ordner>/rechner.json` (Vorgabe `~/.openspec/dirigent/rechner.json`): `plaetze`, `ssh`, `mobil`, `ordner`, `arbeitsordner`, `zugang` und neu `ohne_repos`. Die Reihenfolge der Datei ist die Reihenfolge der Ortswahl (Aufgaben, Abnahmen, Klärungssitzungen). Keine fest eingetragenen Rechner mehr im Code.
+- Ort-Label `ort:<rechner>` (klein, Leerzeichen als `-`); `ort:imac` wirkt wie bisher. Ein `ort:`-Label ohne passenden Rechner sperrt die Aufgabe (vorher ignoriert).
+- Klärungssitzungen: erster Rechner mit Plätzen nur, wenn herdr ihn kennt und er antwortet; sonst der eigene Rechner.
+- Rechnernamen nur wie in herdr erlaubt (A–Z, a–z, Ziffern, Leerzeichen, `.`, `_`, `-`); andere machen die Datei ungültig.
+- Eigener Rechner: `OPENSPEC_DIRIGENT_RECHNER`, sonst Eintrag mit `zugang: lokal`, sonst der einzige ohne `ssh`, sonst der Systemname; seine Sitzungen werden ohne `--machine` abgefragt. Ohne Datei nur er, mit 1 Platz.
+- Kaputte Datei (im Übergang auch die alte `rechner.json`): Der Dienst startet, schließt und stößt nichts an, schreibt Pfad und Grund nach `dirigent.log` und endet mit Exit 1; `dirigent.py plan` meldet den Grund als `fehler`.
+- Weitere Rechner der Sitzungsabfrage ohne Projekteintrag `herdr.plan_pane.machines`: die Rechner mit Plätzen aus der Datei statt der Plugin-`config.yaml`.
+- Übergang bis #1050: Fehlt die Datei oder enthält sie keinen Eintrag mit `plaetze`, gelten `rechner.json` und `sitzung-starten.sh` aus `henemm-infra` weiter (Reihenfolge der bisherigen Ortswahl); einmal am Tag ein Hinweis mit dem neuen Pfad im Protokoll.
+- Doku: `docs/dirigent.md` (Einrichtung mit Beispiel), `core/commands/dirigent.md`.
+- Tests: `tests/test_dirigent_rechnerdatei_1049.py`; `tests/conftest.py` gibt allen Tests die bisherige Rechnerliste als Einstellungsdatei in einem eigenen Ordner; angepasst `test_dirigent_rechner_963.py` (keine festen Ersatzwerte mehr), `test_dirigent_arbeitsordner_1046.py`, `test_dirigent_ortsregel_888.py`, `test_dirigent_dienst_895.py`, `test_dirigent_registrierung_966.py`, `test_dirigent_ausfall_983.py`.
+
 ## [4.52.2] - 2026-12-17
 
 ### Fixed — Worktree-Sitzungen lesen die Projekt-Config aus dem gemergten Stand (#885)

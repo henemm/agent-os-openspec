@@ -3,9 +3,10 @@
 
 Der Dienst entscheidet weiter allein per `dirigent.plan()`. Was die Regeln nicht loesen
 (`fehler`, `melden_haenger`, unbekannte Art), wird zur Stoerung `<Auftrag>|<Art>|<Issue
-oder Text>`; je neuer Stoerung startet genau eine Claude-Sitzung (Sonnet, bevorzugt iMac,
-sonst eigener Rechner). Ablage `stoerungen.json` im Datenordner des Dienstes; ein Eintrag
-faellt weg, sobald die Stoerung im Lauf ihres Auftrags nicht mehr vorkommt.
+oder Text>`; je neuer Stoerung startet genau eine Claude-Sitzung (Sonnet, bevorzugt der
+erste Rechner mit Plaetzen laut Rechnerdatei, sonst eigener Rechner). Ablage
+`stoerungen.json` im Datenordner des Dienstes; ein Eintrag faellt weg, sobald die Stoerung
+im Lauf ihres Auftrags nicht mehr vorkommt.
 Ausserdem `wartet.json`: Sitzungen, die auf den PO warten (fuer die Seitenleiste).
 """
 
@@ -19,7 +20,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 KLARE_ARTEN = ("starten", "schliessen", "melden_wartet", "melden_steht", "melden_rechner",
                "senden", "anstossen", "melden_geplant", "wecken",  # #902
                "melden_pausiert")  # #1012
-FRAGE_RECHNER = "iMac"
 AUSSETZEN = object()  # #1012: alle moeglichen Rechner am Nutzungslimit
 FRAGE_IDLE_S = 30 * 60  # #917: Fragesitzung so lange idle/done -> schliessen
 ANLAEUFE = 3  # #970: Fragesitzungen je Stoerung
@@ -132,14 +132,33 @@ def auftrag_text(auftrag: dict, aktion: dict, repos: dict, anlauf: int = 1) -> s
 
 
 def _rechner(aktionen: list, gesperrt=()):
-    """`machine` fuer den Start: iMac, ausser er ist ausgefallen oder der eigene Rechner.
+    """`machine` fuer den Start: erster Rechner mit Plaetzen laut Rechnerdatei (#1049), ausser
+    er ist ausgefallen, antwortet nicht (F001) oder ist der eigene (dann None = eigener).
     #1012: Rechner am Nutzungslimit (`gesperrt`) weichen aus; beide gesperrt: AUSSETZEN."""
-    imac_weg = any(a.get("art") == "melden_rechner" and a.get("rechner") == FRAGE_RECHNER
-                   for a in aktionen)
+    import dirigent_rechner
+    erster = next((r for r, n in dirigent_rechner.plaetze(dirigent_rechner.laden()).items()
+                   if n > 0), None)
+    weg = any(a.get("art") == "melden_rechner" and a.get("rechner") == erster
+              for a in aktionen)
     eigen = _dd().eigener_rechner()
-    if not imac_weg and eigen != FRAGE_RECHNER and FRAGE_RECHNER not in gesperrt:
-        return FRAGE_RECHNER
+    if (erster is not None and not weg and eigen != erster and erster not in gesperrt
+            and _antwortet(erster)):
+        return erster
     return AUSSETZEN if eigen in set(gesperrt or ()) else None
+
+
+def _antwortet(rechner: str) -> bool:
+    """F001: herdr kennt den Rechner und er beantwortet `agent list` (sonst eigener Rechner)."""
+    import dirigent_rechner
+    import lage_uebersicht as lu
+    binary = lu._binary()
+    if binary is None or rechner not in dirigent_rechner.bekannte_holen():
+        return False
+    try:
+        lu._herdr_agents(binary, rechner)
+    except Exception:
+        return False
+    return True
 
 
 def _fragen(auftrag: dict, aktion: dict, aktionen: list, repos: dict,

@@ -88,6 +88,8 @@ def _dienst():
 def _ordner(tmp_path, monkeypatch) -> Path:
     d = tmp_path / "dirigent-daten"
     monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(d))
+    from conftest import bisherige_rechner
+    bisherige_rechner(d)  # #1049: bisherige Rechnerliste als Einstellungsdatei
     return d
 
 

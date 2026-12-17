@@ -50,11 +50,11 @@ PO und Stillstand (#943): Abnahme- oder Epic-Fall `po` → genau eine Fragesitzu
 
 ## Ortsregel
 
-Belegt: Arbeitende jedes Projekts, Starts < 5 Min (#969). Nur erlaubte Rechner laut `PROJEKTE` in `henemm-infra/scripts/sitzung-starten.sh` (#888); Label `ort:imac` am Issue erlaubt den iMac.
+Belegt: Arbeitende jedes Projekts, Starts < 5 Min (#969). `ohne_repos` je Rechner: dort nicht, außer mit Label `ort:<rechner>` (klein, `-` statt Leerzeichen).
 
-## Rechner und Auslastung (#963)
+## Rechner und Auslastung (#963, #1049)
 
-Plätze, SSH-Name, `mobil`, optional `ordner` (Repo → Pfad) je Rechner aus `henemm-infra/scripts/rechner.json`, sonst iMac 5, Server 2, MacBook Pro 4, MacBook Air 0; mit `ordner` nur eingetragene Repos, in deren Pfad. `arbeitsordner` (Repo → [Ordner]) im Dienstordner-`rechner.json`: Sitzungen dort zählen fürs Repo (#1046). Bekannt: eingeschaltete aus `herdr machine list` (sonst `config.yaml`); unbekannte und mobile, ausgeschaltete Rechner: keine Plätze, kein Ausfall. Je Lauf einmal `lage.py --kapazitaet`: kritischer Speicherdruck oder Load ≥ Kerne → dort kein Start (laufende bleiben); Messung gescheitert: Protokollzeile `kapazitaet`, keine Sperre.
+`<Dienstordner>/rechner.json`, Reihenfolge = Ortswahl: `plaetze`, `ssh`, `mobil`, `zugang`, `ordner` (Repo → Pfad, nur diese), `arbeitsordner` (#1046). Eigener: `OPENSPEC_DIRIGENT_RECHNER`, `zugang: lokal`, einziger ohne `ssh`, Systemname; ohne Datei nur er (1 Platz), kaputt: Exit 1. Übergang (#1050), ohne `plaetze`: `henemm-infra` (`rechner.json`, `sitzung-starten.sh`). Bekannt: eingeschaltete aus `herdr machine list`; unbekannte und mobile, ausgeschaltete Rechner: keine Plätze, kein Ausfall. Je Lauf einmal `lage.py --kapazitaet`: kritischer Speicherdruck oder Load ≥ Kerne → dort kein Start (laufende bleiben); Messung gescheitert: Protokollzeile `kapazitaet`, keine Sperre.
 
 Ausfall (#983): fester Rechner zwei Läufe in Folge unerreichbar → einmal `~/claude-mq/send.sh` (`OPENSPEC_DIRIGENT_MELDEN`); gescheitert: Exit 1, später erneut. `ausfall.json`.
 
@@ -74,7 +74,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.52.2
+⚙ /dirigent · agent-os-openspec 4.53.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

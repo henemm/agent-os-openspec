@@ -8,6 +8,8 @@ Vertraege, die diese Tests festlegen (neues Modul `core/hooks/dirigent_rechner.p
 - `laden(pfad=None) -> dict`: liest rechner.json ({"Rechner": {"plaetze", "ssh", "mobil",
   "ordner": {repo: pfad}}}); `pfad=None` = Kandidaten `~/henemm-infra/scripts/rechner.json`,
   `~/Developer/henemm-infra/scripts/rechner.json`; fehlt/unlesbar -> Kopie von STANDARD.
+  #1049: STANDARD entfaellt; `laden()` liest die eigene Rechnerdatei (in den Tests die
+  bisherige Liste aus `conftest.BISHERIGE_RECHNER`), `laden(pfad)` ohne Ersatzwerte.
 - `bekannte(text) -> set | None`: Ausgabe von `herdr machine list` (tab-getrennt: id, Name,
   ssh, profile, enabled) -> Namen der `enabled`-Eintraege plus "Server"; `None` -> `None`.
 - `anwenden(plaetze, erreichbar, cfg, bekannt) -> (plaetze2, erreichbar2)`: unbekannte Rechner
@@ -109,7 +111,7 @@ def test_ac2_bekannte_parst_herdr_machine_list():
 
 def test_ac2_unbekannter_rechner_keine_plaetze_kein_ausfall():
     r, d = _r(), _d()
-    cfg = r.laden(Path("/gibt/es/nicht/rechner.json"))
+    cfg = r.laden()  # #1049: bisherige Liste als Einstellungsdatei (conftest)
     erreichbar = {"iMac": True, "Server": True, MBP: False}  # Konfig-Liste, herdr kennt ihn nicht
     plaetze2, erreichbar2 = r.anwenden(dict(PLAETZE), dict(erreichbar), cfg,
                                        r.bekannte(MASCHINEN_NUR_IMAC))
@@ -122,7 +124,7 @@ def test_ac2_unbekannter_rechner_keine_plaetze_kein_ausfall():
 
 def test_ac2_bekannt_none_laesst_alles_unveraendert():
     r = _r()
-    cfg = r.laden(Path("/gibt/es/nicht/rechner.json"))
+    cfg = r.laden()  # #1049: bisherige Liste als Einstellungsdatei (conftest)
     erreichbar = {"iMac": True, "Server": True, MBP: True}
     plaetze2, erreichbar2 = r.anwenden(dict(PLAETZE), dict(erreichbar), cfg, None)
     assert plaetze2 == PLAETZE and erreichbar2 == erreichbar
@@ -130,7 +132,7 @@ def test_ac2_bekannt_none_laesst_alles_unveraendert():
 
 def test_ac2_anwenden_aendert_eingaben_nicht():
     r = _r()
-    cfg = r.laden(Path("/gibt/es/nicht/rechner.json"))
+    cfg = r.laden()  # #1049: bisherige Liste als Einstellungsdatei (conftest)
     plaetze, erreichbar = dict(PLAETZE), {"iMac": True, MBP: False}
     r.anwenden(plaetze, erreichbar, cfg, {"iMac", "Server"})
     assert plaetze == PLAETZE and erreichbar == {"iMac": True, MBP: False}
@@ -140,7 +142,7 @@ def test_ac2_anwenden_aendert_eingaben_nicht():
 
 def test_ac3_mobiler_rechner_aus_kein_ausfall():
     r, d = _r(), _d()
-    cfg = r.laden(Path("/gibt/es/nicht/rechner.json"))
+    cfg = r.laden()  # #1049: bisherige Liste als Einstellungsdatei (conftest)
     erreichbar = {"iMac": True, "Server": True, MBP: False}
     plaetze2, erreichbar2 = r.anwenden(dict(PLAETZE), dict(erreichbar), cfg,
                                        r.bekannte(MASCHINEN_ALLE))
@@ -152,7 +154,7 @@ def test_ac3_mobiler_rechner_aus_kein_ausfall():
 
 def test_ac3_fester_rechner_aus_bleibt_ausfall():
     r, d = _r(), _d()
-    cfg = r.laden(Path("/gibt/es/nicht/rechner.json"))
+    cfg = r.laden()  # #1049: bisherige Liste als Einstellungsdatei (conftest)
     erreichbar = {"iMac": False, "Server": True, MBP: True}
     plaetze2, erreichbar2 = r.anwenden(dict(PLAETZE), dict(erreichbar), cfg,
                                        r.bekannte(MASCHINEN_ALLE))
@@ -299,12 +301,14 @@ def _rechner_json(pfad: Path, inhalt: dict) -> Path:
 
 
 def test_ac8_standard_werte():
+    # #1049: keine festen Werte im Code mehr; die bisherige Liste kommt als Einstellungsdatei
     r = _r()
-    assert {k: v["plaetze"] for k, v in r.STANDARD.items()} == PLAETZE
-    assert r.STANDARD["iMac"]["mobil"] is False and r.STANDARD["Server"]["mobil"] is False
-    assert r.STANDARD[MBP]["mobil"] is True and r.STANDARD["MacBook Air"]["mobil"] is True
-    assert r.STANDARD[MBP]["ssh"] == "mbp" and r.STANDARD["iMac"]["ssh"] == "imac"
-    assert r.STANDARD["Server"]["ssh"] is None
+    cfg = r.laden()
+    assert {k: v["plaetze"] for k, v in cfg.items()} == PLAETZE
+    assert cfg["iMac"]["mobil"] is False and cfg["Server"]["mobil"] is False
+    assert cfg[MBP]["mobil"] is True and cfg["MacBook Air"]["mobil"] is True
+    assert cfg[MBP]["ssh"] == "mbp" and cfg["iMac"]["ssh"] == "imac"
+    assert cfg["Server"]["ssh"] is None
     assert _d().PLAETZE["iMac"] == 5
 
 
@@ -323,21 +327,23 @@ def test_ac8_laden_liest_geaenderte_platzzahl(tmp_path):
 
 
 def test_ac8_laden_fehlt_oder_unlesbar_standard(tmp_path):
+    # #1049: keine festen Ersatzwerte mehr; eine fehlende oder kaputte Datei hat keine Rechner
     r = _r()
-    assert r.laden(tmp_path / "fehlt.json") == r.STANDARD
+    assert r.laden(tmp_path / "fehlt.json") == {}
     kaputt = tmp_path / "kaputt.json"
     kaputt.write_text("{kein json")
-    assert r.laden(kaputt) == r.STANDARD
-    kopie = r.laden(tmp_path / "fehlt.json")
-    kopie["iMac"]["plaetze"] = 99
-    assert r.STANDARD["iMac"]["plaetze"] == 5  # Kopie, nicht das Original
+    assert r.laden(kaputt) == {}
 
 
 def test_ac8_laden_ohne_pfad_sucht_kandidaten(tmp_path, monkeypatch):
+    # #1049: Uebergang (keine eigene Datei) -> alte Kandidaten; ohne sie nur der eigene Rechner
+    import os
+    from conftest import BISHERIGE_RECHNER
     r = _r()
+    (Path(os.environ["OPENSPEC_DIRIGENT_DIR"]) / "rechner.json").unlink()
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert r.laden() == r.STANDARD
-    inhalt = {k: dict(v) for k, v in r.STANDARD.items()}
+    assert r.laden() == {r.systemname(): {"plaetze": 1}}
+    inhalt = {k: dict(v) for k, v in BISHERIGE_RECHNER.items()}
     inhalt["Server"]["plaetze"] = 1
     _rechner_json(tmp_path / "Developer" / "henemm-infra" / "scripts" / "rechner.json", inhalt)
     assert r.laden()["Server"]["plaetze"] == 1
@@ -415,8 +421,8 @@ def test_dienst_bekanntes_macbook_pro_bekommt_start(tmp_path, monkeypatch):
     # AC-1 im Dienst: herdr kennt das MacBook Pro, rechner.json traegt das Repo ein.
     inhalt = {k: dict(v) for k, v in CFG_ORDNER.items()}
     inhalt[MBP]["ordner"] = {"agent-os-openspec": "/Users/hem/Developer/agent-os-openspec"}
-    _rechner_json(tmp_path / "home" / "henemm-infra" / "scripts" / "rechner.json", inhalt)
     dd, ordner, log = _dienst_umgebung(tmp_path, monkeypatch)
+    _rechner_json(ordner / "rechner.json", inhalt)  # #1049: eigene Rechnerdatei
     assert dd.run(jetzt=JETZT) == 0
     assert sorted(_start_rechner(log)) == sorted(["iMac", "Server", MBP])
     assert _melden(ordner) == []
@@ -461,8 +467,8 @@ def test_dienst_ordner_und_plaetze_aus_rechner_json(tmp_path, monkeypatch):
     inhalt["iMac"]["plaetze"] = 0
     inhalt["Server"]["plaetze"] = 0
     inhalt[MBP]["ordner"] = {"agent-os-openspec": "/Users/hem/Developer/aos-mbp"}
-    _rechner_json(tmp_path / "home" / "henemm-infra" / "scripts" / "rechner.json", inhalt)
     dd, ordner, log = _dienst_umgebung(tmp_path, monkeypatch)
+    _rechner_json(ordner / "rechner.json", inhalt)  # #1049: eigene Rechnerdatei
     assert dd.run(jetzt=JETZT) == 0
     creates = _creates(log)
     assert len(creates) == 1 and creates[0][:2] == ["--machine", MBP]
@@ -474,8 +480,8 @@ def test_dienst_nicht_eingetragenes_repo_nie_auf_macbook_pro(tmp_path, monkeypat
     inhalt = {k: dict(v) for k, v in CFG_ORDNER.items()}
     inhalt["iMac"]["plaetze"] = 0
     inhalt["Server"]["plaetze"] = 0
-    _rechner_json(tmp_path / "home" / "henemm-infra" / "scripts" / "rechner.json", inhalt)
     dd, ordner, log = _dienst_umgebung(tmp_path, monkeypatch)
+    _rechner_json(ordner / "rechner.json", inhalt)  # #1049: eigene Rechnerdatei
     assert dd.run(jetzt=JETZT) == 0
     assert _creates(log) == []
 
@@ -522,7 +528,8 @@ def test_f003_abnahme_wahl_nimmt_plaetze_aus_rechner_json(tmp_path, monkeypatch)
     monkeypatch.setattr(dirigent, "_tabelle_text", lambda: None)
     inhalt = {k: dict(v) for k, v in CFG_ORDNER.items()}
     inhalt["iMac"]["plaetze"] = 0
-    _rechner_json(tmp_path / "henemm-infra" / "scripts" / "rechner.json", inhalt)
+    import os
+    _rechner_json(Path(os.environ["OPENSPEC_DIRIGENT_DIR"]) / "rechner.json", inhalt)  # #1049
     assert da._rechner("agent-os-openspec", {}) == "Server"
 
 
@@ -531,6 +538,6 @@ def test_f004_unsinnige_platzzahlen_und_bool_last_unlesbar(tmp_path):
     for wert in (-3, True):
         inhalt = {k: dict(v) for k, v in CFG_ORDNER.items()}
         inhalt["iMac"]["plaetze"] = wert
-        assert r.laden(_rechner_json(tmp_path / f"r{wert}.json", inhalt)) == r.STANDARD
+        assert r.laden(_rechner_json(tmp_path / f"r{wert}.json", inhalt)) == {}  # #1049
     assert r.sperren(_kap(iMac={"load": True, "kerne": 1})) == set()
     assert r.sperren(_kap(iMac={"load": 2.0, "kerne": True})) == set()

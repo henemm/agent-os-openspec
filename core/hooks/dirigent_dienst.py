@@ -105,9 +105,9 @@ def auftrag_remove(schluessel: str) -> bool:
 # --- Austauschbare I/O-Stellen ----------------------------------------------
 
 def eigener_rechner() -> str:
-    """Name dieses Rechners in herdr-Sitzungsdaten (`OPENSPEC_DIRIGENT_RECHNER`, sonst Server)."""
-    import lage_uebersicht as lu
-    return os.environ.get("OPENSPEC_DIRIGENT_RECHNER") or lu.LOCAL_MACHINE
+    """Name dieses Rechners (#1049: `OPENSPEC_DIRIGENT_RECHNER`, sonst laut Rechnerdatei)."""
+    import dirigent_rechner
+    return dirigent_rechner.eigener()
 
 
 def repo_ordner(repo: str) -> str:
@@ -321,10 +321,10 @@ def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict) -> tuple:
                geweckt=dict(zustand.get("geweckt") or {}))
     offen = next((s for s in soll if s.get("status") == "open" and not s.get("fremd")), None)
     ort_repo = (offen or {}).get("repo") or auftrag.get("repo")
-    basis = dict(ist.get("plaetze") or dirigent.PLAETZE)  # #963: aus ist_sammeln
-    if ist.get("rechner_cfg"):
-        basis = dirigent_rechner.ordnerplaetze(ort_repo, basis, ist["rechner_cfg"])
-    begrenzt = dirigent.ortsplaetze(ort_repo, basis, dirigent._tabelle_text())
+    cfg = ist.get("rechner_cfg") or dirigent_rechner.laden()
+    basis = dict(ist.get("plaetze") or dirigent_rechner.plaetze(cfg))  # #963: ist_sammeln
+    basis = dirigent_rechner.ordnerplaetze(ort_repo, basis, cfg)
+    begrenzt = dirigent.ortsregel(ort_repo, basis, cfg)  # #1049
     return ist, begrenzt, basis
 
 
@@ -812,6 +812,8 @@ def run(jetzt: "float | None" = None) -> int:
         if not frei:
             print("läuft schon")
             return 0
+        if not _rechner_pruefen(jetzt):  # #1049: kaputte Rechnerdatei -> nichts tun
+            return 1
         auftraege, zustand = auftrag_list(), _zustand_lesen(jetzt)
         _leisten_schliessen(zustand, jetzt)  # #936: alte Bereiche einmal zu
         import dirigent_registrierung  # #966: vor der Planung, auch ohne Auftrag
@@ -852,6 +854,24 @@ def run(jetzt: "float | None" = None) -> int:
             dirigent_stoerung.wartet_schreiben(wartend["liste"])
         alles_ok = _wiederholung_lauf(jetzt, auftraege) and alles_ok
         return 0 if alles_ok else 1
+
+
+def _rechner_pruefen(jetzt: float) -> bool:
+    """#1049: kaputte Rechnerdatei -> Protokollzeile mit Pfad und Grund, False. Im Uebergang
+    (#1050) einmal am Tag ein Hinweis mit dem neuen Pfad."""
+    import dirigent_rechner
+    grund = dirigent_rechner.fehler()
+    if grund:
+        _log({"schluessel": "rechner"}, {"art": "rechner"}, f"fehler: {grund}", jetzt)
+        print(grund)
+        return False
+    tag = time.strftime("%Y-%m-%d", time.localtime(jetzt))
+    if dirigent_rechner.uebergang() and _lesen("rechner_hinweis.json", {}) != {"tag": tag}:
+        _log({"schluessel": "rechner"}, {"art": "rechner_hinweis"},
+             f"Hinweis: Rechner bitte in {dirigent_rechner.datei()} eintragen "
+             "(docs/dirigent.md); bis dahin gelten die alten Dateien", jetzt)
+        _schreiben("rechner_hinweis.json", {"tag": tag})
+    return True
 
 
 def _gesperrt(jetzt: float) -> set:
