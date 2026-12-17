@@ -436,7 +436,7 @@ def _github_info(numbers, cwd: str) -> "tuple[dict, dict]":
         try:
             with ThreadPoolExecutor(max_workers=min(6, len(todo))) as pool:
                 for n, info in zip(todo, pool.map(lambda x: _gh_issue(x, cwd), todo)):
-                    _gh_cache[n] = (now, info)
+                    _gh_cache[n] = (now, dict(info, cwd=cwd))  # #1143: Ordner des Repos
         except Exception:
             pass
     titles, claims = {}, {}

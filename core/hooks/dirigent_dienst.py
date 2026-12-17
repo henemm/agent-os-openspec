@@ -746,6 +746,8 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
         abnahme.setdefault("epics", {})[f"{auftrag['repo']}#{int(auftrag['epic'])}"] = {
             "repo": auftrag["repo"], "n": int(auftrag["epic"]), "soll": list(soll)}
     ist = _ohne_fragesitzungen(ist)
+    import dirigent_registrierung  # #1143: aktive Registrierungen ohne Sitzung
+    unsicher = dirigent_registrierung.beobachten(soll, ist, zustand, jetzt)
     import dirigent_fehlstart  # #981: nicht angenommene Starts vor der Planung
     ist, fehlstarts = dirigent_fehlstart.pruefen(auftrag, soll, ist, jetzt)
     import dirigent_lagebild  # #1095 F002: Aufgaben auf nicht erreichbaren Rechnern halten
@@ -766,7 +768,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
         alles_ok = _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
                                sitz_repos)[0] and alles_ok
     still, still_ok = dirigent_po.stillstand(auftrag, soll, ist, roh, jetzt)  # #943, #968
-    unklar = aktionen + still + fehlstarts
+    unklar = aktionen + still + fehlstarts + unsicher
     alles_ok = dirigent_stoerung.aufraeumen(auftrag, unklar, jetzt, repos, roh) and alles_ok
     alles_ok = (dirigent_stoerung.behandeln(auftrag, unklar, jetzt, repos, roh=roh)
                 and alles_ok and still_ok)

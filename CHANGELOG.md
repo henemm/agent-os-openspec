@@ -7,11 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.67.3] - 2026-12-17
+## [4.67.4] - 2026-12-17
 
 ### Fixed — kein Stillstand, solange eine fertige Sitzung noch ausliefert (#1077)
 - `dirigent_po._steht`: Eine Sitzung in `phase8_complete` zählt gegen den Stillstand, solange sie einen Hintergrundbefehl, einen Wartevermerk oder `agent_status == "working"` hat (höchstens `OBERGRENZE_S`, 180 min ab `seit`; ohne `seit` gilt sie als gerade beobachtet) oder `wartet_bis` in der Zukunft liegt. Das gilt auch, wenn sie zugleich auf dich wartet. Ohne diese Merkmale, mit abgelaufener Frist oder nach 180 min meldet der Dienst wie bisher nach 15 min Stillstand. Sitzungen vor `phase8_complete` und die Platzbelegung (#891) bleiben unverändert.
 - Doku: `docs/dirigent.md`. Tests: `tests/test_dirigent_stillstand_hintergrund_1077.py`.
+
+## [4.67.3] - 2026-12-17
+
+### Fixed — Dirigent gibt Registrierungen ohne lebende Sitzung frei (#1143)
+- `dirigent_registrierung.beobachten()`, je Auftragsrunde aus `dirigent_dienst._auftrag_lauf`: Offene, eigene Aufgaben mit aktiver Registrierung bekommen eine Uhr (`registrierung_uhr.json` im Dienst-Ordner, überlebt den Neustart). Sitzung sichtbar (mit oder ohne Kennung): Rechner der Sitzung gemerkt, Uhr gelöscht; frischer Start: Uhr gelöscht. Nach 30 Minuten ohne Unterbrechung entsteht der Vermerk aus #966, der nächste Lauf gibt über den vorhandenen Weg frei und startet die Aufgabe.
+- Vor dem Vermerk zusätzlich: `Erreichbar: herdr`, Rechnerliste lesbar, alle festen Rechner antworten, der gemerkte Rechner der Sitzung antwortet (auch ein mobiler); ohne gemerkten Rechner alle bekannten. Sonst Störung `registrierung_unsicher` (eine Klärungssitzung je Lage, entfällt mit sichtbarer Sitzung oder freier Registrierung). Cloud-Registrierungen: keine Uhr, keine Freigabe, keine Meldung.
+- Vermerke aus der Beobachtung sind gekennzeichnet (`beobachtet`, gemerkter Rechner): Die Freigabe wiederholt die Prüfung im selben Lauf und verwirft den Vermerk, wenn die Sitzung lebt, die Lage unsicher oder der Vermerk älter als 10 Minuten ist; #966-Vermerke bleiben unverändert. Lücke in der Beobachtung über 10 Minuten: Frist beginnt neu, eine bestehende Meldung bleibt (Anlauf-Zähler läuft weiter). Aufgabe nicht mehr offen oder ohne Registrierung: Uhr und Vermerk weg. gh-Fehler: Uhr, Rechner und Meldung bleiben.
+- Registrierung wird im Ordner des richtigen Repos gelesen: der gh-Cache in `lage_uebersicht` merkt sich den Ordner, bei anderem Ordner eigene Abfrage.
+- Der Probelauf schreibt die Uhr nicht.
+- Tests: `tests/test_dirigent_registrierung_1143.py`.
 
 ## [4.67.2] - 2026-12-17
 
