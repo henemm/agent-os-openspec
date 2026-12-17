@@ -1,0 +1,135 @@
+FFFFFFFFFFF...............F.............FFFF...                          [100%]
+=================================== FAILURES ===================================
+____________________ test_ac1_marke_am_label_ende_geht_vor _____________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:84: in test_ac1_marke_am_label_ende_geht_vor
+    assert s["issue_ersatz"] == 85
+E   assert 12 == 85
+___________________ test_ac2_nummer_am_label_ende_nachrangig ___________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:94: in test_ac2_nummer_am_label_ende_nachrangig
+    assert [a["issue_ersatz"], b["issue_ersatz"], c["issue_ersatz"]] == [85, 60, 12]
+E   assert [None, 60, 12] == [85, 60, 12]
+E     
+E     At index 0 diff: None != 85
+E     Use -v to get more diff
+____ test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_wartet_auf_vorgaenger] ____
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:148: in test_ac4_keine_meldung_wenn_nicht_sonst_bereit
+    assert ART in _arten(_plan(soll, ist)), "Gegenprobe: ohne den Fall wird gemeldet"
+E   AssertionError: Gegenprobe: ohne den Fall wird gemeldet
+E   assert 'melden_ohne_kennung' in ['starten']
+E    +  where ['starten'] = _arten([{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}])
+E    +    where [{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}] = _plan([{'n': 85, 'status': 'open', 'labels': [], 'pr_offen': False, ...}], {'sitzungen': [], 'claims': [], 'gestartet': {}, 'erreichbar': {'iMac': True, 'Server': True, 'MacBook Pro': True, 'MacBook Air': True}, ...})
+__________ test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_fehlstart] __________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:148: in test_ac4_keine_meldung_wenn_nicht_sonst_bereit
+    assert ART in _arten(_plan(soll, ist)), "Gegenprobe: ohne den Fall wird gemeldet"
+E   AssertionError: Gegenprobe: ohne den Fall wird gemeldet
+E   assert 'melden_ohne_kennung' in ['starten']
+E    +  where ['starten'] = _arten([{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}])
+E    +    where [{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}] = _plan([{'n': 85, 'status': 'open', 'labels': [], 'pr_offen': False, ...}], {'sitzungen': [], 'claims': [], 'gestartet': {}, 'erreichbar': {'iMac': True, 'Server': True, 'MacBook Pro': True, 'MacBook Air': True}, ...})
+_______________ test_ac5_angemeldete_sitzung_wird_nicht_gemeldet _______________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:155: in test_ac5_angemeldete_sitzung_wird_nicht_gemeldet
+    assert "starten" not in arten
+E   AssertionError: assert 'starten' not in ['starten']
+_________ test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_registriert] _________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:148: in test_ac4_keine_meldung_wenn_nicht_sonst_bereit
+    assert ART in _arten(_plan(soll, ist)), "Gegenprobe: ohne den Fall wird gemeldet"
+E   AssertionError: Gegenprobe: ohne den Fall wird gemeldet
+E   assert 'melden_ohne_kennung' in ['starten']
+E    +  where ['starten'] = _arten([{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}])
+E    +    where [{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}] = _plan([{'n': 85, 'status': 'open', 'labels': [], 'pr_offen': False, ...}], {'sitzungen': [], 'claims': [], 'gestartet': {}, 'erreichbar': {'iMac': True, 'Server': True, 'MacBook Pro': True, 'MacBook Air': True}, ...})
+__________________ test_ac3_meldung_mit_wortlaut_statt_start ___________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:104: in test_ac3_meldung_mit_wortlaut_statt_start
+    assert _arten(aktionen).count(ART) == 1
+E   AssertionError: assert 0 == 1
+E    +  where 0 = <built-in method count of list object at 0x10b017840>('melden_ohne_kennung')
+E    +    where <built-in method count of list object at 0x10b017840> = ['starten'].count
+E    +      where ['starten'] = _arten([{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}])
+_________ test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_geschlossen] _________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:148: in test_ac4_keine_meldung_wenn_nicht_sonst_bereit
+    assert ART in _arten(_plan(soll, ist)), "Gegenprobe: ohne den Fall wird gemeldet"
+E   AssertionError: Gegenprobe: ohne den Fall wird gemeldet
+E   assert 'melden_ohne_kennung' in ['starten']
+E    +  where ['starten'] = _arten([{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}])
+E    +    where [{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}] = _plan([{'n': 85, 'status': 'open', 'labels': [], 'pr_offen': False, ...}], {'sitzungen': [], 'claims': [], 'gestartet': {}, 'erreichbar': {'iMac': True, 'Server': True, 'MacBook Pro': True, 'MacBook Air': True}, ...})
+__________ test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_mit_token] __________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:148: in test_ac4_keine_meldung_wenn_nicht_sonst_bereit
+    assert ART in _arten(_plan(soll, ist)), "Gegenprobe: ohne den Fall wird gemeldet"
+E   AssertionError: Gegenprobe: ohne den Fall wird gemeldet
+E   assert 'melden_ohne_kennung' in ['starten']
+E    +  where ['starten'] = _arten([{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}])
+E    +    where [{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}] = _plan([{'n': 85, 'status': 'open', 'labels': [], 'pr_offen': False, ...}], {'sitzungen': [], 'claims': [], 'gestartet': {}, 'erreichbar': {'iMac': True, 'Server': True, 'MacBook Pro': True, 'MacBook Air': True}, ...})
+______ test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_frisch_gestartet] _______
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:148: in test_ac4_keine_meldung_wenn_nicht_sonst_bereit
+    assert ART in _arten(_plan(soll, ist)), "Gegenprobe: ohne den Fall wird gemeldet"
+E   AssertionError: Gegenprobe: ohne den Fall wird gemeldet
+E   assert 'melden_ohne_kennung' in ['starten']
+E    +  where ['starten'] = _arten([{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}])
+E    +    where [{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}] = _plan([{'n': 85, 'status': 'open', 'labels': [], 'pr_offen': False, ...}], {'sitzungen': [], 'claims': [], 'gestartet': {}, 'erreichbar': {'iMac': True, 'Server': True, 'MacBook Pro': True, 'MacBook Air': True}, ...})
+_______ test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_zurueckgestellt] _______
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:148: in test_ac4_keine_meldung_wenn_nicht_sonst_bereit
+    assert ART in _arten(_plan(soll, ist)), "Gegenprobe: ohne den Fall wird gemeldet"
+E   AssertionError: Gegenprobe: ohne den Fall wird gemeldet
+E   assert 'melden_ohne_kennung' in ['starten']
+E    +  where ['starten'] = _arten([{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}])
+E    +    where [{'art': 'starten', 'issue': 85, 'rechner': 'iMac'}] = _plan([{'n': 85, 'status': 'open', 'labels': [], 'pr_offen': False, ...}], {'sitzungen': [], 'claims': [], 'gestartet': {}, 'erreichbar': {'iMac': True, 'Server': True, 'MacBook Pro': True, 'MacBook Air': True}, ...})
+_______________ test_n_ac1_label_anfang_vor_ende_und_nachrangig ________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_doppelstart_938.py:264: in test_n_ac1_label_anfang_vor_ende_und_nachrangig
+    assert a["issue_ersatz"] == 938   # #1061: `#N` am Ende zaehlt
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   assert None == 938
+_______________________ test_ac9_uebersicht_unveraendert _______________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:226: in test_ac9_uebersicht_unveraendert
+    assert sessions, "Vorbedingung: die Sitzung wird gelesen"
+E   AssertionError: Vorbedingung: die Sitzung wird gelesen
+E   assert []
+___________________ test_ac10_anleitung_erklaert_die_meldung ___________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:232: in test_ac10_anleitung_erklaert_die_meldung
+    assert "Sitzung ohne Kennung" in text
+E   AssertionError: assert 'Sitzung ohne Kennung' in '# Dirigent: ganze Vorhaben abarbeiten lassen\n\nDer Dirigent ist ein Dienst ohne Sprachmodell. Er läuft alle zwei Min...t.json` (was auf dich wartet), `abnahmen.json` (Prüfergebnisse), `fenster.json` (gemerkte Fenster und ihre Aufgabe).\n'
+____________________ test_ac6_einmal_je_fenster_und_aufgabe ____________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:189: in test_ac6_einmal_je_fenster_und_aufgabe
+    assert d.meldungen() == [("p1", N)]
+E   AssertionError: assert [] == [('p1', 85)]
+E     
+E     Right contains one more item: ('p1', 85)
+E     Use -v to get more diff
+_________________________ test_ac7_keine_fragesitzung __________________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/784904954395/scratchpad/venv/bin/python3.15
+tests/test_dirigent_ohne_kennung_1061.py:204: in test_ac7_keine_fragesitzung
+    assert d.meldungen() == [("p1", N)]
+E   AssertionError: assert [] == [('p1', 85)]
+E     
+E     Right contains one more item: ('p1', 85)
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac1_marke_am_label_ende_geht_vor
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac2_nummer_am_label_ende_nachrangig
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_wartet_auf_vorgaenger]
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_fehlstart]
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac5_angemeldete_sitzung_wird_nicht_gemeldet
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_registriert]
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac3_meldung_mit_wortlaut_statt_start
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_geschlossen]
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_mit_token]
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_frisch_gestartet]
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac4_keine_meldung_wenn_nicht_sonst_bereit[_zurueckgestellt]
+FAILED tests/test_dirigent_doppelstart_938.py::test_n_ac1_label_anfang_vor_ende_und_nachrangig
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac9_uebersicht_unveraendert
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac10_anleitung_erklaert_die_meldung
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac6_einmal_je_fenster_und_aufgabe
+FAILED tests/test_dirigent_ohne_kennung_1061.py::test_ac7_keine_fragesitzung
+16 failed, 31 passed in 1.38s

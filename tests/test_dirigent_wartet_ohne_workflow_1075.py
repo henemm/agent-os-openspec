@@ -53,7 +53,10 @@ def _plan(tmp_path, jetzt, soll=None):
 
 
 def _fuer(aktionen, n=N):
-    return [a for a in aktionen if a.get("issue") == n]
+    """#1061: `melden_ohne_kennung` kommt zusaetzlich (eigene Tests in
+    test_dirigent_ohne_kennung_1061.py) und zaehlt hier nicht."""
+    return [a for a in aktionen if a.get("issue") == n
+            and a.get("art") != "melden_ohne_kennung"]
 
 
 # --- AC-1: offene Auswahlfrage ohne Token -> genau eine melden_wartet ---------------------

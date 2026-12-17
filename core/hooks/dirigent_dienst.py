@@ -236,12 +236,14 @@ def _zustand_lesen(jetzt: float) -> dict:
     {ws, pane, label} alter Leisten-Bereiche, #936: werden einmal geschlossen);
     #943: `starts` (`rechner|pane` -> {ts}) gestarteter Sitzungen, juenger als 7 Tage;
     #902: `geweckt` (`rechner|pane` -> {bis, ts}); #1012: `limit` (`rechner|pane` -> {bis,
-    rechner, ...}) und `limit_alt` (`rechner|pane` -> alte Meldung), siehe dirigent_limit."""
+    rechner, ...}) und `limit_alt` (`rechner|pane` -> alte Meldung), siehe dirigent_limit;
+    #1061: `ohne_kennung` (`rechner|pane` -> {issue, ts}) gemeldeter Sitzungen ohne Kennung."""
     import dirigent
     roh = _lesen("zustand.json", {})
     roh = roh if isinstance(roh, dict) else {}
-    gestartet, angestossen, leisten, starts, geweckt, limit, alt = (roh.get(k) for k in (
-        "gestartet", "angestossen", "leisten", "starts", "geweckt", "limit", "limit_alt"))
+    gestartet, angestossen, leisten, starts, geweckt, limit, alt, ohne = (roh.get(k) for k in (
+        "gestartet", "angestossen", "leisten", "starts", "geweckt", "limit", "limit_alt",
+        "ohne_kennung"))
     return {"gestartet": {k: g for k, g in (gestartet or {}).items()
                           if isinstance(g, dict)
                           and jetzt - float(g.get("ts") or 0) < dirigent.FRISCH_S},
@@ -257,7 +259,9 @@ def _zustand_lesen(jetzt: float) -> dict:
             "limit": {k: e for k, e in limit.items() if isinstance(e, dict)}
             if isinstance(limit, dict) else {},
             "limit_alt": {k: z for k, z in alt.items() if isinstance(z, str)}
-            if isinstance(alt, dict) else {}}
+            if isinstance(alt, dict) else {},
+            "ohne_kennung": {k: e for k, e in ohne.items() if isinstance(e, dict)}
+            if isinstance(ohne, dict) else {}}
 
 
 def _ts(eintrag: dict) -> float:
@@ -319,7 +323,8 @@ def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict) -> tuple:
     fremd = [dict(g) for g in alle if (g.get("repo"), int(g.get("n") or 0)) not in eigen]
     ist = dict(ist, gestartet=gestartet, gestartet_fremd=fremd,
                angestossen=dict(zustand.get("angestossen") or {}),
-               geweckt=dict(zustand.get("geweckt") or {}))
+               geweckt=dict(zustand.get("geweckt") or {}),
+               ohne_kennung=dict(zustand.get("ohne_kennung") or {}))  # #1061
     offen = next((s for s in soll if s.get("status") == "open" and not s.get("fremd")), None)
     ort_repo = (offen or {}).get("repo") or auftrag.get("repo")
     cfg = ist.get("rechner_cfg") or dirigent_rechner.laden()
@@ -407,6 +412,10 @@ def _ausfuehren(auftrag, aktion, repos, zustand, jetzt,
         return True, False
     if art not in ("starten", "schliessen", "anstossen", "wecken"):
         _log(auftrag, aktion, "ok", jetzt)  # melden_*, fehler: Stoerungen in #897
+        if art == "melden_ohne_kennung":  # #1061: einmal je Fenster und Aufgabe
+            zustand.setdefault("ohne_kennung", {})[
+                f"{aktion.get('rechner')}|{aktion.get('pane')}"] = {
+                "issue": aktion.get("issue"), "ts": jetzt}
         return True, False
     if art == "starten":  # #960: Repo in Aktion, Schluessel `starten|<repo>#<n>`
         aktion["repo"] = repos.get(int(aktion["issue"])) or auftrag.get("repo")

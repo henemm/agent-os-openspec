@@ -182,6 +182,14 @@ class _Dienst:
                 if z["aktion"].get("art") == ART]
 
 
+def _abnahme_erreicht(n, jetzt):
+    """Abnahme von `n` ueber die Ablage auf `erreicht` (wie nach bestandener Pruefung)."""
+    import dirigent_abnahme
+    daten = dirigent_abnahme.ablage()
+    daten[f"{REPO}#{n}"] = {"status": "erreicht", "versuche": 0, "seit": jetzt}
+    assert dirigent_abnahme._speichern(daten, jetzt)
+
+
 def test_ac6_einmal_je_fenster_und_aufgabe(tmp_path, monkeypatch):
     d = _Dienst(tmp_path, monkeypatch)
     d.lauf(0, ("p1", "Fundament #85"))
@@ -193,6 +201,7 @@ def test_ac6_einmal_je_fenster_und_aufgabe(tmp_path, monkeypatch):
     d.lauf(120, ("p1", "Fundament #85"), ("p2", "Zweites #85"))
     assert d.meldungen() == [("p1", N), ("p2", N)]
     d.status[N] = "closed"
+    _abnahme_erreicht(N, JETZT + 150)  # #86 folgt #85 in der Kette: Vorgaenger erledigt
     d.lauf(180, ("p1", "Fundament #86"))
     assert d.meldungen() == [("p1", N), ("p2", N), ("p1", N + 1)]
 

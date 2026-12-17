@@ -43,6 +43,8 @@ NO_SESSION = "offen, keine Sitzung"
 
 _WF_ISSUE_RE = re.compile(r"^\s*#(\d+)")
 _PFAD_ISSUE_RE = re.compile(r"(?:^|/)issue-(\d+)$")
+_MARKE_RE = re.compile(r"·\s*#(\d+)\s*$")  # #1061: Anmelde-Marke am Label-Ende
+_LABEL_ENDE_RE = re.compile(r"#(\d+)\s*$")
 _MAC_REPO_RE = re.compile(r"^/Users/[^/]+/Developer/([^/]+)")
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 # #967: Hintergrundlauf: Zaehler in der Fussleiste ("· 1 shell ·"), laufender Teilagent
@@ -190,12 +192,17 @@ def _phase_of(tokens: dict) -> str:
 def _ersatz_nummer(a: dict, label: str = "") -> "int | None":
     """#938: Nummer ohne Token aus dem Pfad (`.../issue-<N>`), ersatzweise `#<N>` am
     Titelanfang, dann am Anfang des Bereichs-Labels; nur fuer den Dirigenten
-    (Besetzt-Erkennung), nicht fuer die Anzeige."""
-    m = _PFAD_ISSUE_RE.search(str(a.get("cwd") or "").rstrip("/"))
+    (Besetzt-Erkennung), nicht fuer die Anzeige. #1061: Marke `· #N` am Label-Ende zuerst,
+    `#N` am Label-Ende zuletzt."""
+    m = _MARKE_RE.search(str(label or ""))
+    if not m:
+        m = _PFAD_ISSUE_RE.search(str(a.get("cwd") or "").rstrip("/"))
     if not m:
         m = _WF_ISSUE_RE.match(str(a.get("title") or ""))
     if not m:
         m = _WF_ISSUE_RE.match(str(label or ""))
+    if not m:
+        m = _LABEL_ENDE_RE.search(str(label or ""))
     n = int(m.group(1)) if m else 0
     return n if n > 0 else None
 
@@ -230,7 +237,9 @@ def parse_agents(text: str, machine: str, labels: "dict | None" = None) -> list:
                     "workspace_id": a.get("workspace_id"),
                     "bereich": labels.get(a.get("workspace_id")),  # #1071: None = unbekannt
                     "terminal": a.get("terminal_id"), "seq": a.get("state_change_seq"),
-                    "issue_ersatz": _ersatz_nummer(a, labels.get(a.get("workspace_id")))})
+                    "issue_ersatz": _ersatz_nummer(a, labels.get(a.get("workspace_id"))),
+                    "angemeldet": bool(_MARKE_RE.search(  # #1061
+                        str(labels.get(a.get("workspace_id")) or "")))})
     return out
 
 
