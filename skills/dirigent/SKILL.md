@@ -5,7 +5,7 @@ disable-model-invocation: true
 
 # Dirigent
 
-`/dirigent <Repo> #<Epic>` (#881, #896): registriert den Auftrag im Dirigent-Dienst und zeigt den Stand.
+`/dirigent <Repo> #<Epic>` (#881, #896): registriert den Auftrag beim Dienst und zeigt den Stand.
 
 ## Setup
 
@@ -24,11 +24,11 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 2. Stand zeigen: `dirigent.py auftrag list` und das Ende von `dirigent.log` (in `$OPENSPEC_DIRIGENT_DIR`, Standard `~/.openspec/dirigent/`).
 3. Seitenleiste einmal: `unteraufgaben-seitenleiste.sh --epic <Epic>` (henemm-infra).
 
-Beenden: `dirigent.py auftrag remove <Schlüssel>`.
+Beenden: `dirigent.py auftrag remove <Schlüssel>`. Probe: `dirigent.py probe <Repo> '#<Epic>'`, nichts ausgeführt oder geändert.
 
 ## Dienst (#895, #896)
 
-`dirigent.py run` führt je Auftrag eine Runde von `dirigent.py plan` aus (Start per Fernstart, Schließen, Meldungen ins Protokoll `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei gescheiterter Aktion. Cron alle 2 Minuten: Plugin-`scripts/dirigent-takt.sh` (Checkout `origin/main`, ein `run`, Stempel/Heartbeat bei Erfolg).
+`dirigent.py run` führt je Auftrag eine Runde von `dirigent.py plan` aus (Fernstart, Schließen, Meldungen in `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei Fehlschlag. Cron alle 2 Minuten: Plugin-`scripts/dirigent-takt.sh` (Checkout `origin/main`, ein `run`, Stempel/Heartbeat bei Erfolg).
 
 Störungen (#897): `fehler`, `melden_haenger`, unbekannte Aktionen → je Störung genau eine Fragesitzung (Sonnet) mit Issue, Beleg und erwarteter Entscheidung; Ablage `stoerungen.json`. Wartende Sitzungen in `wartet.json` (`OPENSPEC_DIRIGENT_WARTET` an die Seitenleiste). Fragesitzungen schließt der Dienst (#917), sobald die Störung behoben ist oder sie 30 Min ohne offene Frage idle/done stehen; letzte Ausgabe als Kommentar ins Issue. Je Sitzung meldet nur ein Auftrag, zu dessen Aufgaben sie gehört (#968).
 
@@ -46,7 +46,7 @@ Wartefrist (#902): `waiting "…" --bis <ISO-Zeit>` → Token `wartet_bis`. Davo
 
 Nutzungslimit (#1012): ruhend mit `You've hit your … limit · resets …` als letzter Meldung → `melden_pausiert`; der Rechner bis zur Rücksetzzeit ohne Start, Anstoß, Wecken, Meldung, Fragesitzung (weicht aus). Danach einmal Fortsetzen-Satz an eigene Sitzungen, 5 Min Ruhe; 60 s ohne Meldung beendet die Sperre früher. `limit.json`.
 
-PO und Stillstand (#943): Abnahme- oder Epic-Fall `po` → genau eine Fragesitzung (Sonnet), die technische Ursachen selbst klärt und dem PO den Rest in Alltagssprache mit Empfehlung per AskUserQuestion vorlegt; erledigt und ruhend zu. Offene, nicht-`deferred` Aufgaben ohne arbeitende, beim PO offene oder startende Sitzung seit 15 Min, ohne Fehlstartsperre → Störung `stillstand`. Vom Dienst geöffnete Bereiche ohne Claude-Agent schließt der nächste Takt (Protokoll `verwaist_schliessen`). Ablage `po.json`.
+PO und Stillstand (#943): Abnahme- oder Epic-Fall `po` → genau eine Fragesitzung (Sonnet), die technische Ursachen selbst klärt und dem PO den Rest in Alltagssprache mit Empfehlung per AskUserQuestion vorlegt; erledigt und ruhend zu. Offene, nicht-`deferred` Aufgaben ohne arbeitende, beim PO offene oder startende Sitzung seit 15 Min, ohne Fehlstartsperre → Störung `stillstand`. Bereiche des Dienstes ohne Claude-Agent schließt der nächste Takt (`verwaist_schliessen`). Ablage `po.json`.
 
 ## Ortsregel
 
@@ -54,7 +54,7 @@ Belegt: Arbeitende jedes Projekts, Starts < 5 Min (#969). `ohne_repos` je Rechne
 
 ## Rechner und Auslastung (#963, #1049)
 
-`<Dienstordner>/rechner.json`, Reihenfolge = Ortswahl: `plaetze`, `ssh`, `mobil`, `zugang`, `ordner` (Repo → Pfad, nur diese), `arbeitsordner` (#1046). Eigener: `OPENSPEC_DIRIGENT_RECHNER`, `zugang: lokal`, einziger ohne `ssh`, Systemname; ohne Datei nur er (1 Platz), kaputt: Exit 1. Übergang (#1050), ohne `plaetze`: `henemm-infra` (`rechner.json`, `sitzung-starten.sh`). Bekannt: eingeschaltete aus `herdr machine list`; unbekannte und mobile, ausgeschaltete Rechner: keine Plätze, kein Ausfall. Je Lauf eigene Messung (#1066): kritischer Speicherdruck oder Load ≥ Kerne → dort kein Start (laufende bleiben); Messung gescheitert: Protokollzeile `kapazitaet`, keine Sperre.
+`<Dienstordner>/rechner.json`, Reihenfolge = Ortswahl: `plaetze`, `ssh`, `mobil`, `zugang`, `ordner` (Repo → Pfad, nur diese), `arbeitsordner` (#1046). Eigener: `OPENSPEC_DIRIGENT_RECHNER`, `zugang: lokal`, einziger ohne `ssh`, Systemname; ohne Datei nur er (1 Platz), kaputt: Exit 1. Übergang (#1050), ohne `plaetze`: `henemm-infra` (`rechner.json`, `sitzung-starten.sh`). Bekannt: eingeschaltete aus `herdr machine list`; unbekannte und mobile, ausgeschaltete Rechner: keine Plätze, kein Ausfall. Je Lauf eigene Messung (#1066): kritischer Speicherdruck oder Load ≥ Kerne → dort kein Start (laufende bleiben); Messung gescheitert: keine Sperre (Protokoll `kapazitaet`).
 
 Ausfall (#983): fester Rechner zwei Läufe in Folge unerreichbar → einmal `~/claude-mq/send.sh` (`OPENSPEC_DIRIGENT_MELDEN`); gescheitert: Exit 1, später erneut. `ausfall.json`.
 
@@ -74,7 +74,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.63.0
+⚙ /dirigent · agent-os-openspec 4.64.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

@@ -152,18 +152,61 @@ def _angenommen(e: dict, status: dict, ist: dict) -> bool:
     return status.get(paar) != "open" or paar[1] in claims or token
 
 
-def _am_limit(e: dict, jetzt: float) -> "bool | None":
+def entscheiden(soll: list, ist: dict, jetzt: float, ablage: dict) -> list:
+    """Reiner Teil von `pruefen` (#1062): je Vermerk (Schluessel, Vermerk, Urteil); Urteil
+    "verfallen" (F003: alt, ohne Sperre), None (fremdes Soll), "angenommen", "faellig"
+    (Sitzung ruht nach der Frist) oder "bleibt". Aendert nichts."""
+    status = {(s.get("repo"), int(s["n"])): s.get("status") for s in soll}
+    out = []
+    for key, e in list(ablage.items()):
+        if not e.get("gesperrt") and jetzt - float(e.get("ts") or 0) >= VERFALL_S:
+            was = "verfallen"
+        elif (e.get("repo"), int(e.get("n") or 0)) not in status:
+            was = None
+        elif _angenommen(e, status, ist):
+            was = "angenommen"
+        else:
+            was = "faellig" if not e.get("gesperrt") and _faellig(e, ist, jetzt) else "bleibt"
+        out.append((key, e, was))
+    return out
+
+
+def vorschau(soll: list, ist: dict, jetzt: float,
+             limit: dict) -> "tuple[set | None, list]":
+    """#1062 Probelauf: lesend wie `pruefen`; (nach `pruefen` gesperrte Issues, faellige
+    Vermerke, deren Bereich der Dienst als Fehlstart schliessen wuerde). `limit`: Limit-
+    Eintraege des Laufs (statt des gesicherten Zustands). Fehler: (None, []). Wirft nie."""
+    try:
+        sperre, zu = set(), []
+        for _key, e, was in entscheiden(soll, ist, jetzt, _ablage()):
+            if was == "bleibt" and e.get("gesperrt"):
+                sperre.add(int(e["n"]))
+            elif (was == "faellig" and _am_limit(dict(e), jetzt, limit) is False
+                  and _registriert(e.get("repo"), e["n"]) is False):
+                zu.append(e)
+                if int(e.get("fehl") or 0) >= 1:
+                    sperre.add(int(e["n"]))
+        return sperre, zu
+    except Exception:
+        return None, []
+
+
+def _am_limit(e: dict, jetzt: float, limit: "dict | None" = None) -> "bool | None":
     """F009: ruht die Sitzung am Nutzungslimit (#1012)? Rechner gesperrt immer; Pause oder
     eine Limit-Meldung (auch eine alte) hoechstens `LIMIT_MAX_S` ab der ersten Beobachtung
     ohne Sperre (#1035 F012): waehrend der Sperre steht `limit_sperre`, die Zaehlung beginnt
-    erst danach, auch wenn der Dienst waehrend der Sperre nicht lief. None = unlesbar."""
+    erst danach, auch wenn der Dienst waehrend der Sperre nicht lief. None = unlesbar.
+    #1062: `limit` (Probelauf) ersetzt die Limit-Eintraege aus `zustand.json`."""
     import dirigent_limit
     import herdr_bridge
     rechner, pane = e.get("rechner"), e.get("pane")
-    if rechner in dirigent_limit.gesperrt_jetzt(jetzt):
+    gesperrt = (dirigent_limit.gesperrt_jetzt(jetzt) if limit is None
+                else dirigent_limit.gesperrt(limit, jetzt))
+    if rechner in gesperrt:
         e.update(limit_seit=jetzt, limit_sperre=True)
         return True
-    if f"{rechner}|{pane}" not in dirigent_limit.pausierte_panes():
+    pausiert = dirigent_limit.pausierte_panes() if limit is None else set(limit)
+    if f"{rechner}|{pane}" not in pausiert:
         machine = None if rechner == _dd().eigener_rechner() else rechner
         gelesen = herdr_bridge.pane_lesen(pane, machine, roh=True)
         if gelesen is None:
@@ -222,18 +265,14 @@ def pruefen(auftrag: dict, soll: list, ist: dict, jetzt: float) -> "tuple[dict, 
     (fuer jedes gesperrte Issue in jedem Lauf). Wirft nie."""
     try:
         ablage, meldungen, zu, geaendert = _ablage(), [], set(), False
-        status = {(s.get("repo"), int(s["n"])): s.get("status") for s in soll}
-        for key, e in list(ablage.items()):
+        for key, e, was in entscheiden(soll, ist, jetzt, ablage):
             sitz = (e.get("rechner"), e.get("pane"))
-            if not e.get("gesperrt") and jetzt - float(e.get("ts") or 0) >= VERFALL_S:
-                del ablage[key]  # F003: alter Vermerk ohne Sperre verfaellt
-                geaendert = True
-            elif (e.get("repo"), int(e.get("n") or 0)) not in status:
-                continue
-            elif _angenommen(e, status, ist):
+            if was in ("verfallen", "angenommen"):
                 del ablage[key]
                 geaendert = True
-            elif not e.get("gesperrt") and _faellig(e, ist, jetzt):
+            elif was is None:
+                continue
+            elif was == "faellig":
                 ergebnis = _faellig_pruefen(auftrag, e, jetzt)
                 if ergebnis == "zu":
                     zu.add(sitz)

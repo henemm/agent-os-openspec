@@ -95,9 +95,10 @@ def _nicht_geplant(s: dict) -> bool:
     return str(s.get("grund") or "").strip().lower().replace(" ", "_") == "not_planned"
 
 
-def markieren(soll: list, jetzt: float) -> list:
+def markieren(soll: list, jetzt: float, nur_lesen: bool = False) -> list:
     """Uebergaenge aus dem Soll fortschreiben; Soll-Kopie mit `abnahme` (Status) zurueck.
-    Mehrfach im selben Lauf (Issue in mehreren Auftraegen) ohne weitere Wirkung."""
+    Mehrfach im selben Lauf (Issue in mehreren Auftraegen) ohne weitere Wirkung.
+    #1062: `nur_lesen` (Probelauf) rechnet den Status, speichert und protokolliert nichts."""
     daten, neu, geaendert = ablage(), [], False
     for s in soll:
         if s.get("fremd"):  # #982: Teil aus fremdem Repo: keine Abnahme, unveraendert
@@ -122,7 +123,7 @@ def markieren(soll: list, jetzt: float) -> list:
         elif e is not None and vorher == "po":
             e.update(status="erreicht", seit=jetzt, befund="vom PO geschlossen")
         nachher = None if e is None else e.get("status")
-        if nachher != vorher:
+        if nachher != vorher and not nur_lesen:
             geaendert = True
             _log({"art": "abnahme_status", "issue": key, "status": nachher or "entfernt"},
                  "ok", jetzt)

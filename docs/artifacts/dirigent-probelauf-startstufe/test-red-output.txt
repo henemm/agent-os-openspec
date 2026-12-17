@@ -1,0 +1,559 @@
+FFFFFFFFFFFFFFFFFFFFFFFFF                                                [100%]
+=================================== FAILURES ===================================
+___________________________ test_ac1_kein_schreiben ____________________________
+tests/test_dirigent_probe_1062.py:275: in test_ac1_kein_schreiben
+    assert out.splitlines()[0] == f"Probelauf für {REPO} #{EPIC}"
+E   AssertionError: assert 'Dirigentenmo...) abgleichen.' == 'Probelauf für demo #85'
+E     
+E     - Probelauf für demo #85
+E     + Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+_____________________ test_ac2_ordner_wird_nicht_angelegt ______________________
+tests/test_dirigent_probe_1062.py:286: in test_ac2_ordner_wird_nicht_angelegt
+    assert out.splitlines()[0] == f"Probelauf für {REPO} #{EPIC}"
+E   AssertionError: assert 'Dirigentenmo...) abgleichen.' == 'Probelauf für demo #85'
+E     
+E     - Probelauf für demo #85
+E     + Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+_______________________ test_ac3_nichts_wird_ausgefuehrt _______________________
+tests/test_dirigent_probe_1062.py:300: in test_ac3_nichts_wird_ausgefuehrt
+    geplant = _abschnitt(out, "Geplant im nächsten Lauf")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:208: in _abschnitt
+    assert titel in zeilen, f"Abschnitt {titel!r} fehlt:\n{out}"
+E   AssertionError: Abschnitt 'Geplant im nächsten Lauf' fehlt:
+E     Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 'Geplant im nächsten Lauf' in ['Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.', '', '`plan()` ist rein (kein I/O) und...t` dienen der', 'Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).', '', ...]
+_________ test_ac4_gleiche_startentscheidung_wie_dienstlauf[fehlstart] _________
+tests/test_dirigent_probe_1062.py:343: in test_ac4_gleiche_startentscheidung_wie_dienstlauf
+    probe = _starts(out)
+            ^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:218: in _starts
+    for m in map(_START_RE.match, _abschnitt(out, "Geplant im nächsten Lauf")) if m)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:208: in _abschnitt
+    assert titel in zeilen, f"Abschnitt {titel!r} fehlt:\n{out}"
+E   AssertionError: Abschnitt 'Geplant im nächsten Lauf' fehlt:
+E     Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 'Geplant im nächsten Lauf' in ['Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.', '', '`plan()` ist rein (kein I/O) und...t` dienen der', 'Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).', '', ...]
+____________ test_ac4_gleiche_startentscheidung_wie_dienstlauf[ort] ____________
+tests/test_dirigent_probe_1062.py:343: in test_ac4_gleiche_startentscheidung_wie_dienstlauf
+    probe = _starts(out)
+            ^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:218: in _starts
+    for m in map(_START_RE.match, _abschnitt(out, "Geplant im nächsten Lauf")) if m)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:208: in _abschnitt
+    assert titel in zeilen, f"Abschnitt {titel!r} fehlt:\n{out}"
+E   AssertionError: Abschnitt 'Geplant im nächsten Lauf' fehlt:
+E     Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 'Geplant im nächsten Lauf' in ['Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.', '', '`plan()` ist rein (kein I/O) und...t` dienen der', 'Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).', '', ...]
+______ test_ac4_gleiche_startentscheidung_wie_dienstlauf[voller-rechner] _______
+tests/test_dirigent_probe_1062.py:343: in test_ac4_gleiche_startentscheidung_wie_dienstlauf
+    probe = _starts(out)
+            ^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:218: in _starts
+    for m in map(_START_RE.match, _abschnitt(out, "Geplant im nächsten Lauf")) if m)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:208: in _abschnitt
+    assert titel in zeilen, f"Abschnitt {titel!r} fehlt:\n{out}"
+E   AssertionError: Abschnitt 'Geplant im nächsten Lauf' fehlt:
+E     Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 'Geplant im nächsten Lauf' in ['Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.', '', '`plan()` ist rein (kein I/O) und...t` dienen der', 'Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).', '', ...]
+________ test_ac4_gleiche_startentscheidung_wie_dienstlauf[auslastung] _________
+tests/test_dirigent_probe_1062.py:343: in test_ac4_gleiche_startentscheidung_wie_dienstlauf
+    probe = _starts(out)
+            ^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:218: in _starts
+    for m in map(_START_RE.match, _abschnitt(out, "Geplant im nächsten Lauf")) if m)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:208: in _abschnitt
+    assert titel in zeilen, f"Abschnitt {titel!r} fehlt:\n{out}"
+E   AssertionError: Abschnitt 'Geplant im nächsten Lauf' fehlt:
+E     Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 'Geplant im nächsten Lauf' in ['Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.', '', '`plan()` ist rein (kein I/O) und...t` dienen der', 'Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).', '', ...]
+______________________ test_ac5_abschnitte_und_zustaende _______________________
+tests/test_dirigent_probe_1062.py:369: in test_ac5_abschnitte_und_zustaende
+    assert zeilen[0] == f"Probelauf für {REPO} #{EPIC}" and zeilen[1] == ""
+E   AssertionError: assert ('Dirigentenmo...) abgleichen.' == 'Probelauf für demo #85'
+E     
+E     - Probelauf für demo #85
+E     + Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.)
+_______________________ test_ac6_nachrueckende_aufgaben ________________________
+tests/test_dirigent_probe_1062.py:401: in test_ac6_nachrueckende_aufgaben
+    geplant = _abschnitt(out, "Geplant im nächsten Lauf")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:208: in _abschnitt
+    assert titel in zeilen, f"Abschnitt {titel!r} fehlt:\n{out}"
+E   AssertionError: Abschnitt 'Geplant im nächsten Lauf' fehlt:
+E     Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 'Geplant im nächsten Lauf' in ['Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.', '', '`plan()` ist rein (kein I/O) und...t` dienen der', 'Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).', '', ...]
+_____________________ test_ac7_gesperrte_starts_mit_grund ______________________
+tests/test_dirigent_probe_1062.py:435: in test_ac7_gesperrte_starts_mit_grund
+    geplant = _abschnitt(out, "Geplant im nächsten Lauf")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:208: in _abschnitt
+    assert titel in zeilen, f"Abschnitt {titel!r} fehlt:\n{out}"
+E   AssertionError: Abschnitt 'Geplant im nächsten Lauf' fehlt:
+E     Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 'Geplant im nächsten Lauf' in ['Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.', '', '`plan()` ist rein (kein I/O) und...t` dienen der', 'Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).', '', ...]
+________________ test_ac8_ohne_auftrag_und_bei_laufendem_dienst ________________
+tests/test_dirigent_probe_1062.py:449: in test_ac8_ohne_auftrag_und_bei_laufendem_dienst
+    assert out.splitlines()[0] == f"Probelauf für {REPO} #{EPIC}"
+E   AssertionError: assert 'Dirigentenmo...) abgleichen.' == 'Probelauf für demo #85'
+E     
+E     - Probelauf für demo #85
+E     + Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+_____________ test_ac9_fehlerfaelle_exit_1_ohne_schreiben[keines] ______________
+tests/test_dirigent_probe_1062.py:518: in test_ac9_fehlerfaelle_exit_1_ohne_schreiben
+    _cli_fehler(tmp_path, fall)
+tests/test_dirigent_probe_1062.py:477: in _cli_fehler
+    assert r.returncode == 1, r.stdout + r.stderr
+E   AssertionError: Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 0 == 1
+E    +  where 0 = CompletedProcess(args=['~/Developer/agent-os-openspec/.venv/bin/python', '~/Developer/agent-os-opens...s Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n', stderr='').returncode
+____________ test_ac9_fehlerfaelle_exit_1_ohne_schreiben[nur-repo] _____________
+tests/test_dirigent_probe_1062.py:518: in test_ac9_fehlerfaelle_exit_1_ohne_schreiben
+    _cli_fehler(tmp_path, fall)
+tests/test_dirigent_probe_1062.py:477: in _cli_fehler
+    assert r.returncode == 1, r.stdout + r.stderr
+E   AssertionError: Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 0 == 1
+E    +  where 0 = CompletedProcess(args=['~/Developer/agent-os-openspec/.venv/bin/python', '~/Developer/agent-os-opens...s Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n', stderr='').returncode
+___________ test_ac9_fehlerfaelle_exit_1_ohne_schreiben[zwei-epics] ____________
+tests/test_dirigent_probe_1062.py:518: in test_ac9_fehlerfaelle_exit_1_ohne_schreiben
+    _cli_fehler(tmp_path, fall)
+tests/test_dirigent_probe_1062.py:477: in _cli_fehler
+    assert r.returncode == 1, r.stdout + r.stderr
+E   AssertionError: Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 0 == 1
+E    +  where 0 = CompletedProcess(args=['~/Developer/agent-os-openspec/.venv/bin/python', '~/Developer/agent-os-opens...s Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n', stderr='').returncode
+______________ test_ac9_fehlerfaelle_exit_1_ohne_schreiben[kette] ______________
+tests/test_dirigent_probe_1062.py:518: in test_ac9_fehlerfaelle_exit_1_ohne_schreiben
+    _cli_fehler(tmp_path, fall)
+tests/test_dirigent_probe_1062.py:477: in _cli_fehler
+    assert r.returncode == 1, r.stdout + r.stderr
+E   AssertionError: Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 0 == 1
+E    +  where 0 = CompletedProcess(args=['~/Developer/agent-os-openspec/.venv/bin/python', '~/Developer/agent-os-opens...s Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n', stderr='').returncode
+___________ test_ac9_fehlerfaelle_exit_1_ohne_schreiben[kettenglied] ___________
+tests/test_dirigent_probe_1062.py:518: in test_ac9_fehlerfaelle_exit_1_ohne_schreiben
+    _cli_fehler(tmp_path, fall)
+tests/test_dirigent_probe_1062.py:477: in _cli_fehler
+    assert r.returncode == 1, r.stdout + r.stderr
+E   AssertionError: Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 0 == 1
+E    +  where 0 = CompletedProcess(args=['~/Developer/agent-os-openspec/.venv/bin/python', '~/Developer/agent-os-opens...s Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n', stderr='').returncode
+___________ test_ac9_fehlerfaelle_exit_1_ohne_schreiben[ohne-raute] ____________
+tests/test_dirigent_probe_1062.py:518: in test_ac9_fehlerfaelle_exit_1_ohne_schreiben
+    _cli_fehler(tmp_path, fall)
+tests/test_dirigent_probe_1062.py:477: in _cli_fehler
+    assert r.returncode == 1, r.stdout + r.stderr
+E   AssertionError: Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 0 == 1
+E    +  where 0 = CompletedProcess(args=['~/Developer/agent-os-openspec/.venv/bin/python', '~/Developer/agent-os-opens...s Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n', stderr='').returncode
+___________ test_ac9_fehlerfaelle_exit_1_ohne_schreiben[soll-fehler] ___________
+tests/test_dirigent_probe_1062.py:520: in test_ac9_fehlerfaelle_exit_1_ohne_schreiben
+    _lage_fehler(tmp_path, monkeypatch, capsys, fall)
+tests/test_dirigent_probe_1062.py:501: in _lage_fehler
+    assert code == 1, out
+E   AssertionError: Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 0 == 1
+___________ test_ac9_fehlerfaelle_exit_1_ohne_schreiben[ist-fehler] ____________
+tests/test_dirigent_probe_1062.py:520: in test_ac9_fehlerfaelle_exit_1_ohne_schreiben
+    _lage_fehler(tmp_path, monkeypatch, capsys, fall)
+tests/test_dirigent_probe_1062.py:501: in _lage_fehler
+    assert code == 1, out
+E   AssertionError: Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 0 == 1
+_______ test_ac9_fehlerfaelle_exit_1_ohne_schreiben[rechnerdatei-kaputt] _______
+tests/test_dirigent_probe_1062.py:520: in test_ac9_fehlerfaelle_exit_1_ohne_schreiben
+    _lage_fehler(tmp_path, monkeypatch, capsys, fall)
+tests/test_dirigent_probe_1062.py:501: in _lage_fehler
+    assert code == 1, out
+E   AssertionError: Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 0 == 1
+________________ test_ac10_alle_aktionsarten_und_unbekannte_art ________________
+tests/test_dirigent_probe_1062.py:559: in test_ac10_alle_aktionsarten_und_unbekannte_art
+    geplant = _abschnitt(out, "Geplant im nächsten Lauf")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:208: in _abschnitt
+    assert titel in zeilen, f"Abschnitt {titel!r} fehlt:\n{out}"
+E   AssertionError: Abschnitt 'Geplant im nächsten Lauf' fehlt:
+E     Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 'Geplant im nächsten Lauf' in ['Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.', '', '`plan()` ist rein (kein I/O) und...t` dienen der', 'Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).', '', ...]
+______________________ test_ac11_schlusshinweis_wortlaut _______________________
+tests/test_dirigent_probe_1062.py:574: in test_ac11_schlusshinweis_wortlaut
+    assert zeilen[-1] == HINWEIS, out
+E   AssertionError: Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert '    dirigent...arts aufheben' == 'Nichts wurde...rer Aufträge.'
+E     
+E     - Nichts wurde ausgeführt oder geändert. Nicht gezeigt werden: Abnahmen, die Epic-Abnahme, der Abschluss, Fragesitzungen bei Störungen, das Schließen von Fenstern ohne Kennung und die Wirkung anderer Aufträge.
+E     +     dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+________________ test_ac12_limit_und_auslastung_ohne_schreiben _________________
+tests/test_dirigent_probe_1062.py:596: in test_ac12_limit_und_auslastung_ohne_schreiben
+    plaetze = _abschnitt(out, "Plätze")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_probe_1062.py:208: in _abschnitt
+    assert titel in zeilen, f"Abschnitt {titel!r} fehlt:\n{out}"
+E   AssertionError: Abschnitt 'Plätze' fehlt:
+E     Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.
+E     
+E     `plan()` ist rein (kein I/O) und liefert Aktionen; die CLI sammelt Soll/Ist und gibt
+E     sie zeilenweise als JSON aus. `plan`/`warten`/`ausfall`/`gestartet` dienen der
+E     Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).
+E     
+E         dirigent.py plan                      # Aktionen der aktuellen Runde
+E         dirigent.py warten                    # blockiert bis sich der Plan aendert (max. 20 min)
+E         dirigent.py gestartet <N> <Rechner>   # Start vermerken (gilt 5 min als belegt)
+E         dirigent.py ausfall                   # Rechner-Ausfall (#882): `senden` nach 2 Runden, einmal
+E         dirigent.py run                       # Dienst (#895): je Auftrag eine Runde ausfuehren
+E         dirigent.py auftrag add <repo> #<Epic>          # Epic-Auftrag
+E         dirigent.py auftrag add <repo> #<N> [<repo>]#<M> ...  # geordnete Kette
+E         dirigent.py auftrag list | remove <Schluessel>
+E         dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
+E         dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
+E         dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+E     
+E   assert 'Plätze' in ['Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.', '', '`plan()` ist rein (kein I/O) und...t` dienen der', 'Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst aus (#895).', '', ...]
+________________ test_ac13_run_und_standardaufrufe_unveraendert ________________
+tests/test_dirigent_probe_1062.py:613: in test_ac13_run_und_standardaufrufe_unveraendert
+    assert param is not None and param.default is False, fn.__name__
+E   AssertionError: _seit
+E   assert (None is not None)
+__________________ test_ac14_anleitung_erklaert_den_probelauf __________________
+tests/test_dirigent_probe_1062.py:665: in test_ac14_anleitung_erklaert_den_probelauf
+    assert befehl in benutzen
+E   assert "dirigent.py probe <Repo> '#<Epic>'" in '## Benutzen\n\n| Du willst | Befehl |\n|---|---|\n| ein Epic abarbeiten lassen | `/dirigent <Repo> #<Epic>` |\n| Aufg...t nichts enthält. Fehlt sie, kommt `arbeitsordner` im Übergang (siehe oben) aus `henemm-infra/scripts/rechner.json`.\n'
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_probe_1062.py::test_ac1_kein_schreiben - Assertion...
+FAILED tests/test_dirigent_probe_1062.py::test_ac2_ordner_wird_nicht_angelegt
+FAILED tests/test_dirigent_probe_1062.py::test_ac3_nichts_wird_ausgefuehrt - ...
+FAILED tests/test_dirigent_probe_1062.py::test_ac4_gleiche_startentscheidung_wie_dienstlauf[fehlstart]
+FAILED tests/test_dirigent_probe_1062.py::test_ac4_gleiche_startentscheidung_wie_dienstlauf[ort]
+FAILED tests/test_dirigent_probe_1062.py::test_ac4_gleiche_startentscheidung_wie_dienstlauf[voller-rechner]
+FAILED tests/test_dirigent_probe_1062.py::test_ac4_gleiche_startentscheidung_wie_dienstlauf[auslastung]
+FAILED tests/test_dirigent_probe_1062.py::test_ac5_abschnitte_und_zustaende
+FAILED tests/test_dirigent_probe_1062.py::test_ac6_nachrueckende_aufgaben - A...
+FAILED tests/test_dirigent_probe_1062.py::test_ac7_gesperrte_starts_mit_grund
+FAILED tests/test_dirigent_probe_1062.py::test_ac8_ohne_auftrag_und_bei_laufendem_dienst
+FAILED tests/test_dirigent_probe_1062.py::test_ac9_fehlerfaelle_exit_1_ohne_schreiben[keines]
+FAILED tests/test_dirigent_probe_1062.py::test_ac9_fehlerfaelle_exit_1_ohne_schreiben[nur-repo]
+FAILED tests/test_dirigent_probe_1062.py::test_ac9_fehlerfaelle_exit_1_ohne_schreiben[zwei-epics]
+FAILED tests/test_dirigent_probe_1062.py::test_ac9_fehlerfaelle_exit_1_ohne_schreiben[kette]
+FAILED tests/test_dirigent_probe_1062.py::test_ac9_fehlerfaelle_exit_1_ohne_schreiben[kettenglied]
+FAILED tests/test_dirigent_probe_1062.py::test_ac9_fehlerfaelle_exit_1_ohne_schreiben[ohne-raute]
+FAILED tests/test_dirigent_probe_1062.py::test_ac9_fehlerfaelle_exit_1_ohne_schreiben[soll-fehler]
+FAILED tests/test_dirigent_probe_1062.py::test_ac9_fehlerfaelle_exit_1_ohne_schreiben[ist-fehler]
+FAILED tests/test_dirigent_probe_1062.py::test_ac9_fehlerfaelle_exit_1_ohne_schreiben[rechnerdatei-kaputt]
+FAILED tests/test_dirigent_probe_1062.py::test_ac10_alle_aktionsarten_und_unbekannte_art
+FAILED tests/test_dirigent_probe_1062.py::test_ac11_schlusshinweis_wortlaut
+FAILED tests/test_dirigent_probe_1062.py::test_ac12_limit_und_auslastung_ohne_schreiben
+FAILED tests/test_dirigent_probe_1062.py::test_ac13_run_und_standardaufrufe_unveraendert
+FAILED tests/test_dirigent_probe_1062.py::test_ac14_anleitung_erklaert_den_probelauf
+25 failed in 0.43s
