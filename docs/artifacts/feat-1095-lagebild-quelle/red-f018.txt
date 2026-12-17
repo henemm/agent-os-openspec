@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church
+plugins: xdist-3.8.0
+collected 9 items
+
+tests/test_dirigent_lagebild_verteilen_1095.py .......FF                 [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: assert ['imac', 'mbp', 'mba'] == ['imac']
+      
+      Left contains 2 more items, first extra item: 'mbp'
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_verteilen_1095.py:114: AssertionError: assert ['imac', 'mbp', 'mba'] == ['imac']
+E   AssertionError: assert [{'art': 'wie...hl': 12, ...}] == []
+      
+      Left contains one more item: {'art': 'wiederholung', 'text': 'verteilen|fehler|None|None|None', 'aktion': {'art': 'verteilen'}, 'anzahl': 12, ...}
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_verteilen_1095.py:126: AssertionError: assert [{'art': 'wie...hl': 12, ...}] == []
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_lagebild_verteilen_1095.py::test_f018_ausgeschalteter_mobiler_rechner_bekommt_keinen_versuch
+FAILED tests/test_dirigent_lagebild_verteilen_1095.py::test_f018_zwoelf_laeufe_mit_fehlschlag_ohne_stoerung
+========================= 2 failed, 7 passed in 2.29s ==========================

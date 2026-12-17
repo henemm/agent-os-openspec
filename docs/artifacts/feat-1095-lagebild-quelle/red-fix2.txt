@@ -1,0 +1,26 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [37 items]
+
+.................................F.FF                                    [100%]
+=================================== FAILURES ===================================
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert 'arbeitet' == 'fertig'
+      
+      - fertig
+      + arbeitet
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:655: AssertionError: assert 'arbeitet' == 'fertig'
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   KeyError: 'pane'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent_dienst.py:529: KeyError: 'pane'
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   KeyError: 'pane'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent_dienst.py:529: KeyError: 'pane'
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_lagebild_1095.py::test_f012_gehaltene_aufgabe_wird_geschlossen
+FAILED tests/test_dirigent_lagebild_1095.py::test_f015_alte_zeile_ohne_felder_bricht_den_lauf_nicht_ab[weg0]
+FAILED tests/test_dirigent_lagebild_1095.py::test_f015_alte_zeile_ohne_felder_bricht_den_lauf_nicht_ab[weg1]
+======================== 3 failed, 34 passed in 14.25s =========================

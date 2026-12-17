@@ -35,7 +35,7 @@ SCHWELLE_STARTEN = 3
 STOERUNG = "wiederholung"
 GEZAEHLT = ("starten", "schliessen", "anstossen", "wecken")  # #902
 NIE = ("melden_wartet", "melden_steht", "melden_haenger", "fehler", "melden_geplant",
-       "melden_rechner")  # #983
+       "melden_rechner", "verteilen")  # #983; #1095 F018: Lagebild-Kopie
 
 
 def _dd():

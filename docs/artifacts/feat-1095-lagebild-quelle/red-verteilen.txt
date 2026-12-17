@@ -1,0 +1,35 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church
+plugins: xdist-3.8.0
+collected 7 items
+
+tests/test_dirigent_lagebild_verteilen_1095.py FFFFFFF                   [100%]
+
+=================================== FAILURES ===================================
+E   AttributeError: module 'dirigent_lagebild' has no attribute 'verteilen'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_verteilen_1095.py:48: AttributeError: module 'dirigent_lagebild' has no attribute 'verteilen'
+E   AttributeError: module 'dirigent_lagebild' has no attribute 'verteilen'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_verteilen_1095.py:54: AttributeError: module 'dirigent_lagebild' has no attribute 'verteilen'
+E   AttributeError: module 'dirigent_lagebild' has no attribute 'verteilen'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_verteilen_1095.py:65: AttributeError: module 'dirigent_lagebild' has no attribute 'verteilen'
+E   AttributeError: module 'dirigent_lagebild' has no attribute 'verteilen'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_verteilen_1095.py:75: AttributeError: module 'dirigent_lagebild' has no attribute 'verteilen'
+E   AttributeError: module 'dirigent_lagebild' has no attribute 'verteilen'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_verteilen_1095.py:83: AttributeError: module 'dirigent_lagebild' has no attribute 'verteilen'
+E   AssertionError: assert None == '0'
+     +  where None = get('OPENSPEC_LAGEBILD_VERTEILEN')
+     +    where get = environ({'COLORTERM': 'truecolor', 'HERDR_TAB_ID': 'wSD:t1', 'HERDR_WORKSPACE_ID': 'wSD', 'HOME': '/Users/hem', 'LANG'...', 'OPENSPEC_KAPAZITAET': '0', 'OPENSPEC_MODELL_LESEN': '0', 'OPENSPEC_SIM_CLEANUP': '0', 'OPENSPEC_ISSUE_CLAIM': '0'}).get
+     +      where environ({'COLORTERM': 'truecolor', 'HERDR_TAB_ID': 'wSD:t1', 'HERDR_WORKSPACE_ID': 'wSD', 'HOME': '/Users/hem', 'LANG'...', 'OPENSPEC_KAPAZITAET': '0', 'OPENSPEC_MODELL_LESEN': '0', 'OPENSPEC_SIM_CLEANUP': '0', 'OPENSPEC_ISSUE_CLAIM': '0'}) = os.environ
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_verteilen_1095.py:89: AssertionError: assert None == '0'
+E   AttributeError: <module 'dirigent_lagebild' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent_lagebild.py'> has no attribute 'verteilen'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_verteilen_1095.py:98: AttributeError: <module 'dirigent_lagebild' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent_lagebild.py'> has no attribute 'verteilen'
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_lagebild_verteilen_1095.py::test_jeder_rechner_mit_ssh_bekommt_kopie
+FAILED tests/test_dirigent_lagebild_verteilen_1095.py::test_aufruf_ssh_optionen_und_atomar
+FAILED tests/test_dirigent_lagebild_verteilen_1095.py::test_kopie_ohne_bereich_original_unveraendert
+FAILED tests/test_dirigent_lagebild_verteilen_1095.py::test_unerreichbar_und_eigener_rechner_ausgelassen
+FAILED tests/test_dirigent_lagebild_verteilen_1095.py::test_fehlschlag_bricht_nicht_ab_und_protokolliert
+FAILED tests/test_dirigent_lagebild_verteilen_1095.py::test_ohne_attrappe_in_tests_kein_ssh
+FAILED tests/test_dirigent_lagebild_verteilen_1095.py::test_schreiben_verteilt_geschriebene_datei
+============================== 7 failed in 0.07s ===============================

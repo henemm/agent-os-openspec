@@ -79,12 +79,20 @@ def _neuer_auftrag(repo: str, glieder: list) -> dict:
 
 
 def auftrag_add(repo: str, glieder: list) -> dict:
-    """Auftrag anlegen (gleicher Auftrag zweimal = ein Eintrag); ValueError bei Unsinn."""
-    neu = _neuer_auftrag(repo, glieder)
+    """Auftrag anlegen (gleicher Auftrag zweimal = ein Eintrag); ValueError bei Unsinn.
+    #1095: `bereich` = herdr-Bereich der aufrufenden (fuehrenden) Sitzung, auch nachgetragen;
+    Rueckgabe: der gespeicherte Eintrag."""
+    neu, bereich = _neuer_auftrag(repo, glieder), os.environ.get("HERDR_WORKSPACE_ID")
     liste = auftrag_list()
-    if all(a.get("schluessel") != neu["schluessel"] for a in liste):
+    alt = next((a for a in liste if a.get("schluessel") == neu["schluessel"]), None)
+    if alt is None:
+        neu.update({"bereich": bereich} if bereich else {})
         _schreiben("auftraege.json", liste + [neu])
-    return neu
+        return neu
+    if bereich and alt.get("bereich") != bereich:
+        alt["bereich"] = bereich
+        _schreiben("auftraege.json", liste)
+    return alt
 
 
 def auftrag_list() -> list:
@@ -131,6 +139,7 @@ def issue_status(repo: str, n: int) -> dict:
     return {"status": "closed" if issue.get("state") == "closed" else "open",
             "pr_offen": int(n) in prs, "labels": sorted(ns._labels(issue)),
             "grund": issue.get("state_reason"),  # #915: Schliessgrund
+            "titel": str(issue.get("title") or ""),  # #1095
             "text": str(issue.get("body") or "")}  # #938: Vorgaenger-Vermerk
 
 
@@ -284,25 +293,28 @@ def _soll_von(auftrag: dict) -> list:
         soll.append({"n": int(g["n"]), "repo": g["repo"],
                      "status": "closed" if st.get("status") == "closed" else "open",
                      "pr_offen": bool(st.get("pr_offen")), "labels": list(st.get("labels") or []),
-                     "grund": st.get("grund"),
+                     "grund": st.get("grund"), "titel": st.get("titel") or "",
                      "vorgaenger": [] if vorher is None else [vorher]})
-        if soll[-1]["status"] == "open" and _vorgaenger_offen(g["repo"], st.get("text")):
-            soll[-1]["vorgaenger_extern_offen"] = True
+        offen = _vorgaenger_offen(g["repo"], st.get("text")) \
+            if soll[-1]["status"] == "open" else []
+        if offen:
+            soll[-1]["vorgaenger_extern_offen"], soll[-1]["vorgaenger_extern"] = True, offen
         vorher = int(g["n"])
     return soll
 
 
-def _vorgaenger_offen(repo: str, text) -> bool:
-    """#938: `wartet auf <Ref>` / `blocked by <Ref>` im Issue-Text zeigt auf ein offenes
-    Issue? gh-Fehler blockieren nicht (wie beim Epic)."""
+def _vorgaenger_offen(repo: str, text) -> list:
+    """#938: offene Issues (`repo#n`, #1095), auf die `wartet auf <Ref>` / `blocked by <Ref>`
+    im Issue-Text zeigt. gh-Fehler blockieren nicht (wie beim Epic)."""
     import shutil
     import dirigent
     refs = dirigent._VORGAENGER_RE.findall(str(text or ""))
     if not refs:
-        return False
+        return []
     gh = shutil.which("gh") or "gh"  # fehlt gh: _extern_offen faengt den Fehler ab
     root, deadline = repo_ordner(repo), time.monotonic() + 30
-    return any(dirigent._extern_offen(gh, root, r, int(v), deadline) for r, v in refs)
+    return [f"{r.split('/')[-1] or repo}#{int(v)}" for r, v in refs
+            if dirigent._extern_offen(gh, root, r, int(v), deadline)]
 
 
 def _eigen_paare(soll: list) -> set:
@@ -315,12 +327,7 @@ def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict) -> tuple:
     anderer Auftraege (`gestartet_fremd`) belegen nur Plaetze, keine Issue-Nummern."""
     import dirigent
     import dirigent_rechner
-    eigen = _eigen_paare(soll)
-    alle = list(zustand["gestartet"].values())
-    gestartet = {int(g["n"]): {"rechner": g.get("rechner"), "ts": g.get("ts"),
-                               "repo": g.get("repo")}
-                 for g in alle if (g.get("repo"), int(g.get("n") or 0)) in eigen}
-    fremd = [dict(g) for g in alle if (g.get("repo"), int(g.get("n") or 0)) not in eigen]
+    gestartet, fremd = _starts(soll, zustand)
     ist = dict(ist, gestartet=gestartet, gestartet_fremd=fremd,
                angestossen=dict(zustand.get("angestossen") or {}),
                geweckt=dict(zustand.get("geweckt") or {}),
@@ -332,6 +339,16 @@ def _vorbereiten(auftrag: dict, soll: list, ist: dict, zustand: dict) -> tuple:
     basis = dirigent_rechner.ordnerplaetze(ort_repo, basis, cfg)
     begrenzt = dirigent.ortsregel(ort_repo, basis, cfg)  # #1049
     return ist, begrenzt, basis
+
+
+def _starts(soll: list, zustand: dict) -> "tuple[dict, list]":
+    """Frische Starts: eigene ({Issue: {rechner, ts, repo}}) und die anderer Auftraege."""
+    eigen = _eigen_paare(soll)
+    alle = list(zustand["gestartet"].values())
+    gestartet = {int(g["n"]): {"rechner": g.get("rechner"), "ts": g.get("ts"),
+                               "repo": g.get("repo")}
+                 for g in alle if (g.get("repo"), int(g.get("n") or 0)) in eigen}
+    return gestartet, [dict(g) for g in alle if (g.get("repo"), int(g.get("n") or 0)) not in eigen]
 
 
 def _starten(aktion: dict, repos: dict, zustand: dict, jetzt: float) -> "tuple[bool, str]":
@@ -513,21 +530,16 @@ def _nr_repos(soll: list) -> dict:
     return {int(s["n"]): s.get("repo") for s in soll if not s.get("fremd")}
 
 
-def _stand_eintrag(auftrag: dict, soll: list, ist: dict, jetzt: float) -> dict:
-    """#936: Stand eines Auftrags: erledigte/alle Teile, laufende (offene oder frisch
-    gestartete Sitzung), naechste (bereit ohne Sitzung, Plan-Reihenfolge); die wartenden
-    traegt `_stand_wartet` am Laufende nach (#958); #988: ohne gesperrte Issues."""
+def _stand_eintrag(auftrag: dict, soll: list, zeilen: list, jetzt: float) -> dict:
+    """#936: Stand eines Auftrags: erledigte/alle Teile, laufende (Sitzung, auch ohne Token,
+    oder frischer Start), naechste; #1095: beides aus der Zuordnung `zeilen` des Lagebilds
+    (#988: gesperrte Issues dort schon `wartet`). Wartende traegt `_stand_wartet` nach."""
     import dirigent
-    import dirigent_fehlstart
-    repos = _nr_repos(soll)
-    belegt = [s.get("issue") for s in ist.get("sitzungen") or []] + \
-        [int(n) for n in ist.get("gestartet") or {}]
-    laeuft = [n for n in dict.fromkeys(belegt) if n in repos]
-    naechste = [n for n in dirigent._bereit(soll, set(belegt))
-                if not dirigent_fehlstart.gesperrt(repos.get(n), n)]
+    laeuft = [f"{z['repo']}#{z['n']}" for z in zeilen if z["pane"] or z["rechner"]]
+    naechste = [f"{z['repo']}#{z['n']}" for z in zeilen if z["zustand"] == "als_naechstes"]
     return {"vorhaben": _vorhaben(auftrag), "fertig": sum(1 for s in soll if dirigent._erledigt(s)),
-            "von": len(soll), "laeuft": _issues(laeuft, repos),
-            "als_naechstes": _issues(naechste, repos),
+            "von": len(soll), "laeuft": laeuft,
+            "als_naechstes": naechste,
             "wartet_auf_po": [],
             "abschluss": bool(auftrag.get("abschluss")), "zeitpunkt": jetzt}
 
@@ -592,13 +604,27 @@ def _abmelden(auftrag: dict, stand: dict, jetzt: float) -> None:
     _log(auftrag, {"art": "abmelden"}, ergebnis, jetzt)
 
 
-def _auftrag_ende(auftrag: dict, soll: list, ist: dict, stand: dict, jetzt: float) -> None:
-    """#936: Stand eintragen oder, wenn erledigt, Auftrag abmelden."""
+def _auftrag_ende(auftrag: dict, soll: list, ist: dict, stand: dict, jetzt: float,
+                  zustand: dict, lage: dict) -> None:
+    """#936: Stand eintragen oder, wenn erledigt, Auftrag abmelden. #1095: Zuordnung mit den
+    Starts dieses Laufs; dieselbe Zeilen gehen in `stand.json` und ins Lagebild (`lage`)."""
+    import dirigent_fehlstart
+    import dirigent_lagebild
     auftrag = _mit_abschluss(auftrag)  # #919: offene Abschluss-Sitzung haelt den Auftrag
+    ist = dict(ist, gestartet=_starts(soll, zustand)[0])
+    zeilen = dirigent_lagebild.zeilen(soll, ist, ist["gestartet"])
     if _auftrag_erledigt(auftrag, soll):
-        _abmelden(auftrag, stand, jetzt)
-    else:
-        stand[auftrag["schluessel"]] = _stand_eintrag(auftrag, soll, ist, jetzt)
+        _abmelden(auftrag, stand, jetzt)  # Schlusszeilen nur fuer die Ereignisse (F007)
+        lage.setdefault("abgemeldet", {})[auftrag["schluessel"]] = {
+            "schluessel": auftrag["schluessel"], "zeilen": zeilen}
+        return
+    for z in zeilen:  # #988: gesperrte Issues starten nicht
+        if z["zustand"] == "als_naechstes" and dirigent_fehlstart.gesperrt(z["repo"], z["n"]):
+            z["zustand"], z["grund"] = "wartet", "Startsperre nach Fehlstarts"
+    stand[auftrag["schluessel"]] = _stand_eintrag(auftrag, soll, zeilen, jetzt)
+    lage.setdefault("vorhaben", {})[auftrag["schluessel"]] = dirigent_lagebild.vorhaben(
+        auftrag, zeilen, jetzt, lage, ist)
+    lage["ist"] = ist
 
 
 def _ohne_fragesitzungen(ist: dict) -> dict:
@@ -697,7 +723,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
         fehler = {"art": "fehler", "text": "Soll/Ist nicht ermittelt"}
         _log(auftrag, fehler, f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
         dirigent_stoerung.behandeln(auftrag, [fehler], jetzt, bereinigen=False)
-        wartend["ausfall"] = True
+        wartend["ausfall"] = True  # #1095: Lagebild behaelt die letzten Zeilen (`ausfall`)
         return False
     import dirigent_ausfall  # #983: Erreichbarkeit fuer die Ausfall-Meldung am Laufende
     dirigent_ausfall.sammeln(wartend, ist.get("erreichbar"))
@@ -709,6 +735,8 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
     ist = _ohne_fragesitzungen(ist)
     import dirigent_fehlstart  # #981: nicht angenommene Starts vor der Planung
     ist, fehlstarts = dirigent_fehlstart.pruefen(auftrag, soll, ist, jetzt)
+    import dirigent_lagebild  # #1095 F002: Aufgaben auf nicht erreichbaren Rechnern halten
+    ist = dirigent_lagebild.halten(auftrag, ist, wartend.setdefault("lagebild", {}))
     _anstoss_verfall(ist, zustand)
     ist, begrenzt, frei = _vorbereiten(auftrag, soll, ist, zustand)
     eigene = _eigene(auftrag, soll, wartend.setdefault("zustaendig", {}))  # #968
@@ -730,7 +758,8 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
     alles_ok = (dirigent_stoerung.behandeln(auftrag, unklar, jetzt, repos, roh=roh)
                 and alles_ok and still_ok)
     wartend["liste"] += dirigent_stoerung.wartend(aktionen, repos, auftrag)
-    _auftrag_ende(auftrag, soll, ist, {} if stand is None else stand, jetzt)
+    _auftrag_ende(auftrag, soll, ist, {} if stand is None else stand, jetzt, zustand,
+                  wartend.setdefault("lagebild", {}))
     return alles_ok
 
 
@@ -838,6 +867,7 @@ def run(jetzt: "float | None" = None) -> int:
         if not auftraege:
             frei_ok = _limit_lauf(zustand, jetzt, wartend, [], ende=True) and frei_ok
             _stand_schreiben(stand, jetzt)
+            _lagebild_schreiben(wartend, zustand, jetzt)
             print("kein Auftrag")
             return 0 if frei_ok else 1
         import dirigent_stoerung
@@ -860,6 +890,7 @@ def run(jetzt: "float | None" = None) -> int:
                                         wartend.get("teile") or {})
             _stand_wartet(stand, wartend)
             _stand_schreiben(stand, jetzt)
+            _lagebild_schreiben(wartend, zustand, jetzt)
         alles_ok = po_ok and alles_ok
         import dirigent_ausfall  # #983: Rechner-Ausfall an den PO
         alles_ok = dirigent_ausfall.lauf(wartend.get("rechner"), jetzt) and alles_ok
@@ -868,6 +899,13 @@ def run(jetzt: "float | None" = None) -> int:
             dirigent_stoerung.wartet_schreiben(wartend["liste"])
         alles_ok = _wiederholung_lauf(jetzt, auftraege) and alles_ok
         return 0 if alles_ok else 1
+
+
+def _lagebild_schreiben(wartend: dict, zustand: dict, jetzt: float) -> None:
+    """#1095: `lagebild.json` aus den Zuordnungen dieses Laufs; wirft nie."""
+    import dirigent_lagebild
+    dirigent_lagebild.schreiben(wartend.get("lagebild") or {}, wartend,
+                                list(zustand.get("gestartet", {}).values()), jetzt)
 
 
 def _rechner_pruefen(jetzt: float) -> bool:

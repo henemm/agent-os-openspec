@@ -16,6 +16,7 @@ Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst 
     dirigent.py abnahme neu <repo>#<N>    # #915/#916: neuer Anlauf nach PO-Entscheidung (Issue oder Epic)
     dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
     dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
+    dirigent.py lage [--json]             # #1095: Lagebild des Dienstes zeigen (nur die Datei)
 """
 
 import json
@@ -418,12 +419,11 @@ def _kandidaten(soll: list, ist: dict, plaetze: dict, jetzt: float, frei) -> tup
               if str(n).isdigit()}
     fremd = [g for _n, g in _frisch([(0, g) for g in ist.get("gestartet_fremd") or []], jetzt)]
     ist = dict(ist, gestartet_fremd=fremd)
-    belegt = ({s.get("issue") for s in ist.get("sitzungen") or []}
-              | set(ist.get("claims") or []) | set(frisch)
-              | {b.get("issue") for b in ist.get("besetzt") or []})  # #938: ohne Token
+    import dirigent_lagebild  # #1095: Starts nur aus `als_naechstes` der einen Zuordnung
+    bereit = [z["n"] for z in dirigent_lagebild.zeilen(soll, ist, frisch)
+              if z["zustand"] == "als_naechstes"]
     labels = {s["n"]: s.get("labels") or [] for s in soll if not s.get("fremd")}
-    return ist, frisch, [(n, _ortsquelle(labels.get(n, []), frei, plaetze))
-                         for n in _bereit(soll, belegt)]
+    return ist, frisch, [(n, _ortsquelle(labels.get(n, []), frei, plaetze)) for n in bereit]
 
 
 def _ortsquelle(labels: list, frei: dict, plaetze: dict) -> dict:
@@ -490,7 +490,7 @@ def _soll(root, epic: int) -> list:
                            "fremd": True, "labels": sorted(ns._labels(i)), "vorgaenger": []})
             continue
         refs[n] = [(r, int(v)) for r, v in _VORGAENGER_RE.findall(i.get("body") or "")]
-        out.append({"n": n, "status": status,
+        out.append({"n": n, "status": status, "titel": str(i.get("title") or ""),  # #1095
                     "labels": sorted(ns._labels(i)), "pr_offen": n in prs,
                     "grund": i.get("state_reason"), "vorgaenger": []})
     nummern = {s["n"] for s in out}
@@ -499,9 +499,10 @@ def _soll(root, epic: int) -> list:
         im_epic = [(r in eigen and v in nummern) for r, v in refs[s["n"]]]
         s["vorgaenger"] = [v for (r, v), ja in zip(refs[s["n"]], im_epic) if ja]
         extern = [rv for rv, ja in zip(refs[s["n"]], im_epic) if not ja]
-        if s["status"] == "open" and any(_extern_offen(gh, root, r, v, deadline)
-                                         for r, v in extern):
-            s["vorgaenger_extern_offen"] = True
+        offen = [f"{r.split('/')[-1] or eigen[1]}#{v}" for r, v in extern  # #1095: welche
+                 if s["status"] == "open" and _extern_offen(gh, root, r, v, deadline)]
+        if offen:
+            s["vorgaenger_extern_offen"], s["vorgaenger_extern"] = True, offen
     return out + fremde
 
 
@@ -833,6 +834,9 @@ def main(argv: list) -> int:
     if befehl == "run":
         import dirigent_dienst
         return dirigent_dienst.run()
+    if befehl == "lage":  # #1095: ohne Abfrage bei GitHub oder herdr
+        import dirigent_lagebild
+        return dirigent_lagebild.lage_cli(argv[2:])
     if befehl == "auftrag":
         return _auftrag_cli(argv[2:])
     if befehl == "abnahme":
