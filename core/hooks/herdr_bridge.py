@@ -59,7 +59,11 @@ Arbeitsbereich (sonst Tab, sonst eigene Panes einzeln), nie fremde Panes.
 
 #1114: In der neuen Herdr-App (`herdr_env.umgebung() == "hc"`) melden `report_workflow`,
 `report_active` und `clear` denselben Stand als Labels `openspec.*` am eigenen Terminal
-(`hc label`, `_app_*`). Alles andere hier (Panes, Uebergabe) gilt nur fuer das alte herdr.
+(`hc label`, `_app_*`). Plan-Panes und Fernstart gibt es nur im alten herdr.
+
+#1116: Dort laufen auch Start und Uebergabe (`start_session`, `handoff-cleanup`,
+`close_predecessor`): Kennung ist die Terminal-ID (`eigene_sitzung`), gesteuert wird ueber
+`herdr_app.py`. Bedingungen, Sperre und Belege sind dieselben wie im alten herdr.
 """
 
 import argparse
@@ -361,6 +365,32 @@ def _app_target() -> "tuple[str, str] | None":
     if binary is None or not herdr_env.hc_socket_da() or not _enabled():
         return None
     return binary, herdr_env.hc_terminal()
+
+
+def eigene_sitzung() -> "str | None":
+    """Kennung der eigenen Sitzung (#1116): Pane im alten herdr, Terminal-ID in der neuen
+    App, sonst None. Wirft nie."""
+    try:
+        pane = _pane()
+        return pane if pane is not None else (_app_target() or (None, None))[1]
+    except Exception:
+        return None
+
+
+def _steuerung() -> "str | None":
+    """Binary, das die eigene Umgebung steuert (#1116): `hc` in der neuen App, sonst herdr."""
+    app = _app_target()
+    return app[0] if app is not None else _binary()
+
+
+def _app_modul(binary: str):
+    """`herdr_app`, wenn `binary` das `hc` der neuen App ist, sonst None. Haengt nicht an
+    der Umgebung: so wechselt ein laufender Beobachter nie mitten im Lauf den Weg."""
+    if os.path.basename(str(binary)) != "hc":
+        return None
+    _hooks_on_path()
+    import herdr_app
+    return herdr_app
 
 
 def _app_turn(tokens: dict) -> str:
@@ -1012,6 +1042,25 @@ def start_session(prompt: str, cwd, label=None, workspace=False,
     return result
 
 
+def _start_app(app: "tuple[str, str]", prompt: str, cwd, label, info, model,
+               handoff: bool) -> "tuple[bool, str]":
+    """Start in der neuen Herdr-App (#1116): eigener Bereich, Auftrag im Startbefehl."""
+    import shlex
+    hc, me = app
+    try:
+        ensure_plugin_enabled(cwd)
+    except Exception as exc:
+        _pp_log(f"handoff: Plugin nicht geprueft (Fehler {type(exc).__name__})")
+    new, reason = _app_modul(hc).starten(
+        hc, me, prompt, cwd, _clean(label) or Path(cwd).name, shlex.split(_model_arg(model)),
+        f"{HANDOFF_ENV}={me}" if handoff else "")
+    if new is None:
+        return _ss_done(False, reason)
+    if isinstance(info, dict):
+        info["pane"] = new
+    return _ss_done(True, f"Sitzung in {new} gestartet (Herdr-App)")
+
+
 def _start_session(prompt: str, cwd, label=None, workspace=False,
                    info: "dict | None" = None, model=None,
                    handoff=True) -> "tuple[bool, str]":
@@ -1030,9 +1079,13 @@ def _start_session(prompt: str, cwd, label=None, workspace=False,
     Rueckgabe (ok, Grund); Log-Zeile.
     #759: `model` (gueltiger Name) -> `exec claude --model <name> <prompt>`; ungueltig
     oder None -> bisheriger Befehl.
+    #1116: in der neuen Herdr-App stattdessen `_start_app`.
     """
     try:
         import shlex
+        app = _app_target()
+        if app is not None:
+            return _start_app(app, prompt, cwd, label, info, model, handoff)
         pane, binary = _pane(), _binary()
         if pane is None or binary is None:
             return _ss_done(False, "kein Herdr-Pane")
@@ -1682,7 +1735,7 @@ def start_predecessor_cleanup() -> bool:
     """
     try:
         prev = os.environ.get(HANDOFF_ENV, "").strip()
-        pane = _pane()
+        pane = eigene_sitzung()
         if not prev or pane is None or prev == pane:
             return False
         base = str(_base_dir())
@@ -1763,6 +1816,9 @@ def _hc_take_lock(path: Path) -> bool:
 def _hc_state(binary: str, pane: str) -> str:
     """Zustand per `pane get` (#706), wirft nie: "gone", "unreadable", "ended" (Pane ohne
     Claude), sonst der `agent_status` von herdr (idle, done, working, blocked, unknown)."""
+    app = _app_modul(binary)
+    if app is not None:
+        return app.zustand(binary, pane)
     res = _pp_quick(binary, ["pane", "get", pane], 5, with_err=True)
     try:
         if res[0] != 0:
@@ -1778,6 +1834,9 @@ def _hc_wait(binary: str, prev: str, left_ms: int, grace: float) -> bool:
     """Ein `agent wait` auf idle/done (hoechstens HC_WAIT_MS); bei Erfolg `grace` Sekunden
     Abstand zur Nachpruefung. False = Frist, blocked, kein Claude oder Fehler (#706)."""
     wait_ms = min(left_ms, HC_WAIT_MS)
+    app = _app_modul(binary)
+    if app is not None:
+        return app.ruht_abwarten(binary, prev, wait_ms, grace)
     res = _pp_quick(binary, ["agent", "wait", prev, "--until", "idle", "--until", "done",
                              "--timeout", str(wait_ms)], wait_ms / 1000.0 + 5)
     ok = res is not None and res[0] == 0
@@ -1848,10 +1907,15 @@ def _hc_open_reason(binary: str, prev: str) -> str:
     (`_hc_marker_for`) bei jeder letzten Marke, ohne Beleg nur bei ⏳."""
     if _hc_marker_for(prev):
         return ""
-    res = _pp_quick(binary, ["pane", "read", prev, "--source", "recent-unwrapped"], 5)
-    if res is None or res[0] != 0:
+    app = _app_modul(binary)
+    if app is not None:
+        text = app.bildschirm(binary, prev)
+    else:
+        res = _pp_quick(binary, ["pane", "read", prev, "--source", "recent-unwrapped"], 5)
+        text = res[1] if res is not None and res[0] == 0 else None
+    if text is None:
         return "Bildschirm nicht lesbar"
-    mark = last_end_mark(res[1])
+    mark = last_end_mark(text)
     return "" if mark == "⏳" else f"letzte Marke {mark!r} ohne Beleg"
 
 
@@ -1887,7 +1951,15 @@ def _hc_close(binary: str, prev: str, me: "str | None") -> None:
     """Arbeitsbereich der Vorgaengerin per `pane get` (#743). Fremder Arbeitsbereich nur mit
     Vorgaengerin + ihren Plan-Panes: `workspace close`; gleicher Arbeitsbereich: ganzen Tab
     schliessen, wenn er nur diese enthaelt (#694). Sonst nur diese einzeln. Nie das eigene
-    Pane, nie den eigenen Arbeitsbereich, nie fremde Panes."""
+    Pane, nie den eigenen Arbeitsbereich, nie fremde Panes. Neue App (#1116): nur das
+    Terminal der Vorgaengerin beenden."""
+    app = _app_modul(binary)
+    if app is not None:
+        ok = prev != me and app.beenden(binary, prev)
+        _pp_log(f"handoff-cleanup: hc kill {prev} {'OK' if ok else 'fehlgeschlagen'}")
+        if ok:
+            _app_drop_auftrag(prev)
+        return
     own = os.environ.get("HERDR_WORKSPACE_ID", "").strip()
     theirs = _hc_pane_info(binary, prev).get("workspace_id")
     theirs = theirs.strip() if isinstance(theirs, str) else ""
@@ -1955,6 +2027,23 @@ def _hc_drop_auftrag(ws: str) -> None:
         _pp_log(f"handoff-cleanup: Auftragsdatei nicht entfernt (Fehler {type(exc).__name__})")
 
 
+def _app_drop_auftrag(prev: str) -> None:
+    """Neue App (#1116): Auftragsdateien im Haupt-Repo mit gueltigem Uebergabe-Vermerk auf
+    genau das Terminal `prev` loeschen; die eigene nie, keine Verweise. Fail-open."""
+    try:
+        _hooks_on_path()
+        import hook_utils
+        own = hook_utils.auftrag_owner_key()
+        for path in sorted(hook_utils.auftrag_path(None, "x").parent.glob("*.json")):
+            data = None if path.stem == own or path.is_symlink() else _read_json_object(path)
+            mark = hook_utils._normalize_handoff((data or {}).get("handoff"))
+            if mark is not None and mark.get("pane") == prev:
+                path.unlink(missing_ok=True)
+                _pp_log(f"handoff-cleanup: Auftragsdatei {path.name} entfernt")
+    except Exception as exc:
+        _pp_log(f"handoff-cleanup: Auftragsdatei nicht entfernt (Fehler {type(exc).__name__})")
+
+
 def run_handoff_cleanup(argv) -> int:
     """CLI `handoff-cleanup`, Argumente siehe `_hc_parse` (#694, #706); immer 0, stumm."""
     lock = None
@@ -1964,7 +2053,7 @@ def run_handoff_cleanup(argv) -> int:
             _pp_log("handoff-cleanup: ABBRUCH: ungueltige Argumente")
             return 0
         prev, timeout_ms, grace, retry = parsed
-        me, binary = _pane(), _binary()
+        me, binary = eigene_sitzung(), _steuerung()
         if me is None or binary is None or prev == me:
             _pp_log("handoff-cleanup: ABBRUCH: kein Herdr oder Vorgaengerin = eigenes Pane")
             return 0
@@ -1993,9 +2082,11 @@ def close_predecessor(prev: str, timeout_ms: int, grace: float,
     Laeuft auch ohne eigenes Pane (Aufruf per ssh). Die Sperre des Hintergrund-Laeufers
     bleibt unbeachtet: er haelt sie stundenlang, doppeltes Schliessen ist harmlos.
     `fertig=True` (#882, Dirigent: Issue geschlossen) entbindet nur von der Beleg-Pruefung;
-    eigene Pane, nur ruhende Panes schliessen und "schon weg = Erfolg" gelten unveraendert."""
+    eigene Pane, nur ruhende Panes schliessen und "schon weg = Erfolg" gelten unveraendert.
+    #1116: in der neuen App mit `hc` und der eigenen Terminal-ID."""
     try:
-        binary, me = _binary(), os.environ.get("HERDR_PANE_ID", "").strip() or None
+        binary, me = _app_target() or (
+            _binary(), os.environ.get("HERDR_PANE_ID", "").strip() or None)
         if binary is None:
             return False, "kein herdr auf diesem Rechner (HERDR_BIN_PATH)"
         if prev == me:

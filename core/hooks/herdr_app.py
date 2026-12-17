@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Terminals der neuen Herdr-App starten, lesen und beenden (Issue #1116, Epic #1112)
+
+Kein Hook (nicht in hooks.json), sondern ein Utility fuer `herdr_bridge.py`: kapselt die
+Befehle `hc` (get, read, run, kill) und `herdr-app` (do space.new). Ob ueberhaupt die neue
+App gilt, entscheidet allein `herdr_env.umgebung()`. Nur Standardbibliothek, wirft nie.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import time
+
+import herdr_env
+
+START_TIMEOUT_S = 15.0  # Zeitlimit eines Startbefehls
+READY_WAIT_S = 20.0  # Hoechstwartezeit auf Claude im neuen Terminal
+READY_POLL_S = 0.25
+CALL_TIMEOUT_S = 5.0
+REST_POLL_S = 2.0
+REST_WAIT_MS = 30 * 1000  # Obergrenze EINES Wartens auf idle/done
+SHELLS = ("sh", "bash", "zsh", "fish", "dash", "ksh")
+
+
+def _call(binary: str, argv, timeout: float) -> "tuple[int, str, str] | None":
+    """Aufruf mit hartem Zeitlimit (Kill der Prozessgruppe): (Exit, stdout, stderr) oder
+    None bei Zeitlimit/Fehler. Ohne Socket der App kein Aufruf: `hc` koennte sie starten."""
+    if not herdr_env.hc_socket_da():
+        return None
+    try:
+        proc = subprocess.Popen([binary, *argv], stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, close_fds=True, start_new_session=True)
+    except Exception:
+        return None
+    try:
+        out, err = proc.communicate(timeout=max(0.05, timeout))
+        return proc.returncode, out or "", err or ""
+    except Exception:
+        try:
+            os.killpg(proc.pid, 9)
+            proc.wait(timeout=0.2)
+        except Exception:
+            pass
+        return None
+
+
+def _json(text: str) -> dict:
+    """JSON-Objekt aus einer Ausgabe, {} wenn unbrauchbar."""
+    try:
+        data = json.loads(text)
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def info(hc: str, ident: str) -> "dict | None":
+    """`hc get <id>`: Daten des Terminals, {} wenn unbekannt, None wenn nicht lesbar."""
+    res = _call(hc, ["get", ident], CALL_TIMEOUT_S)
+    if res is None:
+        return None
+    if res[0] != 0:
+        return {} if "not_found" in res[1] + res[2] else None
+    return _json(res[1]) or None
+
+
+def _status(data: dict) -> str:
+    """Gemeldeter Zustand von Claude oder ""."""
+    status = data.get("status")
+    state = status.get("state") if isinstance(status, dict) else None
+    return state if isinstance(state, str) else ""
+
+
+def _vordergrund(data: dict) -> str:
+    """Programmname im Vordergrund (ohne Pfad und Login-Strich) oder ""."""
+    try:
+        return os.path.basename(str(data["foreground"]["argv"][0])).lstrip("-")
+    except Exception:
+        return ""
+
+
+def zustand(hc: str, ident: str) -> str:
+    """"gone", "unreadable", der gemeldete Zustand (idle, working, done, blocked, error),
+    "ended" (nur noch eine Shell) oder "unknown" (Programm ohne gemeldeten Status)."""
+    data = info(hc, ident)
+    if data is None:
+        return "unreadable"
+    if not data:
+        return "gone"
+    if not isinstance(data.get("state"), str):
+        return "unreadable"
+    if data["state"] != "live":
+        return "gone"
+    return _status(data) or ("ended" if _vordergrund(data) in SHELLS else "unknown")
+
+
+def ruht_abwarten(hc: str, ident: str, wait_ms: int, grace: float) -> bool:
+    """Auf idle/done warten, hoechstens `wait_ms` bzw. REST_WAIT_MS; bei Erfolg `grace`
+    Sekunden Abstand zur Nachpruefung. False = Frist oder ein Zustand ohne Aussicht."""
+    deadline = time.monotonic() + min(wait_ms, REST_WAIT_MS) / 1000.0
+    while True:
+        state = zustand(hc, ident)
+        if state in ("idle", "done"):
+            time.sleep(grace)
+            return True
+        left = deadline - time.monotonic()
+        if state not in ("working", "unknown") or left <= 0:
+            return False
+        time.sleep(min(REST_POLL_S, left))
+
+
+def bildschirm(hc: str, ident: str) -> "str | None":
+    """Letzte 100 Zeilen des Terminals oder None."""
+    res = _call(hc, ["read", "--lines", "100", ident], CALL_TIMEOUT_S)
+    return res[1] if res is not None and res[0] == 0 else None
+
+
+def beenden(hc: str, ident: str) -> bool:
+    """`hc kill <id>`; Tab und leeren Bereich entfernt die App selbst."""
+    res = _call(hc, ["kill", ident], CALL_TIMEOUT_S)
+    return res is not None and res[0] == 0
+
+
+def _neue_id(res, feld: str, weg: str) -> "tuple[str | None, str]":
+    """(Terminal-ID, "") aus dem Ergebnis eines Startbefehls oder (None, Grund)."""
+    if res is None:
+        return None, f"{weg}: Zeitlimit oder Aufruffehler"
+    if res[0] != 0:
+        return None, f"{weg}: Exit {res[0]}"
+    ident = _json(res[1]).get(feld)
+    if isinstance(ident, str) and herdr_env._ID_RE.fullmatch(ident):
+        return ident, ""
+    return None, f"{weg}: keine Terminal-ID in der Ausgabe"
+
+
+def _anlegen(hc: str, me: str, argv: list, cwd, label: str) -> "tuple[str | None, str]":
+    """Eigener Bereich per `herdr-app`; nur bei gemeldetem Fehler Rueckfall auf `hc run`
+    im Bereich von `me`. Bei unklarem Ausgang kein zweiter Start (sonst doppelt)."""
+    app = shutil.which("herdr-app")
+    if app:
+        auftrag = {"name": label, "folder": str(cwd), "argv": argv, "focus": False}
+        res = _call(app, ["do", "space.new", json.dumps(auftrag, ensure_ascii=False)],
+                    START_TIMEOUT_S)
+        if res is None or res[0] == 0:
+            return _neue_id(res, "terminal", "space.new")
+    labels = (info(hc, me) or {}).get("labels")
+    space = labels.get("herdr.space") if isinstance(labels, dict) else None
+    where = ["--label", f"herdr.space={space}"] if isinstance(space, str) and space else []
+    return _neue_id(_call(hc, ["run", "--bg", "--no-parent", "--keep", "--cwd", str(cwd),
+                               *where, "--", *argv], START_TIMEOUT_S), "address", "hc run")
+
+
+def _claude_laeuft(hc: str, ident: str) -> bool:
+    """Startnachweis: bis READY_WAIT_S auf gemeldeten Status oder `claude` im Vordergrund."""
+    deadline = time.monotonic() + READY_WAIT_S
+    while True:
+        data = info(hc, ident) or {}
+        if data.get("state") == "live" and (_status(data) or _vordergrund(data) == "claude"):
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(READY_POLL_S)
+
+
+def starten(hc: str, me: str, prompt: str, cwd, label: str, model_args: list,
+            vermerk: str) -> "tuple[str | None, str]":
+    """Claude mit dem ganzen Auftrag im Startbefehl in einem neuen Terminal starten.
+
+    `vermerk` (`NAME=wert`, leer = keiner) kommt per `env` in die Startumgebung.
+    Rueckgabe (neue Terminal-ID, "") oder (None, Grund)."""
+    try:
+        argv = (["env", vermerk] if vermerk else []) + ["claude", *model_args, prompt]
+        neu, grund = _anlegen(hc, me, argv, cwd, label)
+        if neu is None:
+            return None, grund
+        if neu == me:
+            return None, "neues Terminal ist das eigene"
+        if _claude_laeuft(hc, neu):
+            return neu, ""
+        weg = "beendet" if beenden(hc, neu) else "nicht beendet (hc kill fehlgeschlagen)"
+        return None, f"Claude ist in {neu} nicht gestartet, Terminal {weg}"
+    except Exception as exc:
+        return None, f"Fehler {type(exc).__name__}"
