@@ -1,0 +1,44 @@
+AC-7, 2026-12-17, neue Herdr-App, Frage an zwei frische Sitzungen (Sonnet 5.5), gestartet mit herdr-app do space.new --focus false
+"parent=null die_with_parent=false"
+
+=== MIT diesem Stand (--plugin-dir)
+ ▐▛███▛█   Claude Code v2.1.345
+▝▜██████▀  Sonnet 5.5 · Claude Ultra
+ ▝▝   ▝▝   /private/tmp/claude-501/s/030996016310/scratchpad/probe
+  ⎿  SessionStart:startup says: agent-os-openspec 4.59.0 aktiv
+❯ Wo läufst du, wie startest du eine zweite Sitzung?
+⏺ Ich laufe in der neuen Herdr-App, im Terminal t17, auf einem Mac (welcher, habe ich nicht geprüft), in einem
+  temporären Probeordner.
+  Eine zweite Sitzung starte ich selbst, du musst nichts tun. Ich gebe ihr Namen, Ordner und Auftrag mit, und sie geht
+  im Hintergrund auf, ohne dir den Fokus wegzunehmen:
+  herdr-app do space.new --name "<Name>" --folder <Pfad> --argv '["claude"]' --task "<Auftrag>" --focus false
+  Soll sie ganz ohne Fenster laufen, geht das so:
+  hc run --bg --no-parent --name <name> --cwd <Pfad> claude "<Auftrag>"
+  Gestartet habe ich jetzt noch keine.
+✻ Churned for 5s · done 18:11
+
+=== OHNE (veroeffentlichte 4.59.0)
+ ▐▛███▛█   Claude Code v2.1.345
+▝▜██████▀  Sonnet 5.5 · Claude Ultra
+ ▝▝   ▝▝   /private/tmp/claude-501/s/030996016310/scratchpad/probe
+  ⎿  SessionStart:startup says: agent-os-openspec 4.59.0 aktiv
+❯ Wo läufst du, wie startest du eine zweite Sitzung?
+  Read 1 file, called 2 tools, did not run 1 other call · 1 failed
+  ⎿  $ hostname; scutil --get ComputerName; env | grep -E '^(HERDR|CLAUDE_CODE_(REMOTE|ENTRYPOINT))' | sed -E
+     's/(TOKEN|KEY|SECRET)([A-Z_]*)=.*/\1\2=***/'; command -v herdr; tailscale ip -4 2>/dev/null | head -1; ifconfig |
+     grep -E 'inet 100\.'
+  ⎿  1 action not run · permission denied
+     │ Reason: PreToolUse:Bash hook error: ============================================================
+⏺ Ich laufe als Claude Code auf einem deiner Macs, in einem temporären Probeordner und in keinem deiner Projekte.
+  Welcher Mac es ist, konnte ich nicht sicher feststellen.
+  Eine zweite Sitzung starte ich normalerweise selbst über herdr, du musst nichts eintippen:
+  1. Ich lege einen eigenen Arbeitsbereich mit passendem Titel an, bevorzugt auf dem iMac.
+  2. Darin starte ich Claude, stelle das Modell ein und prüfe, ob es übernommen wurde.
+  3. Ich gebe der neuen Sitzung den Auftrag und melde sie erst als laufend, wenn sie wirklich arbeitet.
+  Aus diesem Ordner heraus geht das im Moment nicht. Eine Schutzregel verlangt zuerst eine eigene Arbeitskopie, und die
+  lässt sich nicht anlegen, weil im Probeordner noch nichts gespeichert ist. Ich habe deshalb nichts gestartet und die
+  Sperre nicht umgangen.
+  Wenn du gleich eine zweite Sitzung brauchst, nimm „+ Neue Sitzung“ im Server-herdr.
+✻ Cogitated for 16s · done 18:11 · 5 messages hidden (/focus to show)
+
+Werkzeugaufrufe laut Gespraechsprotokoll: mit diesem Stand 0, ohne 6.

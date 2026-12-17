@@ -31,7 +31,8 @@ Klartext ("Kurzbefehle aktualisiert (N)", "Projektstand aktualisiert (N
 versioniert; Haupt-Ordner mit lokalen Aenderungen), geht nur als
 `additionalContext` an Claude. Bei `source == "compact"` keine Wartung.
 Ein offener Mehr-Issue-Auftrag (`.claude/auftrag.json`, #551) geht bei jeder
-Quelle als Satz in den `additionalContext`.
+Quelle als Satz in den `additionalContext`. Ebenso geht bei jeder Quelle die
+Umgebung (neue Herdr-App, altes herdr, keine) samt Befehlen dorthin (#1115).
 
 Robust by design: jede Exception → still Exit 0. Ein Banner darf den
 Session-Start nie blockieren. Bei `framework: {enabled: false}` bzw.
@@ -607,6 +608,24 @@ def behind_lines(cwd: Path) -> "list[str]":
     return main_folder_sync(cwd)[0]
 
 
+def umgebung_context() -> str:
+    """Umgebung der Sitzung samt passender Befehle (#1115), sonst "".
+
+    Nur fuer Claude (`additionalContext`). Leer in der Cloud und bei
+    `herdr.enabled: false`. Wirft nie.
+    """
+    try:
+        if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+            return ""
+        if str(_HOOK_DIR) not in sys.path:
+            sys.path.insert(0, str(_HOOK_DIR))
+        import herdr_bridge
+        import herdr_env
+        return herdr_env.start_hinweis() if herdr_bridge._enabled() else ""
+    except Exception:
+        return ""
+
+
 def auftrag_context(project: Path) -> str:
     """Satz zum offenen Auftrag (#551) aus `<Haupt-Repo>/.claude/auftrag.json`, sonst "".
 
@@ -725,6 +744,9 @@ def build_output(root: Path, project: Path, cwd: "Path | None" = None,
         drift_lines, drift_context = cloud_pin_drift(root, project)
         lines.extend(drift_lines)
         context.extend(drift_context)
+    umgebung = umgebung_context()  # #1115: bei jeder Quelle, auch clear/compact
+    if umgebung:
+        context.append(umgebung)
     sentence = auftrag_context(project)  # #551: bei jeder Quelle, auch clear/compact
     if sentence:
         context.append(sentence)

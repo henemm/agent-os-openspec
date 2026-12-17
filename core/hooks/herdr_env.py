@@ -39,3 +39,31 @@ def hc_socket_da() -> bool:
     """False nur, wenn HC_TERMINAL_SOCKET auf einen fehlenden Pfad zeigt."""
     path = os.environ.get("HC_TERMINAL_SOCKET", "").strip()
     return not path or os.path.exists(path)
+
+
+def start_hinweis() -> str:
+    """Umgebung und passende Befehle fuer den Claude-Kontext (#1115), max. 600 Zeichen."""
+    art = umgebung()
+    if art == "hc":
+        return (
+            f"Umgebung: neue Herdr-App, eigenes Terminal {hc_terminal()}, nicht das alte herdr; "
+            "Anweisungen mit `herdr …` hier so ausführen:\n"
+            "- Sitzung starten: `herdr-app do space.new --name \"<Name>\" --folder <Pfad> "
+            "--argv '[\"claude\"]' --task \"<Auftrag>\" --focus false`; ohne Fenster: "
+            "`hc run --bg --no-parent --name <name> --cwd <Pfad> claude \"<Auftrag>\"`\n"
+            "- Anschreiben: `hc send <Terminal> \"<Text>\"`, auflisten: `hc ls`\n"
+            "- Mehr: `hc --skill`, `herdr-app --skill`")
+    if art == "herdr":
+        pane = os.environ.get("HERDR_PANE_ID", "").strip()
+        eigener = f", eigener Pane {pane}" if _ID_RE.fullmatch(pane) else ""
+        return (
+            f"Umgebung: altes herdr{eigener}.\n"
+            "- Sitzung starten: `herdr workspace create --cwd <Pfad> --label \"<Name>\"`, "
+            "dann `herdr agent start <name> --kind claude --pane <Pane>`\n"
+            "- Anschreiben: `herdr agent prompt <name> \"<Text>\"`, "
+            "auflisten: `herdr agent list`\n"
+            "- Mehr: `herdr --skill`")
+    return (
+        "Umgebung: gewöhnliches Terminal, kein herdr (weder neue App noch altes).\n"
+        "- Sitzung starten: neues Terminalfenster öffnen, dort `claude`\n"
+        "- Anschreiben: `SendMessage`, auflisten: `ListAgents`")

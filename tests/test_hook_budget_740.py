@@ -281,7 +281,9 @@ GATE_MESSAGES = {
 
 
 def test_gate_messages_and_banner_unchanged(tmp_path):
-    """AC-10: Sperr-Meldungen der Gates und SessionStart-Banner unverändert (Wächter)."""
+    """AC-10: Sperr-Meldungen der Gates und SessionStart-Banner unverändert (Wächter).
+
+    Im Kontext steht seit #1115 nur der Umgebungshinweis (höchstens 600 Zeichen)."""
     missing = []
     for name, messages in GATE_MESSAGES.items():
         src = (HOOKS / name).read_text(encoding="utf-8")
@@ -294,4 +296,6 @@ def test_gate_messages_and_banner_unchanged(tmp_path):
     (proj / "_home").mkdir()
     res = _banner(proj, "compact", active=False)
     out = json.loads(res.stdout)
+    kontext = out.pop("hookSpecificOutput")["additionalContext"]
+    assert kontext.startswith("Umgebung: ") and len(kontext) <= 600, kontext
     assert out == {"systemMessage": f"agent-os-openspec {version} aktiv"}, out

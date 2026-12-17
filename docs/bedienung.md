@@ -74,6 +74,8 @@ Antworten im Ablauf enden mit einer dieser Zeilen:
 
 In der neuen Herdr-App trägt jede Claude-Sitzung denselben Stand als Labels `openspec.ticket`, `openspec.phase`, `openspec.step`, `openspec.next` und `openspec.turn` (`du`, `claude` oder `wartet`); sichtbar mit `hc get <Terminal>`. Ohne laufende Aufgabe fehlen sie. Abschalten: `herdr: enabled: false` in `openspec.yaml`.
 
+Beim Start erfährt Claude außerdem, ob es in der neuen Herdr-App, im alten herdr oder in einem gewöhnlichen Terminal läuft und mit welchen Befehlen es dort weitere Sitzungen startet, anschreibt und auflistet. Du siehst davon nichts; in Cloud-Sitzungen und mit demselben Abschalter entfällt es.
+
 Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den nächsten Befehl aus der letzten Zeile, zum Beispiel `/50-implement #42`.
 
 ## 5. Mehrere Aufgaben

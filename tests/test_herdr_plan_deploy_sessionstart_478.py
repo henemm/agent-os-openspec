@@ -25,6 +25,7 @@ Testkoerper importiert, Hooks/CLI/Runner laufen als Subprozess.
 
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -188,7 +189,10 @@ def _banner(proj: Path, env: dict, source: str = "startup"):
 
 
 def _norm(res, proj: Path, root: Path) -> str:
-    return res.stdout.replace(str(proj), "<P>").replace(str(root), "<R>")
+    # #1115: der Umgebungshinweis unterscheidet sich gewollt mit und ohne altes herdr
+    out, anzahl = re.subn(r"Umgebung: .*?(?:`herdr --skill`|`ListAgents`)", "<U>", res.stdout)
+    assert anzahl == 1, res.stdout
+    return out.replace(str(proj), "<P>").replace(str(root), "<R>")
 
 
 # --- AC-1 -------------------------------------------------------------------
