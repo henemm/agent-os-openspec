@@ -723,11 +723,13 @@ def is_pure_git_command(command: str) -> bool:
 # ohne Bestandsformate ('AC-1', 'AC-8 (...)') zu beruehren -- ein Praefix
 # erfordert einen eigenen Bindestrich vor der Zahl, ein reines 'AC-12' bleibt
 # unveraendert eine einzelne Zahl (Backtracking macht den Praefix optional).
-_AC_BULLET_RE = re.compile(r"^-\s+\*{0,2}AC-(?:[A-Za-z0-9]+-)?\d+[^:*]*\*{0,2}\s*:")
+# Optionales Ankreuzkaestchen nach '- ' ('- [ ] **AC-1:** ...', '[x]', '[X]',
+# #758) wird erkannt, gehoert aber nicht zu raw (nur Label und Text).
+_AC_BULLET_RE = re.compile(r"^-\s+(?:\[[ xX]\]\s+)?\*{0,2}AC-(?:[A-Za-z0-9]+-)?\d+[^:*]*\*{0,2}\s*:")
 # Split-Variante: trennt Label (inkl. Klammer-Zusatz) vom Beschreibungstext.
 # Konsumiert Bold-Marker auf beiden Seiten des Doppelpunkts.
 _AC_SPLIT_RE = re.compile(
-    r"^-\s+\*{0,2}(AC-(?:[A-Za-z0-9]+-)?\d+[^:*]*?)\*{0,2}\s*:\s*\*{0,2}\s*(.*)$"
+    r"^-\s+(?:\[[ xX]\]\s+)?\*{0,2}(AC-(?:[A-Za-z0-9]+-)?\d+[^:*]*?)\*{0,2}\s*:\s*\*{0,2}\s*(.*)$"
 )
 
 
@@ -777,7 +779,7 @@ def extract_ac_entries(content: str) -> "list[tuple[str, str, str]]":
 
         # AC-Bullet nur INNERHALB der Acceptance-Criteria-Section (unindentiert)
         if not indented and _AC_BULLET_RE.match(stripped):
-            raw = re.sub(r"^-\s+", "", stripped)  # Original-Bullet ohne "- "
+            raw = re.sub(r"^-\s+(?:\[[ xX]\]\s+)?", "", stripped)  # ohne "- " und Kaestchen
             m = _AC_SPLIT_RE.match(stripped)
             if m:
                 label = m.group(1).strip()
