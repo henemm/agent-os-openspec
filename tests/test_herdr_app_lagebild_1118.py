@@ -301,3 +301,17 @@ def test_gleichstand_feld_und_datei(tmp_path):
     assert {z["nr"]: z["text"] for z in feld["zeilen"]} == erwartet
     assert feld["fertig"] == "1 fertig"
     assert feld["kopf"].endswith(time.strftime("%H:%M", time.gmtime(cli["zeitpunkt"])))
+
+
+@braucht_node
+def test_ausfall_ohne_zeitpunkt_und_zustand_wie_objektschluessel():
+    """Gegenpruefung F001/F002: kein erfundener Stand, Namen wie `constructor` brechen nichts."""
+    for kw in ({"zeitpunkt": None}, {}):
+        ep = epic(200, zeile(1), ausfall=True, **kw)
+        ep.pop("zeitpunkt", None) if not kw else None
+        assert abschnitt(datei(ep))["ausfall"] == "Ausfall, Stand ?"
+    for name in ("constructor", "toString", "__proto__", "hasOwnProperty"):
+        assert js("lagebild.js", "return zeilenText(e.z, e.jetzt);",
+                  z=zeile(1, name, phase=name, seit=None), jetzt=JETZT) == name
+        a = abschnitt(datei(epic(200, zeile(1, name, phase=name))))
+        assert [(z["text"], z["symbol"]) for z in a["zeilen"]] == [(name, "wartet")], name

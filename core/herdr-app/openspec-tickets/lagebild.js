@@ -11,8 +11,10 @@ const ZEITABLAUF = 60000;
 const objekt = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const liste = x => (Array.isArray(x) ? x : []);
 const zeilenVon = v => liste(v.zeilen).filter(objekt);
+const aus = (tabelle, schluessel) => (Object.hasOwn(tabelle, schluessel) ? tabelle[schluessel] : undefined);
 
 function uhr(sekunden) {
+  if (typeof sekunden !== "number") return "?";
   const d = new Date(sekunden * 1000), zwei = n => String(n).padStart(2, "0");
   return `${zwei(d.getHours())}:${zwei(d.getMinutes())}`;
 }
@@ -56,7 +58,7 @@ function verweise(z) {
 
 // Text unter einer Lagebild-Zeile; fehlende Teile entfallen.
 export function zeilenText(z, jetzt) {
-  const phase = SCHRITTE[z.phase], zeit = dauer(z.seit, jetzt), vor = verweise(z);
+  const phase = aus(SCHRITTE, z.phase), zeit = dauer(z.seit, jetzt), vor = verweise(z);
   const teile = {
     wartet_auf_po: ["wartet auf dich", phase, zeit],
     haengt_fest: ["hängt fest", vor && `wartet auf ${vor}`],
@@ -65,8 +67,8 @@ export function zeilenText(z, jetzt) {
     ausgeliefert: ["ausgeliefert"],
     als_naechstes: ["als Nächstes"],
     wartet: vor ? [`wartet auf ${vor}`] : ["wartet", z.grund],
-  }[z.zustand] ?? [String(z.zustand)];
-  return teile.filter(Boolean).join(" · ");
+  };
+  return (aus(teile, z.zustand) ?? [String(z.zustand)]).filter(Boolean).join(" · ");
 }
 
 function alter(daten, jetzt) {
@@ -79,7 +81,7 @@ function zeilen(ep, jetzt) {
   return zeilenVon(ep).filter(z => z.zustand !== "fertig").map((z, i) => [rang(z), i, z])
     .sort((a, b) => a[0] - b[0] || a[1] - b[1])
     .map(([, , z]) => ({ nr: `#${z.n}`, titel: String(z.titel ?? ""), kennung: String(z.kennung ?? ""),
-      text: zeilenText(z, jetzt), symbol: SYMBOL[z.zustand] ?? "wartet" }));
+      text: zeilenText(z, jetzt), symbol: aus(SYMBOL, z.zustand) ?? "wartet" }));
 }
 
 // Alles, was der Abschnitt „Lagebild“ zeigt, aus dem geladenen Stand.
