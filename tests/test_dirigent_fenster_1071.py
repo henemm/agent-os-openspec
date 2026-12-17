@@ -39,10 +39,10 @@ if rest[:2] == ["pane", "read"]:
     sys.exit(0)
 if rest[:2] == ["pane", "get"]:
     _a = [a for a in _hier if a.get("pane_id") == rest[2]]
-    if not _a:
+    if not _a and not rest[2].startswith("pnew-"):  # frisch angelegte Pane: wie FAKE_HERDR
         sys.exit(1)
-    print(json.dumps({"result": {"pane": {"pane_id": rest[2],
-                                          "workspace_id": _a[0].get("workspace_id")}}}))
+    _ws = _a[0].get("workspace_id") if _a else "ws-" + rest[2]
+    print(json.dumps({"result": {"pane": {"pane_id": rest[2], "workspace_id": _ws}}}))
     sys.exit(0)
 if rest[:2] == ["workspace", "list"]:
     _l = json.loads(os.environ.get("FAKE_LABELS", "{}"))
@@ -148,6 +148,8 @@ def test_gestartetes_fenster_ohne_token_wird_geschlossen(tmp_path, monkeypatch):
     start = f.w.starts(f"#{NR}")[0]
     rechner = start[1] if start[:1] == ["--machine"] else "Server"
     pane = f"pnew-{NR}"
+    assert f"{rechner}|{pane}" in f.zuordnung(), "Eintrag stammt aus _starten (merken)"
+    assert f.schliessaufrufe() == [], "Start gelungen, nichts geschlossen"
     f.labels({f"ws-new-{NR}": f"#{NR}"})
     f.w.agents(rechner, [f.sitzung(pane=pane, workspace_id=f"ws-new-{NR}")])
     f.screen(bild(), pane)
