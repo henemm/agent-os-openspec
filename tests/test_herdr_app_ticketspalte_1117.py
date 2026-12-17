@@ -143,7 +143,7 @@ def test_titel_projekt_dauer():
 # --- Mod ----------------------------------------------------------------------
 
 def test_mod_ohne_verbotene_aufrufe_und_check_gruen(tmp_path):
-    quelle = (MOD / "main.js").read_text(encoding="utf-8") + (MOD / "modell.js").read_text(encoding="utf-8")
+    quelle = "".join((MOD / n).read_text(encoding="utf-8") for n in ("main.js", "modell.js", "lagebild.js"))
     assert not re.search(r"\b(setAgentOrder|hc|exec|writeTextFile|fetch|setShared)\b", quelle)
     assert re.findall(r'\brun\("([^"]+)"', quelle) == ["pane.focus"]
     assert not re.search(r"#[0-9a-fA-F]{6}\b", quelle), "Farben nur aus theme()"
