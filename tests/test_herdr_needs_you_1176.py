@@ -54,13 +54,16 @@ def hnu(tmp_path, monkeypatch):
     started = []
     monkeypatch.setattr(mod, "_starte_nachsender", lambda argv: started.append(list(argv)))
     states = []
+    timeouts = []
 
-    def status(binary, term):
+    def status(binary, term, timeout=3.0):
         assert binary == "/stub/hc" and term == "t9", "nur das eigene Terminal fragen"
+        timeouts.append(timeout)
         return states.pop(0) if len(states) > 1 else (states[0] if states else None)
 
     monkeypatch.setattr(mod, "hc_status", status)
     mod.dev, mod.started, mod.states, mod.home = dev, started, states, home
+    mod.timeouts = timeouts
     return mod
 
 
@@ -135,12 +138,25 @@ def test_ac1_no_send_on_timeout(hnu):
     "Zitat:\n> ❗ Du: approved — alt\n\n⏳ Läuft noch: CI",
     "Beispiel:\n```\n❗ Du: approved — im Code\n```\n✅ Erledigt",
     "",
+    "~~~\n❗ Du: approved — Tilde-Zaun\n~~~\n",
+    "````\n```\n❗ Du: approved — innerer Zaun schliesst nicht\n```\n````\n",
+    "Ungeschlossen:\n```\n❗ Du: approved — bis zum Ende Code\n",
+    "Eingerueckt:\n\n    ❗ Du: approved — Codezeile\n",
+    "Tab:\n\n\t❗ Du: approved — Codezeile\n",
+    "❗ Du: approved — vorher\n✅ Erledigt: doch fertig",            # F005
+    "❗ Du: approved — vorher\n⏳ Läuft noch: CI",                   # F005
 ])
 def test_ac2_nothing_without_du_line(hnu, message):
     assert hnu.kurztext(message) is None
     _stop(hnu, message)
     assert hnu.started == []
     assert hnu.dev.read_bytes() == b""
+
+
+def test_ac2_du_line_counts_outside_code(hnu):
+    assert hnu.kurztext("Siehe ``` im Satz.\n❗ Du: approved — echt") == "approved — echt"
+    assert hnu.kurztext("```\ncode\n```\n❗ Du: go") == "go"
+    assert hnu.kurztext("⏳ Läuft noch: alt\n❗ Du: override — neu") == "override — neu"
 
 
 # --- AC-3 ---------------------------------------------------------------------
@@ -194,27 +210,44 @@ def test_ac4_inactive_does_nothing(hnu, monkeypatch, tmp_path, case):
     assert not (hnu.home / ".claude").exists(), "kein Schreibzugriff"
 
 
-def _ps_table(table):
-    return lambda pid: table.get(pid)
+_KETTE = {10: (9, "ttys003", "/bin/sh -c hook"), 9: (1, "ttys003", "claude --resume x")}
+
+
+def _argv(argv):
+    return lambda pid: argv
 
 
 def test_ac4_device_of_claude_ancestor(hnu):
-    mac = {10: (9, "ttys003", "/bin/sh -c hook"), 9: (1, "ttys003", "claude --resume x")}
-    assert hnu.geraet_von(10, _ps_table(mac)) == "/dev/ttys003"
+    assert hnu.geraet_von(10, _KETTE, _argv(["claude", "--resume", "x"])) == "/dev/ttys003"
     linux = {10: (8, "pts/3", "sh -c x"), 8: (7, "pts/3", "bash"),
              7: (1, "pts/3", "/home/u/.local/bin/claude")}
-    assert hnu.geraet_von(10, _ps_table(linux)) == "/dev/pts/3"
+    assert hnu.geraet_von(10, linux, _argv(["/home/u/.local/bin/claude"])) == "/dev/pts/3"
 
 
-@pytest.mark.parametrize("table", [
-    {10: (9, "ttys003", "sh -c x"), 9: (1, "ttys003", "claude -p hallo")},
-    {10: (9, "ttys003", "sh -c x"), 9: (1, "ttys003", "claude --print hallo")},
-    {10: (9, "??", "sh -c x"), 9: (1, "??", "claude")},
-    {10: (9, "?", "sh -c x"), 9: (1, "?", "claude")},
-    {10: (9, "ttys003", "sh -c x"), 9: (1, "ttys003", "zsh")},
+@pytest.mark.parametrize("argv", [
+    ["claude", "fix den -p Schalter"],          # F003: Start-Prompt enthaelt "-p"
+    ["claude", "--", "-p"],                     # nach "--" nur noch Prompt
 ])
-def test_ac4_no_device_when_not_interactive(hnu, table):
-    assert hnu.geraet_von(10, _ps_table(table)) is None
+def test_ac4_prompt_with_dash_p_stays_interactive(hnu, argv):
+    assert hnu.geraet_von(10, _KETTE, _argv(argv)) == "/dev/ttys003"
+
+
+@pytest.mark.parametrize("table,argv", [
+    (_KETTE, ["claude", "-p", "hallo"]),
+    (_KETTE, ["claude", "--print", "hallo"]),
+    (_KETTE, ["claude", "--print=text"]),
+    ({10: (9, "??", "sh -c x"), 9: (1, "??", "claude")}, ["claude"]),
+    ({10: (9, "?", "sh -c x"), 9: (1, "?", "claude")}, ["claude"]),
+    ({10: (9, "ttys003", "sh -c x"), 9: (1, "ttys003", "zsh")}, ["zsh"]),
+])
+def test_ac4_no_device_when_not_interactive(hnu, table, argv):
+    assert hnu.geraet_von(10, table, _argv(argv)) is None
+
+
+def test_ac4_no_device_when_argv_unreadable(hnu):
+    def kaputt(pid):
+        raise OSError("weg")
+    assert hnu.geraet_von(10, _KETTE, kaputt) is None
 
 
 def test_ac4_script_exit0_silent_outside_app(tmp_path):
@@ -300,6 +333,31 @@ def test_ac7_prompt_submit_invalidates_sender(hnu):
     hnu.states[:] = ["done"]
     assert _send(hnu, hnu.started[0]) is False
     assert hnu.dev.read_bytes() == b"", "Claudes eigenes working ersetzt den Eintrag"
+
+
+def test_ac7_blocked_prompt_clears_entry(hnu):
+    """F001: Prompt ohne Modell-Zug (Freigabe-Uebergabe) - Status bleibt blocked -> clear."""
+    _stop(hnu, "❗ Du: approved")
+    hnu.states[:] = ["done"]
+    assert _send(hnu, hnu.started[0]) is True
+    hnu.states[:] = ["blocked"]
+    hnu.handle({"hook_event_name": "UserPromptSubmit", "prompt": "approved"})
+    assert [r["state"] for r in _blocked_msgs(hnu.dev)] == ["blocked", "clear"]
+    assert hnu.timeouts and hnu.timeouts[-1] <= 2.0, "UserPromptSubmit bleibt kurz"
+    hnu.handle({"hook_event_name": "SessionEnd", "reason": "other"})
+    assert [r["state"] for r in _blocked_msgs(hnu.dev)] == ["blocked", "clear"]
+
+
+def test_ac7_prompt_keeps_offen_for_session_end(hnu):
+    """F001: normaler Zug (working) -> kein clear, aber SessionEnd raeumt noch."""
+    _stop(hnu, "❗ Du: approved")
+    hnu.states[:] = ["done"]
+    assert _send(hnu, hnu.started[0]) is True
+    hnu.states[:] = ["working"]
+    hnu.handle({"hook_event_name": "UserPromptSubmit", "prompt": "approved"})
+    assert [r["state"] for r in _blocked_msgs(hnu.dev)] == ["blocked"]
+    hnu.handle({"hook_event_name": "SessionEnd", "reason": "other"})
+    assert [r["state"] for r in _blocked_msgs(hnu.dev)] == ["blocked", "clear"]
 
 
 # --- Registrierung ---------------------------------------------------------------

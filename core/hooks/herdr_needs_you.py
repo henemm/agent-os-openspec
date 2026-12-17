@@ -34,26 +34,48 @@ from hook_utils import framework_disabled  # noqa: E402
 
 # Wie footer_gate.DU_LINE_RE: „❗ Du: …“ bzw. „‼️ Du: …“
 DU_LINE_RE = re.compile(r"^\s*(?:❗|‼)️?\s*Du\s*:")
-_CODE_RE = re.compile(r"```.*?```", re.S)
+# Fusszeilen, die das Warten aufheben (F005): die letzte Fusszeile entscheidet
+_ENDE_RE = re.compile(r"^\s*(?:✅\ufe0f?\s*Erledigt|⏳\ufe0f?\s*Läuft noch)")
+# Codezaun nur am Zeilenanfang (hoechstens 3 Leerzeichen), ``` oder ~~~, ab Laenge 3
+_ZAUN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 _ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?")
 MAX_TEXT = 100
 FRIST_S = 60.0
 TAKT_S = 0.5
+PROMPT_TIMEOUT_S = 1.5  # UserPromptSubmit: Hook-Timeout 5 s
 _FERTIG = ("done", "idle")
 _ESC = "\x1b"
 
 
+def _textzeilen(message: str):
+    """Zeilen ausserhalb von Codeblöcken (Zaun, ungeschlossen bis Ende, eingerückt)."""
+    zaun = None
+    for line in message.splitlines():
+        m = _ZAUN_RE.match(line)
+        if zaun is None:
+            if m and not (m.group(1)[0] == "`" and "`" in m.group(2)):
+                zaun = m.group(1)
+            elif not line.startswith(("    ", "\t")):
+                yield line
+        elif (m and m.group(1)[0] == zaun[0] and len(m.group(1)) >= len(zaun)
+              and not m.group(2).strip()):
+            zaun = None
+
+
 def kurztext(message: str) -> "str | None":
-    """Text der letzten „❗ Du:“-Zeile ohne Code und Zitat, lesbar gekuerzt; sonst None."""
+    """Text der „❗ Du:“-Zeile, wenn sie die letzte Fusszeile ist (ohne Code und Zitat),
+    lesbar gekuerzt; sonst None."""
     if not isinstance(message, str):
         return None
     zeile = None
-    for line in _CODE_RE.sub("\n", message).splitlines():
+    for line in _textzeilen(message):
         if line.lstrip().startswith(">"):
             continue
         m = DU_LINE_RE.match(line)
         if m:
             zeile = line[m.end():]
+        elif _ENDE_RE.match(line):
+            zeile = None
     if zeile is None:
         return None
     text = _ANSI_RE.sub("", zeile).replace("`", "").replace("**", "")
@@ -72,43 +94,36 @@ def sequenz(state: str, msg: "str | None" = None) -> bytes:
 
 # --- Terminal-Geraet ----------------------------------------------------------
 
-def _ps(pid: int) -> "tuple[int, str, str] | None":
-    """(ppid, tty, args) eines Prozesses oder None."""
+def _druckmodus(argv: list) -> bool:
+    """True bei `-p`/`--print` als echtem argv-Element vor `--` (F003)."""
+    for arg in argv[1:]:
+        if arg == "--":
+            return False
+        if arg in ("-p", "--print") or arg.startswith("--print="):
+            return True
+    return False
+
+
+def geraet_von(start: int, table: dict, argv_of) -> "str | None":
+    """Geraet des naechsten Vorfahren `claude` (herdr_resume.find_claude); None ohne
+    Terminal, bei `-p`/`--print` oder unlesbarem argv."""
+    import herdr_resume
+    gefunden = herdr_resume.find_claude(table, start)
+    if not gefunden:
+        return None
+    pid, tty = gefunden
     try:
-        out = subprocess.run(["ps", "-o", "ppid=", "-o", "tty=", "-o", "args=", "-p", str(pid)],
-                             capture_output=True, text=True, timeout=2).stdout
-        ppid, tty, args = out.strip().split(None, 2)
-        return int(ppid), tty, args
+        argv = list(argv_of(pid))
     except Exception:
         return None
-
-
-def _ist_claude(tokens: list) -> bool:
-    return any(os.path.basename(t) == "claude" for t in tokens[:2])
-
-
-def geraet_von(pid: int, ps=_ps, tiefe: int = 6) -> "str | None":
-    """Geraet des naechsten Vorfahren `claude`; None ohne Terminal oder bei `-p`/`--print`."""
-    for _ in range(tiefe):
-        eintrag = ps(pid)
-        if not eintrag:
-            return None
-        ppid, tty, args = eintrag
-        tokens = args.split()
-        if _ist_claude(tokens):
-            if any(t in ("-p", "--print") or t.startswith("--print=") for t in tokens):
-                return None
-            if not tty or tty.strip("?-") == "":
-                return None
-            return f"/dev/{tty}"
-        if ppid <= 1:
-            return None
-        pid = ppid
-    return None
+    if not argv or _druckmodus(argv):
+        return None
+    return f"/dev/{tty}"
 
 
 def geraet() -> "str | None":
-    return geraet_von(os.getppid())
+    import herdr_resume
+    return geraet_von(os.getppid(), herdr_resume.process_table(), herdr_resume.process_argv)
 
 
 def _schreibe(dev: str, data: bytes) -> None:
@@ -176,6 +191,15 @@ def _starte_nachsender(argv: list) -> None:
                      stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
 
 
+def _offen_nach_prompt(binary: str, term: str, dev: str, offen: bool) -> bool:
+    """F001: Prompt ohne Modell-Zug (z. B. Freigabe-Uebergabe) laesst `blocked` stehen;
+    dann unter der Sperre (vom Aufrufer gehalten) raeumen. Sonst `offen` behalten."""
+    if offen and hc_status(binary, term, timeout=PROMPT_TIMEOUT_S) == "blocked":
+        _schreibe(dev, sequenz("clear"))
+        return False
+    return offen
+
+
 def handle(payload: dict) -> None:
     event = payload.get("hook_event_name") if isinstance(payload, dict) else None
     if event not in ("Stop", "UserPromptSubmit", "SessionEnd"):
@@ -187,7 +211,11 @@ def handle(payload: dict) -> None:
     msg = kurztext(payload.get("last_assistant_message") or "") if event == "Stop" else None
     with _sperre(term):
         offen = bool(_lies(term).get("offen"))
-        marke = _setze(term, msg is not None)
+        if event == "UserPromptSubmit":
+            neu = _offen_nach_prompt(binary, term, dev, offen)
+        else:
+            neu = msg is not None
+        marke = _setze(term, neu)
         if event == "SessionEnd" and offen:
             _schreibe(dev, sequenz("clear"))
     if msg is not None:
@@ -195,11 +223,11 @@ def handle(payload: dict) -> None:
         _starte_nachsender([dev, term, marke, b64, binary])
 
 
-def hc_status(binary: str, term: str) -> "str | None":
+def hc_status(binary: str, term: str, timeout: float = 3.0) -> "str | None":
     """Status des eigenen Terminals laut `hc get <t> --json` (status.state)."""
     try:
         out = subprocess.run([binary, "get", term, "--json"], capture_output=True,
-                             text=True, timeout=3).stdout
+                             text=True, timeout=timeout).stdout
         return (json.loads(out).get("status") or {}).get("state")
     except Exception:
         return None
