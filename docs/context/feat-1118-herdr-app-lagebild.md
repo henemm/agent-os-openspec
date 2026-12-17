@@ -105,3 +105,11 @@ Symbole: rot (wartet_auf_po, haengt_fest, steht), Ring drehend (arbeitet), leere
 **Dateien.** CREATE `core/herdr-app/openspec-tickets/lagebild.js` (reine Funktionen, kein Import), `tests/test_herdr_app_lagebild_1118.py`; MODIFY `main.js`, `modell.js`, `scripts/herdr_app_leiste.py` (DATEIEN, `--dirigent`), Test 1117 (Verbote auch für lagebild.js), Doku `docs/bedienung.md`, `docs/dirigent.md`, `docs/architektur.md`, CHANGELOG, Version. Schätzung 200 Zeilen App-Code, Grenze 250.
 
 **Nachweis „Fertig, wenn“.** In der echten App: Serverdatei und `herdr-app shot` zum selben Zeitpunkt vergleichen (Stand-Uhrzeit, Zeilen, Zustände); Bild nicht veröffentlichen. Öffentliche Bilder nur mit erfundenen Daten.
+
+## Stand nach Phase 6b (2026-12-17, für /60-validate)
+
+- Gegenprüfung VERIFIED (2 Runden). Gesamtlauf 7071 grün ohne test_evidence_gate_447 und test_volllauf_sperre_1033: deren 58 Fehler stehen identisch auf unverändertem origin/main (nur Mac), Issue #1139.
+- Laufzeitbeleg in der echten App erbracht: Mod aus diesem Stand eingerichtet (`--dirigent rennwienix`), relativer Pfad am fernen Rechner funktioniert, Stand-Uhrzeit, Zeilen und Zustände gleich der Serverdatei (Epic #1060 per vorübergehend erzwungenem Bezug in der installierten Kopie, danach wiederhergestellt). Bilder mit echten Daten nicht veröffentlichen.
+- Randnotiz verdecktes Fenster: Issue #1140.
+- Nach der Auslieferung: aus der installierten Version neu einrichten, Ergebnis ins Issue, `hc send t1`.
+- Hennings Frage, ob der Workflow zu schwer ist, ist in dieser Sitzung beantwortet (Empfehlung: erst messen, Aufwand innerhalb der Phasen kürzen).
