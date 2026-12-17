@@ -17,6 +17,7 @@ Import-Fehler (Modul fehlt) erscheinen pro Test als FAIL: das Modul wird erst in
 
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -488,6 +489,10 @@ def test_stdout_and_exit_code_unchanged(tmp_path):
     herdr, log = _scenario(tmp_path, "herdr", herdr=True)
     for (n1, rc1, out1), (n2, rc2, out2) in zip(base, herdr):
         assert rc1 == rc2, f"{n1}: Exit-Code {rc1} vs {rc2}"
+        if n1 == "banner":  # #1115: nur der Umgebungshinweis weicht gewollt ab
+            hinweis = r"Umgebung: .*?(?:`herdr --skill`|`ListAgents`)"
+            (out1, k1), (out2, k2) = (re.subn(hinweis, "<U>", o) for o in (out1, out2))
+            assert k1 == k2 == 1, (out1, out2)
         assert out1 == out2, f"{n1}: stdout weicht ab:\n{out1!r}\n{out2!r}"
         assert "stub-stdout-noise" not in out2
         if n1 in ("listener", "banner") and out2.strip():
