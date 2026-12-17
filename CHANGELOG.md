@@ -9,8 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [4.65.0] - 2026-12-17
 
-## [4.62.0] - 2026-12-17
-
 ### Fixed — Lagebild bleibt bei Ausfällen und Sonderfällen richtig (#1126)
 - `core/hooks/dirigent_lagebild.py`: „hängt fest“ wird nur noch durch ein nie ermitteltes Epic aus dem Repo des Vorgängers aufgehalten, nicht mehr durch leere Epics, Ketten oder Epics anderer Repos (F013). Scheitert das Schreiben von `lagebild.json` oder `kennungen.json`, werden dieselben Daten erneut geschrieben; ohne alte Datei wird nur nach einem Aufbaufehler gebaut (F014). `dirigent.py lage` zeigt „unbekannt“ statt „None von 5 frei“ (F017). Eine abgebrochene Kopie auf einen anderen Rechner ersetzt dort die alte Datei nicht mehr (F019). „gehört zu keinem Vorhaben“ nennt nur die fremden Vorgänger, die Zeile führt sie in `fremde_vorgaenger` (F021).
 - `core/hooks/dirigent_po.py`: Eine offene Aufgabe, die auf einem nicht erreichbaren Rechner gehalten wird, gilt nicht als Stillstand; es startet keine Fragesitzung (F016).
