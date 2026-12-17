@@ -2752,12 +2752,15 @@ def trusted_config() -> "dict | None":
     """
     try:
         import config_loader
-        path = config_loader.find_config_file(find_project_root())
-        if path is None:
+        root = find_project_root()
+        # Worktree-Sitzung: gemergter Stand wie load_config (#885)
+        text = config_loader.merged_config_text(root)
+        path = config_loader.find_config_file(root) if text is None else None
+        if text is None and path is None:
             return {}
         if config_loader.yaml is None:
             return None
-        loaded = config_loader.yaml.safe_load(Path(path).read_text())
+        loaded = config_loader.yaml.safe_load(text if text is not None else Path(path).read_text())
         if loaded is None:
             return {}
         return loaded if isinstance(loaded, dict) else None
@@ -6361,23 +6364,13 @@ def _merged_deploy_autonomous() -> "bool | None":
     Grenzen kommen aus dem Haupt-Ordner (#153); ein Zweig kann sich also nichts
     selbst erlauben. Damit ein bereits gemergtes `autonomous: true` sofort wirkt,
     obwohl der Haupt-Ordner hinterherhinkt, zaehlt hier der Stand von
-    `refs/remotes/origin/HEAD` — aber nur, wenn die Config-Datei im Haupt-Ordner
-    lokal unveraendert ist. Lokale Aenderung, fehlendes origin/HEAD oder ein
-    Git-Fehler -> None, der Aufrufer nimmt dann den Haupt-Ordner-Wert.
+    `refs/remotes/origin/HEAD` — aber nur, wenn die Config im Haupt-Ordner nicht
+    eigens geaendert ist. Quelle ist `config_loader.merged_config_text` (#885);
+    None dort -> None, der Aufrufer nimmt dann den Haupt-Ordner-Wert.
     """
     import config_loader
-    main = config_loader.find_project_root()
-    cfg = config_loader._find_config_file(main)
-    if cfg is None or config_loader.yaml is None:
-        return None
-    rel = Path(cfg).resolve().relative_to(Path(main).resolve()).as_posix()
-    if _git_out(main, "status", "--porcelain", "--", rel) != "":
-        return None
-    ref = _git_out(main, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD")
-    if not ref or not ref.strip():
-        return None
-    text = _git_out(main, "show", f"{ref.strip()}:{rel}")
-    if text is None:
+    text = config_loader.merged_config_text(config_loader.find_project_root())
+    if text is None or config_loader.yaml is None:
         return None
     data = config_loader.yaml.safe_load(text) or {}
     block = data.get("deploy") if isinstance(data, dict) else None

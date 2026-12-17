@@ -39,11 +39,14 @@ def _raw_config_mentions_gate() -> bool:
     Ladbarkeit deshalb selbst. Nur eine Datei, die das Gate erwaehnt, zaehlt: Projekte
     ohne Opt-in bleiben bei kaputter Config unveraendert.
     """
-    from config_loader import find_config_file, find_project_root
-    path = find_config_file(find_project_root())
-    if path is None:
-        return False
-    text = Path(path).read_text(encoding="utf-8", errors="replace")
+    from config_loader import find_config_file, find_project_root, merged_config_text
+    root = find_project_root()
+    text = merged_config_text(root)  # derselbe Text wie load_config (#885)
+    if text is None:
+        path = find_config_file(root)
+        if path is None:
+            return False
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
     if not _MENTION_RE.search(text):  # auskommentierte Vorlage zaehlt nicht
         return False
     try:
