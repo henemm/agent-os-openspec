@@ -299,6 +299,41 @@ def _limit_aktion(s: dict, aktion, limit: dict, gesperrt: set):
     return None if still and aktion is not None and aktion.get("art") in LIMIT_STILL else aktion
 
 
+def _ohne_token_still(b: dict, aktion: dict, sitzungen: list) -> bool:
+    """#1075: `melden_steht`/`melden_haenger` einer Sitzung ohne Token unterdruecken:
+    arbeitend ohne Phasenwechsel nur bis zur Obergrenze (AC-2, nur `steht`); Workflow
+    ausgeliefert (`fertig`, F002); dieselbe Aufgabe (Repo und Nummer) hat eine Sitzung mit
+    Token (F001, Rest-Pane). `melden_wartet` bleibt immer."""
+    art = aktion.get("art")
+    if art not in ("melden_steht", "melden_haenger"):
+        return False
+    if art == "melden_steht" and (b.get("agent_status") == "working" or b.get("hintergrund")):
+        return True
+    if b.get("fertig"):
+        return True
+    return any(s.get("issue") == b.get("issue")
+               and (s.get("repo") is None or b.get("repo") is None or s["repo"] == b["repo"])
+               for s in sitzungen)
+
+
+def _ohne_token_aktion(b: dict, geschlossen: set, jetzt: float, limit: dict,
+                       gesperrt: set, sitzungen: list) -> "dict | None":
+    """#1075: Sitzung ohne Token mit bekannter Aufgabe: ausschliesslich `melden_*`.
+    Ohne Pane gerechnet, damit Anstoss- und Weckpfad entfallen und die Schwellen greifen;
+    `schliessen` (geschlossene Aufgabe) faellt weg, das Schliessen bleibt bei #1071.
+    Stille Faelle: `_ohne_token_still`."""
+    if not b.get("ohne_token") or b.get("issue") is None:
+        return None
+    aktion = _sitzung_aktion(dict(b, pane=None), geschlossen, jetzt)
+    if aktion is not None and _ohne_token_still(b, aktion, sitzungen):
+        aktion = None
+    if aktion is not None and b.get("pane"):
+        aktion["pane"] = b["pane"]
+    if limit:
+        aktion = _limit_aktion(b, aktion, limit, gesperrt)
+    return aktion if aktion and str(aktion.get("art")).startswith("melden_") else None
+
+
 def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None" = None) -> list:
     """Aktionen einer Runde; rein, deterministisch, Eingaben bleiben unveraendert.
 
@@ -323,6 +358,11 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
         if limit:
             aktion = _limit_aktion(s, aktion, limit, limit_gesperrt)
         if aktion is not None and _eigene_meldung(aktion, s, ist.get("eigene")):
+            aktionen.append(aktion)
+    for b in ist.get("besetzt") or []:  # #1075: ohne Token mit bekannter Aufgabe
+        aktion = _ohne_token_aktion(b, geschlossen, jetzt, limit, limit_gesperrt,
+                                    ist.get("sitzungen") or [])
+        if aktion is not None and _eigene_meldung(aktion, b, ist.get("eigene")):
             aktionen.append(aktion)
     ist, frisch, kandidaten = _kandidaten(soll, ist, plaetze, jetzt, frei)
     verwendet: set = set()
@@ -504,28 +544,18 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
     alle: list = []
     roh, unerreichbar = lu.collect_sessions(d["repo"].split("/")[-1] or Path(root).name,
                                             alle=alle, **zusatz)
-    sitzungen, besetzt = [], []
+    sitzungen: list = []
     eigen = os.environ.get("HERDR_PANE_ID")
     arbeitend, erkannt, ruhend = _belegung(alle, eigen, lu)
+    roh, alle = ([s for s in liste if not (eigen and s.get("pane") == eigen  # #891: Dirigent
+                                           and s.get("machine") == lu.LOCAL_MACHINE)]
+                 for liste in (roh, alle))
     for s in roh:
-        if eigen and s.get("pane") == eigen and s.get("machine") == lu.LOCAL_MACHINE:
-            continue  # #891: der Dirigent selbst belegt keinen Platz
         n = lu._issue_of(s)
-        if n is None:  # #938: lebt ohne Token (z. B. nach /99-reset) -> nur besetzt
-            besetzt.append({"issue": s.get("issue_ersatz"), "rechner": s.get("machine"),
-                            "pane": s.get("pane"),
-                            "agent_status": s.get("status")})  # #981: Fehlstart
-            continue
-        phase = phase_schluessel(s.get("phase"))
-        sitzungen.append({"issue": n, "rechner": s.get("machine"), "phase": phase,
-                          "pane": s.get("pane"),
-                          "agent_status": s.get("status"), "next": s.get("next") or "",
-                          "wartet": s.get("wartet") or "",
-                          "wartet_bis": s.get("wartet_bis") or "",  # #902
-                          "hintergrund": s.get("status") in STEHEND_STATUS  # #967
-                          and lu.hintergrund_laeuft(s.get("pane"), s.get("machine")),
-                          "zustand": "wartet_auf_dich" if wartet_auf_po(s) else "arbeitet"})
-    _seit(root, sitzungen, jetzt)
+        if n is not None:
+            sitzungen.append({"issue": n, **_lesedaten(s, lu)})
+    besetzt = _besetzt(roh, alle, d["repo"].split("/")[-1] or Path(root).name, root, lu)
+    _seit(root, sitzungen + [b for b in besetzt if b.get("ohne_token")], jetzt)
     offen = [s["n"] for s in soll if s["status"] == "open" and not s.get("fremd")]
     claims = sorted(lu._github_info(offen, str(root))[1]) if offen else []
     gestartet = {int(n): dict(g, repo=g.get("repo") or _repo_name(root, d))
@@ -535,6 +565,59 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
     return {"sitzungen": sitzungen, "claims": claims, "gestartet": gestartet,
             "erreichbar": erreichbar, "besetzt": besetzt, "arbeitend": arbeitend,
             "erkannt": erkannt, "ruhend": ruhend}
+
+
+def _lesedaten(s: dict, lu) -> dict:
+    """#1075: Lesedaten einer Sitzung, mit und ohne Token gleich."""
+    return {"rechner": s.get("machine"), "phase": phase_schluessel(s.get("phase")),
+            "pane": s.get("pane"), "agent_status": s.get("status"),
+            "next": s.get("next") or "", "wartet": s.get("wartet") or "",
+            "wartet_bis": s.get("wartet_bis") or "",  # #902
+            "hintergrund": s.get("status") in STEHEND_STATUS  # #967
+            and lu.hintergrund_laeuft(s.get("pane"), s.get("machine")),
+            "zustand": "wartet_auf_dich" if wartet_auf_po(s) else "arbeitet"}
+
+
+def _besetzt(roh: list, alle: list, repo: str, root, lu) -> list:
+    """#938: Sitzungen ohne Token; #1075: mit bekannter Aufgabe gleiche Lesedaten wie andere
+    Sitzungen, `fertig`, wenn der Workflow laut Registrierung ausgeliefert ist (Phase 8)."""
+    besetzt = []
+    for s, n in _ohne_token(roh, alle, repo, lu):
+        if n is None:  # #938: lebt ohne Token (z. B. nach /99-reset) -> nur besetzt
+            besetzt.append({"issue": None, "rechner": s.get("machine"), "pane": s.get("pane"),
+                            "agent_status": s.get("status")})  # #981: Fehlstart
+        else:  # #1075: bekannte Aufgabe -> gleiche Lesedaten und Uhr, nur Meldungen
+            besetzt.append({"issue": n, **_lesedaten(s, lu), "ohne_token": True})
+    nummern = sorted({b["issue"] for b in besetzt if b.get("ohne_token")})
+    fertig = lu.workflow_fertig(nummern, str(root)) if nummern else set()
+    for b in besetzt:
+        if b.get("ohne_token") and b["issue"] in fertig:
+            b["fertig"] = True
+    return besetzt
+
+
+def _ohne_token(roh: list, alle: list, repo: str, lu) -> list:
+    """#1075: Sitzungen ohne Token als (Sitzung, Aufgabe oder None): aus `roh` mit
+    Ersatz-Nummer (#938), aus `alle` (gleiches Repo, ohne Ersatz-Nummer) die nur ueber den
+    Start-Merker aus #1071 (`dirigent_fenster.zuordnung()`, gleiches Repo) bekannten."""
+    out = [(s, s.get("issue_ersatz")) for s in roh if lu._issue_of(s) is None]
+    da = {(s.get("machine"), s.get("pane")) for s in roh}
+    rest = [s for s in alle if s.get("repo") == repo and s.get("pane")
+            and lu._issue_of(s) is None and not s.get("issue_ersatz")
+            and (s.get("machine"), s.get("pane")) not in da]
+    if not rest:
+        return out
+    import dirigent_fenster
+    merker = dirigent_fenster.zuordnung()
+    for s in rest:
+        e = merker.get(f"{s.get('machine')}|{s.get('pane')}") or {}
+        n = e.get("n")
+        if e.get("terminal") and s.get("terminal") and e["terminal"] != s["terminal"]:
+            continue  # F003: Pane-Kennung neu vergeben, anderes Fenster
+        if (str(e.get("repo") or "").split("/")[-1] == repo and isinstance(n, int)
+                and not isinstance(n, bool) and n > 0):
+            out.append((s, n))
+    return out
 
 
 def _belegung(alle: list, eigen, lu) -> "tuple[list, list, list]":

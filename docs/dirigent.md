@@ -69,6 +69,8 @@ Arbeitest du an den Aufgaben eines Repos in einem anderen Projektordner, trag di
 
 Freigaben tippst du weiterhin selbst, in der Sitzung der Aufgabe. Bei einem unklaren Fall öffnet er genau eine Sitzung, die den Fall klärt und dir höchstens eine Frage stellt. Antworte mit `bestätigt` oder deinen Einwänden, wenn er ein fertiges Epic vorstellt.
 
+Auch eine Sitzung, die keinen Workflow (mehr) trägt, meldet er dir, wenn er ihre Aufgabe kennt (Nummer in Ordner, Titel oder Bereichsname, sonst das Fenster, das er selbst gestartet hat): eine offene Frage als „wartet auf dich“, eine Sitzung, die ruht und sich länger nicht ändert, als steht oder hängt; eine arbeitende erst nach drei Stunden. Als steht oder hängt meldet er sie nicht, solange dieselbe Aufgabe noch eine Sitzung mit Workflow hat oder ihr Workflow schon ausgeliefert ist (Registrierung am Issue in Phase 8 freigegeben); eine offene Frage meldet er trotzdem. Anstoßen, wecken oder schließen tut er bei ihr nichts.
+
 ## Nachsehen
 
 Alles liegt in `~/.openspec/dirigent/`: `dirigent.log` (was er getan hat), `auftraege.json` (Aufträge), `wartet.json` (was auf dich wartet), `abnahmen.json` (Prüfergebnisse), `fenster.json` (gemerkte Fenster und ihre Aufgabe).
