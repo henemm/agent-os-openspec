@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lagebild Vorschau</title><style>
+body{margin:0;padding:24px;font:15px -apple-system,sans-serif;background:var(--bg);color:var(--fg)}
+:root{--bg:#f2f1ee;--fg:#1f1e1c;--card:#fff;--side:#f7f6f3;--line:#d6d3cc;--warn:#b4561f;--run:#2f7d46;--stop:#8a6d1c}
+@media(prefers-color-scheme:dark){:root{--bg:#141413;--fg:#ece9e2;--card:#1f1e1c;--side:#262522;--line:#3b3935;--warn:#e88a56;--run:#6fc286;--stop:#d8b65a}}
+
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:26px 0 8px}p{margin:0 0 10px;max-width:760px}
+.term{max-width:760px}.cols{display:flex}.bar{display:flex;gap:6px;padding:8px 10px;align-items:center;font-size:12px}
+.bar i{width:11px;height:11px;border-radius:6px;background:var(--line)}.bar span{margin-left:8px;opacity:.7}
+pre{margin:0;padding:12px 14px;font:12.5px/1.45 Menlo,monospace;white-space:pre}
+.chat{flex:1;background:var(--card)}.side{width:300px;background:var(--side)}
+.joined{border:1px solid var(--line);border-radius:10px;overflow:hidden}.joined .bar{background:var(--card);border-bottom:1px solid var(--line)}.joined .side{border-left:1px solid var(--line)}
+.split .bar{padding-left:0}.split .cols{gap:12px}.split pre{border:1px solid var(--line);border-radius:10px}
+b.warn{color:var(--warn)}b.run{color:var(--run)}b.stop{color:var(--stop)}b{font-weight:600}
+</style></head><body><h1>Leitstand: ein Lagebild (#1070)</h1><p>Alle Daten sind erfunden.</p><h2>Heute</h2><p>Zwei getrennte Fenster, zwei eigene Abfragen. Die Leiste zeigt ein Vorhaben, die Sitzung weiß nicht, was dort steht.</p><div class="term split"><div class="bar"><i></i><i></i><i></i><span>Sitzung   |   getrennte Leiste</span></div><div class="cols"><pre class="chat">&gt; wie ist der Stand?
+
+⏺ Ich sehe im Vorhaben #100 nach …
+
+  Zwei Aufgaben laufen, eine wartet.
+  (eigene Abfrage, anderer Zeitpunkt)
+
+────────────────────────────
+&gt; ▌</pre><pre class="side">Epic shop #100        12:35
+Dienst lebt · Stand 12:34
+
+Braucht dich (1)
+<b class="warn">❗</b> #107 Sitzung wartet
+  seit 47 Min
+
+Laptop · 3 von 5 Plätzen frei
+<b class="stop">◐</b> #103 Warenkorb merkt…  steht
+  steht seit 1 Std 54 Min (?)
+<b class="run">●</b> #104 Gutschein-Feld  arbeitet
+<b class="run">●</b> #105 Suche schneller arbeitet
+
+Als Nächstes
+· #108 Rechnung als PDF
+
+<b class="run">✓</b> Fertig (4)</pre></div></div><h2>Entwurf A (empfohlen): das Lagebild ist Teil der Sitzung</h2><p>Claude Code zeichnet das Feld selbst. Gleiche Daten im Feld und im Gespräch, kurze Nummern zum Nachfragen, die Sitzung meldet sich bei Neuem von selbst. In schmalen Fenstern rückt das Feld über die Eingabezeile.</p><div class="term joined"><div class="bar"><i></i><i></i><i></i><span>Leitstand</span></div><div class="cols"><pre class="chat">⚑ Neu vom Dirigenten (12:34)
+  [3] shop #107 wartet auf dich
+  [1] shop #104: Bau fertig
+
+⏺ 3 braucht deine Antwort: Soll
+  „Zahlart wählen“ auch Rechnung
+  anbieten? 1 ist in der Prüfung.
+
+&gt; was ist mit 4?
+
+⏺ 4 (Warenkorb merken) ist als
+  Nächstes dran, sobald auf dem
+  Laptop ein Platz frei wird.
+────────────────────────────
+&gt; ▌</pre><pre class="side">LAGEBILD · Stand 12:34
+3 Vorhaben
+
+<b class="warn">▲</b> BRAUCHT DICH
+ 3 <b class="warn">❗</b> shop #107 Zahlart wählen
+      wartet seit 47 Min
+
+LÄUFT
+ 1 <b class="run">●</b> shop #104 Gutschein-Feld
+      Prüfung · Laptop
+ 2 <b class="run">●</b> shop #105 Suche schneller
+      Bau · Rechner 2
+ 5 <b class="run">●</b> blog #12 Dunkelmodus
+      Spec · Laptop
+
+ALS NÄCHSTES
+ 4 · shop #103 Warenkorb merken
+ 6 · blog #13 Feed
+
+<b class="run">✓</b> shop 4/13 · blog 2/5 · app 0/3</pre></div></div><h2>Alternative B: getrennte Leiste bleibt, gleiche Daten</h2><p>Die Leiste zeichnet dasselbe Lagebild mit Nummern. Die Sitzung bekommt es bei jeder Nachricht und wird bei Neuem geweckt. Es bleiben zwei Fenster.</p><div class="term split"><div class="bar"><i></i><i></i><i></i><span>Sitzung   |   getrennte Leiste</span></div><div class="cols"><pre class="chat">&gt; [Dirigent] 12:34: 3 wartet auf
+  dich · 1 Bau fertig
+
+⏺ 3 braucht deine Antwort: Soll
+  „Zahlart wählen“ auch Rechnung
+  anbieten? 1 ist in der Prüfung.
+
+&gt; was ist mit 4?
+
+⏺ 4 (Warenkorb merken) ist als
+  Nächstes dran.
+────────────────────────────
+&gt; ▌</pre><pre class="side">LAGEBILD · Stand 12:34
+3 Vorhaben
+
+<b class="warn">▲</b> BRAUCHT DICH
+ 3 <b class="warn">❗</b> shop #107 Zahlart wählen
+      wartet seit 47 Min
+
+LÄUFT
+ 1 <b class="run">●</b> shop #104 Gutschein-Feld
+      Prüfung · Laptop
+ 2 <b class="run">●</b> shop #105 Suche schneller
+      Bau · Rechner 2
+ 5 <b class="run">●</b> blog #12 Dunkelmodus
+      Spec · Laptop
+
+ALS NÄCHSTES
+ 4 · shop #103 Warenkorb merken
+ 6 · blog #13 Feed
+
+<b class="run">✓</b> shop 4/13 · blog 2/5 · app 0/3</pre></div></div></body></html>
