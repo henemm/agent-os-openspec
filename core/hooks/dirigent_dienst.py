@@ -175,7 +175,8 @@ def ist_sammeln(auftrag: dict, soll: list, jetzt: float) -> dict:
         for k in ("arbeitend", "erkannt", "ruhend"):  # #969, #1012: alle Projekte, je Pane einmal
             da = {(a.get("rechner"), a.get("pane")) for a in out[k]}
             out[k] += [a for a in ist.get(k) or [] if (a.get("rechner"), a.get("pane")) not in da]
-        out["besetzt"] += list(ist.get("besetzt") or [])  # #938: Sitzungen ohne Token
+        out["besetzt"] += [dict(b, repo=repo)  # #938: ohne Token; #1075: mit Repo
+                           for b in ist.get("besetzt") or []]
         out["claims"] += list(ist.get("claims") or [])
         for r, ok in (ist.get("erreichbar") or {}).items():
             out["erreichbar"][r] = out["erreichbar"].get(r, True) and ok
