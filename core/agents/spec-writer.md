@@ -113,8 +113,8 @@ workflow: [workflow-name]
 
 ## Acceptance Criteria
 
-- [ ] Criterion 1
-- [ ] Criterion 2
+- **AC-1:** Given [Ausgangslage] / When [Aktion] / Then [prüfbares Ergebnis]
+- **AC-2:** Given [Ausgangslage] / When [Aktion] / Then [prüfbares Ergebnis]
 
 ## Architektur-Entscheidung (ADR)
 
