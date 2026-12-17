@@ -94,6 +94,7 @@ Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den 
 | „Stichwort erkannt, aber nicht als Freigabe gewertet“ | Die Nachricht war zu lang oder eingeschränkt. | Das Wort allein noch einmal schicken. |
 | Freigabe wirkt nicht | Falsche Sitzung, oder die Aufgabe ist noch nicht an dieser Stelle. | `/80-workflow` zeigt den Stand. |
 | `Usage limit reached` | Das Nutzungslimit deines Claude-Kontos ist erreicht. | Nach der genannten Uhrzeit `weiter`. |
+| Neue Herdr-App: Fenster ging verloren (App-Zentrale oder Rechner neu gestartet) | Das Fenster startet Claude selbst wieder, mit demselben Gespräch. Ist nur Claude abgestürzt und darunter noch eine Eingabezeile da, startet die App nichts neu. | Meist nichts; in der Eingabezeile `claude --continue`. |
 | Aufgabe soll nicht mehr gebaut werden | – | Sag es Claude oder nutze `/99-reset`. |
 
 ## 7. Einstellungen

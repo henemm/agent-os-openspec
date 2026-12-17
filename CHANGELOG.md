@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.58.0] - 2026-12-17
+
+### Added — Claude-Gespräch in der neuen Herdr-App nach Absturz oder Neustart fortsetzen (#1113, Epic #1112 Schritt 1)
+- `core/hooks/herdr_resume.py` (neu, SessionStart und PostToolUse `EnterWorktree|ExitWorktree`): meldet der neuen Herdr-App per signierter Steuerzeile (OSC 7577), wie das Gespräch weitergeht, samt Ordner und Startschaltern wie `--model`. Gilt auch nach `/clear` und nach dem Wechsel in eine Arbeitskopie. Eine Sitzung ohne Nachricht startet frisch. Außerhalb der App ein No-op, fail-open.
+- Wächter-Prozess je Sitzung: hält die Meldung gültig, wenn Claude als erstes Programm des Terminals per `kill -9` endet; er endet mit Claude.
+- Bekannte Grenze: Läuft unter Claude eine Shell weiter, startet die App nach einem reinen Claude-Absturz nichts neu (herdrdev/herdr-core#605).
+- Tests: `tests/test_herdr_resume_1113.py`.
+
 ## [4.57.0] - 2026-12-17
 
 ### Added — Taktgeber des Dirigenten im Plugin (#1082, Dirigent-Umzug 2/6)
