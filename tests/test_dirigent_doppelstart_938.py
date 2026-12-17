@@ -252,7 +252,7 @@ def test_n_ac1_parse_agents_ersatz_aus_label():
     assert not s["issue"]  # Anzeige unveraendert
 
 
-def test_n_ac1_label_nur_am_anfang_und_nachrangig():
+def test_n_ac1_label_anfang_vor_ende_und_nachrangig():
     import lage_uebersicht as lu
     text = json.dumps({"result": {"agents": [
         _ws(_agent(f"~/{REPO}"), "w1"),
@@ -261,7 +261,7 @@ def test_n_ac1_label_nur_am_anfang_und_nachrangig():
         _ws(_agent(f"~/{REPO}", pane="p4"), "w3")]}})
     a, b, c, d = lu.parse_agents(text, "iMac", labels={"w1": "Etwas #938", "w2": "#938 X",
                                                        "w3": "#940 Y"})
-    assert a["issue_ersatz"] is None  # `#N` nicht am Anfang
+    assert a["issue_ersatz"] == 938   # #1061: `#N` am Ende zaehlt
     assert b["issue_ersatz"] == 926   # Pfad vor Label
     assert c["issue_ersatz"] == 55    # Titel vor Label
     assert d["issue_ersatz"] == 940
