@@ -36,7 +36,7 @@ Upstream: #1095 (Datei, ausgeliefert), #1117 (Spalte). Downstream: #1119 (Auswer
 ## Auftrag (von der Steuerung t1 formuliert, nicht Hennings Wortlaut; bei Übergabe weitergeben)
 Zuerst Analyse und Vorschau (heute neben Entwurf, hell und dunkel, mind. eine Alternative, Bilder in den Issue-Kommentar), Wahl per AskUserQuestion, dann Spec und Bau. Prüfen, ob das Feld in die vorhandene Spalte gehört. Server nur lesen; iMac/Dirigent nicht anfassen, Epic nicht anmelden. An Phasengrenzen `workflow.py handoff --same --start` mit diesem Auftrag. Nach Abschluss Ergebnis ins Issue, Kurzmeldung `hc send t1`, nur das eigene Fenster schließen.
 
-## Analysis (Step 3 erledigt, Vorschau im Issue; offen: PO-Wahl A/B)
+## Analysis (Step 3 erledigt, Vorschau im Issue; PO-Wahl 2026-12-17: A, Abschnitt unter den Karten)
 
 ### Geklärte Fragen
 1. **Datei lesen geht:** `readTextFile(path, {on})` aus `herdr` (`~/.config/herdr-app/herdr.d.ts:27-29`, bis 1 MiB, `on` = Maschinenname aus `hc machine ls`, null/weggelassen = hier). Kein `exec`, `hc`, ssh nötig. Datei am Server: 42 KB.
