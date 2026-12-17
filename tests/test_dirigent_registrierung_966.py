@@ -383,60 +383,71 @@ def test_ac1_wiedergeoeffnet_eintrag_freigegeben_und_starten(tmp_path, monkeypat
 
 # --- AC-2: Dienst schliesst fertige Sitzung -> Eintrag frei, auch bei geschlossenem Issue --
 
+def _ruhend(tmp_path, monkeypatch):
+    """#1074: ruhende Sitzung `p41` mit Token #41 (phase8), Aufgabe geschlossen; der Dienst
+    schliesst sie erst nach zehn Minuten Ruhe (Attrappe aus #1071)."""
+    from test_dirigent_fenster_1071 import NR, Fenster
+    f = Fenster(tmp_path, monkeypatch, status="closed",
+                tokens={"issue": str(NR), "phase": "phase8_complete"})
+    f.w.issue(NR, state="closed")
+    return f, f.w, NR
+
+
+def _bis_geschlossen(w: Welt):
+    for t in (T1, T1 + MIN, T1 + 11 * MIN):
+        w.lauf(t)
+    assert w.agents_von("Server") == [], "Vorbedingung: der Dienst hat die Sitzung geschlossen"
+
+
 def test_ac2_geschlossene_sitzung_eintrag_freigegeben_issue_geschlossen(tmp_path,
                                                                          monkeypatch):
-    w = Welt(tmp_path, monkeypatch)
-    w.issue(972, state="closed")
-    w.claim(972, CLAIM_ID)
+    f, w, n = _ruhend(tmp_path, monkeypatch)
+    w.claim(n, CLAIM_ID)
     w.issue(973)
-    w.agents("Server", [_sitzung(972, "p972", phase="phase8_complete", status="idle")])
-    w.dd.auftrag_add(REPO, ["#972", "#973"])
-    w.lauf(T1)
-    assert w.agents_von("Server") == [], "Vorbedingung: der Dienst hat die Sitzung geschlossen"
-    assert w.status(972, CLAIM_ID) == "aktiv"
-    w.lauf(T2)
-    assert w.state(972) == "closed"
-    assert w.status(972, CLAIM_ID) == "freigegeben"
+    f.status[973] = "open"
+    w.dd.auftrag_add(REPO, [f"#{n}", "#973"])
+    _bis_geschlossen(w)
+    assert w.status(n, CLAIM_ID) == "aktiv"
+    w.lauf(T1 + 12 * MIN)
+    assert w.state(n) == "closed"
+    assert w.status(n, CLAIM_ID) == "freigegeben"
 
 
 def test_ac2_freigabe_auch_ohne_verbliebenen_auftrag(tmp_path, monkeypatch):
-    # Letzte Sitzung der Kette: nach dem Schliessen ist der Auftrag erledigt und abgemeldet;
-    # der folgende Lauf hat nichts mehr zu planen und gibt trotzdem frei.
-    w = Welt(tmp_path, monkeypatch)
+    # Letzte Sitzung der Kette: der Auftrag ist erledigt und abgemeldet; der Schliesslauf
+    # schliesst trotzdem, der folgende Lauf gibt frei.
+    f, w, n = _ruhend(tmp_path, monkeypatch)
     w.issue(972, state="closed")
+    f.status[972] = "closed"
     w.claim(972, CLAIM_ID)
-    w.issue(973, state="closed")
-    w.agents("Server", [_sitzung(973, "p973", phase="phase8_complete", status="idle")])
-    w.claim(973, SPAETER_ID)
-    w.dd.auftrag_add(REPO, ["#972", "#973"])
+    w.claim(n, SPAETER_ID)
+    w.dd.auftrag_add(REPO, ["#972", f"#{n}"])
     w.lauf(T1)
-    assert w.agents_von("Server") == []
     assert w.dd.auftrag_list() == [], "Vorbedingung: Auftrag abgemeldet"
-    w.lauf(T2)
-    assert w.status(973, SPAETER_ID) == "freigegeben"
+    _bis_geschlossen(w)
+    w.lauf(T1 + 12 * MIN)
+    assert w.status(n, SPAETER_ID) == "freigegeben"
     assert w.status(972, CLAIM_ID) == "aktiv", "nur das Issue der geschlossenen Sitzung"
 
 
 def test_f001_vormerken_im_repo_der_geschlossenen_sitzung(tmp_path, monkeypatch):
-    # Kette ueber zwei Repos; die geschlossene Sitzung (#971) liegt in beispiel-repo, das
-    # Kettenglied #971 in zweit-repo. Freigegeben wird im Repo der Sitzung.
-    w = Welt(tmp_path, monkeypatch)
+    # Kette ueber zwei Repos; die geschlossene Sitzung (#41) liegt in beispiel-repo, das
+    # Kettenglied #41 in zweit-repo. Freigegeben wird im Repo der Sitzung.
+    f, w, n = _ruhend(tmp_path, monkeypatch)
     zweit = w.repo_pfad.parent / "zweit-repo"
     zweit.mkdir()
     w.issue(970, state="closed")
-    w.issue(971, state="closed")
-    w.claim(971, CLAIM_ID)
-    w.agents("Server", [_sitzung(971, "p971", phase="phase8_complete", status="idle")])
-    w.dd.auftrag_add(REPO, ["#970", "zweit-repo#971"])
-    w.lauf(T1)
-    assert w.agents_von("Server") == [], "Vorbedingung: Sitzung geschlossen"
+    f.status[970] = "closed"
+    w.claim(n, CLAIM_ID)
+    w.dd.auftrag_add(REPO, ["#970", f"zweit-repo#{n}"])
+    _bis_geschlossen(w)
     vorher = len(w.gh_aufrufe())
-    w.lauf(T2)
+    w.lauf(T1 + 12 * MIN)
     lesen = [a for a in w.gh_aufrufe()[vorher:]
-             if a["args"][:1] == ["api"] and any("issues/971/comments" in x for x in a["args"])]
-    assert lesen, "Eintraege von #971 gelesen"
+             if a["args"][:1] == ["api"] and any(f"issues/{n}/comments" in x for x in a["args"])]
+    assert lesen, f"Eintraege von #{n} gelesen"
     assert all(Path(a["cwd"]).resolve() == w.repo_pfad.resolve() for a in lesen)
-    assert w.status(971, CLAIM_ID) == "freigegeben"
+    assert w.status(n, CLAIM_ID) == "freigegeben"
 
 
 def test_f002_rechnerliste_unlesbar_nichts_freigegeben(tmp_path, monkeypatch):

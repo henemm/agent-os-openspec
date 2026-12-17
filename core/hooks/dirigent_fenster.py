@@ -2,6 +2,7 @@
 """#1071: Fenster ohne Workflow-Token schliessen; Spec dirigent_fenster_ohne_workflow.md.
 
 #1076: ruhende Vorgaengerin nach Abnahme "nicht erreicht"; Spec dirigent_fenster_nacharbeit.md.
+#1074: vom Dienst vorgemerkte Fenster mit Workflow (`zu`); Spec fix-1074-schliessen-erst-nach-ruhe.
 """
 
 import hashlib
@@ -44,6 +45,24 @@ def merken(repo, n, rechner, pane, jetzt=None) -> None:
         erstmals = float(time.time() if jetzt is None else jetzt)
         daten["fenster"][f"{rechner}|{pane}"] = {"repo": repo, "n": int(n), "terminal": None,
                                                  "erstmals": erstmals}
+        dd._schreiben(DATEI, daten)
+    except Exception:
+        pass
+
+
+def vormerken(repo, n, rechner, pane, jetzt=None) -> None:
+    """#1074: Fenster einer geschlossenen Aufgabe zum Schliessen nach Ruhe vormerken (`zu`).
+    Kein Protokoll, kein Schliessen; erneutes Vormerken laesst die Ruhefrist unberuehrt."""
+    try:
+        if not rechner or not pane or not int(n):
+            return
+        daten = _ablage()
+        eintrag = daten["fenster"].setdefault(f"{rechner}|{pane}", {
+            "repo": repo, "n": int(n), "terminal": None,
+            "erstmals": float(time.time() if jetzt is None else jetzt)})
+        if eintrag.get("zu") == int(n) and eintrag.get("repo") == (repo or eintrag.get("repo")):
+            return
+        eintrag.update(zu=int(n), repo=repo or eintrag.get("repo"))
         dd._schreiben(DATEI, daten)
     except Exception:
         pass
@@ -135,7 +154,14 @@ def _rueckfall(s: dict, projekte: list) -> "dict | None":
 
 
 def _abgleich(eintrag, s: dict) -> "dict | None":
-    """#1076: Eintrag aus dem Token folgt dem Token; tokenlos nur bei passender Bereichsnummer."""
+    """#1076: Eintrag aus dem Token folgt dem Token; tokenlos nur bei passender Bereichsnummer.
+    #1074: Vormerkung bleibt ohne Token (Name egal); nennt das Token eine andere Aufgabe,
+    entfaellt sie."""
+    if eintrag and eintrag.get("zu"):
+        if _tokenlos(s) or lu._issue_of(s) == eintrag["zu"]:
+            return eintrag
+        eintrag.pop("zu")
+        eintrag["ruhe"] = None
     if not eintrag or not eintrag.get("aus_token"):
         return eintrag or None
     if not _tokenlos(s):
@@ -173,7 +199,8 @@ def _pruefen(key: str, s: dict, eintrag: dict, lage: dict, jetzt: float) -> bool
         return True
     eintrag["terminal"] = eintrag.get("terminal") or s.get("terminal")
     vorg = _vorgaengerin(s, eintrag, lage)
-    stand = _stand(key, s, eintrag, lage) if _tokenlos(s) or vorg else None  # Token: plan()
+    zu = eintrag.get("zu")  # #1074: vorgemerkt wie ohne Token
+    stand = _stand(key, s, eintrag, lage) if _tokenlos(s) or vorg or zu else None
     ruhe = eintrag.get("ruhe") or {}
     neu = {"seit": jetzt, "seq": stand[0], "pruef": stand[1], "gesehen": jetzt} if stand else None
     if stand is None or [ruhe.get("seq"), ruhe.get("pruef")] != list(stand) \
@@ -189,6 +216,8 @@ def _pruefen(key: str, s: dict, eintrag: dict, lage: dict, jetzt: float) -> bool
             import dirigent_registrierung
             dirigent_registrierung.vormerken(eintrag.get("repo"), eintrag.get("n"), jetzt)
         return ok
+    if zu:
+        return _zu_schliessen(key, eintrag, lage, neu, jetzt)
     try:
         status = dd.issue_status(eintrag.get("repo"), int(eintrag.get("n"))).get("status")
     except Exception:
@@ -197,6 +226,23 @@ def _pruefen(key: str, s: dict, eintrag: dict, lage: dict, jetzt: float) -> bool
         return _schliessen(key, eintrag, lage["fenster"], jetzt)
     eintrag["ruhe"] = neu
     return True
+
+
+def _zu_schliessen(key: str, eintrag: dict, lage: dict, neu: dict, jetzt: float) -> bool:
+    """#1074: Regel 9 fuer die vorgemerkte Aufgabe. Wieder offen: Ruhe-Uhr neu;
+    Abfragefehler: Ruhe bleibt, der naechste Lauf fragt erneut."""
+    try:
+        status = dd.issue_status(eintrag.get("repo"), int(eintrag["zu"])).get("status")
+    except Exception:
+        return True
+    if status != "closed":
+        eintrag["ruhe"] = neu
+        return True
+    ok = _schliessen(key, eintrag, lage["fenster"], jetzt, art="schliessen")
+    if ok:  # #966: Registrierung im naechsten Lauf freigeben
+        import dirigent_registrierung
+        dirigent_registrierung.vormerken(eintrag.get("repo"), eintrag["zu"], jetzt)
+    return ok
 
 
 def _abnahmen() -> "dict | None":
@@ -230,8 +276,8 @@ def _stand(key: str, s: dict, eintrag: dict, lage: dict) -> "tuple | None":
     """(seq, Pruefsumme der Eingabezeile), wenn Regeln 2 bis 7 gelten; sonst None."""
     n = _nummer(s.get("bereich"))
     if s.get("bereich") is None or s.get("repo") != eintrag.get("repo") \
-            or (n and n != eintrag.get("n")):
-        return None
+            or (n and n != eintrag.get("n") and not eintrag.get("zu")):
+        return None  # #1074: vorgemerkt nennt die Sitzung ihre Aufgabe, Name egal
     if None in (s.get("terminal"), s.get("seq"), s.get("workspace_id")) \
             or lage["bereiche"].get((key.split("|")[0], s.get("workspace_id"))) != 1:
         return None  # fehlende Werte oder nicht allein im Bereich
@@ -264,7 +310,8 @@ def _rueckfrage(text: str) -> bool:
     return any("❗ Du:" in z or z.endswith("?") for z in antwort)
 
 
-def _schliessen(key: str, eintrag: dict, fenster: dict, jetzt: float) -> bool:
+def _schliessen(key: str, eintrag: dict, fenster: dict, jetzt: float,
+                art: str = "fenster") -> bool:
     import herdr_bridge
     rechner, pane = key.split("|", 1)
     machine = None if rechner == dd.eigener_rechner() else rechner
@@ -272,8 +319,8 @@ def _schliessen(key: str, eintrag: dict, fenster: dict, jetzt: float) -> bool:
         ok, grund = herdr_bridge.close_pane_workspace(pane, machine)
     except Exception as exc:
         ok, grund = False, type(exc).__name__
-    aktion = {"art": "fenster", "issue": eintrag.get("n"), "repo": eintrag.get("repo"),
-              "rechner": rechner, "pane": pane}
+    aktion = {"art": art, "issue": eintrag.get("zu") or eintrag.get("n"),
+              "repo": eintrag.get("repo"), "rechner": rechner, "pane": pane}
     dd._log(_LOG, aktion, "ok" if ok else f"fehler: {grund}", jetzt)
     if ok:
         fenster.pop(key, None)
