@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.68.0] - 2026-12-17
+
+### Added — Neuer Dirigent 1/6: ein Epic in der Herdr-App abarbeiten (#1150, Epic #1149)
+- `core/hooks/dirigent_herdr.py <Repo> '#<Epic>'` (neu, Erprobung, ohne Sprachmodell): läuft als eigenes Terminal, startet je Epic eine Claude-Sitzung für die nächste bereite Aufgabe (Reihenfolge und „wartet auf #N“), beendet sie nach Abschluss und startet die folgende; höchstens zwei Starts je Aufgabe.
+- Verweigert, wenn der alte Dirigent oder ein anderes Terminal das Epic führt oder das nicht prüfbar ist. Der alte Dirigent bleibt unverändert.
+- Doku: `docs/dirigent.md`, `docs/architektur.md`. Tests: `tests/test_dirigent_herdr_1150.py`.
+
 ## [4.67.3] - 2026-12-17
 
 ### Fixed — Dirigent gibt Registrierungen ohne lebende Sitzung frei (#1143)
