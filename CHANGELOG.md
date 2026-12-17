@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.58.0] - 2026-12-17
+
+### Added — Lagebild: eine Quelle für Dienst, Stand und Seitenleiste (#1095, Lagebild 1/6)
+- Neues Modul `core/hooks/dirigent_lagebild.py`: ordnet jeden Teil eines Vorhabens genau einem Zustand zu (`arbeitet`, `steht`, `wartet_auf_po`, `ausgeliefert`, `als_naechstes`, `wartet`, `haengt_fest`, `fertig`). `dirigent.plan` startet nur noch Zeilen mit `als_naechstes` dieser Zuordnung; `stand.json` wird daraus abgeleitet. Behebt #885: eine Sitzung ohne Workflow-Token oder eine bloße Registrierung steht nicht mehr unter „als Nächstes“.
+- Der Dienst schreibt nach jedem Lauf `lagebild.json` (atomar, Ordner des Dienstes): Kopf mit `version`, `zeitpunkt`, `rechner` (Name, erreichbar, Plätze, frei), `ereignisse` (letzte 50); je Vorhaben Schlüssel, Art, Titel, `bereich`, `zeitpunkt`, `ausfall` und Zeilen mit `kennung`, `repo`, `n`, `titel`, `zustand`, `phase`, `modell`, `rechner`, `seit`, `wartet_auf`, `grund`, `pane`. Kennungen (`A<n>`) in `kennungen.json`, nie zweimal vergeben. Bei Ausfall von GitHub oder herdr bleiben die letzten Zeilen mit `ausfall: true`; Aufgaben, die zuletzt auf einem jetzt nicht erreichbaren Rechner liefen, gelten als belegt und starten nicht anderswo neu. Nach Fehlstarts gesperrte Aufgaben stehen als `wartet` mit Grund. Ohne lesbare `kennungen.json` gelten die Kennungen der letzten Datei. `vorhaben_fertig` nur beim Abmelden eines erledigten Vorhabens, die zuletzt fertigen Aufgaben bekommen dabei `fertig`.
+- `dirigent.py lage [--json]` zeigt das Lagebild ohne eigene Abfrage, mit „VERALTET, Stand vor N Min“ (ab 6 Min), „Dienst steht“ (ab 15 Min), „Kein Lagebild vorhanden“.
+- `auftrag add` merkt den herdr-Bereich der aufrufenden Sitzung (`bereich`, aus `HERDR_WORKSPACE_ID`).
+- Soll trägt Issue-Titel und offene externe Vorgänger (`vorgaenger_extern`); das Modell liest der Dienst vom Bildschirm (`OPENSPEC_MODELL_LESEN=0` schaltet ab, in Tests Standard).
+- Kopie von `lagebild.json` nach jedem Schreiben auf jeden anderen Rechner der Rechnerdatei mit `ssh`-Eintrag, der im Lagebild als erreichbar steht (`~/.openspec/dirigent/lagebild.json`, atomar, `bereich` dort null); ein Fehlschlag gibt eine Protokollzeile, bricht den Lauf nicht ab und löst keine Störungs-Sitzung aus. `OPENSPEC_LAGEBILD_VERTEILEN=0` schaltet ab (in Tests Standard).
+- Doku: `docs/dirigent.md` (Lagebild, Befehl `lage`, Kopie auf andere Rechner). Tests: `tests/test_dirigent_lagebild_1095.py`, `tests/test_dirigent_lagebild_verteilen_1095.py`.
+
 ## [4.57.0] - 2026-12-17
 
 ### Added — Taktgeber des Dirigenten im Plugin (#1082, Dirigent-Umzug 2/6)

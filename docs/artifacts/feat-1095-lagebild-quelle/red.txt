@@ -1,0 +1,240 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [20 items]
+
+FFFFFFFFFFFFFFFFFFFF                                                     [100%]
+=================================== FAILURES ===================================
+______________________ test_ac1_lagebild_kopf_und_zeilen _______________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:118: in test_ac1_lagebild_kopf_und_zeilen
+    bild = _lagebild(ordner)
+           ^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:79: in _lagebild
+    assert pfad.is_file(), "lagebild.json fehlt"
+E   AssertionError: lagebild.json fehlt
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12669/popen-gw0/test_ac1_lagebild_kopf_und_zei0/dirigent-daten/lagebild.json').is_file
+_____________________ test_ac4_wartet_auf_und_haengt_fest ______________________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:224: in test_ac4_wartet_auf_und_haengt_fest
+    v = _vorhaben(ordner, kette["schluessel"])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:86: in _vorhaben
+    treffer = [v for v in _lagebild(ordner)["vorhaben"] if v["schluessel"] == schluessel]
+                          ^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:79: in _lagebild
+    assert pfad.is_file(), "lagebild.json fehlt"
+E   AssertionError: lagebild.json fehlt
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12669/popen-gw3/test_ac4_wartet_auf_und_haengt0/dirigent-daten/lagebild.json').is_file
+__________ test_ac3_gestartete_aufgabe_steht_als_arbeitet_mit_rechner __________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:183: in test_ac3_gestartete_aufgabe_steht_als_arbeitet_mit_rechner
+    v = _vorhaben(ordner, kette["schluessel"])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:86: in _vorhaben
+    treffer = [v for v in _lagebild(ordner)["vorhaben"] if v["schluessel"] == schluessel]
+                          ^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:79: in _lagebild
+    assert pfad.is_file(), "lagebild.json fehlt"
+E   AssertionError: lagebild.json fehlt
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12669/popen-gw2/test_ac3_gestartete_aufgabe_st0/dirigent-daten/lagebild.json').is_file
+__________________ test_ac2_885_sitzung_ohne_kennung_arbeitet __________________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:160: in test_ac2_885_sitzung_ohne_kennung_arbeitet
+    assert 885 not in _nr(stand["als_naechstes"])
+E   AssertionError: assert 885 not in [885]
+E    +  where [885] = _nr(['repo-alpha#885'])
+_________________ test_ac3_plan_startet_nur_aus_der_zuordnung __________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:193: in test_ac3_plan_startet_nur_aus_der_zuordnung
+    import dirigent_lagebild
+E   ModuleNotFoundError: No module named 'dirigent_lagebild'
+________________________ test_ac2_885_nur_registrierung ________________________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:171: in test_ac2_885_nur_registrierung
+    assert 885 not in _nr(_stand(ordner, kette["schluessel"])["als_naechstes"])
+E   AssertionError: assert 885 not in [885]
+E    +  where [885] = _nr(['repo-alpha#885'])
+__________ test_ac5_kennungen_bleiben_und_werden_nie_doppelt_vergeben __________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:246: in test_ac5_kennungen_bleiben_und_werden_nie_doppelt_vergeben
+    k1 = _kennungen(ordner)
+         ^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:238: in _kennungen
+    for v in _lagebild(ordner)["vorhaben"] for z in v["zeilen"]}
+             ^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:79: in _lagebild
+    assert pfad.is_file(), "lagebild.json fehlt"
+E   AssertionError: lagebild.json fehlt
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12669/popen-gw3/test_ac5_kennungen_bleiben_und0/dirigent-daten/lagebild.json').is_file
+________________ test_ac7_ausfall_behaelt_zeilen_und_zeitpunkt _________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:321: in test_ac7_ausfall_behaelt_zeilen_und_zeitpunkt
+    vorher = _vorhaben(ordner, kette["schluessel"])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:86: in _vorhaben
+    treffer = [v for v in _lagebild(ordner)["vorhaben"] if v["schluessel"] == schluessel]
+                          ^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:79: in _lagebild
+    assert pfad.is_file(), "lagebild.json fehlt"
+E   AssertionError: lagebild.json fehlt
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12669/popen-gw2/test_ac7_ausfall_behaelt_zeile0/dirigent-daten/lagebild.json').is_file
+______________________ test_ac1_modell_aus_dem_bildschirm ______________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:144: in test_ac1_modell_aus_dem_bildschirm
+    v = _vorhaben(ordner, kette["schluessel"])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:86: in _vorhaben
+    treffer = [v for v in _lagebild(ordner)["vorhaben"] if v["schluessel"] == schluessel]
+                          ^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:79: in _lagebild
+    assert pfad.is_file(), "lagebild.json fehlt"
+E   AssertionError: lagebild.json fehlt
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12669/popen-gw0/test_ac1_modell_aus_dem_bildsc0/dirigent-daten/lagebild.json').is_file
+____________ test_ac7_unlesbare_alte_datei_bricht_nicht_ab[{kaputt] ____________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:345: in test_ac7_unlesbare_alte_datei_bricht_nicht_ab
+    assert sorted(z["n"] for z in _vorhaben(ordner, kette["schluessel"])["zeilen"]) == [85, 86]
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:86: in _vorhaben
+    treffer = [v for v in _lagebild(ordner)["vorhaben"] if v["schluessel"] == schluessel]
+                          ^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:80: in _lagebild
+    daten = json.loads(pfad.read_text())
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/hem/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/hem/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/json/decoder.py:338: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/hem/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/json/decoder.py:354: in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ^^^^^^^^^^^^^^^^^^^^^^
+E   json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+______________________ test_ac6_hoechstens_50_ereignisse _______________________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:307: in test_ac6_hoechstens_50_ereignisse
+    assert len(ereignisse) == 50
+E   AssertionError: assert 60 == 50
+E    +  where 60 = len([{'zeitpunkt': 999000.0, 'art': 'fertig', 'kennung': 'X0', 'aufgabe': 'repo-alt#0', ...}, {'zeitpunkt': 999001.0, 'art...abe': 'repo-alt#4', ...}, {'zeitpunkt': 999005.0, 'art': 'fertig', 'kennung': 'X5', 'aufgabe': 'repo-alt#5', ...}, ...])
+____________ test_ac7_unlesbare_alte_datei_bricht_nicht_ab[[1, 2]] _____________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:345: in test_ac7_unlesbare_alte_datei_bricht_nicht_ab
+    assert sorted(z["n"] for z in _vorhaben(ordner, kette["schluessel"])["zeilen"]) == [85, 86]
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:86: in _vorhaben
+    treffer = [v for v in _lagebild(ordner)["vorhaben"] if v["schluessel"] == schluessel]
+                          ^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:81: in _lagebild
+    assert isinstance(daten, dict)
+E   assert False
+E    +  where False = isinstance([1, 2], dict)
+________________ test_ac6_ein_ereignis_je_aenderung_keines_ohne ________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:274: in test_ac6_ein_ereignis_je_aenderung_keines_ohne
+    n0 = len(_lagebild(ordner)["ereignisse"])
+             ^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:79: in _lagebild
+    assert pfad.is_file(), "lagebild.json fehlt"
+E   AssertionError: lagebild.json fehlt
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12669/popen-gw0/test_ac6_ein_ereignis_je_aende0/dirigent-daten/lagebild.json').is_file
+____________________ test_ac8_lage_zeigt_frisches_lagebild _____________________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:394: in test_ac8_lage_zeigt_frisches_lagebild
+    assert "A1" in res.stdout and "Erfundene Aufgabe" in res.stdout
+E   AssertionError: assert ('A1' in 'Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.\n\n`plan()` ist rein (kein I/O) und lief... ein fertiges Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n')
+E    +  where 'Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.\n\n`plan()` ist rein (kein I/O) und lief... ein fertiges Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n', stderr='').stdout
+___________________ test_ac8_lage_dienst_steht_ab_15_minuten ___________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:408: in test_ac8_lage_dienst_steht_ab_15_minuten
+    assert "Dienst steht" in res.stdout
+E   AssertionError: assert 'Dienst steht' in 'Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.\n\n`plan()` ist rein (kein I/O) und lief... ein fertiges Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n'
+E    +  where 'Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.\n\n`plan()` ist rein (kein I/O) und lief... ein fertiges Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n', stderr='').stdout
+_____________________ test_ac8_lage_veraltet_ab_6_minuten ______________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:401: in test_ac8_lage_veraltet_ab_6_minuten
+    assert "VERALTET, Stand vor 7 Min" in res.stdout
+E   AssertionError: assert 'VERALTET, Stand vor 7 Min' in 'Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.\n\n`plan()` ist rein (kein I/O) und lief... ein fertiges Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n'
+E    +  where 'Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.\n\n`plan()` ist rein (kein I/O) und lief... ein fertiges Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n', stderr='').stdout
+____________________ test_ac8_lage_json_ist_der_dateiinhalt ____________________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:421: in test_ac8_lage_json_ist_der_dateiinhalt
+    assert json.loads(res.stdout) == json.loads((ordner / "lagebild.json").read_text())
+           ^^^^^^^^^^^^^^^^^^^^^^
+/Users/hem/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/hem/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/json/decoder.py:338: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/hem/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/json/decoder.py:356: in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+E   json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+_ test_ac7_unlesbare_alte_datei_bricht_nicht_ab[{"vorhaben": 5, "ereignisse": "x"}] _
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:345: in test_ac7_unlesbare_alte_datei_bricht_nicht_ab
+    assert sorted(z["n"] for z in _vorhaben(ordner, kette["schluessel"])["zeilen"]) == [85, 86]
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:86: in _vorhaben
+    treffer = [v for v in _lagebild(ordner)["vorhaben"] if v["schluessel"] == schluessel]
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'int' object is not iterable
+___________________________ test_ac8_lage_ohne_datei ___________________________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:414: in test_ac8_lage_ohne_datei
+    assert "Kein Lagebild vorhanden" in res.stdout
+E   AssertionError: assert 'Kein Lagebild vorhanden' in 'Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.\n\n`plan()` ist rein (kein I/O) und lief... ein fertiges Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n'
+E    +  where 'Dirigentenmodus (#881): Soll (Epic-Kinder) gegen Ist (Sitzungen) abgleichen.\n\n`plan()` ist rein (kein I/O) und lief... ein fertiges Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s Epic anfordern\n    dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben\n', stderr='').stdout
+___________________ test_ac11_bereich_der_fuehrenden_sitzung ___________________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_dirigent_lagebild_1095.py:435: in test_ac11_bereich_der_fuehrenden_sitzung
+    assert _vorhaben(ordner, a["schluessel"])["bereich"] == "ws-erfunden-1"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:86: in _vorhaben
+    treffer = [v for v in _lagebild(ordner)["vorhaben"] if v["schluessel"] == schluessel]
+                          ^^^^^^^^^^^^^^^^^
+tests/test_dirigent_lagebild_1095.py:79: in _lagebild
+    assert pfad.is_file(), "lagebild.json fehlt"
+E   AssertionError: lagebild.json fehlt
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12669/popen-gw2/test_ac11_bereich_der_fuehrend0/dirigent-daten/lagebild.json').is_file
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac1_lagebild_kopf_und_zeilen
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac4_wartet_auf_und_haengt_fest
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac3_gestartete_aufgabe_steht_als_arbeitet_mit_rechner
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac2_885_sitzung_ohne_kennung_arbeitet
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac3_plan_startet_nur_aus_der_zuordnung
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac2_885_nur_registrierung
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac5_kennungen_bleiben_und_werden_nie_doppelt_vergeben
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac7_ausfall_behaelt_zeilen_und_zeitpunkt
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac1_modell_aus_dem_bildschirm
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac7_unlesbare_alte_datei_bricht_nicht_ab[{kaputt]
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac6_hoechstens_50_ereignisse
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac7_unlesbare_alte_datei_bricht_nicht_ab[[1, 2]]
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac6_ein_ereignis_je_aenderung_keines_ohne
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac8_lage_zeigt_frisches_lagebild
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac8_lage_dienst_steht_ab_15_minuten
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac8_lage_veraltet_ab_6_minuten
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac8_lage_json_ist_der_dateiinhalt
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac7_unlesbare_alte_datei_bricht_nicht_ab[{"vorhaben": 5, "ereignisse": "x"}]
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac8_lage_ohne_datei - Asser...
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac11_bereich_der_fuehrenden_sitzung
+============================= 20 failed in 13.54s ==============================

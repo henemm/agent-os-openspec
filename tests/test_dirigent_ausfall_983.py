@@ -353,7 +353,8 @@ def _probe_umgebung(tmp_path):
     env = {"HOME": str(home), "PATH": "/usr/bin:/bin",
            "HERDR_BIN_PATH": str(herdr), "FAKE_HERDR_LOG": str(tmp_path / "herdr.log"),
            "FAKE_MASCHINEN": MASCHINEN_ALLE, "FAKE_WEG": "iMac",
-           "OPENSPEC_KAPAZITAET": "0"}  # keine ssh-Messung echter Rechner
+           "OPENSPEC_KAPAZITAET": "0",  # keine ssh-Messung echter Rechner
+           "OPENSPEC_LAGEBILD_VERTEILEN": "0"}  # #1095: keine Lagebild-Kopie per ssh
     return env, treiber, send_log, home
 
 

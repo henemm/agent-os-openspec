@@ -85,6 +85,7 @@ Der Taktgeber `scripts/dirigent-takt.sh` liegt im Plugin. Je Lauf hält er einen
 | eine Aufgabe erneut prüfen lassen | `dirigent.py abnahme neu <Repo>#<N>` |
 | einen Abschlussbericht anfordern | `dirigent.py abschluss <Repo>#<Epic>` |
 | eine Startsperre nach zwei Fehlstarts aufheben | `dirigent.py fehlstart frei <Repo>#<N>` |
+| den Stand aller Vorhaben sehen | `dirigent.py lage` (roh: `dirigent.py lage --json`) |
 
 `dirigent.py` liegt im Plugin unter `core/hooks/`. Melde eine Aufgabe nicht zugleich einzeln und über ihr Epic an, sonst gilt die Reihenfolge der Kette nicht.
 
@@ -110,4 +111,25 @@ Auch eine Sitzung, die keinen Workflow (mehr) trägt, meldet er dir, wenn er ihr
 
 ## Nachsehen
 
-Alles liegt in `~/.openspec/dirigent/`: `dirigent.log` (was er getan hat), `auftraege.json` (Aufträge), `wartet.json` (was auf dich wartet), `abnahmen.json` (Prüfergebnisse), `fenster.json` (gemerkte Fenster und ihre Aufgabe).
+Alles liegt in `~/.openspec/dirigent/`: `dirigent.log` (was er getan hat), `auftraege.json` (Aufträge), `wartet.json` (was auf dich wartet), `abnahmen.json` (Prüfergebnisse), `fenster.json` (gemerkte Fenster und ihre Aufgabe), `lagebild.json` (der ganze Stand), `kennungen.json` (vergebene Kennungen).
+
+### Lagebild
+
+Nach jedem Lauf schreibt er `lagebild.json`: je Vorhaben jede Aufgabe genau einmal mit Kennung (`A1`, `A2`, …), Titel, Zustand, Phase, Modell, Rechner und seit wann der Zustand gilt; dazu die Rechner mit freien Plätzen und die letzten 50 Ereignisse (gestartet, wartet auf dich, Störung, fertig, Vorhaben fertig, sonstiger Wechsel). Was er startet, kommt aus genau dieser Zuordnung. Die Seitenleiste zeichnet nur diese Datei.
+
+| Zustand | Bedeutung |
+|---|---|
+| arbeitet | eine Sitzung arbeitet daran (auch ohne Workflow) oder sie wurde gerade gestartet |
+| steht | die Sitzung ruht, oder die Aufgabe ist nur registriert, ohne sichtbare Sitzung |
+| wartet auf dich | offene Frage, Abnahme oder Epic-Abnahme |
+| ausgeliefert | geliefert, Abschluss oder Abnahme offen |
+| als Nächstes | startet, sobald ein Platz frei ist |
+| wartet | wartet auf eine andere Aufgabe (die Zeile nennt sie), ist zurückgestellt oder nach Fehlstarts gesperrt |
+| hängt fest | wartet auf eine Aufgabe, die zu keinem angemeldeten Vorhaben gehört |
+| fertig | erledigt |
+
+Jede Aufgabe behält ihre Kennung; eine Kennung wird nie zweimal vergeben. Antwortet GitHub oder herdr für ein Vorhaben nicht, bleiben seine letzten Zeilen mit ihrer Uhrzeit stehen und es ist als Ausfall markiert. Meldest du ein Vorhaben aus einer herdr-Sitzung an, merkt er sich deren Bereich (`bereich`); die Seitenleiste dieses Bereichs zeigt dann alle dort angemeldeten Vorhaben.
+
+Die Seitenleiste läuft auch auf anderen Rechnern. Nach jedem Schreiben legt der Dienst deshalb eine Kopie unter `~/.openspec/dirigent/lagebild.json` auf jedem Rechner der Rechnerdatei mit `ssh`-Eintrag ab, außer auf seinem eigenen; nur Rechner, die im Lagebild gerade als erreichbar stehen (ein ausgeschalteter mobiler Rechner bekommt keinen Versuch) (ssh ohne Rückfrage, Zeitgrenze, erst temporäre Datei, dann umbenannt). In der Kopie ist `bereich` leer, weil Bereichskennungen nur auf dem Rechner des Dienstes gelten. Scheitert eine Kopie, steht eine Zeile im `dirigent.log`; der Lauf geht weiter, und solche Zeilen lösen keine Störungs-Sitzung aus.
+
+`dirigent.py lage` zeigt die Datei, ohne selbst nachzufragen. Ist sie 6 Minuten alt, steht darüber „VERALTET, Stand vor N Min“, ab 15 Minuten „Dienst steht“, fehlt sie, „Kein Lagebild vorhanden“.

@@ -1,0 +1,164 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [34 items]
+
+.........F...F......FF.FFFFFFFFFFF                                       [100%]
+=================================== FAILURES ===================================
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: []
+    assert 0 == 1
+     +  where 0 = len([])
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:87: AssertionError: []
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert [] == [('fertig', '...po-alpha#62')]
+      
+      Right contains 2 more items, first extra item: ('fertig', 'repo-alpha#61')
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:291: AssertionError: assert [] == [('fertig', '...po-alpha#62')]
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert ('haengt_fest' == 'wartet'
+      
+      - wartet
+      + haengt_fest)
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:533: AssertionError: assert ('haengt_fest' == 'wartet'
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert [('Frage #11', None)] == []
+      
+      Left contains one more item: ('Frage #11', None)
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:464: AssertionError: assert [('Frage #11', None)] == []
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert {'repo-alpha#...pha#52': 'A4'} == {'repo-alpha#...pha#52': 'A2'}
+      
+      Differing items:
+      {'repo-alpha#51': 'A3'} != {'repo-alpha#51': 'A1'}
+      {'repo-alpha#52': 'A4'} != {'repo-alpha#52': 'A2'}
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:568: AssertionError: assert {'repo-alpha#...pha#52': 'A4'} == {'repo-alpha#...pha#52': 'A2'}
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert ([{'name': 'iMac', 'erreichbar': True, 'plaetze': 5, 'frei': 5}, {'name': 'Server', 'erreichbar': True, 'plaetze': 2, '...o', 'erreichbar': True, 'plaetze': 4, 'frei': 4}, {'name': 'MacBook Air', 'erreichbar': True, 'plaetze': 0, 'frei': 0}] and False)
+     +  where False = all(<generator object test_f005_ohne_vorhaben_und_ohne_alte_datei_unbekannt.<locals>.<genexpr> at 0x109a024d0>)
+----------------------------- Captured stdout call -----------------------------
+kein Auftrag
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:590: AssertionError: assert ([{'name': 'iMac', 'erreichbar': True, 'plaetze': 5, 'frei': 5}, {'name': 'Server', 'erreichbar': True, 'plaetze': 2, '...o', 'erreichbar': True, 'plaetze': 4, 'frei': 4}, {'name': 'MacBook Air', 'erreichbar': True, 'plaetze': 0, 'frei': 0}] and False)
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert [{'name': 'iM...0, 'frei': 0}] == [{'name': 'iM...0, 'frei': 0}]
+      
+      At index 1 diff: {'name': 'Server', 'erreichbar': True, 'plaetze': 2, 'frei': 2} != {'name': 'Server', 'erreichbar': False, 'plaetze': 2, 'frei': 0}
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:583: AssertionError: assert [{'name': 'iM...0, 'frei': 0}] == [{'name': 'iM...0, 'frei': 0}]
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: Traceback (most recent call last):
+        File "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent.py", line 839, in <module>
+          sys.exit(main(sys.argv))
+                   ^^^^^^^^^^^^^^
+        File "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent.py", line 808, in main
+          return dirigent_lagebild.lage_cli(argv[2:])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        File "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent_lagebild.py", line 307, in lage_cli
+          text = (dd.ordner() / DATEI).read_text(encoding="utf-8")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        File "/Users/hem/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/pathlib.py", line 1028, in read_text
+          return f.read()
+                 ^^^^^^^^
+        File "<frozen codecs>", line 322, in decode
+      UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+      
+    assert 'Traceback' not in 'Traceback (...start byte\n'
+      
+      'Traceback' is contained here:
+        Traceback (most recent call last):
+      ? +++++++++
+          File "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent.py", line 839, in <module>
+            sys.exit(main(sys.argv))
+                     ^^^^^^^^^^^^^^...
+      
+      ...Full output truncated, use '-vv' to show
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:627: AssertionError: Traceback (most recent call last):
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: Traceback (most recent call last):
+        File "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent.py", line 839, in <module>
+          sys.exit(main(sys.argv))
+                   ^^^^^^^^^^^^^^
+        File "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent.py", line 808, in main
+          return dirigent_lagebild.lage_cli(argv[2:])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        File "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent_lagebild.py", line 321, in lage_cli
+          print("\n".join(anzeige(daten, time.time())))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        File "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent_lagebild.py", line 293, in anzeige
+          aus += ["", kopf] + [_zeile_text(z, jetzt) for z in v.get("zeilen") or []
+                               ^^^^^^^^^^^^^^^^^^^^^
+        File "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent_lagebild.py", line 267, in _zeile_text
+          zustand, warten = str(z.get("zustand")), ", ".join(map(str, z.get("wartet_auf") or []))
+                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      TypeError: 'int' object is not iterable
+      
+    assert 'Traceback' not in 'Traceback (...t iterable\n'
+      
+      'Traceback' is contained here:
+        Traceback (most recent call last):
+      ? +++++++++
+          File "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/core/hooks/dirigent.py", line 839, in <module>
+            sys.exit(main(sys.argv))
+                     ^^^^^^^^^^^^^^...
+      
+      ...Full output truncated, use '-vv' to show
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:627: AssertionError: Traceback (most recent call last):
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert {'repo-alpha#...pha#52': 'A4'} == {'repo-alpha#...pha#52': 'A2'}
+      
+      Differing items:
+      {'repo-alpha#52': 'A4'} != {'repo-alpha#52': 'A2'}
+      {'repo-alpha#51': 'A3'} != {'repo-alpha#51': 'A1'}
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:568: AssertionError: assert {'repo-alpha#...pha#52': 'A4'} == {'repo-alpha#...pha#52': 'A2'}
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert (1 == 1 and None == 'ws-erfunden-2')
+     +  where 1 = len([{'schluessel': 'kette:repo-alpha#81>repo-alpha#82', 'art': 'kette', 'repo': 'repo-alpha', 'glieder': [{'repo': 'repo-alpha', 'n': 81}, {'repo': 'repo-alpha', 'n': 82}]}])
+     +  and   None = <built-in method get of dict object at 0x108ff04c0>('bereich')
+     +    where <built-in method get of dict object at 0x108ff04c0> = {'schluessel': 'kette:repo-alpha#81>repo-alpha#82', 'art': 'kette', 'repo': 'repo-alpha', 'glieder': [{'repo': 'repo-alpha', 'n': 81}, {'repo': 'repo-alpha', 'n': 82}]}.get
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:610: AssertionError: assert (1 == 1 and None == 'ws-erfunden-2')
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   assert False is True
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:511: assert False is True
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert ['vorhaben_fertig'] == []
+      
+      Left contains one more item: 'vorhaben_fertig'
+      Use -v to get more diff
+----------------------------- Captured stdout call -----------------------------
+kein Auftrag
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:600: AssertionError: assert ['vorhaben_fertig'] == []
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert 'haengt_fest' == 'wartet'
+      
+      - wartet
+      + haengt_fest
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:553: AssertionError: assert 'haengt_fest' == 'wartet'
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: assert 2 == 1
+     +  where 2 = <built-in method count of list object at 0x10aff1800>(('gestartet', 'repo-alpha#11'))
+     +    where <built-in method count of list object at 0x10aff1800> = [('gestartet', 'repo-alpha#11'), ('gestartet', 'repo-alpha#11')].count
+     +      where [('gestartet', 'repo-alpha#11'), ('gestartet', 'repo-alpha#11')] = _arten(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-12683/popen-gw0/test_f011_aufgabe_in_zwei_vorh0/dirigent-daten'))
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/keen-spinning-church/tests/test_dirigent_lagebild_1095.py:641: AssertionError: assert 2 == 1
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac7_unlesbare_alte_datei_bricht_nicht_ab[inhalt3]
+FAILED tests/test_dirigent_lagebild_1095.py::test_ac6_ein_ereignis_je_aenderung_keines_ohne
+FAILED tests/test_dirigent_lagebild_1095.py::test_f003_vorgaenger_ist_epic_eines_laufenden_vorhabens
+FAILED tests/test_dirigent_lagebild_1095.py::test_f001_gesperrte_aufgabe_wartet_mit_grund
+FAILED tests/test_dirigent_lagebild_1095.py::test_f004_kennungen_aus_dem_alten_lagebild[{kaputt]
+FAILED tests/test_dirigent_lagebild_1095.py::test_f005_ohne_vorhaben_und_ohne_alte_datei_unbekannt
+FAILED tests/test_dirigent_lagebild_1095.py::test_f005_rechner_ohne_frisches_ist
+FAILED tests/test_dirigent_lagebild_1095.py::test_f009_lage_ohne_absturz[\xff\xfe\x00kaputt]
+FAILED tests/test_dirigent_lagebild_1095.py::test_f009_lage_ohne_absturz[inhalt1]
+FAILED tests/test_dirigent_lagebild_1095.py::test_f004_kennungen_aus_dem_alten_lagebild[None]
+FAILED tests/test_dirigent_lagebild_1095.py::test_f008_bereich_bei_bestehendem_vorhaben
+FAILED tests/test_dirigent_lagebild_1095.py::test_f002_herdr_antwortet_nicht
+FAILED tests/test_dirigent_lagebild_1095.py::test_f006_auftrag_remove_ist_nicht_fertig
+FAILED tests/test_dirigent_lagebild_1095.py::test_f003_vorgaenger_im_vorhaben_mit_ausfall
+FAILED tests/test_dirigent_lagebild_1095.py::test_f011_aufgabe_in_zwei_vorhaben
+======================== 15 failed, 19 passed in 1.58s =========================

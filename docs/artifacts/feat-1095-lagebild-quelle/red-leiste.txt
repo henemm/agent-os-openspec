@@ -1,0 +1,423 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: ~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095
+plugins: xdist-3.8.0
+collected 41 items
+
+tests/test_unteraufgaben_seitenleiste.py FEFEFEFEFEFEF.FFEFFEFEFEFEFEFEF [ 43%]
+EFEFEFEFEFEFEFEFEFEFEFEFEFEFE.EFE.......                                 [100%]
+
+==================================== ERRORS ====================================
+____ ERROR at teardown of test_ac9_alle_zustaende_aus_lagebild_ohne_aufrufe ____
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_______ ERROR at teardown of test_ac9_rechner_aus_lagebild_auch_mit_null _______
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+________________ ERROR at teardown of test_ac9_modell_fable_rot ________________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_________ ERROR at teardown of test_ac9_braucht_dich_aus_wartet_auf_po _________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_______________ ERROR at teardown of test_ac9_ausfall_mit_stand ________________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+___________ ERROR at teardown of test_ac9_kuerzel_und_mehrere_repos ____________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i1: issue(number: 1) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } r_repo_beta: repository(owner: "henemm", name: "repo-beta") { i2: issue(number: 2) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i1: issue(number: 1) { ..."repo-beta") { i2: issue(number: 2) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_________ ERROR at teardown of test_ac9_keine_merkdatei_und_nur_lesend _________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+________ ERROR at teardown of test_ac9_kaputte_eintraege_brechen_nichts ________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_____________ ERROR at teardown of test_ac10_frisch_lebenszeichen ______________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+___________ ERROR at teardown of test_ac10_ohne_ordner_kein_lagebild ___________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_______________ ERROR at teardown of test_ac10_ordner_ohne_datei _______________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_______________ ERROR at teardown of test_ac10_unlesbar[{kaputt] _______________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_________________ ERROR at teardown of test_ac10_unlesbar[[]] __________________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+______ ERROR at teardown of test_ac10_unlesbar[{"zeitpunkt": "gestern"}] _______
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+__________________ ERROR at teardown of test_ac10_unlesbar[] ___________________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+____________ ERROR at teardown of test_ac10_standardordner_im_home _____________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_ ERROR at teardown of test_ac10_veraltet_und_dienst_steht_zeigt_trotzdem[6-VERALTET, Stand vor 6 Min] _
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_ ERROR at teardown of test_ac10_veraltet_und_dienst_steht_zeigt_trotzdem[14-VERALTET, Stand vor 14 Min] _
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_ ERROR at teardown of test_ac10_veraltet_und_dienst_steht_zeigt_trotzdem[15-Dienst steht, Stand vor 15 Min] _
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_ ERROR at teardown of test_ac10_veraltet_und_dienst_steht_zeigt_trotzdem[90-Dienst steht, Stand vor 90 Min] _
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_______ ERROR at teardown of test_ac11_bereich_zeigt_eigene_und_genannte _______
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { epic: repository(owner: "henemm", name: "repo-beta") { issue(number: 400) { title subIssues(first: 100) { nodes { number repository { name } state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { epic: repository(owner: "henemm", name: "repo-beta") { issue(number: 400) { title sub...odes { number repository { name } state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } } } }'
+      Use -v to get more diff
+___________ ERROR at teardown of test_ac11_ohne_bereich_nur_genannte ___________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i2: issue(number: 2) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i2: issue(number: 2) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_ ERROR at teardown of test_ac11_genannte_aufgabe_zeigt_ihr_vorhaben_auch_aus_fremdem_bereich _
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i7: issue(number: 7) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i7: issue(number: 7) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+________ ERROR at teardown of test_ac11_genannt_aber_nicht_im_lagebild _________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i1: issue(number: 1) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } i42: issue(number: 42) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i1: issue(number: 1) { ...merged } } } i42: issue(number: 42) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+______ ERROR at teardown of test_ac11_neues_vorhaben_ohne_weiteren_befehl ______
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { epic: repository(owner: "henemm", name: "demo-repo") { issue(number: 100) { title subIssues(first: 100) { nodes { number repository { name } state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list', 'gh api graphql -f query=query { epic: repository(owner: "henemm", name: "demo-repo") { issue(number: 100) { title subIssues(first: 100) { nodes { number repository { name } state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...} } } }', ...] == []
+      
+      Left contains 10 more items, first extra item: 'gh api graphql -f query=query { epic: repository(owner: "henemm", name: "demo-repo") { issue(number: 100) { title sub...odes { number repository { name } state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } } } }'
+      Use -v to get more diff
+__________________ ERROR at teardown of test_ac12_wartet_auf ___________________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i5: issue(number: 5) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i5: issue(number: 5) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+__________________ ERROR at teardown of test_ac12_haengt_fest __________________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i100: issue(number: 100) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+________________ ERROR at teardown of test_kopf_mez_und_legende ________________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i1: issue(number: 1) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i1: issue(number: 1) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+_________________ ERROR at teardown of test_kopf_mesz_im_juli __________________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i1: issue(number: 1) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i1: issue(number: 1) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+___________________ ERROR at teardown of test_titel_gekuerzt ___________________
+E   AssertionError: gh/herdr/ssh aufgerufen: ['gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i1: issue(number: 1) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }', 'herdr agent list', 'herdr --machine iMac agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mbp /opt/homebrew/bin/herdr agent list', 'ssh -o BatchMode=yes -o ConnectTimeout=5 mba /opt/homebrew/bin/herdr agent list']
+    assert ['gh api grap...r agent list'] == []
+      
+      Left contains 5 more items, first extra item: 'gh api graphql -f query=query { r_demo_repo: repository(owner: "henemm", name: "demo-repo") { i1: issue(number: 1) { state title closedByPullRequestsReferences(first: 10) { nodes { merged } } } } }'
+      Use -v to get more diff
+=================================== FAILURES ===================================
+E   AssertionError: '#1 Erste' nicht in:
+    Unteraufgaben  12:05 MEZ
+    GitHub nicht erreichbar
+    Dirigent: Stand nicht lesbar
+    Dirigent: offene Entscheidungen nicht lesbar
+    
+    Server · 0 von 2 Plätzen frei
+    nicht erreichbar
+    
+    iMac · 0 von 5 Plätzen frei
+    nicht erreichbar
+    
+    MacBook Pro · 0 von 4 Plätzen frei
+    nicht erreichbar
+    
+    Als Nächstes
+    ○ #100 noch nicht gestartet
+    
+    ● arbeitet  ◐ steht
+    ❗ wartet auf dich
+    ◆ ausgeliefert, Abschluss offen
+    ✓ fertig  ○ als Nächstes  · später
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:134: AssertionError: '#1 Erste' nicht in:
+E   AssertionError: assert 'Server · 1 von 2 Plätzen frei' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:197: AssertionError: assert 'Server · 1 von 2 Plätzen frei' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+E   AssertionError: '5 Umsetzung' nicht in:
+    Unteraufgaben  12:05 MEZ
+    GitHub nicht erreichbar
+    Dirigent: Stand nicht lesbar
+    Dirigent: offene Entscheidungen nicht lesbar
+    
+    Server · 0 von 2 Plätzen frei
+    nicht erreichbar
+    
+    iMac · 0 von 5 Plätzen frei
+    nicht erreichbar
+    
+    MacBook Pro · 0 von 4 Plätzen frei
+    nicht erreichbar
+    
+    Als Nächstes
+    ○ #100 noch nicht gestartet
+    
+    ● arbeitet  ◐ steht
+    ❗ wartet auf dich
+    ◆ ausgeliefert, Abschluss offen
+    ✓ fertig  ○ als Nächstes  · später
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:134: AssertionError: '5 Umsetzung' nicht in:
+E   StopIteration
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:148: StopIteration
+E   AssertionError: assert 'Epic demo-repo #100 (Ausfall, Stand 11:25)' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:226: AssertionError: assert 'Epic demo-repo #100 (Ausfall, Stand 11:25)' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+E   AssertionError: assert ('A1 Demo #1' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...ta #2\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:233: AssertionError: assert ('A1 Demo #1' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...ta #2\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+E   AssertionError: ~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/scripts/unteraufgaben-seitenleiste.sh: line 112: FILTER[@]: unbound variable
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['bash', '~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/scripts/unter....claude/worktrees/lagebild-leiste-1095/scripts/unteraufgaben-seitenleiste.sh: line 112: FILTER[@]: unbound variable\n').returncode
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:239: AssertionError: ~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/scripts/unteraufgaben-seitenleiste.sh: line 112: FILTER[@]: unbound variable
+E   AssertionError: assert 0 >= 2
+     +  where 0 = <built-in method count of str object at 0x7b24daa000>('○ A1 #1 als Nächstes')
+     +    where <built-in method count of str object at 0x7b24daa000> = '~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/scripts/unteraufgaben-seitenleiste.sh: line ...fra/.claude/worktrees/lagebild-leiste-1095/scripts/unteraufgaben-seitenleiste.sh: line 56: args[@]: unbound variable\n'.count
+     +      where '~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/scripts/unteraufgaben-seitenleiste.sh: line ...fra/.claude/worktrees/lagebild-leiste-1095/scripts/unteraufgaben-seitenleiste.sh: line 56: args[@]: unbound variable\n' = klar('~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/scripts/unteraufgaben-seitenleiste.sh: line ...fra/.claude/worktrees/lagebild-leiste-1095/scripts/unteraufgaben-seitenleiste.sh: line 56: args[@]: unbound variable\n')
+     +        where '~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/scripts/unteraufgaben-seitenleiste.sh: line ...fra/.claude/worktrees/lagebild-leiste-1095/scripts/unteraufgaben-seitenleiste.sh: line 56: args[@]: unbound variable\n' = read_text()
+     +          where read_text = PosixPath('<tmp>
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:269: AssertionError: assert 0 >= 2
+E   AssertionError: assert ['lagebild.js...e-dauer.json'] == ['lagebild.json']
+      
+      Left contains one more item: 'seitenleiste-dauer.json'
+      Use -v to get more diff
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:275: AssertionError: assert ['lagebild.js...e-dauer.json'] == ['lagebild.json']
+E   AssertionError: subprocess
+    assert 'subprocess' not in '#!/usr/bin/...argv[1:]))\n'
+      
+      'subprocess' is contained here:
+        re
+        import subprocess
+        import sys
+        from zoneinfo import ZoneInfo
+        ...
+      
+      ...Full output truncated, use '-vv' to show
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:282: AssertionError: subprocess
+E   AssertionError: assert ('○ A1 #1 als Nächstes' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:291: AssertionError: assert ('○ A1 #1 als Nächstes' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+E   AssertionError: assert 'GitHub nicht erreichbar' == 'Dirigent leb...and 12:04 MEZ'
+      
+      - Dirigent lebt · Stand 12:04 MEZ
+      + GitHub nicht erreichbar
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:302: AssertionError: assert 'GitHub nicht erreichbar' == 'Dirigent leb...and 12:04 MEZ'
+E   AssertionError: assert 'GitHub nicht erreichbar' == 'Kein Lagebild vorhanden'
+      
+      - Kein Lagebild vorhanden
+      + GitHub nicht erreichbar
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:307: AssertionError: assert 'GitHub nicht erreichbar' == 'Kein Lagebild vorhanden'
+E   AssertionError: assert 'GitHub nicht erreichbar' == 'Kein Lagebild vorhanden'
+      
+      - Kein Lagebild vorhanden
+      + GitHub nicht erreichbar
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:314: AssertionError: assert 'GitHub nicht erreichbar' == 'Kein Lagebild vorhanden'
+E   AssertionError: assert 'GitHub nicht erreichbar' == 'Lagebild nicht lesbar'
+      
+      - Lagebild nicht lesbar
+      + GitHub nicht erreichbar
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:321: AssertionError: assert 'GitHub nicht erreichbar' == 'Lagebild nicht lesbar'
+E   AssertionError: assert 'GitHub nicht erreichbar' == 'Lagebild nicht lesbar'
+      
+      - Lagebild nicht lesbar
+      + GitHub nicht erreichbar
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:321: AssertionError: assert 'GitHub nicht erreichbar' == 'Lagebild nicht lesbar'
+E   AssertionError: assert 'GitHub nicht erreichbar' == 'Lagebild nicht lesbar'
+      
+      - Lagebild nicht lesbar
+      + GitHub nicht erreichbar
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:321: AssertionError: assert 'GitHub nicht erreichbar' == 'Lagebild nicht lesbar'
+E   AssertionError: assert 'GitHub nicht erreichbar' == 'Lagebild nicht lesbar'
+      
+      - Lagebild nicht lesbar
+      + GitHub nicht erreichbar
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:321: AssertionError: assert 'GitHub nicht erreichbar' == 'Lagebild nicht lesbar'
+E   AssertionError: assert 'GitHub nicht erreichbar' == 'VERALTET, Stand vor 7 Min'
+      
+      - VERALTET, Stand vor 7 Min
+      + GitHub nicht erreichbar
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:335: AssertionError: assert 'GitHub nicht erreichbar' == 'VERALTET, Stand vor 7 Min'
+E   AssertionError: assert 'GitHub nicht erreichbar' == 'VERALTET, Stand vor 6 Min'
+      
+      - VERALTET, Stand vor 6 Min
+      + GitHub nicht erreichbar
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:345: AssertionError: assert 'GitHub nicht erreichbar' == 'VERALTET, Stand vor 6 Min'
+E   AssertionError: assert 'GitHub nicht erreichbar' == 'VERALTET, Stand vor 14 Min'
+      
+      - VERALTET, Stand vor 14 Min
+      + GitHub nicht erreichbar
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:345: AssertionError: assert 'GitHub nicht erreichbar' == 'VERALTET, Stand vor 14 Min'
+E   AssertionError: assert 'GitHub nicht erreichbar' == 'Dienst steht...nd vor 15 Min'
+      
+      - Dienst steht, Stand vor 15 Min
+      + GitHub nicht erreichbar
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:345: AssertionError: assert 'GitHub nicht erreichbar' == 'Dienst steht...nd vor 15 Min'
+E   AssertionError: assert 'GitHub nicht erreichbar' == 'Dienst steht...nd vor 90 Min'
+      
+      - Dienst steht, Stand vor 90 Min
+      + GitHub nicht erreichbar
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:345: AssertionError: assert 'GitHub nicht erreichbar' == 'Dienst steht...nd vor 90 Min'
+E   AssertionError: assert ('Epic demo-repo #100' in 'Epic repo-beta #400  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidunge...chbar\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:362: AssertionError: assert ('Epic demo-repo #100' in 'Epic repo-beta #400  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidunge...chbar\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+E   AssertionError: assert ('Zwei' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:373: AssertionError: assert ('Zwei' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+E   AssertionError: assert ('Kette' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:382: AssertionError: assert ('Kette' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+E   AssertionError: assert '· #42 nicht im Lagebild' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...· #42\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:388: AssertionError: assert '· #42 nicht im Lagebild' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...· #42\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+E   AssertionError: assert ('Epic repo-beta #9' in 'Epic demo-repo #100  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidunge...chbar\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:399: AssertionError: assert ('Epic repo-beta #9' in 'Epic demo-repo #100  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidunge...chbar\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n')
+E   AssertionError: assert '· A6 #6 Sechs wartet auf #5' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:413: AssertionError: assert '· A6 #6 Sechs wartet auf #5' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+E   AssertionError: assert 'A1 #1 Eins hängt fest: #9 gehört zu keinem Vorhaben' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:425: AssertionError: assert 'A1 #1 Eins hängt fest: #9 gehört zu keinem Vorhaben' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+E   AssertionError: assert ['● arbeitet ...es  · später'] == ['● arbeitet ...es  · wartet']
+      
+      At index 0 diff: '● arbeitet  ◐ steht' != '● arbeitet  ◐ steht  ⚠ hängt fest'
+      Use -v to get more diff
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:442: AssertionError: assert ['● arbeitet ...es  · später'] == ['● arbeitet ...es  · wartet']
+E   AssertionError: assert '#1 Ein sehr langer Titel fuer die K… als' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+     +  where 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n' = klar('\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\x1b[31mGitHub nicht erreichbar\x1b[0m\n\x1b[31mDirigent: Stand...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n')
+     +    where '\x1b[1mUnteraufgaben\x1b[0m  \x1b[2m12:05 MEZ\x1b[0m\n\x1b[31mGitHub nicht erreichbar\x1b[0m\n\x1b[31mDirigent: Stand...tet auf dich\x1b[0m\n\x1b[2m◆ ausgeliefert, Abschluss offen\x1b[0m\n\x1b[2m✓ fertig  ○ als Nächstes  · später\x1b[0m\n' = ausgabe(<test_unteraufgaben_seitenleiste.Welt object at 0x10b149460>, 'demo-repo #1')
+~/Developer/henemm-infra/.claude/worktrees/lagebild-leiste-1095/tests/test_unteraufgaben_seitenleiste.py:454: AssertionError: assert '#1 Ein sehr langer Titel fuer die K… als' in 'Unteraufgaben  12:05 MEZ\nGitHub nicht erreichbar\nDirigent: Stand nicht lesbar\nDirigent: offene Entscheidungen nich...artet\n\n● arbeitet  ◐ steht\n❗ wartet auf dich\n◆ ausgeliefert, Abschluss offen\n✓ fertig  ○ als Nächstes  · später\n'
+=========================== short test summary info ============================
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_alle_zustaende_aus_lagebild_ohne_aufrufe
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_rechner_aus_lagebild_auch_mit_null
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_modell_fable_rot - ...
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_braucht_dich_aus_wartet_auf_po
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_ausfall_mit_stand
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_kuerzel_und_mehrere_repos
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_zeigen_ueber_sh - A...
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_laufen_wiederholt_ohne_aufrufe
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_keine_merkdatei_und_nur_lesend
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_skript_ohne_eigene_abfragen
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac9_kaputte_eintraege_brechen_nichts
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac10_frisch_lebenszeichen
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac10_ohne_ordner_kein_lagebild
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac10_ordner_ohne_datei
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac10_unlesbar[{kaputt]
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac10_unlesbar[[]] - Ass...
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac10_unlesbar[{"zeitpunkt": "gestern"}]
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac10_unlesbar[] - Asser...
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac10_standardordner_im_home
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac10_veraltet_und_dienst_steht_zeigt_trotzdem[6-VERALTET, Stand vor 6 Min]
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac10_veraltet_und_dienst_steht_zeigt_trotzdem[14-VERALTET, Stand vor 14 Min]
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac10_veraltet_und_dienst_steht_zeigt_trotzdem[15-Dienst steht, Stand vor 15 Min]
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac10_veraltet_und_dienst_steht_zeigt_trotzdem[90-Dienst steht, Stand vor 90 Min]
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac11_bereich_zeigt_eigene_und_genannte
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac11_ohne_bereich_nur_genannte
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac11_genannte_aufgabe_zeigt_ihr_vorhaben_auch_aus_fremdem_bereich
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac11_genannt_aber_nicht_im_lagebild
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac11_neues_vorhaben_ohne_weiteren_befehl
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac12_wartet_auf - Asser...
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_ac12_haengt_fest - Asse...
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_kopf_mez_und_legende - ...
+FAILED tests/test_unteraufgaben_seitenleiste.py::test_titel_gekuerzt - Assert...
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac9_alle_zustaende_aus_lagebild_ohne_aufrufe
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac9_rechner_aus_lagebild_auch_mit_null
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac9_modell_fable_rot - A...
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac9_braucht_dich_aus_wartet_auf_po
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac9_ausfall_mit_stand - ...
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac9_kuerzel_und_mehrere_repos
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac9_keine_merkdatei_und_nur_lesend
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac9_kaputte_eintraege_brechen_nichts
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac10_frisch_lebenszeichen
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac10_ohne_ordner_kein_lagebild
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac10_ordner_ohne_datei
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac10_unlesbar[{kaputt]
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac10_unlesbar[[]] - Asse...
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac10_unlesbar[{"zeitpunkt": "gestern"}]
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac10_unlesbar[] - Assert...
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac10_standardordner_im_home
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac10_veraltet_und_dienst_steht_zeigt_trotzdem[6-VERALTET, Stand vor 6 Min]
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac10_veraltet_und_dienst_steht_zeigt_trotzdem[14-VERALTET, Stand vor 14 Min]
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac10_veraltet_und_dienst_steht_zeigt_trotzdem[15-Dienst steht, Stand vor 15 Min]
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac10_veraltet_und_dienst_steht_zeigt_trotzdem[90-Dienst steht, Stand vor 90 Min]
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac11_bereich_zeigt_eigene_und_genannte
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac11_ohne_bereich_nur_genannte
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac11_genannte_aufgabe_zeigt_ihr_vorhaben_auch_aus_fremdem_bereich
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac11_genannt_aber_nicht_im_lagebild
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac11_neues_vorhaben_ohne_weiteren_befehl
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac12_wartet_auf - Assert...
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_ac12_haengt_fest - Asser...
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_kopf_mez_und_legende - A...
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_kopf_mesz_im_juli - Asse...
+ERROR tests/test_unteraufgaben_seitenleiste.py::test_titel_gekuerzt - Asserti...
+=================== 32 failed, 9 passed, 30 errors in 42.42s ===================

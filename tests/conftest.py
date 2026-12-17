@@ -82,6 +82,10 @@ def _disable_sim_cleanup(monkeypatch):
 @pytest.fixture(autouse=True)
 def _disable_kapazitaet(monkeypatch):
     monkeypatch.setenv("OPENSPEC_KAPAZITAET", "0")
+    # #1095: das Lagebild liest Modelle nie vom echten Bildschirm (Tests setzen "1" selbst)
+    monkeypatch.setenv("OPENSPEC_MODELL_LESEN", "0")
+    # #1095: keine Kopie des Lagebilds per ssh an echte Rechner (Tests uebergeben `lauf`)
+    monkeypatch.setenv("OPENSPEC_LAGEBILD_VERTEILEN", "0")
 
 
 # --- Ausfall-Versand abschalten (Issue #983) --------------------------------
