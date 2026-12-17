@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.66.0] - 2026-12-17
+
+### Added — Leitstand-Sitzung bekommt das Lagebild bei jeder Nachricht (#1097, Lagebild 3/6)
+- `core/hooks/dirigent_sitzung.py` (neu), als `UserPromptSubmit`-Hook in `hooks/hooks.json` (Zeitgrenze 5 s): Eine Sitzung, deren herdr-Bereich (`HERDR_WORKSPACE_ID`) in `auftraege.json` bei einem Vorhaben als `bereich` steht, bekommt bei der ersten Nachricht Stand und die Zeilen ihrer eigenen Vorhaben (höchstens 1500 Zeichen), danach nur die Änderungen an Zustand, Phase, Grund oder Warten (höchstens 600) und ohne Änderung genau eine Zeile (höchstens 120). Zu Langes nach Dringlichkeit, nur ganze Einträge, Rest als „+N weitere: `dirigent.py lage`“. Ein fertiges Vorhaben (Abmeldezeile im `dirigent.log` oder Ereignis `vorhaben_fertig` im Lagebild, jünger als die erste Sichtung) wird einmal gemeldet, auch bevor das Lagebild neu geschrieben ist; ein abgebrochenes verschwindet still; danach schweigt der Hook. Zeilen eines Vorhabens mit Ausfall tragen „(Ausfall, Stand HH:MM)“ wie in `dirigent.py lage`.
+- Der Stand kommt nur aus `lagebild.json` (`dirigent.log` dient allein als Fertig-Nachweis); Vorhaben und Ereignisse anderer Bereiche kommen nicht vor. Veraltetes, stehendes, fehlendes oder unlesbares Lagebild nennt den Hinweis wie `dirigent.py lage`. Lesestand je Sitzung in `gelesen/<session_id>.json` im Ordner des Dienstes. Sitzungen ohne Vorhaben merken nichts; der Hook fragt weder GitHub noch herdr und endet immer mit Exit 0.
+- Doku: `docs/dirigent.md`. Tests: `tests/test_dirigent_sitzung_1097.py`.
+
 ## [4.65.0] - 2026-12-17
 
 ### Fixed — Lagebild bleibt bei Ausfällen und Sonderfällen richtig (#1126)
