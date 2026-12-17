@@ -56,6 +56,10 @@ Rechner, startet die Vorgaengerin `handoff-cleanup-self --machine <m> --successo
 auf ihrem eigenen Rechner: unter denselben Bedingungen (#706) und nach
 bestaetigter Nachfolgerin (`--machine <m> pane get <neu>`) schliesst er den eigenen
 Arbeitsbereich (sonst Tab, sonst eigene Panes einzeln), nie fremde Panes.
+
+#1114: In der neuen Herdr-App (`herdr_env.umgebung() == "hc"`) melden `report_workflow`,
+`report_active` und `clear` denselben Stand als Labels `openspec.*` am eigenen Terminal
+(`hc label`, `_app_*`). Alles andere hier (Panes, Uebergabe) gilt nur fuer das alte herdr.
 """
 
 import argparse
@@ -339,9 +343,55 @@ def _base_args(pane: str) -> list:
             "--agent", AGENT, "--seq", str(_next_seq())]
 
 
+# --- Neue Herdr-App (#1114) --------------------------------------------------
+
+APP_LABELS = ("ticket", "phase", "step", "next", "turn")
+APP_TIMEOUT_S = 1.0
+
+
+def _app_target() -> "tuple[str, str] | None":
+    """(`hc`-Pfad, eigene Terminal-ID), wenn in der neuen App gemeldet wird; sonst None."""
+    if str(_HOOK_DIR) not in sys.path:
+        sys.path.insert(0, str(_HOOK_DIR))
+    import herdr_env
+    if herdr_env.umgebung() != "hc":
+        return None
+    binary = herdr_env.hc_binary()
+    # Ohne Socket liefe die App nicht; `hc` koennte sie ungewollt starten
+    if binary is None or not herdr_env.hc_socket_da() or not _enabled():
+        return None
+    return binary, herdr_env.hc_terminal()
+
+
+def _app_turn(tokens: dict) -> str:
+    """Wer ist am Zug: wartet | claude | du. Der Endzustand entscheidet zuerst: ein
+    Vermerk zaehlt nicht, wenn z. B. die Auslieferung gescheitert und der PO dran ist."""
+    if tokens["state"] != STATE_TOKENS["waiting"]:
+        return "du"
+    return "wartet" if tokens["wartet"] else "claude"
+
+
+def _app_labels(target: "tuple[str, str]", report: "dict | None") -> None:
+    """Alle fuenf Labels in einem Aufruf setzen; leerer Wert (report None) entfernt sie."""
+    werte = {}
+    if report is not None:
+        tokens = report["tokens"]
+        werte = {"ticket": tokens["issue"], "phase": tokens["phase"], "step": tokens["step"],
+                 "next": tokens["next"], "turn": _app_turn(tokens)}
+    binary, terminal = target
+    args = ["label", terminal] + [f"openspec.{k}={werte.get(k, '')}" for k in APP_LABELS]
+    # Synchron: `hc label` kennt keine Sequenznummer, eine abgeloeste aeltere Meldung
+    # koennte sonst nach der neueren ankommen und geraeumte Labels wieder setzen
+    _launch(binary, args, True, APP_TIMEOUT_S)
+
+
 def clear() -> None:
     """Titel und alle Tokens raeumen (complete/abandon/phase8/kein Workflow)."""
     try:
+        app = _app_target()
+        if app is not None:
+            _app_labels(app, None)
+            return
         pane = _pane()
         if pane is None:
             return
@@ -356,6 +406,10 @@ def clear() -> None:
 def report_workflow(data) -> None:
     """Stand des Workflows melden; ohne anzeigbaren Stand -> Clear."""
     try:
+        app = _app_target()
+        if app is not None:
+            _app_labels(app, build_report(data))
+            return
         pane = _pane()
         if pane is None:
             return
@@ -374,7 +428,7 @@ def report_workflow(data) -> None:
 def report_active() -> None:
     """Aktiven Workflow melden bzw. Clear, wenn keiner aufloesbar ist (SessionStart)."""
     try:
-        if _pane() is None:
+        if _pane() is None and _app_target() is None:
             return
         if str(_HOOK_DIR) not in sys.path:
             sys.path.insert(0, str(_HOOK_DIR))

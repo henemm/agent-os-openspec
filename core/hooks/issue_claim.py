@@ -29,6 +29,8 @@ import shutil
 import subprocess
 from datetime import datetime, timezone
 
+import herdr_env
+
 MARKER = "openspec-claim v1"
 ACTIVE = "aktiv"
 RELEASED = "freigegeben"
@@ -116,8 +118,11 @@ def detect_location(label=None) -> "tuple[str, str]":
     else:
         fallback = {"Darwin": "Mac", "Linux": "Linux-Rechner"}.get(platform.system(), "Rechner")
         place = _clean(label, 40) or fallback
-    if os.environ.get("HERDR_ENV") == "1":
+    umgebung = herdr_env.umgebung()
+    if umgebung == "herdr":
         reach = "herdr"
+    elif umgebung == "hc":  # #1114
+        reach = f"Herdr-App {herdr_env.hc_terminal()}"
     elif cloud:
         reach = CLOUD_REACH
     else:

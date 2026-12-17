@@ -72,6 +72,8 @@ Antworten im Ablauf enden mit einer dieser Zeilen:
 - `⏳ Läuft noch`: Claude wartet auf etwas, du musst nichts tun.
 - `❗ Du`: Es geht erst weiter, wenn du den genannten Schritt machst.
 
+In der neuen Herdr-App trägt jede Claude-Sitzung denselben Stand als Labels `openspec.ticket`, `openspec.phase`, `openspec.step`, `openspec.next` und `openspec.turn` (`du`, `claude` oder `wartet`); sichtbar mit `hc get <Terminal>`. Ohne laufende Aufgabe fehlen sie. Abschalten: `herdr: enabled: false` in `openspec.yaml`.
+
 Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den nächsten Befehl aus der letzten Zeile, zum Beispiel `/50-implement #42`.
 
 ## 5. Mehrere Aufgaben
