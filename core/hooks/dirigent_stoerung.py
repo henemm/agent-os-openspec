@@ -19,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 KLARE_ARTEN = ("starten", "schliessen", "melden_wartet", "melden_steht", "melden_rechner",
                "senden", "anstossen", "melden_geplant", "wecken",  # #902
-               "melden_pausiert")  # #1012
+               "melden_pausiert",  # #1012
+               "melden_ohne_kennung")  # #1061
 AUSSETZEN = object()  # #1012: alle moeglichen Rechner am Nutzungslimit
 FRAGE_IDLE_S = 30 * 60  # #917: Fragesitzung so lange idle/done -> schliessen
 ANLAEUFE = 3  # #970: Fragesitzungen je Stoerung

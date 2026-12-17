@@ -32,6 +32,10 @@ import dirigent_rechner  # noqa: E402
 FRISCH_S = 5 * 60
 ANSTOSS_S = 5 * 60  # #913: steht so lange, dann einmal anstossen; danach so lange bis Haenger
 STEHEND_STATUS = ("idle", "done")
+OHNE_KENNUNG_TEXT = (  # #1061: Wortlaut laut Spec
+    "Sitzung ohne Kennung auf {rechner}: Sie gehört offenbar zu Aufgabe #{n}, ist dafür aber "
+    "nicht angemeldet. Der Dirigent startet die Aufgabe deshalb nicht noch einmal. Stimmt "
+    "das, ergänze am Ende des Bereichsnamens „· #{n}“. Stimmt es nicht, schließe die Sitzung.")
 ERKENNBAR_STATUS = ("working", "blocked", "done")  # #969: frischer Start ist angelaufen
 SCHWELLE_MIN = {"phase2_analyse": 20, "phase3_spec": 20, "phase5_tdd_red": 20,
                 "phase6_implement": 30, "phase6b_adversary": 25, "phase7_validate": 25}
@@ -364,6 +368,8 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
                                     ist.get("sitzungen") or [])
         if aktion is not None and _eigene_meldung(aktion, b, ist.get("eigene")):
             aktionen.append(aktion)
+    aktionen += [a for a in _ohne_kennung(soll, ist, plaetze, jetzt, frei)
+                 if _eigene_meldung(a, a, ist.get("eigene"))]
     ist, frisch, kandidaten = _kandidaten(soll, ist, plaetze, jetzt, frei)
     verwendet: set = set()
     for n, quelle in kandidaten:
@@ -373,6 +379,30 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
             verwendet.add(rechner)
             aktionen.append({"art": "starten", "issue": n, "rechner": rechner})
     return aktionen
+
+
+def _ohne_kennung(soll: list, ist: dict, plaetze: dict, jetzt: float, frei) -> list:
+    """#1061: `melden_ohne_kennung` je Sitzung ohne Token (mit Fenster, nicht angemeldet),
+    deren Aufgabe ohne diese Sitzungen bereit waere (`_kandidaten`: offen, startbar, nicht
+    frisch gestartet, nicht registriert, keine Sitzung mit Token, kein Fehlstart); einmal
+    je Fenster und Aufgabe (Merker `ist["ohne_kennung"]`, `rechner|pane`)."""
+    besetzt = ist.get("besetzt") or []
+    ohne = [b for b in besetzt if b.get("ohne_token") and b.get("pane")
+            and b.get("issue") is not None and not b.get("angemeldet")]
+    if not ohne:
+        return []
+    rest = dict(ist, besetzt=[b for b in besetzt if not b.get("ohne_token")])
+    bereit = {n for n, _q in _kandidaten(soll, rest, plaetze, jetzt, frei)[2]}
+    merker = ist.get("ohne_kennung") or {}
+    out = []
+    for b in ohne:
+        n, rechner = b["issue"], b.get("rechner")
+        alt = merker.get(f"{rechner}|{b['pane']}")
+        if n in bereit and not (isinstance(alt, dict) and alt.get("issue") == n):
+            out.append({"art": "melden_ohne_kennung", "issue": n, "rechner": rechner,
+                        "pane": b["pane"], "text": OHNE_KENNUNG_TEXT.format(
+                            rechner=rechner, n=n)})
+    return out
 
 
 def _frisch(eintraege, jetzt: float) -> list:
@@ -587,7 +617,8 @@ def _besetzt(roh: list, alle: list, repo: str, root, lu) -> list:
             besetzt.append({"issue": None, "rechner": s.get("machine"), "pane": s.get("pane"),
                             "agent_status": s.get("status")})  # #981: Fehlstart
         else:  # #1075: bekannte Aufgabe -> gleiche Lesedaten und Uhr, nur Meldungen
-            besetzt.append({"issue": n, **_lesedaten(s, lu), "ohne_token": True})
+            besetzt.append({"issue": n, **_lesedaten(s, lu), "ohne_token": True,
+                            "angemeldet": bool(s.get("angemeldet"))})  # #1061
     nummern = sorted({b["issue"] for b in besetzt if b.get("ohne_token")})
     fertig = lu.workflow_fertig(nummern, str(root)) if nummern else set()
     for b in besetzt:

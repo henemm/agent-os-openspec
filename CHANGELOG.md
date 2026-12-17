@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.56.0] - 2026-12-17
+
+### Added — Dirigent erkennt Sitzungen ohne Kennung und meldet sie einmal (#1061, Schritt 1)
+- `core/hooks/lage_uebersicht.py`: Die Ersatznummer einer Sitzung ohne Token kommt zuerst aus der Marke `· #N` am Ende des Bereichsnamens, zuletzt aus `#N` am Ende des Bereichsnamens (etwa „Fundament #85“); `parse_agents` liefert zusätzlich `angemeldet`. Die Übersicht ändert sich nicht. Bewusste Änderung an #938: im Bereichsnamen zählt nicht mehr nur der Anfang.
+- `core/hooks/dirigent.py`: neue Aktion `melden_ohne_kennung` (Text „Sitzung ohne Kennung auf <Rechner>: …“), wenn eine nicht angemeldete Sitzung ohne Token eine sonst startbereite Aufgabe besetzt (nicht frisch gestartet, nicht registriert, keine Sitzung mit Token, keine Fehlstart-Sperre). `_besetzt` reicht `angemeldet` durch.
+- `core/hooks/dirigent_dienst.py`: Merker `ohne_kennung` (`rechner|pane` -> {issue, ts}) in `zustand.json`, damit je Fenster und Aufgabe nur einmal gemeldet wird. `core/hooks/dirigent_stoerung.py`: die Art ist klar, es startet keine Fragesitzung.
+- `docs/dirigent.md`: Meldung und Abhilfe (Marke `· #N` anhängen oder Sitzung schließen).
+- Tests: `tests/test_dirigent_ohne_kennung_1061.py`, angepasst `tests/test_dirigent_doppelstart_938.py`.
+
 ## [4.55.1] - 2026-12-17
 
 ### Fixed — Auto-Modus verlangt vom PO keinen Befehl, den Claude selbst ausführt (#1072)
