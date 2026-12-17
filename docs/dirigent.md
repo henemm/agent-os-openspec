@@ -104,7 +104,7 @@ Arbeitest du an den Aufgaben eines Repos in einem anderen Projektordner, trag di
 
 ## Was er von dir braucht
 
-Freigaben tippst du weiterhin selbst, in der Sitzung der Aufgabe. Bei einem unklaren Fall öffnet er genau eine Sitzung, die den Fall klärt und dir höchstens eine Frage stellt. Antworte mit `bestätigt` oder deinen Einwänden, wenn er ein fertiges Epic vorstellt.
+Freigaben tippst du weiterhin selbst, in der Sitzung der Aufgabe. Bei einem unklaren Fall öffnet er genau eine Sitzung, die den Fall klärt und dir höchstens eine Frage stellt. Steht ein Vorhaben still oder lässt es sich nicht lesen, gilt als Issue des Falls beim Epic das Epic, bei der Kette das erste offene Glied: dort stehen das Ergebnis der Klärung und, nach drei Klärungen ohne Ergebnis, eine Frage an dich, und das Vorhaben zeigt „wartet auf dich“. Schreib dort einen Kommentar, der mit „nochmal“ beginnt, damit er es erneut versucht; schließ das Issue deswegen nicht. Antworte mit `bestätigt` oder deinen Einwänden, wenn er ein fertiges Epic vorstellt.
 
 Auch eine Sitzung, die keinen Workflow (mehr) trägt, meldet er dir, wenn er ihre Aufgabe kennt (Nummer in Ordner, Titel oder Bereichsname, sonst das Fenster, das er selbst gestartet hat): eine offene Frage als „wartet auf dich“, eine Sitzung, die ruht und sich länger nicht ändert, als steht oder hängt; eine arbeitende oder eine mit Hintergrundlauf erst nach drei Stunden. Als steht oder hängt meldet er sie nicht, solange dieselbe Aufgabe noch eine Sitzung mit Workflow hat oder ihr Workflow schon ausgeliefert ist (Registrierung am Issue in Phase 8 freigegeben); eine offene Frage meldet er trotzdem. Anstoßen, wecken oder schließen tut er bei ihr nichts.
 
@@ -122,7 +122,7 @@ Nach jedem Lauf schreibt er `lagebild.json`: je Vorhaben jede Aufgabe genau einm
 |---|---|
 | arbeitet | eine Sitzung arbeitet daran (auch ohne Workflow) oder sie wurde gerade gestartet |
 | steht | die Sitzung ruht, oder die Aufgabe ist nur registriert, ohne sichtbare Sitzung |
-| wartet auf dich | offene Frage, Abnahme oder Epic-Abnahme |
+| wartet auf dich | offene Frage, Abnahme, Epic-Abnahme, Stillstand oder Störung |
 | ausgeliefert | geliefert, Abschluss oder Abnahme offen |
 | als Nächstes | startet, sobald ein Platz frei ist |
 | wartet | wartet auf eine andere Aufgabe (die Zeile nennt sie), ist zurückgestellt oder nach Fehlstarts gesperrt |

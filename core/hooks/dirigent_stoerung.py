@@ -31,6 +31,13 @@ PO_FRAGE = ("Frage an dich: Der Dirigent hat diesen Fall dreimal von einer Klaer
             "pruefen lassen, jedes Mal ohne Ergebnis. Ist der Fall erledigt? Dann schliess "
             "bitte dieses Issue. Soll der Dirigent es noch einmal versuchen? Dann schreib hier "
             "einen Kommentar, der mit \u201enochmal\u201c beginnt.")
+# #1144: Stoerungen ohne Aufgabennummer fragen am Anker-Issue (Epic bzw. erstes offenes Glied)
+ANKER_ARTEN = ("stillstand", "fehler")
+ANKER_FRAGE = ("Frage an dich: Das Vorhaben steht still. Der Dirigent hat diese Stoerung dreimal "
+               "von einer Klaerungssitzung pruefen lassen, jedes Mal ohne Ergebnis. Soll er es "
+               "noch einmal versuchen? Dann schreib hier einen Kommentar, der mit \u201enochmal"
+               "\u201c beginnt. Bitte dieses Issue deswegen nicht schliessen: es ist nur der "
+               "Anker fuer diese Frage.")
 KOMMENTAR_MAX = 1500
 _ISSUE_RE = re.compile(r"^([A-Za-z0-9_.-]+)#(\d+)$")
 PROTOKOLL_ZEILEN = 5
@@ -179,9 +186,11 @@ def _fragen(auftrag: dict, aktion: dict, aktionen: list, repos: dict,
             auftrag_text(auftrag, aktion, repos, anlauf), dd.repo_ordner(auftrag.get("repo")), label,
             machine, model="sonnet", info=info, track=False)
         if ok and info.get("pane"):
+            anker = anker_von(auftrag, aktion)  # #1144
             info = {"pane": info["pane"], "workspace": info.get("workspace"),
                     "rechner": machine or dd.eigener_rechner(),
-                    "issue": "" if n is None else _issue_text(auftrag, aktion, repos)}
+                    "issue": anker or ("" if n is None else _issue_text(auftrag, aktion, repos))}
+            info.update({"anker": True} if anker else {})
         else:
             info = {}
     except Exception as exc:
@@ -295,9 +304,42 @@ def _issue(auftrag: dict, aktion: dict, repos: dict):
     return _ISSUE_RE.match(_issue_text(auftrag, aktion, repos))
 
 
+def anker_von(auftrag: dict, aktion: dict) -> "str | None":
+    """#1144: Anker-Issue einer Stoerung ohne Nummer (`ANKER_ARTEN`): beim Epic das Epic,
+    bei der Kette das erste offene Glied; nicht lesbar oder keins: None."""
+    if aktion.get("issue") is not None or aktion.get("art") not in ANKER_ARTEN:
+        return None
+    if auftrag.get("art") == "epic" and auftrag.get("epic") is not None:
+        return f"{auftrag.get('repo')}#{int(auftrag['epic'])}"
+    try:
+        for g in auftrag.get("glieder") or []:
+            if _dd().issue_status(g["repo"], int(g["n"])).get("status") != "closed":
+                return f"{g['repo']}#{int(g['n'])}"
+    except Exception:
+        return None
+    return None
+
+
+def _anker_zu(eintrag: dict) -> bool:
+    """#1144: Anker-Issue geschlossen; Lesefehler: nein."""
+    m = _ISSUE_RE.match(str(eintrag.get("issue") or "")) if eintrag.get("anker") else None
+    try:
+        return bool(m) and _dd().issue_status(
+            m.group(1), int(m.group(2))).get("status") == "closed"
+    except Exception:
+        return False
+
+
+def _ziel(auftrag: dict, eintrag: dict, aktion: dict, repos: dict):
+    """Issue der Stoerung: eigene Nummer, sonst (#1144) der gemerkte Anker."""
+    if aktion.get("issue") is not None or not eintrag.get("anker"):
+        return _issue(auftrag, aktion, repos)
+    return _ISSUE_RE.match(str(eintrag.get("issue") or ""))
+
+
 def _nochmal(auftrag: dict, eintrag: dict, aktion: dict, repos: dict) -> bool:
     """Ein nach der Schlussfrage geschriebener Kommentar beginnt mit \u201enochmal\u201c."""
-    m = _issue(auftrag, aktion, repos)
+    m = _ziel(auftrag, eintrag, aktion, repos)
     if not m:
         return False
     try:
@@ -315,14 +357,18 @@ def _schlussfrage(auftrag: dict, eintrag: dict, aktion: dict, repos: dict,
     """Einmalig die Frage an den PO ins Issue; erst danach `erschoepft`. False bei Fehler."""
     dd = _dd()
     log = {"art": "fragesitzung_po", "stoerung": stoerung_schluessel(auftrag, aktion)}
-    m = _issue(auftrag, aktion, repos)
-    if not m:
+    m, frage = _issue(auftrag, aktion, repos), PO_FRAGE
+    anker = anker_von(auftrag, aktion)  # #1144: Stoerung ohne Nummer fragt am Anker
+    if anker:
+        m, frage = _ISSUE_RE.match(anker), ANKER_FRAGE
+        eintrag.update(issue=anker, anker=True)
+    if not m:  # #1144: `ohne_issue` unterdrueckt nur die wiederholte Protokollzeile
         if not eintrag.get("ohne_issue"):
             eintrag["ohne_issue"] = jetzt
             dd._log(auftrag, log, "kein Issue: keine Frage an den PO moeglich", jetzt)
         return True
     try:
-        ok, why = dd.issue_kommentar(m.group(1), int(m.group(2)), PO_FRAGE)
+        ok, why = dd.issue_kommentar(m.group(1), int(m.group(2)), frage)
     except Exception as exc:
         ok, why = False, f"Fehler {type(exc).__name__}: {str(exc)[:150]}"
     if ok:
@@ -338,6 +384,8 @@ def _anlauf(auftrag, eintrag, aktion, repos, jetzt) -> "tuple[int | None, bool]"
         return 1, True
     if not isinstance(eintrag, dict) or eintrag.get("pane") or "geschlossen" not in eintrag:
         return None, True
+    if eintrag.get("erschoepft") and _anker_zu(eintrag):
+        eintrag.pop("erschoepft")  # #1144: Anker geschlossen, neu verankern
     if eintrag.get("erschoepft"):
         return (1 if _nochmal(auftrag, eintrag, aktion, repos) else None), True
     n = int(eintrag.get("anlauf") or 1)  # Altbestand ohne Zaehler = erster Anlauf
@@ -499,6 +547,42 @@ def wartend(aktionen: list, repos: dict, auftrag: dict) -> list:
     """`melden_wartet` als [{"issue": "repo#n", "rechner": ...}]."""
     return [{"issue": _issue_text(auftrag, a, repos), "rechner": a.get("rechner")}
             for a in aktionen if a.get("art") == "melden_wartet"]
+
+
+def anker_eintragen(auftrag: dict, wartend: dict, liste: bool = True) -> None:
+    """#1144: Stoerungen mit Anker, deren Sitzung den PO fragt oder deren Schlussfrage steht,
+    als wartend: in `wartend["anker"]` (fuer den Ausfall) und, mit `liste`, einmal in die
+    Warteliste. Wirft nie."""
+    praefix = f"{auftrag.get('schluessel')}|"
+    try:
+        neu = [{"issue": e["issue"], "rechner": None,
+                "grund": k[len(praefix):].split("|", 1)[0]}
+               for k, e in _ablage().items()
+               if k.startswith(praefix) and isinstance(e, dict) and e.get("anker")
+               and e.get("issue") and (e.get("frage") or e.get("erschoepft"))]
+    except Exception:
+        return
+    wartend.setdefault("anker", []).extend(neu)
+    if liste:
+        da = {w.get("issue") for w in wartend["liste"]}
+        wartend["liste"] += [w for w in neu if w["issue"] not in da]
+
+
+def wartet_ergaenzen(neu: list) -> None:
+    """#1144: nach einem Ausfall bleibt `wartet.json`, Anker-Eintraege kommen einmal dazu."""
+    try:
+        alt = _dd()._lesen("wartet.json", [])
+        alt = alt if isinstance(alt, list) else []
+        da = {str(w.get("issue")) for w in alt if isinstance(w, dict)}
+        dazu = []
+        for w in neu:
+            if w["issue"] not in da:
+                da.add(w["issue"])
+                dazu.append(w)
+        if dazu:
+            _dd()._schreiben("wartet.json", alt + dazu)
+    except Exception:
+        pass
 
 
 def wartet_pfad() -> Path:

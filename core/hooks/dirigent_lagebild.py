@@ -25,7 +25,8 @@ EREIGNISSE_MAX = 50
 VERALTET_S = 6 * 60
 STEHT_S = 15 * 60
 MODELL_RE = re.compile(r"(Fable|Opus|Sonnet|Haiku) \d+(?:\.\d+)?")
-GRUENDE = {"abnahme_po": "Abnahme", "epic_po": "Epic-Abnahme"}
+GRUENDE = {"abnahme_po": "Abnahme", "epic_po": "Epic-Abnahme",
+           "stillstand": "Stillstand", "fehler": "Störung"}  # #1144
 EREIGNIS = {"arbeitet": "gestartet", "wartet_auf_po": "wartet_auf_po", "haengt_fest": "stoerung",
             "fertig": "fertig"}
 TEXTE = {"als_naechstes": "als Nächstes", "wartet_auf_po": "wartet auf dich",

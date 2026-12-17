@@ -731,6 +731,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
         fehler = {"art": "fehler", "text": "Soll/Ist nicht ermittelt"}
         _log(auftrag, fehler, f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
         dirigent_stoerung.behandeln(auftrag, [fehler], jetzt, bereinigen=False)
+        dirigent_stoerung.anker_eintragen(auftrag, wartend, liste=False)  # #1144
         wartend["ausfall"] = True  # #1095: Lagebild behaelt die letzten Zeilen (`ausfall`)
         return False
     import dirigent_ausfall  # #983: Erreichbarkeit fuer die Ausfall-Meldung am Laufende
@@ -766,6 +767,7 @@ def _auftrag_lauf(auftrag: dict, zustand: dict, jetzt: float,
     alles_ok = (dirigent_stoerung.behandeln(auftrag, unklar, jetzt, repos, roh=roh)
                 and alles_ok and still_ok)
     wartend["liste"] += dirigent_stoerung.wartend(aktionen, repos, auftrag)
+    dirigent_stoerung.anker_eintragen(auftrag, wartend)  # #1144
     _auftrag_ende(auftrag, soll, ist, {} if stand is None else stand, jetzt, zustand,
                   wartend.setdefault("lagebild", {}))
     return alles_ok
@@ -905,6 +907,8 @@ def run(jetzt: "float | None" = None) -> int:
         alles_ok = dirigent_po.verwaiste(jetzt) and alles_ok
         if not wartend["ausfall"]:
             dirigent_stoerung.wartet_schreiben(wartend["liste"])
+        else:  # #1144: alter Stand bleibt, wartende Anker kommen dazu
+            dirigent_stoerung.wartet_ergaenzen(wartend.get("anker") or [])
         alles_ok = _wiederholung_lauf(jetzt, auftraege) and alles_ok
         return 0 if alles_ok else 1
 
