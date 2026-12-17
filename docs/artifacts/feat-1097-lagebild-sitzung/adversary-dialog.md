@@ -146,3 +146,19 @@ Tests (gezielt): 261 passed, 1 failed, 0 uebersprungen. Der eine Fehlschlag ist 
 - fp:b47e35ae76efbb878d53bcf426ec8c3b90ab5b503b19ec7d2716093abaf92f02  core/hooks/dirigent_sitzung.py
 - fp:8201620ead3dd1d53d39e86fba80ae4c0fdaf2515ffc6b88f179ec2689cd0b2c  docs/dirigent.md
 - fp:05db004f8422152b44b41ff3b2e0fac7787494e6d5b8c44af7ea2dd1e3eee67a  hooks/hooks.json
+
+## Geprüfte Dateien
+
+- sha256:a6b96dd3ce37b9813e725191d17d351c1d18c19a0ac2368ef93e454654a9828e  core/hooks/dirigent_sitzung.py
+- sha256:45a79ea638dd98315f26762d370d01d365eb6017ebf01046310a31b23922854a  docs/dirigent.md
+- sha256:98095e369d4f86c545a6252ae8390bec80d3d40b3c6cf357532575b795e26052  hooks/hooks.json
+
+## Prüfbasis
+
+- base: ff8cc435060fe40aa418b5fc5d81d68f897d5319
+- blob:6bdb3c9bfae68c27ba382bfd3d69bc3a92e13ffc  core/hooks/dirigent_sitzung.py
+- blob:f600e5bda04ee15d6078e4f7cc674310aea2021c  docs/dirigent.md
+- blob:6b6c4bc3bd6fac465ee09e088ca4ca1b904b37d3  hooks/hooks.json
+- fp:b47e35ae76efbb878d53bcf426ec8c3b90ab5b503b19ec7d2716093abaf92f02  core/hooks/dirigent_sitzung.py
+- fp:8201620ead3dd1d53d39e86fba80ae4c0fdaf2515ffc6b88f179ec2689cd0b2c  docs/dirigent.md
+- fp:05db004f8422152b44b41ff3b2e0fac7787494e6d5b8c44af7ea2dd1e3eee67a  hooks/hooks.json
