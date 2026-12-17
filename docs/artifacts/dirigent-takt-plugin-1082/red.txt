@@ -1,0 +1,190 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082
+plugins: xdist-3.9.0
+collected 33 items
+
+tests/test_dirigent_takt_896.py FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF..        [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:115: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:123: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:123: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:123: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:123: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:123: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:123: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:136: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:136: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:136: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:136: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 127 == 0
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:146: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 127 == 0
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:157: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 127 == 0
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:167: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 127 == 0
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:179: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 127 == 0
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:191: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: assert [] == ['dirigent run']
+      
+      Right contains one more item: 'dirigent run'
+      Use -v to get more diff
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:217: AssertionError: assert [] == ['dirigent run']
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 'fetch' in 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: no such file or directory\n'
+     +  where 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: no such file or directory\n' = <built-in method lower of str object at 0x796a4b172bf0>()
+     +    where <built-in method lower of str object at 0x796a4b172bf0> = 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory\n'.lower
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:215: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 'reset' in 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: no such file or directory\n'
+     +  where 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: no such file or directory\n' = <built-in method lower of str object at 0x796a4ae38210>()
+     +    where <built-in method lower of str object at 0x796a4ae38210> = 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory\n'.lower
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:215: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 'clone' in 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: no such file or directory\n'
+     +  where 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: no such file or directory\n' = <built-in method lower of str object at 0x796a4ae380d0>()
+     +    where <built-in method lower of str object at 0x796a4ae380d0> = 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory\n'.lower
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:215: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 'herdr' in 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: no such file or directory\n'
+     +  where 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: no such file or directory\n' = <built-in method lower of str object at 0x796a4ae383f0>()
+     +    where <built-in method lower of str object at 0x796a4ae383f0> = 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory\n'.lower
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:228: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 'herdr' in 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: no such file or directory\n'
+     +  where 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: no such file or directory\n' = <built-in method lower of str object at 0x796a4b173eb0>()
+     +    where <built-in method lower of str object at 0x796a4b173eb0> = 'bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory\n'.lower
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:238: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: assert [] == ['dirigent run']
+      
+      Right contains one more item: 'dirigent run'
+      Use -v to get more diff
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:252: AssertionError: assert [] == ['dirigent run']
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 127 == 0
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:265: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 127 == 0
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:278: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 127 == 0
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:300: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 127 == 0
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:313: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+      
+    assert 127 == 0
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:323: AssertionError: bash: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh: No such file or directory
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:332: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+E   AssertionError: flock
+    assert 'flock' in '# Dirigent: ganze Vorhaben abarbeiten lassen\n\nDer Dirigent ist ein Dienst ohne Sprachmodell. Er läuft alle zwei Min...t.json` (was auf dich wartet), `abnahmen.json` (Prüfergebnisse), `fenster.json` (gemerkte Fenster und ihre Aufgabe).\n'
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:348: AssertionError: flock
+E   AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh').is_file
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1082/tests/test_dirigent_takt_896.py:364: AssertionError: Taktgeber fehlt im Plugin: /home/hem/agent-os-openspec/.claude/worktrees/issue-1082/scripts/dirigent-takt.sh
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_takt_896.py::test_skript_liegt_im_plugin_und_ist_ausfuehrbar
+FAILED tests/test_dirigent_takt_896.py::test_skript_ohne_secrets_pfad_und_private_verweise[/etc/henemm]
+FAILED tests/test_dirigent_takt_896.py::test_skript_ohne_secrets_pfad_und_private_verweise[secrets.env]
+FAILED tests/test_dirigent_takt_896.py::test_skript_ohne_secrets_pfad_und_private_verweise[henemm-infra]
+FAILED tests/test_dirigent_takt_896.py::test_skript_ohne_secrets_pfad_und_private_verweise[BetterStack]
+FAILED tests/test_dirigent_takt_896.py::test_skript_ohne_secrets_pfad_und_private_verweise[monitor.sh]
+FAILED tests/test_dirigent_takt_896.py::test_skript_ohne_secrets_pfad_und_private_verweise[monitoring.md]
+FAILED tests/test_dirigent_takt_896.py::test_variablen_und_standardwerte_unveraendert[CHECKOUT="${DIRIGENT_TAKT_CHECKOUT:-$HOME/.openspec/dirigent/agent-os-openspec}"]
+FAILED tests/test_dirigent_takt_896.py::test_variablen_und_standardwerte_unveraendert[REPO_URL="${DIRIGENT_TAKT_REPO:-https://github.com/henemm/agent-os-openspec.git}"]
+FAILED tests/test_dirigent_takt_896.py::test_variablen_und_standardwerte_unveraendert[STAMP="${DIRIGENT_TAKT_STAMP:-$HOME/backups/dirigent-takt.success}"]
+FAILED tests/test_dirigent_takt_896.py::test_variablen_und_standardwerte_unveraendert[LOCK="${DIRIGENT_TAKT_LOCK:-$HOME/.openspec/dirigent/takt.lock}"]
+FAILED tests/test_dirigent_takt_896.py::test_vorhandener_checkout_wird_auf_origin_main_gezogen
+FAILED tests/test_dirigent_takt_896.py::test_erstlauf_klont_den_checkout - As...
+FAILED tests/test_dirigent_takt_896.py::test_reihenfolge_git_vor_dirigent - A...
+FAILED tests/test_dirigent_takt_896.py::test_erfolg_setzt_stempel_und_pingt_einmal
+FAILED tests/test_dirigent_takt_896.py::test_erfolg_ohne_url_kein_ping - Asse...
+FAILED tests/test_dirigent_takt_896.py::test_fehler_ohne_stempel_und_ping[dirigent]
+FAILED tests/test_dirigent_takt_896.py::test_fehler_ohne_stempel_und_ping[fetch]
+FAILED tests/test_dirigent_takt_896.py::test_fehler_ohne_stempel_und_ping[reset]
+FAILED tests/test_dirigent_takt_896.py::test_fehler_ohne_stempel_und_ping[clone]
+FAILED tests/test_dirigent_takt_896.py::test_herdr_fehlt - AssertionError: ba...
+FAILED tests/test_dirigent_takt_896.py::test_herdr_antwortet_nicht_ist_fehler
+FAILED tests/test_dirigent_takt_896.py::test_alter_stempel_bleibt_bei_fehler_unveraendert
+FAILED tests/test_dirigent_takt_896.py::test_belegte_sperre_ueberspringt - As...
+FAILED tests/test_dirigent_takt_896.py::test_nachfahre_haelt_sperre_nicht - A...
+FAILED tests/test_dirigent_takt_896.py::test_herdr_aus_home_local_bin_unter_cron_path
+FAILED tests/test_dirigent_takt_896.py::test_herdr_bin_path_wird_unter_leerer_umgebung_gesetzt
+FAILED tests/test_dirigent_takt_896.py::test_herdr_bin_path_von_aussen_bleibt
+FAILED tests/test_dirigent_takt_896.py::test_tests_pruefen_das_skript_aus_dem_repo
+FAILED tests/test_dirigent_takt_896.py::test_doku_nennt_voraussetzungen_und_cron_zeile
+FAILED tests/test_dirigent_takt_896.py::test_einrichtung_auf_leerem_home_per_cron
+========================= 31 failed, 2 passed in 0.26s =========================

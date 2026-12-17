@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.57.0] - 2026-12-17
+
+### Added — Taktgeber des Dirigenten im Plugin (#1082, Dirigent-Umzug 2/6)
+- `scripts/dirigent-takt.sh` (neu): Taktgeber für Cron, übernommen aus der Server-Vorlage ohne festen Secrets-Pfad und ohne private Verweise. Eigener Checkout (`git clone` bzw. `fetch` + `reset --hard origin/main`), genau ein `dirigent.py run`, Sperre per `flock`, Erfolgsstempel nur bei Erfolg. Variablen und Standardwerte unverändert (`DIRIGENT_TAKT_CHECKOUT`, `_REPO`, `_STAMP`, `_LOCK`); Heartbeat nur mit gesetzter `DIRIGENT_TAKT_HEARTBEAT_URL`, genau einmal.
+- `docs/dirigent.md`: Abschnitt „Takt einrichten“ (Skript der neuesten installierten Version finden, erster Lauf, Cron-Zeile mit Protokoll auf das Skript im eigenen Checkout, `PATH=<herdr-Ordner>:…` für herdr außerhalb der Standardorte, `%` in der Crontab, optionaler Heartbeat), Voraussetzungen `flock`, `timeout`, `git`, `python3`, `herdr`, `curl` nur für den Heartbeat; Hinweis zum privaten Repo gilt nur noch für die Seitenleiste.
+- `core/commands/dirigent.md` (samt Skill): verweist auf das Plugin-Skript statt auf das private Repo.
+- Tests: `tests/test_dirigent_takt_896.py` prüft jetzt das Skript aus dem Repo (übersprungen nur ohne `flock`), inklusive Einrichtungstest auf leerem Home unter Cron-Umgebung.
+
 ## [4.56.0] - 2026-12-17
 
 ### Added — Dirigent erkennt Sitzungen ohne Kennung und meldet sie einmal (#1061, Schritt 1)
