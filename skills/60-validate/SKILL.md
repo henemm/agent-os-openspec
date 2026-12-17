@@ -94,7 +94,7 @@ Fehlt die Zeile `OBSERVABLE_SURFACE=no` (auch bei Absturz, ohne Aufruf), wird �
 
 ### Auto-Modus (PFLICHT, #472)
 
-`$WF autonomy` — nur die gelesene Zeile `AUTONOMY=auto` schaltet um, sonst `manual`. Dann (nach Step 4):
+`$WF autonomy`: nur `AUTONOMY=auto` schaltet um, sonst `manual`. Dann (nach Step 4):
 
 1. `$WF auto-ship` (#525): nur `AUTO_SHIP=on` schaltet um (aus per `autonomy.ship: false`).
 2. **Committen ohne Rückfrage**. Bei `AUTO_SHIP=on` auf `main`, `master`, Default-Branch oder detached `HEAD` VOR dem Commit `git switch -c <workflow-name>`.
@@ -102,14 +102,14 @@ Fehlt die Zeile `OBSERVABLE_SURFACE=no` (auch bei Absturz, ohne Aufruf), wird �
    `CI=green|red|none MERGED=yes|no|skipped`, bei `CI=red` `FAILED_CHECKS=`); bei `AUTO_SHIP=off` ohne `--merge`.
    Nie `main`/`master`/Default-Branch pushen, nie `--force`, Schutzregeln nie umgehen, rote CI nie überbrücken
    (Code-Fix zählt wie BROKEN); Schutzregel verhindert Merge: „wartet auf Prüfung durch einen Techniker“. Probleme in
-   Alltagssprache, nie ein Git-Auftrag an den PO; PR und Merge macht Claude (Git-Policy der Projekt-`CLAUDE.md` sticht).
-   **Gescheiterte Auslieferung (#1072):** Im Auto-Modus behebt Claude sie selbst und liefert erneut aus; wartet er dabei
-   (CI, Wiederholung), vorher `workflow.py waiting "<worauf>"`. Die ❗-Zeile bleibt Entscheidung, Freigabe und `override` vorbehalten.
-4. **Deploy:** ohne `deploy.autonomous: true` bleibt es beim PO (kein `/70-deploy` aus dem Auto-Modus); mit ihm gilt der Satz oben.
+   Alltagssprache, nie ein Git-Auftrag an den PO; PR und Merge macht Claude (Projekt-`CLAUDE.md` sticht).
+   Auslieferung rot (#1072): im Auto-Modus selbst beheben, neu ausliefern; beim Warten `workflow.py waiting`.
+   ❗ nur für Entscheidung, Freigabe und `override`.
+4. **Deploy** ohne `deploy.autonomous` bleibt beim PO.
 5. Einzel-Auslieferung (#640): Versions-Bump im Fix-/Feature-PR; Release-PR nur beim Bündeln mehrerer Issues.
 6. `$WF approvals --auto` → je Eintrag Gate, Zeit, Grund in die Abschlussmeldung (`APPROVALS=0`: „keine automatischen Freigaben").
 
-Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
+Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy ohne `deploy.autonomous`, Stop-Lock.
 
 ### Zusammenfassung an den User
 
@@ -129,12 +129,12 @@ gemergt ja/nein) und `**Automatisch freigegeben:**`. Die ❗Du-Zeile nennt nie e
 
 ### Abschluss: Endzustand melden (Pflicht, #550)
 
-Auch nach `complete`: `$WF endstate <N>`; Wert hinter `FOOTER=` **wörtlich** ausgeben
-(`✅ Erledigt: …`, `⏳ Läuft noch: …` oder `❗ Du: … — …`), keine zweite Abschlusszeile. `SHIP_STATUS=open`/`running`
+Auch nach `complete`: `$WF endstate <N>`; Wert hinter `FOOTER=` **wörtlich** ausgeben,
+keine zweite Abschlusszeile. `SHIP_STATUS=open`/`running`
 trotz Auslieferung: erst `ship-status done`. Warten: `workflow.py waiting "<worauf>" <N>`, dann erneut.
 
-Kette bei offenem Auftrag (#551): nur wenn `FOOTER=` „aus deinem Auftrag“ enthält; `M` = Nummer darin (`NEXT=M` aus `$WF queue`).
-Bei `ENDSTATE=waiting`: `$WF handoff`; steht `HANDOFF_DONE=` da (#668): ⏳-Zeile, Turn beenden, keine weitere Sitzung starten. Sonst je nach `HANDOFF=`:
+Kette bei offenem Auftrag (#551): nur wenn `FOOTER=` „aus deinem Auftrag“ enthält; `M` = Nummer darin (`NEXT=M` aus `workflow.py queue`).
+Bei `ENDSTATE=waiting`: `workflow.py handoff`; steht `HANDOFF_DONE=` da (#668): ⏳-Zeile, Turn beenden, keine weitere Sitzung starten. Sonst je nach `HANDOFF=`:
 - `cloud`: `create_session` (`prompt` = Text zwischen `PROMPT_BEGIN`/`PROMPT_END`, `source_url` = `REPO_URL` außer `none`), dann `workflow.py handoff --mark cloud`, Turn beenden; misslingt es, wie `inline`.
 - `herdr`: `workflow.py handoff --start` (Seitenleiste: Arbeitsbereich, sonst Tab, Split); `STARTED=yes`/`already` → Turn beenden, `no` → wie `inline`.
 - `inline`/`none`: `/00-intake #M` selbst aufrufen.
