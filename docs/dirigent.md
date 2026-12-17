@@ -136,3 +136,16 @@ Jede Aufgabe behält ihre Kennung; eine Kennung wird nie zweimal vergeben. Antwo
 Die Seitenleiste läuft auch auf anderen Rechnern. Nach jedem Schreiben legt der Dienst deshalb eine Kopie unter `~/.openspec/dirigent/lagebild.json` auf jedem Rechner der Rechnerdatei mit `ssh`-Eintrag ab, außer auf seinem eigenen; nur Rechner, die im Lagebild gerade als erreichbar stehen (ein ausgeschalteter mobiler Rechner bekommt keinen Versuch) (ssh ohne Rückfrage, Zeitgrenze, erst temporäre Datei, dann umbenannt; bricht die Übertragung ab, bleibt die alte Datei stehen). In der Kopie ist `bereich` leer, weil Bereichskennungen nur auf dem Rechner des Dienstes gelten. Scheitert eine Kopie, steht eine Zeile im `dirigent.log`; der Lauf geht weiter, und solche Zeilen lösen keine Störungs-Sitzung aus.
 
 `dirigent.py lage` zeigt die Datei, ohne selbst nachzufragen. Ist sie 6 Minuten alt, steht darüber „VERALTET, Stand vor N Min“, ab 15 Minuten „Dienst steht“, fehlt sie, „Kein Lagebild vorhanden“. Sind die freien Plätze eines Rechners nicht bekannt, steht dort „unbekannt“.
+
+### Lagebild in der Leitstand-Sitzung
+
+Die Sitzung, aus der du ein Vorhaben mit `/dirigent` angemeldet hast, bekommt das Lagebild ihrer eigenen Vorhaben bei jeder deiner Nachrichten mitgeliefert; dazu ist nichts weiter nötig. Sie erkennt sich an ihrem herdr-Bereich (`bereich` in `auftraege.json`); weitere Sitzungen im selben Bereich (etwa die Nachfolgerin nach einer Übergabe) bekommen es auch.
+
+- Bei der ersten Nachricht: Stand und alle Zeilen ihrer Vorhaben mit Kennung und Zustand (höchstens 1500 Zeichen).
+- Danach nur, was sich an Zustand, Phase, Grund oder Warten geändert hat (höchstens 600 Zeichen); Uhrzeit, Dauer und Modell zählen nicht. Hat sich nichts geändert, kommt genau eine Zeile.
+- Passt nicht alles hinein, kommt zuerst, was auf dich wartet, dann was festhängt oder steht; der Rest steht als „+N weitere: `dirigent.py lage`“ und gilt als gemeldet.
+- Ist ein Vorhaben fertig und vom Dienst abgemeldet (Zeile `abmelden` im `dirigent.log` oder Ereignis `vorhaben_fertig` im Lagebild, jeweils jünger als die erste Sichtung in der Sitzung), kommt das einmal. Ein nur abgebrochenes Vorhaben (`auftrag remove`) verschwindet ohne Meldung, sobald das Lagebild es nicht mehr führt. Bleibt keines, schweigt der Hook.
+- Zeilen eines Vorhabens mit Ausfall tragen wie bei `dirigent.py lage` „(Ausfall, Stand HH:MM)“; beginnt oder endet ein Ausfall, gilt das als Änderung.
+- Vorhaben anderer Bereiche kommen nicht vor. Ist das Lagebild veraltet, steht der Dienst oder fehlt die Datei, steht derselbe Hinweis wie bei `dirigent.py lage` dabei.
+
+Was die Sitzung schon gesehen hat, merkt sich der Hook in `gelesen/<Sitzung>.json` im Ordner des Dienstes. Er liest nur `lagebild.json`, `auftraege.json` und (als Fertig-Nachweis) `dirigent.log`, fragt weder GitHub noch herdr und hält die Nachricht nie auf.

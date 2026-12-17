@@ -184,6 +184,11 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/plugin_refresh.py hook",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/dirigent_sitzung.py",
+            "timeout": 5
           }
         ]
       }
