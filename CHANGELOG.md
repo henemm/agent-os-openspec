@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.67.1] - 2026-12-17
+
+### Fixed — Stillstand ohne Aufgabennummer erreicht den PO (#1144)
+- Störungen ohne eigene Aufgabennummer (`stillstand`, `fehler`) bekommen ein Anker-Issue: beim Epic das Epic-Issue, bei der Kette das erste offene Glied (`dirigent_stoerung.anker_von`). Dorthin gehen das Ergebnis der Fragesitzung und nach drei Anläufen ohne Ergebnis die Schlussfrage („Vorhaben steht still“, Neustart per Kommentar „nochmal“, das Issue bitte nicht schließen). Bisher endete der Fall still mit „kein Issue“.
+- Wartet der Fall auf den PO (offene Frage oder Schlussfrage), steht das Anker-Issue einmal als „wartet auf dich“ in `wartet.json`, `stand.json` und im Lagebild; nach einem Soll/Ist-Ausfall kommt es zum alten Stand von `wartet.json` dazu.
+- Ist das Anker-Glied inzwischen geschlossen, fragt er einmal am neuen ersten offenen Glied. Ist der Issue-Status nicht lesbar, sendet er nichts und versucht es im nächsten Lauf erneut. Altbestand mit `ohne_issue` holt die Schlussfrage nach.
+- Kein Telegram. Störungen mit Aufgabennummer und PO-Fälle bleiben unverändert.
+- Tests: `tests/test_dirigent_stillstand_1144.py`.
+
 ## [4.67.0] - 2026-12-17
 
 ### Added — Lagebild in der Ticket-Spalte der Herdr-App (#1118, Epic #1112)

@@ -25,7 +25,8 @@ EREIGNISSE_MAX = 50
 VERALTET_S = 6 * 60
 STEHT_S = 15 * 60
 MODELL_RE = re.compile(r"(Fable|Opus|Sonnet|Haiku) \d+(?:\.\d+)?")
-GRUENDE = {"abnahme_po": "Abnahme", "epic_po": "Epic-Abnahme"}
+GRUENDE = {"abnahme_po": "Abnahme", "epic_po": "Epic-Abnahme",
+           "stillstand": "Stillstand", "fehler": "Störung"}  # #1144
 EREIGNIS = {"arbeitet": "gestartet", "wartet_auf_po": "wartet_auf_po", "haengt_fest": "stoerung",
             "fertig": "fertig"}
 TEXTE = {"als_naechstes": "als Nächstes", "wartet_auf_po": "wartet auf dich",
@@ -258,6 +259,27 @@ def _po_und_fest(liste: list, neu: list, wartend: dict, auftraege: list) -> None
                 if fremd:
                     z["zustand"], z["fremde_vorgaenger"] = "haengt_fest", fremd  # F021
                     z["grund"] = z["grund"] or "Vorgänger gehört zu keinem Vorhaben"
+    _anker_ausfall(liste, neu, wartend)
+
+
+def _anker_ausfall(liste: list, neu: list, wartend: dict) -> None:
+    """#1144: Anker eines nicht ermittelten Vorhabens wartet auf den PO; seine übrigen
+    Zeilen bleiben, ein fehlendes Anker-Issue (etwa das Epic) bekommt eine eigene Zeile."""
+    anker = wartend.get("anker_ausfall") or {}
+    for v in liste:
+        if any(v is n for n in neu) or not anker.get(v["schluessel"]):
+            continue
+        da = {f"{z.get('repo')}#{z.get('n')}": z for z in v["zeilen"]}
+        for issue in anker[v["schluessel"]]:
+            repo, _, n = str(issue).rpartition("#")
+            if issue not in da and n.isdigit():
+                v["zeilen"] = v["zeilen"] + [{
+                    "repo": repo, "n": int(n), "titel": v.get("titel"), "phase": None,
+                    "modell": None, "rechner": None, "pane": None, "seit": None,
+                    "grund": "", "wartet_auf": []}]
+                da[issue] = v["zeilen"][-1]
+            if issue in da:
+                da[issue]["zustand"], da[issue]["grund"] = "wartet_auf_po", GRUENDE["fehler"]
 
 
 def _kennungen(liste: list, alt: list, jetzt: float) -> "dict | None":
