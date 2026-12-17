@@ -567,6 +567,10 @@ def _stand_wartet(stand: dict, wartend: dict) -> None:
     for key, teile in (wartend.get("teile") or {}).items():
         if key in stand:
             stand[key]["wartet_auf_po"] = [t for t in dict.fromkeys(teile) if t in offen]
+    for key, anker in (wartend.get("anker_ausfall") or {}).items():  # #1144: Ausfall
+        if key in stand:
+            stand[key]["wartet_auf_po"] = list(dict.fromkeys(
+                list(stand[key].get("wartet_auf_po") or []) + list(anker)))
 
 
 def _stand_lesen(schluessel: set) -> dict:

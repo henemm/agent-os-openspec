@@ -384,8 +384,9 @@ def _anlauf(auftrag, eintrag, aktion, repos, jetzt) -> "tuple[int | None, bool]"
         return 1, True
     if not isinstance(eintrag, dict) or eintrag.get("pane") or "geschlossen" not in eintrag:
         return None, True
-    if eintrag.get("erschoepft") and _anker_zu(eintrag):
-        eintrag.pop("erschoepft")  # #1144: Anker geschlossen, neu verankern
+    if eintrag.get("erschoepft") and _anker_zu(eintrag) and \
+            anker_von(auftrag, aktion) not in (None, eintrag.get("issue")):
+        eintrag.pop("erschoepft")  # #1144: Anker geschlossen und gewandert, neu verankern
     if eintrag.get("erschoepft"):
         return (1 if _nochmal(auftrag, eintrag, aktion, repos) else None), True
     n = int(eintrag.get("anlauf") or 1)  # Altbestand ohne Zaehler = erster Anlauf
@@ -563,24 +564,28 @@ def anker_eintragen(auftrag: dict, wartend: dict, liste: bool = True) -> None:
     except Exception:
         return
     wartend.setdefault("anker", []).extend(neu)
-    if liste:
+    if not liste:  # Ausfall: fuer `stand.json` und Lagebild des Auftrags
+        wartend.setdefault("anker_ausfall", {})[auftrag.get("schluessel")] = [
+            w["issue"] for w in neu]
+    else:
         da = {w.get("issue") for w in wartend["liste"]}
         wartend["liste"] += [w for w in neu if w["issue"] not in da]
 
 
 def wartet_ergaenzen(neu: list) -> None:
-    """#1144: nach einem Ausfall bleibt `wartet.json`, Anker-Eintraege kommen einmal dazu."""
+    """#1144: nach einem Ausfall bleibt `wartet.json`; alte Anker-Zeilen (`grund` in
+    `ANKER_ARTEN`) weichen den aktuellen, die je Issue einmal dazukommen."""
     try:
-        alt = _dd()._lesen("wartet.json", [])
-        alt = alt if isinstance(alt, list) else []
-        da = {str(w.get("issue")) for w in alt if isinstance(w, dict)}
-        dazu = []
+        roh = _dd()._lesen("wartet.json", [])
+        roh = roh if isinstance(roh, list) else []
+        alt = [w for w in roh if isinstance(w, dict) and w.get("grund") not in ANKER_ARTEN]
+        da = {str(w.get("issue")) for w in alt}
         for w in neu:
             if w["issue"] not in da:
                 da.add(w["issue"])
-                dazu.append(w)
-        if dazu:
-            _dd()._schreiben("wartet.json", alt + dazu)
+                alt.append(w)
+        if alt != roh:
+            _dd()._schreiben("wartet.json", alt)
     except Exception:
         pass
 

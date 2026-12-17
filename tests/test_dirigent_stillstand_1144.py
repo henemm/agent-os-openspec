@@ -292,3 +292,63 @@ def test_ac10_status_nicht_lesbar_sendet_nichts_und_versucht_erneut(tmp_path, mo
     _ausfall(welt, monkeypatch)
     welt.lauf(4)
     assert [(r, n) for r, n, _ in welt.schlussfragen()] == [(REPO, 888)], welt.gesendet
+
+
+# --- Gegenpruefung (F001-F003) --------------------------------------------------------------
+
+def _epic_welt(tmp_path, monkeypatch):
+    return Welt(tmp_path, monkeypatch, status={431: "closed", 900: "open"}, glieder=("#431",),
+                epic_soll=[{"n": 900, "status": "open", "pr_offen": False, "labels": [],
+                            "vorgaenger": []}])
+
+
+def test_f001_geschlossenes_epic_als_anker_fragt_nur_einmal_stillstand(tmp_path, monkeypatch):
+    welt = _epic_welt(tmp_path, monkeypatch)
+    t = welt.bis_schlussfrage()
+    for extra in range(2, 22, 2):
+        welt.lauf(t + extra)
+    assert [(r, n) for r, n, _ in welt.schlussfragen()] == [(REPO, 431)], welt.gesendet
+    assert len(_stillstand_fragen(welt.starts)) == 3
+
+
+def test_f001_geschlossenes_epic_als_anker_fragt_nur_einmal_fehler(tmp_path, monkeypatch):
+    welt = _epic_welt(tmp_path, monkeypatch)
+    _altbestand(welt, EPIC, f"fehler|{FEHLER_TEXT}")
+    _ausfall(welt, monkeypatch)
+    for t in range(0, 20, 2):
+        welt.lauf(t)
+    assert [(r, n) for r, n, _ in welt.schlussfragen()] == [(REPO, 431)], welt.gesendet
+
+
+def test_f002_ausfall_traegt_anker_in_stand_und_lagebild(tmp_path, monkeypatch):
+    welt = Welt(tmp_path, monkeypatch, status={888: "open", 889: "open"})
+    welt.lauf(0)  # Stand und Lagebild des Auftrags liegen vor
+    zeilen_vorher = len(welt.datei("lagebild.json")["vorhaben"][0]["zeilen"])
+    _altbestand(welt, KETTE, f"fehler|{FEHLER_TEXT}")
+    _ausfall(welt, monkeypatch)
+    welt.lauf(2)
+    welt.lauf(4)
+    anker = f"{REPO}#888"
+    assert [(r, n) for r, n, _ in welt.schlussfragen()] == [(REPO, 888)], welt.gesendet
+    assert welt.datei("stand.json", {})[KETTE]["wartet_auf_po"] == [anker]
+    assert _lagebild_wartet(welt) == [anker]
+    vorhaben = welt.datei("lagebild.json")["vorhaben"][0]
+    assert vorhaben.get("ausfall") and len(vorhaben["zeilen"]) == zeilen_vorher
+
+
+def test_f003_ausfall_anker_wandert_ersetzt_alte_wartezeile(tmp_path, monkeypatch):
+    welt = Welt(tmp_path, monkeypatch, status={888: "open", 889: "open"})
+    alt = {"issue": f"{REPO}#777", "rechner": "iMac"}
+    welt.schreiben("wartet.json", [alt])
+    _altbestand(welt, KETTE, f"fehler|{FEHLER_TEXT}")
+    _ausfall(welt, monkeypatch)
+    welt.lauf(0)
+    assert _wartet_issues(welt).count(f"{REPO}#888") == 1
+    welt.status[888] = "closed"
+    welt.lauf(2)
+    welt.lauf(4)
+    assert [(r, n) for r, n, _ in welt.schlussfragen()] == [(REPO, 888), (REPO, 889)], \
+        welt.gesendet
+    wartet = welt.datei("wartet.json", [])
+    assert alt in wartet
+    assert sorted(_wartet_issues(welt)) == [f"{REPO}#777", f"{REPO}#889"]
