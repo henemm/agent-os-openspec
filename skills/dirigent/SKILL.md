@@ -54,7 +54,7 @@ Belegt: Arbeitende jedes Projekts, Starts < 5 Min (#969). `ohne_repos` je Rechne
 
 ## Rechner und Auslastung (#963, #1049)
 
-`<Dienstordner>/rechner.json`, Reihenfolge = Ortswahl: `plaetze`, `ssh`, `mobil`, `zugang`, `ordner` (Repo → Pfad, nur diese), `arbeitsordner` (#1046). Eigener: `OPENSPEC_DIRIGENT_RECHNER`, `zugang: lokal`, einziger ohne `ssh`, Systemname; ohne Datei nur er (1 Platz), kaputt: Exit 1. Übergang (#1050), ohne `plaetze`: `henemm-infra` (`rechner.json`, `sitzung-starten.sh`). Bekannt: eingeschaltete aus `herdr machine list`; unbekannte und mobile, ausgeschaltete Rechner: keine Plätze, kein Ausfall. Je Lauf misst er die Auslastung selbst (#1066: eigener Rechner direkt, andere mit `ssh` und Plätzen per `ssh`, nur lesend): kritischer Speicherdruck oder Load ≥ Kerne → dort kein Start (laufende bleiben); Messung gescheitert: Protokollzeile `kapazitaet`, keine Sperre.
+`<Dienstordner>/rechner.json`, Reihenfolge = Ortswahl: `plaetze`, `ssh`, `mobil`, `zugang`, `ordner` (Repo → Pfad, nur diese), `arbeitsordner` (#1046). Eigener: `OPENSPEC_DIRIGENT_RECHNER`, `zugang: lokal`, einziger ohne `ssh`, Systemname; ohne Datei nur er (1 Platz), kaputt: Exit 1. Übergang (#1050), ohne `plaetze`: `henemm-infra` (`rechner.json`, `sitzung-starten.sh`). Bekannt: eingeschaltete aus `herdr machine list`; unbekannte und mobile, ausgeschaltete Rechner: keine Plätze, kein Ausfall. Je Lauf eigene Messung (#1066): kritischer Speicherdruck oder Load ≥ Kerne → dort kein Start (laufende bleiben); Messung gescheitert: Protokollzeile `kapazitaet`, keine Sperre.
 
 Ausfall (#983): fester Rechner zwei Läufe in Folge unerreichbar → einmal `~/claude-mq/send.sh` (`OPENSPEC_DIRIGENT_MELDEN`); gescheitert: Exit 1, später erneut. `ausfall.json`.
 
