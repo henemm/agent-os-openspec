@@ -707,8 +707,8 @@ Selbstaufruf).
   `WARN=`) oder `STARTED=already` Turn beenden, bei `STARTED=no` weiter wie `inline`.
 - `inline` (auch `none`): `/00-intake #M` selbst aufrufen.
 
-Bei `ENDSTATE=you` (`❗ Du: /00-intake #M — …`,
-Auftrag nicht autark) gib die Zeile wörtlich aus und warte auf den PO. Ein `ENDSTATE=waiting`
+Bei `ENDSTATE=you` (`❗ Du: /00-intake #M — …`, im Auto-Modus seit #1072
+`❗ Du: Soll ich mit #M weitermachen? — …`; Auftrag nicht autark) gib die Zeile wörtlich aus und warte auf den PO. Ein `ENDSTATE=waiting`
 ohne „aus deinem Auftrag“ (CI, Deploy, Agent) startet keine Kette.
 
 Vorschlag (#589): Ohne nächstes Issue aus dem Auftrag nennt die ✅-Zeile hinter `FOOTER=` oft schon die nächste

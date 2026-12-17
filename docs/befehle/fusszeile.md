@@ -54,7 +54,7 @@ Nach `workflow.py no-build --reason "<Grund>"` (jede Phase vor `phase8_complete`
 
 ## Ausgeliefert, aber nicht abgeschlossen (#1015)
 
-Steht `ship_status: done`, der Workflow aber noch vor `phase8_complete`, gibt es kein ⏳ mehr (auch nicht im Auto-Modus, im autarken Auftrag, nach Auto-Freigabe oder auf dem Direkt-Weg), sondern „❗ Du: <nächster Schritt #N> — ausgeliefert, der Workflow ist aber noch nicht abgeschlossen“; ohne Slash-Befehl im Schritt `/00-intake #N`. Ein danach gesetzter `workflow.py waiting "<worauf>"` hat weiter Vorrang.
+Steht `ship_status: done`, der Workflow aber noch vor `phase8_complete`, gilt im Modus `manual` kein ⏳ mehr (auch nicht im autarken Auftrag, nach Auto-Freigabe oder auf dem Direkt-Weg), sondern „❗ Du: <nächster Schritt #N> — ausgeliefert, der Workflow ist aber noch nicht abgeschlossen“; ohne Slash-Befehl im Schritt `/00-intake #N`. Im Auto-Modus (#1072, Stand 2026-12-17) heißt die Zeile stattdessen „⏳ Läuft noch: Claude schließt #N ab (ausgeliefert, aber noch nicht abgeschlossen). Du musst nichts tun, ich melde mich.“; den Befehl erhält nur der Dirigent. Ein danach gesetzter `workflow.py waiting "<worauf>"` hat weiter Vorrang.
 
 ## Ausgang „ohne PR“ (`skipped`) und Sweep (#947)
 
