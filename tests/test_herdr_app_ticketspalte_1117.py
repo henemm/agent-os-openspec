@@ -150,7 +150,9 @@ def test_mod_ohne_verbotene_aufrufe_und_check_gruen(tmp_path):
     assert json.loads((MOD / "mod.json").read_text(encoding="utf-8")) == {"place": "none"}
     if shutil.which("herdr-app") is None:
         pytest.skip("herdr-app fehlt")
-    lauf = subprocess.run(["herdr-app", "check", str(MOD)], capture_output=True, text=True, timeout=60)
+    # auf einer Kopie: `check` legt Typdateien in den geprueften Ordner
+    kopie = shutil.copytree(MOD, tmp_path / "openspec-tickets")
+    lauf = subprocess.run(["herdr-app", "check", str(kopie)], capture_output=True, text=True, timeout=60)
     assert lauf.returncode == 0, lauf.stdout + lauf.stderr
 
 

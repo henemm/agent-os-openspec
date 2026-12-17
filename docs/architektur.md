@@ -556,6 +556,8 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `scripts/ci_spec_gate.py` | CI-Gate: prueft Spec + Briefing serverseitig im Pull Request |
 | `scripts/ci_adversary_gate.py` | CI-Gate: prueft im Pull Request den gestempelten Adversary-Dialog je geaenderter Code-Datei (#325) |
 | `scripts/sync_cloud_agents.py` | Erzeugt markierte Kopien `.claude/agents/` aus `core/agents` (Cloud ohne Plugin, #577); `--check` blockt Drift im Release-Check |
+| `core/herdr-app/openspec-tickets/` | Mod für die neue Herdr-App (#1117): Ticket-Spalte rechts. `modell.js` ordnet und beschriftet (reine Funktionen, über `node` getestet), `main.js` zeichnet nur. Liest die Labels `openspec.*` live aus der App, schreibt nichts |
+| `scripts/herdr_app_leiste.py` | Eigenständiges Werkzeug, KEIN Hook (#1117): `einrichten`, `entfernen`, `status` der Ticket-Spalte. Leitet `layouts/openspec.json` aus dem `main.json` der App ab, kopiert den Mod nach `mods/openspec-tickets`, schaltet um; fasst `main.json`, `settings.json` und fremde Dateien nie an. Claude ruft es auf die Bitte „Richte die Ticket-Spalte in der Herdr-App ein“ bzw. „Entferne …“ auf: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/herdr_app_leiste.py einrichten` |
 | `scripts/ship.py` | Eigenstaendiges Werkzeug, KEIN Hook: pushen, PR anlegen, CI abwarten, optional mergen in EINEM Aufruf (Kontext-Haushalt); `setup.py` kopiert es nach `.claude/scripts/` |
 | `scripts/hook_report.py` | Eigenstaendiges Werkzeug, KEIN Hook (#740): misst die Einblendungen der Hooks je Prompt (Tabelle oder JSON) |
 | `docs/befehle/<name>.md` | Begruendungen und Sonderfaelle, aus den gekuerzten `core/commands/*.md` ausgelagert (#740); der Befehlstext verweist darauf, der Wortlaut ist per Test abgesichert |

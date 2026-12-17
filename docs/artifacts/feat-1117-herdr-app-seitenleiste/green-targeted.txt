@@ -1,0 +1,9 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau
+plugins: xdist-3.9.0
+collected 27 items
+
+tests/test_herdr_app_ticketspalte_1117.py ...........................    [100%]
+
+============================== 27 passed in 7.26s ==============================

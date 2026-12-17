@@ -74,6 +74,8 @@ Antworten im Ablauf enden mit einer dieser Zeilen:
 
 In der neuen Herdr-App trägt jede Claude-Sitzung denselben Stand als Labels `openspec.ticket`, `openspec.phase`, `openspec.step`, `openspec.next` und `openspec.turn` (`du`, `claude` oder `wartet`); sichtbar mit `hc get <Terminal>`. Ohne laufende Aufgabe fehlen sie. Abschalten: `herdr: enabled: false` in `openspec.yaml`.
 
+**Ticket-Spalte in der Herdr-App:** Sag Claude „Richte die Ticket-Spalte in der Herdr-App ein“. Rechts neben dem Gespräch steht dann je Claude-Sitzung eine Karte mit Ticket, Schritt und Fortschritt, gruppiert nach „Du bist dran“, „Claude arbeitet“, „Wartet, nicht auf dich“ und „Ohne Ticket“. Ein Klick springt zur Sitzung. Die linke Seite bleibt, wie sie ist. „Entferne die Ticket-Spalte in der Herdr-App“ stellt die vorherige Ansicht wieder her. Nach einer Aktualisierung des Plugins oder der App richtet Claude die Spalte auf denselben Satz hin neu ein.
+
 Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den nächsten Befehl aus der letzten Zeile, zum Beispiel `/50-implement #42`.
 
 ## 5. Mehrere Aufgaben
