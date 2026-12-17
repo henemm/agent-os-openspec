@@ -71,3 +71,9 @@ Serverdatei und `herdr-app shot` zum selben Zeitpunkt vergleichen; Bild nicht ve
 
 ### Verworfen
 Kopie auf dem eigenen Rechner lesen: wird durch Testdaten überschrieben (#1134). Kein ADR gekippt.
+
+### PO-Vorgabe nach der Wahl (2026-12-17, wörtlich; geht allem oben vor)
+„Aber: Es geht immer um einen Epic, nicht um alle Sessions“
+- Das Lagebild zeigt genau ein Epic, das der fokussierten Sitzung, nicht alle Vorhaben des Projekts (Punkt 3 oben ist überholt).
+- Zuordnung technisch zu klären: z. B. Label `openspec.ticket` + Repo der fokussierten Sitzung gegen `zeilen[].repo/n`; für die führende Sitzung ohne eigenes Ticket das Epic selbst. Text für „kein Epic“ anpassen.
+- Offen, vor der Spec: Vorschau anpassen und per AskUserQuestion klären, ob auch die Karten darüber (#1117) nur Sitzungen dieses Epics zeigen.
