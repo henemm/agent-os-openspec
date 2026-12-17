@@ -7,11 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.67.1] - 2026-12-17
+## [4.67.2] - 2026-12-17
 
 ### Fixed — kein Stillstand, solange eine fertige Sitzung noch ausliefert (#1077)
 - `dirigent_po._steht`: Eine Sitzung in `phase8_complete` zählt gegen den Stillstand, solange sie einen Hintergrundbefehl, einen Wartevermerk oder `agent_status == "working"` hat (höchstens `OBERGRENZE_S`, 180 min ab `seit`; ohne `seit` gilt sie als gerade beobachtet) oder `wartet_bis` in der Zukunft liegt. Das gilt auch, wenn sie zugleich auf dich wartet. Ohne diese Merkmale, mit abgelaufener Frist oder nach 180 min meldet der Dienst wie bisher nach 15 min Stillstand. Sitzungen vor `phase8_complete` und die Platzbelegung (#891) bleiben unverändert.
 - Doku: `docs/dirigent.md`. Tests: `tests/test_dirigent_stillstand_hintergrund_1077.py`.
+
+## [4.67.1] - 2026-12-17
+
+### Fixed — Stillstand ohne Aufgabennummer erreicht den PO (#1144)
+- Störungen ohne eigene Aufgabennummer (`stillstand`, `fehler`) bekommen ein Anker-Issue: beim Epic das Epic-Issue, bei der Kette das erste offene Glied (`dirigent_stoerung.anker_von`). Dorthin gehen das Ergebnis der Fragesitzung und nach drei Anläufen ohne Ergebnis die Schlussfrage („Vorhaben steht still“, Neustart per Kommentar „nochmal“, das Issue bitte nicht schließen). Bisher endete der Fall still mit „kein Issue“.
+- Wartet der Fall auf den PO (offene Frage oder Schlussfrage), steht das Anker-Issue einmal als „wartet auf dich“ in `wartet.json`, `stand.json` und im Lagebild; nach einem Soll/Ist-Ausfall kommt es zum alten Stand von `wartet.json` dazu.
+- Ist das Anker-Glied inzwischen geschlossen, fragt er einmal am neuen ersten offenen Glied. Ist der Issue-Status nicht lesbar, sendet er nichts und versucht es im nächsten Lauf erneut. Altbestand mit `ohne_issue` holt die Schlussfrage nach.
+- Kein Telegram. Störungen mit Aufgabennummer und PO-Fälle bleiben unverändert.
+- Tests: `tests/test_dirigent_stillstand_1144.py`.
 
 ## [4.67.0] - 2026-12-17
 
