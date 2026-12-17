@@ -379,6 +379,8 @@ def config_source_note() -> str:
     try:
         main_root = find_project_root()
         effective = _find_config_file(main_root)
+        if merged_config_text(main_root) is not None:  # #885
+            effective = "gemergter Stand (origin/HEAD)"
         parts = [f"Grenzen aus: {effective or '<eingebaute Voreinstellung>'}"]
         skipped_note = skipped_app_config_note(main_root)
         if skipped_note:
@@ -390,7 +392,7 @@ def config_source_note() -> str:
             local = _find_config_file(worktree)
             if local is not None:
                 local_text = local.read_text()
-                effective_text = effective.read_text() if effective else None
+                effective_text = effective_config_text(main_root)
                 if local_text != effective_text:
                     parts.append(
                         f"{local} weicht davon ab und ist NICHT wirksam — die Config "
@@ -414,7 +416,8 @@ def load_config() -> dict:
     3. settings.local.json (local overrides, NOT in git)
     """
     root = find_project_root()
-    config_path = _find_config_file(root)
+    merged = merged_config_text(root)  # Worktree-Sitzung: gemergter Stand (#885)
+    config_path = "origin/HEAD" if merged is not None else _find_config_file(root)
 
     # Start with defaults
     config = get_default_config()
@@ -422,8 +425,9 @@ def load_config() -> dict:
     # Merge main config if found
     if config_path and yaml is not None:
         try:
-            with open(config_path, 'r') as f:
-                file_config = yaml.safe_load(f) or {}
+            if merged is None:
+                merged = Path(config_path).read_text()
+            file_config = yaml.safe_load(merged) or {}
             config = deep_merge(config, file_config)
         except Exception as e:
             print(f"WARNING: Failed to load config {config_path}: {e}", file=sys.stderr)
@@ -531,13 +535,11 @@ def _is_genuine_worktree_of(worktree: Path, main_root: Path) -> bool:
         return False
 
 
-@lru_cache(maxsize=1)
-def _worktree_secrets_section() -> "dict | None":
-    """secrets_guard-Abschnitt der Worktree-Config, wenn er von dem des Haupt-Ordners abweicht."""
+def _session_worktree(main_root: Path) -> "Path | None":
+    """Worktree-Wurzel der Sitzung, wenn sie ein echter Worktree des Repos unter `main_root` ist."""
     from hook_utils import find_worktree_root
-    main_root = find_project_root()
     worktree = find_worktree_root()
-    if worktree is None or yaml is None:
+    if worktree is None:
         return None
     try:
         if worktree.resolve() == main_root.resolve():
@@ -550,9 +552,134 @@ def _worktree_secrets_section() -> "dict | None":
         linked, main_r = linked.resolve(), main_root.resolve()
         if not (main_r == linked or linked in main_r.parents):
             return None
-        if not _is_genuine_worktree_of(worktree, linked):
-            return None
+        return worktree if _is_genuine_worktree_of(worktree, linked) else None
     except OSError:
+        return None
+
+
+# Umgebungsvariablen, die einen git-Aufruf auf ein anderes Repo umlenken (#885).
+_GIT_REDIRECT_VARS = (
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_NAMESPACE",
+    "GIT_PREFIX", "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM",
+    "GIT_IMPLICIT_WORK_TREE", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE",
+    "GIT_REPLACE_REF_BASE", "GIT_NO_REPLACE_OBJECTS",
+)
+_MERGED_REF = "refs/remotes/origin/HEAD"
+
+
+_GIT_BUDGET_S = 3.0  # gemeinsame Zeitgrenze aller git-Aufrufe (F004)
+
+
+def _git_read(root: Path, deadline: float, *args: str) -> "str | None":
+    """stdout eines lesenden git-Aufrufs in `root`, None bei Exit != 0.
+
+    Hoechstens 2 s und nie ueber `deadline` (time.monotonic) hinaus; wirft bei
+    Timeout. `--no-optional-locks`: `git status` schreibt sonst `.git/index` (F002).
+    """
+    import subprocess
+    import time
+    left = min(2.0, deadline - time.monotonic())
+    if left <= 0:
+        raise TimeoutError("git-Zeitbudget aufgebraucht")
+    env = {k: v for k, v in os.environ.items() if k not in _GIT_REDIRECT_VARS}
+    res = subprocess.run(["git", "--no-optional-locks", "-C", str(root), *args],
+                         capture_output=True, text=True, timeout=left,
+                         stdin=subprocess.DEVNULL, env=env)
+    return res.stdout if res.returncode == 0 else None
+
+
+def _config_candidates() -> "list[str]":
+    """Config-Kandidaten relativ zum Projektordner, Reihenfolge wie `_find_config_file`."""
+    out = []
+    for name in CONFIG_NAMES:
+        out += [name, f".claude/{name}"]
+    return out
+
+
+@lru_cache(maxsize=8)
+def merged_config_text(root: Path) -> "str | None":
+    """Config-Text des gemergten Stands (origin/HEAD) fuer Worktree-Sitzungen (#885).
+
+    None = Rueckfall auf die Config-Datei unter `root` (Haupt-Ordner): keine echte
+    Worktree-Sitzung (dann kein git-Aufruf), origin/HEAD fehlt oder zeigt nicht
+    unter refs/remotes/origin/, keine Config oder ein Symlink in origin, eigene
+    Aenderung an einem Kandidaten im Haupt-Ordner (uncommittet, untracked,
+    ignoriert, committet aber nicht gemergt; App-config.yaml ausgenommen),
+    git-Fehler oder Zeitbudget (3 s gesamt) erschoepft. Wirft nie.
+    """
+    import time
+    try:
+        root = Path(root)
+        if _session_worktree(root) is None:
+            return None
+        deadline = time.monotonic() + _GIT_BUDGET_S
+        ref = (_git_read(root, deadline, "symbolic-ref", "-q", _MERGED_REF) or "").strip()
+        if not ref.startswith("refs/remotes/origin/"):  # F005
+            return None
+        text, rel = _origin_config(root, deadline, ref)
+        if text is None:
+            return None
+        # Eigene Aenderung im Haupt-Ordner; App-config.yaml zaehlt nicht (F006).
+        watched = [c for c in _config_candidates() if c != "config.yaml"
+                   or rel == c or is_plugin_config(root / c)]
+        status = _git_read(root, deadline, "status", "--porcelain", "--untracked-files=all",
+                           "--ignored", "--", *watched)  # F003: auch ignorierte
+        if status != "":
+            return None
+        if _git_read(root, deadline, "diff", "--name-only", f"{ref}...HEAD", "--", *watched) != "":
+            return None
+        return text
+    except Exception:
+        return None
+
+
+def _origin_config(root: Path, deadline: float, ref: str) -> "tuple[str | None, str | None]":
+    """(Text, Kandidat) der wirksamen Config in `ref`; Symlink oder keine Datei: (None, None).
+
+    Kandidaten per einem `ls-tree` (F004). Ein eingecheckter Symlink fuehrt zum
+    Rueckfall, `git show` lieferte sonst nur den Zielpfad (F001).
+    """
+    cands = _config_candidates()
+    listing = _git_read(root, deadline, "ls-tree", ref, "--", *[f"./{c}" for c in cands])
+    if listing is None:
+        return None, None
+    modes = {}
+    for line in listing.splitlines():
+        meta, _, path = line.partition("\t")
+        modes[path] = meta.split(" ")[0]
+    for rel in cands:
+        mode = modes.get(rel)
+        if mode is None:
+            continue
+        if mode not in ("100644", "100755"):
+            return None, None
+        text = _git_read(root, deadline, "show", f"{ref}:./{rel}")
+        if text is None:
+            return None, None
+        if rel == "config.yaml" and not is_plugin_config_text(text):
+            continue
+        return text, rel
+    return None, None
+
+
+def effective_config_text(root: Path) -> "str | None":
+    """Wirksamer Config-Text: gemergter Stand, sonst die Datei unter `root`, sonst None."""
+    text = merged_config_text(root)
+    if text is not None:
+        return text
+    path = _find_config_file(root)
+    return path.read_text() if path is not None else None
+
+
+@lru_cache(maxsize=1)
+def _worktree_secrets_section() -> "dict | None":
+    """secrets_guard-Abschnitt der Worktree-Config, wenn er vom wirksamen Stand abweicht."""
+    main_root = find_project_root()
+    if yaml is None:
+        return None
+    worktree = _session_worktree(main_root)
+    if worktree is None:
         return None
     local = _find_config_file(worktree)
     if local is None:
@@ -565,10 +692,10 @@ def _worktree_secrets_section() -> "dict | None":
     section = (yaml.safe_load(local.read_text()) or {}).get("secrets_guard")
     if not isinstance(section, dict):
         return None
-    main_file = _find_config_file(main_root)
+    main_text = effective_config_text(main_root)
     main_section = {}
-    if main_file is not None:
-        main_section = (yaml.safe_load(main_file.read_text()) or {}).get("secrets_guard") or {}
+    if main_text is not None:
+        main_section = (yaml.safe_load(main_text) or {}).get("secrets_guard") or {}
     return section if section != main_section else None
 
 

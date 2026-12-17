@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.52.2] - 2026-12-17
+
+### Fixed — Worktree-Sitzungen lesen die Projekt-Config aus dem gemergten Stand (#885)
+- `core/hooks/config_loader.py`: neu `merged_config_text(root)` liefert in einer echten Worktree-Sitzung den Config-Text aus `refs/remotes/origin/HEAD` (Kandidaten nach `CONFIG_NAMES`, gelesen als `ref:./pfad`, Root-`config.yaml` ohne Plugin-Schlüssel übergangen wie #372). Rückfall auf den Haupt-Ordner: Sitzung im Haupt-Ordner (dann kein git-Aufruf), `origin/HEAD` fehlt oder zeigt nicht unter `refs/remotes/origin/`, keine Config in origin, eingecheckter Symlink als Config, eigene Änderung an einem Kandidaten im Haupt-Ordner (uncommittet, untracked, ignoriert oder committet, nicht gemergt; eine App-`config.yaml` ohne Plugin-Schlüssel zählt nicht), git-Fehler oder Timeout (höchstens 2 s je Aufruf, 3 s gesamt). Kandidaten per einem `git ls-tree`, alle Aufrufe mit `--no-optional-locks` (kein Schreiben von `.git/index`). `GIT_DIR`, `GIT_WORK_TREE` u. ä. lenken nicht um.
+- `load_config`, `config_source_note` (nennt „gemergter Stand (origin/HEAD)“ oder den Pfad im Haupt-Ordner), `_worktree_secrets_section` (#292, Grundmuster bleiben Untergrenze), `workflow.trusted_config`, `workflow._merged_deploy_autonomous` (#707) und `evidence_gate._raw_config_mentions_gate` lesen dieselbe Quelle. `settings.local.json` kommt weiter aus dem Haupt-Ordner und hat Vorrang.
+- Folge: `qa_gate.py --run` meldet im Worktree nicht mehr „Kein Testbefehl konfiguriert“, wenn der Haupt-Ordner hinterherhinkt. #153 bleibt gültig: eine nur im Zweig geänderte Config wirkt erst nach dem Merge.
+- Doku: `docs/bedienung.md` Abschnitt Einstellungen.
+- Tests: `tests/test_worktree_config_885.py`.
+
 ## [4.52.1] - 2026-12-17
 
 ### Fixed — Stop-Lock greift nur, wenn die Nachricht selbst ein Halt ist (#754)

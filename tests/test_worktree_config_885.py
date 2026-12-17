@@ -298,3 +298,88 @@ def test_inherited_git_env_does_not_redirect(stale, tmp_path):
     foreign.publish(NEW.replace("merged-command", "foreign-command"))
     env = {"GIT_DIR": str(foreign.main / ".git"), "GIT_WORK_TREE": str(foreign.main)}
     assert _command(_load(stale.wt, env)) == "merged-command"
+
+
+# --- Pruefrunde 1 (adversary-dialog F001-F007) -------------------------------
+
+def test_symlinked_config_falls_back_to_main_folder(tmp_path):
+    """F001: eingecheckter Symlink als Config liefert nicht nur den Zieltext."""
+    repos = Repos(tmp_path, old=None)
+    _write(repos.main / "config" / "shared.yaml", OLD.replace("50", "70"))
+    (repos.main / "openspec.yaml").symlink_to("config/shared.yaml")
+    _git(repos.main, "add", "-A")
+    _git(repos.main, "commit", "-m", "symlink")
+    _git(repos.main, "push", "origin", "HEAD:main")
+    repos.publish(NEW, path="config/shared.yaml")
+    repos.worktree()
+    code = """\
+        import config_loader, workflow
+        out = {"loaded": config_loader.load_config()["scope_guard"]["max_loc_delta"],
+               "trusted": workflow.trusted_config()}
+    """
+    got = _probe(repos.wt, code)
+    assert got["loaded"] == 70
+    assert got["trusted"] == {"scope_guard": {"max_loc_delta": 70}}
+
+
+def test_main_folder_index_is_not_written(stale):
+    """F002: nur lesende git-Aufrufe, .git/index des Haupt-Ordners bleibt unberuehrt."""
+    index = stale.main / ".git" / "index"
+    os.utime(stale.main / "openspec.yaml", (1_000_000_000, 1_000_000_000))
+    before = index.read_bytes()
+    assert _command(_load(stale.wt)) == "merged-command"
+    assert index.read_bytes() == before
+
+
+def test_ignored_own_config_in_main_folder_falls_back(tmp_path):
+    """F003: eine ignorierte eigene Config im Haupt-Ordner zaehlt als eigene Aenderung."""
+    repos = Repos(tmp_path, old=None)
+    repos.publish(OLD)
+    (repos.main / ".git" / "info").mkdir(exist_ok=True)
+    (repos.main / ".git" / "info" / "exclude").write_text("openspec.yaml\n")
+    _write(repos.main / "openspec.yaml", OLD.replace("50", "33"))
+    assert _load(repos.worktree())["scope_guard"]["max_loc_delta"] == 33
+
+
+def test_total_git_time_budget(stale, tmp_path):
+    """F004: Zeitgrenze gilt fuer alle git-Aufrufe zusammen, nicht je Aufruf."""
+    import time
+    env, _log = _fake_git(tmp_path, f"sleep 1.5\nexec '{shutil.which('git')}' \"$@\"")
+    start = time.monotonic()
+    cfg = _load(stale.wt, env)
+    assert time.monotonic() - start < 5
+    assert cfg["scope_guard"]["max_loc_delta"] == 50
+
+
+def test_few_git_calls(stale, tmp_path):
+    """F004: Kandidaten per ls-tree, hoechstens 5 git-Aufrufe."""
+    env, log = _fake_git(tmp_path, f"exec '{shutil.which('git')}' \"$@\"")
+    stale.publish(NEW, path=".claude/.openspec.yaml")
+    (stale.pusher / "openspec.yaml").unlink()
+    _git(stale.pusher, "commit", "-am", "only-hidden")
+    _git(stale.pusher, "push", "origin", "HEAD:main")
+    _git(stale.main, "fetch", "origin")
+    assert _command(_load(stale.wt, env)) == "merged-command"
+    assert len(log.read_text().splitlines()) <= 5
+
+
+def test_origin_head_must_point_to_origin(stale):
+    """F005: origin/HEAD auf einen lokalen Zweig fuehrt zum Rueckfall."""
+    _write(stale.wt / "openspec.yaml", NEW.replace("50", "99999"))
+    _git(stale.wt, "commit", "-am", "loosen")
+    _git(stale.main, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/heads/wt")
+    assert _load(stale.wt)["scope_guard"]["max_loc_delta"] == 50
+
+
+def test_app_config_in_main_folder_does_not_block(stale):
+    """F006: untracked App-config.yaml ohne Plugin-Schluessel loest keinen Rueckfall aus."""
+    _write(stale.main / "config.yaml", "app_setting: 1\n")
+    assert _command(_load(stale.wt)) == "merged-command"
+
+
+def test_deploy_autonomous_from_origin_without_main_config(tmp_path):
+    """F007 (gewollt, AC-2): Haupt-Ordner ohne Config, origin mit autonomous: true."""
+    repos = Repos(tmp_path, old=None)
+    repos.publish(AUTONOMOUS)
+    repos.worktree()
+    assert _probe(repos.wt, "import workflow\nout = workflow.deploy_autonomous()") is True
