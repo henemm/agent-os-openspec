@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.55.1] - 2026-12-17
+
+### Fixed — Auto-Modus verlangt vom PO keinen Befehl, den Claude selbst ausführt (#1072)
+- `core/hooks/workflow.py`: Im Auto-Modus wird eine gescheiterte Auslieferung zu „⏳ Läuft noch: Claude behebt die Auslieferung von #N: <Grund>“ (`cmd` `/60-validate #N`), ein gescheitertes Deploy bei `deploy.autonomous` zu „Claude behebt das Deploy von #N …“ (`cmd` `/70-deploy #N`). Der Grund kommt per fester Textsuche aus `ship_note`/`deploy_note` (`fail_reason`), technischer Rohtext erscheint nicht. Ein Wartevermerk geht nur vor, wenn `waiting_at` nicht älter als `ship_at` bzw. `deploy_at` ist.
+- Ebenfalls nur im Auto-Modus: „ausgeliefert, nicht abgeschlossen“ (#1015) ist ⏳ „Claude schließt #N ab …“; `/00-intake` und das nächste Issue aus einem nicht autarken Auftrag werden zur Frage ohne Befehl. Ohne `deploy.autonomous` bleibt `❗ Du: /70-deploy #N` (#707). Modus `manual` unverändert.
+- `core/hooks/herdr_bridge.py`: `build_report` setzt bei ⏳ mit Befehl `next` auf diesen Befehl und leert `wartet`/`wartet_bis`; im autonomen Auto-Modus meldet Phase 8 bei laufendem oder gescheitertem Deploy den Stand `DEPLOY`. `deploy-status` meldet dann an die Seitenleiste (nicht bei anderem aktiven Workflow). So stößt der Dirigent eine ruhende Sitzung einmal an.
+- Befehle `60-validate`, `70-deploy` (samt Skills), `docs/bedienung.md`, `docs/dirigent.md`.
+- Tests: `tests/test_anzeige_auto_modus_1072.py`, angepasst `test_du_zeile_773.py`, `test_plan_kopf_und_auslieferung_612.py`, `test_ship_endstate_1015.py`, `test_ship_upgrade_plan_1021.py`.
+
 ## [4.55.0] - 2026-12-17
 
 ### Added — Hauptordner nach Übernahme auf main selbst nachziehen, auch aus dem Worktree (#1069, Epic #1060)

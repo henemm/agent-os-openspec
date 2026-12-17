@@ -521,6 +521,54 @@ def _end(kind: str, line: str, cmd: "str | None" = None) -> dict:
     return {"kind": kind, "line": line, "cmd": cmd}
 
 
+# #1072: Notiz einer gescheiterten Auslieferung/eines Deploys -> Grund in Alltagssprache.
+# Feste Textsuche, erster Treffer gewinnt; `AC-<Ziffer>` steht zuletzt (Regex).
+FAIL_REASONS = (
+    ("CI rot", "eine automatische Prüfung ist fehlgeschlagen"),
+    ("Push fehlgeschlagen", "das Hochladen ist fehlgeschlagen"),
+    ("PR konnte nicht angelegt", "die Änderung ließ sich nicht zur Prüfung einreichen"),
+    ("Merge-Konflikt", "die Änderung passt nicht mehr zum aktuellen Hauptstand"),
+    ("Schließ-Vermerk fehlt", "der Verweis auf die Aufgabe fehlt"),
+    ("Merge nicht möglich", "das Zusammenführen wurde abgelehnt"),
+)
+FAIL_REASON_AC = "eine Anforderung ist live nicht erfüllt"
+
+
+def fail_reason(note) -> str:
+    """Grund in Alltagssprache zu `ship_note`/`deploy_note` (#1072), sonst "". Pure."""
+    if not isinstance(note, str):
+        return ""
+    for needle, reason in FAIL_REASONS:
+        if needle in note:
+            return reason
+    return FAIL_REASON_AC if _re.search(r"AC-\d", note) else ""
+
+
+def _end_fix(what: str, head: str, note, cmd: str) -> dict:
+    """⏳-Zeile „Claude behebt <what> von <head>: <Grund>“ (#1072, Auto-Modus)."""
+    reason = fail_reason(note)
+    text = f"Claude behebt {what} von {head}" + (f": {reason}" if reason else "")
+    return _end("waiting", END_WAITING.format(text), cmd)
+
+
+def _note_is_newer(data: dict, key: str) -> bool:
+    """#1072: Vermerk (`waiting_at`) nicht aelter als der Fehlschlag (`key`).
+
+    Ohne oder mit unlesbarem `waiting_at` False; fehlt der Fehlschlag-Zeitpunkt
+    (oder ist er unlesbar), zaehlt jeder lesbare Vermerk."""
+    try:
+        noted = _parse_time(data.get("waiting_at")) if data.get("waiting_at") else None
+    except (TypeError, ValueError):
+        noted = None
+    if noted is None:
+        return False
+    try:
+        failed = _parse_time(data[key]) if data.get(key) else None
+    except (TypeError, ValueError):
+        failed = None
+    return failed is None or noted >= failed
+
+
 def _suggest_parts(suggest, own) -> "tuple[int, str] | None":
     """(Nummer, Grund) eines gueltigen Vorschlags (#589), sonst None. Pure."""
     if not isinstance(suggest, dict):
@@ -554,6 +602,8 @@ def _end_state_ship(data: dict, head: str, issue, auto_mode: bool) -> dict:
         return _end("waiting", END_WAITING.format(f"{what} ({note})" if note else what))
     if status == "failed":
         cmd = f"/60-validate #{issue}" if issue else "/60-validate"
+        if auto_mode:  # #1072: Claude behebt selbst, kein Befehl an den PO
+            return _end_fix("die Auslieferung", head, raw, cmd)
         why = f"Auslieferung fehlgeschlagen ({note}), bitte neu anstoßen" if note else \
             "Auslieferung fehlgeschlagen, bitte neu anstoßen"
         return _end("you", END_YOU.format(cmd, why), cmd)
@@ -607,6 +657,8 @@ def _end_state_final(data: dict, deploy, autonomous: bool, suggest=None,
         return _end("waiting", END_WAITING.format(f"das Deploy von {head}"))
     if status == "failed":
         raw = data.get("deploy_note")  # #555: nur ein String zaehlt, kein Repr
+        if auto_mode and autonomous:  # #1072; ohne `autonomous` bleibt es beim PO (#707)
+            return _end_fix("das Deploy", head, raw, cmd)
         note = _one_line(raw) if isinstance(raw, str) else ""
         why = f"Deploy fehlgeschlagen ({note}), bitte neu anstoßen" if note else \
             "Deploy fehlgeschlagen, bitte neu anstoßen"
@@ -662,22 +714,34 @@ def _end_state_open(data: dict, self_driven: bool = False,
     `/00-intake` fuehrt Claude selbst aus, also ⏳ statt ❗.
 
     Ausgeliefert (#1015, `ship_status: done`) vor Phase 8: kein ⏳, sondern ❗
-    mit dem naechsten Befehl (`_end_state_shipped`).
+    mit dem naechsten Befehl (`_end_state_shipped`); im Auto-Modus (#1072) ⏳.
     """
     state = _end_state_steps(data, self_driven, auto_mode)
     if state["kind"] == "waiting" and data.get("ship_status") == "done":
-        return _end_state_shipped(data)
+        return _end_state_shipped(data, auto_mode)
     return state
 
 
-def _end_state_shipped(data: dict) -> dict:
+def _end_state_shipped(data: dict, auto_mode: bool = False) -> dict:
     """❗-Zeile fuer „ausgeliefert, nicht abgeschlossen“ (#1015): naechster Schritt
-    mit Issue-Nummer, ohne Befehl `/00-intake #N`."""
+    mit Issue-Nummer, ohne Befehl `/00-intake #N`. Im Auto-Modus (#1072) ⏳
+    „Claude schließt #N ab …“, der Befehl bleibt als `cmd` fuer den Dirigenten."""
+    issue = workflow_issue_number(data)
     cmd = expected_footer_command(data)
     if not (cmd and cmd.startswith("/")):
-        issue = workflow_issue_number(data)
         cmd = f"/00-intake #{issue}" if issue else "/00-intake"
+    if auto_mode:
+        head = f"#{issue}" if issue else (str(data.get("name") or "") or "der Workflow")
+        return _end("waiting", END_WAITING.format(
+            f"Claude schließt {head} ab (ausgeliefert, aber noch nicht abgeschlossen)"), cmd)
     return _end("you", END_YOU.format(cmd, SHIPPED_OPEN_WHY), cmd)
+
+
+def _intake_question(data: dict, why: str) -> dict:
+    """❗-Frage statt `/00-intake` im Auto-Modus (#1072), ohne Befehl."""
+    issue = workflow_issue_number(data)
+    question = f"Soll ich #{issue} jetzt angehen?" if issue else "Welche Aufgabe soll ich angehen?"
+    return _end("you", END_YOU.format(question, why))
 
 
 def _end_state_steps(data: dict, self_driven: bool, auto_mode: bool) -> dict:
@@ -696,7 +760,11 @@ def _end_state_steps(data: dict, self_driven: bool, auto_mode: bool) -> dict:
             data.get("current_phase") == "phase4_approved" and _auto_approved(data)
         ):
             return _end("waiting", END_WAITING.format(f"Claude führt {cmd} selbst aus"), cmd)
+        if auto_mode and step == "/00-intake":  # #1072: Frage statt Befehl
+            return _intake_question(data, why)
         return _end("you", END_YOU.format(cmd, why), cmd)
+    if auto_mode and not step:  # #1072: Rueckfall ohne bekannten Schritt
+        return _intake_question(data, why)
     return _end("you", END_YOU.format(step or "/00-intake", why))
 
 
@@ -711,10 +779,14 @@ def _queue_number(value) -> "int | None":
     return None
 
 
-def _end_state_queue(number: int, autark: bool) -> dict:
-    """Workflow fertig, Auftrag hat ein naechstes Issue (#551): ⏳ autark, sonst ❗."""
+def _end_state_queue(number: int, autark: bool, auto_mode: bool = False) -> dict:
+    """Workflow fertig, Auftrag hat ein naechstes Issue (#551): ⏳ autark, sonst ❗
+    (im Auto-Modus als Frage ohne Befehl, #1072)."""
     if autark:
         return _end("waiting", END_WAITING.format(f"Claude startet #{number} aus deinem Auftrag"))
+    if auto_mode:
+        return _end("you", END_YOU.format(f"Soll ich mit #{number} weitermachen?",
+                                          "nächstes Issue aus deinem Auftrag"))
     cmd = f"/00-intake #{number}"
     return _end("you", END_YOU.format(cmd, "nächstes Issue aus deinem Auftrag"), cmd)
 
@@ -776,10 +848,19 @@ def end_state(data, archived: bool = False, deploy="off",
     if number is not None and number == own:
         number = None  # eigenes, fertiges Issue ist kein "naechstes" (#555)
     if final and state["kind"] == "done" and number is not None:
-        state = _end_state_queue(number, autark is True)
-    if waiting and not failed:
+        state = _end_state_queue(number, autark is True, auto_mode is True)
+    if waiting and not failed and not _fix_beats_note(data, state, final):
         return _end("waiting", END_WAITING.format(waiting))
     return state
+
+
+def _fix_beats_note(data: dict, state: dict, final: bool) -> bool:
+    """#1072: „Claude behebt …“ (⏳ mit Befehl in Phase 8) bleibt stehen, wenn der
+    Vermerk aelter als der Fehlschlag ist (`waiting_at` < `ship_at`/`deploy_at`)."""
+    if not (final and state["kind"] == "waiting" and state["cmd"]):
+        return False
+    key = "ship_at" if data.get("ship_status") == "failed" else "deploy_at"
+    return not _note_is_newer(data, key)
 
 
 def _wrap_plan_tail(line: str, width: int) -> "list[str]":
@@ -6305,8 +6386,23 @@ def cmd_deploy_status(args: list[str]) -> None:
         else:
             fresh.pop("deploy_note", None)
 
-    _patch_state(path, apply)
+    data = _patch_state(path, apply)
+    _deploy_status_report(data, name)
     print(f"DEPLOY_STATUS={value} ({name})")
+
+
+def _deploy_status_report(data: dict, name: str) -> None:
+    """#1072: Seitenleiste nach `deploy-status` (fail-open, wie `ship-status`), nur im
+    Auto-Modus mit `deploy.autonomous` und ohne anderen aktiven Workflow."""
+    try:
+        if not (_auto_mode_flag() and deploy_autonomous()):
+            return
+        active = _active_name_quiet()
+        if active and active != name:
+            return
+        _herdr("report", {"name": name, **data})
+    except Exception:
+        pass
 
 
 def _status_target(ref: "str | None") -> "tuple[Path, dict, str]":

@@ -277,12 +277,42 @@ def build_report(data) -> "dict | None":
 
     if step is None and phase == "phase8_complete" and workflow._ship_pending(data):
         step = "SHIP"  # #612: Code fertig, Auslieferung laeuft noch -> kein Clear
+    if step is None and phase != "phase8_complete":
+        return None
+    # #555: dieselben Auftrags-Argumente wie `endstate` und Plan; #1072: in Phase 8
+    # ohne offene Auslieferung auch Deploy-Modus und `deploy.autonomous`
+    kw = workflow.end_state_kwargs(data) if step is None else workflow.queue_end_args(data)
+    es = workflow.end_state(data, **kw)
+    if step is None and _deploy_fixing(workflow, data, kw, es):
+        step = "DEPLOY"  # #1072: Claude behebt bzw. wiederholt das Deploy selbst
     if step is None:
         return None
 
     name = str(data.get("name") or "")
     issue = workflow.workflow_issue_number(data) or ""  # #513: State-Feld vor Name
     phase_nr = f"{workflow.PHASE_NUMBERS[phase]}/{workflow.TOTAL_PHASES}"
+    fixing = es["kind"] == "waiting" and bool(es["cmd"])  # #1072: Befehl fuer den Dirigenten
+    head = f"#{issue}" if issue else name
+    return {
+        "title": _clean(f"{head} {phase_nr} {step}"),
+        "tokens": {
+            "workflow": _clean(name),
+            "issue": _clean(issue),
+            "phase": _clean(phase_nr),
+            "step": _clean(step),
+            "next": _clean(es["cmd"] if fixing else _next_token(workflow, data)),
+            "state": STATE_TOKENS.get(es["kind"], "du"),
+            # #591: nur Anzeige, die Hoheit ueber die Spur liegt beim Framework
+            "spur": _spur_token(workflow),
+            # #913: echtes Warten (CI, Hintergrund, frische Sitzung), leer ohne `waiting_on`
+            "wartet": "" if fixing else _clean(_wartet(data)),  # #1011, #1072
+            "wartet_bis": "" if fixing else _wartet_bis(data),  # #902: geplante Wartefrist
+        },
+    }
+
+
+def _next_token(workflow, data: dict) -> str:
+    """Token `next` aus dem naechsten Schritt (#470, #781, #794)."""
     nxt = workflow.expected_footer_command(data) or ""
     if nxt and not nxt.startswith("/"):
         # Freitext-Schritt: "Auto-..." fuehrt Claude selbst aus (#470),
@@ -292,25 +322,16 @@ def build_report(data) -> "dict | None":
             nxt = ""  # #781 F002: Direkt-Weg, Claude arbeitet, keine PO-Freigabe
         if nxt == "approved" and workflow.next_step(data) == workflow.ESCALATION_STEP:
             nxt = ""  # #794: PO entscheidet nach zweitem BROKEN, kein Freigabe-Wort
-    head = f"#{issue}" if issue else name
-    return {
-        "title": _clean(f"{head} {phase_nr} {step}"),
-        "tokens": {
-            "workflow": _clean(name),
-            "issue": _clean(issue),
-            "phase": _clean(phase_nr),
-            "step": _clean(step),
-            "next": _clean(nxt),
-            # #555: dieselben Auftrags-Argumente wie `endstate` und Plan
-            "state": STATE_TOKENS.get(
-                workflow.end_state(data, **workflow.queue_end_args(data))["kind"], "du"),
-            # #591: nur Anzeige, die Hoheit ueber die Spur liegt beim Framework
-            "spur": _spur_token(workflow),
-            # #913: echtes Warten (CI, Hintergrund, frische Sitzung), leer ohne `waiting_on`
-            "wartet": _clean(_wartet(data)),  # #1011: ohne veralteten Vermerk
-            "wartet_bis": _wartet_bis(data),  # #902: geplante Wartefrist
-        },
-    }
+    return nxt
+
+
+def _deploy_fixing(workflow, data: dict, kw: dict, es: dict) -> bool:
+    """#1072: Stand `DEPLOY` in Phase 8 — Auto-Modus, `deploy.autonomous`, Deploy
+    konfiguriert, `deploy_status` failed/running und Endzustand ⏳."""
+    return (kw.get("auto_mode") is True and kw.get("autonomous") is True
+            and workflow._plan_deploy_mode(kw.get("deploy")) == "configured"
+            and data.get("deploy_status") in ("failed", "running")
+            and es["kind"] == "waiting")
 
 
 def _base_args(pane: str) -> list:

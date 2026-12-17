@@ -87,7 +87,9 @@ Fehlt die Zeile `OBSERVABLE_SURFACE=no` (auch bei Absturz, ohne Aufruf), wird �
    Nie `main`/`master`/Default-Branch pushen, nie `--force`, Schutzregeln nie umgehen, rote CI nie überbrücken
    (Code-Fix zählt wie BROKEN); Schutzregel verhindert Merge: „wartet auf Prüfung durch einen Techniker“. Probleme in
    Alltagssprache, nie ein Git-Auftrag an den PO; PR und Merge macht Claude (Git-Policy der Projekt-`CLAUDE.md` sticht).
-4. **Deploy bleibt beim PO.** Der Auto-Modus löst nie ein Deploy aus (kein `/70-deploy` aus dem Auto-Modus).
+   **Gescheiterte Auslieferung (#1072):** Im Auto-Modus behebt Claude sie selbst und liefert erneut aus; wartet er dabei
+   (CI, Wiederholung), vorher `workflow.py waiting "<worauf>"`. Die ❗-Zeile bleibt Entscheidung, Freigabe und `override` vorbehalten.
+4. **Deploy:** ohne `deploy.autonomous: true` bleibt es beim PO (kein `/70-deploy` aus dem Auto-Modus); mit ihm gilt der Satz oben.
 5. Einzel-Auslieferung (#640): Versions-Bump im Fix-/Feature-PR; Release-PR nur beim Bündeln mehrerer Issues.
 6. `python3 .claude/hooks/workflow.py approvals --auto` → je Eintrag Gate, Zeit, Grund in die Abschlussmeldung (`APPROVALS=0`: „keine automatischen Freigaben").
 
