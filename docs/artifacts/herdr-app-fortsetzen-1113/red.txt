@@ -1,0 +1,829 @@
+EEEEEEEEEEEEEEEEEEEEEFFFFFFFFFFFF                                        [100%]
+==================================== ERRORS ====================================
+______________ ERROR at setup of test_kept_flags[args0-expected0] ______________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+______________ ERROR at setup of test_kept_flags[args1-expected1] ______________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+______________ ERROR at setup of test_kept_flags[args2-expected2] ______________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+______________ ERROR at setup of test_kept_flags[args3-expected3] ______________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+______________ ERROR at setup of test_kept_flags[args4-expected4] ______________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+______________ ERROR at setup of test_kept_flags[args5-expected5] ______________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+______________ ERROR at setup of test_kept_flags[args6-expected6] ______________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+______________ ERROR at setup of test_kept_flags[args7-expected7] ______________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+______________ ERROR at setup of test_kept_flags[args8-expected8] ______________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+___________ ERROR at setup of test_report_is_signed_and_hides_token ____________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+____________ ERROR at setup of test_report_matches_published_vector ____________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+_ ERROR at setup of test_untransferable_command_is_not_reported[steuerzeichen] _
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+____ ERROR at setup of test_untransferable_command_is_not_reported[zu-lang] ____
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+___ ERROR at setup of test_untransferable_command_is_not_reported[zu-viele] ____
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+_________________ ERROR at setup of test_resume_with_messages __________________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+______ ERROR at setup of test_resume_without_messages_starts_fresh[None] _______
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+________ ERROR at setup of test_resume_without_messages_starts_fresh[] _________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+_ ERROR at setup of test_resume_without_messages_starts_fresh[{"type":"summary"}\n] _
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+______________________ ERROR at setup of test_find_claude ______________________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+____________________ ERROR at setup of test_parse_procargs _____________________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+_____________ ERROR at setup of test_process_argv_of_real_process ______________
+
+    @pytest.fixture
+    def hr():
+        sys.path.insert(0, str(HOOK.parent))
+        try:
+>           return importlib.import_module("herdr_resume")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_resume_1113.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'herdr_resume', import_ = <function _gcd_import at 0x104d5fed0>
+lazy_submodule = False
+
+>   ???
+E   ModuleNotFoundError: No module named 'herdr_resume'
+
+<frozen importlib._bootstrap>:1242: ModuleNotFoundError
+=================================== FAILURES ===================================
+_____________________ test_reports_for_claude_and_watcher ______________________
+
+fake = <function fake.<locals>.make at 0x10b090930>
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-747/test_reports_for_claude_and_wa0')
+
+    def test_reports_for_claude_and_watcher(fake, tmp_path):
+        f = fake(flags=["--model", "opus"])
+>       claude, watcher = f.reports()
+        ^^^^^^^^^^^^^^^
+E       ValueError: not enough values to unpack (expected 2, got 0)
+
+tests/test_herdr_resume_1113.py:227: ValueError
+_____________________ test_new_report_replaces_old_watcher _____________________
+
+fake = <function fake.<locals>.make at 0x10b0905c0>
+
+    def test_new_report_replaces_old_watcher(fake):
+        reports = fake(runs=2).reports()
+>       assert len(reports) == 4
+E       assert 0 == 4
+E        +  where 0 = len([])
+
+tests/test_herdr_resume_1113.py:244: AssertionError
+_______________________ test_config_dir_is_carried_over ________________________
+
+fake = <function fake.<locals>.make at 0x10b090b40>
+
+    def test_config_dir_is_carried_over(fake):
+        f = fake(env={"OSC7577_TOKEN": TOKEN, "HC_TERMINAL_ID": "t1",
+                      "CLAUDE_CONFIG_DIR": "/zweites konto"})
+>       assert f.reports()[0]["argv"][:3] == [
+               ^^^^^^^^^^^^^^
+            "/usr/bin/env", "CLAUDE_CONFIG_DIR=/zweites konto", "/bin/sh"]
+E       IndexError: list index out of range
+
+tests/test_herdr_resume_1113.py:252: IndexError
+__________________________ test_silent_cases[nichts] ___________________________
+
+fake = <function fake.<locals>.make at 0x10b0921f0>, kw = {'env': {}}
+
+    @pytest.mark.parametrize("kw", [
+        {"env": {}},
+        {"env": {"OSC7577_TOKEN": TOKEN}},
+        {"env": {"HC_TERMINAL_ID": "t1"}},
+        {"payload": {"session_id": SESSION, "cwd": "/", "agent_id": "a1"}},
+        {"payload": {"cwd": "/"}},
+        {"flags": ["-p"]},
+        {"flags": ["--settings", "{\n}"]},
+    ], ids=["nichts", "nur-token", "nur-id", "teilagent", "ohne-sitzung", "print",
+            "nicht-uebertragbar"])
+    def test_silent_cases(fake, kw):
+        f = fake(**kw)
+        assert f.reports() == []
+>       assert b"HOOK 0 0 0" in f.out
+E       AssertionError: assert b'HOOK 0 0 0' in b'HOOK 2 0 276\r\nFERTIG\r\n'
+E        +  where b'HOOK 2 0 276\r\nFERTIG\r\n' = <test_herdr_resume_1113.Fake object at 0x10b076520>.out
+
+tests/test_herdr_resume_1113.py:269: AssertionError
+_________________________ test_silent_cases[nur-token] _________________________
+
+fake = <function fake.<locals>.make at 0x10b092820>
+kw = {'env': {'OSC7577_TOKEN': 'probe-kennung'}}
+
+    @pytest.mark.parametrize("kw", [
+        {"env": {}},
+        {"env": {"OSC7577_TOKEN": TOKEN}},
+        {"env": {"HC_TERMINAL_ID": "t1"}},
+        {"payload": {"session_id": SESSION, "cwd": "/", "agent_id": "a1"}},
+        {"payload": {"cwd": "/"}},
+        {"flags": ["-p"]},
+        {"flags": ["--settings", "{\n}"]},
+    ], ids=["nichts", "nur-token", "nur-id", "teilagent", "ohne-sitzung", "print",
+            "nicht-uebertragbar"])
+    def test_silent_cases(fake, kw):
+        f = fake(**kw)
+        assert f.reports() == []
+>       assert b"HOOK 0 0 0" in f.out
+E       AssertionError: assert b'HOOK 0 0 0' in b'HOOK 2 0 276\r\nFERTIG\r\n'
+E        +  where b'HOOK 2 0 276\r\nFERTIG\r\n' = <test_herdr_resume_1113.Fake object at 0x10b0768b0>.out
+
+tests/test_herdr_resume_1113.py:269: AssertionError
+__________________________ test_silent_cases[nur-id] ___________________________
+
+fake = <function fake.<locals>.make at 0x10b092b90>
+kw = {'env': {'HC_TERMINAL_ID': 't1'}}
+
+    @pytest.mark.parametrize("kw", [
+        {"env": {}},
+        {"env": {"OSC7577_TOKEN": TOKEN}},
+        {"env": {"HC_TERMINAL_ID": "t1"}},
+        {"payload": {"session_id": SESSION, "cwd": "/", "agent_id": "a1"}},
+        {"payload": {"cwd": "/"}},
+        {"flags": ["-p"]},
+        {"flags": ["--settings", "{\n}"]},
+    ], ids=["nichts", "nur-token", "nur-id", "teilagent", "ohne-sitzung", "print",
+            "nicht-uebertragbar"])
+    def test_silent_cases(fake, kw):
+        f = fake(**kw)
+        assert f.reports() == []
+>       assert b"HOOK 0 0 0" in f.out
+E       AssertionError: assert b'HOOK 0 0 0' in b'HOOK 2 0 276\r\nFERTIG\r\n'
+E        +  where b'HOOK 2 0 276\r\nFERTIG\r\n' = <test_herdr_resume_1113.Fake object at 0x10b0515b0>.out
+
+tests/test_herdr_resume_1113.py:269: AssertionError
+_________________________ test_silent_cases[teilagent] _________________________
+
+fake = <function fake.<locals>.make at 0x10b092f00>
+kw = {'payload': {'session_id': '11111111-2222-3333-4444-555555555555', 'cwd': '/', 'agent_id': 'a1'}}
+
+    @pytest.mark.parametrize("kw", [
+        {"env": {}},
+        {"env": {"OSC7577_TOKEN": TOKEN}},
+        {"env": {"HC_TERMINAL_ID": "t1"}},
+        {"payload": {"session_id": SESSION, "cwd": "/", "agent_id": "a1"}},
+        {"payload": {"cwd": "/"}},
+        {"flags": ["-p"]},
+        {"flags": ["--settings", "{\n}"]},
+    ], ids=["nichts", "nur-token", "nur-id", "teilagent", "ohne-sitzung", "print",
+            "nicht-uebertragbar"])
+    def test_silent_cases(fake, kw):
+        f = fake(**kw)
+        assert f.reports() == []
+>       assert b"HOOK 0 0 0" in f.out
+E       AssertionError: assert b'HOOK 0 0 0' in b'HOOK 2 0 276\r\nFERTIG\r\n'
+E        +  where b'HOOK 2 0 276\r\nFERTIG\r\n' = <test_herdr_resume_1113.Fake object at 0x10b0f89e0>.out
+
+tests/test_herdr_resume_1113.py:269: AssertionError
+_______________________ test_silent_cases[ohne-sitzung] ________________________
+
+fake = <function fake.<locals>.make at 0x10b093270>
+kw = {'payload': {'cwd': '/'}}
+
+    @pytest.mark.parametrize("kw", [
+        {"env": {}},
+        {"env": {"OSC7577_TOKEN": TOKEN}},
+        {"env": {"HC_TERMINAL_ID": "t1"}},
+        {"payload": {"session_id": SESSION, "cwd": "/", "agent_id": "a1"}},
+        {"payload": {"cwd": "/"}},
+        {"flags": ["-p"]},
+        {"flags": ["--settings", "{\n}"]},
+    ], ids=["nichts", "nur-token", "nur-id", "teilagent", "ohne-sitzung", "print",
+            "nicht-uebertragbar"])
+    def test_silent_cases(fake, kw):
+        f = fake(**kw)
+        assert f.reports() == []
+>       assert b"HOOK 0 0 0" in f.out
+E       AssertionError: assert b'HOOK 0 0 0' in b'HOOK 2 0 276\r\nFERTIG\r\n'
+E        +  where b'HOOK 2 0 276\r\nFERTIG\r\n' = <test_herdr_resume_1113.Fake object at 0x10aec3240>.out
+
+tests/test_herdr_resume_1113.py:269: AssertionError
+___________________________ test_silent_cases[print] ___________________________
+
+fake = <function fake.<locals>.make at 0x10b092da0>, kw = {'flags': ['-p']}
+
+    @pytest.mark.parametrize("kw", [
+        {"env": {}},
+        {"env": {"OSC7577_TOKEN": TOKEN}},
+        {"env": {"HC_TERMINAL_ID": "t1"}},
+        {"payload": {"session_id": SESSION, "cwd": "/", "agent_id": "a1"}},
+        {"payload": {"cwd": "/"}},
+        {"flags": ["-p"]},
+        {"flags": ["--settings", "{\n}"]},
+    ], ids=["nichts", "nur-token", "nur-id", "teilagent", "ohne-sitzung", "print",
+            "nicht-uebertragbar"])
+    def test_silent_cases(fake, kw):
+        f = fake(**kw)
+        assert f.reports() == []
+>       assert b"HOOK 0 0 0" in f.out
+E       AssertionError: assert b'HOOK 0 0 0' in b'HOOK 2 0 276\r\nFERTIG\r\n'
+E        +  where b'HOOK 2 0 276\r\nFERTIG\r\n' = <test_herdr_resume_1113.Fake object at 0x10b061150>.out
+
+tests/test_herdr_resume_1113.py:269: AssertionError
+____________________ test_silent_cases[nicht-uebertragbar] _____________________
+
+fake = <function fake.<locals>.make at 0x10b0921f0>
+kw = {'flags': ['--settings', '{\n}']}
+
+    @pytest.mark.parametrize("kw", [
+        {"env": {}},
+        {"env": {"OSC7577_TOKEN": TOKEN}},
+        {"env": {"HC_TERMINAL_ID": "t1"}},
+        {"payload": {"session_id": SESSION, "cwd": "/", "agent_id": "a1"}},
+        {"payload": {"cwd": "/"}},
+        {"flags": ["-p"]},
+        {"flags": ["--settings", "{\n}"]},
+    ], ids=["nichts", "nur-token", "nur-id", "teilagent", "ohne-sitzung", "print",
+            "nicht-uebertragbar"])
+    def test_silent_cases(fake, kw):
+        f = fake(**kw)
+        assert f.reports() == []
+>       assert b"HOOK 0 0 0" in f.out
+E       AssertionError: assert b'HOOK 0 0 0' in b'HOOK 2 0 276\r\nFERTIG\r\n'
+E        +  where b'HOOK 2 0 276\r\nFERTIG\r\n' = <test_herdr_resume_1113.Fake object at 0x10b062050>.out
+
+tests/test_herdr_resume_1113.py:269: AssertionError
+________________________ test_broken_input_is_fail_open ________________________
+
+    def test_broken_input_is_fail_open():
+        env = {**os.environ, "OSC7577_TOKEN": TOKEN, "HC_TERMINAL_ID": "t1"}
+        out = subprocess.run([sys.executable, str(HOOK)], input="kein json", env=env,
+                             capture_output=True, text=True)
+>       assert (out.returncode, out.stdout, out.stderr) == (0, "", "")
+E       AssertionError: assert (2, '', '/opt... directory\n') == (0, '', '')
+E         
+E         At index 0 diff: 2 != 0
+E         Use -v to get more diff
+
+tests/test_herdr_resume_1113.py:276: AssertionError
+________________________ test_registered_in_hooks_json _________________________
+
+    def test_registered_in_hooks_json():
+        hooks = json.loads((ROOT / "hooks" / "hooks.json").read_text())["hooks"]
+    
+        def matchers(event):
+            return [g.get("matcher") for g in hooks[event] for h in g["hooks"]
+                    if "herdr_resume.py" in h["command"]]
+    
+>       assert matchers("SessionStart") == [None]
+E       assert [] == [None]
+E         
+E         Right contains one more item: None
+E         Use -v to get more diff
+
+tests/test_herdr_resume_1113.py:286: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_herdr_resume_1113.py::test_reports_for_claude_and_watcher
+FAILED tests/test_herdr_resume_1113.py::test_new_report_replaces_old_watcher
+FAILED tests/test_herdr_resume_1113.py::test_config_dir_is_carried_over - Ind...
+FAILED tests/test_herdr_resume_1113.py::test_silent_cases[nichts] - Assertion...
+FAILED tests/test_herdr_resume_1113.py::test_silent_cases[nur-token] - Assert...
+FAILED tests/test_herdr_resume_1113.py::test_silent_cases[nur-id] - Assertion...
+FAILED tests/test_herdr_resume_1113.py::test_silent_cases[teilagent] - Assert...
+FAILED tests/test_herdr_resume_1113.py::test_silent_cases[ohne-sitzung] - Ass...
+FAILED tests/test_herdr_resume_1113.py::test_silent_cases[print] - AssertionE...
+FAILED tests/test_herdr_resume_1113.py::test_silent_cases[nicht-uebertragbar]
+FAILED tests/test_herdr_resume_1113.py::test_broken_input_is_fail_open - Asse...
+FAILED tests/test_herdr_resume_1113.py::test_registered_in_hooks_json - asser...
+ERROR tests/test_herdr_resume_1113.py::test_kept_flags[args0-expected0] - Mod...
+ERROR tests/test_herdr_resume_1113.py::test_kept_flags[args1-expected1] - Mod...
+ERROR tests/test_herdr_resume_1113.py::test_kept_flags[args2-expected2] - Mod...
+ERROR tests/test_herdr_resume_1113.py::test_kept_flags[args3-expected3] - Mod...
+ERROR tests/test_herdr_resume_1113.py::test_kept_flags[args4-expected4] - Mod...
+ERROR tests/test_herdr_resume_1113.py::test_kept_flags[args5-expected5] - Mod...
+ERROR tests/test_herdr_resume_1113.py::test_kept_flags[args6-expected6] - Mod...
+ERROR tests/test_herdr_resume_1113.py::test_kept_flags[args7-expected7] - Mod...
+ERROR tests/test_herdr_resume_1113.py::test_kept_flags[args8-expected8] - Mod...
+ERROR tests/test_herdr_resume_1113.py::test_report_is_signed_and_hides_token
+ERROR tests/test_herdr_resume_1113.py::test_report_matches_published_vector
+ERROR tests/test_herdr_resume_1113.py::test_untransferable_command_is_not_reported[steuerzeichen]
+ERROR tests/test_herdr_resume_1113.py::test_untransferable_command_is_not_reported[zu-lang]
+ERROR tests/test_herdr_resume_1113.py::test_untransferable_command_is_not_reported[zu-viele]
+ERROR tests/test_herdr_resume_1113.py::test_resume_with_messages - ModuleNotF...
+ERROR tests/test_herdr_resume_1113.py::test_resume_without_messages_starts_fresh[None]
+ERROR tests/test_herdr_resume_1113.py::test_resume_without_messages_starts_fresh[]
+ERROR tests/test_herdr_resume_1113.py::test_resume_without_messages_starts_fresh[{"type":"summary"}\n]
+ERROR tests/test_herdr_resume_1113.py::test_find_claude - ModuleNotFoundError...
+ERROR tests/test_herdr_resume_1113.py::test_parse_procargs - ModuleNotFoundEr...
+ERROR tests/test_herdr_resume_1113.py::test_process_argv_of_real_process - Mo...
+12 failed, 21 errors in 1.08s

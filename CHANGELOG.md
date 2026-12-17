@@ -7,13 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.60.0] - 2026-12-17
+## [4.61.0] - 2026-12-17
 
 ### Added — Probelauf des Dirigenten (#1062, Epic #1060)
 - `dirigent.py probe <Repo> '#<Epic>'` (neu, `core/hooks/dirigent_probe.py`): zeigt in Alltagssprache, was der Dienst im nächsten Lauf für dieses Epic täte (Aufgaben mit Zustand, erkannte Sitzungen, freie Plätze je Rechner, geplante Aktionen, nachrückende Aufgaben) und endet mit einem festen Hinweis, was nicht gezeigt wird. Braucht keinen angemeldeten Auftrag, nimmt die Sperre des Dienstes nicht, führt nichts aus und schreibt keine Datei. Die Lage entsteht wie im Dienstlauf, `dirigent.plan` bleibt die einzige Entscheidungsstelle; Starts, die der Dienst nach zwei Fehlstarts oder wegen zu vieler Starts auslassen würde, stehen mit Grund da. Falsche Argumente, eine kaputte Rechnerdatei oder ein Soll-/Ist-Fehler: eine verständliche Zeile, Exit 1.
 - `dirigent._seit`, `dirigent._ist`, `dirigent_dienst.ist_sammeln`, `dirigent_abnahme.markieren`: Schalter `nur_lesen` (Standard aus, Verhalten des Dienstes unverändert). `dirigent_dienst.anstoss_verfall_rein` und `dirigent.belegt_je_rechner` als reine Teile herausgelöst.
 - `docs/dirigent.md` (Tabelle „Benutzen“) und `core/commands/dirigent.md` (samt Skill) erklären den Probelauf.
 - Tests: `tests/test_dirigent_probe_1062.py`.
+
+## [4.60.0] - 2026-12-17
+
+### Added — Claude-Gespräch in der neuen Herdr-App nach Absturz oder Neustart fortsetzen (#1113, Epic #1112 Schritt 1)
+- `core/hooks/herdr_resume.py` (neu, SessionStart und PostToolUse `EnterWorktree|ExitWorktree`): meldet der neuen Herdr-App per signierter Steuerzeile (OSC 7577), wie das Gespräch weitergeht, samt Ordner und Startschaltern wie `--model`. Gilt auch nach `/clear` und nach dem Wechsel in eine Arbeitskopie. Eine Sitzung ohne Nachricht startet frisch. Außerhalb der App ein No-op, fail-open.
+- Wächter-Prozess je Sitzung: hält die Meldung gültig, wenn Claude als erstes Programm des Terminals per `kill -9` endet; er endet mit Claude.
+- Bekannte Grenze: Läuft unter Claude eine Shell weiter, startet die App nach einem reinen Claude-Absturz nichts neu (herdrdev/herdr-core#605).
+- Tests: `tests/test_herdr_resume_1113.py`.
 
 ## [4.59.0] - 2026-12-17
 
