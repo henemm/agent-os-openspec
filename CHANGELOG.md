@@ -7,13 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.61.0] - 2026-12-17
+## [4.62.0] - 2026-12-17
 
 ### Added — Probelauf des Dirigenten (#1062, Epic #1060)
 - `dirigent.py probe <Repo> '#<Epic>'` (neu, `core/hooks/dirigent_probe.py`): zeigt in Alltagssprache, was der Dienst im nächsten Lauf für dieses Epic täte (Aufgaben mit Zustand, erkannte Sitzungen, freie Plätze je Rechner, geplante Aktionen, nachrückende Aufgaben) und endet mit einem festen Hinweis, was nicht gezeigt wird. Braucht keinen angemeldeten Auftrag, nimmt die Sperre des Dienstes nicht, führt nichts aus und schreibt keine Datei. Die Lage entsteht wie im Dienstlauf, `dirigent.plan` bleibt die einzige Entscheidungsstelle; Starts, die der Dienst nach zwei Fehlstarts oder wegen zu vieler Starts auslassen würde, stehen mit Grund da. Falsche Argumente, eine kaputte Rechnerdatei oder ein Soll-/Ist-Fehler: eine verständliche Zeile, Exit 1.
 - `dirigent._seit`, `dirigent._ist`, `dirigent_dienst.ist_sammeln`, `dirigent_abnahme.markieren`: Schalter `nur_lesen` (Standard aus, Verhalten des Dienstes unverändert). `dirigent_dienst.anstoss_verfall_rein` und `dirigent.belegt_je_rechner` als reine Teile herausgelöst.
 - `docs/dirigent.md` (Tabelle „Benutzen“) und `core/commands/dirigent.md` (samt Skill) erklären den Probelauf.
 - Tests: `tests/test_dirigent_probe_1062.py`.
+
+## [4.61.0] - 2026-12-17
+
+### Added — Claude weiß beim Start, in welcher Umgebung es läuft (#1115, Herdr-App 3/7)
+- `core/hooks/herdr_env.py`: `start_hinweis()` nennt in höchstens 600 Zeichen die Umgebung (neue Herdr-App, altes herdr, keine) und die passenden Befehle zum Starten, Anschreiben und Auflisten von Sitzungen; in der neuen App mit Verweis auf `hc --skill` und `herdr-app --skill` und ohne Befehle des alten herdr.
+- `core/hooks/session_banner.py`: gibt den Hinweis bei jedem Startanlass (auch clear und compact) an Claude weiter; die sichtbare Startzeile bleibt gleich. Entfällt in Cloud-Sitzungen und mit `herdr.enabled: false`.
+- Tests: `tests/test_umgebung_banner_1115.py`.
 
 ## [4.60.0] - 2026-12-17
 
