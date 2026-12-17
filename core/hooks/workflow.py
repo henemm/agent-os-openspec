@@ -224,9 +224,41 @@ def _auto_approval_pending(data: dict) -> bool:
             return False
         if autonomy_mode() != "auto":
             return False
+        if _auto_human_marked(data, entry):
+            return False  # #1176: auto-approve sagte human, der PO ist dran
         return _read_current_briefing(entry) is not None
     except Exception:
         return False
+
+
+def _auto_human_file(name: str) -> Path:
+    """Vermerk „auto-approve lieferte human“ (#1176), neben der State-Datei; die
+    State-Datei selbst bleibt bei human byte-identisch (#470)."""
+    return _workflows_dir() / f"{name}.auto-human"
+
+
+def _auto_human_marked(data: dict, entry: dict) -> bool:
+    """True, wenn zum registrierten Briefing-Hash ein human-Vermerk vorliegt. Wirft nie."""
+    try:
+        name = data.get("name")
+        if not (isinstance(name, str) and name):
+            return False
+        text = _auto_human_file(name).read_text(encoding="utf-8").strip()
+        return bool(text) and text == entry.get("briefing_sha256")
+    except Exception:
+        return False
+
+
+def _note_auto_human() -> None:
+    """Nach `auto-approve` = human: Vermerk zur Briefing-Pruefsumme, damit
+    `next_step` die PO-Freigabe nennt (#1176). Nur wenn sonst Auto-Freigabe dastuende."""
+    try:
+        data, name = _read_active()
+        if _auto_approval_pending(data):
+            _auto_human_file(name).write_text(data["po_briefing"]["briefing_sha256"],
+                                              encoding="utf-8")
+    except BaseException:  # noqa: BLE001 — auch SystemExit (kein Workflow): nichts tun
+        pass
 
 
 def _briefing_path_inside_project(rel: str) -> "Path | None":
@@ -5278,6 +5310,7 @@ def cmd_set_briefing(args: list[str]) -> None:
             file=sys.stderr,
         )
     _save_active(data)
+    _auto_human_file(name).unlink(missing_ok=True)  # #1176: neues Briefing, neuer Versuch
 
     print(f"PO-Briefing registriert für Workflow {name}: {rel}")
 
@@ -8902,6 +8935,8 @@ def cmd_auto_approve(args: list[str]) -> None:
         verdict, reason, exceeded = _auto_approve_decision()
     except BaseException as exc:  # noqa: BLE001 — fail-closed, auch SystemExit
         verdict, reason = "human", f"Fehler ({type(exc).__name__})"
+    if verdict == "human":
+        _note_auto_human()
     try:
         print(f"AUTO_APPROVE={verdict}\nREASON={_flat_line(reason) or '-'}")
     except Exception:
