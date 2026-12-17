@@ -54,7 +54,7 @@ Ohne Datei kennt er nur den eigenen Rechner, mit einem Platz. Klärungssitzungen
 
 Eine neue Aufgabe kommt dazu, indem du sie als Unter-Issue an das angemeldete Epic hängst.
 
-Arbeitest du an den Aufgaben eines Repos in einem anderen Projektordner, trag diesen in `~/.openspec/dirigent/rechner.json` beim jeweiligen Rechner ein: `"arbeitsordner": {"<Repo>": ["<Ordnername>"]}`. Sitzungen dort zählen dann für das Repo, ihre Aufgabennummern meinen dessen Issues. Steht ein Ordnername bei zwei Repos desselben Rechners, zählt er für keines. Neue Starts bleiben im Ordner des Repos. Sind alle offenen Aufgaben als „in Arbeit“ eingetragen, meldet er keinen Stillstand, auch wenn er keine Sitzung dazu sieht. Gibt es die Datei nicht oder ist sie unlesbar, nimmt er `arbeitsordner` wie bisher aus der Rechnerliste im Infrastruktur-Repo (`henemm-infra/scripts/rechner.json`).
+Arbeitest du an den Aufgaben eines Repos in einem anderen Projektordner, trag diesen in `~/.openspec/dirigent/rechner.json` beim jeweiligen Rechner ein: `"arbeitsordner": {"<Repo>": ["<Ordnername>"]}`. Sitzungen dort zählen dann für das Repo, ihre Aufgabennummern meinen dessen Issues. Steht ein Ordnername bei zwei Repos desselben Rechners, zählt er für keines. Neue Starts bleiben im Ordner des Repos. Sind alle offenen Aufgaben als „in Arbeit“ eingetragen, meldet er keinen Stillstand, auch wenn er keine Sitzung dazu sieht. Gibt es deine Datei, gilt `arbeitsordner` nur aus ihr, auch wenn sie sonst nichts enthält. Fehlt sie, kommt `arbeitsordner` im Übergang (siehe oben) aus `henemm-infra/scripts/rechner.json`.
 
 ## Was er selbst tut
 
