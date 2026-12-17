@@ -1,21 +1,23 @@
-# Übergabe #758 (Stand nach Schritt Bauen)
+# Übergabe #758 (Stand nach Schritt Prüfen)
 
 ## Ziel
 Acceptance Criteria mit Ankreuzkästchen (`- [ ] **AC-1:** …`) werden erkannt (Issue #758).
 
 ## Entscheidungen
-- Variante A: Kästchen in beiden Mustern optional, nicht Teil von `raw` (Grund: sonst doppeltes Kästchen, Ausnahme für nachgelagerte ACs bräche; siehe Spec).
-- `[x]` in der Spec ist kein Beweis, Checkliste startet offen (Spec).
-- Patch-Version 4.67.1 im selben Zug (Vorgabe Rolle Bauen).
+- Urteil VERIFIED, 10/10 Punkte (Grund: `adversary-dialog.md`, Gesamtlauf 7167 bestanden, 0 rot).
+- Keine Doku-Änderung nötig (CHANGELOG steht; nichts, was Benutzer tippen oder einstellen).
+- Workflow steht in `phase8_complete`, `ship_status` offen.
 
 ## Offene Punkte
-- Gegenprüfung steht aus. Gesamte Testsuite nicht gelaufen, nur gezielte Dateien (248 grün).
+- Hauptstand (#1144, belegt 4.67.1) ist eingeholt, Stand trägt 4.67.2; die Commit-Meldung des Fix nennt noch „Release 4.67.1“, beim PR-/Squash-Titel 4.67.2 setzen.
+- PR #1171 (#1077) will ebenfalls 4.67.1 oder höher; Nummer kurz vor dem Merge prüfen.
+- Lokal auf macOS 43 rote Tests in `tests/test_evidence_gate_447.py` (auch am Basisstand): `_xc_env` wirft `/usr/bin` samt git aus dem PATH. Umweg: git-Verweis in eigenem Ordner vorn im PATH. Eigenes Issue wert.
 
 ## Dateien
-- Spec: `docs/specs/modules/ac-ankreuzkaestchen-758.md`; Briefing: `docs/briefings/issue-758-ac-ankreuzkaestchen.md`
+- Spec: `docs/specs/modules/ac-ankreuzkaestchen-758.md`
 - Code: `core/hooks/hook_utils.py`, `core/agents/spec-writer.md` (+ Generate, Versionsstellen, CHANGELOG)
 - Test: `tests/test_ac_ankreuzkaestchen_758.py`
-- Läufe (nur lokal): `test-red-output.txt`, `green-targeted.txt` in diesem Ordner
+- Prüfprotokoll: `docs/artifacts/issue-758-ac-ankreuzkaestchen/adversary-dialog.md`
 
 ## Nächster Schritt
-Prüfen: Workflow `issue-758-ac-ankreuzkaestchen` steht in `phase6_implement`, GREEN automatisch freigegeben; weiter ab `/50-implement` Step 7.
+Ausliefern.

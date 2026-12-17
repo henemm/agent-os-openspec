@@ -12,3 +12,17 @@
 
 **Überflüssig wirkende Schritte**
 - Step 2 von `/50-implement` (Kontext über Explore-Teilagenten laden) ausgelassen: Stellen waren für die RED-Tests schon gelesen.
+
+## Prüfen
+**Störende Sperren und Anweisungen**
+- `qa_gate.py --run`: „ERROR: Kein Testbefehl konfiguriert: qa_gate.test_command in config.yaml setzen“. Ausweg: Suite direkt, Ausgabedatei an `qa_gate.py` (Datei-Modus, meldet sich als veraltet).
+- Gesamtlauf auf macOS: 43 rot in `test_evidence_gate_447.py` (`FileNotFoundError: … 'git'`), ohne Bezug zum Ticket; zweiter Volllauf nötig (je 10 bis 12 min).
+- Commit der Protokolle: „BLOCKED — Branch ist 1 Commit(s) hinter origin/main.“ Rebase mit Konflikt in CHANGELOG.md, dabei neu nummeriert auf 4.67.2.
+- `/60-validate` verlangt `qa-stamp`; ohne `test_command` immer `QA_STAMP=none`, `--run` geht dann nicht.
+
+**Beim Start fehlende Information**
+- Testumgebung nicht genannt, erneut neu angelegt.
+- Dass der Hauptstand während der Prüfung 4.67.1 vergeben hat, meldete nichts von selbst.
+
+**Überflüssig wirkende Schritte**
+- Step 3 von `/60-validate` (docs-updater): Doku war schon vollständig.
