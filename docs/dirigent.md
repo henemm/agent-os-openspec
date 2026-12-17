@@ -152,3 +152,26 @@ Die Sitzung, aus der du ein Vorhaben mit `/dirigent` angemeldet hast, bekommt da
 - Vorhaben anderer Bereiche kommen nicht vor. Ist das Lagebild veraltet, steht der Dienst oder fehlt die Datei, steht derselbe Hinweis wie bei `dirigent.py lage` dabei.
 
 Was die Sitzung schon gesehen hat, merkt sich der Hook in `gelesen/<Sitzung>.json` im Ordner des Dienstes. Er liest nur `lagebild.json`, `auftraege.json` und (als Fertig-Nachweis) `dirigent.log`, fragt weder GitHub noch herdr und hält die Nachricht nie auf.
+
+## Neuer Dirigent in der Herdr-App (Erprobung)
+
+Der neue Dirigent ist ein Programm ohne Sprachmodell, das ein Epic in der neuen Herdr-App abarbeitet. Er läuft als eigenes Terminal der App, eines je Epic; der alte Dirigent bleibt daneben unverändert.
+
+```sh
+python3 <Plugin>/core/hooks/dirigent_herdr.py <Repo> '#<Epic>'
+```
+
+**Was er tut:** Er hat genau einen Platz je Epic. Spätestens jede Minute, und sobald sich eine seiner Sitzungen ändert (`hc events`), plant er neu:
+
+1. **Starten:** die erste bereite Aufgabe in Epic-Reihenfolge (dieselbe Regel wie beim alten Dirigenten, also auch „wartet auf #N“), als lokale Claude-Sitzung im Ordner des Repos und im eigenen Bereich (`hc run --bg --outlive-parent`, ohne Shell). Die Sitzung trägt die Labels `openspec.dirigent_ticket=<Repo>#<N>`, `openspec.epic=<Repo>#<Epic>` und `openspec.ticket=<N>`. Die nächste Aufgabe startet erst, wenn der Platz frei ist.
+2. **Belegt:** Eine Aufgabe gilt als belegt, solange ein lebendes Terminal sie als Label trägt (`openspec.dirigent_ticket` oder `openspec.ticket` in einem Ordner desselben Repos). Er startet sie dann nicht. Ist eine bereite Aufgabe des Epics durch eine fremde Sitzung belegt, startet er auch keine andere.
+3. **Wiederfinden:** Seine Sitzungen überleben ihn. Nach einem Neustart findet er sie über ihr Label wieder und startet sie nicht doppelt. Eine Übergabe-Nachfolgerin (`OPENSPEC_HANDOFF_PREV_PANE` im Startbefehl) übernimmt er per Label.
+4. **Startfrist:** Meldet eine seiner Sitzungen 3 Minuten nach dem Start weder Status noch Workflow-Label, beendet er sie und startet sie einmal neu. Höchstens zwei Starts je Aufgabe ohne Abschluss: Auch eine Sitzung, die verschwindet, oder ein gescheitertes `hc run` zählt als Start. Danach startet diese Aufgabe nicht mehr, er sagt das in einer Zeile und macht mit der nächsten bereiten Aufgabe weiter.
+5. **Beenden:** Ist das Issue seiner Sitzung geschlossen und steht sie seit mindestens 60 Sekunden auf `idle` oder `done`, beendet er sie. Fremde Terminals beendet er nie.
+6. **Ende:** Sind alle Aufgaben des Epics geschlossen und keine seiner Sitzungen läuft mehr, endet er mit einer Zeile.
+
+**Was er verweigert (startet nichts):** Er läuft nicht, wenn der alte Dirigent das Epic führt, also `epic:<Repo>#<Epic>` oder eine Kette mit einer Aufgabe des Epics in `lagebild.json` oder `auftraege.json` steht. Er läuft auch nicht, wenn das Lagebild fehlt oder älter als 15 Minuten ist (dann ist das nicht prüfbar), oder wenn ein anderes lebendes Terminal dasselbe Epic führt (Label `openspec.dirigent`, das er beim Ende, auch bei Abbruch, wieder entfernt; zählt nur, solange dort erkennbar noch `dirigent_herdr.py` läuft). Bei zweien gewinnt die kleinere Terminalnummer. Diese Prüfung wiederholt er in jeder Runde. Antwortet `hc` oder GitHub nicht lesbar, startet und beendet die Runde nichts.
+
+Grenzen: Was er sich merkt (Starts je Aufgabe, aufgegebene Aufgaben, Vorgängerinnen für Übergaben), lebt nur im laufenden Programm. Nach einem Neustart zählt er die Starts von vorn, und er sieht nur lebende Terminals (`hc ls`), keine schon beendeten.
+
+Noch nicht enthalten: Fragen und Stillstand melden (#1151), Abnahme (#1152), mehrere Plätze und weitere Rechner (#1153).
