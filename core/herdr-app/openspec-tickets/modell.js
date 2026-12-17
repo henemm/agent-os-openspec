@@ -46,12 +46,39 @@ function karte(agent, terminal, status, tab, home, jetzt) {
     symbol: status === "working" ? "arbeitet" : id === "claude" ? "wartet" : id };
 }
 
-export function gruppen(agents, terminals, spaces, home, jetzt) {
+// Zu jeder Sitzung die Sitzung ihrer Karte.
+function zuordnung(agents, terminals) {
   const gelistet = new Map(agents.map(a => [a.address, a])), terminal = new Map(terminals.map(t => [t.address, t]));
+  return { terminal, ziel: a => kartenSitzung(a, k => gelistet.get(terminal.get(k.address)?.parent),
+    k => terminal.get(k.address)?.labels?.["openspec.turn"]) };
+}
+
+// Karte, auf die sich das Lagebild bezieht (#1118): die der fokussierten Sitzung, sonst die zuletzt
+// fokussierte, solange es ihre Karte gibt.
+export function fokusKarte(agents, terminals, fokus, letzte) {
+  const { ziel } = zuordnung(agents, terminals), agent = agents.find(a => a.address === fokus);
+  const karte = agent && ziel(agent);
+  if (karte) return karte.address;
+  return agents.some(a => ziel(a)?.address === letzte) ? letzte : null;
+}
+
+// Mit Epic (#1118): nur dessen Karten, die übrigen hinter der Zeile „N weitere Sitzungen“.
+export function teile(gruppen, imEpic, offen) {
+  if (!imEpic) return { gruppen, weitere: null };
+  const rest = gruppen.flatMap(g => g.karten.filter(k => !imEpic(k)).map(() => g.id));
+  if (!rest.length) return { gruppen, weitere: null };
+  const du = rest.filter(id => id === "du").length;
+  const weitere = { text: `${rest.length} weitere ${rest.length === 1 ? "Sitzung" : "Sitzungen"}`,
+    wartet: du ? `${du} ${du === 1 ? "wartet" : "warten"} auf dich` : "" };
+  return { weitere, gruppen: offen ? gruppen
+    : gruppen.map(g => ({ ...g, karten: g.karten.filter(imEpic) })).filter(g => g.karten.length) };
+}
+
+export function gruppen(agents, terminals, spaces, home, jetzt) {
+  const { terminal, ziel: zielVon } = zuordnung(agents, terminals);
   const tabs = new Map(spaces.flatMap(s => s.tabs).map(tab => [tab.id, tab])), status = new Map();
   for (const a of agents) {
-    const ziel = kartenSitzung(a, k => gelistet.get(terminal.get(k.address)?.parent),
-      k => terminal.get(k.address)?.labels?.["openspec.turn"]);
+    const ziel = zielVon(a);
     if (ziel && (RANG[a.status] ?? 0) >= (RANG[status.get(ziel)] ?? 0)) status.set(ziel, a.status);
   }
   const alle = agents.filter(a => status.has(a)).sort((a, b) => (a.since ?? Number.MAX_VALUE) - (b.since ?? Number.MAX_VALUE))

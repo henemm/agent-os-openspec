@@ -63,7 +63,7 @@ Hintergrund: `docs/context/feat-1117-herdr-app-seitenleiste.md`.
 
 ### View (main.js)
 
-- Klick: run("pane.focus", {pane}). Der Mod ruft setAgentOrder nicht auf, schreibt keine Labels, tippt nie in Sitzungen. Kein Abfragen; nur ein 30-s-Takt für die Dauer, pausiert bei unsichtbarem Fenster.
+- Klick: run("pane.focus", {pane}). Der Mod ruft setAgentOrder nicht auf, schreibt keine Labels, tippt nie in Sitzungen. Kein Abfragen; nur ein 30-s-Takt für die Dauer, pausiert bei unsichtbarem Fenster. Seit #1118 liest der Mod im selben Takt auch die Lagebild-Datei und filtert die Karten nach dem Epic der fokussierten Sitzung (siehe `herdr-app-lagebild.md`).
 
 ### Skript (herdr_app_leiste.py), HERDR_APP_HOME, sonst ~/.config/herdr-app
 
@@ -140,3 +140,4 @@ Beleg in der echten App: `herdr-app shot` zeigt echte Sitzungen mit richtigem St
 ## Changelog
 
 - 2026-12-17: Initial spec created
+- 2026-12-17: View um Lagebild und Kartenfilter erweitert (#1118, `herdr-app-lagebild.md`)

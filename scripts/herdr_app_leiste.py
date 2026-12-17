@@ -12,10 +12,11 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parents[1]
 LAYOUT, MOD = "openspec", "openspec-tickets"
-QUELLE, DATEIEN = WURZEL / "core/herdr-app" / MOD, ("modell.js", "main.js", "mod.json")
+QUELLE, DATEIEN = WURZEL / "core/herdr-app" / MOD, ("modell.js", "lagebild.js", "main.js", "mod.json")
 HOME = Path(os.environ.get("HERDR_APP_HOME") or "~/.config/herdr-app").expanduser()
 LAYOUT_DATEI, MOD_ORDNER = HOME / f"layouts/{LAYOUT}.json", HOME / "mods" / MOD
 MERKER = MOD_ORDNER / "installation.json"
+LAGEBILD = ".openspec/dirigent/lagebild.json"  # im Benutzerordner des Rechners (#1118)
 
 def lies(pfad):
     """JSON-Objekt aus einer Datei; fehlt es oder ist es ungültig: {}."""
@@ -81,7 +82,7 @@ def schreibe_alle(inhalte):
             MOD_ORDNER.rmdir()
         raise
 
-def einrichten():
+def einrichten(dirigent=None):
     if shutil.which("herdr-app") is None:
         sys.exit("Fehler: Der Befehl herdr-app fehlt. Ist die Herdr-App installiert?")
     if not MERKER.exists() and (LAYOUT_DATEI.exists() or MOD_ORDNER.exists()):
@@ -95,7 +96,10 @@ def einrichten():
     eigenes = LAYOUT_DATEI.exists() and hashlib.sha256(LAYOUT_DATEI.read_bytes()).hexdigest() != summe
     version = lies(WURZEL / ".claude-plugin/plugin.json").get("version")
     merker = {"version": version, "layout_sha256": summe if eigenes else hashlib.sha256(layout).hexdigest(),
-              "vorher": info.get("vorher") or (gezeigt if gezeigt != LAYOUT else None)}
+              "vorher": info.get("vorher") or (gezeigt if gezeigt != LAYOUT else None),
+              # Lagebild (#1118): Option, sonst früherer Wert, sonst der eigene Rechner
+              "dirigent": {"rechner": dirigent, "pfad": LAGEBILD} if dirigent
+              else info.get("dirigent") or {"rechner": None, "pfad": LAGEBILD}}
     # Merker zuerst: bricht der Lauf ab, erkennt der nächste die Dateien als eigene.
     schreibe_alle({MERKER: json.dumps(merker).encode("utf-8"),
                    **{MOD_ORDNER / name: (QUELLE / name).read_bytes() for name in DATEIEN},
@@ -125,7 +129,10 @@ def status():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("befehl", choices=("einrichten", "entfernen", "status"))
+    parser.add_argument("--dirigent", metavar="MASCHINE",
+                        help="einrichten: Rechner des Dirigenten (Name aus `hc machine ls`) für das Lagebild")
+    args = parser.parse_args()
     try:
-        globals()[parser.parse_args().befehl]()
+        einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
     except OSError as fehler:
         sys.exit(f"Fehler: {fehler}")
