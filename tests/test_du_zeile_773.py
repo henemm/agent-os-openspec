@@ -5,8 +5,8 @@ Spec: docs/specs/fast/fix-773-du-zeile.md (AC-1 bis AC-4).
 Vertrag: `workflow.end_state(data, auto_mode=True)` liefert fuer offene Phasen
 (vor 8) mit Slash-Schritt (ausser `/00-intake`) Art `waiting` mit
 „⏳ Läuft noch: Claude führt /NN-… selbst aus. Du musst nichts tun, ich melde mich.“
-Freigabe-Schritt (`approved`) und `/00-intake` bleiben ❗. Ohne `auto_mode`
-bleibt alles wie bisher. `render_plan(..., queue={"auto_mode": True})` zeigt
+Freigabe-Schritt (`approved`) und `/00-intake` bleiben ❗; `/00-intake` ist seit #1072
+eine Frage ohne Befehl. Ohne `auto_mode` bleibt alles wie bisher. `render_plan(..., queue={"auto_mode": True})` zeigt
 dieselbe Schlusszeile.
 
 workflow.py wird erst im Testkoerper importiert.
@@ -85,7 +85,10 @@ def test_auto_mode_approval_and_intake_stay_you():
 
     intake = wf.end_state(_data("phase0_idle"), auto_mode=True)
     assert intake["kind"] == "you", intake
-    assert intake["line"].startswith("❗ Du: /00-intake"), intake
+    # #1072: Frage ohne Befehl (die Nummer 773 stammt aus dem Workflow-Namen)
+    assert intake["line"] == ("❗ Du: Soll ich #773 jetzt angehen? — "
+                              "die Aufgabe muss zuerst eingeordnet werden"), intake
+    assert intake["cmd"] is None, intake
 
 
 # --- AC-4 -------------------------------------------------------------------

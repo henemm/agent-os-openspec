@@ -5,7 +5,8 @@
   „ausgeliefert“ und der Plan zeigt «Ausliefern» wieder offen.
 - AC-3: `ship_status: done` vor Phase 8 zeigt im Plan `✔ Ausliefern`.
 - AC-4: Rueckfall in `_end_state_shipped` (Direkt-Weg mit Issue-Nummer) nennt
-  `/00-intake #N` (bestehendes Verhalten, sofort gruen).
+  `/00-intake #N`; seit #1072 im Auto-Modus als ⏳ „Claude schließt #N ab …“, der
+  Befehl steht im `cmd` (nicht mehr in der Zeile).
 
 Echter Ablauf ueber die Befehlszeile nach Vorbild tests/test_ship_endstate_1015.py;
 Fake-`gh` endet immer mit Exit 1 (kein Netz). Nur erfundene Namen und Pfade unter tmp_path.
@@ -138,6 +139,7 @@ def test_ac2_upgrade_footer_and_plan_not_shipped(tmp_path):
     _kind, footer = _endstate(env, proj)
     assert "ausgeliefert" not in footer, footer
     assert HINT not in footer, footer
+    assert "Claude schließt" not in footer, footer
     lines = _plan_ship_lines(env, proj)
     assert lines, "Plan ohne Zeile «Ausliefern»"
     assert not any(ln.startswith("✔") for ln in lines), lines
@@ -172,6 +174,10 @@ def test_ac3_plan_without_or_other_ship_stays_open(tmp_path):
 def test_ac4_direct_shipped_footer_names_intake(tmp_path):
     proj, env = _shipped_direct(tmp_path, "ac4")
     kind, footer = _endstate(env, proj)
-    assert kind == "you", footer
-    assert f"/00-intake #{ISSUE}" in footer, footer
-    assert HINT in footer, footer
+    assert kind == "waiting", footer
+    assert footer == (f"⏳ Läuft noch: Claude schließt #{ISSUE} ab (ausgeliefert, aber noch "
+                      "nicht abgeschlossen). Du musst nichts tun, ich melde mich."), footer
+    sys.path.insert(0, str(HOOKS_DIR))
+    import workflow  # noqa: PLC0415
+    es = workflow.end_state(_state(proj), auto_mode=True)
+    assert es["cmd"] == f"/00-intake #{ISSUE}", es

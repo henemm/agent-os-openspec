@@ -403,7 +403,7 @@ def test_phase8_ship_states_plan_and_endstate():
         ("open", None, True, "▶ Ausliefern  (offen)", "waiting"),
         ("running", "PR 5: CI läuft", False, "▶ Ausliefern  (läuft)", "waiting"),
         ("failed", "CI rot (tests)", False, "✘ Ausliefern  (fehlgeschlagen)", "you"),
-        ("failed", "CI rot (tests)", True, "✘ Ausliefern  (fehlgeschlagen)", "you"),
+        ("failed", "CI rot (tests)", True, "✘ Ausliefern  (fehlgeschlagen)", "waiting"),
         ("done", "PR 5 gemergt", False, "✔ Ausliefern", "done"),
         ("skipped", "kein Remote", False, "○ Ausliefern  (entfällt)", "done"),
     ]
@@ -428,8 +428,12 @@ def test_phase8_ship_states_plan_and_endstate():
                 assert "✅" not in tail
             if status == "running":
                 assert "(PR 5: CI läuft)" in tail, tail
-            if status == "failed":
+            if status == "failed" and not auto:
                 assert tail.startswith(f"❗ Du: /60-validate #{ISSUE} — Auslieferung fehlgeschlagen (CI rot (tests))"), tail
+                assert es["cmd"] == f"/60-validate #{ISSUE}"
+            if status == "failed" and auto:  # #1072: Claude behebt selbst
+                assert tail == (f"⏳ Läuft noch: Claude behebt die Auslieferung von #{ISSUE}: "
+                                f"eine automatische Prüfung ist fehlgeschlagen{WAIT_TAIL}"), tail
                 assert es["cmd"] == f"/60-validate #{ISSUE}"
             if status == "open" and not auto:
                 assert tail.startswith("❗ Du: Sichern freigeben — "), tail
