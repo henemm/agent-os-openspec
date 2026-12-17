@@ -17,6 +17,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "core" / "hooks"))
 
+import herdr_env  # noqa: E402
 import session_banner  # noqa: E402
 
 
@@ -229,7 +230,8 @@ def test_behind_mit_lokalen_aenderungen_nur_claude_hinweis(repos, tmp_path):
     msg, ctx = _run_banner(tmp_path, main)
     assert _head(main) == before, "HEAD darf sich bei lokalen Aenderungen nicht bewegen"
     assert (main / "a.txt").read_text() == "lokal\n"
-    assert ctx.strip(), "Hinweis an Claude fehlt in additionalContext"
+    assert ctx.replace(herdr_env.start_hinweis(), "").strip(), \
+        "Hinweis an Claude fehlt in additionalContext"
     assert "Projektstand aktualisiert" not in msg, msg
     _no_vocab(msg)
 
@@ -250,4 +252,4 @@ def test_worktree_cwd_zieht_nicht_nach_und_schweigt(repos, tmp_path):
     assert _head(main) == before
     assert not (main / "b0.txt").exists(), "Haupt-Ordner darf nicht nachgezogen werden"
     assert msg == "agent-os-openspec 9.9.9 aktiv", msg
-    assert not ctx.strip(), ctx
+    assert ctx == herdr_env.start_hinweis(), ctx  # nur die Umgebung (#1115)

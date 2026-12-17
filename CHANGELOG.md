@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.61.0] - 2026-12-17
+
+### Added — Claude weiß beim Start, in welcher Umgebung es läuft (#1115, Herdr-App 3/7)
+- `core/hooks/herdr_env.py`: `start_hinweis()` nennt in höchstens 600 Zeichen die Umgebung (neue Herdr-App, altes herdr, keine) und die passenden Befehle zum Starten, Anschreiben und Auflisten von Sitzungen; in der neuen App mit Verweis auf `hc --skill` und `herdr-app --skill` und ohne Befehle des alten herdr.
+- `core/hooks/session_banner.py`: gibt den Hinweis bei jedem Startanlass (auch clear und compact) an Claude weiter; die sichtbare Startzeile bleibt gleich. Entfällt in Cloud-Sitzungen und mit `herdr.enabled: false`.
+- Tests: `tests/test_umgebung_banner_1115.py`.
+
 ## [4.60.0] - 2026-12-17
 
 ### Added — Claude-Gespräch in der neuen Herdr-App nach Absturz oder Neustart fortsetzen (#1113, Epic #1112 Schritt 1)

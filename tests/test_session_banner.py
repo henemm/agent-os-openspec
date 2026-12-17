@@ -18,6 +18,7 @@ BANNER = HOOKS_DIR / "session_banner.py"
 sys.path.insert(0, str(HOOKS_DIR))
 sys.path.insert(0, str(REPO_ROOT))
 
+import herdr_env  # noqa: E402
 from alias_sync import (  # noqa: E402
     ALIAS_MARKER,
     alias_content,
@@ -321,7 +322,8 @@ def test_source_compact_fuehrt_keine_wartung_aus(tmp_path):
     target.write_bytes(old)
     result = _run(plugin, home, project, stdin=json.dumps({"source": "compact"}))
     assert _message(result) == "agent-os-openspec 9.9.9 aktiv"
-    assert _context(result) == ""
+    # #1115: die Umgebung steht bei jeder Quelle im Kontext, sonst nichts
+    assert _context(result) == herdr_env.start_hinweis()
     assert target.read_bytes() == old
 
 
