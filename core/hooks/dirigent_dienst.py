@@ -307,10 +307,10 @@ def _soll_von(auftrag: dict) -> list:
 
 def _vorgaenger_offen(repo: str, text) -> list:
     """#938: offene Issues (`repo#n`, #1095), auf die `wartet auf <Ref>` / `blocked by <Ref>`
-    im Issue-Text zeigt. gh-Fehler blockieren nicht (wie beim Epic)."""
+    / `Voraussetzung: <Ref>` (#1146) im Issue-Text zeigt. gh-Fehler blockieren nicht (wie beim Epic)."""
     import shutil
     import dirigent
-    refs = dirigent._VORGAENGER_RE.findall(str(text or ""))
+    refs = dirigent.vorgaenger_refs(text)  # #1146: auch `Voraussetzung: <Ref>`
     if not refs:
         return []
     gh = shutil.which("gh") or "gh"  # fehlt gh: _extern_offen faengt den Fehler ab

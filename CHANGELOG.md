@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.67.2] - 2026-12-17
+
+### Fixed — Wartende Sitzung ist kein Fehlstart (#1146)
+- `dirigent.vorgaenger_refs`: eine Stelle liest die Vorgänger-Verweise für Epic und Kette. Neben „wartet auf #N“ und „blocked by #N“ zählt jetzt „Voraussetzung: #N“ / „Voraussetzungen: #N“ (auch fett, mit Repo vor der Nummer, mehrere mit Komma, „+“ oder „und“, Klammertexte dazwischen). Der Doppelpunkt ist Pflicht und die Nummer folgt direkt darauf; „Keine Voraussetzung“, „Keine offene Voraussetzung (#N …)“ oder spätere Erwähnungen im Fließtext zählen nicht.
+- `dirigent_fehlstart`: Läuft in der gestarteten Sitzung ein Hintergrundbefehl (Merkmal `hintergrund`, #967), lautet das Urteil `wartet`: kein Fehlstart, die Frist beginnt neu (auch vor ihrem Ablauf). Dienst (`pruefen`) und Probelauf (`vorschau`) urteilen gleich. Eine ruhende Sitzung ohne Hintergrundbefehl bleibt ein Fehlstart wie bisher.
+- Doku: `docs/dirigent.md`. Tests: `tests/test_dirigent_wartet_1146.py`.
+
 ## [4.67.1] - 2026-12-17
 
 ### Fixed — Stillstand ohne Aufgabennummer erreicht den PO (#1144)

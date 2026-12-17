@@ -11,6 +11,7 @@ Der Vermerk faellt weg, sobald das Issue geschlossen ist, eine Sitzung den Start
 hat (Token oder Registrierung) oder `frei` ihn aufhebt (`dirigent.py fehlstart frei`).
 Unbekannte Antwort beim Schliessen oder Lesen: Vermerk bleibt, naechster Lauf.
 Ruht die Sitzung am Nutzungslimit (#1012, F009), zaehlt das nicht: die Frist beginnt neu.
+Ebenso, solange in ihr ein Hintergrundbefehl laeuft (#1146, auch vor Ablauf der Frist).
 `frei` hebt auch den Start-Zaehler `starten|<repo>#<n>` in `wiederholungen.json` auf (F010).
 #1035: Zeigt der erste Fehlstart `Unknown command`/`Unknown skill`, nutzt der zweite Start den
 Kurzbefehl (`kurz`, F011). Ohne Rechnersperre (nur Meldung oder Pauseneintrag) gilt das Limit
@@ -131,14 +132,25 @@ def _registriert(repo, n) -> "bool | None":
     return bool(info.get("claim")) if info else None
 
 
+def _sitzungen(e: dict, ist: dict) -> list:
+    """Genau die gestartete Sitzung (Rechner, Pane und Nummer des Bereichs, F003)."""
+    if not e.get("pane"):
+        return []
+    return [b for b in ist.get("besetzt") or []
+            if (b.get("rechner"), b.get("pane")) == (e.get("rechner"), e.get("pane"))
+            and str(b.get("issue")) == str(e.get("n"))]
+
+
 def _faellig(e: dict, ist: dict, jetzt: float) -> bool:
-    """Ruht genau die gestartete Sitzung (Rechner, Pane und Nummer des Bereichs, F003)
-    nach der Frist?"""
-    if not e.get("pane") or jetzt - float(e.get("ts") or 0) < FRIST_S:
+    """Ruht die gestartete Sitzung nach der Frist?"""
+    if jetzt - float(e.get("ts") or 0) < FRIST_S:
         return False
-    return any((b.get("rechner"), b.get("pane")) == (e.get("rechner"), e.get("pane"))
-               and str(b.get("issue")) == str(e.get("n")) and b.get("agent_status") in RUHT
-               for b in ist.get("besetzt") or [])
+    return any(b.get("agent_status") in RUHT for b in _sitzungen(e, ist))
+
+
+def _wartet(e: dict, ist: dict) -> bool:
+    """#1146: laeuft in der gestarteten Sitzung ein Hintergrundbefehl (#967)?"""
+    return any(b.get("hintergrund") for b in _sitzungen(e, ist))
 
 
 def _angenommen(e: dict, status: dict, ist: dict) -> bool:
@@ -154,8 +166,9 @@ def _angenommen(e: dict, status: dict, ist: dict) -> bool:
 
 def entscheiden(soll: list, ist: dict, jetzt: float, ablage: dict) -> list:
     """Reiner Teil von `pruefen` (#1062): je Vermerk (Schluessel, Vermerk, Urteil); Urteil
-    "verfallen" (F003: alt, ohne Sperre), None (fremdes Soll), "angenommen", "faellig"
-    (Sitzung ruht nach der Frist) oder "bleibt". Aendert nichts."""
+    "verfallen" (F003: alt, ohne Sperre), None (fremdes Soll), "angenommen", "wartet"
+    (#1146: Hintergrundbefehl laeuft, Frist beginnt neu), "faellig" (Sitzung ruht nach der
+    Frist) oder "bleibt". Aendert nichts."""
     status = {(s.get("repo"), int(s["n"])): s.get("status") for s in soll}
     out = []
     for key, e in list(ablage.items()):
@@ -165,6 +178,8 @@ def entscheiden(soll: list, ist: dict, jetzt: float, ablage: dict) -> list:
             was = None
         elif _angenommen(e, status, ist):
             was = "angenommen"
+        elif not e.get("gesperrt") and _wartet(e, ist):
+            was = "wartet"
         else:
             was = "faellig" if not e.get("gesperrt") and _faellig(e, ist, jetzt) else "bleibt"
         out.append((key, e, was))
@@ -272,6 +287,8 @@ def pruefen(auftrag: dict, soll: list, ist: dict, jetzt: float) -> "tuple[dict, 
                 geaendert = True
             elif was is None:
                 continue
+            elif was == "wartet":  # #1146: wie beim Nutzungslimit, kein Zaehlen
+                e["ts"], geaendert = jetzt, True
             elif was == "faellig":
                 ergebnis = _faellig_pruefen(auftrag, e, jetzt)
                 if ergebnis == "zu":

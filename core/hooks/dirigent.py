@@ -48,6 +48,21 @@ ZEITLIMIT_S = 20 * 60
 LIMIT_STILL = ("anstossen", "wecken", "melden_haenger", "melden_steht")  # #1012
 _VORGAENGER_RE = re.compile(r"(?:wartet auf|blocked by)\s+((?:[\w.-]+/)?[\w.-]+)?#(\d+)",
                             re.IGNORECASE)
+_REF = r"(?:[\w.-]+/)?[\w.-]*#\d+(?:[ \t]*\([^)\n]*\))?"
+_VORAUSSETZUNG_RE = re.compile(  # #1146: Doppelpunkt Pflicht, Nummer direkt danach
+    r"Voraussetzung(?:en)?\**:\**[ \t]*(" + _REF + r"(?:[ \t]*(?:,|\+|\bund\b)[ \t]*"
+    + _REF + r")*)", re.IGNORECASE)
+_REF_RE = re.compile(r"((?:[\w.-]+/)?[\w.-]+)?#(\d+)")
+
+
+def vorgaenger_refs(text) -> list:
+    """#1146: Verweise auf Vorgaenger als (Repo, Nummer) fuer Epic und Kette: `wartet auf`,
+    `blocked by` und `Voraussetzung(en): #N (Text) + #M` (Klammertexte zaehlen nicht)."""
+    text = str(text or "")
+    refs = [(r, int(v)) for r, v in _VORGAENGER_RE.findall(text)]
+    for liste in _VORAUSSETZUNG_RE.findall(text):
+        refs += [(r, int(v)) for r, v in _REF_RE.findall(re.sub(r"\([^)\n]*\)", " ", liste))]
+    return refs
 PHASE8 = "phase8_complete"
 _PHASE_WORTE = (("adversary", "phase6b_adversary"), ("gegenpr", "phase6b_adversary"),
                 ("analyse", "phase2_analyse"), ("spec", "phase3_spec"),
@@ -497,7 +512,7 @@ def _soll(root, epic: int) -> list:
             fremde.append({"n": n, "status": status, "repo": fremd.split("/")[-1],
                            "fremd": True, "labels": sorted(ns._labels(i)), "vorgaenger": []})
             continue
-        refs[n] = [(r, int(v)) for r, v in _VORGAENGER_RE.findall(i.get("body") or "")]
+        refs[n] = vorgaenger_refs(i.get("body"))  # #1146
         out.append({"n": n, "status": status, "titel": str(i.get("title") or ""),  # #1095
                     "labels": sorted(ns._labels(i)), "pr_offen": n in prs,
                     "grund": i.get("state_reason"), "vorgaenger": []})
