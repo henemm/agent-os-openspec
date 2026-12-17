@@ -44,3 +44,6 @@ Gekippte Entscheidung: keine. Bei A löst die Liste Asks im Layout ab (Asks blei
 
 ### Umfang des Baus (Schätzung)
 Eigene Erweiterung unter `core/herdr-app/`, Regelmodell als reine Funktionen plus Zeichnung plus Abruf des alten herdr: 350 bis 450 Zeilen App-Code, über der Grenze von 250. Vorschlag: zwei Schritte, erst neue App, dann altes herdr. Modell ist für die Regeln oben nicht nötig; Fließtextfragen ohne Label erscheinen nicht, das ist die benannte Lücke.
+
+### PO-Wahl 2026-12-17: A, Spalte rechts
+Verworfen: B und „beides verbinden“. Wortlaut im Issue. Nächster Schritt: Spec (`/30-write-spec #1172`), zugeschnitten auf zwei Schritte mit je einem eigenen Issue (erst neue App, dann altes herdr); Bau erst nach Freigabe durch den PO. Die Asks-Dateien ändern sich gerade durch andere, nur lesen.
