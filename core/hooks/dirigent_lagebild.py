@@ -214,15 +214,24 @@ def _alt() -> "tuple[list, list, list | None]":
             rechner_alt if isinstance(daten.get("rechner"), list) else None)
 
 
-def _bekannt(liste: list, auftraege: list) -> "tuple[set, bool]":
-    """(Aufgaben aller angemeldeten Vorhaben samt Epics und Kettenglieder, ob ein Vorhaben
-    ohne ermittelte Zeilen dabei ist), F003."""
+def _bekannt(liste: list, neu: list, auftraege: list) -> "tuple[set, set]":
+    """(Aufgaben aller angemeldeten Vorhaben samt Epics und Kettenglieder, Repos der nie
+    ermittelten Epics), F003. #1126 (F013): nur ein Epic ohne Zeilen, das in diesem Lauf nicht
+    ermittelt wurde, ist eine Luecke, und nur fuer Vorgaenger aus seinem Repo; Ketten kennen
+    ihre Glieder. Ein frueher ermitteltes (Zeitpunkt gesetzt) bleibt auch im Ausfall bekannt."""
     alle = {f"{z.get('repo')}#{z.get('n')}" for v in liste for z in v["zeilen"]}
+    eintrag = {v["schluessel"]: v for v in liste}
+    ermittelt = {v["schluessel"] for v in neu}
+    luecke = set()
     for a in auftraege:
         if a.get("art") == "epic":
             alle.add(f"{a.get('repo')}#{a.get('epic')}")
+            v = eintrag.get(a.get("schluessel")) or {}
+            if a.get("schluessel") not in ermittelt and not v.get("zeilen") \
+                    and v.get("zeitpunkt") is None:
+                luecke.add(str(a.get("repo")))
         alle |= {f"{g.get('repo')}#{g.get('n')}" for g in a.get("glieder") or []}
-    return alle, any(not v["zeilen"] for v in liste)
+    return alle, luecke
 
 
 def _po_und_fest(liste: list, neu: list, wartend: dict, auftraege: list) -> None:
@@ -231,7 +240,7 @@ def _po_und_fest(liste: list, neu: list, wartend: dict, auftraege: list) -> None
     grund: dict = {}
     for w in wartend.get("liste") or []:
         grund.setdefault(str(w.get("issue")), GRUENDE.get(w.get("grund"), "Sitzung wartet"))
-    alle, luecke = _bekannt(liste, auftraege)
+    alle, luecke = _bekannt(liste, neu, auftraege)
     zeilen_da = {f"{z.get('repo')}#{z.get('n')}" for v in liste for z in v["zeilen"]}
     for v in neu:
         epic = str(v["schluessel"]).split(":", 1)[-1]
@@ -243,15 +252,19 @@ def _po_und_fest(liste: list, neu: list, wartend: dict, auftraege: list) -> None
         for z in v["zeilen"]:
             if f"{z['repo']}#{z['n']}" in grund:
                 z["zustand"], z["grund"] = "wartet_auf_po", grund[f"{z['repo']}#{z['n']}"]
-            elif (z["zustand"] == "wartet" and not luecke
-                  and any(w not in alle for w in z["wartet_auf"])):
-                z["zustand"] = "haengt_fest"
-                z["grund"] = z["grund"] or "Vorgänger gehört zu keinem Vorhaben"
+            elif z["zustand"] == "wartet":
+                fremd = [w for w in z["wartet_auf"]
+                         if w not in alle and str(w).split("#")[0] not in luecke]
+                if fremd:
+                    z["zustand"], z["fremde_vorgaenger"] = "haengt_fest", fremd  # F021
+                    z["grund"] = z["grund"] or "Vorgänger gehört zu keinem Vorhaben"
 
 
-def _kennungen(liste: list, alt: list, jetzt: float) -> None:
+def _kennungen(liste: list, alt: list, jetzt: float) -> "dict | None":
     """Bekannte Aufgaben behalten ihre Kennung; ohne lesbare `kennungen.json` gilt die Zuordnung
-    der letzten Datei (F004). Neue zaehlen ueber jede je vergebene hinaus."""
+    der letzten Datei (F004). Neue zaehlen ueber jede je vergebene hinaus. Rueckgabe: neuer
+    Inhalt von `kennungen.json` oder None ohne Aenderung (geschrieben wird erst nach dem
+    Aufbau, #1126 F014)."""
     import dirigent_dienst as dd
     daten = dd._lesen(KENNUNGEN, None)
     if daten is None and (dd.ordner() / KENNUNGEN).exists():
@@ -271,8 +284,7 @@ def _kennungen(liste: list, alt: list, jetzt: float) -> None:
         if f"{z.get('repo')}#{z.get('n')}" not in vergeben:
             vergeben[f"{z.get('repo')}#{z.get('n')}"], naechste = f"A{naechste}", naechste + 1
         z["kennung"] = vergeben[f"{z.get('repo')}#{z.get('n')}"]
-    if vergeben != vorher:
-        dd._schreiben(KENNUNGEN, {"vergeben": vergeben})
+    return {"vergeben": vergeben} if vergeben != vorher else None
 
 
 def _ereignisse(alt: list, neu: list, schluss: list, jetzt: float) -> list:
@@ -312,28 +324,53 @@ def _bauen(lage: dict, wartend: dict, gestartet: list, jetzt: float, alt: tuple)
     neu = [v for v in liste if v is neu_v.get(v["schluessel"])]
     schluss = list((lage.get("abgemeldet") or {}).values())
     _po_und_fest(liste, neu, wartend, auftraege)
-    _kennungen(liste + schluss, alt_liste, jetzt)
+    kennungen = _kennungen(liste + schluss, alt_liste, jetzt)
     ereignisse = (ereignisse + _ereignisse(alt_liste, neu, schluss, jetzt))[-EREIGNISSE_MAX:]
     return {"version": VERSION, "zeitpunkt": jetzt,
             "rechner": rechner(lage["ist"], gestartet) if lage.get("ist")
             else alt_rechner or _unbekannt(),
-            "ereignisse": ereignisse, "vorhaben": liste}
+            "ereignisse": ereignisse, "vorhaben": liste, KENNUNGEN: kennungen}
+
+
+def _fehler(exc: Exception, jetzt: float) -> None:
+    import dirigent_dienst as dd
+    dd._log({"schluessel": "lagebild"}, {"art": "lagebild"},
+            f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+
+
+def _zweimal(tun, jetzt: float) -> bool:
+    for _ in range(2):
+        try:
+            tun()
+            return True
+        except Exception as exc:
+            _fehler(exc, jetzt)
+    return False
 
 
 def schreiben(lage: dict, wartend: dict, gestartet: list, jetzt: float) -> None:
     """`lagebild.json` am Laufende: ermittelte Vorhaben neu, die uebrigen mit ihren letzten
-    Zeilen und `ausfall`. Scheitert es an der alten Datei, ohne sie (F010). Wirft nie."""
+    Zeilen und `ausfall`. Nur wenn der Aufbau an der alten Datei scheitert, ohne sie (F010);
+    scheitert das Schreiben, werden dieselben Daten erneut geschrieben (#1126 F014). Wirft nie."""
     import dirigent_dienst as dd
+    daten = None
     for versuch in range(2):
         try:
             alt = (lage.get("alt") or _alt()) if versuch == 0 else ([], [], None)
             daten = _bauen(lage, wartend, gestartet, jetzt, alt)
-            dd._schreiben(DATEI, daten)
-            verteilen(daten, jetzt)
-            return
+            break
         except Exception as exc:
-            dd._log({"schluessel": "lagebild"}, {"art": "lagebild"},
-                    f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
+            _fehler(exc, jetzt)
+    if daten is None:
+        return
+    kennungen = daten.pop(KENNUNGEN, None)
+    if kennungen is not None:
+        _zweimal(lambda: dd._schreiben(KENNUNGEN, kennungen), jetzt)
+    if _zweimal(lambda: dd._schreiben(DATEI, daten), jetzt):
+        try:
+            verteilen(daten, jetzt)
+        except Exception as exc:
+            _fehler(exc, jetzt)
 
 
 
@@ -341,7 +378,10 @@ def schreiben(lage: dict, wartend: dict, gestartet: list, jetzt: float) -> None:
 
 VERTEILEN_TIMEOUT_S = 20
 ZIEL_BEFEHL = ("mkdir -p ~/.openspec/dirigent && t=~/.openspec/dirigent/.lagebild.$$ && "
-               "cat > \"$t\" && mv \"$t\" ~/.openspec/dirigent/lagebild.json")
+               "cat > \"$t\" && test $(wc -l < \"$t\") -eq 1 && "
+               "mv \"$t\" ~/.openspec/dirigent/lagebild.json; s=$?; rm -f \"$t\"; exit $s")
+# #1126 (F019): die Kopie ist eine Zeile JSON mit Zeilenende; fehlt es, brach die Uebertragung
+# ab, und die alte Datei bleibt stehen.
 
 
 def _ssh(argv: list, eingabe: str) -> None:
@@ -364,7 +404,7 @@ def verteilen(daten: dict, jetzt: float, lauf=None) -> None:
         eigen = dirigent_rechner.eigener(cfg)
         da = {r.get("name") for r in daten.get("rechner") or [] if r.get("erreichbar") is True}
         kopie = dict(daten, vorhaben=[dict(v, bereich=None) for v in daten.get("vorhaben") or []])
-        text = json.dumps(kopie, ensure_ascii=False)
+        text = json.dumps(kopie, ensure_ascii=False) + "\n"
     except Exception as exc:
         dd._log({"schluessel": "lagebild"}, {"art": "verteilen"},
                 f"fehler: {type(exc).__name__}: {str(exc)[:150]}", jetzt)
@@ -401,8 +441,10 @@ def _uhr(t) -> str:
 def _zeile_text(z: dict, jetzt: float) -> str:
     zustand, warten = str(z.get("zustand")), ", ".join(map(str, z.get("wartet_auf") or []))
     text = TEXTE.get(zustand, zustand)
-    if zustand == "haengt_fest" and warten:
-        text = f"hängt fest: {warten} gehört zu keinem Vorhaben"
+    fremd = z.get("fremde_vorgaenger")  # F021: nur die fremden; alte Zeilen ohne Feld: alle
+    fremd = ", ".join(map(str, fremd)) if isinstance(fremd, list) and fremd else warten
+    if zustand == "haengt_fest" and fremd:
+        text = f"hängt fest: {fremd} gehört zu keinem Vorhaben"
     elif zustand == "wartet" and warten:
         text = f"wartet auf {warten}"
     seit = z.get("seit")
@@ -416,8 +458,9 @@ def _zeile_text(z: dict, jetzt: float) -> str:
 def anzeige(daten: dict, jetzt: float) -> list:
     aus = [f"Lagebild, Stand {_uhr(daten.get('zeitpunkt'))}"] + \
         [h for h in [hinweis(daten, jetzt)] if h]
-    rechner_text = [f"{r.get('name')} {r.get('frei')} von {r.get('plaetze')} frei"
-                    if r.get("erreichbar") is not False else f"{r.get('name')} nicht erreichbar"
+    rechner_text = [f"{r.get('name')} nicht erreichbar" if r.get("erreichbar") is False
+                    else f"{r.get('name')} unbekannt" if r.get("frei") is None  # F017
+                    else f"{r.get('name')} {r.get('frei')} von {r.get('plaetze')} frei"
                     for r in daten.get("rechner") or [] if isinstance(r, dict)]
     if rechner_text:
         aus.append("Rechner: " + ", ".join(rechner_text))
