@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.54.1] - 2026-12-17
+
+### Fixed — Dirigent schließt die ruhende Vorgängerin nach „nicht erreicht“ (#1076)
+- `core/hooks/dirigent_fenster.py`: Einträge in `fenster.json` tragen `erstmals` (erster Zeitpunkt, zu dem das Fenster bekannt war; nie überschrieben, Bestandseinträge erhalten es beim ersten Lauf). `merken()` nimmt optional `jetzt`. Steht die Abnahme einer Aufgabe auf `nicht_erreicht` und war das Fenster schon vor diesem Zeitpunkt (`seit`) bekannt, gilt es als Vorgängerin: Sie wird nach 600 Sekunden Ruhe auch bei offener Aufgabe geschlossen, tokenlos oder mit dem Token der Aufgabe in `phase8_complete`. Alle übrigen Schutzregeln aus #1071 gelten weiter. Nach dem Schließen wird die Freigabe der Registrierung neu vorgemerkt, die bestehende Kette gibt frei und startet die Nacharbeit. Der Rückfall erfasst zusätzlich Sitzungen mit Token (nur erfassen, nicht schließen).
+- Doku: `docs/dirigent.md` Abschnitt „Fenster schließen“.
+- Tests: `tests/test_dirigent_fenster_nacharbeit.py`.
+
 ## [4.54.0] - 2026-12-17
 
 ### Changed — Dirigent misst die Auslastung selbst (#1066)

@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_dirigent_fenster_1071 import (DIALOG, KEY, NR, PANE, T0, Fenster,  # noqa: E402
                                         bild)
-from test_dirigent_registrierung_966 import CLAIM_ID, REPO  # noqa: E402
+from test_dirigent_registrierung_966 import CLAIM_ID, REPO, _sitzung  # noqa: E402
 
 STUNDE = 3600
 SEIT = T0 - 60  # Zeitpunkt des "nicht erreicht"
@@ -62,6 +62,7 @@ def vermerke(f) -> dict:
 
 
 def kette(f):
+    f.status[970] = "closed"  # Fenster-Attrappe: issue_status kennt sonst nur "open"
     f.w.issue(NR)
     f.w.claim(NR, CLAIM_ID)
     f.w.kette(NR)
@@ -74,6 +75,7 @@ def schliessen_und_ein_start(f):
     f.w.lauf(T0 + 720)
     assert f.w.status(NR, CLAIM_ID) == "freigegeben"
     assert len(f.w.starts(f"#{NR}")) == 1
+    f.w.agents("iMac", [_sitzung(NR, f"pnew-{NR}")])  # die gestartete Sitzung meldet sich
     f.w.lauf(T0 + 840)
     f.w.lauf(T0 + 1500)
     assert len(f.w.starts(f"#{NR}")) == 1, "genau ein Start"
@@ -156,9 +158,11 @@ def test_erstmals_gleich_seit_ist_vorgaengerin(tmp_path, monkeypatch):
 
 def test_anderes_terminal_bleibt(tmp_path, monkeypatch):
     f = vorgaengerin(tmp_path, monkeypatch)
-    f.ruhen(0)
+    auftrag = f.w.dd.auftrag_add(REPO, ["#970", f"#{NR}"])  # Auftrag fuer das Repo
+    assert f.lauf(0, [auftrag]) is True
     f.aendern(terminal_id="term-neu")
-    f.ruhen(60, 660, 1260)
+    for t in (60, 660, 1260):
+        assert f.lauf(t, [auftrag]) is True
     assert geschlossen(f) == []
     assert eintrag(f).get("erstmals", 0) > SEIT, "neuer Eintrag, neuer Zeitpunkt"
 
@@ -254,3 +258,38 @@ def test_token_sitzung_andere_phase_unberuehrt(tmp_path, monkeypatch, phase):
     assert geschlossen(f) == [] and f.abfragen == []
     assert eintrag(f).get("ruhe") is None
     assert eintrag(f).get("erstmals") == T0 - STUNDE
+
+
+# --- Gegenpruefung F001 / F002: aus dem Token erfasste Eintraege ------------------------
+
+@pytest.mark.parametrize("abnahme_status", [None, "nicht_erreicht"])
+def test_f001_po_bereich_ohne_nummer_nach_token_bleibt(tmp_path, monkeypatch, abnahme_status):
+    status = "closed" if abnahme_status is None else "open"
+    f = Fenster(tmp_path, monkeypatch, status=status,
+                tokens={"issue": str(NR), "phase": "phase6_implement"})
+    f.labels({f"ws-{PANE}": "PO-Notizen"})
+    auftrag = f.w.dd.auftrag_add(REPO, ["#970", f"#{NR}"])
+    assert f.lauf(-STUNDE, [auftrag]) is True
+    assert eintrag(f).get("n") == NR, "Vorbedingung: aus dem Token erfasst"
+    if abnahme_status:
+        abnahme(f)
+    f.aendern()  # Token verschwindet, Sitzung ruht
+    for t in (0, 600, 1200):
+        assert f.lauf(t, [auftrag]) is True
+    assert geschlossen(f) == []
+
+
+def test_f002_token_wechsel_fuehrt_nummer_nach(tmp_path, monkeypatch):
+    f = Fenster(tmp_path, monkeypatch, status="open",
+                tokens={"issue": str(NR), "phase": "phase6_implement"})
+    auftrag = f.w.dd.auftrag_add(REPO, ["#970", f"#{NR}"])
+    assert f.lauf(-STUNDE, [auftrag]) is True
+    f.aendern(tokens={"issue": "999", "phase": "phase6_implement"})
+    assert f.lauf(-600, [auftrag]) is True
+    assert eintrag(f).get("n") == 999 and eintrag(f).get("erstmals") == T0 - STUNDE
+    f.status[999] = "closed"
+    f.labels({f"ws-{PANE}": "#999 Andere"})
+    f.aendern()  # tokenlos, Bereich #999
+    for t in (0, 600):
+        assert f.lauf(t, [auftrag]) is True
+    assert geschlossen(f) == [f"ws-{PANE}"]

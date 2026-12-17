@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""#1071: Fenster ohne Workflow-Token schliessen; Spec dirigent_fenster_ohne_workflow.md."""
+"""#1071: Fenster ohne Workflow-Token schliessen; Spec dirigent_fenster_ohne_workflow.md.
+
+#1076: ruhende Vorgaengerin nach Abnahme "nicht erreicht"; Spec dirigent_fenster_nacharbeit.md.
+"""
 
 import hashlib
 import json
 import os
 from collections import Counter
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -30,14 +34,16 @@ def _ablage() -> dict:
 
 
 def zuordnung() -> dict:
-    """Gemerkte Fenster: {"rechner|pane": {"repo", "n", "terminal", "ruhe"}} (nur lesen)."""
+    """Gemerkte Fenster: {"rechner|pane": {"repo", "n", "terminal", "ruhe", "erstmals"}}."""
     return {k: dict(v) for k, v in _ablage()["fenster"].items()}
 
 
-def merken(repo, n, rechner, pane) -> None:
+def merken(repo, n, rechner, pane, jetzt=None) -> None:
     try:
         daten = _ablage()
-        daten["fenster"][f"{rechner}|{pane}"] = {"repo": repo, "n": int(n), "terminal": None}
+        erstmals = float(time.time() if jetzt is None else jetzt)
+        daten["fenster"][f"{rechner}|{pane}"] = {"repo": repo, "n": int(n), "terminal": None,
+                                                 "erstmals": erstmals}
         dd._schreiben(DATEI, daten)
     except Exception:
         pass
@@ -66,11 +72,16 @@ def _lauf(jetzt: float, auftraege: list) -> bool:
             fenster[key]["ruhe"] = None  # nicht beobachtet: Frist beginnt neu
     bereiche = Counter((k.split("|")[0], s.get("workspace_id")) for k, s in sitzungen.items()
                        if s.get("workspace_id") is not None)
-    lage = {"bereiche": bereiche, "offen": _sonderfenster(), "fenster": fenster}
+    lage = {"bereiche": bereiche, "offen": _sonderfenster(), "fenster": fenster,
+            "abnahme": _abnahmen()}
     ok = True
     for key, s in sitzungen.items():
-        eintrag = fenster.get(key) or _rueckfall(s, projekte)
+        eintrag = _abgleich(fenster.get(key), s)
+        if eintrag is None:
+            fenster.pop(key, None)
+            eintrag = _rueckfall(s, projekte)
         if eintrag is not None:
+            eintrag.setdefault("erstmals", jetzt)  # #1076: nie ueberschreiben
             fenster[key] = eintrag
             try:
                 ok = _pruefen(key, s, eintrag, lage, jetzt) and ok
@@ -113,10 +124,24 @@ def _nummer(bereich) -> int:
 
 
 def _rueckfall(s: dict, projekte: list) -> "dict | None":
-    n = _nummer(s.get("bereich"))
-    if not _tokenlos(s) or s.get("repo") not in projekte or n <= 0:
+    """Tokenlos: Nummer aus dem Bereich; mit Token (#1076, nur erfassen): aus dem Token."""
+    n = _nummer(s.get("bereich")) if _tokenlos(s) else (lu._issue_of(s) or 0)
+    if s.get("repo") not in projekte or n <= 0:
         return None
-    return {"repo": s.get("repo"), "n": n, "terminal": None, "ruhe": None}
+    eintrag = {"repo": s.get("repo"), "n": n, "terminal": None, "ruhe": None}
+    if not _tokenlos(s):
+        eintrag["aus_token"] = True
+    return eintrag
+
+
+def _abgleich(eintrag, s: dict) -> "dict | None":
+    """#1076: Eintrag aus dem Token folgt dem Token; tokenlos nur bei passender Bereichsnummer."""
+    if not eintrag or not eintrag.get("aus_token"):
+        return eintrag or None
+    if not _tokenlos(s):
+        eintrag["n"] = lu._issue_of(s) or eintrag.get("n")  # erstmals bleibt
+        return eintrag
+    return eintrag if _nummer(s.get("bereich")) == eintrag.get("n") else None
 
 
 def _sonderfenster() -> "set | None":
@@ -147,7 +172,8 @@ def _pruefen(key: str, s: dict, eintrag: dict, lage: dict, jetzt: float) -> bool
         del lage["fenster"][key]  # Fensterkennung wiederverwendet
         return True
     eintrag["terminal"] = eintrag.get("terminal") or s.get("terminal")
-    stand = _stand(key, s, eintrag, lage) if _tokenlos(s) else None  # Token: Sache von plan()
+    vorg = _vorgaengerin(s, eintrag, lage)
+    stand = _stand(key, s, eintrag, lage) if _tokenlos(s) or vorg else None  # Token: plan()
     ruhe = eintrag.get("ruhe") or {}
     neu = {"seit": jetzt, "seq": stand[0], "pruef": stand[1], "gesehen": jetzt} if stand else None
     if stand is None or [ruhe.get("seq"), ruhe.get("pruef")] != list(stand) \
@@ -157,6 +183,12 @@ def _pruefen(key: str, s: dict, eintrag: dict, lage: dict, jetzt: float) -> bool
     ruhe["gesehen"] = jetzt
     if jetzt - float(ruhe["seit"]) < RUHE_S:
         return True
+    if vorg:  # #1076: Ausnahme zu Regel 9, keine Statusabfrage
+        ok = _schliessen(key, eintrag, lage["fenster"], jetzt)
+        if ok:
+            import dirigent_registrierung
+            dirigent_registrierung.vormerken(eintrag.get("repo"), eintrag.get("n"), jetzt)
+        return ok
     try:
         status = dd.issue_status(eintrag.get("repo"), int(eintrag.get("n"))).get("status")
     except Exception:
@@ -165,6 +197,33 @@ def _pruefen(key: str, s: dict, eintrag: dict, lage: dict, jetzt: float) -> bool
         return _schliessen(key, eintrag, lage["fenster"], jetzt)
     eintrag["ruhe"] = neu
     return True
+
+
+def _abnahmen() -> "dict | None":
+    """Abnahme-Ablage; None = vorhanden, aber nicht lesbar."""
+    import dirigent_abnahme
+    try:
+        pfad = dirigent_abnahme.ablage_pfad()
+        if pfad.exists() and not isinstance(json.loads(pfad.read_text("utf-8")), dict):
+            return None
+        return dirigent_abnahme.ablage()
+    except Exception:
+        return None
+
+
+def _vorgaengerin(s: dict, eintrag: dict, lage: dict) -> bool:
+    """#1076: Fenster von vor einem "nicht erreicht" seiner Aufgabe (Regeln 1 bis 3 und 5)."""
+    import dirigent
+    try:
+        n = int(eintrag.get("n"))
+        e = (lage.get("abnahme") or {}).get(f"{eintrag.get('repo')}#{n}") or {}
+        if e.get("status") != "nicht_erreicht" \
+                or not float(eintrag["erstmals"]) <= float(e.get("seit")):
+            return False
+    except Exception:
+        return False
+    return _tokenlos(s) or (lu._issue_of(s) == n
+                            and dirigent.phase_schluessel(s.get("phase")) == dirigent.PHASE8)
 
 
 def _stand(key: str, s: dict, eintrag: dict, lage: dict) -> "tuple | None":
