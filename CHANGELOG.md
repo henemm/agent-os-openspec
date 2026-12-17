@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.67.1] - 2026-12-17
+
+### Fixed — kein Stillstand, solange eine fertige Sitzung noch ausliefert (#1077)
+- `dirigent_po._steht`: Eine Sitzung in `phase8_complete` zählt gegen den Stillstand, solange sie einen Hintergrundbefehl, einen Wartevermerk oder `agent_status == "working"` hat (höchstens `OBERGRENZE_S`, 180 min ab `seit`; ohne `seit` gilt sie als gerade beobachtet) oder `wartet_bis` in der Zukunft liegt. Das gilt auch, wenn sie zugleich auf dich wartet. Ohne diese Merkmale, mit abgelaufener Frist oder nach 180 min meldet der Dienst wie bisher nach 15 min Stillstand. Sitzungen vor `phase8_complete` und die Platzbelegung (#891) bleiben unverändert.
+- Doku: `docs/dirigent.md`. Tests: `tests/test_dirigent_stillstand_hintergrund_1077.py`.
+
 ## [4.67.0] - 2026-12-17
 
 ### Added — Lagebild in der Ticket-Spalte der Herdr-App (#1118, Epic #1112)

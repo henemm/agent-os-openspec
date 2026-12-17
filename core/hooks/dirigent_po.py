@@ -53,8 +53,10 @@ def _arbeitsordner_belegt(soll: list, ist: dict) -> bool:
     return bool(offen) and all(n in claims for n in offen)
 
 
-def _steht(soll: list, ist: dict, aktionen: list) -> bool:
+def _steht(soll: list, ist: dict, aktionen: list, jetzt: "float | None" = None) -> bool:
+    import time
     import dirigent
+    jetzt = time.time() if jetzt is None else jetzt
     if all(dirigent._erledigt(s) or "status:deferred" in (s.get("labels") or [])
            for s in soll):
         return False  # #1044: Zurueckgestelltes startet nicht, ist also kein Stillstand
@@ -74,8 +76,23 @@ def _steht(soll: list, ist: dict, aktionen: list) -> bool:
         return False  # #988: gesperrtes Issue, Stoerung start_gescheitert ist schon offen
     if _arbeitsordner_belegt(soll, ist):
         return False  # #1046: Teile laufen in einem anderen Arbeitsordner
-    return not any(s.get("zustand") != "wartet_auf_dich" and s.get("phase") != dirigent.PHASE8
-                   for s in ist.get("sitzungen") or [])
+    return not any(_lebt(s, jetzt) for s in ist.get("sitzungen") or [])
+
+
+def _lebt(s: dict, jetzt: float) -> bool:
+    """Sitzung zaehlt gegen Stillstand. #1077: in `phase8_complete` nur, solange sie noch auf
+    die Auslieferung wartet (Hintergrundbefehl, Wartevermerk, `working` bis `OBERGRENZE_S`
+    ab `seit`, oder kuenftige Frist `wartet_bis`)."""
+    import dirigent
+    if s.get("phase") != dirigent.PHASE8:
+        return s.get("zustand") != "wartet_auf_dich"
+    frist = dirigent._frist(s)
+    if frist is not None and jetzt < frist:
+        return True
+    beschaeftigt = (s.get("hintergrund") or s.get("wartet")
+                    or s.get("agent_status") == "working")
+    seit = jetzt if s.get("seit") is None else float(s["seit"])
+    return bool(beschaeftigt) and jetzt - seit <= dirigent.OBERGRENZE_S
 
 
 def stillstand(auftrag: dict, soll: list, ist: dict, aktionen: list,
@@ -85,7 +102,7 @@ def stillstand(auftrag: dict, soll: list, ist: dict, aktionen: list,
         daten = _ablage()
         uhr = daten.setdefault("stillstand", {})
         key = auftrag.get("schluessel")
-        if not _steht(soll, ist, aktionen):
+        if not _steht(soll, ist, aktionen, jetzt):
             if uhr.pop(key, None) is not None:
                 _dd()._schreiben(ABLAGE, daten)
             return [], True
