@@ -292,9 +292,9 @@ def test_ac7_plugin_datei_wirkt_ohne_henemm_infra(tmp_path, monkeypatch, _plugin
     assert dirigent_rechner.arbeitsordner_zuordnung() == {"Server": {ORDNER: ISSUE_REPO}}
     sitzungen, _ = _sammeln()
     assert [s["repo"] for s in sitzungen] == [ISSUE_REPO]
-    # Plaetze unveraendert (Standard, da ohne henemm-infra)
+    # #1049: Datei nur mit arbeitsordner, ohne henemm-infra -> nur der eigene Rechner, 1 Platz
     assert dirigent_rechner.plaetze(dirigent_rechner.laden()) == \
-        dirigent_rechner.plaetze(dirigent_rechner.STANDARD)
+        {dirigent_rechner.systemname(): 1}
 
 
 def test_ac7_plugin_datei_gilt_allein_plaetze_aus_laden(tmp_path, monkeypatch, _plugin_ordner):

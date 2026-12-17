@@ -330,11 +330,10 @@ def _rechner(repo: str, erreichbar: dict) -> "str | None":
     """Erster erreichbarer Rechner laut Ortsregel (#888); #963: nur mit eingetragenem Ordner."""
     import dirigent
     import dirigent_rechner
-    cfg = dirigent_rechner.laden()  # #963: Plaetze aus rechner.json
+    cfg = dirigent_rechner.laden()  # #963/#1049: Rechnerdatei, deren Reihenfolge gilt
     basis = dirigent_rechner.ordnerplaetze(repo, dirigent_rechner.plaetze(cfg), cfg)
-    plaetze = dirigent.ortsplaetze(repo, basis, dirigent._tabelle_text())
-    reihe = list(dirigent.ORTSWAHL) + [r for r in plaetze if r not in dirigent.ORTSWAHL]
-    return next((r for r in reihe if plaetze.get(r, 0) > 0 and erreichbar.get(r, True)), None)
+    plaetze = dirigent.ortsregel(repo, basis, cfg)
+    return next((r for r, n in plaetze.items() if n > 0 and erreichbar.get(r, True)), None)
 
 
 def _ordner(repo: str, rechner) -> str:

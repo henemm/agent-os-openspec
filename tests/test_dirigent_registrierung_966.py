@@ -211,6 +211,8 @@ class Welt:
         self.dd, self.mp = dirigent_dienst, monkeypatch
         self.ordner = tmp_path / "dirigent-daten"
         monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(self.ordner))
+        from conftest import bisherige_rechner
+        bisherige_rechner(self.ordner)  # #1049: bisherige Rechnerliste als Einstellungsdatei
         monkeypatch.setenv("OPENSPEC_DIRIGENT_RECHNER", "Server")
         home = tmp_path / "home"
         self.repo_pfad = home / REPO

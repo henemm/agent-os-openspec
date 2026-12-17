@@ -59,6 +59,13 @@ def _auftrag(tmp_path, monkeypatch, repo):
 
 
 def test_ac4_runde_begrenzt_auch_gespeicherte_plaetze(tmp_path, monkeypatch):
+    # #1049: die Ortsregel steht jetzt in der Rechnerdatei (`ohne_repos`), nicht in der Tabelle
+    import json
+    import os
+    from conftest import BISHERIGE_RECHNER
+    cfg = {r: dict(w) for r, w in BISHERIGE_RECHNER.items()}
+    cfg["iMac"]["ohne_repos"] = ["henemm-infra"]
+    (Path(os.environ["OPENSPEC_DIRIGENT_DIR"]) / "rechner.json").write_text(json.dumps(cfg))
     d = _auftrag(tmp_path, monkeypatch, "henemm/henemm-infra")
     gesehen = {}
     monkeypatch.setattr(d, "_soll", lambda root, epic: [])

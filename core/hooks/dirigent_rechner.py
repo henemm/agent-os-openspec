@@ -1,29 +1,24 @@
 #!/usr/bin/env python3
-"""Rechner des Dirigenten (#963): Plaetze, bekannte Rechner, Ordner, Auslastungssperre.
+"""Rechner des Dirigenten (#963, #1049): Plaetze, bekannte Rechner, Ordner, Ortsregel, Sperre.
 
-Gemeinsame Quelle ist `henemm-infra/scripts/rechner.json` ({Rechner: {"plaetze", "ssh",
-"mobil", "ordner": {repo: pfad}}}); fehlt sie oder ist sie unlesbar, gilt `STANDARD`.
-Bekannt sind die eingeschalteten Eintraege von `herdr machine list` plus der Server selbst.
-Unbekannte sowie mobile, ausgeschaltete Rechner bekommen keine Plaetze und gelten nicht als
-Ausfall. `lage.py --kapazitaet` liefert die Auslastung; kritischer Speicherdruck oder
-Load >= Kerne sperrt neue Starts auf dem Rechner. Reine Funktionen ausser `laden`,
-`maschinen_text` und `kapazitaet_holen`; diese werfen nie.
+Quelle ist die eigene Datei `<Dirigent-Ordner>/rechner.json` ({Rechner: {"plaetze", "ssh",
+"mobil", "ordner", "arbeitsordner", "zugang", "ohne_repos"}}); ihre Reihenfolge ist die der
+Ortswahl. Enthaelt sie keinen Eintrag mit `plaetze`, gilt im Uebergang (#1050) die alte Datei
+aus `henemm-infra`; fehlt auch die, nur der eigene Rechner mit 1 Platz. Eine kaputte eigene
+Datei meldet `fehler()`; der Dienst laeuft dann nicht. Bekannt sind die eingeschalteten
+Eintraege von `herdr machine list` plus der eigene Rechner. Unbekannte sowie mobile,
+ausgeschaltete Rechner bekommen keine Plaetze und gelten nicht als Ausfall.
+`lage.py --kapazitaet` liefert die Auslastung; kritischer Speicherdruck oder Load >= Kerne
+sperrt neue Starts auf dem Rechner. `laden`, `maschinen_text` und `kapazitaet_holen` werfen nie.
 """
 
-import copy
 import json
 import os
+import socket
 import subprocess
 import sys
 from pathlib import Path
 
-EIGEN = "Server"
-STANDARD = {
-    "iMac": {"plaetze": 5, "ssh": "imac", "mobil": False},
-    "Server": {"plaetze": 2, "ssh": None, "mobil": False},
-    "MacBook Pro": {"plaetze": 4, "ssh": "mbp", "mobil": True},
-    "MacBook Air": {"plaetze": 0, "ssh": "mba", "mobil": True},
-}
 KANDIDATEN = ("henemm-infra/scripts", "Developer/henemm-infra/scripts")
 KAPAZITAET_TIMEOUT_S = 90
 MASCHINEN_TIMEOUT_S = 10
@@ -33,27 +28,115 @@ def _kandidaten(name: str) -> list:
     return [Path.home() / basis / name for basis in KANDIDATEN]
 
 
-def _lesen(pfad: Path) -> "dict | None":
+def _platz_ok(p) -> bool:
+    return isinstance(p, int) and not isinstance(p, bool) and p >= 0
+
+
+def datei() -> Path:
+    """#1049: eigene Rechnerdatei im Dirigent-Ordner."""
+    import dirigent_dienst
+    return dirigent_dienst.ordner() / "rechner.json"
+
+
+def _grund(daten) -> "str | None":
+    import re
+    import herdr_bridge
+    if not isinstance(daten, dict):
+        return "kein JSON-Objekt"
+    for name, werte in daten.items():
+        if not re.fullmatch(herdr_bridge.MACHINE_NAME_RE, name):  # F003: wie beim Start
+            return f"{name}: ungueltiger Rechnername (nur A-Z, a-z, 0-9, Leerzeichen, . _ -)"
+        if not isinstance(werte, dict):
+            return f"{name}: Eintrag ist kein Objekt"
+        if not _platz_ok(werte.get("plaetze", 0)):
+            return f"{name}: plaetze ungueltig ({werte.get('plaetze')!r})"
+        if not isinstance(werte.get("ohne_repos", []), list):
+            return f"{name}: ohne_repos ist keine Liste"
+    return None
+
+
+def _datei_lesen(pfad) -> "tuple[dict | None, str | None]":
+    """(Inhalt, Fehler mit Pfad) einer Rechnerdatei; (None, None), wenn sie fehlt."""
+    pfad = Path(pfad)
     try:
-        daten = json.loads(Path(pfad).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    if not isinstance(daten, dict) or not daten:
-        return None
-    for werte in daten.values():
-        p = werte.get("plaetze", 0) if isinstance(werte, dict) else None
-        if not isinstance(p, int) or isinstance(p, bool) or p < 0:
-            return None
-    return daten
+        daten = json.loads(pfad.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None, None
+    except (OSError, UnicodeDecodeError) as exc:
+        return None, f"{pfad}: nicht lesbar ({exc})"
+    except ValueError as exc:
+        return None, f"{pfad}: kein gueltiges JSON ({exc})"
+    grund = _grund(daten)
+    return (None, f"{pfad}: {grund}") if grund else (daten, None)
+
+
+def _eigene() -> "tuple[dict | None, str | None]":
+    return _datei_lesen(datei())
+
+
+def fehler() -> "str | None":
+    """Grund (mit Pfad), warum die eigene oder im Uebergang die alte Datei unbrauchbar ist;
+    None = in Ordnung oder fehlt (F004: kaputte alte Datei wie kaputte eigene)."""
+    grund = _eigene()[1]
+    return grund if grund or not uebergang() else _alt()[1]
+
+
+def uebergang() -> bool:
+    """Eigene Datei fehlt oder hat keinen Eintrag mit `plaetze` (#1050: alte Quellen gelten)."""
+    daten, grund = _eigene()
+    return grund is None and not any("plaetze" in w for w in (daten or {}).values())
+
+
+def systemname() -> str:
+    return os.environ.get("OPENSPEC_DIRIGENT_RECHNER") or socket.gethostname().split(".")[0]
 
 
 def laden(pfad=None) -> dict:
-    """rechner.json lesen (`pfad` oder erster lesbarer Kandidat); sonst Kopie von STANDARD."""
-    for kandidat in ([pfad] if pfad is not None else _kandidaten("rechner.json")):
-        daten = _lesen(kandidat)
+    """Rechner in Ortswahl-Reihenfolge: `pfad`, sonst eigene Datei, im Uebergang die alte,
+    sonst nur der eigene Rechner mit 1 Platz. Kaputte Datei -> {} (keine Plaetze)."""
+    if pfad is not None:
+        return _datei_lesen(pfad)[0] or {}
+    daten, grund = _eigene()
+    if grund:
+        return {}
+    if not uebergang():
+        return dict(daten)
+    alt, grund = _alt()
+    return {} if grund else alt or {systemname(): {"plaetze": 1}}
+
+
+# Übergang #1050 Anfang: alte Datei aus henemm-infra, Reihenfolge der alten Ortswahl
+ALTE_ORTSWAHL = ("iMac", "Server", "MacBook Pro")
+
+
+def _alt() -> "tuple[dict | None, str | None]":
+    """(Inhalt, Fehler) der ersten vorhandenen alten Datei; (None, None) ohne alte Datei."""
+    for kandidat in _kandidaten("rechner.json"):
+        daten, grund = _datei_lesen(kandidat)
+        if grund or daten == {}:
+            return None, grund or f"{kandidat}: keine Rechner"
         if daten is not None:
-            return daten
-    return copy.deepcopy(STANDARD)
+            reihe = [r for r in ALTE_ORTSWAHL if r in daten]
+            return {r: daten[r] for r in reihe + [r for r in daten if r not in reihe]}, None
+    return None, None
+# Übergang #1050 Ende
+
+
+def eigener(cfg: "dict | None" = None) -> str:
+    """Eigener Rechner: Umgebungsvariable, Eintrag mit `zugang: lokal`, einziger Eintrag ohne
+    `ssh` und ohne anderen `zugang`, sonst der Systemname."""
+    if os.environ.get("OPENSPEC_DIRIGENT_RECHNER"):
+        return os.environ["OPENSPEC_DIRIGENT_RECHNER"]
+    eintraege = [(r, w) for r, w in (laden() if cfg is None else cfg).items()
+                 if isinstance(w, dict)]
+    lokal = [r for r, w in eintraege if w.get("zugang") == "lokal"]
+    ohne = [r for r, w in eintraege if not w.get("ssh") and not w.get("zugang")]
+    return lokal[0] if lokal else ohne[0] if len(ohne) == 1 else systemname()
+
+
+def ort_label(rechner: str) -> str:
+    """`ort:<rechner>`, klein, Leerzeichen als `-` (#1049)."""
+    return "ort:" + "-".join(str(rechner).lower().split())
 
 
 def plaetze(cfg: dict) -> dict:
@@ -61,12 +144,19 @@ def plaetze(cfg: dict) -> dict:
     return {r: int((c or {}).get("plaetze") or 0) for r, c in cfg.items()}
 
 
+def repo_plaetze(repo: str, cfg: dict) -> dict:
+    """Plaetze je Rechner fuer `repo` in Ortswahl-Reihenfolge: `ordner` und `ohne_repos`."""
+    return {r: (0 if repo in ((cfg.get(r) or {}).get("ohne_repos") or ()) else n)
+            for r, n in ordnerplaetze(repo, plaetze(cfg), cfg).items()}
+
+
 def bekannte(text) -> "set | None":
-    """Namen der eingeschalteten Eintraege aus `herdr machine list` plus Server; None -> None.
+    """Namen der eingeschalteten Eintraege aus `herdr machine list` plus eigener Rechner;
+    None -> None.
     Nicht leere Ausgabe ohne eine einzige lesbare Zeile (anderes Format) -> None."""
     if text is None:
         return None
-    namen, zeilen, lesbar = {EIGEN}, [z for z in str(text).splitlines() if z.strip()], 0
+    namen, zeilen, lesbar = {eigener()}, [z for z in str(text).splitlines() if z.strip()], 0
     for zeile in zeilen:
         teile = [t.strip() for t in zeile.split("\t")]
         if len(teile) >= 5 and teile[1]:
@@ -92,29 +182,29 @@ def maschinen_text() -> "str | None":
 
 
 def bekannte_holen() -> set:
-    """Bekannte Rechner laut herdr; scheitert die Abfrage, die aus `config.yaml` plus Server."""
+    """Bekannte Rechner laut herdr; scheitert die Abfrage, die der Sitzungsabfrage plus eigener."""
     bekannt = bekannte(maschinen_text())
     if bekannt is not None:
         return bekannt
     try:
         import lage_uebersicht as lu
-        return set(lu._machines()) | {EIGEN}
+        return set(lu._machines()) | {eigener()}
     except Exception:
-        return {EIGEN}
+        return {eigener()}
 
 
 def zusatz(bekannt, cfg: dict) -> list:
-    """Bekannte Rechner mit Plaetzen ausser dem Server (deren Sitzungen zaehlen mit)."""
-    p = plaetze(cfg)
-    return sorted(r for r in (bekannt or ()) if r != EIGEN and p.get(r, 0) > 0)
+    """Bekannte Rechner mit Plaetzen ausser dem eigenen (deren Sitzungen zaehlen mit)."""
+    p, eigen = plaetze(cfg), eigener()
+    return sorted(r for r in (bekannt or ()) if r != eigen and p.get(r, 0) > 0)
 
 
 def anwenden(plaetze: dict, erreichbar: dict, cfg: dict, bekannt) -> "tuple[dict, dict]":
-    """Unbekannte (ausser Server) und mobile, nicht erreichbare Rechner: Plaetze 0 und aus
+    """Unbekannte (ausser dem eigenen) und mobile, nicht erreichbare Rechner: Plaetze 0 und aus
     `erreichbar` entfernt (kein Ausfall). Feste Rechner bleiben mit False stehen."""
-    p2, e2 = dict(plaetze), dict(erreichbar)
+    p2, e2, eigen = dict(plaetze), dict(erreichbar), eigener()
     for r in list(p2) + list(e2):
-        unbekannt = bekannt is not None and r != EIGEN and r not in bekannt
+        unbekannt = bekannt is not None and r != eigen and r not in bekannt
         mobil_aus = bool((cfg.get(r) or {}).get("mobil")) and e2.get(r) is False
         if unbekannt or mobil_aus:
             if r in p2:

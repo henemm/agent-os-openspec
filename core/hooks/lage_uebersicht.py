@@ -8,8 +8,9 @@ und Phase, erledigte Aufgaben, offene ohne Sitzung (rot) und nicht erreichbare
 Rechner.
 
 Quellen (alle nur lesend, jede darf ausfallen):
-- herdr lokal `agent list` und je Rechner aus `herdr.plan_pane.machines`
-  `--machine <M> agent list` (`HERDR_BIN_PATH`); nur Sitzungen dieses Projekts;
+- herdr lokal `agent list` und je Rechner aus `herdr.plan_pane.machines` (sonst die
+  Rechner mit Plaetzen aus der Rechnerdatei, #1049) `--machine <M> agent list`
+  (`HERDR_BIN_PATH`); nur Sitzungen dieses Projekts;
 - GitHub (`gh issue view`) für Titel und Registrierungen (`openspec-claim`).
 
 Vorbild der Abfrage: henemm-infra `scripts/lage.py`. Nichts wird je in eine
@@ -29,7 +30,6 @@ _HOOK_DIR = Path(__file__).resolve().parent
 if str(_HOOK_DIR) not in sys.path:
     sys.path.insert(0, str(_HOOK_DIR))
 
-LOCAL_MACHINE = "Server"
 HERDR_TIMEOUT_S = 6.0
 GH_TIMEOUT_S = 6.0
 GH_CACHE_TTL_S = 300.0
@@ -54,6 +54,18 @@ FUSSLEISTE_ZEILEN = 6  # ohne erkennbare Eingabebox
 UEBER_BOX_ZEILEN = 3
 
 _gh_cache: dict = {}  # {issue: (zeit, {"title": str|None, "claim": {...}})}
+
+
+def _lokal() -> str:
+    """#1049: Name des eigenen Rechners laut Rechnerdatei (Abfrage ohne `--machine`)."""
+    import dirigent_rechner
+    return dirigent_rechner.eigener()
+
+
+def __getattr__(name: str):
+    if name == "LOCAL_MACHINE":  # #1049: frueher fester Name, jetzt aus der Rechnerdatei
+        return _lokal()
+    raise AttributeError(name)
 
 
 # --- rein -------------------------------------------------------------------
@@ -239,7 +251,7 @@ def hintergrund_laeuft(pane, machine) -> bool:
     binary = _binary()
     if binary is None or not pane:
         return False
-    ort = ["--machine", machine] if machine and machine != LOCAL_MACHINE else []
+    ort = ["--machine", machine] if machine and machine != _lokal() else []
     try:
         res = subprocess.run([binary] + ort + ["pane", "read", "--source", "visible", str(pane)],
                              stdin=subprocess.DEVNULL, capture_output=True, text=True,
@@ -255,7 +267,7 @@ def _herdr_agents(binary: str, machine: "str | None") -> list:
                          timeout=HERDR_TIMEOUT_S, close_fds=True)
     if res.returncode != 0:
         raise RuntimeError(f"Exit {res.returncode}")
-    return parse_agents(res.stdout, machine or LOCAL_MACHINE,
+    return parse_agents(res.stdout, machine or _lokal(),
                         labels=_workspace_labels(binary, machine))
 
 
@@ -275,23 +287,20 @@ def _workspace_labels(binary: str, machine: "str | None") -> dict:
 
 
 def _machines() -> list:
-    """#943: leer (Cron im Home, keine Config in Sicht) -> `config.yaml` neben `core/hooks`."""
+    """#943: Projekteintrag `herdr.plan_pane.machines`; leer (Cron im Home) -> #1049: die
+    Rechner mit Plaetzen aus der Rechnerdatei ausser dem eigenen."""
     try:
         import herdr_bridge
         machines = list(herdr_bridge.plan_pane_settings().get("machines") or [])
     except Exception:
         machines = []
-    return machines or _repo_machines()
-
-
-def _repo_machines() -> list:
+    if machines:
+        return machines
     try:
-        import yaml
-        pfad = Path(__file__).resolve().parent.parent.parent / "config.yaml"
-        cfg = yaml.safe_load(pfad.read_text(encoding="utf-8")) or {}
-        pp = ((cfg.get("herdr") or {}).get("plan_pane") or {}).get("machines")
-        return [m.strip() for m in pp if isinstance(m, str) and m.strip()] \
-            if isinstance(pp, list) else []
+        import dirigent_rechner
+        cfg = dirigent_rechner.laden()
+        eigen = dirigent_rechner.eigener(cfg)
+        return [r for r, n in dirigent_rechner.plaetze(cfg).items() if n > 0 and r != eigen]
     except Exception:
         return []
 
@@ -321,10 +330,11 @@ def collect_sessions(repo: str, zusatz: "list | None" = None,
     #963: `zusatz` = weitere bekannte Rechner (herdr), zusaetzlich zu `config.yaml`.
     #969: `alle` (Liste) wird mit allen Agenten aller Projekte gefuellt."""
     weitere = list(dict.fromkeys(list(_machines()) + list(zusatz or [])))
-    machines = [None] + [m for m in weitere if m != LOCAL_MACHINE]
+    lokal = _lokal()
+    machines = [None] + [m for m in weitere if m != lokal]
     binary = _binary()
     if binary is None:
-        return [], [m or LOCAL_MACHINE for m in machines]
+        return [], [m or lokal for m in machines]
     sessions, unreachable = [], []
 
     def ask(machine):
@@ -338,9 +348,9 @@ def collect_sessions(repo: str, zusatz: "list | None" = None,
     zuordnung = _arbeitsordner()
     for machine, found in results:
         if found is None:
-            unreachable.append(machine or LOCAL_MACHINE)
+            unreachable.append(machine or lokal)
             continue
-        eigen = zuordnung.get(machine or LOCAL_MACHINE) or {}
+        eigen = zuordnung.get(machine or lokal) or {}
         for s in found:  # #1046: Sitzung im Arbeitsordner zaehlt fuer das Issue-Repo
             if s.get("repo") in eigen:
                 s["repo"] = eigen[s["repo"]]

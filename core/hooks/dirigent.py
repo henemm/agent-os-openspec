@@ -29,8 +29,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import dirigent_rechner  # noqa: E402
 
-PLAETZE = dirigent_rechner.plaetze(dirigent_rechner.STANDARD)  # #963: Quelle rechner.json
-ORTSWAHL = ("iMac", "Server", "MacBook Pro")
 FRISCH_S = 5 * 60
 ANSTOSS_S = 5 * 60  # #913: steht so lange, dann einmal anstossen; danach so lange bis Haenger
 STEHEND_STATUS = ("idle", "done")
@@ -44,11 +42,7 @@ ZEITLIMIT_S = 20 * 60
 LIMIT_STILL = ("anstossen", "wecken", "melden_haenger", "melden_steht")  # #1012
 _VORGAENGER_RE = re.compile(r"(?:wartet auf|blocked by)\s+((?:[\w.-]+/)?[\w.-]+)?#(\d+)",
                             re.IGNORECASE)
-ORT_IMAC_LABEL = "ort:imac"
 PHASE8 = "phase8_complete"
-PROJEKTE_PFADE = ("~/henemm-infra/scripts/sitzung-starten.sh",
-                  "~/Developer/henemm-infra/scripts/sitzung-starten.sh")
-_PROJEKT_RE = re.compile(r'^\s*"([^"|]*)\|([^"|]*)\|([^"|]*)\|([^"|]*)"\s*$')
 _PHASE_WORTE = (("adversary", "phase6b_adversary"), ("gegenpr", "phase6b_adversary"),
                 ("analyse", "phase2_analyse"), ("spec", "phase3_spec"),
                 ("tdd", "phase5_tdd_red"), ("implement", "phase6_implement"),
@@ -70,6 +64,26 @@ def phase_schluessel(text) -> "str | None":
             return schluessel
     m = re.match(r"(\d+)/\d+", roh)
     return _PHASE_NUMMERN.get(m.group(1)) if m else None
+
+
+def __getattr__(name: str):
+    """#1049: `PLAETZE` = Plaetze laut Rechnerdatei (keine festen Werte mehr)."""
+    if name == "PLAETZE":
+        return dirigent_rechner.plaetze(dirigent_rechner.laden())
+    raise AttributeError(name)
+
+
+def ortsregel(repo: str, plaetze: dict, cfg: dict) -> dict:
+    """#1049: `ohne_repos` der Rechnerdatei; im Uebergang (#1050) die alte Tabelle."""
+    out = {r: (0 if repo in ((cfg.get(r) or {}).get("ohne_repos") or ()) else n)
+           for r, n in plaetze.items()}
+    return ortsplaetze(repo, out, _tabelle_text()) if dirigent_rechner.uebergang() else out
+
+
+# Übergang #1050 Anfang: Spalten der alten Tabelle aus sitzung-starten.sh (#888)
+PROJEKTE_PFADE = ("~/henemm-infra/scripts/sitzung-starten.sh",
+                  "~/Developer/henemm-infra/scripts/sitzung-starten.sh")
+_PROJEKT_RE = re.compile(r'^\s*"([^"|]*)\|([^"|]*)\|([^"|]*)\|([^"|]*)"\s*$')
 
 
 def _tabelle_text() -> "str | None":
@@ -111,6 +125,7 @@ def ortsplaetze(repo: str, plaetze: dict, tabelle_text) -> dict:
     for imac, server in treffer:
         erlaubt &= _erlaubt(imac, server, set(plaetze))
     return {r: (n if r in erlaubt else 0) for r, n in plaetze.items()}
+# Übergang #1050 Ende
 
 
 def stehend(s: dict) -> bool:
@@ -241,7 +256,8 @@ def _erkennbar(ist: dict, n, g: dict) -> bool:
 
 
 def _freie_rechner(ist: dict, plaetze: dict, frisch: dict) -> list:
-    """Rechner mit freien Plaetzen in Ortswahl-Reihenfolge; #963: ohne gesperrte.
+    """Rechner mit freien Plaetzen in Ortswahl-Reihenfolge (#1049: die der Rechnerdatei,
+    also von `plaetze`); #963: ohne gesperrte.
     #969: belegt = arbeitende Sitzungen aller Projekte (`ist["arbeitend"]`) plus frische
     Starts (eigene `frisch`, fremde `ist["gestartet_fremd"]`), die noch nicht erkennbar sind."""
     erreichbar = ist.get("erreichbar") or {}
@@ -252,8 +268,7 @@ def _freie_rechner(ist: dict, plaetze: dict, frisch: dict) -> list:
     for g in list(ist.get("arbeitend") or []) + [g for n, g in starts
                                                   if not _erkennbar(ist, n, g)]:
         belegung[g.get("rechner")] = belegung.get(g.get("rechner"), 0) + 1
-    reihe = list(ORTSWAHL) + [r for r in plaetze if r not in ORTSWAHL]
-    return [r for r in reihe if erreichbar.get(r, True) and r not in gesperrt
+    return [r for r in plaetze if erreichbar.get(r, True) and r not in gesperrt
             and plaetze.get(r, 0) - belegung.get(r, 0) > 0]
 
 
@@ -288,8 +303,8 @@ def plan(soll: list, ist: dict, plaetze: dict, jetzt: float, frei: "dict | None"
     """Aktionen einer Runde; rein, deterministisch, Eingaben bleiben unveraendert.
 
     `plaetze` sind die laut Ortsregel begrenzten Plaetze, `frei` die ungekuerzten
-    (fuer Issues mit Label `ort:imac`, #888); Fallback `ist["frei"]`, sonst `plaetze`.
-    Label-Issues starten nur auf dem iMac, sonst warten sie. #963: Rechner in
+    (fuer Issues mit Label `ort:<rechner>`, #888, #1049); Fallback `ist["frei"]`, sonst
+    `plaetze`. Label-Issues starten nur auf ihrem Rechner, sonst warten sie. #963: Rechner in
     `ist["gesperrt"]` (Auslastung) bekommen keinen neuen Start. #968: mit `ist["eigene"]`
     melden nur eigene Sitzungen. #1012: `ist["limit"]` (wie `zustand.json`) pausiert
     Sitzungen und sperrt ihren Rechner bis zur Ruecksetzzeit.
@@ -337,9 +352,16 @@ def _kandidaten(soll: list, ist: dict, plaetze: dict, jetzt: float, frei) -> tup
               | set(ist.get("claims") or []) | set(frisch)
               | {b.get("issue") for b in ist.get("besetzt") or []})  # #938: ohne Token
     labels = {s["n"]: s.get("labels") or [] for s in soll if not s.get("fremd")}
-    return ist, frisch, [(n, {"iMac": frei.get("iMac", 0)}
-                          if ORT_IMAC_LABEL in labels.get(n, []) else plaetze)
+    return ist, frisch, [(n, _ortsquelle(labels.get(n, []), frei, plaetze))
                          for n in _bereit(soll, belegt)]
+
+
+def _ortsquelle(labels: list, frei: dict, plaetze: dict) -> dict:
+    """#888/#1049: Issue mit Label `ort:<rechner>` startet nur dort (ungekuerzte Plaetze)."""
+    orte = {str(x) for x in labels if str(x).startswith("ort:")}
+    if not orte:
+        return plaetze
+    return {r: n for r, n in frei.items() if dirigent_rechner.ort_label(r) in orte}
 
 
 def ohne_platz(soll: list, ist: dict, plaetze: dict, jetzt: float,
@@ -538,7 +560,10 @@ def _belegung(alle: list, eigen, lu) -> "tuple[list, list, list]":
 
 def _runde(root) -> list:
     import hook_utils
-    d = (hook_utils.read_auftrag(root) or {}).get("dirigent")
+    grund = dirigent_rechner.fehler()  # F002: kaputte Rechnerdatei -> nichts planen
+    if grund:
+        return [{"art": "fehler", "text": grund}]
+    d =(hook_utils.read_auftrag(root) or {}).get("dirigent")
     if not d:
         return [{"art": "fehler", "text": "kein Dirigent im Auftrag (/dirigent <Repo> #<Epic>)"}]
     cfg = dirigent_rechner.laden()  # #963: Plaetze, bekannte Rechner, Ordner
@@ -552,7 +577,7 @@ def _runde(root) -> list:
     plaetze, ist["erreichbar"] = dirigent_rechner.anwenden(
         d["plaetze"], ist.get("erreichbar") or {}, cfg, bekannt)
     frei = dirigent_rechner.ordnerplaetze(repo, plaetze, cfg)
-    begrenzt = ortsplaetze(repo, frei, _tabelle_text())
+    begrenzt = ortsregel(repo, frei, cfg)
     return plan(soll, dict(ist, frei=frei), begrenzt, jetzt)
 
 
@@ -568,7 +593,7 @@ def _gestartet(root, n: int, rechner: str) -> "str | None":
     d = data.get("dirigent")
     if not d:
         return "kein Dirigent im Auftrag, Start nicht vermerkt"
-    if rechner not in (d.get("plaetze") or PLAETZE):
+    if rechner not in (d.get("plaetze") or dirigent_rechner.plaetze(dirigent_rechner.laden())):
         return f"unbekannter Rechner: {rechner}"
     d["gestartet_um"][str(n)] = {"rechner": rechner, "ts": time.time(),  # #969: mit Repo
                                  "repo": _repo_name(root, d)}

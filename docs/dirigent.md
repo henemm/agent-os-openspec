@@ -2,13 +2,41 @@
 
 Der Dirigent ist ein Dienst ohne Sprachmodell. Er läuft alle zwei Minuten, startet für die Aufgaben eines Epics Claude-Sitzungen und prüft am Ende, ob das Ziel erreicht ist. Einzelheiten je Regel stehen im Befehlstext [`core/commands/dirigent.md`](../core/commands/dirigent.md).
 
-> **Stand: nur eingeschränkt auf fremden Rechnern nutzbar.** Taktgeber, Seitenleiste und Rechnerliste liegen noch in einem privaten Infrastruktur-Repo, und ohne Rechnerliste gelten dessen Rechner als Vorgabe. Der Umzug ins Plugin läuft mit [#1049](https://github.com/henemm/agent-os-openspec/issues/1049) und [#1050](https://github.com/henemm/agent-os-openspec/issues/1050). Bis dahin: nicht im Dauerbetrieb einschalten, wenn du diese Teile nicht hast.
+> **Stand: nur eingeschränkt auf fremden Rechnern nutzbar.** Die Rechner trägst du seit [#1049](https://github.com/henemm/agent-os-openspec/issues/1049) selbst ein (siehe unten). Taktgeber und Seitenleiste liegen noch in einem privaten Infrastruktur-Repo; der Umzug ins Plugin läuft mit [#1050](https://github.com/henemm/agent-os-openspec/issues/1050). Bis dahin: nicht im Dauerbetrieb einschalten, wenn du diese Teile nicht hast.
 
 ## Voraussetzungen
 
 - `herdr` (Verwaltung der Sitzungsfenster) auf dem Rechner, auf dem der Dienst läuft
 - `gh`, angemeldet für die betroffenen Repos
 - die Aufgaben als echte Unter-Issues eines Epics
+
+## Rechner einrichten
+
+Welche Rechner der Dirigent nutzt, steht in `~/.openspec/dirigent/rechner.json` (anderer Ordner: `OPENSPEC_DIRIGENT_DIR`). Beispiel mit erfundenen Namen:
+
+```json
+{
+  "Werkbank": {"plaetze": 3, "zugang": "lokal", "ohne_repos": ["app-ios"]},
+  "Rechenknecht": {"plaetze": 2, "ssh": "knecht"},
+  "Laptop Anna": {"plaetze": 2, "ssh": "anna", "mobil": true,
+                  "ordner": {"webseite": "/Users/anna/code/webseite"},
+                  "arbeitsordner": {"webseite": ["webseite-entwurf"]}},
+  "Altgeraet": {"plaetze": 0, "ssh": "alt"}
+}
+```
+
+- Rechnernamen wie in `herdr`: nur A–Z, a–z, Ziffern, Leerzeichen, `.`, `_` und `-` (keine Umlaute); andere gelten als Fehler in der Datei.
+- `plaetze`: so viele Sitzungen arbeiten dort höchstens gleichzeitig (0 = keine).
+- Die **Reihenfolge** der Einträge ist die Reihenfolge der Ortswahl: Aufgaben, Abnahmen und Klärungssitzungen gehen zuerst an den ersten Rechner mit freiem Platz.
+- `ssh`, `zugang`: Der eigene Rechner (auf dem der Dienst läuft) ist der Eintrag mit `"zugang": "lokal"`, sonst der einzige ohne `ssh`, sonst der Rechnername des Systems; `OPENSPEC_DIRIGENT_RECHNER` geht allem vor. Andere Rechner erreicht er über `herdr --machine <Name>`.
+- `mobil`: Ist der Rechner aus, gilt das nicht als Ausfall.
+- `ohne_repos`: Diese Repos startet er dort nicht. Ein Issue mit dem Label `ort:<rechner>` (klein, Leerzeichen als `-`, etwa `ort:laptop-anna`) startet dagegen nur auf diesem Rechner.
+- `ordner`: Gibt es ihn, startet er auf diesem Rechner nur die eingetragenen Repos, in deren Pfad.
+- `arbeitsordner`: siehe unten.
+
+Ohne Datei kennt er nur den eigenen Rechner, mit einem Platz. Klärungssitzungen starten auf dem ersten Rechner mit Plätzen, wenn `herdr` ihn kennt und er antwortet, sonst auf dem eigenen. Ein Issue mit einem `ort:`-Label, das zu keinem Rechner passt, startet nirgends. Ist die Datei kaputt (kein gültiges JSON, ungültige Platzzahl oder ungültiger Name), tut der Dienst nichts, schreibt den Grund mit Pfad nach `dirigent.log` und endet mit Exit 1.
+
+Übergang bis [#1050](https://github.com/henemm/agent-os-openspec/issues/1050): Fehlt die Datei oder enthält sie keinen Eintrag mit `plaetze`, gelten wie bisher `rechner.json` und `sitzung-starten.sh` aus `henemm-infra`, falls vorhanden (ist die alte `rechner.json` kaputt, gilt dasselbe wie bei einer kaputten eigenen Datei); einmal am Tag steht dann ein Hinweis mit dem neuen Pfad im Protokoll.
 
 ## Benutzen
 
@@ -26,7 +54,7 @@ Der Dirigent ist ein Dienst ohne Sprachmodell. Er läuft alle zwei Minuten, star
 
 Eine neue Aufgabe kommt dazu, indem du sie als Unter-Issue an das angemeldete Epic hängst.
 
-Arbeitest du an den Aufgaben eines Repos in einem anderen Projektordner, trag diesen in `~/.openspec/dirigent/rechner.json` ein, je Rechner: `{"<Rechner>": {"arbeitsordner": {"<Repo>": ["<Ordnername>"]}}}`. Sitzungen dort zählen dann für das Repo, ihre Aufgabennummern meinen dessen Issues. Steht ein Ordnername bei zwei Repos desselben Rechners, zählt er für keines. Neue Starts bleiben im Ordner des Repos. Sind alle offenen Aufgaben als „in Arbeit“ eingetragen, meldet er keinen Stillstand, auch wenn er keine Sitzung dazu sieht. Gibt es die Datei nicht oder ist sie unlesbar, nimmt er `arbeitsordner` wie bisher aus der Rechnerliste im Infrastruktur-Repo (`henemm-infra/scripts/rechner.json`).
+Arbeitest du an den Aufgaben eines Repos in einem anderen Projektordner, trag diesen in `~/.openspec/dirigent/rechner.json` beim jeweiligen Rechner ein: `"arbeitsordner": {"<Repo>": ["<Ordnername>"]}`. Sitzungen dort zählen dann für das Repo, ihre Aufgabennummern meinen dessen Issues. Steht ein Ordnername bei zwei Repos desselben Rechners, zählt er für keines. Neue Starts bleiben im Ordner des Repos. Sind alle offenen Aufgaben als „in Arbeit“ eingetragen, meldet er keinen Stillstand, auch wenn er keine Sitzung dazu sieht. Gibt es die Datei nicht oder ist sie unlesbar, nimmt er `arbeitsordner` wie bisher aus der Rechnerliste im Infrastruktur-Repo (`henemm-infra/scripts/rechner.json`).
 
 ## Was er selbst tut
 

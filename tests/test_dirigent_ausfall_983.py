@@ -339,6 +339,8 @@ TREIBER = textwrap.dedent('''\
 def _probe_umgebung(tmp_path):
     home = tmp_path / "home"
     home.mkdir()
+    from conftest import bisherige_rechner
+    bisherige_rechner(home / ".openspec" / "dirigent")  # #1049: Standardordner des Dienstes
     send_log = tmp_path / "send.log"
     _senden_attrappe(home / "claude-mq" / "send.sh", send_log)  # Standardpfad
     herdr = tmp_path / "herdr"
