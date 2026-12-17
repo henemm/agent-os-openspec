@@ -179,7 +179,7 @@ class Fake:
                                              runner=shlex.quote(str(runner))))
         argv = ["claude", str(script), *flags, str(HOOK), json.dumps(payload), str(runs)]
         base = {k: v for k, v in os.environ.items()
-                if not k.startswith(("HC_", "OSC7577", "CLAUDE"))}
+                if not k.startswith(("HC_", "HERDR_", "OSC7577", "CLAUDE"))}
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             os.execve("/bin/bash", argv, {**base, **env})
@@ -265,11 +265,12 @@ def test_config_dir_is_carried_over(fake):
     {"env": {}},
     {"env": {"OSC7577_TOKEN": TOKEN}},
     {"env": {"HC_TERMINAL_ID": "t1"}},
+    {"env": {"OSC7577_TOKEN": TOKEN, "HC_TERMINAL_ID": "t1", "HERDR_ENV": "1"}},
     {"payload": {"session_id": SESSION, "cwd": "/", "agent_id": "a1"}},
     {"payload": {"cwd": "/"}},
     {"flags": ["-p"]},
     {"flags": ["--settings", "{\n}"]},
-], ids=["nichts", "nur-token", "nur-id", "teilagent", "ohne-sitzung", "print",
+], ids=["nichts", "nur-token", "nur-id", "verschachtelt", "teilagent", "ohne-sitzung", "print",
         "nicht-uebertragbar"])
 def test_silent_cases(fake, kw):
     f = fake(**kw)

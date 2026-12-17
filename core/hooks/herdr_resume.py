@@ -180,10 +180,14 @@ def write_tty(tty, data):
 
 
 def report_session(payload, env):
+    import herdr_env  # erst hier: ein Importfehler bleibt so im fail-open von main()
+
     token = env.get("OSC7577_TOKEN")
     session = payload.get("session_id")
     cwd = payload.get("cwd")
-    if not (token and env.get("HC_TERMINAL_ID") and session and cwd) or payload.get("agent_id"):
+    if not (token and session and cwd) or payload.get("agent_id"):
+        return
+    if herdr_env.umgebung() != "hc":  # altes herdr gewinnt, wenn beide gesetzt sind
         return
     table = process_table()
     found = find_claude(table, os.getppid())
