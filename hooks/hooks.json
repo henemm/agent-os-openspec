@@ -17,6 +17,11 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/plugin_refresh.py hook",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_resume.py",
+            "timeout": 10
           }
         ]
       }
@@ -141,6 +146,16 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/edit_verify.py",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "EnterWorktree|ExitWorktree",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_resume.py",
+            "timeout": 10
           }
         ]
       }
