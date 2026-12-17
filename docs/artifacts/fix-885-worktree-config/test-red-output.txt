@@ -1,0 +1,106 @@
+bringing up nodes...
+bringing up nodes...
+
+.FFF.FF..F..F...FFFF.F                                                   [100%]
+=================================== FAILURES ===================================
+____________________ test_branch_only_change_has_no_effect _____________________
+[gw1] darwin -- Python 3.12.16 ./.venv/bin/python
+tests/test_worktree_config_885.py:150: in test_branch_only_change_has_no_effect
+    assert _command(cfg) == "merged-command"
+E   AssertionError: assert None == 'merged-command'
+E    +  where None = _command({'project': {'name': 'Unnamed Project', 'base_path': '<tmp>', 'looks good']}, 'protected_paths': [], 'always_allowed': ['\\.claude/', 'docs/', '\\.md$', '\\.gitignore'], ...})
+_________________ test_fallback_on_git_error_or_timeout[error] _________________
+[gw2] darwin -- Python 3.12.16 ./.venv/bin/python
+tests/test_worktree_config_885.py:167: in test_fallback_on_git_error_or_timeout
+    assert log.exists(), "git wurde gar nicht versucht"
+E   AssertionError: git wurde gar nicht versucht
+E   assert False
+E    +  where False = exists()
+E    +    where exists = PosixPath('<tmp>').exists
+___________________ test_stale_main_folder_uses_merged_value ___________________
+[gw0] darwin -- Python 3.12.16 ./.venv/bin/python
+tests/test_worktree_config_885.py:136: in test_stale_main_folder_uses_merged_value
+    assert _command(_load(stale.wt)) == "merged-command"
+E   AssertionError: assert None == 'merged-command'
+E    +  where None = _command({'project': {'name': 'Unnamed Project', 'base_path': '<tmp>', 'looks good']}, 'protected_paths': [], 'always_allowed': ['\\.claude/', 'docs/', '\\.md$', '\\.gitignore'], ...})
+E    +    where {'project': {'name': 'Unnamed Project', 'base_path': '<tmp>', 'looks good']}, 'protected_paths': [], 'always_allowed': ['\\.claude/', 'docs/', '\\.md$', '\\.gitignore'], ...} = _load(PosixPath('<tmp>'))
+E    +      where PosixPath('<tmp>') = <test_worktree_config_885.Repos object at 0x10aff4b90>.wt
+________________ test_fallback_on_git_error_or_timeout[timeout] ________________
+[gw2] darwin -- Python 3.12.16 ./.venv/bin/python
+tests/test_worktree_config_885.py:167: in test_fallback_on_git_error_or_timeout
+    assert log.exists(), "git wurde gar nicht versucht"
+E   AssertionError: git wurde gar nicht versucht
+E   assert False
+E    +  where False = exists()
+E    +    where exists = PosixPath('<tmp>').exists
+________________ test_config_missing_in_main_folder_origin_wins ________________
+[gw0] darwin -- Python 3.12.16 ./.venv/bin/python
+tests/test_worktree_config_885.py:142: in test_config_missing_in_main_folder_origin_wins
+    assert _command(_load(repos.worktree())) == "merged-command"
+E   AssertionError: assert None == 'merged-command'
+E    +  where None = _command({'project': {'name': 'Unnamed Project', 'base_path': '<tmp>', 'looks good']}, 'protected_paths': [], 'always_allowed': ['\\.claude/', 'docs/', '\\.md$', '\\.gitignore'], ...})
+E    +    where {'project': {'name': 'Unnamed Project', 'base_path': '<tmp>', 'looks good']}, 'protected_paths': [], 'always_allowed': ['\\.claude/', 'docs/', '\\.md$', '\\.gitignore'], ...} = _load(PosixPath('<tmp>'))
+E    +      where PosixPath('<tmp>') = worktree()
+E    +        where worktree = <test_worktree_config_885.Repos object at 0x10af2bf80>.worktree
+_______________ test_local_overrides_stay_in_main_folder_and_win _______________
+[gw0] darwin -- Python 3.12.16 ./.venv/bin/python
+tests/test_worktree_config_885.py:205: in test_local_overrides_stay_in_main_folder_and_win
+    assert _command(cfg) == "merged-command"
+E   AssertionError: assert None == 'merged-command'
+E    +  where None = _command({'project': {'name': 'Unnamed Project', 'base_path': '<tmp>', 'looks good']}, 'protected_paths': [], 'always_allowed': ['\\.claude/', 'docs/', '\\.md$', '\\.gitignore'], ...})
+______________ test_trusted_config_and_evidence_gate_share_source ______________
+[gw3] darwin -- Python 3.12.16 ./.venv/bin/python
+tests/test_worktree_config_885.py:219: in test_trusted_config_and_evidence_gate_share_source
+    assert first["trusted"]["autonomy"] == {"mode": "auto"}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'autonomy'
+_________________ test_config_source_note_names_actual_source __________________
+[gw0] darwin -- Python 3.12.16 ./.venv/bin/python
+tests/test_worktree_config_885.py:251: in test_config_source_note_names_actual_source
+    assert "origin/HEAD" in _probe(stale.wt, code)
+E   assert 'origin/HEAD' in "Grenzen aus: <tmp> ihre eigene Grenze nicht ohne Merge anhebt. Wirksam nach dem Merge, vorher: 'override' oder loc_limit_override"
+E    +  where "Grenzen aus: <tmp> ihre eigene Grenze nicht ohne Merge anhebt. Wirksam nach dem Merge, vorher: 'override' oder loc_limit_override" = _probe(PosixPath('<tmp>'), 'import config_loader\nout = config_loader.config_source_note()')
+E    +    where PosixPath('<tmp>') = <test_worktree_config_885.Repos object at 0x10aff4770>.wt
+____ test_deploy_autonomous_behaviour_unchanged[committed_not_merged-False] ____
+[gw3] darwin -- Python 3.12.16 ./.venv/bin/python
+tests/test_worktree_config_885.py:246: in test_deploy_autonomous_behaviour_unchanged
+    assert _probe(repos.wt, "import workflow\nout = workflow.deploy_autonomous()") is expected
+E   AssertionError: assert True is False
+E    +  where True = _probe(PosixPath('<tmp>'), 'import workflow\nout = workflow.deploy_autonomous()')
+E    +    where PosixPath('<tmp>') = <test_worktree_config_885.Repos object at 0x10b3321b0>.wt
+______________________ test_project_in_subfolder_of_repo _______________________
+[gw2] darwin -- Python 3.12.16 ./.venv/bin/python
+tests/test_worktree_config_885.py:263: in test_project_in_subfolder_of_repo
+    assert _command(_load(repos.wt, env)) == "merged-command"
+E   AssertionError: assert None == 'merged-command'
+E    +  where None = _command({'project': {'name': 'Unnamed Project', 'base_path': '<tmp>', 'looks good']}, 'protected_paths': [], 'always_allowed': ['\\.claude/', 'docs/', '\\.md$', '\\.gitignore'], ...})
+E    +    where {'project': {'name': 'Unnamed Project', 'base_path': '<tmp>', 'looks good']}, 'protected_paths': [], 'always_allowed': ['\\.claude/', 'docs/', '\\.md$', '\\.gitignore'], ...} = _load(PosixPath('<tmp>'), {'CLAUDE_PROJECT_DIR': '<tmp>'})
+E    +      where PosixPath('<tmp>') = <test_worktree_config_885.Repos object at 0x10a96f140>.wt
+________________ test_app_config_without_plugin_keys_is_skipped ________________
+[gw1] darwin -- Python 3.12.16 ./.venv/bin/python
+tests/test_worktree_config_885.py:272: in test_app_config_without_plugin_keys_is_skipped
+    assert _command(cfg) == "merged-command"
+E   AssertionError: assert None == 'merged-command'
+E    +  where None = _command({'project': {'name': 'Unnamed Project', 'base_path': '<tmp>', 'looks good']}, 'protected_paths': [], 'always_allowed': ['\\.claude/', 'docs/', '\\.md$', '\\.gitignore'], ...})
+___________________ test_inherited_git_env_does_not_redirect ___________________
+[gw0] darwin -- Python 3.12.16 ./.venv/bin/python
+tests/test_worktree_config_885.py:300: in test_inherited_git_env_does_not_redirect
+    assert _command(_load(stale.wt, env)) == "merged-command"
+E   AssertionError: assert None == 'merged-command'
+E    +  where None = _command({'project': {'name': 'Unnamed Project', 'base_path': '<tmp>', 'looks good']}, 'protected_paths': [], 'always_allowed': ['\\.claude/', 'docs/', '\\.md$', '\\.gitignore'], ...})
+E    +    where {'project': {'name': 'Unnamed Project', 'base_path': '<tmp>', 'looks good']}, 'protected_paths': [], 'always_allowed': ['\\.claude/', 'docs/', '\\.md$', '\\.gitignore'], ...} = _load(PosixPath('<tmp>'), {'GIT_DIR': '<tmp>'})
+E    +      where PosixPath('<tmp>') = <test_worktree_config_885.Repos object at 0x10aff51f0>.wt
+=========================== short test summary info ============================
+FAILED tests/test_worktree_config_885.py::test_branch_only_change_has_no_effect
+FAILED tests/test_worktree_config_885.py::test_fallback_on_git_error_or_timeout[error]
+FAILED tests/test_worktree_config_885.py::test_stale_main_folder_uses_merged_value
+FAILED tests/test_worktree_config_885.py::test_fallback_on_git_error_or_timeout[timeout]
+FAILED tests/test_worktree_config_885.py::test_config_missing_in_main_folder_origin_wins
+FAILED tests/test_worktree_config_885.py::test_local_overrides_stay_in_main_folder_and_win
+FAILED tests/test_worktree_config_885.py::test_trusted_config_and_evidence_gate_share_source
+FAILED tests/test_worktree_config_885.py::test_config_source_note_names_actual_source
+FAILED tests/test_worktree_config_885.py::test_deploy_autonomous_behaviour_unchanged[committed_not_merged-False]
+FAILED tests/test_worktree_config_885.py::test_project_in_subfolder_of_repo
+FAILED tests/test_worktree_config_885.py::test_app_config_without_plugin_keys_is_skipped
+FAILED tests/test_worktree_config_885.py::test_inherited_git_env_does_not_redirect
+12 failed, 10 passed in 4.67s
