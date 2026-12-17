@@ -5,7 +5,7 @@
 - Meldeformat: `ESC ]7501;state=blocked:app=openspec:kind=question:msg=<base64 UTF-8> ESC \`; Trenner `:`, `msg` base64.
 - Ein Hook hat kein steuerndes Terminal und `terminalSequence` lässt 7501 nicht zu. Schreiben auf das Gerät `/dev/ttysNNN` des Elternprozesses `claude` wirkt.
 - Claude Code meldet `done` erst nach den Zugende-Hooks und überschreibt eine direkte Meldung. Eine losgelöst nachgesendete Meldung bleibt stehen (beim Ansehen per `hc attach` und nach 75 s), `hc ls` zeigt `blocked`.
-- Die nächste Eingabe setzt Claude selbst auf `working`. `hc send` ohne `--force` wird bei `blocked` abgewiesen (Exit 9).
+- `state=clear` entfernt den Eintrag (eigenes Terminal). Die nächste Eingabe setzt Claude selbst auf `working`. `hc send` ohne `--force` wird bei `blocked` abgewiesen (Exit 9).
 - Labels: `auto-approve` liefert `human` ohne Zustandsänderung, `_auto_approval_pending` bleibt wahr, daher `next=auto`, `turn=claude`.
 
 ## Lösung
