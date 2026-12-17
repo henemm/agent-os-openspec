@@ -380,7 +380,7 @@ def config_source_note() -> str:
         main_root = find_project_root()
         effective = _find_config_file(main_root)
         if merged_config_text(main_root) is not None:  # #885
-            effective = "gemergter Stand (origin/HEAD)"
+            effective = f"gemergter Stand ({merged_config_ref(main_root)})"
         parts = [f"Grenzen aus: {effective or '<eingebaute Voreinstellung>'}"]
         skipped_note = skipped_app_config_note(main_root)
         if skipped_note:
@@ -417,7 +417,7 @@ def load_config() -> dict:
     """
     root = find_project_root()
     merged = merged_config_text(root)  # Worktree-Sitzung: gemergter Stand (#885)
-    config_path = "origin/HEAD" if merged is not None else _find_config_file(root)
+    config_path = merged_config_ref(root) if merged is not None else _find_config_file(root)
 
     # Start with defaults
     config = get_default_config()
@@ -597,41 +597,85 @@ def _config_candidates() -> "list[str]":
     return out
 
 
-@lru_cache(maxsize=8)
 def merged_config_text(root: Path) -> "str | None":
-    """Config-Text des gemergten Stands (origin/HEAD) fuer Worktree-Sitzungen (#885).
+    """Config-Text des gemergten Stands fuer Worktree-Sitzungen (#885).
 
-    None = Rueckfall auf die Config-Datei unter `root` (Haupt-Ordner): keine echte
-    Worktree-Sitzung (dann kein git-Aufruf), origin/HEAD fehlt oder zeigt nicht
-    unter refs/remotes/origin/, keine Config oder ein Symlink in origin, eigene
-    Aenderung an einem Kandidaten im Haupt-Ordner (uncommittet, untracked,
-    ignoriert, committet aber nicht gemergt; App-config.yaml ausgenommen),
-    git-Fehler oder Zeitbudget (3 s gesamt) erschoepft. Wirft nie.
+    Verweis: Ziel von origin/HEAD; fehlt origin/HEAD oder zeigt es ins Leere,
+    origin/main, ersatzweise origin/master. None = Rueckfall auf die Config-Datei
+    unter `root` (Haupt-Ordner): keine echte Worktree-Sitzung (dann kein
+    git-Aufruf), origin/HEAD zeigt nicht unter refs/remotes/origin/ oder ist
+    nicht symbolisch, kein nutzbarer Verweis, keine Config oder ein Symlink in
+    origin, eigene Aenderung an einem Kandidaten im Haupt-Ordner (uncommittet,
+    untracked, ignoriert, committet aber nicht gemergt; App-config.yaml
+    ausgenommen), git-Fehler oder Zeitbudget (3 s gesamt) erschoepft. Wirft nie.
     """
+    return _merged_config(Path(root))[0]
+
+
+def merged_config_ref(root: Path) -> "str | None":
+    """Kurzname des Verweises hinter `merged_config_text` ("origin/HEAD", "origin/main", ...)."""
+    return _merged_config(Path(root))[1]
+
+
+_FALLBACK_REFS = ("refs/remotes/origin/main", "refs/remotes/origin/master")
+
+
+def _pick_merged_ref(root: Path, deadline: float) -> "tuple[str | None, str | None]":
+    """(Verweis, Kurzname) des gemergten Stands; (None, None) = Rueckfall.
+
+    Ein `for-each-ref` ueber origin/HEAD, origin/main, origin/master. Namen
+    werden exakt verglichen: das git-Muster trifft auch origin/main/x.
+    """
+    out = _git_read(root, deadline, "for-each-ref", "--format=%(refname) %(symref)",
+                    _MERGED_REF, *_FALLBACK_REFS)
+    if out is None:
+        return None, None
+    refs = {}
+    for line in out.splitlines():
+        name, _, symref = line.partition(" ")
+        refs[name] = symref.strip()
+    if _MERGED_REF in refs:  # vorhanden und Ziel existiert
+        target = refs[_MERGED_REF]
+        if not target.startswith("refs/remotes/origin/"):  # F005, auch nicht symbolisch
+            return None, None
+        return target, "origin/HEAD"
+    for ref in _FALLBACK_REFS:
+        if ref in refs:
+            return ref, ref[len("refs/remotes/"):]
+    return None, None
+
+
+@lru_cache(maxsize=8)
+def _merged_config(root: Path) -> "tuple[str | None, str | None]":
+    """(Text, Kurzname des Verweises) fuer `merged_config_text`; (None, None) = Rueckfall."""
     import time
     try:
         root = Path(root)
         if _session_worktree(root) is None:
-            return None
+            return None, None
         deadline = time.monotonic() + _GIT_BUDGET_S
-        ref = (_git_read(root, deadline, "symbolic-ref", "-q", _MERGED_REF) or "").strip()
-        if not ref.startswith("refs/remotes/origin/"):  # F005
-            return None
+        ref, label = _pick_merged_ref(root, deadline)
+        if ref is None:
+            return None, None
         text, rel = _origin_config(root, deadline, ref)
         if text is None:
-            return None
+            return None, None
         # Eigene Aenderung im Haupt-Ordner; App-config.yaml zaehlt nicht (F006).
         watched = [c for c in _config_candidates() if c != "config.yaml"
                    or rel == c or is_plugin_config(root / c)]
         status = _git_read(root, deadline, "status", "--porcelain", "--untracked-files=all",
                            "--ignored", "--", *watched)  # F003: auch ignorierte
         if status != "":
-            return None
+            return None, None
         if _git_read(root, deadline, "diff", "--name-only", f"{ref}...HEAD", "--", *watched) != "":
-            return None
-        return text
+            return None, None
+        return text, label
     except Exception:
-        return None
+        return None, None
+
+
+# Bestehende Aufrufer leeren den Cache ueber merged_config_text (#1069).
+merged_config_text.cache_clear = _merged_config.cache_clear  # type: ignore[attr-defined]
 
 
 def _origin_config(root: Path, deadline: float, ref: str) -> "tuple[str | None, str | None]":

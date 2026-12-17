@@ -107,7 +107,7 @@ Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den 
 
 ## 7. Einstellungen
 
-Datei `openspec.yaml` im Hauptordner des Projekts. Sie gilt auch für alle Arbeitskopien. Dort gilt der gemergte Stand (`origin/HEAD`, so aktuell wie der letzte `git fetch`), auch wenn der Hauptordner noch auf altem Stand steht. Ist die Datei im Hauptordner selbst geändert, gilt sie. Eine nur in der Arbeitskopie geänderte Datei wirkt erst nach dem Merge.
+Datei `openspec.yaml` im Hauptordner des Projekts. Sie gilt auch für alle Arbeitskopien. Dort gilt der gemergte Stand (`origin/HEAD`, fehlt dieser Verweis, `origin/main`, ersatzweise `origin/master`; so aktuell wie der letzte `git fetch`), auch wenn der Hauptordner noch auf altem Stand steht. Ist die Datei im Hauptordner selbst geändert, gilt sie. Eine nur in der Arbeitskopie geänderte Datei wirkt erst nach dem Merge.
 
 ```yaml
 stop_lock:

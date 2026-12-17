@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.66.1] - 2026-12-17
+
+### Fixed — Worktree-Sitzungen lesen den gemergten Stand auch ohne origin/HEAD (#885)
+- `config_loader.merged_config_text`: Fehlt im Haupt-Ordner der Verweis `refs/remotes/origin/HEAD` oder zeigt er ins Leere, gilt der Stand von `origin/main`, ersatzweise `origin/master`. Ein einziger `git for-each-ref` liest die drei Verweise, Namen werden exakt verglichen (`origin/main/x` zählt nicht); höchstens 5 git-Aufrufe, Zeitgrenze 3 s. Zeigt `origin/HEAD` nicht unter `refs/remotes/origin/` oder ist er nicht symbolisch, gilt weiter der Haupt-Ordner. `load_config`, `trusted_config`, `evidence_gate` und `deploy_autonomous` folgen automatisch.
+- `config_source_note()` nennt den genutzten Verweis, etwa `gemergter Stand (origin/main)`.
+- Bekannte Grenze: Heißt der Hauptzweig weder `main` noch `master`, kann ohne `origin/HEAD` ein alter `origin/main` gelten.
+- Tests: `tests/test_worktree_config_885.py`.
+
 ## [4.66.0] - 2026-12-17
 
 ### Added — Leitstand-Sitzung bekommt das Lagebild bei jeder Nachricht (#1097, Lagebild 3/6)
