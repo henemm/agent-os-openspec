@@ -523,6 +523,7 @@ Das Framework wird über `openspec.yaml` im Projektverzeichnis konfiguriert. Wic
 | `autonomy.mode` | manual | `auto`: Freigaben nach unauffälliger Prüfung ohne User |
 | `bash_gate.whitelist` | [] | Scripts, die den State-Integritäts-Check überspringen |
 | `worktree.required` | true | `false` schaltet die Worktree-Pflicht für den Hauptordner ab (#1048) |
+| `main_folder.auto_sync` | true | `false`: Hauptordner nach Push/Übernahme aus einem Worktree nicht selbst nachziehen; `sync-main` von Hand geht weiter (#1069) |
 
 ### Worktree-Pflicht abschalten (`worktree.required`)
 

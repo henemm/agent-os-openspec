@@ -87,15 +87,19 @@ Folge-Issue.
 ## Haupt-Ordner nachziehen (nach gemergtem PR)
 
 Ein Workflow endet im Worktree; der Haupt-Ordner des Projekts auf der Platte bleibt auf altem
-Stand — relevant z. B. für Xcode, das den Haupt-Ordner öffnet. Aus einer Worktree-Session heraus
-lässt er sich nicht aktualisieren (Claude Code verweigert dort Git-Aufrufe auf den Haupt-Ordner).
+Stand — relevant z. B. für Xcode, das den Haupt-Ordner öffnet.
 
-**Weg:** eine neue Claude-Session **im Haupt-Ordner** öffnen und
-`python3 .claude/hooks/session_singleton_guard.py sync-main` ausführen.
+Seit #1069 zieht das Plugin ihn selbst nach: nach `git push` auf den Standardzweig oder
+`gh pr merge` aus einem Worktree und nach `scripts/ship.py --merge` (Schalter
+`main_folder.auto_sync`, Vorgabe an). Nicht erfasst sind `gh pr merge --auto` und Übernahmen im
+Browser.
 
-Der Guard lässt in dieser Session genau diesen Befehl durch. Er zieht per `git fetch` +
-`git merge --ff-only` nach und bricht mit klarer Meldung ab (nichts geändert), wenn der Ordner
-Änderungen an versionierten Dateien hat, die Historie abweicht oder kein Upstream existiert.
+**Von Hand:** `python3 .claude/hooks/session_singleton_guard.py sync-main`, aus dem Worktree oder
+in einer Session im Haupt-Ordner (dort lässt der Guard genau diesen Befehl durch). Er zieht per
+`git fetch` + `git merge --ff-only` nach und bricht mit klarer Meldung ab (nichts geändert), wenn
+der Ordner Änderungen an versionierten Dateien hat, ein Merge/Rebase läuft, die Historie abweicht,
+kein Upstream existiert oder der Abgleich mit dem Server scheitert; aus einem Worktree außerdem,
+wenn der Haupt-Ordner nicht auf dem Standardzweig steht.
 
 ## Abschluss und Kette
 
