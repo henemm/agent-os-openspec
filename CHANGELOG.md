@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.62.0] - 2026-12-17
+
 ### Added — Übergabe und Start neuer Sitzungen in der neuen Herdr-App (#1116, Herdr-App 4/7)
 - `workflow.py handoff --start` und `handoff --same --start` starten in der neuen Herdr-App die Folgesitzung in einem eigenen Bereich `#N Titel`, mit dem ganzen Auftrag im Startbefehl (`herdr-app do space.new`). Meldet die App einen Fehler, läuft der Start über `hc run` im Bereich der Vorgängerin; nach einem Zeitlimit gibt es keinen zweiten Start.
 - Als gestartet gilt die Sitzung erst, wenn Claude im neuen Terminal nachweislich läuft (höchstens 20 s); sonst wird das Terminal beendet und `STARTED=no` mit Grund gemeldet.
@@ -6051,6 +6053,8 @@ python3 /home/hem/agent-os-openspec/migrate_to_plugin.py /path/to/project --appl
 
 ## [Unreleased]
 
+## [4.62.0] - 2026-12-17
+
 ## [4.26.5] - 2026-11-26
 
 ## [3.42.0] - 2026-10-22
@@ -6463,6 +6467,8 @@ adversary_gate, adversary_verdict_guard, claude_md_protection, docs_location_gua
 ---
 
 ## [Unreleased]
+
+## [4.62.0] - 2026-12-17
 
 ## [4.26.5] - 2026-11-26
 
