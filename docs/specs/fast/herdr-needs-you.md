@@ -16,6 +16,11 @@
 
 Verworfen: nur Labels und eigene Liste (#1172), weil „Needs you“ dann leer bleibt.
 
+## Scope
+
+- **Affected Files:** `core/hooks/herdr_needs_you.py` (neu), `hooks/hooks.json`, `core/hooks/workflow.py`, `docs/bedienung.md`; Tests `tests/test_herdr_needs_you_1176.py`
+- **Estimated Changes:** ~150 LoC App-Code
+
 ## Acceptance Criteria
 
 - **AC-1:** Given eine interaktive Sitzung in der neuen Herdr-App / When die letzte Antwort eine Zeile „❗ Du: approved — …“ enthält / Then meldet der Nachsender nach Claudes `done` den Zustand `blocked` mit Kurztext aus dieser Zeile (höchstens 100 Zeichen, ohne Steuerzeichen).
@@ -41,3 +46,13 @@ Führt Claude selbst aus: Wegwerf-Sitzung mit installiertem Stand; ❗-Antwort e
 ## Inline-Test (wird während Implementierung geschrieben)
 
 - [ ] `tests/test_herdr_needs_you_1176.py` (AC-1 bis AC-5)
+
+## Definition of Done
+
+- [ ] Jede Acceptance Criterion ist durch einen automatischen Test belegt
+- [ ] Eine wartende Sitzung steht in der App unter „Needs you“, eine auf einen Testlauf wartende nicht
+- [ ] Regressionslauf grün
+
+## Test Plan
+
+- `pytest -n 4 tests/test_herdr_needs_you_1176.py`, danach die ganze Suite
