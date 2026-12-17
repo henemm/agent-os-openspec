@@ -66,6 +66,8 @@ def _steht(soll: list, ist: dict, aktionen: list) -> bool:
         return False
     if ist.get("gestartet"):
         return False  # frisch gestartete Sitzung
+    if {s.get("n") for s in soll if s.get("status") != "closed"} & set(ist.get("gehalten") or {}):
+        return False  # #1126 (F016): offene Aufgabe auf nicht erreichbarem Rechner gehalten
     if ist.get("ohne_platz"):
         return False  # #969: bereit, aber alle Rechner voll
     if any(b.get("fehlstart") for b in ist.get("besetzt") or []):

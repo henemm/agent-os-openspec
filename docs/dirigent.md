@@ -126,11 +126,13 @@ Nach jedem Lauf schreibt er `lagebild.json`: je Vorhaben jede Aufgabe genau einm
 | ausgeliefert | geliefert, Abschluss oder Abnahme offen |
 | als Nächstes | startet, sobald ein Platz frei ist |
 | wartet | wartet auf eine andere Aufgabe (die Zeile nennt sie), ist zurückgestellt oder nach Fehlstarts gesperrt |
-| hängt fest | wartet auf eine Aufgabe, die zu keinem angemeldeten Vorhaben gehört |
+| hängt fest | wartet auf eine Aufgabe, die zu keinem angemeldeten Vorhaben gehört (die Zeile nennt nur diese) |
 | fertig | erledigt |
+
+Konnte er die Aufgaben eines Epics noch nie ermitteln, könnte ein Vorgänger aus dessen Repo dazugehören; solche Aufgaben bleiben auf „wartet“. Ein leeres Epic, eine Kette oder ein Epic in einem anderen Repo hält „hängt fest“ nicht auf.
 
 Jede Aufgabe behält ihre Kennung; eine Kennung wird nie zweimal vergeben. Antwortet GitHub oder herdr für ein Vorhaben nicht, bleiben seine letzten Zeilen mit ihrer Uhrzeit stehen und es ist als Ausfall markiert. Meldest du ein Vorhaben aus einer herdr-Sitzung an, merkt er sich deren Bereich (`bereich`); die Seitenleiste dieses Bereichs zeigt dann alle dort angemeldeten Vorhaben.
 
-Die Seitenleiste läuft auch auf anderen Rechnern. Nach jedem Schreiben legt der Dienst deshalb eine Kopie unter `~/.openspec/dirigent/lagebild.json` auf jedem Rechner der Rechnerdatei mit `ssh`-Eintrag ab, außer auf seinem eigenen; nur Rechner, die im Lagebild gerade als erreichbar stehen (ein ausgeschalteter mobiler Rechner bekommt keinen Versuch) (ssh ohne Rückfrage, Zeitgrenze, erst temporäre Datei, dann umbenannt). In der Kopie ist `bereich` leer, weil Bereichskennungen nur auf dem Rechner des Dienstes gelten. Scheitert eine Kopie, steht eine Zeile im `dirigent.log`; der Lauf geht weiter, und solche Zeilen lösen keine Störungs-Sitzung aus.
+Die Seitenleiste läuft auch auf anderen Rechnern. Nach jedem Schreiben legt der Dienst deshalb eine Kopie unter `~/.openspec/dirigent/lagebild.json` auf jedem Rechner der Rechnerdatei mit `ssh`-Eintrag ab, außer auf seinem eigenen; nur Rechner, die im Lagebild gerade als erreichbar stehen (ein ausgeschalteter mobiler Rechner bekommt keinen Versuch) (ssh ohne Rückfrage, Zeitgrenze, erst temporäre Datei, dann umbenannt; bricht die Übertragung ab, bleibt die alte Datei stehen). In der Kopie ist `bereich` leer, weil Bereichskennungen nur auf dem Rechner des Dienstes gelten. Scheitert eine Kopie, steht eine Zeile im `dirigent.log`; der Lauf geht weiter, und solche Zeilen lösen keine Störungs-Sitzung aus.
 
-`dirigent.py lage` zeigt die Datei, ohne selbst nachzufragen. Ist sie 6 Minuten alt, steht darüber „VERALTET, Stand vor N Min“, ab 15 Minuten „Dienst steht“, fehlt sie, „Kein Lagebild vorhanden“.
+`dirigent.py lage` zeigt die Datei, ohne selbst nachzufragen. Ist sie 6 Minuten alt, steht darüber „VERALTET, Stand vor N Min“, ab 15 Minuten „Dienst steht“, fehlt sie, „Kein Lagebild vorhanden“. Sind die freien Plätze eines Rechners nicht bekannt, steht dort „unbekannt“.
