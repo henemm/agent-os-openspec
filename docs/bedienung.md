@@ -62,6 +62,8 @@ autonomy:
   mode: auto
 ```
 
+Scheitert im Auto-Modus die Auslieferung, behebt Claude das selbst und liefert erneut aus; du liest dann „⏳ Läuft noch: Claude behebt die Auslieferung …“ statt eines Befehls zum Abtippen. Dasselbe gilt für ein gescheitertes Deploy, wenn Claude selbst deployen darf (`deploy.autonomous: true`); sonst startest du das Deploy weiterhin selbst.
+
 ## 4. Woran du siehst, wer am Zug ist
 
 Antworten im Ablauf enden mit einer dieser Zeilen:

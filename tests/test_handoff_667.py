@@ -49,7 +49,8 @@ PANE = "pane-667"
 NEW_PANE = "pane-new"
 KILL_CFG = "auftrag:\n  enabled: false\n"
 WAIT_548 = "⏳ Läuft noch: Claude startet #548 aus deinem Auftrag. Du musst nichts tun, ich melde mich."
-YOU_548 = "❗ Du: /00-intake #548 — nächstes Issue aus deinem Auftrag"
+# #1072: Auto-Modus, Auftrag nicht autark -> Frage ohne Befehl
+YOU_548 = "❗ Du: Soll ich mit #548 weitermachen? — nächstes Issue aus deinem Auftrag"
 
 FAKE_HERDR = """#!{py}
 import json, os, sys

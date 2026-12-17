@@ -27,7 +27,7 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 
 ## Step 0: Selbstaufruf nur bei deploy.autonomous (#707)
 
-Selbst aufgerufen (nicht vom PO getippt)? `$WF deploy-config`: nur bei
+Selbst aufgerufen (nicht vom PO)? `$WF deploy-config`: nur bei
 `autonomous: true` weiter, sonst STOP mit ❗ Du: `/70-deploy #N` (sperrt auch `skill_gate`).
 
 ## Step 1: Vorabprüfungen
@@ -36,7 +36,7 @@ Selbst aufgerufen (nicht vom PO getippt)? `$WF deploy-config`: nur bei
 
 ## Step 2: Deploy-Ablauf lesen
 
-`$WF deploy-config`. **`DEPLOY_CONFIGURED=no`:** nichts deployen, nichts raten; PO fragen (`command`, `verify`, `rollback`; Vorgehen im Hintergrund), Bestätigtes in `openspec.yaml` unter `deploy:`, neu bei Step 1.
+`$WF deploy-config`. **`DEPLOY_CONFIGURED=no`:** nichts deployen, nichts raten; PO fragen (`command`, `verify`, `rollback`), Bestätigtes in `openspec.yaml` unter `deploy:`, neu bei Step 1.
 
 ## Step 3: Deploy ausführen
 
@@ -46,7 +46,7 @@ Ohne Issue-Nummer `deploy-status` überspringen. `workflow.py deploy-status runn
 
 `verify`-Zeilen ausführen; erst bei Erfolg `workflow.py deploy-status done <N>`. Scheitert sie (#561):
 
-**a) Technischer Fehlschlag:** `deploy-status failed <N> --note "<Grund>"`, `rollback`-Zeilen dem PO **vorschlagen**.
+**a) Technischer Fehlschlag:** `deploy-status failed <N> --note "<Grund>"`, `rollback`-Zeilen dem PO **vorschlagen**. Auto-Modus mit `deploy.autonomous`: Claude behebt selbst, deployt neu (#1072).
 
 **b) Fachlicher Befund** (AC live nicht erfüllt) = **BROKEN-Pfad**: `workflow.py deploy-status failed <N> --note "<AC-N verletzt: Befund>"`, `workflow.py phase phase6_implement`, dann `/50-implement`, eine Adversary-Runde aus demselben Kontingent, `/60-validate`, ausliefern, `/70-deploy`. **Kein Korrektur-PR, kein Developer-Agent am Workflow vorbei.** Schon archiviert: neuer Workflow mit derselben Issue-Nummer (`/00-intake #<N>`).
 
@@ -59,7 +59,7 @@ Neue Session im Haupt-Ordner: `python3 ${_H}/session_singleton_guard.py sync-mai
 `$WF endstate <N>` (ohne Nummer `workflow.py endstate <name>`), Wert hinter `FOOTER=` **wörtlich** als letzte Zeile.
 
 Kette bei offenem Auftrag (#551): nur wenn `FOOTER=` „aus deinem Auftrag“ enthält; `M` = Nummer darin (`NEXT=M` aus `workflow.py queue`).
-Bei `ENDSTATE=waiting`: `$WF handoff`; steht `HANDOFF_DONE=` da (#668): ⏳-Zeile, Turn beenden, keine weitere Sitzung starten. Sonst je nach `HANDOFF=`:
+Bei `ENDSTATE=waiting`: `workflow.py handoff`; steht `HANDOFF_DONE=` da (#668): ⏳-Zeile, Turn beenden, keine weitere Sitzung starten. Sonst je nach `HANDOFF=`:
 - `cloud`: `create_session` (`prompt` = Text zwischen `PROMPT_BEGIN`/`PROMPT_END`, `source_url` = `REPO_URL` außer `none`), dann `workflow.py handoff --mark cloud`, Turn beenden; misslingt es, wie `inline`.
 - `herdr`: `workflow.py handoff --start` (Seitenleiste: Arbeitsbereich, sonst Tab); `STARTED=yes`/`already` → Turn beenden, `no` → wie `inline`.
 - `inline`/`none`: `/00-intake #M` selbst aufrufen.
@@ -72,7 +72,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /70-deploy · agent-os-openspec 4.55.0
+⚙ /70-deploy · agent-os-openspec 4.55.1
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

@@ -6,6 +6,9 @@ arbeitet. Jetzt: ❗-Zeile mit dem naechsten Befehl und dem Hinweis
 „ausgeliefert, der Workflow ist aber noch nicht abgeschlossen“. Ein neuer
 `waiting`-Vermerk hat weiter Vorrang.
 
+#1072: Im Auto-Modus ist es statt ❗ die ⏳-Zeile „Claude schließt #N ab …“; der
+Befehl steht nicht mehr in der Zeile, sondern als `cmd` im Token `next` (Dirigent).
+
 Echter Ablauf ueber die Befehlszeile, Autonomie `auto` per `openspec.yaml`;
 Fake-`gh` endet immer mit Exit 1 (kein Netz). Nur erfundene Namen und Pfade unter tmp_path.
 """
@@ -27,6 +30,8 @@ ISSUE = "10150"
 WF = f"fix-{ISSUE}-endstand"
 HINT = "ausgeliefert, der Workflow ist aber noch nicht abgeschlossen"
 RUNNING = "Läuft noch"
+CLOSING = (f"⏳ Läuft noch: Claude schließt #{ISSUE} ab (ausgeliefert, aber noch nicht "
+           "abgeschlossen). Du musst nichts tun, ich melde mich.")
 
 GH_STUB = "#!/bin/bash\nexit 1\n"
 
@@ -37,6 +42,7 @@ import herdr_bridge
 data = json.loads(sys.stdin.read())
 report = herdr_bridge.build_report(data)
 print(json.dumps({{"state": report["tokens"]["state"] if report else None,
+                  "next": report["tokens"]["next"] if report else None,
                   "waiting": herdr_bridge.STATE_TOKENS["waiting"],
                   "you": herdr_bridge.STATE_TOKENS["you"]}}))
 """
@@ -129,11 +135,9 @@ def _sidebar(env, proj) -> dict:
 def test_ac1_phase7_shipped_names_validate(tmp_path):
     proj, env = _shipped(tmp_path, "ac1")
     kind, footer = _endstate(env, proj)
-    assert kind == "you", footer
-    assert footer.startswith("❗"), footer
-    assert f"/60-validate #{ISSUE}" in footer, footer
-    assert "ausgeliefert" in footer and HINT in footer, footer
-    assert RUNNING not in footer, footer
+    assert kind == "waiting", footer
+    assert footer == CLOSING, footer
+    assert _sidebar(env, proj)["next"] == f"/60-validate #{ISSUE}"
 
 
 # --- AC-2 ------------------------------------------------------------------
@@ -141,11 +145,9 @@ def test_ac1_phase7_shipped_names_validate(tmp_path):
 def test_ac2_earlier_phase_names_its_next_step(tmp_path):
     proj, env = _shipped(tmp_path, "ac2", phase="phase6_implement")
     kind, footer = _endstate(env, proj)
-    assert kind == "you", footer
-    assert footer.startswith("❗"), footer
-    assert f"/50-implement #{ISSUE}" in footer, footer
-    assert HINT in footer, footer
-    assert RUNNING not in footer, footer
+    assert kind == "waiting", footer
+    assert footer == CLOSING, footer
+    assert _sidebar(env, proj)["next"] == f"/50-implement #{ISSUE}"
 
 
 # --- AC-3 ------------------------------------------------------------------
@@ -171,7 +173,7 @@ def test_ac4_without_ship_or_running_unchanged(tmp_path):
         kind, footer = _endstate(env, proj)
         assert kind == "waiting", (status, footer)
         assert RUNNING in footer, (status, footer)
-        assert HINT not in footer, (status, footer)
+        assert HINT not in footer and footer != CLOSING, (status, footer)
 
 
 # --- AC-5 ------------------------------------------------------------------
@@ -184,24 +186,22 @@ def test_ac5_phase_reset_drops_shipped(tmp_path):
     assert state["current_phase"] == "phase6_implement", state
     assert "ship_status" not in state, state
     kind, footer = _endstate(env, proj)
-    assert HINT not in footer, footer
+    assert HINT not in footer and footer != CLOSING, footer
     assert kind == "waiting" and RUNNING in footer, footer
 
 
 # --- AC-6 ------------------------------------------------------------------
 
-def test_ac6_sidebar_and_plan_say_you(tmp_path):
+def test_ac6_sidebar_and_plan_say_closing(tmp_path):
     proj, env = _shipped(tmp_path, "ac6")
     side = _sidebar(env, proj)
-    assert side["state"] == side["you"], side
-    assert side["state"] != side["waiting"], side
+    assert side["state"] == side["waiting"], side
+    assert side["next"] == f"/60-validate #{ISSUE}", side
     res = _run(env, proj, "plan")
     assert res.returncode == 0, res.stderr
     tail = res.stdout.strip().splitlines()[-3:]
-    joined = " ".join(tail)
-    assert any(ln.startswith("❗") for ln in tail), res.stdout
-    assert not any(ln.startswith("⏳") for ln in tail), res.stdout
-    assert RUNNING not in joined, res.stdout
+    assert not any(ln.startswith("❗") for ln in tail), res.stdout
+    assert res.stdout.strip().splitlines()[-1] == CLOSING, res.stdout
 
 
 # --- #1038: keine Eskalation nach der Auslieferung --------------------------
@@ -220,11 +220,11 @@ def _broken(tmp_path, label, phase="phase7_validate", ship="done"):
 def test_1038_shipped_phase7_has_no_escalation(tmp_path):
     proj, env = _broken(tmp_path, "esc7")
     kind, footer = _endstate(env, proj)
-    assert f"/60-validate #{ISSUE}" in footer and "ausgeliefert" in footer, footer
+    assert footer == CLOSING, footer
     assert ESCALATION not in footer, footer
     res = _run(env, proj, "plan")
     assert res.returncode == 0, res.stderr
-    assert f"/60-validate #{ISSUE}" in res.stdout, res.stdout
+    assert res.stdout.strip().splitlines()[-1] == CLOSING, res.stdout
     assert ESCALATION not in res.stdout, res.stdout
 
 
@@ -233,7 +233,7 @@ def test_1038_shipped_earlier_phases_have_no_escalation(tmp_path, phase):
     proj, env = _broken(tmp_path, f"esc-{phase}", phase=phase)
     kind, footer = _endstate(env, proj)
     assert ESCALATION not in footer, footer
-    assert kind == "you" and HINT in footer, footer
+    assert kind == "waiting" and footer == CLOSING, footer
 
 
 @pytest.mark.parametrize("ship", [None, "open", "running", "failed", "skipped"])
@@ -242,7 +242,7 @@ def test_1038_escalation_unchanged_before_ship(tmp_path, ship):
     kind, footer = _endstate(env, proj)
     if ship is None:
         assert kind == "you" and ESCALATION in footer, footer
-    assert HINT not in footer, footer
+    assert HINT not in footer and footer != CLOSING, footer
     res = _run(env, proj, "plan")
     assert ESCALATION in res.stdout, res.stdout
 

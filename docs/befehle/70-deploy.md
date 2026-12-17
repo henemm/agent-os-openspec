@@ -70,7 +70,8 @@ erst dann den Marker setzen, der den Plan auf „✔ Deploy“ springen lässt.
 `verify` scheitert an der Umgebung):
 `python3 .claude/hooks/workflow.py deploy-status failed <N> --note "<Grund>"`, Ergebnis an den
 PO und die `rollback`-Zeilen **vorschlagen** (nicht ungefragt ausführen — außer der PO hat das
-für dieses Projekt ausdrücklich festgelegt).
+für dieses Projekt ausdrücklich festgelegt). Im Auto-Modus mit `deploy.autonomous` behebt
+Claude den Fehlschlag selbst und deployt erneut (#1072); `rollback` bleibt ein Vorschlag.
 
 **b) Fachlicher Befund** (eine AC ist auf Staging/live nicht erfüllt, die Infrastruktur läuft):
 Das ist der **BROKEN-Pfad**, kein neuer Auftrag.
@@ -127,6 +128,6 @@ Selbstaufruf).
   `WARN=`) oder `STARTED=already` Turn beenden, bei `STARTED=no` weiter wie `inline`.
 - `inline` (auch `none`): wie bisher `/00-intake #M` selbst aufrufen.
 
-Bei `ENDSTATE=you` (`❗ Du: /00-intake #M — …`,
-Auftrag nicht autark) gib die Zeile wörtlich aus und warte auf den PO. Ein `ENDSTATE=waiting`
+Bei `ENDSTATE=you` (`❗ Du: /00-intake #M — …`, im Auto-Modus seit #1072
+`❗ Du: Soll ich mit #M weitermachen? — …`; Auftrag nicht autark) gib die Zeile wörtlich aus und warte auf den PO. Ein `ENDSTATE=waiting`
 ohne „aus deinem Auftrag“ (Deploy, CI, Agent) startet keine Kette.
