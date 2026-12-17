@@ -247,10 +247,14 @@ def test_reports_for_claude_and_watcher(fake, tmp_path):
     assert _gone(watcher["pid"]), "der Waechter ueberlebt Claude"
 
 
-def test_new_report_replaces_old_watcher(fake):
-    reports = fake(runs=2).reports()
+@pytest.mark.parametrize("extra", [{}, {"COLUMNS": "80"}], ids=["ohne-breite", "80-spalten"])
+def test_new_report_replaces_old_watcher(fake, extra):
+    """`ps` kuerzt unter Linux auf COLUMNS; der alte Waechter muss trotzdem gefunden werden."""
+    reports = fake(env={"OSC7577_TOKEN": TOKEN, "HC_TERMINAL_ID": "t1", **extra}, runs=2).reports()
     assert len(reports) == 4
-    assert _gone(reports[1]["pid"])
+    old = str(reports[1]["pid"])
+    assert _gone(old), subprocess.run(["ps", "-ww", "-o", "pid,ppid,stat,args", "-p", old],
+                                      capture_output=True, text=True).stdout
     assert _alive(reports[3]["pid"])
 
 

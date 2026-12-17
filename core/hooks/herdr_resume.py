@@ -117,7 +117,8 @@ def process_argv(pid):
 
 
 def process_table():
-    out = subprocess.run(["ps", "-axo", "pid=,ppid=,tty=,args="], capture_output=True,
+    # ww: ungekuerzt, sonst schneidet ps unter Linux `args` auf die Terminalbreite
+    out = subprocess.run(["ps", "-axwwo", "pid=,ppid=,tty=,args="], capture_output=True,
                          text=True, errors="replace", timeout=3).stdout
     table = {}
     for line in out.splitlines():
