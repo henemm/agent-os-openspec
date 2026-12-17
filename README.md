@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.52.0 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.52.1 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -115,7 +115,7 @@ What you type:
 |---|---|
 | `approved` | approves the spec |
 | `go` | approves the implementation result |
-| `stop` / `weiter` (`continue`) | emergency stop for this worktree / release it |
+| `stop` / `weiter` (`continue`) | emergency stop for this worktree / release it (only when the message itself is a halt or a resume, #754) |
 | `override` | exception from a gate, valid for one hour, must be the whole message |
 
 Type these words in the session that asks for them. With `autonomy: {mode: auto}` in `openspec.yaml`, Claude passes `approved` and `go` itself after an inconspicuous check; ambiguous results, overrides and deploys still need you.
@@ -374,7 +374,7 @@ autonomy:
   mode: auto                    # auto = fewer approvals, manual = wait for `approved` and `go` (default)
 
 stop_lock:
-  stop_keywords: ["stop", "stopp", "anhalten"]   # words that trigger the emergency stop anywhere in a message
+  stop_keywords: ["stop", "stopp", "anhalten"]   # halt only when a clause at the start or end of a message begins with one (#754)
 
 strict_code_gate:
   code_extensions: [".swift", ".py", ".ts"]

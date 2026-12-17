@@ -255,3 +255,93 @@ def test_ac15_set_lock_is_visible(tmp_path, config, resume):
     assert _locked(project) is True
     assert "stopp" in note
     assert resume in note
+
+
+# --------------------------------------------------------------------------
+# Gegenprüfung F001..F004
+# --------------------------------------------------------------------------
+
+@pytest.mark.parametrize("prompt", [
+    "Der Knopf heißt: «Stop»",
+    "Der Knopf heißt: »Stop«",
+    "Der Knopf heißt: ‚Stop‘",
+    "Der Knopf heißt: ‘Stop’",
+    'Der Knopf heißt: „Stop"',
+], ids=["guillemets", "guillemets_rev", "low_single", "single_curly", "low_ascii"])
+def test_f001_more_quote_styles_do_not_lock(tmp_path, prompt):
+    project = _project(tmp_path)
+    _send(project, prompt)
+    assert _locked(project) is False
+
+
+def test_f001_apostrophe_in_word_is_no_quote(tmp_path):
+    project = _project(tmp_path)
+    _send(project, "Ich geh’s an, stopp")
+    assert _locked(project) is True
+
+
+@pytest.mark.parametrize("prompt", ["/stop", "!stop", "🛑", "nichts mehr", "bitte /stop"])
+def test_f002_configured_phrases_with_signs_or_negation_lock(tmp_path, prompt):
+    project = _project(
+        tmp_path,
+        config='stop_lock:\n  stop_keywords: ["/stop", "!stop", "🛑", "nichts mehr"]\n')
+    _send(project, prompt)
+    assert _locked(project) is True
+
+
+@pytest.mark.parametrize("message", [
+    "a" + ".!" * 50000 + "b",
+    "“" * 100000,
+    "„" * 100000,
+    "«" * 100000,
+    "(" * 100000,
+    "/" * 100000,
+    "ja " * 33334,
+    "stop " + "„x" * 50000,
+], ids=["punct_run", "open_curly", "open_low", "open_guillemet", "open_paren",
+        "slashes", "fillers", "stop_then_open_low"])
+def test_f003_long_messages_stay_linear(message):
+    import time
+    start = time.monotonic()
+    pl._halt_phrase(message, pl.STOP_PHRASES, pl.CONTINUE_PHRASES)
+    pl._resume_phrase(message, pl.STOP_PHRASES, pl.CONTINUE_PHRASES)
+    assert time.monotonic() - start < 3.0
+
+
+@pytest.mark.parametrize("locked", [None, True], ids=["unlocked", "locked"])
+@pytest.mark.parametrize("prompt", ["weiter — stopp!", "weiter – stopp!"])
+def test_f004_dashes_split_clauses(tmp_path, prompt, locked):
+    project = _project(tmp_path, locked=locked)
+    _send(project, prompt)
+    assert _locked(project) is True
+
+
+@pytest.mark.parametrize("prompt, expected", [
+    ("(siehe func()) stopp", True),
+    ("(Ticket (alt)) stopp!", True),
+    ("(a (b) c). Stopp!", True),
+    (":) stopp", True),
+    ("Schau mal (offen stopp", False),
+], ids=["nested_call", "nested_double", "nested_then_sentence", "smiley", "unclosed"])
+def test_f006_nested_parentheses_keep_rest_of_line(tmp_path, prompt, expected):
+    project = _project(tmp_path)
+    _send(project, prompt)
+    assert _locked(project) is expected
+
+
+def test_f006_lone_closing_parenthesis_swallows_nothing():
+    assert pl._own_lines("a) stopp") == ["a) stopp"]
+    assert pl._own_lines("x (y) z) stopp")[0].endswith("z) stopp")
+
+
+@pytest.mark.parametrize("message", [
+    "(" * 50000 + ")" * 50000,
+    "()" * 50000,
+    ")" * 100000,
+    "(a" * 50000,
+], ids=["deep", "pairs", "closers", "open_words"])
+def test_f006_parentheses_stay_linear(message):
+    import time
+    start = time.monotonic()
+    pl._halt_phrase(message, pl.STOP_PHRASES, pl.CONTINUE_PHRASES)
+    assert time.monotonic() - start < 3.0

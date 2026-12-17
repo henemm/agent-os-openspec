@@ -42,7 +42,7 @@ Danach ruft Claude die nächsten Schritte selbst auf. Die einzelnen Befehle brau
 | `approved` | Die Anforderung ist freigegeben, ab jetzt wird gebaut. |
 | `go` | Das gebaute Ergebnis ist freigegeben, es folgt die unabhängige Prüfung. |
 | `stop` | Not-Aus: Claude darf nichts mehr ändern oder ausführen. |
-| `weiter` | Hebt den Not-Aus auf. |
+| `weiter` | Hebt den Not-Aus auf (auch `weitermachen`, `fortfahren`, `continue`, `resume`). |
 | `override` | Ausnahme von einer Sperre, gilt eine Stunde. Nur tippen, wenn du den Grund kennst. |
 
 So zählt eine Freigabe:
@@ -51,7 +51,7 @@ So zählt eine Freigabe:
 - Ein Satz mit Frage oder Einschränkung („approved, aber …?“) zählt nicht. Claude sagt dir das dann.
 - `override` muss allein stehen. Nach einer Stunde ist es abgelaufen.
 
-**Vorsicht beim Not-Aus:** Er greift derzeit auch, wenn „stop“, „stopp“ oder „anhalten“ irgendwo in deiner Nachricht oder in eingefügtem Text steht ([#754](https://github.com/henemm/agent-os-openspec/issues/754)). Tippe dann `weiter`.
+**So erkennt der Not-Aus ein Stop-Wort:** „stop“, „stopp“ oder „anhalten“ wirken, wenn ein Satzteil am Anfang oder am Ende deiner Nachricht selbst ein Halt ist, zum Beispiel `stopp`, `bitte stopp` oder `…, dann stopp.` Eine bloße Erwähnung („Bitte prüfe, ob der Dienst nach dem stop wieder läuft“), eingefügter Text, Zitate und Klammern lösen ihn nicht aus; dann siehst du einen kurzen Hinweis. Greift er, nennt eine Meldung das auslösende Wort und das Wort zum Aufheben ([#754](https://github.com/henemm/agent-os-openspec/issues/754)). Aufheben mit `weiter` am Anfang der Nachricht.
 
 ### Weniger Rückfragen: Auto-Modus
 

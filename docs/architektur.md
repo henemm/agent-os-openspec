@@ -328,9 +328,10 @@ abschalten kann.
 ## Stop Lock
 
 Sofort-Pause fuer Claude:
-- User sagt **"stop"/"stopp"/"halt"** → `phase_listener.py` setzt Stop-Lock
+- User sagt **"stop"/"stopp"/"anhalten"** → `phase_listener.py` setzt Stop-Lock und meldet Auslöser und Freigabewort
+- Satzbau-Regel (#754): gesperrt wird nur, wenn ein Teilsatz der ersten oder letzten Zeile mit dem Stop-Wort beginnt, unverneint ist und keine Zusatzwörter hat (erster Teilsatz von Zeile 1: höchstens 2; Füllwörter wie "bitte", "jetzt" zählen nicht). Eingefügte Blöcke (`<pasted_content>`), Codeblöcke, `>`-Zeilen, Zitate und Klammern zählen nicht. Ein erkanntes, aber verworfenes Stop-Wort meldet ein Hinweis.
 - Alle Edit/Write/Bash blockiert durch `edit_gate.py` / `bash_gate.py`
-- User sagt **"resume"/"weiter"/"continue"** → Wieder freigegeben
+- User sagt **"resume"/"weiter"/"continue"/"weitermachen"/"fortfahren"** → Wieder freigegeben (gleiche Regel, nur Zeile 1; ein Halt in derselben Nachricht gewinnt)
 - Keywords konfigurierbar via `openspec.yaml` → `stop_lock`
 
 ## Override Token
