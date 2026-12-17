@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.63.0] - 2026-12-17
+
+### Added — Ticket-Spalte rechts in der neuen Herdr-App (#1117, Herdr-App 5/7)
+- `core/herdr-app/openspec-tickets/` (neu): Mod für die Herdr-App. Je Claude-Sitzung eine Karte mit Ticket, Schritt, Fortschritt und Projekt, gruppiert nach „Du bist dran“, „Claude arbeitet“, „Wartet, nicht auf dich“ und „Ohne Ticket“, am längsten Wartendes zuerst. Liest die Labels `openspec.*` live, schreibt nichts; Klick springt zur Sitzung.
+- `scripts/herdr_app_leiste.py` (neu): `einrichten`, `entfernen`, `status`. Leitet ein eigenes Layout `openspec` aus dem mitgelieferten der App ab und schaltet um; Einstellungen, mitgelieferte und fremde Dateien bleiben unverändert, Entfernen stellt die vorherige Ansicht wieder her.
+- Bedienung: „Richte die Ticket-Spalte in der Herdr-App ein“ (`docs/bedienung.md`). Bekannte Randfälle: #1127.
+- Tests: `tests/test_herdr_app_ticketspalte_1117.py`.
+
 ## [4.62.0] - 2026-12-17
 
 ### Added — Übergabe und Start neuer Sitzungen in der neuen Herdr-App (#1116, Herdr-App 4/7)
