@@ -457,6 +457,50 @@ def merge_pr(number: int, method: str, is_draft: bool) -> bool:
     return True
 
 
+def _guard_script() -> "Path | None":
+    """`session_singleton_guard.py` neben diesem Skript (`../core/hooks/`, ersatzweise
+    `../hooks/` fuer `.claude/scripts/` in Konsumenten-Projekten)."""
+    here = Path(__file__).resolve().parent
+    for cand in (here.parent / "core" / "hooks" / "session_singleton_guard.py",
+                 here.parent / "hooks" / "session_singleton_guard.py"):
+        if cand.is_file():
+            return cand
+    return None
+
+
+def _auto_sync_enabled(hooks: Path) -> bool:
+    try:
+        if str(hooks) not in sys.path:
+            sys.path.insert(0, str(hooks))
+        from config_loader import load_config
+        return (load_config().get("main_folder") or {}).get("auto_sync", True) is not False
+    except Exception:
+        return True
+
+
+def sync_main_folder() -> None:
+    """Nach erfolgreichem Merge den Hauptordner nachziehen (#1069), fail-open.
+
+    Ein Hintergrundlauf meldet sein Ende nicht an post_bash, also zieht ship.py
+    selbst per `sync-main` nach. Schalter `main_folder.auto_sync`; Hinweis auf
+    stderr nur bei einem Ausschlussgrund, offline bleibt es stumm.
+    """
+    try:
+        guard = _guard_script()
+        if guard is None or not _auto_sync_enabled(guard.parent):
+            return
+        top = _git("rev-parse", "--show-toplevel").stdout.strip() or None  # Wurzel
+        res = subprocess.run([sys.executable or "python3", str(guard), "sync-main"], cwd=top,
+                             capture_output=True, text=True, timeout=20,
+                             stdin=subprocess.DEVNULL)
+        out = (res.stdout or "").strip()
+        if res.returncode != 0 and out and "offline" not in out:
+            _note("Hinweis: Der Hauptordner des Projekts wurde nicht auf den neuen Stand "
+                  f"gebracht. {out.removeprefix('sync-main: ')}")
+    except Exception:
+        pass
+
+
 def start_plugin_refresh(merged: bool, repo_root=None) -> bool:
     """Nach erfolgreichem Merge im Plugin-Repo alle Sitzungen aktualisieren (#746).
 
@@ -596,6 +640,7 @@ def main(argv: "list[str] | None" = None) -> int:
     print(f"MERGED={'yes' if merged else 'no'}")
     if merged:
         ship_status("done", f"PR {number} gemergt")
+        sync_main_folder()  # #1069: vor start_plugin_refresh
         start_plugin_refresh(True)
     else:
         ship_status("failed", f"PR {number}: Merge nicht möglich (Schutzregel oder Fehler)")

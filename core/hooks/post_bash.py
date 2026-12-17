@@ -171,14 +171,15 @@ def _record_test_run(result: str, runner: str) -> None:
                 os.close(fd)
 
 
-def _track_context(payload: dict) -> None:
+def _track_context(payload: dict) -> "str | None":
     """Kontextgroesse messen, ab der Schwelle einmal je Stufe hinweisen (Kontext-Haushalt).
 
     Liest das Transcript (`transcript_path`), merkt den Wert samt Grundkontext
     (`baseline_tokens`, #557) je Sitzung unter `.claude/context_usage/<session_id>.json`
     und gibt beim Erreichen der wirksamen Schwelle (`max(clear_threshold_tokens,
     Baseline + growth_tokens)`; danach je 50k erneut) `additionalContext` fuer
-    Claude aus. Beobachtung, kein Gate: fail-open, jeder Fehler ist still, Exit bleibt 0.
+    Claude zurueck; `main` fasst alle Hinweise zu EINEM JSON-Objekt zusammen (#1069).
+    Beobachtung, kein Gate: fail-open, jeder Fehler ist still, Exit bleibt 0.
     """
     try:
         settings = context_budget_settings()
@@ -202,15 +203,12 @@ def _track_context(payload: dict) -> None:
                 stop = context_stop_applies(_root)  # #658
             except Exception:
                 stop = True
-            note = context_cut_note(tokens, threshold,
+            return context_cut_note(tokens, threshold,
                                     autark=auftrag_autark_open(_root),  # #551
                                     stop=stop)
-            print(json.dumps({"hookSpecificOutput": {
-                "hookEventName": payload.get("hook_event_name") or "PostToolUse",  # #403
-                "additionalContext": note,
-            }}, ensure_ascii=False))
     except Exception:
         pass
+    return None
 
 
 # #982: auch „Teil von Epic #N“ und „Teil von [owner/]repo#N“
@@ -264,35 +262,142 @@ def link_sub_issue(command: str, stdout: str, run=None):
     return f"{repo}#{num} als Unter-Issue von {ziel}#{epic_n} verknüpft"
 
 
-def _announce_sub_issue(payload: dict, command: str) -> None:
+def _announce_sub_issue(payload: dict, command: str) -> "str | None":
     try:
-        msg = link_sub_issue(command, _extract_stdout(payload))
+        return link_sub_issue(command, _extract_stdout(payload))
     except Exception:
-        return
-    if msg:
+        return None
+
+
+# --- #1069: Hauptordner nach Push/Merge aus einem Worktree nachziehen -----------
+
+_PUSH_RE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?push\b")
+_GH_MERGE_RE = re.compile(r"\bgh\s+pr\s+merge\b")
+_SYNC_BUDGET_S = 12.0  # Hook-Timeout 30 s
+_SYNC_FETCH_TIMEOUT_S = 5.0
+_GIT_VALUE_OPTS = {"-c", "-C", "--git-dir", "--work-tree", "--namespace"}
+
+
+def _response_text(payload: dict) -> str:
+    """stdout, stderr und Fehlerfeld der Antwort (git push meldet sein Ziel auf stderr)."""
+    parts = []
+    resp = payload.get("tool_response")
+    if isinstance(resp, str):
+        parts.append(resp)
+    elif isinstance(resp, dict):
+        parts.extend(v for k in ("stdout", "stderr", "output")
+                     if isinstance(v := resp.get(k), str))
+    if isinstance(payload.get("error"), str):
+        parts.append(payload["error"])
+    return "\n".join(parts)
+
+
+def _push_args(command: str) -> list:
+    """Argumente jedes `git [Optionen] push` je Befehlssegment (`;`, `&&`, `|`, Zeile ...);
+    git darf Praefixe haben (`VAR=1`, `timeout 30`, `/usr/bin/git`, `then`)."""
+    import shlex
+    cmd, punct = command.replace("\\\n", " "), "();<>|&\n"
+    try:
+        lex = shlex.shlex(cmd, posix=True, punctuation_chars=punct)
+        lex.whitespace, lex.whitespace_split = lex.whitespace.replace("\n", ""), True
+        tokens = list(lex)
+    except ValueError:
+        tokens = cmd.split()
+    found, seg = [], []
+    for tok in tokens + [";"]:
+        if not tok or not set(tok) <= set(punct):
+            seg.append(tok)
+            continue
+        j = next((k for k, t in enumerate(seg) if os.path.basename(t) == "git"), None)
+        i = -1 if j is None else j + 1
+        while i > 0 and seg[i:i + 1] and seg[i].startswith("-"):
+            i += 2 if seg[i] in _GIT_VALUE_OPTS else 1
+        if i > 0 and seg[i:i + 1] == ["push"]:
+            found.append(seg[i + 1:])
+        seg = []
+    return found
+
+
+def _push_hits_default(pushes: list, output: str, default: str) -> bool:
+    """Ziel ist der Standardzweig: `-> <zweig>` in der Ausgabe, sonst der Refspec (`-q`)."""
+    targets = re.findall(r"->\s+(\S+)", output)
+    if targets:
+        return any(t.removeprefix("refs/heads/") == default for t in targets)
+    return any(spec.split(":")[-1].lstrip("+").removeprefix("refs/heads/") == default
+               for args in pushes for spec in [a for a in args if a[:1] != "-"][1:])
+
+
+def _auto_sync_enabled() -> bool:
+    try:
+        from config_loader import load_config
+        return (load_config().get("main_folder") or {}).get("auto_sync", True) is not False
+    except Exception:
+        return True
+
+
+def _main_folder_note(payload: dict, command: str) -> "str | None":
+    """Nach `git push` auf den Standardzweig oder `gh pr merge` aus einem Worktree den
+    Hauptordner nachziehen (#1069). Hinweis nur, wenn er zurueckliegt und nicht
+    nachgezogen wurde; jeder Fehler wird geschluckt."""
+    try:
+        is_merge, pushes = bool(_GH_MERGE_RE.search(command)), _push_args(command)
+        # _PUSH_RE: fruehere Erkennung (`bash -c "git push"`), Ziel dann nur aus der Ausgabe
+        if not is_merge and not pushes and not _PUSH_RE.search(command):
+            return None
+        failed = (payload.get("hook_event_name") == "PostToolUseFailure"
+                  or bool(payload.get("error")))
+        if not is_merge and failed:
+            return None
+        if not _auto_sync_enabled():
+            return None
+        import time
+        import session_banner
+        main = session_banner.worktree_main_folder(Path(payload.get("cwd") or os.getcwd()))
+        if main is None:
+            return None
+        if not is_merge:
+            default = session_banner._default_branch(main, lambda cap: 2)
+            if not default or not _push_hits_default(pushes, _response_text(payload), default):
+                return None
+        res = session_banner.sync_folder(main, fetch_timeout=_SYNC_FETCH_TIMEOUT_S,
+                                         deadline=time.monotonic() + _SYNC_BUDGET_S,
+                                         default_branch_only=True)
+        if res.status == "nicht_nachgezogen" and res.count > 0:
+            return session_banner.stale_note(res, "nach dem Push bzw. der Übernahme")
+    except Exception:
+        return None
+    return None
+
+
+def _emit_notes(payload: dict, notes: list) -> None:
+    """Alle Hinweise als EIN JSON-Objekt mit verbundenem additionalContext (#1069)."""
+    notes = [n for n in notes if n]
+    if notes:
         print(json.dumps({"hookSpecificOutput": {
-            "hookEventName": payload.get("hook_event_name") or "PostToolUse",
-            "additionalContext": msg,
+            "hookEventName": payload.get("hook_event_name") or "PostToolUse",  # #403
+            "additionalContext": "\n\n".join(notes),
         }}, ensure_ascii=False))
 
 
 def main():
+    payload = get_tool_result()
+    tool_input = payload.get("tool_input") or {}
+    command = tool_input.get("command", "") if isinstance(tool_input, dict) else ""
+    if not isinstance(command, str) or not command:
+        sys.exit(0)
+    # #1069: vor dem framework_disabled-Ausstieg, die Worktree-Pflicht gilt weiter.
+    folder_note = _main_folder_note(payload, command)
     # Testlauf-Erkennung gehoert zum Workflow; ohne ihn gibt es keine Phase,
     # in die ein Test-Ergebnis gemeldet werden koennte (#132).
     if framework_disabled():
-        sys.exit(0)
-
-    payload = get_tool_result()
-    tool_input = payload.get("tool_input") or {}
-    command = tool_input.get("command", "")
-    if not command:
+        _emit_notes(payload, [folder_note])
         sys.exit(0)
 
     failed_exit = (payload.get("hook_event_name") == "PostToolUseFailure"
                    or (not payload.get("tool_response") and bool(payload.get("error"))))
     _detect_test_output(command, _extract_stdout(payload), failed_exit)
-    _announce_sub_issue(payload, command)
-    _track_context(payload)
+    _emit_notes(payload, [_announce_sub_issue(payload, command), _track_context(payload),
+                          folder_note])
 
     sys.exit(0)
 

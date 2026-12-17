@@ -385,105 +385,221 @@ def _behind_check_enabled() -> bool:
         return True
 
 
-def _main_checkout(cwd: Path, left) -> "tuple[Path, str] | None":
-    """(Haupt-Ordner, Zweig-Kurzname) — nur wenn cwd der Haupt-Ordner ist.
-
-    Erster Eintrag von `git worktree list` = Haupt-Ordner. Aus einem Worktree
-    heraus wird nichts gemessen und nichts gemeldet (#399): Worktrees verzweigen
-    vom Remote-Stand, ein veralteter Haupt-Ordner schadet dort nicht.
-    """
+def _main_checkout(cwd: Path, left) -> "tuple[Path, str | None] | None":
+    """(Haupt-Ordner = erster Eintrag von `git worktree list`, Zweig oder None bei
+    detached), auch aus einem Worktree (#1069); der Banner misst dort nie (#399)."""
     listing = _git(["worktree", "list", "--porcelain"], cwd, left(1))
     if not listing:
         return None
     first = listing.split("\n\n", 1)[0].splitlines()
     path = next((ln.split(" ", 1)[1] for ln in first if ln.startswith("worktree ")), None)
     branch = next((ln.split(" ", 1)[1] for ln in first if ln.startswith("branch ")), None)
-    if not path or not branch:
-        return None  # Haupt-Ordner ohne Zweig (detached) — nichts zu vergleichen
-    try:
-        if Path(path).resolve() != Path(cwd).resolve():
-            return None
-    except Exception:
+    if not path:
         return None
-    return Path(path), branch.removeprefix("refs/heads/")  # `<ref>@{u}` will den Kurznamen
+    return Path(path), (branch.removeprefix("refs/heads/") if branch else None)
 
 
-def _blocker(folder: Path, upstream: str, left) -> "str | None":
-    """Grund, warum nicht nachgezogen werden darf (Regeln wie `sync-main`), sonst None."""
-    for name in ("MERGE_HEAD", "rebase-merge", "rebase-apply"):
-        marker = _git(["rev-parse", "--git-path", name], folder, left(1))
-        if marker is None:
-            return "Git-Zustand nicht lesbar"
-        if (folder / marker).exists():
-            return f"laufender Merge/Rebase ({name})"
-    status = _git(["status", "--porcelain", "--untracked-files=no"], folder, left(2))
-    if status is None:
-        return "git status fehlgeschlagen"
-    if status:
-        return "lokale Aenderungen an versionierten Dateien"
-    if _git(["merge-base", "--is-ancestor", "HEAD", upstream], folder, left(1)) is None:
-        return "lokale Commits, die im Upstream fehlen (Historie abgewichen)"
+def _same_dir(a, b) -> bool:
+    try:
+        return Path(a).resolve() == Path(b).resolve()
+    except Exception:
+        return False
+
+
+def worktree_main_folder(cwd: Path, timeout: float = 2) -> "Path | None":
+    """Haupt-Ordner, wenn cwd in einem verknuepften Worktree liegt (eigenes Git-Verzeichnis
+    ungleich dem gemeinsamen; --separate-git-dir und Submodule zaehlen nicht), sonst None."""
+    dirs = (_git(["rev-parse", "--git-dir", "--git-common-dir"], cwd, timeout) or "").split("\n")
+    if len(dirs) != 2 or _same_dir(Path(cwd) / dirs[0], Path(cwd) / dirs[1]):
+        return None
+    checkout = _main_checkout(cwd, lambda cap: min(cap, timeout))
+    return checkout[0] if checkout else None
+
+
+class SyncResult:
+    """status: aktuell | nachgezogen | lokal_voraus | nicht_nachgezogen | nicht_messbar"""
+
+    def __init__(self, status: str, folder, count: int = 0, reason: str = "",
+                 upstream: str = "") -> None:
+        self.status, self.folder, self.count = status, folder, count
+        self.reason, self.upstream = reason, upstream
+
+
+def _default_branch(folder: Path, left) -> "str | None":
+    """Standardzweig: Ziel von origin/HEAD, ersatzweise main, dann master."""
+    ref = _git(["symbolic-ref", "-q", "refs/remotes/origin/HEAD"], folder, left(1))
+    if ref and ref.startswith("refs/remotes/origin/"):
+        return ref[len("refs/remotes/origin/"):]
+    for name in ("main", "master"):
+        if _git(["rev-parse", "-q", "--verify", f"refs/heads/{name}"], folder, left(1)):
+            return name
     return None
 
 
-def _stale_main_context(folder: Path, upstream: str, count: int, reason: str) -> str:
-    guard = _HOOK_DIR / "session_singleton_guard.py"
-    return (f"Der Haupt-Ordner {folder} liegt {count} Commit(s) hinter {upstream} und wurde "
-            f"beim Start NICHT nachgezogen. Grund: {reason}. Auftrag an Claude: Erklaere dem "
-            "PO in Klartext ohne Git-Vokabular, dass der Projektstand im Haupt-Ordner veraltet "
-            "ist und warum; analysiere Fehler nicht gegen diesen veralteten Stand. Nach "
-            f"Behebung des Grundes nachziehen aus einer Sitzung im Haupt-Ordner: "
-            f"python3 {guard} sync-main")
+def _count(folder: Path, rev_range: str, left) -> "int | None":
+    out = _git(["rev-list", "--count", rev_range], folder, left(1))
+    return int(out) if out and out.isdigit() else None
 
 
-def _pull_forward(folder: Path, upstream: str, count: int, deadline: float,
-                  left) -> "tuple[list[str], list[str]]":
-    """Haupt-Ordner fast-forward nachziehen oder Claude den Grund nennen."""
+def _upstream(folder: Path, branch: str, left) -> "tuple[str | None, str | None, str]":
+    """(Upstream, Remote, Grund) — Upstream None, wenn nicht vergleichbar."""
+    upstream = _git(["rev-parse", "--abbrev-ref", "--symbolic-full-name", f"{branch}@{{u}}"],
+                    folder, left(1))
+    if not upstream:
+        return None, None, f"Der Zweig {branch} hat keinen Upstream"
+    remote = _git(["config", f"branch.{branch}.remote"], folder, left(1))  # darf `/` enthalten
+    if not remote or remote == ".":
+        return None, None, f"Der Upstream {upstream} liegt nicht auf einem Remote"
+    return upstream, remote, ""
+
+
+def _fetch(folder: Path, remote: str, deadline: float, fetch_timeout: float, left) -> bool:
+    """Fetch; ein schneller Fehlschlag (Ref-Sperre, paralleler Nachzug) einmal wiederholen."""
+    import time
+    for attempt in range(2):
+        if _monotonic() >= deadline:
+            return False
+        start = _monotonic()
+        if _git(["-c", "maintenance.auto=false", "-c", "gc.auto=0", "fetch", "--quiet",
+                 "--no-recurse-submodules", remote], folder, left(fetch_timeout)) is not None:
+            return True
+        if attempt or _monotonic() - start >= 1.0:
+            return False
+        time.sleep(0.2)
+    return False
+
+
+def _blocker(folder: Path, upstream: str, left) -> "str | None":
+    """Grund in Alltagssprache, warum nicht nachgezogen werden darf, sonst None."""
+    for name in ("MERGE_HEAD", "rebase-merge", "rebase-apply"):
+        marker = _git(["rev-parse", "--git-path", name], folder, left(1))
+        if marker is None:
+            return "Der Zustand des Hauptordners ist nicht lesbar"
+        if (folder / marker).exists():
+            return ("Im Hauptordner ist ein Zusammenführen von Ständen unterbrochen und "
+                    f"nicht abgeschlossen ({name})")
+    status = _git(["status", "--porcelain", "--untracked-files=no"], folder, left(2))
+    if status is None:
+        return "Der Zustand des Hauptordners ist nicht lesbar"
+    if status:
+        return "Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien"
+    if _git(["merge-base", "--is-ancestor", "HEAD", upstream], folder, left(1)) is None:
+        return ("Der Hauptordner enthält eigene Änderungen, die auf dem Server fehlen "
+                "(Historie abgewichen)")
+    return None
+
+
+def _branch_reason(current: "str | None", default: str) -> str:
+    if current is None:
+        return ("Der Hauptordner steht auf keinem Zweig (losgelöster Stand), nicht auf "
+                f"dem Standardzweig {default}")
+    return f"Der Hauptordner steht auf dem Zweig {current}, nicht auf dem Standardzweig {default}"
+
+
+def _retry_after_failed_merge(folder: Path, branch: str, upstream: str, deadline: float,
+                              left) -> SyncResult:
+    """Nach gescheitertem Fast-Forward (`index.lock`) neu messen; 0 gilt als erledigt."""
+    import time
+    lock = _git(["rev-parse", "--git-path", "index.lock"], folder, left(1))
+    end = min(deadline, _monotonic() + 2.0)
+    while lock and (folder / lock).exists() and _monotonic() < end:
+        time.sleep(0.1)
+    behind = _count(folder, f"refs/heads/{branch}..{upstream}", left)
+    if behind == 0:
+        return SyncResult("aktuell", folder, upstream=upstream)
+    if (behind and _blocker(folder, upstream, left) is None
+            and deadline - _monotonic() >= _MIN_MERGE_S
+            and _ff_merge(folder, upstream, min(_MERGE_TIMEOUT_S, deadline - _monotonic()))):
+        return SyncResult("nachgezogen", folder, behind, upstream=upstream)
+    return SyncResult("nicht_nachgezogen", folder, behind or 0, upstream=upstream,
+                      reason="Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert")
+
+
+def _pull_forward(folder: Path, branch: str, upstream: str, count: int, deadline: float,
+                  left) -> SyncResult:
+    """Haupt-Ordner fast-forward nachziehen oder den Grund nennen."""
     reason = _blocker(folder, upstream, left)
     if reason is None:
         budget = deadline - _monotonic()
         if budget < _MIN_MERGE_S:
-            reason = "Zeitbudget beim Start erschoepft"
+            reason = "Das Zeitbudget war erschöpft"
         elif not _ff_merge(folder, upstream, min(_MERGE_TIMEOUT_S, budget)):
-            reason = "git merge --ff-only fehlgeschlagen oder Zeitueberschreitung"
+            return _retry_after_failed_merge(folder, branch, upstream, deadline, left)
     if reason is None:
-        return [f"Projektstand aktualisiert ({count} Änderungen)"], []
-    return [], [_stale_main_context(folder, upstream, count, reason)]
+        return SyncResult("nachgezogen", folder, count, upstream=upstream)
+    return SyncResult("nicht_nachgezogen", folder, count, reason, upstream)
 
 
-def main_folder_sync(cwd: Path) -> "tuple[list[str], list[str]]":
-    """(sichtbare Zeilen, Hinweise an Claude) zum Haupt-Ordner (#185, #399).
-
-    Nur wenn cwd der Haupt-Ordner ist. Ein `git fetch` mit 3 s Timeout holt den
-    Remote-Stand; scheitert er (offline, VPN, Zugangsdaten), gibt es keine
-    Meldung — lieber nichts als ein veralteter Vergleich. Liegt der Haupt-Ordner
-    zurueck, wird er fast-forward nachgezogen, sofern die Regeln von `sync-main`
-    es erlauben. Abschaltbar ueber config.yaml → session_banner.behind_check: false.
-    """
-    if not _behind_check_enabled():
-        return [], []
-    deadline = _monotonic() + _TOTAL_BUDGET_S
-
+def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
+                 default_branch_only: bool) -> SyncResult:
     def left(cap: float) -> float:
         return max(0.1, min(cap, deadline - _monotonic()))
 
-    checkout = _main_checkout(cwd, left)
-    if checkout is None:
+    if _git(["rev-parse", "--git-dir"], folder, left(1)) is None:
+        return SyncResult("nicht_messbar", folder, reason="Kein Git-Repository")
+    current = _git(["symbolic-ref", "-q", "HEAD"], folder, left(1))
+    current = current.removeprefix("refs/heads/") if current else None
+    branch = _default_branch(folder, left) if default_branch_only else current
+    if not branch:
+        return SyncResult("nicht_messbar", folder,
+                          reason="Kein Zweig ausgecheckt, also kein Upstream zum Vergleich")
+    upstream, remote, why = _upstream(folder, branch, left)
+    if not upstream:
+        return SyncResult("nicht_messbar", folder, reason=why)
+    if not _fetch(folder, remote, deadline, fetch_timeout, left):
+        return SyncResult("nicht_messbar", folder, upstream=upstream,
+                          reason=f"Abgleich mit dem Server ({remote}) fehlgeschlagen, offline?")
+    behind = _count(folder, f"refs/heads/{branch}..{upstream}", left)
+    if behind is None:
+        return SyncResult("nicht_messbar", folder, upstream=upstream,
+                          reason="Rückstand nicht messbar")
+    if default_branch_only and current != branch:  # auch ohne Rueckstand nie "aktuell"
+        return SyncResult("nicht_nachgezogen", folder, behind,
+                          _branch_reason(current, branch), upstream)
+    if behind == 0:
+        ahead = _count(folder, f"{upstream}..refs/heads/{branch}", left)
+        return SyncResult("lokal_voraus" if ahead else "aktuell", folder, upstream=upstream)
+    return _pull_forward(folder, branch, upstream, behind, deadline, left)
+
+
+def sync_folder(folder, *, fetch_timeout: float = _FETCH_TIMEOUT_S,
+                deadline: "float | None" = None,
+                default_branch_only: bool = False) -> SyncResult:
+    """Gemeinsamer Kern (#1069): Fetch, Rueckstand, Ausschlussgruende, `merge --ff-only`;
+    `default_branch_only` (Ausloeser aus einem Worktree) nur der Standardzweig. Wirft nie."""
+    try:
+        end = deadline if deadline is not None else _monotonic() + _TOTAL_BUDGET_S
+        return _sync_folder(Path(folder), fetch_timeout, end, default_branch_only)
+    except Exception as exc:
+        return SyncResult("nicht_messbar", folder, reason=f"interner Fehler ({type(exc).__name__})")
+
+
+def stale_note(res: SyncResult, occasion: str) -> str:
+    """Hinweis an Claude: Haupt-Ordner liegt zurueck und wurde nicht nachgezogen."""
+    guard = _HOOK_DIR / "session_singleton_guard.py"
+    return (f"Der Hauptordner {res.folder} liegt {res.count} Änderung(en) hinter dem Stand "
+            f"auf dem Server ({res.upstream}) und wurde {occasion} NICHT nachgezogen. Grund: "
+            f"{res.reason}. Auftrag an Claude: Erklaere dem PO in Klartext ohne Git-Vokabular, "
+            "dass der Projektstand im Hauptordner veraltet ist und warum; analysiere Fehler "
+            "nicht gegen diesen veralteten Stand. Nach Behebung des Grundes nachziehen "
+            f"(auch aus einem Worktree): python3 {guard} sync-main")
+
+
+def main_folder_sync(cwd: Path) -> "tuple[list[str], list[str]]":
+    """(sichtbare Zeilen, Hinweise an Claude) zum Haupt-Ordner (#185, #399), nur wenn cwd
+    der Haupt-Ordner ist; Regeln im Kern `sync_folder`. Schalter session_banner.behind_check."""
+    if not _behind_check_enabled():
         return [], []
-    folder, branch = checkout
-    upstream = _git(["rev-parse", "--abbrev-ref", "--symbolic-full-name", f"{branch}@{{u}}"],
-                    folder, left(1))
-    remote = _git(["config", f"branch.{branch}.remote"], folder, left(1))  # darf `/` enthalten
-    if not upstream or not remote or remote == ".":
+    deadline = _monotonic() + _TOTAL_BUDGET_S
+    checkout = _main_checkout(cwd, lambda cap: max(0.1, min(cap, deadline - _monotonic())))
+    if checkout is None or checkout[1] is None or not _same_dir(checkout[0], cwd):
         return [], []
-    if _monotonic() >= deadline or _git(
-            ["-c", "maintenance.auto=false", "-c", "gc.auto=0", "fetch", "--quiet",
-             "--no-recurse-submodules", remote], folder, left(_FETCH_TIMEOUT_S)) is None:
-        return [], []
-    count = _git(["rev-list", "--count", f"{branch}..{upstream}"], folder, left(1))
-    if not count or not count.isdigit() or int(count) == 0:
-        return [], []
-    return _pull_forward(folder, upstream, int(count), deadline, left)
+    res = sync_folder(checkout[0], fetch_timeout=_FETCH_TIMEOUT_S, deadline=deadline)
+    if res.status == "nachgezogen":
+        return [f"Projektstand aktualisiert ({res.count} Änderungen)"], []
+    if res.status == "nicht_nachgezogen":
+        return [], [stale_note(res, "beim Start")]
+    return [], []
 
 
 def behind_lines(cwd: Path) -> "list[str]":

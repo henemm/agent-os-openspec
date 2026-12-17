@@ -197,8 +197,8 @@ def _assert_pulled(r, msg=""):
     assert _head(r.main) == _origin_tip(r), f"Hauptordner nicht nachgezogen {msg}"
 
 
-def _push_main_event(r) -> dict:
-    return _push_event("git push origin main", stderr=_push_new_commit(r))
+def _push_main_event(r, name="b.txt") -> dict:
+    return _push_event("git push origin main", stderr=_push_new_commit(r, name))
 
 
 # --- gh-Stub und ship.py ------------------------------------------------------
@@ -228,7 +228,7 @@ if a[:2] == ["pr", "view"]:
     sys.exit(0)
 if a[:2] == ["pr", "merge"]:
     pusher = os.environ["STUB_PUSHER"]
-    with open(os.path.join(pusher, "merged.txt"), "w") as f:
+    with open(os.path.join(pusher, "merged.txt"), "a") as f:
         f.write("m\\n")
     for cmd in (["add", "merged.txt"], ["commit", "-q", "-m", "merge pr 7"],
                 ["push", "-q", "origin", "main"]):
@@ -455,7 +455,7 @@ def test_offline_is_silent_for_automatic_and_exit_1_for_sync_main(env, tmp_path,
     _assert_pulled(r, "(online)")
 
     # post_bash offline.
-    event = _push_main_event(r)
+    event = _push_main_event(r, "c.txt")
     offline = Path(str(r.origin) + ".offline")
     r.origin.rename(offline)
     before = _head(r.main)
@@ -654,7 +654,7 @@ def test_sync_failure_never_breaks_push_or_ship(env, tmp_path, monkeypatch, caps
     fake.write_text("#!/bin/sh\nfor a in \"$@\"; do\n  if [ \"$a\" = fetch ]; then exec sleep 60; fi\n"
                     f"done\nexec {real_git} \"$@\"\n")
     fake.chmod(0o755)
-    event = _push_main_event(r)
+    event = _push_main_event(r, "c.txt")
     t0 = time.monotonic()
     res = _post_bash(r.wt, event, path_prefix=str(bindir), timeout=45)
     assert res.returncode == 0, res.stderr
@@ -744,3 +744,92 @@ def test_multiple_notes_are_one_json_object(env, tmp_path):
         f"Hauptordner-Hinweis fehlt: {ctx!r}"
     assert REASON_UNCOMMITTED.search(ctx), ctx
     assert _head(r.main) != _origin_tip(r)
+
+
+# --- Nachpruefung (Adversary F001-F004) -------------------------------------------------
+
+def test_separate_git_dir_clone_is_not_a_worktree(env, tmp_path):
+    """F001: Klon mit --separate-git-dir ist kein Worktree; sync-main dort wie heute."""
+    r = _make_repo(tmp_path, worktrees=())
+    sep = tmp_path.resolve() / "sep"
+    _g(tmp_path, "clone", "-q", "--separate-git-dir", str(tmp_path.resolve() / "sep.git"),
+       str(r.origin), str(sep))
+    before = _head(sep)
+    res = _post_bash(sep, _push_main_event(r))
+    assert res.returncode == 0, res.stderr
+    assert res.stdout.strip() == "", res.stdout
+    assert _head(sep) == before, "post_bash hat ausserhalb eines Worktrees nachgezogen"
+    res = _sync_main(sep)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert _head(sep) == _origin_tip(r)
+
+
+@pytest.mark.parametrize("command", [
+    "git push -q origin main; git status",
+    "git push -q origin main&& echo ok",
+    "git stash push -m x && git push -q origin main",
+    "git -c k=v push -q origin main",
+    "git --no-pager push -q origin main",
+])
+def test_chained_or_optioned_push_is_recognized(repo, command):
+    """F002: verkettete Befehle und globale git-Optionen belegen das Ziel ebenfalls."""
+    stderr = _push_new_commit(repo, quiet=True)
+    res = _post_bash(repo.wt, _push_event(command, stderr=stderr))
+    assert res.returncode == 0, res.stderr
+    _assert_pulled(repo, f"({command})")
+
+
+def test_ship_sync_from_subfolder(env, tmp_path, monkeypatch):
+    """F003: ship.py aus einem Unterordner des Worktrees zieht den Hauptordner nach."""
+    r = _make_repo(tmp_path)
+    ship = _load_ship(monkeypatch, r, [])
+    sub = r.wt / "sub"
+    sub.mkdir()
+    _push_new_commit(r)
+    monkeypatch.chdir(sub)
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(r.wt))
+    _clear_config_caches()
+    ship.sync_main_folder()
+    _clear_config_caches()
+    _assert_pulled(r)
+
+
+def test_detached_old_state_is_not_reported_current(repo):
+    """F004: Hauptordner losgeloest auf altem Stand, lokaler main aktuell -> nicht 'aktuell'."""
+    _g(repo.main, "checkout", "-q", "--detach")
+    before = _head(repo.main)
+    _push_new_commit(repo)
+    _g(repo.main, "fetch", "-q", "origin")
+    _g(repo.main, "branch", "-f", "main", "origin/main")
+    res = _sync_main(repo.wt)
+    assert res.returncode == 1, res.stdout
+    assert "aktuell" not in res.stdout, res.stdout
+    assert REASON_BRANCH.search(res.stdout), res.stdout
+    assert _head(repo.main) == before
+
+
+@pytest.mark.parametrize("command", [
+    "git status\ngit push -q origin main",
+    "git push -q \\\n  origin main",
+    "GIT_TRACE=0 git push -q origin main",
+    "timeout 30 git push -q origin main",
+    "/usr/bin/git push -q origin main",
+    "if true; then git push -q origin main; fi",
+])
+def test_multiline_and_prefixed_push_is_recognized(repo, command):
+    """F005: Zeilenumbrueche, Fortsetzungen, Umgebungs-/Programm-Praefixe, Pfad zu git."""
+    stderr = _push_new_commit(repo, quiet=True)
+    res = _post_bash(repo.wt, _push_event(command, stderr=stderr))
+    assert res.returncode == 0, res.stderr
+    _assert_pulled(repo, f"({command!r})")
+
+
+def test_quoted_push_text_in_commit_message_does_not_trigger(repo):
+    """F005: "git push origin main" im Commit-Text (Anfuehrungszeichen) ist kein Push."""
+    _push_new_commit(repo, quiet=True)
+    before = _head(repo.main)
+    cmd = 'git commit -m "Notiz\ngit push -q origin main"'
+    res = _post_bash(repo.wt, _push_event(cmd))
+    assert res.returncode == 0, res.stderr
+    assert res.stdout.strip() == ""
+    assert _head(repo.main) == before

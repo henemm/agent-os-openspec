@@ -947,61 +947,56 @@ def _run_git(args: list, cwd: str) -> "tuple[int, str]":
     return proc.returncode, (proc.stdout + proc.stderr).strip()
 
 
+_SYNC_MAIN_FETCH_TIMEOUT_S = 12  # Gesamtbudget unter der Zeitgrenze von ship.py (20 s)
+_SYNC_MAIN_BUDGET_S = 18
+
+
+def _sync_main_message(res) -> "tuple[int, str]":
+    """(Exit-Code, Meldung) zum Ergebnis des Kerns `session_banner.sync_folder`."""
+    if res.status == "nachgezogen":
+        return 0, (f"Haupt-Ordner {res.folder} auf {res.upstream} nachgezogen "
+                   f"({res.count} Änderungen).")
+    if res.status == "aktuell":
+        return 0, f"Haupt-Ordner {res.folder} ist bereits aktuell ({res.upstream})."
+    if res.status == "lokal_voraus":
+        return 0, (f"Haupt-Ordner {res.folder} ist lokal voraus ({res.upstream}), "
+                   "nichts nachzuziehen.")
+    return 1, f"{res.reason or 'Nachziehen nicht moeglich'} — nichts geaendert."
+
+
 def _do_sync_main() -> None:
-    """Haupt-Ordner per fetch + merge --ff-only nachziehen (#169).
+    """Haupt-Ordner per fetch + merge --ff-only nachziehen (#169, #1069).
 
-    Ueberschreibt nie Arbeit: kein reset/checkout/stash/rebase. Jeder
-    Abbruchgrund laesst den Ordner unveraendert (Exit 1, Meldung auf stdout).
+    Aus einem Worktree wirkt der Befehl auf den zugehoerigen Haupt-Ordner (erster
+    Eintrag von `git worktree list`), dort nur auf dem Standardzweig. Die Regeln
+    stehen im gemeinsamen Kern `session_banner.sync_folder`. Ueberschreibt nie
+    Arbeit: kein reset/checkout/stash/rebase. Exit 0 bei aktuell, nachgezogen und
+    lokal voraus; jeder Abbruch laesst den Ordner unveraendert (Exit 1, Meldung).
+    Der Schalter `main_folder.auto_sync` gilt hier nicht (bewusst getippt).
     """
-    def abort(msg: str) -> None:
-        print(f"sync-main: {msg} — nichts geaendert.")
-        sys.exit(1)
-
     try:
         cwd = os.getcwd()
-        if _is_worktree_cwd(cwd):
-            abort("Das ist ein Worktree. Der Befehl gehoert in eine Session im "
-                  "Haupt-Ordner des Projekts")
         rc, top = _run_git(["rev-parse", "--show-toplevel"], cwd)
         if rc != 0 or Path(top).resolve() != Path(cwd).resolve():
-            abort("Kein Git-Repository oder nicht dessen Hauptordner")
-        rc, upstream = _run_git(
-            ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], cwd)
-        if rc != 0:
-            abort("Der aktuelle Branch hat keinen Upstream")
-        rc, dirty = _run_git(["status", "--porcelain", "--untracked-files=no"], cwd)
-        if rc != 0:
-            abort(f"git status fehlgeschlagen ({dirty})")
-        if dirty:
-            abort("Der Haupt-Ordner hat ungespeicherte Änderungen an versionierten "
-                  f"Dateien:\n{dirty}\nZuerst committen oder verwerfen")
-        rc, branch = _run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd)
-        rc2, remote = _run_git(["config", "--get", f"branch.{branch}.remote"], cwd)
-        if rc != 0 or rc2 != 0 or not remote or remote == ".":
-            abort(f"Der Upstream {upstream} liegt nicht auf einem Remote")
-        rc, out = _run_git(["fetch", "--quiet", remote], cwd)
-        if rc != 0:
-            abort(f"git fetch {remote} fehlgeschlagen ({out})")
-        rc, before = _run_git(["rev-parse", "HEAD"], cwd)
-        rc2, after = _run_git(["rev-parse", "@{u}"], cwd)
-        if rc == 0 and rc2 == 0 and before == after:
-            print(f"sync-main: Haupt-Ordner ist bereits aktuell ({upstream}).")
-            sys.exit(0)
-        rc, _ = _run_git(["merge-base", "--is-ancestor", "@{u}", "HEAD"], cwd)
-        if rc == 0:
-            print(f"sync-main: Haupt-Ordner ist lokal voraus ({upstream}), "
-                  "nichts nachzuziehen.")
-            sys.exit(0)
-        rc, out = _run_git(["merge", "--ff-only", "--quiet", "@{u}"], cwd)
-        if rc != 0:
-            abort("Die Historie weicht von "
-                  f"{upstream} ab (lokale Commits) oder Dateien kollidieren ({out})")
-        print(f"sync-main: Haupt-Ordner auf {upstream} nachgezogen.")
-        sys.exit(0)
+            print("sync-main: Kein Git-Repository oder nicht dessen oberster Ordner "
+                  "— nichts geaendert.")
+            sys.exit(1)
+        hooks = str(Path(__file__).resolve().parent)
+        if hooks not in sys.path:
+            sys.path.insert(0, hooks)
+        import session_banner
+        main = session_banner.worktree_main_folder(Path(cwd), timeout=10)
+        res = session_banner.sync_folder(
+            main or Path(cwd), fetch_timeout=_SYNC_MAIN_FETCH_TIMEOUT_S,
+            deadline=time.monotonic() + _SYNC_MAIN_BUDGET_S,
+            default_branch_only=main is not None)
+        code, msg = _sync_main_message(res)
     except SystemExit:
         raise
     except Exception as exc:
-        abort(f"interner Fehler ({type(exc).__name__})")
+        code, msg = 1, f"interner Fehler ({type(exc).__name__}) — nichts geaendert."
+    print(f"sync-main: {msg}")
+    sys.exit(code)
 
 
 def _do_cleanup(payload: dict) -> None:
