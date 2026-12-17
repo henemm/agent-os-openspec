@@ -400,14 +400,19 @@ def _gh_issue(n: int, cwd: str) -> dict:
     try:
         import issue_claim
         if str(data.get("state") or "open").lower() == "open":
-            active = []
+            active, eigene = [], []
             for c in data.get("comments") or []:
                 fields = issue_claim.parse_comment(c.get("body")) if isinstance(c, dict) else None
-                if (fields and fields.get("status") == issue_claim.ACTIVE
-                        and str(c.get("authorAssociation") or "").upper() == "OWNER"):
-                    active.append((str(c.get("createdAt") or "9999"), fields))
+                if fields and str(c.get("authorAssociation") or "").upper() == "OWNER":
+                    eigene.append((str(c.get("createdAt") or "9999"), fields))
+                    if fields.get("status") == issue_claim.ACTIVE:
+                        active.append(eigene[-1])
             if active:
                 out["claim"] = min(active, key=lambda x: x[0])[1]
+            # #1075: juengster Eintrag nach Auslieferung freigegeben -> Workflow fertig
+            letzter = max(eigene, key=lambda x: x[0])[1] if eigene else {}
+            out["fertig"] = (not active and letzter.get("status") == issue_claim.RELEASED
+                             and letzter.get("phase") == "phase8_complete")
     except Exception:
         pass
     return out
@@ -433,6 +438,14 @@ def _github_info(numbers, cwd: str) -> "tuple[dict, dict]":
         if isinstance(info.get("claim"), dict):
             claims[n] = info["claim"]
     return titles, claims
+
+
+def workflow_fertig(numbers, cwd: str) -> set:
+    """#1075: offene Issues, deren juengste Registrierung in Phase 8 freigegeben ist (der
+    Workflow ist ausgeliefert, die Sitzung traegt keine Tokens mehr). Gleicher Cache wie
+    `_github_info`, also im Takt ohne weitere Abfrage. Wirft nie."""
+    _github_info(list(numbers), cwd)
+    return {n for n in numbers if (_gh_cache.get(n) or (0, {}))[1].get("fertig") is True}
 
 
 def _project_root(root) -> Path:

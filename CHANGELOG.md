@@ -7,12 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.54.1] - 2026-12-17
+## [4.54.2] - 2026-12-17
 
 ### Fixed — Dirigent schließt die ruhende Vorgängerin nach „nicht erreicht“ (#1076)
 - `core/hooks/dirigent_fenster.py`: Einträge in `fenster.json` tragen `erstmals` (erster Zeitpunkt, zu dem das Fenster bekannt war; nie überschrieben, Bestandseinträge erhalten es beim ersten Lauf). `merken()` nimmt optional `jetzt`. Steht die Abnahme einer Aufgabe auf `nicht_erreicht` und war das Fenster schon vor diesem Zeitpunkt (`seit`) bekannt, gilt es als Vorgängerin: Sie wird nach 600 Sekunden Ruhe auch bei offener Aufgabe geschlossen, tokenlos oder mit dem Token der Aufgabe in `phase8_complete`. Alle übrigen Schutzregeln aus #1071 gelten weiter. Nach dem Schließen wird die Freigabe der Registrierung neu vorgemerkt, die bestehende Kette gibt frei und startet die Nacharbeit. Der Rückfall erfasst zusätzlich Sitzungen mit Token (nur erfassen, nicht schließen).
 - Doku: `docs/dirigent.md` Abschnitt „Fenster schließen“.
 - Tests: `tests/test_dirigent_fenster_nacharbeit.py`.
+
+## [4.54.1] - 2026-12-17
+
+### Fixed — Dirigent meldet wartende und hängende Sitzungen ohne Workflow-Token (#1075)
+- `core/hooks/dirigent.py`: `_ist` liest Sitzungen ohne Token mit bekannter Aufgabe (Ersatz-Nummer aus Pfad, Titel, Bereichsname; sonst Start-Merker `dirigent_fenster.zuordnung()` aus #1071, gleiches Repo) mit denselben Daten wie andere Sitzungen (Status, `next`, Wartevermerk, Hintergrundlauf, Zustand aus `state`) und führt sie in derselben Zustandsuhr (`dirigent-seit.state`). Eine nur über den Start-Merker bekannte Aufgabe gilt jetzt auch als belegt. Ein Start-Merker mit anderer Fensterkennung (`terminal`) als die Sitzung gilt nicht.
+- `plan()` erzeugt für diese Sitzungen ausschließlich Meldungen (`melden_wartet`, `melden_geplant`, `melden_steht`, `melden_haenger`, `melden_pausiert`); nie `anstossen`, `wecken`, `schliessen` oder einen zweiten Start. Arbeitend oder mit Hintergrundlauf ohne Token: erst nach der Obergrenze (180 min) `melden_haenger`, kein `melden_steht`. Kein `melden_steht`/`melden_haenger` (aber `melden_wartet`), wenn dieselbe Aufgabe (Repo und Nummer) eine Sitzung mit Token hat (Rest-Fenster) oder der Workflow ausgeliefert ist: jüngste Registrierung am offenen Issue in `phase8_complete` freigegeben, keine aktive (`lage_uebersicht._gh_issue` liefert `fertig`, neu `workflow_fertig()` aus demselben Cache, keine weitere Abfrage). Geschlossene Aufgaben: keine Meldung, das Schließen bleibt bei #1071.
+- `core/hooks/dirigent_dienst.py`: `ist_sammeln` gibt `besetzt`-Einträgen das Repo mit; damit stehen sie mit `repo#nummer` im Protokoll, in `wartet.json` und in `stand.json` (`wartet_auf_po`).
+- `core/hooks/lage_uebersicht.py`: `_gh_issue` liefert `fertig`; neu `workflow_fertig()`.
+- Doku: `docs/dirigent.md` Abschnitt „Was er von dir braucht“.
+- Tests: `tests/test_dirigent_wartet_ohne_workflow_1075.py`.
 
 ## [4.54.0] - 2026-12-17
 
