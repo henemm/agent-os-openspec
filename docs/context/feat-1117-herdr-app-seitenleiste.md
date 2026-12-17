@@ -51,3 +51,10 @@ Schmale Leiste, `setAgentOrder` (Tastatur springt in Anzeigereihenfolge), Klick 
 
 ### Offen für den Bau (nach #1114)
 Live-Aktualisierung bei Label-Wechsel im laufenden Fenster belegen (bisher nur laut Doku und mitgeliefertem Mod).
+
+## PO-Entscheidung 2026-12-17: B, eigene Spalte rechts
+Verworfen: A (ersetzt „Agents“), auch A mit Balken. Folgen für die Spec:
+- Linke Seite und mitgelieferte Mods bleiben unverändert; im abgeleiteten Layout kommt nur ein neuer Block rechts dazu (268 px, mit Phasenbalken aus 8 Abschnitten).
+- Der Mod ruft `setAgentOrder` nicht auf: die Tastatur folgt weiter der linken Liste, sonst überschreiben sich beide.
+- Schmale Leiste, Anheften und Helfer-Zeilen sind nicht zu ersetzen; Helfer erscheinen rechts nicht als eigene Zeile.
+- Bekannte Folge, vom PO mit der Auswahl angenommen: links steht Wartendes weiter unter „Done“, das Gespräch wird schmaler.
