@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.54.0] - 2026-12-17
+
+### Changed — Dirigent misst die Auslastung selbst (#1066)
+- Neu `core/hooks/dirigent_messung.py`: ein Messskript (sh) für Linux (`/proc/meminfo`, `/proc/loadavg`, Kernzahl) und macOS (`sysctl`: Druckstufe, `hw.ncpu`, `vm.loadavg`). Der eigene Rechner wird per `sh -c` gemessen, andere Rechner mit `ssh` und Plätzen per `ssh -o BatchMode=yes -o ConnectTimeout=5 -- <ssh>`, nur lesend; Rechner ohne `ssh` oder ohne Plätze nicht.
+- `dirigent_rechner.kapazitaet_holen` ruft nicht mehr `lage.py --kapazitaet` aus `henemm-infra`; die Auslastungssperre wirkt damit ohne dieses Repo. Schwellen unverändert (Linux unter 5 % verfügbarer Speicher, macOS Druckstufe ab 4, Load ≥ Kerne).
+- Gelingt keine Messung, nennt die Protokollzeile `kapazitaet` kein `lage.py` mehr; nichts wird gesperrt.
+- Doku: `docs/dirigent.md`, `core/commands/dirigent.md`.
+- Tests: `tests/test_dirigent_messung_1066.py` (Skript echt unter `sh` mit Fake-`/proc` und Fake-`sysctl`); angepasst `test_dirigent_rechner_963.py` (AC-9).
+
 ## [4.53.1] - 2026-12-17
 
 ### Fixed — Dirigent schließt Fenster fertiger Aufgaben auch ohne Workflow-Token (#1071)

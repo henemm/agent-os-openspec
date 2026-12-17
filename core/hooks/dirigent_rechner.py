@@ -8,19 +8,17 @@ aus `henemm-infra`; fehlt auch die, nur der eigene Rechner mit 1 Platz. Eine kap
 Datei meldet `fehler()`; der Dienst laeuft dann nicht. Bekannt sind die eingeschalteten
 Eintraege von `herdr machine list` plus der eigene Rechner. Unbekannte sowie mobile,
 ausgeschaltete Rechner bekommen keine Plaetze und gelten nicht als Ausfall.
-`lage.py --kapazitaet` liefert die Auslastung; kritischer Speicherdruck oder Load >= Kerne
-sperrt neue Starts auf dem Rechner. `laden`, `maschinen_text` und `kapazitaet_holen` werfen nie.
+Die Auslastung misst `dirigent_messung` selbst (#1066); kritischer Speicherdruck oder
+Load >= Kerne sperrt neue Starts auf dem Rechner. `laden`, `maschinen_text` und `kapazitaet_holen` werfen nie.
 """
 
 import json
 import os
 import socket
 import subprocess
-import sys
 from pathlib import Path
 
 KANDIDATEN = ("henemm-infra/scripts", "Developer/henemm-infra/scripts")
-KAPAZITAET_TIMEOUT_S = 90
 MASCHINEN_TIMEOUT_S = 10
 
 
@@ -286,21 +284,11 @@ def sperren(kapazitaet) -> set:
     return out
 
 
-def _lauf(argv: list) -> str:
-    res = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                         timeout=KAPAZITAET_TIMEOUT_S, close_fds=True, check=True)
-    return res.stdout
-
-
 def kapazitaet_holen(lauf=None) -> "dict | None":
-    """`lage.py --kapazitaet` aufrufen; JSON-Objekt oder None (Fehler, Unlesbares).
-    `OPENSPEC_KAPAZITAET=0` schaltet die echte Messung ab (Tests: kein ssh)."""
-    if lauf is None and os.environ.get("OPENSPEC_KAPAZITAET") == "0":
-        return None
-    kandidaten = _kandidaten("lage.py")
-    skript = next((k for k in kandidaten if k.is_file()), kandidaten[0])
+    """Auslastung der Rechner aus `laden()` ueber `dirigent_messung.messen`; None, wenn keine
+    Messung gelingt. `OPENSPEC_KAPAZITAET=0` schaltet die echte Messung ab (Tests: kein ssh)."""
     try:
-        daten = json.loads((lauf or _lauf)([sys.executable, str(skript), "--kapazitaet"]))
+        import dirigent_messung
+        return dirigent_messung.messen(laden(), lauf)
     except Exception:
         return None
-    return daten if isinstance(daten, dict) else None

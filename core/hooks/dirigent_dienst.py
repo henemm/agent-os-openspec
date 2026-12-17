@@ -887,7 +887,7 @@ def _gesperrt(jetzt: float) -> set:
         kapazitaet = None
     if kapazitaet is None:
         _log({"schluessel": "kapazitaet"}, {"art": "kapazitaet"},
-             "Auslastung nicht gemessen (lage.py --kapazitaet), keine Sperre", jetzt)
+             "Auslastung nicht gemessen (kein Rechner messbar), keine Sperre", jetzt)
         return set()
     gesperrt = dirigent_rechner.sperren(kapazitaet)
     if gesperrt:

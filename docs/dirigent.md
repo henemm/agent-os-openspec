@@ -30,6 +30,7 @@ Welche Rechner der Dirigent nutzt, steht in `~/.openspec/dirigent/rechner.json` 
 - Die **Reihenfolge** der Einträge ist die Reihenfolge der Ortswahl: Aufgaben, Abnahmen und Klärungssitzungen gehen zuerst an den ersten Rechner mit freiem Platz.
 - `ssh`, `zugang`: Der eigene Rechner (auf dem der Dienst läuft) ist der Eintrag mit `"zugang": "lokal"`, sonst der einzige ohne `ssh`, sonst der Rechnername des Systems; `OPENSPEC_DIRIGENT_RECHNER` geht allem vor. Andere Rechner erreicht er über `herdr --machine <Name>`.
 - `mobil`: Ist der Rechner aus, gilt das nicht als Ausfall.
+- Auslastung: Einmal je Lauf misst er die Rechner mit Plätzen selbst, den eigenen direkt, die anderen nur lesend per `ssh <ssh>` (ohne `ssh`-Eintrag keine Messung). Ist der Speicher knapp (Linux: unter 5 % verfügbar, macOS: Druckstufe ab 4) oder die Last mindestens so hoch wie die Zahl der Kerne, startet er dort nichts Neues; laufende Sitzungen bleiben. Antwortet kein Rechner, steht eine Zeile `kapazitaet` im Protokoll und nichts wird gesperrt.
 - `ohne_repos`: Diese Repos startet er dort nicht. Ein Issue mit dem Label `ort:<rechner>` (klein, Leerzeichen als `-`, etwa `ort:laptop-anna`) startet dagegen nur auf diesem Rechner.
 - `ordner`: Gibt es ihn, startet er auf diesem Rechner nur die eingetragenen Repos, in deren Pfad.
 - `arbeitsordner`: siehe unten.

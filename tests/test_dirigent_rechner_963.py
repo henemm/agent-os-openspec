@@ -19,8 +19,8 @@ Vertraege, die diese Tests festlegen (neues Modul `core/hooks/dirigent_rechner.p
 - `ordnerplaetze(repo, plaetze, cfg) -> dict`, `ordner(repo, rechner, cfg) -> str | None`.
 - `sperren(kapazitaet) -> set`: erreichbare Rechner mit `druck == "kritisch"` oder
   `load >= kerne`; None/Unlesbares -> leere Menge.
-- `kapazitaet_holen(lauf=...) -> dict | None`: ruft `lage.py --kapazitaet` auf; `lauf(argv)`
-  liefert die Standardausgabe (str) oder wirft; Fehler/Unlesbares -> None.
+- `kapazitaet_holen(lauf=...) -> dict | None`: #1066 misst ueber `dirigent_messung.messen`;
+  `lauf(argv)` liefert die Standardausgabe (str) oder wirft; nichts messbar -> None.
 - `dirigent.plan`: optionaler Schluessel `ist["gesperrt"]` (Set von Rechnernamen).
 - Der Dienst schlaegt `dirigent_rechner.kapazitaet_holen` zur Laufzeit als Modulattribut
   nach, liest die Rechner ueber `herdr machine list` (Binary aus `HERDR_BIN_PATH`) und die
@@ -227,18 +227,28 @@ def test_ac5_plan_ohne_sperre_unveraendert():
 
 # --- AC-9 (Plugin-Seite): Messung holen --------------------------------------------
 
-def test_ac9_kapazitaet_holen_gueltiges_json_mit_fehlendem_rechner():
+MESSUNG_MAC = "system=macos\nstufe=1\nkerne=8\nloadavg={ 1.20 1.10 1.00 }\n"
+MESSUNG_LINUX = ("system=linux\nMemTotal:  16000000 kB\nMemAvailable:  8000000 kB\n"
+                 "loadavg=0.50 0.40 0.30 1/400 1234\nkerne=4\n")
+
+
+def test_ac9_kapazitaet_holen_mit_fehlendem_rechner():
+    # #1066: eigene Messung statt lage.py; ein Rechner antwortet nicht -> erreichbar False.
     r = _r()
-    kap = _kap(iMac={}, Server={}, **{MBP: {"erreichbar": False}})
     aufrufe = []
 
     def lauf(argv):
         aufrufe.append(list(argv))
-        return json.dumps(kap)
+        if argv[0] == "sh":
+            return MESSUNG_LINUX
+        if "mbp" in argv:
+            raise OSError("nicht erreichbar")
+        return MESSUNG_MAC
     got = r.kapazitaet_holen(lauf=lauf)
-    assert got == kap and got[MBP]["erreichbar"] is False
-    assert aufrufe and "--kapazitaet" in aufrufe[0]
-    assert any(str(a).endswith("lage.py") for a in aufrufe[0])
+    assert got["Server"]["erreichbar"] is True and got["iMac"]["erreichbar"] is True
+    assert got[MBP]["erreichbar"] is False
+    assert "MacBook Air" not in got  # keine Plaetze, keine Messung
+    assert not any("lage.py" in str(x) for a in aufrufe for x in a)
     assert r.sperren(got) == set()
 
 
@@ -246,7 +256,7 @@ def test_ac9_kapazitaet_holen_fehler_und_unlesbares_none():
     r = _r()
 
     def wirft(argv):
-        raise OSError("lage.py fehlt")
+        raise OSError("ssh fehlt")
     assert r.kapazitaet_holen(lauf=wirft) is None
     assert r.kapazitaet_holen(lauf=lambda argv: "kein json") is None
     assert r.kapazitaet_holen(lauf=lambda argv: "[1, 2]") is None
