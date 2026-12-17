@@ -1,7 +1,7 @@
 ---
 spec_file: docs/specs/modules/herdr-app-braucht-dich.md
-spec_sha256: f274fc6a17f0d7c26e169a5f813ea7facfce3136dfc4585f56111afebedc65a3
-spec_frozen_sha256: 141280bf4dfba5ce1d0dcad7267169ee0cd655a7810d17cd5c7d524e255d8610
+spec_sha256: 3e6f66a1679e06bb4150e44980698dc1caeb8b37a2767dda7303126f3c15ed69
+spec_frozen_sha256: 41409e1cc72f7c9be65841bd94a575277d6963b84d84e8929c78a4743efdf054
 ---
 
 # PO-Briefing: feat-1172-braucht-dich
@@ -26,7 +26,7 @@ Automatische Tests decken jede Anforderung ab; ob Antworten ohne Absender-Vermer
 
 - Scheitert der Handbeleg zum Absender-Vermerk, wird nicht ausgeliefert und der PO bekommt den Befund.
 - Asks fehlt im neuen Layout (bleibt installiert); Ticket-Karten behalten ihre halbe Höhe, anders als im Entwurf.
-- Altes herdr entfällt wie vom PO vorgegeben.
+- Wartemeldung aus #1176 ist Hauptquelle; Rechner ohne sie nutzen weiter die Fußzeile vom Bildschirm.
 
 ## Freigabe-Frage
 
