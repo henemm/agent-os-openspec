@@ -150,11 +150,92 @@ def test_branch_only_change_has_no_effect(stale):
     assert _command(cfg) == "merged-command"
 
 
-def test_fallback_without_origin_head(stale):
-    _git(stale.main, "remote", "set-head", "origin", "--delete")
-    cfg = _load(stale.wt)
+# --- Ohne origin/HEAD: origin/main, ersatzweise origin/master ----------------
+# HEAD und Verweise erst nach dem letzten fetch aendern (git >= 2.48 legt an).
+
+HEAD_REF = "refs/remotes/origin/HEAD"
+MAIN_REF = "refs/remotes/origin/main"
+MASTER_REF = "refs/remotes/origin/master"
+
+
+def _drop_head(repos: Repos) -> None:
+    _git(repos.main, "remote", "set-head", "origin", "--delete")
+
+
+def _move_ref(repos: Repos, new: str) -> None:
+    """Stand von origin/main unter dem Namen `new` fuehren, origin/main entfernen."""
+    tmp = "refs/tmp/moved"
+    _git(repos.main, "update-ref", tmp, MAIN_REF)
+    _git(repos.main, "update-ref", "-d", MAIN_REF)
+    _git(repos.main, "update-ref", new, tmp)
+
+
+def _assert_main_folder(cfg: dict) -> None:
     assert _command(cfg) is None
     assert cfg["scope_guard"]["max_loc_delta"] == 50
+
+
+def test_without_origin_head_uses_origin_main(stale):
+    _drop_head(stale)
+    assert _command(_load(stale.wt)) == "merged-command"
+
+
+def test_without_origin_head_uses_origin_master(stale):
+    _drop_head(stale)
+    _move_ref(stale, MASTER_REF)
+    assert _command(_load(stale.wt)) == "merged-command"
+
+
+def test_without_origin_head_main_wins_over_master(tmp_path):
+    repos = Repos(tmp_path)
+    repos.publish(NEW.replace("merged-command", "master-command"))
+    _git(repos.main, "update-ref", MASTER_REF, MAIN_REF)
+    repos.publish(NEW)
+    repos.worktree()
+    _drop_head(repos)
+    assert _command(_load(repos.wt)) == "merged-command"
+
+
+def test_fallback_without_any_known_ref(stale):
+    _drop_head(stale)
+    _git(stale.main, "update-ref", "-d", MAIN_REF)
+    _assert_main_folder(_load(stale.wt))
+
+
+def test_prefix_match_is_not_origin_main(stale):
+    _drop_head(stale)
+    _move_ref(stale, MAIN_REF + "/x")
+    _assert_main_folder(_load(stale.wt))
+
+
+def test_origin_head_target_wins_over_main(stale):
+    develop = "refs/remotes/origin/develop"
+    _git(stale.main, "update-ref", develop, MAIN_REF)
+    stale.publish(NEW.replace("merged-command", "main-command"))
+    _git(stale.main, "symbolic-ref", HEAD_REF, develop)
+    assert _command(_load(stale.wt)) == "merged-command"
+
+
+def test_dangling_origin_head_uses_origin_main(stale):
+    _git(stale.main, "symbolic-ref", HEAD_REF, "refs/remotes/origin/gone")
+    assert _command(_load(stale.wt)) == "merged-command"
+
+
+def test_non_symbolic_origin_head_falls_back(stale):
+    _drop_head(stale)
+    _git(stale.main, "update-ref", "--no-deref", HEAD_REF, MAIN_REF)
+    _assert_main_folder(_load(stale.wt))
+
+
+def test_other_default_branch_without_head_uses_main(stale):
+    """Bekannte Grenze: alter origin/main gilt, der Hauptzweig heisst anders."""
+    _git(stale.pusher, "checkout", "-b", "trunk")
+    _write(stale.pusher / "openspec.yaml", NEW.replace("merged-command", "trunk-command"))
+    _git(stale.pusher, "commit", "-am", "trunk")
+    _git(stale.pusher, "push", "origin", "trunk")
+    _git(stale.main, "fetch", "origin")
+    _drop_head(stale)
+    assert _command(_load(stale.wt)) == "merged-command"
 
 
 @pytest.mark.parametrize("body", ["exit 128", "exec sleep 20"],
@@ -230,26 +311,30 @@ AUTONOMOUS = OLD + "deploy:\n  autonomous: true\n"
 @pytest.mark.parametrize("case, expected", [
     ("merged_true", True),
     ("main_changed", False),
-    ("no_origin_head", False),
+    ("no_origin_head", True),
     ("committed_not_merged", False),
+    ("no_origin_head_main_changed", False),
+    ("no_origin_head_committed_not_merged", False),
 ])
 def test_deploy_autonomous_behaviour_unchanged(tmp_path, case, expected):
     repos = Repos(tmp_path)
     repos.publish(AUTONOMOUS)
     repos.worktree()
-    if case in ("main_changed", "committed_not_merged"):
+    if case.endswith(("main_changed", "committed_not_merged")):
         _write(repos.main / "openspec.yaml", OLD.replace("50", "77"))
-        if case == "committed_not_merged":
+        if case.endswith("committed_not_merged"):
             _git(repos.main, "commit", "-am", "own")
-    if case == "no_origin_head":
-        _git(repos.main, "remote", "set-head", "origin", "--delete")
+    if case.startswith("no_origin_head"):
+        _drop_head(repos)
     assert _probe(repos.wt, "import workflow\nout = workflow.deploy_autonomous()") is expected
 
 
 def test_config_source_note_names_actual_source(stale):
     code = "import config_loader\nout = config_loader.config_source_note()"
     assert "origin/HEAD" in _probe(stale.wt, code)
-    _git(stale.main, "remote", "set-head", "origin", "--delete")
+    _drop_head(stale)
+    assert "gemergter Stand (origin/main)" in _probe(stale.wt, code)
+    _git(stale.main, "update-ref", "-d", MAIN_REF)
     note = _probe(stale.wt, code)
     assert str((stale.main / "openspec.yaml").resolve()) in note
     assert "gemergt" not in note.split("|")[0]
@@ -363,12 +448,19 @@ def test_few_git_calls(stale, tmp_path):
     assert len(log.read_text().splitlines()) <= 5
 
 
+def test_few_git_calls_without_origin_head(stale, tmp_path):
+    env, log = _fake_git(tmp_path, f"exec '{shutil.which('git')}' \"$@\"")
+    _drop_head(stale)
+    assert _command(_load(stale.wt, env)) == "merged-command"
+    assert len(log.read_text().splitlines()) <= 5
+
+
 def test_origin_head_must_point_to_origin(stale):
     """F005: origin/HEAD auf einen lokalen Zweig fuehrt zum Rueckfall."""
     _write(stale.wt / "openspec.yaml", NEW.replace("50", "99999"))
     _git(stale.wt, "commit", "-am", "loosen")
     _git(stale.main, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/heads/wt")
-    assert _load(stale.wt)["scope_guard"]["max_loc_delta"] == 50
+    _assert_main_folder(_load(stale.wt))
 
 
 def test_app_config_in_main_folder_does_not_block(stale):
