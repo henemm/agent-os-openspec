@@ -12,7 +12,8 @@
 
 1. Neuer Zugende-Hook `core/hooks/herdr_needs_you.py`. Quelle ist allein die Fußzeile „❗ Du: …“ der letzten Antwort (dieselbe, die #1172 liest); damit zählen Freigabe, override, go, Gerätetest und Fragen, mit und ohne Workflow.
 2. Der Hook startet einen losgelösten Nachsender mit dem Gerätepfad. Der wartet per `hc get` auf `done`/`idle` (höchstens 60 s) und sendet dann. Ein neuerer Zug macht ältere Nachsender ungültig.
-3. `workflow.py auto-approve` vermerkt ein `human` zur aktuellen Briefing-Prüfsumme; `next_step` nennt dann die PO-Freigabe.
+3. Räumen: Beim nächsten Zug setzt Claude selbst `working`. Bei Sitzungsende und `/clear` sendet derselbe Hook im Ereignis `SessionEnd` `state=clear` an das Gerät und macht wartende Nachsender ungültig.
+4. `workflow.py auto-approve` vermerkt ein `human` zur aktuellen Briefing-Prüfsumme; `next_step` nennt dann die PO-Freigabe.
 
 Verworfen: nur Labels und eigene Liste (#1172), weil „Needs you“ dann leer bleibt.
 
@@ -28,6 +29,8 @@ Verworfen: nur Labels und eigene Liste (#1172), weil „Needs you“ dann leer b
 - **AC-3:** Given Claude arbeitet nach dem Zugende weiter (anderer Zugende-Hook blockiert) oder ein neuer Zug hat begonnen / When der ältere Nachsender prüft / Then sendet er nichts.
 - **AC-4:** Given altes herdr, keine Herdr-App, kein Terminal, nicht interaktive Sitzung oder abgeschaltetes Framework / When der Zug endet / Then endet der Hook mit Exit 0 ohne Ausgabe, Nachsender und Schreibzugriff.
 - **AC-5:** Given Auto-Modus, Spec mit grüner Ampel und `auto-approve` antwortet `human` / When der Stand gemeldet wird / Then ist `openspec.turn=du` und `openspec.next=approved`; ein neu registriertes Briefing hebt den Vermerk auf.
+- **AC-6:** Given ein gemeldeter Wartezustand oder ein noch wartender Nachsender / When die Sitzung endet oder `/clear` läuft (`SessionEnd`) / Then sendet der Hook `state=clear`, und kein Nachsender meldet danach noch `blocked`.
+- **AC-7:** Given ein gemeldeter Wartezustand / When der PO antwortet (`UserPromptSubmit`) / Then sendet kein älterer Nachsender erneut `blocked`; Claudes eigenes `working` ersetzt den Eintrag.
 
 ## Was darf sich nicht ändern
 
@@ -41,11 +44,11 @@ Eine wartende Sitzung nimmt `hc send` anderer Sitzungen nur mit `--force` an (au
 
 ## Manuelle Test-Schritte
 
-Führt Claude selbst aus: Wegwerf-Sitzung mit installiertem Stand; ❗-Antwort erscheint als `blocked`, Antwort räumt den Eintrag, Sitzungsende räumt ihn (noch unbelegt), `/clear` räumt ihn (noch unbelegt), ⏳-Antwort erscheint nicht.
+Führt Claude selbst aus: Wegwerf-Sitzung mit installiertem Stand; ❗-Antwort erscheint als `blocked`, Antwort räumt den Eintrag, Sitzungsende räumt ihn, `/clear` räumt ihn, ⏳-Antwort erscheint nicht.
 
 ## Inline-Test (wird während Implementierung geschrieben)
 
-- [ ] `tests/test_herdr_needs_you_1176.py` (AC-1 bis AC-5)
+- [ ] `tests/test_herdr_needs_you_1176.py` (AC-1 bis AC-7)
 
 ## Definition of Done
 
