@@ -1,0 +1,465 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1114
+plugins: xdist-3.9.0
+created: 4/4 workers
+4 workers [46 items]
+
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF..F.FF....F.F..                           [100%]
+=================================== FAILURES ===================================
+________________ test_umgebung_wahrheitstabelle[None-t5-hc-t5] _________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+_______ test_umgebung_wahrheitstabelle[None-a/b:c.d_e-1-hc-a/b:c.d_e-1] ________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+_____________ test_umgebung_wahrheitstabelle[None-None-None-None] ______________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+________________ test_umgebung_wahrheitstabelle[1-t5-herdr-t5] _________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+_______________ test_umgebung_wahrheitstabelle[None- t5\n-hc-t5] _______________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+_______________ test_umgebung_wahrheitstabelle[None--None-None] ________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+______________ test_umgebung_wahrheitstabelle[1-None-herdr-None] _______________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+__________________ test_umgebung_wahrheitstabelle[0-t5-hc-t5] __________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+______________ test_umgebung_wahrheitstabelle[None-   -None-None] ______________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+_____________ test_umgebung_wahrheitstabelle[None-t5;ls-None-None] _____________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+____________________________ test_binary_und_socket ____________________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:192: in test_binary_und_socket
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+______________ test_umgebung_wahrheitstabelle[None---x-None-None] ______________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+__________ test_umgebung_wahrheitstabelle[None-terminal12-hc-ident12] __________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+__________ test_umgebung_wahrheitstabelle[None-terminal13-None-None] ___________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+_____________ test_umgebung_wahrheitstabelle[None-t5 t6-None-None] _____________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:186: in test_umgebung_wahrheitstabelle
+    env = _modul("herdr_env")
+          ^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_labels_1114.py:63: in _modul
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'herdr_env'
+______________________ test_freigabe_ueber_phase_listener ______________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:242: in test_freigabe_ueber_phase_listener
+    assert len(calls) == 1, calls
+E   AssertionError: []
+E   assert 0 == 1
+E    +  where 0 = len([])
+__________________ test_abandon_entfernt_nur_die_fuenf_labels __________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:259: in test_abandon_entfernt_nur_die_fuenf_labels
+    assert _settled(welt.log) == [CLEAR_CALL]
+E   AssertionError: assert [] == [['label', 't....next=', ...]]
+E     
+E     Right contains one more item: ['label', 't5', 'openspec.ticket=', 'openspec.phase=', 'openspec.step=', 'openspec.next=', ...]
+E     Use -v to get more diff
+___________________ test_sitzungsstart_ohne_workflow_raeumt ____________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:279: in test_sitzungsstart_ohne_workflow_raeumt
+    assert _settled(welt.log) == [CLEAR_CALL]
+E   AssertionError: assert [] == [['label', 't....next=', ...]]
+E     
+E     Right contains one more item: ['label', 't5', 'openspec.ticket=', 'openspec.phase=', 'openspec.step=', 'openspec.next=', ...]
+E     Use -v to get more diff
+_____________________ test_start_meldet_alle_fuenf_labels ______________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:212: in test_start_meldet_alle_fuenf_labels
+    assert len(calls) == 1, calls
+E   AssertionError: []
+E   assert 0 == 1
+E    +  where 0 = len([])
+_________________________ test_ticket_leer_ohne_issue __________________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:250: in test_ticket_leer_ohne_issue
+    assert len(calls) == 1 and "openspec.ticket=" in calls[0], calls
+E   AssertionError: []
+E   assert (0 == 1)
+E    +  where 0 = len([])
+______________________ test_complete_entfernt_die_labels _______________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:272: in test_complete_entfernt_die_labels
+    assert calls and calls[-1] == CLEAR_CALL, calls
+E   AssertionError: []
+E   assert ([])
+____________________ test_wer_ist_am_zug[auto-data0-wartet] ____________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:313: in test_wer_ist_am_zug
+    assert len(calls) == 1 and calls[0][-1] == f"openspec.turn={turn}", calls
+E   AssertionError: []
+E   assert (0 == 1)
+E    +  where 0 = len([])
+_____________________ test_turn_abbildung[tokens1-claude] ______________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:323: in test_turn_abbildung
+    assert _modul("herdr_bridge")._app_turn(tokens) == turn
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'herdr_bridge' has no attribute '_app_turn'
+_______________________ test_turn_abbildung[tokens2-du] ________________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:323: in test_turn_abbildung
+    assert _modul("herdr_bridge")._app_turn(tokens) == turn
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'herdr_bridge' has no attribute '_app_turn'
+_______________________ test_turn_abbildung[tokens3-du] ________________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:323: in test_turn_abbildung
+    assert _modul("herdr_bridge")._app_turn(tokens) == turn
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'herdr_bridge' has no attribute '_app_turn'
+____________________ test_phasenwechsel_meldet_exakte_werte ____________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:229: in test_phasenwechsel_meldet_exakte_werte
+    assert _settled(welt.log) == [_labels(
+E   AssertionError: assert [] == [['label', 't... #1114', ...]]
+E     
+E     Right contains one more item: ['label', 't5', 'openspec.ticket=1114', 'openspec.phase=5/8', 'openspec.step=TDD-RED', 'openspec.next=/50-implement #1114', ...]
+E     Use -v to get more diff
+_____________________ test_wer_ist_am_zug[manual-data2-du] _____________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:313: in test_wer_ist_am_zug
+    assert len(calls) == 1 and calls[0][-1] == f"openspec.turn={turn}", calls
+E   AssertionError: []
+E   assert (0 == 1)
+E    +  where 0 = len([])
+____________________ test_sitzungsstart_mit_workflow_meldet ____________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:288: in test_sitzungsstart_mit_workflow_meldet
+    assert len(calls) == 1 and "openspec.phase=5/8" in calls[0], calls
+E   AssertionError: []
+E   assert (0 == 1)
+E    +  where 0 = len([])
+____________________ test_wer_ist_am_zug[auto-data1-claude] ____________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:313: in test_wer_ist_am_zug
+    assert len(calls) == 1 and calls[0][-1] == f"openspec.turn={turn}", calls
+E   AssertionError: []
+E   assert (0 == 1)
+E    +  where 0 = len([])
+______________ test_clear_nach_langsamer_meldung_kommt_zuletzt_an ______________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:298: in test_clear_nach_langsamer_meldung_kommt_zuletzt_an
+    assert len(calls) == 2 and calls[-1] == CLEAR_CALL, calls
+E   AssertionError: []
+E   assert (0 == 2)
+E    +  where 0 = len([])
+_____________________ test_turn_abbildung[tokens0-wartet] ______________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:323: in test_turn_abbildung
+    assert _modul("herdr_bridge")._app_turn(tokens) == turn
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'herdr_bridge' has no attribute '_app_turn'
+___________ test_befehl_bleibt_bei_stoerung_gleich[fehler--extra2-1] ___________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:371: in test_befehl_bleibt_bei_stoerung_gleich
+    assert len(calls) == aufrufe, calls
+E   AssertionError: []
+E   assert 0 == 1
+E    +  where 0 = len([])
+_________ test_erreichbarkeit_in_der_registrierung[env0-Herdr-App t5] __________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:399: in test_erreichbarkeit_in_der_registrierung
+    assert ist == reach
+E   AssertionError: assert 'Terminal' == 'Herdr-App t5'
+E     
+E     - Herdr-App t5
+E     + Terminal
+_________ test_erreichbarkeit_in_der_registrierung[env3-Herdr-App t5] __________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:399: in test_erreichbarkeit_in_der_registrierung
+    assert ist == reach
+E   AssertionError: assert 'Sitzungslist...wort am Issue' == 'Herdr-App t5'
+E     
+E     - Herdr-App t5
+E     + Sitzungsliste des Claude-Kontos, Antwort am Issue
+_________________ test_haengendes_hc_kostet_rund_eine_sekunde __________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:379: in test_haengendes_hc_kostet_rund_eine_sekunde
+    assert _calls(welt.log) == [CLEAR_CALL]
+E   AssertionError: assert [] == [['label', 't....next=', ...]]
+E     
+E     Right contains one more item: ['label', 't5', 'openspec.ticket=', 'openspec.phase=', 'openspec.step=', 'openspec.next=', ...]
+E     Use -v to get more diff
+___________ test_befehl_bleibt_bei_stoerung_gleich[haengt--extra1-1] ___________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/429383054003/scratchpad/venv/bin/python3.15
+tests/test_herdr_app_labels_1114.py:371: in test_befehl_bleibt_bei_stoerung_gleich
+    assert len(calls) == aufrufe, calls
+E   AssertionError: []
+E   assert 0 == 1
+E    +  where 0 = len([])
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[None-t5-hc-t5]
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[None-a/b:c.d_e-1-hc-a/b:c.d_e-1]
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[None-None-None-None]
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[1-t5-herdr-t5]
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[None- t5\n-hc-t5]
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[None--None-None]
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[1-None-herdr-None]
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[0-t5-hc-t5]
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[None-   -None-None]
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[None-t5;ls-None-None]
+FAILED tests/test_herdr_app_labels_1114.py::test_binary_und_socket - ModuleNo...
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[None---x-None-None]
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[None-terminal12-hc-ident12]
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[None-terminal13-None-None]
+FAILED tests/test_herdr_app_labels_1114.py::test_umgebung_wahrheitstabelle[None-t5 t6-None-None]
+FAILED tests/test_herdr_app_labels_1114.py::test_freigabe_ueber_phase_listener
+FAILED tests/test_herdr_app_labels_1114.py::test_abandon_entfernt_nur_die_fuenf_labels
+FAILED tests/test_herdr_app_labels_1114.py::test_sitzungsstart_ohne_workflow_raeumt
+FAILED tests/test_herdr_app_labels_1114.py::test_start_meldet_alle_fuenf_labels
+FAILED tests/test_herdr_app_labels_1114.py::test_ticket_leer_ohne_issue - Ass...
+FAILED tests/test_herdr_app_labels_1114.py::test_complete_entfernt_die_labels
+FAILED tests/test_herdr_app_labels_1114.py::test_wer_ist_am_zug[auto-data0-wartet]
+FAILED tests/test_herdr_app_labels_1114.py::test_turn_abbildung[tokens1-claude]
+FAILED tests/test_herdr_app_labels_1114.py::test_turn_abbildung[tokens2-du]
+FAILED tests/test_herdr_app_labels_1114.py::test_turn_abbildung[tokens3-du]
+FAILED tests/test_herdr_app_labels_1114.py::test_phasenwechsel_meldet_exakte_werte
+FAILED tests/test_herdr_app_labels_1114.py::test_wer_ist_am_zug[manual-data2-du]
+FAILED tests/test_herdr_app_labels_1114.py::test_sitzungsstart_mit_workflow_meldet
+FAILED tests/test_herdr_app_labels_1114.py::test_wer_ist_am_zug[auto-data1-claude]
+FAILED tests/test_herdr_app_labels_1114.py::test_clear_nach_langsamer_meldung_kommt_zuletzt_an
+FAILED tests/test_herdr_app_labels_1114.py::test_turn_abbildung[tokens0-wartet]
+FAILED tests/test_herdr_app_labels_1114.py::test_befehl_bleibt_bei_stoerung_gleich[fehler--extra2-1]
+FAILED tests/test_herdr_app_labels_1114.py::test_erreichbarkeit_in_der_registrierung[env0-Herdr-App t5]
+FAILED tests/test_herdr_app_labels_1114.py::test_erreichbarkeit_in_der_registrierung[env3-Herdr-App t5]
+FAILED tests/test_herdr_app_labels_1114.py::test_haengendes_hc_kostet_rund_eine_sekunde
+FAILED tests/test_herdr_app_labels_1114.py::test_befehl_bleibt_bei_stoerung_gleich[haengt--extra1-1]
+======================== 36 failed, 10 passed in 4.14s =========================

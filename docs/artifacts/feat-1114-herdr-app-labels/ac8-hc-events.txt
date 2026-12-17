@@ -1,0 +1,8 @@
+[230,{}]
+[231,{"openspec.next":"/10-context #9999","openspec.phase":"1/8","openspec.step":"CONTEXT","openspec.ticket":"9999","openspec.turn":"du"}]
+[232,{"openspec.next":"/10-context #9999","openspec.phase":"1/8","openspec.step":"CONTEXT","openspec.ticket":"9999","openspec.turn":"du"}]
+[233,{"openspec.next":"/20-analyse #9999","openspec.phase":"2/8","openspec.step":"ANALYSE","openspec.ticket":"9999","openspec.turn":"du"}]
+[235,{"openspec.next":"/20-analyse #9999","openspec.phase":"2/8","openspec.step":"ANALYSE","openspec.ticket":"9999","openspec.turn":"wartet"}]
+[236,{"openspec.next":"/20-analyse #9999","openspec.phase":"2/8","openspec.step":"ANALYSE","openspec.ticket":"9999","openspec.turn":"du"}]
+[237,{}]
+{"where":"#1114 Ticket und Phase / 1"}

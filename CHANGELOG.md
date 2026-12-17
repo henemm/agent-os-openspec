@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.59.0] - 2026-12-17
+
+### Added — Arbeitsstand als Labels in der neuen Herdr-App (#1114, Herdr-App 2/7)
+- `core/hooks/herdr_env.py` (neu): gemeinsame Erkennung der Umgebung, `umgebung()` liefert `herdr` (altes herdr, gewinnt bei beiden), `hc` (neue App, `HC_TERMINAL_ID`) oder `None`.
+- `core/hooks/herdr_bridge.py`: In der neuen App setzen `report_workflow`, `report_active` und `clear` per `hc label` die Labels `openspec.ticket`, `.phase`, `.step`, `.next`, `.turn` (`du`, `claude`, `wartet`) am eigenen Terminal und entfernen sie ohne laufenden Workflow. Höchstens 1 s je Meldung, fail-open; `herdr.enabled: false` schaltet auch das ab. Das alte herdr ist unverändert.
+- `core/hooks/issue_claim.py`: Registrierung nennt in der neuen App `Erreichbar: Herdr-App <ID>`.
+- Tests: `tests/test_herdr_app_labels_1114.py`; `tests/conftest.py` entfernt `HC_TERMINAL_ID` und `HC_TERMINAL_SOCKET`, damit Testläufe die Labels der laufenden Sitzung nicht überschreiben.
+
 ## [4.58.0] - 2026-12-17
 
 ### Added — Lagebild: eine Quelle für Dienst, Stand und Seitenleiste (#1095, Lagebild 1/6)
