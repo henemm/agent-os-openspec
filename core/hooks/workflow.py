@@ -2836,7 +2836,8 @@ def trusted_config() -> "dict | None":
     try:
         import config_loader
         root = find_project_root()
-        # Worktree-Sitzung: gemergter Stand wie load_config (#885)
+        # Worktree-Sitzung: gemergter Stand wie load_config (#885): origin/HEAD,
+        # fehlt er, origin/main, ersatzweise origin/master
         text = config_loader.merged_config_text(root)
         path = config_loader.find_config_file(root) if text is None else None
         if text is None and path is None:
@@ -6457,12 +6458,13 @@ def _git_out(main: Path, *args: str) -> "str | None":
 
 
 def _merged_deploy_autonomous() -> "bool | None":
-    """`deploy.autonomous` aus dem gemergten Stand (origin/HEAD) fuer Worktrees (#707).
+    """`deploy.autonomous` aus dem gemergten Stand fuer Worktrees (#707, #885).
 
     Grenzen kommen aus dem Haupt-Ordner (#153); ein Zweig kann sich also nichts
     selbst erlauben. Damit ein bereits gemergtes `autonomous: true` sofort wirkt,
     obwohl der Haupt-Ordner hinterherhinkt, zaehlt hier der Stand von
-    `refs/remotes/origin/HEAD` — aber nur, wenn die Config im Haupt-Ordner nicht
+    `refs/remotes/origin/HEAD`, fehlt dieser Verweis, der von `origin/main`,
+    ersatzweise `origin/master` — aber nur, wenn die Config im Haupt-Ordner nicht
     eigens geaendert ist. Quelle ist `config_loader.merged_config_text` (#885);
     None dort -> None, der Aufrufer nimmt dann den Haupt-Ordner-Wert.
     """

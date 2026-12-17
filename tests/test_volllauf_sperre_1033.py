@@ -18,6 +18,11 @@ from pathlib import Path
 
 import pytest
 
+# Die Sperre gibt es nur unter Linux (docs/specs/volllauf-sperre-1033.md);
+# auf anderen Systemen laeuft der Lauf ohne Sperre (AC-8).
+NUR_LINUX = pytest.mark.skipif(not sys.platform.startswith("linux"),
+                               reason="Volllauf-Sperre gibt es nur unter Linux (#1033)")
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 MODUL = HOOKS_DIR / "volllauf_sperre.py"
@@ -161,6 +166,7 @@ def _zeit(text: str, marke: str) -> float:
 
 # --- AC-1 -------------------------------------------------------------------
 
+@NUR_LINUX
 def test_ac1_zweiter_lauf_startet_erst_nach_freigabe(buehne):
     a, stop_a = buehne.halter("alpha")
     b, stop_b = buehne.lauf("beta")
@@ -175,6 +181,7 @@ def test_ac1_zweiter_lauf_startet_erst_nach_freigabe(buehne):
 
 # --- AC-2 -------------------------------------------------------------------
 
+@NUR_LINUX
 def test_ac2_meldung_und_status_nennen_halter_und_wartenden(buehne):
     a, _ = buehne.halter("alpha")
     b, _ = buehne.lauf("beta")
@@ -186,6 +193,7 @@ def test_ac2_meldung_und_status_nennen_halter_und_wartenden(buehne):
         assert erwartet in status, status
 
 
+@NUR_LINUX
 def test_ac2_wartemeldung_wiederholt_sich(buehne):
     a, _ = buehne.halter("alpha")
     b, _ = buehne.lauf("beta", T_MELDEN=1)
@@ -210,6 +218,7 @@ def test_ac2_ohne_verkuerzung_alle_fuenf_minuten(buehne):
 
 # --- AC-3 -------------------------------------------------------------------
 
+@NUR_LINUX
 def test_ac3_sigkill_gibt_frei_trotz_kind_und_anzeige(buehne):
     a, _ = buehne.halter("alpha", T_KIND="fork")
     a.warte_auf("KIND ")
@@ -227,6 +236,7 @@ def test_ac3_sigkill_gibt_frei_trotz_kind_und_anzeige(buehne):
 
 # --- AC-4 -------------------------------------------------------------------
 
+@NUR_LINUX
 def test_ac4_haengender_halter_wird_nach_hoechstdauer_uebergangen(buehne):
     a, _ = buehne.halter("alpha")
     b, _ = buehne.lauf("beta", OPENSPEC_VOLLLAUF_MAX=3)
@@ -236,6 +246,7 @@ def test_ac4_haengender_halter_wird_nach_hoechstdauer_uebergangen(buehne):
     assert deutlich and str(a.pid) in deutlich[-1], text
 
 
+@NUR_LINUX
 def test_ac4_frist_zaehlt_bei_neuem_halter_neu(buehne):
     a, stop_a = buehne.halter("alpha")
     c, stop_c = buehne.lauf("gamma")
@@ -257,6 +268,7 @@ def test_ac4_frist_zaehlt_bei_neuem_halter_neu(buehne):
     assert "START " not in b.text(), b.text()
 
 
+@NUR_LINUX
 def test_ac4_anzeige_eines_toten_halters_loest_nichts_aus(buehne):
     tot = subprocess.Popen([sys.executable, "-c", "pass"])
     tot.wait()
@@ -301,6 +313,7 @@ def _gate(buehne, root: Path) -> Prozess:
                         env=env, cwd=root)
 
 
+@NUR_LINUX
 def test_ac5_wartezeit_zaehlt_nicht_gegen_run_timeout(buehne):
     root = _projekt(buehne.tmp, test_command="echo '3 passed in 0.1s'",
                     run_timeout=3, serial_run=True)
@@ -336,6 +349,7 @@ def test_ac5_config_vorlage_hat_serial_run_aus():
 
 # --- AC-6 -------------------------------------------------------------------
 
+@NUR_LINUX
 def test_ac6_kindlauf_des_halters_wartet_nicht(buehne):
     a, _ = buehne.halter("alpha", T_KIND="lauf")
     text = a.warte_auf("ENKEL ", 30)
@@ -379,6 +393,7 @@ def test_ac7_kein_warten_ohne_volllauf(buehne, args):
 
 @pytest.mark.parametrize("args", [("tests",), (".",), ()],
                          ids=["ordner", "punkt", "ohne-ziel"])
+@NUR_LINUX
 def test_ac7_ordnerlauf_wartet_sichtbar_und_startet_selbst(buehne, args):
     root = _pytest_projekt(buehne.tmp)
     a, stop = buehne.halter("alpha")
@@ -392,6 +407,7 @@ def test_ac7_ordnerlauf_wartet_sichtbar_und_startet_selbst(buehne, args):
     assert "1 passed" in lauf.text()
 
 
+@NUR_LINUX
 def test_ac7_volllauf_haelt_sperre_bis_zum_ende(buehne):
     root = _pytest_projekt(buehne.tmp)
     los = buehne.tmp / "los"
@@ -410,6 +426,7 @@ def test_ac7_volllauf_haelt_sperre_bis_zum_ende(buehne):
     b.warte_auf("START ", WENIGE_SEKUNDEN)
 
 
+@NUR_LINUX
 def test_ac7_dieses_repo_ist_angemeldet(buehne):
     """Ordnerlauf ueber tests/ (ohne ein einziges Testmodul) nimmt die Sperre."""
     a, stop = buehne.halter("alpha")
@@ -442,6 +459,7 @@ def test_ac8_unbeschreibbare_ablage_laeuft_mit_hinweis(buehne):
 # --- Befunde der Gegenpruefung (F002 bis F004) --------------------------------
 
 @pytest.mark.parametrize("signum", [signal.SIGTERM, signal.SIGINT], ids=["term", "int"])
+@NUR_LINUX
 def test_f002_abbruch_beim_warten_leert_waiting_on(buehne, signum):
     root = _projekt(buehne.tmp, test_command="echo '3 passed in 0.1s'", serial_run=True)
     buehne.halter("alpha")

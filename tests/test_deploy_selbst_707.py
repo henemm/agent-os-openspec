@@ -174,10 +174,12 @@ def _git_setup(tmp_path: Path, origin_cfg: str, main_cfg: str) -> "tuple[Path, P
     return origin, main, wt
 
 
-def _deploy_autonomous_in(cwd: Path, home: Path, project_dir: "Path | None" = None) -> str:
+def _deploy_autonomous_in(cwd: Path, home: Path, project_dir: "Path | None" = None,
+                          extra_env: "dict | None" = None) -> str:
     code = (f"import sys; sys.path.insert(0, {str(HOOKS_DIR)!r}); import workflow; "
             "print(workflow.deploy_autonomous())")
-    env = _clean_env(HOME=str(home), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    env = _clean_env(HOME=str(home), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+                     **(extra_env or {}))
     if project_dir is not None:
         env["CLAUDE_PROJECT_DIR"] = str(project_dir)
     res = subprocess.run([sys.executable, "-c", code], cwd=str(cwd), capture_output=True,
@@ -370,19 +372,29 @@ def test_worktree_dirty_main_uses_main_value(tmp_path):
 
 
 def test_worktree_no_origin_head_falls_back(tmp_path):
+    """Abgeloest durch fix-885-ohne-origin-head: ohne origin/HEAD gilt origin/main."""
     _, main, wt = _git_setup(tmp_path, origin_cfg=CFG_AUTO_TRUE, main_cfg=CFG_AUTO_FALSE)
     _git(main, "remote", "set-head", "origin", "-d")
     assert _git(main, "symbolic-ref", "-q", "refs/remotes/origin/HEAD",
                 check=False).returncode != 0
+    assert _deploy_autonomous_in(wt, main / "_home", project_dir=wt) == "True"
+    # auch origin/main weg (und kein origin/master): Haupt-Ordner gilt
+    _git(main, "update-ref", "-d", "refs/remotes/origin/main")
     assert _deploy_autonomous_in(wt, main / "_home", project_dir=wt) == "False"
 
 
 def test_worktree_git_error_falls_back(tmp_path):
     _, main, wt = _git_setup(tmp_path, origin_cfg=CFG_AUTO_TRUE, main_cfg=CFG_AUTO_FALSE)
-    # origin/HEAD zeigt auf einen nicht existierenden Zweig -> git show scheitert
-    _git(main, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/gibtsnicht")
-    assert _git(main, "show", "origin/HEAD:openspec.yaml", check=False).returncode != 0
-    assert _deploy_autonomous_in(wt, main / "_home", project_dir=wt) == "False"
+    # echter git-Fehler: jedes git im PATH endet mit Exit 128
+    bin_dir, log = tmp_path / "fakebin", tmp_path / "git.log"
+    bin_dir.mkdir()
+    fake = bin_dir / "git"
+    fake.write_text(f"#!/bin/sh\necho \"$@\" >> '{log}'\nexit 128\n")
+    fake.chmod(0o755)
+    path = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
+    assert _deploy_autonomous_in(wt, main / "_home", project_dir=wt,
+                                 extra_env={"PATH": path}) == "False"
+    assert log.exists(), "git wurde gar nicht versucht"
 
 
 def test_non_worktree_unchanged(tmp_path):
