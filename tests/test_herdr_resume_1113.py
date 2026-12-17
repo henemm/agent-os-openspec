@@ -11,6 +11,7 @@ import json
 import os
 import pty
 import select
+import shlex
 import signal
 import subprocess
 import sys
@@ -150,16 +151,20 @@ def test_process_argv_of_real_process(hr):
 
 # --- AC-6 bis AC-8: ganzer Weg ueber ein echtes Pseudo-Terminal ---------
 
-# Ein Prozess namens `claude`, der den Hook wie Claude Code ohne eigenes Terminal startet.
+# Ein Prozess namens `claude`, der den Hook wie Claude Code ohne eigenes Terminal startet. Er ist
+# eine Bash, weil Python sich auf dem Mac selbst neu startet und dabei den Namen verliert.
 FAKE_CLAUDE = """
+{python} {runner} "$@"
+echo FERTIG
+read -r _
+"""
+HOOK_RUNNER = """
 import subprocess, sys
 hook, payload, runs = sys.argv[-3:]
 for _ in range(int(runs)):
     r = subprocess.run([sys.executable, hook], input=payload.encode(), capture_output=True,
                        start_new_session=True)
     print("HOOK", r.returncode, len(r.stdout), len(r.stderr), flush=True)
-print("FERTIG", flush=True)
-sys.stdin.readline()
 """
 
 
@@ -167,14 +172,17 @@ class Fake:
     """Haelt den Claude-Ersatz und sammelt seine Terminal-Ausgabe."""
 
     def __init__(self, tmp_path, payload, env, flags=(), runs=1):
-        script = tmp_path / "ersatz.py"
-        script.write_text(FAKE_CLAUDE)
+        runner = tmp_path / "hook_start.py"
+        runner.write_text(HOOK_RUNNER)
+        script = tmp_path / "ersatz.sh"
+        script.write_text(FAKE_CLAUDE.format(python=shlex.quote(sys.executable),
+                                             runner=shlex.quote(str(runner))))
         argv = ["claude", str(script), *flags, str(HOOK), json.dumps(payload), str(runs)]
         base = {k: v for k, v in os.environ.items()
                 if not k.startswith(("HC_", "OSC7577", "CLAUDE"))}
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
-            os.execve(sys.executable, argv, {**base, **env})
+            os.execve("/bin/bash", argv, {**base, **env})
         self.out = b""
         end = time.time() + 20
         while b"FERTIG" not in self.out and time.time() < end:
