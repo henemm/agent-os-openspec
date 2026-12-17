@@ -28,7 +28,7 @@ Beenden: `dirigent.py auftrag remove <Schlüssel>`.
 
 ## Dienst (#895, #896)
 
-`dirigent.py run` führt je Auftrag eine Runde von `dirigent.py plan` aus (Start per Fernstart, Schließen, Meldungen ins Protokoll `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei gescheiterter Aktion. Server-Cron alle 2 Minuten: `henemm-infra/scripts/dirigent-takt.sh` (Checkout `origin/main`, ein `run`, Heartbeat nur bei Erfolg).
+`dirigent.py run` führt je Auftrag eine Runde von `dirigent.py plan` aus (Start per Fernstart, Schließen, Meldungen ins Protokoll `dirigent.log`); Sperre gegen Doppelläufe, Exit 1 bei gescheiterter Aktion. Cron alle 2 Minuten: Plugin-`scripts/dirigent-takt.sh` (Checkout `origin/main`, ein `run`, Stempel/Heartbeat bei Erfolg).
 
 Störungen (#897): `fehler`, `melden_haenger`, unbekannte Aktionen → je Störung genau eine Fragesitzung (Sonnet) mit Issue, Beleg und erwarteter Entscheidung; Ablage `stoerungen.json`. Wartende Sitzungen in `wartet.json` (`OPENSPEC_DIRIGENT_WARTET` an die Seitenleiste). Fragesitzungen schließt der Dienst (#917), sobald die Störung behoben ist oder sie 30 Min ohne offene Frage idle/done stehen; letzte Ausgabe als Kommentar ins Issue. Je Sitzung meldet nur ein Auftrag, zu dessen Aufgaben sie gehört (#968).
 
@@ -74,7 +74,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /dirigent · agent-os-openspec 4.56.0
+⚙ /dirigent · agent-os-openspec 4.57.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

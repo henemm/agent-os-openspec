@@ -2,11 +2,12 @@
 
 Der Dirigent ist ein Dienst ohne Sprachmodell. Er läuft alle zwei Minuten, startet für die Aufgaben eines Epics Claude-Sitzungen und prüft am Ende, ob das Ziel erreicht ist. Einzelheiten je Regel stehen im Befehlstext [`core/commands/dirigent.md`](../core/commands/dirigent.md).
 
-> **Stand: nur eingeschränkt auf fremden Rechnern nutzbar.** Die Rechner trägst du seit [#1049](https://github.com/henemm/agent-os-openspec/issues/1049) selbst ein (siehe unten). Taktgeber und Seitenleiste liegen noch in einem privaten Infrastruktur-Repo; der Umzug ins Plugin läuft mit [#1050](https://github.com/henemm/agent-os-openspec/issues/1050). Bis dahin: nicht im Dauerbetrieb einschalten, wenn du diese Teile nicht hast.
+> **Stand: nur eingeschränkt auf fremden Rechnern nutzbar.** Die Rechner trägst du seit [#1049](https://github.com/henemm/agent-os-openspec/issues/1049) selbst ein (siehe unten). Den Taktgeber bringt das Plugin seit [#1082](https://github.com/henemm/agent-os-openspec/issues/1082) selbst mit (siehe „Takt einrichten“). Die Seitenleiste liegt noch in einem privaten Infrastruktur-Repo; ihr Umzug ins Plugin läuft mit [#1050](https://github.com/henemm/agent-os-openspec/issues/1050). Ohne sie arbeitet der Dienst, du siehst den Fortschritt nur nicht in der Seitenleiste.
 
 ## Voraussetzungen
 
 - `herdr` (Verwaltung der Sitzungsfenster) auf dem Rechner, auf dem der Dienst läuft
+- für den Takt unter Linux: `flock`, `timeout` (beide aus util-linux/coreutils), `git`, `python3` und Cron; `curl` nur für den optionalen Heartbeat
 - `gh`, angemeldet für die betroffenen Repos
 - die Aufgaben als echte Unter-Issues eines Epics
 
@@ -38,6 +39,40 @@ Welche Rechner der Dirigent nutzt, steht in `~/.openspec/dirigent/rechner.json` 
 Ohne Datei kennt er nur den eigenen Rechner, mit einem Platz. Klärungssitzungen starten auf dem ersten Rechner mit Plätzen, wenn `herdr` ihn kennt und er antwortet, sonst auf dem eigenen. Ein Issue mit einem `ort:`-Label, das zu keinem Rechner passt, startet nirgends. Ist die Datei kaputt (kein gültiges JSON, ungültige Platzzahl oder ungültiger Name), tut der Dienst nichts, schreibt den Grund mit Pfad nach `dirigent.log` und endet mit Exit 1.
 
 Übergang bis [#1050](https://github.com/henemm/agent-os-openspec/issues/1050): Fehlt die Datei oder enthält sie keinen Eintrag mit `plaetze`, gelten wie bisher `rechner.json` und `sitzung-starten.sh` aus `henemm-infra`, falls vorhanden (ist die alte `rechner.json` kaputt, gilt dasselbe wie bei einer kaputten eigenen Datei); einmal am Tag steht dann ein Hinweis mit dem neuen Pfad im Protokoll.
+
+## Takt einrichten
+
+Der Taktgeber `scripts/dirigent-takt.sh` liegt im Plugin. Je Lauf hält er einen eigenen Checkout von agent-os-openspec unter `~/.openspec/dirigent/agent-os-openspec` auf dem Stand von `origin/main`, ruft genau einmal `dirigent.py run` auf und setzt nur bei Erfolg den Stempel `~/backups/dirigent-takt.success`. Eine Sperre (`~/.openspec/dirigent/takt.lock`) verhindert Doppelläufe; ein Lauf, der sie belegt vorfindet, endet still mit „übersprungen“. Jeder Fehler steht als `FEHLER: …` im Protokoll, ohne Stempel.
+
+1. **Erster Lauf** aus dem Plugin; er legt den eigenen Checkout an. Den `<Skriptpfad>` der neuesten installierten Version zeigt `ls -d ~/.claude/plugins/cache/*/agent-os-openspec/*/scripts/dirigent-takt.sh 2>/dev/null | sort -V | tail -n 1`.
+
+   ```bash
+   bash <Skriptpfad>
+   ```
+
+   Liegt `herdr` weder in `/usr/bin`, `/bin` noch in `~/.local/bin`, stell seinen Ordner voran:
+
+   ```bash
+   PATH=<herdr-Ordner>:$PATH bash <Skriptpfad>
+   ```
+
+   Endet der Lauf mit `ok: dirigent.py run Exit 0`, ist alles bereit.
+2. **Cron-Zeile** mit `crontab -e` eintragen. Sie zeigt auf das Skript im eigenen Checkout, nicht auf den Plugin-Ordner (der wechselt mit jeder Version), und schreibt ein Protokoll:
+
+   ```
+   */2 * * * * $HOME/.openspec/dirigent/agent-os-openspec/scripts/dirigent-takt.sh >> $HOME/.openspec/dirigent/takt.log 2>&1
+   ```
+
+   Cron sucht Programme nur in `/usr/bin:/bin`; `herdr` in `~/.local/bin` findet das Skript selbst. Liegt `herdr` anderswo, setz den PATH in der Cron-Zeile vor den Skriptpfad (ein `HERDR_BIN_PATH` allein reicht nicht, das Skript sucht `herdr` im PATH):
+
+   ```
+   */2 * * * * PATH=<herdr-Ordner>:/usr/bin:/bin $HOME/.openspec/dirigent/agent-os-openspec/scripts/dirigent-takt.sh >> $HOME/.openspec/dirigent/takt.log 2>&1
+   ```
+
+   In einer Crontab beendet ein `%` die Befehlszeile; steht eins in einem Pfad oder einer URL, schreib es als `\%`.
+3. **Überwachung (optional):** Mit `DIRIGENT_TAKT_HEARTBEAT_URL=<URL>` vor dem Skriptpfad in der Cron-Zeile pingt jeder gelungene Lauf genau einmal diese Adresse (etwa einen Heartbeat-Dienst). Ohne die Variable gibt es keinen Ping. Alternativ prüfst du das Alter des Erfolgsstempels.
+
+Überschreibbar sind `DIRIGENT_TAKT_CHECKOUT`, `DIRIGENT_TAKT_REPO`, `DIRIGENT_TAKT_STAMP` und `DIRIGENT_TAKT_LOCK`.
 
 ## Benutzen
 
