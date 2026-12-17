@@ -1,0 +1,18 @@
+AC-9: echte Übergabe in der Herdr-App, Wegwerf-Projekt, hc 0.1.23, 2026-12-17 18:24 CET
+Vorgängerin t1b rief: workflow.py handoff --same --start
+
+Log der Sitzungen:
+2026-12-17T18:22:35 handoff: Plugin im Zielordner schon entschieden (agent-os-openspec@henemm-private)
+2026-12-17T18:22:35 handoff: OK: Sitzung in t1c gestartet (Herdr-App)
+2026-12-17T18:22:43 handoff-cleanup: hc kill t1b OK
+
+Verlauf (hc ls alle 5 s): 18:22:36 t1b working + t1c working | 18:22:41 t1b done, t1c working | ab 18:22:46 nur noch t1c, bis 18:23:01 working, danach blocked (Rückfrage an den Nutzer, weil das Wegwerf-Issue keinen Inhalt hat)
+
+Vorgängerin jetzt:
+{"address":"t1b","state":"finished","reason":"killed"}
+Nachfolgerin jetzt:
+{"address":"t1c","state":"live","status":{"app":"claude-code","kind":"question","msg":"answer: Der Workflow zu #9997 steht ganz am Anfang (Phase 1 von 8, nächster Schritt: Kontext sammeln), die Vorgänger-Sitzung ist geschlossen. Weiter komme ich nicht: Das Projekt nennt sich selbst „Wegwerf-Projekt“, und zu #9997 gibt es hier und im Projekt agent-os-openspec keinen Auftragstext. Es sieht nach einem Testlauf für die Sitzungsübergabe aus, und die hat funktioniert. Wie soll es weitergehen? (Testlauf beenden (Empfohlen) · Auftrag nachreichen · Mit Übungsaufgabe testen)","state":"blocked"},"parent":null,"die_with_parent":false,"labels":{"herdr.seen":"0","herdr.space":"spa521109a48c5b8fb4cd000a448e8f6cf","herdr.tab":"tb4c6cbc3a27352d88e08f466c0776493a","openspec.next":"/10-context #9997","openspec.phase":"1/8","openspec.step":"CONTEXT","openspec.ticket":"9997","openspec.turn":"claude","where":"#9997 / 1"}}
+Ihre erste Meldung:
+  Der Workflow zu #9997 steht ganz am Anfang (Phase 1 von 8, nächster Schritt: Kontext sammeln), die Vorgänger-Sitzung
+  ist geschlossen. Weiter komme ich nicht: Das Projekt nennt sich selbst „Wegwerf-Projekt“, und zu #9997 gibt es hier
+  und im Projekt agent-os-openspec keinen Auftragstext. Es sieht nach einem Testlauf für die Sitzungsübergabe aus, und
