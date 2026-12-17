@@ -70,6 +70,11 @@ ENTSCHEIDUNG = {
     "stillstand": ("Der Auftrag hat offene Aufgaben, aber seit 15 Minuten keine arbeitende "
                    "oder wartende Sitzung. Klaere und behebe die Ursache selbst; braucht es "
                    "den PO, frage ihn in Alltagssprache mit Empfehlung per AskUserQuestion."),
+    # #1143
+    "registrierung_unsicher": ("Aktive Registrierung seit 30 Minuten ohne sichtbare "
+                               "Sitzung, die Freigabe ist nicht sicher (Grund im Beleg). "
+                               "Pruefe, ob die Sitzung noch arbeitet; wenn nicht, gib die "
+                               "Registrierung am Issue frei oder frage den PO."),
 }
 
 
