@@ -1,0 +1,62 @@
+# Context: #1118 Lagebild als Feld in der neuen Herdr-App
+
+## Request Summary
+Feld in der Herdr-App zeichnet nur das Lagebild des Dirigent-Dienstes (keine eigene Erhebung), liest die Datei auch von einem anderen Rechner, zeigt „VERALTET“/„Dienst steht“ wie #1070, je Sitzung nur eigene Vorhaben. Fertig: Feld und Datei nennen denselben Stand. Epic #1112 (Probe nur MacBook; Server, iMac, Dirigent unverändert).
+
+## Related Files
+| Datei | Relevanz |
+|---|---|
+| core/herdr-app/openspec-tickets/main.js, modell.js | vorhandene Spalte rechts (#1117), nur Live-API der App |
+| scripts/herdr_app_leiste.py | Layout/Installation der Spalte (268 px, rechts), einrichten/entfernen |
+| core/hooks/dirigent_lagebild.py | schreiben():323, hinweis():384 (VERALTET 6 min, steht 15 min), verteilen():353 |
+| core/hooks/dirigent_dienst.py:84-96 | `bereich` = HERDR_WORKSPACE_ID der führenden Sitzung |
+| core/hooks/dirigent.py:438 | `lage [--json]` liest nur die Datei |
+| docs/specs/fast/feat-1095-lagebild-quelle.md | Format, AC „keine eigenen Abfragen“ |
+| docs/specs/modules/herdr-app-ticketspalte.md | Spec der Spalte |
+| tests/test_herdr_app_ticketspalte_1117.py | verbietet im Mod fetch/exec/writeTextFile/hc u. a. |
+
+## Datenlage
+- `~/.openspec/dirigent/lagebild.json`, alle 2 Minuten; vorhaben[] {titel, bereich, zeilen[] {kennung, repo, n, titel, zustand, phase, modell, rechner, seit, grund, wartet_auf}}, rechner[], ereignisse[].
+- Der Dienst schiebt Kopien per ssh an Rechner mit `ssh`-Eintrag in seiner rechner.json; in Kopien ist `bereich` = null.
+
+## Existing Patterns
+Mod = reine Zeichnung + reine Modellfunktion (`gruppen`), Farben nur aus theme(), Installation umkehrbar, mitgelieferte Mods/Layouts unverändert.
+
+## Dependencies
+Upstream: #1095 (Datei, ausgeliefert), #1117 (Spalte). Downstream: #1119 (Auswertung).
+
+## Risks & Considerations
+1. Ob die Mod-API der App Dateien lesen darf, ist offen (in der Analyse an `herdr-app --skill` prüfen); der bestehende Test schließt es derzeit per eigener Regel nicht ein.
+2. Erhält das MacBook die Kopie überhaupt? Nur mit ssh-Eintrag beim Dienst (am Server nur lesen).
+3. „Eigene Vorhaben“: Kopie ohne `bereich`, neue App ohne HERDR_WORKSPACE_ID. Braucht andere Zuordnung (z. B. Repo der Sitzung).
+4. Alter wird mit der Uhr des Lesers gerechnet.
+5. Gehört das Feld in die vorhandene Spalte (Abschnitt) statt daneben?
+6. Repo öffentlich: Bilder nur mit erfundenen Daten.
+
+## Auftrag (von der Steuerung t1 formuliert, nicht Hennings Wortlaut; bei Übergabe weitergeben)
+Zuerst Analyse und Vorschau (heute neben Entwurf, hell und dunkel, mind. eine Alternative, Bilder in den Issue-Kommentar), Wahl per AskUserQuestion, dann Spec und Bau. Prüfen, ob das Feld in die vorhandene Spalte gehört. Server nur lesen; iMac/Dirigent nicht anfassen, Epic nicht anmelden. An Phasengrenzen `workflow.py handoff --same --start` mit diesem Auftrag. Nach Abschluss Ergebnis ins Issue, Kurzmeldung `hc send t1`, nur das eigene Fenster schließen.
+
+## Analysis (Zwischenstand, Step 2a erledigt; offen: Step 3 Plan/Sonnet, Vorschau, PO-Wahl)
+
+### Geklärte Fragen
+1. **Datei lesen geht:** `readTextFile(path, {on})` aus `herdr` (`~/.config/herdr-app/herdr.d.ts:27-29`, bis 1 MiB, `on` = Maschinenname aus `hc machine ls`, null/weggelassen = hier). Kein `exec`, `hc`, ssh nötig. Datei am Server: 42 KB.
+2. **Direkt vom Server lesen statt Kopie:** `on: "rennwienix"`, Pfad `.openspec/dirigent/lagebild.json` im Home dort (relativen bzw. `~`-Pfad noch am laufenden Mod prüfen). Grund: Die Kopie auf MacBook und iMac wird gerade laufend durch Testdaten überschrieben (zeitpunkt 1000000, eigenes Issue #1134); die Datei am Server ist echt. Maschinenname nicht fest einbauen (öffentliches Repo): Einstellung beim Einrichten (`scripts/herdr_app_leiste.py`), Standard = eigener Rechner.
+3. **Eigene Vorhaben:** `bereich` ist eine Kennung des alten herdr, in der neuen App nicht vergleichbar. Vorschlag: Projekt der fokussierten Sitzung (`focused().cwd`, Worktree-Anteil ab, wie `projekt()` in modell.js) = Repo im `schluessel` des Vorhabens (`epic:<repo>#N`, `kette:<repo>#N>…`). Deckt die PO-Vorgabe in #1070 (13:45) „Was in anderen Projekten wartet … erscheint hier nicht“. Grenze: Ordnername muss dem Repo-Namen gleichen.
+4. **Schwellen:** 6 Min „VERALTET, Stand vor N Min“, 15 Min „Dienst steht, Stand vor N Min“, sonst „Kein Lagebild vorhanden“ / „Lagebild nicht lesbar“ (`dirigent_lagebild.py:384-394`). Rechner nicht erreichbar: readTextFile lehnt ab, eigener Text nötig; letzter Stand bleibt nur mit Alter sichtbar.
+5. **Test 1117 (Zeilen 145-152)** verbietet exec/hc/fetch/writeTextFile, nicht readTextFile: bleibt bestehen.
+6. Neue JS-Datei muss in `DATEIEN` (`herdr_app_leiste.py:15`), sonst wird sie nicht kopiert.
+
+### Varianten für die Vorschau
+| | A (Empfehlung): Abschnitt „Lagebild“ in der vorhandenen Spalte, unter den Karten | B: eigene Spalte/eigener Block |
+|---|---|---|
+| Breite | 0 px zusätzlich (268 px bleiben) | rund 268 px weniger Gespräch |
+| Einrichtung | Layout unverändert, auch bei von Hand geändertem Layout wirksam | Layout neu ableiten |
+| Nachteil | lange Vorhaben brauchen Scrollen; fertige Zeilen einklappen | zwei Spalten rechts |
+
+Inhalt je Vorhaben: Titel, Zeilen mit Kennung, #N, Titel, Zustand, darunter Phase · Modell · Rechner · seit; Fertiges nur als Zahl; Wartendes zusammengefasst. Kopf „LAGEBILD · Stand hh:mm“ (Text aus #1070). Reihenfolge: braucht dich, hängt fest/steht, läuft, als Nächstes, wartet.
+
+### Betroffene Dateien (Schätzung 150 bis 200 Zeilen App-Code)
+MODIFY main.js, scripts/herdr_app_leiste.py; CREATE core/herdr-app/openspec-tickets/lagebild.js (reine Funktionen), tests/test_herdr_app_lagebild_1118.py; Doku: bedienung.md:81, dirigent.md:118/133, architektur.md:563, Spec herdr-app-ticketspalte.md, CHANGELOG, Version (nächste frei nach 4.64.0). Dienst (`dirigent_*.py`) bleibt unverändert.
+
+### Nachweis „Fertig, wenn“
+Serverdatei und `herdr-app shot` zum selben Zeitpunkt vergleichen; Bild nicht veröffentlichen (private Sitzungen). Bilder fürs Issue mit erfundenen Daten in einer abgetrennten App (`HERDR_APP_HOME`), Vorlage `docs/artifacts/feat-1117-herdr-app-seitenleiste/bau.py`.
