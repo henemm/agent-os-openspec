@@ -786,7 +786,7 @@ def test_f006_abschluss_startet_nicht_auf_gesperrtem_rechner(tmp_path, monkeypat
     assert ok is True and starts == [] and a["status"] == "angefordert"
 
 
-def test_f005_ohne_meldung_ein_schliessen_wie_bisher(tmp_path, monkeypatch):
+def test_f005_ohne_meldung_ein_schliessen_vorgemerkt(tmp_path, monkeypatch):
     import herdr_bridge
     dd, ordner, lage, _p, _s, geschlossen = _dienst(
         tmp_path, monkeypatch, [["#5", "#6"], ["#5", "#9"]], {5: "closed", 6: "open", 9: "open"})
@@ -799,7 +799,9 @@ def test_f005_ohne_meldung_ein_schliessen_wie_bisher(tmp_path, monkeypatch):
         return (ok, "zu") if ok else (False, "Pane weg")
     monkeypatch.setattr(herdr_bridge, "close_pane_workspace", zu)
     rc = dd.run(jetzt=J)
-    assert geschlossen == [("p5", True)]
+    import dirigent_fenster  # #1074: der Lauf merkt nur vor, geschlossen wird nach Ruhe
+    assert geschlossen == []
+    assert [v.get("zu") for v in dirigent_fenster.zuordnung().values()] == [5]
     assert rc == 0
 
 

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.68.1] - 2026-12-17
+
+### Fixed — Dirigent schließt Sitzungen mit Workflow erst nach Ruhe (#1074)
+- `core/hooks/dirigent_dienst.py`: Ist eine Aufgabe geschlossen, schließt der Dienst das Fenster ihrer Sitzung nicht mehr sofort, sondern merkt es in `fenster.json` vor (`dirigent_fenster.vormerken`, Feld `zu`; kein Protokolleintrag, erneutes Vormerken lässt die Ruhefrist unberührt). Laufende Arbeit, Hintergrundläufe und offene Fragen gehen nicht mehr verloren.
+- `core/hooks/dirigent_fenster.py`: Der Schließlauf aus #1071 behandelt vorgemerkte Fenster mit Workflow wie Fenster ohne (Regeln 2 bis 9: 10 Minuten Ruhe, kein Hintergrundlauf, keine offene Frage, kein Wartevermerk, allein im Bereich, Aufgabe geschlossen); die Nummer im Bereichsnamen muss nicht passen. Verliert die Sitzung ihr Token, bleibt die Vormerkung; nennt das Token eine andere Aufgabe, entfällt sie. Auch ohne laufenden Auftrag wird geschlossen. Protokoll mit Art `schliessen` (Wiederholungsregel #916), danach Freigabe der Registrierung (#966); scheitert das Schließen, Exit 1 und neuer Versuch im nächsten Lauf. Ist die Aufgabe wieder offen, beginnt die Ruhefrist neu; ist ihr Status nicht lesbar, fragt der nächste Lauf erneut.
+- Unverändert: `dirigent.plan()` und der Weg ohne Dienst. Tests: `tests/test_dirigent_schliessen_ruhe_1074.py`; angepasst: `test_dirigent_dienst_895.py`, `test_dirigent_registrierung_966.py`, `test_dirigent_nutzungslimit_1012.py`.
+
 ## [4.68.0] - 2026-12-17
 
 ### Added — Neuer Dirigent 1/6: ein Epic in der Herdr-App abarbeiten (#1150, Epic #1149)
