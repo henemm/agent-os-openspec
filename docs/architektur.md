@@ -378,7 +378,7 @@ Grundsatz seit #662/#663: herdr tippt nie in eine laufende Sitzung. Einzige, vom
 
 Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/settings.json` (Copy-Modus). Reihenfolge innerhalb eines Events entspricht der Listen-Reihenfolge in `hooks.json`.
 
-**SessionStart:** `session_singleton_guard.py register` — legt Sitzungseintrag an → `session_banner.py` — zeigt Version, frischt markierte Kurzbefehle in `~/.claude/commands` auf, zieht den Haupt-Ordner nach; Unerledigtes geht per `additionalContext` an Claude (#399) → `plugin_refresh.py hook` — startet gedrosselt die Plugin-Aktualisierung (#746)
+**SessionStart:** `session_singleton_guard.py register` — legt Sitzungseintrag an → `session_banner.py` — zeigt Version, frischt markierte Kurzbefehle in `~/.claude/commands` auf, zieht den Haupt-Ordner über den gemeinsamen Kern `sync_folder` nach (#1069); Unerledigtes geht per `additionalContext` an Claude (#399) → `plugin_refresh.py hook` — startet gedrosselt die Plugin-Aktualisierung (#746)
 
 **PreToolUse, alle Tools:** `session_singleton_guard.py guard` — erzwingt Worktree-Pflicht (blockt Schreib-Tools im Haupt-Repo; je Projekt abschaltbar mit `worktree: required: false`, #1048) → `secret_egress_guard.py` — blockt ausgeschriebene `.env`-Werte in JEDEM Tool-Input und, nur bei Bash, Umleitungsziele ausserhalb der Sicherheitszone (Issue #97/#237). Bewusst ohne Matcher: der Wert-Check gilt fuer alle Tools, nicht nur Bash.
 
@@ -415,9 +415,15 @@ Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/setting
 
 **Kein Hook — zweiter CLI-Modus:** `session_singleton_guard.py sync-main` zieht den Haupt-Ordner (der Banner versucht das beim Start dort selbst, #399)
 per `git fetch` + `git merge --ff-only` nach (Issue #169). Der Guard lässt im Haupt-Ordner genau
-diesen einen Bash-Aufruf durch; bei Änderungen, abweichender Historie oder ohne Upstream bricht er
-ab, ohne etwas zu ändern. Nur aus einer Session im Haupt-Ordner nutzbar — Worktree-Sessions dürfen
-laut Claude Code keine Git-Aufrufe auf den Haupt-Ordner richten.
+diesen einen Bash-Aufruf durch; freie Git-Befehle dort bleiben gesperrt. Seit #1069 auch aus einem
+Worktree nutzbar: er löst sich über `git worktree list` auf den Haupt-Ordner auf und zieht dort nur
+den Standardzweig (`origin/HEAD`, sonst `main`/`master`) nach. Die Regeln stehen in EINEM Kern,
+`session_banner.sync_folder` (Ergebnis `SyncResult`), den Banner, `sync-main`, `post_bash.py`
+(nach erfolgreichem `git push` auf den Standardzweig oder `gh pr merge`, nur aus einem Worktree,
+auch bei `framework.enabled: false`) und `scripts/ship.py` (nach dem Merge, vor `start_plugin_refresh`)
+nutzen. Bei offenen Änderungen, laufendem Merge/Rebase, eigenen Commits, anderem Zweig oder
+gescheitertem Fast-Forward bleibt alles unverändert (Hinweis an Claude bzw. Exit 1); offline schweigt
+der Automatismus. Schalter `main_folder.auto_sync` (Vorgabe an) gilt nur für den Automatismus.
 
 **Kein Hook — Registrierung je Issue:** `issue_claim.py` (#461), aufgerufen von `workflow.py start/switch/phase/abandon/ship-status/claim`: Eintrag als Kommentar am Issue, Doppelstart bricht ab (`--uebernehmen`), fail-open ohne Netz; aus mit `issue_claim.enabled: false` oder `OPENSPEC_ISSUE_CLAIM=0`. Ohne Workflow registriert auch `workflow.py nachweis <N>` (`nachweis.py`, #994, Stand je Sitzung in `.claude/nachweis/`, Freigabe mit `--fertig`); ein späteres `start` derselben Sitzung verwendet den Eintrag weiter.
 

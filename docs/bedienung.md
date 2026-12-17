@@ -78,6 +78,8 @@ Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den 
 
 **Gleichzeitig:** je Aufgabe eine eigene Sitzung. Jede arbeitet in einer eigenen Arbeitskopie (Worktree) unter `.claude/worktrees/`. Das ist Pflicht: Im Hauptordner sind ändernde Werkzeuge gesperrt, damit Sitzungen sich nicht gegenseitig Dateien überschreiben. Claude legt die Arbeitskopie selbst an. Arbeitet ein Projekt bewusst im Hauptordner, lässt sich die Pflicht mit `worktree: required: false` abschalten (siehe Einstellungen). Dann teilen sich alle Sitzungen dort Dateien, Stand und Not-Aus.
 
+**Hauptordner bleibt aktuell:** Bringt eine Sitzung aus einer Arbeitskopie ihren Stand auf den Hauptzweig (Push auf den Hauptzweig, Übernahme eines PR, Auslieferung mit `ship.py --merge`), zieht das Plugin den Hauptordner selbst nach. Das geschieht nur, wenn er sauber auf dem Hauptzweig steht; bei offenen Änderungen, eigenen Commits oder einem anderen Zweig bleibt er unverändert und Claude erklärt dir den Grund. Von Hand geht es mit `python3 <plugin>/core/hooks/session_singleton_guard.py sync-main`, auch aus einer Arbeitskopie. Nicht erfasst werden automatische Übernahmen (`gh pr merge --auto`) und Übernahmen im Browser; die holt der nächste Push, die nächste Übernahme oder der nächste Sitzungsstart im Hauptordner nach.
+
 **Ganze Vorhaben:** Der Dirigent startet die Aufgaben eines Epics selbst und prüft die Ergebnisse. Siehe [Dirigent](dirigent.md).
 
 ## 6. Wenn etwas hängt
@@ -105,6 +107,8 @@ framework:
   enabled: false               # Ablauf ganz aus; Schutz für Zugangsdaten und Worktree-Pflicht bleiben
 worktree:
   required: false              # Sitzungen dürfen im Hauptordner schreiben
+main_folder:
+  auto_sync: false             # Hauptordner nach Push/Übernahme nicht selbst nachziehen (sync-main geht weiter)
 ```
 
 Alle weiteren Einstellungen: [README, Configuration](../README.md#configuration).

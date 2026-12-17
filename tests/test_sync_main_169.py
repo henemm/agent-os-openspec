@@ -207,12 +207,17 @@ def test_carriage_return_not_allowed(tmp_path):
 
 
 def test_sync_aborts_in_worktree(clones, monkeypatch):
-    main, _ = clones
+    """#1069 (AC-12): umgekehrt. Aus einem echten Worktree wirkt `sync-main` auf den
+    zugehoerigen Hauptordner, statt abzubrechen (Name bleibt zur Nachverfolgung)."""
+    main, pusher = clones
     wt = main / ".claude" / "worktrees" / "w1"
-    wt.mkdir(parents=True)
+    _git(main, "worktree", "add", "-q", "-b", "w1", str(wt))
+    _push_new_commit(pusher)
     code, out = _sync(wt, monkeypatch)
-    assert code != 0
-    assert "Worktree" in out
+    assert code == 0, out
+    assert "nachgezogen" in out
+    assert (main / "b.txt").exists()
+    assert not (wt / "b.txt").exists()
 
 
 def test_sync_aborts_without_upstream(tmp_path, monkeypatch):

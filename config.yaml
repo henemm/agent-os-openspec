@@ -339,6 +339,12 @@ ci_spec_gate:
 session_banner:
   behind_check: true
 
+# Hauptordner nachziehen (#1069): nach git push auf den Standardzweig, gh pr merge
+# oder ship.py --merge aus einem Worktree zieht das Plugin den Hauptordner selbst
+# nach (nur Fast-Forward). false schaltet nur diesen Automatismus ab, nicht sync-main.
+main_folder:
+  auto_sync: true
+
 # Kontext-Haushalt: Ein Schritt mit 200k Token Kontext kostet etwa das Fuenffache
 # eines Schritts mit 40k; 70-75 % des Wiederlesens entstehen oberhalb von 100k.
 # post_bash.py misst die Kontextgroesse aus dem Transcript und weist Claude ab

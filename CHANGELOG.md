@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.55.0] - 2026-12-17
+
+### Added — Hauptordner nach Übernahme auf main selbst nachziehen, auch aus dem Worktree (#1069, Epic #1060)
+- `core/hooks/session_banner.py`: gemeinsamer Kern `sync_folder(folder, *, fetch_timeout, deadline, default_branch_only)` mit Ergebnis `SyncResult` (`aktuell`, `nachgezogen`, `lokal_voraus`, `nicht_nachgezogen`, `nicht_messbar`); wirft nie. Ausschlussgründe in Alltagssprache: offene Änderungen an versionierten Dateien, laufender Merge/Rebase, eigene Commits, Hauptordner auf anderem Zweig oder detached (nur bei Auslösern aus einem Worktree), gescheiterter Fast-Forward (Rückstand wird neu gemessen, 0 gilt als erledigt), Zeitbudget. Standardzweig = `origin/HEAD`, sonst `main`, dann `master`. Der Banner ruft den Kern, Verhalten unverändert (#185, #399).
+- `session_singleton_guard.py sync-main` funktioniert auch aus einem Worktree und wirkt auf den Hauptordner (erster Eintrag von `git worktree list`). Die Entscheidung aus #169 („nur im Hauptordner“) entfällt; freie Git-Befehle im Hauptordner bleiben gesperrt.
+- `core/hooks/post_bash.py`: zieht nach erfolgreichem `git push` auf den Standardzweig (Ziel aus `-> <zweig>` in stdout/stderr, ersatzweise Refspec) und nach `gh pr merge` (auch PostToolUseFailure) aus einem Worktree nach, auch bei `framework.enabled: false`. Hinweis an Claude nur, wenn der Hauptordner zurückliegt und nicht nachgezogen wurde. Mehrere Hinweise (Unter-Issue, Kontextgröße, Hauptordner) kommen als EIN JSON-Objekt.
+- `scripts/ship.py`: nach erfolgreichem Merge `sync-main` als Unterprozess (20 s), vor `start_plugin_refresh`; Exit-Code unverändert, offline stumm.
+- Schalter `main_folder.auto_sync` (Vorgabe `true`, `config.yaml`, `config_loader`, `ci_spec_gate`-Fallback); gilt nur für den Automatismus, nicht für `sync-main`.
+- Doku: `docs/bedienung.md` (Worktree-Abschnitt, Einstellungen), `docs/architektur.md`.
+- Tests: `tests/test_main_folder_sync_1069.py`; `tests/test_sync_main_169.py::test_sync_aborts_in_worktree` umgekehrt.
+
 ## [4.54.2] - 2026-12-17
 
 ### Fixed — Dirigent schließt die ruhende Vorgängerin nach „nicht erreicht“ (#1076)
