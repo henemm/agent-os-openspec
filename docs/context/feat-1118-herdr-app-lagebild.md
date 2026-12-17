@@ -77,3 +77,6 @@ Kopie auf dem eigenen Rechner lesen: wird durch Testdaten überschrieben (#1134)
 - Das Lagebild zeigt genau ein Epic, das der fokussierten Sitzung, nicht alle Vorhaben des Projekts (Punkt 3 oben ist überholt).
 - Zuordnung technisch zu klären: z. B. Label `openspec.ticket` + Repo der fokussierten Sitzung gegen `zeilen[].repo/n`; für die führende Sitzung ohne eigenes Ticket das Epic selbst. Text für „kein Epic“ anpassen.
 - Offen, vor der Spec: Vorschau anpassen und per AskUserQuestion klären, ob auch die Karten darüber (#1117) nur Sitzungen dieses Epics zeigen.
+
+### PO-Wahl Karten (2026-12-17)
+Variante 1: Auch die Karten zeigen nur Sitzungen des Epics der fokussierten Sitzung; übrige in einer aufklappbaren Zeile „N weitere Sitzungen“ + „N wartet auf dich“. Ohne Epic: alle Karten, Texte „Kein Epic für #58“ / „Kein Epic für diese Sitzung“. Bilder: epic-hell.png, epic-dunkel.png.
