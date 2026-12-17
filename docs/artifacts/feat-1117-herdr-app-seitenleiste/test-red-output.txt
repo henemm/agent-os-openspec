@@ -1,0 +1,319 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFFF                                              [100%]
+=================================== FAILURES ===================================
+_________ test_zuordnung_und_rangfolge[blocked-claude-Du bist dran-du] _________
+tests/test_herdr_app_ticketspalte_1117.py:68: in test_zuordnung_und_rangfolge
+    erg = gruppen(sitzung("t1", status, **labels))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+__________ test_zuordnung_und_rangfolge[blocked-None-Du bist dran-du] __________
+tests/test_herdr_app_ticketspalte_1117.py:68: in test_zuordnung_und_rangfolge
+    erg = gruppen(sitzung("t1", status, **labels))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+______ test_zuordnung_und_rangfolge[working-du-Claude arbeitet-arbeitet] _______
+tests/test_herdr_app_ticketspalte_1117.py:68: in test_zuordnung_und_rangfolge
+    erg = gruppen(sitzung("t1", status, **labels))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+_____ test_zuordnung_und_rangfolge[working-None-Claude arbeitet-arbeitet] ______
+tests/test_herdr_app_ticketspalte_1117.py:68: in test_zuordnung_und_rangfolge
+    erg = gruppen(sitzung("t1", status, **labels))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+____________ test_zuordnung_und_rangfolge[done-du-Du bist dran-du] _____________
+tests/test_herdr_app_ticketspalte_1117.py:68: in test_zuordnung_und_rangfolge
+    erg = gruppen(sitzung("t1", status, **labels))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+____________ test_zuordnung_und_rangfolge[idle-du-Du bist dran-du] _____________
+tests/test_herdr_app_ticketspalte_1117.py:68: in test_zuordnung_und_rangfolge
+    erg = gruppen(sitzung("t1", status, **labels))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+_______ test_zuordnung_und_rangfolge[idle-claude-Claude arbeitet-wartet] _______
+tests/test_herdr_app_ticketspalte_1117.py:68: in test_zuordnung_und_rangfolge
+    erg = gruppen(sitzung("t1", status, **labels))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+___ test_zuordnung_und_rangfolge[done-wartet-Wartet, nicht auf dich-wartet] ____
+tests/test_herdr_app_ticketspalte_1117.py:68: in test_zuordnung_und_rangfolge
+    erg = gruppen(sitzung("t1", status, **labels))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+___________ test_zuordnung_und_rangfolge[idle-None-Ohne Ticket-ohne] ___________
+tests/test_herdr_app_ticketspalte_1117.py:68: in test_zuordnung_und_rangfolge
+    erg = gruppen(sitzung("t1", status, **labels))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+_________ test_zuordnung_und_rangfolge[idle-quatsch-Ohne Ticket-ohne] __________
+tests/test_herdr_app_ticketspalte_1117.py:68: in test_zuordnung_und_rangfolge
+    erg = gruppen(sitzung("t1", status, **labels))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+___________________ test_nur_claude_sitzungen_oder_mit_label ___________________
+tests/test_herdr_app_ticketspalte_1117.py:75: in test_nur_claude_sitzungen_oder_mit_label
+    erg = gruppen(sitzung("t1", app="codex"), sitzung("t2", app="codex", turn="du"), sitzung("t3"))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+____________________ test_gruppen_reihenfolge_und_wartezeit ____________________
+tests/test_herdr_app_ticketspalte_1117.py:81: in test_gruppen_reihenfolge_und_wartezeit
+    erg = gruppen(sitzung("t1", seit=5), sitzung("t2", turn="wartet"), sitzung("t3", "working"),
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+________________ test_texte_freigabe_rueckfrage_schritte_fertig ________________
+tests/test_herdr_app_ticketspalte_1117.py:92: in test_texte_freigabe_rueckfrage_schritte_fertig
+    frei = karte("t1", turn="du", next="approved", step="SPEC", phase="3/8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:48: in karte
+    erg = gruppen(sitzung(*args, **kw))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+_____________________ test_helfer_zaehlt_zur_elternsitzung _____________________
+tests/test_herdr_app_ticketspalte_1117.py:111: in test_helfer_zaehlt_zur_elternsitzung
+    erg = gruppen(eltern, sitzung("t2", "working", parent="t1"), sitzung("t3", "blocked", parent="t2"))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+___________________________ test_titel_projekt_dauer ___________________________
+tests/test_herdr_app_ticketspalte_1117.py:125: in test_titel_projekt_dauer
+    k = karte("t1", turn="du", ticket="214", name="#214 Bon teilen")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:48: in karte
+    erg = gruppen(sitzung(*args, **kw))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:36: in gruppen
+    code = ((MOD / "modell.js").read_text(encoding="utf-8")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/modell.js'
+_______________ test_mod_ohne_verbotene_aufrufe_und_check_gruen ________________
+tests/test_herdr_app_ticketspalte_1117.py:146: in test_mod_ohne_verbotene_aufrufe_und_check_gruen
+    quelle = (MOD / "main.js").read_text(encoding="utf-8") + (MOD / "modell.js").read_text(encoding="utf-8")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/core/herdr-app/openspec-tickets/main.js'
+___________ test_einrichten_leitet_ab_und_laesst_original_unberuehrt ___________
+tests/test_herdr_app_ticketspalte_1117.py:210: in test_einrichten_leitet_ab_und_laesst_original_unberuehrt
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n").returncode
+______________________ test_einrichten_ohne_laufende_app _______________________
+tests/test_herdr_app_ticketspalte_1117.py:231: in test_einrichten_ohne_laufende_app
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n").returncode
+____________ test_fremdes_und_ungueltiges_main_json[fremdes_layout] ____________
+tests/test_herdr_app_ticketspalte_1117.py:256: in test_fremdes_und_ungueltiges_main_json
+    assert lauf.returncode == 1
+E   assert 2 == 1
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n").returncode
+_____________ test_fremdes_und_ungueltiges_main_json[fremder_mod] ______________
+tests/test_herdr_app_ticketspalte_1117.py:256: in test_fremdes_und_ungueltiges_main_json
+    assert lauf.returncode == 1
+E   assert 2 == 1
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n").returncode
+______________ test_fremdes_und_ungueltiges_main_json[main_fehlt] ______________
+tests/test_herdr_app_ticketspalte_1117.py:256: in test_fremdes_und_ungueltiges_main_json
+    assert lauf.returncode == 1
+E   assert 2 == 1
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n").returncode
+_____________ test_fremdes_und_ungueltiges_main_json[main_kaputt] ______________
+tests/test_herdr_app_ticketspalte_1117.py:256: in test_fremdes_und_ungueltiges_main_json
+    assert lauf.returncode == 1
+E   assert 2 == 1
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n").returncode
+_____________ test_fremdes_und_ungueltiges_main_json[main_spalte] ______________
+tests/test_herdr_app_ticketspalte_1117.py:256: in test_fremdes_und_ungueltiges_main_json
+    assert lauf.returncode == 1
+E   assert 2 == 1
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n").returncode
+____________ test_fremdes_und_ungueltiges_main_json[block_schon_da] ____________
+tests/test_herdr_app_ticketspalte_1117.py:256: in test_fremdes_und_ungueltiges_main_json
+    assert lauf.returncode == 1
+E   assert 2 == 1
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n").returncode
+________________ test_fehlgeschlagener_check_stellt_wieder_her _________________
+tests/test_herdr_app_ticketspalte_1117.py:267: in test_fehlgeschlagener_check_stellt_wieder_her
+    assert skript("einrichten").returncode == 1
+E   assert 2 == 1
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n").returncode
+E    +    where CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n") = skript('einrichten')
+______________ test_erneutes_einrichten_schont_geaendertes_layout ______________
+tests/test_herdr_app_ticketspalte_1117.py:280: in test_erneutes_einrichten_schont_geaendertes_layout
+    assert skript("einrichten").returncode == 0
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n").returncode
+E    +    where CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n") = skript('einrichten')
+__________________ test_entfernen_stellt_ausgangszustand_her ___________________
+tests/test_herdr_app_ticketspalte_1117.py:303: in test_entfernen_stellt_ausgangszustand_her
+    assert skript("einrichten").returncode == 0
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n").returncode
+E    +    where CompletedProcess(args=['/private/tmp/claude-501/s/436144481787/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...gent-os-openspec/.claude/worktrees/issue-1117-bau/scripts/herdr_app_leiste.py': [Errno 2] No such file or directory\n") = skript('einrichten')
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_zuordnung_und_rangfolge[blocked-claude-Du bist dran-du]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_zuordnung_und_rangfolge[blocked-None-Du bist dran-du]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_zuordnung_und_rangfolge[working-du-Claude arbeitet-arbeitet]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_zuordnung_und_rangfolge[working-None-Claude arbeitet-arbeitet]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_zuordnung_und_rangfolge[done-du-Du bist dran-du]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_zuordnung_und_rangfolge[idle-du-Du bist dran-du]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_zuordnung_und_rangfolge[idle-claude-Claude arbeitet-wartet]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_zuordnung_und_rangfolge[done-wartet-Wartet, nicht auf dich-wartet]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_zuordnung_und_rangfolge[idle-None-Ohne Ticket-ohne]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_zuordnung_und_rangfolge[idle-quatsch-Ohne Ticket-ohne]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_nur_claude_sitzungen_oder_mit_label
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_gruppen_reihenfolge_und_wartezeit
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_texte_freigabe_rueckfrage_schritte_fertig
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_helfer_zaehlt_zur_elternsitzung
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_titel_projekt_dauer - ...
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_mod_ohne_verbotene_aufrufe_und_check_gruen
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_einrichten_leitet_ab_und_laesst_original_unberuehrt
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_einrichten_ohne_laufende_app
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_fremdes_und_ungueltiges_main_json[fremdes_layout]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_fremdes_und_ungueltiges_main_json[fremder_mod]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_fremdes_und_ungueltiges_main_json[main_fehlt]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_fremdes_und_ungueltiges_main_json[main_kaputt]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_fremdes_und_ungueltiges_main_json[main_spalte]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_fremdes_und_ungueltiges_main_json[block_schon_da]
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_fehlgeschlagener_check_stellt_wieder_her
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_erneutes_einrichten_schont_geaendertes_layout
+FAILED tests/test_herdr_app_ticketspalte_1117.py::test_entfernen_stellt_ausgangszustand_her
+27 failed in 0.50s

@@ -7,13 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.62.0] - 2026-12-17
+## [4.64.0] - 2026-12-17
 
 ### Added — Probelauf des Dirigenten (#1062, Epic #1060)
 - `dirigent.py probe <Repo> '#<Epic>'` (neu, `core/hooks/dirigent_probe.py`): zeigt in Alltagssprache, was der Dienst im nächsten Lauf für dieses Epic täte (Aufgaben mit Zustand, erkannte Sitzungen, freie Plätze je Rechner, geplante Aktionen, nachrückende Aufgaben) und endet mit einem festen Hinweis, was nicht gezeigt wird. Braucht keinen angemeldeten Auftrag, nimmt die Sperre des Dienstes nicht, führt nichts aus und schreibt keine Datei. Die Lage entsteht wie im Dienstlauf, `dirigent.plan` bleibt die einzige Entscheidungsstelle; Starts, die der Dienst nach zwei Fehlstarts oder wegen zu vieler Starts auslassen würde, stehen mit Grund da. Falsche Argumente, eine kaputte Rechnerdatei oder ein Soll-/Ist-Fehler: eine verständliche Zeile, Exit 1.
 - `dirigent._seit`, `dirigent._ist`, `dirigent_dienst.ist_sammeln`, `dirigent_abnahme.markieren`: Schalter `nur_lesen` (Standard aus, Verhalten des Dienstes unverändert). `dirigent_dienst.anstoss_verfall_rein` und `dirigent.belegt_je_rechner` als reine Teile herausgelöst.
 - `docs/dirigent.md` (Tabelle „Benutzen“) und `core/commands/dirigent.md` (samt Skill) erklären den Probelauf.
 - Tests: `tests/test_dirigent_probe_1062.py`.
+
+## [4.63.0] - 2026-12-17
+
+### Added — Ticket-Spalte rechts in der neuen Herdr-App (#1117, Herdr-App 5/7)
+- `core/herdr-app/openspec-tickets/` (neu): Mod für die Herdr-App. Je Claude-Sitzung eine Karte mit Ticket, Schritt, Fortschritt und Projekt, gruppiert nach „Du bist dran“, „Claude arbeitet“, „Wartet, nicht auf dich“ und „Ohne Ticket“, am längsten Wartendes zuerst. Liest die Labels `openspec.*` live, schreibt nichts; Klick springt zur Sitzung.
+- `scripts/herdr_app_leiste.py` (neu): `einrichten`, `entfernen`, `status`. Leitet ein eigenes Layout `openspec` aus dem mitgelieferten der App ab und schaltet um; Einstellungen, mitgelieferte und fremde Dateien bleiben unverändert, Entfernen stellt die vorherige Ansicht wieder her.
+- Bedienung: „Richte die Ticket-Spalte in der Herdr-App ein“ (`docs/bedienung.md`). Bekannte Randfälle: #1127.
+- Tests: `tests/test_herdr_app_ticketspalte_1117.py`.
+
+## [4.62.0] - 2026-12-17
+
+### Added — Übergabe und Start neuer Sitzungen in der neuen Herdr-App (#1116, Herdr-App 4/7)
+- `workflow.py handoff --start` und `handoff --same --start` starten in der neuen Herdr-App die Folgesitzung in einem eigenen Bereich `#N Titel`, mit dem ganzen Auftrag im Startbefehl (`herdr-app do space.new`). Meldet die App einen Fehler, läuft der Start über `hc run` im Bereich der Vorgängerin; nach einem Zeitlimit gibt es keinen zweiten Start.
+- Als gestartet gilt die Sitzung erst, wenn Claude im neuen Terminal nachweislich läuft (höchstens 20 s); sonst wird das Terminal beendet und `STARTED=no` mit Grund gemeldet.
+- `handoff --close-prev` und der Hintergrund-Läufer beenden die Vorgängerin per `hc kill` unter denselben Bedingungen wie im alten herdr; danach wird nur die Auftragsdatei mit Übergabe-Vermerk auf genau dieses Terminal entfernt.
+- `core/hooks/herdr_app.py` (neu) kapselt die Aufrufe; Vermerke und Zeiger nennen in der App die Terminal-ID. Das alte herdr ist unverändert.
+- Tests: `tests/test_herdr_app_uebergabe_1116.py`.
 
 ## [4.61.0] - 2026-12-17
 
@@ -6052,6 +6069,8 @@ python3 /home/hem/agent-os-openspec/migrate_to_plugin.py /path/to/project --appl
 
 ## [Unreleased]
 
+## [4.62.0] - 2026-12-17
+
 ## [4.26.5] - 2026-11-26
 
 ## [3.42.0] - 2026-10-22
@@ -6464,6 +6483,8 @@ adversary_gate, adversary_verdict_guard, claude_md_protection, docs_location_gua
 ---
 
 ## [Unreleased]
+
+## [4.62.0] - 2026-12-17
 
 ## [4.26.5] - 2026-11-26
 

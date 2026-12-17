@@ -76,6 +76,10 @@ In der neuen Herdr-App trägt jede Claude-Sitzung denselben Stand als Labels `op
 
 Beim Start erfährt Claude außerdem, ob es in der neuen Herdr-App, im alten herdr oder in einem gewöhnlichen Terminal läuft und mit welchen Befehlen es dort weitere Sitzungen startet, anschreibt und auflistet. Du siehst davon nichts; in Cloud-Sitzungen und mit demselben Abschalter entfällt es.
 
+Auch in der neuen Herdr-App gibt Claude die Arbeit selbst an eine frische Sitzung weiter: Sie öffnet sich in einem eigenen Bereich mit Nummer und Titel der Aufgabe. Die alte Sitzung schließt sich, sobald sie fertig ist.
+
+**Ticket-Spalte in der Herdr-App:** Sag Claude „Richte die Ticket-Spalte in der Herdr-App ein“. Rechts neben dem Gespräch steht dann je Claude-Sitzung eine Karte mit Ticket, Schritt und Fortschritt, gruppiert nach „Du bist dran“, „Claude arbeitet“, „Wartet, nicht auf dich“ und „Ohne Ticket“. Ein Klick springt zur Sitzung. Die linke Seite bleibt, wie sie ist. „Entferne die Ticket-Spalte in der Herdr-App“ stellt die vorherige Ansicht wieder her. Nach einer Aktualisierung des Plugins oder der App richtet Claude die Spalte auf denselben Satz hin neu ein.
+
 Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den nächsten Befehl aus der letzten Zeile, zum Beispiel `/50-implement #42`.
 
 ## 5. Mehrere Aufgaben
