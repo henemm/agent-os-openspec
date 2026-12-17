@@ -228,7 +228,7 @@ def parse_agents(text: str, machine: str, labels: "dict | None" = None) -> list:
                     "wartet_bis": str(tokens.get("wartet_bis") or ""),  # #902
                     "state": str(tokens.get("state") or ""),  # #990: `du` = wartet auf PO
                     "workspace_id": a.get("workspace_id"),
-                    "bereich": str(labels.get(a.get("workspace_id")) or ""),  # #1071
+                    "bereich": labels.get(a.get("workspace_id")),  # #1071: None = unbekannt
                     "terminal": a.get("terminal_id"), "seq": a.get("state_change_seq"),
                     "issue_ersatz": _ersatz_nummer(a, labels.get(a.get("workspace_id")))})
     return out
@@ -252,9 +252,7 @@ def eingabe_aus_text(text) -> "str | None":
     """#1071: Inhalt der Eingabebox (`❯ …` zwischen zwei `─`-Linien); None ohne Box (Dialog)."""
     zeilen = [z.strip() for z in str(text or "").splitlines() if z.strip()]
     trenner = [i for i, z in enumerate(zeilen) if _TRENNER_RE.match(z)]
-    if len(trenner) < 2:
-        return None
-    box = zeilen[trenner[-2] + 1:trenner[-1]]
+    box = zeilen[trenner[-2] + 1:trenner[-1]] if len(trenner) >= 2 else []
     if not box or not box[0].startswith("❯"):
         return None
     return "\n".join([box[0][1:].strip()] + box[1:])

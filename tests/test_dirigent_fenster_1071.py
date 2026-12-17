@@ -339,3 +339,89 @@ def test_token_sitzung_unberuehrt(tmp_path, monkeypatch, tokens):
     f = Fenster(tmp_path, monkeypatch, tokens=tokens).merken()
     f.ruhen(0, 600, 1200)
     assert f.schliessaufrufe() == [] and f.abfragen == []
+
+
+# === Gegenpruefung (adversary-dialog.md): F001 bis F006 ================================
+
+FRAGE = "Zwei Wege sind moeglich. Welchen soll ich nehmen?"
+
+
+@pytest.mark.parametrize("nachlauf", [
+    "\n\n※ recap: Abnahme laeuft, offen ist die Wahl.\n  Naechster Schritt: Antwort abwarten.",
+    "\n❯ /reload-plugins\n  ⎿  Neu geladen: 7 Plugins · 31 Skills\n  ⎿  Hinweis: 1 Plugin neu",
+    "\n● How is Claude doing this session? (optional)\n  1: Bad    2: Fine   3: Good   0: Dismiss",
+    "\n  ⎿ Stop says: Bitte die Fusszeile pruefen.",
+])
+@pytest.mark.parametrize("frage", [FRAGE, "❗ Du: bitte zwischen A und B entscheiden"])
+def test_f001_frage_mit_einblendung_bleibt(tmp_path, monkeypatch, frage, nachlauf):
+    f = Fenster(tmp_path, monkeypatch).merken()
+    f.screen(bild(antwort=frage + nachlauf))
+    f.ruhen(0, 600, 1200)
+    assert f.schliessaufrufe() == []
+
+
+def test_f001_einblendung_ohne_frage_schliesst(tmp_path, monkeypatch):
+    f = Fenster(tmp_path, monkeypatch).merken()
+    f.screen(bild(antwort="Fertig.\n\n※ recap: Alles erledigt."))
+    f.ruhen()
+    assert len(f.schliessaufrufe()) == 1
+
+
+def test_f002_kennung_wird_auch_bei_token_gemerkt(tmp_path, monkeypatch):
+    f = Fenster(tmp_path, monkeypatch, tokens={"issue": str(NR)}).merken()
+    f.ruhen(0, 60)
+    f.labels({f"ws-{PANE}": "eigene notizen"})
+    f.aendern(terminal_id="term-fremd")
+    f.ruhen(120, 720, 1320)
+    assert f.schliessaufrufe() == [] and f.zuordnung() == {}
+
+
+@pytest.mark.parametrize("datei", ["stoerungen.json", "abnahmen.json", "epic_abnahmen.json"])
+def test_f003_kaputte_sonderliste_schliesst_nichts(tmp_path, monkeypatch, datei):
+    f = Fenster(tmp_path, monkeypatch).merken()
+    (f.w.ordner / datei).write_text("{kaputt")
+    f.ruhen(0, 600, 1200)
+    assert f.schliessaufrufe() == []
+
+
+@pytest.mark.parametrize("luecke", ["rechner_weg", "kein_lauf"])
+def test_f004_frist_nur_bei_ununterbrochener_beobachtung(tmp_path, monkeypatch, luecke):
+    f = Fenster(tmp_path, monkeypatch, rechner="iMac").merken()
+    f.ruhen(0)
+    if luecke == "rechner_weg":
+        monkeypatch.setenv("FAKE_WEG", "iMac")
+        f.ruhen(300)
+        monkeypatch.setenv("FAKE_WEG", "")
+        assert f"iMac|{PANE}" in f.zuordnung(), "der Eintrag selbst bleibt"
+        start = 600
+    else:
+        start = 36000
+    f.ruhen(start)
+    assert f.schliessaufrufe() == [], "die Frist beginnt nach der Luecke neu"
+    f.ruhen(start + 300, start + 600)
+    assert len(f.schliessaufrufe()) == 1
+
+
+@pytest.mark.parametrize("fall", ["workspace_list_scheitert", "bereich_unbekannt"])
+def test_f005_unbekannter_bereichsname_bleibt(tmp_path, monkeypatch, fall):
+    f = Fenster(tmp_path, monkeypatch).merken()
+    if fall == "workspace_list_scheitert":
+        monkeypatch.setenv("FAKE_LABELS", "kaputt")
+    else:
+        f.labels({})
+    f.ruhen(0, 600, 1200)
+    assert f.schliessaufrufe() == []
+
+
+def test_f006_kaputter_eintrag_bricht_den_lauf_nicht_ab(tmp_path, monkeypatch):
+    f = Fenster(tmp_path, monkeypatch).merken()
+    f.labels({f"ws-{PANE}": f"#{NR} Beispiel", "ws-p42": "#42 Beispiel"})
+    f.w.agents("Server", [f.sitzung(), f.sitzung(pane="p42", workspace_id="ws-p42")])
+    f.screen(bild(), "p42")
+    pfad = f.w.ordner / "fenster.json"
+    daten = json.loads(pfad.read_text())
+    daten["fenster"]["Server|p42"] = {"repo": REPO, "n": 42, "terminal": "term-p42",
+                                      "ruhe": "x"}
+    pfad.write_text(json.dumps(daten))
+    f.ruhen(0, 600)
+    assert [a[-1] for a in f.schliessaufrufe()] == [f"ws-{PANE}"]
