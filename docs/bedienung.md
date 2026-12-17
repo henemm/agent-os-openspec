@@ -51,7 +51,7 @@ So zählt eine Freigabe:
 - Ein Satz mit Frage oder Einschränkung („approved, aber …?“) zählt nicht. Claude sagt dir das dann.
 - `override` muss allein stehen. Nach einer Stunde ist es abgelaufen.
 
-**So erkennt der Not-Aus ein Stop-Wort:** „stop“, „stopp“ oder „anhalten“ wirken, wenn ein Satzteil am Anfang oder am Ende deiner Nachricht selbst ein Halt ist, zum Beispiel `stopp`, `bitte stopp` oder `…, dann stopp.` Eine bloße Erwähnung („Bitte prüfe, ob der Dienst nach dem stop wieder läuft“), eingefügter Text, Zitate und Klammern lösen ihn nicht aus; dann siehst du einen kurzen Hinweis. Greift er, nennt eine Meldung das auslösende Wort und das Wort zum Aufheben ([#754](https://github.com/henemm/agent-os-openspec/issues/754)). Aufheben mit `weiter` am Anfang der Nachricht.
+**So erkennt der Not-Aus ein Stop-Wort:** „stop“, „stopp“ oder „anhalten“ wirken, wenn ein Satzteil am Anfang oder am Ende deiner Nachricht selbst ein Halt ist, zum Beispiel `stopp`, `bitte stopp` oder `…, dann stopp.` Eine bloße Erwähnung („Bitte prüfe, ob der Dienst nach dem stop wieder läuft“), eingefügter Text, Zitate und Klammern lösen ihn nicht aus. Steht ein verworfenes Stop-Wort in deiner ersten Zeile (außerhalb von eingefügtem Text, Zitaten und Klammern), siehst du einen kurzen Hinweis. Greift er, nennt eine Meldung das auslösende Wort und das Wort zum Aufheben ([#754](https://github.com/henemm/agent-os-openspec/issues/754)). Aufheben mit `weiter` am Anfang der Nachricht.
 
 ### Weniger Rückfragen: Auto-Modus
 
