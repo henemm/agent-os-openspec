@@ -1,13 +1,43 @@
 // Ticket-Spalte (#1117): je Claude-Sitzung eine Karte, Wartendes zuerst. Zeichnet nur, ändert nichts.
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, terminals, spaces, home, run, theme, window, checking } from "herdr";
-import { gruppen } from "./modell.js";
+import { agents, terminals, spaces, home, appHome, run, theme, window, checking, readTextFile } from "herdr";
+import { gruppen, teile, fokusKarte } from "./modell.js";
+import { abschnitt, bezugVon, epicVon, neuerLader, takt, antwort } from "./lagebild.js";
 
 export default class OpenspecTickets extends View {
   init(_props, cx) {
-    // Nur für die Dauer; alles andere zeichnet die App bei Änderungen selbst neu.
-    if (!checking()) cx.timer.every(30000, cx => { if (window()?.visible) cx.notify(); });
+    this.lader = neuerLader();
+    this.offen = false;
+    this.letzte = null;
+    if (checking()) return;
+    this.laden(cx);
+    // Dauer und Lagebild; alles andere zeichnet die App bei Änderungen selbst neu.
+    cx.timer.every(30000, cx => { if (window()?.visible) { this.laden(cx); cx.notify(); } });
+  }
+
+  // Lagebild des Dirigenten (#1118): Ort aus installation.json, sonst eigener Rechner.
+  laden(cx) {
+    const marke = takt(this.lader, Date.now(), Boolean(window()?.visible), checking());
+    if (marke === null) return;
+    cx.spawn(async cx => {
+      let erg;
+      try {
+        const ort = this.ort(await readTextFile(`${appHome()}/mods/openspec-tickets/installation.json`));
+        erg = { text: await readTextFile(ort.pfad, { on: ort.rechner }) };
+      } catch {
+        erg = { abgelehnt: true };
+      }
+      antwort(this.lader, marke, erg);
+      cx.notify();
+    });
+  }
+
+  ort(text) {
+    let d = null;
+    try { d = JSON.parse(text ?? "null")?.dirigent; } catch { d = null; }
+    const rechner = d?.rechner ?? null, pfad = d?.pfad || ".openspec/dirigent/lagebild.json";
+    return { rechner, pfad: rechner === null && !pfad.startsWith("/") ? `${home()}/${pfad}` : pfad };
   }
 
   symbol(t, art) {
@@ -48,10 +78,45 @@ export default class OpenspecTickets extends View {
       .children(g.karten.map(k => this.karte(t, k, g.id === "du")));
   }
 
+  weitere(t, w) {
+    return h_flex().id("openspec-weitere").flex_none().h(26).mt(4).px(8).gap(6).items_center().rounded(7).text_size(11.5)
+      .text_color(t.dim).cursor_pointer().hover(s => s.bg(t.hover))
+      .on_click((_e, cx) => { this.offen = !this.offen; cx.notify(); })
+      .child(div().child(w.text)).when(Boolean(w.wartet), el => el.child(div().font_semibold().text_color(t.blocked).child(w.wartet)));
+  }
+
+  lagezeile(t, z) {
+    return v_flex().flex_none().px(8).py(4).text_color(t.foreground)
+      .child(h_flex().gap(8).items_center().text_size(13).line_height("17px").child(this.symbol(t, z.symbol))
+        .child(div().flex_none().font_semibold().child(z.nr)).child(div().flex_1().min_w(0).truncate().child(z.titel))
+        .child(div().flex_none().text_size(11.5).text_color(t.dim).child(z.kennung)))
+      .child(div().mt(2).pl(20).truncate().text_size(12).line_height("16px").text_color(t.muted).child(z.text));
+  }
+
+  lagebild(t, a) {
+    const zeile = (text, farbe) => div().px(8).text_size(12).text_color(farbe).child(text);
+    return v_flex().flex_none().mt(8).pt(6).border_t(1).border_color(t.border)
+      .child(h_flex().h(26).px(8).items_center().text_size(11.5).font_semibold().text_color(t.dim).child(a.kopf))
+      .children(a.meldungen.map(m => zeile(m, t.blocked)))
+      .when(Boolean(a.kein), el => el.child(zeile(a.kein, t.dim)))
+      .when(Boolean(a.epic), el => el.child(h_flex().px(8).py(2).gap(6).items_center().text_size(12.5)
+        .child(div().font_semibold().text_color(t.foreground).child(a.epic)).child(div().flex_1().text_color(t.dim).child(a.repo))
+        .child(div().text_color(t.dim).child(a.fertig))))
+      .when(Boolean(a.ausfall), el => el.child(zeile(a.ausfall, t.blocked)))
+      .child(v_flex().when(a.blass, el => el.opacity(0.5)).children(a.zeilen.map(z => this.lagezeile(t, z))));
+  }
+
   render() {
-    const t = theme();
+    const t = theme(), jetzt = Date.now(), liste = agents(), term = terminals();
+    const alle = gruppen(liste, term, spaces(), home(), jetzt), stand = this.lader.stand;
+    this.letzte = fokusKarte(liste, term, liste.find(a => a.focused)?.address ?? null, this.letzte);
+    const bezug = bezugVon(alle.flatMap(g => g.karten).find(k => k.address === this.letzte));
+    const ep = epicVon(stand.daten, bezug);
+    const sicht = teile(alle, ep && (k => epicVon(stand.daten, bezugVon(k)) === ep), this.offen);
     return v_flex().size_full().border_l(1).border_color(t.border).p(8).pt(11)
-      .child(v_flex().id("openspec-tickets").flex_1().min_h(0).overflow_y_scrollbar().mode("hover").children(
-        gruppen(agents(), terminals(), spaces(), home(), Date.now()).map(g => this.gruppe(t, g))));
+      .child(v_flex().id("openspec-tickets").flex_1().min_h(0).overflow_y_scrollbar().mode("hover")
+        .children(sicht.gruppen.map(g => this.gruppe(t, g)))
+        .when(Boolean(sicht.weitere), el => el.child(this.weitere(t, sicht.weitere)))
+        .child(this.lagebild(t, abschnitt(stand, bezug, jetzt))));
   }
 }

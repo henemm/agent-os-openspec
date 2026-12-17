@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.67.0] - 2026-12-17
+
+### Added — Lagebild in der Ticket-Spalte der Herdr-App (#1118, Epic #1112)
+- `core/herdr-app/openspec-tickets/lagebild.js` (neu): reine Funktionen für den Abschnitt „LAGEBILD · Stand hh:mm“ unter den Karten: Epic der fokussierten Sitzung (Label `openspec.ticket` oder „#N“ im Namen, Repo = Projekt; das Epic selbst, dann eines mit offener Zeile, dann das erste), Zeilentexte je Zustand, „N fertig“, „Ausfall, Stand hh:mm“, Meldungen „Kein Lagebild vorhanden“, „Lagebild nicht lesbar“, „Rechner des Dirigenten nicht erreichbar“ (mit letztem Stand), „VERALTET“ ab 6 und „Dienst steht“ ab 15 Minuten; Laden ohne Überlappung, Zeitablauf nach 60 s, verspätete Antworten werden verworfen.
+- `core/herdr-app/openspec-tickets/main.js`, `modell.js`: liest `lagebild.json` per `readTextFile` beim Start und im 30-s-Takt; mit Epic zeigen die Karten nur dessen Sitzungen, die übrigen hinter der aufklappbaren Zeile „N weitere Sitzungen“ / „N wartet auf dich“; ohne Epic „Kein Epic für #58“ bzw. „Kein Epic für diese Sitzung“ und alle Karten.
+- `scripts/herdr_app_leiste.py`: kopiert `lagebild.js` mit; `einrichten --dirigent <Maschine>` schreibt `dirigent: {rechner, pfad}` in `installation.json` (ohne Option bleibt der frühere Wert, sonst der eigene Rechner).
+- Doku: `docs/bedienung.md`, `docs/dirigent.md`, `docs/architektur.md`. Tests: `tests/test_herdr_app_lagebild_1118.py`, `tests/test_herdr_app_ticketspalte_1117.py`.
+
 ## [4.66.1] - 2026-12-17
 
 ### Fixed — Worktree-Sitzungen lesen den gemergten Stand auch ohne origin/HEAD (#885)
