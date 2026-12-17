@@ -78,19 +78,32 @@ def _neuer_auftrag(repo: str, glieder: list) -> dict:
     return {"schluessel": schluessel, "art": "kette", "repo": repo, "glieder": teile}
 
 
+def anmeldung() -> "tuple[str, str] | None":
+    """#1099: (`bereich`, herdr-Bereich) im alten herdr, sonst (`terminal`, HC_TERMINAL_ID)."""
+    bereich = os.environ.get("HERDR_WORKSPACE_ID")
+    if bereich:
+        return "bereich", bereich
+    import herdr_env
+    terminal = herdr_env.hc_terminal()
+    return ("terminal", terminal) if terminal else None
+
+
 def auftrag_add(repo: str, glieder: list) -> dict:
     """Auftrag anlegen (gleicher Auftrag zweimal = ein Eintrag); ValueError bei Unsinn.
     #1095: `bereich` = herdr-Bereich der aufrufenden (fuehrenden) Sitzung, auch nachgetragen;
+    #1099: in der Herdr-App stattdessen `terminal`, die letzte Anmeldung gilt.
     Rueckgabe: der gespeicherte Eintrag."""
-    neu, bereich = _neuer_auftrag(repo, glieder), os.environ.get("HERDR_WORKSPACE_ID")
+    neu, adresse = _neuer_auftrag(repo, glieder), anmeldung()
     liste = auftrag_list()
     alt = next((a for a in liste if a.get("schluessel") == neu["schluessel"]), None)
     if alt is None:
-        neu.update({"bereich": bereich} if bereich else {})
+        neu.update(dict([adresse]) if adresse else {})
         _schreiben("auftraege.json", liste + [neu])
         return neu
-    if bereich and alt.get("bereich") != bereich:
-        alt["bereich"] = bereich
+    if adresse and (alt.get(adresse[0]) != adresse[1] or len(
+            {"bereich", "terminal"} & set(alt)) > 1):
+        alt.pop("terminal" if adresse[0] == "bereich" else "bereich", None)
+        alt[adresse[0]] = adresse[1]
         _schreiben("auftraege.json", liste)
     return alt
 
@@ -882,6 +895,7 @@ def run(jetzt: "float | None" = None) -> int:
             frei_ok = _limit_lauf(zustand, jetzt, wartend, [], ende=True) and frei_ok
             _stand_schreiben(stand, jetzt)
             _lagebild_schreiben(wartend, zustand, jetzt)
+            _leitstand_wecken(jetzt)
             print("kein Auftrag")
             return 0 if frei_ok else 1
         import dirigent_stoerung
@@ -905,6 +919,7 @@ def run(jetzt: "float | None" = None) -> int:
             _stand_wartet(stand, wartend)
             _stand_schreiben(stand, jetzt)
             _lagebild_schreiben(wartend, zustand, jetzt)
+            _leitstand_wecken(jetzt)
         alles_ok = po_ok and alles_ok
         import dirigent_ausfall  # #983: Rechner-Ausfall an den PO
         alles_ok = dirigent_ausfall.lauf(wartend.get("rechner"), jetzt) and alles_ok
@@ -922,6 +937,12 @@ def _lagebild_schreiben(wartend: dict, zustand: dict, jetzt: float) -> None:
     import dirigent_lagebild
     dirigent_lagebild.schreiben(wartend.get("lagebild") or {}, wartend,
                                 list(zustand.get("gestartet", {}).values()), jetzt)
+
+
+def _leitstand_wecken(jetzt: float) -> None:
+    """#1099: Leitstand-Sitzung bei wichtigen Ereignissen wecken; wirft nie."""
+    import dirigent_wecken
+    dirigent_wecken.lauf(jetzt)
 
 
 def _rechner_pruefen(jetzt: float) -> bool:

@@ -2,7 +2,8 @@
 """Lagebild fuer die Leitstand-Sitzung (#1097), UserPromptSubmit-Hook.
 
 Leitstand-Sitzung ist, wessen `HERDR_WORKSPACE_ID` in `auftraege.json` bei mindestens einem
-Vorhaben als `bereich` steht (oder wer noch einen eigenen Lesestand hat, fuer die
+Vorhaben als `bereich` steht, in der Herdr-App `HC_TERMINAL_ID` als `terminal` (#1099)
+(oder wer noch einen eigenen Lesestand hat, fuer die
 Fertig-Meldung). Der Stand kommt nur aus `lagebild.json`; der Hook fragt weder GitHub noch
 herdr und schreibt nur den Lesestand `gelesen/<session_id>.json` im Ordner des Dienstes.
 
@@ -75,15 +76,17 @@ def _lagebild():
     return daten, dl.hinweis(daten, jetzt)
 
 
-def _auftraege(bereich: str) -> "dict | None":
-    """{Schluessel: Titel} der Vorhaben dieses Bereichs; None bei unlesbarer Datei."""
+def _auftraege(adresse: tuple) -> "dict | None":
+    """{Schluessel: Titel} der Vorhaben dieses Bereichs bzw. Terminals (#1099); None bei
+    unlesbarer Datei."""
     import dirigent_dienst as dd
     if not (dd.ordner() / "auftraege.json").exists():
         return {}
     if not isinstance(dd._lesen("auftraege.json", None), list):
         return None
+    feld, wert = adresse
     return {a["schluessel"]: _titel(a) for a in dd.auftrag_list()
-            if a.get("bereich") == bereich and isinstance(a.get("schluessel"), str)}
+            if a.get(feld) == wert and isinstance(a.get("schluessel"), str)}
 
 
 def _eigene(daten: dict, schluessel: set, jetzt: float) -> "tuple[dict, list]":
@@ -249,11 +252,12 @@ def _titel(auftrag: dict) -> str:
 def lauf(eingabe: dict) -> str:
     """Unlesbare `auftraege.json`: Vorhaben laut Lesestand, keine Fertig-Meldung, der
     Lesestand bleibt unberuehrt."""
+    import dirigent_dienst as dd
     import dirigent_lagebild as dl
-    bereich = os.environ.get("HERDR_WORKSPACE_ID")
-    if not bereich:
+    adresse = dd.anmeldung()
+    if not adresse:
         return ""
-    eigen = _auftraege(bereich)
+    eigen = _auftraege(adresse)
     pfad = _lesestand_pfad(eingabe.get("session_id"))
     gelesen = _lesestand(pfad)
     sicher = eigen is not None
@@ -264,12 +268,31 @@ def lauf(eingabe: dict) -> str:
     daten, hinweis = _lagebild()
     if daten is None:
         return f"Lagebild: {hinweis}"
+    jetzt = time.time()
     try:
-        text, stand = _meldung(daten, eigen, gelesen, time.time())
+        text, stand = _meldung(daten, eigen, gelesen, jetzt)
     except Exception:
         return f"Lagebild: {dl.hinweis('unlesbar', time.time())}"
     _speichern(pfad, stand if sicher else None)
+    try:
+        _vermerken(adresse, daten, eigen, gelesen, text, jetzt)
+    except Exception:
+        pass
     return text
+
+
+def _vermerken(adresse: tuple, daten: dict, eigen: dict, gelesen, text: str,
+               jetzt: float) -> None:
+    """#1099: fuer den Weckdienst merken, was diese Adresse wirklich angezeigt bekam
+    (ohne die hinter `+N weitere` abgeschnittenen Eintraege)."""
+    import dirigent_wecken as dw
+    zeilen = set(text.split("\n"))
+    _, eigene = _eigene(daten, set(eigen), jetzt)
+    gezeigt = [f"{_schluessel(z)}|{z.get('zustand')}" for z in eigene
+               if _text(z, jetzt) in zeilen]
+    gezeigt += [f"{s}|vorhaben" for s, titel in ((gelesen or {}).get("vorhaben") or {}).items()
+                if f"Vorhaben fertig: {titel}" in zeilen]
+    dw.vermerken(f"{adresse[0]}:{adresse[1]}", gezeigt, jetzt)
 
 
 def main() -> int:

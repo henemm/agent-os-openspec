@@ -141,7 +141,7 @@ Die Ticket-Spalte der Herdr-App zeigt im Abschnitt „Lagebild“ das Epic der f
 
 ### Lagebild in der Leitstand-Sitzung
 
-Die Sitzung, aus der du ein Vorhaben mit `/dirigent` angemeldet hast, bekommt das Lagebild ihrer eigenen Vorhaben bei jeder deiner Nachrichten mitgeliefert; dazu ist nichts weiter nötig. Sie erkennt sich an ihrem herdr-Bereich (`bereich` in `auftraege.json`); weitere Sitzungen im selben Bereich (etwa die Nachfolgerin nach einer Übergabe) bekommen es auch.
+Die Sitzung, aus der du ein Vorhaben mit `/dirigent` angemeldet hast, bekommt das Lagebild ihrer eigenen Vorhaben bei jeder deiner Nachrichten mitgeliefert; dazu ist nichts weiter nötig. Sie erkennt sich an ihrem herdr-Bereich (`bereich` in `auftraege.json`); weitere Sitzungen im selben Bereich (etwa die Nachfolgerin nach einer Übergabe) bekommen es auch. In der Herdr-App (ohne altes herdr) merkt sich die Anmeldung stattdessen das Terminal der Sitzung (`terminal`); die letzte Anmeldung gilt. Startet dort eine Nachfolgerin in einem neuen Terminal, meldet sie das Vorhaben mit `/dirigent` neu an, sonst gehen Weckrufe weiter an das alte Terminal.
 
 - Bei der ersten Nachricht: Stand und alle Zeilen ihrer Vorhaben mit Kennung und Zustand (höchstens 1500 Zeichen).
 - Danach nur, was sich an Zustand, Phase, Grund oder Warten geändert hat (höchstens 600 Zeichen); Uhrzeit, Dauer und Modell zählen nicht. Hat sich nichts geändert, kommt genau eine Zeile.
@@ -151,3 +151,12 @@ Die Sitzung, aus der du ein Vorhaben mit `/dirigent` angemeldet hast, bekommt da
 - Vorhaben anderer Bereiche kommen nicht vor. Ist das Lagebild veraltet, steht der Dienst oder fehlt die Datei, steht derselbe Hinweis wie bei `dirigent.py lage` dabei.
 
 Was die Sitzung schon gesehen hat, merkt sich der Hook in `gelesen/<Sitzung>.json` im Ordner des Dienstes. Er liest nur `lagebild.json`, `auftraege.json` und (als Fertig-Nachweis) `dirigent.log`, fragt weder GitHub noch herdr und hält die Nachricht nie auf.
+
+### Leitstand-Sitzung wird geweckt
+
+Ruht die Leitstand-Sitzung, weckt der Dienst sie bei wichtigen Ereignissen ihrer Vorhaben genau einmal mit einer kurzen Nachricht (#1099): eine Aufgabe wartet auf dich, hängt fest oder ist fertig, oder ein ganzes Vorhaben ist fertig. Die Sitzung meldet es dir dann kurz und tut sonst nichts. Gestartet, Phasenwechsel, arbeitet, steht und wartet auf Vorgänger wecken nie.
+
+- Eine Nachricht beginnt mit „Dirigent:“, nennt je Ereignis Nummer, Titel und Art und ist höchstens 600 Zeichen lang; was nicht passt, steht als „+N weitere“.
+- Geweckt wird nur eine ruhende Sitzung mit leerer Eingabezeile. Arbeitet sie, wartet sie auf eine Antwort, ist sie nicht eindeutig oder gar nicht da, sammelt der Dienst und schickt beim nächsten ruhenden Lauf alles in einer Nachricht. Was sich bis dahin erledigt hat, entfällt; „fertig“ bleibt höchstens 24 Stunden vorgemerkt.
+- Was die Sitzung an derselben Adresse schon über das Lagebild bei deiner Nachricht gesehen hat, weckt nicht noch einmal; was dort hinter „+N weitere“ stand, zählt nicht als gesehen. Der Hook vermerkt das dafür in `gezeigt/` im Ordner des Dienstes. Beim ersten Lauf und bei einem frisch angemeldeten Vorhaben (bis es einmal erfolgreich abgefragt ist) gilt alles schon Vorhandene als bekannt. Steht eine Aufgabe in Vorhaben verschiedener Sitzungen, wird jede einmal geweckt; meldest du ein Vorhaben neu an, gehen noch offene Weckrufe an die neue Sitzung. Eine Störung derselben Aufgabe, die binnen 30 Minuten wiederkehrt, zählt als dieselbe.
+- Der Dienst merkt sich Gesendetes in `geweckt.json` im Ordner des Dienstes, vor dem Senden. Lehnt die App oder herdr ab, versucht er es im nächsten Lauf erneut, bis die Nachricht einmal angekommen ist; endet das Senden unklar, gilt es als gesendet. Jeder Versuch steht mit Ergebnis im `dirigent.log` (Aktion `wecken`).

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.68.0] - 2026-12-17
+
+### Added — Wichtige Ereignisse wecken die Leitstand-Sitzung genau einmal (#1099)
+- `core/hooks/dirigent_wecken.py` (neu, kein Hook): `dirigent_dienst.run` weckt am Ende jedes Laufs, nachdem `lagebild.json` geschrieben ist, die ruhende Leitstand-Sitzung mit einer gebündelten Nachricht (beginnt mit „Dirigent:“, höchstens 600 Zeichen, je Ereignis Nummer, Titel und Art, Rest als „+N weitere“, Steuerzeichen aus Titeln entfernt). Wichtig sind nur: Aufgabe wartet auf den PO, hängt fest oder ist fertig, Vorhaben fertig abgemeldet (auch an die zuletzt angemeldete Sitzung, wenn es schon aus `auftraege.json` verschwunden ist). Zwischenstände und Vorhaben anderer Sitzungen wecken nie.
+- Weg: Herdr-App per `hc get` und positiv leerer Eingabezeile (`hc read`), dann `hc send --if idle` (bei `done` ohne Bedingung, nie `--force`); altes herdr nur bei genau einer Claude-Sitzung im Bereich (bei mehreren die mit dem jüngsten Lesestand), Status idle/done und positiv leerer Eingabezeile, dann `prompt_pane`. Sonst wird gesammelt und beim nächsten ruhenden Lauf gesendet; Erledigtes entfällt, „fertig“ höchstens 24 Stunden.
+- Merker `geweckt.json` im Ordner des Dienstes, vor dem Senden geschrieben; eindeutige Ablehnung nimmt ihn zurück, Zeitlimit gilt als gesendet. Erster Lauf, unlesbarer oder unpassender Merker und frisch angemeldete (noch nie erfolgreich gelesene) Vorhaben gelten als bekannt; was der Hook aus #1097 an derselben Adresse wirklich angezeigt hat (Vermerk `gezeigt/<Adresse>.json`, nicht hinter „+N weitere“), weckt nicht; eine Aufgabe in mehreren Vorhaben weckt jede betroffene Adresse einmal; offene Ereignisse folgen der letzten Anmeldung; eine Störung, die binnen 30 Minuten wiederkehrt, gilt als dieselbe. Jeder Versuch steht im `dirigent.log` (Aktion `wecken`); Fehler brechen den Lauf nie ab.
+- `dirigent_dienst.auftrag_add` speichert in der Herdr-App (ohne `HERDR_WORKSPACE_ID`) das Terminal (`terminal`, aus `HC_TERMINAL_ID`) statt `bereich`; die letzte Anmeldung gilt, die andere Angabe entfällt. `dirigent_sitzung.py` erkennt die Leitstand-Sitzung auch am Terminal.
+- Doku: `docs/dirigent.md`, `docs/architektur.md` (Abschnitt „Dienst stößt Sitzungen an“). Tests: `tests/test_dirigent_wecken_1099.py`.
+
 ## [4.67.1] - 2026-12-17
 
 ### Fixed — Stillstand ohne Aufgabennummer erreicht den PO (#1144)
