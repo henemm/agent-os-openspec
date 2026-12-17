@@ -163,10 +163,11 @@ def epic_soll(repo: str, epic: int) -> list:
     return dirigent._soll(repo_ordner(repo), epic)
 
 
-def ist_sammeln(auftrag: dict, soll: list, jetzt: float) -> dict:
+def ist_sammeln(auftrag: dict, soll: list, jetzt: float, nur_lesen: bool = False) -> dict:
     """Ist je beteiligtem Repo ueber `dirigent._ist`, zusammengefuehrt (Ausfall gewinnt).
     #963: Sitzungen aller bekannten Rechner; `plaetze` laut rechner.json, unbekannte und
-    mobile, ausgeschaltete Rechner ohne Plaetze und ohne Ausfall (`ausgeschlossen`)."""
+    mobile, ausgeschaltete Rechner ohne Plaetze und ohne Ausfall (`ausgeschlossen`).
+    #1062: `nur_lesen` (Probelauf) schreibt `dirigent-seit.state` nicht."""
     import dirigent
     import dirigent_rechner
     cfg, bekannt = dirigent_rechner.laden(), dirigent_rechner.bekannte_holen()
@@ -179,7 +180,8 @@ def ist_sammeln(auftrag: dict, soll: list, jetzt: float) -> dict:
         teil = [s for s in soll if s.get("repo") == repo]
         d = {"repo": repo, "plaetze": dict(plaetze), "gestartet_um": {},
              "rechner": dirigent_rechner.zusatz(bekannt, cfg)}
-        ist = dirigent._ist(repo_ordner(repo), d, teil, jetzt)
+        ist = dirigent._ist(repo_ordner(repo), d, teil, jetzt,
+                            **({"nur_lesen": True} if nur_lesen else {}))
         out["sitzungen"] += [dict(s, repo=repo) for s in ist.get("sitzungen") or []]
         for k in ("arbeitend", "erkannt", "ruhend"):  # #969, #1012: alle Projekte, je Pane einmal
             da = {(a.get("rechner"), a.get("pane")) for a in out[k]}
@@ -479,20 +481,26 @@ def _anstoss_verfall(ist: dict, zustand: dict) -> None:
     """#913: Vermerke sichtbarer Sitzungen fallen weg, sobald sie nicht mehr stehen oder
     `next` anders ist (nur diese Sitzungen; andere Auftraege bleiben unberuehrt).
     #967: auch, solange ein Hintergrundlauf laeuft."""
+    if not anstoss_verfall_rein(ist, zustand):
+        return
+    try:
+        _schreiben("zustand.json", zustand)
+    except OSError:
+        pass
+
+
+def anstoss_verfall_rein(ist: dict, zustand: dict) -> bool:
+    """Reiner Teil von `_anstoss_verfall` (#1062): Vermerke nur in `zustand` entfernen,
+    nichts schreiben; True, wenn sich etwas aenderte."""
     import dirigent
     angestossen = zustand.setdefault("angestossen", {})
     weg = [dirigent.anstoss_key(s) for s in ist.get("sitzungen") or []
            if dirigent.anstoss_key(s) in angestossen
            and (not dirigent.stehend(s) or s.get("hintergrund")
                 or angestossen[dirigent.anstoss_key(s)].get("next") != s.get("next"))]
-    if not weg:
-        return
     for key in weg:
         angestossen.pop(key, None)
-    try:
-        _schreiben("zustand.json", zustand)
-    except OSError:
-        pass
+    return bool(weg)
 
 
 def _zustand_sichern(zustand: dict) -> None:

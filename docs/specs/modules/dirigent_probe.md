@@ -83,17 +83,23 @@ nicht und läuft daher auch, während der Dienst läuft, und bei schon angemelde
 
 ### 2. Lage bestimmen, dieselbe Reihenfolge wie `_auftrag_lauf`
 
-1. Soll (`_soll_von`), Ist (`ist_sammeln(..., nur_lesen=True)`).
+1. Soll (`_soll_von`), Ist (`ist_sammeln(..., nur_lesen=True)`). Im Probelauf blendet `_ist` die
+   eigene Pane (`HERDR_PANE_ID`) nicht aus, damit die Lage der des Cron-Dienstes entspricht, der die
+   Variable nicht hat.
 2. Abnahme-Status: `dirigent_abnahme.markieren(soll, jetzt, nur_lesen=True)`.
 3. `_ohne_fragesitzungen(ist)`.
-4. Fehlstart-Sperren: je offener eigener Aufgabe mit `dirigent_fehlstart.gesperrt` ein Eintrag
-   `{"issue", "rechner": None, "pane": None, "fehlstart": True}` in `besetzt` (wie `pruefen`, aber ohne
-   Schreiben und ohne Schließen).
-5. `zustand` aus `_zustand_lesen` nur als tiefe Kopie im Speicher verändern: `_anstoss_verfall` ersetzt
-   der herausgelöste reine Teil (ändert die Kopie, schreibt nicht; `_anstoss_verfall` ruft ihn auf und
-   schreibt danach wie bisher). `_vorbereiten` ist rein und wird unverändert genutzt.
-6. Limit: `dirigent_limit.beobachten` auf der Kopie, dann `dirigent_limit.gesperrt`; kein `_limit_ist`,
-   kein `_zustand_sichern`.
+4. Limit: `zustand` aus `_zustand_lesen` nur als tiefe Kopie; `dirigent_limit.beobachten` auf der
+   Kopie, wie `_limit_vorab` vor den Fehlstarts; kein `_limit_ist`, kein `_zustand_sichern`.
+5. Fehlstarts: `dirigent_fehlstart.vorschau(soll, ist, jetzt, limit)` mit den Limit-Einträgen der
+   Kopie urteilt über denselben reinen Teil `entscheiden` wie `pruefen`, aber ohne Schreiben und ohne
+   Schließen. Angenommene und verfallene Vermerke fallen weg; je gesperrter Aufgabe ein Eintrag
+   `{"issue", "rechner": None, "pane": None, "fehlstart": True}` in `besetzt`. Ein fälliger Fehlstart
+   (Fenster ruht nach der Frist, kein Nutzungslimit, keine Registrierung) gibt sein Fenster frei wie
+   im Dienst; beim zweiten ist die Aufgabe danach gesperrt. Ist `fehlstart.json` unlesbar, gilt wie in
+   `pruefen` keine Sperre im Plan, und die Startzeilen prüfen `gesperrt` wie `_ausfuehren`.
+6. Der herausgelöste reine Teil von `_anstoss_verfall` ändert die Kopie und schreibt nicht
+   (`_anstoss_verfall` ruft ihn auf und schreibt danach wie bisher). `_vorbereiten` ist rein und wird
+   unverändert genutzt. Danach `dirigent_limit.gesperrt` auf der Kopie.
 7. Auslastung: `dirigent_rechner.kapazitaet_holen` und `sperren` (nicht `_gesperrt`, das protokolliert).
    Misslingt die Messung, gilt keine Sperre, wie im Dienst.
 8. `dirigent.plan(soll, dict(ist_plan, eigene=eigene), begrenzt, jetzt, frei=frei)`; `eigene` aus
@@ -109,7 +115,7 @@ Abnahme-Ablage, kein `dirigent-seit.state` im Repo. Die Schreibstellen und ihre 
 |---|---|
 | `_seit` (über `_ist`, `ist_sammeln`) | Schalter `nur_lesen` (Standard `False`) in `_seit`, `_ist`, `ist_sammeln`; `seit` wird gerechnet, die Datei nicht geschrieben. Der Schalter wird nur durchgereicht, wenn er wahr ist, damit Aufrufer und Test-Attrappen mit alter Signatur weitergehen |
 | `dirigent_abnahme.markieren` | Schalter `nur_lesen`: weder `_speichern` noch `_log` |
-| `dirigent_fehlstart.pruefen` | nicht aufgerufen; nur `gesperrt` (lesend) |
+| `dirigent_fehlstart.pruefen` | nicht aufgerufen; `vorschau` urteilt lesend über `entscheiden` (`_am_limit` nur auf einer Kopie des Vermerks) |
 | `_anstoss_verfall`, `_limit_beobachten`, `_limit_ist` | reine Teile auf der Kopie des Zustands |
 | `_gesperrt` | `kapazitaet_holen` und `sperren` ohne Protokollzeile |
 | `run`, `_ausfuehren`, `_starten`, `_log`, `_schreiben` | nicht aufgerufen |
@@ -120,9 +126,9 @@ Abnahme-Ablage, kein `dirigent-seit.state` im Repo. Die Schreibstellen und ihre 
 
 `_ausfuehren` lässt einen `starten` aus, wenn `dirigent_fehlstart.gesperrt` oder
 `dirigent_wiederholung.start_gesperrt` gilt. Die Probe prüft beides lesend (Aktion mit `repo` aus dem
-Soll ergänzt, wie `_ausfuehren`) und zeigt solche Starts als „würde nicht starten“. Eine nach zwei
-Fehlstarts gesperrte Aufgabe taucht im Plan nicht als Start auf (Schritt 2.4), erscheint aber in den
-Aufgaben als gesperrt und bei den Aktionen mit dem Grund.
+Soll ergänzt, wie `_ausfuehren`; die Fehlstart-Sperre aus Schritt 2.5) und zeigt solche Starts als
+„würde nicht starten“. Eine nach zwei Fehlstarts gesperrte Aufgabe taucht im Plan nicht als Start auf
+(Schritt 2.5), erscheint aber in den Aufgaben als gesperrt und bei den Aktionen mit dem Grund.
 
 ### 5. Ausgabe (Wortlaut wörtlich; `{…}` wird ersetzt)
 
@@ -153,6 +159,7 @@ Aktionszeilen (alle Arten aus `plan`; `  ` Einrückung davor):
 | `starten` | `würde #{issue} auf {rechner} starten` |
 | `starten`, gesperrt | `würde #{issue} nicht starten ({grund})`, Grund `zwei Fehlstarts, Start gesperrt` oder `zu viele Starts kurz hintereinander, Start gesperrt` |
 | `schliessen` | `würde das Fenster von #{issue} auf {rechner} schließen (Aufgabe erledigt)` |
+| fälliger Fehlstart (Schritt 2.5, vor den Aktionen aus `plan`) | `würde das Fenster von #{issue} auf {rechner} schließen (Start nicht angenommen, neuer Versuch)`, beim zweiten Fehlstart `(Start nicht angenommen, danach gesperrt)` |
 | `anstossen` | `würde die ruhende Sitzung zu #{issue} auf {rechner} anstoßen` |
 | `wecken` | `würde die Sitzung zu #{issue} auf {rechner} wecken (Frist {bis} ist um)` |
 | `melden_rechner` | `würde melden: Rechner {rechner} ist nicht erreichbar` |
@@ -189,6 +196,8 @@ von Fenstern ohne Kennung (`dirigent_fenster`) und die Wirkung anderer Aufträge
 - Wie lange eine Sitzung schon steht, weiß die Probe nur aus `dirigent-seit.state` eines früheren Dienstlaufs. Lief der Dienst noch nie, beginnen die Uhren mit dem Aufruf; Anstöße und „steht“- oder „hängt“-Meldungen erscheinen dann nicht, obwohl der Dienst sie nach einigen Minuten auslösen würde.
 - `dirigent.log` und `stand.json` bleiben unberührt; ein Probelauf erscheint nirgends im Protokoll.
 - Abfragen von `gh` und herdr sind lesend, dauern aber wie im Dienstlauf.
+- Einen fälligen zweiten Fehlstart, dessen Bildschirm der Dienst nicht lesen kann, schließt der Dienst erst im nächsten Lauf; die Probe zeigt das Schließen schon jetzt.
+- Die Limit-Prüfung beobachtet nur Sitzungen des Auftrags-Repos und der übrigen Projekte aus dem Ist, nicht die eigenen Sondersitzungen des Dienstes (Fragen, Abnahmen, Abschluss).
 
 ## Definition of Done
 
@@ -253,3 +262,4 @@ Automatische Tests (jeweils an eine AC oben gebunden), nur mit erfundenen Daten 
 ## Changelog
 
 - 2026-12-17: Initial spec created
+- 2026-12-17: Nach Gegenprüfung (F002 bis F007): eigene Pane, Fehlstart-Vorschau über `entscheiden`/`vorschau`, Limit vor den Fehlstarts, Ausgabezeile für fällige Fehlstarts, Version 4.60.0 (4.58.0 und 4.59.0 inzwischen vergeben)

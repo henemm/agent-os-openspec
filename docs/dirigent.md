@@ -79,6 +79,7 @@ Der Taktgeber `scripts/dirigent-takt.sh` liegt im Plugin. Je Lauf hält er einen
 | Du willst | Befehl |
 |---|---|
 | ein Epic abarbeiten lassen | `/dirigent <Repo> #<Epic>` |
+| vorher sehen, was er täte (Probelauf) | `dirigent.py probe <Repo> '#<Epic>'` (es wird nichts ausgeführt oder geändert) |
 | Aufgaben in fester Reihenfolge | `dirigent.py auftrag add <Repo> '#1' '#2' '#3'` |
 | sehen, was angemeldet ist | `dirigent.py auftrag list` |
 | einen Auftrag beenden | `dirigent.py auftrag remove <Schlüssel>` (laufende Sitzungen bleiben offen) |
@@ -87,7 +88,7 @@ Der Taktgeber `scripts/dirigent-takt.sh` liegt im Plugin. Je Lauf hält er einen
 | eine Startsperre nach zwei Fehlstarts aufheben | `dirigent.py fehlstart frei <Repo>#<N>` |
 | den Stand aller Vorhaben sehen | `dirigent.py lage` (roh: `dirigent.py lage --json`) |
 
-`dirigent.py` liegt im Plugin unter `core/hooks/`. Melde eine Aufgabe nicht zugleich einzeln und über ihr Epic an, sonst gilt die Reihenfolge der Kette nicht.
+`dirigent.py` liegt im Plugin unter `core/hooks/`. Beim Probelauf gehören die Anführungszeichen um `'#<Epic>'` dazu, sonst liest die Shell das `#` als Kommentar. Er braucht keinen angemeldeten Auftrag und läuft auch, während der Dienst läuft; er zeigt Aufgaben, erkannte Sitzungen, freie Plätze und die geplanten Aktionen, startet aber nichts und schreibt keine Datei. Melde eine Aufgabe nicht zugleich einzeln und über ihr Epic an, sonst gilt die Reihenfolge der Kette nicht.
 
 Eine neue Aufgabe kommt dazu, indem du sie als Unter-Issue an das angemeldete Epic hängst.
 

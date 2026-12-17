@@ -17,6 +17,7 @@ Claude-Sitzung (Befehl `/dirigent`); `run` fuehrt als Dienst ohne Modell selbst 
     dirigent.py abschluss <repo>#<Epic>   # #919: Abschlussbericht fuer ein fertiges Epic anfordern
     dirigent.py fehlstart frei <repo>#<N> # #981: Sperre nach zwei Fehlstarts aufheben
     dirigent.py lage [--json]             # #1095: Lagebild des Dienstes zeigen (nur die Datei)
+    dirigent.py probe <Repo> '#<Epic>'    # #1062: Probelauf, zeigt den naechsten Lauf, aendert nichts
 """
 
 import json
@@ -267,14 +268,21 @@ def _freie_rechner(ist: dict, plaetze: dict, frisch: dict) -> list:
     Starts (eigene `frisch`, fremde `ist["gestartet_fremd"]`), die noch nicht erkennbar sind."""
     erreichbar = ist.get("erreichbar") or {}
     gesperrt = set(ist.get("gesperrt") or ())
+    belegung = belegt_je_rechner(ist, frisch)
+    return [r for r in plaetze if erreichbar.get(r, True) and r not in gesperrt
+            and plaetze.get(r, 0) - belegung.get(r, 0) > 0]
+
+
+def belegt_je_rechner(ist: dict, frisch: dict) -> dict:
+    """#969: Rechner -> belegte Plaetze (arbeitende Sitzungen aller Projekte plus frische,
+    noch nicht erkennbare Starts); #1062: auch fuer die Platzanzeige des Probelaufs."""
     belegung: dict = {}
     starts = list(frisch.items()) + [(int(g.get("n") or 0), g)
                                      for g in ist.get("gestartet_fremd") or []]
     for g in list(ist.get("arbeitend") or []) + [g for n, g in starts
                                                   if not _erkennbar(ist, n, g)]:
         belegung[g.get("rechner")] = belegung.get(g.get("rechner"), 0) + 1
-    return [r for r in plaetze if erreichbar.get(r, True) and r not in gesperrt
-            and plaetze.get(r, 0) - belegung.get(r, 0) > 0]
+    return belegung
 
 
 def _eigene_meldung(aktion: dict, s: dict, eigene) -> bool:
@@ -522,7 +530,7 @@ def _extern_offen(gh, root, ref: str, n: int, deadline: float) -> bool:
         return False
 
 
-def _seit(root, sitzungen: list, jetzt: float) -> None:
+def _seit(root, sitzungen: list, jetzt: float, nur_lesen: bool = False) -> None:
     """`seit` je Sitzung aus dem letzten Lauf: unveraendert seit Zustand+Phase gleich.
 
     #913: `steht_seit` analog mit Merkmal Status+`next`, nur fuer stehende Sitzungen (sonst None).
@@ -532,7 +540,8 @@ def _seit(root, sitzungen: list, jetzt: float) -> None:
     beide Uhren neu;
     waehrend eines Hintergrundlaufs ist `steht_seit` None (laeuft erst nach dessen Ende).
     #972: Schluessel je Sitzung (`anstoss_key`, ohne Pane `str(issue)`), Issue an Index 6;
-    fehlt der Schluessel, gilt der Alt-Schluessel `str(issue)`."""
+    fehlt der Schluessel, gilt der Alt-Schluessel `str(issue)`.
+    #1062: `nur_lesen` rechnet die Uhren, schreibt die Datei aber nicht (Probelauf)."""
     pfad = Path(root) / ".claude" / "auftrag" / "dirigent-seit.state"
     try:
         alt = json.loads(pfad.read_text(encoding="utf-8"))
@@ -561,6 +570,8 @@ def _seit(root, sitzungen: list, jetzt: float) -> None:
             s["steht_seit"] = (frueher[4] if frueher and len(frueher) > 4
                                and frueher[3] == steh and frueher[4] is not None else jetzt)
         neu[key] = merkmal + [s["seit"], steh, s["steht_seit"], vermerk, issue, klasse]
+    if nur_lesen:
+        return
     try:
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text(json.dumps(neu), encoding="utf-8")
@@ -568,15 +579,18 @@ def _seit(root, sitzungen: list, jetzt: float) -> None:
         pass
 
 
-def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
-    """#963: `d["rechner"]` = weitere bekannte Rechner, deren Sitzungen mitzaehlen."""
+def _ist(root, d: dict, soll: list, jetzt: float, nur_lesen: bool = False) -> dict:
+    """#963: `d["rechner"]` = weitere bekannte Rechner, deren Sitzungen mitzaehlen.
+    #1062: `nur_lesen` (Probelauf) schreibt `dirigent-seit.state` nicht und blendet die
+    eigene Pane nicht aus."""
     import lage_uebersicht as lu
     zusatz = {"zusatz": list(d["rechner"])} if d.get("rechner") else {}
     alle: list = []
     roh, unerreichbar = lu.collect_sessions(d["repo"].split("/")[-1] or Path(root).name,
                                             alle=alle, **zusatz)
     sitzungen: list = []
-    eigen = os.environ.get("HERDR_PANE_ID")
+    # #1062 F002: der Probelauf sieht die Lage wie der Cron-Dienst (ohne HERDR_PANE_ID)
+    eigen = None if nur_lesen else os.environ.get("HERDR_PANE_ID")
     arbeitend, erkannt, ruhend = _belegung(alle, eigen, lu)
     roh, alle = ([s for s in liste if not (eigen and s.get("pane") == eigen  # #891: Dirigent
                                            and s.get("machine") == lu.LOCAL_MACHINE)]
@@ -586,7 +600,8 @@ def _ist(root, d: dict, soll: list, jetzt: float) -> dict:
         if n is not None:
             sitzungen.append({"issue": n, **_lesedaten(s, lu)})
     besetzt = _besetzt(roh, alle, d["repo"].split("/")[-1] or Path(root).name, root, lu)
-    _seit(root, sitzungen + [b for b in besetzt if b.get("ohne_token")], jetzt)
+    _seit(root, sitzungen + [b for b in besetzt if b.get("ohne_token")], jetzt,
+          **({"nur_lesen": True} if nur_lesen else {}))
     offen = [s["n"] for s in soll if s["status"] == "open" and not s.get("fremd")]
     claims = sorted(lu._github_info(offen, str(root))[1]) if offen else []
     gestartet = {int(n): dict(g, repo=g.get("repo") or _repo_name(root, d))
@@ -829,6 +844,9 @@ def _fehlstart_cli(args: list) -> int:
 
 def main(argv: list) -> int:
     befehl = argv[1] if len(argv) > 1 else ""
+    if befehl == "probe":  # #1062: Probelauf, schreibt nichts
+        import dirigent_probe
+        return dirigent_probe.probe(argv[2:])
     if befehl == "fehlstart":
         return _fehlstart_cli(argv[2:])
     if befehl == "run":

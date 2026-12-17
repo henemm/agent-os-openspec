@@ -677,3 +677,118 @@ def test_ac14_anleitung_erklaert_den_probelauf():
     ziel = REPO_ROOT / "skills" / "dirigent" / "SKILL.md"
     assert ziel.read_text(encoding="utf-8") == sync_skills.expected_skills()[ziel]
     assert befehl in ziel.read_text(encoding="utf-8")
+
+
+# --- Nachbesserung nach Gegenpruefung (F002 bis F004) -------------------------
+
+def _mit_dienst(w, capsys, monkeypatch, pane=None):
+    """Probe (optional aus einer herdr-Sitzung mit HERDR_PANE_ID), danach der Dienstlauf
+    wie im Cron (ohne die Variable); (Ausgabe der Probe, Starts des Dienstes)."""
+    if pane:
+        monkeypatch.setenv("HERDR_PANE_ID", pane)
+    _altern(w.ordner)
+    vorher = _abbild(w.ordner)
+    code, out, _err = _probe(capsys)
+    assert code == 0, out
+    assert _abbild(w.ordner) == vorher
+    monkeypatch.delenv("HERDR_PANE_ID", raising=False)
+    w.dienst_erlauben()
+    w.dd.auftrag_add(REPO, [f"#{EPIC}"])
+    w.dd.run(jetzt=time.time())
+    capsys.readouterr()
+    return out, sorted((int(label[1:]), machine or "alpha") for label, machine in w.starts
+                       if re.fullmatch(r"#\d+", str(label)))
+
+
+def test_f002_eigene_pane_zaehlt_wie_im_dienst(tmp_path, monkeypatch, capsys):
+    w = Welt(tmp_path / "platz", monkeypatch, [_teil(86)],
+             rechner={"alpha": {"plaetze": 1, "zugang": "lokal"}})
+    w.sitzung("alpha", _agent("me", 5, "working", repo="anderes"))
+    out, dienst = _mit_dienst(w, capsys, monkeypatch, pane="me")
+    assert _starts(out) == dienst == [], out
+    assert "  alpha: 0 von 1 frei" in _abschnitt(out, "Plätze")
+
+    w = Welt(tmp_path / "issue", monkeypatch, [_teil(86)])
+    w.sitzung("alpha", _agent("me", 86, "working"))
+    out, dienst = _mit_dienst(w, capsys, monkeypatch, pane="me")
+    assert _starts(out) == dienst == [], out
+    assert "  #86  in Arbeit" in _abschnitt(out, "Aufgaben")
+    assert "  #86 auf alpha: arbeitet" in _abschnitt(out, "Erkannte Sitzungen")
+
+
+def _sperre_86(w, **extra):
+    w.datei("fehlstart.json", {"demo#86": dict({
+        "repo": REPO, "n": 86, "rechner": "alpha", "pane": "pf", "ts": time.time() - 7200,
+        "fehl": 2, "gesperrt": True}, **extra)})
+
+
+def test_f003_angenommene_sperre_wie_pruefen(tmp_path, monkeypatch, capsys):
+    w = Welt(tmp_path / "token", monkeypatch, [_teil(86)])
+    _sperre_86(w)
+    w.sitzung("alpha", _agent("neu", 86, "working"))
+    out, dienst = _mit_dienst(w, capsys, monkeypatch)
+    assert _starts(out) == dienst
+    assert "  #86  in Arbeit" in _abschnitt(out, "Aufgaben")
+    assert not [z for z in out.splitlines() if "#86 nicht starten" in z], out
+
+    w = Welt(tmp_path / "pane", monkeypatch, [_teil(86)])
+    _sperre_86(w)
+    w.sitzung("alpha", _agent("pf", 7, "working"))
+    out, dienst = _mit_dienst(w, capsys, monkeypatch)
+    assert _starts(out) == dienst and (86, "alpha") in dienst, (out, dienst)
+    assert "  #86  offen" in _abschnitt(out, "Aufgaben")
+
+
+def test_f004_faelliger_erster_fehlstart(tmp_path, monkeypatch, capsys):
+    import dirigent_fehlstart
+    import herdr_bridge
+    w = Welt(tmp_path, monkeypatch, [_teil(86)])
+    _sperre_86(w, fehl=0, gesperrt=False)
+    w.sitzung("alpha", _agent("pf", None, "idle", label="#86"))
+    monkeypatch.setattr(herdr_bridge, "pane_lesen", lambda *a, **k: ("idle", "> "))
+    monkeypatch.setattr(dirigent_fehlstart, "_registriert", lambda *a: False)
+    out, dienst = _mit_dienst(w, capsys, monkeypatch)
+    assert _starts(out) == dienst == [(86, "alpha")], (out, dienst)
+    assert ("  würde das Fenster von #86 auf alpha schließen (Start nicht angenommen, "
+            "neuer Versuch)" in _abschnitt(out, "Geplant im nächsten Lauf")), out
+
+
+def test_f005_limit_vor_der_fehlstart_vorschau(tmp_path, monkeypatch, capsys):
+    import dirigent_fehlstart
+    import herdr_bridge
+    w = Welt(tmp_path, monkeypatch, [_teil(86)])
+    _sperre_86(w, fehl=0, gesperrt=False)
+    w.sitzung("alpha", _agent("pf", None, "idle", label="#86"),
+              _agent("lim", 7, "idle", repo="anderes"))
+    meldung = "You've hit your session limit · resets 11:59pm (Europe/Berlin)"
+    monkeypatch.setattr(herdr_bridge, "pane_lesen",
+                        lambda p, *a, **k: ("idle", meldung if p == "lim" else "> "))
+    monkeypatch.setattr(dirigent_fehlstart, "_registriert", lambda *a: False)
+    out, dienst = _mit_dienst(w, capsys, monkeypatch)
+    assert _starts(out) == dienst, (out, dienst)
+    assert "Start nicht angenommen" not in out, out
+
+
+def test_f006_kaputter_vermerk_sperrt_wie_im_dienst(tmp_path, monkeypatch, capsys):
+    w = Welt(tmp_path, monkeypatch, [_teil(86)])
+    w.datei("fehlstart.json", {"demo#86": {"repo": REPO, "n": 86, "gesperrt": True, "ts": 1},
+                               "demo#99": {"ts": "x"}})
+    out, dienst = _mit_dienst(w, capsys, monkeypatch)
+    assert _starts(out) == dienst == [], (out, dienst)
+    assert ("  würde #86 nicht starten (zwei Fehlstarts, Start gesperrt)"
+            in _abschnitt(out, "Geplant im nächsten Lauf")), out
+
+
+def test_lagebild_haelt_aufgabe_auf_unerreichbarem_rechner(tmp_path, monkeypatch, capsys):
+    """#1095 F002 im Dienst: lief eine Aufgabe zuletzt auf einem jetzt nicht erreichbaren
+    Rechner, startet sie nicht anderswo neu; die Probe zeigt dieselbe Entscheidung."""
+    w = Welt(tmp_path, monkeypatch, [_teil(86), _teil(87)])
+    w.weg = {"beta"}
+    w.datei("lagebild.json", {"version": 1, "zeitpunkt": time.time() - 120, "vorhaben": [
+        {"schluessel": f"epic:{REPO}#{EPIC}", "zeitpunkt": time.time() - 120, "zeilen": [
+            {"kennung": "A1", "repo": REPO, "n": 86, "zustand": "arbeitet",
+             "rechner": "beta", "pane": "pb"}]}]})
+    out, dienst = _mit_dienst(w, capsys, monkeypatch)
+    assert _starts(out) == dienst, (out, dienst)
+    assert 86 not in [n for n, _r in dienst], dienst
+    assert "  #86  in Arbeit" in _abschnitt(out, "Aufgaben")
