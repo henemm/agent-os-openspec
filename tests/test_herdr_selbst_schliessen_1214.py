@@ -489,7 +489,7 @@ def test_ac5_gh_problems_start_nothing(hss, monkeypatch, tmp_path, gh):
         nur_hc = tmp_path / "nur_hc"
         nur_hc.mkdir()
         shutil.copy(hss.welt.fakebin / "hc", nur_hc / "hc")
-        monkeypatch.setenv("PATH", os.pathsep.join([str(nur_hc), "/usr/bin", "/bin"]))
+        monkeypatch.setenv("PATH", str(nur_hc))
         assert shutil.which("gh") is None
     elif gh == "fail":
         hss.welt.gh_plan(fail=True)
