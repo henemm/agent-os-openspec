@@ -1,0 +1,18 @@
+F.F..                                                                    [100%]
+=================================== FAILURES ===================================
+______________________ test_heilt_bei_150_commits_schnell ______________________
+tests/test_heilung_tempo_1141.py:54: in test_heilt_bei_150_commits_schnell
+    assert reason is None, reason
+E   AssertionError: Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien
+E   assert 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien' is None
+_____________________ test_abweichende_pyc_wird_gesichert ______________________
+tests/test_heilung_tempo_1141.py:99: in test_abweichende_pyc_wird_gesichert
+    assert res.returncode == 0, res.stdout + res.stderr
+E   AssertionError: sync-main: Im Hauptordner liegen nicht versionierte Dateien, die vom neuen Stand abweichen und deshalb nicht angefasst wurden: __pycache__/mod.cpython-312.pyc — nichts geaendert.
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/046137976631/scratchpad/venv/bin/python', '/Users/hem/Developer/agen... Stand abweichen und deshalb nicht angefasst wurden: __pycache__/mod.cpython-312.pyc — nichts geaendert.\n', stderr='').returncode
+=========================== short test summary info ============================
+FAILED tests/test_heilung_tempo_1141.py::test_heilt_bei_150_commits_schnell
+FAILED tests/test_heilung_tempo_1141.py::test_abweichende_pyc_wird_gesichert
+2 failed, 3 passed in 12.76s
