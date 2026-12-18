@@ -129,9 +129,9 @@ def _classify(folder: Path, upstream: str, deadline: float) -> "tuple[list[str],
     return same, sorted(rel for rel in hits if rel not in same)
 
 
-def _reason(paths: "list[str]") -> str:
+def _reason(paths: "list[str]", prefix: str = _REASON) -> str:
     rest = len(paths) - _MAX_NAMED
-    return (_REASON + ", ".join(paths[:_MAX_NAMED])
+    return (prefix + ", ".join(paths[:_MAX_NAMED])
             + (f" und {rest} weitere" if rest > 0 else ""))
 
 
@@ -219,3 +219,120 @@ def heal_untracked(folder, upstream: str,
         return (_MOVE_REASON, []) if moved is None else (None, moved)
     except Exception:
         return None, []
+
+
+# --- #1141: Reste eines abgebrochenen Nachziehens (versionierte Dateien) ---------------
+
+_UNSAVED = "Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien"
+_REMNANT_REASON = _UNSAVED + ", die nicht als Rest eines abgebrochenen Nachziehens gelten: "
+_REMNANT_MOVE_REASON = ("Reste eines abgebrochenen Nachziehens ließen sich nicht sichern, "
+                        "deshalb wurde nicht nachgezogen")
+_PAGE = 4096
+_LOCK_AGE_S = 600
+
+
+def _remnant_kind(folder: Path, rel: str, entry, deadline: float) -> str:
+    """voll | anfang | leer | abweichend: Arbeitskopie gegen den Blob aus upstream."""
+    if entry is None:
+        return "abweichend"
+    if not os.path.lexists(folder / rel):
+        return "leer"
+    if not _same_kind(folder, rel, entry[0]):
+        return "abweichend"
+    data = (folder / rel).read_bytes()
+    if not data:
+        return "leer"
+    blob = _run(["cat-file", "blob", entry[1]], folder, deadline)
+    if data == blob:
+        return "voll"
+    if len(data) % _PAGE == 0 and blob.startswith(data):
+        return "anfang"
+    return "abweichend"
+
+
+def _remnant_reason(paths: "list[str]") -> str:
+    return _reason(paths, _REMNANT_REASON)
+
+
+def _classify_remnants(folder: Path, upstream: str,
+                       deadline: float) -> "tuple[str | None, list[str]]":
+    """(Grund, betroffene Pfade): Grund gesetzt heisst blockieren."""
+    if _run(["diff", "--cached", "--name-only", "-z"], folder, deadline):
+        return _UNSAVED, []
+    changed = sorted(_split(_run(["diff", "--name-only", "-z", "--no-renames"],
+                                 folder, deadline)))
+    candidates = set(_split(_run(["diff", "--name-only", "-z", "--no-renames", "HEAD",
+                                  upstream], folder, deadline)))
+    if not changed:
+        return _UNSAVED, []
+    outside = [rel for rel in changed if rel not in candidates]
+    if outside:
+        return _remnant_reason(outside), []
+    tree = _tree(folder, upstream, changed, deadline)
+    kinds = {rel: _remnant_kind(folder, rel, tree.get(rel), deadline) for rel in changed}
+    differ = [rel for rel, k in kinds.items() if k == "abweichend"]
+    if differ:
+        return _remnant_reason(differ), []
+    if "voll" not in kinds.values():
+        return _remnant_reason(changed), []
+    return None, changed
+
+
+def restore_remnants(moved: "list[tuple[Path, Path]]") -> None:
+    """Gesicherte Reste zurueck, aber nur ueber das, was `checkout` dort hinlegte
+    (Pfad fehlt oder gleich HEAD). Wirft nie."""
+    for src, dest in reversed(moved or []):
+        try:
+            if os.path.lexists(src):
+                subprocess.run(["git", "--literal-pathspecs", "diff", "--quiet", "HEAD", "--",
+                                src.name], cwd=str(src.parent), env=_env(),
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=10, check=True)
+            os.replace(dest, src)
+            _prune(dest)
+        except Exception:
+            pass
+
+
+def heal_remnants(folder, upstream: str,
+                  timeout: float) -> "tuple[str | None, list[tuple[Path, Path]]]":
+    """(Grund, gesicherte Dateien) fuer geaenderte versionierte Dateien (#1141): sind alle
+    nachweislich Reste (voll gleich oder Anfang des upstream-Blobs), werden sie nach
+    `agentos-reste` verschoben und per `checkout HEAD` hergestellt. Wirft nie; jeder
+    Fehler blockiert wie bisher."""
+    moved: "list[tuple[Path, Path]]" = []
+    try:
+        folder = Path(folder)
+        deadline = time.monotonic() + timeout
+        reason, paths = _classify_remnants(folder, upstream, deadline)
+        if reason is not None:
+            return reason, []
+        gitdir = Path(os.fsdecode(_run(["rev-parse", "--absolute-git-dir"], folder,
+                                       deadline).strip()))
+        present = [rel for rel in paths if os.path.lexists(folder / rel)]
+        moved = _move_aside(folder, present, gitdir) if present else []
+        if moved is None:
+            return _REMNANT_MOVE_REASON, []
+        _run(["--literal-pathspecs", "checkout", "HEAD", "--", *paths], folder, deadline)
+        return None, moved
+    except Exception:
+        restore_remnants(moved)
+        return (_REMNANT_MOVE_REASON if moved else _UNSAVED), []
+
+
+def heal_stale_lock(folder, timeout: float) -> "Path | None":
+    """Verwaiste `index.lock` (aelter als 10 Minuten) nach `agentos-reste` verschieben;
+    liefert das neue Ziel oder None. Nur fuer `sync-main`. Wirft nie."""
+    try:
+        folder = Path(folder)
+        gitdir = Path(os.fsdecode(_run(["rev-parse", "--absolute-git-dir"], folder,
+                                       time.monotonic() + timeout).strip()))
+        lock = gitdir / "index.lock"
+        st = os.lstat(lock)
+        if not stat.S_ISREG(st.st_mode) or time.time() - st.st_mtime <= _LOCK_AGE_S:
+            return None
+        dest = _stash_dir(gitdir) / "index.lock"
+        os.rename(lock, dest)
+        return dest
+    except Exception:
+        return None

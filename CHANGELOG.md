@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.70.1] - 2026-12-18
+
+### Fixed — Reste eines abgebrochenen Nachziehens im Hauptordner heilen sich (#1141, Schritt 2 aus #1121)
+
+- `core/hooks/main_folder_heal.py`: neu `heal_remnants` — meldet `_blocker` „ungespeicherte Änderungen an versionierten Dateien“, prüft das Nachziehen jede geänderte oder fehlende versionierte Datei byteweise gegen den Blob des eingehenden Stands. Nur wenn alle voll gleich, ein auf ein Vielfaches von 4096 Bytes abgeschnittener Anfang oder (neben mindestens einem vollen Treffer) leer/fehlend sind und alle im Diff `HEAD..upstream` liegen, werden die Arbeitskopien nach `.git/agentos-reste/<Zeit>/` verschoben (nie gelöscht), per `checkout HEAD` hergestellt und dann per `--ff-only` nachgezogen; scheitert der Merge endgültig, liegt die Sicherung wieder am Platz. Gestagte Änderungen, abweichende Inhalte, Typ-/Modusänderungen und Symlinks blockieren wie bisher, die Meldung nennt bis zu 5 Pfade. Jeder Fehler und ein erschöpftes Zeitbudget ergeben das bisherige Verhalten. Unversionierte Dateien bleiben unberührt.
+- `core/hooks/session_banner.py`, `core/hooks/session_singleton_guard.py`: Einhängung in `_pull_forward`; nur `sync-main` verschiebt zusätzlich eine verwaiste `index.lock` (älter als 10 Minuten) nach `agentos-reste` und nennt das, Banner und Automatik nach Push lassen sie liegen. Doku: `docs/bedienung.md`.
+
 ## [4.70.0] - 2026-12-18
 
 ### Added — Neuer Dirigent nimmt jede geschlossene Aufgabe ab (#1152)

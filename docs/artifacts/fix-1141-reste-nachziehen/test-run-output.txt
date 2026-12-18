@@ -1,0 +1,228 @@
+============================= test session starts ==============================
+created: 4/4 workers
+4 workers [110 items]
+
+scheduling tests via LoadScheduling
+
+tests/test_hauptordner_reste_1121.py::test_gleiche_ignorierte_werden_nachgezogen 
+tests/test_reste_nachziehen_1141.py::test_laenge_kein_vielfaches_von_4096_blockiert[4095] 
+tests/test_reste_nachziehen_1141.py::test_merge_scheitert_sicherung_zurueck 
+tests/test_reste_nachziehen_1141.py::test_voller_und_abgeschnittener_treffer_wird_nachgezogen 
+[gw3] [  0%] PASSED tests/test_hauptordner_reste_1121.py::test_gleiche_ignorierte_werden_nachgezogen 
+tests/test_hauptordner_reste_1121.py::test_eine_abweichende_haelt_alles_an 
+[gw1] [  1%] PASSED tests/test_reste_nachziehen_1141.py::test_laenge_kein_vielfaches_von_4096_blockiert[4095] 
+tests/test_reste_nachziehen_1141.py::test_laenge_kein_vielfaches_von_4096_blockiert[4097] 
+[gw2] [  2%] PASSED tests/test_reste_nachziehen_1141.py::test_merge_scheitert_sicherung_zurueck 
+tests/test_reste_nachziehen_1141.py::test_alte_index_lock_nur_bei_sync_main 
+[gw0] [  3%] PASSED tests/test_reste_nachziehen_1141.py::test_voller_und_abgeschnittener_treffer_wird_nachgezogen 
+tests/test_reste_nachziehen_1141.py::test_eine_abweichende_datei_haelt_alles_an 
+[gw3] [  4%] PASSED tests/test_hauptordner_reste_1121.py::test_eine_abweichende_haelt_alles_an 
+tests/test_hauptordner_reste_1121.py::test_mehr_als_fuenf_pfade_gekuerzt 
+[gw1] [  5%] PASSED tests/test_reste_nachziehen_1141.py::test_laenge_kein_vielfaches_von_4096_blockiert[4097] 
+tests/test_reste_nachziehen_1141.py::test_typ_modus_symlink_blockiert[modus] 
+[gw0] [  6%] PASSED tests/test_reste_nachziehen_1141.py::test_eine_abweichende_datei_haelt_alles_an 
+tests/test_reste_nachziehen_1141.py::test_mehr_als_fuenf_abweichende_werden_gekuerzt 
+[gw3] [  7%] PASSED tests/test_hauptordner_reste_1121.py::test_mehr_als_fuenf_pfade_gekuerzt 
+tests/test_hauptordner_reste_1121.py::test_ignorierte_abweichende_nicht_ueberschrieben 
+[gw1] [  8%] PASSED tests/test_reste_nachziehen_1141.py::test_typ_modus_symlink_blockiert[modus] 
+tests/test_reste_nachziehen_1141.py::test_typ_modus_symlink_blockiert[symlink] 
+[gw3] [  9%] PASSED tests/test_hauptordner_reste_1121.py::test_ignorierte_abweichende_nicht_ueberschrieben 
+tests/test_hauptordner_reste_1121.py::test_ff_merge_allein_ueberschreibt_ignorierte_nicht 
+[gw0] [ 10%] PASSED tests/test_reste_nachziehen_1141.py::test_mehr_als_fuenf_abweichende_werden_gekuerzt 
+tests/test_reste_nachziehen_1141.py::test_datei_ausserhalb_des_diffs_blockiert 
+[gw3] [ 10%] PASSED tests/test_hauptordner_reste_1121.py::test_ff_merge_allein_ueberschreibt_ignorierte_nicht 
+tests/test_hauptordner_reste_1121.py::test_abweichende_arten_gelten_als_abweichend[ausfuehrbit] 
+[gw1] [ 11%] PASSED tests/test_reste_nachziehen_1141.py::test_typ_modus_symlink_blockiert[symlink] 
+tests/test_reste_nachziehen_1141.py::test_typ_modus_symlink_blockiert[typ] 
+[gw3] [ 12%] PASSED tests/test_hauptordner_reste_1121.py::test_abweichende_arten_gelten_als_abweichend[ausfuehrbit] 
+tests/test_hauptordner_reste_1121.py::test_abweichende_arten_gelten_als_abweichend[symlink] 
+[gw0] [ 13%] PASSED tests/test_reste_nachziehen_1141.py::test_datei_ausserhalb_des_diffs_blockiert 
+tests/test_reste_nachziehen_1141.py::test_gestagte_aenderung_blockiert 
+[gw1] [ 14%] PASSED tests/test_reste_nachziehen_1141.py::test_typ_modus_symlink_blockiert[typ] 
+tests/test_reste_nachziehen_1141.py::test_sicherung_unter_agentos_reste_nichts_geloescht 
+[gw3] [ 15%] PASSED tests/test_hauptordner_reste_1121.py::test_abweichende_arten_gelten_als_abweichend[symlink] 
+tests/test_hauptordner_reste_1121.py::test_abweichende_arten_gelten_als_abweichend[verzeichnis] 
+[gw0] [ 16%] PASSED tests/test_reste_nachziehen_1141.py::test_gestagte_aenderung_blockiert 
+tests/test_reste_nachziehen_1141.py::test_leer_oder_fehlend_nur_neben_vollem_treffer 
+[gw3] [ 17%] PASSED tests/test_hauptordner_reste_1121.py::test_abweichende_arten_gelten_als_abweichend[verzeichnis] 
+tests/test_hauptordner_reste_1121.py::test_abweichende_arten_gelten_als_abweichend[elternpfad] 
+[gw1] [ 18%] PASSED tests/test_reste_nachziehen_1141.py::test_sicherung_unter_agentos_reste_nichts_geloescht 
+tests/test_hauptordner_reste_1121.py::test_hinweis_nach_push_und_banner_nennt_pfade 
+[gw3] [ 19%] PASSED tests/test_hauptordner_reste_1121.py::test_abweichende_arten_gelten_als_abweichend[elternpfad] 
+tests/test_hauptordner_reste_1121.py::test_merge_scheitert_dateien_zurueck 
+[gw0] [ 20%] PASSED tests/test_reste_nachziehen_1141.py::test_leer_oder_fehlend_nur_neben_vollem_treffer 
+tests/test_main_folder_sync_1069.py::test_blocked_by_running_merge_or_rebase[merge] 
+[gw1] [ 20%] PASSED tests/test_hauptordner_reste_1121.py::test_hinweis_nach_push_und_banner_nennt_pfade 
+tests/test_main_folder_sync_1069.py::test_git_push_to_default_branch_pulls_main_folder 
+[gw0] [ 21%] PASSED tests/test_main_folder_sync_1069.py::test_blocked_by_running_merge_or_rebase[merge] 
+tests/test_main_folder_sync_1069.py::test_blocked_by_running_merge_or_rebase[rebase_merge] 
+[gw1] [ 22%] PASSED tests/test_main_folder_sync_1069.py::test_git_push_to_default_branch_pulls_main_folder 
+tests/test_main_folder_sync_1069.py::test_quiet_push_target_taken_from_refspec[git push -q origin main] 
+[gw0] [ 23%] PASSED tests/test_main_folder_sync_1069.py::test_blocked_by_running_merge_or_rebase[rebase_merge] 
+tests/test_main_folder_sync_1069.py::test_blocked_by_running_merge_or_rebase[rebase_apply] 
+[gw1] [ 24%] PASSED tests/test_main_folder_sync_1069.py::test_quiet_push_target_taken_from_refspec[git push -q origin main] 
+tests/test_main_folder_sync_1069.py::test_quiet_push_target_taken_from_refspec[git push -q origin HEAD:main] 
+[gw0] [ 25%] PASSED tests/test_main_folder_sync_1069.py::test_blocked_by_running_merge_or_rebase[rebase_apply] 
+tests/test_main_folder_sync_1069.py::test_blocked_by_own_commits 
+[gw0] [ 26%] PASSED tests/test_main_folder_sync_1069.py::test_blocked_by_own_commits 
+tests/test_main_folder_sync_1069.py::test_blocked_when_main_folder_on_other_branch_or_detached[other_branch] 
+[gw1] [ 27%] PASSED tests/test_main_folder_sync_1069.py::test_quiet_push_target_taken_from_refspec[git push -q origin HEAD:main] 
+tests/test_main_folder_sync_1069.py::test_gh_pr_merge_pulls_on_success_and_on_failure_event 
+[gw0] [ 28%] PASSED tests/test_main_folder_sync_1069.py::test_blocked_when_main_folder_on_other_branch_or_detached[other_branch] 
+tests/test_main_folder_sync_1069.py::test_blocked_when_main_folder_on_other_branch_or_detached[detached] 
+[gw1] [ 29%] PASSED tests/test_main_folder_sync_1069.py::test_gh_pr_merge_pulls_on_success_and_on_failure_event 
+tests/test_main_folder_sync_1069.py::test_gh_pr_merge_without_change_is_silent 
+[gw0] [ 30%] PASSED tests/test_main_folder_sync_1069.py::test_blocked_when_main_folder_on_other_branch_or_detached[detached] 
+tests/test_main_folder_sync_1069.py::test_push_to_work_branch_is_silent 
+[gw3] [ 30%] PASSED tests/test_hauptordner_reste_1121.py::test_merge_scheitert_dateien_zurueck 
+tests/test_hauptordner_reste_1121.py::test_langsamer_merge_laeuft_zu_ende 
+[gw2] [ 31%] PASSED tests/test_reste_nachziehen_1141.py::test_alte_index_lock_nur_bei_sync_main 
+tests/test_reste_nachziehen_1141.py::test_ausnahme_im_heilmodul_blockiert_wie_heute 
+[gw1] [ 32%] PASSED tests/test_main_folder_sync_1069.py::test_gh_pr_merge_without_change_is_silent 
+tests/test_main_folder_sync_1069.py::test_ship_pulls_main_folder_after_merge 
+[gw0] [ 33%] PASSED tests/test_main_folder_sync_1069.py::test_push_to_work_branch_is_silent 
+tests/test_main_folder_sync_1069.py::test_offline_is_silent_for_automatic_and_exit_1_for_sync_main 
+[gw2] [ 34%] PASSED tests/test_reste_nachziehen_1141.py::test_ausnahme_im_heilmodul_blockiert_wie_heute 
+tests/test_reste_nachziehen_1141.py::test_zeitbudget_ueberschritten_blockiert 
+[gw3] [ 35%] PASSED tests/test_hauptordner_reste_1121.py::test_langsamer_merge_laeuft_zu_ende 
+tests/test_hauptordner_reste_1121.py::test_gescheiterter_merge_wird_protokolliert 
+[gw2] [ 36%] PASSED tests/test_reste_nachziehen_1141.py::test_zeitbudget_ueberschritten_blockiert 
+tests/test_reste_nachziehen_1141.py::test_unversionierte_dateien_bleiben_unberuehrt 
+[gw1] [ 37%] PASSED tests/test_main_folder_sync_1069.py::test_ship_pulls_main_folder_after_merge 
+tests/test_main_folder_sync_1069.py::test_blocked_by_uncommitted_changes_notes_reason 
+[gw2] [ 38%] PASSED tests/test_reste_nachziehen_1141.py::test_unversionierte_dateien_bleiben_unberuehrt 
+tests/test_hauptordner_reste_1121.py::test_gleiche_unversionierte_werden_nachgezogen 
+[gw1] [ 39%] PASSED tests/test_main_folder_sync_1069.py::test_blocked_by_uncommitted_changes_notes_reason 
+tests/test_main_folder_sync_1069.py::test_sync_runs_even_when_framework_disabled 
+[gw2] [ 40%] PASSED tests/test_hauptordner_reste_1121.py::test_gleiche_unversionierte_werden_nachgezogen 
+tests/test_main_folder_sync_1069.py::test_chained_or_optioned_push_is_recognized[git -c k=v push -q origin main] 
+[gw1] [ 40%] PASSED tests/test_main_folder_sync_1069.py::test_sync_runs_even_when_framework_disabled 
+tests/test_main_folder_sync_1069.py::test_multiple_notes_are_one_json_object 
+[gw2] [ 41%] PASSED tests/test_main_folder_sync_1069.py::test_chained_or_optioned_push_is_recognized[git -c k=v push -q origin main] 
+tests/test_main_folder_sync_1069.py::test_chained_or_optioned_push_is_recognized[git --no-pager push -q origin main] 
+[gw0] [ 42%] PASSED tests/test_main_folder_sync_1069.py::test_offline_is_silent_for_automatic_and_exit_1_for_sync_main 
+tests/test_main_folder_sync_1069.py::test_sync_main_from_worktree_acts_on_main_folder 
+[gw1] [ 43%] PASSED tests/test_main_folder_sync_1069.py::test_multiple_notes_are_one_json_object 
+tests/test_main_folder_sync_1069.py::test_separate_git_dir_clone_is_not_a_worktree 
+[gw2] [ 44%] PASSED tests/test_main_folder_sync_1069.py::test_chained_or_optioned_push_is_recognized[git --no-pager push -q origin main] 
+tests/test_main_folder_sync_1069.py::test_ship_sync_from_subfolder 
+[gw1] [ 45%] PASSED tests/test_main_folder_sync_1069.py::test_separate_git_dir_clone_is_not_a_worktree 
+tests/test_main_folder_sync_1069.py::test_chained_or_optioned_push_is_recognized[git push -q origin main; git status] 
+[gw0] [ 46%] PASSED tests/test_main_folder_sync_1069.py::test_sync_main_from_worktree_acts_on_main_folder 
+tests/test_main_folder_sync_1069.py::test_other_git_commands_on_main_folder_stay_blocked 
+[gw2] [ 47%] PASSED tests/test_main_folder_sync_1069.py::test_ship_sync_from_subfolder 
+tests/test_main_folder_sync_1069.py::test_detached_old_state_is_not_reported_current 
+[gw0] [ 48%] PASSED tests/test_main_folder_sync_1069.py::test_other_git_commands_on_main_folder_stay_blocked 
+tests/test_main_folder_sync_1069.py::test_auto_sync_switch_off_disables_only_the_automatism 
+[gw1] [ 49%] PASSED tests/test_main_folder_sync_1069.py::test_chained_or_optioned_push_is_recognized[git push -q origin main; git status] 
+tests/test_main_folder_sync_1069.py::test_chained_or_optioned_push_is_recognized[git push -q origin main&& echo ok] 
+[gw3] [ 50%] PASSED tests/test_hauptordner_reste_1121.py::test_gescheiterter_merge_wird_protokolliert 
+tests/test_hauptordner_reste_1121.py::test_fehler_im_heilmodul_verliert_nichts 
+[gw2] [ 50%] PASSED tests/test_main_folder_sync_1069.py::test_detached_old_state_is_not_reported_current 
+tests/test_main_folder_sync_1069.py::test_multiline_and_prefixed_push_is_recognized[git status\ngit push -q origin main] 
+[gw1] [ 51%] PASSED tests/test_main_folder_sync_1069.py::test_chained_or_optioned_push_is_recognized[git push -q origin main&& echo ok] 
+tests/test_main_folder_sync_1069.py::test_chained_or_optioned_push_is_recognized[git stash push -m x && git push -q origin main] 
+[gw3] [ 52%] PASSED tests/test_hauptordner_reste_1121.py::test_fehler_im_heilmodul_verliert_nichts 
+tests/test_hauptordner_reste_1121.py::test_unbeteiligte_dateien_bleiben 
+[gw2] [ 53%] PASSED tests/test_main_folder_sync_1069.py::test_multiline_and_prefixed_push_is_recognized[git status\ngit push -q origin main] 
+tests/test_main_folder_sync_1069.py::test_multiline_and_prefixed_push_is_recognized[git push -q \\\n  origin main] 
+[gw0] [ 54%] PASSED tests/test_main_folder_sync_1069.py::test_auto_sync_switch_off_disables_only_the_automatism 
+tests/test_main_folder_sync_1069.py::test_concurrent_sync_ends_consistent 
+[gw1] [ 55%] PASSED tests/test_main_folder_sync_1069.py::test_chained_or_optioned_push_is_recognized[git stash push -m x && git push -q origin main] 
+tests/test_main_folder_sync_1069.py::test_multiline_and_prefixed_push_is_recognized[if true; then git push -q origin main; fi] 
+[gw3] [ 56%] PASSED tests/test_hauptordner_reste_1121.py::test_unbeteiligte_dateien_bleiben 
+tests/test_hauptordner_reste_1121.py::test_gross_kleinschreibung_und_sonderpfade 
+[gw2] [ 57%] PASSED tests/test_main_folder_sync_1069.py::test_multiline_and_prefixed_push_is_recognized[git push -q \\\n  origin main] 
+tests/test_main_folder_sync_1069.py::test_multiline_and_prefixed_push_is_recognized[GIT_TRACE=0 git push -q origin main] 
+[gw1] [ 58%] PASSED tests/test_main_folder_sync_1069.py::test_multiline_and_prefixed_push_is_recognized[if true; then git push -q origin main; fi] 
+tests/test_main_folder_sync_1069.py::test_quoted_push_text_in_commit_message_does_not_trigger 
+[gw2] [ 59%] PASSED tests/test_main_folder_sync_1069.py::test_multiline_and_prefixed_push_is_recognized[GIT_TRACE=0 git push -q origin main] 
+tests/test_main_folder_sync_1069.py::test_multiline_and_prefixed_push_is_recognized[timeout 30 git push -q origin main] 
+[gw3] [ 60%] PASSED tests/test_hauptordner_reste_1121.py::test_gross_kleinschreibung_und_sonderpfade 
+tests/test_sync_main_169.py::test_other_bash_blocked_in_main[git pull --ff-only] 
+[gw3] [ 60%] PASSED tests/test_sync_main_169.py::test_other_bash_blocked_in_main[git pull --ff-only] 
+tests/test_sync_main_169.py::test_other_bash_blocked_in_main[cmd1] 
+[gw3] [ 61%] PASSED tests/test_sync_main_169.py::test_other_bash_blocked_in_main[cmd1] 
+tests/test_sync_main_169.py::test_other_bash_blocked_in_main[cmd2] 
+[gw3] [ 62%] PASSED tests/test_sync_main_169.py::test_other_bash_blocked_in_main[cmd2] 
+tests/test_sync_main_169.py::test_other_bash_blocked_in_main[cmd3] 
+[gw3] [ 63%] PASSED tests/test_sync_main_169.py::test_other_bash_blocked_in_main[cmd3] 
+tests/test_sync_main_169.py::test_other_bash_blocked_in_main[cmd4] 
+[gw3] [ 64%] PASSED tests/test_sync_main_169.py::test_other_bash_blocked_in_main[cmd4] 
+tests/test_sync_main_169.py::test_other_bash_blocked_in_main[cmd5] 
+[gw3] [ 65%] PASSED tests/test_sync_main_169.py::test_other_bash_blocked_in_main[cmd5] 
+tests/test_sync_main_169.py::test_other_bash_blocked_in_main[cmd6] 
+[gw3] [ 66%] PASSED tests/test_sync_main_169.py::test_other_bash_blocked_in_main[cmd6] 
+tests/test_sync_main_169.py::test_other_bash_blocked_in_main[python3 /tmp/evil/session_singleton_guard.py sync-main] 
+[gw3] [ 67%] PASSED tests/test_sync_main_169.py::test_other_bash_blocked_in_main[python3 /tmp/evil/session_singleton_guard.py sync-main] 
+tests/test_sync_main_169.py::test_other_bash_blocked_in_main[python3 .claude/hooks/session_singleton_guard.py sync-main] 
+[gw3] [ 68%] PASSED tests/test_sync_main_169.py::test_other_bash_blocked_in_main[python3 .claude/hooks/session_singleton_guard.py sync-main] 
+tests/test_sync_main_169.py::test_other_bash_blocked_in_main[bash session_singleton_guard.py sync-main] 
+[gw3] [ 69%] PASSED tests/test_sync_main_169.py::test_other_bash_blocked_in_main[bash session_singleton_guard.py sync-main] 
+tests/test_sync_main_169.py::test_other_bash_blocked_in_main[] 
+[gw3] [ 70%] PASSED tests/test_sync_main_169.py::test_other_bash_blocked_in_main[] 
+tests/test_sync_main_169.py::test_other_tools_still_blocked[Edit] 
+[gw3] [ 70%] PASSED tests/test_sync_main_169.py::test_other_tools_still_blocked[Edit] 
+tests/test_sync_main_169.py::test_other_tools_still_blocked[Write] 
+[gw3] [ 71%] PASSED tests/test_sync_main_169.py::test_other_tools_still_blocked[Write] 
+tests/test_sync_main_169.py::test_other_tools_still_blocked[MultiEdit] 
+[gw3] [ 72%] PASSED tests/test_sync_main_169.py::test_other_tools_still_blocked[MultiEdit] 
+tests/test_sync_main_169.py::test_other_tools_still_blocked[Task] 
+[gw3] [ 73%] PASSED tests/test_sync_main_169.py::test_other_tools_still_blocked[Task] 
+tests/test_sync_main_169.py::test_other_tools_still_blocked[Agent] 
+[gw3] [ 74%] PASSED tests/test_sync_main_169.py::test_other_tools_still_blocked[Agent] 
+tests/test_sync_main_169.py::test_sync_fast_forwards_clean_main 
+[gw1] [ 75%] PASSED tests/test_main_folder_sync_1069.py::test_quoted_push_text_in_commit_message_does_not_trigger 
+tests/test_sync_main_169.py::test_exact_sync_main_call_allowed_in_main 
+[gw1] [ 76%] PASSED tests/test_sync_main_169.py::test_exact_sync_main_call_allowed_in_main 
+tests/test_sync_main_169.py::test_project_shim_path_allowed_in_main 
+[gw1] [ 77%] PASSED tests/test_sync_main_169.py::test_project_shim_path_allowed_in_main 
+tests/test_sync_main_169.py::test_sync_aborts_on_modified_tracked_file 
+[gw2] [ 78%] PASSED tests/test_main_folder_sync_1069.py::test_multiline_and_prefixed_push_is_recognized[timeout 30 git push -q origin main] 
+tests/test_main_folder_sync_1069.py::test_multiline_and_prefixed_push_is_recognized[/usr/bin/git push -q origin main] 
+[gw1] [ 79%] PASSED tests/test_sync_main_169.py::test_sync_aborts_on_modified_tracked_file 
+tests/test_sync_main_169.py::test_sync_aborts_on_diverged_history 
+[gw3] [ 80%] PASSED tests/test_sync_main_169.py::test_sync_fast_forwards_clean_main 
+tests/test_sync_main_169.py::test_sync_already_up_to_date 
+[gw3] [ 80%] PASSED tests/test_sync_main_169.py::test_sync_already_up_to_date 
+tests/test_sync_main_169.py::test_sync_aborts_when_upstream_is_local_branch 
+[gw0] [ 81%] PASSED tests/test_main_folder_sync_1069.py::test_concurrent_sync_ends_consistent 
+tests/test_main_folder_sync_1069.py::test_sync_failure_never_breaks_push_or_ship 
+[gw3] [ 82%] PASSED tests/test_sync_main_169.py::test_sync_aborts_when_upstream_is_local_branch 
+tests/test_sync_main_169.py::test_carriage_return_not_allowed 
+[gw3] [ 83%] PASSED tests/test_sync_main_169.py::test_carriage_return_not_allowed 
+tests/test_sync_main_169.py::test_sync_aborts_without_upstream 
+[gw1] [ 84%] PASSED tests/test_sync_main_169.py::test_sync_aborts_on_diverged_history 
+tests/test_sync_main_169.py::test_sync_upstream_with_slash_in_remote_name 
+[gw3] [ 85%] PASSED tests/test_sync_main_169.py::test_sync_aborts_without_upstream 
+tests/test_sync_main_169.py::test_sync_aborts_outside_repo_root 
+[gw2] [ 86%] PASSED tests/test_main_folder_sync_1069.py::test_multiline_and_prefixed_push_is_recognized[/usr/bin/git push -q origin main] 
+tests/test_sync_main_169.py::test_sync_local_ahead_reports_nothing_to_do 
+[gw3] [ 87%] PASSED tests/test_sync_main_169.py::test_sync_aborts_outside_repo_root 
+tests/test_banner_behind_origin_185.py::test_failed_fetch_shows_nothing_and_is_fast 
+[gw2] [ 88%] PASSED tests/test_sync_main_169.py::test_sync_local_ahead_reports_nothing_to_do 
+tests/test_banner_behind_origin_185.py::test_not_a_repo_no_line 
+[gw2] [ 89%] PASSED tests/test_banner_behind_origin_185.py::test_not_a_repo_no_line 
+tests/test_banner_behind_origin_185.py::test_remote_name_with_slash 
+[gw1] [ 90%] PASSED tests/test_sync_main_169.py::test_sync_upstream_with_slash_in_remote_name 
+tests/test_banner_behind_origin_185.py::test_up_to_date_no_line 
+[gw1] [ 90%] PASSED tests/test_banner_behind_origin_185.py::test_up_to_date_no_line 
+tests/test_banner_behind_origin_185.py::test_user_ssh_command_gets_batchmode 
+[gw1] [ 91%] PASSED tests/test_banner_behind_origin_185.py::test_user_ssh_command_gets_batchmode 
+tests/test_banner_behind_origin_185.py::test_behind_sauber_wird_nachgezogen_ohne_git_vokabular 
+[gw2] [ 92%] PASSED tests/test_banner_behind_origin_185.py::test_remote_name_with_slash 
+tests/test_banner_behind_origin_185.py::test_hanging_credential_helper_leaves_no_orphans 
+[gw3] [ 93%] PASSED tests/test_banner_behind_origin_185.py::test_failed_fetch_shows_nothing_and_is_fast 
+tests/test_banner_behind_origin_185.py::test_no_askpass_dialog_on_fetch 
+[gw3] [ 94%] PASSED tests/test_banner_behind_origin_185.py::test_no_askpass_dialog_on_fetch 
+[gw1] [ 95%] PASSED tests/test_banner_behind_origin_185.py::test_behind_sauber_wird_nachgezogen_ohne_git_vokabular 
+tests/test_banner_behind_origin_185.py::test_behind_mit_lokalen_aenderungen_nur_claude_hinweis 
+[gw1] [ 96%] PASSED tests/test_banner_behind_origin_185.py::test_behind_mit_lokalen_aenderungen_nur_claude_hinweis 
+[gw2] [ 97%] PASSED tests/test_banner_behind_origin_185.py::test_hanging_credential_helper_leaves_no_orphans 
+tests/test_banner_behind_origin_185.py::test_worktree_cwd_zieht_nicht_nach_und_schweigt 
+[gw2] [ 98%] PASSED tests/test_banner_behind_origin_185.py::test_worktree_cwd_zieht_nicht_nach_und_schweigt 
+[gw0] [ 99%] PASSED tests/test_main_folder_sync_1069.py::test_sync_failure_never_breaks_push_or_ship 
+tests/test_sync_main_169.py::test_sync_aborts_in_worktree 
+[gw0] [100%] PASSED tests/test_sync_main_169.py::test_sync_aborts_in_worktree 
+
+============================= 110 passed in 18.17s =============================
