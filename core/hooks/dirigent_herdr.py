@@ -17,8 +17,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import dirigent  # noqa: E402
 import dirigent_dienst as dd  # noqa: E402
+import dirigent_herdr_plaetze as dhp  # noqa: E402
 import dirigent_herdr_abnahme as dha  # noqa: E402
+import dirigent_herdr_limit as dhl  # noqa: E402
 import dirigent_meldung as dm  # noqa: E402
+import dirigent_rechner as dr  # noqa: E402
 import herdr_app  # noqa: E402
 import herdr_env  # noqa: E402
 import lage_uebersicht  # noqa: E402
@@ -54,36 +57,42 @@ def _json_aus(res):
         return None
 
 
-def _terminals() -> "list | None":
-    """`hc get`-Daten aller lebenden Terminals; None, wenn irgendetwas unlesbar ist."""
+def _bild() -> "tuple[list | None, list | None]":
+    """(`hc get`-Daten aller lebenden Terminals, `machines` aus `hc ls`); (None, None), wenn
+    irgendetwas unlesbar ist. Terminals anderer Rechner haben die Adresse `<Rechner>/tN`."""
     ls = _json_aus(_hc(["ls"]))
     liste = ls.get("terminals") if isinstance(ls, dict) else None
     if not isinstance(liste, list):
-        return None
+        return None, None
     out = []
     for t in liste:
         adr = t.get("address") if isinstance(t, dict) else None
         if not isinstance(adr, str):
-            return None
+            return None, None
         res = _hc(["get", adr]) if t.get("state") == "live" else (1, "", "not_found")
         if res is not None and res[0] != 0 and "not_found" in res[1] + res[2]:
             continue  # nicht lebend oder inzwischen weg
         info = _json_aus(res)
         if not isinstance(info, dict) or not isinstance(info.get("labels"), dict):
-            return None
+            return None, None
         out += [info] if info.get("state") == "live" else []
-    return out
+    return out, ls.get("machines")
 
 
-def start_befehl(repo: str, epic: int, n: int, space) -> list:
-    """`hc run`-Argumente fuer die Sitzung zu Aufgabe #n (ohne Shell, ueberlebt das Programm)."""
+def _terminals() -> "list | None":
+    return _bild()[0]
+
+
+def start_befehl(repo: str, epic: int, n: int, space, on=None, cwd=None) -> list:
+    """`hc run`-Argumente fuer die Sitzung zu Aufgabe #n (ohne Shell, ueberlebt das Programm);
+    mit `on` auf dem Rechner mit diesem hc-Namen im Ordner `cwd` (#1153)."""
     labels = [f"{L_TICKET}={repo}#{n}", f"{L_EPIC}={repo}#{epic}", f"openspec.ticket={n}"]
     if space:
         labels.append(f"herdr.space={space}")
     auftrag = (f"/00-intake #{n} - Aufgabe aus Epic #{epic}. Bearbeite nur diese Aufgabe "
                "bis zum Abschluss; starte keine weiteren Aufgaben oder Sitzungen.")
-    return ["--bg", "--no-parent", "--outlive-parent", "--no-notify",
-            "--cwd", dd.repo_ordner(repo), *[x for lab in labels for x in ("--label", lab)],
+    return ["--bg", "--no-parent", "--outlive-parent", "--no-notify", *(["--on", on] if on else []),
+            "--cwd", cwd or dd.repo_ordner(repo), *[x for lab in labels for x in ("--label", lab)],
             "--", "claude", auftrag]
 
 
@@ -179,25 +188,28 @@ def _stumm(info: dict, jetzt: float) -> bool:
     return not meldet and isinstance(start, (int, float)) and jetzt - start / 1000 >= START_FRIST_S
 
 
-def _eigene_pruefen(eigen: list, soll: list, jetzt: float, out: list) -> bool:
-    """Fertige und stumme eigene Sitzungen beenden; True, wenn danach noch eine den Platz haelt."""
+def _eigene_pruefen(eigen: list, soll: list, jetzt: float, out: list, ort: dict) -> set:
+    """Fertige und stumme eigene Sitzungen beenden, auch auf anderen Rechnern (`hc kill
+    <Rechner>/tN`); Aufgaben, deren Sitzung danach noch den Platz haelt."""
     nach_n = {s["n"]: s for s in soll}
-    platz = False
+    platz = set()
     for info, n in eigen:
         adr = info.get("address")
         grund = ("fertig" if fertig(nach_n.get(n), info, jetzt)
                  else "stumm" if _stumm(info, jetzt) else None)
         res = _hc(["kill", adr]) if grund else None
         if res is None or res[0] != 0:
-            platz = True
+            platz.add(n)
             continue
+        if grund == "fertig":
+            ort.pop(n, None)
         out.append(f"#{n}: Sitzung {adr} beendet ({grund})")
     return platz
 
 
 def runde(repo: str, epic: int, zustand: dict, jetzt: float) -> list:
     """Eine Planungsrunde; Meldungszeilen zurueck. `zustand` lebt nur im Prozess."""
-    soll, terms = _aufgaben(repo, epic), _terminals()
+    soll, (terms, maschinen) = _aufgaben(repo, epic), _bild()
     unlesbar = soll is None or terms is None
     if dm.abgelaufen(zustand, "unlesbar", unlesbar, jetzt):
         zustand["gruende"] = ["hc oder GitHub seit 15 Minuten nicht lesbar"]
@@ -209,12 +221,18 @@ def runde(repo: str, epic: int, zustand: dict, jetzt: float) -> list:
         return [grund]
     eigen, fremd = _belegung(terms, repo, epic, zustand)
     out = []
-    platz = _eigene_pruefen(eigen, soll, jetzt, out)  # erst danach `abnahme` anhaengen (#1152)
-    pruef = dha.schritt(sys.modules[__name__], repo, epic, soll, terms,
-                        {n for _i, n in eigen} | fremd, platz, zustand, jetzt, out)
+    ort = zustand.setdefault("ort", {})
+    laufend = _eigene_pruefen(eigen, soll, jetzt, out, ort)  # erst danach `abnahme` (#1152)
+    cfg, ich = dr.laden(), sys.modules[__name__]
+    lesbar = dhp.lesbar(cfg, maschinen)
+    laufend |= {n for n, r in ort.items() if r not in lesbar}  # Platz haelt bei Abriss (#1153)
+    dhl.beobachten(ich, eigen, soll, cfg, zustand, jetzt, out)  # setzt zustand["limit"]
+    gesperrt = dr.sperren(dr.kapazitaet_holen()) | set(zustand.get("limit") or {})
+    pruef = dha.schritt(ich, repo, epic, soll, terms, {n for _i, n in eigen} | fremd | laufend,
+                        lambda: dhp.lokal_frei(ich, repo, cfg, gesperrt), zustand, jetzt, out)
     vorher = sum(zustand.get("starts", {}).values())
     if pruef is not None:  # gh-Fehler der Abnahme: diese Runde startet nichts
-        out += _planen(repo, epic, soll, terms, eigen, fremd, platz or pruef, zustand)
+        out += _planen(repo, epic, soll, eigen, (fremd, laufend), zustand, (cfg, gesperrt))
     gestartet = sum(zustand.get("starts", {}).values()) > vorher or bool(pruef)
     zustand["gruende"] = _gruende(repo, soll, terms, eigen, gestartet, zustand, jetzt)
     return out
@@ -232,37 +250,45 @@ def _gruende(repo, soll, terms, eigen, gestartet, zustand, jetzt) -> list:
     traegt = [1 for n, i, e, offen in sitz if e or (offen and (i.get("status") or {}).get(
         "state") not in ("idle", "done"))]  # nur das haelt "keine Aufgabe startbar" auf
     leer = not traegt and not gestartet and not zustand.get("fertig")
-    return dm.gruende(zustand, jetzt, sitz, aufgegeben, leer) + zustand.get("abnahme_gruende", [])
+    return (dm.gruende(zustand, jetzt, sitz, aufgegeben, leer)
+            + zustand.get("abnahme_gruende", []) + dhl.gruende(zustand, jetzt))
 
 
-def _planen(repo, epic, soll, terms, eigen, fremd, platz, zustand) -> list:
-    """Starten, solange der Platz frei ist (unveraendert aus #1150)."""
-    out = []
-    aufgegeben = zustand.setdefault("aufgegeben", set())
-    if platz or set(dirigent._bereit(soll, aufgegeben)) & fremd:  # ein Platz je Epic
+def _planen(repo, epic, soll, eigen, belegt, zustand, platz) -> list:
+    """Starten, solange Plaetze frei sind (#1153): `belegt` = (fremd, laufend), `platz` =
+    (Rechner-cfg, gesperrte Rechner); jeder Start zaehlt in `dhp.starten` frisch."""
+    (fremd, laufend), out, gemerkt = belegt, [], []
+    aufgegeben, nach_n = zustand.setdefault("aufgegeben", set()), {s["n"]: s for s in soll}
+    if set(dirigent._bereit(soll, aufgegeben | laufend)) & fremd:
         return out
-    starts = zustand.setdefault("starts", {})
-    for n in dirigent._bereit(soll, fremd | aufgegeben):
-        if starts.get(n, 0) < STARTS_MAX:  # jeder Start ohne Abschluss zaehlt
-            return out + [_starten(repo, epic, n, terms, zustand)]
+    starts, wartend = zustand.setdefault("starts", {}), zustand.setdefault("wartend", [])
+    wartend.clear()
+    for n in dirigent._bereit(soll, fremd | aufgegeben | laufend):
+        if (vorher := starts.get(n, 0)) < STARTS_MAX:  # jeder Start ohne Abschluss zaehlt
+            out.append(dhp.starten(sys.modules[__name__], repo, epic, nach_n[n], *platz, zustand,
+                                   gemerkt))
+            wartend += [n] if starts.get(n, 0) == vorher else []
+            continue
         aufgegeben.add(n)
         out.append(f"#{n}: startet nach {STARTS_MAX} Starts ohne Abschluss nicht mehr")
-    zustand["fertig"] = not eigen and not [s for s in soll if s.get("status") == "open"
-                                           and not s.get("fremd")
-                                           or s.get("abnahme") in ("pruefen", "laeuft", "po")]
+    zustand["fertig"] = not eigen and not laufend and not [
+        s for s in soll if s.get("status") == "open" and not s.get("fremd")
+        or s.get("abnahme") in ("pruefen", "laeuft", "po")]
     return out
 
 
-def _starten(repo: str, epic: int, n: int, terms: list, zustand: dict) -> str:
+def _starten(repo: str, epic: int, n: int, terms: list, zustand: dict, ziel=()) -> tuple:
+    """(Zeile, Adresse oder None); `ziel` = () lokal, sonst (hc-Name, Ordner)."""
     ich = next((t for t in terms if t.get("address") == os.environ.get("HC_TERMINAL_ID")), {})
-    res = _hc(["run", *start_befehl(repo, epic, n, ich.get("labels", {}).get("herdr.space"))])
+    space = ich.get("labels", {}).get("herdr.space")
+    res = _hc(["run", *start_befehl(repo, epic, n, space, *ziel)])
     starts = zustand.setdefault("starts", {})
     starts[n] = starts.get(n, 0) + 1  # auch bei unklarem Ausgang: nie endlos neu
     adr = herdr_app._json(res[1]).get("address") if res and res[0] == 0 else None
     if not isinstance(adr, str):
-        return f"#{n}: Start unklar ({'Zeitlimit' if res is None else 'Exit ' + str(res[0])})"
+        return f"#{n}: Start unklar ({'Zeitlimit' if res is None else 'Exit ' + str(res[0])})", None
     zustand["bekannt"][adr] = n
-    return f"#{n}: Sitzung {adr} gestartet"
+    return f"#{n}: Sitzung {adr} gestartet", adr
 
 
 def _warten(repo: str, epic: int) -> bool:

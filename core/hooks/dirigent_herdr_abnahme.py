@@ -220,9 +220,11 @@ def _gruende(lage: dict, lebend: set, jetzt: float) -> list:
     return out
 
 
-def schritt(dh, repo, epic, soll, terms, belegt, platz, zustand, jetzt, out) -> "bool | None":
+def schritt(dh, repo, epic, soll, terms, belegt, lokal_frei, zustand, jetzt,
+            out) -> "bool | None":
     """Abnahme einer Runde; None = nicht pruefbar (nichts starten), sonst True, wenn eine
-    Pruefsitzung den Platz des Epics haelt."""
+    Pruefsitzung lebt oder startet. `lokal_frei()`: ist auf dem eigenen Rechner ein Platz frei
+    (#1153: die Pruefsitzung laeuft lokal und belegt dort einen Platz)?"""
     try:
         lage = anhaengen(repo, epic, soll, zustand, jetzt)
         lebend = _sitzungen(dh, repo, epic, terms, lage, zustand["abnahme_fest"], jetzt, out)
@@ -235,10 +237,12 @@ def schritt(dh, repo, epic, soll, terms, belegt, platz, zustand, jetzt, out) -> 
                                      jetzt, out)):
                 s.update(status="open", abnahme=None)
         zustand["abnahme_gruende"] = _gruende(lage, lebend, jetzt)
-        if lebend or platz:
-            return bool(lebend)
+        if lebend:
+            return True
         for s in soll:
             if s.get("abnahme") == "pruefen":
+                if not lokal_frei():
+                    return False
                 _starten(dh, repo, epic, s["n"], terms, jetzt, out)
                 s["abnahme"] = "laeuft"
                 return True

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.72.0] - 2026-12-18
+
+### Added — Neuer Dirigent: Plätze, weitere Rechner und Nutzungslimit (#1153)
+
+- `core/hooks/dirigent_herdr_plaetze.py` (neu): Der neue Dirigent startet mehrere Sitzungen nebeneinander, so viele, wie die Rechner Plätze haben, auch auf anderen Rechnern (`hc run --on`). Erste Wahl ist der erste Rechner der `rechner.json` mit freiem Platz; `ort:<Rechner>` beschränkt eine Aufgabe, Ordner je Rechner und `ohne_repos` gelten. Jeder Start zählt unter der Dateisperre `plaetze.lock` frisch nach (keine Überbelegung durch mehrere Dirigenten); bei Verbindungsabriss startet und beendet auf dem Rechner nichts, ohne Doppelstart nach der Rückkehr; hohe Auslastung sperrt neue Starts.
+- `core/hooks/dirigent_herdr_limit.py` (neu): Meldet eine eigene Sitzung ein Nutzungslimit, pausiert der Rechner bis zur Rücksetzzeit; danach schickt der Dirigent einmal „weitermachen“ an diese Sitzung (einzige Ausnahme von „er tippt nie in eine Sitzung“).
+- `core/hooks/dirigent_herdr.py`, `core/hooks/dirigent_herdr_abnahme.py`: `_planen` startet mehrere Aufgaben je Runde, `start_befehl` kennt Rechner und Ordner, Prüfsitzungen belegen einen lokalen Platz. Ohne `rechner.json` bleibt es bei einem Platz je Epic. Grenzen: mehrere Steuerrechner teilen die Sperre nicht, keine Rücknahme einer Überbelegung, der alte Dirigent sieht die neuen Sitzungen nicht. Doku: `docs/dirigent.md`.
+
 ## [4.71.0] - 2026-12-18
 
 ### Added — Liste „Braucht dich“ in der Herdr-App (#1172)
