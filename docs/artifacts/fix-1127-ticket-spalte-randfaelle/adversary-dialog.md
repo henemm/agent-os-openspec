@@ -32,7 +32,7 @@ Datum: 2026-12-18
 Kein Sprachprofil, keine verdächtigen Zeilen.
 
 ## Verdict
-VERIFIED
+**VERIFIED**
 
 ## Geprüfte Dateien
 
