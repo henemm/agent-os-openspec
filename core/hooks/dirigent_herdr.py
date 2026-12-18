@@ -28,7 +28,7 @@ import herdr_env  # noqa: E402
 import lage_uebersicht  # noqa: E402
 
 START_FRIST_S, RUHE_S, STARTS_MAX = 180, 60, 2  # Startfrist, Ruhe vor dem Beenden, Starts je Aufgabe
-LAGEBILD_MAX_S, TAKT_S, TAKT_MIN_S = 15 * 60, 60, 5
+LAGEBILD_MAX_S, TAKT_S, TAKT_MIN_S = dhp.LAGEBILD_MAX_S, 60, 5
 L_TICKET, L_EPIC, L_FUEHRT = "openspec.dirigent_ticket", "openspec.epic", "openspec.dirigent"
 WORKFLOW_LABELS = ("openspec.phase", "openspec.step", "openspec.next")
 _HANDOFF_RE = re.compile(r"^OPENSPEC_HANDOFF_PREV_PANE=(\S+)$")
@@ -122,12 +122,12 @@ def _sperre(repo: str, epic: int, soll: list, terms: list, jetzt: float) -> "str
     """Grund (eine Zeile), warum dieses Programm das Epic nicht fuehren darf."""
     lage = dd._lesen("lagebild.json", None)
     zeit = lage.get("zeitpunkt") if isinstance(lage, dict) else None
-    if not isinstance(zeit, (int, float)) or jetzt - zeit >= LAGEBILD_MAX_S:
-        return "Lagebild des alten Dirigenten fehlt oder ist veraltet: nicht pruefbar, ob er das Epic fuehrt"
-    if not isinstance(lage.get("vorhaben"), list):
+    frisch = isinstance(zeit, (int, float)) and jetzt - zeit < LAGEBILD_MAX_S
+    if frisch and not isinstance(lage.get("vorhaben"), list):
         return "Lagebild des alten Dirigenten unbrauchbar (`vorhaben` keine Liste): nicht pruefbar"
     teile = {f"{repo}#{s['n']}" for s in soll if not s.get("fremd")}
-    vorhaben = [v.get("schluessel") for v in lage["vorhaben"] if isinstance(v, dict)]
+    # Fehlt das Lagebild oder ist es veraltet, gilt der alte Dirigent als aus (#1154).
+    vorhaben = [v.get("schluessel") for v in lage["vorhaben"] if isinstance(v, dict)] if frisch else []
     for key in vorhaben + [a.get("schluessel") for a in dd.auftrag_list()]:
         key = str(key or "")
         glieder = key[len("kette:"):].split(">") if key.startswith("kette:") else []

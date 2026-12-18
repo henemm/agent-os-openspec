@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/dirigent-erprobung-1154
+plugins: xdist-3.8.0
+collected 99 items
+
+tests/test_dirigent_herdr_ohne_lagebild_1154.py .....                    [  5%]
+tests/test_dirigent_herdr_1150.py ...................................... [ 43%]
+.........................                                                [ 68%]
+tests/test_dirigent_herdr_1153.py ...............................        [100%]
+
+============================== 99 passed in 2.41s ==============================

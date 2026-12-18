@@ -1,0 +1,52 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/dirigent-erprobung-1154
+plugins: xdist-3.8.0
+collected 99 items
+
+tests/test_dirigent_herdr_ohne_lagebild_1154.py FF..F                    [  5%]
+tests/test_dirigent_herdr_1150.py ..................FF.................. [ 43%]
+.........................                                                [ 68%]
+tests/test_dirigent_herdr_1153.py ...............................        [100%]
+
+=================================== FAILURES ===================================
+__________________ test_ac1_lagebild_fehlt_pruefen_gibt_none ___________________
+tests/test_dirigent_herdr_ohne_lagebild_1154.py:21: in test_ac1_lagebild_fehlt_pruefen_gibt_none
+    assert dh.pruefen(REPO, EPIC, T0 + 60) is None
+E   AssertionError: assert 'Lagebild des alten Dirigenten fehlt oder ist veraltet: nicht pruefbar, ob er das Epic fuehrt' is None
+E    +  where 'Lagebild des alten Dirigenten fehlt oder ist veraltet: nicht pruefbar, ob er das Epic fuehrt' = <function pruefen at 0x107675120>('kassenbuch', 10, (1800000000.0 + 60))
+E    +    where <function pruefen at 0x107675120> = <module 'dirigent_herdr' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/dirigent-erprobung-1154/core/hooks/dirigent_herdr.py'>.pruefen
+_________ test_ac2_lagebild_16_minuten_alt_mit_epic_pruefen_gibt_none __________
+tests/test_dirigent_herdr_ohne_lagebild_1154.py:29: in test_ac2_lagebild_16_minuten_alt_mit_epic_pruefen_gibt_none
+    assert dh.pruefen(REPO, EPIC, T0) is None
+E   AssertionError: assert 'Lagebild des alten Dirigenten fehlt oder ist veraltet: nicht pruefbar, ob er das Epic fuehrt' is None
+E    +  where 'Lagebild des alten Dirigenten fehlt oder ist veraltet: nicht pruefbar, ob er das Epic fuehrt' = <function pruefen at 0x107675120>('kassenbuch', 10, 1800000000.0)
+E    +    where <function pruefen at 0x107675120> = <module 'dirigent_herdr' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/dirigent-erprobung-1154/core/hooks/dirigent_herdr.py'>.pruefen
+_____________ test_ac5_alt_belegt_veraltet_null_frisch_wie_bisher ______________
+tests/test_dirigent_herdr_ohne_lagebild_1154.py:65: in test_ac5_alt_belegt_veraltet_null_frisch_wie_bisher
+    assert dhp._alt_belegt("iMac") == 0, "veraltet (16 min): zaehlt 0"
+E   AssertionError: veraltet (16 min): zaehlt 0
+E   assert 3 == 0
+E    +  where 3 = <function _alt_belegt at 0x107453e20>('iMac')
+E    +    where <function _alt_belegt at 0x107453e20> = <module 'dirigent_herdr_plaetze' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/dirigent-erprobung-1154/core/hooks/dirigent_herdr_plaetze.py'>._alt_belegt
+___________________________ test_ac4_lagebild_fehlt ____________________________
+tests/test_dirigent_herdr_1150.py:426: in test_ac4_lagebild_fehlt
+    assert dh.pruefen(REPO, EPIC, T0 + 60) is None, "#1154: ohne Lagebild gilt der alte als aus"
+E   AssertionError: #1154: ohne Lagebild gilt der alte als aus
+E   assert 'Lagebild des alten Dirigenten fehlt oder ist veraltet: nicht pruefbar, ob er das Epic fuehrt' is None
+E    +  where 'Lagebild des alten Dirigenten fehlt oder ist veraltet: nicht pruefbar, ob er das Epic fuehrt' = <function pruefen at 0x107675120>('kassenbuch', 10, (1800000000.0 + 60))
+E    +    where <function pruefen at 0x107675120> = <module 'dirigent_herdr' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/dirigent-erprobung-1154/core/hooks/dirigent_herdr.py'>.pruefen
+__________________________ test_ac4_lagebild_veraltet __________________________
+tests/test_dirigent_herdr_1150.py:432: in test_ac4_lagebild_veraltet
+    assert dh.pruefen(REPO, EPIC, T0) is None, "#1154: veraltetes Lagebild sperrt nicht"
+E   AssertionError: #1154: veraltetes Lagebild sperrt nicht
+E   assert 'Lagebild des alten Dirigenten fehlt oder ist veraltet: nicht pruefbar, ob er das Epic fuehrt' is None
+E    +  where 'Lagebild des alten Dirigenten fehlt oder ist veraltet: nicht pruefbar, ob er das Epic fuehrt' = <function pruefen at 0x107675120>('kassenbuch', 10, 1800000000.0)
+E    +    where <function pruefen at 0x107675120> = <module 'dirigent_herdr' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/dirigent-erprobung-1154/core/hooks/dirigent_herdr.py'>.pruefen
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_herdr_ohne_lagebild_1154.py::test_ac1_lagebild_fehlt_pruefen_gibt_none
+FAILED tests/test_dirigent_herdr_ohne_lagebild_1154.py::test_ac2_lagebild_16_minuten_alt_mit_epic_pruefen_gibt_none
+FAILED tests/test_dirigent_herdr_ohne_lagebild_1154.py::test_ac5_alt_belegt_veraltet_null_frisch_wie_bisher
+FAILED tests/test_dirigent_herdr_1150.py::test_ac4_lagebild_fehlt - Assertion...
+FAILED tests/test_dirigent_herdr_1150.py::test_ac4_lagebild_veraltet - Assert...
+========================= 5 failed, 94 passed in 2.35s =========================

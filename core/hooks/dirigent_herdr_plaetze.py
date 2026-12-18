@@ -4,6 +4,7 @@ Belegung, Ortswahl und Start unter einer Dateisperre. Rechner und Plaetze kommen
 import fcntl
 import os
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -13,6 +14,7 @@ import dirigent_rechner as dr  # noqa: E402
 
 L_TICKET, L_PRUEF = "openspec.dirigent_ticket", "openspec.dirigent_pruefung"
 RUHEND = ("idle", "done", "blocked")
+LAGEBILD_MAX_S = 15 * 60  # ab diesem Alter gilt der alte Dirigent als aus (#1154)
 
 
 def hc_namen(cfg: dict) -> dict:
@@ -36,8 +38,12 @@ def lesbar(cfg: dict, maschinen) -> set:
 
 
 def _alt_belegt(name: str) -> int:
-    """`plaetze - frei` des alten Dirigenten laut Lagebild, nur erreichbare Rechner."""
+    """`plaetze - frei` des alten Dirigenten laut Lagebild, nur erreichbare Rechner und nur
+    aus einem frischen Lagebild (fehlt es oder ist es veraltet: 0, #1154)."""
     lage = dd._lesen("lagebild.json", None)
+    zeit = lage.get("zeitpunkt") if isinstance(lage, dict) else None
+    if not isinstance(zeit, (int, float)) or time.time() - zeit >= LAGEBILD_MAX_S:
+        return 0
     for x in (lage.get("rechner") if isinstance(lage, dict) else None) or []:
         p, f = (x.get("plaetze"), x.get("frei")) if isinstance(x, dict) else (None, None)
         if (x.get("name") == name and x.get("erreichbar") and isinstance(p, int)
