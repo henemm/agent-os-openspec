@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.71.0] - 2026-12-18
+
+### Added — Liste „Braucht dich“ in der Herdr-App (#1172)
+
+- Neuer Mod `core/herdr-app/braucht-dich/`: oben in der rechten Spalte (320 px, Ticket-Karten darunter) steht alles, was über alle Rechner auf den PO wartet: Freigabe, Ausnahme, Gerätetest, Auswahl, Erlaubnis und Frage, mit Wartezeit, Projekt, Ticket, Rechner und „hält N auf“ (wartende Sitzungen plus Lagebild-Zeilen mit `wartet_auf`). Quellen: Meldung des Plugins (#1176), offener Dialog, Fußzeile `❗ Du` der letzten Antwort, Label `openspec.turn=du`. Gleiche Fragen im selben Projekt werden zusammengefasst, Freigaben und Erlaubnisse nie.
+- Antworten nur per Klick oder Eingabe im Feld: vor dem Senden prüft `hc get`, ob sich die Sitzung geändert hat („Hat sich erledigt“), Text per `hc send` (mit `--force` nur bei der Meldung des Plugins), Auswahl per `hc keys`; Knöpfe gesperrt während des Sendens, Misserfolg „Nicht angekommen“. Kein App-Befehl zum Antworten.
+- Nicht erreichbare Rechner: letzte Einträge ausgegraut mit „Rechner nicht erreichbar“. Darunter die Zeile „N ausgeblendet: … pausiert, … fertig, … läuft noch, … unklar“.
+- `scripts/herdr_app_braucht_dich.py einrichten | entfernen | status` leitet `layouts/braucht-dich.json` aus `layouts/openspec.json` ab (Asks bleibt installiert). Tests: `tests/test_herdr_app_braucht_dich_1172.py`.
+
 ## [4.70.2] - 2026-12-18
 
 ### Fixed — Reste von Zwischenständen im Hauptordner werden erkannt (#1141)
