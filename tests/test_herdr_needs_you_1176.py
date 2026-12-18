@@ -159,6 +159,12 @@ def test_ac2_du_line_counts_outside_code(hnu):
     assert hnu.kurztext("⏳ Läuft noch: alt\n❗ Du: override — neu") == "override — neu"
 
 
+def test_f008_fence_after_list_marker(hnu):
+    assert hnu.kurztext("- ```\n  code\n  ```\n\n❗ Du: go — echt") == "go — echt"
+    assert hnu.kurztext("1. ```\n   ❗ Du: approved — nur im Code\n   ```") is None
+    assert hnu.kurztext("2) ~~~bash\n   ❗ Du: approved — Code\n   ~~~\n❗ Du: go") == "go"
+
+
 # --- AC-3 ---------------------------------------------------------------------
 
 def test_ac3_newer_turn_invalidates_older_sender(hnu):

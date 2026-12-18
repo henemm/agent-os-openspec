@@ -37,7 +37,9 @@ DU_LINE_RE = re.compile(r"^\s*(?:❗|‼)️?\s*Du\s*:")
 # Fusszeilen, die das Warten aufheben (F005): die letzte Fusszeile entscheidet
 _ENDE_RE = re.compile(r"^\s*(?:✅\ufe0f?\s*Erledigt|⏳\ufe0f?\s*Läuft noch)")
 # Codezaun nur am Zeilenanfang (hoechstens 3 Leerzeichen), ``` oder ~~~, ab Laenge 3
-_ZAUN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+# auch direkt hinter einem Listenzeichen (F008); Schliesser ohne Listenzeichen
+_ZAUN_RE = re.compile(r"^ {0,3}(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?(`{3,}|~{3,})(.*)$")
+_SCHLUSS_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[ \t]*$")
 _ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?")
 MAX_TEXT = 100
 FRIST_S = 60.0
@@ -49,16 +51,18 @@ _ESC = "\x1b"
 
 def _textzeilen(message: str):
     """Zeilen ausserhalb von Codeblöcken (Zaun, ungeschlossen bis Ende, eingerückt)."""
-    zaun = None
+    zaun, spalte = None, 0
     for line in message.splitlines():
-        m = _ZAUN_RE.match(line)
         if zaun is None:
+            m = _ZAUN_RE.match(line)
             if m and not (m.group(1)[0] == "`" and "`" in m.group(2)):
-                zaun = m.group(1)
+                zaun, spalte = m.group(1), m.start(1)
             elif not line.startswith(("    ", "\t")):
                 yield line
-        elif (m and m.group(1)[0] == zaun[0] and len(m.group(1)) >= len(zaun)
-              and not m.group(2).strip()):
+            continue
+        m = _SCHLUSS_RE.match(line)
+        if (m and m.group(2)[0] == zaun[0] and len(m.group(2)) >= len(zaun)
+                and len(m.group(1).expandtabs(4)) <= spalte + 3):
             zaun = None
 
 
