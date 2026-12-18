@@ -653,15 +653,30 @@ def _approval_handoff(message: str, phrases: list) -> "str | None":
 
 # --- Main ---
 
+def _sitzungs_vermerk(message: str) -> None:
+    """Sitzungs-Sperre (#1104): vom PO genannte Ziele merken. Fehler bleiben folgenlos."""
+    try:
+        import sitzungs_sperre
+        from hook_utils import _STDIN_PAYLOAD
+        sitzungs_sperre.vermerke(message, str(_STDIN_PAYLOAD.get("session_id") or ""))
+    except BaseException:
+        pass
+
+
 def main():
+    # get_user_message uebernimmt das Payload-`cwd` (adopt_payload_cwd)
+    message = get_user_message()
+
+    # Die Sitzungs-Sperre gilt auch bei abgeschaltetem Framework (#1104); eingespeiste
+    # Nachrichten (Notification-Turns) geben nichts frei.
+    if message and not _is_notification_turn(message):
+        _sitzungs_vermerk(message)
+
     # Kein Phasen-Zustand heisst auch: kein Zuhoeren auf Freigabe-Woerter
     # (#132). Sonst setzt ein beilaeufiges "go" oder "passt" in einem Projekt
     # ohne Workflow Zustand, den niemand angelegt hat.
     if framework_disabled():
         sys.exit(0)
-
-    # get_user_message uebernimmt das Payload-`cwd` (adopt_payload_cwd)
-    message = get_user_message()
 
     if not message:
         sys.exit(0)

@@ -105,6 +105,20 @@ def _strip_herdr_env(monkeypatch):
     monkeypatch.setenv("OPENSPEC_ISSUE_CLAIM", "0")
 
 
+# --- Home isolieren (Issue #1104, F010) -------------------------------------
+# Hooks schreiben unter ~ (etwa Vermerke der Sitzungs-Sperre in
+# ~/.openspec/sitzungs_sperre/). Kein Test darf das echte Home beschreiben; die
+# Git-Identitaet bleibt ueber GIT_CONFIG_GLOBAL erhalten. Tests mit eigenem HOME
+# setzen es wie bisher selbst.
+@pytest.fixture(autouse=True)
+def _home_isoliert_1104(monkeypatch, tmp_path_factory):
+    import os  # noqa: PLC0415
+    gitconfig = _Path.home() / ".gitconfig"
+    if gitconfig.is_file() and "GIT_CONFIG_GLOBAL" not in os.environ:
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(gitconfig))
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
+
+
 # --- Simulator-Aufraeumen abschalten (Issue #939) ---------------------------
 # `workflow.py phase/complete` loescht beim Erreichen von phase8_complete echte
 # Simulator-Geraete per `xcrun simctl`. Tests duerfen das nie ausloesen; Tests

@@ -94,6 +94,21 @@ Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den 
 
 **Ganze Vorhaben:** Der Dirigent startet die Aufgaben eines Epics selbst und prüft die Ergebnisse. Siehe [Dirigent](dirigent.md).
 
+### Sitzungs-Sperre: jede Sitzung bleibt im eigenen Projekt
+
+Eine Sitzung liest, beschreibt und schließt nur Sitzungen ihres eigenen Projekts (dazu zählen auch die zusätzlichen Arbeitsordner aus `rechner.json`) und der Vorhaben, die sie als Leitstand führt. Will sie das Fenster einer Sitzung in einem fremden Projekt lesen (`herdr pane read`), anschreiben (`herdr agent prompt`, `hc send`) oder schließen, lehnt das Plugin den Befehl ab. Ebenso abgelehnt werden Listen aller Sitzungen ohne Filter (`herdr agent list`, `hc ls`); die Meldung nennt den passenden gefilterten Befehl, für geführte Vorhaben das Lagebild. Weil `herdr agent list` und `hc ls` ihr Ergebnis in einer einzigen Zeile liefern, filtert ein angehängtes `grep` dort nichts: Gefiltert wird bei herdr mit `jq` nach dem Ordner (`herdr agent list | jq -r --arg p "/<Projekt>" '.result.agents[] | select(.cwd | contains($p)) | .pane_id'`), bei der neuen App mit `hc ls --table | grep <Projekt>` oder `herdr-app ls | grep <Projekt>`. Ein Ordner, der weder unter `~/Developer/<Projekt>` liegt noch zu einem Git-Repo gehört, gilt als nicht bestimmbar; Befehle darauf bleiben frei, ebenso `--help`. Untersitzungen, die eine Sitzung selbst gestartet hat, bleiben erreichbar, auch in anderen Projekten.
+
+**Ausnahme:** Nennst du in einer Nachricht die Sitzung (etwa `wB9:p2` oder ihren Namen) oder den Namen des fremden Projekts, darf Claude in dieser Sitzung darauf zugreifen. Das gilt bis zum nächsten `/clear`; danach nennst du sie erneut. Eingespeiste Meldungen (etwa Ergebnisse von Teilagenten) geben nichts frei.
+
+**Schalter `sitzungs_sperre.enabled`:** Sitzungen, die bewusst alle Projekte betreuen, schalten die Sperre in den Einstellungen ab:
+
+```yaml
+sitzungs_sperre:
+  enabled: false   # Vorgabe: true
+```
+
+Ist das Ziel nicht bestimmbar (anderer Rechner, Variable als Ziel, herdr antwortet nicht), lässt die Sperre den Befehl durch; sie schützt vor Versehen, nicht vor Absicht.
+
 ## 6. Wenn etwas hängt
 
 | Meldung oder Lage | Was es bedeutet | Was hilft |

@@ -434,6 +434,13 @@ herdr:
     # lokale herdr und diese Rechner (`herdr --machine <Name> agent list`).
     machines: [iMac]
 
+# Sitzungs-Sperre (#1104): eine Sitzung liest, beschreibt und schliesst nur Sitzungen
+# des eigenen Projekts und der Vorhaben, die sie fuehrt; ungefilterte Listen
+# (`herdr agent list`, `hc ls`) werden abgelehnt. Frei, was der PO in einer Nachricht
+# nennt. `enabled: false` fuer Sitzungen, die alle Projekte betreuen.
+sitzungs_sperre:
+  enabled: true
+
 # Registrierung je Issue (#461): `workflow.py start` traegt die Sitzung als
 # Kommentar am Issue ein (Ort, Name, Beginn, Phase); ein zweiter Start auf
 # demselben Issue bricht ab (Ausweg `start <name> --uebernehmen`). Ohne Netz:

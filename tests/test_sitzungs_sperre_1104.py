@@ -93,17 +93,17 @@ if len(a) >= 2 and a[0] == "get":
         print("not_found: " + a[1], file=sys.stderr)
         sys.exit(1)
     out(t)
-if a[:1] == ["ls"]:
-    out(list(W["terminals"].values()))
+if a[:1] == ["ls"]:  # wie echtes `hc ls` (gepipt): eine JSON-Zeile
+    out({"terminals": [dict(t, status="idle") for t in W["terminals"].values()]})
 if a[:1] == ["run"]:
     out({"terminal": "t99", "id": "t99"})
 out({})
 '''
 
 _FAKE_HERDR_APP = '''
-if a[:1] == ["ls"]:
-    out({"spaces": [{"name": t.get("name") or t["id"], "terminals": [t["id"]]}
-                    for t in W["terminals"].values()]})
+if a[:1] == ["ls"]:  # wie echtes `herdr-app ls`: mehrzeiliges JSON
+    print(json.dumps({"spaces": W["spaces"]}, indent=2))
+    sys.exit(0)
 if a[:2] == ["do", "space.new"]:
     out({"terminal": "t98", "space": "s98"})
 out({})
@@ -125,8 +125,8 @@ def _pane(pane_id: str, cwd, name: str = "") -> dict:
 
 
 def _terminal(tid: str, cwd, name: str = "") -> dict:
-    """Wie `hc get <t>`: `cwd` = Startordner, `foreground.cwd` = aktueller Ordner."""
-    return {"id": tid, "name": name or tid, "state": "live", "cwd": str(cwd),
+    """Wie `hc get <t>`: `address`, `cwd` = Startordner, `foreground.cwd` = aktueller Ordner."""
+    return {"address": tid, "name": name or tid, "state": "live", "cwd": str(cwd),
             "foreground": {"argv": ["claude"], "cwd": str(cwd)},
             "status": {"state": "idle"}}
 
@@ -141,9 +141,17 @@ def _git_init(path: Path) -> Path:
     return path
 
 
+def _space(sid: str, folder, tabs: dict) -> dict:
+    """Wie ein Eintrag aus `herdr-app ls`: {Tab-ID: [(Terminal, Pane, Name)]}."""
+    return {"id": sid, "name": sid, "folder": str(folder), "machine": None, "tabs": [
+        {"id": tid, "name": "1", "terminals": [
+            {"terminal": t, "pane": p, "status": "idle", "app": "claude-code", "name": n}
+            for t, p, n in terms]} for tid, terms in tabs.items()]}
+
+
 def _welt(tmp_path: Path, name: str = "w", *, config: str = "", hang: bool = False,
           umgebung: str = "herdr", session_in: str = "A", rechner=None,
-          auftraege=None) -> dict:
+          auftraege=None, plugin_block: bool = True) -> dict:
     root = tmp_path / name
     dev = root / "dev"
     a = _git_init(dev / "alpha-app")
@@ -152,7 +160,11 @@ def _welt(tmp_path: Path, name: str = "w", *, config: str = "", hang: bool = Fal
     z = (dev / "alpha-zusatz")
     z.mkdir(parents=True)
     (b / ".claude" / "worktrees" / "issue-7").mkdir(parents=True)
-    (a / "config.yaml").write_text(PLUGIN_BLOCK + config, encoding="utf-8")
+    (a / "src").mkdir()
+    lose = root / "lose"  # weder ~/Developer/<name> noch Git-Repo
+    lose.mkdir(parents=True)
+    (a / "config.yaml").write_text((PLUGIN_BLOCK if plugin_block else "") + config,
+                                   encoding="utf-8")
     home, dirigent, fake = root / "home", root / "dirigent", root / "bin"
     for d in (home, dirigent, fake):
         d.mkdir(parents=True)
@@ -169,6 +181,7 @@ def _welt(tmp_path: Path, name: str = "w", *, config: str = "", hang: bool = Fal
         "wC1:p1": _pane("wC1:p1", c, "gamma-eins"),
         "wZ1:p1": _pane("wZ1:p1", z),
         "wX1:p1": _pane("wX1:p1", None),
+        "wN1:p1": _pane("wN1:p1", lose),
     }
     terminals = {
         EIGENES_TERMINAL: _terminal(EIGENES_TERMINAL, a),
@@ -178,8 +191,12 @@ def _welt(tmp_path: Path, name: str = "w", *, config: str = "", hang: bool = Fal
         "t32": _terminal("t32", b, "helfer3"),
         "t41": _terminal("t41", c),
     }
+    spaces = [_space("spA", a, {"tbA": [(EIGENES_TERMINAL, "pA1", None), ("t12", "pA2", None)]}),
+              _space("spB", b, {"tbB": [(FREMDES_TERMINAL, "pB1", "beta-term")]}),
+              _space("helfer3", b, {"tbH": [("t32", "pH1", None)]})]
     (fake / "welt.json").write_text(json.dumps(
-        {"panes": panes, "terminals": terminals, "hang": hang}), encoding="utf-8")
+        {"panes": panes, "terminals": terminals, "spaces": spaces, "hang": hang}),
+        encoding="utf-8")
     (fake / "aufrufe.log").write_text("", encoding="utf-8")
     for prog, body in (("herdr", _FAKE_HERDR), ("hc", _FAKE_HC),
                        ("herdr-app", _FAKE_HERDR_APP)):
@@ -190,7 +207,7 @@ def _welt(tmp_path: Path, name: str = "w", *, config: str = "", hang: bool = Fal
     socket = root / "socket"
     socket.write_text("", encoding="utf-8")
 
-    cwd = {"A": a, "Z": z}[session_in]
+    cwd = {"A": a, "Z": z, "A_sub": a / "src"}[session_in]
     env = {k: v for k, v in os.environ.items()
            if not k.startswith(("HERDR_", "HC_", "OPENSPEC_", "CLAUDE_", "GIT_"))}
     env.update(
@@ -387,26 +404,30 @@ def test_ungefilterte_liste_abgelehnt_gefilterte_erlaubt(tmp_path):
         proc = _gate(w, cmd)
         msg = _text(proc)
         if proc.returncode != 2 or SPERRE not in msg or SCHALTER not in msg \
-                or "herdr agent list" not in msg \
+                or "herdr agent list | jq" not in msg \
                 or not ("alpha-app" in msg or EIGENER_BEREICH in msg):
             wrong.append(f"  [herdr] {cmd!r}: rc={proc.returncode}, msg={msg.strip()[:240]!r}")
     wrong += _frei(w, [
         "herdr agent list | jq -r --arg p \"/alpha-app\" "
         "'.result.agents[] | select(.cwd | contains($p)) | .pane_id'",
-        "herdr agent list | grep alpha-app",
         "herdr agent list | jq --arg w \"$HERDR_WORKSPACE_ID\" "
         "'.result.agents[] | select(.workspace_id == $w)'",
-        f"herdr pane list | grep {EIGENER_BEREICH}",
     ])
+    # F003: herdr liefert EINE JSON-Zeile, `| grep` filtert dort nichts.
+    wrong += _gesperrt(w, ["herdr agent list | grep alpha-app",
+                           f"herdr pane list | grep {EIGENER_BEREICH}"])
     w = _welt(tmp_path, "hc", umgebung="hc")
     for cmd in ("hc ls", "hc ls --all", "herdr-app ls"):
         proc = _gate(w, cmd)
         msg = _text(proc)
         lst = cmd.split(" --")[0]
+        vorschlag = "hc ls --table | grep alpha-app" if lst == "hc ls" else lst
         if proc.returncode != 2 or SPERRE not in msg or SCHALTER not in msg \
-                or lst not in msg or "alpha-app" not in msg:
+                or vorschlag not in msg or "alpha-app" not in msg:
             wrong.append(f"  [hc] {cmd!r}: rc={proc.returncode}, msg={msg.strip()[:240]!r}")
-    wrong += _frei(w, ["hc ls | grep alpha-app", "herdr-app ls | grep alpha-app"])
+    wrong += _frei(w, ["hc ls --table | grep alpha-app", "herdr-app ls | grep alpha-app"])
+    # F003: `hc ls` gepipt = eine JSON-Zeile; grep ohne --table filtert nichts.
+    wrong += _gesperrt(w, ["hc ls | grep alpha-app"])
     _fail("AC-9", wrong)
 
 
@@ -549,6 +570,9 @@ def test_start_hinweis_nennt_gefilterte_listen_und_bleibt_kurz(monkeypatch, env,
     assert nackt == re.sub(r"`[^`]*`", "", text), f"Listenbefehl ausserhalb `…`: {text}"
     if erwartet_liste:
         assert spans, f"keine (gefilterte) Liste genannt:\n{text}"
+        # F003: herdr filtert per jq, hc per Tabelle (JSON ist eine Zeile).
+        assert all(("jq" in sp) if sp.startswith("herdr agent") else ("--table" in sp)
+                   for sp in spans if not sp.startswith("herdr-app")), spans
 
 
 def test_bedienung_erklaert_sperre_ausnahme_und_schalter():
@@ -568,3 +592,99 @@ def test_bedienung_erklaert_sperre_ausnahme_und_schalter():
     assert re.search(r"Projekt", abschnitt), "AC-16: Sperre (eigenes Projekt) nicht erklaert"
     assert re.search(r"fremd|anderen? Projekt", abschnitt, re.I), \
         "AC-16: was gesperrt wird (fremde Sitzungen) fehlt"
+
+
+# --------------------------------------------------------------------------- #
+# Nacharbeit aus der Gegenpruefung (F001-F012)
+# --------------------------------------------------------------------------- #
+
+def test_f001_schalter_wirkt_ohne_weiteren_plugin_block(tmp_path):
+    """F001/F002: Eine Projekt-config.yaml nur mit `sitzungs_sperre` gilt als Plugin-Config."""
+    w = _welt(tmp_path, "nur", plugin_block=False, config="sitzungs_sperre:\n  enabled: false\n")
+    _fail("F001", _frei(w, [f"herdr pane read {FREMDER_PANE}", "herdr agent list"]))
+
+
+def test_f004_herdr_app_do_echte_zielargumente(tmp_path):
+    """F004: pane.close --pane, tab.close --id, space.close --id, terminal.* als JSON-Objekt."""
+    w = _welt(tmp_path, umgebung="hc")
+    _fail("F004", _gesperrt(w, [
+        "herdr-app do pane.close --pane pB1",
+        "herdr-app do tab.close --id tbB",
+        "herdr-app do space.close --id spB --confirmed true",
+        "herdr-app do terminal.kill '{\"terminal\":\"t21\"}'",
+        "herdr-app do terminal.send_key '{\"keys\":\"enter\",\"terminal\":\"t21\"}'",
+    ]) + _frei(w, [
+        "herdr-app do pane.close --pane pA2", "herdr-app do tab.close --id tbA",
+        "herdr-app do space.close --id spA", "herdr-app do terminal.kill '{\"terminal\":\"t12\"}'",
+        "herdr-app do space.close",
+    ]))
+
+
+def test_f005_wert_optionen_vor_dem_ziel(tmp_path):
+    """F005: --source, --format, --timeout, --until, --if nehmen einen Wert, kein Ziel."""
+    w = _welt(tmp_path)
+    wrong = _gesperrt(w, [
+        f"herdr pane read --source recent-unwrapped --lines 50 {FREMDER_PANE}",
+        f"herdr pane read --format text {FREMDER_PANE}",
+        f"herdr agent prompt --timeout 120000 {FREMDER_PANE} \"x\"",
+        f"herdr agent read --until blocked {FREMDER_PANE}",
+    ])
+    w = _welt(tmp_path, "hc", umgebung="hc")
+    wrong += _gesperrt(w, [f"hc send --if idle {FREMDES_TERMINAL} \"x\"",
+                           f"hc interrupt --timeout 5 {FREMDES_TERMINAL}"])
+    _fail("F005", wrong)
+
+
+def test_f006_projekt_nur_aus_developer_ordner_oder_git_wurzel(tmp_path):
+    """F006/F008: Ordner ohne Projekt -> erlaubt; Unterordner des eigenen Projekts sperrt nie."""
+    w = _welt(tmp_path, "lose")
+    wrong = _frei(w, ["herdr pane read wN1:p1"])
+    w = _welt(tmp_path, "sub", session_in="A_sub")
+    wrong += _frei(w, ["herdr pane read wA1:p2", f"herdr pane read {EIGENER_PANE}"])
+    wrong += _gesperrt(w, [f"herdr pane read {FREMDER_PANE}"])
+    _fail("F006", wrong)
+
+
+def test_f007_listen_zaehlen_nur_zielfoermige_genannte_filter(tmp_path):
+    """F007: aus PO-Nachrichten zaehlen bei Listen nur ID-/Projektnamen als Filterargument."""
+    w = _welt(tmp_path)
+    _nachricht(w, f"Schau in {FREMDER_PANE}, nimm head und json, 120 Zeilen.")
+    _fail("F007", _gesperrt(w, [
+        "herdr agent list | jq -c '.result.agents[]' | head -n 120",
+        "herdr agent list | jq -c . | grep json",
+    ]) + _frei(w, [f"herdr agent list | jq -c '.result.agents[]' | grep {FREMDER_PANE}"]))
+
+
+def test_f009_vorspann_do_then_else_timeout(tmp_path):
+    """F009: fuehrende do/then/else und `timeout N` verdecken den Befehl nicht."""
+    w = _welt(tmp_path)
+    _fail("F009", _gesperrt(w, [
+        f"for i in 1; do herdr pane read {FREMDER_PANE}; done",
+        f"if true; then herdr pane read {FREMDER_PANE}; fi",
+        f"if false; then true; else herdr pane read {FREMDER_PANE}; fi",
+        f"timeout 5 herdr pane read {FREMDER_PANE}",
+        f"timeout -s KILL 5 herdr pane read {FREMDER_PANE}",
+    ]))
+
+
+def test_f010_home_in_tests_isoliert():
+    """F010: Tests schreiben nie ins echte Home (Vermerke der Sitzungs-Sperre)."""
+    import pwd
+    echt = Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
+    assert Path.home().resolve() != echt
+    assert Path(os.environ["HOME"]).resolve() != echt
+
+
+def test_f011_hilfe_ist_immer_frei(tmp_path):
+    """F011: `--help` bzw. `-h` ist immer erlaubt."""
+    w = _welt(tmp_path)
+    _fail("F011", _frei(w, [f"herdr pane read {FREMDER_PANE} --help", "herdr agent list --help",
+                            "hc ls -h", f"hc send --help {FREMDES_TERMINAL}"]))
+
+
+def test_f012_genannte_adresse_gibt_namen_frei(tmp_path):
+    """F012: Nennt der PO die Adresse (`t21`), ist auch der Name (`beta-term`) frei."""
+    w = _welt(tmp_path, umgebung="hc")
+    wrong = _gesperrt(w, ["hc send beta-term \"x\""])
+    _nachricht(w, f"Bitte {FREMDES_TERMINAL} anschreiben.")
+    _fail("F012", wrong + _frei(w, ["hc send beta-term \"x\""]))

@@ -2336,6 +2336,18 @@ def _handed_over_halt(scan_cmd: str) -> "str | None":
     return None
 
 
+def _sitzungs_sperre(command: str, config: dict) -> "str | None":
+    """Sitzungs-Sperre (#1104): Meldung oder None. Vorfilter ohne Import; Fehler -> None."""
+    if not re.search(r"\b(?:herdr|hc)\b", command):
+        return None
+    try:
+        import sitzungs_sperre  # noqa: PLC0415
+        meldung = sitzungs_sperre.pruefe(command, config)
+        return meldung if isinstance(meldung, str) else None
+    except BaseException:
+        return None
+
+
 def main():
     tool_input = get_tool_input()
     command = tool_input.get("command", "")
@@ -2374,6 +2386,10 @@ def main():
     _halt = _handed_over_halt(scan_cmd)
     if _halt:
         block(_halt)
+    # 1a''. Sitzungs-Sperre (#1104): Leitplanke, gilt ohne Workflow; Schalter in config.yaml.
+    _sperre = _sitzungs_sperre(command, config)
+    if _sperre:
+        block(_sperre)
 
     # 1b. Wirksame Gate-Config (#410): Schutz, kein Workflow-Zwang — gilt ohne
     #     Workflow und vor jedem Schnellweg; Ausweg nur der Override-Token.

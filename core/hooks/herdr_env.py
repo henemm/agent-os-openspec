@@ -51,7 +51,8 @@ def start_hinweis() -> str:
             "- Sitzung starten: `herdr-app do space.new --name \"<Name>\" --folder <Pfad> "
             "--argv '[\"claude\"]' --task \"<Auftrag>\" --focus false`; ohne Fenster: "
             "`hc run --bg --no-parent --name <name> --cwd <Pfad> claude \"<Auftrag>\"`\n"
-            "- Anschreiben: `hc send <Terminal> \"<Text>\"`, auflisten: `hc ls`\n"
+            "- Anschreiben: `hc send <Terminal> \"<Text>\"`, "
+            "eigenes Projekt: `hc ls --table | grep <Projekt>`\n"
             "- Mehr: `hc --skill`, `herdr-app --skill`")
     if art == "herdr":
         pane = os.environ.get("HERDR_PANE_ID", "").strip()
@@ -61,7 +62,8 @@ def start_hinweis() -> str:
             "- Sitzung starten: `herdr workspace create --cwd <Pfad> --label \"<Name>\"`, "
             "dann `herdr agent start <name> --kind claude --pane <Pane>`\n"
             "- Anschreiben: `herdr agent prompt <name> \"<Text>\"`, "
-            "auflisten: `herdr agent list`\n"
+            "eigenes Projekt: `herdr agent list | jq -r --arg p \"/<Projekt>\" "
+            "'.result.agents[] | select(.cwd | contains($p)) | .pane_id'`\n"
             "- Mehr: `herdr --skill`")
     return (
         "Umgebung: gewöhnliches Terminal, kein herdr (weder neue App noch altes).\n"

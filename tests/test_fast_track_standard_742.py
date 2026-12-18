@@ -302,6 +302,7 @@ def test_root_config_unveraendert():
         (cfg_.get("qa_gate") or {}).pop("serial_run", None)  # #1033: gewollt
         (cfg_.get("stop_lock") or {}).pop("resume_keywords", None)  # #754: gewollt
         cfg_.pop("main_folder", None)  # #1069: gewollt
+        cfg_.pop("sitzungs_sperre", None)  # #1104: gewollt (neuer Schalter)
         if not cfg_.get("autonomy"):
             cfg_["autonomy"] = None
     assert now == old, "config.yaml weicht von origin/main ab"

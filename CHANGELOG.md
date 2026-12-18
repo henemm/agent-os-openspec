@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.68.0] - 2026-12-17
+
+### Added — Sitzungs-Sperre: Sitzungen sehen nur Sitzungen des eigenen Projekts (#1104, Epic #1060)
+- `core/hooks/sitzungs_sperre.py` (neu): prüft vor Bash `herdr pane read|send-text|send-keys|run|close`, `herdr agent read|prompt|send-keys`, `herdr workspace|tab close`, `hc read|send|keys|interrupt|kill` und `herdr-app do pane.close|tab.close|space.close|terminal.kill|terminal.send_key` (Ziel aus `--pane`/`--id`/`--terminal` oder JSON-Objekt) gegen das Projekt des Ziels (per `get` bzw. `herdr-app ls`, Zeitlimit 2 s; Projekt = `~/Developer/<name>`, sonst Git-Wurzel, sonst nicht bestimmbar); frei sind eigenes Projekt samt Arbeitsordnern (#1046), geführte Vorhaben (`auftraege.json`, `bereich == HERDR_WORKSPACE_ID`), vom PO genannte Ziele/Projekte und selbst gestartete Untersitzungen. Ungefilterte Listen (`herdr agent|pane|workspace list`, `hc ls`, `herdr-app ls`) werden abgelehnt; als Filter zählt bei herdr nur `jq` (eine JSON-Zeile), bei `hc ls` `--table` mit `grep`, aus PO-Nachrichten nur ID- und Projektnamen. Die Meldung nennt den gefilterten Befehl. Vorspann `do`/`then`/`else`/`timeout N` wird erkannt; `--help` bleibt frei. Ziel nicht bestimmbar oder Modulfehler: erlaubt.
+- `core/hooks/bash_gate.py`: ruft die Sperre nach dem Übergabe-Halt auf, gilt ohne Workflow und bei abgeschaltetem Framework.
+- `core/hooks/phase_listener.py`: merkt Wörter echter Nutzernachrichten je `session_id` (`~/.openspec/sitzungs_sperre/`), auch bei abgeschaltetem Framework; eingespeiste Nachrichten zählen nicht.
+- `core/hooks/herdr_env.py`: der Start-Hinweis nennt nur gefilterte Listen (`jq` bzw. `hc ls --table | grep`).
+- `config.yaml`: Schalter `sitzungs_sperre.enabled` (Vorgabe `true`); `sitzungs_sperre` zählt als Plugin-Abschnitt (`config_loader.PLUGIN_CONFIG_KEYS`, Kopie in `scripts/ci_spec_gate.py`). Doku: `docs/bedienung.md`. Tests: `tests/test_sitzungs_sperre_1104.py`; `tests/conftest.py` isoliert HOME für alle Tests (Git-Identität über `GIT_CONFIG_GLOBAL`).
+
 ## [4.69.1] - 2026-12-18
 
 ### Fixed — Testläufe schreiben nicht mehr per ssh auf echte Rechner (#1170)
