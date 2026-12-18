@@ -600,3 +600,94 @@ def test_f005_vollstaendige_gh_antwort(monkeypatch):
         "labels": [{"name": "status:deferred"}]})
     assert dha.issue_lesen(REPO, 11) == {"state": "closed", "grund": "not_planned",
                                          "closed_at": T0, "labels": ["status:deferred"]}
+
+
+# --- #1189: Abnahme kann mit „warten bis <Zeitpunkt>“ enden -------------------------------
+
+BIS = T0 + 7200
+WARTEN = f"Abnahme: warten bis {iso(BIS)}"
+START = k(f"Abnahme: Start {iso(T0)}", T0)
+ZU = issue(closed_at=T0 - 50)
+
+
+def stand_1189(dha, komm, jetzt, iss=ZU):
+    return dha.abnahme_stand(iss, [START, *komm], STICHTAG, jetzt)
+
+
+def test_1189_ac1_ac2_stand_vor_und_ab_dem_zeitpunkt(dha):
+    w = k(WARTEN, T0 + 60)
+    assert stand_1189(dha, [w], BIS - 1) == "wartet"
+    assert stand_1189(dha, [w], BIS) == "pruefen"
+    assert stand_1189(dha, [w], BIS + 5) == "pruefen"
+
+
+def test_1189_ac2_neue_startmarke_entwertet_den_warte_kommentar(dha):
+    w = k(WARTEN, T0 + 60)
+    neu = k(f"Abnahme: Start {iso(BIS)}", BIS)
+    assert dha.abnahme_stand(ZU, [START, w, neu], STICHTAG, BIS + 5) == "laeuft"
+
+
+def test_1189_ac4_ungueltiger_warte_kommentar_wird_ignoriert(dha):
+    for text, rolle in ((WARTEN, "NONE"), ("Abnahme: warten bis 2099-01-01T07:45:00", "OWNER"),
+                        ("Abnahme: warten bis morgen frueh", "OWNER"),
+                        (f"Kommentar\n{WARTEN}", "OWNER")):
+        assert stand_1189(dha, [k(text, T0 + 60, rolle)], T0 + 100) == "laeuft", text
+
+
+def test_1189_ac5_urteil_schlaegt_warten(dha):
+    w = k(WARTEN, T0 + 60)
+    assert stand_1189(dha, [w, k("Abnahme: erreicht\nok", T0 + 70)], T0 + 100) == "erreicht"
+    assert stand_1189(dha, [w, k("Abnahme: nicht erreicht\nnein", T0 + 70)], T0 + 100) == "laeuft"
+    assert stand_1189(dha, [k("Abnahme: erreicht\nok", T0 + 50), w], T0 + 100) == "erreicht"
+
+
+def test_1189_ac1_ac3_runde_vor_dem_zeitpunkt_kein_start_keine_meldung(umgebung):
+    dh, dha, hc, liste, gh, _ = umgebung
+    nur_11_und_12(liste)
+    gh.schliessen(11)
+    z = {}
+    runde(dh, hc, gh, z, T0)
+    adr = pruef_runs(hc)[0]
+    gh.add(11, WARTEN, T0 + 60)
+    hc.status(adr, "working", seit=0)
+    runde(dh, hc, gh, z, T0 + 70)
+    assert adr not in hc.kills(), "nicht ruhende Sitzung bleibt unberuehrt"
+    hc.status(adr, "idle", seit=100)
+    spaet = T0 + dha.ERGEBNIS_FRIST_S + 100
+    runde(dh, hc, gh, z, spaet)
+    assert adr in hc.kills(), "ruhende Sitzung endet als Urteil liegt vor"
+    runde(dh, hc, gh, z, spaet + 60)
+    assert len(pruef_runs(hc)) == 1 and "oeffnen" not in gh.namen()
+    assert gh.anzahl(11, gh.texte(11)[0]) == 1 and sum(
+        1 for t in gh.texte(11) if t.startswith("Abnahme: Start")) == 1
+    texte = " ".join(z["gruende"])
+    assert "ohne Ergebnis" not in texte and "keine Aufgabe startbar" not in texte.lower()
+    assert f"Abnahme von #11 wartet bis {iso(BIS)}" in z["gruende"]
+    assert not z.get("fertig"), "das Epic endet nicht"
+
+
+def test_1189_ac2_runde_ab_dem_zeitpunkt_neue_startmarke_und_eine_pruefsitzung(umgebung):
+    dh, dha, hc, liste, gh, _ = umgebung
+    nur_11_und_12(liste)
+    gh.schliessen(11)
+    z = {}
+    runde(dh, hc, gh, z, T0)
+    adr = pruef_runs(hc)[0]
+    gh.add(11, WARTEN, T0 + 60)
+    hc.beenden(adr)
+    runde(dh, hc, gh, z, BIS - 10)
+    assert len(pruef_runs(hc)) == 1
+    runde(dh, hc, gh, z, BIS + 10)
+    assert len(pruef_runs(hc)) == 2
+    assert sum(1 for t in gh.texte(11) if t.startswith("Abnahme: Start")) == 2
+    runde(dh, hc, gh, z, BIS + 70)
+    assert len(pruef_runs(hc)) == 2, "keine weitere Sitzung"
+
+
+def test_1189_ac6_auftrag_nennt_die_option_und_basistext_bleibt(dha, monkeypatch):
+    import dirigent_abnahme as da
+    monkeypatch.setattr(da, "auftrag_text", lambda repo, n, kein_pr, hinweis="": f"BASIS {n}")
+    text = dha.auftrag(REPO, 7)
+    assert text.startswith("BASIS 7")
+    assert "Abnahme: warten bis <ISO-Zeit mit Zone>" in text
+    assert da.auftrag_text(REPO, 7, False) == "BASIS 7"

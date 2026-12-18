@@ -249,7 +249,8 @@ def _gruende(repo, soll, terms, eigen, gestartet, zustand, jetzt) -> list:
                         if nach_n.get(n, {}).get("status") == "open")
     traegt = [1 for n, i, e, offen in sitz if e or (offen and (i.get("status") or {}).get(
         "state") not in ("idle", "done"))]  # nur das haelt "keine Aufgabe startbar" auf
-    leer = not traegt and not gestartet and not zustand.get("fertig")
+    leer = not traegt and not gestartet and not zustand.get("fertig") and not [
+        1 for s in soll if s.get("abnahme") == "wartet"]  # #1189: wartet zaehlt als offen
     return (dm.gruende(zustand, jetzt, sitz, aufgegeben, leer)
             + zustand.get("abnahme_gruende", []) + dhl.gruende(zustand, jetzt))
 
@@ -273,7 +274,7 @@ def _planen(repo, epic, soll, eigen, belegt, zustand, platz) -> list:
         out.append(f"#{n}: startet nach {STARTS_MAX} Starts ohne Abschluss nicht mehr")
     zustand["fertig"] = not eigen and not laufend and not [
         s for s in soll if s.get("status") == "open" and not s.get("fremd")
-        or s.get("abnahme") in ("pruefen", "laeuft", "po")]
+        or s.get("abnahme") in ("pruefen", "laeuft", "wartet", "po")]
     return out
 
 

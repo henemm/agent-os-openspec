@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.78.0] - 2026-12-18
+
+### Added — Abnahme kann mit „warten bis <Zeitpunkt>“ enden (#1189)
+
+- Die Prüfsitzung darf statt eines Urteils als erste Zeile `Abnahme: warten bis <ISO-Zeit mit Zone>` kommentieren (z. B. `2026-12-19T07:45:00+01:00`), wenn der Nachweis erst ab dann möglich ist. Der Auftrag (`dirigent_herdr_abnahme.auftrag`) nennt die Option; `dirigent_abnahme.auftrag_text` bleibt unverändert.
+- Neuer Stand `wartet` in `core/hooks/dirigent_herdr_abnahme.py`: vor dem Zeitpunkt kein Neustart, keine Meldung „ohne Ergebnis“ oder „keine Aufgabe startbar“, eine ruhende Prüfsitzung wird beendet, unter den Gründen steht „Abnahme von #N wartet bis <Zeit>“; ab dem Zeitpunkt startet eine frische Prüfung mit neuer Startmarke. Ungültige Warte-Kommentare (ohne Schreibrecht, ohne Zone, unlesbar) zählen nicht; ein Urteil schlägt das Warten. Die Aufgabe zählt als offen.
+- Tests: `tests/test_dirigent_herdr_1152.py` (`*1189*`).
+
 ## [4.77.0] - 2026-12-18
 
 ### Added — Fertige Sitzung schließt sich in der neuen Herdr-App selbst (#1214)

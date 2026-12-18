@@ -5,6 +5,7 @@ der PO. Siehe docs/dirigent.md, Abschnitt „Abnahme“."""
 import os
 import re
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -42,7 +43,9 @@ def kommentieren(repo: str, n: int, text: str) -> bool:
 
 
 def auftrag(repo: str, n: int) -> str:
-    return da.auftrag_text(repo, n, False)
+    return (da.auftrag_text(repo, n, False) + "\n\nIst der Nachweis erst ab einem Zeitpunkt "
+            "möglich, kommentiere statt eines Urteils als erste Zeile `Abnahme: warten bis "
+            "<ISO-Zeit mit Zone>` (z. B. `Abnahme: warten bis 2026-12-19T07:45:00+01:00`).")
 
 
 # --- Reiner Stand ----------------------------------------------------------------------
@@ -66,7 +69,32 @@ def _marken(kommentare: list) -> list:
     return out
 
 
-def _auswerten(iss: dict, kommentare: list, stichtag: float) -> tuple:
+_WARTEN = "Abnahme: warten bis "
+
+
+def _warten_bis(kommentare: list, ab: float) -> "tuple | None":
+    """(Zeitpunkt, Originaltext) des juengsten gueltigen Warte-Kommentars nach `ab` (#1189)."""
+    best = None
+    for k in kommentare or []:
+        try:
+            zeit = float(k.get("zeit"))
+        except (TypeError, ValueError):
+            continue
+        erste = (str(k.get("text") or "").strip().splitlines() or [""])[0].strip()
+        if (zeit <= ab or str(k.get("rolle") or "").upper() not in da.SCHREIBRECHT
+                or not erste.startswith(_WARTEN)):
+            continue
+        text = erste[len(_WARTEN):].strip()
+        try:
+            bis = datetime.fromisoformat(text)
+        except ValueError:
+            continue
+        if bis.tzinfo is not None and (best is None or zeit >= best[0]):
+            best = (zeit, bis.timestamp(), text)
+    return best[1:] if best else None
+
+
+def _auswerten(iss: dict, kommentare: list, stichtag: float, jetzt: "float | None" = None) -> tuple:
     """(Stand, Urteil "erreicht"|"nicht_erreicht"|None, Startmarke) nach den Regeln der Spec."""
     if iss.get("state") != "closed" or iss.get("grund") == "not_planned":
         return None, None, None
@@ -85,6 +113,10 @@ def _auswerten(iss: dict, kommentare: list, stichtag: float) -> tuple:
     if s is not None and s >= zu:  # Gleichstand: Pruefung zu dieser Schliessung
         erg = da.ergebnis(kommentare, s)
         wert = erg[0] if erg else None
+        warten = None if wert else _warten_bis(kommentare, s)
+        if warten:  # #1189: Nachweis erst ab dem Zeitpunkt moeglich
+            jetzt = time.time() if jetzt is None else jetzt
+            return ("wartet" if jetzt < warten[0] else "pruefen"), None, s
         if wert == "erreicht":
             return "erreicht", wert, s
         return ("po" if wert and [x for x in w if x < s] else "laeuft"), wert, s
@@ -94,8 +126,8 @@ def _auswerten(iss: dict, kommentare: list, stichtag: float) -> tuple:
 
 
 def abnahme_stand(issue_daten: dict, kommentare: list, stichtag: float, jetzt: float):
-    """None (zaehlt als erledigt), "pruefen", "laeuft", "erreicht" oder "po"."""
-    return _auswerten(issue_daten, kommentare, stichtag)[0]
+    """None (zaehlt als erledigt), "pruefen", "laeuft", "wartet", "erreicht" oder "po"."""
+    return _auswerten(issue_daten, kommentare, stichtag, jetzt)[0]
 
 
 # --- Runde -----------------------------------------------------------------------------
@@ -130,12 +162,13 @@ def anhaengen(repo: str, epic: int, soll: list, zustand: dict, jetzt: float) -> 
             if stichtag is None:
                 raise RuntimeError("Stichtag im Epic nicht schreibbar")
             iss, komm = issue_lesen(repo, n), kommentare_lesen(repo, n)
-            stand, wert, start = _auswerten(iss, komm, stichtag)
+            stand, wert, start = _auswerten(iss, komm, stichtag, jetzt)
             s["abnahme"] = stand
             urteil = [float(k["zeit"]) for k in komm
                       if start is not None and da.ergebnis([k], start)]
             lage[n] = {"stand": stand, "wert": wert, "start": start, "komm": komm,
-                       "urteil_zeit": max(urteil, default=float("-inf"))}
+                       "urteil_zeit": max(urteil, default=float("-inf")),
+                       "bis": stand == "wartet" and _warten_bis(komm, start)[1]}
             zu = float(iss.get("closed_at") or 0)
             if stand == "erreicht" or (stand is None and (
                     iss.get("grund") == "not_planned" or zu < stichtag)):
@@ -159,7 +192,8 @@ def _sitzungen(dh, repo: str, epic: int, terms: list, lage: dict, fest: dict, je
         ruhig = (dh.fertig({"status": "closed"}, info, jetzt)  # Ruhe auch seit dem Urteil
                  and jetzt - x["urteil_zeit"] >= dh.RUHE_S)
         grund = ("hinfällig" if not wert and stand in (None, "po")
-                 else "Urteil liegt vor" if wert and ruhig
+                 else "Urteil liegt vor" if (wert or stand == "wartet") and ruhig
+                 else None if stand == "wartet"
                  else "stumm" if dh._stumm(info, jetzt) else None)
         res = dh._hc(["kill", info.get("address")]) if grund else None
         if res is None or res[0] != 0:
@@ -213,6 +247,8 @@ def _gruende(lage: dict, lebend: set, jetzt: float) -> list:
             out.append(f"#{n} wurde zweimal nicht erreicht, der Dirigent öffnet es nicht noch "
                        "einmal. Kommentiere im Issue `Abnahme: neu`, um einen neuen Anlauf zu "
                        "starten, oder schließe es selbst.")
+        elif x["stand"] == "wartet":
+            out.append(f"Abnahme von #{n} wartet bis {x['bis']}")
         elif (x["stand"] == "laeuft" and not x["wert"] and x["start"] is not None
               and n not in lebend and jetzt - x["start"] >= ERGEBNIS_FRIST_S):
             out.append(f"Abnahme von #{n} ohne Ergebnis: die Prüfsitzung endete ohne Urteil. "

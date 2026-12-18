@@ -194,6 +194,7 @@ Eine Zeile zählt, egal ob du sie direkt tippst oder per `hc send` schickst (ste
 - **Erstes „nicht erreicht“:** Er gibt die alte Registrierung am Issue frei, kommentiert `Abnahme: wieder geöffnet`, öffnet das Issue und startet die Umsetzung neu (die Startversuche zählen von vorn). Scheitert nur das Öffnen, versucht der nächste Lauf allein das Öffnen.
 - **Zweites „nicht erreicht“:** Er öffnet nicht noch einmal, kommentiert `Abnahme: PO entscheidet` und steht unter „Needs you“: „#12 wurde zweimal nicht erreicht …“. Die Aufgabe startet nicht, das Epic endet nicht.
 - **Ohne Ergebnis:** Steht 30 Minuten nach der Startmarke kein Urteil im Issue und lebt keine Prüfsitzung mehr, meldet er „Abnahme von #12 ohne Ergebnis“ unter „Needs you“. Er öffnet nichts und prüft nicht von selbst neu.
+- **Warten bis zu einem Zeitpunkt (#1189):** Ist der Nachweis erst ab einem Zeitpunkt möglich (etwa nach dem nächsten Cron-Lauf), kommentiert die Prüfsitzung statt eines Urteils als erste Zeile `Abnahme: warten bis <ISO-Zeit mit Zone>` (z. B. `2026-12-19T07:45:00+01:00`). Vor dem Zeitpunkt startet er nichts neu, meldet weder „ohne Ergebnis“ noch „keine Aufgabe startbar“ und beendet die ruhende Prüfsitzung; unter den Gründen (nicht unter „Needs you“) steht „Abnahme von #12 wartet bis <Zeit>“, das Epic endet nicht. Ab dem Zeitpunkt schreibt er eine neue Startmarke und startet eine frische Prüfsitzung; der alte Warte-Kommentar zählt dann nicht mehr. Es zählt nur der jüngste Warte-Kommentar nach der Startmarke von einem Autor mit Schreibrecht; ohne Zone oder unlesbar wird er ignoriert, ein Urteil geht dem Warten vor.
 - **Nie geprüft:** offene Issues, als „nicht geplant“ geschlossene, zurückgestellte (Label `status:deferred` oder Kommentar `Abnahme: zurückgestellt`) und alles, was vor dem Stichtag geschlossen wurde. Den Stichtag schreibt er beim ersten Lauf einmal als Kommentar ins Epic; maßgeblich ist die Zeit, zu der GitHub den Kommentar angelegt hat.
 - **Zurückstellung aufheben:** Das Label `status:deferred` wirkt, bis du es entfernst; `Abnahme: neu` hebt es nicht auf. Ein Kommentar `Abnahme: neu` hebt nur eine Zurückstellung per Kommentar `Abnahme: zurückgestellt` auf, die davor steht.
 
@@ -204,6 +205,7 @@ Der Stand steht nur in Kommentaren im Issue, deren erste Zeile ein Marker ist; e
 | `Abnahme: Stichtag <Zeit>` | Epic | Was vorher geschlossen wurde, wird nie geprüft |
 | `Abnahme: Start <Zeit>` | Aufgabe | Prüfung begonnen; nur Urteile danach zählen |
 | `Abnahme: erreicht` / `Abnahme: nicht erreicht` | Aufgabe | Urteil der Prüfsitzung |
+| `Abnahme: warten bis <ISO-Zeit mit Zone>` | Aufgabe, von der Prüfsitzung | Nachweis erst ab dann möglich |
 | `Abnahme: wieder geöffnet` | Aufgabe | Einmal wieder geöffnet |
 | `Abnahme: PO entscheidet` | Aufgabe | Zweimal nicht erreicht, du bist dran |
 | `Abnahme: neu` | Aufgabe, von dir | Neuer Anlauf, der Zähler beginnt von vorn |
@@ -225,4 +227,4 @@ Der Stand steht nur in Kommentaren im Issue, deren erste Zeile ein Marker ist; e
 
 Grenzen: Mehrere Steuerrechner teilen die Sperre nicht, ein Rechner kann dann überbelegt werden; eine Überbelegung nimmt er nicht zurück, und der alte Dirigent sieht die Sitzungen des neuen nicht. Ohne `rechner.json` gilt wie bisher ein Platz je Epic auf dem eigenen Rechner.
 
-Noch nicht enthalten: Prüfung und Vorstellung des ganzen Epics (#1188), Nachweis erst ab einem Zeitpunkt (#1189).
+Noch nicht enthalten: Prüfung und Vorstellung des ganzen Epics (#1188).
