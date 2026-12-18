@@ -74,6 +74,8 @@ Antworten im Ablauf enden mit einer dieser Zeilen:
 
 In der neuen Herdr-App trägt jede Claude-Sitzung denselben Stand als Labels `openspec.ticket`, `openspec.phase`, `openspec.step`, `openspec.next` und `openspec.turn` (`du`, `claude` oder `wartet`); sichtbar mit `hc get <Terminal>`. Ohne laufende Aufgabe fehlen sie. Abschalten: `herdr: enabled: false` in `openspec.yaml`.
 
+**„Needs you“ in der neuen Herdr-App (#1176):** Endet Claudes Antwort mit einer Zeile „❗ Du: …“ (Freigabe, `go`, `override`, Gerätetest oder eine Frage), steht die Sitzung kurz danach in der App unter „Needs you“, mit dem Text dieser Zeile. Antworten mit „⏳ Läuft noch“ oder „✅ Erledigt“ erscheinen dort nicht. Sobald du antwortest, verschwindet der Eintrag; ebenso beim Beenden der Sitzung und bei `/clear`. Steht im Auto-Modus eine Freigabe an, die Claude nicht selbst erteilen darf, zeigt `openspec.turn` `du` und `openspec.next` `approved`. Folge: Eine wartende Sitzung nimmt `hc send` anderer Sitzungen nur mit `hc send --force` an, auch Rückmeldungen von Hilfssitzungen. Gleicher Abschalter wie oben.
+
 Beim Start erfährt Claude außerdem, ob es in der neuen Herdr-App, im alten herdr oder in einem gewöhnlichen Terminal läuft und mit welchen Befehlen es dort weitere Sitzungen startet, anschreibt und auflistet. Du siehst davon nichts; in Cloud-Sitzungen und mit demselben Abschalter entfällt es.
 
 Auch in der neuen Herdr-App gibt Claude die Arbeit selbst an eine frische Sitzung weiter: Sie öffnet sich in einem eigenen Bereich mit Nummer und Titel der Aufgabe. Die alte Sitzung schließt sich, sobald sie fertig ist.

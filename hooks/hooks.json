@@ -189,6 +189,11 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/dirigent_sitzung.py",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_needs_you.py",
+            "timeout": 5
           }
         ]
       }
@@ -209,6 +214,11 @@
           {
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/plugin_refresh.py hook",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_needs_you.py",
             "timeout": 5
           }
         ]
@@ -231,6 +241,11 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/process_watchdog.py end",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_needs_you.py",
+            "timeout": 5
           }
         ]
       }

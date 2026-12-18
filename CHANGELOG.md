@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.73.0] - 2026-12-18
+
+### Added — Warten auf den PO erscheint in der Herdr-App unter „Needs you“ (#1176)
+- Neuer Hook `core/hooks/herdr_needs_you.py` (Stop, UserPromptSubmit, SessionEnd): Endet die letzte Antwort mit „❗ Du: …“ (nicht im Zitat oder Codeblock), meldet ein losgelöster Nachsender nach Claudes eigenem `done` den Zustand `blocked` mit dem Text der Zeile (höchstens 100 Zeichen) an das Terminal von `claude`; er wartet per `hc get` höchstens 60 s. Jeder neue Zug macht ältere Nachsender ungültig; `SessionEnd` (Ende, `/clear`) sendet `state=clear`. Nur in der neuen Herdr-App, interaktiv und mit eingeschaltetem Framework; sonst still mit Exit 0.
+- `core/hooks/workflow.py`: Liefert `auto-approve` `human`, obwohl die Ampel grün ist, vermerkt es das zur Briefing-Prüfsumme (`.claude/workflows/<name>.auto-human`, die State-Datei bleibt unverändert); `next_step` nennt dann die PO-Freigabe (`openspec.turn=du`, `openspec.next=approved`). `set-briefing` hebt den Vermerk auf.
+- `docs/bedienung.md`: Abschnitt „Needs you“, inklusive `hc send --force` für wartende Sitzungen. Tests: `tests/test_herdr_needs_you_1176.py`.
+
 ## [4.72.1] - 2026-12-18
 
 ### Fixed — Heilung der Reste: Tempo und abweichende .pyc (#1141)
