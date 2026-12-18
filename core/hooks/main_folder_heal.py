@@ -231,21 +231,35 @@ _PAGE = 4096
 _LOCK_AGE_S = 600
 
 
-def _remnant_kind(folder: Path, rel: str, entry, deadline: float) -> str:
-    """voll | anfang | leer | abweichend: Arbeitskopie gegen den Blob aus upstream."""
-    if entry is None:
+def _versions(folder: Path, upstream: str, rel: str, deadline: float,
+              tip=None) -> "list[tuple[str, str]]":
+    """(Modus, Blob-ID) aller Fassungen von rel in HEAD..upstream, Spitze zuerst."""
+    out: "list[tuple[str, str]]" = [tip] if tip else []
+    commits = _run(["--literal-pathspecs", "log", "--format=%H", f"HEAD..{upstream}",
+                    "--", rel], folder, deadline).split()
+    for commit in commits:
+        entry = _tree(folder, commit.decode(), [rel], deadline).get(rel)
+        if entry and entry not in out:
+            out.append(entry)
+    return out
+
+
+def _remnant_kind(folder: Path, rel: str, versions, deadline: float) -> str:
+    """voll | anfang | leer | abweichend: Arbeitskopie gegen alle Fassungen aus upstream."""
+    if not versions:
         return "abweichend"
     if not os.path.lexists(folder / rel):
         return "leer"
-    if not _same_kind(folder, rel, entry[0]):
+    fitting = [v for v in versions if _same_kind(folder, rel, v[0])]
+    if not fitting:
         return "abweichend"
     data = (folder / rel).read_bytes()
     if not data:
         return "leer"
-    blob = _run(["cat-file", "blob", entry[1]], folder, deadline)
-    if data == blob:
+    blobs = [_run(["cat-file", "blob", oid], folder, deadline) for _m, oid in fitting]
+    if data in blobs:
         return "voll"
-    if len(data) % _PAGE == 0 and blob.startswith(data):
+    if len(data) % _PAGE == 0 and any(b.startswith(data) for b in blobs):
         return "anfang"
     return "abweichend"
 
@@ -269,7 +283,9 @@ def _classify_remnants(folder: Path, upstream: str,
     if outside:
         return _remnant_reason(outside), []
     tree = _tree(folder, upstream, changed, deadline)
-    kinds = {rel: _remnant_kind(folder, rel, tree.get(rel), deadline) for rel in changed}
+    kinds = {rel: _remnant_kind(folder, rel,
+                                _versions(folder, upstream, rel, deadline, tree.get(rel)),
+                                deadline) for rel in changed}
     differ = [rel for rel, k in kinds.items() if k == "abweichend"]
     if differ:
         return _remnant_reason(differ), []
