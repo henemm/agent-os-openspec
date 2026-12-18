@@ -953,6 +953,14 @@ _SYNC_MAIN_BUDGET_S = 18
 
 def _sync_main_message(res) -> "tuple[int, str]":
     """(Exit-Code, Meldung) zum Ergebnis des Kerns `session_banner.sync_folder`."""
+    code, msg = _sync_main_status(res)
+    lock = getattr(res, "lock_moved", None)
+    if lock:
+        msg = f"Verwaiste Sperre index.lock nach {lock} gesichert. {msg}"
+    return code, msg
+
+
+def _sync_main_status(res) -> "tuple[int, str]":
     if res.status == "nachgezogen":
         return 0, (f"Haupt-Ordner {res.folder} auf {res.upstream} nachgezogen "
                    f"({res.count} Änderungen).")
@@ -973,7 +981,11 @@ def _do_sync_main() -> None:
     Aus einem Worktree wirkt der Befehl auf den zugehoerigen Haupt-Ordner (erster
     Eintrag von `git worktree list`), dort nur auf dem Standardzweig. Die Regeln
     stehen im gemeinsamen Kern `session_banner.sync_folder`. Ueberschreibt nie
-    Arbeit: kein reset/checkout/stash/rebase. Neu (#1121): unversionierte Dateien,
+    Arbeit: kein reset/stash/rebase. `checkout` nur fuer nachweisliche Reste eines
+    abgebrochenen Nachziehens (#1141: voll gleich oder 4096er-Anfang des eingehenden
+    Stands), nach Sicherung in `<git-dir>/agentos-reste/`; nur hier wird zusaetzlich
+    eine verwaiste `index.lock` (aelter als 10 Minuten) dorthin verschoben und genannt.
+    Neu (#1121): unversionierte Dateien,
     die byteweise gleich den eingehenden sind, werden vor dem Merge nach
     `<git-dir>/agentos-reste/` verschoben (nie geloescht) und bei endgueltig
     gescheitertem Merge zurueckgeschoben; abweichende werden genannt und nicht
@@ -997,7 +1009,7 @@ def _do_sync_main() -> None:
         res = session_banner.sync_folder(
             main or Path(cwd), fetch_timeout=_SYNC_MAIN_FETCH_TIMEOUT_S,
             deadline=time.monotonic() + _SYNC_MAIN_BUDGET_S,
-            default_branch_only=main is not None)
+            default_branch_only=main is not None, heal_lock=True)
         code, msg = _sync_main_message(res)
     except SystemExit:
         raise

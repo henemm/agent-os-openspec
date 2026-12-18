@@ -444,6 +444,7 @@ class SyncResult:
                  upstream: str = "") -> None:
         self.status, self.folder, self.count = status, folder, count
         self.reason, self.upstream = reason, upstream
+        self.lock_moved: "Path | None" = None  # gesicherte index.lock (#1141)
 
 
 def _default_branch(folder: Path, left) -> "str | None":
@@ -490,6 +491,9 @@ def _fetch(folder: Path, remote: str, deadline: float, fetch_timeout: float, lef
     return False
 
 
+_UNSAVED = "Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien"
+
+
 def _blocker(folder: Path, upstream: str, left) -> "str | None":
     """Grund in Alltagssprache, warum nicht nachgezogen werden darf, sonst None."""
     for name in ("MERGE_HEAD", "rebase-merge", "rebase-apply"):
@@ -503,7 +507,7 @@ def _blocker(folder: Path, upstream: str, left) -> "str | None":
     if status is None:
         return "Der Zustand des Hauptordners ist nicht lesbar"
     if status:
-        return "Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien"
+        return _UNSAVED
     if _git(["merge-base", "--is-ancestor", "HEAD", upstream], folder, left(1)) is None:
         return ("Der Hauptordner enthält eigene Änderungen, die auf dem Server fehlen "
                 "(Historie abgewichen)")
@@ -552,12 +556,26 @@ def _heal(folder: Path, upstream: str, left) -> "tuple[str | None, list]":
         return None, []
 
 
-def _restore(moved: list) -> None:
-    if not moved:
+def _heal_remnants(folder: Path, upstream: str, left) -> "tuple[str | None, list]":
+    """Reste eines abgebrochenen Nachziehens sichern und herstellen (#1141); wirft nie,
+    jeder Fehler blockiert wie bisher."""
+    try:
+        import main_folder_heal
+        reason, remnants = main_folder_heal.heal_remnants(folder, upstream, left(3))
+    except Exception:
+        return _UNSAVED, []
+    if reason is None:
+        reason = _blocker(folder, upstream, left)
+    return reason, remnants
+
+
+def _restore(moved: list, remnants: "list | None" = None) -> None:
+    if not moved and not remnants:
         return
     try:
         import main_folder_heal
         main_folder_heal.restore(moved)
+        main_folder_heal.restore_remnants(remnants)
     except Exception:
         pass
 
@@ -566,12 +584,16 @@ def _pull_forward(folder: Path, branch: str, upstream: str, count: int, deadline
                   left) -> SyncResult:
     """Haupt-Ordner fast-forward nachziehen oder den Grund nennen."""
     reason = _blocker(folder, upstream, left)
+    moved: list = []
+    remnants: list = []
+    if reason == _UNSAVED:
+        reason, remnants = _heal_remnants(folder, upstream, left)
     if reason is None and deadline - _monotonic() < _MIN_MERGE_S:
         reason = "Das Zeitbudget war erschöpft"
-    moved: list = []
     if reason is None:
         reason, moved = _heal(folder, upstream, left)
     if reason is not None:
+        _restore(moved, remnants)
         return SyncResult("nicht_nachgezogen", folder, count, reason, upstream)
     outcome = _ff_merge(folder, upstream, min(_MERGE_TIMEOUT_S, deadline - _monotonic()))
     if outcome == "ok":
@@ -580,7 +602,7 @@ def _pull_forward(folder: Path, branch: str, upstream: str, count: int, deadline
         return SyncResult("laeuft_noch", folder, count, upstream=upstream)
     res = _retry_after_failed_merge(folder, branch, upstream, deadline, left)
     if res.status == "nicht_nachgezogen":
-        _restore(moved)
+        _restore(moved, remnants)
     return res
 
 
@@ -616,14 +638,26 @@ def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
     return _pull_forward(folder, branch, upstream, behind, deadline, left)
 
 
+def _heal_lock(folder: Path, end: float) -> "Path | None":
+    try:
+        import main_folder_heal
+        return main_folder_heal.heal_stale_lock(folder, max(0.1, min(2, end - _monotonic())))
+    except Exception:
+        return None
+
+
 def sync_folder(folder, *, fetch_timeout: float = _FETCH_TIMEOUT_S,
                 deadline: "float | None" = None,
-                default_branch_only: bool = False) -> SyncResult:
+                default_branch_only: bool = False, heal_lock: bool = False) -> SyncResult:
     """Gemeinsamer Kern (#1069): Fetch, Rueckstand, Ausschlussgruende, `merge --ff-only`;
-    `default_branch_only` (Ausloeser aus einem Worktree) nur der Standardzweig. Wirft nie."""
+    `default_branch_only` (Ausloeser aus einem Worktree) nur der Standardzweig;
+    `heal_lock` (nur `sync-main`, #1141) sichert eine verwaiste `index.lock`. Wirft nie."""
     try:
         end = deadline if deadline is not None else _monotonic() + _TOTAL_BUDGET_S
-        return _sync_folder(Path(folder), fetch_timeout, end, default_branch_only)
+        lock = _heal_lock(Path(folder), end) if heal_lock else None
+        res = _sync_folder(Path(folder), fetch_timeout, end, default_branch_only)
+        res.lock_moved = lock
+        return res
     except Exception as exc:
         return SyncResult("nicht_messbar", folder, reason=f"interner Fehler ({type(exc).__name__})")
 
