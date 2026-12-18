@@ -961,6 +961,9 @@ def _sync_main_message(res) -> "tuple[int, str]":
     if res.status == "lokal_voraus":
         return 0, (f"Haupt-Ordner {res.folder} ist lokal voraus ({res.upstream}), "
                    "nichts nachzuziehen.")
+    if res.status == "laeuft_noch":
+        return 1, (f"Haupt-Ordner {res.folder} wird noch nachgezogen, das läuft im "
+                   "Hintergrund zu Ende. Gleich erneut prüfen.")
     return 1, f"{res.reason or 'Nachziehen nicht moeglich'} — nichts geaendert."
 
 
@@ -970,8 +973,13 @@ def _do_sync_main() -> None:
     Aus einem Worktree wirkt der Befehl auf den zugehoerigen Haupt-Ordner (erster
     Eintrag von `git worktree list`), dort nur auf dem Standardzweig. Die Regeln
     stehen im gemeinsamen Kern `session_banner.sync_folder`. Ueberschreibt nie
-    Arbeit: kein reset/checkout/stash/rebase. Exit 0 bei aktuell, nachgezogen und
-    lokal voraus; jeder Abbruch laesst den Ordner unveraendert (Exit 1, Meldung).
+    Arbeit: kein reset/checkout/stash/rebase. Neu (#1121): unversionierte Dateien,
+    die byteweise gleich den eingehenden sind, werden vor dem Merge nach
+    `<git-dir>/agentos-reste/` verschoben (nie geloescht) und bei endgueltig
+    gescheitertem Merge zurueckgeschoben; abweichende werden genannt und nicht
+    angefasst. Exit 0 bei aktuell, nachgezogen und lokal voraus; jeder Abbruch
+    laesst den Ordner unveraendert (Exit 1, Meldung). Laeuft der Merge nach der
+    Wartezeit noch, wird er nicht beendet (Exit 1, Status `laeuft_noch`).
     Der Schalter `main_folder.auto_sync` gilt hier nicht (bewusst getippt).
     """
     try:

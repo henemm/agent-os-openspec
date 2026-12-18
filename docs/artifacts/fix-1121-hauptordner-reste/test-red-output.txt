@@ -1,0 +1,142 @@
+FFFFFFFFFFFFFFFFF                                                        [100%]
+=================================== FAILURES ===================================
+________________ test_gleiche_unversionierte_werden_nachgezogen ________________
+tests/test_hauptordner_reste_1121.py:92: in test_gleiche_unversionierte_werden_nachgezogen
+    assert res.returncode == 0, res.stdout + res.stderr
+E   AssertionError: sync-main: Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert — nichts geaendert.
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/528569883885/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...e=1, stdout='sync-main: Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert — nichts geaendert.\n', stderr='').returncode
+__________________ test_gleiche_ignorierte_werden_nachgezogen __________________
+tests/test_hauptordner_reste_1121.py:109: in test_gleiche_ignorierte_werden_nachgezogen
+    assert _reste(r).get("x.log") == b"log\n"
+E   AssertionError: assert None == b'log\n'
+E    +  where None = <built-in method get of dict object at 0x10766bfc0>('x.log')
+E    +    where <built-in method get of dict object at 0x10766bfc0> = {}.get
+E    +      where {} = _reste(namespace(origin=PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1276/test_gl...4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1276/test_gleiche_ignorierte_werden0/main/.claude/worktrees/w1')}))
+_____________________ test_eine_abweichende_haelt_alles_an _____________________
+tests/test_hauptordner_reste_1121.py:125: in test_eine_abweichende_haelt_alles_an
+    assert "y.txt" in res.reason and "x.txt" not in res.reason
+E   AssertionError: assert ('y.txt' in 'Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert')
+E    +  where 'Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert' = <session_banner.SyncResult object at 0x1077ea350>.reason
+______________________ test_mehr_als_fuenf_pfade_gekuerzt ______________________
+tests/test_hauptordner_reste_1121.py:138: in test_mehr_als_fuenf_pfade_gekuerzt
+    assert len(re.findall(r"f\d\.txt", res.reason)) == 5
+E   AssertionError: assert 0 == 5
+E    +  where 0 = len([])
+E    +    where [] = <function findall at 0x105b0dfe0>('f\\d\\.txt', 'Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert')
+E    +      where <function findall at 0x105b0dfe0> = re.findall
+E    +      and   'Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert' = <session_banner.SyncResult object at 0x1077ead50>.reason
+_______________ test_ignorierte_abweichende_nicht_ueberschrieben _______________
+tests/test_hauptordner_reste_1121.py:151: in test_ignorierte_abweichende_nicht_ueberschrieben
+    assert res.status == "nicht_nachgezogen"
+E   AssertionError: assert 'nachgezogen' == 'nicht_nachgezogen'
+E     
+E     - nicht_nachgezogen
+E     ? ------
+E     + nachgezogen
+_____________ test_ff_merge_allein_ueberschreibt_ignorierte_nicht ______________
+tests/test_hauptordner_reste_1121.py:165: in test_ff_merge_allein_ueberschreibt_ignorierte_nicht
+    assert (r.main / "i.log").read_text() == "lokal\n"
+E   AssertionError: assert 'upstream\n' == 'lokal\n'
+E     
+E     - lokal
+E     + upstream
+__________ test_abweichende_arten_gelten_als_abweichend[ausfuehrbit] ___________
+tests/test_hauptordner_reste_1121.py:192: in test_abweichende_arten_gelten_als_abweichend
+    assert name in res.reason
+E   AssertionError: assert 'p.txt' in 'Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert'
+E    +  where 'Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert' = <session_banner.SyncResult object at 0x1077beea0>.reason
+____________ test_abweichende_arten_gelten_als_abweichend[symlink] _____________
+tests/test_hauptordner_reste_1121.py:192: in test_abweichende_arten_gelten_als_abweichend
+    assert name in res.reason
+E   AssertionError: assert 'p.txt' in 'Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert'
+E    +  where 'Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert' = <session_banner.SyncResult object at 0x105df6d50>.reason
+__________ test_abweichende_arten_gelten_als_abweichend[verzeichnis] ___________
+tests/test_hauptordner_reste_1121.py:192: in test_abweichende_arten_gelten_als_abweichend
+    assert name in res.reason
+E   AssertionError: assert 'p.txt' in 'Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert'
+E    +  where 'Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert' = <session_banner.SyncResult object at 0x1077a6580>.reason
+___________ test_abweichende_arten_gelten_als_abweichend[elternpfad] ___________
+tests/test_hauptordner_reste_1121.py:192: in test_abweichende_arten_gelten_als_abweichend
+    assert name in res.reason
+E   AssertionError: assert 'z.txt' in 'Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert'
+E    +  where 'Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert' = <session_banner.SyncResult object at 0x1077a5040>.reason
+_____________________ test_merge_scheitert_dateien_zurueck _____________________
+tests/test_hauptordner_reste_1121.py:223: in test_merge_scheitert_dateien_zurueck
+    assert (_gitdir(r) / "agentos-nachziehen.log").is_file()
+E   AssertionError: assert False
+E    +  where False = is_file()
+E    +    where is_file = (PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1276/test_merge_scheitert_dateien_z0/main/.git') / 'agentos-nachziehen.log').is_file
+E    +      where PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1276/test_merge_scheitert_dateien_z0/main/.git') = _gitdir(namespace(origin=PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1276/test_me...4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1276/test_merge_scheitert_dateien_z0/main/.claude/worktrees/w1')}))
+_____________________ test_langsamer_merge_laeuft_zu_ende ______________________
+tests/test_hauptordner_reste_1121.py:237: in test_langsamer_merge_laeuft_zu_ende
+    assert res.status == "laeuft_noch", (res.status, res.reason)
+E   AssertionError: ('aktuell', '')
+E   assert 'aktuell' == 'laeuft_noch'
+E     
+E     - laeuft_noch
+E     + aktuell
+_________________ test_gescheiterter_merge_wird_protokolliert __________________
+tests/test_hauptordner_reste_1121.py:262: in test_gescheiterter_merge_wird_protokolliert
+    assert log.is_file(), "kein Merge-Protokoll"
+E   AssertionError: kein Merge-Protokoll
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1276/test_gescheiterter_merge_wird_0/main/.git/agentos-nachziehen.log').is_file
+___________________ test_fehler_im_heilmodul_verliert_nichts ___________________
+tests/test_hauptordner_reste_1121.py:273: in test_fehler_im_heilmodul_verliert_nichts
+    heal = importlib.import_module("main_folder_heal")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'main_folder_heal'
+______________________ test_unbeteiligte_dateien_bleiben _______________________
+tests/test_hauptordner_reste_1121.py:297: in test_unbeteiligte_dateien_bleiben
+    assert res.status == "nachgezogen", res.reason
+E   AssertionError: Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert
+E   assert 'nicht_nachgezogen' == 'nachgezogen'
+E     
+E     - nachgezogen
+E     + nicht_nachgezogen
+E     ? ++++++
+__________________ test_gross_kleinschreibung_und_sonderpfade __________________
+tests/test_hauptordner_reste_1121.py:321: in test_gross_kleinschreibung_und_sonderpfade
+    assert res.status == "nachgezogen", res.reason
+E   AssertionError: Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert
+E   assert 'nicht_nachgezogen' == 'nachgezogen'
+E     
+E     - nachgezogen
+E     + nicht_nachgezogen
+E     ? ++++++
+________________ test_hinweis_nach_push_und_banner_nennt_pfade _________________
+tests/test_hauptordner_reste_1121.py:335: in test_hinweis_nach_push_und_banner_nennt_pfade
+    assert "x.txt" in note, note
+E   AssertionError: Der Hauptordner /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1276/test_hinweis_nach_push_und_ban0/main liegt 1 Änderung(en) hinter dem Stand auf dem Server (origin/main) und wurde nach dem Push bzw. der Übernahme NICHT nachgezogen. Grund: Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert. Auftrag an Claude: Erklaere dem PO in Klartext ohne Git-Vokabular, dass der Projektstand im Hauptordner veraltet ist und warum; analysiere Fehler nicht gegen diesen veralteten Stand. Nach Behebung des Grundes nachziehen (auch aus einem Worktree): python3 /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1121/core/hooks/session_singleton_guard.py sync-main
+E   assert 'x.txt' in 'Der Hauptordner /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1276/test_hinweis_nach_...n3 /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1121/core/hooks/session_singleton_guard.py sync-main'
+=========================== short test summary info ============================
+FAILED tests/test_hauptordner_reste_1121.py::test_gleiche_unversionierte_werden_nachgezogen
+FAILED tests/test_hauptordner_reste_1121.py::test_gleiche_ignorierte_werden_nachgezogen
+FAILED tests/test_hauptordner_reste_1121.py::test_eine_abweichende_haelt_alles_an
+FAILED tests/test_hauptordner_reste_1121.py::test_mehr_als_fuenf_pfade_gekuerzt
+FAILED tests/test_hauptordner_reste_1121.py::test_ignorierte_abweichende_nicht_ueberschrieben
+FAILED tests/test_hauptordner_reste_1121.py::test_ff_merge_allein_ueberschreibt_ignorierte_nicht
+FAILED tests/test_hauptordner_reste_1121.py::test_abweichende_arten_gelten_als_abweichend[ausfuehrbit]
+FAILED tests/test_hauptordner_reste_1121.py::test_abweichende_arten_gelten_als_abweichend[symlink]
+FAILED tests/test_hauptordner_reste_1121.py::test_abweichende_arten_gelten_als_abweichend[verzeichnis]
+FAILED tests/test_hauptordner_reste_1121.py::test_abweichende_arten_gelten_als_abweichend[elternpfad]
+FAILED tests/test_hauptordner_reste_1121.py::test_merge_scheitert_dateien_zurueck
+FAILED tests/test_hauptordner_reste_1121.py::test_langsamer_merge_laeuft_zu_ende
+FAILED tests/test_hauptordner_reste_1121.py::test_gescheiterter_merge_wird_protokolliert
+FAILED tests/test_hauptordner_reste_1121.py::test_fehler_im_heilmodul_verliert_nichts
+FAILED tests/test_hauptordner_reste_1121.py::test_unbeteiligte_dateien_bleiben
+FAILED tests/test_hauptordner_reste_1121.py::test_gross_kleinschreibung_und_sonderpfade
+FAILED tests/test_hauptordner_reste_1121.py::test_hinweis_nach_push_und_banner_nennt_pfade
+17 failed in 19.12s

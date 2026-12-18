@@ -381,7 +381,7 @@ Grundsatz seit #662/#663: herdr tippt nie in eine laufende Sitzung. Einzige, vom
 
 Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/settings.json` (Copy-Modus). Reihenfolge innerhalb eines Events entspricht der Listen-Reihenfolge in `hooks.json`.
 
-**SessionStart:** `session_singleton_guard.py register` — legt Sitzungseintrag an → `session_banner.py` — zeigt Version, frischt markierte Kurzbefehle in `~/.claude/commands` auf, zieht den Haupt-Ordner über den gemeinsamen Kern `sync_folder` nach (#1069); Unerledigtes geht per `additionalContext` an Claude (#399) → `plugin_refresh.py hook` — startet gedrosselt die Plugin-Aktualisierung (#746) → `herdr_resume.py` — nur in der neuen Herdr-App: meldet, wie das Gespräch nach Absturz oder Neustart weitergeht; ebenso nach `EnterWorktree`/`ExitWorktree` (PostToolUse), denn `claude --resume` findet ein Gespräch nur in seinem Ordner. Ein schlafender Wächter-Prozess hält die Meldung gültig, wenn Claude als erstes Programm des Terminals per `kill -9` endet (#1113)
+**SessionStart:** `session_singleton_guard.py register` — legt Sitzungseintrag an → `session_banner.py` — zeigt Version, frischt markierte Kurzbefehle in `~/.claude/commands` auf, zieht den Haupt-Ordner über den gemeinsamen Kern `sync_folder` nach (#1069; inhaltsgleiche unversionierte Dateien legt er dabei nach `agentos-reste` beiseite, ein noch laufender Merge bleibt ohne Hinweis, #1121); Unerledigtes geht per `additionalContext` an Claude (#399) → `plugin_refresh.py hook` — startet gedrosselt die Plugin-Aktualisierung (#746) → `herdr_resume.py` — nur in der neuen Herdr-App: meldet, wie das Gespräch nach Absturz oder Neustart weitergeht; ebenso nach `EnterWorktree`/`ExitWorktree` (PostToolUse), denn `claude --resume` findet ein Gespräch nur in seinem Ordner. Ein schlafender Wächter-Prozess hält die Meldung gültig, wenn Claude als erstes Programm des Terminals per `kill -9` endet (#1113)
 
 **PreToolUse, alle Tools:** `session_singleton_guard.py guard` — erzwingt Worktree-Pflicht (blockt Schreib-Tools im Haupt-Repo; je Projekt abschaltbar mit `worktree: required: false`, #1048) → `secret_egress_guard.py` — blockt ausgeschriebene `.env`-Werte in JEDEM Tool-Input und, nur bei Bash, Umleitungsziele ausserhalb der Sicherheitszone (Issue #97/#237). Bewusst ohne Matcher: der Wert-Check gilt fuer alle Tools, nicht nur Bash.
 
@@ -427,6 +427,16 @@ auch bei `framework.enabled: false`) und `scripts/ship.py` (nach dem Merge, vor 
 nutzen. Bei offenen Änderungen, laufendem Merge/Rebase, eigenen Commits, anderem Zweig oder
 gescheitertem Fast-Forward bleibt alles unverändert (Hinweis an Claude bzw. Exit 1); offline schweigt
 der Automatismus. Schalter `main_folder.auto_sync` (Vorgabe an) gilt nur für den Automatismus.
+Seit #1121 prüft `main_folder_heal.heal_untracked` vor dem Merge unversionierte (auch ignorierte)
+Dateien am Zielpfad eingehender Dateien: sind alle byteweise gleich (reguläre Datei, gleiches
+Ausführbit), werden sie nach `<git-dir>/agentos-reste/<UTC-Zeit>/<Pfad>` verschoben (nie gelöscht)
+und bei endgültig gescheitertem Merge zurückgeschoben, ohne ein vorhandenes Ziel zu überschreiben;
+ist eine abweichend (auch Symlink, Verzeichnis im Weg, Datei auf einem Elternpfad), wird nichts
+angefasst und der Grund nennt bis zu 5 Pfade. Der Merge läuft mit `--no-overwrite-ignore` und
+protokolliert jeden Versuch samt `exit=` in `<git-dir>/agentos-nachziehen.log` (ab 64 KB neu).
+Nach der Wartezeit wird er nicht mehr per SIGTERM beendet (kippt #399), sondern läuft im
+Hintergrund zu Ende: Status `laeuft_noch`, kein zweiter Versuch, Banner und `post_bash` schweigen,
+`sync-main` endet mit Exit 1 und dem Hinweis, gleich erneut zu prüfen.
 
 **Kein Hook — Registrierung je Issue:** `issue_claim.py` (#461), aufgerufen von `workflow.py start/switch/phase/abandon/ship-status/claim`: Eintrag als Kommentar am Issue, Doppelstart bricht ab (`--uebernehmen`), fail-open ohne Netz; aus mit `issue_claim.enabled: false` oder `OPENSPEC_ISSUE_CLAIM=0`. Ohne Workflow registriert auch `workflow.py nachweis <N>` (`nachweis.py`, #994, Stand je Sitzung in `.claude/nachweis/`, Freigabe mit `--fertig`); ein späteres `start` derselben Sitzung verwendet den Eintrag weiter.
 
