@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.69.1] - 2026-12-18
+
+### Fixed — Testläufe schreiben nicht mehr per ssh auf echte Rechner (#1170)
+
+- Testdateien entfernten für ihre Abschottung alle `OPENSPEC_`-Variablen und damit auch `OPENSPEC_LAGEBILD_VERTEILEN=0`; der Dirigent kopierte dann Test-Lagebilder per ssh auf iMac, MacBook Pro und Air (nachgestellt: 48 Kopien und 32 Messungen je Lauf der Dirigent-Tests).
+- `tests/conftest.py` legt für den ganzen Lauf ein verweigerndes `ssh` vorn in den Suchpfad (Exit 255, Protokoll `ssh.log` daneben); Tests mit eigenem ssh-Ersatz gehen weiter vor. Beleg: `tests/test_kein_netz_im_test_1170.py`.
+
 ## [4.69.0] - 2026-12-18
 
 ### Added — Neuer Dirigent 2/6: Fragen und Stillstand als „Needs you“ (#1151, Epic #1149)
