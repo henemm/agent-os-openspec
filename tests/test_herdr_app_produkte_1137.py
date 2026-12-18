@@ -1,4 +1,4 @@
-"""Ansicht „Produkte“ in der Ticket-Spalte (#1137): Produkt -> Epic -> Sitzungen, reine Funktionen ueber node."""
+"""Ansicht „Produkte“ in der Ticket-Spalte (#1137): Produkt -> Epic -> Sitzungen, Daten direkt aus GitHub (GraphQL)."""
 import json
 import os
 import re
@@ -11,10 +11,7 @@ from pathlib import Path
 import pytest
 
 from test_herdr_app_ticketspalte_1117 import MOD, SKRIPT, app, stand  # noqa: F401
-from test_herdr_app_lagebild_1118 import JETZT, NODE, T0, braucht_node, datei, epic, zeile
-
-MIN = 60_000
-
+from test_herdr_app_lagebild_1118 import JETZT, NODE, braucht_node
 
 def modul(ausdruck, **e):
     """Wertet `ausdruck` in einer Kopie des Mod-Ordners aus; `m` = produkte.js, `l` = lagebild.js."""
@@ -30,9 +27,24 @@ def modul(ausdruck, **e):
     return json.loads(lauf.stdout)
 
 
-def produkte(daten, karten, fehler=None, jetzt=JETZT):
+def gh_epic(repo, n, titel, total, completed, teile=()):
+    return {"number": n, "title": titel, "repository": {"name": repo},
+            "subIssuesSummary": {"total": total, "completed": completed},
+            "subIssues": {"nodes": [{"number": t} for t in teile]}}
+
+
+def gh(*epics):
+    """Antworttext von `gh api graphql` (Suche nach offenen Epics)."""
+    return json.dumps({"data": {"search": {"nodes": list(epics)}}})
+
+
+def lies(text):
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+
+
+def produkte(epics, karten, fehler=False, jetzt=JETZT):
     return modul("return m.produkte(e.stand, e.karten, e.jetzt);",
-                 stand={"daten": daten, "fehler": fehler}, karten=karten, jetzt=jetzt)
+                 stand={"epics": epics, "fehler": fehler}, karten=karten, jetzt=jetzt)
 
 
 def karte(address, nr="", projekt="kassenbuch", id="claude", titel=None, zusatz=""):
@@ -57,228 +69,190 @@ def adressen(karten):
 
 
 def zwei_repos():
-    return datei(
-        epic(200, zeile(213, "arbeitet"), zeile(214, "fertig"), zeile(215, "fertig"), zeile(216, "wartet"),
-             zeile(217, "als_naechstes"), zeile(218, "fertig"), titel="Belege"),
-        epic(5, zeile(6, "arbeitet", repo="wetter"), zeile(7, "fertig", repo="wetter"), repo="wetter",
-             titel="Radar"),
-    )
+    return lies(gh(gh_epic("kassenbuch", 200, "Belege", 6, 3, teile=(213, 214, 215, 216, 217, 218)),
+                   gh_epic("wetter", 5, "Radar", 2, 1, teile=(6, 7))))
 
 
-# --- AC-1 / AC-2: Gruppierung ---------------------------------------------------
+# --- AC-1: GitHub-Antwort -> Epics je Produkt --------------------------------------
 
 @braucht_node
-def test_gruppierung_produkt_epic_karten_zwei_repos():
-    karten = [karte("k1", "213"), karte("k2", "6", projekt="wetter"), karte("k3", "200"),
-              karte("k4", "217")]
-    erg = produkte(zwei_repos(), karten)
+def test_antwort_wird_zu_epics_mit_n_von_m_und_prozent():
+    epics = zwei_repos()
+    assert [(e["repo"], e["nr"], e["titel"], e["fortschritt"], e["prozent"]) for e in epics] == [
+        ("kassenbuch", "#200", "Belege", "3 von 6", 50), ("wetter", "#5", "Radar", "1 von 2", 50)]
+    assert lies(gh(gh_epic("a", 1, "x", 3, 1)))[0]["prozent"] == 33, "gerundet"
+
+
+@braucht_node
+def test_epic_ohne_teilaufgaben_hat_null_prozent():
+    (e,) = lies(gh(gh_epic("kassenbuch", 7, "Leer", 0, 0)))
+    assert (e["fortschritt"], e["prozent"]) == ("0 von 0", 0)
+
+
+@braucht_node
+def test_prozent_ist_auf_100_begrenzt():
+    (e,) = lies(gh(gh_epic("kassenbuch", 8, "Mehr fertig als da", 2, 5)))
+    assert (e["fortschritt"], e["prozent"]) == ("5 von 2", 100)
+
+
+@braucht_node
+def test_produkte_ohne_sitzung_erscheinen_mit_ihren_epics():
+    erg = produkte(zwei_repos(), [])
     assert sorted(namen(erg)) == ["kassenbuch", "wetter"]
-    kb = produkt(erg, "kassenbuch")
-    assert [ep["nr"] for ep in kb["epics"]] == ["#200"]
-    ep = kb["epics"][0]
-    assert (ep["titel"], ep["fortschritt"]) == ("Belege", "3 von 6 fertig")
-    assert adressen(ep["karten"]) == ["k1", "k3", "k4"], "Zeilen des Epics und das Epic selbst, Reihenfolge bleibt"
-    assert kb["karten"] == [], "keine Karte ohne Epic"
-    we = produkt(erg, "wetter")
-    assert [(e["nr"], e["titel"], e["fortschritt"]) for e in we["epics"]] == [("#5", "Radar", "1 von 2 fertig")]
-    assert adressen(we["epics"][0]["karten"]) == ["k2"]
-    assert erg["meldungen"] == [] and erg["blass"] is False
-    assert isinstance(erg["kopf"], str)
+    assert [(e["nr"], e["fortschritt"], e["prozent"]) for e in produkt(erg, "wetter")["epics"]] == [("#5", "1 von 2", 50)]
+    assert erg["meldungen"] == [] and erg["blass"] is False and isinstance(erg["kopf"], str)
+
+
+# --- AC-2: Zuordnung der Karten -----------------------------------------------------
+
+@braucht_node
+def test_karte_unter_epic_ueber_epic_oder_teilaufgabe_nummer():
+    karten = [karte("k1", "213"), karte("k2", "6", projekt="wetter"), karte("k3", "200"), karte("k4", "217")]
+    erg = produkte(zwei_repos(), karten)
+    assert adressen(produkt(erg, "kassenbuch")["epics"][0]["karten"]) == ["k1", "k3", "k4"]
+    assert adressen(produkt(erg, "wetter")["epics"][0]["karten"]) == ["k2"]
+    assert produkt(erg, "kassenbuch")["karten"] == []
 
 
 @braucht_node
-def test_produkt_ist_repo_des_epics():
-    """Zeile aus kassenbuch in einem Epic von wetter: die Karte steht unter wetter."""
-    daten = datei(epic(9, zeile(41, "arbeitet", repo="kassenbuch"), repo="wetter"))
-    erg = produkte(daten, [karte("k1", "41", projekt="kassenbuch")])
-    assert namen(erg) == ["wetter"]
-    assert adressen(produkt(erg, "wetter")["epics"][0]["karten"]) == ["k1"]
+def test_gleiche_nummer_anderes_produkt_gehoert_nicht_dazu():
+    erg = produkte(zwei_repos(), [karte("k1", "213", projekt="wetter")])
+    assert adressen(produkt(erg, "wetter")["karten"]) == ["k1"]
+    assert produkt(erg, "wetter")["epics"][0]["karten"] == []
 
 
 @braucht_node
-def test_sitzung_ohne_epic_direkt_unter_produkt_und_ohne_produkt():
-    karten = [karte("einzel", "58"), karte("gespraech", "", titel="Gespräch"),
-              karte("fremd", "300", projekt="wetter"), karte("leer", "1", projekt=""),
+def test_einzelsitzung_unter_produkt_und_ohne_produkt():
+    karten = [karte("einzel", "58"), karte("gespraech", "", titel="Gespräch"), karte("leer", "1", projekt=""),
               karte("nichts", "", projekt=None), karte("epic", "213")]
     erg = produkte(zwei_repos(), karten)
-    kb = produkt(erg, "kassenbuch")
-    assert adressen(kb["karten"]) == ["einzel", "gespraech"]
-    assert adressen(kb["epics"][0]["karten"]) == ["epic"]
-    we = produkt(erg, "wetter")
-    assert adressen(we["karten"]) == ["fremd"], "Epic fehlt in der Datei: direkt unter dem Ordner"
+    assert adressen(produkt(erg, "kassenbuch")["karten"]) == ["einzel", "gespraech"]
+    assert adressen(produkt(erg, "kassenbuch")["epics"][0]["karten"]) == ["epic"]
     assert adressen(produkt(erg, "Ohne Produkt")["karten"]) == ["leer", "nichts"]
     assert produkt(erg, "Ohne Produkt")["epics"] == []
 
 
+# --- AC-3 / AC-4: wartend, Reihenfolge ---------------------------------------------
+
 @braucht_node
-def test_nur_art_epic_zaehlt():
-    daten = datei(epic(200, zeile(213), art="kette", titel="Kette"), epic(300, zeile(301), titel="Echt"))
-    erg = produkte(daten, [karte("k1", "213")])
+def test_wartende_karte_markiert_epic_und_produkt_und_steht_zuerst():
+    epics = lies(gh(gh_epic("kassenbuch", 200, "A", 2, 0, teile=(201,)), gh_epic("kassenbuch", 30, "B", 1, 0, teile=(31,)),
+                    gh_epic("wetter", 9, "C", 1, 0, teile=(10,)), gh_epic("agenda", 1, "D", 1, 0)))
+    erg = produkte(epics, [])
+    assert namen(erg) == ["agenda", "kassenbuch", "wetter"] and [p["wartet"] for p in erg["produkte"]] == [False] * 3
+    assert [e["nr"] for e in produkt(erg, "kassenbuch")["epics"]] == ["#30", "#200"], "numerisch"
+    erg = produkte(epics, [karte("k", "201", id="du", zusatz="Rückfrage")])
+    assert namen(erg) == ["kassenbuch", "agenda", "wetter"]
     kb = produkt(erg, "kassenbuch")
-    assert [e["nr"] for e in kb["epics"]] == ["#300"]
-    assert adressen(kb["karten"]) == ["k1"]
-
-
-# --- AC-3: Epic ohne Sitzung, Wartezahl, Ausfall --------------------------------
-
-@braucht_node
-def test_epic_ohne_sitzung_mit_fortschritt_wartezahl_und_ausfall():
-    daten = datei(
-        epic(200, zeile(1, "wartet_auf_po"), zeile(2, "wartet_auf_po"), zeile(3, "fertig"), titel="A"),
-        epic(300, zeile(4, "wartet_auf_po"), zeile(5, "arbeitet"), titel="B"),
-        epic(400, zeile(6, "arbeitet"), ausfall=True, titel="C"),
-        epic(500, titel="D"),
-    )
-    erg = produkte(daten, [])
-    epics = {e["nr"]: e for e in produkt(erg, "kassenbuch")["epics"]}
-    assert set(epics) == {"#200", "#300", "#400", "#500"}
-    a, b, c, d = (epics[n] for n in ("#200", "#300", "#400", "#500"))
-    assert (a["fortschritt"], a["wartetAufPo"], a["hinweis"], a["wartet"]) == ("1 von 3 fertig", 2, "2 warten auf dich", True)
-    assert (b["wartetAufPo"], b["hinweis"]) == (1, "1 wartet auf dich")
-    assert (c["wartetAufPo"], c["hinweis"], c["ausfall"], c["wartet"]) == (0, "", "Ausfall", False)
-    assert a["ausfall"] == "" and d["ausfall"] == ""
-    assert (d["fortschritt"], d["karten"]) == ("0 von 0 fertig", [])
-    assert all(e["karten"] == [] for e in epics.values())
-
-
-# --- AC-4: Reihenfolge ----------------------------------------------------------
-
-@braucht_node
-def test_reihenfolge_wartendes_zuerst_dann_name_und_nummer():
-    daten = datei(
-        epic(200, zeile(201), titel="x"), epic(30, zeile(31), titel="y"), epic(1000, zeile(1001), titel="z"),
-        epic(7, zeile(8), repo="wetter"), epic(9, zeile(10, "wartet_auf_po", repo="wetter"), repo="wetter"),
-        epic(1, zeile(2), repo="agenda"),
-    )
-    erg = produkte(daten, [])
-    assert namen(erg) == ["wetter", "agenda", "kassenbuch"]
-    assert [p["wartet"] for p in erg["produkte"]] == [True, False, False]
-    assert [e["nr"] for e in produkt(erg, "wetter")["epics"]] == ["#9", "#7"]
-    assert [e["nr"] for e in produkt(erg, "kassenbuch")["epics"]] == ["#30", "#200", "#1000"], "numerisch"
-    # Sitzung mit Rückfrage/Freigabe (id "du") hebt Epic und Produkt nach vorn
-    erg = produkte(daten, [karte("k", "1001", id="du", zusatz="Rückfrage")])
-    assert namen(erg) == ["kassenbuch", "wetter", "agenda"]
-    kb = produkt(erg, "kassenbuch")
-    assert kb["wartet"] is True and [e["nr"] for e in kb["epics"]] == ["#1000", "#30", "#200"]
-    assert kb["epics"][0]["wartet"] is True
-    # Einzelsitzung, die auf den PO wartet, hebt ihr Produkt
-    erg = produkte(daten, [karte("z", "", projekt="agenda", id="du")])
-    assert namen(erg)[:2] == ["agenda", "wetter"] and produkt(erg, "agenda")["wartet"] is True
+    assert kb["wartet"] is True and [(e["nr"], e["wartet"]) for e in kb["epics"]] == [("#200", True), ("#30", False)]
+    erg = produkte(epics, [karte("z", "", projekt="wetter", id="du")])
+    assert namen(erg)[0] == "wetter" and produkt(erg, "wetter")["wartet"] is True
+    assert [e["wartet"] for e in produkt(erg, "wetter")["epics"]] == [False], "nur das Produkt wartet"
 
 
 @braucht_node
 def test_reihenfolge_stabil_und_deterministisch():
-    daten = datei(epic(200, zeile(213), zeile(214)), epic(5, zeile(6), repo="wetter"))
+    epics = lies(gh(gh_epic("kassenbuch", 200, "x", 2, 0, teile=(213, 214)), gh_epic("wetter", 5, "y", 1, 0, teile=(6,))))
     karten = [karte("a", "213"), karte("b", "58"), karte("c", "214"), karte("d", "")]
-    erg = produkte(daten, karten)
-    assert produkte(daten, karten) == erg
+    erg = produkte(epics, karten)
+    assert produkte(epics, karten) == erg
+    assert produkte(list(reversed(epics)), karten) == erg
     kb = produkt(erg, "kassenbuch")
     assert adressen(kb["epics"][0]["karten"]) == ["a", "c"] and adressen(kb["karten"]) == ["b", "d"]
-    gedreht = produkte(datei(*reversed(daten["vorhaben"])), karten)
-    assert [(p["name"], [e["nr"] for e in p["epics"]]) for p in gedreht["produkte"]] == \
-        [(p["name"], [e["nr"] for e in p["epics"]]) for p in erg["produkte"]]
 
 
-# --- AC-5: Datei fehlt, unlesbar, veraltet, weg -----------------------------------
+# --- AC-5: laden, Fehler, unlesbar ---------------------------------------------------
 
 @braucht_node
-def test_fehlt_und_unlesbar_ohne_epic_ebene_alle_karten_nach_produkt():
+def test_unlesbare_antworten_ergeben_none():
+    for text in (None, "", "kein json", "[]", "{}", json.dumps({"data": None}), json.dumps({"errors": [{}]}),
+                 json.dumps({"data": {"search": {"nodes": "x"}}})):
+        assert lies(text) is None, text
+
+
+@braucht_node
+def test_kaputte_knoten_werden_uebersprungen():
+    text = gh(None, 5, "x", {"number": 1}, {"number": 2, "repository": {}}, gh_epic("kassenbuch", 3, None, 2, 1))
+    (e,) = lies(text)
+    assert (e["nr"], e["titel"], e["fortschritt"]) == ("#3", "", "1 von 2")
+
+
+@braucht_node
+def test_laedt_noch_und_nicht_erreichbar_zeigen_sitzungen_ohne_epic_ebene():
     karten = [karte("k1", "213"), karte("k2", "6", projekt="wetter"), karte("k3", "", projekt="")]
-    for daten, fehler, meldung in ((None, "fehlt", "Kein Lagebild vorhanden"),
-                                   (None, "unlesbar", "Lagebild nicht lesbar"),
-                                   (zwei_repos(), "fehlt", "Kein Lagebild vorhanden"),
-                                   (zwei_repos(), "unlesbar", "Lagebild nicht lesbar")):
-        erg = produkte(daten, karten, fehler=fehler)
-        assert erg["meldungen"] == [meldung], fehler
+    for epics, fehler, meldung in ((None, False, "Epics werden geladen …"), (None, True, "GitHub nicht erreichbar")):
+        erg = produkte(epics, karten, fehler=fehler)
+        assert erg["meldungen"] == [meldung] and erg["blass"] is False
         assert sorted(namen(erg)) == ["Ohne Produkt", "kassenbuch", "wetter"]
-        assert all(p["epics"] == [] for p in erg["produkte"]), "keine Epic-Ebene"
+        assert all(p["epics"] == [] for p in erg["produkte"])
         assert adressen(produkt(erg, "kassenbuch")["karten"]) == ["k1"]
-        assert adressen(produkt(erg, "wetter")["karten"]) == ["k2"]
-        assert adressen(produkt(erg, "Ohne Produkt")["karten"]) == ["k3"]
 
 
 @braucht_node
-def test_meldungen_veraltet_dienst_steht_und_weg_wie_lagebild():
-    gut = zwei_repos()
-    for sekunden, meldungen in ((5 * 60 + 59, []), (6 * 60, ["VERALTET, Stand vor 6 Min"]),
-                                (15 * 60, ["Dienst steht, Stand vor 15 Min"])):
-        erg = produkte(gut, [karte("k1", "213")], jetzt=JETZT + sekunden * 1000)
-        assert erg["meldungen"] == meldungen, sekunden
-        assert erg["blass"] == bool(meldungen)
-        assert [e["nr"] for e in produkt(erg, "kassenbuch")["epics"]] == ["#200"], "Epics bleiben sichtbar"
-    erg = produkte(gut, [karte("k1", "213")], fehler="weg", jetzt=JETZT + 7 * MIN)
-    assert erg["meldungen"] == ["Rechner des Dirigenten nicht erreichbar", "VERALTET, Stand vor 7 Min"]
-    assert adressen(produkt(erg, "kassenbuch")["epics"][0]["karten"]) == ["k1"], "letzter Stand bleibt"
-    erg = produkte(None, [karte("k1", "213")], fehler="weg")
-    assert erg["meldungen"] == ["Rechner des Dirigenten nicht erreichbar"]
-    assert adressen(produkt(erg, "kassenbuch")["karten"]) == ["k1"]
-
-
-@braucht_node
-def test_meldungen_gleich_wie_abschnitt():
-    gut = zwei_repos()
-    for daten, fehler, jetzt in ((None, "fehlt", JETZT), (None, "unlesbar", JETZT), (gut, "weg", JETZT + 20 * MIN),
-                                 (gut, None, JETZT + 9 * MIN), (gut, None, JETZT)):
-        e = {"stand": {"daten": daten, "fehler": fehler}, "jetzt": jetzt}
-        erg = modul("const a = l.abschnitt(e.stand, null, e.jetzt), p = m.produkte(e.stand, [], e.jetzt);"
-                    "return [a.meldungen, p.meldungen, a.blass, p.blass];", **e)
-        assert erg[0] == erg[1] and erg[2] == erg[3], (fehler, jetzt)
+def test_fehler_nach_gutem_stand_zeigt_alten_stand_abgeblasst():
+    erg = produkte(zwei_repos(), [karte("k1", "213")], fehler=True)
+    assert erg["meldungen"] == ["GitHub nicht erreichbar"] and erg["blass"] is True
+    assert adressen(produkt(erg, "kassenbuch")["epics"][0]["karten"]) == ["k1"]
 
 
 @braucht_node
 def test_kein_absturz_bei_muell():
-    leer = {"daten": None, "fehler": None}
-    for stand_, karten in ((None, None), (leer, None), (leer, []), (None, []), ({}, [])):
+    for stand_, karten in ((None, None), ({}, None), ({"epics": None}, []), ({"epics": "x"}, []), ({"epics": [1, None]}, [])):
         erg = modul("return m.produkte(e.stand, e.karten, e.jetzt);", stand=stand_, karten=karten, jetzt=JETZT)
         assert erg["produkte"] == [] and isinstance(erg["meldungen"], list), (stand_, karten)
-    daten = datei(None, 5, "x", [1], epic(100, zeilen="nein"), {"art": "epic", "schluessel": 7},
-                  {"art": "epic"}, epic(200, None, "y", zeile(1), zeile(2, "fertig"), titel=None))
-    erg = produkte(daten, [karte("k1", "1"), karte("k2", "", projekt=None, titel=None)])
-    kb = produkt(erg, "kassenbuch")
-    ep = [e for e in kb["epics"] if e["nr"] == "#200"]
-    assert len(ep) == 1 and ep[0]["fortschritt"] == "1 von 2 fertig" and ep[0]["titel"] == ""
-    assert adressen(ep[0]["karten"]) == ["k1"]
-    assert [e for e in kb["epics"] if e["nr"] == "#100"][0]["fortschritt"] == "0 von 0 fertig"
-    assert adressen(produkt(erg, "Ohne Produkt")["karten"]) == ["k2"]
+    erg = produkte(zwei_repos(), [None, 5, "x", karte("k", "213")])
+    assert adressen(produkt(erg, "kassenbuch")["epics"][0]["karten"]) == ["k"]
 
 
-# --- Wiederverwendung aus lagebild.js -------------------------------------------
+# --- Abruf (github.js) und Zeichnung (main.js), quelltextnah -----------------------
 
-@braucht_node
-def test_lagebild_exportiert_alter_und_zeilenvon():
-    erg = modul("return [typeof l.alter, typeof l.zeilenVon, l.alter({ zeitpunkt: e.t0 }, e.jetzt),"
-                " l.zeilenVon({ zeilen: [null, 1, { n: 1 }] })];", t0=T0, jetzt=JETZT + 6 * MIN)
-    assert erg == ["function", "function", "VERALTET, Stand vor 6 Min", [{"n": 1}]]
+GH = MOD / "github.js"
 
 
-# --- AC-6: Umschalter, quelltextnah ------------------------------------------------
+def test_abruf_ist_eine_einzige_lesende_graphql_suche():
+    quelle = GH.read_text(encoding="utf-8")
+    assert re.search(r"\bexec\(", quelle) and len(re.findall(r"\bexec\(", quelle)) == 1
+    assert "gh" in quelle and "graphql" in quelle
+    assert "user:henemm label:epic state:open is:issue" in quelle
+    for feld in ("number", "title", "repository", "name", "subIssuesSummary", "total", "completed", "subIssues"):
+        assert feld in quelle, feld
+    assert not re.search(r"\bmutation\b|--method|-X\s|\bPOST\b|\bwriteTextFile\b|\bfetch\b|\bsetShared\b|\bhc\b", quelle)
 
-def test_main_umschalter_und_import():
+
+def test_main_ruft_abruf_nur_bei_sichtbarem_fenster_und_nie_im_check():
     main = (MOD / "main.js").read_text(encoding="utf-8")
-    assert re.search(r'^import \{[^}]*\bprodukte\b[^}]*\} from "\./produkte\.js";', main, re.M)
-    assert '"Tickets"' in main and '"Produkte"' in main, "Umschalter am Kopf der Spalte"
-    assert re.search(r"\bprodukte\(", main), "Ansicht Produkte wird berechnet"
-    assert re.search(r"cx\.notify\(\)", main), "Umschalten zeichnet ohne Neustart neu"
-    # „Tickets“ bleibt: Gruppen, weitere Sitzungen und Lagebild werden weiter gezeichnet
+    assert re.search(r'^import \{[^}]*\}\s*from "\./github\.js";', main, re.M)
+    assert re.search(r"cx\.timer\.every\(60000", main), "alle 60 s"
+    assert "checking()" in main and "window()?.visible" in main
+    assert "lagebild.json" not in (MOD / "produkte.js").read_text(encoding="utf-8")
+    assert not re.search(r"\b(exec|fetch|writeTextFile)\b", main), "Abruf nur in github.js"
+
+
+def test_main_zeichnet_balken_und_roten_indikator_und_laesst_tickets_unveraendert():
+    main = (MOD / "main.js").read_text(encoding="utf-8")
+    epiczeile = main.split("epiczeile(t, e)")[1].split("\n  produkt(")[0]
+    assert re.search(r"\bprozent\b", epiczeile), "Balkenbreite aus Prozent"
+    assert re.search(r"e\.wartet[^\n]*t\.blocked|t\.blocked[^\n]*e\.wartet", epiczeile), "Epic-Nummer rot"
+    produktzeile = main.split("\n  produkt(")[1].split("\n  produktliste(")[0]
+    assert re.search(r"p\.wartet[^\n]*t\.blocked|t\.blocked[^\n]*p\.wartet", produktzeile), "Produktname rot"
+    assert re.search(r'ansicht === "Produkte"', main) and re.search(r"\bprodukte\(", main)
     for teil in ("teile(", "this.weitere(", "this.lagebild(", "abschnitt(", "this.gruppe("):
         assert teil in main, teil
 
 
-def test_produkte_ohne_verbotene_aufrufe_und_mod_json_unveraendert():
+def test_module_rein_und_mod_json_unveraendert():
     produkte_js = (MOD / "produkte.js").read_text(encoding="utf-8")
-    quelle = "".join((MOD / n).read_text(encoding="utf-8")
-                     for n in ("main.js", "modell.js", "lagebild.js", "produkte.js"))
+    quelle = "".join((MOD / n).read_text(encoding="utf-8") for n in ("main.js", "modell.js", "lagebild.js", "produkte.js"))
     assert not re.search(r"\b(setAgentOrder|hc|exec|writeTextFile|fetch|setShared|readTextFile|run)\b", produkte_js)
     assert set(re.findall(r'\brun\("([^"]+)"', quelle)) == {"pane.focus"}
-    assert not re.search(r"\b(setAgentOrder|hc|exec|writeTextFile|fetch|setShared)\b", quelle)
     assert not re.search(r"#[0-9a-fA-F]{6}\b", quelle), "Farben nur aus theme()"
-    importe = re.findall(r'^\s*import .* from "([^"]+)"', produkte_js, re.M)
-    assert importe == ["./lagebild.js"], "reine Funktionen, nur lagebild.js"
     assert re.search(r"^export function produkte\(stand, karten, jetzt\)", produkte_js, re.M)
+    assert re.search(r"^export function epicsAusAntwort\(", produkte_js, re.M)
     assert (MOD / "mod.json").read_text(encoding="utf-8").strip() == '{ "place": "none" }'
 
 
-def test_skript_installiert_produkte_js(app):  # noqa: F811
+def test_skript_installiert_produkte_und_github_js(app):  # noqa: F811
     lauf = subprocess.run([sys.executable, str(SKRIPT), "einrichten"], capture_output=True, text=True, timeout=60)
     assert lauf.returncode == 0, lauf.stderr
-    assert stand(app).get("mods/openspec-tickets/produkte.js") == (MOD / "produkte.js").read_bytes()
+    for name in ("produkte.js", "github.js"):
+        assert stand(app).get(f"mods/openspec-tickets/{name}") == (MOD / name).read_bytes(), name
