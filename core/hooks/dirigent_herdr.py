@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import dirigent  # noqa: E402
 import dirigent_dienst as dd  # noqa: E402
+import dirigent_herdr_abnahme as dha  # noqa: E402
 import dirigent_meldung as dm  # noqa: E402
 import herdr_app  # noqa: E402
 import herdr_env  # noqa: E402
@@ -208,10 +209,13 @@ def runde(repo: str, epic: int, zustand: dict, jetzt: float) -> list:
         return [grund]
     eigen, fremd = _belegung(terms, repo, epic, zustand)
     out = []
-    platz = _eigene_pruefen(eigen, soll, jetzt, out)
+    platz = _eigene_pruefen(eigen, soll, jetzt, out)  # erst danach `abnahme` anhaengen (#1152)
+    pruef = dha.schritt(sys.modules[__name__], repo, epic, soll, terms,
+                        {n for _i, n in eigen} | fremd, platz, zustand, jetzt, out)
     vorher = sum(zustand.get("starts", {}).values())
-    out += _planen(repo, epic, soll, terms, eigen, fremd, platz, zustand)
-    gestartet = sum(zustand.get("starts", {}).values()) > vorher
+    if pruef is not None:  # gh-Fehler der Abnahme: diese Runde startet nichts
+        out += _planen(repo, epic, soll, terms, eigen, fremd, platz or pruef, zustand)
+    gestartet = sum(zustand.get("starts", {}).values()) > vorher or bool(pruef)
     zustand["gruende"] = _gruende(repo, soll, terms, eigen, gestartet, zustand, jetzt)
     return out
 
@@ -228,7 +232,7 @@ def _gruende(repo, soll, terms, eigen, gestartet, zustand, jetzt) -> list:
     traegt = [1 for n, i, e, offen in sitz if e or (offen and (i.get("status") or {}).get(
         "state") not in ("idle", "done"))]  # nur das haelt "keine Aufgabe startbar" auf
     leer = not traegt and not gestartet and not zustand.get("fertig")
-    return dm.gruende(zustand, jetzt, sitz, aufgegeben, leer)
+    return dm.gruende(zustand, jetzt, sitz, aufgegeben, leer) + zustand.get("abnahme_gruende", [])
 
 
 def _planen(repo, epic, soll, terms, eigen, fremd, platz, zustand) -> list:
@@ -244,7 +248,8 @@ def _planen(repo, epic, soll, terms, eigen, fremd, platz, zustand) -> list:
         aufgegeben.add(n)
         out.append(f"#{n}: startet nach {STARTS_MAX} Starts ohne Abschluss nicht mehr")
     zustand["fertig"] = not eigen and not [s for s in soll if s.get("status") == "open"
-                                           and not s.get("fremd")]
+                                           and not s.get("fremd")
+                                           or s.get("abnahme") in ("pruefen", "laeuft", "po")]
     return out
 
 

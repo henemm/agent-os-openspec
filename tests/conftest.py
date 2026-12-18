@@ -105,6 +105,29 @@ def _strip_herdr_env(monkeypatch):
     monkeypatch.setenv("OPENSPEC_ISSUE_CLAIM", "0")
 
 
+# --- Abnahme des neuen Dirigenten ohne echtes gh (Issue #1152) ----------------
+# `dirigent_herdr.runde` liest und schreibt fuer geschlossene Aufgaben per gh
+# (`dirigent_herdr_abnahme`). Kein Test darf echtes GitHub erreichen: der
+# Stichtag liegt hier in der Zukunft, geschlossene Aufgaben gelten wie vor #1152
+# als erledigt. Tests der Abnahme ersetzen die Stellen per monkeypatch selbst.
+# Nur wenn core/hooks schon im Suchpfad steht (der Pfad bleibt unveraendert).
+@pytest.fixture(autouse=True)
+def _abnahme_ohne_gh_1152(monkeypatch):
+    import sys as _sys
+    hooks = str(_Path(__file__).resolve().parents[1] / "core" / "hooks")
+    if hooks not in _sys.path:
+        return
+    import dirigent_herdr_abnahme as dha
+    monkeypatch.setattr(dha, "kommentare_lesen", lambda repo, n: [
+        {"rolle": "OWNER", "text": "Abnahme: Stichtag (Test)", "zeit": 1e12}])
+    monkeypatch.setattr(dha, "issue_lesen", lambda repo, n: {
+        "state": "closed", "grund": "completed", "closed_at": 0.0, "labels": []})
+    monkeypatch.setattr(dha, "kommentieren", lambda repo, n, text: False)
+    monkeypatch.setattr(dha, "freigeben", lambda repo, n, jetzt: (_ for _ in ()).throw(
+        RuntimeError("gh im Test gesperrt (#1152)")))
+    monkeypatch.setattr(dha, "oeffnen", lambda repo, n: (False, "gh im Test gesperrt (#1152)"))
+
+
 # --- Simulator-Aufraeumen abschalten (Issue #939) ---------------------------
 # `workflow.py phase/complete` loescht beim Erreichen von phase8_complete echte
 # Simulator-Geraete per `xcrun simctl`. Tests duerfen das nie ausloesen; Tests

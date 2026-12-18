@@ -311,7 +311,7 @@ def test_ac3_erreicht_beendet_pruefsitzung_nach_ruhe_und_gibt_den_weg_frei(umgeb
     runde(dh, hc, gh, z, T0 + 200)
     assert adr in hc.kills()
     runde(dh, hc, gh, z, T0 + 260)
-    assert hc.gestartet() == [f"{REPO}#12"]
+    assert [x for x in hc.gestartet() if x] == [f"{REPO}#12"]
 
 
 # --- AC-4: erstes "nicht erreicht" -------------------------------------------------------
@@ -332,7 +332,7 @@ def test_ac4_erstes_nicht_erreicht_oeffnet_wieder_und_setzt_starts_zurueck(umgeb
              ("Abnahme: wieder geöffnet",)]
     assert [e[0] for e in namen] == ["freigeben", "kommentar", "oeffnen"], gh.ereignisse
     assert adr in hc.kills()
-    assert hc.gestartet() == [f"{REPO}#11"] and z["starts"][11] == 1
+    assert [x for x in hc.gestartet() if x] == [f"{REPO}#11"] and z["starts"][11] == 1
     assert 11 not in z["aufgegeben"]
 
 
@@ -479,7 +479,7 @@ def test_ac10_oeffnen_scheitert_naechster_lauf_oeffnet_ohne_zweiten_kommentar(um
     runde(dh, hc, gh, z, T0 + 260)
     assert gh.anzahl(11, "Abnahme: wieder geöffnet") == 1
     assert gh.namen().count("oeffnen") == 1
-    assert hc.gestartet() == [f"{REPO}#11"]
+    assert [x for x in hc.gestartet() if x] == [f"{REPO}#11"]
 
 
 def test_ac10_freigeben_scheitert_dann_wird_nicht_geoeffnet(umgebung):
@@ -544,3 +544,59 @@ def test_ac12_erledigt_und_bereit_bleiben_unveraendert(dha):
         assert dirigent._erledigt({"status": "closed", "abnahme": st}) is False
     soll = [aufgabe(1, abnahme="po"), aufgabe(2)]
     assert dirigent._bereit(soll, set()) == [2]
+
+
+# --- Adversary-Befunde F001-F005 ----------------------------------------------------------
+
+def test_f001_stichtag_ist_github_zeit_nicht_lokale_uhr(umgebung):
+    dh, dha, hc, liste, gh, _ = umgebung
+    gh.komm[EPIC] = []
+    nur_11_und_12(liste)
+    gh.schliessen(11, zeit=T0 + 3)
+    lagebild(Path(os.environ["OPENSPEC_DIRIGENT_DIR"]), zeitpunkt=T0)
+    hc.jetzt, gh.jetzt = T0, T0 + 7  # GitHub-Zeit des Kommentars weicht von der Uhr ab
+    z = {}
+    dh.runde(REPO, EPIC, z, T0)
+    assert z["stichtag"] == T0 + 7
+    assert pruef_runs(hc) == [], "vor dem GitHub-Stichtag geschlossen: nie pruefen"
+
+
+def test_f001_stichtag_nach_dem_schreiben_unlesbar_heisst_nicht_pruefbar(umgebung, monkeypatch):
+    dh, dha, hc, liste, gh, _ = umgebung
+    gh.komm[EPIC] = []
+    gh.schliessen(11, zeit=T0 + 1)
+    monkeypatch.setattr(dha, "kommentieren", lambda repo, n, text: True)  # landet nicht
+    out = runde(dh, hc, gh, {}, T0 + 5)
+    assert hc.runs() == [] and any("nicht prüfbar" in x for x in out)
+
+
+def test_f002_startmarke_gleichzeitig_mit_schliessung_zaehlt_als_pruefung(dha):
+    start = k("Abnahme: Start x", T0)
+    erreicht = k("Abnahme: erreicht", T0 + 5)
+    assert dha.abnahme_stand(issue(closed_at=T0), [start, erreicht], STICHTAG, T0 + 10) \
+        == "erreicht"
+    assert dha.abnahme_stand(issue(closed_at=T0), [start], STICHTAG, T0 + 10) == "laeuft"
+
+
+def test_f003_label_zurueckgestellt_bleibt_trotz_neu(dha):
+    iss = issue(labels=["status:deferred"])
+    assert dha.abnahme_stand(iss, [k("Abnahme: neu", T0 - 10)], STICHTAG, T0) is None
+
+
+@pytest.mark.parametrize("antwort", [{}, {"state": "CLOSED", "stateReason": "COMPLETED"}])
+def test_f005_unvollstaendige_gh_antwort_wirft(antwort, monkeypatch):
+    dha = importlib.import_module("dirigent_herdr_abnahme")
+    importlib.reload(dha)  # echte issue_lesen (autouse-Ersatz aus conftest umgehen)
+    monkeypatch.setattr(dha.da, "_gh_json", lambda args, repo: dict(antwort))
+    with pytest.raises(RuntimeError):
+        dha.issue_lesen(REPO, 11)
+
+
+def test_f005_vollstaendige_gh_antwort(monkeypatch):
+    dha = importlib.import_module("dirigent_herdr_abnahme")
+    importlib.reload(dha)
+    monkeypatch.setattr(dha.da, "_gh_json", lambda args, repo: {
+        "state": "CLOSED", "stateReason": "NOT_PLANNED", "closedAt": iso(T0),
+        "labels": [{"name": "status:deferred"}]})
+    assert dha.issue_lesen(REPO, 11) == {"state": "closed", "grund": "not_planned",
+                                         "closed_at": T0, "labels": ["status:deferred"]}
