@@ -18,8 +18,8 @@ Datum: 2026-12-18 19:02
 **Implementierer:** (vom Orchestrator nachzureichen)
 
 ### Runde 2
-**Adversary:** Nachpruefung: AC-2 (_extern_offen mit Schalter, alter Dirigent ruft ohne, dirigent.py:553/560), AC-4 (arbeitsordner/_ziel, kein Repo-Ordner-Fallback bei vorhandenem `ordner`; Pruefsitzung wirft vor Startmarke), AC-5 (Auftrag voll; Abnahme- und Limit-Text enthalten keinen Slash-Befehl), AC-1 (_eigene_eintraege an drei Stellen) bestaetigt. Offen: Implementierer soll F001 bis F003 beantworten (Spec-Folge: F001 verletzt „genau die aufgefuehrten Nummern“ nur bei untypischem Vortext; F002/F003 nur bei Fremd-Repo gleicher Nummer).
-**Implementierer:** (vom Orchestrator nachzureichen)
+**Adversary:** Nachpruefung Commit 81b333c2. F001 behoben: Regex dirigent.py:52-54 erlaubt „keine“ nur direkt vor „Voraussetzung“ in derselben Zeile. Gegenbeispiele geprueft: „Keine Voraussetzung: #12“ (fett, offene, weiteren, GROSS, Liste, Zitat) -> []; „Es gibt keine Einwaende.\r\nVoraussetzung: #12“ und mit \n\n -> [12]; „Keine Voraussetzung: #12\r\nVoraussetzung: #13“ -> [13]; „Voraussetzung: #12\r\nKeine Voraussetzung: #13“ -> [12]; \r\n am Ende stoert nicht. F002: dirigent_herdr_limit.py:32 filtert fremd. F003: dirigent_herdr_abnahme.py (schritt, `eigene`) ueberspringt Fremde in beiden Schleifen. Tests tests/test_dirigent_herdr*.py: 220 passed; Koordinator-Gesamtlauf 1310 passed, 20 skipped. Hinweis: Rebase brachte #1189 mit, nicht Teil dieser Pruefung.
+**Implementierer:** F001 bis F003 behoben in 81b333c2, je ein Test.
 
 ## Herkunft der Vorbedingungen
 
@@ -83,8 +83,7 @@ Confirmation:
   Evidence: _eigene_eintraege filtert fremd in _eigene_pruefen, _gruende, _planen.
   Status: CONFIRMED
 
-## Verdict
-AMBIGUOUS (F001 MEDIUM, F002/F003 LOW; Spec-Kern erfuellt, Tests 1298 passed, 0 failed, 20 skipped)
+## Verdict: VERIFIED (F001-F003 behoben und nachgeprueft; Tests 1310 passed, 0 failed, 20 skipped)
 
 ## Geprüfte Dateien
 
@@ -106,4 +105,70 @@ AMBIGUOUS (F001 MEDIUM, F002/F003 LOW; Spec-Kern erfuellt, Tests 1298 passed, 0 
 - fp:310da26cac48d80f5440cdf0f40638cce624e378571acfd07556937a5a3d4a60  core/hooks/dirigent_herdr.py
 - fp:c56f3d154372263818f6deff0a8f0078185c97ac3517e0c21021233a1e69822b  core/hooks/dirigent_herdr_abnahme.py
 - fp:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  core/hooks/dirigent_herdr_limit.py
+- fp:2ab226df436282c687bdd3e1c9a6c58242d1e6536096f26c98533a7ad1e48a3d  core/hooks/dirigent_herdr_plaetze.py
+
+## Geprüfte Dateien
+
+- sha256:c7ff19d4be59a8e66ecc6a262947e27781483b7909e3d21e9e5a40faf4dfd1ae  core/hooks/dirigent.py
+- sha256:4dafcd68697f05bbb356623b86f5cb288a8a7f1388ef96330ba984cc46ec87a7  core/hooks/dirigent_herdr.py
+- sha256:c350490fbdb65676afba2f7f192a77370e58d8912c7b85e5b32fe80d8a2ab9f5  core/hooks/dirigent_herdr_abnahme.py
+- sha256:e081831628c239d07a24f421d9885827d55c418e532750e64ae8d2f785b2f620  core/hooks/dirigent_herdr_limit.py
+- sha256:f0ce41524d8967479ef6dcf9a3175c870cb6669b41fc52be6e9ad0e82f396fe9  core/hooks/dirigent_herdr_plaetze.py
+
+## Prüfbasis
+
+- base: 5078eb9c65cd8b93681f416e954c0e4072625200
+- blob:a17c7a9c7575d40e60ce638942a50c5d40e6a147  core/hooks/dirigent.py
+- blob:b690fd2a26f0cf68d3ca63a8b7bd706c7432a8dc  core/hooks/dirigent_herdr.py
+- blob:c23bfb1ffaf5011ad093b98903cb9353b60c98cb  core/hooks/dirigent_herdr_abnahme.py
+- blob:6a96167843b6725423d52f52d3f325cd04592140  core/hooks/dirigent_herdr_limit.py
+- blob:32674a5ba498d9ea4c156919b7675b2b1868bb76  core/hooks/dirigent_herdr_plaetze.py
+- fp:0b2fefe9cc1130bb77d942460f07e0f6bcce1e1ad5246cf4814070ea479f42e0  core/hooks/dirigent.py
+- fp:310da26cac48d80f5440cdf0f40638cce624e378571acfd07556937a5a3d4a60  core/hooks/dirigent_herdr.py
+- fp:e8eea81491fdb8ff44e7b6ad0ff75a57317d8475877b3fd50b0c99ef325fe1d7  core/hooks/dirigent_herdr_abnahme.py
+- fp:40e3c8d935b4e55849442047cc5a429a8cee08882fa27d511bafdc32ca671cb8  core/hooks/dirigent_herdr_limit.py
+- fp:2ab226df436282c687bdd3e1c9a6c58242d1e6536096f26c98533a7ad1e48a3d  core/hooks/dirigent_herdr_plaetze.py
+
+## Geprüfte Dateien
+
+- sha256:c7ff19d4be59a8e66ecc6a262947e27781483b7909e3d21e9e5a40faf4dfd1ae  core/hooks/dirigent.py
+- sha256:4dafcd68697f05bbb356623b86f5cb288a8a7f1388ef96330ba984cc46ec87a7  core/hooks/dirigent_herdr.py
+- sha256:c350490fbdb65676afba2f7f192a77370e58d8912c7b85e5b32fe80d8a2ab9f5  core/hooks/dirigent_herdr_abnahme.py
+- sha256:e081831628c239d07a24f421d9885827d55c418e532750e64ae8d2f785b2f620  core/hooks/dirigent_herdr_limit.py
+- sha256:f0ce41524d8967479ef6dcf9a3175c870cb6669b41fc52be6e9ad0e82f396fe9  core/hooks/dirigent_herdr_plaetze.py
+
+## Prüfbasis
+
+- base: 5078eb9c65cd8b93681f416e954c0e4072625200
+- blob:a17c7a9c7575d40e60ce638942a50c5d40e6a147  core/hooks/dirigent.py
+- blob:b690fd2a26f0cf68d3ca63a8b7bd706c7432a8dc  core/hooks/dirigent_herdr.py
+- blob:c23bfb1ffaf5011ad093b98903cb9353b60c98cb  core/hooks/dirigent_herdr_abnahme.py
+- blob:6a96167843b6725423d52f52d3f325cd04592140  core/hooks/dirigent_herdr_limit.py
+- blob:32674a5ba498d9ea4c156919b7675b2b1868bb76  core/hooks/dirigent_herdr_plaetze.py
+- fp:0b2fefe9cc1130bb77d942460f07e0f6bcce1e1ad5246cf4814070ea479f42e0  core/hooks/dirigent.py
+- fp:310da26cac48d80f5440cdf0f40638cce624e378571acfd07556937a5a3d4a60  core/hooks/dirigent_herdr.py
+- fp:e8eea81491fdb8ff44e7b6ad0ff75a57317d8475877b3fd50b0c99ef325fe1d7  core/hooks/dirigent_herdr_abnahme.py
+- fp:40e3c8d935b4e55849442047cc5a429a8cee08882fa27d511bafdc32ca671cb8  core/hooks/dirigent_herdr_limit.py
+- fp:2ab226df436282c687bdd3e1c9a6c58242d1e6536096f26c98533a7ad1e48a3d  core/hooks/dirigent_herdr_plaetze.py
+
+## Geprüfte Dateien
+
+- sha256:c7ff19d4be59a8e66ecc6a262947e27781483b7909e3d21e9e5a40faf4dfd1ae  core/hooks/dirigent.py
+- sha256:4dafcd68697f05bbb356623b86f5cb288a8a7f1388ef96330ba984cc46ec87a7  core/hooks/dirigent_herdr.py
+- sha256:c350490fbdb65676afba2f7f192a77370e58d8912c7b85e5b32fe80d8a2ab9f5  core/hooks/dirigent_herdr_abnahme.py
+- sha256:e081831628c239d07a24f421d9885827d55c418e532750e64ae8d2f785b2f620  core/hooks/dirigent_herdr_limit.py
+- sha256:f0ce41524d8967479ef6dcf9a3175c870cb6669b41fc52be6e9ad0e82f396fe9  core/hooks/dirigent_herdr_plaetze.py
+
+## Prüfbasis
+
+- base: 5078eb9c65cd8b93681f416e954c0e4072625200
+- blob:a17c7a9c7575d40e60ce638942a50c5d40e6a147  core/hooks/dirigent.py
+- blob:b690fd2a26f0cf68d3ca63a8b7bd706c7432a8dc  core/hooks/dirigent_herdr.py
+- blob:c23bfb1ffaf5011ad093b98903cb9353b60c98cb  core/hooks/dirigent_herdr_abnahme.py
+- blob:6a96167843b6725423d52f52d3f325cd04592140  core/hooks/dirigent_herdr_limit.py
+- blob:32674a5ba498d9ea4c156919b7675b2b1868bb76  core/hooks/dirigent_herdr_plaetze.py
+- fp:0b2fefe9cc1130bb77d942460f07e0f6bcce1e1ad5246cf4814070ea479f42e0  core/hooks/dirigent.py
+- fp:310da26cac48d80f5440cdf0f40638cce624e378571acfd07556937a5a3d4a60  core/hooks/dirigent_herdr.py
+- fp:e8eea81491fdb8ff44e7b6ad0ff75a57317d8475877b3fd50b0c99ef325fe1d7  core/hooks/dirigent_herdr_abnahme.py
+- fp:40e3c8d935b4e55849442047cc5a429a8cee08882fa27d511bafdc32ca671cb8  core/hooks/dirigent_herdr_limit.py
 - fp:2ab226df436282c687bdd3e1c9a6c58242d1e6536096f26c98533a7ad1e48a3d  core/hooks/dirigent_herdr_plaetze.py
