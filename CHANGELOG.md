@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — Heilung der Reste: Tempo und abweichende .pyc (#1141)
+
+- `main_folder_heal`: Die Fassungen aller geänderten Dateien im Rückstand kommen aus einem `git log --raw --diff-merges=first-parent` (Merge-Commits eingeschlossen), die Inhalte aus einem `git cat-file --batch`, statt zwei Prozessen je Commit. 150 Commits Rückstand heilen in unter 3 s; die Klassifizierung (voll, anfang, leer, abweichend) ist unverändert.
+- Abweichende, nicht versionierte `__pycache__/*.pyc` am Zielpfad eingehender Dateien werden nach `.git/agentos-reste/<Zeit>/` beiseitegelegt statt das Nachziehen zu blockieren; andere abweichende Dateien blockieren weiter.
+- `session_banner`: Frist der Reste-Heilung von 3 s auf 8 s als Sicherheitsnetz. Tests: `tests/test_heilung_tempo_1141.py`.
+
 ## [4.72.0] - 2026-12-18
 
 ### Added — Neuer Dirigent: Plätze, weitere Rechner und Nutzungslimit (#1153)

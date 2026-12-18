@@ -561,7 +561,7 @@ def _heal_remnants(folder: Path, upstream: str, left) -> "tuple[str | None, list
     jeder Fehler blockiert wie bisher."""
     try:
         import main_folder_heal
-        reason, remnants = main_folder_heal.heal_remnants(folder, upstream, left(3))
+        reason, remnants = main_folder_heal.heal_remnants(folder, upstream, left(8))
     except Exception:
         return _UNSAVED, []
     if reason is None:
