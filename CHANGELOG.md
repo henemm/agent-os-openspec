@@ -7,14 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.79.0] - 2026-12-18
-
-### Added — Neuer Dirigent prüft und stellt das fertige Epic vor (#1188)
-
-- Neues Modul `core/hooks/dirigent_herdr_epic.py`: Sind alle Aufgaben abgenommen, schreibt `dirigent_herdr.py` `Epic: Start` ins Epic und startet eine Prüfsitzung (Label `openspec.dirigent_epic_pruefung`), die das Ziel am laufenden Stand prüft und `Epic: erreicht` oder `Epic: nicht erreicht` kommentiert.
-- „Erreicht“ steht unter „Needs you“, bis der PO `Epic: bestätigt` kommentiert; dann kommentiert der Dirigent `Epic: abgeschlossen`, schließt das Epic und endet. „Nicht erreicht“ öffnet nichts, der PO entscheidet (`Epic: neu`). `status:deferred` oder `Epic: zurückgestellt`: keine Prüfung, keine Frage.
-- Der Dirigent endet erst nach geschlossenem oder zurückgestelltem Epic; jeder gh-Fehler heißt „nicht prüfbar“. Alter Dirigent und Abnahme je Aufgabe unverändert. Tests: `tests/test_dirigent_herdr_1188.py`.
-
 ## [4.79.1] - 2026-12-18
 
 ### Fixed — Bewährte Start- und Zuordnungsregeln im neuen Dirigenten (#1174)
@@ -23,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `dirigent.vorgaenger_refs` liest neben „wartet auf“/„blocked by“ die Zeile „Voraussetzung(en): …“ mit Fett, Links, `Issue #N`, Aufzählungen (`,` `+` `und` `sowie` `&`) und verschachtelten Klammern; Klammertexte, Linkziele und „Keine (offene/weiteren) Voraussetzung“ zählen nicht (#1166, gilt für beide Dirigenten).
 - Aufgaben- und Prüfsitzungen starten im Ordner laut `rechner.json` (`ordner`), nie ersatzweise im Repo-Ordner (#1111); der Startauftrag nutzt den vollen Befehlsnamen `/agent-os-openspec:00-intake` (#1110). `docs/dirigent.md` beschreibt, wie man eine von Hand gestartete Sitzung zuordnet (#1088).
 - Tests: `tests/test_dirigent_herdr_startregeln_1174.py`.
+
+## [4.79.0] - 2026-12-18
+
+### Added — Neuer Dirigent prüft und stellt das fertige Epic vor (#1188)
+
+- Neues Modul `core/hooks/dirigent_herdr_epic.py`: Sind alle Aufgaben abgenommen, schreibt `dirigent_herdr.py` `Epic: Start` ins Epic und startet eine Prüfsitzung (Label `openspec.dirigent_epic_pruefung`), die das Ziel am laufenden Stand prüft und `Epic: erreicht` oder `Epic: nicht erreicht` kommentiert.
+- „Erreicht“ steht unter „Needs you“, bis der PO `Epic: bestätigt` kommentiert; dann kommentiert der Dirigent `Epic: abgeschlossen`, schließt das Epic und endet. „Nicht erreicht“ öffnet nichts, der PO entscheidet (`Epic: neu`). `status:deferred` oder `Epic: zurückgestellt`: keine Prüfung, keine Frage.
+- Der Dirigent endet erst nach geschlossenem oder zurückgestelltem Epic; jeder gh-Fehler heißt „nicht prüfbar“. Alter Dirigent und Abnahme je Aufgabe unverändert. Tests: `tests/test_dirigent_herdr_1188.py`.
 
 ## [4.78.0] - 2026-12-18
 

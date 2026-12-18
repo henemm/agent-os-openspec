@@ -364,13 +364,14 @@ def test_ac4_ohne_ordner_einstellung_gilt_der_standardordner(u):
 
 
 def test_ac4_hc_run_nur_an_zwei_stellen():
-    """Der neue Dirigent startet nur Aufgaben- und Pruefsitzungen."""
+    """Der neue Dirigent startet nur Aufgaben-, Abnahme- und Epic-Pruefsitzungen (#1188)."""
     fund = {}
     for datei in sorted(HOOKS.glob("dirigent_herdr*.py")):
         n = len(re.findall(r"_hc\(\s*\[\s*[\"']run[\"']", datei.read_text(encoding="utf-8")))
         if n:
             fund[datei.name] = n
-    assert fund == {"dirigent_herdr.py": 1, "dirigent_herdr_abnahme.py": 1}, fund
+    assert fund == {"dirigent_herdr.py": 1, "dirigent_herdr_abnahme.py": 1,
+                    "dirigent_herdr_epic.py": 1}, fund
 
 
 # --- AC-5: voller Befehlsname (#1110) ----------------------------------------------------
