@@ -347,6 +347,66 @@ def test_ac5_beides_kaputt_und_fehlende_felder():
     assert projekte(erg) == {"projekt-a": ["t2"], OHNE: ["t1"]}
 
 
+# --- #1232: nicht erkannte Sitzungen ---------------------------------------------------------------
+
+def ergaenzt(agents, terminals, panes):
+    """Ruft ergaenzt() aus modell.js auf und gliedert das Ergebnis wie die Leiste."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ordner = Path(tmp)
+        shutil.copy(MOD / "modell.js", ordner / "modell.js")
+        shutil.copy(LAGEBILD_JS, ordner / "lagebild.js")
+        (ordner / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import { ergaenzt, gliedern } from './modell.js';\n"
+            "const e = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
+            "console.log(JSON.stringify(gliedern(ergaenzt(e.a, e.t, e.p), null, null, e.home, 0)));\n", encoding="utf-8")
+        lauf = subprocess.run([NODE, str(ordner / "lauf.mjs")], capture_output=True, text=True, timeout=30,
+                              input=json.dumps({"a": agents, "t": terminals, "p": panes, "home": HOME}))
+    assert lauf.returncode == 0, lauf.stderr
+    return json.loads(lauf.stdout)
+
+
+HUELLE = ["sh", "-c", 'shell=${SHELL:-/bin/sh} … exec "$shell" -lic …', "sh", "claude", "--agent", "x:leitstand"]
+
+
+def unerkannt(adresse, raum, argv=None, state="live", where="Leitung Projekt / 1", **labels):
+    """Terminal, dessen Programm keinen Status meldet (hc ls: agent=sh)."""
+    marken = {"openspec." + k: v for k, v in labels.items()}
+    if raum:
+        marken.update({"herdr.space": raum, "where": where})
+    return {"address": adresse, "parent": None, "cwd": DEV + "/projekt-a", "state": state, "status": None,
+            "argv": argv or HUELLE, "labels": marken}
+
+
+@braucht_node
+def test_1232_unerkannte_sitzung_erscheint_mit_neutralem_status():
+    s = sitzung("laptop/t1", "idle")
+    erg = ergaenzt([s["agent"]], [s["terminal"], unerkannt("laptop/t2", "sp2")],
+                   [{"pane": "laptop/p2", "terminal": "laptop/t2", "name": None, "title": "sh"}])
+    assert projekte(erg) == {"projekt-a": ["laptop/t1", "laptop/t2"]}
+    assert erg[0]["eintraege"][1] == {"art": "sitzung", "address": "laptop/t2", "pane": "laptop/p2",
+                                      "rechner": "laptop", "titel": "Leitung Projekt", "status": ""}
+
+
+@braucht_node
+def test_1232_unerkannter_leitstand_steht_zuerst_und_erkannte_nicht_doppelt():
+    s = sitzung("t1", "blocked")
+    s["terminal"]["labels"]["herdr.space"] = "sp1"
+    erg = ergaenzt([s["agent"]], [s["terminal"], unerkannt("t2", "sp2", rolle="leitstand")], [])
+    assert projekte(erg) == {"projekt-a": ["t2", "t1"]}
+
+
+@braucht_node
+def test_1232_nur_sitzungen_keine_nebenher_offenen_shells():
+    """Shell neben einer erkannten Sitzung, beendete Terminals und solche ohne Bereich bleiben draussen."""
+    s = sitzung("t1")
+    s["terminal"]["labels"]["herdr.space"] = "sp1"
+    erg = ergaenzt([s["agent"]], [
+        s["terminal"], unerkannt("t2", "sp1", argv=["/bin/zsh"]), unerkannt("t3", "sp1"),
+        unerkannt("t4", "sp4", state="finished"), unerkannt("t5", None), unerkannt("t6", "sp6", argv=["/bin/zsh"])], [])
+    assert sorted(projekte(erg)["projekt-a"]) == ["t1", "t3", "t6"]
+    assert ergaenzt(None, [None, {}, {"address": "t9", "state": "live", "labels": None}], None) == []
+
+
 # --- AC-6: Mod -----------------------------------------------------------------------------------
 
 def test_ac6_mod_quelltext_und_check(tmp_path):

@@ -1,8 +1,8 @@
 // Leiste „Projekte“ (#1207): Sitzungen aller Rechner nach Projekt, Epic und Dringlichkeit. Zeichnet nur, ändert nichts.
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, terminals, home, appHome, run, theme, window, checking, readTextFile, shared, setShared } from "herdr";
-import { gliedern, auswahlWechsel } from "./modell.js";
+import { agents, terminals, panes, focused, home, appHome, run, theme, window, checking, readTextFile, shared, setShared } from "herdr";
+import { gliedern, ergaenzt, auswahlWechsel } from "./modell.js";
 
 const PLUS_PLATZ = 24; // freier Platz rechts in der Kopfzeile für den „+“-Knopf (#1208)
 const AUSWAHL = "openspec.auswahl"; // gewähltes Projekt für die Ticket-Spalte (#1210)
@@ -80,10 +80,9 @@ export default class OpenspecProjekte extends View {
   }
 
   render() {
-    const t = theme(), liste = agents(), term = terminals();
-    const sitzungen = liste.map(agent => ({ agent, terminal: term.find(x => x.address === agent.address) ?? null }));
-    const gegliedert = gliedern(sitzungen, this.rechnerJson, this.lagebild, home(), Date.now());
-    const fokus = liste.find(a => a.focused)?.address ?? null, gewaehlt = shared(AUSWAHL)?.projekt;
+    const t = theme(), liste = agents();
+    const gegliedert = gliedern(ergaenzt(liste, terminals(), panes()), this.rechnerJson, this.lagebild, home(), Date.now());
+    const fokus = liste.find(a => a.focused)?.address ?? focused()?.terminal ?? null, gewaehlt = shared(AUSWAHL)?.projekt;
     return v_flex().size_full().text_color(t.foreground)
       .child(h_flex().flex_none().h(28).px(8).items_center().text_size(12)
         .child(div().flex_1().font_semibold().text_color(t.dim).child("Projekte"))
