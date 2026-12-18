@@ -1,0 +1,135 @@
+// Cockpit (#1229): fasst Sitzungen, offene Epics und heute Erledigtes je Projekt zusammen. Rein, main.js zeichnet nur.
+// projekte.js und lagebild.js kopiert das Einrichten aus den Mods openspec-projekte und openspec-tickets daneben.
+import { projektVon, ergaenzt, OHNE_PROJEKT } from "./projekte.js";
+
+const SCHRITTE = { CONTEXT: "Kontext", ANALYSE: "Analyse", SPEC: "Spezifikation", APPROVED: "Freigegeben", "TDD-RED": "Tests",
+  IMPLEMENT: "Bau", ADVERSARY: "Gegenprüfung", VALIDATE: "Abnahme", SHIP: "Auslieferung", DEPLOY: "Auslieferung" };
+const EINZELN = 24; // bis dahin ein Feld je Schritt, darüber je Zustand ein Balken
+const text = x => (typeof x === "string" ? x : ""), reihe = x => (Array.isArray(x) ? x : []);
+const gleichnamig = name => name.toLowerCase().replace(/[-_]/g, ""); // Ordner loose-ends, Repo Loose_Ends
+
+export const ABFRAGE = seit => `query {
+  epics: search(query: "user:henemm label:epic state:open is:issue sort:updated-desc", type: ISSUE, first: 50) {
+    nodes { ... on Issue { number title repository { name } subIssues(first: 100) { nodes { number title state } } } } }
+  heute: search(query: "user:henemm is:issue reason:completed closed:>=${seit}", type: ISSUE, first: 100) {
+    nodes { ... on Issue { number title closedAt repository { name } } } }
+}`;
+
+export function tagesbeginn(jetzt) { const d = new Date(jetzt); d.setHours(0, 0, 0, 0); return d.toISOString().slice(0, 19) + "Z"; }
+
+// Antwort von GitHub zu { epics, heute }; unlesbar -> null.
+export function ausGithub(antwort) {
+  let d;
+  try { d = JSON.parse(antwort).data; } catch { return null; }
+  if (!Array.isArray(d?.epics?.nodes) || !Array.isArray(d?.heute?.nodes)) return null;
+  const gut = k => Number.isInteger(k?.number) && Boolean(text(k.repository?.name));
+  return {
+    epics: d.epics.nodes.filter(gut).map(k => ({ repo: k.repository.name, nr: String(k.number), titel: kurz(k.title),
+      teile: reihe(k.subIssues?.nodes).filter(t => Number.isInteger(t?.number))
+        .map(t => ({ nr: String(t.number), titel: text(t.title), fertig: t.state === "CLOSED" })) })),
+    heute: d.heute.nodes.filter(gut).map(k => ({ repo: k.repository.name, nr: String(k.number), titel: text(k.title), um: Date.parse(k.closedAt) || 0 }))
+      .sort((a, b) => b.um - a.um),
+  };
+}
+const kurz = titel => text(titel).replace(/^epic:\s*/i, "");
+export function uhr(ms) { const d = new Date(ms), z = n => String(n).padStart(2, "0"); return `${z(d.getHours())}:${z(d.getMinutes())}`; }
+
+function projektname(labels, cwd, vorsatz, rechnerJson, home) {
+  const name = projektVon(labels, cwd, vorsatz, rechnerJson, home);
+  if (name !== OHNE_PROJEKT) return name;
+  return cwd.match(/^\/(?:home|Users)\/[^/]+\/(?:Developer\/)?([^/]+)/)?.[1] ?? name; // Benutzerordner eines anderen Rechners
+}
+
+function rechnername(vorsatz, rechnerJson) {
+  if (!vorsatz) return "dieser Mac";
+  let daten = {};
+  try { daten = JSON.parse(rechnerJson) ?? {}; } catch { daten = {}; }
+  const passt = ([name, e]) => [name, e?.ssh].some(n => text(n).toLowerCase() === vorsatz.toLowerCase());
+  return Object.entries(daten).find(passt)?.[0] ?? (vorsatz === "rennwienix" ? "Server" : vorsatz);
+}
+
+// Claude-Sitzungen aller Rechner, ohne Teilagenten und Shells.
+export function sitzungen(agents, terminals, panes, rechnerJson, home) {
+  const claude = s => s.terminal && !s.terminal.parent && (s.agent.app === "claude-code"
+    || reihe(s.terminal.argv).some(x => /(^|\/)claude$/.test(text(x))));
+  return ergaenzt(agents, terminals, panes).filter(claude).map(({ agent, terminal }) => {
+    const labels = terminal.labels ?? {}, address = agent.address, schnitt = address.lastIndexOf("/");
+    const vorsatz = schnitt > 0 ? address.slice(0, schnitt) : "", step = text(labels["openspec.step"]);
+    const name = [agent.pane_name, agent.space_name, agent.title].map(n => text(n).trim()).find(Boolean) ?? "Sitzung";
+    const ticket = text(labels["openspec.ticket"]).replace(/^.*#/, "").trim() || (name.match(/^#(\d+)/)?.[1] ?? "");
+    return { address, pane: agent.pane ?? null, status: text(agent.status), since: agent.since ?? null, terminal, ticket,
+      titel: name.replace(/^#\d+\s*/, "") || name, schritt: SCHRITTE[step] ?? step, rechner: rechnername(vorsatz, rechnerJson),
+      projekt: projektname(labels, text(terminal.cwd), vorsatz, rechnerJson, home) };
+  });
+}
+
+function strecke(schritte) {
+  const reihenfolge = ["fertig", "steht", "wartet", "laeuft", "offen"];
+  const zahl = reihenfolge.map(zustand => ({ zustand, n: schritte.filter(s => s.zustand === zustand).length })).filter(g => g.n);
+  return schritte.length > EINZELN ? zahl : zahl.flatMap(g => Array.from({ length: g.n }, () => ({ zustand: g.zustand, n: 1 })));
+}
+
+function vorhabenVon(epics, wartet, eigene) {
+  const zustand = t => {
+    if (t.fertig) return "fertig";
+    const w = wartet.find(x => x.ticket === t.nr);
+    return w ? (w.steht ? "steht" : "wartet") : eigene.some(s => s.ticket === t.nr && s.status === "working") ? "laeuft" : "offen";
+  };
+  const aktiv = e => eigene.some(s => s.ticket && (s.ticket === e.nr || e.teile.some(t => t.nr === s.ticket && !t.fertig)));
+  return epics.map(e => {
+    const schritte = e.teile.map(t => ({ ...t, zustand: zustand(t) }));
+    return { nr: e.nr, titel: e.titel, aktiv: aktiv(e), fertig: schritte.filter(s => s.zustand === "fertig").length, gesamt: schritte.length,
+      schritte, strecke: strecke(schritte), naechstes: schritte.find(s => s.zustand === "offen" && !eigene.some(x => x.ticket === s.nr)) ?? null };
+  }).sort((a, b) => b.aktiv - a.aktiv || (b.gesamt > b.fertig) - (a.gesamt > a.fertig)); // sonst zuletzt geändert zuerst
+}
+
+const ZUSTAND = { wartet: "wartet auf dich", laeuft: "läuft", fertig: "heute fertig geworden", ruht: "ruht" };
+const RANG = { wartet: 0, steht: 0, laeuft: 1, fertig: 2, ruht: 3 };
+
+// Alles, was das Cockpit zeigt: { zahlen, projekte, rechner }. `stapel` ist die Liste aus entscheidungen.js.
+export function cockpit(alle, stapel, github) {
+  const tabelle = new Map();
+  const von = name => {
+    const k = gleichnamig(name);
+    if (!tabelle.has(k)) tabelle.set(k, { name, epics: [], sitzungen: [], wartet: [], heute: [] });
+    return tabelle.get(k);
+  };
+  for (const e of github?.epics ?? []) von(e.repo).epics.push(e);
+  for (const h of github?.heute ?? []) von(h.repo).heute.push(h);
+  for (const s of alle) von(s.projekt).sitzungen.push(s);
+  for (const x of stapel) von(x.projekt).wartet.push(x);
+  const projekte = [...tabelle.values()].map(p => {
+    const laeuft = p.sitzungen.filter(s => s.status === "working"), aeltestes = p.wartet.find(x => x.steht);
+    const zustand = aeltestes ? "steht" : p.wartet.length ? "wartet" : laeuft.length ? "laeuft" : p.heute.length ? "fertig" : "ruht";
+    return { name: p.name, zustand, zustandText: aeltestes ? `steht ${aeltestes.dauer}` : ZUSTAND[zustand], wartet: p.wartet, laeuft,
+      sitzungen: p.sitzungen, heute: p.heute, vorhaben: vorhabenVon(p.epics, p.wartet, p.sitzungen) };
+  }).sort((a, b) => RANG[a.zustand] - RANG[b.zustand] || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
+  const laufend = alle.filter(s => s.status === "working"), rechner = new Map();
+  for (const s of laufend) rechner.set(s.rechner, (rechner.get(s.rechner) ?? 0) + 1);
+  const summe = f => projekte.flatMap(p => p.vorhaben).reduce((n, v) => n + v[f], 0);
+  return { projekte, rechner: [...rechner].map(([name, n]) => ({ name, n })), zahlen: [
+    { id: "wartet", n: stapel.length, text: stapel.length === 1 ? "braucht dich" : "brauchen dich" },
+    { id: "steht", n: stapel.filter(x => x.steht).length, text: "davon steht" },
+    { id: "laeuft", n: laufend.length, text: laufend.length === 1 ? "läuft" : "laufen" },
+    { id: "heute", n: github ? github.heute.length : null, text: "heute fertig" },
+    { id: "offen", n: github ? summe("fertig") : null, text: `von ${summe("gesamt")}`, zusatz: "Schritten geschafft" },
+  ] };
+}
+
+// Klick auf eine Zahl: nur die passenden Projekte.
+export function gefiltert(projekte, filter) {
+  const passt = { wartet: p => p.wartet.length, steht: p => p.wartet.some(x => x.steht), laeuft: p => p.laeuft.length,
+    heute: p => p.heute.length, offen: p => p.vorhaben.some(v => v.gesamt > v.fertig) }[filter];
+  return passt ? projekte.filter(passt) : projekte;
+}
+
+// Letzte Textausgabe einer Sitzung vom Bildschirm, höchstens drei Zeilen.
+export function letzteAusgabe(bildschirm) {
+  const zeilen = text(bildschirm).split("\n"), i = zeilen.findLastIndex(z => /^\s*⏺\s/.test(z));
+  if (i < 0) return "";
+  const ende = zeilen.findIndex((z, k) => k > i && !z.trim());
+  return zeilen.slice(i, Math.min(i + 3, ende < 0 ? Infinity : ende)).map(z => z.replace(/^\s*⏺\s*/, "").trim()).join("\n");
+}
+
+// Neu gewähltes Terminal (Mitteilung, Suche, neuer Tab) gehört nach vorn. Verschwand das alte nur, bleibt die Übersicht.
+export const nachVorn = (vorher, fokus, terminals) => Boolean(vorher && fokus && vorher !== fokus && terminals.some(t => t.address === vorher && t.state === "live"));

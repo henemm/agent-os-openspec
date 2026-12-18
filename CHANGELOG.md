@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.83.0] - 2026-12-18
+
+### Added — Leitstand mit Entscheidungsstapel und Cockpit in der Herdr-App (#1229)
+
+- Neues Layout „Leitstand“ (Mod `openspec-cockpit`, einrichten mit `scripts/herdr_app_cockpit.py einrichten`): Umschalter „Entscheidungen“, „Cockpit“, „Beide“ (⌘1 bis ⌘3), Start mit „Beide“.
+- Entscheidungen: eine Frage groß, Antworten per Klick oder Taste. Die Eingabetaste nimmt nur eine ausgewiesene Empfehlung, nie eine Freigabe. Eine Antwort geht erst nach 8 Sekunden an die Sitzung, bis dahin gilt „Rückgängig“.
+- Cockpit: je Projekt Vorhaben mit Fortschritt, offene Frage, laufende Sitzungen, heute Erledigtes und nächster Schritt; Klick öffnet die Einzelheiten. Fortschritt kommt direkt aus GitHub.
+- Das Einrichten schaltet die gezeigte Ansicht nie um und ergänzt in `keys.json` nur den Abschnitt `layout:leitstand`.
+
 ## [4.82.0] - 2026-12-18
 
 ### Removed — Herdr-App: Liste „Braucht dich“ (#1240)
