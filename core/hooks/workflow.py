@@ -340,7 +340,32 @@ def _read_current_briefing(entry: dict) -> "str | None":
         return None
 
 
+# Rollenablauf (#1158): State-Feld `ablauf=rollen` uebersetzt /10-context bis
+# /60-validate nach der Phase in den Rollenbefehl; ohne das Feld bleibt alles wie heute.
+ROLE_STEP_BY_PHASE = {
+    "phase1_context": "/klaeren", "phase2_analyse": "/klaeren", "phase3_spec": "/klaeren",
+    "phase4_approved": "/bauen", "phase5_tdd_red": "/bauen", "phase6_implement": "/bauen",
+    "phase6b_adversary": "/pruefen", "phase7_validate": "/pruefen",
+}
+ROLE_STEPS = frozenset(ROLE_STEP_BY_PHASE.values())
+_ROLE_SOURCE_STEPS = frozenset(("/10-context", "/20-analyse", "/30-write-spec",
+                                "/40-tdd-red", "/50-implement", "/60-validate"))
+
+
+def roles_mode(data) -> bool:
+    """True genau bei `ablauf == "rollen"` im State (#1158)."""
+    return isinstance(data, dict) and data.get("ablauf") == "rollen"
+
+
 def next_step(data: dict) -> "str | None":
+    """Naechster Pflicht-Schritt; im Rollenablauf (#1158) als Rollenbefehl."""
+    step = _next_step_base(data)
+    if step in _ROLE_SOURCE_STEPS and roles_mode(data):
+        return ROLE_STEP_BY_PHASE.get(data.get("current_phase"), step)
+    return step
+
+
+def _next_step_base(data: dict) -> "str | None":
     """Naechster Pflicht-Schritt fuer den Zustand, oder None (Phase 8 / unklar).
 
     Zwei Phasen sind nicht allein aus `current_phase` bestimmt:
@@ -520,6 +545,9 @@ NEXT_WHY = {
     "/40-tdd-red": "als Nächstes entstehen die fehlschlagenden Tests",
     "/50-implement": "als Nächstes wird umgesetzt",
     "/60-validate": "als Nächstes wird die Umsetzung geprüft",
+    "/klaeren": "als Nächstes wird die Anforderung in eigener Sitzung geklärt",
+    "/bauen": "als Nächstes wird in eigener Sitzung gebaut",
+    "/pruefen": "als Nächstes wird in eigener Sitzung unabhängig geprüft",
     "/99-reset": "es wird nichts gebaut, der Workflow wird geschlossen",
     "/70-deploy": "der Code ist fertig, das Deploy steht noch aus",
     "": "der nächste Schritt liegt bei dir",
@@ -788,6 +816,8 @@ def _end_state_steps(data: dict, self_driven: bool, auto_mode: bool) -> dict:
     why = NEXT_WHY.get(step or "", NEXT_WHY[""])
     if step and step.startswith("/"):
         cmd = expected_footer_command(data)
+        if step in ROLE_STEPS and roles_mode(data):  # #1158: andere Rolle, eigene Sitzung
+            return _end("you", END_YOU.format(cmd, why), cmd)
         if self_driven or (auto_mode and step != "/00-intake") or (
             data.get("current_phase") == "phase4_approved" and _auto_approved(data)
         ):
@@ -4922,7 +4952,9 @@ _SET_FIELD_PROTECTED = {
 }
 
 # Nach der Freigabe nur noch mit Override-Token des Users per set-field (#379).
-_SET_FIELD_FROZEN_AFTER_APPROVAL = {"spec_file"}
+# `ablauf` schaltet im Post-Implementation-Gate das `go` ab (#1158) und darf
+# deshalb nach der Freigabe nicht mehr gesetzt werden.
+_SET_FIELD_FROZEN_AFTER_APPROVAL = {"spec_file", "ablauf"}
 
 
 def _is_approved(data: dict) -> bool:
@@ -5003,10 +5035,15 @@ def cmd_set_field(args: list[str]) -> None:
             sys.exit(1)
     if key in _SET_FIELD_FROZEN_AFTER_APPROVAL:
         data, name = _read_active()
-        if _is_approved(data) and not _user_override(name):
+        # `ablauf` bleibt auch nach einem Ruecksprung gesperrt (F009, #1158).
+        frozen = _is_approved(data) or (key == "ablauf" and _ever_approved(data))
+        if frozen and not _user_override(name):
             print(
-                f"BLOCKED: `{key}` ist nach der Freigabe eingefroren — sonst pruefen "
-                "Spec-Freeze und Adversary-Checkliste eine nicht freigegebene Spec (#379). "
+                f"BLOCKED: `{key}` ist nach der Freigabe eingefroren — "
+                + ("sonst entfiele nachtraeglich die `go`-Pruefung (#1158). "
+                   if key == "ablauf" else
+                   "sonst pruefen Spec-Freeze und Adversary-Checkliste eine nicht "
+                   "freigegebene Spec (#379). ") +
                 "Nur mit Override: der User tippt \"override\" (gilt 1 h).",
                 file=sys.stderr,
             )
@@ -7832,6 +7869,18 @@ def _captured(func, *args) -> "list[str]":
     return buf.getvalue().splitlines()
 
 
+def _chain_role_next() -> "str | None":
+    """Rollenbefehl samt #N in `phase4_approved` bei `ablauf=rollen` (#1158), sonst None."""
+    try:
+        found = read_active_workflow_fast()
+        data = found[1] if found else None
+        if roles_mode(data) and data.get("current_phase") == "phase4_approved":
+            return expected_footer_command(data)
+    except Exception:
+        pass
+    return None
+
+
 def cmd_chain(args: list[str]) -> None:
     """`chain <naechster-skill>` (#740): Phasenende in einem Aufruf, Exit immer 0.
 
@@ -7844,6 +7893,10 @@ def cmd_chain(args: list[str]) -> None:
     `<naechster-skill>` sofort selbst aufrufen), sonst `wait` (auf den PO warten).
     """
     lines = _captured(cmd_autonomy, []) + _captured(cmd_context, [])
+    role_next = _chain_role_next()
+    if role_next:  # #1158: nach der Freigabe baut die Klären-Sitzung nicht selbst weiter
+        print("\n".join(["CHAIN=stop"] + lines + [f"NEXT={role_next}"]))
+        return
     kv = dict(line.split("=", 1) for line in lines if "=" in line)
     prompt: "list[str]" = []
     chain = None
@@ -8383,6 +8436,8 @@ def _handoff_same_route() -> "tuple[str, str | None, dict | None, str | None]":
         if not found or not isinstance(found[1], dict):
             return "none", None, None, None
         name, data = found
+        if roles_mode(data):  # #1158: im Rollenablauf startet nie eine Folgesitzung
+            return "none", None, None, None
         nxt = expected_footer_command(data)
         if not (isinstance(nxt, str) and nxt.startswith("/")):
             return "none", None, None, None

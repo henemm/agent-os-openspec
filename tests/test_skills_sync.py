@@ -38,7 +38,7 @@ def test_check_cli_exit_code_zero_when_in_sync():
 
 def test_all_fifteen_skills_are_covered_and_legacy_names_ignored():
     names = sync_skills.synced_names()
-    assert len(names) == 16, names  # #881: + dirigent
+    assert len(names) == 19, names  # #881: + dirigent; #1158: + klaeren, bauen, pruefen
     for legacy in ("tdd-red", "implement", "validate"):
         assert legacy not in names
 
@@ -250,6 +250,7 @@ REENTRY_WITH_SWITCH = [
     "10-context", "20-analyse", "30-write-spec", "40-tdd-red", "50-implement",
     "60-validate", "70-deploy", "80-workflow", "81-add-artifact", "82-test",
     "83-user-story", "99-reset",
+    "klaeren", "bauen", "pruefen",  # #1158: Rollen steigen mit `/<rolle> #42` ein
 ]
 
 # Bewusste Abweichung: /90-retro analysiert einen ARCHIVIERTEN Workflow.
