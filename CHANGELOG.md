@@ -7,13 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.71.0] - 2026-12-18
+## [4.72.0] - 2026-12-18
 
 ### Added — Neuer Dirigent: Plätze, weitere Rechner und Nutzungslimit (#1153)
 
 - `core/hooks/dirigent_herdr_plaetze.py` (neu): Der neue Dirigent startet mehrere Sitzungen nebeneinander, so viele, wie die Rechner Plätze haben, auch auf anderen Rechnern (`hc run --on`). Erste Wahl ist der erste Rechner der `rechner.json` mit freiem Platz; `ort:<Rechner>` beschränkt eine Aufgabe, Ordner je Rechner und `ohne_repos` gelten. Jeder Start zählt unter der Dateisperre `plaetze.lock` frisch nach (keine Überbelegung durch mehrere Dirigenten); bei Verbindungsabriss startet und beendet auf dem Rechner nichts, ohne Doppelstart nach der Rückkehr; hohe Auslastung sperrt neue Starts.
 - `core/hooks/dirigent_herdr_limit.py` (neu): Meldet eine eigene Sitzung ein Nutzungslimit, pausiert der Rechner bis zur Rücksetzzeit; danach schickt der Dirigent einmal „weitermachen“ an diese Sitzung (einzige Ausnahme von „er tippt nie in eine Sitzung“).
 - `core/hooks/dirigent_herdr.py`, `core/hooks/dirigent_herdr_abnahme.py`: `_planen` startet mehrere Aufgaben je Runde, `start_befehl` kennt Rechner und Ordner, Prüfsitzungen belegen einen lokalen Platz. Ohne `rechner.json` bleibt es bei einem Platz je Epic. Grenzen: mehrere Steuerrechner teilen die Sperre nicht, keine Rücknahme einer Überbelegung, der alte Dirigent sieht die neuen Sitzungen nicht. Doku: `docs/dirigent.md`.
+
+## [4.71.0] - 2026-12-18
+
+### Added — Liste „Braucht dich“ in der Herdr-App (#1172)
+
+- Neuer Mod `core/herdr-app/braucht-dich/`: oben in der rechten Spalte (320 px, Ticket-Karten darunter) steht alles, was über alle Rechner auf den PO wartet: Freigabe, Ausnahme, Gerätetest, Auswahl, Erlaubnis und Frage, mit Wartezeit, Projekt, Ticket, Rechner und „hält N auf“ (wartende Sitzungen plus Lagebild-Zeilen mit `wartet_auf`). Quellen: Meldung des Plugins (#1176), offener Dialog, Fußzeile `❗ Du` der letzten Antwort, Label `openspec.turn=du`. Gleiche Fragen im selben Projekt werden zusammengefasst, Freigaben und Erlaubnisse nie.
+- Antworten nur per Klick oder Eingabe im Feld: vor dem Senden prüft `hc get`, ob sich die Sitzung geändert hat („Hat sich erledigt“), Text per `hc send` (mit `--force` nur bei der Meldung des Plugins), Auswahl per `hc keys`; Knöpfe gesperrt während des Sendens, Misserfolg „Nicht angekommen“. Kein App-Befehl zum Antworten.
+- Nicht erreichbare Rechner: letzte Einträge ausgegraut mit „Rechner nicht erreichbar“. Darunter die Zeile „N ausgeblendet: … pausiert, … fertig, … läuft noch, … unklar“.
+- `scripts/herdr_app_braucht_dich.py einrichten | entfernen | status` leitet `layouts/braucht-dich.json` aus `layouts/openspec.json` ab (Asks bleibt installiert). Tests: `tests/test_herdr_app_braucht_dich_1172.py`.
 
 ## [4.70.2] - 2026-12-18
 
