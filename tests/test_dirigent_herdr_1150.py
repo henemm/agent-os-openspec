@@ -423,13 +423,13 @@ def test_ac4_alter_dirigent_in_lokalen_auftraegen(umgebung):
 def test_ac4_lagebild_fehlt(umgebung):
     dh, hc, liste, dienst, _ = umgebung
     (dienst / "lagebild.json").unlink()
-    assert dh.pruefen(REPO, EPIC, T0 + 60)
+    assert dh.pruefen(REPO, EPIC, T0 + 60) is None, "#1154: ohne Lagebild gilt der alte als aus"
 
 
 def test_ac4_lagebild_veraltet(umgebung):
     dh, hc, liste, dienst, _ = umgebung
     lagebild(dienst, zeitpunkt=T0 - 16 * 60)
-    assert dh.pruefen(REPO, EPIC, T0)
+    assert dh.pruefen(REPO, EPIC, T0) is None, "#1154: veraltetes Lagebild sperrt nicht"
 
 
 @pytest.mark.parametrize("eigen,anderes,verweigert", [("t10", "t9", True), ("t9", "t10", False),
