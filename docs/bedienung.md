@@ -104,7 +104,7 @@ Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den 
 
 **Leitstand je Projekt (#1208):** In der Herdr-App öffnet der +-Knopf neben „Projekte“ (oder die Befehlssuche mit „Neuer Leitstand“) eine Sitzung, die ein Projekt nur steuert (lesen, Issues anlegen, Sitzungen starten und beenden), aber keine Dateien ändert und nie Freigabewörter tippt. Läuft für das Projekt schon ein Leitstand, wird dorthin gesprungen. Einmal je Rechner einrichten: `python3 scripts/herdr_app_leitstand.py`.
 
-**Ganze Vorhaben:** Der Dirigent startet die Aufgaben eines Epics selbst und prüft die Ergebnisse. Siehe [Dirigent](dirigent.md).
+**Ganze Vorhaben:** Der Dirigent startet die Aufgaben eines Epics selbst und prüft die Ergebnisse. Sind alle Aufgaben abgenommen, prüft er auch das Ziel des Epics; du bestätigst per Kommentar `Epic: bestätigt`, erst dann schließt er es (#1188). Siehe [Dirigent](dirigent.md).
 
 ## 6. Wenn etwas hängt
 

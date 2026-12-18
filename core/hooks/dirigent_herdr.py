@@ -19,6 +19,7 @@ import dirigent  # noqa: E402
 import dirigent_dienst as dd  # noqa: E402
 import dirigent_herdr_plaetze as dhp  # noqa: E402
 import dirigent_herdr_abnahme as dha  # noqa: E402
+import dirigent_herdr_epic as dhe  # noqa: E402
 import dirigent_herdr_limit as dhl  # noqa: E402
 import dirigent_meldung as dm  # noqa: E402
 import dirigent_rechner as dr  # noqa: E402
@@ -228,11 +229,15 @@ def runde(repo: str, epic: int, zustand: dict, jetzt: float) -> list:
     laufend |= {n for n, r in ort.items() if r not in lesbar}  # Platz haelt bei Abriss (#1153)
     dhl.beobachten(ich, eigen, soll, cfg, zustand, jetzt, out)  # setzt zustand["limit"]
     gesperrt = dr.sperren(dr.kapazitaet_holen()) | set(zustand.get("limit") or {})
-    pruef = dha.schritt(ich, repo, epic, soll, terms, {n for _i, n in eigen} | fremd | laufend,
-                        lambda: dhp.lokal_frei(ich, repo, cfg, gesperrt), zustand, jetzt, out)
+    belegt, frei = ({n for _i, n in eigen} | fremd | laufend,
+                    lambda: dhp.lokal_frei(ich, repo, cfg, gesperrt))
+    pruef = dha.schritt(ich, repo, epic, soll, terms, belegt, frei, zustand, jetzt, out)
     vorher = sum(zustand.get("starts", {}).values())
+    zustand["epic_gruende"] = []
     if pruef is not None:  # gh-Fehler der Abnahme: diese Runde startet nichts
         out += _planen(repo, epic, soll, eigen, (fremd, laufend), zustand, (cfg, gesperrt))
+        if zustand.get("fertig"):  # alle Aufgaben abgenommen: Epic pruefen (#1188)
+            dhe.schritt(ich, repo, epic, soll, terms, belegt, frei, zustand, jetzt, out)
     gestartet = sum(zustand.get("starts", {}).values()) > vorher or bool(pruef)
     zustand["gruende"] = _gruende(repo, soll, terms, eigen, gestartet, zustand, jetzt)
     return out
@@ -252,7 +257,8 @@ def _gruende(repo, soll, terms, eigen, gestartet, zustand, jetzt) -> list:
     leer = not traegt and not gestartet and not zustand.get("fertig") and not [
         1 for s in soll if s.get("abnahme") == "wartet"]  # #1189: wartet zaehlt als offen
     return (dm.gruende(zustand, jetzt, sitz, aufgegeben, leer)
-            + zustand.get("abnahme_gruende", []) + dhl.gruende(zustand, jetzt))
+            + zustand.get("abnahme_gruende", []) + zustand.get("epic_gruende", [])
+            + dhl.gruende(zustand, jetzt))
 
 
 def _planen(repo, epic, soll, eigen, belegt, zustand, platz) -> list:
@@ -380,9 +386,10 @@ def _schleife(repo: str, epic: int, melder) -> int:
             if zeile != letzte:
                 print(time.strftime("%H:%M:%S"), zeile, flush=True)
             letzte = zeile
-        if zustand.get("fertig"):
-            print(f"{repo}#{epic}: alle Aufgaben erledigt, Ende.", flush=True)
-            melder.melden("done", f"{repo}#{epic}: alle Aufgaben erledigt")
+        if ende := zustand.get("epic_ende"):  # erst nach der Epic-Pruefung (#1188)
+            text = f"alle Aufgaben erledigt, {ende if isinstance(ende, str) else 'Epic fertig'}"
+            print(f"{repo}#{epic}: {text}, Ende.", flush=True)
+            melder.melden("done", f"{repo}#{epic}: {text}")
             return 0
         melder.melden(*dm.status(zustand.get("gruende") or [], repo, epic))
         if _warten(repo, epic):

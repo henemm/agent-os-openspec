@@ -126,6 +126,12 @@ def _abnahme_ohne_gh_1152(monkeypatch):
     monkeypatch.setattr(dha, "freigeben", lambda repo, n, jetzt: (_ for _ in ()).throw(
         RuntimeError("gh im Test gesperrt (#1152)")))
     monkeypatch.setattr(dha, "oeffnen", lambda repo, n: (False, "gh im Test gesperrt (#1152)"))
+    # #1188: Epic-Pruefung ohne gh; das Epic gilt als geschlossen (Dirigent endet wie bisher).
+    import dirigent_herdr_epic as dhe
+    monkeypatch.setattr(dhe, "epic_lesen", lambda repo, n: {"state": "closed", "labels": []})
+    monkeypatch.setattr(dhe, "kommentare_lesen", lambda repo, n: [])
+    monkeypatch.setattr(dhe, "kommentieren", lambda repo, n, text: False)
+    monkeypatch.setattr(dhe, "schliessen", lambda repo, n: (False, "gh im Test gesperrt (#1188)"))
 
 
 # --- Simulator-Aufraeumen abschalten (Issue #939) ---------------------------

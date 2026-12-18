@@ -1,0 +1,1203 @@
+EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE                                      [100%]
+==================================== ERRORS ====================================
+_______________ ERROR at setup of test_regel1_geschlossen_ist_zu _______________
+
+    @pytest.fixture
+    def dhe():
+>       return importlib.import_module("dirigent_herdr_epic")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+______ ERROR at setup of test_regel2_zurueckgestellt_label_und_kommentar _______
+
+    @pytest.fixture
+    def dhe():
+>       return importlib.import_module("dirigent_herdr_epic")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+____________ ERROR at setup of test_regel3_ohne_startmarke_pruefen _____________
+
+    @pytest.fixture
+    def dhe():
+>       return importlib.import_module("dirigent_herdr_epic")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+____________ ERROR at setup of test_regel4_erreicht_und_bestaetigt _____________
+
+    @pytest.fixture
+    def dhe():
+>       return importlib.import_module("dirigent_herdr_epic")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+___________ ERROR at setup of test_regel5_erreicht_ohne_bestaetigung ___________
+
+    @pytest.fixture
+    def dhe():
+>       return importlib.import_module("dirigent_herdr_epic")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_________________ ERROR at setup of test_regel6_nicht_erreicht _________________
+
+    @pytest.fixture
+    def dhe():
+>       return importlib.import_module("dirigent_herdr_epic")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_________ ERROR at setup of test_regel7_startmarke_ohne_urteil_laeuft __________
+
+    @pytest.fixture
+    def dhe():
+>       return importlib.import_module("dirigent_herdr_epic")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_______________ ERROR at setup of test_auftrag_der_pruefsitzung ________________
+
+    @pytest.fixture
+    def dhe():
+>       return importlib.import_module("dirigent_herdr_epic")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_ ERROR at setup of test_ac1_startmarke_dann_genau_eine_pruefsitzung_ohne_ticket _
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac1_startmarke_dann_genau0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b90d430>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+__________ ERROR at setup of test_ac1_startmarke_kommt_vor_dem_start ___________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac1_startmarke_kommt_vor_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b90cb90>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+___________ ERROR at setup of test_ac1_kein_start_ohne_freien_platz ____________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac1_kein_start_ohne_freie0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b97e5a0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_________ ERROR at setup of test_ac1_neustart_startet_kein_zweites_mal _________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac1_neustart_startet_kein0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b981970>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_________ ERROR at setup of test_ac1_schleife_endet_erst_mit_epic_ende _________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac1_schleife_endet_erst_m0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b983fe0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_______________ ERROR at setup of test_ac2_erreicht_fragt_den_po _______________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac2_erreicht_fragt_den_po0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b9811f0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+________ ERROR at setup of test_ac2_urteil_vor_startmarke_zaehlt_nicht _________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac2_urteil_vor_startmarke0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b982360>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_______ ERROR at setup of test_ac2_urteil_ohne_schreibrecht_zaehlt_nicht _______
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac2_urteil_ohne_schreibre0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b981160>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+____ ERROR at setup of test_ac3_bestaetigt_kommentiert_schliesst_und_endet _____
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac3_bestaetigt_kommentier0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b90c2f0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_ ERROR at setup of test_ac3_schliessen_scheitert_naechster_lauf_nur_schliessen _
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac3_schliessen_scheitert_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b928740>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+__ ERROR at setup of test_ac4_nicht_erreicht_oeffnet_nichts_und_nennt_den_weg __
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac4_nicht_erreicht_oeffne0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b92b0e0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+____ ERROR at setup of test_ac4_neu_mit_schreibrecht_startet_neue_pruefung _____
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac4_neu_mit_schreibrecht_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b92b380>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_ ERROR at setup of test_ac5_zurueckgestellt_keine_pruefung_kein_grund_ende[label] _
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac5_zurueckgestellt_keine0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b92bad0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_ ERROR at setup of test_ac5_zurueckgestellt_keine_pruefung_kein_grund_ende[kommentar] _
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac5_zurueckgestellt_keine1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b97f0e0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_____ ERROR at setup of test_ac5_neu_hebt_zurueckgestellt_auf_label_nicht ______
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac5_neu_hebt_zurueckgeste0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b981580>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_____ ERROR at setup of test_ac6_urteil_und_ruhe_beendet_die_pruefsitzung ______
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac6_urteil_und_ruhe_beend0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b91c080>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_ ERROR at setup of test_ac6_epic_zu_oder_zurueckgestellt_ohne_urteil_beendet[zu] _
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac6_epic_zu_oder_zurueckg0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b91faa0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_ ERROR at setup of test_ac6_epic_zu_oder_zurueckgestellt_ohne_urteil_beendet[label] _
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac6_epic_zu_oder_zurueckg1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b91d8e0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_ ERROR at setup of test_ac6_epic_zu_oder_zurueckgestellt_ohne_urteil_beendet[kommentar] _
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac6_epic_zu_oder_zurueckg2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b91c0b0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+__ ERROR at setup of test_ac6_stumme_pruefsitzung_wird_beendet_ohne_neustart ___
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac6_stumme_pruefsitzung_w0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b983200>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+____ ERROR at setup of test_ac6_ohne_urteil_nach_frist_grund_kein_neustart _____
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac6_ohne_urteil_nach_fris0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b9286b0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_______ ERROR at setup of test_ac6_lebende_sitzung_nach_frist_kein_grund _______
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac6_lebende_sitzung_nach_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b922630>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_______ ERROR at setup of test_ac7_lesefehler_nichts_starten_eine_zeile ________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac7_lesefehler_nichts_sta0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b922ff0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+______ ERROR at setup of test_ac7_startmarke_nicht_schreibbar_kein_start _______
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac7_startmarke_nicht_schr0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b928f50>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+__ ERROR at setup of test_ac7_abschluss_kommentar_scheitert_nicht_schliessen ___
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac7_abschluss_kommentar_s0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b92b1a0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+________ ERROR at setup of test_ac8_offene_aufgabe_keine_epic_pruefung _________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_ac8_offene_aufgabe_keine_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b92a8a0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+_ ERROR at setup of test_durchlauf_fertig_start_urteil_bestaetigung_schliessen _
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13888/test_durchlauf_fertig_start_ur0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b9206b0>
+
+    @pytest.fixture
+    def umgebung(tmp_path, monkeypatch):
+        home = tmp_path / "home"
+        (home / "Developer" / REPO).mkdir(parents=True)
+        dienst = tmp_path / "dirigent"
+        dienst.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(dienst))
+        monkeypatch.setenv("HC_TERMINAL_ID", EIGEN)
+        lagebild(dienst)
+        dh = importlib.import_module("dirigent_herdr")
+>       dhe = importlib.import_module("dirigent_herdr_epic")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_dirigent_herdr_1188.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+~/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'dirigent_herdr_epic', import_ = <function _gcd_import at 0x1061d00e0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_epic'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+=========================== short test summary info ============================
+ERROR tests/test_dirigent_herdr_1188.py::test_regel1_geschlossen_ist_zu - Mod...
+ERROR tests/test_dirigent_herdr_1188.py::test_regel2_zurueckgestellt_label_und_kommentar
+ERROR tests/test_dirigent_herdr_1188.py::test_regel3_ohne_startmarke_pruefen
+ERROR tests/test_dirigent_herdr_1188.py::test_regel4_erreicht_und_bestaetigt
+ERROR tests/test_dirigent_herdr_1188.py::test_regel5_erreicht_ohne_bestaetigung
+ERROR tests/test_dirigent_herdr_1188.py::test_regel6_nicht_erreicht - ModuleN...
+ERROR tests/test_dirigent_herdr_1188.py::test_regel7_startmarke_ohne_urteil_laeuft
+ERROR tests/test_dirigent_herdr_1188.py::test_auftrag_der_pruefsitzung - Modu...
+ERROR tests/test_dirigent_herdr_1188.py::test_ac1_startmarke_dann_genau_eine_pruefsitzung_ohne_ticket
+ERROR tests/test_dirigent_herdr_1188.py::test_ac1_startmarke_kommt_vor_dem_start
+ERROR tests/test_dirigent_herdr_1188.py::test_ac1_kein_start_ohne_freien_platz
+ERROR tests/test_dirigent_herdr_1188.py::test_ac1_neustart_startet_kein_zweites_mal
+ERROR tests/test_dirigent_herdr_1188.py::test_ac1_schleife_endet_erst_mit_epic_ende
+ERROR tests/test_dirigent_herdr_1188.py::test_ac2_erreicht_fragt_den_po - Mod...
+ERROR tests/test_dirigent_herdr_1188.py::test_ac2_urteil_vor_startmarke_zaehlt_nicht
+ERROR tests/test_dirigent_herdr_1188.py::test_ac2_urteil_ohne_schreibrecht_zaehlt_nicht
+ERROR tests/test_dirigent_herdr_1188.py::test_ac3_bestaetigt_kommentiert_schliesst_und_endet
+ERROR tests/test_dirigent_herdr_1188.py::test_ac3_schliessen_scheitert_naechster_lauf_nur_schliessen
+ERROR tests/test_dirigent_herdr_1188.py::test_ac4_nicht_erreicht_oeffnet_nichts_und_nennt_den_weg
+ERROR tests/test_dirigent_herdr_1188.py::test_ac4_neu_mit_schreibrecht_startet_neue_pruefung
+ERROR tests/test_dirigent_herdr_1188.py::test_ac5_zurueckgestellt_keine_pruefung_kein_grund_ende[label]
+ERROR tests/test_dirigent_herdr_1188.py::test_ac5_zurueckgestellt_keine_pruefung_kein_grund_ende[kommentar]
+ERROR tests/test_dirigent_herdr_1188.py::test_ac5_neu_hebt_zurueckgestellt_auf_label_nicht
+ERROR tests/test_dirigent_herdr_1188.py::test_ac6_urteil_und_ruhe_beendet_die_pruefsitzung
+ERROR tests/test_dirigent_herdr_1188.py::test_ac6_epic_zu_oder_zurueckgestellt_ohne_urteil_beendet[zu]
+ERROR tests/test_dirigent_herdr_1188.py::test_ac6_epic_zu_oder_zurueckgestellt_ohne_urteil_beendet[label]
+ERROR tests/test_dirigent_herdr_1188.py::test_ac6_epic_zu_oder_zurueckgestellt_ohne_urteil_beendet[kommentar]
+ERROR tests/test_dirigent_herdr_1188.py::test_ac6_stumme_pruefsitzung_wird_beendet_ohne_neustart
+ERROR tests/test_dirigent_herdr_1188.py::test_ac6_ohne_urteil_nach_frist_grund_kein_neustart
+ERROR tests/test_dirigent_herdr_1188.py::test_ac6_lebende_sitzung_nach_frist_kein_grund
+ERROR tests/test_dirigent_herdr_1188.py::test_ac7_lesefehler_nichts_starten_eine_zeile
+ERROR tests/test_dirigent_herdr_1188.py::test_ac7_startmarke_nicht_schreibbar_kein_start
+ERROR tests/test_dirigent_herdr_1188.py::test_ac7_abschluss_kommentar_scheitert_nicht_schliessen
+ERROR tests/test_dirigent_herdr_1188.py::test_ac8_offene_aufgabe_keine_epic_pruefung
+ERROR tests/test_dirigent_herdr_1188.py::test_durchlauf_fertig_start_urteil_bestaetigung_schliessen
+35 errors in 0.59s
