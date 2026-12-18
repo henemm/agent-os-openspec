@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.70.0] - 2026-12-18
+
+### Added — Neuer Dirigent nimmt jede geschlossene Aufgabe ab (#1152)
+
+- `core/hooks/dirigent_herdr_abnahme.py` (neu): Nach jeder Schließung startet der neue Dirigent eine frische Prüfsitzung (Label `openspec.dirigent_pruefung`, ohne `openspec.ticket`); erstes „nicht erreicht“ gibt die Registrierung frei und öffnet das Issue wieder, das zweite meldet „Needs you“ (`Abnahme: PO entscheidet`). Der Stand steht nur in Issue-Kommentaren (Stichtag im Epic, Startmarke, Urteil, `Abnahme: neu`, `Abnahme: zurückgestellt`) und überlebt so jeden Neustart; als „nicht geplant“ Geschlossenes, Zurückgestelltes und Schließen durch den PO während der Prüfung (#1068) werden nicht geprüft.
+- `core/hooks/dirigent_herdr.py`: `runde` hängt den Abnahmestand nach `_eigene_pruefen` an; das Epic endet erst ohne offene Abnahme; gh-Fehler der Abnahme heißen „nicht prüfbar“ (die Runde startet nichts). Doku: `docs/dirigent.md`.
+
 ## [4.69.2] - 2026-12-18
 
 ### Fixed — Hauptordner-Nachziehen scheitert nicht mehr an inhaltsgleichen unversionierten Dateien (#1121, Schritt 1)
@@ -6167,6 +6174,8 @@ python3 /home/hem/agent-os-openspec/migrate_to_plugin.py /path/to/project --appl
 
 ## [Unreleased]
 
+## [4.70.0] - 2026-12-18
+
 ## [4.62.0] - 2026-12-17
 
 ## [4.26.5] - 2026-11-26
@@ -6581,6 +6590,8 @@ adversary_gate, adversary_verdict_guard, claude_md_protection, docs_location_gua
 ---
 
 ## [Unreleased]
+
+## [4.70.0] - 2026-12-18
 
 ## [4.62.0] - 2026-12-17
 

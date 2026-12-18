@@ -187,4 +187,28 @@ Grenzen: Was er sich merkt (Starts je Aufgabe, aufgegebene Aufgaben, Vorgängeri
 
 Eine Zeile zählt, egal ob du sie direkt tippst oder per `hc send` schickst (steht er unter „Needs you“, nimmt `hc send` sie nur mit `--force` an). Eine Zeile beendet nie eine Sitzung.
 
-Noch nicht enthalten: Abnahme (#1152), mehrere Plätze und weitere Rechner (#1153).
+**Abnahme je geschlossener Aufgabe (#1152):** Ein geschlossenes Issue heißt noch nicht „erledigt“. Nach jeder Schließung startet er eine frische Prüfsitzung, die das eigentliche Ziel am laufenden Stand prüft (Auftrag wie beim alten Dirigenten) und ihr Urteil als Kommentar ins Issue schreibt.
+
+- **Ablauf:** Vor jeder neuen Umsetzung prüft er höchstens eine geschlossene Aufgabe. Er schreibt zuerst die Startmarke ins Issue und startet dann die Prüfsitzung (Labels `openspec.dirigent_pruefung=<Repo>#<N>` und `openspec.dirigent_epic=<Repo>#<Epic>`, ohne `openspec.ticket`). Sie hält den Platz des Epics wie eine Umsetzung. Er beendet sie, wenn ihr Urteil im Issue steht und sie seit 60 Sekunden ruht, wenn sie nach 3 Minuten nichts meldet, oder sofort, wenn du das Issue während der Prüfung selbst geschlossen, zurückgestellt oder als „nicht geplant“ geschlossen hast.
+- **Erreicht:** Die Aufgabe gilt als erledigt, Nachfolgerinnen werden bereit.
+- **Erstes „nicht erreicht“:** Er gibt die alte Registrierung am Issue frei, kommentiert `Abnahme: wieder geöffnet`, öffnet das Issue und startet die Umsetzung neu (die Startversuche zählen von vorn). Scheitert nur das Öffnen, versucht der nächste Lauf allein das Öffnen.
+- **Zweites „nicht erreicht“:** Er öffnet nicht noch einmal, kommentiert `Abnahme: PO entscheidet` und steht unter „Needs you“: „#12 wurde zweimal nicht erreicht …“. Die Aufgabe startet nicht, das Epic endet nicht.
+- **Ohne Ergebnis:** Steht 30 Minuten nach der Startmarke kein Urteil im Issue und lebt keine Prüfsitzung mehr, meldet er „Abnahme von #12 ohne Ergebnis“ unter „Needs you“. Er öffnet nichts und prüft nicht von selbst neu.
+- **Nie geprüft:** offene Issues, als „nicht geplant“ geschlossene, zurückgestellte (Label `status:deferred` oder Kommentar `Abnahme: zurückgestellt`) und alles, was vor dem Stichtag geschlossen wurde. Den Stichtag schreibt er beim ersten Lauf einmal als Kommentar ins Epic; maßgeblich ist die Zeit, zu der GitHub den Kommentar angelegt hat.
+- **Zurückstellung aufheben:** Das Label `status:deferred` wirkt, bis du es entfernst; `Abnahme: neu` hebt es nicht auf. Ein Kommentar `Abnahme: neu` hebt nur eine Zurückstellung per Kommentar `Abnahme: zurückgestellt` auf, die davor steht.
+
+Der Stand steht nur in Kommentaren im Issue, deren erste Zeile ein Marker ist; es zählen nur Kommentare von Autoren mit Schreibrecht (Owner, Member, Collaborator). So überlebt er jeden Neustart, und keine Prüfung startet doppelt.
+
+| Marker (erste Zeile) | Wo | Bedeutung |
+|---|---|---|
+| `Abnahme: Stichtag <Zeit>` | Epic | Was vorher geschlossen wurde, wird nie geprüft |
+| `Abnahme: Start <Zeit>` | Aufgabe | Prüfung begonnen; nur Urteile danach zählen |
+| `Abnahme: erreicht` / `Abnahme: nicht erreicht` | Aufgabe | Urteil der Prüfsitzung |
+| `Abnahme: wieder geöffnet` | Aufgabe | Einmal wieder geöffnet |
+| `Abnahme: PO entscheidet` | Aufgabe | Zweimal nicht erreicht, du bist dran |
+| `Abnahme: neu` | Aufgabe, von dir | Neuer Anlauf, der Zähler beginnt von vorn |
+| `Abnahme: zurückgestellt` | Aufgabe, von dir | Keine Prüfung und keine Frage, bis ein späteres `Abnahme: neu` |
+
+**Was du tun kannst:** Einen neuen Anlauf (nach „PO entscheidet“, „ohne Ergebnis“ oder einer Zurückstellung per Kommentar) startest du allein mit einem Kommentar `Abnahme: neu` im Issue; bei Label `status:deferred` entfernst du zuerst das Label; eine Zeile im Terminal des Dirigenten bewirkt das nicht. Willst du eine Aufgabe ohne Prüfung abschließen, schließe sie als „nicht geplant“ oder kommentiere `Abnahme: zurückgestellt`. Schließt du ein Issue während einer laufenden Prüfung selbst, bleibt es zu und gilt als erledigt. Kann er GitHub nicht lesen oder nicht schreiben, öffnet und startet er in dieser Runde nichts und sagt das in einer Zeile.
+
+Noch nicht enthalten: Prüfung und Vorstellung des ganzen Epics (#1188), Nachweis erst ab einem Zeitpunkt (#1189), mehrere Plätze und weitere Rechner (#1153).
