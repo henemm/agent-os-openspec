@@ -778,3 +778,37 @@ def test_entfernen_stellt_ausgangszustand_her(app):
     vorher = stand(app)
     assert skript("entfernen").returncode == 0
     assert stand(app) == vorher
+
+
+# --- Gegenpruefung (F001, F002, F004) ---------------------------------------------------------------
+
+@braucht_node
+def test_kaputtes_lagebild_wirft_nie():
+    """F001 (AC-4): kaputte Lagebild-Datei zaehlt nichts, die Liste wirft nicht."""
+    s = sitzung("t1", bild=bildschirm("❗ Du: `approved` — Anforderungen prüfen"), ticket="214")
+    for kaputt in ({"vorhaben": "x"}, {"vorhaben": [None, 3, {"zeilen": "x"}]},
+                   {"vorhaben": [{"zeilen": [None, "x", {"zustand": "wartet", "wartet_auf": "kassenbuch#214"}]}]}):
+        erg = bilde(s, lagebild=kaputt)
+        assert [(x["haelt"], x["haeltText"]) for x in erg] == [(1, "")], kaputt
+
+
+@braucht_node
+def test_ohne_projekt_oder_frage_nie_zusammen():
+    """F004 (AC-5): ohne Projekt oder ohne Fragetext bleibt jede Sitzung ein eigener Eintrag."""
+    frage = dialog("answer: Welche Datenbank? (SQLite · Postgres)")
+    ohne_projekt = bilde(sitzung("t1", "blocked", report=frage, bild=AUSWAHL, cwd=""),
+                         sitzung("t2", "blocked", report=frage, bild=AUSWAHL, cwd=""))
+    assert sorted(len(x["sitzungen"]) for x in ohne_projekt) == [1, 1]
+    leer = dialog("answer: ?")
+    ohne_frage = bilde(sitzung("t3", "blocked", report=leer, bild="● Offen.\n"),
+                       sitzung("t4", "blocked", report=leer, bild="● Offen.\n"))
+    assert sorted(len(x["sitzungen"]) for x in ohne_frage) == [1, 1]
+
+
+def test_einrichten_mit_fremden_kindern(app):
+    """F002 (AC-17): Kinder ohne Objekt im Layout lassen einrichten nicht abstuerzen."""
+    (app / "layouts/openspec.json").write_text(json.dumps(dict(OPENSPEC, children=["x"] + OPENSPEC["children"])))
+    lauf = skript("einrichten")
+    assert lauf.returncode == 0, lauf.stdout + lauf.stderr
+    layout = json.loads((app / "layouts/braucht-dich.json").read_text())
+    assert layout["children"][0] == "x" and layout["children"][-1]["size"] == {"px": 320}

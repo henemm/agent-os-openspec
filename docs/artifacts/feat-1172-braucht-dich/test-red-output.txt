@@ -1,0 +1,283 @@
+FFFFFFFFFFFFFFFFFF                                                       [100%]
+=================================== FAILURES ===================================
+______________________ test_freigabearten_und_fragetexte _______________________
+tests/test_herdr_app_braucht_dich_1172.py:219: in test_freigabearten_und_fragetexte
+    erg = bilde(*s)
+          ^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:159: in bilde
+    return js(f"return {F_EINTRAEGE}(e.terminals, e.agents, e.lesen, e.lagebild, e.jetzt);",
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+_________________________ test_auswahl_erlaubnis_frage _________________________
+tests/test_herdr_app_braucht_dich_1172.py:248: in test_auswahl_erlaubnis_frage
+    erg = bilde(sitzung("t1", "blocked", report=dialog(AUSWAHL_MSG), bild=AUSWAHL),
+tests/test_herdr_app_braucht_dich_1172.py:159: in bilde
+    return js(f"return {F_EINTRAEGE}(e.terminals, e.agents, e.lesen, e.lagebild, e.jetzt);",
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+_____________________ test_quellen_fusszeile_label_dialog ______________________
+tests/test_herdr_app_braucht_dich_1172.py:294: in test_quellen_fusszeile_label_dialog
+    erg = bilde(*s)
+          ^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:159: in bilde
+    return js(f"return {F_EINTRAEGE}(e.terminals, e.agents, e.lesen, e.lagebild, e.jetzt);",
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+________________________ test_reihenfolge_und_haelt_auf ________________________
+tests/test_herdr_app_braucht_dich_1172.py:341: in test_reihenfolge_und_haelt_auf
+    mit = bilde(*s, lagebild=lagebild)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:159: in bilde
+    return js(f"return {F_EINTRAEGE}(e.terminals, e.agents, e.lesen, e.lagebild, e.jetzt);",
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+____________________ test_zusammenfassen_und_freigaben_nie _____________________
+tests/test_herdr_app_braucht_dich_1172.py:361: in test_zusammenfassen_und_freigaben_nie
+    erg = bilde(
+tests/test_herdr_app_braucht_dich_1172.py:159: in bilde
+    return js(f"return {F_EINTRAEGE}(e.terminals, e.agents, e.lesen, e.lagebild, e.jetzt);",
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+___________________ test_zusammengefasst_antwort_je_sitzung ____________________
+tests/test_herdr_app_braucht_dich_1172.py:389: in test_zusammengefasst_antwort_je_sitzung
+    erg = antworte(s, "t1", {"auswahl": "SQLite"}, welt_von(*s, t2={"fehler": "keys"}))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:189: in antworte
+    return js(f"""
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+_____________________ test_pruefung_direkt_vor_dem_senden ______________________
+tests/test_herdr_app_braucht_dich_1172.py:423: in test_pruefung_direkt_vor_dem_senden
+    erg = antworte(s, "t1", wahl, welt_von(*s, t1=aenderung))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:189: in antworte
+    return js(f"""
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+_________________________ test_aufrufe_beim_antworten __________________________
+tests/test_herdr_app_braucht_dich_1172.py:442: in test_aufrufe_beim_antworten
+    erg = antworte(frei, "t1", {"text": "approved"}, welt_von(*frei))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:189: in antworte
+    return js(f"""
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+________________________ test_sperre_gegen_doppelklick _________________________
+tests/test_herdr_app_braucht_dich_1172.py:475: in test_sperre_gegen_doppelklick
+    erg = js(f"""
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+_______________________ test_misserfolg_nicht_angekommen _______________________
+tests/test_herdr_app_braucht_dich_1172.py:508: in test_misserfolg_nicht_angekommen
+    erg = antworte(s, "t1", {"text": "approved"}, welt_von(*s, t1={"fehler": "send"}))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:189: in antworte
+    return js(f"""
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+_______________________ test_mehrfachfragen_nur_oeffnen ________________________
+tests/test_herdr_app_braucht_dich_1172.py:524: in test_mehrfachfragen_nur_oeffnen
+    erg = bilde(sitzung("t1", "blocked", report=dialog("answer: Welche Datenbank? (SQLite · Postgres)"),
+tests/test_herdr_app_braucht_dich_1172.py:159: in bilde
+    return js(f"return {F_EINTRAEGE}(e.terminals, e.agents, e.lesen, e.lagebild, e.jetzt);",
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+________________________ test_kein_befehl_zum_antworten ________________________
+tests/test_herdr_app_braucht_dich_1172.py:548: in test_kein_befehl_zum_antworten
+    modell = (MOD / "modell.js").read_text(encoding="utf-8")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+______________________________ test_verschwinden _______________________________
+tests/test_herdr_app_braucht_dich_1172.py:573: in test_verschwinden
+    erst = sicht(sitzung("t1", "blocked", report=dialog(AUSWAHL_MSG), bild=AUSWAHL),
+tests/test_herdr_app_braucht_dich_1172.py:166: in sicht
+    return js(f"return {F_LISTE}(e);", **e)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+________________________ test_rechner_nicht_erreichbar _________________________
+tests/test_herdr_app_braucht_dich_1172.py:597: in test_rechner_nicht_erreichbar
+    erst = sicht(lokal, fern, machines=bereit)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:166: in sicht
+    return js(f"return {F_LISTE}(e);", **e)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+___________________________ test_ausgeblendet_zeile ____________________________
+tests/test_herdr_app_braucht_dich_1172.py:630: in test_ausgeblendet_zeile
+    a = sicht(*s)["ausgeblendet"]
+        ^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:166: in sicht
+    return js(f"return {F_LISTE}(e);", **e)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+_______________________________ test_leere_liste _______________________________
+tests/test_herdr_app_braucht_dich_1172.py:646: in test_leere_liste
+    leer = sicht()
+           ^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:166: in sicht
+    return js(f"return {F_LISTE}(e);", **e)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_braucht_dich_1172.py:143: in js
+    code = ((MOD / "modell.js").read_text(encoding="utf-8") + "\n" + STUB_JS
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/core/herdr-app/braucht-dich/modell.js'
+______________________ test_einrichten_und_fremde_dateien ______________________
+tests/test_herdr_app_braucht_dich_1172.py:699: in test_einrichten_und_fremde_dateien
+    assert SKRIPT.exists(), "scripts/herdr_app_braucht_dich.py fehlt"
+E   AssertionError: scripts/herdr_app_braucht_dich.py fehlt
+E   assert False
+E    +  where False = exists()
+E    +    where exists = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1172/scripts/herdr_app_braucht_dich.py').exists
+__________________ test_entfernen_stellt_ausgangszustand_her ___________________
+tests/test_herdr_app_braucht_dich_1172.py:767: in test_entfernen_stellt_ausgangszustand_her
+    assert skript("einrichten").returncode == 0
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/364723099090/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nt-os-openspec/.claude/worktrees/issue-1172/scripts/herdr_app_braucht_dich.py': [Errno 2] No such file or directory\n").returncode
+E    +    where CompletedProcess(args=['/private/tmp/claude-501/s/364723099090/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nt-os-openspec/.claude/worktrees/issue-1172/scripts/herdr_app_braucht_dich.py': [Errno 2] No such file or directory\n") = skript('einrichten')
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_freigabearten_und_fragetexte
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_auswahl_erlaubnis_frage
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_quellen_fusszeile_label_dialog
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_reihenfolge_und_haelt_auf
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_zusammenfassen_und_freigaben_nie
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_zusammengefasst_antwort_je_sitzung
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_pruefung_direkt_vor_dem_senden
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_aufrufe_beim_antworten
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_sperre_gegen_doppelklick
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_misserfolg_nicht_angekommen
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_mehrfachfragen_nur_oeffnen
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_kein_befehl_zum_antworten
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_verschwinden - FileNot...
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_rechner_nicht_erreichbar
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_ausgeblendet_zeile - F...
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_leere_liste - FileNotF...
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_einrichten_und_fremde_dateien
+FAILED tests/test_herdr_app_braucht_dich_1172.py::test_entfernen_stellt_ausgangszustand_her
+18 failed in 0.65s
