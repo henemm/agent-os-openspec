@@ -1,0 +1,244 @@
+.FF.FFF...FFFFFFFFFFFFFFFFFFFFFFF.....FF.F.....                          [100%]
+=================================== FAILURES ===================================
+____________ test_ac1_beenden_liest_den_eintrag_der_eigenen_nummer _____________
+tests/test_dirigent_herdr_startregeln_1174.py:114: in test_ac1_beenden_liest_den_eintrag_der_eigenen_nummer
+    assert eigen not in hc.kills(), \
+E   AssertionError: eigene Sitzung zu offener #5 wurde als fertig beendet: Beenden las den Eintrag der fremden, geschlossenen anderes-repo#5
+E   assert 't102' not in ['t102', 't103']
+E    +  where ['t102', 't103'] = kills()
+E    +    where kills = <test_dirigent_herdr_1150.FakeHc object at 0x10b319490>.kills
+____________ test_ac1_gruende_lesen_den_eintrag_der_eigenen_nummer _____________
+tests/test_dirigent_herdr_startregeln_1174.py:132: in test_ac1_gruende_lesen_den_eintrag_der_eigenen_nummer
+    assert any("#5 ruht seit 15 Minuten" in g for g in gruende), \
+E   AssertionError: Gruende lesen nicht den Eintrag der eigenen offenen #5: []
+E   assert False
+E    +  where False = any(<generator object test_ac1_gruende_lesen_den_eintrag_der_eigenen_nummer.<locals>.<genexpr> at 0x10b4e5a40>)
+___ test_ac2_neuer_dirigent_wertet_unlesbare_voraussetzung_als_offen[fehler] ___
+tests/test_dirigent_herdr_startregeln_1174.py:186: in test_ac2_neuer_dirigent_wertet_unlesbare_voraussetzung_als_offen
+    assert 5 not in bereit, \
+E   AssertionError: #5 wartet auf #77 ausserhalb des Epics, die Abfrage scheiterte: unbekannt ist nicht frei, der neue Dirigent darf #5 nicht als bereit sehen (bereit=[5, 6])
+E   assert 5 not in [5, 6]
+__ test_ac2_neuer_dirigent_wertet_unlesbare_voraussetzung_als_offen[ausnahme] __
+tests/test_dirigent_herdr_startregeln_1174.py:186: in test_ac2_neuer_dirigent_wertet_unlesbare_voraussetzung_als_offen
+    assert 5 not in bereit, \
+E   AssertionError: #5 wartet auf #77 ausserhalb des Epics, die Abfrage scheiterte: unbekannt ist nicht frei, der neue Dirigent darf #5 nicht als bereit sehen (bereit=[5, 6])
+E   assert 5 not in [5, 6]
+______ test_ac2_runde_startet_aufgabe_mit_unlesbarer_voraussetzung_nicht _______
+tests/test_dirigent_herdr_startregeln_1174.py:204: in test_ac2_runde_startet_aufgabe_mit_unlesbarer_voraussetzung_nicht
+    assert 5 not in umsetz_n(hc), \
+E   AssertionError: #5 mit nicht lesbarer Voraussetzung ausserhalb des Epics wurde gestartet
+E   assert 5 not in [5]
+E    +  where [5] = umsetz_n(<test_dirigent_herdr_1150.FakeHc object at 0x10b368800>)
+_______ test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzung: #12-soll0] ________
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+_____ test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzung: **#12**-soll1] ______
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+_____ test_ac3_aufgefuehrte_nummern_zaehlen[**Voraussetzung:** #12-soll2] ______
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+_ test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzung: [#12](https://example.invalid/o/r/pull/7#55)-soll3] _
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+____ test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzung: Issue #12-soll4] _____
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+____ test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #12, #13-soll5] ____
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+___ test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #12 + #13-soll6] ____
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+__ test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #12 und #13-soll7] ___
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+_ test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #12 sowie #13-soll8] __
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+___ test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #12 & #13-soll9] ____
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+_ test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #12, #13 und #14 sowie #15 & #16 + #17-soll10] _
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+_ test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #69 (Modell `foo()`) + #70-soll11] _
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+_ test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzung: #12 (ersetzt #40)-soll12] _
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+_________ test_ac3_aufgefuehrte_nummern_zaehlen[wartet auf #8-soll13] __________
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+_________ test_ac3_aufgefuehrte_nummern_zaehlen[blocked by #9-soll14] __________
+tests/test_dirigent_herdr_startregeln_1174.py:267: in test_ac3_aufgefuehrte_nummern_zaehlen
+    assert _refs(text) == soll, f"Verweise aus {text!r}"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+_____ test_ac3_keine_voraussetzung_zaehlt_nicht[Keine Voraussetzung: #12] ______
+tests/test_dirigent_herdr_startregeln_1174.py:278: in test_ac3_keine_voraussetzung_zaehlt_nicht
+    assert _refs(text) == [], f"{text!r} nennt keine Voraussetzung"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+___ test_ac3_keine_voraussetzung_zaehlt_nicht[**Keine Voraussetzung:** #12] ____
+tests/test_dirigent_herdr_startregeln_1174.py:278: in test_ac3_keine_voraussetzung_zaehlt_nicht
+    assert _refs(text) == [], f"{text!r} nennt keine Voraussetzung"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+___ test_ac3_keine_voraussetzung_zaehlt_nicht[**Keine** Voraussetzung: #12] ____
+tests/test_dirigent_herdr_startregeln_1174.py:278: in test_ac3_keine_voraussetzung_zaehlt_nicht
+    assert _refs(text) == [], f"{text!r} nennt keine Voraussetzung"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+__ test_ac3_keine_voraussetzung_zaehlt_nicht[Keine offene Voraussetzung: #12] __
+tests/test_dirigent_herdr_startregeln_1174.py:278: in test_ac3_keine_voraussetzung_zaehlt_nicht
+    assert _refs(text) == [], f"{text!r} nennt keine Voraussetzung"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+_ test_ac3_keine_voraussetzung_zaehlt_nicht[Keine weiteren Voraussetzungen: #12, #13] _
+tests/test_dirigent_herdr_startregeln_1174.py:278: in test_ac3_keine_voraussetzung_zaehlt_nicht
+    assert _refs(text) == [], f"{text!r} nennt keine Voraussetzung"
+           ^^^^^^^^^^^
+tests/test_dirigent_herdr_startregeln_1174.py:245: in _refs
+    pytest.fail("dirigent.vorgaenger_refs fehlt (AC-3, #1166)")
+E   Failed: dirigent.vorgaenger_refs fehlt (AC-3, #1166)
+_________________ test_ac3_soll_nutzt_die_voraussetzung_zeile __________________
+tests/test_dirigent_herdr_startregeln_1174.py:289: in test_ac3_soll_nutzt_die_voraussetzung_zeile
+    assert eintrag["vorgaenger"] == [11], \
+E   AssertionError: 'Voraussetzung: #11' muss als Vorgaenger im Epic zaehlen: []
+E   assert [] == [11]
+E     
+E     Right contains one more item: 11
+E     Use -v to get more diff
+_______ test_ac4_lokale_aufgabensitzung_startet_im_eingestellten_ordner ________
+tests/test_dirigent_herdr_startregeln_1174.py:316: in test_ac4_lokale_aufgabensitzung_startet_im_eingestellten_ordner
+    assert ok, ("lokale Aufgabensitzung startet nicht im Ordner aus rechner.json (`ordner`), "
+E   AssertionError: lokale Aufgabensitzung startet nicht im Ordner aus rechner.json (`ordner`), sondern ersatzweise im Repo-Ordner
+E   assert False
+_________ test_ac4_lokale_pruefsitzung_startet_im_eingestellten_ordner _________
+tests/test_dirigent_herdr_startregeln_1174.py:328: in test_ac4_lokale_pruefsitzung_startet_im_eingestellten_ordner
+    assert ok, ("Pruefsitzung startet nicht im Ordner aus rechner.json (`ordner`), sondern "
+E   AssertionError: Pruefsitzung startet nicht im Ordner aus rechner.json (`ordner`), sondern ersatzweise im Repo-Ordner
+E   assert False
+________________ test_ac5_startauftrag_mit_vollem_befehlsnamen _________________
+tests/test_dirigent_herdr_startregeln_1174.py:388: in test_ac5_startauftrag_mit_vollem_befehlsnamen
+    assert auftrag.startswith("/agent-os-openspec:00-intake #5"), \
+E   AssertionError: Startauftrag muss mit /agent-os-openspec:00-intake #5 beginnen: '/00-intake #5 - Aufgabe aus Epic #10. Bearbeite nur diese Au'
+E   assert False
+E    +  where False = <built-in method startswith of str object at 0x10b199580>('/agent-os-openspec:00-intake #5')
+E    +    where <built-in method startswith of str object at 0x10b199580> = '/00-intake #5 - Aufgabe aus Epic #10. Bearbeite nur diese Aufgabe bis zum Abschluss; starte keine weiteren Aufgaben oder Sitzungen.'.startswith
+___________ test_ac5_gestartete_sitzung_bekommt_vollen_befehlsnamen ____________
+tests/test_dirigent_herdr_startregeln_1174.py:397: in test_ac5_gestartete_sitzung_bekommt_vollen_befehlsnamen
+    assert argv[-1].startswith("/agent-os-openspec:00-intake #11"), argv[-1][:60]
+E   AssertionError: /00-intake #11 - Aufgabe aus Epic #10. Bearbeite nur diese A
+E   assert False
+E    +  where False = <built-in method startswith of str object at 0x10b1998f0>('/agent-os-openspec:00-intake #11')
+E    +    where <built-in method startswith of str object at 0x10b1998f0> = '/00-intake #11 - Aufgabe aus Epic #10. Bearbeite nur diese Aufgabe bis zum Abschluss; starte keine weiteren Aufgaben oder Sitzungen.'.startswith
+____________ test_ac5_quelltext_des_neuen_dirigenten_ohne_kurzform _____________
+tests/test_dirigent_herdr_startregeln_1174.py:414: in test_ac5_quelltext_des_neuen_dirigenten_ohne_kurzform
+    assert fund == [], f"Kurzform eines Slash-Befehls im gesendeten Text: {fund}"
+E   AssertionError: Kurzform eines Slash-Befehls im gesendeten Text: ['dirigent_herdr.py:92']
+E   assert ['dirigent_herdr.py:92'] == []
+E     
+E     Left contains one more item: 'dirigent_herdr.py:92'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac1_beenden_liest_den_eintrag_der_eigenen_nummer
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac1_gruende_lesen_den_eintrag_der_eigenen_nummer
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac2_neuer_dirigent_wertet_unlesbare_voraussetzung_als_offen[fehler]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac2_neuer_dirigent_wertet_unlesbare_voraussetzung_als_offen[ausnahme]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac2_runde_startet_aufgabe_mit_unlesbarer_voraussetzung_nicht
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzung: #12-soll0]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzung: **#12**-soll1]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[**Voraussetzung:** #12-soll2]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzung: [#12](https://example.invalid/o/r/pull/7#55)-soll3]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzung: Issue #12-soll4]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #12, #13-soll5]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #12 + #13-soll6]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #12 und #13-soll7]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #12 sowie #13-soll8]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #12 & #13-soll9]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #12, #13 und #14 sowie #15 & #16 + #17-soll10]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzungen: #69 (Modell `foo()`) + #70-soll11]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[Voraussetzung: #12 (ersetzt #40)-soll12]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[wartet auf #8-soll13]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_aufgefuehrte_nummern_zaehlen[blocked by #9-soll14]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_keine_voraussetzung_zaehlt_nicht[Keine Voraussetzung: #12]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_keine_voraussetzung_zaehlt_nicht[**Keine Voraussetzung:** #12]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_keine_voraussetzung_zaehlt_nicht[**Keine** Voraussetzung: #12]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_keine_voraussetzung_zaehlt_nicht[Keine offene Voraussetzung: #12]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_keine_voraussetzung_zaehlt_nicht[Keine weiteren Voraussetzungen: #12, #13]
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac3_soll_nutzt_die_voraussetzung_zeile
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac4_lokale_aufgabensitzung_startet_im_eingestellten_ordner
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac4_lokale_pruefsitzung_startet_im_eingestellten_ordner
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac5_startauftrag_mit_vollem_befehlsnamen
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac5_gestartete_sitzung_bekommt_vollen_befehlsnamen
+FAILED tests/test_dirigent_herdr_startregeln_1174.py::test_ac5_quelltext_des_neuen_dirigenten_ohne_kurzform
+31 failed, 16 passed in 0.60s

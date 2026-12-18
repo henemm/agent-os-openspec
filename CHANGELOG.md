@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.79.1] - 2026-12-18
+
+### Fixed — Bewährte Start- und Zuordnungsregeln im neuen Dirigenten (#1174)
+
+- Neuer Dirigent (`dirigent_herdr.py`): Start, Beenden und Meldungen lesen den Eintrag der eigenen Aufgabe, nie einen Teil gleicher Nummer aus einem anderen Repo (#1090); eine nicht abfragbare Voraussetzung außerhalb des Epics gilt als offen, die Aufgabe startet nicht (#1164, Schalter `unbekannt_offen` in `dirigent._soll`; der alte Dirigent bleibt bei #938).
+- `dirigent.vorgaenger_refs` liest neben „wartet auf“/„blocked by“ die Zeile „Voraussetzung(en): …“ mit Fett, Links, `Issue #N`, Aufzählungen (`,` `+` `und` `sowie` `&`) und verschachtelten Klammern; Klammertexte, Linkziele und „Keine (offene/weiteren) Voraussetzung“ zählen nicht (#1166, gilt für beide Dirigenten).
+- Aufgaben- und Prüfsitzungen starten im Ordner laut `rechner.json` (`ordner`), nie ersatzweise im Repo-Ordner (#1111); der Startauftrag nutzt den vollen Befehlsnamen `/agent-os-openspec:00-intake` (#1110). `docs/dirigent.md` beschreibt, wie man eine von Hand gestartete Sitzung zuordnet (#1088).
+- Tests: `tests/test_dirigent_herdr_startregeln_1174.py`.
+
 ## [4.79.0] - 2026-12-18
 
 ### Added — Neuer Dirigent prüft und stellt das fertige Epic vor (#1188)
@@ -6289,6 +6298,8 @@ python3 /home/hem/agent-os-openspec/migrate_to_plugin.py /path/to/project --appl
 
 ## [Unreleased]
 
+## [4.78.1] - 2026-12-18
+
 ## [4.75.0] - 2026-12-18
 
 ### Added — +-Knopf neben „Projekte“ öffnet die Leitstand-Auswahl (#1208)
@@ -6712,6 +6723,8 @@ adversary_gate, adversary_verdict_guard, claude_md_protection, docs_location_gua
 ---
 
 ## [Unreleased]
+
+## [4.78.1] - 2026-12-18
 
 ## [4.70.0] - 2026-12-18
 

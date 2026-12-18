@@ -48,7 +48,35 @@ ZEITLIMIT_S = 20 * 60
 LIMIT_STILL = ("anstossen", "wecken", "melden_haenger", "melden_steht")  # #1012
 _VORGAENGER_RE = re.compile(r"(?:wartet auf|blocked by)\s+((?:[\w.-]+/)?[\w.-]+)?#(\d+)",
                             re.IGNORECASE)
+# #1166: Zeile „Voraussetzung(en): …“; „Keine (offene|weiteren) Voraussetzung“ zaehlt nicht
+_VORAUSSETZUNG_RE = re.compile(  # „keine“ nur direkt davor, in derselben Zeile
+    r"(\bkeine\**[ \t]+(?:(?:offene|weiteren)[ \t]+)?)?\bVoraussetzung(?:en)?\**:\**([^\n]*)",
+    re.IGNORECASE)
+_REF_TEIL = r"(?:Issue[ \t]+)?(?:[\w.-]+/)?[\w.-]*#\d+"
+_REF_LISTE_RE = re.compile(r"[ \t]*(" + _REF_TEIL + r"(?:[ \t]*(?:,|\+|&|\bund\b|\bsowie\b)[ \t]*"
+                           + _REF_TEIL + r")*)", re.IGNORECASE)
+_REF_RE = re.compile(r"((?:[\w.-]+/)?[\w.-]+)?#(\d+)")
 PHASE8 = "phase8_complete"
+
+
+def _ref_liste(rest: str) -> list:
+    """#1166: Nummern am Anfang von `rest`; Linkziele und (auch verschachtelte) Klammertexte
+    zaehlen nicht, Fett, Code und Linkklammern werden uebergangen."""
+    rest, alt = re.sub(r"\]\([^)\s]*\)", "]", rest), None
+    while alt != rest:
+        alt, rest = rest, re.sub(r"\([^()\n]*\)", " ", rest)
+    m = _REF_LISTE_RE.match(re.sub(r"[*`\[\]]", "", rest))
+    return [(r, int(v)) for r, v in _REF_RE.findall(m.group(1))] if m else []
+
+
+def vorgaenger_refs(text) -> list:
+    """#1146/#1166: Verweise auf Vorgaenger als (Repo, Nummer): `wartet auf`, `blocked by`
+    und `Voraussetzung(en): #N (Text) + #M`; „Keine Voraussetzung: …“ zaehlt nicht."""
+    text = str(text or "")
+    refs = [(r, int(v)) for r, v in _VORGAENGER_RE.findall(text)]
+    for keine, rest in _VORAUSSETZUNG_RE.findall(text):
+        refs += [] if keine else _ref_liste(rest)
+    return list(dict.fromkeys(refs))
 _PHASE_WORTE = (("adversary", "phase6b_adversary"), ("gegenpr", "phase6b_adversary"),
                 ("analyse", "phase2_analyse"), ("spec", "phase3_spec"),
                 ("tdd", "phase5_tdd_red"), ("implement", "phase6_implement"),
@@ -479,7 +507,9 @@ def warten(quelle, uhr, schlaf, poll: float = 10) -> dict:
 
 # --- I/O-Huelle ------------------------------------------------------------
 
-def _soll(root, epic: int) -> list:
+def _soll(root, epic: int, unbekannt_offen: bool = False) -> list:
+    """#1164: `unbekannt_offen` (neuer Dirigent) wertet eine nicht lesbare Voraussetzung
+    ausserhalb des Epics als offen; ohne Schalter bleibt sie wie bisher nicht offen (#938)."""
     import shutil
     import next_suggestion as ns
     gh = shutil.which("gh")
@@ -497,7 +527,7 @@ def _soll(root, epic: int) -> list:
             fremde.append({"n": n, "status": status, "repo": fremd.split("/")[-1],
                            "fremd": True, "labels": sorted(ns._labels(i)), "vorgaenger": []})
             continue
-        refs[n] = [(r, int(v)) for r, v in _VORGAENGER_RE.findall(i.get("body") or "")]
+        refs[n] = vorgaenger_refs(i.get("body"))  # #1146/#1166
         out.append({"n": n, "status": status, "titel": str(i.get("title") or ""),  # #1095
                     "labels": sorted(ns._labels(i)), "pr_offen": n in prs,
                     "grund": i.get("state_reason"), "vorgaenger": []})
@@ -508,14 +538,17 @@ def _soll(root, epic: int) -> list:
         s["vorgaenger"] = [v for (r, v), ja in zip(refs[s["n"]], im_epic) if ja]
         extern = [rv for rv, ja in zip(refs[s["n"]], im_epic) if not ja]
         offen = [f"{r.split('/')[-1] or eigen[1]}#{v}" for r, v in extern  # #1095: welche
-                 if s["status"] == "open" and _extern_offen(gh, root, r, v, deadline)]
+                 if s["status"] == "open"
+                 and _extern_offen(gh, root, r, v, deadline, unbekannt_offen)]
         if offen:
             s["vorgaenger_extern_offen"], s["vorgaenger_extern"] = True, offen
     return out + fremde
 
 
-def _extern_offen(gh, root, ref: str, n: int, deadline: float) -> bool:
-    """#938: Vorgaenger ausserhalb des Epics noch offen? gh-Fehler blockieren nicht."""
+def _extern_offen(gh, root, ref: str, n: int, deadline: float,
+                  unbekannt: bool = False) -> bool:
+    """#938: Vorgaenger ausserhalb des Epics noch offen? gh-Fehler blockieren nicht;
+    #1164: mit `unbekannt` gilt eine nicht lesbare Antwort als offen."""
     import subprocess
     if "/" in ref:
         pfad = f"repos/{ref}/issues/{n}"
@@ -525,9 +558,12 @@ def _extern_offen(gh, root, ref: str, n: int, deadline: float) -> bool:
         res = subprocess.run([gh, "api", pfad], capture_output=True, text=True, cwd=str(root),
                              timeout=max(1.0, deadline - time.monotonic()),
                              stdin=subprocess.DEVNULL)
-        return res.returncode == 0 and json.loads(res.stdout).get("state") == "open"
+        if res.returncode != 0:
+            return unbekannt
+        state = json.loads(res.stdout).get("state")
+        return state == "open" if state in ("open", "closed") else unbekannt
     except Exception:
-        return False
+        return unbekannt
 
 
 def _seit(root, sitzungen: list, jetzt: float, nur_lesen: bool = False) -> None:

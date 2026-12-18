@@ -42,9 +42,10 @@ def _hc(argv: list) -> "tuple[int, str, str] | None":
 
 
 def _aufgaben(repo: str, epic: int) -> "list | None":
-    """Aufgaben des Epics wie `dirigent._soll`; None, wenn GitHub nicht lesbar (oder leer)."""
+    """Aufgaben des Epics wie `dirigent._soll`; None, wenn GitHub nicht lesbar (oder leer).
+    #1164: eine nicht lesbare Voraussetzung ausserhalb des Epics gilt als offen."""
     try:
-        return dirigent._soll(dd.repo_ordner(repo), epic) or None
+        return dirigent._soll(dd.repo_ordner(repo), epic, unbekannt_offen=True) or None
     except Exception:
         return None
 
@@ -86,15 +87,21 @@ def _terminals() -> "list | None":
 
 def start_befehl(repo: str, epic: int, n: int, space, on=None, cwd=None) -> list:
     """`hc run`-Argumente fuer die Sitzung zu Aufgabe #n (ohne Shell, ueberlebt das Programm);
-    mit `on` auf dem Rechner mit diesem hc-Namen im Ordner `cwd` (#1153)."""
+    mit `on` auf dem Rechner mit diesem hc-Namen im Ordner `cwd` (#1153). #1110: voller
+    Befehlsname mit Vorsilbe des Plugins."""
     labels = [f"{L_TICKET}={repo}#{n}", f"{L_EPIC}={repo}#{epic}", f"openspec.ticket={n}"]
     if space:
         labels.append(f"herdr.space={space}")
-    auftrag = (f"/00-intake #{n} - Aufgabe aus Epic #{epic}. Bearbeite nur diese Aufgabe "
+    auftrag = (f"/agent-os-openspec:00-intake #{n} - Aufgabe aus Epic #{epic}. Bearbeite nur diese Aufgabe "
                "bis zum Abschluss; starte keine weiteren Aufgaben oder Sitzungen.")
     return ["--bg", "--no-parent", "--outlive-parent", "--no-notify", *(["--on", on] if on else []),
             "--cwd", cwd or dd.repo_ordner(repo), *[x for lab in labels for x in ("--label", lab)],
             "--", "claude", auftrag]
+
+
+def _eigene_eintraege(soll: list) -> dict:
+    """{Nummer: Eintrag} nur der Aufgaben dieses Repos (#1090: fremde Teile gleicher Nummer)."""
+    return {s["n"]: s for s in soll if not s.get("fremd")}
 
 
 def fertig(eintrag, info: dict, jetzt: float) -> bool:
@@ -192,7 +199,7 @@ def _stumm(info: dict, jetzt: float) -> bool:
 def _eigene_pruefen(eigen: list, soll: list, jetzt: float, out: list, ort: dict) -> set:
     """Fertige und stumme eigene Sitzungen beenden, auch auf anderen Rechnern (`hc kill
     <Rechner>/tN`); Aufgaben, deren Sitzung danach noch den Platz haelt."""
-    nach_n = {s["n"]: s for s in soll}
+    nach_n = _eigene_eintraege(soll)  # #1090: nie der Eintrag eines fremden Repos
     platz = set()
     for info, n in eigen:
         adr = info.get("address")
@@ -245,7 +252,7 @@ def runde(repo: str, epic: int, zustand: dict, jetzt: float) -> list:
 
 def _gruende(repo, soll, terms, eigen, gestartet, zustand, jetzt) -> list:
     """Sitzungen zu Aufgaben des Epics (eigene und fremd belegende) fuer dm.gruende."""
-    nach_n = {s["n"]: s for s in soll}
+    nach_n = _eigene_eintraege(soll)  # #1090
     eigene = {i.get("address"): n for i, n in eigen}
     sitz = [(eigene.get(i.get("address"), _traeger(i, repo)), i, i.get("address") in eigene)
             for i in terms if i.get("address") in eigene or _traeger(i, repo) in nach_n]
@@ -265,7 +272,7 @@ def _planen(repo, epic, soll, eigen, belegt, zustand, platz) -> list:
     """Starten, solange Plaetze frei sind (#1153): `belegt` = (fremd, laufend), `platz` =
     (Rechner-cfg, gesperrte Rechner); jeder Start zaehlt in `dhp.starten` frisch."""
     (fremd, laufend), out, gemerkt = belegt, [], []
-    aufgegeben, nach_n = zustand.setdefault("aufgegeben", set()), {s["n"]: s for s in soll}
+    aufgegeben, nach_n = zustand.setdefault("aufgegeben", set()), _eigene_eintraege(soll)
     if set(dirigent._bereit(soll, aufgegeben | laufend)) & fremd:
         return out
     starts, wartend = zustand.setdefault("starts", {}), zustand.setdefault("wartend", [])
@@ -285,7 +292,8 @@ def _planen(repo, epic, soll, eigen, belegt, zustand, platz) -> list:
 
 
 def _starten(repo: str, epic: int, n: int, terms: list, zustand: dict, ziel=()) -> tuple:
-    """(Zeile, Adresse oder None); `ziel` = () lokal, sonst (hc-Name, Ordner)."""
+    """(Zeile, Adresse oder None); `ziel` = () lokal im Standardordner, sonst
+    (hc-Name oder None lokal, Ordner) (#1111)."""
     ich = next((t for t in terms if t.get("address") == os.environ.get("HC_TERMINAL_ID")), {})
     space = ich.get("labels", {}).get("herdr.space")
     res = _hc(["run", *start_befehl(repo, epic, n, space, *ziel)])

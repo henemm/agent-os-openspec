@@ -29,7 +29,8 @@ def _fortsetzen(dh, adr: str, fort: dict, jetzt: float, out: list) -> bool:
 def beobachten(dh, eigen: list, soll: list, cfg: dict, zustand: dict, jetzt: float,
                out: list) -> None:
     """`zustand["limit"]` = {Rechner: bis} neu bestimmen; faellige Sitzungen fortsetzen."""
-    offen = {s["n"] for s in soll if s.get("status") == "open"}
+    offen = {s["n"] for s in soll if s.get("status") == "open"
+             and not s.get("fremd")}  # #1090: nie der Eintrag eines fremden Repos
     merk, fort, limit = zustand.setdefault("bis", {}), zustand.setdefault("fort", {}), {}
     for info, n in eigen:
         adr, r = info.get("address"), dhp.rechner_von(info.get("address"), cfg)
