@@ -155,7 +155,7 @@ def test_roles_never_start_the_next_one(role):
 
 
 def test_docs_and_version():
-    """AC-16: Anleitung beschreibt Befehle, kurzen Weg, Rückweg; Version 4.68.0."""
+    """AC-16: Anleitung beschreibt Befehle, kurzen Weg, Rückweg; Version 4.81.0."""
     rollen = REPO_ROOT / "docs" / "befehle" / "rollen.md"
     assert rollen.is_file(), rollen
     for path in (REPO_ROOT / "docs" / "bedienung.md", rollen):
@@ -166,9 +166,9 @@ def test_docs_and_version():
         assert "Rückweg" in text, f"{path.name}: Rückweg fehlt"
 
     version = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
-    assert version == "4.68.0", version
+    assert version == "4.81.0", version
     claude_md = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "**Version**: 4.68.0" in claude_md
+    assert "**Version**: 4.81.0" in claude_md
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert "4.68.0" in changelog
+    assert "4.81.0" in changelog
     assert "1158" in changelog

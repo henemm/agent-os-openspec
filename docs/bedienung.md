@@ -37,6 +37,8 @@ Die Regel lautet: voll nur bei Risiko UND umfangreich (mehrere Teile betroffen o
 
 Danach ruft Claude die nächsten Schritte selbst auf. Die einzelnen Befehle brauchst du nur, wenn du nach einer Unterbrechung selbst weitermachen willst.
 
+**Rollen in eigenen Sitzungen (#1158):** Statt einer Sitzung für alles kannst du eine Aufgabe in drei Sitzungen aufteilen: `/klaeren #42` (Anforderung bis zur Freigabe), `/bauen #42` (Tests und Lösung) und `/pruefen #42` (unabhängige Prüfung). Jede Sitzung findet ihren Stand in der Übergabe und nennt am Ende den nächsten Befehl; die nächste Sitzung startest du selbst. Ergibt das Klären Direkt oder Fast Track, ist das der kurze Weg: dieselbe Sitzung macht wie gewohnt weiter, ohne Rollen. Fällt die Prüfung durch, ist der Rückweg `/bauen #42`, danach wieder `/pruefen #42`. Mehr in [Rollen](befehle/rollen.md).
+
 ## 3. Was du tippst
 
 | Wort | Wirkung |

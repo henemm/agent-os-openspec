@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.81.0] - 2026-12-18
+
+### Added — Rollen Klären, Bauen, Prüfen mit Übergabe (#1158)
+- Neue Befehle `/klaeren`, `/bauen`, `/pruefen` (`core/commands`, Skills, Kurzbefehle): je Rolle eine Sitzung, Einstieg `/<rolle> #N` über `workflow.py resume N` und die Übergabe-Datei, optional `Auftraggeber <Terminal>` (Meldung per `hc send`, danach Selbstschließen). Keine Rolle startet die nächste. Skills mit `disable-model-invocation: true`.
+- `/klaeren` setzt nur beim vollen Prozess `ablauf=rollen`; Direkt und Fast Track bleiben der kurze Weg ohne Rollen. Commit vor der Freigabe-Frage, Testbefehl und Testumgebung als State-Felder `test_command`, `test_env`.
+- `/bauen` ohne Versions-Erhöhung, ohne `go`-Frage, nach BROKEN ohne Commit; `/pruefen` ändert keinen Code, prüft auch nicht committete Dateien, Rückweg über `set-verdict BROKEN … --source adversary` und `/bauen #N`.
+- `workflow.py`: bei `ablauf=rollen` nennen nächster Schritt und Endzeile den Rollenbefehl, `chain` stoppt nach der Freigabe mit `NEXT=/bauen #N`, `handoff --same`, `model-switch --start` und der Freigabe-Hook starten keine Sitzung. Übergabe-Datei mit Abschnitt „Testen“. Ohne das Feld unverändert.
+- Ausnahme in `post_implementation_gate.py`: bei `ablauf=rollen` setzt der Hook keine Sperre und verlangt kein `go` (die Prüfung übernimmt `/pruefen`). Damit das nicht umgangen werden kann, ist das Feld `ablauf` nach der Freigabe gesperrt (`set-field ablauf` wird abgelehnt), auch nach einem Rücksprung auf die Spec-Phase.
+- Doku: `docs/befehle/rollen.md`, `docs/bedienung.md`, README. Tests: `tests/test_rollen_uebergabe_1158.py`, `tests/test_rollen_befehle_1158.py`.
+
 ## [4.80.1] - 2026-12-18
 
 ### Fixed — Neuer Dirigent läuft ohne aktuelles Lagebild des alten (#1154)

@@ -196,6 +196,16 @@ def main() -> None:
     if _autonomy_mode() == "auto":
         allow()
 
+    # Rollenablauf (#1158, PO-Entscheidung "Ohne go"): Bauen fragt nie nach
+    # `go`, die Pruefung uebernimmt die Rolle Pruefen — kein Lock, kein Block.
+    try:
+        if _wf.roles_mode(workflow):
+            allow()
+    except SystemExit:
+        raise
+    except Exception:
+        pass
+
     project_root = find_project_root()
     lock_path = _lock_path(project_root, wf_name)
     approval_path = _approval_path(project_root, wf_name)

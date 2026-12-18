@@ -595,3 +595,72 @@ def test_state_test_command_is_never_executed(tmp_path):
                           qa.stderr.replace(str(root), "<root>"))
     assert outputs["mit"][0] == "QA_STAMP=none", outputs
     assert outputs["mit"] == outputs["ohne"], outputs
+
+
+@pytest.mark.parametrize("ablauf", ["rollen", None])
+def test_post_implementation_gate_without_go_in_roles(tmp_path, ablauf):
+    """F003 (#1158, PO-Entscheidung "Ohne go"): Im Rollenablauf fragt Bauen nie
+    nach `go`, also blockt das Gate auch einen abgelaufenen Lock nicht. Ohne das
+    Feld bleibt der Block (manual-Modus) unverändert."""
+    proj = tmp_path / "p"
+    (proj / ".git").mkdir(parents=True)
+    wf_dir = proj / ".claude" / "workflows"
+    wf_dir.mkdir(parents=True)
+    created = "2026-12-17T10:00:00.000000"
+    state = {"name": WF, "workflow_type": "feature",
+             "current_phase": "phase6_implement", "created": created}
+    if ablauf:
+        state["ablauf"] = ablauf
+    (wf_dir / f"{WF}.json").write_text(json.dumps(state))
+    lock = proj / ".claude" / f"pending_validation_{WF}.json"
+    lock.write_text(json.dumps({"workflow": WF, "workflow_created": created,
+                                "created": 1000.0, "created_iso": "x"}))
+    env = dict(os.environ)
+    env.pop("OPENSPEC_AUTONOMY", None)
+    env.update({"CLAUDE_PROJECT_DIR": str(proj), "OPENSPEC_ACTIVE_WORKFLOW": WF,
+                "HOME": str(tmp_path / "home")})
+    res = subprocess.run(
+        [sys.executable, str(HOOKS_DIR / "post_implementation_gate.py")],
+        input=json.dumps({"tool_input": {"file_path": "src/foo.py"}}),
+        capture_output=True, text=True, env=env, cwd=str(proj), timeout=60)
+    if ablauf == "rollen":
+        assert res.returncode == 0, _diag(res)
+        assert "BLOCKED" not in res.stderr
+    else:
+        assert res.returncode == 2, _diag(res)
+        assert "BLOCKED" in res.stderr
+
+
+@pytest.mark.parametrize("vorher", [None, "rollen"])
+def test_ablauf_frozen_after_approval(tmp_path, vorher):
+    """F007 (#1158): `ablauf` schaltet im Post-Implementation-Gate das `go` ab.
+    Nach der Freigabe darf es daher nicht mehr per set-field gesetzt oder
+    geändert werden; das bestehende Feld bleibt unverändert."""
+    fields = {"spec_approved": True}
+    if vorher:
+        fields["ablauf"] = vorher
+    p = Projekt(tmp_path, "phase6_implement", **fields)
+    neu = "standard" if vorher else "rollen"
+    res = p.run("set-field", "ablauf", neu)
+    assert res.returncode != 0, _diag(res)
+    assert "BLOCKED" in res.stderr, _diag(res)
+    assert p.state().get("ablauf") == vorher
+
+
+def test_ablauf_frozen_after_return_to_spec(tmp_path):
+    """F009 (#1158): Der Rücksprung auf phase3_spec setzt spec_approved zurück.
+    Das Feld bleibt trotzdem gesperrt, weil der Workflow schon freigegeben war."""
+    p = Projekt(tmp_path, "phase6_implement", spec_approved=True)
+    p.wf("phase", "phase3_spec")
+    assert not p.state().get("spec_approved")
+    res = p.run("set-field", "ablauf", "rollen")
+    assert res.returncode != 0, _diag(res)
+    assert "BLOCKED" in res.stderr, _diag(res)
+    assert p.state().get("ablauf") is None
+
+
+def test_ablauf_settable_before_approval(tmp_path):
+    """F007 (#1158): Vor der Freigabe setzt /klaeren das Feld wie bisher."""
+    p = Projekt(tmp_path, "phase3_spec")
+    p.wf("set-field", "ablauf", "rollen")
+    assert p.state().get("ablauf") == "rollen"
