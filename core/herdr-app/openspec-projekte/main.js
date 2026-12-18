@@ -79,7 +79,9 @@ export default class OpenspecProjekte extends View {
     return v_flex().size_full().text_color(t.foreground)
       .child(h_flex().flex_none().h(28).px(8).items_center().text_size(12)
         .child(div().flex_1().font_semibold().text_color(t.dim).child("Projekte"))
-        .child(div().flex_none().w(PLUS_PLATZ).h(PLUS_PLATZ)))
+        .child(h_flex().id("projekte-plus").flex_none().w(PLUS_PLATZ).h(PLUS_PLATZ).items_center().justify_center().rounded(6)
+          .text_size(16).text_color(t.dim).hover(s => s.bg(t.hover)).cursor_pointer()
+          .on_click(() => run("mod.open", { name: "openspec-leitstand" })).child("+")))
       .child(v_flex().id("openspec-projekte").flex_1().min_h(0).overflow_y_scrollbar().mode("hover")
         .children(gegliedert.map(p => this.projekt(t, p, fokus))));
   }
