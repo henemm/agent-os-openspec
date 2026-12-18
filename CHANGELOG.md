@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.74.0] - 2026-12-18
+
+### Added — Leitstand-Rolle mit Start per Befehlssuche (#1208, Teil von #1190)
+
+- `core/agents/leitstand.md`: Rolle „Leitstand“ (liest, legt Issues an, startet und beendet Sitzungen; ohne `Edit`/`Write`/`NotebookEdit`, tippt nie Freigabewörter).
+- `scripts/herdr_app_leitstand.py`: erzeugt Herdr-Vorlage und Rollen-JSON im Herdr-Konfigurationsordner.
+- `core/herdr-app/openspec-leitstand/`: Mod mit Eintrag „Neuer Leitstand“ in der Befehlssuche; startet je Projekt einen Leitstand-Bereich, ein vorhandener wird nur angesprungen. Der +-Knopf in der Projektliste folgt nach dem Merge von #1207.
+- Tests: `tests/test_herdr_app_leitstand_1208.py`.
+
 ## [4.73.2] - 2026-12-18
 
 ### Fixed — „Needs you“ meldet das Warten auf den PO aus dem Workflow-Zustand (#1205)
