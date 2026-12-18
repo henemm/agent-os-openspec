@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - „Erreicht“ steht unter „Needs you“, bis der PO `Epic: bestätigt` kommentiert; dann kommentiert der Dirigent `Epic: abgeschlossen`, schließt das Epic und endet. „Nicht erreicht“ öffnet nichts, der PO entscheidet (`Epic: neu`). `status:deferred` oder `Epic: zurückgestellt`: keine Prüfung, keine Frage.
 - Der Dirigent endet erst nach geschlossenem oder zurückgestelltem Epic; jeder gh-Fehler heißt „nicht prüfbar“. Alter Dirigent und Abnahme je Aufgabe unverändert. Tests: `tests/test_dirigent_herdr_1188.py`.
 
+### Fixed — Bewährte Start- und Zuordnungsregeln im neuen Dirigenten (#1174)
+
+- Neuer Dirigent (`dirigent_herdr.py`): Start, Beenden und Meldungen lesen den Eintrag der eigenen Aufgabe, nie einen Teil gleicher Nummer aus einem anderen Repo (#1090); eine nicht abfragbare Voraussetzung außerhalb des Epics gilt als offen, die Aufgabe startet nicht (#1164, Schalter `unbekannt_offen` in `dirigent._soll`; der alte Dirigent bleibt bei #938).
+- `dirigent.vorgaenger_refs` liest neben „wartet auf“/„blocked by“ die Zeile „Voraussetzung(en): …“ mit Fett, Links, `Issue #N`, Aufzählungen (`,` `+` `und` `sowie` `&`) und verschachtelten Klammern; Klammertexte, Linkziele und „Keine (offene/weiteren) Voraussetzung“ zählen nicht (#1166, gilt für beide Dirigenten).
+- Aufgaben- und Prüfsitzungen starten im Ordner laut `rechner.json` (`ordner`), nie ersatzweise im Repo-Ordner (#1111); der Startauftrag nutzt den vollen Befehlsnamen `/agent-os-openspec:00-intake` (#1110). `docs/dirigent.md` beschreibt, wie man eine von Hand gestartete Sitzung zuordnet (#1088).
+- Tests: `tests/test_dirigent_herdr_startregeln_1174.py`.
+
 ## [4.78.0] - 2026-12-18
 
 ### Added — Abnahme kann mit „warten bis <Zeitpunkt>“ enden (#1189)

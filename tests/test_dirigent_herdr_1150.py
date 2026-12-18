@@ -243,7 +243,7 @@ def test_ac1_startet_genau_eine_sitzung_fuer_erste_bereite_aufgabe(umgebung):
     assert t["labels"].get("openspec.ticket") == "11"
     assert t["labels"].get("herdr.space") == SPACE
     assert t["argv"][0] == "claude", "ohne Shell direkt claude starten"
-    assert "/00-intake #11" in " ".join(t["argv"])
+    assert "/agent-os-openspec:00-intake #11" in " ".join(t["argv"])  # #1110/#1174
     assert t["cwd"] == str(home / "Developer" / REPO)
 
 

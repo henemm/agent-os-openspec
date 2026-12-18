@@ -67,10 +67,23 @@ def frei(repo: str, cfg: dict, terms: list, gemerkt=()) -> dict:
             for r, n in dr.repo_plaetze(repo, cfg).items()}
 
 
+def arbeitsordner(repo: str, r: str, cfg: dict) -> "str | None":
+    """#1111: Ordner des Repos auf Rechner `r` laut `ordner` in rechner.json, nie ersatzweise
+    der Repo-Ordner; nur der eigene Rechner ganz ohne `ordner` nimmt den Standardordner."""
+    pfad = dr.ordner(repo, r, cfg)
+    if r != dr.eigener(cfg):
+        return pfad
+    if pfad is None and (cfg.get(r) or {}).get("ordner") is None:
+        return dd.repo_ordner(repo)
+    return os.path.expanduser(pfad) if pfad else None
+
+
 def _ziel(repo: str, r: str, cfg: dict) -> "tuple | None":
-    """() lokal, (hc-Name, Ordner) remote; None, wenn der Rechner nichts aufnehmen kann."""
+    """() lokal im Standardordner, (None, Ordner) lokal sonst, (hc-Name, Ordner) remote; None,
+    wenn der Rechner nichts aufnehmen kann (#1111: kein Ordner fuer das Repo)."""
     if r == dr.eigener(cfg):
-        return ()
+        pfad = arbeitsordner(repo, r, cfg)
+        return None if not pfad else () if pfad == dd.repo_ordner(repo) else (None, pfad)
     name = (cfg.get(r) or {}).get("hc") or (cfg.get(r) or {}).get("ssh")
     pfad = dr.ordner(repo, r, cfg)
     return (name, pfad) if name and pfad else None

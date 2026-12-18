@@ -13,6 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import dirigent_abnahme as da  # noqa: E402
 import dirigent_dienst as dd  # noqa: E402
+import dirigent_herdr_plaetze as dhp  # noqa: E402
+import dirigent_rechner  # noqa: E402
 import dirigent_registrierung as dr  # noqa: E402
 
 ERGEBNIS_FRIST_S = 30 * 60
@@ -153,7 +155,9 @@ def anhaengen(repo: str, epic: int, soll: list, zustand: dict, jetzt: float) -> 
     lage = {}
     for s in soll:
         n = s["n"]
-        if s.get("status") != "closed" or s.get("fremd"):
+        if s.get("fremd"):  # #1090: fremder Teil gleicher Nummer beruehrt die eigene nicht
+            continue
+        if s.get("status") != "closed":
             fest.pop(n, None)
         elif n in fest:
             s["abnahme"] = fest[n]
@@ -226,7 +230,12 @@ def _wiederoeffnen(repo: str, n: int, stichtag: float, komm: list, zustand: dict
 
 
 def _starten(dh, repo: str, epic: int, n: int, terms: list, jetzt: float, out: list) -> None:
-    """Startmarke schreiben (wirft, wenn das scheitert), dann Pruefsitzung per `hc run`."""
+    """Startmarke schreiben (wirft, wenn das scheitert), dann Pruefsitzung per `hc run`;
+    #1111: im Ordner des Repos laut rechner.json (ohne Ordner: wirft, startet nichts)."""
+    cfg = dirigent_rechner.laden()
+    ordner = dhp.arbeitsordner(repo, dirigent_rechner.eigener(cfg), cfg)
+    if not ordner:
+        raise RuntimeError(f"kein Ordner fuer {repo} auf diesem Rechner")
     if not kommentieren(repo, n, f"Abnahme: Start {_iso(jetzt)}"):
         raise RuntimeError(f"Startmarke an #{n} nicht geschrieben")
     ich = next((t for t in terms if t.get("address") == os.environ.get("HC_TERMINAL_ID")), {})
@@ -234,7 +243,7 @@ def _starten(dh, repo: str, epic: int, n: int, terms: list, jetzt: float, out: l
     space = ich.get("labels", {}).get("herdr.space")
     labels += [f"herdr.space={space}"] if space else []
     res = dh._hc(["run", "--bg", "--no-parent", "--outlive-parent", "--no-notify",
-                  "--cwd", dd.repo_ordner(repo), *[x for lab in labels for x in ("--label", lab)],
+                  "--cwd", ordner, *[x for lab in labels for x in ("--label", lab)],
                   "--", "claude", auftrag(repo, n)])
     ok = res is not None and res[0] == 0
     out.append(f"#{n}: Prüfsitzung " + ("gestartet" if ok else "nicht gestartet (hc run)"))
