@@ -30,7 +30,7 @@ Code reference: core/hooks/workflow.py:8938
 kein Sprachprofil konfiguriert (`precondition_origins.default_lang`)
 
 ## Verdict
-AMBIGUOUS: Zweimal BROKEN, F008 per Test behoben, PO-Entscheidung „Beheben, dann ausliefern“ (keine dritte Runde).
+VERDICT: AMBIGUOUS — Zweimal BROKEN, F008 per Test behoben, PO-Entscheidung „Beheben, dann ausliefern“ (keine dritte Runde).
 
 ## Geprüfte Dateien
 
@@ -53,6 +53,32 @@ AMBIGUOUS: Zweimal BROKEN, F008 per Test behoben, PO-Entscheidung „Beheben, da
 ## Prüfbasis
 
 - base: 11f27d37e4680152b29323cb7121dc8407854bef
+- blob:6a2b189cf3a358289012431b9677426d654fa575  core/hooks/herdr_needs_you.py
+- blob:5f271f31a58221a87c3bea122357632c689072c5  core/hooks/workflow.py
+- fp:4610e198083fa07591ca907f0f25bdb85a739518bb4cbe1bc6365cd396367cd1  core/hooks/herdr_needs_you.py
+- fp:1d365d21eb40d488ba24547082406e8ad70f71d4850480c94b1ad4148ab68a04  core/hooks/workflow.py
+
+## Geprüfte Dateien
+
+- sha256:46a60b5e91ed51c3414df288c27362ffccd554a870516a3536de7ddfa33df506  core/hooks/herdr_needs_you.py
+- sha256:16072ca526b9205adcf1cdd26213246052c8caebc8fe3a83fb680314cb6c8086  core/hooks/workflow.py
+
+## Prüfbasis
+
+- base: f234740d07a3af5fb7b90627f848d829db49d950
+- blob:6a2b189cf3a358289012431b9677426d654fa575  core/hooks/herdr_needs_you.py
+- blob:5f271f31a58221a87c3bea122357632c689072c5  core/hooks/workflow.py
+- fp:4610e198083fa07591ca907f0f25bdb85a739518bb4cbe1bc6365cd396367cd1  core/hooks/herdr_needs_you.py
+- fp:1d365d21eb40d488ba24547082406e8ad70f71d4850480c94b1ad4148ab68a04  core/hooks/workflow.py
+
+## Geprüfte Dateien
+
+- sha256:46a60b5e91ed51c3414df288c27362ffccd554a870516a3536de7ddfa33df506  core/hooks/herdr_needs_you.py
+- sha256:16072ca526b9205adcf1cdd26213246052c8caebc8fe3a83fb680314cb6c8086  core/hooks/workflow.py
+
+## Prüfbasis
+
+- base: f234740d07a3af5fb7b90627f848d829db49d950
 - blob:6a2b189cf3a358289012431b9677426d654fa575  core/hooks/herdr_needs_you.py
 - blob:5f271f31a58221a87c3bea122357632c689072c5  core/hooks/workflow.py
 - fp:4610e198083fa07591ca907f0f25bdb85a739518bb4cbe1bc6365cd396367cd1  core/hooks/herdr_needs_you.py
