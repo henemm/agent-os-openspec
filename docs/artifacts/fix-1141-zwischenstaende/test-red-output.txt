@@ -1,0 +1,38 @@
+bringing up nodes...
+bringing up nodes...
+
+.FFF...                                                                  [100%]
+=================================== FAILURES ===================================
+_______________ test_zz_anfang_der_zwischenfassung_wird_erkannt ________________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_reste_nachziehen_1141.py:393: in test_zz_anfang_der_zwischenfassung_wird_erkannt
+    assert res.status == "nachgezogen", res.reason
+E   AssertionError: Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien, die nicht als Rest eines abgebrochenen Nachziehens gelten: big.md, k.txt
+E   assert 'nicht_nachgezogen' == 'nachgezogen'
+E     
+E     - nachgezogen
+E     + nicht_nachgezogen
+E     ? ++++++
+_____________ test_zz_unpassende_datei_blockiert_und_wird_genannt ______________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_reste_nachziehen_1141.py:407: in test_zz_unpassende_datei_blockiert_und_wird_genannt
+    assert "b.txt" in res.reason and "a.txt" not in res.reason
+E   AssertionError: assert ('b.txt' in 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien, die nicht als Rest eines abgebrochenen Nachziehens gelten: a.txt, b.txt' and 'a.txt' not in 'Im Hauptord...a.txt, b.txt'
+E    +  where 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien, die nicht als Rest eines abgebrochenen Nachziehens gelten: a.txt, b.txt' = <session_banner.SyncResult object at 0x109457320>.reason
+E     
+E     'a.txt' is contained here:
+E       s gelten: a.txt, b.txt
+E     ?           +++++)
+_______________ test_zz_rest_vom_zwischenstand_wird_nachgezogen ________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_reste_nachziehen_1141.py:378: in test_zz_rest_vom_zwischenstand_wird_nachgezogen
+    assert res.returncode == 0, res.stdout + res.stderr
+E   AssertionError: sync-main: Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien, die nicht als Rest eines abgebrochenen Nachziehens gelten: a.txt, b.txt — nichts geaendert.
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...ten Dateien, die nicht als Rest eines abgebrochenen Nachziehens gelten: a.txt, b.txt — nichts geaendert.\n', stderr='').returncode
+=========================== short test summary info ============================
+FAILED tests/test_reste_nachziehen_1141.py::test_zz_anfang_der_zwischenfassung_wird_erkannt
+FAILED tests/test_reste_nachziehen_1141.py::test_zz_unpassende_datei_blockiert_und_wird_genannt
+FAILED tests/test_reste_nachziehen_1141.py::test_zz_rest_vom_zwischenstand_wird_nachgezogen
+3 failed, 4 passed in 3.97s

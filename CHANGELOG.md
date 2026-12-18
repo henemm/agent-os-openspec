@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.70.2] - 2026-12-18
+
+### Fixed — Reste von Zwischenständen im Hauptordner werden erkannt (#1141)
+
+- `core/hooks/main_folder_heal.py`: neu `_versions` — eine geänderte Datei gilt als Rest, wenn sie byteweise (mit passendem Modus) einer beliebigen Fassung aus `HEAD..upstream` gleicht oder deren auf ein Vielfaches von 4096 Bytes abgeschnittener Anfang ist, nicht mehr nur dem Stand an der Spitze. Damit heilt ein Hauptordner, dessen Nachziehen bei einem Zwischen-Commit abgebrochen ist. Alle übrigen Regeln (gestagt blockiert, nur Pfade im Diff, mindestens ein voller Treffer, Zeitbudget) bleiben.
+
 ## [4.70.1] - 2026-12-18
 
 ### Fixed — Reste eines abgebrochenen Nachziehens im Hauptordner heilen sich (#1141, Schritt 2 aus #1121)
