@@ -35,14 +35,15 @@ function kartenSitzung(agent, eltern, stand) {
 }
 
 function karte(agent, terminal, status, tab, home, jetzt) {
-  const label = name => terminal?.labels?.["openspec." + name] ?? "";
+  const label = name => String(terminal?.labels?.["openspec." + name] ?? "");
   const zug = label("turn"), nr = label("ticket"), step = label("step");
+  const schritt = Object.hasOwn(SCHRITTE, step) ? SCHRITTE[step] : step;
   const id = { blocked: "du", working: "claude" }[status] ?? (Object.hasOwn(GRUPPEN, zug) ? zug : "ohne");
   const phase = Number(label("phase").match(/^([1-8])\/8$/)?.[1] ?? 0);
   return { id, address: agent.address, pane: agent.pane, focused: agent.focused, nr, titel: titel(agent, tab, nr),
     dauer: dauer(agent.since, jetzt), projekt: projekt(terminal?.cwd, home), phase,
     zusatz: status === "blocked" ? "Rückfrage" : id === "du" && label("next") === "approved" ? "Freigabe" : "",
-    schritt: id === "ohne" ? "fertig" : [SCHRITTE[step] ?? step, phase ? `${phase}/8` : ""].filter(Boolean).join(" "),
+    schritt: id === "ohne" ? "fertig" : [schritt, phase ? `${phase}/8` : ""].filter(Boolean).join(" "),
     symbol: status === "working" ? "arbeitet" : id === "claude" ? "wartet" : id };
 }
 

@@ -59,10 +59,16 @@ def abgeleitetes_layout():
         sys.exit("Fehler: layouts/main.json fehlt, ist ungültig oder beginnt nicht mit einer Zeile.")
     if f'"id": "{MOD}"' in json.dumps(main):
         sys.exit(f"Fehler: layouts/main.json enthält schon einen Block „{MOD}“.")
-    gewaehlt = (lies(HOME / "settings.json").get("layouts") or {}).get("main") or {}
-    for name, option in (main.get("options") or {}).items():
+    optionen = main.get("options") or {}
+    if not isinstance(optionen, dict) or not all(isinstance(o, dict) for o in optionen.values()):
+        sys.exit("Fehler: „options“ in layouts/main.json ist kein Objekt aus Objekten, nichts geändert.")
+    layouts = lies(HOME / "settings.json").get("layouts")
+    gewaehlt = layouts.get("main") if isinstance(layouts, dict) else None
+    gewaehlt = gewaehlt if isinstance(gewaehlt, dict) else {}
+    for name, option in optionen.items():
         wert = gewaehlt.get(name)
-        erlaubt = [wahl["value"] for wahl in option.get("choices") or []]
+        wahlen = option.get("choices")
+        erlaubt = [w.get("value") for w in wahlen if isinstance(w, dict)] if isinstance(wahlen, list) else []
         if isinstance(wert, bool) if option.get("kind") == "switch" else wert in erlaubt:
             option["default"] = wert
     block = {"id": MOD, "type": "block", "size": {"px": 268}, "min": 200, "max": 420, "content": {"mod": MOD}}
@@ -118,8 +124,19 @@ def entfernen():
     if gezeigtes_layout() == LAYOUT:
         umschalten(lies(MERKER).get("vorher") or "main") or umschalten("main")
     LAYOUT_DATEI.unlink(missing_ok=True)
-    shutil.rmtree(MOD_ORDNER)
+    loesche_mod()
     print("Ticket-Spalte entfernt.")
+
+def loesche_mod():
+    """Ein Symlink verliert nur den Link; sonst erst der Inhalt, der Merker zuletzt (#1127)."""
+    if MOD_ORDNER.is_symlink():
+        return MOD_ORDNER.unlink()
+    for eintrag in sorted(MOD_ORDNER.iterdir(), key=lambda e: e.name == MERKER.name):
+        if eintrag.is_dir() and not eintrag.is_symlink():
+            shutil.rmtree(eintrag)
+        else:
+            eintrag.unlink()
+    MOD_ORDNER.rmdir()
 
 def status():
     print(f"eingerichtet: {'ja' if MERKER.exists() else 'nein'}")

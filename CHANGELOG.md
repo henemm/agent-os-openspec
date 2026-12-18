@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.73.1] - 2026-12-18
+
+### Fixed — Ticket-Spalte der Herdr-App: Randfälle (#1127)
+
+- `scripts/herdr_app_leiste.py entfernen`: Der Mod-Ordner wird von innen geleert, `installation.json` zuletzt; bricht das Löschen ab, räumt der nächste Lauf vollständig auf, statt zu verweigern. Ist der Mod-Ordner ein Symlink, wird nur der Link entfernt, nie das Ziel.
+- `einrichten`: Formfehler in `settings.json` (`layouts` oder `layouts.main` kein Objekt) gelten als nicht gesetzt; `options` in `layouts/main.json`, das kein Objekt aus Objekten ist, bricht mit `Fehler: …` und Exit 1 ab, ohne etwas zu ändern (statt Traceback).
+- `core/herdr-app/openspec-tickets/modell.js`: Schrittnamen nur aus eigenen Schlüsseln (`Object.hasOwn`), `openspec.step=toString` zeigt den Rohtext; Labels, die kein Text sind, werden als Text gelesen und brechen das Zeichnen nicht mehr ab. Tests: `tests/test_herdr_app_ticketspalte_randfaelle_1127.py`.
+
 ## [4.73.0] - 2026-12-18
 
 ### Added — Warten auf den PO erscheint in der Herdr-App unter „Needs you“ (#1176)
