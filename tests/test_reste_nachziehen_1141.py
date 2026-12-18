@@ -352,3 +352,93 @@ def test_unversionierte_dateien_bleiben_unberuehrt(repo):
     assert (r.main / "notiz.txt").read_text() == "meine notiz\n"
     assert (r.main / "ordner" / "x.bin").read_bytes() == b"\x00\x01"
     assert "notiz.txt" not in _reste(r)
+
+
+# --- Zwischenstand (fix-1141-zwischenstaende, AC-1 bis AC-6) -------------------
+
+BIG_V3 = ("zeile drei %04d\n" % 0).encode() * 700   # Spitze, weder V1 noch V2
+
+
+def _prepare3(r, v1: dict, v2: dict, v3: dict) -> None:
+    """HEAD=v1 im Hauptordner, origin hat danach v2 (Zwischenstand) und v3 (Spitze)."""
+    _push(r, v1, "v1")
+    _g(r.main, "pull", "-q", "--ff-only")
+    _push(r, v2, "v2")
+    _push(r, v3, "v3")
+
+
+def test_zz_rest_vom_zwischenstand_wird_nachgezogen(repo):   # AC-1
+    r = repo
+    _prepare3(r, {"a.txt": "a1\n", "b.txt": "b1\n"},
+              {"a.txt": "a2\n", "b.txt": "b2\n"},
+              {"a.txt": "a3\n", "b.txt": "b3\n"})
+    _local(r, "a.txt", "a2\n")
+    _local(r, "b.txt", "b2\n")
+    res = _sync_main(r.main)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert _head(r.main) == _origin_tip(r)
+    reste = _reste(r)
+    assert reste.get("a.txt") == b"a2\n" and reste.get("b.txt") == b"b2\n"
+    assert (r.main / "a.txt").read_text() == "a3\n"
+
+
+def test_zz_anfang_der_zwischenfassung_wird_erkannt(repo):   # AC-2 (Anfang einer Mittelfassung)
+    r = repo
+    _prepare3(r, {"big.md": BIG_V1, "k.txt": "k1\n"},
+              {"big.md": BIG_V2, "k.txt": "k2\n"},
+              {"big.md": BIG_V3, "k.txt": "k3\n"})
+    _local(r, "big.md", CUT)
+    _local(r, "k.txt", "k2\n")
+    res = _sync(r)
+    assert res.status == "nachgezogen", res.reason
+    assert _reste(r).get("big.md") == CUT
+
+
+def test_zz_unpassende_datei_blockiert_und_wird_genannt(repo):   # AC-3
+    r = repo
+    _prepare3(r, {"a.txt": "a1\n", "b.txt": "b1\n"},
+              {"a.txt": "a2\n", "b.txt": "b2\n"},
+              {"a.txt": "a3\n", "b.txt": "b3\n"})
+    _local(r, "a.txt", "a2\n")
+    _local(r, "b.txt", "ganz anders\n")
+    before, snap = _head(r.main), _snapshot(r)
+    res = _sync(r)
+    assert res.status == "nicht_nachgezogen"
+    assert "b.txt" in res.reason and "a.txt" not in res.reason
+    assert _head(r.main) == before and _snapshot(r) == snap
+    assert _reste(r) == {}
+
+
+def test_zz_nur_anfang_ohne_vollen_treffer_blockiert(repo):   # AC-4
+    r = repo
+    _prepare3(r, {"big.md": BIG_V1}, {"big.md": BIG_V2}, {"big.md": BIG_V3})
+    _local(r, "big.md", CUT)
+    before = _head(r.main)
+    res = _sync(r)
+    assert res.status == "nicht_nachgezogen"
+    assert _head(r.main) == before
+
+
+@pytest.mark.parametrize("laenge", [4095, 4097])
+def test_zz_laenge_4095_4097_ist_abweichend(repo, laenge):   # AC-5
+    r = repo
+    _prepare3(r, {"big.md": BIG_V1, "k.txt": "k1\n"},
+              {"big.md": BIG_V2, "k.txt": "k2\n"},
+              {"big.md": BIG_V3, "k.txt": "k3\n"})
+    _local(r, "big.md", BIG_V2[:laenge])
+    _local(r, "k.txt", "k2\n")
+    before = _head(r.main)
+    res = _sync(r)
+    assert res.status == "nicht_nachgezogen"
+    assert "big.md" in res.reason
+    assert _head(r.main) == before
+
+
+def test_zz_spitzenfall_unveraendert(repo):   # AC-6
+    r = repo
+    _prepare3(r, {"a.txt": "a1\n"}, {"a.txt": "a2\n"}, {"a.txt": "a3\n"})
+    _local(r, "a.txt", "a3\n")
+    res = _sync(r)
+    assert res.status == "nachgezogen", res.reason
+    assert _head(r.main) == _origin_tip(r)
+    assert _reste(r).get("a.txt") == b"a3\n"
