@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — Herdr-App: Ansicht „Produkte“ holt Epics direkt aus GitHub (#1137)
+- `core/herdr-app/openspec-tickets/produkte.js`, `github.js`, `main.js`: ein `gh api graphql`-Aufruf alle 60 s (nur bei sichtbarem Fenster) statt `lagebild.json`; Epics mit „N von M“, Balken auf 100 % begrenzt, roter Indikator für Wartende, Hinweise „Epics werden geladen …“ / „GitHub nicht erreichbar“.
+- Doku: `docs/bedienung.md`. Spec: `docs/specs/fast/herdr-produkt-epic-ansicht-1137.md`.
+
 ## [4.81.0] - 2026-12-18
 
 ### Added — Rollen Klären, Bauen, Prüfen mit Übergabe (#1158)
