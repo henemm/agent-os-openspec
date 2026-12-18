@@ -1,0 +1,127 @@
+F.FFFFFFFFFFF.FFF                                                        [100%]
+=================================== FAILURES ===================================
+_____________ test_laenge_kein_vielfaches_von_4096_blockiert[4095] _____________
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:201: in test_laenge_kein_vielfaches_von_4096_blockiert
+    assert "big.md" in res.reason
+E   AssertionError: assert 'big.md' in 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien'
+E    +  where 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien' = <session_banner.SyncResult object at 0x108fc6900>.reason
+___________ test_voller_und_abgeschnittener_treffer_wird_nachgezogen ___________
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:100: in test_voller_und_abgeschnittener_treffer_wird_nachgezogen
+    assert res.returncode == 0, res.stdout + res.stderr
+E   AssertionError: sync-main: Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien — nichts geaendert.
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/...sync-main: Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien — nichts geaendert.\n', stderr='').returncode
+_______________ test_mehr_als_fuenf_abweichende_werden_gekuerzt ________________
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:132: in test_mehr_als_fuenf_abweichende_werden_gekuerzt
+    assert len(re.findall(r"f\d\.txt", res.reason)) == 5
+E   AssertionError: assert 0 == 5
+E    +  where 0 = len([])
+E    +    where [] = <function findall at 0x104b21430>('f\\d\\.txt', 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien')
+E    +      where <function findall at 0x104b21430> = re.findall
+E    +      and   'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien' = <session_banner.SyncResult object at 0x10b3cee40>.reason
+_____________ test_laenge_kein_vielfaches_von_4096_blockiert[4097] _____________
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:201: in test_laenge_kein_vielfaches_von_4096_blockiert
+    assert "big.md" in res.reason
+E   AssertionError: assert 'big.md' in 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien'
+E    +  where 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien' = <session_banner.SyncResult object at 0x1090351d0>.reason
+__________________ test_eine_abweichende_datei_haelt_alles_an __________________
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:120: in test_eine_abweichende_datei_haelt_alles_an
+    assert "y.txt" in res.reason and "x.txt" not in res.reason
+E   AssertionError: assert ('y.txt' in 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien')
+E    +  where 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien' = <session_banner.SyncResult object at 0x10bb2aa50>.reason
+__________________ test_datei_ausserhalb_des_diffs_blockiert ___________________
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:146: in test_datei_ausserhalb_des_diffs_blockiert
+    assert "fern.txt" in res.reason
+E   AssertionError: assert 'fern.txt' in 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien'
+E    +  where 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien' = <session_banner.SyncResult object at 0x10b661090>.reason
+_______________ test_leer_oder_fehlend_nur_neben_vollem_treffer ________________
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:183: in test_leer_oder_fehlend_nur_neben_vollem_treffer
+    assert res.status == "nachgezogen", res.reason
+E   AssertionError: Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien
+E   assert 'nicht_nachgezogen' == 'nachgezogen'
+E     
+E     - nachgezogen
+E     + nicht_nachgezogen
+E     ? ++++++
+___________________ test_typ_modus_symlink_blockiert[modus] ____________________
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:227: in test_typ_modus_symlink_blockiert
+    assert "p.txt" in res.reason
+E   AssertionError: assert 'p.txt' in 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien'
+E    +  where 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien' = <session_banner.SyncResult object at 0x109035590>.reason
+_____________ test_sicherung_unter_agentos_reste_nichts_geloescht ______________
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:242: in test_sicherung_unter_agentos_reste_nichts_geloescht
+    assert res.status == "nachgezogen", res.reason
+E   AssertionError: Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien
+E   assert 'nicht_nachgezogen' == 'nachgezogen'
+E     
+E     - nachgezogen
+E     + nicht_nachgezogen
+E     ? ++++++
+____________________ test_typ_modus_symlink_blockiert[typ] _____________________
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:227: in test_typ_modus_symlink_blockiert
+    assert "p.txt" in res.reason
+E   AssertionError: assert 'p.txt' in 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien'
+E    +  where 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien' = <session_banner.SyncResult object at 0x10ba91450>.reason
+__________________ test_typ_modus_symlink_blockiert[symlink] ___________________
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:227: in test_typ_modus_symlink_blockiert
+    assert "p.txt" in res.reason
+E   AssertionError: assert 'p.txt' in 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien'
+E    +  where 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien' = <session_banner.SyncResult object at 0x1072feea0>.reason
+________________ test_ausnahme_im_heilmodul_blockiert_wie_heute ________________
+[gw1] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:314: in test_ausnahme_im_heilmodul_blockiert_wie_heute
+    monkeypatch.setattr(main_folder_heal, "heal_remnants", boom)
+E   AttributeError: <module 'main_folder_heal' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/async-growing-flute/core/hooks/main_folder_heal.py'> has no attribute 'heal_remnants'
+___________________ test_zeitbudget_ueberschritten_blockiert ___________________
+[gw2] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:334: in test_zeitbudget_ueberschritten_blockiert
+    reason, moved = main_folder_heal.heal_remnants(r.main, "origin/main", 0.0)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'main_folder_heal' has no attribute 'heal_remnants'
+________________ test_unversionierte_dateien_bleiben_unberuehrt ________________
+[gw3] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:351: in test_unversionierte_dateien_bleiben_unberuehrt
+    assert res.status == "nachgezogen", res.reason
+E   AssertionError: Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien
+E   assert 'nicht_nachgezogen' == 'nachgezogen'
+E     
+E     - nachgezogen
+E     + nicht_nachgezogen
+E     ? ++++++
+____________________ test_alte_index_lock_nur_bei_sync_main ____________________
+[gw0] darwin -- Python 3.14.7 /private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14
+tests/test_reste_nachziehen_1141.py:300: in test_alte_index_lock_nur_bei_sync_main
+    assert res.returncode == 0, res.stdout + res.stderr
+E   AssertionError: sync-main: Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert (Protokoll: /private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13183/popen-gw0/test_alte_index_lock_nur_bei_s0/main/.git/agentos-nachziehen.log) — nichts geaendert.
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/822701847698/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/...st-13183/popen-gw0/test_alte_index_lock_nur_bei_s0/main/.git/agentos-nachziehen.log) — nichts geaendert.\n', stderr='').returncode
+=========================== short test summary info ============================
+FAILED tests/test_reste_nachziehen_1141.py::test_laenge_kein_vielfaches_von_4096_blockiert[4095]
+FAILED tests/test_reste_nachziehen_1141.py::test_voller_und_abgeschnittener_treffer_wird_nachgezogen
+FAILED tests/test_reste_nachziehen_1141.py::test_mehr_als_fuenf_abweichende_werden_gekuerzt
+FAILED tests/test_reste_nachziehen_1141.py::test_laenge_kein_vielfaches_von_4096_blockiert[4097]
+FAILED tests/test_reste_nachziehen_1141.py::test_eine_abweichende_datei_haelt_alles_an
+FAILED tests/test_reste_nachziehen_1141.py::test_datei_ausserhalb_des_diffs_blockiert
+FAILED tests/test_reste_nachziehen_1141.py::test_leer_oder_fehlend_nur_neben_vollem_treffer
+FAILED tests/test_reste_nachziehen_1141.py::test_typ_modus_symlink_blockiert[modus]
+FAILED tests/test_reste_nachziehen_1141.py::test_sicherung_unter_agentos_reste_nichts_geloescht
+FAILED tests/test_reste_nachziehen_1141.py::test_typ_modus_symlink_blockiert[typ]
+FAILED tests/test_reste_nachziehen_1141.py::test_typ_modus_symlink_blockiert[symlink]
+FAILED tests/test_reste_nachziehen_1141.py::test_ausnahme_im_heilmodul_blockiert_wie_heute
+FAILED tests/test_reste_nachziehen_1141.py::test_zeitbudget_ueberschritten_blockiert
+FAILED tests/test_reste_nachziehen_1141.py::test_unversionierte_dateien_bleiben_unberuehrt
+FAILED tests/test_reste_nachziehen_1141.py::test_alte_index_lock_nur_bei_sync_main
+15 failed, 2 passed in 9.55s
