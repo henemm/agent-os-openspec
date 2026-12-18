@@ -75,3 +75,28 @@ VERDICT: AMBIGUOUS (Originalverdict des Adversary; einziger offener Punkt F001 i
 - fp:b36d0556e4389c43fc09e079a30785396d38a623115855d7f599f90d2e0b5f12  core/hooks/dirigent_herdr_abnahme.py
 - fp:91932fd5c4c1e589c9e93efef81a77a309ed309889da6924adabd3ccb1fb1976  core/hooks/dirigent_herdr_limit.py
 - fp:f84ba3e1a5252229dced84be349e15ac9f964ed0d68bd6b03f76daff3269afc9  core/hooks/dirigent_herdr_plaetze.py
+
+## Freigabe trotz AMBIGUOUS
+
+PO hat am 2026-12-18 ausdrücklich angenommen: einziger offener Punkt F001 ist behoben und per Test belegt, Vollsuite grün (7418 bestanden)
+
+(workflow.py override-ambiguous, 2026-12-18T10:03:44)
+
+## Geprüfte Dateien
+
+- sha256:d47cc484cfede11193bc41a009f730fa47782355cfe7ac433cdafa39a82609b5  core/hooks/dirigent_herdr.py
+- sha256:407992c5bb9c4090317ca75c5ef76babb55c2587a5c9ebb4af4ac7fd2c295a53  core/hooks/dirigent_herdr_abnahme.py
+- sha256:85f810614a62a16815893143c10c9493753ee691b40d10f1498b031224b91db1  core/hooks/dirigent_herdr_limit.py
+- sha256:c3f18e0aaf9bf498c7725421c32f4e9cf71031dacc160057233418f7da2cde93  core/hooks/dirigent_herdr_plaetze.py
+
+## Prüfbasis
+
+- base: 93f4e38bdc57e94bf852c57d5854eaaf927abf0d
+- blob:2ed912e700d5a2b8310ba3d877386017127f4bf8  core/hooks/dirigent_herdr.py
+- blob:cf47d1ce562434a854bd76d67c57101285c39c65  core/hooks/dirigent_herdr_abnahme.py
+- blob:d8276b723bc523eb208e62e8095b91a5b508fe25  core/hooks/dirigent_herdr_limit.py
+- blob:dc0a1b05cef606619718acf7d6aaf44734aa03d4  core/hooks/dirigent_herdr_plaetze.py
+- fp:8f7a3cc150f87f035f4263baf03a902d01c852953995e978a3b0eacf2d71573a  core/hooks/dirigent_herdr.py
+- fp:b36d0556e4389c43fc09e079a30785396d38a623115855d7f599f90d2e0b5f12  core/hooks/dirigent_herdr_abnahme.py
+- fp:91932fd5c4c1e589c9e93efef81a77a309ed309889da6924adabd3ccb1fb1976  core/hooks/dirigent_herdr_limit.py
+- fp:f84ba3e1a5252229dced84be349e15ac9f964ed0d68bd6b03f76daff3269afc9  core/hooks/dirigent_herdr_plaetze.py
