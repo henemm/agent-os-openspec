@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.81.1] - 2026-12-18
+
+### Fixed — Leiste „Projekte“ zeigt auch nicht erkannte Sitzungen (#1232)
+
+- `openspec-projekte`: Live-Terminals mit Label `herdr.space`, die die App nicht als Agent führt (Anzeige `sh`), erscheinen unter ihrem Projekt mit neutralem Status. Eine Shell neben einer erkannten Sitzung bleibt draußen. Ursache der Nicht-Erkennung: `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1` in der Shell-Konfiguration schaltet auch die Statusmeldung von Claude Code ab.
+
 ## [4.81.0] - 2026-12-18
 
 ### Added — Rollen Klären, Bauen, Prüfen mit Übergabe (#1158)

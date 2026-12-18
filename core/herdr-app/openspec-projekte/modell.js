@@ -101,6 +101,23 @@ function aufbauen(liste, daten) {
   return [...kopf, ...teile, ...ohneTeil];
 }
 
+// Ergänzt Terminals mit eigenem Bereich, die die App nicht als Agent erkennt (#1232), mit leerem Status. Andere
+// Programme (z. B. eine Shell) nur, wenn ihr Bereich keine erkannte Sitzung hat.
+export function ergaenzt(agenten, terminals, panes) {
+  const liste = Array.isArray(agenten) ? agenten : [], term = Array.isArray(terminals) ? terminals.filter(objekt) : [];
+  const erkannt = new Map(liste.map(a => [a.address, a])), raum = t => text(t.labels?.["herdr.space"]);
+  const belegt = new Set(term.filter(t => erkannt.has(t.address)).map(raum));
+  const istClaude = t => Array.isArray(t.argv) && t.argv.some(x => /(^|\/)claude$/.test(text(x)));
+  const fehlend = term.filter(t => t.state === "live" && raum(t) && !erkannt.has(t.address) && (istClaude(t) || !belegt.has(raum(t))));
+  const ersatz = t => {
+    const pane = (Array.isArray(panes) ? panes : []).find(p => p?.terminal === t.address);
+    return { address: t.address, pane: pane?.pane ?? null, pane_name: pane?.name ?? null, status: "",
+      space_name: text(t.labels.where).replace(/ \/ \d+$/, "") };
+  };
+  return [...liste.map(agent => ({ agent, terminal: term.find(t => t.address === agent.address) ?? null })),
+    ...fehlend.map(terminal => ({ agent: ersatz(terminal), terminal }))];
+}
+
 // Auswahl nach Klick auf einen Projektkopf (#1210): gleiches Projekt hebt auf, anderes ersetzt.
 export function auswahlWechsel(aktuell, projekt) {
   const name = text(projekt?.name);
