@@ -7,7 +7,7 @@ disable-model-invocation: false
 
 **Immer der erste Schritt**, auch für Bugs. Bestimmt den Track.
 
-Hintergrund: `docs/befehle/00-intake.md` im Plugin-Ordner.
+Hintergrund: `docs/befehle/00-intake.md` im Plugin.
 
 ## Setup
 
@@ -22,16 +22,17 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 
 ## Scoring
 
-**Fast Track ist Standard.** Zuerst `$WF process-mode`: bei `INTAKE_RULE=score` alte Regel (Fast Track nur bei Summe 0, sonst voller Prozess), sonst drei Risikofragen, nicht die Größe:
+Zuerst `$WF process-mode`: bei `INTAKE_RULE=score` alte Regel (Fast Track nur bei Summe 0, sonst voll), sonst Risikofragen:
 
-| Risikofrage | Ja, wenn … | z. B. voller Prozess | z. B. Fast Track |
+| Risikofrage | Ja, wenn … | z. B. voll | z. B. Fast Track |
 |---|---|---|---|
 | **Datenverlust** | löschen, überschreiben, migrieren | Migration | Log-Zeile |
 | **Sicherheit** | Login, Rechte, Secrets, Gates, Netz | Gate-Logik, Login | Gate-Meldungstext |
 | **Kundenwirkung** | Kunden sehen es, API bricht | Kunden-Mail | interne Doku |
 
-Alle Nein → Fast Track (`feature-fast`, 3→4→6→8), auch groß; ein Ja → voller Prozess (`feature`, 1→8; Adversary mindestens 2 Runden bei hohem, eine Runde bei niedrigem Risiko: `python3 ${_H}/adversary_dialog.py risk`). Im Zweifel Ja.
-**Direkt** (`direct`, 6→8): alle Risikofragen Nein, höchstens eine Code-Datei oder nur Doku/Konfiguration, etwa 30 Zeilen, nichts in `core/hooks/`.
+Fast Track (`feature-fast`, 3→4→6→8), auch groß; voll (`feature`, 1→8, Runden `python3 ${_H}/adversary_dialog.py risk`) nur bei Risiko UND umfangreich (mehrere Module, neue Schnittstelle), im Zweifel Fast Track.
+**Direkt** (`direct`, 6→8): kein Risiko, ≤1 Code-Datei oder nur Doku/Config, ~30 Zeilen, nichts in `core/hooks/`.
+`workflow.py intake-rule --risiko keins|daten|sicherheit|kunden --umfang winzig|normal|gross` → Pflicht: Wahl plus `KRITERIUM=` als Satz ins Issue.
 
 `--score`-Punkte (Zeitschätzung, Modell, Tiefe): Scope, Blast Radius, Unsicherheit je 0–2.
 
@@ -97,7 +98,7 @@ nicht weiterarbeiten, PO sagen, wer wo seit wann arbeitet; `--uebernehmen` nur, 
 
 ```bash
 $WF start [name] --type feature-fast --issue <N> --score <S>   # Fast Track
-$WF start [name] --type feature --issue <N> --score <S>        # Voller Prozess
+$WF start [name] --type feature --issue <N> --score <S> --begruendung "<Satz>"  # Voll
 $WF start [name] --type direct --issue <N> --score <S>  # Direkt
 export OPENSPEC_ACTIVE_WORKFLOW=[name]
 ```
@@ -105,11 +106,11 @@ export OPENSPEC_ACTIVE_WORKFLOW=[name]
 - Fast Track → `/30-write-spec` (Mini-Spec), nach "approved" `/50-implement`. Auto-Modus (#470): unabhängiges PO-Briefing
   (`/30-write-spec` Step 3b), `workflow.py set-briefing <pfad>`, `workflow.py auto-approve` (`AUTO_APPROVE=done` → `/50-implement`, `human` → "approved").
 - Direkt → ändern, `qa_gate.py --run`, `workflow.py phase phase8_complete`, ausliefern; zu groß: `workflow.py upgrade`.
-- Voller Prozess: Summe ≤3 → `/10-context` (mit Analyse); 4–6 → `/10-context`, `/20-analyse`, `/30-write-spec`.
+- Voll: Summe ≤3 → `/10-context` (mit Analyse); 4–6 → `/10-context`, `/20-analyse`, `/30-write-spec`.
 
 Nach dem Start `workflow.py estimate` (`ESTIMATE=on`: `LINE=` als Schlusszeile), dann `workflow.py model-switch --start`: `STARTED=yes` → mit `FOOTER=` enden; `SWITCH=hint` → `HINT=` dazu.
 
-**Phasenende:** ohne `STARTED=yes`, nicht bei Direkt: `$WF chain 30-write-spec` (Fast Track) bzw. `$WF chain 10-context` (voller Prozess). Erste Zeile `CHAIN=call`: Folgeskill sofort selbst aufrufen; `wait`: PO abwarten; `stop`: Übergabe und ❗ Du: `/<Folgeskill> #<N>`; `handoff`: ⏳-Zeile (nur dann; nie ✅).
+**Phasenende:** ohne `STARTED=yes`, nicht bei Direkt: `$WF chain 30-write-spec` (Fast Track) bzw. `$WF chain 10-context` (voll). Erste Zeile `CHAIN=call`: Folgeskill sofort selbst aufrufen; `wait`: PO abwarten; `stop`: Übergabe und ❗ Du: `/<Folgeskill> #<N>`; `handoff`: ⏳-Zeile (nur dann; nie ✅).
 
 IMMER aktiv, Fast Track: Spec + Freigabe, Rebase-Gate, Secrets Guard, Stop-Lock; bei Direkt: Rebase-Gate, Secrets Guard, Testlauf-Stempel, Stop-Lock.
 
@@ -119,7 +120,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /00-intake · agent-os-openspec 4.75.0
+⚙ /00-intake · agent-os-openspec 4.76.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

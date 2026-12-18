@@ -1,0 +1,102 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel
+plugins: xdist-3.8.0
+collected 18 items
+
+tests/test_intake_regel_1215.py FFFFFFFFFFFFFF..FF                       [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...ke-rule', '--risiko', 'keins', '--umfang', 'winzig'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...intake-regel/core/hooks/workflow.py', 'intake-rule'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...ke-rule', '--risiko', 'keins', '--umfang', 'normal'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...ake-rule', '--risiko', 'keins', '--umfang', 'gross'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...ake-rule', '--risiko', 'daten', '--umfang', 'gross'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...ule', '--risiko', 'sicherheit', '--umfang', 'gross'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...ke-rule', '--risiko', 'kunden', '--umfang', 'gross'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...ke-rule', '--risiko', 'daten', '--umfang', 'winzig'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...ke-rule', '--risiko', 'daten', '--umfang', 'normal'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...le', '--risiko', 'sicherheit', '--umfang', 'winzig'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...le', '--risiko', 'sicherheit', '--umfang', 'normal'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...e-rule', '--risiko', 'kunden', '--umfang', 'winzig'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: intake-rule exit 1: Unknown command: intake-rule
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...e-rule', '--risiko', 'kunden', '--umfang', 'normal'], returncode=1, stdout='', stderr='Unknown command: intake-rule\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:96: AssertionError: intake-rule exit 1: Unknown command: intake-rule
+E   AssertionError: Hinweis fehlt auf stderr: ''
+    assert 'Risiko UND umfangreich' in ''
+     +  where '' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/../../../.venv/...ent spawns:\n  Agent(prompt="... ## Required\\nexport OPENSPEC_ACTIVE_WORKFLOW=beispiel-vorhaben\\n...")\n', stderr='').stderr
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:147: AssertionError: Hinweis fehlt auf stderr: ''
+E   AssertionError: 00-intake.md: „Risiko UND umfangreich“ fehlt
+    assert 'Risiko UND umfangreich' in '# Intake: Aufgaben-Klassifikation\n\n**Immer der erste Schritt**, auch für Bugs. Bestimmt den Track.\n\nHintergrund: ...reigabe, Rebase-Gate, Secrets Guard, Stop-Lock; bei Direkt: Rebase-Gate, Secrets Guard, Testlauf-Stempel, Stop-Lock.\n'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:178: AssertionError: 00-intake.md: „Risiko UND umfangreich“ fehlt
+E   AssertionError: bedienung.md: „Risiko UND umfangreich“ fehlt
+    assert 'Risiko UND umfangreich' in '# Bedienung: So arbeitest du mit dem Plugin\n\nFür alle, die das Plugin benutzen, auch ohne Programmierkenntnisse. Du...-os-openspec\nclaude plugin update agent-os-openspec\n```\n\nIn offenen Sitzungen danach `/reload-plugins` eingeben.\n'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1215-intake-regel/tests/test_intake_regel_1215.py:178: AssertionError: bedienung.md: „Risiko UND umfangreich“ fehlt
+=========================== short test summary info ============================
+FAILED tests/test_intake_regel_1215.py::test_ac1_ohne_risiko_winzig_ist_direct
+FAILED tests/test_intake_regel_1215.py::test_ac2_ohne_risiko_ist_fast_auch_wenn_gross[args0]
+FAILED tests/test_intake_regel_1215.py::test_ac2_ohne_risiko_ist_fast_auch_wenn_gross[args1]
+FAILED tests/test_intake_regel_1215.py::test_ac2_ohne_risiko_ist_fast_auch_wenn_gross[args2]
+FAILED tests/test_intake_regel_1215.py::test_ac3_risiko_und_gross_ist_full[daten]
+FAILED tests/test_intake_regel_1215.py::test_ac3_risiko_und_gross_ist_full[sicherheit]
+FAILED tests/test_intake_regel_1215.py::test_ac3_risiko_und_gross_ist_full[kunden]
+FAILED tests/test_intake_regel_1215.py::test_ac3_risiko_bei_kleinem_umfang_ist_fast[daten-winzig]
+FAILED tests/test_intake_regel_1215.py::test_ac3_risiko_bei_kleinem_umfang_ist_fast[daten-normal]
+FAILED tests/test_intake_regel_1215.py::test_ac3_risiko_bei_kleinem_umfang_ist_fast[sicherheit-winzig]
+FAILED tests/test_intake_regel_1215.py::test_ac3_risiko_bei_kleinem_umfang_ist_fast[sicherheit-normal]
+FAILED tests/test_intake_regel_1215.py::test_ac3_risiko_bei_kleinem_umfang_ist_fast[kunden-winzig]
+FAILED tests/test_intake_regel_1215.py::test_ac3_risiko_bei_kleinem_umfang_ist_fast[kunden-normal]
+FAILED tests/test_intake_regel_1215.py::test_ac4_start_feature_ohne_begruendung_hinweis_und_angelegt
+FAILED tests/test_intake_regel_1215.py::test_ac5_doku_nennt_regel[00-intake]
+FAILED tests/test_intake_regel_1215.py::test_ac5_doku_nennt_regel[bedienung]
+========================= 16 failed, 2 passed in 1.80s =========================

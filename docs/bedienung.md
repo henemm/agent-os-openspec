@@ -31,7 +31,9 @@ Claude stuft die Aufgabe ein und schlägt einen Weg vor:
 |---|---|---|
 | **Direkt** | winzig und ohne Risiko, etwa ein Text | ändern, testen, ausliefern |
 | **Fast Track** (Standard) | kein besonderes Risiko, auch bei großem Umfang | kurze Anforderung, Freigabe, bauen |
-| **Voller Prozess** | Risiko für Daten, Sicherheit oder Kunden | Kontext, Analyse, Anforderung, Freigabe, Tests, bauen, unabhängige Prüfung |
+| **Voller Prozess** | Risiko für Daten, Sicherheit oder Kunden und zugleich großer Umfang | Kontext, Analyse, Anforderung, Freigabe, Tests, bauen, unabhängige Prüfung |
+
+Die Regel lautet: voll nur bei Risiko UND umfangreich (mehrere Teile betroffen oder eine neue Schnittstelle), im Zweifel Fast Track. Ein Risiko bei kleinem Umfang bleibt Fast Track. Claude schreibt die Wahl und das Kriterium als einen Satz ins Issue; beim vollen Prozess steht das Kriterium auch beim Start (`--begruendung "<Kriterium>"`), sonst erinnert ein Hinweis an die Regel.
 
 Danach ruft Claude die nächsten Schritte selbst auf. Die einzelnen Befehle brauchst du nur, wenn du nach einer Unterbrechung selbst weitermachen willst.
 
