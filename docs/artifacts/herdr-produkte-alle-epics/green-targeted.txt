@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/gespraech-herdr-app
+plugins: xdist-3.9.0
+created: 4/4 workers
+4 workers [98 items]
+
+........................................................................ [ 73%]
+..........................                                               [100%]
+============================== 98 passed in 8.71s ==============================
