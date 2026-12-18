@@ -30,7 +30,42 @@ from pathlib import Path as _Path  # noqa: E402
 _SPERRE = _Path(__file__).resolve().parent.parent / "core" / "hooks" / "volllauf_sperre.py"
 
 
+# --- Kein ssh an echte Rechner (Issue #1170) ---------------------------------
+# Testdateien entfernen fuer ihre Abschottung alle OPENSPEC_-Variablen, auch die
+# Schalter gegen ssh (OPENSPEC_LAGEBILD_VERTEILEN, OPENSPEC_KAPAZITAET); der
+# Dirigent kopierte dann Test-Lagebilder auf iMac, MacBook Pro und Air. Darum
+# steht fuer den ganzen Lauf ein verweigerndes `ssh` vorn im Suchpfad: es schreibt
+# jeden Aufruf nach `ssh.log` daneben und endet mit 255 (wie ein Verbindungsfehler).
+# Tests mit eigenem ssh-Ersatz stellen ihren Ordner davor und gewinnen.
+_SSH_SPERRE = (
+    "#!/bin/sh\n"
+    "printf '%s\\n' \"$*\" >> \"$(dirname \"$0\")/ssh.log\"\n"
+    "echo \"ssh im Testlauf gesperrt (#1170): $*\" >&2\n"
+    "exit 255\n"
+)
+
+
+def _ssh_sperren():
+    import os as _os
+    import tempfile as _tempfile
+    ordner = _Path(_tempfile.mkdtemp(prefix="ssh-sperre-1170-"))
+    skript = ordner / "ssh"
+    skript.write_text(_SSH_SPERRE)
+    skript.chmod(0o755)
+    (ordner / "ssh.log").write_text("")
+    _os.environ["PATH"] = f"{ordner}{_os.pathsep}{_os.environ.get('PATH', '')}"
+    return ordner
+
+
+def pytest_unconfigure(config):
+    import shutil as _shutil
+    ordner = getattr(config, "_ssh_sperre_1170", None)
+    if ordner is not None:
+        _shutil.rmtree(ordner, ignore_errors=True)
+
+
 def pytest_configure(config):
+    config._ssh_sperre_1170 = _ssh_sperren()
     if not _SPERRE.is_file():
         return
     spec = _ilu.spec_from_file_location("_volllauf_sperre_conftest", _SPERRE)
