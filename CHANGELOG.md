@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.79.3] - 2026-12-18
+
+### Fixed — Neuer Dirigent läuft ohne aktuelles Lagebild des alten (#1154)
+
+- `dirigent_herdr.py`: Fehlt das Lagebild des alten Dirigenten oder ist es 15 Minuten oder älter, gilt der alte als nicht aktiv; der neue verweigert deshalb nicht mehr. Seit dem Abschalten des alten (henemm-infra#772) konnte er sonst kein Epic führen. Ein frisches Lagebild sperrt wie bisher; `auftraege.json` und „anderes Terminal führt das Epic“ bleiben.
+- `dirigent_herdr_plaetze._alt_belegt`: zählt Plätze nur aus einem frischen Lagebild.
+
 ## [4.79.2] - 2026-12-18
 
 ### Added — Leitstand 5/6: rechte Spalte folgt dem gewählten Projekt (#1210)
