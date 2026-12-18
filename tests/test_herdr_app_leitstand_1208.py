@@ -237,3 +237,12 @@ def test_ac5_erneut_einrichten_ueberschreibt_nur_leitstand(heim):
     info = json.loads((heim / "app/mods/openspec-leitstand/installation.json").read_text(encoding="utf-8"))
     assert info["rechnerliste"]["rechner"] == "werkbank", "früherer Wert bleibt ohne Option"
     assert (heim / ".config/herdr-core/templates/reviewer.md").read_text().endswith("eigene\n")
+
+
+def test_ac7_plus_knopf_in_projekte_oeffnet_dieselbe_projektauswahl():
+    """Given die Leiste „Projekte“, When der +-Knopf geklickt wird, Then öffnet er mod.open openspec-leitstand
+    (dieselbe Auswahl wie die Befehlssuche), ohne selbst zu starten oder Dateien zu schreiben."""
+    quelle = (MOD.parent / "openspec-projekte" / "main.js").read_text(encoding="utf-8")
+    assert re.search(r'run\(\s*"mod\.open"\s*,\s*\{\s*name:\s*"openspec-leitstand"\s*\}\s*\)', quelle)
+    assert "on_click" in quelle.split("PLUS_PLATZ")[-1]
+    assert not re.search(r"\b(exec|writeTextFile|fetch|setShared)\b", quelle)

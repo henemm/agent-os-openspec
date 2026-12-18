@@ -5,6 +5,15 @@ All notable changes to the Agent OS + OpenSpec Framework will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [4.75.0] - 2026-12-18
+
+### Added — +-Knopf neben „Projekte“ öffnet die Leitstand-Auswahl (#1208)
+
+- `core/herdr-app/openspec-projekte/main.js`: Der freie Platz in der Kopfzeile trägt jetzt den +-Knopf; Klick öffnet `mod.open openspec-leitstand`, dieselbe Projektauswahl wie die Befehlssuche „Neuer Leitstand“.
+- Tests: `tests/test_herdr_app_leitstand_1208.py` (AC7), Befehlsliste in `tests/test_herdr_app_projekte_1207.py` um `mod.open` erweitert.
+
 ## [4.74.0] - 2026-12-18
 
 ### Added — Herdr-App: Seitenleiste nach Projekt, Epic und Sitzung (#1207)
@@ -6247,6 +6256,13 @@ python3 /home/hem/agent-os-openspec/migrate_to_plugin.py /path/to/project --appl
 ```
 
 ## [Unreleased]
+
+## [4.75.0] - 2026-12-18
+
+### Added — +-Knopf neben „Projekte“ öffnet die Leitstand-Auswahl (#1208)
+
+- `core/herdr-app/openspec-projekte/main.js`: Der freie Platz in der Kopfzeile trägt jetzt den +-Knopf; Klick öffnet `mod.open openspec-leitstand`, dieselbe Projektauswahl wie die Befehlssuche „Neuer Leitstand“.
+- Tests: `tests/test_herdr_app_leitstand_1208.py` (AC7), Befehlsliste in `tests/test_herdr_app_projekte_1207.py` um `mod.open` erweitert.
 
 ## [4.70.0] - 2026-12-18
 

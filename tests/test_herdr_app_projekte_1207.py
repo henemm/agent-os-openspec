@@ -365,7 +365,7 @@ def test_ac6_mod_quelltext_und_check(tmp_path):
     assert '"herdr"' not in modell and "'herdr'" not in modell, "modell.js ohne App-Zugriff"
     quelle = main + modell
     assert not re.search(r"\b(setAgentOrder|exec|writeTextFile|fetch|setShared|setLabel|nextCommand)\b", quelle)
-    assert set(re.findall(r'\brun\("([^"]+)"', quelle)) <= {"pane.focus", "terminal.peek"}
+    assert set(re.findall(r'\brun\("([^"]+)"', quelle)) <= {"pane.focus", "terminal.peek", "mod.open"}  # mod.open: +-Knopf (#1208)
     assert "pane.focus" in main
     assert not re.search(r"#[0-9a-fA-F]{6}\b", quelle), "Farben nur aus theme()"
     assert "Projekte" in main
