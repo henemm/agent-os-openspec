@@ -4042,7 +4042,17 @@ def _direct_untracked_snapshot() -> "dict[str, int]":
 # --- Commands ---
 
 START_USAGE = ("Usage: workflow.py start <name> [--type feature|feature-fast|direct] [--issue N] "
-               "[--score 0-6] [--base <zweig>] [--uebernehmen]")
+               "[--score 0-6] [--base <zweig>] [--begruendung \"<Kriterium>\"] [--uebernehmen]")
+
+# #1215: Intake-Regel fuer die Workflow-Wahl (Leitplanke, keine Sperre)
+INTAKE_RISKS = ("keins", "daten", "sicherheit", "kunden")
+INTAKE_SIZES = ("winzig", "normal", "gross")
+INTAKE_RULE_HINT = (
+    "HINWEIS (#1215): Voller Workflow nur bei Risiko UND umfangreich (Datenverlust, "
+    "Sicherheit oder Kundenwirkung UND mehrere Module oder neue Schnittstelle); "
+    "im Zweifel Fast Track. Wahl und Kriterium als Satz ins Issue schreiben, "
+    "z. B. `start <name> --type feature --begruendung \"<Kriterium>\"`; "
+    "Auskunft: `workflow.py intake-rule --risiko ... --umfang ...`.")
 
 
 def _base_arg_or_exit(raw: str) -> str:
@@ -4263,6 +4273,7 @@ def cmd_start(args: list[str]) -> None:
     issue_arg = None
     score_arg = None
     base_arg = None
+    begruendung = ""
     take_over = "--uebernehmen" in args  # #461: fremden Eintrag am Issue uebernehmen
     args = [a for a in args if a != "--uebernehmen"]
     name_args = []
@@ -4283,6 +4294,9 @@ def cmd_start(args: list[str]) -> None:
             i += 2
         elif args[i] == "--base":  # #875: Basiszweig des Workflows
             base_arg = _base_arg_or_exit(args[i + 1] if i + 1 < len(args) else "")
+            i += 2
+        elif args[i] == "--begruendung":  # #1215: Kriterium der Workflow-Wahl
+            begruendung = args[i + 1].strip() if i + 1 < len(args) else ""
             i += 2
         else:
             name_args.append(args[i])
@@ -4309,6 +4323,8 @@ def cmd_start(args: list[str]) -> None:
         print(f"Unknown workflow type: {workflow_type!r}. Valid: feature, feature-fast, direct",
               file=sys.stderr)
         sys.exit(1)
+    if workflow_type == "feature" and not begruendung:
+        print(INTAKE_RULE_HINT, file=sys.stderr)  # #1215: Leitplanke, legt trotzdem an
     name = name_args[0]
     _validate_name(name)
     wf_file = _workflow_file(name)
@@ -7509,6 +7525,40 @@ def cmd_autonomy(args: list[str]) -> None:
         pass
 
 
+def intake_rule(risiko: str, umfang: str) -> "tuple[str, str]":
+    """Regel #1215: keins+winzig -> direct; Risiko UND gross -> full; sonst fast."""
+    if risiko == "keins" and umfang == "winzig":
+        return "direct", ("Kein Risiko und winziger Umfang (hoechstens eine Code-Datei "
+                          "oder nur Doku/Konfiguration), daher Direkt.")
+    if risiko != "keins" and umfang == "gross":
+        return "full", (f"Risiko {risiko} UND umfangreich (mehrere Module oder neue "
+                        "Schnittstelle), daher voller Workflow.")
+    if risiko != "keins":
+        return "fast", (f"Risiko {risiko}, aber kein grosser Umfang, daher Fast Track "
+                        "(voll nur bei Risiko UND umfangreich).")
+    return "fast", ("Kein Risiko (Datenverlust, Sicherheit, Kundenwirkung) benannt, "
+                    "daher Fast Track, auch bei grossem Umfang.")
+
+
+def cmd_intake_rule(args: list[str]) -> None:
+    """Auskunft (#1215): `INTAKE_WORKFLOW=direct|fast|full` und `KRITERIUM=<Satz>`."""
+    opts = {"--risiko": "keins", "--umfang": "normal"}
+    allowed = {"--risiko": INTAKE_RISKS, "--umfang": INTAKE_SIZES}
+    i = 0
+    while i < len(args):
+        key = args[i]
+        val = args[i + 1] if i + 1 < len(args) else ""
+        if key not in opts or val not in allowed[key]:
+            print("Usage: workflow.py intake-rule [--risiko keins|daten|sicherheit|kunden] "
+                  "[--umfang winzig|normal|gross]", file=sys.stderr)
+            sys.exit(1)
+        opts[key] = val
+        i += 2
+    workflow, kriterium = intake_rule(opts["--risiko"], opts["--umfang"])
+    print(f"INTAKE_WORKFLOW={workflow}")
+    print(f"KRITERIUM={kriterium}")
+
+
 def cmd_process_mode(args: list[str]) -> None:
     """Auskunft, kein Gate (#742): genau zwei Zeilen `INTAKE_RULE=risk|score` und
     `VALIDATE_AGENTS=slim|full`, Exit immer 0. Vorbild `cmd_autonomy`."""
@@ -9183,6 +9233,7 @@ COMMANDS = {
     "observable-surface": cmd_observable_surface,
     "autonomy": cmd_autonomy,
     "process-mode": cmd_process_mode,
+    "intake-rule": cmd_intake_rule,
     "autoclear": cmd_autoclear,
     "auto-ship": cmd_auto_ship,
     "auto-approve": cmd_auto_approve,

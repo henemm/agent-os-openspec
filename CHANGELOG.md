@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.76.0] - 2026-12-18
+
+### Added — Intake-Regel für die Workflow-Wahl (#1215)
+
+- `workflow.py intake-rule [--risiko keins|daten|sicherheit|kunden] [--umfang winzig|normal|gross]` gibt `INTAKE_WORKFLOW=direct|fast|full` und `KRITERIUM=<Satz>` aus: kein Risiko und winzig → Direkt; Risiko UND umfangreich → voller Workflow; sonst Fast Track.
+- `workflow.py start … --type feature` ohne `--begruendung "<Kriterium>"` schreibt einen Hinweis mit den Kriterien auf stderr und legt trotzdem an (Leitplanke, keine Sperre).
+- `/00-intake` und `docs/bedienung.md` nennen die Regel „voll nur bei Risiko UND umfangreich, im Zweifel Fast Track“ und die Pflicht, Wahl plus Kriterium als Satz ins Issue zu schreiben. Tests: `tests/test_intake_regel_1215.py`.
+
 ## [4.75.0] - 2026-12-18
 
 ### Added — +-Knopf neben „Projekte“ öffnet die Leitstand-Auswahl (#1208)
