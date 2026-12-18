@@ -22,7 +22,7 @@ export function epicsAusAntwort(text) {
     const teile = objekt(k.subIssues) && Array.isArray(k.subIssues.nodes)
       ? k.subIssues.nodes.filter(t => objekt(t) && Number.isInteger(t.number)).map(t => t.number) : [];
     epics.push({ repo, n: k.number, nr: `#${k.number}`, titel: String(k.title ?? ""),
-      fortschritt: `${fertig} von ${gesamt}`, prozent: gesamt > 0 ? Math.round((fertig / gesamt) * 100) : 0,
+      fortschritt: `${fertig} von ${gesamt}`, prozent: gesamt > 0 ? Math.min(100, Math.max(0, Math.round((fertig / gesamt) * 100))) : 0,
       teile, wartet: false, karten: [] });
   }
   return epics;

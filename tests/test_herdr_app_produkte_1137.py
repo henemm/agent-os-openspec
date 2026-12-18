@@ -90,6 +90,12 @@ def test_epic_ohne_teilaufgaben_hat_null_prozent():
 
 
 @braucht_node
+def test_prozent_ist_auf_100_begrenzt():
+    (e,) = lies(gh(gh_epic("kassenbuch", 8, "Mehr fertig als da", 2, 5)))
+    assert (e["fortschritt"], e["prozent"]) == ("5 von 2", 100)
+
+
+@braucht_node
 def test_produkte_ohne_sitzung_erscheinen_mit_ihren_epics():
     erg = produkte(zwei_repos(), [])
     assert sorted(namen(erg)) == ["kassenbuch", "wetter"]
