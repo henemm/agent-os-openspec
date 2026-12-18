@@ -178,7 +178,7 @@ Grenzen: Was er sich merkt (Starts je Aufgabe, aufgegebene Aufgaben, Vorgängeri
 
 **Was du in der Herdr-App siehst (#1151):** Sein Terminal zeigt einen eigenen Status. Normal steht er auf „arbeitet“. Braucht er dich, steht er unter „Needs you“, mit einer kurzen Zeile, worum es geht:
 
-- **Eine Sitzung fragt:** „#12 fragt im Terminal t4b: …“ mit dem Text der Frage (bei einem Fehler der Sitzung: „#12 meldet einen Fehler im Terminal t4b“). Antworte **in dem genannten Terminal**, nicht beim Dirigenten; er tippt nie in eine Sitzung. Das gilt auch für Sitzungen, die nicht er gestartet hat, die aber eine Aufgabe des Epics bearbeiten. Ist die Frage beantwortet, steht er wieder auf „arbeitet“.
+- **Eine Sitzung fragt:** „#12 fragt im Terminal t4b: …“ mit dem Text der Frage (bei einem Fehler der Sitzung: „#12 meldet einen Fehler im Terminal t4b“). Antworte **in dem genannten Terminal**, nicht beim Dirigenten; er tippt nie in eine Sitzung. Einzige Ausnahme ist das Fortsetzen eigener Sitzungen nach dem Nutzungslimit (siehe „Plätze und weitere Rechner“). Das gilt auch für Sitzungen, die nicht er gestartet hat, die aber eine Aufgabe des Epics bearbeiten. Ist die Frage beantwortet, steht er wieder auf „arbeitet“.
 - **Eine Aufgabe startet nicht mehr** (zwei Starts ohne Erfolg): Tippe im Terminal des Dirigenten eine beliebige Zeile und Enter, dann versucht er es neu.
 - **Eine seiner Sitzungen ruht seit 15 Minuten**, obwohl die Aufgabe noch offen ist (er nennt Nummer und Terminal): Schau dort nach. Arbeitet sie wieder, oder tippst du beim Dirigenten eine Zeile, verschwindet die Meldung; die 15 Minuten zählen dann neu.
 - **Eine seiner Sitzungen arbeitet seit über 3 Stunden ohne Statuswechsel:** Sie hängt vermutlich. Kürzer gilt als normal, auch wenn nur noch ein Befehl im Hintergrund läuft. Eine Zeile beim Dirigenten setzt die 3 Stunden zurück.
@@ -211,4 +211,18 @@ Der Stand steht nur in Kommentaren im Issue, deren erste Zeile ein Marker ist; e
 
 **Was du tun kannst:** Einen neuen Anlauf (nach „PO entscheidet“, „ohne Ergebnis“ oder einer Zurückstellung per Kommentar) startest du allein mit einem Kommentar `Abnahme: neu` im Issue; bei Label `status:deferred` entfernst du zuerst das Label; eine Zeile im Terminal des Dirigenten bewirkt das nicht. Willst du eine Aufgabe ohne Prüfung abschließen, schließe sie als „nicht geplant“ oder kommentiere `Abnahme: zurückgestellt`. Schließt du ein Issue während einer laufenden Prüfung selbst, bleibt es zu und gilt als erledigt. Kann er GitHub nicht lesen oder nicht schreiben, öffnet und startet er in dieser Runde nichts und sagt das in einer Zeile.
 
-Noch nicht enthalten: Prüfung und Vorstellung des ganzen Epics (#1188), Nachweis erst ab einem Zeitpunkt (#1189), mehrere Plätze und weitere Rechner (#1153).
+**Plätze und weitere Rechner (#1153):** Mit einer `rechner.json` laufen mehrere Sitzungen nebeneinander, so viele, wie die Rechner Plätze haben, auch auf anderen Rechnern (`hc run --on`).
+
+- **Reihenfolge:** Er nimmt den ersten Rechner der Datei mit freiem Platz; Entwicklungssitzungen laufen also bevorzugt dort, weiter hinten stehende Rechner sind der Ersatz. Mit dem Label `ort:<Rechner>` am Issue läuft die Aufgabe nur auf diesem Rechner; ist er voll, startet sie nirgends (eine Zeile im Protokoll sagt warum).
+- **Ordner je Rechner:** Auf einem anderen Rechner startet er nur, wenn dort ein Ordner für das Repo eingetragen ist und das Repo nicht ausgenommen ist. Sonst hat der Rechner für dieses Repo keinen Platz.
+- **Was einen Platz belegt:** seine eigenen Sitzungen und Prüfsitzungen, Sitzungen anderer Dirigenten, sonstige arbeitende Claude-Terminals und das, was der alte Dirigent laut Lagebild dort hält. Fremde Sitzungen beendet er nie.
+- **Mehrere Dirigenten:** Jeder Start zählt unter einer Dateisperre (`plaetze.lock` im Ordner des Dienstes) frisch nach, damit zwei Dirigenten einen Rechner nicht überbelegen.
+- **Verbindungsabriss:** Ist ein Rechner nicht erreichbar (`hc ls` führt ihn nicht als `connected`; Rechner mit `mobil: true` sind ausgenommen), startet und beendet er dort nichts. Aufgaben mit bekanntem Ort starten nicht doppelt; nach der Rückkehr findet er die Sitzungen über ihre Labels wieder.
+- **Hohe Auslastung:** Ist ein Rechner stark ausgelastet, startet dort nichts Neues; laufende Sitzungen bleiben. Lässt sich die Auslastung nicht messen, sperrt nichts.
+- **Prüfsitzungen** laufen weiter auf dem Steuerrechner und brauchen dort einen freien Platz.
+
+**Nutzungslimit:** Meldet eine seiner Sitzungen im Bildschirm ein Limit mit Rücksetzzeit, startet auf diesem Rechner bis dahin nichts Neues (auch keine Prüfung); andere Rechner laufen weiter. Nach der Rücksetzzeit schickt er einmal „weitermachen“ an diese eigene Sitzung, danach eine Weile nichts mehr. Eine Meldung, deren Zeit beim ersten Sehen schon vorbei ist, sperrt nicht; die ruhende Sitzung bekommt trotzdem einmal das „weitermachen“. Fremde Sitzungen bleiben unangetastet. Hält die Sperre eine Aufgabe mehr als 15 Minuten nach der Rücksetzzeit fest, steht das unter „Needs you“.
+
+Grenzen: Mehrere Steuerrechner teilen die Sperre nicht, ein Rechner kann dann überbelegt werden; eine Überbelegung nimmt er nicht zurück, und der alte Dirigent sieht die Sitzungen des neuen nicht. Ohne `rechner.json` gilt wie bisher ein Platz je Epic auf dem eigenen Rechner.
+
+Noch nicht enthalten: Prüfung und Vorstellung des ganzen Epics (#1188), Nachweis erst ab einem Zeitpunkt (#1189).
