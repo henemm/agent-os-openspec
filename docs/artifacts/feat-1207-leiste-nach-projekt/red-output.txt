@@ -1,0 +1,20 @@
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac5_lagebild_fehlt_oder_kaputt[None]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac5_lagebild_fehlt_oder_kaputt[]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac5_lagebild_fehlt_oder_kaputt[{]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac5_lagebild_fehlt_oder_kaputt[[]]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac5_lagebild_fehlt_oder_kaputt[{"vorhaben": "x"}]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac5_lagebild_fehlt_oder_kaputt[{"zeitpunkt": 1, "vorhaben": [null, 3, {"art": "epic", "zeilen": "x"}]}]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac5_lagebild_fehlt_oder_kaputt[lagebild6]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac5_beides_kaputt_und_fehlende_felder
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac6_mod_quelltext_und_check
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac6_einrichten_leitet_layout_aus_openspec_ab
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac6_ohne_openspec_json_aus_main_json
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac6_abbruch_ohne_aenderung[check_fehler]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac6_abbruch_ohne_aenderung[fremdes_layout]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac6_abbruch_ohne_aenderung[fremder_mod]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac6_abbruch_ohne_aenderung[ohne_listen]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac6_abbruch_ohne_aenderung[kaputt]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac6_abbruch_ohne_aenderung[kein_layout]
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac6_entfernen_stellt_vorher_gezeigtes_layout_wieder_her
+FAILED tests/test_herdr_app_projekte_1207.py::test_ac6_erneutes_einrichten_behaelt_vorher
+49 failed in 0.36s
