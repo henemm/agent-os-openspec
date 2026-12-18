@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.83.1] - 2026-12-19
+
 ### Added — Token-Messung je Tag und Ticket (#1249)
 - `scripts/token_tag.py`: gewichteter Tagesbericht über alle Projekte eines Rechners (Opus-, Teilagenten-, Cache-Lese-Anteil, lange Sitzungen), Top-Tickets, optional je geliefertem Ticket und als JSONL-Log für Vorher/Nachher.
+
+### Fixed — handoff startet auf dem Rechner, den `sitzung-starten.sh --ort` nennt (#1251)
+
+- `workflow.py handoff --start` vom Server: bei `ZIEL=MacBook` startet die Nachfolgerin per `ssh mbp` und `herdr-app do space.new` im gemeldeten Ordner des MacBook Pro (Nachweis `hc ls --json` auf dem Ziel); ohne `handoff_ort`-Config gilt der Starter des Servers mit dem Repo-Namen als Projekt. `--same` bleibt unverändert. iMac läuft weiter über den alten Weg.
 
 ## [4.83.0] - 2026-12-18
 

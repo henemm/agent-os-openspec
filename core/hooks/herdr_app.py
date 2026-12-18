@@ -182,3 +182,48 @@ def starten(hc: str, me: str, prompt: str, cwd, label: str, model_args: list,
         return None, f"Claude ist in {neu} nicht gestartet, Terminal {weg}"
     except Exception as exc:
         return None, f"Fehler {type(exc).__name__}"
+
+
+SSH_NAMEN = {"MacBook": "mbp", "iMac": "imac"}  # ssh-Aliasse der Ziel-Macs (Server-Sicht)
+SSH_OPTIONEN = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8"]
+REMOTE_BIN = "~/.local/bin"
+
+
+def starten_ssh(ziel: str, ordner: str, prompt: str, label: str, model_args: list,
+                plugin_args: "list | None" = None) -> "tuple[str | None, str]":
+    """Folgesitzung auf einem anderen Mac (#1251): per `ssh` ruft dessen `herdr-app do
+    space.new` einen eigenen Bereich im `ordner` auf, Claude mit dem ganzen Auftrag im
+    Startbefehl. Nachweis: `hc ls --json` auf dem Ziel zeigt das Terminal.
+    Rueckgabe (Terminal-ID auf dem Ziel, "") oder (None, Grund). Wirft nie."""
+    import shlex
+    host = SSH_NAMEN.get(ziel)
+    if host is None or not os.path.isabs(ordner):
+        return None, f"kein ssh-Ziel fuer {ziel!r}"
+    argv = ["claude", *(plugin_args or []), *model_args, prompt]
+    auftrag = json.dumps({"name": label, "folder": ordner, "argv": argv, "focus": False},
+                         ensure_ascii=False)
+    remote = f"{REMOTE_BIN}/herdr-app do space.new {shlex.quote(auftrag)}"
+    try:
+        res = subprocess.run(["ssh", *SSH_OPTIONEN, host, remote], stdin=subprocess.DEVNULL,
+                             capture_output=True, text=True, timeout=START_TIMEOUT_S + 10)
+    except Exception as exc:
+        return None, f"ssh {host}: {type(exc).__name__}"
+    if res.returncode != 0:
+        return None, f"ssh {host}: space.new Exit {res.returncode}"
+    ident = _json(res.stdout).get("terminal")
+    if not isinstance(ident, str) or not herdr_env._ID_RE.fullmatch(ident):
+        return None, f"ssh {host}: keine Terminal-ID in der Ausgabe"
+    deadline = time.monotonic() + READY_WAIT_S
+    while True:
+        try:
+            ls = subprocess.run(["ssh", *SSH_OPTIONEN, host, f"{REMOTE_BIN}/hc ls --json"],
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                timeout=15)
+            terms = _json(ls.stdout).get("terminals") or []
+        except Exception:
+            terms = []
+        if any(isinstance(t, dict) and ident in str(t.get("address", "")) for t in terms):
+            return ident, ""
+        if time.monotonic() >= deadline:
+            return None, f"{host}: Terminal {ident} nach dem Start nicht in hc ls"
+        time.sleep(READY_POLL_S * 4)
