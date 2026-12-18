@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.69.2] - 2026-12-18
+
 ### Fixed — Hauptordner-Nachziehen scheitert nicht mehr an inhaltsgleichen unversionierten Dateien (#1121, Schritt 1)
 
 - Unversionierte (auch ignorierte) Dateien, die byteweise gleich den eingehenden sind, ließen `git merge --ff-only` scheitern; der Hauptordner blieb beliebig weit zurück. `core/hooks/main_folder_heal.py` (neu) verschiebt sie vor dem Merge nach `<git-dir>/agentos-reste/<Zeit>/` (nie löschen) und schiebt sie bei endgültig gescheitertem Merge zurück, ohne ein vorhandenes Ziel zu überschreiben. Abweichende Dateien (auch Ausführbit, Symlink, Verzeichnis im Weg, Datei auf einem Elternpfad) bleiben unberührt und werden mit Pfad genannt (höchstens 5, dann „und N weitere“).
