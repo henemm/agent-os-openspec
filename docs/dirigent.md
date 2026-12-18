@@ -170,10 +170,21 @@ python3 <Plugin>/core/hooks/dirigent_herdr.py <Repo> '#<Epic>'
 3. **Wiederfinden:** Seine Sitzungen überleben ihn. Nach einem Neustart findet er sie über ihr Label wieder und startet sie nicht doppelt. Eine Übergabe-Nachfolgerin (`OPENSPEC_HANDOFF_PREV_PANE` im Startbefehl) übernimmt er per Label.
 4. **Startfrist:** Meldet eine seiner Sitzungen 3 Minuten nach dem Start weder Status noch Workflow-Label, beendet er sie und startet sie einmal neu. Höchstens zwei Starts je Aufgabe ohne Abschluss: Auch eine Sitzung, die verschwindet, oder ein gescheitertes `hc run` zählt als Start. Danach startet diese Aufgabe nicht mehr, er sagt das in einer Zeile und macht mit der nächsten bereiten Aufgabe weiter.
 5. **Beenden:** Ist das Issue seiner Sitzung geschlossen und steht sie seit mindestens 60 Sekunden auf `idle` oder `done`, beendet er sie. Fremde Terminals beendet er nie.
-6. **Ende:** Sind alle Aufgaben des Epics geschlossen und keine seiner Sitzungen läuft mehr, endet er mit einer Zeile. Unter-Issues aus anderen Repos startet er nie; sie halten auch das Ende nicht auf.
+6. **Ende:** Sind alle Aufgaben des Epics geschlossen und keine seiner Sitzungen läuft mehr, endet er mit einer Zeile (in einem Terminal bleibt er danach bis zu deiner Eingabe offen, siehe unten). Unter-Issues aus anderen Repos startet er nie; sie halten auch das Ende nicht auf.
 
 **Was er verweigert (startet nichts):** Er läuft nicht, wenn der alte Dirigent das Epic führt, also `epic:<Repo>#<Epic>` oder eine Kette mit einer Aufgabe des Epics in `lagebild.json` oder `auftraege.json` steht. Er läuft auch nicht, wenn das Lagebild fehlt oder älter als 15 Minuten ist (dann ist das nicht prüfbar), oder wenn ein anderes lebendes Terminal dasselbe Epic führt (Label `openspec.dirigent`, das er beim Ende, auch bei Abbruch, wieder entfernt; zählt nur, solange dort erkennbar noch `dirigent_herdr.py` läuft). Bei zweien gewinnt die kleinere Terminalnummer. Diese Prüfung wiederholt er in jeder Runde. Antwortet `hc` oder GitHub nicht lesbar, startet und beendet die Runde nichts. Ein Epic ohne Unter-Issues zählt ebenfalls als nicht lesbar.
 
 Grenzen: Was er sich merkt (Starts je Aufgabe, aufgegebene Aufgaben, Vorgängerinnen für Übergaben), lebt nur im laufenden Programm. Nach einem Neustart zählt er die Starts von vorn, und er sieht nur lebende Terminals (`hc ls`), keine schon beendeten.
 
-Noch nicht enthalten: Fragen und Stillstand melden (#1151), Abnahme (#1152), mehrere Plätze und weitere Rechner (#1153).
+**Was du in der Herdr-App siehst (#1151):** Sein Terminal zeigt einen eigenen Status. Normal steht er auf „arbeitet“. Braucht er dich, steht er unter „Needs you“, mit einer kurzen Zeile, worum es geht:
+
+- **Eine Sitzung fragt:** „#12 fragt im Terminal t4b: …“ mit dem Text der Frage (bei einem Fehler der Sitzung: „#12 meldet einen Fehler im Terminal t4b“). Antworte **in dem genannten Terminal**, nicht beim Dirigenten; er tippt nie in eine Sitzung. Das gilt auch für Sitzungen, die nicht er gestartet hat, die aber eine Aufgabe des Epics bearbeiten. Ist die Frage beantwortet, steht er wieder auf „arbeitet“.
+- **Eine Aufgabe startet nicht mehr** (zwei Starts ohne Erfolg): Tippe im Terminal des Dirigenten eine beliebige Zeile und Enter, dann versucht er es neu.
+- **Eine seiner Sitzungen ruht seit 15 Minuten**, obwohl die Aufgabe noch offen ist (er nennt Nummer und Terminal): Schau dort nach. Arbeitet sie wieder, oder tippst du beim Dirigenten eine Zeile, verschwindet die Meldung; die 15 Minuten zählen dann neu.
+- **Eine seiner Sitzungen arbeitet seit über 3 Stunden ohne Statuswechsel:** Sie hängt vermutlich. Kürzer gilt als normal, auch wenn nur noch ein Befehl im Hintergrund läuft. Eine Zeile beim Dirigenten setzt die 3 Stunden zurück.
+- **Ohne Aufgabennummer:** Seit 15 Minuten ist keine Aufgabe startbar (wartet auf einen Vorgänger, einen offenen PR, ist zurückgestellt oder fremd belegt; eine fremde Sitzung hält die Meldung nur auf, solange ihre Aufgabe offen ist und sie nicht ruht), oder `hc` bzw. GitHub sind seit 15 Minuten nicht lesbar. Darf er das Epic nicht führen (siehe „Was er verweigert“ oben), meldet er das sofort. Verweigert er schon am Start, wartet er im Terminal: Eine Zeile lässt ihn neu prüfen. Ohne Terminal (Pipe, Test) endet er wie bisher mit Exit 1.
+- **Fertig:** Sind alle Aufgaben erledigt, steht er auf „erledigt“ und bleibt offen, bis du eine Zeile tippst. Ohne Terminal endet er sofort.
+
+Eine Zeile zählt, egal ob du sie direkt tippst oder per `hc send` schickst (steht er unter „Needs you“, nimmt `hc send` sie nur mit `--force` an). Eine Zeile beendet nie eine Sitzung.
+
+Noch nicht enthalten: Abnahme (#1152), mehrere Plätze und weitere Rechner (#1153).

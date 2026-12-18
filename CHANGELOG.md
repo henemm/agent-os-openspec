@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.69.0] - 2026-12-18
+
+### Added — Neuer Dirigent 2/6: Fragen und Stillstand als „Needs you“ (#1151, Epic #1149)
+- `core/hooks/dirigent_meldung.py` (neu): der neue Dirigent meldet `working`, `blocked` oder `done` per OSC 7501 an die Herdr-App. `blocked` bei offener Frage oder Fehler einer Sitzung (mit Nummer, Terminal, Fragetext), nicht mehr startender Aufgabe, 15 Minuten Ruhe bei offener Aufgabe, über 3 Stunden `working` ohne Statuswechsel, 15 Minuten nichts startbar oder `hc`/GitHub unlesbar, Epic nicht führbar.
+- `core/hooks/dirigent_herdr.py`: eine Zeile im Terminal des Dirigenten erlaubt neue Startversuche und setzt die Fristen zurück; am Ende bleibt das Terminal bis zu einer Zeile offen. Alter Dirigent unverändert. Tests: `tests/test_dirigent_herdr_1151.py`.
+
 ## [4.68.1] - 2026-12-17
 
 ### Fixed — Dirigent schließt Sitzungen mit Workflow erst nach Ruhe (#1074)
