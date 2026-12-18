@@ -38,14 +38,15 @@ def _env() -> dict:
                 SSH_ASKPASS_REQUIRE="never", GCM_INTERACTIVE="never")
 
 
-def _run(args: "list[str]", folder: Path, deadline: float) -> bytes:
+def _run(args: "list[str]", folder: Path, deadline: float, data: "bytes | None" = None) -> bytes:
     """Rohe git-Ausgabe; Fehler oder Zeitueberschreitung als Ausnahme."""
     left = deadline - time.monotonic()
     if left <= 0:
         raise TimeoutError("Zeitbudget erschoepft")
+    stdin = {"input": data} if data is not None else {"stdin": subprocess.DEVNULL}
     return subprocess.run(["git", *args], cwd=str(folder), stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=_env(),
-                          timeout=left, check=True).stdout
+                          stderr=subprocess.DEVNULL, env=_env(), timeout=left, check=True,
+                          **stdin).stdout
 
 
 def _split(out: bytes) -> "list[str]":
@@ -111,6 +112,13 @@ def _same_kind(folder: Path, rel: str, mode: str) -> bool:
     return bool(st.st_mode & 0o100) == (mode == "100755")
 
 
+def _stray_pyc(folder: Path, rel: str) -> bool:
+    """Regulaere `__pycache__/*.pyc`: auch abweichend beiseitelegbar (#1141)."""
+    parts = rel.split("/")
+    return (len(parts) > 1 and parts[-2] == "__pycache__" and rel.endswith(".pyc")
+            and stat.S_ISREG(os.lstat(folder / rel).st_mode))
+
+
 def _classify(folder: Path, upstream: str, deadline: float) -> "tuple[list[str], list[str]]":
     """(gleiche, abweichende) unversionierte Dateien am Zielpfad eingehender Dateien."""
     added = _split(_run(["diff", "--name-only", "-z", "--no-renames", "--diff-filter=A",
@@ -126,6 +134,7 @@ def _classify(folder: Path, upstream: str, deadline: float) -> "tuple[list[str],
     kind = [rel for rel in plain if rel in tree and _same_kind(folder, rel, tree[rel][0])]
     hashes = _hashes(folder, kind, deadline) if kind else {}
     same = [rel for rel in kind if hashes.get(rel) == tree[rel][1]]
+    same += [rel for rel in plain if rel not in same and _stray_pyc(folder, rel)]
     return same, sorted(rel for rel in hits if rel not in same)
 
 
@@ -231,20 +240,57 @@ _PAGE = 4096
 _LOCK_AGE_S = 600
 
 
-def _versions(folder: Path, upstream: str, rel: str, deadline: float,
-              tip=None) -> "list[tuple[str, str]]":
-    """(Modus, Blob-ID) aller Fassungen von rel in HEAD..upstream, Spitze zuerst."""
-    out: "list[tuple[str, str]]" = [tip] if tip else []
-    commits = _run(["--literal-pathspecs", "log", "--format=%H", f"HEAD..{upstream}",
-                    "--", rel], folder, deadline).split()
-    for commit in commits:
-        entry = _tree(folder, commit.decode(), [rel], deadline).get(rel)
-        if entry and entry not in out:
-            out.append(entry)
+def _all_versions(folder: Path, upstream: str, paths: "list[str]", tree,
+                  deadline: float) -> "dict[str, list[tuple[str, str]]]":
+    """Pfad -> (Modus, Blob-ID) aller Fassungen in HEAD..upstream, Spitze zuerst; ein
+    `git log --raw` je Block statt eines Prozesses je Commit (#1141)."""
+    out = {rel: ([tree[rel]] if rel in tree else []) for rel in paths}
+    for chunk in _chunks(paths):
+        raw = _run(["--literal-pathspecs", "log", "--raw", "--no-abbrev", "--no-renames",
+                    "-z", "--diff-merges=first-parent", "--format=", f"HEAD..{upstream}",
+                    "--", *chunk], folder, deadline)
+        fields = raw.split(b"\0")
+        for i, field in enumerate(fields[:-1]):
+            meta = field.strip()
+            if not meta.startswith(b":"):
+                continue
+            _om, mode, _oo, oid, _st = meta[1:].decode().split(" ")
+            entry, rel = (mode, oid), os.fsdecode(fields[i + 1])
+            if rel in out and set(oid) != {"0"} and entry not in out[rel]:
+                out[rel].append(entry)
     return out
 
 
-def _remnant_kind(folder: Path, rel: str, versions, deadline: float) -> str:
+def _blobs(folder: Path, oids: "list[str]", deadline: float) -> "dict[str, bytes]":
+    """Blob-ID -> Inhalt, alle in einem `git cat-file --batch`."""
+    if not oids:
+        return {}
+    raw = _run(["cat-file", "--batch"], folder, deadline,
+               ("\n".join(oids) + "\n").encode())
+    out: "dict[str, bytes]" = {}
+    pos = 0
+    for oid in oids:
+        end = raw.index(b"\n", pos)
+        head = raw[pos:end].split(b" ")
+        if len(head) != 3 or head[1] != b"blob":
+            raise ValueError("Blob fehlt")
+        size = int(head[2])
+        out[oid] = raw[end + 1:end + 1 + size]
+        pos = end + 2 + size
+    return out
+
+
+def _fitting(folder: Path, rel: str, versions) -> "list[str] | None":
+    """Blob-IDs der Fassungen mit passendem Dateityp; None, wenn ohne Vergleich klar."""
+    if not versions or not os.path.lexists(folder / rel):
+        return None
+    oids = [oid for mode, oid in versions if _same_kind(folder, rel, mode)]
+    if not oids or not (folder / rel).read_bytes():
+        return None
+    return oids
+
+
+def _remnant_kind(folder: Path, rel: str, versions, blobs: "dict[str, bytes]") -> str:
     """voll | anfang | leer | abweichend: Arbeitskopie gegen alle Fassungen aus upstream."""
     if not versions:
         return "abweichend"
@@ -256,7 +302,7 @@ def _remnant_kind(folder: Path, rel: str, versions, deadline: float) -> str:
     data = (folder / rel).read_bytes()
     if not data:
         return "leer"
-    blobs = [_run(["cat-file", "blob", oid], folder, deadline) for _m, oid in fitting]
+    blobs = [blobs[oid] for _m, oid in fitting]
     if data in blobs:
         return "voll"
     if len(data) % _PAGE == 0 and any(b.startswith(data) for b in blobs):
@@ -283,9 +329,10 @@ def _classify_remnants(folder: Path, upstream: str,
     if outside:
         return _remnant_reason(outside), []
     tree = _tree(folder, upstream, changed, deadline)
-    kinds = {rel: _remnant_kind(folder, rel,
-                                _versions(folder, upstream, rel, deadline, tree.get(rel)),
-                                deadline) for rel in changed}
+    versions = _all_versions(folder, upstream, changed, tree, deadline)
+    oids = {oid for rel in changed for oid in (_fitting(folder, rel, versions[rel]) or [])}
+    blobs = _blobs(folder, sorted(oids), deadline)
+    kinds = {rel: _remnant_kind(folder, rel, versions[rel], blobs) for rel in changed}
     differ = [rel for rel, k in kinds.items() if k == "abweichend"]
     if differ:
         return _remnant_reason(differ), []
