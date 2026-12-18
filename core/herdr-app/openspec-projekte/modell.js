@@ -101,6 +101,14 @@ function aufbauen(liste, daten) {
   return [...kopf, ...teile, ...ohneTeil];
 }
 
+// Auswahl nach Klick auf einen Projektkopf (#1210): gleiches Projekt hebt auf, anderes ersetzt.
+export function auswahlWechsel(aktuell, projekt) {
+  const name = text(projekt?.name);
+  if (objekt(aktuell) && typeof aktuell.projekt === "string" && aktuell.projekt === name) return null;
+  const eintraege = Array.isArray(projekt?.eintraege) ? projekt.eintraege : [];
+  return { projekt: name, adressen: eintraege.filter(e => e?.art === "sitzung").map(e => e.address) };
+}
+
 // Projekte alphabetisch, „Ohne Projekt“ zuletzt. Kaputte oder fehlende Eingaben werfen nie.
 export function gliedern(sitzungen, rechnerJson, lagebild, home, _jetzt) {
   const daten = liesDatei(typeof lagebild === "string" ? lagebild : null).daten;

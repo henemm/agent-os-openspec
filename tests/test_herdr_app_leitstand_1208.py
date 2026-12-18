@@ -245,4 +245,4 @@ def test_ac7_plus_knopf_in_projekte_oeffnet_dieselbe_projektauswahl():
     quelle = (MOD.parent / "openspec-projekte" / "main.js").read_text(encoding="utf-8")
     assert re.search(r'run\(\s*"mod\.open"\s*,\s*\{\s*name:\s*"openspec-leitstand"\s*\}\s*\)', quelle)
     assert "on_click" in quelle.split("PLUS_PLATZ")[-1]
-    assert not re.search(r"\b(exec|writeTextFile|fetch|setShared)\b", quelle)
+    assert not re.search(r"\b(exec|writeTextFile|fetch)\b", quelle)  # setShared erlaubt: Auswahl (#1210)

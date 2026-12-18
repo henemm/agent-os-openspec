@@ -1,0 +1,143 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [11 items]
+
+FFFFFFFFF..                                                              [100%]
+=================================== FAILURES ===================================
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1
+      import * as m from "/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14049/popen-gw0/test_ac1_klick_waehlt_projekt_0/openspec-projekte/modell.js";import fs from 'node:fs'; const e = JSON.parse(fs.readFileSync(0, 'utf8'));console.log(JSON.stringify((() => { return m.auswahlWechsel(e.aktuell, e.p); })() ?? null));
+                                                                                                                                                                                                                                                                                                             ^
+      
+      TypeError: m.auswahlWechsel is not a function
+          at file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1:296
+          at file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1:330
+          at ModuleJob.run (node:internal/modules/esm/module_job:574:25)
+          at async node:internal/modules/esm/loader:232:26
+          at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:229:20)
+          at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+      
+      Node.js v26.14.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '--input-type=module', '-e', 'import * as m from "/private/var/folder...er:229:20)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/tests/test_herdr_app_rechte_spalte_1210.py:38: AssertionError: file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1
+      import * as m from "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/core/herdr-app/openspec-tickets/modell.js";import fs from 'node:fs'; const e = JSON.parse(fs.readFileSync(0, 'utf8'));console.log(JSON.stringify((() => { return m.nachAuswahl(e.g, e.a); })() ?? null));
+                                                                                                                                                                                                                                                                                   ^
+      
+      TypeError: m.nachAuswahl is not a function
+          at file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1:270
+          at file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1:295
+          at ModuleJob.run (node:internal/modules/esm/module_job:574:25)
+          at async node:internal/modules/esm/loader:232:26
+          at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:229:20)
+          at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+      
+      Node.js v26.14.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '--input-type=module', '-e', 'import * as m from "/Users/hem/Develope...er:229:20)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/tests/test_herdr_app_rechte_spalte_1210.py:38: AssertionError: file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1
+      import * as m from "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/core/herdr-app/openspec-tickets/modell.js";import fs from 'node:fs'; const e = JSON.parse(fs.readFileSync(0, 'utf8'));console.log(JSON.stringify((() => { return m.nachAuswahl(e.g, e.a); })() ?? null));
+                                                                                                                                                                                                                                                                                   ^
+      
+      TypeError: m.nachAuswahl is not a function
+          at file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1:270
+          at file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1:295
+          at ModuleJob.run (node:internal/modules/esm/module_job:574:25)
+          at async node:internal/modules/esm/loader:232:26
+          at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:229:20)
+          at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+      
+      Node.js v26.14.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '--input-type=module', '-e', 'import * as m from "/Users/hem/Develope...er:229:20)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/tests/test_herdr_app_rechte_spalte_1210.py:38: AssertionError: file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: liest im Zeichnen (AC-7)
+    assert None
+     +  where None = <function search at 0x109d85800>('nachAuswahl\\([^;]*shared\\("openspec\\.auswahl"\\)', ' {\n    const t = theme(), jetzt = Date.now(), liste = agents(), term = terminals();\n    const alle = gruppen(liste,...l.child(this.weitere(t, sicht.weitere)))\n        .child(this.lagebild(t, abschnitt(stand, bezug, jetzt))));\n  }\n}\n')
+     +    where <function search at 0x109d85800> = re.search
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/tests/test_herdr_app_rechte_spalte_1210.py:134: AssertionError: liest im Zeichnen (AC-7)
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1
+      import * as m from "/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14049/popen-gw1/test_projekt_ohne_sitzungen_un0/openspec-projekte/modell.js";import fs from 'node:fs'; const e = JSON.parse(fs.readFileSync(0, 'utf8'));console.log(JSON.stringify((() => { return m.auswahlWechsel(e.aktuell, e.p); })() ?? null));
+                                                                                                                                                                                                                                                                                                             ^
+      
+      TypeError: m.auswahlWechsel is not a function
+          at file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1:296
+          at file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1:330
+          at ModuleJob.run (node:internal/modules/esm/module_job:574:25)
+          at async node:internal/modules/esm/loader:232:26
+          at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:229:20)
+          at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+      
+      Node.js v26.14.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '--input-type=module', '-e', 'import * as m from "/private/var/folder...er:229:20)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/tests/test_herdr_app_rechte_spalte_1210.py:38: AssertionError: file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: waehlt, ohne zu toggeln
+    assert None
+     +  where None = <function search at 0x104029800>('setShared\\(\\s*AUSWAHL\\s*,\\s*auswahlWechsel\\(\\s*null\\s*,', ', fokus) {\n    const holen = () => (e.rechner === "hier" && e.pane ? run("pane.focus", { pane: e.pane }) : run("term...min_w(0).truncate().child(e.titel))\n      .child(div().flex_none().text_size(11).text_color(t.dim).child(e.rechner));')
+     +    where <function search at 0x104029800> = re.search
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/tests/test_herdr_app_rechte_spalte_1210.py:88: AssertionError: waehlt, ohne zu toggeln
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1
+      import * as m from "/Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/core/herdr-app/openspec-tickets/modell.js";import fs from 'node:fs'; const e = JSON.parse(fs.readFileSync(0, 'utf8'));console.log(JSON.stringify((() => { return m.nachAuswahl(e.g, e.a); })() ?? null));
+                                                                                                                                                                                                                                                                                   ^
+      
+      TypeError: m.nachAuswahl is not a function
+          at file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1:270
+          at file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1:295
+          at ModuleJob.run (node:internal/modules/esm/module_job:574:25)
+          at async node:internal/modules/esm/loader:232:26
+          at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:229:20)
+          at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+      
+      Node.js v26.14.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '--input-type=module', '-e', 'import * as m from "/Users/hem/Develope...er:229:20)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/tests/test_herdr_app_rechte_spalte_1210.py:38: AssertionError: file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   AssertionError: file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1
+      import * as m from "/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14049/popen-gw0/test_ac2_zweiter_klick_hebt_au0/openspec-projekte/modell.js";import fs from 'node:fs'; const e = JSON.parse(fs.readFileSync(0, 'utf8'));console.log(JSON.stringify((() => { return m.auswahlWechsel(e.aktuell, e.p); })() ?? null));
+                                                                                                                                                                                                                                                                                                             ^
+      
+      TypeError: m.auswahlWechsel is not a function
+          at file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1:296
+          at file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1:330
+          at ModuleJob.run (node:internal/modules/esm/module_job:574:25)
+          at async node:internal/modules/esm/loader:232:26
+          at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:229:20)
+          at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+      
+      Node.js v26.14.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '--input-type=module', '-e', 'import * as m from "/private/var/folder...er:229:20)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/tests/test_herdr_app_rechte_spalte_1210.py:38: AssertionError: file:///Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/[eval1]:1
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+E   assert 'const AUSWAHL = "openspec.auswahl"' in '// Leiste „Projekte“ (#1207): Sitzungen aller Rechner nach Projekt, Epic und Dringlichkeit. Zeichnet nur, ändert nich...0).overflow_y_scrollbar().mode("hover")\n        .children(gegliedert.map(p => this.projekt(t, p, fokus))));\n  }\n}\n'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/leitstand-rechte-spalte-1210/tests/test_herdr_app_rechte_spalte_1210.py:141: assert 'const AUSWAHL = "openspec.auswahl"' in '// Leiste „Projekte“ (#1207): Sitzungen aller Rechner nach Projekt, Epic und Dringlichkeit. Zeichnet nur, ändert nich...0).overflow_y_scrollbar().mode("hover")\n        .children(gegliedert.map(p => this.projekt(t, p, fokus))));\n  }\n}\n'
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_rechte_spalte_1210.py::test_ac1_klick_waehlt_projekt_mit_allen_adressen
+FAILED tests/test_herdr_app_rechte_spalte_1210.py::test_ac6_ohne_oder_ungueltige_auswahl_alles
+FAILED tests/test_herdr_app_rechte_spalte_1210.py::test_ac4_ac5_filtert_ausser_du_und_leere_gruppen_entfallen
+FAILED tests/test_herdr_app_rechte_spalte_1210.py::test_ac6_ac7_ticketspalte_liest_wert_im_zeichnen_vor_teile
+FAILED tests/test_herdr_app_rechte_spalte_1210.py::test_projekt_ohne_sitzungen_und_ungueltige_aktuelle_auswahl
+FAILED tests/test_herdr_app_rechte_spalte_1210.py::test_ac3_sitzungsklick_holt_nach_vorn_und_waehlt_ohne_abwaehlen
+FAILED tests/test_herdr_app_rechte_spalte_1210.py::test_ac5_du_bleibt_auch_bei_leerer_auswahl
+FAILED tests/test_herdr_app_rechte_spalte_1210.py::test_ac2_zweiter_klick_hebt_auf_anderes_projekt_ersetzt
+FAILED tests/test_herdr_app_rechte_spalte_1210.py::test_ac8_leiste_schreibt_nur_den_einen_wert_und_markiert
+========================= 9 failed, 2 passed in 0.84s ==========================

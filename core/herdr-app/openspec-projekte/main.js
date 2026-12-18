@@ -1,10 +1,11 @@
 // Leiste „Projekte“ (#1207): Sitzungen aller Rechner nach Projekt, Epic und Dringlichkeit. Zeichnet nur, ändert nichts.
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, terminals, home, appHome, run, theme, window, checking, readTextFile } from "herdr";
-import { gliedern } from "./modell.js";
+import { agents, terminals, home, appHome, run, theme, window, checking, readTextFile, shared, setShared } from "herdr";
+import { gliedern, auswahlWechsel } from "./modell.js";
 
 const PLUS_PLATZ = 24; // freier Platz rechts in der Kopfzeile für den „+“-Knopf (#1208)
+const AUSWAHL = "openspec.auswahl"; // gewähltes Projekt für die Ticket-Spalte (#1210)
 
 export default class OpenspecProjekte extends View {
   init(_props, cx) {
@@ -49,9 +50,13 @@ export default class OpenspecProjekte extends View {
     return platz.child(punkt.border(1.5).border_color(t.idle ?? t.dim));
   }
 
-  // Klick holt die Sitzung nach vorn: eigene per pane.focus, fremde Rechner per terminal.peek.
-  sitzung(t, e, fokus) {
-    const holen = () => (e.rechner === "hier" && e.pane ? run("pane.focus", { pane: e.pane }) : run("terminal.peek", { terminal: e.address }));
+  // Klick holt die Sitzung nach vorn: eigene per pane.focus, fremde Rechner per terminal.peek;
+  // dazu wählt er ihr Projekt, ohne es abzuwählen (#1210).
+  sitzung(t, e, fokus, p) {
+    const holen = () => {
+      setShared(AUSWAHL, auswahlWechsel(null, p));
+      return e.rechner === "hier" && e.pane ? run("pane.focus", { pane: e.pane }) : run("terminal.peek", { terminal: e.address });
+    };
     return h_flex().id(`projekt-${e.address}`).flex_none().h(26).px(8).gap(8).items_center().rounded(6).text_size(13)
       .text_color(t.foreground).when(fokus, el => el.bg(t.selected)).hover(s => s.bg(t.hover)).cursor_pointer().on_click(holen)
       .child(this.zeichen(t, e.status))
@@ -63,19 +68,22 @@ export default class OpenspecProjekte extends View {
     return h_flex().flex_none().h(22).pl(28).pr(8).items_center().text_size(11).text_color(t.dim).child(div().truncate().child(e.text));
   }
 
-  projekt(t, p, fokus) {
+  // Kopf-Klick wählt das Projekt für die Ticket-Spalte, erneuter Klick hebt auf (#1210).
+  projekt(t, p, fokus, gewaehlt) {
     return v_flex().flex_none().mb(4)
-      .child(h_flex().h(26).px(8).gap(6).items_center().text_size(11.5)
+      .child(h_flex().id(`projekt-kopf-${p.name}`).h(26).px(8).gap(6).items_center().rounded(6).text_size(11.5)
+        .when(gewaehlt, el => el.bg(t.selected)).hover(s => s.bg(t.hover)).cursor_pointer()
+        .on_click(() => setShared(AUSWAHL, auswahlWechsel(shared(AUSWAHL), p)))
         .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(t.muted).child(p.name))
         .child(div().flex_none().text_color(t.dim).child(String(p.anzahl))))
-      .children(p.eintraege.map(e => (e.art === "sitzung" ? this.sitzung(t, e, e.address === fokus) : this.zwischen(t, e))));
+      .children(p.eintraege.map(e => (e.art === "sitzung" ? this.sitzung(t, e, e.address === fokus, p) : this.zwischen(t, e))));
   }
 
   render() {
     const t = theme(), liste = agents(), term = terminals();
     const sitzungen = liste.map(agent => ({ agent, terminal: term.find(x => x.address === agent.address) ?? null }));
     const gegliedert = gliedern(sitzungen, this.rechnerJson, this.lagebild, home(), Date.now());
-    const fokus = liste.find(a => a.focused)?.address ?? null;
+    const fokus = liste.find(a => a.focused)?.address ?? null, gewaehlt = shared(AUSWAHL)?.projekt;
     return v_flex().size_full().text_color(t.foreground)
       .child(h_flex().flex_none().h(28).px(8).items_center().text_size(12)
         .child(div().flex_1().font_semibold().text_color(t.dim).child("Projekte"))
@@ -83,6 +91,6 @@ export default class OpenspecProjekte extends View {
           .text_size(16).text_color(t.dim).hover(s => s.bg(t.hover)).cursor_pointer()
           .on_click(() => run("mod.open", { name: "openspec-leitstand" })).child("+")))
       .child(v_flex().id("openspec-projekte").flex_1().min_h(0).overflow_y_scrollbar().mode("hover")
-        .children(gegliedert.map(p => this.projekt(t, p, fokus))));
+        .children(gegliedert.map(p => this.projekt(t, p, fokus, p.name === gewaehlt))));
   }
 }
