@@ -1,0 +1,318 @@
+FFFFFFFFFFFFF..FF...FF...FF.                                             [100%]
+=================================== FAILURES ===================================
+__ test_ac1_abgebrochenes_entfernen_laesst_merker_und_zweiter_lauf_raeumt_auf __
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:60: in test_ac1_abgebrochenes_entfernen_laesst_merker_und_zweiter_lauf_raeumt_auf
+    assert merker.exists(), "installation.json muss zuletzt geloescht werden"
+E   AssertionError: installation.json muss zuletzt geloescht werden
+E   assert False
+E    +  where False = exists()
+E    +    where exists = PosixPath('<tmp>/test_ac1_abgebrochenes_entfern0/app/mods/openspec-tickets/installation.json').exists
+____________ test_ac2_symlink_als_mod_ordner_entfernt_nur_den_link _____________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:77: in test_ac2_symlink_als_mod_ordner_entfernt_nur_den_link
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: Fehler: [Errno None] None: PosixPath('<tmp>/test_ac2_symlink_als_mod_ordne0/app/mods/openspec-tickets')
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['<venv-python>', '~/Developer/agen..._q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-13286/test_ac2_symlink_als_mod_ordne0/app/mods/openspec-tickets')\n").returncode
+____ test_ac3_formfehler_in_settings_gilt_als_nicht_gesetzt[layouts_liste] _____
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:93: in test_ac3_formfehler_in_settings_gilt_als_nicht_gesetzt
+    assert "Traceback" not in lauf.stderr, lauf.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 136, in <module>
+E         einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
+E         ~~~~~~~~~~^^^^^^^^^^^^^^^
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 90, in einrichten
+E         info, layout = lies(MERKER), abgeleitetes_layout()
+E                                      ~~~~~~~~~~~~~~~~~~~^^
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 62, in abgeleitetes_layout
+E         gewaehlt = (lies(HOME / "settings.json").get("layouts") or {}).get("main") or {}
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     AttributeError: 'list' object has no attribute 'get'
+E     
+E   assert 'Traceback' not in "Traceback (...bute 'get'\n"
+E     
+E     'Traceback' is contained here:
+E       Traceback (most recent call last):
+E     ? +++++++++
+E         File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 136, in <module>
+E           einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
+E           ~~~~~~~~~~^^^^^^^^^^^^^^^...
+E     
+E     ...Full output truncated, use '-vv' to show
+______ test_ac3_formfehler_in_settings_gilt_als_nicht_gesetzt[main_text] _______
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:93: in test_ac3_formfehler_in_settings_gilt_als_nicht_gesetzt
+    assert "Traceback" not in lauf.stderr, lauf.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 136, in <module>
+E         einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
+E         ~~~~~~~~~~^^^^^^^^^^^^^^^
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 90, in einrichten
+E         info, layout = lies(MERKER), abgeleitetes_layout()
+E                                      ~~~~~~~~~~~~~~~~~~~^^
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 64, in abgeleitetes_layout
+E         wert = gewaehlt.get(name)
+E                ^^^^^^^^^^^^
+E     AttributeError: 'str' object has no attribute 'get'
+E     
+E   assert 'Traceback' not in "Traceback (...bute 'get'\n"
+E     
+E     'Traceback' is contained here:
+E       Traceback (most recent call last):
+E     ? +++++++++
+E         File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 136, in <module>
+E           einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
+E           ~~~~~~~~~~^^^^^^^^^^^^^^^...
+E     
+E     ...Full output truncated, use '-vv' to show
+_______ test_ac4_options_formfehler_bricht_mit_meldung_ab[options_liste] _______
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:110: in test_ac4_options_formfehler_bricht_mit_meldung_ab
+    assert "Traceback" not in lauf.stderr, lauf.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 136, in <module>
+E         einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
+E         ~~~~~~~~~~^^^^^^^^^^^^^^^
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 90, in einrichten
+E         info, layout = lies(MERKER), abgeleitetes_layout()
+E                                      ~~~~~~~~~~~~~~~~~~~^^
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 63, in abgeleitetes_layout
+E         for name, option in (main.get("options") or {}).items():
+E                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     AttributeError: 'list' object has no attribute 'items'
+E     
+E   assert 'Traceback' not in "Traceback (...te 'items'\n"
+E     
+E     'Traceback' is contained here:
+E       Traceback (most recent call last):
+E     ? +++++++++
+E         File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 136, in <module>
+E           einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
+E           ~~~~~~~~~~^^^^^^^^^^^^^^^...
+E     
+E     ...Full output truncated, use '-vv' to show
+_______ test_ac4_options_formfehler_bricht_mit_meldung_ab[eintrag_text] ________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:110: in test_ac4_options_formfehler_bricht_mit_meldung_ab
+    assert "Traceback" not in lauf.stderr, lauf.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 136, in <module>
+E         einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
+E         ~~~~~~~~~~^^^^^^^^^^^^^^^
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 90, in einrichten
+E         info, layout = lies(MERKER), abgeleitetes_layout()
+E                                      ~~~~~~~~~~~~~~~~~~~^^
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 65, in abgeleitetes_layout
+E         erlaubt = [wahl["value"] for wahl in option.get("choices") or []]
+E                                              ^^^^^^^^^^
+E     AttributeError: 'str' object has no attribute 'get'
+E     
+E   assert 'Traceback' not in "Traceback (...bute 'get'\n"
+E     
+E     'Traceback' is contained here:
+E       Traceback (most recent call last):
+E     ? +++++++++
+E         File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 136, in <module>
+E           einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
+E           ~~~~~~~~~~^^^^^^^^^^^^^^^...
+E     
+E     ...Full output truncated, use '-vv' to show
+_______ test_ac4_options_formfehler_bricht_mit_meldung_ab[eintrag_liste] _______
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:110: in test_ac4_options_formfehler_bricht_mit_meldung_ab
+    assert "Traceback" not in lauf.stderr, lauf.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 136, in <module>
+E         einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
+E         ~~~~~~~~~~^^^^^^^^^^^^^^^
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 90, in einrichten
+E         info, layout = lies(MERKER), abgeleitetes_layout()
+E                                      ~~~~~~~~~~~~~~~~~~~^^
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 65, in abgeleitetes_layout
+E         erlaubt = [wahl["value"] for wahl in option.get("choices") or []]
+E                                              ^^^^^^^^^^
+E     AttributeError: 'list' object has no attribute 'get'
+E     
+E   assert 'Traceback' not in "Traceback (...bute 'get'\n"
+E     
+E     'Traceback' is contained here:
+E       Traceback (most recent call last):
+E     ? +++++++++
+E         File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 136, in <module>
+E           einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
+E           ~~~~~~~~~~^^^^^^^^^^^^^^^...
+E     
+E     ...Full output truncated, use '-vv' to show
+_______ test_ac4_options_formfehler_bricht_mit_meldung_ab[eintrag_zahl] ________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:110: in test_ac4_options_formfehler_bricht_mit_meldung_ab
+    assert "Traceback" not in lauf.stderr, lauf.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 136, in <module>
+E         einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
+E         ~~~~~~~~~~^^^^^^^^^^^^^^^
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 90, in einrichten
+E         info, layout = lies(MERKER), abgeleitetes_layout()
+E                                      ~~~~~~~~~~~~~~~~~~~^^
+E       File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 65, in abgeleitetes_layout
+E         erlaubt = [wahl["value"] for wahl in option.get("choices") or []]
+E                                              ^^^^^^^^^^
+E     AttributeError: 'int' object has no attribute 'get'
+E     
+E   assert 'Traceback' not in "Traceback (...bute 'get'\n"
+E     
+E     'Traceback' is contained here:
+E       Traceback (most recent call last):
+E     ? +++++++++
+E         File "~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/scripts/herdr_app_leiste.py", line 136, in <module>
+E           einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()
+E           ~~~~~~~~~~^^^^^^^^^^^^^^^...
+E     
+E     ...Full output truncated, use '-vv' to show
+__________ test_ac5_step_aus_object_prototype_zeigt_rohtext[toString] __________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:122: in test_ac5_step_aus_object_prototype_zeigt_rohtext
+    assert k["schritt"] == step
+E   AssertionError: assert 'function toS...ative code] }' == 'toString'
+E     
+E     - toString
+E     + function toString() { [native code] }
+________ test_ac5_step_aus_object_prototype_zeigt_rohtext[constructor] _________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:122: in test_ac5_step_aus_object_prototype_zeigt_rohtext
+    assert k["schritt"] == step
+E   AssertionError: assert 'function Obj...ative code] }' == 'constructor'
+E     
+E     - constructor
+E     + function Object() { [native code] }
+_________ test_ac5_step_aus_object_prototype_zeigt_rohtext[__proto__] __________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:122: in test_ac5_step_aus_object_prototype_zeigt_rohtext
+    assert k["schritt"] == step
+E   AssertionError: assert '[object Object]' == '__proto__'
+E     
+E     - __proto__
+E     + [object Object]
+_______ test_ac5_step_aus_object_prototype_zeigt_rohtext[hasOwnProperty] _______
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:122: in test_ac5_step_aus_object_prototype_zeigt_rohtext
+    assert k["schritt"] == step
+E   AssertionError: assert 'function has...ative code] }' == 'hasOwnProperty'
+E     
+E     - hasOwnProperty
+E     + function hasOwnProperty() { [native code] }
+__________ test_ac5_step_aus_object_prototype_zeigt_rohtext[valueOf] ___________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:122: in test_ac5_step_aus_object_prototype_zeigt_rohtext
+    assert k["schritt"] == step
+E   AssertionError: assert 'function val...ative code] }' == 'valueOf'
+E     
+E     - valueOf
+E     + function valueOf() { [native code] }
+_________ test_ac6_label_ohne_text_bricht_karte_nicht_ab[zahl-ticket] __________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:133: in test_ac6_label_ohne_text_bricht_karte_nicht_ab
+    assert isinstance(k[feld], str), f"{feld} muss Text sein: {k[feld]!r}"
+E   AssertionError: nr muss Text sein: 5
+E   assert False
+E    +  where False = isinstance(5, str)
+__________ test_ac6_label_ohne_text_bricht_karte_nicht_ab[zahl-phase] __________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:131: in test_ac6_label_ohne_text_bricht_karte_nicht_ab
+    k = karte("t1", **labels)
+        ^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:48: in karte
+    erg = gruppen(sitzung(*args, **kw))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:43: in gruppen
+    assert lauf.returncode == 0, lauf.stderr
+           ^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:41
+E     const phase = Number(label("phase").match(/^([1-8])\/8$/)?.[1] ?? 0);
+E                                         ^
+E   
+E   TypeError: label(...).match is not a function
+E       at karte (file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:41:39)
+E       at file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:85:15
+E       at Array.map (<anonymous>)
+E       at gruppen (file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:85:6)
+E       at file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:90:103
+E       at ModuleJob.run (node:internal/modules/esm/module_job:574:25)
+E       at async node:internal/modules/esm/loader:232:26
+E       at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:229:20)
+E       at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E   
+E   Node.js v26.14.0
+________ test_ac6_label_ohne_text_bricht_karte_nicht_ab[objekt-ticket] _________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:133: in test_ac6_label_ohne_text_bricht_karte_nicht_ab
+    assert isinstance(k[feld], str), f"{feld} muss Text sein: {k[feld]!r}"
+E   AssertionError: nr muss Text sein: {'a': 1}
+E   assert False
+E    +  where False = isinstance({'a': 1}, str)
+_________ test_ac6_label_ohne_text_bricht_karte_nicht_ab[objekt-phase] _________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:131: in test_ac6_label_ohne_text_bricht_karte_nicht_ab
+    k = karte("t1", **labels)
+        ^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:48: in karte
+    erg = gruppen(sitzung(*args, **kw))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:43: in gruppen
+    assert lauf.returncode == 0, lauf.stderr
+           ^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:41
+E     const phase = Number(label("phase").match(/^([1-8])\/8$/)?.[1] ?? 0);
+E                                         ^
+E   
+E   TypeError: label(...).match is not a function
+E       at karte (file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:41:39)
+E       at file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:85:15
+E       at Array.map (<anonymous>)
+E       at gruppen (file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:85:6)
+E       at file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:90:103
+E       at ModuleJob.run (node:internal/modules/esm/module_job:574:25)
+E       at async node:internal/modules/esm/loader:232:26
+E       at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:229:20)
+E       at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E   
+E   Node.js v26.14.0
+_________ test_ac6_label_ohne_text_bricht_karte_nicht_ab[liste-ticket] _________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:133: in test_ac6_label_ohne_text_bricht_karte_nicht_ab
+    assert isinstance(k[feld], str), f"{feld} muss Text sein: {k[feld]!r}"
+E   AssertionError: nr muss Text sein: [1, 2]
+E   assert False
+E    +  where False = isinstance([1, 2], str)
+_________ test_ac6_label_ohne_text_bricht_karte_nicht_ab[liste-phase] __________
+tests/test_herdr_app_ticketspalte_randfaelle_1127.py:131: in test_ac6_label_ohne_text_bricht_karte_nicht_ab
+    k = karte("t1", **labels)
+        ^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:48: in karte
+    erg = gruppen(sitzung(*args, **kw))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_ticketspalte_1117.py:43: in gruppen
+    assert lauf.returncode == 0, lauf.stderr
+           ^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:41
+E     const phase = Number(label("phase").match(/^([1-8])\/8$/)?.[1] ?? 0);
+E                                         ^
+E   
+E   TypeError: label(...).match is not a function
+E       at karte (file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:41:39)
+E       at file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:85:15
+E       at Array.map (<anonymous>)
+E       at gruppen (file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:85:6)
+E       at file://~/Developer/agent-os-openspec/.claude/worktrees/fix-1127-ticket-spalte-randfaelle/[eval1]:90:103
+E       at ModuleJob.run (node:internal/modules/esm/module_job:574:25)
+E       at async node:internal/modules/esm/loader:232:26
+E       at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:229:20)
+E       at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E   
+E   Node.js v26.14.0
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac1_abgebrochenes_entfernen_laesst_merker_und_zweiter_lauf_raeumt_auf
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac2_symlink_als_mod_ordner_entfernt_nur_den_link
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac3_formfehler_in_settings_gilt_als_nicht_gesetzt[layouts_liste]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac3_formfehler_in_settings_gilt_als_nicht_gesetzt[main_text]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac4_options_formfehler_bricht_mit_meldung_ab[options_liste]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac4_options_formfehler_bricht_mit_meldung_ab[eintrag_text]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac4_options_formfehler_bricht_mit_meldung_ab[eintrag_liste]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac4_options_formfehler_bricht_mit_meldung_ab[eintrag_zahl]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac5_step_aus_object_prototype_zeigt_rohtext[toString]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac5_step_aus_object_prototype_zeigt_rohtext[constructor]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac5_step_aus_object_prototype_zeigt_rohtext[__proto__]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac5_step_aus_object_prototype_zeigt_rohtext[hasOwnProperty]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac5_step_aus_object_prototype_zeigt_rohtext[valueOf]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac6_label_ohne_text_bricht_karte_nicht_ab[zahl-ticket]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac6_label_ohne_text_bricht_karte_nicht_ab[zahl-phase]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac6_label_ohne_text_bricht_karte_nicht_ab[objekt-ticket]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac6_label_ohne_text_bricht_karte_nicht_ab[objekt-phase]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac6_label_ohne_text_bricht_karte_nicht_ab[liste-ticket]
+FAILED tests/test_herdr_app_ticketspalte_randfaelle_1127.py::test_ac6_label_ohne_text_bricht_karte_nicht_ab[liste-phase]
+19 failed, 9 passed in 1.91s
