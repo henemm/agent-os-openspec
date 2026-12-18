@@ -1,0 +1,3 @@
+{ "place": "none", "title": "Neuer Leitstand", "overlay": { "kind": "dialog", "width": 460 },
+  "palette": [{ "title": "Neuer Leitstand", "command": "mod.open", "args": { "name": "openspec-leitstand" },
+                "words": "leitstand projekt claude openspec" }] }

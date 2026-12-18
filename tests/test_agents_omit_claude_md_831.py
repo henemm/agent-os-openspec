@@ -45,7 +45,9 @@ OMIT_NO_RULES = {
     "fresh-eyes-inspector": "absichtlich ohne Kontext (nur Screenshot)",
     "spec-validator": "Formpruefung einer Spec-Datei",
 }
-EXCLUDED: dict = {}  # seit #848 leer; neue Ausnahmen mit Grund eintragen
+EXCLUDED: dict = {  # neue Ausnahmen mit Grund eintragen
+    "leitstand": "eigene Hauptsitzung (#1208), braucht CLAUDE.md, kein omitClaudeMd",
+}
 
 IOS_WITH_RULES = [
     "implementation-validator", "test-runner",
