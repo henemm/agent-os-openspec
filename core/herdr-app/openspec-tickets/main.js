@@ -4,7 +4,8 @@ import { h_flex, v_flex } from "gpui-base";
 import { agents, terminals, spaces, home, appHome, run, theme, window, checking, readTextFile, shared } from "herdr";
 import { gruppen, teile, fokusKarte, nachAuswahl } from "./modell.js";
 import { abschnitt, bezugVon, epicVon, neuerLader, takt, antwort } from "./lagebild.js";
-import { produkte } from "./produkte.js";
+import { produkte, epicsAusAntwort } from "./produkte.js";
+import { epicsLaden } from "./github.js";
 
 export default class OpenspecTickets extends View {
   init(_props, cx) {
@@ -12,10 +13,28 @@ export default class OpenspecTickets extends View {
     this.offen = false;
     this.letzte = null;
     this.ansicht = "Tickets";
+    // Offene Epics aus GitHub für die Ansicht „Produkte“ (#1137); bei Fehler bleibt der alte Stand.
+    this.gh = { epics: null, fehler: false };
+    this.holt = false;
     if (checking()) return;
     this.laden(cx);
+    this.abrufen(cx);
     // Dauer und Lagebild; alles andere zeichnet die App bei Änderungen selbst neu.
     cx.timer.every(30000, cx => { if (window()?.visible) { this.laden(cx); cx.notify(); } });
+    cx.timer.every(60000, cx => { if (window()?.visible) this.abrufen(cx); });
+  }
+
+  // Ein Abruf zur Zeit, nie im Check-Lauf.
+  abrufen(cx) {
+    if (this.holt || checking()) return;
+    this.holt = true;
+    cx.spawn(async cx => {
+      let epics = null;
+      try { epics = epicsAusAntwort(await epicsLaden()); } catch { epics = null; }
+      this.gh = epics ? { epics, fehler: false } : { epics: this.gh.epics, fehler: true };
+      this.holt = false;
+      cx.notify();
+    });
   }
 
   // Lagebild des Dirigenten (#1118): Ort aus installation.json, sonst eigener Rechner.
@@ -123,9 +142,9 @@ export default class OpenspecTickets extends View {
         .child(div().flex_none().font_semibold().text_color(e.wartet ? t.blocked : t.foreground).child(e.nr))
         .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(e.titel))
         .child(div().flex_none().text_color(t.dim).child(e.fortschritt)))
-      .when(Boolean(e.hinweis || e.ausfall), el => el.child(h_flex().px(8).gap(6).text_size(12)
-        .when(Boolean(e.hinweis), r => r.child(div().font_semibold().text_color(t.blocked).child(e.hinweis)))
-        .when(Boolean(e.ausfall), r => r.child(div().text_color(t.blocked).child(e.ausfall)))))
+      // Fortschrittsbalken: Breite = Anteil erledigter Teilaufgaben in Prozent.
+      .child(div().mx(8).mt(2).mb(2).h(3).rounded(2).bg(t.selected)
+        .child(div().h_full().rounded(2).w(`${e.prozent}%`).bg(e.wartet ? t.blocked : t.working)))
       .child(v_flex().pl(8).children(e.karten.map(k => this.karte(t, k, k.id === "du"))));
   }
 
@@ -154,7 +173,7 @@ export default class OpenspecTickets extends View {
     const sicht = teile(alle, ep && (k => epicVon(stand.daten, bezugVon(k)) === ep), this.offen);
     if (this.ansicht === "Produkte") {
       return v_flex().size_full().border_l(1).border_color(t.border).p(8).pt(11).child(this.umschalter(t))
-        .child(this.produktliste(t, produkte(stand, alle.flatMap(g => g.karten), jetzt)));
+        .child(this.produktliste(t, produkte(this.gh, alle.flatMap(g => g.karten), jetzt)));
     }
     return v_flex().size_full().border_l(1).border_color(t.border).p(8).pt(11).child(this.umschalter(t))
       .child(v_flex().id("openspec-tickets").flex_1().min_h(0).overflow_y_scrollbar().mode("hover")

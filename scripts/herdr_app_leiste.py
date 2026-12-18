@@ -12,7 +12,7 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parents[1]
 LAYOUT, MOD = "openspec", "openspec-tickets"
-QUELLE, DATEIEN = WURZEL / "core/herdr-app" / MOD, ("modell.js", "lagebild.js", "produkte.js", "main.js", "mod.json")
+QUELLE, DATEIEN = WURZEL / "core/herdr-app" / MOD, ("modell.js", "lagebild.js", "produkte.js", "github.js", "main.js", "mod.json")
 HOME = Path(os.environ.get("HERDR_APP_HOME") or "~/.config/herdr-app").expanduser()
 LAYOUT_DATEI, MOD_ORDNER = HOME / f"layouts/{LAYOUT}.json", HOME / "mods" / MOD
 MERKER = MOD_ORDNER / "installation.json"

@@ -1,0 +1,421 @@
+FFFFFFFFFFFFFFFFFF                                                       [100%]
+=================================== FAILURES ===================================
+______________ test_antwort_wird_zu_epics_mit_n_von_m_und_prozent ______________
+tests/test_herdr_app_produkte_1137.py:80: in test_antwort_wird_zu_epics_mit_n_von_m_und_prozent
+    epics = zwei_repos()
+            ^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:72: in zwei_repos
+    return lies(gh(gh_epic("kassenbuch", 200, "Belege", 6, 3, teile=(213, 214, 215, 216, 217, 218)),
+tests/test_herdr_app_produkte_1137.py:42: in lies
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:26: in modul
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpzfnb8cr3/openspec-tickets/auswertung.mjs:3
+E     console.log(JSON.stringify((() => { return m.epicsAusAntwort(e.text); })() ?? null));
+E                                                  ^
+E     
+E     TypeError: m.epicsAusAntwort is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpzfnb8cr3/openspec-tickets/auswertung.mjs:3:46
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpzfnb8cr3/openspec-tickets/auswertung.mjs:3:73
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpzfnb8cr3/openspe...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+_________________ test_epic_ohne_teilaufgaben_hat_null_prozent _________________
+tests/test_herdr_app_produkte_1137.py:88: in test_epic_ohne_teilaufgaben_hat_null_prozent
+    (e,) = lies(gh(gh_epic("kassenbuch", 7, "Leer", 0, 0)))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:42: in lies
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:26: in modul
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpsntr0581/openspec-tickets/auswertung.mjs:3
+E     console.log(JSON.stringify((() => { return m.epicsAusAntwort(e.text); })() ?? null));
+E                                                  ^
+E     
+E     TypeError: m.epicsAusAntwort is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpsntr0581/openspec-tickets/auswertung.mjs:3:46
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpsntr0581/openspec-tickets/auswertung.mjs:3:73
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpsntr0581/openspe...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+____________ test_produkte_ohne_sitzung_erscheinen_mit_ihren_epics _____________
+tests/test_herdr_app_produkte_1137.py:94: in test_produkte_ohne_sitzung_erscheinen_mit_ihren_epics
+    erg = produkte(zwei_repos(), [])
+                   ^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:72: in zwei_repos
+    return lies(gh(gh_epic("kassenbuch", 200, "Belege", 6, 3, teile=(213, 214, 215, 216, 217, 218)),
+tests/test_herdr_app_produkte_1137.py:42: in lies
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:26: in modul
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp4m01vog_/openspec-tickets/auswertung.mjs:3
+E     console.log(JSON.stringify((() => { return m.epicsAusAntwort(e.text); })() ?? null));
+E                                                  ^
+E     
+E     TypeError: m.epicsAusAntwort is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp4m01vog_/openspec-tickets/auswertung.mjs:3:46
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp4m01vog_/openspec-tickets/auswertung.mjs:3:73
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp4m01vog_/openspe...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+___________ test_karte_unter_epic_ueber_epic_oder_teilaufgabe_nummer ___________
+tests/test_herdr_app_produkte_1137.py:105: in test_karte_unter_epic_ueber_epic_oder_teilaufgabe_nummer
+    erg = produkte(zwei_repos(), karten)
+                   ^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:72: in zwei_repos
+    return lies(gh(gh_epic("kassenbuch", 200, "Belege", 6, 3, teile=(213, 214, 215, 216, 217, 218)),
+tests/test_herdr_app_produkte_1137.py:42: in lies
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:26: in modul
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpsboiulzl/openspec-tickets/auswertung.mjs:3
+E     console.log(JSON.stringify((() => { return m.epicsAusAntwort(e.text); })() ?? null));
+E                                                  ^
+E     
+E     TypeError: m.epicsAusAntwort is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpsboiulzl/openspec-tickets/auswertung.mjs:3:46
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpsboiulzl/openspec-tickets/auswertung.mjs:3:73
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpsboiulzl/openspe...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+____________ test_gleiche_nummer_anderes_produkt_gehoert_nicht_dazu ____________
+tests/test_herdr_app_produkte_1137.py:113: in test_gleiche_nummer_anderes_produkt_gehoert_nicht_dazu
+    erg = produkte(zwei_repos(), [karte("k1", "213", projekt="wetter")])
+                   ^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:72: in zwei_repos
+    return lies(gh(gh_epic("kassenbuch", 200, "Belege", 6, 3, teile=(213, 214, 215, 216, 217, 218)),
+tests/test_herdr_app_produkte_1137.py:42: in lies
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:26: in modul
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp4usv0dy8/openspec-tickets/auswertung.mjs:3
+E     console.log(JSON.stringify((() => { return m.epicsAusAntwort(e.text); })() ?? null));
+E                                                  ^
+E     
+E     TypeError: m.epicsAusAntwort is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp4usv0dy8/openspec-tickets/auswertung.mjs:3:46
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp4usv0dy8/openspec-tickets/auswertung.mjs:3:73
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp4usv0dy8/openspe...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+______________ test_einzelsitzung_unter_produkt_und_ohne_produkt _______________
+tests/test_herdr_app_produkte_1137.py:122: in test_einzelsitzung_unter_produkt_und_ohne_produkt
+    erg = produkte(zwei_repos(), karten)
+                   ^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:72: in zwei_repos
+    return lies(gh(gh_epic("kassenbuch", 200, "Belege", 6, 3, teile=(213, 214, 215, 216, 217, 218)),
+tests/test_herdr_app_produkte_1137.py:42: in lies
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:26: in modul
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpzkuk_24l/openspec-tickets/auswertung.mjs:3
+E     console.log(JSON.stringify((() => { return m.epicsAusAntwort(e.text); })() ?? null));
+E                                                  ^
+E     
+E     TypeError: m.epicsAusAntwort is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpzkuk_24l/openspec-tickets/auswertung.mjs:3:46
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpzkuk_24l/openspec-tickets/auswertung.mjs:3:73
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpzkuk_24l/openspe...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+________ test_wartende_karte_markiert_epic_und_produkt_und_steht_zuerst ________
+tests/test_herdr_app_produkte_1137.py:133: in test_wartende_karte_markiert_epic_und_produkt_und_steht_zuerst
+    epics = lies(gh(gh_epic("kassenbuch", 200, "A", 2, 0, teile=(201,)), gh_epic("kassenbuch", 30, "B", 1, 0, teile=(31,)),
+tests/test_herdr_app_produkte_1137.py:42: in lies
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:26: in modul
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpljs1maa7/openspec-tickets/auswertung.mjs:3
+E     console.log(JSON.stringify((() => { return m.epicsAusAntwort(e.text); })() ?? null));
+E                                                  ^
+E     
+E     TypeError: m.epicsAusAntwort is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpljs1maa7/openspec-tickets/auswertung.mjs:3:46
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpljs1maa7/openspec-tickets/auswertung.mjs:3:73
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpljs1maa7/openspe...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+_________________ test_reihenfolge_stabil_und_deterministisch __________________
+tests/test_herdr_app_produkte_1137.py:149: in test_reihenfolge_stabil_und_deterministisch
+    epics = lies(gh(gh_epic("kassenbuch", 200, "x", 2, 0, teile=(213, 214)), gh_epic("wetter", 5, "y", 1, 0, teile=(6,))))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:42: in lies
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:26: in modul
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpqfkm1jtm/openspec-tickets/auswertung.mjs:3
+E     console.log(JSON.stringify((() => { return m.epicsAusAntwort(e.text); })() ?? null));
+E                                                  ^
+E     
+E     TypeError: m.epicsAusAntwort is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpqfkm1jtm/openspec-tickets/auswertung.mjs:3:46
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpqfkm1jtm/openspec-tickets/auswertung.mjs:3:73
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpqfkm1jtm/openspe...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+____________________ test_unlesbare_antworten_ergeben_none _____________________
+tests/test_herdr_app_produkte_1137.py:164: in test_unlesbare_antworten_ergeben_none
+    assert lies(text) is None, text
+           ^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:42: in lies
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:26: in modul
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp9062d1ni/openspec-tickets/auswertung.mjs:3
+E     console.log(JSON.stringify((() => { return m.epicsAusAntwort(e.text); })() ?? null));
+E                                                  ^
+E     
+E     TypeError: m.epicsAusAntwort is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp9062d1ni/openspec-tickets/auswertung.mjs:3:46
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp9062d1ni/openspec-tickets/auswertung.mjs:3:73
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp9062d1ni/openspe...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+___________________ test_kaputte_knoten_werden_uebersprungen ___________________
+tests/test_herdr_app_produkte_1137.py:170: in test_kaputte_knoten_werden_uebersprungen
+    (e,) = lies(text)
+           ^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:42: in lies
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:26: in modul
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpml3ti9yh/openspec-tickets/auswertung.mjs:3
+E     console.log(JSON.stringify((() => { return m.epicsAusAntwort(e.text); })() ?? null));
+E                                                  ^
+E     
+E     TypeError: m.epicsAusAntwort is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpml3ti9yh/openspec-tickets/auswertung.mjs:3:46
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpml3ti9yh/openspec-tickets/auswertung.mjs:3:73
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpml3ti9yh/openspe...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+____ test_laedt_noch_und_nicht_erreichbar_zeigen_sitzungen_ohne_epic_ebene _____
+tests/test_herdr_app_produkte_1137.py:179: in test_laedt_noch_und_nicht_erreichbar_zeigen_sitzungen_ohne_epic_ebene
+    assert erg["meldungen"] == [meldung] and erg["blass"] is False
+E   AssertionError: assert ([] == ['Epics werden geladen …']
+E     
+E     Right contains one more item: 'Epics werden geladen …'
+E     Use -v to get more diff)
+__________ test_fehler_nach_gutem_stand_zeigt_alten_stand_abgeblasst ___________
+tests/test_herdr_app_produkte_1137.py:187: in test_fehler_nach_gutem_stand_zeigt_alten_stand_abgeblasst
+    erg = produkte(zwei_repos(), [karte("k1", "213")], fehler=True)
+                   ^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:72: in zwei_repos
+    return lies(gh(gh_epic("kassenbuch", 200, "Belege", 6, 3, teile=(213, 214, 215, 216, 217, 218)),
+tests/test_herdr_app_produkte_1137.py:42: in lies
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:26: in modul
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp7kzc3ulp/openspec-tickets/auswertung.mjs:3
+E     console.log(JSON.stringify((() => { return m.epicsAusAntwort(e.text); })() ?? null));
+E                                                  ^
+E     
+E     TypeError: m.epicsAusAntwort is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp7kzc3ulp/openspec-tickets/auswertung.mjs:3:46
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp7kzc3ulp/openspec-tickets/auswertung.mjs:3:73
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmp7kzc3ulp/openspe...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+_________________________ test_kein_absturz_bei_muell __________________________
+tests/test_herdr_app_produkte_1137.py:197: in test_kein_absturz_bei_muell
+    erg = produkte(zwei_repos(), [None, 5, "x", karte("k", "213")])
+                   ^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:72: in zwei_repos
+    return lies(gh(gh_epic("kassenbuch", 200, "Belege", 6, 3, teile=(213, 214, 215, 216, 217, 218)),
+tests/test_herdr_app_produkte_1137.py:42: in lies
+    return modul("return m.epicsAusAntwort(e.text);", text=text)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_produkte_1137.py:26: in modul
+    assert lauf.returncode == 0, lauf.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpf0ph_rze/openspec-tickets/auswertung.mjs:3
+E     console.log(JSON.stringify((() => { return m.epicsAusAntwort(e.text); })() ?? null));
+E                                                  ^
+E     
+E     TypeError: m.epicsAusAntwort is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpf0ph_rze/openspec-tickets/auswertung.mjs:3:46
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpf0ph_rze/openspec-tickets/auswertung.mjs:3:73
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/tmpf0ph_rze/openspe...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+______________ test_abruf_ist_eine_einzige_lesende_graphql_suche _______________
+tests/test_herdr_app_produkte_1137.py:207: in test_abruf_ist_eine_einzige_lesende_graphql_suche
+    quelle = GH.read_text(encoding="utf-8")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/gespraech-herdr-app/core/herdr-app/openspec-tickets/github.js'
+_______ test_main_ruft_abruf_nur_bei_sichtbarem_fenster_und_nie_im_check _______
+tests/test_herdr_app_produkte_1137.py:218: in test_main_ruft_abruf_nur_bei_sichtbarem_fenster_und_nie_im_check
+    assert re.search(r'^import \{[^}]*\}\s*from "\./github\.js";', main, re.M)
+E   assert None
+E    +  where None = <function search at 0x10060fcc0>('^import \\{[^}]*\\}\\s*from "\\./github\\.js";', '// Ticket-Spalte (#1117): je Claude-Sitzung eine Karte, Wartendes zuerst. Zeichnet nur, ändert nichts.\nimport { View...l.child(this.weitere(t, sicht.weitere)))\n        .child(this.lagebild(t, abschnitt(stand, bezug, jetzt))));\n  }\n}\n', re.MULTILINE)
+E    +    where <function search at 0x10060fcc0> = re.search
+E    +    and   re.MULTILINE = re.M
+_ test_main_zeichnet_balken_und_roten_indikator_und_laesst_tickets_unveraendert _
+tests/test_herdr_app_produkte_1137.py:228: in test_main_zeichnet_balken_und_roten_indikator_und_laesst_tickets_unveraendert
+    assert re.search(r"\bprozent\b", epiczeile), "Balkenbreite aus Prozent"
+E   AssertionError: Balkenbreite aus Prozent
+E   assert None
+E    +  where None = <function search at 0x10060fcc0>('\\bprozent\\b', ' {\n    return v_flex().flex_none().mt(2)\n      .child(h_flex().px(8).py(2).gap(6).items_center().text_size(12.5)\n ...hild(e.ausfall)))))\n      .child(v_flex().pl(8).children(e.karten.map(k => this.karte(t, k, k.id === "du"))));\n  }\n')
+E    +    where <function search at 0x10060fcc0> = re.search
+__________________ test_module_rein_und_mod_json_unveraendert __________________
+tests/test_herdr_app_produkte_1137.py:244: in test_module_rein_und_mod_json_unveraendert
+    assert re.search(r"^export function epicsAusAntwort\(", produkte_js, re.M)
+E   assert None
+E    +  where None = <function search at 0x10060fcc0>('^export function epicsAusAntwort\\(', '// Ansicht „Produkte“ (#1137): Produkt (Repo) -> Epic -> Sitzungskarten. Reine Funktionen, main.js zeichnet nur.\nimp...ame < b.name ? -1 : a.name > b.name ? 1 : 0));\n  return { kopf: "PRODUKTE", meldungen, blass, produkte: liste };\n}\n', re.MULTILINE)
+E    +    where <function search at 0x10060fcc0> = re.search
+E    +    and   re.MULTILINE = re.M
+________________ test_skript_installiert_produkte_und_github_js ________________
+tests/test_herdr_app_produkte_1137.py:252: in test_skript_installiert_produkte_und_github_js
+    assert stand(app).get(f"mods/openspec-tickets/{name}") == (MOD / name).read_bytes(), name
+                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:976: in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py:970: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/gespraech-herdr-app/core/herdr-app/openspec-tickets/github.js'
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_produkte_1137.py::test_antwort_wird_zu_epics_mit_n_von_m_und_prozent
+FAILED tests/test_herdr_app_produkte_1137.py::test_epic_ohne_teilaufgaben_hat_null_prozent
+FAILED tests/test_herdr_app_produkte_1137.py::test_produkte_ohne_sitzung_erscheinen_mit_ihren_epics
+FAILED tests/test_herdr_app_produkte_1137.py::test_karte_unter_epic_ueber_epic_oder_teilaufgabe_nummer
+FAILED tests/test_herdr_app_produkte_1137.py::test_gleiche_nummer_anderes_produkt_gehoert_nicht_dazu
+FAILED tests/test_herdr_app_produkte_1137.py::test_einzelsitzung_unter_produkt_und_ohne_produkt
+FAILED tests/test_herdr_app_produkte_1137.py::test_wartende_karte_markiert_epic_und_produkt_und_steht_zuerst
+FAILED tests/test_herdr_app_produkte_1137.py::test_reihenfolge_stabil_und_deterministisch
+FAILED tests/test_herdr_app_produkte_1137.py::test_unlesbare_antworten_ergeben_none
+FAILED tests/test_herdr_app_produkte_1137.py::test_kaputte_knoten_werden_uebersprungen
+FAILED tests/test_herdr_app_produkte_1137.py::test_laedt_noch_und_nicht_erreichbar_zeigen_sitzungen_ohne_epic_ebene
+FAILED tests/test_herdr_app_produkte_1137.py::test_fehler_nach_gutem_stand_zeigt_alten_stand_abgeblasst
+FAILED tests/test_herdr_app_produkte_1137.py::test_kein_absturz_bei_muell - A...
+FAILED tests/test_herdr_app_produkte_1137.py::test_abruf_ist_eine_einzige_lesende_graphql_suche
+FAILED tests/test_herdr_app_produkte_1137.py::test_main_ruft_abruf_nur_bei_sichtbarem_fenster_und_nie_im_check
+FAILED tests/test_herdr_app_produkte_1137.py::test_main_zeichnet_balken_und_roten_indikator_und_laesst_tickets_unveraendert
+FAILED tests/test_herdr_app_produkte_1137.py::test_module_rein_und_mod_json_unveraendert
+FAILED tests/test_herdr_app_produkte_1137.py::test_skript_installiert_produkte_und_github_js
+18 failed in 21.90s
