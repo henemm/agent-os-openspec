@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import dirigent  # noqa: E402
 import dirigent_dienst as dd  # noqa: E402
+import dirigent_meldung as dm  # noqa: E402
 import herdr_app  # noqa: E402
 import herdr_env  # noqa: E402
 import lage_uebersicht  # noqa: E402
@@ -196,14 +197,43 @@ def _eigene_pruefen(eigen: list, soll: list, jetzt: float, out: list) -> bool:
 def runde(repo: str, epic: int, zustand: dict, jetzt: float) -> list:
     """Eine Planungsrunde; Meldungszeilen zurueck. `zustand` lebt nur im Prozess."""
     soll, terms = _aufgaben(repo, epic), _terminals()
-    if soll is None or terms is None:
+    unlesbar = soll is None or terms is None
+    if dm.abgelaufen(zustand, "unlesbar", unlesbar, jetzt):
+        zustand["gruende"] = ["hc oder GitHub seit 15 Minuten nicht lesbar"]
+    if unlesbar:
         return ["hc oder GitHub nicht lesbar: diese Runde startet und beendet nichts"]
     grund = _sperre(repo, epic, soll, terms, jetzt)
+    zustand["gruende"] = [f"Epic nicht führbar: {grund}"] if grund else []
     if grund:
         return [grund]
     eigen, fremd = _belegung(terms, repo, epic, zustand)
     out = []
     platz = _eigene_pruefen(eigen, soll, jetzt, out)
+    vorher = sum(zustand.get("starts", {}).values())
+    out += _planen(repo, epic, soll, terms, eigen, fremd, platz, zustand)
+    gestartet = sum(zustand.get("starts", {}).values()) > vorher
+    zustand["gruende"] = _gruende(repo, soll, terms, eigen, gestartet, zustand, jetzt)
+    return out
+
+
+def _gruende(repo, soll, terms, eigen, gestartet, zustand, jetzt) -> list:
+    """Sitzungen zu Aufgaben des Epics (eigene und fremd belegende) fuer dm.gruende."""
+    nach_n = {s["n"]: s for s in soll}
+    eigene = {i.get("address"): n for i, n in eigen}
+    sitz = [(eigene.get(i.get("address"), _traeger(i, repo)), i, i.get("address") in eigene)
+            for i in terms if i.get("address") in eigene or _traeger(i, repo) in nach_n]
+    sitz = [(n, i, e, nach_n.get(n, {}).get("status") == "open") for n, i, e in sitz]
+    aufgegeben = sorted(n for n in zustand.get("aufgegeben") or ()
+                        if nach_n.get(n, {}).get("status") == "open")
+    traegt = [1 for n, i, e, offen in sitz if e or (offen and (i.get("status") or {}).get(
+        "state") not in ("idle", "done"))]  # nur das haelt "keine Aufgabe startbar" auf
+    leer = not traegt and not gestartet and not zustand.get("fertig")
+    return dm.gruende(zustand, jetzt, sitz, aufgegeben, leer)
+
+
+def _planen(repo, epic, soll, terms, eigen, fremd, platz, zustand) -> list:
+    """Starten, solange der Platz frei ist (unveraendert aus #1150)."""
+    out = []
     aufgegeben = zustand.setdefault("aufgegeben", set())
     if platz or set(dirigent._bereit(soll, aufgegeben)) & fremd:  # ein Platz je Epic
         return out
@@ -230,8 +260,9 @@ def _starten(repo: str, epic: int, n: int, terms: list, zustand: dict) -> str:
     return f"#{n}: Sitzung {adr} gestartet"
 
 
-def _warten(repo: str, epic: int) -> None:
-    """Bis ein Ereignis eigener Sitzungen kommt, hoechstens TAKT_S (mindestens TAKT_MIN_S)."""
+def _warten(repo: str, epic: int) -> bool:
+    """Bis ein Ereignis eigener Sitzungen kommt, hoechstens TAKT_S (mindestens TAKT_MIN_S).
+    True, wenn der PO im Terminal eine Zeile getippt hat (#1151)."""
     time.sleep(TAKT_MIN_S)
     frist = time.monotonic() + TAKT_S - TAKT_MIN_S
     hc = herdr_env.hc_binary() if herdr_env.hc_socket_da() else None
@@ -242,24 +273,32 @@ def _warten(repo: str, epic: int) -> None:
     except OSError:
         proc = None
     try:
-        if not proc or not _ereignis(proc.stdout.fileno(), frist):
-            time.sleep(max(0.0, frist - time.monotonic()))
+        erg = _ereignis(proc.stdout.fileno() if proc else None, frist, dm.eingabe_fd())
+        return erg == "eingabe"
     finally:
         with contextlib.suppress(Exception):
             os.killpg(proc.pid, signal.SIGKILL)
             proc.wait(timeout=1)
 
 
-def _ereignis(fd: int, frist: float) -> bool:
-    """True bei einer Ereigniszeile vor der Frist; die erste Zeile (Ist-Stand) und
-    Heartbeats zaehlen nicht. Ende der Ausgabe: False."""
+def _ereignis(fd, frist: float, eingabe=None):
+    """True bei einer Ereigniszeile vor der Frist, "eingabe" bei einer getippten Zeile; die erste
+    Zeile (Ist-Stand) und Heartbeats zaehlen nicht. Sonst False, fruehestens zur Frist."""
     puffer, erste = b"", True
     while (rest := frist - time.monotonic()) > 0:
-        if not select.select([fd], [], [], rest)[0]:
+        quellen = [q for q in (fd, eingabe) if q is not None]
+        bereit = select.select(quellen, [], [], rest)[0] if quellen else time.sleep(rest)
+        if not bereit:
             return False
+        if eingabe in bereit:
+            if dm.zeile_lesen(eingabe):
+                return "eingabe"
+            eingabe = None  # Ende der Eingabe
+            continue
         stueck = os.read(fd, 65536)
         if not stueck:
-            return False
+            fd = None  # Ende der Ereignisse: bis zur Frist nur noch auf Eingabe warten
+            continue
         *zeilen, puffer = (puffer + stueck).split(b"\n")
         for zeile in zeilen:
             if erste:
@@ -278,25 +317,31 @@ def main(argv: list) -> int:
     if not m:
         print("Aufruf: dirigent_herdr.py <Repo> '#<Epic>'", file=sys.stderr)
         return 2
-    repo, epic = argv[0], int(m.group(1))
-    grund = pruefen(repo, epic, time.time())
-    if grund:
+    repo, epic, melder = argv[0], int(m.group(1)), dm.Melder()
+    while grund := pruefen(repo, epic, time.time()):
         print(f"Verweigert: {grund}", file=sys.stderr)
-        return 1
+        if dm.eingabe_fd() is None:
+            return 1
+        melder.melden("blocked", f"{repo}#{epic} nicht führbar: {grund}. "
+                                 "Eine Zeile hier prüft erneut.")
+        if not dm.zeile_abwarten():
+            return 1
     ich = os.environ.get("HC_TERMINAL_ID")
     vorher = {s: signal.signal(s, _abbruch) for s in (signal.SIGTERM, signal.SIGHUP)}
     try:
         if ich:
             _hc(["label", ich, f"{L_FUEHRT}={repo}#{epic}"])
-        return _schleife(repo, epic)
+        rc = _schleife(repo, epic, melder)
     finally:
         if ich:
             _hc(["label", ich, f"{L_FUEHRT}="])
         for s, h in vorher.items():
             signal.signal(s, h)
+    dm.zeile_abwarten()  # im Terminal offen halten, bis der PO eine Zeile tippt
+    return rc
 
 
-def _schleife(repo: str, epic: int) -> int:
+def _schleife(repo: str, epic: int, melder) -> int:
     zustand, letzte = {}, None
     while True:
         for zeile in runde(repo, epic, zustand, time.time()):
@@ -305,8 +350,13 @@ def _schleife(repo: str, epic: int) -> int:
             letzte = zeile
         if zustand.get("fertig"):
             print(f"{repo}#{epic}: alle Aufgaben erledigt, Ende.", flush=True)
+            melder.melden("done", f"{repo}#{epic}: alle Aufgaben erledigt")
             return 0
-        _warten(repo, epic)
+        melder.melden(*dm.status(zustand.get("gruende") or [], repo, epic))
+        if _warten(repo, epic):
+            dm.quittieren(zustand, time.time())
+            print(time.strftime("%H:%M:%S"), "Eingabe: Fristen und Startversuche neu",
+                  flush=True)
 
 
 if __name__ == "__main__":
