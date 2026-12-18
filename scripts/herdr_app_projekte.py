@@ -19,6 +19,9 @@ HOME = Path(os.environ.get("HERDR_APP_HOME") or "~/.config/herdr-app").expanduse
 LAYOUT_DATEI, MOD_ORDNER = HOME / f"layouts/{NAME}.json", HOME / "mods" / MOD
 MERKER = MOD_ORDNER / "installation.json"
 LISTEN = ("spaces", "agents")
+ALT = "braucht-dich"  # frühere Liste „Braucht dich“ (#1172), seit #1240 entfernt
+ALT_LAYOUT, ALT_MOD = HOME / f"layouts/{ALT}.json", HOME / "mods" / ALT
+ALT_MERKER = ALT_MOD / "installation.json"
 BLOCK = {"id": MOD, "type": "block", "size": {"weight": 1}, "content": {"mod": MOD}}
 
 def ist_liste(knoten):
@@ -62,6 +65,24 @@ def dirigent():
     ort = lies(HOME / "mods" / TICKETS / "installation.json").get("dirigent")
     return ort if isinstance(ort, dict) else {"rechner": None, "pfad": ".openspec/dirigent/lagebild.json"}
 
+def vorheriges_layout(gezeigt):
+    """Layout für `entfernen`; statt der früheren Liste gilt, was vor ihr gezeigt wurde, sonst das Ausgangslayout."""
+    vorher = lies(MERKER).get("vorher") or (gezeigt if gezeigt != NAME else None)
+    if vorher != ALT or (ALT_LAYOUT.exists() and not ALT_MERKER.exists()):
+        return vorher
+    davor = lies(ALT_MERKER).get("vorher")
+    return davor if davor not in (None, ALT, NAME) and (HOME / f"layouts/{davor}.json").exists() else basis_layout()[0]
+
+def alte_liste_entfernen():
+    """Nur die eigene Installation (Merker), und nie das Layout, das die App gerade zeigt."""
+    if not ALT_MERKER.exists():
+        return
+    if gezeigtes_layout() == ALT:
+        return print("Hinweis: „Braucht dich“ wird noch gezeigt und bleibt. Layout „Projekte“ wählen, dann erneut einrichten.")
+    ALT_LAYOUT.unlink(missing_ok=True)
+    shutil.rmtree(ALT_MOD)
+    print("Alte Liste „Braucht dich“ entfernt.")
+
 def einrichten():
     layout = abgeleitetes_layout()
     if not MERKER.exists() and (LAYOUT_DATEI.exists() or MOD_ORDNER.exists()):
@@ -73,7 +94,7 @@ def einrichten():
     if not ok:
         sys.exit(f"Fehler: herdr-app check ist fehlgeschlagen, nichts geändert. {text.strip()}")
     gezeigt = gezeigtes_layout()
-    vorher = lies(MERKER).get("vorher") or (gezeigt if gezeigt != NAME else None)
+    vorher = vorheriges_layout(gezeigt)
     schreibe(MERKER, json.dumps({"vorher": vorher, "dirigent": dirigent()}).encode("utf-8"))  # Merker zuerst
     for name in DATEIEN:
         schreibe(MOD_ORDNER / name, (QUELLE / name).read_bytes())
@@ -84,6 +105,7 @@ def einrichten():
         print("Die Herdr-App läuft nicht: nach dem Start das Layout „Projekte“ wählen.")
     elif gezeigt != NAME:
         umschalten(NAME)
+    alte_liste_entfernen()
 
 def entfernen():
     if not MERKER.exists():

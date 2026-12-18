@@ -3,13 +3,15 @@ entity_id: herdr-app-braucht-dich
 type: module
 created: 2026-12-17
 updated: 2026-12-17
-status: draft
+status: retired
 version: "1.0"
 tags: [herdr-app, issue-1172]
 workflow: feat-1172-braucht-dich
 ---
 
 # Liste „Braucht dich“ in der Herdr-App
+
+> **Entfernt mit #1240 (PO, 18.12.2026):** kein Mehrwert neben der Leiste „Projekte“. Nur noch Archiv.
 
 ## Approval
 
