@@ -2,7 +2,8 @@
 """Warten auf den PO erscheint in der Herdr-App unter „Needs you“ (#1176).
 
 Ereignisse Stop, UserPromptSubmit und SessionEnd (hooks/hooks.json):
-- Stop: endet die letzte Antwort mit einer „❗ Du: …“-Zeile, startet ein losgeloester
+- Stop: wartet der aktive Workflow auf den PO (Endzustand `you`, #1205) oder endet
+  sonst die letzte Antwort mit einer „❗ Du: …“-Zeile, startet ein losgeloester
   Nachsender. Er wartet per `hc get` (hoechstens 60 s), bis Claude selbst `done`/`idle`
   gemeldet hat, und schreibt dann `state=blocked` auf das Terminal-Geraet von `claude`
   (ein Hook hat kein eigenes Terminal; Claudes `done` kommt erst nach den Stop-Hooks).
@@ -82,10 +83,36 @@ def kurztext(message: str) -> "str | None":
             zeile = None
     if zeile is None:
         return None
+    return _bereinigt(zeile)
+
+
+def _bereinigt(zeile: str) -> str:
     text = _ANSI_RE.sub("", zeile).replace("`", "").replace("**", "")
     text = " ".join("".join(c for c in text if c.isprintable()).split())
     text = text or "Du"
     return text if len(text) <= MAX_TEXT else text[:MAX_TEXT - 1].rstrip() + "…"
+
+
+def workflow_wartet() -> "str | None":
+    """Kurzgrund, wenn der aktive Workflow auf den PO wartet (Endzustand `you`, #1205):
+    Text hinter „❗ Du: “ wie `workflow.py endstate` (ohne Netz), gekuerzt wie
+    `kurztext`. Sonst und bei jedem Fehler None (fail-open)."""
+    try:
+        import workflow
+        aktiv = workflow.read_active_workflow_fast()
+        if not aktiv:
+            return None
+        name, data = aktiv
+        data = dict(data)
+        data.setdefault("name", name)
+        state = workflow.end_state(data, **workflow.end_state_kwargs(data))
+        if not isinstance(state, dict) or state.get("kind") != "you":
+            return None
+        line = state.get("line")
+        m = DU_LINE_RE.match(line) if isinstance(line, str) else None
+        return _bereinigt(line[m.end():]) if m else None
+    except (Exception, SystemExit):
+        return None
 
 
 def sequenz(state: str, msg: "str | None" = None) -> bytes:
@@ -212,7 +239,9 @@ def handle(payload: dict) -> None:
     if ziel is None:
         return
     binary, term, dev = ziel
-    msg = kurztext(payload.get("last_assistant_message") or "") if event == "Stop" else None
+    msg = None
+    if event == "Stop":  # #1205: Workflow-Zustand zuerst, Fusszeile als Rueckfall
+        msg = workflow_wartet() or kurztext(payload.get("last_assistant_message") or "")
     with _sperre(term):
         offen = bool(_lies(term).get("offen"))
         if event == "UserPromptSubmit":

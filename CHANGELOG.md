@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.73.2] - 2026-12-18
+
+### Fixed — „Needs you“ meldet das Warten auf den PO aus dem Workflow-Zustand (#1205)
+
+- `core/hooks/herdr_needs_you.py`: Der Stop-Hook fragt zuerst den aktiven Workflow (`workflow_wartet()`: derselbe Endzustand wie `workflow.py endstate`, ohne Netz). Steht er auf `you` (z. B. Spec wartet auf `approved`), erscheint die Sitzung unter „Needs you“, auch wenn Claudes Antwort keine „❗ Du:“-Zeile trägt. Sonst gilt wie bisher die Fußzeile der Antwort; Fehler beim Lesen des Zustands bleiben still (fail-open). Räumen bei Antwort, Sessionende und `/clear` unverändert.
+- Tests: `tests/test_herdr_needs_you_1205.py`, mit Messreihe über 22 gemischte Wartestellen und einer Attrappe-`hc`. Der Mitschnitt aus der echten Herdr-App folgt (#1205 bleibt offen).
+
 ## [4.73.1] - 2026-12-18
 
 ### Fixed — Ticket-Spalte der Herdr-App: Randfälle (#1127)
