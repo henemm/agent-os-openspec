@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — Hauptordner-Nachziehen scheitert nicht mehr an inhaltsgleichen unversionierten Dateien (#1121, Schritt 1)
+
+- Unversionierte (auch ignorierte) Dateien, die byteweise gleich den eingehenden sind, ließen `git merge --ff-only` scheitern; der Hauptordner blieb beliebig weit zurück. `core/hooks/main_folder_heal.py` (neu) verschiebt sie vor dem Merge nach `<git-dir>/agentos-reste/<Zeit>/` (nie löschen) und schiebt sie bei endgültig gescheitertem Merge zurück, ohne ein vorhandenes Ziel zu überschreiben. Abweichende Dateien (auch Ausführbit, Symlink, Verzeichnis im Weg, Datei auf einem Elternpfad) bleiben unberührt und werden mit Pfad genannt (höchstens 5, dann „und N weitere“).
+- Der Merge läuft mit `--no-overwrite-ignore`: eine ignorierte Datei mit anderem Inhalt wird nicht mehr still überschrieben.
+- Ein langsamer Merge wird nicht mehr per SIGTERM beendet (kippt #399), sondern läuft im Hintergrund zu Ende; neuer Status `laeuft_noch`, `sync-main` meldet „wird noch nachgezogen“.
+- Jeder Merge wird mit Exit-Code in `<git-dir>/agentos-nachziehen.log` protokolliert (ab 64 KB neu); der Grund bei Fehlschlag nennt den Pfad des Protokolls. Beleg: `tests/test_hauptordner_reste_1121.py`.
+
 ## [4.69.1] - 2026-12-18
 
 ### Fixed — Testläufe schreiben nicht mehr per ssh auf echte Rechner (#1170)

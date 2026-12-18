@@ -342,40 +342,59 @@ _MERGE_TIMEOUT_S = 4.0
 _MIN_MERGE_S = 0.5
 
 
-def _term_group(proc) -> None:
-    """Prozessgruppe mit SIGTERM beenden, nie SIGKILL — git raeumt dann seine
-    `index.lock` selbst weg (#399). Wirft nie."""
-    import signal
-    try:
-        os.killpg(proc.pid, signal.SIGTERM)
-    except Exception:
-        try:
-            proc.terminate()
-        except Exception:
-            pass
-    try:
-        proc.wait(timeout=1)
-    except Exception:
-        pass
+_MERGE_LOG = "agentos-nachziehen.log"
+_MERGE_LOG_MAX = 64 * 1024
+# Exit-Code landet auch bei Ende im Hintergrund und bei Signal (128+n) im Protokoll (#1121).
+# Argumente nur als Positionsparameter, nie in den Text eingesetzt.
+_MERGE_SH = '"$@"; rc=$?; echo "exit=$rc"; exit $rc'
 
 
-def _ff_merge(folder: Path, upstream: str, timeout: float) -> bool:
-    """`git merge --ff-only` mit eigenem Zeitbudget; True bei Erfolg — wirft nie."""
+def _merge_log(folder: Path) -> "Path | None":
+    """Pfad des Merge-Protokolls `<git-dir>/agentos-nachziehen.log` oder None."""
+    gitdir = _git(["rev-parse", "--absolute-git-dir"], folder, 1)
+    return Path(gitdir) / _MERGE_LOG if gitdir else None
+
+
+def _open_merge_log(folder: Path, upstream: str):
+    """Protokoll zum Anhaengen (ab 64 KB neu) mit Kopfzeile, sonst None — wirft nie."""
+    from datetime import datetime, timezone
+    try:
+        log = _merge_log(folder)
+        if log is None:
+            return None
+        mode = "w" if log.exists() and log.stat().st_size >= _MERGE_LOG_MAX else "a"
+        fh = open(log, mode)
+        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        fh.write(f"--- {stamp} merge --ff-only {upstream} in {folder}\n")
+        fh.flush()
+        return fh
+    except Exception:
+        return None
+
+
+def _ff_merge(folder: Path, upstream: str, timeout: float) -> str:
+    """`git merge --ff-only --no-overwrite-ignore` mit Protokoll; "ok", "fehler" oder
+    "laeuft". Nach der Wartezeit wird nur nicht mehr gewartet, der Merge wird nie
+    beendet (#1121, kippt das SIGTERM aus #399). Wirft nie."""
     import subprocess
+    log = _open_merge_log(folder, upstream)
     try:
         proc = subprocess.Popen(
-            ["git", "-c", "maintenance.auto=false", "-c", "gc.auto=0",
-             "merge", "--ff-only", "--quiet", upstream],
-            cwd=str(folder), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            ["sh", "-c", _MERGE_SH, "sh", "git", "-c", "maintenance.auto=false",
+             "-c", "gc.auto=0", "merge", "--ff-only", "--no-overwrite-ignore", "--quiet",
+             upstream],
+            cwd=str(folder), stdout=log or subprocess.DEVNULL, stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL, env=_git_env(), start_new_session=True)
     except Exception:
-        return False
+        return "fehler"
+    finally:
+        if log is not None:
+            log.close()
     try:
-        proc.wait(timeout=timeout)
+        proc.wait(timeout=max(0.1, timeout))
     except Exception:
-        _term_group(proc)
-        return False
-    return proc.returncode == 0
+        return "laeuft"
+    return "ok" if proc.returncode == 0 else "fehler"
 
 
 def _behind_check_enabled() -> bool:
@@ -418,7 +437,8 @@ def worktree_main_folder(cwd: Path, timeout: float = 2) -> "Path | None":
 
 
 class SyncResult:
-    """status: aktuell | nachgezogen | lokal_voraus | nicht_nachgezogen | nicht_messbar"""
+    """status: aktuell | nachgezogen | lokal_voraus | nicht_nachgezogen | nicht_messbar
+    | laeuft_noch (Merge laeuft nach der Wartezeit im Hintergrund zu Ende, #1121)"""
 
     def __init__(self, status: str, folder, count: int = 0, reason: str = "",
                  upstream: str = "") -> None:
@@ -509,26 +529,59 @@ def _retry_after_failed_merge(folder: Path, branch: str, upstream: str, deadline
     if behind == 0:
         return SyncResult("aktuell", folder, upstream=upstream)
     if (behind and _blocker(folder, upstream, left) is None
-            and deadline - _monotonic() >= _MIN_MERGE_S
-            and _ff_merge(folder, upstream, min(_MERGE_TIMEOUT_S, deadline - _monotonic()))):
-        return SyncResult("nachgezogen", folder, behind, upstream=upstream)
+            and deadline - _monotonic() >= _MIN_MERGE_S):
+        outcome = _ff_merge(folder, upstream, min(_MERGE_TIMEOUT_S, deadline - _monotonic()))
+        if outcome == "ok":
+            return SyncResult("nachgezogen", folder, behind, upstream=upstream)
+        if outcome == "laeuft":
+            return SyncResult("laeuft_noch", folder, behind, upstream=upstream)
+    log = _merge_log(folder)
+    reason = "Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert"
+    if log is not None:
+        reason += f" (Protokoll: {log})"
     return SyncResult("nicht_nachgezogen", folder, behind or 0, upstream=upstream,
-                      reason="Das Nachziehen ist fehlgeschlagen oder hat zu lange gedauert")
+                      reason=reason)
+
+
+def _heal(folder: Path, upstream: str, left) -> "tuple[str | None, list]":
+    """Inhaltsgleiche unversionierte Dateien beiseitelegen (#1121); wirft nie."""
+    try:
+        import main_folder_heal
+        return main_folder_heal.heal_untracked(folder, upstream, left(3))
+    except Exception:
+        return None, []
+
+
+def _restore(moved: list) -> None:
+    if not moved:
+        return
+    try:
+        import main_folder_heal
+        main_folder_heal.restore(moved)
+    except Exception:
+        pass
 
 
 def _pull_forward(folder: Path, branch: str, upstream: str, count: int, deadline: float,
                   left) -> SyncResult:
     """Haupt-Ordner fast-forward nachziehen oder den Grund nennen."""
     reason = _blocker(folder, upstream, left)
+    if reason is None and deadline - _monotonic() < _MIN_MERGE_S:
+        reason = "Das Zeitbudget war erschöpft"
+    moved: list = []
     if reason is None:
-        budget = deadline - _monotonic()
-        if budget < _MIN_MERGE_S:
-            reason = "Das Zeitbudget war erschöpft"
-        elif not _ff_merge(folder, upstream, min(_MERGE_TIMEOUT_S, budget)):
-            return _retry_after_failed_merge(folder, branch, upstream, deadline, left)
-    if reason is None:
+        reason, moved = _heal(folder, upstream, left)
+    if reason is not None:
+        return SyncResult("nicht_nachgezogen", folder, count, reason, upstream)
+    outcome = _ff_merge(folder, upstream, min(_MERGE_TIMEOUT_S, deadline - _monotonic()))
+    if outcome == "ok":
         return SyncResult("nachgezogen", folder, count, upstream=upstream)
-    return SyncResult("nicht_nachgezogen", folder, count, reason, upstream)
+    if outcome == "laeuft":
+        return SyncResult("laeuft_noch", folder, count, upstream=upstream)
+    res = _retry_after_failed_merge(folder, branch, upstream, deadline, left)
+    if res.status == "nicht_nachgezogen":
+        _restore(moved)
+    return res
 
 
 def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
