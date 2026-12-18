@@ -166,9 +166,9 @@ def test_docs_and_version():
         assert "Rückweg" in text, f"{path.name}: Rückweg fehlt"
 
     version = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
-    assert version == "4.81.0", version
+    assert version == "4.81.1", version
     claude_md = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "**Version**: 4.81.0" in claude_md
+    assert "**Version**: 4.81.1" in claude_md
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "4.81.0" in changelog
     assert "1158" in changelog

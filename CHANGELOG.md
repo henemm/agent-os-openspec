@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `core/herdr-app/openspec-tickets/produkte.js`, `github.js`, `main.js`: ein `gh api graphql`-Aufruf alle 60 s (nur bei sichtbarem Fenster) statt `lagebild.json`; Epics mit „N von M“, Balken auf 100 % begrenzt, roter Indikator für Wartende, Hinweise „Epics werden geladen …“ / „GitHub nicht erreichbar“.
 - Doku: `docs/bedienung.md`. Spec: `docs/specs/fast/herdr-produkt-epic-ansicht-1137.md`.
 
+## [4.81.1] - 2026-12-18
+
+### Fixed — Leitstand-Sitzung im Hauptordner ohne Worktree-Sperre (#1236)
+- `core/hooks/session_singleton_guard.py`: `_do_guard` lässt eine Hook-Eingabe mit `agent_type` exakt `leitstand` und ohne `agent_id` durch (Exit 0, direkt nach der Cloud-Ausnahme, Heartbeat davor). `hc ls` oder `gh issue create` brauchen dort kein Override mehr. Normale Sitzungen, Teilagenten (mit `agent_id`) und `agent-os-openspec:leitstand` bleiben gesperrt.
+- Doku: `docs/architektur.md`, `docs/WORKFLOW_GUIDE.md`. Spec: `docs/specs/fast/leitstand-hauptordner-1236.md`.
+
 ## [4.81.0] - 2026-12-18
 
 ### Added — Rollen Klären, Bauen, Prüfen mit Übergabe (#1158)
