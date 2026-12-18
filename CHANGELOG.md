@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.72.1] - 2026-12-18
+
 ### Fixed — Heilung der Reste: Tempo und abweichende .pyc (#1141)
 
 - `main_folder_heal`: Die Fassungen aller geänderten Dateien im Rückstand kommen aus einem `git log --raw --diff-merges=first-parent` (Merge-Commits eingeschlossen), die Inhalte aus einem `git cat-file --batch`, statt zwei Prozessen je Commit. 150 Commits Rückstand heilen in unter 3 s; die Klassifizierung (voll, anfang, leer, abweichend) ist unverändert.
