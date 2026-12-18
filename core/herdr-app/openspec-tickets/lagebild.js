@@ -10,7 +10,7 @@ const ZEITABLAUF = 60000;
 
 const objekt = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const liste = x => (Array.isArray(x) ? x : []);
-const zeilenVon = v => liste(v.zeilen).filter(objekt);
+export const zeilenVon = v => liste(v.zeilen).filter(objekt);
 const aus = (tabelle, schluessel) => (Object.hasOwn(tabelle, schluessel) ? tabelle[schluessel] : undefined);
 
 function uhr(sekunden) {
@@ -71,7 +71,7 @@ export function zeilenText(z, jetzt) {
   return (aus(teile, z.zustand) ?? [String(z.zustand)]).filter(Boolean).join(" · ");
 }
 
-function alter(daten, jetzt) {
+export function alter(daten, jetzt) {
   const s = jetzt / 1000 - daten.zeitpunkt, min = Math.floor(s / 60);
   return s >= 900 ? `Dienst steht, Stand vor ${min} Min` : s >= 360 ? `VERALTET, Stand vor ${min} Min` : "";
 }

@@ -7,12 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.79.3] - 2026-12-18
+## [4.80.1] - 2026-12-18
 
 ### Fixed — Neuer Dirigent läuft ohne aktuelles Lagebild des alten (#1154)
 
 - `dirigent_herdr.py`: Fehlt das Lagebild des alten Dirigenten oder ist es 15 Minuten oder älter, gilt der alte als nicht aktiv; der neue verweigert deshalb nicht mehr. Seit dem Abschalten des alten (henemm-infra#772) konnte er sonst kein Epic führen. Ein frisches Lagebild sperrt wie bisher; `auftraege.json` und „anderes Terminal führt das Epic“ bleiben.
 - `dirigent_herdr_plaetze._alt_belegt`: zählt Plätze nur aus einem frischen Lagebild.
+
+## [4.80.0] - 2026-12-18
+
+### Added — Herdr-App: Ansicht „Produkte“ in der Ticket-Spalte (#1137)
+
+- `core/herdr-app/openspec-tickets/produkte.js` (neu): baut aus `lagebild.json` und den Sitzungskarten die Ansicht Produkt → Epic („N von M fertig“, Hinweis „N warten auf dich“ bzw. „Ausfall“) → Sitzungskarten; Sitzungen ohne Epic stehen direkt unter ihrem Produkt, sonst unter „Ohne Produkt“; Wartendes auf den PO zuerst, sonst nach Name bzw. Epic-Nummer. Fehlt das Lagebild, ist es unlesbar oder veraltet, gelten dieselben Hinweise wie beim Lagebild, die Sitzungen stehen dann ohne Epic-Ebene.
+- `core/herdr-app/openspec-tickets/main.js`, `lagebild.js`: Umschalter „Tickets | Produkte“ am Kopf der Spalte; „Tickets“ bleibt unverändert. `scripts/herdr_app_leiste.py` installiert `produkte.js` mit. Doku: `docs/bedienung.md`.
+
+### Fixed — Test `test_evidence_gate_447` auf dem Mac
+
+- `tests/test_evidence_gate_447.py`: der gefilterte PATH (ohne `xcrun`) verlor auf dem Mac auch `git` (beide in `/usr/bin`); eine eigene `git`-Verknüpfung stellt es wieder bereit (43 Fehlschläge behoben).
 
 ## [4.79.2] - 2026-12-18
 

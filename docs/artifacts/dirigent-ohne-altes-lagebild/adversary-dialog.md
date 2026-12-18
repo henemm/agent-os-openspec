@@ -198,3 +198,25 @@ VERDICT: VERIFIED
 - fp:c5d12c710465b38a6e11033a80001c4b271bd6868a95ac26ea0a51b6ea6fd0a4  docs/dirigent.md
 - fp:b2039df55baa4a306c8136e343f5ffe177ecbfc62c193747bc42b00a5ada1239  tests/test_dirigent_herdr_1150.py
 - fp:54b60aacbbe3aaea3f2b1c1a4aa2ab5ca1cf51a24d8bf0598f661cb02d86ba14  tests/test_dirigent_herdr_ohne_lagebild_1154.py
+
+## Geprüfte Dateien
+
+- sha256:e4c05760a57cf85006531bd7857260f99ba7286dd472fd70f798df765fdfeef4  core/hooks/dirigent_herdr.py
+- sha256:d38ae7873bfcb8c0b4a4318554cf925e507e7c749dd16556ab185254e8fcfa54  core/hooks/dirigent_herdr_plaetze.py
+- sha256:8f148240a86944fa7297349d058d0c5657296335eca4999b68e864f862959046  docs/dirigent.md
+- sha256:660363b0b4c383f66dd5405cb9729989a82e4bd4e018292fe9c385fa49919a02  tests/test_dirigent_herdr_1150.py
+- sha256:73b5934917797d62eeddb153c29386c22bcb6ffa1ea8827bb813b2ebaff06211  tests/test_dirigent_herdr_ohne_lagebild_1154.py
+
+## Prüfbasis
+
+- base: 56eb39d671f5d2027111c570e5e35f54280ad032
+- blob:c199a8297348ae487f196344665ff2d0b2a979a0  core/hooks/dirigent_herdr.py
+- blob:59468c565e3dfa4bd7ae6e9cbf9a203eaa60ec57  core/hooks/dirigent_herdr_plaetze.py
+- blob:96abc1cd3f2bfc946245d89b33fc6bd1cf2091b7  docs/dirigent.md
+- blob:9ff66024a5418e206c197ee6cc85a08958472e84  tests/test_dirigent_herdr_1150.py
+- blob:8f5b5e047483332ed58342e3108846eaebbee57d  tests/test_dirigent_herdr_ohne_lagebild_1154.py
+- fp:fb9b9382626b9d968c17c0549d2cb3fab4e09f397d9e53fce60ad4ca7c33d7d3  core/hooks/dirigent_herdr.py
+- fp:4c498825204efa6113ebb85d691e5e1607ccc9156ffb80ec4c2cba150f1c76b5  core/hooks/dirigent_herdr_plaetze.py
+- fp:c5d12c710465b38a6e11033a80001c4b271bd6868a95ac26ea0a51b6ea6fd0a4  docs/dirigent.md
+- fp:b2039df55baa4a306c8136e343f5ffe177ecbfc62c193747bc42b00a5ada1239  tests/test_dirigent_herdr_1150.py
+- fp:54b60aacbbe3aaea3f2b1c1a4aa2ab5ca1cf51a24d8bf0598f661cb02d86ba14  tests/test_dirigent_herdr_ohne_lagebild_1154.py

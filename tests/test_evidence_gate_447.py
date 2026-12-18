@@ -180,6 +180,13 @@ def _xc_env(tmp_path, summary=None, *, tool=True, **fake) -> dict:
     path = [d for d in os.environ.get("PATH", "").split(os.pathsep)
             if d and not (Path(d) / "xcrun").exists()]
     out = {"FAKE_XCRUN_LOG": str(tmp_path / "xcrun.log")}
+    # Auf dem Mac liegen xcrun und git beide in /usr/bin: ohne eigene git-Verknüpfung fehlt git im gefilterten PATH.
+    gitbin = tmp_path / "gitbin"
+    gitbin.mkdir(exist_ok=True)
+    real_git = shutil.which("git")
+    if real_git and not (gitbin / "git").exists():
+        (gitbin / "git").symlink_to(real_git)
+    path.append(str(gitbin))
     if tool:
         bindir = tmp_path / "fakebin"
         bindir.mkdir(exist_ok=True)
