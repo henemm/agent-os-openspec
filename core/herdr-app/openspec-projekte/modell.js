@@ -46,7 +46,7 @@ function ausOrdner(cwd, home) {
   return null;
 }
 
-function projektVon(labels, cwd, vorsatz, rechnerJson, home) {
+export function projektVon(labels, cwd, vorsatz, rechnerJson, home) {
   const label = text(labels["openspec.projekt"]).trim();
   if (label) return label;
   if (!cwd) return OHNE_PROJEKT;
