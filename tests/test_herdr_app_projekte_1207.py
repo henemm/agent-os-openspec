@@ -364,7 +364,8 @@ def test_ac6_mod_quelltext_und_check(tmp_path):
     assert re.findall(r"^\s*import\b.*?from\s+[\"']([^\"']+)", modell, re.M) in ([], ["./lagebild.js"])
     assert '"herdr"' not in modell and "'herdr'" not in modell, "modell.js ohne App-Zugriff"
     quelle = main + modell
-    assert not re.search(r"\b(setAgentOrder|exec|writeTextFile|fetch|setShared|setLabel|nextCommand)\b", quelle)
+    assert not re.search(r"\b(setAgentOrder|exec|writeTextFile|fetch|setLabel|nextCommand)\b", quelle)
+    assert not re.search(r"\bsetShared\b", modell), "setShared nur in main.js (Auswahl fuer #1210)"
     assert set(re.findall(r'\brun\("([^"]+)"', quelle)) <= {"pane.focus", "terminal.peek", "mod.open"}  # mod.open: +-Knopf (#1208)
     assert "pane.focus" in main
     assert not re.search(r"#[0-9a-fA-F]{6}\b", quelle), "Farben nur aus theme()"

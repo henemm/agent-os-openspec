@@ -75,6 +75,16 @@ export function teile(gruppen, imEpic, offen) {
     : gruppen.map(g => ({ ...g, karten: g.karten.filter(imEpic) })).filter(g => g.karten.length) };
 }
 
+// Auswahl der Leiste (#1210): außer „Du bist dran“ nur Karten des gewählten Projekts; ungültig = alles.
+export function nachAuswahl(gruppen, auswahl) {
+  const gueltig = auswahl !== null && typeof auswahl === "object" && typeof auswahl.projekt === "string"
+    && Array.isArray(auswahl.adressen);
+  if (!gueltig) return gruppen;
+  const drin = new Set(auswahl.adressen);
+  return gruppen.map(g => (g.id === "du" ? g : { ...g, karten: g.karten.filter(k => drin.has(k.address)) }))
+    .filter(g => g.karten.length);
+}
+
 export function gruppen(agents, terminals, spaces, home, jetzt) {
   const { terminal, ziel: zielVon } = zuordnung(agents, terminals);
   const tabs = new Map(spaces.flatMap(s => s.tabs).map(tab => [tab.id, tab])), status = new Map();

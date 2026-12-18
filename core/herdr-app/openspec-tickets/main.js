@@ -1,8 +1,8 @@
 // Ticket-Spalte (#1117): je Claude-Sitzung eine Karte, Wartendes zuerst. Zeichnet nur, ändert nichts.
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, terminals, spaces, home, appHome, run, theme, window, checking, readTextFile } from "herdr";
-import { gruppen, teile, fokusKarte } from "./modell.js";
+import { agents, terminals, spaces, home, appHome, run, theme, window, checking, readTextFile, shared } from "herdr";
+import { gruppen, teile, fokusKarte, nachAuswahl } from "./modell.js";
 import { abschnitt, bezugVon, epicVon, neuerLader, takt, antwort } from "./lagebild.js";
 
 export default class OpenspecTickets extends View {
@@ -108,7 +108,8 @@ export default class OpenspecTickets extends View {
 
   render() {
     const t = theme(), jetzt = Date.now(), liste = agents(), term = terminals();
-    const alle = gruppen(liste, term, spaces(), home(), jetzt), stand = this.lader.stand;
+    // Auswahl der Leiste (#1210); setzt die Leiste den Wert, zeichnet die App alle Mods sofort neu.
+    const alle = nachAuswahl(gruppen(liste, term, spaces(), home(), jetzt), shared("openspec.auswahl")), stand = this.lader.stand;
     this.letzte = fokusKarte(liste, term, liste.find(a => a.focused)?.address ?? null, this.letzte);
     const bezug = bezugVon(alle.flatMap(g => g.karten).find(k => k.address === this.letzte));
     const ep = epicVon(stand.daten, bezug);

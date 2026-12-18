@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.79.2] - 2026-12-18
+
+### Added — Leitstand 5/6: rechte Spalte folgt dem gewählten Projekt (#1210)
+
+- Herdr-App: Klick auf einen Projektkopf (oder eine Sitzung) in der Leiste „Projekte“ schreibt `openspec.auswahl`; die Ticket-Spalte zeigt nur Karten dieses Projekts, „Du bist dran“ bleibt vollständig. Zweiter Klick hebt die Auswahl auf; Umstellung ohne Neustart.
+
 ## [4.79.1] - 2026-12-18
 
 ### Fixed — Bewährte Start- und Zuordnungsregeln im neuen Dirigenten (#1174)
