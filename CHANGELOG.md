@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.82.0] - 2026-12-18
+
+### Removed — Herdr-App: Liste „Braucht dich“ (#1240)
+- `scripts/herdr_app_braucht_dich.py` und `core/herdr-app/braucht-dich/` entfallen; die Leiste „Projekte“ zeigt Wartendes schon oben. Der Wartezustand aus #1205 bleibt.
+- Migration: `herdr_app_projekte.py einrichten` entfernt eine vorhandene Installation der Liste (nur mit eigenem Merker) und schaltet auf „Projekte“ um; als vorheriges Layout gilt, was vor der Liste gezeigt wurde. Wird die Liste trotz Umschalten noch gezeigt, bleibt sie mit Hinweis stehen.
+- Doku: `docs/bedienung.md`. Tests: `tests/test_herdr_app_braucht_dich_weg_1240.py`.
+
 ## [4.81.1] - 2026-12-18
 
 ### Fixed — Leiste „Projekte“ zeigt auch nicht erkannte Sitzungen (#1232)
