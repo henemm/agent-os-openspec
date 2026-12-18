@@ -1,0 +1,119 @@
+// Leiste „Projekte“ (#1207): gliedert Sitzungen nach Projekt, Epic und Dringlichkeit. Rein, ohne App-Zugriff.
+import { liesDatei, epicVon } from "./lagebild.js";
+
+export const OHNE_PROJEKT = "Ohne Projekt";
+const RANG = { blocked: 0, done: 1, working: 2, idle: 3 };
+const objekt = x => x !== null && typeof x === "object" && !Array.isArray(x);
+const text = x => (typeof x === "string" ? x : "");
+
+function json(roh) {
+  try { return typeof roh === "string" ? JSON.parse(roh) : null; } catch { return null; }
+}
+
+// Ordner aus rechner.json: für fremde Rechner nur deren Einträge, für diesen Rechner (vorsatz "") alle.
+function ordnerListe(rechnerJson, vorsatz, home) {
+  const daten = json(rechnerJson);
+  if (!objekt(daten)) return [];
+  const eintraege = vorsatz ? [daten[vorsatz]] : Object.values(daten);
+  const erg = [];
+  for (const e of eintraege) {
+    if (!objekt(e) || !objekt(e.ordner)) continue;
+    for (const [name, pfad] of Object.entries(e.ordner)) {
+      if (typeof pfad !== "string" || !pfad) continue;
+      const voll = pfad.startsWith("~/") ? `${home}/${pfad.slice(2)}` : pfad;
+      erg.push({ name, pfad: voll.replace(/\/+$/, "") });
+    }
+  }
+  return erg;
+}
+
+function ausRechnerJson(cwd, ordner) {
+  const passend = ordner.filter(o => o.pfad && (cwd === o.pfad || cwd.startsWith(`${o.pfad}/`)));
+  passend.sort((a, b) => b.pfad.length - a.pfad.length);
+  return passend[0]?.name ?? null;
+}
+
+// Regel (c): Teil vor /.claude/worktrees/, sonst erster Ordner unter <home>/Developer/ bzw. <home>/.
+function ausOrdner(cwd, home) {
+  const wt = cwd.indexOf("/.claude/worktrees/");
+  if (wt > 0) return cwd.slice(0, wt).split("/").filter(Boolean).pop() ?? null;
+  if (!home) return null;
+  for (const basis of [`${home}/Developer/`, `${home}/`]) {
+    if (!cwd.startsWith(basis)) continue;
+    const erster = cwd.slice(basis.length).split("/")[0];
+    return erster && erster !== "Developer" ? erster : null;
+  }
+  return null;
+}
+
+function projektVon(labels, cwd, vorsatz, rechnerJson, home) {
+  const label = text(labels["openspec.projekt"]).trim();
+  if (label) return label;
+  if (!cwd) return OHNE_PROJEKT;
+  return ausRechnerJson(cwd, ordnerListe(rechnerJson, vorsatz, home)) ?? ausOrdner(cwd, home) ?? OHNE_PROJEKT;
+}
+
+function eintragVon(s, rechnerJson, home) {
+  const agent = objekt(s?.agent) ? s.agent : {}, terminal = objekt(s?.terminal) ? s.terminal : {};
+  const labels = objekt(terminal.labels) ? terminal.labels : {};
+  const address = text(agent.address) || text(terminal.address);
+  const schnitt = address.lastIndexOf("/"), vorsatz = schnitt > 0 ? address.slice(0, schnitt) : "";
+  const titel = [agent.pane_name, agent.title, agent.space_name, address].map(text).find(x => x.trim()) || "Sitzung";
+  return {
+    projekt: projektVon(labels, text(terminal.cwd), vorsatz, rechnerJson, home),
+    leitstand: labels["openspec.rolle"] === "leitstand", ticket: text(labels["openspec.ticket"]).trim(),
+    since: typeof agent.since === "number" ? agent.since : null,
+    zeile: { art: "sitzung", address, pane: agent.pane ?? null, rechner: vorsatz || "hier", titel, status: text(agent.status) },
+  };
+}
+
+// Wartendes zuerst (blocked > done > working > idle), dann ältere Startzeit zuerst, ohne Startzeit zuletzt.
+function vergleich(a, b) {
+  const ra = RANG[a.zeile.status] ?? 4, rb = RANG[b.zeile.status] ?? 4;
+  if (ra !== rb) return ra - rb;
+  if (a.since === null || b.since === null) return (a.since === null) - (b.since === null);
+  return a.since - b.since;
+}
+
+function epicZeile(ep) {
+  const nr = text(ep.schluessel).match(/#(\d+)$/)?.[1] ?? "";
+  const zeilen = Array.isArray(ep.zeilen) ? ep.zeilen.filter(objekt) : [];
+  const fertig = zeilen.filter(z => z.zustand === "fertig").length;
+  return { art: "epic", nr, text: `Epic #${nr} · ${fertig}/${zeilen.length}` };
+}
+
+// Aufbau eines Projekts: Leitstand zuerst, dann je Epic (nur bei mehreren), danach „Ohne Epic“.
+function aufbauen(liste, daten) {
+  const sortiert = [...liste].sort(vergleich);
+  const kopf = sortiert.filter(e => e.leitstand).map(e => e.zeile), rest = sortiert.filter(e => !e.leitstand);
+  const gruppen = new Map(), ohne = [];
+  for (const e of rest) {
+    const ep = epicVon(daten, { repo: e.projekt, nr: e.ticket });
+    if (!ep) { ohne.push(e); continue; }
+    if (!gruppen.has(ep)) gruppen.set(ep, []);
+    gruppen.get(ep).push(e);
+  }
+  if (gruppen.size < 2) return [...kopf, ...rest.map(e => e.zeile)];
+  const epics = [...gruppen.entries()].map(([ep, l]) => ({ z: epicZeile(ep), l }));
+  epics.sort((a, b) => vergleich(a.l[0], b.l[0]) || Number(a.z.nr) - Number(b.z.nr));
+  const teile = epics.flatMap(g => [g.z, ...g.l.map(e => e.zeile)]);
+  const ohneTeil = ohne.length ? [{ art: "ohne-epic", text: "Ohne Epic" }, ...ohne.map(e => e.zeile)] : [];
+  return [...kopf, ...teile, ...ohneTeil];
+}
+
+// Projekte alphabetisch, „Ohne Projekt“ zuletzt. Kaputte oder fehlende Eingaben werfen nie.
+export function gliedern(sitzungen, rechnerJson, lagebild, home, _jetzt) {
+  const daten = liesDatei(typeof lagebild === "string" ? lagebild : null).daten;
+  const nachProjekt = new Map();
+  for (const s of Array.isArray(sitzungen) ? sitzungen : []) {
+    const e = eintragVon(s, rechnerJson, text(home).replace(/\/+$/, ""));
+    if (!nachProjekt.has(e.projekt)) nachProjekt.set(e.projekt, []);
+    nachProjekt.get(e.projekt).push(e);
+  }
+  const namen = [...nachProjekt.keys()].sort((a, b) =>
+    (a === OHNE_PROJEKT) - (b === OHNE_PROJEKT) || (a < b ? -1 : a > b ? 1 : 0));
+  return namen.map(name => {
+    const liste = nachProjekt.get(name);
+    return { name, anzahl: liste.length, eintraege: aufbauen(liste, daten) };
+  });
+}

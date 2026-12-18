@@ -5,7 +5,12 @@ All notable changes to the Agent OS + OpenSpec Framework will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.74.0] - 2026-12-18
+
+### Added — Herdr-App: Seitenleiste nach Projekt, Epic und Sitzung (#1207)
+
+- Neuer Mod `core/herdr-app/openspec-projekte/` (`modell.js` rein, `main.js` zeichnet): Die linke Leiste zeigt die Sitzungen aller Rechner je Projekt (Label `openspec.projekt`, sonst längster Ordner aus `rechner.json` des Dirigenten, sonst aus dem Ordner, sonst „Ohne Projekt“). Die Leitstand-Sitzung steht zuerst; gehören die Sitzungen eines Projekts zu mehreren Epics laut Lagebild, gliedern Zeilen „Epic #N · x/y“ und „Ohne Epic“. Jede Zeile zeigt Status, Titel und gedimmt den Rechner („hier“ für diesen); ein Klick holt die Sitzung nach vorn. Kopfzeile „Projekte“ mit freiem Platz rechts für den „+“-Knopf (#1208). Fehlt `rechner.json` oder das Lagebild, gruppiert die Leiste allein nach Ordner.
+- `scripts/herdr_app_projekte.py einrichten|entfernen|status`: leitet `layouts/projekte.json` aus `openspec.json` (sonst `main.json`) ab, ersetzt dort die Listen `spaces` und `agents` von `sheet-side` durch die neue Liste, kopiert den Mod samt `lagebild.js` aus der Ticket-Spalte, prüft vorher mit `herdr-app check` und merkt sich das vorher gezeigte Layout und den Dirigent-Ort. Tests: `tests/test_herdr_app_projekte_1207.py`.
 
 ## [4.73.2] - 2026-12-18
 
