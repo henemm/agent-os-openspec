@@ -1,0 +1,44 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0 -- /private/tmp/claude-501/s/030996016310/scratchpad/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1251
+plugins: xdist-3.9.0
+collecting ... collected 35 items
+
+tests/test_handoff_ort_585.py::test_parse_ort_cases PASSED               [  2%]
+tests/test_handoff_ort_585.py::test_ort_query_exit_timeout_error PASSED  [  5%]
+tests/test_handoff_ort_585.py::test_remote_call_order PASSED             [  8%]
+tests/test_handoff_ort_585.py::test_remote_failure_closes_workspace[FAKE_R_RUN_EXIT] PASSED [ 11%]
+tests/test_handoff_ort_585.py::test_remote_failure_closes_workspace[FAKE_R_GET_EXIT] PASSED [ 14%]
+tests/test_handoff_ort_585.py::test_remote_create_failure_and_bad_machine PASSED [ 17%]
+tests/test_handoff_ort_585.py::test_handoff_starts_remote_and_marks PASSED [ 20%]
+tests/test_handoff_ort_585.py::test_handoff_falls_back_local[extra0] PASSED [ 22%]
+tests/test_handoff_ort_585.py::test_handoff_falls_back_local[extra1] PASSED [ 25%]
+tests/test_handoff_ort_585.py::test_handoff_falls_back_local[extra2] PASSED [ 28%]
+tests/test_handoff_ort_585.py::test_handoff_falls_back_local[extra3] PASSED [ 31%]
+tests/test_handoff_ort_585.py::test_no_setting_no_starter PASSED         [ 34%]
+tests/test_handoff_ort_585.py::test_darwin_no_starter PASSED             [ 37%]
+tests/test_handoff_ort_585.py::test_same_no_starter PASSED               [ 40%]
+tests/test_handoff_ort_585.py::test_queue_add_tilde_unquoted_rest_quoted PASSED [ 42%]
+tests/test_handoff_ort_585.py::test_remote_hooks_path PASSED             [ 45%]
+tests/test_handoff_ort_585.py::test_parse_ort_macbook_1251 PASSED        [ 48%]
+tests/test_handoff_ort_585.py::test_starten_ssh_baut_space_new_per_ssh_1251 PASSED [ 51%]
+tests/test_handoff_ort_585.py::test_ort_default_ohne_config_1251 PASSED  [ 54%]
+tests/test_feat_696_handoff_same.py::test_context_handoff_on_when_all_conditions_hold PASSED [ 57%]
+tests/test_feat_696_handoff_same.py::test_context_handoff_off_matrix PASSED [ 60%]
+tests/test_feat_696_handoff_same.py::test_context_handoff_off_for_foreign_measurement PASSED [ 62%]
+tests/test_feat_696_handoff_same.py::test_context_handoff_on_with_autark_auftrag_keeps_cut_off PASSED [ 65%]
+tests/test_feat_696_handoff_same.py::test_same_without_start_only_reports PASSED [ 68%]
+tests/test_feat_696_handoff_same.py::test_same_none_matrix_and_plain_handoff_unchanged PASSED [ 71%]
+tests/test_feat_696_handoff_same.py::test_same_with_mark_is_usage_error PASSED [ 74%]
+tests/test_feat_696_handoff_same.py::test_start_uses_worktree_toplevel_as_cwd PASSED [ 77%]
+tests/test_feat_696_handoff_same.py::test_toplevel_failure_means_no_start PASSED [ 80%]
+tests/test_feat_696_handoff_same.py::test_start_goes_through_start_session_in_tab PASSED [ 82%]
+tests/test_feat_696_handoff_same.py::test_started_writes_handoff_same_note PASSED [ 85%]
+tests/test_feat_696_handoff_same.py::test_second_start_same_phase_is_already PASSED [ 88%]
+tests/test_feat_696_handoff_same.py::test_started_sets_waiting_on_for_hourglass_end_state PASSED [ 91%]
+tests/test_feat_696_handoff_same.py::test_prompt_contains_all_building_blocks PASSED [ 94%]
+tests/test_feat_696_handoff_same.py::test_phase_commands_describe_handoff_and_skills_in_sync PASSED [ 97%]
+tests/test_feat_696_handoff_same.py::test_docs_changelog_and_version_consistent PASSED [100%]
+
+============================= 35 passed in 17.46s ==============================

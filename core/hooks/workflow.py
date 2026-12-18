@@ -8501,9 +8501,10 @@ def _parse_ort(stdout) -> "tuple[str, str] | None":
         if sep:
             values[key.strip()] = value.strip()
     folder = values.get("ORDNER", "")
-    if values.get("ZIEL") != "iMac" or not folder or not os.path.isabs(folder):
+    ziel = values.get("ZIEL")
+    if ziel not in ("iMac", "MacBook") or not folder or not os.path.isabs(folder):
         return None
-    return "iMac", folder
+    return ziel, folder
 
 
 def _handoff_ort_query(starter: str, projekt: str) -> "tuple[str, str] | None":
@@ -8540,6 +8541,49 @@ def _handoff_ort_cfg() -> "dict | None":
         return None
 
 
+def _handoff_ort_default(root: Path) -> "dict | None":
+    """Ohne `handoff_ort`-Config (#1251): Starter des Servers, Projektname = Ordnername des
+    Haupt-Repos (nicht des Worktrees). Kein Starter -> None."""
+    try:
+        starter = next((p for p in ("~/henemm-infra/scripts/sitzung-starten.sh",
+                                    "~/Developer/henemm-infra/scripts/sitzung-starten.sh")
+                        if os.path.isfile(os.path.expanduser(p))), None)
+        if starter is None:
+            return None
+        import subprocess
+        common = subprocess.run(["git", "-C", str(root), "rev-parse", "--path-format=absolute",
+                                 "--git-common-dir"], capture_output=True, text=True,
+                                timeout=10).stdout.strip()
+        projekt = Path(common).parent.name if common else Path(root).name
+        return {"starter": os.path.expanduser(starter), "projekt": projekt,
+                "maschine": "iMac", "quelle": "rennwienix"}
+    except Exception:
+        return None
+
+
+def _handoff_start_mac(root: Path, nxt: int, auftrag: dict, cfg: dict,
+                       ordner: str) -> "tuple[bool, str]":
+    """Folgesitzung auf dem MacBook Pro per `herdr_app.starten_ssh` (#1251). Die Nachfolgerin
+    schliesst die Vorgaengerin per ssh (Schlusszeile im Auftrag, #706). Wirft nie."""
+    try:
+        import shlex
+        import herdr_app
+        import herdr_bridge
+        own = _handoff_own_issue()
+        rest = [n for n in auftrag_open_issues(auftrag) if n != own]
+        pane = _handoff_own_pane()
+        close = pane and _handoff_close_line("", pane, _handoff_close_ssh(root, pane, cfg["quelle"]))
+        prompt = handoff_prompt(nxt, rest, auftrag, _handoff_remote_hooks(root), own, close=close)
+        key = herdr_bridge._plugin_key()
+        plugin = ["--settings", json.dumps({"enabledPlugins": {key: True}})] if key else []
+        model = shlex.split(herdr_bridge._model_arg(_session_model(None, None)))
+        new, why = herdr_app.starten_ssh("MacBook", ordner, prompt, _handoff_label(nxt),
+                                         model, plugin)
+        return (True, f"Sitzung auf MacBook in {new} gestartet") if new else (False, why)
+    except Exception as exc:
+        return False, f"Fehler {type(exc).__name__}"
+
+
 def _handoff_remote_hooks(root: Path) -> str:
     """Hook-Pfad fuer den Startauftrag auf einem anderen Rechner (#585): repo-relativ,
     sonst `~/…` relativ zu HOME, nie ein absoluter Pfad des Quell-Rechners (Rueckfall
@@ -8560,12 +8604,14 @@ def _handoff_try_remote(root: Path, nxt: int, auftrag: dict,
     versucht bzw. gescheitert -> lokaler Start. Nie auf macOS (Sitzung laeuft dort
     schon auf dem iMac). `info` (dict) bekommt bei Erfolg `pane`/`workspace` (#766). Wirft nie."""
     try:
-        cfg = _handoff_ort_cfg()
+        cfg = _handoff_ort_cfg() or _handoff_ort_default(root)
         if cfg is None or sys.platform == "darwin":
             return False, ""
         ort = _handoff_ort_query(cfg["starter"], cfg["projekt"])
         if ort is None:
             return False, ""
+        if ort[0] == "MacBook":  # #1251: neue Herdr-App per ssh
+            return _handoff_start_mac(root, nxt, auftrag, cfg, ort[1])
         own = _handoff_own_issue()
         rest = [n for n in auftrag_open_issues(auftrag) if n != own]
         pane = _handoff_own_pane()

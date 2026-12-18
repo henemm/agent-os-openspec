@@ -327,3 +327,49 @@ def test_remote_hooks_path(tmp_path, monkeypatch):
     other.mkdir()
     monkeypatch.setenv("HOME", str(Path(wf.__file__).resolve().parent.parent))
     assert wf._handoff_remote_hooks(other) == "~/hooks"
+
+
+# --- #1251: ZIEL=MacBook per ssh und herdr-app -------------------------------
+
+def test_parse_ort_macbook_1251():
+    wf = _hooks_mod("workflow")
+    assert wf._parse_ort("ZIEL=MacBook\nORDNER=/Users/hem/Developer/x\n") == (
+        "MacBook", "/Users/hem/Developer/x")
+    assert wf._parse_ort("ZIEL=MacBook\nORDNER=rel\n") is None
+
+
+def test_starten_ssh_baut_space_new_per_ssh_1251(monkeypatch):
+    app = _hooks_mod("herdr_app")
+    calls = []
+
+    class R:
+        def __init__(self, out):
+            self.returncode, self.stdout = 0, out
+
+    def fake_run(argv, **kw):
+        calls.append(argv)
+        return R('{"terminal": "t9z"}' if "space.new" in argv[-1]
+                 else '{"terminals": [{"address": "t9z"}]}')
+
+    monkeypatch.setattr(app.subprocess, "run", fake_run)
+    ident, why = app.starten_ssh("MacBook", "/Users/hem/Developer/x", "Auftrag", "#1 T",
+                                 ["--model", "sonnet"])
+    assert (ident, why) == ("t9z", "")
+    assert calls[0][-2] == "mbp" and "herdr-app do space.new" in calls[0][-1]
+    assert '"folder": "/Users/hem/Developer/x"' in calls[0][-1]
+    assert app.starten_ssh("Server", "/x", "p", "l", [])[0] is None
+
+
+def test_ort_default_ohne_config_1251(tmp_path, monkeypatch):
+    wf = _hooks_mod("workflow")
+    home = tmp_path / "home"
+    (home / "henemm-infra" / "scripts").mkdir(parents=True)
+    starter = home / "henemm-infra" / "scripts" / "sitzung-starten.sh"
+    starter.write_text("#!/bin/sh\n")
+    repo = tmp_path / "mein-repo"
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    monkeypatch.setenv("HOME", str(home))
+    cfg = wf._handoff_ort_default(repo)
+    assert cfg["starter"] == str(starter) and cfg["projekt"] == "mein-repo"
+    starter.unlink()
+    assert wf._handoff_ort_default(repo) is None
