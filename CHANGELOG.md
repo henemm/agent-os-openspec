@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Token-Messung je Tag und Ticket (#1249)
+- `scripts/token_tag.py`: gewichteter Tagesbericht über alle Projekte eines Rechners (Opus-, Teilagenten-, Cache-Lese-Anteil, lange Sitzungen), Top-Tickets, optional je geliefertem Ticket und als JSONL-Log für Vorher/Nachher.
+
 ## [4.83.0] - 2026-12-18
 
 ### Added — Leitstand mit Entscheidungsstapel und Cockpit in der Herdr-App (#1229)
