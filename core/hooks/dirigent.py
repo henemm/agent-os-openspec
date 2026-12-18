@@ -49,8 +49,9 @@ LIMIT_STILL = ("anstossen", "wecken", "melden_haenger", "melden_steht")  # #1012
 _VORGAENGER_RE = re.compile(r"(?:wartet auf|blocked by)\s+((?:[\w.-]+/)?[\w.-]+)?#(\d+)",
                             re.IGNORECASE)
 # #1166: Zeile „Voraussetzung(en): …“; „Keine (offene|weiteren) Voraussetzung“ zaehlt nicht
-_VORAUSSETZUNG_RE = re.compile(r"(\bkeine\b(?:\W+\w+)?\W+)?\bVoraussetzung(?:en)?\**:\**([^\n]*)",
-                               re.IGNORECASE)
+_VORAUSSETZUNG_RE = re.compile(  # „keine“ nur direkt davor, in derselben Zeile
+    r"(\bkeine\**[ \t]+(?:(?:offene|weiteren)[ \t]+)?)?\bVoraussetzung(?:en)?\**:\**([^\n]*)",
+    re.IGNORECASE)
 _REF_TEIL = r"(?:Issue[ \t]+)?(?:[\w.-]+/)?[\w.-]*#\d+"
 _REF_LISTE_RE = re.compile(r"[ \t]*(" + _REF_TEIL + r"(?:[ \t]*(?:,|\+|&|\bund\b|\bsowie\b)[ \t]*"
                            + _REF_TEIL + r")*)", re.IGNORECASE)

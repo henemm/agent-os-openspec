@@ -461,3 +461,49 @@ def test_ac7_offene_voraussetzung_im_epic_startet_nicht(welt):
     for k in range(3):
         runde(welt, z, T0 + 60 * k)
     assert 5 not in umsetz_n(hc)
+
+
+# --- Gegenpruefung (F001-F003) -----------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "Es gibt keine Einwände.\n\nVoraussetzung: #12",
+    "## Keine Frage\nVoraussetzung: #12",
+    "Das ist keine gute Voraussetzung: #12",
+])
+def test_f001_keine_greift_nur_direkt_davor_in_derselben_zeile(text):
+    assert _refs(text) == [12], f"Verweise aus {text!r}"
+
+
+def test_f002_limit_liest_nicht_den_fremden_eintrag(monkeypatch):
+    """Eigene #5 geschlossen, fremde anderes-repo#5 offen: kein Limit, kein Fortsetzen."""
+    dhl = importlib.import_module("dirigent_herdr_limit")
+    monkeypatch.setenv("OPENSPEC_DIRIGENT_RECHNER", "Testrechner")
+    monkeypatch.setattr(dhl.dl, "auswerten", lambda _t, j: (j + 3600, "Limit-Zeile"))
+    gesendet = []
+
+    class Dh:
+        @staticmethod
+        def _hc(argv):
+            gesendet.append(argv)
+            return (0, "", "")
+
+    info = {"address": "t1", "status": {"state": "idle"}, "screen": "x", "labels": {}}
+    soll = [{"n": 5, "status": "closed", "labels": [], "vorgaenger": []}, fremd_teil(5, "open")]
+    zustand, out = {}, []
+    dhl.beobachten(Dh, [(info, 5)], soll, {"Testrechner": {"plaetze": 1}}, zustand, T0, out)
+    assert zustand["limit"] == {} and gesendet == [], (zustand, gesendet, out)
+
+
+def test_f003_abnahme_schritt_ueberspringt_fremde_eintraege(monkeypatch):
+    dha = importlib.import_module("dirigent_herdr_abnahme")
+    lage = {11: {"stand": "po", "wert": True, "start": None, "komm": []}}
+    monkeypatch.setattr(dha, "anhaengen", lambda *_a: lage)
+    monkeypatch.setattr(dha, "_sitzungen", lambda *_a: set())
+    kommentare = []
+    monkeypatch.setattr(dha, "kommentieren", lambda r, n, t: kommentare.append((n, t)) or True)
+    soll = [{"n": 11, "status": "closed", "abnahme": "po", "labels": [], "vorgaenger": []},
+            dict(fremd_teil(11, "closed"), abnahme="pruefen")]
+    zustand = {"abnahme_fest": {}}
+    ergebnis = dha.schritt(None, REPO, EPIC, soll, [], set(), lambda: True, zustand, T0, [])
+    assert kommentare == [(11, "Abnahme: PO entscheidet")], kommentare
+    assert ergebnis is False, "fremder Eintrag startet keine Pruefsitzung"

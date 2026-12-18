@@ -273,7 +273,8 @@ def schritt(dh, repo, epic, soll, terms, belegt, lokal_frei, zustand, jetzt,
     try:
         lage = anhaengen(repo, epic, soll, zustand, jetzt)
         lebend = _sitzungen(dh, repo, epic, terms, lage, zustand["abnahme_fest"], jetzt, out)
-        for s in soll:
+        eigene = [s for s in soll if not s.get("fremd")]  # #1090: wie `anhaengen`
+        for s in eigene:
             x = lage.get(s["n"], {})
             if x.get("stand") == "po" and x["wert"]:
                 kommentieren(repo, s["n"], "Abnahme: PO entscheidet")
@@ -284,7 +285,7 @@ def schritt(dh, repo, epic, soll, terms, belegt, lokal_frei, zustand, jetzt,
         zustand["abnahme_gruende"] = _gruende(lage, lebend, jetzt)
         if lebend:
             return True
-        for s in soll:
+        for s in eigene:
             if s.get("abnahme") == "pruefen":
                 if not lokal_frei():
                     return False
