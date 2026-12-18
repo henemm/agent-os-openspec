@@ -170,7 +170,7 @@ python3 <Plugin>/core/hooks/dirigent_herdr.py <Repo> '#<Epic>'
 3. **Wiederfinden:** Seine Sitzungen überleben ihn. Nach einem Neustart findet er sie über ihr Label wieder und startet sie nicht doppelt. Eine Übergabe-Nachfolgerin (`OPENSPEC_HANDOFF_PREV_PANE` im Startbefehl) übernimmt er per Label.
 4. **Startfrist:** Meldet eine seiner Sitzungen 3 Minuten nach dem Start weder Status noch Workflow-Label, beendet er sie und startet sie einmal neu. Höchstens zwei Starts je Aufgabe ohne Abschluss: Auch eine Sitzung, die verschwindet, oder ein gescheitertes `hc run` zählt als Start. Danach startet diese Aufgabe nicht mehr, er sagt das in einer Zeile und macht mit der nächsten bereiten Aufgabe weiter.
 5. **Beenden:** Ist das Issue seiner Sitzung geschlossen und steht sie seit mindestens 60 Sekunden auf `idle` oder `done`, beendet er sie. Fremde Terminals beendet er nie.
-6. **Ende:** Sind alle Aufgaben des Epics geschlossen und keine seiner Sitzungen läuft mehr, endet er mit einer Zeile (in einem Terminal bleibt er danach bis zu deiner Eingabe offen, siehe unten). Unter-Issues aus anderen Repos startet er nie; sie halten auch das Ende nicht auf.
+6. **Ende:** Sind alle Aufgaben des Epics geschlossen und abgenommen und keine seiner Sitzungen läuft mehr, prüft er das ganze Epic (siehe „Epic vorstellen“). Erst wenn das Epic geschlossen oder zurückgestellt ist, endet er mit einer Zeile (in einem Terminal bleibt er danach bis zu deiner Eingabe offen, siehe unten). Unter-Issues aus anderen Repos startet er nie; sie halten auch das Ende nicht auf.
 
 **Was er verweigert (startet nichts):** Er läuft nicht, wenn der alte Dirigent das Epic führt, also `epic:<Repo>#<Epic>` oder eine Kette mit einer Aufgabe des Epics in `lagebild.json` oder `auftraege.json` steht. Er läuft auch nicht, wenn das Lagebild fehlt oder älter als 15 Minuten ist (dann ist das nicht prüfbar), oder wenn ein anderes lebendes Terminal dasselbe Epic führt (Label `openspec.dirigent`, das er beim Ende, auch bei Abbruch, wieder entfernt; zählt nur, solange dort erkennbar noch `dirigent_herdr.py` läuft). Bei zweien gewinnt die kleinere Terminalnummer. Diese Prüfung wiederholt er in jeder Runde. Antwortet `hc` oder GitHub nicht lesbar, startet und beendet die Runde nichts. Ein Epic ohne Unter-Issues zählt ebenfalls als nicht lesbar.
 
@@ -183,7 +183,8 @@ Grenzen: Was er sich merkt (Starts je Aufgabe, aufgegebene Aufgaben, Vorgängeri
 - **Eine seiner Sitzungen ruht seit 15 Minuten**, obwohl die Aufgabe noch offen ist (er nennt Nummer und Terminal): Schau dort nach. Arbeitet sie wieder, oder tippst du beim Dirigenten eine Zeile, verschwindet die Meldung; die 15 Minuten zählen dann neu.
 - **Eine seiner Sitzungen arbeitet seit über 3 Stunden ohne Statuswechsel:** Sie hängt vermutlich. Kürzer gilt als normal, auch wenn nur noch ein Befehl im Hintergrund läuft. Eine Zeile beim Dirigenten setzt die 3 Stunden zurück.
 - **Ohne Aufgabennummer:** Seit 15 Minuten ist keine Aufgabe startbar (wartet auf einen Vorgänger, einen offenen PR, ist zurückgestellt oder fremd belegt; eine fremde Sitzung hält die Meldung nur auf, solange ihre Aufgabe offen ist und sie nicht ruht), oder `hc` bzw. GitHub sind seit 15 Minuten nicht lesbar. Darf er das Epic nicht führen (siehe „Was er verweigert“ oben), meldet er das sofort. Verweigert er schon am Start, wartet er im Terminal: Eine Zeile lässt ihn neu prüfen. Ohne Terminal (Pipe, Test) endet er wie bisher mit Exit 1.
-- **Fertig:** Sind alle Aufgaben erledigt, steht er auf „erledigt“ und bleibt offen, bis du eine Zeile tippst. Ohne Terminal endet er sofort.
+- **Epic prüfen:** Das Ziel des Epics ist erreicht und wartet auf deine Bestätigung, oder es ist nicht erreicht, oder die Prüfung blieb ohne Ergebnis (siehe „Epic vorstellen“).
+- **Fertig:** Ist das Epic bestätigt und geschlossen (oder zurückgestellt), steht er auf „erledigt“ und bleibt offen, bis du eine Zeile tippst. Ohne Terminal endet er sofort.
 
 Eine Zeile zählt, egal ob du sie direkt tippst oder per `hc send` schickst (steht er unter „Needs you“, nimmt `hc send` sie nur mit `--force` an). Eine Zeile beendet nie eine Sitzung.
 
@@ -225,4 +226,25 @@ Der Stand steht nur in Kommentaren im Issue, deren erste Zeile ein Marker ist; e
 
 Grenzen: Mehrere Steuerrechner teilen die Sperre nicht, ein Rechner kann dann überbelegt werden; eine Überbelegung nimmt er nicht zurück, und der alte Dirigent sieht die Sitzungen des neuen nicht. Ohne `rechner.json` gilt wie bisher ein Platz je Epic auf dem eigenen Rechner.
 
-Noch nicht enthalten: Prüfung und Vorstellung des ganzen Epics (#1188), Nachweis erst ab einem Zeitpunkt (#1189).
+**Epic vorstellen (#1188):** Sind alle Aufgaben abgenommen, ist das Epic selbst noch nicht fertig. Er prüft dann das Ziel des ganzen Epics am laufenden Stand, stellt dir das Ergebnis vor und schließt das Epic erst nach deiner Bestätigung.
+
+- **Ablauf:** Er schreibt zuerst `Epic: Start <Zeit>` ins Epic und startet dann, wenn auf dem Steuerrechner ein Platz frei ist, genau eine Prüfsitzung (Label `openspec.dirigent_epic_pruefung=<Repo>#<Epic>`, ohne `openspec.ticket`). Sie prüft Ziel und „Fertig, wenn“ des Epics, setzt nichts um, öffnet und schließt nichts und schreibt genau einen Kommentar `Epic: erreicht` oder `Epic: nicht erreicht` mit dem Beleg darunter.
+- **Erreicht:** Er steht unter „Needs you“: „Epic #<N>: Das Ziel ist am laufenden Stand erreicht, Beleg steht im Epic. Bestätige mit `Epic: bestätigt`.“ Nach deinem Kommentar `Epic: bestätigt` schreibt er `Epic: abgeschlossen`, schließt das Epic und endet. Scheitert das Schließen, versucht der nächste Lauf nur das Schließen.
+- **Nicht erreicht:** Er öffnet nichts und prüft nicht von selbst neu, sondern steht unter „Needs you“. Füge dem Epic Aufgaben hinzu und kommentiere `Epic: neu`, oder schließe das Epic selbst.
+- **Ohne Ergebnis:** Steht 30 Minuten nach der Startmarke kein Urteil im Epic und lebt keine Prüfsitzung mehr, meldet er „Prüfung des Epics ohne Ergebnis“. Ein neuer Anlauf nur mit `Epic: neu`.
+- **Prüfsitzung beenden:** wenn ihr Urteil im Epic steht und sie seit 60 Sekunden ruht, wenn sie nach 3 Minuten nichts meldet, und sofort, wenn das Epic geschlossen oder zurückgestellt ist.
+- **Zurückgestellt:** Mit Label `status:deferred` am Epic oder Kommentar `Epic: zurückgestellt` prüft und fragt er nicht, er endet. Das Label wirkt, bis du es entfernst; `Epic: neu` hebt nur eine Zurückstellung per Kommentar auf.
+- **GitHub-Fehler:** Kann er das Epic nicht lesen, nicht kommentieren oder nicht schließen, startet, schreibt und schließt er in dieser Runde nichts und sagt das in einer Zeile.
+
+| Marker (erste Zeile, im Epic) | Von | Bedeutung |
+|---|---|---|
+| `Epic: Start <Zeit>` | Dirigent | Prüfung begonnen; nur Urteile danach zählen |
+| `Epic: erreicht` / `Epic: nicht erreicht` | Prüfsitzung | Urteil, darunter der Beleg |
+| `Epic: bestätigt` | du | Bestätigung; erst danach schließt er das Epic |
+| `Epic: abgeschlossen` | Dirigent | Vor dem Schließen geschrieben |
+| `Epic: zurückgestellt` | du | Keine Prüfung und keine Schlussfrage |
+| `Epic: neu` | du | Neuer Anlauf; alles davor zählt nicht mehr |
+
+Es zählen nur Kommentare von Autoren mit Schreibrecht, maßgeblich ist die Zeit von GitHub. Ein Epic wird nie ohne `Epic: bestätigt` geschlossen. Endgültige Stände merkt er sich nur bis zum Neustart.
+
+Noch nicht enthalten: Nachweis erst ab einem Zeitpunkt (#1189).
