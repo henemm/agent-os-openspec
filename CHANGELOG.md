@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.77.0] - 2026-12-18
+
+### Added — Fertige Sitzung schließt sich in der neuen Herdr-App selbst (#1214)
+
+- Neuer Hook `core/hooks/herdr_selbst_schliessen.py` (Stop und UserPromptSubmit): Nach „✅ Erledigt“, mit Issues der Sitzung, die laut `gh` alle CLOSED sind, und Workflow im Endzustand `done` (falls aktiv) startet ein losgelöster Schließer. Er wartet auf `done`/`idle` des eigenen Terminals, dann 20 s (`OPENSPEC_SELBST_SCHLIESSEN_WARTE`), prüft erneut, ruft `hc kill` und `hc rm` und bestätigt per `hc get`; Protokoll in `~/.openspec/selbst-schliessen.log`.
+- Jede neue Eingabe oder jeder neue Zug bricht einen wartenden Schließer ab; nur das eigene Terminal wird berührt. Abschalten mit `OPENSPEC_SELBST_SCHLIESSEN=0`; Fehler führen nie zur Sperre. Netz im Dirigenten folgt in #1221.
+- Tests: `tests/test_herdr_selbst_schliessen_1214.py` (simuliertes `hc`/`gh`).
+
 ## [4.76.0] - 2026-12-18
 
 ### Added — Intake-Regel für die Workflow-Wahl (#1215)
