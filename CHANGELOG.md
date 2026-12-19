@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.87.0] - 2026-12-19
+
 ### Added — Sitzungen leeren ihren Kontext selbst (#1178)
 - Neuer Hook `core/hooks/herdr_kontext.py` (Stop, PostToolUse, UserPromptSubmit, SessionStart): über der Kontext-Schwelle sichert eine Sitzung in der neuen Herdr-App ihren Stand (`herdr_kontext.py stand`), ein einmaliger Helfer tippt nach Zugende `/clear` und sendet nach dem `SessionStart` (source=clear) den Fortsetzungsauftrag mit dem Pfad des Stands. Auch ohne Workflow.
 - Kein Leeren, wenn die Sitzung auf den PO wartet, Hintergrundaufgaben laufen, die Stop-Sperre gilt oder die Sitzung schon übergeben hat; eine neue Eingabe bricht den Helfer ab. Angefangener Text in der Eingabezeile bleibt stehen, dann übernimmt eine frische Sitzung mit denselben Startschaltern.
