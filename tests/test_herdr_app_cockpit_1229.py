@@ -141,6 +141,60 @@ class TestZustellen:
         assert js(ZUSTELLEN, s=[freigabe_sitzung()], staende=[self.stand("idle", "")], code=1)[0] == "fehler"
 
 
+def leitstand(status="working", report=None, **fragen):
+    s = sitzung("t6", status=status, report=report, rolle="leitstand")
+    s["terminal"]["labels"].update({f"openspec.frage.{k[1:]}": v for k, v in fragen.items()})
+    return s
+
+
+SEIT = JETZT // 1000  # Sekunden, wie `date +%s`
+
+
+@braucht_node
+class TestOffeneEntscheidungen:  # #1205: abgelegte Entscheidungen hängen nicht am Zustand der Sitzung
+    def fragen(self, **k):
+        return leitstand(**{f"_{SEIT - 7200}": "Erst A oder erst B?", f"_{SEIT - 60}": "Logo blau?"}, **k)
+
+    def test_bleiben_einzeln_stehen_auch_wenn_er_arbeitet(self, js):
+        for status in ("working", "idle", "done", "blocked"):
+            bericht = {"app": "openspec", "msg": "zwei Entscheidungen offen"} if status == "blocked" else None
+            erg = js(STAPEL, s=[self.fragen(status=status, report=bericht)])
+            assert [(x["frage"], x["dauer"], x["steht"]) for x in erg] == [
+                ("Erst A oder erst B?", "seit 2 Std.", True), ("Logo blau?", "seit 1 Min.", False)], status
+
+    def test_neuer_zug_aendert_die_kennung_nicht(self, js):
+        nachher = self.fragen()
+        nachher["terminal"]["turn"] = 9
+        ids = lambda s: [x["id"] for x in js(STAPEL, s=[s])]  # noqa: E731
+        vorher = ids(self.fragen(status="idle"))
+        assert len(set(vorher)) == 2 and vorher == ids(nachher)
+
+    def test_dialog_erscheint_zusaetzlich_und_geleertes_label_nicht(self, js):
+        assert len(js(STAPEL, s=[self.fragen(status="blocked", report=FRAGE)])) == 3
+        assert js(STAPEL, s=[leitstand(**{f"_{SEIT}": ""})]) == []
+
+    def stand(self, status="working", app="claude-code", **labels):
+        return {"state": "live", "turn": 9, "status": {"state": status, "app": app, "msg": "x"}, "labels": labels}
+
+    def test_antwort_nennt_die_frage_und_raeumt_nur_sie(self, js):
+        k = f"openspec.frage.{SEIT - 7200}"
+        da = {k: "Erst A oder erst B?"}
+        text = "send --json {}t6 Antwort auf deine Frage „Erst A oder erst B?“: Erst B"
+        los = lambda g, **d: js(ZUSTELLEN, s=[self.fragen()], staende=[g], wahl={"text": "Erst B"}, **d)  # noqa: E731
+        assert los(self.stand(**da)) == ["gesendet", [text.format(""), f"label t6 {k}="]]
+        assert los(self.stand("blocked", "openspec", **da)) == ["gesendet", [text.format("--force "), f"label t6 {k}="]]
+        # ein Erlaubnis-Dialog wird nie übertippt; ohne Zustellung bleibt die Entscheidung stehen
+        assert los(self.stand("blocked", **da), code=1) == ["fehler", [text.format("")]]
+
+    def test_zurueckgenommene_frage_sendet_nichts(self, js):
+        assert js(ZUSTELLEN, s=[self.fragen()], staende=[self.stand()], wahl={"text": "Erst B"}) == ["erledigt", []]
+
+
+def test_rolle_leitstand_legt_entscheidungen_ab():  # #1205
+    text = (ROOT / "core/agents/leitstand.md").read_text(encoding="utf-8")
+    assert 'openspec.frage.$(date +%s)=' in text and "Frage-Dialog" in text and "❗ Du:" in text
+
+
 def github():
     def teil(n, fertig=False):
         return {"number": n, "title": f"Teil {n}", "state": "CLOSED" if fertig else "OPEN"}
