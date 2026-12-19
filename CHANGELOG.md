@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.93.0] - 2026-12-19
+
+### Added — Offene Entscheidungen des Leitstands bleiben unter „Entscheidungen“ stehen (#1205)
+- Der Leitstand legt jede Entscheidung einzeln als Label `openspec.frage.<Unixzeit>` an seinem Terminal ab (Rolle `core/agents/leitstand.md`). Das Cockpit zeigt je Label eine Karte, auch während er arbeitet, Meldungen anderer Sitzungen bekommt oder der PO über etwas anderes schreibt. Die Antwort nennt die Frage und räumt nur dieses Label; sonst räumt es der Leitstand. Nach dem Update einmal `scripts/herdr_app_cockpit.py einrichten` und `scripts/herdr_app_leitstand.py` (Rolle) ausführen.
+
 ## [4.92.0] - 2026-12-19
 
 ### Added — Ticket-Leiste in der Ansicht „Klassisch“ (#1278)

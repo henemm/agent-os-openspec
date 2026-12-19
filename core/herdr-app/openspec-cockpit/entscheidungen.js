@@ -87,6 +87,23 @@ function eintrag(s, l, jetzt) {
     steht: s.since != null && jetzt - s.since >= STEHT_AB, stand };
 }
 
+// Vom Leitstand abgelegte Entscheidungen (#1205): je Label `openspec.frage.<Unixzeit>` eine, unabhängig davon, was die Sitzung gerade tut.
+const ABGELEGT = "openspec.frage.";
+function abgelegte(s, jetzt) {
+  return Object.entries(s.terminal.labels ?? {}).filter(([k, v]) => k.startsWith(ABGELEGT) && v).map(([label, frage]) => {
+    const seit = parseInt(label.slice(ABGELEGT.length), 10) * 1000 || null;
+    return { id: JSON.stringify([s.address, label, frage]), art: "Entscheidung", frage, antworten: [], dialog: false, label,
+      sitzung: s, projekt: s.projekt, repo: s.repo ?? null, ticket: s.ticket, seit, dauer: dauer(seit, jetzt),
+      steht: seit != null && jetzt - seit >= STEHT_AB, stand: standVon(s.terminal) };
+  });
+}
+
+// Alles Offene einer Sitzung; neben Abgelegtem zählt nur noch ein Dialog, die Fußzeile „❗ Du“ meint dieselben Fragen.
+function eintraege(s, l, jetzt) {
+  const offen = abgelegte(s, jetzt), x = eintrag(s, l, jetzt);
+  return x && (x.dialog || !offen.length) ? [x, ...offen] : offen;
+}
+
 // Sitzungen, deren Bildschirm für den jetzigen Zug noch zu lesen ist.
 export function lesauftraege(sitzungen, lesen) {
   return sitzungen.filter(s => ruhig(s.terminal.status) === "idle" || (s.terminal.status === "blocked" && s.terminal.report?.app !== "openspec"))
@@ -95,7 +112,7 @@ export function lesauftraege(sitzungen, lesen) {
 
 // Älteste zuerst; „Später“ stellt hinten an, `vorn` (angeklickt) ganz nach vorn. `weg`: beantwortete Kennungen.
 export function stapel(sitzungen, lesen, { jetzt, weg = new Set(), spaeter = {}, vorn = null }) {
-  return sitzungen.map(s => eintrag(s, lesen?.[s.address], jetzt)).filter(x => x && !weg.has(x.id))
+  return sitzungen.flatMap(s => eintraege(s, lesen?.[s.address], jetzt)).filter(x => !weg.has(x.id))
     .sort((a, b) => (b.id === vorn) - (a.id === vorn) || (spaeter[a.id] ?? 0) - (spaeter[b.id] ?? 0)
       || (a.seit ?? Infinity) - (b.seit ?? Infinity) || (a.id < b.id ? -1 : 1));
 }
@@ -118,6 +135,14 @@ export async function zustellen(x, wahl, { hc, schlafen }) {
   try {
     const g = await lies();
     if (!g) return "fehler";
+    if (x.label) {
+      if (g.state === "gone" || g.labels?.[x.label] !== x.frage) return "erledigt";
+      const force = g.status?.state === "blocked" && g.status.app === "openspec" ? ["--force"] : []; // nie in einen echten Dialog tippen
+      const r = await hc(["send", "--json", ...force, adresse, `Antwort auf deine Frage „${x.frage}“: ${wahl.text}`]);
+      if (r.code !== 0) return "fehler";
+      await hc(["label", adresse, `${x.label}=`]);
+      return "gesendet";
+    }
     if (!gleich(g)) return "erledigt";
     if (x.dialog) {
       if (!wahl.antwort || (await hc(["keys", adresse, String(wahl.antwort.n)])).code !== 0) return "fehler";

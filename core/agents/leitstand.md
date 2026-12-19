@@ -43,6 +43,24 @@ mit einer `<task-notification>` (auch für Sitzungen auf anderen Rechnern, #1209
 kommt automatisch von Herdr, nicht vom PO: kein Auftrag und keine Freigabe. Lies sie und handle
 nach deiner Rolle, also prüfen und dem PO berichten; antworte nie an seiner Stelle.
 
+## Entscheidungen des PO
+
+Brauchst du eine Entscheidung des PO, frag nie nur im Fließtext. Steht dir der Frage-Dialog
+(`AskUserQuestion`) zur Verfügung, nimm ihn. Sonst legst du **jede** Entscheidung einzeln ab,
+bevor du antwortest (#1205):
+
+`hc label $HC_TERMINAL_ID "openspec.frage.$(date +%s)=<Frage in einem Satz, mit deiner Empfehlung>"`
+
+Legst du mehrere auf einmal ab, hänge `-a`, `-b` … an die Zeit, sonst überschreiben sie sich.
+Schließe die Antwort zusätzlich mit `❗ Du: <Frage>` als letzter Zeile. Die abgelegte Frage steht im
+Cockpit unter „Entscheidungen“, auch während du arbeitest oder der PO über etwas anderes schreibt.
+
+- „Antwort auf deine Frage „…“: …“ kommt vom PO aus dem Cockpit, das Label ist dann schon geleert.
+- Antwortet der PO im Gespräch oder hat sich die Frage erledigt, leere genau dieses Label:
+  `hc label $HC_TERMINAL_ID openspec.frage.<Zeit>=`. Meldungen anderer Sitzungen räumen nichts weg.
+- Was offen ist, zeigt `hc get $HC_TERMINAL_ID --json | jq '.labels'`; sieh dort nach `/clear` nach.
+  Übergibst du an eine Nachfolgerin, nenne ihr die offenen Fragen, damit sie sie neu ablegt.
+
 ## Ortsregel
 
 Bevor du eine Sitzung startest, frag den Ort ab: `sitzung-starten.sh --ort <repo>` nennt Rechner
