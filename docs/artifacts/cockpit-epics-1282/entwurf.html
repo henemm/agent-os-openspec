@@ -1,0 +1,132 @@
+<!doctype html>
+<!-- Entwurf #1282: Cockpit – Epics unter dem Projekt, Balken selbsterklärend, rechte Ansicht. Balkenform und Farben aus dem Entwurf zu #1290. Alle Projekte, Nummern und Texte sind erfunden, alle Zahlen aus den Daten unten gerechnet.
+     Aufruf: entwurf.html?v=heute|a|b|bausteine (a: Epics als Zeilen unter dem Projekt, b: Epics in der Spalte)&r=0|1|2 (rechte Ansicht: zu, neu, nur umbenannt)&auf=1 (shop ausgeklappt)[&hell] -->
+<html lang="de"><head><meta charset="utf-8"><title>Entwurf Cockpit mit Epics</title>
+<style>
+:root{--chrome:#101114;--bg:#17191d;--raised:#2b2d31;--fg:#eeeeef;--muted:#98999b;--dim:#7c7d80;--border:#ffffff1c;--hover:#ffffff0e;--sel:#ffffff17;
+--blocked:#f0705f;--working:#e5c07b;--ok:#a6bd91;--accent:#76a8ff;--solid:#eeeeef;--solidfg:#101114;--schatten:0 14px 36px #000a}
+body.hell{--chrome:#f1f1ee;--bg:#fff;--raised:#f5f5f5;--fg:#1b1b1e;--muted:#69696b;--dim:#7f7f81;--border:#0000001c;--hover:#0000000a;--sel:#00000012;
+--blocked:#c93c2c;--working:#9a6700;--ok:#1a7f37;--accent:#2f6fe4;--solid:#1b1b1e;--solidfg:#fff;--schatten:0 14px 36px #0003}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:12.5px/1.35 "Geist","Inter",-apple-system,"SF Pro Text",sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.kopf{height:46px;flex:none;background:var(--chrome);display:flex;align-items:center;padding:0 10px 0 84px;justify-content:space-between}
+.um{display:flex;gap:2px;background:var(--hover);border:1px solid var(--border);border-radius:9px;padding:2px}
+.um span{height:24px;padding:0 10px;border-radius:7px;display:flex;align-items:center;gap:7px;color:var(--muted)}.um .an{background:var(--sel);color:var(--fg)}
+.um small{font-size:11px;color:var(--dim)}.um em{font-style:normal;background:var(--blocked);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;line-height:17px}
+.suche{height:26px;width:230px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:var(--dim)}
+.kn{height:28px;padding:0 12px;border-radius:8px;border:1px solid var(--border);display:inline-flex;align-items:center;color:var(--fg);font-weight:600;font-size:12px;white-space:nowrap;flex:none}
+.kn.voll{background:var(--solid);color:var(--solidfg);border-color:transparent}.kn.leer{border-color:transparent;color:var(--muted)}
+kbd{font:10.5px inherit;font-family:inherit;border:1px solid var(--dim);color:var(--dim);border-radius:5px;padding:0 5px;line-height:15px;flex:none}
+.links{flex:1;min-width:0;display:flex;flex-direction:column;padding:16px 18px 0}
+.zahlen{display:flex;gap:8px;flex:none}.za{flex:1;min-width:0;height:58px;padding:0 13px;border:1px solid var(--border);background:var(--raised);border-radius:12px;display:flex;align-items:center;gap:10px}
+.za>b{font-size:26px;font-weight:600}.za div{min-width:0}.za span{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.za small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.za.rot{border-color:color-mix(in srgb,var(--blocked) 47%,transparent);background:color-mix(in srgb,var(--blocked) 11%,transparent)}.za.rot>b{color:var(--blocked)}.za.gelb>b{color:var(--working)}
+.lb{font-size:10.5px;font-weight:600;color:var(--dim);text-transform:uppercase}
+.ko,.ze{display:flex;gap:18px;padding:0 12px;align-items:center}.ko{height:34px;margin-top:6px;flex:none}.ze{min-height:78px;padding:8px 12px;border-top:1px solid var(--border);flex:none}.ze.an{background:var(--sel);border-radius:11px}
+.ko>*,.ze>*{min-width:0}.c1{width:160px;flex:none}.c2{flex:1}.c3{width:270px;flex:none}.c4{width:230px;flex:none}.c5{width:120px;flex:none}
+.eng .c1{width:135px}.eng .c3{width:250px}.eng .c4{width:195px}
+.liste{flex:1;min-height:0;overflow:hidden}.unten{height:38px;flex:none;display:flex;align-items:center;gap:16px;padding:0 12px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pn{font-size:14.5px;font-weight:600}.kl{font-size:11.5px;color:var(--muted)}.di{color:var(--dim)}
+.str{display:flex;gap:3px;margin-top:7px}.str i{height:7px;border-radius:3px;flex:1}.s-fertig{background:var(--ok)}.s-wartet{background:var(--blocked)}.s-laeuft{background:var(--working)}.s-offen{background:var(--sel)}
+.fr{display:flex;gap:8px;align-items:center;padding:8px 11px;border-radius:10px;background:color-mix(in srgb,var(--blocked) 13%,transparent)}.fr>div{flex:1;min-width:0}.fr b{display:block;font-weight:600;line-height:16px}.fr small{font-size:11px;color:var(--muted)}
+.lz{display:flex;align-items:center;gap:7px;height:24px;padding:0 4px}.lz .ab{flex:1}.lz small{font-size:11px;color:var(--muted);flex:none}
+.sp{width:11px;height:11px;flex:none;border-radius:50%;border:1.6px solid var(--working);border-right-color:transparent}.ru{width:8px;height:8px;margin:0 2px;flex:none;border-radius:50%;border:1.5px solid var(--dim)}
+.pkt{width:8px;height:8px;margin:0 2px;flex:none;border-radius:50%}.pkt.s-offen{background:none;border:1.5px solid var(--dim)}
+.pb{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--hover);box-shadow:inset 0 0 0 1px var(--border);flex:none}
+.pb i{display:block;height:100%}.pb .f{background:var(--ok)}.pb .l{background:var(--working);background-image:repeating-linear-gradient(135deg,#0000 0 3px,#0004 3px 5px)}.pb .o{background:var(--dim);opacity:.28}
+.ep{display:flex;align-items:center;gap:10px;height:21px}.ep .ab{flex:1;font-weight:600}.ep.still .ab{font-weight:400}.ep.u{padding-left:14px}.ep .pb{width:84px}.ep .ft{width:88px}
+.ft{flex:none;text-align:right;font-size:11.5px;color:var(--muted);white-space:nowrap}.ft b{color:var(--fg);font-weight:600}.ft.ok{color:var(--ok);font-weight:600}
+.mehr{font-size:11.5px;color:var(--muted);height:18px;white-space:nowrap}
+.lg{display:flex;gap:12px;align-items:center}.lg span{display:flex;gap:5px;align-items:center}.lg .pb{width:16px}
+.rechts{width:470px;flex:none;border-left:1px solid var(--border);background:var(--raised);padding:20px;display:flex;flex-direction:column;gap:14px;overflow:hidden}body:not(.hell) .rechts{background:#1c1e22}
+.rechts h2{font-size:21px;line-height:27px;font-weight:600}.box{padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--bg);font-size:11.5px;color:var(--muted);white-space:pre-wrap}
+.sch{display:flex;align-items:center;gap:8px;height:26px}.sch .ab{flex:1}.sch small{font-size:11px;color:var(--dim)}
+.ek{border:1px solid var(--border);border-radius:12px;padding:12px 13px;background:var(--bg);display:flex;flex-direction:column;gap:7px;flex:none}.ek h3{font-size:14.5px;font-weight:600;display:flex;gap:8px;align-items:baseline}.ek h3 .ab{flex:1}.ek h3 small{font-size:11.5px;font-weight:400;color:var(--dim)}
+.ek p{color:var(--muted)}.satz{display:flex;gap:8px;align-items:flex-start}.satz .sp{margin-top:3px}.satz .ru{margin-top:5px}.satz>div{flex:1;min-width:0}.satz small{display:block;font-size:11.5px;color:var(--muted)}
+.kz{display:flex;align-items:center;gap:10px;height:30px;padding:0 13px;border:1px solid var(--border);border-radius:9px;background:var(--bg);flex:none}.kz .ab{flex:1;font-weight:600}.kz .pb{width:84px}.kz.u{margin:2px 0 0;padding:0 10px}
+.zu{font-size:12px;color:var(--muted);display:flex;gap:7px;align-items:center}.pf{font-size:9px;color:var(--dim)}
+.gp{border-top:1px solid var(--border);flex:none;padding:5px 0}.gz{display:flex;gap:18px;align-items:center;padding:0 12px;min-height:30px}.gz>*{min-width:0}.g1{flex:1}.g2{width:330px;flex:none}.g3{width:280px;flex:none}.g4{width:190px;flex:none}.gz.e .g1{padding-left:18px}.gz.e.u .g1{padding-left:36px}.gz .ep{height:28px}.gz .fr{padding:3px 4px 3px 10px;margin:2px 0}.gz .fr .kn{height:24px;padding:0 9px}
+.fuss{flex:none;border-top:1px solid var(--border);padding:10px 18px 12px;display:flex;flex-direction:column;gap:8px}.fuss .r{display:flex;gap:10px;align-items:center}.feld{flex:1;height:42px;border:1.5px solid var(--border);border-radius:10px;display:flex;align-items:center;padding:0 14px;color:var(--dim);font-size:14px}
+.empf{height:42px;border:1px solid var(--border);background:var(--raised);border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 12px;font-weight:600}.empf i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.bs{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:10px 26px;align-content:start}.bs h4{font-size:15px}.bs h5{font-size:11.5px;color:var(--muted);font-weight:600;margin:12px 0 5px}.bs .k{border:1px solid var(--border);border-radius:10px;padding:8px 12px;position:relative}
+.tip{display:inline-block;margin-top:6px;background:var(--raised);border:1px solid var(--border);border-radius:8px;box-shadow:var(--schatten);padding:6px 10px;font-size:12px}.tip small{display:block;color:var(--muted);font-size:11px}
+.mitte{flex:1;display:flex;min-height:0}.fr b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gz .fr b{white-space:normal}.fr small{white-space:nowrap}
+</style></head><body><script>
+const q=new URLSearchParams(location.search),V=q.get("v")||"a",R=+(q.get("r")||0),AUF=q.has("auf");if(q.has("hell"))document.body.className="hell";
+// Teil: [nr, titel, zustand w|l|o]; fertig = Titel der fertigen Teile bzw. deren Anzahl
+const w=n=>Array.from({length:n},(_,i)=>[900+i,"",  "o"]);
+const D=[
+{n:"shop",z:"wartet auf dich",heute:[["14:05",115,"Lieferadresse merken"],["09:40",142,"Startseite ohne Werbung"]],ohneEpic:1,
+ frage:["Soll der Gutschein auch für reduzierte Artikel gelten?",120,"Entscheidung","12 Min."],
+ laeuft:[[117,"Suche nach Rechnung mit Umlauten","Bau","Server"],[143,"Bilder laden langsam auf dem Handy","Analyse","iMac"]],
+ epics:[{nr:110,t:"Bezahlen",ziel:"Kunden bezahlen ohne Umwege und finden ihre Rechnung wieder.",fertig:[[111,"Bezahlen mit Karte"],[112,"Rechnung per E-Mail"],[115,"Lieferadresse merken"]],aktiv:1,i:[[120,"Gutscheine für reduzierte Artikel","w"],[117,"Suche nach Rechnung mit Umlauten","l"],[116,"Versandkosten vor dem Bezahlen zeigen","o"],[123,"Rechnung als PDF herunterladen","o"]],
+   unter:{nr:124,t:"Rückgaben",fertig:[[125,"Rückgabe anmelden"]],i:[[126,"Rückgabe ohne Kundenkonto","o"],[127,"Etikett zum Ausdrucken","o"]]}},
+  {nr:140,t:"Startseite",ziel:"Die Startseite lädt schnell und zeigt, was gerade passt.",aktiv:1,fertig:[[142,"Startseite ohne Werbung"],[144,"Neue Kopfzeile"]],i:[[143,"Bilder laden langsam auf dem Handy","l"],[141,"Angebote nach Jahreszeit","o"],[146,"Banner für den Sommer","o"]]},
+  {nr:160,t:"Newsletter",fertig:[],i:[]},{nr:150,t:"Gutscheine",fertig:Array(12).fill([0,""]),i:[]}]},
+{n:"wetter-app",z:"wartet auf dich",heute:[],frage:["Ab welcher Windstärke soll gewarnt werden?",76,"Entscheidung","3 Min."],laeuft:[],
+ epics:[{nr:70,t:"Warnungen",aktiv:1,fertig:Array(4).fill([0,""]),i:[[76,"Gewitter eine Stunde vorher melden","w"],[78,"Warnton nachts leiser","o"]]},{nr:90,t:"Neue Karte",fertig:Array(8).fill([0,""]),i:w(23)}]},
+{n:"foto-buch",z:"läuft",heute:[["11:20",44,"Album umbenennen"]],laeuft:[[54,"Import bricht bei großen Filmen ab","Gegenprüfung","iMac"]],
+ epics:[{nr:50,t:"Import",aktiv:1,fertig:Array(9).fill([0,""]),i:[[54,"Import bricht bei großen Filmen ab","l"],[51,"Fotos von der Kamera übernehmen","o"],...w(17)]},{nr:40,t:"Alben",fertig:Array(2).fill([0,""]),i:[[43,"Album drucken lassen","o"],[45,"","o"]]}]},
+{n:"vokabeln",z:"heute fertig geworden",heute:[["08:15",12,"Wörter vorlesen lassen"]],laeuft:[],epics:[]},
+{n:"garten",z:"ruht",heute:[],laeuft:[],epics:[{nr:20,t:"Gießplan",fertig:Array(2).fill([0,""]),i:[[22,"Regen mitrechnen","o"],...w(5)]},{nr:30,t:"Beete",fertig:[],i:[[31,"Beet zeichnen","o"],...w(4)]},{nr:33,t:"Ernte",fertig:Array(1).fill([0,""]),i:w(2)},{nr:36,t:"Saatgut",fertig:[],i:w(3)},{nr:38,t:"Werkzeug",fertig:[],i:w(2)}]},
+{n:"notizen",z:"ruht",heute:[],laeuft:[],epics:[{nr:5,t:"Sicherung",fertig:Array(3).fill([0,""]),i:[[8,"Sicherung nachts","o"],...w(3)]}]},
+{n:"rezepte",z:"ruht",heute:[],laeuft:[],epics:[{nr:60,t:"Einkaufsliste",fertig:Array(5).fill([0,""]),i:[[66,"Mengen zusammenzählen","o"],...w(3)]}]}];
+const auf=e=>[...e.i,...(e.unter?e.unter.i:[])],fe=e=>e.fertig.length+(e.unter?e.unter.fertig.length:0);
+const za=e=>{const o=auf(e),l=o.filter(x=>x[2]=="l").length;return{f:fe(e),l,o:o.length-l,w:o.filter(x=>x[2]=="w").length,g:fe(e)+o.length}};
+const alleE=D.flatMap(p=>p.epics),sum=k=>alleE.reduce((n,e)=>n+za(e)[k],0);
+const direkt=e=>({f:e.fertig.length,g:e.fertig.length+e.i.length+(e.unter?1:0)});
+const klar=z=>!z.g?"noch keine Teile":[z.f&&`${z.f} fertig`,z.l&&`${z.l} in Arbeit`,z.o&&`${z.o} offen`].filter(Boolean).join(", ")+(z.w?`, davon wartet ${z.w} auf dich`:"");
+const bar=z=>`<div class="pb">${z.f?`<i class="f" style="flex:${z.f}"></i>`:""}${z.l?`<i class="l" style="flex:${z.l}"></i>`:""}${z.o?`<i class="o" style="flex:${z.o}"></i>`:""}</div>`;
+const ft=z=>!z.g?`<span class="ft">noch keine Teile</span>`:z.f==z.g?`<span class="ft ok">${z.f} von ${z.g} fertig</span>`:`<span class="ft"><b>${z.f} von ${z.g}</b> fertig</span>`;
+const ep=(e,u)=>{const z=za(e);return `<div class="ep ${e.aktiv?"":"still"} ${u?"u":""}"><span class="ab">${e.t}</span>${bar(z)}${ft(z)}</div>`};
+// Zeilen mit Unter-Epic direkt unter seinem Epic
+const zl=p=>p.epics.flatMap(e=>e.unter?[[e,0],[e.unter,1]]:[[e,0]]);
+const weitere=n=>n==1?"+ 1 weiteres Epic":`+ ${n} weitere Epics`;
+const lg=`<div class="lg"><span><div class="pb"><i class="f" style="flex:1"></i></div>fertig</span><span><div class="pb"><i class="l" style="flex:1"></i></div>in Arbeit</span><span><div class="pb"><i class="o" style="flex:1"></i></div>offen</span></div>`;
+const strecke=e=>{const d=direkt(e),s=[...Array(d.f).fill("fertig"),...e.i.filter(x=>x[2]=="w").map(_=>"wartet"),...e.i.filter(x=>x[2]=="l").map(_=>"laeuft"),...Array(e.i.filter(x=>x[2]=="o").length+(e.unter?1:0)).fill("offen")];
+ if(s.length<=24)return `<div class="str">${s.map(x=>`<i class="s-${x}"></i>`).join("")}</div>`;
+ return `<div class="str">${["fertig","wartet","laeuft","offen"].map(k=>[k,s.filter(x=>x==k).length]).filter(x=>x[1]).map(([k,n])=>`<i class="s-${k}" style="flex:${n}"></i>`).join("")}</div>`};
+const frage=f=>`<div class="fr"><div><b>${f[0]}</b><small>#${f[1]} · ${f[2]} · ${f[3]}</small></div><span class="kn voll">Antworten</span></div>`;
+const lauf=s=>`<div class="lz"><i class="sp"></i><span class="ab">#${s[0]} ${s[1]}</span><small>${s[2]}</small></div>`;
+const N=p=>{for(const e of p.epics){const o=auf(e).find(x=>x[2]=="o"&&x[1]);if(o)return o}return null};
+const strich='<span class="di">–</span>',mitR=R>0;
+const eHeute=p=>{const e=p.epics[0];if(!e)return '<span class="di">Kein Vorhaben offen</span>';const d=direkt(e);return `<div style="display:flex;gap:8px"><span class="ab" style="flex:1;font-weight:600">${e.t}</span><span class="kl">${d.f} von ${d.g}${p.epics.length>1?` · +${p.epics.length-1}`:""}</span></div>${strecke(e)}`};
+const eNeu=p=>{const z=zl(p);if(!z.length)return '<span class="di">Kein Epic offen</span>';const offen=AUF&&p.n=="shop",s=offen?z:z.slice(0,3),r=z.slice(s.length).filter(x=>!x[1]).length;return s.map(x=>ep(...x)).join("")+(offen?'<div class="mehr">weniger zeigen</div>':r?`<div class="mehr">${weitere(r)}</div>`:"")};
+const alt=V=="heute",zeigL=alt||!mitR;
+const zeile=(p,i)=>`<div class="ze ${mitR&&!i?"an":""}"><div class="c1" style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><div class="pn ab">${p.n}</div><div class="kl ab">${p.z}</div></div><kbd>${i+1}</kbd></div><div class="c2">${alt?eHeute(p):eNeu(p)}</div><div class="c3">${p.frage?frage(p.frage):strich}</div>${zeigL?`<div class="c4">${p.laeuft.length?p.laeuft.map(lauf).join(""):strich}</div>`:""}${mitR?"":`<div class="c5"><div style="font-size:18px;line-height:22px;font-weight:600" class="${p.heute.length?"":"di"}">${p.heute.length}</div><div class="kl ab">${p.heute[0]?`#${p.heute[0][1]} · ${p.heute[0][0]}`:"heute noch nichts"}</div></div><div class="c5">${N(p)?`<div>#${N(p)[0]}</div><div class="kl ab">${N(p)[1]}</div>`:strich}</div>`}</div>`;
+const nF=D.filter(p=>p.frage).length,nL=D.reduce((n,p)=>n+p.laeuft.length,0),nH=D.reduce((n,p)=>n+p.heute.length,0);
+const dF=alleE.reduce((n,e)=>n+direkt(e).f,0),dG=alleE.reduce((n,e)=>n+direkt(e).g,0);
+const zahlen=`<div class="zahlen">${[["rot",nF,"brauchen dich"],["",0,"davon steht"],["",nL,"laufen"],["",nH,"heute fertig"],alt?["",dF,`von ${dG} Teilaufgaben`,"fertig, in offenen Vorhaben"]:["",sum("f"),`von ${sum("g")} fertig`,`in ${alleE.length} offenen Epics`]].map(([c,n,t,s])=>`<div class="za ${c}"><b>${n}</b><div><span>${t}</span>${s?`<small>${s}</small>`:""}</div></div>`).join("")}</div>`;
+const kopf=`<div class="kopf"><div class="um">${[["Entscheidungen","⌘1"],["Cockpit","⌘2"],["Klassisch","⌘3"],["Backlog","⌘4"]].map(([t,k],i)=>`<span class="${i==1?"an":""}" style="font-weight:600">${t}${i?"":"<em>2</em>"}<small>${k}</small></span>`).join("")}</div><div class="suche">Suchen oder starten<span>⇧⌘P</span></div></div>`;
+const fuss=`<div class="fuss"><div class="r"><b style="font-weight:600;font-size:13px">Leitstand fragen oder beauftragen</b><kbd>⌘L</kbd><span style="color:var(--muted)">Server · bereit</span></div><div class="r"><div class="empf"><i></i>An Leitstand shop <span class="pf">▼</span></div><div class="feld"></div><span class="kn voll" style="height:42px;padding:0 16px">Senden ⏎</span></div></div>`;
+const unten=`<div class="unten"><span class="ab" style="flex:1">Klick auf ein Projekt zeigt die Einzelheiten</span>${alt?"":lg}<span>Server 1</span><span>iMac 2</span></div>`;
+// B: jedes Epic als eigene Tabellenzeile unter der Projektzeile
+const B=(p,i)=>{const voll=AUF&&p.n=="shop",akt=p.epics.some(e=>e.aktiv)||(AUF&&p.n=="garten"),z=zl(p).slice(0,voll?99:3),r=p.epics.length-z.filter(x=>!x[1]).length;
+ const kz=`<div class="gz"><div class="g1" style="display:flex;gap:9px;align-items:baseline"><span class="pf">${akt?"▼":"▶"}</span><span class="pn">${p.n}</span><kbd style="align-self:center">${i+1}</kbd><span class="kl">${p.z}${akt?"":p.epics.length?` · ${p.epics.length==1?"1 Epic, nicht in Arbeit":p.epics.length+" Epics, keines in Arbeit"}`:" · kein Epic offen"}</span></div><span class="kl">${p.heute.length?`heute ${p.heute.length} fertig`:""}</span></div>`;
+ const drin=(e,nr)=>e.i.some(x=>x[0]==nr);
+ return `<div class="gp" ${mitR&&!i?'style="background:var(--sel);border-radius:11px"':""}>${kz}${akt?z.map(([e,u])=>{const s=p.laeuft.find(s=>drin(e,s[0])),f=p.frage&&drin(e,p.frage[1])?p.frage:null,n=e.i.find(x=>x[2]=="o"&&x[1]);return `<div class="gz e ${u?"u":""}"><div class="g1">${ep(e)}</div><div class="g2">${f?frage(f).replace(/<small>.*?<\/small>/,""):strich}</div>${mitR?"":`<div class="g3">${s?lauf(s):strich}</div><div class="g4 ab kl">${n?`#${n[0]} ${n[1]}`:strich}</div>`}</div>`}).join("")+(r>0?`<div class="gz e"><div class="g1 mehr">${weitere(r)}</div></div>`:voll?`<div class="gz e"><div class="g1 mehr">weniger zeigen</div></div>`:""):""}</div>`};
+// Rechte Ansicht
+const s=D[0],[E1,E2,E3,E4]=s.epics,zuKopf=u=>`<div style="display:flex;align-items:flex-start"><div style="flex:1;min-width:0"><h2>shop</h2><div style="color:var(--muted);font-size:12px">${u}</div></div><span class="kn leer">Schließen · esc</span></div>`;
+const WT={w:"wartet",l:"laeuft",o:"offen",f:"fertig"},WO={w:"wartet auf dich",l:"läuft",o:"offen",f:"fertig"};
+const sch=x=>`<div class="sch">${x[2]=="l"?'<i class="sp"></i>':`<i class="pkt s-${WT[x[2]]}"></i>`}<span class="ab" ${x[2]=="f"?'style="color:var(--muted)"':""}>#${x[0]} ${x[1]}</span><small>${WO[x[2]]}</small></div>`;
+const mitF=e=>e.fertig.map(x=>[...x,"f"]),U=[124,"Epic: Rückgaben","o"];
+const ses=`<div><div class="lb" style="padding-bottom:6px">Sitzungen</div>${s.laeuft.map(lauf).join("")}<div class="lz"><i class="ru"></i><span class="ab">#120 Gutscheine für reduzierte Artikel</span><small>Spezifikation</small></div><div class="lz"><i class="ru"></i><span class="ab">Leitstand shop</span></div></div>`;
+const rHeute=zuKopf(`Bezahlen · ${direkt(E1).f} von ${direkt(E1).g} Schritten`)+frage(s.frage)+ses+`<div class="box">Bash(npm run test -- --filter rechnung)
+⎿  PASS src/suche/umlaut.test.ts (14.2 s)
+   Running 3 shell commands…</div><div><div class="lb" style="padding-bottom:6px">Alle Schritte</div>${[...mitF(E1),...E1.i,U].map(sch).join("")}</div><div><div class="lb" style="padding-bottom:6px">Startseite · 2/5</div>${E2.i.map(sch).join("")}</div>`;
+const satz=(t,u)=>`<div class="satz"><i class="sp"></i><div>${t}<small>${u}</small></div><span class="kl">öffnen ›</span></div>`;
+const karte=(e,innen)=>{const z=za(e);return `<div class="ek"><h3><span class="ab">${e.t}</span><small>#${e.nr}</small></h3><p>${e.ziel}</p><div>${bar(z)}<div style="margin-top:5px"><b style="font-weight:600">${z.f} von ${z.g} fertig</b><span style="color:var(--muted)"> · ${klar(z)}</span></div></div>${innen}<div class="zu"><span class="pf">▶</span>${z.o} offen<span style="width:8px"></span><span class="pf">▶</span>${z.f} fertig</div></div>`};
+const naechst=x=>`<div class="satz"><i class="ru"></i><div>Als Nächstes: ${x[1]}<small>#${x[0]}</small></div></div>`;
+const kurzE=(e,u)=>`<div class="kz ${u?"u":""}"><span class="pf">▶</span><span class="ab">${e.t}${u?' <span class="kl" style="font-weight:400">Unter-Epic</span>':""}</span>${za(e).g?bar(za(e)):""}${ft(za(e))}</div>`;
+const rNeu=zuKopf(`${s.epics.length} offene Epics · 1 Frage an dich · 2 in Arbeit`)+karte(E1,frage(s.frage)+satz("Baut gerade „Suche nach Rechnung mit Umlauten“","#117 · seit 25 Minuten · Server")+naechst(E1.i[2])+kurzE(E1.unter,1))+karte(E2,satz("Untersucht gerade „Bilder laden langsam auf dem Handy“","#143 · seit 4 Minuten · iMac")+naechst(E2.i[1]))+`<div style="display:flex;flex-direction:column;gap:6px">${kurzE(E3)}${kurzE(E4)}</div><div class="zu"><span class="pf">▶</span>Heute fertig: 2<span style="width:8px"></span><span class="pf">▶</span>1 ruhende Sitzung</div>`;
+const rUm=zuKopf(`Bezahlen · ${za(E1).f} von ${za(E1).g} fertig`)+frage(s.frage)+ses+[[E1,"Aufgaben im Epic „Bezahlen“",[...E1.i,U]],[E2,"Aufgaben im Epic „Startseite“",E2.i]].map(([e,t,l])=>`<div><div class="lb" style="padding-bottom:6px;text-transform:none;font-size:11.5px">${t}</div>${bar(za(e))}<div class="kl" style="margin:5px 0">${klar(za(e))}</div>${l.map(sch).join("")}<div class="zu" style="margin-top:4px"><span class="pf">▶</span>${fe(e)} fertig</div></div>`).join("");
+const koepfe=["Projekt",alt?"Vorhaben":"Epics","Braucht dich",...(zeigL?["Läuft gerade"]:[]),...(mitR?[]:["Heute fertig","Als Nächstes"])],kl=["c1","c2","c3",...(zeigL?["c4"]:[]),"c5","c5"];
+let h;
+if(V=="bausteine"){const Z=(t,a,n)=>`<div><h5>${t}</h5>${a}</div><div><h5>&nbsp;</h5>${n}</div>`,k=x=>`<div class="k">${x}</div>`,tip=e=>`<div class="tip">${klar(za(e))}<small>grün = fertig · gestreift = in Arbeit · grau = offen</small></div>`,seite=(l,r)=>k(`<div style="display:flex;gap:10px;align-items:center;font-weight:600">${l}<span style="flex:1">shop</span><span class="di" style="font-weight:400;font-size:11px">${r}</span></div>`);
+ const I=D[2].epics[0];
+ h=`<div class="bs"><h4>Heute</h4><h4>Entwurf</h4>${Z("Epic mit wenigen Teilen, Maus darüber",k(`<div style="display:flex"><b style="flex:1;font-weight:600">Bezahlen</b><span class="kl">3 von 8 · +3</span></div>${strecke(E1)}`)+'<div class="kl" style="margin-top:8px">keine Erklärung</div>',k(ep(E1))+tip(E1))}${Z("Epic mit mehr als 24 Teilen: heute bedeutet der Strich plötzlich etwas anderes",k(`<div style="display:flex"><b style="flex:1;font-weight:600">Import</b><span class="kl">${direkt(I).f} von ${direkt(I).g} · +1</span></div>${strecke(I)}`),k(ep(I))+tip(I))}${Z("Alles fertig, Epic noch offen",k(`<div style="display:flex"><b style="flex:1;font-weight:600">Gutscheine</b><span class="kl">12 von 12</span></div>${strecke(E4)}`),k(ep(E4))+`<div class="tip">12 fertig. Das Epic selbst ist noch offen.</div>`)}${Z("Epic ohne Teile",k(`<div style="display:flex"><b style="flex:1;font-weight:600">Newsletter</b><span class="kl">0 von 0</span></div>`),k(ep(E3)))}${Z("Ansicht „Entscheidungen“, Projektliste links",seite('<span style="width:19px;height:19px;border-radius:50%;background:conic-gradient(var(--blocked) 37%,var(--sel) 0);-webkit-mask:radial-gradient(circle,#0000 6.5px,#000 7px)"></span>',"3/8"),seite('<i class="pkt s-wartet"></i>',"4 Epics"))}</div>`}
+else{const innen=V=="a"?`<div class="ko" style="gap:18px"><div class="g1 lb">Projekt und Epics</div><div class="g2 lb">Braucht dich</div>${mitR?"":`<div class="g3 lb">Läuft gerade</div><div class="g4 lb">Als Nächstes</div>`}</div><div class="liste">${D.map(B).join("")}</div>`:`<div class="ko">${koepfe.map((t,i)=>`<div class="${kl[i]} lb">${t}</div>`).join("")}</div><div class="liste">${D.map(zeile).join("")}</div>`;
+ h=kopf+`<div class="mitte"><div class="links ${mitR?"eng":""}">${zahlen}${innen}${unten}</div>${mitR?`<div class="rechts">${alt?rHeute:R==1?rNeu:rUm}</div>`:""}</div>`+fuss}
+document.body.innerHTML=h;
+</script></body></html>
