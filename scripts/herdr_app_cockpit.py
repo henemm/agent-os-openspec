@@ -16,16 +16,18 @@ from herdr_app_projekte import basis_layout, dirigent  # noqa: E402
 
 NAME, MOD = "leitstand", "openspec-cockpit"
 CORE = WURZEL / "core/herdr-app"
-DATEIEN = {name: CORE / MOD / name for name in ("entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "main.js", "mod.json")}
+DATEIEN = {name: CORE / MOD / name for name in ("entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "backlog.js", "main.js", "mod.json")}
 DATEIEN |= {"projekte.js": CORE / "openspec-projekte/modell.js", "lagebild.js": CORE / "openspec-tickets/lagebild.js",
             "leitstand.js": CORE / "openspec-leitstand/leitstand.js"}
 BILDER = HOME / "openspec-bilder"  # Zwischenspeicher des Mods (#1261)
 LAYOUT_DATEI, MOD_ORDNER, TASTEN_DATEI = HOME / f"layouts/{NAME}.json", HOME / "mods" / MOD, HOME / "keys.json"
 MERKER, ABSCHNITT = MOD_ORDNER / "installation.json", f"layout:{NAME}"
-TASTEN = {"cmd-1": f"{MOD}.entscheidungen", "cmd-2": f"{MOD}.cockpit", "cmd-3": f"{MOD}.klassisch", "cmd-l": f"{MOD}.fragen"}
-BIS_4_84 = {**TASTEN, "cmd-3": f"{MOD}.beide"}  # vor der klassischen Ansicht (#1261)
+TASTEN = {"cmd-1": f"{MOD}.entscheidungen", "cmd-2": f"{MOD}.cockpit", "cmd-3": f"{MOD}.klassisch", "cmd-4": f"{MOD}.backlog",
+          "cmd-l": f"{MOD}.fragen"}
+BIS_4_89 = {taste: befehl for taste, befehl in TASTEN.items() if taste != "cmd-4"}  # vor dem Backlog (#1265)
+BIS_4_84 = {**BIS_4_89, "cmd-3": f"{MOD}.beide"}  # vor der klassischen Ansicht (#1261)
 BIS_4_83 = {taste: befehl for taste, befehl in BIS_4_84.items() if taste != "cmd-l"}  # vor dem Eingabefeld (#1257)
-EIGENE = (TASTEN, BIS_4_84, BIS_4_83)
+EIGENE = (TASTEN, BIS_4_89, BIS_4_84, BIS_4_83)
 
 
 def knoten(baum, kennung):

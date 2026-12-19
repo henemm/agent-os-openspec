@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.90.0] - 2026-12-19
+
+### Added — Cockpit: Ansicht „Backlog“ (#1265)
+
+- Vierte Ansicht „Backlog“ (⌘4) im Leitstand der Herdr-App: alle offenen Issues aller Projekte als aufklappbare Gliederung Projekt › Epic › Issue mit „Ohne Epic“, oben Auswertung nach Priorität, Art, Alter und Stand, jede Zahl ein Filter (UND), rechts der Inhalt des gewählten Issues. Laden über eine GraphQL-Abfrage beim Einschalten und alle 5 Minuten; mehr als 100 offene Issues je Repo werden gemeldet und lassen sich mit „Rest laden“ nachholen. Neue reine Logik in `core/herdr-app/openspec-cockpit/backlog.js`, Taste ⌘4 in der Belegung.
+
 ## [4.89.3] - 2026-12-19
 
 ### Fixed — Selbst-Leeren erkennt den echten Bildschirm (#1178)

@@ -242,7 +242,7 @@ class TestEinrichten:
         tasten = json.loads((heim.ordner / "keys.json").read_text())
         assert tasten["global"] == {"cmd-1": "tab.select:1"} and tasten["layout:leitstand"]["cmd-3"] == "openspec-cockpit.klassisch"
         assert {p.name for p in (heim.ordner / "mods/openspec-cockpit").iterdir()} == {
-            "entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "main.js", "mod.json", "projekte.js", "lagebild.js", "leitstand.js",
+            "entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "backlog.js", "main.js", "mod.json", "projekte.js", "lagebild.js", "leitstand.js",
             "installation.json"}
         assert tasten["layout:leitstand"]["cmd-l"] == "openspec-cockpit.fragen"
 
