@@ -47,6 +47,10 @@ Aus ARGUMENTS oder letzter Nachricht; nur lesen: `Explore` (#834).
 Mit Issue-Nummer(n): `python3 ${_H}/session_singleton_guard.py claim --issue <N>[,<M>...]`.
 Dann `workflow.py issue-brief <N>`; ist `PROBLEM=` oder `ZIEL=` leer oder falsch: `workflow.py issue-brief <N> --problem "<was heute stört>" --ziel "<was danach gilt>"` (Alltagssprache).
 
+### 1e. Ticket-Zusammenfassung (#1283)
+
+`python3 ${_H}/ticket_zusammenfassung.py read <N>`. Nur bei `ZUSAMMENFASSUNG=fehlt` die vier Teile in Alltagssprache aus dem Issue-Text schreiben: `ticket_zusammenfassung.py write <N> --ziel "…" --warum "…" --aendert "…" (1–3×) --nicht-dabei "…"`. Vorhandene nicht anfassen; `offline` hält nichts an.
+
 ### 1d. Nur Nachweis offen? (#994)
 
 Mit Issue-Nummer: `workflow.py nachweis <N>`. `WEG=bau`: weiter wie bisher. `WEG=pruefen`: `BEFUND` lesen; nur Nachweise fehlen → `--nur-nachweis` anhängen, sonst weiter wie bisher.
@@ -120,7 +124,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /00-intake · agent-os-openspec 4.90.1
+⚙ /00-intake · agent-os-openspec 4.91.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

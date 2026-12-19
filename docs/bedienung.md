@@ -25,6 +25,8 @@ Schreib:
 
 `#42` ist die Nummer des Issues. Ohne Issue beschreibst du die Aufgabe einfach: `/00-intake Der Export soll auch als CSV gehen`. Auch Fehler beginnen so.
 
+Hat das Issue noch keine Zusammenfassung, schreibt Claude sie oben ins Issue: Ziel, Warum, Was sich ändert und Nicht dabei, in Alltagssprache. Nach deiner Freigabe der Anforderung schärft Claude sie nach; der übrige Issue-Text bleibt unverändert. Aufbau: `docs/ticket-zusammenfassung.md`.
+
 Claude stuft die Aufgabe ein und schlägt einen Weg vor:
 
 | Weg | Wann | Ablauf |

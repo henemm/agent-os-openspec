@@ -76,13 +76,14 @@ Dann registrieren (sonst blockiert das Gate): `$WF set-briefing docs/briefings/[
 [Briefing ab '## Was gebaut wird' WÖRTLICH]
 
 ❗ Du: `approved` — Freigabe der Spec, danach beginnt die Umsetzung
-⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.90.1
+⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.91.0
 
 ---
 
 ## After Approval
 
 Nach "approved" (State `phase4_approved`) bzw. `AUTO_APPROVE=done`:
+**Zusammenfassung schärfen (#1283):** die vier Teile aus Spec und PO-Briefing schärfen, `python3 ${_H}/ticket_zusammenfassung.py write <N> --ziel … --warum … --aendert … --nicht-dabei …` ersetzt den Block (nie doppelt, übriger Text bleibt); `offline` hält nichts an.
 **Phasenende:** `$WF chain 40-tdd-red` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `40-tdd-red` jetzt sofort selbst auf ("approved" ist die Entscheidung); `stop`: Turn mit Übergabe und ❗ Du: `/40-tdd-red #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden (nie ✅).
 
 **IMPORTANT:**

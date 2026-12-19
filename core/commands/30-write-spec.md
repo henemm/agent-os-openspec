@@ -67,6 +67,7 @@ Dann registrieren (sonst blockiert das Gate): `python3 .claude/hooks/workflow.py
 ## After Approval
 
 Nach "approved" (State `phase4_approved`) bzw. `AUTO_APPROVE=done`:
+**Zusammenfassung schärfen (#1283):** die vier Teile aus Spec und PO-Briefing schärfen, `python3 .claude/hooks/ticket_zusammenfassung.py write <N> --ziel … --warum … --aendert … --nicht-dabei …` ersetzt den Block (nie doppelt, übriger Text bleibt); `offline` hält nichts an.
 **Phasenende:** `python3 .claude/hooks/workflow.py chain 40-tdd-red` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `40-tdd-red` jetzt sofort selbst auf ("approved" ist die Entscheidung); `stop`: Turn mit Übergabe und ❗ Du: `/40-tdd-red #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden (nie ✅).
 
 **IMPORTANT:**
