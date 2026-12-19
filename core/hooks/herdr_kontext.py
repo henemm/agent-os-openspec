@@ -38,14 +38,15 @@ _HOOK_DIR = Path(__file__).resolve().parent
 if str(_HOOK_DIR) not in sys.path:
     sys.path.insert(0, str(_HOOK_DIR))
 
-from herdr_needs_you import (_ANSI_RE, _textzeilen, geraet, hc_status,  # noqa: E402
-                             kurztext, workflow_wartet)
+from herdr_needs_you import (_ANSI_RE, _textzeilen, geraet, kurztext,  # noqa: E402
+                             workflow_wartet)
 from hook_utils import (auftrag_autark_open, context_bucket, context_budget_settings,  # noqa: E402
                         context_cut_note, context_stop_applies, context_tokens_from_transcript,
                         context_usage_dir, effective_context_threshold, find_project_root,
                         framework_disabled, record_context_usage, _de_thousands)
 
 FRIST_S = 600.0
+RUHE_S = 600.0  # so lange muss angefangener Text unveraendert stehen (Ersatzsitzung)
 START_FRIST_S = 20.0
 TAKT_S = 1.0
 LESE_S = 1.5
@@ -54,7 +55,7 @@ LESE_S = 1.5
 _ABFRAGEN = b"\x1b]10;?\x1b\\\x1b]11;?\x1b\\\x1b]12;?\x1b\\\x1b[16t\x1b[c"
 _FERTIG = ("done", "idle")
 _SID_RE = re.compile(r"[A-Za-z0-9_.-]{1,128}")
-_KOPF = "<!-- openspec-kontext sitzung={} -->"
+_KOPF = "<!-- openspec-kontext sitzung={} marke={} -->"
 _TOKEN_RE = re.compile(r"\x1b\[([0-9;:]*)m|\x1b\[[0-?]*[ -/]*[@-~]"
                        r"|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b.?|(.)", re.S)
 
@@ -119,10 +120,11 @@ def _zustand_setze(term: str, sid: str, **felder) -> None:
 
 
 def _stand(term: str, sid: str) -> "Path | None":
-    """Pfad des Stands, wenn ihn die Sitzung `sid` geschrieben hat."""
+    """Pfad des Stands, wenn ihn die Sitzung `sid` seit der letzten Eingabe geschrieben hat
+    und noch kein Versuch damit lief (beides setzt eine neue Marke)."""
     pfad = _pfad(term, "stand.md")
     kopf = (_lies(pfad) or "").split("\n", 1)[0]
-    return pfad if sid and kopf == _KOPF.format(sid) else None
+    return pfad if sid and kopf == _KOPF.format(sid, _marke(term) or "-") else None
 
 
 def _zahl(name: str, standard: float) -> float:
@@ -270,12 +272,18 @@ def _wf_auftrag() -> "str | None":
         return None
 
 
-def _auftrag(stand: "Path | None", wf: "str | None") -> str:
+_OFFEN_HINWEIS = ("Eine Entscheidung des PO ist offen: nicht selbst entscheiden. Wiederhole die "
+                  "Frage als letzte Zeile „❗ Du: …“ und warte auf die Antwort des PO.")
+
+
+def _auftrag(stand: "Path | None", wf: "str | None", offen: bool = False) -> str:
     teile = []
     if stand is not None:
         teile.append(f"Der Kontext dieser Sitzung wurde geleert (#1178). Lies zuerst den "
                      f"gesicherten Stand in `{stand}` (Auftrag, Erledigtes, Entscheidungen, "
                      "Offenes, nächster Schritt) und arbeite dort weiter.")
+    if offen:
+        teile.append(_OFFEN_HINWEIS)
     if wf:
         teile.append(wf)
     return "\n\n".join(teile)
@@ -294,9 +302,10 @@ def _startschalter() -> list:
         return []
 
 
-def starte(binary: str, term: str, sid: str, auftrag: str) -> None:
+def starte(binary: str, term: str, sid: str, auftrag: str, offen: bool = False) -> None:
     """Neue Marke setzen und den Helfer starten (losgeloest, mit SYNC=1 im Prozess)."""
-    daten = {"auftrag": auftrag, "flags": _startschalter(), "cwd": os.getcwd(), "sid": sid}
+    daten = {"auftrag": auftrag, "flags": _startschalter(), "cwd": os.getcwd(), "sid": sid,
+             "offen": offen}
     b64 = base64.b64encode(json.dumps(daten).encode("utf-8")).decode("ascii")
     with _sperre(term):
         marke = _setze(term)
@@ -310,16 +319,67 @@ def starte(binary: str, term: str, sid: str, auftrag: str) -> None:
                      stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
 
 
-def _stand_anfordern(term: str, sid: str, stufe: int, tokens: int, schwelle: int) -> None:
+def _stand_anfordern(term: str, sid: str, stufe: int, tokens: int, schwelle: int,
+                     offen: "str | None") -> None:
+    """Einmal je Stufe und Marke (nach einer Eingabe oder einem Versuch neu)."""
     with _sperre(term):
-        if int(_zustand(term, sid).get("gefragt") or 0) >= stufe:
+        zustand, marke = _zustand(term, sid), _marke(term) or "-"
+        if int(zustand.get("gefragt") or 0) >= stufe and zustand.get("gefragt_marke") == marke:
             return
-        _zustand_setze(term, sid, gefragt=stufe)
+        frage = {"text": offen, "marke": marke} if offen else zustand.get("frage")
+        _zustand_setze(term, sid, gefragt=stufe, gefragt_marke=marke, frage=frage)
     print(json.dumps({"decision": "block", "reason": _kopf(tokens, schwelle) + (
         f"Sichere jetzt den Stand mit `{_stand_befehl()}` (Text über stdin: Auftrag, "
         "Erledigtes, Entscheidungen, Offenes, nächster Schritt) und beende dann den Zug; "
-        "die Sitzung leert ihren Kontext danach selbst und arbeitet weiter.")},
-        ensure_ascii=False))
+        "die Sitzung leert ihren Kontext danach selbst und arbeitet weiter.")
+        + (" " + _OFFEN_HINWEIS if offen else "")}, ensure_ascii=False))
+
+
+def _info(binary: str, term: str) -> dict:
+    """`hc get <t> --json` als dict ({} bei jedem Fehler)."""
+    try:
+        out = subprocess.run([binary, "get", term, "--json"], capture_output=True, text=True,
+                             timeout=3, stdin=subprocess.DEVNULL).stdout
+        data = json.loads(out)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _leitstand(info: dict) -> bool:
+    labels = info.get("labels")
+    return isinstance(labels, dict) and labels.get("openspec.rolle") == "leitstand"
+
+
+def _ruhend(info: dict) -> bool:
+    """done/idle; beim Leitstand auch `blocked` der App (❗ Du), nie ein Dialog von Claude."""
+    status = info.get("status") if isinstance(info.get("status"), dict) else {}
+    state = status.get("state")
+    return state in _FERTIG or (state == "blocked" and status.get("app") == "openspec"
+                                and _leitstand(info))
+
+
+def _frage_anhaengen(stand: Path, text: str, info: dict) -> None:
+    """Letzte Antwort an den PO woertlich und die Labels `openspec.frage.*` an den Stand."""
+    labels = info.get("labels") if isinstance(info.get("labels"), dict) else {}
+    fragen = [f"- {k}={v}" for k, v in sorted(labels.items()) if k.startswith("openspec.frage.")]
+    with open(stand, "a", encoding="utf-8") as fh:
+        fh.write("\n\n## Offene Entscheidung des PO (#1178)\n\nLetzte Antwort an den PO "
+                 f"(wörtlich):\n\n{text}\n\nLabels am Terminal:\n"
+                 + ("\n".join(fragen) or "- keine") + "\n")
+
+
+def _uebergeben_aktiv(binary: str, term: str, sid: str, neu) -> bool:
+    """`uebergeben` (Terminal-ID der Ersatzsitzung) gilt nur, solange sie lebt."""
+    if not isinstance(neu, str):
+        return False
+    import herdr_app
+    data = herdr_app.info(binary, neu)
+    if data is None or data.get("state") == "live":
+        return True
+    with _sperre(term):
+        _zustand_setze(term, sid, uebergeben=None, helfer=None)
+    return False
 
 
 def stop(payload: dict) -> None:
@@ -334,19 +394,33 @@ def stop(payload: dict) -> None:
         return
     message = payload.get("last_assistant_message") or ""
     from hook_utils import is_stop_locked
-    if _wartet(message) or is_stop_locked(root) or _uebergeben_wf():
+    if is_stop_locked(root) or _uebergeben_wf():
         return
+    offen, info = None, {}
+    if _wartet(message):
+        info = _info(binary, term)
+        if not _leitstand(info):
+            return
+        offen = message
     with _sperre(term):
-        zustand = _zustand(term, sid)
-    if zustand.get("uebergeben") or (zustand.get("helfer") and zustand["helfer"] == _marke(term)):
+        zustand, marke = _zustand(term, sid), _marke(term)
+    neu = zustand.get("uebergeben")
+    if _uebergeben_aktiv(binary, term, sid, neu):
         return
+    if not isinstance(neu, str) and zustand.get("helfer") and zustand["helfer"] == marke:
+        return  # Helfer laeuft noch (auch der aus `leeren_starten` desselben Zugs)
     if _schliesst_selbst(message):
         return
     stand = _stand(term, sid)
     if stand is None:
-        _stand_anfordern(term, sid, m[2], m[0], m[1])
+        _stand_anfordern(term, sid, m[2], m[0], m[1], offen)
         return
-    starte(binary, term, sid, _auftrag(stand, _wf_auftrag()))
+    frage = zustand.get("frage") if isinstance(zustand.get("frage"), dict) else {}
+    if offen is None and frage.get("text") and frage.get("marke") == (marke or "-"):
+        offen, info = frage["text"], _info(binary, term)
+    if offen:
+        _frage_anhaengen(stand, offen, info)
+    starte(binary, term, sid, _auftrag(stand, _wf_auftrag(), bool(offen)), bool(offen))
 
 
 def leeren_starten(wf: "str | None") -> "tuple[str, str] | None":
@@ -484,12 +558,30 @@ def _bildschirm(binary: str, term: str) -> bytes:
 
 # --- Helfer ------------------------------------------------------------------------
 
-def _hc(binary: str, *args) -> bool:
+def _hc_lauf(binary: str, *args) -> "tuple[int, str]":
+    """(Exit, Fehlertext) eines `hc`-Aufrufs; -1 bei Aufruffehler oder Zeitlimit."""
     try:
-        return subprocess.run([binary, *args], capture_output=True, timeout=10,
-                              stdin=subprocess.DEVNULL).returncode == 0
-    except Exception:
-        return False
+        res = subprocess.run([binary, *args], capture_output=True, text=True, timeout=10,
+                             stdin=subprocess.DEVNULL)
+        return res.returncode, " ".join((res.stderr or res.stdout or "").split())[:200]
+    except Exception as exc:
+        return -1, type(exc).__name__
+
+
+def _hc(binary: str, *args) -> bool:
+    return _hc_lauf(binary, *args)[0] == 0
+
+
+def _senden(binary: str, term: str, text: str) -> bool:
+    """`hc send`; wiederholt nur bei Exit 9 (blocked, mit --force), sonst nie (koennte
+    angekommen sein)."""
+    code, fehler = _hc_lauf(binary, "send", term, text)
+    if code == 9:
+        _protokoll(f"{term}: hc send Exit 9 (blocked), wiederholt mit --force")
+        code, fehler = _hc_lauf(binary, "send", "--force", term, text)
+    if code != 0:
+        _protokoll(f"{term}: hc send Exit {code}: {fehler}")
+    return code == 0
 
 
 def _warte_fertig(binary: str, term: str, marke: str) -> "str | None":
@@ -500,11 +592,11 @@ def _warte_fertig(binary: str, term: str, marke: str) -> "str | None":
             return "abgeschaltet"
         if _marke(term) != marke:
             return "neue Marke (neue Eingabe)"
-        state = hc_status(binary, term)
-        if state == "blocked":
-            return "Terminal meldet blocked"
-        if state in _FERTIG:
+        info = _info(binary, term)
+        if _ruhend(info):
             return None
+        if (info.get("status") or {}).get("state") == "blocked":
+            return "Terminal meldet blocked"
         if time.monotonic() >= ende:
             return "Frist bis done/idle abgelaufen"
         time.sleep(_zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S))
@@ -519,7 +611,7 @@ def _warte_geleert(term: str, vorher: "str | None") -> bool:
     return False
 
 
-def _frisch(binary: str, term: str, daten: dict) -> bool:
+def _frisch(binary: str, term: str, daten: dict) -> "str | None":
     """Angefangener Text: frische Sitzung mit demselben Auftrag, die alte bleibt offen."""
     import herdr_app
     text = (f"Übernahme aus Terminal {term} (#1178): dort steht angefangener Text des PO in "
@@ -532,7 +624,7 @@ def _frisch(binary: str, term: str, daten: dict) -> bool:
         _schreibe(_pfad(neu, "ersatz"), "1")
     _protokoll(f"{term}: angefangener Text, frische Sitzung "
                + (f"in {neu} gestartet" if neu else f"nicht gestartet: {grund}"))
-    return neu is not None
+    return neu
 
 
 def _zuruecknehmen(binary: str, term: str, grund: str, getippt: "str | None" = None) -> bool:
@@ -557,50 +649,91 @@ def _leeren(binary: str, term: str, marke: str, auftrag: str) -> bool:
         return _zuruecknehmen(binary, term, "Eingabezeile zeigt nicht genau /clear, kein enter",
                               getippt)
     with _sperre(term):
-        if _marke(term) != marke or hc_status(binary, term) not in _FERTIG:
+        if _marke(term) != marke or not _ruhend(_info(binary, term)):
             return _zuruecknehmen(binary, term, "vor enter abgebrochen (neue Marke oder "
                                   "nicht mehr fertig)", getippt)
-        if not _hc(binary, "keys", term, "enter"):
-            return _zuruecknehmen(binary, term, "hc keys enter fehlgeschlagen")
+        code, fehler = _hc_lauf(binary, "keys", term, "enter")
+    if code != 0:  # kann trotzdem geleert haben (Betriebsbefund 19.12.2026, 16:04:52)
+        _protokoll(f"{term}: hc keys enter Exit {code}: {fehler}; warte trotzdem auf "
+                   "SessionStart")
     if not _warte_geleert(term, vorher):
-        _protokoll(f"{term}: kein SessionStart (source=clear) in der Frist, Auftrag nicht "
-                   "gesendet")
-        return False
-    ok = _hc(binary, "send", term, auftrag)
+        return _zuruecknehmen(binary, term, "kein SessionStart (source=clear) in der Frist, "
+                              "Auftrag nicht gesendet")
+    ok = _senden(binary, term, auftrag)
     _protokoll(f"{term}: geleert, Auftrag {'gesendet' if ok else 'nicht gesendet (hc send)'}")
     return ok
 
 
+_KEIN_SCHIRM = "\0kein Bildschirm"
+
+
+def _eingabe_lesen(binary: str, term: str) -> "tuple[str, str | None]":
+    """(Art, Inhalt) der Eingabezeile; fehlender Bildschirm zaehlt wie unlesbarer Text."""
+    for _ in range(3):
+        schirm = _bildschirm(binary, term)
+        if schirm.replace(_ABFRAGEN, b"").strip():  # nicht leer und nicht nur Abfragen
+            return eingabe_art(schirm), _getippt(schirm)
+        time.sleep(min(0.5, _zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S)))
+    return "text", _KEIN_SCHIRM
+
+
+def _uebernehmen(binary: str, term: str, daten: dict) -> bool:
+    """Text steht die Ruhezeit lang unveraendert: Ersatzsitzung, nie bei offener Entscheidung
+    und nie aus einer Ersatzsitzung heraus."""
+    if daten.get("offen"):
+        _protokoll(f"{term}: abgebrochen, Text des PO steht und eine Entscheidung ist offen, "
+                   "keine Ersatzsitzung")
+        return False
+    if _lies(_pfad(term, "ersatz")):
+        _protokoll(f"{term}: abgebrochen, Ersatzsitzung startet keine weitere Ersatzsitzung")
+        return False
+    neu = _frisch(binary, term, daten)
+    if neu:
+        with _sperre(term):
+            _zustand_setze(term, str(daten.get("sid") or ""), uebergeben=neu)
+    return neu is not None
+
+
+def _beobachten(binary: str, term: str, marke: str, daten: dict) -> bool:
+    """Eingabezeile beobachten: leer/Vorschlag -> leeren; Text -> keine Taste, weiter
+    beobachten, Ersatzsitzung erst nach der Ruhezeit. Bildschirm ausserhalb der Sperre."""
+    ruhe, inhalt, seit = _zahl("OPENSPEC_KONTEXT_RUHE", RUHE_S), None, time.monotonic()
+    while True:
+        if _abgeschaltet():
+            _protokoll(f"{term}: abgebrochen, abgeschaltet")
+            return False
+        art, neu = _eingabe_lesen(binary, term)
+        with _sperre(term):
+            if _marke(term) != marke:
+                _protokoll(f"{term}: abgebrochen, neue Marke")
+                return False
+        if art != "text":
+            return _leeren(binary, term, marke, daten.get("auftrag", ""))
+        if neu != inhalt:
+            if neu == _KEIN_SCHIRM:
+                _protokoll(f"{term}: kein Bildschirm von hc attach")
+            inhalt, seit = neu, time.monotonic()
+        if time.monotonic() - seit >= ruhe:
+            return _uebernehmen(binary, term, daten)
+        time.sleep(_zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S))
+
+
 def helfer(term: str, marke: str, binary: str, b64: str) -> bool:
-    """Einmaliger Helfer: warten, Eingabezeile pruefen, leeren oder frisch starten."""
+    """Einmaliger Helfer: warten, Eingabezeile beobachten, leeren oder frisch starten.
+    Nach jedem Fehlschlag gilt der Versuch als beendet (naechstes Zugende: neuer Versuch)."""
     daten = json.loads(base64.b64decode(b64).decode("utf-8"))
     grund = _warte_fertig(binary, term, marke)
     if grund:
         _protokoll(f"{term}: abgebrochen, {grund}")
-        return False
-    with _sperre(term):
-        if _marke(term) != marke:
-            _protokoll(f"{term}: abgebrochen, neue Marke")
-            return False
-        for versuch in range(3):
-            schirm = _bildschirm(binary, term)
-            if schirm.replace(_ABFRAGEN, b"").strip():  # nicht leer und nicht nur Abfragen
-                break
-            time.sleep(min(0.5, _zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S)))
-        if not schirm.replace(_ABFRAGEN, b"").strip():
-            # Nie stiller Stillstand: wie Unlesbares behandeln (Ersatzsitzung, höchstens eine).
-            _protokoll(f"{term}: kein Bildschirm von hc attach")
-            art = "text"
-        else:
-            art = eingabe_art(schirm)
-        if art == "text" and _lies(_pfad(term, "ersatz")):
-            _protokoll(f"{term}: abgebrochen, Ersatzsitzung startet keine weitere Ersatzsitzung")
-            return False
-        if art == "text":
-            _zustand_setze(term, str(daten.get("sid") or ""), uebergeben=True)
-    if art == "text":
-        return _frisch(binary, term, daten)
-    return _leeren(binary, term, marke, daten.get("auftrag", ""))
+        ok = False
+    else:
+        ok = _beobachten(binary, term, marke, daten)
+    if not ok:
+        sid = str(daten.get("sid") or "")
+        with _sperre(term):
+            if _zustand(term, sid).get("helfer") == marke:
+                _zustand_setze(term, sid, helfer=None)
+    return ok
 
 
 # --- Kleine Hooks und Einstieg -----------------------------------------------------------
@@ -610,11 +743,40 @@ def _terminal() -> "str | None":
     return herdr_env.hc_terminal()
 
 
-def prompt(_payload: dict) -> None:
+_NICHT_ZUSTAENDIG = ("Hinweis aus Terminal {} (#1178): Der PO arbeitet dort in der alten "
+                     "Sitzung weiter. Du bist für diesen Auftrag nicht mehr zuständig: arbeite "
+                     "nicht weiter daran, melde deinen Stand (Erledigtes, Offenes) und warte.")
+
+
+def _abgeben(term: str, neu: str) -> None:
+    """Der Ersatzsitzung losgeloest melden, dass sie nicht mehr zustaendig ist."""
+    import herdr_env
+    binary = herdr_env.hc_binary()
+    if not binary:
+        return
+    text = _NICHT_ZUSTAENDIG.format(term)
+    _protokoll(f"{term}: Eingabe in der alten Sitzung, Ersatzsitzung {neu} wird abgemeldet")
+    if os.environ.get("OPENSPEC_KONTEXT_SYNC") == "1":
+        _senden(binary, neu, text)
+        return
+    b64 = base64.b64encode(text.encode("utf-8")).decode("ascii")
+    subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "abgeben", neu, binary, b64],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
+
+
+def prompt(payload: dict) -> None:
     term = _terminal()
-    if term:
-        with _sperre(term):
-            _setze(term)
+    if not term:
+        return
+    sid = str(payload.get("session_id") or os.environ.get("CLAUDE_CODE_SESSION_ID") or "")
+    with _sperre(term):
+        _setze(term)
+        neu = _zustand(term, sid).get("uebergeben") if sid else None
+        if isinstance(neu, str):
+            _zustand_setze(term, sid, uebergeben=None)
+    if isinstance(neu, str):
+        _abgeben(term, neu)
 
 
 def start(payload: dict) -> None:
@@ -630,7 +792,7 @@ def stand(text: str) -> None:
         print("STAND=no (kein Terminal der Herdr-App oder keine Sitzungs-ID)")
         return
     pfad = _pfad(term, "stand.md")
-    _schreibe(pfad, _KOPF.format(sid) + "\n" + text)
+    _schreibe(pfad, _KOPF.format(sid, _marke(term) or "-") + "\n" + text)
     print(f"STAND={pfad}")
 
 
@@ -642,6 +804,8 @@ def main() -> None:
         args = sys.argv[1:]
         if len(args) == 5 and args[0] == "helfer":
             helfer(*args[1:])
+        elif len(args) == 4 and args[0] == "abgeben":
+            _senden(args[2], args[1], base64.b64decode(args[3]).decode("utf-8"))
         elif args[:1] == ["stand"]:
             stand(sys.stdin.read())
         elif args[:1] and args[0] in _HOOKS:

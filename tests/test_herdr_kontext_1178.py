@@ -92,10 +92,18 @@ cmd = args[0] if args else ""
 pos = [a for a in args[1:] if not a.startswith("-")]
 term = pos[0] if pos else None
 if cmd == "get":
-    states = plan["state"]
-    state = states.pop(0) if len(states) > 1 else states[0]
-    plan_p.write_text(json.dumps(plan))
-    print(json.dumps({{"id": term, "status": {{"state": state}}}}))
+    if term in (plan.get("tot") or []):
+        sys.stderr.write("error: not_found\n")
+        sys.exit(1)
+    if term == {own!r}:
+        states = plan["state"]
+        state = states.pop(0) if len(states) > 1 else states[0]
+        plan_p.write_text(json.dumps(plan))
+    else:
+        state = "done"
+    print(json.dumps({{"id": term, "state": "live",
+                      "status": {{"state": state, "app": plan.get("app")}},
+                      "labels": (plan.get("labels") or {{}}) if term == {own!r} else {{}}}}))
 elif cmd == "ls":
     print(json.dumps({{"terminals": [{{"address": "x/" + term, "id": term}}]}}))
 elif cmd == "attach":
@@ -114,10 +122,20 @@ elif cmd == "keys":
                           json.dumps(plan["start_cmd"]), json.dumps(plan["start_payload"])],
                          start_new_session=True, stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if args[2:] == ["enter"] and plan.get("enter_fail"):
+        sys.stderr.write(plan["enter_fail"][1] + "\n")
+        sys.exit(plan["enter_fail"][0])
     if plan.get("keys_fail") and args[2:] == ["/", "c", "l", "e", "a", "r"]:
         sys.exit(1)
+elif cmd == "send":
+    codes = plan.get("send_exit") or []
+    code = codes.pop(0) if codes else 0
+    plan_p.write_text(json.dumps(plan))
+    if code:
+        sys.stderr.write("send refused (%d)\n" % code)
+        sys.exit(code)
 else:
-    print(json.dumps({{"terminal": "t42"}}))
+    print(json.dumps({{"terminal": "t42", "address": "t42"}}))
 '''
 
 
@@ -131,7 +149,7 @@ class Welt:
         self.fakebin = tmp / "bin"
         self.fakebin.mkdir()
         hc = self.fakebin / "hc"
-        hc.write_text(_FAKE_HC.format(python=sys.executable, base=str(self.base)))
+        hc.write_text(_FAKE_HC.format(python=sys.executable, base=str(self.base), own=TERM))
         hc.chmod(0o755)
         self.home = tmp / "home"
         self.home.mkdir()
@@ -168,7 +186,8 @@ class Welt:
                    HC_TERMINAL_ID=TERM, CLAUDE_CODE_SESSION_ID=SID,
                    OPENSPEC_KONTEXT_GERAET=str(self.tmp / "ttys999"),
                    OPENSPEC_KONTEXT_SYNC="1", OPENSPEC_KONTEXT_FRIST="3",
-                   OPENSPEC_KONTEXT_START_FRIST="3", OPENSPEC_KONTEXT_TAKT="0.05")
+                   OPENSPEC_KONTEXT_START_FRIST="3", OPENSPEC_KONTEXT_TAKT="0.05",
+                   OPENSPEC_KONTEXT_RUHE="0")
         env.update(extra)
         return env
 
@@ -406,9 +425,10 @@ def test_ac5_started_text_stays_untouched_fresh_session_takes_over(welt, name, s
     hook(welt, "stop", stop_payload(welt))
     assert welt.tasten() == [], f"{name}: keine Taste, nichts abschicken: {welt.hc_args()}"
     assert _fresh_session_calls(welt), f"{name}: frische Sitzung mit Auftrag fehlt"
-    vorher = len(welt.hc_args())
+    vorher = (len(welt.tasten()), len(_fresh_session_calls(welt)))
     hook(welt, "stop", stop_payload(welt))
-    assert len(welt.hc_args()) == vorher, "uebergebene Sitzung loest nicht erneut aus"
+    assert (len(welt.tasten()), len(_fresh_session_calls(welt))) == vorher, \
+        "uebergebene Sitzung loest nicht erneut aus"
 
 
 @pytest.mark.parametrize("name,screen", [
@@ -604,9 +624,10 @@ def test_attach_without_screen_does_nothing_and_logs_reason(welt):
     assert welt.tasten() == [], welt.hc_args()
     assert len(_fresh_session_calls(welt)) == 1, "kein Stillstand: eine Ersatzsitzung"
     assert "kein Bildschirm" in welt.log_text()
-    vorher = len(welt.hc_args())
+    vorher = (len(welt.tasten()), len(_fresh_session_calls(welt)))
     hook(welt, "stop", stop_payload(welt))
-    assert len(welt.hc_args()) == vorher, "uebergebene Sitzung loest nicht erneut aus"
+    assert (len(welt.tasten()), len(_fresh_session_calls(welt))) == vorher, \
+        "uebergebene Sitzung loest nicht erneut aus"
 
 
 def test_replacement_session_starts_no_further_replacement(welt):
@@ -685,7 +706,8 @@ def test_replacement_session_without_screen_starts_no_further_replacement(welt):
 
 
 def test_after_abort_by_new_input_next_stop_starts_helper_again(welt):
-    """AC-3: Abbruch durch neue Eingabe -> der naechste Zugende leert trotzdem."""
+    """AC-3: Abbruch durch neue Eingabe -> der naechste Zugende leert trotzdem.
+    #1178 Leitstand-Runde: nur mit einem Stand, der nach der neuen Eingabe geschrieben ist."""
     welt.screen(SCREEN_LEER, SCREEN_CLEAR)
     welt.plan(state=["working"])
     welt.usage(SID)
@@ -699,6 +721,249 @@ def test_after_abort_by_new_input_next_stop_starts_helper_again(welt):
     time.sleep(1.0)
     assert welt.tasten() == [], "Abbruch ohne Taste"
     welt.plan(state=["done"])
+    assert _block(hook(welt, "stop", stop_payload(welt))) is not None, "alter Stand: neu fragen"
+    sichere_stand(welt)
     hook(welt, "stop", stop_payload(welt))
     args = welt.hc_args()
     assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 1, args
+
+
+# === Leitstand-Runde: docs/specs/fast/leitstand-leeren-1178.md (AC-1 bis AC-7) =============
+
+DU_MSG = "Spec steht.\n\n❗ Du: approved — Spec freigeben"
+LEITSTAND = {"openspec.rolle": "leitstand"}
+FRAGE_LABEL = "openspec.frage.1766160000"
+
+
+def _leitstand_welt(welt, state="blocked", app="openspec", labels=None):
+    welt.plan(state=[state], app=app, labels=dict(LEITSTAND, **(labels or {})))
+
+
+def _zustand(welt) -> dict:
+    p = welt.stand_pfad().with_name(f"{TERM}.zustand.json")
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+def _warte_auf(bedingung, frist=15.0):
+    ende = time.time() + frist
+    while time.time() < ende and not bedingung():
+        time.sleep(0.2)
+
+
+def test_1178b_ac1_leitstand_waiting_for_po_still_clears(welt):
+    _leitstand_welt(welt)
+    welt.usage(SID)
+    sichere_stand(welt)
+    res = hook(welt, "stop", stop_payload(welt, message=DU_MSG))
+    assert _block(res) is None, res.stdout
+    args = welt.hc_args()
+    assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 1, args
+    assert len(welt.sends()) == 1, args
+
+
+def test_1178b_ac1_without_leitstand_label_waiting_stays(welt):
+    welt.plan(state=["blocked"], app="openspec")
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt, message=DU_MSG))
+    assert welt.tasten() == [], welt.hc_args()
+
+
+def test_1178b_ac1_without_label_helper_aborts_on_blocked(welt):
+    welt.plan(state=["blocked"], app="openspec")
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    assert welt.tasten() == [], welt.hc_args()
+    assert "blocked" in welt.log_text()
+
+
+def test_1178b_ac1_real_claude_dialog_is_never_resting(welt):
+    _leitstand_welt(welt, app="claude")
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt, message=DU_MSG))
+    assert welt.tasten() == [], welt.hc_args()
+    assert "blocked" in welt.log_text()
+
+
+def test_1178b_ac2_open_decision_goes_into_stand_and_order(welt):
+    _leitstand_welt(welt, labels={FRAGE_LABEL: "Spec freigeben?"})
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt, message=DU_MSG))
+    stand = welt.stand_pfad().read_text(encoding="utf-8")
+    assert DU_MSG in stand, stand
+    assert FRAGE_LABEL in stand and "Spec freigeben?" in stand, stand
+    text = " ".join(welt.sends()[0][2:])
+    assert "nicht selbst entscheiden" in text and "❗ Du" in text, text
+
+
+def test_1178b_ac2_decision_remembered_while_stand_is_requested(welt):
+    _leitstand_welt(welt, labels={FRAGE_LABEL: "Spec freigeben?"})
+    welt.usage(SID)
+    block = _block(hook(welt, "stop", stop_payload(welt, message=DU_MSG)))
+    assert block is not None and "nicht selbst entscheiden" in block["reason"], block
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt, message="Stand gesichert."))
+    stand = welt.stand_pfad().read_text(encoding="utf-8")
+    assert DU_MSG in stand and FRAGE_LABEL in stand, stand
+    assert "nicht selbst entscheiden" in " ".join(welt.sends()[0][2:])
+
+
+def test_1178b_ac3_stand_before_last_input_is_not_used(welt):
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "prompt", {"hook_event_name": "UserPromptSubmit", "prompt": "weiter",
+                          "session_id": SID})
+    erste = hook(welt, "stop", stop_payload(welt))
+    assert _block(erste) is not None, "alter Stand: einmal neu fragen"
+    assert _block(hook(welt, "stop", stop_payload(welt))) is None, "nur einmal"
+    assert welt.tasten() == [], welt.hc_args()
+
+
+def test_1178b_ac3_stand_is_used_for_exactly_one_attempt(welt):
+    welt.plan(keys_fail=True)
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    assert welt.hc_args().count(CLEAR_KEYS) == 1
+    welt.plan()
+    res = hook(welt, "stop", stop_payload(welt))
+    assert _block(res) is not None, "Versuch lief schon: neu fragen"
+    assert welt.hc_args().count(CLEAR_KEYS) == 1, welt.hc_args()
+
+
+def test_1178b_ac3_stop_of_same_turn_keeps_helper_from_leeren_starten(welt):
+    welt.plan(state=["working"])
+    welt.usage(SID)
+    sichere_stand(welt)
+    env = welt.env(OPENSPEC_KONTEXT_FRIST="8")
+    env.pop("OPENSPEC_KONTEXT_SYNC")
+    code = (f"import sys; sys.path.insert(0, {str(HOOKS_DIR)!r}); import herdr_kontext as h; "
+            "print(h.leeren_starten(None))")
+    res = subprocess.run([sys.executable, "-c", code], env=env, cwd=str(welt.proj),
+                         capture_output=True, text=True, timeout=30)
+    assert "'yes'" in res.stdout, res.stdout + res.stderr
+    assert _block(hook(welt, "stop", stop_payload(welt), env=env)) is None
+    welt.plan(state=["done"])
+    _warte_auf(lambda: welt.sends())
+    args = welt.hc_args()
+    assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 1 and len(welt.sends()) == 1, args
+
+
+def test_1178b_ac4_enter_error_then_sessionstart_sends_and_logs(welt):
+    welt.plan(enter_fail=[3, "boom enter"])
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    assert len(welt.sends()) == 1, welt.hc_args()
+    log = welt.log_text()
+    assert "boom enter" in log and "Exit 3" in log, log
+
+
+def test_1178b_ac4_enter_error_without_sessionstart_takes_back_clear(welt):
+    welt.plan(enter_fail=[3, "boom enter"], sessionstart=False)
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt), env=welt.env(OPENSPEC_KONTEXT_START_FRIST="1"))
+    args = welt.hc_args()
+    assert welt.sends() == [] and args.count(BACKSPACE_KEYS) == 1, args
+    assert "boom enter" in welt.log_text()
+
+
+def test_1178b_ac4_send_retried_only_on_exit_9(welt):
+    welt.plan(send_exit=[9, 0])
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    sends = welt.sends()
+    assert len(sends) == 2 and "--force" in sends[1], sends
+
+
+def test_1178b_ac4_send_never_retried_on_other_errors(welt):
+    welt.plan(send_exit=[1, 0])
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    assert len(welt.sends()) == 1, welt.sends()
+    assert "Exit 1" in welt.log_text()
+
+
+def test_1178b_ac5_after_failed_attempt_next_turn_tries_again(welt):
+    welt.plan(sessionstart=False)
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt), env=welt.env(OPENSPEC_KONTEXT_START_FRIST="1"))
+    assert welt.sends() == []
+    welt.plan()
+    welt.screen(SCREEN_LEER, SCREEN_CLEAR)  # /clear ist zurueckgenommen
+    assert _block(hook(welt, "stop", stop_payload(welt))) is not None, "neuer Versuch fragt"
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    assert welt.hc_args().count(CLEAR_KEYS) == 2 and len(welt.sends()) == 1, welt.hc_args()
+
+
+def test_1178b_ac6_po_typing_no_key_then_clears_when_line_empty(welt):
+    welt.screen(SCREEN_TEXT)
+    welt.usage(SID)
+    sichere_stand(welt)
+    proc = subprocess.Popen([sys.executable, str(HOOK_PY), "stop"], stdin=subprocess.PIPE,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True,
+                            env=welt.env(OPENSPEC_KONTEXT_RUHE="60"), cwd=str(welt.proj))
+    proc.stdin.write(json.dumps(stop_payload(welt)))
+    proc.stdin.close()
+    _warte_auf(lambda: sum(a[:1] == ["attach"] for a in welt.hc_args()) >= 2)
+    assert welt.tasten() == [] and _fresh_session_calls(welt) == [], welt.hc_args()
+    welt.screen(SCREEN_LEER, SCREEN_CLEAR)
+    proc.wait(timeout=30)
+    args = welt.hc_args()
+    assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 1, args
+    assert _fresh_session_calls(welt) == []
+
+
+def test_1178b_ac6_unchanged_text_replacement_only_after_rest_time(welt):
+    welt.screen(SCREEN_TEXT)
+    welt.usage(SID)
+    sichere_stand(welt)
+    beginn = time.time()
+    hook(welt, "stop", stop_payload(welt), env=welt.env(OPENSPEC_KONTEXT_RUHE="1.5"))
+    assert welt.tasten() == []
+    starts = [c for c in welt.hc_calls() if c["args"][:1] == ["run"]]
+    assert len(starts) == 1 and starts[0]["t"] - beginn >= 1.5, starts
+
+
+def test_1178b_ac6_open_decision_never_starts_replacement(welt):
+    _leitstand_welt(welt)
+    welt.screen(SCREEN_TEXT)
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt, message=DU_MSG))
+    assert welt.tasten() == [] and _fresh_session_calls(welt) == [], welt.hc_args()
+    assert "Entscheidung" in welt.log_text()
+
+
+def test_1178b_ac7_handover_stores_id_and_holds_only_while_alive(welt):
+    welt.screen(SCREEN_TEXT)
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    assert _zustand(welt).get("uebergeben") == "t42", _zustand(welt)
+    assert _block(hook(welt, "stop", stop_payload(welt))) is None, "Ersatz lebt: nichts"
+    welt.plan(tot=["t42"])
+    assert _block(hook(welt, "stop", stop_payload(welt))) is not None, "Ersatz tot: neu"
+
+
+def test_1178b_ac7_input_in_old_session_releases_and_notifies_replacement(welt):
+    welt.screen(SCREEN_TEXT)
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    hook(welt, "prompt", {"hook_event_name": "UserPromptSubmit", "prompt": "doch hier",
+                          "session_id": SID})
+    assert not _zustand(welt).get("uebergeben"), _zustand(welt)
+    an_ersatz = [a for a in welt.sends() if "t42" in a]
+    assert len(an_ersatz) == 1, welt.sends()
+    text = " ".join(an_ersatz[0])
+    assert "nicht mehr zuständig" in text and "Stand" in text, text
+    assert _block(hook(welt, "stop", stop_payload(welt))) is not None
