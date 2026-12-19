@@ -30,6 +30,15 @@ function fusszeile(text) {
   return { du: z.startsWith("❗") && !/^(nichts|keine?|nix)\b/iu.test(schritt), schritt, warum };
 }
 
+// Was eine Antworterklärung beendet: nächste Antwort, Trennlinie, Bedienhinweis.
+const ENDE = /^(?:❯\s*)?\d+\.\s|^[─━╌]|^(?:Enter|Esc|Tab|↑|↓)\b.*(?:select|navigate|cancel|toggle)/u;
+
+// Alle in einem Text genannten Tickets (#N), je einmal, in der Reihenfolge des Auftretens (#1300).
+export const genannte = text => [...new Set([...String(text ?? "").matchAll(/(?<![\w&])#(\d+)\b/g)].map(m => m[1]))];
+
+// Ticket der Entscheidung: das der Sitzung, sonst die in der Frage genannten; nie ein geratenes.
+const tickets = (s, frage) => (/^\d+$/.test(s.ticket) ? [s.ticket] : genannte(frage));
+
 // Antworten eines Dialogs vom Bildschirm; eine Reiterleiste heißt mehrere Fragen, dann nur in der Sitzung.
 export function antwortenVom(text) {
   const zeilen = String(text ?? "").split("\n"), antworten = [];
@@ -38,9 +47,10 @@ export function antwortenVom(text) {
     const m = z.match(/^\s*(?:❯\s*)?(\d+)\.\s+(.+)$/u);
     if (!m || /^(Type something|Chat about this)/.test(m[2])) return;
     if (m[1] === "1") antworten.length = 0; // nur die letzte Liste ist der Dialog, frühere stehen im Verlauf
-    const weiter = (zeilen[i + 1] ?? "").trim(), roh = m[2].trim();
+    const roh = m[2].trim(), folge = [];
+    for (let j = i + 1; j < zeilen.length && zeilen[j].trim() && !ENDE.test(zeilen[j].trim()); j++) folge.push(zeilen[j].trim()); // umbrochene Erklärung (#1300)
     antworten.push({ n: Number(m[1]), text: roh.replace(/\s*\(Recommended\)$/, ""), empfohlen: /\(Recommended\)$/.test(roh),
-      beschreibung: weiter && !/^(?:❯\s*)?\d+\.\s|^[─━╌]/u.test(weiter) ? weiter : "" });
+      beschreibung: folge.join(" ") });
   });
   return antworten;
 }
@@ -81,9 +91,9 @@ function eintrag(s, l, jetzt) {
   else if (fuss) { if (!fuss.du) return null; werte = freigabe(fuss.schritt, fuss.warum, s.titel); }
   else if (label("turn") === "du") werte = freigabe(label("next"), "", s.titel);
   else return null;
-  const [art, frage, antworten] = werte, stand = { ...standVon(t), app: r?.app ?? "" };
+  const [art, frage, antworten] = werte, stand = { ...standVon(t), app: r?.app ?? "" }, nummern = tickets(s, frage);
   return { id: JSON.stringify([s.address, stand.turn, stand.status, stand.msg]), art, frage, antworten, dialog: istDialog,
-    sitzung: s, projekt: s.projekt, repo: s.repo ?? null, ticket: s.ticket, seit: s.since, dauer: dauer(s.since, jetzt),
+    sitzung: s, projekt: s.projekt, repo: s.repo ?? null, ticket: nummern[0] ?? "", tickets: nummern, seit: s.since, dauer: dauer(s.since, jetzt),
     steht: s.since != null && jetzt - s.since >= STEHT_AB, stand };
 }
 
@@ -91,9 +101,9 @@ function eintrag(s, l, jetzt) {
 const ABGELEGT = "openspec.frage.";
 function abgelegte(s, jetzt) {
   return Object.entries(s.terminal.labels ?? {}).filter(([k, v]) => k.startsWith(ABGELEGT) && v).map(([label, frage]) => {
-    const seit = parseInt(label.slice(ABGELEGT.length), 10) * 1000 || null;
+    const seit = parseInt(label.slice(ABGELEGT.length), 10) * 1000 || null, nummern = tickets(s, frage);
     return { id: JSON.stringify([s.address, label, frage]), art: "Entscheidung", frage, antworten: [], dialog: false, label,
-      sitzung: s, projekt: s.projekt, repo: s.repo ?? null, ticket: s.ticket, seit, dauer: dauer(seit, jetzt),
+      sitzung: s, projekt: s.projekt, repo: s.repo ?? null, ticket: nummern[0] ?? "", tickets: nummern, seit, dauer: dauer(seit, jetzt),
       steht: seit != null && jetzt - seit >= STEHT_AB, stand: standVon(s.terminal) };
   });
 }
