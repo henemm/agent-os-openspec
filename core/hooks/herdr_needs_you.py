@@ -36,6 +36,7 @@ from hook_utils import framework_disabled  # noqa: E402
 # Wie footer_gate.DU_LINE_RE: „❗ Du: …“ bzw. „‼️ Du: …“
 DU_LINE_RE = re.compile(r"^\s*(?:❗|‼)️?\s*Du\s*:")
 # Fusszeilen, die das Warten aufheben (F005): die letzte Fusszeile entscheidet
+_NICHTS_RE = re.compile(r"(?:nichts|keine?|nix)\b", re.IGNORECASE)
 _ENDE_RE = re.compile(r"^\s*(?:✅\ufe0f?\s*Erledigt|⏳\ufe0f?\s*Läuft noch)")
 # Codezaun nur am Zeilenanfang (hoechstens 3 Leerzeichen), ``` oder ~~~, ab Laenge 3
 # auch direkt hinter einem Listenzeichen (F008); Schliesser ohne Listenzeichen
@@ -83,7 +84,9 @@ def kurztext(message: str) -> "str | None":
             zeile = None
     if zeile is None:
         return None
-    return _bereinigt(zeile)
+    text = _bereinigt(zeile)
+    # „❗ Du: nichts, …“ ist keine Frage an den PO (#1205, wie das Cockpit seit 4.84.1)
+    return None if _NICHTS_RE.match(text) else text
 
 
 def _bereinigt(zeile: str) -> str:

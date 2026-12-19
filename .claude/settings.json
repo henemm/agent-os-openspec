@@ -37,6 +37,12 @@
             "type": "command",
             "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PROJECT_DIR}\" python3 \"${CLAUDE_PROJECT_DIR}/core/hooks/herdr_kontext.py\" start",
             "timeout": 5
+            },
+            {
+              "type": "command",
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PROJECT_DIR}\" python3 \"${CLAUDE_PROJECT_DIR}/core/hooks/leitstand_warten.py\"",
+            "asyncRewake": true,
+            "timeout": 86400
           }
         ]
       }
@@ -265,6 +271,12 @@
             "type": "command",
             "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PROJECT_DIR}\" python3 \"${CLAUDE_PROJECT_DIR}/core/hooks/herdr_kontext.py\" stop",
             "timeout": 10
+            },
+            {
+              "type": "command",
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PROJECT_DIR}\" python3 \"${CLAUDE_PROJECT_DIR}/core/hooks/leitstand_warten.py\"",
+            "asyncRewake": true,
+            "timeout": 86400
           }
         ]
       }

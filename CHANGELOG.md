@@ -7,13 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.87.0] - 2026-12-19
+## [4.88.0] - 2026-12-19
 
 ### Added — Sitzungen leeren ihren Kontext selbst (#1178)
 - Neuer Hook `core/hooks/herdr_kontext.py` (Stop, PostToolUse, UserPromptSubmit, SessionStart): über der Kontext-Schwelle sichert eine Sitzung in der neuen Herdr-App ihren Stand (`herdr_kontext.py stand`), ein einmaliger Helfer tippt nach Zugende `/clear` und sendet nach dem `SessionStart` (source=clear) den Fortsetzungsauftrag mit dem Pfad des Stands. Auch ohne Workflow.
 - Kein Leeren, wenn die Sitzung auf den PO wartet, Hintergrundaufgaben laufen, die Stop-Sperre gilt oder die Sitzung schon übergeben hat; eine neue Eingabe bricht den Helfer ab. Angefangener Text in der Eingabezeile bleibt stehen, dann übernimmt eine frische Sitzung mit denselben Startschaltern.
 - Der Kontext-Hinweis kommt nach jedem Werkzeugaufruf (nicht nur nach Bash), unter einer Sperre je Sitzung genau einmal je Stufe, nie aus Teilagenten (`_track_context` aus `post_bash.py` nach `herdr_kontext.track_context`).
 - `workflow.py handoff --same --start` nutzt in der neuen App den Helfer statt einer neuen Sitzung (ohne Workflow nur mit gesichertem Stand); bei Modellwechsel bleibt es bei der neuen Sitzung. Abschalten: `OPENSPEC_KONTEXT_LEEREN=0`.
+
+## [4.87.0] - 2026-12-19
+
+### Added — Wartemeldungen erreichen den Leitstand des Projekts (#1209)
+- Neuer Hook `core/hooks/leitstand_warten.py` (SessionStart und Stop, `asyncRewake`): Nur Sitzungen mit Herdr-Label `openspec.rolle=leitstand` warten; alle 20 Sekunden liest er `hc ls` (eigener Rechner und per SSH die anderen) und weckt den Leitstand, sobald eine Sitzung seines Projekts auf den PO wartet oder endet. Kein Modell, kein `hc send` der Sitzungen.
+- `kurztext()` in `herdr_needs_you.py` wertet „❗ Du: nichts …“ nicht mehr als Rückfrage (wie im Cockpit seit 4.84.1).
 
 ## [4.86.0] - 2026-12-19
 
