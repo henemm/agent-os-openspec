@@ -728,7 +728,11 @@ def test_f005_label_wird_bei_abbruch_entfernt(umgebung, monkeypatch, abbruch):
     monkeypatch.setattr(dh.time, "time", lambda: T0 + 30)
     with pytest.raises((KeyboardInterrupt, SystemExit)):
         dh.main([REPO, f"#{EPIC}"])
-    assert "openspec.dirigent" not in hc.terminals[EIGEN]["labels"]
+    # #1255: nur Strg-C räumt ab; bei SIGTERM/SIGHUP bleibt das Label als Ausfall-Spur stehen
+    if abbruch == "interrupt":
+        assert "openspec.dirigent" not in hc.terminals[EIGEN]["labels"]
+    else:
+        assert hc.terminals[EIGEN]["labels"].get("openspec.dirigent") == f"{REPO}#{EPIC}"
 
 
 def test_f005_label_ohne_laufendes_programm_fuehrt_nicht(umgebung, monkeypatch):
