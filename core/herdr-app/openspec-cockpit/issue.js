@@ -1,4 +1,5 @@
-// Kontext einer Entscheidung aus ihrem GitHub-Issue (#1261): worum es geht, Ziel, Epic, letzter Stand, Entwurfsbilder. Rein, ohne Import.
+// Kontext einer Entscheidung aus ihrem GitHub-Issue (#1261): worum es geht, Ziel, Epic, letzter Stand, Entwurfsbilder. Rein.
+import { gleicheGruppe } from "./projekte.js"; // Projektgruppe samt Anzeigename (#1264)
 export const ISSUE_ABFRAGE = `query($owner: String!, $repo: String!, $nr: Int!) {
   repository(owner: $owner, name: $repo) { issue(number: $nr) { number title url state body
     parent { number title subIssuesSummary { total completed } }
@@ -19,7 +20,7 @@ export function issueRepos(x, rechnerJson, repos) {
   const namen = [x?.projekt, x?.repo].map(gleichnamig).filter(Boolean), liste = [];
   for (const e of Object.values(daten && typeof daten === "object" ? daten : {})) {
     for (const [name, eintrag] of Object.entries(e?.issues && typeof e.issues === "object" ? e.issues : {})) {
-      if (namen.includes(gleichnamig(name))) liste.push(...reihe(eintrag).map(text).filter(r => /^([\w.-]+\/)?[\w.-]+$/.test(r)));
+      if (namen.includes(gleichnamig(name)) || gleicheGruppe({ projekt: name }, x)) liste.push(...reihe(eintrag).map(text).filter(r => /^([\w.-]+\/)?[\w.-]+$/.test(r)));
     }
   }
   const voll = [...liste, ...(liste.length ? [] : [repoVon(x, repos)])].map(r => (r.includes("/") ? r : `henemm/${r}`));

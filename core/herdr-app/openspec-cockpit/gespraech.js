@@ -1,7 +1,7 @@
 // Eingabefeld für den Leitstand (#1257): an wen eine Nachricht geht, ob sie ankam und was er antwortet. Rein, main.js zeichnet nur.
 // leitstand.js kopiert das Einrichten aus dem Mod openspec-leitstand daneben.
 import { liesRechner, projekte, startbefehl, bereichsName } from "./leitstand.js";
-import { gruppe } from "./projekte.js";
+import { gruppe, anzeigeName } from "./projekte.js";
 
 const gleich = (a, b) => Boolean(a && b) && gruppe(a) === gruppe(b); // dieselbe Projektgruppe wie im Cockpit (#1264)
 const maschineAus = adresse => (adresse?.includes("/") ? adresse.slice(0, adresse.lastIndexOf("/")) : null);
@@ -16,9 +16,10 @@ export function empfaenger(sitzungen, rechnerJson, maschinen, zuordnung = {}) {
   const benannt = sitzungen.filter(s => !sicher(s) && !s.ticket && !/#\d+/.test(name(s)) && /(^|\s)leitstand$|^leitstand\s/i.test(name(s)));
   const kandidaten = [...sitzungen.filter(sicher), ...benannt.filter((s, i) => !benannt.slice(0, i).some(a => gleich(a, s)))];
   const laufend = kandidaten.filter(s => sicher(s) || !kandidaten.some(a => sicher(a) && gleich(a, s)))
-    .map(s => ({ projekt: s.projekt, repo: s.repo ?? null, adresse: s.address, rechner: s.rechner, sitzung: s, ort: null, erreichbar: verbunden(maschinen, maschineAus(s.address)) }));
+    .map(s => ({ projekt: anzeigeName(s.projekt), repo: s.repo ?? null, adresse: s.address, rechner: s.rechner, sitzung: s, ort: null, erreichbar: verbunden(maschinen, maschineAus(s.address)) }));
   const startbar = projekte(liesRechner(rechnerJson).rechner, zuordnung).filter(p => !laufend.some(e => gleich(e, { repo: p.repo })))
-    .map(p => ({ projekt: p.repo, repo: p.repo, adresse: null, rechner: p.rechner, sitzung: null, ort: p, erreichbar: verbunden(maschinen, p.maschine) }));
+    .filter((p, i, alle) => !alle.slice(0, i).some(a => gleich({ repo: a.repo }, { repo: p.repo }))) // ein Eintrag je Gruppe (#1264)
+    .map(p => ({ projekt: anzeigeName(p.repo), repo: p.repo, adresse: null, rechner: p.rechner, sitzung: null, ort: p, erreichbar: verbunden(maschinen, p.maschine) }));
   return [...laufend, ...startbar];
 }
 

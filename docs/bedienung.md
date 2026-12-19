@@ -109,6 +109,16 @@ Auch in der neuen Herdr-App gibt Claude die Arbeit selbst an eine frische Sitzun
 
 Das erste Repo gilt; das nächste wird nur gefragt, wenn es die Nummer dort nicht gibt. Ohne Besitzer gilt `henemm`, ohne Eintrag das Repo der Arbeitskopie. Rechts in „Entscheidungen“ steht neben der Nummer das tatsächlich verwendete Repo. Nach dem Update einmal `scripts/herdr_app_cockpit.py einrichten` ausführen.
 
+**Mehrere Ordner und Repos unter einem Namen (#1264):** Gehören mehrere Ordner oder Repos zu einem Projekt, trag sie in `rechner.json` beim Rechner unter `anzeige` ein, je Anzeigename eine Liste (Bindestrich, Unterstrich und Groß/Klein zählen nicht):
+
+```json
+{ "MacBook Pro": { "ssh": "mbp",
+                   "anzeige": { "The Wild": ["flash-u_ontologie", "playground-wild-poc"] },
+                   "issues": { "flash-u_ontologie": ["playground-wild-poc"] } } }
+```
+
+Das Cockpit zeigt dann eine Zeile „The Wild“, das Eingabefeld einen Empfänger „The Wild“; Filter, Klick, Ziel-Merker und `issues` nutzen dieselbe Gruppe (der Schlüssel unter `issues` darf ein Ordner, ein Repo oder der Anzeigename sein). Ohne `anzeige` bleibt alles wie bisher; eine unlesbare `rechner.json` gilt als „kein Eintrag“.
+
 **Den Leitstand fragen oder beauftragen (#1257):** Unten liegt in allen drei Ansichten ein festes Eingabefeld; ⌘L setzt den Cursor hinein, Esc gibt die Tasten an die Ansicht zurück. Links daneben steht, an wen die Nachricht geht: an den Leitstand des Projekts, das du zuletzt angeklickt hast; ein Klick darauf zeigt alle Empfänger. Enter sendet sofort, ohne Frist zum Zurücknehmen. Darüber siehst du, ob die Nachricht ankam, ob der Leitstand arbeitet und was er antwortet; „Ganzes Gespräch öffnen“ holt die Sitzung nach vorn. Läuft für das Projekt kein Leitstand, startet Enter ihn mit deinem Text. Ist der Rechner nicht erreichbar oder wartet der Leitstand selbst auf eine Antwort von dir, wird nichts gesendet. Dein Text bleibt im Feld, bis die Zustellung bestätigt ist, auch über einen Neustart der App hinweg.
 
 Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den nächsten Befehl aus der letzten Zeile, zum Beispiel `/50-implement #42`.

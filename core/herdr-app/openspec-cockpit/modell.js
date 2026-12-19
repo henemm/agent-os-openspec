@@ -1,6 +1,6 @@
 // Cockpit (#1229): fasst Sitzungen, offene Epics und heute Erledigtes je Projekt zusammen. Rein, main.js zeichnet nur.
 // projekte.js und lagebild.js kopiert das Einrichten aus den Mods openspec-projekte und openspec-tickets daneben.
-import { projektVon, ergaenzt, OHNE_PROJEKT, gruppe } from "./projekte.js";
+import { projektVon, ergaenzt, OHNE_PROJEKT, gruppe, anzeigeName } from "./projekte.js";
 
 const SCHRITTE = { CONTEXT: "Kontext", ANALYSE: "Analyse", SPEC: "Spezifikation", APPROVED: "Freigegeben", "TDD-RED": "Tests",
   IMPLEMENT: "Bau", ADVERSARY: "Gegenprüfung", VALIDATE: "Abnahme", SHIP: "Auslieferung", DEPLOY: "Auslieferung" };
@@ -94,8 +94,10 @@ function laufende(alle) {
   return arbeitet.filter(s => !s.ticket || !arbeitet.some(a => a !== s && a.ticket === s.ticket && gruppe(a) === gruppe(s) && juenger(a, s) > 0));
 }
 
-// Häufigster Ordnername der Sitzungen, sonst der gemerkte, sonst der Repo-Name (#1264).
+// Anzeigename der Gruppe, sonst häufigster Ordnername der Sitzungen, sonst der gemerkte, sonst der Repo-Name (#1264).
 function anzeigename(p, gemerkt) {
+  const eigen = [p.repo, p.name, ...p.sitzungen.map(s => s.projekt)].find(n => n && anzeigeName(n) !== n);
+  if (eigen) return anzeigeName(eigen); // Anzeigename aus rechner.json
   const zahl = new Map();
   for (const s of p.sitzungen) zahl.set(s.projekt, (zahl.get(s.projekt) ?? 0) + 1);
   const haeufig = [...zahl].reduce((a, b) => (b[1] > a[1] ? b : a), [null, 0])[0];
