@@ -39,7 +39,7 @@ def knoten(baum, kennung):
 
 
 def abgeleitetes_layout():
-    """Oben der Umschalter, darunter die Bühne oder klassisch Seitenleiste und Sitzung des Ausgangslayouts, unten das Eingabefeld."""
+    """Oben der Umschalter, darunter die Bühne oder klassisch Seitenleiste und Sitzung des Ausgangslayouts samt Ticket-Leiste (#1278), unten das Eingabefeld."""
     name, basis = basis_layout()
     teile = {kennung: knoten(basis, kennung) for kennung in ("sidebar", "work")}
     for kennung, teil in teile.items():
@@ -48,7 +48,8 @@ def abgeleitetes_layout():
     kopf = {"id": "leitstand-kopf", "type": "block", "size": {"px": 46}, "window_drag": True,
             "content": {"mod": MOD, "props": {"teil": "kopf"}}}
     buehne = {"id": "buehne", "type": "block", "content": {"mod": MOD}}
-    arbeit = {"id": "arbeit", "type": "row", "resizable": basis.get("resizable", True), "children": list(teile.values())}
+    ticket = {"id": "leitstand-ticket", "type": "block", "size": {"px": 340}, "content": {"mod": MOD, "props": {"teil": "ticket"}}}
+    arbeit = {"id": "arbeit", "type": "row", "resizable": basis.get("resizable", True), "children": [*teile.values(), ticket]}
     stapel = {"id": "leitstand", "type": "stack", "active": "buehne", "children": [buehne, arbeit]}
     leiste = {"id": "leitstand-leiste", "type": "block", "size": {"px": 96}, "content": {"mod": MOD, "props": {"teil": "leiste"}}}
     return json.dumps(dict(basis, type="column", title="Leitstand", resizable=False, children=[kopf, stapel, leiste]),

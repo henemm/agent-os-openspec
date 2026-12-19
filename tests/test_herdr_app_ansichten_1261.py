@@ -37,6 +37,7 @@ BILD = "https://github.com/henemm/shop/blob/abc123/docs/hell.png?raw=true"
 def js(tmp_path):
     shutil.copy(CORE / "openspec-cockpit/issue.js", tmp_path / "issue.js")
     shutil.copy(CORE / "openspec-projekte/modell.js", tmp_path / "projekte.js")  # issue.js nutzt die Projektgruppe (#1264)
+    shutil.copy(CORE / "openspec-cockpit/modell.js", tmp_path / "modell.js")  # und uhr() für die Lagetexte (#1278)
     shutil.copy(CORE / "openspec-tickets/lagebild.js", tmp_path / "lagebild.js")
 
     def lauf(ausdruck, **daten):
@@ -140,7 +141,7 @@ class TestEinrichten:
         kopf, stapel, leiste = json.loads((heim.ordner / "layouts/leitstand.json").read_text())["children"]
         assert (stapel["active"], leiste["content"]["props"]) == ("buehne", {"teil": "leiste"})
         arbeit = stapel["children"][1]
-        assert (arbeit["id"], arbeit["type"], [k["id"] for k in arbeit["children"]]) == ("arbeit", "row", ["sidebar", "work"])
+        assert (arbeit["id"], arbeit["type"], [k["id"] for k in arbeit["children"]]) == ("arbeit", "row", ["sidebar", "work", "leitstand-ticket"])  # #1278
         assert (heim.ordner / "mods/openspec-cockpit/issue.js").exists()
 
     def test_tasten_der_vorversionen_werden_umgestellt(self, heim):

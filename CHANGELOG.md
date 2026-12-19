@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.92.0] - 2026-12-19
+
+### Added — Ticket-Leiste in der Ansicht „Klassisch“ (#1278)
+- Rechts neben der geöffneten Sitzung zeigt die Leiste „Ticket dieser Sitzung“ die Zusammenfassung aus dem Issue (Ziel, Warum, Was sich ändert, Nicht dabei, Form aus #1283), darunter Nummer, Projekt, Titel, Epic mit Fortschritt und letzten Stand. Sie folgt der gewählten Sitzung, lädt höchstens einmal je Minute (nach einem Fehler nach 15 Sekunden) und nur, solange Fenster und Leiste sichtbar sind.
+- „Ausblenden“ und „Ticket zeigen“ (im Kopf) schalten sie, die Wahl bleibt über einen Neustart; unter 1200 px Fensterbreite weicht sie von selbst, ohne die Wahl zu ändern.
+- In „Entscheidungen“ bleibt der Kontext unverändert: der Zusammenfassungs-Block wird vor „Worum es geht“ herausgenommen. Die Einrichtung ergänzt den Block `leitstand-ticket` im Layout „Leitstand“.
+
 ## [4.91.0] - 2026-12-19
 
 ### Added — Ticket-Zusammenfassung in Alltagssprache im Issue (#1283, Teil 1 von #1278)
@@ -6479,6 +6486,8 @@ python3 /home/hem/agent-os-openspec/migrate_to_plugin.py /path/to/project --appl
 
 ## [Unreleased]
 
+## [4.92.0] - 2026-12-19
+
 ## [4.78.1] - 2026-12-18
 
 ## [4.75.0] - 2026-12-18
@@ -6904,6 +6913,8 @@ adversary_gate, adversary_verdict_guard, claude_md_protection, docs_location_gua
 ---
 
 ## [Unreleased]
+
+## [4.92.0] - 2026-12-19
 
 ## [4.78.1] - 2026-12-18
 
