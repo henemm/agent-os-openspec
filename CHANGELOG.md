@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.93.2] - 2026-12-19
+
+### Fixed — Platzhalter „Ohne Projekt“ ersetzt im Backlog keinen Projektnamen mehr (#1244)
+- Das Cockpit merkt den Platzhalter nicht mehr als Projektnamen und ignoriert einen schon gemerkten; ohne echten Namen gilt der Repo-Name (`modell.js`, `backlog.js`).
+
 ## [4.93.1] - 2026-12-19
 
 ### Changed — Ticket-Leiste in „Klassisch“ (#1278)

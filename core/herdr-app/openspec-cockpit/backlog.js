@@ -1,6 +1,6 @@
 // Backlog (#1265): alle offenen Issues aller Projekte als Gliederung Projekt > Epic > Issue, Auswertung und Filter. Rein.
 // Verglichen wird immer Repo + Nummer, nie die Nummer allein.
-import { gruppe, anzeigeName } from "./projekte.js";
+import { gruppe, anzeigeName, OHNE_PROJEKT } from "./projekte.js";
 
 const TAG = 86_400_000;
 const text = x => (typeof x === "string" ? x : ""), reihe = x => (Array.isArray(x) ? x : []);
@@ -90,7 +90,7 @@ export function gliedern(github, sitzungen, stapel, jetzt, gemerkt = {}) {
     const k = gruppe({ repo });
     if (!tabelle.has(k)) {
       const eigen = anzeigeName(repo);
-      tabelle.set(k, { name: eigen !== repo ? eigen : text(gemerkt?.[repo]) || repo, repo, repos: [], epics: [], ohneEpic: [], hinweise: [] });
+      tabelle.set(k, { name: eigen !== repo ? eigen : (text(gemerkt?.[repo]) !== OHNE_PROJEKT && text(gemerkt?.[repo])) || repo, repo, repos: [], epics: [], ohneEpic: [], hinweise: [] });
     }
     return tabelle.get(k);
   };

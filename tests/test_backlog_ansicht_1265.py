@@ -102,6 +102,12 @@ class TestGliedern:  # AC-1
         assert erg == [["Laden", 8]]
 
 
+    def test_gemerkter_platzhalter_ersetzt_den_repo_namen_nicht_1244(self, js):
+        erg = js("return b.gliedern(d.gh, [], [], jetzt, { shop: 'Ohne Projekt', lager: 'Laden' }).map(q => q.name);",
+                 gh=github(("shop", SHOP), ("lager", LAGER)))
+        assert sorted(erg) == ["Laden", "shop"]
+
+
 ZYKLEN = {  # F001: Epic-Zyklen dürfen nicht abstürzen
     "a_b": [issue("shop", 1, "epic", epic=("shop", 2)), issue("shop", 2, "epic", epic=("shop", 1)), issue("shop", 3, epic=("shop", 1))],
     "selbst": [issue("shop", 1, "epic", epic=("shop", 1)), issue("shop", 2, epic=("shop", 1))],

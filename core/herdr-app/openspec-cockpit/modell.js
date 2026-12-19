@@ -101,9 +101,10 @@ function anzeigename(p, gemerkt) {
   const eigen = [p.repo, p.name, ...p.sitzungen.map(s => s.projekt)].find(n => n && anzeigeName(n) !== n);
   if (eigen) return anzeigeName(eigen); // Anzeigename aus rechner.json
   const zahl = new Map();
-  for (const s of p.sitzungen) zahl.set(s.projekt, (zahl.get(s.projekt) ?? 0) + 1);
+  for (const s of p.sitzungen) if (s.projekt !== OHNE_PROJEKT) zahl.set(s.projekt, (zahl.get(s.projekt) ?? 0) + 1); // der Platzhalter ist kein Name (#1244)
   const haeufig = [...zahl].reduce((a, b) => (b[1] > a[1] ? b : a), [null, 0])[0];
-  return haeufig ?? ((p.repo && text(gemerkt?.[p.repo])) || p.repo || p.name);
+  const alt = p.repo && text(gemerkt?.[p.repo]);
+  return haeufig ?? ((alt && alt !== OHNE_PROJEKT && alt) || p.repo || p.name);
 }
 
 // Alles, was das Cockpit zeigt: { zahlen, projekte, rechner, namen }. `stapel` ist die Liste aus entscheidungen.js.
@@ -124,7 +125,7 @@ export function cockpit(alle, stapel, github, gemerkt = {}) {
   const namen = {};
   const projekte = [...tabelle.values()].map(p => {
     const name = anzeigename(p, gemerkt);
-    if (p.repo && p.sitzungen.length) namen[p.repo] = name;
+    if (p.repo && p.sitzungen.length && name !== OHNE_PROJEKT) namen[p.repo] = name;
     const laeuft = laufende(p.sitzungen), aeltestes = p.wartet.find(x => x.steht);
     const zustand = aeltestes ? "steht" : p.wartet.length ? "wartet" : laeuft.length ? "laeuft" : p.heute.length ? "fertig" : "ruht";
     return { name, repo: p.repo, zustand, zustandText: aeltestes ? `steht ${aeltestes.dauer}` : ZUSTAND[zustand], wartet: p.wartet, laeuft,

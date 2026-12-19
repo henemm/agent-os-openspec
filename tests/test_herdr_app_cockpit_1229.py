@@ -214,6 +214,13 @@ class TestCockpit:
         return js("const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, d.gh && m.ausGithub(d.gh)); b.liste = m.gefiltert(b.projekte, d.filter).map(p => p.name); return b;",
                   s=s, gh=github() if gh else None, filter=filter)
 
+    def test_platzhalter_wird_nie_gemerkt_und_nie_angezeigt_1244(self, js):
+        s = [sitzung("t1", projekt="Ohne Projekt", ticket="")]
+        for s0 in s:
+            s0["repo"] = "home-assistant-config"
+        b = js("return m.cockpit(d.s, [], null, { 'home-assistant-config': 'Ohne Projekt' });", s=s)
+        assert b["projekte"][0]["name"] == "home-assistant-config" and b["namen"].get("home-assistant-config") != "Ohne Projekt"
+
     def test_projekt_mit_vorhaben_strecke_und_naechstem(self, js):
         b = self.bild(js)
         shop, foto = b["projekte"]
