@@ -1,0 +1,46 @@
+.......FF                                                                [100%]
+=================================== FAILURES ===================================
+___________ test_fremde_nachricht_gilt_als_notification_turn[cross] ____________
+
+form = 'cross'
+
+    @pytest.mark.parametrize("form", FORMS)
+    def test_fremde_nachricht_gilt_als_notification_turn(form):
+        """Beide Formen sind harness-injizierte Turns (Marker-Liste, #46/#141).
+    
+        Seit #754 faengt die Halt-Teilsatz-Regel die meisten Faelle schon ab; der
+        Marker ist die zweite, von der Satzbau-Regel unabhaengige Absicherung.
+        """
+        sys.path.insert(0, str(HOOKS_DIR))
+        import phase_listener
+>       assert phase_listener._is_notification_turn(_msg(form, "weiter")) is True
+E       assert False is True
+E        +  where False = <function _is_notification_turn at 0x10bb226c0>('<cross-session-message from="x">weiter</cross-session-message>')
+E        +    where <function _is_notification_turn at 0x10bb226c0> = <module 'phase_listener' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1058/core/hooks/phase_listener.py'>._is_notification_turn
+E        +    and   '<cross-session-message from="x">weiter</cross-session-message>' = _msg('cross', 'weiter')
+
+tests/test_phase_listener_fremde_nachrichten_1058.py:99: AssertionError
+_____________ test_fremde_nachricht_gilt_als_notification_turn[hc] _____________
+
+form = 'hc'
+
+    @pytest.mark.parametrize("form", FORMS)
+    def test_fremde_nachricht_gilt_als_notification_turn(form):
+        """Beide Formen sind harness-injizierte Turns (Marker-Liste, #46/#141).
+    
+        Seit #754 faengt die Halt-Teilsatz-Regel die meisten Faelle schon ab; der
+        Marker ist die zweite, von der Satzbau-Regel unabhaengige Absicherung.
+        """
+        sys.path.insert(0, str(HOOKS_DIR))
+        import phase_listener
+>       assert phase_listener._is_notification_turn(_msg(form, "weiter")) is True
+E       assert False is True
+E        +  where False = <function _is_notification_turn at 0x10bb226c0>('<hc from="t3 lead">weiter</hc>')
+E        +    where <function _is_notification_turn at 0x10bb226c0> = <module 'phase_listener' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1058/core/hooks/phase_listener.py'>._is_notification_turn
+E        +    and   '<hc from="t3 lead">weiter</hc>' = _msg('hc', 'weiter')
+
+tests/test_phase_listener_fremde_nachrichten_1058.py:99: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_phase_listener_fremde_nachrichten_1058.py::test_fremde_nachricht_gilt_als_notification_turn[cross]
+FAILED tests/test_phase_listener_fremde_nachrichten_1058.py::test_fremde_nachricht_gilt_als_notification_turn[hc]
+2 failed, 7 passed in 0.70s

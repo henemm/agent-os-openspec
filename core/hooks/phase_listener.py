@@ -57,6 +57,10 @@ NOTIFICATION_MARKERS = [
     # fälschbar (Einrückung schützt gegen Frame-Fälschung, siehe Kontext-Doku).
     '<agent-message from="',
     "[Subagent hand-back]",
+    # Issue #1058: Nachrichten anderer Sitzungen, zweite Absicherung neben
+    # der Halt-Teilsatz-Regel (#754).
+    "<cross-session-message",
+    "<hc from=",
 ]
 
 # Position innerhalb derer freigabe-relevante Phrasen (approval/GREEN/override)
