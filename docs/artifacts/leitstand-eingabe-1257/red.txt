@@ -1,0 +1,874 @@
+EEEEEEEEEEEEEEE.................FF...                                    [100%]
+==================================== ERRORS ====================================
+____ ERROR at setup of TestEmpfaenger.test_ohne_wahl_der_laufende_leitstand ____
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_ohne_wahl_der_laufende_le0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_ohne_wahl_der_laufende_le0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+_ ERROR at setup of TestEmpfaenger.test_gewaehltes_projekt_ohne_leitstand_wird_startbar_nie_ersetzt _
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_gewaehltes_projekt_ohne_l0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_gewaehltes_projekt_ohne_l0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+_ ERROR at setup of TestEmpfaenger.test_getrennter_rechner_sendet_und_startet_nicht _
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_getrennter_rechner_sendet0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_getrennter_rechner_sendet0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+_ ERROR at setup of TestEmpfaenger.test_zwei_leitstaende_gewaehlte_adresse_gilt _
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_zwei_leitstaende_gewaehlt0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_zwei_leitstaende_gewaehlt0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+_____ ERROR at setup of TestEmpfaenger.test_lage_bei_arbeit_und_rueckfrage _____
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_lage_bei_arbeit_und_rueck0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_lage_bei_arbeit_und_rueck0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+_ ERROR at setup of TestEmpfaenger.test_kaputte_rechnerliste_laesst_laufende_stehen _
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_kaputte_rechnerliste_laes0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_kaputte_rechnerliste_laes0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+_ ERROR at setup of TestAntwort.test_letzte_antwort_auf_diese_nachricht_ohne_umbruch _
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_letzte_antwort_auf_diese_0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_letzte_antwort_auf_diese_0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+_ ERROR at setup of TestAntwort.test_aeltere_nachricht_bekommt_nur_ihre_antwort _
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_aeltere_nachricht_bekommt0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_aeltere_nachricht_bekommt0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+_ ERROR at setup of TestAntwort.test_ungelesene_nachricht_zeigt_keine_alte_antwort _
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_ungelesene_nachricht_zeig0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_ungelesene_nachricht_zeig0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+_____ ERROR at setup of TestAntwort.test_werkzeugzeilen_sind_keine_antwort _____
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_werkzeugzeilen_sind_keine0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_werkzeugzeilen_sind_keine0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+___________________ ERROR at setup of TestStand.test_verlauf ___________________
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_verlauf0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_verlauf0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+_ ERROR at setup of TestStand.test_fertig_aber_nachricht_nicht_auf_dem_bildschirm _
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_fertig_aber_nachricht_nic0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_fertig_aber_nachricht_nic0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+_ ERROR at setup of TestSenden.test_wortlaut_geht_genau_einmal_und_ohne_force __
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_wortlaut_geht_genau_einma0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_wortlaut_geht_genau_einma0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+_________ ERROR at setup of TestSenden.test_fehler_liefern_einen_grund _________
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_fehler_liefern_einen_grun0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_fehler_liefern_einen_grun0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+___ ERROR at setup of TestSenden.test_start_nimmt_den_auftrag_woertlich_mit ____
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_start_nimmt_den_auftrag_w0')
+
+    @pytest.fixture
+    def js(tmp_path):
+        for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_eingabe_1257.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1584/test_start_nimmt_den_auftrag_w0/gespraech.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1257/core/herdr-app/openspec-cockpit/gespraech.js'
+
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/shutil.py:313: FileNotFoundError
+=================================== FAILURES ===================================
+___ TestEinrichten.test_richtet_ein_ohne_umzuschalten_auch_beim_zweiten_mal ____
+
+self = <test_herdr_app_cockpit_1229.TestEinrichten object at 0x10ad9f610>
+heim = <function heim.<locals>.lauf at 0x10afd5590>
+
+    def test_richtet_ein_ohne_umzuschalten_auch_beim_zweiten_mal(self, heim):  # #1238
+        for _ in range(2):
+            r = heim("einrichten")
+            assert r.returncode == 0, r.stderr
+        assert "layout.switch" not in heim.protokoll.read_text()
+        layout = json.loads((heim.ordner / "layouts/leitstand.json").read_text())
+        kopf, stapel = layout["children"]
+        assert (layout["type"], layout["titlebar"], kopf["content"]["props"]) == ("column", "none", {"teil": "kopf"})
+        assert [k["id"] for k in stapel["children"]] == ["buehne", "arbeit"] and stapel["children"][1]["children"][0]["id"] == "work"
+        tasten = json.loads((heim.ordner / "keys.json").read_text())
+        assert tasten["global"] == {"cmd-1": "tab.select:1"} and tasten["layout:leitstand"]["cmd-3"] == "openspec-cockpit.beide"
+>       assert {p.name for p in (heim.ordner / "mods/openspec-cockpit").iterdir()} == {
+            "entscheidungen.js", "modell.js", "gespraech.js", "main.js", "mod.json", "projekte.js", "lagebild.js", "leitstand.js",
+            "installation.json"}
+E       AssertionError: assert {'entscheidun...dell.js', ...} == {'entscheidun...main.js', ...}
+E         
+E         Extra items in the right set:
+E         'leitstand.js'
+E         'gespraech.js'
+E         Use -v to get more diff
+
+tests/test_herdr_app_cockpit_1229.py:240: AssertionError
+___ TestEinrichten.test_belegung_der_vorversion_wird_ergaenzt_eigene_bleibt ____
+
+self = <test_herdr_app_cockpit_1229.TestEinrichten object at 0x10ad9f750>
+heim = <function heim.<locals>.lauf at 0x10adf28d0>
+
+    def test_belegung_der_vorversion_wird_ergaenzt_eigene_bleibt(self, heim):  # #1257
+        alt = {"cmd-1": "openspec-cockpit.entscheidungen", "cmd-2": "openspec-cockpit.cockpit", "cmd-3": "openspec-cockpit.beide"}
+        pfad = heim.ordner / "keys.json"
+        pfad.write_text(json.dumps({"global": {}, "layout:leitstand": alt}))
+        heim("einrichten")
+>       assert json.loads(pfad.read_text())["layout:leitstand"]["cmd-l"] == "openspec-cockpit.fragen"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'cmd-l'
+
+tests/test_herdr_app_cockpit_1229.py:250: KeyError
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_richtet_ein_ohne_umzuschalten_auch_beim_zweiten_mal
+FAILED tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_belegung_der_vorversion_wird_ergaenzt_eigene_bleibt
+ERROR tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_ohne_wahl_der_laufende_leitstand
+ERROR tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_gewaehltes_projekt_ohne_leitstand_wird_startbar_nie_ersetzt
+ERROR tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_getrennter_rechner_sendet_und_startet_nicht
+ERROR tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_zwei_leitstaende_gewaehlte_adresse_gilt
+ERROR tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_lage_bei_arbeit_und_rueckfrage
+ERROR tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_kaputte_rechnerliste_laesst_laufende_stehen
+ERROR tests/test_herdr_app_eingabe_1257.py::TestAntwort::test_letzte_antwort_auf_diese_nachricht_ohne_umbruch
+ERROR tests/test_herdr_app_eingabe_1257.py::TestAntwort::test_aeltere_nachricht_bekommt_nur_ihre_antwort
+ERROR tests/test_herdr_app_eingabe_1257.py::TestAntwort::test_ungelesene_nachricht_zeigt_keine_alte_antwort
+ERROR tests/test_herdr_app_eingabe_1257.py::TestAntwort::test_werkzeugzeilen_sind_keine_antwort
+ERROR tests/test_herdr_app_eingabe_1257.py::TestStand::test_verlauf - FileNot...
+ERROR tests/test_herdr_app_eingabe_1257.py::TestStand::test_fertig_aber_nachricht_nicht_auf_dem_bildschirm
+ERROR tests/test_herdr_app_eingabe_1257.py::TestSenden::test_wortlaut_geht_genau_einmal_und_ohne_force
+ERROR tests/test_herdr_app_eingabe_1257.py::TestSenden::test_fehler_liefern_einen_grund
+ERROR tests/test_herdr_app_eingabe_1257.py::TestSenden::test_start_nimmt_den_auftrag_woertlich_mit
+2 failed, 20 passed, 15 errors in 4.55s

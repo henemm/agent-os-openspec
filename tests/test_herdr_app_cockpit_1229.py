@@ -238,7 +238,19 @@ class TestEinrichten:
         tasten = json.loads((heim.ordner / "keys.json").read_text())
         assert tasten["global"] == {"cmd-1": "tab.select:1"} and tasten["layout:leitstand"]["cmd-3"] == "openspec-cockpit.beide"
         assert {p.name for p in (heim.ordner / "mods/openspec-cockpit").iterdir()} == {
-            "entscheidungen.js", "modell.js", "main.js", "mod.json", "projekte.js", "lagebild.js", "installation.json"}
+            "entscheidungen.js", "modell.js", "gespraech.js", "main.js", "mod.json", "projekte.js", "lagebild.js", "leitstand.js",
+            "installation.json"}
+        assert tasten["layout:leitstand"]["cmd-l"] == "openspec-cockpit.fragen"
+
+    def test_belegung_der_vorversion_wird_ergaenzt_eigene_bleibt(self, heim):  # #1257
+        alt = {"cmd-1": "openspec-cockpit.entscheidungen", "cmd-2": "openspec-cockpit.cockpit", "cmd-3": "openspec-cockpit.beide"}
+        pfad = heim.ordner / "keys.json"
+        pfad.write_text(json.dumps({"global": {}, "layout:leitstand": alt}))
+        heim("einrichten")
+        assert json.loads(pfad.read_text())["layout:leitstand"]["cmd-l"] == "openspec-cockpit.fragen"
+        pfad.write_text(json.dumps({"global": {}, "layout:leitstand": {"cmd-1": "app.help"}}))
+        heim("einrichten")
+        assert json.loads(pfad.read_text())["layout:leitstand"] == {"cmd-1": "app.help"}
 
     def test_fehlgeschlagene_pruefung_aendert_nichts(self, heim):
         assert heim("einrichten", CHECK="1").returncode != 0

@@ -1,17 +1,20 @@
 // Leitstand (#1229): Entscheidungsstapel, Cockpit oder beide. Dieselbe Datei zeichnet Kopf (props.teil "kopf") und Bühne.
-// Sendet nur auf Klick oder Taste des PO, und erst nach Ablauf der Frist für „Rückgängig“.
+// Antworten gehen nur auf Klick oder Taste des PO hinaus, und erst nach Ablauf der Frist für „Rückgängig“.
+// Unten liegt fest das Eingabefeld für den Leitstand (#1257); es sendet sofort auf Enter.
 import { View, div, svg, PathBuilder } from "gpui-kit";
-import { h_flex, v_flex, InputState, Input } from "gpui-base";
-import { agents, terminals, panes, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, appHome, home,
+import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
+import { agents, terminals, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, appHome, home,
   props, shared, setShared, nextCommand } from "herdr";
 import { sitzungen, cockpit, gefiltert, letzteAusgabe, nachVorn, ausGithub, tagesbeginn, uhr, ABFRAGE } from "./modell.js";
 import { stapel, lesauftraege, standVon, zustellen, taste, FRIST } from "./entscheidungen.js";
+import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, standVon as nachrichtStand } from "./gespraech.js";
+import { rolleAus } from "./leitstand.js";
 
 const MERKE = "openspec.leitstand", ANSICHTEN = [["entscheidungen", "Entscheidungen", "⌘1"], ["cockpit", "Cockpit", "⌘2"], ["beide", "Beide", "⌘3"]];
-const ICON = "mods/workspace-chrome/";
+const ICON = "mods/workspace-chrome/", START_FRIST = 90000;
 const stand = () => ({ ansicht: "beide", arbeit: false, zahl: 0, ...shared(MERKE) });
 const merke = neu => { if (Object.entries(neu).some(([k, v]) => stand()[k] !== v)) setShared(MERKE, { ...stand(), ...neu }); };
-const zeigen = ansicht => { merke({ ansicht, arbeit: false, ruf: Date.now() }); run("layout.select", { stack: "leitstand", child: "buehne" }); };
+const zeigen = (ansicht, feld = false) => { merke({ ansicht, arbeit: false, ruf: Date.now(), feld }); run("layout.select", { stack: "leitstand", child: "buehne" }); };
 const nachArbeit = () => { merke({ arbeit: true }); run("layout.select", { stack: "leitstand", child: "arbeit" }); };
 const oeffnen = s => {
   if (!s.pane) return run("terminal.peek", { terminal: s.address });
@@ -23,7 +26,8 @@ export default class OpenspecCockpit extends View {
   init(_props, cx) {
     Object.assign(this, { kopf: props()?.teil === "kopf", lesen: {}, unterwegs: new Set(), weg: new Set(), spaeter: {}, vorn: null,
       gesendet: [], meldung: "", anders: null, projekt: null, filter: null, github: null, ghFehler: false, rechnerJson: null,
-      ausgabe: "", breite: 1300, fokus: null, ruf: null });
+      ausgabe: "", breite: 1300, fokus: null, ruf: null,
+      rolle: null, zuordnung: {}, schreibt: false, imFeld: false, auswahl: false, grund: "", gelesen: null, leseStand: null, leseBis: 0 });
     this.h = cx.focus_handle();
     if (!this.kopf) {
       this.feld = InputState.new({ placeholder: "Deine Antwort, Enter sendet" });
@@ -31,20 +35,29 @@ export default class OpenspecCockpit extends View {
         const x = this.stapel().find(e => e.id === this.anders), text = this.feld.value().trim();
         if (x && text) this.antworten(x, { text }, cx);
       });
+      this.eingabe = InputState.new({ placeholder: "Frage oder Auftrag, Enter sendet", value: stand().entwurf ?? "" });
+      this.eingabe.on("submit", (_e, cx) => this.abschicken(cx));
+      this.eingabe.on("focus", (_e, cx) => { this.schreibt = true; cx.notify(); });
+      this.eingabe.on("blur", (_e, cx) => { this.schreibt = false; cx.notify(); });
+      if (stand().nachricht?.phase === "zustellung") { // die App endete mitten im Senden
+        merke({ nachricht: null });
+        this.grund = "Ob deine letzte Nachricht ankam, ist offen. Sieh vor dem erneuten Senden im Gespräch nach.";
+      }
     }
     if (checking()) return;
     cx.spawn(async cx => { for (;;) { this.befehl(await nextCommand()); cx.notify(); } });
     if (this.kopf) return;
     this.laden(cx);
-    cx.timer.every(500, () => this.fokusPruefen());
-    cx.timer.every(2000, cx => { if (fenster()?.visible) this.bildschirmeLesen(cx); merke({ zahl: this.stapel().length }); });
+    cx.timer.every(500, () => { this.fokusPruefen(); merke({ entwurf: this.eingabe.value() }); });
+    cx.timer.every(2000, cx => { this.startPruefen(cx); if (fenster()?.visible) { this.bildschirmeLesen(cx); this.antwortLesen(cx); } merke({ zahl: this.stapel().length }); });
     cx.timer.every(30000, cx => { if (fenster()?.visible) cx.notify(); });
     cx.timer.every(60000, cx => { if (fenster()?.visible) this.laden(cx); });
   }
 
   befehl(name) {
     if (ANSICHTEN.some(([id]) => id === name)) zeigen(name);
-    if (!this.kopf) this.h.focus(); // auch „focus“ der App
+    if (name === "fragen" && stand().arbeit) zeigen(stand().ansicht, true); // sonst nur den Cursor setzen, sofort
+    if (!this.kopf) (name === "fragen" ? this.eingabe : this.h).focus(); // auch „focus“ der App
   }
 
   // Wählt der PO anderswo eine Sitzung (Mitteilung, Suche), kommt sie nach vorn statt hinter der Bühne zu bleiben.
@@ -52,7 +65,7 @@ export default class OpenspecCockpit extends View {
     const jetzt = focused()?.terminal ?? null;
     if (!stand().arbeit && nachVorn(this.fokus, jetzt, terminals())) nachArbeit();
     if (jetzt) this.fokus = jetzt;
-    if (stand().ruf !== this.ruf) { this.ruf = stand().ruf; this.h.focus(); } // Ansicht gewählt: Tasten gelten der Bühne
+    if (stand().ruf !== this.ruf) { this.ruf = stand().ruf; (stand().feld ? this.eingabe : this.h).focus(); } // Ansicht gewählt: Tasten gelten der Bühne
   }
 
   laden(cx) {
@@ -62,6 +75,8 @@ export default class OpenspecCockpit extends View {
         const pfad = (d.pfad || ".openspec/dirigent/lagebild.json").replace(/[^/]*$/, "rechner.json");
         this.rechnerJson = await readTextFile(d.rechner ? pfad : `${home()}/${pfad}`, { on: d.rechner ?? null });
       } catch { /* Projekte dann nur nach Ordner */ }
+      try { this.rolle = rolleAus(await readTextFile(`${home()}/.config/herdr-core/leitstand-agent.json`)); } catch { this.rolle = null; }
+      try { this.zuordnung = JSON.parse(await readTextFile(`${appHome()}/mods/openspec-leitstand/installation.json`) ?? "{}").maschinen ?? {}; } catch { this.zuordnung = {}; }
       cx.notify();
     });
     cx.spawn(async cx => {
@@ -80,8 +95,8 @@ export default class OpenspecCockpit extends View {
   stapel(alle = this.alle()) { return stapel(alle, this.lesen, { jetzt: Date.now(), weg: this.weg, spaeter: this.spaeter, vorn: this.vorn }); }
   bild(alle = this.alle()) { return cockpit(alle, this.stapel(alle), this.github); }
 
-  async bildschirm(adresse) {
-    try { const r = await hc(["read", "--lines", "100", adresse, "--json"]); return r.code === 0 ? JSON.parse(r.stdout).text ?? "" : null; } catch { return null; }
+  async bildschirm(adresse, zeilen = 100) {
+    try { const r = await hc(["read", "--lines", String(zeilen), adresse, "--json"]); return r.code === 0 ? JSON.parse(r.stdout).text ?? "" : null; } catch { return null; }
   }
 
   bildschirmeLesen(cx) {
@@ -100,6 +115,69 @@ export default class OpenspecCockpit extends View {
     if (s) cx.spawn(async cx => {
       const text = letzteAusgabe(await this.bildschirm(s.address));
       if (text && text !== this.ausgabe && this.projekt === offen) { this.ausgabe = text; cx.notify(); }
+    });
+  }
+
+  // --- Eingabefeld für den Leitstand ---------------------------------------------------------------
+  empfaenger(alle = this.alle()) { return empfaengerVon(empfaenger(alle, this.rechnerJson, machines(), this.zuordnung), stand().ziel, machines()); }
+  unterwegsZumLeitstand() { return ["zustellung", "start"].includes(stand().nachricht?.phase); }
+  leeren(text) { // was der PO während der Zustellung weitertippt, bleibt stehen
+    const rest = this.eingabe.value().trimStart();
+    if (!rest.startsWith(text)) return;
+    this.eingabe.set_value(rest.slice(text.length).trimStart());
+    merke({ entwurf: this.eingabe.value() });
+  }
+
+  // Der Text bleibt im Feld, bis die Zustellung bestätigt ist.
+  abschicken(cx) {
+    const text = this.eingabe.value().trim(), e = this.empfaenger();
+    if (!text || !e || this.unterwegsZumLeitstand()) return;
+    const vorher = stand().nachricht ?? null, s = e.sitzung, ziel = { projekt: e.projekt, adresse: e.adresse };
+    const n = { text, projekt: e.projekt, adresse: e.adresse, um: Date.now(), turn: s?.terminal.turn ?? 0, arbeitete: s?.status === "working",
+      doppelt: doppelt(vorher, e.adresse, text) };
+    const befehl = s ? null : start(e, this.rolle, text);
+    this.grund = !lage(e).knopf ? `Nicht gesendet. Leitstand ${e.projekt}: ${lage(e).text}.`
+      : !s && !befehl ? "Nicht gestartet: Die Rolle „Leitstand“ ist auf diesem Mac nicht eingerichtet. Dein Text steht noch im Feld." : "";
+    cx.notify();
+    if (this.grund) return;
+    merke({ ziel, offen: true, nachricht: { ...n, phase: s ? "zustellung" : "start" } });
+    if (befehl) { run(befehl.command, befehl.args); return; }
+    cx.spawn(async cx => {
+      this.grund = await senden(e.adresse, text, hc) ?? "";
+      merke({ nachricht: this.grund ? vorher : { ...n, phase: "da" } });
+      if (!this.grund) this.leeren(text);
+      cx.notify();
+    });
+  }
+
+  // Ein gestarteter Leitstand hat den Text schon als ersten Auftrag; hier wird nur gewartet, bis er erscheint.
+  startPruefen(cx) {
+    const n = stand().nachricht;
+    if (n?.phase !== "start") return;
+    const ziel = { projekt: n.projekt }, e = empfaengerVon(empfaenger(this.alle(), this.rechnerJson, machines(), this.zuordnung), ziel, machines());
+    if (e.sitzung) {
+      merke({ nachricht: { ...n, phase: "da", adresse: e.adresse }, ...(stand().ziel?.projekt === n.projekt ? { ziel: { ...ziel, adresse: e.adresse } } : {}) });
+      this.leeren(n.text);
+    } else if (Date.now() - n.um > START_FRIST) {
+      merke({ nachricht: null });
+      this.grund = `Der Leitstand für ${n.projekt} ist nicht erschienen. Dein Text steht noch im Feld.`;
+    }
+    cx.notify();
+  }
+
+  // Liest, solange der Leitstand arbeitet, und kurz nach jedem Wechsel; ruhende Sitzungen bleiben in Ruhe.
+  antwortLesen(cx) {
+    const n = stand().nachricht, s = n?.phase === "da" && stand().offen && this.alle().find(s => s.address === n.adresse);
+    if (!s) return;
+    const jetzt = `${n.um} ${s.status} ${s.terminal.turn}`;
+    if (jetzt !== this.leseStand) Object.assign(this, { leseStand: jetzt, leseBis: Date.now() + 8000 });
+    if (s.status !== "working" && Date.now() > this.leseBis) return;
+    cx.spawn(async cx => {
+      const text = await this.bildschirm(n.adresse, 400);
+      if (text === null || stand().nachricht?.um !== n.um || jetzt !== this.leseStand) return;
+      const alt = this.gelesen?.um === n.um ? this.gelesen : null, g = gehoert(n, s) ? antwortVom(text, n.text) : { gelesen: false, antwort: "" };
+      this.gelesen = { um: n.um, gelesen: g.gelesen || Boolean(alt?.gelesen), antwort: g.antwort || (s.status === "working" && alt?.antwort) || "" };
+      cx.notify();
     });
   }
 
@@ -140,8 +218,13 @@ export default class OpenspecCockpit extends View {
   }
 
   tastendruck(e, cx) {
-    const m = e.modifiers ?? {}, { ansicht } = stand(), druck = e.key;
+    const m = e.modifiers ?? {}, { ansicht } = stand(), druck = e.key, imFeld = this.imFeld || this.schreibt;
+    this.imFeld = false; // setzt das Eingabefeld, bevor die Taste hier ankommt
     if (e.is_held || m.platform || m.control || m.alt) return;
+    if (imFeld) { // der PO schreibt dem Leitstand: keine Taste gilt den Entscheidungen
+      if (druck === "escape") { this.auswahl = false; this.h.focus(); cx.notify(); }
+      return;
+    }
     if (druck === "escape") { Object.assign(this, { projekt: null, anders: null, filter: null }); this.h.focus(); cx.notify(); return; }
     if (this.anders) return;
     if (ansicht === "cockpit") {
@@ -154,7 +237,7 @@ export default class OpenspecCockpit extends View {
     if (t?.wahl) this.antworten(x, t.wahl, cx); else if (t) this.tun(t.tun, x, cx);
   }
 
-  aufschlagen(name, cx) { Object.assign(this, { projekt: this.projekt === name ? null : name, ausgabe: "" }); this.h.focus(); cx.notify(); }
+  aufschlagen(name, cx) { if (this.projekt !== name) merke({ ziel: { projekt: name } }); Object.assign(this, { projekt: this.projekt === name ? null : name, ausgabe: "" }); this.h.focus(); cx.notify(); }
 
   // --- Bausteine -----------------------------------------------------------------------------------
   knopf(t, id, text, tun, art = "") {
@@ -233,7 +316,7 @@ export default class OpenspecCockpit extends View {
       .cursor_pointer().hover(s => s.bg(t.hover)).on_click(tun);
     const heute = this.github?.heute ?? [], laufend = bild.projekte.flatMap(p => p.laeuft);
     const links = v_flex().id("lw-links").w(210).h_full().flex_none().p(14).border_r(1).border_color(t.border).overflow_y_scrollbar()
-      .child(block("Projekte", bild.projekte.map(p => zeile(`lw-p-${p.name}`, () => { this.projekt = p.name; zeigen("cockpit"); })
+      .child(block("Projekte", bild.projekte.map(p => zeile(`lw-p-${p.name}`, () => { this.projekt = p.name; merke({ ziel: { projekt: p.name } }); zeigen("cockpit"); })
         .child(this.ring(t, p.vorhaben[0], { wartet: t.blocked, steht: t.working }[p.zustand] ?? t.muted))
         .child(div().flex_1().min_w(0).truncate().font_semibold().child(p.name))
         .child(div().flex_none().text_size(11).text_color(t.dim).child(p.vorhaben[0] ? `${p.vorhaben[0].fertig}/${p.vorhaben[0].gesamt}` : "")))));
@@ -379,6 +462,51 @@ export default class OpenspecCockpit extends View {
         .on_click((_e, cx) => { if (g) this.rueckgaengig(cx); else { this.meldung = ""; cx.notify(); } }).child(g ? "Rückgängig · ⌫" : "OK")))];
   }
 
+  punkt(t, art) {
+    return div().flex_none().size(8).rounded_full().bg({ bereit: t.ansi2, arbeitet: t.working, rueckfrage: t.blocked, getrennt: t.blocked }[art] ?? t.dim);
+  }
+
+  empfaengerAuswahl(t, alle) {
+    const zeile = e => h_flex().id(`lw-e-${e.adresse ?? e.projekt}`).flex_none().h(30).px(10).gap(9).items_center().rounded(7).cursor_pointer().hover(s => s.bg(t.hover))
+      .on_click((_e, cx) => { merke({ ziel: { projekt: e.projekt, adresse: e.adresse } }); Object.assign(this, { auswahl: false, grund: "" }); this.eingabe.focus(); cx.notify(); })
+      .child(this.punkt(t, lage(e).art)).child(div().flex_none().text_size(13).font_semibold().text_color(t.foreground).child(e.projekt))
+      .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.muted).child([e.sitzung && e.rechner, lage(e).text].filter(Boolean).join(" · ")));
+    return v_flex().id("lw-empfaenger").w_full().max_h(260).p(6).rounded(10).border(1).border_color(t.border).bg(t.raised).overflow_y_scrollbar()
+      .children(empfaenger(alle, this.rechnerJson, machines(), this.zuordnung).map(zeile));
+  }
+
+  gespraech(t, n, alle) {
+    const s = alle.find(s => s.address === n.adresse), g = this.gelesen?.um === n.um ? this.gelesen : { gelesen: false, antwort: "" }, st = nachrichtStand(n, s, g);
+    const dreht = ["start", "zustellung", "wartet", "arbeitet"].includes(st.art);
+    return v_flex().w_full().p(14).gap(8).rounded(12).border(1).border_color(t.border).bg(t.background)
+      .child(h_flex().w_full().gap(10).items_center()
+        .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.muted).child(`Du an Leitstand ${n.projekt}: ${n.text}`))
+        .when(Boolean(s), el => el.child(this.knopf(t, "lw-ganz", "Ganzes Gespräch öffnen", () => oeffnen(s))))
+        .child(this.knopf(t, "lw-aus", "Ausblenden", (_e, cx) => { merke({ offen: false }); cx.notify(); }, "leer")))
+      .child(h_flex().gap(8).items_center().text_size(12.5).font_semibold().text_color(st.art === "rueckfrage" ? t.blocked : t.foreground)
+        .child(dreht ? this.laeuft(t) : this.punkt(t, { antwort: "bereit", rueckfrage: "rueckfrage" }[st.art])).child(st.text))
+      .when(Boolean(g.antwort), el => el.child(div().id("lw-antwort").w_full().max_h(240).overflow_y_scrollbar().text_size(13.5).text_color(st.art === "antwort" ? t.foreground : t.muted)
+        .child(TextView.markdown(`lw-md-${n.um}`, g.antwort.replace(/\n(?!\n)/g, "  \n")).raw_html(false).selectable(true))));
+  }
+
+  leiste(t, alle) {
+    const e = this.empfaenger(alle), l = e && lage(e), { nachricht: n, offen } = stand(), wartet = this.unterwegsZumLeitstand();
+    const hinweis = this.grund || (e ? `${e.sitzung ? `${e.rechner} · ` : ""}${l.text}` : "Kein Leitstand läuft, und die Rechnerliste zum Starten fehlt.");
+    return v_flex().flex_none().w_full().px(18).pt(10).pb(12).gap(8).border_t(1).border_color(t.border).bg(t.surface)
+      .when(Boolean(n) && offen, el => el.child(this.gespraech(t, n, alle))).when(this.auswahl, el => el.child(this.empfaengerAuswahl(t, alle)))
+      .child(h_flex().w_full().gap(10).items_center().child(div().flex_none().text_size(13).font_semibold().text_color(t.foreground).child("Leitstand fragen oder beauftragen")).child(this.kappe(t, "⌘L"))
+        .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(this.grund ? t.blocked : t.muted).child(hinweis))
+        .when(Boolean(n) && !offen, el => el.child(this.knopf(t, "lw-an", "Letzte Antwort zeigen", (_e, cx) => { merke({ offen: true }); this.leseStand = null; cx.notify(); }, "leer"))))
+      .child(h_flex().w_full().gap(10).items_center()
+        .child(h_flex().id("lw-an-wen").flex_none().max_w(this.breite * 0.35).h(42).px(12).gap(8).items_center().rounded(10).border(1).border_color(t.border).bg(t.raised).cursor_pointer()
+          .hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.auswahl = !this.auswahl; cx.notify(); }).child(this.punkt(t, l?.art))
+          .child(div().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child(e ? `An Leitstand ${e.projekt}` : "Kein Empfänger"))
+          .child(div().flex_none().text_size(11).text_color(t.dim).child(this.auswahl ? "▴" : "▾")))
+        .child(div().flex_1().min_w(0).on_key_down(() => { this.imFeld = true; }).child(Input.new(this.eingabe).w_full().min_w(0).h(42).px(14).rounded(10).border(1.5).border_color(this.schreibt ? t.accent : t.input).bg(t.background)
+          .text_size(14).text_color(t.foreground)))
+        .when(Boolean(l?.knopf), el => el.child(this.knopf(t, "lw-senden", wartet ? "Wird gesendet …" : `${l.knopf} ⏎`, (_e, cx) => this.abschicken(cx), "voll").h(42).px(16).when(wartet, k => k.opacity(0.5)))));
+  }
+
   schublade(t, p, liste, breite) {
     const inhalt = p ? this.details(t, p) : v_flex().gap(18)
       .child(h_flex().child(div().flex_1().text_size(14).font_semibold().text_color(t.foreground).child("Deine Entscheidungen"))
@@ -398,8 +526,9 @@ export default class OpenspecCockpit extends View {
     const seite = ansicht === "entscheidungen" ? this.stapelSeite(t, bild, liste)
       : h_flex().size_full().items_start().child(this.cockpitSeite(t, bild, offen, this.breite - rechts - 36, hell))
         .when(offen, el => el.child(this.schublade(t, p, liste, rechts)));
-    return div().id("openspec-cockpit").relative().size_full().overflow_hidden().bg(t.background).text_color(t.foreground).track_focus(this.h)
+    return v_flex().id("openspec-cockpit").size_full().overflow_hidden().bg(t.background).text_color(t.foreground).track_focus(this.h)
       .on_size_change((g, cx) => { const b = g.width / (settings()?.zoom || 1); if (Math.abs(b - this.breite) > 1) { this.breite = b; cx.notify(); } })
-      .on_key_down((e, cx) => this.tastendruck(e, cx)).child(seite).children(this.hinweis(t));
+      .on_key_down((e, cx) => this.tastendruck(e, cx))
+      .child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t))).child(this.leiste(t, alle));
   }
 }
