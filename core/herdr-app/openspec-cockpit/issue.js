@@ -1,5 +1,6 @@
 // Kontext einer Entscheidung aus ihrem GitHub-Issue (#1261): worum es geht, Ziel, Epic, letzter Stand, Entwurfsbilder. Rein.
 import { gleicheGruppe } from "./projekte.js"; // Projektgruppe samt Anzeigename (#1264)
+import { uhr } from "./modell.js";
 export const ISSUE_ABFRAGE = `query($owner: String!, $repo: String!, $nr: Int!) {
   repository(owner: $owner, name: $repo) { issue(number: $nr) { number title url state body
     parent { number title subIssuesSummary { total completed } }
@@ -96,15 +97,34 @@ function letzterStand(kommentare) {
   return null;
 }
 
+// Zusammenfassung in Alltagssprache (#1278, Form aus #1283); der Block wird für worumUndZiel herausgenommen (AC-8).
+const KURZ = /<!-- openspec-zusammenfassung v1 -->([\s\S]*?)<!-- \/openspec-zusammenfassung -->\n?/;
+const FELDER = { "Ziel": "ziel", "Warum": "warum", "Was sich ändert": "aendert", "Nicht dabei": "nicht" };
+function zusammenfassung(body) {
+  const m = text(body).match(KURZ);
+  if (!m) return { kurz: null, rest: text(body) };
+  const teile = { ziel: [], warum: [], aendert: [], nicht: [] };
+  let feld = null;
+  for (const z of m[1].replace(/\r/g, "").split("\n")) {
+    const f = z.match(/^\s*\*\*([^*]+?):\*\*\s*(.*)$/);
+    if (f) feld = FELDER[f[1].trim()] ?? null;
+    const inhalt = (f ? f[2] : z).trim();
+    if (feld && inhalt && !/^#{1,6}\s/.test(inhalt)) teile[feld].push(feld === "aendert" ? inhalt.replace(/^[-*+]\s+/, "") : inhalt);
+  }
+  const satz = k => teile[k].join(" ");
+  const kurz = satz("ziel") ? { ziel: satz("ziel"), warum: satz("warum"), aendert: teile.aendert.slice(0, 3), nicht: satz("nicht") } : null;
+  return { kurz, rest: text(body).replace(KURZ, "") };
+}
+
 export function ausIssue(antwort) {
   let i;
   try { i = JSON.parse(antwort).data.repository.issue; } catch { return null; }
   if (!Number.isInteger(i?.number)) return null;
-  const kommentare = reihe(i.comments?.nodes).toReversed(), e = i.parent;
-  return { nr: String(i.number), titel: text(i.title), url: text(i.url), ...worumUndZiel(i.body),
+  const kommentare = reihe(i.comments?.nodes).toReversed(), e = i.parent, { kurz, rest } = zusammenfassung(i.body);
+  return { nr: String(i.number), titel: text(i.title), url: text(i.url), ...worumUndZiel(rest), kurz,
     epic: Number.isInteger(e?.number) ? { nr: String(e.number), titel: text(e.title).replace(/^epic:\s*/i, ""),
       fertig: e.subIssuesSummary?.completed ?? 0, gesamt: e.subIssuesSummary?.total ?? 0 } : null,
-    stand: letzterStand(kommentare), bilder: bilderAus([...kommentare.map(k => k?.body), i.body]) };
+    stand: letzterStand(kommentare), bilder: bilderAus([...kommentare.map(k => k?.body), rest]) };
 }
 
 // Ergebnis von `gh api graphql`: da, unbekannt (Issue oder Projekt gibt es nicht) oder getrennt.
@@ -112,3 +132,26 @@ export function ergebnis(r) {
   const issue = ausIssue(r?.stdout);
   return issue ? { art: "da", issue } : { art: /NOT_FOUND|Could not resolve/.test(text(r?.stdout)) ? "unbekannt" : "getrennt" };
 }
+
+// Lage eines geladenen oder ladenden Issues, gemeinsam für „Entscheidungen“, Backlog und die Ticket-Leiste (#1278).
+export function issueLage(i, e) {
+  const d = e?.issue;
+  return e?.art === "unbekannt" ? `Issue #${i.nr} gibt es in ${i.repos.join(", ")} nicht.`
+    : e?.art === "getrennt" ? `GitHub ist gerade nicht erreichbar.${d ? ` Stand von ${uhr(e.geladen)}.` : ""}` : d ? "" : `Issue #${i.nr} wird geladen …`;
+}
+
+// Ticket-Leiste in „Klassisch“ (#1278): i wie aus issueVon, e der Eintrag in issues[i.key].
+export function ticketLage(i, e) {
+  const d = (i && e?.issue) || null;
+  return { lage: i ? issueLage(i, e) : "Diese Sitzung gehört zu keinem Ticket.", hinweis: d && !d.kurz ? "Claude hat dieses Ticket noch nicht zusammengefasst." : "",
+    inhalt: Boolean(d) };
+}
+
+// Die fokussierte Sitzung; im Eingabefeld (kein Fokus) die zuletzt gewählte, solange es sie gibt.
+export function gewaehlteSitzung(fokus, zuletzt, sitzungen) {
+  const adresse = fokus ?? zuletzt;
+  return (adresse && reihe(sitzungen).find(s => s.address === adresse)) || null;
+}
+
+// Ab 1200 px gilt die gemerkte Wahl (ohne Wahl sichtbar), darunter weicht die Leiste, außer „Ticket zeigen“ holte sie.
+export const ticketSichtbar = ({ gemerkt, breite, trotzdem }) => (breite >= 1200 ? gemerkt !== false : Boolean(trotzdem));
