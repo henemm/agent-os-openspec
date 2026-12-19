@@ -9,7 +9,7 @@ import { sitzungen, cockpit, gefiltert, letzteAusgabe, nachVorn, ausGithub, tage
 import { stapel, lesauftraege, standVon, zustellen, taste, FRIST } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, standVon as nachrichtStand } from "./gespraech.js";
 import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis } from "./issue.js";
-import { repoZwischenspeicher, zielVon, gleicheGruppe } from "./projekte.js";
+import { repoZwischenspeicher, zielVon, gleicheGruppe, anzeigeSetzen } from "./projekte.js";
 import { rolleAus } from "./leitstand.js";
 
 const MERKE = "openspec.leitstand", ANSICHTEN = [["entscheidungen", "Entscheidungen", "⌘1"], ["cockpit", "Cockpit", "⌘2"], ["klassisch", "Klassisch", "⌘3"]];
@@ -108,6 +108,7 @@ export default class OpenspecCockpit extends View {
         const d = JSON.parse(await readTextFile(`${appHome()}/mods/openspec-cockpit/installation.json`) ?? "{}").dirigent ?? {};
         const pfad = (d.pfad || ".openspec/dirigent/lagebild.json").replace(/[^/]*$/, "rechner.json");
         this.rechnerJson = await readTextFile(d.rechner ? pfad : `${home()}/${pfad}`, { on: d.rechner ?? null });
+        anzeigeSetzen(this.rechnerJson); // Anzeigenamen der Projektgruppen (#1264)
       } catch { /* Projekte dann nur nach Ordner */ }
       try { this.rolle = rolleAus(await readTextFile(`${home()}/.config/herdr-core/leitstand-agent.json`)); } catch { this.rolle = null; }
       try { this.zuordnung = JSON.parse(await readTextFile(`${appHome()}/mods/openspec-leitstand/installation.json`) ?? "{}").maschinen ?? {}; } catch { this.zuordnung = {}; }
