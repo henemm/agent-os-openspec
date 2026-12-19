@@ -138,3 +138,51 @@ export function filtern(projekte, filter) {
   const gesamt = alleIssues(projekte).length;
   return { kopf: liste.length ? `${liste.length} von ${gesamt} Issues` : "Kein Issue passt dazu.", liste, projekte: neu };
 }
+
+// Wo steht jedes Issue: id -> { k, eltern, p } (eltern = direktes Epic in der Gliederung oder null).
+function orte(projekte) {
+  const ort = new Map(), geh = (k, eltern, p) => {
+    if (ort.has(id(k))) return;
+    ort.set(id(k), { k, eltern, p });
+    for (const x of [...reihe(k.unter), ...reihe(k.issues)]) geh(x, k, p);
+  };
+  for (const p of projekte) { for (const e of p.epics) geh(e, null, p); for (const i of p.ohneEpic) geh(i, null, p); }
+  return ort;
+}
+
+// Auswahl (#1290): { art, projekt, epic, issue, menge }; `menge` sind die Issues, für die oben gerechnet wird. Die Liste bleibt unberührt.
+export function auswahl(projekte, projekt, wahl) {
+  const alle = alleIssues(projekte), ort = orte(projekte), o = wahl ? ort.get(`${text(wahl.repo)}#${String(wahl.nr ?? "")}`) : null;
+  const vomProjekt = p => alle.filter(i => p.repos.includes(i.repo));
+  if (o?.k.epic) return { art: "epic", projekt: o.p.name, epic: id(o.k), issue: null, menge: innen(o.k) };
+  if (o && o.eltern) return { art: "issue", projekt: o.p.name, epic: id(o.eltern), issue: id(o.k), menge: innen(o.eltern) };
+  if (o) return { art: "issue-ohne-epic", projekt: o.p.name, epic: null, issue: id(o.k), menge: vomProjekt(o.p) };
+  const g = typeof projekt === "string" ? gruppe({ repo: projekt }) : projekt ? gruppe(projekt) : null, p = g && projekte.find(x => gruppe(x) === g);
+  if (p) return { art: "projekt", projekt: p.name, epic: null, issue: null, menge: vomProjekt(p) };
+  return { art: "alle", projekt: null, epic: null, issue: null, menge: alle };
+}
+
+// Fortschritt eines Epics (#1290): fertig/gesamt von GitHub, Unter-Epics über ihre Blätter, „in Arbeit“ nur aus Sitzung oder offener Frage.
+export function fortschritt(e, besucht = new Set()) {
+  besucht.add(e);
+  let fertig = e.fertig ?? 0, gesamt = e.gesamt ?? 0, arbeit = 0;
+  for (const u of reihe(e.unter)) {
+    if (besucht.has(u)) continue;
+    const z = fortschritt(u, besucht);
+    gesamt += (z.gesamt || 1) - 1; // das Unter-Epic selbst ist ein Teil; ohne Teile zählt es als ein offenes
+    fertig += z.fertig; arbeit += z.inArbeit;
+  }
+  arbeit += reihe(e.issues).filter(i => !i.epic && (i.stand === "läuft" || i.stand === "braucht dich")).length;
+  gesamt = Math.max(gesamt, fertig);
+  const inArbeit = Math.min(arbeit, gesamt - fertig);
+  return { fertig, inArbeit, offen: gesamt - fertig - inArbeit, gesamt };
+}
+
+// Hinweise „unvollständig“ (#1290) nur für die gezeigte Auswahl, in der Wortwahl der drei Fälle.
+const SATZ = "Die Zahlen sind unvollständig.";
+export function hinweiseFuer(projekte, a) {
+  const p = a?.projekt != null ? projekte.find(x => x.name === a.projekt) : null;
+  if (!p) return a?.art === "alle" ? projekte.flatMap(x => x.hinweise) : [];
+  const satz = a.art === "epic" || a.art === "issue" ? "Die Zahlen für dieses Epic können unvollständig sein." : "Die Zahlen für dieses Projekt sind unvollständig.";
+  return p.hinweise.map(h => ({ ...h, text: h.text.replace(SATZ, satz) }));
+}

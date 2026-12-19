@@ -1,3 +1,9 @@
+---
+spec_file: docs/specs/fast/feat-1290-backlog-auswahl.md
+spec_sha256: 03bc0c0844eaa19db996397478c5b52ed73c0b859dc4d52b610fe099633c44dd
+spec_frozen_sha256: 33bcb318a5fe8fe27ef74861642d8b9b8c1a90f2f82497a0688e286b4c0bc2c9
+---
+
 # PO-Briefing: feat-1290-backlog-auswahl
 
 - **Spec:** docs/specs/fast/feat-1290-backlog-auswahl.md
