@@ -22,6 +22,11 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_resume.py",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_kontext.py start",
+            "timeout": 5
           }
         ]
       }
@@ -158,6 +163,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_kontext.py post",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PostToolUseFailure": [
@@ -199,6 +214,11 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_selbst_schliessen.py",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_kontext.py prompt",
+            "timeout": 5
           }
         ]
       }
@@ -230,6 +250,11 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_selbst_schliessen.py",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_kontext.py stop",
+            "timeout": 10
           }
         ]
       }

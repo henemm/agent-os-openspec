@@ -111,6 +111,8 @@ elif cmd == "keys":
                           json.dumps(plan["start_cmd"]), json.dumps(plan["start_payload"])],
                          start_new_session=True, stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if plan.get("keys_fail") and args[2:] == ["/", "c", "l", "e", "a", "r"]:
+        sys.exit(1)
 else:
     print(json.dumps({{"terminal": "t42"}}))
 '''
@@ -389,6 +391,10 @@ def _fresh_session_calls(welt) -> list:
     ("mehrzeilig", SCREEN_MEHRZEILIG),
     ("unlesbar", SCREEN_UNLESBAR),
     ("teilweise_grau", SCREEN_TEILWEISE_GRAU),
+    # F002: Hinter- und Unterstreichfarbe sind kein Abblenden (SGR 2)
+    ("hintergrund_rgb", _screen("❯ \x1b[48;2;10;10;10mrun the tests\x1b[0m")),
+    ("hintergrund_256", _screen("❯ \x1b[48;5;2mrun the tests\x1b[0m")),
+    ("unterstrich_rgb", _screen("❯ \x1b[58;2;1;1;1mrun the tests\x1b[0m")),
 ])
 def test_ac5_started_text_stays_untouched_fresh_session_takes_over(welt, name, screen):
     welt.screen(screen)
@@ -424,6 +430,31 @@ def test_ac6_enter_only_if_line_shows_exactly_clear(welt):
     hook(welt, "stop", stop_payload(welt))
     assert ENTER_KEYS not in welt.hc_args()
     assert welt.sends() == []
+    assert BACKSPACE_KEYS not in welt.hc_args(), "Zeile endet nicht auf /clear: nichts druecken"
+
+
+# --- F001: eigene sechs Zeichen in jedem Abbruchpfad zuruecknehmen --------------------
+
+BACKSPACE_KEYS = ["keys", TERM] + ["backspace"] * 6
+
+
+@pytest.mark.parametrize("fall", ["nicht_genau", "status_vor_enter", "keys_fehler"])
+def test_f001_abort_after_typing_takes_back_six_chars(welt, fall):
+    if fall == "nicht_genau":
+        welt.screen(SCREEN_LEER, _screen("❯ abc/clear"))
+    elif fall == "status_vor_enter":
+        welt.plan(state=["done", "working"])
+    else:
+        welt.plan(keys_fail=True)
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    args = welt.hc_args()
+    assert CLEAR_KEYS in args and ENTER_KEYS not in args and welt.sends() == [], args
+    assert args.count(BACKSPACE_KEYS) == 1, args
+    assert args.index(CLEAR_KEYS) < args.index(BACKSPACE_KEYS), args
+    erlaubt = {tuple(CLEAR_KEYS), tuple(BACKSPACE_KEYS)}
+    assert all(tuple(a) in erlaubt for a in welt.tasten()), welt.tasten()
 
 
 # --- AC-7 --------------------------------------------------------------------------
