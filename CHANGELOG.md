@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.84.1] - 2026-12-19
+
+### Fixed — Cockpit: „❗ Du: nichts, …“ ist keine Rückfrage mehr (#1205)
+- Die Entscheidungsliste der Herdr-App wertete jede Fußzeile „❗ Du: …“ als Rückfrage, auch „❗ Du: nichts, die Sitzung arbeitet selbständig weiter“. Solche Zeilen zählen nicht mehr (`fusszeile()` in `entscheidungen.js`); echte Rückfragen und Freigaben erscheinen unverändert.
+
 ## [4.84.0] - 2026-12-19
 
 ### Added — Festes Eingabefeld für den Leitstand in der Herdr-App (#1257)

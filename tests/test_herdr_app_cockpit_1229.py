@@ -88,6 +88,10 @@ class TestStapel:
         assert js(STAPEL, s=[s], lesen=fertig) == []
         assert js(STAPEL, s=[s], lesen=du)[0]["frage"] == "Welches Logo soll es sein?"
 
+    def test_du_nichts_ist_keine_rueckfrage(self, js):  # #1205
+        nichts = {"t1": {"turn": 4, "status": "idle", "msg": "", "text": "❯ los\n❗ Du: nichts, die Sitzung t72 arbeitet selbständig weiter"}}
+        assert js(STAPEL, s=[freigabe_sitzung()], lesen=nichts) == []
+
     def test_reihenfolge_spaeter_vorn_weg_und_steht(self, js):
         s = [sitzung("t1", seit=5), sitzung("t2", seit=130), sitzung("t3", seit=20)]
         ids = {x["sitzung"]["address"]: x["id"] for x in js(STAPEL, s=s)}

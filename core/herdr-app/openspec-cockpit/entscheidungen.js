@@ -26,7 +26,8 @@ function fusszeile(text) {
   const z = zeilen.slice(eingabe + 1).map(z => z.trim()).findLast(z => /^(❗ Du|⏳|✅)/u.test(z));
   if (!z) return null;
   const [schritt, warum] = teile(z.replace(/^❗ Du:?\s*/u, ""));
-  return { du: z.startsWith("❗"), schritt, warum };
+  // „❗ Du: nichts, …“ ist keine Frage an den PO (#1205)
+  return { du: z.startsWith("❗") && !/^(nichts|keine?|nix)\b/iu.test(schritt), schritt, warum };
 }
 
 // Antworten eines Dialogs vom Bildschirm; eine Reiterleiste heißt mehrere Fragen, dann nur in der Sitzung.
