@@ -596,14 +596,17 @@ def test_registered_in_hooks_json():
 # --- Betriebsbefund 19.12.2026: eigenes Terminal, kein Bildschirm, Ersatzkette ----------
 
 def test_attach_without_screen_does_nothing_and_logs_reason(welt):
-    """AC-2: kein Bildschirm (hc lehnt ab/leer) -> keine Taste, keine Ersatzsitzung."""
+    """Kein Bildschirm (hc lehnt ab/leer): keine Taste, genau eine Ersatzsitzung (kein Stillstand)."""
     welt.screen(b"")
     welt.usage(SID)
     sichere_stand(welt)
     hook(welt, "stop", stop_payload(welt))
     assert welt.tasten() == [], welt.hc_args()
-    assert _fresh_session_calls(welt) == [], "kein Bildschirm ist kein Text des PO"
+    assert len(_fresh_session_calls(welt)) == 1, "kein Stillstand: eine Ersatzsitzung"
     assert "kein Bildschirm" in welt.log_text()
+    vorher = len(welt.hc_args())
+    hook(welt, "stop", stop_payload(welt))
+    assert len(welt.hc_args()) == vorher, "uebergebene Sitzung loest nicht erneut aus"
 
 
 def test_replacement_session_starts_no_further_replacement(welt):
@@ -642,7 +645,7 @@ def test_only_terminal_queries_is_no_screen(welt):
     welt.usage(SID)
     sichere_stand(welt)
     hook(welt, "stop", stop_payload(welt))
-    assert welt.tasten() == [] and _fresh_session_calls(welt) == []
+    assert welt.tasten() == [] and len(_fresh_session_calls(welt)) == 1
     assert "kein Bildschirm" in welt.log_text()
 
 
@@ -666,3 +669,36 @@ def test_named_separator_line_of_leitstand_is_recognised(name, eingabe, erwartet
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "core" / "hooks"))
     import herdr_kontext
     assert herdr_kontext.eingabe_art(_leitstand_screen(eingabe)) == erwartet, name
+
+
+def test_replacement_session_without_screen_starts_no_further_replacement(welt):
+    """AC-2: auch ohne Bildschirm startet eine Ersatzsitzung keine weitere."""
+    marke = welt.stand_pfad().with_name(f"{TERM}.ersatz")
+    marke.parent.mkdir(parents=True, exist_ok=True)
+    marke.write_text("1")
+    welt.screen(b"")
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    assert welt.tasten() == [] and _fresh_session_calls(welt) == []
+    assert "Ersatzsitzung" in welt.log_text()
+
+
+def test_after_abort_by_new_input_next_stop_starts_helper_again(welt):
+    """AC-3: Abbruch durch neue Eingabe -> der naechste Zugende leert trotzdem."""
+    welt.screen(SCREEN_LEER, SCREEN_CLEAR)
+    welt.plan(state=["working"])
+    welt.usage(SID)
+    sichere_stand(welt)
+    umfeld = welt.env()
+    umfeld.pop("OPENSPEC_KONTEXT_SYNC")
+    umfeld["OPENSPEC_KONTEXT_FRIST"] = "4"
+    hook(welt, "stop", stop_payload(welt), env=umfeld)
+    time.sleep(0.6)
+    hook(welt, "prompt", {"hook_event_name": "UserPromptSubmit", "prompt": "weiter"}, env=umfeld)
+    time.sleep(1.0)
+    assert welt.tasten() == [], "Abbruch ohne Taste"
+    welt.plan(state=["done"])
+    hook(welt, "stop", stop_payload(welt))
+    args = welt.hc_args()
+    assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 1, args
