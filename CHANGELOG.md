@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.94.1] - 2026-12-19
+
+### Fixed — Leitstand leert sich auch bei laufenden Hintergrundbefehlen (Refs #1178)
+- `herdr_kontext.py stop`: Hintergrundbefehle verhinderten bei jeder Sitzung stillschweigend das Leeren. Jetzt wartet nur noch eine Bausitzung (laufende Tests); der Leitstand leert, die laufenden Befehle stehen im Fortsetzungsauftrag („nur fehlende neu starten“). Wie `/clear` Hintergrundbefehle behandelt, belegen Berichte widersprüchlich (anthropics/claude-code#32052, #54658, #44357), daher diese Absicherung.
+- `prompt`: Systemmeldungen (`<task-notification>`, `<system-reminder>`, Meldungen anderer Sitzungen) setzen keine neue Marke mehr und entwerten einen gesicherten Stand nicht; echte Eingabe des PO weiterhin.
+- Jedes Nicht-Auslösen schreibt einmal je Anlass eine Zeile ins Protokoll `~/.openspec/kontext.log`.
+
 ## [4.94.0] - 2026-12-19
 
 ### Added — Dirigent startet Schritte als eigene Herdr-Sitzungen (#1159)
