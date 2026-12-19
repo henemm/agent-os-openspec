@@ -1,0 +1,336 @@
+EEEEEEEEEEEEEEEEEEEEEFF                                                  [100%]
+==================================== ERRORS ====================================
+____________ ERROR at setup of test_ac1_ohne_stand_startet_klaeren _____________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+___________ ERROR at setup of test_ac2_spec_ohne_freigabe_needs_you ____________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+__________________ ERROR at setup of test_ac3_uebergang_bauen __________________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+_________________ ERROR at setup of test_ac3_uebergang_pruefen _________________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+________ ERROR at setup of test_ac4_auto_freigabe_schaltet_nicht_weiter ________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+________________ ERROR at setup of test_ac5_ruecksprung_einmal _________________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+_____________ ERROR at setup of test_ac5_zweites_broken_needs_you ______________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+_____ ERROR at setup of test_ac6_ausliefern_nur_nach_verified_und_freigabe _____
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+____________ ERROR at setup of test_ac7_erster_fehlschlag_validate _____________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+_____ ERROR at setup of test_ac7_running_ohne_terminal_gilt_als_fehlschlag _____
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+___________ ERROR at setup of test_ac7_zweiter_fehlschlag_needs_you ____________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+_________________ ERROR at setup of test_ac7_neu_setzt_zurueck _________________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+_____________ ERROR at setup of test_ac8_neustart_kein_doppelstart _____________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+__________ ERROR at setup of test_ac9_unlesbarer_stand_startet_nicht ___________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+____________ ERROR at setup of test_ac10_arbeitsordner_uneindeutig _____________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+____________ ERROR at setup of test_ac11_einzelne_aufgabe_ohne_epic ____________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+______ ERROR at setup of test_ac12_schrittwechsel_beendet_ruhende_sitzung ______
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+____________ ERROR at setup of test_ac12_alter_ablauf_unveraendert _____________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+_____________ ERROR at setup of test_ac13_fertig_und_neuer_anlauf ______________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+______________ ERROR at setup of test_ac13_abandoned_und_no_build ______________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+_______________ ERROR at setup of test_ac14_lieferstand_sichtbar _______________
+tests/test_dirigent_herdr_schritte_1159.py:135: in umg
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1389: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1353: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1242: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'dirigent_herdr_schritte'
+=================================== FAILURES ===================================
+_____________________ test_ac14_plan_ohne_aktiven_workflow _____________________
+tests/test_dirigent_herdr_schritte_1159.py:456: in test_ac14_plan_ohne_aktiven_workflow
+    assert re.search(r"\b77\b", text), text  # juengster archivierter Stand mit offener Lieferung
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Kein aktiver Workflow
+E     
+E   assert None
+E    +  where None = <function search at 0x102557d70>('\\b77\\b', 'Kein aktiver Workflow\n')
+E    +    where <function search at 0x102557d70> = re.search
+________________ test_ac15_befehlszusatz_in_befehlen_und_skills ________________
+tests/test_dirigent_herdr_schritte_1159.py:468: in test_ac15_befehlszusatz_in_befehlen_und_skills
+    assert zusatz in text, f"{pfad}: Zusatz fehlt"
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1159/core/commands/klaeren.md: Zusatz fehlt
+E   assert 'Auftraggeber dirigent' in '# Rolle Klären: Anforderung bis zur Freigabe\n\nHintergrund (Ablauf der Rollen, kurzer Weg, Rückweg): `docs/befehle/r...Tests, kein Code. Mit Auftraggeber melden und schließen, ohne Auftraggeber `/bauen #<N>` als nächsten Befehl nennen.\n'
+=========================== short test summary info ============================
+FAILED tests/test_dirigent_herdr_schritte_1159.py::test_ac14_plan_ohne_aktiven_workflow
+FAILED tests/test_dirigent_herdr_schritte_1159.py::test_ac15_befehlszusatz_in_befehlen_und_skills
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac1_ohne_stand_startet_klaeren
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac2_spec_ohne_freigabe_needs_you
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac3_uebergang_bauen - ...
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac3_uebergang_pruefen
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac4_auto_freigabe_schaltet_nicht_weiter
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac5_ruecksprung_einmal
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac5_zweites_broken_needs_you
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac6_ausliefern_nur_nach_verified_und_freigabe
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac7_erster_fehlschlag_validate
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac7_running_ohne_terminal_gilt_als_fehlschlag
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac7_zweiter_fehlschlag_needs_you
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac7_neu_setzt_zurueck
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac8_neustart_kein_doppelstart
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac9_unlesbarer_stand_startet_nicht
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac10_arbeitsordner_uneindeutig
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac11_einzelne_aufgabe_ohne_epic
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac12_schrittwechsel_beendet_ruhende_sitzung
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac12_alter_ablauf_unveraendert
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac13_fertig_und_neuer_anlauf
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac13_abandoned_und_no_build
+ERROR tests/test_dirigent_herdr_schritte_1159.py::test_ac14_lieferstand_sichtbar
+2 failed, 21 errors in 0.95s

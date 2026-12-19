@@ -4625,6 +4625,32 @@ def _plan_watch(target: "str | None" = None) -> None:
         pass
 
 
+def _plan_archived_open() -> "dict | None":
+    """Juengster archivierter Workflow mit offenem Liefer- oder Deploy-Stand (#1159, #705).
+
+    Offen: `ship_status` open/running/failed oder `deploy_status` running/failed.
+    Nur lesend; die Archivierung bleibt unveraendert.
+    """
+    folder = _archive_dir()
+    if not folder.is_dir():
+        return None
+    hits = []
+    for f in folder.glob("*.json"):
+        try:
+            data = _read_workflow(f)
+        except (Exception, SystemExit):
+            continue
+        if isinstance(data, dict) and (data.get("ship_status") in SHIP_PENDING_VALUES
+                                       or data.get("deploy_status") in ("running", "failed")):
+            hits.append((f.stat().st_mtime, f, data))
+    if not hits:
+        return None
+    _, path, data = max(hits, key=lambda t: t[0])
+    data = dict(data)
+    data.setdefault("name", path.stem)
+    return data
+
+
 def cmd_plan(args: list[str]) -> None:
     """Workflow-Plan anzeigen (#476): einmal, `--watch` live, `--open` Herdr-Pane."""
     if "--open" in args:
@@ -4648,6 +4674,17 @@ def cmd_plan(args: list[str]) -> None:
     except (Exception, SystemExit):
         found = None
     data = found[1] if found else None
+    if data is None:  # #1159/#705: juengster archivierter Workflow mit offenem Stand
+        try:
+            arch = _plan_archived_open()
+        except (Exception, SystemExit):
+            arch = None
+        if arch is not None:
+            arch = _with_issue_title(arch)
+            print(render_plan(arch, archived=True, deploy=deploy_mode(),
+                              autonomous=deploy_autonomous(), queue=queue_end_args(arch),
+                              estimate=current_estimate(arch, archived=True)))
+            return
     print(render_plan(data, deploy=deploy_mode(), autonomous=deploy_autonomous(),
                       queue=queue_end_args(data) if data is not None else None,
                       estimate=current_estimate(data) if data is not None else None))

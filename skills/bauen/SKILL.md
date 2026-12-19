@@ -5,7 +5,7 @@ disable-model-invocation: true
 
 # Rolle Bauen: rote Tests, dann grüne Lösung
 
-Hintergrund (Ablauf der Rollen, Rückweg): `docs/befehle/rollen.md` im Plugin-Ordner, nur bei Bedarf lesen. Ergebnis dieser Rolle: rote Tests, dann eine grüne Lösung.
+Hintergrund (Ablauf der Rollen, Rückweg): `docs/befehle/rollen.md` im Plugin-Ordner, nur bei Bedarf. Ergebnis dieser Rolle: rote Tests, dann eine grüne Lösung.
 
 ## Setup
 
@@ -25,10 +25,11 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 ## Regeln der Rolle (gehen den Schlusszeilen der aufgerufenen Befehle vor)
 
 - Starte nie die nächste Sitzung selbst: kein `handoff`, kein `model-switch --start`, keine Auftragskette, kein Befehl einer anderen Rolle.
-- Am Ende Notizen nachziehen (`workflow.py note`, `note --offen`, `note --datei`); die Übergabe-Datei schreibt sich bei jedem Speichern des Stands selbst.
+- Am Ende Notizen nachziehen (`workflow.py note`, `note --offen`, `note --datei`); die Übergabe-Datei schreibt sich beim Speichern des Stands selbst.
 - Mit Auftraggeber: Ergebnis samt nächstem Rollenbefehl per `hc send` melden, danach als letzte Handlung die eigene Sitzung schließen (neue App `hc kill <eigenes Terminal>`, altes herdr `herdr pane close $HERDR_PANE_ID`).
-- Ohne Auftraggeber: offen bleiben und den nächsten Befehl in der Schlusszeile nennen. Wartet die Sitzung auf den PO, schließt sie sich nicht.
-- Meldungen per `hc send` enthalten keine Freigabe-, Anhalte- oder Override-Wörter, weil die Auftraggeberin sie als Nutzertext liest.
+- Ohne Auftraggeber: offen bleiben und den nächsten Befehl in der Schlusszeile nennen. Wartet sie auf den PO, schließt sie sich nicht.
+- Meldungen per `hc send` ohne Freigabe-, Anhalte- oder Override-Wörter: Die Auftraggeberin liest sie als Nutzertext.
+- `Auftraggeber dirigent`: kein `hc send`, nicht schließen, Zug beenden.
 
 ## Ablauf
 
@@ -45,7 +46,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /bauen · agent-os-openspec 4.93.4
+⚙ /bauen · agent-os-openspec 4.94.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

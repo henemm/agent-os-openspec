@@ -395,7 +395,7 @@ def test_ac5_gestartete_sitzung_bekommt_vollen_befehlsnamen(welt):
     dh, hc, liste, _gh, _dienst, _home = welt
     runde(welt, {}, T0)
     argv = hc.terminals[hc.run_ids[0]]["argv"]
-    assert argv[-1].startswith("/agent-os-openspec:00-intake #11"), argv[-1][:60]
+    assert argv[-1].startswith("/agent-os-openspec:klaeren #11"), argv[-1][:60]  # #1159
 
 
 def test_ac5_andere_gesendete_texte_ohne_kurzform():

@@ -21,6 +21,7 @@ import dirigent_herdr_plaetze as dhp  # noqa: E402
 import dirigent_herdr_abnahme as dha  # noqa: E402
 import dirigent_herdr_epic as dhe  # noqa: E402
 import dirigent_herdr_limit as dhl  # noqa: E402
+import dirigent_herdr_schritte as dhs  # noqa: E402
 import dirigent_meldung as dm  # noqa: E402
 import dirigent_rechner as dr  # noqa: E402
 import herdr_app  # noqa: E402
@@ -85,18 +86,21 @@ def _terminals() -> "list | None":
     return _bild()[0]
 
 
-def start_befehl(repo: str, epic: int, n: int, space, on=None, cwd=None) -> list:
+def start_befehl(repo: str, epic: int, n: int, space, on=None, cwd=None, plan=None) -> list:
     """`hc run`-Argumente fuer die Sitzung zu Aufgabe #n (ohne Shell, ueberlebt das Programm);
     mit `on` auf dem Rechner mit diesem hc-Namen im Ordner `cwd` (#1153). #1110: voller
-    Befehlsname mit Vorsilbe des Plugins."""
+    Befehlsname mit Vorsilbe des Plugins. #1159: mit `plan` der Schritt laut Workflow-Stand
+    (Schrittlabel, Rollenbefehl oder `ship.py`), ohne `plan` der Start wie bisher."""
     labels = [f"{L_TICKET}={repo}#{n}", f"{L_EPIC}={repo}#{epic}", f"openspec.ticket={n}"]
     if space:
         labels.append(f"herdr.space={space}")
+    if plan:
+        labels.append(f"{dhs.L_SCHRITT}={plan['schritt']}")
     auftrag = (f"/agent-os-openspec:00-intake #{n} - Aufgabe aus Epic #{epic}. Bearbeite nur diese Aufgabe "
                "bis zum Abschluss; starte keine weiteren Aufgaben oder Sitzungen.")
     return ["--bg", "--no-parent", "--outlive-parent", "--no-notify", *(["--on", on] if on else []),
             "--cwd", cwd or dd.repo_ordner(repo), *[x for lab in labels for x in ("--label", lab)],
-            "--", "claude", auftrag]
+            "--", *(dhs.programm(epic, n, plan) if plan else ["claude", auftrag])]
 
 
 def _eigene_eintraege(soll: list) -> dict:
@@ -143,8 +147,13 @@ def _sperre(repo: str, epic: int, soll: list, terms: list, jetzt: float) -> "str
     return None
 
 
-def pruefen(repo: str, epic: int, jetzt: float) -> "str | None":
-    soll, terms = _aufgaben(repo, epic), _terminals()
+def _soll(repo: str, epic: int, zustand: dict) -> "list | None":
+    """Soll-Liste: bei `--aufgabe` (#1159) nur dieses Issue, sonst die Aufgaben des Epics."""
+    return dhs.soll_einzeln(repo, epic) if zustand.get("aufgabe") else _aufgaben(repo, epic)
+
+
+def pruefen(repo: str, epic: int, jetzt: float, aufgabe: bool = False) -> "str | None":
+    soll, terms = _soll(repo, epic, {"aufgabe": aufgabe}), _terminals()
     if soll is None or terms is None:
         return "hc oder GitHub nicht lesbar: nicht pruefbar, wer das Epic fuehrt"
     return _sperre(repo, epic, soll, terms, jetzt)
@@ -193,6 +202,8 @@ def _stumm(info: dict, jetzt: float) -> bool:
     meldet = st.get("state") not in (None, "", "unknown") or any(
         info["labels"].get(k) for k in WORKFLOW_LABELS)
     start = info.get("created_ms")
+    if info["labels"].get(dhs.L_SCHRITT) == "ausliefern":
+        return False  # ship.py meldet keinen Status (#1159)
     return not meldet and isinstance(start, (int, float)) and jetzt - start / 1000 >= START_FRIST_S
 
 
@@ -217,7 +228,7 @@ def _eigene_pruefen(eigen: list, soll: list, jetzt: float, out: list, ort: dict)
 
 def runde(repo: str, epic: int, zustand: dict, jetzt: float) -> list:
     """Eine Planungsrunde; Meldungszeilen zurueck. `zustand` lebt nur im Prozess."""
-    soll, (terms, maschinen) = _aufgaben(repo, epic), _bild()
+    soll, (terms, maschinen) = _soll(repo, epic, zustand), _bild()
     unlesbar = soll is None or terms is None
     if dm.abgelaufen(zustand, "unlesbar", unlesbar, jetzt):
         zustand["gruende"] = ["hc oder GitHub seit 15 Minuten nicht lesbar"]
@@ -242,8 +253,11 @@ def runde(repo: str, epic: int, zustand: dict, jetzt: float) -> list:
     vorher = sum(zustand.get("starts", {}).values())
     zustand["epic_gruende"] = []
     if pruef is not None:  # gh-Fehler der Abnahme: diese Runde startet nichts
-        out += _planen(repo, epic, soll, eigen, (fremd, laufend), zustand, (cfg, gesperrt))
-        if zustand.get("fertig"):  # alle Aufgaben abgenommen: Epic pruefen (#1188)
+        out += _planen(repo, epic, soll, eigen, (fremd, laufend), zustand, (cfg, gesperrt),
+                       (terms, jetzt))
+        if zustand.get("fertig") and zustand.get("aufgabe"):  # --aufgabe: Ende (#1159)
+            zustand["epic_ende"] = "Aufgabe abgenommen"
+        elif zustand.get("fertig"):  # alle Aufgaben abgenommen: Epic pruefen (#1188)
             dhe.schritt(ich, repo, epic, soll, terms, belegt, frei, zustand, jetzt, out)
     gestartet = sum(zustand.get("starts", {}).values()) > vorher or bool(pruef)
     zustand["gruende"] = _gruende(repo, soll, terms, eigen, gestartet, zustand, jetzt)
@@ -265,19 +279,27 @@ def _gruende(repo, soll, terms, eigen, gestartet, zustand, jetzt) -> list:
         1 for s in soll if s.get("abnahme") == "wartet"]  # #1189: wartet zaehlt als offen
     return (dm.gruende(zustand, jetzt, sitz, aufgegeben, leer)
             + zustand.get("abnahme_gruende", []) + zustand.get("epic_gruende", [])
+            + zustand.get("schritt_gruende", [])
             + dhl.gruende(zustand, jetzt))
 
 
-def _planen(repo, epic, soll, eigen, belegt, zustand, platz) -> list:
+def _planen(repo, epic, soll, eigen, belegt, zustand, platz, lauf=((), 0.0)) -> list:
     """Starten, solange Plaetze frei sind (#1153): `belegt` = (fremd, laufend), `platz` =
-    (Rechner-cfg, gesperrte Rechner); jeder Start zaehlt in `dhp.starten` frisch."""
+    (Rechner-cfg, gesperrte Rechner), `lauf` = (Terminals, jetzt); jeder Start zaehlt in
+    `dhp.starten` frisch. #1159: der Schritt je Aufgabe kommt aus `dhs.schritt`."""
     (fremd, laufend), out, gemerkt = belegt, [], []
     aufgegeben, nach_n = zustand.setdefault("aufgegeben", set()), _eigene_eintraege(soll)
     if set(dirigent._bereit(soll, aufgegeben | laufend)) & fremd:
         return out
+    terms, jetzt = lauf
+    plaene = dhs.schritt(sys.modules[__name__], repo, epic, soll, terms, eigen, laufend, zustand,
+                         jetzt, out)
+    zustand["plaene"] = {n: p for n, p in plaene.items() if p and p.get("schritt")}
     starts, wartend = zustand.setdefault("starts", {}), zustand.setdefault("wartend", [])
     wartend.clear()
-    for n in dirigent._bereit(soll, fremd | aufgegeben | laufend):
+    for n in dirigent._bereit(dhs.bereit_soll(soll, plaene), fremd | aufgegeben | laufend):
+        if n in plaene and plaene[n] is None:
+            continue  # Needs you, wartet, fertig oder Stand unlesbar
         if (vorher := starts.get(n, 0)) < STARTS_MAX:  # jeder Start ohne Abschluss zaehlt
             out.append(dhp.starten(sys.modules[__name__], repo, epic, nach_n[n], *platz, zustand,
                                    gemerkt))
@@ -296,7 +318,13 @@ def _starten(repo: str, epic: int, n: int, terms: list, zustand: dict, ziel=()) 
     (hc-Name oder None lokal, Ordner) (#1111)."""
     ich = next((t for t in terms if t.get("address") == os.environ.get("HC_TERMINAL_ID")), {})
     space = ich.get("labels", {}).get("herdr.space")
-    res = _hc(["run", *start_befehl(repo, epic, n, space, *ziel)])
+    plan = (zustand.get("plaene") or {}).get(n)
+    if not dhs.vor_start(repo, n, plan):
+        return f"#{n}: Ausliefern-Marker nicht geschrieben, kein Start", None
+    if plan and plan.get("cwd"):
+        ziel = (ziel[0] if ziel else None, plan["cwd"])
+    extra = {"plan": plan} if plan else {}
+    res = _hc(["run", *start_befehl(repo, epic, n, space, *ziel, **extra)])
     starts = zustand.setdefault("starts", {})
     starts[n] = starts.get(n, 0) + 1  # auch bei unklarem Ausgang: nie endlos neu
     adr = herdr_app._json(res[1]).get("address") if res and res[0] == 0 else None
@@ -359,12 +387,15 @@ def _abbruch(signum, _frame):
 
 
 def main(argv: list) -> int:
+    aufgabe = "--aufgabe" in argv  # #1159: nur dieses Issue, ohne Epic-Pruefung
+    argv = [a for a in argv if a != "--aufgabe"]
     m = re.fullmatch(r"#?(\d+)", argv[1]) if len(argv) == 2 else None
     if not m:
-        print("Aufruf: dirigent_herdr.py <Repo> '#<Epic>'", file=sys.stderr)
+        print("Aufruf: dirigent_herdr.py <Repo> '#<Epic>' | <Repo> '#<Aufgabe>' --aufgabe",
+              file=sys.stderr)
         return 2
     repo, epic, melder = argv[0], int(m.group(1)), dm.Melder()
-    while grund := pruefen(repo, epic, time.time()):
+    while grund := pruefen(repo, epic, time.time(), aufgabe):
         print(f"Verweigert: {grund}", file=sys.stderr)
         if dm.eingabe_fd() is None:
             return 1
@@ -381,7 +412,7 @@ def main(argv: list) -> int:
         if ich:
             _hc(["label", ich, f"{L_FUEHRT}={repo}#{epic}"])
         try:
-            rc = _schleife(repo, epic, melder)
+            rc = _schleife(repo, epic, melder, aufgabe)
         except KeyboardInterrupt:
             abraeumen = True
             raise
@@ -395,8 +426,8 @@ def main(argv: list) -> int:
     return rc
 
 
-def _schleife(repo: str, epic: int, melder) -> int:
-    zustand, letzte = {}, None
+def _schleife(repo: str, epic: int, melder, aufgabe: bool = False) -> int:
+    zustand, letzte = ({"aufgabe": epic} if aufgabe else {}), None
     while True:
         for zeile in runde(repo, epic, zustand, time.time()):
             if zeile != letzte:

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.94.0] - 2026-12-19
+
+### Added — Dirigent startet Schritte als eigene Herdr-Sitzungen (#1159)
+- Neues Modul `dirigent_herdr_schritte.py`: der Dirigent startet Klären, Bauen und Prüfen je als eigene Herdr-Sitzung mit frischem Kontext (Schritt-Befehle `klaeren`, `bauen`, `pruefen`, Anleitung `docs/dirigent.md`, `docs/befehle/rollen.md`).
+
 ## [4.93.4] - 2026-12-19
 
 ### Fixed — Entscheidungskarte erkennt das in der Frage genannte Ticket (#1300)
