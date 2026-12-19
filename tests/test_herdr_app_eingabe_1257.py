@@ -92,6 +92,12 @@ class TestEmpfaenger:
         assert self.wahl(js, [leitstand(status="working")])[2:] == ["arbeitet", "Senden"]
         assert self.wahl(js, [leitstand(status="blocked")])[2:] == ["rueckfrage", ""]
 
+    def test_maschinen_zuordnung_aus_der_einrichtung_gilt(self, js):  # F002
+        m = [{"name": "studio", "layout": "ready"}]
+        ausdruck = "return g.empfaenger([], d.r, d.m, d.z).map(e => [e.projekt, e.erreichbar, e.ort.maschine]);"
+        assert js(ausdruck, r=RECHNER, m=m, z={"iMac": "studio"}) == [["foto-buch", True, "studio"], ["shop", True, "studio"]]
+        assert js(ausdruck, r=RECHNER, m=m)[0][1] is False
+
     def test_kaputte_rechnerliste_laesst_laufende_stehen(self, js):
         assert js(WAHL, s=[leitstand()], r="kaputt", m=AN)[2] == "bereit"
         assert js(WAHL, s=[], r=None, m=AN) is None
@@ -112,6 +118,27 @@ class TestAntwort:
     def test_werkzeugzeilen_sind_keine_antwort(self, js):
         b = "❯ Los\n\n⏺ Bash(ls)\n  ⎿  a.txt\n"
         assert js("return g.antwortVom(d.b, 'Los');", b=b) == {"gelesen": True, "antwort": ""}
+
+
+class TestGehoert:  # F001: eine alte Antwort auf denselben Text ist keine neue
+    def gehoert(self, js, status, zug, **n):
+        return js("return g.gehoert(d.n, d.s);", n={"turn": 4, "arbeitete": False, **n}, s=leitstand(status=status, turn=zug))
+
+    def test_ruhender_leitstand_erst_ab_dem_neuen_zug(self, js):
+        assert [self.gehoert(js, "idle", t) for t in (4, 5)] == [False, True]
+        assert self.gehoert(js, "working", 5) is True
+        assert self.gehoert(js, "idle", None) is False and self.gehoert(js, "working", 1, turn=None) is True
+
+    def test_arbeitender_leitstand(self, js):
+        assert self.gehoert(js, "working", 4, arbeitete=True) is True
+        assert self.gehoert(js, "working", 4, arbeitete=True, doppelt=True) is False
+        assert self.gehoert(js, "working", 5, arbeitete=True, doppelt=True) is True
+        assert self.gehoert(js, "done", 4, arbeitete=True, doppelt=True) is True
+
+    def test_doppelt_gleicher_text_an_dieselbe_adresse(self, js):
+        vor = {"adresse": "imac/t1", "text": "Was  ist offen?"}
+        erg = js("return [g.doppelt(d.v, 'imac/t1', 'Was ist offen?'), g.doppelt(d.v, 'imac/t2', 'Was ist offen?'), g.doppelt(d.v, 'imac/t1', 'Anders'), g.doppelt(null, 'imac/t1', 'x')];", v=vor)
+        assert erg == [True, False, False, False]
 
 
 class TestStand:

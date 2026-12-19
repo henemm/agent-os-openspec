@@ -16,11 +16,14 @@ from herdr_app_projekte import basis_layout, dirigent  # noqa: E402
 
 NAME, MOD = "leitstand", "openspec-cockpit"
 CORE = WURZEL / "core/herdr-app"
-DATEIEN = {name: CORE / MOD / name for name in ("entscheidungen.js", "modell.js", "main.js", "mod.json")}
-DATEIEN |= {"projekte.js": CORE / "openspec-projekte/modell.js", "lagebild.js": CORE / "openspec-tickets/lagebild.js"}
+DATEIEN = {name: CORE / MOD / name for name in ("entscheidungen.js", "modell.js", "gespraech.js", "main.js", "mod.json")}
+DATEIEN |= {"projekte.js": CORE / "openspec-projekte/modell.js", "lagebild.js": CORE / "openspec-tickets/lagebild.js",
+            "leitstand.js": CORE / "openspec-leitstand/leitstand.js"}
 LAYOUT_DATEI, MOD_ORDNER, TASTEN_DATEI = HOME / f"layouts/{NAME}.json", HOME / "mods" / MOD, HOME / "keys.json"
 MERKER, ABSCHNITT = MOD_ORDNER / "installation.json", f"layout:{NAME}"
 TASTEN = {"cmd-1": f"{MOD}.entscheidungen", "cmd-2": f"{MOD}.cockpit", "cmd-3": f"{MOD}.beide"}
+TASTEN_VORHER = dict(TASTEN)  # bis 4.83, ohne das Eingabefeld (#1257)
+TASTEN |= {"cmd-l": f"{MOD}.fragen"}
 
 
 def knoten(baum, kennung):
@@ -49,7 +52,8 @@ def abgeleitetes_layout():
 def tasten(setzen):
     """Abschnitt nur für dieses Layout; alle anderen Tasten bleiben. Ohne lesbare keys.json passiert nichts."""
     belegung = lies(TASTEN_DATEI)
-    if not belegung or (setzen and ABSCHNITT in belegung) or (not setzen and belegung.get(ABSCHNITT) != TASTEN):
+    vorhanden = belegung.get(ABSCHNITT) if belegung else None
+    if not belegung or vorhanden not in ((None, TASTEN, TASTEN_VORHER) if setzen else (TASTEN, TASTEN_VORHER)):
         return
     belegung.pop(ABSCHNITT, None)
     if setzen:
