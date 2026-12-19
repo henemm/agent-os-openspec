@@ -618,3 +618,29 @@ def test_replacement_session_starts_no_further_replacement(welt):
     assert welt.tasten() == []
     assert _fresh_session_calls(welt) == []
     assert "Ersatzsitzung" in welt.log_text()
+
+
+# --- Betriebsbefund 4.89.1: echter Bildschirm beginnt auch mit den Terminal-Abfragen ------
+
+ABFRAGEN = b"\x1b]10;?\x1b\\\x1b]11;?\x1b\\\x1b]12;?\x1b\\\x1b[16t\x1b[c"
+
+
+def test_screen_with_leading_terminal_queries_is_a_real_screen(welt):
+    """AC-1: Abfragen vor dem Bildschirm ändern nichts, die Sitzung wird geleert."""
+    welt.screen(ABFRAGEN + SCREEN_LEER, ABFRAGEN + SCREEN_CLEAR)
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    args = welt.hc_args()
+    assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 1, args
+    assert "kein Bildschirm" not in welt.log_text()
+
+
+def test_only_terminal_queries_is_no_screen(welt):
+    """AC-2: nur die Abfragen (so antwortet hc bei Ablehnung) ist kein Bildschirm."""
+    welt.screen(ABFRAGEN)
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    assert welt.tasten() == [] and _fresh_session_calls(welt) == []
+    assert "kein Bildschirm" in welt.log_text()
