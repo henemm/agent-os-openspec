@@ -243,7 +243,7 @@ def test_ac1_startet_genau_eine_sitzung_fuer_erste_bereite_aufgabe(umgebung):
     assert t["labels"].get("openspec.ticket") == "11"
     assert t["labels"].get("herdr.space") == SPACE
     assert t["argv"][0] == "claude", "ohne Shell direkt claude starten"
-    assert "/agent-os-openspec:00-intake #11" in " ".join(t["argv"])  # #1110/#1174
+    assert "/agent-os-openspec:klaeren #11" in " ".join(t["argv"])  # #1110/#1174/#1159
     assert t["cwd"] == str(home / "Developer" / REPO)
 
 
@@ -291,14 +291,17 @@ def test_ac1_start_laeuft_ueber_start_befehl(umgebung, monkeypatch):
     echt = dh.start_befehl
     gesehen = []
 
-    def ersatz(repo, epic, n, space):
+    plaene = []
+
+    def ersatz(repo, epic, n, space, plan=None):
         gesehen.append((repo, int(epic), n, space))
-        return echt(repo, epic, n, space)
+        plaene.append(plan)
+        return echt(repo, epic, n, space, plan=plan)
 
     monkeypatch.setattr(dh, "start_befehl", ersatz)
     runde(dh, hc, {}, T0)
     assert gesehen == [(REPO, EPIC, 11, SPACE)]
-    assert hc.runs()[0] == ["run", *echt(REPO, EPIC, 11, SPACE)]
+    assert hc.runs()[0] == ["run", *echt(REPO, EPIC, 11, SPACE, plan=plaene[0])]
 
 
 # --- AC-2: lebendes Terminal mit der Aufgabe belegt sie ------------------------------

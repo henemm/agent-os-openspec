@@ -377,7 +377,12 @@ def test_ac12_schrittwechsel_beendet_ruhende_sitzung(umg):
     assert z["starts"][11] == 1  # beginnt bei Schrittwechsel neu
 
 
-def test_ac12_alter_ablauf_unveraendert(umg):
+def test_ac12_alter_ablauf_unveraendert(umg, monkeypatch):
+    # zwei Plaetze auf dem eigenen Rechner: #11 belegt einen, #12 startet auf dem zweiten
+    dienst = Path(os.environ["OPENSPEC_DIRIGENT_DIR"])
+    (dienst / "rechner.json").write_text(
+        json.dumps({"Testrechner": {"plaetze": 2, "zugang": "lokal"}}), encoding="utf-8")
+    monkeypatch.setenv("OPENSPEC_DIRIGENT_RECHNER", "Testrechner")
     umg.liste.eintraege = [aufgabe(11), aufgabe(12)]
     umg.staende[11] = stand("phase6_implement", ablauf=None)
     umg.staende[12] = stand("phase6_implement", ablauf="klassisch")
@@ -454,7 +459,7 @@ def test_ac14_plan_ohne_aktiven_workflow(tmp_path):
                          cwd=projekt, env=env, capture_output=True, text=True, timeout=60)
     text = res.stdout + res.stderr
     assert re.search(r"\b77\b", text), text  # juengster archivierter Stand mit offener Lieferung
-    assert not re.search(r"\b(60|88)\b", text), text
+    assert not re.search(r"#(60|88)\b|feat-(60|88)-", text), text
 
 
 # --- AC-15 --------------------------------------------------------------------------------
@@ -472,3 +477,91 @@ def test_ac15_befehlszusatz_in_befehlen_und_skills():
                 assert "auto-approve" in rest, f"{pfad}: nennt kein auto-approve-Verbot"
     rollen = (ROOT / "docs" / "befehle" / "rollen.md").read_text(encoding="utf-8")
     assert zusatz in rollen
+
+
+# --- Adversary-Befunde (F001, F002) --------------------------------------------------------
+
+class ExecHc:
+    """RechnerHc aus #1153 plus `hc exec --on <Rechner>`: Antwort je hc-Rechner aus `staende`
+    (Stand-Dict wie `_stand_holen`, None = keine Antwort)."""
+
+    @staticmethod
+    def bauen(home, staende):
+        from test_dirigent_herdr_1153 import RechnerHc
+
+        class _Hc(RechnerHc):
+            def __call__(self, argv):
+                if argv and argv[0] == "exec":
+                    self.aufrufe.append(list(argv[:5]))
+                    antwort = staende.get(argv[argv.index("--on") + 1], {"stand": None})
+                    return None if antwort is None else (0, json.dumps(antwort), "")
+                return super().__call__(argv)
+        return _Hc(home)
+
+
+@pytest.fixture
+def mehr(tmp_path, monkeypatch):
+    """Drei Rechner laut #1153 (iMac, Server, eigener), echter `_stand_lesen`."""
+    from test_dirigent_herdr_1153 import EIGENER_RECHNER, rechner_cfg
+    home = tmp_path / "home"
+    (home / "Developer" / REPO).mkdir(parents=True)
+    dienst = tmp_path / "dirigent"
+    dienst.mkdir()
+    for k, v in (("HOME", str(home)), ("OPENSPEC_DIRIGENT_DIR", str(dienst)),
+                 ("HC_TERMINAL_ID", EIGEN), ("OPENSPEC_DIRIGENT_RECHNER", EIGENER_RECHNER)):
+        monkeypatch.setenv(k, v)
+    (dienst / "rechner.json").write_text(json.dumps(rechner_cfg()), encoding="utf-8")
+    lagebild(dienst)
+    dh = importlib.import_module("dirigent_herdr")
+    dhs = importlib.import_module("dirigent_herdr_schritte")
+    monkeypatch.setattr(dh, "_aufgaben", Liste(aufgabe(11)))
+    monkeypatch.setattr(importlib.import_module("dirigent_herdr_abnahme"), "schritt",
+                        lambda *a, **k: False)
+    monkeypatch.setattr(dhs, "kommentare_lesen", lambda repo, n: [])
+    staende = {}
+
+    def runde(z):
+        hc = ExecHc.bauen(home, staende)
+        monkeypatch.setattr(dh, "_hc", hc)
+        return hc, dh.runde(REPO, EPIC, z, T0)
+    return staende, runde
+
+
+def test_f001_neustart_liest_alle_rechner_und_bleibt_dort(mehr):
+    from test_dirigent_herdr_1153 import IMAC_ORDNER
+    staende, runde = mehr
+    wt = IMAC_ORDNER + "/.claude/worktrees/issue-11"
+    staende["imac"] = {"stand": stand("phase6_implement"), "cwd": wt, "ship": SHIP,
+                       "pfad": "x.json", "archiv": False, "zeit": T0 - 60}
+    staende["rennwienix"] = {"stand": stand("phase3_spec", approved=False), "cwd": "/w",
+                             "ship": SHIP, "pfad": "y.json", "archiv": True, "zeit": T0}
+    z = {}
+    hc, out = runde(z)  # frischer Zustand wie nach einem Neustart: kein ort[11]
+    gefragt = sorted(a[2] for a in hc.aufrufe if a[0] == "exec")
+    assert gefragt == ["imac", "rennwienix"], hc.aufrufe
+    runs = [hc.terminals[a] for a in hc.run_ids]
+    assert len(runs) == 1, (out, hc.aufrufe)
+    assert runs[0].get("_on") == "imac" and runs[0]["cwd"] == wt
+    assert "/agent-os-openspec:bauen #11" in argv(runs[0])  # laufend vor archiviert
+    assert z["ort"][11] == "iMac"
+
+
+def test_f001_unlesbarer_rechner_startet_nicht(mehr):
+    staende, runde = mehr
+    staende["imac"] = {"stand": stand("phase6_implement"), "cwd": "/wt", "ship": SHIP,
+                       "pfad": "x.json", "archiv": False, "zeit": T0}
+    staende["rennwienix"] = None  # Rechner antwortet nicht
+    hc, out = runde({})
+    assert hc.run_ids == [], (out, hc.aufrufe)
+    assert [z for z in out if "#11" in z and "nicht lesbar" in z], out
+
+
+def test_f002_geschlossen_mit_no_build_ist_fertig(umg):
+    dhs = umg.dhs
+    st = stand("phase1_context", approved=False, no_build_reason="nur Doku")
+    assert dhs.naechster_schritt(st, offen=False)[0] == "fertig"
+    assert dhs.naechster_schritt(st, offen=True)[0] == "needs_you"
+    umg.liste.eintraege = [aufgabe(11, status="closed")]
+    umg.staende[11] = st
+    out = umg.runde()
+    assert not needs(out) and umg.hc.runs() == [], out
