@@ -374,12 +374,20 @@ def main(argv: list) -> int:
             return 1
     ich = os.environ.get("HC_TERMINAL_ID")
     vorher = {s: signal.signal(s, _abbruch) for s in (signal.SIGTERM, signal.SIGHUP)}
+    # #1255: Label nur bei regulaerem Ende und Strg-C abraeumen; bei SIGTERM/SIGHUP
+    # (SystemExit aus _abbruch) bleibt es als Ausfall-Spur fuer den Waechter stehen.
+    abraeumen = False
     try:
         if ich:
             _hc(["label", ich, f"{L_FUEHRT}={repo}#{epic}"])
-        rc = _schleife(repo, epic, melder)
+        try:
+            rc = _schleife(repo, epic, melder)
+        except KeyboardInterrupt:
+            abraeumen = True
+            raise
+        abraeumen = True
     finally:
-        if ich:
+        if ich and abraeumen:
             _hc(["label", ich, f"{L_FUEHRT}="])
         for s, h in vorher.items():
             signal.signal(s, h)

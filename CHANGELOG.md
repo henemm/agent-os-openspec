@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.86.0] - 2026-12-19
+
+### Changed — Ausfall bemerken: Label-Vertrag für den Wiederanlauf (#1255)
+
+- Der Dirigent in der Herdr-App lässt `openspec.dirigent` bei SIGTERM und SIGHUP stehen; nur reguläres Ende und Strg-C räumen es ab. So erkennt ein Wächter den Ausfall; ein altes Label sperrt weiterhin niemanden aus.
+- Neuer SessionEnd-Hook `leitstand_ende.py`: Ein per `/exit` beendeter Leitstand leert `openspec.rolle`, bei `/clear` und anderen Gründen bleibt sie stehen.
+- Die Leitstand-Rolle trägt das führende Issue als `openspec.stand=<N>` ein und leert `openspec.rolle` vor einem bewussten Selbstbeenden. Der Label-Vertrag steht in `docs/dirigent.md`.
+
 ## [4.85.0] - 2026-12-19
 
 ### Changed — Ansichten des Leitstands in der Herdr-App umgebaut (#1261)

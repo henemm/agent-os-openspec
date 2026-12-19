@@ -1,0 +1,95 @@
+FFFFFFFFFFFF................FF..                                         [100%]
+=================================== FAILURES ===================================
+__________________________ test_exit_leert_die_rolle ___________________________
+tests/test_leitstand_ende_1255.py:43: in test_exit_leert_die_rolle
+    assert res.returncode == 0 and res.stdout == ""
+E   assert (2 == 0)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/607714536351/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...enspec/.claude/worktrees/issue-1255-wiederanlauf/core/hooks/leitstand_ende.py': [Errno 2] No such file or directory\n").returncode
+____________ test_clear_und_andere_gruende_lassen_die_rolle[clear] _____________
+tests/test_leitstand_ende_1255.py:51: in test_clear_und_andere_gruende_lassen_die_rolle
+    assert res.returncode == 0 and res.stdout == ""
+E   assert (2 == 0)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/607714536351/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...enspec/.claude/worktrees/issue-1255-wiederanlauf/core/hooks/leitstand_ende.py': [Errno 2] No such file or directory\n").returncode
+____________ test_clear_und_andere_gruende_lassen_die_rolle[logout] ____________
+tests/test_leitstand_ende_1255.py:51: in test_clear_und_andere_gruende_lassen_die_rolle
+    assert res.returncode == 0 and res.stdout == ""
+E   assert (2 == 0)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/607714536351/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...enspec/.claude/worktrees/issue-1255-wiederanlauf/core/hooks/leitstand_ende.py': [Errno 2] No such file or directory\n").returncode
+____________ test_clear_und_andere_gruende_lassen_die_rolle[other] _____________
+tests/test_leitstand_ende_1255.py:51: in test_clear_und_andere_gruende_lassen_die_rolle
+    assert res.returncode == 0 and res.stdout == ""
+E   assert (2 == 0)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/607714536351/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...enspec/.claude/worktrees/issue-1255-wiederanlauf/core/hooks/leitstand_ende.py': [Errno 2] No such file or directory\n").returncode
+____________ test_clear_und_andere_gruende_lassen_die_rolle[resume] ____________
+tests/test_leitstand_ende_1255.py:51: in test_clear_und_andere_gruende_lassen_die_rolle
+    assert res.returncode == 0 and res.stdout == ""
+E   assert (2 == 0)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/607714536351/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...enspec/.claude/worktrees/issue-1255-wiederanlauf/core/hooks/leitstand_ende.py': [Errno 2] No such file or directory\n").returncode
+_______________ test_clear_und_andere_gruende_lassen_die_rolle[] _______________
+tests/test_leitstand_ende_1255.py:51: in test_clear_und_andere_gruende_lassen_die_rolle
+    assert res.returncode == 0 and res.stdout == ""
+E   assert (2 == 0)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/607714536351/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...enspec/.claude/worktrees/issue-1255-wiederanlauf/core/hooks/leitstand_ende.py': [Errno 2] No such file or directory\n").returncode
+______________ test_fehlende_voraussetzungen_enden_still[ohne_hc] ______________
+tests/test_leitstand_ende_1255.py:68: in test_fehlende_voraussetzungen_enden_still
+    assert res.returncode == 0 and res.stdout == "" and res.stderr == ""
+E   assert (2 == 0)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/607714536351/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...enspec/.claude/worktrees/issue-1255-wiederanlauf/core/hooks/leitstand_ende.py': [Errno 2] No such file or directory\n").returncode
+___________ test_fehlende_voraussetzungen_enden_still[ohne_terminal] ___________
+tests/test_leitstand_ende_1255.py:68: in test_fehlende_voraussetzungen_enden_still
+    assert res.returncode == 0 and res.stdout == "" and res.stderr == ""
+E   assert (2 == 0)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/607714536351/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...enspec/.claude/worktrees/issue-1255-wiederanlauf/core/hooks/leitstand_ende.py': [Errno 2] No such file or directory\n").returncode
+__________ test_fehlende_voraussetzungen_enden_still[kaputte_payload] __________
+tests/test_leitstand_ende_1255.py:68: in test_fehlende_voraussetzungen_enden_still
+    assert res.returncode == 0 and res.stdout == "" and res.stderr == ""
+E   assert (2 == 0)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/607714536351/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...enspec/.claude/worktrees/issue-1255-wiederanlauf/core/hooks/leitstand_ende.py': [Errno 2] No such file or directory\n").returncode
+___________ test_fehlende_voraussetzungen_enden_still[hc_scheitert] ____________
+tests/test_leitstand_ende_1255.py:68: in test_fehlende_voraussetzungen_enden_still
+    assert res.returncode == 0 and res.stdout == "" and res.stderr == ""
+E   assert (2 == 0)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/607714536351/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...enspec/.claude/worktrees/issue-1255-wiederanlauf/core/hooks/leitstand_ende.py': [Errno 2] No such file or directory\n").returncode
+________________ test_hook_ist_im_session_end_block_registriert ________________
+tests/test_leitstand_ende_1255.py:74: in test_hook_ist_im_session_end_block_registriert
+    assert any(b.endswith("core/hooks/leitstand_ende.py") for b in befehle)
+E   assert False
+E    +  where False = any(<generator object test_hook_ist_im_session_end_block_registriert.<locals>.<genexpr> at 0x10961fa00>)
+_________________ test_leitstand_rolle_nennt_stand_und_leeren __________________
+tests/test_leitstand_ende_1255.py:80: in test_leitstand_rolle_nennt_stand_und_leeren
+    assert "openspec.stand=" in text
+E   AssertionError: assert 'openspec.stand=' in '---\nname: leitstand\ndescription: Leitstand eines Projekts (#1208). Steuert statt baut - liest, legt Issues an, komm..., Mac als Zielgerät); Apps nur im\n  Simulator prüfen lassen.\n- Keine Secrets in Nachrichten, Issues oder Ausgaben.\n'
+______________ test_f005_label_wird_bei_abbruch_entfernt[sigterm] ______________
+tests/test_dirigent_herdr_1150.py:735: in test_f005_label_wird_bei_abbruch_entfernt
+    assert hc.terminals[EIGEN]["labels"].get("openspec.dirigent") == f"{REPO}#{EPIC}"
+E   AssertionError: assert None == 'kassenbuch#10'
+E    +  where None = <built-in method get of dict object at 0x10948a400>('openspec.dirigent')
+E    +    where <built-in method get of dict object at 0x10948a400> = {'herdr.space': 'sp-eigen'}.get
+----------------------------- Captured stdout call -----------------------------
+10:12:23 #11: Sitzung t101 gestartet
+10:12:23 #13: startet nicht (kein Platz frei auf MacBook-Pro)
+______________ test_f005_label_wird_bei_abbruch_entfernt[sighup] _______________
+tests/test_dirigent_herdr_1150.py:735: in test_f005_label_wird_bei_abbruch_entfernt
+    assert hc.terminals[EIGEN]["labels"].get("openspec.dirigent") == f"{REPO}#{EPIC}"
+E   AssertionError: assert None == 'kassenbuch#10'
+E    +  where None = <built-in method get of dict object at 0x109927780>('openspec.dirigent')
+E    +    where <built-in method get of dict object at 0x109927780> = {'herdr.space': 'sp-eigen'}.get
+----------------------------- Captured stdout call -----------------------------
+10:12:23 #11: Sitzung t101 gestartet
+10:12:23 #13: startet nicht (kein Platz frei auf MacBook-Pro)
+=========================== short test summary info ============================
+FAILED tests/test_leitstand_ende_1255.py::test_exit_leert_die_rolle - assert ...
+FAILED tests/test_leitstand_ende_1255.py::test_clear_und_andere_gruende_lassen_die_rolle[clear]
+FAILED tests/test_leitstand_ende_1255.py::test_clear_und_andere_gruende_lassen_die_rolle[logout]
+FAILED tests/test_leitstand_ende_1255.py::test_clear_und_andere_gruende_lassen_die_rolle[other]
+FAILED tests/test_leitstand_ende_1255.py::test_clear_und_andere_gruende_lassen_die_rolle[resume]
+FAILED tests/test_leitstand_ende_1255.py::test_clear_und_andere_gruende_lassen_die_rolle[]
+FAILED tests/test_leitstand_ende_1255.py::test_fehlende_voraussetzungen_enden_still[ohne_hc]
+FAILED tests/test_leitstand_ende_1255.py::test_fehlende_voraussetzungen_enden_still[ohne_terminal]
+FAILED tests/test_leitstand_ende_1255.py::test_fehlende_voraussetzungen_enden_still[kaputte_payload]
+FAILED tests/test_leitstand_ende_1255.py::test_fehlende_voraussetzungen_enden_still[hc_scheitert]
+FAILED tests/test_leitstand_ende_1255.py::test_hook_ist_im_session_end_block_registriert
+FAILED tests/test_leitstand_ende_1255.py::test_leitstand_rolle_nennt_stand_und_leeren
+FAILED tests/test_dirigent_herdr_1150.py::test_f005_label_wird_bei_abbruch_entfernt[sigterm]
+FAILED tests/test_dirigent_herdr_1150.py::test_f005_label_wird_bei_abbruch_entfernt[sighup]
+14 failed, 18 passed, 43 deselected in 1.93s
