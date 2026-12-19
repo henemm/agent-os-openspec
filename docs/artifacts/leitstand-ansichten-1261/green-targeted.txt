@@ -1,1 +1,126 @@
-303 passed in 21.92s
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- /private/tmp/claude-501/s/919071133247/scratchpad/venv/bin/python3.14
+cachedir: .pytest_cache
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/calm-snacking-noodle
+plugins: xdist-3.9.0
+created: 4/4 workers
+4 workers [57 items]
+
+scheduling tests via LoadScheduling
+
+tests/test_herdr_app_ansichten_1261.py::TestIssue::test_repo_nach_ordnername 
+tests/test_herdr_app_ansichten_1261.py::TestIssue::test_langes_soll_verdraengt_fertig_wenn_nicht 
+tests/test_herdr_app_ansichten_1261.py::TestIssue::test_kopf_worum_ziel_und_epic 
+tests/test_herdr_app_ansichten_1261.py::TestIssue::test_bilder_aus_text_und_kommentaren_juengste_zuerst 
+[gw3] [  1%] PASSED tests/test_herdr_app_ansichten_1261.py::TestIssue::test_repo_nach_ordnername 
+[gw2] [  3%] PASSED tests/test_herdr_app_ansichten_1261.py::TestIssue::test_bilder_aus_text_und_kommentaren_juengste_zuerst 
+tests/test_herdr_app_ansichten_1261.py::TestCockpitZahlen::test_uebergabe_steht_und_zaehlt_einmal 
+[gw1] [  5%] PASSED tests/test_herdr_app_ansichten_1261.py::TestIssue::test_langes_soll_verdraengt_fertig_wenn_nicht 
+tests/test_herdr_app_ansichten_1261.py::TestIssue::test_bildadresse_mit_sonderzeichen_bleibt_harmlos 
+[gw0] [  7%] PASSED tests/test_herdr_app_ansichten_1261.py::TestIssue::test_kopf_worum_ziel_und_epic 
+tests/test_herdr_app_ansichten_1261.py::TestIssue::test_fetter_satzanfang_ist_keine_ueberschrift 
+tests/test_herdr_app_ansichten_1261.py::TestIssue::test_ohne_epic_ohne_ziel_ohne_text 
+[gw3] [  8%] PASSED tests/test_herdr_app_ansichten_1261.py::TestCockpitZahlen::test_uebergabe_steht_und_zaehlt_einmal 
+[gw1] [ 10%] PASSED tests/test_herdr_app_ansichten_1261.py::TestIssue::test_fetter_satzanfang_ist_keine_ueberschrift 
+[gw2] [ 12%] PASSED tests/test_herdr_app_ansichten_1261.py::TestIssue::test_bildadresse_mit_sonderzeichen_bleibt_harmlos 
+tests/test_herdr_app_ansichten_1261.py::TestIssue::test_letzter_stand_ohne_automatische_eintraege 
+tests/test_herdr_app_ansichten_1261.py::TestCockpitZahlen::test_kachel_nennt_was_gezaehlt_wird 
+tests/test_herdr_app_ansichten_1261.py::TestIssue::test_unlesbar_und_nicht_gefunden 
+[gw0] [ 14%] PASSED tests/test_herdr_app_ansichten_1261.py::TestIssue::test_ohne_epic_ohne_ziel_ohne_text 
+tests/test_herdr_app_ansichten_1261.py::TestIssue::test_langer_text_wird_gekuerzt 
+[gw1] [ 15%] PASSED tests/test_herdr_app_ansichten_1261.py::TestIssue::test_letzter_stand_ohne_automatische_eintraege 
+tests/test_herdr_app_ansichten_1261.py::TestEinrichten::test_layout_klassisch_mit_seitenleiste_und_einem_eingabefeld 
+[gw3] [ 17%] PASSED tests/test_herdr_app_ansichten_1261.py::TestCockpitZahlen::test_kachel_nennt_was_gezaehlt_wird 
+tests/test_herdr_app_cockpit_1229.py::TestStapel::test_alter_bildschirm_und_mehrere_fragen_liefern_keine_antworten 
+[gw0] [ 19%] PASSED tests/test_herdr_app_ansichten_1261.py::TestIssue::test_langer_text_wird_gekuerzt 
+tests/test_herdr_app_cockpit_1229.py::TestZustellen::test_dialog_ziffer_und_enter_nur_wenn_noetig 
+[gw2] [ 21%] PASSED tests/test_herdr_app_ansichten_1261.py::TestIssue::test_unlesbar_und_nicht_gefunden 
+tests/test_herdr_app_cockpit_1229.py::TestStapel::test_du_nichts_ist_keine_rueckfrage 
+[gw1] [ 22%] PASSED tests/test_herdr_app_ansichten_1261.py::TestEinrichten::test_layout_klassisch_mit_seitenleiste_und_einem_eingabefeld 
+tests/test_herdr_app_ansichten_1261.py::TestEinrichten::test_tasten_der_vorversionen_werden_umgestellt 
+[gw3] [ 24%] PASSED tests/test_herdr_app_cockpit_1229.py::TestStapel::test_alter_bildschirm_und_mehrere_fragen_liefern_keine_antworten 
+tests/test_herdr_app_cockpit_1229.py::TestStapel::test_blockiert_ohne_meldung_erscheint_trotzdem 
+[gw2] [ 26%] PASSED tests/test_herdr_app_cockpit_1229.py::TestStapel::test_du_nichts_ist_keine_rueckfrage 
+tests/test_herdr_app_cockpit_1229.py::TestStapel::test_reihenfolge_spaeter_vorn_weg_und_steht 
+[gw0] [ 28%] PASSED tests/test_herdr_app_cockpit_1229.py::TestZustellen::test_dialog_ziffer_und_enter_nur_wenn_noetig 
+tests/test_herdr_app_cockpit_1229.py::TestZustellen::test_inzwischen_erledigt_sendet_nichts 
+[gw3] [ 29%] PASSED tests/test_herdr_app_cockpit_1229.py::TestStapel::test_blockiert_ohne_meldung_erscheint_trotzdem 
+tests/test_herdr_app_cockpit_1229.py::TestStapel::test_freigabe_hat_keine_empfehlung_und_laeuft_nicht_auf_enter 
+[gw3] [ 31%] PASSED tests/test_herdr_app_cockpit_1229.py::TestStapel::test_freigabe_hat_keine_empfehlung_und_laeuft_nicht_auf_enter 
+tests/test_herdr_app_cockpit_1229.py::TestStapel::test_fusszeile_entscheidet_vor_dem_label 
+[gw0] [ 33%] PASSED tests/test_herdr_app_cockpit_1229.py::TestZustellen::test_inzwischen_erledigt_sendet_nichts 
+tests/test_herdr_app_cockpit_1229.py::TestZustellen::test_freigabe_und_freitext_auch_nach_dem_ansehen 
+[gw1] [ 35%] PASSED tests/test_herdr_app_ansichten_1261.py::TestEinrichten::test_tasten_der_vorversionen_werden_umgestellt 
+tests/test_herdr_app_ansichten_1261.py::TestEinrichten::test_entfernen_raeumt_bilder_auf 
+[gw0] [ 36%] PASSED tests/test_herdr_app_cockpit_1229.py::TestZustellen::test_freigabe_und_freitext_auch_nach_dem_ansehen 
+tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_zahlen_rechner_und_filter 
+[gw3] [ 38%] PASSED tests/test_herdr_app_cockpit_1229.py::TestStapel::test_fusszeile_entscheidet_vor_dem_label 
+tests/test_herdr_app_cockpit_1229.py::TestZustellen::test_fehler 
+[gw2] [ 40%] PASSED tests/test_herdr_app_cockpit_1229.py::TestStapel::test_reihenfolge_spaeter_vorn_weg_und_steht 
+tests/test_herdr_app_cockpit_1229.py::TestStapel::test_tasten 
+[gw0] [ 42%] PASSED tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_zahlen_rechner_und_filter 
+[gw3] [ 43%] PASSED tests/test_herdr_app_cockpit_1229.py::TestZustellen::test_fehler 
+tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_ohne_github_bleibt_die_zahl_offen 
+tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_projekt_mit_vorhaben_strecke_und_naechstem 
+[gw1] [ 45%] PASSED tests/test_herdr_app_ansichten_1261.py::TestEinrichten::test_entfernen_raeumt_bilder_auf 
+tests/test_herdr_app_cockpit_1229.py::TestStapel::test_dialog_mit_empfehlung_ohne_alten_verlauf 
+[gw2] [ 47%] PASSED tests/test_herdr_app_cockpit_1229.py::TestStapel::test_tasten 
+tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_viele_schritte_werden_zum_balken 
+[gw3] [ 49%] PASSED tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_projekt_mit_vorhaben_strecke_und_naechstem 
+tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_belegung_der_vorversion_wird_ergaenzt_eigene_bleibt 
+[gw1] [ 50%] PASSED tests/test_herdr_app_cockpit_1229.py::TestStapel::test_dialog_mit_empfehlung_ohne_alten_verlauf 
+tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_fehlgeschlagene_pruefung_aendert_nichts 
+[gw2] [ 52%] PASSED tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_viele_schritte_werden_zum_balken 
+tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_sitzungen_aller_rechner_ohne_teilagenten_und_shells 
+[gw0] [ 54%] PASSED tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_ohne_github_bleibt_die_zahl_offen 
+tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_hilfen 
+[gw2] [ 56%] PASSED tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_sitzungen_aller_rechner_ohne_teilagenten_und_shells 
+tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_ohne_wahl_der_laufende_leitstand 
+[gw1] [ 57%] PASSED tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_fehlgeschlagene_pruefung_aendert_nichts 
+tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_entfernen_stellt_tasten_zurueck 
+[gw3] [ 59%] PASSED tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_belegung_der_vorversion_wird_ergaenzt_eigene_bleibt 
+tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_fremdes_layout_bleibt 
+[gw2] [ 61%] PASSED tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_ohne_wahl_der_laufende_leitstand 
+[gw0] [ 63%] PASSED tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_hilfen 
+tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_gewaehltes_projekt_ohne_leitstand_wird_startbar_nie_ersetzt 
+tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_richtet_ein_ohne_umzuschalten_auch_beim_zweiten_mal 
+[gw3] [ 64%] PASSED tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_fremdes_layout_bleibt 
+tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_zwei_leitstaende_gewaehlte_adresse_gilt 
+[gw1] [ 66%] PASSED tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_entfernen_stellt_tasten_zurueck 
+[gw3] [ 68%] PASSED tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_zwei_leitstaende_gewaehlte_adresse_gilt 
+tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_kaputte_rechnerliste_laesst_laufende_stehen 
+tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_getrennter_rechner_sendet_und_startet_nicht 
+[gw2] [ 70%] PASSED tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_gewaehltes_projekt_ohne_leitstand_wird_startbar_nie_ersetzt 
+tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_lage_bei_arbeit_und_rueckfrage 
+[gw0] [ 71%] PASSED tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_richtet_ein_ohne_umzuschalten_auch_beim_zweiten_mal 
+tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_maschinen_zuordnung_aus_der_einrichtung_gilt 
+[gw3] [ 73%] PASSED tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_kaputte_rechnerliste_laesst_laufende_stehen 
+tests/test_herdr_app_eingabe_1257.py::TestAntwort::test_aeltere_nachricht_bekommt_nur_ihre_antwort 
+[gw2] [ 75%] PASSED tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_lage_bei_arbeit_und_rueckfrage 
+tests/test_herdr_app_eingabe_1257.py::TestAntwort::test_ungelesene_nachricht_zeigt_keine_alte_antwort 
+[gw1] [ 77%] PASSED tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_getrennter_rechner_sendet_und_startet_nicht 
+tests/test_herdr_app_eingabe_1257.py::TestAntwort::test_letzte_antwort_auf_diese_nachricht_ohne_umbruch 
+[gw3] [ 78%] PASSED tests/test_herdr_app_eingabe_1257.py::TestAntwort::test_aeltere_nachricht_bekommt_nur_ihre_antwort 
+tests/test_herdr_app_eingabe_1257.py::TestGehoert::test_ruhender_leitstand_erst_ab_dem_neuen_zug 
+[gw0] [ 80%] PASSED tests/test_herdr_app_eingabe_1257.py::TestEmpfaenger::test_maschinen_zuordnung_aus_der_einrichtung_gilt 
+tests/test_herdr_app_eingabe_1257.py::TestAntwort::test_werkzeugzeilen_sind_keine_antwort 
+[gw1] [ 82%] PASSED tests/test_herdr_app_eingabe_1257.py::TestAntwort::test_letzte_antwort_auf_diese_nachricht_ohne_umbruch 
+tests/test_herdr_app_eingabe_1257.py::TestGehoert::test_doppelt_gleicher_text_an_dieselbe_adresse 
+[gw2] [ 84%] PASSED tests/test_herdr_app_eingabe_1257.py::TestAntwort::test_ungelesene_nachricht_zeigt_keine_alte_antwort 
+[gw0] [ 85%] PASSED tests/test_herdr_app_eingabe_1257.py::TestAntwort::test_werkzeugzeilen_sind_keine_antwort 
+tests/test_herdr_app_eingabe_1257.py::TestStand::test_fertig_aber_nachricht_nicht_auf_dem_bildschirm 
+tests/test_herdr_app_eingabe_1257.py::TestGehoert::test_arbeitender_leitstand 
+[gw1] [ 87%] PASSED tests/test_herdr_app_eingabe_1257.py::TestGehoert::test_doppelt_gleicher_text_an_dieselbe_adresse 
+tests/test_herdr_app_eingabe_1257.py::TestSenden::test_wortlaut_geht_genau_einmal_und_ohne_force 
+[gw0] [ 89%] PASSED tests/test_herdr_app_eingabe_1257.py::TestStand::test_fertig_aber_nachricht_nicht_auf_dem_bildschirm 
+tests/test_herdr_app_eingabe_1257.py::TestSenden::test_fehler_liefern_einen_grund 
+[gw1] [ 91%] PASSED tests/test_herdr_app_eingabe_1257.py::TestSenden::test_wortlaut_geht_genau_einmal_und_ohne_force 
+[gw3] [ 92%] PASSED tests/test_herdr_app_eingabe_1257.py::TestGehoert::test_ruhender_leitstand_erst_ab_dem_neuen_zug 
+tests/test_herdr_app_eingabe_1257.py::TestStand::test_verlauf 
+[gw2] [ 94%] PASSED tests/test_herdr_app_eingabe_1257.py::TestGehoert::test_arbeitender_leitstand 
+tests/test_herdr_app_eingabe_1257.py::TestSenden::test_start_nimmt_den_auftrag_woertlich_mit 
+[gw0] [ 96%] PASSED tests/test_herdr_app_eingabe_1257.py::TestSenden::test_fehler_liefern_einen_grund 
+[gw2] [ 98%] PASSED tests/test_herdr_app_eingabe_1257.py::TestSenden::test_start_nimmt_den_auftrag_woertlich_mit 
+[gw3] [100%] PASSED tests/test_herdr_app_eingabe_1257.py::TestStand::test_verlauf 
+
+============================= 57 passed in 17.21s ==============================
