@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.93.3] - 2026-12-19
+
+### Fixed — Der Leitstand leert sich selbst, ohne Entscheidungen zu verlieren (Refs #1178)
+- Der Leitstand (`openspec.rolle=leitstand`) leert seinen Kontext auch, wenn er auf eine Entscheidung des PO wartet („❗ Du: …“, `blocked` der App). Ein echter Dialog von Claude Code hält das Leeren weiter auf, ebenso das Warten bei allen anderen Sitzungen.
+- Ist eine Entscheidung offen, kommen die letzte Antwort an den PO (wörtlich) und die Labels `openspec.frage.*` in den Stand. Der Auftrag nach dem Leeren sagt: nicht selbst entscheiden, Frage als letzte Zeile „❗ Du: …“ wiederholen, auf die Antwort warten.
+- Ein Stand gilt nur, wenn er nach der letzten Eingabe geschrieben wurde, und nur für einen Versuch. Nach jedem Fehlschlag fragt das nächste Zugende neu nach.
+- Meldet `hc keys enter` einen Fehler, wartet der Helfer trotzdem auf `SessionStart` (source=clear) und sendet dann den Auftrag; sonst nimmt er `/clear` zurück. Fehlertext und Exit-Code von `hc` stehen im Protokoll. `hc send` wird nur bei Exit 9 (blocked) mit `--force` wiederholt.
+- Text in der Eingabezeile: keine Taste, weiter beobachten, leeren, sobald die Zeile leer ist. Eine Ersatzsitzung startet erst nach 10 Minuten unverändertem Text (`OPENSPEC_KONTEXT_RUHE`) und nie bei offener Entscheidung. Die Übergabe merkt sich die Terminal-ID der Ersatzsitzung und gilt nur, solange diese lebt. Eine Eingabe in der alten Sitzung hebt sie auf, und die Ersatzsitzung erfährt, dass sie nicht mehr zuständig ist.
+
 ## [4.93.2] - 2026-12-19
 
 ### Fixed — Platzhalter „Ohne Projekt“ ersetzt im Backlog keinen Projektnamen mehr (#1244)

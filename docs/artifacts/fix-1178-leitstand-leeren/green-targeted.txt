@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.0.3, pluggy-1.6.0
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren
+plugins: anyio-4.13.0
+collected 65 items
+
+tests/test_herdr_kontext_1178.py ....................................... [ 60%]
+..........................                                               [100%]
+
+============================= 65 passed in 46.58s ==============================

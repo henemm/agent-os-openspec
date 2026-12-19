@@ -1,0 +1,112 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.0.3, pluggy-1.6.0
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren
+plugins: anyio-4.13.0
+collected 65 items
+
+tests/test_herdr_kontext_1178.py ....................................... [ 60%]
+......FF..FFFFF.FFFFFFFFFF                                               [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: alter Stand: neu fragen
+    assert None is not None
+     +  where None = _block(CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/core/hooks/herdr_kontext.py', 'stop'], returncode=0, stdout='', stderr=''))
+     +    where CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/core/hooks/herdr_kontext.py', 'stop'], returncode=0, stdout='', stderr='') = hook(<test_herdr_kontext_1178.Welt object at 0x797b7296b260>, 'stop', {'background_tasks': [], 'hook_event_name': 'Stop', 'last_assistant_message': 'Block erledigt.\n\n⏳ Läuft noch: nichts', 'session_id': 'sid-1178-a', ...})
+     +      where {'background_tasks': [], 'hook_event_name': 'Stop', 'last_assistant_message': 'Block erledigt.\n\n⏳ Läuft noch: nichts', 'session_id': 'sid-1178-a', ...} = stop_payload(<test_herdr_kontext_1178.Welt object at 0x797b7296b260>)
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:724: AssertionError: alter Stand: neu fragen
+E   AssertionError: []
+    assert (['keys', 't9', '/', 'c', 'l', 'e', ...] in [])
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:760: AssertionError: []
+E   AssertionError: assert 'blocked' in ''
+     +  where '' = log_text()
+     +    where log_text = <test_herdr_kontext_1178.Welt object at 0x797b72993c80>.log_text
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:787: AssertionError: assert 'blocked' in ''
+E   AssertionError: <!-- openspec-kontext sitzung=sid-1178-a -->
+      Auftrag: X
+      Erledigt: Y
+      Offen: Z
+      Naechster Schritt: W
+    assert 'Spec steht.\n\n❗ Du: approved — Spec freigeben' in '<!-- openspec-kontext sitzung=sid-1178-a -->\nAuftrag: X\nErledigt: Y\nOffen: Z\nNaechster Schritt: W'
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:796: AssertionError: <!-- openspec-kontext sitzung=sid-1178-a -->
+E   AssertionError: None
+    assert (None is not None)
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:806: AssertionError: None
+E   AssertionError: alter Stand: einmal neu fragen
+    assert None is not None
+     +  where None = _block(CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/core/hooks/herdr_kontext.py', 'stop'], returncode=0, stdout='', stderr=''))
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:820: AssertionError: alter Stand: einmal neu fragen
+E   AssertionError: Versuch lief schon: neu fragen
+    assert None is not None
+     +  where None = _block(CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/core/hooks/herdr_kontext.py', 'stop'], returncode=0, stdout='', stderr=''))
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:833: AssertionError: Versuch lief schon: neu fragen
+E   AssertionError: [['get', 't9', '--json'], ['attach', 't9', '--observe'], ['keys', 't9', '/', 'c', 'l', 'e', ...], ['attach', 't9', '--observe'], ['get', 't9', '--json'], ['keys', 't9', 'enter'], ...]
+    assert 0 == 1
+     +  where 0 = len([])
+     +    where [] = sends()
+     +      where sends = <test_herdr_kontext_1178.Welt object at 0x797b72991d00>.sends
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:860: AssertionError: [['get', 't9', '--json'], ['attach', 't9', '--observe'], ['keys', 't9', '/', 'c', 'l', 'e', ...], ['attach', 't9', '--observe'], ['get', 't9', '--json'], ['keys', 't9', 'enter'], ...]
+E   AssertionError: assert 'boom enter' in '2026-12-19T16:59:27 t9: hc keys enter fehlgeschlagen, /clear zurückgenommen\n'
+     +  where '2026-12-19T16:59:27 t9: hc keys enter fehlgeschlagen, /clear zurückgenommen\n' = log_text()
+     +    where log_text = <test_herdr_kontext_1178.Welt object at 0x797b729b0950>.log_text
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:872: AssertionError: assert 'boom enter' in '2026-12-19T16:59:27 t9: hc keys enter fehlgeschlagen, /clear zurückgenommen\n'
+E   AssertionError: [['send', 't9', 'Der Kontext dieser Sitzung wurde geleert (#1178). Lies zuerst den gesicherten Stand in `/tmp/pytest-o...nspec-kontext/t9.stand.md` (Auftrag, Erledigtes, Entscheidungen, Offenes, nächster Schritt) und arbeite dort weiter.']]
+    assert (1 == 2)
+     +  where 1 = len([['send', 't9', 'Der Kontext dieser Sitzung wurde geleert (#1178). Lies zuerst den gesicherten Stand in `/tmp/pytest-o...nspec-kontext/t9.stand.md` (Auftrag, Erledigtes, Entscheidungen, Offenes, nächster Schritt) und arbeite dort weiter.']])
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:881: AssertionError: [['send', 't9', 'Der Kontext dieser Sitzung wurde geleert (#1178). Lies zuerst den gesicherten Stand in `/tmp/pytest-o...nspec-kontext/t9.stand.md` (Auftrag, Erledigtes, Entscheidungen, Offenes, nächster Schritt) und arbeite dort weiter.']]
+E   AssertionError: assert 'Exit 1' in '2026-12-19T16:59:29 t9: geleert, Auftrag nicht gesendet (hc send)\n'
+     +  where '2026-12-19T16:59:29 t9: geleert, Auftrag nicht gesendet (hc send)\n' = log_text()
+     +    where log_text = <test_herdr_kontext_1178.Welt object at 0x797b729dacf0>.log_text
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:890: AssertionError: assert 'Exit 1' in '2026-12-19T16:59:29 t9: geleert, Auftrag nicht gesendet (hc send)\n'
+E   AssertionError: neuer Versuch fragt
+    assert None is not None
+     +  where None = _block(CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/core/hooks/herdr_kontext.py', 'stop'], returncode=0, stdout='', stderr=''))
+     +    where CompletedProcess(args=['/usr/bin/python3', '/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/core/hooks/herdr_kontext.py', 'stop'], returncode=0, stdout='', stderr='') = hook(<test_herdr_kontext_1178.Welt object at 0x797b729b2330>, 'stop', {'background_tasks': [], 'hook_event_name': 'Stop', 'last_assistant_message': 'Block erledigt.\n\n⏳ Läuft noch: nichts', 'session_id': 'sid-1178-a', ...})
+     +      where {'background_tasks': [], 'hook_event_name': 'Stop', 'last_assistant_message': 'Block erledigt.\n\n⏳ Läuft noch: nichts', 'session_id': 'sid-1178-a', ...} = stop_payload(<test_herdr_kontext_1178.Welt object at 0x797b729b2330>)
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:900: AssertionError: neuer Versuch fragt
+E   AssertionError: [['get', 't9', '--json'], ['attach', 't9', '--observe'], ['get', 't9'], ['run', '--bg', '--no-parent', '--keep', '--cwd', '/tmp/pytest-of-hem/pytest-11016/test_1178b_ac6_po_typing_no_ke0/proj', ...], ['get', 't42']]
+    assert ([] == []
+      
+      Use -v to get more diff and [['run', '--b...0/proj', ...]] == []
+      
+      Left contains one more item: ['run', '--bg', '--no-parent', '--keep', '--cwd', '/tmp/pytest-of-hem/pytest-11016/test_1178b_ac6_po_typing_no_ke0/proj', ...]
+      Use -v to get more diff)
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:916: AssertionError: [['get', 't9', '--json'], ['attach', 't9', '--observe'], ['get', 't9'], ['run', '--bg', '--no-parent', '--keep', '--cwd', '/tmp/pytest-of-hem/pytest-11016/test_1178b_ac6_po_typing_no_ke0/proj', ...], ['get', 't42']]
+E   AssertionError: [{'args': ['run', '--bg', '--no-parent', '--keep', '--cwd', '/tmp/pytest-of-hem/pytest-11016/test_1178b_ac6_unchanged_text_0/proj', ...], 't': 1797699586.246259}]
+    assert (1 == 1 and (1797699586.246259 - 1797699586.0106695) >= 1.5)
+     +  where 1 = len([{'args': ['run', '--bg', '--no-parent', '--keep', '--cwd', '/tmp/pytest-of-hem/pytest-11016/test_1178b_ac6_unchanged_text_0/proj', ...], 't': 1797699586.246259}])
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:932: AssertionError: [{'args': ['run', '--bg', '--no-parent', '--keep', '--cwd', '/tmp/pytest-of-hem/pytest-11016/test_1178b_ac6_unchanged_text_0/proj', ...], 't': 1797699586.246259}]
+E   AssertionError: assert 'Entscheidung' in ''
+     +  where '' = log_text()
+     +    where log_text = <test_herdr_kontext_1178.Welt object at 0x797b729d90d0>.log_text
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:942: AssertionError: assert 'Entscheidung' in ''
+E   AssertionError: {'helfer': '6da701e2305545a7a8a6e1525f18d007', 'sid': 'sid-1178-a', 'uebergeben': True}
+    assert True == 't42'
+     +  where True = <built-in method get of dict object at 0x797b723d0040>('uebergeben')
+     +    where <built-in method get of dict object at 0x797b723d0040> = {'helfer': '6da701e2305545a7a8a6e1525f18d007', 'sid': 'sid-1178-a', 'uebergeben': True}.get
+     +      where {'helfer': '6da701e2305545a7a8a6e1525f18d007', 'sid': 'sid-1178-a', 'uebergeben': True} = _zustand(<test_herdr_kontext_1178.Welt object at 0x797b729905f0>)
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:950: AssertionError: {'helfer': '6da701e2305545a7a8a6e1525f18d007', 'sid': 'sid-1178-a', 'uebergeben': True}
+E   AssertionError: {'helfer': 'ba162a15136f4f47803222b350b6d943', 'sid': 'sid-1178-a', 'uebergeben': True}
+    assert not True
+     +  where True = <built-in method get of dict object at 0x797b72848d00>('uebergeben')
+     +    where <built-in method get of dict object at 0x797b72848d00> = {'helfer': 'ba162a15136f4f47803222b350b6d943', 'sid': 'sid-1178-a', 'uebergeben': True}.get
+     +      where {'helfer': 'ba162a15136f4f47803222b350b6d943', 'sid': 'sid-1178-a', 'uebergeben': True} = _zustand(<test_herdr_kontext_1178.Welt object at 0x797b729b1a30>)
+/home/hem/agent-os-openspec/.claude/worktrees/fix-1178-selbst-leeren/tests/test_herdr_kontext_1178.py:963: AssertionError: {'helfer': 'ba162a15136f4f47803222b350b6d943', 'sid': 'sid-1178-a', 'uebergeben': True}
+=========================== short test summary info ============================
+FAILED tests/test_herdr_kontext_1178.py::test_after_abort_by_new_input_next_stop_starts_helper_again
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac1_leitstand_waiting_for_po_still_clears
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac1_real_claude_dialog_is_never_resting
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac2_open_decision_goes_into_stand_and_order
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac2_decision_remembered_while_stand_is_requested
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac3_stand_before_last_input_is_not_used
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac3_stand_is_used_for_exactly_one_attempt
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac4_enter_error_then_sessionstart_sends_and_logs
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac4_enter_error_without_sessionstart_takes_back_clear
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac4_send_retried_only_on_exit_9
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac4_send_never_retried_on_other_errors
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac5_after_failed_attempt_next_turn_tries_again
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac6_po_typing_no_key_then_clears_when_line_empty
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac6_unchanged_text_replacement_only_after_rest_time
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac6_open_decision_never_starts_replacement
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac7_handover_stores_id_and_holds_only_while_alive
+FAILED tests/test_herdr_kontext_1178.py::test_1178b_ac7_input_in_old_session_releases_and_notifies_replacement
+======================== 17 failed, 48 passed in 53.45s ========================
