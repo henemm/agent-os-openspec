@@ -13,11 +13,12 @@ export const ABFRAGE = seit => `query {
     nodes { ... on Issue { number title repository { name } subIssues(first: 100) { nodes { number title state } } } } }
   heute: search(query: "user:henemm is:issue reason:completed closed:>=${seit}", type: ISSUE, first: 100) {
     nodes { ... on Issue { number title closedAt repository { name } } } }
+  repos: repositoryOwner(login: "henemm") { repositories(first: 100, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { name } } }
 }`;
 
 export function tagesbeginn(jetzt) { const d = new Date(jetzt); d.setHours(0, 0, 0, 0); return d.toISOString().slice(0, 19) + "Z"; }
 
-// Antwort von GitHub zu { epics, heute }; unlesbar -> null.
+// Antwort von GitHub zu { epics, heute, repos }; unlesbar -> null.
 export function ausGithub(antwort) {
   let d;
   try { d = JSON.parse(antwort).data; } catch { return null; }
@@ -29,6 +30,7 @@ export function ausGithub(antwort) {
         .map(t => ({ nr: String(t.number), titel: text(t.title), fertig: t.state === "CLOSED" })) })),
     heute: d.heute.nodes.filter(gut).map(k => ({ repo: k.repository.name, nr: String(k.number), titel: text(k.title), um: Date.parse(k.closedAt) || 0 }))
       .sort((a, b) => b.um - a.um),
+    repos: reihe(d.repos?.repositories?.nodes).map(r => text(r?.name)).filter(Boolean),
   };
 }
 const kurz = titel => text(titel).replace(/^epic:\s*/i, "");
@@ -86,6 +88,13 @@ function vorhabenVon(epics, wartet, eigene) {
 const ZUSTAND = { wartet: "wartet auf dich", laeuft: "läuft", fertig: "heute fertig geworden", ruht: "ruht" };
 const RANG = { wartet: 0, steht: 0, laeuft: 1, fertig: 2, ruht: 3 };
 
+// Arbeitende Sitzungen; bei einer Übergabe arbeiten kurz zwei am selben Ticket, es gilt die jüngste.
+function laufende(alle) {
+  const arbeitet = alle.filter(s => s.status === "working"), seit = s => s.terminal.created_ms ?? 0;
+  const juenger = (a, b) => seit(a) - seit(b) || (a.address > b.address ? 1 : -1);
+  return arbeitet.filter(s => !s.ticket || !arbeitet.some(a => a !== s && a.ticket === s.ticket && gleichnamig(a.projekt) === gleichnamig(s.projekt) && juenger(a, s) > 0));
+}
+
 // Alles, was das Cockpit zeigt: { zahlen, projekte, rechner }. `stapel` ist die Liste aus entscheidungen.js.
 export function cockpit(alle, stapel, github) {
   const tabelle = new Map();
@@ -99,12 +108,12 @@ export function cockpit(alle, stapel, github) {
   for (const s of alle) von(s.projekt).sitzungen.push(s);
   for (const x of stapel) von(x.projekt).wartet.push(x);
   const projekte = [...tabelle.values()].map(p => {
-    const laeuft = p.sitzungen.filter(s => s.status === "working"), aeltestes = p.wartet.find(x => x.steht);
+    const laeuft = laufende(p.sitzungen), aeltestes = p.wartet.find(x => x.steht);
     const zustand = aeltestes ? "steht" : p.wartet.length ? "wartet" : laeuft.length ? "laeuft" : p.heute.length ? "fertig" : "ruht";
     return { name: p.name, zustand, zustandText: aeltestes ? `steht ${aeltestes.dauer}` : ZUSTAND[zustand], wartet: p.wartet, laeuft,
       sitzungen: p.sitzungen, heute: p.heute, vorhaben: vorhabenVon(p.epics, p.wartet, p.sitzungen) };
   }).sort((a, b) => RANG[a.zustand] - RANG[b.zustand] || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
-  const laufend = alle.filter(s => s.status === "working"), rechner = new Map();
+  const laufend = laufende(alle), rechner = new Map();
   for (const s of laufend) rechner.set(s.rechner, (rechner.get(s.rechner) ?? 0) + 1);
   const summe = f => projekte.flatMap(p => p.vorhaben).reduce((n, v) => n + v[f], 0);
   return { projekte, rechner: [...rechner].map(([name, n]) => ({ name, n })), zahlen: [
@@ -112,7 +121,7 @@ export function cockpit(alle, stapel, github) {
     { id: "steht", n: stapel.filter(x => x.steht).length, text: "davon steht" },
     { id: "laeuft", n: laufend.length, text: laufend.length === 1 ? "läuft" : "laufen" },
     { id: "heute", n: github ? github.heute.length : null, text: "heute fertig" },
-    { id: "offen", n: github ? summe("fertig") : null, text: `von ${summe("gesamt")}`, zusatz: "Schritten geschafft" },
+    { id: "offen", n: github ? summe("fertig") : null, text: `von ${summe("gesamt")} Teilaufgaben`, zusatz: "fertig, in offenen Vorhaben" },
   ] };
 }
 

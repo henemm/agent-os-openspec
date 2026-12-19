@@ -171,7 +171,7 @@ class TestCockpit:
     def test_zahlen_rechner_und_filter(self, js):
         b = self.bild(js, filter="laeuft")
         assert [(z["id"], z["n"], z["text"]) for z in b["zahlen"]] == [("wartet", 1, "braucht dich"), ("steht", 0, "davon steht"),
-            ("laeuft", 1, "läuft"), ("heute", 2, "heute fertig"), ("offen", 2, "von 5")]
+            ("laeuft", 1, "läuft"), ("heute", 2, "heute fertig"), ("offen", 2, "von 5 Teilaufgaben")]
         assert b["rechner"] == [{"name": "iMac", "n": 1}] and b["liste"] == ["shop"]
 
     def test_ohne_github_bleibt_die_zahl_offen(self, js):
@@ -236,13 +236,13 @@ class TestEinrichten:
             assert r.returncode == 0, r.stderr
         assert "layout.switch" not in heim.protokoll.read_text()
         layout = json.loads((heim.ordner / "layouts/leitstand.json").read_text())
-        kopf, stapel = layout["children"]
+        kopf, stapel, _leiste = layout["children"]
         assert (layout["type"], layout["titlebar"], kopf["content"]["props"]) == ("column", "none", {"teil": "kopf"})
-        assert [k["id"] for k in stapel["children"]] == ["buehne", "arbeit"] and stapel["children"][1]["children"][0]["id"] == "work"
+        assert [k["id"] for k in stapel["children"]] == ["buehne", "arbeit"] and stapel["children"][1]["children"][1]["id"] == "work"
         tasten = json.loads((heim.ordner / "keys.json").read_text())
-        assert tasten["global"] == {"cmd-1": "tab.select:1"} and tasten["layout:leitstand"]["cmd-3"] == "openspec-cockpit.beide"
+        assert tasten["global"] == {"cmd-1": "tab.select:1"} and tasten["layout:leitstand"]["cmd-3"] == "openspec-cockpit.klassisch"
         assert {p.name for p in (heim.ordner / "mods/openspec-cockpit").iterdir()} == {
-            "entscheidungen.js", "modell.js", "gespraech.js", "main.js", "mod.json", "projekte.js", "lagebild.js", "leitstand.js",
+            "entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "main.js", "mod.json", "projekte.js", "lagebild.js", "leitstand.js",
             "installation.json"}
         assert tasten["layout:leitstand"]["cmd-l"] == "openspec-cockpit.fragen"
 
