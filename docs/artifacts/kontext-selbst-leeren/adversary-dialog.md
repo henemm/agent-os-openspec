@@ -44,7 +44,7 @@ Code reference: core/hooks/workflow.py:8844
 Code reference: hooks/hooks.json:214
 
 ## Verdict
-VERIFIED
+**VERIFIED**
 
 ## Geprüfte Dateien
 
