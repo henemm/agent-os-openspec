@@ -1,0 +1,143 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1278
+collected 8 items
+
+tests/test_herdr_app_ticketleiste_1278.py FFFFFFFF                       [100%]
+
+=================================== FAILURES ===================================
+_________________________ test_zusammenfassung_gelesen _________________________
+tests/test_herdr_app_ticketleiste_1278.py:108: in test_zusammenfassung_gelesen
+    assert x["kurz"] == {"ziel": "Kunden zahlen mit einem Klick statt drei.", "warum": "Viele brechen beim dritten Schritt ab.",
+           ^^^^^^^^^
+E   KeyError: 'kurz'
+____________________________ test_gewaehlte_sitzung ____________________________
+tests/test_herdr_app_ticketleiste_1278.py:121: in test_gewaehlte_sitzung
+    erg = js("return [i.gewaehlteSitzung('t1', null, d.s), i.gewaehlteSitzung('t2', 't1', d.s), i.gewaehlteSitzung(null, 't2', d.s),"
+tests/test_herdr_app_ticketleiste_1278.py:85: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_gewaehlte_sitzung0/lauf.mjs:3
+E     const erg = (() => { return [i.gewaehlteSitzung('t1', null, d.s), i.gewaehlteSitzung('t2', 't1', d.s), i.gewaehlteSitzung(null, 't2', d.s), i.gewaehlteSitzung(null, 't9', d.s), i.gewaehlteSitzung(null, null, d.s), i.gewaehlteSitzung(null, 't1', [])].map(x => x?.address ?? null); })(); console.log(JSON.stringify(erg ?? null));
+E                                    ^
+E     
+E     TypeError: i.gewaehlteSitzung is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_gewaehlte_sitzung0/lauf.mjs:3:32
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_gewaehlte_sitzung0/lauf.mjs:3:283
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n").returncode
+________________ test_zusammenfassung_fehlt_oder_unvollstaendig ________________
+tests/test_herdr_app_ticketleiste_1278.py:137: in test_zusammenfassung_fehlt_oder_unvollstaendig
+    assert lies(js, body)["kurz"] is None, body
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'kurz'
+________________________________ test_lagetexte ________________________________
+tests/test_herdr_app_ticketleiste_1278.py:150: in test_lagetexte
+    erg = js("return [i.ticketLage(null, undefined), i.ticketLage(d.o, { art: 'unbekannt', issue: null, um: 1, geladen: 1 }),"
+tests/test_herdr_app_ticketleiste_1278.py:85: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_lagetexte0/lauf.mjs:3
+E     const erg = (() => { return [i.ticketLage(null, undefined), i.ticketLage(d.o, { art: 'unbekannt', issue: null, um: 1, geladen: 1 }), i.ticketLage(d.o, { art: 'getrennt', um: 1 }), i.ticketLage(d.o, { art: 'getrennt', issue: d.x, um: 2, geladen: d.g }), i.ticketLage(d.o, undefined)]; })(); console.log(JSON.stringify(erg ?? null));
+E                                    ^
+E     
+E     TypeError: i.ticketLage is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_lagetexte0/lauf.mjs:3:32
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_lagetexte0/lauf.mjs:3:287
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E         at node:internal/main/run_main_module:33:47
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n").returncode
+______________________________ test_sichtbarkeit _______________________________
+tests/test_herdr_app_ticketleiste_1278.py:163: in test_sichtbarkeit
+    erg = js("return [{ gemerkt: true, breite: 1600 }, { gemerkt: false, breite: 1600 }, { breite: 1600 },"
+tests/test_herdr_app_ticketleiste_1278.py:85: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_sichtbarkeit0/lauf.mjs:3
+E     const erg = (() => { return [{ gemerkt: true, breite: 1600 }, { gemerkt: false, breite: 1600 }, { breite: 1600 }, { gemerkt: false, breite: 1600, trotzdem: false }].map(x => i.ticketSichtbar(x)); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                     ^
+E     
+E     TypeError: i.ticketSichtbar is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_sichtbarkeit0/lauf.mjs:3:177
+E         at Array.map (<anonymous>)
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_sichtbarkeit0/lauf.mjs:3:166
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_sichtbarkeit0/lauf.mjs:3:199
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...2:21)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)\n\nNode.js v26.14.0\n').returncode
+___________________________ test_sichtbarkeit_schmal ___________________________
+tests/test_herdr_app_ticketleiste_1278.py:170: in test_sichtbarkeit_schmal
+    erg = js("const w = { gemerkt: true, breite: 1100 }, f = [w, { ...w, trotzdem: true }, { gemerkt: false, breite: 1100, trotzdem: true },"
+tests/test_herdr_app_ticketleiste_1278.py:85: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_sichtbarkeit_schmal0/lauf.mjs:3
+E     const erg = (() => { const w = { gemerkt: true, breite: 1100 }, f = [w, { ...w, trotzdem: true }, { gemerkt: false, breite: 1100, trotzdem: true }, { gemerkt: true, breite: 1199 }, { gemerkt: true, breite: 1200 }, { gemerkt: true, breite: 1600, trotzdem: true }, { gemerkt: false, breite: 1600, trotzdem: true }]; const vorher = JSON.stringify(w), r = f.map(x => i.ticketSichtbar(x)); return [r, JSON.stringify(w) === vorher]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                                                                                                                                                                                                                  ^
+E     
+E     TypeError: i.ticketSichtbar is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_sichtbarkeit_schmal0/lauf.mjs:3:366
+E         at Array.map (<anonymous>)
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_sichtbarkeit_schmal0/lauf.mjs:3:355
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1841/test_sichtbarkeit_schmal0/lauf.mjs:3:430
+E         at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E         at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E         at node:internal/modules/esm/loader:383:11
+E         at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E         at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E         at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...2:21)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)\n\nNode.js v26.14.0\n').returncode
+_________________________ test_layout_mit_ticketleiste _________________________
+tests/test_herdr_app_ticketleiste_1278.py:190: in test_layout_mit_ticketleiste
+    assert [k["id"] for k in arbeit["children"]] == ["sidebar", "work", "leitstand-ticket"]
+E   AssertionError: assert ['sidebar', 'work'] == ['sidebar', '...stand-ticket']
+E     
+E     Right contains one more item: 'leitstand-ticket'
+E     Use -v to get more diff
+_______________________ test_entscheidungen_unveraendert _______________________
+tests/test_herdr_app_ticketleiste_1278.py:205: in test_entscheidungen_unveraendert
+    assert {k: v for k, v in mit.items() if k != "kurz"} == {k: v for k, v in ohne.items() if k != "kurz"}
+E   AssertionError: assert {'nr': '120',... klein.', ...} == {'nr': '120',... klein.', ...}
+E     
+E     Omitting 6 identical items, use -vv to show
+E     Differing items:
+E     {'worum': '**Warum**\nViele brechen beim dritten Schritt ab.\n\n**Was sich ändert**\n- Der Bezahlknopf steht direkt im Warenkorb\n- Die Adresse wird vorausgefüllt\n\n**Beobachtung**\nDer Knopf ist zu klein.'} != {'worum': 'Kunden brechen beim Bezahlen ab.\n\n**Beobachtung**\nDer Knopf ist zu klein.'}
+E     {'ziel': '**Ziel**\nKunden zahlen mit einem Klick statt drei.\n\n**Fertig, wenn**\n☑ Knopf ist größer\n☐ Abbrüche gemessen'} != {'ziel': '☑ Knopf ist größer\n☐ Abbrüche gemessen'}
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_ticketleiste_1278.py::test_zusammenfassung_gelesen
+FAILED tests/test_herdr_app_ticketleiste_1278.py::test_gewaehlte_sitzung - As...
+FAILED tests/test_herdr_app_ticketleiste_1278.py::test_zusammenfassung_fehlt_oder_unvollstaendig
+FAILED tests/test_herdr_app_ticketleiste_1278.py::test_lagetexte - AssertionE...
+FAILED tests/test_herdr_app_ticketleiste_1278.py::test_sichtbarkeit - Asserti...
+FAILED tests/test_herdr_app_ticketleiste_1278.py::test_sichtbarkeit_schmal - ...
+FAILED tests/test_herdr_app_ticketleiste_1278.py::test_layout_mit_ticketleiste
+FAILED tests/test_herdr_app_ticketleiste_1278.py::test_entscheidungen_unveraendert
+============================== 8 failed in 0.90s ===============================
