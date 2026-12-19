@@ -77,11 +77,22 @@ class TestAuswahl:  # AC-1, AC-2
 
     def test_projekt_nur_dieses_projekt(self, js):
         art, menge, projekt, _ = self.ids(js, projekt="lager")
-        assert (art, menge, projekt) == ("projekt", ["lager#7", "lager#8"], "lager")
+        assert (art, menge, projekt) == ("projekt", ["lager#8"], "lager")
 
     def test_projekt_mit_ohne_epic_und_unter_epics(self, js):
         art, menge, *_ = self.ids(js, projekt="shop")
         assert art == "projekt" and {"shop#2", "shop#3", "shop#5"} <= set(menge) and "lager#8" not in menge
+
+    def test_projekt_rechnet_nach_baum_mit_teil_aus_fremdem_repo(self, js):
+        # lager#7 hängt unter shop#1: es gehört zum Baum von „shop“, nicht zu „lager“; Projektzeile und Auswertung zählen gleich.
+        art, menge, *_ = self.ids(js, projekt="shop")
+        assert art == "projekt" and "lager#7" in menge
+        zeile = js(GL + " return ps.map(p => [p.name, p.offen]);", gh=GH)
+        assert dict(zeile)["shop"] == len(menge) and dict(zeile)["lager"] == 1
+
+    def test_issue_ohne_epic_rechnet_nach_baum_des_projekts(self, js):
+        art, menge, *_ = self.ids(js, wahl={"repo": "shop", "nr": "5"})
+        assert art == "issue-ohne-epic" and "lager#7" in menge and "lager#8" not in menge
 
     def test_epic_samt_unter_epic_ohne_sich_selbst(self, js):
         art, menge, projekt, epic = self.ids(js, wahl={"repo": "shop", "nr": "1"})
@@ -93,7 +104,7 @@ class TestAuswahl:  # AC-1, AC-2
 
     def test_issue_ohne_epic_gilt_sein_projekt(self, js):
         art, menge, projekt, epic = self.ids(js, wahl={"repo": "lager", "nr": "8"})
-        assert art == "issue-ohne-epic" and menge == ["lager#7", "lager#8"] and projekt == "lager" and epic is None
+        assert art == "issue-ohne-epic" and menge == ["lager#8"] and projekt == "lager" and epic is None
 
     def test_gleiche_nummer_in_anderem_repo_zaehlt_nicht(self, js):
         art, menge, *_ = self.ids(js, wahl={"repo": "lager", "nr": "3"})

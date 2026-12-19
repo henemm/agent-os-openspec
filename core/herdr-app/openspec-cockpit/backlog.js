@@ -153,7 +153,7 @@ function orte(projekte) {
 // Auswahl (#1290): { art, projekt, epic, issue, menge }; `menge` sind die Issues, für die oben gerechnet wird. Die Liste bleibt unberührt.
 export function auswahl(projekte, projekt, wahl) {
   const alle = alleIssues(projekte), ort = orte(projekte), o = wahl ? ort.get(`${text(wahl.repo)}#${String(wahl.nr ?? "")}`) : null;
-  const vomProjekt = p => alle.filter(i => p.repos.includes(i.repo));
+  const vomProjekt = p => alleIssues([p]); // der Baum des Projekts, wie die Projektzeile: auch Teile aus fremdem Repo unter seinen Epics
   if (o?.k.epic) return { art: "epic", projekt: o.p.name, epic: id(o.k), issue: null, menge: innen(o.k) };
   if (o && o.eltern) return { art: "issue", projekt: o.p.name, epic: id(o.eltern), issue: id(o.k), menge: innen(o.eltern) };
   if (o) return { art: "issue-ohne-epic", projekt: o.p.name, epic: null, issue: id(o.k), menge: vomProjekt(o.p) };
