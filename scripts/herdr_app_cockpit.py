@@ -16,14 +16,16 @@ from herdr_app_projekte import basis_layout, dirigent  # noqa: E402
 
 NAME, MOD = "leitstand", "openspec-cockpit"
 CORE = WURZEL / "core/herdr-app"
-DATEIEN = {name: CORE / MOD / name for name in ("entscheidungen.js", "modell.js", "gespraech.js", "main.js", "mod.json")}
+DATEIEN = {name: CORE / MOD / name for name in ("entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "main.js", "mod.json")}
 DATEIEN |= {"projekte.js": CORE / "openspec-projekte/modell.js", "lagebild.js": CORE / "openspec-tickets/lagebild.js",
             "leitstand.js": CORE / "openspec-leitstand/leitstand.js"}
+BILDER = HOME / "openspec-bilder"  # Zwischenspeicher des Mods (#1261)
 LAYOUT_DATEI, MOD_ORDNER, TASTEN_DATEI = HOME / f"layouts/{NAME}.json", HOME / "mods" / MOD, HOME / "keys.json"
 MERKER, ABSCHNITT = MOD_ORDNER / "installation.json", f"layout:{NAME}"
-TASTEN = {"cmd-1": f"{MOD}.entscheidungen", "cmd-2": f"{MOD}.cockpit", "cmd-3": f"{MOD}.beide"}
-TASTEN_VORHER = dict(TASTEN)  # bis 4.83, ohne das Eingabefeld (#1257)
-TASTEN |= {"cmd-l": f"{MOD}.fragen"}
+TASTEN = {"cmd-1": f"{MOD}.entscheidungen", "cmd-2": f"{MOD}.cockpit", "cmd-3": f"{MOD}.klassisch", "cmd-l": f"{MOD}.fragen"}
+BIS_4_84 = {**TASTEN, "cmd-3": f"{MOD}.beide"}  # vor der klassischen Ansicht (#1261)
+BIS_4_83 = {taste: befehl for taste, befehl in BIS_4_84.items() if taste != "cmd-l"}  # vor dem Eingabefeld (#1257)
+EIGENE = (TASTEN, BIS_4_84, BIS_4_83)
 
 
 def knoten(baum, kennung):
@@ -35,17 +37,19 @@ def knoten(baum, kennung):
 
 
 def abgeleitetes_layout():
-    """Oben der Umschalter, darunter entweder die Bühne oder die geöffnete Sitzung mit den Reitern des Ausgangslayouts."""
+    """Oben der Umschalter, darunter die Bühne oder klassisch Seitenleiste und Sitzung des Ausgangslayouts, unten das Eingabefeld."""
     name, basis = basis_layout()
-    arbeit = knoten(basis, "work")
-    if arbeit is None:
-        sys.exit(f"Fehler: layouts/{name}.json enthält den Arbeitsbereich „work“ nicht, nichts geändert.")
+    teile = {kennung: knoten(basis, kennung) for kennung in ("sidebar", "work")}
+    for kennung, teil in teile.items():
+        if teil is None:
+            sys.exit(f"Fehler: layouts/{name}.json enthält den Bereich „{kennung}“ nicht, nichts geändert.")
     kopf = {"id": "leitstand-kopf", "type": "block", "size": {"px": 46}, "window_drag": True,
             "content": {"mod": MOD, "props": {"teil": "kopf"}}}
     buehne = {"id": "buehne", "type": "block", "content": {"mod": MOD}}
-    stapel = {"id": "leitstand", "type": "stack", "active": "buehne",
-              "children": [buehne, {"id": "arbeit", "type": "column", "children": [arbeit]}]}
-    return json.dumps(dict(basis, type="column", title="Leitstand", resizable=False, children=[kopf, stapel]),
+    arbeit = {"id": "arbeit", "type": "row", "resizable": basis.get("resizable", True), "children": list(teile.values())}
+    stapel = {"id": "leitstand", "type": "stack", "active": "buehne", "children": [buehne, arbeit]}
+    leiste = {"id": "leitstand-leiste", "type": "block", "size": {"px": 96}, "content": {"mod": MOD, "props": {"teil": "leiste"}}}
+    return json.dumps(dict(basis, type="column", title="Leitstand", resizable=False, children=[kopf, stapel, leiste]),
                       ensure_ascii=False, indent=2).encode("utf-8")
 
 
@@ -53,7 +57,7 @@ def tasten(setzen):
     """Abschnitt nur für dieses Layout; alle anderen Tasten bleiben. Ohne lesbare keys.json passiert nichts."""
     belegung = lies(TASTEN_DATEI)
     vorhanden = belegung.get(ABSCHNITT) if belegung else None
-    if not belegung or vorhanden not in ((None, TASTEN, TASTEN_VORHER) if setzen else (TASTEN, TASTEN_VORHER)):
+    if not belegung or vorhanden not in ((None, *EIGENE) if setzen else EIGENE):
         return
     belegung.pop(ABSCHNITT, None)
     if setzen:
@@ -89,6 +93,7 @@ def entfernen():
     tasten(setzen=False)
     LAYOUT_DATEI.unlink(missing_ok=True)
     shutil.rmtree(MOD_ORDNER)
+    shutil.rmtree(BILDER, ignore_errors=True)
     print("Leitstand entfernt.")
 
 

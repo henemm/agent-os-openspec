@@ -1,43 +1,54 @@
-// Leitstand (#1229): Entscheidungsstapel, Cockpit oder beide. Dieselbe Datei zeichnet Kopf (props.teil "kopf") und Bühne.
+// Leitstand (#1229): Entscheidungen, Cockpit oder die klassische Ansicht (#1261). Diese Datei zeichnet Kopf, Bühne und Leiste (props.teil).
 // Antworten gehen nur auf Klick oder Taste des PO hinaus, und erst nach Ablauf der Frist für „Rückgängig“.
-// Unten liegt fest das Eingabefeld für den Leitstand (#1257); es sendet sofort auf Enter.
-import { View, div, svg, PathBuilder } from "gpui-kit";
+// Die Leiste unten ist das eine Eingabefeld für den Leitstand (#1257); es sendet sofort auf Enter.
+import { View, div, svg, image, PathBuilder } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
 import { agents, terminals, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, appHome, home,
   props, shared, setShared, nextCommand } from "herdr";
 import { sitzungen, cockpit, gefiltert, letzteAusgabe, nachVorn, ausGithub, tagesbeginn, uhr, ABFRAGE } from "./modell.js";
 import { stapel, lesauftraege, standVon, zustellen, taste, FRIST } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, standVon as nachrichtStand } from "./gespraech.js";
+import { ISSUE_ABFRAGE, repoVon, ergebnis } from "./issue.js";
 import { rolleAus } from "./leitstand.js";
 
-const MERKE = "openspec.leitstand", ANSICHTEN = [["entscheidungen", "Entscheidungen", "⌘1"], ["cockpit", "Cockpit", "⌘2"], ["beide", "Beide", "⌘3"]];
-const ICON = "mods/workspace-chrome/", START_FRIST = 90000;
-const stand = () => ({ ansicht: "beide", arbeit: false, zahl: 0, ...shared(MERKE) });
-const merke = neu => { if (Object.entries(neu).some(([k, v]) => stand()[k] !== v)) setShared(MERKE, { ...stand(), ...neu }); };
-const zeigen = (ansicht, feld = false) => { merke({ ansicht, arbeit: false, ruf: Date.now(), feld }); run("layout.select", { stack: "leitstand", child: "buehne" }); };
-const nachArbeit = () => { merke({ arbeit: true }); run("layout.select", { stack: "leitstand", child: "arbeit" }); };
-const oeffnen = s => {
-  if (!s.pane) return run("terminal.peek", { terminal: s.address });
-  nachArbeit();
-  return run("pane.focus", { pane: s.pane });
+const MERKE = "openspec.leitstand", ANSICHTEN = [["entscheidungen", "Entscheidungen", "⌘1"], ["cockpit", "Cockpit", "⌘2"], ["klassisch", "Klassisch", "⌘3"]];
+const ICON = "mods/workspace-chrome/", START_FRIST = 90000, BILDER = "openspec-bilder";
+// Gibt die Bildmaße aus, weil die App ein Bild ohne Höhe nicht zeigt. Werte kommen nur als $1 (Pfad bei GitHub), $2 (Dateiname) und $3 (Ordner) hinein.
+const BILD_LADEN = 'mkdir -p "$3" && find "$3" -type f -mtime +14 -delete; [ -s "$3/$2" ] || '
+  + '{ gh api -H "Accept: application/vnd.github.raw" "$1" > "$3/$2.tmp" && mv "$3/$2.tmp" "$3/$2"; } && sips -g pixelWidth -g pixelHeight "$3/$2"';
+const stand = () => {
+  const s = { zahl: 0, ...shared(MERKE) };
+  return { ...s, ansicht: ANSICHTEN.some(([id]) => id === s.ansicht) ? s.ansicht : "cockpit" }; // „beide“ bis 4.84
 };
+const merke = neu => { if (Object.entries(neu).some(([k, v]) => stand()[k] !== v)) setShared(MERKE, { ...stand(), ...neu }); };
+// `ruf` holt die Tastatur zur Bühne; in „Klassisch“ bekommt sie die Sitzung.
+const zeigen = (ansicht, pane = focused()?.pane) => {
+  const klassisch = ansicht === "klassisch";
+  merke({ ansicht, ruf: Date.now() });
+  run("layout.select", { stack: "leitstand", child: klassisch ? "arbeit" : "buehne" });
+  if (klassisch && pane) run("pane.focus", { pane });
+};
+const oeffnen = s => (s.pane ? zeigen("klassisch", s.pane) : run("terminal.peek", { terminal: s.address }));
 
 export default class OpenspecCockpit extends View {
   init(_props, cx) {
-    Object.assign(this, { kopf: props()?.teil === "kopf", lesen: {}, unterwegs: new Set(), weg: new Set(), spaeter: {}, vorn: null,
+    Object.assign(this, { teil: props()?.teil ?? "buehne", lesen: {}, unterwegs: new Set(), weg: new Set(), spaeter: {}, vorn: null,
       gesendet: [], meldung: "", anders: null, projekt: null, filter: null, github: null, ghFehler: false, rechnerJson: null,
-      ausgabe: "", breite: 1300, fokus: null, ruf: null,
-      rolle: null, zuordnung: {}, schreibt: false, imFeld: false, auswahl: false, grund: "", gelesen: null, leseStand: null, leseBis: 0 });
+      ausgabe: "", breite: 1300, fokus: null, ruf: null, issues: {}, bilder: {}, hoehe: null,
+      rolle: null, zuordnung: {}, schreibt: false, auswahl: false, grund: "", gelesen: null, leseStand: null, leseBis: 0 });
     this.h = cx.focus_handle();
-    if (!this.kopf) {
+    const buehne = this.teil === "buehne", leiste = this.teil === "leiste";
+    if (buehne) {
       this.feld = InputState.new({ placeholder: "Deine Antwort, Enter sendet" });
       this.feld.on("submit", (_e, cx) => {
         const x = this.stapel().find(e => e.id === this.anders), text = this.feld.value().trim();
         if (x && text) this.antworten(x, { text }, cx);
       });
+    }
+    if (leiste) {
       this.eingabe = InputState.new({ placeholder: "Frage oder Auftrag, Enter sendet", value: stand().entwurf ?? "" });
       this.eingabe.on("submit", (_e, cx) => this.abschicken(cx));
-      this.eingabe.on("focus", (_e, cx) => { this.schreibt = true; cx.notify(); });
+      this.eingabe.on("focus", (_e, cx) => { this.schreibt = true; merke({ ruf: 0 }); cx.notify(); }); // die Bühne nimmt die Tastatur nicht mehr weg
       this.eingabe.on("blur", (_e, cx) => { this.schreibt = false; cx.notify(); });
       if (stand().nachricht?.phase === "zustellung") { // die App endete mitten im Senden
         merke({ nachricht: null });
@@ -46,29 +57,45 @@ export default class OpenspecCockpit extends View {
     }
     if (checking()) return;
     cx.spawn(async cx => { for (;;) { this.befehl(await nextCommand()); cx.notify(); } });
-    if (this.kopf) return;
-    this.laden(cx);
-    cx.timer.every(500, () => { this.fokusPruefen(); merke({ entwurf: this.eingabe.value() }); });
-    cx.timer.every(2000, cx => { this.startPruefen(cx); if (fenster()?.visible) { this.bildschirmeLesen(cx); this.antwortLesen(cx); } merke({ zahl: this.stapel().length }); });
+    if (this.teil === "kopf") {
+      if (!globalThis.openspecLeitstandGestartet) zeigen("cockpit"); // einmal je App-Lauf, nicht nach jedem Neuladen des Mods
+      globalThis.openspecLeitstandGestartet = true;
+      return;
+    }
+    this.rechnerLaden(cx);
+    cx.timer.every(60000, cx => { if (fenster()?.visible) this.rechnerLaden(cx); });
     cx.timer.every(30000, cx => { if (fenster()?.visible) cx.notify(); });
-    cx.timer.every(60000, cx => { if (fenster()?.visible) this.laden(cx); });
+    if (leiste) {
+      cx.timer.every(500, () => merke({ entwurf: this.eingabe.value() }));
+      cx.timer.every(2000, cx => { this.startPruefen(cx); if (fenster()?.visible) this.antwortLesen(cx); });
+      return;
+    }
+    this.githubLaden(cx);
+    cx.timer.every(60000, cx => { if (fenster()?.visible) this.githubLaden(cx); });
+    cx.timer.every(500, cx => { this.fokusPruefen(); this.issueLaden(cx); });
+    cx.timer.every(2000, cx => { if (fenster()?.visible) this.bildschirmeLesen(cx); merke({ zahl: this.stapel().length }); });
   }
 
+  // Jede gezeigte Kopie bekommt jeden Befehl: Der Kopf schaltet um, Bühne und Leiste holen sich nur die Tastatur.
   befehl(name) {
-    if (ANSICHTEN.some(([id]) => id === name)) zeigen(name);
-    if (name === "fragen" && stand().arbeit) zeigen(stand().ansicht, true); // sonst nur den Cursor setzen, sofort
-    if (!this.kopf) (name === "fragen" ? this.eingabe : this.h).focus(); // auch „focus“ der App
+    const ansicht = ANSICHTEN.some(([id]) => id === name);
+    if (this.teil === "kopf") { if (ansicht) zeigen(name); return; }
+    if (this.teil === "leiste") { if (name === "fragen" || name === "focus") this.eingabe.focus(); return; }
+    if (name === "focus" || (ansicht && name !== "klassisch")) this.h.focus();
   }
 
   // Wählt der PO anderswo eine Sitzung (Mitteilung, Suche), kommt sie nach vorn statt hinter der Bühne zu bleiben.
   fokusPruefen() {
     const jetzt = focused()?.terminal ?? null;
-    if (!stand().arbeit && nachVorn(this.fokus, jetzt, terminals())) nachArbeit();
+    if (stand().ansicht !== "klassisch" && nachVorn(this.fokus, jetzt, terminals())) zeigen("klassisch");
     if (jetzt) this.fokus = jetzt;
-    if (stand().ruf !== this.ruf) { this.ruf = stand().ruf; (stand().feld ? this.eingabe : this.h).focus(); } // Ansicht gewählt: Tasten gelten der Bühne
+    const { ruf, ansicht } = stand();
+    if (ruf === this.ruf) return;
+    this.ruf = ruf;
+    if (ruf && ansicht !== "klassisch") this.h.focus();
   }
 
-  laden(cx) {
+  rechnerLaden(cx) {
     cx.spawn(async cx => {
       try {
         const d = JSON.parse(await readTextFile(`${appHome()}/mods/openspec-cockpit/installation.json`) ?? "{}").dirigent ?? {};
@@ -79,6 +106,9 @@ export default class OpenspecCockpit extends View {
       try { this.zuordnung = JSON.parse(await readTextFile(`${appHome()}/mods/openspec-leitstand/installation.json`) ?? "{}").maschinen ?? {}; } catch { this.zuordnung = {}; }
       cx.notify();
     });
+  }
+
+  githubLaden(cx) {
     cx.spawn(async cx => {
       let neu = null;
       try {
@@ -87,6 +117,41 @@ export default class OpenspecCockpit extends View {
       } catch { neu = null; }
       this.ghFehler = !neu;
       this.github = neu ?? this.github;
+      cx.notify();
+    });
+  }
+
+  // Issue einer Frage; null, wenn sie zu keinem gehört.
+  issueVon(x) {
+    const repo = repoVon(x.projekt, this.github?.repos);
+    return /^\d+$/.test(x.ticket) ? { repo, nr: x.ticket, key: `${repo}#${x.ticket}` } : null;
+  }
+
+  // Lädt das Issue der gezeigten Frage, höchstens einmal je Minute, nach einem Fehler nach 15 Sekunden.
+  issueLaden(cx) {
+    if (stand().ansicht !== "entscheidungen" || !fenster()?.visible || !(this.github || this.ghFehler)) return; // erst die echten Repo-Namen
+    const x = this.stapel()[0], i = x && this.issueVon(x);
+    if (!i) return;
+    const e = this.issues[i.key] ??= { um: 0 };
+    if (e.laedt || Date.now() - e.um < (e.art === "getrennt" ? 15000 : 60000)) return;
+    e.laedt = true;
+    cx.spawn(async cx => {
+      let r = null;
+      try { r = await exec("gh", ["api", "graphql", "-f", `query=${ISSUE_ABFRAGE}`, "-f", `repo=${i.repo}`, "-F", `nr=${i.nr}`], { timeout: 20000 }); } catch { r = null; }
+      const neu = ergebnis(r), um = Date.now();
+      Object.assign(e, { art: neu.art, um, laedt: false }, neu.art === "getrennt" ? {} : { issue: neu.issue ?? null, geladen: um });
+      for (const b of neu.issue?.bilder ?? []) this.bildLaden(b, cx);
+      cx.notify();
+    });
+  }
+
+  bildLaden({ datei, pfad }, cx) {
+    if (this.bilder[datei] && this.bilder[datei] !== "fehlt") return;
+    this.bilder[datei] = "laedt";
+    cx.spawn(async cx => {
+      let mass = null;
+      try { mass = (await exec("sh", ["-c", BILD_LADEN, "sh", pfad, datei, `${appHome()}/${BILDER}`], { timeout: 30000 })).stdout.match(/pixelWidth: (\d+)\s+pixelHeight: (\d+)/); } catch { mass = null; }
+      this.bilder[datei] = mass ? mass[2] / mass[1] : "fehlt"; // Höhe je Breite
       cx.notify();
     });
   }
@@ -218,21 +283,15 @@ export default class OpenspecCockpit extends View {
   }
 
   tastendruck(e, cx) {
-    const m = e.modifiers ?? {}, { ansicht } = stand(), druck = e.key, imFeld = this.imFeld || this.schreibt;
-    this.imFeld = false; // setzt das Eingabefeld, bevor die Taste hier ankommt
+    const m = e.modifiers ?? {}, { ansicht } = stand(), druck = e.key;
     if (e.is_held || m.platform || m.control || m.alt) return;
-    if (imFeld) { // der PO schreibt dem Leitstand: keine Taste gilt den Entscheidungen
-      if (druck === "escape") { this.auswahl = false; this.h.focus(); cx.notify(); }
-      return;
-    }
     if (druck === "escape") { Object.assign(this, { projekt: null, anders: null, filter: null }); this.h.focus(); cx.notify(); return; }
     if (this.anders) return;
-    if (ansicht === "cockpit") {
-      const p = /^[1-9]$/.test(druck) && gefiltert(this.bild().projekte, this.filter)[Number(druck) - 1];
+    if (ansicht !== "entscheidungen") {
+      const p = ansicht === "cockpit" && /^[1-9]$/.test(druck) && gefiltert(this.bild().projekte, this.filter)[Number(druck) - 1];
       if (p) this.aufschlagen(p.name, cx);
       return;
     }
-    if (ansicht === "beide" && this.projekt) return; // die Schublade zeigt ein Projekt, keine Frage
     const x = this.stapel()[0], t = taste(druck, x);
     if (t?.wahl) this.antworten(x, t.wahl, cx); else if (t) this.tun(t.tun, x, cx);
   }
@@ -268,27 +327,27 @@ export default class OpenspecCockpit extends View {
   }
 
   // --- Entscheidungen --------------------------------------------------------------------------------
-  antwort(t, x, a, gross) {
+  antwort(t, x, a) {
     const emp = a.empfohlen, fg = emp ? t.solid_foreground : t.foreground;
-    return h_flex().id(`lw-a-${a.n}`).w_full().min_h(gross ? 54 : 48).px(14).py(8).gap(12).items_center().rounded(11).cursor_pointer()
+    return h_flex().id(`lw-a-${a.n}`).w_full().min_h(54).px(14).py(8).gap(12).items_center().rounded(11).cursor_pointer()
       .border(1).border_color(emp ? t.solid : t.border).bg(emp ? t.solid : t.raised).hover(s => s.opacity(0.85))
       .on_click((_e, cx) => this.antworten(x, { antwort: a }, cx))
-      .child(v_flex().flex_1().min_w(0).child(div().text_size(gross ? 14.5 : 13.5).font_semibold().text_color(fg).child(a.text))
+      .child(v_flex().flex_1().min_w(0).child(div().text_size(14.5).font_semibold().text_color(fg).child(a.text))
         .when(Boolean(a.beschreibung) || emp, el => el.child(div().text_size(12).text_color(fg).opacity(0.65)
           .child([emp && "Empfehlung", a.beschreibung].filter(Boolean).join(": ")))))
       .child(this.kappe(t, emp ? "⏎" : String(a.n), emp ? t.solid_foreground : t.dim));
   }
 
-  karte(t, x, gross) {
+  karte(t, x) {
     const ohne = !x.antworten.length;
     return v_flex().w_full().gap(12)
       .child(h_flex().gap(6).text_size(12).text_color(t.muted)
         .child(div().flex_none().font_semibold().text_color(x.steht ? t.working : t.blocked).child(x.art))
         .child(div().flex_1().min_w(0).truncate().child(["", x.projekt, x.ticket && `#${x.ticket}`, x.dauer].filter((s, i) => !i || s).join(" · ")))
-        .when(gross, el => el.child(div().flex_none().child(x.sitzung.rechner))))
-      .child(div().text_size(gross ? 25 : 20).line_height(gross ? "31px" : "25px").font_semibold().text_color(t.foreground).child(x.frage))
+        .child(div().flex_none().child(x.sitzung.rechner)))
+      .child(div().text_size(25).line_height("31px").font_semibold().text_color(t.foreground).child(x.frage))
       .when(x.sitzung.titel !== x.frage, el => el.child(div().text_size(13).text_color(t.muted).child(`Sitzung „${x.sitzung.titel}“ wartet auf deine Antwort.`)))
-      .child(v_flex().mt(4).gap(7).children(x.antworten.map(a => this.antwort(t, x, a, gross))))
+      .child(v_flex().mt(4).gap(7).children(x.antworten.map(a => this.antwort(t, x, a))))
       .when(x.dialog && ohne, el => el.child(div().text_size(12.5).text_color(t.muted).child("Diese Frage beantwortest du direkt in der Sitzung.")))
       .when(this.anders === x.id, el => el.child(Input.new(this.feld).w_full().h(36).px(12).rounded(9).border(1).border_color(t.accent)
         .text_size(13).text_color(t.foreground)))
@@ -314,19 +373,12 @@ export default class OpenspecCockpit extends View {
     const block = (titel, kinder) => v_flex().gap(4).child(div().px(8).pb(4).child(this.label(t, titel))).children(kinder);
     const zeile = (id, tun) => h_flex().id(id).h(32).px(8).gap(10).items_center().rounded(7).text_size(12.5).text_color(t.foreground)
       .cursor_pointer().hover(s => s.bg(t.hover)).on_click(tun);
-    const heute = this.github?.heute ?? [], laufend = bild.projekte.flatMap(p => p.laeuft);
-    const links = v_flex().id("lw-links").w(210).h_full().flex_none().p(14).border_r(1).border_color(t.border).overflow_y_scrollbar()
+    const laufend = bild.projekte.flatMap(p => p.laeuft);
+    const links = v_flex().id("lw-links").w(210).h_full().flex_none().p(14).gap(20).border_r(1).border_color(t.border).overflow_y_scrollbar()
       .child(block("Projekte", bild.projekte.map(p => zeile(`lw-p-${p.name}`, () => { this.projekt = p.name; merke({ ziel: { projekt: p.name } }); zeigen("cockpit"); })
         .child(this.ring(t, p.vorhaben[0], { wartet: t.blocked, steht: t.working }[p.zustand] ?? t.muted))
         .child(div().flex_1().min_w(0).truncate().font_semibold().child(p.name))
-        .child(div().flex_none().text_size(11).text_color(t.dim).child(p.vorhaben[0] ? `${p.vorhaben[0].fertig}/${p.vorhaben[0].gesamt}` : "")))));
-    const rechts = v_flex().id("lw-rechts").w(250).h_full().flex_none().p(16).gap(20).border_l(1).border_color(t.border).overflow_y_scrollbar()
-      .child(v_flex().gap(8).child(this.label(t, "Heute fertig"))
-        .child(div().text_size(26).line_height("30px").font_semibold().text_color(t.foreground).child(this.github ? String(heute.length) : "–"))
-        .children(heute.slice(0, 6).map(h => h_flex().gap(10).items_start().text_size(12).child(div().flex_none().w(36).text_color(t.dim).child(uhr(h.um)))
-          .child(v_flex().flex_1().min_w(0).child(div().truncate().font_semibold().text_color(t.foreground).child(`#${h.nr} ${h.titel}`))
-            .child(div().truncate().text_color(t.dim).child(h.repo)))))
-        .when(heute.length > 6, el => el.child(div().text_size(11.5).text_color(t.dim).child(`+ ${heute.length - 6} weitere`))))
+        .child(div().flex_none().text_size(11).text_color(t.dim).child(p.vorhaben[0] ? `${p.vorhaben[0].fertig}/${p.vorhaben[0].gesamt}` : "")))))
       .child(block("Läuft von selbst", laufend.map(s => zeile(`lw-l-${s.address}`, () => oeffnen(s)).child(this.laeuft(t))
         .child(div().flex_1().min_w(0).truncate().child([s.ticket && `#${s.ticket}`, s.titel].filter(Boolean).join(" "))))));
     const mitte = v_flex().id("lw-mitte").flex_1().min_w(0).h_full().px(28).pt(26).pb(80).items_center().overflow_y_scrollbar()
@@ -335,9 +387,40 @@ export default class OpenspecCockpit extends View {
           .child(div().flex_1().text_size(13).text_color(t.muted).child(liste.length ? `noch ${liste.length}` : ""))
           .child(div().min_w(0).truncate().text_size(11.5).text_color(t.dim).child("⏎ Empfehlung · Ziffer andere · ⌫ rückgängig")))
         .child(v_flex().w_full().p(28).rounded(18).border(1).border_color(t.border).bg(t.surface).shadow_lg()
-          .child(liste.length ? this.karte(t, liste[0], true) : this.leer(t)))
+          .child(liste.length ? this.karte(t, liste[0]) : this.leer(t)))
         .when(liste.length > 1, el => el.child(this.danach(t, liste.slice(1)))));
-    return h_flex().size_full().items_start().child(links).child(mitte).when(this.breite >= 1080, el => el.child(rechts));
+    return h_flex().size_full().items_start().when(this.breite >= 1150, el => el.child(links)).child(mitte)
+      .child(this.kontext(t, liste[0], Math.max(300, Math.min(420, this.breite * 0.28))));
+  }
+
+  // Das Issue zur gezeigten Frage, damit der PO nicht im Browser nachsehen muss.
+  kontext(t, x, breite) {
+    const i = x && this.issueVon(x), e = (i && this.issues[i.key]) ?? {}, d = e.issue, innen = breite - 33;
+    const leise = s => div().text_size(12.5).text_color(t.muted).child(s);
+    const block = (titel, ...kinder) => v_flex().w_full().gap(6).child(this.label(t, titel)).children(kinder);
+    const md = (id, s) => div().w_full().text_size(13).text_color(t.foreground)
+      .child(TextView.markdown(`lw-${id}-${i.key}`, s.replace(/\n(?!\n)/g, "  \n")).raw_html(false).selectable(true));
+    const lage = !x ? "Sobald eine Frage auf dich wartet, steht hier, worum es geht." : !i ? "Diese Frage gehört zu keinem Issue."
+      : e.art === "unbekannt" ? `Issue #${i.nr} gibt es im Projekt ${x.projekt} nicht.`
+        : e.art === "getrennt" ? `GitHub ist gerade nicht erreichbar.${d ? ` Stand von ${uhr(e.geladen)}.` : ""}` : d ? "" : `Issue #${i.nr} wird geladen …`;
+    const auf = (_e, cx) => cx.open_url(d.url), bildText = b => (this.bilder[b.datei] === "fehlt" ? "Bild lässt sich gerade nicht laden." : "Bild wird geladen …");
+    const tag = ms => { const z = new Date(ms); return `${z.getDate()}.${z.getMonth() + 1}., ${uhr(ms)}`; };
+    const teile = () => [
+      v_flex().w_full().gap(8).items_start().child(leise(`Issue #${d.nr}`))
+        .child(div().id("lw-i-titel").w_full().text_size(16).line_height("21px").font_semibold().text_color(t.foreground).cursor_pointer().hover(s => s.opacity(0.75)).on_click(auf).child(d.titel))
+        .child(this.knopf(t, "lw-i-auf", "Ganzes Issue öffnen", auf)),
+      block("Worum es geht", d.worum ? md("worum", d.worum) : leise("Im Issue steht keine Beschreibung.")),
+      block("Ziel", d.ziel ? md("ziel", d.ziel) : leise("Im Issue steht kein Ziel.")),
+      block("Epic", ...(d.epic ? [div().text_size(13).text_color(t.foreground).child(`#${d.epic.nr} ${d.epic.titel} · ${d.epic.fertig} von ${d.epic.gesamt} fertig`),
+        this.strecke(t, { strecke: [{ zustand: "fertig", n: d.epic.fertig }, { zustand: "offen", n: d.epic.gesamt - d.epic.fertig }].filter(g => g.n > 0) })]
+        : [leise("Gehört zu keinem Epic.")])),
+      block(d.stand ? `Letzter Stand · ${tag(d.stand.um)}` : "Letzter Stand", d.stand ? md("stand", d.stand.text) : leise("Noch kein Kommentar.")),
+      ...(d.bilder.length ? [block("Entwurfsbilder", ...d.bilder.map((b, n) => (this.bilder[b.datei] > 0
+        ? div().id(`lw-i-bild-${n}`).w_full().rounded(8).border(1).border_color(t.border).overflow_hidden().cursor_pointer()
+          .on_click((_e, cx) => cx.open_url(b.url)).child(image(`${BILDER}/${b.datei}`).w(innen - 2).h((innen - 2) * this.bilder[b.datei])) : leise(bildText(b)))))] : []),
+    ];
+    return v_flex().id(`lw-kontext-${i?.key ?? ""}`).w(breite).h_full().flex_none().p(16).gap(18).border_l(1).border_color(t.border).overflow_y_scrollbar()
+      .children(lage ? [leise(lage)] : []).children(d ? teile() : []);
   }
 
   // --- Cockpit ---------------------------------------------------------------------------------------
@@ -349,7 +432,7 @@ export default class OpenspecCockpit extends View {
       .child(div().flex_none().text_size(eng ? 22 : 26).line_height("28px").font_semibold()
         .text_color(rot ? t.blocked : z.id === "steht" && z.n ? t.working : t.foreground).child(z.n === null ? "–" : String(z.n)))
       .child(v_flex().flex_1().min_w(0).child(div().truncate().text_size(12.5).font_semibold().text_color(t.foreground).child(z.text))
-        .when(Boolean(z.zusatz) && !eng, el => el.child(div().truncate().text_size(11).text_color(t.muted).child(z.zusatz))));
+        .when(Boolean(z.zusatz), el => el.child(div().truncate().text_size(11).text_color(t.muted).child(z.zusatz))));
   }
 
   frage(t, x, i = 0) {
@@ -358,7 +441,7 @@ export default class OpenspecCockpit extends View {
         .child(div().truncate().text_size(11).text_color(t.muted).child([x.ticket && `#${x.ticket}`, x.art, x.dauer].filter(Boolean).join(" · "))))
       .child(this.knopf(t, `lw-f-${i}-${x.sitzung.address}`, "Antworten", (_e, cx) => {
         Object.assign(this, { vorn: x.id, projekt: null });
-        if (stand().ansicht !== "beide") zeigen("entscheidungen");
+        zeigen("entscheidungen");
         this.h.focus();
         cx.notify();
       }, "voll"));
@@ -379,7 +462,7 @@ export default class OpenspecCockpit extends View {
       frage: el => el.flex_none().w(voll ? 270 : Math.min(250, breite * 0.36)), lauf: el => el.flex_none().w(voll ? 230 : 195), mehr: el => el.flex_none().w(140) };
   }
 
-  zeile(t, p, i, sp, ziffer, hell) {
+  zeile(t, p, i, sp, hell) {
     const v = p.vorhaben[0], strich = () => div().text_color(t.dim).child("–"), zelle = (b, kind) => b(v_flex().min_w(0)).child(kind);
     const mehr = n => (n > 0 ? [div().px(4).text_size(11).text_color(t.dim).child(`+ ${n} weitere`)] : []);
     return h_flex().id(`lw-r-${p.name}`).flex_none().w_full().min_h(78).px(12).py(8).gap(18).items_center().border_t(1).border_color(t.border).cursor_pointer()
@@ -387,7 +470,7 @@ export default class OpenspecCockpit extends View {
       .child(zelle(sp.projekt, h_flex().gap(8).items_center()
         .child(v_flex().flex_1().min_w(0).child(div().truncate().text_size(14.5).font_semibold().text_color(t.foreground).child(p.name))
           .child(div().truncate().text_size(11.5).text_color(p.zustand === "steht" ? t.working : t.muted).child(p.zustandText)))
-        .when(ziffer && i < 9, el => el.child(this.kappe(t, String(i + 1))))))
+        .when(i < 9, el => el.child(this.kappe(t, String(i + 1))))))
       .child(zelle(sp.vorhaben, v ? v_flex().child(h_flex().gap(8).text_size(12.5)
         .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(t.foreground).child(v.titel))
         .child(div().flex_none().text_size(11.5).text_color(t.muted).child(`${v.fertig} von ${v.gesamt}${p.vorhaben.length > 1 ? ` · +${p.vorhaben.length - 1}` : ""}`)))
@@ -410,7 +493,7 @@ export default class OpenspecCockpit extends View {
         .when(sp.laeuft, el => el.child(kopf(sp.lauf, "Läuft gerade")))
         .when(sp.voll, el => el.child(kopf(sp.mehr, "Heute fertig")).child(kopf(sp.mehr, "Als Nächstes"))))
       .child(v_flex().id("lw-zeilen").flex_1().min_h(0).overflow_y_scrollbar()
-        .children(liste.map((p, i) => this.zeile(t, p, i, sp, stand().ansicht === "cockpit", p.name === hell)))
+        .children(liste.map((p, i) => this.zeile(t, p, i, sp, p.name === hell)))
         .when(!liste.length, el => el.child(div().p(12).text_size(13).text_color(t.dim).child("Kein Projekt passt dazu."))))
       .child(h_flex().flex_none().h(38).px(12).gap(16).items_center().border_t(1).border_color(t.border).text_size(11.5).text_color(t.muted)
         .child(div().flex_1().min_w(0).truncate().child(this.filter ? "Auswahl aktiv, esc zeigt wieder alle" : "Klick auf ein Projekt zeigt die Einzelheiten"))
@@ -441,14 +524,14 @@ export default class OpenspecCockpit extends View {
 
   // --- Rahmen ----------------------------------------------------------------------------------------
   kopfzeile(t) {
-    const { ansicht, arbeit, zahl } = stand();
+    const { ansicht, zahl } = stand();
     return h_flex().size_full().pl(84).pr(10).gap(10).items_center().bg(t.chrome)
       .child(h_flex().flex_none().p(2).gap(2).rounded(9).border(1).border_color(t.border).bg(t.hover).children(ANSICHTEN.map(([id, name, kuerzel]) => h_flex().id(`lw-k-${id}`)
         .h(24).px(10).gap(7).items_center().rounded(7).cursor_pointer().text_size(12).font_semibold().hover(s => s.text_color(t.foreground))
-        .text_color(!arbeit && id === ansicht ? t.foreground : t.muted).when(!arbeit && id === ansicht, el => el.bg(t.selected)).on_click(() => zeigen(id)).child(name)
+        .text_color(id === ansicht ? t.foreground : t.muted).when(id === ansicht, el => el.bg(t.selected)).on_click(() => zeigen(id)).child(name)
         .when(id === "entscheidungen" && zahl > 0, el => el.child(div().px(6).rounded(8).bg(t.blocked).text_color(t.background).text_size(10.5).child(String(zahl))))
         .child(div().text_size(10.5).text_color(t.dim).child(kuerzel)))))
-      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(arbeit ? "Sitzung geöffnet, ein Klick links führt zurück" : ""))
+      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(ansicht === "klassisch" ? "Ein Klick links führt zurück" : ""))
       .child(h_flex().id("lw-suche").flex_none().h(26).w(230).px(10).items_center().rounded(8).border(1).border_color(t.border).cursor_pointer().text_size(12).text_color(t.dim)
         .hover(s => s.bg(t.hover)).on_click(() => run("app.palette")).child(div().flex_1().child("Suchen oder starten")).child("⇧⌘P"));
   }
@@ -489,46 +572,59 @@ export default class OpenspecCockpit extends View {
         .child(TextView.markdown(`lw-md-${n.um}`, g.antwort.replace(/\n(?!\n)/g, "  \n")).raw_html(false).selectable(true))));
   }
 
+  // Esc: die Tastatur geht an die Bühne oder die Sitzung. Bis die Bühne sie nimmt, bleibt sie im Feld, nie bei einer verdeckten Sitzung.
+  verlassen(cx) {
+    this.auswahl = false;
+    if (stand().ansicht !== "klassisch") merke({ ruf: Date.now() });
+    else { const pane = focused()?.pane; this.eingabe.blur(); if (pane) run("pane.focus", { pane }); }
+    cx.notify();
+  }
+
+  // Der Layoutblock wächst mit dem Inhalt. Gemeldet werden Fensterpixel, das Layout rechnet wie der Mod ohne Zoom.
+  groesse(g, cx) {
+    const zoom = settings()?.zoom || 1, px = Math.ceil(g.height / zoom), breite = g.width / zoom;
+    if (Math.abs(breite - this.breite) > 1) { this.breite = breite; cx.notify(); }
+    if (px > 0 && px !== this.hoehe) { this.hoehe = px; run("layout.resize", { id: "leitstand-leiste", px }); }
+  }
+
   leiste(t, alle) {
     const e = this.empfaenger(alle), l = e && lage(e), { nachricht: n, offen } = stand(), wartet = this.unterwegsZumLeitstand();
     const hinweis = this.grund || (e ? `${e.sitzung ? `${e.rechner} · ` : ""}${l.text}` : "Kein Leitstand läuft, und die Rechnerliste zum Starten fehlt.");
-    return v_flex().flex_none().w_full().px(18).pt(10).pb(12).gap(8).border_t(1).border_color(t.border).bg(t.surface)
+    return v_flex().id("lw-leiste").flex_none().w_full().px(18).pt(10).pb(12).gap(8).border_t(1).border_color(t.border).bg(t.surface)
+      .on_size_change((g, cx) => this.groesse(g, cx))
       .when(Boolean(n) && offen, el => el.child(this.gespraech(t, n, alle))).when(this.auswahl, el => el.child(this.empfaengerAuswahl(t, alle)))
       .child(h_flex().w_full().gap(10).items_center().child(div().flex_none().text_size(13).font_semibold().text_color(t.foreground).child("Leitstand fragen oder beauftragen")).child(this.kappe(t, "⌘L"))
         .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(this.grund ? t.blocked : t.muted).child(hinweis))
         .when(Boolean(n) && !offen, el => el.child(this.knopf(t, "lw-an", "Letzte Antwort zeigen", (_e, cx) => { merke({ offen: true }); this.leseStand = null; cx.notify(); }, "leer"))))
       .child(h_flex().w_full().gap(10).items_center()
         .child(h_flex().id("lw-an-wen").flex_none().max_w(this.breite * 0.35).h(42).px(12).gap(8).items_center().rounded(10).border(1).border_color(t.border).bg(t.raised).cursor_pointer()
-          .hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.auswahl = !this.auswahl; cx.notify(); }).child(this.punkt(t, l?.art))
+          .hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.auswahl = !this.auswahl; this.eingabe.focus(); cx.notify(); }).child(this.punkt(t, l?.art))
           .child(div().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child(e ? `An Leitstand ${e.projekt}` : "Kein Empfänger"))
           .child(div().flex_none().text_size(11).text_color(t.dim).child(this.auswahl ? "▴" : "▾")))
-        .child(div().flex_1().min_w(0).on_key_down(() => { this.imFeld = true; }).child(Input.new(this.eingabe).w_full().min_w(0).h(42).px(14).rounded(10).border(1.5).border_color(this.schreibt ? t.accent : t.input).bg(t.background)
+        .child(div().flex_1().min_w(0).on_key_down((e, cx) => { if (e.key === "escape") this.verlassen(cx); })
+          .child(Input.new(this.eingabe).w_full().min_w(0).h(42).px(14).rounded(10).border(1.5).border_color(this.schreibt ? t.accent : t.input).bg(t.background)
           .text_size(14).text_color(t.foreground)))
         .when(Boolean(l?.knopf), el => el.child(this.knopf(t, "lw-senden", wartet ? "Wird gesendet …" : `${l.knopf} ⏎`, (_e, cx) => this.abschicken(cx), "voll").h(42).px(16).when(wartet, k => k.opacity(0.5)))));
   }
 
-  schublade(t, p, liste, breite) {
-    const inhalt = p ? this.details(t, p) : v_flex().gap(18)
-      .child(h_flex().child(div().flex_1().text_size(14).font_semibold().text_color(t.foreground).child("Deine Entscheidungen"))
-        .child(div().flex_none().text_size(12).text_color(t.muted).child(liste.length ? `1 von ${liste.length}` : "")))
-      .child(liste.length ? this.karte(t, liste[0], false) : this.leer(t)).when(liste.length > 1, el => el.child(this.danach(t, liste.slice(1))));
+  schublade(t, p, breite) {
     return v_flex().id("lw-schublade").w(breite).h_full().flex_none().p(20).pb(80).border_l(1).border_color(t.border).bg(t.surface)
-      .overflow_y_scrollbar().child(inhalt);
+      .overflow_y_scrollbar().child(this.details(t, p));
   }
 
   render() {
     const t = theme();
-    if (this.kopf) return this.kopfzeile(t);
-    const alle = this.alle(), liste = this.stapel(alle), bild = cockpit(alle, liste, this.github), { ansicht } = stand();
-    const p = ansicht === "entscheidungen" ? null : bild.projekte.find(p => p.name === this.projekt), offen = Boolean(p) || ansicht === "beide";
-    const rechts = offen ? Math.max(330, Math.min(470, this.breite * 0.34)) : 0;
-    const hell = p?.name ?? (ansicht === "beide" ? bild.projekte.find(p => p.wartet.includes(liste[0]))?.name : null);
-    const seite = ansicht === "entscheidungen" ? this.stapelSeite(t, bild, liste)
-      : h_flex().size_full().items_start().child(this.cockpitSeite(t, bild, offen, this.breite - rechts - 36, hell))
-        .when(offen, el => el.child(this.schublade(t, p, liste, rechts)));
+    if (this.teil === "kopf") return this.kopfzeile(t);
+    const alle = this.alle();
+    if (this.teil === "leiste") return v_flex().size_full().overflow_hidden().bg(t.surface).text_color(t.foreground).child(this.leiste(t, alle));
+    const liste = this.stapel(alle), bild = cockpit(alle, liste, this.github), p = bild.projekte.find(p => p.name === this.projekt);
+    const rechts = p ? Math.max(330, Math.min(470, this.breite * 0.34)) : 0;
+    const seite = stand().ansicht === "entscheidungen" ? this.stapelSeite(t, bild, liste)
+      : h_flex().size_full().items_start().child(this.cockpitSeite(t, bild, Boolean(p), this.breite - rechts - 36, p?.name))
+        .when(Boolean(p), el => el.child(this.schublade(t, p, rechts)));
     return v_flex().id("openspec-cockpit").size_full().overflow_hidden().bg(t.background).text_color(t.foreground).track_focus(this.h)
       .on_size_change((g, cx) => { const b = g.width / (settings()?.zoom || 1); if (Math.abs(b - this.breite) > 1) { this.breite = b; cx.notify(); } })
       .on_key_down((e, cx) => this.tastendruck(e, cx))
-      .child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t))).child(this.leiste(t, alle));
+      .child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));
   }
 }
