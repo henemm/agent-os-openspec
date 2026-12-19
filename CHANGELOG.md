@@ -11,10 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed — Cockpit: eine Zeile je Projekt, auch bei abweichenden Namen (#1264)
 
-- Sitzungen, Vorhaben und Fortschritt eines Projekts stehen in einer Zeile, zugeordnet über das GitHub-Ziel `origin` der Arbeitskopie (gelesen auf dem Rechner der Sitzung, je Ordner einmal), dann über `rechner.json`, dann über den Namen. Die Zeile heißt nach dem Ordner und behält den Namen, wenn die Sitzungen enden.
-- Filter, Aufschlagen, Ziel-Merker, Eingabefeld und Issue-Kontext nutzen dieselbe Zuordnung. Ein laufender Leitstand ohne Labels wird am Bereichsnamen mit „Leitstand“ erkannt, einer je Projekt.
-- Issue-Repos eines Projekts lassen sich in `rechner.json` unter `issues` in Reihenfolge und mit Besitzer angeben; das erste gilt, weitere nur, wenn die Nummer fehlt. Die rechte Leiste nennt das verwendete Repo.
-- Mehrere Ordner und Repos lassen sich in `rechner.json` unter `anzeige` zu einem Projekt mit eigenem Namen zusammenfassen (z. B. „The Wild“): eine Cockpit-Zeile, ein Empfänger im Eingabefeld; Filter, Klick, Ziel-Merker und `issues` folgen derselben Gruppe. Ohne Eintrag bleibt alles wie bisher.
+- Sitzungen, Vorhaben und Fortschritt eines Projekts stehen in einer Zeile, zugeordnet über das GitHub-Ziel `origin` der Arbeitskopie, dann über `rechner.json`, dann über den Namen.
+- Issue-Repos eines Projekts lassen sich in `rechner.json` unter `issues` angeben; mehrere Ordner und Repos lassen sich unter `anzeige` zu einem Projekt mit eigenem Namen (z. B. „The Wild“) zusammenfassen: eine Cockpit-Zeile, ein Empfänger im Eingabefeld. Ohne Eintrag bleibt alles wie bisher.
+
+## [4.88.1] - 2026-12-19
+
+### Fixed — Wartemeldungen (#1209): Einrichtung für andere Rechner in der Anleitung
+- `docs/bedienung.md` sagte, es brauche keine Einrichtung; für Sitzungen auf anderen Rechnern braucht der Leitstand `~/.openspec/leitstand.json` mit den SSH-Namen der anderen Rechner. Die Anleitung nennt das jetzt samt der Belegung je Rechner.
 
 ## [4.88.0] - 2026-12-19
 
@@ -23,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kein Leeren, wenn die Sitzung auf den PO wartet, Hintergrundaufgaben laufen, die Stop-Sperre gilt oder die Sitzung schon übergeben hat; eine neue Eingabe bricht den Helfer ab. Angefangener Text in der Eingabezeile bleibt stehen, dann übernimmt eine frische Sitzung mit denselben Startschaltern.
 - Der Kontext-Hinweis kommt nach jedem Werkzeugaufruf (nicht nur nach Bash), unter einer Sperre je Sitzung genau einmal je Stufe, nie aus Teilagenten (`_track_context` aus `post_bash.py` nach `herdr_kontext.track_context`).
 - `workflow.py handoff --same --start` nutzt in der neuen App den Helfer statt einer neuen Sitzung (ohne Workflow nur mit gesichertem Stand); bei Modellwechsel bleibt es bei der neuen Sitzung. Abschalten: `OPENSPEC_KONTEXT_LEEREN=0`.
+
+### Changed — Cockpit: eine Zeile je Projekt, auch bei abweichenden Namen (#1264)
+
+- Sitzungen, Vorhaben und Fortschritt eines Projekts stehen in einer Zeile, zugeordnet über das GitHub-Ziel `origin` der Arbeitskopie (gelesen auf dem Rechner der Sitzung, je Ordner einmal), dann über `rechner.json`, dann über den Namen. Die Zeile heißt nach dem Ordner und behält den Namen, wenn die Sitzungen enden.
+- Filter, Aufschlagen, Ziel-Merker, Eingabefeld und Issue-Kontext nutzen dieselbe Zuordnung. Ein laufender Leitstand ohne Labels wird am Bereichsnamen mit „Leitstand“ erkannt, einer je Projekt.
+- Issue-Repos eines Projekts lassen sich in `rechner.json` unter `issues` in Reihenfolge und mit Besitzer angeben; das erste gilt, weitere nur, wenn die Nummer fehlt. Die rechte Leiste nennt das verwendete Repo.
 
 ## [4.87.0] - 2026-12-19
 
