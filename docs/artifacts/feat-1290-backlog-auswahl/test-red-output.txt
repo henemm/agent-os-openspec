@@ -1,0 +1,572 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                                           [100%]
+=================================== FAILURES ===================================
+________________ TestAuswahl.test_nichts_gewaehlt_alle_projekte ________________
+tests/test_backlog_auswahl_1290.py:75: in test_nichts_gewaehlt_alle_projekte
+    art, menge, *_ = self.ids(js)
+                     ^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:71: in ids
+    return js(GL + " const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null];",
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_nichts_gewaehlt_alle_proj0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                 ^
+E     
+E     TypeError: b.auswahl is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_nichts_gewaehlt_alle_proj0/lauf.mjs:7:109
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_nichts_gewaehlt_alle_proj0/lauf.mjs:7:209
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_nichts_gewaehlt_alle_proj0/lauf.mjs:7:209\n\nNode.js v26.14.0\n').returncode
+_________________ TestAuswahl.test_projekt_nur_dieses_projekt __________________
+tests/test_backlog_auswahl_1290.py:79: in test_projekt_nur_dieses_projekt
+    art, menge, projekt, _ = self.ids(js, projekt="lager")
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:71: in ids
+    return js(GL + " const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null];",
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_projekt_nur_dieses_projek0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                 ^
+E     
+E     TypeError: b.auswahl is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_projekt_nur_dieses_projek0/lauf.mjs:7:109
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_projekt_nur_dieses_projek0/lauf.mjs:7:209
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_projekt_nur_dieses_projek0/lauf.mjs:7:209\n\nNode.js v26.14.0\n').returncode
+____________ TestAuswahl.test_projekt_mit_ohne_epic_und_unter_epics ____________
+tests/test_backlog_auswahl_1290.py:83: in test_projekt_mit_ohne_epic_und_unter_epics
+    art, menge, *_ = self.ids(js, projekt="shop")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:71: in ids
+    return js(GL + " const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null];",
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_projekt_mit_ohne_epic_und0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                 ^
+E     
+E     TypeError: b.auswahl is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_projekt_mit_ohne_epic_und0/lauf.mjs:7:109
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_projekt_mit_ohne_epic_und0/lauf.mjs:7:209
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_projekt_mit_ohne_epic_und0/lauf.mjs:7:209\n\nNode.js v26.14.0\n').returncode
+____________ TestAuswahl.test_epic_samt_unter_epic_ohne_sich_selbst ____________
+tests/test_backlog_auswahl_1290.py:87: in test_epic_samt_unter_epic_ohne_sich_selbst
+    art, menge, projekt, epic = self.ids(js, wahl={"repo": "shop", "nr": "1"})
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:71: in ids
+    return js(GL + " const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null];",
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_epic_samt_unter_epic_ohne0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                 ^
+E     
+E     TypeError: b.auswahl is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_epic_samt_unter_epic_ohne0/lauf.mjs:7:109
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_epic_samt_unter_epic_ohne0/lauf.mjs:7:209
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_epic_samt_unter_epic_ohne0/lauf.mjs:7:209\n\nNode.js v26.14.0\n').returncode
+________________ TestAuswahl.test_issue_mit_epic_gilt_sein_epic ________________
+tests/test_backlog_auswahl_1290.py:91: in test_issue_mit_epic_gilt_sein_epic
+    art, menge, _, epic = self.ids(js, wahl={"repo": "shop", "nr": "3"})
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:71: in ids
+    return js(GL + " const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null];",
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_issue_mit_epic_gilt_sein_0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                 ^
+E     
+E     TypeError: b.auswahl is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_issue_mit_epic_gilt_sein_0/lauf.mjs:7:109
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_issue_mit_epic_gilt_sein_0/lauf.mjs:7:209
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_issue_mit_epic_gilt_sein_0/lauf.mjs:7:209\n\nNode.js v26.14.0\n').returncode
+______________ TestAuswahl.test_issue_ohne_epic_gilt_sein_projekt ______________
+tests/test_backlog_auswahl_1290.py:95: in test_issue_ohne_epic_gilt_sein_projekt
+    art, menge, projekt, epic = self.ids(js, wahl={"repo": "lager", "nr": "8"})
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:71: in ids
+    return js(GL + " const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null];",
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_issue_ohne_epic_gilt_sein0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                 ^
+E     
+E     TypeError: b.auswahl is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_issue_ohne_epic_gilt_sein0/lauf.mjs:7:109
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_issue_ohne_epic_gilt_sein0/lauf.mjs:7:209
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_issue_ohne_epic_gilt_sein0/lauf.mjs:7:209\n\nNode.js v26.14.0\n').returncode
+_________ TestAuswahl.test_gleiche_nummer_in_anderem_repo_zaehlt_nicht _________
+tests/test_backlog_auswahl_1290.py:99: in test_gleiche_nummer_in_anderem_repo_zaehlt_nicht
+    art, menge, *_ = self.ids(js, wahl={"repo": "lager", "nr": "3"})
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:71: in ids
+    return js(GL + " const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null];",
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_gleiche_nummer_in_anderem0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                 ^
+E     
+E     TypeError: b.auswahl is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_gleiche_nummer_in_anderem0/lauf.mjs:7:109
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_gleiche_nummer_in_anderem0/lauf.mjs:7:209
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_gleiche_nummer_in_anderem0/lauf.mjs:7:209\n\nNode.js v26.14.0\n').returncode
+_____________ TestAuswahl.test_verschwundenes_issue_faellt_zurueck _____________
+tests/test_backlog_auswahl_1290.py:103: in test_verschwundenes_issue_faellt_zurueck
+    assert self.ids(js, wahl={"repo": "shop", "nr": "999"})[0] == "alle"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:71: in ids
+    return js(GL + " const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null];",
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_verschwundenes_issue_fael0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); const a = b.auswahl(ps, d.p, d.w); return [a.art, a.menge.map(id).sort(), a.projekt ?? null, a.epic ?? null]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                 ^
+E     
+E     TypeError: b.auswahl is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_verschwundenes_issue_fael0/lauf.mjs:7:109
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_verschwundenes_issue_fael0/lauf.mjs:7:209
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_verschwundenes_issue_fael0/lauf.mjs:7:209\n\nNode.js v26.14.0\n').returncode
+___________ TestAuswahl.test_verteilungen_summieren_sich_je_auswahl ____________
+tests/test_backlog_auswahl_1290.py:106: in test_verteilungen_summieren_sich_je_auswahl
+    erg = js(GL + " const a = b.auswahl(ps, null, {repo:'shop', nr:'1'}); const z = b.auswertung(a.menge);"
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_verteilungen_summieren_si0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); const a = b.auswahl(ps, null, {repo:'shop', nr:'1'}); const z = b.auswertung(a.menge); return [a.menge.length, Object.values(z).map(v => Object.values(v).reduce((s, x) => s + x, 0))]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                 ^
+E     
+E     TypeError: b.auswahl is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_verteilungen_summieren_si0/lauf.mjs:7:109
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_verteilungen_summieren_si0/lauf.mjs:7:283
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_verteilungen_summieren_si0/lauf.mjs:7:283\n\nNode.js v26.14.0\n").returncode
+_________ TestFortschritt.test_unter_epic_zaehlt_ueber_seine_blaetter __________
+tests/test_backlog_auswahl_1290.py:117: in test_unter_epic_zaehlt_ueber_seine_blaetter
+    assert self.fp(js, 1) == {"fertig": 3, "inArbeit": 0, "offen": 4, "gesamt": 7}
+           ^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:114: in fp
+    return js(GL + f" return b.fortschritt(epic(ps, '{repo_}', '{nr}'));", gh=GH, s=s or [])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_unter_epic_zaehlt_ueber_s0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); return b.fortschritt(epic(ps, 'shop', '1')); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                              ^
+E     
+E     TypeError: b.fortschritt is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_unter_epic_zaehlt_ueber_s0/lauf.mjs:7:106
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_unter_epic_zaehlt_ueber_s0/lauf.mjs:7:144
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_unter_epic_zaehlt_ueber_s0/lauf.mjs:7:144\n\nNode.js v26.14.0\n").returncode
+_ TestFortschritt.test_in_arbeit_nur_aus_laufender_sitzung_mit_repo_und_nummer _
+tests/test_backlog_auswahl_1290.py:120: in test_in_arbeit_nur_aus_laufender_sitzung_mit_repo_und_nummer
+    erg = self.fp(js, 1, s=[sitzung("shop", 4), sitzung("lager", 3), sitzung("shop", 3, status="idle")])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:114: in fp
+    return js(GL + f" return b.fortschritt(epic(ps, '{repo_}', '{nr}'));", gh=GH, s=s or [])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_in_arbeit_nur_aus_laufend0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); return b.fortschritt(epic(ps, 'shop', '1')); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                              ^
+E     
+E     TypeError: b.fortschritt is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_in_arbeit_nur_aus_laufend0/lauf.mjs:7:106
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_in_arbeit_nur_aus_laufend0/lauf.mjs:7:144
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_in_arbeit_nur_aus_laufend0/lauf.mjs:7:144\n\nNode.js v26.14.0\n").returncode
+___________ TestFortschritt.test_in_arbeit_im_unter_epic_zaehlt_mit ____________
+tests/test_backlog_auswahl_1290.py:124: in test_in_arbeit_im_unter_epic_zaehlt_mit
+    assert self.fp(js, 1, s=[sitzung("shop", 3)])["inArbeit"] == 1
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:114: in fp
+    return js(GL + f" return b.fortschritt(epic(ps, '{repo_}', '{nr}'));", gh=GH, s=s or [])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_in_arbeit_im_unter_epic_z0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); return b.fortschritt(epic(ps, 'shop', '1')); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                              ^
+E     
+E     TypeError: b.fortschritt is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_in_arbeit_im_unter_epic_z0/lauf.mjs:7:106
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_in_arbeit_im_unter_epic_z0/lauf.mjs:7:144
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_in_arbeit_im_unter_epic_z0/lauf.mjs:7:144\n\nNode.js v26.14.0\n").returncode
+____________ TestFortschritt.test_offene_frage_zaehlt_als_in_arbeit ____________
+tests/test_backlog_auswahl_1290.py:127: in test_offene_frage_zaehlt_als_in_arbeit
+    erg = js(GL + " return b.fortschritt(epic(ps, 'shop', '1'));", gh=GH, s=[], st=[{"repo": "lager", "ticket": "7", "projekt": "lager"}])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_offene_frage_zaehlt_als_i0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); return b.fortschritt(epic(ps, 'shop', '1')); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                              ^
+E     
+E     TypeError: b.fortschritt is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_offene_frage_zaehlt_als_i0/lauf.mjs:7:106
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_offene_frage_zaehlt_als_i0/lauf.mjs:7:144
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_offene_frage_zaehlt_als_i0/lauf.mjs:7:144\n\nNode.js v26.14.0\n").returncode
+_______________________ TestFortschritt.test_leeres_epic _______________________
+tests/test_backlog_auswahl_1290.py:131: in test_leeres_epic
+    assert self.fp(js, 9) == {"fertig": 0, "inArbeit": 0, "offen": 0, "gesamt": 0}
+           ^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:114: in fp
+    return js(GL + f" return b.fortschritt(epic(ps, '{repo_}', '{nr}'));", gh=GH, s=s or [])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_leeres_epic0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); return b.fortschritt(epic(ps, 'shop', '9')); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                              ^
+E     
+E     TypeError: b.fortschritt is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_leeres_epic0/lauf.mjs:7:106
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_leeres_epic0/lauf.mjs:7:144
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h.../dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_leeres_epic0/lauf.mjs:7:144\n\nNode.js v26.14.0\n").returncode
+_________________ TestFortschritt.test_alles_fertig_aber_offen _________________
+tests/test_backlog_auswahl_1290.py:134: in test_alles_fertig_aber_offen
+    assert self.fp(js, 10) == {"fertig": 12, "inArbeit": 0, "offen": 0, "gesamt": 12}
+           ^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:114: in fp
+    return js(GL + f" return b.fortschritt(epic(ps, '{repo_}', '{nr}'));", gh=GH, s=s or [])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_alles_fertig_aber_offen0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); return b.fortschritt(epic(ps, 'shop', '10')); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                              ^
+E     
+E     TypeError: b.fortschritt is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_alles_fertig_aber_offen0/lauf.mjs:7:106
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_alles_fertig_aber_offen0/lauf.mjs:7:145
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_alles_fertig_aber_offen0/lauf.mjs:7:145\n\nNode.js v26.14.0\n").returncode
+______ TestFortschritt.test_leeres_unter_epic_zaehlt_als_ein_offenes_teil ______
+tests/test_backlog_auswahl_1290.py:138: in test_leeres_unter_epic_zaehlt_als_ein_offenes_teil
+    erg = js(GL + " return b.fortschritt(epic(ps, 'x', '1'));", gh=gh)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_leeres_unter_epic_zaehlt_0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); return b.fortschritt(epic(ps, 'x', '1')); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                              ^
+E     
+E     TypeError: b.fortschritt is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_leeres_unter_epic_zaehlt_0/lauf.mjs:7:106
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_leeres_unter_epic_zaehlt_0/lauf.mjs:7:141
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_leeres_unter_epic_zaehlt_0/lauf.mjs:7:141\n\nNode.js v26.14.0\n").returncode
+____________ TestFortschritt.test_in_arbeit_nie_ueber_offene_teile _____________
+tests/test_backlog_auswahl_1290.py:144: in test_in_arbeit_nie_ueber_offene_teile
+    erg = js(GL + " return b.fortschritt(epic(ps, 'x', '1'));", gh=gh, s=[sitzung("x", 2), sitzung("x", 3)])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_in_arbeit_nie_ueber_offen0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); return b.fortschritt(epic(ps, 'x', '1')); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                              ^
+E     
+E     TypeError: b.fortschritt is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_in_arbeit_nie_ueber_offen0/lauf.mjs:7:106
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_in_arbeit_nie_ueber_offen0/lauf.mjs:7:141
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_in_arbeit_nie_ueber_offen0/lauf.mjs:7:141\n\nNode.js v26.14.0\n").returncode
+_________________ TestFortschritt.test_zyklus_bricht_nicht_ab __________________
+tests/test_backlog_auswahl_1290.py:149: in test_zyklus_bricht_nicht_ab
+    assert js(GL + " return alle(ps).map(i => b.fortschritt(i).gesamt >= 0);", gh=gh) == [True, True]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_zyklus_bricht_nicht_ab0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); return alle(ps).map(i => b.fortschritt(i).gesamt >= 0); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                ^
+E     
+E     TypeError: b.fortschritt is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_zyklus_bricht_nicht_ab0/lauf.mjs:7:124
+E         at Array.map (<anonymous>)
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_zyklus_bricht_nicht_ab0/lauf.mjs:7:113
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_zyklus_bricht_nicht_ab0/lauf.mjs:7:155
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...x6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_zyklus_bricht_nicht_ab0/lauf.mjs:7:155\n\nNode.js v26.14.0\n').returncode
+________________________ TestBalken.test_teile_und_text ________________________
+tests/test_backlog_auswahl_1290.py:158: in test_teile_und_text
+    b = self.bal(js, 4, 1, 10)
+        ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:155: in bal
+    return js(f"return k.balken({{ fertig: {f}, inArbeit: {a}, gesamt: {g} }});")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_teile_und_text0/lauf.mjs:7
+E     const erg = await (async () => { return k.balken({ fertig: 4, inArbeit: 1, gesamt: 10 }); })(); console.log(JSON.stringify(erg ?? null));
+E                                               ^
+E     
+E     TypeError: k.balken is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_teile_und_text0/lauf.mjs:7:43
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_teile_und_text0/lauf.mjs:7:93
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...k/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_teile_und_text0/lauf.mjs:7:93\n\nNode.js v26.14.0\n').returncode
+_______________ TestBalken.test_durchgehend_auch_ueber_24_teile ________________
+tests/test_backlog_auswahl_1290.py:164: in test_durchgehend_auch_ueber_24_teile
+    assert len(self.bal(js, 20, 5, 40)["teile"]) == 3
+               ^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:155: in bal
+    return js(f"return k.balken({{ fertig: {f}, inArbeit: {a}, gesamt: {g} }});")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_durchgehend_auch_ueber_240/lauf.mjs:7
+E     const erg = await (async () => { return k.balken({ fertig: 20, inArbeit: 5, gesamt: 40 }); })(); console.log(JSON.stringify(erg ?? null));
+E                                               ^
+E     
+E     TypeError: k.balken is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_durchgehend_auch_ueber_240/lauf.mjs:7:43
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_durchgehend_auch_ueber_240/lauf.mjs:7:94
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_durchgehend_auch_ueber_240/lauf.mjs:7:94\n\nNode.js v26.14.0\n').returncode
+____________________ TestBalken.test_nur_anteile_ueber_null ____________________
+tests/test_backlog_auswahl_1290.py:167: in test_nur_anteile_ueber_null
+    assert self.bal(js, 0, 0, 13)["teile"] == [{"art": "offen", "n": 13}]
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:155: in bal
+    return js(f"return k.balken({{ fertig: {f}, inArbeit: {a}, gesamt: {g} }});")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_nur_anteile_ueber_null0/lauf.mjs:7
+E     const erg = await (async () => { return k.balken({ fertig: 0, inArbeit: 0, gesamt: 13 }); })(); console.log(JSON.stringify(erg ?? null));
+E                                               ^
+E     
+E     TypeError: k.balken is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_nur_anteile_ueber_null0/lauf.mjs:7:43
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_nur_anteile_ueber_null0/lauf.mjs:7:93
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_nur_anteile_ueber_null0/lauf.mjs:7:93\n\nNode.js v26.14.0\n').returncode
+_______________ TestBalken.test_null_von_dreizehn_ist_eindeutig ________________
+tests/test_backlog_auswahl_1290.py:171: in test_null_von_dreizehn_ist_eindeutig
+    assert self.bal(js, 0, 0, 13)["text"] == "0 von 13 fertig"
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:155: in bal
+    return js(f"return k.balken({{ fertig: {f}, inArbeit: {a}, gesamt: {g} }});")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_null_von_dreizehn_ist_ein0/lauf.mjs:7
+E     const erg = await (async () => { return k.balken({ fertig: 0, inArbeit: 0, gesamt: 13 }); })(); console.log(JSON.stringify(erg ?? null));
+E                                               ^
+E     
+E     TypeError: k.balken is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_null_von_dreizehn_ist_ein0/lauf.mjs:7:43
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_null_von_dreizehn_ist_ein0/lauf.mjs:7:93
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_null_von_dreizehn_ist_ein0/lauf.mjs:7:93\n\nNode.js v26.14.0\n').returncode
+_____________________________ TestBalken.test_leer _____________________________
+tests/test_backlog_auswahl_1290.py:174: in test_leer
+    b = self.bal(js, 0, 0, 0)
+        ^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:155: in bal
+    return js(f"return k.balken({{ fertig: {f}, inArbeit: {a}, gesamt: {g} }});")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_leer0/lauf.mjs:7
+E     const erg = await (async () => { return k.balken({ fertig: 0, inArbeit: 0, gesamt: 0 }); })(); console.log(JSON.stringify(erg ?? null));
+E                                               ^
+E     
+E     TypeError: k.balken is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_leer0/lauf.mjs:7:43
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_leer0/lauf.mjs:7:92
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h.../folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_leer0/lauf.mjs:7:92\n\nNode.js v26.14.0\n').returncode
+_______________________ TestHinweise.test_alle_projekte ________________________
+tests/test_backlog_auswahl_1290.py:185: in test_alle_projekte
+    assert js(self.H, gh=self.GH) == ["foto-buch: 2 von 9 Issues geladen. Die Zahlen sind unvollständig."]
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_alle_projekte0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); return b.hinweiseFuer(ps, b.auswahl(ps, d.p, d.w)).map(h => h.text); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                 ^
+E     
+E     TypeError: b.auswahl is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_alle_projekte0/lauf.mjs:7:125
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_alle_projekte0/lauf.mjs:7:168
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...k/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_alle_projekte0/lauf.mjs:7:168\n\nNode.js v26.14.0\n').returncode
+_____________________ TestHinweise.test_projekt_nur_dieses _____________________
+tests/test_backlog_auswahl_1290.py:188: in test_projekt_nur_dieses
+    assert js(self.H, gh=self.GH, p="shop") == []
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_projekt_nur_dieses0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); return b.hinweiseFuer(ps, b.auswahl(ps, d.p, d.w)).map(h => h.text); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                 ^
+E     
+E     TypeError: b.auswahl is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_projekt_nur_dieses0/lauf.mjs:7:125
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_projekt_nur_dieses0/lauf.mjs:7:168
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...d3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_projekt_nur_dieses0/lauf.mjs:7:168\n\nNode.js v26.14.0\n').returncode
+______________ TestHinweise.test_epic_koennen_unvollstaendig_sein ______________
+tests/test_backlog_auswahl_1290.py:192: in test_epic_koennen_unvollstaendig_sein
+    assert js(self.H, gh=self.GH, w={"repo": "foto-buch", "nr": "1"}) == [
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_auswahl_1290.py:38: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_epic_koennen_unvollstaend0/lauf.mjs:7
+E     const erg = await (async () => { const ps = b.gliedern(d.gh, d.s ?? [], d.st ?? [], jetzt, {}); return b.hinweiseFuer(ps, b.auswahl(ps, d.p, d.w)).map(h => h.text); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                 ^
+E     
+E     TypeError: b.auswahl is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_epic_koennen_unvollstaend0/lauf.mjs:7:125
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_epic_koennen_unvollstaend0/lauf.mjs:7:168
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1872/test_epic_koennen_unvollstaend0/lauf.mjs:7:168\n\nNode.js v26.14.0\n').returncode
+_______________ TestCockpit.test_installation_kopiert_balken_js ________________
+tests/test_backlog_auswahl_1290.py:202: in test_installation_kopiert_balken_js
+    assert modul.DATEIEN["balken.js"] == MOD / "balken.js"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'balken.js'
+________________ TestCockpit.test_texte_wortlaut_in_der_ansicht ________________
+tests/test_backlog_auswahl_1290.py:211: in test_texte_wortlaut_in_der_ansicht
+    assert satz in src, satz
+E   AssertionError: ← Alle Projekte
+E   assert '← Alle Projekte' in '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...{ kopf: liste.length ? `${liste.length} von ${gesamt} Issues` : "Kein Issue passt dazu.", liste, projekte: neu };\n}\n'
+_ TestCockpit.test_epic_zeile_nutzt_den_gemeinsamen_balken_und_projektzeile_nicht _
+tests/test_backlog_auswahl_1290.py:215: in test_epic_zeile_nutzt_den_gemeinsamen_balken_und_projektzeile_nicht
+    assert re.search(r'^import .* from "\./balken\.js";', main, re.M)
+E   assert None
+E    +  where None = <function search at 0x107607d70>('^import .* from "\\./balken\\.js";', '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n', re.MULTILINE)
+E    +    where <function search at 0x107607d70> = re.search
+E    +    and   re.MULTILINE = re.M
+____________ TestCockpit.test_projektklick_filtert_die_liste_nicht _____________
+tests/test_backlog_auswahl_1290.py:220: in test_projektklick_filtert_die_liste_nicht
+    assert not re.search(r"menge\s*=\s*b\.projekt\s*\?\s*alleP\.filter", main)
+E   AssertionError: assert not <re.Match object; span=(49442, 49474), match='menge = b.projekt ? alleP.filter'>
+E    +  where <re.Match object; span=(49442, 49474), match='menge = b.projekt ? alleP.filter'> = <function search at 0x107607d70>('menge\\s*=\\s*b\\.projekt\\s*\\?\\s*alleP\\.filter', '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n')
+E    +    where <function search at 0x107607d70> = re.search
+=========================== short test summary info ============================
+FAILED tests/test_backlog_auswahl_1290.py::TestAuswahl::test_nichts_gewaehlt_alle_projekte
+FAILED tests/test_backlog_auswahl_1290.py::TestAuswahl::test_projekt_nur_dieses_projekt
+FAILED tests/test_backlog_auswahl_1290.py::TestAuswahl::test_projekt_mit_ohne_epic_und_unter_epics
+FAILED tests/test_backlog_auswahl_1290.py::TestAuswahl::test_epic_samt_unter_epic_ohne_sich_selbst
+FAILED tests/test_backlog_auswahl_1290.py::TestAuswahl::test_issue_mit_epic_gilt_sein_epic
+FAILED tests/test_backlog_auswahl_1290.py::TestAuswahl::test_issue_ohne_epic_gilt_sein_projekt
+FAILED tests/test_backlog_auswahl_1290.py::TestAuswahl::test_gleiche_nummer_in_anderem_repo_zaehlt_nicht
+FAILED tests/test_backlog_auswahl_1290.py::TestAuswahl::test_verschwundenes_issue_faellt_zurueck
+FAILED tests/test_backlog_auswahl_1290.py::TestAuswahl::test_verteilungen_summieren_sich_je_auswahl
+FAILED tests/test_backlog_auswahl_1290.py::TestFortschritt::test_unter_epic_zaehlt_ueber_seine_blaetter
+FAILED tests/test_backlog_auswahl_1290.py::TestFortschritt::test_in_arbeit_nur_aus_laufender_sitzung_mit_repo_und_nummer
+FAILED tests/test_backlog_auswahl_1290.py::TestFortschritt::test_in_arbeit_im_unter_epic_zaehlt_mit
+FAILED tests/test_backlog_auswahl_1290.py::TestFortschritt::test_offene_frage_zaehlt_als_in_arbeit
+FAILED tests/test_backlog_auswahl_1290.py::TestFortschritt::test_leeres_epic
+FAILED tests/test_backlog_auswahl_1290.py::TestFortschritt::test_alles_fertig_aber_offen
+FAILED tests/test_backlog_auswahl_1290.py::TestFortschritt::test_leeres_unter_epic_zaehlt_als_ein_offenes_teil
+FAILED tests/test_backlog_auswahl_1290.py::TestFortschritt::test_in_arbeit_nie_ueber_offene_teile
+FAILED tests/test_backlog_auswahl_1290.py::TestFortschritt::test_zyklus_bricht_nicht_ab
+FAILED tests/test_backlog_auswahl_1290.py::TestBalken::test_teile_und_text - ...
+FAILED tests/test_backlog_auswahl_1290.py::TestBalken::test_durchgehend_auch_ueber_24_teile
+FAILED tests/test_backlog_auswahl_1290.py::TestBalken::test_nur_anteile_ueber_null
+FAILED tests/test_backlog_auswahl_1290.py::TestBalken::test_null_von_dreizehn_ist_eindeutig
+FAILED tests/test_backlog_auswahl_1290.py::TestBalken::test_leer - AssertionE...
+FAILED tests/test_backlog_auswahl_1290.py::TestHinweise::test_alle_projekte
+FAILED tests/test_backlog_auswahl_1290.py::TestHinweise::test_projekt_nur_dieses
+FAILED tests/test_backlog_auswahl_1290.py::TestHinweise::test_epic_koennen_unvollstaendig_sein
+FAILED tests/test_backlog_auswahl_1290.py::TestCockpit::test_installation_kopiert_balken_js
+FAILED tests/test_backlog_auswahl_1290.py::TestCockpit::test_texte_wortlaut_in_der_ansicht
+FAILED tests/test_backlog_auswahl_1290.py::TestCockpit::test_epic_zeile_nutzt_den_gemeinsamen_balken_und_projektzeile_nicht
+FAILED tests/test_backlog_auswahl_1290.py::TestCockpit::test_projektklick_filtert_die_liste_nicht
+30 failed in 3.99s
