@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1290
+collected 91 items
+
+tests/test_backlog_auswahl_1290.py ..............................        [ 32%]
+tests/test_backlog_ansicht_1265.py ..................................... [ 73%]
+.                                                                        [ 74%]
+tests/test_herdr_app_cockpit_1229.py .......................             [100%]
+
+============================= 91 passed in 11.93s ==============================

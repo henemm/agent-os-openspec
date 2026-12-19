@@ -11,7 +11,8 @@ import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwo
 import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis, issueLage, ticketLage, ticketProjekt, ticketSichtbar, gewaehlteSitzung } from "./issue.js";
 import { repoZwischenspeicher, zielVon, gleicheGruppe, anzeigeSetzen } from "./projekte.js";
 import { rolleAus } from "./leitstand.js";
-import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN } from "./backlog.js";
+import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN, auswahl as blAuswahl, fortschritt, hinweiseFuer } from "./backlog.js";
+import { balken } from "./balken.js";
 
 const MERKE = "openspec.leitstand", ANSICHTEN = [["entscheidungen", "Entscheidungen", "⌘1"], ["cockpit", "Cockpit", "⌘2"], ["klassisch", "Klassisch", "⌘3"], ["backlog", "Backlog", "⌘4"]];
 const ICON = "mods/workspace-chrome/", START_FRIST = 90000, BILDER = "openspec-bilder";
@@ -347,7 +348,8 @@ export default class OpenspecCockpit extends View {
   tastendruck(e, cx) {
     const m = e.modifiers ?? {}, { ansicht } = stand(), druck = e.key;
     if (e.is_held || m.platform || m.control || m.alt) return;
-    if (druck === "escape") { Object.assign(this, { projekt: null, anders: null, filter: null }); this.bl.filter = {}; this.h.focus(); cx.notify(); return; }
+    if (druck === "escape" && ansicht === "backlog" && (this.bl.wahl || this.bl.projekt)) { Object.assign(this.bl, { wahl: null, projekt: null }); this.h.focus(); cx.notify(); return; }
+    if (druck === "escape") { Object.assign(this,{ projekt: null, anders: null, filter: null }); this.bl.filter = {}; this.h.focus(); cx.notify(); return; }
     if (this.anders) return;
     if (ansicht !== "entscheidungen") {
       const p = ansicht === "cockpit" && /^[1-9]$/.test(druck) && auswahl(this.bild().projekte, this.filter).liste[Number(druck) - 1];
@@ -675,7 +677,8 @@ export default class OpenspecCockpit extends View {
     const k = `e:${e.repo}#${e.nr}`, auf = this.istAuf(k, false), w = this.bl.wahl;
     return [this.blZeile(t, `lw-be-${e.repo}-${e.nr}`, tiefe, [this.pfeil(t, `lw-bp-${e.repo}-${e.nr}`, auf, this.klappen(k, false)), this.kappe(t, "Epic", t.accent),
       div().flex_none().text_size(12).text_color(t.dim).child(`#${e.nr}`), div().flex_1().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.foreground).child(e.titel)],
-    gefiltert ? e.zahl : `${e.fertig} von ${e.gesamt}`, this.blWahl(e), w?.repo === e.repo && w?.nr === e.nr),
+    gefiltert ? e.zahl : this.blFortschritt(t, e), this.blWahl(e), w?.repo === e.repo && w?.nr === e.nr)
+      .when(this.blStrich === `${e.repo}#${e.nr}`, el => el.border_l(2).border_color(t.accent)),
     ...(auf ? [...e.unter.flatMap(u => this.blEpic(t, u, tiefe + 1, gefiltert)), ...e.issues.map(i => this.blIssueZeile(t, i, tiefe + 1))] : [])];
   }
 
@@ -683,8 +686,9 @@ export default class OpenspecCockpit extends View {
     const k = `p:${p.name}`, auf = this.istAuf(k, true), ko = `o:${p.name}`, ohneAuf = this.istAuf(ko, true);
     const kopf = this.blZeile(t, `lw-bpr-${p.name}`, 0, [this.pfeil(t, `lw-bpp-${p.name}`, auf, this.klappen(k, true)),
       div().flex_1().min_w(0).truncate().text_size(14).font_semibold().text_color(t.foreground).child(p.name)],
-    gefiltert ? p.zahl : p.offen ? `${p.offen} offen` : "nichts offen", (_e, cx) => { this.bl.projekt = gleicheGruppe(p, this.bl.projekt) ? null : zielVon(p); this.h.focus(); cx.notify(); },
-    gleicheGruppe(p, this.bl.projekt));
+    gefiltert ? p.zahl : p.offen ? `${p.offen} offen` : "nichts offen", (_e, cx) => {
+      Object.assign(this.bl, { projekt: gleicheGruppe(p, this.bl.projekt) && !this.bl.wahl ? null : zielVon(p), wahl: null }); this.h.focus(); cx.notify(); },
+    gleicheGruppe(p, this.bl.projekt) && !this.bl.wahl);
     if (!auf) return [kopf];
     const ohne = p.ohneEpic.length ? [this.blZeile(t, `lw-bo-${p.name}`, 1, [this.pfeil(t, `lw-bop-${p.name}`, ohneAuf, this.klappen(ko, true)),
       div().flex_1().text_size(12.5).font_semibold().text_color(t.muted).child("Ohne Epic")], `${p.ohneEpic.length} offen`, this.klappen(ko, true)),
@@ -692,30 +696,105 @@ export default class OpenspecCockpit extends View {
     return [kopf, ...p.epics.flatMap(e => this.blEpic(t, e, 1, gefiltert)), ...ohne];
   }
 
+  // --- Backlog: Auswahl und Fortschritt (#1290) ---------------------------------------------------------
+  // Ein durchgehender Balken aus balken.js; „in Arbeit“ gestreift, damit es nicht allein an der Farbe hängt. Hilfe beim Darüberfahren.
+  blBalken(t, id, z) {
+    const k = balken(z), streifen = () => Array.from({ length: 60 }, () => div().flex_none().w(2).h_full().mr(2).bg(t.working));
+    return h_flex().id(id).flex_1().min_w(0).h(7).gap(2).rounded(3).overflow_hidden().tooltip(k.hilfe.join("\n")).when(!k.teile.length, el => el.bg(t.selected))
+      .children(k.teile.map(s => (s.art === "arbeit"
+        ? h_flex().h(7).flex_basis(0).flex_grow(s.n).min_w(4).overflow_hidden().rounded(2).border(1).border_color(t.working).children(streifen())
+        : div().h(7).flex_basis(0).flex_grow(s.n).rounded(2).bg(s.art === "fertig" ? t.ansi2 : t.selected))));
+  }
+
+  // Rechts in der Epic-Zeile: Balken und „<f> von <g> fertig“; die Projektzeile bleibt ohne Balken.
+  blFortschritt(t, e) {
+    const z = fortschritt(e), k = balken(z), voll = z.gesamt > 0 && z.fertig === z.gesamt;
+    return h_flex().w(voll ? 330 : 230).gap(8).items_center().child(this.blBalken(t, `lw-bb-${e.repo}-${e.nr}`, z))
+      .child(div().flex_none().text_color(voll ? t.ansi2 : t.muted).child(voll ? `${k.text} · alles fertig, Epic noch offen` : k.text));
+  }
+
+  // Was gerade gewählt ist: Auswahl samt Projekt, Epic und Issue als Objekte der Gliederung.
+  blSicht(alleP) {
+    const b = this.bl, a = blAuswahl(alleP, b.projekt, b.wahl), issues = alleIssues(alleP), finde = k => (k ? issues.find(i => `${i.repo}#${i.nr}` === k) ?? null : null);
+    return { a, p: alleP.find(x => gleicheGruppe(x, { name: a.projekt })) ?? null, e: finde(a.epic), i: finde(a.issue) };
+  }
+
+  blErklaerung({ a, e }, n) {
+    const unter = e?.unter ?? [];
+    if (a.art === "alle") return `Auswertung für alle ${n} Projekte`;
+    if (a.art === "projekt") return "Auswertung nur für dieses Projekt, mit „Ohne Epic“";
+    if (a.art === "issue") return "Auswertung für das Epic des gewählten Issues";
+    if (a.art === "issue-ohne-epic") return "Auswertung für das Projekt des gewählten Issues (es hat kein Epic)";
+    if (unter.length === 1) return `Auswertung nur für dieses Epic, das Unter-Epic „${unter[0].titel}“ zählt mit`;
+    return unter.length ? `Auswertung nur für dieses Epic, die Unter-Epics ${unter.map(u => `„${u.titel}“`).join(", ")} zählen mit` : "Auswertung nur für dieses Epic";
+  }
+
+  // Zeile oben: jedes Glied anklickbar, das Glied, für das gerechnet wird, unterstrichen; daneben Erklärung und „← Alle Projekte“.
+  blPfad(t, sicht, n) {
+    const b = this.bl, { a, p, e, i } = sicht, setze = (projekt, wahl) => (_e, cx) => { Object.assign(b, { projekt, wahl }); this.h.focus(); cx.notify(); };
+    const glieder = [["Alle Projekte", setze(null, null), a.art === "alle"]];
+    if (p) glieder.push([p.name, setze(zielVon(p), null), a.art === "projekt" || a.art === "issue-ohne-epic"]);
+    if (e) glieder.push([e.titel, setze(null, { repo: e.repo, nr: e.nr }), a.art === "epic" || a.art === "issue"]);
+    else if (i) glieder.push(["Ohne Epic", setze(zielVon(p), null), false]);
+    if (i) glieder.push([`#${i.nr}`, setze(null, { repo: i.repo, nr: i.nr }), false]);
+    return h_flex().flex_none().h(30).mb(8).gap(6).items_center().text_size(12.5).text_color(t.muted)
+      .children(glieder.flatMap(([text, tun, an], k) => [...(k ? [div().flex_none().text_color(t.dim).child("›")] : []),
+        div().id(`lw-bg-${k}`).flex_none().max_w(260).truncate().px(2).rounded(4).cursor_pointer().hover(s => s.bg(t.hover)).on_click(tun)
+          .when(an, el => el.border_b(1.5).border_color(t.foreground).text_color(t.foreground).font_semibold()).child(text)]))
+      .child(div().flex_1().min_w(0).truncate().pl(8).text_size(12).text_color(t.dim).child(this.blErklaerung(sicht, n)))
+      .when(a.art !== "alle", el => el.child(this.knopf(t, "lw-ba", "← Alle Projekte · esc", setze(null, null), "leer")));
+  }
+
+  // Erste Kachel: Name, „<n> offen“, bei Epic „<f> von <g> fertig“ mit Balken, sonst „<n> ohne Epic“.
+  blKachel(t, { a, p, e }, fp, ohne) {
+    const k = fp && balken(fp), voll = fp && fp.gesamt > 0 && fp.fertig === fp.gesamt, klein = (x, farbe = t.muted) => div().text_size(12).text_color(farbe).child(x);
+    return v_flex().flex_none().w(170).gap(4).child(this.label(t, e ? e.titel : p ? p.name : "Alle Projekte").truncate())
+      .child(h_flex().gap(6).items_center().child(div().text_size(24).line_height("26px").font_semibold().text_color(t.foreground).child(String(a.menge.length)))
+        .child(div().text_size(12.5).text_color(t.muted).child("offen")))
+      .child(!e ? klein(`${ohne} ohne Epic`) : voll ? klein(k.text, t.ansi2)
+        : v_flex().gap(4).child(klein(k.text)).child(h_flex().w_full().child(this.blBalken(t, "lw-bkb", fp))));
+  }
+
+  // Treffer des Filters in der Auswahl und in der Liste.
+  blFilterText({ a, p, e }, f, gesamt) {
+    const name = e?.titel ?? p?.name, liste = new Set(f.liste), treffer = a.menge.filter(i => liste.has(i)).length;
+    if (a.art === "alle" || !name) return f.kopf;
+    if (!treffer) return `Kein Issue in „${name}“ passt zum Filter.`;
+    return `${treffer} von ${a.menge.length} Issues in „${name}“ · ${f.liste.length} von ${gesamt} in der Liste`;
+  }
+
+  blLeiste(t, sicht, f, gesamt, gefiltert) {
+    const b = this.bl, klein = x => div().flex_none().text_size(12).text_color(t.dim).child(x);
+    return h_flex().flex_none().h(38).mt(6).px(4).gap(12).items_center().text_size(12.5).text_color(t.foreground)
+      .when(gefiltert, el => el.child(div().min_w(0).truncate().child(this.blFilterText(sicht, f, gesamt)))
+        .child(this.knopf(t, "lw-bfa", "Filter aufheben", (_e, cx) => { b.filter = {}; this.h.focus(); cx.notify(); }, "leer"))
+        .child(klein("Der Filter bleibt, wenn du etwas anderes auswählst.")))
+      .when(!gefiltert, el => el.child(klein("Klick auf eine Zeile wählt sie aus, die Auswertung oben folgt.")))
+      .child(div().flex_1())
+      .when(!gefiltert, el => el.child(this.knopf(t, "lw-bk", b.alle === false ? "Alles aufklappen" : "Alles zuklappen", (_e, cx) => {
+        Object.assign(b, { alle: b.alle === false, auf: {} }); this.h.focus(); cx.notify(); }, "leer")));
+  }
+
   backlogSeite(t, alle, liste) {
-    const b = this.bl, alleP = gliedern(b.github, alle, liste, Date.now(), stand().namen ?? {}), menge = b.projekt ? alleP.filter(p => gleicheGruppe(p, b.projekt)) : alleP;
-    const gefiltert = Object.keys(b.filter).length > 0, f = filtern(menge, b.filter), issues = alleIssues(menge), zahlen = auswertung(issues);
-    const ohne = menge.reduce((n, p) => n + p.ohneEpic.length, 0), leise = s => div().text_size(12.5).text_color(t.muted).child(s);
+    const b = this.bl, alleP = gliedern(b.github, alle, liste, Date.now(), stand().namen ?? {}), sicht = this.blSicht(alleP), a = sicht.a;
+    const gefiltert = Object.keys(b.filter).length > 0, f = filtern(alleP, b.filter), zahlen = auswertung(a.menge), gesamt = alleIssues(alleP).length;
+    const ohneIds = new Set(alleP.flatMap(p => p.ohneEpic)), ohne = a.menge.filter(i => ohneIds.has(i)).length, leise = s => div().text_size(12.5).text_color(t.muted).child(s);
+    const fp = sicht.e && fortschritt(sicht.e), fertigOffen = fp && fp.gesamt > 0 && fp.fertig === fp.gesamt;
+    this.blStrich = a.art === "issue" ? a.epic : null;
     const meldung = (id, text, knopf, tun) => h_flex().flex_none().mt(8).px(12).py(6).gap(10).items_center().rounded(9).border(1).border_color(t.border).bg(t.raised)
       .child(div().flex_none().size(7).rounded_full().bg(t.working)).child(div().flex_1().min_w(0).text_size(12.5).text_color(t.foreground).child(text))
-      .child(this.knopf(t, id, knopf, tun));
-    const neu = (_e, cx) => this.backlogLaden(cx), hinweise = menge.flatMap(p => p.hinweise);
+      .children(knopf ? [this.knopf(t, id, knopf, tun)] : []);
+    const neu = (_e, cx) => this.backlogLaden(cx), hinweise = hinweiseFuer(alleP, a);
     const fehler = b.fehler ? [meldung("lw-bn", b.github ? `GitHub ist nicht erreichbar. Stand von ${uhr(b.stand)} Uhr.` : "GitHub ist nicht erreichbar.", "Neu laden", neu)] : [];
+    const fertig = fertigOffen ? [meldung("lw-bfo", `Nichts mehr offen: alle ${fp.gesamt} Teile sind fertig. Das Epic selbst ist noch offen.`)] : [];
     const zeilen = !b.github ? [leise(b.fehler ? "" : "Backlog wird geladen …")] : gefiltert && !f.liste.length ? [leise("Kein Issue passt dazu.")]
-      : (gefiltert ? f.projekte : menge).flatMap(p => this.blProjekt(t, p, gefiltert));
+      : (gefiltert ? f.projekte : alleP).flatMap(p => this.blProjekt(t, p, gefiltert));
     const haupt = v_flex().flex_1().min_w(0).h_full().px(18).pt(16)
-      .child(h_flex().flex_none().gap(22).items_start()
-        .child(v_flex().flex_none().w(150).gap(4).child(this.label(t, menge.length === 1 && b.projekt ? menge[0].name : "Alle Projekte"))
-          .child(h_flex().gap(6).items_center().child(div().text_size(24).line_height("26px").font_semibold().text_color(t.foreground).child(String(issues.length))).child(leise("offen")))
-          .child(div().text_size(12).text_color(t.muted).child(`${ohne} ohne Epic`)))
+      .when(Boolean(b.github), el => el.child(this.blPfad(t, sicht, alleP.length)))
+      .child(h_flex().flex_none().gap(22).items_start().child(this.blKachel(t, sicht, fp, ohne))
         .children(VERTEILUNGEN.map(([k, titel, werte]) => this.verteilung(t, k, titel, werte, zahlen[k]))))
-      .children(fehler).children(hinweise.map((h, n) => meldung(`lw-br-${n}`, h.text, "Rest laden", (_e, cx) => { if (h.weiter && !b.laedt) this.backlogLaden(cx, h); })))
-      .child(h_flex().flex_none().h(38).mt(6).px(4).gap(12).items_center().text_size(12.5).text_color(t.foreground)
-        .when(Boolean(b.projekt), el => el.child(this.knopf(t, "lw-ba", "Alle Projekte", (_e, cx) => { b.projekt = null; this.h.focus(); cx.notify(); }, "leer")))
-        .when(gefiltert, el => el.child(div().child(f.kopf)).child(this.knopf(t, "lw-bfa", "Filter aufheben", (_e, cx) => { b.filter = {}; this.h.focus(); cx.notify(); }, "leer")))
-        .child(div().flex_1())
-        .when(!gefiltert, el => el.child(this.knopf(t, "lw-bk", b.alle === false ? "Alles aufklappen" : "Alles zuklappen", (_e, cx) => {
-          Object.assign(b, { alle: b.alle === false, auf: {} }); this.h.focus(); cx.notify(); }, "leer"))))
+      .children(fehler).children(fertig).children(hinweise.map((h, n) => meldung(`lw-br-${n}`, h.text, "Rest laden", (_e, cx) => { if (h.weiter && !b.laedt) this.backlogLaden(cx, h); })))
+      .child(this.blLeiste(t, sicht, f, gesamt, gefiltert))
       .child(v_flex().id("lw-bl").flex_1().min_h(0).pb(80).border_t(1).border_color(t.border).overflow_y_scrollbar().children(zeilen));
     return h_flex().size_full().items_start().child(haupt).child(this.kontext(t, b.wahl, Math.max(300, Math.min(420, this.breite * 0.28)), this.blIssue(),
       { leer: "Klick auf ein Issue zeigt hier, worum es geht.", ziel: "Fertig, wenn", auf: "Auf GitHub öffnen" }));

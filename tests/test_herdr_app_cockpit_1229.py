@@ -304,7 +304,7 @@ class TestEinrichten:
         assert tasten["global"] == {"cmd-1": "tab.select:1"} and tasten["layout:leitstand"]["cmd-3"] == "openspec-cockpit.klassisch"
         assert {p.name for p in (heim.ordner / "mods/openspec-cockpit").iterdir()} == {
             "entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "backlog.js", "main.js", "mod.json", "projekte.js", "lagebild.js", "leitstand.js",
-            "installation.json"}
+            "balken.js", "installation.json"}
         assert tasten["layout:leitstand"]["cmd-l"] == "openspec-cockpit.fragen"
 
     def test_belegung_der_vorversion_wird_ergaenzt_eigene_bleibt(self, heim):  # #1257
