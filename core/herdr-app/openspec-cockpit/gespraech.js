@@ -1,26 +1,32 @@
 // Eingabefeld für den Leitstand (#1257): an wen eine Nachricht geht, ob sie ankam und was er antwortet. Rein, main.js zeichnet nur.
 // leitstand.js kopiert das Einrichten aus dem Mod openspec-leitstand daneben.
 import { liesRechner, projekte, startbefehl, bereichsName } from "./leitstand.js";
+import { gruppe } from "./projekte.js";
 
-const gleich = (a, b) => [a, b].map(n => String(n ?? "").toLowerCase().replace(/[-_]/g, "")).reduce((x, y) => x === y);
+const gleich = (a, b) => Boolean(a && b) && gruppe(a) === gruppe(b); // dieselbe Projektgruppe wie im Cockpit (#1264)
 const maschineAus = adresse => (adresse?.includes("/") ? adresse.slice(0, adresse.lastIndexOf("/")) : null);
 const verbunden = (maschinen, name) => maschinen.some(m => m.name === name && m.layout === "ready");
 
 // Alle möglichen Empfänger: laufende Leitstände, danach Projekte, für die einer gestartet werden kann.
 // `zuordnung`: Rechnername der Liste zu Name in der App, aus der Einrichtung von openspec-leitstand.
+// Leitstände per Label oder Bereichsname; ohne beides am Bereichsnamen mit „Leitstand“, dann höchstens einer je Projektgruppe (#1264).
 export function empfaenger(sitzungen, rechnerJson, maschinen, zuordnung = {}) {
-  const laufend = sitzungen.filter(s => s.terminal.labels?.["openspec.rolle"] === "leitstand" || s.titel === bereichsName(s.projekt))
-    .map(s => ({ projekt: s.projekt, adresse: s.address, rechner: s.rechner, sitzung: s, ort: null, erreichbar: verbunden(maschinen, maschineAus(s.address)) }));
-  const startbar = projekte(liesRechner(rechnerJson).rechner, zuordnung).filter(p => !laufend.some(e => gleich(e.projekt, p.repo)))
-    .map(p => ({ projekt: p.repo, adresse: null, rechner: p.rechner, sitzung: null, ort: p, erreichbar: verbunden(maschinen, p.maschine) }));
+  const sicher = s => s.terminal.labels?.["openspec.rolle"] === "leitstand" || s.titel === bereichsName(s.projekt);
+  const name = s => String(s.bereich || s.titel || "").trim(); // Bereichsname vor Pane-Titel
+  const benannt = sitzungen.filter(s => !sicher(s) && !s.ticket && !/#\d+/.test(name(s)) && /(^|\s)leitstand$|^leitstand\s/i.test(name(s)));
+  const kandidaten = [...sitzungen.filter(sicher), ...benannt.filter((s, i) => !benannt.slice(0, i).some(a => gleich(a, s)))];
+  const laufend = kandidaten.filter(s => sicher(s) || !kandidaten.some(a => sicher(a) && gleich(a, s)))
+    .map(s => ({ projekt: s.projekt, repo: s.repo ?? null, adresse: s.address, rechner: s.rechner, sitzung: s, ort: null, erreichbar: verbunden(maschinen, maschineAus(s.address)) }));
+  const startbar = projekte(liesRechner(rechnerJson).rechner, zuordnung).filter(p => !laufend.some(e => gleich(e, { repo: p.repo })))
+    .map(p => ({ projekt: p.repo, repo: p.repo, adresse: null, rechner: p.rechner, sitzung: null, ort: p, erreichbar: verbunden(maschinen, p.maschine) }));
   return [...laufend, ...startbar];
 }
 
 // Der gewählte Empfänger; fehlt er, wird das gesagt und nie ein anderer genommen. Ohne Wahl der erste laufende.
 export function empfaengerVon(liste, ziel, maschinen) {
   if (!ziel) return liste[0] ?? null;
-  return liste.find(e => e.adresse && e.adresse === ziel.adresse) ?? liste.find(e => gleich(e.projekt, ziel.projekt))
-    ?? { projekt: ziel.projekt, adresse: null, rechner: "", sitzung: null, ort: null, erreichbar: !ziel.adresse || verbunden(maschinen, maschineAus(ziel.adresse)) };
+  return liste.find(e => e.adresse && e.adresse === ziel.adresse) ?? liste.find(e => gleich(e, ziel))
+    ?? { projekt: ziel.projekt, repo: ziel.repo ?? null, adresse: null, rechner: "", sitzung: null, ort: null, erreichbar: !ziel.adresse || verbunden(maschinen, maschineAus(ziel.adresse)) };
 }
 
 export function lage(e) {

@@ -163,7 +163,7 @@ class TestCockpit:
     def test_projekt_mit_vorhaben_strecke_und_naechstem(self, js):
         b = self.bild(js)
         shop, foto = b["projekte"]
-        assert (shop["name"], shop["zustandText"], foto["name"], foto["zustand"]) == ("shop", "wartet auf dich", "Foto_Buch", "fertig")
+        assert (shop["name"], shop["zustandText"], foto["name"], foto["zustand"]) == ("shop", "wartet auf dich", "foto-buch", "fertig")  # Ordnername (#1264)
         v = shop["vorhaben"][0]
         assert (v["titel"], v["fertig"], v["gesamt"], v["naechstes"]["nr"]) == ("Bezahlen", 1, 4, "121")
         assert [g["zustand"] for g in v["strecke"]] == ["fertig", "wartet", "laeuft", "offen"]

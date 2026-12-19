@@ -1,13 +1,39 @@
 // Kontext einer Entscheidung aus ihrem GitHub-Issue (#1261): worum es geht, Ziel, Epic, letzter Stand, Entwurfsbilder. Rein, ohne Import.
-export const ISSUE_ABFRAGE = `query($repo: String!, $nr: Int!) {
-  repository(owner: "henemm", name: $repo) { issue(number: $nr) { number title url state body
+export const ISSUE_ABFRAGE = `query($owner: String!, $repo: String!, $nr: Int!) {
+  repository(owner: $owner, name: $repo) { issue(number: $nr) { number title url state body
     parent { number title subIssuesSummary { total completed } }
     comments(last: 20) { nodes { createdAt body } } } }
 }`;
 
 const text = x => (typeof x === "string" ? x : ""), reihe = x => (Array.isArray(x) ? x : []);
 const gleichnamig = name => text(name).toLowerCase().replace(/[-_]/g, "");
-export const repoVon = (projekt, repos) => reihe(repos).find(r => gleichnamig(r) === gleichnamig(projekt)) ?? projekt;
+// Echtes Repo einer Gruppe oder Sitzung (#1264), sonst nach Ordnername.
+export const repoVon = (x, repos) => (x && typeof x === "object" ? text(x.repo) || repoVon(text(x.projekt || x.name), repos)
+  : reihe(repos).find(r => gleichnamig(r) === gleichnamig(x)) ?? x);
+
+// Issue-Repos in Reihenfolge, "besitzer/repo" (#1264). Einstellung in rechner.json je Rechner:
+// "issues": { "<Ordner- oder Projektname>": ["besitzer/repo", "repo"] }, ohne Besitzer gilt henemm. Ohne Eintrag das Repo der Sitzung.
+export function issueRepos(x, rechnerJson, repos) {
+  let daten = null;
+  try { daten = JSON.parse(rechnerJson); } catch { daten = null; }
+  const namen = [x?.projekt, x?.repo].map(gleichnamig).filter(Boolean), liste = [];
+  for (const e of Object.values(daten && typeof daten === "object" ? daten : {})) {
+    for (const [name, eintrag] of Object.entries(e?.issues && typeof e.issues === "object" ? e.issues : {})) {
+      if (namen.includes(gleichnamig(name))) liste.push(...reihe(eintrag).map(text).filter(r => /^([\w.-]+\/)?[\w.-]+$/.test(r)));
+    }
+  }
+  const voll = [...liste, ...(liste.length ? [] : [repoVon(x, repos)])].map(r => (r.includes("/") ? r : `henemm/${r}`));
+  return [...new Set(voll)];
+}
+
+// Fragt die Issue-Repos in Reihenfolge; weiter nur, wenn es die Nummer dort nicht gibt. frage(besitzer, repo) -> ergebnis().
+export async function issueSuche(liste, frage) {
+  for (const repo of liste) {
+    const [besitzer, name] = repo.split("/"), r = await frage(besitzer, name);
+    if (r?.art !== "unbekannt") return { ...(r ?? { art: "getrennt" }), repo };
+  }
+  return { art: "unbekannt", repo: liste[0] ?? null };
+}
 
 const saeubern = s => text(s).replace(/\r/g, "").replace(/<!--[\s\S]*?(-->|$)/g, "").replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[\s*\]\([^)]*\)/g, "")
   .replace(/^[ \t]*\|.*$/gm, "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/?[a-z][a-z0-9]*(\s[^<>]*)?\/?>/gi, "")
