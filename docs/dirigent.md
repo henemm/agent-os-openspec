@@ -176,9 +176,19 @@ python3 <Plugin>/core/hooks/dirigent_herdr.py <Repo> '#<Epic>'
 5. **Beenden:** Ist das Issue seiner Sitzung geschlossen und steht sie seit mindestens 60 Sekunden auf `idle` oder `done`, beendet er sie. Fremde Terminals beendet er nie.
 6. **Ende:** Sind alle Aufgaben des Epics geschlossen und abgenommen und keine seiner Sitzungen läuft mehr, prüft er das ganze Epic (siehe „Epic vorstellen“). Erst wenn das Epic geschlossen oder zurückgestellt ist, endet er mit einer Zeile (in einem Terminal bleibt er danach bis zu deiner Eingabe offen, siehe unten). Unter-Issues aus anderen Repos startet er nie; sie halten auch das Ende nicht auf.
 
-**Was er verweigert (startet nichts):** Er läuft nicht, wenn der alte Dirigent das Epic führt, also `epic:<Repo>#<Epic>` oder eine Kette mit einer Aufgabe des Epics in `lagebild.json` oder `auftraege.json` steht. Fehlt das Lagebild oder ist es 15 Minuten oder älter, gilt der alte Dirigent als nicht aktiv (#1154): Dann prüft er nur `auftraege.json`, und dessen Plätze zählen nicht. Er läuft auch nicht, wenn ein anderes lebendes Terminal dasselbe Epic führt (Label `openspec.dirigent`, das er beim Ende, auch bei Abbruch, wieder entfernt; zählt nur, solange dort erkennbar noch `dirigent_herdr.py` läuft). Bei zweien gewinnt die kleinere Terminalnummer. Diese Prüfung wiederholt er in jeder Runde. Antwortet `hc` oder GitHub nicht lesbar, startet und beendet die Runde nichts. Ein Epic ohne Unter-Issues zählt ebenfalls als nicht lesbar.
+**Was er verweigert (startet nichts):** Er läuft nicht, wenn der alte Dirigent das Epic führt, also `epic:<Repo>#<Epic>` oder eine Kette mit einer Aufgabe des Epics in `lagebild.json` oder `auftraege.json` steht. Fehlt das Lagebild oder ist es 15 Minuten oder älter, gilt der alte Dirigent als nicht aktiv (#1154): Dann prüft er nur `auftraege.json`, und dessen Plätze zählen nicht. Er läuft auch nicht, wenn ein anderes lebendes Terminal dasselbe Epic führt (Label `openspec.dirigent`, das er beim regulären Ende und bei Strg-C wieder entfernt, bei SIGTERM und SIGHUP aber stehen lässt, siehe Label-Vertrag; zählt nur, solange dort erkennbar noch `dirigent_herdr.py` läuft). Bei zweien gewinnt die kleinere Terminalnummer. Diese Prüfung wiederholt er in jeder Runde. Antwortet `hc` oder GitHub nicht lesbar, startet und beendet die Runde nichts. Ein Epic ohne Unter-Issues zählt ebenfalls als nicht lesbar.
 
 Grenzen: Was er sich merkt (Starts je Aufgabe, aufgegebene Aufgaben, Vorgängerinnen für Übergaben), lebt nur im laufenden Programm. Nach einem Neustart zählt er die Starts von vorn, und er sieht nur lebende Terminals (`hc ls`), keine schon beendeten.
+
+**Label-Vertrag (#1255):** Ein Wächter auf dem Server (henemm-infra#798) erkennt abgestürzte Dirigent- und Leitstand-Sitzungen an ihren Terminal-Labels und ersetzt sie genau einmal. Dafür gilt: Ein Absturz hinterlässt die Labels, ein bewusstes Ende räumt sie ab.
+
+| Label | Gesetzt von | Bedeutung | Bei bewusstem Ende | Bei Absturz |
+|-------|-------------|-----------|--------------------|-------------|
+| `openspec.rolle` | Leitstand beim Start | Sitzung ist ein Leitstand | geleert (leer = bewusst beendet; per `/exit` räumt das der SessionEnd-Hook `leitstand_ende.py` ab, `/clear` nicht) | bleibt stehen |
+| `openspec.stand` | Leitstand | führendes Issue `<N>` (nicht `openspec.epic`, das den Dirigenten auslösen würde) | irrelevant, da Rolle leer | bleibt stehen |
+| `openspec.dirigent` | `dirigent_herdr.py` | Terminal führt `<Repo>#<Epic>` | entfernt (reguläres Ende und Strg-C) | bleibt stehen, auch bei SIGTERM und SIGHUP |
+
+Ein stehengebliebenes `openspec.dirigent` sperrt keinen neuen Dirigenten aus: Es zählt nur, solange im Terminal `dirigent_herdr.py` läuft. Ein hartes Ende (SIGKILL, Rechner aus) räumt nichts ab und gilt als Ausfall.
 
 **Was du in der Herdr-App siehst (#1151):** Sein Terminal zeigt einen eigenen Status. Normal steht er auf „arbeitet“. Braucht er dich, steht er unter „Needs you“, mit einer kurzen Zeile, worum es geht:
 
