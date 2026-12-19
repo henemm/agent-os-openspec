@@ -142,3 +142,51 @@ export function gliedern(sitzungen, rechnerJson, lagebild, home, _jetzt) {
     return { name, anzahl: liste.length, eintraege: aufbauen(liste, daten) };
   });
 }
+
+// Projektgruppen (#1264): GitHub-Repo der Arbeitskopie aus <Wurzel>/.git/config, nur origin und Besitzer henemm.
+export function repoAusConfig(inhalt) {
+  if (typeof inhalt !== "string") return null;
+  let abschnitt = "", url = null;
+  for (const zeile of inhalt.split(/\r?\n/)) {
+    const kopf = zeile.match(/^\s*\[([^\]]*)\]/);
+    if (kopf) { abschnitt = kopf[1].trim(); continue; }
+    const wert = zeile.match(/^\s*url\s*=\s*(\S+)\s*$/);
+    if (wert && abschnitt === 'remote "origin"' && url === null) url = wert[1];
+  }
+  const teile = url?.match(/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([^/]+)\/([^/]+?)(?:\.git)?\/?$/);
+  return teile && teile[1].toLowerCase() === "henemm" ? teile[2] : null;
+}
+
+export function wurzelVon(cwd) {
+  const pfad = text(cwd), wt = pfad.indexOf("/.claude/worktrees/");
+  return wt > 0 ? pfad.slice(0, wt) : pfad;
+}
+
+// Liest die Git-Konfiguration je Rechner und Wurzel genau einmal, auch einen Fehlschlag. lesen(pfad, rechner) -> Text oder null.
+export function repoZwischenspeicher(lesen) {
+  const fertig = new Map(), laufend = new Map(), schluessel = (rechner, cwd) => `${text(rechner)}\u0000${wurzelVon(cwd)}`;
+  const lies = (rechner, cwd) => {
+    const k = schluessel(rechner, cwd), wurzel = wurzelVon(cwd);
+    if (fertig.has(k)) return Promise.resolve(fertig.get(k));
+    if (!laufend.has(k)) laufend.set(k, (async () => {
+      let repo = null;
+      try { repo = wurzel ? repoAusConfig(await lesen(`${wurzel}/.git/config`, text(rechner))) : null; } catch { repo = null; }
+      fertig.set(k, repo);
+      laufend.delete(k);
+      return repo;
+    })());
+    return laufend.get(k);
+  };
+  const repo = (rechner, cwd) => {
+    const k = schluessel(rechner, cwd);
+    if (fertig.has(k)) return fertig.get(k);
+    lies(rechner, cwd);
+    return null;
+  };
+  return { lies, repo };
+}
+
+// Eine Zuordnung für Sitzung, Projekt, Empfänger und Ziel: echtes Repo, sonst der Name (nur -/_ und Groß/Klein).
+export const gruppe = x => text(x?.repo || x?.projekt || x?.name).toLowerCase().replace(/[-_]/g, "");
+export const gleicheGruppe = (a, b) => Boolean(a && b) && gruppe(a) === gruppe(b);
+export const zielVon = p => ({ projekt: text(p?.name || p?.projekt), repo: p?.repo || null });

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — Cockpit: eine Zeile je Projekt, auch bei abweichenden Namen (#1264)
+
+- Sitzungen, Vorhaben und Fortschritt eines Projekts stehen in einer Zeile, zugeordnet über das GitHub-Ziel `origin` der Arbeitskopie (gelesen auf dem Rechner der Sitzung, je Ordner einmal), dann über `rechner.json`, dann über den Namen. Die Zeile heißt nach dem Ordner und behält den Namen, wenn die Sitzungen enden.
+- Filter, Aufschlagen, Ziel-Merker, Eingabefeld und Issue-Kontext nutzen dieselbe Zuordnung. Ein laufender Leitstand ohne Labels wird am Bereichsnamen mit „Leitstand“ erkannt, einer je Projekt.
+- Issue-Repos eines Projekts lassen sich in `rechner.json` unter `issues` in Reihenfolge und mit Besitzer angeben; das erste gilt, weitere nur, wenn die Nummer fehlt. Die rechte Leiste nennt das verwendete Repo.
+
 ## [4.87.0] - 2026-12-19
 
 ### Added — Wartemeldungen erreichen den Leitstand des Projekts (#1209)

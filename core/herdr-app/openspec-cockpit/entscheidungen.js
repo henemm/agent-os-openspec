@@ -83,7 +83,7 @@ function eintrag(s, l, jetzt) {
   else return null;
   const [art, frage, antworten] = werte, stand = { ...standVon(t), app: r?.app ?? "" };
   return { id: JSON.stringify([s.address, stand.turn, stand.status, stand.msg]), art, frage, antworten, dialog: istDialog,
-    sitzung: s, projekt: s.projekt, ticket: s.ticket, seit: s.since, dauer: dauer(s.since, jetzt),
+    sitzung: s, projekt: s.projekt, repo: s.repo ?? null, ticket: s.ticket, seit: s.since, dauer: dauer(s.since, jetzt),
     steht: s.since != null && jetzt - s.since >= STEHT_AB, stand };
 }
 

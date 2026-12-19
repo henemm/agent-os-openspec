@@ -1,0 +1,290 @@
+F.FFFFFFFFFFFF.                                                          [100%]
+=================================== FAILURES ===================================
+____________ TestEineZeile.test_ordner_und_repo_ergeben_eine_zeile _____________
+tests/test_herdr_app_projektgruppen_1264.py:84: in test_ordner_und_repo_ergeben_eine_zeile
+    assert len(b["projekte"]) == 1
+E   AssertionError: assert 2 == 1
+E    +  where 2 = len([{'name': 'flash-u_ontologie', 'zustand': 'laeuft', 'zustandText': 'läuft', 'wartet': [], ...}, {'name': 'playground-wild-poc', 'zustand': 'fertig', 'zustandText': 'heute fertig geworden', 'wartet': [], ...}])
+__________________ TestEineZeile.test_ohne_repo_gilt_der_name __________________
+tests/test_herdr_app_projektgruppen_1264.py:101: in test_ohne_repo_gilt_der_name
+    assert js("return [p.gruppe({ projekt: 'Loose_Ends' }) === p.gruppe({ projekt: 'loose-ends', repo: null }), typeof p.gruppe({})];") == [True, "string"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_projektgruppen_1264.py:51: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_ohne_repo_gilt_der_name0/lauf.mjs:4
+E     const erg = await (async () => { return [p.gruppe({ projekt: 'Loose_Ends' }) === p.gruppe({ projekt: 'loose-ends', repo: null }), typeof p.gruppe({})]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: p.gruppe is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_ohne_repo_gilt_der_name0/lauf.mjs:4:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_ohne_repo_gilt_der_name0/lauf.mjs:4:155
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+_______________ TestReihenfolge.test_git_vor_zuordnung_vor_name ________________
+tests/test_herdr_app_projektgruppen_1264.py:119: in test_git_vor_zuordnung_vor_name
+    assert self.zeile(js, "neu-repo", True) == "Vorhaben neu-repo"
+E   AssertionError: assert 'Vorhaben alt-repo' == 'Vorhaben neu-repo'
+E     
+E     - Vorhaben neu-repo
+E     ?          ^^^
+E     + Vorhaben alt-repo
+E     ?          ^^^
+________ TestReihenfolge.test_sitzung_traegt_repo_und_fragt_mit_rechner ________
+tests/test_herdr_app_projektgruppen_1264.py:129: in test_sitzung_traegt_repo_und_fragt_mit_rechner
+    assert erg[0] == [None, REPO] and erg[2] == [None, None]
+E   AssertionError: assert ([None, None] == [None, 'playground-wild-poc']
+E     
+E     At index 1 diff: None != 'playground-wild-poc'
+E     Use -v to get more diff)
+_____________________ TestName.test_haeufigster_ordnername _____________________
+tests/test_herdr_app_projektgruppen_1264.py:138: in test_haeufigster_ordnername
+    assert [p["name"] for p in b["projekte"]] == [ORDNER] and len(b["projekte"][0]["sitzungen"]) == 3
+E   AssertionError: assert (['flash-u_ont...und-wild-poc'] == ['flash-u_ontologie']
+E     
+E     Left contains 2 more items, first extra item: 'foo'
+E     Use -v to get more diff)
+______________ TestName.test_gemerkter_name_ohne_laufende_sitzung ______________
+tests/test_herdr_app_projektgruppen_1264.py:143: in test_gemerkter_name_ohne_laufende_sitzung
+    assert sorted((p["name"], p["repo"]) for p in b["projekte"]) == [(ORDNER, REPO), ("nie-gesehen", "nie-gesehen")]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_projektgruppen_1264.py:143: in <genexpr>
+    assert sorted((p["name"], p["repo"]) for p in b["projekte"]) == [(ORDNER, REPO), ("nie-gesehen", "nie-gesehen")]
+                              ^^^^^^^^^
+E   KeyError: 'repo'
+____________________ TestName.test_merken_und_wiederfinden _____________________
+tests/test_herdr_app_projektgruppen_1264.py:148: in test_merken_und_wiederfinden
+    assert erg == [ORDNER]
+E   AssertionError: assert ['playground-wild-poc'] == ['flash-u_ontologie']
+E     
+E     At index 0 diff: 'playground-wild-poc' != 'flash-u_ontologie'
+E     Use -v to get more diff
+______________ TestDieselbeGruppe.test_filter_empfaenger_und_repo ______________
+tests/test_herdr_app_projektgruppen_1264.py:164: in test_filter_empfaenger_und_repo
+    erg = js("const b = m.cockpit(d.s, [], m.ausGithub(d.gh), {}), f = m.gefiltert(b.projekte, 'laeuft');"
+tests/test_herdr_app_projektgruppen_1264.py:51: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_filter_empfaenger_und_rep0/lauf.mjs:4
+E     const erg = await (async () => { const b = m.cockpit(d.s, [], m.ausGithub(d.gh), {}), f = m.gefiltert(b.projekte, 'laeuft');const liste = g.empfaenger([d.l], d.r, d.mm), e = g.empfaengerVon(liste, null, d.mm);return [f.map(x => x.name), liste.length, p.gleicheGruppe(f[0], e), i.repoVon(f[0], ['shop', d.repo]), i.repoVon({ projekt: d.ordner, repo: d.repo }, ['shop']), i.repoVon('loose-ends', ['Loose_Ends'])]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                                                                                                  ^
+E     
+E     TypeError: p.gleicheGruppe is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_filter_empfaenger_und_rep0/lauf.mjs:4:254
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_filter_empfaenger_und_rep0/lauf.mjs:4:415
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+___________ TestDieselbeGruppe.test_ziel_fuer_aufschlagen_und_merker ___________
+tests/test_herdr_app_projektgruppen_1264.py:172: in test_ziel_fuer_aufschlagen_und_merker
+    erg = js("const b = m.cockpit([], [], m.ausGithub(d.gh), d.gemerkt), q = b.projekte.find(x => x.repo === d.repo), ziel = p.zielVon(q);"
+tests/test_herdr_app_projektgruppen_1264.py:51: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_ziel_fuer_aufschlagen_und0/lauf.mjs:4
+E     const erg = await (async () => { const b = m.cockpit([], [], m.ausGithub(d.gh), d.gemerkt), q = b.projekte.find(x => x.repo === d.repo), ziel = p.zielVon(q);const liste = g.empfaenger([], d.r, d.mm), e = g.empfaengerVon(liste, ziel, d.mm);const wieder = JSON.parse(JSON.stringify(ziel));return [q.name, wieder, b.projekte.filter(x => p.gleicheGruppe(x, wieder)).length, Boolean(e.ort), p.gleicheGruppe(e, wieder), m.gefiltert(b.projekte, 'offen').filter(x => p.gleicheGruppe(x, wieder)).map(x => x.name)]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                       ^
+E     
+E     TypeError: p.zielVon is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_ziel_fuer_aufschlagen_und0/lauf.mjs:4:147
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_ziel_fuer_aufschlagen_und0/lauf.mjs:4:509
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+_______________ TestDieselbeGruppe.test_eine_funktion_fuer_alle ________________
+tests/test_herdr_app_projektgruppen_1264.py:182: in test_eine_funktion_fuer_alle
+    assert re.search(r"import\s*\{[^}]*\b(gleicheGruppe|zielVon)\b[^}]*\}\s*from\s*\"\./projekte\.js\"", haupt)
+E   assert None
+E    +  where None = <function search at 0x105633ab0>('import\\s*\\{[^}]*\\b(gleicheGruppe|zielVon)\\b[^}]*\\}\\s*from\\s*\\"\\./projekte\\.js\\"', '// Leitstand (#1229): Entscheidungen, Cockpit oder die klassische Ansicht (#1261). Diese Datei zeichnet Kopf, Bühne u...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n')
+E    +    where <function search at 0x105633ab0> = re.search
+________________ TestGitKonfiguration.test_origin_https_und_ssh ________________
+tests/test_herdr_app_projektgruppen_1264.py:200: in test_origin_https_und_ssh
+    assert js("return d.f.map(t => p.repoAusConfig(t));", f=faelle) == [REPO, REPO, "shop", None, None, None, REPO, None, None, None]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_projektgruppen_1264.py:51: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_origin_https_und_ssh0/lauf.mjs:4
+E     const erg = await (async () => { return d.f.map(t => p.repoAusConfig(t)); })(); console.log(JSON.stringify(erg ?? null));
+E                                                            ^
+E     
+E     TypeError: p.repoAusConfig is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_origin_https_und_ssh0/lauf.mjs:4:56
+E         at Array.map (<anonymous>)
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_origin_https_und_ssh0/lauf.mjs:4:45
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_origin_https_und_ssh0/lauf.mjs:4:77
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_______________________ TestGitKonfiguration.test_wurzel _______________________
+tests/test_herdr_app_projektgruppen_1264.py:204: in test_wurzel
+    assert js("return [p.wurzelVon('/Users/erika/Developer/shop/.claude/worktrees/issue-7/src'), p.wurzelVon('/Users/erika/Developer/shop'), p.wurzelVon('')];") == [
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_projektgruppen_1264.py:51: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_wurzel0/lauf.mjs:4
+E     const erg = await (async () => { return [p.wurzelVon('/Users/erika/Developer/shop/.claude/worktrees/issue-7/src'), p.wurzelVon('/Users/erika/Developer/shop'), p.wurzelVon('')]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: p.wurzelVon is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_wurzel0/lauf.mjs:4:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_wurzel0/lauf.mjs:4:180
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+_______ TestGitKonfiguration.test_einmal_je_wurzel_auch_beim_fehlschlag ________
+tests/test_herdr_app_projektgruppen_1264.py:208: in test_einmal_je_wurzel_auch_beim_fehlschlag
+    erg = js("""
+tests/test_herdr_app_projektgruppen_1264.py:51: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_einmal_je_wurzel_auch_bei0/lauf.mjs:9
+E               const z = p.repoZwischenspeicher(async (pfad, rechner) => {
+E                           ^
+E     
+E     TypeError: p.repoZwischenspeicher is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_einmal_je_wurzel_auch_bei0/lauf.mjs:9:23
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1701/test_einmal_je_wurzel_auch_bei0/lauf.mjs:19:126
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestEineZeile::test_ordner_und_repo_ergeben_eine_zeile
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestEineZeile::test_ohne_repo_gilt_der_name
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestReihenfolge::test_git_vor_zuordnung_vor_name
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestReihenfolge::test_sitzung_traegt_repo_und_fragt_mit_rechner
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestName::test_haeufigster_ordnername
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestName::test_gemerkter_name_ohne_laufende_sitzung
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestName::test_merken_und_wiederfinden
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestDieselbeGruppe::test_filter_empfaenger_und_repo
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestDieselbeGruppe::test_ziel_fuer_aufschlagen_und_merker
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestDieselbeGruppe::test_eine_funktion_fuer_alle
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestGitKonfiguration::test_origin_https_und_ssh
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestGitKonfiguration::test_wurzel
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestGitKonfiguration::test_einmal_je_wurzel_auch_beim_fehlschlag
+13 failed, 2 passed in 1.98s
+
+===== Zusatz (PO, #1264): Issue-Repos, roter Lauf vor der Umsetzung =====
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_____________ TestIssueRepos.test_reihenfolge_aus_der_einstellung ______________
+tests/test_herdr_app_projektgruppen_1264.py:249: in test_reihenfolge_aus_der_einstellung
+    erg = js("return [i.issueRepos({ projekt: 'ordner-a', repo: null }, d.r, []), i.issueRepos({ projekt: 'Ordner_A', repo: 'git-ziel' }, d.r, []),"
+tests/test_herdr_app_projektgruppen_1264.py:51: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1706/test_reihenfolge_aus_der_einst0/lauf.mjs:4
+E     const erg = await (async () => { return [i.issueRepos({ projekt: 'ordner-a', repo: null }, d.r, []), i.issueRepos({ projekt: 'Ordner_A', repo: 'git-ziel' }, d.r, []), i.issueRepos({ projekt: 'anders', repo: null }, d.r, ['Anders']), i.issueRepos({ projekt: 'anders', repo: 'repo-g' }, d.r, []), i.issueRepos({ projekt: 'ordner-a' }, 'kaputt', ['ordner-a']), i.issueRepos({ projekt: 'ordner-a' }, undefined, undefined)]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: i.issueRepos is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1706/test_reihenfolge_aus_der_einst0/lauf.mjs:4:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1706/test_reihenfolge_aus_der_einst0/lauf.mjs:4:423
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+________ TestIssueRepos.test_erstes_repo_gilt_weitere_nur_bei_unbekannt ________
+tests/test_herdr_app_projektgruppen_1264.py:257: in test_erstes_repo_gilt_weitere_nur_bei_unbekannt
+    erg = js("""
+tests/test_herdr_app_projektgruppen_1264.py:51: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1706/test_erstes_repo_gilt_weitere_0/lauf.mjs:6
+E                 const r = await i.issueSuche(['owner-x/repo-b', 'henemm/ordner-a'], async (besitzer, repo) => { gefragt.push(`${besitzer}/${repo}`); return antworten.shift(); });
+E                                   ^
+E     
+E     TypeError: i.issueSuche is not a function
+E         at lauf (file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1706/test_erstes_repo_gilt_weitere_0/lauf.mjs:6:31)
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1706/test_erstes_repo_gilt_weitere_0/lauf.mjs:9:25
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1706/test_erstes_repo_gilt_weitere_0/lauf.mjs:9:154
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+______________ TestIssueRepos.test_besitzer_kommt_aus_der_angabe _______________
+tests/test_herdr_app_projektgruppen_1264.py:271: in test_besitzer_kommt_aus_der_angabe
+    assert "$owner: String!" in abfrage and "owner: $owner" in abfrage and '"henemm"' not in abfrage
+E   assert ('$owner: String!' in 'query($repo: String!, $nr: Int!) {\n  repository(owner: "henemm", name: $repo) { issue(number: $nr) { number title ur...rent { number title subIssuesSummary { total completed } }\n    comments(last: 20) { nodes { createdAt body } } } }\n}')
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestIssueRepos::test_reihenfolge_aus_der_einstellung
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestIssueRepos::test_erstes_repo_gilt_weitere_nur_bei_unbekannt
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestIssueRepos::test_besitzer_kommt_aus_der_angabe
+3 failed, 15 deselected in 0.71s
+
+===== Zusatz (PO, #1264): Leitstand ohne Labels, roter Lauf vor der Umsetzung =====
+F.F                                                                      [100%]
+=================================== FAILURES ===================================
+__________ TestLeitstandOhneLabels.test_name_mit_leitstand_und_ordner __________
+tests/test_herdr_app_projektgruppen_1264.py:293: in test_name_mit_leitstand_und_ordner
+    assert erg == [[["wild/t1", "betarepo"]], "wild/t1"]
+E   AssertionError: assert [[[None, 'betarepo']], None] == [[['wild/t1',...]], 'wild/t1']
+E     
+E     At index 0 diff: [[None, 'betarepo']] != [['wild/t1', 'betarepo']]
+E     Use -v to get more diff
+____ TestLeitstandOhneLabels.test_label_vor_name_und_ein_eintrag_je_projekt ____
+tests/test_herdr_app_projektgruppen_1264.py:303: in test_label_vor_name_und_ein_eintrag_je_projekt
+    assert erg == [[["wild/t3", "betarepo"]], "wild/t3"]
+E   AssertionError: assert [[['wild/t3',...]], 'wild/t3'] == [[['wild/t3',...]], 'wild/t3']
+E     
+E     At index 0 diff: [['wild/t3', 'alphaordner'], [None, 'betarepo']] != [['wild/t3', 'betarepo']]
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestLeitstandOhneLabels::test_name_mit_leitstand_und_ordner
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestLeitstandOhneLabels::test_label_vor_name_und_ein_eintrag_je_projekt
+2 failed, 1 passed, 18 deselected in 0.37s
+
+===== Gegenprüfung F001 (#1264): Leitstand-Namensregel, roter Lauf vor dem Fix =====
+F.F                                                                      [100%]
+=================================== FAILURES ===================================
+_ TestLeitstandNamensregel.test_arbeitssitzungen_mit_dem_wort_sind_keine_leitstaende _
+tests/test_herdr_app_projektgruppen_1264.py:317: in test_arbeitssitzungen_mit_dem_wort_sind_keine_leitstaende
+    assert self.adressen(js, [s]) == [None], s
+E   AssertionError: {'address': 'wild/t1', 'projekt': 'alpha-ordner', 'repo': 'beta-repo', 'rechner': 'Wild', ...}
+E   assert ['wild/t1'] == [None]
+E     
+E     At index 0 diff: 'wild/t1' != None
+E     Use -v to get more diff
+__________ TestLeitstandNamensregel.test_bereichsname_vor_pane_titel ___________
+tests/test_herdr_app_projektgruppen_1264.py:325: in test_bereichsname_vor_pane_titel
+    assert self.adressen(js, [s]) == ["wild/t1"]
+E   AssertionError: assert [None] == ['wild/t1']
+E     
+E     At index 0 diff: None != 'wild/t1'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestLeitstandNamensregel::test_arbeitssitzungen_mit_dem_wort_sind_keine_leitstaende
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestLeitstandNamensregel::test_bereichsname_vor_pane_titel
+2 failed, 1 passed, 21 deselected in 0.86s
