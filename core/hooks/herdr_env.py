@@ -46,13 +46,15 @@ def start_hinweis() -> str:
     art = umgebung()
     if art == "hc":
         return (
-            f"Umgebung: neue Herdr-App, eigenes Terminal {hc_terminal()}, nicht das alte herdr; "
-            "Anweisungen mit `herdr …` hier so ausführen:\n"
-            "- Sitzung starten: `herdr-app do space.new --name \"<Name>\" --folder <Pfad> "
+            f"Umgebung: neue Herdr-App, Terminal {hc_terminal()} (nicht altes herdr): "
+            "`herdr …` hier so:\n"
+            "- Start: `herdr-app do space.new --name \"<Name>\" --folder <Pfad> "
             "--argv '[\"claude\"]' --task \"<Auftrag>\" --focus false`; ohne Fenster: "
-            "`hc run --bg --no-parent --name <name> --cwd <Pfad> claude \"<Auftrag>\"`\n"
-            "- Anschreiben: `hc send <Terminal> \"<Text>\"`, auflisten: `hc ls`\n"
-            "- Mehr: `hc --skill`, `herdr-app --skill`")
+            "`hc run --bg --no-parent --cwd <Pfad> claude \"<Auftrag>\"`\n"
+            "- `hc send <Terminal> \"<Text>\"`, `hc ls`\n"
+            "- Schließen: `herdr-app do space.close --id <Label herdr.space, hc get $HC_TERMINAL_ID> "
+            "--confirmed true`, nie ohne --id\n"
+            "- `hc --skill`, `herdr-app --skill`")
     if art == "herdr":
         pane = os.environ.get("HERDR_PANE_ID", "").strip()
         eigener = f", eigener Pane {pane}" if _ID_RE.fullmatch(pane) else ""
