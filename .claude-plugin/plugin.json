@@ -1,6 +1,10 @@
 {
   "name": "agent-os-openspec",
-  "version": "4.90.0",
+<<<<<<< HEAD
+  "version": "4.90.1",
+=======
+  "version": "4.89.4",
+>>>>>>> 9b97f335 (fix: Selbst-Leeren – nach Abbruch geht die Arbeit weiter, Release 4.89.4 (Refs #1178))
   "description": "8-Phase Workflow Engine with TDD Enforcement for Claude Code",
   "author": {
     "name": "henemm",
