@@ -20,17 +20,22 @@ function kuerzen(s, max) {
 }
 
 const ZIEL = /(^|[^\p{L}])(Ziel|Soll|Fertig|Akzeptanz|Acceptance|Definition)/iu, NICHT = /^Nicht/i;
+// Fette Zeile oder „**Titel:** Text“ als Überschrift [, ebene, titel, text]; ein fetter Satzanfang ist keine.
+function fett(z) {
+  const m = z.match(/^()\s*\*\*([^*]+)\*\*(:?)\s*(.*)$/);
+  return m && (!m[4] || m[3] || m[2].endsWith(":") || ZIEL.test(m[2])) ? [m[0], m[1], m[2], m[4]] : null;
+}
 // Abschnitte { titel, ziel, inhalt }; Unterüberschriften eines Ziels gehören zu ihm, Rauten in Codeblöcken sind keine Überschrift.
 function abschnitte(s) {
   const alle = [{ titel: "", ebene: 0, ziel: false, zeilen: [] }];
   let code = false;
   for (const z of s.split("\n")) {
     if (/^\s*```/.test(z)) code = !code;
-    const m = code ? null : z.match(/^(#{1,6})\s+(.+)$/) ?? z.match(/^()\s*\*\*([^*]+)\*\*:?\s*$/), jetzt = alle.at(-1);
+    const m = code ? null : z.match(/^(#{1,6})\s+(.+)$/) ?? fett(z), jetzt = alle.at(-1);
     const titel = m?.[2].replace(/[*#]/g, "").trim().replace(/:$/, ""), ebene = m?.[1].length;
     if (!titel) jetzt.zeilen.push(z);
     else if (jetzt.ziel && jetzt.ebene && ebene > jetzt.ebene && !NICHT.test(titel)) jetzt.zeilen.push(`**${titel}**`);
-    else alle.push({ titel, ebene, ziel: ZIEL.test(titel) && !NICHT.test(titel), zeilen: [] });
+    else alle.push({ titel, ebene, ziel: ZIEL.test(titel) && !NICHT.test(titel), zeilen: m[3] ? [m[3]] : [] });
   }
   return alle.map(a => ({ ...a, inhalt: a.zeilen.join("\n").trim() })).filter(a => a.inhalt);
 }
@@ -39,7 +44,9 @@ const mitTitel = liste => liste.map(a => (a.titel ? `**${a.titel}**\n${a.inhalt}
 function worumUndZiel(body) {
   const alle = abschnitte(saeubern(body)), ziele = alle.filter(a => a.ziel), erstes = alle.findIndex(a => a.ziel);
   const vorher = erstes < 0 ? alle : alle.slice(0, erstes), rest = alle.filter(a => !a.ziel && !NICHT.test(a.titel));
-  return { worum: kuerzen(mitTitel(vorher.length ? vorher : rest), 900), ziel: kuerzen(ziele.length > 1 ? mitTitel(ziele) : ziele[0]?.inhalt ?? "", 1200) };
+  const teil = Math.max(400, Math.floor(1400 / ziele.length)); // jeder Abschnitt einzeln, sonst verdrängt ein langes „Soll“ das „Fertig, wenn“
+  const knapp = ziele.map(a => ({ ...a, inhalt: kuerzen(a.inhalt, teil) }));
+  return { worum: kuerzen(mitTitel(vorher.length ? vorher : rest), 900), ziel: knapp.length > 1 ? mitTitel(knapp) : knapp[0]?.inhalt ?? "" };
 }
 
 const BILD = new RegExp("https://(?:github\\.com/([\\w.-]+)/([\\w.-]+)/blob|raw\\.githubusercontent\\.com/([\\w.-]+)/([\\w.-]+))"

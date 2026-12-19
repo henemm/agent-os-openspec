@@ -77,6 +77,14 @@ class TestIssue:
         x = self.lies(js, body="\n".join(f"Zeile {n} mit etwas Text" for n in range(200)))
         assert len(x["worum"]) < 1000 and x["worum"].endswith("…")
 
+    def test_langes_soll_verdraengt_fertig_wenn_nicht(self, js):
+        soll = "\n".join(f"{n}. Punkt {n} mit einer recht langen Beschreibung dazu" for n in range(60))
+        x = self.lies(js, body=f"Worum.\n\n**Soll: drei Teile**\n{soll}\n\n**Nicht hier:** Altes.\n\n**Fertig, wenn** alles gemessen ist.")
+        assert "Punkt 1 " in x["ziel"] and "alles gemessen ist." in x["ziel"] and "Altes" not in x["ziel"]
+
+    def test_fetter_satzanfang_ist_keine_ueberschrift(self, js):
+        assert self.lies(js, body="**Zwei** Wege gibt es.")["worum"] == "**Zwei** Wege gibt es."
+
     def test_letzter_stand_ohne_automatische_eintraege(self, js):
         x = self.lies(js, kommentare=["Alter Stand", "Entwurf B gewählt.\n\n| a | b |\n|---|---|",
                                       "Registrierung einer Claude-Sitzung: aktiv", "<!-- einordnung ohne-regeln -->\nKeine Regeln"])
