@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.85.0] - 2026-12-19
+
+### Changed — Ansichten des Leitstands in der Herdr-App umgebaut (#1261)
+
+- **Entscheidungen** zeigt rechts den Kontext aus dem Issue zur gezeigten Frage: worum es geht, Ziel und Fertig-Kriterien, Epic mit Fortschritt, letzter Stand, Entwurfsbilder; ein Klick öffnet das ganze Issue. Ohne Issue oder ohne GitHub steht das dort. „Heute fertig“ entfällt in dieser Ansicht.
+- **Klassisch** (⌘3) ersetzt „Beide“: links die Rechner mit ihren Sitzungen, daneben die geöffnete Sitzung. Umschalter und Eingabefeld bleiben in allen Ansichten sichtbar; es gibt nur noch ein Eingabefeld.
+- Die App startet mit dem **Cockpit**. Die letzte Kachel sagt, dass sie Teilaufgaben zählt, und eine Übergabe steht unter „Läuft gerade“ nur noch einmal.
+- Nach dem Update einmal `scripts/herdr_app_cockpit.py einrichten` ausführen; das stellt auch ⌘3 um.
+
 ## [4.84.1] - 2026-12-19
 
 ### Fixed — Cockpit: „❗ Du: nichts, …“ ist keine Rückfrage mehr (#1205)
