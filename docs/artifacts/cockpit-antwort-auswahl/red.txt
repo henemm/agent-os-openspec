@@ -1,0 +1,415 @@
+F....FFFFFFFFFF....                                                      [100%]
+=================================== FAILURES ===================================
+_____ TestAntwortBleibt.test_beantwortet_und_arbeitet_weiter_zeigt_antwort _____
+
+self = <test_herdr_app_antwort_auswahl_1269.TestAntwortBleibt object at 0x10b499e50>
+js = <function js.<locals>.lauf at 0x10b62c670>
+
+    def test_beantwortet_und_arbeitet_weiter_zeigt_antwort(self, js):
+>       assert stand(js, leitstand("working", 5), DA) == "antwort"
+E       AssertionError: assert 'arbeitet' == 'antwort'
+E         
+E         - antwort
+E         + arbeitet
+
+tests/test_herdr_app_antwort_auswahl_1269.py:28: AssertionError
+__________ TestAntwortBleibt.test_gemerkte_antwort_ueberlebt_neuladen __________
+
+self = <test_herdr_app_antwort_auswahl_1269.TestAntwortBleibt object at 0x10b439480>
+js = <function js.<locals>.lauf at 0x10b5f1dd0>
+
+    def test_gemerkte_antwort_ueberlebt_neuladen(self, js):
+>       erg = js("return g.antwortFuer(d.n, null, d.g);", n={"um": 7}, g={"um": 7, "text": "Ja."})
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_antwort_auswahl_1269.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = 'return g.antwortFuer(d.n, null, d.g);'
+daten = {'n': {'um': 7}, 'g': {'um': 7, 'text': 'Ja.'}}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as m from './modell.js'; import * as p from './projekte.js';\n"
+            "import * as i from './issue.js'; import * as g from './gespraech.js';\n"
+            "const d = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_gemerkte_antwort_ueberleb0/lauf.mjs:4
+E         const erg = await (async () => { return g.antwortFuer(d.n, null, d.g); })(); console.log(JSON.stringify(erg ?? null));
+E                                                   ^
+E         
+E         TypeError: g.antwortFuer is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_gemerkte_antwort_ueberleb0/lauf.mjs:4:43
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_gemerkte_antwort_ueberleb0/lauf.mjs:4:74
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+
+tests/test_herdr_app_anzeige_1264.py:53: AssertionError
+__ TestAntwortBleibt.test_gemerkte_antwort_einer_anderen_nachricht_gilt_nicht __
+
+self = <test_herdr_app_antwort_auswahl_1269.TestAntwortBleibt object at 0x10b4397b0>
+js = <function js.<locals>.lauf at 0x10b5f0670>
+
+    def test_gemerkte_antwort_einer_anderen_nachricht_gilt_nicht(self, js):
+>       erg = js("return g.antwortFuer(d.n, null, d.g);", n={"um": 8}, g={"um": 7, "text": "Ja."})
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_antwort_auswahl_1269.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = 'return g.antwortFuer(d.n, null, d.g);'
+daten = {'n': {'um': 8}, 'g': {'um': 7, 'text': 'Ja.'}}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as m from './modell.js'; import * as p from './projekte.js';\n"
+            "import * as i from './issue.js'; import * as g from './gespraech.js';\n"
+            "const d = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_gemerkte_antwort_einer_an0/lauf.mjs:4
+E         const erg = await (async () => { return g.antwortFuer(d.n, null, d.g); })(); console.log(JSON.stringify(erg ?? null));
+E                                                   ^
+E         
+E         TypeError: g.antwortFuer is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_gemerkte_antwort_einer_an0/lauf.mjs:4:43
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_gemerkte_antwort_einer_an0/lauf.mjs:4:74
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+
+tests/test_herdr_app_anzeige_1264.py:53: AssertionError
+__________ TestAntwortBleibt.test_gelesene_antwort_geht_vor_gemerkter __________
+
+self = <test_herdr_app_antwort_auswahl_1269.TestAntwortBleibt object at 0x10b41fd50>
+js = <function js.<locals>.lauf at 0x10b5f0250>
+
+    def test_gelesene_antwort_geht_vor_gemerkter(self, js):
+>       erg = js("return g.antwortFuer(d.n, d.l, d.g);", n={"um": 7}, l={"um": 7, "gelesen": True, "antwort": "Neu."}, g={"um": 7, "text": "Alt."})
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_antwort_auswahl_1269.py:51: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = 'return g.antwortFuer(d.n, d.l, d.g);'
+daten = {'n': {'um': 7}, 'l': {'um': 7, 'gelesen': True, 'antwort': 'Neu.'}, 'g': {'um': 7, 'text': 'Alt.'}}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as m from './modell.js'; import * as p from './projekte.js';\n"
+            "import * as i from './issue.js'; import * as g from './gespraech.js';\n"
+            "const d = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_gelesene_antwort_geht_vor0/lauf.mjs:4
+E         const erg = await (async () => { return g.antwortFuer(d.n, d.l, d.g); })(); console.log(JSON.stringify(erg ?? null));
+E                                                   ^
+E         
+E         TypeError: g.antwortFuer is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_gelesene_antwort_geht_vor0/lauf.mjs:4:43
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_gelesene_antwort_geht_vor0/lauf.mjs:4:73
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+
+tests/test_herdr_app_anzeige_1264.py:53: AssertionError
+_____________ TestAntwortBleibt.test_endgueltig_nur_nach_neuem_zug _____________
+
+self = <test_herdr_app_antwort_auswahl_1269.TestAntwortBleibt object at 0x10b604050>
+js = <function js.<locals>.lauf at 0x10b5dbd70>
+
+    def test_endgueltig_nur_nach_neuem_zug(self, js):
+        f = "return g.endgueltig(d.n, d.s, d.g);"
+        n = {"turn": 4, "arbeitete": False}
+>       assert js(f, n=n, s=leitstand("working", 5), g=DA) is True
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_antwort_auswahl_1269.py:57: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = 'return g.endgueltig(d.n, d.s, d.g);'
+daten = {'n': {'turn': 4, 'arbeitete': False}, 's': {'address': 'imac/t1', 'projekt': 'shop', 'rechner': 'iMac', 'status': 'working', ...}, 'g': {'gelesen': True, 'antwort': 'Fertig.'}}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as m from './modell.js'; import * as p from './projekte.js';\n"
+            "import * as i from './issue.js'; import * as g from './gespraech.js';\n"
+            "const d = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_endgueltig_nur_nach_neuem0/lauf.mjs:4
+E         const erg = await (async () => { return g.endgueltig(d.n, d.s, d.g); })(); console.log(JSON.stringify(erg ?? null));
+E                                                   ^
+E         
+E         TypeError: g.endgueltig is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_endgueltig_nur_nach_neuem0/lauf.mjs:4:43
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_endgueltig_nur_nach_neuem0/lauf.mjs:4:72
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+
+tests/test_herdr_app_anzeige_1264.py:53: AssertionError
+_____________ TestAuswahl.test_kachel_mit_null_ist_nicht_waehlbar ______________
+
+self = <test_herdr_app_antwort_auswahl_1269.TestAuswahl object at 0x10b49b610>
+js = <function js.<locals>.lauf at 0x10b62c300>
+
+    def test_kachel_mit_null_ist_nicht_waehlbar(self, js):
+        f = "return [m.waehlbar({id:'wartet', n:0}, null), m.waehlbar({id:'wartet', n:null}, null), m.waehlbar({id:'wartet', n:2}, null)];"
+>       assert js(f) == [False, False, True]
+               ^^^^^
+
+tests/test_herdr_app_antwort_auswahl_1269.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = "return [m.waehlbar({id:'wartet', n:0}, null), m.waehlbar({id:'wartet', n:null}, null), m.waehlbar({id:'wartet', n:2}, null)];"
+daten = {}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as m from './modell.js'; import * as p from './projekte.js';\n"
+            "import * as i from './issue.js'; import * as g from './gespraech.js';\n"
+            "const d = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_kachel_mit_null_ist_nicht0/lauf.mjs:4
+E         const erg = await (async () => { return [m.waehlbar({id:'wartet', n:0}, null), m.waehlbar({id:'wartet', n:null}, null), m.waehlbar({id:'wartet', n:2}, null)]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                    ^
+E         
+E         TypeError: m.waehlbar is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_kachel_mit_null_ist_nicht0/lauf.mjs:4:44
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_kachel_mit_null_ist_nicht0/lauf.mjs:4:162
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+
+tests/test_herdr_app_anzeige_1264.py:53: AssertionError
+____________ TestAuswahl.test_aktive_auswahl_laesst_sich_abschalten ____________
+
+self = <test_herdr_app_antwort_auswahl_1269.TestAuswahl object at 0x10b49b750>
+js = <function js.<locals>.lauf at 0x10b5f07d0>
+
+    def test_aktive_auswahl_laesst_sich_abschalten(self, js):
+>       assert js("return m.waehlbar({id:'wartet', n:0}, 'wartet');") is True
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_antwort_auswahl_1269.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = "return m.waehlbar({id:'wartet', n:0}, 'wartet');", daten = {}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as m from './modell.js'; import * as p from './projekte.js';\n"
+            "import * as i from './issue.js'; import * as g from './gespraech.js';\n"
+            "const d = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_aktive_auswahl_laesst_sic0/lauf.mjs:4
+E         const erg = await (async () => { return m.waehlbar({id:'wartet', n:0}, 'wartet'); })(); console.log(JSON.stringify(erg ?? null));
+E                                                   ^
+E         
+E         TypeError: m.waehlbar is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_aktive_auswahl_laesst_sic0/lauf.mjs:4:43
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_aktive_auswahl_laesst_sic0/lauf.mjs:4:85
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+
+tests/test_herdr_app_anzeige_1264.py:53: AssertionError
+_______________ TestAuswahl.test_auswahl_ohne_treffer_zeigt_alle _______________
+
+self = <test_herdr_app_antwort_auswahl_1269.TestAuswahl object at 0x10b5f8510>
+js = <function js.<locals>.lauf at 0x10b62e400>
+
+    def test_auswahl_ohne_treffer_zeigt_alle(self, js):
+>       erg = js("return m.auswahl(d.p, 'wartet');", p=[projekt(), projekt(name="b")])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_antwort_auswahl_1269.py:76: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = "return m.auswahl(d.p, 'wartet');"
+daten = {'p': [{'name': 'a', 'wartet': [], 'laeuft': [], 'heute': [], ...}, {'name': 'b', 'wartet': [], 'laeuft': [], 'heute': [], ...}]}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as m from './modell.js'; import * as p from './projekte.js';\n"
+            "import * as i from './issue.js'; import * as g from './gespraech.js';\n"
+            "const d = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_auswahl_ohne_treffer_zeig0/lauf.mjs:4
+E         const erg = await (async () => { return m.auswahl(d.p, 'wartet'); })(); console.log(JSON.stringify(erg ?? null));
+E                                                   ^
+E         
+E         TypeError: m.auswahl is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_auswahl_ohne_treffer_zeig0/lauf.mjs:4:43
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_auswahl_ohne_treffer_zeig0/lauf.mjs:4:69
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+
+tests/test_herdr_app_anzeige_1264.py:53: AssertionError
+_________________ TestAuswahl.test_auswahl_mit_treffer_bleibt __________________
+
+self = <test_herdr_app_antwort_auswahl_1269.TestAuswahl object at 0x10b5f8640>
+js = <function js.<locals>.lauf at 0x10b62e8d0>
+
+    def test_auswahl_mit_treffer_bleibt(self, js):
+>       erg = js("return m.auswahl(d.p, 'wartet');", p=[projekt(), projekt(name="b", wartet=[{}])])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_antwort_auswahl_1269.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = "return m.auswahl(d.p, 'wartet');"
+daten = {'p': [{'name': 'a', 'wartet': [], 'laeuft': [], 'heute': [], ...}, {'name': 'b', 'wartet': [{}], 'laeuft': [], 'heute': [], ...}]}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as m from './modell.js'; import * as p from './projekte.js';\n"
+            "import * as i from './issue.js'; import * as g from './gespraech.js';\n"
+            "const d = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_auswahl_mit_treffer_bleib0/lauf.mjs:4
+E         const erg = await (async () => { return m.auswahl(d.p, 'wartet'); })(); console.log(JSON.stringify(erg ?? null));
+E                                                   ^
+E         
+E         TypeError: m.auswahl is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_auswahl_mit_treffer_bleib0/lauf.mjs:4:43
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_auswahl_mit_treffer_bleib0/lauf.mjs:4:69
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+
+tests/test_herdr_app_anzeige_1264.py:53: AssertionError
+______________________ TestAuswahl.test_ohne_auswahl_alle ______________________
+
+self = <test_herdr_app_antwort_auswahl_1269.TestAuswahl object at 0x10b5dccb0>
+js = <function js.<locals>.lauf at 0x10b62ee50>
+
+    def test_ohne_auswahl_alle(self, js):
+>       erg = js("return m.auswahl(d.p, null);", p=[projekt()])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_antwort_auswahl_1269.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = 'return m.auswahl(d.p, null);'
+daten = {'p': [{'name': 'a', 'wartet': [], 'laeuft': [], 'heute': [], ...}]}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as m from './modell.js'; import * as p from './projekte.js';\n"
+            "import * as i from './issue.js'; import * as g from './gespraech.js';\n"
+            "const d = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_ohne_auswahl_alle0/lauf.mjs:4
+E         const erg = await (async () => { return m.auswahl(d.p, null); })(); console.log(JSON.stringify(erg ?? null));
+E                                                   ^
+E         
+E         TypeError: m.auswahl is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_ohne_auswahl_alle0/lauf.mjs:4:43
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1775/test_ohne_auswahl_alle0/lauf.mjs:4:65
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+
+tests/test_herdr_app_anzeige_1264.py:53: AssertionError
+__________ TestGruppe.test_unter_epic_steht_unter_dem_uebergeordneten __________
+
+self = <test_herdr_app_antwort_auswahl_1269.TestGruppe object at 0x10b49b890>
+js = <function js.<locals>.lauf at 0x10b62f5e0>
+
+    def test_unter_epic_steht_unter_dem_uebergeordneten(self, js):
+        gh = {"data": {"epics": {"nodes": [epic(10, "repo-a", [(11, "OPEN", "repo-a"), (20, "OPEN", "repo-a")]), epic(20, "repo-a", [(21, "CLOSED", "repo-a")])]},
+                       "heute": {"nodes": []}, "repos": {"repositories": {"nodes": []}}}}
+        erg = js("const g = m.ausGithub(JSON.stringify(d.gh)); return [g.epics.map(e => e.nr), g.epics[0].teile.map(t => t.nr)];", gh=gh)
+>       assert erg == [["10"], ["11", "20"]]
+E       AssertionError: assert [['10', '20'], ['11', '20']] == [['10'], ['11', '20']]
+E         
+E         At index 0 diff: ['10', '20'] != ['10']
+E         Use -v to get more diff
+
+tests/test_herdr_app_antwort_auswahl_1269.py:98: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_antwort_auswahl_1269.py::TestAntwortBleibt::test_beantwortet_und_arbeitet_weiter_zeigt_antwort
+FAILED tests/test_herdr_app_antwort_auswahl_1269.py::TestAntwortBleibt::test_gemerkte_antwort_ueberlebt_neuladen
+FAILED tests/test_herdr_app_antwort_auswahl_1269.py::TestAntwortBleibt::test_gemerkte_antwort_einer_anderen_nachricht_gilt_nicht
+FAILED tests/test_herdr_app_antwort_auswahl_1269.py::TestAntwortBleibt::test_gelesene_antwort_geht_vor_gemerkter
+FAILED tests/test_herdr_app_antwort_auswahl_1269.py::TestAntwortBleibt::test_endgueltig_nur_nach_neuem_zug
+FAILED tests/test_herdr_app_antwort_auswahl_1269.py::TestAuswahl::test_kachel_mit_null_ist_nicht_waehlbar
+FAILED tests/test_herdr_app_antwort_auswahl_1269.py::TestAuswahl::test_aktive_auswahl_laesst_sich_abschalten
+FAILED tests/test_herdr_app_antwort_auswahl_1269.py::TestAuswahl::test_auswahl_ohne_treffer_zeigt_alle
+FAILED tests/test_herdr_app_antwort_auswahl_1269.py::TestAuswahl::test_auswahl_mit_treffer_bleibt
+FAILED tests/test_herdr_app_antwort_auswahl_1269.py::TestAuswahl::test_ohne_auswahl_alle
+FAILED tests/test_herdr_app_antwort_auswahl_1269.py::TestGruppe::test_unter_epic_steht_unter_dem_uebergeordneten
+11 failed, 8 passed in 1.59s
