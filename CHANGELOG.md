@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zustellung, laufende Arbeit und Antwort erscheinen direkt darüber, „Ganzes Gespräch öffnen“ führt in die Sitzung. Der Text bleibt im Feld, bis die Zustellung bestätigt ist, und übersteht einen Neustart der App.
 - Nach dem Update einmal `scripts/herdr_app_cockpit.py einrichten` ausführen; das ergänzt auch die Taste.
 
+## [4.83.3] - 2026-12-19
+
+### Fixed — Bereich schließen nur mit `--id` (#1254, prüft #1247)
+- Start-Hinweis der neuen Herdr-App und Leitstand-Rolle nennen `herdr-app do space.close` nur noch mit `--id <Kennung> --confirmed true` (Kennung: Label `herdr.space` aus `hc get $HC_TERMINAL_ID`). Ohne `--id` beendet der Befehl den aktiven, womöglich fremden Bereich (19.12.2026, 00:23 Uhr MEZ: Steuerung und Untersitzung endeten gemeinsam). Mit `--id` an Wegwerf-Bereichen belegt: nur der genannte endet. Globale Regeln: henemm-infra#797. #1247: Selbst-Schließen (#1214) nutzt nur `hc kill <eigenes Terminal>`, per Test gesichert.
+
 ## [4.83.2] - 2026-12-19
 
 ### Fixed — Leitstand-Sitzungen im Hauptordner von der Worktree-Pflicht ausgenommen (#1236, #1237)
