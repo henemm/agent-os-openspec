@@ -135,9 +135,9 @@ export default class OpenspecCockpit extends View {
   }
 
   // Issue einer Frage; null, wenn sie zu keinem gehört.
-  issueVon(x) {
+  issueVon(x, nr = x.ticket) {
     const repos = issueRepos(x, this.rechnerJson, this.github?.repos); // Reihenfolge aus der Einstellung, sonst das Repo der Gruppe
-    return /^\d+$/.test(x.ticket) ? { repos, nr: x.ticket, key: `${repos.join(",")}#${x.ticket}` } : null;
+    return /^\d+$/.test(nr) ? { repos, nr, key: `${repos.join(",")}#${nr}` } : null;
   }
 
   // Ticket-Leiste (#1278): echte Repo-Namen einmal, dann nur das Issue der gewählten Sitzung.
@@ -160,7 +160,11 @@ export default class OpenspecCockpit extends View {
       : ansicht === "backlog" ? "backlog" : ansicht === "entscheidungen" && bereit && "frage";
     if (!fenster()?.visible || !fall) return;
     const x = fall === "ticket" ? gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, this.alle()) : fall === "frage" && this.stapel()[0];
-    const i = fall === "backlog" ? this.blIssue() : x && this.issueVon(x);
+    if (fall === "frage" && x?.tickets?.length > 1) x.tickets.slice(1).forEach(nr => this.issueHolen(this.issueVon(x, nr), cx)); // weitere genannte Tickets (#1300)
+    this.issueHolen(fall === "backlog" ? this.blIssue() : x && this.issueVon(x), cx);
+  }
+
+  issueHolen(i, cx) {
     if (!i) return;
     const e = this.issues[i.key] ??= { um: 0 };
     if (e.laedt || Date.now() - e.um < (e.art === "getrennt" ? 15000 : 60000)) return;
@@ -494,8 +498,10 @@ export default class OpenspecCockpit extends View {
         ? div().id(`lw-i-bild-${n}`).w_full().rounded(8).border(1).border_color(t.border).overflow_hidden().cursor_pointer()
           .on_click((_e, cx) => cx.open_url(b.url)).child(image(`${BILDER}/${b.datei}`).w(innen - 2).h((innen - 2) * this.bilder[b.datei])) : leise(bildText(b)))))] : []),
     ];
+    const weitere = (x?.tickets ?? []).slice(1).map(nr => this.issueVon(x, nr)).filter(Boolean);
     return v_flex().id(`lw-kontext-${i?.key ?? ""}`).w(breite).h_full().flex_none().p(16).gap(18).border_l(1).border_color(t.border).overflow_y_scrollbar()
-      .children(lage ? [leise(lage)] : []).children(d ? teile() : []);
+      .children(lage ? [leise(lage)] : []).children(d ? teile() : [])
+      .children(weitere.length ? [block("Weitere genannte Tickets", ...weitere.map(w => leise(`#${w.nr} ${this.issues[w.key]?.issue?.titel ?? issueLage(w, this.issues[w.key]) ?? ""}`)))] : []);
   }
 
   // --- Ticket-Leiste in „Klassisch“ (#1278) -------------------------------------------------------------
