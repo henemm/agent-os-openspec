@@ -65,3 +65,19 @@ VERIFIED (Runde 2, keine CRITICAL/HIGH)
 - fp:def778096f3be4abebccecc5f85f1417de06d5e6526b50dca05035d5c96a6da1  core/herdr-app/openspec-cockpit/backlog.js
 - fp:3dbc1da6459617271320e748c1975c568bd5ac40f9c599b199662212e9f45a8f  core/herdr-app/openspec-cockpit/balken.js
 - fp:724dce0ba4b1d7559eeb852436865442bb3da861804eb4cc8b91b30df45fdc7c  core/herdr-app/openspec-cockpit/main.js
+
+## Geprüfte Dateien
+
+- sha256:b49c05068aa77d02529203db7677c1a6baf96918769642f293be45d39cc6460e  core/herdr-app/openspec-cockpit/backlog.js
+- sha256:c43a3dde08c9529ed7bc815fe79ba755e2d126ff2a92c19b5935e0564eb8e641  core/herdr-app/openspec-cockpit/balken.js
+- sha256:fd8b3e0b1b8f519e0bbf20806c9ef16685bd3a9833f0883ee27f94afc0185642  core/herdr-app/openspec-cockpit/main.js
+
+## Prüfbasis
+
+- base: 695b584fd1179a3ae36da8dd1fc596cc0a4453b4
+- blob:850ccadca2fefd6097a415432eea2bd15662512f  core/herdr-app/openspec-cockpit/backlog.js
+- blob:62b889e63bdfd82871af9c2876657ca934256189  core/herdr-app/openspec-cockpit/balken.js
+- blob:1d865a0724e5ea2c07d717b4ce5b458fd64b072f  core/herdr-app/openspec-cockpit/main.js
+- fp:def778096f3be4abebccecc5f85f1417de06d5e6526b50dca05035d5c96a6da1  core/herdr-app/openspec-cockpit/backlog.js
+- fp:3dbc1da6459617271320e748c1975c568bd5ac40f9c599b199662212e9f45a8f  core/herdr-app/openspec-cockpit/balken.js
+- fp:c9058981987d8013b0c021dccb5a4f9b91d9241a629e1d2275671fa5fa72729f  core/herdr-app/openspec-cockpit/main.js
