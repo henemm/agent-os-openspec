@@ -49,6 +49,9 @@ FRIST_S = 600.0
 START_FRIST_S = 20.0
 TAKT_S = 1.0
 LESE_S = 1.5
+# Was `hc attach --observe` allein liefert, wenn es ablehnt; ein echter Bildschirm beginnt
+# ebenfalls damit (Betriebsbefund 19.12.2026).
+_ABFRAGEN = b"\x1b]10;?\x1b\\\x1b]11;?\x1b\\\x1b]12;?\x1b\\\x1b[16t\x1b[c"
 _FERTIG = ("done", "idle")
 _SID_RE = re.compile(r"[A-Za-z0-9_.-]{1,128}")
 _KOPF = "<!-- openspec-kontext sitzung={} -->"
@@ -398,7 +401,8 @@ def _zeichen(roh: str) -> list:
 
 def _trennlinie(zeile: str) -> bool:
     s = _ANSI_RE.sub("", zeile).strip()
-    return len(s) >= 3 and set(s) == {"─"}
+    # Auch mit Namen, z. B. "──── leitstand ─" (Leitstand-Sitzungen)
+    return len(s) >= 3 and bool(re.fullmatch(r"─{2,}(?: [^─\n]+ ─+)?", s))
 
 
 def _eingabe(daten: bytes) -> "list | None":
@@ -579,7 +583,7 @@ def helfer(term: str, marke: str, binary: str, b64: str) -> bool:
             _protokoll(f"{term}: abgebrochen, neue Marke")
             return False
         schirm = _bildschirm(binary, term)
-        if not schirm or schirm.startswith(b"\x1b]10;?"):  # leer oder nur Terminal-Abfragen
+        if not schirm.replace(_ABFRAGEN, b"").strip():  # leer oder nur Terminal-Abfragen
             _protokoll(f"{term}: abgebrochen, kein Bildschirm von hc attach")
             return False
         art = eingabe_art(schirm)

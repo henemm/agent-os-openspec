@@ -644,3 +644,25 @@ def test_only_terminal_queries_is_no_screen(welt):
     hook(welt, "stop", stop_payload(welt))
     assert welt.tasten() == [] and _fresh_session_calls(welt) == []
     assert "kein Bildschirm" in welt.log_text()
+
+
+# --- Befund Leitstand: Trennlinie mit Namen ---------------------------------------------
+
+def _leitstand_screen(eingabe: str) -> bytes:
+    oben = "\x1b[0m\x1b[38;2;138;138;138m" + "─" * 40 + " leitstand ─\x1b[0m"
+    unten = "\x1b[0m\x1b[38;2;138;138;138m" + "─" * 52 + "\x1b[0m"
+    return (f"Antwort der Sitzung\r\n{oben}\r\n{eingabe}\r\n{unten}\r\n? fuer Kurzbefehle\r\n"
+            ).encode("utf-8")
+
+
+@pytest.mark.parametrize("name,eingabe,erwartet", [
+    ("vorschlag_sgr2", "❯\xa0\x1b[2mweiter mit der Abnahme\x1b[22m", "vorschlag"),
+    ("vorschlag_rgb", f"❯\xa0{GRAU}weiter mit der Abnahme\x1b[39m", "vorschlag"),
+    ("leer", "❯\xa0", "leer"),
+    ("text", "❯\xa0halber Satz vom PO", "text"),
+])
+def test_named_separator_line_of_leitstand_is_recognised(name, eingabe, erwartet):
+    """Leitstand: obere Trennlinie trägt einen Namen; Vorschlag/leer müssen trotzdem erkannt werden."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "core" / "hooks"))
+    import herdr_kontext
+    assert herdr_kontext.eingabe_art(_leitstand_screen(eingabe)) == erwartet, name
