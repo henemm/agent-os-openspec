@@ -205,3 +205,9 @@ def test_entscheidungen_unveraendert(js):  # AC-8
         assert {k: v for k, v in mit.items() if k != "kurz"} == {k: v for k, v in ohne.items() if k != "kurz"}
         assert "Zusammenfassung" not in mit["worum"] and "openspec-zusammenfassung" not in mit["worum"]
         assert "Kunden zahlen" not in mit["worum"] + mit["ziel"]
+
+
+@braucht_node
+def test_projekt_als_hauptueberschrift(js):  # AC-1 (Nachbesserung: Projektname oben in der Leiste)
+    erg = js("return [i.ticketProjekt({ projekt: 'Loose Ends' }), i.ticketProjekt({ projekt: 'Ohne Projekt' }), i.ticketProjekt(null), i.ticketProjekt({})];")
+    assert erg == ["Loose Ends", "", "", ""]
