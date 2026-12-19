@@ -1,0 +1,9 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1058
+plugins: xdist-3.9.0
+collected 9 items
+
+tests/test_phase_listener_fremde_nachrichten_1058.py .........           [100%]
+
+============================== 9 passed in 0.79s ===============================
