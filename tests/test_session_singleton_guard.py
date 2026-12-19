@@ -1745,3 +1745,54 @@ def test_claim_wrapper_lets_systemexit_through(tmp_path, monkeypatch):
         ssg._do_claim(["--issue", "42"])
 
     assert excinfo.value.code == 3, "SystemExit vom Wrapper verschluckt"
+
+
+# --- Issue #1236: Leitstand-Sitzung im Hauptordner von der Worktree-Pflicht ausgenommen ---
+
+def _leitstand_payload(tool_name, cwd, command="", **extra):
+    payload = _make_guard_payload(tool_name, cwd)
+    payload["tool_input"] = {"command": command} if command else {}
+    payload.update(extra)
+    return payload
+
+
+@pytest.mark.parametrize("command", ["hc ls", "gh issue create --title x --body y"])
+def test_leitstand_main_repo_bash_allowed(tmp_path, monkeypatch, command):
+    """AC-1: agent_type leitstand ohne agent_id -> Exit 0 ohne Override."""
+    _hermetic_guard(monkeypatch, tmp_path)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    payload = _leitstand_payload("Bash", _repo_cwd(tmp_path), command, agent_type="leitstand")
+    assert _run_guard(payload) == 0
+
+
+@pytest.mark.parametrize("tool", ["Bash", "Edit", "Write"])
+def test_normal_session_main_repo_still_blocked(tmp_path, monkeypatch, tool):
+    """AC-2: ohne agent_type bleibt die Sperre."""
+    _hermetic_guard(monkeypatch, tmp_path)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    payload = _leitstand_payload(tool, _repo_cwd(tmp_path), "hc ls")
+    assert _run_guard(payload) == 2
+
+
+@pytest.mark.parametrize("extra", [
+    {"agent_type": "developer-agent"},
+    {"agent_type": "agent-os-openspec:leitstand"},
+    {"agent_type": "leitstand", "agent_id": "sub-123"},
+])
+def test_other_agents_main_repo_still_blocked(tmp_path, monkeypatch, extra):
+    """AC-3: anderer Agent, Plugin-Name oder Teilagent (agent_id) bleiben gesperrt."""
+    _hermetic_guard(monkeypatch, tmp_path)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    payload = _leitstand_payload("Bash", _repo_cwd(tmp_path), "hc ls", **extra)
+    assert _run_guard(payload) == 2
+
+
+def test_leitstand_heartbeat_written_before_exemption(tmp_path, monkeypatch):
+    """AC-4: Heartbeat laeuft vor der Ausnahme."""
+    _hermetic_guard(monkeypatch, tmp_path)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    calls = []
+    monkeypatch.setattr(ssg, "_heartbeat", lambda sid, cwd: calls.append(sid))
+    payload = _leitstand_payload("Bash", _repo_cwd(tmp_path), "hc ls", agent_type="leitstand")
+    assert _run_guard(payload) == 0
+    assert calls == ["sess-abc"]

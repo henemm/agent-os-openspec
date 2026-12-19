@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.83.2] - 2026-12-19
+
+### Fixed — Leitstand-Sitzungen im Hauptordner von der Worktree-Pflicht ausgenommen (#1236, #1237)
+- `session_singleton_guard.py`: Hauptsitzung mit `agent_type == "leitstand"` und ohne `agent_id` (Start per `--agents <json> --agent leitstand`) darf im Hauptordner `hc ls`, `gh issue list` usw. ausführen. Normale Sitzungen, Teilagenten und andere Agenten bleiben auf den Worktree verwiesen.
+
 ## [4.83.1] - 2026-12-19
 
 ### Added — Token-Messung je Tag und Ticket (#1249)

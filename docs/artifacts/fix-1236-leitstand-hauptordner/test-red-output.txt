@@ -1,0 +1,23 @@
+........................................................................ [ 57%]
+.............................................FF......F                   [100%]
+=================================== FAILURES ===================================
+_________________ test_leitstand_main_repo_bash_allowed[hc ls] _________________
+tests/test_session_singleton_guard.py:1765: in test_leitstand_main_repo_bash_allowed
+    assert _run_guard(payload) == 0
+E   AssertionError: assert 2 == 0
+E    +  where 2 = _run_guard({'session_id': 'sess-abc', 'cwd': '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14510/test_leitstand_main_repo_bash_0/myproject', 'tool_name': 'Bash', 'tool_input': {'command': 'hc ls'}, ...})
+__ test_leitstand_main_repo_bash_allowed[gh issue create --title x --body y] ___
+tests/test_session_singleton_guard.py:1765: in test_leitstand_main_repo_bash_allowed
+    assert _run_guard(payload) == 0
+E   AssertionError: assert 2 == 0
+E    +  where 2 = _run_guard({'session_id': 'sess-abc', 'cwd': '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14510...main_repo_bash_1/myproject', 'tool_name': 'Bash', 'tool_input': {'command': 'gh issue create --title x --body y'}, ...})
+______________ test_leitstand_heartbeat_written_before_exemption _______________
+tests/test_session_singleton_guard.py:1797: in test_leitstand_heartbeat_written_before_exemption
+    assert _run_guard(payload) == 0
+E   AssertionError: assert 2 == 0
+E    +  where 2 = _run_guard({'session_id': 'sess-abc', 'cwd': '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14510/test_leitstand_heartbeat_writt0/myproject', 'tool_name': 'Bash', 'tool_input': {'command': 'hc ls'}, ...})
+=========================== short test summary info ============================
+FAILED tests/test_session_singleton_guard.py::test_leitstand_main_repo_bash_allowed[hc ls]
+FAILED tests/test_session_singleton_guard.py::test_leitstand_main_repo_bash_allowed[gh issue create --title x --body y]
+FAILED tests/test_session_singleton_guard.py::test_leitstand_heartbeat_written_before_exemption
+3 failed, 123 passed in 1.32s
