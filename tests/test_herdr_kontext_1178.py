@@ -967,3 +967,81 @@ def test_1178b_ac7_input_in_old_session_releases_and_notifies_replacement(welt):
     text = " ".join(an_ersatz[0])
     assert "nicht mehr zuständig" in text and "Stand" in text, text
     assert _block(hook(welt, "stop", stop_payload(welt))) is not None
+
+
+# === Hintergrundbefehle und automatische Meldungen (#1178, Rest) ===========================
+
+HINTERGRUND = [{"id": "b1", "type": "bash", "command": "beobachte t5"}]
+MELDUNG = ("<task-notification>\n<task-id>b1</task-id>\n<status>completed</status>\n"
+           "</task-notification>")
+
+
+def test_1178c_leitstand_clears_despite_background_tasks_and_lists_them(welt):
+    _leitstand_welt(welt, state="done")
+    welt.usage(SID)
+    sichere_stand(welt)
+    res = hook(welt, "stop", stop_payload(welt, background_tasks=HINTERGRUND))
+    assert _block(res) is None, res.stdout
+    args = welt.hc_args()
+    assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 1, args
+    text = " ".join(welt.sends()[0][2:])
+    assert "beobachte t5" in text and "Hintergrund" in text, text
+
+
+def test_1178c_leitstand_with_background_tasks_still_asks_for_stand_once(welt):
+    _leitstand_welt(welt, state="done")
+    welt.usage(SID)
+    assert _block(hook(welt, "stop", stop_payload(welt, background_tasks=HINTERGRUND))) is not None
+    assert _block(hook(welt, "stop", stop_payload(welt, background_tasks=HINTERGRUND))) is None
+    assert welt.tasten() == [], welt.hc_args()
+
+
+def test_1178c_build_session_waits_for_background_and_logs_once(welt):
+    welt.plan(state=["done"])
+    welt.usage(SID)
+    sichere_stand(welt)
+    for _ in range(2):
+        res = hook(welt, "stop", stop_payload(welt, background_tasks=HINTERGRUND))
+        assert res.stdout.strip() == "" and welt.tasten() == []
+    zeilen = [z for z in welt.log_text().splitlines() if "Hintergrund" in z]
+    assert len(zeilen) == 1 and TERM in zeilen[0], welt.log_text()
+
+
+@pytest.mark.parametrize("fall", ["frage", "du_zeile"])
+def test_1178c_every_other_non_trigger_gets_a_log_line(welt, fall):
+    welt.plan(state=["done"])
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt, **WARTEN[fall]))
+    assert welt.tasten() == []
+    assert f"{TERM}:" in welt.log_text() and "wartet" in welt.log_text(), welt.log_text()
+
+
+def test_1178c_open_decision_with_background_tasks_stays_protected(welt):
+    _leitstand_welt(welt, labels={FRAGE_LABEL: "Spec freigeben?"})
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt, message=DU_MSG, background_tasks=HINTERGRUND))
+    stand = welt.stand_pfad().read_text(encoding="utf-8")
+    assert DU_MSG in stand and "Spec freigeben?" in stand, stand
+    assert "nicht selbst entscheiden" in " ".join(welt.sends()[0][2:])
+
+
+def test_1178c_automatic_notification_keeps_saved_stand_valid(welt):
+    welt.usage(SID)
+    sichere_stand(welt)
+    for text in (MELDUNG, "<system-reminder>Wartezeit vorbei</system-reminder>"):
+        hook(welt, "prompt", {"hook_event_name": "UserPromptSubmit", "prompt": text,
+                              "session_id": SID})
+    hook(welt, "stop", stop_payload(welt))
+    args = welt.hc_args()
+    assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 1, args
+
+
+def test_1178c_real_input_still_invalidates_saved_stand(welt):
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "prompt", {"hook_event_name": "UserPromptSubmit", "session_id": SID,
+                          "prompt": "mach lieber B\n" + MELDUNG})
+    assert _block(hook(welt, "stop", stop_payload(welt))) is not None
+    assert welt.tasten() == [], welt.hc_args()

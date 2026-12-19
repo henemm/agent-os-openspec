@@ -276,12 +276,16 @@ _OFFEN_HINWEIS = ("Eine Entscheidung des PO ist offen: nicht selbst entscheiden.
                   "Frage als letzte Zeile „❗ Du: …“ und warte auf die Antwort des PO.")
 
 
-def _auftrag(stand: "Path | None", wf: "str | None", offen: bool = False) -> str:
+def _auftrag(stand: "Path | None", wf: "str | None", offen: bool = False,
+             hintergrund: str = "") -> str:
     teile = []
     if stand is not None:
         teile.append(f"Der Kontext dieser Sitzung wurde geleert (#1178). Lies zuerst den "
                      f"gesicherten Stand in `{stand}` (Auftrag, Erledigtes, Entscheidungen, "
                      "Offenes, nächster Schritt) und arbeite dort weiter.")
+    if hintergrund:
+        teile.append("Beim Leeren liefen Hintergrundbefehle:\n" + hintergrund + "\nPrüfe, ob "
+                     "sie noch laufen, und starte nur die fehlenden neu (nie doppelt).")
     if offen:
         teile.append(_OFFEN_HINWEIS)
     if wf:
@@ -369,6 +373,24 @@ def _frage_anhaengen(stand: Path, text: str, info: dict) -> None:
                  + ("\n".join(fragen) or "- keine") + "\n")
 
 
+def _nicht(term: str, sid: str, grund: str) -> None:
+    """Protokollzeile, warum nicht geleert wird: einmal je Grund und Marke (kein Dauerrauschen)."""
+    with _sperre(term):
+        zustand, schluessel = _zustand(term, sid), f"{grund}|{_marke(term) or '-'}"
+        if zustand.get("nicht") == schluessel:
+            return
+        _zustand_setze(term, sid, nicht=schluessel)
+    _protokoll(f"{term}: nicht geleert, {grund}")
+
+
+def _hintergrund_text(tasks) -> str:
+    zeilen = []
+    for t in tasks if isinstance(tasks, list) else []:
+        if isinstance(t, dict):
+            zeilen.append(f"- {t.get('command') or t.get('description') or t.get('id') or t.get('type')}")
+    return "\n".join(zeilen[:20])
+
+
 def _uebergeben_aktiv(binary: str, term: str, sid: str, neu) -> bool:
     """`uebergeben` (Terminal-ID der Ersatzsitzung) gilt nur, solange sie lebt."""
     if not isinstance(neu, str):
@@ -384,7 +406,7 @@ def _uebergeben_aktiv(binary: str, term: str, sid: str, neu) -> bool:
 
 def stop(payload: dict) -> None:
     z = ziel()
-    if z is None or payload.get("background_tasks"):
+    if z is None:
         return
     binary, term = z
     sid = str(payload.get("session_id") or os.environ.get("CLAUDE_CODE_SESSION_ID") or "")
@@ -395,21 +417,34 @@ def stop(payload: dict) -> None:
     message = payload.get("last_assistant_message") or ""
     from hook_utils import is_stop_locked
     if is_stop_locked(root) or _uebergeben_wf():
+        _nicht(term, sid, "Stop-Sperre oder Workflow übergeben")
         return
     offen, info = None, {}
-    if _wartet(message):
+    hintergrund = payload.get("background_tasks")
+    if hintergrund or _wartet(message):
         info = _info(binary, term)
+    if hintergrund:
+        if not _leitstand(info):  # Bausitzung: laufende Tests nicht verlieren
+            _nicht(term, sid, "Hintergrundbefehle laufen")
+            return
+    else:
+        hintergrund = None
+    if _wartet(message):
         if not _leitstand(info):
+            _nicht(term, sid, "Sitzung wartet auf den PO")
             return
         offen = message
     with _sperre(term):
         zustand, marke = _zustand(term, sid), _marke(term)
     neu = zustand.get("uebergeben")
     if _uebergeben_aktiv(binary, term, sid, neu):
+        _nicht(term, sid, "Ersatzsitzung lebt")
         return
     if not isinstance(neu, str) and zustand.get("helfer") and zustand["helfer"] == marke:
-        return  # Helfer laeuft noch (auch der aus `leeren_starten` desselben Zugs)
+        _nicht(term, sid, "Helfer läuft noch")  # auch der aus `leeren_starten` desselben Zugs
+        return
     if _schliesst_selbst(message):
+        _nicht(term, sid, "Sitzung schließt sich selbst")
         return
     stand = _stand(term, sid)
     if stand is None:
@@ -420,7 +455,8 @@ def stop(payload: dict) -> None:
         offen, info = frage["text"], _info(binary, term)
     if offen:
         _frage_anhaengen(stand, offen, info)
-    starte(binary, term, sid, _auftrag(stand, _wf_auftrag(), bool(offen)), bool(offen))
+    starte(binary, term, sid, _auftrag(stand, _wf_auftrag(), bool(offen),
+                                       _hintergrund_text(hintergrund)), bool(offen))
 
 
 def leeren_starten(wf: "str | None") -> "tuple[str, str] | None":
@@ -765,9 +801,20 @@ def _abgeben(term: str, neu: str) -> None:
                      stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
 
 
+_AUTOMATISCH = ("<task-notification>", "<system-reminder>", "[SYSTEM NOTIFICATION",
+                "<cross-session-message", "<hc from=", "<agent-message from=\"")
+
+
+def _automatisch(payload: dict) -> bool:
+    """Meldung des Systems (fertiger Hintergrundbefehl, Wartemeldung, andere Sitzung) statt
+    Eingabe des PO: sie beginnt mit einem Marker (enthaelt sie ihn nur, tippte der PO)."""
+    text = payload.get("prompt")
+    return isinstance(text, str) and text.lstrip().startswith(_AUTOMATISCH)
+
+
 def prompt(payload: dict) -> None:
     term = _terminal()
-    if not term:
+    if not term or _automatisch(payload):
         return
     sid = str(payload.get("session_id") or os.environ.get("CLAUDE_CODE_SESSION_ID") or "")
     with _sperre(term):
