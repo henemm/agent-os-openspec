@@ -8,7 +8,7 @@ import { agents, terminals, panes, machines, focused, hc, exec, run, theme, sett
 import { sitzungen, cockpit, auswahl, waehlbar, letzteAusgabe, nachVorn, ausGithub, tagesbeginn, uhr, ABFRAGE } from "./modell.js";
 import { stapel, lesauftraege, standVon, zustellen, taste, FRIST } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, endgueltig, antwortFuer, standVon as nachrichtStand } from "./gespraech.js";
-import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis } from "./issue.js";
+import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis, issueLage, ticketLage, ticketSichtbar, gewaehlteSitzung } from "./issue.js";
 import { repoZwischenspeicher, zielVon, gleicheGruppe, anzeigeSetzen } from "./projekte.js";
 import { rolleAus } from "./leitstand.js";
 import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN } from "./backlog.js";
@@ -68,11 +68,13 @@ export default class OpenspecCockpit extends View {
     if (this.teil === "kopf") {
       if (!globalThis.openspecLeitstandGestartet) zeigen("cockpit"); // einmal je App-Lauf, nicht nach jedem Neuladen des Mods
       globalThis.openspecLeitstandGestartet = true;
+      cx.timer.every(500, cx => { if (this.gemessen && this.ticketSchalten()) cx.notify(); });
       return;
     }
     this.rechnerLaden(cx);
     cx.timer.every(60000, cx => { if (fenster()?.visible) this.rechnerLaden(cx); });
     cx.timer.every(30000, cx => { if (fenster()?.visible) cx.notify(); });
+    if (this.teil === "ticket") return this.ticketStarten(cx);
     if (leiste) {
       cx.timer.every(500, () => merke({ entwurf: this.eingabe.value() }));
       cx.timer.every(2000, cx => { this.startPruefen(cx); if (fenster()?.visible) this.antwortLesen(cx); this.gitPruefen(cx); });
@@ -90,6 +92,7 @@ export default class OpenspecCockpit extends View {
     const ansicht = ANSICHTEN.some(([id]) => id === name);
     if (this.teil === "kopf") { if (ansicht) zeigen(name); return; }
     if (this.teil === "leiste") { if (name === "fragen" || name === "focus") this.eingabe.focus(); return; }
+    if (this.teil === "ticket") return; // die Leiste nimmt der Sitzung nie die Tastatur
     if (name === "focus" || (ansicht && name !== "klassisch")) this.h.focus();
   }
 
@@ -137,11 +140,27 @@ export default class OpenspecCockpit extends View {
     return /^\d+$/.test(x.ticket) ? { repos, nr: x.ticket, key: `${repos.join(",")}#${x.ticket}` } : null;
   }
 
-  // Lädt das Issue der gezeigten Frage, höchstens einmal je Minute, nach einem Fehler nach 15 Sekunden.
+  // Ticket-Leiste (#1278): echte Repo-Namen einmal, dann nur das Issue der gewählten Sitzung.
+  ticketStarten(cx) {
+    this.githubLaden(cx);
+    cx.timer.every(60000, cx => { if (fenster()?.visible && !this.github) this.githubLaden(cx); });
+    cx.timer.every(500, cx => { this.waehlen(cx); this.issueLaden(cx); this.gitPruefen(cx); });
+  }
+
+  // Gewählte Sitzung der Ticket-Leiste (#1278); im Eingabefeld bleibt die zuletzt gewählte.
+  waehlen(cx) {
+    const s = gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, this.alle());
+    if ((s?.address ?? null) !== this.gewaehlt) { this.gewaehlt = s?.address ?? null; cx.notify(); }
+  }
+
+  // Lädt das Issue der gezeigten Frage, der Backlog-Wahl oder der gewählten Sitzung (#1278), höchstens einmal je Minute, nach einem Fehler nach 15 Sekunden.
   issueLaden(cx) {
-    const { ansicht } = stand(), backlog = ansicht === "backlog";
-    if (!fenster()?.visible || !(backlog || (ansicht === "entscheidungen" && (this.github || this.ghFehler)))) return; // erst die echten Repo-Namen
-    const x = !backlog && this.stapel()[0], i = backlog ? this.blIssue() : x && this.issueVon(x);
+    const { ansicht, ticketAn } = stand(), bereit = this.github || this.ghFehler; // erst die echten Repo-Namen
+    const fall = this.teil === "ticket" ? ansicht === "klassisch" && ticketAn && bereit && "ticket"
+      : ansicht === "backlog" ? "backlog" : ansicht === "entscheidungen" && bereit && "frage";
+    if (!fenster()?.visible || !fall) return;
+    const x = fall === "ticket" ? gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, this.alle()) : fall === "frage" && this.stapel()[0];
+    const i = fall === "backlog" ? this.blIssue() : x && this.issueVon(x);
     if (!i) return;
     const e = this.issues[i.key] ??= { um: 0 };
     if (e.laedt || Date.now() - e.um < (e.art === "getrennt" ? 15000 : 60000)) return;
@@ -151,7 +170,7 @@ export default class OpenspecCockpit extends View {
         try { return ergebnis(await exec("gh", ["api", "graphql", "-f", `query=${ISSUE_ABFRAGE}`, "-f", `owner=${besitzer}`, "-f", `repo=${repo}`, "-F", `nr=${i.nr}`], { timeout: 20000 })); } catch { return ergebnis(null); }
       }), um = Date.now();
       Object.assign(e, { art: neu.art, um, laedt: false }, neu.art === "getrennt" ? {} : { issue: neu.issue ?? null, repo: neu.repo, geladen: um });
-      for (const b of neu.issue?.bilder ?? []) this.bildLaden(b, cx);
+      for (const b of this.teil === "ticket" ? [] : neu.issue?.bilder ?? []) this.bildLaden(b, cx); // keine Entwurfsbilder in der Ticket-Leiste
       cx.notify();
     });
   }
@@ -356,6 +375,29 @@ export default class OpenspecCockpit extends View {
   rechner(t, name) { return svg(`${ICON}${name === "Server" ? "server" : "monitor"}.svg`).flex_none().size(13).text_color(t.dim); }
   farbe(t, zustand) { return { fertig: t.ansi2, wartet: t.blocked, steht: t.working, laeuft: t.working }[zustand] ?? t.selected; }
 
+  still(t, s) { return div().text_size(12.5).text_color(t.muted).child(s); }
+  abschnitt(t, titel, ...kinder) { return v_flex().w_full().gap(6).child(this.label(t, titel)).children(kinder); }
+  mdText(t, id, s) {
+    return div().w_full().text_size(13).text_color(t.foreground).child(TextView.markdown(`lw-${id}`, s.replace(/\n(?!\n)/g, "  \n")).raw_html(false).selectable(true));
+  }
+
+  // Bausteine eines Issues für „Entscheidungen“, Backlog und die Ticket-Leiste (#1278): Nummer, Projekt, Titel; Epic; letzter Stand.
+  issueKopf(t, i, e, auf = "Ganzes Issue öffnen") {
+    const d = e.issue, oeffne = (_e, cx) => cx.open_url(d.url);
+    return v_flex().w_full().gap(8).items_start().child(this.still(t, `Issue #${d.nr} · ${e.repo ?? i.repos[0]}`))
+      .child(div().id("lw-i-titel").w_full().text_size(16).line_height("21px").font_semibold().text_color(t.foreground).cursor_pointer().hover(s => s.opacity(0.75)).on_click(oeffne).child(d.titel))
+      .child(this.knopf(t, "lw-i-auf", auf, oeffne));
+  }
+  epicBlock(t, d) {
+    return this.abschnitt(t, "Epic", ...(d.epic ? [div().text_size(13).text_color(t.foreground).child(`#${d.epic.nr} ${d.epic.titel} · ${d.epic.fertig} von ${d.epic.gesamt} fertig`),
+      this.strecke(t, { strecke: [{ zustand: "fertig", n: d.epic.fertig }, { zustand: "offen", n: d.epic.gesamt - d.epic.fertig }].filter(g => g.n > 0) })]
+      : [this.still(t, "Gehört zu keinem Epic.")]));
+  }
+  standBlock(t, i, d) {
+    const tag = ms => { const z = new Date(ms); return `${z.getDate()}.${z.getMonth() + 1}., ${uhr(ms)}`; };
+    return this.abschnitt(t, d.stand ? `Letzter Stand · ${tag(d.stand.um)}` : "Letzter Stand", d.stand ? this.mdText(t, `stand-${i.key}`, d.stand.text) : this.still(t, "Noch kein Kommentar."));
+  }
+
   strecke(t, v) {
     return h_flex().mt(7).gap(3).w_full().children(v.strecke.map(g => div().h(7).rounded(3).flex_basis(0).flex_grow(g.n)
       .when(g.zustand === "steht", el => el.border(1.5).border_dashed().border_color(t.working))
@@ -440,31 +482,50 @@ export default class OpenspecCockpit extends View {
   // Das Issue zur gezeigten Frage, damit der PO nicht im Browser nachsehen muss.
   kontext(t, x, breite, i = x && this.issueVon(x), wort = {}) {
     const e = (i && this.issues[i.key]) ?? {}, d = e.issue, innen = breite - 33;
-    const leise = s => div().text_size(12.5).text_color(t.muted).child(s);
-    const block = (titel, ...kinder) => v_flex().w_full().gap(6).child(this.label(t, titel)).children(kinder);
-    const md = (id, s) => div().w_full().text_size(13).text_color(t.foreground)
-      .child(TextView.markdown(`lw-${id}-${i.key}`, s.replace(/\n(?!\n)/g, "  \n")).raw_html(false).selectable(true));
-    const lage = !x ? wort.leer ?? "Sobald eine Frage auf dich wartet, steht hier, worum es geht." : !i ? "Diese Frage gehört zu keinem Issue."
-      : e.art === "unbekannt" ? `Issue #${i.nr} gibt es in ${i.repos.join(", ")} nicht.`
-        : e.art === "getrennt" ? `GitHub ist gerade nicht erreichbar.${d ? ` Stand von ${uhr(e.geladen)}.` : ""}` : d ? "" : `Issue #${i.nr} wird geladen …`;
-    const auf = (_e, cx) => cx.open_url(d.url), bildText = b => (this.bilder[b.datei] === "fehlt" ? "Bild lässt sich gerade nicht laden." : "Bild wird geladen …");
-    const tag = ms => { const z = new Date(ms); return `${z.getDate()}.${z.getMonth() + 1}., ${uhr(ms)}`; };
+    const leise = s => this.still(t, s), block = (titel, ...kinder) => this.abschnitt(t, titel, ...kinder), md = (id, s) => this.mdText(t, `${id}-${i.key}`, s);
+    const lage = !x ? wort.leer ?? "Sobald eine Frage auf dich wartet, steht hier, worum es geht." : !i ? "Diese Frage gehört zu keinem Issue." : issueLage(i, e);
+    const bildText = b => (this.bilder[b.datei] === "fehlt" ? "Bild lässt sich gerade nicht laden." : "Bild wird geladen …");
     const teile = () => [
-      v_flex().w_full().gap(8).items_start().child(leise(`Issue #${d.nr} · ${e.repo ?? i.repos[0]}`))
-        .child(div().id("lw-i-titel").w_full().text_size(16).line_height("21px").font_semibold().text_color(t.foreground).cursor_pointer().hover(s => s.opacity(0.75)).on_click(auf).child(d.titel))
-        .child(this.knopf(t, "lw-i-auf", wort.auf ?? "Ganzes Issue öffnen", auf)),
+      this.issueKopf(t, i, e, wort.auf),
       block("Worum es geht", d.worum ? md("worum", d.worum) : leise("Im Issue steht keine Beschreibung.")),
       block(wort.ziel ?? "Ziel", d.ziel ? md("ziel", d.ziel) : leise("Im Issue steht kein Ziel.")),
-      block("Epic", ...(d.epic ? [div().text_size(13).text_color(t.foreground).child(`#${d.epic.nr} ${d.epic.titel} · ${d.epic.fertig} von ${d.epic.gesamt} fertig`),
-        this.strecke(t, { strecke: [{ zustand: "fertig", n: d.epic.fertig }, { zustand: "offen", n: d.epic.gesamt - d.epic.fertig }].filter(g => g.n > 0) })]
-        : [leise("Gehört zu keinem Epic.")])),
-      block(d.stand ? `Letzter Stand · ${tag(d.stand.um)}` : "Letzter Stand", d.stand ? md("stand", d.stand.text) : leise("Noch kein Kommentar.")),
+      this.epicBlock(t, d), this.standBlock(t, i, d),
       ...(d.bilder.length ? [block("Entwurfsbilder", ...d.bilder.map((b, n) => (this.bilder[b.datei] > 0
         ? div().id(`lw-i-bild-${n}`).w_full().rounded(8).border(1).border_color(t.border).overflow_hidden().cursor_pointer()
           .on_click((_e, cx) => cx.open_url(b.url)).child(image(`${BILDER}/${b.datei}`).w(innen - 2).h((innen - 2) * this.bilder[b.datei])) : leise(bildText(b)))))] : []),
     ];
     return v_flex().id(`lw-kontext-${i?.key ?? ""}`).w(breite).h_full().flex_none().p(16).gap(18).border_l(1).border_color(t.border).overflow_y_scrollbar()
       .children(lage ? [leise(lage)] : []).children(d ? teile() : []);
+  }
+
+  // --- Ticket-Leiste in „Klassisch“ (#1278) -------------------------------------------------------------
+  ticketSeite(t, alle) {
+    const s = gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, alle), i = s && this.issueVon(s), e = (i && this.issues[i.key]) ?? {};
+    const { lage, hinweis, inhalt } = ticketLage(i, i ? this.issues[i.key] : undefined), k = e.issue?.kurz;
+    const satz = (id, s, gross) => div().id(id).w_full().text_size(gross ? 17 : 13).line_height(gross ? "23px" : "19px").when(gross, el => el.font_semibold()).text_color(t.foreground).child(s);
+    const kurz = !k ? [] : [satz("lw-t-ziel", k.ziel, true), ...(k.warum ? [this.abschnitt(t, "Warum", satz("lw-t-warum", k.warum))] : []),
+      ...(k.aendert.length ? [this.abschnitt(t, "Was sich ändert", ...k.aendert.map((p, n) => satz(`lw-t-p${n}`, `• ${p}`)))] : []),
+      ...(k.nicht ? [this.abschnitt(t, "Nicht dabei", satz("lw-t-nicht", k.nicht))] : [])];
+    const aus = (_e, cx) => { merke(stand().ticketBreit === false ? { ticketTrotzdem: false } : { ticket: false }); cx.notify(); }; // schmal: nur „trotzdem“ zurück
+    return v_flex().id("lw-ticket").size_full().overflow_hidden().bg(t.background).text_color(t.foreground).border_l(1).border_color(t.border)
+      .child(h_flex().flex_none().w_full().h(40).pl(16).pr(8).gap(8).items_center().border_b(1).border_color(t.border)
+        .child(div().flex_1().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.muted).child("Ticket dieser Sitzung"))
+        .child(this.knopf(t, "lw-t-aus", "Ausblenden", aus, "leer")))
+      .child(v_flex().id(`lw-t-${i?.key ?? ""}`).flex_1().min_h(0).w_full().p(16).gap(16).overflow_y_scrollbar()
+        .children(lage ? [this.still(t, lage)] : [])
+        .children(inhalt ? [...(hinweis ? [this.still(t, hinweis)] : kurz), div().flex_none().h(1).w_full().bg(t.border),
+          this.issueKopf(t, i, e), this.epicBlock(t, e.issue), this.standBlock(t, i, e.issue)] : []));
+  }
+
+  // Ein- und Ausblenden der Ticket-Leiste (Kopf, #1278): nur bei einem Wechsel. Das automatische Weichen ändert die gemerkte Wahl nie.
+  ticketSchalten() {
+    const breit = this.breite >= 1200, s = stand(), trotzdem = !breit && Boolean(s.ticketTrotzdem);
+    const an = ticketSichtbar({ gemerkt: s.ticket, breite: this.breite, trotzdem });
+    merke({ ticketBreit: breit, ticketAn: an, ...(breit ? { ticketTrotzdem: false } : {}) }); // im wieder breiten Fenster gilt die gemerkte Wahl
+    if (an === this.ticketAn) return false;
+    this.ticketAn = an;
+    run(an ? "layout.show" : "layout.hide", { id: "leitstand-ticket" });
+    return true;
   }
 
   // --- Cockpit ---------------------------------------------------------------------------------------
@@ -655,14 +716,17 @@ export default class OpenspecCockpit extends View {
 
   // --- Rahmen ----------------------------------------------------------------------------------------
   kopfzeile(t) {
-    const { ansicht, zahl } = stand();
+    const { ansicht, zahl } = stand(), zeige = (_e, cx) => { merke(this.breite >= 1200 ? { ticket: true } : { ticketTrotzdem: true }); this.ticketSchalten(); cx.notify(); };
     return h_flex().size_full().pl(84).pr(10).gap(10).items_center().bg(t.chrome)
+      .on_size_change((g, cx) => { const b = g.width / (settings()?.zoom || 1); if (this.gemessen && Math.abs(b - this.breite) <= 1) return;
+        Object.assign(this, { breite: b, gemessen: true }); this.ticketSchalten(); cx.notify(); })
       .child(h_flex().flex_none().p(2).gap(2).rounded(9).border(1).border_color(t.border).bg(t.hover).children(ANSICHTEN.map(([id, name, kuerzel]) => h_flex().id(`lw-k-${id}`)
         .h(24).px(10).gap(7).items_center().rounded(7).cursor_pointer().text_size(12).font_semibold().hover(s => s.text_color(t.foreground))
         .text_color(id === ansicht ? t.foreground : t.muted).when(id === ansicht, el => el.bg(t.selected)).on_click(() => zeigen(id)).child(name)
         .when(id === "entscheidungen" && zahl > 0, el => el.child(div().px(6).rounded(8).bg(t.blocked).text_color(t.background).text_size(10.5).child(String(zahl))))
         .child(div().text_size(10.5).text_color(t.dim).child(kuerzel)))))
       .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(ansicht === "klassisch" ? "Ein Klick links führt zurück" : ""))
+      .when(ansicht === "klassisch" && this.ticketAn === false, el => el.child(this.knopf(t, "lw-t-an", "Ticket zeigen", zeige)))
       .child(h_flex().id("lw-suche").flex_none().h(26).w(230).px(10).items_center().rounded(8).border(1).border_color(t.border).cursor_pointer().text_size(12).text_color(t.dim)
         .hover(s => s.bg(t.hover)).on_click(() => run("app.palette")).child(div().flex_1().child("Suchen oder starten")).child("⇧⌘P"));
   }
@@ -747,6 +811,7 @@ export default class OpenspecCockpit extends View {
     const t = theme();
     if (this.teil === "kopf") return this.kopfzeile(t);
     const alle = this.alle();
+    if (this.teil === "ticket") return this.ticketSeite(t, alle);
     if (this.teil === "leiste") return v_flex().size_full().overflow_hidden().bg(t.surface).text_color(t.foreground).child(this.leiste(t, alle));
     const liste = this.stapel(alle), bild = cockpit(alle, liste, this.github, stand().namen ?? {}), p = bild.projekte.find(q => gleicheGruppe(q, this.projekt));
     const rechts = p ? Math.max(330, Math.min(470, this.breite * 0.34)) : 0;
