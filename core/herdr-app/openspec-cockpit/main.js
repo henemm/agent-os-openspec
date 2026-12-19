@@ -5,9 +5,9 @@ import { View, div, svg, image, PathBuilder } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
 import { agents, terminals, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, appHome, home,
   props, shared, setShared, nextCommand } from "herdr";
-import { sitzungen, cockpit, gefiltert, letzteAusgabe, nachVorn, ausGithub, tagesbeginn, uhr, ABFRAGE } from "./modell.js";
+import { sitzungen, cockpit, auswahl, waehlbar, letzteAusgabe, nachVorn, ausGithub, tagesbeginn, uhr, ABFRAGE } from "./modell.js";
 import { stapel, lesauftraege, standVon, zustellen, taste, FRIST } from "./entscheidungen.js";
-import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, standVon as nachrichtStand } from "./gespraech.js";
+import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, endgueltig, antwortFuer, standVon as nachrichtStand } from "./gespraech.js";
 import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis } from "./issue.js";
 import { repoZwischenspeicher, zielVon, gleicheGruppe, anzeigeSetzen } from "./projekte.js";
 import { rolleAus } from "./leitstand.js";
@@ -254,8 +254,9 @@ export default class OpenspecCockpit extends View {
     cx.spawn(async cx => {
       const text = await this.bildschirm(n.adresse, 400);
       if (text === null || stand().nachricht?.um !== n.um || jetzt !== this.leseStand) return;
-      const alt = this.gelesen?.um === n.um ? this.gelesen : null, g = gehoert(n, s) ? antwortVom(text, n.text) : { gelesen: false, antwort: "" };
+      const vorher = antwortFuer(n, this.gelesen, stand().antwort), alt = vorher.antwort || vorher.gelesen ? vorher : null, g = gehoert(n, s) ? antwortVom(text, n.text) : { gelesen: false, antwort: "" };
       this.gelesen = { um: n.um, gelesen: g.gelesen || Boolean(alt?.gelesen), antwort: g.antwort || (s.status === "working" && alt?.antwort) || "" };
+      if (endgueltig(n, s, { antwort: this.gelesen.antwort })) merke({ antwort: { um: n.um, text: this.gelesen.antwort } });
       cx.notify();
     });
   }
@@ -302,7 +303,7 @@ export default class OpenspecCockpit extends View {
     if (druck === "escape") { Object.assign(this, { projekt: null, anders: null, filter: null }); this.h.focus(); cx.notify(); return; }
     if (this.anders) return;
     if (ansicht !== "entscheidungen") {
-      const p = ansicht === "cockpit" && /^[1-9]$/.test(druck) && gefiltert(this.bild().projekte, this.filter)[Number(druck) - 1];
+      const p = ansicht === "cockpit" && /^[1-9]$/.test(druck) && auswahl(this.bild().projekte, this.filter).liste[Number(druck) - 1];
       if (p) this.aufschlagen(p, cx);
       return;
     }
@@ -443,11 +444,11 @@ export default class OpenspecCockpit extends View {
   }
 
   // --- Cockpit ---------------------------------------------------------------------------------------
-  zahl(t, z, eng) {
-    const an = this.filter === z.id, rot = z.id === "wartet" && z.n > 0;
+  zahl(t, z, eng, aktiv) {
+    const an = aktiv === z.id, rot = z.id === "wartet" && z.n > 0;
     return h_flex().id(`lw-z-${z.id}`).flex_1().min_w(0).h(58).px(eng ? 10 : 13).gap(eng ? 7 : 10).items_center().rounded(12).border(1).cursor_pointer()
       .border_color(an ? t.accent : rot ? `${t.blocked}77` : t.border).bg(rot ? `${t.blocked}1c` : t.raised).hover(s => s.opacity(0.85))
-      .on_click((_e, cx) => { this.filter = an ? null : z.id; this.h.focus(); cx.notify(); })
+      .on_click((_e, cx) => { if (!waehlbar(z, aktiv)) return; this.filter = an ? null : z.id; this.h.focus(); cx.notify(); })
       .child(div().flex_none().text_size(eng ? 22 : 26).line_height("28px").font_semibold()
         .text_color(rot ? t.blocked : z.id === "steht" && z.n ? t.working : t.foreground).child(z.n === null ? "–" : String(z.n)))
       .child(v_flex().flex_1().min_w(0).child(div().truncate().text_size(12.5).font_semibold().text_color(t.foreground).child(z.text))
@@ -504,9 +505,12 @@ export default class OpenspecCockpit extends View {
   }
 
   cockpitSeite(t, bild, schublade, breite, hell) {
-    const sp = this.spalten(schublade, breite), kopf = (b, text) => b(div().min_w(0)).child(this.label(t, text)), liste = gefiltert(bild.projekte, this.filter);
+    const sp = this.spalten(schublade, breite), kopf = (b, text) => b(div().min_w(0)).child(this.label(t, text)), { filter, liste } = auswahl(bild.projekte, this.filter), nur = bild.zahlen.find(z => z.id === filter);
     return v_flex().flex_1().min_w(0).h_full().px(18).pt(16)
-      .child(h_flex().flex_none().gap(8).children(bild.zahlen.map(z => this.zahl(t, z, schublade))))
+      .child(h_flex().flex_none().gap(8).children(bild.zahlen.map(z => this.zahl(t, z, schublade, filter))))
+      .when(Boolean(nur), el => el.child(h_flex().flex_none().mt(8).px(12).gap(10).items_center().text_size(12.5).text_color(t.foreground)
+        .child(div().min_w(0).truncate().child(`Nur: ${nur.text}`))
+        .child(this.knopf(t, "lw-alle", "Alle anzeigen", (_e, cx) => { this.filter = null; this.h.focus(); cx.notify(); }, "leer"))))
       .when(this.ghFehler, el => el.child(div().pt(8).text_size(12).text_color(t.blocked).child("GitHub ist gerade nicht erreichbar, Fortschritt und „Heute fertig“ können veraltet sein.")))
       .child(h_flex().flex_none().h(34).mt(6).px(12).gap(18).items_center().child(kopf(sp.projekt, "Projekt")).child(kopf(sp.vorhaben, "Vorhaben")).child(kopf(sp.frage, "Braucht dich"))
         .when(sp.laeuft, el => el.child(kopf(sp.lauf, "Läuft gerade")))
@@ -515,7 +519,7 @@ export default class OpenspecCockpit extends View {
         .children(liste.map((p, i) => this.zeile(t, p, i, sp, gleicheGruppe(p, hell))))
         .when(!liste.length, el => el.child(div().p(12).text_size(13).text_color(t.dim).child("Kein Projekt passt dazu."))))
       .child(h_flex().flex_none().h(38).px(12).gap(16).items_center().border_t(1).border_color(t.border).text_size(11.5).text_color(t.muted)
-        .child(div().flex_1().min_w(0).truncate().child(this.filter ? "Auswahl aktiv, esc zeigt wieder alle" : "Klick auf ein Projekt zeigt die Einzelheiten"))
+        .child(div().flex_1().min_w(0).truncate().child(filter ? "Auswahl aktiv, esc zeigt wieder alle" : "Klick auf ein Projekt zeigt die Einzelheiten"))
         .children(bild.rechner.map(r => h_flex().flex_none().gap(5).items_center().child(this.rechner(t, r.name)).child(`${r.name} ${r.n}`))));
   }
 
@@ -578,7 +582,7 @@ export default class OpenspecCockpit extends View {
   }
 
   gespraech(t, n, alle) {
-    const s = alle.find(s => s.address === n.adresse), g = this.gelesen?.um === n.um ? this.gelesen : { gelesen: false, antwort: "" }, st = nachrichtStand(n, s, g);
+    const s = alle.find(s => s.address === n.adresse), g = antwortFuer(n, this.gelesen, stand().antwort), st = nachrichtStand(n, s, g);
     const dreht = ["start", "zustellung", "wartet", "arbeitet"].includes(st.art);
     return v_flex().w_full().p(14).gap(8).rounded(12).border(1).border_color(t.border).bg(t.background)
       .child(h_flex().w_full().gap(10).items_center()

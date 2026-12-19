@@ -1,0 +1,5 @@
+  /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1269-1268/tests/test_adversary_dialog_parse.py:201: SyntaxWarning: "\s" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\s"? A raw string is also an option.
+    (`re.sub(r'^-\s+', '', stripped)`) fuer einen einzeiligen AC-Bullet.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+362 passed, 3 warnings in 32.70s
