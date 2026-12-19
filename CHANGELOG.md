@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.90.1] - 2026-12-19
+
+### Fixed — Selbst-Leeren: nach einem Abbruch geht die Arbeit weiter (#1178)
+- Liefert `hc attach` keinen Bildschirm, liest der Helfer bis zu dreimal neu und startet danach genau eine frische Ersatzsitzung (statt nur abzubrechen und stillzustehen). Eine Ersatzsitzung startet keine weitere.
+
 ## [4.90.0] - 2026-12-19
 
 ### Added — Cockpit: Ansicht „Backlog“ (#1265)
