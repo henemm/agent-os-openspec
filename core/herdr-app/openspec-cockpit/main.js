@@ -8,7 +8,8 @@ import { agents, terminals, panes, machines, focused, hc, exec, run, theme, sett
 import { sitzungen, cockpit, gefiltert, letzteAusgabe, nachVorn, ausGithub, tagesbeginn, uhr, ABFRAGE } from "./modell.js";
 import { stapel, lesauftraege, standVon, zustellen, taste, FRIST } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, standVon as nachrichtStand } from "./gespraech.js";
-import { ISSUE_ABFRAGE, repoVon, ergebnis } from "./issue.js";
+import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis } from "./issue.js";
+import { repoZwischenspeicher, zielVon, gleicheGruppe } from "./projekte.js";
 import { rolleAus } from "./leitstand.js";
 
 const MERKE = "openspec.leitstand", ANSICHTEN = [["entscheidungen", "Entscheidungen", "⌘1"], ["cockpit", "Cockpit", "⌘2"], ["klassisch", "Klassisch", "⌘3"]];
@@ -20,6 +21,11 @@ const stand = () => {
   const s = { zahl: 0, ...shared(MERKE) };
   return { ...s, ansicht: ANSICHTEN.some(([id]) => id === s.ansicht) ? s.ansicht : "cockpit" }; // „beide“ bis 4.84
 };
+// GitHub-Ziel je Arbeitskopie aus <Wurzel>/.git/config auf dem Rechner der Sitzung, je Wurzel einmal gelesen (#1264).
+let gitStand = 0; // zählt fertige Lesevorgänge, jede Ansicht zeichnet danach neu
+const GIT = repoZwischenspeicher(async (pfad, rechner) => {
+  try { return await readTextFile(pfad, { on: rechner || null }); } finally { gitStand += 1; }
+});
 const merke = neu => { if (Object.entries(neu).some(([k, v]) => stand()[k] !== v)) setShared(MERKE, { ...stand(), ...neu }); };
 // `ruf` holt die Tastatur zur Bühne; in „Klassisch“ bekommt sie die Sitzung.
 const zeigen = (ansicht, pane = focused()?.pane) => {
@@ -67,13 +73,14 @@ export default class OpenspecCockpit extends View {
     cx.timer.every(30000, cx => { if (fenster()?.visible) cx.notify(); });
     if (leiste) {
       cx.timer.every(500, () => merke({ entwurf: this.eingabe.value() }));
-      cx.timer.every(2000, cx => { this.startPruefen(cx); if (fenster()?.visible) this.antwortLesen(cx); });
+      cx.timer.every(2000, cx => { this.startPruefen(cx); if (fenster()?.visible) this.antwortLesen(cx); this.gitPruefen(cx); });
       return;
     }
     this.githubLaden(cx);
     cx.timer.every(60000, cx => { if (fenster()?.visible) this.githubLaden(cx); });
     cx.timer.every(500, cx => { this.fokusPruefen(); this.issueLaden(cx); });
-    cx.timer.every(2000, cx => { if (fenster()?.visible) this.bildschirmeLesen(cx); merke({ zahl: this.stapel().length }); });
+    cx.timer.every(2000, cx => { if (fenster()?.visible) this.bildschirmeLesen(cx); const alle = this.alle(); merke({ zahl: this.stapel(alle).length }); this.namenMerken(this.bild(alle));
+      this.gitPruefen(cx); });
   }
 
   // Jede gezeigte Kopie bekommt jeden Befehl: Der Kopf schaltet um, Bühne und Leiste holen sich nur die Tastatur.
@@ -123,8 +130,8 @@ export default class OpenspecCockpit extends View {
 
   // Issue einer Frage; null, wenn sie zu keinem gehört.
   issueVon(x) {
-    const repo = repoVon(x.projekt, this.github?.repos);
-    return /^\d+$/.test(x.ticket) ? { repo, nr: x.ticket, key: `${repo}#${x.ticket}` } : null;
+    const repos = issueRepos(x, this.rechnerJson, this.github?.repos); // Reihenfolge aus der Einstellung, sonst das Repo der Gruppe
+    return /^\d+$/.test(x.ticket) ? { repos, nr: x.ticket, key: `${repos.join(",")}#${x.ticket}` } : null;
   }
 
   // Lädt das Issue der gezeigten Frage, höchstens einmal je Minute, nach einem Fehler nach 15 Sekunden.
@@ -136,10 +143,10 @@ export default class OpenspecCockpit extends View {
     if (e.laedt || Date.now() - e.um < (e.art === "getrennt" ? 15000 : 60000)) return;
     e.laedt = true;
     cx.spawn(async cx => {
-      let r = null;
-      try { r = await exec("gh", ["api", "graphql", "-f", `query=${ISSUE_ABFRAGE}`, "-f", `repo=${i.repo}`, "-F", `nr=${i.nr}`], { timeout: 20000 }); } catch { r = null; }
-      const neu = ergebnis(r), um = Date.now();
-      Object.assign(e, { art: neu.art, um, laedt: false }, neu.art === "getrennt" ? {} : { issue: neu.issue ?? null, geladen: um });
+      const neu = await issueSuche(i.repos, async (besitzer, repo) => {
+        try { return ergebnis(await exec("gh", ["api", "graphql", "-f", `query=${ISSUE_ABFRAGE}`, "-f", `owner=${besitzer}`, "-f", `repo=${repo}`, "-F", `nr=${i.nr}`], { timeout: 20000 })); } catch { return ergebnis(null); }
+      }), um = Date.now();
+      Object.assign(e, { art: neu.art, um, laedt: false }, neu.art === "getrennt" ? {} : { issue: neu.issue ?? null, repo: neu.repo, geladen: um });
       for (const b of neu.issue?.bilder ?? []) this.bildLaden(b, cx);
       cx.notify();
     });
@@ -156,9 +163,15 @@ export default class OpenspecCockpit extends View {
     });
   }
 
-  alle() { return sitzungen(agents(), terminals(), panes(), this.rechnerJson, home()); }
+  alle() { return sitzungen(agents(), terminals(), panes(), this.rechnerJson, home(), GIT.repo); }
   stapel(alle = this.alle()) { return stapel(alle, this.lesen, { jetzt: Date.now(), weg: this.weg, spaeter: this.spaeter, vorn: this.vorn }); }
-  bild(alle = this.alle()) { return cockpit(alle, this.stapel(alle), this.github); }
+  bild(alle = this.alle()) { return cockpit(alle, this.stapel(alle), this.github, stand().namen ?? {}); }
+  gitPruefen(cx) { if (this.gitGesehen !== gitStand) { this.gitGesehen = gitStand; cx.notify(); } }
+  // Zuletzt gesehener Ordnername je Repo, damit die Zeile nach dem Ende der Sitzungen ihren Namen behält (#1264).
+  namenMerken(bild) {
+    const namen = { ...(stand().namen ?? {}), ...bild.namen };
+    if (JSON.stringify(namen) !== JSON.stringify(stand().namen ?? {})) merke({ namen });
+  }
 
   async bildschirm(adresse, zeilen = 100) {
     try { const r = await hc(["read", "--lines", String(zeilen), adresse, "--json"]); return r.code === 0 ? JSON.parse(r.stdout).text ?? "" : null; } catch { return null; }
@@ -176,7 +189,7 @@ export default class OpenspecCockpit extends View {
         cx.notify();
       });
     }
-    const offen = this.projekt, s = offen && this.bild(alle).projekte.find(p => p.name === offen)?.laeuft[0];
+    const offen = this.projekt, s = offen && this.bild(alle).projekte.find(p => gleicheGruppe(p, offen))?.laeuft[0];
     if (s) cx.spawn(async cx => {
       const text = letzteAusgabe(await this.bildschirm(s.address));
       if (text && text !== this.ausgabe && this.projekt === offen) { this.ausgabe = text; cx.notify(); }
@@ -197,8 +210,8 @@ export default class OpenspecCockpit extends View {
   abschicken(cx) {
     const text = this.eingabe.value().trim(), e = this.empfaenger();
     if (!text || !e || this.unterwegsZumLeitstand()) return;
-    const vorher = stand().nachricht ?? null, s = e.sitzung, ziel = { projekt: e.projekt, adresse: e.adresse };
-    const n = { text, projekt: e.projekt, adresse: e.adresse, um: Date.now(), turn: s?.terminal.turn ?? 0, arbeitete: s?.status === "working",
+    const vorher = stand().nachricht ?? null, s = e.sitzung, ziel = { ...zielVon(e), adresse: e.adresse };
+    const n = { text, projekt: e.projekt, repo: e.repo ?? null, adresse: e.adresse, um: Date.now(), turn: s?.terminal.turn ?? 0, arbeitete: s?.status === "working",
       doppelt: doppelt(vorher, e.adresse, text) };
     const befehl = s ? null : start(e, this.rolle, text);
     this.grund = !lage(e).knopf ? `Nicht gesendet. Leitstand ${e.projekt}: ${lage(e).text}.`
@@ -219,9 +232,9 @@ export default class OpenspecCockpit extends View {
   startPruefen(cx) {
     const n = stand().nachricht;
     if (n?.phase !== "start") return;
-    const ziel = { projekt: n.projekt }, e = empfaengerVon(empfaenger(this.alle(), this.rechnerJson, machines(), this.zuordnung), ziel, machines());
+    const ziel = zielVon(n), e = empfaengerVon(empfaenger(this.alle(), this.rechnerJson, machines(), this.zuordnung), ziel, machines());
     if (e.sitzung) {
-      merke({ nachricht: { ...n, phase: "da", adresse: e.adresse }, ...(stand().ziel?.projekt === n.projekt ? { ziel: { ...ziel, adresse: e.adresse } } : {}) });
+      merke({ nachricht: { ...n, phase: "da", adresse: e.adresse }, ...(gleicheGruppe(stand().ziel, ziel) ? { ziel: { ...ziel, adresse: e.adresse } } : {}) });
       this.leeren(n.text);
     } else if (Date.now() - n.um > START_FRIST) {
       merke({ nachricht: null });
@@ -289,14 +302,19 @@ export default class OpenspecCockpit extends View {
     if (this.anders) return;
     if (ansicht !== "entscheidungen") {
       const p = ansicht === "cockpit" && /^[1-9]$/.test(druck) && gefiltert(this.bild().projekte, this.filter)[Number(druck) - 1];
-      if (p) this.aufschlagen(p.name, cx);
+      if (p) this.aufschlagen(p, cx);
       return;
     }
     const x = this.stapel()[0], t = taste(druck, x);
     if (t?.wahl) this.antworten(x, t.wahl, cx); else if (t) this.tun(t.tun, x, cx);
   }
 
-  aufschlagen(name, cx) { if (this.projekt !== name) merke({ ziel: { projekt: name } }); Object.assign(this, { projekt: this.projekt === name ? null : name, ausgabe: "" }); this.h.focus(); cx.notify(); }
+  // Klick, Ziffer und Merker treffen dieselbe Gruppe wie Filter und Eingabefeld (#1264).
+  aufschlagen(p, cx) {
+    const ziel = zielVon(p), offen = gleicheGruppe(this.projekt, ziel);
+    if (!offen) merke({ ziel });
+    Object.assign(this, { projekt: offen ? null : ziel, ausgabe: "" }); this.h.focus(); cx.notify();
+  }
 
   // --- Bausteine -----------------------------------------------------------------------------------
   knopf(t, id, text, tun, art = "") {
@@ -375,7 +393,7 @@ export default class OpenspecCockpit extends View {
       .cursor_pointer().hover(s => s.bg(t.hover)).on_click(tun);
     const laufend = bild.projekte.flatMap(p => p.laeuft);
     const links = v_flex().id("lw-links").w(210).h_full().flex_none().p(14).gap(20).border_r(1).border_color(t.border).overflow_y_scrollbar()
-      .child(block("Projekte", bild.projekte.map(p => zeile(`lw-p-${p.name}`, () => { this.projekt = p.name; merke({ ziel: { projekt: p.name } }); zeigen("cockpit"); })
+      .child(block("Projekte", bild.projekte.map(p => zeile(`lw-p-${p.name}`, () => { this.projekt = zielVon(p); merke({ ziel: this.projekt }); zeigen("cockpit"); })
         .child(this.ring(t, p.vorhaben[0], { wartet: t.blocked, steht: t.working }[p.zustand] ?? t.muted))
         .child(div().flex_1().min_w(0).truncate().font_semibold().child(p.name))
         .child(div().flex_none().text_size(11).text_color(t.dim).child(p.vorhaben[0] ? `${p.vorhaben[0].fertig}/${p.vorhaben[0].gesamt}` : "")))))
@@ -401,12 +419,12 @@ export default class OpenspecCockpit extends View {
     const md = (id, s) => div().w_full().text_size(13).text_color(t.foreground)
       .child(TextView.markdown(`lw-${id}-${i.key}`, s.replace(/\n(?!\n)/g, "  \n")).raw_html(false).selectable(true));
     const lage = !x ? "Sobald eine Frage auf dich wartet, steht hier, worum es geht." : !i ? "Diese Frage gehört zu keinem Issue."
-      : e.art === "unbekannt" ? `Issue #${i.nr} gibt es im Projekt ${x.projekt} nicht.`
+      : e.art === "unbekannt" ? `Issue #${i.nr} gibt es in ${i.repos.join(", ")} nicht.`
         : e.art === "getrennt" ? `GitHub ist gerade nicht erreichbar.${d ? ` Stand von ${uhr(e.geladen)}.` : ""}` : d ? "" : `Issue #${i.nr} wird geladen …`;
     const auf = (_e, cx) => cx.open_url(d.url), bildText = b => (this.bilder[b.datei] === "fehlt" ? "Bild lässt sich gerade nicht laden." : "Bild wird geladen …");
     const tag = ms => { const z = new Date(ms); return `${z.getDate()}.${z.getMonth() + 1}., ${uhr(ms)}`; };
     const teile = () => [
-      v_flex().w_full().gap(8).items_start().child(leise(`Issue #${d.nr}`))
+      v_flex().w_full().gap(8).items_start().child(leise(`Issue #${d.nr} · ${e.repo ?? i.repos[0]}`))
         .child(div().id("lw-i-titel").w_full().text_size(16).line_height("21px").font_semibold().text_color(t.foreground).cursor_pointer().hover(s => s.opacity(0.75)).on_click(auf).child(d.titel))
         .child(this.knopf(t, "lw-i-auf", "Ganzes Issue öffnen", auf)),
       block("Worum es geht", d.worum ? md("worum", d.worum) : leise("Im Issue steht keine Beschreibung.")),
@@ -466,7 +484,7 @@ export default class OpenspecCockpit extends View {
     const v = p.vorhaben[0], strich = () => div().text_color(t.dim).child("–"), zelle = (b, kind) => b(v_flex().min_w(0)).child(kind);
     const mehr = n => (n > 0 ? [div().px(4).text_size(11).text_color(t.dim).child(`+ ${n} weitere`)] : []);
     return h_flex().id(`lw-r-${p.name}`).flex_none().w_full().min_h(78).px(12).py(8).gap(18).items_center().border_t(1).border_color(t.border).cursor_pointer()
-      .when(hell, el => el.bg(t.selected).rounded(11)).hover(s => s.bg(t.hover)).on_click((_e, cx) => this.aufschlagen(p.name, cx))
+      .when(hell, el => el.bg(t.selected).rounded(11)).hover(s => s.bg(t.hover)).on_click((_e, cx) => this.aufschlagen(p, cx))
       .child(zelle(sp.projekt, h_flex().gap(8).items_center()
         .child(v_flex().flex_1().min_w(0).child(div().truncate().text_size(14.5).font_semibold().text_color(t.foreground).child(p.name))
           .child(div().truncate().text_size(11.5).text_color(p.zustand === "steht" ? t.working : t.muted).child(p.zustandText)))
@@ -493,7 +511,7 @@ export default class OpenspecCockpit extends View {
         .when(sp.laeuft, el => el.child(kopf(sp.lauf, "Läuft gerade")))
         .when(sp.voll, el => el.child(kopf(sp.mehr, "Heute fertig")).child(kopf(sp.mehr, "Als Nächstes"))))
       .child(v_flex().id("lw-zeilen").flex_1().min_h(0).overflow_y_scrollbar()
-        .children(liste.map((p, i) => this.zeile(t, p, i, sp, p.name === hell)))
+        .children(liste.map((p, i) => this.zeile(t, p, i, sp, gleicheGruppe(p, hell))))
         .when(!liste.length, el => el.child(div().p(12).text_size(13).text_color(t.dim).child("Kein Projekt passt dazu."))))
       .child(h_flex().flex_none().h(38).px(12).gap(16).items_center().border_t(1).border_color(t.border).text_size(11.5).text_color(t.muted)
         .child(div().flex_1().min_w(0).truncate().child(this.filter ? "Auswahl aktiv, esc zeigt wieder alle" : "Klick auf ein Projekt zeigt die Einzelheiten"))
@@ -551,7 +569,7 @@ export default class OpenspecCockpit extends View {
 
   empfaengerAuswahl(t, alle) {
     const zeile = e => h_flex().id(`lw-e-${e.adresse ?? e.projekt}`).flex_none().h(30).px(10).gap(9).items_center().rounded(7).cursor_pointer().hover(s => s.bg(t.hover))
-      .on_click((_e, cx) => { merke({ ziel: { projekt: e.projekt, adresse: e.adresse } }); Object.assign(this, { auswahl: false, grund: "" }); this.eingabe.focus(); cx.notify(); })
+      .on_click((_e, cx) => { merke({ ziel: { ...zielVon(e), adresse: e.adresse } }); Object.assign(this, { auswahl: false, grund: "" }); this.eingabe.focus(); cx.notify(); })
       .child(this.punkt(t, lage(e).art)).child(div().flex_none().text_size(13).font_semibold().text_color(t.foreground).child(e.projekt))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.muted).child([e.sitzung && e.rechner, lage(e).text].filter(Boolean).join(" · ")));
     return v_flex().id("lw-empfaenger").w_full().max_h(260).p(6).rounded(10).border(1).border_color(t.border).bg(t.raised).overflow_y_scrollbar()
@@ -617,10 +635,10 @@ export default class OpenspecCockpit extends View {
     if (this.teil === "kopf") return this.kopfzeile(t);
     const alle = this.alle();
     if (this.teil === "leiste") return v_flex().size_full().overflow_hidden().bg(t.surface).text_color(t.foreground).child(this.leiste(t, alle));
-    const liste = this.stapel(alle), bild = cockpit(alle, liste, this.github), p = bild.projekte.find(p => p.name === this.projekt);
+    const liste = this.stapel(alle), bild = cockpit(alle, liste, this.github, stand().namen ?? {}), p = bild.projekte.find(q => gleicheGruppe(q, this.projekt));
     const rechts = p ? Math.max(330, Math.min(470, this.breite * 0.34)) : 0;
     const seite = stand().ansicht === "entscheidungen" ? this.stapelSeite(t, bild, liste)
-      : h_flex().size_full().items_start().child(this.cockpitSeite(t, bild, Boolean(p), this.breite - rechts - 36, p?.name))
+      : h_flex().size_full().items_start().child(this.cockpitSeite(t, bild, Boolean(p), this.breite - rechts - 36, p))
         .when(Boolean(p), el => el.child(this.schublade(t, p, rechts)));
     return v_flex().id("openspec-cockpit").size_full().overflow_hidden().bg(t.background).text_color(t.foreground).track_focus(this.h)
       .on_size_change((g, cx) => { const b = g.width / (settings()?.zoom || 1); if (Math.abs(b - this.breite) > 1) { this.breite = b; cx.notify(); } })

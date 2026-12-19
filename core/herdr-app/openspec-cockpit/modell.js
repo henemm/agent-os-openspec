@@ -1,12 +1,11 @@
 // Cockpit (#1229): fasst Sitzungen, offene Epics und heute Erledigtes je Projekt zusammen. Rein, main.js zeichnet nur.
 // projekte.js und lagebild.js kopiert das Einrichten aus den Mods openspec-projekte und openspec-tickets daneben.
-import { projektVon, ergaenzt, OHNE_PROJEKT } from "./projekte.js";
+import { projektVon, ergaenzt, OHNE_PROJEKT, gruppe } from "./projekte.js";
 
 const SCHRITTE = { CONTEXT: "Kontext", ANALYSE: "Analyse", SPEC: "Spezifikation", APPROVED: "Freigegeben", "TDD-RED": "Tests",
   IMPLEMENT: "Bau", ADVERSARY: "Gegenprüfung", VALIDATE: "Abnahme", SHIP: "Auslieferung", DEPLOY: "Auslieferung" };
 const EINZELN = 24; // bis dahin ein Feld je Schritt, darüber je Zustand ein Balken
 const text = x => (typeof x === "string" ? x : ""), reihe = x => (Array.isArray(x) ? x : []);
-const gleichnamig = name => name.toLowerCase().replace(/[-_]/g, ""); // Ordner loose-ends, Repo Loose_Ends
 
 export const ABFRAGE = seit => `query {
   epics: search(query: "user:henemm label:epic state:open is:issue sort:updated-desc", type: ISSUE, first: 50) {
@@ -50,8 +49,8 @@ function rechnername(vorsatz, rechnerJson) {
   return Object.entries(daten).find(passt)?.[0] ?? (vorsatz === "rennwienix" ? "Server" : vorsatz);
 }
 
-// Claude-Sitzungen aller Rechner, ohne Teilagenten und Shells.
-export function sitzungen(agents, terminals, panes, rechnerJson, home) {
+// Claude-Sitzungen aller Rechner, ohne Teilagenten und Shells. `repoVon(vorsatz, cwd)`: GitHub-Repo der Arbeitskopie (#1264).
+export function sitzungen(agents, terminals, panes, rechnerJson, home, repoVon = () => null) {
   const claude = s => s.terminal && !s.terminal.parent && (s.agent.app === "claude-code"
     || reihe(s.terminal.argv).some(x => /(^|\/)claude$/.test(text(x))));
   return ergaenzt(agents, terminals, panes).filter(claude).map(({ agent, terminal }) => {
@@ -61,7 +60,7 @@ export function sitzungen(agents, terminals, panes, rechnerJson, home) {
     const ticket = text(labels["openspec.ticket"]).replace(/^.*#/, "").trim() || (name.match(/^#(\d+)/)?.[1] ?? "");
     return { address, pane: agent.pane ?? null, status: text(agent.status), since: agent.since ?? null, terminal, ticket,
       titel: name.replace(/^#\d+\s*/, "") || name, schritt: SCHRITTE[step] ?? step, rechner: rechnername(vorsatz, rechnerJson),
-      projekt: projektname(labels, text(terminal.cwd), vorsatz, rechnerJson, home) };
+      projekt: projektname(labels, text(terminal.cwd), vorsatz, rechnerJson, home), repo: repoVon(vorsatz, text(terminal.cwd)) || null };
   });
 }
 
@@ -92,31 +91,45 @@ const RANG = { wartet: 0, steht: 0, laeuft: 1, fertig: 2, ruht: 3 };
 function laufende(alle) {
   const arbeitet = alle.filter(s => s.status === "working"), seit = s => s.terminal.created_ms ?? 0;
   const juenger = (a, b) => seit(a) - seit(b) || (a.address > b.address ? 1 : -1);
-  return arbeitet.filter(s => !s.ticket || !arbeitet.some(a => a !== s && a.ticket === s.ticket && gleichnamig(a.projekt) === gleichnamig(s.projekt) && juenger(a, s) > 0));
+  return arbeitet.filter(s => !s.ticket || !arbeitet.some(a => a !== s && a.ticket === s.ticket && gruppe(a) === gruppe(s) && juenger(a, s) > 0));
 }
 
-// Alles, was das Cockpit zeigt: { zahlen, projekte, rechner }. `stapel` ist die Liste aus entscheidungen.js.
-export function cockpit(alle, stapel, github) {
+// Häufigster Ordnername der Sitzungen, sonst der gemerkte, sonst der Repo-Name (#1264).
+function anzeigename(p, gemerkt) {
+  const zahl = new Map();
+  for (const s of p.sitzungen) zahl.set(s.projekt, (zahl.get(s.projekt) ?? 0) + 1);
+  const haeufig = [...zahl].reduce((a, b) => (b[1] > a[1] ? b : a), [null, 0])[0];
+  return haeufig ?? ((p.repo && text(gemerkt?.[p.repo])) || p.repo || p.name);
+}
+
+// Alles, was das Cockpit zeigt: { zahlen, projekte, rechner, namen }. `stapel` ist die Liste aus entscheidungen.js.
+// Eine Zeile je Gruppe (#1264); `gemerkt` und `namen`: { repo: zuletzt gesehener Ordnername }.
+export function cockpit(alle, stapel, github, gemerkt = {}) {
   const tabelle = new Map();
-  const von = name => {
-    const k = gleichnamig(name);
-    if (!tabelle.has(k)) tabelle.set(k, { name, epics: [], sitzungen: [], wartet: [], heute: [] });
-    return tabelle.get(k);
+  const von = x => {
+    const k = gruppe(x);
+    if (!tabelle.has(k)) tabelle.set(k, { name: text(x.repo || x.projekt), repo: null, epics: [], sitzungen: [], wartet: [], heute: [] });
+    const p = tabelle.get(k);
+    p.repo ??= x.repo || null;
+    return p;
   };
-  for (const e of github?.epics ?? []) von(e.repo).epics.push(e);
-  for (const h of github?.heute ?? []) von(h.repo).heute.push(h);
-  for (const s of alle) von(s.projekt).sitzungen.push(s);
-  for (const x of stapel) von(x.projekt).wartet.push(x);
+  for (const s of alle) von(s).sitzungen.push(s);
+  for (const x of stapel) von(x).wartet.push(x);
+  for (const e of github?.epics ?? []) von(e).epics.push(e);
+  for (const h of github?.heute ?? []) von(h).heute.push(h);
+  const namen = {};
   const projekte = [...tabelle.values()].map(p => {
+    const name = anzeigename(p, gemerkt);
+    if (p.repo && p.sitzungen.length) namen[p.repo] = name;
     const laeuft = laufende(p.sitzungen), aeltestes = p.wartet.find(x => x.steht);
     const zustand = aeltestes ? "steht" : p.wartet.length ? "wartet" : laeuft.length ? "laeuft" : p.heute.length ? "fertig" : "ruht";
-    return { name: p.name, zustand, zustandText: aeltestes ? `steht ${aeltestes.dauer}` : ZUSTAND[zustand], wartet: p.wartet, laeuft,
+    return { name, repo: p.repo, zustand, zustandText: aeltestes ? `steht ${aeltestes.dauer}` : ZUSTAND[zustand], wartet: p.wartet, laeuft,
       sitzungen: p.sitzungen, heute: p.heute, vorhaben: vorhabenVon(p.epics, p.wartet, p.sitzungen) };
   }).sort((a, b) => RANG[a.zustand] - RANG[b.zustand] || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
   const laufend = laufende(alle), rechner = new Map();
   for (const s of laufend) rechner.set(s.rechner, (rechner.get(s.rechner) ?? 0) + 1);
   const summe = f => projekte.flatMap(p => p.vorhaben).reduce((n, v) => n + v[f], 0);
-  return { projekte, rechner: [...rechner].map(([name, n]) => ({ name, n })), zahlen: [
+  return { projekte, namen, rechner: [...rechner].map(([name, n]) => ({ name, n })), zahlen: [
     { id: "wartet", n: stapel.length, text: stapel.length === 1 ? "braucht dich" : "brauchen dich" },
     { id: "steht", n: stapel.filter(x => x.steht).length, text: "davon steht" },
     { id: "laeuft", n: laufend.length, text: laufend.length === 1 ? "läuft" : "laufen" },

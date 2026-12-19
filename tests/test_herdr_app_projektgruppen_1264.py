@@ -233,3 +233,73 @@ class TestKeineSonderregel:
         assert dateien, CORE
         treffer = [str(d.relative_to(CORE)) for d in dateien if "playground" in d.read_text(encoding="utf-8").lower()]
         assert treffer == []
+
+
+# Zusatz (PO, #1264): Issue-Repos eines Projekts getrennt von Ordner und Git-Ziel, in Reihenfolge, Repo mit Besitzer.
+# issue.js: issueRepos(x, rechnerJson, repos) -> ["besitzer/repo", ...]; Einstellung in rechner.json je Rechner
+# "issues": {"<Ordner- oder Projektname>": ["besitzer/repo", "repo"]} (ohne Besitzer gilt henemm); ohne Eintrag
+# "henemm/<x.repo bzw. Repo nach Ordnername>". issueSuche(liste, frage) fragt in Reihenfolge, weiter nur bei "unbekannt".
+EINSTELLUNG = json.dumps({"iMac": {"ssh": "imac", "ordner": {"ordner-a": "~/Developer/ordner-a"},
+                                   "issues": {"ordner-a": ["owner-x/repo-b", "ordner-a"]}}, "MBP": {"ssh": "mbp"}})
+
+
+@braucht_node
+class TestIssueRepos:
+    def test_reihenfolge_aus_der_einstellung(self, js):
+        erg = js("return [i.issueRepos({ projekt: 'ordner-a', repo: null }, d.r, []), i.issueRepos({ projekt: 'Ordner_A', repo: 'git-ziel' }, d.r, []),"
+                 " i.issueRepos({ projekt: 'anders', repo: null }, d.r, ['Anders']), i.issueRepos({ projekt: 'anders', repo: 'repo-g' }, d.r, []),"
+                 " i.issueRepos({ projekt: 'ordner-a' }, 'kaputt', ['ordner-a']), i.issueRepos({ projekt: 'ordner-a' }, undefined, undefined)];",
+                 r=EINSTELLUNG)
+        assert erg == [["owner-x/repo-b", "henemm/ordner-a"], ["owner-x/repo-b", "henemm/ordner-a"], ["henemm/Anders"],
+                       ["henemm/repo-g"], ["henemm/ordner-a"], ["henemm/ordner-a"]]
+
+    def test_erstes_repo_gilt_weitere_nur_bei_unbekannt(self, js):
+        erg = js("""
+          const lauf = async antworten => { const gefragt = [];
+            const r = await i.issueSuche(['owner-x/repo-b', 'henemm/ordner-a'], async (besitzer, repo) => { gefragt.push(`${besitzer}/${repo}`); return antworten.shift(); });
+            return [r.art, r.repo, r.issue?.nr ?? null, gefragt]; };
+          const da = { art: 'da', issue: { nr: '86' } }, weg = { art: 'unbekannt' }, aus = { art: 'getrennt' };
+          return [await lauf([da, da]), await lauf([weg, da]), await lauf([aus, da]), await lauf([weg, weg]), await i.issueSuche([], async () => da)];""")
+        assert erg[0] == ["da", "owner-x/repo-b", "86", ["owner-x/repo-b"]]
+        assert erg[1] == ["da", "henemm/ordner-a", "86", ["owner-x/repo-b", "henemm/ordner-a"]]
+        assert erg[2] == ["getrennt", "owner-x/repo-b", None, ["owner-x/repo-b"]]
+        assert erg[3] == ["unbekannt", "owner-x/repo-b", None, ["owner-x/repo-b", "henemm/ordner-a"]]
+        assert erg[4]["art"] == "unbekannt"
+
+    def test_besitzer_kommt_aus_der_angabe(self, js):
+        abfrage = js("return i.ISSUE_ABFRAGE;")
+        assert "$owner: String!" in abfrage and "owner: $owner" in abfrage and '"henemm"' not in abfrage
+        haupt = (CORE / "openspec-cockpit/main.js").read_text(encoding="utf-8")
+        assert "issueSuche" in haupt and "issueRepos" in haupt and "owner=" in haupt
+        assert "gibt es im Projekt ${x.projekt}" not in haupt  # die Leiste nennt das tatsächlich gefragte Repo
+
+
+# Zusatz (PO, #1264): laufender Leitstand ohne Labels, erkannt am Bereichsnamen mit „Leitstand“ und am Ordner bzw. der Gruppe.
+def bereich(adresse, titel, labels=None, projekt="alpha-ordner", repo="beta-repo"):
+    return {"address": adresse, "projekt": projekt, "repo": repo, "rechner": "Wild", "status": "idle", "titel": titel,
+            "terminal": {"turn": 1, "state": "live", "labels": labels or {}}}
+
+
+WILD = json.dumps({"Wild": {"ssh": "wild", "ordner": {"beta-repo": "~/Developer/alpha-ordner"}}})
+WILD_M = [{"name": "wild", "layout": "ready"}]
+AUSWAHL = "const l = g.empfaenger(d.s, d.r, d.m); return [l.map(e => [e.adresse, p.gruppe(e)]), g.empfaengerVon(l, d.ziel, d.m)?.adresse ?? null];"
+
+
+@braucht_node
+class TestLeitstandOhneLabels:
+    def test_name_mit_leitstand_und_ordner(self, js):
+        s = [bereich("wild/t2", "Bau an der Suche"), bereich("wild/t1", "alpha Leitstand")]
+        erg = js(AUSWAHL, s=s, r=WILD, m=WILD_M, ziel={"projekt": "alpha-ordner", "repo": "beta-repo"})
+        assert erg == [[["wild/t1", "betarepo"]], "wild/t1"]
+
+    def test_andere_sitzung_des_ordners_ist_kein_leitstand(self, js):
+        erg = js(AUSWAHL, s=[bereich("wild/t2", "Bau an der Suche")], r=WILD, m=WILD_M, ziel={"projekt": "alpha-ordner", "repo": "beta-repo"})
+        assert erg == [[[None, "betarepo"]], None]
+
+    def test_label_vor_name_und_ein_eintrag_je_projekt(self, js):
+        s = [bereich("wild/t1", "alpha Leitstand"), bereich("wild/t3", "Steuerung", {"openspec.rolle": "leitstand"}),
+             bereich("wild/t4", "Zweiter Leitstand")]
+        erg = js(AUSWAHL, s=s, r=WILD, m=WILD_M, ziel={"projekt": "alpha-ordner", "repo": "beta-repo"})
+        assert erg == [[["wild/t3", "betarepo"]], "wild/t3"]
+        ohne = js(AUSWAHL, s=[s[0], s[2]], r=WILD, m=WILD_M, ziel=None)
+        assert len(ohne[0]) == 1 and ohne[0][0][1] == "betarepo"
