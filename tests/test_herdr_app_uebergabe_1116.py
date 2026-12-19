@@ -89,8 +89,11 @@ class App:
         tmp.replace(self.root / "welt.json")
 
     def umwelt(self, me=ICH, **extra) -> dict:
+        # #1178: Selbst-Leeren aus; sonst nimmt `handoff --same --start` den Helfer-Weg,
+        # sobald der Testlauf unter einem interaktiven `claude` laeuft (Geraet erkannt)
         out = _env(self.proj, claude=True, STUB_ROOT=str(self.root), HC_TERMINAL_ID=me,
-                   HC_TERMINAL_SOCKET=str(self.root / "sock"), OPENSPEC_ISSUE_CLAIM="0", **extra)
+                   HC_TERMINAL_SOCKET=str(self.root / "sock"), OPENSPEC_ISSUE_CLAIM="0",
+                   OPENSPEC_KONTEXT_LEEREN="0", **extra)
         out["PATH"] = str(self.root / "appbin") + os.pathsep + out["PATH"]
         return out
 

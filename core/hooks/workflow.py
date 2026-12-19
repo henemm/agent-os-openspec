@@ -8396,17 +8396,19 @@ def _worktree_toplevel() -> "str | None":
 
 
 def handoff_same_prompt(name: str, number: "int | None", next_cmd: str,
-                        auftrag: "dict | None", hooks: str, pane: "str | None" = None) -> str:
+                        auftrag: "dict | None", hooks: str, pane: "str | None" = None,
+                        close: bool = True) -> str:
     """Startauftrag fuer `handoff --same` (#696): derselbe Workflow, frischer Kontext.
 
     `auftrag` nur, wenn `.claude/auftrag.json` offene Issues hat; dann dieselbe
     `queue add`-Zeile wie `handoff_prompt` (alle offenen Issues) und die autark-Zeile.
-    Stand ueber `workflow.py resume <name>` (#739); Schritt 1 schliesst die Vorgaengerin (#706).
+    Stand ueber `workflow.py resume <name>` (#739); Schritt 1 schliesst die Vorgaengerin (#706),
+    ausser bei `close=False` (dieselbe Sitzung nach dem Leeren, #1178).
     """
     cmd, _sep, arg = next_cmd.lstrip("/").partition(" ")
     issue = f" für Issue #{number}" if number else ""
     call = f"Kurzbefehl `{cmd}`" + (f" mit Argument `{arg}`" if arg else "")
-    steps = [_handoff_close_line(hooks, pane)]
+    steps = [_handoff_close_line(hooks, pane)] if close else []
     if auftrag:
         queue_add = _handoff_queue_add(auftrag_open_issues(auftrag), auftrag, hooks)
         steps += [f"Lege den Auftrag neu an: `{queue_add}`"]
@@ -8786,6 +8788,8 @@ def _cmd_handoff_same(start: bool) -> None:
     `STARTED=yes|no|already` (+ `REASON=` bei no), bei herdr der Startauftrag
     zwischen `PROMPT_BEGIN`/`PROMPT_END`. Ohne `--start` keine Schreibung. Exit 0.
     """
+    if start and _handoff_same_clear():
+        return
     route, nxt, data, name = _handoff_same_route()
     prompt = None
     if route == "herdr":
@@ -8810,6 +8814,58 @@ def _cmd_handoff_same(start: bool) -> None:
         print("PROMPT_BEGIN")
         print(prompt)
         print("PROMPT_END")
+
+
+def handoff_clear_prompt() -> "str | None":
+    """Fortsetzungsauftrag nach dem Leeren derselben Sitzung (#1178): `handoff_same_prompt`
+    ohne Schliess-Zeile; None ohne aktiven Workflow mit Folgebefehl. Wirft nie."""
+    try:
+        found = read_active_workflow_fast()
+        if not found or not isinstance(found[1], dict) or roles_mode(found[1]):
+            return None
+        name, data = found
+        nxt = expected_footer_command(data)
+        if not (isinstance(nxt, str) and nxt.startswith("/")):
+            return None
+        number = workflow_issue_number(data)
+        return handoff_same_prompt(name, int(number) if number else None, nxt,
+                                   _handoff_same_auftrag(),
+                                   str(Path(os.path.abspath(__file__)).parent), close=False)
+    except Exception:
+        return None
+
+
+def _model_switch(nxt: str, data: dict) -> bool:
+    """Verlangt der naechste Schritt ein anderes Modell als das laufende? (#782, #1178)"""
+    wanted = _model_family(_session_model(nxt, data))
+    return wanted is not None and wanted != _model_family(_current_session_model())
+
+
+def _handoff_same_clear() -> bool:
+    """`handoff --same --start` in der neuen App (#1178): dieselbe Sitzung leert sich per
+    Helfer und setzt fort, auch ohne Workflow (dann mit gesichertem Stand). Nicht in
+    `handed_over_panes`. False = alter Weg (keine App, Rollenablauf, Modellwechsel)."""
+    try:
+        import herdr_kontext
+        if herdr_kontext.ziel() is None:
+            return False
+        found = read_active_workflow_fast()
+        nxt = None
+        if found and isinstance(found[1], dict):
+            nxt = expected_footer_command(found[1])
+            if (roles_mode(found[1]) or autonomy_mode() != "auto"
+                    or not (isinstance(nxt, str) and nxt.startswith("/"))
+                    or _model_switch(nxt, found[1])):
+                return False
+        result = herdr_kontext.leeren_starten(handoff_clear_prompt() if nxt else None)
+    except Exception:
+        return False
+    if result is None:
+        return False
+    print(f"HANDOFF={'herdr' if result[0] == 'yes' else 'none'}")
+    print(f"NEXT={nxt or 'none'}")
+    _print_same_start(result[0], result[1], nxt or "die Arbeit")
+    return True
 
 
 def _print_same_start(started: str, reason, nxt) -> None:

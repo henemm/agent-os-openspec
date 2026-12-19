@@ -17,10 +17,6 @@ Exit Codes: 0 always (never blocks)
 """
 
 from hook_utils import setup_path, find_project_root, get_tool_result, get_active_workflow_name, framework_disabled, strip_ansi, read_state_json, UnsafeStateError
-from hook_utils import (context_budget_settings, context_tokens_from_transcript,
-                        record_context_usage, context_bucket, context_cut_note,
-                        effective_context_threshold, auftrag_autark_open,
-                        context_stop_applies)
 setup_path()
 
 import json
@@ -180,35 +176,14 @@ def _track_context(payload: dict) -> "str | None":
     Baseline + growth_tokens)`; danach je 50k erneut) `additionalContext` fuer
     Claude zurueck; `main` fasst alle Hinweise zu EINEM JSON-Objekt zusammen (#1069).
     Beobachtung, kein Gate: fail-open, jeder Fehler ist still, Exit bleibt 0.
+    #1178: umgezogen nach `herdr_kontext.track_context` (alle Werkzeuge, Sperre je
+    Sitzung, ohne Teilagenten); hier nur noch der Aufruf fuer Bash.
     """
     try:
-        settings = context_budget_settings()
-        if not settings["enabled"]:
-            return
-        session_id = payload.get("session_id")
-        transcript = payload.get("transcript_path")
-        if not session_id or not transcript:
-            return
-        tokens = context_tokens_from_transcript(transcript)
-        if tokens is None:
-            return
-        usage = record_context_usage(str(session_id), tokens, _root) or {}
-        last_bucket = usage.get("announced_bucket", 0)
-        last_bucket = last_bucket if type(last_bucket) is int else 0
-        threshold = effective_context_threshold(settings, usage.get("baseline_tokens"))
-        bucket = context_bucket(tokens, threshold)
-        if bucket > last_bucket:
-            record_context_usage(str(session_id), tokens, _root, announced_bucket=bucket)
-            try:
-                stop = context_stop_applies(_root)  # #658
-            except Exception:
-                stop = True
-            return context_cut_note(tokens, threshold,
-                                    autark=auftrag_autark_open(_root),  # #551
-                                    stop=stop)
+        import herdr_kontext
+        return herdr_kontext.track_context(payload, _root)
     except Exception:
-        pass
-    return None
+        return None
 
 
 # #982: auch „Teil von Epic #N“ und „Teil von [owner/]repo#N“
