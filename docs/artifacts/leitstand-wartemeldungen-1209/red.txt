@@ -1,0 +1,533 @@
+bringing up nodes...
+bringing up nodes...
+
+.FFFFFF..FFFFFFFFFFF...FFFFFF                                            [100%]
+=================================== FAILURES ===================================
+____________ test_ac1_worktree_und_andere_schreibweise_des_ordners _____________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x109aff8c0>
+
+    def test_ac1_worktree_und_andere_schreibweise_des_ordners(welt):
+        welt.setze("lokal", "t5", "blocked", "A", cwd="/x/Mein-Projekt/.claude/worktrees/issue-9")
+        code, _, err = welt.ende()
+>       assert code == 2 and "t5" in err
+E       assert (2 == 2 and 't5' in "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS.../agent-os-openspec/.claude/worktrees/issue-1209/core/hooks/leitstand_warten.py': [Errno 2] No such file or directory\n")
+
+tests/test_leitstand_warten_1209.py:154: AssertionError
+_____________ test_ac2_anderer_rechner_trotz_ausfall_eines_dritten _____________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x109c52710>
+
+    def test_ac2_anderer_rechner_trotz_ausfall_eines_dritten(welt):
+        welt.rechner("aus", "mbp")
+        welt.setze("mbp", "t9", "blocked", "Frage vom MacBook")
+        code, _, err = welt.ende()
+>       assert code == 2 and "mbp/t9" in err and "Frage vom MacBook" in err
+E       assert (2 == 2 and 'mbp/t9' in "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS.../agent-os-openspec/.claude/worktrees/issue-1209/core/hooks/leitstand_warten.py': [Errno 2] No such file or directory\n")
+
+tests/test_leitstand_warten_1209.py:161: AssertionError
+________________ test_ac4_ende_waehrend_der_leitstand_arbeitete ________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x109c52d50>
+
+    def test_ac4_ende_waehrend_der_leitstand_arbeitete(welt):
+        welt.setze("lokal", "t5")
+        welt.setze("lokal", "t6", "blocked", "Frage")
+        assert welt.ende()[0] == 2
+        welt.weg("lokal", "t5")
+        code, _, err = welt.ende()
+>       assert code == 2 and "t5" in err and "beendet" in err
+E       assert (2 == 2 and 't5' in "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS.../agent-os-openspec/.claude/worktrees/issue-1209/core/hooks/leitstand_warten.py': [Errno 2] No such file or directory\n")
+
+tests/test_leitstand_warten_1209.py:213: AssertionError
+_____________________ test_ac4_kurze_luecke_ist_kein_ende ______________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+    def test_ac4_kurze_luecke_ist_kein_ende():
+>       import leitstand_warten as lw
+E       ModuleNotFoundError: No module named 'leitstand_warten'
+
+tests/test_leitstand_warten_1209.py:217: ModuleNotFoundError
+____________ test_ac1_wartestelle_weckt_mit_adresse_name_und_grund _____________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x10b6eb620>
+
+    def test_ac1_wartestelle_weckt_mit_adresse_name_und_grund(welt):
+        welt.setze("lokal", "t5", where="#42 Fremd gestartet / 1")
+        p = welt.start()
+>       welt.still(p)
+
+tests/test_leitstand_warten_1209.py:139: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_leitstand_warten_1209.py:122: in still
+    self.runden(n)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_leitstand_warten_1209.Welt object at 0x10b6eb620>, n = 4
+rechner = 'lokal'
+
+    def runden(self, n=4, rechner="lokal"):
+        """Warten, bis n weitere Abfragen gelaufen sind."""
+        ziel, bis = self.abfragen(rechner) + n, time.monotonic() + 20
+        while self.abfragen(rechner) < ziel:
+>           assert time.monotonic() < bis, "keine Abfragen"
+E           AssertionError: keine Abfragen
+E           assert 1393854.798653125 < 1393854.787121291
+E            +  where 1393854.798653125 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+tests/test_leitstand_warten_1209.py:118: AssertionError
+____________________ test_ac2_ausfall_ist_kein_sitzungsende ____________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x106fc38c0>
+
+    def test_ac2_ausfall_ist_kein_sitzungsende(welt):
+        welt.rechner("mbp")
+        welt.setze("mbp", "t9")
+        p = welt.start()
+>       welt.runden(3, "mbp")
+
+tests/test_leitstand_warten_1209.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_leitstand_warten_1209.Welt object at 0x106fc38c0>, n = 3
+rechner = 'mbp'
+
+    def runden(self, n=4, rechner="lokal"):
+        """Warten, bis n weitere Abfragen gelaufen sind."""
+        ziel, bis = self.abfragen(rechner) + n, time.monotonic() + 20
+        while self.abfragen(rechner) < ziel:
+>           assert time.monotonic() < bis, "keine Abfragen"
+E           AssertionError: keine Abfragen
+E           assert 1393854.803028916 < 1393854.786815625
+E            +  where 1393854.803028916 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+tests/test_leitstand_warten_1209.py:118: AssertionError
+__________________ test_ac6_ohne_leitstand_sofort_still[app] ___________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x10b852990>, fall = 'app'
+
+    @pytest.mark.parametrize("fall", ["label", "app", "altes_herdr"])
+    def test_ac6_ohne_leitstand_sofort_still(welt, fall):
+        welt.setze("lokal", "t5", "blocked", "Frage")
+        if fall == "label":
+            welt.setze("lokal", "t1")
+        elif fall == "app":
+            del welt.umgebung["HC_TERMINAL_ID"]
+        else:
+            welt.umgebung["HERDR_ENV"] = "1"
+>       assert welt.ende() == (0, "", "")
+E       AssertionError: assert (2, '', '/opt... directory\n') == (0, '', '')
+E         
+E         At index 0 diff: 2 != 0
+E         Use -v to get more diff
+
+tests/test_leitstand_warten_1209.py:250: AssertionError
+______________ test_ac6_ohne_leitstand_sofort_still[altes_herdr] _______________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x107116710>
+fall = 'altes_herdr'
+
+    @pytest.mark.parametrize("fall", ["label", "app", "altes_herdr"])
+    def test_ac6_ohne_leitstand_sofort_still(welt, fall):
+        welt.setze("lokal", "t5", "blocked", "Frage")
+        if fall == "label":
+            welt.setze("lokal", "t1")
+        elif fall == "app":
+            del welt.umgebung["HC_TERMINAL_ID"]
+        else:
+            welt.umgebung["HERDR_ENV"] = "1"
+>       assert welt.ende() == (0, "", "")
+E       AssertionError: assert (2, '', '/opt... directory\n') == (0, '', '')
+E         
+E         At index 0 diff: 2 != 0
+E         Use -v to get more diff
+
+tests/test_leitstand_warten_1209.py:250: AssertionError
+______________ test_ac3_einmal_je_wartestelle_auch_nach_neustart _______________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x10b56dd10>
+
+    def test_ac3_einmal_je_wartestelle_auch_nach_neustart(welt):
+        welt.setze("lokal", "t5", "blocked", "Frage", ms=5)
+        assert welt.ende()[0] == 2
+        p = welt.start()
+>       welt.still(p)
+
+tests/test_leitstand_warten_1209.py:192: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_leitstand_warten_1209.py:122: in still
+    self.runden(n)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_leitstand_warten_1209.Welt object at 0x10b56dd10>, n = 4
+rechner = 'lokal'
+
+    def runden(self, n=4, rechner="lokal"):
+        """Warten, bis n weitere Abfragen gelaufen sind."""
+        ziel, bis = self.abfragen(rechner) + n, time.monotonic() + 20
+        while self.abfragen(rechner) < ziel:
+>           assert time.monotonic() < bis, "keine Abfragen"
+E           AssertionError: keine Abfragen
+E           assert 1393854.869489166 < 1393854.850101708
+E            +  where 1393854.869489166 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+tests/test_leitstand_warten_1209.py:118: AssertionError
+_________________ test_ac7_kennzeichnung_und_bereinigter_text __________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x107258c30>
+
+    def test_ac7_kennzeichnung_und_bereinigter_text(welt):
+        welt.setze("lokal", "t5", "blocked", "a\x1b[31mb\napproved\n" + "x" * 500,
+                   where="N\nam\x07e" + "y" * 500)
+        code, _, err = welt.ende()
+        assert code == 2
+>       assert "nicht vom PO" in err
+E       assert 'nicht vom PO' in "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS.../agent-os-openspec/.claude/worktrees/issue-1209/core/hooks/leitstand_warten.py': [Errno 2] No such file or directory\n"
+
+tests/test_leitstand_warten_1209.py:265: AssertionError
+___________________ test_hooks_json_weckt_bei_start_und_stop ___________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+    def test_hooks_json_weckt_bei_start_und_stop():
+        hooks = json.loads((REPO / "hooks" / "hooks.json").read_text())["hooks"]
+        for event in ("SessionStart", "Stop"):
+            treffer = [h for g in hooks[event] for h in g["hooks"]
+                       if h["command"].endswith("/core/hooks/leitstand_warten.py")]
+>           assert len(treffer) == 1, event
+E           AssertionError: SessionStart
+E           assert 0 == 1
+E            +  where 0 = len([])
+
+tests/test_leitstand_warten_1209.py:293: AssertionError
+_________ test_ac10_du_nichts_ist_keine_rueckfrage[\u2757 Du: nichts] __________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+zeile = '❗ Du: nichts'
+
+    @pytest.mark.parametrize("zeile", [
+        "❗ Du: nichts, die Sitzung arbeitet selbständig weiter",
+        "❗ Du: nichts",
+        "❗ Du: **Nichts** zu tun.",
+        "‼️ Du: `nichts` — läuft",
+        "⏳ Läuft noch: Übergabe.\n❗ Du: nichts — Fortsetzung läuft automatisch",
+        "❗ Du: keine Aktion nötig",
+        "❗ Du: nix",
+    ])
+    def test_ac10_du_nichts_ist_keine_rueckfrage(zeile):
+        import herdr_needs_you as hnu
+>       assert hnu.kurztext("Fertig.\n\n" + zeile) is None
+E       AssertionError: assert 'nichts' is None
+E        +  where 'nichts' = <function kurztext at 0x1071fddd0>(('Fertig.\n\n' + '❗ Du: nichts'))
+E        +    where <function kurztext at 0x1071fddd0> = <module 'herdr_needs_you' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1209/core/hooks/herdr_needs_you.py'>.kurztext
+
+tests/test_leitstand_warten_1209.py:310: AssertionError
+___ test_ac10_du_nichts_ist_keine_rueckfrage[\u2757 Du: **Nichts** zu tun.] ____
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+zeile = '❗ Du: **Nichts** zu tun.'
+
+    @pytest.mark.parametrize("zeile", [
+        "❗ Du: nichts, die Sitzung arbeitet selbständig weiter",
+        "❗ Du: nichts",
+        "❗ Du: **Nichts** zu tun.",
+        "‼️ Du: `nichts` — läuft",
+        "⏳ Läuft noch: Übergabe.\n❗ Du: nichts — Fortsetzung läuft automatisch",
+        "❗ Du: keine Aktion nötig",
+        "❗ Du: nix",
+    ])
+    def test_ac10_du_nichts_ist_keine_rueckfrage(zeile):
+        import herdr_needs_you as hnu
+>       assert hnu.kurztext("Fertig.\n\n" + zeile) is None
+E       AssertionError: assert 'Nichts zu tun.' is None
+E        +  where 'Nichts zu tun.' = <function kurztext at 0x1071fddd0>(('Fertig.\n\n' + '❗ Du: **Nichts** zu tun.'))
+E        +    where <function kurztext at 0x1071fddd0> = <module 'herdr_needs_you' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1209/core/hooks/herdr_needs_you.py'>.kurztext
+
+tests/test_leitstand_warten_1209.py:310: AssertionError
+_ test_ac10_du_nichts_ist_keine_rueckfrage[\u203c\ufe0f Du: `nichts` \u2014 l\xe4uft] _
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+zeile = '‼️ Du: `nichts` — läuft'
+
+    @pytest.mark.parametrize("zeile", [
+        "❗ Du: nichts, die Sitzung arbeitet selbständig weiter",
+        "❗ Du: nichts",
+        "❗ Du: **Nichts** zu tun.",
+        "‼️ Du: `nichts` — läuft",
+        "⏳ Läuft noch: Übergabe.\n❗ Du: nichts — Fortsetzung läuft automatisch",
+        "❗ Du: keine Aktion nötig",
+        "❗ Du: nix",
+    ])
+    def test_ac10_du_nichts_ist_keine_rueckfrage(zeile):
+        import herdr_needs_you as hnu
+>       assert hnu.kurztext("Fertig.\n\n" + zeile) is None
+E       AssertionError: assert 'nichts — läuft' is None
+E        +  where 'nichts — läuft' = <function kurztext at 0x1071fddd0>(('Fertig.\n\n' + '‼️ Du: `nichts` — läuft'))
+E        +    where <function kurztext at 0x1071fddd0> = <module 'herdr_needs_you' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1209/core/hooks/herdr_needs_you.py'>.kurztext
+
+tests/test_leitstand_warten_1209.py:310: AssertionError
+_ test_ac10_du_nichts_ist_keine_rueckfrage[\u23f3 L\xe4uft noch: \xdcbergabe.\n\u2757 Du: nichts \u2014 Fortsetzung l\xe4uft automatisch] _
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+zeile = '⏳ Läuft noch: Übergabe.\n❗ Du: nichts — Fortsetzung läuft automatisch'
+
+    @pytest.mark.parametrize("zeile", [
+        "❗ Du: nichts, die Sitzung arbeitet selbständig weiter",
+        "❗ Du: nichts",
+        "❗ Du: **Nichts** zu tun.",
+        "‼️ Du: `nichts` — läuft",
+        "⏳ Läuft noch: Übergabe.\n❗ Du: nichts — Fortsetzung läuft automatisch",
+        "❗ Du: keine Aktion nötig",
+        "❗ Du: nix",
+    ])
+    def test_ac10_du_nichts_ist_keine_rueckfrage(zeile):
+        import herdr_needs_you as hnu
+>       assert hnu.kurztext("Fertig.\n\n" + zeile) is None
+E       AssertionError: assert 'nichts — Fortsetzung läuft automatisch' is None
+E        +  where 'nichts — Fortsetzung läuft automatisch' = <function kurztext at 0x1071fddd0>(('Fertig.\n\n' + '⏳ Läuft noch: Übergabe.\n❗ Du: nichts — Fortsetzung läuft automatisch'))
+E        +    where <function kurztext at 0x1071fddd0> = <module 'herdr_needs_you' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1209/core/hooks/herdr_needs_you.py'>.kurztext
+
+tests/test_leitstand_warten_1209.py:310: AssertionError
+__ test_ac10_du_nichts_ist_keine_rueckfrage[\u2757 Du: keine Aktion n\xf6tig] __
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+zeile = '❗ Du: keine Aktion nötig'
+
+    @pytest.mark.parametrize("zeile", [
+        "❗ Du: nichts, die Sitzung arbeitet selbständig weiter",
+        "❗ Du: nichts",
+        "❗ Du: **Nichts** zu tun.",
+        "‼️ Du: `nichts` — läuft",
+        "⏳ Läuft noch: Übergabe.\n❗ Du: nichts — Fortsetzung läuft automatisch",
+        "❗ Du: keine Aktion nötig",
+        "❗ Du: nix",
+    ])
+    def test_ac10_du_nichts_ist_keine_rueckfrage(zeile):
+        import herdr_needs_you as hnu
+>       assert hnu.kurztext("Fertig.\n\n" + zeile) is None
+E       AssertionError: assert 'keine Aktion nötig' is None
+E        +  where 'keine Aktion nötig' = <function kurztext at 0x1071fddd0>(('Fertig.\n\n' + '❗ Du: keine Aktion nötig'))
+E        +    where <function kurztext at 0x1071fddd0> = <module 'herdr_needs_you' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1209/core/hooks/herdr_needs_you.py'>.kurztext
+
+tests/test_leitstand_warten_1209.py:310: AssertionError
+___________ test_ac10_du_nichts_ist_keine_rueckfrage[\u2757 Du: nix] ___________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+zeile = '❗ Du: nix'
+
+    @pytest.mark.parametrize("zeile", [
+        "❗ Du: nichts, die Sitzung arbeitet selbständig weiter",
+        "❗ Du: nichts",
+        "❗ Du: **Nichts** zu tun.",
+        "‼️ Du: `nichts` — läuft",
+        "⏳ Läuft noch: Übergabe.\n❗ Du: nichts — Fortsetzung läuft automatisch",
+        "❗ Du: keine Aktion nötig",
+        "❗ Du: nix",
+    ])
+    def test_ac10_du_nichts_ist_keine_rueckfrage(zeile):
+        import herdr_needs_you as hnu
+>       assert hnu.kurztext("Fertig.\n\n" + zeile) is None
+E       AssertionError: assert 'nix' is None
+E        +  where 'nix' = <function kurztext at 0x1071fddd0>(('Fertig.\n\n' + '❗ Du: nix'))
+E        +    where <function kurztext at 0x1071fddd0> = <module 'herdr_needs_you' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1209/core/hooks/herdr_needs_you.py'>.kurztext
+
+tests/test_leitstand_warten_1209.py:310: AssertionError
+_______ test_ac5_fremde_projekte_und_der_leitstand_selbst_bleiben_still ________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x109d8e190>
+
+    def test_ac5_fremde_projekte_und_der_leitstand_selbst_bleiben_still(welt):
+        welt.setze("lokal", "t1", "blocked", "selbst", labels={"openspec.rolle": "leitstand"})
+        welt.setze("lokal", "t2", "blocked", "fremd", cwd="/x/anderes")
+        welt.setze("lokal", "t3", "blocked", "aehnlich", cwd="/x/mein_projekt_2")
+        welt.setze("lokal", "t4", status=None)
+        welt.setze("lokal", "imac/t8", "blocked", "ueber Herdr gespiegelt")
+        p = welt.start()
+>       welt.still(p)
+
+tests/test_leitstand_warten_1209.py:236: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_leitstand_warten_1209.py:122: in still
+    self.runden(n)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_leitstand_warten_1209.Welt object at 0x109d8e190>, n = 4
+rechner = 'lokal'
+
+    def runden(self, n=4, rechner="lokal"):
+        """Warten, bis n weitere Abfragen gelaufen sind."""
+        ziel, bis = self.abfragen(rechner) + n, time.monotonic() + 20
+        while self.abfragen(rechner) < ziel:
+>           assert time.monotonic() < bis, "keine Abfragen"
+E           AssertionError: keine Abfragen
+E           assert 1393855.0032365 < 1393854.984790375
+E            +  where 1393855.0032365 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+tests/test_leitstand_warten_1209.py:118: AssertionError
+_________________ test_ac6_ohne_leitstand_sofort_still[label] __________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x109d8ec40>, fall = 'label'
+
+    @pytest.mark.parametrize("fall", ["label", "app", "altes_herdr"])
+    def test_ac6_ohne_leitstand_sofort_still(welt, fall):
+        welt.setze("lokal", "t5", "blocked", "Frage")
+        if fall == "label":
+            welt.setze("lokal", "t1")
+        elif fall == "app":
+            del welt.umgebung["HC_TERMINAL_ID"]
+        else:
+            welt.umgebung["HERDR_ENV"] = "1"
+>       assert welt.ende() == (0, "", "")
+E       AssertionError: assert (2, '', '/opt... directory\n') == (0, '', '')
+E         
+E         At index 0 diff: 2 != 0
+E         Use -v to get more diff
+
+tests/test_leitstand_warten_1209.py:250: AssertionError
+_______________________ test_ac6_hoechstens_ein_programm _______________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x10b921350>
+
+    def test_ac6_hoechstens_ein_programm(welt):
+        p = welt.start()
+>       welt.still(p)
+
+tests/test_leitstand_warten_1209.py:255: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_leitstand_warten_1209.py:122: in still
+    self.runden(n)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_leitstand_warten_1209.Welt object at 0x10b921350>, n = 4
+rechner = 'lokal'
+
+    def runden(self, n=4, rechner="lokal"):
+        """Warten, bis n weitere Abfragen gelaufen sind."""
+        ziel, bis = self.abfragen(rechner) + n, time.monotonic() + 20
+        while self.abfragen(rechner) < ziel:
+>           assert time.monotonic() < bis, "keine Abfragen"
+E           AssertionError: keine Abfragen
+E           assert 1393874.902767791 < 1393874.880218333
+E            +  where 1393874.902767791 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+tests/test_leitstand_warten_1209.py:118: AssertionError
+______________________ test_ac4_ende_wird_einmal_gemeldet ______________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x10b56e210>
+
+    def test_ac4_ende_wird_einmal_gemeldet(welt):
+        welt.setze("lokal", "t5", where="#7 Bau")
+        p = welt.start()
+>       welt.still(p)
+
+tests/test_leitstand_warten_1209.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_leitstand_warten_1209.py:122: in still
+    self.runden(n)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_leitstand_warten_1209.Welt object at 0x10b56e210>, n = 4
+rechner = 'lokal'
+
+    def runden(self, n=4, rechner="lokal"):
+        """Warten, bis n weitere Abfragen gelaufen sind."""
+        ziel, bis = self.abfragen(rechner) + n, time.monotonic() + 20
+        while self.abfragen(rechner) < ziel:
+>           assert time.monotonic() < bis, "keine Abfragen"
+E           AssertionError: keine Abfragen
+E           assert 1393874.912606791 < 1393874.893086875
+E            +  where 1393874.912606791 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+tests/test_leitstand_warten_1209.py:118: AssertionError
+_ test_ac10_du_nichts_ist_keine_rueckfrage[\u2757 Du: nichts, die Sitzung arbeitet selbst\xe4ndig weiter] _
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+zeile = '❗ Du: nichts, die Sitzung arbeitet selbständig weiter'
+
+    @pytest.mark.parametrize("zeile", [
+        "❗ Du: nichts, die Sitzung arbeitet selbständig weiter",
+        "❗ Du: nichts",
+        "❗ Du: **Nichts** zu tun.",
+        "‼️ Du: `nichts` — läuft",
+        "⏳ Läuft noch: Übergabe.\n❗ Du: nichts — Fortsetzung läuft automatisch",
+        "❗ Du: keine Aktion nötig",
+        "❗ Du: nix",
+    ])
+    def test_ac10_du_nichts_ist_keine_rueckfrage(zeile):
+        import herdr_needs_you as hnu
+>       assert hnu.kurztext("Fertig.\n\n" + zeile) is None
+E       AssertionError: assert 'nichts, die Sitzung arbeitet selbständig weiter' is None
+E        +  where 'nichts, die Sitzung arbeitet selbständig weiter' = <function kurztext at 0x10b6e4a90>(('Fertig.\n\n' + '❗ Du: nichts, die Sitzung arbeitet selbständig weiter'))
+E        +    where <function kurztext at 0x10b6e4a90> = <module 'herdr_needs_you' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1209/core/hooks/herdr_needs_you.py'>.kurztext
+
+tests/test_leitstand_warten_1209.py:310: AssertionError
+____________________ test_ac8_endet_ohne_die_claude_sitzung ____________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/506665265474/scratchpad/venv/bin/python3.15
+
+welt = <test_leitstand_warten_1209.Welt object at 0x10b921ba0>
+
+    def test_ac8_endet_ohne_die_claude_sitzung(welt):
+        p = welt.start(huelle=True)
+        pid = int(p.stdout.readline())
+>       welt.runden(2)
+
+tests/test_leitstand_warten_1209.py:274: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_leitstand_warten_1209.Welt object at 0x10b921ba0>, n = 2
+rechner = 'lokal'
+
+    def runden(self, n=4, rechner="lokal"):
+        """Warten, bis n weitere Abfragen gelaufen sind."""
+        ziel, bis = self.abfragen(rechner) + n, time.monotonic() + 20
+        while self.abfragen(rechner) < ziel:
+>           assert time.monotonic() < bis, "keine Abfragen"
+E           AssertionError: keine Abfragen
+E           assert 1393894.93817475 < 1393894.917392291
+E            +  where 1393894.93817475 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+tests/test_leitstand_warten_1209.py:118: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_leitstand_warten_1209.py::test_ac1_worktree_und_andere_schreibweise_des_ordners
+FAILED tests/test_leitstand_warten_1209.py::test_ac2_anderer_rechner_trotz_ausfall_eines_dritten
+FAILED tests/test_leitstand_warten_1209.py::test_ac4_ende_waehrend_der_leitstand_arbeitete
+FAILED tests/test_leitstand_warten_1209.py::test_ac4_kurze_luecke_ist_kein_ende
+FAILED tests/test_leitstand_warten_1209.py::test_ac1_wartestelle_weckt_mit_adresse_name_und_grund
+FAILED tests/test_leitstand_warten_1209.py::test_ac2_ausfall_ist_kein_sitzungsende
+FAILED tests/test_leitstand_warten_1209.py::test_ac6_ohne_leitstand_sofort_still[app]
+FAILED tests/test_leitstand_warten_1209.py::test_ac6_ohne_leitstand_sofort_still[altes_herdr]
+FAILED tests/test_leitstand_warten_1209.py::test_ac3_einmal_je_wartestelle_auch_nach_neustart
+FAILED tests/test_leitstand_warten_1209.py::test_ac7_kennzeichnung_und_bereinigter_text
+FAILED tests/test_leitstand_warten_1209.py::test_hooks_json_weckt_bei_start_und_stop
+FAILED tests/test_leitstand_warten_1209.py::test_ac10_du_nichts_ist_keine_rueckfrage[\u2757 Du: nichts]
+FAILED tests/test_leitstand_warten_1209.py::test_ac10_du_nichts_ist_keine_rueckfrage[\u2757 Du: **Nichts** zu tun.]
+FAILED tests/test_leitstand_warten_1209.py::test_ac10_du_nichts_ist_keine_rueckfrage[\u203c\ufe0f Du: `nichts` \u2014 l\xe4uft]
+FAILED tests/test_leitstand_warten_1209.py::test_ac10_du_nichts_ist_keine_rueckfrage[\u23f3 L\xe4uft noch: \xdcbergabe.\n\u2757 Du: nichts \u2014 Fortsetzung l\xe4uft automatisch]
+FAILED tests/test_leitstand_warten_1209.py::test_ac10_du_nichts_ist_keine_rueckfrage[\u2757 Du: keine Aktion n\xf6tig]
+FAILED tests/test_leitstand_warten_1209.py::test_ac10_du_nichts_ist_keine_rueckfrage[\u2757 Du: nix]
+FAILED tests/test_leitstand_warten_1209.py::test_ac5_fremde_projekte_und_der_leitstand_selbst_bleiben_still
+FAILED tests/test_leitstand_warten_1209.py::test_ac6_ohne_leitstand_sofort_still[label]
+FAILED tests/test_leitstand_warten_1209.py::test_ac6_hoechstens_ein_programm
+FAILED tests/test_leitstand_warten_1209.py::test_ac4_ende_wird_einmal_gemeldet
+FAILED tests/test_leitstand_warten_1209.py::test_ac10_du_nichts_ist_keine_rueckfrage[\u2757 Du: nichts, die Sitzung arbeitet selbst\xe4ndig weiter]
+FAILED tests/test_leitstand_warten_1209.py::test_ac8_endet_ohne_die_claude_sitzung
+23 failed, 6 passed in 60.90s (0:01:00)
