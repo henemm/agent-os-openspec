@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.87.0] - 2026-12-19
+
+### Added — Wartemeldungen erreichen den Leitstand des Projekts (#1209)
+- Neuer Hook `core/hooks/leitstand_warten.py` (SessionStart und Stop, `asyncRewake`): Nur Sitzungen mit Herdr-Label `openspec.rolle=leitstand` warten; alle 20 Sekunden liest er `hc ls` (eigener Rechner und per SSH die anderen) und weckt den Leitstand, sobald eine Sitzung seines Projekts auf den PO wartet oder endet. Kein Modell, kein `hc send` der Sitzungen.
+- `kurztext()` in `herdr_needs_you.py` wertet „❗ Du: nichts …“ nicht mehr als Rückfrage (wie im Cockpit seit 4.84.1).
+
 ## [4.86.0] - 2026-12-19
 
 ### Changed — Ausfall bemerken: Label-Vertrag für den Wiederanlauf (#1255)

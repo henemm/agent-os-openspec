@@ -318,3 +318,63 @@ def test_ac10_du_nichts_ist_keine_rueckfrage(zeile):
 def test_ac10_echte_rueckfragen_bleiben(zeile, text):
     import herdr_needs_you as hnu
     assert hnu.kurztext("Text\n" + zeile) == text
+
+
+# Adversary-Befunde F001 bis F004 (LOW)
+
+def test_f001_haengender_rechner_haelt_die_meldung_nicht_auf(welt):
+    welt.rechner("haenger")
+    (welt.fake / "haenger").mkdir(parents=True)
+    fifo = welt.fake / "haenger" / "ls.json"
+    os.mkfifo(fifo)  # cat darauf blockiert: der Rechner antwortet nie
+    welt.setze("lokal", "t5", "blocked", "Frage")
+    beginn = time.monotonic()
+    try:
+        code, _, err = welt.ende()
+        dauer = time.monotonic() - beginn
+    finally:
+        try:
+            fd = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
+            os.write(fd, b"{}")
+            os.close(fd)
+        except OSError:
+            pass
+    assert code == 2 and "t5" in err and "nicht erreichbar: haenger" in err
+    assert dauer < 6
+
+
+def test_f002_ohne_status_ms_wird_erneutes_warten_gemeldet(welt):
+    welt.setze("lokal", "t5", "blocked", "Frage", ms=None)
+    assert welt.ende()[0] == 2
+    p = welt.start()
+    welt.still(p)
+    welt.setze("lokal", "t5", ms=None)
+    welt.still(p)
+    welt.setze("lokal", "t5", "blocked", "Wieder", ms=None)
+    code, _, err = welt.ende(p)
+    assert code == 2 and "Wieder" in err
+
+
+def test_f003_ohne_gespeicherten_stand_keine_meldung(welt):
+    ordner = welt.home / ".claude" / "openspec-leitstand"
+    ordner.mkdir(parents=True)
+    (ordner / "t1.lock").touch()
+    ordner.chmod(0o555)
+    welt.setze("lokal", "t5", "blocked", "Frage")
+    p = welt.start()
+    try:
+        welt.still(p)
+    finally:
+        ordner.chmod(0o755)
+    code, _, err = welt.ende(p)
+    assert code == 2 and err.count("- t5:") == 1
+
+
+def test_f004_andere_leitstaende_werden_nie_gemeldet(welt):
+    rolle = {"openspec.rolle": "leitstand"}
+    welt.setze("lokal", "t7", "blocked", "Leitstand B wartet", labels=rolle)
+    welt.setze("lokal", "t8", labels=rolle)
+    p = welt.start()
+    welt.still(p)
+    welt.weg("lokal", "t8")
+    welt.still(p)
