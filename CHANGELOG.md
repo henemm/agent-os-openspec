@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.87.1] - 2026-12-19
+
+### Fixed — Wartemeldungen (#1209): Einrichtung für andere Rechner in der Anleitung
+- `docs/bedienung.md` sagte, es brauche keine Einrichtung; für Sitzungen auf anderen Rechnern braucht der Leitstand `~/.openspec/leitstand.json` mit den SSH-Namen der anderen Rechner. Die Anleitung nennt das jetzt samt der Belegung je Rechner.
+
 ### Changed — Cockpit: eine Zeile je Projekt, auch bei abweichenden Namen (#1264)
 
 - Sitzungen, Vorhaben und Fortschritt eines Projekts stehen in einer Zeile, zugeordnet über das GitHub-Ziel `origin` der Arbeitskopie (gelesen auf dem Rechner der Sitzung, je Ordner einmal), dann über `rechner.json`, dann über den Namen. Die Zeile heißt nach dem Ordner und behält den Namen, wenn die Sitzungen enden.
