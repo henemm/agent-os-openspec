@@ -582,11 +582,17 @@ def helfer(term: str, marke: str, binary: str, b64: str) -> bool:
         if _marke(term) != marke:
             _protokoll(f"{term}: abgebrochen, neue Marke")
             return False
-        schirm = _bildschirm(binary, term)
-        if not schirm.replace(_ABFRAGEN, b"").strip():  # leer oder nur Terminal-Abfragen
-            _protokoll(f"{term}: abgebrochen, kein Bildschirm von hc attach")
-            return False
-        art = eingabe_art(schirm)
+        for versuch in range(3):
+            schirm = _bildschirm(binary, term)
+            if schirm.replace(_ABFRAGEN, b"").strip():  # nicht leer und nicht nur Abfragen
+                break
+            time.sleep(min(0.5, _zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S)))
+        if not schirm.replace(_ABFRAGEN, b"").strip():
+            # Nie stiller Stillstand: wie Unlesbares behandeln (Ersatzsitzung, höchstens eine).
+            _protokoll(f"{term}: kein Bildschirm von hc attach")
+            art = "text"
+        else:
+            art = eingabe_art(schirm)
         if art == "text" and _lies(_pfad(term, "ersatz")):
             _protokoll(f"{term}: abgebrochen, Ersatzsitzung startet keine weitere Ersatzsitzung")
             return False
