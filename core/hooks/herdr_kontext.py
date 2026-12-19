@@ -449,9 +449,12 @@ def _bildschirm(binary: str, term: str) -> bytes:
     try:
         tty.setraw(slave)
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 200, 0, 0))
+        # Ohne die eigene Terminal-ID: sonst lehnt hc ab, weil der Helfer im Terminal der
+        # Sitzung läuft und sie "an sich selbst" anhängen würde (Betriebsbefund #1178).
+        env = {k: v for k, v in os.environ.items() if k != "HC_TERMINAL_ID"}
         proc = subprocess.Popen([binary, "attach", term, "--observe"], stdin=slave,
                                 stdout=slave, stderr=subprocess.DEVNULL, close_fds=True,
-                                start_new_session=True)
+                                start_new_session=True, env=env)
     finally:
         os.close(slave)
     daten, ende = b"", time.monotonic() + LESE_S
@@ -521,6 +524,8 @@ def _frisch(binary: str, term: str, daten: dict) -> bool:
     cwd = daten.get("cwd") or os.getcwd()
     neu, grund = herdr_app.starten(binary, term, text, cwd, Path(cwd).name[:40] or term,
                                    list(daten.get("flags") or []), "")
+    if neu:
+        _schreibe(_pfad(neu, "ersatz"), "1")
     _protokoll(f"{term}: angefangener Text, frische Sitzung "
                + (f"in {neu} gestartet" if neu else f"nicht gestartet: {grund}"))
     return neu is not None
@@ -573,7 +578,14 @@ def helfer(term: str, marke: str, binary: str, b64: str) -> bool:
         if _marke(term) != marke:
             _protokoll(f"{term}: abgebrochen, neue Marke")
             return False
-        art = eingabe_art(_bildschirm(binary, term))
+        schirm = _bildschirm(binary, term)
+        if not schirm or schirm.startswith(b"\x1b]10;?"):  # leer oder nur Terminal-Abfragen
+            _protokoll(f"{term}: abgebrochen, kein Bildschirm von hc attach")
+            return False
+        art = eingabe_art(schirm)
+        if art == "text" and _lies(_pfad(term, "ersatz")):
+            _protokoll(f"{term}: abgebrochen, Ersatzsitzung startet keine weitere Ersatzsitzung")
+            return False
         if art == "text":
             _zustand_setze(term, str(daten.get("sid") or ""), uebergeben=True)
     if art == "text":

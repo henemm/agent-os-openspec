@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.89.1] - 2026-12-19
+
+### Fixed — Selbst-Leeren liest die eigene Eingabezeile (#1178)
+- Der Helfer rief `hc attach --observe` mit der eigenen `HC_TERMINAL_ID` auf; hc lehnt das ab („attached to itself“), der Helfer sah keinen Bildschirm und wertete das als angefangenen Text. Folge im Betrieb: nie `/clear`, stattdessen eine Kette von Ersatzsitzungen. Der Aufruf läuft jetzt ohne `HC_TERMINAL_ID`.
+- Kein Bildschirm von `hc attach` (leer oder nur Terminal-Abfragen): keine Taste, keine Ersatzsitzung, Grund im Protokoll `~/.openspec/kontext.log`.
+- Eine Ersatzsitzung startet bei wieder angefangenem Text keine weitere Ersatzsitzung.
+
 ## [4.89.0] - 2026-12-19
 
 ### Changed — Cockpit: eine Zeile je Projekt, auch bei abweichenden Namen (#1264)
