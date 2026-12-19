@@ -716,7 +716,7 @@ export default class OpenspecCockpit extends View {
   // Was gerade gewählt ist: Auswahl samt Projekt, Epic und Issue als Objekte der Gliederung.
   blSicht(alleP) {
     const b = this.bl, a = blAuswahl(alleP, b.projekt, b.wahl), issues = alleIssues(alleP), finde = k => (k ? issues.find(i => `${i.repo}#${i.nr}` === k) ?? null : null);
-    return { a, p: alleP.find(x => x.name === a.projekt) ?? null, e: finde(a.epic), i: finde(a.issue) };
+    return { a, p: alleP.find(x => gleicheGruppe(x, { name: a.projekt })) ?? null, e: finde(a.epic), i: finde(a.issue) };
   }
 
   blErklaerung({ a, e }, n) {

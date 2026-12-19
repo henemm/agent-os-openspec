@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Backlog: Auswertung folgt der Auswahl, Fortschritt als Balken (#1290)
+- Im Backlog zeigt die Auswertung oben (Kacheln mit Priorität, Art, Alter, Stand) immer die Auswahl: nichts gewählt = alle Projekte, sonst das angeklickte Projekt, Epic (samt Unter-Epics) oder Issue (dann sein Epic, ohne Epic sein Projekt). Darüber steht die Zeile „Alle Projekte › Projekt › Epic“ mit anklickbaren Gliedern, dazu „← Alle Projekte“ und Esc. Die Liste bleibt unverändert, ein Klick auf ein Projekt filtert sie nicht mehr; der Filter bleibt beim Wechsel gesetzt.
+- Jede Epic-Zeile zeigt einen durchgehenden Balken (grün fertig, gestreift in Arbeit, grau offen) mit „<f> von <g> fertig“; Unter-Epics zählen über ihre Teile mit. Neu: `balken.js` (rein, auch für #1282) und `auswahl()`/`fortschritt()` in `backlog.js`; `balken.js` kommt bei der Einrichtung mit (erneut einrichten). Hinweise „unvollständig geladen“ erscheinen nur für die gezeigte Auswahl.
+
 ## [4.94.1] - 2026-12-19
 
 ### Fixed — Leitstand leert sich auch bei laufenden Hintergrundbefehlen (Refs #1178)
