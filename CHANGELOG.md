@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.84.0] - 2026-12-19
+
+### Added — Festes Eingabefeld für den Leitstand in der Herdr-App (#1257)
+
+- Die Ansicht „Leitstand“ hat unten in allen drei Ansichten ein festes Eingabefeld „Leitstand fragen oder beauftragen“ (⌘L, Enter sendet). Es nennt den Empfänger und seine Lage; ohne laufenden Leitstand startet es ihn mit dem Text als erstem Auftrag.
+- Zustellung, laufende Arbeit und Antwort erscheinen direkt darüber, „Ganzes Gespräch öffnen“ führt in die Sitzung. Der Text bleibt im Feld, bis die Zustellung bestätigt ist, und übersteht einen Neustart der App.
+- Nach dem Update einmal `scripts/herdr_app_cockpit.py einrichten` ausführen; das ergänzt auch die Taste.
+
 ## [4.83.2] - 2026-12-19
 
 ### Fixed — Leitstand-Sitzungen im Hauptordner von der Worktree-Pflicht ausgenommen (#1236, #1237)
