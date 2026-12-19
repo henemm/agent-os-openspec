@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.83.4] - 2026-12-19
+
+### Fixed — Nachrichten anderer Sitzungen lösen keine Stichwörter aus (#1058)
+- `core/hooks/phase_listener.py`: `NOTIFICATION_MARKERS` erkennt jetzt auch `<cross-session-message` und `<hc from=`, sodass Nachrichten anderer Claude-Sitzungen weder Stopp noch Weiter noch eine Freigabe auslösen. Das ist eine zweite Absicherung neben der Halt-Teilsatz-Regel (#754).
+
 ## [4.83.3] - 2026-12-19
 
 ### Fixed — Bereich schließen nur mit `--id` (#1254, prüft #1247)
