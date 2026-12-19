@@ -1,0 +1,274 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                                           [100%]
+=================================== FAILURES ===================================
+_______ test_ac1_stop_over_threshold_with_stand_clears_then_sends_order ________
+tests/test_herdr_kontext_1178.py:257: in test_ac1_stop_over_threshold_with_stand_clears_then_sends_order
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+____________________ test_ac1_under_threshold_does_nothing _____________________
+tests/test_herdr_kontext_1178.py:275: in test_ac1_under_threshold_does_nothing
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_______________________ test_ac1_switch_off_does_nothing _______________________
+tests/test_herdr_kontext_1178.py:282: in test_ac1_switch_off_does_nothing
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_____________ test_ac2_no_stand_asks_exactly_once_and_never_clears _____________
+tests/test_herdr_kontext_1178.py:293: in test_ac2_no_stand_asks_exactly_once_and_never_clears
+    assert block is not None, erste.stdout
+E   AssertionError: 
+E   assert None is not None
+___________________ test_ac2_stand_written_afterwards_clears ___________________
+tests/test_herdr_kontext_1178.py:302: in test_ac2_stand_written_afterwards_clears
+    assert _block(hook(welt, "stop", stop_payload(welt))) is not None
+E   assert None is not None
+E    +  where None = _block(CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n"))
+E    +    where CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n") = hook(<test_herdr_kontext_1178.Welt object at 0x10b6f5810>, 'stop', {'hook_event_name': 'Stop', 'session_id': 'sid-1178-a', 'transcript_path': '/private/var/folders/dk/p4qd3_xx6ls6_xybmq...ac2_stand_written_afterwa0/transcript.jsonl', 'last_assistant_message': 'Block erledigt.\n\n⏳ Läuft noch: nichts', ...})
+E    +      where {'hook_event_name': 'Stop', 'session_id': 'sid-1178-a', 'transcript_path': '/private/var/folders/dk/p4qd3_xx6ls6_xybmq...ac2_stand_written_afterwa0/transcript.jsonl', 'last_assistant_message': 'Block erledigt.\n\n⏳ Läuft noch: nichts', ...} = stop_payload(<test_herdr_kontext_1178.Welt object at 0x10b6f5810>)
+_________________ test_ac2_stand_of_other_session_is_not_valid _________________
+tests/test_herdr_kontext_1178.py:312: in test_ac2_stand_of_other_session_is_not_valid
+    assert _block(res) is not None, "Stand einer anderen Sitzung zaehlt nicht"
+E   AssertionError: Stand einer anderen Sitzung zaehlt nicht
+E   assert None is not None
+E    +  where None = _block(CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n"))
+______________ test_ac3_parallel_post_hooks_give_exactly_one_hint ______________
+tests/test_herdr_kontext_1178.py:336: in test_ac3_parallel_post_hooks_give_exactly_one_hint
+    assert all(r.returncode == 0 for r in ergebnisse)
+E   assert False
+E    +  where False = all(<generator object test_ac3_parallel_post_hooks_give_exactly_one_hint.<locals>.<genexpr> at 0x10b6b7920>)
+______________________ test_ac3_subagent_calls_never_hint ______________________
+tests/test_herdr_kontext_1178.py:346: in test_ac3_subagent_calls_never_hint
+    assert res.returncode == 0 and "additionalContext" not in res.stdout
+E   assert (2 == 0)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_________________ test_ac3_hint_names_self_clearing_in_the_app _________________
+tests/test_herdr_kontext_1178.py:354: in test_ac3_hint_names_self_clearing_in_the_app
+    ctx = json.loads(res.stdout)["hookSpecificOutput"]["additionalContext"]
+          ^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py:371: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py:358: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py:376: in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+E   json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+_______ test_ac4_waiting_session_no_prompt_and_no_clear[False-du_zeile] ________
+tests/test_herdr_kontext_1178.py:374: in test_ac4_waiting_session_no_prompt_and_no_clear
+    assert res.returncode == 0
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_________ test_ac4_waiting_session_no_prompt_and_no_clear[False-frage] _________
+tests/test_herdr_kontext_1178.py:374: in test_ac4_waiting_session_no_prompt_and_no_clear
+    assert res.returncode == 0
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+______ test_ac4_waiting_session_no_prompt_and_no_clear[False-hintergrund] ______
+tests/test_herdr_kontext_1178.py:374: in test_ac4_waiting_session_no_prompt_and_no_clear
+    assert res.returncode == 0
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+________ test_ac4_waiting_session_no_prompt_and_no_clear[True-du_zeile] ________
+tests/test_herdr_kontext_1178.py:372: in test_ac4_waiting_session_no_prompt_and_no_clear
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_________ test_ac4_waiting_session_no_prompt_and_no_clear[True-frage] __________
+tests/test_herdr_kontext_1178.py:372: in test_ac4_waiting_session_no_prompt_and_no_clear
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+______ test_ac4_waiting_session_no_prompt_and_no_clear[True-hintergrund] _______
+tests/test_herdr_kontext_1178.py:372: in test_ac4_waiting_session_no_prompt_and_no_clear
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac5_started_text_stays_untouched_fresh_session_takes_over[text-screen0] _
+tests/test_herdr_kontext_1178.py:396: in test_ac5_started_text_stays_untouched_fresh_session_takes_over
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac5_started_text_stays_untouched_fresh_session_takes_over[mehrzeilig-screen1] _
+tests/test_herdr_kontext_1178.py:396: in test_ac5_started_text_stays_untouched_fresh_session_takes_over
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac5_started_text_stays_untouched_fresh_session_takes_over[unlesbar-\xff\xfe\x00\x1b[9999;9999H kaputt ohne Trennlinien] _
+tests/test_herdr_kontext_1178.py:396: in test_ac5_started_text_stays_untouched_fresh_session_takes_over
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac5_started_text_stays_untouched_fresh_session_takes_over[teilweise_grau-screen3] _
+tests/test_herdr_kontext_1178.py:396: in test_ac5_started_text_stays_untouched_fresh_session_takes_over
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_______ test_ac6_suggestion_counts_as_empty_and_is_cleared[rgb-screen0] ________
+tests/test_herdr_kontext_1178.py:413: in test_ac6_suggestion_counts_as_empty_and_is_cleared
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_______ test_ac6_suggestion_counts_as_empty_and_is_cleared[sgr2-screen1] _______
+tests/test_herdr_kontext_1178.py:413: in test_ac6_suggestion_counts_as_empty_and_is_cleared
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_______ test_ac6_suggestion_counts_as_empty_and_is_cleared[leer-screen2] _______
+tests/test_herdr_kontext_1178.py:413: in test_ac6_suggestion_counts_as_empty_and_is_cleared
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_______________ test_ac6_enter_only_if_line_shows_exactly_clear ________________
+tests/test_herdr_kontext_1178.py:423: in test_ac6_enter_only_if_line_shows_exactly_clear
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+______ test_ac7_after_clear_neither_old_stand_nor_new_baseline_retrigger _______
+tests/test_herdr_kontext_1178.py:433: in test_ac7_after_clear_neither_old_stand_nor_new_baseline_retrigger
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_____________ test_ac8_prompt_before_clearing_aborts_without_keys ______________
+tests/test_herdr_kontext_1178.py:451: in test_ac8_prompt_before_clearing_aborts_without_keys
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_____________ test_ac10_no_sessionstart_no_send_and_reason_logged ______________
+tests/test_herdr_kontext_1178.py:471: in test_ac10_no_sessionstart_no_send_and_reason_logged
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+________ test_ac10_sessionstart_source_other_than_clear_does_not_count _________
+tests/test_herdr_kontext_1178.py:485: in test_ac10_sessionstart_source_other_than_clear_does_not_count
+    sichere_stand(welt)
+tests/test_herdr_kontext_1178.py:240: in sichere_stand
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...nspec/.claude/worktrees/issue-1178-kontext-selbst/core/hooks/herdr_kontext.py': [Errno 2] No such file or directory\n").returncode
+_____________ test_ac9_same_session_continues_workflow_after_clear _____________
+tests/test_herdr_kontext_1178.py:523: in test_ac9_same_session_continues_workflow_after_clear
+    assert "STARTED=yes" in res.stdout, res.stdout
+E   AssertionError: HANDOFF=none
+E     NEXT=none
+E     STARTED=no
+E     REASON=Weg none
+E     
+E   assert 'STARTED=yes' in 'HANDOFF=none\nNEXT=none\nSTARTED=no\nREASON=Weg none\n'
+E    +  where 'HANDOFF=none\nNEXT=none\nSTARTED=no\nREASON=Weg none\n' = CompletedProcess(args=['/private/tmp/claude-501/s/211991982823/scratchpad/venv/bin/python3.15', '/private/var/folders/...ndoff', '--same', '--start'], returncode=0, stdout='HANDOFF=none\nNEXT=none\nSTARTED=no\nREASON=Weg none\n', stderr='').stdout
+__________ test_ac9_without_workflow_and_without_stand_is_started_no ___________
+tests/test_herdr_kontext_1178.py:545: in test_ac9_without_workflow_and_without_stand_is_started_no
+    assert "Stand" in reason, reason  # Grund: kein gesicherter Stand (nicht „Weg none“)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: REASON=Weg none
+E   assert 'Stand' in 'REASON=Weg none'
+________________________ test_registered_in_hooks_json _________________________
+tests/test_herdr_kontext_1178.py:555: in test_registered_in_hooks_json
+    assert any(c.endswith("core/hooks/herdr_kontext.py stop" if event == "Stop"
+E   AssertionError: ('Stop', ['${CLAUDE_PLUGIN_ROOT}/core/hooks/footer_gate.py', '${CLAUDE_PLUGIN_ROOT}/core/hooks/klartext_gate.py', '${C... '${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_needs_you.py', '${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_selbst_schliessen.py'])
+E   assert False
+E    +  where False = any(<generator object test_registered_in_hooks_json.<locals>.<genexpr> at 0x10b5afac0>)
+=========================== short test summary info ============================
+FAILED tests/test_herdr_kontext_1178.py::test_ac1_stop_over_threshold_with_stand_clears_then_sends_order
+FAILED tests/test_herdr_kontext_1178.py::test_ac1_under_threshold_does_nothing
+FAILED tests/test_herdr_kontext_1178.py::test_ac1_switch_off_does_nothing - A...
+FAILED tests/test_herdr_kontext_1178.py::test_ac2_no_stand_asks_exactly_once_and_never_clears
+FAILED tests/test_herdr_kontext_1178.py::test_ac2_stand_written_afterwards_clears
+FAILED tests/test_herdr_kontext_1178.py::test_ac2_stand_of_other_session_is_not_valid
+FAILED tests/test_herdr_kontext_1178.py::test_ac3_parallel_post_hooks_give_exactly_one_hint
+FAILED tests/test_herdr_kontext_1178.py::test_ac3_subagent_calls_never_hint
+FAILED tests/test_herdr_kontext_1178.py::test_ac3_hint_names_self_clearing_in_the_app
+FAILED tests/test_herdr_kontext_1178.py::test_ac4_waiting_session_no_prompt_and_no_clear[False-du_zeile]
+FAILED tests/test_herdr_kontext_1178.py::test_ac4_waiting_session_no_prompt_and_no_clear[False-frage]
+FAILED tests/test_herdr_kontext_1178.py::test_ac4_waiting_session_no_prompt_and_no_clear[False-hintergrund]
+FAILED tests/test_herdr_kontext_1178.py::test_ac4_waiting_session_no_prompt_and_no_clear[True-du_zeile]
+FAILED tests/test_herdr_kontext_1178.py::test_ac4_waiting_session_no_prompt_and_no_clear[True-frage]
+FAILED tests/test_herdr_kontext_1178.py::test_ac4_waiting_session_no_prompt_and_no_clear[True-hintergrund]
+FAILED tests/test_herdr_kontext_1178.py::test_ac5_started_text_stays_untouched_fresh_session_takes_over[text-screen0]
+FAILED tests/test_herdr_kontext_1178.py::test_ac5_started_text_stays_untouched_fresh_session_takes_over[mehrzeilig-screen1]
+FAILED tests/test_herdr_kontext_1178.py::test_ac5_started_text_stays_untouched_fresh_session_takes_over[unlesbar-\xff\xfe\x00\x1b[9999;9999H kaputt ohne Trennlinien]
+FAILED tests/test_herdr_kontext_1178.py::test_ac5_started_text_stays_untouched_fresh_session_takes_over[teilweise_grau-screen3]
+FAILED tests/test_herdr_kontext_1178.py::test_ac6_suggestion_counts_as_empty_and_is_cleared[rgb-screen0]
+FAILED tests/test_herdr_kontext_1178.py::test_ac6_suggestion_counts_as_empty_and_is_cleared[sgr2-screen1]
+FAILED tests/test_herdr_kontext_1178.py::test_ac6_suggestion_counts_as_empty_and_is_cleared[leer-screen2]
+FAILED tests/test_herdr_kontext_1178.py::test_ac6_enter_only_if_line_shows_exactly_clear
+FAILED tests/test_herdr_kontext_1178.py::test_ac7_after_clear_neither_old_stand_nor_new_baseline_retrigger
+FAILED tests/test_herdr_kontext_1178.py::test_ac8_prompt_before_clearing_aborts_without_keys
+FAILED tests/test_herdr_kontext_1178.py::test_ac10_no_sessionstart_no_send_and_reason_logged
+FAILED tests/test_herdr_kontext_1178.py::test_ac10_sessionstart_source_other_than_clear_does_not_count
+FAILED tests/test_herdr_kontext_1178.py::test_ac9_same_session_continues_workflow_after_clear
+FAILED tests/test_herdr_kontext_1178.py::test_ac9_without_workflow_and_without_stand_is_started_no
+FAILED tests/test_herdr_kontext_1178.py::test_registered_in_hooks_json - Asse...
+30 failed in 1.68s
