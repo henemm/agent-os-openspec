@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Entwurf #1278: Ticket-Leiste in „Klassisch“</title>
+<!-- Aufruf: ?s=fenster|vergleich|zustaende &v=a|b|aus|schmal &t=hell|dunkel. Nur erfundene Daten. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{--bg:#f1f1ee;--karte:#fff;--sel:#e0e0dd;--text:#121214;--leise:#717173;--rand:#e4e4e4;--schalter:#e6e6e3;--aktiv:#d6d6d3;--empf:#f6f6f6;--knopf:#1b1b1e;--knopft:#fff;--rot:#c93c2c;--rotbg:#f9e2df;--gruen:#1a7f37;--blau:#2b6fe0;--gelb:#9a6700;--mono:#191c21;--spur:#ebebeb;
+font:13px/1.5 -apple-system,"Inter","Helvetica Neue",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+body.dunkel{--bg:#101114;--karte:#17191d;--sel:#262629;--text:#eaecf1;--leise:#8f9194;--rand:#2b2d30;--schalter:#1d1e21;--aktiv:#313235;--empf:#2c2e31;--knopf:#eeeeef;--knopft:#17191d;--rot:#f0705f;--rotbg:#3a2224;--gruen:#a6bd91;--blau:#6ea2ff;--gelb:#e0b869;--mono:#e4e6eb;--spur:#2b2d30}
+.fenster{width:1400px;height:898px;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;position:relative}
+.kopf{height:50px;flex:none;display:flex;align-items:center;padding:0 12px 0 92px;gap:12px;color:var(--leise)}
+.schalter{display:flex;gap:2px;background:var(--schalter);border:1px solid var(--rand);border-radius:9px;padding:3px}
+.schalter span{padding:3px 11px;border-radius:7px;white-space:nowrap}.schalter .an{background:var(--aktiv);color:var(--text)}
+.schalter i{font-style:normal;font-size:11px;opacity:.8;margin-left:6px}.schalter b{background:var(--rot);color:#fff;border-radius:9px;padding:1px 6px;font-size:11px;margin-left:6px}
+.suche{margin-left:auto;width:250px;border:1px solid var(--rand);border-radius:8px;padding:4px 11px;display:flex;justify-content:space-between;white-space:nowrap}
+.knopf{border:1px solid var(--rand);border-radius:8px;padding:4px 13px;background:var(--karte);color:var(--text);display:inline-block;white-space:nowrap;font-weight:500}
+.mitte{flex:1;min-height:0;display:flex}
+.links{width:293px;flex:none;padding:50px 9px 0;color:var(--leise)}
+.links p{padding:5px 9px;display:flex;align-items:center;gap:9px;height:33px;white-space:nowrap}.links p.s{background:var(--sel);border-radius:8px;color:var(--text)}
+.links p u{margin-left:auto;text-decoration:none;font-size:11.5px}.q{width:11px;height:11px;border-radius:3px;flex:none}
+.tabs{height:50px;display:flex;align-items:flex-end;padding:0 12px 0 22px;gap:18px;color:var(--leise);flex:none}
+.tab{background:var(--karte);border-radius:12px 12px 0 0;padding:9px 16px;color:var(--text);font-weight:500}.tabs div:not(.tab){padding-bottom:9px}
+.sitzung{flex:1;min-width:0;display:flex;flex-direction:column;padding-bottom:9px}.term{flex:1;background:var(--karte);border-radius:12px;padding:9px 9px 9px 16px;position:relative;overflow:hidden}
+.rot{color:var(--rot);background:var(--rotbg);border-radius:5px;padding:1px 7px;font-size:12px;position:absolute;right:15px;top:9px}
+pre{font:15px/20.2px Menlo,"SF Mono",monospace;font-size:14.5px;color:var(--mono);margin:24px 0 0 -8px;white-space:pre-wrap}pre hr{border:0;border-top:1px solid var(--mono);margin:9px 0}
+.unten{height:103px;flex:none;border-top:1px solid var(--rand);background:var(--karte);padding:10px 20px}
+.zeile{display:flex;gap:12px;margin-top:8px}.zeile>div{height:46px;border-radius:10px;border:1px solid var(--rand);display:flex;align-items:center;padding:0 16px;white-space:nowrap}
+/* Ticket-Leiste */
+.ticket{width:340px;flex:none;background:var(--karte);border-left:1px solid var(--rand);padding:16px 18px;display:flex;flex-direction:column;gap:18px;overflow:hidden}
+.ticket.lose{height:520px;border:1px solid var(--rand);border-radius:12px}
+.label{font-size:11px;letter-spacing:.02em;text-transform:uppercase;color:var(--leise);margin-bottom:5px}
+.oben{display:flex;justify-content:space-between;color:var(--leise);font-size:12.5px;margin-bottom:-4px}
+.ziel{font-size:19px;line-height:27px;font-weight:600;letter-spacing:-.01em}.titel{font-size:14px;font-weight:600;margin:2px 0 9px}.titel.g{font-size:16px;line-height:21px}
+.leise{color:var(--leise);font-size:12.5px}.strich{border-top:1px solid var(--rand)}
+.balken{display:flex;gap:3px;margin-top:8px}.balken i{height:7px;border-radius:4px;background:var(--spur);flex:4}.balken i:first-child{background:var(--gruen);flex:1}
+/* Tafeln */
+.tafel{padding:36px;display:inline-flex;gap:36px;background:var(--bg)}.tafel h2{font-size:26px;font-weight:600;margin-bottom:14px}.tafel .r{border-radius:14px;overflow:hidden;border:1px solid var(--rand);width:1400px;height:898px}
+.zust{display:inline-grid;grid-template-columns:repeat(4,340px);gap:26px;padding:30px;background:var(--bg)}.zust h3{font-size:15px;margin-bottom:10px;font-weight:600}
+</style></head><body><script>
+const q=new URLSearchParams(location.search),s=q.get("s")||"vergleich",v=q.get("v")||"a",t=q.get("t")||"hell";document.body.className=t;
+const oben=`<div class="oben"><span>Ticket dieser Sitzung</span><span>Ausblenden</span></div>`;
+const epic=`<div><div class="label">Epic</div>#100 Bezahlen · 1 von 5 fertig<div class="balken"><i></i><i></i></div></div>`;
+const letzter=`<div><div class="label">Letzter Stand · 19.12., 09:33</div>Entwurf A gewählt. Offen ist nur noch, ob Gutscheine auch für reduzierte Artikel gelten.</div>`;
+const nummer=`<div><div class="leise">Issue #120 · shop</div><div class="titel">Gutscheine beim Bezahlen einlösen</div><span class="knopf">Ganzes Issue öffnen</span></div>`;
+const zielA=x=>`<div><div class="label">Ziel</div>${x}</div>`,strich=`<div class="strich"></div>`;
+const satz=`<div class="ziel">Kunden lösen ihren Gutschein beim Bezahlen selbst ein und müssen dafür nicht mehr anrufen.</div>`;
+const rumpf={
+ a:oben+zielA(satz)+strich+nummer+epic+letzter,
+ b:oben+`<div><div class="leise">Issue #120 · shop</div><div class="titel g">Gutscheine beim Bezahlen einlösen</div><span class="knopf">Ganzes Issue öffnen</span></div>
+  <div><div class="label">Worum es geht</div>Kunden fragen oft nach Gutscheinen. Heute lassen sie sich nur telefonisch einlösen, das kostet Zeit und Umsatz.<br><br><b>Beobachtung</b><br>Jeder fünfte Anruf dreht sich um einen Gutschein.</div>
+  <div><div class="label">Ziel</div>☑ Gutscheine lassen sich anlegen<br>☐ Einlösen geht beim Bezahlen<br>☐ Abgelaufene Gutscheine werden erklärt</div>`+epic+letzter,
+ keinziel:oben+zielA(`<div class="leise">Für dieses Ticket ist noch kein Ziel in einfachen Worten aufgeschrieben.</div>`)+strich+nummer+epic+letzter,
+ ohne:oben+`<div class="leise">Diese Sitzung gehört zu keinem Ticket.</div>`,
+ weg:oben+`<div class="leise">Issue #999 gibt es in shop nicht.</div>`,
+ getrennt:oben+`<div class="leise">GitHub ist gerade nicht erreichbar. Stand von 09:33.</div>`+zielA(satz)+strich+nummer+epic};
+const leiste=(x,lose)=>`<div class="ticket ${lose?"lose":""}">${rumpf[x]}</div>`;
+const p=(f,n,u="",k="")=>`<p class="${k}"><i class="q" style="background:${f}"></i>${n}<u>${u}</u></p>`;
+function fenster(v){const zu=v==="aus"||v==="schmal",w=v==="schmal"?980:1400;return `<div class="fenster" style="width:${w}px"><div class="kopf"><div class="schalter"><span>Entscheidungen<b>3</b><i>⌘1</i></span><span>Cockpit<i>⌘2</i></span><span class="an">Klassisch<i>⌘3</i></span></div>
+${v==="schmal"?"":"<span>Ein Klick links führt zurück</span>"}<div class="suche" ${v==="schmal"?'style="width:170px"':""}><span>Suchen oder starten</span><span>⇧⌘P</span></div>${zu?`<span class="knopf">Ticket zeigen</span>`:""}</div>
+<div class="mitte"><div class="links"><p class="s" style="height:30px;margin-bottom:3px">Search or run<u>⇧⌘P</u></p><p>Spaces<u>＋</u></p><p>This computer</p>${p("#16697a","#120 Gutscheine","","s")}${p("#9a6700","#999 Auslandsversand")}${p("#2b6fe0","#116 Versandkosten")}${p("#8250df","Texte glätten")}<p>studio</p>${p("#1a7f37","Leitstand shop")}${p("#c62f1f","Umschlag gestalten")}
+<div class="strich" style="margin:8px -9px"></div><p>Agents 8</p><p style="color:var(--rot)">Needs you 3</p>${p("#d9775a","Umschlag gestalten","studio 1m")}${p("#d9775a","#120 Gutscheine","1m","s")}${p("#d9775a","#999 Auslandsversand","1m")}<p style="color:var(--blau)">Done 1</p>${p("#d9775a","Leitstand shop","studio 1m")}</div>
+<div class="sitzung"><div class="tabs"><div class="tab">Claude Code <span style="color:var(--rot)">●</span> ✕</div><div>＋</div><div style="margin-left:auto">Files</div><div>Changes</div></div>
+<div class="term"><b style="font-weight:500">Claude Code</b> <span class="leise">~/shop</span><span class="rot">Needs you</span><pre>❯ Baue die Gutscheine
+<hr>❯
+<hr>  ▸▸ auto mode on
+
+Sollen Gutscheine auch für reduzierte Artikel gelten?
+❯ 1. Nein, nur volle Preise (Recommended)
+     schützt den Gewinn
+  2. Ja, auf alles
+     einfacher zu erklären
+█</pre></div></div>${zu?`<div style="width:9px"></div>`:`<div style="width:9px"></div>`+leiste(v)}</div>
+<div class="unten"><b style="font-weight:600">Leitstand fragen oder beauftragen</b> <span class="leise">&nbsp; ⌘L &nbsp; Studio · bereit</span><div class="zeile"><div style="background:var(--empf);font-weight:600"><span style="color:var(--gruen)">●</span>&nbsp; An Leitstand shop ▾</div><div style="flex:1;color:var(--leise)">Frage oder Auftrag, Enter sendet</div><div style="background:var(--knopf);color:var(--knopft);font-weight:600">Senden ⏎</div></div></div></div>`}
+const z=(n,x)=>`<div><h3>${n}</h3>${leiste(x,true)}</div>`;
+document.body.insertAdjacentHTML("beforeend",s==="fenster"?fenster(v):s==="vergleich"?`<div class="tafel"><div><h2>Heute</h2><div class="r"><img src="heute-${t}.png" width="1400"></div></div><div><h2>Entwurf A: Ziel zuerst, kurz (Empfehlung)</h2><div class="r">${fenster("a")}</div></div><div><h2>Entwurf B: ausführlich wie in „Entscheidungen“</h2><div class="r">${fenster("b")}</div></div></div>`
+:`<div class="zust">${z("Noch kein Ziel aufgeschrieben","keinziel")}${z("Sitzung ohne Ticket","ohne")}${z("Ticket nicht gefunden","weg")}${z("GitHub nicht erreichbar","getrennt")}</div>`);
+</script></body></html>
