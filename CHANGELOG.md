@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.93.3] - 2026-12-19
+
+### Fixed — Entscheidungskarte erkennt das in der Frage genannte Ticket (#1300)
+
+- Hat eine Sitzung (etwa ein Leitstand) kein eigenes Ticket, gilt das in der Frage genannte `#N`; bei mehreren stehen alle rechts (das erste mit allen Angaben, die weiteren mit Nummer und Titel). Gilt für Rückfragen mit Auswahl, „❗ Du“-Zeilen und abgelegte Entscheidungen. Ohne Nummer bleibt der Hinweis „gehört zu keinem Issue“.
+- Antworterklärungen erscheinen vollständig, auch wenn sie über mehrere Bildschirmzeilen umbrochen sind; Trennlinie, nächste Antwort und Bedienhinweis gehören nicht dazu.
+
 ## [4.93.2] - 2026-12-19
 
 ### Fixed — Platzhalter „Ohne Projekt“ ersetzt im Backlog keinen Projektnamen mehr (#1244)
