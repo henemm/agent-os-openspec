@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- Entwurf #1265/#1266: Backlog-Ansicht im Leitstand. Alle Projekte, Nummern und Texte sind erfunden, alle Zahlen aus den Daten unten gerechnet.
+     Aufruf: entwurf.html?v=a|b|meldungen&z=ruhe|ziehen|zuordnen|filter[&hell] -->
+<html lang="de"><head><meta charset="utf-8"><title>Entwurf Backlog-Ansicht</title>
+<style>
+:root{--chrome:#101114;--bg:#17191d;--raised:#2b2d31;--fg:#eeeeef;--muted:#98999b;--dim:#7c7d80;--border:#ffffff1c;--hover:#ffffff0e;--sel:#ffffff17;
+--blocked:#f0705f;--working:#e5c07b;--ok:#a6bd91;--accent:#76a8ff;--solid:#eeeeef;--solidfg:#101114;--schatten:0 14px 36px #000a}
+body.hell{--chrome:#f1f1ee;--bg:#fff;--raised:#f5f5f5;--fg:#1b1b1e;--muted:#69696b;--dim:#7f7f81;--border:#0000001c;--hover:#0000000a;--sel:#00000012;
+--blocked:#c93c2c;--working:#9a6700;--ok:#1a7f37;--accent:#2f6fe4;--solid:#1b1b1e;--solidfg:#fff;--schatten:0 14px 36px #0003}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:12.5px/1.35 "Geist","Inter",-apple-system,"SF Pro Text",sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.kopf{height:46px;flex:none;background:var(--chrome);display:flex;align-items:center;padding:0 10px 0 84px;justify-content:space-between}
+.um{display:flex;gap:2px;background:var(--hover);border:1px solid var(--border);border-radius:9px;padding:2px}
+.um span{height:24px;padding:0 10px;border-radius:7px;display:flex;align-items:center;gap:7px;color:var(--muted)}.um .an{background:var(--sel);color:var(--fg)}
+.um small{font-size:11px;color:var(--dim)}.um em{font-style:normal;background:var(--blocked);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;line-height:17px}
+.suche{height:26px;width:230px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:var(--dim)}
+.mitte{flex:1;display:flex;min-height:0}.haupt{flex:1;min-width:0;display:flex;flex-direction:column;padding:14px 16px 0 18px}
+.aus{display:flex;gap:8px;flex:none}.aus>div{flex:1;border:1px solid var(--border);border-radius:12px;padding:9px 12px 8px;min-width:0}
+.aus .g{flex:.62}.aus .g .leg b{font-size:12.5px;line-height:15px;margin-right:0}.aus .g>div:nth-child(2) b{font-size:24px;line-height:26px;letter-spacing:-.02em;margin-right:6px}
+.aus h4{font-size:11.5px;font-weight:600;display:flex;justify-content:space-between;color:var(--muted)}
+.bal{display:flex;gap:2px;height:7px;margin:7px 0 6px}.bal i{border-radius:3px;min-width:4px}
+.leg{display:flex;flex-wrap:wrap;gap:1px 9px;font-size:11px;color:var(--muted)}.leg span{white-space:nowrap;display:flex;align-items:center;gap:4px}
+.leg i{width:7px;height:7px;border-radius:2px;flex:none}.leg b{color:var(--fg);font-weight:600}.leg .an{background:var(--sel);border-radius:5px;padding:0 5px;margin:0 -5px;box-shadow:0 0 0 1px var(--accent)}
+.werk{display:flex;align-items:center;gap:8px;height:38px;flex:none;color:var(--muted);font-size:12px}
+.kn{height:25px;padding:0 10px;border-radius:7px;border:1px solid var(--border);display:inline-flex;align-items:center;gap:6px;color:var(--fg);font-weight:600;font-size:12px;white-space:nowrap}
+.kn.voll{background:var(--solid);color:var(--solidfg);border-color:transparent}.kn.leer{border-color:transparent;color:var(--muted)}
+kbd{font:10.5px inherit;font-family:inherit;border:1px solid var(--dim);color:var(--dim);border-radius:5px;padding:0 5px;line-height:15px;display:inline-block}
+.baum{flex:1;overflow:hidden;border-top:1px solid var(--border);padding-top:3px;position:relative}
+.z{height:29px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:7px;white-space:nowrap}
+.z .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.z .nr{color:var(--dim);width:34px;flex:none}
+.z.p{height:35px;font-weight:600;font-size:14px;margin-top:2px}.z.e{padding-left:26px;font-weight:600}.z.e2{padding-left:48px}.z.i{padding-left:52px}.z.i.tief{padding-left:74px}
+.z.an{background:var(--sel)}.z.weg{opacity:.35}.pf{width:10px;color:var(--dim);font-size:9px;flex:none}
+.zus{font-size:11.5px;font-weight:400;color:var(--muted);display:flex;gap:12px;flex:none}.zus .r{color:var(--blocked)}.zus .y{color:var(--working)}
+.fort{width:92px;display:flex;gap:2px;flex:none}.fort i{height:5px;flex:1;border-radius:2px;background:var(--sel)}.fort i.f{background:var(--ok)}
+.sp{flex:none;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}.s1{width:54px}.s2{width:52px}.s3{width:66px}.s4{width:124px}
+.hoch{color:var(--fg);font-weight:600}.rot{color:var(--blocked)}.gelb{color:var(--working)}.gr{color:var(--ok)}
+.griff{color:var(--dim);width:9px;flex:none;letter-spacing:-2px;opacity:0}.an .griff{opacity:1}
+.sph{display:flex;gap:8px;padding:0 8px;height:22px;align-items:center;font-size:10.5px;color:var(--dim);flex:none}
+.ktx{width:296px;flex:none;border-left:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.ktx h2{font-size:17px;line-height:22px;font-weight:600}.ktx h5{font-size:10.5px;font-weight:600;color:var(--dim);margin-bottom:3px}.ktx p,.ktx li{font-size:12.5px;color:var(--fg);list-style:none}
+.ktx .wahl{border:1px solid var(--border);border-radius:8px;height:30px;padding:0 10px;display:flex;align-items:center;justify-content:space-between}
+.fuss{flex:none;border-top:1px solid var(--border);padding:9px 18px 12px;display:flex;flex-direction:column;gap:8px}
+.fuss .r{display:flex;gap:10px;align-items:center}.feld{flex:1;height:40px;border:1.5px solid var(--border);border-radius:10px;display:flex;align-items:center;padding:0 14px;color:var(--dim);font-size:13.5px}
+.empf{height:40px;border:1px solid var(--border);background:var(--raised);border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 12px}.empf i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.ziel{position:absolute;left:52px;right:0;height:2px;background:var(--accent);z-index:3}.ziel:before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.flug{position:absolute;z-index:5;background:var(--raised);border:1px solid var(--accent);border-radius:9px;box-shadow:var(--schatten);padding:7px 12px;width:360px}
+.flug small{display:block;color:var(--accent);font-size:11.5px;margin-top:1px}
+.toast{background:var(--raised);border:1px solid var(--border);border-radius:11px;box-shadow:var(--schatten);display:flex;gap:12px;align-items:center;padding:8px 9px 8px 14px}
+.toast.frei{position:absolute;z-index:6;bottom:104px;left:50%;transform:translateX(-62%)}
+.pick{position:absolute;z-index:6;width:330px;background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:var(--schatten);padding:7px}
+.pick div{height:29px;border-radius:7px;padding:0 9px;display:flex;align-items:center;justify-content:space-between}.pick .an{background:var(--sel)}.pick .q{border:1px solid var(--accent);margin-bottom:5px;color:var(--dim)}.pick small{color:var(--muted);font-size:11.5px}
+.pl{width:190px;flex:none;border-right:1px solid var(--border);padding:12px 10px}.pl div{display:flex;justify-content:space-between;height:34px;align-items:center;padding:0 9px;border-radius:8px;font-weight:600}.pl .an{background:var(--sel)}.pl small{color:var(--muted);font-weight:400}
+.tafel{display:flex;gap:10px;flex:1;min-height:0;overflow:hidden}.spalte{width:243px;flex:none;border:1px solid var(--border);border-radius:12px;padding:10px 8px 0;background:var(--hover);overflow:hidden}
+.spalte h3{font-size:13.5px;padding:0 4px;display:flex;justify-content:space-between}.spalte h3 small{font-weight:400;color:var(--muted);font-size:11.5px}.spalte .sub{padding:2px 4px 8px;font-size:11px;color:var(--muted)}
+.kt{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:7px 10px;margin-bottom:6px}.kt .o{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}.kt .m{font-weight:500;margin:1px 0 2px}.kt .u{font-size:11px;color:var(--muted)}
+.melder{padding:22px;display:flex;flex-direction:column;gap:9px}.melder h5{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:5px}
+</style></head><body><script>
+const q=new URLSearchParams(location.search),V=q.get("v")||"a",Z=q.get("z")||"ruhe";if(q.has("hell"))document.body.className="hell";
+// Issue: [nr, titel, priorität h|m|n|"", art F|N|S, alter in Tagen, stand ""|laeuft|wartet|zurueck]
+const D=[
+ {n:"shop",epics:[
+  {nr:110,t:"Bezahlen",fertig:3,i:[[120,"Gutscheine auch für reduzierte Artikel","h","N",12,"wartet"],[117,"Suche nach Rechnung mit Umlauten","h","F",9,"laeuft"],[116,"Versandkosten vor dem Bezahlen zeigen","m","N",31,""],[123,"Rechnung als PDF herunterladen","","N",44,""]],
+   unter:[{nr:124,t:"Rückgaben",fertig:1,i:[[126,"Rückgabe ohne Kundenkonto","m","N",38,""],[127,"Etikett zum Ausdrucken","","N",38,""]]}]},
+  {nr:140,t:"Startseite",fertig:2,i:[[141,"Angebote nach Jahreszeit","m","N",52,""],[143,"Bilder laden langsam auf dem Handy","h","F",20,"laeuft"],[146,"Banner für den Sommer","n","N",130,"zurueck"]]}],
+  ohne:[[131,"Warenkorb leert sich nach dem Anmelden","h","F",4,""],[118,"Tippfehler in der Bestellbestätigung","","F",71,""],[109,"Kundenstimmen auf der Produktseite","n","N",164,"zurueck"],[134,"Alte Preise im Newsletter","","F",16,""]]},
+ {n:"foto-buch",epics:[{nr:40,t:"Alben",fertig:2,i:[[43,"Album drucken lassen","m","N",25,""],[45,"Album mit der Familie teilen","","N",61,""]]},{nr:50,t:"Import",fertig:0,i:[[51,"Fotos von der Kamera übernehmen","m","N",97,""],[52,"Doppelte Fotos erkennen","","N",97,""],[54,"Import bricht bei großen Filmen ab","h","F",7,"laeuft"]]}],
+  ohne:[[47,"Datum falsch bei alten Fotos","","F",112,""],[48,"Querformat schneidet Köpfe ab","m","F",33,""]]},
+ {n:"wetter-app",epics:[{nr:70,t:"Warnungen",fertig:4,i:[[76,"Gewitter eine Stunde vorher melden","h","N",18,"wartet"],[78,"Warnton nachts leiser","n","N",84,""]]}],ohne:[[81,"Regenradar springt beim Zoomen","","F",143,""],[82,"Neue Symbole für Nebel","n","S",150,"zurueck"],[83,"Texte kürzen","","S",29,""]]},
+ {n:"vokabeln",epics:[],ohne:[[12,"Wörter vorlesen lassen","m","N",58,""],[14,"Lernpause eintragen","","N",101,""]]},
+ {n:"notizen",epics:[],ohne:[]}];
+const alleE=e=>[...e.i,...(e.unter||[]).flatMap(alleE)],alle=p=>[...p.epics.flatMap(alleE),...p.ohne];
+const zus=(l,o)=>{const n=f=>l.filter(f).length,r=[];if(o!==undefined&&o)r.push(`<span>${o} ohne Epic</span>`);const h=n(x=>x[2]=="h"),f=n(x=>x[3]=="F"),a=n(x=>x[4]>90),w=n(x=>x[5]=="wartet"),lf=n(x=>x[5]=="laeuft");
+ if(h)r.push(`<span>${h} hoch</span>`);if(f)r.push(`<span>${f} Fehler</span>`);if(a)r.push(`<span>${a} über 90 Tage</span>`);if(lf)r.push(`<span class="y">${lf} läuft</span>`.replace(/(\d+) läuft/,(m,k)=>k>1?k+" laufen":m));if(w)r.push(`<span class="r">${w} braucht dich</span>`);return r.join("")};
+const alter=d=>d<1?"heute":d<14?`${d} Tage`:d<60?`${Math.round(d/7)} Wochen`:`${Math.round(d/30)} Monate`;
+const PR={h:'<span class="hoch">hoch</span>',m:"mittel",n:"niedrig","":"–"},AR={F:"Fehler",N:"Neues",S:"Sonstiges"};
+const ST={laeuft:'<span class="gelb">◌ läuft</span>',wartet:'<span class="rot">● braucht dich</span>',zurueck:"zurückgestellt","":""};
+const kopf=an=>`<div class="kopf"><div class="um">${[["Entscheidungen","⌘1"],["Cockpit","⌘2"],["Klassisch","⌘3"],["Backlog","⌘4"]].map(([t,k],i)=>`<span class="${t==an?"an":""}">${t}${i?"":"<em>2</em>"}<small>${k}</small></span>`).join("")}</div><div class="suche">Suchen oder starten<span>⇧⌘P</span></div></div>`;
+const fuss=`<div class="fuss"><div class="r"><span>Leitstand fragen oder beauftragen</span><kbd>⌘L</kbd><span style="color:var(--muted);font-size:12px">bereit</span></div><div class="r"><div class="empf"><i></i>An Leitstand shop <span style="color:var(--dim);font-size:9px">▼</span></div><div class="feld">Frage oder Auftrag, Enter sendet</div><span class="kn voll" style="height:40px;padding:0 15px">Senden ⏎</span></div></div>`;
+function auswertung(l,wo,ohne){const n=f=>l.filter(f).length;const G=[["Priorität",[["hoch",n(x=>x[2]=="h"),"--fg"],["mittel",n(x=>x[2]=="m"),"--muted"],["niedrig",n(x=>x[2]=="n"),"--dim",.6],["ohne",n(x=>!x[2]),"--dim",.25]]],
+ ["Art",[["Fehler",n(x=>x[3]=="F"),"--blocked",.75],["Neues",n(x=>x[3]=="N"),"--accent",.8],["Sonstiges",n(x=>x[3]=="S"),"--dim",.4]]],
+ ["Alter",[["bis 30 Tage",n(x=>x[4]<=30),"--dim",.3],["bis 90",n(x=>x[4]>30&&x[4]<=90),"--muted",.75],["älter",n(x=>x[4]>90),"--fg"]]],
+ ["Stand",[["braucht dich",n(x=>x[5]=="wartet"),"--blocked"],["läuft",n(x=>x[5]=="laeuft"),"--working"],["frei",n(x=>!x[5]),"--dim",.3],["zurückgestellt",n(x=>x[5]=="zurueck"),"--dim",.65]]]];
+ return `<div class="aus"><div class="g"><h4>${wo}</h4><div style="margin-top:5px"><b>${l.length}</b>offen</div><div class="leg"><span><b>${ohne}</b> ohne Epic</span></div></div>${G.map(([t,s])=>`<div><h4>${t}</h4><div class="bal">${s.filter(x=>x[1]).map(x=>`<i style="flex:${x[1]};background:var(${x[2]});opacity:${x[3]||1}"></i>`).join("")}</div><div class="leg">${s.map(x=>`<span class="${Z=="filter"&&x[0]=="Fehler"?"an":""}"><i style="background:var(${x[2]});opacity:${x[3]||1}"></i><b>${x[1]}</b> ${x[0]}</span>`).join("")}</div></div>`).join("")}</div>`}
+const gewaehlt=Z=="filter"?118:131;
+const passt=x=>Z!="filter"||x[3]=="F";
+const iz=(x,tief)=>passt(x)?`<div class="z i ${tief?"tief":""} ${x[0]==gewaehlt&&Z!="ziehen"?"an":""} ${Z=="ziehen"&&x[0]==131?"weg":""}" id="i${x[0]}"><span class="griff">⋮⋮</span><span class="nr">#${x[0]}</span><span class="t">${x[1]}</span><span class="sp s4">${ST[x[5]]}</span><span class="sp s1">${PR[x[2]]}</span><span class="sp s2">${AR[x[3]]}</span><span class="sp s3">${alter(x[4])}</span></div>`:"";
+const ez=(e,unter,auf=true)=>{const l=alleE(e).filter(passt);if(!l.length)return"";const g=e.fertig+e.i.length;return `<div class="z e ${unter?"e2":""}" id="i${e.nr}"><span class="pf">${auf?"▼":"▶"}</span><span class="nr" style="font-weight:400">#${e.nr}</span><span class="t">${e.t}</span><span class="zus">${Z=="filter"?`<span>${l.length} ${l.length>1?"Treffer":"Treffer"}</span>`:zus(l)}</span><span class="fort">${Array.from({length:g},(_,k)=>`<i class="${k<e.fertig?"f":""}"></i>`).join("")}</span><span class="sp s3">${e.fertig} von ${g}</span></div>`+(auf?e.i.map(x=>iz(x,unter)).join("")+(e.unter||[]).map(u=>ez(u,true,Z=="filter")).join(""):"")};
+const pz=(p,auf)=>{const l=alle(p).filter(passt);if(Z=="filter"&&!l.length)return"";const kopfz=`<div class="z p"><span class="pf">${auf?"▼":"▶"}</span><span class="t">${p.n}</span><span class="zus">${Z=="filter"?"":zus(l,p.ohne.length)}</span><span class="sp s3" style="color:var(--fg)">${l.length?(Z=="filter"?l.length+" Treffer":l.length+" offen"):"nichts offen"}</span></div>`;if(!auf)return kopfz;
+ const o=p.ohne.filter(passt);return kopfz+p.epics.map(e=>ez(e,false,Z=="filter"||e.nr!=140)).join("")+(o.length?`<div class="z e"><span class="pf">▼</span><span class="t">Ohne Epic</span><span class="zus">${Z=="filter"?"":zus(o)}</span><span class="sp s3">${o.length} ${Z=="filter"?"Treffer":"offen"}</span></div>`+o.map(x=>iz(x)).join(""):"")};
+const ktx=`<div class="ktx"><div style="display:flex;justify-content:space-between;color:var(--muted);font-size:12px"><span>shop · #131 · Fehler</span><span>✕</span></div><h2>Warenkorb leert sich nach dem Anmelden</h2>
+<div><h5>Worum es geht</h5><p>Wer erst einkauft und sich dann anmeldet, findet einen leeren Warenkorb vor.</p></div><div><h5>Fertig, wenn</h5><ul><li>☐ Artikel bleiben beim Anmelden erhalten</li><li>☐ Auch auf dem Handy geprüft</li></ul></div>
+<div><h5>Epic</h5><div class="wahl">Ohne Epic<span style="color:var(--dim)"><kbd>E</kbd> <span style="font-size:9px">▼</span></span></div></div>
+<div><h5>Reihenfolge</h5><div style="display:flex;gap:6px;align-items:center"><span class="kn">↑ Höher</span><span class="kn">↓ Tiefer</span><span class="kn">Ganz nach oben</span></div><p style="color:var(--muted);font-size:11.5px;margin-top:6px">Platz 1 von 4 in „Ohne Epic“</p></div>
+<div style="flex:1"></div><div style="display:flex;gap:6px"><span class="kn">Auf GitHub öffnen</span></div></div>`;
+const toast=(t,k,cl="")=>`<div class="toast ${cl}"><span>${t}</span>${k?`<span class="kn">${k}</span>`:""}</div>`;
+const l=D.flatMap(alle),ohne=D.reduce((n,p)=>n+p.ohne.length,0);let h="";
+if(V=="a"){h=kopf("Backlog")+`<div class="mitte"><div class="haupt">${auswertung(l,"Alle Projekte",ohne)}<div class="werk">${Z=="filter"?`<span class="kn" style="border-color:var(--accent)">Fehler ✕</span><span>${l.filter(passt).length} von ${l.length} Issues</span><span class="kn leer">Filter aufheben</span><span style="flex:1"></span><span>Reihenfolge ändern geht nur ohne Filter</span><span><kbd>E</kbd> Epic zuordnen</span>`:`<span class="kn">Alles zuklappen</span><span>Was oben steht, kommt als Nächstes dran.</span><span style="flex:1"></span><span><kbd>⌥↑</kbd> <kbd>⌥↓</kbd> verschieben</span><span><kbd>E</kbd> Epic zuordnen</span>`}</div>
+<div class="sph"><span style="flex:1"></span><span class="s4">Stand</span><span class="s1">Priorität</span><span class="s2">Art</span><span class="s3">Alter</span></div><div class="baum">${D.map((p,i)=>pz(p,Z=="filter"||i==0)).join("")}</div></div>${Z=="filter"?"":ktx}</div>`+fuss}
+if(V=="b"){const p=D[0],kt=(x,e)=>`<div class="kt" ${x[0]==131?'style="border-color:var(--accent)"':""}><div class="o"><span>#${x[0]}${e?" · "+e:""}</span><span>${ST[x[5]]}</span></div><div class="m">${x[1]}</div><div class="u">${[x[2]&&PR[x[2]],AR[x[3]],alter(x[4])].filter(Boolean).join(" · ")}</div></div>`;
+ const sp=(t,r,l,kk)=>`<div class="spalte"><h3>${t}<small>${r}</small></h3><div class="sub">${zus(l).replace(/<\/span><span/g,"</span> · <span")||"&nbsp;"}</div>${kk}</div>`;
+ h=kopf("Backlog")+`<div class="mitte"><div class="pl">${D.map((x,i)=>`<div class="${i?"":"an"}">${x.n}<small>${alle(x).length||"–"}</small></div>`).join("")}</div><div class="haupt">${auswertung(alle(p),"shop",p.ohne.length)}<div class="werk"><span>Was oben steht, kommt als Nächstes dran. Karte in eine andere Spalte ziehen ordnet sie dem Epic zu.</span></div><div class="tafel">
+ ${sp("Ohne Epic",p.ohne.length+" offen",p.ohne,p.ohne.map(x=>kt(x)).join(""))}${p.epics.flatMap(e=>[e,...(e.unter||[])]).map(e=>sp((e.nr==124?"Bezahlen › ":"")+e.t,`${e.fertig} von ${e.fertig+e.i.length}`,e.i,e.i.map(x=>kt(x)).join(""))).join("")}</div></div></div>`+fuss}
+if(V=="meldungen"){h=`<div class="melder"><h5>Gespeichert</h5>${toast("#131 steht jetzt in „Bezahlen“, Platz 2.","Rückgängig ⌘Z")}${toast("#131 gehört zu keinem Epic mehr.","Rückgängig ⌘Z")}
+<h5>Nicht gespeichert, die Zeile springt zurück</h5>${toast('<span class="rot">●</span> Nicht gespeichert: GitHub antwortet nicht. #131 steht wieder in „Ohne Epic“.',"Nochmal versuchen")}${toast('<span class="gelb">●</span> Inzwischen wurde die Reihenfolge woanders geändert. Du siehst jetzt den neuen Stand, #131 wurde nicht verschoben.',"")}
+<h5>Laden</h5>${toast('<span class="gelb">●</span> GitHub ist nicht erreichbar. Stand von 08:40 Uhr, Ändern ist gesperrt.',"Neu laden")}${toast('<span class="gelb">●</span> foto-buch: 100 von 119 Issues geladen. Die Zahlen sind unvollständig.',"Rest laden")}</div>`}
+document.body.insertAdjacentHTML("beforeend",h);
+if(V=="a"&&Z=="ziehen"){const b=document.querySelector(".baum"),r=document.getElementById("i117");b.insertAdjacentHTML("beforeend",`<div class="ziel" style="top:${r.offsetTop-1}px"></div><div class="flug" style="top:${r.offsetTop+8}px;left:190px"><b>#131</b> Warenkorb leert sich nach dem Anmelden<small>In „Bezahlen“ einordnen, Platz 2</small></div>`);document.getElementById("i110").style.boxShadow="inset 0 0 0 1px var(--accent)"}
+if(V=="a"&&Z=="zuordnen"){document.body.insertAdjacentHTML("beforeend",`<div class="pick" style="right:310px;top:330px"><div class="q">Epic in shop suchen</div><div class="an"><span>Bezahlen</span><small>3 von 7 · ⏎</small></div><div><span style="padding-left:14px">Rückgaben</span><small>1 von 3</small></div><div><span>Startseite</span><small>2 von 5</small></div><div style="border-top:1px solid var(--border);border-radius:0;margin-top:4px"><span>Ohne Epic</span><small>jetzt hier</small></div></div>`)}
+</script></body></html>
