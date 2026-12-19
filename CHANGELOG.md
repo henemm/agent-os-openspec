@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.89.2] - 2026-12-19
+
+### Fixed — Cockpit: Antwort bleibt stehen, Auswahl bei Unter-Epics (#1269, #1268)
+
+- Eine gegebene Antwort im Cockpit bleibt sichtbar stehen, bis sie endgültig ist; neben dem Eingabefeld erscheint bei mehreren wählbaren Vorhaben eine Auswahlzeile „Nur: … / Alle anzeigen“; Unter-Epics sind wählbar.
+
 ## [4.89.1] - 2026-12-19
 
 ### Fixed — Selbst-Leeren liest die eigene Eingabezeile (#1178)

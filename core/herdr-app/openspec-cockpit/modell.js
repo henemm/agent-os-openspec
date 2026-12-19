@@ -9,7 +9,7 @@ const text = x => (typeof x === "string" ? x : ""), reihe = x => (Array.isArray(
 
 export const ABFRAGE = seit => `query {
   epics: search(query: "user:henemm label:epic state:open is:issue sort:updated-desc", type: ISSUE, first: 50) {
-    nodes { ... on Issue { number title repository { name } subIssues(first: 100) { nodes { number title state } } } } }
+    nodes { ... on Issue { number title repository { name } subIssues(first: 100) { nodes { number title state repository { name } } } } } }
   heute: search(query: "user:henemm is:issue reason:completed closed:>=${seit}", type: ISSUE, first: 100) {
     nodes { ... on Issue { number title closedAt repository { name } } } }
   repos: repositoryOwner(login: "henemm") { repositories(first: 100, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { name } } }
@@ -23,10 +23,12 @@ export function ausGithub(antwort) {
   try { d = JSON.parse(antwort).data; } catch { return null; }
   if (!Array.isArray(d?.epics?.nodes) || !Array.isArray(d?.heute?.nodes)) return null;
   const gut = k => Number.isInteger(k?.number) && Boolean(text(k.repository?.name));
+  const epics = d.epics.nodes.filter(gut).map(k => ({ repo: k.repository.name, nr: String(k.number), titel: kurz(k.title),
+    teile: reihe(k.subIssues?.nodes).filter(t => Number.isInteger(t?.number))
+      .map(t => ({ nr: String(t.number), titel: text(t.title), fertig: t.state === "CLOSED", repo: text(t.repository?.name) || k.repository.name })) }));
+  const teil = new Set(epics.flatMap(e => e.teile.map(t => `${t.repo}#${t.nr}`)));
   return {
-    epics: d.epics.nodes.filter(gut).map(k => ({ repo: k.repository.name, nr: String(k.number), titel: kurz(k.title),
-      teile: reihe(k.subIssues?.nodes).filter(t => Number.isInteger(t?.number))
-        .map(t => ({ nr: String(t.number), titel: text(t.title), fertig: t.state === "CLOSED" })) })),
+    epics: epics.filter(e => !teil.has(`${e.repo}#${e.nr}`)),
     heute: d.heute.nodes.filter(gut).map(k => ({ repo: k.repository.name, nr: String(k.number), titel: text(k.title), um: Date.parse(k.closedAt) || 0 }))
       .sort((a, b) => b.um - a.um),
     repos: reihe(d.repos?.repositories?.nodes).map(r => text(r?.name)).filter(Boolean),
@@ -145,6 +147,15 @@ export function gefiltert(projekte, filter) {
   const passt = { wartet: p => p.wartet.length, steht: p => p.wartet.some(x => x.steht), laeuft: p => p.laeuft.length,
     heute: p => p.heute.length, offen: p => p.vorhaben.some(v => v.gesamt > v.fertig) }[filter];
   return passt ? projekte.filter(passt) : projekte;
+}
+
+// Nur Kacheln mit Treffern lassen sich einschalten; die aktive lässt sich immer abschalten.
+export const waehlbar = (z, aktiv) => z.id === aktiv || (typeof z.n === "number" && z.n > 0);
+
+// Wirksame Auswahl: ohne Treffer gelten wieder alle Projekte.
+export function auswahl(projekte, filter) {
+  const liste = gefiltert(projekte, filter);
+  return filter && liste.length ? { filter, liste } : { filter: null, liste: projekte };
 }
 
 // Letzte Textausgabe einer Sitzung vom Bildschirm, höchstens drei Zeilen.

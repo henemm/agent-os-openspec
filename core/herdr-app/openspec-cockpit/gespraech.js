@@ -94,12 +94,25 @@ export function gehoert(n, s) {
   return neuerZug || Boolean(n.arbeitete && !(n.doppelt && s.status === "working"));
 }
 
+// Die Antwort ist fertig: Text da, neuer Zug seit dem Senden, und kein Zug, der schon beim Senden lief.
+export function endgueltig(n, s, g) {
+  return Boolean(g?.antwort) && (s.terminal?.turn ?? 0) > (n.turn ?? 0) && (s.status !== "working" || !n.arbeitete);
+}
+
+// Gelesene Antwort vor gemerkter; beides nur zur selben Nachricht (um).
+export function antwortFuer(n, gelesen, gespeichert) {
+  if (gelesen?.um === n.um && gelesen.antwort) return gelesen;
+  if (gespeichert?.um === n.um && gespeichert.text) return { um: n.um, gelesen: true, antwort: gespeichert.text };
+  return gelesen?.um === n.um ? gelesen : { gelesen: false, antwort: "" };
+}
+
 // Wo die letzte Nachricht steht. n: { text, phase, turn, arbeitete }, s: Sitzung oder null, g: Ergebnis von antwortVom.
 export function standVon(n, s, g) {
   if (n.phase === "start") return { art: "start", text: "Leitstand wird gestartet …" };
   if (n.phase === "zustellung") return { art: "zustellung", text: "Wird zugestellt …" };
   if (!s) return { art: "weg", text: "Angekommen, aber der Leitstand ist gerade nicht zu sehen." };
   if (s.status === "blocked") return { art: "rueckfrage", text: "Der Leitstand hat eine Rückfrage an dich." };
+  if (endgueltig(n, s, g)) return { art: "antwort", text: "Der Leitstand hat geantwortet." };
   if (s.status === "working") return n.arbeitete && !g.gelesen ? { art: "wartet", text: "Angekommen. Der Leitstand liest sie nach der laufenden Arbeit." }
     : { art: "arbeitet", text: "Angekommen. Der Leitstand arbeitet …" };
   if (g.antwort) return { art: "antwort", text: "Der Leitstand hat geantwortet." };
