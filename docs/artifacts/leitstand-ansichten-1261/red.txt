@@ -1,0 +1,16 @@
+FAILED tests/test_herdr_app_ansichten_1261.py::TestCockpitZahlen::test_uebergabe_steht_und_zaehlt_einmal
+FAILED tests/test_herdr_app_ansichten_1261.py::TestCockpitZahlen::test_kachel_nennt_was_gezaehlt_wird
+FAILED tests/test_herdr_app_ansichten_1261.py::TestEinrichten::test_layout_klassisch_mit_seitenleiste_und_einem_eingabefeld
+FAILED tests/test_herdr_app_ansichten_1261.py::TestEinrichten::test_entfernen_raeumt_bilder_auf
+FAILED tests/test_herdr_app_ansichten_1261.py::TestEinrichten::test_tasten_der_vorversionen_werden_umgestellt
+FAILED tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_zahlen_rechner_und_filter
+FAILED tests/test_herdr_app_cockpit_1229.py::TestEinrichten::test_richtet_ein_ohne_umzuschalten_auch_beim_zweiten_mal
+ERROR tests/test_herdr_app_ansichten_1261.py::TestIssue::test_unlesbar_und_nicht_gefunden
+ERROR tests/test_herdr_app_ansichten_1261.py::TestIssue::test_letzter_stand_ohne_automatische_eintraege
+ERROR tests/test_herdr_app_ansichten_1261.py::TestIssue::test_kopf_worum_ziel_und_epic
+ERROR tests/test_herdr_app_ansichten_1261.py::TestIssue::test_repo_nach_ordnername
+ERROR tests/test_herdr_app_ansichten_1261.py::TestIssue::test_bilder_aus_text_und_kommentaren_juengste_zuerst
+ERROR tests/test_herdr_app_ansichten_1261.py::TestIssue::test_ohne_epic_ohne_ziel_ohne_text
+ERROR tests/test_herdr_app_ansichten_1261.py::TestIssue::test_langer_text_wird_gekuerzt
+ERROR tests/test_herdr_app_ansichten_1261.py::TestIssue::test_bildadresse_mit_sonderzeichen_bleibt_harmlos
+7 failed, 39 passed, 8 errors in 16.58s
