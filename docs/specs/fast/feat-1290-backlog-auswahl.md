@@ -114,9 +114,11 @@ von GitHub kommt, die Verteilungen aber aus den geladenen Issues). „Rest laden
   Fälle; Epic fertig und noch offen und Filter ohne Treffer zeigen die Meldungen wörtlich.
 - **AC-7:** `balken.js` steht in `DATEIEN` der Installation; der bestehende Cockpit-Test
   (`test_herdr_app_cockpit_1229.py`, `test_backlog_ansicht_1265.py`) bleibt grün.
-- **AC-8 (Nachweis):** Nach der Veröffentlichung auf dem MacBook Pro eingerichtet und im echten Fenster
-  angesehen (hell und dunkel); Zahlen mit GitHub verglichen für ein Projekt, ein Epic, ein Epic mit
-  Unter-Epic, „Ohne Epic“ und ein leeres Epic; Belege als Kommentar im Issue.
+- **AC-8 (Nachweis):** Vor der Auslieferung im echten Herdr-Fenster auf dem iMac angesehen (hell und
+  dunkel; erfundene Daten für die Bilder); Zahlen mit GitHub verglichen für ein Projekt, ein Epic, ein
+  Epic mit Unter-Epic und „Ohne Epic“; das leere Epic nur mit erfundenen Daten, weil es im echten
+  Bestand keins gibt. Im Fenster ausdrücklich nicht geprüft: Klick, Esc und Zurück per Bedienung,
+  Streifen „in Arbeit“, Filter bleibt gesetzt (nur durch die Tests belegt). Belege als Kommentar im Issue.
 
 ## Dateien
 

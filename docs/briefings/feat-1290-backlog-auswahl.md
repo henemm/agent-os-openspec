@@ -1,7 +1,7 @@
 ---
 spec_file: docs/specs/fast/feat-1290-backlog-auswahl.md
-spec_sha256: 03bc0c0844eaa19db996397478c5b52ed73c0b859dc4d52b610fe099633c44dd
-spec_frozen_sha256: 33bcb318a5fe8fe27ef74861642d8b9b8c1a90f2f82497a0688e286b4c0bc2c9
+spec_sha256: 81385a268bd908e78bccdbb532106b129dac9d5d396a1bc3ad0e3937ed263344
+spec_frozen_sha256: 2d388ee85c5fcb1570cf42cc4a0cb65c443472a4d85d4d00652b2bae6ddef985
 ---
 
 # PO-Briefing: feat-1290-backlog-auswahl
@@ -12,26 +12,26 @@ spec_frozen_sha256: 33bcb318a5fe8fe27ef74861642d8b9b8c1a90f2f82497a0688e286b4c0b
 
 ## Was gebaut wird
 
-Im Backlog folgt die Auswertung der gewählten Projekt- oder Epic-Auswahl, und jede Epic-Zeile zeigt ihren Fortschritt als Balken.
+Im Backlog folgt die Auswertung der Auswahl, und jede Epic-Zeile zeigt ihren Fortschritt als Balken.
 
 ## Definition of Done
 
-Im echten Fenster zeigt jede Epic-Zeile einen Balken mit Text, die Auswertung folgt der Auswahl, und die Zahlen stimmen mit GitHub überein.
+Nur AC-8 ändert sich: Nachweis im echten Fenster auf dem iMac vor der Auslieferung, hell und dunkel, mit erfundenen Daten.
 
 ## Wie geprüft wird
 
-Automatische Tests belegen Auswahl, Fortschrittszahlen und Balkenrechnung; das Aussehen und die Texte im Fenster prüft nur die manuelle Abnahme.
+Automatische Tests belegen die Logik; Zahlen für Projekt, Epic, Epic mit Unter-Epic und Ohne Epic werden mit GitHub abgeglichen.
 
 ## Kritische Anmerkungen
 
-- „In Arbeit“ zählt nur bei laufender Sitzung oder offener Frage; andere Tickets bleiben grau.
-- Ein Klick auf eine Projektzeile filtert die Liste nicht mehr; das Verhalten ändert sich gegenüber heute.
-- Die Bildschirmdarstellung hat keinen automatischen Test; Bau wartet auf Freigabe der Cockpit-Dateien.
+- Im Fenster nicht geprüft, nur durch Tests belegt: Klick, Esc, Zurück, Streifen „in Arbeit“, gesetzter Filter.
+- Leeres Epic nur mit erfundenen Daten prüfbar, da im echten Bestand keins existiert.
+- Ursprünglich war der Nachweis auf dem MacBook nach der Veröffentlichung vorgesehen. Auf die Frage nach dem iMac antwortetest du im Issue: „Was soll diese Frage? Ist das ein unterschied?“ Das ist keine ausdrückliche Wahl; deshalb fragen wir hier ausdrücklich.
 
 ## Freigabe-Frage
 
-Keine – Ampel gruen.
+Genügt dir der Nachweis im iMac-Fenster vor der Auslieferung, ohne Prüfung von Klick, Esc, Zurück, Streifen und Filter im Fenster?
 
 ## Ampel
 
-Ampel: gruen
+Ampel: rot
