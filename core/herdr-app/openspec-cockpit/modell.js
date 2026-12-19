@@ -59,7 +59,7 @@ export function sitzungen(agents, terminals, panes, rechnerJson, home, repoVon =
     const name = [agent.pane_name, agent.space_name, agent.title].map(n => text(n).trim()).find(Boolean) ?? "Sitzung";
     const ticket = text(labels["openspec.ticket"]).replace(/^.*#/, "").trim() || (name.match(/^#(\d+)/)?.[1] ?? "");
     return { address, pane: agent.pane ?? null, status: text(agent.status), since: agent.since ?? null, terminal, ticket,
-      titel: name.replace(/^#\d+\s*/, "") || name, schritt: SCHRITTE[step] ?? step, rechner: rechnername(vorsatz, rechnerJson),
+      titel: name.replace(/^#\d+\s*/, "") || name, schritt: SCHRITTE[step] ?? step, rechner: rechnername(vorsatz, rechnerJson), bereich: text(agent.space_name).trim(),
       projekt: projektname(labels, text(terminal.cwd), vorsatz, rechnerJson, home), repo: repoVon(vorsatz, text(terminal.cwd)) || null };
   });
 }

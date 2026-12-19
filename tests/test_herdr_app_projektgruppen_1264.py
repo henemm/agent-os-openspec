@@ -303,3 +303,26 @@ class TestLeitstandOhneLabels:
         assert erg == [[["wild/t3", "betarepo"]], "wild/t3"]
         ohne = js(AUSWAHL, s=[s[0], s[2]], r=WILD, m=WILD_M, ziel=None)
         assert len(ohne[0]) == 1 and ohne[0][0][1] == "betarepo"
+
+
+@braucht_node
+class TestLeitstandNamensregel:  # Gegenprüfung F001: nur „… Leitstand“ oder „Leitstand …“, ohne Ticketnummer
+    def adressen(self, js, s):
+        return js("return g.empfaenger(d.s, d.r, d.m).map(e => e.adresse);", s=s, r=WILD, m=WILD_M)
+
+    def test_arbeitssitzungen_mit_dem_wort_sind_keine_leitstaende(self, js):
+        nein = [bereich("wild/t1", "Leitstand-Bug beheben"), dict(bereich("wild/t2", "Leitstand Eingabefeld"), ticket="1257"),
+                dict(bereich("wild/t3", "Bau"), bereich="#1257 Leitstand Eingabefeld")]
+        for s in nein:
+            assert self.adressen(js, [s]) == [None], s
+
+    def test_leitstand_am_ende_oder_am_anfang(self, js):
+        assert self.adressen(js, [bereich("wild/t1", "flash-u Leitstand")]) == ["wild/t1"]
+        assert self.adressen(js, [bereich("wild/t1", "Leitstand alpha")]) == ["wild/t1"]
+
+    def test_bereichsname_vor_pane_titel(self, js):
+        s = dict(bereich("wild/t1", "Claude Code"), bereich="flash-u Leitstand")
+        assert self.adressen(js, [s]) == ["wild/t1"]
+        term = [{"address": "t1", "cwd": "/Users/erika/Developer/shop", "labels": {}, "state": "live"}]
+        agent = [{"address": "t1", "pane": "p", "status": "idle", "since": 1, "app": "claude-code", "pane_name": "Claude Code", "space_name": "shop Leitstand"}]
+        assert js("return m.sitzungen(d.a, d.t, [], '{}', '/Users/erika').map(s => s.bereich);", a=agent, t=term) == ["shop Leitstand"]

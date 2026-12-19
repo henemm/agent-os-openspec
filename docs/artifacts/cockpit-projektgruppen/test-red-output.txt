@@ -265,3 +265,26 @@ E     Use -v to get more diff
 FAILED tests/test_herdr_app_projektgruppen_1264.py::TestLeitstandOhneLabels::test_name_mit_leitstand_und_ordner
 FAILED tests/test_herdr_app_projektgruppen_1264.py::TestLeitstandOhneLabels::test_label_vor_name_und_ein_eintrag_je_projekt
 2 failed, 1 passed, 18 deselected in 0.37s
+
+===== Gegenprüfung F001 (#1264): Leitstand-Namensregel, roter Lauf vor dem Fix =====
+F.F                                                                      [100%]
+=================================== FAILURES ===================================
+_ TestLeitstandNamensregel.test_arbeitssitzungen_mit_dem_wort_sind_keine_leitstaende _
+tests/test_herdr_app_projektgruppen_1264.py:317: in test_arbeitssitzungen_mit_dem_wort_sind_keine_leitstaende
+    assert self.adressen(js, [s]) == [None], s
+E   AssertionError: {'address': 'wild/t1', 'projekt': 'alpha-ordner', 'repo': 'beta-repo', 'rechner': 'Wild', ...}
+E   assert ['wild/t1'] == [None]
+E     
+E     At index 0 diff: 'wild/t1' != None
+E     Use -v to get more diff
+__________ TestLeitstandNamensregel.test_bereichsname_vor_pane_titel ___________
+tests/test_herdr_app_projektgruppen_1264.py:325: in test_bereichsname_vor_pane_titel
+    assert self.adressen(js, [s]) == ["wild/t1"]
+E   AssertionError: assert [None] == ['wild/t1']
+E     
+E     At index 0 diff: None != 'wild/t1'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestLeitstandNamensregel::test_arbeitssitzungen_mit_dem_wort_sind_keine_leitstaende
+FAILED tests/test_herdr_app_projektgruppen_1264.py::TestLeitstandNamensregel::test_bereichsname_vor_pane_titel
+2 failed, 1 passed, 21 deselected in 0.86s

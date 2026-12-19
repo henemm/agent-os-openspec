@@ -12,7 +12,8 @@ const verbunden = (maschinen, name) => maschinen.some(m => m.name === name && m.
 // Leitstände per Label oder Bereichsname; ohne beides am Bereichsnamen mit „Leitstand“, dann höchstens einer je Projektgruppe (#1264).
 export function empfaenger(sitzungen, rechnerJson, maschinen, zuordnung = {}) {
   const sicher = s => s.terminal.labels?.["openspec.rolle"] === "leitstand" || s.titel === bereichsName(s.projekt);
-  const benannt = sitzungen.filter(s => !sicher(s) && /leitstand/i.test(s.titel ?? ""));
+  const name = s => String(s.bereich || s.titel || "").trim(); // Bereichsname vor Pane-Titel
+  const benannt = sitzungen.filter(s => !sicher(s) && !s.ticket && !/#\d+/.test(name(s)) && /(^|\s)leitstand$|^leitstand\s/i.test(name(s)));
   const kandidaten = [...sitzungen.filter(sicher), ...benannt.filter((s, i) => !benannt.slice(0, i).some(a => gleich(a, s)))];
   const laufend = kandidaten.filter(s => sicher(s) || !kandidaten.some(a => sicher(a) && gleich(a, s)))
     .map(s => ({ projekt: s.projekt, repo: s.repo ?? null, adresse: s.address, rechner: s.rechner, sitzung: s, ort: null, erreichbar: verbunden(maschinen, maschineAus(s.address)) }));
@@ -25,7 +26,7 @@ export function empfaenger(sitzungen, rechnerJson, maschinen, zuordnung = {}) {
 export function empfaengerVon(liste, ziel, maschinen) {
   if (!ziel) return liste[0] ?? null;
   return liste.find(e => e.adresse && e.adresse === ziel.adresse) ?? liste.find(e => gleich(e, ziel))
-    ?? { projekt: ziel.projekt, adresse: null, rechner: "", sitzung: null, ort: null, erreichbar: !ziel.adresse || verbunden(maschinen, maschineAus(ziel.adresse)) };
+    ?? { projekt: ziel.projekt, repo: ziel.repo ?? null, adresse: null, rechner: "", sitzung: null, ort: null, erreichbar: !ziel.adresse || verbunden(maschinen, maschineAus(ziel.adresse)) };
 }
 
 export function lage(e) {
