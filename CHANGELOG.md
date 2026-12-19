@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.93.1] - 2026-12-19
+
+### Changed — Ticket-Leiste in „Klassisch“ (#1278)
+- Ganz oben in der Leiste steht jetzt der Projektname als große Hauptüberschrift (PO-Wunsch nach der Auslieferung); die Zeile mit Nummer und Titel darunter bleibt.
+
 ## [4.93.0] - 2026-12-19
 
 ### Added — Offene Entscheidungen des Leitstands bleiben unter „Entscheidungen“ stehen (#1205)

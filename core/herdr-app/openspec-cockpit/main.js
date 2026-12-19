@@ -8,7 +8,7 @@ import { agents, terminals, panes, machines, focused, hc, exec, run, theme, sett
 import { sitzungen, cockpit, auswahl, waehlbar, letzteAusgabe, nachVorn, ausGithub, tagesbeginn, uhr, ABFRAGE } from "./modell.js";
 import { stapel, lesauftraege, standVon, zustellen, taste, FRIST } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, endgueltig, antwortFuer, standVon as nachrichtStand } from "./gespraech.js";
-import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis, issueLage, ticketLage, ticketSichtbar, gewaehlteSitzung } from "./issue.js";
+import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis, issueLage, ticketLage, ticketProjekt, ticketSichtbar, gewaehlteSitzung } from "./issue.js";
 import { repoZwischenspeicher, zielVon, gleicheGruppe, anzeigeSetzen } from "./projekte.js";
 import { rolleAus } from "./leitstand.js";
 import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN } from "./backlog.js";
@@ -512,6 +512,7 @@ export default class OpenspecCockpit extends View {
         .child(div().flex_1().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.muted).child("Ticket dieser Sitzung"))
         .child(this.knopf(t, "lw-t-aus", "Ausblenden", aus, "leer")))
       .child(v_flex().id(`lw-t-${i?.key ?? ""}`).flex_1().min_h(0).w_full().p(16).gap(16).overflow_y_scrollbar()
+        .children(ticketProjekt(s) ? [div().id("lw-t-projekt").w_full().text_size(22).line_height("28px").font_semibold().text_color(t.foreground).child(ticketProjekt(s))] : [])
         .children(lage ? [this.still(t, lage)] : [])
         .children(inhalt ? [...(hinweis ? [this.still(t, hinweis)] : kurz), div().flex_none().h(1).w_full().bg(t.border),
           this.issueKopf(t, i, e), this.epicBlock(t, e.issue), this.standBlock(t, i, e.issue)] : []));

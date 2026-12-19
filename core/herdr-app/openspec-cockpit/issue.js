@@ -155,3 +155,6 @@ export function gewaehlteSitzung(fokus, zuletzt, sitzungen) {
 
 // Ab 1200 px gilt die gemerkte Wahl (ohne Wahl sichtbar), darunter weicht die Leiste, außer „Ticket zeigen“ holte sie.
 export const ticketSichtbar = ({ gemerkt, breite, trotzdem }) => (breite >= 1200 ? gemerkt !== false : Boolean(trotzdem));
+
+// Hauptüberschrift der Ticket-Leiste (#1278): das Projekt der gewählten Sitzung; leer, wenn keines bekannt ist.
+export const ticketProjekt = s => (text(s?.projekt) === "Ohne Projekt" ? "" : text(s?.projekt).trim());
