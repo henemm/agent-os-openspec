@@ -17,11 +17,11 @@ BEFEHLE = REPO_ROOT / "docs" / "befehle"
 # #740: Budgets auf die Tabelle der Spec docs/specs/feat-740-texte-kuerzen.md gesenkt
 # (Summe 49 500, kein Befehl über 8 000 Bytes).
 BUDGETS = {
-    "00-intake.md": 6100,  # #994: +500 Nachweis-Weg; #905: +400 Phasenende (chain)
+    "00-intake.md": 6450,  # #1283: +350 Ticket-Zusammenfassung; #994: +500 Nachweis-Weg; #905: +400 Phasenende (chain)
     "01-feature.md": 1500,
     "10-context.md": 2500,
     "20-analyse.md": 3000,
-    "30-write-spec.md": 5000,
+    "30-write-spec.md": 5300,  # #1283: +300 Ticket-Zusammenfassung
     "40-tdd-red.md": 2900,
     "50-implement.md": 8000,  # #1006: +300 Nachprüfung nach neuem Hauptstand
     "60-validate.md": 7900,

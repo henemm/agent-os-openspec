@@ -31,6 +31,10 @@ Aus ARGUMENTS oder letzter Nachricht; nur lesen: `Explore` (#834).
 Mit Issue-Nummer(n): `python3 .claude/hooks/session_singleton_guard.py claim --issue <N>[,<M>...]`.
 Dann `workflow.py issue-brief <N>`; ist `PROBLEM=` oder `ZIEL=` leer oder falsch: `workflow.py issue-brief <N> --problem "<was heute stört>" --ziel "<was danach gilt>"` (Alltagssprache).
 
+### 1e. Ticket-Zusammenfassung (#1283)
+
+`python3 .claude/hooks/ticket_zusammenfassung.py read <N>`. Nur bei `ZUSAMMENFASSUNG=fehlt` die vier Teile in Alltagssprache aus dem Issue-Text schreiben: `ticket_zusammenfassung.py write <N> --ziel "…" --warum "…" --aendert "…" (1–3×) --nicht-dabei "…"`. Vorhandene nicht anfassen; `offline` hält nichts an.
+
 ### 1d. Nur Nachweis offen? (#994)
 
 Mit Issue-Nummer: `workflow.py nachweis <N>`. `WEG=bau`: weiter wie bisher. `WEG=pruefen`: `BEFUND` lesen; nur Nachweise fehlen → `--nur-nachweis` anhängen, sonst weiter wie bisher.

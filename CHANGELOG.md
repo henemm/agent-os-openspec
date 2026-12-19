@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.91.0] - 2026-12-19
+
+### Added — Ticket-Zusammenfassung in Alltagssprache im Issue (#1283, Teil 1 von #1278)
+- Jedes Issue kann oben einen festen, maschinenlesbaren Block mit Ziel, Warum, Was sich ändert (höchstens drei Punkte) und Nicht dabei tragen. `/00-intake` schreibt ihn, wenn er fehlt; `/30-write-spec` schärft ihn nach der Freigabe (ersetzt, nie doppelt, übriger Text unverändert). Neues Hilfsmodul `ticket_zusammenfassung.py` (`read`/`write`, ohne GitHub-Zugang `ZUSAMMENFASSUNG=offline`), Form in `docs/ticket-zusammenfassung.md`.
+
 ## [4.90.1] - 2026-12-19
 
 ### Fixed — Selbst-Leeren: nach einem Abbruch geht die Arbeit weiter (#1178)
