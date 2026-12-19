@@ -1,0 +1,287 @@
+FFFFFFFFFFFFF                                                            [100%]
+=================================== FAILURES ===================================
+____ TestEineZeile.test_ordner_und_repo_ergeben_eine_zeile_mit_anzeigenamen ____
+tests/test_herdr_app_anzeige_1264.py:78: in test_ordner_und_repo_ergeben_eine_zeile_mit_anzeigenamen
+    assert js(ZEILEN, s=s, gh=github(REPO), r=MIT) == [[NAME, 2, 1]]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_ordner_und_repo_ergeben_e0/lauf.mjs:4
+E     const erg = await (async () => { p.anzeigeSetzen(d.r); const b = m.cockpit(d.s, [], m.ausGithub(d.gh), {});return b.projekte.map(x => [x.name, x.sitzungen.length, x.vorhaben.length]); })(); console.log(JSON.stringify(erg ?? null));
+E                                        ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_ordner_und_repo_ergeben_e0/lauf.mjs:4:36
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_ordner_und_repo_ergeben_e0/lauf.mjs:4:187
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+__________________ TestEineZeile.test_echter_eintrag_the_wild __________________
+tests/test_herdr_app_anzeige_1264.py:83: in test_echter_eintrag_the_wild
+    assert js(ZEILEN, s=s, gh=github("playground-wild-poc"), r=r) == [["The Wild", 1, 1]]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_echter_eintrag_the_wild0/lauf.mjs:4
+E     const erg = await (async () => { p.anzeigeSetzen(d.r); const b = m.cockpit(d.s, [], m.ausGithub(d.gh), {});return b.projekte.map(x => [x.name, x.sitzungen.length, x.vorhaben.length]); })(); console.log(JSON.stringify(erg ?? null));
+E                                        ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_echter_eintrag_the_wild0/lauf.mjs:4:36
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_echter_eintrag_the_wild0/lauf.mjs:4:187
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+______________ TestEineZeile.test_sitzung_mit_git_ziel_der_gruppe ______________
+tests/test_herdr_app_anzeige_1264.py:87: in test_sitzung_mit_git_ziel_der_gruppe
+    assert js(ZEILEN, s=s, gh=github(REPO), r=MIT) == [[NAME, 2, 1]]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_sitzung_mit_git_ziel_der_0/lauf.mjs:4
+E     const erg = await (async () => { p.anzeigeSetzen(d.r); const b = m.cockpit(d.s, [], m.ausGithub(d.gh), {});return b.projekte.map(x => [x.name, x.sitzungen.length, x.vorhaben.length]); })(); console.log(JSON.stringify(erg ?? null));
+E                                        ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_sitzung_mit_git_ziel_der_0/lauf.mjs:4:36
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_sitzung_mit_git_ziel_der_0/lauf.mjs:4:187
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+___________ TestEineZeile.test_ohne_eintrag_bleibt_alles_wie_bisher ____________
+tests/test_herdr_app_anzeige_1264.py:91: in test_ohne_eintrag_bleibt_alles_wie_bisher
+    erg = js(ZEILEN, s=s, gh=github(REPO), r=OHNE)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_ohne_eintrag_bleibt_alles0/lauf.mjs:4
+E     const erg = await (async () => { p.anzeigeSetzen(d.r); const b = m.cockpit(d.s, [], m.ausGithub(d.gh), {});return b.projekte.map(x => [x.name, x.sitzungen.length, x.vorhaben.length]); })(); console.log(JSON.stringify(erg ?? null));
+E                                        ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_ohne_eintrag_bleibt_alles0/lauf.mjs:4:36
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_ohne_eintrag_bleibt_alles0/lauf.mjs:4:187
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+__________________ TestEineZeile.test_anzeigename_und_gruppe ___________________
+tests/test_herdr_app_anzeige_1264.py:95: in test_anzeigename_und_gruppe
+    erg = js("p.anzeigeSetzen(d.r); return [p.anzeigeName(d.o), p.anzeigeName(d.re), p.anzeigeName('fremd'),"
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_anzeigename_und_gruppe0/lauf.mjs:4
+E     const erg = await (async () => { p.anzeigeSetzen(d.r); return [p.anzeigeName(d.o), p.anzeigeName(d.re), p.anzeigeName('fremd'), p.gruppe({ projekt: d.o }) === p.gruppe({ repo: d.re }), p.gruppe({ projekt: d.n }) === p.gruppe({ projekt: d.o }), p.gleicheGruppe({ projekt: 'fremd' }, { projekt: d.o })]; })(); console.log(JSON.stringify(erg ?? null));
+E                                        ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_anzeigename_und_gruppe0/lauf.mjs:4:36
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_anzeigename_und_gruppe0/lauf.mjs:4:305
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+________ TestEingabefeld.test_ein_startbarer_empfaenger_fuer_die_gruppe ________
+tests/test_herdr_app_anzeige_1264.py:104: in test_ein_startbarer_empfaenger_fuer_die_gruppe
+    erg = js("p.anzeigeSetzen(d.r); return g.empfaenger([], d.r, d.mm).map(e => [e.projekt, Boolean(e.ort)]);", r=MIT, mm=MASCHINEN)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_ein_startbarer_empfaenger0/lauf.mjs:4
+E     const erg = await (async () => { p.anzeigeSetzen(d.r); return g.empfaenger([], d.r, d.mm).map(e => [e.projekt, Boolean(e.ort)]); })(); console.log(JSON.stringify(erg ?? null));
+E                                        ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_ein_startbarer_empfaenger0/lauf.mjs:4:36
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_ein_startbarer_empfaenger0/lauf.mjs:4:132
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+______________ TestEingabefeld.test_ohne_eintrag_zwei_empfaenger _______________
+tests/test_herdr_app_anzeige_1264.py:108: in test_ohne_eintrag_zwei_empfaenger
+    erg = js("p.anzeigeSetzen(d.r); return g.empfaenger([], d.r, d.mm).map(e => e.projekt);", r=OHNE, mm=MASCHINEN)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_ohne_eintrag_zwei_empfaen0/lauf.mjs:4
+E     const erg = await (async () => { p.anzeigeSetzen(d.r); return g.empfaenger([], d.r, d.mm).map(e => e.projekt); })(); console.log(JSON.stringify(erg ?? null));
+E                                        ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_ohne_eintrag_zwei_empfaen0/lauf.mjs:4:36
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_ohne_eintrag_zwei_empfaen0/lauf.mjs:4:114
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_ TestEingabefeld.test_laufender_leitstand_verdraengt_alle_startbaren_der_gruppe _
+tests/test_herdr_app_anzeige_1264.py:114: in test_laufender_leitstand_verdraengt_alle_startbaren_der_gruppe
+    erg = js("p.anzeigeSetzen(d.r); return g.empfaenger([d.l], d.r, d.mm).map(e => [e.projekt, e.adresse]);", l=l, r=MIT, mm=MASCHINEN)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_laufender_leitstand_verdr0/lauf.mjs:4
+E     const erg = await (async () => { p.anzeigeSetzen(d.r); return g.empfaenger([d.l], d.r, d.mm).map(e => [e.projekt, e.adresse]); })(); console.log(JSON.stringify(erg ?? null));
+E                                        ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_laufender_leitstand_verdr0/lauf.mjs:4:36
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_laufender_leitstand_verdr0/lauf.mjs:4:130
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+______________ TestEingabefeld.test_filter_klick_und_ziel_merker _______________
+tests/test_herdr_app_anzeige_1264.py:119: in test_filter_klick_und_ziel_merker
+    erg = js("p.anzeigeSetzen(d.r); const b = m.cockpit(d.s, [], m.ausGithub(d.gh), {}), f = m.gefiltert(b.projekte, 'laeuft');"
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_filter_klick_und_ziel_mer0/lauf.mjs:4
+E     const erg = await (async () => { p.anzeigeSetzen(d.r); const b = m.cockpit(d.s, [], m.ausGithub(d.gh), {}), f = m.gefiltert(b.projekte, 'laeuft');const ziel = JSON.parse(JSON.stringify(p.zielVon(f[0]))), liste = g.empfaenger([], d.r, d.mm), e = g.empfaengerVon(liste, ziel, d.mm);return [f.map(x => x.name), ziel.projekt, d.s.filter(x => p.gleicheGruppe(x, f[0])).length, b.projekte.filter(x => p.gleicheGruppe(x, ziel)).length, liste.length, Boolean(e.ort), p.gleicheGruppe(e, ziel)]; })(); console.log(JSON.stringify(erg ?? null));
+E                                        ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_filter_klick_und_ziel_mer0/lauf.mjs:4:36
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_filter_klick_und_ziel_mer0/lauf.mjs:4:489
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+_____________ TestRobust.test_gross_klein_bindestrich_unterstrich ______________
+tests/test_herdr_app_anzeige_1264.py:132: in test_gross_klein_bindestrich_unterstrich
+    assert js(ZEILEN, s=s, gh=github("repo_zwei"), r=r) == [[NAME, 1, 1]]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_gross_klein_bindestrich_u0/lauf.mjs:4
+E     const erg = await (async () => { p.anzeigeSetzen(d.r); const b = m.cockpit(d.s, [], m.ausGithub(d.gh), {});return b.projekte.map(x => [x.name, x.sitzungen.length, x.vorhaben.length]); })(); console.log(JSON.stringify(erg ?? null));
+E                                        ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_gross_klein_bindestrich_u0/lauf.mjs:4:36
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_gross_klein_bindestrich_u0/lauf.mjs:4:187
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+____________ TestRobust.test_kaputtes_oder_fehlendes_json_wirft_nie ____________
+tests/test_herdr_app_anzeige_1264.py:139: in test_kaputtes_oder_fehlendes_json_wirft_nie
+    erg = js("return d.boese.map(r => { p.anzeigeSetzen(d.r0); p.anzeigeSetzen(r);"
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_kaputtes_oder_fehlendes_j0/lauf.mjs:4
+E     const erg = await (async () => { return d.boese.map(r => { p.anzeigeSetzen(d.r0); p.anzeigeSetzen(r); return [p.anzeigeName(d.o), p.gruppe({ projekt: d.o }) === p.gruppe({ repo: d.re })]; }); })(); console.log(JSON.stringify(erg ?? null));
+E                                                                  ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_kaputtes_oder_fehlendes_j0/lauf.mjs:4:62
+E         at Array.map (<anonymous>)
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_kaputtes_oder_fehlendes_j0/lauf.mjs:4:49
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_kaputtes_oder_fehlendes_j0/lauf.mjs:4:195
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+________________ TestIssueOrt.test_issue_repos_ueber_die_gruppe ________________
+tests/test_herdr_app_anzeige_1264.py:150: in test_issue_repos_ueber_die_gruppe
+    erg = js("p.anzeigeSetzen(d.r); return [i.issueRepos({ projekt: d.o, repo: null }, d.r, []),"
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_issue_repos_ueber_die_gru0/lauf.mjs:4
+E     const erg = await (async () => { p.anzeigeSetzen(d.r); return [i.issueRepos({ projekt: d.o, repo: null }, d.r, []), i.issueRepos({ projekt: d.n, repo: null }, d.r, []), i.issueRepos({ projekt: 'fremd', repo: null }, d.r, [])]; })(); console.log(JSON.stringify(erg ?? null));
+E                                        ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_issue_repos_ueber_die_gru0/lauf.mjs:4:36
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_issue_repos_ueber_die_gru0/lauf.mjs:4:230
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+_________ TestIssueOrt.test_echter_eintrag_findet_playground_wild_poc __________
+tests/test_herdr_app_anzeige_1264.py:158: in test_echter_eintrag_findet_playground_wild_poc
+    erg = js("p.anzeigeSetzen(d.r); return [i.issueRepos({ projekt: 'flash-u_ontologie', repo: null }, d.r, []),"
+tests/test_herdr_app_anzeige_1264.py:53: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_echter_eintrag_findet_pla0/lauf.mjs:4
+E     const erg = await (async () => { p.anzeigeSetzen(d.r); return [i.issueRepos({ projekt: 'flash-u_ontologie', repo: null }, d.r, []), i.issueRepos({ projekt: 'The Wild', repo: null }, d.r, [])]; })(); console.log(JSON.stringify(erg ?? null));
+E                                        ^
+E     
+E     TypeError: p.anzeigeSetzen is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_echter_eintrag_findet_pla0/lauf.mjs:4:36
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1760/test_echter_eintrag_findet_pla0/lauf.mjs:4:196
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_anzeige_1264.py::TestEineZeile::test_ordner_und_repo_ergeben_eine_zeile_mit_anzeigenamen
+FAILED tests/test_herdr_app_anzeige_1264.py::TestEineZeile::test_echter_eintrag_the_wild
+FAILED tests/test_herdr_app_anzeige_1264.py::TestEineZeile::test_sitzung_mit_git_ziel_der_gruppe
+FAILED tests/test_herdr_app_anzeige_1264.py::TestEineZeile::test_ohne_eintrag_bleibt_alles_wie_bisher
+FAILED tests/test_herdr_app_anzeige_1264.py::TestEineZeile::test_anzeigename_und_gruppe
+FAILED tests/test_herdr_app_anzeige_1264.py::TestEingabefeld::test_ein_startbarer_empfaenger_fuer_die_gruppe
+FAILED tests/test_herdr_app_anzeige_1264.py::TestEingabefeld::test_ohne_eintrag_zwei_empfaenger
+FAILED tests/test_herdr_app_anzeige_1264.py::TestEingabefeld::test_laufender_leitstand_verdraengt_alle_startbaren_der_gruppe
+FAILED tests/test_herdr_app_anzeige_1264.py::TestEingabefeld::test_filter_klick_und_ziel_merker
+FAILED tests/test_herdr_app_anzeige_1264.py::TestRobust::test_gross_klein_bindestrich_unterstrich
+FAILED tests/test_herdr_app_anzeige_1264.py::TestRobust::test_kaputtes_oder_fehlendes_json_wirft_nie
+FAILED tests/test_herdr_app_anzeige_1264.py::TestIssueOrt::test_issue_repos_ueber_die_gruppe
+FAILED tests/test_herdr_app_anzeige_1264.py::TestIssueOrt::test_echter_eintrag_findet_playground_wild_poc
+13 failed in 3.34s

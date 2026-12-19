@@ -36,6 +36,8 @@ BILD = "https://github.com/henemm/shop/blob/abc123/docs/hell.png?raw=true"
 @pytest.fixture
 def js(tmp_path):
     shutil.copy(CORE / "openspec-cockpit/issue.js", tmp_path / "issue.js")
+    shutil.copy(CORE / "openspec-projekte/modell.js", tmp_path / "projekte.js")  # issue.js nutzt die Projektgruppe (#1264)
+    shutil.copy(CORE / "openspec-tickets/lagebild.js", tmp_path / "lagebild.js")
 
     def lauf(ausdruck, **daten):
         (tmp_path / "lauf.mjs").write_text(

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.89.0] - 2026-12-19
+
+### Changed — Cockpit: eine Zeile je Projekt, auch bei abweichenden Namen (#1264)
+
+- Sitzungen, Vorhaben und Fortschritt eines Projekts stehen in einer Zeile, zugeordnet über das GitHub-Ziel `origin` der Arbeitskopie, dann über `rechner.json`, dann über den Namen.
+- Issue-Repos eines Projekts lassen sich in `rechner.json` unter `issues` angeben; mehrere Ordner und Repos lassen sich unter `anzeige` zu einem Projekt mit eigenem Namen (z. B. „The Wild“) zusammenfassen: eine Cockpit-Zeile, ein Empfänger im Eingabefeld. Ohne Eintrag bleibt alles wie bisher.
+
 ## [4.88.1] - 2026-12-19
 
 ### Fixed — Wartemeldungen (#1209): Einrichtung für andere Rechner in der Anleitung

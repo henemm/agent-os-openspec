@@ -186,7 +186,25 @@ export function repoZwischenspeicher(lesen) {
   return { lies, repo };
 }
 
-// Eine Zuordnung für Sitzung, Projekt, Empfänger und Ziel: echtes Repo, sonst der Name (nur -/_ und Groß/Klein).
-export const gruppe = x => text(x?.repo || x?.projekt || x?.name).toLowerCase().replace(/[-_]/g, "");
+// Anzeigenamen (#1264): "anzeige": { "<Anzeigename>": ["<Ordner- oder Repo-Name>", ...] } je Rechner in rechner.json.
+const schluessel = x => text(x).toLowerCase().replace(/[-_]/g, "");
+let anzeige = new Map();
+export function anzeigeSetzen(rechnerJson) {
+  const daten = json(rechnerJson), neu = new Map();
+  for (const e of objekt(daten) ? Object.values(daten) : []) {
+    for (const [name, liste] of Object.entries(objekt(e?.anzeige) ? e.anzeige : {})) {
+      if (!name.trim() || !Array.isArray(liste)) continue;
+      for (const n of [name, ...liste.map(text)]) if (schluessel(n) && !neu.has(schluessel(n))) neu.set(schluessel(n), name);
+    }
+  }
+  anzeige = neu;
+}
+export const anzeigeName = name => anzeige.get(schluessel(name)) ?? name;
+
+// Eine Zuordnung für Sitzung, Projekt, Empfänger und Ziel: Anzeigename der Gruppe, sonst echtes Repo, sonst der Name (nur -/_ und Groß/Klein).
+export const gruppe = x => {
+  const eigen = [x?.repo, x?.projekt, x?.name].map(schluessel).find(k => k && anzeige.has(k));
+  return eigen ? schluessel(anzeige.get(eigen)) : schluessel(x?.repo || x?.projekt || x?.name);
+};
 export const gleicheGruppe = (a, b) => Boolean(a && b) && gruppe(a) === gruppe(b);
 export const zielVon = p => ({ projekt: text(p?.name || p?.projekt), repo: p?.repo || null });
