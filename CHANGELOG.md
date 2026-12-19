@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.89.3] - 2026-12-19
+
+### Fixed — Selbst-Leeren erkennt den echten Bildschirm (#1178)
+- 4.89.1 wertete jeden Bildschirm als „kein Bildschirm“, weil auch ein gültiger mit den Terminal-Abfragen beginnt; jetzt zählt nur eine Ausgabe ohne weiteren Inhalt (die Ablehnung von `hc attach`) so.
+- Die obere Trennlinie der Eingabe darf einen Namen tragen (`──── leitstand ─`); vorher las der Helfer bei Leitständen nie die Eingabezeile und leerte sie nie.
+
 ## [4.89.2] - 2026-12-19
 
 ### Fixed — Cockpit: Antwort bleibt stehen, Auswahl bei Unter-Epics (#1269, #1268)
