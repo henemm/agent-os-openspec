@@ -80,7 +80,7 @@ SCREEN_CLEAR = _screen("❯ /clear")
 
 _FAKE_HC = r'''#!{python}
 """Fake `hc`: protokolliert jeden Aufruf; Zustand in hc_plan.json, Bildschirm in screen.bin."""
-import json, subprocess, sys, time
+import json, os, subprocess, sys, time
 from pathlib import Path
 base = Path({base!r})
 plan_p = base / "hc_plan.json"
@@ -99,6 +99,9 @@ if cmd == "get":
 elif cmd == "ls":
     print(json.dumps({{"terminals": [{{"address": "x/" + term, "id": term}}]}}))
 elif cmd == "attach":
+    if os.environ.get("HC_TERMINAL_ID") == term:  # wie das echte hc (Befund 19.12.2026)
+        sys.stderr.write("refused: attach from another terminal\\n")
+        sys.exit(1)
     sys.stdout.buffer.write((base / "screen.bin").read_bytes())
     sys.stdout.buffer.flush()
 elif cmd == "keys":
@@ -588,3 +591,30 @@ def test_registered_in_hooks_json():
                                   "PostToolUse": "post", "UserPromptSubmit": "prompt",
                                   "SessionStart": "start"}[event]) for c in cmds), (event, cmds)
     assert HOOK_PY.exists() and os.access(HOOK_PY, os.X_OK)
+
+
+# --- Betriebsbefund 19.12.2026: eigenes Terminal, kein Bildschirm, Ersatzkette ----------
+
+def test_attach_without_screen_does_nothing_and_logs_reason(welt):
+    """AC-2: kein Bildschirm (hc lehnt ab/leer) -> keine Taste, keine Ersatzsitzung."""
+    welt.screen(b"")
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    assert welt.tasten() == [], welt.hc_args()
+    assert _fresh_session_calls(welt) == [], "kein Bildschirm ist kein Text des PO"
+    assert "kein Bildschirm" in welt.log_text()
+
+
+def test_replacement_session_starts_no_further_replacement(welt):
+    """AC-3: eine Ersatzsitzung mit wieder angefangenem Text startet keine weitere."""
+    marke = welt.stand_pfad().with_name(f"{TERM}.ersatz")
+    marke.parent.mkdir(parents=True, exist_ok=True)
+    marke.write_text("1")
+    welt.screen(SCREEN_TEXT)
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    assert welt.tasten() == []
+    assert _fresh_session_calls(welt) == []
+    assert "Ersatzsitzung" in welt.log_text()
