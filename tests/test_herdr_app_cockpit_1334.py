@@ -87,6 +87,16 @@ class TestKopf:
         assert (k["offen"], k["fertig"]) == ("2 offene Epics", "5 von 11 Issues fertig")
         assert self.kopf(jsb, [], projekt="wetter")["offen"] == "1 offenes Epic"
 
+    def test_auftrag_ohne_projekt_gilt_nur_in_der_ersten_gruppe(self, jsb):  # AC-2, Befund F001
+        gh = antwort([SUCHE, BEZAHLEN, epic(20, "Andere", "wetter", [teil(77)])])
+        t = [leitstand("20", projekt="")]
+        b = jsb(BILD, s=[], gh=gh, t=t)
+        assert [p["beauftragt"] for p in b["projekte"] if p["name"] in ("shop", "wetter")] == [1, 0]
+        assert zeilen(b, "wetter")["20"]["beauftragt"] is False
+        k = jsb("const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t));"
+                " return m.landkartenKopf(b);", s=[], gh=gh, t=t)
+        assert k["auftrag"] == "1 Epic beauftragt, an keinem wird gearbeitet"
+
 
 @braucht_node
 class TestJetzt:

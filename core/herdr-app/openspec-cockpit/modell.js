@@ -167,12 +167,13 @@ export function cockpit(alle, stapel, github, gemerkt = {}, auftraege = []) {
   for (const x of stapel) von(x).wartet.push(x);
   for (const e of github?.epics ?? []) von(e).epics.push(e);
   for (const h of github?.heute ?? []) von(h).heute.push(h);
-  const namen = {};
+  const namen = {}, erste = new Map(); // #1334: Auftrag ohne Projekt/Repo gilt nur in der ersten Gruppe mit dieser Epic-Nummer
+  for (const a of reihe(auftraege)) if (!a.repo && !a.projekt) erste.set(a, [...tabelle.values()].find(p => hatNummer(p.epics, a.nr)));
   const projekte = [...tabelle.values()].map(p => {
     const name = anzeigename(p, gemerkt);
     if (p.repo && p.sitzungen.length && name !== OHNE_PROJEKT) namen[p.repo] = name;
     const laeuft = laufende(p.sitzungen), aeltestes = p.wartet.find(x => x.steht);
-    const fuer = reihe(auftraege).filter(a => (a.repo ? a.repo === p.repo : a.projekt ? [name, p.repo].some(n => gleich(n, a.projekt)) : true));
+    const fuer = reihe(auftraege).filter(a => (a.repo ? a.repo === p.repo : a.projekt ? [name, p.repo].some(n => gleich(n, a.projekt)) : erste.get(a) === p));
     const { zeilen, gruppen, ohneEpic } = epicZeilen(p.epics, p.wartet, laeuft, p.sitzungen, fuer), ruht = !p.wartet.length && !laeuft.length;
     const zustand = aeltestes ? "steht" : p.wartet.length ? "wartet" : laeuft.length ? "laeuft" : p.heute.length ? "fertig" : "ruht";
     return { name, repo: p.repo, zustand, zustandText: aeltestes ? `steht ${aeltestes.dauer}` : ZUSTAND[zustand], wartet: p.wartet, laeuft, beauftragt: zeilen.filter(z => z.beauftragt).length,
@@ -189,6 +190,9 @@ export function cockpit(alle, stapel, github, gemerkt = {}, auftraege = []) {
     { id: "offen", n: github ? summe("fertig") : null, text: `von ${summe("gesamt")} fertig`, zusatz: `in ${zeilen.filter(z => !z.tiefe).length} offenen Epics` },
   ] };
 }
+
+// Epic selbst oder offenes Teil (kein Unter-Epic) mit dieser Nummer, wie epicZeilen() „beauftragt“ prüft.
+const hatNummer = (epics, nr) => epics.some(e => e.nr === nr || e.teile.some(t => !t.fertig && t.nr === nr && !e.unter.some(u => u.nr === t.nr)));
 
 const gleich = (a, b) => Boolean(text(a)) && text(a).toLowerCase() === text(b).toLowerCase();
 
