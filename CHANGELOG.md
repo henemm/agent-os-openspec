@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.10] - 2026-12-20
+
+### Fixed — Leitstand mit Plugin-Kennung wird nicht mehr von der Worktree-Pflicht blockiert (#1309)
+- `session_singleton_guard.py`: `agent_type` `agent-os-openspec:leitstand` (so setzt Claude Code die Kennung bei Plugin-Agenten, per Probe belegt) gilt wie `leitstand` als Leitstand-Hauptsitzung, weiterhin nur ohne `agent_id`; Namen, die nur auf `leitstand` enden, bleiben gesperrt.
+
 ## [4.96.9] - 2026-12-20
 
 ### Fixed — `ship.py` liefert ohne Workflow aus, wenn der PR-Text einen Schließ-Vermerk trägt (#1304)
