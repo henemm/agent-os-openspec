@@ -181,6 +181,10 @@ export function cockpit(alle, stapel, github, gemerkt = {}) {
 export function gefiltert(projekte, filter) {
   const passt = { wartet: p => p.wartet.length, steht: p => p.wartet.some(x => x.steht), laeuft: p => p.laeuft.length,
     heute: p => p.heute.length, offen: p => p.epics.some(v => v.gesamt > v.fertig) }[filter];
+  if (typeof filter === "string" && filter.startsWith("rechner:")) { // Zeile der Auslastung (#1262)
+    const namen = filter.slice(8).split("|");
+    return projekte.filter(p => (p.sitzungen ?? []).some(s => namen.includes(s.rechner)));
+  }
   return passt ? projekte.filter(passt) : projekte;
 }
 

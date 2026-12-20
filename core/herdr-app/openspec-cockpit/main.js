@@ -13,6 +13,7 @@ import { repoZwischenspeicher, zielVon, gleicheGruppe, anzeigeSetzen } from "./p
 import { rolleAus } from "./leitstand.js";
 import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN, auswahl as blAuswahl, fortschritt, hinweiseFuer } from "./backlog.js";
 import { balken } from "./balken.js";
+import { zeilen as auslastungZeilen, merken } from "./auslastung.js";
 
 const MERKE = "openspec.leitstand", ANSICHTEN = [["entscheidungen", "Entscheidungen", "⌘1"], ["cockpit", "Cockpit", "⌘2"], ["klassisch", "Klassisch", "⌘3"], ["backlog", "Backlog", "⌘4"]];
 const ICON = "mods/workspace-chrome/", START_FRIST = 90000, BILDER = "openspec-bilder";
@@ -41,7 +42,7 @@ const oeffnen = s => (s.pane ? zeigen("klassisch", s.pane) : run("terminal.peek"
 export default class OpenspecCockpit extends View {
   init(_props, cx) {
     Object.assign(this, { teil: props()?.teil ?? "buehne", lesen: {}, unterwegs: new Set(), weg: new Set(), spaeter: {}, vorn: null,
-      gesendet: [], meldung: "", anders: null, projekt: null, filter: null, github: null, ghFehler: false, rechnerJson: null,
+      gesendet: [], meldung: "", anders: null, projekt: null, filter: null, github: null, ghFehler: false, rechnerJson: null, auslastung: null, auslastungLetzter: {}, auslastungZeit: 0,
       breite: 1300, epicsAuf: {}, fokus: null, ruf: null, issues: {}, bilder: {}, hoehe: null,
       rolle: null, zuordnung: {}, schreibt: false, auswahl: false, grund: "", gelesen: null, leseStand: null, leseBis: 0,
       bl: { github: null, fehler: false, um: 0, stand: 0, laedt: false, sichtbar: false, filter: {}, auf: {}, alle: null, wahl: null, projekt: null } });
@@ -119,6 +120,23 @@ export default class OpenspecCockpit extends View {
       try { this.rolle = rolleAus(await readTextFile(`${home()}/.config/herdr-core/leitstand-agent.json`)); } catch { this.rolle = null; }
       try { this.zuordnung = JSON.parse(await readTextFile(`${appHome()}/mods/openspec-leitstand/installation.json`) ?? "{}").maschinen ?? {}; } catch { this.zuordnung = {}; }
       cx.notify();
+    });
+    this.auslastungMessen(cx);
+  }
+
+  // Auslastung der Rechner (#1262) in eigenem Lauf, damit die Messung (bis 45 s) nichts aufhält; nie zwei zugleich.
+  auslastungMessen(cx) {
+    if (this.messt) return;
+    this.messt = true;
+    cx.spawn(async cx => {
+      try {
+        const pfad = JSON.parse(await readTextFile(`${appHome()}/mods/openspec-cockpit/installation.json`) ?? "{}").auslastung;
+        const m = pfad ? JSON.parse((await exec("python3", [pfad], { timeout: 45000 })).stdout) : null;
+        if (m && typeof m === "object" && m.rechner) {
+          Object.assign(this, { auslastung: m, auslastungLetzter: merken(this.auslastungLetzter, m, Date.now()), auslastungZeit: Date.now() });
+          cx.notify();
+        }
+      } catch { /* bei Fehler bleibt der alte Stand, sonst die bisherigen Rechnerzahlen */ } finally { this.messt = false; }
     });
   }
 
@@ -609,6 +627,7 @@ export default class OpenspecCockpit extends View {
 
   cockpitSeite(t, bild, schublade, breite, hell) {
     const sp = this.spalten(schublade, breite), kopf = (b, text) => b(div().min_w(0)).child(this.label(t, text)), { filter, liste } = auswahl(bild.projekte, this.filter), nur = bild.zahlen.find(z => z.id === filter);
+    const az = auslastungZeilen(this.auslastung, bild.projekte.flatMap(p => p.sitzungen ?? []), Date.now(), this.auslastungLetzter);
     return v_flex().flex_1().min_w(0).h_full().px(18).pt(16)
       .child(h_flex().flex_none().gap(8).children(bild.zahlen.map(z => this.zahl(t, z, schublade, filter))))
       .when(Boolean(nur), el => el.child(h_flex().flex_none().mt(8).px(12).gap(10).items_center().text_size(12.5).text_color(t.foreground)
@@ -624,7 +643,39 @@ export default class OpenspecCockpit extends View {
       .child(h_flex().flex_none().h(38).px(12).gap(16).items_center().border_t(1).border_color(t.border).text_size(11.5).text_color(t.muted)
         .child(div().flex_1().min_w(0).truncate().child(filter ? "Auswahl aktiv, esc zeigt wieder alle" : "Klick auf ein Projekt zeigt die Einzelheiten"))
         .child(this.legende(t))
-        .children(bild.rechner.map(r => h_flex().flex_none().gap(5).items_center().child(this.rechner(t, r.name)).child(`${r.name} ${r.n}`))));
+        .when(!az.length, el => el.children(bild.rechner.map(r => h_flex().flex_none().gap(5).items_center().child(this.rechner(t, r.name)).child(`${r.name} ${r.n}`)))))
+      .when(az.length > 0, el => el.child(this.auslastungTabelle(t, az)));
+  }
+
+  // Tabelle „Auslastung der Rechner“ (#1262), eine Zeile je Rechner; Klick filtert auf dessen Sitzungen.
+  auslastungTabelle(t, zeilen) {
+    const breiten = [150, 170, 150, 90, 230], zelle = (i, kind) => (i < breiten.length ? div().flex_none().w(breiten[i]) : div().flex_1()).min_w(0).child(kind);
+    const kopf = ["Rechner", "Plätze", "Prozessor", "Speicher", "Sitzungen", "Zustand"];
+    const alter = Math.max(0, Math.round((Date.now() - this.auslastungZeit) / 1000));
+    return v_flex().flex_none().px(12).pt(8).pb(10).gap(2).border_t(1).border_color(t.border)
+      .child(div().pb(4).child(this.label(t, `Auslastung der Rechner · gemessen vor ${alter} s`)))
+      .child(h_flex().h(22).gap(10).items_center().children(kopf.map((x, i) => zelle(i, this.label(t, x)))))
+      .children(zeilen.map(z => this.auslastungZeile(t, z, zelle)));
+  }
+
+  auslastungZeile(t, z, zelle) {
+    const id = `rechner:${z.namen.join("|")}`, an = this.filter === id, aus = z.zustand === "aus", zahl = x => String(x).replace(".", ",");
+    const prozessor = [z.prozent != null ? `${z.prozent} %` : "", z.load != null && z.kerne ? `${zahl(Math.round(z.load * 10) / 10)} von ${z.kerne}` : ""].filter(Boolean).join(" · ") || "–";
+    const voll = z.plaetze > 0 ? Math.min(z.belegt, z.plaetze) : 0, farbe = { frei: t.ansi2, voll: t.working, ausgelastet: t.blocked, aus: t.dim }[z.zustand];
+    const platz = h_flex().gap(8).items_center().child(h_flex().w(70).h(7).rounded(3).overflow_hidden().bg(t.selected)
+      .when(voll > 0, el => el.child(div().h(7).flex_basis(0).flex_grow(voll).bg(aus ? t.dim : farbe))).when(z.plaetze > voll, el => el.child(div().h(7).flex_basis(0).flex_grow(z.plaetze - voll))))
+      .child(`${z.belegt} von ${z.plaetze}`);
+    const sitz = h_flex().gap(4).child(`${z.arbeiten} arbeiten · ${z.wartet} wartet · `)
+      .child(div().text_color(z.ruht > 0 && z.zustand === "voll" ? t.working : aus ? t.dim : t.foreground).when(z.ruht > 0 && z.zustand === "voll", el => el.font_semibold()).child(`${z.ruht} ruhen`));
+    const zustand = h_flex().gap(6).items_center().child(div().flex_none().font_semibold().text_color(farbe).child(aus ? "nicht erreichbar" : z.zustand))
+      .when(Boolean(z.hinweis) && !aus, el => el.child(div().min_w(0).truncate().text_color(t.muted).child(z.hinweis)))
+      .when(aus, el => el.child(div().min_w(0).truncate().text_color(t.dim).child(z.hinweis.replace(/^nicht erreichbar,?\s*/, ""))));
+    return h_flex().id(`lw-ra-${z.name}`).h(26).px(4).gap(10).items_center().rounded(6).cursor_pointer().text_size(12).text_color(aus ? t.dim : t.foreground)
+      .when(an, el => el.bg(t.selected)).hover(s => s.bg(t.raised))
+      .on_click((_e, cx) => { this.filter = an ? null : id; this.h.focus(); cx.notify(); })
+      .child(zelle(0, h_flex().gap(5).items_center().child(this.rechner(t, z.name)).child(div().truncate().font_semibold().child(z.name))))
+      .child(zelle(1, platz)).child(zelle(2, div().truncate().child(prozessor))).child(zelle(3, div().child(z.druck ?? "–")))
+      .child(zelle(4, sitz)).child(zelle(5, zustand));
   }
 
   // Rechte Ansicht (#1314): je Epic eine Karte; ohne Sitzung oder Frage nur eine Zeile.

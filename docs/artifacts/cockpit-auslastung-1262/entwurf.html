@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Entwurf #1262: Auslastung der Rechner im Cockpit</title>
+<!-- Aufruf: ?v=heute|a|b &t=hell|dunkel. Nur erfundene Daten. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{--bg:#f1f1ee;--karte:#fff;--sel:#e0e0dd;--text:#121214;--leise:#717173;--rand:#e4e4e4;--gruen:#1a7f37;--rot:#c93c2c;--rotbg:#f9e2df;--gelb:#9a6700;--gelbbg:#f6ecd2;--spur:#e3e3df;
+font:13px/1.5 -apple-system,"Inter","Helvetica Neue",sans-serif;background:var(--bg);color:var(--text)}
+body.dunkel{--bg:#101114;--karte:#17191d;--sel:#262629;--text:#eaecf1;--leise:#8f9194;--rand:#2b2d30;--gruen:#a6bd91;--rot:#f0705f;--rotbg:#3a2224;--gelb:#e0b869;--gelbbg:#3a3322;--spur:#2b2d30}
+.f{width:1100px;padding:18px 24px;display:flex;flex-direction:column;gap:14px}
+.k{display:flex;gap:8px}.z{border:1px solid var(--rand);background:var(--karte);border-radius:10px;padding:8px 14px}.z b{font-size:20px;margin-right:6px}
+.l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--leise)}
+.zeile{border-top:1px solid var(--rand);padding:9px 12px;display:flex;gap:18px}.zeile .n{width:180px;font-weight:600}.zeile .r{color:var(--leise)}
+.fuss{border-top:1px solid var(--rand);padding:10px 12px;color:var(--leise);font-size:11.5px;display:flex;gap:16px}
+.hinweis{color:var(--leise);font-size:12px}
+.karten{display:flex;gap:10px}.kt{flex:1;border:1px solid var(--rand);background:var(--karte);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px}
+.kt h3{font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.pill{font-size:11.5px;font-weight:600;border-radius:9px;padding:1px 9px}
+.p-frei{background:var(--spur);color:var(--gruen)}.p-voll{background:var(--rotbg);color:var(--rot)}.p-last{background:var(--gelbbg);color:var(--gelb)}.p-weg{background:var(--spur);color:var(--leise)}
+.bar{height:8px;border-radius:4px;background:var(--spur);overflow:hidden}.bar i{display:block;height:100%;background:var(--gruen)}.bar.v i{background:var(--rot)}.bar.g i{background:var(--gelb)}
+.mini{display:flex;gap:10px;font-size:12px;color:var(--leise)}.mini span{display:flex;align-items:center;gap:5px}.mini b{color:var(--text)}
+.grund{font-size:12px;color:var(--rot)}.grund.g{color:var(--gelb)}.ruht{font-size:12px;color:var(--gelb)}
+table{width:100%;border-collapse:collapse;background:var(--karte);border:1px solid var(--rand);border-radius:12px;overflow:hidden}
+td,th{padding:8px 12px;text-align:left;border-top:1px solid var(--rand);font-weight:400;white-space:nowrap}th{border-top:0;color:var(--leise);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+td.b{width:200px}
+.alt{opacity:.55}
+</style></head><body>
+<script>
+const q=new URLSearchParams(location.search),v=q.get('v')||'a';document.body.className=q.get('t')==='dunkel'?'dunkel':'';
+const bar=(p,k)=>`<div class="bar ${k||''}"><i style="width:${p}%"></i></div>`;
+const zahlen=`<div class="k"><div class="z"><b>3</b>brauchen dich</div><div class="z"><b>1</b>davon steht</div><div class="z"><b>7</b>laufen</div><div class="z"><b>4</b>heute fertig</div></div>`;
+const projekte=`<div style="border:1px solid var(--rand);border-radius:12px;background:var(--karte)"><div class="zeile" style="border:0"><div class="n">Loose Ends</div><div class="r">Epic „Erinnerungen“ · 5 von 9 Schritten</div></div><div class="zeile"><div class="n">Agent OS</div><div class="r">Epic „Cockpit“ · 3 von 6 Schritten</div></div></div>`;
+let m='';
+if(v==='heute'){m=`${zahlen}<div class="l">Projekt und Epics</div>${projekte}<div class="fuss">Klick auf ein Projekt zeigt die Einzelheiten <span style="margin-left:auto">▮ iMac 3 &nbsp; ▮ MacBook Pro 2 &nbsp; ▮ Server 1</span></div><p class="hinweis">Heute: nur die Zahl der Sitzungen je Rechner, klein unten rechts.</p>`}
+if(v==='a'){m=`${zahlen}<div class="l">Auslastung der Rechner · gemessen vor 20 s</div><div class="karten">
+<div class="kt"><h3>iMac <span class="pill p-frei">frei</span></h3>${bar(37)}<div class="mini"><span><b>3 von 8</b> Plätzen</span><span>Prozessor <b>22 %</b></span><span>Speicher <b>normal</b></span></div><div class="mini"><span><b>2</b> arbeiten</span><span><b>1</b> wartet</span><span><b>0</b> ruhen</span></div></div>
+<div class="kt"><h3>MacBook Pro <span class="pill p-voll">voll</span></h3>${bar(100,'v')}<div class="mini"><span><b>6 von 6</b> Plätzen</span><span>Prozessor <b>41 %</b></span><span>Speicher <b>normal</b></span></div><div class="grund">Alle Plätze belegt, davon 2 durch ruhende Sitzungen.</div><div class="mini"><span><b>3</b> arbeiten</span><span><b>1</b> wartet</span><span><b>2</b> ruhen</span></div></div>
+<div class="kt"><h3>Server <span class="pill p-weg">nicht erreichbar</span></h3>${bar(0)}<div class="mini"><span><b>– von 2</b> Plätzen</span><span>Prozessor <b>–</b></span><span>Speicher <b>–</b></span></div><div class="grund" style="color:var(--leise)">Letzte Messung vor 14 Min.; Werte können veraltet sein.</div></div></div>
+<div class="l">Projekt und Epics</div>${projekte}<p class="hinweis">Klick auf eine Karte zeigt die Sitzungen dieses Rechners. Zustand „ausgelastet“ (Prozessor über Grenze) sieht so aus: gelbe Marke, gelber Balken, Grund „Prozessor 4,2 bei 4 Kernen“.</p>`}
+if(v==='b'){m=`${zahlen}<div class="l">Auslastung der Rechner · gemessen vor 20 s</div><table><tr><th>Rechner</th><th>Plätze</th><th>Prozessor</th><th>Speicher</th><th>Sitzungen</th><th>Zustand</th></tr>
+<tr><td><b>iMac</b></td><td class="b">${bar(37)}3 von 8</td><td>22 %</td><td>normal</td><td>2 arbeiten · 1 wartet · 0 ruhen</td><td><span class="pill p-frei">frei</span></td></tr>
+<tr><td><b>MacBook Pro</b></td><td class="b">${bar(100,'v')}6 von 6</td><td>41 %</td><td>normal</td><td>3 arbeiten · 1 wartet · <span class="ruht">2 ruhen</span></td><td><span class="pill p-voll">voll</span> <span class="grund">2 ruhende belegen Plätze</span></td></tr>
+<tr><td><b>Server</b></td><td class="b">${bar(50,'g')}1 von 2</td><td>4,2 von 4</td><td>erhöht</td><td>1 arbeitet</td><td><span class="pill p-last">ausgelastet</span> <span class="grund g">Prozessor über Grenze</span></td></tr>
+</table><p class="hinweis">Alternative B: eine Tabelle, ein Rechner je Zeile, gleiche Werte. Nicht erreichbar: Zeile grau mit „nicht erreichbar, letzter Stand vor 14 Min.“.</p><div class="l">Projekt und Epics</div>${projekte}`}
+document.body.innerHTML=`<div class="f">${m}</div>`;
+</script></body></html>
