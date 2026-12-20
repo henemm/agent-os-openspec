@@ -16,9 +16,10 @@ from herdr_app_projekte import basis_layout, dirigent  # noqa: E402
 
 NAME, MOD = "leitstand", "openspec-cockpit"
 CORE = WURZEL / "core/herdr-app"
-DATEIEN = {name: CORE / MOD / name for name in ("entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "backlog.js", "balken.js", "main.js", "mod.json")}
+DATEIEN = {name: CORE / MOD / name for name in ("entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "backlog.js", "balken.js", "auslastung.js", "main.js", "mod.json")}
 DATEIEN |= {"projekte.js": CORE / "openspec-projekte/modell.js", "lagebild.js": CORE / "openspec-tickets/lagebild.js",
             "leitstand.js": CORE / "openspec-leitstand/leitstand.js"}
+AUSLASTUNG = WURZEL / "core/hooks/dirigent_auslastung.py"  # Messung für die Tabelle (#1262)
 BILDER = HOME / "openspec-bilder"  # Zwischenspeicher des Mods (#1261)
 LAYOUT_DATEI, MOD_ORDNER, TASTEN_DATEI = HOME / f"layouts/{NAME}.json", HOME / "mods" / MOD, HOME / "keys.json"
 MERKER, ABSCHNITT = MOD_ORDNER / "installation.json", f"layout:{NAME}"
@@ -80,7 +81,7 @@ def einrichten():
         ok, text = app("check", str(kopie))
     if not ok:
         sys.exit(f"Fehler: herdr-app check ist fehlgeschlagen, nichts geändert. {text.strip()}")
-    schreibe(MERKER, json.dumps({"dirigent": dirigent()}).encode("utf-8"))  # Merker zuerst
+    schreibe(MERKER, json.dumps({"dirigent": dirigent(), "auslastung": str(AUSLASTUNG)}).encode("utf-8"))  # Merker zuerst
     for name, quelle in DATEIEN.items():
         schreibe(MOD_ORDNER / name, quelle.read_bytes())
     schreibe(LAYOUT_DATEI, layout)
