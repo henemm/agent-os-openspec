@@ -101,6 +101,7 @@ class App:
     def calls(self, name=None, sub=None) -> list:
         log = self.root / "calls.log"
         rows = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
+        rows = [r for r in rows if r[:2] != ["herdr-app", "ls"]]  # #1073: Namensabfrage
         return [r for r in rows if (name is None or r[0] == name)
                 and (sub is None or r[1:2] == [sub])]
 

@@ -368,7 +368,7 @@ def test_start_goes_through_start_session_in_tab(tmp_path):
     assert len(tabs) == 1 and len(runs) == 1, calls
     tab = tabs[0]
     assert _opt(tab, "--workspace") == WS, tab
-    assert _opt(tab, "--label") == "#547 Phasenwechsel frisch", tab
+    assert _opt(tab, "--label") == "#547 Phasenwechs", tab
     assert _opt(tab, "--env") == f"{ENV_KEY}={PANE}", tab
     assert "--no-focus" in tab, tab
     assert calls.index(tab) < calls.index(runs[0]), calls

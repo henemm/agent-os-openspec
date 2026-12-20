@@ -8326,12 +8326,56 @@ def _handoff_close_ssh(root: Path, pane: str, quelle: str) -> str:
                        shlex.join([*inner, "handoff", "--close-prev", pane])])
 
 
+LABEL_MAX_DEFAULT = 16  # #1073: die Seitenleiste der Herdr-App zeigt nur ~15 Zeichen
+
+
+def _label_max() -> int:
+    """`herdr.label_max` (ganze Zahl >= 8), sonst 16 (#1073)."""
+    try:
+        from config_loader import load_config
+        wert = ((load_config() or {}).get("herdr") or {}).get("label_max")
+        if isinstance(wert, int) and not isinstance(wert, bool) and wert >= 8:
+            return wert
+    except Exception:
+        pass
+    return LABEL_MAX_DEFAULT
+
+
 def _handoff_label(number: int) -> str:
-    """Label `#M <Titel>` (Arbeitsbereich #743, Tab #694) aus dem Titel-Cache; ohne Steuerzeichen, max. 40."""
+    """Kurzes Label `#M <Titel bis zum ersten Doppelpunkt>` (#1073), ohne Steuerzeichen."""
     title = str((cached_issue_brief(number) or {}).get("title") or "")
     title = "".join(" " if c.isspace() else c for c in title)
     title = " ".join(_re.sub(r"[\x00-\x1f\x7f]", "", title).split())
-    return f"#{number} {title}"[:40].strip()
+    title = title.split(":", 1)[0].strip()
+    return f"#{number} {title}"[:_label_max()].strip()
+
+
+def _eigener_bereichsname() -> "str | None":
+    """Vom Nutzer gesetzter Name des eigenen Herdr-Bereichs (#1073) oder None.
+
+    Aus `herdr-app ls`: Bereich mit dem Terminal `HC_TERMINAL_ID`; ein Name ohne
+    fuehrendes `#` gilt als vom Nutzer gesetzt. Jeder Fehler -> None."""
+    import shutil
+    import subprocess
+    try:
+        from herdr_env import umgebung
+        ident, app = os.environ.get("HC_TERMINAL_ID", ""), shutil.which("herdr-app")
+        if umgebung() != "hc" or not ident or not app:
+            return None
+        res = subprocess.run([app, "ls"], capture_output=True, text=True, timeout=5)
+        if res.returncode != 0:
+            return None
+        for space in json.loads(res.stdout).get("spaces") or []:
+            terminals = [t.get("terminal") for tab in space.get("tabs") or []
+                         for t in tab.get("terminals") or []]
+            if ident in terminals:
+                name = space.get("name")
+                if isinstance(name, str) and name.strip() and not name.startswith("#"):
+                    return name.strip()
+                return None
+    except Exception:
+        pass
+    return None
 
 
 HANDOFF_AUTARK_LINE = (
@@ -8742,7 +8786,7 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
     if cwd is None:
         return "no", "Worktree-Wurzel nicht ermittelbar (git rev-parse --show-toplevel)"
     number = workflow_issue_number(data)
-    label = _handoff_label(int(number)) if number else name[:40]
+    label = _eigener_bereichsname() or (_handoff_label(int(number)) if number else name[:40])
     info: dict = {}
     before = _handover_note(name, pane)  # #1031: vorlaeufiger Vermerk vor dem Start
     ok, reason = False, "Start abgebrochen"
