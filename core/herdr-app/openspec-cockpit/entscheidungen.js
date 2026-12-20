@@ -98,11 +98,14 @@ function eintrag(s, l, jetzt) {
 }
 
 // Vom Leitstand abgelegte Entscheidungen (#1205): je Label `openspec.frage.<Unixzeit>` eine, unabhängig davon, was die Sitzung gerade tut.
-const ABGELEGT = "openspec.frage.";
+// Die Grundlage dazu (#1297) nennt das Label `openspec.grundlage.<Zeit>` mit dem Pfad der Datei.
+const ABGELEGT = "openspec.frage.", GRUNDLAGE = "openspec.grundlage.";
 function abgelegte(s, jetzt) {
-  return Object.entries(s.terminal.labels ?? {}).filter(([k, v]) => k.startsWith(ABGELEGT) && v).map(([label, frage]) => {
-    const seit = parseInt(label.slice(ABGELEGT.length), 10) * 1000 || null, nummern = tickets(s, frage);
-    return { id: JSON.stringify([s.address, label, frage]), art: "Entscheidung", frage, antworten: [], dialog: false, label,
+  const labels = s.terminal.labels ?? {};
+  return Object.entries(labels).filter(([k, v]) => k.startsWith(ABGELEGT) && v).map(([label, frage]) => {
+    const zeit = label.slice(ABGELEGT.length), seit = parseInt(zeit, 10) * 1000 || null, nummern = tickets(s, frage);
+    const grundlagePfad = String(labels[GRUNDLAGE + zeit] ?? "") || null;
+    return { id: JSON.stringify([s.address, label, frage]), art: "Entscheidung", frage, antworten: [], dialog: false, label, grundlagePfad,
       sitzung: s, projekt: s.projekt, repo: s.repo ?? null, ticket: nummern[0] ?? "", tickets: nummern, seit, dauer: dauer(seit, jetzt),
       steht: seit != null && jetzt - seit >= STEHT_AB, stand: standVon(s.terminal) };
   });
@@ -148,9 +151,10 @@ export async function zustellen(x, wahl, { hc, schlafen }) {
     if (x.label) {
       if (g.state === "gone" || g.labels?.[x.label] !== x.frage) return "erledigt";
       const force = g.status?.state === "blocked" && g.status.app === "openspec" ? ["--force"] : []; // nie in einen echten Dialog tippen
-      const r = await hc(["send", "--json", ...force, adresse, `Antwort auf deine Frage „${x.frage}“: ${wahl.text}`]);
+      const r = await hc(["send", "--json", ...force, adresse, `Antwort auf deine Frage „${x.frage}“: ${wahl.text ?? wahl.antwort?.text}`]); // Knopf der Karte (#1297)
       if (r.code !== 0) return "fehler";
       await hc(["label", adresse, `${x.label}=`]);
+      if (x.grundlagePfad) await hc(["label", adresse, `${GRUNDLAGE}${x.label.slice(ABGELEGT.length)}=`]); // #1297
       return "gesendet";
     }
     if (!gleich(g)) return "erledigt";
