@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.2] - 2026-12-20
+
+### Fixed — Abschlusszeile schiebt den Folgeauftrag nicht mehr an den PO (#1202)
+- `workflow.py endstate`: „✅ Erledigt: …“ nennt den PO nie als Ausführenden von `/clear` oder `/00-intake`; mit Vorschlag steht dort „Als Nächstes startet die Sitzung #M selbst (<Grund>).“
+- `/60-validate` und `docs/befehle/60-validate.md`/`fusszeile.md`: bei Vorschlag startet die Sitzung den Folgeauftrag selbst (`ZIEL=keins`: Grund melden).
+
 ## [4.96.1] - 2026-12-20
 
 ### Fixed — Abschluss ohne Auslieferung gibt die Belegung frei (#1184)
