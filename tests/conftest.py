@@ -202,6 +202,10 @@ def _dirigent_rechnerliste_1049(monkeypatch, tmp_path_factory):
     bisherige_rechner(ordner)
     monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(ordner))
     monkeypatch.delenv("OPENSPEC_DIRIGENT_RECHNER", raising=False)
+    # #1336: Die Liste ist aus Sicht des Servers geschrieben; der Rechnername des Testrechners
+    # (z. B. "MacBook-Pro") darf `eigener()` nicht ändern.
+    import socket as _socket
+    monkeypatch.setattr(_socket, "gethostname", lambda: "testserver")
 
 
 # --- Lastfester Subprozess-Timeout (Issue #860) -----------------------------

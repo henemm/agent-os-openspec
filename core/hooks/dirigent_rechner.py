@@ -120,6 +120,10 @@ def _alt() -> "tuple[dict | None, str | None]":
 # Übergang #1050 Ende
 
 
+def _schluessel(name: str) -> str:
+    return "".join(c for c in str(name).lower() if c.isalnum())
+
+
 def eigener(cfg: "dict | None" = None) -> str:
     """Eigener Rechner: Umgebungsvariable, Eintrag mit `zugang: lokal`, einziger Eintrag ohne
     `ssh` und ohne anderen `zugang`, sonst der Systemname."""
@@ -128,6 +132,9 @@ def eigener(cfg: "dict | None" = None) -> str:
     eintraege = [(r, w) for r, w in (laden() if cfg is None else cfg).items()
                  if isinstance(w, dict)]
     lokal = [r for r, w in eintraege if w.get("zugang") == "lokal"]
+    if not lokal:  # #1336: Rechnername passt zu einem Eintrag (die Liste ist aus Sicht des Servers)
+        host = _schluessel(socket.gethostname().split(".")[0])
+        lokal = [r for r, _ in eintraege if _schluessel(r) and host.startswith(_schluessel(r))]
     ohne = [r for r, w in eintraege if not w.get("ssh") and not w.get("zugang")]
     return lokal[0] if lokal else ohne[0] if len(ohne) == 1 else systemname()
 
