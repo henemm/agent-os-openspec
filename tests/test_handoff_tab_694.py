@@ -226,14 +226,14 @@ def test_tab_create_with_env_label_no_focus(tmp_path):
     creates = _of(calls, "workspace create")
     assert len(creates) == 1, calls
     assert os.path.realpath(_opt(creates[0], "--cwd")) == os.path.realpath(proj), creates
-    assert _opt(creates[0], "--label") == "#548 Tab statt Pane", creates
+    assert _opt(creates[0], "--label") == "#548 Tab statt P", creates
     assert _opt(creates[0], "--env") == f"{ENV_KEY}={PANE}", creates
     assert "--no-focus" in creates[0], creates
     assert calls.index(creates[0]) < calls.index(tabs[0]), calls
     tab = tabs[0]
     assert _opt(tab, "--workspace") == WS, tab
     assert os.path.realpath(_opt(tab, "--cwd")) == os.path.realpath(proj), tab
-    assert _opt(tab, "--label") == "#548 Tab statt Pane", tab
+    assert _opt(tab, "--label") == "#548 Tab statt P", tab
     assert _opt(tab, "--env") == f"{ENV_KEY}={PANE}", tab
     assert "--no-focus" in tab, tab
     assert calls.index(tab) < calls.index(runs[0]), calls
@@ -269,15 +269,14 @@ def test_tab_label_cache_fallback_truncate_sanitize(tmp_path):
         labels[name] = _label_of(proj)
         _assert_clean_label(labels[name])
 
-    assert labels["cached"] == "#548 Kurzer Titel", labels
+    assert labels["cached"] == "#548 Kurzer Tite", labels  # #1073: 16 Zeichen
     assert labels["missing"] == "#548", labels
-    assert labels["long"].startswith("#548 Sehr langer Titel"), labels
+    assert labels["long"].startswith("#548 Sehr langer"), labels
     assert ("#548 " + long_title).startswith(labels["long"].rstrip()), labels
-    assert len(labels["long"]) >= 35, labels  # gekappt, nicht verworfen
+    assert len(labels["long"]) == 16, labels  # #1073: gekappt, nicht verworfen
     ctl = labels["control"]
     assert ctl.startswith("#548 Zeile"), repr(ctl)
-    for word in ("eins", "zwei", "drei", "vier"):
-        assert word in ctl, repr(ctl)
+    assert "eins" in ctl, repr(ctl)
 
 
 # --- AC-3 -------------------------------------------------------------------

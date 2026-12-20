@@ -251,7 +251,7 @@ def test_workspace_create_with_label_env_no_focus(tmp_path):
     assert len(runs) == 1, calls
     ws = creates[0]
     assert os.path.realpath(_opt(ws, "--cwd")) == os.path.realpath(proj), ws
-    assert _opt(ws, "--label") == "#548 Seitenleiste statt Tab", ws
+    assert _opt(ws, "--label") == "#548 Seitenleist", ws
     assert _opt(ws, "--env") == f"{ENV_KEY}={PANE}", ws
     assert "--no-focus" in ws, ws
     assert calls.index(ws) < calls.index(runs[0]), calls
@@ -409,7 +409,7 @@ def test_same_start_uses_own_workspace(tmp_path):
     calls = _calls(proj)
     creates = _of(calls, "workspace create")
     assert len(creates) == 1, calls
-    assert _opt(creates[0], "--label") == "#547 Phasenwechsel", creates
+    assert _opt(creates[0], "--label") == "#547 Phasenwechs", creates
     assert _opt(creates[0], "--env") == f"{ENV_KEY}={PANE}", creates
     assert "--no-focus" in creates[0], creates
     assert _of(calls, "tab create") == [] and _of(calls, "pane split") == [], calls

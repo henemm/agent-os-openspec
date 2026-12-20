@@ -66,7 +66,7 @@ def test_three_same_handoffs_leave_one_workspace(tmp_path):
         step = _calls(proj)[before:]
         creates = _of(step, "workspace create")
         assert len(creates) == 1, (i, step)
-        assert _opt(creates[0], "--label") == "#547 Phasenwechsel", creates
+        assert _opt(creates[0], "--label") == "#547 Phasenwechs", creates
         assert _opt(creates[0], "--env") == f"{ENV_KEY}={me}", creates
         assert _of(step, "tab create") == [] and _of(step, "pane split") == [], (i, step)
         runs = _of(step, "pane run")
