@@ -158,18 +158,40 @@ def intake_nummer(prompt) -> "int | None":
     return int(treffer.group(1)) if treffer else None
 
 
-def _intake_setzen(term: str, nummer: int) -> None:
+def _erzeugt(binary: str, term: str) -> str:
+    """Erzeugungszeit des Terminals laut `hc get` (`created_ms`); "" bei Fehler."""
+    try:
+        out = subprocess.run([binary, "get", term, "--json"], capture_output=True,
+                             text=True, timeout=3).stdout
+        return str(json.loads(out).get("created_ms") or "")
+    except Exception:
+        return ""
+
+
+def _intake_setzen(binary: str, term: str, nummer: int) -> None:
+    """Nummer samt Erzeugungszeit des Terminals; eine neu vergebene Kennung erbt sie nicht."""
     pfad = _pfad(term, "intake")
     tmp = pfad.with_suffix(f".{os.getpid()}.itmp")
-    tmp.write_text(str(nummer), encoding="utf-8")
+    tmp.write_text(f"{nummer} {_erzeugt(binary, term)}", encoding="utf-8")
     os.replace(tmp, pfad)
 
 
-def _intake_lesen(term: str) -> list:
+def _intake_lesen(binary: str, term: str) -> list:
+    """[Nummer], wenn sie zu diesem Terminal gehoert (gleiche Erzeugungszeit); sonst []."""
     try:
-        return [int(_pfad(term, "intake").read_text(encoding="utf-8").strip())]
+        nummer, _, zeit = _pfad(term, "intake").read_text(encoding="utf-8").strip().partition(" ")
+        if not zeit or zeit != _erzeugt(binary, term):
+            return []
+        return [int(nummer)]
     except Exception:
         return []
+
+
+def _intake_loeschen(term: str) -> None:
+    try:
+        _pfad(term, "intake").unlink()
+    except OSError:
+        pass
 
 
 def _abgeschaltet() -> bool:
@@ -225,14 +247,14 @@ def handle(payload: dict) -> None:
         nummer = intake_nummer(payload.get("prompt")) if event == "UserPromptSubmit" else None
         if nummer is not None:
             try:
-                _intake_setzen(term, nummer)
+                _intake_setzen(binary, term, nummer)
             except Exception:
                 pass
     if event != "Stop" or not erledigt(payload.get("last_assistant_message") or ""):
         return
     sid = payload.get("session_id") or ""
     nummern = sitzungs_issues(sid) if sid else sitzungs_issues()
-    nummern = sorted(set(nummern) | set(_intake_lesen(term)))
+    nummern = sorted(set(nummern) | set(_intake_lesen(binary, term)))
     if nummern and workflow_fertig() and issues_geschlossen(nummern):
         _starte_schliesser([term, marke, binary])
 
@@ -264,6 +286,8 @@ def schliessen(term: str, marke: str, binary: str,
             _protokoll(f"{term}: hc kill/rm fehlgeschlagen")
             return False
     weg = not _hc(binary, "get", term, "--json")
+    if weg:
+        _intake_loeschen(term)
     _protokoll(f"{term}: {'entfernt' if weg else 'noch da nach hc rm'}")
     return weg
 

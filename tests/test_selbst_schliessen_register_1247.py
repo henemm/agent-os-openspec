@@ -103,6 +103,8 @@ def _vorbereiten(reg, monkeypatch, tmp_path, geschlossen):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     (tmp_path / "home" / ".claude" / "openspec-selbst-schliessen").mkdir(parents=True, exist_ok=True)
     monkeypatch.setattr(reg, "_ziel", lambda: ("hc", "t9"))
+    monkeypatch.setattr(reg, "_erzeugt", lambda b, t: reg.zeit)
+    reg.zeit = "1000"
     monkeypatch.setattr(reg, "workflow_fertig", lambda: True)
     monkeypatch.setattr(reg, "issues_geschlossen", lambda n: geschlossen(n))
     monkeypatch.setattr(reg, "_starte_schliesser", lambda argv: started.append(argv))
@@ -132,4 +134,31 @@ def test_neuer_intake_ersetzt_nummer(reg, monkeypatch, tmp_path):
     _vorbereiten(reg, monkeypatch, tmp_path, lambda n: True)
     reg.handle({"hook_event_name": "UserPromptSubmit", "prompt": "/00-intake #1"})
     reg.handle({"hook_event_name": "UserPromptSubmit", "prompt": "/00-intake #2"})
-    assert reg._intake_lesen("t9") == [2]
+    assert reg._intake_lesen("hc", "t9") == [2]
+
+
+def test_neu_vergebene_kennung_erbt_nummer_nicht(reg, monkeypatch, tmp_path):
+    started = _vorbereiten(reg, monkeypatch, tmp_path, lambda n: True)
+    reg.handle({"hook_event_name": "UserPromptSubmit", "prompt": "/00-intake #1247"})
+    reg.zeit = "2000"  # gleiche Kennung t9, aber ein neues Terminal
+    reg.handle({"hook_event_name": "Stop", "session_id": SID,
+                "last_assistant_message": ERLEDIGT})
+    assert started == []
+    assert reg._intake_lesen("hc", "t9") == []
+
+
+def test_clear_im_selben_terminal_behaelt_nummer(reg, monkeypatch, tmp_path):
+    started = _vorbereiten(reg, monkeypatch, tmp_path, lambda n: True)
+    reg.handle({"hook_event_name": "UserPromptSubmit", "prompt": "/00-intake #1247"})
+    reg.handle({"hook_event_name": "UserPromptSubmit", "prompt": "/clear"})
+    reg.handle({"hook_event_name": "Stop", "session_id": "neu",
+                "last_assistant_message": ERLEDIGT})
+    assert len(started) == 1
+
+
+def test_intake_datei_wird_beim_entfernen_geloescht(reg, monkeypatch, tmp_path):
+    _vorbereiten(reg, monkeypatch, tmp_path, lambda n: True)
+    reg.handle({"hook_event_name": "UserPromptSubmit", "prompt": "/00-intake #1247"})
+    assert reg._pfad("t9", "intake").exists()
+    reg._intake_loeschen("t9")
+    assert not reg._pfad("t9", "intake").exists()
