@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.11] - 2026-12-20
+
+### Fixed — `/klaeren` startet ohne überflüssigen Intake-Hinweis (#1241)
+- Der Startbefehl im Befehlstext gibt das Kriterium aus der Einordnung als `--begruendung` mit. Der Hinweis aus #1215 erscheint damit nur noch, wenn die Begründung wirklich fehlt.
+
 ## [4.96.9] - 2026-12-20
 
 ### Fixed — `ship.py` liefert ohne Workflow aus, wenn der PR-Text einen Schließ-Vermerk trägt (#1304)
@@ -6591,6 +6596,11 @@ python3 /home/hem/agent-os-openspec/migrate_to_plugin.py /path/to/project --appl
 
 ## [Unreleased]
 
+## [4.96.11] - 2026-12-20
+
+### Fixed — `/klaeren` startet ohne überflüssigen Intake-Hinweis (#1241)
+- Der Startbefehl im Befehlstext gibt das Kriterium aus der Einordnung als `--begruendung` mit. Der Hinweis aus #1215 erscheint damit nur noch, wenn die Begründung wirklich fehlt.
+
 ## [4.92.0] - 2026-12-19
 
 ## [4.78.1] - 2026-12-18
@@ -7018,6 +7028,11 @@ adversary_gate, adversary_verdict_guard, claude_md_protection, docs_location_gua
 ---
 
 ## [Unreleased]
+
+## [4.96.11] - 2026-12-20
+
+### Fixed — `/klaeren` startet ohne überflüssigen Intake-Hinweis (#1241)
+- Der Startbefehl im Befehlstext gibt das Kriterium aus der Einordnung als `--begruendung` mit. Der Hinweis aus #1215 erscheint damit nur noch, wenn die Begründung wirklich fehlt.
 
 ## [4.92.0] - 2026-12-19
 
