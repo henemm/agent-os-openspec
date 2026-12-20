@@ -29,7 +29,8 @@ NODE = shutil.which("node")
 braucht_node = pytest.mark.skipif(NODE is None, reason="node fehlt")
 
 ORDNER, REPO = "flash-u_ontologie", "playground-wild-poc"
-DATEIEN = {"entscheidungen.js": "openspec-cockpit/entscheidungen.js", "modell.js": "openspec-cockpit/modell.js",
+DATEIEN = {"entscheidungen.js": "openspec-cockpit/entscheidungen.js", "modell.js": "openspec-cockpit/modell.js", "backlog.js": "openspec-cockpit/backlog.js",
+           "balken.js": "openspec-cockpit/balken.js",  # modell.js nutzt beide (#1282)
            "issue.js": "openspec-cockpit/issue.js", "gespraech.js": "openspec-cockpit/gespraech.js",
            "leitstand.js": "openspec-leitstand/leitstand.js", "projekte.js": "openspec-projekte/modell.js",
            "lagebild.js": "openspec-tickets/lagebild.js"}
@@ -84,7 +85,7 @@ class TestEineZeile:
         assert len(b["projekte"]) == 1
         p = projekt(b, ORDNER)
         assert (p["repo"], len(p["sitzungen"]), len(p["laeuft"]), len(p["heute"])) == (REPO, 1, 1, 1)
-        v = p["vorhaben"][0]
+        v = p["epics"][0]
         assert (v["fertig"], v["gesamt"], v["aktiv"]) == (1, 2, True)
         assert not any("playground" in q["name"] for q in b["projekte"])
 
@@ -92,12 +93,12 @@ class TestEineZeile:
         s = [sitzung("t1", "loose-ends"), sitzung("t2", "gregor-zwanzig", "gregor_zwanzig"), sitzung("t3", "Meditationstimer", "Meditationstimer")]
         b = js(BILD, s=s, gh=github("Loose_Ends", "gregor_zwanzig", "Meditationstimer"))
         assert len(b["projekte"]) == 3
-        assert all(len(p["sitzungen"]) == 1 and len(p["vorhaben"]) == 1 for p in b["projekte"])
+        assert all(len(p["sitzungen"]) == 1 and len(p["epics"]) == 1 for p in b["projekte"])
 
     def test_ohne_repo_gilt_der_name(self, js):  # Test 4
         ohne = basis.sitzung("t1", projekt="loose-ends")  # ganz ohne Feld repo
         b = js(BILD, s=[ohne, sitzung("t2", "Shop_App")], gh=github("Loose_Ends", "shop-app"))
-        assert len(b["projekte"]) == 2 and all(len(p["sitzungen"]) == 1 and len(p["vorhaben"]) == 1 for p in b["projekte"])
+        assert len(b["projekte"]) == 2 and all(len(p["sitzungen"]) == 1 and len(p["epics"]) == 1 for p in b["projekte"])
         assert js("return [p.gruppe({ projekt: 'Loose_Ends' }) === p.gruppe({ projekt: 'loose-ends', repo: null }), typeof p.gruppe({})];") == [True, "string"]
 
 
@@ -113,7 +114,7 @@ class TestReihenfolge:
                a=self.AGENT, t=self.TERM, r=r, gh=github("neu-repo", "alt-repo", ORDNER))
         mit = [p for p in b["projekte"] if p["sitzungen"]]
         assert len(mit) == 1
-        return mit[0]["vorhaben"][0]["titel"]
+        return mit[0]["epics"][0]["titel"]
 
     def test_git_vor_zuordnung_vor_name(self, js):  # Test 2, AC-2
         assert self.zeile(js, "neu-repo", True) == "Vorhaben neu-repo"

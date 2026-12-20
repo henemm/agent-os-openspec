@@ -25,7 +25,8 @@ CORE = Path(__file__).resolve().parents[1] / "core/herdr-app"
 NODE = shutil.which("node")
 braucht_node = pytest.mark.skipif(NODE is None, reason="node fehlt")
 
-DATEIEN = {"entscheidungen.js": "openspec-cockpit/entscheidungen.js", "modell.js": "openspec-cockpit/modell.js",
+DATEIEN = {"entscheidungen.js": "openspec-cockpit/entscheidungen.js", "modell.js": "openspec-cockpit/modell.js", "backlog.js": "openspec-cockpit/backlog.js",
+           "balken.js": "openspec-cockpit/balken.js",  # modell.js nutzt beide (#1282)
            "issue.js": "openspec-cockpit/issue.js", "gespraech.js": "openspec-cockpit/gespraech.js",
            "leitstand.js": "openspec-leitstand/leitstand.js", "projekte.js": "openspec-projekte/modell.js",
            "lagebild.js": "openspec-tickets/lagebild.js"}
@@ -68,7 +69,7 @@ def github(*repos):
 
 
 ZEILEN = ("p.anzeigeSetzen(d.r); const b = m.cockpit(d.s, [], m.ausGithub(d.gh), {});"
-          "return b.projekte.map(x => [x.name, x.sitzungen.length, x.vorhaben.length]);")
+          "return b.projekte.map(x => [x.name, x.sitzungen.length, x.epics.length]);")
 
 
 @braucht_node

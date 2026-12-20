@@ -61,7 +61,7 @@ class TestAntwortBleibt:
 
 
 def projekt(**k):
-    return {"name": "a", "wartet": [], "laeuft": [], "heute": [], "vorhaben": [], **k}
+    return {"name": "a", "wartet": [], "laeuft": [], "heute": [], "epics": [], **k}
 
 
 class TestAuswahl:

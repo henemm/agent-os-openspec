@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+collected 132 items
+
+tests/test_herdr_app_cockpit_1282.py ................                    [ 12%]
+tests/test_herdr_app_cockpit_1229.py ..............................      [ 34%]
+tests/test_herdr_app_cockpit_1300.py ......                              [ 39%]
+tests/test_herdr_app_projektgruppen_1264.py ........................     [ 57%]
+tests/test_herdr_app_anzeige_1264.py .............                       [ 67%]
+tests/test_herdr_app_antwort_auswahl_1269.py ...................         [ 81%]
+tests/test_herdr_app_ansichten_1261.py ...............                   [ 93%]
+tests/test_herdr_app_ticketleiste_1278.py .........                      [100%]
+
+============================= 132 passed in 20.90s =============================

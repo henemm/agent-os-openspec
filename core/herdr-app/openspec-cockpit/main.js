@@ -1,11 +1,11 @@
 // Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei zeichnet Kopf, Bühne und Leiste (props.teil).
 // Antworten gehen nur auf Klick oder Taste des PO hinaus, und erst nach Ablauf der Frist für „Rückgängig“.
 // Die Leiste unten ist das eine Eingabefeld für den Leitstand (#1257); es sendet sofort auf Enter.
-import { View, div, svg, image, PathBuilder } from "gpui-kit";
+import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
 import { agents, terminals, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, appHome, home,
   props, shared, setShared, nextCommand } from "herdr";
-import { sitzungen, cockpit, auswahl, waehlbar, letzteAusgabe, nachVorn, ausGithub, tagesbeginn, uhr, ABFRAGE } from "./modell.js";
+import { sitzungen, cockpit, auswahl, waehlbar, letzteAusgabe, nachVorn, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe } from "./modell.js";
 import { stapel, lesauftraege, standVon, zustellen, taste, FRIST } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, endgueltig, antwortFuer, standVon as nachrichtStand } from "./gespraech.js";
 import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis, issueLage, ticketLage, ticketProjekt, ticketSichtbar, gewaehlteSitzung } from "./issue.js";
@@ -42,7 +42,7 @@ export default class OpenspecCockpit extends View {
   init(_props, cx) {
     Object.assign(this, { teil: props()?.teil ?? "buehne", lesen: {}, unterwegs: new Set(), weg: new Set(), spaeter: {}, vorn: null,
       gesendet: [], meldung: "", anders: null, projekt: null, filter: null, github: null, ghFehler: false, rechnerJson: null,
-      ausgabe: "", breite: 1300, fokus: null, ruf: null, issues: {}, bilder: {}, hoehe: null,
+      ausgabe: "", breite: 1300, epicsAuf: {}, fokus: null, ruf: null, issues: {}, bilder: {}, hoehe: null,
       rolle: null, zuordnung: {}, schreibt: false, auswahl: false, grund: "", gelesen: null, leseStand: null, leseBis: 0,
       bl: { github: null, fehler: false, um: 0, stand: 0, laedt: false, sichtbar: false, filter: {}, auf: {}, alle: null, wahl: null, projekt: null } });
     this.h = cx.focus_handle();
@@ -410,14 +410,6 @@ export default class OpenspecCockpit extends View {
       .when(g.zustand !== "steht", el => el.bg(this.farbe(t, g.zustand)))));
   }
 
-  ring(t, v, farbe) {
-    const teil = v?.gesamt ? v.fertig / v.gesamt : 0, w = 2 * Math.PI * Math.min(teil, 0.999);
-    const p = a => [`${50 + 42 * Math.sin(a)}%`, `${50 - 42 * Math.cos(a)}%`];
-    const bogen = (ende, f) => globalThis.window.paint_path(PathBuilder.stroke(2.5).move_to(...p(0))
-      .arc_to("42%", "42%", 0, ende > Math.PI, true, ...p(ende)).build(), f).absolute().top(0).left(0).size_full();
-    return div().relative().flex_none().size(20).child(div().absolute().top(0.5).left(0.5).size(19).rounded_full().border(2.5).border_color(t.selected)).when(w > 0, el => el.child(bogen(w, farbe)));
-  }
-
   // --- Entscheidungen --------------------------------------------------------------------------------
   antwort(t, x, a) {
     const emp = a.empfohlen, fg = emp ? t.solid_foreground : t.foreground;
@@ -468,9 +460,9 @@ export default class OpenspecCockpit extends View {
     const laufend = bild.projekte.flatMap(p => p.laeuft);
     const links = v_flex().id("lw-links").w(210).h_full().flex_none().p(14).gap(20).border_r(1).border_color(t.border).overflow_y_scrollbar()
       .child(block("Projekte", bild.projekte.map(p => zeile(`lw-p-${p.name}`, () => { this.projekt = zielVon(p); merke({ ziel: this.projekt }); zeigen("cockpit"); })
-        .child(this.ring(t, p.vorhaben[0], { wartet: t.blocked, steht: t.working }[p.zustand] ?? t.muted))
+        .child(div().flex_none().size(8).mx(2).rounded_full().bg({ wartet: t.blocked, steht: t.working, laeuft: t.working }[p.zustand] ?? t.muted))
         .child(div().flex_1().min_w(0).truncate().font_semibold().child(p.name))
-        .child(div().flex_none().text_size(11).text_color(t.dim).child(p.vorhaben[0] ? `${p.vorhaben[0].fertig}/${p.vorhaben[0].gesamt}` : "")))))
+        .child(div().flex_none().text_size(11).text_color(t.dim).child(p.epics.length === 1 ? "1 Epic" : `${p.epics.length} Epics`)))))
       .child(block("Läuft von selbst", laufend.map(s => zeile(`lw-l-${s.address}`, () => oeffnen(s)).child(this.laeuft(t))
         .child(div().flex_1().min_w(0).truncate().child([s.ticket && `#${s.ticket}`, s.titel].filter(Boolean).join(" "))))));
     const mitte = v_flex().id("lw-mitte").flex_1().min_w(0).h_full().px(28).pt(26).pb(80).items_center().overflow_y_scrollbar()
@@ -569,33 +561,55 @@ export default class OpenspecCockpit extends View {
       .child(div().flex_none().text_size(11).text_color(t.muted).child(s.schritt)).child(this.rechner(t, s.rechner));
   }
 
-  // Spaltenbreiten; bei offener Schublade entfallen „Heute fertig“ und „Als Nächstes“, bei wenig Platz auch „Läuft gerade“.
+  // Spaltenbreiten; bei offener Schublade entfällt „Als Nächstes“, bei wenig Platz auch „Läuft gerade“.
   spalten(schublade, breite) {
     const voll = !schublade && breite > 1120;
-    return { voll, laeuft: breite > 700, projekt: el => el.flex_none().w(voll ? 160 : 135), vorhaben: el => el.flex_1(),
-      frage: el => el.flex_none().w(voll ? 270 : Math.min(250, breite * 0.36)), lauf: el => el.flex_none().w(voll ? 230 : 195), mehr: el => el.flex_none().w(140) };
+    return { voll, laeuft: breite > 700, epics: el => el.flex_1(),
+      frage: el => el.flex_none().w(voll ? 270 : Math.min(250, breite * 0.36)), lauf: el => el.flex_none().w(voll ? 230 : 195), mehr: el => el.flex_none().w(160) };
   }
 
+  // Eine Epic-Zeile (#1282, Entwurf A): Titel, „<f> von <g> fertig“, Balken; daneben Frage, laufende Arbeit und nächster Schritt dieses Epics.
+  epicZeile(t, p, z, sp) {
+    const strich = () => div().text_color(t.dim).child("–"), zelle = (b, kind) => b(v_flex().min_w(0)).child(kind), ohne = !z.nr;
+    const mehr = n => (n > 0 ? [div().px(4).text_size(11).text_color(t.dim).child(`+ ${n} weitere`)] : []), k = !ohne && balken(z);
+    return h_flex().flex_none().w_full().min_h(44).pl(24 + (z.tiefe ?? 0) * 20).py(5).gap(18).items_center()
+      .child(zelle(sp.epics, v_flex().gap(4).child(h_flex().gap(8).text_size(12.5)
+        .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(ohne ? t.muted : t.foreground).child(ohne ? "Ohne Epic" : z.titel))
+        .when(!ohne, el => el.child(div().flex_none().text_size(11.5).text_color(t.muted).child(k.text))))
+        .when(!ohne, el => el.child(this.blBalken(t, `lw-eb-${p.name}-${z.nr}`, z, epicHilfe(z))))))
+      .child(zelle(sp.frage, z.wartet.length ? v_flex().gap(3).child(this.frage(t, z.wartet[0], z.nr || "o")).children(mehr(z.wartet.length - 1)) : strich()))
+      .when(sp.laeuft, el => el.child(zelle(sp.lauf, z.laeuft.length
+        ? v_flex().children(z.laeuft.slice(0, 2).map(s => this.laufzeile(t, s, z.nr || "o"))).children(mehr(z.laeuft.length - 2)) : strich())))
+      .when(sp.voll, el => el.child(zelle(sp.mehr, z.naechstes ? v_flex().child(div().text_size(12.5).text_color(t.foreground).child(`#${z.naechstes.nr}`))
+        .child(div().truncate().text_size(11.5).text_color(t.muted).child(z.naechstes.titel)) : strich())));
+  }
+
+  // Projekt als Überschrift, darunter seine Epics; ein ruhendes Projekt steht auf einer Zeile, seine Epics nach Klick auf den Pfeil.
   zeile(t, p, i, sp, hell) {
-    const v = p.vorhaben[0], strich = () => div().text_color(t.dim).child("–"), zelle = (b, kind) => b(v_flex().min_w(0)).child(kind);
-    const mehr = n => (n > 0 ? [div().px(4).text_size(11).text_color(t.dim).child(`+ ${n} weitere`)] : []);
-    return h_flex().id(`lw-r-${p.name}`).flex_none().w_full().min_h(78).px(12).py(8).gap(18).items_center().border_t(1).border_color(t.border).cursor_pointer()
+    const auf = Boolean(this.epicsAuf[p.name]), klapp = (_e, cx) => { cx.stop_propagation(); this.epicsAuf[p.name] = !auf; this.h.focus(); cx.notify(); };
+    const ruht = Boolean(p.ruhText), zeilen = ruht ? (auf ? p.epics : []) : auf ? p.epics : p.sichtbar;
+    const ohne = p.ohneEpic.wartet.length + p.ohneEpic.laeuft.length ? [{ wartet: p.ohneEpic.wartet, laeuft: p.ohneEpic.laeuft, naechstes: null }] : [];
+    const knopf = (id, text) => div().id(id).px(24).py(4).text_size(11.5).text_color(t.accent).cursor_pointer().hover(s => s.opacity(0.75)).on_click(klapp).child(text);
+    const kopf = h_flex().h(ruht ? 40 : 34).gap(8).items_center()
+      .when(ruht && p.epics.length > 0, el => el.child(this.pfeil(t, `lw-rp-${p.name}`, auf, klapp)))
+      .child(div().flex_none().text_size(14.5).font_semibold().text_color(t.foreground).child(p.name))
+      .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(p.zustand === "steht" ? t.working : t.muted)
+        .child(ruht ? p.ruhText : p.epics.length ? p.zustandText : `${p.zustandText} · Kein Epic offen`))
+      .when(p.heute.length > 0, el => el.child(div().flex_none().text_size(11.5).text_color(t.muted).child(`heute ${p.heute.length} fertig`)))
+      .when(i < 9, el => el.child(this.kappe(t, String(i + 1))));
+    return v_flex().id(`lw-r-${p.name}`).flex_none().w_full().px(12).py(4).border_t(1).border_color(t.border).cursor_pointer()
       .when(hell, el => el.bg(t.selected).rounded(11)).hover(s => s.bg(t.hover)).on_click((_e, cx) => this.aufschlagen(p, cx))
-      .child(zelle(sp.projekt, h_flex().gap(8).items_center()
-        .child(v_flex().flex_1().min_w(0).child(div().truncate().text_size(14.5).font_semibold().text_color(t.foreground).child(p.name))
-          .child(div().truncate().text_size(11.5).text_color(p.zustand === "steht" ? t.working : t.muted).child(p.zustandText)))
-        .when(i < 9, el => el.child(this.kappe(t, String(i + 1))))))
-      .child(zelle(sp.vorhaben, v ? v_flex().child(h_flex().gap(8).text_size(12.5)
-        .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(t.foreground).child(v.titel))
-        .child(div().flex_none().text_size(11.5).text_color(t.muted).child(`${v.fertig} von ${v.gesamt}${p.vorhaben.length > 1 ? ` · +${p.vorhaben.length - 1}` : ""}`)))
-        .child(this.strecke(t, v)) : div().text_size(12.5).text_color(t.dim).child("Kein Vorhaben offen")))
-      .child(zelle(sp.frage, p.wartet.length ? v_flex().gap(3).child(this.frage(t, p.wartet[0])).children(mehr(p.wartet.length - 1)) : strich()))
-      .when(sp.laeuft, el => el.child(zelle(sp.lauf, p.laeuft.length
-        ? v_flex().children(p.laeuft.slice(0, 2).map(s => this.laufzeile(t, s))).children(mehr(p.laeuft.length - 2)) : strich())))
-      .when(sp.voll, el => el.child(zelle(sp.mehr, v_flex().child(div().text_size(18).line_height("22px").font_semibold().text_color(p.heute.length ? t.foreground : t.dim).child(String(p.heute.length)))
-        .child(div().truncate().text_size(11.5).text_color(t.muted).child(p.heute[0] ? `#${p.heute[0].nr} · ${uhr(p.heute[0].um)}` : "heute noch nichts"))))
-        .child(zelle(sp.mehr, v?.naechstes ? v_flex().child(div().text_size(12.5).text_color(t.foreground).child(`#${v.naechstes.nr}`))
-          .child(div().truncate().text_size(11.5).text_color(t.muted).child(v.naechstes.titel)) : strich())));
+      .child(kopf).children([...zeilen, ...ohne].map(z => this.epicZeile(t, p, z, sp)))
+      .when(!ruht && p.weitere > 0 && !auf, el => el.child(knopf(`lw-rw-${p.name}`, p.weitereText)))
+      .when(auf && (ruht ? p.epics.length > 0 : p.epics.length > p.sichtbar.length), el => el.child(knopf(`lw-rw-${p.name}`, "weniger zeigen")));
+  }
+
+  // Legende unten, dauerhaft: die Farbe ist nie die einzige Auskunft.
+  legende(t) {
+    const feld = (art, wort) => h_flex().flex_none().gap(5).items_center().child(art === "arbeit"
+      ? h_flex().w(14).h(7).overflow_hidden().rounded(2).border(1).border_color(t.working).children(Array.from({ length: 4 }, () => div().flex_none().w(2).h_full().mr(2).bg(t.working)))
+      : div().w(14).h(7).rounded(2).bg(art === "fertig" ? t.ansi2 : t.selected)).child(wort);
+    return h_flex().flex_none().gap(12).items_center().child(feld("fertig", "fertig")).child(feld("arbeit", "in Arbeit")).child(feld("offen", "offen"));
   }
 
   cockpitSeite(t, bild, schublade, breite, hell) {
@@ -606,19 +620,20 @@ export default class OpenspecCockpit extends View {
         .child(div().min_w(0).truncate().child(`Nur: ${nur.text}`))
         .child(this.knopf(t, "lw-alle", "Alle anzeigen", (_e, cx) => { this.filter = null; this.h.focus(); cx.notify(); }, "leer"))))
       .when(this.ghFehler, el => el.child(div().pt(8).text_size(12).text_color(t.blocked).child("GitHub ist gerade nicht erreichbar, Fortschritt und „Heute fertig“ können veraltet sein.")))
-      .child(h_flex().flex_none().h(34).mt(6).px(12).gap(18).items_center().child(kopf(sp.projekt, "Projekt")).child(kopf(sp.vorhaben, "Vorhaben")).child(kopf(sp.frage, "Braucht dich"))
+      .child(h_flex().flex_none().h(34).mt(6).px(12).gap(18).items_center().child(kopf(sp.epics, "Projekt und Epics")).child(kopf(sp.frage, "Braucht dich"))
         .when(sp.laeuft, el => el.child(kopf(sp.lauf, "Läuft gerade")))
-        .when(sp.voll, el => el.child(kopf(sp.mehr, "Heute fertig")).child(kopf(sp.mehr, "Als Nächstes"))))
+        .when(sp.voll, el => el.child(kopf(sp.mehr, "Als Nächstes"))))
       .child(v_flex().id("lw-zeilen").flex_1().min_h(0).overflow_y_scrollbar()
         .children(liste.map((p, i) => this.zeile(t, p, i, sp, gleicheGruppe(p, hell))))
         .when(!liste.length, el => el.child(div().p(12).text_size(13).text_color(t.dim).child("Kein Projekt passt dazu."))))
       .child(h_flex().flex_none().h(38).px(12).gap(16).items_center().border_t(1).border_color(t.border).text_size(11.5).text_color(t.muted)
         .child(div().flex_1().min_w(0).truncate().child(filter ? "Auswahl aktiv, esc zeigt wieder alle" : "Klick auf ein Projekt zeigt die Einzelheiten"))
+        .child(this.legende(t))
         .children(bild.rechner.map(r => h_flex().flex_none().gap(5).items_center().child(this.rechner(t, r.name)).child(`${r.name} ${r.n}`))));
   }
 
   details(t, p) {
-    const erstes = p.vorhaben[0], zeichen = z => (z === "laeuft" ? this.laeuft(t) : div().flex_none().size(8).mx(2).rounded_full()
+    const erstes = p.epics[0], zeichen = z => (z === "laeuft" ? this.laeuft(t) : div().flex_none().size(8).mx(2).rounded_full()
       .when(z === "offen", el => el.border(1.5).border_color(t.dim)).when(z !== "offen", el => el.bg(this.farbe(t, z))));
     const wort = { fertig: "fertig", wartet: "wartet auf dich", steht: "steht", laeuft: "läuft", offen: "offen" };
     const block = (titel, kinder) => (kinder.length ? [v_flex().gap(3).child(div().pb(3).child(this.label(t, titel))).children(kinder)] : []);
@@ -633,7 +648,7 @@ export default class OpenspecCockpit extends View {
       .children(block("Sitzungen", p.sitzungen.map(s => this.laufzeile(t, s, "d"))))
       .when(Boolean(this.ausgabe) && p.laeuft.length > 0, el => el.child(div().p(11).rounded(10).border(1).border_color(t.border).bg(t.background)
         .text_size(11.5).text_color(t.muted).child(this.ausgabe)))
-      .children(p.vorhaben.flatMap((v, i) => block(i ? `${v.titel} · ${v.fertig}/${v.gesamt}` : "Alle Schritte",
+      .children(p.epics.flatMap((v, i) => block(i ? `${v.titel} · ${v.fertig}/${v.gesamt}` : "Alle Schritte",
         v.schritte.filter(s => !i || s.zustand !== "fertig").map(schritt))))
       .children(block("Heute fertig", p.heute.map(h => h_flex().h(26).gap(8).items_center().text_size(12.5).child(div().flex_none().w(38).text_color(t.dim).child(uhr(h.um)))
         .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(`#${h.nr} ${h.titel}`)))));
@@ -698,9 +713,9 @@ export default class OpenspecCockpit extends View {
 
   // --- Backlog: Auswahl und Fortschritt (#1290) ---------------------------------------------------------
   // Ein durchgehender Balken aus balken.js; „in Arbeit“ gestreift, damit es nicht allein an der Farbe hängt. Hilfe beim Darüberfahren.
-  blBalken(t, id, z) {
+  blBalken(t, id, z, hilfe = balken(z).hilfe) {
     const k = balken(z), streifen = () => Array.from({ length: 60 }, () => div().flex_none().w(2).h_full().mr(2).bg(t.working));
-    return h_flex().id(id).flex_1().min_w(0).h(7).gap(2).rounded(3).overflow_hidden().tooltip(k.hilfe.join("\n")).when(!k.teile.length, el => el.bg(t.selected))
+    return h_flex().id(id).flex_1().min_w(0).h(7).gap(2).rounded(3).overflow_hidden().tooltip(hilfe.join("\n")).when(!k.teile.length, el => el.bg(t.selected))
       .children(k.teile.map(s => (s.art === "arbeit"
         ? h_flex().h(7).flex_basis(0).flex_grow(s.n).min_w(4).overflow_hidden().rounded(2).border(1).border_color(t.working).children(streifen())
         : div().h(7).flex_basis(0).flex_grow(s.n).rounded(2).bg(s.art === "fertig" ? t.ansi2 : t.selected))));
