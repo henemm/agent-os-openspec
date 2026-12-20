@@ -9,6 +9,8 @@ on:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    # Haengender Test: Job endet rot statt ohne Grenze (#1357)
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,7 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install pytest pyyaml pytest-xdist
+        run: pip install pytest pyyaml pytest-xdist pytest-timeout
       - name: Testumfang bestimmen
         # Auf release/** kurz nur bei Tested-Nachweis des Elterncommits UND
         # identischem Nachbau per `release_notes.py build`; sonst voll (#1326).
@@ -41,10 +43,10 @@ jobs:
       - name: Run test suite
         # parallel auf allen Kernen (pytest-xdist, #640)
         if: steps.scope.outputs.scope != 'short'
-        run: python3 -m pytest tests/ -q -n auto
+        run: python3 -m pytest tests/ -q -n auto --timeout=300
       - name: Run versionsabhaengige Tests (release/**, #1326)
         if: steps.scope.outputs.scope == 'short'
-        run: python3 -m pytest ${{ steps.scope.outputs.tests }} -q -n auto
+        run: python3 -m pytest ${{ steps.scope.outputs.tests }} -q -n auto --timeout=300
 
   spec-gate:
     # Serverseitige Nachpruefung: lokale Hooks sind abschaltbar, und
