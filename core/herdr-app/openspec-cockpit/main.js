@@ -14,6 +14,8 @@ import { rolleAus } from "./leitstand.js";
 import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN, auswahl as blAuswahl, fortschritt, hinweiseFuer } from "./backlog.js";
 import { balken } from "./balken.js";
 import { zeilen as auslastungZeilen, merken } from "./auslastung.js";
+import { kartenmodell } from "./karte.js";
+import { pruefen, antworten as grundlageAntworten } from "./grundlage.js";
 
 const MERKE = "openspec.leitstand", ANSICHTEN = [["entscheidungen", "Entscheidungen", "⌘1"], ["cockpit", "Cockpit", "⌘2"], ["klassisch", "Klassisch", "⌘3"], ["backlog", "Backlog", "⌘4"]];
 const ICON = "mods/workspace-chrome/", START_FRIST = 90000, BILDER = "openspec-bilder";
@@ -182,6 +184,42 @@ export default class OpenspecCockpit extends View {
     const x = fall === "ticket" ? gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, this.alle()) : fall === "frage" && this.stapel()[0];
     if (fall === "frage" && x?.tickets?.length > 1) x.tickets.slice(1).forEach(nr => this.issueHolen(this.issueVon(x, nr), cx)); // weitere genannte Tickets (#1300)
     this.issueHolen(fall === "backlog" ? this.blIssue() : x && this.issueVon(x), cx);
+    if (fall === "frage" && x?.label) this.grundlageLaden(x, cx);
+  }
+
+  // Grundlage der gezeigten Frage (#1297): Datei vom Rechner der Sitzung, je Frage gemerkt; unvollständige nach 15 s erneut.
+  grundlageLaden(x, cx) {
+    const g = (this.grundlagen ??= {}), c = g[x.id], fertig = c?.daten && !pruefen(c.daten).length;
+    if (x.grundlagePfad && (!c || (!c.laedt && !fertig && Date.now() - c.um > 15000))) {
+      g[x.id] = { ...c, laedt: true };
+      const a = x.sitzung.address, schnitt = a.lastIndexOf("/");
+      cx.spawn(async cx => {
+        let roh = null, erreichbar = true, daten = null;
+        try { roh = await readTextFile(x.grundlagePfad, { on: schnitt > 0 ? a.slice(0, schnitt) : null }); } catch { erreichbar = schnitt <= 0; }
+        try { daten = JSON.parse(roh ?? "null"); } catch { daten = null; }
+        g[x.id] = { daten, erreichbar, um: Date.now() };
+        cx.notify();
+      });
+    }
+    for (const t of g[x.id]?.daten?.tickets ?? []) this.issueHolen(this.issueVon({ repo: t.repo }, String(t.nr)), cx);
+  }
+
+  // Kartenmodell nur für abgelegte Entscheidungen; ohne Grundlage-Label wie fehlend (AC-7).
+  kartenModell(x) {
+    const g = this.grundlagen?.[x.id];
+    if (!x.label || (x.grundlagePfad && !g?.um)) return null; // noch nicht gelesen
+    const zusammenfassungen = Object.fromEntries((g?.daten?.tickets ?? []).map(t => [`${t.repo}#${t.nr}`, this.issues[this.issueVon({ repo: t.repo }, String(t.nr))?.key]?.issue]));
+    return kartenmodell({ grundlage: g?.daten ?? null, zusammenfassungen, rechner: x.sitzung.rechner, erreichbar: g?.erreichbar ?? true, gesucht: Boolean(x.grundlagePfad) });
+  }
+
+  grundlageAnfordern(x, fehlend, cx) {
+    const text = `Zu deiner Frage „${x.frage}“ fehlt die Grundlage: ${fehlend.join(", ")}. Lege sie mit scripts/entscheidung.py ablegen ab.`;
+    cx.spawn(async cx => {
+      let ok = false;
+      try { ok = (await hc(["send", "--json", x.sitzung.address, text])).code === 0; } catch { ok = false; }
+      this.meldung = ok ? "Grundlage angefordert." : "Anforderung nicht angekommen.";
+      cx.notify();
+    });
   }
 
   issueHolen(i, cx) {
@@ -232,7 +270,12 @@ export default class OpenspecCockpit extends View {
   }
 
   alle() { return sitzungen(agents(), terminals(), panes(), this.rechnerJson, home(), GIT.repo); }
-  stapel(alle = this.alle()) { return stapel(alle, this.lesen, { jetzt: Date.now(), weg: this.weg, spaeter: this.spaeter, vorn: this.vorn }); }
+  stapel(alle = this.alle()) {
+    return stapel(alle, this.lesen, { jetzt: Date.now(), weg: this.weg, spaeter: this.spaeter, vorn: this.vorn }).map(x => { // Antworten aus der Grundlage (#1297)
+      const g = this.grundlagen?.[x.id]?.daten;
+      return x.label && g && !pruefen(g).length ? { ...x, antworten: grundlageAntworten(g) } : x;
+    });
+  }
   bild(alle = this.alle()) { return cockpit(alle, this.stapel(alle), this.github, stand().namen ?? {}); }
   gitPruefen(cx) { if (this.gitGesehen !== gitStand) { this.gitGesehen = gitStand; cx.notify(); } }
   // Zuletzt gesehener Ordnername je Repo, damit die Zeile nach dem Ende der Sitzungen ihren Namen behält (#1264).
@@ -437,8 +480,33 @@ export default class OpenspecCockpit extends View {
       .child(this.kappe(t, emp ? "⏎" : String(a.n), emp ? t.solid_foreground : t.dim));
   }
 
+  // Entscheidungskarte (#1297): Abschnitte und Bilder der Grundlage, sonst der Kasten oder der Hinweis auf den Rechner.
+  grundlageTeile(t, x, k, kasten) {
+    if (k.art === "unerreichbar") return [this.still(t, k.unerreichbar)];
+    if (k.art === "fehlt") return !kasten ? [] : [v_flex().w_full().gap(6).p(14).rounded(11).border(1).border_color(t.blocked)
+      .child(div().text_size(14).font_semibold().text_color(t.foreground).child(k.kasten.text))
+      .children(k.kasten.fehlend.map(f => this.still(t, `• ${f}`)))
+      .child(h_flex().gap(8).mt(4)
+        .child(this.knopf(t, "lw-g-anfordern", "Grundlage anfordern", (_e, cx) => this.grundlageAnfordern(x, k.kasten.fehlend, cx), "voll"))
+        .child(this.knopf(t, "lw-g-trotzdem", "Trotzdem antworten", (_e, cx) => { this.trotzdem[x.id] = true; cx.notify(); })))];
+    return [...k.abschnitte.map((a, n) => this.abschnitt(t, a.titel, this.mdText(t, `g-${n}-${x.label}`, a.text))),
+      ...(k.bilder.length ? [h_flex().w_full().gap(8).children(k.bilder.map((b, n) => div().id(`lw-g-bild-${n}`).flex_1().min_w(0).px(10).py(8)
+        .rounded(8).border(1).border_color(t.border).cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => /^https?:\/\//i.test(b.url) && cx.open_url(b.url))
+        .text_size(12.5).text_color(t.foreground).truncate().child(b.titel)))] : [])];
+  }
+
+  // Rechte Spalte „Betroffene Tickets“ der Entscheidungskarte (#1297).
+  betroffene(t, x) {
+    const k = x && this.kartenModell(x);
+    if (!k || k.art === "unerreichbar") return [];
+    return [this.abschnitt(t, "Betroffene Tickets", ...(k.tickets.length ? k.tickets.map((tk, n) => v_flex().w_full().gap(4).child(this.still(t, tk.kopf))
+      .when(Boolean(tk.titel), el => el.child(div().text_size(13.5).font_semibold().text_color(t.foreground).child(tk.titel)))
+      .child(div().text_size(13).text_color(tk.ziel ? t.foreground : t.muted).child(tk.ziel ?? tk.text))
+      .when(Boolean(tk.url), el => el.child(this.knopf(t, `lw-g-t-${n}`, tk.oeffnen, (_e, cx) => /^https?:\/\//i.test(tk.url) && cx.open_url(tk.url), "leer")))) : [this.still(t, k.ticketsLeer)]))];
+  }
+
   karte(t, x) {
-    const ohne = !x.antworten.length;
+    const ohne = !x.antworten.length, k = this.kartenModell(x), kasten = k?.art === "fehlt" && !(this.trotzdem ??= {})[x.id];
     return v_flex().w_full().gap(12)
       .child(h_flex().gap(6).text_size(12).text_color(t.muted)
         .child(div().flex_none().font_semibold().text_color(x.steht ? t.working : t.blocked).child(x.art))
@@ -446,12 +514,13 @@ export default class OpenspecCockpit extends View {
         .child(div().flex_none().child(x.sitzung.rechner)))
       .child(div().text_size(25).line_height("31px").font_semibold().text_color(t.foreground).child(x.frage))
       .when(x.sitzung.titel !== x.frage, el => el.child(div().text_size(13).text_color(t.muted).child(`Sitzung „${x.sitzung.titel}“ wartet auf deine Antwort.`)))
+      .children(k ? this.grundlageTeile(t, x, k, kasten) : [])
       .child(v_flex().mt(4).gap(7).children(x.antworten.map(a => this.antwort(t, x, a))))
       .when(x.dialog && ohne, el => el.child(div().text_size(12.5).text_color(t.muted).child("Diese Frage beantwortest du direkt in der Sitzung.")))
       .when(this.anders === x.id, el => el.child(Input.new(this.feld).w_full().h(36).px(12).rounded(9).border(1).border_color(t.accent)
         .text_size(13).text_color(t.foreground)))
       .child(h_flex().gap(8).mt(2)
-        .when(!x.dialog, el => el.child(this.knopf(t, "lw-anders", ohne ? "Antworten …" : "Anders …", (_e, cx) => this.tun("anders", x, cx), ohne ? "voll" : "")))
+        .when(!x.dialog && !kasten, el => el.child(this.knopf(t, "lw-anders", ohne ? "Antworten …" : "Anders …", (_e, cx) => this.tun("anders", x, cx), ohne ? "voll" : "")))
         .child(this.knopf(t, "lw-oeffnen", "Sitzung öffnen", (_e, cx) => this.tun("oeffnen", x, cx), x.dialog && ohne ? "voll" : "leer"))
         .child(div().flex_1()).child(this.knopf(t, "lw-spaeter", "Später", (_e, cx) => this.tun("spaeter", x, cx), "leer")));
   }
@@ -505,11 +574,11 @@ export default class OpenspecCockpit extends View {
       this.epicBlock(t, d), this.standBlock(t, i, d),
       ...(d.bilder.length ? [block("Entwurfsbilder", ...d.bilder.map((b, n) => (this.bilder[b.datei] > 0
         ? div().id(`lw-i-bild-${n}`).w_full().rounded(8).border(1).border_color(t.border).overflow_hidden().cursor_pointer()
-          .on_click((_e, cx) => cx.open_url(b.url)).child(image(`${BILDER}/${b.datei}`).w(innen - 2).h((innen - 2) * this.bilder[b.datei])) : leise(bildText(b)))))] : []),
+          .on_click((_e, cx) => /^https?:\/\//i.test(b.url) && cx.open_url(b.url)).child(image(`${BILDER}/${b.datei}`).w(innen - 2).h((innen - 2) * this.bilder[b.datei])) : leise(bildText(b)))))] : []),
     ];
     const weitere = (x?.tickets ?? []).slice(1).map(nr => this.issueVon(x, nr)).filter(Boolean);
     return v_flex().id(`lw-kontext-${i?.key ?? ""}`).w(breite).h_full().flex_none().p(16).gap(18).border_l(1).border_color(t.border).overflow_y_scrollbar()
-      .children(lage ? [leise(lage)] : []).children(d ? teile() : [])
+      .children(this.betroffene(t, x)).children(lage ? [leise(lage)] : []).children(d ? teile() : [])
       .children(weitere.length ? [block("Weitere genannte Tickets", ...weitere.map(w => leise(`#${w.nr} ${this.issues[w.key]?.issue?.titel ?? issueLage(w, this.issues[w.key]) ?? ""}`)))] : []);
   }
 
