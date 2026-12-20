@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.98.0] - 2026-12-20
+
+### Changed — Versionen entstehen erst bei der Veröffentlichung (#1326)
+- Jede Änderung bringt nur noch eine eigene Notizdatei `changes/<Issue>-<kurzname>.md` mit (`bump: patch|minor|major` plus CHANGELOG-Block); Versionsnummer, CHANGELOG-Kopf und erzeugte Dateien mit Versionsnummer fasst kein PR mehr an. Damit entfällt der Konflikt, wenn mehrere Auslieferungen gleichzeitig fertig werden, und mit ihm der wiederholte Testlauf.
+- Neu `scripts/release_notes.py`: `build` führt alle Notizen zu genau einer Version zusammen (höchste Stufe gewinnt, Blöcke nach Issue-Nummer, gefüllter `[Unreleased]`-Text zieht mit, Datum des Elterncommits in UTC, `plugin.json`, README, `CLAUDE.md`, `skills/` und `.claude/commands/` ziehen mit) und löscht die Notizen; `plan` wählt alten Weg, Notiz-Weg oder nichts.
+- `release.yml`: Eine noch nicht veröffentlichte Version auf `main` (PR nach altem Muster) wird wie bisher veröffentlicht. Liegen Notizen vor, schiebt der Lauf den Versions-Commit per Deploy Key (`RELEASE_DEPLOY_KEY`) auf `release/v<x.y.z>`, wartet auf die Pflicht-Checks, schiebt ihn ohne Zwang auf `main`, setzt Tag und Release und löscht den Hilfszweig. Ist `main` inzwischen weiter, endet der Lauf grün ohne Push; Checks rot, Zeitüberschreitung oder fehlender Schlüssel lassen `main` und Tags unberührt und enden rot.
+- `ci.yml`: Auf `release/**` laufen nur die versionsabhängigen Tests, wenn der Elterncommit den Tested-Nachweis hat und ein Nachbau exakt denselben Baum ergibt; sonst die volle Suite.
+- `release_check.py --pr-gate` prüft das Notizformat und meldet Notiz plus eigenen Versions-Bump im selben PR als rot. `ship.py --merge` wartet bei einem PR mit Notiz bis zu 40 Minuten auf die Veröffentlichung und meldet `RELEASE=yes` oder `RELEASE=pending`, erst danach werden Hauptordner und Plugin-Stände aktualisiert.
+
 ## [4.97.3] - 2026-12-20
 
 ### Added — Cockpit: Entscheidungskarte zeigt Vorschaubilder (#1343)
