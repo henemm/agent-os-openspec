@@ -514,7 +514,8 @@ export default class OpenspecCockpit extends View {
       b.speichert = false;
       if (r.ok) b.letzte = zurueck ? null : plan;
       const rueck = cx => this.blAktion(rf.taste({ key: "z", metaKey: true }, this.blZustand()), cx), nochmal = cx => this.blAendern(plan, cx, zurueck);
-      b.nachricht = r.meldung ? { text: r.meldung, knopf: r.ok && zurueck ? null : r.knopf, tun: r.ok ? rueck : nochmal } : null;
+      b.nachricht = r.meldung ? { text: r.meldung, knopf: r.ok && zurueck ? null : r.knopf, tun: r.ok ? rueck : nochmal }
+        : r.neuLaden ? { text: "Nicht alles gespeichert. Du siehst jetzt den wirklichen Stand." } : null;
       if (!r.ok) b.vorlaeufig = null;
       if (r.ok && plan.datei) Object.assign(b, { datei: r.datei, sha: r.sha, vorlaeufig: null });
       else if (r.art !== "fehler") this.backlogLaden(cx);

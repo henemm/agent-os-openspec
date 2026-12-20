@@ -113,3 +113,29 @@ def test_oberstes_zuerst(monkeypatch, tmp_path, fall):  # AC-7
     erg = ns.choose(json.loads(json.dumps(raw)), done, claimed, spur=spur)  # über den Cache: nur JSON
     assert erg is not None, fall
     assert (erg["n"], erg["source"], erg["reason"]) == (n, source, reason), fall
+
+
+def test_ohne_epic_mit_eltern_uebersprungen():  # F-1: inzwischen einem Epic zugeordnet
+    import next_suggestion as ns
+    zugeordnet = {**gi(12, "Oben einsortiert"), "parent_issue_url": URL + "/issues/20"}
+    raw = {"done": gi(DONE, "Fertig", state="closed"), "parent": None, "sub_issues": [],
+           "issues": [zugeordnet, gi(11, "Unten einsortiert")], "milestones": [], "pulls": [],
+           "reihenfolge": {"epics": [], "ohneEpic": [12, 11], "teile": {}}}
+    erg = ns.choose(raw, DONE, [])
+    assert (erg["n"], erg["source"]) == (11, "reihenfolge"), erg
+
+
+def test_geschlossene_epics_zaehlen_nicht_zum_limit(monkeypatch, tmp_path):  # F-2a
+    import next_suggestion as ns
+    zu = [f"shop#{100 + k}" for k in range(10)]  # zehn geschlossene Epics vorne
+    abgefragt = []
+
+    def gh_json(_gh, path, _root, _deadline):
+        abgefragt.append(path)
+        return TEILE_20 if path == "issues/20/sub_issues?per_page=100" else []
+
+    monkeypatch.setattr(ns, "_gh_json", gh_json)
+    monkeypatch.setattr(ns, "_reihenfolge_datei", lambda *_a, **_k: datei(epics=zu + ["shop#20"]))
+    reihe = ns._fetch_reihenfolge("gh", tmp_path, 1e18, gi(DONE, "Fertig", state="closed"), OFFEN)
+    assert reihe["epics"] == [20] and "20" in reihe["teile"], reihe
+    assert abgefragt == ["issues/20/sub_issues?per_page=100"], abgefragt

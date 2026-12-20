@@ -40,7 +40,7 @@ TITLE_MAX = 60
 SOURCE_TEXT = {
     "epic": "gleiche Sammelaufgabe",
     "reihenfolge": "steht im Backlog oben",  # #1266
-    "milestone":"gleicher Meilenstein",
+    "milestone": "gleicher Meilenstein",
     "spur": "gleiche Spur",
     "related": "knüpft an eine Aufgabe an",
     "priority": "wichtigste offene Aufgabe",
@@ -334,7 +334,9 @@ def _reihenfolge_kandidaten(reihe, issues: list) -> list:
         out.extend(i for i in (subs if isinstance(subs, list) else [])
                    if isinstance(i, dict) and fremd_repo(i) is None)
     by_n = {_num(i.get("number")): i for i in issues if isinstance(i, dict)}
-    out.extend(by_n[n] for n in (reihe.get("ohneEpic") or []) if n in by_n)
+    # inzwischen einem Epic zugeordnet (parent_issue_url gesetzt): nicht mehr „Ohne Epic“
+    out.extend(by_n[n] for n in (reihe.get("ohneEpic") or [])
+               if n in by_n and not by_n[n].get("parent_issue_url"))
     return out
 
 
@@ -536,11 +538,12 @@ def _eigene_nummern(eintraege, repo: str) -> list:
     return out
 
 
-def _fetch_reihenfolge(gh: str, root, deadline: float, done) -> "dict | None":
+def _fetch_reihenfolge(gh: str, root, deadline: float, done, issues=None) -> "dict | None":
     """#1266: `raw["reihenfolge"]` = {"epics", "ohneEpic", "teile"} oder None. Wirft nie.
 
     Datei fehlt, unlesbar, kein Objekt oder ohne Eintraege des eigenen Repos: None.
-    Teile hoechstens der ersten MAX_REIHENFOLGE_EPICS Epics.
+    Mit `issues` (offene Liste) zaehlen nur offene Epics; Teile hoechstens der
+    ersten MAX_REIHENFOLGE_EPICS davon.
     """
     try:
         repo = _repo_of(done.get("repository_url") if isinstance(done, dict) else None)
@@ -555,6 +558,9 @@ def _fetch_reihenfolge(gh: str, root, deadline: float, done) -> "dict | None":
         ohne = _eigene_nummern(data.get("ohneEpic"), repo)
         if not epics and not ohne:
             return None
+        if isinstance(issues, list):  # geschlossene Epics (nicht offen) vor dem Kuerzen weglassen
+            offen = {_num(i.get("number")) for i in issues if isinstance(i, dict)}
+            epics = [e for e in epics if e in offen]
         teile = {}
         for e in epics[:MAX_REIHENFOLGE_EPICS]:
             try:
@@ -612,7 +618,7 @@ def fetch(root, done_number, timeout_s=DEFAULT_TIMEOUT_S, scope=None) -> "dict |
                "pulls": pulls if isinstance(pulls, list) else []}
         if session is not None:
             raw["session"] = session
-        reihe = _fetch_reihenfolge(gh, root, deadline, done)  # #1266
+        reihe = _fetch_reihenfolge(gh, root, deadline, done, issues)  # #1266
         if reihe is not None:
             raw["reihenfolge"] = reihe
         return raw
