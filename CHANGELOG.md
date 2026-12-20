@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.101.2] - 2026-12-20
+
+### Changed — Fensterbeleg für die Epic-Zahl im Backlog (#1355)
+- Bilder des echten Cockpit-Fensters zu Verschieben, Herausnehmen und Rückgängig samt GitHub-Ständen unter `docs/artifacts/backlog-fortschritt-1355/` (nur Doku).
+
+### Fixed — Backlog: Epic-Zahl bleibt nach dem Neuladen richtig (#1355)
+- Der Fensterbeleg zeigte: Direkt nach dem Speichern lädt das Cockpit neu, und GitHubs Summe je Epic hinkt dann einige Zeit hinterher, die Zahl sprang auf den alten Wert zurück („0 von 2 fertig“ bei 3 Teilen). `mitTeilen()` in `reihenfolge.js` setzt die Gesamtzahl deshalb aus den Erledigten und den frisch geladenen offenen Teilen zusammen. Test: `test_zahl_folgt_frischen_teilen_1355`.
+
 ## [4.101.1] - 2026-12-20
 
 ### Docs — Fensterbeleg Ticket-Verlauf (#1310)
