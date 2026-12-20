@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+
+## [4.96.5] - 2026-12-20
+
+### Changed — Cockpit: rechte Ansicht nach Epics (#1314)
+- Die rechte Ansicht der Herdr-Cockpit-App zeigt je Epic eine Karte mit Unter-Epic-Sitzungen und offenen Fragen.
+
 ## [4.96.4] - 2026-12-20
 
 ### Fixed — Neuer Dirigent: ausgeliefertes, noch offenes Issue läuft nicht mehr nach 15 Minuten neu an (#1306)
