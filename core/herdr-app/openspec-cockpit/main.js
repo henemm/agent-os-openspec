@@ -654,8 +654,8 @@ export default class OpenspecCockpit extends View {
       .when(Boolean(z.ziel), el => el.child(div().text_size(12).text_color(t.muted).child(z.ziel)))
       .child(this.blBalken(t, `lw-db-${p.name}-${z.nr}`, z, epicHilfe(z)))
       .child(div().text_size(11.5).text_color(t.muted).child(`${balken(z).text} · ${hilfe}`))
-      .children(z.wartet.map(x => this.frage(t, x, z.nr)))
-      .children(z.laeuft.map(s => this.sitzungsZeile(t, s, z.nr)))
+      .children([...z.wartet, ...unter.flatMap(u => u.wartet)].map(x => this.frage(t, x, z.nr)))
+      .children([...z.laeuft, ...unter.flatMap(u => u.laeuft)].map(s => this.sitzungsZeile(t, s, z.nr)))
       .when(Boolean(z.naechstes), el => el.child(div().text_size(12).text_color(t.muted).child(`Als Nächstes: ${z.naechstes?.titel}`)))
       .children(unter.map(u => div().text_size(12).text_color(t.muted).child(`Unter-Epic · ${u.titel} · ${u.gesamt - u.fertig} offen · ${u.fertig} fertig`)))
       .children([...klick("offen", `${offen} offen`, false), ...klick("fertig", `${fertig} fertig`, true)]);
@@ -668,9 +668,13 @@ export default class OpenspecCockpit extends View {
       .child(h_flex().items_start().child(v_flex().flex_1().min_w(0).child(div().truncate().text_size(21).font_semibold().text_color(t.foreground).child(p.name))
         .child(div().text_size(12).text_color(t.muted).child(rechtsKopf(p))))
         .child(this.knopf(t, "lw-zu", "Schließen · esc", (_e, cx) => { this.projekt = null; this.h.focus(); cx.notify(); }, "leer")))
-      .children(zeilen.flatMap((z, i) => (z.tiefe ? [] : [z.aktiv ? this.karte(t, p, z, unterVon(i))
+      .children(zeilen.flatMap((z, i) => {
+        if (z.tiefe) return [];
+        const unter = unterVon(i);
+        return [z.aktiv || unter.some(u => u.aktiv) ? this.karte(t, p, z, unter)
         : h_flex().gap(8).px(11).py(4).text_size(12.5).child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(z.titel))
-          .child(div().flex_none().text_size(11.5).text_color(t.muted).child(balken(z).text))])))
+          .child(div().flex_none().text_size(11.5).text_color(t.muted).child(balken(z).text))];
+      }))
       .when(ohne, el => el.child(v_flex().gap(6).p(11).rounded(10).border(1).border_color(t.border).child(this.label(t, "Ohne Epic"))
         .children(p.ohneEpic.wartet.map(x => this.frage(t, x, "o"))).children(p.ohneEpic.laeuft.map(s => this.sitzungsZeile(t, s, "o")))))
       .child(div().text_size(11).text_color(t.dim).child(rechtsFuss(p)));

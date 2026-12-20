@@ -79,3 +79,9 @@ class TestQuelle:
 
     def test_links_entfallen_spalten_bei_offener_schublade(self):  # AC-4
         assert re.search(r"laeuft:\s*!schublade\s*&&", self.quelle("main.js"))
+
+    def test_unter_epic_sitzung_macht_eltern_zur_karte(self):  # AC-5
+        main = self.quelle("main.js")
+        assert re.search(r"z\.aktiv\s*\|\|\s*unter\.some\(u\s*=>\s*u\.aktiv\)", main), "Eltern-Epic wird Karte, wenn ein Unter-Epic aktiv ist"
+        assert re.search(r"\[\.\.\.z\.wartet,\s*\.\.\.unter\.flatMap\(u\s*=>\s*u\.wartet\)\]", main), "Fragen der Unter-Epics in der Karte"
+        assert re.search(r"\[\.\.\.z\.laeuft,\s*\.\.\.unter\.flatMap\(u\s*=>\s*u\.laeuft\)\]", main), "Sitzungen der Unter-Epics in der Karte"
