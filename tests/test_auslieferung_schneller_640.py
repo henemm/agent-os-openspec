@@ -63,7 +63,7 @@ def test_ci_tests_job_installiert_xdist_und_laeuft_parallel():
     suite_calls = [line.strip() for run in runs for line in run.splitlines()
                    if "-m pytest" in line]
     assert suite_calls, "Job tests ruft die Suite nicht auf"
-    assert "python3 -m pytest tests/ -q -n auto" in suite_calls, (
+    assert any(c.startswith("python3 -m pytest tests/ -q -n auto") for c in suite_calls), (
         f"Suite nicht parallel aufgerufen: {suite_calls}")
 
 

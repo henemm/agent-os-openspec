@@ -329,21 +329,24 @@ def wait_checks(sha: str, timeout_s: int, interval_s: int) -> str:
     deadline = time.monotonic() + timeout_s
     failures = 0
     while True:
-        res = subprocess.run(["gh", "api", f"repos/{repo}/commits/{sha}/check-runs?per_page=100"],
-                             capture_output=True, text=True)
+        # Jeder gh-Aufruf endet spaetestens mit der Restzeit der Frist (#1357).
+        remaining = max(1, deadline - time.monotonic())
         try:
+            res = subprocess.run(["gh", "api", f"repos/{repo}/commits/{sha}/check-runs?per_page=100"],
+                                 capture_output=True, text=True, timeout=remaining)
             state = checks_state(json.loads(res.stdout).get("check_runs")) \
                 if res.returncode == 0 else "error"
         except Exception:
             state = "error"
         if state in ("green", "red"):
             return state
+        # Frist vor dem Fehlerzaehler: abgelaufene Frist bleibt "timeout" (#1357).
+        if time.monotonic() >= deadline:
+            return "timeout"
         failures = failures + 1 if state == "error" else 0
         if failures >= 5:
             return "unknown"
-        if time.monotonic() >= deadline:
-            return "timeout"
-        time.sleep(interval_s)
+        time.sleep(max(0, min(interval_s, deadline - time.monotonic())))
 
 
 # --- CLI -----------------------------------------------------------------------
@@ -387,7 +390,12 @@ def main(argv: "list[str] | None" = None) -> int:
         print("TESTS=" + " ".join(SHORT_TESTS))
         return 0
     if args.cmd == "wait-checks":
-        print(f"CHECKS={wait_checks(args.sha, args.timeout, args.interval)}")
+        result = wait_checks(args.sha, args.timeout, args.interval)
+        if result == "timeout":
+            print(f"Pflicht-Checks nach {args.timeout} s nicht fertig, Abbruch", file=sys.stderr)
+        elif result == "unknown":
+            print("Abfrage der Checks mehrfach fehlgeschlagen", file=sys.stderr)
+        print(f"CHECKS={result}")
         return 0
     result = publish_decision(_flag(args.key_present), args.checks, _flag(args.main_moved))
     for key in ("push_main", "tag", "delete_branch", "ok"):
