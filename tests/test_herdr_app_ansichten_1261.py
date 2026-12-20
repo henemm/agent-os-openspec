@@ -38,7 +38,7 @@ def js(tmp_path):
     shutil.copy(CORE / "openspec-cockpit/issue.js", tmp_path / "issue.js")
     shutil.copy(CORE / "openspec-projekte/modell.js", tmp_path / "projekte.js")  # issue.js nutzt die Projektgruppe (#1264)
     shutil.copy(CORE / "openspec-cockpit/modell.js", tmp_path / "modell.js")  # und uhr() für die Lagetexte (#1278)
-    for name in ("backlog.js", "balken.js"):  # modell.js nutzt beide (#1282)
+    for name in ("backlog.js", "balken.js", "entscheidungen.js"):  # modell.js nutzt beide (#1282)
         shutil.copy(CORE / "openspec-cockpit" / name, tmp_path / name)
     shutil.copy(CORE / "openspec-tickets/lagebild.js", tmp_path / "lagebild.js")
 
