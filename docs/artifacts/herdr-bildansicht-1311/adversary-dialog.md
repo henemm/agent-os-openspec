@@ -96,7 +96,7 @@ Finding:
 kein Sprachprofil konfiguriert (`precondition_origins.default_lang`)
 
 ## Verdict
-VERIFIED
+**VERIFIED**
 
 Tests: 48 passed, 0 failed, 0 uebersprungen. Funde F001 bis F003 nur LOW. Laufende Herdr-App (main.js/link.js gegen echte API) auf Linux nicht verifizierbar: Hinweis, nicht BROKEN.
 
@@ -110,6 +110,25 @@ Tests: 48 passed, 0 failed, 0 uebersprungen. Funde F001 bis F003 nur LOW. Laufen
 ## Prüfbasis
 
 - base: a04f598cb57582e5b89bdd839f2bb3c5ff9d40ae
+- blob:ed74ee91db8d4b3ea8d241fb663f46ca10f5d0c9  core/herdr-app/openspec-bild/bild.js
+- blob:3beca366023044c5d903db0a5ccce1e4b7b500a2  core/herdr-app/openspec-bild/link.js
+- blob:c306102b188e72aac9f9875c3632870f81381819  core/herdr-app/openspec-bild/main.js
+- blob:3ba9bad1ec76d5077954b8d8bfd4f15dd4779d2e  scripts/herdr_app_bild.py
+- fp:cb77a2861928f50eacef3f1ce75405419e29d2fb2dcad47b488da13b6c4e8d78  core/herdr-app/openspec-bild/bild.js
+- fp:6df325dd81f64fa25cf120ed0e441a25e0340f2e81e4f9b886f8f68823d7318c  core/herdr-app/openspec-bild/link.js
+- fp:93bab36b6550a72c5c60e11723f1423c5fdcd8d00e901ba76993223d79cdfedb  core/herdr-app/openspec-bild/main.js
+- fp:272f1ca1fddf9e668698ff8472019aa3bf0cac6b4b099fb4b159fd2e99411382  scripts/herdr_app_bild.py
+
+## Geprüfte Dateien
+
+- sha256:760fc5736bf7b10595b22cb981ccac6bafe4e58f7689d4d261a88c9e3f08702d  core/herdr-app/openspec-bild/bild.js
+- sha256:cee9b0c873129061d11c73f010337e4e3196d18f968255dc03f6839514610805  core/herdr-app/openspec-bild/link.js
+- sha256:c8b797ee63c12b047d51c3bf074409c969f1fc77c07d8856c0674e5d36810312  core/herdr-app/openspec-bild/main.js
+- sha256:646419c19805733e9d3aa24d3a6d31741b31608cf35e6d226991fa2af7a89d45  scripts/herdr_app_bild.py
+
+## Prüfbasis
+
+- base: 6387a58e115f6b2b412e49fefe04fc7238a0039d
 - blob:ed74ee91db8d4b3ea8d241fb663f46ca10f5d0c9  core/herdr-app/openspec-bild/bild.js
 - blob:3beca366023044c5d903db0a5ccce1e4b7b500a2  core/herdr-app/openspec-bild/link.js
 - blob:c306102b188e72aac9f9875c3632870f81381819  core/herdr-app/openspec-bild/main.js
