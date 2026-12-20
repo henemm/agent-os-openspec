@@ -751,7 +751,7 @@ export default class OpenspecCockpit extends View {
   // Gelbes Band, solange ein älteres Ticket gezeigt wird (#1310); „Zur aktuellen Sitzung“ holt das Mitfolgen zurück.
   ticketBand(t, z) {
     const gelb = t.ansi3 ?? t.working, ende = (_e, cx) => { this.verlauf = verlaufEnde(this.verlauf); this.hv.focus(); cx.notify(); };
-    return h_flex().id("lw-t-band").flex_none().w_full().pl(16).pr(8).py(6).gap(8).items_center().bg(t.raised).border_b(1).border_color(gelb)
+    return h_flex().id("lw-t-band").flex_none().w_full().pl(16).pr(8).py(6).gap(8).items_center().bg(`${gelb}33`).border_b(1).border_color(gelb)
       .child(div().flex_none().w(3).h(20).rounded(2).bg(gelb))
       .child(div().flex_1().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.foreground).child(`Älteres Ticket (${z.nr} von ${z.von})`))
       .child(this.knopf(t, "lw-t-aktuell", "Zur aktuellen Sitzung", ende));

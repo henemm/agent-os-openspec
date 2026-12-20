@@ -111,3 +111,10 @@ def test_tasten_nur_mit_fokus():  # AC-5 (Quelltext-Vertrag)
     befehl = main[main.index("  befehl("):]
     befehl = befehl[:befehl.index("\n  }\n")]
     assert "hv" not in befehl
+
+
+def test_band_gelb_hinterlegt_1363():  # #1363: Band wie Entwurf A gelb hinterlegt, nicht neutral
+    main = quelle("main.js")
+    band = main[main.index("  ticketBand(t, z) {"):main.index("  blaettern(schritt, cx) {")]
+    assert re.search(r"\.bg\(`\$\{gelb\}[0-9a-fA-F]{2}`\)", band), "Band hat keine gelbe Fläche"
+    assert ".bg(t.raised)" not in band, "Band ist noch neutral hinterlegt"
