@@ -24,7 +24,7 @@ Automatische Tests mit Wegwerf-Repos belegen Zusammenführung, Prüfregeln und A
 
 ## Kritische Anmerkungen
 
-- Neu: eigener Schreibschlüssel (Deploy Key) für das Repo, im Ticket nicht genannt; schiebt nur Hilfszweig, nicht auf Hauptstand.
+- Neu: eigener Schreibschlüssel (Deploy Key) für das Repo, im Ticket nicht genannt; schiebt den Versions-Commit zuerst auf einen Hilfszweig und nach grünen Pflichtprüfungen auch auf den Hauptstand (nie vorbei an den Prüfungen).
 - Regel aus #640 (Versionsnummer im PR selbst) entfällt bewusst.
 - Echter Ablauf (AC-9, AC-10) hat keinen automatischen Test, nur Prüfung nach Auslieferung.
 
