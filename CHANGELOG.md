@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.101.0] - 2026-12-20
+
+### Added — Ticket-Verlauf in der Ticket-Leiste (#1310)
+
+- Die Leiste „Ticket dieser Sitzung“ der Herdr-App hat links oben „←“ (Zurück) und „→“ (Vorwärts) und blättert durch die zuletzt gezeigten Tickets (höchstens 50); mit Fokus in der Leiste auch per Pfeil links/rechts.
+- Zurückgeblättert folgt die Leiste der Sitzungswahl nicht und zeigt das gelbe Band „Älteres Ticket (N von M)“ mit „Zur aktuellen Sitzung“.
+
 ## [4.100.1] - 2026-12-20
 
 ### Changed — Fensterbeleg für Backlog-Reihenfolge (#1266)
