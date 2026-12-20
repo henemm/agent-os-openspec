@@ -32,6 +32,16 @@ def changelog_text() -> str:
     return _changelog_path().read_text(encoding="utf-8")
 
 
+def notes_text() -> str:
+    """Noch nicht veroeffentlichte Notizdateien `changes/*.md` neben dem CHANGELOG
+    (#1326): bis zur Veroeffentlichung steht der Eintrag nur in der Notiz."""
+    folder = _changelog_path().parent / "changes"
+    if not folder.is_dir():
+        return ""
+    return "".join("\n\n" + note.read_text(encoding="utf-8")
+                   for note in sorted(folder.glob("*.md")) if note.name != "README.md")
+
+
 def plugin_version() -> str:
     return json.loads(_plugin_json_path().read_text(encoding="utf-8"))["version"]
 
@@ -62,9 +72,10 @@ def _norm(text: str) -> str:
 
 
 def assert_changelog_mentions(issue, *tokens) -> None:
-    """`#<issue>` steht im CHANGELOG; jedes Token in einem Eintrag, der es nennt."""
+    """`#<issue>` steht im CHANGELOG oder einer Notizdatei (#1326); jedes Token in
+    einem Eintrag, der es nennt."""
     marker = re.compile(rf"#{int(issue)}(?!\d)")
-    hits = [e for e in _entries(changelog_text()) if marker.search(e)]
+    hits = [e for e in _entries(changelog_text() + notes_text()) if marker.search(e)]
     assert hits, f"CHANGELOG nennt #{issue} nicht"
     wanted = [_norm(t) for t in tokens]
     for entry in hits:

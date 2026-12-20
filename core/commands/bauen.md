@@ -19,7 +19,7 @@ Hintergrund (Ablauf der Rollen, Rückweg): `docs/befehle/rollen.md` im Plugin-Or
 
 1. `40-tdd-red`, dann `50-implement` bis einschließlich Step 6.
 2. Die GREEN-Freigabe mit `go` wird im Rollenablauf nicht erfragt (PO, 17.12.2026); `auto-green` darf wie heute greifen. Die unabhängige Prüfung folgt in eigener Sitzung.
-3. Keine Versions-Erhöhung. CHANGELOG-Eintrag unter `[Unreleased]`.
+3. Keine Versions-Erhöhung, Notiz `changes/<N>-<kurz>.md` (#1326).
 4. Committen (`git commit` ohne vorangestelltes `cd`), dann `python3 .claude/hooks/workflow.py phase phase6b_adversary`. Sperrt eine Sperre den Commit (etwa fehlender Lauf-Stempel bei `qa_gate.require_run`, kein Ticket-Zweig), nie umgehen: Änderungen uncommittet lassen, per `workflow.py note` festhalten, weiter mit `phase phase6b_adversary`; Prüfen committet nach VERIFIED.
 5. Nach einem BROKEN der Prüfung: genau die Befunde aus der Übergabe beheben, nicht committen (die Sperre erlaubt es nicht, sie wird nicht umgangen), dann `workflow.py phase phase6b_adversary`.
 6. Nächster Befehl: `/pruefen #<N>`. Mit Auftraggeber melden und schließen, ohne Auftraggeber ihn in der Schlusszeile nennen.

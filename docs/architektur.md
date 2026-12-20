@@ -54,6 +54,7 @@ agent-os-openspec/
 ├── .claude/agents/          # Generat aus core/agents (Cloud-Sitzungen ohne Plugin, #577)
 ├── setup.py                 # Installations- und Update-Tool (v3.0)
 ├── config.yaml              # Zentrale Konfiguration
+├── changes/                 # Notizdateien je Änderung (#1326)
 └── CHANGELOG.md             # Versionshistorie
 ```
 
@@ -498,7 +499,7 @@ Wenn in einem Projekt eine Verbesserung am Framework entsteht:
 
 1. **Extrahieren**: Projekt-spezifische Details entfernen
 2. **Generalisieren**: Auf andere Domains anwendbar machen
-3. **Dokumentieren**: In CHANGELOG.md unter [Unreleased] eintragen
+3. **Dokumentieren**: Notizdatei `changes/<Issue>-<kurzname>.md` anlegen (#1326)
 4. **PR erstellen**: Mit Referenz zum Ursprungsprojekt
 
 ### Improvements aus diesem Projekt beziehen
@@ -607,8 +608,8 @@ Die Kurzfassungen stehen in CLAUDE.md; hier der bisherige Wortlaut.
 ### Beim Bearbeiten des Frameworks
 
 1. **Keine Breaking Changes** ohne Migration-Pfad
-2. **CHANGELOG.md** bei jeder Änderung aktualisieren
-3. **Versionsnummer** (`.claude-plugin/plugin.json`): bei Einzel-Auslieferung im Fix-/Feature-PR erhöhen, eigener Release-PR nur beim Bündeln mehrerer Issues (`docs/arbeitsweise.md`)
+2. **Notizdatei** `changes/<Issue>-<kurzname>.md` bei jeder Änderung (Format `changes/README.md`, #1326)
+3. **Versionsnummer** und CHANGELOG (`.claude-plugin/plugin.json`, `CHANGELOG.md`): setzt `release.yml` bei der Veröffentlichung, kein PR erhöht sie selbst (`docs/arbeitsweise.md`)
 4. **Tests** für Hooks: Manuell in einem Test-Projekt validieren
 5. **`core/hooks/` und `core/agents/` sind Infrastruktur**: Ohne laufenden Workflow ab phase6 verlangt `edit_gate.py` dafür einen Override-Token — der User tippt **"override"** (gilt 1 h, wird in `.claude/user_override_token.json` protokolliert). Mit Workflow ab phase6 entfällt er (#322); Phase-, TDD- und Adversary-Prüfung gelten stattdessen. Der Override öffnet nie den freigegebenen Teil einer Spec (#439). Niemals per Bash/`sed` am Gate vorbeischreiben: der Umweg ist kein Freibrief, sondern ein Fehler.
 
@@ -618,7 +619,7 @@ Wenn du an diesem Framework arbeitest:
 
 1. **Verstehe den Kontext**: Dies ist ein Meta-Projekt, Änderungen betreffen viele abhängige Projekte
 2. **Teste Hooks**: Validiere Python-Hooks auf Syntax-Fehler vor Commit
-3. **CHANGELOG**: Jede Änderung unter [Unreleased] dokumentieren
+3. **CHANGELOG**: Jede Änderung als Notizdatei unter `changes/` dokumentieren (#1326)
 4. **Versionierung**: Semantische Versionierung (MAJOR.MINOR.PATCH)
 
 #### Workflow-Isolation — häufiges Missverständnis

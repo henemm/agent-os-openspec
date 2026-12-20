@@ -17,7 +17,7 @@
 - Jede Aufgabe beginnt mit `/00-intake #<N>`. Vor jedem neuen Issue die offenen durchsuchen; vor Implementierung und Commit Issue-Status, offene PRs und `origin/main` prüfen (parallele Sitzungen).
 - Recherche und Reproduktion vor jedem Fix; Gate- und Sicherheits-Designfragen entscheidet Claude. Keine manuellen Tests für Henning, alles automatisiert.
 - Henning tippt im Workflow nur Freigabe-Wörter (`approved`, `go`, `override`); jede weitere Frage mit Kontextblock vorab.
-- Ausliefern: PR mit `Closes #<N>`, `gh pr checks <N> --watch`, Squash-Merge. Einzel-Auslieferung: der Fix-/Feature-PR enthält den Versions-Bump selbst (ein Testlauf); nur beim Bündeln mehrerer Issues CHANGELOG unter `[Unreleased]` und Release als eigener PR direkt danach (#640). Ohne Rückfrage und ohne Erinnerung; „erledigt“ erst, wenn die Version veröffentlicht ist (Henning, 2026-11-21; `release.yml` taggt automatisch).
+- Ausliefern: PR mit `Closes #<N>`, `gh pr checks <N> --watch`, Squash-Merge. Auch bei Einzel-Auslieferung kein eigener Versions-Bump, kein CHANGELOG-Eintrag: der PR bringt eine Notizdatei `changes/<Issue>-<kurzname>.md` mit (Format: `changes/README.md`); `release.yml` baut daraus Version, CHANGELOG, Tag und Release (#1326, ersetzt den Bump im PR aus #640). Ohne Rückfrage und ohne Erinnerung; „erledigt“ erst, wenn die Version veröffentlicht ist (Henning, 2026-11-21; `ship.py --merge` meldet `RELEASE=yes`).
 - Tests lokal nur im venv mit `pytest`, `pyyaml` und `pytest-xdist`, Lauf parallel mit `-n 4` (nicht `-n auto`: belegt auf geteilten Rechnern alle Kerne).
 
 ## Leitlinie: Flow vor Abwehr (PO-Vorgabe 2026-12-05, Epic #734)
@@ -79,7 +79,7 @@ Warum: Separation of concerns verhindert Conversation Drift (der Implementierer 
 
 - **Keine Breaking Changes** ohne Migration-Pfad.
 - **Anleitung mitändern (#1053):** Ändert sich, was Benutzer tippen, sehen oder einstellen, wird `docs/bedienung.md` bzw. `docs/dirigent.md` im selben PR angepasst.
-- **CHANGELOG.md** bei jeder Änderung aktualisieren; **Versionsnummer** (`.claude-plugin/plugin.json`, semantisch) bei Einzel-Auslieferung im Fix-/Feature-PR selbst erhöhen.
+- **Notizdatei** `changes/<Issue>-<kurzname>.md` bei jeder Änderung; `CHANGELOG.md` und **Versionsnummer** (`.claude-plugin/plugin.json`, semantisch) setzt erst `release.yml` bei der Veröffentlichung (#1326).
 - **`core/hooks/` und `core/agents/` sind Infrastruktur**: Ohne laufenden Workflow ab phase6 verlangt `edit_gate.py` dafür einen Override-Token — der User tippt **"override"** (gilt 1 h, wird in `.claude/user_override_token.json` protokolliert). Mit Workflow ab phase6 entfällt er (#322); Phase-, TDD- und Adversary-Prüfung gelten stattdessen. Der Override öffnet nie den freigegebenen Teil einer Spec (#439). Niemals per Bash/`sed` am Gate vorbeischreiben: der Umweg ist kein Freibrief, sondern ein Fehler.
 - **`core/commands/*.md` ist die Quelle**; `skills/*/SKILL.md` wird per `python3 scripts/sync_skills.py` generiert, nie direkt editieren. `.claude/agents/` ist ein Generat aus `core/agents` (`python3 scripts/sync_cloud_agents.py`).
 - **Hook-Entwicklung:** Checks zum Phase-/TDD-/Commit-Gate kommen in die 4 Kern-Gates (`edit_gate.py`, `bash_gate.py`, `post_bash.py`, `phase_listener.py`); ein neuer Hook nur bei eigenem Event/eigener Matcher-Kombination; neue Hooks IMMER in `hooks/hooks.json` registrieren. Exit-Codes: 0 = erlaubt, 2 = blockiert. Python-Hooks vor Commit auf Syntax-Fehler prüfen.

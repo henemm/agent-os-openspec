@@ -88,17 +88,19 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
   sichtbaren Commit-Trailer `Spec-Gate: skip <Grund>`. Im Direkt-Weg setzt `scripts/ship.py` diesen
   Trailer vor dem Push selbst (leerer Commit `Spec-Gate: skip Direkt-Weg #<N>`, #789), sofern der
   Workflow eindeutig zum Branch passt; scheitert das, läuft der Versand trotzdem weiter.
-- **CHANGELOG:** jede Änderung unter `## [Unreleased]`; bei Einzel-Auslieferung direkt im Abschnitt der
-  neuen Version (siehe nächster Punkt).
-- **Versions-Bump bei Einzel-Auslieferung im Fix- oder Feature-PR** (#640): Wird ein Issue allein und
-  sofort veröffentlicht, enthält sein PR den Bump selbst: `.claude-plugin/plugin.json`, README,
-  `CLAUDE.md` (`**Version**:`), einen abgeschlossenen CHANGELOG-Abschnitt der neuen Version statt
-  `[Unreleased]`, `python3 scripts/sync_skills.py` und die Kurzbefehle unter `.claude/commands/`
-  (`python3 setup.py . --refresh-aliases`). So genügt ein einziger Testlauf: `release-readiness` prüft
-  den Bump schon im PR, und `release.yml` veröffentlicht per Tested-Nachweis (#633) ohne zweite Suite.
-  Nur beim Bündeln mehrerer Issues bleibt keine Versionsnummer in den einzelnen PRs; dann folgt ein
-  eigener Release-PR mit dem Bump. Liegt eine neue Version auf `main`, setzt `release.yml` Tag und
-  Release automatisch (der Workflow pusht nur Tags, nie `main`).
+- **Notizdatei statt CHANGELOG und Versions-Bump** (#1326, ersetzt den Bump im PR aus #640): Jede
+  Änderung, auch bei Einzel-Auslieferung, bringt nur `changes/<Issue>-<kurzname>.md` mit (erste Zeile
+  `bump: patch|minor|major`, danach ein CHANGELOG-Block ab `### ` mit `#<Issue>`; Format in
+  `changes/README.md`). Kein PR fasst `plugin.json`, README-/`CLAUDE.md`-Version, CHANGELOG-Kopf oder
+  Versions-Marker in `skills/` und `.claude/commands/` an; so geraten gleichzeitig fertige PRs dort nie in
+  Konflikt. `release-readiness` prüft das Notizformat und meldet Notiz plus eigenen Bump als rot.
+- **Veröffentlichung:** `release.yml` führt nach dem Merge alle Notizen per
+  `scripts/release_notes.py build` zu einer Version zusammen (höchste Stufe gewinnt), schiebt den
+  Versions-Commit per Deploy Key (`RELEASE_DEPLOY_KEY`) auf `release/v<x.y.z>`, wartet auf die
+  Pflicht-Checks (kurzer Testumfang nur bei Tested-Nachweis #633 und identischem Nachbau), schiebt ihn
+  ohne Zwang auf `main`, setzt Tag und Release und löscht den Hilfszweig. Ist `main` inzwischen weiter,
+  nimmt der nächste Lauf alle Notizen zusammen. Ein PR nach altem Muster mit eigenem Bump wird weiter
+  wie bisher veröffentlicht (Rückweg).
 - **Release gehört zum Ausliefern** (Henning, 2026-11-21: „Warum muss ich dich daran erinnern?“): Ein
   Auftrag gilt erst als erledigt, wenn die neue Version veröffentlicht ist, ohne Rückfrage. Bei
   Einzel-Auslieferung geschieht das mit dem Merge des Fix- oder Feature-PRs selbst; nur wenn mehrere

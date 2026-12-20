@@ -90,7 +90,7 @@ Fehlt die Zeile `OBSERVABLE_SURFACE=no` (auch bei Absturz, ohne Aufruf), wird �
    Auslieferung rot (#1072): im Auto-Modus selbst beheben, neu ausliefern; beim Warten `workflow.py waiting`.
    ❗ nur für Entscheidung, Freigabe und `override`.
 4. **Deploy** ohne `deploy.autonomous` bleibt beim PO.
-5. Einzel-Auslieferung (#640): Versions-Bump im Fix-/Feature-PR; Release-PR nur beim Bündeln mehrerer Issues.
+5. Einzel-Auslieferung (#1326): Notiz `changes/<N>-<kurz>.md` statt Bump; fertig bei `RELEASE=yes`.
 6. `python3 .claude/hooks/workflow.py approvals --auto` → je Eintrag Gate, Zeit, Grund in die Abschlussmeldung (`APPROVALS=0`: „keine automatischen Freigaben").
 
 Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy ohne `deploy.autonomous`, Stop-Lock.
