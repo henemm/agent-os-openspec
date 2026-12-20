@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.100.1] - 2026-12-20
+
+### Changed — Fensterbeleg für Backlog-Reihenfolge (#1266)
+- Bilder des echten Cockpit-Fensters zu Umordnen, Zuordnen, Verschieben, Herausnehmen, Rückgängig, Fehlerfall und gleichzeitiger Änderung unter `docs/artifacts/backlog-reihenfolge-1266/` (nur Doku, kein Code).
+
 ## [4.100.0] - 2026-12-20
 
 ### Added — Backlog: Reihenfolge festlegen und Epics zuordnen (#1266)
