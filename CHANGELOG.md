@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.1] - 2026-12-20
+
+### Added — Herdr-App: Bild-Links aus GitHub-Issues in voller Größe (#1311)
+- Neuer Mod `openspec-bild`: Ein Ctrl/Cmd-Klick auf einen Bild-Link (`github.com/user-attachments/assets/…`, `private-user-images.githubusercontent.com/…`, `github.com/<owner>/<repo>/assets/…`) öffnet das Bild in einem Dialog, so groß wie das Fenster erlaubt und nie größer als seine Pixel; Esc oder ein Klick schließt. Andere Links bleiben beim Browser. Scheitert das Laden, öffnet der Browser wie bisher, dazu die Meldung „Bild nicht geladen“.
+- Laden per Shell: `gh auth token` geht nur über eine Pipe als Kopfzeile an `curl` und nur an `github.com` (nie Argument, Datei oder Ausgabe); das Bild liegt unter einem festen Namen in `<App-Ordner>/cache/openspec-bilder/` und wird beim zweiten Klick nicht neu geladen, die Maße kommen von `sips`. Fehler hinterlassen keine halbe Datei.
+- Einrichten: `python3 scripts/herdr_app_bild.py einrichten` (erst `herdr-app check`, dann kopieren, Eintrag in `link_handlers` jedes persönlichen Layouts); `entfernen` nimmt beides zurück. Ein fremder Ordner `mods/openspec-bild` bleibt unberührt.
+
 ## [4.96.0] - 2026-12-20
 
 ### Added — Cockpit zeigt Epics unter dem Projekt, Balken selbsterklärend (Teil 1, #1282)
