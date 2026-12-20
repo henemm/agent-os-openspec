@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.100.0] - 2026-12-20
+
+### Added — Backlog: Reihenfolge festlegen und Epics zuordnen (#1266)
+- Im Backlog des Cockpits lassen sich Issues und Epics umordnen: Ziehen, ⌥↑/⌥↓ oder rechts „↑ Höher“, „↓ Tiefer“, „Ganz nach oben“; mit Filter ist nur das Umordnen gesperrt.
+- Issues lassen sich einem Epic desselben Projekts zuordnen oder herausnehmen: Ziehen oder Taste E „Epic zuordnen“; „Rückgängig ⌘Z“ nimmt die letzte Änderung zurück.
+- Der Vorschlag fürs nächste Ticket nimmt zuerst, was im Backlog oben steht (Reihenfolge vor Priorität); ohne gespeicherte Reihenfolge bleibt er wie bisher. Der Leitstand startet in dieser Reihenfolge.
+
 ## [4.99.0] - 2026-12-20
 
 ### Added — Cockpit-Übersicht: Landkarte links, Leiste „Jetzt gerade“ rechts (#1334)
