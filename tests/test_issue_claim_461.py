@@ -1127,3 +1127,27 @@ def test_f004_ortsetikett_ohne_domain_muster(world):
     body = world.claim_of(ALPHA)["body"]
     assert "www." not in body and "example.org" not in body, body
     assert not re.search(r"\w\.\w", body), f"Domain-Muster im Kommentar: {body!r}"
+
+
+# --------------------------------------------------------------------------
+# #1184: Abschluss ohne Auslieferung gibt die Belegung frei
+# --------------------------------------------------------------------------
+
+def test_1184_complete_ohne_auslieferung_gibt_frei(world):
+    """Ohne Build (`no_build_reason`) gibt es keinen `ship-status`: `complete` selbst muss
+    die Belegung freigeben, sonst bleibt sie fuer immer `aktiv`."""
+    name = "feat-466-ohne-ship"
+    proj = world.project("proj-ohne-ship", label="iMac")
+    claim = _start_registered(world, proj, name, issue="466")
+    _make_completable(proj, name)
+    data = _wf_state(proj, name)
+    data["no_build_reason"] = "reine Doku"
+    _wf_file(proj, name).write_text(json.dumps(data))
+    _ok(world.run(proj, "complete"), "complete")
+
+    def released():
+        c = [x for x in world.comments("466") if x["id"] == claim["id"]]
+        return c and _status(c[0]["body"]) == "freigegeben"
+
+    assert _wait(released, timeout=6), \
+        f"Eintrag nach complete ohne Auslieferung nicht freigegeben: {world.comments('466')}"
