@@ -19,7 +19,7 @@ Künftig liefert jede Änderung nur eine eigene Notizdatei; Version und Änderun
 
 Folge: Die Prüfung muss durch einen echten `push` auf den Hilfszweig starten. Ein Push mit `GITHUB_TOKEN` löst laut GitHub-Doku keine Läufe aus.
 Nötig ist deshalb ein eigener Schreibschlüssel (Deploy Key) nur für dieses Repo, abgelegt als Actions-Secret `RELEASE_DEPLOY_KEY`.
-Er schiebt nur den Hilfszweig; auf `main` kommt auch mit ihm nichts ohne grüne Pflicht-Checks. Der Schutz von `main` bleibt unverändert.
+Er schiebt den Versions-Commit zuerst auf den Hilfszweig und nach grünen Pflicht-Checks auch auf `main`; ohne grüne Pflicht-Checks kommt auch mit ihm nichts auf `main`. Der Schutz von `main` bleibt unverändert.
 Alternative ohne Schlüssel: Die ausliefernde Sitzung baut den Versions-Commit lokal mit ihrer Anmeldung. Verworfen: hängt an einem laufenden Rechner und braucht eine eigene Sperre zwischen den Sitzungen.
 
 ## Scope
