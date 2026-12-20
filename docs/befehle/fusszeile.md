@@ -14,7 +14,7 @@ Beende deine letzte Nachricht in diesem Befehl mit diesen Zeilen, in dieser Reih
 
 Die erste Zeile sagt, wer am Zug ist — GENAU EINMAL, nur hier in der Fußzeile, nie zusätzlich als Vokabular mitten im Fließtext davor — und steht in genau einer von drei Formen (es gibt keine vierte):
 
-- `✅ Erledigt: <was>. Du kannst /clear ausführen und das nächste Issue starten.` — nur wenn der Workflow wirklich abgeschlossen ist.
+- `✅ Erledigt: <was>.` (mit Vorschlag: `… Als Nächstes startet die Sitzung #M selbst (<Grund>).`; nie wird der PO zum Ausführenden) — nur wenn der Workflow wirklich abgeschlossen ist.
 - `⏳ Läuft noch: <worauf gewartet wird>. Du musst nichts tun, ich melde mich.` — du wartest auf CI, einen Hintergrund-Agenten oder einen Server.
 - `❗ Du: …` (`❗ Du: <Schritt> — <warum>`), wenn der PO den Schritt tippen oder eine Entscheidung treffen muss (bei Dringendem `‼️` statt `❗`). Das gilt AUCH, wenn du selbst gerade nichts mehr zu tun hast und nur auf den nächsten Befehl des PO wartest — das ist immer ❗, nie ⏳.
 
@@ -34,7 +34,7 @@ Kopfzeile (unverändert): `[agent-os-openspec] AKTIVER WORKFLOW <name> · Phase 
 
 Nenne diesen Schritt in jeder Arbeitsstandsmeldung als Pflicht — nie als „bei Bedarf“ oder „optional“; Empfehlungen zu /clear oder Token-Kosten stehen nie darüber.
 
-Kennzeichne für den PO, wer am Zug ist, mit GENAU EINER Zeile ganz am Ende der Nachricht — nie zusätzlich mitten im Fließtext — in genau einer von drei Formen: „✅ Erledigt: <was>. Du kannst /clear ausführen und das nächste Issue starten.“ (nur wenn der Workflow wirklich abgeschlossen ist), „⏳ Läuft noch: <worauf gewartet wird>. Du musst nichts tun, ich melde mich.“ (du wartest auf CI, einen Hintergrund-Agenten oder einen Server) oder „❗ Du: <Schritt> — <warum>“, wenn der PO tippen oder entscheiden muss. Wartest du nur auf den nächsten Befehl des PO, ist das immer ❗, nie ⏳. Beendest du einen Turn, während du auf CI, Agent oder Server wartest, setze vorher `workflow.py waiting "<worauf>"` und gib die ⏳-Zeile aus; ist das Ergebnis da, `workflow.py waiting --clear`. Die passende Zeile liefert `workflow.py endstate` als FOOTER.
+Kennzeichne für den PO, wer am Zug ist, mit GENAU EINER Zeile ganz am Ende der Nachricht — nie zusätzlich mitten im Fließtext — in genau einer von drei Formen: „✅ Erledigt: <was>.“ (nur wenn der Workflow wirklich abgeschlossen ist), „⏳ Läuft noch: <worauf gewartet wird>. Du musst nichts tun, ich melde mich.“ (du wartest auf CI, einen Hintergrund-Agenten oder einen Server) oder „❗ Du: <Schritt> — <warum>“, wenn der PO tippen oder entscheiden muss. Wartest du nur auf den nächsten Befehl des PO, ist das immer ❗, nie ⏳. Beendest du einen Turn, während du auf CI, Agent oder Server wartest, setze vorher `workflow.py waiting "<worauf>"` und gib die ⏳-Zeile aus; ist das Ergebnis da, `workflow.py waiting --clear`. Die passende Zeile liefert `workflow.py endstate` als FOOTER.
 
 Hast DU SELBST in dieser Nachricht per `workflow.py phase <x>` (oder `complete`) die Phase gewechselt, ist dieser Hinweis hier noch der ALTE Stand von Turn-Beginn — nutze für Schritt und Phase in der Fußzeile trotzdem den NEUEN, von dir selbst herbeigeführten Stand. Die Marker-Zeilen entfallen NIE aus diesem Grund.
 

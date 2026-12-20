@@ -42,7 +42,7 @@ WORKFLOW_PY = HOOKS_DIR / "workflow.py"
 N = 600
 WF = "fix-600-teil-login"
 WARN = f"EPIC_WARNUNG=#{N} ist ein Epic, bitte ein Kind-Issue verwenden"
-DONE_TAIL = ". Du kannst /clear ausführen und das nächste Issue starten."
+DONE_TAIL = "."
 
 EPIC_ISSUE = {"number": N, "title": "Epic: Login neu", "state": "open",
               "labels": [{"name": "epic"}],

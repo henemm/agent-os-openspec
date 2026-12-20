@@ -452,7 +452,7 @@ Oberfläche ersetzt die Ankündigung aus der Tabelle die letzte Zeile, ohne Frag
 ## Vorschlag (#589) (Wortlaut vor #678)
 
 Vorschlag (#589): Ohne nächstes Issue aus dem Auftrag nennt die ✅-Zeile hinter `FOOTER=` oft
-schon die nächste Aufgabe („… mit /00-intake #M weitermachen (<Grund>).“); dann folgen
+schon die nächste Aufgabe („… Als Nächstes startet die Sitzung #M selbst (<Grund>).“); dann folgen
 `SUGGEST_ISSUE=M`, `SUGGEST_SOURCE=epic|milestone|spur|related|priority` und `SUGGEST_REASON=`.
 Bei `SUGGEST_SOURCE=epic-leer` prüfst du das Abschlusskriterium des Epics, schlägst aber nie ein
 Issue außerhalb vor.
@@ -712,10 +712,10 @@ Bei `ENDSTATE=you` (`❗ Du: /00-intake #M — …`, im Auto-Modus seit #1072
 ohne „aus deinem Auftrag“ (CI, Deploy, Agent) startet keine Kette.
 
 Vorschlag (#589): Ohne nächstes Issue aus dem Auftrag nennt die ✅-Zeile hinter `FOOTER=` oft schon die nächste
-Aufgabe („… mit /00-intake #M weitermachen (<Grund>).“), dazu `SUGGEST_ISSUE=M`,
+Aufgabe („… Als Nächstes startet die Sitzung #M selbst (<Grund>).“), dazu `SUGGEST_ISSUE=M`,
 `SUGGEST_SOURCE=epic|milestone|spur|related|priority`, `SUGGEST_REASON=`; bei `SUGGEST_SOURCE=epic-leer` das
-Abschlusskriterium des Epics prüfen, nie ein Issue außerhalb vorschlagen. Zeile wörtlich ausgeben, wegen eines
-Vorschlags nichts selbst starten — die Kette greift nur bei „aus deinem Auftrag“.
+Abschlusskriterium des Epics prüfen, nie ein Issue außerhalb vorschlagen. Zeile wörtlich ausgeben und den Folgeauftrag selbst
+starten (#1202; Ort per `sitzung-starten.sh --ort`, bei `ZIEL=keins` den Grund in Alltagssprache melden).
 
 ### On Failure
 

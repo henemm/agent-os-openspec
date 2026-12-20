@@ -31,8 +31,7 @@ FOOTER_GATE = HOOKS_DIR / "footer_gate.py"
 
 WF_NAME = "fix-948-beispiel"
 PROMPT_ID = "99999999-8888-7777-6666-555555555555"
-DONE_LINE = ("✅ Erledigt: #948 ist fertig. Du kannst /clear ausführen und das "
-             "nächste Issue starten.")
+DONE_LINE = "✅ Erledigt: #948 ist fertig."
 
 
 # --- Helpers ---------------------------------------------------------------
