@@ -197,13 +197,13 @@ sys.exit(1)
 '''
 
 FAKE_HERDR = r'''#!__PY__
+# Fake der Herdr-App `hc` (#1358): ls --json, get --json, keys, attach --observe, read --json,
+# machine ls --json.
 import json, os, sys
 LOG = __LOG__
 FX = __FX__
 CNT = __CNT__
 args = sys.argv[1:]
-with open(LOG, "a", encoding="utf-8") as fh:
-    fh.write(json.dumps({"args": args}) + "\n")
 try:
     fx = json.load(open(FX, encoding="utf-8"))
 except Exception:
@@ -214,64 +214,78 @@ except Exception:
     cnt = {}
 
 
+def save():
+    with open(CNT, "w", encoding="utf-8") as fh:
+        json.dump(cnt, fh)
+
+
 def nxt(key, seq):
     """Liste = Folge je Aufruf (letzter Wert bleibt), sonst fester Wert."""
     i = cnt.get(key, 0)
     cnt[key] = i + 1
-    with open(CNT, "w", encoding="utf-8") as fh:
-        json.dump(cnt, fh)
+    save()
     if isinstance(seq, list):
         return seq[min(i, len(seq) - 1)] if seq else None
     return seq
 
 
-VALUE_FLAGS = {"--source", "--format", "--match", "--timeout", "--pane", "--lines", "--machine"}
+def log(extra=None):
+    entry = {"args": args}
+    entry.update(extra or {})
+    with open(LOG, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry) + "\n")
 
 
-def parse(rest):
-    pos, flags, i = [], {}, 0
-    while i < len(rest):
-        a = rest[i]
-        if a.startswith("--") and "=" in a:
-            k, v = a.split("=", 1)
-            flags[k] = v
-            i += 1
-        elif a in VALUE_FLAGS and i + 1 < len(rest):
-            flags[a] = rest[i + 1]
-            i += 2
-        elif a.startswith("--"):
-            flags[a] = True
-            i += 1
-        else:
-            pos.append(a)
-            i += 1
-    return pos, flags
-
-
-head = args[:2]
-pos, flags = parse(args[2:])
-pane = flags.get("--pane") or (pos[0] if pos else None)
-if head == ["agent", "list"]:
-    snap = nxt("agent_list", fx.get("agent_list", [])) or []
-    print(json.dumps({"id": "1", "result": {"agents": snap}}))
-elif head == ["pane", "process-info"]:
+head = args[:1]
+pane = args[1] if len(args) > 1 else None
+snaps = fx.get("agent_list", [])
+if head == ["ls"]:
+    log()
+    snap = nxt("ls", snaps) or []
+    terms = [{"address": a["pane_id"], "agent": "claude-code", "status": a["agent_status"],
+              "cwd": a.get("cwd", "/tmp/projekt")} for a in snap]
+    terms += [{"address": m + "/t1", "agent": "claude-code", "status": "done", "cwd": "/x"}
+              for m in fx.get("remote", [])]
+    terms.append({"address": "t99", "agent": "sh", "status": None, "cwd": "/x"})
+    print(json.dumps({"terminals": terms, "machines": [], "hidden_finished": 0}))
+elif head == ["get"]:
+    log()
+    n = cnt.get("get:" + pane, 0)
+    cnt["get:" + pane] = n + 1
+    save()
+    snap = snaps[min(n, len(snaps) - 1)] if isinstance(snaps, list) and snaps else []
+    status = next((a["agent_status"] for a in snap if a["pane_id"] == pane), None)
     pid = fx.get("procs", {}).get(pane)
-    procs = [] if pid is None else [{"pid": pid, "name": "claude"}]
-    print(json.dumps({"id": "1", "result": {"process_info": {
-        "pane_id": pane, "shell_pid": 1, "foreground_processes": procs}}}))
-elif head == ["pane", "read"]:
-    text = nxt("read:" + str(pane), fx.get("screens", {}).get(pane, ""))
-    sys.stdout.write(text or "")
-elif head == ["pane", "run"]:
-    print(json.dumps({"id": "1", "result": {"ok": True}}))
-elif head == ["pane", "wait-output"]:
-    if fx.get("wait", {}).get(pane, "match") == "match":
-        print(json.dumps({"id": "1", "result": {"matched": True, "text": "Reloaded 3 plugins"}}))
+    print(json.dumps({"address": pane, "pid": pid, "status": {"state": status}}))
+elif head == ["keys"]:
+    keys = args[2:]
+    typed = cnt.get("typed:" + pane, "")
+    if keys == ["enter"]:
+        log({"typed": typed})
+        cnt["typed:" + pane] = ""
+    elif keys and all(k == "backspace" for k in keys):
+        log()
+        cnt["typed:" + pane] = typed[:-len(keys)] if len(keys) <= len(typed) else ""
     else:
-        print(json.dumps({"id": "1", "error": {"code": "timeout", "message": "timed out"}}))
-        sys.exit(1)
-elif head == ["machine", "list"]:
-    print(json.dumps(fx.get("machines", [])))
+        log()
+        cnt["typed:" + pane] = typed + "".join(" " if k == "space" else k for k in keys)
+    save()
+elif head == ["attach"]:
+    log()
+    text = nxt("read:" + str(pane), fx.get("screens", {}).get(pane, ""))
+    typed = cnt.get("typed:" + pane, "")
+    if typed and text:
+        i = text.index("\u276f") if "\u276f" in text else -1
+        if i >= 0:
+            text = text[:i + 2] + typed + text[i + 2:]
+    sys.stdout.write(text or "")
+elif head == ["read"]:
+    log()
+    hit = fx.get("wait", {}).get(pane, "match") == "match" and cnt.get("typed:" + pane, "") == ""
+    print(json.dumps({"complete": True, "text": "Reloaded 3 plugins" if hit else ""}))
+elif head == ["machine"]:
+    log()
+    print(json.dumps({"machines": fx.get("machines", [])}))
 else:
     sys.exit(2)
 '''
@@ -435,7 +449,8 @@ class World:
         return self._read(self.ssh_log)
 
     def runs(self) -> list:
-        return [tuple(a[2:4]) for a in self.herdr_calls() if a[:2] == ["pane", "run"]]
+        return [(c["args"][1], c.get("typed")) for c in self._read(self.herdr_log)
+                if c["args"][:1] == ["keys"] and c["args"][2:] == ["enter"]]
 
     def run_panes(self) -> list:
         return [r[0] for r in self.runs()]
@@ -452,7 +467,7 @@ class World:
     def env(self, **extra) -> dict:
         env = {
             "HOME": str(self.home), "PATH": str(self.bin), "TZ": "UTC", "LC_ALL": "C",
-            "HERDR_ENV": "1", "HERDR_PANE_ID": "p-own", "HERDR_BIN_PATH": str(self.herdr_bin),
+            "HC_TERMINAL_ID": "p-own", "OPENSPEC_PLUGIN_REFRESH_HC": str(self.herdr_bin), "OPENSPEC_PLUGIN_REFRESH_WAIT_MS": "1500",
             "OPENSPEC_PLUGIN_REFRESH": "1",
             "OPENSPEC_PLUGIN_REFRESH_SSH": str(self.ssh_bin),
             "OPENSPEC_PLUGIN_REFRESH_BIN_DIRS": "",
@@ -709,7 +724,7 @@ def test_own_pane_never_touched(world):
     _reload_world(world)
     world.sessions({"p-own": 501, "p-other": 502})
 
-    ok(world.run("reload", HERDR_PANE_ID="p-own"))
+    ok(world.run("reload", HC_TERMINAL_ID="p-own"))
     assert world.run_panes() == ["p-other"]
     for args in world.herdr_calls():
         if args[:1] == ["pane"]:
@@ -730,8 +745,8 @@ def test_recheck_right_before_send(world):
 
     ok(world.run("reload"))
     assert world.runs() == []
-    assert world.count(["agent", "list"]) >= 2, "Status vor dem Senden nicht erneut geprüft"
-    reads_p2 = [a for a in world.herdr_calls() if a[:2] == ["pane", "read"] and "p2" in a]
+    assert world.count(["get"]) >= 2, "Status vor dem Senden nicht erneut geprüft"
+    reads_p2 = [a for a in world.herdr_calls() if a[:1] == ["attach"] and "p2" in a]
     assert len(reads_p2) >= 2, "Eingabebox vor dem Senden nicht erneut gelesen"
     assert world.read_state().get("pending") is True
 
@@ -744,14 +759,13 @@ def test_sent_text_is_exact_command(world):
 
     ok(world.run("reload"))
     assert world.runs() == [("p1", RELOAD_TEXT)]
-    run_calls = [a for a in world.herdr_calls() if a[:2] == ["pane", "run"]]
-    assert run_calls == [["pane", "run", "p1", RELOAD_TEXT]]
-    allowed = {("agent", "list"), ("pane", "process-info"), ("pane", "read"),
-               ("pane", "run"), ("pane", "wait-output"), ("machine", "list")}
+    keys = [a for a in world.herdr_calls() if a[:1] == ["keys"]]
+    typed = "".join(" " if k == "space" else k for a in keys for k in a[2:] if k != "enter")
+    assert typed == RELOAD_TEXT and keys[-1] == ["keys", "p1", "enter"]
+    allowed = {"ls", "get", "keys", "attach", "read", "machine"}
     for args in world.herdr_calls():
-        assert tuple(args[:2]) in allowed, f"unerwarteter herdr-Aufruf: {args}"
-    wait_calls = [a for a in world.herdr_calls() if a[:2] == ["pane", "wait-output"]]
-    assert wait_calls and all("Reloaded" in a for a in wait_calls)
+        assert args[0] in allowed, f"unerwarteter hc-Aufruf: {args}"  # nie `send`, nie `run`
+    assert world.count(["read"]) >= 1, "kein Warten auf Reloaded"
 
 
 def test_success_check_reloaded(world):
@@ -796,7 +810,7 @@ def test_pending_retry_until_retry_minutes(tmp_path):
     ok(w1.run("run", "--local-only", timeout=60))
     assert time.time() - t0 < 30, "Wartezeit nicht über OPENSPEC_PLUGIN_REFRESH_SLEEP steuerbar"
     assert w1.runs() == [("p1", RELOAD_TEXT)]
-    assert w1.count(["agent", "list"]) >= 3, "keine Wiederholung bis die Sitzung idle war"
+    assert w1.count(["ls", "--json"]) >= 3, "keine Wiederholung bis die Sitzung idle war"
 
     # Fall 2: bleibt working -> Ende nach retry_minutes mit pending
     w2 = World(tmp_path / "w2")
@@ -810,13 +824,13 @@ def test_pending_retry_until_retry_minutes(tmp_path):
     ok(w2.run("run", "--local-only", timeout=60))
     assert time.time() - t0 < 30
     assert w2.runs() == []
-    rounds = w2.count(["agent", "list"])
+    rounds = w2.count(["ls", "--json"])
     assert 3 <= rounds <= 4, f"{rounds} Runden statt alle 60 s über 3 min"
     assert w2.read_state().get("pending") is True
 
 
 def test_run_over_machines_via_ssh(tmp_path):
-    """AC-15. GIVEN `machine list --json` mit aktivierter (imac) und deaktivierter (altmac)
+    """AC-15 (#1358). GIVEN `hc machine ls --json` mit verbundener (imac) und getrennter (altmac)
     Maschine, Fake-ssh über `OPENSPEC_PLUGIN_REFRESH_SSH` WHEN `run` THEN Modul per ssh nach
     `~/.claude/openspec/plugin_refresh.py` auf imac kopiert und dort `run --local-only`
     gestartet, altmac unberührt; mit `--local-only` kein ssh und kein `machine list`."""
@@ -824,8 +838,8 @@ def test_run_over_machines_via_ssh(tmp_path):
     _reload_world(w)
     w.set_claude(version="4.35.0", outcome="up_to_date")
     w.set_herdr(agent_list=[[]], machines=[
-        {"label": "iMac", "target": "imac", "enabled": True},
-        {"label": "Altmac", "target": "altmac", "enabled": False}])
+        {"name": "imac", "target": "imac", "state": "connected"},
+        {"name": "altmac", "target": "altmac", "state": "disconnected"}])
     module_sha = hashlib.sha256(MODULE.read_bytes()).hexdigest() if MODULE.exists() else "-"
 
     ok(w.run("run"))
@@ -851,8 +865,8 @@ def test_run_over_machines_via_ssh(tmp_path):
     ok(w.run("run", "--local-only"))
     time.sleep(1.0)
     assert w.ssh_calls() == []
-    assert w.count(["machine", "list"]) == 0
-    assert w.count(["agent", "list"]) >= 1, "lokaler Neuladen-Schritt fehlt"
+    assert w.count(["machine", "ls", "--json"]) == 0
+    assert w.count(["ls", "--json"]) >= 1, "lokaler Neuladen-Schritt fehlt"
 
 
 # --------------------------------------------------------------------------- AC-16 .. AC-19
@@ -879,13 +893,13 @@ def test_hook_session_start_throttled(tmp_path):
         res = w.hook("SessionStart", OPENSPEC_PLUGIN_REFRESH_NOW=NOW, timeout=30)
         ok(res)
         assert res.stdout.strip() == ""
-        assert not release.exists() and w.count(["agent", "list"]) == 0, \
+        assert not release.exists() and w.count(["ls", "--json"]) == 0, \
             "Hook kehrte erst nach dem Ende des Laufs zurueck (wartet auf den Subprozess)"
         assert wait_for(lambda: markets() == 1, timeout=30), "kein losgelöster run gestartet"
     finally:
         release.write_text("")
     # Lauf zu Ende kommen lassen (danach ruft er agent list), Sperre frei
-    assert wait_for(lambda: w.count(["agent", "list"]) >= 1, timeout=30)
+    assert wait_for(lambda: w.count(["ls", "--json"]) >= 1, timeout=30)
     time.sleep(1.0)
 
     ok(w.hook("SessionStart", OPENSPEC_PLUGIN_REFRESH_NOW=NOW + 600))
@@ -915,7 +929,7 @@ def test_hook_stop_pending_threshold(tmp_path):
     res = old.hook("Stop")
     ok(res)
     assert res.stdout.strip() == ""
-    assert wait_for(lambda: old.count(["agent", "list"]) >= 1), "kein reload gestartet"
+    assert wait_for(lambda: old.count(["ls", "--json"]) >= 1), "kein reload gestartet"
     time.sleep(0.5)
     assert old.claude_calls() == [], "Stop startet reload, nicht run"
 
@@ -949,7 +963,7 @@ def test_hook_user_prompt_notice_once(world, tmp_path):
     (new_root / ".claude-plugin").mkdir(parents=True)
     (new_root / ".claude-plugin" / "plugin.json").write_text(
         json.dumps({"name": "agent-os-openspec", "version": "4.35.0"}), encoding="utf-8")
-    outside = {"HERDR_ENV": None, "HERDR_PANE_ID": None, "CLAUDE_PLUGIN_ROOT": old_root}
+    outside = {"HC_TERMINAL_ID": None, "CLAUDE_PLUGIN_ROOT": old_root}
 
     res = world.hook("UserPromptSubmit", session="s1", **outside)
     ok(res)
@@ -990,7 +1004,7 @@ def test_hooks_fail_open_and_registered(tmp_path):
     (root / ".claude-plugin" / "plugin.json").write_text('{"version": "4.35.0"}',
                                                           encoding="utf-8")
     events = ("SessionStart", "Stop", "UserPromptSubmit")
-    no_bins = {"PATH": str(tmp_path / "leer"), "HERDR_BIN_PATH": None,
+    no_bins = {"PATH": str(tmp_path / "leer"), "OPENSPEC_PLUGIN_REFRESH_HC": None,
                "CLAUDE_PLUGIN_ROOT": root}
 
     broken = World(tmp_path / "broken")
@@ -1004,7 +1018,7 @@ def test_hooks_fail_open_and_registered(tmp_path):
 
     for w in (broken, missing):
         for event in events:
-            res = w.hook(event, HERDR_ENV=None, **no_bins)
+            res = w.hook(event, HC_TERMINAL_ID=None, **no_bins)
             assert res.returncode == 0, (w.root.name, event, res.stderr)
             assert res.stdout == "" and res.stderr == "", (w.root.name, event, res)
     for event in ("SessionStart", "Stop"):
@@ -1177,7 +1191,7 @@ def test_fail_open_without_binaries(tmp_path):
     geltender Zustand. Gegenprobe: mit claude, ohne herdr läuft das Update normal."""
     w = World(tmp_path / "w")
     w.write_installed([w.entry("user")])
-    none = {"PATH": "", "HERDR_BIN_PATH": None, "OPENSPEC_PLUGIN_REFRESH_BIN_DIRS": ""}
+    none = {"PATH": "", "OPENSPEC_PLUGIN_REFRESH_HC": None, "OPENSPEC_PLUGIN_REFRESH_BIN_DIRS": ""}
     for args in (["run"], ["reload"]):
         res = w.run(*args, **none)
         ok(res)
@@ -1190,7 +1204,7 @@ def test_fail_open_without_binaries(tmp_path):
 
     w2 = World(tmp_path / "w2")
     w2.write_installed([w2.entry("user")])
-    res = w2.run("run", HERDR_BIN_PATH=None)
+    res = w2.run("run", OPENSPEC_PLUGIN_REFRESH_HC=None)
     ok(res)
     assert any(c["args"][:2] == ["plugin", "update"] for c in w2.claude_calls())
     assert w2.herdr_calls() == []
@@ -1216,7 +1230,7 @@ def test_lock_prevents_parallel_runs(world):
         holder.wait()
     ok(world.run("run"))
     assert world.claude_calls(), "verwaiste Sperre nicht übernommen"
-    assert world.count(["agent", "list"]) >= 1
+    assert world.count(["ls", "--json"]) >= 1
 
 
 def test_no_changes_to_bridge_and_workflow_and_stdlib_only():
@@ -1353,7 +1367,7 @@ def test_f002_old_empty_lock_is_taken_over(world):
     os.utime(world.lock, (old, old))
     ok(world.run("run"))
     assert world.claude_calls(), "alte leere Sperre nicht übernommen"
-    assert world.count(["agent", "list"]) >= 1
+    assert world.count(["ls", "--json"]) >= 1
     assert not world.lock.exists()
 
 
@@ -1366,7 +1380,7 @@ def test_f002_dead_pid_lock_taken_over_and_released(world):
     dead.wait()
     world.lock.write_text(str(dead.pid), encoding="utf-8")
     ok(world.run("reload"))
-    assert world.count(["agent", "list"]) >= 1
+    assert world.count(["ls", "--json"]) >= 1
     assert not world.lock.exists()
 
 

@@ -6,18 +6,20 @@ Eigenständiges Hilfsprogramm, nur Standardbibliothek, kein Import aus anderen H
 Unterbefehle:
   update              jede Installation von agent-os-openspec auf diesem Rechner
                       aktualisieren, Altlasten in installed_plugins.json aufräumen
-  reload              in jede ruhende herdr-Sitzung mit leerer Eingabezeile genau einmal
+  reload              in jede ruhende Sitzung der Herdr-App (`hc`) mit leerer Eingabezeile genau einmal
                       `/reload-plugins --force` senden (lokal auf diesem Rechner)
   run [--local-only]  update + reload, danach (ohne --local-only) dasselbe auf jedem
-                      aktivierten herdr-Rechner per ssh starten
+                      verbundenen Rechner aus `hc machine ls` per ssh starten (ohne Plugin: übersprungen)
   hook                Claude-Code-Hook (SessionStart, Stop, UserPromptSubmit), liest das
                       Ereignis als JSON von stdin
 
 Leitplanken (bewusste Ausnahme von „herdr tippt nie“, #662/#663):
   - einziger gesendeter Text ist exakt `/reload-plugins --force`
-  - nie in die eigene Pane (HERDR_PANE_ID)
-  - nur bei agent_status idle/done UND positiv erkannter leerer Eingabebox; beides wird
+  - nie in das eigene Terminal (HC_TERMINAL_ID)
+  - nur bei Status idle/done UND positiv erkannter leerer Eingabezeile; beides wird
     direkt vor dem Senden erneut geprüft; im Zweifel wird nicht gesendet
+  - Senden wie beim /clear-Weg aus #1178: `hc keys` (Zeichen, dann Prüfung der Zeile, dann
+    enter), Lesen der Eingabezeile über `hc attach --observe`; nie `hc send` (#1358)
   - Abschalten: `plugin_refresh.enabled: false` oder OPENSPEC_PLUGIN_REFRESH=0
 
 Exit ist immer 0 (fail-open); Hooks schreiben nichts auf stdout/stderr außer dem
@@ -42,7 +44,7 @@ SENDABLE_STATUS = ("idle", "done")
 START_GRACE_S = 60          # Prozessstart nach Ankunft + 60 s gilt als „schon neu“
 ROUND_S = 60                # logischer Abstand der Wiederholungsrunden
 STOP_MIN_AGE_S = 120        # Stop-Hook startet reload erst, wenn der letzte Lauf älter ist
-WAIT_OUTPUT_MS = 20000
+WAIT_OUTPUT_MS = int(os.environ.get("OPENSPEC_PLUGIN_REFRESH_WAIT_MS") or 20000)
 CONFIG_NAMES = ("openspec.yaml", "config.yaml", ".openspec.yaml")
 DEFAULTS = {"enabled": True, "prune_stale": True, "check_interval_minutes": 60,
             "retry_minutes": 30}
@@ -358,8 +360,8 @@ def _is_exe(path: str) -> bool:
 
 
 def find_binary(name: str, extra_dirs: bool = True) -> "str | None":
-    if name == "herdr":
-        env_bin = os.environ.get("HERDR_BIN_PATH", "")
+    if name == "hc":
+        env_bin = os.environ.get("OPENSPEC_PLUGIN_REFRESH_HC", "")
         if _is_exe(env_bin):
             return env_bin
     if extra_dirs:
@@ -523,127 +525,208 @@ def do_update(settings: dict, clock: Clock) -> None:
 # --------------------------------------------------------------------------- reload
 
 
-def input_box_empty(screen: str) -> bool:
-    """Positivprüfung: die letzten zwei Linienzeilen (─) schließen genau eine Zeile ein,
-    die mit ❯ beginnt und danach leer ist oder nur gedimmten Text enthält."""
-    if not isinstance(screen, str) or not screen:
-        return False
-    lines = [ln.rstrip("\r") for ln in screen.split("\n")]
-    rules = []
-    for i, raw in enumerate(lines):
-        plain = _ESC_RE.sub("", raw).strip()
-        if plain and set(plain) == {"─"}:
-            rules.append(i)
-    if len(rules) < 2:
-        return False
-    top, bottom = rules[-2], rules[-1]
-    if bottom - top != 2:
-        return False
-    return _prompt_line_empty(lines[top + 1])
+_ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?")
+_TOKEN_RE = re.compile(r"\x1b\[([0-9;:]*)m|\x1b\[[0-?]*[ -/]*[@-~]"
+                       r"|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b.?|(.)", re.S)
+OBSERVE_READ_S = 1.5
+TYPE_WAIT_S = 0.5
 
 
-def _sgr_dim(params: str, dim: bool) -> bool:
-    """Dim-Zustand nach einer SGR-Folge. Gedimmt nur durch einen eigenständigen Parameter 2;
-    Reset (leer/0) und 22 heben ihn auf. Farbangaben (38/48/58, auch mit Doppelpunkt) oder
-    nicht eindeutig lesbare Folgen: nachfolgender Text gilt als nicht gedimmt."""
-    if ":" in params:
-        return False
-    for param in params.split(";"):
-        if param in ("", "0", "22"):
-            dim = False
-        elif not param.isdigit():
-            return False
-        elif int(param) in (38, 48, 58):
-            return False
-        elif param == "2":
+def _sgr(params: str, fg: bool, dim: bool) -> "tuple[bool, bool]":
+    """Grau-Zustand nach einer SGR-Folge (wie herdr_kontext, #1178): grau = SGR 2 oder
+    Vordergrund 38;2;95;95;95 (Vorschlagstext)."""
+    parts, i = params.replace(":", ";").split(";"), 0
+    while i < len(parts):
+        p = parts[i]
+        if p in ("", "0"):
+            fg, dim = False, False
+        elif p == "2":
             dim = True
-    return dim
-
-
-def _prompt_line_empty(raw: str) -> bool:
-    dim = False
-    seen_prompt = False
-    i = 0
-    while i < len(raw):
-        ch = raw[i]
-        if ch == "\x1b":
-            match = _SGR_RE.match(raw, i)
-            if not match:
-                return False  # unbekannte Steuerfolge: im Zweifel nicht senden
-            dim = _sgr_dim(match.group(1), dim)
-            i = match.end()
-            continue
-        if not seen_prompt:
-            if ch == "❯":
-                seen_prompt = True
-            elif not ch.isspace():
-                return False
-        elif not ch.isspace() and not dim:
-            return False
-        elif ch.isspace() and ch not in (" ", " ", "\t"):
-            return False
+        elif p == "22":
+            dim = False
+        elif p in ("38", "48", "58") and parts[i + 1:i + 2] == ["2"]:
+            if p == "38":
+                fg = parts[i + 2:i + 5] == ["95", "95", "95"]
+            if not (p == "38" and fg):
+                dim = False  # Farbtext ist kein grauer Vorschlag
+            i += 4
+        elif p in ("38", "48", "58") and parts[i + 1:i + 2] == ["5"]:
+            fg, dim, i = (False if p == "38" else fg), False, i + 2
+        elif p == "39" or p in {str(n) for n in (*range(30, 38), *range(90, 98))}:
+            fg = False
         i += 1
-    return seen_prompt
+    return fg, dim
+
+
+def _chars(raw: str) -> list:
+    out, fg, dim = [], False, False
+    for m in _TOKEN_RE.finditer(raw):
+        if m.group(2) is not None:
+            out.append((m.group(2), fg or dim))
+        elif m.group(1) is not None:
+            fg, dim = _sgr(m.group(1), fg, dim)
+    return out
+
+
+def _is_rule(line: str) -> bool:
+    s = _ANSI_RE.sub("", line).strip()
+    return len(s) >= 3 and bool(re.fullmatch(r"─{2,}(?: [^─\n]+ ─+)?", s))
+
+
+def _input_chars(screen: str) -> "list | None":
+    """Zeichen hinter `❯` zwischen den letzten zwei Trennlinien; None, wenn unlesbar oder
+    mehrzeilig."""
+    lines = [ln.rstrip("\r") for ln in screen.split("\n")]
+    rules = [i for i, ln in enumerate(lines) if _is_rule(ln)]
+    if len(rules) < 2 or rules[-1] - rules[-2] < 2:
+        return None
+    inner = lines[rules[-2] + 1:rules[-1]]
+    if any(_ANSI_RE.sub("", ln).strip() for ln in inner[1:]):
+        return None
+    chars = _chars(inner[0])
+    seen = [c for c, _g in chars]
+    if "❯" not in seen or any(not c.isspace() for c in seen[:seen.index("❯")]):
+        return None
+    return chars[seen.index("❯") + 1:]
+
+
+def typed_text(screen: str) -> "str | None":
+    """Nicht graue Zeichen der Eingabezeile (None = unlesbar)."""
+    if not isinstance(screen, str) or not screen:
+        return None
+    chars = _input_chars(screen)
+    return None if chars is None else "".join(c for c, g in chars if not g).strip()
+
+
+def input_box_empty(screen: str) -> bool:
+    """Positivprüfung: Eingabezeile lesbar und ohne eigenen Text (grauer Vorschlag zählt
+    als leer)."""
+    return typed_text(screen) == ""
+
+
+def _observe(binary: str, term: str) -> str:
+    """Ausgabe von `hc attach <t> --observe` in einem eigenen Pseudo-Terminal (#1178)."""
+    import fcntl
+    import pty
+    import select
+    import struct
+    import termios
+    import tty
+    master, slave = pty.openpty()
+    try:
+        tty.setraw(slave)
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 200, 0, 0))
+        env = {k: v for k, v in os.environ.items() if k != "HC_TERMINAL_ID"}
+        proc = subprocess.Popen([binary, "attach", term, "--observe"], stdin=slave,
+                                stdout=slave, stderr=subprocess.DEVNULL, close_fds=True,
+                                start_new_session=True, env=env)
+    finally:
+        os.close(slave)
+    data, end = b"", time.monotonic() + OBSERVE_READ_S
+    try:
+        while time.monotonic() < end:
+            if select.select([master], [], [], 0.05)[0]:
+                try:
+                    chunk = os.read(master, 65536)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                data += chunk
+            elif proc.poll() is not None:
+                break
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait(timeout=2)
+        os.close(master)
+    return data.decode("utf-8", errors="replace")
+
+
+def _key(ch: str) -> str:
+    return "space" if ch == " " else ch
 
 
 class Herdr:
+    """Schnittstelle zur Herdr-App über `hc` (#1358; vorher das abgeschaltete `herdr`)."""
+
     def __init__(self, binary: str):
         self.bin = binary
 
     def _json(self, args: list, timeout: float = 15):
         return _parse_json_output(_text(_call([self.bin, *args], timeout=timeout)))
 
+    def _terminals(self) -> list:
+        data = self._json(["ls", "--json"])
+        items = data.get("terminals") if isinstance(data, dict) else None
+        return [t for t in items if isinstance(t, dict)] if isinstance(items, list) else []
+
     def agents(self) -> list:
-        data = self._json(["agent", "list"])
-        try:
-            agents = data["result"]["agents"]
-        except Exception:
-            return []
-        return [a for a in agents if isinstance(a, dict)] if isinstance(agents, list) else []
+        """Lokale claude-Sitzungen (Adresse ohne `maschine/`); andere Rechner starten ihren
+        eigenen Lauf."""
+        out = []
+        for t in self._terminals():
+            addr = t.get("address")
+            if t.get("agent") == "claude-code" and isinstance(addr, str) and "/" not in addr:
+                out.append({"agent": "claude", "pane_id": addr,
+                            "agent_status": t.get("status")})
+        return out
+
+    def _info(self, pane: str) -> dict:
+        data = self._json(["get", pane, "--json"], timeout=5)
+        return data if isinstance(data, dict) else {}
 
     def status_of(self, pane: str) -> "str | None":
-        for agent in self.agents():
-            if agent.get("pane_id") == pane:
-                return agent.get("agent_status")
-        return None
+        status = self._info(pane).get("status")
+        return status.get("state") if isinstance(status, dict) else None
 
     def pid(self, pane: str) -> "int | None":
-        data = self._json(["pane", "process-info", "--pane", pane])
         try:
-            procs = data["result"]["process_info"]["foreground_processes"]
-        except Exception:
-            return None
-        if not isinstance(procs, list) or not procs:
-            return None
-        chosen = next((p for p in procs if isinstance(p, dict) and p.get("name") == "claude"),
-                      procs[0])
-        try:
-            return int(chosen.get("pid"))
+            return int(self._info(pane).get("pid"))
         except Exception:
             return None
 
     def screen(self, pane: str) -> str:
-        proc = _call([self.bin, "pane", "read", pane, "--source", "visible",
-                      "--format", "ansi"], timeout=15)
-        if proc is None or proc.returncode != 0:
+        try:
+            return _observe(self.bin, pane)
+        except Exception:
             return ""
-        return _text(proc)
 
-    def send_reload(self, pane: str) -> bool:
-        proc = _call([self.bin, "pane", "run", pane, RELOAD_TEXT], timeout=15)
-        if proc is None or proc.returncode != 0:
-            return False
-        proc = _call([self.bin, "pane", "wait-output", "--match", RELOAD_MATCH,
-                      "--timeout", str(WAIT_OUTPUT_MS), pane],
-                     timeout=WAIT_OUTPUT_MS / 1000 + 10)
+    def _keys(self, pane: str, *keys: str) -> bool:
+        proc = _call([self.bin, "keys", pane, *keys], timeout=15)
         return proc is not None and proc.returncode == 0
 
+    def _take_back(self, pane: str, typed: "str | None") -> bool:
+        if typed is not None and typed.endswith(RELOAD_TEXT):
+            self._keys(pane, *["backspace"] * len(RELOAD_TEXT))
+        return False
+
+    def send_reload(self, pane: str) -> bool:
+        """Zeichen tippen, Zeile prüfen (genau der Text), nochmals Ruhezustand prüfen,
+        enter, auf `Reloaded` warten. Bei jeder Abweichung: Tippen zurücknehmen."""
+        if not self._keys(pane, *[_key(c) for c in RELOAD_TEXT]):
+            return self._take_back(pane, self._typed(pane))
+        time.sleep(TYPE_WAIT_S)
+        typed = self._typed(pane)
+        if typed != RELOAD_TEXT or self.status_of(pane) not in SENDABLE_STATUS:
+            return self._take_back(pane, typed)
+        if not self._keys(pane, "enter"):
+            return False
+        end = time.monotonic() + WAIT_OUTPUT_MS / 1000
+        while time.monotonic() < end:
+            data = self._json(["read", pane, "--json"], timeout=10)
+            if isinstance(data, dict) and RELOAD_MATCH in str(data.get("text", "")):
+                return True
+            time.sleep(1)
+        return False
+
+    def _typed(self, pane: str) -> "str | None":
+        return typed_text(self.screen(pane))
+
     def machines(self) -> list:
-        data = self._json(["machine", "list", "--json"])
-        if isinstance(data, dict):
-            data = (data.get("result") or {}).get("machines") if isinstance(
-                data.get("result"), dict) else data.get("machines")
-        return [m for m in data if isinstance(m, dict)] if isinstance(data, list) else []
+        data = self._json(["machine", "ls", "--json"])
+        items = data.get("machines") if isinstance(data, dict) else None
+        return [m for m in items if isinstance(m, dict)] if isinstance(items, list) else []
 
 
 def process_start(pid) -> "float | None":
@@ -675,7 +758,7 @@ def reload_round(herdr: Herdr, clock: Clock) -> bool:
     state = load_state()
     target = state.get("target_version")
     state["last_run"] = clock.now()
-    if not target:
+    if not target or not _installed_version():  # Rechner ohne Plugin: überspringen (#1358)
         state["pending"] = False
         save_state(state)
         return False
@@ -685,7 +768,7 @@ def reload_round(herdr: Herdr, clock: Clock) -> bool:
         arrived = 0.0
     done = [k for k in state.get("done", []) if isinstance(k, str)
             and k.endswith("|" + str(target))]
-    own = os.environ.get("HERDR_PANE_ID", "")
+    own = os.environ.get("HC_TERMINAL_ID", "")
     pending = False
     for agent in herdr.agents():
         pane = agent.get("pane_id")
@@ -758,7 +841,7 @@ def spread_to_machines(herdr: Herdr) -> None:
         return
     opts = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"]
     for machine in herdr.machines():
-        if machine.get("enabled") is not True:
+        if machine.get("state") != "connected":
             continue
         host = machine.get("target") or machine.get("label")
         if not isinstance(host, str) or not host or host.startswith("-") or any(
@@ -779,7 +862,7 @@ def spread_to_machines(herdr: Herdr) -> None:
 
 def do_run(settings: dict, clock: Clock, local_only: bool) -> None:
     do_update(settings, clock)
-    herdr_bin = find_binary("herdr")
+    herdr_bin = find_binary("hc")
     herdr = Herdr(herdr_bin) if herdr_bin else None
     between = None
     if herdr is not None and not local_only:
@@ -856,7 +939,7 @@ def hook(settings: dict, clock: Clock) -> None:
             return
         spawn("reload")
     elif event == "UserPromptSubmit":
-        if os.environ.get("HERDR_ENV") or os.environ.get("HERDR_PANE_ID"):
+        if os.environ.get("HC_TERMINAL_ID"):
             return
         loaded = _loaded_version()
         installed = _installed_version()
@@ -902,7 +985,7 @@ def main(argv: list) -> int:
         if command == "update":
             do_update(settings, clock)
         elif command == "reload":
-            herdr_bin = find_binary("herdr")
+            herdr_bin = find_binary("hc")
             reload_loop(settings, clock, Herdr(herdr_bin) if herdr_bin else None)
         elif command == "run":
             do_run(settings, clock, "--local-only" in argv[1:])
