@@ -7,12 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.96.3] - 2026-12-20
+## [4.96.4] - 2026-12-20
 
 ### Added — Herdr-App: Bild-Links aus GitHub-Issues in voller Größe (#1311)
 - Neuer Mod `openspec-bild`: Ein Ctrl/Cmd-Klick auf einen Bild-Link (`github.com/user-attachments/assets/…`, `private-user-images.githubusercontent.com/…`, `github.com/<owner>/<repo>/assets/…`) öffnet das Bild in einem Dialog, so groß wie das Fenster erlaubt und nie größer als seine Pixel; Esc oder ein Klick schließt. Andere Links bleiben beim Browser. Scheitert das Laden, öffnet der Browser wie bisher, dazu die Meldung „Bild nicht geladen“.
 - Laden per Shell: `gh auth token` geht nur über eine Pipe als Kopfzeile an `curl` und nur an `github.com`; das Bild liegt unter festem Namen in `<App-Ordner>/cache/openspec-bilder/`, die Maße kommen von `sips`. Fehler hinterlassen keine halbe Datei.
 - Einrichten: `python3 scripts/herdr_app_bild.py einrichten`; `entfernen` nimmt es zurück.
+
+## [4.96.3] - 2026-12-20
+
+### Fixed — Übergabe: Nachfolgerin im eigenen Bereich, Ausgabe nennt das Schließen (#1312, #1218)
+- Läuft die Übergabe ohne `herdr-app` über `hc run`, bekommt die Nachfolgerin eine frische Kennung `herdr.space=sp<32 hex>`: eigener Eintrag in der Seitenleiste, und das Schließen des Bereichs der Vorgängerin beendet sie nicht mehr mit. Vorher erbte sie den Bereich der Vorgängerin (oder gar keinen).
+- `handoff --same --start` gibt bei `STARTED=yes` je Weg eine Zeile `SCHLIESSEN=` aus: Fortsetzung im selben Terminal (/clear) = nichts schließen (auch kein `hc kill`); neues Terminal = nur das eigene per `hc kill $HC_TERMINAL_ID`, nie den ganzen Bereich schließen.
 
 ## [4.96.2] - 2026-12-20
 
