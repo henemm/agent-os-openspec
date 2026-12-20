@@ -3250,7 +3250,7 @@ _PO_BRIEFING_QUESTION = r"Freigabe-?\s*Frage"
 # Optionaler Abschnitt für sichtbare Änderungen (#1315): Heute / Danach / Wegfall.
 # Zählt NICHT zur Gesamtgrenze, sondern hat eine eigene; fehlt er (Briefings
 # ohne sichtbare Änderung, alte Briefings), ändert sich nichts.
-_PO_BRIEFING_VISIBLE = r"Sichtbare\s+Änderung"
+_PO_BRIEFING_VISIBLE = r"Sichtbare\s+(?:Ä|Ae|A\u0308)nderung"
 _PO_BRIEFING_VISIBLE_MAX_WORDS = 130
 
 

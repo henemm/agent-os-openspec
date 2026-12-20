@@ -613,3 +613,8 @@ def test_decision_structure_present_in_all_three_places():
     assert "Sichtbare Änderung" in (REPO_ROOT / "core/agents/po-briefer.md").read_text()
     ws = (REPO_ROOT / "core/commands/30-write-spec.md").read_text()
     assert "Sichtbare Änderung" in ws and "nie „so“" in ws
+
+
+def test_visible_section_ae_spelling_also_limited():
+    text = BRIEFING_COMPLETE + "\n## Sichtbare Aenderung\n\n" + " ".join(["wort"] * 131) + "\n"
+    assert "zu lang" in _wf.check_briefing_content(text)
