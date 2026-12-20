@@ -149,6 +149,29 @@ def _setze(term: str) -> str:
     return marke
 
 
+_INTAKE_RE = re.compile(r"^\s*/(?:[\w-]+:)?00-intake\s+#(\d+)")
+
+
+def intake_nummer(prompt) -> "int | None":
+    """Nummer direkt hinter `/00-intake` am Anfang des Prompts (#1247); sonst None."""
+    treffer = _INTAKE_RE.match(prompt) if isinstance(prompt, str) else None
+    return int(treffer.group(1)) if treffer else None
+
+
+def _intake_setzen(term: str, nummer: int) -> None:
+    pfad = _pfad(term, "intake")
+    tmp = pfad.with_suffix(f".{os.getpid()}.itmp")
+    tmp.write_text(str(nummer), encoding="utf-8")
+    os.replace(tmp, pfad)
+
+
+def _intake_lesen(term: str) -> list:
+    try:
+        return [int(_pfad(term, "intake").read_text(encoding="utf-8").strip())]
+    except Exception:
+        return []
+
+
 def _abgeschaltet() -> bool:
     return os.environ.get("OPENSPEC_SELBST_SCHLIESSEN", "").strip() == "0"
 
@@ -199,10 +222,17 @@ def handle(payload: dict) -> None:
     binary, term = ziel
     with _sperre(term):
         marke = _setze(term)
+        nummer = intake_nummer(payload.get("prompt")) if event == "UserPromptSubmit" else None
+        if nummer is not None:
+            try:
+                _intake_setzen(term, nummer)
+            except Exception:
+                pass
     if event != "Stop" or not erledigt(payload.get("last_assistant_message") or ""):
         return
     sid = payload.get("session_id") or ""
     nummern = sitzungs_issues(sid) if sid else sitzungs_issues()
+    nummern = sorted(set(nummern) | set(_intake_lesen(term)))
     if nummern and workflow_fertig() and issues_geschlossen(nummern):
         _starte_schliesser([term, marke, binary])
 

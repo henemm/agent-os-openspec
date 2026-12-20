@@ -81,3 +81,55 @@ def test_handle_offenes_issue_bleibt(reg, monkeypatch):
     reg.handle({"hook_event_name": "Stop", "session_id": SID,
                 "last_assistant_message": ERLEDIGT})
     assert started == []
+
+
+# --- Nummer aus /00-intake #N (Leitstand-Auflage) ----------------------------------
+
+@pytest.mark.parametrize("prompt,erwartet", [
+    ("/00-intake #1247 Auftrag, siehe #1307", 1247),
+    ("/agent-os-openspec:00-intake #12", 12),
+    ("  /00-intake #5", 5),
+    ("bitte /00-intake #9", None),
+    ("/00-intake ohne Nummer #7", None),
+    (None, None),
+])
+def test_intake_nummer(reg, prompt, erwartet):
+    assert reg.intake_nummer(prompt) == erwartet
+
+
+def _vorbereiten(reg, monkeypatch, tmp_path, geschlossen):
+    import contextlib
+    started = []
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    (tmp_path / "home" / ".claude" / "openspec-selbst-schliessen").mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(reg, "_ziel", lambda: ("hc", "t9"))
+    monkeypatch.setattr(reg, "workflow_fertig", lambda: True)
+    monkeypatch.setattr(reg, "issues_geschlossen", lambda n: geschlossen(n))
+    monkeypatch.setattr(reg, "_starte_schliesser", lambda argv: started.append(argv))
+    monkeypatch.setattr(reg, "_sperre", lambda t: contextlib.nullcontext())
+    return started
+
+
+def test_intake_prompt_dann_erledigt_schliesst_ohne_register_und_auftrag(reg, monkeypatch, tmp_path):
+    started = _vorbereiten(reg, monkeypatch, tmp_path, lambda n: n == [1247])
+    reg.handle({"hook_event_name": "UserPromptSubmit", "session_id": SID,
+                "prompt": "/00-intake #1247 Auftrag mit #1307"})
+    reg.handle({"hook_event_name": "Stop", "session_id": SID,
+                "last_assistant_message": ERLEDIGT})
+    assert len(started) == 1 and started[0][0] == "t9"
+
+
+def test_intake_issue_offen_bleibt(reg, monkeypatch, tmp_path):
+    started = _vorbereiten(reg, monkeypatch, tmp_path, lambda n: False)
+    reg.handle({"hook_event_name": "UserPromptSubmit", "session_id": SID,
+                "prompt": "/00-intake #1247"})
+    reg.handle({"hook_event_name": "Stop", "session_id": SID,
+                "last_assistant_message": ERLEDIGT})
+    assert started == []
+
+
+def test_neuer_intake_ersetzt_nummer(reg, monkeypatch, tmp_path):
+    _vorbereiten(reg, monkeypatch, tmp_path, lambda n: True)
+    reg.handle({"hook_event_name": "UserPromptSubmit", "prompt": "/00-intake #1"})
+    reg.handle({"hook_event_name": "UserPromptSubmit", "prompt": "/00-intake #2"})
+    assert reg._intake_lesen("t9") == [2]
