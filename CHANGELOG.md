@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.0] - 2026-12-20
+
+### Added — Cockpit zeigt Epics unter dem Projekt, Balken selbsterklärend (Teil 1, #1282)
+- Übersicht nach Entwurf A: je Projekt eine Zeile pro Epic mit „<f> von <g> fertig“ und Balken (`balken()`, Zählung wie im Backlog, Unter-Epics eingerückt); höchstens drei Epics je Projekt (aktive zuerst, Epics mit Frage oder Arbeit immer), Rest hinter „+ n weitere Epics“; ruhende Projekte auf einer Zeile; „Ohne Epic“ ohne Balken; Legende dauerhaft unten, Balken-Hilfetext im Klartext. Das Wort „Epic“ ersetzt „Vorhaben“ in der Oberfläche. Rechte Ansicht folgt mit #1314.
+
 ## [4.95.0] - 2026-12-19
 
 ### Added — Backlog: Auswertung folgt der Auswahl, Fortschritt als Balken (#1290)

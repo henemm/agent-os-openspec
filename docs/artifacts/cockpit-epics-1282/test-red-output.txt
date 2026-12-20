@@ -1,0 +1,154 @@
+FFFFFFFFFFFF.FFF...................FF.F.......                           [100%]
+=================================== FAILURES ===================================
+______ TestUnterEpics.test_ausgithub_behaelt_unter_epics_beim_eltern_epic ______
+tests/test_herdr_app_cockpit_1282.py:76: in test_ausgithub_behaelt_unter_epics_beim_eltern_epic
+    assert [(u["nr"], u["titel"]) for u in bezahlen["unter"]] == [("130", "Gutscheine")]
+                                           ^^^^^^^^^^^^^^^^^
+E   KeyError: 'unter'
+________ TestUnterEpics.test_epic_zeilen_mit_unter_epic_direkt_darunter ________
+tests/test_herdr_app_cockpit_1282.py:82: in test_epic_zeilen_mit_unter_epic_direkt_darunter
+    zeilen = shop["epics"]
+             ^^^^^^^^^^^^^
+E   KeyError: 'epics'
+________ TestUnterEpics.test_zaehlung_ueber_die_blaetter_wie_im_backlog ________
+tests/test_herdr_app_cockpit_1282.py:89: in test_zaehlung_ueber_die_blaetter_wie_im_backlog
+    zeilen = {z["nr"]: z for z in projekt(jsb(BILD, s=s, gh=SHOP), "shop")["epics"]}
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'epics'
+__ TestUnterEpics.test_frage_und_arbeit_stehen_beim_epic_zu_dem_sie_gehoeren ___
+tests/test_herdr_app_cockpit_1282.py:103: in test_frage_und_arbeit_stehen_beim_epic_zu_dem_sie_gehoeren
+    zeilen = {z["nr"]: z for z in projekt(jsb(BILD, s=s, gh=SHOP), "shop")["epics"]}
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'epics'
+_________ TestUnterEpics.test_sitzung_am_epic_selbst_gehoert_zum_epic __________
+tests/test_herdr_app_cockpit_1282.py:112: in test_sitzung_am_epic_selbst_gehoert_zum_epic
+    zeilen = {z["nr"]: z for z in projekt(jsb(BILD, s=s, gh=SHOP), "shop")["epics"]}
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'epics'
+______ TestSichtbarkeit.test_hoechstens_drei_zeilen_unter_epic_zaehlt_mit ______
+tests/test_herdr_app_cockpit_1282.py:125: in test_hoechstens_drei_zeilen_unter_epic_zaehlt_mit
+    assert len(shop["epics"]) == 5
+               ^^^^^^^^^^^^^
+E   KeyError: 'epics'
+________ TestSichtbarkeit.test_aktive_zuerst_auch_wenn_sie_spaet_kommen ________
+tests/test_herdr_app_cockpit_1282.py:133: in test_aktive_zuerst_auch_wenn_sie_spaet_kommen
+    assert nrs(shop["sichtbar"])[0] == str(epics[4]["number"]) and len(shop["sichtbar"]) == 3
+               ^^^^^^^^^^^^^^^^
+E   KeyError: 'sichtbar'
+____ TestSichtbarkeit.test_epic_mit_frage_oder_arbeit_immer_auch_ueber_drei ____
+tests/test_herdr_app_cockpit_1282.py:140: in test_epic_mit_frage_oder_arbeit_immer_auch_ueber_drei
+    assert sorted(nrs(shop["sichtbar"])) == sorted(str(e["number"]) for e in epics[:4])
+                      ^^^^^^^^^^^^^^^^
+E   KeyError: 'sichtbar'
+_____________ TestSichtbarkeit.test_bis_drei_zeilen_keine_weiteren _____________
+tests/test_herdr_app_cockpit_1282.py:145: in test_bis_drei_zeilen_keine_weiteren
+    assert len(shop["sichtbar"]) == 3 and shop["weitere"] == 0
+               ^^^^^^^^^^^^^^^^
+E   KeyError: 'sichtbar'
+____________ TestRuhendUndOhneEpic.test_ruhendes_projekt_eine_zeile ____________
+tests/test_herdr_app_cockpit_1282.py:154: in test_ruhendes_projekt_eine_zeile
+    assert projekt(b, "garten")["ruhText"] == "ruht · 5 Epics, keines in Arbeit"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'ruhText'
+__________ TestRuhendUndOhneEpic.test_ohne_epic_geht_nichts_verloren ___________
+tests/test_herdr_app_cockpit_1282.py:165: in test_ohne_epic_geht_nichts_verloren
+    ohne = shop["ohneEpic"]
+           ^^^^^^^^^^^^^^^^
+E   KeyError: 'ohneEpic'
+___________ TestKachelUndHilfe.test_kachel_offen_ohne_doppelzaehlung ___________
+tests/test_herdr_app_cockpit_1282.py:179: in test_kachel_offen_ohne_doppelzaehlung
+    assert (offen["n"], offen["text"], offen["zusatz"]) == (5, "von 11 fertig", "in 3 offenen Epics")
+E   AssertionError: assert (4, 'von 9 Te...nen Vorhaben') == (5, 'von 11 f...ffenen Epics')
+E     
+E     At index 0 diff: 4 != 5
+E     Use -v to get more diff
+________________ TestKachelUndHilfe.test_hilfetext_im_klartext _________________
+tests/test_herdr_app_cockpit_1282.py:188: in test_hilfetext_im_klartext
+    assert erst(jsb("return m.epicHilfe(d.z);", z=zeile)) == "4 fertig, 1 in Arbeit, 5 offen, davon wartet 1 auf dich"
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1282.py:32: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1996/test_hilfetext_im_klartext0/lauf.mjs:4
+E     const erg = await (async () => { return m.epicHilfe(d.z); })(); console.log(JSON.stringify(erg ?? null));
+E                                               ^
+E     
+E     TypeError: m.epicHilfe is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1996/test_hilfetext_im_klartext0/lauf.mjs:4:43
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1996/test_hilfetext_im_klartext0/lauf.mjs:4:61
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_____________ TestTexte.test_kein_vorhaben_mehr_in_der_oberflaeche _____________
+tests/test_herdr_app_cockpit_1282.py:200: in test_kein_vorhaben_mehr_in_der_oberflaeche
+    assert not re.search(r"vorhaben", self.quelle(name), re.IGNORECASE), name
+E   AssertionError: main.js
+E   assert not <re.Match object; span=(29510, 29518), match='vorhaben'>
+E    +  where <re.Match object; span=(29510, 29518), match='vorhaben'> = <function search at 0x1075b3ab0>('vorhaben', '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n', re.IGNORECASE)
+E    +    where <function search at 0x1075b3ab0> = re.search
+E    +    and   '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n' = quelle('main.js')
+E    +      where quelle = <test_herdr_app_cockpit_1282.TestTexte object at 0x1092291d0>.quelle
+E    +    and   re.IGNORECASE = re.IGNORECASE
+__________________ TestTexte.test_neue_texte_aus_dem_entwurf ___________________
+tests/test_herdr_app_cockpit_1282.py:205: in test_neue_texte_aus_dem_entwurf
+    assert re.search(r"[Kk]ein Epic offen", beide)
+E   assert None
+E    +  where None = <function search at 0x1075b3ab0>('[Kk]ein Epic offen', '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z... => Boolean(vorher && fokus && vorher !== fokus && terminals.some(t => t.address === vorher && t.state === "live"));\n')
+E    +    where <function search at 0x1075b3ab0> = re.search
+_______________ TestCockpit.test_projekt_mit_epics_und_naechstem _______________
+tests/test_herdr_app_cockpit_1229.py:228: in test_projekt_mit_epics_und_naechstem
+    v = shop["epics"][0]
+        ^^^^^^^^^^^^^
+E   KeyError: 'epics'
+__________________ TestCockpit.test_zahlen_rechner_und_filter __________________
+tests/test_herdr_app_cockpit_1229.py:234: in test_zahlen_rechner_und_filter
+    assert [(z["id"], z["n"], z["text"]) for z in b["zahlen"]] == [("wartet", 1, "braucht dich"), ("steht", 0, "davon steht"),
+E   AssertionError: assert [('wartet', 1...eilaufgaben')] == [('wartet', 1...on 5 fertig')]
+E     
+E     At index 4 diff: ('offen', 2, 'von 5 Teilaufgaben') != ('offen', 2, 'von 5 fertig')
+E     Use -v to get more diff
+___________ TestCockpit.test_viele_schritte_ein_durchgehender_balken ___________
+tests/test_herdr_app_cockpit_1229.py:246: in test_viele_schritte_ein_durchgehender_balken
+    z = js("return m.cockpit([], [], m.ausGithub(d.gh)).projekte[0].epics[0];", gh=gh)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1229.py:45: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1996/test_viele_schritte_ein_durchg0/lauf.mjs:3
+E     const erg = await (async () => { return m.cockpit([], [], m.ausGithub(d.gh)).projekte[0].epics[0]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                   ^
+E     
+E     TypeError: Cannot read properties of undefined (reading '0')
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1996/test_viele_schritte_ein_durchg0/lauf.mjs:3:95
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-1996/test_viele_schritte_ein_durchg0/lauf.mjs:3:102
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_cockpit_1282.py::TestUnterEpics::test_ausgithub_behaelt_unter_epics_beim_eltern_epic
+FAILED tests/test_herdr_app_cockpit_1282.py::TestUnterEpics::test_epic_zeilen_mit_unter_epic_direkt_darunter
+FAILED tests/test_herdr_app_cockpit_1282.py::TestUnterEpics::test_zaehlung_ueber_die_blaetter_wie_im_backlog
+FAILED tests/test_herdr_app_cockpit_1282.py::TestUnterEpics::test_frage_und_arbeit_stehen_beim_epic_zu_dem_sie_gehoeren
+FAILED tests/test_herdr_app_cockpit_1282.py::TestUnterEpics::test_sitzung_am_epic_selbst_gehoert_zum_epic
+FAILED tests/test_herdr_app_cockpit_1282.py::TestSichtbarkeit::test_hoechstens_drei_zeilen_unter_epic_zaehlt_mit
+FAILED tests/test_herdr_app_cockpit_1282.py::TestSichtbarkeit::test_aktive_zuerst_auch_wenn_sie_spaet_kommen
+FAILED tests/test_herdr_app_cockpit_1282.py::TestSichtbarkeit::test_epic_mit_frage_oder_arbeit_immer_auch_ueber_drei
+FAILED tests/test_herdr_app_cockpit_1282.py::TestSichtbarkeit::test_bis_drei_zeilen_keine_weiteren
+FAILED tests/test_herdr_app_cockpit_1282.py::TestRuhendUndOhneEpic::test_ruhendes_projekt_eine_zeile
+FAILED tests/test_herdr_app_cockpit_1282.py::TestRuhendUndOhneEpic::test_ohne_epic_geht_nichts_verloren
+FAILED tests/test_herdr_app_cockpit_1282.py::TestKachelUndHilfe::test_kachel_offen_ohne_doppelzaehlung
+FAILED tests/test_herdr_app_cockpit_1282.py::TestKachelUndHilfe::test_hilfetext_im_klartext
+FAILED tests/test_herdr_app_cockpit_1282.py::TestTexte::test_kein_vorhaben_mehr_in_der_oberflaeche
+FAILED tests/test_herdr_app_cockpit_1282.py::TestTexte::test_neue_texte_aus_dem_entwurf
+FAILED tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_projekt_mit_epics_und_naechstem
+FAILED tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_zahlen_rechner_und_filter
+FAILED tests/test_herdr_app_cockpit_1229.py::TestCockpit::test_viele_schritte_ein_durchgehender_balken
+18 failed, 28 passed in 20.39s
