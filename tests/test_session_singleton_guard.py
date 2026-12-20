@@ -1757,11 +1757,12 @@ def _leitstand_payload(tool_name, cwd, command="", **extra):
 
 
 @pytest.mark.parametrize("command", ["hc ls", "gh issue create --title x --body y"])
-def test_leitstand_main_repo_bash_allowed(tmp_path, monkeypatch, command):
-    """AC-1: agent_type leitstand ohne agent_id -> Exit 0 ohne Override."""
+@pytest.mark.parametrize("kennung", ["leitstand", "agent-os-openspec:leitstand"])
+def test_leitstand_main_repo_bash_allowed(tmp_path, monkeypatch, command, kennung):
+    """AC-1: agent_type leitstand (auch mit Plugin-Namensraum, #1309) ohne agent_id -> Exit 0."""
     _hermetic_guard(monkeypatch, tmp_path)
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
-    payload = _leitstand_payload("Bash", _repo_cwd(tmp_path), command, agent_type="leitstand")
+    payload = _leitstand_payload("Bash", _repo_cwd(tmp_path), command, agent_type=kennung)
     assert _run_guard(payload) == 0
 
 
@@ -1776,7 +1777,9 @@ def test_normal_session_main_repo_still_blocked(tmp_path, monkeypatch, tool):
 
 @pytest.mark.parametrize("extra", [
     {"agent_type": "developer-agent"},
-    {"agent_type": "agent-os-openspec:leitstand"},
+    {"agent_type": "agent-os-openspec:leitstand", "agent_id": "sub-123"},
+    {"agent_type": "fremd:leitstand"},
+    {"agent_type": "my-leitstand"},
     {"agent_type": "leitstand", "agent_id": "sub-123"},
 ])
 def test_other_agents_main_repo_still_blocked(tmp_path, monkeypatch, extra):
