@@ -580,6 +580,18 @@ def _end(kind: str, line: str, cmd: "str | None" = None) -> dict:
     return {"kind": kind, "line": line, "cmd": cmd}
 
 
+def end_close_command(state: dict, suggest, env) -> "str | None":
+    """#1247: Schliess-Befehl fuer die fertige Einzel-Sitzung, nur das eigene Terminal.
+
+    Nie `space.close` (trifft ohne Kennung fremde Bereiche); mit Folgeauftrag
+    (Vorschlag) bleibt die Sitzung offen.
+    """
+    terminal = (env.get("HC_TERMINAL_ID") or "").strip()
+    if state.get("kind") != "done" or suggest or not terminal:
+        return None
+    return f"hc kill {terminal}"
+
+
 # #1072: Notiz einer gescheiterten Auslieferung/eines Deploys -> Grund in Alltagssprache.
 # Feste Textsuche, erster Treffer gewinnt; `AC-<Ziffer>` steht zuletzt (Regex).
 FAIL_REASONS = (
@@ -6963,6 +6975,9 @@ def cmd_endstate(args: list[str]) -> None:
     state = end_state(data, **kw, **queue)
     print(f"ENDSTATE={state['kind']}")
     print(f"FOOTER={state['line']}")
+    close_cmd = end_close_command(state, queue.get("suggest"), os.environ)
+    if close_cmd:  # #1247: letzter Schritt der fertigen Einzel-Sitzung
+        print(f"CLOSE_CMD={close_cmd}")
     if data.get("ship_status"):  # #612: nur mit Marker, sonst Ausgabe wie bisher
         print(f"SHIP_STATUS={data['ship_status']}")
     suggest = queue.get("suggest")

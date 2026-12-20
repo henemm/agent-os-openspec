@@ -114,7 +114,8 @@ gemergt ja/nein) und `**Automatisch freigegeben:**`. Die ❗Du-Zeile nennt nie e
 ### Abschluss: Endzustand melden (Pflicht, #550)
 
 Auch nach `complete`: `python3 .claude/hooks/workflow.py endstate <N>`; Wert hinter `FOOTER=` **wörtlich** ausgeben,
-keine zweite Abschlusszeile. `SHIP_STATUS=open`/`running`
+keine zweite Abschlusszeile. Steht `CLOSE_CMD=` da (#1247, fertiger Einzelauftrag): als allerletzten Schritt nach der Antwort
+zeitversetzt ausführen (`sleep 15; <CLOSE_CMD>` losgelöst), nie `space.close`. `SHIP_STATUS=open`/`running`
 trotz Auslieferung: erst `ship-status done`. Warten: `workflow.py waiting "<worauf>" <N>`, dann erneut.
 
 Kette bei offenem Auftrag (#551): nur wenn `FOOTER=` „aus deinem Auftrag“ enthält; `M` = Nummer darin (`NEXT=M` aus `workflow.py queue`).
