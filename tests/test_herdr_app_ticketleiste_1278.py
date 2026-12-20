@@ -38,7 +38,8 @@ heim = basis.heim
 NODE = shutil.which("node")
 braucht_node = pytest.mark.skipif(NODE is None, reason="node fehlt")
 
-DATEIEN = {"issue.js": "openspec-cockpit/issue.js", "modell.js": "openspec-cockpit/modell.js",
+DATEIEN = {"issue.js": "openspec-cockpit/issue.js", "modell.js": "openspec-cockpit/modell.js", "backlog.js": "openspec-cockpit/backlog.js",
+           "balken.js": "openspec-cockpit/balken.js",  # modell.js nutzt beide (#1282)
            "entscheidungen.js": "openspec-cockpit/entscheidungen.js", "projekte.js": "openspec-projekte/modell.js",
            "lagebild.js": "openspec-tickets/lagebild.js", "leitstand.js": "openspec-leitstand/leitstand.js"}
 
