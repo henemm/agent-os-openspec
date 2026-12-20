@@ -54,11 +54,12 @@ Prüfe konkret:
 | DoD | Ist „fertig" messbar, oder Geschmackssache? |
 | Tests | Deckt der Test Plan jede Acceptance Criterion ab? Welche AC hat keinen Test? |
 | Unschärfe | Enthält eine AC ein vages „Then" („korrekt", „sinnvoll", „schnell")? |
+| Wegfall | Verschwindet etwas Sichtbares (Spalte, Knopf, Text, Fähigkeit)? Suche das **ausdrücklich**: Spec-Abschnitte „Entfällt", „ersetzt", „statt", Entwurfsbilder und Spec vergleichen, jede Zeile/Spalte „Heute" gegen „Danach" abhaken. Was fehlt, steht unter *Sichtbare Änderung*. |
 
 ### Schritt 3: Briefing schreiben
 
 Nach `docs/briefings/<workflow-name>.md`, exakt mit diesen vier Abschnitten
-(das Gate prüft sie namentlich):
+(das Gate prüft die vier Pflichtabschnitte namentlich; `## Sichtbare Änderung` ist optional, #1315):
 
 ```markdown
 # PO-Briefing: <workflow-name>
@@ -70,6 +71,13 @@ Nach `docs/briefings/<workflow-name>.md`, exakt mit diesen vier Abschnitten
 ## Was gebaut wird
 
 <1 Satz, max. 20 Wörter, Nutzerperspektive, keine Dateinamen, kein Code>
+
+## Sichtbare Änderung
+
+<NUR wenn die Spec etwas Sichtbares ändert (Screen, Zeile, Spalte, Text, Verhalten), sonst ganzen Abschnitt weglassen. Alltagssprache, höchstens 130 Wörter, Aufbau wie `docs/entscheidung-aufbau.md`:>
+- **Heute:** <wie es jetzt aussieht oder sich verhält>
+- **Danach:** <wie es danach ist, mit einem konkreten Beispiel>
+- **Was wegfällt oder schlechter wird:** <jede verschwindende Spalte/Fähigkeit/Text beim Namen; „Nichts" nur, wenn der Abgleich „Wegfall" nichts fand>
 
 ## Definition of Done
 
@@ -86,7 +94,7 @@ Nach `docs/briefings/<workflow-name>.md`, exakt mit diesen vier Abschnitten
 
 ## Freigabe-Frage
 
-<bei grün genau: "Keine – Ampel gruen." — bei rot 1 Satz, max. 25 Wörter: eine Entscheidungsfrage zum Rot-Grund, beantwortbar ohne die Spec zu lesen>
+<bei grün genau: "Keine – Ampel gruen." — bei rot 1 Satz, max. 25 Wörter: eine Entscheidungsfrage, die die Sache selbst nennt (nie „so“, „das“, „wie beschrieben“), beantwortbar ohne die Spec zu lesen>
 
 ## Ampel
 
@@ -119,12 +127,13 @@ Alles, was nicht exakt eine grüne Zeile ist, liest das Werkzeug als rot.
 | Abschnitt | Grenze |
 |-----------|--------|
 | Was gebaut wird | 1 Satz, ≤ 20 Wörter |
+| Sichtbare Änderung (optional) | Heute / Danach / Wegfall, ≤ 130 Wörter, **zusätzlich** zur Gesamtgrenze |
 | Definition of Done | 1 Satz, ≤ 25 Wörter |
 | Wie geprüft wird | 1 Satz, ≤ 25 Wörter |
 | Kritische Anmerkungen | max. 3 Punkte à ≤ 20 Wörter, schwerstes zuerst |
 | Freigabe-Frage | 1 Satz, ≤ 25 Wörter |
 | Ampel | genau 1 Zeile `Ampel: gruen` / `Ampel: rot` (zählt nicht mit) |
-| **Gesamt** (ohne Titel/Meta-Zeilen) | **≤ 120 Wörter** |
+| **Gesamt** (ohne Titel/Meta-Zeilen, ohne *Sichtbare Änderung*) | **≤ 120 Wörter** |
 
 Mehr Funde als drei? Nimm die drei schwersten. Ein knappes Briefing wird gelesen,
 ein langes überflogen.

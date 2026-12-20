@@ -50,10 +50,26 @@ Brauchst du eine Entscheidung des PO, frag nie nur im Fließtext. Steht dir der 
 (`AskUserQuestion`) zur Verfügung, nimm ihn. Sonst legst du **jede** Entscheidung einzeln ab,
 bevor du antwortest (#1205):
 
-`hc label $HC_TERMINAL_ID "openspec.frage.$(date +%s)=<Frage in einem Satz, mit deiner Empfehlung>"`
+**Aufbau (Volltext `docs/entscheidung-aufbau.md`, #1315):** Jede Entscheidung trägt ihren Inhalt selbst,
+in derselben Nachricht wie die Frage und bei jeder Wiederholung erneut, in Alltagssprache:
+**Heute** · **Danach** (mit einem konkreten Beispiel) · **Was wegfällt oder schlechter wird** ·
+**Möglichkeiten mit Folge** · **Empfehlung mit Grund**. Gibt es Entwurfsbilder, sieh sie dir vorher selbst
+an und vergleiche sie mit der Spec; was fehlt oder zusätzlich ist, gehört unter „Was wegfällt“.
+Die ❗-Zeile nennt die Sache selbst, nie „so“, „das“ oder „wie besprochen“.
+
+- Schlecht: „Soll das Cockpit so gebaut werden? ❗ Du: so freigeben?“ („so“ ist nirgends beschrieben.)
+- Gut: „Heute zeigt die Karte vier Spalten, darunter ‚Heute fertig‘ (‚3 erledigt‘). Danach drei Spalten,
+  die Zahl steht in der Kopfzeile. Es fällt weg: die Spalte ‚Heute fertig‘. Möglichkeiten: (a) streichen –
+  übersichtlicher; (b) behalten – nichts geht verloren. Empfehlung (a), weil die Zahl sichtbar bleibt.
+  ❗ Du: Soll die Spalte ‚Heute fertig‘ entfallen?“
+
+Im Cockpit-Label steht die Entscheidung als Sache mit Empfehlung (Felder passend zu #1297: Heute, Danach,
+Wegfall, Möglichkeiten, Empfehlung), nicht als bloße Frage:
+
+`hc label $HC_TERMINAL_ID "openspec.frage.$(date +%s)=<Sache in einem Satz | Heute | Danach mit Beispiel | Wegfall | Möglichkeiten mit Folge | Empfehlung>"`
 
 Legst du mehrere auf einmal ab, hänge `-a`, `-b` … an die Zeit, sonst überschreiben sie sich.
-Schließe die Antwort zusätzlich mit `❗ Du: <Frage>` als letzter Zeile. Die abgelegte Frage steht im
+Schließe die Antwort zusätzlich mit `❗ Du: <Sache als Frage, ohne „so“/„das“>` als letzter Zeile. Die abgelegte Frage steht im
 Cockpit unter „Entscheidungen“, auch während du arbeitest oder der PO über etwas anderes schreibt.
 
 - „Antwort auf deine Frage „…“: …“ kommt vom PO aus dem Cockpit, das Label ist dann schon geleert.

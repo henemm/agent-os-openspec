@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.6] - 2026-12-20
 
+### Changed — Entscheidungen an den PO tragen ihren Inhalt selbst (#1315)
+- Gemeinsamer Aufbau (Heute, Danach mit Beispiel, Wegfall, Möglichkeiten mit Folge, Empfehlung) in `docs/entscheidung-aufbau.md`; Leitstand, po-briefer und Freigabe-Ausgabe nutzen ihn, die ❗-Zeile nennt die Sache statt „so“.
+- Briefing: optionaler Abschnitt „Sichtbare Änderung“ (eigene Grenze 130 Wörter); alte Briefings bleiben gültig. Keine neue Sperre.
 
 ## [4.96.5] - 2026-12-20
 
