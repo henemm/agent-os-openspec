@@ -8928,11 +8928,17 @@ def _handoff_same_clear() -> bool:
         return False
     print(f"HANDOFF={'herdr' if result[0] == 'yes' else 'none'}")
     print(f"NEXT={nxt or 'none'}")
-    _print_same_start(result[0], result[1], nxt or "die Arbeit")
+    _print_same_start(result[0], result[1], nxt or "die Arbeit", selbst=True)
     return True
 
 
-def _print_same_start(started: str, reason, nxt) -> None:
+SCHLIESSEN_KEIN = ("SCHLIESSEN=nichts: dieselbe Sitzung setzt im selben Terminal fort; "
+                   "weder `hc kill` noch einen Bereich schließen (#1312)")
+SCHLIESSEN_EIGENES = ("SCHLIESSEN=nur das eigene Terminal: `hc kill $HC_TERMINAL_ID`, "
+                      "zeitversetzt nach der letzten Antwort; nie den ganzen Bereich schließen (#1312)")
+
+
+def _print_same_start(started: str, reason, nxt, selbst: bool = False) -> None:
     """Zeilen `STARTED=`, `REASON=` (bei no) bzw. `FOOTER=` (bei yes) fuer
     `handoff --same --start` und `model-switch --start` (#716, #782)."""
     print(f"STARTED={started}")
@@ -8940,6 +8946,7 @@ def _print_same_start(started: str, reason, nxt) -> None:
         print(f"REASON={' '.join(str(reason or 'unbekannt').split())}")
     elif started == "yes":  # #716: Pflicht-Endzeile der Vorgaengerin
         print("FOOTER=" + END_WAITING.format(_one_line(f"frische Sitzung setzt {nxt} fort")))
+        print(SCHLIESSEN_KEIN if selbst else SCHLIESSEN_EIGENES)  # #1312: je Weg
 
 
 MODEL_FAMILIES = ("sonnet", "opus", "haiku", "fable")
