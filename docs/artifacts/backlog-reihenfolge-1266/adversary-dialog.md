@@ -36,7 +36,7 @@ Keine Vorbedingung aus fremden Quellen: Eingaben sind erfundene GitHub-Antworten
 
 ## Verdict
 
-VERIFIED (Runde 2).
+VERDICT: VERIFIED
 
 ## Geprüfte Dateien
 
@@ -50,6 +50,44 @@ VERIFIED (Runde 2).
 - blob:6921894d2187dfa627299d730f46ce8810b5eab2  core/herdr-app/openspec-cockpit/main.js
 - blob:3e2bafc980b12eac18c05784dee8d575e89b7257  core/herdr-app/openspec-cockpit/reihenfolge.js
 - blob:6ea65028cae3694a36edaacda25215dc6886f076  core/hooks/next_suggestion.py
+- fp:16c72fe921f7be5b0f099916ef4306d3ba0ae78d9393facfdeb45af85125481b  core/herdr-app/openspec-cockpit/main.js
+- fp:1bfdf0c3e3ae619e6dd1c473cccdfc329a3bf53792687f7a87b3e070ceea74e6  core/herdr-app/openspec-cockpit/reihenfolge.js
+- fp:ae0e7d8e2e05e27afefa4de9ccbef1c59362068313ef7af2c26040086c208940  core/hooks/next_suggestion.py
+
+## Geprüfte Dateien
+
+- sha256:27fded07ef69a2c620a7f8f27f645252bba3b580002ad2ae94b1af07f4b7f9d8  core/herdr-app/openspec-cockpit/backlog.js
+- sha256:654876cbd8d945e7300b09c5b3ef609b2ab31addb5944e36dcacca328d6ed854  core/herdr-app/openspec-cockpit/main.js
+- sha256:8d0ecfb324bd96695ab667b5d4c150b2392f9f24c0df30e326ecd0c3e2298e08  core/herdr-app/openspec-cockpit/reihenfolge.js
+- sha256:d4478b67d74eeeef9072ca865e984cb9b2087b0d84166d1ac8ff3d25b88212fb  core/hooks/next_suggestion.py
+
+## Prüfbasis
+
+- base: 8b6d6f05774749c20d1afb5a9f44fb7ba41c6aa4
+- blob:6552364d976d6e657b66c3aebfb16ec0082c0015  core/herdr-app/openspec-cockpit/backlog.js
+- blob:6921894d2187dfa627299d730f46ce8810b5eab2  core/herdr-app/openspec-cockpit/main.js
+- blob:3e2bafc980b12eac18c05784dee8d575e89b7257  core/herdr-app/openspec-cockpit/reihenfolge.js
+- blob:6ea65028cae3694a36edaacda25215dc6886f076  core/hooks/next_suggestion.py
+- fp:555eb4bc9f9f89be66b2cb692afbb7a67f41a85adc590417a8ff25766441b1cb  core/herdr-app/openspec-cockpit/backlog.js
+- fp:16c72fe921f7be5b0f099916ef4306d3ba0ae78d9393facfdeb45af85125481b  core/herdr-app/openspec-cockpit/main.js
+- fp:1bfdf0c3e3ae619e6dd1c473cccdfc329a3bf53792687f7a87b3e070ceea74e6  core/herdr-app/openspec-cockpit/reihenfolge.js
+- fp:ae0e7d8e2e05e27afefa4de9ccbef1c59362068313ef7af2c26040086c208940  core/hooks/next_suggestion.py
+
+## Geprüfte Dateien
+
+- sha256:27fded07ef69a2c620a7f8f27f645252bba3b580002ad2ae94b1af07f4b7f9d8  core/herdr-app/openspec-cockpit/backlog.js
+- sha256:654876cbd8d945e7300b09c5b3ef609b2ab31addb5944e36dcacca328d6ed854  core/herdr-app/openspec-cockpit/main.js
+- sha256:8d0ecfb324bd96695ab667b5d4c150b2392f9f24c0df30e326ecd0c3e2298e08  core/herdr-app/openspec-cockpit/reihenfolge.js
+- sha256:d4478b67d74eeeef9072ca865e984cb9b2087b0d84166d1ac8ff3d25b88212fb  core/hooks/next_suggestion.py
+
+## Prüfbasis
+
+- base: 8b6d6f05774749c20d1afb5a9f44fb7ba41c6aa4
+- blob:6552364d976d6e657b66c3aebfb16ec0082c0015  core/herdr-app/openspec-cockpit/backlog.js
+- blob:6921894d2187dfa627299d730f46ce8810b5eab2  core/herdr-app/openspec-cockpit/main.js
+- blob:3e2bafc980b12eac18c05784dee8d575e89b7257  core/herdr-app/openspec-cockpit/reihenfolge.js
+- blob:6ea65028cae3694a36edaacda25215dc6886f076  core/hooks/next_suggestion.py
+- fp:555eb4bc9f9f89be66b2cb692afbb7a67f41a85adc590417a8ff25766441b1cb  core/herdr-app/openspec-cockpit/backlog.js
 - fp:16c72fe921f7be5b0f099916ef4306d3ba0ae78d9393facfdeb45af85125481b  core/herdr-app/openspec-cockpit/main.js
 - fp:1bfdf0c3e3ae619e6dd1c473cccdfc329a3bf53792687f7a87b3e070ceea74e6  core/herdr-app/openspec-cockpit/reihenfolge.js
 - fp:ae0e7d8e2e05e27afefa4de9ccbef1c59362068313ef7af2c26040086c208940  core/hooks/next_suggestion.py
