@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.11] - 2026-12-20
+
+### Fixed — `/klaeren` startet ohne überflüssigen Intake-Hinweis (#1241)
+- Der Startbefehl im Befehlstext gibt das Kriterium aus der Einordnung als `--begruendung` mit. Der Hinweis aus #1215 erscheint damit nur noch, wenn die Begründung wirklich fehlt.
+
 ## [4.96.10] - 2026-12-20
 
 ### Fixed — Leitstand mit Plugin-Kennung wird nicht mehr von der Worktree-Pflicht blockiert (#1309)

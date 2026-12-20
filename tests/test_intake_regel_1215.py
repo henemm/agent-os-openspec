@@ -15,6 +15,8 @@ Alle Testdaten sind erfunden; Start-Tests laufen in einem isolierten Git-Projekt
 
 import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -159,6 +161,17 @@ def test_ac4_start_feature_mit_begruendung_kein_hinweis(tmp_path):
     assert REGEL not in res.stdout
     state = json.loads((proj / ".claude" / "workflows" / f"{WF}.json").read_text())
     assert state["workflow_type"] == "feature"
+
+
+def test_klaeren_startbefehl_ohne_hinweis(tmp_path):
+    """#1241: Der Startbefehl aus klaeren.md läuft wörtlich ohne Intake-Hinweis."""
+    text = (REPO_ROOT / "core" / "commands" / "klaeren.md").read_text(encoding="utf-8")
+    befehl = re.search(r"workflow\.py (start --type feature [^`]*)`", text)
+    assert befehl, "Startbefehl in klaeren.md nicht gefunden"
+    args = shlex.split(befehl.group(1).replace("<name>", WF).replace("<N>", "42"))
+    res = _cli(_repo(tmp_path), *args)
+    assert res.returncode == 0, f"start exit {res.returncode}: {res.stderr}"
+    assert REGEL not in res.stderr, f"Intake-Hinweis erscheint: {res.stderr!r}"
 
 
 def test_ac4_start_feature_fast_ohne_hinweis(tmp_path):
