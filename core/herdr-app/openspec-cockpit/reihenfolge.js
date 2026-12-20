@@ -134,6 +134,10 @@ function bewegen(projekte, { id, epic, platz }) {
   if (!g) return;
   g.liste.splice(g.platz, 1);
   const ziel = epic ? epicIm(g.p, epic) : null;
+  if (g.epic !== ziel) { // Fortschrittszahl folgt der Anzeige (#1355): die GitHub-Summe ist erst nach dem Neuladen neu
+    if (g.epic?.gesamt > 0) g.epic.gesamt -= 1;
+    if (ziel) ziel.gesamt = (ziel.gesamt ?? 0) + 1;
+  }
   if (ziel) ziel.issues.splice(platz ?? ziel.issues.length, 0, g.knoten);
   else g.p.ohneEpic.push(g.knoten);
 }

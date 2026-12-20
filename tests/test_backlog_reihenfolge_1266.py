@@ -466,3 +466,28 @@ def test_bedienung(js):  # AC-6
     assert erg == [None] * 7
     erg = js(f"return [{AUF}, {AB}, T('e'), {KZ}].map(e => r.taste(e, {{ ...zustand, ansicht: 'tickets', letzte: {{}} }}));", z=z8)
     assert erg == [None] * 4
+
+
+@braucht_node
+def test_fortschritt_folgt_verschieben_1355(js):  # #1355
+    """Die Epic-Zahl „f von g fertig“ folgt der Anzeige sofort (GitHub-Summe ist nach einer Änderung noch alt)."""
+    gh = github()
+    gh["repos"][0]["summen"] = {"shop#1": {"gesamt": 3, "fertig": 1}, "shop#2": {"gesamt": 1, "fertig": 0}}
+    los = "const pl = r.zuordnen(ps, d.id, d.epic, d.platz ?? null), n = r.anwenden(ps, datei, pl); "
+    fp = ("const f = (q, nr) => { const z = b.fortschritt(epicVon(q, nr)); return [z.fertig, z.gesamt]; };"
+          "const z = r.rueckgaengig(n.projekte, n.datei, pl), w = r.anwenden(n.projekte, n.datei, z);")
+    zahlen = "return { vorher: [f(ps, '1'), f(ps, '2')], nachher: [f(n.projekte, '1'), f(n.projekte, '2')], zurueck: [f(w.projekte, '1'), f(w.projekte, '2')] };"
+
+    # Ohne Epic -> „Bezahlen“: 1 von 3 wird 1 von 4; Rückgängig stellt 1 von 3 her
+    erg = js(los + fp + zahlen, gh=gh, teile=TEILE, id="shop#131", epic="shop#1")
+    assert erg["vorher"] == [[1, 3], [0, 1]] and erg["nachher"] == [[1, 4], [0, 1]] and erg["zurueck"] == erg["vorher"]
+    # „Bezahlen“ -> „Versand“: 3 wird 2, 1 wird 2; zurück wie vorher
+    erg = js(los + fp + zahlen, gh=gh, teile=TEILE, id="shop#13", epic="shop#2")
+    assert erg["nachher"] == [[1, 2], [0, 2]] and erg["zurueck"] == erg["vorher"]
+    # Herausnehmen: 3 wird 2
+    erg = js(los + fp + zahlen, gh=gh, teile=TEILE, id="shop#11", epic=None)
+    assert erg["nachher"] == [[1, 2], [0, 1]] and erg["zurueck"] == erg["vorher"]
+    # Umordnen im selben Epic ändert die Zahl nicht
+    erg = js("const pl = r.zuordnen(ps, 'shop#11', 'shop#1', 2), n = r.anwenden(ps, datei, pl);"
+             "const z = b.fortschritt(epicVon(n.projekte, '1')); return [z.fertig, z.gesamt];", gh=gh, teile=TEILE)
+    assert erg == [1, 3]
