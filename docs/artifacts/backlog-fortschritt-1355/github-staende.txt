@@ -1,0 +1,7 @@
+Stand nach jedem Schritt, gelesen von GitHub (Unter-Issues je Epic):
+Ausgang                     Alpha (#8) 1,2,3 = 3 | Beta (#9) 4 = 1
+Verschieben #3 Alpha->Beta  Alpha 1,2 = 2        | Beta 4,3 = 2
+Rückgängig                  Alpha 1,2,3 = 3      | Beta 4 = 1
+Herausnehmen #2             Alpha 1,3 = 2        | Beta 4 = 1
+Rückgängig                  Alpha 1,2,3 = 3      | Beta 4 = 1
+Anzeige im Fenster stimmt nach jedem Schritt mit diesen Zahlen überein (Bilder a1 bis a4).
