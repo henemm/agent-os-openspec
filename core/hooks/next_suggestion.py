@@ -39,6 +39,7 @@ DEFAULT_CACHE_TTL_S = 300
 TITLE_MAX = 60
 SOURCE_TEXT = {
     "epic": "gleiche Sammelaufgabe",
+    "reihenfolge": "steht im Backlog oben",  # #1266
     "milestone": "gleicher Meilenstein",
     "spur": "gleiche Spur",
     "related": "knüpft an eine Aufgabe an",
@@ -318,6 +319,27 @@ def _session_choice(session: dict, issues: list, done_n: int, claimed_set: set,
             "reason": f"Sammelaufgabe #{epic} hat keine freie offene Aufgabe mehr; {rest}"}
 
 
+def _reihenfolge_kandidaten(reihe, issues: list) -> list:
+    """#1266: Einsortierte Issues des eigenen Repos in Backlog-Reihenfolge.
+
+    Erst je Epic (in Folge) dessen Unter-Issues in GitHub-Reihenfolge, dann
+    „Ohne Epic“ in Folge (Issue-Objekte aus der offenen Liste; fehlt eins, ist es zu).
+    """
+    if not isinstance(reihe, dict):
+        return []
+    teile = reihe.get("teile") if isinstance(reihe.get("teile"), dict) else {}
+    out = []
+    for e in reihe.get("epics") or []:
+        subs = teile.get(str(e))
+        out.extend(i for i in (subs if isinstance(subs, list) else [])
+                   if isinstance(i, dict) and fremd_repo(i) is None)
+    by_n = {_num(i.get("number")): i for i in issues if isinstance(i, dict)}
+    # inzwischen einem Epic zugeordnet (parent_issue_url gesetzt): nicht mehr „Ohne Epic“
+    out.extend(by_n[n] for n in (reihe.get("ohneEpic") or [])
+               if n in by_n and not by_n[n].get("parent_issue_url"))
+    return out
+
+
 def choose(raw, done_number, claimed, spur=None, now=None) -> "dict | None":
     """Naechste Aufgabe aus den Rohdaten oder None. Rein, wirft nie.
 
@@ -347,6 +369,10 @@ def choose(raw, done_number, claimed, spur=None, now=None) -> "dict | None":
             subs = raw.get("sub_issues")
             stages.append(("epic", [i for i in subs if fremd_repo(i) is None]  # #982
                            if isinstance(subs, list) else []))
+        want = f"spur:{spur.strip().lower()}" if isinstance(spur, str) and spur.strip() else None
+        stages.append(("reihenfolge", [i for i in _reihenfolge_kandidaten(raw.get("reihenfolge"), issues)
+                                       if want is None
+                                       or want in {lb.strip().lower() for lb in _labels(i)}]))
         ms = done.get("milestone")
         ms_n = ms.get("number") if isinstance(ms, dict) else None
         if ms_n is not None:
@@ -367,7 +393,9 @@ def choose(raw, done_number, claimed, spur=None, now=None) -> "dict | None":
             pool = [i for i in candidates if not _excluded(i, done_n, claimed_set, prs)]
             if not pool:
                 continue
-            best = min(pool, key=lambda i: _sort_key(i, milestones))
+            # #1266: Epic-Geschwister und Backlog-Reihenfolge in Listenfolge, sonst Rangfolge
+            best = (pool[0] if source in ("epic", "reihenfolge")
+                    else min(pool, key=lambda i: _sort_key(i, milestones)))
             n = _num(best["number"])
             title = short_title(best.get("title")) or f"Aufgabe #{n}"
             return {"n": n, "source": source, "title": title,
@@ -473,6 +501,80 @@ def _fetch_session(gh: str, root, deadline: float, scope, issues=None) -> "dict 
     return {"epic": epic, "busy": busy, "sub_issues": subs}
 
 
+REIHENFOLGE_REPO = "henemm/gate-audit-data"
+REIHENFOLGE_REF = "backlog-reihenfolge"
+REIHENFOLGE_PFAD = "backlog-reihenfolge.json"
+MAX_REIHENFOLGE_EPICS = 10
+
+
+def _reihenfolge_datei(gh: str, root, deadline: float) -> "str | None":
+    """#1266: Text von `backlog-reihenfolge.json` im privaten Daten-Repo oder None (fehlt)."""
+    import subprocess
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError("Zeitbudget aufgebraucht")
+    res = subprocess.run([gh, "api", "-H", "Accept: application/vnd.github.raw",
+                          f"repos/{REIHENFOLGE_REPO}/contents/{REIHENFOLGE_PFAD}"
+                          f"?ref={REIHENFOLGE_REF}"],
+                         capture_output=True, text=True, timeout=remaining,
+                         cwd=str(root), stdin=subprocess.DEVNULL)
+    if res.returncode != 0:
+        if "HTTP 404" in (res.stderr or ""):
+            return None
+        raise RuntimeError(f"gh api Exit {res.returncode}")
+    return res.stdout
+
+
+def _eigene_nummern(eintraege, repo: str) -> list:
+    """Nummern der Eintraege "repo#nr" des eigenen Repos (Name ohne Owner), in Folge."""
+    out = []
+    for e in eintraege if isinstance(eintraege, list) else []:
+        if not isinstance(e, str) or "#" not in e:
+            continue
+        name, _, nr = e.rpartition("#")
+        n = _num(nr) if nr.isdigit() else None
+        if n is not None and name.strip().lower() == repo and n not in out:
+            out.append(n)
+    return out
+
+
+def _fetch_reihenfolge(gh: str, root, deadline: float, done, issues=None) -> "dict | None":
+    """#1266: `raw["reihenfolge"]` = {"epics", "ohneEpic", "teile"} oder None. Wirft nie.
+
+    Datei fehlt, unlesbar, kein Objekt oder ohne Eintraege des eigenen Repos: None.
+    Mit `issues` (offene Liste) zaehlen nur offene Epics; Teile hoechstens der
+    ersten MAX_REIHENFOLGE_EPICS davon.
+    """
+    try:
+        repo = _repo_of(done.get("repository_url") if isinstance(done, dict) else None)
+        repo = repo.split("/")[-1]
+        if not repo:
+            return None
+        text = _reihenfolge_datei(gh, root, deadline)
+        data = json.loads(text) if isinstance(text, str) else None
+        if not isinstance(data, dict):
+            return None
+        epics = _eigene_nummern(data.get("epics"), repo)
+        ohne = _eigene_nummern(data.get("ohneEpic"), repo)
+        if not epics and not ohne:
+            return None
+        if isinstance(issues, list):  # geschlossene Epics (nicht offen) vor dem Kuerzen weglassen
+            offen = {_num(i.get("number")) for i in issues if isinstance(i, dict)}
+            epics = [e for e in epics if e in offen]
+        teile = {}
+        for e in epics[:MAX_REIHENFOLGE_EPICS]:
+            try:
+                subs = _gh_json(gh, f"issues/{e}/sub_issues?per_page=100", root, deadline)
+            except _NotFound:
+                subs = []
+            except Exception:
+                break  # Zeitbudget/Netz: mit dem bisher Gesammelten weiter
+            teile[str(e)] = subs if isinstance(subs, list) else []
+        return {"epics": epics, "ohneEpic": ohne, "teile": teile}
+    except Exception:
+        return None
+
+
 def fetch(root, done_number, timeout_s=DEFAULT_TIMEOUT_S, scope=None) -> "dict | None":
     """Rohdaten fuer `choose` per `gh api` (REST) oder None. Wirft nie.
 
@@ -516,6 +618,9 @@ def fetch(root, done_number, timeout_s=DEFAULT_TIMEOUT_S, scope=None) -> "dict |
                "pulls": pulls if isinstance(pulls, list) else []}
         if session is not None:
             raw["session"] = session
+        reihe = _fetch_reihenfolge(gh, root, deadline, done, issues)  # #1266
+        if reihe is not None:
+            raw["reihenfolge"] = reihe
         return raw
     except Exception:
         return None

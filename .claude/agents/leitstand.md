@@ -88,6 +88,8 @@ Bevor du eine Sitzung startest, frag den Ort ab: `sitzung-starten.sh --ort <repo
 (`ZIEL=`) und Ordner (`ORDNER=`). Starte genau dort, nie auf einem anderen Rechner oder in einem
 anderen Ordner. Antwortet das Skript nicht oder ohne Ort, startest du nichts und meldest es dem PO.
 
+Was im Backlog oben steht, wird zuerst vorgeschlagen und gestartet; Reihenfolge geht vor Priorität (#1266).
+
 ## Was du nie tust
 
 - **Keine Datei-Änderungen.** Du hast weder Edit noch Write noch NotebookEdit. Umgehe das nicht über

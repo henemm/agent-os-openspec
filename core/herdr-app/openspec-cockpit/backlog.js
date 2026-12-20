@@ -139,6 +139,44 @@ export function filtern(projekte, filter) {
   return { kopf: liste.length ? `${liste.length} von ${gesamt} Issues` : "Kein Issue passt dazu.", liste, projekte: neu };
 }
 
+// --- Reihenfolge (#1266): Datei im Daten-Repo, Teile der Epics, Schreiben auf GitHub ---------------------
+export const REIHENFOLGE = { repo: "henemm/gate-audit-data", pfad: "backlog-reihenfolge.json", zweig: "backlog-reihenfolge" };
+const teilId = n => `${text(n?.repository?.name)}#${n?.number}`;
+const issueSel = ([repo, nr], k, innen) => `${k}: repository(owner: "henemm", name: ${JSON.stringify(repo)}) { issue(number: ${Number(nr) || 0}) { ${innen} } }`;
+const zerlegt = i => [text(i).slice(0, text(i).lastIndexOf("#")), text(i).slice(text(i).lastIndexOf("#") + 1)];
+
+// Epics der geladenen Issues ("repo#nr"), für die Abfrage ihrer Teile.
+export const epicIds = github => alleIssues(gliedern(github, [], [], 0)).filter(k => k.epic).map(id);
+// Offene Teile je Epic in der Reihenfolge von GitHub; geschlossene zählen nicht (die Anzeige kennt sie nicht).
+export const teileAbfrage = epics => `query {\n${reihe(epics).map((e, n) =>
+  issueSel(zerlegt(e), `e${n}`, "subIssues(first: 100) { nodes { number state repository { name } } }")).join("\n")}\n}`;
+export function teileAus(antwort, epics) {
+  const d = daten(antwort);
+  if (!d) return null;
+  return Object.fromEntries(reihe(epics).map((e, n) => [e, reihe(d[`e${n}`]?.issue?.subIssues?.nodes).filter(x => x?.state === "OPEN").map(teilId)]));
+}
+// Inhalt aus `gh api …/contents` mit --jq '{sha, inhalt: (.content | @base64d)}'; unlesbar -> null.
+export function dateiAus(stdout) {
+  try {
+    const j = JSON.parse(stdout), d = JSON.parse(text(j?.inhalt));
+    return d && Array.isArray(d.epics) && Array.isArray(d.ohneEpic) ? { datei: d, sha: text(j.sha) || null } : null;
+  } catch { return null; }
+}
+// Knoten-IDs der Issues eines Schritts, dann die passende Änderung.
+export const idAbfrage = ids => `query {\n${reihe(ids).map((x, n) => issueSel(zerlegt(x), `n${n}`, "id")).join("\n")}\n}`;
+export function idsAus(antwort, ids) {
+  const d = daten(antwort), aus = Object.fromEntries(reihe(ids).map((x, n) => [x, d?.[`n${n}`]?.issue?.id ?? null]));
+  return Object.values(aus).every(Boolean) ? aus : null;
+}
+export const schrittIds = s => [s.epic, s.issue, s.nach, s.vor].filter(Boolean);
+export function aenderung(s, k) {
+  const basis = `issueId: ${JSON.stringify(k[s.epic])}, subIssueId: ${JSON.stringify(k[s.issue])}`;
+  if (s.art === "zuordnen") return `mutation { addSubIssue(input: {${basis}, replaceParent: ${Boolean(s.ersetzen)}}) { clientMutationId } }`;
+  if (s.art === "loesen") return `mutation { removeSubIssue(input: {${basis}}) { clientMutationId } }`;
+  const nachbar = s.nach ? `afterId: ${JSON.stringify(k[s.nach])}` : s.vor ? `beforeId: ${JSON.stringify(k[s.vor])}` : null;
+  return nachbar && `mutation { reprioritizeSubIssue(input: {${basis}, ${nachbar}}) { clientMutationId } }`;
+}
+
 // Wo steht jedes Issue: id -> { k, eltern, p } (eltern = direktes Epic in der Gliederung oder null).
 function orte(projekte) {
   const ort = new Map(), geh = (k, eltern, p) => {

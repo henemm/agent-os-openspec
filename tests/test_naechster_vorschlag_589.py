@@ -300,11 +300,11 @@ class TestChooseSortierung:
             raw["issues"] = [i for i in raw["issues"] if i["number"] != got["n"]]
         assert order == [804, 803, 802, 801, 800], order
 
-        # Gleiche Sortierung auch in der Stufe Epic: Meilenstein vor ohne
+        # #1266: Stufe Epic folgt der Reihenfolge der Unter-Issues, nicht dem Meilenstein
         raw = _base_raw([], parent=_iss(500, labels=["epic"]),
                         sub_issues=[_iss(651), _iss(652, ms=MS_LATE)])
         got = ns.choose(raw, DONE, [])
-        assert (got["source"], got["n"]) == ("epic", 652), got
+        assert (got["source"], got["n"]) == ("epic", 651), got
 
 
 # --- AC-3, AC-4 -------------------------------------------------------------------
