@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.97.0] - 2026-12-20
+
+### Added — Entscheidungskarte mit Grundlage im Cockpit (#1297)
+- `scripts/entscheidung.py ablegen`: Claude legt zu einer Frage die Grundlage ab (Heute, Danach, Was wegfällt, Möglichkeiten mit Folge, Empfehlung mit Grund, Tickets, bei Gestaltung Bilder) unter `~/.openspec/entscheidungen/<id>.json` und setzt die Labels `openspec.frage.<id>` und `openspec.grundlage.<id>`; lehnt Unvollständiges, mehr als eine Frage, ungültige id/URL ab und räumt Dateien über 30 Tage weg.
+- Cockpit: `grundlage.js` und `karte.js` (rein, testbar) zeigen die Karte; fehlt die Grundlage, erscheint der Kasten „Hier fehlt die Grundlage.“ mit „Grundlage anfordern“ und „Trotzdem antworten“; rechts „Betroffene Tickets“. Eine Antwort leert beide Labels. Bilder öffnen nur http(s)-Adressen.
+- Offen als Folge-Issue: Freigabe-Karte, Bilder vergrößern, Aufräumen nach der Antwort.
+
 ## [4.96.14] - 2026-12-20
 
 ### Fixed — Cockpit: „Entscheidungen“ stürzt bei offener Frage nicht mehr ab (#1335)

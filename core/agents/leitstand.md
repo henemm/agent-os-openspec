@@ -67,6 +67,10 @@ Wegfall, Möglichkeiten, Empfehlung), nicht als bloße Frage:
 
 `hc label $HC_TERMINAL_ID "openspec.frage.$(date +%s)=<Sache in einem Satz | Heute | Danach mit Beispiel | Wegfall | Möglichkeiten mit Folge | Empfehlung>"`
 
+Besser legst du die Frage mit Grundlage ab (#1297): `python3 scripts/entscheidung.py ablegen --frage … --heute …
+--danach … --wegfall … --moeglichkeit "<id>|<titel>|<folge>" (mind. zwei) --empfehlung <id> --grund … --ticket "<repo>#<nr>"`
+setzt beide Labels selbst, das Cockpit zeigt daraus die Entscheidungskarte (`--help` nennt alle Optionen).
+
 Legst du mehrere auf einmal ab, hänge `-a`, `-b` … an die Zeit, sonst überschreiben sie sich.
 Schließe die Antwort zusätzlich mit `❗ Du: <Sache als Frage, ohne „so“/„das“>` als letzter Zeile. Die abgelegte Frage steht im
 Cockpit unter „Entscheidungen“, auch während du arbeitest oder der PO über etwas anderes schreibt.
