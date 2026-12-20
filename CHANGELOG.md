@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.101.1] - 2026-12-20
+
+### Docs — Fensterbeleg Ticket-Verlauf (#1310)
+- Helle Bilder der vier Zustände der Ticket-Leiste aus einem Wegwerf-Fenster der Herdr-App (docs/artifacts/ticket-verlauf-1310/).
+
+### Fixed — Backlog: Fortschrittszahl der Epic-Zeile folgt Verschieben, Herausnehmen und Rückgängig (#1355)
+
+- Nach Verschieben, Herausnehmen oder Rückgängig zeigte die Epic-Zeile im Backlog kurz die alte Zahl („0 von 2 fertig“ bei 3 Teilen), weil die sofortige Anzeige (`anwenden()` in `reihenfolge.js`) nur das Issue umhängte, die GitHub-Summe des Epics aber stehen ließ. Jetzt zählt `bewegen()` bei Epic-Wechsel das alte Epic um eins herunter und das neue um eins herauf; Umordnen im selben Epic ändert nichts. Nach dem nächsten Laden gilt wieder GitHubs Summe. Test: `test_fortschritt_folgt_verschieben_1355`.
+
+### Fixed — Veröffentlichung und Testlauf hängen nicht mehr ohne Zeitgrenze (#1357)
+- `release_notes.py wait-checks`: jeder `gh`-Aufruf endet spätestens mit der Restzeit der Frist; abgelaufene Frist meldet `CHECKS=timeout` mit Klartext auf stderr.
+- CI-Job `tests`: `timeout-minutes: 25` und `pytest-timeout` (`--timeout=300` je Test), ein hängender Test macht den Lauf rot statt endlos.
+
 ## [4.101.0] - 2026-12-20
 
 ### Added — Ticket-Verlauf in der Ticket-Leiste (#1310)
