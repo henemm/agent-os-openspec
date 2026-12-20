@@ -1,0 +1,82 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1317
+plugins: xdist-3.9.0
+collected 12 items
+
+tests/test_herdr_app_cockpit_1317.py ......FF.FFF                        [100%]
+
+=================================== FAILURES ===================================
+____________ TestLaeuftGerade.test_schritt_wird_nicht_abgeschnitten ____________
+
+self = <test_herdr_app_cockpit_1317.TestLaeuftGerade object at 0x10afd0cd0>
+
+    def test_schritt_wird_nicht_abgeschnitten(self):
+        lauf = re.search(r"const lauf = s => (.*?);\n", _rumpf(self.main(), "zoomEpic"), re.S).group(1)
+>       assert "truncate" not in lauf and "s.schritt" in lauf and "s.rechner" in lauf
+E       assert ('truncate' not in 'h_flex().ga...(s.rechner))'
+E         
+E         'truncate' is contained here:
+E           .min_w(0).truncate().text_size(12.5).text_color(t.foreground)
+E         ?           ++++++++
+E                 .child([s.ticket && `#${s.ticket}`, s.schritt || s.titel].filter(Boolean).join(" "))).child(this.rechner(t, s.rechner)).child(div().flex_none().text_size(11).text_color(t.muted).child(s.rechner)))
+
+tests/test_herdr_app_cockpit_1317.py:80: AssertionError
+___________________ TestLaeuftGerade.test_spalte_breit_genug ___________________
+
+self = <test_herdr_app_cockpit_1317.TestLaeuftGerade object at 0x10afd1090>
+
+    def test_spalte_breit_genug(self):
+        # „#22 Spezifikation“ bzw. „#1317 Gegenprüfung“ in 12.5 pt: rund 130–150 pt Text, dazu Spinner (12) und Abstand (7);
+        # mit Luft für breitere Schrift: eng mindestens 190, weit mindestens 230.
+        b = re.search(r"b = \[(.*?)\];", _rumpf(self.main(), "projektZoom")).group(1)
+        breiten = re.findall(r"w\(eng \? (\d+) : (\d+)\)", b)
+        eng, weit = map(int, breiten[2])  # 4. Spalte; die 1. ist flex_1
+>       assert eng >= 190 and weit >= 230
+E       assert (170 >= 190)
+
+tests/test_herdr_app_cockpit_1317.py:88: AssertionError
+_______________ TestUnterEpicZoom.test_unter_epic_zeile_klickbar _______________
+
+self = <test_herdr_app_cockpit_1317.TestUnterEpicZoom object at 0x10afd1590>
+
+    def test_unter_epic_zeile_klickbar(self):
+        rumpf = _rumpf(self.main(), "epicZoom")
+        zeile = rumpf[rumpf.index("direkt.map"):]
+>       assert "on_click" in zeile and "von:" in zeile
+E       assert ('on_click' in 'direkt.map(u => u.nr)), issues = e.schritte.filter(i => !unterNr.has(i.nr));\n    const art = s => issues.filter(i =>...or(t.muted).child(balken(u).text)))))\n      .child(this.zoomFuss(t, "Zurück zeigt wieder das ganze Projekt"));\n  }\n' and 'von:' in 'direkt.map(u => u.nr)), issues = e.schritte.filter(i => !unterNr.has(i.nr));\n    const art = s => issues.filter(i =>...or(t.muted).child(balken(u).text)))))\n      .child(this.zoomFuss(t, "Zurück zeigt wieder das ganze Projekt"));\n  }\n')
+
+tests/test_herdr_app_cockpit_1317.py:113: AssertionError
+______________ TestUnterEpicZoom.test_zoomseite_findet_unter_epic ______________
+
+self = <test_herdr_app_cockpit_1317.TestUnterEpicZoom object at 0x10afd16d0>
+
+    def test_zoomseite_findet_unter_epic(self):
+>       assert re.search(r"epicGruppen\(p, true\)", _rumpf(self.main(), "zoomSeite"))
+E       AssertionError: assert None
+E        +  where None = <function search at 0x1093d3e20>('epicGruppen\\(p, true\\)', '\n  zoomSeite(t, p, breite) {\n    const g = this.zoom && this.epicGruppen(p).find(x => x.z.nr === this.zoom.epic);\n...Stufe 2 gilt, Esc geht von dort zurück\n    return g ? this.epicZoom(t, p, g) : this.projektZoom(t, p, breite);\n  }\n')
+E        +    where <function search at 0x1093d3e20> = re.search
+E        +    and   '\n  zoomSeite(t, p, breite) {\n    const g = this.zoom && this.epicGruppen(p).find(x => x.z.nr === this.zoom.epic);\n...Stufe 2 gilt, Esc geht von dort zurück\n    return g ? this.epicZoom(t, p, g) : this.projektZoom(t, p, breite);\n  }\n' = _rumpf('// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n', 'zoomSeite')
+E        +      where '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n' = main()
+E        +        where main = <test_herdr_app_cockpit_1317.TestUnterEpicZoom object at 0x10afd16d0>.main
+
+tests/test_herdr_app_cockpit_1317.py:116: AssertionError
+___________ TestUnterEpicZoom.test_zurueck_zuerst_zum_epic_darueber ____________
+
+self = <test_herdr_app_cockpit_1317.TestUnterEpicZoom object at 0x10affc8a0>
+
+    def test_zurueck_zuerst_zum_epic_darueber(self):
+>       assert ".von" in _rumpf(self.main(), "zurueck")
+E       AssertionError: assert '.von' in '\n  zurueck(cx) { if (this.zoom) this.zoom = null; else this.projekt = null; this.h.focus(); cx.notify(); }'
+E        +  where '\n  zurueck(cx) { if (this.zoom) this.zoom = null; else this.projekt = null; this.h.focus(); cx.notify(); }' = _rumpf('// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n', 'zurueck')
+E        +    where '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n' = main()
+E        +      where main = <test_herdr_app_cockpit_1317.TestUnterEpicZoom object at 0x10affc8a0>.main
+
+tests/test_herdr_app_cockpit_1317.py:119: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_cockpit_1317.py::TestLaeuftGerade::test_schritt_wird_nicht_abgeschnitten
+FAILED tests/test_herdr_app_cockpit_1317.py::TestLaeuftGerade::test_spalte_breit_genug
+FAILED tests/test_herdr_app_cockpit_1317.py::TestUnterEpicZoom::test_unter_epic_zeile_klickbar
+FAILED tests/test_herdr_app_cockpit_1317.py::TestUnterEpicZoom::test_zoomseite_findet_unter_epic
+FAILED tests/test_herdr_app_cockpit_1317.py::TestUnterEpicZoom::test_zurueck_zuerst_zum_epic_darueber
+========================= 5 failed, 7 passed in 1.20s ==========================

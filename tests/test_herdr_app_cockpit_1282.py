@@ -175,8 +175,8 @@ class TestKachelUndHilfe:
     def test_kachel_offen_ohne_doppelzaehlung(self, jsb):  # AC-7
         b = jsb(BILD, s=[sitzung("t2", status="working", ticket="118")], gh=SHOP)
         offen = next(z for z in b["zahlen"] if z["id"] == "offen")
-        # Bezahlen 4/10 (enthält Gutscheine 1/3), Suche 1/1; drei offene Epic-Zeilen
-        assert (offen["n"], offen["text"], offen["zusatz"]) == (5, "von 11 fertig", "in 3 offenen Epics")
+        # Bezahlen 4/10 (enthält Gutscheine 1/3), Suche 1/1; zwei offene Epics (das Unter-Epic zählt nicht extra)
+        assert (offen["n"], offen["text"], offen["zusatz"]) == (5, "von 11 fertig", "in 2 offenen Epics")
 
     def test_filter_offen_mit_epics(self, jsb):
         names = jsb("const b = m.cockpit([], [], m.ausGithub(d.gh)); return m.gefiltert(b.projekte, 'offen').map(p => p.name);", gh=SHOP)

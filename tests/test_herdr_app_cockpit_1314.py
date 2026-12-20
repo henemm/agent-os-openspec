@@ -55,7 +55,7 @@ class TestKopfFuss:
         s = [sitzung("t1", seit=3, ticket="120"), sitzung("t2", status="working", ticket="118"), sitzung("t3", status="idle", ticket="")]
         shop = jsb("const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh));"
                    " const p = b.projekte.find(p => p.name === 'shop'); return [m.rechtsKopf(p), m.rechtsFuss(p)];", s=s, gh=SHOP)
-        assert shop[0] == "3 offene Epics · 1 Frage an dich · 1 in Arbeit"
+        assert shop[0] == "2 offene Epics · 1 Frage an dich · 1 in Arbeit"
         assert shop[1] == "Heute fertig: 1 · 1 ruhende Sitzung"
 
     def test_mehrzahl(self, jsb):  # AC-3

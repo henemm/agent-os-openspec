@@ -1,0 +1,59 @@
+FF.FFF                                                                   [100%]
+=================================== FAILURES ===================================
+__________________ TestSchritte.test_stand_phase_wer_je_issue __________________
+tests/test_herdr_app_cockpit_1317.py:21: in test_stand_phase_wer_je_issue
+    assert (issues["120"]["stand"], issues["120"]["phase"]) == ("wartet", "Spezifikation")
+            ^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'stand'
+_____________ TestSchritte.test_zahlen_stimmen_mit_der_uebersicht ______________
+tests/test_herdr_app_cockpit_1317.py:30: in test_zahlen_stimmen_mit_der_uebersicht
+    assert sum(1 for i in z["schritte"] if i["stand"] == "fertig") == 3
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1317.py:30: in <genexpr>
+    assert sum(1 for i in z["schritte"] if i["stand"] == "fertig") == 3
+                                           ^^^^^^^^^^
+E   KeyError: 'stand'
+_________________________ TestStandText.test_klartext __________________________
+tests/test_herdr_app_cockpit_1317.py:44: in test_klartext
+    assert t({"stand": "wartet", "phase": "Spezifikation"}) == "wartet auf dich · Spezifikation"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1317.py:43: in <lambda>
+    t = lambda i: jsb("return m.standText(d.i);", i=i)  # noqa: E731
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1282.py:32: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2220/test_klartext0/lauf.mjs:4
+E     const erg = await (async () => { return m.standText(d.i); })(); console.log(JSON.stringify(erg ?? null));
+E                                               ^
+E     
+E     TypeError: m.standText is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2220/test_klartext0/lauf.mjs:4:43
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2220/test_klartext0/lauf.mjs:4:61
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_______________________ TestQuelle.test_texte_der_stufen _______________________
+tests/test_herdr_app_cockpit_1317.py:60: in test_texte_der_stufen
+    assert text in main, text
+E   AssertionError: ‹ Zurück · esc
+E   assert '‹ Zurück · esc' in '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n'
+_________________ TestQuelle.test_esc_geht_eine_stufe_zurueck __________________
+tests/test_herdr_app_cockpit_1317.py:63: in test_esc_geht_eine_stufe_zurueck
+    assert re.search(r"Escape", self.main()) and re.search(r"zoom", self.main(), re.I)
+E   AssertionError: assert (None)
+E    +  where None = <function search at 0x105b43e20>('Escape', '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n')
+E    +    where <function search at 0x105b43e20> = re.search
+E    +    and   '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n' = main()
+E    +      where main = <test_herdr_app_cockpit_1317.TestQuelle object at 0x1074d2fd0>.main
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_cockpit_1317.py::TestSchritte::test_stand_phase_wer_je_issue
+FAILED tests/test_herdr_app_cockpit_1317.py::TestSchritte::test_zahlen_stimmen_mit_der_uebersicht
+FAILED tests/test_herdr_app_cockpit_1317.py::TestStandText::test_klartext - A...
+FAILED tests/test_herdr_app_cockpit_1317.py::TestQuelle::test_texte_der_stufen
+FAILED tests/test_herdr_app_cockpit_1317.py::TestQuelle::test_esc_geht_eine_stufe_zurueck
+5 failed, 1 passed in 0.72s
