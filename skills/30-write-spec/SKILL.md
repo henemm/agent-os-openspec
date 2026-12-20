@@ -36,7 +36,7 @@ Lies `docs/context/[workflow-name].md` und `docs/specs/_template.md`. **Autarker
 (`workflow.py queue`) keine Schritte, die eine menschliche Sperre (override) brauchen, wenn ein anderer Weg genügt;
 keine Änderung an der wirksamen Gate-Config (nur `next_suggestion` und `time_estimate` per Edit ohne override). Hinweis an den spec-writer.
 
-Hängende Subagenten: die Sitzung wird automatisch erneut aufgerufen; sonst `TaskList`, `TaskStop`, neu starten. Nur-Lese-Recherche: `Explore`, nie `general-purpose` (#834).
+Hängende Subagenten: `TaskList`, `TaskStop`, neu starten. Nur-Lese-Recherche: `Explore`, nie `general-purpose` (#834).
 
 ### Agent-Typen und Fallback (#577)
 
@@ -70,13 +70,13 @@ Dann registrieren (sonst blockiert das Gate): `$WF set-briefing docs/briefings/[
 
 ### Freigabe-Ausgabe an den User (bei `AUTO_APPROVE=human`)
 
-**Keine eigene Zusammenfassung.** Das Briefing wörtlich ab `## Was gebaut wird`; optional je widersprochener *Kritischer Anmerkung* eine Zeile `Meine Einschätzung: …` (max. 3); als letzte beiden Zeilen:
+**Keine eigene Zusammenfassung.** Das Briefing wörtlich ab `## Was gebaut wird` (samt `## Sichtbare Änderung`); optional je widersprochener *Kritischer Anmerkung* eine Zeile `Meine Einschätzung: …` (max. 3); als letzte beiden Zeilen:
 
 ---
 [Briefing ab '## Was gebaut wird' WÖRTLICH]
 
-❗ Du: `approved` — Freigabe der Spec, danach beginnt die Umsetzung
-⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.96.4
+❗ Du: `approved` — Freigabe von: <die Sache in einem Satz, nie „so“/„das“>
+⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.96.7
 
 ---
 

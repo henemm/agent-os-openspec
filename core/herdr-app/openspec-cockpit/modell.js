@@ -3,6 +3,7 @@
 import { projektVon, ergaenzt, OHNE_PROJEKT, gruppe, anzeigeName } from "./projekte.js";
 import { fortschritt } from "./backlog.js";
 import { balken } from "./balken.js";
+import { dauer } from "./entscheidungen.js";
 
 const SCHRITTE = { CONTEXT: "Kontext", ANALYSE: "Analyse", SPEC: "Spezifikation", APPROVED: "Freigegeben", "TDD-RED": "Tests",
   IMPLEMENT: "Bau", ADVERSARY: "Gegenprüfung", VALIDATE: "Abnahme", SHIP: "Auslieferung", DEPLOY: "Auslieferung" };
@@ -10,7 +11,7 @@ const text = x => (typeof x === "string" ? x : ""), reihe = x => (Array.isArray(
 
 export const ABFRAGE = seit => `query {
   epics: search(query: "user:henemm label:epic state:open is:issue sort:updated-desc", type: ISSUE, first: 50) {
-    nodes { ... on Issue { number title repository { name } subIssues(first: 100) { nodes { number title state repository { name } } } } } }
+    nodes { ... on Issue { number title body repository { name } subIssues(first: 100) { nodes { number title state repository { name } } } } } }
   heute: search(query: "user:henemm is:issue reason:completed closed:>=${seit}", type: ISSUE, first: 100) {
     nodes { ... on Issue { number title closedAt repository { name } } } }
   repos: repositoryOwner(login: "henemm") { repositories(first: 100, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { name } } }
@@ -24,7 +25,7 @@ export function ausGithub(antwort) {
   try { d = JSON.parse(antwort).data; } catch { return null; }
   if (!Array.isArray(d?.epics?.nodes) || !Array.isArray(d?.heute?.nodes)) return null;
   const gut = k => Number.isInteger(k?.number) && Boolean(text(k.repository?.name));
-  const epics = d.epics.nodes.filter(gut).map(k => ({ repo: k.repository.name, nr: String(k.number), titel: kurz(k.title),
+  const epics = d.epics.nodes.filter(gut).map(k => ({ repo: k.repository.name, nr: String(k.number), titel: kurz(k.title), ziel: text(k.body).match(/\*\*Ziel:\*\*[ \t]*([^\n]*)/)?.[1].trim() ?? "",
     teile: reihe(k.subIssues?.nodes).filter(t => Number.isInteger(t?.number))
       .map(t => ({ nr: String(t.number), titel: text(t.title), fertig: t.state === "CLOSED", repo: text(t.repository?.name) || k.repository.name })) }));
   const teil = new Set(epics.flatMap(e => e.teile.map(t => `${t.repo}#${t.nr}`)));
@@ -84,7 +85,7 @@ function epicZeilen(epics, wartet, laeuft, eigene) {
   };
   const zeile = (e, tiefe) => {
     const schritte = e.teile.map(t => ({ ...t, zustand: zustand(t) }));
-    return { nr: e.nr, titel: e.titel, tiefe, ...fortschritt(fuer(e, new Set())), schritte, wartet: [], laeuft: [], aktiv: false,
+    return { nr: e.nr, titel: e.titel, tiefe, ziel: e.ziel ?? "", ...fortschritt(fuer(e, new Set())), schritte, wartet: [], laeuft: [], aktiv: false,
       naechstes: schritte.find(s => s.zustand === "offen" && !e.unter.some(u => u.nr === s.nr) && !eigene.some(x => x.ticket === s.nr)) ?? null, epic: e };
   };
   const gruppe = (e, tiefe, besucht) => (besucht.has(e) ? [] : (besucht.add(e), [zeile(e, tiefe), ...e.unter.flatMap(u => gruppe(u, tiefe + 1, besucht))]));
@@ -202,3 +203,15 @@ export function letzteAusgabe(bildschirm) {
 
 // Neu gewähltes Terminal (Mitteilung, Suche, neuer Tab) gehört nach vorn. Verschwand das alte nur, bleibt die Übersicht.
 export const nachVorn = (vorher, fokus, terminals) => Boolean(vorher && fokus && vorher !== fokus && terminals.some(t => t.address === vorher && t.state === "live"));
+
+// Texte der rechten Ansicht (#1314).
+const SATZ = { Kontext: t => `Liest sich ein in „${t}“`, Analyse: t => `Untersucht gerade „${t}“`, Spezifikation: t => `Beschreibt die Lösung für „${t}“`,
+  Freigegeben: t => `Beginnt nach deiner Freigabe mit „${t}“`, Tests: t => `Schreibt die Prüfungen für „${t}“`, Bau: t => `Baut gerade „${t}“`,
+  Gegenprüfung: t => `Lässt „${t}“ gegenprüfen`, Abnahme: t => `Prüft das Ergebnis von „${t}“`, Auslieferung: t => `Liefert „${t}“ aus` };
+export const sitzungSatz = s => (SATZ[s.schritt] ?? (t => `Arbeitet an „${t}“`))(s.titel);
+export const sitzungMeta = (s, jetzt) => [s.ticket && `#${s.ticket}`, dauer(s.since, jetzt), s.rechner].filter(Boolean).join(" · ");
+export const rechtsKopf = p => `${p.epics.length} offene Epics · ${p.wartet.length === 1 ? "1 Frage" : `${p.wartet.length} Fragen`} an dich · ${p.laeuft.length} in Arbeit`;
+export function rechtsFuss(p) {
+  const r = p.sitzungen.filter(s => !p.laeuft.includes(s) && !p.wartet.some(x => x.sitzung === s)).length; // ruhend: weder laufend noch mit offener Frage
+  return `Heute fertig: ${p.heute.length} · ${r} ruhende ${r === 1 ? "Sitzung" : "Sitzungen"}`;
+}
