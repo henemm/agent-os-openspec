@@ -16,7 +16,7 @@ Kernregel: Jede Session muss im eigenen Worktree laufen.
 - Worktree-Sessions (.claude/worktrees/<name>/) sind uneingeschränkt.
 - Cloud-Sitzungen (CLAUDE_CODE_REMOTE == "true", Claude Code on the web) sind
   von der Worktree-Pflicht ausgenommen: der Container ist die Isolation (#520).
-- Leitstand-Hauptsitzungen (agent_type == "leitstand", ohne agent_id) sind
+- Leitstand-Hauptsitzungen (agent_type "leitstand" oder "agent-os-openspec:leitstand", ohne agent_id) sind
   ebenfalls ausgenommen: sie arbeiten bewusst im Hauptordner (#1236).
 - Override-Token: Notausgang für Ausnahmefälle.
 
@@ -758,9 +758,11 @@ def _do_guard(payload: dict) -> None:
         sys.exit(0)
 
     # Leitstand-Hauptsitzung (#1236, Flow vor Abwehr #734): arbeitet bewusst im
-    # Hauptordner, EnterWorktree fehlt ihr. Nur exakt "leitstand" ohne agent_id;
-    # Teilagenten (mit agent_id) und Plugin-Namen bleiben gesperrt.
-    if payload.get("agent_type") == "leitstand" and not payload.get("agent_id"):
+    # Hauptordner, EnterWorktree fehlt ihr. Nur "leitstand" oder der Plugin-Name
+    # "agent-os-openspec:leitstand" (#1309), jeweils ohne agent_id; Teilagenten
+    # (mit agent_id) und fremde Namen bleiben gesperrt.
+    if (payload.get("agent_type") in ("leitstand", "agent-os-openspec:leitstand")
+            and not payload.get("agent_id")):
         sys.exit(0)
 
     # Lesende Tools niemals blockieren — sonst ist auch EnterWorktree
