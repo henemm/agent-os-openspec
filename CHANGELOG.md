@@ -7,11 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.96.4] - 2026-12-20
+## [4.96.6] - 2026-12-20
 
 ### Changed — Entscheidungen an den PO tragen ihren Inhalt selbst (#1315)
 - Gemeinsamer Aufbau (Heute, Danach mit Beispiel, Wegfall, Möglichkeiten mit Folge, Empfehlung) in `docs/entscheidung-aufbau.md`; Leitstand, po-briefer und Freigabe-Ausgabe nutzen ihn, die ❗-Zeile nennt die Sache statt „so“.
 - Briefing: optionaler Abschnitt „Sichtbare Änderung“ (eigene Grenze 130 Wörter); alte Briefings bleiben gültig. Keine neue Sperre.
+
+## [4.96.5] - 2026-12-20
+
+### Changed — Cockpit: rechte Ansicht nach Epics (#1314)
+- Die rechte Ansicht der Herdr-Cockpit-App zeigt je Epic eine Karte mit Unter-Epic-Sitzungen und offenen Fragen.
+
+## [4.96.4] - 2026-12-20
+
+### Fixed — Neuer Dirigent: ausgeliefertes, noch offenes Issue läuft nicht mehr nach 15 Minuten neu an (#1306)
+
+`_nach_lieferung` startet nur noch dann einen neuen Klären-Schritt, wenn die Abnahme das Issue nach der Lieferung wieder geöffnet hat (Marker „Abnahme: wieder geöffnet“ jünger als `ship_at`); „noch offen“ allein reicht nicht mehr.
 
 ## [4.96.3] - 2026-12-20
 

@@ -1,0 +1,265 @@
+FFFFFFFFFF                                                               [100%]
+=================================== FAILURES ===================================
+__________________ TestZiel.test_ziel_aus_der_zusammenfassung __________________
+
+self = <test_herdr_app_cockpit_1314.TestZiel object at 0x10b925e50>
+jsb = <function jsb.<locals>.lauf at 0x10baad4e0>
+
+    def test_ziel_aus_der_zusammenfassung(self, jsb):  # AC-1
+        e = mit_ziel(epic(20, "Bezahlen", "shop", [teil(1)]), ZIEL_TEXT)
+        g = jsb("return m.ausGithub(d.gh);", gh=antwort([e, epic(10, "Suche", "shop", [teil(2)])]))
+>       assert {x["nr"]: x["ziel"] for x in g["epics"]} == {"20": "Kunden bezahlen mit Karte.", "10": ""}
+                         ^^^^^^^^^
+E       KeyError: 'ziel'
+
+tests/test_herdr_app_cockpit_1314.py:22: KeyError
+__________________ TestZiel.test_ziel_erreicht_die_epic_zeile __________________
+
+self = <test_herdr_app_cockpit_1314.TestZiel object at 0x10b926e90>
+jsb = <function jsb.<locals>.lauf at 0x10ba89e80>
+
+    def test_ziel_erreicht_die_epic_zeile(self, jsb):  # AC-1
+        e = mit_ziel(epic(20, "Bezahlen", "shop", [teil(1)]), ZIEL_TEXT)
+        zeilen = projekt(jsb(BILD, s=[sitzung("t2", status="working", ticket="1")], gh=antwort([e])), "shop")["epics"]
+>       assert zeilen[0]["ziel"] == "Kunden bezahlen mit Karte."
+               ^^^^^^^^^^^^^^^^^
+E       KeyError: 'ziel'
+
+tests/test_herdr_app_cockpit_1314.py:27: KeyError
+___________________ TestZiel.test_abfrage_holt_den_epic_text ___________________
+
+self = <test_herdr_app_cockpit_1314.TestZiel object at 0x10b8abe10>
+jsb = <function jsb.<locals>.lauf at 0x10ba8a1f0>
+
+    def test_abfrage_holt_den_epic_text(self, jsb):  # AC-1
+>       assert "body" in jsb("return m.ABFRAGE('2026-01-01T00:00:00Z');")
+E       assert 'body' in 'query {\n  epics: search(query: "user:henemm label:epic state:open is:issue sort:updated-desc", type: ISSUE, first: 5...wner(login: "henemm") { repositories(first: 100, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { name } } }\n}'
+E        +  where 'query {\n  epics: search(query: "user:henemm label:epic state:open is:issue sort:updated-desc", type: ISSUE, first: 5...wner(login: "henemm") { repositories(first: 100, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { name } } }\n}' = <function jsb.<locals>.lauf at 0x10ba8a1f0>("return m.ABFRAGE('2026-01-01T00:00:00Z');")
+
+tests/test_herdr_app_cockpit_1314.py:30: AssertionError
+________________________ TestSatz.test_satz_je_schritt _________________________
+
+self = <test_herdr_app_cockpit_1314.TestSatz object at 0x10b926d50>
+jsb = <function jsb.<locals>.lauf at 0x10ba899b0>
+
+    def test_satz_je_schritt(self, jsb):  # AC-2
+        for schritt, satz in SAETZE.items():
+            s = dict(sitzung("t2", status="working"), schritt=schritt)
+>           assert jsb("return m.sitzungSatz(d.s);", s=s) == satz
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_cockpit_1314.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = 'return m.sitzungSatz(d.s);'
+daten = {'s': {'address': 't2', 'pane': 'pt2', 'status': 'working', 'since': 59999820000, ...}}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as e from './entscheidungen.js'; import * as m from './modell.js';\n"
+            "import * as bl from './backlog.js'; import * as ba from './balken.js';\n"
+            f"const d = JSON.parse(fs.readFileSync(0, 'utf8')), jetzt = {JETZT};\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2056/test_satz_je_schritt0/lauf.mjs:4
+E         const erg = await (async () => { return m.sitzungSatz(d.s); })(); console.log(JSON.stringify(erg ?? null));
+E                                                   ^
+E         
+E         TypeError: m.sitzungSatz is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2056/test_satz_je_schritt0/lauf.mjs:4:43
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2056/test_satz_je_schritt0/lauf.mjs:4:63
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+
+tests/test_herdr_app_cockpit_1282.py:32: AssertionError
+___________________________ TestSatz.test_meta_zeile ___________________________
+
+self = <test_herdr_app_cockpit_1314.TestSatz object at 0x10b926fd0>
+jsb = <function jsb.<locals>.lauf at 0x10ba8afb0>
+
+    def test_meta_zeile(self, jsb):  # AC-2
+        s = sitzung("t2", status="working", seit=12, ticket="118")
+>       assert jsb("return m.sitzungMeta(d.s, jetzt);", s=s) == "#118 · seit 12 Min. · iMac"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_herdr_app_cockpit_1314.py:49: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = 'return m.sitzungMeta(d.s, jetzt);'
+daten = {'s': {'address': 't2', 'pane': 'pt2', 'status': 'working', 'since': 59999280000, ...}}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as e from './entscheidungen.js'; import * as m from './modell.js';\n"
+            "import * as bl from './backlog.js'; import * as ba from './balken.js';\n"
+            f"const d = JSON.parse(fs.readFileSync(0, 'utf8')), jetzt = {JETZT};\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2056/test_meta_zeile0/lauf.mjs:4
+E         const erg = await (async () => { return m.sitzungMeta(d.s, jetzt); })(); console.log(JSON.stringify(erg ?? null));
+E                                                   ^
+E         
+E         TypeError: m.sitzungMeta is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2056/test_meta_zeile0/lauf.mjs:4:43
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2056/test_meta_zeile0/lauf.mjs:4:70
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+
+tests/test_herdr_app_cockpit_1282.py:32: AssertionError
+_______________________ TestKopfFuss.test_kopf_und_fuss ________________________
+
+self = <test_herdr_app_cockpit_1314.TestKopfFuss object at 0x10b927110>
+jsb = <function jsb.<locals>.lauf at 0x10ba8a1f0>
+
+    def test_kopf_und_fuss(self, jsb):  # AC-3
+        s = [sitzung("t1", seit=3, ticket="120"), sitzung("t2", status="working", ticket="118"), sitzung("t3", status="idle", ticket="")]
+>       shop = jsb("const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh));"
+                   " const p = b.projekte.find(p => p.name === 'shop'); return [m.rechtsKopf(p), m.rechtsFuss(p)];", s=s, gh=SHOP)
+
+tests/test_herdr_app_cockpit_1314.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = "const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh)); const p = b.projekte.find(p => p.name === 'shop'); return [m.rechtsKopf(p), m.rechtsFuss(p)];"
+daten = {'s': [{'address': 't1', 'pane': 'pt1', 'status': 'blocked', 'since': 59999820000, ...}, {'address': 't2', 'pane': 'pt..."shop"}}, {"number": 3, "title": "Logo", "closedAt": "2026-12-18T10:00:00Z", "repository": {"name": "Foto_Buch"}}]}}}'}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as e from './entscheidungen.js'; import * as m from './modell.js';\n"
+            "import * as bl from './backlog.js'; import * as ba from './balken.js';\n"
+            f"const d = JSON.parse(fs.readFileSync(0, 'utf8')), jetzt = {JETZT};\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2056/test_kopf_und_fuss0/lauf.mjs:4
+E         const erg = await (async () => { const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh)); const p = b.projekte.find(p => p.name === 'shop'); return [m.rechtsKopf(p), m.rechtsFuss(p)]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                         ^
+E         
+E         TypeError: m.rechtsKopf is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2056/test_kopf_und_fuss0/lauf.mjs:4:177
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2056/test_kopf_und_fuss0/lauf.mjs:4:212
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n").returncode
+
+tests/test_herdr_app_cockpit_1282.py:32: AssertionError
+__________________________ TestKopfFuss.test_mehrzahl __________________________
+
+self = <test_herdr_app_cockpit_1314.TestKopfFuss object at 0x10b927250>
+jsb = <function jsb.<locals>.lauf at 0x10ba89dd0>
+
+    def test_mehrzahl(self, jsb):  # AC-3
+        p = {"epics": [], "wartet": [1, 2], "laeuft": [], "heute": [], "sitzungen": [1, 2, 3]}
+>       assert jsb("return [m.rechtsKopf(d.p), m.rechtsFuss(d.p)];", p=p) == ["0 offene Epics · 2 Fragen an dich · 0 in Arbeit",
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                                              "Heute fertig: 0 · 3 ruhende Sitzungen"]
+
+tests/test_herdr_app_cockpit_1314.py:63: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ausdruck = 'return [m.rechtsKopf(d.p), m.rechtsFuss(d.p)];'
+daten = {'p': {'epics': [], 'wartet': [1, 2], 'laeuft': [], 'heute': [], ...}}
+
+    def lauf(ausdruck, **daten):
+        (tmp_path / "lauf.mjs").write_text(
+            "import fs from 'node:fs'; import * as e from './entscheidungen.js'; import * as m from './modell.js';\n"
+            "import * as bl from './backlog.js'; import * as ba from './balken.js';\n"
+            f"const d = JSON.parse(fs.readFileSync(0, 'utf8')), jetzt = {JETZT};\n"
+            f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
+        r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
+                           timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
+>       assert r.returncode == 0, r.stderr
+E       AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2056/test_mehrzahl0/lauf.mjs:4
+E         const erg = await (async () => { return [m.rechtsKopf(d.p), m.rechtsFuss(d.p)]; })(); console.log(JSON.stringify(erg ?? null));
+E                                                    ^
+E         
+E         TypeError: m.rechtsKopf is not a function
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2056/test_mehrzahl0/lauf.mjs:4:44
+E             at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2056/test_mehrzahl0/lauf.mjs:4:83
+E             at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E             at node:internal/modules/run_main:199:19
+E             at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E         
+E         Node.js v26.14.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+
+tests/test_herdr_app_cockpit_1282.py:32: AssertionError
+_____________________ TestQuelle.test_alte_ansicht_ist_weg _____________________
+
+self = <test_herdr_app_cockpit_1314.TestQuelle object at 0x10b927610>
+
+    def test_alte_ansicht_ist_weg(self):  # AC-4
+        main = self.quelle("main.js")
+>       assert "Alle Schritte" not in main and "this.ausgabe" not in main and "letzteAusgabe" not in main
+E       assert ('Alle Schritte' not in '// Leitstan...);\n  }\n}\n'
+E         
+E         'Alle Schritte' is contained here:
+E           samt}` : "Alle Schritte",
+E                   v.schritte.filter(s => !i || s.zustand !== "fertig").map(schritt))))
+E                 .children(block("Heute fertig", p.heute.map(h => h_flex().h(26).gap(8).items_center().text_size(12.5).child(div().flex_none().w(38).text_color(t.dim).child(uhr(h.um)))
+E                   .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(`#${h.nr} ${h.titel}`)))));
+E             }...
+E         
+E         ...Full output truncated, use '-vv' to show)
+
+tests/test_herdr_app_cockpit_1314.py:73: AssertionError
+_______________________ TestQuelle.test_texte_der_karte ________________________
+
+self = <test_herdr_app_cockpit_1314.TestQuelle object at 0x10b9279d0>
+
+    def test_texte_der_karte(self):  # AC-4
+        main = self.quelle("main.js")
+        for text in ("Als Nächstes:", "Unter-Epic", "öffnen ›", "Ohne Epic", "rechtsKopf", "rechtsFuss", "sitzungSatz", "sitzungMeta"):
+>           assert text in main, text
+E           AssertionError: Als Nächstes:
+E           assert 'Als Nächstes:' in '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n'
+
+tests/test_herdr_app_cockpit_1314.py:78: AssertionError
+________ TestQuelle.test_links_entfallen_spalten_bei_offener_schublade _________
+
+self = <test_herdr_app_cockpit_1314.TestQuelle object at 0x10ba983e0>
+
+    def test_links_entfallen_spalten_bei_offener_schublade(self):  # AC-4
+>       assert re.search(r"laeuft:\s*!schublade\s*&&", self.quelle("main.js"))
+E       AssertionError: assert None
+E        +  where None = <function search at 0x104ff7e20>('laeuft:\\s*!schublade\\s*&&', '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n')
+E        +    where <function search at 0x104ff7e20> = re.search
+E        +    and   '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n' = quelle('main.js')
+E        +      where quelle = <test_herdr_app_cockpit_1314.TestQuelle object at 0x10ba983e0>.quelle
+
+tests/test_herdr_app_cockpit_1314.py:81: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_cockpit_1314.py::TestZiel::test_ziel_aus_der_zusammenfassung
+FAILED tests/test_herdr_app_cockpit_1314.py::TestZiel::test_ziel_erreicht_die_epic_zeile
+FAILED tests/test_herdr_app_cockpit_1314.py::TestZiel::test_abfrage_holt_den_epic_text
+FAILED tests/test_herdr_app_cockpit_1314.py::TestSatz::test_satz_je_schritt
+FAILED tests/test_herdr_app_cockpit_1314.py::TestSatz::test_meta_zeile - Asse...
+FAILED tests/test_herdr_app_cockpit_1314.py::TestKopfFuss::test_kopf_und_fuss
+FAILED tests/test_herdr_app_cockpit_1314.py::TestKopfFuss::test_mehrzahl - As...
+FAILED tests/test_herdr_app_cockpit_1314.py::TestQuelle::test_alte_ansicht_ist_weg
+FAILED tests/test_herdr_app_cockpit_1314.py::TestQuelle::test_texte_der_karte
+FAILED tests/test_herdr_app_cockpit_1314.py::TestQuelle::test_links_entfallen_spalten_bei_offener_schublade
+10 failed in 0.68s

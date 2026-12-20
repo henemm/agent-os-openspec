@@ -1,0 +1,18 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ TestQuelle.test_unter_epic_sitzung_macht_eltern_zur_karte ___________
+
+self = <test_herdr_app_cockpit_1314.TestQuelle object at 0x1094c4b00>
+
+    def test_unter_epic_sitzung_macht_eltern_zur_karte(self):  # AC-5
+        main = self.quelle("main.js")
+>       assert re.search(r"z\.aktiv\s*\|\|\s*unter\.some\(u\s*=>\s*u\.aktiv\)", main), "Eltern-Epic wird Karte, wenn ein Unter-Epic aktiv ist"
+E       AssertionError: Eltern-Epic wird Karte, wenn ein Unter-Epic aktiv ist
+E       assert None
+E        +  where None = <function search at 0x1029f3e20>('z\\.aktiv\\s*\\|\\|\\s*unter\\.some\\(u\\s*=>\\s*u\\.aktiv\\)', '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n')
+E        +    where <function search at 0x1029f3e20> = re.search
+
+tests/test_herdr_app_cockpit_1314.py:85: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_cockpit_1314.py::TestQuelle::test_unter_epic_sitzung_macht_eltern_zur_karte
+1 failed, 10 deselected in 0.35s
