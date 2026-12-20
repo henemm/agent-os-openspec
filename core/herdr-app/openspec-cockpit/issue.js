@@ -161,3 +161,16 @@ export const ticketSichtbar = ({ gemerkt, breite, trotzdem }) => (breite >= 1200
 
 // Hauptüberschrift der Ticket-Leiste (#1278): das Projekt der gewählten Sitzung; leer, wenn keines bekannt ist.
 export const ticketProjekt = s => (text(s?.projekt) === "Ohne Projekt" ? "" : text(s?.projekt).trim());
+
+// Ticket-Verlauf der Leiste (#1310), wie im Browser: Zustand { liste, pos }, nie verändert, immer neu geliefert.
+const VERLAUF_MAX = 50;
+export const verlaufNeu = () => ({ liste: [], pos: -1 });
+export function verlaufErfassen(v, eintrag) {
+  if (!text(eintrag?.key) || v.liste[v.pos]?.key === eintrag.key) return v; // ohne Ticket nichts, Doppelte direkt hintereinander einmal
+  const liste = [...v.liste.slice(0, v.pos + 1), eintrag].slice(-VERLAUF_MAX); // der Teil hinter pos fällt weg
+  return { liste, pos: liste.length - 1 };
+}
+export const verlaufSpringen = (v, schritt) => ({ ...v, pos: Math.max(Math.min(0, v.liste.length - 1), Math.min(v.liste.length - 1, v.pos + schritt)) });
+export const verlaufEnde = v => ({ ...v, pos: v.liste.length - 1 });
+export const verlaufEintrag = v => v.liste[v.pos] ?? null;
+export const verlaufZeigt = v => ({ zurueck: v.pos > 0, vor: v.pos < v.liste.length - 1, aelter: v.pos < v.liste.length - 1, nr: v.pos + 1, von: v.liste.length });

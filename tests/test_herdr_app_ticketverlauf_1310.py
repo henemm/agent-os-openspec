@@ -102,7 +102,7 @@ def quelle(name):
 def test_tasten_nur_mit_fokus():  # AC-5 (Quelltext-Vertrag)
     main = quelle("main.js")
     assert re.search(r"this\.hv\s*=\s*cx\.focus_handle\(\)", main), "eigener Fokus-Handle der Leiste fehlt"
-    kopf = main[main.index("ticketSeite(t, alle)"):main.index("ticketSchalten()")]
+    kopf = main[main.index("  ticketSeite(t, alle) {"):main.index("  ticketSchalten() {")]
     assert "track_focus(this.hv)" in kopf, "die Leiste nimmt den Fokus nicht an"
     assert re.search(r'on_key_down\([^)]*\)?\s*=>', kopf) and '"left"' in kopf and '"right"' in kopf, "Pfeiltasten fehlen in der Leiste"
     assert "verlaufSpringen" in kopf and "Älteres Ticket" in main and "Zur aktuellen Sitzung" in main
