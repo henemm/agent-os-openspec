@@ -53,14 +53,34 @@ def erledigt(message) -> bool:
     return letzte is not None and bool(_ERLEDIGT_RE.match(letzte))
 
 
-def sitzungs_issues() -> list:
-    """Alle Issue-Nummern des eigenen Auftrags (offen und abgehakt); [] ohne Auftrag."""
+def sitzungs_issues(session_id: str = "") -> list:
+    """Alle Issue-Nummern des eigenen Auftrags (offen und abgehakt).
+
+    Ohne Auftrag (#1247: `/00-intake #N` und ein Workflow-Start legen keinen an) gilt der
+    Issue-Eintrag der eigenen Sitzung im Sitzungsregister; [] ohne beides.
+    """
     import hook_utils
     auftrag = hook_utils.read_auftrag()
-    if not isinstance(auftrag, dict):
+    if isinstance(auftrag, dict):
+        nummern = [e["n"] for e in auftrag.get("issues") or []
+                   if isinstance(e, dict) and isinstance(e.get("n"), int)]
+        if nummern:
+            return nummern
+    return _register_issues(session_id)
+
+
+def _register_issues(session_id: str) -> list:
+    """Nummern aus `issue` (kommagetrennt) des eigenen Registereintrags; [] bei Fehler."""
+    sid = (session_id or os.environ.get("CLAUDE_CODE_SESSION_ID") or "").strip()
+    if not sid:
         return []
-    return [e["n"] for e in auftrag.get("issues") or []
-            if isinstance(e, dict) and isinstance(e.get("n"), int)]
+    try:
+        import session_singleton_guard as ssg
+        eintrag = ssg._read_lock(ssg._locks_dir() / f"{ssg._safe_sid(sid)}.json")
+        roh = str((eintrag or {}).get("issue") or "")
+        return [int(t) for t in roh.split(",") if t.strip().isdigit()]
+    except Exception:
+        return []
 
 
 def workflow_fertig() -> bool:
@@ -129,6 +149,51 @@ def _setze(term: str) -> str:
     return marke
 
 
+_INTAKE_RE = re.compile(r"^\s*/(?:[\w-]+:)?00-intake\s+#(\d+)")
+
+
+def intake_nummer(prompt) -> "int | None":
+    """Nummer direkt hinter `/00-intake` am Anfang des Prompts (#1247); sonst None."""
+    treffer = _INTAKE_RE.match(prompt) if isinstance(prompt, str) else None
+    return int(treffer.group(1)) if treffer else None
+
+
+def _erzeugt(binary: str, term: str) -> str:
+    """Erzeugungszeit des Terminals laut `hc get` (`created_ms`); "" bei Fehler."""
+    try:
+        out = subprocess.run([binary, "get", term, "--json"], capture_output=True,
+                             text=True, timeout=3).stdout
+        return str(json.loads(out).get("created_ms") or "")
+    except Exception:
+        return ""
+
+
+def _intake_setzen(binary: str, term: str, nummer: int) -> None:
+    """Nummer samt Erzeugungszeit des Terminals; eine neu vergebene Kennung erbt sie nicht."""
+    pfad = _pfad(term, "intake")
+    tmp = pfad.with_suffix(f".{os.getpid()}.itmp")
+    tmp.write_text(f"{nummer} {_erzeugt(binary, term)}", encoding="utf-8")
+    os.replace(tmp, pfad)
+
+
+def _intake_lesen(binary: str, term: str) -> list:
+    """[Nummer], wenn sie zu diesem Terminal gehoert (gleiche Erzeugungszeit); sonst []."""
+    try:
+        nummer, _, zeit = _pfad(term, "intake").read_text(encoding="utf-8").strip().partition(" ")
+        if not zeit or zeit != _erzeugt(binary, term):
+            return []
+        return [int(nummer)]
+    except Exception:
+        return []
+
+
+def _intake_loeschen(term: str) -> None:
+    try:
+        _pfad(term, "intake").unlink()
+    except OSError:
+        pass
+
+
 def _abgeschaltet() -> bool:
     return os.environ.get("OPENSPEC_SELBST_SCHLIESSEN", "").strip() == "0"
 
@@ -179,9 +244,17 @@ def handle(payload: dict) -> None:
     binary, term = ziel
     with _sperre(term):
         marke = _setze(term)
+        nummer = intake_nummer(payload.get("prompt")) if event == "UserPromptSubmit" else None
+        if nummer is not None:
+            try:
+                _intake_setzen(binary, term, nummer)
+            except Exception:
+                pass
     if event != "Stop" or not erledigt(payload.get("last_assistant_message") or ""):
         return
-    nummern = sitzungs_issues()
+    sid = payload.get("session_id") or ""
+    nummern = sitzungs_issues(sid) if sid else sitzungs_issues()
+    nummern = sorted(set(nummern) | set(_intake_lesen(binary, term)))
     if nummern and workflow_fertig() and issues_geschlossen(nummern):
         _starte_schliesser([term, marke, binary])
 
@@ -213,6 +286,8 @@ def schliessen(term: str, marke: str, binary: str,
             _protokoll(f"{term}: hc kill/rm fehlgeschlagen")
             return False
     weg = not _hc(binary, "get", term, "--json")
+    if weg:
+        _intake_loeschen(term)
     _protokoll(f"{term}: {'entfernt' if weg else 'noch da nach hc rm'}")
     return weg
 
