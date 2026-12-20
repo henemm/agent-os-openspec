@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.8] - 2026-12-20
+
+### Fixed — Abgleich des Hauptordners meldet nicht mehr fälschlich „ungespeicherte Änderungen“ (#1106)
+- Läuft gleichzeitig ein zweiter Abgleich mit Fast-Forward, zeigt `git status` kurz gestagte Dateien (Index neu, `HEAD` noch alt). `_blocker` misst eine schmutzige Antwort jetzt bis zu viermal im Abstand von 0,2 s nach; nur dauerhaft schmutzige Ordner blockieren weiter. Das behebt das Flackern von `test_concurrent_sync_ends_consistent` (macOS und Linux-CI); der Test selbst ist unverändert.
+
 ## [4.96.7] - 2026-12-20
 
 ### Added — Herdr-App: Bild-Links aus GitHub-Issues in voller Größe (#1311)

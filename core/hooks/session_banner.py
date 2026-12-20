@@ -494,6 +494,26 @@ def _fetch(folder: Path, remote: str, deadline: float, fetch_timeout: float, lef
 _UNSAVED = "Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien"
 
 
+_STATUS_RECHECKS = 4
+_STATUS_PAUSE_S = 0.2
+
+
+def _status(folder: Path, left) -> "str | None":
+    """`git status --porcelain`; eine schmutzige Messung wird kurz nachgemessen (#1106).
+
+    Läuft gleichzeitig ein Fast-Forward (anderer Abgleich), ist der Index schon neu und
+    `HEAD` noch alt: `status` zeigt dann kurz gestagte Dateien. Nur was über rund eine
+    Sekunde schmutzig bleibt, gilt als ungespeicherte Änderung."""
+    import time
+    status = _git(["status", "--porcelain", "--untracked-files=no"], folder, left(2))
+    for _ in range(_STATUS_RECHECKS):
+        if not status or left(_STATUS_PAUSE_S) < _STATUS_PAUSE_S:
+            break
+        time.sleep(_STATUS_PAUSE_S)
+        status = _git(["status", "--porcelain", "--untracked-files=no"], folder, left(2))
+    return status
+
+
 def _blocker(folder: Path, upstream: str, left) -> "str | None":
     """Grund in Alltagssprache, warum nicht nachgezogen werden darf, sonst None."""
     for name in ("MERGE_HEAD", "rebase-merge", "rebase-apply"):
@@ -503,7 +523,7 @@ def _blocker(folder: Path, upstream: str, left) -> "str | None":
         if (folder / marker).exists():
             return ("Im Hauptordner ist ein Zusammenführen von Ständen unterbrochen und "
                     f"nicht abgeschlossen ({name})")
-    status = _git(["status", "--porcelain", "--untracked-files=no"], folder, left(2))
+    status = _status(folder, left)
     if status is None:
         return "Der Zustand des Hauptordners ist nicht lesbar"
     if status:
