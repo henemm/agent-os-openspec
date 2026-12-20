@@ -77,6 +77,11 @@ function epicZeilen(epics, wartet, laeuft, eigene) {
     const w = wartet.find(x => x.ticket === t.nr);
     return w ? (w.steht ? "steht" : "wartet") : laeuft.some(s => s.ticket === t.nr) ? "laeuft" : "offen";
   };
+  const stand = t => { // #1317: Stand, Phase und Wer je Issue; Phase nur aus einer Sitzung am Issue
+    const w = t.fertig ? null : wartet.find(x => x.ticket === t.nr), l = t.fertig || w ? null : laeuft.find(s => s.ticket === t.nr);
+    const s = l ?? w?.sitzung ?? null;
+    return { stand: t.fertig ? "fertig" : w ? "wartet" : l ? "laeuft" : "offen", phase: text(s?.schritt), wer: l ? { rechner: l.rechner, since: l.since } : null };
+  };
   const fuer = (e, besucht) => { // Eingabe für fortschritt(): Unter-Epics über ihre Blätter, wie im Backlog
     besucht.add(e);
     const unter = e.unter.filter(u => !besucht.has(u));
@@ -84,7 +89,7 @@ function epicZeilen(epics, wartet, laeuft, eigene) {
       issues: e.teile.filter(t => !t.fertig && laeuft.some(s => s.ticket === t.nr)).map(t => ({ stand: "läuft", epic: e.unter.some(u => u.nr === t.nr) })) };
   };
   const zeile = (e, tiefe) => {
-    const schritte = e.teile.map(t => ({ ...t, zustand: zustand(t) }));
+    const schritte = e.teile.map(t => ({ ...t, zustand: zustand(t), ...stand(t) }));
     return { nr: e.nr, titel: e.titel, tiefe, ziel: e.ziel ?? "", ...fortschritt(fuer(e, new Set())), schritte, wartet: [], laeuft: [], aktiv: false,
       naechstes: schritte.find(s => s.zustand === "offen" && !e.unter.some(u => u.nr === s.nr) && !eigene.some(x => x.ticket === s.nr)) ?? null, epic: e };
   };
@@ -118,6 +123,9 @@ export function epicHilfe(z) {
   if (z.gesamt > 0 && z.fertig === z.gesamt) return [`${z.fertig} fertig. Das Epic selbst ist noch offen.`, k.hilfe[1]];
   return [k.hilfe[0] + (w ? `, davon wartet ${w} auf dich` : ""), k.hilfe[1]];
 }
+
+// Stand eines Issues in Klartext (#1317).
+export const standText = i => (i.stand === "wartet" ? (i.phase ? `wartet auf dich · ${i.phase}` : "wartet auf dich") : i.stand === "laeuft" ? (i.phase || "läuft") : i.stand);
 
 const ZUSTAND = { wartet: "wartet auf dich", laeuft: "läuft", fertig: "heute fertig geworden", ruht: "ruht" };
 const RANG = { wartet: 0, steht: 0, laeuft: 1, fertig: 2, ruht: 3 };
