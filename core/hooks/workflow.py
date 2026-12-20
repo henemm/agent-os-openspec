@@ -4941,6 +4941,7 @@ def cmd_phase(args: list[str]) -> None:
     data["current_phase"] = target
     if target == "phase8_complete":
         _mark_ship_open(data)  # #612: Code fertig, Auslieferung steht aus
+        _release_without_ship(data, name)  # #1184
         _sim_cleanup_hint(name)  # #939
     _save_active(data)
     _spawn_claim_sync(name, data)  # #461: Stand am Issue abgekoppelt nachtragen
@@ -6032,6 +6033,7 @@ def cmd_complete(args: list[str]) -> None:
     data.pop("handoff_same", None)  # #700: Doppelstart-Vermerk gilt nur bis zum naechsten Wechsel
     data.pop("step_override", None)  # #514: Override gilt nur in seiner Phase
     _mark_ship_open(data)  # #612
+    _release_without_ship(data, name)  # #1184
     _sim_cleanup_hint(name)  # #939
     try:  # #250 B: Messung blockiert den Abschluss nie
         final = _final_loc(data)
@@ -6306,6 +6308,13 @@ def _mark_ship_open(data: dict) -> None:
         return
     if "ship_status" not in data:
         data["ship_status"] = "open"
+
+
+def _release_without_ship(data: dict, name: str) -> None:
+    """#1184: ohne Auslieferung (kein `ship_status`, z. B. `no_build_reason`) kommt nie ein
+    `ship-status done|skipped`; dann gibt der Abschluss die Belegung selbst frei."""
+    if not data.get("ship_status"):
+        _claim_release(data, name)
 
 
 def _sim_cleanup_hint(name: str) -> None:

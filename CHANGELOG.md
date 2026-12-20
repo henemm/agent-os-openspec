@@ -7,11 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.96.1] - 2026-12-20
+## [4.96.2] - 2026-12-20
 
 ### Changed — Entscheidungen an den PO tragen ihren Inhalt selbst (#1315)
 - Gemeinsamer Aufbau (Heute, Danach mit Beispiel, Wegfall, Möglichkeiten mit Folge, Empfehlung) in `docs/entscheidung-aufbau.md`; Leitstand, po-briefer und Freigabe-Ausgabe nutzen ihn, die ❗-Zeile nennt die Sache statt „so“.
 - Briefing: optionaler Abschnitt „Sichtbare Änderung“ (eigene Grenze 130 Wörter); alte Briefings bleiben gültig. Keine neue Sperre.
+
+## [4.96.1] - 2026-12-20
+
+### Fixed — Abschluss ohne Auslieferung gibt die Belegung frei (#1184)
+- Ein Workflow ohne Auslieferung (z. B. `no_build_reason`) lässt nie ein `ship-status done|skipped` folgen; sein Eintrag am Issue blieb nach `complete` bzw. `phase phase8_complete` für immer auf „aktiv“. Beides gibt die Belegung jetzt selbst frei. Mit Auslieferung bleibt es wie bisher (Freigabe bei `ship-status`).
 
 ## [4.96.0] - 2026-12-20
 
