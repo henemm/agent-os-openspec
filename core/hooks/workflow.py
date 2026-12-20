@@ -3247,6 +3247,12 @@ _PO_BRIEFING_MAX_WORDS = 150
 # 0 Wörter — Vollständigkeit prüfen die Pflicht-Abschnitte, nicht dieser.
 _PO_BRIEFING_QUESTION = r"Freigabe-?\s*Frage"
 
+# Optionaler Abschnitt für sichtbare Änderungen (#1315): Heute / Danach / Wegfall.
+# Zählt NICHT zur Gesamtgrenze, sondern hat eine eigene; fehlt er (Briefings
+# ohne sichtbare Änderung, alte Briefings), ändert sich nichts.
+_PO_BRIEFING_VISIBLE = r"Sichtbare\s+Änderung"
+_PO_BRIEFING_VISIBLE_MAX_WORDS = 130
+
 
 def spec_sha256(content: str) -> str:
     """SHA-256 des Spec-Inhalts — bindet ein Briefing an genau diese Spec-Fassung."""
@@ -3300,6 +3306,12 @@ def count_briefing_words(content: str) -> int:
     return total
 
 
+def count_briefing_visible_words(content: str) -> int:
+    """Wörter im optionalen Abschnitt „Sichtbare Änderung“ (0, wenn er fehlt)."""
+    body = _briefing_section_body(content, _PO_BRIEFING_VISIBLE)
+    return sum(1 for tok in body.split() if _re.search(r"\w", tok)) if body else 0
+
+
 def check_briefing_content(content: str, max_words: "int | None" = None) -> "str | None":
     """Prüft den Briefing-TEXT auf Vollständigkeit und Länge. Fehlermeldung oder None.
 
@@ -3326,6 +3338,13 @@ def check_briefing_content(content: str, max_words: "int | None" = None) -> "str
         return (
             f"Briefing zu lang ({words} Wörter, max {limit}) — "
             "po-briefer erneut dispatchen."
+        )
+
+    visible = count_briefing_visible_words(content)
+    if visible > _PO_BRIEFING_VISIBLE_MAX_WORDS:
+        return (
+            f"Briefing: Abschnitt 'Sichtbare Änderung' zu lang ({visible} Wörter, "
+            f"max {_PO_BRIEFING_VISIBLE_MAX_WORDS}) — po-briefer erneut dispatchen."
         )
 
     return None

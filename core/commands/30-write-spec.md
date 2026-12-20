@@ -54,12 +54,12 @@ Dann registrieren (sonst blockiert das Gate): `python3 .claude/hooks/workflow.py
 
 ### Freigabe-Ausgabe an den User (bei `AUTO_APPROVE=human`)
 
-**Keine eigene Zusammenfassung.** Das Briefing wörtlich ab `## Was gebaut wird`; optional je widersprochener *Kritischer Anmerkung* eine Zeile `Meine Einschätzung: …` (max. 3); als letzte beiden Zeilen:
+**Keine eigene Zusammenfassung.** Das Briefing wörtlich ab `## Was gebaut wird` (bei sichtbaren Änderungen samt `## Sichtbare Änderung`: Heute, Danach, Wegfall; Aufbau `docs/entscheidung-aufbau.md`, #1315); optional je widersprochener *Kritischer Anmerkung* eine Zeile `Meine Einschätzung: …` (max. 3); als letzte beiden Zeilen:
 
 ---
 [Briefing ab '## Was gebaut wird' WÖRTLICH]
 
-❗ Du: `approved` — Freigabe der Spec, danach beginnt die Umsetzung
+❗ Du: `approved` — Freigabe von: <was gebaut wird, in einem Satz mit der Sache selbst, nie „so“/„das“>; danach beginnt die Umsetzung
 ⚙ PO-Briefing unabhängig erstellt · agent-os-openspec {{OPENSPEC_VERSION}}
 
 ---
