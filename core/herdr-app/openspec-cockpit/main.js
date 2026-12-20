@@ -4,11 +4,11 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
 import { agents, terminals, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, appHome, home,
-  props, shared, setShared, nextCommand } from "herdr";
+  props, shared, setShared, nextCommand, openOverlay } from "herdr";
 import { sitzungen, cockpit, auswahl, waehlbar, nachVorn, sitzungSatz, sitzungMeta, rechtsKopf, rechtsFuss, epicAnzahl, zoomZurueck, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe, standText } from "./modell.js";
 import { stapel, lesauftraege, standVon, zustellen, taste, FRIST, dauer } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, endgueltig, antwortFuer, standVon as nachrichtStand } from "./gespraech.js";
-import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis, issueLage, ticketLage, ticketProjekt, ticketSichtbar, gewaehlteSitzung } from "./issue.js";
+import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis, issueLage, ticketLage, bildVon, ticketProjekt, ticketSichtbar, gewaehlteSitzung } from "./issue.js";
 import { repoZwischenspeicher, zielVon, gleicheGruppe, anzeigeSetzen } from "./projekte.js";
 import { rolleAus } from "./leitstand.js";
 import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN, auswahl as blAuswahl, fortschritt, hinweiseFuer } from "./backlog.js";
@@ -201,6 +201,7 @@ export default class OpenspecCockpit extends View {
         cx.notify();
       });
     }
+    for (const b of g[x.id]?.daten?.bilder ?? []) { const r = bildVon(b?.url); if (r) this.bildLaden(r, cx); } // Vorschaubilder (#1343)
     for (const t of g[x.id]?.daten?.tickets ?? []) this.issueHolen(this.issueVon({ repo: t.repo }, String(t.nr)), cx);
   }
 
@@ -265,6 +266,7 @@ export default class OpenspecCockpit extends View {
       let mass = null;
       try { mass = (await exec("sh", ["-c", BILD_LADEN, "sh", pfad, datei, `${appHome()}/${BILDER}`], { timeout: 30000 })).stdout.match(/pixelWidth: (\d+)\s+pixelHeight: (\d+)/); } catch { mass = null; }
       this.bilder[datei] = mass ? mass[2] / mass[1] : "fehlt"; // Höhe je Breite
+      if (mass) (this.masse ??= {})[datei] = { breite: Number(mass[1]), hoehe: Number(mass[2]) };
       cx.notify();
     });
   }
@@ -490,9 +492,19 @@ export default class OpenspecCockpit extends View {
         .child(this.knopf(t, "lw-g-anfordern", "Grundlage anfordern", (_e, cx) => this.grundlageAnfordern(x, k.kasten.fehlend, cx), "voll"))
         .child(this.knopf(t, "lw-g-trotzdem", "Trotzdem antworten", (_e, cx) => { this.trotzdem[x.id] = true; cx.notify(); })))];
     return [...k.abschnitte.map((a, n) => this.abschnitt(t, a.titel, this.mdText(t, `g-${n}-${x.label}`, a.text))),
-      ...(k.bilder.length ? [h_flex().w_full().gap(8).children(k.bilder.map((b, n) => div().id(`lw-g-bild-${n}`).flex_1().min_w(0).px(10).py(8)
-        .rounded(8).border(1).border_color(t.border).cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => /^https?:\/\//i.test(b.url) && cx.open_url(b.url))
-        .text_size(12.5).text_color(t.foreground).truncate().child(b.titel)))] : [])];
+      ...(k.bilder.length ? [h_flex().w_full().gap(8).items_start().children(k.bilder.map((b, n) => this.kartenBild(t, b, n, k.bilder.length)))] : [])];
+  }
+
+  // Ein Bild der Entscheidungskarte (#1343): Vorschau mit Titel, Klick öffnet es groß (Dialog aus #1311); ohne ladbares Bild die Titelkachel.
+  kartenBild(t, b, n, anzahl) {
+    const r = bildVon(b.url), v = r && this.bilder[r.datei], m = r && this.masse?.[r.datei];
+    const gross = (_e, cx) => (m ? openOverlay({ mod: "openspec-bild", kind: "dialog", width: 0.9, height: 0.9, props: { pfad: `${BILDER}/${r.datei}`, ...m } })
+      : /^https?:\/\//i.test(b.url) && cx.open_url(b.url));
+    const kachel = div().id(`lw-g-bild-${n}`).flex_1().min_w(0).rounded(8).border(1).border_color(t.border).overflow_hidden().cursor_pointer().hover(s => s.bg(t.hover)).on_click(gross);
+    if (!(v > 0)) return kachel.px(10).py(8).text_size(12.5).text_color(t.foreground).truncate().child(b.titel);
+    const breite = Math.max(120, Math.floor(560 / anzahl) - 4);
+    return kachel.child(v_flex().gap(4).child(image(`${BILDER}/${r.datei}`).w(breite).h(breite * v))
+      .child(div().px(10).pb(6).text_size(12.5).text_color(t.foreground).truncate().child(b.titel)));
   }
 
   // Rechte Spalte „Betroffene Tickets“ der Entscheidungskarte (#1297).

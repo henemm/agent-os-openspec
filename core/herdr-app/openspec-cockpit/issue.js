@@ -89,6 +89,9 @@ function bilderAus(texte) {
   return [...erg.values()].slice(0, 4);
 }
 
+// Eine einzelne Bild-Adresse (GitHub blob/raw) als ladbares Bild {datei, pfad, url}, sonst null (#1343).
+export const bildVon = url => bilderAus([url])[0] ?? null;
+
 function letzterStand(kommentare) {
   for (const k of kommentare) {
     const s = saeubern(k?.body).replace(/^#{1,6}\s+(.+)$/gm, (_z, titel) => `**${titel.replace(/\*/g, "").trim()}**`);
