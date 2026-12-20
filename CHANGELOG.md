@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.101.3] - 2026-12-20
+
+### Changed — Kurze Arbeitsbereichs-Namen in der Herdr-App (#1073)
+- Neue Bereiche heißen `#N <Titelanfang bis zum Doppelpunkt>` (Standard 16 Zeichen, `herdr.label_max`).
+- Ein vom Nutzer gesetzter Bereichsname bleibt bei `handoff --same --start` erhalten.
+
+### Fixed — Ticket-Leiste: Band „Älteres Ticket“ gelb hinterlegt (#1363)
+- Das Band „Älteres Ticket (N von M)“ hat jetzt eine gelbe Fläche wie im gewählten Entwurf A (Gelb aus dem Theme, im dunklen Modus passend abgedunkelt); bisher nur ein schmaler Strich. Text und Knopf „Zur aktuellen Sitzung“ unverändert.
+
 ## [4.101.2] - 2026-12-20
 
 ### Changed — Fensterbeleg für die Epic-Zahl im Backlog (#1355)
