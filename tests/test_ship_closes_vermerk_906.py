@@ -154,15 +154,36 @@ def test_ac2_edit_fails_no_merge(env, capsys):
     assert ship.ensure_closes(42, 906) is False
 
 
-def test_ac3_no_issue_number_no_merge(env, capsys):
-    gh = env(FakeGh(body="Closes #906"), issue=None)
+@pytest.mark.parametrize("body", ["Text\n\nCloses #1300", "fixes #7", "RESOLVED #12."])
+def test_1304_ohne_workflow_zaehlt_vermerk_im_pr_text(env, capsys, body):
+    gh = env(FakeGh(body=body), issue=None)
     assert ship._issue_number() is None
-    rc = ship.main(["--merge", "squash"])
+    assert ship.main(["--merge", "squash"]) == 0
+    assert "MERGED=yes" in capsys.readouterr().out
+    assert gh.did("pr", "merge")
+    assert not gh.did(*PATCH), "PR-Text bleibt unverändert"
+
+
+@pytest.mark.parametrize("body", ["", "siehe #1300", "Closes #<N>", "Closes #0", "encloses #5"])
+def test_1304_ohne_workflow_ohne_vermerk_kein_merge(env, monkeypatch, capsys, body):
+    gh = env(FakeGh(body=body), issue=None)
+    monkeypatch.setattr(ship, "current_branch", lambda: "fix/1300-entscheidungskarte")
+    assert ship.main(["--merge", "squash"]) == 1
     captured = capsys.readouterr()
-    assert rc == 1
     assert "MERGED=no" in captured.out
-    assert not gh.did("pr", "merge"), "ohne Issue-Nummer kein Merge"
-    assert captured.err.strip(), "Hinweis auf stderr"
+    assert "im PR-Text steht keiner" in captured.err
+    assert not gh.did("pr", "merge")
+    assert not gh.did(*PATCH), "nichts aus dem Branch-Namen raten (#912)"
+
+
+def test_1304_pr_text_nicht_lesbar_nennt_grund(env, monkeypatch, capsys):
+    gh = env(FakeGh(body="Closes #1300"), issue=None)
+    monkeypatch.setattr(ship, "_pr_body", lambda n: None)
+    assert ship.main(["--merge", "squash"]) == 1
+    captured = capsys.readouterr()
+    assert "MERGED=no" in captured.out
+    assert "PR-Text nicht lesbar" in captured.err
+    assert not gh.did("pr", "merge")
 
 
 def test_ac3_non_numeric_issue_is_unknown(env):
