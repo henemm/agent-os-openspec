@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.9] - 2026-12-20
+
+### Fixed — `ship.py` liefert ohne Workflow aus, wenn der PR-Text einen Schließ-Vermerk trägt (#1304)
+- Passt kein Workflow mit Issue-Nummer zum Branch, zählt ein ausdrücklicher Vermerk (`Closes #<N>`, auch `Fixes`/`Resolves`) im PR-Text. Aus dem Branch-Namen wird weiterhin nichts geraten (#912).
+- Wird nicht gemergt, nennt die Meldung den tatsächlichen Grund: Ergänzung fehlgeschlagen, PR-Text nicht lesbar oder kein Vermerk vorhanden.
+
 ## [4.96.8] - 2026-12-20
 
 ### Fixed — Abgleich des Hauptordners meldet nicht mehr fälschlich „ungespeicherte Änderungen“ (#1106)
@@ -1060,7 +1066,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `lage_uebersicht._machines()`: Ist `herdr.plan_pane.machines` leer (Cron startet im Home-Verzeichnis, keine Config in Sicht), gilt die `config.yaml` im Wurzelordner des Plugins neben `core/hooks`. Eine gefüllte Liste bleibt unverändert.
 - `dirigent_dienst._starten` merkt sich die Pane jeder erfolgreich gestarteten Sitzung als `rechner|pane` unter `starts` in `zustand.json`; `_zustand_lesen` verwirft Einträge älter als 7 Tage und liest alte Dateien ohne `starts` fehlerfrei.
 - `dirigent_po._panes()` nimmt diese Panes hinzu: Läuft dort zwei Takte in Folge kein Claude-Agent mehr, schließt der Dienst den Bereich und protokolliert `verwaist_schliessen`.
-
 
 ## [4.48.66] - 2026-12-15
 
