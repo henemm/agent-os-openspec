@@ -1,0 +1,489 @@
+......EEEEEEEEFF                                                         [100%]
+==================================== ERRORS ====================================
+_______ ERROR at setup of TestZeilen.test_zaehlt_sitzungen_und_zustaende _______
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_zaehlt_sitzungen_und_zust0')
+
+    @pytest.fixture
+    def jsa(tmp_path):
+        for name, quelle in {"auslastung.js": "openspec-cockpit/auslastung.js", "modell.js": "openspec-cockpit/modell.js",
+                             "entscheidungen.js": "openspec-cockpit/entscheidungen.js", "backlog.js": "openspec-cockpit/backlog.js",
+                             "balken.js": "openspec-cockpit/balken.js", "projekte.js": "openspec-projekte/modell.js",
+                             "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_cockpit_1262.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:428: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_zaehlt_sitzungen_und_zust0/auslastung.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js'
+
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:260: FileNotFoundError
+___________ ERROR at setup of TestZeilen.test_speicher_kritisch_text ___________
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_speicher_kritisch_text0')
+
+    @pytest.fixture
+    def jsa(tmp_path):
+        for name, quelle in {"auslastung.js": "openspec-cockpit/auslastung.js", "modell.js": "openspec-cockpit/modell.js",
+                             "entscheidungen.js": "openspec-cockpit/entscheidungen.js", "backlog.js": "openspec-cockpit/backlog.js",
+                             "balken.js": "openspec-cockpit/balken.js", "projekte.js": "openspec-projekte/modell.js",
+                             "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_cockpit_1262.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:428: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_speicher_kritisch_text0/auslastung.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js'
+
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:260: FileNotFoundError
+_______ ERROR at setup of TestZeilen.test_voll_ohne_ruhende_ohne_hinweis _______
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_voll_ohne_ruhende_ohne_hi0')
+
+    @pytest.fixture
+    def jsa(tmp_path):
+        for name, quelle in {"auslastung.js": "openspec-cockpit/auslastung.js", "modell.js": "openspec-cockpit/modell.js",
+                             "entscheidungen.js": "openspec-cockpit/entscheidungen.js", "backlog.js": "openspec-cockpit/backlog.js",
+                             "balken.js": "openspec-cockpit/balken.js", "projekte.js": "openspec-projekte/modell.js",
+                             "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_cockpit_1262.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:428: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_voll_ohne_ruhende_ohne_hi0/auslastung.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js'
+
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:260: FileNotFoundError
+_____ ERROR at setup of TestZeilen.test_nicht_erreichbar_mit_letztem_stand _____
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_nicht_erreichbar_mit_letz0')
+
+    @pytest.fixture
+    def jsa(tmp_path):
+        for name, quelle in {"auslastung.js": "openspec-cockpit/auslastung.js", "modell.js": "openspec-cockpit/modell.js",
+                             "entscheidungen.js": "openspec-cockpit/entscheidungen.js", "backlog.js": "openspec-cockpit/backlog.js",
+                             "balken.js": "openspec-cockpit/balken.js", "projekte.js": "openspec-projekte/modell.js",
+                             "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_cockpit_1262.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:428: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_nicht_erreichbar_mit_letz0/auslastung.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js'
+
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:260: FileNotFoundError
+____ ERROR at setup of TestZeilen.test_nicht_erreichbar_ohne_letzten_stand _____
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_nicht_erreichbar_ohne_let0')
+
+    @pytest.fixture
+    def jsa(tmp_path):
+        for name, quelle in {"auslastung.js": "openspec-cockpit/auslastung.js", "modell.js": "openspec-cockpit/modell.js",
+                             "entscheidungen.js": "openspec-cockpit/entscheidungen.js", "backlog.js": "openspec-cockpit/backlog.js",
+                             "balken.js": "openspec-cockpit/balken.js", "projekte.js": "openspec-projekte/modell.js",
+                             "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_cockpit_1262.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:428: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_nicht_erreichbar_ohne_let0/auslastung.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js'
+
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:260: FileNotFoundError
+_______ ERROR at setup of TestZeilen.test_merken_behaelt_nur_erreichbare _______
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_merken_behaelt_nur_erreic0')
+
+    @pytest.fixture
+    def jsa(tmp_path):
+        for name, quelle in {"auslastung.js": "openspec-cockpit/auslastung.js", "modell.js": "openspec-cockpit/modell.js",
+                             "entscheidungen.js": "openspec-cockpit/entscheidungen.js", "backlog.js": "openspec-cockpit/backlog.js",
+                             "balken.js": "openspec-cockpit/balken.js", "projekte.js": "openspec-projekte/modell.js",
+                             "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_cockpit_1262.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:428: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_merken_behaelt_nur_erreic0/auslastung.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js'
+
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:260: FileNotFoundError
+_____ ERROR at setup of TestZeilen.test_kaputte_messung_gibt_keine_zeilen ______
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_kaputte_messung_gibt_kein0')
+
+    @pytest.fixture
+    def jsa(tmp_path):
+        for name, quelle in {"auslastung.js": "openspec-cockpit/auslastung.js", "modell.js": "openspec-cockpit/modell.js",
+                             "entscheidungen.js": "openspec-cockpit/entscheidungen.js", "backlog.js": "openspec-cockpit/backlog.js",
+                             "balken.js": "openspec-cockpit/balken.js", "projekte.js": "openspec-projekte/modell.js",
+                             "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_cockpit_1262.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:428: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_kaputte_messung_gibt_kein0/auslastung.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js'
+
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:260: FileNotFoundError
+______ ERROR at setup of TestZeilen.test_rechner_filter_findet_sitzungen _______
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_rechner_filter_findet_sit0')
+
+    @pytest.fixture
+    def jsa(tmp_path):
+        for name, quelle in {"auslastung.js": "openspec-cockpit/auslastung.js", "modell.js": "openspec-cockpit/modell.js",
+                             "entscheidungen.js": "openspec-cockpit/entscheidungen.js", "backlog.js": "openspec-cockpit/backlog.js",
+                             "balken.js": "openspec-cockpit/balken.js", "projekte.js": "openspec-projekte/modell.js",
+                             "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+>           shutil.copy(CORE / quelle, tmp_path / name)
+
+tests/test_herdr_app_cockpit_1262.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:428: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js')
+dst = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_rechner_filter_findet_sit0/auslastung.js')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1262/core/herdr-app/openspec-cockpit/auslastung.js'
+
+/opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/shutil.py:260: FileNotFoundError
+=================================== FAILURES ===================================
+___________________ test_installation_traegt_pfad_und_datei ____________________
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2137/test_installation_traegt_pfad_0')
+
+    def test_installation_traegt_pfad_und_datei(tmp_path):  # AC-5/AC-6
+        text = SKRIPT.read_text(encoding="utf-8")
+>       assert '"auslastung.js"' in text and "dirigent_auslastung.py" in text
+E       assert ('"auslastung.js"' in '#!/usr/bin/env python3\n"""Leitstand in der Herdr-App (#1229): Entscheidungsstapel und Cockpit als eigenes Layout „Le...       globals()[befehl.parse_args().befehl]()\n    except OSError as fehler:\n        sys.exit(f"Fehler: {fehler}")\n')
+
+tests/test_herdr_app_cockpit_1262.py:94: AssertionError
+_________________________ test_main_js_bindet_nur_ein __________________________
+
+    def test_main_js_bindet_nur_ein():  # AC-6
+        main = (CORE / "openspec-cockpit/main.js").read_text(encoding="utf-8")
+>       assert 'from "./auslastung.js"' in main and "Auslastung der Rechner · gemessen vor" in main
+E       assert ('from "./auslastung.js"' in '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));\n  }\n}\n')
+
+tests/test_herdr_app_cockpit_1262.py:99: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_cockpit_1262.py::test_installation_traegt_pfad_und_datei
+FAILED tests/test_herdr_app_cockpit_1262.py::test_main_js_bindet_nur_ein - as...
+ERROR tests/test_herdr_app_cockpit_1262.py::TestZeilen::test_zaehlt_sitzungen_und_zustaende
+ERROR tests/test_herdr_app_cockpit_1262.py::TestZeilen::test_speicher_kritisch_text
+ERROR tests/test_herdr_app_cockpit_1262.py::TestZeilen::test_voll_ohne_ruhende_ohne_hinweis
+ERROR tests/test_herdr_app_cockpit_1262.py::TestZeilen::test_nicht_erreichbar_mit_letztem_stand
+ERROR tests/test_herdr_app_cockpit_1262.py::TestZeilen::test_nicht_erreichbar_ohne_letzten_stand
+ERROR tests/test_herdr_app_cockpit_1262.py::TestZeilen::test_merken_behaelt_nur_erreichbare
+ERROR tests/test_herdr_app_cockpit_1262.py::TestZeilen::test_kaputte_messung_gibt_keine_zeilen
+ERROR tests/test_herdr_app_cockpit_1262.py::TestZeilen::test_rechner_filter_findet_sitzungen
+2 failed, 6 passed, 8 errors in 0.49s

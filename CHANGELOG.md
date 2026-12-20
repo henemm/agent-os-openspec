@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.13] - 2026-12-20
+
 ### Added — Cockpit: Auslastung der Rechner (#1262)
 - Neue Tabelle im Cockpit-Fuß: je Rechner Plätze, Prozessor, Speicher, Sitzungen (arbeiten/wartet/ruhen) und Zustand frei/voll/ausgelastet; nicht erreichbare Rechner grau mit letztem Stand; Klick filtert nach Rechner. Messung durch das neue `core/hooks/dirigent_auslastung.py` (gleiche Sperrregel wie `--ort`), Anzeige in `auslastung.js`; ohne Messung bleibt die bisherige Zahlenzeile.
 
