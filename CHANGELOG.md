@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.4] - 2026-12-20
+
+### Fixed — Neuer Dirigent: ausgeliefertes, noch offenes Issue läuft nicht mehr nach 15 Minuten neu an (#1306)
+
+`_nach_lieferung` startet nur noch dann einen neuen Klären-Schritt, wenn die Abnahme das Issue nach der Lieferung wieder geöffnet hat (Marker „Abnahme: wieder geöffnet“ jünger als `ship_at`); „noch offen“ allein reicht nicht mehr.
+
 ## [4.96.3] - 2026-12-20
 
 ### Fixed — Übergabe: Nachfolgerin im eigenen Bereich, Ausgabe nennt das Schließen (#1312, #1218)

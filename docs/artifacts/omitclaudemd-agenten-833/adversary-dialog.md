@@ -255,7 +255,7 @@ Hinweise: F001 (LOW, developer-agent vs. Leitplanke #841, Altentscheidung aus #8
 - sha256:69200934deb7c95e51fc14d4e3d6f7051994a7e3a78874f96a9209fc59a89450  core/agents/developer-agent.md
 - sha256:ee3ec5ef8b32a49db34668aba09d52a70e7b2816106c62d7749086fab0588049  core/agents/docs-updater.md
 - sha256:6a4407e12562b5f7b6ac14ad4bed71a039c678bb5e60cad7caf3f02b4d5dc301  core/agents/external-validator.md
-- sha256:c6ec6c90d18b64d96b3ab5e3c374da78bc5ba52eeaffc60aabe04ece05a113f3  core/agents/fresh-eyes-inspector.md
+- sha256:c6ec6c90d18b64.96.4ab5e3c374da78bc5ba52eeaffc60aabe04ece05a113f3  core/agents/fresh-eyes-inspector.md
 - sha256:5a307b79372f9b180369a7185d1f34db3aff890119258ce25c93c5b87e9c521d  core/agents/implementation-validator.md
 - sha256:de47844710da82bdf7242018b668f7d6b1c55bf636fa7cf0ba8ea981d3a6d4d5  core/agents/spec-validator.md
 - sha256:2c4e71e449ccad547742c1b68b8ab25e30a632aab3b21b1a1a3266b693a5c9c7  core/agents/test-runner.md
@@ -334,7 +334,7 @@ Hinweise: F001 (LOW, developer-agent vs. Leitplanke #841, Altentscheidung aus #8
 - sha256:69200934deb7c95e51fc14d4e3d6f7051994a7e3a78874f96a9209fc59a89450  core/agents/developer-agent.md
 - sha256:ee3ec5ef8b32a49db34668aba09d52a70e7b2816106c62d7749086fab0588049  core/agents/docs-updater.md
 - sha256:6a4407e12562b5f7b6ac14ad4bed71a039c678bb5e60cad7caf3f02b4d5dc301  core/agents/external-validator.md
-- sha256:c6ec6c90d18b64d96b3ab5e3c374da78bc5ba52eeaffc60aabe04ece05a113f3  core/agents/fresh-eyes-inspector.md
+- sha256:c6ec6c90d18b64.96.4ab5e3c374da78bc5ba52eeaffc60aabe04ece05a113f3  core/agents/fresh-eyes-inspector.md
 - sha256:5a307b79372f9b180369a7185d1f34db3aff890119258ce25c93c5b87e9c521d  core/agents/implementation-validator.md
 - sha256:de47844710da82bdf7242018b668f7d6b1c55bf636fa7cf0ba8ea981d3a6d4d5  core/agents/spec-validator.md
 - sha256:2c4e71e449ccad547742c1b68b8ab25e30a632aab3b21b1a1a3266b693a5c9c7  core/agents/test-runner.md
@@ -413,7 +413,7 @@ Hinweise: F001 (LOW, developer-agent vs. Leitplanke #841, Altentscheidung aus #8
 - sha256:69200934deb7c95e51fc14d4e3d6f7051994a7e3a78874f96a9209fc59a89450  core/agents/developer-agent.md
 - sha256:ee3ec5ef8b32a49db34668aba09d52a70e7b2816106c62d7749086fab0588049  core/agents/docs-updater.md
 - sha256:6a4407e12562b5f7b6ac14ad4bed71a039c678bb5e60cad7caf3f02b4d5dc301  core/agents/external-validator.md
-- sha256:c6ec6c90d18b64d96b3ab5e3c374da78bc5ba52eeaffc60aabe04ece05a113f3  core/agents/fresh-eyes-inspector.md
+- sha256:c6ec6c90d18b64.96.4ab5e3c374da78bc5ba52eeaffc60aabe04ece05a113f3  core/agents/fresh-eyes-inspector.md
 - sha256:5a307b79372f9b180369a7185d1f34db3aff890119258ce25c93c5b87e9c521d  core/agents/implementation-validator.md
 - sha256:de47844710da82bdf7242018b668f7d6b1c55bf636fa7cf0ba8ea981d3a6d4d5  core/agents/spec-validator.md
 - sha256:2c4e71e449ccad547742c1b68b8ab25e30a632aab3b21b1a1a3266b693a5c9c7  core/agents/test-runner.md

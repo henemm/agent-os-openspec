@@ -18,8 +18,9 @@ import dirigent_dienst as dd  # noqa: E402
 import dirigent_rechner as dr  # noqa: E402
 
 L_SCHRITT = "openspec.dirigent_schritt"
-NEU_ANLAUF_S, HAENGT_S = 15 * 60, 5 * 60  # neuer Anlauf nach Lieferung, ship.py ohne Terminal
+HAENGT_S = 5 * 60  # ship.py ohne Terminal
 M_START, M_NEU = "Ausliefern: Start", "Ausliefern: neu"
+M_WIEDER = "Abnahme: wieder geöffnet"
 LIEFERN = ("ausliefern", "validate")
 _PHASE_RE = re.compile(r"^phase(\d+)([a-z]?)(?:_|$)")
 
@@ -236,10 +237,11 @@ def _phase(stand: dict) -> tuple:
     return (int(m.group(1)), m.group(2)) if m else (None, "")
 
 
-def naechster_schritt(stand, offen=True, jetzt=0.0, lieferung=None) -> tuple:
+def naechster_schritt(stand, offen=True, jetzt=0.0, lieferung=None, wieder=False) -> tuple:
     """(Schritt, Grund) aus dem Workflow-Stand. Schritte: klaeren, bauen, pruefen, ausliefern,
     validate, needs_you, fertig, nichts; `alt` = Stand ohne `ablauf=rollen` (Start wie bisher).
-    `lieferung` = {"versuche", "seit", "lebt"} aus Markern und Terminals (nur Phase 8)."""
+    `lieferung` = {"versuche", "seit", "lebt"} aus Markern und Terminals (nur Phase 8).
+    `wieder` = die Abnahme hat das Issue nach der Lieferung wieder geöffnet (#1306)."""
     if not isinstance(stand, dict) or stand.get("status") == "abandoned":
         return ("klaeren", "neu") if offen else ("fertig", "")
     if stand.get("ablauf") != "rollen":
@@ -250,7 +252,7 @@ def naechster_schritt(stand, offen=True, jetzt=0.0, lieferung=None) -> tuple:
         return "needs_you", (f"laut Klärung wird nichts gebaut ({stand['no_build_reason']}); "
                              "bitte entscheide, wie es weitergeht")
     if stand.get("ship_status") in ("done", "skipped"):
-        return _nach_lieferung(stand, offen, jetzt)
+        return _nach_lieferung(stand, offen, wieder)
     if not offen:
         return "fertig", ""
     if _zweites_broken(stand):
@@ -271,8 +273,8 @@ def naechster_schritt(stand, offen=True, jetzt=0.0, lieferung=None) -> tuple:
     return "needs_you", "der Stand passt zu keinem Schritt; bitte nachsehen"
 
 
-def _nach_lieferung(stand: dict, offen: bool, jetzt: float) -> tuple:
-    """Ausgeliefert: Deploy abwarten, fertig, oder nach 15 Minuten offen ein neuer Anlauf."""
+def _nach_lieferung(stand: dict, offen: bool, wieder: bool) -> tuple:
+    """Ausgeliefert: Deploy abwarten, fertig; neuer Anlauf nur, wenn die Abnahme wieder geöffnet hat."""
     deploy = stand.get("deploy_status")
     if deploy == "failed":
         return "needs_you", "ausgeliefert, aber das Deploy ist gescheitert; bitte nachsehen"
@@ -280,10 +282,24 @@ def _nach_lieferung(stand: dict, offen: bool, jetzt: float) -> tuple:
         return "nichts", "ausgeliefert, Deploy läuft"
     if not offen:
         return "fertig", ""
-    zeit = _ts(stand.get("ship_at"))
-    if zeit is None or jetzt - zeit >= NEU_ANLAUF_S:
+    if wieder:
         return "klaeren", "neu"
     return "nichts", "ausgeliefert, Issue noch offen"
+
+
+def _wieder_geoeffnet(repo: str, n: int, stand: dict) -> bool:
+    """Marker „Abnahme: wieder geöffnet“ (Schreibrecht) jünger als die Lieferung (#1306)."""
+    try:
+        komm = kommentare_lesen(repo, n) or []
+    except Exception:
+        return False
+    ab = _ts(stand.get("ship_at")) or 0.0
+    for k in komm:
+        zeit = _ts(k.get("zeit"))
+        if (str(k.get("rolle") or "").upper() in da.SCHREIBRECHT and zeit is not None
+                and zeit > ab and str(k.get("text") or "").strip().startswith(M_WIEDER)):
+            return True
+    return False
 
 
 def _ausliefern(stand: dict, lief: dict) -> tuple:
@@ -392,7 +408,9 @@ def _aufgabe(dh, repo: str, s: dict, sitzungen: list, laufend: set, zustand: dic
     if lief is None:
         out.append(f"#{n}: Issue-Kommentare nicht lesbar, diese Aufgabe startet nicht")
         return None
-    sch, grund = naechster_schritt(stand, offen, jetzt, lief)
+    wieder = (offen and isinstance(stand, dict) and stand.get("ship_status") in ("done", "skipped")
+              and _wieder_geoeffnet(repo, n, stand))
+    sch, grund = naechster_schritt(stand, offen, jetzt, lief, wieder)
     if sch == "alt":
         return {"schritt": None}
     if sch == "needs_you":

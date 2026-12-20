@@ -398,14 +398,19 @@ def test_ac12_alter_ablauf_unveraendert(umg, monkeypatch):
 # --- AC-13 --------------------------------------------------------------------------------
 
 def test_ac13_fertig_und_neuer_anlauf(umg):
-    umg.liste.eintraege = [aufgabe(11), aufgabe(12, status="closed"), aufgabe(13)]
-    for n, vor in ((11, 20 * 60), (12, 20 * 60), (13, 5 * 60)):
+    """#1306: ausgeliefert und noch offen startet nie von selbst neu; nur ein wieder geöffnetes
+    Issue (Marker „Abnahme: wieder geöffnet“ nach der Lieferung) läuft wieder an."""
+    umg.liste.eintraege = [aufgabe(11), aufgabe(12, status="closed"), aufgabe(13), aufgabe(14)]
+    for n, vor in ((11, 20 * 60), (12, 20 * 60), (13, 5 * 60), (14, 20 * 60)):
         umg.staende[n] = ausliefer_stand("done", ship_at=iso(T0 - vor))
+    umg.komm[13] = [marker("Abnahme: wieder geöffnet", T0 - 60)]
+    umg.komm[14] = [marker("Abnahme: wieder geöffnet", T0 - 30 * 60)]  # vor der Lieferung
     out = umg.runde()
-    erste = umg.runs_fuer(11)
-    assert len(erste) == 1 and "/agent-os-openspec:klaeren #11" in argv(erste[0]), umg.hc.aufrufe
+    assert umg.runs_fuer(11) == [], umg.hc.aufrufe  # offen, 20 min, nicht wieder geöffnet
     assert umg.runs_fuer(12) == [] and not needs(out, 12)  # geschlossen: fertig
-    assert umg.runs_fuer(13) == []  # noch keine 15 Minuten
+    assert umg.runs_fuer(14) == []  # Marker ist älter als die Lieferung
+    erste = umg.runs_fuer(13)  # wieder geöffnet nach der Lieferung
+    assert len(erste) == 1 and "/agent-os-openspec:klaeren #13" in argv(erste[0]), umg.hc.aufrufe
 
 
 def test_ac13_abandoned_und_no_build(umg):
