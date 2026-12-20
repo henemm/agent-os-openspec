@@ -7,6 +7,7 @@ Beleg in der echten App).
 Terminals in `welt.json` (`hc get` liest sie, `hc kill` beendet sie, Start legt `t77` an).
 """
 
+import re
 import importlib
 import json
 import os
@@ -203,7 +204,11 @@ def test_rueckfall_ohne_fenster_im_eigenen_bereich(bridge, monkeypatch):
     assert ok, reason
     run = app.calls("hc", "run")
     assert len(run) == 1, app.calls()
-    assert {"--bg", "--no-parent", "--keep", "herdr.space=sp1"} <= set(run[0]), run
+    assert {"--bg", "--no-parent", "--keep"} <= set(run[0]), run
+    # #1312/#1218: eigener Bereich (frische Kennung), nie der der Vorgaengerin (sp1)
+    labels = [a for a in run[0] if a.startswith("herdr.space=")]
+    assert len(labels) == 1 and labels[0] != "herdr.space=sp1", run
+    assert re.fullmatch(r"herdr\.space=sp[0-9a-f]{32}", labels[0]), labels
     assert run[0][run[0].index("--") + 1:] == ["env", f"{ENV_KEY}={ICH}", "claude", "Auftrag"]
     assert info["pane"] == NEU, info
 

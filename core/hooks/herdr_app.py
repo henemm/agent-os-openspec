@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import time
+import uuid
 
 import herdr_env
 
@@ -144,9 +145,9 @@ def _anlegen(hc: str, me: str, argv: list, cwd, label: str) -> "tuple[str | None
                     START_TIMEOUT_S)
         if res is None or res[0] == 0:
             return _neue_id(res, "terminal", "space.new")
-    labels = (info(hc, me) or {}).get("labels")
-    space = labels.get("herdr.space") if isinstance(labels, dict) else None
-    where = ["--label", f"herdr.space={space}"] if isinstance(space, str) and space else []
+    # #1312/#1218: frische Kennung = eigener Bereich in der Seitenleiste; nie der der
+    # Vorgaengerin (deren Schließen beendete sonst die Nachfolgerin mit)
+    where = ["--label", f"herdr.space=sp{uuid.uuid4().hex}"]
     return _neue_id(_call(hc, ["run", "--bg", "--no-parent", "--keep", "--cwd", str(cwd),
                                *where, "--", *argv], START_TIMEOUT_S), "address", "hc run")
 
