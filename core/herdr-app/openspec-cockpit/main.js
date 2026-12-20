@@ -12,7 +12,8 @@ import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwo
 import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis, issueLage, ticketLage, bildVon, ticketProjekt, ticketSichtbar, gewaehlteSitzung } from "./issue.js";
 import { repoZwischenspeicher, zielVon, gleicheGruppe, anzeigeSetzen } from "./projekte.js";
 import { rolleAus } from "./leitstand.js";
-import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN, auswahl as blAuswahl, fortschritt, hinweiseFuer } from "./backlog.js";
+import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN, auswahl as blAuswahl, fortschritt, hinweiseFuer, REIHENFOLGE as RF, epicIds, teileAbfrage, teileAus, dateiAus, idAbfrage, idsAus, schrittIds, aenderung } from "./backlog.js";
+import * as rf from "./reihenfolge.js";
 import { balken } from "./balken.js";
 import { zeilen as auslastungZeilen, merken } from "./auslastung.js";
 import { kartenmodell } from "./karte.js";
@@ -24,6 +25,16 @@ const SPUR = ["Kontext", "Analyse", "Spezifikation", "Freigegeben", "Tests", "Ba
 // Gibt die Bildmaße aus, weil die App ein Bild ohne Höhe nicht zeigt. Werte kommen nur als $1 (Pfad bei GitHub), $2 (Dateiname) und $3 (Ordner) hinein.
 const BILD_LADEN = 'mkdir -p "$3" && find "$3" -type f -mtime +14 -delete; [ -s "$3/$2" ] || '
   + '{ gh api -H "Accept: application/vnd.github.raw" "$1" > "$3/$2.tmp" && mv "$3/$2.tmp" "$3/$2"; } && sips -g pixelWidth -g pixelHeight "$3/$2"';
+// Reihenfolge (#1266): $1 Inhalt, $2 sha (leer: neue Datei), $3 Repo, $4 Pfad, $5 Zweig; fehlt der Zweig, wird er einmal vom Hauptstand angelegt.
+const RF_LESEN = `repos/${RF.repo}/contents/${RF.pfad}?ref=${RF.zweig}`;
+const RF_SCHREIBEN = 'p() { gh api -X PUT "repos/$3/contents/$4" -f message="Backlog-Reihenfolge (#1266)" -f branch="$5" '
+  + '-f content="$(printf %s "$1" | base64 | tr -d "\\n")" ${2:+-f sha="$2"} --jq .content.sha; }; p "$@" || { [ -z "$2" ] '
+  + '&& gh api "repos/$3/git/refs" -f ref="refs/heads/$5" -f sha="$(gh api "repos/$3/commits/HEAD" --jq .sha)" >/dev/null && p "$@"; }';
+const graphql = async q => {
+  const r = await exec("gh", ["api", "graphql", "-H", "GraphQL-Features: sub_issues", "-f", `query=${q}`], { timeout: 30000 });
+  if (r?.code !== 0) throw new Error(r?.stderr || "gh");
+  return r.stdout;
+};
 const stand = () => {
   const s = { zahl: 0, ...shared(MERKE) };
   return { ...s, ansicht: ANSICHTEN.some(([id]) => id === s.ansicht) ? s.ansicht : "cockpit" }; // „beide“ bis 4.84
@@ -49,7 +60,8 @@ export default class OpenspecCockpit extends View {
       gesendet: [], meldung: "", anders: null, projekt: null, zoom: null, filter: null, jetztAlle: null, github: null, ghFehler: false, rechnerJson: null, auslastung: null, auslastungLetzter: {}, auslastungZeit: 0,
       breite: 1300, epicsAuf: {}, fokus: null, ruf: null, issues: {}, bilder: {}, hoehe: null,
       rolle: null, zuordnung: {}, schreibt: false, auswahl: false, grund: "", gelesen: null, leseStand: null, leseBis: 0,
-      bl: { github: null, fehler: false, um: 0, stand: 0, laedt: false, sichtbar: false, filter: {}, auf: {}, alle: null, wahl: null, projekt: null } });
+      bl: { github: null, fehler: false, um: 0, stand: 0, laedt: false, sichtbar: false, filter: {}, auf: {}, alle: null, wahl: null, projekt: null,
+        datei: null, sha: null, teile: {}, rfGeladen: false, vorlaeufig: null, speichert: false, letzte: null, nachricht: null, zieh: null, ziel: null, epicWahl: null, projekte: [] } });
     this.h = cx.focus_handle();
     const buehne = this.teil === "buehne", leiste = this.teil === "leiste";
     if (buehne) {
@@ -242,10 +254,11 @@ export default class OpenspecCockpit extends View {
   // Backlog (#1265): beim Einschalten der Ansicht und alle 5 Minuten, solange sie zu sehen ist; der letzte Stand bleibt stehen.
   backlogPruefen(cx) {
     const an = stand().ansicht === "backlog" && Boolean(fenster()?.visible), b = this.bl;
-    if (an && !b.laedt && (!b.sichtbar || Date.now() - b.um > 300000)) this.backlogLaden(cx);
+    if (an && !b.laedt && !b.speichert && (!b.sichtbar || Date.now() - b.um > 300000)) this.backlogLaden(cx);
     b.sichtbar = an;
   }
 
+  // Ein volles Laden holt auch die Reihenfolge (#1266); eine vorläufige Anzeige gilt bis dahin.
   backlogLaden(cx, rest = null) {
     const b = this.bl;
     b.laedt = true;
@@ -253,9 +266,50 @@ export default class OpenspecCockpit extends View {
       let r = null;
       try { r = await exec("gh", ["api", "graphql", "-f", `query=${rest ? restAbfrage(rest.repo, rest.weiter) : BACKLOG}`], { timeout: 30000 }); } catch { r = null; }
       const neu = r?.code === 0 ? (rest ? anhaengen(b.github, r.stdout) : backlogAus(r.stdout)) : null;
-      Object.assign(b, { laedt: false, fehler: !neu }, rest ? {} : { um: Date.now() }, neu ? { github: neu, stand: Date.now() } : {});
+      if (neu && !rest) await this.reihenfolgeLaden(neu);
+      Object.assign(b, { laedt: false, fehler: !neu }, rest ? {} : { um: Date.now(), vorlaeufig: null }, neu ? { github: neu, stand: Date.now() } : {});
       cx.notify();
     });
+  }
+
+  // Datei samt sha und die Teile der geladenen Epics; fehlt eins, bleibt Ändern gesperrt.
+  async reihenfolgeLaden(github) {
+    const b = this.bl, epics = epicIds(github);
+    let d = null, teile = null;
+    try { d = await this.rfIo().lesen(); } catch { d = null; }
+    try { teile = epics.length ? teileAus(await graphql(teileAbfrage(epics)), epics) : {}; } catch { teile = null; }
+    Object.assign(b, { rfGeladen: Boolean(d && teile) }, d ? { datei: d.datei, sha: d.sha } : {}, teile ? { teile } : {});
+  }
+
+  // io für reihenfolge.speichern: Datei im Daten-Repo (sha gegen gleichzeitiges Schreiben), Unter-Issues über GraphQL.
+  rfIo() {
+    const fehler = (text, mehr = {}) => Object.assign(new Error(text), mehr);
+    return {
+      lesen: async () => {
+        const r = await exec("gh", ["api", RF_LESEN, "--jq", "{sha, inhalt: (.content | @base64d)}"], { timeout: 20000 });
+        if (r?.code !== 0) { if (/HTTP 404/.test(r?.stderr ?? "")) return { datei: null, sha: null }; throw fehler("lesen"); }
+        const d = dateiAus(r.stdout);
+        if (!d) throw fehler("unlesbar");
+        return d;
+      },
+      schreiben: async (datei, sha) => {
+        const r = await exec("sh", ["-c", RF_SCHREIBEN, "sh", JSON.stringify(datei), sha ?? "", RF.repo, RF.pfad, RF.zweig], { timeout: 40000 });
+        if (r?.code === 0) return { sha: r.stdout.trim() || null };
+        const e = r?.stderr ?? "";
+        throw fehler("schreiben", /HTTP 409/.test(e) || (!sha && /HTTP 422/.test(e)) ? { status: 409 } : {});
+      },
+      gh: async (art, s) => {
+        if (art === "teile") {
+          const liste = teileAus(await graphql(teileAbfrage([s.epic])), [s.epic])?.[s.epic];
+          if (!liste) throw fehler("teile");
+          return liste;
+        }
+        const k = idsAus(await graphql(idAbfrage(schrittIds(s))), schrittIds(s)), m = k && aenderung(s, k);
+        if (!k) throw fehler("ids");
+        if (m) await graphql(m);
+        return {};
+      },
+    };
   }
 
   blIssue() { const w = this.bl.wahl; return w ? { repos: [`henemm/${w.repo}`], nr: w.nr, key: `henemm/${w.repo}#${w.nr}` } : null; }
@@ -407,6 +461,7 @@ export default class OpenspecCockpit extends View {
 
   tastendruck(e, cx) {
     const m = e.modifiers ?? {}, { ansicht } = stand(), druck = e.key;
+    if (!e.is_held && ansicht === "backlog" && this.blTaste(e, m, cx)) return;
     if (e.is_held || m.platform || m.control || m.alt) return;
     if (druck === "escape" && ansicht === "backlog" && (this.bl.wahl || this.bl.projekt)) { Object.assign(this.bl, { wahl: null, projekt: null }); this.h.focus(); cx.notify(); return; }
     if (druck === "escape" && ansicht === "cockpit" && this.projekt && !this.anders) { this.zurueck(cx); return; } // Escape: eine Zoomstufe zurück (#1317)
@@ -420,6 +475,61 @@ export default class OpenspecCockpit extends View {
     const x = this.stapel()[0], t = taste(druck, x);
     if (t?.wahl) this.antworten(x, t.wahl, cx); else if (t) this.tun(t.tun, x, cx);
   }
+
+  // Backlog-Tasten (#1266) über reihenfolge.taste; true = erledigt. Bei offener Epic-Auswahl gehört die Tastatur dem Suchfeld.
+  blTaste(e, m, cx) {
+    if (this.bl.epicWahl) { if (e.key === "escape") this.epicZu(cx); return true; }
+    const key = { up: "ArrowUp", down: "ArrowDown" }[e.key] ?? e.key;
+    const a = rf.taste({ key, altKey: Boolean(m.alt), metaKey: Boolean(m.platform), shiftKey: Boolean(m.shift), ctrlKey: Boolean(m.control) }, this.blZustand());
+    if (!a) return false;
+    this.blAktion(a, cx);
+    return true;
+  }
+
+  blZustand() {
+    const b = this.bl, w = b.wahl;
+    return { ansicht: stand().ansicht, projekte: b.projekte, gewaehlt: w ? `${w.repo}#${w.nr}` : null, filter: b.filter, erreichbar: !b.fehler,
+      geladen: b.rfGeladen, stand: uhr(b.stand), letzte: b.letzte, speichert: b.speichert };
+  }
+
+  // Eine Aktion aus Taste, Knopf, Ziehen oder Epic-Auswahl.
+  blAktion(a, cx) {
+    const b = this.bl, z = this.blZustand();
+    if (a?.art === "gesperrt") b.nachricht = { text: a.meldung };
+    if (a?.art === "umordnen") this.blAendern(rf.umordnen(z.projekte, b.datei, a.id, a.platz), cx);
+    if (a?.art === "zuordnen") this.blAendern(rf.zuordnen(z.projekte, a.id, a.epic, a.platz), cx);
+    if (a?.art === "rueckgaengig") this.blAendern(rf.rueckgaengig(z.projekte, b.datei, b.letzte), cx, true);
+    if (a?.art === "epic-waehlen") this.epicWaehlen(a.id);
+    else this.h.focus();
+    cx.notify();
+  }
+
+  // Anzeige sofort, bis zur Antwort keine zweite Änderung; bei Fehler zurück, bei Konflikt oder GitHub-Änderung den wirklichen Stand laden.
+  blAendern(plan, cx, zurueck = false) {
+    const b = this.bl;
+    if (!plan || plan.fehler) { b.nachricht = plan?.fehler ? { text: plan.fehler } : null; return; }
+    Object.assign(b, { vorlaeufig: rf.anwenden(b.projekte, b.datei, plan).projekte, speichert: true, nachricht: null });
+    cx.spawn(async cx => {
+      const r = await rf.speichern(plan, this.rfIo());
+      b.speichert = false;
+      if (r.ok) b.letzte = zurueck ? null : plan;
+      const rueck = cx => this.blAktion(rf.taste({ key: "z", metaKey: true }, this.blZustand()), cx), nochmal = cx => this.blAendern(plan, cx, zurueck);
+      b.nachricht = r.meldung ? { text: r.meldung, knopf: r.ok && zurueck ? null : r.knopf, tun: r.ok ? rueck : nochmal } : null;
+      if (!r.ok) b.vorlaeufig = null;
+      if (r.ok && plan.datei) Object.assign(b, { datei: r.datei, sha: r.sha, vorlaeufig: null });
+      else if (r.art !== "fehler") this.backlogLaden(cx);
+      cx.notify();
+    });
+  }
+
+  epicWaehlen(id) {
+    this.blSuche?.release();
+    this.blSuche = InputState.new({ placeholder: rf.epicAuswahl(this.bl.projekte, id).suchfeld });
+    this.blSuche.on("change", (_e, cx) => cx.notify());
+    this.bl.epicWahl = { id, projekt: this.bl.projekte.find(p => alleIssues([p]).some(i => `${i.repo}#${i.nr}` === id))?.name };
+    this.blSuche.focus();
+  }
+  epicZu(cx) { this.bl.epicWahl = null; this.blSuche?.release(); this.blSuche = null; this.h.focus(); cx.notify(); }
 
   // Klick, Ziffer und Merker treffen dieselbe Gruppe wie Filter und Eingabefeld (#1264).
   aufschlagen(p, cx) {
@@ -787,23 +897,50 @@ export default class OpenspecCockpit extends View {
   }
   pfeil(t, id, auf, tun) { return div().id(id).flex_none().w(14).text_size(10).text_color(t.dim).cursor_pointer().on_click(tun).child(auf ? "▼" : "▶"); }
 
-  blIssueZeile(t, i, tiefe) {
+  // Ziehen (#1266): Griff am Zeilenanfang, Ziel beim Darüberfahren, Linie an der Zielzeile, Text unten in der Leiste.
+  blGriff(t, k) {
+    return div().id(`lw-bz-${k.repo}-${k.nr}`).flex_none().w(14).text_size(12).text_color(t.dim).cursor_grab().tooltip("verschieben").child("⠿")
+      .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); Object.assign(this.bl, { zieh: { id: `${k.repo}#${k.nr}`, epic: Boolean(k.epic) }, ziel: null }); cx.notify(); });
+  }
+  blZiehbar(el, t, zeile, ort) {
+    const b = this.bl, an = b.zieh && b.ziel?.zeile === zeile && b.ziel.ok;
+    return el.on_hover((drueber, cx) => { if (drueber && b.zieh) { b.ziel = this.blZielVon(ort, zeile); cx.notify(); } })
+      .when(Boolean(an), z => (b.ziel.unten ? z.border_b(2) : z.border_t(2)).border_color(t.accent));
+  }
+  // ort = { projekt, ohne (Zeile unter „Ohne Epic“), epicZeile }; Plätze aus der ungefilterten Gliederung.
+  blZielVon(ort, zeile) {
+    const b = this.bl, d = b.zieh, z = this.blZustand(), hier = zeile ? rf.wo(z.projekte, zeile) : { epic: null, platz: null };
+    const ziel = ort.epicZeile && !d.epic ? { projekt: ort.projekt, epic: zeile, platz: null }
+      : { projekt: ort.projekt, ...hier, ...(ort.ohne ? { gruppe: "ohneEpic" } : {}) };
+    const von = rf.wo(z.projekte, d.id), a = rf.ziehen(z, d.id, ziel), ok = Boolean(a) && a.art !== "gesperrt";
+    const unten = von.epic === ziel.epic && ziel.platz != null && von.platz != null && ziel.platz > von.platz;
+    return { ...ziel, zeile, ok, unten, text: a?.art === "gesperrt" ? a.meldung : ok ? rf.vorschau(z.projekte, d.id, ziel) : null };
+  }
+  blLoslassen(cx) {
+    const b = this.bl, d = b.zieh, ziel = b.ziel;
+    if (!d) return;
+    Object.assign(b, { zieh: null, ziel: null });
+    if (ziel?.text) this.blAktion(rf.ziehen(this.blZustand(), d.id, ziel), cx);
+    cx.notify();
+  }
+
+  blIssueZeile(t, i, tiefe, p, ohne = false) {
     const w = this.bl.wahl, prio = { hoch: t.blocked, mittel: t.working, niedrig: t.accent }[i.prio];
-    return this.blZeile(t, `lw-bi-${i.repo}-${i.nr}`, tiefe, [div().flex_none().w(14),
+    return this.blZiehbar(this.blZeile(t, `lw-bi-${i.repo}-${i.nr}`, tiefe, [this.blGriff(t, i),
       div().flex_none().w(prio ? 7 : 0).h(7).rounded_full().when(Boolean(prio), el => el.bg(prio)),
       div().flex_none().text_size(12).text_color(t.dim).child(`#${i.nr}`),
       div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.foreground).child(i.titel),
       ...(i.herkunft ? [this.kappe(t, i.herkunft)] : []), ...(i.art === "Sonstiges" ? [] : [this.kappe(t, i.art)])],
-    i.stand === "frei" ? i.alter : i.stand, this.blWahl(i), w?.repo === i.repo && w?.nr === i.nr);
+    i.stand === "frei" ? i.alter : i.stand, this.blWahl(i), w?.repo === i.repo && w?.nr === i.nr), t, `${i.repo}#${i.nr}`, { projekt: p.name, ohne });
   }
 
-  blEpic(t, e, tiefe, gefiltert) {
+  blEpic(t, e, tiefe, gefiltert, p) {
     const k = `e:${e.repo}#${e.nr}`, auf = this.istAuf(k, false), w = this.bl.wahl;
-    return [this.blZeile(t, `lw-be-${e.repo}-${e.nr}`, tiefe, [this.pfeil(t, `lw-bp-${e.repo}-${e.nr}`, auf, this.klappen(k, false)), this.kappe(t, "Epic", t.accent),
+    return [this.blZiehbar(this.blZeile(t, `lw-be-${e.repo}-${e.nr}`, tiefe, [this.blGriff(t, e), this.pfeil(t, `lw-bp-${e.repo}-${e.nr}`, auf, this.klappen(k, false)), this.kappe(t, "Epic", t.accent),
       div().flex_none().text_size(12).text_color(t.dim).child(`#${e.nr}`), div().flex_1().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.foreground).child(e.titel)],
     gefiltert ? e.zahl : this.blFortschritt(t, e), this.blWahl(e), w?.repo === e.repo && w?.nr === e.nr)
-      .when(this.blStrich === `${e.repo}#${e.nr}`, el => el.border_l(2).border_color(t.accent)),
-    ...(auf ? [...e.unter.flatMap(u => this.blEpic(t, u, tiefe + 1, gefiltert)), ...e.issues.map(i => this.blIssueZeile(t, i, tiefe + 1))] : [])];
+      .when(this.blStrich === `${e.repo}#${e.nr}`, el => el.border_l(2).border_color(t.accent)), t, `${e.repo}#${e.nr}`, { projekt: p.name, epicZeile: true }),
+    ...(auf ? [...e.unter.flatMap(u => this.blEpic(t, u, tiefe + 1, gefiltert, p)), ...e.issues.map(i => this.blIssueZeile(t, i, tiefe + 1, p))] : [])];
   }
 
   blProjekt(t, p, gefiltert) {
@@ -814,10 +951,10 @@ export default class OpenspecCockpit extends View {
       Object.assign(this.bl, { projekt: gleicheGruppe(p, this.bl.projekt) && !this.bl.wahl ? null : zielVon(p), wahl: null }); this.h.focus(); cx.notify(); },
     gleicheGruppe(p, this.bl.projekt) && !this.bl.wahl);
     if (!auf) return [kopf];
-    const ohne = p.ohneEpic.length ? [this.blZeile(t, `lw-bo-${p.name}`, 1, [this.pfeil(t, `lw-bop-${p.name}`, ohneAuf, this.klappen(ko, true)),
-      div().flex_1().text_size(12.5).font_semibold().text_color(t.muted).child("Ohne Epic")], `${p.ohneEpic.length} offen`, this.klappen(ko, true)),
-    ...(ohneAuf ? p.ohneEpic.map(i => this.blIssueZeile(t, i, 2)) : [])] : [];
-    return [kopf, ...p.epics.flatMap(e => this.blEpic(t, e, 1, gefiltert)), ...ohne];
+    const ohne = p.ohneEpic.length ? [this.blZiehbar(this.blZeile(t, `lw-bo-${p.name}`, 1, [this.pfeil(t, `lw-bop-${p.name}`, ohneAuf, this.klappen(ko, true)),
+      div().flex_1().text_size(12.5).font_semibold().text_color(t.muted).child("Ohne Epic")], `${p.ohneEpic.length} offen`, this.klappen(ko, true)), t, null, { projekt: p.name, ohne: true }),
+    ...(ohneAuf ? p.ohneEpic.map(i => this.blIssueZeile(t, i, 2, p, true)) : [])] : [];
+    return [kopf, ...p.epics.flatMap(e => this.blEpic(t, e, 1, gefiltert, p)), ...ohne];
   }
 
   // --- Backlog: Auswahl und Fortschritt (#1290) ---------------------------------------------------------
@@ -893,14 +1030,16 @@ export default class OpenspecCockpit extends View {
       .when(gefiltert, el => el.child(div().min_w(0).truncate().child(this.blFilterText(sicht, f, gesamt)))
         .child(this.knopf(t, "lw-bfa", "Filter aufheben", (_e, cx) => { b.filter = {}; this.h.focus(); cx.notify(); }, "leer"))
         .child(klein("Der Filter bleibt, wenn du etwas anderes auswählst.")))
-      .when(!gefiltert, el => el.child(klein("Klick auf eine Zeile wählt sie aus, die Auswertung oben folgt.")))
+      .when(!gefiltert || Boolean(b.zieh), el => el.child(klein(b.zieh ? b.ziel?.text ?? "" : "Klick auf eine Zeile wählt sie aus, die Auswertung oben folgt.")))
       .child(div().flex_1())
       .when(!gefiltert, el => el.child(this.knopf(t, "lw-bk", b.alle === false ? "Alles aufklappen" : "Alles zuklappen", (_e, cx) => {
         Object.assign(b, { alle: b.alle === false, auf: {} }); this.h.focus(); cx.notify(); }, "leer")));
   }
 
   backlogSeite(t, alle, liste) {
-    const b = this.bl, alleP = gliedern(b.github, alle, liste, Date.now(), stand().namen ?? {}), sicht = this.blSicht(alleP), a = sicht.a;
+    const b = this.bl, alleP = b.vorlaeufig ?? rf.sortieren(gliedern(b.github, alle, liste, Date.now(), stand().namen ?? {}), b.datei, b.teile);
+    b.projekte = alleP;
+    const sicht = this.blSicht(alleP), a = sicht.a, n = b.nachricht;
     const gefiltert = Object.keys(b.filter).length > 0, f = filtern(alleP, b.filter), zahlen = auswertung(a.menge), gesamt = alleIssues(alleP).length;
     const ohneIds = new Set(alleP.flatMap(p => p.ohneEpic)), ohne = a.menge.filter(i => ohneIds.has(i)).length, leise = s => div().text_size(12.5).text_color(t.muted).child(s);
     const fp = sicht.e && fortschritt(sicht.e), fertigOffen = fp && fp.gesamt > 0 && fp.fertig === fp.gesamt;
@@ -917,11 +1056,33 @@ export default class OpenspecCockpit extends View {
       .when(Boolean(b.github), el => el.child(this.blPfad(t, sicht, alleP.length)))
       .child(h_flex().flex_none().gap(22).items_start().child(this.blKachel(t, sicht, fp, ohne))
         .children(VERTEILUNGEN.map(([k, titel, werte]) => this.verteilung(t, k, titel, werte, zahlen[k]))))
-      .children(fehler).children(fertig).children(hinweise.map((h, n) => meldung(`lw-br-${n}`, h.text, "Rest laden", (_e, cx) => { if (h.weiter && !b.laedt) this.backlogLaden(cx, h); })))
+      .children(fehler).children(n ? [meldung("lw-brm", n.text, n.knopf, n.tun && ((_e, cx) => n.tun(cx)))] : []).children(fertig).children(hinweise.map((h, n) => meldung(`lw-br-${n}`, h.text, "Rest laden", (_e, cx) => { if (h.weiter && !b.laedt) this.backlogLaden(cx, h); })))
       .child(this.blLeiste(t, sicht, f, gesamt, gefiltert))
-      .child(v_flex().id("lw-bl").flex_1().min_h(0).pb(80).border_t(1).border_color(t.border).overflow_y_scrollbar().children(zeilen));
-    return h_flex().size_full().items_start().child(haupt).child(this.kontext(t, b.wahl, Math.max(300, Math.min(420, this.breite * 0.28)), this.blIssue(),
-      { leer: "Klick auf ein Issue zeigt hier, worum es geht.", ziel: "Fertig, wenn", auf: "Auf GitHub öffnen" }));
+      .child(v_flex().id("lw-bl").flex_1().min_h(0).pb(80).border_t(1).border_color(t.border).overflow_y_scrollbar().children(zeilen)
+        .on_window_mouse_up("left", (_e, cx) => this.blLoslassen(cx)).on_hover((drin, cx) => { if (!drin && b.zieh) { b.ziel = null; cx.notify(); } }));
+    const breite = Math.max(300, Math.min(420, this.breite * 0.28));
+    return h_flex().size_full().items_start().child(haupt).child(v_flex().flex_none().w(breite).h_full().children(this.blReihe(t))
+      .child(this.kontext(t, b.wahl, breite, this.blIssue(), { leer: "Klick auf ein Issue zeigt hier, worum es geht.", ziel: "Fertig, wenn", auf: "Auf GitHub öffnen" })));
+  }
+
+  // Rechts über dem Issue (#1266): Platz, Knöpfe aus reihenfolge.knoepfe, die Epic-Auswahl mit Suchfeld.
+  blReihe(t) {
+    const b = this.bl, z = this.blZustand(), platz = z.gewaehlt && rf.platzText(z.projekte, z.gewaehlt);
+    if (!platz) return [];
+    return [v_flex().flex_none().w_full().gap(6).px(14).py(10).border_b(1).border_color(t.border).child(this.label(t, "Reihenfolge"))
+      .child(this.still(t, "Was oben steht, kommt als Nächstes dran.")).child(div().text_size(12.5).text_color(t.foreground).child(platz))
+      .child(h_flex().flex_wrap().gap(6).children(rf.knoepfe(z).map((x, k) => this.knopf(t, `lw-brk-${k}`, x.text, (_e, cx) => { if (x.aktion) this.blAktion(x.aktion, cx); })
+        .when(!x.aktion, el => el.opacity(0.4)))))
+      .children(b.epicWahl && this.blSuche ? [this.epicFenster(t)] : [])];
+  }
+
+  epicFenster(t) {
+    const w = this.bl.epicWahl, a = rf.epicAuswahl(this.bl.projekte, w.id, this.blSuche.value());
+    const waehle = x => (_e, cx) => { this.epicZu(cx); this.blAktion(rf.ziehen(this.blZustand(), w.id, { projekt: w.projekt, epic: x.epic, platz: null }), cx); };
+    return v_flex().id("lw-bew").w_full().max_h(280).p(6).gap(2).rounded(10).border(1).border_color(t.border).bg(t.raised).overflow_y_scrollbar()
+      .child(Input.new(this.blSuche).w_full().h(32).px(10).rounded(8).border(1).border_color(t.input).bg(t.background).text_size(13))
+      .children(a.eintraege.map((x, k) => h_flex().id(`lw-bew-${k}`).flex_none().h(28).px(8).gap(8).items_center().rounded(6).cursor_pointer().hover(s => s.bg(t.hover))
+        .on_click(waehle(x)).child(div().flex_1().min_w(0).truncate().text_size(12.5).child(x.titel)).children(x.hinweis ? [this.kappe(t, x.hinweis)] : [])));
   }
 
   // --- Rahmen ----------------------------------------------------------------------------------------
