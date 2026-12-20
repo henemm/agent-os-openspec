@@ -1,0 +1,115 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+E   AssertionError: file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_zurueck_vorwaerts_grenzen0/lauf.mjs:5
+      const erg = (() => { const v = fuell(i.verlaufNeu(), 1, 2, 3), z = [i.verlaufZeigt(v)];
+                                             ^
+      
+      TypeError: i.verlaufNeu is not a function
+          at file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_zurueck_vorwaerts_grenzen0/lauf.mjs:5:40
+          at file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_zurueck_vorwaerts_grenzen0/lauf.mjs:10:46
+          at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+          at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+          at node:internal/modules/esm/loader:383:11
+          at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+          at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+          at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+          at node:internal/main/run_main_module:33:47
+      
+      Node.js v26.14.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-h...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1310-verlauf/tests/test_herdr_app_ticketverlauf_1310.py:42: AssertionError: file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_zurueck_vorwaerts_grenzen0/lauf.mjs:5
+E   AssertionError: file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_doppelte_und_leere0/lauf.mjs:5
+      const erg = (() => { const v = fuell(i.verlaufNeu(), 1, 1, 2, 2, 2);
+                                             ^
+      
+      TypeError: i.verlaufNeu is not a function
+          at file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_doppelte_und_leere0/lauf.mjs:5:40
+          at file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_doppelte_und_leere0/lauf.mjs:7:165
+          at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+          at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+          at node:internal/modules/esm/loader:383:11
+          at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+          at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+          at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+          at node:internal/main/run_main_module:33:47
+      
+      Node.js v26.14.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-h...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1310-verlauf/tests/test_herdr_app_ticketverlauf_1310.py:42: AssertionError: file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_doppelte_und_leere0/lauf.mjs:5
+E   AssertionError: file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_kein_mitfolgen_beim_zurue0/lauf.mjs:5
+      const erg = (() => { const v = i.verlaufSpringen(fuell(i.verlaufNeu(), 1, 2, 3), -1);
+                                                               ^
+      
+      TypeError: i.verlaufNeu is not a function
+          at file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_kein_mitfolgen_beim_zurue0/lauf.mjs:5:58
+          at file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_kein_mitfolgen_beim_zurue0/lauf.mjs:7:117
+          at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+          at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+          at node:internal/modules/esm/loader:383:11
+          at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+          at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+          at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+          at node:internal/main/run_main_module:33:47
+      
+      Node.js v26.14.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-h...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1310-verlauf/tests/test_herdr_app_ticketverlauf_1310.py:42: AssertionError: file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_kein_mitfolgen_beim_zurue0/lauf.mjs:5
+E   AssertionError: file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_zur_aktuellen_sitzung0/lauf.mjs:5
+      const erg = (() => { const v = i.verlaufSpringen(i.verlaufSpringen(fuell(i.verlaufNeu(), 1, 2, 3), -1), -1);
+                                                                                 ^
+      
+      TypeError: i.verlaufNeu is not a function
+          at file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_zur_aktuellen_sitzung0/lauf.mjs:5:76
+          at file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_zur_aktuellen_sitzung0/lauf.mjs:7:127
+          at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+          at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+          at node:internal/modules/esm/loader:383:11
+          at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+          at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+          at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+          at node:internal/main/run_main_module:33:47
+      
+      Node.js v26.14.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-h...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1310-verlauf/tests/test_herdr_app_ticketverlauf_1310.py:42: AssertionError: file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_zur_aktuellen_sitzung0/lauf.mjs:5
+E   AssertionError: file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_abschneiden_und_grenze0/lauf.mjs:5
+      const erg = (() => { const v = i.verlaufSpringen(i.verlaufSpringen(fuell(i.verlaufNeu(), 1, 2, 3, 4), -1), -1); // pos auf 2
+                                                                                 ^
+      
+      TypeError: i.verlaufNeu is not a function
+          at file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_abschneiden_und_grenze0/lauf.mjs:5:76
+          at file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_abschneiden_und_grenze0/lauf.mjs:8:127
+          at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+          at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+          at node:internal/modules/esm/loader:383:11
+          at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+          at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+          at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+          at node:internal/main/run_main_module:33:47
+      
+      Node.js v26.14.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-h...nMain] (node:internal/modules/run_main:184:34)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v26.14.0\n').returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1310-verlauf/tests/test_herdr_app_ticketverlauf_1310.py:42: AssertionError: file:///private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14682/test_abschneiden_und_grenze0/lauf.mjs:5
+E   AssertionError: eigener Fokus-Handle der Leiste fehlt
+    assert None
+     +  where None = <function search at 0x1042dd080>('this\\.hv\\s*=\\s*cx\\.focus_handle\\(\\)', '// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei z...ne gpui/herdr lädt.\nObject.assign(OpenspecCockpit.prototype, leisteTeile({ div, h_flex, v_flex, oeffnen, merke }));\n')
+     +    where <function search at 0x1042dd080> = re.search
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1310-verlauf/tests/test_herdr_app_ticketverlauf_1310.py:104: AssertionError: eigener Fokus-Handle der Leiste fehlt
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_ticketverlauf_1310.py::test_zurueck_vorwaerts_grenzen
+FAILED tests/test_herdr_app_ticketverlauf_1310.py::test_doppelte_und_leere - ...
+FAILED tests/test_herdr_app_ticketverlauf_1310.py::test_kein_mitfolgen_beim_zurueckblaettern
+FAILED tests/test_herdr_app_ticketverlauf_1310.py::test_zur_aktuellen_sitzung
+FAILED tests/test_herdr_app_ticketverlauf_1310.py::test_abschneiden_und_grenze
+FAILED tests/test_herdr_app_ticketverlauf_1310.py::test_tasten_nur_mit_fokus
+6 failed in 0.34s
