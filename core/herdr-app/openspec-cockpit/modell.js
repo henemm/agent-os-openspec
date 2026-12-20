@@ -71,7 +71,7 @@ export function sitzungen(agents, terminals, panes, rechnerJson, home, repoVon =
 
 // Epic-Zeilen (#1282): Epic, direkt danach seine Unter-Epics. Frage und Sitzung gehören zum Epic ihres Tickets (Epic selbst oder offenes Teil).
 // „In Arbeit“ nur aus laufender Sitzung; eine Frage zählt als offen und steht im Hilfetext.
-function epicZeilen(epics, wartet, laeuft, eigene) {
+function epicZeilen(epics, wartet, laeuft, eigene, auftraege = []) {
   const zustand = t => {
     if (t.fertig) return "fertig";
     const w = wartet.find(x => x.ticket === t.nr);
@@ -88,9 +88,11 @@ function epicZeilen(epics, wartet, laeuft, eigene) {
     return { fertig: e.teile.filter(t => t.fertig).length, gesamt: e.teile.length, unter: unter.map(u => fuer(u, besucht)),
       issues: e.teile.filter(t => !t.fertig && laeuft.some(s => s.ticket === t.nr)).map(t => ({ stand: "läuft", epic: e.unter.some(u => u.nr === t.nr) })) };
   };
+  const auftrag = nr => auftraege.some(a => a.nr === nr);
   const zeile = (e, tiefe) => {
     const schritte = e.teile.map(t => ({ ...t, zustand: zustand(t), ...stand(t) }));
-    return { nr: e.nr, titel: e.titel, tiefe, ziel: e.ziel ?? "", ...fortschritt(fuer(e, new Set())), schritte, wartet: [], laeuft: [], aktiv: false,
+    const beauftragt = auftrag(e.nr) || (tiefe === 0 && e.teile.some(t => !t.fertig && !e.unter.some(u => u.nr === t.nr) && auftrag(t.nr))); // #1334: Epic oder offenes Teil führend
+    return { nr: e.nr, titel: e.titel, tiefe, ziel: e.ziel ?? "", ...fortschritt(fuer(e, new Set())), schritte, wartet: [], laeuft: [], aktiv: false, beauftragt,
       naechstes: schritte.find(s => s.zustand === "offen" && !e.unter.some(u => u.nr === s.nr) && !eigene.some(x => x.ticket === s.nr)) ?? null, epic: e };
   };
   const gruppe = (e, tiefe, besucht) => (besucht.has(e) ? [] : (besucht.add(e), [zeile(e, tiefe), ...e.unter.flatMap(u => gruppe(u, tiefe + 1, besucht))]));
@@ -101,9 +103,10 @@ function epicZeilen(epics, wartet, laeuft, eigene) {
   };
   for (const x of wartet) zu([x.ticket, ...reihe(x.tickets)].filter(Boolean), x, "wartet");
   for (const s of laeuft) zu(s.ticket ? [s.ticket] : [], s, "laeuft");
-  for (const z of zeilen) { z.aktiv = z.wartet.length + z.laeuft.length > 0; delete z.epic; }
-  const aktiv = g => g.some(z => z.aktiv), offen = g => g[0].gesamt > g[0].fertig;
-  gruppen.sort((a, b) => aktiv(b) - aktiv(a) || offen(b) - offen(a)); // sonst zuletzt geändert zuerst
+  for (const z of zeilen) { z.aktiv = z.wartet.length + z.laeuft.length > 0; delete z.epic; z.sitzungenAnzahl = z.laeuft.length; z.fragenAnzahl = z.wartet.length; }
+  for (const g of gruppen) for (const z of g.slice(1)) { g[0].sitzungenAnzahl += z.laeuft.length; g[0].fragenAnzahl += z.wartet.length; } // #1334: Unter-Epics zählen beim Epic darüber
+  const aktiv = g => g.some(z => z.aktiv), offen = g => g[0].gesamt > g[0].fertig, auf = g => g.some(z => z.beauftragt);
+  gruppen.sort((a, b) => auf(b) - auf(a) || aktiv(b) - aktiv(a) || offen(b) - offen(a)); // beauftragte zuerst (#1334), sonst zuletzt geändert zuerst
   return { zeilen: gruppen.flat(), gruppen, ohneEpic };
 }
 
@@ -150,7 +153,8 @@ function anzeigename(p, gemerkt) {
 
 // Alles, was das Cockpit zeigt: { zahlen, projekte, rechner, namen }. `stapel` ist die Liste aus entscheidungen.js.
 // Eine Zeile je Gruppe (#1264); `gemerkt` und `namen`: { repo: zuletzt gesehener Ordnername }.
-export function cockpit(alle, stapel, github, gemerkt = {}) {
+// `auftraege` aus beauftragt() (#1334): Projekte mit beauftragtem Epic stehen oben.
+export function cockpit(alle, stapel, github, gemerkt = {}, auftraege = []) {
   const tabelle = new Map();
   const von = x => {
     const k = gruppe(x);
@@ -163,16 +167,18 @@ export function cockpit(alle, stapel, github, gemerkt = {}) {
   for (const x of stapel) von(x).wartet.push(x);
   for (const e of github?.epics ?? []) von(e).epics.push(e);
   for (const h of github?.heute ?? []) von(h).heute.push(h);
-  const namen = {};
+  const namen = {}, erste = new Map(); // #1334: Auftrag ohne Projekt/Repo gilt nur in der ersten Gruppe mit dieser Epic-Nummer
+  for (const a of reihe(auftraege)) if (!a.repo && !a.projekt) erste.set(a, [...tabelle.values()].find(p => hatNummer(p.epics, a.nr)));
   const projekte = [...tabelle.values()].map(p => {
     const name = anzeigename(p, gemerkt);
     if (p.repo && p.sitzungen.length && name !== OHNE_PROJEKT) namen[p.repo] = name;
     const laeuft = laufende(p.sitzungen), aeltestes = p.wartet.find(x => x.steht);
-    const { zeilen, gruppen, ohneEpic } = epicZeilen(p.epics, p.wartet, laeuft, p.sitzungen), ruht = !p.wartet.length && !laeuft.length;
+    const fuer = reihe(auftraege).filter(a => (a.repo ? a.repo === p.repo : a.projekt ? [name, p.repo].some(n => gleich(n, a.projekt)) : erste.get(a) === p));
+    const { zeilen, gruppen, ohneEpic } = epicZeilen(p.epics, p.wartet, laeuft, p.sitzungen, fuer), ruht = !p.wartet.length && !laeuft.length;
     const zustand = aeltestes ? "steht" : p.wartet.length ? "wartet" : laeuft.length ? "laeuft" : p.heute.length ? "fertig" : "ruht";
-    return { name, repo: p.repo, zustand, zustandText: aeltestes ? `steht ${aeltestes.dauer}` : ZUSTAND[zustand], wartet: p.wartet, laeuft,
+    return { name, repo: p.repo, zustand, zustandText: aeltestes ? `steht ${aeltestes.dauer}` : ZUSTAND[zustand], wartet: p.wartet, laeuft, beauftragt: zeilen.filter(z => z.beauftragt).length,
       sitzungen: p.sitzungen, heute: p.heute, epics: zeilen, ...sichtbarkeit(gruppen), ohneEpic, ruhText: ruht ? ruhText(zeilen.filter(z => !z.tiefe).length) : null };
-  }).sort((a, b) => RANG[a.zustand] - RANG[b.zustand] || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
+  }).sort((a, b) => (b.beauftragt > 0) - (a.beauftragt > 0) || RANG[a.zustand] - RANG[b.zustand] || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
   const laufend = laufende(alle), rechner = new Map();
   for (const s of laufend) rechner.set(s.rechner, (rechner.get(s.rechner) ?? 0) + 1);
   const zeilen = projekte.flatMap(p => p.epics), summe = f => zeilen.filter(z => !z.tiefe).reduce((n, v) => n + v[f], 0); // Unter-Epics stecken im Epic
@@ -183,6 +189,68 @@ export function cockpit(alle, stapel, github, gemerkt = {}) {
     { id: "heute", n: github ? github.heute.length : null, text: "heute fertig" },
     { id: "offen", n: github ? summe("fertig") : null, text: `von ${summe("gesamt")} fertig`, zusatz: `in ${zeilen.filter(z => !z.tiefe).length} offenen Epics` },
   ] };
+}
+
+// Epic selbst oder offenes Teil (kein Unter-Epic) mit dieser Nummer, wie epicZeilen() „beauftragt“ prüft.
+const hatNummer = (epics, nr) => epics.some(e => e.nr === nr || e.teile.some(t => !t.fertig && t.nr === nr && !e.unter.some(u => u.nr === t.nr)));
+
+const gleich = (a, b) => Boolean(text(a)) && text(a).toLowerCase() === text(b).toLowerCase();
+
+// Beauftragte Epics aus Terminal-Labels (#1334), nur lebende Terminals: Leitstand (Rolle, Stand als Nummer oder Liste, Projekt), Dirigent (<Repo>#<Epic>).
+export function beauftragt(terminals) {
+  const erg = [];
+  for (const t of reihe(terminals)) {
+    const l = t?.labels ?? {};
+    if (t?.state !== "live") continue;
+    if (text(l["openspec.rolle"]).trim()) for (const nr of text(l["openspec.stand"]).split(/[\s,]+/).filter(n => /^\d+$/.test(n)))
+      erg.push({ nr, projekt: text(l["openspec.projekt"]).trim() || null, repo: null });
+    const d = text(l["openspec.dirigent"]).trim().match(/^(.+)#(\d+)$/);
+    if (d) erg.push({ nr: d[2], projekt: null, repo: d[1] });
+  }
+  return erg;
+}
+
+// Kopfzeile der Landkarte (#1334) aus denselben Zeilen wie die Liste; `projektName` schränkt auf ein Projekt ein.
+export function landkartenKopf(bild, projektName = null) {
+  const projekte = reihe(bild?.projekte).filter(p => !projektName || gleich(projektName, p.name) || gleich(projektName, p.repo));
+  const zeilen = projekte.flatMap(p => p.epics).filter(z => !z.tiefe), summe = f => zeilen.reduce((n, z) => n + z[f], 0);
+  const auf = zeilen.filter(z => z.beauftragt), n = auf.length, a = auf.filter(z => z.sitzungenAnzahl > 0).length;
+  const auftrag = !n ? "" : n === 1 && a === 1 ? "1 Epic beauftragt, daran wird gearbeitet"
+    : !a ? `${n === 1 ? "1 Epic" : `${n} Epics`} beauftragt, an keinem wird gearbeitet` : `${n} Epics beauftragt, an ${a} wird gearbeitet`;
+  return { auftrag, offen: zeilen.length === 1 ? "1 offenes Epic" : `${zeilen.length} offene Epics`, fertig: `${summe("fertig")} von ${summe("gesamt")} Issues fertig` };
+}
+
+// Zeilen eines Epics samt seiner Unter-Epics (folgende Zeilen mit größerer Tiefe).
+function epicGruppe(zeilen, nr) {
+  const i = zeilen.findIndex(z => z.nr === String(nr));
+  if (i < 0) return [];
+  const ende = zeilen.findIndex((z, k) => k > i && z.tiefe <= zeilen[i].tiefe);
+  return zeilen.slice(i, ende < 0 ? undefined : ende);
+}
+
+// Leiste „Jetzt gerade“ (#1334) je Auswahl { projekt?, epic? }; was außerhalb liegt, zählt als „Anderswo“, nichts geht verloren.
+export function jetztGerade(bild, wahl = {}) {
+  const projekte = reihe(bild?.projekte), w = wahl ?? {};
+  const teil = (p, zeilen, ohne) => ({ p, zeilen, wartet: [...zeilen.flatMap(z => z.wartet), ...(ohne?.wartet ?? [])], laeuft: [...zeilen.flatMap(z => z.laeuft), ...(ohne?.laeuft ?? [])] });
+  const gesamt = projekte.map(p => teil(p, p.epics, p.ohneEpic));
+  const innen = projekte.filter(p => !w.projekt || gleich(w.projekt, p.name) || gleich(w.projekt, p.repo))
+    .map(p => (w.epic ? teil(p, epicGruppe(p.epics, w.epic), null) : teil(p, p.epics, p.ohneEpic))).filter(x => !w.epic || x.zeilen.length);
+  const braucht = innen.flatMap(x => x.wartet), laeuft = innen.flatMap(x => x.laeuft);
+  const quelle = x => (w.epic ? x.zeilen.slice(0, 1) : w.projekt ? x.zeilen.filter(z => z.aktiv) : x.zeilen.filter(z => !z.tiefe && z.beauftragt));
+  const naechstes = innen.flatMap(x => quelle(x).filter(z => z.naechstes).map(z => ({ projekt: x.p.name, epic: z.titel, nr: z.naechstes.nr, titel: z.naechstes.titel })));
+  const heute = innen.flatMap(x => {
+    if (!w.epic) return x.p.heute;
+    const nrn = new Set(x.zeilen.flatMap(z => z.schritte.map(s => s.nr)));
+    return x.p.heute.filter(h => nrn.has(h.nr));
+  });
+  const rechner = new Map();
+  for (const s of laeuft) rechner.set(s.rechner, (rechner.get(s.rechner) ?? 0) + 1);
+  const zahl = (l, f) => l.reduce((n, x) => n + x[f].length, 0);
+  const n = projekte.flatMap(p => p.epics).filter(z => !z.tiefe && z.beauftragt).length;
+  return { braucht, laeuft, naechstes, heute, rechner: [...rechner].map(([name, k]) => ({ name, n: k })),
+    anderswo: { fragen: zahl(gesamt, "wartet") - braucht.length, sitzungen: zahl(gesamt, "laeuft") - laeuft.length },
+    leer: { braucht: braucht.length ? "" : "Nichts. Keine Frage ist offen.",
+      laeuft: laeuft.length || !n ? "" : `Keine Sitzung arbeitet, obwohl ${n === 1 ? "1 Epic beauftragt ist" : `${n} Epics beauftragt sind`}.` } };
 }
 
 // Klick auf eine Zahl: nur die passenden Projekte.

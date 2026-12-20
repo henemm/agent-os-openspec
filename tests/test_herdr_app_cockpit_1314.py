@@ -73,15 +73,14 @@ class TestQuelle:
         assert "Alle Schritte" not in main and "this.ausgabe" not in main and "letzteAusgabe" not in main
 
     def test_texte_der_karte(self):  # AC-4
-        main = self.quelle("main.js")
-        for text in ("Als Nächstes:", "Unter-Epic", "öffnen ›", "Ohne Epic", "rechtsKopf", "rechtsFuss", "sitzungSatz", "sitzungMeta"):
+        main = self.quelle("main.js") + self.quelle("leiste.js")  # #1334: die Karte ging in die Leiste „Jetzt gerade“ auf
+        for text in ("Als Nächstes", "Unter-Epic", "öffnen ›", "Ohne Epic", "sitzungSatz"):
             assert text in main, text
 
-    def test_links_entfallen_spalten_bei_offener_schublade(self):  # AC-4
-        assert re.search(r"laeuft:\s*!schublade\s*&&", self.quelle("main.js"))
+    def test_schublade_entfaellt(self):  # #1334: statt der Schublade ist die Leiste „Jetzt gerade“ immer da
+        assert "schublade" not in self.quelle("main.js") and "jetzt(t, bild, p, rechts, stapelt)" in self.quelle("main.js")
 
-    def test_unter_epic_sitzung_macht_eltern_zur_karte(self):  # AC-5
-        main = self.quelle("main.js")
-        assert re.search(r"z\.aktiv\s*\|\|\s*unter\.some\(u\s*=>\s*u\.aktiv\)", main), "Eltern-Epic wird Karte, wenn ein Unter-Epic aktiv ist"
-        assert re.search(r"\[\.\.\.z\.wartet,\s*\.\.\.unter\.flatMap\(u\s*=>\s*u\.wartet\)\]", main), "Fragen der Unter-Epics in der Karte"
-        assert re.search(r"\[\.\.\.z\.laeuft,\s*\.\.\.unter\.flatMap\(u\s*=>\s*u\.laeuft\)\]", main), "Sitzungen der Unter-Epics in der Karte"
+    def test_unter_epic_sitzung_macht_eltern_zur_karte(self):  # AC-5, seit #1334 in der Landkarte
+        leiste = self.quelle("leiste.js")
+        assert re.search(r"\[g\.z,\s*\.\.\.g\.unter\]\.some\(arbeit\)", leiste), "Epic steht oben, wenn ein Unter-Epic arbeitet"
+        assert "z.fragenAnzahl" in leiste and "z.sitzungenAnzahl" in leiste, "Fragen und Sitzungen der Unter-Epics zählen beim Epic (modell.js)"

@@ -5,7 +5,8 @@ import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
 import { agents, terminals, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, appHome, home,
   props, shared, setShared, nextCommand, openOverlay } from "herdr";
-import { sitzungen, cockpit, auswahl, waehlbar, nachVorn, sitzungSatz, sitzungMeta, rechtsKopf, rechtsFuss, epicAnzahl, zoomZurueck, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe, standText } from "./modell.js";
+import { sitzungen, cockpit, beauftragt, auswahl, nachVorn, epicAnzahl, zoomZurueck, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe, standText } from "./modell.js";
+import { leisteTeile } from "./leiste.js";
 import { stapel, lesauftraege, standVon, zustellen, taste, FRIST, dauer } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, endgueltig, antwortFuer, standVon as nachrichtStand } from "./gespraech.js";
 import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis, issueLage, ticketLage, bildVon, ticketProjekt, ticketSichtbar, gewaehlteSitzung } from "./issue.js";
@@ -45,7 +46,7 @@ const oeffnen = s => (s.pane ? zeigen("klassisch", s.pane) : run("terminal.peek"
 export default class OpenspecCockpit extends View {
   init(_props, cx) {
     Object.assign(this, { teil: props()?.teil ?? "buehne", lesen: {}, unterwegs: new Set(), weg: new Set(), spaeter: {}, vorn: null,
-      gesendet: [], meldung: "", anders: null, projekt: null, zoom: null, filter: null, github: null, ghFehler: false, rechnerJson: null, auslastung: null, auslastungLetzter: {}, auslastungZeit: 0,
+      gesendet: [], meldung: "", anders: null, projekt: null, zoom: null, filter: null, jetztAlle: null, github: null, ghFehler: false, rechnerJson: null, auslastung: null, auslastungLetzter: {}, auslastungZeit: 0,
       breite: 1300, epicsAuf: {}, fokus: null, ruf: null, issues: {}, bilder: {}, hoehe: null,
       rolle: null, zuordnung: {}, schreibt: false, auswahl: false, grund: "", gelesen: null, leseStand: null, leseBis: 0,
       bl: { github: null, fehler: false, um: 0, stand: 0, laedt: false, sichtbar: false, filter: {}, auf: {}, alle: null, wahl: null, projekt: null } });
@@ -278,7 +279,7 @@ export default class OpenspecCockpit extends View {
       return x.label && g && !pruefen(g).length ? { ...x, antworten: grundlageAntworten(g) } : x;
     });
   }
-  bild(alle = this.alle()) { return cockpit(alle, this.stapel(alle), this.github, stand().namen ?? {}); }
+  bild(alle = this.alle()) { return cockpit(alle, this.stapel(alle), this.github, stand().namen ?? {}, beauftragt(terminals())); }
   gitPruefen(cx) { if (this.gitGesehen !== gitStand) { this.gitGesehen = gitStand; cx.notify(); } }
   // Zuletzt gesehener Ordnername je Repo, damit die Zeile nach dem Ende der Sitzungen ihren Namen behält (#1264).
   namenMerken(bild) {
@@ -626,78 +627,12 @@ export default class OpenspecCockpit extends View {
   }
 
   // --- Cockpit ---------------------------------------------------------------------------------------
-  zahl(t, z, eng, aktiv) {
-    const an = aktiv === z.id, rot = z.id === "wartet" && z.n > 0;
-    return h_flex().id(`lw-z-${z.id}`).flex_1().min_w(0).h(58).px(eng ? 10 : 13).gap(eng ? 7 : 10).items_center().rounded(12).border(1).cursor_pointer()
-      .border_color(an ? t.accent : rot ? `${t.blocked}77` : t.border).bg(rot ? `${t.blocked}1c` : t.raised).hover(s => s.opacity(0.85))
-      .on_click((_e, cx) => { if (!waehlbar(z, aktiv)) return; this.filter = an ? null : z.id; this.h.focus(); cx.notify(); })
-      .child(div().flex_none().text_size(eng ? 22 : 26).line_height("28px").font_semibold()
-        .text_color(rot ? t.blocked : z.id === "steht" && z.n ? t.working : t.foreground).child(z.n === null ? "–" : String(z.n)))
-      .child(v_flex().flex_1().min_w(0).child(div().truncate().text_size(12.5).font_semibold().text_color(t.foreground).child(z.text))
-        .when(Boolean(z.zusatz), el => el.child(div().truncate().text_size(11).text_color(t.muted).child(z.zusatz))));
-  }
-
-  frage(t, x, i = 0) {
-    return h_flex().w_full().px(11).py(8).gap(8).items_center().rounded(10).bg(`${x.steht ? t.working : t.blocked}22`)
-      .child(v_flex().flex_1().min_w(0).child(div().max_h(32).overflow_hidden().text_size(12.5).line_height("16px").font_semibold().text_color(t.foreground).child(x.frage))
-        .child(div().truncate().text_size(11).text_color(t.muted).child([x.ticket && `#${x.ticket}`, x.art, x.dauer].filter(Boolean).join(" · "))))
-      .child(this.knopf(t, `lw-f-${i}-${x.sitzung.address}`, "Antworten", (_e, cx) => {
-        Object.assign(this, { vorn: x.id, projekt: null, zoom: null });
-        zeigen("entscheidungen");
-        this.h.focus();
-        cx.notify();
-      }, "voll"));
-  }
-
-  laufzeile(t, s, i = 0) {
-    return h_flex().id(`lw-s-${i}-${s.address}`).h(24).px(4).gap(7).items_center().rounded(6).cursor_pointer().hover(st => st.bg(t.hover))
-      .on_click((_e, cx) => { cx.stop_propagation(); oeffnen(s); }).child(s.status === "working" ? this.laeuft(t)
-        : div().flex_none().size(8).mx(2).rounded_full().border(1.5).border_color(t.dim))
-      .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.foreground).child([s.ticket && `#${s.ticket}`, s.titel].filter(Boolean).join(" ")))
-      .child(div().flex_none().text_size(11).text_color(t.muted).child(s.schritt)).child(this.rechner(t, s.rechner));
-  }
-
-  // Spaltenbreiten; bei offener Schublade entfällt „Als Nächstes“, bei wenig Platz auch „Läuft gerade“.
-  spalten(schublade, breite) {
-    const voll = !schublade && breite > 1120;
-    return { voll, laeuft: !schublade && breite > 700, epics: el => el.flex_1(),
-      frage: el => el.flex_none().w(voll ? 270 : Math.min(250, breite * 0.36)), lauf: el => el.flex_none().w(voll ? 230 : 195), mehr: el => el.flex_none().w(160) };
-  }
-
-  // Eine Epic-Zeile (#1282, Entwurf A): Titel, „<f> von <g> fertig“, Balken; daneben Frage, laufende Arbeit und nächster Schritt dieses Epics.
-  epicZeile(t, p, z, sp) {
-    const strich = () => div().text_color(t.dim).child("–"), zelle = (b, kind) => b(v_flex().min_w(0)).child(kind), ohne = !z.nr;
-    const mehr = n => (n > 0 ? [div().px(4).text_size(11).text_color(t.dim).child(`+ ${n} weitere`)] : []), k = !ohne && balken(z);
-    return h_flex().flex_none().w_full().min_h(44).pl(24 + (z.tiefe ?? 0) * 20).py(5).gap(18).items_center()
-      .child(zelle(sp.epics, v_flex().gap(4).child(h_flex().gap(8).text_size(12.5)
-        .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(ohne ? t.muted : t.foreground).child(ohne ? "Ohne Epic" : z.titel))
-        .when(!ohne, el => el.child(div().flex_none().text_size(11.5).text_color(t.muted).child(k.text))))
-        .when(!ohne, el => el.child(this.blBalken(t, `lw-eb-${p.name}-${z.nr}`, z, epicHilfe(z))))))
-      .child(zelle(sp.frage, z.wartet.length ? v_flex().gap(3).child(this.frage(t, z.wartet[0], z.nr || "o")).children(mehr(z.wartet.length - 1)) : strich()))
-      .when(sp.laeuft, el => el.child(zelle(sp.lauf, z.laeuft.length
-        ? v_flex().children(z.laeuft.slice(0, 2).map(s => this.laufzeile(t, s, z.nr || "o"))).children(mehr(z.laeuft.length - 2)) : strich())))
-      .when(sp.voll, el => el.child(zelle(sp.mehr, z.naechstes ? v_flex().child(div().text_size(12.5).text_color(t.foreground).child(`#${z.naechstes.nr}`))
-        .child(div().truncate().text_size(11.5).text_color(t.muted).child(z.naechstes.titel)) : strich())));
-  }
-
-  // Projekt als Überschrift, darunter seine Epics; ein ruhendes Projekt steht auf einer Zeile, seine Epics nach Klick auf den Pfeil.
-  zeile(t, p, i, sp, hell) {
-    const auf = Boolean(this.epicsAuf[p.name]), klapp = (_e, cx) => { cx.stop_propagation(); this.epicsAuf[p.name] = !auf; this.h.focus(); cx.notify(); };
-    const ruht = Boolean(p.ruhText), zeilen = ruht ? (auf ? p.epics : []) : auf ? p.epics : p.sichtbar;
-    const ohne = p.ohneEpic.wartet.length + p.ohneEpic.laeuft.length ? [{ wartet: p.ohneEpic.wartet, laeuft: p.ohneEpic.laeuft, naechstes: null }] : [];
-    const knopf = (id, text) => div().id(id).px(24).py(4).text_size(11.5).text_color(t.accent).cursor_pointer().hover(s => s.opacity(0.75)).on_click(klapp).child(text);
-    const kopf = h_flex().h(ruht ? 40 : 34).gap(8).items_center()
-      .when(ruht && p.epics.length > 0, el => el.child(this.pfeil(t, `lw-rp-${p.name}`, auf, klapp)))
-      .child(div().flex_none().text_size(14.5).font_semibold().text_color(t.foreground).child(p.name))
-      .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(p.zustand === "steht" ? t.working : t.muted)
-        .child(ruht ? p.ruhText : p.epics.length ? p.zustandText : `${p.zustandText} · Kein Epic offen`))
-      .when(p.heute.length > 0, el => el.child(div().flex_none().text_size(11.5).text_color(t.muted).child(`heute ${p.heute.length} fertig`)))
-      .when(i < 9, el => el.child(this.kappe(t, String(i + 1))));
-    return v_flex().id(`lw-r-${p.name}`).flex_none().w_full().px(12).py(4).border_t(1).border_color(t.border).cursor_pointer()
-      .when(hell, el => el.bg(t.selected).rounded(11)).hover(s => s.bg(t.hover)).on_click((_e, cx) => this.aufschlagen(p, cx))
-      .child(kopf).children([...zeilen, ...ohne].map(z => this.epicZeile(t, p, z, sp)))
-      .when(!ruht && p.weitere > 0 && !auf, el => el.child(knopf(`lw-rw-${p.name}`, p.weitereText)))
-      .when(auf && (ruht ? p.epics.length > 0 : p.epics.length > p.sichtbar.length), el => el.child(knopf(`lw-rw-${p.name}`, "weniger zeigen")));
+  // „Antworten“ (Leiste „Jetzt gerade“): die Frage nach vorn in „Entscheidungen“.
+  zurFrage(x, cx) {
+    Object.assign(this, { vorn: x.id, projekt: null, zoom: null });
+    zeigen("entscheidungen");
+    this.h.focus();
+    cx.notify();
   }
 
   // Legende unten, dauerhaft: die Farbe ist nie die einzige Auskunft.
@@ -708,26 +643,10 @@ export default class OpenspecCockpit extends View {
     return h_flex().flex_none().gap(12).items_center().child(feld("fertig", "fertig")).child(feld("arbeit", "in Arbeit")).child(feld("offen", "offen"));
   }
 
-  cockpitSeite(t, bild, schublade, breite, hell) {
-    const sp = this.spalten(schublade, breite), kopf = (b, text) => b(div().min_w(0)).child(this.label(t, text)), { filter, liste } = auswahl(bild.projekte, this.filter), nur = bild.zahlen.find(z => z.id === filter);
+  // Tabelle der Auslastung unter der Landkarte (#1262); ohne Messung nichts, „Es arbeiten:“ steht in der Leiste.
+  auslastungUnten(t, bild) {
     const az = auslastungZeilen(this.auslastung, bild.projekte.flatMap(p => p.sitzungen ?? []), Date.now(), this.auslastungLetzter);
-    return v_flex().flex_1().min_w(0).h_full().px(18).pt(16)
-      .child(h_flex().flex_none().gap(8).children(bild.zahlen.map(z => this.zahl(t, z, schublade, filter))))
-      .when(Boolean(nur), el => el.child(h_flex().flex_none().mt(8).px(12).gap(10).items_center().text_size(12.5).text_color(t.foreground)
-        .child(div().min_w(0).truncate().child(`Nur: ${nur.text}`))
-        .child(this.knopf(t, "lw-alle", "Alle anzeigen", (_e, cx) => { this.filter = null; this.h.focus(); cx.notify(); }, "leer"))))
-      .when(this.ghFehler, el => el.child(div().pt(8).text_size(12).text_color(t.blocked).child("GitHub ist gerade nicht erreichbar, Fortschritt und „Heute fertig“ können veraltet sein.")))
-      .child(h_flex().flex_none().h(34).mt(6).px(12).gap(18).items_center().child(kopf(sp.epics, "Projekt und Epics")).child(kopf(sp.frage, "Braucht dich"))
-        .when(sp.laeuft, el => el.child(kopf(sp.lauf, "Läuft gerade")))
-        .when(sp.voll, el => el.child(kopf(sp.mehr, "Als Nächstes"))))
-      .child(v_flex().id("lw-zeilen").flex_1().min_h(0).overflow_y_scrollbar()
-        .children(liste.map((p, i) => this.zeile(t, p, i, sp, gleicheGruppe(p, hell))))
-        .when(!liste.length, el => el.child(div().p(12).text_size(13).text_color(t.dim).child("Kein Projekt passt dazu."))))
-      .child(h_flex().flex_none().h(38).px(12).gap(16).items_center().border_t(1).border_color(t.border).text_size(11.5).text_color(t.muted)
-        .child(div().flex_1().min_w(0).truncate().child(filter ? "Auswahl aktiv, esc zeigt wieder alle" : "Klick auf ein Projekt zeigt die Einzelheiten"))
-        .child(this.legende(t))
-        .when(!az.length, el => el.children(bild.rechner.map(r => h_flex().flex_none().gap(5).items_center().child(this.rechner(t, r.name)).child(`${r.name} ${r.n}`)))))
-      .when(az.length > 0, el => el.child(this.auslastungTabelle(t, az)));
+    return az.length ? [this.auslastungTabelle(t, az)] : [];
   }
 
   // Tabelle „Auslastung der Rechner“ (#1262), eine Zeile je Rechner; Klick filtert auf dessen Sitzungen.
@@ -761,59 +680,6 @@ export default class OpenspecCockpit extends View {
       .child(zelle(4, sitz)).child(zelle(5, zustand));
   }
 
-  // Rechte Ansicht (#1314): je Epic eine Karte; ohne Sitzung oder Frage nur eine Zeile.
-  sitzungsZeile(t, s, id) {
-    return h_flex().gap(8).items_start().child(this.laeuft(t))
-      .child(v_flex().flex_1().min_w(0).child(div().text_size(12.5).text_color(t.foreground).child(sitzungSatz(s)))
-        .child(div().text_size(11).text_color(t.muted).child(sitzungMeta(s, Date.now()))))
-      .child(this.knopf(t, `lw-so-${id}-${s.address}`, "öffnen ›", (_e, cx) => { cx.stop_propagation(); oeffnen(s); }, "leer"));
-  }
-
-  schrittZeile(t, s) {
-    const wort = { fertig: "fertig", wartet: "wartet auf dich", steht: "steht", laeuft: "läuft", offen: "offen" };
-    return h_flex().h(24).gap(8).items_center().text_size(12).child(div().flex_1().min_w(0).truncate().text_color(s.zustand === "fertig" ? t.muted : t.foreground).child(`#${s.nr} ${s.titel}`))
-      .child(div().flex_none().text_size(11).text_color(t.dim).child(wort[s.zustand]));
-  }
-
-  epicKarte(t, p, z, unter) {
-    const klick = (k, text, fertig) => {
-      const key = `k:${p.name}:${z.nr}:${k}`, auf = Boolean(this.epicsAuf[key]);
-      return [h_flex().id(`lw-k-${key}`).h(24).gap(6).items_center().text_size(12).text_color(t.accent).cursor_pointer()
-        .on_click((_e, cx) => { this.epicsAuf[key] = !auf; this.h.focus(); cx.notify(); }).child(`${auf ? "▾" : "▸"} ${text}`),
-      ...(auf ? z.schritte.filter(s => (s.zustand === "fertig") === fertig).map(s => this.schrittZeile(t, s)) : [])];
-    };
-    const offen = z.schritte.filter(s => s.zustand !== "fertig").length, fertig = z.schritte.length - offen, hilfe = epicHilfe(z)[0];
-    return v_flex().gap(6).p(11).rounded(10).border(1).border_color(t.border)
-      .child(div().text_size(13.5).font_semibold().text_color(t.foreground).child(z.titel))
-      .when(Boolean(z.ziel), el => el.child(div().text_size(12).text_color(t.muted).child(z.ziel)))
-      .child(this.blBalken(t, `lw-db-${p.name}-${z.nr}`, z, epicHilfe(z)))
-      .child(div().text_size(11.5).text_color(t.muted).child(`${balken(z).text} · ${hilfe}`))
-      .children([...z.wartet, ...unter.flatMap(u => u.wartet)].map(x => this.frage(t, x, z.nr)))
-      .children([...z.laeuft, ...unter.flatMap(u => u.laeuft)].map(s => this.sitzungsZeile(t, s, z.nr)))
-      .when(Boolean(z.naechstes), el => el.child(div().text_size(12).text_color(t.muted).child(`Als Nächstes: ${z.naechstes?.titel}`)))
-      .children(unter.map(u => div().text_size(12).text_color(t.muted).child(`Unter-Epic · ${u.titel} · ${u.gesamt - u.fertig} offen · ${u.fertig} fertig`)))
-      .children([...klick("offen", `${offen} offen`, false), ...klick("fertig", `${fertig} fertig`, true)]);
-  }
-
-  details(t, p) {
-    const zeilen = p.epics, unterVon = i => zeilen.slice(i + 1).filter((_z, j, a) => a.slice(0, j + 1).every(x => x.tiefe > 0));
-    const ohne = p.ohneEpic.wartet.length + p.ohneEpic.laeuft.length > 0;
-    return v_flex().gap(14)
-      .child(h_flex().items_start().child(v_flex().flex_1().min_w(0).child(div().truncate().text_size(21).font_semibold().text_color(t.foreground).child(p.name))
-        .child(div().text_size(12).text_color(t.muted).child(rechtsKopf(p))))
-        .child(this.knopf(t, "lw-zu", "Schließen · esc", (_e, cx) => { Object.assign(this, { projekt: null, zoom: null }); this.h.focus(); cx.notify(); }, "leer")))
-      .children(zeilen.flatMap((z, i) => {
-        if (z.tiefe) return [];
-        const unter = unterVon(i);
-        return [z.aktiv || unter.some(u => u.aktiv) ? this.epicKarte(t, p, z, unter)
-        : h_flex().gap(8).px(11).py(4).text_size(12.5).child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(z.titel))
-          .child(div().flex_none().text_size(11.5).text_color(t.muted).child(balken(z).text))];
-      }))
-      .when(ohne, el => el.child(v_flex().gap(6).p(11).rounded(10).border(1).border_color(t.border).child(this.label(t, "Ohne Epic"))
-        .children(p.ohneEpic.wartet.map(x => this.frage(t, x, "o"))).children(p.ohneEpic.laeuft.map(s => this.sitzungsZeile(t, s, "o")))))
-      .child(div().text_size(11).text_color(t.dim).child(rechtsFuss(p)));
-  }
-
   // --- Hineinzoomen (#1317): Stufe 1 Übersicht, 2 ein Projekt, 3 ein Epic; Escape und „‹ Zurück · esc“ gehen eine Stufe zurück ----
   zurueck(cx) { Object.assign(this, zoomZurueck(this)); this.h.focus(); cx.notify(); } // vom Unter-Epic erst zum Epic darüber
   zuStufe(stufe) { return (_e, cx) => { cx.stop_propagation(); this.zoom = null; if (stufe < 2) this.projekt = null; this.h.focus(); cx.notify(); }; }
@@ -830,11 +696,11 @@ export default class OpenspecCockpit extends View {
     });
   }
 
-  zoomSeite(t, p, breite) {
+  zoomSeite(t, bild, p) {
     const g = this.zoom && this.epicGruppen(p, true).find(x => x.z.nr === this.zoom.epic), oben = [];
     if (!g) this.zoom = null; // Epic nach dem Neuladen verschwunden: Stufe 2 gilt, Esc geht von dort zurück
     for (let v = g && this.zoom.von; v; v = v.von) { const z = p.epics.find(x => x.nr === v.epic); if (z) oben.unshift({ z, zoom: v }); } // Epics darüber
-    return g ? this.epicZoom(t, p, g, oben) : this.projektZoom(t, p, breite);
+    return g ? this.epicZoom(t, p, g, oben) : this.projektKarte(t, bild, p);
   }
 
   brotkrume(t, p, z, oben = []) {
@@ -856,39 +722,6 @@ export default class OpenspecCockpit extends View {
   zoomFuss(t, text) {
     return h_flex().flex_none().h(38).px(12).gap(16).items_center().border_t(1).border_color(t.border).text_size(11.5).text_color(t.muted)
       .child(div().flex_1().min_w(0).truncate().child(text)).child(this.legende(t));
-  }
-
-  // Stufe 2: das Projekt, laufende Epics oben, danach die ruhenden.
-  projektZoom(t, p, breite) {
-    const eng = breite < 900, b = [el => el.flex_1(), el => el.flex_none().w(eng ? 170 : 230), el => el.flex_none().w(eng ? 190 : 230), el => el.flex_none().w(eng ? 200 : 250)];
-    const gruppen = this.epicGruppen(p), aktiv = gruppen.filter(g => g.aktiv), still = gruppen.filter(g => !g.aktiv);
-    const ohne = p.ohneEpic.wartet.length + p.ohneEpic.laeuft.length ? [{ z: null, titel: "Ohne Epic", wartet: p.ohneEpic.wartet, laeuft: p.ohneEpic.laeuft, aktiv: true }] : [];
-    return v_flex().flex_1().min_w(0).h_full().px(18).pt(8).child(this.brotkrume(t, p, null))
-      .child(h_flex().flex_none().px(12).py(8).gap(12).items_end()
-        .child(v_flex().flex_1().min_w(0).child(div().truncate().text_size(21).font_semibold().text_color(t.foreground).child(p.name))
-          .child(div().truncate().text_size(12).text_color(t.muted).child(`${p.zustandText} · ${rechtsKopf(p)}`)))
-        .child(div().flex_none().text_size(12).text_color(t.muted).child(`Heute fertig: ${p.heute.length}`)))
-      .child(this.spaltenKopf(t, "Epic / Fortschritt / Braucht dich / Läuft gerade", b))
-      .child(v_flex().id("lw-zoom2").flex_1().min_h(0).overflow_y_scrollbar()
-        .children([...aktiv, ...ohne].map(g => this.zoomEpic(t, p, g, b)))
-        .when(still.length > 0, el => el.child(div().flex_none().px(12).pt(12).pb(4).text_size(11.5).font_semibold().text_color(t.dim).child("Ruhen · kein Issue in Arbeit")))
-        .children(still.map(g => this.zoomEpic(t, p, g, b))))
-      .child(this.zoomFuss(t, "Klick auf ein Epic zeigt seine Issues"));
-  }
-
-  zoomEpic(t, p, g, b) {
-    const strich = () => div().text_color(t.dim).child("–"), zelle = (i, kind) => b[i](v_flex().min_w(0)).child(kind), e = g.z, id = e?.nr ?? "o";
-    const lauf = s => v_flex().child(h_flex().gap(7).items_center().child(this.laeuft(t)).child(div().flex_1().min_w(0).text_size(12.5).text_color(t.foreground)
-      .child([s.ticket && `#${s.ticket}`, s.schritt || s.titel].filter(Boolean).join(" ")))) // Schritt nie abgeschnitten, Rechner darunter
-      .child(h_flex().pl(19).gap(5).items_center().child(this.rechner(t, s.rechner)).child(div().text_size(11).text_color(t.muted).child(s.rechner)));
-    return h_flex().id(`lw-ze-${id}`).flex_none().w_full().min_h(g.aktiv ? 64 : 44).px(12).py(6).gap(18).items_center().border_b(1).border_color(t.border)
-      .when(Boolean(e), el => el.cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.zoom = { epic: e.nr }; this.h.focus(); cx.notify(); }))
-      .child(zelle(0, v_flex().child(div().truncate().text_size(13).font_semibold().text_color(e ? t.foreground : t.muted).child(g.titel))
-        .when(Boolean(e), el => el.child(div().text_size(11).text_color(t.muted).child(`#${id}`)))))
-      .child(zelle(1, e ? h_flex().gap(10).items_center().child(this.blBalken(t, `lw-zb-${p.name}-${id}`, e, epicHilfe(e)))
-        .child(div().flex_none().text_size(11.5).text_color(t.muted).child(balken(e).text)) : strich()))
-      .child(zelle(2, g.wartet.length ? v_flex().gap(3).children(g.wartet.map((x, i) => this.frage(t, x, `z${id}-${i}`))) : strich()))
-      .child(zelle(3, g.laeuft.length ? v_flex().gap(2).children(g.laeuft.map(lauf)) : strich()));
   }
 
   // Stufe 3: die Issues des Epics; wartend, laufend, höchstens drei offene, danach die Unter-Epics.
@@ -1179,25 +1012,23 @@ export default class OpenspecCockpit extends View {
         .when(Boolean(l?.knopf), el => el.child(this.knopf(t, "lw-senden", wartet ? "Wird gesendet …" : `${l.knopf} ⏎`, (_e, cx) => this.abschicken(cx), "voll").h(42).px(16).when(wartet, k => k.opacity(0.5)))));
   }
 
-  schublade(t, p, breite) {
-    return v_flex().id("lw-schublade").w(breite).h_full().flex_none().p(20).pb(80).border_l(1).border_color(t.border).bg(t.surface)
-      .overflow_y_scrollbar().child(this.details(t, p));
-  }
-
   render() {
     const t = theme();
     if (this.teil === "kopf") return this.kopfzeile(t);
     const alle = this.alle();
     if (this.teil === "ticket") return this.ticketSeite(t, alle);
     if (this.teil === "leiste") return v_flex().size_full().overflow_hidden().bg(t.surface).text_color(t.foreground).child(this.leiste(t, alle));
-    const liste = this.stapel(alle), bild = cockpit(alle, liste, this.github, stand().namen ?? {}), p = bild.projekte.find(q => gleicheGruppe(q, this.projekt));
-    const rechts = p ? Math.max(330, Math.min(470, this.breite * 0.34)) : 0;
+    const liste = this.stapel(alle), bild = cockpit(alle, liste, this.github, stand().namen ?? {}, beauftragt(terminals())), p = bild.projekte.find(q => gleicheGruppe(q, this.projekt));
+    const stapelt = this.breite < 760, rechts = Math.max(300, Math.min(420, Math.round(this.breite * 0.28))); // Leiste „Jetzt gerade“ immer da (#1334), schmal darunter
     const seite = stand().ansicht === "entscheidungen" ? this.stapelSeite(t, bild, liste) : stand().ansicht === "backlog" ? this.backlogSeite(t, alle, liste)
-      : h_flex().size_full().items_start().child(p ? this.zoomSeite(t, p, this.breite - rechts - 36) : this.cockpitSeite(t, bild, false, this.breite - rechts - 36, p))
-        .when(Boolean(p), el => el.child(this.schublade(t, p, rechts)));
+      : (stapelt ? v_flex().size_full() : h_flex().size_full().items_start()).child(p ? this.zoomSeite(t, bild, p) : this.landkarte(t, bild)) // links zuerst: zoomSeite prüft das Epic
+        .child(this.jetzt(t, bild, p, rechts, stapelt));
     return v_flex().id("openspec-cockpit").size_full().overflow_hidden().bg(t.background).text_color(t.foreground).track_focus(this.h)
       .on_size_change((g, cx) => { const b = g.width / (settings()?.zoom || 1); if (Math.abs(b - this.breite) > 1) { this.breite = b; cx.notify(); } })
       .on_key_down((e, cx) => this.tastendruck(e, cx))
       .child(div().relative().flex_1().min_h(0).w_full().overflow_hidden().child(seite).children(this.hinweis(t)));
   }
 }
+
+// Landkarte und Leiste „Jetzt gerade“ (#1334) liegen in leiste.js; sie bekommen die Bausteine von hier, damit leiste.js ohne gpui/herdr lädt.
+Object.assign(OpenspecCockpit.prototype, leisteTeile({ div, h_flex, v_flex, oeffnen, merke }));

@@ -37,4 +37,4 @@ def test_pruefung_erkennt_doppelung():
 
 def test_epic_karte_hat_eigenen_namen():
     text = (COCKPIT / "main.js").read_text()
-    assert "this.epicKarte(t, p, z, unter)" in text
+    assert "epicKarte" not in text and "karte(t, x) {" in text  # #1334: die Epic-Karte der Schublade entfällt, die Entscheidungskarte bleibt
