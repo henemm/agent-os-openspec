@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.14] - 2026-12-20
+
+### Fixed — Cockpit: „Entscheidungen“ stürzt bei offener Frage nicht mehr ab (#1335)
+
+Zwei Methoden hießen `karte`; die Epic-Karte heißt jetzt `epicKarte`. Neuer Test gegen doppelte Methodennamen in den Cockpit-Dateien.
+
 ## [4.96.13] - 2026-12-20
 
 ### Added — Cockpit: Auslastung der Rechner (#1262)

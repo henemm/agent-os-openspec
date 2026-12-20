@@ -692,7 +692,7 @@ export default class OpenspecCockpit extends View {
       .child(div().flex_none().text_size(11).text_color(t.dim).child(wort[s.zustand]));
   }
 
-  karte(t, p, z, unter) {
+  epicKarte(t, p, z, unter) {
     const klick = (k, text, fertig) => {
       const key = `k:${p.name}:${z.nr}:${k}`, auf = Boolean(this.epicsAuf[key]);
       return [h_flex().id(`lw-k-${key}`).h(24).gap(6).items_center().text_size(12).text_color(t.accent).cursor_pointer()
@@ -722,7 +722,7 @@ export default class OpenspecCockpit extends View {
       .children(zeilen.flatMap((z, i) => {
         if (z.tiefe) return [];
         const unter = unterVon(i);
-        return [z.aktiv || unter.some(u => u.aktiv) ? this.karte(t, p, z, unter)
+        return [z.aktiv || unter.some(u => u.aktiv) ? this.epicKarte(t, p, z, unter)
         : h_flex().gap(8).px(11).py(4).text_size(12.5).child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(z.titel))
           .child(div().flex_none().text_size(11.5).text_color(t.muted).child(balken(z).text))];
       }))
