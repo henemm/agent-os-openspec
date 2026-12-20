@@ -140,7 +140,7 @@ Bei `ENDSTATE=waiting`: `workflow.py handoff`; steht `HANDOFF_DONE=` da (#668): 
 - `inline`/`none`: `/00-intake #M` selbst aufrufen.
 
 Bei `ENDSTATE=you` Zeile wörtlich ausgeben, auf den PO warten. Vorschlag (#589, `SUGGEST_ISSUE=`, `SUGGEST_SOURCE=`,
-`SUGGEST_REASON=`): Zeile wörtlich, nichts selbst starten; bei `SUGGEST_SOURCE=epic-leer` Abschlusskriterium des Epics prüfen.
+`SUGGEST_REASON=`): Zeile ausgeben, selbst starten (`ZIEL=keins`: Grund melden); bei `SUGGEST_SOURCE=epic-leer` Abschlusskriterium des Epics prüfen.
 
 ## On Failure
 
@@ -152,7 +152,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /60-validate · agent-os-openspec 4.96.1
+⚙ /60-validate · agent-os-openspec 4.96.3
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

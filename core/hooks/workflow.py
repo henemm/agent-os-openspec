@@ -553,10 +553,9 @@ NEXT_WHY = {
     "": "der nächste Schritt liegt bei dir",
 }
 
-END_DONE = "✅ Erledigt: {}. Du kannst /clear ausführen und das nächste Issue starten."
+END_DONE = "✅ Erledigt: {}."
 # Mit Vorschlag (#589): dieselbe ✅-Zeile, Schluss nennt die naechste Aufgabe
-END_DONE_SUGGEST = ("✅ Erledigt: {}. Du kannst /clear ausführen und mit /00-intake #{} "
-                    "weitermachen ({}).")
+END_DONE_SUGGEST = "✅ Erledigt: {}. Als Nächstes startet die Sitzung #{} selbst ({})."  # #1202
 END_WAITING = "⏳ Läuft noch: {}. Du musst nichts tun, ich melde mich."
 END_YOU = "❗ Du: {} — {}"
 SHIPPED_OPEN_WHY = "ausgeliefert, der Workflow ist aber noch nicht abgeschlossen"  # #1015
@@ -887,7 +886,7 @@ def end_state(data, archived: bool = False, deploy="off",
     aus dem Auftrag statt ✅; die eigene Issue-Nummer zaehlt dabei nie (#555).
     `self_driven` (#555, aus `queue_end_args`) gilt nur fuer Phasen vor 8.
     `suggest` (#589, `next_suggestion.choose`) aendert nur die ✅-Zeile ohne
-    naechstes Issue aus dem Auftrag: "mit /00-intake #M weitermachen (<Grund>)".
+    naechstes Issue aus dem Auftrag: "Als Nächstes startet die Sitzung #M selbst (<Grund>)".
     `auto_mode` (#612, aus `queue_end_args`): Autonomie `auto` — eine offene
     Auslieferung ist dann ⏳ (Claude liefert selbst aus) statt ❗.
     `partial` (#600, `{"title": T}` aus `queue_end_args`): nur die ✅-Zeile wird
@@ -4922,6 +4921,7 @@ def cmd_phase(args: list[str]) -> None:
     data["current_phase"] = target
     if target == "phase8_complete":
         _mark_ship_open(data)  # #612: Code fertig, Auslieferung steht aus
+        _release_without_ship(data, name)  # #1184
         _sim_cleanup_hint(name)  # #939
     _save_active(data)
     _spawn_claim_sync(name, data)  # #461: Stand am Issue abgekoppelt nachtragen
@@ -6013,6 +6013,7 @@ def cmd_complete(args: list[str]) -> None:
     data.pop("handoff_same", None)  # #700: Doppelstart-Vermerk gilt nur bis zum naechsten Wechsel
     data.pop("step_override", None)  # #514: Override gilt nur in seiner Phase
     _mark_ship_open(data)  # #612
+    _release_without_ship(data, name)  # #1184
     _sim_cleanup_hint(name)  # #939
     try:  # #250 B: Messung blockiert den Abschluss nie
         final = _final_loc(data)
@@ -6287,6 +6288,13 @@ def _mark_ship_open(data: dict) -> None:
         return
     if "ship_status" not in data:
         data["ship_status"] = "open"
+
+
+def _release_without_ship(data: dict, name: str) -> None:
+    """#1184: ohne Auslieferung (kein `ship_status`, z. B. `no_build_reason`) kommt nie ein
+    `ship-status done|skipped`; dann gibt der Abschluss die Belegung selbst frei."""
+    if not data.get("ship_status"):
+        _claim_release(data, name)
 
 
 def _sim_cleanup_hint(name: str) -> None:

@@ -61,7 +61,7 @@ COMMANDS_DIR = REPO_ROOT / "core" / "commands"
 SKILLS_DIR = REPO_ROOT / "skills"
 
 DONE = 547  # _data() aus test_auftrag_551 heisst feat-547-x
-TODAY = f"✅ Erledigt: #{DONE} ist fertig. Du kannst /clear ausführen und das nächste Issue starten."
+TODAY = f"✅ Erledigt: #{DONE} ist fertig."
 SOURCE_TEXT = {"epic": "gleiche Sammelaufgabe", "milestone": "gleicher Meilenstein",
                "related": "knüpft an eine Aufgabe an", "priority": "wichtigste offene Aufgabe"}
 EXPECT = {"epic": 610, "milestone": 620, "related": 630, "priority": 640}
@@ -199,8 +199,8 @@ def _case(tmp_path: Path, label: str, kind: str = "epic", gh: bool = True,
 
 
 def _suggest_line(n: int, reason: str) -> str:
-    return (f"✅ Erledigt: #{DONE} ist fertig. Du kannst /clear ausführen und mit "
-            f"/00-intake #{n} weitermachen ({reason}).")
+    return (f"✅ Erledigt: #{DONE} ist fertig. Als Nächstes startet die Sitzung "
+            f"#{n} selbst ({reason}).")
 
 
 def _session_lock(proj: Path, sid: str, issue: str) -> None:
@@ -513,7 +513,7 @@ class TestCache:
         assert res.returncode == 0, (res.stdout, res.stderr)
         assert _kv(res.stdout, "SUGGEST_ISSUE") == "612", res.stdout
         footer = _kv(res.stdout, "FOOTER")
-        assert "/00-intake #612" in footer, footer
+        assert "startet die Sitzung #612" in footer, footer
         assert _plan_tail(proj, env) == footer
 
 
@@ -612,7 +612,7 @@ class TestNetzfrei:
         res = _cli(proj, "endstate", env=env)
         assert res.returncode == 0, (res.stdout, res.stderr)
         footer = _kv(res.stdout, "FOOTER")
-        assert "/00-intake #610" in footer, footer
+        assert "startet die Sitzung #610" in footer, footer
         assert _calls(log), "endstate holt die Rohdaten"
         log.write_text("")
 
@@ -749,7 +749,7 @@ class TestFooterGate:
         data = _data(name=WF550)
         assert wf.expected_footer_command(data) is None
         line = wf.end_state(data, suggest=sug)["line"]
-        assert "/00-intake #612" in line and line.startswith("✅ Erledigt"), line
+        assert "startet die Sitzung #612" in line and line.startswith("✅ Erledigt"), line
 
         proj = tmp_path / "proj"
         (proj / ".git").mkdir(parents=True)

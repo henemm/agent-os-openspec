@@ -397,7 +397,7 @@ def test_endstate_schlaegt_kind_des_workspace_epics_vor(tmp_path):
     assert res.returncode == 0, (res.stdout, res.stderr)
     assert _kv(res.stdout, "SUGGEST_ISSUE") == "3003", res.stdout
     assert _kv(res.stdout, "SUGGEST_SOURCE") == "epic", res.stdout
-    assert "/00-intake #3003" in _kv(res.stdout, "FOOTER"), res.stdout
+    assert "startet die Sitzung #3003" in _kv(res.stdout, "FOOTER"), res.stdout
     paths = [c[1] for c in _calls(log) if c and c[0] == "api"]
     assert any("issues/2913/sub_issues" in p for p in paths), paths
     assert ["workspace", "list"] in [json.loads(ln) for ln in hlog.read_text().splitlines()]
@@ -412,8 +412,7 @@ def test_endstate_epic_leer_ohne_ersatzvorschlag(tmp_path):
     res = _cli(proj, "endstate", env=env)
     assert res.returncode == 0, (res.stdout, res.stderr)
     footer = _kv(res.stdout, "FOOTER")
-    assert footer == ("✅ Erledigt: #547 ist fertig. Du kannst /clear ausführen und das "
-                      "nächste Issue starten."), footer
+    assert footer == "✅ Erledigt: #547 ist fertig.", footer
     assert _kv(res.stdout, "SUGGEST_ISSUE") is None, res.stdout
     assert _kv(res.stdout, "SUGGEST_SOURCE") == "epic-leer", res.stdout
     assert _kv(res.stdout, "SUGGEST_EPIC") == "2913", res.stdout

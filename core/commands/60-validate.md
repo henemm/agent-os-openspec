@@ -124,7 +124,7 @@ Bei `ENDSTATE=waiting`: `workflow.py handoff`; steht `HANDOFF_DONE=` da (#668): 
 - `inline`/`none`: `/00-intake #M` selbst aufrufen.
 
 Bei `ENDSTATE=you` Zeile wörtlich ausgeben, auf den PO warten. Vorschlag (#589, `SUGGEST_ISSUE=`, `SUGGEST_SOURCE=`,
-`SUGGEST_REASON=`): Zeile wörtlich, nichts selbst starten; bei `SUGGEST_SOURCE=epic-leer` Abschlusskriterium des Epics prüfen.
+`SUGGEST_REASON=`): Zeile ausgeben, selbst starten (`ZIEL=keins`: Grund melden); bei `SUGGEST_SOURCE=epic-leer` Abschlusskriterium des Epics prüfen.
 
 ## On Failure
 

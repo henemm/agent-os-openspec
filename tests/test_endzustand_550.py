@@ -42,7 +42,7 @@ SKILLS_DIR = REPO_ROOT / "skills"
 WF = "fix-550-endzustand-demo"
 ISSUE = "550"
 
-DONE_TAIL = ". Du kannst /clear ausführen und das nächste Issue starten."
+DONE_TAIL = "."
 WAIT_TAIL = ". Du musst nichts tun, ich melde mich."
 LINE_RE = re.compile(r"^(✅ Erledigt|⏳ Läuft noch|❗ Du):")
 KIND_PREFIX = {"done": "✅ Erledigt: ", "waiting": "⏳ Läuft noch: ", "you": "❗ Du: "}
@@ -463,3 +463,15 @@ def test_waiting_on_ci_or_agent_gives_waiting_everywhere(tmp_path):
     assert not json.loads(wf_file.read_text()).get("waiting_on")
     res = _cli(proj, "endstate")
     assert _kv(res.stdout, "ENDSTATE") == "you", res.stdout
+
+
+def test_1202_abschlusszeile_nennt_po_nie_als_ausfuehrenden():
+    """#1202: Weder /clear noch /00-intake werden dem PO aufgetragen."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "wf1202", Path(__file__).resolve().parent.parent / "core" / "hooks" / "workflow.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    for text in (mod.END_DONE, mod.END_DONE_SUGGEST):
+        assert "Du kannst" not in text and "/clear" not in text, text
+        assert "/00-intake" not in text, text

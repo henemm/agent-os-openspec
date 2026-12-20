@@ -7,12 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.96.1] - 2026-12-20
+## [4.96.3] - 2026-12-20
 
 ### Added — Herdr-App: Bild-Links aus GitHub-Issues in voller Größe (#1311)
 - Neuer Mod `openspec-bild`: Ein Ctrl/Cmd-Klick auf einen Bild-Link (`github.com/user-attachments/assets/…`, `private-user-images.githubusercontent.com/…`, `github.com/<owner>/<repo>/assets/…`) öffnet das Bild in einem Dialog, so groß wie das Fenster erlaubt und nie größer als seine Pixel; Esc oder ein Klick schließt. Andere Links bleiben beim Browser. Scheitert das Laden, öffnet der Browser wie bisher, dazu die Meldung „Bild nicht geladen“.
-- Laden per Shell: `gh auth token` geht nur über eine Pipe als Kopfzeile an `curl` und nur an `github.com` (nie Argument, Datei oder Ausgabe); das Bild liegt unter einem festen Namen in `<App-Ordner>/cache/openspec-bilder/` und wird beim zweiten Klick nicht neu geladen, die Maße kommen von `sips`. Fehler hinterlassen keine halbe Datei.
-- Einrichten: `python3 scripts/herdr_app_bild.py einrichten` (erst `herdr-app check`, dann kopieren, Eintrag in `link_handlers` jedes persönlichen Layouts); `entfernen` nimmt beides zurück. Ein fremder Ordner `mods/openspec-bild` bleibt unberührt.
+- Laden per Shell: `gh auth token` geht nur über eine Pipe als Kopfzeile an `curl` und nur an `github.com`; das Bild liegt unter festem Namen in `<App-Ordner>/cache/openspec-bilder/`, die Maße kommen von `sips`. Fehler hinterlassen keine halbe Datei.
+- Einrichten: `python3 scripts/herdr_app_bild.py einrichten`; `entfernen` nimmt es zurück.
+
+## [4.96.2] - 2026-12-20
+
+### Fixed — Abschlusszeile schiebt den Folgeauftrag nicht mehr an den PO (#1202)
+- `workflow.py endstate`: „✅ Erledigt: …“ nennt den PO nie als Ausführenden von `/clear` oder `/00-intake`; mit Vorschlag steht dort „Als Nächstes startet die Sitzung #M selbst (<Grund>).“
+- `/60-validate` und `docs/befehle/60-validate.md`/`fusszeile.md`: bei Vorschlag startet die Sitzung den Folgeauftrag selbst (`ZIEL=keins`: Grund melden).
+
+## [4.96.1] - 2026-12-20
+
+### Fixed — Abschluss ohne Auslieferung gibt die Belegung frei (#1184)
+- Ein Workflow ohne Auslieferung (z. B. `no_build_reason`) lässt nie ein `ship-status done|skipped` folgen; sein Eintrag am Issue blieb nach `complete` bzw. `phase phase8_complete` für immer auf „aktiv“. Beides gibt die Belegung jetzt selbst frei. Mit Auslieferung bleibt es wie bisher (Freigabe bei `ship-status`).
 
 ## [4.96.0] - 2026-12-20
 
