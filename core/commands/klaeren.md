@@ -18,7 +18,7 @@ Läuft schon ein Workflow: `python3 .claude/hooks/workflow.py resume <N>` (bei `
 ## Ablauf
 
 1. Ohne Workflow: Einordnung nach den Regeln von `00-intake`. Kurzer Weg: Ergibt sie Direkt oder Fast Track, setze `ablauf` nicht und arbeite wie heute weiter, ohne Rollen.
-2. Nur beim vollen Prozess: `python3 .claude/hooks/workflow.py start --type feature "<name>" --issue <N>`, dann `python3 .claude/hooks/workflow.py set-field ablauf rollen`. `workflow.py start` legt keinen Ticket-Zweig an: Steht die Sitzung auf `main`, `master`, dem Default-Branch oder detached `HEAD`, vor dem ersten Commit `git switch -c <workflow-name>` (wie `60-validate`), sonst sperrt später der Commit von Bauen.
+2. Nur beim vollen Prozess: `python3 .claude/hooks/workflow.py start --type feature "<name>" --issue <N> --begruendung "<KRITERIUM>"`, dann `python3 .claude/hooks/workflow.py set-field ablauf rollen`. `workflow.py start` legt keinen Ticket-Zweig an: Steht die Sitzung auf `main`, `master`, dem Default-Branch oder detached `HEAD`, vor dem ersten Commit `git switch -c <workflow-name>` (wie `60-validate`), sonst sperrt der Commit von Bauen.
 3. `10-context`, bei Bedarf `20-analyse`, dann `30-write-spec` samt PO-Briefing.
 4. Testangaben und betroffene Dateien eintragen: `workflow.py set-field test_command "<Befehl>"`, `workflow.py set-field test_env "<Umgebung>"`, betroffene Dateien wie in `30-write-spec`.
 5. Vor der Freigabe-Frage: Notizen setzen, Kontext, Spec und Briefing committen. Erst danach die Freigabe zeigen. Nur diese Sitzung nennt das Freigabe-Wort; die Autonomie-Einstellung gilt wie heute (`auto-approve`).

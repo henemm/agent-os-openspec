@@ -352,9 +352,23 @@ def _pr_body(number: int) -> "str | None":
     return str(data.get("body") or "") if isinstance(data, dict) else None
 
 
-def _has_closes(body: str, issue: int) -> bool:
-    return bool(re.search(rf"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#{issue}(?!\d)",
+def _has_closes(body: str, issue: "int | None") -> bool:
+    """Schließ-Vermerk für `issue`; ohne Nummer zählt jeder ausdrückliche Vermerk (#1304)."""
+    nummer = issue or r"[1-9]\d*"
+    return bool(re.search(rf"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#{nummer}(?!\d)",
                           body, re.IGNORECASE))
+
+
+def closes_hindernis(number: int, issue: "int | None", ensured: bool) -> "str | None":
+    """Grund, warum der Schließ-Vermerk den Merge verhindert; None = Vermerk steht (#1304)."""
+    if issue:
+        return None if ensured else f"Ergänzung von `Closes #{issue}` im PR-Text fehlgeschlagen"
+    body = _pr_body(number)
+    if body is None:
+        return "PR-Text nicht lesbar"
+    if _has_closes(body, None):
+        return None
+    return "kein Workflow mit Issue-Nummer bekannt und im PR-Text steht keiner"
 
 
 def ensure_closes(number: int, issue: int) -> bool:
@@ -629,10 +643,9 @@ def main(argv: "list[str] | None" = None) -> int:
         print("MERGED=no")
         ship_status("failed", f"PR {number}: Merge-Konflikt mit dem Default-Branch")
         return 1
-    if not closes_ok:
-        _note("kein Schließ-Vermerk `Closes #<N>` im PR-Text (" + (
-            f"Ergänzung für #{issue} fehlgeschlagen" if issue
-            else "keine Issue-Nummer des Workflows bekannt") + "): nicht gemergt")
+    hindernis = closes_hindernis(number, issue, closes_ok)
+    if hindernis:
+        _note(f"Schließ-Vermerk `Closes #<N>` nicht belegt ({hindernis}): nicht gemergt")
         print("MERGED=no")
         ship_status("failed", f"PR {number}: Schließ-Vermerk fehlt")
         return 1

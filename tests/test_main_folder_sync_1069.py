@@ -833,3 +833,50 @@ def test_quoted_push_text_in_commit_message_does_not_trigger(repo):
     assert res.returncode == 0, res.stderr
     assert res.stdout.strip() == ""
     assert _head(repo.main) == before
+
+
+# --- #1106: kurzzeitig schmutziger Status beim gleichzeitigen Nachziehen -----------
+
+def _blocker_with_status(monkeypatch, tmp_path, outputs):
+    """_blocker mit gestelltem `git status`; liefert (Ergebnis, Anzahl Status-Aufrufe, Schlafzeit)."""
+    import session_banner
+    calls = {"status": 0}
+    slept = []
+
+    def fake_git(args, cwd, timeout):
+        if args[:1] == ["status"]:
+            i = min(calls["status"], len(outputs) - 1)
+            calls["status"] += 1
+            return outputs[i]
+        if args[:1] == ["rev-parse"]:
+            return "nonexistent-marker"
+        return ""  # merge-base --is-ancestor: Erfolg
+
+    monkeypatch.setattr(session_banner, "_git", fake_git)
+    monkeypatch.setattr("time.sleep", lambda s: slept.append(s))
+    res = session_banner._blocker(tmp_path, "origin/main", lambda cap: cap)
+    return res, calls["status"], sum(slept)
+
+
+def test_transient_dirty_status_is_remeasured(env, tmp_path, monkeypatch):
+    """AC-1 (#1106): erst `A  x` (Index neu, HEAD alt), dann leer -> kein Hindernis."""
+    res, n, _ = _blocker_with_status(monkeypatch, tmp_path, ["A  x.txt", ""])
+    assert res is None
+    assert n == 2
+
+
+def test_persistent_dirty_status_still_blocks_within_a_second(env, tmp_path, monkeypatch):
+    """AC-2 (#1106): dauerhaft schmutzig -> blockiert, Nachmessung hoechstens ~1 s."""
+    import session_banner
+    res, n, slept = _blocker_with_status(monkeypatch, tmp_path, [" M a.txt"])
+    assert res == session_banner._UNSAVED
+    assert n >= 2
+    assert slept <= 1.0
+
+
+def test_clean_status_is_measured_once_without_sleep(env, tmp_path, monkeypatch):
+    """AC-3 (#1106): sauber -> eine Messung, kein Schlafen."""
+    res, n, slept = _blocker_with_status(monkeypatch, tmp_path, [""])
+    assert res is None
+    assert n == 1
+    assert slept == 0

@@ -1,0 +1,780 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht
+plugins: xdist-3.9.0
+created: 4/4 workers
+4 workers [48 items]
+
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                         [100%]
+=================================== FAILURES ===================================
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/mod.json'
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/link.js'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/link.js'
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['python3', '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_...s-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:325: AssertionError: python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/main.js'
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/main.js'
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   assert 2 == 0
+     +  where 2 = CompletedProcess(args=['python3', '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_...s-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory\n").returncode
+     +    where CompletedProcess(args=['python3', '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_...s-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory\n") = skript({'app': PosixPath('/tmp/pytest-of-hem/pytest-11037/popen-gw0/test_ac6_fremder_ordner_bleibt0/app'), 'bin': PosixPath('...t0/bin'), 'prot': PosixPath('/tmp/pytest-of-hem/pytest-11037/popen-gw0/test_ac6_fremder_ordner_bleibt0/herdr-app.txt')}, 'entfernen')
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:355: assert 2 == 0
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   assert (2 != 0 and 'check' in ('' + "python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory\n"))
+     +  where 2 = CompletedProcess(args=['python3', '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_...s-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory\n").returncode
+     +  and   '' = CompletedProcess(args=['python3', '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_...s-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory\n").stdout
+     +  and   "python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory\n" = CompletedProcess(args=['python3', '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_...s-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory\n").stderr
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:361: assert (2 != 0 and 'check' in ('' + "python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory\n"))
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   AssertionError: node:internal/errors:496
+          ErrorCaptureStackTrace(err);
+          ^
+      
+      Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js' imported from /home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/[eval1]
+          at new NodeError (node:internal/errors:405:5)
+          at finalizeResolution (node:internal/modules/esm/resolve:327:11)
+          at moduleResolve (node:internal/modules/esm/resolve:980:10)
+          at defaultResolve (node:internal/modules/esm/resolve:1193:11)
+          at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:403:12)
+          at ModuleLoader.resolve (node:internal/modules/esm/loader:372:25)
+          at ModuleLoader.getModuleJob (node:internal/modules/esm/loader:249:38)
+          at ModuleWrap.<anonymous> (node:internal/modules/esm/module_job:76:39)
+          at link (node:internal/modules/esm/module_job:75:36) {
+        url: 'file:///home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',
+        code: 'ERR_MODULE_NOT_FOUND'
+      }
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '--input-type=module', '-e', 'import * as b from "file:///home/hem/agent-os-op...ssue-1311-bildansicht/core/herdr-app/openspec-bild/bild.js',\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v18.19.1\n").returncode
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:44: AssertionError: node:internal/errors:496
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild'
+/usr/lib/python3.12/shutil.py:598: FileNotFoundError: [Errno 2] No such file or directory: '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/core/herdr-app/openspec-bild'
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/415168131976/scratchpad/venv/bin/python
+E   assert 2 == 0
+     +  where 2 = CompletedProcess(args=['python3', '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_...s-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory\n").returncode
+     +    where CompletedProcess(args=['python3', '/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_...s-openspec/.claude/worktrees/issue-1311-bildansicht/scripts/herdr_app_bild.py': [Errno 2] No such file or directory\n") = skript({'app': PosixPath('/tmp/pytest-of-hem/pytest-11037/popen-gw2/test_ac6_entfernen_nimmt_beide0/app'), 'bin': PosixPath('...e0/bin'), 'prot': PosixPath('/tmp/pytest-of-hem/pytest-11037/popen-gw2/test_ac6_entfernen_nimmt_beide0/herdr-app.txt')}, 'einrichten')
+/home/hem/agent-os-openspec/.claude/worktrees/issue-1311-bildansicht/tests/test_herdr_app_bild_1311.py:339: assert 2 == 0
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_andere_nicht[https://raw.githubusercontent.com/henemm/x/main/bild.png]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_bildlinks[https://private-user-images.githubusercontent.com/36158142/412345678-0f3c2a1e.png?jwt=eyJhbGciOi.x.y]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_andere_nicht[https://github.com/user-attachments/files/123/bericht.pdf]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_regeln_in_mod_json_und_bild_js_gleich
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_andere_nicht[https://github.com.evil.com/user-attachments/assets/0f3c2a1e]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_bildlinks[https://github.com/henemm/agent-os-openspec/assets/36158142/0f3c2a1e-7b6d-4c11-9a2e-5d8f0b1c2d3e]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_andere_nicht[https://example.com/user-attachments/assets/0f3c2a1e]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_bildlinks[https://github.com/user-attachments/assets/0f3c2a1e-7b6d-4c11-9a2e-5d8f0b1c2d3e]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_andere_nicht[https://private-user-images.githubusercontent.com.evil.com/1/2.png]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_andere_nicht[https://github.com/henemm/agent-os-openspec/issues/1311]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_bildlinks[https://github.com/user-attachments/assets/0f3c2a1e-7b6d-4c11-9a2e-5d8f0b1c2d3e?raw=1]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_andere_nicht[https://avatars.githubusercontent.com/u/36158142]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_andere_nicht[http://github.com/user-attachments/assets/0f3c2a1e]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_python_re_trifft_andere_nicht[https://evil.com/?u=https://github.com/user-attachments/assets/0f3c2a1e]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac3_fehler_endet_mit_code_ohne_halbe_datei[gh]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac2_laden_fester_name_masse_kein_token[https://github.com/user-attachments/assets/0f3c2a1e-7b6d-4c11-9a2e-5d8f0b1c2d3e]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac2_private_user_images_ohne_token
+FAILED tests/test_herdr_app_bild_1311.py::test_ac1_istbild_wie_regeln - Asser...
+FAILED tests/test_herdr_app_bild_1311.py::test_ac2_laden_fester_name_masse_kein_token[https://github.com/henemm/agent-os-openspec/assets/36158142/0f3c2a1e-7b6d-4c11-9a2e-5d8f0b1c2d3e]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac3_fehler_endet_mit_code_ohne_halbe_datei[sips]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac3_fehler_endet_mit_code_ohne_halbe_datei[curl]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac3_nach_fehler_laedt_der_naechste_aufruf
+FAILED tests/test_herdr_app_bild_1311.py::test_ac2_dateiname_stabil_ohne_abfrageteil_und_eindeutig
+FAILED tests/test_herdr_app_bild_1311.py::test_ac4_passt_nie_groesser_seitenverhaeltnis_bleibt[1600-900-800-800]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac4_passt_nie_groesser_seitenverhaeltnis_bleibt[300-1200-900-600]
+FAILED tests/test_herdr_app_bild_1311.py::test_parse_masse - AssertionError: ...
+FAILED tests/test_herdr_app_bild_1311.py::test_ac4_passt_nie_groesser_seitenverhaeltnis_bleibt[5000-5000-1280-720]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac4_passt_nie_groesser_seitenverhaeltnis_bleibt[1920-1080-1920-1080]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac4_passt_nie_groesser_seitenverhaeltnis_bleibt[1-1-10-10]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac4_passt_nie_groesser_seitenverhaeltnis_bleibt[400-300-1000-1000]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac4_passt_sicherer_wert[werte0]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac4_passt_sicherer_wert[werte3]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac4_passt_sicherer_wert[werte2]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac4_passt_sicherer_wert[werte1]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac4_passt_sicherer_wert[werte4]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac5_treffer_oeffnet_dialog_handled
+FAILED tests/test_herdr_app_bild_1311.py::test_ac5_nicht_treffer_pass_ohne_laden
+FAILED tests/test_herdr_app_bild_1311.py::test_ac4_passt_sicherer_wert[werte5]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac5_link_js_exportiert_handlelink_ueber_behandle
+FAILED tests/test_herdr_app_bild_1311.py::test_ac6_einrichten_kopiert_und_traegt_einmalig_ein
+FAILED tests/test_herdr_app_bild_1311.py::test_ac5_fehler_pass_mit_meldung[ladefehler]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac5_main_js_schliesst_mit_esc_und_klick
+FAILED tests/test_herdr_app_bild_1311.py::test_ac6_fremder_ordner_bleibt - as...
+FAILED tests/test_herdr_app_bild_1311.py::test_ac6_check_fehler_aendert_nichts
+FAILED tests/test_herdr_app_bild_1311.py::test_ac5_fehler_pass_mit_meldung[massfehler]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac5_fehler_pass_mit_meldung[exec-wirft]
+FAILED tests/test_herdr_app_bild_1311.py::test_ac5_mod_check_gruen - FileNotF...
+FAILED tests/test_herdr_app_bild_1311.py::test_ac6_entfernen_nimmt_beides_zurueck
+============================= 48 failed in 13.52s ==============================

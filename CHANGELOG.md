@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.11] - 2026-12-20
+
+### Fixed — `/klaeren` startet ohne überflüssigen Intake-Hinweis (#1241)
+- Der Startbefehl im Befehlstext gibt das Kriterium aus der Einordnung als `--begruendung` mit. Der Hinweis aus #1215 erscheint damit nur noch, wenn die Begründung wirklich fehlt.
+
+## [4.96.10] - 2026-12-20
+
+### Fixed — Leitstand mit Plugin-Kennung wird nicht mehr von der Worktree-Pflicht blockiert (#1309)
+- `session_singleton_guard.py`: `agent_type` `agent-os-openspec:leitstand` (so setzt Claude Code die Kennung bei Plugin-Agenten, per Probe belegt) gilt wie `leitstand` als Leitstand-Hauptsitzung, weiterhin nur ohne `agent_id`; Namen, die nur auf `leitstand` enden, bleiben gesperrt.
+
+## [4.96.9] - 2026-12-20
+
+### Fixed — `ship.py` liefert ohne Workflow aus, wenn der PR-Text einen Schließ-Vermerk trägt (#1304)
+- Passt kein Workflow mit Issue-Nummer zum Branch, zählt ein ausdrücklicher Vermerk (`Closes #<N>`, auch `Fixes`/`Resolves`) im PR-Text. Aus dem Branch-Namen wird weiterhin nichts geraten (#912).
+- Wird nicht gemergt, nennt die Meldung den tatsächlichen Grund: Ergänzung fehlgeschlagen, PR-Text nicht lesbar oder kein Vermerk vorhanden.
+
+## [4.96.8] - 2026-12-20
+
+### Fixed — Abgleich des Hauptordners meldet nicht mehr fälschlich „ungespeicherte Änderungen“ (#1106)
+- Läuft gleichzeitig ein zweiter Abgleich mit Fast-Forward, zeigt `git status` kurz gestagte Dateien (Index neu, `HEAD` noch alt). `_blocker` misst eine schmutzige Antwort jetzt bis zu viermal im Abstand von 0,2 s nach; nur dauerhaft schmutzige Ordner blockieren weiter. Das behebt das Flackern von `test_concurrent_sync_ends_consistent` (macOS und Linux-CI); der Test selbst ist unverändert.
+
+## [4.96.7] - 2026-12-20
+
+### Added — Herdr-App: Bild-Links aus GitHub-Issues in voller Größe (#1311)
+- Neuer Mod `openspec-bild`: Ein Ctrl/Cmd-Klick auf einen Bild-Link (`github.com/user-attachments/assets/…`, `private-user-images.githubusercontent.com/…`, `github.com/<owner>/<repo>/assets/…`) öffnet das Bild in einem Dialog, so groß wie das Fenster erlaubt und nie größer als seine Pixel; Esc oder ein Klick schließt. Andere Links bleiben beim Browser. Scheitert das Laden, öffnet der Browser wie bisher, dazu die Meldung „Bild nicht geladen“.
+- Laden per Shell: `gh auth token` geht nur über eine Pipe als Kopfzeile an `curl` und nur an `github.com`; das Bild liegt unter festem Namen in `<App-Ordner>/cache/openspec-bilder/`, die Maße kommen von `sips`. Fehler hinterlassen keine halbe Datei.
+- Einrichten: `python3 scripts/herdr_app_bild.py einrichten`; `entfernen` nimmt es zurück.
+
 ## [4.96.6] - 2026-12-20
 
 ### Changed — Entscheidungen an den PO tragen ihren Inhalt selbst (#1315)
@@ -1048,7 +1076,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `lage_uebersicht._machines()`: Ist `herdr.plan_pane.machines` leer (Cron startet im Home-Verzeichnis, keine Config in Sicht), gilt die `config.yaml` im Wurzelordner des Plugins neben `core/hooks`. Eine gefüllte Liste bleibt unverändert.
 - `dirigent_dienst._starten` merkt sich die Pane jeder erfolgreich gestarteten Sitzung als `rechner|pane` unter `starts` in `zustand.json`; `_zustand_lesen` verwirft Einträge älter als 7 Tage und liest alte Dateien ohne `starts` fehlerfrei.
 - `dirigent_po._panes()` nimmt diese Panes hinzu: Läuft dort zwei Takte in Folge kein Claude-Agent mehr, schließt der Dienst den Bereich und protokolliert `verwaist_schliessen`.
-
 
 ## [4.48.66] - 2026-12-15
 

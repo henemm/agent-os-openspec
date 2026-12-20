@@ -1,0 +1,14 @@
+FF.                                                                      [100%]
+=================================== FAILURES ===================================
+__________________ test_transient_dirty_status_is_remeasured ___________________
+tests/test_main_folder_sync_1069.py:864: in test_transient_dirty_status_is_remeasured
+    assert res is None
+E   AssertionError: assert 'Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien' is None
+__________ test_persistent_dirty_status_still_blocks_within_a_second ___________
+tests/test_main_folder_sync_1069.py:873: in test_persistent_dirty_status_still_blocks_within_a_second
+    assert n >= 2
+E   assert 1 >= 2
+=========================== short test summary info ============================
+FAILED tests/test_main_folder_sync_1069.py::test_transient_dirty_status_is_remeasured
+FAILED tests/test_main_folder_sync_1069.py::test_persistent_dirty_status_still_blocks_within_a_second
+2 failed, 1 passed, 37 deselected in 0.35s
