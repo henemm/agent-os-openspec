@@ -16,7 +16,7 @@ def test_selbe_sitzung_schliesst_nichts(capsys):
 def test_neues_terminal_nur_eigenes_terminal(capsys):
     workflow._print_same_start("yes", "", "/60-validate #1")
     out = capsys.readouterr().out
-    assert "hc kill $HC_TERMINAL_ID" in out and "nie `space.close`" in out
+    assert "hc kill $HC_TERMINAL_ID" in out and "nie den ganzen Bereich schließen" in out
 
 
 def test_ohne_start_keine_schliessen_zeile(capsys):

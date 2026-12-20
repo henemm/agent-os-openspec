@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed — Übergabe: Nachfolgerin im eigenen Bereich, Ausgabe nennt das Schließen (#1312, #1218)
 - Läuft die Übergabe ohne `herdr-app` über `hc run`, bekommt die Nachfolgerin eine frische Kennung `herdr.space=sp<32 hex>`: eigener Eintrag in der Seitenleiste, und das Schließen des Bereichs der Vorgängerin beendet sie nicht mehr mit. Vorher erbte sie den Bereich der Vorgängerin (oder gar keinen).
-- `handoff --same --start` gibt bei `STARTED=yes` je Weg eine Zeile `SCHLIESSEN=` aus: Fortsetzung im selben Terminal (/clear) = nichts schließen (auch kein `hc kill`); neues Terminal = nur das eigene per `hc kill $HC_TERMINAL_ID`, nie `space.close`.
+- `handoff --same --start` gibt bei `STARTED=yes` je Weg eine Zeile `SCHLIESSEN=` aus: Fortsetzung im selben Terminal (/clear) = nichts schließen (auch kein `hc kill`); neues Terminal = nur das eigene per `hc kill $HC_TERMINAL_ID`, nie den ganzen Bereich schließen.
 
 ## [4.96.2] - 2026-12-20
 

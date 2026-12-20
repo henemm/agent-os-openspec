@@ -8914,9 +8914,9 @@ def _handoff_same_clear() -> bool:
 
 
 SCHLIESSEN_KEIN = ("SCHLIESSEN=nichts: dieselbe Sitzung setzt im selben Terminal fort; "
-                   "weder `hc kill` noch `space.close` (#1312)")
+                   "weder `hc kill` noch einen Bereich schließen (#1312)")
 SCHLIESSEN_EIGENES = ("SCHLIESSEN=nur das eigene Terminal: `hc kill $HC_TERMINAL_ID`, "
-                      "zeitversetzt nach der letzten Antwort; nie `space.close` (#1312)")
+                      "zeitversetzt nach der letzten Antwort; nie den ganzen Bereich schließen (#1312)")
 
 
 def _print_same_start(started: str, reason, nxt, selbst: bool = False) -> None:
