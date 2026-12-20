@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.13] - 2026-12-20
+
+### Added — Cockpit: Auslastung der Rechner (#1262)
+- Neue Tabelle im Cockpit-Fuß: je Rechner Plätze, Prozessor, Speicher, Sitzungen (arbeiten/wartet/ruhen) und Zustand frei/voll/ausgelastet; nicht erreichbare Rechner grau mit letztem Stand; Klick filtert nach Rechner. Messung durch das neue `core/hooks/dirigent_auslastung.py` (gleiche Sperrregel wie `--ort`), Anzeige in `auslastung.js`; ohne Messung bleibt die bisherige Zahlenzeile.
+
+## [4.96.12] - 2026-12-20
+
+### Fixed — Fertige Sitzung schließt sich auch ohne Auftrag und ohne Registereintrag (#1247)
+- `herdr_selbst_schliessen.py`: Der Hook merkt sich beim Prompt die Nummer direkt hinter `/00-intake` je Terminal (mit Erzeugungszeit, neu vergebene Kennungen erben sie nicht; beim Entfernen gelöscht). Zum Schließen zählen Auftrag und diese Nummer, das Sitzungsregister nur als Rückfall. Offenes Issue, Workflow nicht fertig oder Fortsetzung per `/clear` bzw. `handoff --same` schließen weiterhin nichts.
+
 ## [4.96.11] - 2026-12-20
 
 ### Fixed — `/klaeren` startet ohne überflüssigen Intake-Hinweis (#1241)

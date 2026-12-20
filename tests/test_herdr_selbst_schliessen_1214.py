@@ -193,7 +193,7 @@ def hss(welt, tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "framework_disabled", lambda: False)
     monkeypatch.setattr(mod, "geraet", lambda: str(tmp_path / "ttys999"))
     issues = [1214]
-    monkeypatch.setattr(mod, "sitzungs_issues", lambda: list(issues))
+    monkeypatch.setattr(mod, "sitzungs_issues", lambda *a: list(issues))
     import workflow  # noqa: PLC0415 — kein echter aktiver Workflow im Test
     monkeypatch.setattr(workflow, "read_active_workflow_fast", lambda: None)
     started = []

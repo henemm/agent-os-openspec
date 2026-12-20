@@ -115,5 +115,47 @@ class TestUnterEpicZoom:
     def test_zoomseite_findet_unter_epic(self):
         assert re.search(r"epicGruppen\(p, true\)", _rumpf(self.main(), "zoomSeite"))
 
-    def test_zurueck_zuerst_zum_epic_darueber(self):
-        assert ".von" in _rumpf(self.main(), "zurueck")
+
+
+# Leitstand-Bescheid zu AC-5: Maus und Esc sind im Fensterbild nicht belegt, deshalb hier. Zahl und Liste der Epics passen zusammen.
+@braucht_node
+class TestZahlUndListe:
+    def test_unter_epic_zaehlt_nicht_extra(self, jsb):
+        _, p = lage(jsb)
+        assert any(z["tiefe"] for z in p["epics"])  # Daten enthalten ein Unter-Epic
+        haupt = [z for z in p["epics"] if not z["tiefe"]]
+        assert jsb("return m.epicAnzahl(d.p);", p=p) == len(haupt) < len(p["epics"])
+        assert jsb("return m.rechtsKopf(d.p);", p=p).startswith(f"{len(haupt)} offene Epics")
+
+
+@braucht_node
+class TestZoomZurueck:
+    def schritt(self, jsb, projekt, zoom):
+        return jsb("return m.zoomZurueck(d.s);", s={"projekt": projekt, "zoom": zoom})
+
+    def test_esc_und_zurueck_gehen_stufe_fuer_stufe(self, jsb):  # AC-3
+        unter = {"epic": "130", "von": {"epic": "100"}}
+        assert self.schritt(jsb, "shop", unter) == {"projekt": "shop", "zoom": {"epic": "100"}}  # Unter-Epic -> Epic
+        assert self.schritt(jsb, "shop", {"epic": "100"}) == {"projekt": "shop", "zoom": None}  # Epic -> Projekt
+        assert self.schritt(jsb, "shop", None) == {"projekt": None, "zoom": None}  # Projekt -> Übersicht
+
+
+class TestMausUndEsc:
+    def main(self):
+        return (COCKPIT / "main.js").read_text(encoding="utf-8")
+
+    def test_escape_ruft_zurueck_im_cockpit(self):
+        zeile = next(z for z in self.main().splitlines() if z.lstrip().startswith('if (druck') and 'ansicht === "cockpit"' in z)
+        assert "this.projekt" in zeile and "this.zurueck(cx)" in zeile
+        assert "zoomZurueck(this)" in _rumpf(self.main(), "zurueck")
+
+    def test_klicks_der_zoomstufen(self):
+        main = self.main()
+        assert '"lw-zz", "‹ Zurück · esc", (_e, cx) => this.zurueck(cx)' in main  # Knopf Zurück
+        assert 'teil("lw-zk-1", "Alle Projekte", this.zuStufe(1))' in main and 'teil("lw-zk-2", p.name, this.zuStufe(2))' in main  # Brotkrume
+        assert "this.zoom = { epic: e.nr }" in main  # Klick auf ein Epic: Stufe 3
+        assert "this.zoom = { epic: u.nr, von: this.zoom }" in main  # Klick auf ein Unter-Epic
+
+    def test_keine_methode_doppelt(self):  # die zweite Definition überschriebe die erste (Epic-Karte gegen Entscheidungs-Karte)
+        namen = re.findall(r"^  ([a-zA-Z]\w*)\([^)]*\) \{", self.main(), re.M)
+        assert len(namen) == len(set(namen)), sorted({n for n in namen if namen.count(n) > 1})

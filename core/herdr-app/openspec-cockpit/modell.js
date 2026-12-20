@@ -171,7 +171,7 @@ export function cockpit(alle, stapel, github, gemerkt = {}) {
     const { zeilen, gruppen, ohneEpic } = epicZeilen(p.epics, p.wartet, laeuft, p.sitzungen), ruht = !p.wartet.length && !laeuft.length;
     const zustand = aeltestes ? "steht" : p.wartet.length ? "wartet" : laeuft.length ? "laeuft" : p.heute.length ? "fertig" : "ruht";
     return { name, repo: p.repo, zustand, zustandText: aeltestes ? `steht ${aeltestes.dauer}` : ZUSTAND[zustand], wartet: p.wartet, laeuft,
-      sitzungen: p.sitzungen, heute: p.heute, epics: zeilen, ...sichtbarkeit(gruppen), ohneEpic, ruhText: ruht ? ruhText(zeilen.length) : null };
+      sitzungen: p.sitzungen, heute: p.heute, epics: zeilen, ...sichtbarkeit(gruppen), ohneEpic, ruhText: ruht ? ruhText(zeilen.filter(z => !z.tiefe).length) : null };
   }).sort((a, b) => RANG[a.zustand] - RANG[b.zustand] || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
   const laufend = laufende(alle), rechner = new Map();
   for (const s of laufend) rechner.set(s.rechner, (rechner.get(s.rechner) ?? 0) + 1);
@@ -181,7 +181,7 @@ export function cockpit(alle, stapel, github, gemerkt = {}) {
     { id: "steht", n: stapel.filter(x => x.steht).length, text: "davon steht" },
     { id: "laeuft", n: laufend.length, text: laufend.length === 1 ? "läuft" : "laufen" },
     { id: "heute", n: github ? github.heute.length : null, text: "heute fertig" },
-    { id: "offen", n: github ? summe("fertig") : null, text: `von ${summe("gesamt")} fertig`, zusatz: `in ${zeilen.length} offenen Epics` },
+    { id: "offen", n: github ? summe("fertig") : null, text: `von ${summe("gesamt")} fertig`, zusatz: `in ${zeilen.filter(z => !z.tiefe).length} offenen Epics` },
   ] };
 }
 
@@ -189,6 +189,10 @@ export function cockpit(alle, stapel, github, gemerkt = {}) {
 export function gefiltert(projekte, filter) {
   const passt = { wartet: p => p.wartet.length, steht: p => p.wartet.some(x => x.steht), laeuft: p => p.laeuft.length,
     heute: p => p.heute.length, offen: p => p.epics.some(v => v.gesamt > v.fertig) }[filter];
+  if (typeof filter === "string" && filter.startsWith("rechner:")) { // Zeile der Auslastung (#1262)
+    const namen = filter.slice(8).split("|");
+    return projekte.filter(p => (p.sitzungen ?? []).some(s => namen.includes(s.rechner)));
+  }
   return passt ? projekte.filter(passt) : projekte;
 }
 
@@ -218,7 +222,11 @@ const SATZ = { Kontext: t => `Liest sich ein in „${t}“`, Analyse: t => `Unte
   Gegenprüfung: t => `Lässt „${t}“ gegenprüfen`, Abnahme: t => `Prüft das Ergebnis von „${t}“`, Auslieferung: t => `Liefert „${t}“ aus` };
 export const sitzungSatz = s => (SATZ[s.schritt] ?? (t => `Arbeitet an „${t}“`))(s.titel);
 export const sitzungMeta = (s, jetzt) => [s.ticket && `#${s.ticket}`, dauer(s.since, jetzt), s.rechner].filter(Boolean).join(" · ");
-export const rechtsKopf = p => `${p.epics.length} offene Epics · ${p.wartet.length === 1 ? "1 Frage" : `${p.wartet.length} Fragen`} an dich · ${p.laeuft.length} in Arbeit`;
+// Unter-Epics stehen im Epic darüber und zählen nicht extra: Zahl und Liste passen zusammen.
+export const epicAnzahl = p => p.epics.filter(e => !e.tiefe).length;
+// Eine Zoomstufe zurück (Esc und „‹ Zurück“): vom Unter-Epic zum Epic darüber, vom Epic zum Projekt, vom Projekt zur Übersicht.
+export const zoomZurueck = ({ projekt, zoom }) => zoom ? { projekt, zoom: zoom.von ?? null } : { projekt: null, zoom: null };
+export const rechtsKopf = p => `${epicAnzahl(p)} offene Epics · ${p.wartet.length === 1 ? "1 Frage" : `${p.wartet.length} Fragen`} an dich · ${p.laeuft.length} in Arbeit`;
 export function rechtsFuss(p) {
   const r = p.sitzungen.filter(s => !p.laeuft.includes(s) && !p.wartet.some(x => x.sitzung === s)).length; // ruhend: weder laufend noch mit offener Frage
   return `Heute fertig: ${p.heute.length} · ${r} ruhende ${r === 1 ? "Sitzung" : "Sitzungen"}`;
