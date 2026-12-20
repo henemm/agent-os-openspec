@@ -53,14 +53,34 @@ def erledigt(message) -> bool:
     return letzte is not None and bool(_ERLEDIGT_RE.match(letzte))
 
 
-def sitzungs_issues() -> list:
-    """Alle Issue-Nummern des eigenen Auftrags (offen und abgehakt); [] ohne Auftrag."""
+def sitzungs_issues(session_id: str = "") -> list:
+    """Alle Issue-Nummern des eigenen Auftrags (offen und abgehakt).
+
+    Ohne Auftrag (#1247: `/00-intake #N` und ein Workflow-Start legen keinen an) gilt der
+    Issue-Eintrag der eigenen Sitzung im Sitzungsregister; [] ohne beides.
+    """
     import hook_utils
     auftrag = hook_utils.read_auftrag()
-    if not isinstance(auftrag, dict):
+    if isinstance(auftrag, dict):
+        nummern = [e["n"] for e in auftrag.get("issues") or []
+                   if isinstance(e, dict) and isinstance(e.get("n"), int)]
+        if nummern:
+            return nummern
+    return _register_issues(session_id)
+
+
+def _register_issues(session_id: str) -> list:
+    """Nummern aus `issue` (kommagetrennt) des eigenen Registereintrags; [] bei Fehler."""
+    sid = (session_id or os.environ.get("CLAUDE_CODE_SESSION_ID") or "").strip()
+    if not sid:
         return []
-    return [e["n"] for e in auftrag.get("issues") or []
-            if isinstance(e, dict) and isinstance(e.get("n"), int)]
+    try:
+        import session_singleton_guard as ssg
+        eintrag = ssg._read_lock(ssg._locks_dir() / f"{ssg._safe_sid(sid)}.json")
+        roh = str((eintrag or {}).get("issue") or "")
+        return [int(t) for t in roh.split(",") if t.strip().isdigit()]
+    except Exception:
+        return []
 
 
 def workflow_fertig() -> bool:
@@ -181,7 +201,8 @@ def handle(payload: dict) -> None:
         marke = _setze(term)
     if event != "Stop" or not erledigt(payload.get("last_assistant_message") or ""):
         return
-    nummern = sitzungs_issues()
+    sid = payload.get("session_id") or ""
+    nummern = sitzungs_issues(sid) if sid else sitzungs_issues()
     if nummern and workflow_fertig() and issues_geschlossen(nummern):
         _starte_schliesser([term, marke, binary])
 
