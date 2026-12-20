@@ -26,6 +26,11 @@ Code reference: core/herdr-app/openspec-cockpit/main.js:348, core/herdr-app/open
 Code reference: core/herdr-app/openspec-cockpit/modell.js:174, core/herdr-app/openspec-cockpit/modell.js:184.
 **Implementierer:** Beide behoben (Filter `!z.tiefe`), Erwartung in test_herdr_app_cockpit_1282.py angepasst; 78 Cockpit-Tests grün. AC-5: Fensterbilder (hell/dunkel, iMac, Stand 17ac3657) vom Leitstand belegt.
 
+### Runde 4
+**Adversary:** F001/F002, Umbenennung `epicKarte` nach Merge mit main und neue Tests geprüft, VERIFIED.
+Code reference: core/herdr-app/openspec-cockpit/modell.js:174, core/herdr-app/openspec-cockpit/modell.js:184, core/herdr-app/openspec-cockpit/main.js:697. Keine Befunde; 90 Cockpit-Tests grün, node --check sauber.
+**Implementierer:** Nichts zu beheben.
+
 ## Herkunft der Vorbedingungen
 
 Neu geschriebene Felder phase und wer stammen aus der laufenden bzw. wartenden Sitzung am Issue (Test: test_stand_phase_wer_je_issue).
@@ -36,13 +41,13 @@ VERDICT: VERIFIED
 
 ## Geprüfte Dateien
 
-- sha256:d84924f650f75f4baf13b626a172daaec388b644446e04ab99cbce053d2db053  core/herdr-app/openspec-cockpit/main.js
-- sha256:e7f7ea27f595cbcf479b985ec51daab9c6cbfe3c4b48c369ac11d6fb915c8b44  core/herdr-app/openspec-cockpit/modell.js
+- sha256:d68ad5f6b8740004619f846f21e4bee865a6a2d09b942c8555807237dfd16b12  core/herdr-app/openspec-cockpit/main.js
+- sha256:3d88a9b9acc4e9def8baa6386d400e623c216544c6f266a1be0c2f3926934df3  core/herdr-app/openspec-cockpit/modell.js
 
 ## Prüfbasis
 
-- base: 93f5c7b68cc170035e60ecae71b0987d65196cad
-- blob:5ff27345ac7cca1b17952e1b8eb09e8435bedb70  core/herdr-app/openspec-cockpit/main.js
-- blob:6ba2ff0cd9ff95238d0656e09f347cb9226b5268  core/herdr-app/openspec-cockpit/modell.js
-- fp:bf85a20dabcab8e87a8e7ae9fe149158f271a9c0e6b2664726fe96bc0b643e35  core/herdr-app/openspec-cockpit/main.js
-- fp:367afba64e4fa7ac2a3ef32d9efa1b6526665431ef64a60508c3653e434e4f76  core/herdr-app/openspec-cockpit/modell.js
+- base: cad15cdada182bed4a197b918d138f3bb2392f79
+- blob:babcc7994b4a91a477f0163806e42babe60dcfeb  core/herdr-app/openspec-cockpit/main.js
+- blob:fdffd0a2ff143bd205d5ba117ea665462b290754  core/herdr-app/openspec-cockpit/modell.js
+- fp:b58435b83f4d4657d7533395b7234befc5a3cc5e173dc6141492db806b5ed076  core/herdr-app/openspec-cockpit/main.js
+- fp:e53a9e790d1cf391cb7d05fee871a023e30ba9831c07cc13454dc8d82a97e43d  core/herdr-app/openspec-cockpit/modell.js
