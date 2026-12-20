@@ -1,0 +1,246 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1266-auslastung
+plugins: xdist-3.9.0
+collected 17 items
+
+tests/test_backlog_reihenfolge_1266.py FFFFFF                            [ 35%]
+tests/test_vorschlag_reihenfolge_1266.py FFFFFFFFFFF                     [100%]
+
+=================================== FAILURES ===================================
+_______________________________ test_sortierung ________________________________
+tests/test_backlog_reihenfolge_1266.py:172: in test_sortierung
+    erg = js(OBEN)
+          ^^^^^^^^
+tests/test_backlog_reihenfolge_1266.py:161: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: node:internal/modules/esm/resolve:989
+E         throw error;
+E         ^
+E     
+E     Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_sortierung0/reihenfolge.js' imported from /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_sortierung0/lauf.mjs
+E         at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+E         at moduleResolve (node:internal/modules/esm/resolve:846:10)
+E         at defaultResolve (node:internal/modules/esm/resolve:973:11)
+E         at #cachedDefaultResolve (node:internal/modules/esm/loader:756:20)
+E         at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:776:38)
+E         at ModuleLoader.resolveSync (node:internal/modules/esm/loader:814:56)
+E         at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:655:27)
+E         at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
+E         at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17)
+E         at new ModuleJobSync (node:internal/modules/esm/module_job:616:26) {
+E       code: 'ERR_MODULE_NOT_FOUND',
+E       url: 'file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_sortierung0/reihenfolge.js'
+E     }
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h.../p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_sortierung0/reihenfolge.js'\n}\n\nNode.js v26.14.0\n").returncode
+_____________________________ test_erstes_umordnen _____________________________
+tests/test_backlog_reihenfolge_1266.py:206: in test_erstes_umordnen
+    neu = js(um, datei=d0, id="shop#8", platz=0)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_reihenfolge_1266.py:161: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: node:internal/modules/esm/resolve:989
+E         throw error;
+E         ^
+E     
+E     Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_erstes_umordnen0/reihenfolge.js' imported from /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_erstes_umordnen0/lauf.mjs
+E         at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+E         at moduleResolve (node:internal/modules/esm/resolve:846:10)
+E         at defaultResolve (node:internal/modules/esm/resolve:973:11)
+E         at #cachedDefaultResolve (node:internal/modules/esm/loader:756:20)
+E         at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:776:38)
+E         at ModuleLoader.resolveSync (node:internal/modules/esm/loader:814:56)
+E         at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:655:27)
+E         at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
+E         at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17)
+E         at new ModuleJobSync (node:internal/modules/esm/module_job:616:26) {
+E       code: 'ERR_MODULE_NOT_FOUND',
+E       url: 'file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_erstes_umordnen0/reihenfolge.js'
+E     }
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_erstes_umordnen0/reihenfolge.js'\n}\n\nNode.js v26.14.0\n").returncode
+________________________________ test_zuordnen _________________________________
+tests/test_backlog_reihenfolge_1266.py:248: in test_zuordnen
+    pl = js(ZU, teile=TEILE, id="shop#131", epic="shop#1")
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_reihenfolge_1266.py:161: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: node:internal/modules/esm/resolve:989
+E         throw error;
+E         ^
+E     
+E     Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_zuordnen0/reihenfolge.js' imported from /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_zuordnen0/lauf.mjs
+E         at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+E         at moduleResolve (node:internal/modules/esm/resolve:846:10)
+E         at defaultResolve (node:internal/modules/esm/resolve:973:11)
+E         at #cachedDefaultResolve (node:internal/modules/esm/loader:756:20)
+E         at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:776:38)
+E         at ModuleLoader.resolveSync (node:internal/modules/esm/loader:814:56)
+E         at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:655:27)
+E         at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
+E         at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17)
+E         at new ModuleJobSync (node:internal/modules/esm/module_job:616:26) {
+E       code: 'ERR_MODULE_NOT_FOUND',
+E       url: 'file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_zuordnen0/reihenfolge.js'
+E     }
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_zuordnen0/reihenfolge.js'\n}\n\nNode.js v26.14.0\n").returncode
+______________________________ test_rueckgaengig _______________________________
+tests/test_backlog_reihenfolge_1266.py:299: in test_rueckgaengig
+    erg = js(los + zurueck, teile=TEILE, id="shop#131", epic="shop#1", platz=1)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_reihenfolge_1266.py:161: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: node:internal/modules/esm/resolve:989
+E         throw error;
+E         ^
+E     
+E     Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_rueckgaengig0/reihenfolge.js' imported from /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_rueckgaengig0/lauf.mjs
+E         at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+E         at moduleResolve (node:internal/modules/esm/resolve:846:10)
+E         at defaultResolve (node:internal/modules/esm/resolve:973:11)
+E         at #cachedDefaultResolve (node:internal/modules/esm/loader:756:20)
+E         at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:776:38)
+E         at ModuleLoader.resolveSync (node:internal/modules/esm/loader:814:56)
+E         at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:655:27)
+E         at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
+E         at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17)
+E         at new ModuleJobSync (node:internal/modules/esm/module_job:616:26) {
+E       code: 'ERR_MODULE_NOT_FOUND',
+E       url: 'file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_rueckgaengig0/reihenfolge.js'
+E     }
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_rueckgaengig0/reihenfolge.js'\n}\n\nNode.js v26.14.0\n").returncode
+___________________________ test_fehler_und_konflikt ___________________________
+tests/test_backlog_reihenfolge_1266.py:354: in test_fehler_und_konflikt
+    erg = js(UM_131, datei=d0, lesen=[{"datei": frisch, "sha": "abc"}], schreiben="ok")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_backlog_reihenfolge_1266.py:161: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: node:internal/modules/esm/resolve:989
+E         throw error;
+E         ^
+E     
+E     Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_fehler_und_konflikt0/reihenfolge.js' imported from /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_fehler_und_konflikt0/lauf.mjs
+E         at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+E         at moduleResolve (node:internal/modules/esm/resolve:846:10)
+E         at defaultResolve (node:internal/modules/esm/resolve:973:11)
+E         at #cachedDefaultResolve (node:internal/modules/esm/loader:756:20)
+E         at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:776:38)
+E         at ModuleLoader.resolveSync (node:internal/modules/esm/loader:814:56)
+E         at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:655:27)
+E         at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
+E         at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17)
+E         at new ModuleJobSync (node:internal/modules/esm/module_job:616:26) {
+E       code: 'ERR_MODULE_NOT_FOUND',
+E       url: 'file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_fehler_und_konflikt0/reihenfolge.js'
+E     }
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_fehler_und_konflikt0/reihenfolge.js'\n}\n\nNode.js v26.14.0\n").returncode
+________________________________ test_bedienung ________________________________
+tests/test_backlog_reihenfolge_1266.py:412: in test_bedienung
+    erg = js(f"return [r.taste({AUF}, zustand), r.taste({AB}, zustand), r.taste(T('e'), zustand),"
+tests/test_backlog_reihenfolge_1266.py:161: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: node:internal/modules/esm/resolve:989
+E         throw error;
+E         ^
+E     
+E     Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_bedienung0/reihenfolge.js' imported from /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_bedienung0/lauf.mjs
+E         at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+E         at moduleResolve (node:internal/modules/esm/resolve:846:10)
+E         at defaultResolve (node:internal/modules/esm/resolve:973:11)
+E         at #cachedDefaultResolve (node:internal/modules/esm/loader:756:20)
+E         at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:776:38)
+E         at ModuleLoader.resolveSync (node:internal/modules/esm/loader:814:56)
+E         at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:655:27)
+E         at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
+E         at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17)
+E         at new ModuleJobSync (node:internal/modules/esm/module_job:616:26) {
+E       code: 'ERR_MODULE_NOT_FOUND',
+E       url: 'file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_bedienung0/reihenfolge.js'
+E     }
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...k/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2442/test_bedienung0/reihenfolge.js'\n}\n\nNode.js v26.14.0\n").returncode
+________________ test_oberstes_zuerst[ohne_epic_vor_prioritaet] ________________
+tests/test_vorschlag_reihenfolge_1266.py:110: in test_oberstes_zuerst
+    monkeypatch.setattr(ns, "_reihenfolge_datei", quelle if callable(quelle) else (lambda *_a, **_k: quelle))
+E   AttributeError: <module 'next_suggestion' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1266-auslastung/core/hooks/next_suggestion.py'> has no attribute '_reihenfolge_datei'
+_________________ test_oberstes_zuerst[geschlossen_ignoriert] __________________
+tests/test_vorschlag_reihenfolge_1266.py:110: in test_oberstes_zuerst
+    monkeypatch.setattr(ns, "_reihenfolge_datei", quelle if callable(quelle) else (lambda *_a, **_k: quelle))
+E   AttributeError: <module 'next_suggestion' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1266-auslastung/core/hooks/next_suggestion.py'> has no attribute '_reihenfolge_datei'
+________________ test_oberstes_zuerst[epic_erstes_freies_teil] _________________
+tests/test_vorschlag_reihenfolge_1266.py:110: in test_oberstes_zuerst
+    monkeypatch.setattr(ns, "_reihenfolge_datei", quelle if callable(quelle) else (lambda *_a, **_k: quelle))
+E   AttributeError: <module 'next_suggestion' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1266-auslastung/core/hooks/next_suggestion.py'> has no attribute '_reihenfolge_datei'
+__________________________ test_oberstes_zuerst[spur] __________________________
+tests/test_vorschlag_reihenfolge_1266.py:110: in test_oberstes_zuerst
+    monkeypatch.setattr(ns, "_reihenfolge_datei", quelle if callable(quelle) else (lambda *_a, **_k: quelle))
+E   AttributeError: <module 'next_suggestion' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1266-auslastung/core/hooks/next_suggestion.py'> has no attribute '_reihenfolge_datei'
+______________________ test_oberstes_zuerst[datei_fehlt] _______________________
+tests/test_vorschlag_reihenfolge_1266.py:110: in test_oberstes_zuerst
+    monkeypatch.setattr(ns, "_reihenfolge_datei", quelle if callable(quelle) else (lambda *_a, **_k: quelle))
+E   AttributeError: <module 'next_suggestion' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1266-auslastung/core/hooks/next_suggestion.py'> has no attribute '_reihenfolge_datei'
+________________________ test_oberstes_zuerst[unlesbar] ________________________
+tests/test_vorschlag_reihenfolge_1266.py:110: in test_oberstes_zuerst
+    monkeypatch.setattr(ns, "_reihenfolge_datei", quelle if callable(quelle) else (lambda *_a, **_k: quelle))
+E   AttributeError: <module 'next_suggestion' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1266-auslastung/core/hooks/next_suggestion.py'> has no attribute '_reihenfolge_datei'
+______________________ test_oberstes_zuerst[kein_objekt] _______________________
+tests/test_vorschlag_reihenfolge_1266.py:110: in test_oberstes_zuerst
+    monkeypatch.setattr(ns, "_reihenfolge_datei", quelle if callable(quelle) else (lambda *_a, **_k: quelle))
+E   AttributeError: <module 'next_suggestion' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1266-auslastung/core/hooks/next_suggestion.py'> has no attribute '_reihenfolge_datei'
+__________________________ test_oberstes_zuerst[leer] __________________________
+tests/test_vorschlag_reihenfolge_1266.py:110: in test_oberstes_zuerst
+    monkeypatch.setattr(ns, "_reihenfolge_datei", quelle if callable(quelle) else (lambda *_a, **_k: quelle))
+E   AttributeError: <module 'next_suggestion' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1266-auslastung/core/hooks/next_suggestion.py'> has no attribute '_reihenfolge_datei'
+____________________ test_oberstes_zuerst[nur_fremdes_repo] ____________________
+tests/test_vorschlag_reihenfolge_1266.py:110: in test_oberstes_zuerst
+    monkeypatch.setattr(ns, "_reihenfolge_datei", quelle if callable(quelle) else (lambda *_a, **_k: quelle))
+E   AttributeError: <module 'next_suggestion' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1266-auslastung/core/hooks/next_suggestion.py'> has no attribute '_reihenfolge_datei'
+______________________ test_oberstes_zuerst[lesen_wirft] _______________________
+tests/test_vorschlag_reihenfolge_1266.py:110: in test_oberstes_zuerst
+    monkeypatch.setattr(ns, "_reihenfolge_datei", quelle if callable(quelle) else (lambda *_a, **_k: quelle))
+E   AttributeError: <module 'next_suggestion' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1266-auslastung/core/hooks/next_suggestion.py'> has no attribute '_reihenfolge_datei'
+___________ test_oberstes_zuerst[epic_geschwister_nach_reihenfolge] ____________
+tests/test_vorschlag_reihenfolge_1266.py:110: in test_oberstes_zuerst
+    monkeypatch.setattr(ns, "_reihenfolge_datei", quelle if callable(quelle) else (lambda *_a, **_k: quelle))
+E   AttributeError: <module 'next_suggestion' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1266-auslastung/core/hooks/next_suggestion.py'> has no attribute '_reihenfolge_datei'
+=========================== short test summary info ============================
+FAILED tests/test_backlog_reihenfolge_1266.py::test_sortierung - AssertionErr...
+FAILED tests/test_backlog_reihenfolge_1266.py::test_erstes_umordnen - Asserti...
+FAILED tests/test_backlog_reihenfolge_1266.py::test_zuordnen - AssertionError...
+FAILED tests/test_backlog_reihenfolge_1266.py::test_rueckgaengig - AssertionE...
+FAILED tests/test_backlog_reihenfolge_1266.py::test_fehler_und_konflikt - Ass...
+FAILED tests/test_backlog_reihenfolge_1266.py::test_bedienung - AssertionErro...
+FAILED tests/test_vorschlag_reihenfolge_1266.py::test_oberstes_zuerst[ohne_epic_vor_prioritaet]
+FAILED tests/test_vorschlag_reihenfolge_1266.py::test_oberstes_zuerst[geschlossen_ignoriert]
+FAILED tests/test_vorschlag_reihenfolge_1266.py::test_oberstes_zuerst[epic_erstes_freies_teil]
+FAILED tests/test_vorschlag_reihenfolge_1266.py::test_oberstes_zuerst[spur]
+FAILED tests/test_vorschlag_reihenfolge_1266.py::test_oberstes_zuerst[datei_fehlt]
+FAILED tests/test_vorschlag_reihenfolge_1266.py::test_oberstes_zuerst[unlesbar]
+FAILED tests/test_vorschlag_reihenfolge_1266.py::test_oberstes_zuerst[kein_objekt]
+FAILED tests/test_vorschlag_reihenfolge_1266.py::test_oberstes_zuerst[leer]
+FAILED tests/test_vorschlag_reihenfolge_1266.py::test_oberstes_zuerst[nur_fremdes_repo]
+FAILED tests/test_vorschlag_reihenfolge_1266.py::test_oberstes_zuerst[lesen_wirft]
+FAILED tests/test_vorschlag_reihenfolge_1266.py::test_oberstes_zuerst[epic_geschwister_nach_reihenfolge]
+============================= 17 failed in 17.86s ==============================
