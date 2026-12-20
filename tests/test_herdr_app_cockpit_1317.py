@@ -53,9 +53,9 @@ class TestQuelle:
         return (COCKPIT / "main.js").read_text(encoding="utf-8")
 
     def test_texte_der_stufen(self):  # AC-3
-        main = self.main()
-        for text in ("‹ Zurück · esc", "Alle Projekte", "Ruhen · kein Issue in Arbeit", "Epic / Fortschritt / Braucht dich / Läuft gerade",
-                     "Nr. / Issue / Stand / Wer arbeitet daran", "Antworten", "Heute fertig:", "weitere offene Issues",
+        main = self.main() + (COCKPIT / "leiste.js").read_text(encoding="utf-8")  # #1334: Stufe 2 und Leiste in leiste.js
+        for text in ("‹ Zurück · esc", "Alle Projekte", "Ruhen · kein Issue in Arbeit", "Epic / Fortschritt / Sitzungen",
+                     "Nr. / Issue / Stand / Wer arbeitet daran", "Antworten", "Heute fertig", "weitere offene Issues",
                      "Klick auf ein Epic zeigt seine Issues", "Zurück zeigt wieder das ganze Projekt", "standText", "von"):
             assert text in main, text
 
@@ -75,19 +75,14 @@ class TestLaeuftGerade:
     def main(self):
         return (COCKPIT / "main.js").read_text(encoding="utf-8")
 
+    # Seit #1334 steht „Läuft gerade“ in der Leiste „Jetzt gerade“ (ein Satz je Sitzung), nicht mehr als Spalte der Stufe 2.
     def test_schritt_wird_nicht_abgeschnitten(self):
-        lauf = re.search(r"const lauf = s => (.*?);\n", _rumpf(self.main(), "zoomEpic"), re.S).group(1)
-        assert "truncate" not in lauf and "s.schritt" in lauf and "s.rechner" in lauf
+        lauf = re.search(r"const lauf = \(s, i\) => (.*?);\n", (COCKPIT / "leiste.js").read_text(encoding="utf-8"), re.S).group(1)
+        assert "truncate" not in lauf and "sitzungSatz(s)" in lauf and "s.rechner" in lauf
 
     def test_spalte_breit_genug(self):
-        # „#22 Spezifikation“ bzw. „#1317 Gegenprüfung“ in 12.5 pt: rund 130–150 pt Text, dazu Spinner (12) und Abstand (7);
-        # mit Luft für breitere Schrift: eng mindestens 190, weit mindestens 230.
-        b = re.search(r"b = \[(.*?)\];", _rumpf(self.main(), "projektZoom")).group(1)
-        breiten = re.findall(r"w\(eng \? (\d+) : (\d+)\)", b)
-        eng, weit = map(int, breiten[2])  # 4. Spalte; die 1. ist flex_1
-        assert eng >= 190 and weit >= 230
-        frage_eng, frage_weit = map(int, breiten[1])
-        assert weit >= frage_weit and eng >= frage_eng - 10  # „Braucht dich“ gibt Platz ab
+        # „#22 Spezifikation“ bzw. „#1317 Gegenprüfung“ in 12.5 pt: rund 130–150 pt Text; die Leiste ist mindestens 300 breit.
+        assert re.search(r"Math\.max\(300, Math\.min\(420, Math\.round\(this\.breite \* 0\.28\)\)\)", self.main())
 
 
 @braucht_node
@@ -153,7 +148,8 @@ class TestMausUndEsc:
         main = self.main()
         assert '"lw-zz", "‹ Zurück · esc", (_e, cx) => this.zurueck(cx)' in main  # Knopf Zurück
         assert 'teil("lw-zk-1", "Alle Projekte", this.zuStufe(1))' in main and 'teil("lw-zk-2", p.name, this.zuStufe(2))' in main  # Brotkrume
-        assert "this.zoom = { epic: e.nr }" in main  # Klick auf ein Epic: Stufe 3
+        leiste = (COCKPIT / "leiste.js").read_text(encoding="utf-8")
+        assert "this.zoom = zoomAuf(p, e)" in leiste and "von: zoomAuf(p, o)" in leiste  # Klick auf ein Epic: Stufe 3, Unter-Epic merkt das Epic darüber (#1334)
         assert "this.zoom = { epic: u.nr, von: this.zoom }" in main  # Klick auf ein Unter-Epic
 
     def test_keine_methode_doppelt(self):  # die zweite Definition überschriebe die erste (Epic-Karte gegen Entscheidungs-Karte)

@@ -98,7 +98,8 @@ def test_main_js_bindet_nur_ein():  # AC-6
     main = (CORE / "openspec-cockpit/main.js").read_text(encoding="utf-8")
     assert 'from "./auslastung.js"' in main and "Auslastung der Rechner · gemessen vor" in main
     assert "dirigent_auslastung" not in main  # Pfad kommt aus installation.json
-    assert (main.count("bild.rechner.map") == 1)  # bisherige Zahlen bleiben als Rückfall
+    leiste = (CORE / "openspec-cockpit/leiste.js").read_text(encoding="utf-8")
+    assert "bild.rechner.map" not in main and "Es arbeiten:" in leiste  # #1334: die Zahlen je Rechner stehen immer in der Leiste „Jetzt gerade“
 
 
 def test_messung_blockiert_nachladen_nicht():  # F003: eigener spawn mit Wiedereintrittsschutz

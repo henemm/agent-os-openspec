@@ -201,7 +201,8 @@ class TestTexte:
         assert "Teilaufgaben" not in self.quelle("modell.js")
 
     def test_neue_texte_aus_dem_entwurf(self):  # AC-1, AC-3, AC-5, AC-6
-        main, beide = self.quelle("main.js"), self.quelle("main.js") + self.quelle("modell.js")
+        main = self.quelle("main.js") + self.quelle("leiste.js")  # #1334: Landkarte und Leiste liegen in leiste.js
+        beide = main + self.quelle("modell.js")
         assert re.search(r"[Kk]ein Epic offen", beide)
         for text in ("Projekt und Epics", "Braucht dich", "Läuft gerade", "Als Nächstes", "weniger zeigen", "Ohne Epic"):
             assert text in main, text
