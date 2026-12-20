@@ -221,29 +221,30 @@ class TestCockpit:
         b = js("return m.cockpit(d.s, [], null, { 'home-assistant-config': 'Ohne Projekt' });", s=s)
         assert b["projekte"][0]["name"] == "home-assistant-config" and b["namen"].get("home-assistant-config") != "Ohne Projekt"
 
-    def test_projekt_mit_vorhaben_strecke_und_naechstem(self, js):
+    def test_projekt_mit_epics_und_naechstem(self, js):  # #1282: Epic-Zeilen statt „Vorhaben“
         b = self.bild(js)
         shop, foto = b["projekte"]
         assert (shop["name"], shop["zustandText"], foto["name"], foto["zustand"]) == ("shop", "wartet auf dich", "foto-buch", "fertig")  # Ordnername (#1264)
-        v = shop["vorhaben"][0]
+        v = shop["epics"][0]
         assert (v["titel"], v["fertig"], v["gesamt"], v["naechstes"]["nr"]) == ("Bezahlen", 1, 4, "121")
-        assert [g["zustand"] for g in v["strecke"]] == ["fertig", "wartet", "laeuft", "offen"]
+        assert ([x["ticket"] for x in v["wartet"]], [x["address"] for x in v["laeuft"]]) == (["120"], ["t2"])
 
     def test_zahlen_rechner_und_filter(self, js):
         b = self.bild(js, filter="laeuft")
         assert [(z["id"], z["n"], z["text"]) for z in b["zahlen"]] == [("wartet", 1, "braucht dich"), ("steht", 0, "davon steht"),
-            ("laeuft", 1, "läuft"), ("heute", 2, "heute fertig"), ("offen", 2, "von 5 Teilaufgaben")]
+            ("laeuft", 1, "läuft"), ("heute", 2, "heute fertig"), ("offen", 2, "von 5 fertig")]
+        assert b["zahlen"][4]["zusatz"] == "in 2 offenen Epics"  # #1282
         assert b["rechner"] == [{"name": "iMac", "n": 1}] and b["liste"] == ["shop"]
 
     def test_ohne_github_bleibt_die_zahl_offen(self, js):
         assert [z["n"] for z in self.bild(js, gh=False)["zahlen"]][3:] == [None, None]
         assert js("return [m.ausGithub('kaputt'), m.ausGithub('{\"data\":null}')];") == [None, None]
 
-    def test_viele_schritte_werden_zum_balken(self, js):
+    def test_viele_schritte_ein_durchgehender_balken(self, js):  # #1282: Zahlen für balken(), keine Strecke je Schritt
         gh = json.dumps({"data": {"heute": {"nodes": []}, "epics": {"nodes": [{"number": 1, "title": "Groß", "repository": {"name": "a"},
             "subIssues": {"nodes": [{"number": n, "title": "x", "state": "CLOSED" if n < 30 else "OPEN"} for n in range(2, 42)]}}]}}})
-        assert js("return m.cockpit([], [], m.ausGithub(d.gh)).projekte[0].vorhaben[0].strecke;", gh=gh) == [
-            {"zustand": "fertig", "n": 28}, {"zustand": "offen", "n": 12}]
+        z = js("return m.cockpit([], [], m.ausGithub(d.gh)).projekte[0].epics[0];", gh=gh)
+        assert (z["fertig"], z["inArbeit"], z["gesamt"]) == (28, 0, 40) and "strecke" not in z
 
     def test_sitzungen_aller_rechner_ohne_teilagenten_und_shells(self, js):
         def agent(a, **k):
