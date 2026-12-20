@@ -1,0 +1,125 @@
+<!doctype html>
+<!-- Entwurf #1334: beauftragtes Epic, Stand und arbeitende Sitzungen in der Cockpit-Übersicht. Grundlage: Entwürfe #1282/#1314, Stand 4.96.10. Erfundene Daten.
+     Aufruf: entwurf.html?v=heute|a|b|zustaende[&r (rechte Leiste offen)][&hell] -->
+<html lang="de"><head><meta charset="utf-8"><title>Entwurf Cockpit: beauftragte Epics</title>
+<style>
+:root{--chrome:#101114;--bg:#17191d;--raised:#2b2d31;--fg:#eeeeef;--muted:#98999b;--dim:#7c7d80;--border:#ffffff1c;--hover:#ffffff0e;--sel:#ffffff17;
+--blocked:#f0705f;--working:#e5c07b;--ok:#a6bd91;--accent:#76a8ff;--solid:#eeeeef;--solidfg:#101114;--schatten:0 14px 36px #000a}
+body.hell{--chrome:#f1f1ee;--bg:#fff;--raised:#f5f5f5;--fg:#1b1b1e;--muted:#69696b;--dim:#7f7f81;--border:#0000001c;--hover:#0000000a;--sel:#00000012;
+--blocked:#c93c2c;--working:#9a6700;--ok:#1a7f37;--accent:#2f6fe4;--solid:#1b1b1e;--solidfg:#fff;--schatten:0 14px 36px #0003}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:12.5px/1.35 "Geist","Inter",-apple-system,"SF Pro Text",sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.kopf{height:46px;flex:none;background:var(--chrome);display:flex;align-items:center;padding:0 10px 0 84px;justify-content:space-between}
+.um{display:flex;gap:2px;background:var(--hover);border:1px solid var(--border);border-radius:9px;padding:2px}
+.um span{height:24px;padding:0 10px;border-radius:7px;display:flex;align-items:center;gap:7px;color:var(--muted)}.um .an{background:var(--sel);color:var(--fg)}
+.um small{font-size:11px;color:var(--dim)}.um em{font-style:normal;background:var(--blocked);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;line-height:17px}
+.suche{height:26px;width:230px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:var(--dim)}
+.kn{height:28px;padding:0 12px;border-radius:8px;border:1px solid var(--border);display:inline-flex;align-items:center;color:var(--fg);font-weight:600;font-size:12px;white-space:nowrap;flex:none}
+.kn.voll{background:var(--solid);color:var(--solidfg);border-color:transparent}.kn.leer{border-color:transparent;color:var(--muted)}
+kbd{font:10.5px inherit;font-family:inherit;border:1px solid var(--dim);color:var(--dim);border-radius:5px;padding:0 5px;line-height:15px;flex:none}
+.links{flex:1;min-width:0;display:flex;flex-direction:column;padding:16px 18px 0}
+.zahlen{display:flex;gap:8px;flex:none}.za{flex:1;min-width:0;height:58px;padding:0 13px;border:1px solid var(--border);background:var(--raised);border-radius:12px;display:flex;align-items:center;gap:10px}
+.za>b{font-size:26px;font-weight:600}.za div{min-width:0}.za span{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.za small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.za.rot{border-color:color-mix(in srgb,var(--blocked) 47%,transparent);background:color-mix(in srgb,var(--blocked) 11%,transparent)}.za.rot>b{color:var(--blocked)}.za.gelb>b{color:var(--working)}
+.lb{font-size:10.5px;font-weight:600;color:var(--dim);text-transform:uppercase}
+.ko,.ze{display:flex;gap:18px;padding:0 12px;align-items:center}.ko{height:34px;margin-top:6px;flex:none}.ze{min-height:78px;padding:8px 12px;border-top:1px solid var(--border);flex:none}.ze.an{background:var(--sel);border-radius:11px}
+.ko>*,.ze>*{min-width:0}.c1{width:160px;flex:none}.c2{flex:1}.c3{width:270px;flex:none}.c4{width:230px;flex:none}.c5{width:120px;flex:none}
+.eng .c1{width:135px}.eng .c3{width:250px}.eng .c4{width:195px}
+.liste{flex:1;min-height:0;overflow:hidden}.unten{height:38px;flex:none;display:flex;align-items:center;gap:16px;padding:0 12px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pn{font-size:14.5px;font-weight:600}.kl{font-size:11.5px;color:var(--muted)}.di{color:var(--dim)}
+.str{display:flex;gap:3px;margin-top:7px}.str i{height:7px;border-radius:3px;flex:1}.s-fertig{background:var(--ok)}.s-wartet{background:var(--blocked)}.s-laeuft{background:var(--working)}.s-offen{background:var(--sel)}
+.fr{display:flex;gap:8px;align-items:center;padding:8px 11px;border-radius:10px;background:color-mix(in srgb,var(--blocked) 13%,transparent)}.fr>div{flex:1;min-width:0}.fr b{display:block;font-weight:600;line-height:16px}.fr small{font-size:11px;color:var(--muted)}
+.lz{display:flex;align-items:center;gap:7px;height:24px;padding:0 4px}.lz .ab{flex:1}.lz small{font-size:11px;color:var(--muted);flex:none}
+.sp{width:11px;height:11px;flex:none;border-radius:50%;border:1.6px solid var(--working);border-right-color:transparent}.ru{width:8px;height:8px;margin:0 2px;flex:none;border-radius:50%;border:1.5px solid var(--dim)}
+.pkt{width:8px;height:8px;margin:0 2px;flex:none;border-radius:50%}.pkt.s-offen{background:none;border:1.5px solid var(--dim)}
+.pb{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--hover);box-shadow:inset 0 0 0 1px var(--border);flex:none}
+.pb i{display:block;height:100%}.pb .f{background:var(--ok)}.pb .l{background:var(--working);background-image:repeating-linear-gradient(135deg,#0000 0 3px,#0004 3px 5px)}.pb .o{background:var(--dim);opacity:.28}
+.ep{display:flex;align-items:center;gap:10px;height:21px}.ep .ab{flex:1;font-weight:600}.ep.still .ab{font-weight:400}.ep.u{padding-left:14px}.ep .pb{width:84px}.ep .ft{width:88px}
+.ft{flex:none;text-align:right;font-size:11.5px;color:var(--muted);white-space:nowrap}.ft b{color:var(--fg);font-weight:600}.ft.ok{color:var(--ok);font-weight:600}
+.mehr{font-size:11.5px;color:var(--muted);height:18px;white-space:nowrap}
+.lg{display:flex;gap:12px;align-items:center}.lg span{display:flex;gap:5px;align-items:center}.lg .pb{width:16px}
+.rechts{width:470px;flex:none;border-left:1px solid var(--border);background:var(--raised);padding:20px;display:flex;flex-direction:column;gap:14px;overflow:hidden}body:not(.hell) .rechts{background:#1c1e22}
+.rechts h2{font-size:21px;line-height:27px;font-weight:600}.box{padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--bg);font-size:11.5px;color:var(--muted);white-space:pre-wrap}
+.sch{display:flex;align-items:center;gap:8px;height:26px}.sch .ab{flex:1}.sch small{font-size:11px;color:var(--dim)}
+.ek{border:1px solid var(--border);border-radius:12px;padding:12px 13px;background:var(--bg);display:flex;flex-direction:column;gap:7px;flex:none}.ek h3{font-size:14.5px;font-weight:600;display:flex;gap:8px;align-items:baseline}.ek h3 .ab{flex:1}.ek h3 small{font-size:11.5px;font-weight:400;color:var(--dim)}
+.ek p{color:var(--muted)}.satz{display:flex;gap:8px;align-items:flex-start}.satz .sp{margin-top:3px}.satz .ru{margin-top:5px}.satz>div{flex:1;min-width:0}.satz small{display:block;font-size:11.5px;color:var(--muted)}
+.kz{display:flex;align-items:center;gap:10px;height:30px;padding:0 13px;border:1px solid var(--border);border-radius:9px;background:var(--bg);flex:none}.kz .ab{flex:1;font-weight:600}.kz .pb{width:84px}.kz.u{margin:2px 0 0;padding:0 10px}
+.zu{font-size:12px;color:var(--muted);display:flex;gap:7px;align-items:center}.pf{font-size:9px;color:var(--dim)}
+.gp{border-top:1px solid var(--border);flex:none;padding:5px 0}.gz{display:flex;gap:18px;align-items:center;padding:0 12px;min-height:30px}.gz>*{min-width:0}.g1{flex:1}.g2{width:330px;flex:none}.g3{width:280px;flex:none}.g4{width:190px;flex:none}.gz.e .g1{padding-left:18px}.gz.e.u .g1{padding-left:36px}.gz .ep{height:28px}.gz .fr{padding:3px 4px 3px 10px;margin:2px 0}.gz .fr .kn{height:24px;padding:0 9px}
+.fuss{flex:none;border-top:1px solid var(--border);padding:10px 18px 12px;display:flex;flex-direction:column;gap:8px}.fuss .r{display:flex;gap:10px;align-items:center}.feld{flex:1;height:42px;border:1.5px solid var(--border);border-radius:10px;display:flex;align-items:center;padding:0 14px;color:var(--dim);font-size:14px}
+.empf{height:42px;border:1px solid var(--border);background:var(--raised);border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 12px;font-weight:600}.empf i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.bs{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:10px 26px;align-content:start}.bs h4{font-size:15px}.bs h5{font-size:11.5px;color:var(--muted);font-weight:600;margin:12px 0 5px}.bs .k{border:1px solid var(--border);border-radius:10px;padding:8px 12px;position:relative}
+.tip{display:inline-block;margin-top:6px;background:var(--raised);border:1px solid var(--border);border-radius:8px;box-shadow:var(--schatten);padding:6px 10px;font-size:12px}.tip small{display:block;color:var(--muted);font-size:11px}
+.mitte{flex:1;display:flex;min-height:0}.fr b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gz .fr b{white-space:normal}.fr small{white-space:nowrap}
+
+.ez{display:flex;gap:18px;padding:5px 0 5px 24px;min-height:44px;align-items:center}.ez>*{min-width:0}.ez.u{padding-left:44px}.ez.kz1{min-height:30px;padding-top:2px;padding-bottom:2px}
+.z1{flex:1}.z2{width:270px;flex:none}.z3{width:230px;flex:none}.z4{width:160px;flex:none}.eng .z2{width:250px}
+.z1 .pb{width:100%;margin-top:4px}.t1{display:flex;gap:8px;align-items:baseline}.t1 .ab{flex:1;font-weight:600}
+.pj{border-top:1px solid var(--border);padding:4px 12px;flex:none}.pj.an{background:var(--sel);border-radius:11px}.ph{display:flex;gap:8px;align-items:center;height:34px}.ph.r{height:40px}
+.wt{flex:none;width:100px;font-size:11.5px;color:var(--muted);white-space:nowrap}.ez.u .wt{width:124px}
+.bf{flex:none;font-size:11px;font-weight:600;line-height:17px;padding:0 8px;border-radius:9px;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);white-space:nowrap}
+.se{flex:none;display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;white-space:nowrap}.se.no{font-weight:400;color:var(--muted)}.se.warn{font-weight:600;color:var(--working)}
+.t2{display:flex;gap:12px;align-items:center;margin-top:5px;padding-left:108px}.ez.u .t2{padding-left:132px}.z1 .t2 .pb{flex:1;margin:0;max-width:190px}.kt{font-size:12px;white-space:nowrap;color:var(--muted)}.kt b{font-weight:600;color:var(--fg)}
+.ez.bfz{position:relative}.ez.bfz:before{content:"";position:absolute;left:8px;top:7px;bottom:7px;width:3px;border-radius:2px;background:var(--accent)}
+.blau{color:var(--accent);font-size:11.5px;padding:3px 0 3px 24px}.fr{padding:5px 8px 5px 11px}.ez .fr .kn{height:24px;padding:0 9px}
+.ob{flex:none;margin-top:12px;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 6%,transparent);border-radius:12px;padding:8px 12px}
+.oz{display:flex;gap:16px;align-items:center;height:42px;border-top:1px solid var(--border)}.oz:first-of-type{border-top:0}.oz .ti{flex:1;min-width:0}.oz .pb{width:120px}.eng .oz .pb{width:84px}.eng .oz{gap:12px}
+.bo{padding:20px 24px}.bo h4{font-size:15px;margin-bottom:8px}.bo .r{display:grid;grid-template-columns:330px 1fr;gap:20px;border-top:1px solid var(--border);align-items:center;min-height:56px}.bo .r>span{color:var(--muted)}.bo .ez{width:690px}
+</style></head><body><script>
+// Alle Projekte, Nummern und Texte sind erfunden; alle Zahlen werden aus den Daten gerechnet.
+const q=new URLSearchParams(location.search),V=q.get("v")||"a",R=q.has("r");if(q.has("hell"))document.body.className="hell";
+// Issue: [Nr, Titel, Zustand w|l|o]; f = Zahl der fertigen Issues; bf = vom Leitstand geführt
+const o=n=>Array.from({length:n},()=>[0,"","o"]);
+const D=[
+{n:"shop",z:"wartet auf dich",rang:0,h:2,ohne:[[171,"Tippfehler im Impressum","Bau"]],epics:[
+ {nr:110,t:"Bezahlen",bf:1,f:3,q:"Soll der Gutschein auch für reduzierte Artikel gelten?",l:[[117,"Suche nach Rechnung mit Umlauten","Bau"]],i:[[120,"Gutscheine für reduzierte Artikel","w"],[117,"Suche nach Rechnung","l"],[116,"Versandkosten früher zeigen","o"],[123,"Rechnung als PDF","o"]],
+  unter:{nr:124,t:"Rückgaben",f:1,l:[[126,"Rückgabe ohne Kundenkonto","Tests"]],i:[[126,"Rückgabe ohne Kundenkonto","l"],[127,"Etikett zum Ausdrucken","o"]]}},
+ {nr:140,t:"Startseite",f:2,l:[[143,"Bilder laden langsam auf dem Handy","Analyse"]],i:[[143,"Bilder laden langsam","l"],[141,"Angebote nach Jahreszeit","o"],[146,"Banner für den Sommer","o"]]},
+ {nr:160,t:"Newsletter",f:0,l:[],i:[]},{nr:150,t:"Gutscheine",f:12,l:[],i:[]}]},
+{n:"wetter-app",z:"wartet auf dich",rang:0,h:0,epics:[{nr:70,t:"Warnungen",f:4,l:[],q:"Ab welcher Windstärke soll gewarnt werden?",i:[[76,"Gewitter vorher melden","w"],[78,"Warnton nachts leiser","o"]]},{nr:90,t:"Neue Karte",f:8,l:[],i:[[91,"Karte ohne Netz","o"],...o(22)]}]},
+{n:"foto-buch",z:"läuft",rang:1,h:1,epics:[{nr:50,t:"Import",bf:1,f:9,l:[[54,"Import bricht bei großen Filmen ab","Gegenprüfung"],[52,"Doppelte Fotos erkennen","Spezifikation"]],i:[[54,"","l"],[52,"","l"],[51,"Fotos von der Kamera","o"],...o(16)]},{nr:40,t:"Alben",f:2,l:[],i:[[43,"Album drucken lassen","o"],...o(1)]}]},
+{n:"vokabeln",z:"heute fertig geworden",rang:2,h:1,epics:[]},
+{n:"garten",z:"ruht",rang:3,h:0,epics:[{nr:20,t:"Gießplan",bf:1,f:2,l:[],i:[[22,"Regen mitrechnen","o"],...o(5)]},{nr:30,t:"Beete",f:0,l:[],i:o(5)},{nr:33,t:"Ernte",f:1,l:[],i:o(2)},{nr:36,t:"Saatgut",f:0,l:[],i:o(3)},{nr:38,t:"Werkzeug",f:0,l:[],i:o(2)}]},
+{n:"notizen",z:"ruht",rang:3,h:0,epics:[{nr:5,t:"Sicherung",f:3,l:[],i:o(4)}]},
+{n:"rezepte",z:"ruht",rang:3,h:0,epics:[{nr:60,t:"Einkaufsliste",f:5,l:[],i:o(4)}]}];
+const za=e=>{const a=[...e.i,...(e.unter?e.unter.i:[])],f=e.f+(e.unter?e.unter.f:0),l=a.filter(x=>x[2]=="l").length;return{f,l,o:a.length-l,g:f+a.length,w:a.filter(x=>x[2]=="w").length,s:e.l.length+(e.unter?e.unter.l.length:0)}};
+const bar=z=>`<div class="pb">${z.g?`<i class="f" style="flex:${z.f}"></i><i class="l" style="flex:${z.l}"></i><i class="o" style="flex:${z.o}"></i>`:""}</div>`;
+const zl=p=>p.epics.flatMap(e=>e.unter?[[e,0],[e.unter,1]]:[[e,0]]),akt=e=>e.q||za(e).s||e.bf;
+const strich='<span class="di">–</span>',frage=t=>`<div class="fr"><div><b>${t}</b></div><span class="kn voll">Antworten</span></div>`;
+const lauf=s=>`<div class="lz"><i class="sp"></i><span class="ab">#${s[0]} ${s[1]}</span><small>${s[2]}</small></div>`;
+const nx=e=>{const x=e.i.find(x=>x[2]=="o"&&x[1]);return x?`<div>#${x[0]}</div><div class="kl ab">${x[1]}</div>`:strich};
+const rest=(e,ohne)=>`<div class="z2">${e.q?frage(e.q):strich}</div>${R?"":`<div class="z3">${e.l.length?e.l.map(lauf).join(""):strich}</div><div class="z4">${ohne?strich:nx(e)}</div>`}`;
+const N=(n,w)=>`<b>${n}</b> ${w}`,klar=z=>z.g?`${N(z.f,"fertig")} · ${N(z.l,"in Arbeit")} · ${N(z.o,"offen")}`:"noch keine Issues";
+const ses=(z,e)=>z.s?`<span class="se"><i class="sp"></i>${z.s==1?"1 Sitzung arbeitet":z.s+" Sitzungen arbeiten"}</span>`:`<span class="se ${e.bf?"warn":"no"}">keine Sitzung arbeitet</span>`;
+const heute=(e,u)=>{const z=za(e);return `<div class="ez ${u?"u":""}"><div class="z1"><div class="t1"><span class="ab">${e.t}</span><span class="kl">${z.g?`${z.f} von ${z.g} fertig`:"noch keine Teile"}</span></div>${bar(z)}</div>${rest(e)}</div>`};
+const wort=(e,u)=>`<span class="wt">${u?"Unter-Epic":"Epic"} #${e.nr}</span>`,pill=e=>e.bf?'<span class="bf">beauftragt</span>':"";
+const neuA=(e,u)=>{const z=za(e),a=akt(e);
+ if(!a)return `<div class="ez kz1 ${u?"u":""}"><div class="z1 t1">${wort(e,u)}<span class="ab" style="font-weight:400;color:var(--muted)">${e.t}</span><span class="kl">${klar(z).replace(/<\/?b>/g,"")}</span><span class="se no" style="margin-left:-4px">· keine Sitzung arbeitet</span></div><div class="z2"></div>${R?"":'<div class="z3"></div><div class="z4"></div>'}</div>`;
+ return `<div class="ez ${u?"u":""} ${e.bf?"bfz":""}"><div class="z1"><div class="t1">${wort(e,u)}<span class="ab" style="flex:0 1 auto">${e.t}</span>${pill(e)}<span style="flex:1"></span>${ses(z,e)}</div><div class="t2">${bar(z)}<span class="kt">${klar(z)}</span></div></div>${rest(e)}</div>`};
+const neuB=(e,u)=>{const z=za(e),a=akt(e);return `<div class="ez kz1 ${u?"u":""}"><div class="z1 t1">${wort(e,u)}<span class="ab" ${a?"":'style="font-weight:400;color:var(--muted)"'}>${e.t}</span><span class="kl">${z.g?`${z.f} von ${z.g} fertig`:"noch keine Issues"}</span><span class="kl" style="width:78px;text-align:right">${z.s?z.s==1?"1 Sitzung":z.s+" Sitzungen":"–"}</span></div>${rest(e)}</div>`};
+const weitere=n=>n==1?"+ 1 weiteres Epic":`+ ${n} weitere Epics`;
+const proj=(p,i)=>{const bf=p.epics.some(e=>e.bf),ruht=p.z=="ruht"&&!(V=="a"&&bf),leer=!p.epics.length,al=V=="heute";
+ const sub=p.z=="ruht"&&ruht?`ruht · ${p.epics.length==1?"1 Epic, nicht in Arbeit":p.epics.length+" Epics, keines in Arbeit"}`:leer?`${p.z} · Kein Epic offen`:p.z;
+ let z=zl(p),s=[];z.forEach(x=>{if((p.z=="ruht"&&V=="a")?x[0].bf:(s.length<3||akt(x[0])))s.push(x)});const w=z.length-s.length,f=al?heute:V=="a"?neuA:neuB;
+ const ohne=p.ohne?`<div class="ez ${al?"":"kz1"}"><div class="z1 t1"><span class="ab" style="color:var(--muted)">Ohne Epic</span>${al?"":ses({s:p.ohne.length},{})}</div>${rest({l:p.ohne,i:[]},1)}</div>`:"";
+ return `<div class="pj ${R&&p.n=="shop"?"an":""}"><div class="ph ${ruht?"r":""}">${ruht&&!leer?'<span class="pf">▶</span>':""}<span class="pn">${p.n}</span><span class="kl" style="flex:1">${sub}</span>${p.h?`<span class="kl">heute ${p.h} fertig</span>`:""}<kbd>${i+1}</kbd></div>${ruht||leer?"":s.map(x=>f(...x)).join("")+ohne+(w?`<div class="blau">${weitere(w)}</div>`:"")}</div>`};
+const bfP=p=>p.epics.some(e=>e.bf),L=V=="a"?[...D].sort((a,b)=>bfP(b)-bfP(a)||a.rang-b.rang):D,E=D.flatMap(p=>p.epics),sum=k=>E.reduce((n,e)=>n+za(e)[k],0),nL=sum("s")+1;
+const zahlen=`<div class="zahlen">${[["rot",2,"brauchen dich"],["",0,"davon steht"],["",nL,"laufen"],["",4,"heute fertig"],["",sum("f"),`von ${sum("g")} fertig`,`in ${D.flatMap(zl).length} offenen Epics`]].map(([c,n,t,s])=>`<div class="za ${c}"><b>${n}</b><div><span>${t}</span>${s?`<small>${s}</small>`:""}</div></div>`).join("")}</div>`;
+const kopf=`<div class="kopf"><div class="um">${[["Entscheidungen","⌘1"],["Cockpit","⌘2"],["Klassisch","⌘3"],["Backlog","⌘4"]].map(([t,k],i)=>`<span class="${i==1?"an":""}" style="font-weight:600">${t}${i?"":"<em>2</em>"}<small>${k}</small></span>`).join("")}</div><div class="suche">Suchen oder starten<span>⇧⌘P</span></div></div>`;
+const fuss=`<div class="fuss"><div class="r"><b style="font-weight:600;font-size:13px">Leitstand fragen oder beauftragen</b><kbd>⌘L</kbd><span style="color:var(--muted)">Server · bereit</span></div><div class="r"><div class="empf"><i></i>An Leitstand shop <span class="pf">▼</span></div><div class="feld"></div><span class="kn voll" style="height:42px;padding:0 16px">Senden ⏎</span></div></div>`;
+const lg=`<div class="lg">${[["f","fertig"],["l","in Arbeit"],["o","offen"]].map(([c,t])=>`<span><div class="pb"><i class="${c}" style="flex:1"></i></div>${t}</span>`).join("")}</div>`;
+const unten=`<div class="unten"><span class="ab" style="flex:1">Klick auf ein Projekt zeigt die Einzelheiten</span>${lg}<span>Server 2</span><span>iMac ${nL-2}</span></div>`;
+const oben=`<div class="ob"><div class="lb">Beauftragt</div>${D.flatMap(p=>p.epics.filter(e=>e.bf).map(e=>{const z=za(e);return `<div class="oz"><div class="ti t1"><span class="wt" style="width:64px">Epic #${e.nr}</span><span class="ab">${e.t} <span class="kl" style="font-weight:400">${p.n}</span></span></div>${bar(z)}<span class="kt">${klar(z)}</span><span style="width:${R?146:160}px;display:flex;justify-content:flex-end">${ses(z,e)}</span></div>`})).join("")}</div>`;
+// Rechte Ansicht: unverändert wie ausgeliefert (#1314)
+const satz=(t,u)=>`<div class="satz"><i class="sp"></i><div>${t}<small>${u}</small></div><span class="kl">öffnen ›</span></div>`,nae=(t,n)=>`<div class="satz"><i class="ru"></i><div>Als Nächstes: ${t}<small>#${n}</small></div></div>`;
+const kz=(e,u)=>`<div class="kz"><span class="pf">▶</span><span class="ab">${e.t}${u?' <span class="kl" style="font-weight:400">Unter-Epic</span>':""}</span>${bar(za(e))}<span class="ft">${za(e).g?`${za(e).f} von ${za(e).g} fertig`:"noch keine Teile"}</span></div>`;
+const karte=(e,ziel,innen)=>{const z=za(e);return `<div class="ek"><h3><span class="ab">${e.t}</span><small>#${e.nr}</small></h3><p>${ziel}</p><div>${bar(z)}<div style="margin-top:5px"><b style="font-weight:600">${z.f} von ${z.g} fertig</b><span style="color:var(--muted)"> · ${z.f} fertig, ${z.l} in Arbeit, ${z.o} offen${z.w?", davon wartet 1 auf dich":""}</span></div></div>${innen}<div class="zu"><span class="pf">▶</span>${z.o} offen<span style="width:8px"></span><span class="pf">▶</span>${z.f} fertig</div></div>`};
+const [E1,E2,E3,E4]=D[0].epics;
+const rechts=`<div class="rechts"><div style="display:flex"><div style="flex:1"><h2>shop</h2><div style="color:var(--muted);font-size:12px">5 offene Epics · 1 Frage an dich · 4 in Arbeit</div></div><span class="kn leer">Schließen · esc</span></div>`+karte(E1,"Kunden bezahlen ohne Umwege und finden ihre Rechnung wieder.",frage(E1.q)+satz("Baut gerade „Suche nach Rechnung mit Umlauten“","#117 · seit 25 Minuten · Server")+satz("Schreibt die Prüfungen für „Rückgabe ohne Kundenkonto“","#126 · seit 8 Minuten · iMac")+nae("Versandkosten früher zeigen",116))+karte(E2,"Die Startseite lädt schnell und zeigt, was gerade passt.",satz("Untersucht gerade „Bilder laden langsam auf dem Handy“","#143 · seit 4 Minuten · iMac")+nae("Angebote nach Jahreszeit",141))+`<div style="display:flex;flex-direction:column;gap:6px">${kz(E3)}${kz(E4)}</div></div>`;
+let h;
+if(V=="zustaende"){const r=(t,x)=>`<div class="r"><span>${t}</span>${x}</div>`,nur=x=>x.replace(/<div class="z2">[\s\S]*$/,"</div>"),e1={nr:54,t:"Warenkorb",f:2,l:[[1]],i:[[1,"","l"],...o(2)]};
+ h=`<div class="bo"><h4>Entwurf A: alle Zustände einer Epic-Zeile</h4>`+r("Beauftragt, es wird gearbeitet",nur(neuA({...E1,q:0})))+r("Beauftragt, aber niemand arbeitet daran",nur(neuA(D[4].epics[0])))+r("Nicht beauftragt, trotzdem arbeitet jemand",nur(neuA(e1)))+r("Unter-Epic, zählt im Epic darüber mit",nur(neuA(E1.unter,1)))+r("Ruht: eine Zeile, gedämpft",nur(neuA(D[1].epics[1])))+r("Alles fertig, Epic noch offen",nur(neuA(E4)))+r("Epic ohne Issues",nur(neuA(E3)))+r("Arbeit ohne Epic",`<div class="ez kz1"><div class="z1 t1"><span class="ab" style="color:var(--muted)">Ohne Epic</span>${ses({s:1},{})}</div></div>`)+r("Leitstand läuft, hat sein Epic aber nicht gemeldet (Projektzeile)",`<div class="ph" style="padding-left:24px"><span class="pn">shop</span><span class="kl">läuft · <span style="color:var(--working)">Leitstand hat kein Epic gemeldet</span></span></div>`)+r("Maus auf „beauftragt“",`<div style="padding-left:24px"><span class="bf">beauftragt</span><br><div class="tip">Leitstand shop führt dieses Epic<small>Server · seit 2 Stunden</small></div></div>`)+`</div>`}
+else h=kopf+`<div class="mitte"><div class="links ${R?"eng":""}">${zahlen}${V=="b"?oben:""}<div class="ko"><div class="z1 lb">Projekt und Epics</div><div class="z2 lb">Braucht dich</div>${R?"":'<div class="z3 lb">Läuft gerade</div><div class="z4 lb">Als Nächstes</div>'}</div><div class="liste">${L.map(proj).join("")}</div>${unten}</div>${R?rechts:""}</div>`+fuss;
+document.body.innerHTML=h;
+</script></body></html>
