@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.97.3] - 2026-12-20
+
+### Added — Cockpit: Entscheidungskarte zeigt Vorschaubilder (#1343)
+
+- Bilder der Entscheidungskarte (GitHub-`blob`/`raw`-Adresse) erscheinen als Vorschau; ein Klick öffnet sie groß im Bild-Dialog aus #1311. Lädt ein Bild nicht, bleibt die Titelkachel mit Browser-Link (F7 aus #1297).
+- `issue.js`: `bildVon(url)`; `main.js`: `kartenBild`. Keine neuen Dateien, kein neues Einrichten nötig.
+
 ## [4.97.2] - 2026-12-20
 
 ### Added — Cockpit: Hineinzoomen in Projekt und Epic (#1317)
