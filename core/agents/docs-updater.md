@@ -95,9 +95,12 @@ Fuer jede betroffene Dok-Datei:
 3. Fuege Changelog-Eintraege hinzu (YYYY-MM-DD Format)
 4. Verifiziere dass Links noch funktionieren
 
-### Step 4: CHANGELOG.md
+### Step 4: Notizdatei statt CHANGELOG.md
 
-Falls noch nicht geschehen, fuege einen Eintrag unter `[Unreleased]` hinzu.
+Falls noch nicht geschehen, lege `changes/<Issue>-<kurzname>.md` an (erste Zeile
+`bump: patch|minor|major`, danach ein Block ab `### ` mit `#<Issue>`, siehe
+`changes/README.md`). `CHANGELOG.md` und Versionsnummer nicht anfassen; beides
+setzt `release.yml` bei der Veroeffentlichung (#1326).
 
 ## Documentation Standards
 
@@ -115,5 +118,5 @@ Fasse zusammen welche Docs aktualisiert wurden:
 Docs aktualisiert:
 - docs/specs/modules/auth.md - Implementation Details aktualisiert
 - docs/features/authentication.md - Neues Session-Handling dokumentiert
-- CHANGELOG.md - Eintrag unter [Unreleased] hinzugefuegt
+- changes/<Issue>-<kurzname>.md - Notizdatei angelegt
 ```

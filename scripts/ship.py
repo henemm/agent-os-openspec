@@ -13,7 +13,8 @@ Konsumenten-Projekte nach `.claude/scripts/ship.py` (neben `ci_spec_gate.py`).
                                     [--timeout S] [--interval S] [--no-wait] [--dry-run]
 
 Ausgabe: `BRANCH=`, `PR=<url>`, `CI=green|red|none|pending|timeout|skipped`,
-`FAILED_CHECKS=a,b` (nur bei rot), `MERGED=yes|no|skipped`, dazu Hinweise auf stderr.
+`FAILED_CHECKS=a,b` (nur bei rot), `MERGED=yes|no|skipped`, bei PR mit Notizdatei
+`RELEASE=yes|pending` (#1326, Exit-Code haengt nur am Merge), dazu Hinweise auf stderr.
 Exit 0 = gepusht, PR vorhanden, CI gruen oder ohne Checks und, falls verlangt, gemergt.
 Exit 1 = CI rot/Timeout, Merge nicht moeglich. Exit 2 = Vorbedingung verletzt (Default-
 Branch ohne --branch, detached HEAD, gh fehlt oder nicht angemeldet). Exit 3 = Push
@@ -35,6 +36,8 @@ DEFAULT_TIMEOUT_S = 1800
 DEFAULT_INTERVAL_S = 30
 CHECKS_GRACE_S = 90          # so lange duerfen sich Checks nach dem Push noch registrieren
 PUSH_BACKOFF_S = (2, 4, 8)
+RELEASE_WAIT_S = 2400        # so lange wartet --merge, bis eine Notiz veroeffentlicht ist (#1326)
+RELEASE_INTERVAL_S = 30
 _OK_CONCLUSIONS = {"SUCCESS", "NEUTRAL", "SKIPPED"}
 _PENDING_STATES = {"PENDING", "EXPECTED"}
 
@@ -471,6 +474,34 @@ def merge_pr(number: int, method: str, is_draft: bool) -> bool:
     return True
 
 
+def pr_note_files(base: str) -> "list[str]":
+    """Notizdateien `changes/*.md` (ohne README.md), die HEAD gegenueber `base` hinzufuegt."""
+    res = _git("diff", "--name-only", "--diff-filter=A", f"{base}...HEAD", "--", "changes/")
+    if res.returncode != 0:
+        return []
+    return [line.strip() for line in res.stdout.splitlines()
+            if line.strip().endswith(".md") and Path(line.strip()).name != "README.md"]
+
+
+def wait_for_release(notes: "list[str]", timeout_s: int = RELEASE_WAIT_S,
+                     interval_s: int = RELEASE_INTERVAL_S, branch: str = "main") -> bool:
+    """True, sobald keine der Notizen mehr auf origin/<branch> liegt (#1326).
+
+    `release.yml` fuehrt Notizen zu einer Version zusammen und loescht sie; ihr
+    Verschwinden auf dem Hauptstand heisst: veroeffentlicht. False bei Ablauf.
+    """
+    deadline = time.monotonic() + max(0, timeout_s)
+    while True:
+        if _git("fetch", "--quiet", "origin", branch).returncode == 0:
+            ref = f"refs/remotes/origin/{branch}"
+            if _git("rev-parse", "-q", "--verify", ref).returncode == 0 and not any(
+                    _git("cat-file", "-e", f"{ref}:{note}").returncode == 0 for note in notes):
+                return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(max(0, interval_s))
+
+
 def _guard_script() -> "Path | None":
     """`session_singleton_guard.py` neben diesem Skript (`../core/hooks/`, ersatzweise
     `../hooks/` fuer `.claude/scripts/` in Konsumenten-Projekten)."""
@@ -649,10 +680,23 @@ def main(argv: "list[str] | None" = None) -> int:
         print("MERGED=no")
         ship_status("failed", f"PR {number}: Schließ-Vermerk fehlt")
         return 1
+    try:
+        notes = pr_note_files(f"origin/{base}") if base else []
+    except Exception:
+        notes = []
     merged = merge_pr(number, args.merge, bool(pr.get("isDraft") or view.get("isDraft")))
     print(f"MERGED={'yes' if merged else 'no'}")
     if merged:
         ship_status("done", f"PR {number} gemergt")
+        if notes:  # #1326: erst veroeffentlichen lassen, dann Hauptordner/Plugin-Staende
+            _note(f"warte auf Veroeffentlichung ({', '.join(notes)}), hoechstens "
+                  f"{RELEASE_WAIT_S // 60} min")
+            try:
+                released = wait_for_release(notes, RELEASE_WAIT_S, RELEASE_INTERVAL_S,
+                                            base or "main")
+            except Exception:
+                released = False
+            print(f"RELEASE={'yes' if released else 'pending'}")
         sync_main_folder()  # #1069: vor start_plugin_refresh
         start_plugin_refresh(True)
     else:

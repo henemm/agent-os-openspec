@@ -3,27 +3,56 @@ name: tests
 on:
   pull_request:
   push:
-    branches: [main]
+    # release/**: Versions-Commit des Notiz-Wegs (#1326), geschoben von release.yml
+    branches: [main, "release/**"]
 
 jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # release/**: Elterncommit und Tags fuer den Testumfang (#1326)
+          fetch-depth: ${{ startsWith(github.ref, 'refs/heads/release/') && '0' || '1' }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install pytest pyyaml pytest-xdist
+      - name: Testumfang bestimmen
+        # Auf release/** kurz nur bei Tested-Nachweis des Elterncommits UND
+        # identischem Nachbau per `release_notes.py build`; sonst voll (#1326).
+        id: scope
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SCOPE=full
+          if [ "${{ github.event_name }}" = "push" ] && case "$GITHUB_REF" in refs/heads/release/*) true;; *) false;; esac; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            OUT=$(python3 scripts/release_notes.py scope --root . --parent HEAD~1 --commit HEAD) || OUT=""
+            echo "$OUT"
+            if printf '%s\n' "$OUT" | grep -qx 'SCOPE=short'; then
+              SCOPE=short
+              echo "tests=$(printf '%s\n' "$OUT" | sed -n 's/^TESTS=//p')" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          echo "scope=$SCOPE" >> "$GITHUB_OUTPUT"
       - name: Run test suite
         # parallel auf allen Kernen (pytest-xdist, #640)
+        if: steps.scope.outputs.scope != 'short'
         run: python3 -m pytest tests/ -q -n auto
+      - name: Run versionsabhaengige Tests (release/**, #1326)
+        if: steps.scope.outputs.scope == 'short'
+        run: python3 -m pytest ${{ steps.scope.outputs.tests }} -q -n auto
 
   spec-gate:
     # Serverseitige Nachpruefung: lokale Hooks sind abschaltbar, und
     # .claude/workflows/ ist gitignored — die CI sieht nur committete Dateien.
     # Aussteigen fuer einen einzelnen PR: Commit-Trailer 'Spec-Gate: skip <Grund>'.
-    if: github.event_name == 'pull_request'
+    # Auf release/** (Versions-Commit, #1326) per `if` uebersprungen: ein
+    # uebersprungener Pflicht-Check gilt als erfuellt.
+    if: github.event_name == 'pull_request' && !startsWith(github.ref, 'refs/heads/release/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -76,7 +105,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Release-Bereitschaft bei Versions-Bump pruefen
+      - name: Release-Bereitschaft und Notizdateien pruefen (#1326)
         run: |
           python3 scripts/release_check.py --pr-gate \
             --base "origin/${{ github.event.pull_request.base.ref }}"

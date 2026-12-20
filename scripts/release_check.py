@@ -418,6 +418,39 @@ def base_plugin_version(base_ref: str) -> "str | None":
         return None
 
 
+def pr_notes(base_ref: str) -> "list[str] | None":
+    """Notizdateien, die dieser PR gegenueber `base_ref` hinzufuegt/aendert, oder None."""
+    result = _git("diff", "--name-only", "--diff-filter=AM", f"{base_ref}...HEAD", "--", "changes/")
+    if result.returncode != 0:
+        return None
+    return [line.strip() for line in result.stdout.splitlines()
+            if line.strip() and Path(line.strip()).name != "README.md"]
+
+
+def check_notes(base_ref: str, bumped: bool) -> int:
+    """Notizformat und Konflikt Notiz + Versions-Bump pruefen; Anzahl Fehler (#1326).
+
+    Die Notizen werden erst hier gelesen (REPO_ROOT zur Aufrufzeit).
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import release_notes
+
+    errors = release_notes.validate_notes(REPO_ROOT)
+    if bumped:
+        own = pr_notes(base_ref)
+        if own is None:
+            own = [f"changes/{p.name}" for p in release_notes.note_paths(REPO_ROOT)]
+        errors += [(name, "Notiz und eigener Versions-Bump in plugin.json im selben PR; "
+                          "Version entsteht erst bei der Veroeffentlichung")
+                   for name in own]
+    for name, reason in errors:
+        print(f"  FAIL  Notiz        {name}: {reason}")
+    if errors:
+        print(f"ABBRUCH: {len(errors)} Notiz-Fehler (Format siehe changes/README.md).",
+              file=sys.stderr)
+    return len(errors)
+
+
 def run_pr_gate(base_ref: str) -> int:
     """Release-Bereitschaft schon im PR pruefen (Issue #204).
 
@@ -437,6 +470,11 @@ def run_pr_gate(base_ref: str) -> int:
     version = manifest.get("version", "")
     name = manifest.get("name", "")
     base_version = base_plugin_version(base_ref)
+
+    # Notizdateien (#1326): Format pruefen; Notiz plus eigener Versions-Bump ist rot.
+    notes_failed = check_notes(base_ref, bumped=base_version != version)
+    if notes_failed:
+        return 1
 
     if base_version == version:
         print(f"Kein Versions-Bump in plugin.json gegenueber {base_ref} "

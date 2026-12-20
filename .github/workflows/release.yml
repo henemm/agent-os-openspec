@@ -7,10 +7,16 @@ name: release
 # main schon 3.11.1 war. Ein Tag, den niemand vergisst, ist mehr wert als eine
 # Anleitung, die jemand befolgen muesste.
 #
-# Der Ablauf ist bewusst idempotent: Ist die Version bereits getaggt, endet der
-# Lauf gruen und tut nichts. Nur eine noch nicht veroeffentlichte Version loest
-# ueberhaupt etwas aus — der Versions-Bump in .claude-plugin/plugin.json ist
-# also die einzige Handlung, die ein Release ausloest.
+# Zwei Wege (#1326), Plan per `release_notes.py plan`:
+#  legacy: plugin.json nennt eine Version ohne Tag (PR nach altem Muster mit
+#          eigenem Bump) -> wie bisher pruefen, taggen, veroeffentlichen.
+#  notes:  Notizdateien unter changes/ -> `release_notes.py build` baut den
+#          Versions-Commit, schiebt ihn per Deploy Key (RELEASE_DEPLOY_KEY) auf
+#          release/v<x.y.z> (ein echter Push startet die Pflicht-Checks), wartet
+#          auf sie, schiebt ihn ohne Zwang auf main, taggt und loescht den
+#          Hilfszweig. Ist main inzwischen weiter: kein Push, gruen. Checks rot,
+#          Zeitueberschreitung oder Schluessel fehlt: main unberuehrt, rot.
+#  none:   nichts zu tun, gruen (idempotent).
 
 on:
   push:
@@ -50,11 +56,14 @@ jobs:
         run: |
           TAG=$(python3 scripts/release_check.py --tag)
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
-            echo "Version $TAG ist bereits veroeffentlicht — nichts zu tun."
-            echo "needed=false" >> "$GITHUB_OUTPUT"
-          else
+          MODE=$(python3 scripts/release_notes.py plan --root . | sed -n 's/^MODE=//p')
+          echo "Plan: $MODE"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = "legacy" ]; then
             echo "needed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Version $TAG ist bereits veroeffentlicht."
+            echo "needed=false" >> "$GITHUB_OUTPUT"
           fi
 
       # Tested-Nachweis (#633): Ist der Baum dieses Commits exakt der im PR
@@ -100,3 +109,108 @@ jobs:
             --title "$TAG" \
             --notes-file /tmp/release-notes.md \
             --verify-tag
+
+      # --- Notiz-Weg (#1326) ---------------------------------------------------
+      - name: Plan nach dem alten Weg erneut bestimmen
+        id: plan
+        run: |
+          MODE=$(python3 scripts/release_notes.py plan --root . | sed -n 's/^MODE=//p')
+          echo "Plan: $MODE"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+
+      - name: Versions-Commit bauen und auf den Hilfszweig schieben
+        id: build
+        if: steps.plan.outputs.mode == 'notes'
+        env:
+          DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+        run: |
+          BASE=$(git rev-parse HEAD)
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "key=no" >> "$GITHUB_OUTPUT"
+            echo "::error::Secret RELEASE_DEPLOY_KEY fehlt: kein Versions-Commit, main unberuehrt."
+            exit 0
+          fi
+          echo "key=yes" >> "$GITHUB_OUTPUT"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/release_key
+          chmod 600 ~/.ssh/release_key
+          ssh-keyscan -t ed25519,rsa github.com >> ~/.ssh/known_hosts 2>/dev/null
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          VERSION=$(python3 scripts/release_notes.py build --root . | sed -n 's/^VERSION=//p')
+          test -n "$VERSION"
+          git add -A
+          git commit -q -m "release: v$VERSION (#1326)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "branch=release/v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/release_key -o IdentitiesOnly=yes"
+          git push "git@github.com:${{ github.repository }}.git" "HEAD:refs/heads/release/v$VERSION"
+          echo "pushed=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Pflicht-Checks des Hilfszweigs abwarten
+        id: checks
+        if: steps.build.outputs.pushed == 'yes'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          OUT=$(python3 scripts/release_notes.py wait-checks --sha "${{ steps.build.outputs.sha }}" --timeout 2400) || OUT="CHECKS=unknown"
+          echo "$OUT"
+          echo "state=$(printf '%s\n' "$OUT" | sed -n 's/^CHECKS=//p')" >> "$GITHUB_OUTPUT"
+
+      - name: Veroeffentlichen (ohne Zwang auf main)
+        id: publish
+        if: steps.plan.outputs.mode == 'notes'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEY: ${{ steps.build.outputs.key }}
+          CHECKS: ${{ steps.checks.outputs.state }}
+          BASE: ${{ steps.build.outputs.base }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/release_key -o IdentitiesOnly=yes"
+          REMOTE="git@github.com:${{ github.repository }}.git"
+          MAIN=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ -z "$MAIN" ]; then MOVED=unknown; elif [ "$MAIN" = "$BASE" ]; then MOVED=no; else MOVED=yes; fi
+          DECISION=$(python3 scripts/release_notes.py decide --key-present "${KEY:-no}" \
+            --checks "${CHECKS:-unknown}" --main-moved "$MOVED")
+          echo "$DECISION"
+          if printf '%s\n' "$DECISION" | grep -qx 'PUSH_MAIN=yes'; then
+            if ! git push "$REMOTE" "HEAD:refs/heads/main"; then
+              MAIN=$(git ls-remote origin refs/heads/main | cut -f1)
+              if [ -n "$MAIN" ] && [ "$MAIN" != "$BASE" ]; then
+                echo "main ist waehrend des Pushs weitergelaufen; der naechste Lauf veroeffentlicht."
+                echo "ok=yes" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "ok=no" >> "$GITHUB_OUTPUT"
+              echo "reason=Push auf main abgelehnt" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            TAG="agent-os-openspec--v$VERSION"
+            python3 scripts/release_check.py --notes > /tmp/release-notes.md
+            git tag -a "$TAG" -m "$TAG"
+            git push origin "$TAG"
+            gh release create "$TAG" --title "$TAG" --notes-file /tmp/release-notes.md --verify-tag
+          fi
+          echo "ok=$(printf '%s\n' "$DECISION" | sed -n 's/^OK=//p')" >> "$GITHUB_OUTPUT"
+          echo "reason=$(printf '%s\n' "$DECISION" | sed -n 's/^REASON=//p')" >> "$GITHUB_OUTPUT"
+
+      - name: Hilfszweig loeschen
+        if: always() && steps.build.outputs.pushed == 'yes'
+        run: |
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/release_key -o IdentitiesOnly=yes"
+          git push "git@github.com:${{ github.repository }}.git" --delete "${{ steps.build.outputs.branch }}" || true
+
+      - name: Ergebnis des Notiz-Wegs
+        if: always() && steps.plan.outputs.mode == 'notes'
+        env:
+          OK: ${{ steps.publish.outputs.ok }}
+          REASON: ${{ steps.publish.outputs.reason }}
+        run: |
+          if [ "$OK" != "yes" ]; then
+            echo "::error::Keine Veroeffentlichung: ${REASON:-Schritt fehlgeschlagen}"
+            exit 1
+          fi
+          echo "Notiz-Weg abgeschlossen: ${REASON}"
