@@ -1,0 +1,201 @@
+<!doctype html>
+<!-- Gemeinsamer Entwurf #1334 und #1331: rechte Leiste im Cockpit. Grundlage: Entwürfe #1282, #1314, #1317, #1334. Alle Daten erfunden.
+     Aufruf: entwurf.html?v=heute|leiste|mitte|woertlich[&s=1|2|3 (alles, Projekt, Epic)][&ruhig][&hell]; schmal ergibt sich aus der Fensterbreite -->
+<html lang="de"><head><meta charset="utf-8"><title>Entwurf Cockpit: rechte Leiste</title>
+<style>
+:root{--chrome:#101114;--bg:#17191d;--raised:#2b2d31;--fg:#eeeeef;--muted:#98999b;--dim:#7c7d80;--border:#ffffff1c;--hover:#ffffff0e;--sel:#ffffff17;
+--blocked:#f0705f;--working:#e5c07b;--ok:#a6bd91;--accent:#76a8ff;--solid:#eeeeef;--solidfg:#101114;--schatten:0 14px 36px #000a}
+body.hell{--chrome:#f1f1ee;--bg:#fff;--raised:#f5f5f5;--fg:#1b1b1e;--muted:#69696b;--dim:#7f7f81;--border:#0000001c;--hover:#0000000a;--sel:#00000012;
+--blocked:#c93c2c;--working:#9a6700;--ok:#1a7f37;--accent:#2f6fe4;--solid:#1b1b1e;--solidfg:#fff;--schatten:0 14px 36px #0003}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:12.5px/1.35 "Geist","Inter",-apple-system,"SF Pro Text",sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.kopf{height:46px;flex:none;background:var(--chrome);display:flex;align-items:center;padding:0 10px 0 84px;justify-content:space-between}
+.um{display:flex;gap:2px;background:var(--hover);border:1px solid var(--border);border-radius:9px;padding:2px}
+.um span{height:24px;padding:0 10px;border-radius:7px;display:flex;align-items:center;gap:7px;color:var(--muted)}.um .an{background:var(--sel);color:var(--fg)}
+.um small{font-size:11px;color:var(--dim)}.um em{font-style:normal;background:var(--blocked);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;line-height:17px}
+.suche{height:26px;width:230px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:var(--dim)}
+.kn{height:28px;padding:0 12px;border-radius:8px;border:1px solid var(--border);display:inline-flex;align-items:center;color:var(--fg);font-weight:600;font-size:12px;white-space:nowrap;flex:none}
+.kn.voll{background:var(--solid);color:var(--solidfg);border-color:transparent}.kn.leer{border-color:transparent;color:var(--muted)}
+kbd{font:10.5px inherit;font-family:inherit;border:1px solid var(--dim);color:var(--dim);border-radius:5px;padding:0 5px;line-height:15px;flex:none}
+.links{flex:1;min-width:0;display:flex;flex-direction:column;padding:16px 18px 0}
+.zahlen{display:flex;gap:8px;flex:none}.za{flex:1;min-width:0;height:58px;padding:0 13px;border:1px solid var(--border);background:var(--raised);border-radius:12px;display:flex;align-items:center;gap:10px}
+.za>b{font-size:26px;font-weight:600}.za div{min-width:0}.za span{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.za small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.za.rot{border-color:color-mix(in srgb,var(--blocked) 47%,transparent);background:color-mix(in srgb,var(--blocked) 11%,transparent)}.za.rot>b{color:var(--blocked)}.za.gelb>b{color:var(--working)}
+.lb{font-size:10.5px;font-weight:600;color:var(--dim);text-transform:uppercase}
+.ko,.ze{display:flex;gap:18px;padding:0 12px;align-items:center}.ko{height:34px;margin-top:6px;flex:none}.ze{min-height:78px;padding:8px 12px;border-top:1px solid var(--border);flex:none}.ze.an{background:var(--sel);border-radius:11px}
+.ko>*,.ze>*{min-width:0}.c1{width:160px;flex:none}.c2{flex:1}.c3{width:270px;flex:none}.c4{width:230px;flex:none}.c5{width:120px;flex:none}
+.eng .c1{width:135px}.eng .c3{width:250px}.eng .c4{width:195px}
+.liste{flex:1;min-height:0;overflow:hidden}.unten{height:38px;flex:none;display:flex;align-items:center;gap:16px;padding:0 12px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pn{font-size:14.5px;font-weight:600}.kl{font-size:11.5px;color:var(--muted)}.di{color:var(--dim)}
+.str{display:flex;gap:3px;margin-top:7px}.str i{height:7px;border-radius:3px;flex:1}.s-fertig{background:var(--ok)}.s-wartet{background:var(--blocked)}.s-laeuft{background:var(--working)}.s-offen{background:var(--sel)}
+.fr{display:flex;gap:8px;align-items:center;padding:8px 11px;border-radius:10px;background:color-mix(in srgb,var(--blocked) 13%,transparent)}.fr>div{flex:1;min-width:0}.fr b{display:block;font-weight:600;line-height:16px}.fr small{font-size:11px;color:var(--muted)}
+.lz{display:flex;align-items:center;gap:7px;height:24px;padding:0 4px}.lz .ab{flex:1}.lz small{font-size:11px;color:var(--muted);flex:none}
+.sp{width:11px;height:11px;flex:none;border-radius:50%;border:1.6px solid var(--working);border-right-color:transparent}.ru{width:8px;height:8px;margin:0 2px;flex:none;border-radius:50%;border:1.5px solid var(--dim)}
+.pkt{width:8px;height:8px;margin:0 2px;flex:none;border-radius:50%}.pkt.s-offen{background:none;border:1.5px solid var(--dim)}
+.pb{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--hover);box-shadow:inset 0 0 0 1px var(--border);flex:none}
+.pb i{display:block;height:100%}.pb .f{background:var(--ok)}.pb .l{background:var(--working);background-image:repeating-linear-gradient(135deg,#0000 0 3px,#0004 3px 5px)}.pb .o{background:var(--dim);opacity:.28}
+.ep{display:flex;align-items:center;gap:10px;height:21px}.ep .ab{flex:1;font-weight:600}.ep.still .ab{font-weight:400}.ep.u{padding-left:14px}.ep .pb{width:84px}.ep .ft{width:88px}
+.ft{flex:none;text-align:right;font-size:11.5px;color:var(--muted);white-space:nowrap}.ft b{color:var(--fg);font-weight:600}.ft.ok{color:var(--ok);font-weight:600}
+.mehr{font-size:11.5px;color:var(--muted);height:18px;white-space:nowrap}
+.lg{display:flex;gap:12px;align-items:center}.lg span{display:flex;gap:5px;align-items:center}.lg .pb{width:16px}
+.rechts{width:470px;flex:none;border-left:1px solid var(--border);background:var(--raised);padding:20px;display:flex;flex-direction:column;gap:14px;overflow:hidden}body:not(.hell) .rechts{background:#1c1e22}
+.rechts h2{font-size:21px;line-height:27px;font-weight:600}.box{padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--bg);font-size:11.5px;color:var(--muted);white-space:pre-wrap}
+.sch{display:flex;align-items:center;gap:8px;height:26px}.sch .ab{flex:1}.sch small{font-size:11px;color:var(--dim)}
+.ek{border:1px solid var(--border);border-radius:12px;padding:12px 13px;background:var(--bg);display:flex;flex-direction:column;gap:7px;flex:none}.ek h3{font-size:14.5px;font-weight:600;display:flex;gap:8px;align-items:baseline}.ek h3 .ab{flex:1}.ek h3 small{font-size:11.5px;font-weight:400;color:var(--dim)}
+.ek p{color:var(--muted)}.satz{display:flex;gap:8px;align-items:flex-start}.satz .sp{margin-top:3px}.satz .ru{margin-top:5px}.satz>div{flex:1;min-width:0}.satz small{display:block;font-size:11.5px;color:var(--muted)}
+.kz{display:flex;align-items:center;gap:10px;height:30px;padding:0 13px;border:1px solid var(--border);border-radius:9px;background:var(--bg);flex:none}.kz .ab{flex:1;font-weight:600}.kz .pb{width:84px}.kz.u{margin:2px 0 0;padding:0 10px}
+.zu{font-size:12px;color:var(--muted);display:flex;gap:7px;align-items:center}.pf{font-size:9px;color:var(--dim)}
+.gp{border-top:1px solid var(--border);flex:none;padding:5px 0}.gz{display:flex;gap:18px;align-items:center;padding:0 12px;min-height:30px}.gz>*{min-width:0}.g1{flex:1}.g2{width:330px;flex:none}.g3{width:280px;flex:none}.g4{width:190px;flex:none}.gz.e .g1{padding-left:18px}.gz.e.u .g1{padding-left:36px}.gz .ep{height:28px}.gz .fr{padding:3px 4px 3px 10px;margin:2px 0}.gz .fr .kn{height:24px;padding:0 9px}
+.fuss{flex:none;border-top:1px solid var(--border);padding:10px 18px 12px;display:flex;flex-direction:column;gap:8px}.fuss .r{display:flex;gap:10px;align-items:center}.feld{flex:1;height:42px;border:1.5px solid var(--border);border-radius:10px;display:flex;align-items:center;padding:0 14px;color:var(--dim);font-size:14px}
+.empf{height:42px;border:1px solid var(--border);background:var(--raised);border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 12px;font-weight:600}.empf i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.bs{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:10px 26px;align-content:start}.bs h4{font-size:15px}.bs h5{font-size:11.5px;color:var(--muted);font-weight:600;margin:12px 0 5px}.bs .k{border:1px solid var(--border);border-radius:10px;padding:8px 12px;position:relative}
+.tip{display:inline-block;margin-top:6px;background:var(--raised);border:1px solid var(--border);border-radius:8px;box-shadow:var(--schatten);padding:6px 10px;font-size:12px}.tip small{display:block;color:var(--muted);font-size:11px}
+.mitte{flex:1;display:flex;min-height:0}.fr b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gz .fr b{white-space:normal}.fr small{white-space:nowrap}
+
+.ez{display:flex;gap:18px;padding:5px 0 5px 24px;min-height:44px;align-items:center}.ez>*{min-width:0}.ez.u{padding-left:44px}.ez.kz1{min-height:30px;padding-top:2px;padding-bottom:2px}
+.z1{flex:1}.z2{width:270px;flex:none}.z3{width:230px;flex:none}.z4{width:160px;flex:none}.eng .z2{width:250px}
+.z1 .pb{width:100%;margin-top:4px}.t1{display:flex;gap:8px;align-items:baseline}.t1 .ab{flex:1;font-weight:600}
+.pj{border-top:1px solid var(--border);padding:4px 12px;flex:none}.pj.an{background:var(--sel);border-radius:11px}.ph{display:flex;gap:8px;align-items:center;height:34px}.ph.r{height:40px}
+.wt{flex:none;width:100px;font-size:11.5px;color:var(--muted);white-space:nowrap}.ez.u .wt{width:124px}
+.bf{flex:none;font-size:11px;font-weight:600;line-height:17px;padding:0 8px;border-radius:9px;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);white-space:nowrap}
+.se{flex:none;display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;white-space:nowrap}.se.no{font-weight:400;color:var(--muted)}.se.warn{font-weight:600;color:var(--working)}
+.t2{display:flex;gap:12px;align-items:center;margin-top:5px;padding-left:108px}.ez.u .t2{padding-left:132px}.z1 .t2 .pb{flex:1;margin:0;max-width:190px}.kt{font-size:12px;white-space:nowrap;color:var(--muted)}.kt b{font-weight:600;color:var(--fg)}
+.ez.bfz{position:relative}.ez.bfz:before{content:"";position:absolute;left:8px;top:7px;bottom:7px;width:3px;border-radius:2px;background:var(--accent)}
+.blau{color:var(--accent);font-size:11.5px;padding:3px 0 3px 24px}.fr{padding:5px 8px 5px 11px}.ez .fr .kn{height:24px;padding:0 9px}
+.ob{flex:none;margin-top:12px;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 6%,transparent);border-radius:12px;padding:8px 12px}
+.oz{display:flex;gap:16px;align-items:center;height:42px;border-top:1px solid var(--border)}.oz:first-of-type{border-top:0}.oz .ti{flex:1;min-width:0}.oz .pb{width:120px}.eng .oz .pb{width:84px}.eng .oz{gap:12px}
+.bo{padding:20px 24px}.bo h4{font-size:15px;margin-bottom:8px}.bo .r{display:grid;grid-template-columns:330px 1fr;gap:20px;border-top:1px solid var(--border);align-items:center;min-height:56px}.bo .r>span{color:var(--muted)}.bo .ez{width:690px}
+/* #1334/#1331: Landkarte links, Leiste „Jetzt gerade“ rechts */
+.titel{height:92px;flex:none;padding:0 12px}.titel h1{font-size:21px;line-height:30px;font-weight:600}.titel p{color:var(--muted);font-size:12px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.krume{height:22px;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)}.krume b{color:var(--fg);font-weight:600}
+.lk{display:flex;gap:18px;padding:6px 12px;align-items:center;min-height:50px;position:relative;flex:none}.lk>*{min-width:0}.lk.klein{min-height:30px;padding-top:3px;padding-bottom:3px}.lk.unter .l1{padding-left:32px}
+.l1{flex:1}.l2{width:236px;flex:none}.l3{width:160px;flex:none}.lk .pb{margin-bottom:5px}
+.lk .l1{padding-left:12px}.ko .l1{padding-left:0}
+.lk.b:before{content:"";position:absolute;left:8px;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--accent)}
+.nm{display:flex;gap:8px;align-items:center}.nm .ab{font-weight:600;font-size:13px}.klein .nm .ab{font-weight:400;font-size:12.5px;color:var(--muted)}
+.fq{flex:none;font-size:11px;font-weight:600;line-height:17px;padding:0 8px;border-radius:9px;color:var(--blocked);background:color-mix(in srgb,var(--blocked) 15%,transparent);white-space:nowrap}
+.tab{border-top:1px solid var(--border)}.tab .lk{border-bottom:1px solid var(--border)}
+.spur{display:flex;gap:2px;margin-bottom:5px}.spur i{width:15px;height:4px;border-radius:2px;background:var(--sel)}.spur i.an{background:var(--working)}
+.jg{flex:none;border-left:1px solid var(--border);background:var(--raised);display:flex;flex-direction:column;overflow:hidden}body:not(.hell) .jg{background:#1c1e22}
+.jg .in{flex:1;min-height:0;overflow:hidden;padding:16px 18px 0}.jg h2{font-size:21px;line-height:30px;font-weight:600}.jg .wo{font-size:12px;color:var(--muted);line-height:19px}
+.ab3{border-top:1px solid var(--border);margin-top:12px;padding-top:10px}.ab3 h3{font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;margin-bottom:6px}.ab3 h3>span{color:var(--muted);font-weight:400}
+.ab3 .ek h3{font-size:13px}.ab3 .fr{margin-bottom:6px;padding:8px 10px}.ab3 .fr b{-webkit-line-clamp:3}.ab3 .fr small{display:block;white-space:normal;margin-top:2px}.ab3 .satz{padding:4px 0}.ab3 .nix{color:var(--muted);font-size:12.5px}
+.jg .unten{padding:0 18px;gap:12px}.and{flex:none;display:flex;gap:8px;align-items:center;height:36px;padding:0 18px;border-top:1px solid var(--border);font-size:12px}.and span{flex:1}.and i{font-style:normal;color:var(--accent);flex:none}
+.hk{width:8px;height:8px;margin:5px 2px 0;flex:none;border-radius:50%;background:var(--ok)}
+.eng2 .l2{width:182px}.eng2 .l3{width:88px}.eng2 .links{padding:16px 12px 0}.eng2 .lk,.eng2 .ko{gap:12px}
+.stapel{flex-direction:column}.stapel .jg{border-left:0;border-bottom:1px solid var(--border);order:-1}.stapel .jg .ab3:last-child{margin-bottom:6px}.stapel .links{min-height:0}
+.zt{display:flex;gap:18px;padding:7px 12px;min-height:64px;align-items:center;border-bottom:1px solid var(--border);flex:none}.zt.still{min-height:44px}.zt>*{min-width:0;flex-shrink:0}.zf{display:flex;gap:10px;align-items:center}.zf>.pb{flex:1}
+.fi{font-size:11.5px;padding:2px 8px;border-radius:6px;white-space:nowrap}
+</style></head><body><script>
+// Alle Projekte, Nummern und Texte sind erfunden; alle Zahlen werden aus den Daten gerechnet.
+const q=new URLSearchParams(location.search),V=q.get("v")||"leiste",S=+(q.get("s")||1),RUHIG=q.has("ruhig"),R=false,BR=innerWidth;if(q.has("hell"))document.body.className="hell";
+const o=n=>Array.from({length:n},()=>[0,"","o"]);
+const D=[
+{n:"shop",z:"wartet auf dich",rang:0,h:2,ohne:[[171,"Tippfehler im Impressum","Bau",3,"Server"]],epics:[
+ {nr:110,t:"Bezahlen",bf:1,f:3,q:"Soll der Gutschein auch für reduzierte Artikel gelten?",qn:120,qs:12,l:[[117,"Suche nach Rechnung mit Umlauten","Bau",25,"Server"]],i:[[120,"Gutscheine für reduzierte Artikel","w"],[117,"Suche nach Rechnung mit Umlauten","l"],[116,"Versandkosten früher zeigen","o"],[123,"Rechnung als PDF","o"]],
+  unter:{nr:124,t:"Rückgaben",f:1,l:[[126,"Rückgabe ohne Kundenkonto","Tests",8,"iMac"]],i:[[126,"Rückgabe ohne Kundenkonto","l"],[127,"Etikett zum Ausdrucken","o"]]}},
+ {nr:140,t:"Startseite",f:2,l:[[143,"Bilder laden langsam auf dem Handy","Analyse",4,"iMac"]],i:[[143,"Bilder laden langsam","l"],[141,"Angebote nach Jahreszeit","o"],[146,"Banner für den Sommer","o"]]},
+ {nr:160,t:"Newsletter",f:0,l:[],i:[]},{nr:150,t:"Gutscheine",f:12,l:[],i:[]}]},
+{n:"wetter-app",z:"wartet auf dich",rang:0,h:0,epics:[{nr:70,t:"Warnungen",f:4,l:[],q:"Ab welcher Windstärke soll gewarnt werden?",qn:76,qs:35,i:[[76,"Gewitter vorher melden","w"],[78,"Warnton nachts leiser","o"]]},{nr:90,t:"Neue Karte",f:8,l:[],i:[[91,"Karte ohne Netz","o"],...o(22)]}]},
+{n:"foto-buch",z:"läuft",rang:1,h:1,epics:[{nr:50,t:"Import",bf:1,f:9,l:[[54,"Import bricht bei großen Filmen ab","Gegenprüfung",41,"iMac"],[52,"Doppelte Fotos erkennen","Spezifikation",12,"iMac"]],i:[[54,"","l"],[52,"","l"],[51,"Fotos von der Kamera","o"],...o(16)]},{nr:40,t:"Alben",f:2,l:[],i:[[43,"Album drucken lassen","o"],...o(1)]}]},
+{n:"vokabeln",z:"heute fertig geworden",rang:2,h:1,epics:[]},
+{n:"garten",z:"ruht",rang:3,h:0,epics:[{nr:20,t:"Gießplan",bf:1,f:2,l:[],i:[[22,"Regen mitrechnen","o"],...o(5)]},{nr:30,t:"Beete",f:0,l:[],i:o(5)},{nr:33,t:"Ernte",f:1,l:[],i:o(2)},{nr:36,t:"Saatgut",f:0,l:[],i:o(3)},{nr:38,t:"Werkzeug",f:0,l:[],i:o(2)}]},
+{n:"notizen",z:"ruht",rang:3,h:0,epics:[{nr:5,t:"Sicherung",f:3,l:[],i:o(4)}]},
+{n:"rezepte",z:"ruht",rang:3,h:0,epics:[{nr:60,t:"Einkaufsliste",f:5,l:[],i:o(4)}]}];
+
+if(RUHIG)D.forEach(p=>{const r=e=>{if(!e)return;delete e.q;e.l=[];e.i.forEach(x=>x[2]="o");r(e.unter)};p.epics.forEach(r);delete p.ohne;if(p.z!="ruht"){p.z=p.h?"heute fertig geworden":"ruht";p.rang=p.h?2:3}});
+D[0].epics[0].ziel="Kunden bezahlen ohne Umwege und finden ihre Rechnung wieder.";
+const FERTIG=[["shop","Startseite",144,"Startseite lädt in zwei Sekunden"],["shop","Bezahlen",118,"Gutscheincode merken"],["foto-buch","Import",49,"Hochformat richtig drehen"],["vokabeln","",12,"Karteikarten mischen"]];
+const za=e=>{const a=[...e.i,...(e.unter?e.unter.i:[])],f=e.f+(e.unter?e.unter.f:0),l=a.filter(x=>x[2]=="l").length;return{f,l,o:a.length-l,g:f+a.length,w:a.filter(x=>x[2]=="w").length,s:e.l.length+(e.unter?e.unter.l.length:0)}};
+const bar=z=>`<div class="pb">${z.g?`<i class="f" style="flex:${z.f}"></i><i class="l" style="flex:${z.l}"></i><i class="o" style="flex:${z.o}"></i>`:""}</div>`;
+const zl=p=>p.epics.flatMap(e=>e.unter?[[e,0],[e.unter,1]]:[[e,0]]),akt=e=>e.q||za(e).s||e.bf;
+const strich='<span class="di">–</span>',frage=t=>`<div class="fr"><div><b>${t}</b></div><span class="kn voll">Antworten</span></div>`;
+const lauf=s=>`<div class="lz"><i class="sp"></i><span class="ab">#${s[0]} ${s[1]}</span><small>${s[2]}</small></div>`;
+const nx=e=>{const x=e.i.find(x=>x[2]=="o"&&x[1]);return x?`<div>#${x[0]}</div><div class="kl ab">${x[1]}</div>`:strich};
+const rest=(e,ohne)=>`<div class="z2">${e.q?frage(e.q):strich}</div>${R?"":`<div class="z3">${e.l.length?e.l.map(lauf).join(""):strich}</div><div class="z4">${ohne?strich:nx(e)}</div>`}`;
+const N=(n,w)=>`<b>${n}</b> ${w}`,klar=z=>z.g?`${N(z.f,"fertig")} · ${N(z.l,"in Arbeit")} · ${N(z.o,"offen")}`:"noch keine Issues";
+const ses=(z,e)=>z.s?`<span class="se"><i class="sp"></i>${z.s==1?"1 Sitzung arbeitet":z.s+" Sitzungen arbeiten"}</span>`:`<span class="se ${e.bf?"warn":"no"}">keine Sitzung arbeitet</span>`;
+const weitere=n=>n==1?"+ 1 weiteres Epic":`+ ${n} weitere Epics`;
+const bfP=p=>p.epics.some(e=>e.bf),E=D.flatMap(p=>p.epics),sum=(l,k)=>l.reduce((n,e)=>n+za(e)[k],0);
+const SHOP=D[0],EP=SHOP.epics[0];
+const kopf=`<div class="kopf"${BR<800?' style="padding-left:10px"':""}><div class="um">${[["Entscheidungen","⌘1"],["Cockpit","⌘2"],["Klassisch","⌘3"],["Backlog","⌘4"]].map(([t,k],i)=>`<span class="${i==1?"an":""}" style="font-weight:600">${t}${i||RUHIG?"":"<em>2</em>"}<small>${k}</small></span>`).join("")}</div>${BR<800?"":`<div class="suche" style="width:${BR<1000?170:230}px">Suchen oder starten<span>⇧⌘P</span></div>`}</div>`;
+const fuss=`<div class="fuss"><div class="r"><b style="font-weight:600;font-size:13px">Leitstand fragen oder beauftragen</b><kbd>⌘L</kbd><span style="color:var(--muted)">Server · bereit</span></div><div class="r"><div class="empf"><i></i>An Leitstand shop <span class="pf">▼</span></div><div class="feld"></div><span class="kn voll" style="height:42px;padding:0 16px">Senden ⏎</span></div></div>`;
+const lg=`<div class="lg">${[["f","fertig"],["l","in Arbeit"],["o","offen"]].map(([c,t])=>`<span><div class="pb"><i class="${c}" style="flex:1"></i></div>${t}</span>`).join("")}</div>`;
+const nL=sum(E,"s")+(RUHIG?0:1);
+const zahlen=`<div class="zahlen">${[["rot",2,"brauchen dich"],["",0,"davon steht"],["",nL,"laufen"],["",4,"heute fertig"],["",sum(E,"f"),`von ${sum(E,"g")} fertig`,`in ${D.flatMap(zl).length} offenen Epics`]].map(([c,n,t,s])=>`<div class="za ${c}"><b>${n}</b><div><span>${t}</span>${s?`<small>${s}</small>`:""}</div></div>`).join("")}</div>`;
+const unten=(t,rech=1)=>`<div class="unten"><span class="ab" style="flex:1">${t}</span>${lg}${rech?`<span>Server 2</span><span>iMac ${nL-2}</span>`:""}</div>`;
+const krume=(...k)=>`<div class="krume" style="height:40px"><span class="kn leer" style="padding:0 12px 0 0">‹ Zurück · esc</span>${k.map((x,i)=>i<k.length-1?`${x}<span class="di">›</span>`:`<b>${x}</b>`).join(" ")}</div>`;
+
+// ---------- Heute (Stand #1317) und Alternative „breite Mitte“
+const SATZ={Analyse:t=>`Untersucht gerade „${t}“`,Spezifikation:t=>`Beschreibt die Lösung für „${t}“`,Tests:t=>`Schreibt die Prüfungen für „${t}“`,Bau:t=>`Baut gerade „${t}“`,Gegenprüfung:t=>`Lässt „${t}“ gegenprüfen`};
+const SPUR=["Kontext","Analyse","Spezifikation","Freigegeben","Tests","Bau","Gegenprüfung","Abnahme"];
+const VOLL=BR-36>1120,w2=VOLL?"":'style="width:230px"',w3=VOLL?"":'style="width:195px"';
+const rst=(e,ohne)=>`<div class="z2" ${w2}>${e.q?frage(e.q):strich}</div><div class="z3" ${w3}>${e.l.length?e.l.map(lauf).join(""):strich}</div>${VOLL?`<div class="z4">${ohne?strich:nx(e)}</div>`:""}`;
+const heute=(e,u)=>{const z=za(e);return `<div class="ez ${u?"u":""}"><div class="z1"><div class="t1"><span class="ab">${e.t}</span><span class="kl">${z.g?`${z.f} von ${z.g} fertig`:"noch keine Teile"}</span></div>${bar(z)}</div>${rst(e)}</div>`};
+const mitteZ=(e,u)=>{const z=za(e),a=akt(e),eng=!VOLL;
+ if(!a)return `<div class="ez kz1 ${u?"u":""}"><div class="z1 t1">${eng?"":wort(e,u)}<span class="ab" style="font-weight:400;color:var(--muted)">${e.t}</span><span class="kl">${klar(z).replace(/<\/?b>/g,"")}</span>${eng?"":'<span class="se no" style="margin-left:-4px">· keine Sitzung arbeitet</span>'}</div><div class="z2" ${w2}></div><div class="z3" ${w3}></div>${VOLL?'<div class="z4"></div>':""}</div>`;
+ return `<div class="ez ${u?"u":""} ${e.bf?"bfz":""}"><div class="z1">${eng?`<div class="t1"><span class="ab" style="flex:0 1 auto">${e.t}</span>${pill(e)}</div>${bar(z)}<div class="kt" style="margin-top:4px">${klar(z)}</div><div style="margin-top:2px">${ses(z,e)}</div>`:`<div class="t1">${wort(e,u)}<span class="ab" style="flex:0 1 auto">${e.t}</span>${pill(e)}<span style="flex:1"></span>${ses(z,e)}</div><div class="t2">${bar(z)}<span class="kt">${klar(z)}</span></div>`}</div>${rst(e)}</div>`};
+const projAlt=(p,i)=>{const al=V=="heute",bf=bfP(p),ruht=p.z=="ruht"&&(al||!bf),leer=!p.epics.length;
+ const sub=ruht?`ruht · ${p.epics.length==1?"1 Epic, nicht in Arbeit":p.epics.length+" Epics, keines in Arbeit"}`:leer?`${p.z} · Kein Epic offen`:p.z;
+ const z=zl(p),s=[];z.forEach(x=>{if(p.z=="ruht"?x[0].bf:(s.length<3||akt(x[0])))s.push(x)});const w=z.length-s.length,f=al?heute:mitteZ;
+ const ohne=p.ohne?`<div class="ez ${al?"":"kz1"}"><div class="z1 t1"><span class="ab" style="color:var(--muted)">Ohne Epic</span>${al||!VOLL?"":ses({s:p.ohne.length},{})}</div>${rst({l:p.ohne,i:[]},1)}</div>`:"";
+ return `<div class="pj"><div class="ph ${ruht?"r":""}">${ruht&&!leer?'<span class="pf">▶</span>':""}<span class="pn">${p.n}</span><span class="kl" style="flex:1">${sub}</span>${p.h?`<span class="kl">heute ${p.h} fertig</span>`:""}<kbd>${i+1}</kbd></div>${ruht||leer?"":s.map(x=>f(...x)).join("")+ohne+(w?`<div class="blau">${weitere(w)}</div>`:"")}</div>`};
+const sortiert=[...D].sort((a,b)=>bfP(b)-bfP(a)||a.rang-b.rang);
+const uebersicht=()=>zahlen+`<div class="ko"><div class="z1 lb">Projekt und Epics</div><div class="z2 lb" ${w2}>Braucht dich</div><div class="z3 lb" ${w3}>Läuft gerade</div>${VOLL?'<div class="z4 lb">Als Nächstes</div>':""}</div><div class="liste">${(V=="heute"?D:sortiert).map(projAlt).join("")}</div>`+unten("Klick auf ein Projekt zeigt die Einzelheiten");
+const alle=e=>[...e.l,...(e.unter?e.unter.l:[])];
+const zoom2=()=>{const neu=V=="mitte",B=neu?[300,340,300]:[230,230,250],lz=s=>`<div><div class="lz" style="padding:0;height:19px"><i class="sp"></i><span class="ab">#${s[0]} ${s[2]}</span></div><div class="kl" style="padding-left:19px;font-size:11px">${s[4]}</div></div>`;
+ const c=(i,x)=>`<div style="width:${B[i]}px;flex:none">${x}</div>`;
+ const r=e=>{const z=za(e),l=alle(e),a=e.q||l.length;return `<div class="zt ${a?"":"still"}"><div style="flex:1"><div style="font-size:13px;font-weight:600;display:flex;gap:8px"><span class="ab">${e.t}</span>${neu?pill(e):""}</div><div class="kl" style="font-size:11px">#${e.nr}</div></div>${c(0,neu?bar(z)+`<div class="kt" style="margin-top:5px">${klar(z)}</div>`:`<div class="zf">${bar(z)}<span class="kl">${z.g?`${z.f} von ${z.g} fertig`:"noch keine Teile"}</span></div>`)}${c(1,e.q?frage(e.q):strich)}${c(2,(neu&&l.length?`<div style="margin-bottom:3px">${ses(z,{})}</div>`:"")+(l.length?l.map(lz).join(""):strich))}</div>`};
+ const a=SHOP.epics.filter(e=>e.q||alle(e).length),st=SHOP.epics.filter(e=>!a.includes(e));
+ return krume("Alle Projekte","shop")+`<div style="display:flex;align-items:flex-end;padding:8px 12px"><div style="flex:1"><div style="font-size:21px;font-weight:600">shop</div><div style="font-size:12px;color:var(--muted)">wartet auf dich · 5 offene Epics · 1 Frage an dich · 4 in Arbeit</div></div><span style="font-size:12px;color:var(--muted)">Heute fertig: 2</span></div><div class="ko" style="border-bottom:1px solid var(--border);margin:0"><div class="lb" style="flex:1">Epic</div>${["Fortschritt","Braucht dich","Läuft gerade"].map((t,i)=>`<div class="lb" style="width:${B[i]}px">${t}</div>`).join("")}</div><div class="liste">${a.map(r).join("")}<div class="zt"><div style="flex:1;font-size:13px;font-weight:600;color:var(--muted)">Ohne Epic</div>${c(0,strich)}${c(1,strich)}${c(2,SHOP.ohne.map(lz).join(""))}</div><div style="padding:12px 12px 4px;font-size:11.5px;font-weight:600" class="di">Ruhen · kein Issue in Arbeit</div>${st.map(r).join("")}</div>`+unten("Klick auf ein Epic zeigt seine Issues",0)};
+const phase=x=>x[2]=="w"?"Spezifikation":(EP.l.find(l=>l[0]==x[0])||[])[2],spur=p=>`<div class="spur">${SPUR.map((_,k)=>`<i class="${k<=SPUR.indexOf(p)?"an":""}"></i>`).join("")}</div>`;
+const breitBar=(z,w)=>`<div style="width:${w}px;display:flex">${bar(z).replace('class="pb"','class="pb" style="flex:1"')}</div>`;
+const zoom3=()=>{const z=za(EP),f=(c,t)=>`<span class="fi" style="color:var(--${c});background:color-mix(in srgb,var(--${c}) 13%,transparent)">${t}</span>`;
+ const r=x=>{const p=phase(x),w=x[2]=="w",s=EP.l.find(l=>l[0]==x[0]);return `<div class="zt still"><div style="width:56px" class="kl">#${x[0]}</div><div style="flex:1"><div class="ab" style="${p?"font-weight:600":""}">${x[1]}</div>${p?`<div style="margin-top:5px">${spur(p)}</div>`:""}</div><div style="width:230px">${w?f("blocked","wartet auf dich · Spezifikation"):p?f("working",p):f("dim","offen")}</div><div style="width:400px">${w?frage(EP.q):s?`${s[4]} · seit ${s[3]} Minuten`:strich}</div></div>`};
+ return krume("Alle Projekte","shop",EP.t)+`<div style="padding:8px 12px"><div style="font-size:21px;font-weight:600;display:flex;gap:10px;align-items:center">${EP.t} ${pill(EP)}</div><div style="color:var(--muted);margin:4px 0 8px">${EP.ziel}</div><div class="zf">${breitBar(z,340)}<span class="kt">${klar(z)}</span>${ses(z,EP)}</div></div><div class="ko" style="border-bottom:1px solid var(--border);margin:0"><div class="lb" style="width:56px">Nr.</div><div class="lb" style="flex:1">Issue</div><div class="lb" style="width:230px">Stand</div><div class="lb" style="width:400px">Wer arbeitet daran</div></div><div class="liste">${EP.i.map(r).join("")}<div style="padding:8px 12px 8px 86px;color:var(--accent);font-size:12px;border-bottom:1px solid var(--border)">▶ ${EP.f} fertig</div><div class="zt still"><div style="width:56px" class="kl">#124</div><div style="flex:1"><b style="font-weight:600">Rückgaben</b> <span class="kl">Unter-Epic</span></div>${breitBar(za(EP.unter),230)}<div style="width:400px"><span class="kt">${klar(za(EP.unter))}</span> &nbsp; ${ses(za(EP.unter),{})}</div></div></div>`+unten("Zurück zeigt wieder das ganze Projekt",0)};
+// Schublade wie ausgeliefert (#1314)
+const satz=(t,u)=>`<div class="satz"><i class="sp"></i><div>${t}<small>${u}</small></div><span class="kl">öffnen ›</span></div>`;
+const karte=(e,ziel)=>{const z=za(e),n=e.i.find(x=>x[2]=="o");return `<div class="ek"><h3><span class="ab">${e.t}</span></h3><p>${ziel}</p>${bar(z)}<div class="kl">${z.f} von ${z.g} fertig · ${z.f} fertig, ${z.l} in Arbeit, ${z.o} offen${z.w?", davon wartet 1 auf dich":""}</div>${e.q?frage(e.q):""}${alle(e).map(s=>satz(SATZ[s[2]](s[1]),`#${s[0]} · seit ${s[3]} Minuten · ${s[4]}`)).join("")}<div class="kl" style="font-size:12px">Als Nächstes: ${n[1]}</div>${e.unter?`<div class="kl" style="font-size:12px">Unter-Epic · ${e.unter.t} · 2 offen · 1 fertig</div>`:""}<div style="color:var(--accent);font-size:12px">▸ ${z.o+z.l} offen<br>▸ ${z.f} fertig</div></div>`};
+const schublade=()=>`<div class="rechts"><div style="display:flex"><div style="flex:1"><h2>shop</h2><div style="color:var(--muted);font-size:12px">5 offene Epics · 1 Frage an dich · 4 in Arbeit</div></div><span class="kn leer">Schließen · esc</span></div>${karte(EP,EP.ziel)}${karte(SHOP.epics[1],"Die Startseite lädt schnell und zeigt, was gerade passt.")}${SHOP.epics.slice(2).map(e=>`<div style="display:flex;padding:4px 11px"><span style="flex:1">${e.t}</span><span class="kl">${za(e).g?"12 von 12 fertig":"noch keine Teile"}</span></div>`).join("")}</div>`;
+
+// ---------- Empfehlung: links Landkarte, rechts „Jetzt gerade“
+const STAPEL=BR<760,ENG=BR<1150,JB=STAPEL?BR:Math.max(300,Math.min(420,Math.round(BR*.28)));
+const ses2=(z,e)=>ENG&&!STAPEL?(z.s?`<span class="se"><i class="sp"></i>${z.s==1?"1 arbeitet":z.s+" arbeiten"}</span>`:`<span class="se ${e.bf?"warn":"no"}">keine</span>`):ses(z,e);
+const lk=(e,u,st)=>{const z=za(e),a=akt(e),c=`lk ${st==1?"st1":""} ${u?"unter":""} ${e.bf?"b":""}`,nr=`${u?"Unter-Epic":"Epic"} #${e.nr}`,txt=klar(z);
+ if(!a)return `<div class="${c} klein"><div class="l1 nm"><span class="ab">${e.t}</span><span class="kl" style="flex:none">${nr}</span></div><div class="l2 kt">${txt.replace(/<\/?b>/g,"")}</div><div class="l3"><span class="se no">${ENG&&!STAPEL?"keine":"keine Sitzung arbeitet"}</span></div></div>`;
+ return `<div class="${c}"><div class="l1"><div class="nm"><span class="ab">${e.t}</span>${pill(e)}${e.q?'<span class="fq">1 Frage</span>':""}</div><div class="kl">${nr}</div></div><div class="l2">${bar(z)}<div class="kt">${txt}</div></div><div class="l3">${ses2(z,e)}</div></div>`};
+const ohneZ=(p,st)=>p.ohne?`<div class="lk klein ${st==1?"st1":""}"><div class="l1 nm"><span class="ab">Ohne Epic</span></div><div class="l2">${strich}</div><div class="l3">${ses2({s:p.ohne.length},{})}</div></div>`:"";
+const projN=(p,i)=>{const ruht=!p.epics.some(akt)&&!p.ohne,leer=!p.epics.length,z=zl(p),s=[];
+ if(!ruht)z.forEach(x=>{if(akt(x[0])||(p.z!="ruht"&&!RUHIG&&s.length<3))s.push(x)});const w=z.length-s.length;
+ const sub=leer?`${p.z} · Kein Epic offen`:ruht?`ruht · ${p.epics.length==1?"1 Epic, nicht in Arbeit":p.epics.length+" Epics, keines in Arbeit"}`:p.z;
+ return `<div class="pj" style="padding:4px 0"><div class="ph" style="padding:0 12px;height:32px">${ruht&&!leer?'<span class="pf">▶</span>':""}<span class="pn">${p.n}</span><span class="kl ab" style="flex:1">${sub}</span><kbd>${i+1}</kbd></div>${s.map(x=>lk(...x,1)).join("")}${ohneZ(p,1)}${!ruht&&w?`<div class="blau">${weitere(w)}</div>`:""}</div>`};
+const kopfz=n=>`<div class="ko" style="margin-top:0"><div class="l1 lb">${n}</div><div class="l2 lb">Fortschritt</div><div class="l3 lb">Sitzungen</div></div>`;
+const bfE=E.filter(e=>e.bf),bfA=bfE.filter(e=>za(e).s).length;
+const titel=(k,h,a,b)=>`<div class="titel"><div class="krume">${k}</div><h1 style="display:flex;gap:10px;align-items:center">${h}</h1><p>${a}${b?` · ${b}`:""}</p></div>`;
+const zur='<span>‹ Zurück · esc</span><span style="width:6px"></span>',pf='<span class="di">›</span>';
+const landkarte=()=>{const ges=l=>`${sum(l,"f")} von ${sum(l,"g")} Issues fertig`;
+ if(S==1)return titel("Übersicht","Alle Projekte",`${bfE.length} Epics beauftragt, ${bfA?`an ${bfA} wird gearbeitet`:"an keinem wird gearbeitet"}`,`${D.flatMap(zl).length} offene Epics · ${ges(E)}`)+kopfz("Projekt und Epics")+`<div class="liste">${sortiert.map(projN).join("")}</div>`+unten("Klick auf ein Projekt zeigt alle seine Epics",0);
+ if(S==2){const z=zl(SHOP),a=z.filter(x=>akt(x[0])),b=z.filter(x=>!akt(x[0]));return titel(zur+"Alle Projekte"+pf+"<b>shop</b>","shop","1 Epic beauftragt, daran wird gearbeitet",`${z.length} offene Epics · ${ges(SHOP.epics)}`)+kopfz("Epic")+`<div class="liste tab">${a.map(x=>lk(...x,2)).join("")}${ohneZ(SHOP,2)}<div style="padding:12px 12px 6px;font-size:11.5px;font-weight:600" class="di">Ruhen · kein Issue in Arbeit</div>${b.map(x=>lk(...x,2)).join("")}</div>`+unten("Klick auf ein Epic zeigt seine Issues",0)}
+ const z=za(EP),r=x=>{const p=phase(x),w=x[2]=="w";return `<div class="lk ${p?"":"klein"}"><div class="l1"><div class="nm"><span class="ab" ${p?"":'style="color:var(--fg)"'}>${x[1]}</span>${w?'<span class="fq">1 Frage</span>':""}${p?"":`<span class="kl" style="flex:none">#${x[0]}</span>`}</div>${p?`<div class="kl">#${x[0]}</div>`:""}</div><div class="l2">${p?spur(p)+`<div class="kt">${p}</div>`:'<span class="kt">offen</span>'}</div><div class="l3">${w?'<span class="se" style="color:var(--blocked)">wartet auf dich</span>':p?ses2({s:1},{}):'<span class="se no">keine Sitzung arbeitet</span>'}</div></div>`};
+ return titel(zur+"Alle Projekte"+pf+"shop"+pf+"<b>Bezahlen</b>","Bezahlen "+pill(EP),EP.ziel,klar(z).replace(/<\/?b>/g,""))+kopfz("Issue")+`<div class="liste tab">${EP.i.map(r).join("")}<div style="padding:8px 12px;color:var(--accent);font-size:12px;border-bottom:1px solid var(--border)">▶ ${EP.f} fertig</div>${lk(EP.unter,0,3).replace("Epic #124","Unter-Epic #124")}</div>`+unten("Zurück zeigt wieder das ganze Projekt",0)};
+const woher=(p,e)=>S==1?[p.n,e&&e.t]:S==2?[e?e.t:"Ohne Epic"]:[e&&e!==EP&&e.t];
+const pfeil='<span class="pf" style="margin-right:6px">▶</span>',zuK=(t,n)=>`<div class="ab3"><h3><b style="font-weight:600">${pfeil}${t}</b><span>${n}</span></h3></div>`;
+const jetzt=()=>{const P=S==1?sortiert:[SHOP],paare=P.flatMap(p=>(S==3?[EP]:p.epics).flatMap(e=>e.unter?[[p,e],[p,e.unter]]:[[p,e]])),m=(...x)=>x.flat().filter(Boolean).join(" · ");
+ const fr=paare.filter(([,e])=>e.q),la=[...paare.flatMap(([p,e])=>e.l.map(s=>[p,e,s])),...(S<3?P.flatMap(p=>(p.ohne||[]).map(s=>[p,null,s])):[])];
+ const nn=paare.filter(([p,e])=>S==1?e.bf:S==2?akt(e)&&e.nr!=124:e===EP).map(([p,e])=>[p,e,e.i.find(x=>x[2]=="o"&&x[1])]),hf=FERTIG.filter(f=>S==1||f[0]=="shop"&&(S==2||f[1]=="Bezahlen"));
+ const abs=(t,n,x)=>`<div class="ab3"><h3>${t}<span>${n}</span></h3>${x}</div>`,nix=t=>`<div class="nix">${t}</div>`;
+ const F=abs("Braucht dich",fr.length,fr.map(([p,e])=>`<div class="fr"><div><b>${e.q}</b><small>${m(woher(p,e),"#"+e.qn,`wartet ${e.qs} Minuten`)}</small></div><span class="kn voll">Antworten</span></div>`).join("")||nix("Nichts. Keine Frage ist offen."));
+ const L=abs("Läuft gerade",la.length,la.map(([p,e,s])=>satz(SATZ[s[2]](s[1]),m(woher(p,e),"#"+s[0],`seit ${s[3]} Minuten`,s[4]))).join("")||nix(`Keine Sitzung arbeitet, obwohl ${bfE.length} Epics beauftragt sind.`));
+ const A=abs("Als Nächstes",nn.length,nn.map(([p,e,x])=>`<div class="satz"><i class="ru"></i><div>${x[1]}<small>${m(woher(p,e),"#"+x[0])}</small></div></div>`).join(""));
+ const H=RUHIG?abs("Heute fertig",hf.length,hf.map(f=>`<div class="satz"><i class="hk"></i><div>${f[3]}<small>${m(f[0],f[1],"#"+f[2])}</small></div></div>`).join("")):zuK("Heute fertig",hf.length);
+ if(STAPEL)return `<div class="jg"><div class="in" style="padding-top:12px"><div style="display:flex;align-items:baseline;gap:8px"><h2 style="font-size:17px;line-height:22px">Jetzt gerade</h2><span class="wo">in allen Projekten</span></div>${F}${zuK("Läuft gerade",la.length)}${zuK("Als Nächstes",nn.length)}${zuK("Heute fertig",hf.length)}</div></div>`;
+ const aF=E.filter(e=>e.q).length-fr.length,aS=nL-la.length;
+ const and=S==1?"":`<div class="and"><span>Anderswo: ${aF==1?"1 Frage":aF+" Fragen"}, ${aS==1?"1 Sitzung arbeitet":aS+" Sitzungen arbeiten"}</span><i>alle zeigen ›</i></div>`;
+ const rs=n=>la.filter(x=>x[2][4]==n).length;
+ return `<div class="jg" style="width:${JB}px"><div class="in"><div style="height:22px"></div><h2>Jetzt gerade</h2><div class="wo">${S==1?"in allen Projekten":S==2?"in shop":"in shop › Bezahlen"}</div>${F}${L}${A}${H}</div>${and}<div class="unten"><span>Es arbeiten:</span><span>Server ${rs("Server")}</span><span>iMac ${rs("iMac")}</span></div></div>`};
+// Leitidee wörtlich: rechts noch einmal die beauftragten Epics mit Stand
+const woertlich=()=>`<div class="jg" style="width:${JB}px"><div class="in"><div style="height:22px"></div><h2>Jetzt gerade</h2><div class="wo">in allen Projekten</div><div class="ab3"><h3>Braucht dich<span>2</span></h3>${sortiert.flatMap(p=>p.epics.filter(e=>e.q).map(e=>`<div class="fr"><div><b>${e.q}</b><small>${p.n} · ${e.t} · #${e.qn} · wartet ${e.qs} Minuten</small></div><span class="kn voll">Antworten</span></div>`)).join("")}</div><div class="ab3"><h3>Beauftragt<span>3</span></h3>${sortiert.flatMap(p=>p.epics.filter(e=>e.bf).map(e=>{const z=za(e);return `<div class="ek" style="margin-bottom:8px"><h3 style="margin:0"><span class="ab">${e.t} <span class="kl" style="font-weight:400">${p.n}</span></span></h3>${bar(z)}<div class="kt">${klar(z)}</div>${ses(z,e)}</div>`})).join("")}</div></div><div class="unten"><span>Es arbeiten:</span><span>Server 2</span><span>iMac 4</span></div></div>`;
+const ALT=V=="heute"||V=="mitte";
+document.body.innerHTML=kopf+`<div class="mitte ${STAPEL?"stapel":ENG&&!ALT?"eng2":""}"><div class="links">${ALT?(S==1?uebersicht():S==2?zoom2():zoom3()):landkarte()}</div>${V=="heute"&&S>1?schublade():V=="leiste"?jetzt():V=="woertlich"?woertlich():""}</div>`+fuss;
+</script></body></html>
