@@ -79,7 +79,7 @@ class TestKopf:
         assert self.kopf(jsb, [leitstand("20")])["auftrag"] == "1 Epic beauftragt, daran wird gearbeitet"
         assert self.kopf(jsb, [leitstand("10")])["auftrag"] == "1 Epic beauftragt, an keinem wird gearbeitet"
         assert self.kopf(jsb, [leitstand("20"), leitstand("10", adresse="t3")])["auftrag"] == "2 Epics beauftragt, an 1 wird gearbeitet"
-        assert self.kopf(jsb, [leitstand("10"), leitstand("11", adresse="t3")], s=[])["auftrag"] == "2 Epics beauftragt, an keinem wird gearbeitet"
+        assert self.kopf(jsb, [leitstand("10"), leitstand("70", projekt="wetter", adresse="t3")], s=[])["auftrag"] == "2 Epics beauftragt, an keinem wird gearbeitet"
         assert self.kopf(jsb, [])["auftrag"] == ""
 
     def test_offene_epics_und_fertige_issues(self, jsb):  # AC-3
