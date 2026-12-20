@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.1] - 2026-12-20
+
+### Fixed — Abschluss ohne Auslieferung gibt die Belegung frei (#1184)
+- Ein Workflow ohne Auslieferung (z. B. `no_build_reason`) lässt nie ein `ship-status done|skipped` folgen; sein Eintrag am Issue blieb nach `complete` bzw. `phase phase8_complete` für immer auf „aktiv“. Beides gibt die Belegung jetzt selbst frei. Mit Auslieferung bleibt es wie bisher (Freigabe bei `ship-status`).
+
 ## [4.96.0] - 2026-12-20
 
 ### Added — Cockpit zeigt Epics unter dem Projekt, Balken selbsterklärend (Teil 1, #1282)
