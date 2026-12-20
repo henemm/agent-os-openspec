@@ -563,7 +563,7 @@ class TestNetzfrei:
         res = _cli(proj, "endstate", env=env)
         assert res.returncode == 0, (res.stdout, res.stderr)
         footer = _kv(res.stdout, "FOOTER")
-        assert f"/00-intake #{SPUR_N}" in footer, footer
+        assert f"startet die Sitzung #{SPUR_N}" in footer, footer
         assert _calls(log), "endstate holt die Rohdaten"
         log.write_text("")
         before = path.read_bytes()

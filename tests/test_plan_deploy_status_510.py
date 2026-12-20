@@ -42,7 +42,7 @@ DEPLOY_OFF_CFG = "herdr:\n  enabled: true\ndeploy:\n  enabled: false\n"
 STEP_MARKS = ("✔", "▶", "○", "✘")
 
 # Endzustaende (#550)
-DONE_TAIL = ". Du kannst /clear ausführen und das nächste Issue starten."
+DONE_TAIL = "."
 OPEN_DEPLOY = "❗ Du: /70-deploy #510 — "
 
 

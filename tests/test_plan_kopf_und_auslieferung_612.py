@@ -30,7 +30,7 @@ COMMANDS_DIR = REPO_ROOT / "core" / "commands"
 ISSUE = "4130"
 WF = f"feat-{ISSUE}-plan"
 STEP_MARKS = ("✔", "▶", "○", "✘")
-DONE_TAIL = ". Du kannst /clear ausführen und das nächste Issue starten."
+DONE_TAIL = "."
 WAIT_TAIL = ". Du musst nichts tun, ich melde mich."
 KIND_PREFIX = {"done": "✅ Erledigt: ", "waiting": "⏳ Läuft noch: ", "you": "❗ Du: "}
 

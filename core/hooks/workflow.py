@@ -553,10 +553,9 @@ NEXT_WHY = {
     "": "der nächste Schritt liegt bei dir",
 }
 
-END_DONE = "✅ Erledigt: {}. Du kannst /clear ausführen und das nächste Issue starten."
+END_DONE = "✅ Erledigt: {}."
 # Mit Vorschlag (#589): dieselbe ✅-Zeile, Schluss nennt die naechste Aufgabe
-END_DONE_SUGGEST = ("✅ Erledigt: {}. Du kannst /clear ausführen und mit /00-intake #{} "
-                    "weitermachen ({}).")
+END_DONE_SUGGEST = "✅ Erledigt: {}. Als Nächstes startet die Sitzung #{} selbst ({})."  # #1202
 END_WAITING = "⏳ Läuft noch: {}. Du musst nichts tun, ich melde mich."
 END_YOU = "❗ Du: {} — {}"
 SHIPPED_OPEN_WHY = "ausgeliefert, der Workflow ist aber noch nicht abgeschlossen"  # #1015
@@ -887,7 +886,7 @@ def end_state(data, archived: bool = False, deploy="off",
     aus dem Auftrag statt ✅; die eigene Issue-Nummer zaehlt dabei nie (#555).
     `self_driven` (#555, aus `queue_end_args`) gilt nur fuer Phasen vor 8.
     `suggest` (#589, `next_suggestion.choose`) aendert nur die ✅-Zeile ohne
-    naechstes Issue aus dem Auftrag: "mit /00-intake #M weitermachen (<Grund>)".
+    naechstes Issue aus dem Auftrag: "Als Nächstes startet die Sitzung #M selbst (<Grund>)".
     `auto_mode` (#612, aus `queue_end_args`): Autonomie `auto` — eine offene
     Auslieferung ist dann ⏳ (Claude liefert selbst aus) statt ❗.
     `partial` (#600, `{"title": T}` aus `queue_end_args`): nur die ✅-Zeile wird
