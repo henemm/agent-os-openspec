@@ -699,6 +699,7 @@ export default class OpenspecCockpit extends View {
 
   zoomSeite(t, p, breite) {
     const g = this.zoom && this.epicGruppen(p).find(x => x.z.nr === this.zoom.epic);
+    if (!g) this.zoom = null; // Epic nach dem Neuladen verschwunden: Stufe 2 gilt, Esc geht von dort zurück
     return g ? this.epicZoom(t, p, g) : this.projektZoom(t, p, breite);
   }
 
@@ -788,7 +789,7 @@ export default class OpenspecCockpit extends View {
       .child(b[1](v_flex().min_w(0)).child(div().truncate().text_size(12.5).when(arbeit, el => el.font_semibold()).text_color(i.stand === "fertig" ? t.muted : t.foreground).child(i.titel))
         .when(arbeit, el => el.child(h_flex().mt(5).gap(2).children(SPUR.map((_s, k) => div().flex_none().w(15).h(4).rounded(2).bg(k <= n ? t.working : t.selected))))))
       .child(b[2](h_flex().min_w(0)).child(div().min_w(0).truncate().px(8).py(2).rounded(6).bg(`${farbe}22`).text_size(11.5).text_color(farbe).child(standText(i))))
-      .child(b[3](div().min_w(0)).child(i.wer ? div().truncate().text_size(12).text_color(t.foreground).child(`${i.wer.rechner} · ${dauer(i.wer.since, Date.now())}`)
+      .child(b[3](div().min_w(0)).child(i.wer ? div().truncate().text_size(12).text_color(t.foreground).child([i.wer.rechner, dauer(i.wer.since, Date.now())].filter(Boolean).join(" · "))
         : div().text_color(t.dim).child("–")));
   }
 
