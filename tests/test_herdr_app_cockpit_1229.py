@@ -32,6 +32,7 @@ Sollen Gutscheine gelten?
 @pytest.fixture
 def js(tmp_path):
     for name, quelle in {"entscheidungen.js": "openspec-cockpit/entscheidungen.js", "modell.js": "openspec-cockpit/modell.js",
+                         "backlog.js": "openspec-cockpit/backlog.js", "balken.js": "openspec-cockpit/balken.js",  # modell.js nutzt beide (#1282)
                          "projekte.js": "openspec-projekte/modell.js", "lagebild.js": "openspec-tickets/lagebild.js"}.items():
         shutil.copy(CORE / quelle, tmp_path / name)
 

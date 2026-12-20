@@ -38,6 +38,8 @@ def js(tmp_path):
     shutil.copy(CORE / "openspec-cockpit/issue.js", tmp_path / "issue.js")
     shutil.copy(CORE / "openspec-projekte/modell.js", tmp_path / "projekte.js")  # issue.js nutzt die Projektgruppe (#1264)
     shutil.copy(CORE / "openspec-cockpit/modell.js", tmp_path / "modell.js")  # und uhr() für die Lagetexte (#1278)
+    for name in ("backlog.js", "balken.js"):  # modell.js nutzt beide (#1282)
+        shutil.copy(CORE / "openspec-cockpit" / name, tmp_path / name)
     shutil.copy(CORE / "openspec-tickets/lagebild.js", tmp_path / "lagebild.js")
 
     def lauf(ausdruck, **daten):
@@ -132,7 +134,7 @@ class TestCockpitZahlen:
 
     def test_kachel_nennt_was_gezaehlt_wird(self, js_cockpit):
         z = js_cockpit("return m.cockpit([], [], m.ausGithub(d.gh));", gh=basis.github())["zahlen"][-1]
-        assert (z["n"], z["text"], z["zusatz"]) == (2, "von 5 Teilaufgaben", "fertig, in offenen Vorhaben")
+        assert (z["n"], z["text"], z["zusatz"]) == (2, "von 5 fertig", "in 2 offenen Epics")
 
 
 class TestEinrichten:
