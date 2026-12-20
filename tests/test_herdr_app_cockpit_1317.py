@@ -61,3 +61,59 @@ class TestQuelle:
 
     def test_esc_geht_eine_stufe_zurueck(self):  # AC-3
         assert re.search(r"Escape", self.main()) and re.search(r"zoom", self.main(), re.I)
+
+
+# Befunde aus dem iMac-Fensterbeleg (Kommentar 7884288914): Schritt in „Läuft gerade“ abgeschnitten, Zoom in ein Unter-Epic.
+def _rumpf(main, name):
+    """Quelltext einer Methode von `name(` bis zur nächsten Methode auf Klassenebene."""
+    m = re.search(r"\n  " + name + r"\(.*?(?=\n  [a-zA-Z]\w*\([^)]*\) \{)", main, re.S)
+    assert m, name
+    return m.group(0)
+
+
+class TestLaeuftGerade:
+    def main(self):
+        return (COCKPIT / "main.js").read_text(encoding="utf-8")
+
+    def test_schritt_wird_nicht_abgeschnitten(self):
+        lauf = re.search(r"const lauf = s => (.*?);\n", _rumpf(self.main(), "zoomEpic"), re.S).group(1)
+        assert "truncate" not in lauf and "s.schritt" in lauf and "s.rechner" in lauf
+
+    def test_spalte_breit_genug(self):
+        # „#22 Spezifikation“ bzw. „#1317 Gegenprüfung“ in 12.5 pt: rund 130–150 pt Text, dazu Spinner (12) und Abstand (7);
+        # mit Luft für breitere Schrift: eng mindestens 190, weit mindestens 230.
+        b = re.search(r"b = \[(.*?)\];", _rumpf(self.main(), "projektZoom")).group(1)
+        breiten = re.findall(r"w\(eng \? (\d+) : (\d+)\)", b)
+        eng, weit = map(int, breiten[2])  # 4. Spalte; die 1. ist flex_1
+        assert eng >= 190 and weit >= 230
+        frage_eng, frage_weit = map(int, breiten[1])
+        assert weit >= frage_weit and eng >= frage_eng - 10  # „Braucht dich“ gibt Platz ab
+
+
+@braucht_node
+class TestUnterEpicDaten:
+    def test_unter_epic_hat_eigene_zeile(self, jsb):
+        s = [dict(sitzung("t1", seit=3, ticket="133"), schritt="Analyse"),
+             dict(sitzung("t2", status="working", seit=12, ticket="132"), schritt="Bau")]
+        p = projekt(jsb(BILD, s=s, gh=SHOP), "shop")
+        u = {z["nr"]: z for z in p["epics"]}["130"]
+        assert u["tiefe"] == 1 and (u["fertig"], u["gesamt"]) == (1, 3)
+        stand = {str(i["nr"]): i["stand"] for i in u["schritte"]}
+        assert stand == {"131": "fertig", "132": "laeuft", "133": "wartet"}
+        assert len(u["wartet"]) == 1 and len(u["laeuft"]) == 1
+
+
+class TestUnterEpicZoom:
+    def main(self):
+        return (COCKPIT / "main.js").read_text(encoding="utf-8")
+
+    def test_unter_epic_zeile_klickbar(self):
+        rumpf = _rumpf(self.main(), "epicZoom")
+        zeile = rumpf[rumpf.rindex("direkt.map"):]  # die gezeichneten Unter-Epic-Zeilen
+        assert "on_click" in zeile and "von:" in zeile
+
+    def test_zoomseite_findet_unter_epic(self):
+        assert re.search(r"epicGruppen\(p, true\)", _rumpf(self.main(), "zoomSeite"))
+
+    def test_zurueck_zuerst_zum_epic_darueber(self):
+        assert ".von" in _rumpf(self.main(), "zurueck")

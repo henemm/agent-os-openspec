@@ -683,33 +683,36 @@ export default class OpenspecCockpit extends View {
   }
 
   // --- Hineinzoomen (#1317): Stufe 1 Übersicht, 2 ein Projekt, 3 ein Epic; Escape und „‹ Zurück · esc“ gehen eine Stufe zurück ----
-  zurueck(cx) { if (this.zoom) this.zoom = null; else this.projekt = null; this.h.focus(); cx.notify(); }
+  zurueck(cx) { if (this.zoom) this.zoom = this.zoom.von ?? null; else this.projekt = null; this.h.focus(); cx.notify(); } // vom Unter-Epic erst zum Epic darüber
   zuStufe(stufe) { return (_e, cx) => { cx.stop_propagation(); this.zoom = null; if (stufe < 2) this.projekt = null; this.h.focus(); cx.notify(); }; }
 
-  // Epics ohne Unter-Epics; Fragen und Sitzungen der Unter-Epics zählen beim Epic darüber, damit nichts verloren geht.
-  epicGruppen(p) {
+  // Epics samt ihren Unter-Epics; Fragen und Sitzungen der Unter-Epics zählen beim Epic darüber, damit nichts verloren geht.
+  // `alle`: auch je Unter-Epic eine Gruppe (Stufe 3 eines Unter-Epics).
+  epicGruppen(p, alle = false) {
     const z = p.epics;
     return z.flatMap((e, i) => {
-      if (e.tiefe) return [];
-      const ende = z.findIndex((x, j) => j > i && !x.tiefe), unter = z.slice(i + 1, ende < 0 ? z.length : ende);
+      if (e.tiefe && !alle) return [];
+      const ende = z.findIndex((x, j) => j > i && x.tiefe <= e.tiefe), unter = z.slice(i + 1, ende < 0 ? z.length : ende);
       const wartet = [...e.wartet, ...unter.flatMap(u => u.wartet)], laeuft = [...e.laeuft, ...unter.flatMap(u => u.laeuft)];
       return [{ z: e, unter, titel: e.titel, wartet, laeuft, aktiv: wartet.length + laeuft.length > 0 }];
     });
   }
 
   zoomSeite(t, p, breite) {
-    const g = this.zoom && this.epicGruppen(p).find(x => x.z.nr === this.zoom.epic);
+    const g = this.zoom && this.epicGruppen(p, true).find(x => x.z.nr === this.zoom.epic), oben = [];
     if (!g) this.zoom = null; // Epic nach dem Neuladen verschwunden: Stufe 2 gilt, Esc geht von dort zurück
-    return g ? this.epicZoom(t, p, g) : this.projektZoom(t, p, breite);
+    for (let v = g && this.zoom.von; v; v = v.von) { const z = p.epics.find(x => x.nr === v.epic); if (z) oben.unshift({ z, zoom: v }); } // Epics darüber
+    return g ? this.epicZoom(t, p, g, oben) : this.projektZoom(t, p, breite);
   }
 
-  brotkrume(t, p, z) {
+  brotkrume(t, p, z, oben = []) {
     const teil = (id, text, tun) => div().id(id).flex_none().cursor_pointer().hover(s => s.opacity(0.75)).on_click(tun).child(text);
     const pfeil = () => div().flex_none().text_color(t.dim).child("›"), hier = s => div().min_w(0).truncate().font_semibold().text_color(t.foreground).child(s);
     return h_flex().flex_none().h(40).gap(8).items_center().text_size(12).text_color(t.muted)
       .child(this.knopf(t, "lw-zz", "‹ Zurück · esc", (_e, cx) => this.zurueck(cx), "leer"))
       .child(teil("lw-zk-1", "Alle Projekte", this.zuStufe(1))).child(pfeil())
       .child(z ? teil("lw-zk-2", p.name, this.zuStufe(2)) : hier(p.name))
+      .children(oben.flatMap(o => [pfeil(), teil(`lw-zk-${o.z.nr}`, o.z.titel, (_e, cx) => { cx.stop_propagation(); this.zoom = o.zoom; this.h.focus(); cx.notify(); })]))
       .when(Boolean(z), el => el.child(pfeil()).child(hier(z?.titel)));
   }
 
@@ -725,7 +728,7 @@ export default class OpenspecCockpit extends View {
 
   // Stufe 2: das Projekt, laufende Epics oben, danach die ruhenden.
   projektZoom(t, p, breite) {
-    const eng = breite < 900, b = [el => el.flex_1(), el => el.flex_none().w(eng ? 170 : 230), el => el.flex_none().w(eng ? 220 : 270), el => el.flex_none().w(eng ? 170 : 210)];
+    const eng = breite < 900, b = [el => el.flex_1(), el => el.flex_none().w(eng ? 170 : 230), el => el.flex_none().w(eng ? 190 : 230), el => el.flex_none().w(eng ? 200 : 250)];
     const gruppen = this.epicGruppen(p), aktiv = gruppen.filter(g => g.aktiv), still = gruppen.filter(g => !g.aktiv);
     const ohne = p.ohneEpic.wartet.length + p.ohneEpic.laeuft.length ? [{ z: null, titel: "Ohne Epic", wartet: p.ohneEpic.wartet, laeuft: p.ohneEpic.laeuft, aktiv: true }] : [];
     return v_flex().flex_1().min_w(0).h_full().px(18).pt(8).child(this.brotkrume(t, p, null))
@@ -743,8 +746,9 @@ export default class OpenspecCockpit extends View {
 
   zoomEpic(t, p, g, b) {
     const strich = () => div().text_color(t.dim).child("–"), zelle = (i, kind) => b[i](v_flex().min_w(0)).child(kind), e = g.z, id = e?.nr ?? "o";
-    const lauf = s => h_flex().gap(7).items_center().child(this.laeuft(t)).child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.foreground)
-      .child([s.ticket && `#${s.ticket}`, s.schritt || s.titel].filter(Boolean).join(" "))).child(this.rechner(t, s.rechner)).child(div().flex_none().text_size(11).text_color(t.muted).child(s.rechner));
+    const lauf = s => v_flex().child(h_flex().gap(7).items_center().child(this.laeuft(t)).child(div().flex_1().min_w(0).text_size(12.5).text_color(t.foreground)
+      .child([s.ticket && `#${s.ticket}`, s.schritt || s.titel].filter(Boolean).join(" ")))) // Schritt nie abgeschnitten, Rechner darunter
+      .child(h_flex().pl(19).gap(5).items_center().child(this.rechner(t, s.rechner)).child(div().text_size(11).text_color(t.muted).child(s.rechner)));
     return h_flex().id(`lw-ze-${id}`).flex_none().w_full().min_h(g.aktiv ? 64 : 44).px(12).py(6).gap(18).items_center().border_b(1).border_color(t.border)
       .when(Boolean(e), el => el.cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.zoom = { epic: e.nr }; this.h.focus(); cx.notify(); }))
       .child(zelle(0, v_flex().child(div().truncate().text_size(13).font_semibold().text_color(e ? t.foreground : t.muted).child(g.titel))
@@ -756,13 +760,13 @@ export default class OpenspecCockpit extends View {
   }
 
   // Stufe 3: die Issues des Epics; wartend, laufend, höchstens drei offene, danach die Unter-Epics.
-  epicZoom(t, p, g) {
+  epicZoom(t, p, g, oben = []) {
     const e = g.z, b = [el => el.flex_none().w(56), el => el.flex_1(), el => el.flex_none().w(230), el => el.flex_none().w(180)];
-    const direkt = g.unter.filter(u => u.tiefe === 1), unterNr = new Set(direkt.map(u => u.nr)), issues = e.schritte.filter(i => !unterNr.has(i.nr));
+    const direkt = g.unter.filter(u => u.tiefe === e.tiefe + 1), unterNr = new Set(direkt.map(u => u.nr)), issues = e.schritte.filter(i => !unterNr.has(i.nr));
     const art = s => issues.filter(i => i.stand === s), offen = art("offen"), fertig = art("fertig"), key = `z3:${p.name}:${e.nr}`, alle = Boolean(this.epicsAuf[key]);
     const mehr = alle ? "weniger zeigen" : [offen.length > 3 && `+ ${offen.length - 3} weitere offene Issues`, fertig.length && `▶ ${fertig.length} fertig`].filter(Boolean).join(" · ");
     const klapp = (_e, cx) => { this.epicsAuf[key] = !alle; this.h.focus(); cx.notify(); };
-    return v_flex().flex_1().min_w(0).h_full().px(18).pt(8).child(this.brotkrume(t, p, e))
+    return v_flex().flex_1().min_w(0).h_full().px(18).pt(8).child(this.brotkrume(t, p, e, oben))
       .child(v_flex().flex_none().px(12).py(8).gap(6).child(div().text_size(21).font_semibold().text_color(t.foreground).child(e.titel))
         .when(Boolean(e.ziel), el => el.child(div().text_size(12.5).text_color(t.muted).child(e.ziel)))
         .child(h_flex().gap(10).items_center().child(this.blBalken(t, `lw-z3b-${p.name}-${e.nr}`, e, epicHilfe(e)))
@@ -772,7 +776,8 @@ export default class OpenspecCockpit extends View {
       .child(v_flex().id("lw-zoom3").flex_1().min_h(0).overflow_y_scrollbar()
         .children([...art("wartet"), ...art("laeuft"), ...(alle ? [...offen, ...fertig] : offen.slice(0, 3))].map(i => this.issueZeile(t, i, b)))
         .when(Boolean(mehr), el => el.child(div().id(`lw-z3m-${e.nr}`).flex_none().px(12).py(8).pl(86).text_size(12).text_color(t.accent).cursor_pointer().on_click(klapp).child(mehr)))
-        .children(direkt.map(u => h_flex().flex_none().w_full().min_h(42).px(12).gap(18).items_center().border_b(1).border_color(t.border)
+        .children(direkt.map(u => h_flex().id(`lw-z3z-${u.nr}`).flex_none().w_full().min_h(42).px(12).gap(18).items_center().border_b(1).border_color(t.border)
+          .cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.zoom = { epic: u.nr, von: this.zoom }; this.h.focus(); cx.notify(); }) // Stufe 3 des Unter-Epics
           .child(b[0](div()).text_size(12).text_color(t.muted).child(`#${u.nr}`))
           .child(b[1](h_flex().min_w(0).gap(8)).child(div().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.foreground).child(u.titel))
             .child(div().flex_none().text_size(11).text_color(t.muted).child("Unter-Epic")))
