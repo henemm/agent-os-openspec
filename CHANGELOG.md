@@ -7,11 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.96.2] - 2026-12-20
+## [4.96.3] - 2026-12-20
 
 ### Changed — Entscheidungen an den PO tragen ihren Inhalt selbst (#1315)
 - Gemeinsamer Aufbau (Heute, Danach mit Beispiel, Wegfall, Möglichkeiten mit Folge, Empfehlung) in `docs/entscheidung-aufbau.md`; Leitstand, po-briefer und Freigabe-Ausgabe nutzen ihn, die ❗-Zeile nennt die Sache statt „so“.
 - Briefing: optionaler Abschnitt „Sichtbare Änderung“ (eigene Grenze 130 Wörter); alte Briefings bleiben gültig. Keine neue Sperre.
+
+## [4.96.2] - 2026-12-20
+
+### Fixed — Abschlusszeile schiebt den Folgeauftrag nicht mehr an den PO (#1202)
+- `workflow.py endstate`: „✅ Erledigt: …“ nennt den PO nie als Ausführenden von `/clear` oder `/00-intake`; mit Vorschlag steht dort „Als Nächstes startet die Sitzung #M selbst (<Grund>).“
+- `/60-validate` und `docs/befehle/60-validate.md`/`fusszeile.md`: bei Vorschlag startet die Sitzung den Folgeauftrag selbst (`ZIEL=keins`: Grund melden).
 
 ## [4.96.1] - 2026-12-20
 
