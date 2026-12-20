@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.96.15] - 2026-12-20
+
+### Fixed — Cockpit: Auslastung auf dem MacBook Pro (#1336)
+- Das Messskript liest `vm.loadavg` mit `LC_ALL=C`, die Auswertung nimmt auch ein Dezimalkomma; `eigener()` erkennt den Rechner am Rechnernamen, wenn die (aus Sicht des Servers geschriebene) Liste ihn nennt; der Server wird von einem Mac aus per `ssh rennwienix` gemessen. Auf dem Server unverändert.
+
+## [4.96.14] - 2026-12-20
+
+### Fixed — Cockpit: „Entscheidungen“ stürzt bei offener Frage nicht mehr ab (#1335)
+
+Zwei Methoden hießen `karte`; die Epic-Karte heißt jetzt `epicKarte`. Neuer Test gegen doppelte Methodennamen in den Cockpit-Dateien.
+
 ## [4.96.13] - 2026-12-20
 
 ### Added — Cockpit: Auslastung der Rechner (#1262)

@@ -14,6 +14,7 @@ import subprocess
 
 MESS_TIMEOUT_S = 30
 SSH_OPTIONEN = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5"]
+SERVER_ALIAS = "rennwienix"
 DRUCK_MAC = {1: "normal", 2: "erhöht", 4: "kritisch"}
 
 SKRIPT = """if [ -r /proc/meminfo ]; then
@@ -25,7 +26,7 @@ else
   echo system=macos
   echo "stufe=$(sysctl -n kern.memorystatus_vm_pressure_level)"
   echo "kerne=$(sysctl -n hw.ncpu)"
-  echo "loadavg=$(sysctl -n vm.loadavg)"
+  echo "loadavg=$(LC_ALL=C sysctl -n vm.loadavg)"
 fi
 """
 
@@ -68,7 +69,8 @@ def auswerten(text) -> "dict | None":
         druck = _druck_mac(_zahl(werte.get("stufe"), int))
     else:
         return None
-    load = _zahl((werte.get("loadavg", "").strip("{} ").split() or [None])[0])
+    # #1336: deutsches Dezimalkomma ("3,59") wie Punkt lesen
+    load = _zahl((werte.get("loadavg", "").strip("{} ").replace(",", ".").split() or [None])[0])
     kerne = _zahl(werte.get("kerne"), int)
     if druck is None or load is None or not kerne or kerne < 1:
         return None
@@ -84,7 +86,7 @@ def _weg(name: str, werte, eigen: str) -> "list | None":
         return None
     if name == eigen:
         return ["sh", "-c", SKRIPT]
-    alias = werte.get("ssh")
+    alias = werte.get("ssh") or (SERVER_ALIAS if name == "Server" else None)  # #1336: Server von einem Mac aus
     if not isinstance(alias, str) or not alias.strip():
         return None
     return ["ssh", *SSH_OPTIONEN, "--", alias, SKRIPT]
