@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.98.1] - 2026-12-20
+
+### Fixed — Richtigstellung zum Veröffentlichungsschlüssel (#1326)
+
+- Spec und Briefing nennen jetzt: Der Schlüssel schiebt den Versions-Commit nach grünen Pflichtprüfungen auch auf `main` (zuvor stand dort „nur Hilfszweig“).
+
 ## [4.98.0] - 2026-12-20
 
 ### Changed — Versionen entstehen erst bei der Veröffentlichung (#1326)
