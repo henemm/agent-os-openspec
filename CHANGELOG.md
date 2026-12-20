@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.97.1] - 2026-12-20
+
+### Fixed — Cockpit einrichten brach seit 4.97.0 ab (#1297)
+- `herdr_app_cockpit.py einrichten` kopierte `karte.js` und `grundlage.js` nicht mit, der Import in `main.js` scheiterte. Beide stehen jetzt in der Dateiliste; neuer Test: jede Datei des Mod-Ordners steht in der Liste.
+
 ## [4.97.0] - 2026-12-20
 
 ### Added — Entscheidungskarte mit Grundlage im Cockpit (#1297)
