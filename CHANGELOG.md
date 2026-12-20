@@ -7,10 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.97.1] - 2026-12-20
+## [4.97.2] - 2026-12-20
 
 ### Added — Cockpit: Hineinzoomen in Projekt und Epic (#1317)
 - Drei Stufen im Cockpit: Übersicht, Projekt (Epics mit Fortschritt, Fragen, laufenden Sitzungen), Epic (Issues mit Stand und Wer arbeitet daran). Brotkrume und Esc gehen eine Stufe zurück. `modell.js` liefert je Epic die Issue-Zeilen mit Stand und Phase.
+
+## [4.97.1] - 2026-12-20
+
+### Fixed — Cockpit einrichten brach seit 4.97.0 ab (#1297)
+- `herdr_app_cockpit.py einrichten` kopierte `karte.js` und `grundlage.js` nicht mit, der Import in `main.js` scheiterte. Beide stehen jetzt in der Dateiliste; neuer Test: jede Datei des Mod-Ordners steht in der Liste.
 
 ## [4.97.0] - 2026-12-20
 
