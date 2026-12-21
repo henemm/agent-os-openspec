@@ -521,6 +521,11 @@ qa_gate:
   # (core/hooks/volllauf_sperre.py), damit Vollaeufe auf demselben Rechner
   # nacheinander laufen. Die Wartezeit zaehlt nicht gegen run_timeout.
   serial_run: false
+  # #879: true = der Testbefehl legt die Datei $QA_GATE_START_FILE an, sobald er seine
+  # Rechnersperren hat und die Tests beginnen. Davor zaehlt nur wait_timeout (Sekunden,
+  # Standard 21600), nicht run_timeout. Endet der Lauf vor dem Start (Exit != 0) oder laeuft
+  # wait_timeout ab: "NICHT GELAUFEN", Exit 3, kein Verdict, kein Stempel - erneut aufrufen.
+  start_signal: false
 
 # Aufwandsbremse je Stufe (Issue #250, Teil B)
 # Ueberschreitet ein Workflow Fix-Loops oder Phasen-Wiedereintritte seiner Stufe,

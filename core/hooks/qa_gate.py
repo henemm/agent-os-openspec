@@ -531,6 +531,7 @@ def validate_test_output(filepath: str, infra: bool = False,
     return False, "Could not determine test result."
 
 
+DEFAULT_WAIT_TIMEOUT = 21600  # Wartegrenze auf Rechnersperren, 6 h (#879)
 DEFAULT_RUN_TIMEOUT = 540  # unter dem 600-s-Limit des Bash-Tools (#345)
 UNREADABLE_MSG = "Exit 0, Ausgabe nicht auswertbar"
 
@@ -651,11 +652,15 @@ def _leader_exited_kqueue(pid: int, timeout: float) -> bool:
         kq.close()
 
 
-def run_and_capture(cmd: str, out_path, timeout: int) -> "tuple[int, bool]":
+def run_and_capture_start(cmd: str, out_path, timeout: int, start_file=None,
+                    wait_timeout: int = DEFAULT_WAIT_TIMEOUT) -> "tuple[int, bool, str | None]":
     """Fuehrt `cmd` mit pipefail aus, schreibt stdout+stderr nach out_path (#345).
 
-    Returns (exit_code, timed_out). Gelesen wird in einem Thread, damit ein
+    Returns (exit_code, timed_out, nicht_gelaufen). Gelesen wird in einem Thread, damit ein
     Kindprozess, der die Pipe offen haelt, den Timeout nicht blockiert.
+    Mit `start_file` (#879): der Befehl legt die Datei an, sobald die Tests beginnen
+    (Env `QA_GATE_START_FILE`). Bis dahin zaehlt nur `wait_timeout`, nicht `timeout`;
+    `nicht_gelaufen` nennt den Grund, wenn der Lauf vor dem Start endete.
     """
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -668,20 +673,54 @@ def run_and_capture(cmd: str, out_path, timeout: int) -> "tuple[int, bool]":
         _usage_error(f"Artefaktpfad {out_path} ist keine eigenstaendige Datei — Abbruch.")
     os.ftruncate(fd, 0)
     with os.fdopen(fd, "wb") as out_file:
+        env = {k: v for k, v in os.environ.items() if k != "QA_GATE_START_FILE"}
+        if start_file is not None:
+            env["QA_GATE_START_FILE"] = str(start_file)
         proc = subprocess.Popen(["bash", "-o", "pipefail", "-c", cmd],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                start_new_session=True)
+                                start_new_session=True, env=env)
         reader = threading.Thread(target=_pump, args=(proc.stdout, out_file), daemon=True)
         reader.start()
+        nicht_gelaufen = None
+        timed_out = False
         # #404 F002: erst nach dem Gruppen-Kill reapen (proc.wait() am Ende)
-        timed_out = not _leader_exited(proc.pid, timeout)
+        if start_file is not None:
+            nicht_gelaufen = _auf_start_warten(proc.pid, Path(start_file), wait_timeout)
+        if nicht_gelaufen == "wait_timeout":
+            _kill_group(proc)
+        elif nicht_gelaufen is None:
+            timed_out = not _leader_exited(proc.pid, timeout)
         if timed_out:
             _kill_group(proc)
         reader.join(timeout=5)
         if reader.is_alive():  # Hintergrundprozess haelt die Pipe offen
             _kill_group(proc)
             reader.join(timeout=5)
-    return proc.wait(), timed_out
+    code = proc.wait()
+    if nicht_gelaufen == "ende" and code == 0:  # sauberes Ende ohne Signal: normal urteilen
+        nicht_gelaufen = None
+    return code, timed_out, nicht_gelaufen
+
+
+def run_and_capture(cmd: str, out_path, timeout: int) -> "tuple[int, bool]":
+    """Wie `run_and_capture_start` ohne Startsignal: (exit_code, timed_out) (#345)."""
+    code, timed_out, _ = run_and_capture_start(cmd, out_path, timeout)
+    return code, timed_out
+
+
+def _auf_start_warten(pid: int, start_file: Path, wait_timeout: int) -> "str | None":
+    """Wartet auf die Startdatei (#879). None = gestartet oder sauber (Exit 0) beendet.
+
+    "wait_timeout" = Wartegrenze ueberschritten, "ende" = Prozess endete ohne Start.
+    Die Pruefung der Datei nach dem Ende deckt ein knappes Anlegen kurz vor dem Exit ab.
+    """
+    deadline = time.monotonic() + wait_timeout
+    while not start_file.exists():
+        if _leader_exited(pid, 0.1):
+            return None if start_file.exists() else "ende"
+        if time.monotonic() >= deadline:
+            return "wait_timeout"
+    return None
 
 
 def _judge_run(code: int, timed_out: bool, timeout: int, out_path) -> "tuple[str, str]":
@@ -809,16 +848,46 @@ def _run_mode(cmd: str, timeout: int, wf_name: str) -> "tuple[str, str]":
     _refuse_redirect_to(out_path)
     sperre = _serial_belegen(root)
     print(f"Running qa_gate.test_command (timeout {timeout} s), output: {out_path}")
+    start_file, wait_timeout = _start_signal_config(out_path)
     try:
-        code, timed_out = run_and_capture(cmd, out_path, timeout)
+        code, timed_out, nicht_gelaufen = run_and_capture_start(
+            cmd, out_path, timeout, start_file, wait_timeout)
     finally:
         if sperre is not None:
             sperre.freigeben()
+        if start_file is not None:
+            start_file.unlink(missing_ok=True)
+    if nicht_gelaufen:
+        return "NOT_RUN", _nicht_gelaufen_text(nicht_gelaufen, code, wait_timeout)
     _write_stamp({"source": "run", "exit_code": code, "output_sha256": _sha256_file(out_path),
                   "output_path": str(out_path),
                   "command_sha256": hashlib.sha256(cmd.encode()).hexdigest(),
                   "code_sha256": _code_sha256()})
     return _judge_run(code, timed_out, timeout, out_path)
+
+
+def _start_signal_config(out_path: Path) -> "tuple[Path | None, int]":
+    """`qa_gate.start_signal: true` (#879): Pfad der Startdatei und `wait_timeout`."""
+    from config_loader import load_config
+    section = load_config().get("qa_gate") or {}
+    if not isinstance(section, dict) or section.get("start_signal") is not True:
+        return None, DEFAULT_WAIT_TIMEOUT
+    configured = section.get("wait_timeout")
+    wait = DEFAULT_WAIT_TIMEOUT if configured is None else _positive_int(
+        configured, "qa_gate.wait_timeout")
+    start_file = out_path.parent / ".qa-gate-start"
+    start_file.unlink(missing_ok=True)
+    return start_file, wait
+
+
+def _nicht_gelaufen_text(grund: str, code: int, wait_timeout: int) -> str:
+    if grund == "wait_timeout":
+        return (f"NICHT GELAUFEN — Wartegrenze qa_gate.wait_timeout ({wait_timeout} s) "
+                "abgelaufen, bevor die Tests starteten (Sperre belegt?). Kein Verdict, "
+                "kein Stempel; `qa_gate.py --run` spaeter erneut aufrufen.")
+    return (f"NICHT GELAUFEN — der Testbefehl endete (Exit {code}), bevor die Tests starteten "
+            "(Startdatei nie angelegt). Kein Verdict, kein Stempel; `qa_gate.py --run` "
+            "erneut aufrufen.")
 
 
 def _waiting(root: Path, *args: str) -> None:
@@ -927,6 +996,10 @@ def main():
         kind, message = _run_mode(run_cmd, run_timeout, wf_name)
     else:
         kind, message = _file_mode(args, wf_name)
+    if kind == "NOT_RUN":
+        print(f"\n{message}")
+        print(f"Workflow: {wf_name}")
+        sys.exit(3)
     if kind == "BROKEN":
         _set_verdict(f"BROKEN:{message}", record=_opt(args, "--checklist") is not None)
         print(f"\nBROKEN:{message}")

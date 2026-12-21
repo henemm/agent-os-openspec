@@ -137,6 +137,9 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
   Einen wartenden Lauf nicht in eine eigene kurze Zeitgrenze (`timeout 570`) packen. Andere Projekte
   melden sich mit `volllauf_sperre.pytest_anmelden(config, "<projekt>")` in `pytest_configure` an
   oder mit `qa_gate.serial_run: true` für `qa_gate.py --run` (Wartezeit zählt nicht gegen `run_timeout`).
+  Wartet der Projekt-Testbefehl selbst auf Rechnersperren: `qa_gate.start_signal: true` (#879); der Befehl legt
+  `$QA_GATE_START_FILE` an, sobald die Tests beginnen. Bis dahin gilt nur `qa_gate.wait_timeout` (Standard 21600 s);
+  ein Lauf, der davor endet oder die Wartegrenze reißt, ist „NICHT GELAUFEN“ (Exit 3, kein BROKEN, kein Stempel).
 - Neue Tests ohne Wanduhr-Grenzen (#816): Nebenläufigkeit über einen Freigabe-Schalter (Stub wartet
   auf eine Datei/ein Event) statt „fertig in unter X s“, Laufzeitbudgets über CPU-Zeit
   (`resource.getrusage(RUSAGE_CHILDREN)`) statt `time.time()`; Zeitlimits von Fakes großzügig.
