@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- Entwurf #1373: Favoriten und „weitere Projekte“ in der Übersicht. Erfundene Daten. „Heute“ ist nachgebaut. Aufruf: entwurf.html?v=heute|a|aauf|b -->
+<html lang="de"><head><meta charset="utf-8"><title>Entwurf Projektblöcke</title>
+<style>
+:root{--bg:#fff;--surface:#fafaf8;--fg:#1b1b1e;--muted:#69696b;--dim:#7f7f81;--border:#0000001c;--sel:#00000012;
+--blocked:#c93c2c;--working:#9a6700;--ok:#1a7f37;--accent:#2f6fe4}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:12.5px/1.35 -apple-system,"SF Pro Text",sans-serif;-webkit-font-smoothing:antialiased;width:900px;height:880px;overflow:hidden;padding:12px 18px}
+.klein{font-size:11px;color:var(--dim)}.meta{font-size:12px;color:var(--muted)}
+h1{font-size:21px;font-weight:600}
+.sp{display:flex;gap:18px;padding:6px 12px;font-size:10.5px;font-weight:600;color:var(--dim);text-transform:uppercase}
+.c1{flex:1;min-width:0}.c2{width:200px;flex:none}.c3{width:140px;flex:none;font-size:11.5px}
+.zeile{display:flex;gap:18px;align-items:center;padding:0 12px;flex:none}
+.titel{display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden}
+.marke{font-size:10.5px;padding:0 6px;border-radius:5px;border:1px solid var(--accent);color:var(--accent);flex:none}.marke.f{border-color:var(--blocked);color:var(--blocked)}
+.balken{height:7px;border-radius:3px;background:var(--sel);overflow:hidden;margin-bottom:3px}.balken i{display:block;height:100%;background:var(--ok)}
+.still{color:var(--dim)}
+.dreh{display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid var(--working);border-top-color:transparent;margin-right:6px}
+.kappe{font-size:10.5px;border:1px solid var(--dim);color:var(--dim);border-radius:5px;padding:0 5px;flex:none}
+.link{color:var(--accent);font-size:11.5px}
+/* Heute */
+.heute .p{border-top:1px solid var(--border);padding:4px 0}
+.heute .kopf{display:flex;gap:8px;align-items:center;height:32px;padding:0 12px}.heute .kopf b{font-size:14.5px}
+.rollen{position:relative}.rollen:after{content:"";position:absolute;right:2px;top:6px;bottom:6px;width:5px;border-radius:3px;background:#0000003a}
+/* A und B */
+.block{border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;background:var(--bg)}
+.bk{display:flex;gap:10px;align-items:center;height:40px;padding:0 12px;background:var(--surface);border-bottom:1px solid var(--border)}
+.bk b{font-size:16px;font-weight:700}.bk .st{flex:1;min-width:0;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.block.wahl{border:2px solid var(--accent)}
+.fuss{height:28px;display:flex;align-items:center;gap:8px;padding:0 12px;border-top:1px solid var(--border)}
+.stern{flex:none;font-size:17px;line-height:1;color:var(--dim);width:20px;text-align:center}.stern.an{color:#d99a00}
+.weitere{display:flex;gap:10px;align-items:center;height:40px;padding:0 14px;border:1px dashed var(--border);border-radius:12px;margin-bottom:12px;color:var(--accent);font-size:13px}
+.weitere .z{color:var(--muted);font-size:12px;flex:1}.weitere .f{color:var(--blocked)}.weitere .w{color:var(--working)}
+.kompakt{display:flex;gap:10px;align-items:center;height:32px;padding:0 12px;border-bottom:1px solid var(--border)}.kompakt b{font-size:13.5px}.kompakt .st{flex:1;font-size:11.5px;color:var(--muted)}
+.liste{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px}.liste .kompakt:last-child{border-bottom:0}
+</style></head><body><div id="w"></div>
+<script>
+const v=new URLSearchParams(location.search).get("v")||"a";
+const E=(titel,nr,fertig,arbeit,ges,o={})=>({titel,nr,fertig,arbeit,ges,...o});
+const P=[
+ {name:"gartenplaner",st:"arbeitet",fav:1,wahl:true,epics:[E("Beete am Bildschirm zeichnen",41,6,1,9,{auf:1,s:1}),E("Gießplan mit Wetterdaten",52,2,0,7,{f:1})],mehr:1},
+ {name:"vereinskasse",st:"arbeitet",fav:1,epics:[E("Beiträge automatisch einziehen",12,3,2,8,{auf:1,s:2}),E("Kassenbericht als PDF",20,1,0,4)],mehr:0},
+ {name:"rezeptbox",st:"wartet auf dich",epics:[E("Einkaufsliste teilen",7,4,0,6,{f:1})],mehr:0,fr:1},
+ {name:"bienenstock",st:"arbeitet",epics:[E("Stockwaage anbinden",3,1,1,5,{s:1})],mehr:0,sz:1},
+ {name:"fahrtenbuch",st:"ruht · Kein Epic offen",epics:[],mehr:0},
+ {name:"kochbuch",st:"ruht",epics:[E("Zutaten umrechnen",9,0,0,4)],mehr:0},
+ {name:"urlaubskasse",st:"ruht",epics:[E("Reisen teilen",2,0,0,3)],mehr:0}];
+const marken=e=>(e.auf?'<span class="marke">beauftragt</span>':'')+(e.f?'<span class="marke f">1 Frage</span>':'');
+const bal=e=>`<div class="balken"><i style="width:${100*e.fertig/e.ges}%"></i></div><div class="klein">${e.fertig} fertig · ${e.arbeit} in Arbeit · ${e.ges-e.fertig-e.arbeit} offen</div>`;
+const sitz=e=>e.s?`<span class="dreh"></span>${e.s===1?"1 arbeitet":e.s+" arbeiten"}`:'<span class="still">keine Sitzung arbeitet</span>';
+const zahl=p=>p.epics.length+p.mehr, wichtig=e=>e.auf||e.f||e.s;
+function zeile(e,h=40){return `<div class="zeile" style="height:${h}px"><div class="c1 titel"><span style="font-weight:${wichtig(e)?600:400};${wichtig(e)?"":"color:var(--muted)"}">${e.titel}</span><span class="klein">#${e.nr}</span>${marken(e)}</div>
+ <div class="c2">${bal(e)}</div><div class="c3">${sitz(e)}</div></div>`}
+const leer=(t,h=40)=>`<div class="zeile still" style="height:${h}px">${t}</div>`;
+function fuss(p,g){const w=zahl(p)-g;return `<div class="fuss">${w>0?`<span class="link">+ ${w} ${w===1?"weiteres Epic":"weitere Epics"}</span>`:'<span class="klein">Alle Epics sichtbar</span>'}</div>`}
+const stern=(p,links)=>links?`<span class="stern ${p.fav?"an":""}">${p.fav?"★":"☆"}</span>`:"";
+const kopf=(p,i,links,rechts)=>`<div class="bk">${stern(p,links)}<b>${p.name}</b><span class="st">${p.st}</span>${stern(p,rechts)}<span class="kappe">${i+1}</span></div>`;
+function block(p,i,links,rechts){const z=p.epics.slice(0,2),rows=z.map(e=>zeile(e));
+ if(!z.length)rows.push(leer("Kein Epic offen"));while(rows.length<2)rows.push(leer(""));
+ return `<div class="block ${p.wahl?"wahl":""}">${kopf(p,i,links,rechts)}${rows.join("")}${fuss(p,z.length)}</div>`}
+const fav=P.filter(p=>p.fav), rest=P.filter(p=>!p.fav);
+const fr=rest.reduce((n,p)=>n+(p.fr||0),0), sz=rest.reduce((n,p)=>n+(p.sz||0),0);
+const zusatz=`${rest.length} weitere Projekte`;
+const hinweise=`${fr?`<span class="f">${fr} Frage wartet</span>`:""}${fr&&sz?" · ":""}${sz?`<span class="w">${sz} Sitzung arbeitet</span>`:""}`;
+const weitere=auf=>`<div class="weitere"><span>${auf?"▼":"▶"} ${zusatz}</span><span class="z">${hinweise}</span><span class="z" style="flex:none">${auf?"weniger zeigen":""}</span></div>`;
+const kompakt=p=>`<div class="kompakt"><span class="stern">☆</span><b>${p.name}</b><span class="st">${p.st}${p.epics.length?` · ${zahl(p)} offene Epics`:""}</span></div>`;
+let teile;
+if(v==="heute") teile=P.map((p,i)=>block(p,i,0,0));
+else if(v==="a") teile=fav.map((p,i)=>block(p,i,1,0)).concat(weitere(false));
+else if(v==="aauf") teile=fav.map((p,i)=>block(p,i,1,0)).concat(weitere(true),rest.map((p,i)=>block(p,fav.length+i,1,0)));
+else teile=fav.map((p,i)=>block(p,i,0,1)).concat(weitere(true),`<div class="liste">${rest.map(kompakt).join("")}</div>`);
+document.body.className=v;
+document.getElementById("w").innerHTML=`<div class="klein">Übersicht</div><h1>Alle Projekte</h1><div class="meta">2 Epics beauftragt, an 2 wird gearbeitet · 9 offene Epics</div>
+<div class="sp"><span class="c1">Projekt und Epics</span><span class="c2">Fortschritt</span><span class="c3">Sitzungen</span></div>`+teile.join("");
+</script></body></html>
