@@ -206,14 +206,15 @@ def test_ac6_sidebar_and_plan_say_closing(tmp_path):
 
 # --- #1038: keine Eskalation nach der Auslieferung --------------------------
 
-ESCALATION = "PO-Entscheidung nach zweitem BROKEN"
-TWICE_BROKEN = [{"verdict": "VERIFIED"}, {"verdict": "BROKEN"}, {"verdict": "BROKEN"}]
+ESCALATION = "Leitstand/PO-Entscheidung nach drittem BROKEN"  # #1081: Grenze drei BROKEN
+THRICE_BROKEN = [{"verdict": "VERIFIED"}, {"verdict": "BROKEN"}, {"verdict": "BROKEN"},
+                 {"verdict": "BROKEN"}]
 
 
 def _broken(tmp_path, label, phase="phase7_validate", ship="done"):
     proj, env = _case(tmp_path, label)
     fields = {"ship_status": ship} if ship else {}
-    _write_active(proj, _data(phase=phase, adversary_results=TWICE_BROKEN, **fields))
+    _write_active(proj, _data(phase=phase, adversary_results=THRICE_BROKEN, **fields))
     return proj, env
 
 

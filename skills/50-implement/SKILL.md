@@ -5,7 +5,7 @@ disable-model-invocation: false
 
 # Phase 6: Implementation (TDD GREEN)
 
-Hintergrund (Begründungen, Sonderfälle): `docs/befehle/50-implement.md` im Plugin-Ordner — nur bei Bedarf lesen.
+Hintergrund (Begründungen, Sonderfälle): `docs/befehle/50-implement.md` im Plugin-Ordner, bei Bedarf.
 
 ## Setup
 
@@ -28,7 +28,7 @@ Spec approved, TDD RED complete, RED-Artefakte registriert (`workflow.py status`
 
 Mit Issue-Nummer (`/50-implement #42`, typisch nach `/clear`): `$WF resume 42` (`export` reicht NICHT), Stand in 2 Sätzen. Ohne Issue-Argument reicht `workflow.py status`.
 
-Hängende Subagenten: die Sitzung wird automatisch erneut aufgerufen, wenn ein Agent fertig ist; fehlt der Bericht, `TaskList`, `TaskStop`, präziser neu starten.
+Hängende Subagenten: fehlt der Bericht, `TaskList`, `TaskStop`, präziser neu starten.
 
 ### Agent-Typen und Fallback (#577)
 
@@ -92,8 +92,6 @@ Du darfst NICHT "go" simulieren oder die Freigabe umgehen; Auffälligkeiten nich
 
 ### Step 8: Run Adversary Dialog (MANDATORY)
 
-**Du kannst NICHT direkt zu `/60-validate` springen.**
-
 #### 8a. `python3 ${_H}/adversary_dialog.py parse <spec-pfad>` (Checkliste), dann
 `python3 ${_H}/adversary_dialog.py scaffold <workflow-name> <spec-pfad> > docs/artifacts/<workflow-name>/adversary-dialog.md`.
 Mit `precondition_origins.default_lang` zusätzlich `python3 ${_H}/precondition_origins.py --lang <default_lang> --root .` beilegen.
@@ -109,13 +107,13 @@ stempeln (PFLICHT): `python3 ${_H}/adversary_dialog.py stamp "docs/artifacts/<wo
 #### 8d. `python3 ${_H}/qa_gate.py --run --checklist docs/artifacts/<workflow-name>/adversary-dialog.md --screenshot docs/artifacts/<workflow-name>/adversary-screenshot.png`
 Ohne UI `--infra --no-visual "<Grund>"`; Gate schreibt `docs/artifacts/<workflow-name>/test-run-output.txt` selbst, nie dorthin umleiten (#1392). Ohne `--checklist` oeffnet es weder Commit noch Phase 8; Ausgaben ebenda, nie `/tmp`.
 
-**Verdict:** VERIFIED → Phase 7; BROKEN → wie 8b, neuer Dialog; höchstens eine weitere Runde, dann PO; AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln (fortsetzen per `SendMessage`), Rückfragen ebenso. `agent_spawn_gate` sperrt Adversary-Starts nach VERIFIED oder 2× BROKEN (#578).
+**Verdict:** VERIFIED → Phase 7; BROKEN → wie 8b, neuer Dialog; AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln (per `SendMessage`), Rückfragen ebenso. Nach dem zweiten BROKEN „Auto-Nachprüfung der behobenen Befunde“ (8b nur dazu); PO nur, wenn ein Befund Produktumfang oder sichtbares Verhalten betrifft; 3× BROKEN sperrt `agent_spawn_gate`, dann Leitstand (#1081). Keine Sitzung tippt `override`.
 
 Bei VERIFIED oder AMBIGUOUS (mit User-OK): `$WF phase phase7_validate`
 
 ### Nachprüfung nach neuem Hauptstand
 
-„Auto-Nachprüfung“ selbst: Konflikte lösen, 8a in `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md` (alter bleibt); 8b mit Pfad; VERIFIED: `mv` auf `adversary-dialog.md`, 8c, 8d, Phase 7/8 bleibt, 6/6b → `phase7_validate`; BROKEN: 8b.
+„Auto-Nachprüfung“ (auch nach eigener Änderung) selbst: Konflikte lösen, 8a in `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md` (alter bleibt); 8b mit Pfad; VERIFIED: `mv` auf `adversary-dialog.md`, 8c, 8d, Phase 7/8 bleibt, 6/6b → `phase7_validate`; BROKEN: 8b.
 
 ## Implementation Constraints
 

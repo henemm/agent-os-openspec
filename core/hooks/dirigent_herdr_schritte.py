@@ -219,10 +219,10 @@ def _urteile(stand: dict) -> list:
             and isinstance(e.get("verdict"), str)] if isinstance(erg, list) else []
 
 
-def _zweites_broken(stand: dict) -> bool:
-    """Wie `workflow._second_broken`: zwei BROKEN und das letzte Urteil BROKEN."""
+def _drittes_broken(stand: dict) -> bool:
+    """Wie `workflow.next_step` -> ESCALATION_STEP: drei BROKEN, das letzte BROKEN (#1081)."""
     u = _urteile(stand)
-    return len([v for v in u if v.startswith("BROKEN")]) >= 2 and u[-1].startswith("BROKEN")
+    return len([v for v in u if v.startswith("BROKEN")]) >= 3 and u[-1].startswith("BROKEN")
 
 
 def _auto_freigabe(stand: dict) -> bool:
@@ -255,8 +255,8 @@ def naechster_schritt(stand, offen=True, jetzt=0.0, lieferung=None, wieder=False
         return _nach_lieferung(stand, offen, wieder)
     if not offen:
         return "fertig", ""
-    if _zweites_broken(stand):
-        return "needs_you", "die Prüfung ist zweimal gescheitert; bitte entscheide, wie es weitergeht"
+    if _drittes_broken(stand):
+        return "needs_you", "die Prüfung ist dreimal gescheitert; bitte entscheide, wie es weitergeht"
     p, b = _phase(stand)
     if p is not None and p <= 3:
         if stand.get("spec_file") and not stand.get("spec_approved"):

@@ -218,11 +218,20 @@ def test_ac5_ruecksprung_einmal(umg):
     assert "/agent-os-openspec:bauen #11" in argv(runs[0])
 
 
-def test_ac5_zweites_broken_needs_you(umg):
-    umg.staende[11] = stand("phase6_implement", verdicts=["BROKEN: a", "BROKEN: b"])
+def test_ac5_drittes_broken_needs_you(umg):
+    # #1081: Eskalation erst ab dem dritten BROKEN (vorher: zweites)
+    umg.staende[11] = stand("phase6_implement",
+                            verdicts=["BROKEN: a", "BROKEN: b", "BROKEN: c"])
     out = umg.runde()
     assert needs(out), out
     assert umg.hc.runs() == []
+
+
+def test_ac5_zweites_broken_enge_nachpruefung(umg):
+    umg.staende[11] = stand("phase6_implement", verdicts=["BROKEN: a", "BROKEN: b"])
+    out = umg.runde()
+    assert not needs(out), out
+    assert len(umg.runs_fuer(11)) == 1, umg.hc.aufrufe
 
 
 # --- AC-6 ---------------------------------------------------------------------------------
