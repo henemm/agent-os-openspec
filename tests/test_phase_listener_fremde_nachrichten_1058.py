@@ -31,8 +31,14 @@ def _make_project(tmp_path: Path, *, stop_lock: bool = False) -> Path:
 
 
 def _run(project: Path, prompt: str) -> subprocess.CompletedProcess:
+    # #1368: nie das echte `hc` fragen; die Attrappe protokolliert jeden Aufruf.
+    bin_ = project / "_bin"
+    bin_.mkdir(exist_ok=True)
+    (bin_ / "hc").write_text(f'#!/bin/sh\necho "$*" >> "{project}/hc_calls"\nexit 1\n')
+    (bin_ / "hc").chmod(0o755)
     env = dict(os.environ)
-    env.update({"CLAUDE_PROJECT_DIR": str(project), "OPENSPEC_ACTIVE_WORKFLOW": WF})
+    env.update({"CLAUDE_PROJECT_DIR": str(project), "OPENSPEC_ACTIVE_WORKFLOW": WF,
+                "HOME": str(project / "_home"), "PATH": f"{bin_}:{os.environ['PATH']}"})
     return subprocess.run(
         [sys.executable, str(HOOKS_DIR / "phase_listener.py")],
         input=json.dumps({"prompt": prompt}), capture_output=True, text=True,
@@ -85,6 +91,7 @@ def test_ac5_fremde_nachricht_approved_setzt_keine_freigabe(tmp_path, form):
     p = _make_project(tmp_path)
     assert _run(p, _msg(form, "approved")).returncode == 0
     assert _approved(p) is False
+    assert not (p / "hc_calls").exists(), "ohne Repo-Namen kein hc-Aufruf (#1368)"
 
 
 @pytest.mark.parametrize("form", FORMS)

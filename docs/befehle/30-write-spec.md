@@ -169,6 +169,10 @@ unverändert ist, zur aktuellen Spec passt und `Ampel: gruen` trägt.
   normale Freigabe-Ausgabe samt ❗Du-Zeile `approved`. Den `REASON` nennst du dem
   PO nur, wenn der Auto-Modus an ist (sonst ist `human` der Normalfall).
 
+**Leitstand erreichbar (#1368):** Meldet `set-briefing` oder `auto-approve` die Zeile
+`LEITSTAND=<terminal> (Spec dort gemeldet)`, gibt der Leitstand frei. Dann entfällt die
+❗Du-Zeile aus der Freigabe-Ausgabe; die Fußzeile liefert `workflow.py endstate`.
+
 ## Freigabe-Ausgabe an den User
 
 Du schreibst **keine eigene Zusammenfassung** der Spec. Was gebaut wird, wo vom

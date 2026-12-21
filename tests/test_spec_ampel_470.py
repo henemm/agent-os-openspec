@@ -629,7 +629,8 @@ def test_listener_and_auto_paths_set_same_state_fields(tmp_path):
     assert shape(via_auto)["current_phase"] == "phase4_approved"
     assert listener_state["phase_transitions"][-1]["trigger"] == "approval"
     assert auto_state["phase_transitions"][-1]["trigger"] == "auto"
-    assert not listener_state.get("approvals")
+    # #1368: die getippte Freigabe nennt den Freigeber (by=po)
+    assert [a["by"] for a in listener_state["approvals"]] == ["po"]
     assert len(auto_state["approvals"]) == 1
 
 

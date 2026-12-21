@@ -655,6 +655,36 @@ def _approval_handoff(message: str, phrases: list) -> "str | None":
     return None
 
 
+def _leitstand_message(message: str):
+    """#1368: (Absender, Inhalt) eines geprüften Leitstand-Umschlags mit Spec-Freigabe, sonst
+    None (Nachricht gilt wie bisher als fremd). Abgelehnt oder `override`: Meldung, Ende."""
+    try:
+        import leitstand_freigabe as lf
+        adr, inner = lf.umschlag(message)
+    except Exception:
+        return None  # kein reiner Umschlag (umschlag() gibt None) oder Modul fehlt
+    phrases = _load_phrases()
+    if _matches(inner, phrases.get("override", OVERRIDE_PHRASES), leading_only=True,
+                max_extra_words=OVERRIDE_EXTRA_WORDS):
+        _notify(f"Override von {adr} ohne Wirkung: override gibt nur der PO.")
+        _finish(_emit_status_note())
+    if not _matches(inner, phrases.get("approval", APPROVAL_PHRASES), leading_only=True):
+        return None
+    try:
+        wf_data, _ = _read_active_workflow()
+    except UnsafeStateError:
+        return None
+    if not wf_data or wf_data.get("current_phase") != "phase3_spec" \
+            or wf_data.get("spec_approved"):
+        return None
+    projekt = lf.repo_name(_root)
+    grund = lf.pruefen(adr, projekt) if projekt else "Repo-Name nicht ermittelbar"
+    if grund:
+        _notify(f"Freigabe von {adr} ohne Wirkung: {grund}.")
+        _finish(_emit_status_note())
+    return adr, inner
+
+
 # --- Main ---
 
 def main():
@@ -670,9 +700,10 @@ def main():
     if not message:
         sys.exit(0)
 
+    leitstand = _leitstand_message(message)  # #1368: geprüft, nur Spec-Freigabe
     # Verteidigung 1 (Issue #46): harness-injizierte Notification-Turns komplett
     # überspringen — bevor irgendeine Keyword-Verarbeitung stattfindet.
-    if _is_notification_turn(message):
+    if not leitstand and _is_notification_turn(message):
         # Keine Keyword-Verarbeitung (Issue #46) — der Statusvermerk liest die
         # Nachricht aber gar nicht und traegt das Risiko nicht. Er MUSS hier
         # raus: der Fundfall (gregor #1761) war genau so ein injizierter Turn
@@ -686,6 +717,8 @@ def main():
     cont = phrases.get("continue", CONTINUE_PHRASES)
     override = phrases.get("override", OVERRIDE_PHRASES)
     green = phrases.get("green", GREEN_PHRASES)
+    if leitstand:
+        message, override, stop, cont, green = leitstand[1], [], [], [], []
 
     try:
         wf_data, wf_path = _read_active_workflow()
@@ -782,6 +815,9 @@ def main():
                     budget_note = _wf.format_budget_question(
                         _wf.record_transition(wf_data, "phase4_approved", "approval")
                     ) or None
+                    _wf.record_approval(  # #1368: Freigeber protokollieren
+                        wf_data, "spec", "leitstand" if leitstand else "po",
+                        _trigger(message), evidence=leitstand[0] if leitstand else None)
                 except Exception as exc:
                     _notify(
                         f"WARNUNG: Phasenwechsel konnte nicht protokolliert werden ({exc}). "
@@ -818,7 +854,7 @@ def main():
             deferred_notices.append(discarded)
 
     # New UI flag
-    if "neues ui" in message.lower() or "new ui" in message.lower():
+    if not leitstand and ("neues ui" in message.lower() or "new ui" in message.lower()):
         wf_data["is_new_ui"] = True
         changed = True
 
