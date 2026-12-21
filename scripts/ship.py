@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -42,9 +43,10 @@ _OK_CONCLUSIONS = {"SUCCESS", "NEUTRAL", "SKIPPED"}
 _PENDING_STATES = {"PENDING", "EXPECTED"}
 
 
-def _run(args: list[str], timeout: "int | None" = 120) -> subprocess.CompletedProcess:
+def _run(args: list[str], timeout: "int | None" = 120,
+         env: "dict | None" = None) -> subprocess.CompletedProcess:
     try:
-        return subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        return subprocess.run(args, capture_output=True, text=True, timeout=timeout, env=env)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return subprocess.CompletedProcess(args, 124, "", str(exc))
 
@@ -53,8 +55,25 @@ def _git(*args: str) -> subprocess.CompletedProcess:
     return _run(["git", *args])
 
 
+_GITHUB_REMOTE = re.compile(
+    r"^(?:(?:https|ssh)://(?:[^@/]+@)?(?:ssh\.)?github\.com(?::\d+)?/"
+    r"|(?:[^@/:]+@)?(?:ssh\.)?github\.com:/?)([^/]+)/([^/]+?)(?:\.git)?/?$", re.IGNORECASE)
+
+
+def _origin_repo() -> "str | None":
+    """`<owner>/<repo>` aus der Push-Adresse von origin, nur fuer GitHub (#1392)."""
+    res = _git("remote", "get-url", "--push", "origin")
+    if res.returncode != 0:
+        return None
+    m = _GITHUB_REMOTE.match(res.stdout.strip())
+    return f"{m.group(1)}/{m.group(2)}" if m else None
+
+
 def _gh(*args: str) -> subprocess.CompletedProcess:
-    return _run(["gh", *args], timeout=300)
+    """gh mit ausdruecklichem Zielprojekt: GH_REPO aus origin, sonst wie bisher (#1392)."""
+    repo = _origin_repo()
+    env = {**os.environ, "GH_REPO": repo} if repo else None
+    return _run(["gh", *args], timeout=300, env=env)
 
 
 def _note(text: str) -> None:
@@ -317,6 +336,9 @@ def find_pr(branch: str) -> "dict | None":
     return rows[0] if rows and isinstance(rows[0], dict) else None
 
 
+_UNCOMMITTED_WARNING = re.compile(r"^Warning: \d+ uncommitted changes?$")
+
+
 def create_pr(branch: str, base: "str | None", title: "str | None",
               body_file: "str | None", draft: bool) -> "dict | None":
     args = ["pr", "create", "--head", branch]
@@ -334,7 +356,9 @@ def create_pr(branch: str, base: "str | None", title: "str | None",
         args.append("--draft")
     res = _gh(*args)
     if res.returncode != 0:
-        _note(f"gh pr create fehlgeschlagen: {res.stderr.strip()[:300]}")
+        detail = "\n".join(line for line in res.stderr.splitlines()  # #1392
+                           if not _UNCOMMITTED_WARNING.match(line.strip()))
+        _note(f"gh pr create fehlgeschlagen: {detail.strip()[:300]}")
         return None
     return find_pr(branch)
 
