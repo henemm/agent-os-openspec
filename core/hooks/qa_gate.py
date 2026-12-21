@@ -377,6 +377,46 @@ def _evaluate_node_test(content: str) -> "tuple[bool, str] | None":
     return next((r for r in results if not r[0]), results[-1])
 
 
+# Deutsche Zusammenfassungen und Vitest (#1349, #878); Regeln, kein Modell.
+_EXIT_LINE_RE = re.compile(r"(?i)\b(?:exit[_ -]?(?:code|status)?|returncode|rc)\b\W{0,3}(-?\d+)")
+_DE_FAIL_RES = (
+    re.compile(r"(?i)\b(\d+)\s+(?:\w+\s+)?(?:fehlgeschlagen|fehler\w*|fehlerhaft\w*)"),
+    re.compile(r"(?i)\b(?:fehler\w*|fehlgeschlagen)\s*[:=]?\s*(\d+)"),
+    re.compile(r"(?i)\bfailed\s*[:=]\s*(\d+)"),
+)
+_DE_RED_RE = re.compile(r"(?i)\bnicht\s+(?:ok|bestanden|ausgef\w+)|Traceback \(")
+_DE_OK_RE = re.compile(r"(?i)\b(\d+)\s+(?:(?!nicht\b)\w+\s+)?(?:bestanden|ok)\b")
+_DE_TESTWORT_RE = re.compile(r"(?i)test|pr[uü]fung|check")
+_VITEST_LINE_RE = re.compile(r"(?m)^[ \t]*(?:Test Files|Tests)\s+(.*)$")
+_VITEST_ERR_RE = re.compile(r"(?m)^[ \t]*(?:Errors\s+\d+|.*Unhandled Errors)")
+
+
+def _evaluate_summary(content: str) -> "tuple[bool, str] | None":
+    """Rot/Gruen aus `exit N`-Zeilen, deutscher Schlusszeile oder Vitest (#1349, #878).
+
+    Rot gewinnt ueberall im Text; gruen nur, wenn eine der letzten drei nichtleeren
+    Zeilen ein Testwort, eine Erfolgszahl > 0 und ausdruecklich 0 Fehler nennt
+    (oder Vitest `Test Files`/`Tests` ohne `failed`). None = nicht erkannt.
+    """
+    if any(int(n) != 0 for n in _EXIT_LINE_RE.findall(content)):
+        return False, "Tests FAILED: Ausgabe enthaelt `exit N` mit N != 0"
+    vitest = _VITEST_LINE_RE.findall(content)
+    v_fail = [int(n) for line in vitest for n in re.findall(r"(\d+) failed", line)]
+    v_ok = [int(n) for line in vitest for n in re.findall(r"(\d+) passed", line)]
+    all_fails = [int(n) for rx in _DE_FAIL_RES for n in rx.findall(content)]
+    if (any(all_fails) or any(v_fail) or _DE_RED_RE.search(content)
+            or _VITEST_ERR_RE.search(content)):
+        return False, "Tests FAILED: Zusammenfassung meldet Fehlschlaege"
+    if vitest and any(v_ok):
+        return True, "Tests PASSED (Vitest ohne Fehlschlaege)"
+    tail = [ln for ln in content.splitlines() if ln.strip()][-3:]
+    for line in tail:
+        if (_DE_TESTWORT_RE.search(line) and any(int(n) for n in _DE_OK_RE.findall(line))
+                and any(rx.search(line) for rx in _DE_FAIL_RES)):
+            return True, "Tests PASSED (deutsche Zusammenfassung ohne Fehlschlaege)"
+    return None
+
+
 def validate_test_output(filepath: str, infra: bool = False,
                          trusted: bool = False) -> tuple[bool, str]:
     """Validate test output file. Returns (valid, message).
@@ -407,9 +447,13 @@ def validate_test_output(filepath: str, infra: bool = False,
     if red is not None:
         return red
 
+    summary = _evaluate_summary(content)
+    if summary is not None and not summary[0]:
+        return summary
+
     # Must contain test patterns (erkannter unittest/node-Block gilt selbst als Beleg)
     matches = sum(1 for p in TEST_PATTERNS if re.search(p, content, re.IGNORECASE))
-    if matches < 2 and not runner_results:
+    if matches < 2 and not runner_results and summary is None:
         return False, f"Doesn't look like test output (matched {matches}/{len(TEST_PATTERNS)} patterns)."
 
     # Check for failures via common patterns
@@ -480,6 +524,9 @@ def validate_test_output(filepath: str, infra: bool = False,
 
     if "TEST SUCCEEDED" in content:
         return True, "TEST SUCCEEDED"
+
+    if summary is not None:  # #1349/#878: deutsche Schlusszeile bzw. Vitest, rot schon oben
+        return summary
 
     return False, "Could not determine test result."
 
