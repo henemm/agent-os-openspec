@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.103.2] - 2026-12-21
+
+### Fixed — Übergabe über Rechnergrenzen schließt die Vorgängerin wieder (#1382)
+
+- Der Schließ-Befehl des Fernstarts setzt keine alten herdr-Variablen mehr, sondern übergibt den `hc`-Pfad des Quell-Rechners als `OPENSPEC_HC_BIN`.
+- `handoff --close-prev` nutzt diesen Pfad, wenn per ssh keine eigene App-Sitzung erkannt wird, und beendet die belegte, ruhende Vorgängerin per `hc kill`. Ohne gültigen Wert bleibt alles wie bisher.
+
 ## [4.103.1] - 2026-12-21
 
 ### Fixed — Leeren mit Fortsetzung hängt nicht mehr an Phantom-Hintergrundaufgaben (#1178)

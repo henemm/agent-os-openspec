@@ -2090,6 +2090,15 @@ def run_handoff_cleanup(argv) -> int:
     return 0
 
 
+def _hc_bin_env() -> "str | None":
+    """`OPENSPEC_HC_BIN` (#1382) nur als absolute, ausfuehrbare Datei namens `hc`."""
+    path = os.environ.get("OPENSPEC_HC_BIN", "").strip()
+    if (not path or not os.path.isabs(path) or os.path.basename(path) != "hc"
+            or not os.path.isfile(path) or not os.access(path, os.X_OK)):
+        return None
+    return path
+
+
 def close_predecessor(prev: str, timeout_ms: int, grace: float,
                       retry: float, fertig: bool = False) -> "tuple[bool, str]":
     """`workflow.py handoff --close-prev` (#706): (weg?, Grund) im Vordergrund, wirft nie.
@@ -2098,9 +2107,11 @@ def close_predecessor(prev: str, timeout_ms: int, grace: float,
     bleibt unbeachtet: er haelt sie stundenlang, doppeltes Schliessen ist harmlos.
     `fertig=True` (#882, Dirigent: Issue geschlossen) entbindet nur von der Beleg-Pruefung;
     eigene Pane, nur ruhende Panes schliessen und "schon weg = Erfolg" gelten unveraendert.
-    #1116: in der neuen App mit `hc` und der eigenen Terminal-ID."""
+    #1116: in der neuen App mit `hc` und der eigenen Terminal-ID. #1382: per ssh ohne eigene
+    App-Sitzung mit `OPENSPEC_HC_BIN` (dann keine eigene Sitzung)."""
     try:
-        binary, me = _app_target() or (
+        hc = _hc_bin_env()
+        binary, me = _app_target() or ((hc, None) if hc else None) or (
             _binary(), os.environ.get("HERDR_PANE_ID", "").strip() or None)
         if binary is None:
             return False, "kein herdr auf diesem Rechner (HERDR_BIN_PATH)"
