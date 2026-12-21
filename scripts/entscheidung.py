@@ -4,7 +4,10 @@
 Aufruf:
   python3 scripts/entscheidung.py ablegen --frage "…?" --heute "…" --danach "…" --wegfall "…" \
       --moeglichkeit "<id>|<titel>|<folge>" --moeglichkeit "…" --empfehlung <id> --grund "…" \
-      (--ticket "<repo>#<nr>" … | --ohne-ticket) [--art frage|gestaltung] [--bild "<titel>|<url>" …] [--id <id>]
+      --ticket "<repo>#<nr>" … --thema "…" [--art frage|gestaltung] [--bild "<titel>|<url>" …] [--id <id>]
+
+Ticket und Thema sind Pflicht (#1378); `--ohne-ticket` (#1297) gibt es nicht mehr: wer ohne
+Ticket fragen will, legt zuerst ein Issue an. Fehlt etwas, geht die Frage an den Leitstand zurück.
 
 Prüft die Pflichtteile, schreibt <Ordner>/<id>.json (Ordner aus OPENSPEC_ENTSCHEIDUNGEN_DIR,
 Standard ~/.openspec/entscheidungen), setzt am eigenen Terminal (HC_TERMINAL_ID) per `hc`
@@ -68,8 +71,12 @@ def grundlage(a) -> tuple[dict, list[str]]:
             tickets.append({"repo": repo.strip(), "nr": int(nr)})
         else:
             fehlt.append(f"Ticket ungültig: {t} (Form \"<repo>#<nr>\")")
-    if not tickets and not a.ohne_ticket:
-        fehlt.append("Ticket (--ticket \"<repo>#<nr>\" oder --ohne-ticket)")
+    if a.ohne_ticket:
+        fehlt.append("--ohne-ticket gibt es nicht mehr (#1378): lege zuerst ein Issue an und nenne es mit --ticket")
+    elif not tickets:
+        fehlt.append("Ticket (--ticket \"<repo>#<nr>\"; ohne Ticket zuerst ein Issue anlegen)")
+    if not (a.thema or "").strip():
+        fehlt.append("Thema (--thema \"<worum es geht>\", ein Thema je Frage)")
     bilder = [{"titel": t, "url": u} for t, u in zerlege(a.bild, 2)]
     for b in bilder:
         if not WEB.fullmatch(b["url"]):
@@ -86,7 +93,7 @@ def grundlage(a) -> tuple[dict, list[str]]:
     g = {"version": 1, "id": a.id or f"{int(time.time())}-{secrets.token_hex(3)}", "art": a.art, "frage": (a.frage or "").strip(),
          "heute": (a.heute or "").strip(), "danach": (a.danach or "").strip(), "wegfall": (a.wegfall or "").strip(),
          "moeglichkeiten": ms, "empfehlung": {"id": a.empfehlung, "grund": (a.grund or "").strip()},
-         "tickets": tickets, "bilder": bilder}
+         "tickets": tickets, "thema": (a.thema or "").strip(), "bilder": bilder}
     return g, fehlt
 
 
@@ -106,7 +113,8 @@ def ablegen(a) -> int:
     if not terminal:
         fehlt.append("eigenes Terminal (HC_TERMINAL_ID)")
     if fehlt:
-        print("FEHLER=Grundlage unvollständig, es fehlt:", file=sys.stderr)
+        print("FEHLER=Grundlage unvollständig: die Frage geht an den Leitstand zurück, nicht an den PO. Zu ergänzen:",
+              file=sys.stderr)
         for teil in fehlt:
             print(f"- {teil}", file=sys.stderr)
         return 1
@@ -145,11 +153,11 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Grundlage einer Entscheidung ablegen (#1297)")
     sub = p.add_subparsers(dest="befehl", required=True)
     a = sub.add_parser("ablegen")
-    for name in ("frage", "heute", "danach", "wegfall", "empfehlung", "grund", "id"):
+    for name in ("frage", "heute", "danach", "wegfall", "empfehlung", "grund", "thema", "id"):
         a.add_argument(f"--{name}")
     for name in ("moeglichkeit", "ticket", "bild"):
         a.add_argument(f"--{name}", action="append")
-    a.add_argument("--ohne-ticket", action="store_true")
+    a.add_argument("--ohne-ticket", action="store_true", help=argparse.SUPPRESS)  # #1378: abgewiesen mit Hinweis
     a.add_argument("--art", choices=("frage", "gestaltung"), default="frage")
     return ablegen(p.parse_args(argv))
 

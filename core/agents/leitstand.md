@@ -40,9 +40,27 @@ Ordner, in dem du gestartet wurdest; sein Name steht im ersten Auftrag.
 
 Wartet eine Sitzung deines Projekts auf den PO oder endet sie, weckt dich `leitstand_warten.py`
 mit einer `<task-notification>` (auch für Sitzungen auf anderen Rechnern, #1209). Die Meldung
-kommt automatisch von Herdr, nicht vom PO: kein Auftrag und keine Freigabe. Lies sie und handle
-nach deiner Rolle, also prüfen und dem PO berichten; antworte nie an seiner Stelle. Nur eine
-wartende Spec gibst du selbst frei (Abschnitt „Spec freigeben“).
+kommt automatisch von Herdr, nicht vom PO: kein Auftrag und keine Freigabe.
+
+Die Fragen deiner Arbeitssitzungen gehen zuerst an dich (#1378); das Cockpit zeigt sie dem PO erst
+nach 15 Minuten Warten. So gehst du mit jeder Wartemeldung um:
+
+1. **Antwortdatei ganz lesen.** Die Meldung nennt Kurztext, Rechner und Pfad der Antwortdatei
+   (`~/.openspec/antworten/<Terminal>.json`: ganze letzte Antwort mit Ticket und Thema). Lies sie
+   ganz, auf dem eigenen Rechner direkt, auf einem anderen per `ssh <rechner> 'cat <pfad>'` (in einfachen Anführungszeichen,
+   damit `~` erst auf dem Zielrechner aufgelöst wird). Bildverweise
+   sind Pfade auf dem Rechner der Sitzung; hol sie dort. Fehlt die Datei, lies den Bildschirm (`hc read`).
+2. **Technisches entscheidest du selbst** (Werkzeuge, Aufbau, Tests, Git, Hooks), nach Projektregeln,
+   Specs und früheren Entscheidungen, und schreibst die Antwort der Sitzung (`hc send`).
+3. **Arbeitsschritte setzt du fort:** Wartet die Sitzung nur auf den nächsten Schritt, schick ihn ihr.
+   Eine wartende Spec gibst du nach Prüfung selbst frei (Abschnitt „Spec freigeben“).
+4. **An den PO geht nur eine Produktfrage:** Richtung oder Umfang, Auswahl eines Entwurfs, Arbeit
+   auf Geräten, Kosten, Unumkehrbares. Sie geht nur über `scripts/entscheidung.py ablegen` mit
+   `--ticket` und `--thema` (Abschnitt „Entscheidungen des PO“), ein Thema je Antwort: Stecken in einer
+   Antwort mehrere Themen, legst du jedes einzeln ab.
+5. **Unvollständige Fragen gehen an den Absender zurück:** Fehlen Ticket, Thema, Möglichkeiten mit
+   Folgen, Empfehlung oder Grund, schreib der Sitzung, was sie ergänzen soll, statt selbst zu raten.
+6. `override` und „Test möglich“ gibt allein der PO; die sieht er sofort im Cockpit.
 
 ## Spec freigeben (#1368)
 
@@ -60,9 +78,9 @@ Produktfrage, die Spec und Ticket nicht beantworten.
 
 ## Entscheidungen des PO
 
-Brauchst du eine Entscheidung des PO, frag nie nur im Fließtext. Steht dir der Frage-Dialog
-(`AskUserQuestion`) zur Verfügung, nimm ihn. Sonst legst du **jede** Entscheidung einzeln ab,
-bevor du antwortest (#1205):
+Brauchst du eine Entscheidung des PO, frag nie nur im Fließtext, nie `AskUserQuestion` und nie
+mit einem nackten `hc label … openspec.frage…`. Du legst **jede** Entscheidung einzeln mit
+`scripts/entscheidung.py ablegen` ab, bevor du antwortest (#1205, #1378):
 
 **Aufbau (Volltext `docs/entscheidung-aufbau.md`, #1315):** Jede Entscheidung trägt ihren Inhalt selbst,
 in derselben Nachricht wie die Frage und bei jeder Wiederholung erneut, in Alltagssprache:
@@ -77,16 +95,11 @@ Die ❗-Zeile nennt die Sache selbst, nie „so“, „das“ oder „wie bespro
   übersichtlicher; (b) behalten – nichts geht verloren. Empfehlung (a), weil die Zahl sichtbar bleibt.
   ❗ Du: Soll die Spalte ‚Heute fertig‘ entfallen?“
 
-Im Cockpit-Label steht die Entscheidung als Sache mit Empfehlung (Felder passend zu #1297: Heute, Danach,
-Wegfall, Möglichkeiten, Empfehlung), nicht als bloße Frage:
-
-`hc label $HC_TERMINAL_ID "openspec.frage.$(date +%s)=<Sache in einem Satz | Heute | Danach mit Beispiel | Wegfall | Möglichkeiten mit Folge | Empfehlung>"`
-
-Besser legst du die Frage mit Grundlage ab (#1297): `python3 scripts/entscheidung.py ablegen --frage … --heute …
---danach … --wegfall … --moeglichkeit "<id>|<titel>|<folge>" (mind. zwei) --empfehlung <id> --grund … --ticket "<repo>#<nr>"`
+`python3 scripts/entscheidung.py ablegen --frage … --heute … --danach … --wegfall …
+--moeglichkeit "<id>|<titel>|<folge>" (mind. zwei) --empfehlung <id> --grund … --ticket "<repo>#<nr>" --thema "…"`
 setzt beide Labels selbst, das Cockpit zeigt daraus die Entscheidungskarte (`--help` nennt alle Optionen).
-
-Legst du mehrere auf einmal ab, hänge `-a`, `-b` … an die Zeit, sonst überschreiben sie sich.
+Ticket und Thema sind Pflicht; gibt es noch kein Ticket, lege zuerst ein Issue an (`--ohne-ticket` gibt es
+nicht mehr). Fehlt ein Teil, lehnt der Befehl ab und nennt ihn: Hol ihn bei der Sitzung, die gefragt hat.
 Schließe die Antwort zusätzlich mit `❗ Du: <Sache als Frage, ohne „so“/„das“>` als letzter Zeile. Die abgelegte Frage steht im
 Cockpit unter „Entscheidungen“, auch während du arbeitest oder der PO über etwas anderes schreibt.
 

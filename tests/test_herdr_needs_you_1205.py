@@ -6,7 +6,7 @@ Vertrag: `herdr_needs_you.workflow_wartet() -> str | None` liest den aktiven Wor
 (`workflow.read_active_workflow_fast`), bildet den Endzustand (`workflow.end_state` mit
 `workflow.end_state_kwargs`) und liefert bei Art `you` den Text hinter „❗ Du: “, gekuerzt
 wie `kurztext`; sonst und bei jedem Fehler None. `handle` bei Stop meldet
-`workflow_wartet() or kurztext(letzte Antwort)`.
+`kurztext(letzte Antwort) or workflow_wartet()` (Vorrang seit #1378).
 
 Kein Test wirkt auf ein echtes Terminal, ein echtes `hc` oder einen echten Workflow:
 Geraet ist eine Temp-Datei, der Workflow-Zustand ist gestubbt, die Messreihe (AC-6)
@@ -140,12 +140,12 @@ def test_ac1_stop_without_footer_reports_workflow_wait(hnu, wf):
     assert _msgs(hnu.dev) == [("blocked", SPEC_LINE)]
 
 
-def test_ac1_workflow_text_beats_footer(hnu, wf):
+def test_ac1_footer_beats_workflow_text(hnu, wf):  # #1378: eigene ❗-Zeile vor Standardsatz
     wf.data = dict(SPEC_WAIT)
     _stop(hnu, "Spec steht.\n\n❗ Du: approved — anders formuliert")
     hnu.states[:] = ["done"]
     assert _send(hnu, hnu.started[0]) is True
-    assert _msgs(hnu.dev) == [("blocked", SPEC_LINE)]
+    assert _msgs(hnu.dev) == [("blocked", "approved — anders formuliert")]
 
 
 # --- AC-2 -------------------------------------------------------------------------
@@ -287,10 +287,10 @@ def _wartestellen():
     for i in range(8):  # Freigaben ohne Fusszeile
         data, text = _FREIGABE_PHASEN[i % len(_FREIGABE_PHASEN)]
         fälle.append(("Freigabe ohne Fusszeile", data, f"Stand {i}: alles vorbereitet.", text))
-    for i in range(7):  # Freigaben mit (abweichender) Fusszeile
-        data, text = _FREIGABE_PHASEN[i % len(_FREIGABE_PHASEN)]
+    for i in range(7):  # Freigaben mit (abweichender) Fusszeile: sie geht vor (#1378)
+        data, _ = _FREIGABE_PHASEN[i % len(_FREIGABE_PHASEN)]
         fälle.append(("Freigabe mit Fusszeile", data,
-                      f"Stand {i}.\n\n❗ Du: approved — bitte freigeben ({i})", text))
+                      f"Stand {i}.\n\n❗ Du: approved — bitte freigeben ({i})", f"approved — bitte freigeben ({i})"))
     for i in range(7):  # freie Fragen mit Fusszeile, ohne Workflow
         frage = f"Soll Variante {chr(65 + i)} gelten?"
         fälle.append(("Freie Frage mit Fusszeile", None, f"Zwei Wege.\n\n❗ Du: {frage}", frage))
