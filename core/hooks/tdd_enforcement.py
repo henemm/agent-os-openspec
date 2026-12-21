@@ -136,6 +136,12 @@ _SECTION_HEADER_RE = re.compile(r"^([=\-_])\1{9,}\s+\S")
 _TAP_TEST_LINE_RE = re.compile(r"^(\s*)(?:not )?ok\b")
 _TAP_YAML_START_RE = re.compile(r"^([ \t]*)---\s*$")
 
+# TAP-Direktive an einer ok/not-ok-Zeile (Issue #708): `not ok 3 - name # TODO ...`
+# schreibt `node --test` fuer todo-/skip-Tests. Das ist Runner-Syntax, kein
+# Platzhalter; vor der Suche wird sie von Testzeilen abgeschnitten. Der Testname
+# davor bleibt Rahmen und wird weiter geprueft.
+_TAP_DIRECTIVE_RE = re.compile(r"\s#\s*(?:TODO|SKIP)\b.*$", re.IGNORECASE)
+
 
 def _tap_yaml_quote_lines(lines: "list[str]") -> "set[int]":
     """0-basierte Indizes aller Zeilen formgerechter TAP-YAML-Bloecke,
@@ -199,6 +205,8 @@ def _find_placeholder(content: str) -> "tuple[int, str] | None":
     Gibt (Zeilennummer, Zeileninhalt) der ersten Fundstelle zurueck, sonst None.
     """
     for lineno, line in _iter_frame_lines(content):
+        if _TAP_TEST_LINE_RE.match(line):
+            line = _TAP_DIRECTIVE_RE.sub("", line)
         if _PLACEHOLDER_RE.search(line):
             return lineno, line.strip()
     return None
