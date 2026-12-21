@@ -5,7 +5,7 @@
   <key>Label</key><string>com.henemm.process-watchdog</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/usr/bin/python3</string>
+    <string>__PYTHON__</string>
     <string>__WATCHDOG__</string>
     <string>service</string>
   </array>
