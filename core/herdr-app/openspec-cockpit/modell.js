@@ -63,7 +63,7 @@ export function sitzungen(agents, terminals, panes, rechnerJson, home, repoVon =
     const vorsatz = schnitt > 0 ? address.slice(0, schnitt) : "", step = text(labels["openspec.step"]);
     const name = [agent.pane_name, agent.space_name, agent.title].map(n => text(n).trim()).find(Boolean) ?? "Sitzung";
     const ticket = text(labels["openspec.ticket"]).replace(/^.*#/, "").trim() || (name.match(/^#(\d+)/)?.[1] ?? "");
-    return { address, pane: agent.pane ?? null, status: text(agent.status), since: agent.since ?? null, terminal, ticket,
+    return { address, pane: agent.pane ?? null, status: text(agent.status), since: agent.since ?? null, terminal, ticket, name, // name: Ticketnummer der Leiste (#1367)
       titel: name.replace(/^#\d+\s*/, "") || name, schritt: SCHRITTE[step] ?? step, rechner: rechnername(vorsatz, rechnerJson), bereich: text(agent.space_name).trim(),
       projekt: projektname(labels, text(terminal.cwd), vorsatz, rechnerJson, home), repo: repoVon(vorsatz, text(terminal.cwd)) || null };
   });
@@ -194,6 +194,18 @@ export function cockpit(alle, stapel, github, gemerkt = {}, auftraege = [], amLe
     { id: "heute", n: github ? github.heute.length : null, text: "heute fertig" },
     { id: "offen", n: github ? summe("fertig") : null, text: `von ${summe("gesamt")} fertig`, zusatz: `in ${zeilen.filter(z => !z.tiefe).length} offenen Epics` },
   ] };
+}
+
+// „Stand des Projekts“ einer Leitstand-Sitzung (#1367, Entwurf B): zuerst was wartet (Ticket, Wartedauer), dann was läuft
+// (Ticket, Schritt), darunter die Epics mit Fortschritt. `bild` aus cockpit(), `s` die Leitstand-Sitzung.
+export function projektStand(bild, s) {
+  const p = reihe(bild?.projekte).find(q => q.sitzungen.some(x => x.address === s?.address));
+  const teile = reihe(p?.epics).flatMap(z => z.schritte), titel = (nr, sonst) => teile.find(t => t.nr === nr)?.titel || text(sonst);
+  const wartet = reihe(p?.wartet).map(x => ({ nr: x.ticket, titel: titel(x.ticket, x.sitzung?.titel), dauer: text(x.dauer).replace(/^seit\s+/, "") }));
+  const laeuft = reihe(p?.laeuft).filter(x => x.terminal?.labels?.["openspec.rolle"] !== "leitstand")
+    .map(x => ({ nr: x.ticket, titel: titel(x.ticket, x.titel), schritt: x.schritt }));
+  return { projekt: p?.name ?? text(s?.projekt), wartetKopf: `Wartet auf dich · ${wartet.length}`, wartet, laeuftKopf: `Läuft · ${laeuft.length}`, laeuft,
+    epics: reihe(p?.epics).filter(z => !z.tiefe).map(z => ({ nr: z.nr, titel: z.titel, fertig: z.fertig, gesamt: z.gesamt, text: `${z.fertig} von ${z.gesamt} fertig` })) };
 }
 
 // Epic selbst oder offenes Teil (kein Unter-Epic) mit dieser Nummer, wie epicZeilen() „beauftragt“ prüft.

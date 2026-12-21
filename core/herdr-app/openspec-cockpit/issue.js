@@ -24,9 +24,67 @@ export function issueRepos(x, rechnerJson, repos) {
       if (namen.includes(gleichnamig(name)) || gleicheGruppe({ projekt: name }, x)) liste.push(...reihe(eintrag).map(text).filter(r => /^([\w.-]+\/)?[\w.-]+$/.test(r)));
     }
   }
-  const voll = [...liste, ...(liste.length ? [] : [repoVon(x, repos)])].map(r => (r.includes("/") ? r : `henemm/${r}`));
+  // Ohne Einstellung nur das GitHub-Ziel oder ein bekanntes Repo, nie ein aus dem Ordnernamen geratener Name (#1367 AC-2).
+  const bekannt = text(x?.repo) || reihe(repos).find(r => gleichnamig(r) === gleichnamig(x?.projekt || x?.name));
+  const voll = [...liste, ...(liste.length || !bekannt ? [] : [bekannt])].map(r => (r.includes("/") ? r : `henemm/${r}`));
   return [...new Set(voll)];
 }
+
+// Ort eines Tickets { repos, nr, key }; null ohne Nummer oder ohne Repo (dann geht keine Abfrage hinaus, #1367).
+export function issueOrt(x, nr, rechnerJson, repos) {
+  const liste = issueRepos(x, rechnerJson, repos);
+  return /^\d+$/.test(text(nr)) && liste.length ? { repos: liste, nr, key: `${liste.join(",")}#${nr}` } : null;
+}
+
+// Ticketnummer aus einem Namen (#1367): „#N …“ vorn, sonst „…issue-N…“ oder „…-N“ (kein Datum JJJJ-MM-TT); sonst "".
+const vornNr = name => text(name).trim().match(/^#(\d+)/)?.[1] ?? "";
+function restNr(name) {
+  const s = text(name).trim(), issue = s.match(/(?:^|[^\p{L}\d])issue-?(\d+)/iu)?.[1];
+  return issue ?? (/(^|\D)\d{4}-\d{1,2}-\d{1,2}$/.test(s) ? "" : s.match(/-(\d+)$/)?.[1] ?? "");
+}
+export const nummerAus = name => vornNr(name) || restNr(name);
+const labelNr = s => text(s?.terminal?.labels?.["openspec.ticket"]).replace(/^.*#/, "").trim();
+export const istLeitstand = s => s?.terminal?.labels?.["openspec.rolle"] === "leitstand";
+
+// Mögliche Tickets einer Sitzung in Rangfolge (#1367): Label, „#N“ vorn im Namen, Workflow der eigenen Arbeitskopie, das
+// zuletzt gezeigte Ticket `gemerkt` (AC-4), der geteilte Workflow-Zeiger des Haupt-Checkouts (F010), Zweig, übriger Name.
+export function ticketKandidaten(s, ort, gemerkt) {
+  if (!s) return [];
+  const name = s.name ?? s.titel, workflow = nummerAus(ort?.workflow), eigen = Boolean(ort?.eigen);
+  const liste = [labelNr(s), vornNr(name), eigen ? workflow : "", text(gemerkt), eigen ? "" : workflow, nummerAus(ort?.zweig), restNr(name)];
+  return [...new Set(liste.filter(n => /^\d+$/.test(n)))];
+}
+
+// Ticket der Leiste (#1367): das erste, das es gibt; ladend oder „nicht erreichbar“ zählt als Treffer, unbekannte entfallen.
+// `ort` { zweig, workflow, eigen } ist undefined, solange er nicht gelesen ist. `gemerkt` ({ adresse: { nr, zweig } }) behält
+// jedes bestätigte Ticket samt Zweig, aber erst mit gelesenem Ort, und gilt nur auf demselben Zweig (F009).
+// `getrennt`: GitHub nicht erreichbar, ohne Repo-Liste. `art` des gezeigten Tickets, `da`: bestätigt (nur dann in den Verlauf).
+export function sitzungsTicket(s, { ort, gemerkt = {}, issues = {}, issueVon, getrennt = false }) {
+  const a = text(s?.address), zweig = text(ort?.zweig), alt = gemerkt[a];
+  const nummern = ticketKandidaten(s, ort, alt && text(alt.zweig) === zweig ? alt.nr : "");
+  const liste = nummern.map(nr => issueVon(s, nr)).filter(Boolean), i = liste.find(k => issues[k.key]?.art !== "unbekannt") ?? null;
+  const art = text(i && issues[i.key]?.art), merken = art === "da" && Boolean(ort) && (alt?.nr !== i.nr || text(alt?.zweig) !== zweig);
+  return { i, liste, art, da: art === "da", gemerkt: merken ? { ...gemerkt, [a]: { nr: i.nr, zweig } } : gemerkt,
+    getrennt: !i && Boolean(getrennt) && nummern.length > 0 && !liste.length };
+}
+
+// Zustand der Spalte (#1367): "da" (Ticket bestätigt, nicht erreichbar, Leitstand oder zurückgeblättert), "offen" (wird noch
+// geprüft: Repo-Namen, Zweig/Workflow oder Ticket laden) oder "leer" (kein Ticket: die Spalte klappt weg).
+export function spalteZustand({ s, wahl, aelter, bereit, ortGeladen }) {
+  if (aelter || istLeitstand(s)) return "da";
+  if (!bereit) return "offen";
+  if (wahl?.getrennt) return "da";
+  if (wahl?.i) return ["da", "getrennt"].includes(wahl.art) ? "da" : "offen";
+  return s && !ortGeladen ? "offen" : "leer";
+}
+export const spalteLeer = x => spalteZustand(x) === "leer";
+
+// Nachschlagen fällig (#1367): nicht während des Ladens; nach einem Fehler nach 15 s, sonst (auch „unbekannt“) nach einer Minute.
+export const issueFaellig = (e, jetzt) => !e?.laedt && jetzt - (e?.um ?? 0) >= (e?.art === "getrennt" ? 15000 : 60000);
+// GitHub-Stand neu holen (#1367): solange er fehlt oder ein Leitstand gezeigt wird (Epics und Fortschritt).
+export const githubFaellig = ({ github, leitstand }) => !github || Boolean(leitstand);
+// Meldung über „Stand des Projekts“, wenn GitHub nicht erreichbar ist, mit Uhrzeit des letzten Stands (#1367).
+export const standLage = ({ ghFehler, github, um }) => (ghFehler ? `GitHub ist gerade nicht erreichbar.${github ? ` Stand von ${uhr(um)}.` : ""}` : "");
 
 // Fragt die Issue-Repos in Reihenfolge; weiter nur, wenn es die Nummer dort nicht gibt. frage(besitzer, repo) -> ergebnis().
 export async function issueSuche(liste, frage) {
@@ -157,7 +215,10 @@ export function gewaehlteSitzung(fokus, zuletzt, sitzungen) {
 }
 
 // Ab 1200 px gilt die gemerkte Wahl (ohne Wahl sichtbar), darunter weicht die Leiste, außer „Ticket zeigen“ holte sie.
-export const ticketSichtbar = ({ gemerkt, breite, trotzdem }) => (breite >= 1200 ? gemerkt !== false : Boolean(trotzdem));
+// Ohne Ticket (`leer`, #1367) klappt sie immer weg.
+export const ticketSichtbar = ({ gemerkt, breite, trotzdem, leer }) => !leer && (breite >= 1200 ? gemerkt !== false : Boolean(trotzdem));
+// „Ticket zeigen“ nur bei ausgeblendeter Leiste mit bestätigtem Inhalt (#1367).
+export const ticketKnopf = ({ an, zustand }) => an === false && zustand === "da";
 
 // Hauptüberschrift der Ticket-Leiste (#1278): das Projekt der gewählten Sitzung; leer, wenn keines bekannt ist.
 export const ticketProjekt = s => (text(s?.projekt) === "Ohne Projekt" ? "" : text(s?.projekt).trim());

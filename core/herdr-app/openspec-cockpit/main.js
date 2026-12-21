@@ -5,13 +5,13 @@ import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
 import { agents, terminals, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, appHome, home,
   props, shared, setShared, nextCommand, openOverlay } from "herdr";
-import { sitzungen, cockpit, beauftragt, auswahl, nachVorn, epicAnzahl, zoomZurueck, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe, standText } from "./modell.js";
+import { sitzungen, cockpit, beauftragt, auswahl, nachVorn, epicAnzahl, zoomZurueck, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe, standText, projektStand } from "./modell.js";
 import { leisteTeile } from "./leiste.js";
 import { stapel, lesauftraege, standVon, zustellen, taste, FRIST, dauer } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, endgueltig, antwortFuer, standVon as nachrichtStand } from "./gespraech.js";
 import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis, issueLage, ticketLage, bildVon, ticketProjekt, ticketSichtbar, gewaehlteSitzung,
-  verlaufNeu, verlaufErfassen, verlaufSpringen, verlaufEnde, verlaufEintrag, verlaufZeigt } from "./issue.js";
-import { repoZwischenspeicher, zielVon, gleicheGruppe, anzeigeSetzen } from "./projekte.js";
+  verlaufNeu, verlaufErfassen, verlaufSpringen, verlaufEnde, verlaufEintrag, verlaufZeigt, issueOrt, sitzungsTicket, spalteZustand, ticketKnopf, istLeitstand, issueFaellig, githubFaellig, standLage } from "./issue.js";
+import { repoZwischenspeicher, zielVon, gleicheGruppe, anzeigeSetzen, ortVon } from "./projekte.js";
 import { rolleAus } from "./leitstand.js";
 import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN, auswahl as blAuswahl, fortschritt, hinweiseFuer, REIHENFOLGE as RF, epicIds, teileAbfrage, teileAus, dateiAus, idAbfrage, idsAus, schrittIds, aenderung } from "./backlog.js";
 import * as rf from "./reihenfolge.js";
@@ -65,6 +65,7 @@ export default class OpenspecCockpit extends View {
         datei: null, sha: null, teile: {}, rfGeladen: false, vorlaeufig: null, speichert: false, letzte: null, nachricht: null, zieh: null, ziel: null, epicWahl: null, projekte: [] } });
     this.h = cx.focus_handle();
     this.verlauf = verlaufNeu(); this.hv = cx.focus_handle(); // Verlauf und eigene Tastatur der Ticket-Leiste (#1310)
+    Object.assign(this, { gemerkt: {}, orte: {} }); // je Sitzung: zuletzt bestätigtes Ticket samt Zweig, gelesener Ort (Zweig, Workflow, eigene Arbeitskopie) (#1367)
     const buehne = this.teil === "buehne", leiste = this.teil === "leiste";
     if (buehne) {
       this.feld = InputState.new({ placeholder: "Deine Antwort, Enter sendet" });
@@ -166,51 +167,80 @@ export default class OpenspecCockpit extends View {
         neu = r.code === 0 ? ausGithub(r.stdout) : null;
       } catch { neu = null; }
       this.ghFehler = !neu;
+      if (neu) this.githubUm = Date.now(); // Uhrzeit für „Stand von …“ (#1367)
       this.github = neu ?? this.github;
       cx.notify();
     });
   }
 
-  // Issue einer Frage; null, wenn sie zu keinem gehört.
-  issueVon(x, nr = x.ticket) {
-    const repos = issueRepos(x, this.rechnerJson, this.github?.repos); // Reihenfolge aus der Einstellung, sonst das Repo der Gruppe
-    return /^\d+$/.test(nr) ? { repos, nr, key: `${repos.join(",")}#${nr}` } : null;
-  }
+  // Issue einer Frage; null, wenn sie zu keinem gehört oder kein Repo bekannt ist (#1367 AC-2).
+  issueVon(x, nr = x.ticket) { return issueOrt(x, nr, this.rechnerJson, this.github?.repos); } // Reihenfolge aus der Einstellung, sonst das Repo der Gruppe
 
   // Ticket-Leiste (#1278): echte Repo-Namen einmal, dann nur das Issue der gewählten Sitzung.
   ticketStarten(cx) {
     this.githubLaden(cx);
-    cx.timer.every(60000, cx => { if (fenster()?.visible && !this.github) this.githubLaden(cx); });
+    cx.timer.every(60000, cx => { if (fenster()?.visible && githubFaellig({ github: this.github, leitstand: istLeitstand(this.ticketZiel(this.alle()).s) })) this.githubLaden(cx); });
     cx.timer.every(500, cx => { this.waehlen(cx); this.issueLaden(cx); this.gitPruefen(cx); });
+    cx.timer.every(2000, cx => { if (fenster()?.visible && istLeitstand(this.ticketZiel(this.alle()).s)) this.bildschirmeLesen(cx); }); // Fragen für „Stand des Projekts“ (#1367)
   }
 
-  // Gewählte Sitzung der Ticket-Leiste (#1278); im Eingabefeld bleibt die zuletzt gewählte.
+  // Gewählte Sitzung der Ticket-Leiste (#1278); im Eingabefeld bleibt die zuletzt gewählte. Sie meldet dem Kopf `ticketArt`
+  // („da“, „offen“, „leer“) samt `ticketFuer` (Adresse); bei „leer“ klappt er die Spalte weg, bei „offen“ ist sie sichtbar (#1367).
+  // Gemerkt wird je Sitzung das zuletzt bestätigte Ticket samt Zweig, erst wenn Zweig und Workflow gelesen sind (F009).
   waehlen(cx) {
-    const s = gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, this.alle());
+    const s = gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, this.alle()), aelter = verlaufZeigt(this.verlauf).aelter;
     if ((s?.address ?? null) !== this.gewaehlt) { this.gewaehlt = s?.address ?? null; cx.notify(); }
-    const i = s && this.issueVon(s); // zurückgeblättert fügt die Sitzungswahl nichts hinzu (#1310)
-    if (!i || verlaufZeigt(this.verlauf).aelter) return;
+    if (s) this.ortLaden(s, cx);
+    const w = s ? this.ticketWahl(s) : null, i = w?.i;
+    if (w) this.gemerkt = w.gemerkt;
+    const art = spalteZustand({ s, wahl: w, aelter, bereit: this.github || this.ghFehler, ortGeladen: Boolean(s && this.orte[s.address]?.ort) });
+    merke({ ticketArt: art, ticketFuer: focused()?.terminal ?? s?.address ?? "keine" });
+    if (!w?.da || aelter) return; // nur bestätigte Tickets; zurückgeblättert fügt die Sitzungswahl nichts hinzu (#1310)
     const v = verlaufErfassen(this.verlauf, { key: i.key, repos: i.repos, nr: i.nr, projekt: ticketProjekt(s) });
     if (v !== this.verlauf) { this.verlauf = v; cx.notify(); }
+  }
+
+  // Ticket einer Sitzung (#1367), Rangfolge in ticketKandidaten (issue.js); nur ein Ticket, das es gibt.
+  ticketWahl(s) {
+    return sitzungsTicket(s, { ort: this.orte[s.address]?.ort, gemerkt: this.gemerkt, issues: this.issues, issueVon: (x, nr) => this.issueVon(x, nr),
+      getrennt: this.ghFehler && !this.github });
+  }
+
+  // Zweig und Workflow der gewählten Sitzung (#1367), vom Rechner der Sitzung gelesen, höchstens einmal je Minute.
+  ortLaden(s, cx) {
+    const o = (this.orte[s.address] ??= { um: 0 }), cwd = s.terminal?.cwd, schnitt = s.address.lastIndexOf("/");
+    if (o.laedt || Date.now() - o.um < 60000) return;
+    if (!cwd) return Object.assign(o, { ort: {}, um: Date.now() });
+    o.laedt = true;
+    cx.spawn(async cx => {
+      let ort = null;
+      try { ort = await ortVon(pfad => readTextFile(pfad, { on: schnitt > 0 ? s.address.slice(0, schnitt) : null }), cwd); } catch { ort = null; }
+      Object.assign(o, { ort: ort ?? o.ort ?? {}, um: Date.now(), laedt: false });
+      cx.notify();
+    });
   }
 
   // Was die Ticket-Leiste zeigt (#1310): zurückgeblättert den Eintrag an pos, sonst das Ticket der gewählten Sitzung.
   ticketZiel(alle) {
     const v = verlaufZeigt(this.verlauf).aelter && verlaufEintrag(this.verlauf);
-    if (v) return { i: { repos: v.repos, nr: v.nr, key: v.key }, projekt: v.projekt };
-    const s = gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, alle);
-    return { i: s && this.issueVon(s), projekt: ticketProjekt(s) };
+    if (v) return { i: { repos: v.repos, nr: v.nr, key: v.key }, projekt: v.projekt, liste: [] };
+    const s = gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, alle), w = s ? this.ticketWahl(s) : null;
+    return { i: w?.i ?? null, liste: w?.liste ?? [], getrennt: Boolean(w?.getrennt), s, projekt: ticketProjekt(s) };
   }
 
   // Lädt das Issue der gezeigten Frage, der Backlog-Wahl oder der gewählten Sitzung (#1278), höchstens einmal je Minute, nach einem Fehler nach 15 Sekunden.
   issueLaden(cx) {
-    const { ansicht, ticketAn } = stand(), bereit = this.github || this.ghFehler; // erst die echten Repo-Namen
-    const fall = this.teil === "ticket" ? ansicht === "klassisch" && ticketAn && bereit && "ticket"
+    const { ansicht } = stand(), bereit = this.github || this.ghFehler; // erst die echten Repo-Namen; die Leiste prüft auch ausgeblendet (#1367)
+    const fall = this.teil === "ticket" ? ansicht === "klassisch" && bereit && "ticket"
       : ansicht === "backlog" ? "backlog" : ansicht === "entscheidungen" && bereit && "frage";
     if (!fenster()?.visible || !fall) return;
     const x = fall === "frage" && this.stapel()[0];
     if (fall === "frage" && x?.tickets?.length > 1) x.tickets.slice(1).forEach(nr => this.issueHolen(this.issueVon(x, nr), cx)); // weitere genannte Tickets (#1300)
-    this.issueHolen(fall === "backlog" ? this.blIssue() : fall === "ticket" ? this.ticketZiel(this.alle()).i : x && this.issueVon(x), cx);
+    if (fall === "ticket") { // die möglichen Tickets bis zum gezeigten (#1367)
+      const z = this.ticketZiel(this.alle()), bis = z.liste.indexOf(z.i);
+      return [...(bis < 0 ? z.liste : z.liste.slice(0, bis + 1)), z.i].forEach(k => this.issueHolen(k, cx));
+    }
+    this.issueHolen(fall === "backlog" ? this.blIssue() : x && this.issueVon(x), cx);
     if (fall === "frage" && x?.grundlagePfad) this.grundlageLaden(x, cx); // Grundlage (#1297) oder Briefing (#1344)
   }
 
@@ -255,7 +285,7 @@ export default class OpenspecCockpit extends View {
   issueHolen(i, cx) {
     if (!i) return;
     const e = this.issues[i.key] ??= { um: 0 };
-    if (e.laedt || Date.now() - e.um < (e.art === "getrennt" ? 15000 : 60000)) return;
+    if (!issueFaellig(e, Date.now())) return;
     e.laedt = true;
     cx.spawn(async cx => {
       const neu = await issueSuche(i.repos, async (besitzer, repo) => {
@@ -729,14 +759,16 @@ export default class OpenspecCockpit extends View {
 
   // --- Ticket-Leiste in „Klassisch“ (#1278) -------------------------------------------------------------
   ticketSeite(t, alle) {
-    const { i, projekt } = this.ticketZiel(alle), e = (i && this.issues[i.key]) ?? {};
-    const { lage, hinweis, inhalt } = ticketLage(i, i ? this.issues[i.key] : undefined), k = e.issue?.kurz;
+    const ziel = this.ticketZiel(alle), { i, projekt } = ziel, e = (i && this.issues[i.key]) ?? {}, z = verlaufZeigt(this.verlauf);
+    const leit = !z.aelter && istLeitstand(ziel.s), lageTicket = ticketLage(i, i ? this.issues[i.key] : undefined), k = e.issue?.kurz;
+    const { hinweis, inhalt } = lageTicket; // ohne Ticket keine Meldung, die Spalte klappt weg (#1367)
+    const lage = leit ? standLage({ ghFehler: this.ghFehler, github: this.github, um: this.githubUm }) : i ? lageTicket.lage : ziel.getrennt ? "GitHub ist gerade nicht erreichbar." : "";
     const satz = (id, s, gross) => div().id(id).w_full().text_size(gross ? 17 : 13).line_height(gross ? "23px" : "19px").when(gross, el => el.font_semibold()).text_color(t.foreground).child(s);
     const kurz = !k ? [] : [satz("lw-t-ziel", k.ziel, true), ...(k.warum ? [this.abschnitt(t, "Warum", satz("lw-t-warum", k.warum))] : []),
       ...(k.aendert.length ? [this.abschnitt(t, "Was sich ändert", ...k.aendert.map((p, n) => satz(`lw-t-p${n}`, `• ${p}`)))] : []),
       ...(k.nicht ? [this.abschnitt(t, "Nicht dabei", satz("lw-t-nicht", k.nicht))] : [])];
     const aus = (_e, cx) => { merke(stand().ticketBreit === false ? { ticketTrotzdem: false } : { ticket: false }); cx.notify(); }; // schmal: nur „trotzdem“ zurück
-    const z = verlaufZeigt(this.verlauf), pfeil = (id, zeichen, wort, an, schritt) => h_flex().id(id).flex_none().size(28).items_center().justify_center()
+    const pfeil = (id, zeichen, wort, an, schritt) => h_flex().id(id).flex_none().size(28).items_center().justify_center()
       .rounded_full().border(1).border_color(t.border).text_size(14).text_color(an ? t.foreground : t.dim).tooltip(wort)
       .when(an, el => el.cursor_pointer().hover(s => s.bg(t.hover))).when(!an, el => el.opacity(0.4)) // ausgegraut und wirkungslos
       .on_click((_e, cx) => { cx.stop_propagation(); this.hv.focus(); if (an) this.blaettern(schritt, cx); }).child(zeichen);
@@ -745,14 +777,31 @@ export default class OpenspecCockpit extends View {
       .on_key_down((e, cx) => { if (e.key === "left") this.blaettern(-1, cx); else if (e.key === "right") this.blaettern(1, cx); })
       .child(h_flex().flex_none().w_full().h(40).pl(12).pr(8).gap(8).items_center().border_b(1).border_color(t.border)
         .child(pfeil("lw-t-zurueck", "←", "Zurück", z.zurueck, -1)).child(pfeil("lw-t-vor", "→", "Vorwärts", z.vor, 1))
-        .child(div().flex_1().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.muted).child("Ticket dieser Sitzung"))
+        .child(div().flex_1().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.muted).child(leit ? "Stand des Projekts" : "Ticket dieser Sitzung"))
         .child(this.knopf(t, "lw-t-aus", "Ausblenden", aus, "leer")))
       .children(z.aelter ? [this.ticketBand(t, z)] : [])
       .child(v_flex().id(`lw-t-${i?.key ?? ""}`).flex_1().min_h(0).w_full().p(16).gap(16).overflow_y_scrollbar()
         .children(projekt ? [div().id("lw-t-projekt").w_full().text_size(22).line_height("28px").font_semibold().text_color(t.foreground).child(projekt)] : [])
         .children(lage ? [this.still(t, lage)] : [])
-        .children(inhalt ? [...(hinweis ? [this.still(t, hinweis)] : kurz), div().flex_none().h(1).w_full().bg(t.border),
-          this.issueKopf(t, i, e), this.epicBlock(t, e.issue), this.standBlock(t, i, e.issue)] : []));
+        .children(leit ? this.projektTeile(t, projektStand(this.bild(alle), ziel.s))
+          : inhalt ? [...(hinweis ? [this.still(t, hinweis)] : kurz), div().flex_none().h(1).w_full().bg(t.border),
+            this.issueKopf(t, i, e), this.epicBlock(t, e.issue), this.standBlock(t, i, e.issue)] : []));
+  }
+
+  // „Stand des Projekts“ einer Leitstand-Sitzung (#1367, Entwurf B): zuerst was wartet, dann was läuft, darunter die Epics nur mit Balken.
+  projektTeile(t, st) {
+    const zeile = (id, x, rechts, zustand) => h_flex().id(id).w_full().gap(8).items_center()
+      .child(div().flex_none().size(8).rounded_full().bg(this.farbe(t, zustand)))
+      .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).child([x.nr && `#${x.nr}`, x.titel].filter(Boolean).join(" ")))
+      .child(div().flex_none().text_size(12.5).text_color(t.muted).child(rechts || ""));
+    const epic = e => v_flex().id(`lw-t-e-${e.nr}`).w_full().gap(2).child(div().text_size(14).font_semibold().text_color(t.foreground).child(`#${e.nr} ${e.titel}`))
+      .child(this.strecke(t, { strecke: [{ zustand: "fertig", n: e.fertig }, { zustand: "offen", n: e.gesamt - e.fertig }].filter(g => g.n > 0) }))
+      .child(this.still(t, e.text));
+    return [
+      this.abschnitt(t, st.wartetKopf, ...st.wartet.map((x, n) => zeile(`lw-t-w${n}`, x, x.dauer, "wartet"))),
+      this.abschnitt(t, st.laeuftKopf, ...st.laeuft.map((x, n) => zeile(`lw-t-l${n}`, x, x.schritt, "laeuft"))),
+      ...(st.epics.length ? [div().flex_none().h(1).w_full().bg(t.border), ...st.epics.map(epic)] : []),
+    ];
   }
 
   // Gelbes Band, solange ein älteres Ticket gezeigt wird (#1310); „Zur aktuellen Sitzung“ holt das Mitfolgen zurück.
@@ -771,13 +820,17 @@ export default class OpenspecCockpit extends View {
   }
 
   // Ein- und Ausblenden der Ticket-Leiste (Kopf, #1278): nur bei einem Wechsel. Das automatische Weichen ändert die gemerkte Wahl nie.
+  // Ohne Ticket („leer“) klappt sie weg. Solange die Leiste noch prüft („offen“), ist sie bewusst sichtbar (#1367): ob ein per
+  // layout.hide versteckter Block weiterläuft und „leer“ zurücknehmen kann, ist unbelegt; sonst bliebe sie dauerhaft weg.
+  // Kurzes Aufklappen ist das kleinere Übel.
   ticketSchalten() {
     const breit = this.breite >= 1200, s = stand(), trotzdem = !breit && Boolean(s.ticketTrotzdem);
-    const an = ticketSichtbar({ gemerkt: s.ticket, breite: this.breite, trotzdem });
+    const fuer = s.ticketFuer, art = fuer && (focused()?.terminal ?? fuer) === fuer ? s.ticketArt : "offen"; // nur für die Sitzung, die die Leiste meldete (#1367)
+    const an = ticketSichtbar({ gemerkt: s.ticket, breite: this.breite, trotzdem, leer: art === "leer" });
     merke({ ticketBreit: breit, ticketAn: an, ...(breit ? { ticketTrotzdem: false } : {}) }); // im wieder breiten Fenster gilt die gemerkte Wahl
-    if (an === this.ticketAn) return false;
-    this.ticketAn = an;
-    run(an ? "layout.show" : "layout.hide", { id: "leitstand-ticket" });
+    if (an === this.ticketAn && art === this.ticketArt) return false;
+    if (an !== this.ticketAn) run(an ? "layout.show" : "layout.hide", { id: "leitstand-ticket" });
+    Object.assign(this, { ticketAn: an, ticketArt: art }); // „Ticket zeigen“ nur bei art „da“ (ticketKnopf)
     return true;
   }
 
@@ -1142,7 +1195,7 @@ export default class OpenspecCockpit extends View {
         .when(id === "entscheidungen" && zahl > 0, el => el.child(div().px(6).rounded(8).bg(t.blocked).text_color(t.background).text_size(10.5).child(String(zahl))))
         .child(div().text_size(10.5).text_color(t.dim).child(kuerzel)))))
       .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(ansicht === "klassisch" ? "Ein Klick links führt zurück" : ""))
-      .when(ansicht === "klassisch" && this.ticketAn === false, el => el.child(this.knopf(t, "lw-t-an", "Ticket zeigen", zeige)))
+      .when(ansicht === "klassisch" && ticketKnopf({ an: this.ticketAn, zustand: this.ticketArt }), el => el.child(this.knopf(t, "lw-t-an", "Ticket zeigen", zeige)))
       .child(h_flex().id("lw-suche").flex_none().h(26).w(230).px(10).items_center().rounded(8).border(1).border_color(t.border).cursor_pointer().text_size(12).text_color(t.dim)
         .hover(s => s.bg(t.hover)).on_click(() => run("app.palette")).child(div().flex_1().child("Suchen oder starten")).child("⇧⌘P"));
   }

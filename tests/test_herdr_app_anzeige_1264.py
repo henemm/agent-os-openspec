@@ -151,7 +151,7 @@ class TestIssueOrt:  # AC-4
         erg = js("p.anzeigeSetzen(d.r); return [i.issueRepos({ projekt: d.o, repo: null }, d.r, []),"
                  " i.issueRepos({ projekt: d.n, repo: null }, d.r, []), i.issueRepos({ projekt: 'fremd', repo: null }, d.r, [])];",
                  r=r, o=ORDNER, n=NAME)
-        assert erg == [["owner-x/repo-drei", "henemm/repo-vier"], ["owner-x/repo-drei", "henemm/repo-vier"], ["henemm/fremd"]]
+        assert erg == [["owner-x/repo-drei", "henemm/repo-vier"], ["owner-x/repo-drei", "henemm/repo-vier"], []]  # kein geratener Name (#1367 AC-2)
 
     def test_echter_eintrag_findet_playground_wild_poc(self, js):
         r = json.dumps({"MacBook Pro": {"ssh": "mbp", "anzeige": {"The Wild": ["flash-u_ontologie", "playground-wild-poc"]},
