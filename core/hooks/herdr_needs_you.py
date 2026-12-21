@@ -212,6 +212,77 @@ def antwort_weg(term: str) -> None:
         pass
 
 
+def _entscheidung():
+    """scripts/entscheidung.py liegt neben core/ (Repo und installiertes Plugin)."""
+    skripte = str(_HOOK_DIR.parents[1] / "scripts")
+    if skripte not in sys.path:
+        sys.path.insert(0, skripte)
+    import entscheidung
+    return entscheidung
+
+
+def abgebrochen(protokoll) -> bool:
+    """Esc: kein Stop; im Protokoll steht nach der letzten Antwort `[Request interrupted by user`."""
+    try:
+        with open(protokoll, "rb") as f:
+            f.seek(max(0, os.fstat(f.fileno()).st_size - 262144))
+            zeilen = f.read().decode("utf-8", "replace").splitlines()
+    except (OSError, TypeError):
+        return False
+    for zeile in reversed(zeilen):
+        try:
+            d = json.loads(zeile)
+            if d["type"] == "assistant" and d.get("message", {}).get("model") != "<synthetic>":
+                return False  # "<synthetic>": Füllzeile der Harness, z. B. nach dem Abbruch
+            inhalt = d["message"]["content"]
+            if d["type"] == "user" and any(str(b.get("text")).startswith("[Request interrupted by user")
+                                           for b in inhalt if isinstance(b, dict)):
+                return True
+        except (ValueError, KeyError, TypeError):
+            continue
+    return False
+
+
+def thema_zug(event: str, payload: dict, term: str) -> None:
+    """#1379: Marke `[Thema <schluessel>]` ergibt einen Eintrag „PO“; Stop haengt die ganze
+    Antwort an die Themen des Zugs (Marke, `ablegen` oder `zuordnen` an diesem Terminal). Fail-open."""
+    try:
+        e = _entscheidung()
+        zug, eingabe = e.zug_lesen(term), e.spur(term, "eingabe")
+        if event == "UserPromptSubmit":
+            prompt = payload.get("prompt") if isinstance(payload.get("prompt"), str) else ""
+            prompt = e.HUELLE.sub("", prompt)
+            fremd, m = e.FREMD.match(prompt), e.MARKE.match(prompt)
+            # Zug läuft noch (nicht gestoppt, nicht abgebrochen): Themen und gemerkte Eingabe bleiben
+            laeuft = not zug.get("ende") and not abgebrochen(payload.get("transcript_path"))
+            if not laeuft:
+                e.spur(term).unlink(missing_ok=True)
+                eingabe.unlink(missing_ok=True)
+            if m:
+                if e.eintragen(m.group(1), "PO", prompt[m.end():]) is not None:
+                    e.merken(term, m.group(1))
+            elif not fremd and prompt and next(e.offene_themen(), None):
+                z = e.zug_lesen(term)
+                if z.pop("po", None):  # schon zugeordnet: nur die neue Nachricht merken
+                    e.privat_schreiben(e.spur(term), json.dumps(z))
+                elif eingabe.is_file():
+                    prompt = f"{eingabe.read_text(encoding='utf-8')}\n\n{prompt}"
+                e.privat_schreiben(eingabe, prompt)  # für `entscheidung.py zuordnen`
+        elif event == "Stop" and (zug or eingabe.is_file()):
+            nochmal = bool(payload.get("stop_hook_active"))  # blockierter Stop: Nachtrag anhängen
+            antwort, themen = payload.get("last_assistant_message"), zug.get("themen", {})
+            if isinstance(antwort, str) and (nochmal or not zug.get("ende")):
+                for key, nr in themen.items():
+                    themen[key] = e.eintragen(key, "Leitstand", antwort, bilder=True,
+                                              an=nr if nochmal else None)
+            e.privat_schreiben(e.spur(term), json.dumps({**zug, "ende": True, "themen": themen}))
+        elif event == "SessionEnd":
+            e.spur(term).unlink(missing_ok=True)
+            eingabe.unlink(missing_ok=True)
+    except Exception:
+        pass
+
+
 # --- Terminal-Geraet ----------------------------------------------------------
 
 def _druckmodus(argv: list) -> bool:
@@ -337,6 +408,7 @@ def handle(payload: dict) -> None:
     if ziel is None:
         return
     binary, term, dev = ziel
+    thema_zug(event, payload, term)
     msg = None
     if event == "Stop":  # #1378: eigene „❗ Du:“-Zeile zuerst, Standardsatz des Workflows als Rueckfall
         antwort = payload.get("last_assistant_message") or ""

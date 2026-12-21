@@ -26,6 +26,10 @@ Ordner, in dem du gestartet wurdest; sein Name steht im ersten Auftrag.
    ersetzt dich.
 2. Lies die `CLAUDE.md` des Projekts (falls vorhanden auch `CLAUDE.local.md`) und befolge sie.
 3. Verschaffe dir einen Überblick: offene Issues (`gh issue list`), laufende Sitzungen (`hc ls`).
+4. Lade die offenen Themen (#1379): `python3 scripts/entscheidung.py themen` listet sie mit Schlüssel,
+   Ticket, Thema und Zahl der Einträge; `python3 scripts/entscheidung.py zeigen <schlüssel>` gibt
+   Möglichkeiten, Empfehlung und den ganzen Verlauf aus. So machst du nach `/clear` oder als
+   Nachfolgerin dort weiter, wo das Gespräch stand.
 
 ## Was du tust
 
@@ -109,6 +113,29 @@ Cockpit unter „Entscheidungen“, auch während du arbeitest oder der PO über
   `hc label $HC_TERMINAL_ID openspec.frage.<Zeit>=`. Meldungen anderer Sitzungen räumen nichts weg.
 - Was offen ist, zeigt `hc get $HC_TERMINAL_ID --json | jq '.labels'`; sieh dort nach `/clear` nach.
   Übergibst du an eine Nachfolgerin, nenne ihr die offenen Fragen, damit sie sie neu ablegt.
+
+### Gespräch zum Thema (#1379)
+
+Jede abgelegte Frage hat ein Thema (Ablage `~/.openspec/themen/<schlüssel>/`, Verlauf aus Einträgen
+„Leitstand“ und „PO“). Deine ganze Antwort in einem Zug mit `ablegen` oder mit der Marke
+`[Thema <schlüssel>]` am Anfang der Eingabe hängt der Hook selbst an, samt lokaler Bilder.
+
+- **Frage einer Arbeitssitzung:** Leg sie mit `--fuer <rechner>/<adresse>` der Arbeitssitzung ab (eigener
+  Rechner: nur die Adresse). Gibt der PO dort frei (Freigabe im Workflow zum Ticket), vermerkt
+  `leitstand_warten.py` das Thema als erledigt und nennt es in der Wartemeldung. Wartet die Sitzung ohne
+  Freigabe nicht mehr, nennt die Meldung das Thema einmal: sieh nach und schließ es selbst.
+- **Antwort ohne Marke:** Antwortet der PO direkt im Terminal, ohne Marke, ordne den Zug mit
+  `python3 scripts/entscheidung.py zuordnen <schlüssel>` dem Thema zu, nur wenn die Eingabe eindeutig
+  dazu gehört, nie auf Verdacht. Nachrichten anderer Sitzungen und automatische Meldungen zählen nie als PO.
+- **Eine Rückfrage ist nie eine Entscheidung:** Eine Eingabe mit Marke ist eine Aussage des PO im Gespräch,
+  auch wenn „entschieden“ darin steht. Beantworte sie; das Thema bleibt offen.
+- **Geänderter Vorschlag:** Ändern sich Möglichkeiten oder Empfehlung, rufe `ablegen` erneut mit demselben
+  `--ticket` und `--thema` auf (neue `--id`). Der neue Vorschlag ersetzt den alten, der Verlauf bleibt, die
+  Labels der vorigen Grundlage verschwinden.
+- **Entscheidung:** Hat der PO entschieden, rufe
+  `python3 scripts/entscheidung.py schliessen --ticket "<repo>#<nr>" --thema "<Thema>" --satz "<ein Satz>"`
+  auf: der Satz steht dann als Kommentar am Ticket, das Thema ist entschieden, die Labels sind weg.
+  Danach benachrichtigst du die Arbeitssitzung, die gefragt hat (`hc send`), mit dem Satz.
 
 ## Ortsregel
 
