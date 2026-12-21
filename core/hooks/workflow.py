@@ -8332,10 +8332,17 @@ def _handoff_close_line(hooks: str, pane: "str | None", ssh: "str | None" = None
 
 
 def _handoff_close_ssh(root: Path, pane: str, quelle: str) -> str:
-    """Schliess-Befehl vom Zielrechner aus (#706): per ssh, mit absoluten Pfaden und herdr-Env."""
+    """Schliess-Befehl vom Zielrechner aus (#706): per ssh, mit absoluten Pfaden. #1382: statt
+    alter herdr-Variablen der `hc`-Pfad dieses Rechners als `OPENSPEC_HC_BIN`."""
     import shlex
     script = Path(os.path.abspath(__file__)).parent / "workflow.py"
-    inner = ["env", "HERDR_ENV=1", f"HERDR_BIN_PATH={os.environ.get('HERDR_BIN_PATH', '')}",
+    hc = None
+    try:
+        import herdr_env
+        hc = herdr_env.hc_binary()
+    except Exception:
+        pass
+    inner = ["env", *([f"OPENSPEC_HC_BIN={os.path.abspath(hc)}"] if hc else []),
              f"CLAUDE_PROJECT_DIR={os.path.abspath(root)}", "python3", str(script)]
     return shlex.join(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", quelle,
                        shlex.join([*inner, "handoff", "--close-prev", pane])])
