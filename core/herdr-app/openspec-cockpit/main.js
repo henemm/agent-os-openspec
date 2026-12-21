@@ -16,7 +16,7 @@ import { rolleAus } from "./leitstand.js";
 import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN, auswahl as blAuswahl, fortschritt, hinweiseFuer, REIHENFOLGE as RF, epicIds, teileAbfrage, teileAus, dateiAus, idAbfrage, idsAus, schrittIds, aenderung } from "./backlog.js";
 import * as rf from "./reihenfolge.js";
 import { balken } from "./balken.js";
-import { zeilen as auslastungZeilen, merken } from "./auslastung.js";
+import { zeilen as auslastungZeilen, merken, marke } from "./auslastung.js";
 import { kartenmodell, briefingkarte } from "./karte.js";
 import { pruefen, antworten as grundlageAntworten } from "./grundlage.js";
 
@@ -143,14 +143,14 @@ export default class OpenspecCockpit extends View {
     this.auslastungMessen(cx);
   }
 
-  // Auslastung der Rechner (#1262) in eigenem Lauf, damit die Messung (bis 45 s) nichts aufhält; nie zwei zugleich.
+  // Auslastung der Rechner (#1262) in eigenem Lauf, damit die Messung (bis 60 s, Zusatzrechner bis 20 s je Rechner, #1370) nichts aufhält; nie zwei zugleich.
   auslastungMessen(cx) {
     if (this.messt) return;
     this.messt = true;
     cx.spawn(async cx => {
       try {
         const pfad = JSON.parse(await readTextFile(`${appHome()}/mods/openspec-cockpit/installation.json`) ?? "{}").auslastung;
-        const m = pfad ? JSON.parse((await exec("python3", [pfad], { timeout: 45000 })).stdout) : null;
+        const m = pfad ? JSON.parse((await exec("python3", [pfad], { timeout: 60000 })).stdout) : null;
         if (m && typeof m === "object" && m.rechner) {
           Object.assign(this, { auslastung: m, auslastungLetzter: merken(this.auslastungLetzter, m, Date.now()), auslastungZeit: Date.now() });
           cx.notify();
@@ -851,10 +851,30 @@ export default class OpenspecCockpit extends View {
     return h_flex().flex_none().gap(12).items_center().child(feld("fertig", "fertig")).child(feld("arbeit", "in Arbeit")).child(feld("offen", "offen"));
   }
 
-  // Tabelle der Auslastung unter der Landkarte (#1262); ohne Messung nichts, „Es arbeiten:“ steht in der Leiste.
+  // Auslastung unter der Landkarte (#1262); ohne Messung nichts, „Es arbeiten:“ steht in der Leiste.
+  // #1370 (Entwurf B): eingeklappt eine Zeile mit Marken, „Details“ klappt die Tabelle auf; die Wahl steht im Merker.
   auslastungUnten(t, bild) {
     const az = auslastungZeilen(this.auslastung, bild.projekte.flatMap(p => p.sitzungen ?? []), Date.now(), this.auslastungLetzter);
-    return az.length ? [this.auslastungTabelle(t, az)] : [];
+    return !az.length ? [] : [stand().rechnerOffen === true ? this.auslastungTabelle(t, az) : this.auslastungLeiste(t, az)];
+  }
+
+  rechnerKlappen(offen) { return (_e, cx) => { cx.stop_propagation(); merke({ rechnerOffen: offen }); this.h.focus(); cx.notify(); }; }
+  rechnerFarbe(t, zustand) { return { frei: t.ansi2, voll: t.working, ausgelastet: t.blocked, aus: t.dim }[zustand]; }
+
+  // Eingeklappte Zeile (#1370): feste Reihenfolge, je Rechner eine Marke; Klick auf eine Marke filtert wie die Tabellenzeile.
+  auslastungLeiste(t, zeilen) {
+    const marken = zeilen.map(z => {
+      const id = `rechner:${z.namen.join("|")}`, an = this.filter === id, m = marke(z, this.breite), farbe = this.rechnerFarbe(t, z.zustand);
+      return h_flex().id(`lw-rm-${z.name}`).flex_none().h(22).px(8).gap(4).items_center().rounded(6).border(1).cursor_pointer()
+        .border_color(z.zustand === "frei" ? t.border : `${farbe}66`).bg(an ? t.selected : z.zustand === "frei" ? t.background : `${farbe}1a`)
+        .hover(s => s.bg(t.raised)).on_click((_e, cx) => { this.filter = an ? null : id; this.h.focus(); cx.notify(); })
+        .child(div().font_semibold().text_color(z.zustand === "aus" ? t.dim : t.foreground).child(m.name))
+        .child(div().text_color(z.zustand === "aus" ? t.dim : t.foreground).child(`${z.belegt}/${z.plaetze}`))
+        .child(div().text_color(farbe).child(m.wort));
+    });
+    return h_flex().id("lw-rl").flex_none().min_w(0).overflow_hidden().px(12).pt(8).pb(10).gap(8).items_center().text_size(12).border_t(1).border_color(t.border)
+      .children(marken).child(div().flex_1())
+      .child(div().id("lw-rl-details").flex_none().cursor_pointer().text_color(t.accent).hover(s => s.text_color(t.foreground)).on_click(this.rechnerKlappen(true)).child("Details"));
   }
 
   // Tabelle „Auslastung der Rechner“ (#1262), eine Zeile je Rechner; Klick filtert auf dessen Sitzungen.
@@ -862,8 +882,9 @@ export default class OpenspecCockpit extends View {
     const breiten = [150, 170, 150, 90, 230], zelle = (i, kind) => (i < breiten.length ? div().flex_none().w(breiten[i]) : div().flex_1()).min_w(0).child(kind);
     const kopf = ["Rechner", "Plätze", "Prozessor", "Speicher", "Sitzungen", "Zustand"];
     const alter = Math.max(0, Math.round((Date.now() - this.auslastungZeit) / 1000));
-    return v_flex().flex_none().px(12).pt(8).pb(10).gap(2).border_t(1).border_color(t.border)
-      .child(div().pb(4).child(this.label(t, `Auslastung der Rechner · gemessen vor ${alter} s`)))
+    return v_flex().id("lw-ra").flex_none().px(12).pt(8).pb(10).gap(2).border_t(1).border_color(t.border)
+      .child(h_flex().id("lw-ra-kopf").pb(4).gap(6).items_center().cursor_pointer().on_click(this.rechnerKlappen(false))
+        .child(div().text_size(10.5).text_color(t.dim).child("▾")).child(this.label(t, `Auslastung der Rechner · gemessen vor ${alter} s`)))
       .child(h_flex().h(22).gap(10).items_center().children(kopf.map((x, i) => zelle(i, this.label(t, x)))))
       .children(zeilen.map(z => this.auslastungZeile(t, z, zelle)));
   }
@@ -871,16 +892,16 @@ export default class OpenspecCockpit extends View {
   auslastungZeile(t, z, zelle) {
     const id = `rechner:${z.namen.join("|")}`, an = this.filter === id, aus = z.zustand === "aus", zahl = x => String(x).replace(".", ",");
     const prozessor = [z.prozent != null ? `${z.prozent} %` : "", z.load != null && z.kerne ? `${zahl(Math.round(z.load * 10) / 10)} von ${z.kerne}` : ""].filter(Boolean).join(" · ") || "–";
-    const voll = z.plaetze > 0 ? Math.min(z.belegt, z.plaetze) : 0, farbe = { frei: t.ansi2, voll: t.working, ausgelastet: t.blocked, aus: t.dim }[z.zustand];
+    const voll = z.plaetze > 0 ? Math.min(z.belegt, z.plaetze) : 0, farbe = this.rechnerFarbe(t, z.zustand);
     const platz = h_flex().gap(8).items_center().child(h_flex().w(70).h(7).rounded(3).overflow_hidden().bg(t.selected)
       .when(voll > 0, el => el.child(div().h(7).flex_basis(0).flex_grow(voll).bg(aus ? t.dim : farbe))).when(z.plaetze > voll, el => el.child(div().h(7).flex_basis(0).flex_grow(z.plaetze - voll))))
       .child(`${z.belegt} von ${z.plaetze}`);
     const sitz = h_flex().gap(4).child(`${z.arbeiten} arbeiten · ${z.wartet} wartet · `)
       .child(div().text_color(z.ruht > 0 && z.zustand === "voll" ? t.working : aus ? t.dim : t.foreground).when(z.ruht > 0 && z.zustand === "voll", el => el.font_semibold()).child(`${z.ruht} ruhen`));
-    const zustand = h_flex().gap(6).items_center().child(div().flex_none().font_semibold().text_color(farbe).child(aus ? "nicht erreichbar" : z.zustand))
-      .when(Boolean(z.hinweis) && !aus, el => el.child(div().min_w(0).truncate().text_color(t.muted).child(z.hinweis)))
-      .when(aus, el => el.child(div().min_w(0).truncate().text_color(t.dim).child(z.hinweis.replace(/^nicht erreichbar,?\s*/, ""))));
-    return h_flex().id(`lw-ra-${z.name}`).h(26).px(4).gap(10).items_center().rounded(6).cursor_pointer().text_size(12).text_color(aus ? t.dim : t.foreground)
+    const hinweis = aus ? z.hinweis.replace(/^nicht erreichbar,?\s*/, "") : z.hinweis; // #1370: vollständig in zweiter Zeile
+    const zustand = v_flex().child(div().font_semibold().text_color(farbe).child(aus ? "nicht erreichbar" : z.zustand))
+      .when(Boolean(hinweis), el => el.child(div().text_color(aus ? t.dim : t.muted).child(hinweis)));
+    return h_flex().id(`lw-ra-${z.name}`).min_h(26).py(3).px(4).gap(10).items_center().rounded(6).cursor_pointer().text_size(12).text_color(aus ? t.dim : t.foreground)
       .when(an, el => el.bg(t.selected)).hover(s => s.bg(t.raised))
       .on_click((_e, cx) => { this.filter = an ? null : id; this.h.focus(); cx.notify(); })
       .child(zelle(0, h_flex().gap(5).items_center().child(this.rechner(t, z.name)).child(div().truncate().font_semibold().child(z.name))))

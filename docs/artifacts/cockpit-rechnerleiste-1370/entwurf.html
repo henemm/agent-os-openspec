@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- Entwurf #1370: Rechnerleiste ein- und ausklappbar. Erfundene Daten. „Heute“ ist nachgebaut. Aufruf: entwurf.html?v=heute|a|b -->
+<html lang="de"><head><meta charset="utf-8"><title>Entwurf Rechnerleiste</title>
+<style>
+:root{--bg:#fff;--surface:#fafaf8;--fg:#1b1b1e;--muted:#69696b;--dim:#7f7f81;--border:#0000001c;--sel:#00000012;--blocked:#c93c2c;--working:#9a6700;--ok:#1a7f37;--accent:#2f6fe4}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#ececea;color:var(--fg);font:12px/1.35 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;width:940px;padding:14px 20px 20px}
+h2{font-size:12px;font-weight:600;margin:12px 0 6px;color:var(--muted)}h2:first-child{margin-top:0}
+.win{background:var(--bg);border:1px solid var(--border);border-radius:10px;overflow:hidden;width:900px}
+.win.schmal{width:560px}
+.rest{height:46px;padding:8px 16px;color:var(--dim);border-bottom:1px solid var(--border)}
+.lab{font-size:10.5px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.tab{padding:8px 12px 10px}.tr{display:flex;gap:10px;align-items:center;min-height:26px;padding:0 4px}
+.z{flex:none;min-width:0;white-space:nowrap}.c0{width:150px;font-weight:600}.c1{width:170px}.c2{width:150px}.c3{width:90px}.c4{width:230px}.c5{flex:1;overflow:hidden;text-overflow:ellipsis}
+.neu .c0{width:120px}.neu .c1{width:125px}.neu .c2{width:125px}.neu .c3{width:65px}.neu .c4{width:195px}.neu .c5{white-space:normal;padding:3px 0}
+.bar{display:inline-block;width:70px;height:7px;border-radius:3px;background:var(--sel);overflow:hidden;margin-right:8px}.neu .bar{width:50px}.bar i{display:block;height:100%}
+.ok{color:var(--ok)}.voll{color:var(--working)}.last{color:var(--blocked)}.aus{color:var(--dim)}
+.grau{color:var(--muted)}.still{color:var(--dim)}
+.line{display:flex;align-items:center;height:34px;padding:0 14px;gap:16px;white-space:nowrap;overflow:hidden}
+.schmal .line{gap:9px;padding:0 8px;font-size:11px}
+.kopf{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 0}
+.r{display:flex;align-items:center;gap:5px}.r b{font-weight:600}
+.pkt{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}.schmal .pkt{width:6px;height:6px}
+.pfeil{color:var(--muted);font-size:11px}
+.chip{display:flex;align-items:center;gap:5px;padding:2px 8px;border-radius:7px;border:1px solid var(--border)}
+.schmal .chip{padding:1px 5px;gap:3px}
+.chip.voll{background:#9a670014;border-color:#9a670050}.chip.last{background:#c93c2c14;border-color:#c93c2c50}.chip.aus{background:var(--sel)}
+.chip span{color:var(--fg)}
+.mehr{margin-left:auto;color:var(--accent)}
+body.heute{width:1060px}body.heute .win{width:1020px}
+</style></head><body><div id="w"></div>
+<script>
+const v=new URLSearchParams(location.search).get("v")||"a";
+const R={
+ imac:{n:"iMac",k:"iMac",b:3,p:8,z:"frei",c:"ok",pr:"22 % · 2,2 von 10",sp:"normal",s:["2 arbeiten","1 wartet","0 ruhen"],h:""},
+ mbp:{n:"MacBook Pro",k:"MB Pro",b:6,p:6,z:"voll",c:"voll",pr:"41 % · 4,9 von 12",sp:"normal",s:["1 arbeiten","0 wartet","5 ruhen"],h:"5 ruhende belegen Plätze"},
+ srv:{n:"Server",k:"Server",b:1,p:2,z:"nicht erreichbar",c:"aus",pr:"40 % · 1,6 von 4",sp:"normal",s:["1 arbeiten","0 wartet","0 ruhen"],h:"letzter Stand vor 14 Min."},
+ wild:{n:"wild-server",k:"wild-server",b:5,p:8,z:"ausgelastet",c:"last",pr:"112 % · 9 von 8",sp:"erhöht",s:["4 arbeiten","1 wartet","0 ruhen"],h:"Prozessor über Grenze"}};
+const rest=t=>`<div class="rest">${t||"… darüber unverändert: die Projekte mit ihren Epics …"}</div>`;
+const balken=r=>`<span class="bar"><i style="width:${r.b/r.p*100}%;background:var(--${{ok:"ok",voll:"working",last:"blocked",aus:"dim"}[r.c]})"></i></span>`;
+function tabelle(keys,neu,pfeil){const kopf=["Rechner","Plätze","Prozessor","Speicher","Sitzungen","Zustand"];
+ return `<div class="tab ${neu?"neu":""}"><div style="padding-bottom:4px" class="lab">${pfeil?"▾ ":""}Auslastung der Rechner · gemessen vor 20 s</div>
+ <div class="tr">${kopf.map((x,i)=>`<div class="z c${i} lab">${x}</div>`).join("")}</div>`+keys.map(k=>{const r=R[k];return `<div class="tr ${r.c==="aus"?"aus":""}"><div class="z c0">${r.n}</div><div class="z c1">${balken(r)}${r.b} von ${r.p}</div><div class="z c2">${r.pr}</div><div class="z c3">${r.sp}</div><div class="z c4">${r.s.join(" · ")}</div><div class="z c5"><b class="${r.c}">${r.z}</b> ${r.h?`<span class="grau">${neu?"<br>":""}${r.h}</span>`:""}</div></div>`}).join("")+`</div>`}
+/* A: auffällige zuerst, Punkt + Wort */
+const zeileA=(schmal)=>`<div class="line"><span class="pfeil">▸ ${schmal?"":'<span class="lab">Rechner</span>'}</span>`+["wild","mbp","srv","imac"].map(k=>{const r=R[k];return `<span class="r ${r.c}"><i class="pkt"></i><b style="color:var(--fg)">${schmal?r.k:r.n}</b><span style="color:var(--fg)">${r.b}/${r.p}</span>${schmal&&r.c==="aus"?"weg":r.z}</span>`}).join("")+`</div>`;
+/* B: feste Reihenfolge, Auffälliges als gefärbte Marke */
+const zeileB=(schmal)=>`<div class="line">`+["imac","mbp","srv","wild"].map(k=>{const r=R[k];return `<span class="chip ${r.c}"><span><b>${schmal?r.k:r.n}</b> ${r.b}/${r.p}</span>${schmal&&r.c==="aus"?"weg":r.z}</span>`}).join("")+`<span class="mehr">${schmal?"▸":"▸ Details"}</span></div>`;
+const win=(inhalt,schmal,o)=>`<div class="win ${schmal?"schmal":""}">${rest(schmal?"… Projekte …":o)}${inhalt}</div>`;
+const H=(t,x)=>`<h2>${t}</h2>${x}`;
+document.body.className=v;
+let out;
+if(v==="heute"){const k=["imac","srv","mbp"];
+ out=H("Heute: immer ausgeklappt, wild-server fehlt, der Hinweis ganz rechts ist abgeschnitten",win(tabelle(k,false)))}
+else if(v==="a"){out=H("Entwurf A, eingeklappt (Standard): Auffälliges rückt nach vorn",win(zeileA(false)))+H("A im schmalen Fenster",win(zeileA(true),true))+H("A ausgeklappt (Klick auf die Zeile)",win(tabelle(["imac","srv","mbp","wild"],true,true)))}
+else{out=H("Entwurf B, eingeklappt (Standard): jeder Rechner bleibt an seinem Platz",win(zeileB(false)))+H("B im schmalen Fenster",win(zeileB(true),true))+H("B ausgeklappt (Klick auf „Details“)",win(tabelle(["imac","srv","mbp","wild"],true,true)))}
+document.getElementById("w").innerHTML=out;
+</script></body></html>

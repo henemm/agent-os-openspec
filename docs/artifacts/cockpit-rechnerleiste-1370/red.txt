@@ -1,0 +1,229 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370
+plugins: xdist-3.9.0
+created: 4/4 workers
+4 workers [40 items]
+
+F.FFFFFF.F.FFFFFFFFF....F..F.....F.FFF.F                                 [100%]
+=================================== FAILURES ===================================
+[gw1] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_marke_text_und_wort0/lauf.mjs:3
+      const erg = await (async () => { return a.zeilen(d.m, d.s, jetzt, d.l).map(z => a.marke(z, 1400)); })(); console.log(JSON.stringify(erg ?? null));
+                                                                                        ^
+      
+      TypeError: a.marke is not a function
+          at file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_marke_text_und_wort0/lauf.mjs:3:83
+          at Array.map (<anonymous>)
+          at file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_marke_text_und_wort0/lauf.mjs:3:72
+          at file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_marke_text_und_wort0/lauf.mjs:3:102
+          at ModuleJob.run (node:internal/modules/esm/module_job:195:25)
+          at async ModuleLoader.import (node:internal/modules/esm/loader:336:24)
+          at async loadESM (node:internal/process/esm_loader:34:7)
+          at async handleMainPromise (node:internal/modules/run_main:106:12)
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '/tmp/pytest-of-hem/pytest-11103/popen-gw1/test_marke_text_und_wort0/lauf.mjs'...rocess/esm_loader:34:7)\n    at async handleMainPromise (node:internal/modules/run_main:106:12)\n\nNode.js v18.19.1\n').returncode
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1262.py:27: AssertionError: file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_marke_text_und_wort0/lauf.mjs:3
+[gw0] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: assert ['Server', 'w...'MacBook Pro'] == ['iMac', 'Mac...'wild-server']
+      
+      At index 0 diff: 'Server' != 'iMac'
+      Use -v to get more diff
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1370.py:125: AssertionError: assert ['Server', 'w...'MacBook Pro'] == ['iMac', 'Mac...'wild-server']
+[gw3] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   ValueError: 'lw-rl' is not in list
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1370.py:169: ValueError: 'lw-rl' is not in list
+[gw0] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: assert (['zeta', 'Server'] == ['iMac', 'Server']
+      
+      At index 0 diff: 'zeta' != 'iMac'
+      Use -v to get more diff)
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1370.py:130: AssertionError: assert (['zeta', 'Server'] == ['iMac', 'Server']
+[gw1] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_schmal_kurznamen0/lauf.mjs:3
+      const erg = await (async () => { return a.zeilen(d.m, d.s, jetzt, d.l).map(z => a.marke(z, 700)); })(); console.log(JSON.stringify(erg ?? null));
+                                                                                        ^
+      
+      TypeError: a.marke is not a function
+          at file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_schmal_kurznamen0/lauf.mjs:3:83
+          at Array.map (<anonymous>)
+          at file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_schmal_kurznamen0/lauf.mjs:3:72
+          at file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_schmal_kurznamen0/lauf.mjs:3:101
+          at ModuleJob.run (node:internal/modules/esm/module_job:195:25)
+          at async ModuleLoader.import (node:internal/modules/esm/loader:336:24)
+          at async loadESM (node:internal/process/esm_loader:34:7)
+          at async handleMainPromise (node:internal/modules/run_main:106:12)
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', '/tmp/pytest-of-hem/pytest-11103/popen-gw1/test_schmal_kurznamen0/lauf.mjs'], ...rocess/esm_loader:34:7)\n    at async handleMainPromise (node:internal/modules/run_main:106:12)\n\nNode.js v18.19.1\n').returncode
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1262.py:27: AssertionError: file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_schmal_kurznamen0/lauf.mjs:3
+[gw2] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: eingeklappte Zeile lw-rl fehlt
+    assert (None)
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1370.py:157: AssertionError: eingeklappte Zeile lw-rl fehlt
+[gw3] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: eingeklappte Zeile lw-rl fehlt
+    assert None
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1370.py:90: AssertionError: eingeklappte Zeile lw-rl fehlt
+[gw1] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_klick_auf_marke_filtert0/h.mjs:47
+        else { const n = b.finde(a.klick); if (!n || !n.click) throw new Error("kein Klickziel " + a.klick); n.click({}, cx); }
+                                                                     ^
+      
+      Error: kein Klickziel lw-rm-MacBook Pro
+          at file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_klick_auf_marke_filtert0/h.mjs:47:64
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', 'h.mjs'], returncode=1, stdout='', stderr='file:///tmp/pytest-of-hem/pytest-11...  at file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_klick_auf_marke_filtert0/h.mjs:47:64\n\nNode.js v18.19.1\n').returncode
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1334.py:217: AssertionError: file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_klick_auf_marke_filtert0/h.mjs:47
+[gw3] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: file:///tmp/pytest-of-hem/pytest-11103/popen-gw3/test_klick_schreibt_den_schlue0/h.mjs:47
+        else { const n = b.finde(a.klick); if (!n || !n.click) throw new Error("kein Klickziel " + a.klick); n.click({}, cx); }
+                                                                     ^
+      
+      Error: kein Klickziel lw-rl-details
+          at file:///tmp/pytest-of-hem/pytest-11103/popen-gw3/test_klick_schreibt_den_schlue0/h.mjs:47:64
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', 'h.mjs'], returncode=1, stdout='', stderr='file:///tmp/pytest-of-hem/pytest-11...at file:///tmp/pytest-of-hem/pytest-11103/popen-gw3/test_klick_schreibt_den_schlue0/h.mjs:47:64\n\nNode.js v18.19.1\n').returncode
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1334.py:217: AssertionError: file:///tmp/pytest-of-hem/pytest-11103/popen-gw3/test_klick_schreibt_den_schlue0/h.mjs:47
+[gw0] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: file:///tmp/pytest-of-hem/pytest-11103/popen-gw0/test_wahl_im_merker0/h.mjs:47
+        else { const n = b.finde(a.klick); if (!n || !n.click) throw new Error("kein Klickziel " + a.klick); n.click({}, cx); }
+                                                                     ^
+      
+      Error: kein Klickziel lw-rl-details
+          at file:///tmp/pytest-of-hem/pytest-11103/popen-gw0/test_wahl_im_merker0/h.mjs:47:64
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', 'h.mjs'], returncode=1, stdout='', stderr='file:///tmp/pytest-of-hem/pytest-11...tails\n    at file:///tmp/pytest-of-hem/pytest-11103/popen-gw0/test_wahl_im_merker0/h.mjs:47:64\n\nNode.js v18.19.1\n').returncode
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1334.py:217: AssertionError: file:///tmp/pytest-of-hem/pytest-11103/popen-gw0/test_wahl_im_merker0/h.mjs:47
+[gw2] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: ('MacBook Pro', {'h': 26, 'px': 4, 'gap': 10, 'items_center': True, ...})
+    assert ('h' not in {'h': 26, 'px': 4, 'gap': 10, 'items_center': True, ...} or 26 >= 36)
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1370.py:212: AssertionError: ('MacBook Pro', {'h': 26, 'px': 4, 'gap': 10, 'items_center': True, ...})
+[gw3] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: assert (None)
+     +  where None = finde({'name': 'v', 'id': 'openspec-cockpit', 's': {'size_full': True, 'overflow_hidden': True, 'bg': '#09656c', 'text_color': '#b97981', ...}, 'hover': None, ...}, 'lw-ra-kopf')
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1370.py:249: AssertionError: assert (None)
+[gw0] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: eingeklappte Zeile lw-rl fehlt
+    assert None
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1370.py:90: AssertionError: eingeklappte Zeile lw-rl fehlt
+[gw0] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: auslastungMessen(cx) {
+          if (this.messt) return;
+          this.messt = true;
+          cx.spawn(async cx => {
+            try {
+              const pfad = JSON.parse(await readTextFile(`${appHome()}/mods/openspec-cockpit/installation.json`) ?? "{}").auslastung;
+              const m = pfad ? JSON.parse((await exec("python3", [pfad], { timeout: 45000 })).stdout) : null;
+              if (m && typeof m === "object" && m.rechner) {
+                Object.assign(this, { auslastung: m, auslastungLetzter: merken(this.auslastungLetzter, m, Date.now()), auslastungZeit: Date.now() });
+                cx.notify();
+              }
+            } catch { /* bei Fehler bleibt der alte Stand, sonst die bisherigen Rechnerzahlen */ } finally { this.messt = false; }
+          });
+    assert None
+     +  where None = <function search at 0x76d1f7bf8b80>('exec\\("python3", \\[pfad\\], \\{ timeout: 60000 \\}\\)', 'auslastungMessen(cx) {\n    if (this.messt) return;\n    this.messt = true;\n    cx.spawn(async cx => {\n      try {\... /* bei Fehler bleibt der alte Stand, sonst die bisherigen Rechnerzahlen */ } finally { this.messt = false; }\n    });')
+     +    where <function search at 0x76d1f7bf8b80> = re.search
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1370.py:292: AssertionError: auslastungMessen(cx) {
+[gw0] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   KeyError: 'wild-server'
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_dirigent_auslastung_1370.py:139: KeyError: 'wild-server'
+[gw0] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   KeyError: 'wild-server'
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_dirigent_auslastung_1370.py:139: KeyError: 'wild-server'
+[gw0] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   KeyError: 'wild-server'
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_dirigent_auslastung_1370.py:139: KeyError: 'wild-server'
+[gw0] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: assert {'MacBook Pro...rver', 'iMac'} == {'MacBook Pro...'wild-server'}
+      
+      Extra items in the right set:
+      'wild-server'
+      Use -v to get more diff
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_dirigent_auslastung_1370.py:163: AssertionError: assert {'MacBook Pro...rver', 'iMac'} == {'MacBook Pro...'wild-server'}
+[gw0] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   KeyError: 'wild-server'
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_dirigent_auslastung_1370.py:197: KeyError: 'wild-server'
+[gw0] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AttributeError: module 'dirigent_auslastung' has no attribute 'ZUSATZ_TIMEOUT_S'
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_dirigent_auslastung_1370.py:227: AttributeError: module 'dirigent_auslastung' has no attribute 'ZUSATZ_TIMEOUT_S'
+[gw2] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: eingeklappte Zeile lw-rl fehlt
+    assert None
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1370.py:90: AssertionError: eingeklappte Zeile lw-rl fehlt
+[gw2] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   KeyError: 'wild-server'
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_dirigent_auslastung_1370.py:110: KeyError: 'wild-server'
+[gw1] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   AssertionError: file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_details_klappt_auf_kopf_k0/h.mjs:47
+        else { const n = b.finde(a.klick); if (!n || !n.click) throw new Error("kein Klickziel " + a.klick); n.click({}, cx); }
+                                                                     ^
+      
+      Error: kein Klickziel lw-rl-details
+          at file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_details_klappt_auf_kopf_k0/h.mjs:47:64
+      
+      Node.js v18.19.1
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/bin/node', 'h.mjs'], returncode=1, stdout='', stderr='file:///tmp/pytest-of-hem/pytest-11...at file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_details_klappt_auf_kopf_k0/h.mjs:47:64\n\nNode.js v18.19.1\n').returncode
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_herdr_app_cockpit_1334.py:217: AssertionError: file:///tmp/pytest-of-hem/pytest-11103/popen-gw1/test_details_klappt_auf_kopf_k0/h.mjs:47
+[gw3] linux -- Python 3.12.3 /tmp/venv881/bin/python
+E   KeyError: 'wild-server'
+/home/hem/agent-os-openspec/.claude/worktrees/cockpit-rechnerleiste-1370/tests/test_dirigent_auslastung_1370.py:126: KeyError: 'wild-server'
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_herdr_app_cockpit_1370.py::TestModell::test_zustandsregeln_unveraendert
+PASSED tests/test_herdr_app_cockpit_1370.py::TestAusgeklappt::test_nicht_erreichbar_letzter_stand
+PASSED tests/test_herdr_app_cockpit_1370.py::TestAusgeklappt::test_tabellenzeile_filtert_weiter
+PASSED tests/test_dirigent_auslastung_1370.py::test_ac7_ohne_datei_oder_plaetze_entfaellt[None]
+PASSED tests/test_dirigent_auslastung_1370.py::test_ac7_ohne_datei_oder_plaetze_entfaellt[{kaputt]
+PASSED tests/test_dirigent_auslastung_1370.py::test_ac7_ohne_datei_oder_plaetze_entfaellt[{"wild-server": {"plaetze": 0, "zugang": "lokal"}}]
+PASSED tests/test_dirigent_auslastung_1370.py::test_ac7_ohne_datei_oder_plaetze_entfaellt[{"A": {"plaetze": 2, "ssh": "a"}, "B": {"plaetze": 3, "ssh": "b"}}]
+PASSED tests/test_dirigent_auslastung_1370.py::test_ac8_dirigent_sieht_ihn_nicht
+PASSED tests/test_dirigent_auslastung_1370.py::test_ac8_laden_und_messen_unveraendert
+PASSED tests/test_dirigent_auslastung_1370.py::test_ac9_ohne_hc_bisherige_ausgabe
+PASSED tests/test_dirigent_auslastung_1370.py::test_ac9_zusatzrechner_antwortet_nicht[antw0]
+PASSED tests/test_dirigent_auslastung_1370.py::test_ac9_zusatzrechner_antwortet_nicht[antw1]
+PASSED tests/test_dirigent_auslastung_1370.py::test_ac9_zusatzrechner_antwortet_nicht[antw2]
+PASSED tests/test_dirigent_auslastung_1370.py::test_ac9_machine_ls_kaputt
+PASSED tests/test_herdr_app_cockpit_1370.py::TestEingeklappt::test_ohne_messung_weder_zeile_noch_tabelle
+PASSED tests/test_herdr_app_cockpit_1370.py::TestSchmal::test_hell_und_dunkel_gleich
+FAILED tests/test_herdr_app_cockpit_1370.py::TestModell::test_marke_text_und_wort
+FAILED tests/test_herdr_app_cockpit_1370.py::TestModell::test_feste_reihenfolge
+FAILED tests/test_herdr_app_cockpit_1370.py::TestEingeklappt::test_unter_den_projekten
+FAILED tests/test_herdr_app_cockpit_1370.py::TestModell::test_uebrige_nach_server_auch_ohne_bekannte
+FAILED tests/test_herdr_app_cockpit_1370.py::TestModell::test_schmal_kurznamen
+FAILED tests/test_herdr_app_cockpit_1370.py::TestEingeklappt::test_standard_eine_zeile_mit_marken_und_details
+FAILED tests/test_herdr_app_cockpit_1370.py::TestEingeklappt::test_farben_je_zustand
+FAILED tests/test_herdr_app_cockpit_1370.py::TestEingeklappt::test_klick_auf_marke_filtert
+FAILED tests/test_herdr_app_cockpit_1370.py::TestMerken::test_klick_schreibt_den_schluessel
+FAILED tests/test_herdr_app_cockpit_1370.py::TestMerken::test_wahl_im_merker
+FAILED tests/test_herdr_app_cockpit_1370.py::TestAusgeklappt::test_hinweis_vollstaendig_in_zweiter_zeile
+FAILED tests/test_herdr_app_cockpit_1370.py::TestMerken::test_andere_ansicht_schreibt_wahl
+FAILED tests/test_herdr_app_cockpit_1370.py::TestSchmal::test_kurznamen_eine_zeile
+FAILED tests/test_herdr_app_cockpit_1370.py::test_messung_darf_60_s_dauern - ...
+FAILED tests/test_dirigent_auslastung_1370.py::test_ac7_plaetze_aus_dem_eigenen_eintrag[eintraege0-3]
+FAILED tests/test_dirigent_auslastung_1370.py::test_ac7_plaetze_aus_dem_eigenen_eintrag[eintraege1-5]
+FAILED tests/test_dirigent_auslastung_1370.py::test_ac7_plaetze_aus_dem_eigenen_eintrag[eintraege2-6]
+FAILED tests/test_dirigent_auslastung_1370.py::test_ac7_bekannte_nicht_doppelt
+FAILED tests/test_dirigent_auslastung_1370.py::test_ac8_ausgelastet_nur_als_anzeige
+FAILED tests/test_dirigent_auslastung_1370.py::test_ac9_hoechstens_20_s_je_zusatzrechner
+FAILED tests/test_herdr_app_cockpit_1370.py::TestSchmal::test_breit_volle_namen
+FAILED tests/test_dirigent_auslastung_1370.py::test_ac7_zusatzrechner_mit_eigenen_plaetzen_und_last
+FAILED tests/test_herdr_app_cockpit_1370.py::TestAusgeklappt::test_details_klappt_auf_kopf_klappt_zu
+FAILED tests/test_dirigent_auslastung_1370.py::test_ac7_heisst_nach_hc_nie_server
+======================== 24 failed, 16 passed in 2.11s =========================
