@@ -1,0 +1,160 @@
+<!doctype html>
+<!-- Entwurf #1374: Ansicht „Entscheidungen“ entfällt, Gespräch mit dem Leitstand. Erfundene Daten. Aufruf: entwurf.html?v=heute|a|b[&t=dunkel] -->
+<html lang="de"><head><meta charset="utf-8"><title>Entwurf Leitstand-Gespräch</title>
+<style>
+:root{--chrome:#f1f1ee;--bg:#fff;--surface:#fafaf8;--raised:#f5f5f5;--fg:#1b1b1e;--muted:#69696b;--dim:#7f7f81;--border:#0000001c;--hover:#0000000a;--sel:#00000012;
+--blocked:#c93c2c;--working:#9a6700;--ok:#1a7f37;--accent:#2f6fe4;--solid:#1b1b1e;--solidfg:#fff;--schatten:0 10px 28px #0002}
+body.dunkel{--chrome:#101114;--bg:#17191d;--surface:#1c1e22;--raised:#2b2d31;--fg:#eeeeef;--muted:#98999b;--dim:#7c7d80;--border:#ffffff1c;--hover:#ffffff0e;--sel:#ffffff17;
+--blocked:#f0705f;--working:#e5c07b;--ok:#a6bd91;--accent:#76a8ff;--solid:#eeeeef;--solidfg:#101114;--schatten:0 10px 28px #000a}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:12.5px/1.4 "Inter",-apple-system,"SF Pro Text",sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
+.kopf{height:46px;flex:none;background:var(--chrome);display:flex;align-items:center;padding:0 12px 0 84px;gap:14px;border-bottom:1px solid var(--border)}
+.um{display:flex;gap:2px;background:var(--hover);border:1px solid var(--border);border-radius:9px;padding:2px}
+.um span{height:24px;padding:0 10px;border-radius:7px;display:flex;align-items:center;gap:7px;color:var(--muted)}.um .an{background:var(--sel);color:var(--fg)}
+.um small{font-size:11px;color:var(--dim)}.um em{font-style:normal;background:var(--blocked);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;line-height:17px}
+.buehne{flex:1;min-height:0;display:flex}
+.kn{height:28px;padding:0 12px;border-radius:8px;border:1px solid var(--border);display:inline-flex;align-items:center;color:var(--fg);font-weight:600;font-size:12px;white-space:nowrap;flex:none;background:var(--bg)}
+.kn.voll{background:var(--solid);color:var(--solidfg);border-color:transparent}.kn.leer{border-color:transparent;color:var(--muted);background:none}
+kbd{font:10.5px inherit;font-family:inherit;border:1px solid var(--dim);color:var(--dim);border-radius:5px;padding:0 5px;line-height:15px;flex:none}
+.lb{font-size:10.5px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.02em}
+.still{color:var(--muted);font-size:12px}
+.punkt{width:8px;height:8px;border-radius:50%;flex:none}
+/* Heute */
+.links{width:210px;flex:none;border-right:1px solid var(--border);padding:14px;display:flex;flex-direction:column;gap:6px}
+.lz{height:30px;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:7px;font-weight:600}
+.mitte{flex:1;min-width:0;padding:26px 28px;display:flex;flex-direction:column;align-items:center;gap:16px;overflow:hidden}
+.stapel{width:100%;max-width:700px;display:flex;flex-direction:column;gap:16px}
+.karte{border:1px solid var(--border);border-radius:18px;background:var(--surface);box-shadow:var(--schatten);padding:26px;display:flex;flex-direction:column;gap:12px}
+.ant{min-height:50px;padding:8px 14px;border-radius:11px;border:1px solid var(--border);background:var(--raised);display:flex;align-items:center;gap:12px}
+.ant b{font-size:14px;display:block}.ant small{font-size:12px;opacity:.65}.ant.emp{background:var(--solid);color:var(--solidfg);border-color:var(--solid)}
+.danach{border:1px solid var(--border);border-radius:10px;padding:9px 13px;display:flex;justify-content:space-between}
+.rechts{width:360px;flex:none;border-left:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:14px;background:var(--bg)}
+/* Übersicht */
+.ueb{flex:1;min-width:0;padding:14px 22px 0;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.titel{font-size:21px;font-weight:600}
+.thema{border:1px solid color-mix(in srgb,var(--blocked) 40%,var(--border));border-radius:16px;background:var(--surface);box-shadow:var(--schatten);padding:18px 20px;display:flex;flex-direction:column;gap:11px}
+.frage{font-size:19px;font-weight:600;line-height:1.3}
+.mgl{display:flex;gap:8px}.mgl .ant{flex:1;align-items:flex-start;min-height:0;padding:9px 12px}.mgl .ant b{font-size:13px}
+.verlauf{display:flex;flex-direction:column;gap:7px;border-left:2px solid var(--border);padding-left:12px}
+.verlauf p{font-size:12.5px}.verlauf p i{font-style:normal;font-weight:600;color:var(--muted);margin-right:6px}
+.feld{display:flex;gap:8px;align-items:center}
+.eingabe{flex:1;height:40px;border:1.5px solid var(--accent);border-radius:10px;padding:0 14px;display:flex;align-items:center;color:var(--dim);background:var(--bg)}
+.fde{display:flex;flex-direction:column;gap:2px}
+.fz{display:flex;align-items:center;gap:10px;padding:7px 4px;border-top:1px solid var(--border)}
+.fz div{flex:1;min-width:0}.fz small{color:var(--muted);font-size:11px}
+.lk{border-top:1px solid var(--border);padding:8px 4px;display:flex;gap:18px;align-items:center}
+.lk .n{flex:1;font-weight:600}.balken{width:200px;height:7px;border-radius:3px;background:var(--sel);overflow:hidden}.balken i{display:block;height:100%;background:var(--ok)}
+.jetzt{width:340px;flex:none;border-left:1px solid var(--border);background:var(--surface);padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.jz{display:flex;gap:8px;align-items:flex-start}.jz small{display:block;color:var(--muted);font-size:11px}
+.zeile1{display:flex;gap:10px;align-items:center;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--blocked) 11%,transparent)}
+.zeile1 div{flex:1;min-width:0}.zeile1 b{display:block;font-size:12.5px}.zeile1 small{color:var(--muted);font-size:11px}
+.laeuft{width:10px;height:10px;border-radius:50%;border:2px solid var(--working);border-top-color:transparent;flex:none;margin-top:3px}
+.gespraech{width:470px;flex:none;border-left:1px solid var(--border);background:var(--surface);padding:16px 18px;display:flex;flex-direction:column;gap:11px}
+.gespraech .mgl{flex-direction:column}.gespraech .mgl .ant{flex:none}
+</style></head>
+<body>
+<div class="kopf"><div class="um" id="um"></div><div style="flex:1"></div><span class="still">Leitstand fragen oder beauftragen <kbd>⌘L</kbd></span></div>
+<div class="buehne" id="b"></div>
+<script>
+const q = new URLSearchParams(location.search), v = q.get("v") || "a";
+if (q.get("t") === "dunkel") document.body.classList.add("dunkel");
+const tabs = v === "heute" ? [["Entscheidungen","⌘1",1,"3"],["Cockpit","⌘2"],["Klassisch","⌘3"],["Backlog","⌘4"]] : [["Cockpit","⌘1",1],["Klassisch","⌘2"],["Backlog","⌘3"]];
+document.getElementById("um").innerHTML = tabs.map(([n,k,an,z]) => `<span class="${an?"an":""}">${n}${z?`<em>${z}</em>`:""}<small>${k}</small></span>`).join("");
+const B = document.getElementById("b");
+
+const landkarte = (kurz) => `
+ <div style="display:flex;flex-direction:column;gap:0">
+  <div class="lb" style="padding:0 4px 6px">Alle Projekte · Projekt und Epics / Fortschritt / Sitzungen</div>
+  <div class="lk"><span class="n">Gartenplaner</span><span class="still">Beetplan teilen</span><div class="balken"><i style="width:62%"></i></div><span class="still" style="width:110px">1 Sitzung arbeitet</span></div>
+  <div class="lk"><span class="n">Notizbuch</span><span class="still">Suche über alle Seiten</span><div class="balken"><i style="width:35%"></i></div><span class="still" style="width:110px">2 Sitzungen arbeiten</span></div>
+  <div class="lk"><span class="n">Wetterdienst</span><span class="still">Warnungen am Morgen</span><div class="balken"><i style="width:80%"></i></div><span class="still" style="width:110px">ruht</span></div>
+  ${kurz ? "" : `<div class="lk"><span class="n">Rezeptbuch</span><span class="still">Einkaufsliste</span><div class="balken"><i style="width:20%"></i></div><span class="still" style="width:110px">ruht</span></div>`}
+ </div>`;
+
+const entschieden = `
+ <div class="fde">
+  <div style="display:flex;align-items:baseline;gap:8px;padding:0 4px 4px"><b style="font-size:13px">Für dich entschieden</b><span class="still">heute · 3</span></div>
+  <div class="fz"><span class="punkt" style="background:var(--ok)"></span><div>Notizbuch: Die Suche findet auch Wörter in Bildunterschriften.<br><small>Leitstand Notizbuch · 09:12 Uhr · #431</small></div><span class="kn leer">Anders machen</span></div>
+  <div class="fz"><span class="punkt" style="background:var(--ok)"></span><div>Wetterdienst: Warnungen kommen erst ab Stufe 2, nicht schon bei leichtem Regen.<br><small>Leitstand Wetterdienst · 08:40 Uhr · #77</small></div><span class="kn leer">Anders machen</span></div>
+  <div class="fz"><span class="punkt" style="background:var(--ok)"></span><div>Gartenplaner: Alte Beetpläne bleiben ein Jahr abrufbar.<br><small>Leitstand Gartenplaner · 08:05 Uhr · #806</small></div><span class="kn leer">Anders machen</span></div>
+ </div>`;
+
+const moeglichkeiten = `
+  <div class="mgl">
+   <div class="ant emp"><div><b>A · Link zum Ansehen</b><small>Empfehlung: Empfänger brauchen kein Konto; der Link läuft nach 30 Tagen ab.</small></div></div>
+   <div class="ant"><div><b>B · Als Bild schicken</b><small>Geht überall, aber Änderungen kommen nicht nach.</small></div></div>
+   <div class="ant"><div><b>C · Gemeinsam bearbeiten</b><small>Braucht Konten für alle, etwa zwei Wochen mehr Arbeit.</small></div></div>
+  </div>`;
+const verlauf = `
+  <div class="verlauf">
+   <p><i>Du</i>Sieht man beim Link auch, wer zuletzt etwas geändert hat?</p>
+   <p><i>Leitstand</i>Nein, nur den Stand beim Teilen. Ich habe A ergänzt: der Link zeigt oben das Datum des Stands. Meine Empfehlung bleibt A.</p>
+  </div>`;
+const feld = (wort) => `
+  <div class="feld"><div class="eingabe">${wort}</div><span class="kn">Senden</span></div>
+  <div class="still" style="font-size:11.5px">Die Eingabetaste schickt nur deinen Text. Gewählt wird nur per Klick auf eine Möglichkeit.</div>`;
+
+if (v === "heute") {
+  B.innerHTML = `
+  <div class="links"><div class="lb" style="padding:0 8px 4px">Projekte</div>
+   <div class="lz"><span class="punkt" style="background:var(--blocked)"></span>Gartenplaner</div>
+   <div class="lz"><span class="punkt" style="background:var(--working)"></span>Notizbuch</div>
+   <div class="lz"><span class="punkt" style="background:var(--dim)"></span>Wetterdienst</div></div>
+  <div class="mitte"><div class="stapel">
+   <div style="display:flex;gap:12px;align-items:baseline"><b style="font-size:22px">Deine Entscheidungen</b><span class="still">noch 3</span><span style="flex:1"></span><span class="still" style="font-size:11.5px">⏎ Empfehlung · Ziffer andere · ⌫ rückgängig</span></div>
+   <div class="karte">
+    <div class="still"><b style="color:var(--blocked)">Wartet</b> · Gartenplaner · #812 · seit 14 Minuten</div>
+    <div style="font-size:25px;font-weight:600;line-height:1.25">Als Nächstes wird umgesetzt.</div>
+    <div class="still" style="font-size:13px">Sitzung „#812 Beetplan teilen“ wartet auf deine Antwort.</div>
+    <div class="ant emp"><div><b>Weiter</b><small>Empfehlung</small></div><span style="flex:1"></span><kbd style="color:inherit;border-color:currentColor">⏎</kbd></div>
+    <div style="display:flex;gap:8px"><span class="kn">Anders …</span><span class="kn leer">Sitzung öffnen</span><span style="flex:1"></span><span class="kn leer">Später</span></div>
+   </div>
+   <div class="lb">Danach</div>
+   <div class="danach"><span>/40-tdd-red #431 Suche über alle Seiten</span><span class="still">Notizbuch</span></div>
+   <div class="danach"><span>Soll ich die Tests jetzt schreiben?</span><span class="still">Wetterdienst</span></div>
+  </div></div>
+  <div class="rechts"><div class="lb">Betroffene Tickets</div><div class="still">Keine Tickets genannt.</div>
+   <div class="lb">Worum es geht</div><div class="still">Beetplan an Familie und Nachbarn schicken können.</div></div>`;
+} else if (v === "a") {
+  B.innerHTML = `
+  <div class="ueb">
+   <div><div class="still">Übersicht</div><div class="titel">Mit dir zu klären <span class="still" style="font-size:13px;font-weight:400">· 1 Thema</span></div></div>
+   <div class="thema">
+    <div class="still"><b style="color:var(--blocked)">Produktfrage</b> · Gartenplaner · #812 Beetplan teilen · Leitstand Gartenplaner · seit 14 Minuten</div>
+    <div class="frage">Wie sollen andere einen Beetplan sehen, den du teilst?</div>
+    <div style="font-size:13px">Heute lässt sich ein Beetplan nur auf deinem eigenen Gerät ansehen. Danach kannst du ihn Familie oder Nachbarn schicken. Das legt fest, ob die anderen ein Konto brauchen.</div>
+    ${moeglichkeiten}
+    ${verlauf}
+    ${feld("Nachfragen, widersprechen oder eigene Idee …")}
+   </div>
+   ${entschieden}
+   ${landkarte(true)}
+  </div>
+  <div class="jetzt"><div style="font-size:17px;font-weight:600">Jetzt gerade <span class="still" style="font-weight:400">in allen Projekten</span></div>
+   <div class="lb">Läuft gerade · 3</div>
+   <div class="jz"><span class="laeuft"></span><div>Baut die Suche über alle Seiten<small>Notizbuch · #431 · seit 22 Minuten · iMac</small></div></div>
+   <div class="jz"><span class="laeuft"></span><div>Schreibt Tests für das Teilen<small>Gartenplaner · #812 · seit 6 Minuten · MacBook</small></div></div>
+   <div class="jz"><span class="laeuft"></span><div>Prüft die Seitenzahlen beim Druck<small>Notizbuch · #433 · seit 3 Minuten · Server</small></div></div>
+   <div class="lb">Als Nächstes · 2</div>
+   <div class="jz"><span class="punkt" style="border:1.5px solid var(--dim);margin-top:5px"></span><div>Warnung als Mitteilung aufs Handy<small>Wetterdienst · #79</small></div></div>
+   <div class="jz"><span class="punkt" style="border:1.5px solid var(--dim);margin-top:5px"></span><div>Einkaufsliste nach Läden sortieren<small>Rezeptbuch · #12</small></div></div>
+  </div>`;
+} else {
+  B.innerHTML = `
+  <div class="ueb">
+   <div><div class="still">Übersicht</div><div class="titel">Alle Projekte</div></div>
+   <div class="zeile1"><span class="punkt" style="background:var(--blocked)"></span><div><b>Wie sollen andere einen Beetplan sehen, den du teilst?</b><small>Gartenplaner · #812 · Leitstand empfiehlt A · seit 14 Minuten</small></div><span class="kn voll">Besprechen</span></div>
+   ${landkarte(false)}
+   ${entschieden}
+  </div>
+  <div class="gespraech">
+   <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Gespräch mit Leitstand Gartenplaner</b><span class="kn leer">Schließen</span></div>
+   <div class="still"><b style="color:var(--blocked)">Produktfrage</b> · #812 Beetplan teilen</div>
+   <div class="frage" style="font-size:17px">Wie sollen andere einen Beetplan sehen, den du teilst?</div>
+   <div style="font-size:12.5px">Heute lässt sich ein Beetplan nur auf deinem eigenen Gerät ansehen. Danach kannst du ihn Familie oder Nachbarn schicken. Das legt fest, ob die anderen ein Konto brauchen.</div>
+   ${moeglichkeiten}
+   ${verlauf}
+   ${feld("Nachfragen, widersprechen …")}
+  </div>`;
+}
+</script></body></html>
