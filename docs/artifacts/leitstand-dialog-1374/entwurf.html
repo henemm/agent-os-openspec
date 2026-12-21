@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Entwurf #1374: Ansicht „Entscheidungen“ entfällt, Gespräch mit dem Leitstand. Erfundene Daten. Aufruf: entwurf.html?v=heute|a|b[&t=dunkel] -->
+<!-- Entwurf #1374: Ansicht „Entscheidungen“ entfällt, Gespräch mit dem Leitstand. Erfundene Daten. Aufruf: entwurf.html?v=heute|a|b|c|c-text|c-gross|c-ueb[&t=dunkel] -->
 <html lang="de"><head><meta charset="utf-8"><title>Entwurf Leitstand-Gespräch</title>
 <style>
 :root{--chrome:#f1f1ee;--bg:#fff;--surface:#fafaf8;--raised:#f5f5f5;--fg:#1b1b1e;--muted:#69696b;--dim:#7f7f81;--border:#0000001c;--hover:#0000000a;--sel:#00000012;
@@ -51,6 +51,25 @@ kbd{font:10.5px inherit;font-family:inherit;border:1px solid var(--dim);color:va
 .laeuft{width:10px;height:10px;border-radius:50%;border:2px solid var(--working);border-top-color:transparent;flex:none;margin-top:3px}
 .gespraech{width:470px;flex:none;border-left:1px solid var(--border);background:var(--surface);padding:16px 18px;display:flex;flex-direction:column;gap:11px}
 .gespraech .mgl{flex-direction:column}.gespraech .mgl .ant{flex:none}
+/* Entwurf C: der Dialog ist die Ansicht des Themas */
+.tk{flex:1;min-width:0;display:flex;flex-direction:column}
+.tkk{flex:none;display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--border)}
+.tkk .f{flex:1;min-width:0}.tkk b{display:block;font-size:17px}.tkk small{color:var(--muted);font-size:11.5px}
+.tkr{flex:1;min-height:0;display:flex}
+.dia{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;padding:14px 40px 16px}
+.dia.schmal{flex:none;width:420px;border-left:1px solid var(--border);background:var(--surface);padding:14px 16px}
+.strom{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;overflow:hidden}
+.msg{display:flex;flex-direction:column;gap:6px;max-width:860px}.msg>i{font-style:normal;font-weight:600;color:var(--muted);font-size:11.5px}
+.msg.du{align-self:flex-end;align-items:flex-end;max-width:640px}.msg.du p{background:var(--raised);border-radius:12px;padding:8px 13px}
+.msg .mgl .ant{flex:1}.schmal .mgl{flex-direction:column}.schmal .mgl .ant{flex:none}
+.klein{display:flex;gap:10px}
+.vs{width:330px;border:1px solid var(--border);border-radius:11px;overflow:hidden;background:#fff}.vs svg{display:block;width:100%;height:220px}
+.vs div{padding:5px 10px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--border);background:var(--surface);display:flex;justify-content:space-between}
+.schmal .vs div span+span{display:none}.schmal .vs{width:189px}.schmal .vs svg{height:126px}
+.gross{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding:12px 16px 16px}
+.wahl{display:flex;align-items:center;gap:10px}
+.bild{flex:1;min-height:0;border:1px solid var(--border);border-radius:12px;background:var(--raised);overflow:hidden;display:flex}
+.bild svg{width:100%;height:100%}
 </style></head>
 <body>
 <div class="kopf"><div class="um" id="um"></div><div style="flex:1"></div><span class="still">Leitstand fragen oder beauftragen <kbd>⌘L</kbd></span></div>
@@ -138,6 +157,61 @@ if (v === "heute") {
    <div class="lb">Als Nächstes · 2</div>
    <div class="jz"><span class="punkt" style="border:1.5px solid var(--dim);margin-top:5px"></span><div>Warnung als Mitteilung aufs Handy<small>Wetterdienst · #79</small></div></div>
    <div class="jz"><span class="punkt" style="border:1.5px solid var(--dim);margin-top:5px"></span><div>Einkaufsliste nach Läden sortieren<small>Rezeptbuch · #12</small></div></div>
+  </div>`;
+} else if (v === "c" || v === "c-text" || v === "c-gross") {
+  const mitBild = v !== "c-text", gross = v === "c-gross";
+  const frage = mitBild ? "Wie soll ein geteilter Beetplan aussehen?" : "Wie lange bleibt ein geteilter Link gültig?";
+  const zeichnung = (ruhig) => {
+    const beet = (x,y,w,h,f,n,u) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${ruhig?"#fff":f}" stroke="${ruhig?"#8a8a8c":"none"}" stroke-width="1.5"/><text x="${x+16}" y="${y+28}" font-size="17" font-weight="600" fill="#1b1b1e">${n}</text><text x="${x+16}" y="${y+50}" font-size="13" fill="#444">${u}</text>`;
+    return `<svg viewBox="0 0 900 600" preserveAspectRatio="xMidYMid meet" font-family="-apple-system,sans-serif">
+     <rect x="30" y="24" width="840" height="552" rx="18" fill="#fff" stroke="#ddd"/>
+     <text x="56" y="68" font-size="26" font-weight="700" fill="#1b1b1e">Beetplan „Südgarten“</text>
+     <text x="56" y="94" font-size="14" fill="#69696b">Geteilt von Kim · Stand 21. Dezember</text>
+     <rect x="700" y="46" width="144" height="38" rx="19" fill="#1b1b1e"/><text x="772" y="70" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">Als Bild sichern</text>
+     ${beet(56,122,380,190,"#d8ecd0","Tomaten","12 Pflanzen · gießen: täglich")}
+     ${beet(452,122,250,190,"#f6e3c3","Möhren","Aussaat im April")}
+     ${beet(718,122,126,190,"#e4dcf2","Lavendel","3 Büsche")}
+     ${beet(56,328,250,220,"#f9d9d3","Erdbeeren","20 Pflanzen")}
+     ${beet(322,328,300,220,"#d5e8f3","Salat","Ernte ab Mai")}
+     ${beet(638,328,206,220,"#e8efc9","Kräuter","Basilikum, Minze")}
+    </svg>`;
+  };
+  const ls = (inhalt) => `<div class="msg"><i>Leitstand</i>${inhalt}</div>`;
+  const du = (t) => `<div class="msg du"><p>${t}</p></div>`;
+  const moegl = (a,at,b,bt,emp) => `<div class="mgl"><div class="ant${emp?" emp":""}"><div><b>${a}</b><small>${at}</small></div></div><div class="ant"><div><b>${b}</b><small>${bt}</small></div></div></div>`;
+  const vs = (name,ruhig) => `<div class="vs">${zeichnung(ruhig)}<div><span>${name}</span><span>Groß zeigen ⤢</span></div></div>`;
+  const strom = mitBild ? [
+    ls(`<p>Beim Teilen sehen Familie und Nachbarn den Beetplan auf einer eigenen Seite. So kann sie aussehen; ich empfehle A, weil man die Beete auf einen Blick unterscheidet.</p><div class="klein">${vs("Entwurf A · Farbige Beete",false)}</div>`),
+    du("Die Beete sind mir zu bunt. Zeig mir eine ruhigere Fassung daneben."),
+    ls(`<p>Hier beide nebeneinander. B ist zurückhaltender und druckt sich besser.</p><div class="klein">${vs("Entwurf A · Farbige Beete",false)}${vs("Entwurf B · Ruhige Umrisse",true)}</div>${moegl("A · Farbige Beete","Empfehlung: auf einen Blick unterscheidbar.","B · Ruhige Umrisse","Zurückhaltender, besser zum Ausdrucken.",true)}`)] : [
+    ls(`<p>Geteilte Beetpläne sind über einen Link erreichbar. Zu klären ist, wann dieser Link von selbst endet.</p>${moegl("A · 30 Tage","Empfehlung: alte Pläne liegen nicht ewig offen.","B · Unbegrenzt","Kein neues Teilen nötig, bis du es beendest.",true)}`),
+    du("Was passiert, wenn jemand den alten Link später noch öffnet?"),
+    ls(`<p>Er sieht einen Hinweis, dass der Link abgelaufen ist, und kann bei dir einen neuen anfragen. Am Beetplan selbst ändert sich nichts.</p>`),
+    du("Und wenn ich einen Link früher abschalten will?"),
+    ls(`<p>Das geht in beiden Fällen jederzeit über „Teilen beenden“.</p>`)];
+  const dialog = `<div class="dia${gross?" schmal":""}"><div class="strom">${strom.join("")}</div>${feld("Nachfragen, widersprechen oder eigene Idee …")}</div>`;
+  const bild = gross ? `<div class="gross">
+      <div class="wahl"><div class="um"><span class="an">Entwurf A</span><span>Entwurf B</span></div><span style="flex:1"></span><span class="kn">Bild schließen ✕</span></div>
+      <div class="bild">${zeichnung(false)}</div></div>` : "";
+  B.innerHTML = `<div class="tk">
+    <div class="tkk"><span class="kn">‹ Zu den Projekten</span><div class="f"><b>${frage}</b><small><span style="color:var(--blocked);font-weight:600">Produktfrage</span> · Gartenplaner · #812 Beetplan teilen · Leitstand Gartenplaner</small></div><span class="still">Thema 1 von 2</span></div>
+    <div class="tkr">${bild}${dialog}</div></div>`;
+} else if (v === "c-ueb") {
+  const zeile = (f,u) => `<div class="zeile1"><span class="punkt" style="background:var(--blocked)"></span><div><b>${f}</b><small>${u}</small></div><span class="kn">Öffnen ›</span></div>`;
+  B.innerHTML = `
+  <div class="ueb">
+   <div><div class="still">Übersicht</div><div class="titel">Mit dir zu klären <span class="still" style="font-size:13px;font-weight:400">· 2 Themen</span></div></div>
+   <div style="display:flex;flex-direction:column;gap:7px">
+    ${zeile("Wie soll ein geteilter Beetplan aussehen?","Gartenplaner · #812 · mit 2 Entwürfen · seit 14 Minuten")}
+    ${zeile("Wie lange bleibt ein geteilter Link gültig?","Gartenplaner · #812 · ohne Bild · seit 5 Minuten")}
+   </div>
+   ${landkarte(false)}
+   ${entschieden}
+  </div>
+  <div class="jetzt"><div style="font-size:17px;font-weight:600">Jetzt gerade <span class="still" style="font-weight:400">in allen Projekten</span></div>
+   <div class="lb">Läuft gerade · 2</div>
+   <div class="jz"><span class="laeuft"></span><div>Baut die Suche über alle Seiten<small>Notizbuch · #431 · seit 22 Minuten · iMac</small></div></div>
+   <div class="jz"><span class="laeuft"></span><div>Prüft die Seitenzahlen beim Druck<small>Notizbuch · #433 · seit 3 Minuten · Server</small></div></div>
   </div>`;
 } else {
   B.innerHTML = `
