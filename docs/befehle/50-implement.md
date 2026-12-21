@@ -129,6 +129,10 @@ Kill-Switch: `config.yaml` → `adversary_coverage_gate.enabled: false`.
 Testbefehl passenden Stempel; der Datei-Modus `qa_gate.py <datei>` ist veraltet und dann abgeschaltet.
 Ohne `--checklist` prueft `qa_gate.py` nur den Testlauf — das oeffnet weder Commit noch Phase 8.
 
+Die Belegdatei schreibt das Gate selbst (#1392): Wird stdout oder stderr auf `test-run-output.txt`
+umgeleitet, veraendert die Umleitung die Datei und entwertet den eigenen Stempel. `--run` bricht dann
+ab, ohne den Testbefehl auszufuehren oder einen Stempel zu schreiben.
+
 Ausgaben immer unter `docs/artifacts/<workflow-name>/` ablegen, nie unter `/tmp`: Schreibziele
 ausserhalb des Projekts blockt `secret_egress_guard` (Ausnahme: das eigene Sitzungs-Scratchpad).
 

@@ -727,6 +727,27 @@ def _run_config(cli_timeout: "int | None") -> "tuple[str, int]":
     return cmd, _positive_int(configured, "qa_gate.run_timeout")
 
 
+def _refuse_redirect_to(out_path: Path) -> None:
+    """Abbruch, wenn stdout/stderr des Gates schon auf die Belegdatei zeigt (#1392).
+
+    Das Gate schreibt die Belegdatei selbst und stempelt ihre Pruefsumme; eine zweite
+    Schreibstelle macht den Stempel sofort stale. Vor Lauf und Stempel pruefen.
+    """
+    try:
+        target = os.stat(out_path)
+    except OSError:
+        return
+    for fd in (1, 2):
+        try:
+            same = os.path.samestat(os.fstat(fd), target)
+        except OSError:
+            continue
+        if same:
+            _usage_error(f"Ausgabe des Gates zeigt auf die Belegdatei {out_path}: --run "
+                         "schreibt test-run-output.txt selbst. Ausgabe nie dorthin umleiten "
+                         "(aufs Terminal lassen oder in eine andere Datei). Kein Lauf, kein Stempel.")
+
+
 def _run_mode(cmd: str, timeout: int, wf_name: str) -> "tuple[str, str]":
     """`--run`: konfigurierten Befehl ausfuehren, Stempel schreiben, Urteil liefern."""
     root = find_worktree_root() or find_project_root()
@@ -738,6 +759,7 @@ def _run_mode(cmd: str, timeout: int, wf_name: str) -> "tuple[str, str]":
     for i in range(1, len(rel.parts) + 1):  # F001: kein Symlink unterhalb der Wurzel
         if root.joinpath(*rel.parts[:i]).is_symlink():
             _usage_error(f"Symlink im Artefaktpfad {root.joinpath(*rel.parts[:i])} — Abbruch.")
+    _refuse_redirect_to(out_path)
     sperre = _serial_belegen(root)
     print(f"Running qa_gate.test_command (timeout {timeout} s), output: {out_path}")
     try:
