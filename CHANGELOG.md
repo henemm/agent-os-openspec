@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.104.1] - 2026-12-21
+
+### Fixed — Rechner-Auswahl in der Cockpit-Übersicht ist sichtbar (#1388)
+
+- Wirkt die Auswahl aus der Auslastungstabelle, nennt die Überschrift den Rechner, die Kopfzahlen passen dazu, und oben steht, wie viele Projekte ausgeblendet sind, mit „← Alle Projekte“.
+
 ## [4.104.0] - 2026-12-21
 
 ### Changed — Fragen der Arbeitssitzungen gehen an den Leitstand (#1378)
