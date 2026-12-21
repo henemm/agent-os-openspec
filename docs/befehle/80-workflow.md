@@ -14,13 +14,13 @@ Seit #739 erledigt `workflow.py resume <N|name>` das in einem Schritt: `find` (e
 
 ### Übergabe-Datei und Notizen (#739)
 
-`workflow.py` schreibt die Übergabe-Datei bei jedem Phasenwechsel und jeder State-Speicherung neu (nur bei geändertem Inhalt, atomar, höchstens 60 Zeilen/4000 Bytes); `phase` meldet `HANDOFF_FILE=<pfad>`, `complete` entfernt sie. Entscheidungen, offene Punkte und Dateistellen landen dort über `workflow.py note "<Text>"`, `note "<Text>" --offen` bzw. `note "<Text>" --datei pfad:von-bis` (ohne aktiven Workflow Exit 1). Die frische Sitzung bekommt den Inhalt beim Start (SessionStart-Kontext, auch nach `/clear` und `compact`).
+`workflow.py` schreibt die Übergabe-Datei bei jedem Phasenwechsel und jeder State-Speicherung neu (nur bei geändertem Inhalt, atomar, höchstens 60 Zeilen/4000 Bytes); `phase` meldet `HANDOFF_FILE=<pfad>`, `complete` entfernt sie, seit #752 auch der Abbruch (`abandon`, `closed-elsewhere`). Entscheidungen, offene Punkte und Dateistellen landen dort über `workflow.py note "<Text>"`, `note "<Text>" --offen` bzw. `note "<Text>" --datei pfad:von-bis` (ohne aktiven Workflow Exit 1). Die frische Sitzung bekommt den Inhalt beim Start (SessionStart-Kontext, auch nach `/clear` und `compact`).
 
 Schalter unter `autonomy` (nur Projekt-YAML), Beispiel:
 
 ```yaml
 autonomy:
-  handoff_each_phase: true          # nur `false` schaltet ab (altes Schwellen-Verhalten)
+  handoff_each_phase: true          # jeder YAML-Wert falsch (`false`, `no`, `off`) schaltet ab (altes Schwellen-Verhalten)
   handoff_min_growth_tokens: 20000  # Mindest-Verlauf seit Sitzungsstart
 ```
 

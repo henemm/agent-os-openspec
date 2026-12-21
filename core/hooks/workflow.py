@@ -6069,6 +6069,16 @@ def _auftrag_mark_issue(data: dict, name: str) -> None:
         pass
 
 
+def _remove_handoff_file(name: str) -> None:
+    """Uebergabe-Datei des Workflows entfernen; gilt nur fuer laufende Workflows
+    (#739, Abbruch-Pfad #752). Wirft nie."""
+    try:
+        import handoff_file
+        handoff_file.remove_handoff(name)
+    except Exception:
+        pass
+
+
 def _finalize_archive(data: dict, name: str, clear_active: bool = True) -> None:
     """Abschluss wie `complete` (#691): archivieren, Arbeitsdatei loeschen, Aktiv-Zeiger
     nur bei `clear_active` loeschen, dann Issue im Auftrag abhaken."""
@@ -6078,11 +6088,7 @@ def _finalize_archive(data: dict, name: str, clear_active: bool = True) -> None:
     wf_file = _workflow_file(name)
     if wf_file.exists():
         wf_file.unlink()
-    try:  # #739: Uebergabe-Datei gilt nur fuer laufende Workflows
-        import handoff_file
-        handoff_file.remove_handoff(name)
-    except Exception:
-        pass
+    _remove_handoff_file(name)
     _drop_pointers(name)  # #1031: auch bei clear_active=False
     if clear_active:
         link = _active_link()
@@ -6144,6 +6150,7 @@ def _release_and_archive(data: dict, name: str) -> None:
     wf_file = _workflow_file(name)
     if wf_file.exists():
         wf_file.unlink()
+    _remove_handoff_file(name)  # #752: wie bei `complete`
     link = _active_link()
     if link.is_symlink():
         link.unlink()
@@ -7928,8 +7935,9 @@ HANDOFF_MIN_GROWTH_DEFAULT = 20000
 
 def _handoff_growth_reached(growth: int) -> bool:
     """Frische Sitzung an jeder Phasengrenze (#739): Verlauf seit Sitzungsstart >=
-    `autonomy.handoff_min_growth_tokens` (Default 20000). `autonomy.handoff_each_phase:
-    false` (nur das YAML-Literal, ueber `trusted_config`) schaltet ab. Wirft nie."""
+    `autonomy.handoff_min_growth_tokens` (Default 20000). `autonomy.handoff_each_phase`
+    mit einem YAML-Wahrheitswert falsch (`false`, `no`, `off`; ueber `trusted_config`
+    per `yaml.safe_load`) schaltet ab. Wirft nie."""
     try:
         cfg = trusted_config()
         section = cfg.get("autonomy") if isinstance(cfg, dict) else None

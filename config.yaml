@@ -465,7 +465,7 @@ plugin_refresh:
 # ~/.claude/settings.json; ein Projekteintrag `mode: manual|auto` hat Vorrang.
 autonomy:
   # mode: manual   # manual|auto; weglassen = Benutzer-Schalter entscheidet
-  # handoff_each_phase: true            # #739: nur `false` = alte Kontext-Schwelle
+  # handoff_each_phase: true            # #739: YAML-falsch (false/no/off) = alte Kontext-Schwelle
   # handoff_min_growth_tokens: 20000    # #739: Mindest-Verlauf fuer frische Sitzung
   # #759: Modell der Folgesitzung beim Start der Uebergabe (herdr), Doku
   # docs/modell-je-sitzung.md. deep nur bei Stufe 4-6 fuer /20-analyse und
