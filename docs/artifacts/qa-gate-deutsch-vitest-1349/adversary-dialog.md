@@ -21,6 +21,9 @@ Code reference: core/hooks/qa_gate.py:380-404
 **Adversary:** VERIFIED. F001-F004 behoben, Regression gegen main bei pytest/go/cargo/Text ohne Befund; Rest-Risiken LOW (z. B. `Segmentation fault` ohne Zahl). Code reference: core/hooks/qa_gate.py:380-410
 **Implementierer:** Danach zusätzlich `Fehler 3` und `exit_code`/`rc`/`returncode` als Rotformen aufgenommen (Tests 182 grün); englisches `N failed` bewusst nicht (bestehende Tests zitieren es außerhalb der Summary).
 
+### Nachtrag nach VERIFIED (kein neuer Adversary-Lauf, Limit)
+**Implementierer:** Volllauf (9181 Tests) deckte zwei Meldungstexte bestehender pytest-Tests auf; die FAILED-Zeilen-Regel wurde entfernt, `failed: N` bleibt rot. Code reference: core/hooks/qa_gate.py:380-410. Alle 182 qa_gate/auto-green-Tests und der Volllauf grün.
+
 ## Herkunft der Vorbedingungen
 
 <!-- vom Prüfer auszufüllen, siehe `precondition_origins.py` -->
@@ -38,3 +41,13 @@ VERDICT: VERIFIED
 - base: a0bda7a5a03bfedbba18fd7a5c6497bf8816984a
 - blob:85ae3ed7b078504a8323b83df456e4a3d07cfc54  core/hooks/qa_gate.py
 - fp:db08ff3dc71c59d8cfb0ff86cfc5368b77dddc4d075866654e600f5ad0ca2fe8  core/hooks/qa_gate.py
+
+## Geprüfte Dateien
+
+- sha256:5ba55dbe0266cf0c92937ce36008ea3e2da307192f56b741b4a116cec47220f7  core/hooks/qa_gate.py
+
+## Prüfbasis
+
+- base: 64d9b1598fb26abaaa26129abf15c20e4c56a066
+- blob:1826718325ff5ea1707e895d936b08c3c7bb7396  core/hooks/qa_gate.py
+- fp:e7b707ad95e1f92fdc6fb5b6609bcb5eab7d82e3bc411feeed7862b520f97da1  core/hooks/qa_gate.py
