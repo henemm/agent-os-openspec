@@ -189,3 +189,7 @@ claude plugin update agent-os-openspec
 ```
 
 In offenen Sitzungen danach `/reload-plugins` eingeben.
+
+Das Plugin erledigt Installieren und Nachladen auch selbst. Was dabei zuletzt geschah, steht je
+Rechner in `~/.claude/openspec/plugin_refresh.log`
+([Einzelheiten](architektur.md#plugin-aktualisierung-aller-sitzungen-746-ausnahme-von-herdr-tippt-nie)).

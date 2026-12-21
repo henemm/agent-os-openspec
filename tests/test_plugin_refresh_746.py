@@ -1498,3 +1498,202 @@ def test_1358_short_or_prompt_lines_are_no_rule():
     for line in ("Ja… ─", "kurzer Text… ─", "\x1b[38;5;244mFertig… ─\x1b[39m",
                  "❯ ein langer getippter Text der endet… ─", "❯ abc ─"):
         assert not mod._is_rule(line), line
+
+
+# --- #1358 Nachladen-Sperre: Auftrag bei belegter Sperre, neuester Stand, Protokoll ---
+
+IMAC = [{"name": "imac", "target": "imac", "state": "connected"}]
+
+
+def _rerun(world: World) -> Path:
+    return world.home / ".claude" / "openspec" / "plugin_refresh.rerun"
+
+
+def _refresh_log(world: World) -> Path:
+    return world.home / ".claude" / "openspec" / "plugin_refresh.log"
+
+
+def _spread_starts(world: World) -> int:
+    return sum(1 for c in world.ssh_calls()
+               if "plugin_refresh.py run --local-only" in " ".join(c["args"]))
+
+
+def test_1358_busy_lock_leaves_rerun_order(world):
+    """AC-1. GIVEN ein lebender Lauf hält die Sperre WHEN `run` / `run --local-only` /
+    `update` startet THEN Ende ohne claude-/hc-Aufrufe, Auftrag `plugin_refresh.rerun` mit
+    `spread` bzw. `local`, Zeile im Protokoll."""
+    _reload_world(world)
+    world.sessions({"p1": 1201})
+    holder = subprocess.Popen(["sleep", "30"])
+    try:
+        world.lock.write_text(str(holder.pid), encoding="utf-8")
+        for args, erwartet in ((["run"], "spread"), (["run", "--local-only"], "local"),
+                               (["update"], "local")):
+            if _rerun(world).exists():
+                _rerun(world).unlink()
+            t0 = time.time()
+            ok(world.run(*args))
+            assert time.time() - t0 < 10
+            assert _rerun(world).exists(), f"kein Auftrag bei {args}"
+            assert _rerun(world).read_text(encoding="utf-8").strip() == erwartet, args
+        assert world.claude_calls() == [] and world.herdr_calls() == []
+        assert _refresh_log(world).exists() and _refresh_log(world).read_text(
+            encoding="utf-8").strip(), "Sperre nicht im Protokoll"
+    finally:
+        holder.kill()
+        holder.wait()
+
+
+def test_1358_running_loop_takes_over_rerun_order(world):
+    """AC-2. GIVEN laufender `run` (Sitzung bleibt working, retry_minutes 2) WHEN während des
+    Laufs ein Auftrag `spread` hinterlegt wird THEN installiert er neu (marketplace update 2x),
+    verteilt erneut (2 Starts auf imac) und löscht den Auftrag."""
+    world.write_installed([world.entry("user", version="4.35.0")])
+    world.write_state()
+    world.set_config(retry_minutes=2)
+    world.set_claude(version="4.35.0", outcome="up_to_date")
+    world.set_herdr(agent_list=[[_agent("p1", "working")]], procs={"p1": 1301},
+                    screens={"p1": SCREEN_EMPTY}, machines=IMAC)
+    world.set_ps({1301: lstart(OLD_START)})
+    proc = subprocess.Popen([PY, str(MODULE), "run"], cwd=str(world.root),
+                            env=world.env(OPENSPEC_PLUGIN_REFRESH_SLEEP="1"),
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL)
+    try:
+        assert wait_for(lambda: world.count(["ls", "--json"]) >= 1, timeout=15)
+        _rerun(world).write_text("spread", encoding="utf-8")
+        proc.wait(timeout=40)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+    updates = [c for c in world.claude_calls()
+               if c["args"][:3] == ["plugin", "marketplace", "update"]]
+    assert len(updates) == 2, f"{len(updates)} Installationen statt 2"
+    assert _spread_starts(world) == 2, world.ssh_calls()
+    assert not _rerun(world).exists(), "Auftrag nicht gelöscht"
+
+
+def test_1358_spread_copies_newest_installed_module(world):
+    """AC-3. GIVEN installierte Versionen 4.35.0 und 4.36.0 mit eigenem
+    `core/hooks/plugin_refresh.py` WHEN `run` verteilt THEN geht die Datei der höchsten
+    Version per ssh-stdin raus, nicht `__file__`."""
+    entries = [world.entry("user", version="4.35.0"), world.entry("user", version="4.36.0")]
+    world.write_installed(entries)
+    world.write_state(target_version="4.36.0")
+    sources = {}
+    for e in entries:
+        f = Path(e["installPath"]) / "core" / "hooks" / "plugin_refresh.py"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(f"# Stand {e['version']}\n".encode("utf-8"))
+        sources[e["version"]] = hashlib.sha256(f.read_bytes()).hexdigest()
+    world.set_claude(version="4.36.0", outcome="up_to_date")
+    world.set_herdr(agent_list=[[]], machines=IMAC)
+    ok(world.run("run"))
+    assert wait_for(lambda: any(c["stdin_len"] for c in world.ssh_calls()))
+    copies = [c["stdin_sha"] for c in world.ssh_calls() if c["stdin_len"]]
+    assert copies == [sources["4.36.0"]], (copies, sources)
+
+
+def test_1358_spread_without_installed_module_copies_own_file(world):
+    """AC-3 (Rückfall). GIVEN Installationsordner ohne `plugin_refresh.py` WHEN verteilt
+    THEN geht die eigene Datei raus."""
+    _reload_world(world)
+    world.set_claude(version="4.35.0", outcome="up_to_date")
+    world.set_herdr(agent_list=[[]], machines=IMAC)
+    ok(world.run("run"))
+    assert wait_for(lambda: any(c["stdin_len"] for c in world.ssh_calls()))
+    copies = [c["stdin_sha"] for c in world.ssh_calls() if c["stdin_len"]]
+    assert copies == [hashlib.sha256(MODULE.read_bytes()).hexdigest()]
+
+
+def test_1358_log_lines_with_time_and_bounded_size(world):
+    """AC-4. GIVEN ein Lauf WHEN er läuft THEN Zeilen mit Uhrzeit in
+    `~/.claude/openspec/plugin_refresh.log`; vorbefüllt mit 100 KB bleibt die Datei klein."""
+    import re
+    _reload_world(world)
+    world.set_claude(version="4.35.0", outcome="up_to_date")
+    world.set_herdr(agent_list=[[]], machines=IMAC)
+    ok(world.run("run"))
+    log = _refresh_log(world)
+    assert log.exists(), "kein Protokoll"
+    lines = [ln for ln in log.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    assert len(lines) >= 2, lines
+    for ln in lines:
+        assert re.match(r"^[\d\-./T: ]{8,}", ln) and re.search(r"\d{2}:\d{2}", ln[:30]), ln
+
+    log.write_text(("x" * 99 + "\n") * 1000, encoding="utf-8")
+    assert log.stat().st_size == 100_000
+    ok(world.run("run"))
+    assert log.stat().st_size <= 70_000, log.stat().st_size
+
+
+def test_1358_indented_draft_line_is_no_title_rule():
+    """AC-5. GIVEN Entwurfs-Folgezeile mit zwei führenden Leerzeichen, die auf `… ─` endet
+    WHEN `_is_rule` THEN keine Trennlinie; Titel-Linie mit einem Leerzeichen bleibt eine."""
+    mod = _load_module()
+    assert mod._is_rule("  Entwurf der Antwort endet hier lang genug für die Prüfung… ─") is False
+    assert mod._is_rule(" Ich sehe jetzt zum ersten mal die neuen Ansichten… ─") is True
+
+
+def test_1358_f003_tab_or_nbsp_indent_is_no_title_rule():
+    """F003. GIVEN Titel-Linie mit Tab oder NBSP als Einzug WHEN `_is_rule` THEN keine
+    Trennlinie (Einzug nur aus echten Leerzeichen)."""
+    mod = _load_module()
+    title = "Ich sehe jetzt zum ersten mal die neuen Ansichten… ─"
+    assert mod._is_rule("\t" + title) is False
+    assert mod._is_rule("\xa0" + title) is False
+
+
+def test_1358_f001_final_order_runs_full_reload(world):
+    """F001/F002. GIVEN ein liegender Auftrag beim Ende eines `reload`- bzw. `update`-Laufs
+    WHEN der Lauf in den Schlussteil kommt THEN übernimmt er ihn vollständig: installiert
+    neu und lädt nach (weitere `ls`-Runde), die Datei ist danach weg."""
+    _reload_world(world)
+    world.set_claude(version="4.35.0", outcome="up_to_date")
+    world.sessions({"p1": 1401}, status="working")
+    _rerun(world).write_text("local", encoding="utf-8")
+    ok(world.run("reload"))
+    assert world.count(["ls", "--json"]) >= 2, "Auftrag ohne Nachladen übernommen"
+    assert any(c["args"][:3] == ["plugin", "marketplace", "update"] for c in world.claude_calls())
+    assert not _rerun(world).exists()
+
+    world.clear_logs()
+    _rerun(world).write_text("local", encoding="utf-8")
+    ok(world.run("update"))
+    assert world.count(["ls", "--json"]) >= 1, "update-Lauf lädt für den Auftrag nicht nach"
+    assert not _rerun(world).exists()
+
+
+@pytest.mark.parametrize("inhalt,local_only,erwartet", [
+    ("spread", False, ("run",)),
+    ("local", False, ("run", "--local-only")),
+    ("spread", True, ("run", "--local-only")),
+])
+def test_1358_f002_order_after_release_spawns_follow_up(tmp_path, monkeypatch, inhalt,
+                                                       local_only, erwartet):
+    """F002. GIVEN ein Auftrag erscheint erst nach dem Freigeben der Sperre WHEN `main` endet
+    THEN startet es einen losgelösten Folgelauf mit passenden Argumenten und lässt die Datei
+    liegen."""
+    home = tmp_path / "home"
+    (home / ".claude" / "openspec").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("OPENSPEC_PLUGIN_REFRESH", "1")
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+    mod = _load_module()
+    rerun = home / ".claude" / "openspec" / "plugin_refresh.rerun"
+    calls = []
+    original_release = mod.release_lock
+
+    def late_release():
+        original_release()
+        rerun.write_text(inhalt, encoding="utf-8")
+
+    monkeypatch.setattr(mod, "release_lock", late_release)
+    monkeypatch.setattr(mod, "do_update", lambda *a, **k: None)
+    monkeypatch.setattr(mod, "find_binary", lambda *a, **k: None)
+    monkeypatch.setattr(mod, "spawn", lambda *args: calls.append(args))
+    argv = ["run", "--local-only"] if local_only else ["run"]
+    mod.main(argv)
+    assert calls == [erwartet]
+    assert rerun.read_text(encoding="utf-8") == inhalt, "Datei darf nicht gelöscht werden"

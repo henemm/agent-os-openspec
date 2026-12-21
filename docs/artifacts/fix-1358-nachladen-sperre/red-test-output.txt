@@ -1,0 +1,230 @@
+bringing up nodes...
+bringing up nodes...
+
+...................................F............F....F.....FF........... [ 50%]
+..............................................................FFFF....   [100%]
+=================================== FAILURES ===================================
+____________________ test_1358_busy_lock_leaves_rerun_order ____________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+world = <test_plugin_refresh_746.World object at 0x1071d87d0>
+
+    def test_1358_busy_lock_leaves_rerun_order(world):
+        """AC-1. GIVEN ein lebender Lauf hält die Sperre WHEN `run` / `run --local-only` /
+        `update` startet THEN Ende ohne claude-/hc-Aufrufe, Auftrag `plugin_refresh.rerun` mit
+        `spread` bzw. `local`, Zeile im Protokoll."""
+        _reload_world(world)
+        world.sessions({"p1": 1201})
+        holder = subprocess.Popen(["sleep", "30"])
+        try:
+            world.lock.write_text(str(holder.pid), encoding="utf-8")
+            for args, erwartet in ((["run"], "spread"), (["run", "--local-only"], "local"),
+                                   (["update"], "local")):
+                if _rerun(world).exists():
+                    _rerun(world).unlink()
+                t0 = time.time()
+                ok(world.run(*args))
+                assert time.time() - t0 < 10
+>               assert _rerun(world).exists(), f"kein Auftrag bei {args}"
+E               AssertionError: kein Auftrag bei ['run']
+E               assert False
+E                +  where False = exists()
+E                +    where exists = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2763/popen-gw2/test_1358_busy_lock_leaves_rer0/w/home/.claude/openspec/plugin_refresh.rerun').exists
+E                +      where PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2763/popen-gw2/test_1358_busy_lock_leaves_rer0/w/home/.claude/openspec/plugin_refresh.rerun') = _rerun(<test_plugin_refresh_746.World object at 0x1071d87d0>)
+
+tests/test_plugin_refresh_746.py:1537: AssertionError
+________________ test_1358_running_loop_takes_over_rerun_order _________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+world = <test_plugin_refresh_746.World object at 0x107523f20>
+
+    def test_1358_running_loop_takes_over_rerun_order(world):
+        """AC-2. GIVEN laufender `run` (Sitzung bleibt working, retry_minutes 2) WHEN während des
+        Laufs ein Auftrag `spread` hinterlegt wird THEN installiert er neu (marketplace update 2x),
+        verteilt erneut (2 Starts auf imac) und löscht den Auftrag."""
+        world.write_installed([world.entry("user", version="4.35.0")])
+        world.write_state()
+        world.set_config(retry_minutes=2)
+        world.set_claude(version="4.35.0", outcome="up_to_date")
+        world.set_herdr(agent_list=[[_agent("p1", "working")]], procs={"p1": 1301},
+                        screens={"p1": SCREEN_EMPTY}, machines=IMAC)
+        world.set_ps({1301: lstart(OLD_START)})
+        proc = subprocess.Popen([PY, str(MODULE), "run"], cwd=str(world.root),
+                                env=world.env(OPENSPEC_PLUGIN_REFRESH_SLEEP="1"),
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+        try:
+            assert wait_for(lambda: world.count(["ls", "--json"]) >= 1, timeout=15)
+            _rerun(world).write_text("spread", encoding="utf-8")
+            proc.wait(timeout=40)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+        updates = [c for c in world.claude_calls()
+                   if c["args"][:3] == ["plugin", "marketplace", "update"]]
+>       assert len(updates) == 2, f"{len(updates)} Installationen statt 2"
+E       AssertionError: 1 Installationen statt 2
+E       assert 1 == 2
+E        +  where 1 = len([{'args': ['plugin', 'marketplace', 'update', 'testmarkt'], 'cwd': '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2763/popen-gw2/test_1358_running_loop_takes_o0/w/home'}])
+
+tests/test_plugin_refresh_746.py:1572: AssertionError
+_______________ test_1358_spread_copies_newest_installed_module ________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+world = <test_plugin_refresh_746.World object at 0x1075235c0>
+
+    def test_1358_spread_copies_newest_installed_module(world):
+        """AC-3. GIVEN installierte Versionen 4.35.0 und 4.36.0 mit eigenem
+        `core/hooks/plugin_refresh.py` WHEN `run` verteilt THEN geht die Datei der höchsten
+        Version per ssh-stdin raus, nicht `__file__`."""
+        entries = [world.entry("user", version="4.35.0"), world.entry("user", version="4.36.0")]
+        world.write_installed(entries)
+        world.write_state(target_version="4.36.0")
+        sources = {}
+        for e in entries:
+            f = Path(e["installPath"]) / "core" / "hooks" / "plugin_refresh.py"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(f"# Stand {e['version']}\n".encode("utf-8"))
+            sources[e["version"]] = hashlib.sha256(f.read_bytes()).hexdigest()
+        world.set_claude(version="4.36.0", outcome="up_to_date")
+        world.set_herdr(agent_list=[[]], machines=IMAC)
+        ok(world.run("run"))
+        assert wait_for(lambda: any(c["stdin_len"] for c in world.ssh_calls()))
+        copies = [c["stdin_sha"] for c in world.ssh_calls() if c["stdin_len"]]
+>       assert copies == [sources["4.36.0"]], (copies, sources)
+E       AssertionError: (['a0c63fa1dedb9b89131280bd5eb85163c6146df099b4b70c9fb724434454e41b'], {'4.35.0': '2c8f0bb94e4fe04b53faee045200a7f760b89070c63028daa740b07b7147d730', '4.36.0': '162e72b13f2861be27683d805c4b55132283cf4d4934db549951ce8d7e89455e'})
+E       assert ['a0c63fa1ded...24434454e41b'] == ['162e72b13f2...ce8d7e89455e']
+E         
+E         At index 0 diff: 'a0c63fa1dedb9b89131280bd5eb85163c6146df099b4b70c9fb724434454e41b' != '162e72b13f2861be27683d805c4b55132283cf4d4934db549951ce8d7e89455e'
+E         Use -v to get more diff
+
+tests/test_plugin_refresh_746.py:1595: AssertionError
+________________ test_1358_log_lines_with_time_and_bounded_size ________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+world = <test_plugin_refresh_746.World object at 0x105ac9310>
+
+    def test_1358_log_lines_with_time_and_bounded_size(world):
+        """AC-4. GIVEN ein Lauf WHEN er läuft THEN Zeilen mit Uhrzeit in
+        `~/.claude/openspec/plugin_refresh.log`; vorbefüllt mit 100 KB bleibt die Datei klein."""
+        import re
+        _reload_world(world)
+        world.set_claude(version="4.35.0", outcome="up_to_date")
+        world.set_herdr(agent_list=[[]], machines=IMAC)
+        ok(world.run("run"))
+        log = _refresh_log(world)
+>       assert log.exists(), "kein Protokoll"
+E       AssertionError: kein Protokoll
+E       assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2763/popen-gw2/test_1358_log_lines_with_time_0/w/home/.claude/openspec/plugin_refresh.log').exists
+
+tests/test_plugin_refresh_746.py:1619: AssertionError
+________________ test_1358_indented_draft_line_is_no_title_rule ________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+    def test_1358_indented_draft_line_is_no_title_rule():
+        """AC-5. GIVEN Entwurfs-Folgezeile mit zwei führenden Leerzeichen, die auf `… ─` endet
+        WHEN `_is_rule` THEN keine Trennlinie; Titel-Linie mit einem Leerzeichen bleibt eine."""
+        mod = _load_module()
+>       assert mod._is_rule("  Entwurf der Antwort endet hier lang genug für die Prüfung… ─") is False
+E       AssertionError: assert True is False
+E        +  where True = <function _is_rule at 0x107ea9bc0>('  Entwurf der Antwort endet hier lang genug für die Prüfung… ─')
+E        +    where <function _is_rule at 0x107ea9bc0> = <module 'plugin_refresh_1358_under_test' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1358-plugin-nachladen/core/hooks/plugin_refresh.py'>._is_rule
+
+tests/test_plugin_refresh_746.py:1635: AssertionError
+______________ test_1372_title_rule_recognised_indented_draft_not ______________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+    def test_1372_title_rule_recognised_indented_draft_not():
+        """AC-6. GIVEN Titel-Trennlinie (höchstens ein führendes Leerzeichen) bzw. eingerückte
+        Entwurfszeile WHEN `_trennlinie` THEN True bzw. False (wie `plugin_refresh._is_rule`)."""
+        hk = _hk()
+        assert hk._trennlinie("  Entwurf der Antwort endet hier lang genug für die Prüfung… ─") is False
+>       assert hk._trennlinie(" Ich sehe jetzt zum ersten mal die neuen Ansichten… ─") is True
+E       AssertionError: assert False is True
+E        +  where False = <function _trennlinie at 0x10b83eb90>(' Ich sehe jetzt zum ersten mal die neuen Ansichten… ─')
+E        +    where <function _trennlinie at 0x10b83eb90> = <module 'herdr_kontext' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1358-plugin-nachladen/core/hooks/herdr_kontext.py'>._trennlinie
+
+tests/test_herdr_kontext_1178.py:1347: AssertionError
+____________ test_1372_input_under_title_rule_is_read[\u276f -leer] ____________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+eingabe = '❯ ', erwartet = 'leer'
+
+    @pytest.mark.parametrize("eingabe,erwartet", [
+        ("❯\xa0", "leer"),
+        ("❯ ", "leer"),
+        ("❯\xa0halber Satz vom PO", "text"),
+    ])
+    def test_1372_input_under_title_rule_is_read(eingabe, erwartet):
+        """AC-6. GIVEN Eingabezeile unter der Titel-Trennlinie WHEN gelesen THEN leer bzw. Text
+        erkannt (`_eingabe` liefert die Zeichen, nicht None)."""
+        hk = _hk()
+        daten = _titel_screen(eingabe)
+>       assert hk._eingabe(daten) is not None
+E       AssertionError: assert None is not None
+E        +  where None = <function _eingabe at 0x109d401a0>(b'Antwort der Sitzung\r\n\x1b[0m\x1b[38;2;138;138;138mfix-1358-titelrahmen Ruhende Sitzung nachladen\xe2\x80\xa6 \xe2\...0\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\x1b[0m\r\n? fuer Kurzbefehle\r\n')
+E        +    where <function _eingabe at 0x109d401a0> = <module 'herdr_kontext' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1358-plugin-nachladen/core/hooks/herdr_kontext.py'>._eingabe
+
+tests/test_herdr_kontext_1178.py:1367: AssertionError
+__________ test_1372_input_under_title_rule_is_read[\u276f\xa0-leer] ___________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+eingabe = '❯\xa0', erwartet = 'leer'
+
+    @pytest.mark.parametrize("eingabe,erwartet", [
+        ("❯\xa0", "leer"),
+        ("❯ ", "leer"),
+        ("❯\xa0halber Satz vom PO", "text"),
+    ])
+    def test_1372_input_under_title_rule_is_read(eingabe, erwartet):
+        """AC-6. GIVEN Eingabezeile unter der Titel-Trennlinie WHEN gelesen THEN leer bzw. Text
+        erkannt (`_eingabe` liefert die Zeichen, nicht None)."""
+        hk = _hk()
+        daten = _titel_screen(eingabe)
+>       assert hk._eingabe(daten) is not None
+E       AssertionError: assert None is not None
+E        +  where None = <function _eingabe at 0x10b83ecf0>(b'Antwort der Sitzung\r\n\x1b[0m\x1b[38;2;138;138;138mfix-1358-titelrahmen Ruhende Sitzung nachladen\xe2\x80\xa6 \xe2\...0\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\x1b[0m\r\n? fuer Kurzbefehle\r\n')
+E        +    where <function _eingabe at 0x10b83ecf0> = <module 'herdr_kontext' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1358-plugin-nachladen/core/hooks/herdr_kontext.py'>._eingabe
+
+tests/test_herdr_kontext_1178.py:1367: AssertionError
+_ test_1372_input_under_title_rule_is_read[\u276f\xa0halber Satz vom PO-text] __
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+eingabe = '❯\xa0halber Satz vom PO', erwartet = 'text'
+
+    @pytest.mark.parametrize("eingabe,erwartet", [
+        ("❯\xa0", "leer"),
+        ("❯ ", "leer"),
+        ("❯\xa0halber Satz vom PO", "text"),
+    ])
+    def test_1372_input_under_title_rule_is_read(eingabe, erwartet):
+        """AC-6. GIVEN Eingabezeile unter der Titel-Trennlinie WHEN gelesen THEN leer bzw. Text
+        erkannt (`_eingabe` liefert die Zeichen, nicht None)."""
+        hk = _hk()
+        daten = _titel_screen(eingabe)
+>       assert hk._eingabe(daten) is not None
+E       AssertionError: assert None is not None
+E        +  where None = <function _eingabe at 0x109d401a0>(b'Antwort der Sitzung\r\n\x1b[0m\x1b[38;2;138;138;138mfix-1358-titelrahmen Ruhende Sitzung nachladen\xe2\x80\xa6 \xe2\...0\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\x1b[0m\r\n? fuer Kurzbefehle\r\n')
+E        +    where <function _eingabe at 0x109d401a0> = <module 'herdr_kontext' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1358-plugin-nachladen/core/hooks/herdr_kontext.py'>._eingabe
+
+tests/test_herdr_kontext_1178.py:1367: AssertionError
+============================= slowest 5 durations ==============================
+7.90s call     tests/test_plugin_refresh_746.py::test_success_check_reloaded
+7.04s call     tests/test_herdr_kontext_1178.py::test_ac8_prompt_before_clearing_aborts_without_keys
+6.01s call     tests/test_plugin_refresh_746.py::test_hook_session_start_throttled
+4.36s call     tests/test_plugin_refresh_746.py::test_disable_by_config_and_env
+3.65s call     tests/test_plugin_refresh_746.py::test_f001_colored_typed_text_is_not_dim
+=========================== short test summary info ============================
+FAILED tests/test_plugin_refresh_746.py::test_1358_busy_lock_leaves_rerun_order
+FAILED tests/test_plugin_refresh_746.py::test_1358_running_loop_takes_over_rerun_order
+FAILED tests/test_plugin_refresh_746.py::test_1358_spread_copies_newest_installed_module
+FAILED tests/test_plugin_refresh_746.py::test_1358_log_lines_with_time_and_bounded_size
+FAILED tests/test_plugin_refresh_746.py::test_1358_indented_draft_line_is_no_title_rule
+FAILED tests/test_herdr_kontext_1178.py::test_1372_title_rule_recognised_indented_draft_not
+FAILED tests/test_herdr_kontext_1178.py::test_1372_input_under_title_rule_is_read[\u276f -leer]
+FAILED tests/test_herdr_kontext_1178.py::test_1372_input_under_title_rule_is_read[\u276f\xa0-leer]
+FAILED tests/test_herdr_kontext_1178.py::test_1372_input_under_title_rule_is_read[\u276f\xa0halber Satz vom PO-text]
+9 failed, 133 passed in 42.93s

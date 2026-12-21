@@ -1329,3 +1329,48 @@ def test_1178e_broken_lines_and_unreadable_subagent_file(welt):
     assert _aufhaltend([SHELL_PH, AGENT_PH], str(protokoll)) == [SHELL_PH]
     (welt.tmp / "transcript" / "subagents" / "agent-kaputt.jsonl").mkdir(parents=True)
     assert _aufhaltend([SHELL_PH, AGENT_PH], str(protokoll)) == [SHELL_PH, AGENT_PH]
+
+
+# --- #1358/#1372: Titel-Trennlinie `<Titel>… ─` ---------------------------------------
+
+def _hk():
+    sys.path.insert(0, str(HOOKS_DIR))
+    import herdr_kontext
+    return herdr_kontext
+
+
+def test_1372_title_rule_recognised_indented_draft_not():
+    """AC-6. GIVEN Titel-Trennlinie (höchstens ein führendes Leerzeichen) bzw. eingerückte
+    Entwurfszeile WHEN `_trennlinie` THEN True bzw. False (wie `plugin_refresh._is_rule`)."""
+    hk = _hk()
+    assert hk._trennlinie("  Entwurf der Antwort endet hier lang genug für die Prüfung… ─") is False
+    assert hk._trennlinie(" Ich sehe jetzt zum ersten mal die neuen Ansichten… ─") is True
+
+
+def _titel_screen(eingabe: str) -> bytes:
+    oben = "\x1b[0m\x1b[38;2;138;138;138mfix-1358-titelrahmen Ruhende Sitzung nachladen… ─\x1b[0m"
+    unten = "\x1b[0m\x1b[38;2;138;138;138m" + "─" * 52 + "\x1b[0m"
+    return (f"Antwort der Sitzung\r\n{oben}\r\n{eingabe}\r\n{unten}\r\n? fuer Kurzbefehle\r\n"
+            ).encode("utf-8")
+
+
+@pytest.mark.parametrize("eingabe,erwartet", [
+    ("❯\xa0", "leer"),
+    ("❯ ", "leer"),
+    ("❯\xa0halber Satz vom PO", "text"),
+])
+def test_1372_input_under_title_rule_is_read(eingabe, erwartet):
+    """AC-6. GIVEN Eingabezeile unter der Titel-Trennlinie WHEN gelesen THEN leer bzw. Text
+    erkannt (`_eingabe` liefert die Zeichen, nicht None)."""
+    hk = _hk()
+    daten = _titel_screen(eingabe)
+    assert hk._eingabe(daten) is not None
+    assert hk.eingabe_art(daten) == erwartet
+
+
+def test_1372_f003_tab_or_nbsp_indent_is_no_title_rule():
+    """F003. GIVEN Titel-Linie mit Tab oder NBSP als Einzug WHEN `_trennlinie` THEN False."""
+    hk = _hk()
+    titel = "Ich sehe jetzt zum ersten mal die neuen Ansichten… ─"
+    assert hk._trennlinie("\t" + titel) is False
+    assert hk._trennlinie("\xa0" + titel) is False
