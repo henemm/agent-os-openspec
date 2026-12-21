@@ -161,7 +161,7 @@ function anzeigename(p, gemerkt) {
 // Eine Zeile je Gruppe (#1264); `gemerkt` und `namen`: { repo: zuletzt gesehener Ordnername }.
 // `auftraege` aus beauftragt() (#1334): Projekte mit beauftragtem Epic stehen oben.
 export function cockpit(alle, stapel, github, gemerkt = {}, auftraege = [], amLeitstand = null) {
-  const weg = new Set(reihe(github?.archiviert).map(r => gruppe({ repo: r }))), da = x => !weg.has(gruppe(x)); // archivierte Repos fehlen überall (#1373)
+  const weg = new Set(reihe(github?.archiviert).map(r => text(r).toLowerCase())), da = x => !weg.has(text(x.repo || x.projekt || x.name).toLowerCase()); // archivierte Repos fehlen überall, je Repo, nicht je Gruppe (#1373)
   if (weg.size) [alle, stapel, github] = [alle.filter(da), stapel.filter(da), { ...github, epics: github.epics.filter(da), heute: github.heute.filter(da) }];
   const tabelle = new Map();
   const von = x => {

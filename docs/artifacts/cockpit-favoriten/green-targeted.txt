@@ -1,13 +1,13 @@
 ============================= test session starts ==============================
 platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
 rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1373
-collected 581 items
+collected 583 items
 
 tests/test_backlog_ansicht_1265.py ..................................... [  6%]
 ..                                                                       [  6%]
 tests/test_backlog_auswahl_1290.py ................................      [ 12%]
 tests/test_backlog_reihenfolge_1266.py .......                           [ 13%]
-tests/test_cockpit_aufraeumen_1345.py ...............                    [ 16%]
+tests/test_cockpit_aufraeumen_1345.py ...............                    [ 15%]
 tests/test_cockpit_briefing_karte_1344.py .............................  [ 20%]
 tests/test_cockpit_dateiliste_1297.py ..                                 [ 21%]
 tests/test_cockpit_karte_bilder_1343.py .........                        [ 22%]
@@ -21,12 +21,12 @@ tests/test_herdr_app_cockpit_1262.py ...........                         [ 48%]
 tests/test_herdr_app_cockpit_1282.py ................                    [ 51%]
 tests/test_herdr_app_cockpit_1300.py ......                              [ 52%]
 tests/test_herdr_app_cockpit_1314.py ...........                         [ 54%]
-tests/test_herdr_app_cockpit_1317.py ................                    [ 57%]
+tests/test_herdr_app_cockpit_1317.py ................                    [ 56%]
 tests/test_herdr_app_cockpit_1334.py .........................           [ 61%]
 tests/test_herdr_app_cockpit_1335.py ...                                 [ 61%]
 tests/test_herdr_app_cockpit_1370.py .....................               [ 65%]
 tests/test_herdr_app_cockpit_1371.py ................                    [ 68%]
-tests/test_herdr_app_cockpit_1373.py .......................             [ 72%]
+tests/test_herdr_app_cockpit_1373.py .........................           [ 72%]
 tests/test_herdr_app_cockpit_1388.py ...                                 [ 72%]
 tests/test_herdr_app_eingabe_1257.py ...................                 [ 76%]
 tests/test_herdr_app_projektgruppen_1264.py ........................     [ 80%]
@@ -36,4 +36,4 @@ tests/test_herdr_app_ticketverlauf_1310.py .......                       [ 87%]
 tests/test_leitstand_fragen_1378.py .................................... [ 94%]
 ..................................                                       [100%]
 
-======================== 581 passed in 90.74s (0:01:30) ========================
+======================== 583 passed in 88.14s (0:01:28) ========================

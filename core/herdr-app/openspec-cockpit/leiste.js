@@ -68,7 +68,7 @@ export const leisteTeile = ({ div, h_flex, v_flex, oeffnen, merke, stand }) => (
 
   // Stern (#1373): ★ Favorit, ☆ nicht; setzt oder löst den Favoriten (gruppe()-Schlüssel in `openspec.leitstand`), öffnet nichts.
   stern(t, p) {
-    const k = gruppe(p), alt = stand().favoriten ?? [], an = alt.includes(k);
+    const k = gruppe(p), alt = Array.isArray(stand().favoriten) ? stand().favoriten : [], an = alt.includes(k);
     return div().id(`lw-stern-${p.name}`).flex_none().text_size(15).text_color(an ? t.accent : t.dim).cursor_pointer().hover(s => s.opacity(0.75))
       .on_click((_e, cx) => { cx.stop_propagation(); merke({ favoriten: an ? alt.filter(x => x !== k) : [...alt, k] }); this.h.focus(); cx.notify(); }).child(an ? "★" : "☆");
   },

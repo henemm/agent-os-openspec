@@ -283,3 +283,31 @@ class TestArchiv:
         assert "3 weitere Projekte" in texte(finde(b[0]["baum"], "lw-weitere"))
         assert "Altlast" not in b[0]["texte"]
         assert "1 Epic beauftragt, an keinem wird gearbeitet · 15 offene Epics · 18 von 37 Issues fertig" in b[0]["texte"]
+
+
+NEU = epic(85, "Neuanfang", "neu", [teil(86), teil(87, True)])
+NEU_HEUTE = [{"number": 88, "title": "Erledigt", "closedAt": "2026-12-18T17:00:00Z", "repository": {"name": "neu"}}]
+GRUPPE = ("const pj = await import('./projekte.js'); pj.anzeigeSetzen(JSON.stringify({ imac: { anzeige: { Gruppe: ['alt', 'neu'] } } }));"
+          " const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, []);"
+          " return b.projekte.map(p => ({ name: p.name, epics: p.epics.map(z => z.nr), heute: p.heute.map(h => h.nr),"
+          " sitzungen: p.sitzungen.map(x => x.address), wartet: p.wartet.length })).concat([b.zahlen]);")
+
+
+@braucht_node
+class TestArchivJeRepo:
+    def test_gruppe_mit_archiviertem_und_aktivem_repo(self, jsb):  # AC-8: Archiv gilt je Repo, nicht je Gruppe (F001)
+        s = [sitzung("t9", status="working", projekt="alt", ticket="81"), sitzung("t10", projekt="alt", ticket="81"),
+             sitzung("t11", status="working", projekt="neu", ticket="86")]
+        gh = mit_archiv([ALT, NEU], ALT_HEUTE + NEU_HEUTE, {"alt": True, "neu": False})
+        *projekte, zahlen = jsb(GRUPPE, s=s, gh=gh)
+        assert [p["name"] for p in projekte] == ["Gruppe"]
+        p = projekte[0]
+        assert p["epics"] == ["85"] and p["heute"] == ["88"] and p["sitzungen"] == ["t11"] and p["wartet"] == 0
+        z = {x["id"]: x["n"] for x in zahlen}
+        assert z["heute"] == 1 and z["wartet"] == 0 and z["laeuft"] == 1
+        *nur_alt, _ = jsb(GRUPPE, s=s[:2], gh=mit_archiv([ALT], ALT_HEUTE, {"alt": True}))
+        assert nur_alt == []  # nichts mehr in der Gruppe: sie verschwindet
+
+    def test_kaputter_merker_wirft_nicht(self, tmp_path, monkeypatch):  # AC-7 (F002): favoriten kein Array
+        b = zeichnen(tmp_path, monkeypatch, favoriten="kaputt", aktionen=[{"klick": "lw-stern-kasse"}])
+        assert bloecke(b[0]) == REIHE and favoriten(b[1]) == ["kasse"]
