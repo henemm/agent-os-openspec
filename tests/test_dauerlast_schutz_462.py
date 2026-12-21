@@ -147,3 +147,41 @@ def test_waechter_cli_meldet_und_beendet_nie_mit_fehler():
         r = subprocess.run([sys.executable, str(HOOKS / "process_watchdog.py"), mode, "--dry-run"],
                            input="{}", capture_output=True, text=True, timeout=30)
         assert r.returncode == 0, (mode, r.stderr)
+
+
+def _run_install(tmp_path, python):
+    """Installationsskript mit Platzhalter-launchctl und eigenem HOME ausfuehren."""
+    import subprocess
+    import sys
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    (stub / "launchctl").write_text("#!/bin/sh\nexit 0\n")
+    (stub / "launchctl").chmod(0o755)
+    home = tmp_path / "home"
+    home.mkdir()
+    env = {"PATH": f"{stub}:/usr/bin:/bin", "HOME": str(home), "WATCHDOG_PYTHON": python}
+    wd = REPO_ROOT / "core" / "hooks" / "process_watchdog.py"
+    res = subprocess.run(["bash", str(REPO_ROOT / "scripts" / "install_watchdog_service.sh"), str(wd)],
+                         env=env, capture_output=True, text=True, timeout=60)
+    plist = home / "Library" / "LaunchAgents" / "com.henemm.process-watchdog.plist"
+    return res, plist
+
+
+def test_install_traegt_python_der_sitzung_ein(tmp_path):
+    """#462: der Dienst laeuft mit dem Python der Hooks, nicht mit /usr/bin/python3 (3.9)."""
+    import sys
+    res, plist = _run_install(tmp_path, sys.executable)
+    assert res.returncode == 0, res.stderr
+    text = plist.read_text()
+    assert f"<string>{sys.executable}</string>" in text
+    assert "/usr/bin/python3" not in text and "__PYTHON__" not in text
+
+
+def test_install_lehnt_python_ohne_bash_gate_ab(tmp_path):
+    """#462: kann das Python bash_gate nicht laden, wird kein still leerer Dienst eingetragen."""
+    fake = tmp_path / "altpython"
+    fake.write_text("#!/bin/sh\nexit 1\n")
+    fake.chmod(0o755)
+    res, plist = _run_install(tmp_path, str(fake))
+    assert res.returncode != 0
+    assert not plist.exists()
