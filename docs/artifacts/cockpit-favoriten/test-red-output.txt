@@ -1,0 +1,399 @@
+F.FFFFFFFFFFFFF.FFFFFFF                                                  [100%]
+=================================== FAILURES ===================================
+________________ TestOhneFavorit.test_alle_bloecke_keine_zeile _________________
+tests/test_herdr_app_cockpit_1373.py:76: in test_alle_bloecke_keine_zeile
+    x = sicht(jsb, fav)
+        ^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:49: in sicht
+    return jsb(SICHT, s=list(s), gh=gh, t=[leitstand("45", projekt="garten")], fav=list(fav), auf=auf)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1282.py:32: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_alle_bloecke_keine_zeile0/lauf.mjs:4
+E     const erg = await (async () => { const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t ?? [])); return { projekte: b.projekte, kopf: m.landkartenKopf(b), zahlen: b.zahlen, sicht: m.favoritenSicht(b.projekte, d.fav, d.auf) }; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                                                                          ^
+E     
+E     TypeError: m.favoritenSicht is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_alle_bloecke_keine_zeile0/lauf.mjs:4:230
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_alle_bloecke_keine_zeile0/lauf.mjs:4:276
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+___________ TestMitFavorit.test_nur_favoriten_als_bloecke_und_zeile ____________
+tests/test_herdr_app_cockpit_1373.py:93: in test_nur_favoriten_als_bloecke_und_zeile
+    x = sicht(jsb, ["kasse"])
+        ^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:49: in sicht
+    return jsb(SICHT, s=list(s), gh=gh, t=[leitstand("45", projekt="garten")], fav=list(fav), auf=auf)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1282.py:32: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_nur_favoriten_als_bloecke0/lauf.mjs:4
+E     const erg = await (async () => { const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t ?? [])); return { projekte: b.projekte, kopf: m.landkartenKopf(b), zahlen: b.zahlen, sicht: m.favoritenSicht(b.projekte, d.fav, d.auf) }; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                                                                          ^
+E     
+E     TypeError: m.favoritenSicht is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_nur_favoriten_als_bloecke0/lauf.mjs:4:230
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_nur_favoriten_als_bloecke0/lauf.mjs:4:276
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+________________ TestMitFavorit.test_alle_favoriten_keine_zeile ________________
+tests/test_herdr_app_cockpit_1373.py:104: in test_alle_favoriten_keine_zeile
+    x = sicht(jsb, REIHE)
+        ^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:49: in sicht
+    return jsb(SICHT, s=list(s), gh=gh, t=[leitstand("45", projekt="garten")], fav=list(fav), auf=auf)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1282.py:32: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_alle_favoriten_keine_zeil0/lauf.mjs:4
+E     const erg = await (async () => { const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t ?? [])); return { projekte: b.projekte, kopf: m.landkartenKopf(b), zahlen: b.zahlen, sicht: m.favoritenSicht(b.projekte, d.fav, d.auf) }; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                                                                          ^
+E     
+E     TypeError: m.favoritenSicht is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_alle_favoriten_keine_zeil0/lauf.mjs:4:230
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_alle_favoriten_keine_zeil0/lauf.mjs:4:276
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+________________________ TestMitFavorit.test_gezeichnet ________________________
+tests/test_herdr_app_cockpit_1373.py:109: in test_gezeichnet
+    assert bloecke(bild) == ["kasse"]
+E   AssertionError: assert ['garten', 's...asse', 'leer'] == ['kasse']
+E     
+E     At index 0 diff: 'garten' != 'kasse'
+E     Left contains 3 more items, first extra item: 'shop'
+E     Use -v to get more diff
+_____________ TestHinweise.test_fragen_und_sitzungen_der_uebrigen ______________
+tests/test_herdr_app_cockpit_1373.py:119: in test_fragen_und_sitzungen_der_uebrigen
+    x = sicht(jsb, ["kasse"], s=FRAGEN)  # Fragen in shop und leer, eine Sitzung arbeitet in shop
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:49: in sicht
+    return jsb(SICHT, s=list(s), gh=gh, t=[leitstand("45", projekt="garten")], fav=list(fav), auf=auf)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1282.py:32: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_fragen_und_sitzungen_der_0/lauf.mjs:4
+E     const erg = await (async () => { const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t ?? [])); return { projekte: b.projekte, kopf: m.landkartenKopf(b), zahlen: b.zahlen, sicht: m.favoritenSicht(b.projekte, d.fav, d.auf) }; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                                                                          ^
+E     
+E     TypeError: m.favoritenSicht is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_fragen_und_sitzungen_der_0/lauf.mjs:4:230
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_fragen_und_sitzungen_der_0/lauf.mjs:4:276
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_________________________ TestHinweise.test_nur_fragen _________________________
+tests/test_herdr_app_cockpit_1373.py:132: in test_nur_fragen
+    assert sicht(jsb, ["kasse"], s=s)["sicht"]["zeile"]["hinweis"] == "1 Frage wartet"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:49: in sicht
+    return jsb(SICHT, s=list(s), gh=gh, t=[leitstand("45", projekt="garten")], fav=list(fav), auf=auf)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1282.py:32: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_nur_fragen0/lauf.mjs:4
+E     const erg = await (async () => { const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t ?? [])); return { projekte: b.projekte, kopf: m.landkartenKopf(b), zahlen: b.zahlen, sicht: m.favoritenSicht(b.projekte, d.fav, d.auf) }; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                                                                          ^
+E     
+E     TypeError: m.favoritenSicht is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_nur_fragen0/lauf.mjs:4:230
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_nur_fragen0/lauf.mjs:4:276
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_________________________ TestHinweise.test_gezeichnet _________________________
+tests/test_herdr_app_cockpit_1373.py:138: in test_gezeichnet
+    assert z, "keine Zeile „weitere Projekte“"
+E   AssertionError: keine Zeile „weitere Projekte“
+E   assert None
+___________________________ TestEinzeilen.test_texte ___________________________
+tests/test_herdr_app_cockpit_1373.py:145: in test_texte
+    x = sicht(jsb, ["garten"], auf=True)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:49: in sicht
+    return jsb(SICHT, s=list(s), gh=gh, t=[leitstand("45", projekt="garten")], fav=list(fav), auf=auf)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1282.py:32: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_texte0/lauf.mjs:4
+E     const erg = await (async () => { const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t ?? [])); return { projekte: b.projekte, kopf: m.landkartenKopf(b), zahlen: b.zahlen, sicht: m.favoritenSicht(b.projekte, d.fav, d.auf) }; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                                                                          ^
+E     
+E     TypeError: m.favoritenSicht is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_texte0/lauf.mjs:4:230
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_texte0/lauf.mjs:4:276
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+________________________ TestEinzeilen.test_auf_und_zu _________________________
+tests/test_herdr_app_cockpit_1373.py:153: in test_auf_und_zu
+    b = zeichnen(tmp_path, monkeypatch, favoriten=["garten"], aktionen=[{"klick": "lw-weitere"}, {"klick": "lw-weitere"}])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:36: in zeichnen
+    return zeichnen_1334(tmp_path, geteilt=geteilt, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1334.py:217: in zeichnen
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_auf_und_zu0/h.mjs:47
+E       else { const n = b.finde(a.klick); if (!n || !n.click) throw new Error("kein Klickziel " + a.klick); n.click({}, cx); }
+E                                                                    ^
+E     
+E     Error: kein Klickziel lw-weitere
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_auf_und_zu0/h.mjs:47:64
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', 'h.mjs'], returncode=1, stdout='', stderr='file:///private/var/folder...ders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_auf_und_zu0/h.mjs:47:64\n\nNode.js v26.14.0\n').returncode
+____________ TestEinzeilen.test_klick_auf_einzeile_oeffnet_projekt _____________
+tests/test_herdr_app_cockpit_1373.py:167: in test_klick_auf_einzeile_oeffnet_projekt
+    b = zeichnen(tmp_path, monkeypatch, favoriten=["garten"], aktionen=[{"klick": "lw-weitere"}, {"klick": "lw-e-shop"}])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:36: in zeichnen
+    return zeichnen_1334(tmp_path, geteilt=geteilt, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1334.py:217: in zeichnen
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_klick_auf_einzeile_oeffne0/h.mjs:47
+E       else { const n = b.finde(a.klick); if (!n || !n.click) throw new Error("kein Klickziel " + a.klick); n.click({}, cx); }
+E                                                                    ^
+E     
+E     Error: kein Klickziel lw-weitere
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_klick_auf_einzeile_oeffne0/h.mjs:47:64
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', 'h.mjs'], returncode=1, stdout='', stderr='file:///private/var/folder...x6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_klick_auf_einzeile_oeffne0/h.mjs:47:64\n\nNode.js v26.14.0\n').returncode
+_________________________ TestStern.test_stern_im_kopf _________________________
+tests/test_herdr_app_cockpit_1373.py:175: in test_stern_im_kopf
+    assert "★" in texte(teile(block(bild, "kasse"))[0])
+E   AssertionError: assert '★' in ['kasse', 'ruht · 1 Epic, nicht in Arbeit', '3']
+E    +  where ['kasse', 'ruht · 1 Epic, nicht in Arbeit', '3'] = texte({'name': 'h', 'id': None, 's': {'flex_none': True, 'h': 40, 'px': 12, 'gap': 10, ...}, 'hover': None, ...})
+_______________________ TestStern.test_setzen_und_loesen _______________________
+tests/test_herdr_app_cockpit_1373.py:183: in test_setzen_und_loesen
+    b = zeichnen(tmp_path, monkeypatch, aktionen=[
+tests/test_herdr_app_cockpit_1373.py:36: in zeichnen
+    return zeichnen_1334(tmp_path, geteilt=geteilt, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1334.py:217: in zeichnen
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_setzen_und_loesen0/h.mjs:47
+E       else { const n = b.finde(a.klick); if (!n || !n.click) throw new Error("kein Klickziel " + a.klick); n.click({}, cx); }
+E                                                                    ^
+E     
+E     Error: kein Klickziel lw-stern-kasse
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_setzen_und_loesen0/h.mjs:47:64
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', 'h.mjs'], returncode=1, stdout='', stderr='file:///private/var/folder.../p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_setzen_und_loesen0/h.mjs:47:64\n\nNode.js v26.14.0\n').returncode
+__________________ TestZiffern.test_tasten_nur_volle_bloecke ___________________
+tests/test_herdr_app_cockpit_1373.py:207: in test_tasten_nur_volle_bloecke
+    assert b[1]["zustand"]["projekt"]["projekt"] == "kasse"
+E   AssertionError: assert 'garten' == 'kasse'
+E     
+E     - kasse
+E     + garten
+____________________ TestZiffern.test_einzeilen_ohne_taste _____________________
+tests/test_herdr_app_cockpit_1373.py:214: in test_einzeilen_ohne_taste
+    bild = zeichnen(tmp_path, monkeypatch, favoriten=["garten"], aktionen=[{"klick": "lw-weitere"}])[1]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:36: in zeichnen
+    return zeichnen_1334(tmp_path, geteilt=geteilt, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1334.py:217: in zeichnen
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_einzeilen_ohne_taste0/h.mjs:47
+E       else { const n = b.finde(a.klick); if (!n || !n.click) throw new Error("kein Klickziel " + a.klick); n.click({}, cx); }
+E                                                                    ^
+E     
+E     Error: kein Klickziel lw-weitere
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_einzeilen_ohne_taste0/h.mjs:47:64
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', 'h.mjs'], returncode=1, stdout='', stderr='file:///private/var/folder...qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_einzeilen_ohne_taste0/h.mjs:47:64\n\nNode.js v26.14.0\n').returncode
+______________________ TestMerker.test_wahl_nach_neustart ______________________
+tests/test_herdr_app_cockpit_1373.py:228: in test_wahl_nach_neustart
+    b = zeichnen(tmp_path, monkeypatch, aktionen=[{"klick": "lw-stern-garten"}])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:36: in zeichnen
+    return zeichnen_1334(tmp_path, geteilt=geteilt, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1334.py:217: in zeichnen
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_wahl_nach_neustart0/h.mjs:47
+E       else { const n = b.finde(a.klick); if (!n || !n.click) throw new Error("kein Klickziel " + a.klick); n.click({}, cx); }
+E                                                                    ^
+E     
+E     Error: kein Klickziel lw-stern-garten
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_wahl_nach_neustart0/h.mjs:47:64
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', 'h.mjs'], returncode=1, stdout='', stderr='file:///private/var/folder...p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_wahl_nach_neustart0/h.mjs:47:64\n\nNode.js v26.14.0\n').returncode
+__________________ TestMerker.test_schluessel_ist_die_gruppe ___________________
+tests/test_herdr_app_cockpit_1373.py:236: in test_schluessel_ist_die_gruppe
+    b = zeichnen(tmp_path, monkeypatch, s=s, aktionen=[{"klick": "lw-stern-Obst-Garten"}])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:36: in zeichnen
+    return zeichnen_1334(tmp_path, geteilt=geteilt, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1334.py:217: in zeichnen
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_schluessel_ist_die_gruppe0/h.mjs:47
+E       else { const n = b.finde(a.klick); if (!n || !n.click) throw new Error("kein Klickziel " + a.klick); n.click({}, cx); }
+E                                                                    ^
+E     
+E     Error: kein Klickziel lw-stern-Obst-Garten
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_schluessel_ist_die_gruppe0/h.mjs:47:64
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', 'h.mjs'], returncode=1, stdout='', stderr='file:///private/var/folder...x6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_schluessel_ist_die_gruppe0/h.mjs:47:64\n\nNode.js v26.14.0\n').returncode
+______________ TestMerker.test_ordner_und_rechner_teilen_die_wahl ______________
+tests/test_herdr_app_cockpit_1373.py:243: in test_ordner_und_rechner_teilen_die_wahl
+    x = sicht(jsb, ["obstgarten"], s=s)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:49: in sicht
+    return jsb(SICHT, s=list(s), gh=gh, t=[leitstand("45", projekt="garten")], fav=list(fav), auf=auf)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1282.py:32: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_ordner_und_rechner_teilen0/lauf.mjs:4
+E     const erg = await (async () => { const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t ?? [])); return { projekte: b.projekte, kopf: m.landkartenKopf(b), zahlen: b.zahlen, sicht: m.favoritenSicht(b.projekte, d.fav, d.auf) }; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                                                                          ^
+E     
+E     TypeError: m.favoritenSicht is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_ordner_und_rechner_teilen0/lauf.mjs:4:230
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_ordner_und_rechner_teilen0/lauf.mjs:4:276
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+____________________ TestArchiv.test_abfrage_und_ausgithub _____________________
+tests/test_herdr_app_cockpit_1373.py:258: in test_abfrage_und_ausgithub
+    assert "isArchived" in jsb("return m.ABFRAGE('2026-12-19T00:00:00Z');")
+E   assert 'isArchived' in 'query {\n  epics: search(query: "user:henemm label:epic state:open is:issue sort:updated-desc", type: ISSUE, first: 5...wner(login: "henemm") { repositories(first: 100, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { name } } }\n}'
+E    +  where 'query {\n  epics: search(query: "user:henemm label:epic state:open is:issue sort:updated-desc", type: ISSUE, first: 5...wner(login: "henemm") { repositories(first: 100, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { name } } }\n}' = <function jsb.<locals>.lauf at 0x107a28040>("return m.ABFRAGE('2026-12-19T00:00:00Z');")
+_______________ TestArchiv.test_archiviertes_repo_fehlt_ueberall _______________
+tests/test_herdr_app_cockpit_1373.py:265: in test_archiviertes_repo_fehlt_ueberall
+    mit = sicht(jsb, ["kasse"], auf=True, s=s, gh=mit_archiv([*GH_EPICS, ALT], ALT_HEUTE, {"alt": True, "shop": False}))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:49: in sicht
+    return jsb(SICHT, s=list(s), gh=gh, t=[leitstand("45", projekt="garten")], fav=list(fav), auf=auf)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1282.py:32: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_archiviertes_repo_fehlt_u0/lauf.mjs:4
+E     const erg = await (async () => { const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t ?? [])); return { projekte: b.projekte, kopf: m.landkartenKopf(b), zahlen: b.zahlen, sicht: m.favoritenSicht(b.projekte, d.fav, d.auf) }; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                                                                          ^
+E     
+E     TypeError: m.favoritenSicht is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_archiviertes_repo_fehlt_u0/lauf.mjs:4:230
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_archiviertes_repo_fehlt_u0/lauf.mjs:4:276
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+__________________ TestArchiv.test_ohne_auskunft_bleibt_alles __________________
+tests/test_herdr_app_cockpit_1373.py:275: in test_ohne_auskunft_bleibt_alles
+    x = sicht(jsb, [], s=SITZUNGEN + ALT_SITZUNGEN, gh=mit_archiv([*GH_EPICS, ALT], ALT_HEUTE))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1373.py:49: in sicht
+    return jsb(SICHT, s=list(s), gh=gh, t=[leitstand("45", projekt="garten")], fav=list(fav), auf=auf)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_cockpit_1282.py:32: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_ohne_auskunft_bleibt_alle0/lauf.mjs:4
+E     const erg = await (async () => { const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t ?? [])); return { projekte: b.projekte, kopf: m.landkartenKopf(b), zahlen: b.zahlen, sicht: m.favoritenSicht(b.projekte, d.fav, d.auf) }; })(); console.log(JSON.stringify(erg ?? null));
+E                                                                                                                                                                                                                                          ^
+E     
+E     TypeError: m.favoritenSicht is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_ohne_auskunft_bleibt_alle0/lauf.mjs:4:230
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-3237/test_ohne_auskunft_bleibt_alle0/lauf.mjs:4:276
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+__________________________ TestArchiv.test_gezeichnet __________________________
+tests/test_herdr_app_cockpit_1373.py:280: in test_gezeichnet
+    assert bloecke(zeichnen(tmp_path, monkeypatch, gh=gh, s=SITZUNGEN + ALT_SITZUNGEN)[0]) == REIHE  # ohne Favoriten: kein Block „alt“
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert ['garten', 'a...asse', 'leer'] == ['garten', 's...asse', 'leer']
+E     
+E     At index 1 diff: 'alt' != 'shop'
+E     Left contains one more item: 'leer'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_herdr_app_cockpit_1373.py::TestOhneFavorit::test_alle_bloecke_keine_zeile
+FAILED tests/test_herdr_app_cockpit_1373.py::TestMitFavorit::test_nur_favoriten_als_bloecke_und_zeile
+FAILED tests/test_herdr_app_cockpit_1373.py::TestMitFavorit::test_alle_favoriten_keine_zeile
+FAILED tests/test_herdr_app_cockpit_1373.py::TestMitFavorit::test_gezeichnet
+FAILED tests/test_herdr_app_cockpit_1373.py::TestHinweise::test_fragen_und_sitzungen_der_uebrigen
+FAILED tests/test_herdr_app_cockpit_1373.py::TestHinweise::test_nur_fragen - ...
+FAILED tests/test_herdr_app_cockpit_1373.py::TestHinweise::test_gezeichnet - ...
+FAILED tests/test_herdr_app_cockpit_1373.py::TestEinzeilen::test_texte - Asse...
+FAILED tests/test_herdr_app_cockpit_1373.py::TestEinzeilen::test_auf_und_zu
+FAILED tests/test_herdr_app_cockpit_1373.py::TestEinzeilen::test_klick_auf_einzeile_oeffnet_projekt
+FAILED tests/test_herdr_app_cockpit_1373.py::TestStern::test_stern_im_kopf - ...
+FAILED tests/test_herdr_app_cockpit_1373.py::TestStern::test_setzen_und_loesen
+FAILED tests/test_herdr_app_cockpit_1373.py::TestZiffern::test_tasten_nur_volle_bloecke
+FAILED tests/test_herdr_app_cockpit_1373.py::TestZiffern::test_einzeilen_ohne_taste
+FAILED tests/test_herdr_app_cockpit_1373.py::TestMerker::test_wahl_nach_neustart
+FAILED tests/test_herdr_app_cockpit_1373.py::TestMerker::test_schluessel_ist_die_gruppe
+FAILED tests/test_herdr_app_cockpit_1373.py::TestMerker::test_ordner_und_rechner_teilen_die_wahl
+FAILED tests/test_herdr_app_cockpit_1373.py::TestArchiv::test_abfrage_und_ausgithub
+FAILED tests/test_herdr_app_cockpit_1373.py::TestArchiv::test_archiviertes_repo_fehlt_ueberall
+FAILED tests/test_herdr_app_cockpit_1373.py::TestArchiv::test_ohne_auskunft_bleibt_alles
+FAILED tests/test_herdr_app_cockpit_1373.py::TestArchiv::test_gezeichnet - As...
+21 failed, 2 passed in 3.62s
