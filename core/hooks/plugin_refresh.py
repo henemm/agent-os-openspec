@@ -120,12 +120,22 @@ def leave_rerun(kind: str) -> None:
         pass
 
 
+_rerun_stuck = False  # Auftragsdatei lesbar, aber nicht löschbar (#1397)
+
+
 def take_rerun() -> "str | None":
+    global _rerun_stuck
     path = _rerun_path()
     try:
         kind = path.read_text(encoding="utf-8").strip()
-        path.unlink()
     except Exception:
+        return None
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        return None
+    except Exception:
+        _rerun_stuck = True
         return None
     return kind or "local"
 
@@ -922,7 +932,9 @@ def spread_to_machines(herdr: Herdr) -> None:
         source = _newest_module().read_bytes()
     except Exception:
         return
-    opts = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"]
+    # ClearAllForwardings: belegte Weiterleitungen aus der SSH-Konfiguration brechen sonst ab (#1403)
+    opts = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
+            "-o", "ClearAllForwardings=yes"]
     for machine in herdr.machines():
         if machine.get("state") != "connected":
             continue
@@ -1109,7 +1121,11 @@ def main(argv: list) -> int:
 
 def _respawn_if_pending(local_only: bool) -> None:
     """Auftrag nach dem Freigeben (Rennen im letzten Moment): Folgelauf starten, die Datei
-    bleibt liegen und wird von dessen Schlussteil übernommen."""
+    bleibt liegen und wird von dessen Schlussteil übernommen. Nicht, wenn die Datei sich nicht
+    löschen lässt: jeder Folgelauf startete sonst wieder einen (#1397)."""
+    if _rerun_stuck:
+        _log("Auftrag nicht löschbar: kein Folgelauf")
+        return
     try:
         kind = _rerun_path().read_text(encoding="utf-8").strip()
     except Exception:

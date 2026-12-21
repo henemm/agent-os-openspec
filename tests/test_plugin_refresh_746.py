@@ -1697,3 +1697,33 @@ def test_1358_f002_order_after_release_spawns_follow_up(tmp_path, monkeypatch, i
     mod.main(argv)
     assert calls == [erwartet]
     assert rerun.read_text(encoding="utf-8") == inhalt, "Datei darf nicht gelöscht werden"
+
+
+def test_1403_spread_ssh_clears_forwardings(world):
+    """#1403. Belegte Weiterleitungen aus der SSH-Konfiguration dürfen das Verteilen nicht
+    scheitern lassen: jeder ssh-Aufruf trägt `-o ClearAllForwardings=yes`."""
+    _reload_world(world)
+    world.set_claude(version="4.35.0", outcome="up_to_date")
+    world.set_herdr(agent_list=[[]], machines=IMAC)
+    ok(world.run("run"))
+    assert wait_for(lambda: _spread_starts(world) == 1), world.ssh_calls()
+    for call in world.ssh_calls():
+        before_host = call["args"][:call["args"].index("imac")]
+        assert "ClearAllForwardings=yes" in before_host, call["args"]
+
+
+def test_1397_undeletable_rerun_order_starts_no_followup(world, monkeypatch):
+    """#1397. Lässt sich die Auftragsdatei lesen, aber nicht löschen, startet kein Folgelauf."""
+    module = _load_module()
+    monkeypatch.setenv("HOME", str(world.home))
+    _rerun(world).write_text("spread", encoding="utf-8")
+    spawned = []
+    monkeypatch.setattr(module, "spawn", lambda *a: spawned.append(a))
+
+    def refuse(self, *args, **kwargs):
+        raise PermissionError(str(self))
+
+    monkeypatch.setattr(module.Path, "unlink", refuse)
+    assert module.take_rerun() is None
+    module._respawn_if_pending(False)
+    assert spawned == []
