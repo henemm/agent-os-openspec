@@ -479,8 +479,9 @@ def _scenario(tmp_path: Path, label: str, herdr: bool):
     results.append(("phase", r))
     r = _workflow(["start", "feat-466-other"], env, proj)
     results.append(("start", r))
-    norm = [(n, r.returncode, r.stdout.replace(str(proj), "<P>")
-             .replace(str(root), "<R>")) for n, r in results]
+    # #1368: `status` listet die Freigabe des PO mit Zeitstempel
+    norm = [(n, r.returncode, re.sub(r"\d{4}-\d\d-\d\dT[\d:.]+", "<T>", r.stdout
+             .replace(str(proj), "<P>").replace(str(root), "<R>"))) for n, r in results]
     return norm, log
 
 

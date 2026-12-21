@@ -118,7 +118,7 @@ What you type:
 | `stop` / `weiter` (`continue`) | emergency stop for this worktree / release it (only when the message itself is a halt or a resume, #754) |
 | `override` | exception from a gate, valid for one hour, must be the whole message |
 
-Type these words in the session that asks for them. With `autonomy: {mode: auto}` in `openspec.yaml`, Claude passes `approved` and `go` itself after an inconspicuous check; ambiguous results, overrides and deploys still need you.
+Type these words in the session that asks for them. With `autonomy: {mode: auto}` in `openspec.yaml`, Claude passes `approved` and `go` itself after an inconspicuous check; ambiguous results, overrides and deploys still need you. A waiting spec can also be approved by the project's Leitstand (control) session, which sends `approved` via `hc send`; `go` and `override` from it have no effect.
 
 Every session works in its own git worktree under `.claude/worktrees/`; writing tools are blocked in the main checkout. There is no setting to turn this off yet ([#1048](https://github.com/henemm/agent-os-openspec/issues/1048)).
 

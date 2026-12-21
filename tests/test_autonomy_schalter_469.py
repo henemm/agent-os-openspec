@@ -347,6 +347,8 @@ def test_no_gate_imports_autonomy_mode(inproc):
     offenders = []
     for g in gates:
         text = (HOOKS_DIR / g).read_text()
-        if "autonomy_mode" in text or "record_approval" in text:
+        # #1368: der Listener protokolliert den Freigeber (record_approval), entscheidet
+        # aber nichts nach dem Schalter.
+        if "autonomy_mode" in text or ("record_approval" in text and g != "phase_listener.py"):
             offenders.append(g)
     assert not offenders, offenders

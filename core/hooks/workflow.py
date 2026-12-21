@@ -557,6 +557,7 @@ END_DONE = "✅ Erledigt: {}."
 # Mit Vorschlag (#589): dieselbe ✅-Zeile, Schluss nennt die naechste Aufgabe
 END_DONE_SUGGEST = "✅ Erledigt: {}. Als Nächstes startet die Sitzung #{} selbst ({})."  # #1202
 END_WAITING = "⏳ Läuft noch: {}. Du musst nichts tun, ich melde mich."
+LEITSTAND_WAITING = "Leitstand gibt die Spec frei"  # #1368
 END_YOU = "❗ Du: {} — {}"
 SHIPPED_OPEN_WHY = "ausgeliefert, der Workflow ist aber noch nicht abgeschlossen"  # #1015
 RECHECK_WAITING = "Claude führt die Nachprüfung selbst aus"
@@ -810,6 +811,8 @@ def _end_state_steps(data: dict, self_driven: bool, auto_mode: bool) -> dict:
         return _end("waiting", END_WAITING.format("Auto-Freigabe der Spec läuft"))
     if step == RECHECK_STEP:  # #1006: Claude fuehrt sie selbst aus, auch ohne Auto-Modus
         return _end("waiting", END_WAITING.format(RECHECK_WAITING))
+    if step == APPROVAL_STEP and data.get("spec_leitstand"):  # #1368
+        return _end("waiting", END_WAITING.format(LEITSTAND_WAITING))
     if step == DIRECT_STEP:  # #781 F002: Claude arbeitet in einem Zug bis Phase 8
         return _end("waiting", END_WAITING.format("Claude setzt die Direkt-Änderung um"))
     why = NEXT_WHY.get(step or "", NEXT_WHY[""])
@@ -1942,6 +1945,15 @@ def _status_note_base(data: dict) -> "str | None":
             "Schritt selbst ausführen (Abschnitt „Nachprüfung nach neuem Hauptstand“ in "
             "50-implement), ohne Du-Zeile; Fußzeile: „⏳ Läuft noch: Claude führt die "
             "Nachprüfung selbst aus. Du musst nichts tun, ich melde mich.“\n"
+            "Workflow „fertig“ erst ab phase8_complete."
+        ) + _reconcile_hint(data, phase)
+    if step == APPROVAL_STEP and data.get("spec_leitstand"):
+        return (  # #1368: der Leitstand gibt frei, keine Du-Pflicht
+            f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
+            f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
+            f"Nächster Pflicht-Schritt: {step}\n"
+            f"Die Spec ist Leitstand {data['spec_leitstand']} gemeldet, ohne Du-Zeile; "
+            f"Fußzeile: „{END_WAITING.format(LEITSTAND_WAITING)}“\n"
             "Workflow „fertig“ erst ab phase8_complete."
         ) + _reconcile_hint(data, phase)
     if step == AUTO_APPROVAL_STEP:
@@ -5402,6 +5414,9 @@ def cmd_set_briefing(args: list[str]) -> None:
     }
     data["po_briefing"] = entry
     data.pop("spec_rework", None)  # neues Briefing nach Ruecksprung (#647)
+    data.pop("spec_leitstand", None)  # #1368: Merker gilt nur fuer den neuen Versand
+    if autonomy_mode() != "auto":  # im Auto-Modus erst nach AUTO_APPROVE=human
+        _leitstand_melden(data)
 
     # Bindung zusätzlich IN die Briefing-Datei stempeln. Der Workflow-State
     # liegt unter .claude/workflows/ und ist gitignored — er erreicht die CI
@@ -9268,6 +9283,26 @@ def cmd_auto_approve(args: list[str]) -> None:
             _print_budget_question(exceeded)
         except Exception:
             pass
+    else:
+        _leitstand_melden()
+
+
+def _leitstand_melden(data=None) -> None:
+    """#1368: Spec dem Leitstand melden (`spec_leitstand`); ohne `data` mit eigenem State."""
+    try:
+        own, data = data is None, data if data is not None else _read_active()[0]
+        import leitstand_freigabe as lf
+        ziel, hinweise = lf.anfragen(data, find_project_root(),
+                                     os.environ.get("HC_TERMINAL_ID", "").strip())
+        for zeile in hinweise + ([f"LEITSTAND={ziel} (Spec dort gemeldet)"] if ziel else []):
+            print(zeile)
+        if ziel != data.get("spec_leitstand"):
+            data.pop("spec_leitstand", None)
+            data.update({"spec_leitstand": ziel} if ziel else {})
+            if own:
+                _save_active(data)
+    except (Exception, SystemExit):
+        pass
 
 
 def _green_artifact_file(rel: str) -> "Path | None":

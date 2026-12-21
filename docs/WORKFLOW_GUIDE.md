@@ -114,7 +114,7 @@ Der User liest die Spec und sagt `approved` (oder ähnliche Varianten: "freigabe
 
 **Was technisch passiert:** `phase_listener.py` erkennt das Keyword im User-Prompt, setzt `spec_approved: true` im Workflow-JSON und wechselt die Phase automatisch. Ohne diese Freigabe blockiert das edit_gate.py alle Code-Edits.
 
-**Warum:** Der Product Owner gibt explizit grünes Licht für die Spezifikation. Claude kann nicht heimlich weitermachen, wenn die Anforderungen unklar sind. Im Auto-Modus (`autonomy.mode: auto`) gibt ein unabhängig geschriebenes, unauffälliges PO-Briefing frei; sonst wartet Claude auf `approved`.
+**Warum:** Der Product Owner gibt explizit grünes Licht für die Spezifikation. Claude kann nicht heimlich weitermachen, wenn die Anforderungen unklar sind. Im Auto-Modus (`autonomy.mode: auto`) gibt ein unabhängig geschriebenes, unauffälliges PO-Briefing frei; sonst wartet Claude auf `approved`. Dieses `approved` kann auch der Leitstand des Projekts per `hc send` geben (#1368).
 
 ### Phase 5 — Failing Tests schreiben (`/40-tdd-red`)
 
