@@ -1366,3 +1366,11 @@ def test_1372_input_under_title_rule_is_read(eingabe, erwartet):
     daten = _titel_screen(eingabe)
     assert hk._eingabe(daten) is not None
     assert hk.eingabe_art(daten) == erwartet
+
+
+def test_1372_f003_tab_or_nbsp_indent_is_no_title_rule():
+    """F003. GIVEN Titel-Linie mit Tab oder NBSP als Einzug WHEN `_trennlinie` THEN False."""
+    hk = _hk()
+    titel = "Ich sehe jetzt zum ersten mal die neuen Ansichten… ─"
+    assert hk._trennlinie("\t" + titel) is False
+    assert hk._trennlinie("\xa0" + titel) is False

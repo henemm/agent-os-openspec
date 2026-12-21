@@ -1634,3 +1634,66 @@ def test_1358_indented_draft_line_is_no_title_rule():
     mod = _load_module()
     assert mod._is_rule("  Entwurf der Antwort endet hier lang genug für die Prüfung… ─") is False
     assert mod._is_rule(" Ich sehe jetzt zum ersten mal die neuen Ansichten… ─") is True
+
+
+def test_1358_f003_tab_or_nbsp_indent_is_no_title_rule():
+    """F003. GIVEN Titel-Linie mit Tab oder NBSP als Einzug WHEN `_is_rule` THEN keine
+    Trennlinie (Einzug nur aus echten Leerzeichen)."""
+    mod = _load_module()
+    title = "Ich sehe jetzt zum ersten mal die neuen Ansichten… ─"
+    assert mod._is_rule("\t" + title) is False
+    assert mod._is_rule("\xa0" + title) is False
+
+
+def test_1358_f001_final_order_runs_full_reload(world):
+    """F001/F002. GIVEN ein liegender Auftrag beim Ende eines `reload`- bzw. `update`-Laufs
+    WHEN der Lauf in den Schlussteil kommt THEN übernimmt er ihn vollständig: installiert
+    neu und lädt nach (weitere `ls`-Runde), die Datei ist danach weg."""
+    _reload_world(world)
+    world.set_claude(version="4.35.0", outcome="up_to_date")
+    world.sessions({"p1": 1401}, status="working")
+    _rerun(world).write_text("local", encoding="utf-8")
+    ok(world.run("reload"))
+    assert world.count(["ls", "--json"]) >= 2, "Auftrag ohne Nachladen übernommen"
+    assert any(c["args"][:3] == ["plugin", "marketplace", "update"] for c in world.claude_calls())
+    assert not _rerun(world).exists()
+
+    world.clear_logs()
+    _rerun(world).write_text("local", encoding="utf-8")
+    ok(world.run("update"))
+    assert world.count(["ls", "--json"]) >= 1, "update-Lauf lädt für den Auftrag nicht nach"
+    assert not _rerun(world).exists()
+
+
+@pytest.mark.parametrize("inhalt,local_only,erwartet", [
+    ("spread", False, ("run",)),
+    ("local", False, ("run", "--local-only")),
+    ("spread", True, ("run", "--local-only")),
+])
+def test_1358_f002_order_after_release_spawns_follow_up(tmp_path, monkeypatch, inhalt,
+                                                       local_only, erwartet):
+    """F002. GIVEN ein Auftrag erscheint erst nach dem Freigeben der Sperre WHEN `main` endet
+    THEN startet es einen losgelösten Folgelauf mit passenden Argumenten und lässt die Datei
+    liegen."""
+    home = tmp_path / "home"
+    (home / ".claude" / "openspec").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("OPENSPEC_PLUGIN_REFRESH", "1")
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+    mod = _load_module()
+    rerun = home / ".claude" / "openspec" / "plugin_refresh.rerun"
+    calls = []
+    original_release = mod.release_lock
+
+    def late_release():
+        original_release()
+        rerun.write_text(inhalt, encoding="utf-8")
+
+    monkeypatch.setattr(mod, "release_lock", late_release)
+    monkeypatch.setattr(mod, "do_update", lambda *a, **k: None)
+    monkeypatch.setattr(mod, "find_binary", lambda *a, **k: None)
+    monkeypatch.setattr(mod, "spawn", lambda *args: calls.append(args))
+    argv = ["run", "--local-only"] if local_only else ["run"]
+    mod.main(argv)
+    assert calls == [erwartet]
+    assert rerun.read_text(encoding="utf-8") == inhalt, "Datei darf nicht gelöscht werden"

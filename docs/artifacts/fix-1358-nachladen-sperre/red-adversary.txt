@@ -1,0 +1,193 @@
+bringing up nodes...
+bringing up nodes...
+
+FFFFF..................F..                                               [100%]
+=================================== FAILURES ===================================
+______________ test_1358_f003_tab_or_nbsp_indent_is_no_title_rule ______________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+    def test_1358_f003_tab_or_nbsp_indent_is_no_title_rule():
+        """F003. GIVEN Titel-Linie mit Tab oder NBSP als Einzug WHEN `_is_rule` THEN keine
+        Trennlinie (Einzug nur aus echten Leerzeichen)."""
+        mod = _load_module()
+        title = "Ich sehe jetzt zum ersten mal die neuen Ansichten… ─"
+>       assert mod._is_rule("\t" + title) is False
+E       AssertionError: assert True is False
+E        +  where True = <function _is_rule at 0x109074b40>(('\t' + 'Ich sehe jetzt zum ersten mal die neuen Ansichten… ─'))
+E        +    where <function _is_rule at 0x109074b40> = <module 'plugin_refresh_1358_under_test' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1358-plugin-nachladen/core/hooks/plugin_refresh.py'>._is_rule
+
+tests/test_plugin_refresh_746.py:1644: AssertionError
+_________________ test_1358_f001_final_order_runs_full_reload __________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+world = <test_plugin_refresh_746.World object at 0x109b7d010>
+
+    def test_1358_f001_final_order_runs_full_reload(world):
+        """F001/F002. GIVEN ein liegender Auftrag beim Ende eines `reload`- bzw. `update`-Laufs
+        WHEN der Lauf in den Schlussteil kommt THEN übernimmt er ihn vollständig: installiert
+        neu und lädt nach (weitere `ls`-Runde), die Datei ist danach weg."""
+        _reload_world(world)
+        world.set_claude(version="4.35.0", outcome="up_to_date")
+        world.sessions({"p1": 1401}, status="working")
+        _rerun(world).write_text("local", encoding="utf-8")
+        ok(world.run("reload"))
+>       assert world.count(["ls", "--json"]) >= 2, "Auftrag ohne Nachladen übernommen"
+E       AssertionError: Auftrag ohne Nachladen übernommen
+E       assert 1 >= 2
+E        +  where 1 = count(['ls', '--json'])
+E        +    where count = <test_plugin_refresh_746.World object at 0x109b7d010>.count
+
+tests/test_plugin_refresh_746.py:1657: AssertionError
+_ test_1358_f002_order_after_release_spawns_follow_up[spread-False-erwartet0] __
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2774/popen-gw3/test_1358_f002_order_after_rel0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109053bf0>
+inhalt = 'spread', local_only = False, erwartet = ('run',)
+
+    @pytest.mark.parametrize("inhalt,local_only,erwartet", [
+        ("spread", False, ("run",)),
+        ("local", False, ("run", "--local-only")),
+        ("spread", True, ("run", "--local-only")),
+    ])
+    def test_1358_f002_order_after_release_spawns_follow_up(tmp_path, monkeypatch, inhalt,
+                                                           local_only, erwartet):
+        """F002. GIVEN ein Auftrag erscheint erst nach dem Freigeben der Sperre WHEN `main` endet
+        THEN startet es einen losgelösten Folgelauf mit passenden Argumenten und lässt die Datei
+        liegen."""
+        home = tmp_path / "home"
+        (home / ".claude" / "openspec").mkdir(parents=True)
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_PLUGIN_REFRESH", "1")
+        monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+        mod = _load_module()
+        rerun = home / ".claude" / "openspec" / "plugin_refresh.rerun"
+        calls = []
+        original_release = mod.release_lock
+    
+        def late_release():
+            original_release()
+            rerun.write_text(inhalt, encoding="utf-8")
+    
+        monkeypatch.setattr(mod, "release_lock", late_release)
+        monkeypatch.setattr(mod, "do_update", lambda *a, **k: None)
+        monkeypatch.setattr(mod, "find_binary", lambda *a, **k: None)
+        monkeypatch.setattr(mod, "spawn", lambda *args: calls.append(args))
+        argv = ["run", "--local-only"] if local_only else ["run"]
+        mod.main(argv)
+>       assert calls == [erwartet]
+E       AssertionError: assert [] == [('run',)]
+E         
+E         Right contains one more item: ('run',)
+E         Use -v to get more diff
+
+tests/test_plugin_refresh_746.py:1698: AssertionError
+__ test_1358_f002_order_after_release_spawns_follow_up[local-False-erwartet1] __
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2774/popen-gw3/test_1358_f002_order_after_rel1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10904b240>
+inhalt = 'local', local_only = False, erwartet = ('run', '--local-only')
+
+    @pytest.mark.parametrize("inhalt,local_only,erwartet", [
+        ("spread", False, ("run",)),
+        ("local", False, ("run", "--local-only")),
+        ("spread", True, ("run", "--local-only")),
+    ])
+    def test_1358_f002_order_after_release_spawns_follow_up(tmp_path, monkeypatch, inhalt,
+                                                           local_only, erwartet):
+        """F002. GIVEN ein Auftrag erscheint erst nach dem Freigeben der Sperre WHEN `main` endet
+        THEN startet es einen losgelösten Folgelauf mit passenden Argumenten und lässt die Datei
+        liegen."""
+        home = tmp_path / "home"
+        (home / ".claude" / "openspec").mkdir(parents=True)
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_PLUGIN_REFRESH", "1")
+        monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+        mod = _load_module()
+        rerun = home / ".claude" / "openspec" / "plugin_refresh.rerun"
+        calls = []
+        original_release = mod.release_lock
+    
+        def late_release():
+            original_release()
+            rerun.write_text(inhalt, encoding="utf-8")
+    
+        monkeypatch.setattr(mod, "release_lock", late_release)
+        monkeypatch.setattr(mod, "do_update", lambda *a, **k: None)
+        monkeypatch.setattr(mod, "find_binary", lambda *a, **k: None)
+        monkeypatch.setattr(mod, "spawn", lambda *args: calls.append(args))
+        argv = ["run", "--local-only"] if local_only else ["run"]
+        mod.main(argv)
+>       assert calls == [erwartet]
+E       AssertionError: assert [] == [('run', '--local-only')]
+E         
+E         Right contains one more item: ('run', '--local-only')
+E         Use -v to get more diff
+
+tests/test_plugin_refresh_746.py:1698: AssertionError
+__ test_1358_f002_order_after_release_spawns_follow_up[spread-True-erwartet2] __
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2774/popen-gw3/test_1358_f002_order_after_rel2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109ab09e0>
+inhalt = 'spread', local_only = True, erwartet = ('run', '--local-only')
+
+    @pytest.mark.parametrize("inhalt,local_only,erwartet", [
+        ("spread", False, ("run",)),
+        ("local", False, ("run", "--local-only")),
+        ("spread", True, ("run", "--local-only")),
+    ])
+    def test_1358_f002_order_after_release_spawns_follow_up(tmp_path, monkeypatch, inhalt,
+                                                           local_only, erwartet):
+        """F002. GIVEN ein Auftrag erscheint erst nach dem Freigeben der Sperre WHEN `main` endet
+        THEN startet es einen losgelösten Folgelauf mit passenden Argumenten und lässt die Datei
+        liegen."""
+        home = tmp_path / "home"
+        (home / ".claude" / "openspec").mkdir(parents=True)
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("OPENSPEC_PLUGIN_REFRESH", "1")
+        monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+        mod = _load_module()
+        rerun = home / ".claude" / "openspec" / "plugin_refresh.rerun"
+        calls = []
+        original_release = mod.release_lock
+    
+        def late_release():
+            original_release()
+            rerun.write_text(inhalt, encoding="utf-8")
+    
+        monkeypatch.setattr(mod, "release_lock", late_release)
+        monkeypatch.setattr(mod, "do_update", lambda *a, **k: None)
+        monkeypatch.setattr(mod, "find_binary", lambda *a, **k: None)
+        monkeypatch.setattr(mod, "spawn", lambda *args: calls.append(args))
+        argv = ["run", "--local-only"] if local_only else ["run"]
+        mod.main(argv)
+>       assert calls == [erwartet]
+E       AssertionError: assert [] == [('run', '--local-only')]
+E         
+E         Right contains one more item: ('run', '--local-only')
+E         Use -v to get more diff
+
+tests/test_plugin_refresh_746.py:1698: AssertionError
+______________ test_1372_f003_tab_or_nbsp_indent_is_no_title_rule ______________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/312419327055/scratchpad/venv/bin/python
+
+    def test_1372_f003_tab_or_nbsp_indent_is_no_title_rule():
+        """F003. GIVEN Titel-Linie mit Tab oder NBSP als Einzug WHEN `_trennlinie` THEN False."""
+        hk = _hk()
+        titel = "Ich sehe jetzt zum ersten mal die neuen Ansichten… ─"
+>       assert hk._trennlinie("\t" + titel) is False
+E       AssertionError: assert True is False
+E        +  where True = <function _trennlinie at 0x107c8ab90>(('\t' + 'Ich sehe jetzt zum ersten mal die neuen Ansichten… ─'))
+E        +    where <function _trennlinie at 0x107c8ab90> = <module 'herdr_kontext' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1358-plugin-nachladen/core/hooks/herdr_kontext.py'>._trennlinie
+
+tests/test_herdr_kontext_1178.py:1375: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_plugin_refresh_746.py::test_1358_f003_tab_or_nbsp_indent_is_no_title_rule
+FAILED tests/test_plugin_refresh_746.py::test_1358_f001_final_order_runs_full_reload
+FAILED tests/test_plugin_refresh_746.py::test_1358_f002_order_after_release_spawns_follow_up[spread-False-erwartet0]
+FAILED tests/test_plugin_refresh_746.py::test_1358_f002_order_after_release_spawns_follow_up[local-False-erwartet1]
+FAILED tests/test_plugin_refresh_746.py::test_1358_f002_order_after_release_spawns_follow_up[spread-True-erwartet2]
+FAILED tests/test_herdr_kontext_1178.py::test_1372_f003_tab_or_nbsp_indent_is_no_title_rule
+6 failed, 20 passed in 6.11s

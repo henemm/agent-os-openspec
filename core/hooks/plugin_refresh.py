@@ -625,7 +625,7 @@ def _is_rule(line: str) -> bool:
     raw = _ANSI_RE.sub("", line).rstrip()
     s = raw.strip()
     lead = len(raw) - len(raw.lstrip())  # Titel-Linie: höchstens ein Leerzeichen (#1372)
-    if (lead <= 1 and len(s) >= 20 and "❯" not in s
+    if (lead <= 1 and raw[:lead] == " " * lead and len(s) >= 20 and "❯" not in s
             and re.fullmatch(r"[^─\n]+… ─", s)):
         return True  # obere Linie mit gekürztem Sitzungstitel (#1358)
     return len(s) >= 3 and bool(re.fullmatch(r"─{2,}(?: [^─\n]+ ─+)?", s))
@@ -977,10 +977,10 @@ def handle_rerun(settings: dict, clock: Clock, herdr: "Herdr | None",
 # --------------------------------------------------------------------------- hook
 
 
-def spawn(subcommand: str) -> None:
+def spawn(subcommand: str, *extra: str) -> None:
     """Losgelöster Start dieses Moduls; Fehler werden geschluckt."""
     try:
-        subprocess.Popen([sys.executable, str(Path(__file__).resolve()), subcommand],
+        subprocess.Popen([sys.executable, str(Path(__file__).resolve()), subcommand, *extra],
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
     except Exception:
@@ -1098,10 +1098,27 @@ def main(argv: list) -> int:
             reload_loop(settings, clock, Herdr(herdr_bin) if herdr_bin else None)
         elif command == "run":
             do_run(settings, clock, local_only)
-        handle_rerun(settings, clock, None, local_only)
+        while (kind := take_rerun()) is not None:
+            _log(f"Auftrag {kind} übernommen (Schluss)")
+            do_run(settings, clock, local_only or kind != "spread")
     finally:
         release_lock()
+    _respawn_if_pending(local_only)
     return 0
+
+
+def _respawn_if_pending(local_only: bool) -> None:
+    """Auftrag nach dem Freigeben (Rennen im letzten Moment): Folgelauf starten, die Datei
+    bleibt liegen und wird von dessen Schlussteil übernommen."""
+    try:
+        kind = _rerun_path().read_text(encoding="utf-8").strip()
+    except Exception:
+        return
+    _log(f"Auftrag {kind or 'local'} nach Ende: starte Folgelauf")
+    if kind == "spread" and not local_only:
+        spawn("run")
+    else:
+        spawn("run", "--local-only")
 
 
 if __name__ == "__main__":
