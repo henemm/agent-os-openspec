@@ -20,7 +20,7 @@ Schalter unter `autonomy` (nur Projekt-YAML), Beispiel:
 
 ```yaml
 autonomy:
-  handoff_each_phase: true          # nur `false` schaltet ab (altes Schwellen-Verhalten)
+  handoff_each_phase: true          # jeder YAML-Wert falsch (`false`, `no`, `off`) schaltet ab (altes Schwellen-Verhalten)
   handoff_min_growth_tokens: 20000  # Mindest-Verlauf seit Sitzungsstart
 ```
 
