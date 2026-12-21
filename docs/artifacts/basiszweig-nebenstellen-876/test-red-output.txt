@@ -1,0 +1,105 @@
+FF......FF.FFFFFFF.FF                                                    [100%]
+=================================== FAILURES ===================================
+________________ test_ac1_workflow_base_branch_becomes_pr_base _________________
+tests/test_base_branch_nebenstellen_876.py:135: in test_ac1_workflow_base_branch_becomes_pr_base
+    assert got == ZWEIG, (
+E   AssertionError: AC-1 #876: gh pr create --base 'main', erwartet 'feature-x' aus base_branch=origin/feature-x
+E   assert 'main' == 'feature-x'
+E     
+E     - feature-x
+E     + main
+_____________________ test_ac1_dry_run_names_workflow_base _____________________
+tests/test_base_branch_nebenstellen_876.py:149: in test_ac1_dry_run_names_workflow_base
+    assert f"--base {ZWEIG}" in err, f"AC-1 #876: dry-run nennt nicht --base {ZWEIG}: {err!r}"
+E   AssertionError: AC-1 #876: dry-run nennt nicht --base feature-x: 'dry-run: git push -u origin feat; gh pr create --base main; CI abwarten\n'
+E   assert '--base feature-x' in 'dry-run: git push -u origin feat; gh pr create --base main; CI abwarten\n'
+__________ test_ac3_no_release_wait_on_non_default_base[base_branch] ___________
+tests/test_base_branch_nebenstellen_876.py:194: in test_ac3_no_release_wait_on_non_default_base
+    assert not e["waits"], (
+E   AssertionError: AC-3 #876: ship.py wartet bei Basis feature-x auf eine Veroeffentlichung: [(['changes/876-x.md'], (2400, 30, 'main'), {})]
+E   assert not [(['changes/876-x.md'], (2400, 30, 'main'), {})]
+_____________ test_ac3_no_release_wait_on_non_default_base[--base] _____________
+tests/test_base_branch_nebenstellen_876.py:194: in test_ac3_no_release_wait_on_non_default_base
+    assert not e["waits"], (
+E   AssertionError: AC-3 #876: ship.py wartet bei Basis feature-x auf eine Veroeffentlichung: [(['changes/876-x.md'], (2400, 30, 'feature-x'), {})]
+E   assert not [(['changes/876-x.md'], (2400, 30, 'feature-x'), {})]
+______________________ test_ac4_base_ref_active_workflow _______________________
+tests/test_base_branch_nebenstellen_876.py:255: in test_ac4_base_ref_active_workflow
+    assert _base_ref(proj, active=CLI_WF) == f"BASE_REF={BASIS}"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_base_branch_nebenstellen_876.py:244: in _base_ref
+    assert r.returncode == 0, (
+E   AssertionError: AC-4 #876: `workflow.py base-ref ` scheitert: rc=1 stdout='' stderr='Unknown command: base-ref\n'
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/410762842876/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...orktrees/issue-876/core/hooks/workflow.py', 'base-ref'], returncode=1, stdout='', stderr='Unknown command: base-ref\n').returncode
+__________________ test_ac4_base_ref_by_issue_number_and_name __________________
+tests/test_base_branch_nebenstellen_876.py:261: in test_ac4_base_ref_by_issue_number_and_name
+    assert _base_ref(proj, "877", active=CLI_WF) == "BASE_REF=origin/feature-y"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_base_branch_nebenstellen_876.py:244: in _base_ref
+    assert r.returncode == 0, (
+E   AssertionError: AC-4 #876: `workflow.py base-ref 877` scheitert: rc=1 stdout='' stderr='Unknown command: base-ref\n'
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/410762842876/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...s/issue-876/core/hooks/workflow.py', 'base-ref', '877'], returncode=1, stdout='', stderr='Unknown command: base-ref\n').returncode
+__________________ test_ac4_base_ref_defaults_to_origin_main ___________________
+tests/test_base_branch_nebenstellen_876.py:269: in test_ac4_base_ref_defaults_to_origin_main
+    assert _base_ref(proj, "878", active=CLI_WF) == "BASE_REF=origin/main"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_base_branch_nebenstellen_876.py:244: in _base_ref
+    assert r.returncode == 0, (
+E   AssertionError: AC-4 #876: `workflow.py base-ref 878` scheitert: rc=1 stdout='' stderr='Unknown command: base-ref\n'
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/410762842876/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...s/issue-876/core/hooks/workflow.py', 'base-ref', '878'], returncode=1, stdout='', stderr='Unknown command: base-ref\n').returncode
+_________ test_ac5_commands_use_base_ref[core/commands/60-validate.md] _________
+tests/test_base_branch_nebenstellen_876.py:289: in test_ac5_commands_use_base_ref
+    assert "base-ref" in text, f"AC-5 #876: {rel} liest den Basiszweig nicht ueber base-ref"
+E   AssertionError: AC-5 #876: core/commands/60-validate.md liest den Basiszweig nicht ueber base-ref
+E   assert 'base-ref' in '# Phase 7: Validation\n\nHintergrund (Begründungen, Sonderfälle): `docs/befehle/60-validate.md` im Plugin-Ordner — nu...# On Failure\n\nScheitert sie nach dem Auto-Fix: nicht auf complete setzen, Restfehler melden, der User entscheidet.\n'
+__________ test_ac5_commands_use_base_ref[core/commands/70-deploy.md] __________
+tests/test_base_branch_nebenstellen_876.py:289: in test_ac5_commands_use_base_ref
+    assert "base-ref" in text, f"AC-5 #876: {rel} liest den Basiszweig nicht ueber base-ref"
+E   AssertionError: AC-5 #876: core/commands/70-deploy.md liest den Basiszweig nicht ueber base-ref
+E   assert 'base-ref' in '# Deploy\n\nBringt `main` live — **genau mit dem Ablauf des Projekts** (`deploy:`).\n\nHintergrund (Begründungen, Son...line`.\n- `inline`/`none`: `/00-intake #M` selbst aufrufen.\n\nBei `ENDSTATE=you` Zeile ausgeben, auf den PO warten.\n'
+_________ test_ac5_commands_use_base_ref[skills/60-validate/SKILL.md] __________
+tests/test_base_branch_nebenstellen_876.py:289: in test_ac5_commands_use_base_ref
+    assert "base-ref" in text, f"AC-5 #876: {rel} liest den Basiszweig nicht ueber base-ref"
+E   AssertionError: AC-5 #876: skills/60-validate/SKILL.md liest den Basiszweig nicht ueber base-ref
+E   assert 'base-ref' in '---\ndescription: "Validate the implementation"\ndisable-model-invocation: false\n---\n\n# Phase 7: Validation\n\nHin...t). Platzhalter ersetzen; nach dem Übergabe-Block, ⚙-Zeile wörtlich zuletzt, auch wenn die übrigen Zeilen entfallen.\n'
+__________ test_ac5_commands_use_base_ref[skills/70-deploy/SKILL.md] ___________
+tests/test_base_branch_nebenstellen_876.py:289: in test_ac5_commands_use_base_ref
+    assert "base-ref" in text, f"AC-5 #876: {rel} liest den Basiszweig nicht ueber base-ref"
+E   AssertionError: AC-5 #876: skills/70-deploy/SKILL.md liest den Basiszweig nicht ueber base-ref
+E   assert 'base-ref' in '---\ndescription: "Deploy to production"\ndisable-model-invocation: false\n---\n\n# Deploy\n\nBringt `main` live — **...t). Platzhalter ersetzen; nach dem Übergabe-Block, ⚙-Zeile wörtlich zuletzt, auch wenn die übrigen Zeilen entfallen.\n'
+____________________ test_ac6_reconcile_spec_in_base_branch ____________________
+tests/test_base_branch_nebenstellen_876.py:327: in test_ac6_reconcile_spec_in_base_branch
+    got = wf._reconcile_spec_in_main(proj, SPEC, base_ref=BASIS)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _reconcile_spec_in_main() got an unexpected keyword argument 'base_ref'
+
+During handling of the above exception, another exception occurred:
+tests/test_base_branch_nebenstellen_876.py:329: in test_ac6_reconcile_spec_in_base_branch
+    pytest.fail(f"AC-6 #876: _reconcile_spec_in_main nimmt kein base_ref an: {exc}")
+E   Failed: AC-6 #876: _reconcile_spec_in_main nimmt kein base_ref an: _reconcile_spec_in_main() got an unexpected keyword argument 'base_ref'
+______________ test_ac6_reconcile_result_passes_state_base_branch ______________
+tests/test_base_branch_nebenstellen_876.py:343: in test_ac6_reconcile_result_passes_state_base_branch
+    assert res["spec_in_main"] == "ja", (
+E   AssertionError: AC-6 #876: reconcile_result prueft nicht gegen base_branch=origin/feature-x: {'spec_in_main': 'nein', 'pr_merged': 'nein', 'tests_green': 'unbekannt', 'issue_closed': 'nein', 'main_ahead': False, 'phase': 'phase5_tdd_red', 'suggest_phase': 'phase5_tdd_red', 'suggest_step': '/40-tdd-red', 'suggest_command': None, 'at': '2026-12-21T21:11:30.897143'}
+E   assert 'nein' == 'ja'
+E     
+E     - ja
+E     + nein
+=========================== short test summary info ============================
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac1_workflow_base_branch_becomes_pr_base
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac1_dry_run_names_workflow_base
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac3_no_release_wait_on_non_default_base[base_branch]
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac3_no_release_wait_on_non_default_base[--base]
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac4_base_ref_active_workflow
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac4_base_ref_by_issue_number_and_name
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac4_base_ref_defaults_to_origin_main
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac5_commands_use_base_ref[core/commands/60-validate.md]
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac5_commands_use_base_ref[core/commands/70-deploy.md]
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac5_commands_use_base_ref[skills/60-validate/SKILL.md]
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac5_commands_use_base_ref[skills/70-deploy/SKILL.md]
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac6_reconcile_spec_in_base_branch
+FAILED tests/test_base_branch_nebenstellen_876.py::test_ac6_reconcile_result_passes_state_base_branch
+13 failed, 8 passed in 1.67s

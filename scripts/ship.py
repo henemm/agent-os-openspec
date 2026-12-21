@@ -167,14 +167,16 @@ def _branch_match(wf: dict, branch: str) -> int:
     return 0
 
 
-def _shipping_workflow() -> "dict | None":
+def _shipping_workflow(quiet: bool = False) -> "dict | None":
     """State des ausgelieferten Workflows (#789), fail-open.
 
     Kandidaten wie `workflow.py ship-status`: der aktive Workflow und archivierte mit
     offener Auslieferung (`complete` archiviert vor dem Push). Verwendet wird nur einer,
     der eindeutig zum aktuellen Branch passt (F002: nie ein fremder aus einer anderen
     Sitzung); sonst None. Wurzel ist das Haupt-Repo des Git-Repos im cwd.
+    `quiet=True` (#876): ohne Hinweise auf stderr.
     """
+    note = (lambda msg: None) if quiet else _note
     wf_py = _workflow_py()
     branch = current_branch()
     if not wf_py or not branch or branch == "HEAD":
@@ -205,15 +207,15 @@ def _shipping_workflow() -> "dict | None":
             if score:
                 hits.append((score, data))
     except Exception as exc:
-        _note(f"Hinweis: Spec-Gate-Vermerk: Workflow-State nicht lesbar ({exc})")
+        note(f"Hinweis: Spec-Gate-Vermerk: Workflow-State nicht lesbar ({exc})")
         return None
     best = [d for sc, d in hits if sc == max((h[0] for h in hits), default=0)]
     if len({d["name"] for d in best}) == 1:
         return best[0]
     if best:
-        _note(f"Hinweis: mehrere Workflows passen zu Branch {branch!r}, kein Spec-Gate-Vermerk")
+        note(f"Hinweis: mehrere Workflows passen zu Branch {branch!r}, kein Spec-Gate-Vermerk")
     else:
-        _note(f"Hinweis: kein Workflow passt zu Branch {branch!r}, kein Spec-Gate-Vermerk")
+        note(f"Hinweis: kein Workflow passt zu Branch {branch!r}, kein Spec-Gate-Vermerk")
     return None
 
 
@@ -275,6 +277,23 @@ def stage_dialog() -> None:
         _note(f"Adversary-Dialog mitcommittet: {path}")
     else:
         _note(f"Adversary-Dialog nicht committet: {res.stderr.strip()[:300]}")
+
+
+def _workflow_base() -> "str | None":
+    """Basiszweig (`base_branch`, ohne `origin/`) des zum Branch passenden Workflows (#876).
+
+    Still: Hinweise zum Workflow-State meldet der spaetere Aufruf (Trailer, Issue-Nummer)."""
+    try:
+        wf = _shipping_workflow(quiet=True)
+    except TypeError:  # Ersatz ohne Parameter (Tests)
+        wf = _shipping_workflow()
+    value = wf.get("base_branch") if isinstance(wf, dict) else None
+    return _strip_origin(value.strip()) if isinstance(value, str) and value.strip() else None
+
+
+def _strip_origin(name: "str | None") -> "str | None":
+    """`origin/<zweig>` -> `<zweig>` (#876); sonst unveraendert."""
+    return name[len("origin/"):] if name and name.startswith("origin/") else name
 
 
 def current_branch() -> str:
@@ -603,7 +622,7 @@ def parse_args(argv: "list[str] | None" = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--title")
     ap.add_argument("--body-file")
-    ap.add_argument("--base", help="Ziel-Branch (Default: Default-Branch des Remotes)")
+    ap.add_argument("--base", help="Ziel-Branch (Default: base_branch des Workflows, sonst Default-Branch des Remotes)")
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--merge", choices=("squash", "merge", "rebase"),
                     help="bei gruener CI (oder ohne Checks) mergen")
@@ -621,8 +640,10 @@ def main(argv: "list[str] | None" = None) -> int:
         _note("kein Git-Repository")
         return 2
     branch = current_branch()
-    base = args.base or default_branch()
-    on_default = branch in {"HEAD", "", "main", "master"} or bool(base and branch == base)
+    default = default_branch()
+    base = _strip_origin(args.base) or _workflow_base() or default
+    on_default = (branch in {"HEAD", "", "main", "master"}
+                  or bool(branch and branch in (base, default)))
     if on_default:
         if branch == "HEAD" or not branch:
             _note("detached HEAD: erst einen Branch auschecken")
@@ -669,6 +690,7 @@ def main(argv: "list[str] | None" = None) -> int:
         ship_status("failed", "PR konnte nicht angelegt werden")
         return 1
     number = int(pr["number"])
+    base = _strip_origin(pr.get("baseRefName")) or base  # #876: echte Basis des PR
     print(f"PR={pr.get('url', '')}")
     issue = _issue_number()  # #906: Schließ-Vermerk sicherstellen, auch ohne --merge
     closes_ok = bool(issue) and ensure_closes(number, issue)
@@ -712,7 +734,10 @@ def main(argv: "list[str] | None" = None) -> int:
     print(f"MERGED={'yes' if merged else 'no'}")
     if merged:
         ship_status("done", f"PR {number} gemergt")
-        if notes:  # #1326: erst veroeffentlichen lassen, dann Hauptordner/Plugin-Staende
+        if base and default and base != default:  # #876: Release laeuft nur auf dem Hauptzweig
+            _note(f"Basis {base} ist nicht der Default-Branch {default}: "
+                  "kein Warten auf eine Veroeffentlichung")
+        elif notes:  # #1326: erst veroeffentlichen lassen, dann Hauptordner/Plugin-Staende
             _note(f"warte auf Veroeffentlichung ({', '.join(notes)}), hoechstens "
                   f"{RELEASE_WAIT_S // 60} min")
             try:

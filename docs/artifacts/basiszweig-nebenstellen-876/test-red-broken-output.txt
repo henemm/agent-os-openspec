@@ -1,0 +1,50 @@
+.....................FF.FFFF                                             [100%]
+=================================== FAILURES ===================================
+___________________ test_f001_workflow_base_lookup_is_silent ___________________
+tests/test_base_branch_nebenstellen_876.py:381: in test_f001_workflow_base_lookup_is_silent
+    assert capsys.readouterr().err == "", "F001 #876: Basis-Abfrage ist nicht still"
+E   AssertionError: F001 #876: Basis-Abfrage ist nicht still
+E   assert 'Hinweis: kei...ate-Vermerk\n' == ''
+E     
+E     + Hinweis: kein Workflow passt zu Branch 'feat', kein Spec-Gate-Vermerk
+____________________ test_f001_hint_not_doubled_but_visible ____________________
+tests/test_base_branch_nebenstellen_876.py:390: in test_f001_hint_not_doubled_but_visible
+    assert err.count(HINT) == 1, f"F001 #876: Hinweis {err.count(HINT)}-mal statt einmal: {err!r}"
+E   AssertionError: F001 #876: Hinweis 2-mal statt einmal: "Hinweis: kein Workflow passt zu Branch 'feat', kein Spec-Gate-Vermerk\nHinweis: kein Workflow passt zu Branch 'feat', kein Spec-Gate-Vermerk\n"
+E   assert 2 == 1
+E    +  where 2 = <built-in method count of str object at 0x10918f4b0>("Hinweis: kein Workflow passt zu Branch 'feat', kein Spec-Gate-Vermerk")
+E    +    where <built-in method count of str object at 0x10918f4b0> = "Hinweis: kein Workflow passt zu Branch 'feat', kein Spec-Gate-Vermerk\nHinweis: kein Workflow passt zu Branch 'feat', kein Spec-Gate-Vermerk\n".count
+_________________ test_f002_real_pr_base_decides_release_wait __________________
+tests/test_base_branch_nebenstellen_876.py:405: in test_f002_real_pr_base_decides_release_wait
+    assert not e["waits"], f"F002 #876: wartet trotz PR-Basis {ZWEIG}: {e['waits']!r}"
+E   AssertionError: F002 #876: wartet trotz PR-Basis feature-x: [(['changes/876-x.md'], (2400, 30, 'main'), {})]
+E   assert not [(['changes/876-x.md'], (2400, 30, 'main'), {})]
+________________ test_f002_real_pr_base_main_waits_for_release _________________
+tests/test_base_branch_nebenstellen_876.py:416: in test_f002_real_pr_base_main_waits_for_release
+    assert e["waits"], "F002 #876: PR gegen main, trotzdem kein Warten"
+E   AssertionError: F002 #876: PR gegen main, trotzdem kein Warten
+E   assert []
+__________________ test_f002_base_option_strips_origin_prefix __________________
+tests/test_base_branch_nebenstellen_876.py:427: in test_f002_base_option_strips_origin_prefix
+    assert e["gh"].create_base() == ZWEIG
+E   AssertionError: assert 'origin/feature-x' == 'feature-x'
+E     
+E     - feature-x
+E     + origin/feature-x
+___________________ test_f003_base_ref_falls_back_to_archive ___________________
+tests/test_base_branch_nebenstellen_876.py:448: in test_f003_base_ref_falls_back_to_archive
+    assert _base_ref(proj, "879", active=CLI_WF) == "BASE_REF=origin/neu"
+E   AssertionError: assert 'BASE_REF=origin/main' == 'BASE_REF=origin/neu'
+E     
+E     - BASE_REF=origin/neu
+E     ?                  --
+E     + BASE_REF=origin/main
+E     ?                 +++
+=========================== short test summary info ============================
+FAILED tests/test_base_branch_nebenstellen_876.py::test_f001_workflow_base_lookup_is_silent
+FAILED tests/test_base_branch_nebenstellen_876.py::test_f001_hint_not_doubled_but_visible
+FAILED tests/test_base_branch_nebenstellen_876.py::test_f002_real_pr_base_decides_release_wait
+FAILED tests/test_base_branch_nebenstellen_876.py::test_f002_real_pr_base_main_waits_for_release
+FAILED tests/test_base_branch_nebenstellen_876.py::test_f002_base_option_strips_origin_prefix
+FAILED tests/test_base_branch_nebenstellen_876.py::test_f003_base_ref_falls_back_to_archive
+6 failed, 22 passed in 2.21s

@@ -5702,19 +5702,19 @@ _RECONCILE_AHEAD_FROM = ("phase4_approved", "phase5_tdd_red")
 CLOSED_ELSEWHERE_COMMAND = "workflow.py closed-elsewhere"
 
 
-def _reconcile_spec_in_main(root: Path, spec_file) -> str:
-    """Spec in origin/main? `ja`/`nein`/`unbekannt` (git, Timeout 5 s)."""
+def _reconcile_spec_in_main(root: Path, spec_file, base_ref: str = "origin/main") -> str:
+    """Spec im Basiszweig (#876, Default origin/main)? `ja`/`nein`/`unbekannt` (git, 5 s)."""
     import subprocess
     if not isinstance(spec_file, str) or not spec_file:
         return _RECONCILE_UNKNOWN
     base = ["git", "-C", str(root)]
     try:
-        ref = subprocess.run(base + ["rev-parse", "--verify", "-q", "origin/main"],
+        ref = subprocess.run(base + ["rev-parse", "--verify", "-q", base_ref],
                              capture_output=True, text=True, stdin=subprocess.DEVNULL,
                              timeout=RECONCILE_GIT_TIMEOUT)
         if ref.returncode != 0:
             return _RECONCILE_UNKNOWN
-        res = subprocess.run(base + ["cat-file", "-e", f"origin/main:{spec_file}"],
+        res = subprocess.run(base + ["cat-file", "-e", f"{base_ref}:{spec_file}"],
                              capture_output=True, text=True, stdin=subprocess.DEVNULL,
                              timeout=RECONCILE_GIT_TIMEOUT)
     except Exception:
@@ -5870,7 +5870,8 @@ def reconcile_result(data: dict) -> dict:
     """Abgleich von State und Wirklichkeit mit Vorschlag (#514). Wirft nie."""
     root = find_project_root()
     phase = data.get("current_phase")
-    spec = _reconcile_spec_in_main(root, data.get("spec_file"))
+    from hook_utils import workflow_base_ref
+    spec = _reconcile_spec_in_main(root, data.get("spec_file"), workflow_base_ref(data))
     pr = _reconcile_pr_merged(root, workflow_issue_number(data))
     issue_closed = _reconcile_issue_closed(root, workflow_issue_number(data))
     ahead = "ja" in (spec, pr)
@@ -7310,6 +7311,48 @@ def cmd_resume(args: list[str]) -> None:
         print(text.rstrip("\n"))
     else:
         print("\nHANDOFF_FILE=none")
+
+
+def _base_ref_state(arg: "str | None") -> "dict | None":
+    """State fuer `base-ref` (#876): Name, Issue-Nummer oder aktiver Workflow; sonst None."""
+    if not arg:
+        hit = read_active_workflow_fast()
+        return hit[1] if hit else None
+    for folder in (_workflows_dir(), _archive_dir()):  # #876: Archiv als Rueckfall
+        hit = _base_ref_match(folder, arg)
+        if hit is not None:
+            return hit
+    return None
+
+
+def _base_ref_match(folder: Path, arg: str) -> "dict | None":
+    """Workflow in `folder` per Name, sonst per Issue-Nummer (neueste Datei zuerst)."""
+    if _NAME_ARG_RE.fullmatch(arg) and (folder / f"{arg}.json").is_file():
+        return _read_workflow(folder / f"{arg}.json")
+    issue = arg.lstrip("#")
+    pat = _re.compile(rf"(^|[-_]){_re.escape(issue)}([-_]|$)")
+    files = folder.glob("*.json") if folder.is_dir() else []
+    for f in sorted(files, key=lambda p: (p.stat().st_mtime, p.name), reverse=True):
+        try:
+            d = _read_workflow(f)
+        except Exception:
+            continue
+        if workflow_issue_number(d) == issue or pat.search(f.stem):
+            return d
+    return None
+
+
+def cmd_base_ref(args: list[str]) -> None:
+    """`base-ref [<issue-nr|name>]` (#876): `BASE_REF=origin/<zweig>`, rein lesend.
+
+    Ohne Workflow oder ohne Feld `base_branch`: `origin/main`. Exit 0.
+    """
+    from hook_utils import workflow_base_ref
+    try:
+        data = _base_ref_state(args[0].strip() if args else None)
+    except (Exception, SystemExit):
+        data = None
+    print(f"BASE_REF={workflow_base_ref(data)}")
 
 
 _NAME_ARG_RE = _re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
@@ -9612,6 +9655,7 @@ COMMANDS = {
     "list": cmd_list,
     "find": cmd_find,
     "resume": cmd_resume,
+    "base-ref": cmd_base_ref,
     "note": cmd_note,
     "approvals": cmd_approvals,
     "deploy-config": cmd_deploy_config,
