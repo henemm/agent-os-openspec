@@ -6322,6 +6322,59 @@ def _mark_ship_open(data: dict) -> None:
         return
     if "ship_status" not in data:
         data["ship_status"] = "open"
+        owner = _ship_owner_record()
+        if owner:  # #1133: Besitzer-Vermerk fuer `ship-status` ohne Angabe
+            data["ship_owner"] = owner
+
+
+def _ship_owner_record() -> "dict | None":
+    """Besitzer-Vermerk der laufenden Sitzung (#1133); None ohne Kennung und PID."""
+    import hook_utils
+    owner = hook_utils._auftrag_owner_record(auftrag_owner_key())
+    return owner if owner["key"] or owner["pid"] else None
+
+
+def _ship_owner_is_own(owner) -> bool:
+    """Gehoert der Vermerk zur laufenden Sitzung (#1133)? Gleiche Kennung oder gleicher
+    Claude-Prozess samt Boot-Id (`same_claude_process`); leere Werte treffen nie."""
+    import hook_utils
+    if not isinstance(owner, dict):
+        return False
+    key = auftrag_owner_key()
+    if key and str(owner.get("key") or "") == key:
+        return True
+    return hook_utils.same_claude_process(owner)
+
+
+def _state_issue_nr(data) -> "str | None":
+    """Vermerkte Issue-Nummer (#1133, wie `ship.py::_state_issue`): `issue_number`, sonst
+    `issue`, sonst `issue_claim.issue`; nie aus dem Namen. Wirft nie."""
+    if not isinstance(data, dict):
+        return None
+    claim = data.get("issue_claim")
+    for raw in (data.get("issue_number"), data.get("issue"),
+                claim.get("issue") if isinstance(claim, dict) else None):
+        digits = str(raw or "").strip().lstrip("#")
+        if _re.fullmatch(r"[0-9]+", digits) and int(digits) > 0:
+            return str(int(digits))
+    return None
+
+
+def _ship_branch() -> str:
+    """Git-Zweig im cwd (#1133); "" auf `main`/`master`, losgeloest oder ohne Git."""
+    branch = (_git_out(Path.cwd(), "symbolic-ref", "--short", "-q", "HEAD") or "").strip()
+    return "" if branch in ("main", "master") else branch
+
+
+def _ship_branch_match(data: dict, branch: str) -> int:
+    """Wie `ship.py::_branch_match` (#789): 2 = Name, 1 = vermerkte Issue-Nummer, 0 = nicht."""
+    name = str(data.get("name") or "")
+    if name and (branch in (name, f"worktree-{name}") or branch.endswith(f"/{name}")):
+        return 2
+    issue = _state_issue_nr(data)
+    if issue and _re.search(rf"(?<![0-9]){issue}(?![0-9])", branch):
+        return 1
+    return 0
 
 
 def _release_without_ship(data: dict, name: str) -> None:
@@ -6343,11 +6396,13 @@ def _sim_cleanup_hint(name: str) -> None:
 
 
 def _ship_fallback_target() -> "tuple[Path, dict, str] | None":
-    """Juengster archivierter Workflow mit nicht abgeschlossener Auslieferung (#612).
+    """Eigener archivierter Workflow mit nicht abgeschlossener Auslieferung (#612, #1133).
 
     `complete` archiviert den Workflow, bevor Push, PR und CI durch sind;
     `ship-status` ohne Nummer muss ihn trotzdem noch finden — auch nach einem
     `failed`, damit ein erneuter `ship.py`-Lauf den Stand weiterfuehrt (F001).
+    Eigen (#1133): passt zum Git-Zweig (Name vor Issue-Nummer, geht vor), sonst
+    Besitzer-Vermerk der laufenden Sitzung; je Stufe der juengste. Fremde nie.
     """
     folder = _archive_dir()
     if not folder.is_dir():
@@ -6360,9 +6415,14 @@ def _ship_fallback_target() -> "tuple[Path, dict, str] | None":
             continue
         if isinstance(data, dict) and data.get("ship_status") in SHIP_PENDING_VALUES:
             hits.append((f.stat().st_mtime, f, data))
-    if not hits:
+    branch = _ship_branch() if hits else ""
+    own = [(_ship_branch_match({"name": f.stem, **d}, branch) if branch else 0, m, f, d)
+           for m, f, d in hits]
+    own = [t for t in own if t[0]] or [
+        (0, m, f, d) for m, f, d in hits if _ship_owner_is_own(d.get("ship_owner"))]
+    if not own:
         return None
-    _, path, data = max(hits, key=lambda t: t[0])
+    _, _, path, data = max(own, key=lambda t: (t[0], t[1]))
     return path, data, data.get("name") or path.stem
 
 
@@ -6370,8 +6430,9 @@ def cmd_ship_status(args: list[str]) -> None:
     """`ship-status <running|done|failed|skipped> [<issue-nr|name>] [--note <Text>]` (#612).
 
     Setzt `ship_status`/`ship_at` (und `ship_note`) im Workflow-State — ohne
-    zweites Argument im aktiven Workflow, ersatzweise im juengsten archivierten
-    mit offener Auslieferung, sonst im laufenden oder archivierten Treffer.
+    zweites Argument im aktiven Workflow, ersatzweise im eigenen archivierten
+    mit offener Auslieferung (Zweig oder Besitzer-Vermerk, #1133), sonst im
+    laufenden oder archivierten Treffer.
     Solange der Stand `open`/`running`/`failed` ist, zeigen Plan, Fusszeile und
     Seitenleiste ⏳ bzw. ❗ statt ✅. Rein informativ, keine Gate-Wirkung.
     `scripts/ship.py` ruft den Befehl selbst auf.
@@ -6423,10 +6484,13 @@ def _ship_write(path: Path, data: dict, name: str, value: str, note: str) -> dic
         _claim_release(data, name)  # #461: Ende der Auslieferung gibt das Issue frei
     claim = data.get("issue_claim")
     changed = claim != before
+    owner = _ship_owner_record()  # #1133: jeder Lauf vermerkt die laufende Sitzung
 
     def apply(fresh: dict) -> None:
         fresh["ship_status"] = value
         fresh["ship_at"] = at
+        if owner:
+            fresh["ship_owner"] = owner
         if note:
             fresh["ship_note"] = note
         else:
@@ -6462,15 +6526,27 @@ def _ship_finalize(path: Path, data: dict, name: str, is_active: bool) -> None:
 
 
 def _deploy_status_target(ref: str) -> "Path | None":
-    """Workflow-Datei zu Issue-Nummer oder Name (#510): erst laufend, dann Archiv."""
+    """Workflow-Datei zu Issue-Nummer oder Name (#510): erst laufend, dann Archiv.
+
+    Eine im Zustand vermerkte Nummer (#1133) geht der Nummer im Namen vor."""
     ref = ref.lstrip("#")
     pat = _re.compile(rf"(^|[-_]){_re.escape(ref)}([-_]|$)") if ref.isdigit() else None
+
+    def hit(f: Path) -> bool:
+        if f.stem == ref:
+            return True
+        if pat is None:
+            return False
+        try:
+            nr = _state_issue_nr(read_state_json(f))
+        except Exception:
+            nr = None
+        return nr == (ref.lstrip("0") or "0") if nr else bool(pat.search(f.stem))
 
     def hits(folder: Path) -> "list[Path]":
         if not folder.is_dir():
             return []
-        return [f for f in folder.glob("*.json")
-                if f.stem == ref or (pat is not None and pat.search(f.stem))]
+        return [f for f in folder.glob("*.json") if hit(f)]
 
     running = sorted(hits(_workflows_dir()))
     if running:

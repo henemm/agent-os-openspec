@@ -16,6 +16,7 @@ ${GH_EXIT:-0}.
 
 import json
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -172,7 +173,10 @@ def _owner(key: str = "", pid: str = "", boot: str = "") -> dict:
 def _git_branch(proj: Path, branch: "str | None") -> None:
     """Echtes Git im Projekt auf `branch`; `None` = losgeloester Stand (#1133)."""
     (proj / ".git").rmdir()
-    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    link = proj.parent / "bin" / "git"  # PATH der Faelle ohne gh kennt nur python3
+    if not link.exists():
+        link.symlink_to(shutil.which("git"))
+    git = ["git","-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
     env = {**os.environ, "HOME": str(proj / "_home")}
     for args in (["init", "-q", "-b", branch or "main"],
                  ["commit", "-q", "--allow-empty", "-m", "x"]):
