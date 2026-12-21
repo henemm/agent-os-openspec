@@ -181,7 +181,7 @@ python3 <Plugin>/core/hooks/dirigent_herdr.py <Repo> '#<Epic>'
 **Schritte einer Aufgabe (#1159):** Eine Aufgabe läuft in Rollen-Sitzungen (`/klaeren`, `/bauen`, `/pruefen`, siehe `docs/befehle/rollen.md`). Er startet sie mit dem Zusatz `Auftraggeber dirigent`: Die Sitzung schickt kein `hc send`, schließt sich nicht selbst und liefert nicht aus, sie beendet nur ihren Zug. Den nächsten Schritt liest er aus dem Workflow-Stand (laufend vor archiviert, jüngster gewinnt):
 
 - Phase 1 bis 3: klären; liegt eine Spec ohne Freigabe vor, steht er unter „Needs you“ (gib die Spec frei). Eine automatische Freigabe (`by=auto`) zählt hier nicht, er fragt dich.
-- Phase 4 bis 6 nach deiner Freigabe: bauen. Phase 6b und 7: prüfen. Zweimal BROKEN: „Needs you“.
+- Phase 4 bis 6 nach deiner Freigabe: bauen. Phase 6b und 7: prüfen. Dreimal BROKEN: „Needs you“.
 - Code fertig, letztes Urteil VERIFIED, Auslieferung offen: Er liefert selbst aus, ohne Sprachmodell (`ship.py --merge squash` im Arbeitsordner, vorher Kommentar `Ausliefern: Start <Zeit>` im Issue). Scheitert das, startet er einmal `/agent-os-openspec:60-validate #<N>`, die behebt und ausliefert. Scheitert es erneut, steht er unter „Needs you“; ein Kommentar `Ausliefern: neu` setzt zurück.
 - Ausgeliefert: fertig. Den Liefer- und Deploy-Stand zeigt er auch aus archivierten Ständen, bis er `done` ist; `failed` steht unter „Needs you“. `workflow.py plan` ohne aktiven Workflow zeigt den jüngsten archivierten Workflow mit offenem Stand.
 

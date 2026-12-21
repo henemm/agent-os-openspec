@@ -2,9 +2,10 @@
 
 Spec: docs/specs/fast/fix-794-adversary-rundenzaehler.md (Abschnitt „Inline-Test“).
 
-- `next_step()` nennt in phase6_implement/phase6b_adversary die PO-Eskalation
-  (`ESCALATION_STEP`), sobald `adversary_results` zwei BROKEN hat und das letzte
-  Ergebnis BROKEN ist; sonst bleibt alles wie bisher.
+- `next_step()` nennt in phase6_implement/phase6b_adversary die Eskalation
+  (`ESCALATION_STEP`), sobald `adversary_results` drei BROKEN hat und das letzte
+  Ergebnis BROKEN ist (#1081: bei genau zwei die enge Nachprüfung
+  `FIX_RECHECK_STEP`); sonst bleibt alles wie bisher.
 - Endzustand ist „❗ Du“ mit Warum-Text, auch im Auto-Modus.
 - Der Zustand aus `set-verdict … --source adversary` (CLI) wird erkannt.
 - /50-implement schreibt BROKEN zuerst in den Zustand.
@@ -61,20 +62,23 @@ def _state(phase="phase6_implement", wtype="feature-fast", results=None, **extra
 
 @pytest.mark.parametrize("phase", ["phase6_implement", "phase6b_adversary"])
 @pytest.mark.parametrize("wtype", ["feature-fast", "feature"])
-def test_zweites_broken_liefert_eskalation(wf, phase, wtype):
-    data = _state(phase, wtype, _res("BROKEN: a", "BROKEN: b"))
+def test_drittes_broken_liefert_eskalation(wf, phase, wtype):
+    data = _state(phase, wtype, _res("BROKEN: a", "BROKEN: b", "BROKEN: c"))
     assert wf.next_step(data) == wf.ESCALATION_STEP
+    # #1081: beim zweiten BROKEN die enge Nachpruefung statt Eskalation
+    data = _state(phase, wtype, _res("BROKEN: a", "BROKEN: b"))
+    assert wf.next_step(data) == wf.FIX_RECHECK_STEP
 
 
 def test_eskalation_klein_geschrieben_und_mit_leerzeichen(wf):
-    data = _state(results=_res("  broken:x", "Broken"))
+    data = _state(results=_res("  broken:x", "Broken", " BROKEN "))
     assert wf.next_step(data) == wf.ESCALATION_STEP
 
 
 def test_eskalationsschritt_ist_freitext(wf):
     assert isinstance(wf.ESCALATION_STEP, str)
     assert not wf.ESCALATION_STEP.startswith("/")
-    assert "zweitem BROKEN" in wf.ESCALATION_STEP
+    assert "drittem BROKEN" in wf.ESCALATION_STEP
 
 
 @pytest.mark.parametrize("results", [
@@ -99,7 +103,8 @@ def test_ohne_zweites_broken_unveraendert(wf, results, phase):
 
 def test_kaputte_eintraege_dazwischen_zaehlen_nicht(wf):
     # zwei gueltige BROKEN mit Muell dazwischen: zaehlt (nur dict+str-verdict)
-    data = _state(results=[{"verdict": "BROKEN"}, "x", None, {"verdict": "BROKEN"}])
+    data = _state(results=[{"verdict": "BROKEN"}, "x", None, {"verdict": "BROKEN"},
+                           {"at": "y"}, {"verdict": "BROKEN"}])
     assert wf.next_step(data) == wf.ESCALATION_STEP
 
 
@@ -132,21 +137,21 @@ def test_direkt_weg_ohne_broken_unveraendert(wf):
     {"auto_mode": True, "self_driven": True},
 ])
 def test_endzustand_eskalation_ist_du(wf, kw):
-    data = _state(results=_res("BROKEN", "BROKEN"))
+    data = _state(results=_res("BROKEN", "BROKEN", "BROKEN"))
     state = wf.end_state(data, **kw)
     assert state["kind"] == "you", state
     assert wf.NEXT_WHY[wf.ESCALATION_STEP] in state["line"], state
-    assert "zweitem BROKEN" in state["line"], state
+    assert "drittem BROKEN" in state["line"], state
     assert "#794" not in state["line"], state
 
 
 def test_warum_text_vorhanden(wf):
     assert wf.NEXT_WHY[wf.ESCALATION_STEP] == (
-        "die Prüfung ist zweimal gescheitert, du entscheidest, wie es weitergeht")
+        "die Prüfung ist dreimal gescheitert, du entscheidest, wie es weitergeht")
 
 
 def test_fusszeilen_befehl_ohne_issue_nummer(wf):
-    data = _state(results=_res("BROKEN", "BROKEN"))
+    data = _state(results=_res("BROKEN", "BROKEN", "BROKEN"))
     assert wf.expected_footer_command(data) == wf.ESCALATION_STEP
 
 
@@ -218,33 +223,38 @@ def _out(r):
     return (r.stdout or "") + (r.stderr or "")
 
 
-def test_cli_zwei_broken_ueber_set_verdict_eskaliert(tmp_path):
+def test_cli_drei_broken_ueber_set_verdict_eskaliert(tmp_path):
     proj = _repo(tmp_path)
     _write_state(proj, {**_state(), "test_artifacts": [], "phase_transitions": [],
                         "phase_log": [], "adversary_verdict": None})
 
     r = _cli(proj, "endstate")
     assert r.returncode == 0, _out(r)
-    assert "zweitem BROKEN" not in r.stdout, r.stdout
+    assert "drittem BROKEN" not in r.stdout, r.stdout
 
     r = _cli(proj, "set-verdict", "BROKEN:x", "--source", "adversary")
     assert r.returncode == 0, _out(r)
     assert "Quelle adversary" in r.stdout, r.stdout
     r = _cli(proj, "endstate")
-    assert "zweitem BROKEN" not in r.stdout, r.stdout
+    assert "drittem BROKEN" not in r.stdout, r.stdout
 
     r = _cli(proj, "set-verdict", "BROKEN:y", "--source", "adversary")
     assert r.returncode == 0, _out(r)
+    r = _cli(proj, "endstate")  # #1081: nach dem zweiten BROKEN enge Nachpruefung
+    assert "ENDSTATE=waiting" in r.stdout and "drittem BROKEN" not in r.stdout, r.stdout
+
+    r = _cli(proj, "set-verdict", "BROKEN:z", "--source", "adversary")
+    assert r.returncode == 0, _out(r)
 
     saved = json.loads((proj / ".claude" / "workflows" / f"{WF}.json").read_text())
-    assert [e["source"] for e in saved["adversary_results"]] == ["adversary", "adversary"]
+    assert [e["source"] for e in saved["adversary_results"]] == ["adversary"] * 3
 
     # neuer Prozess = "Neustart": Zustand allein traegt die Eskalation
     r = _cli(proj, "endstate")
     assert r.returncode == 0, _out(r)
     assert "ENDSTATE=you" in r.stdout, r.stdout
     footer = next(l for l in r.stdout.splitlines() if l.startswith("FOOTER="))
-    assert "❗" in footer and "zweitem BROKEN" in footer, footer
+    assert "❗" in footer and "drittem BROKEN" in footer, footer
 
 
 def test_cli_usage_nennt_adversary(tmp_path):
@@ -277,9 +287,11 @@ def test_herdr_next_token_nicht_approved(tmp_path, monkeypatch):
                                                   HOOKS_DIR / "herdr_bridge.py")
     hb = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hb)
-    rep = hb.build_report(_state(results=_res("BROKEN", "BROKEN")))
+    rep = hb.build_report(_state(results=_res("BROKEN", "BROKEN", "BROKEN")))
     assert rep["tokens"]["next"] != "approved", rep
     assert rep["tokens"]["state"] == hb.STATE_TOKENS["you"], rep
+    rep = hb.build_report(_state(results=_res("BROKEN", "BROKEN")))  # #1081
+    assert rep["tokens"]["next"] == "auto", rep
     rep = hb.build_report(_state("phase3_spec", "feature"))
     assert rep["tokens"]["next"] == "approved", rep
 
@@ -319,7 +331,7 @@ def test_f001_set_verdict_und_qa_gate_derselbe_lauf_zaehlt_einmal(tmp_path, monk
     saved = _saved(proj)
     assert len(saved["adversary_results"]) == 1, saved["adversary_results"]
     assert saved["adversary_verdict"] == "BROKEN:x"
-    assert wfm.next_step(saved) != wfm.ESCALATION_STEP
+    assert wfm.next_step(saved) != wfm.FIX_RECHECK_STEP
 
 
 def test_f001_zwei_laeufe_ueber_set_verdict_eskalieren(tmp_path, monkeypatch):
@@ -329,7 +341,7 @@ def test_f001_zwei_laeufe_ueber_set_verdict_eskalieren(tmp_path, monkeypatch):
     wfm.record_verdict("BROKEN:y", "adversary")
     saved = _saved(proj)
     assert len(saved["adversary_results"]) == 2
-    assert wfm.next_step(saved) == wfm.ESCALATION_STEP
+    assert wfm.next_step(saved) == wfm.FIX_RECHECK_STEP  # #1081: zwei gezaehlte BROKEN
 
 
 def test_f001_neuer_spawn_dann_qa_gate_zaehlt(tmp_path, monkeypatch):
@@ -340,7 +352,7 @@ def test_f001_neuer_spawn_dann_qa_gate_zaehlt(tmp_path, monkeypatch):
     saved = _saved(proj)
     assert len(saved["adversary_results"]) == 2
     assert [e["spawn"] for e in saved["adversary_results"]] == [1, 2]
-    assert wfm.next_step(saved) == wfm.ESCALATION_STEP
+    assert wfm.next_step(saved) == wfm.FIX_RECHECK_STEP  # #1081: zwei gezaehlte BROKEN
 
 
 def test_f001_altbestand_ohne_spawn_wird_nicht_dedupliziert(tmp_path, monkeypatch):
@@ -348,7 +360,7 @@ def test_f001_altbestand_ohne_spawn_wird_nicht_dedupliziert(tmp_path, monkeypatc
     qa._set_verdict("BROKEN:neu", record=True)
     saved = _saved(proj)
     assert len(saved["adversary_results"]) == 2
-    assert wfm.next_step(saved) == wfm.ESCALATION_STEP
+    assert wfm.next_step(saved) == wfm.FIX_RECHECK_STEP  # #1081: zwei gezaehlte BROKEN
 
 
 def test_f001_gleiche_quelle_zweimal_zaehlt_doppelt(tmp_path, monkeypatch):

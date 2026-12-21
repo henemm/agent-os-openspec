@@ -12,7 +12,9 @@ gesperrt (#578). Verträge, die diese Tests festlegen:
   ohne Hash-Abweichung kein Git-Aufruf.
 - `_review_base` nimmt einen MERGE_HEAD aus dem Basiszweig als neue Basis.
 - `agent_spawn_gate`: der VERIFIED-Sperrgrund entfällt, wenn die Nachprüfung fällig
-  ist; `broken >= 2` sperrt weiter.
+  ist; `broken >= 3` sperrt weiter (#1081; vorher `>= 2`).
+- #1081: eigene Nacharbeit öffnet die Nachprüfung bei genau einem VERIFIED; die
+  Sperrfälle für reine Nacharbeit laufen daher mit zwei VERIFIED.
 - `workflow.RECHECK_STEP` („Auto-Nachprüfung …“) in `next_step` (phase6/6b/7, vor
   `step_override`, nach `no_build_reason`), ⏳ in `endstate` und Statusvermerk.
 
@@ -352,15 +354,18 @@ def test_konflikt_in_gepruefter_datei_oeffnet_nachpruefung(tmp_path):
 # --- AC-2 ------------------------------------------------------------------------
 
 def test_reine_nacharbeit_bleibt_gesperrt(tmp_path):
+    # #1081: mit genau einem VERIFIED öffnet Nacharbeit die Nachprüfung; gesperrt
+    # bleibt sie nach zwei VERIFIED
+    two = ("VERIFIED", "VERIFIED")
     # (a) Basis unverändert, Nacharbeit an other.py
-    proj = _project(tmp_path / "a")
+    proj = _project(tmp_path / "a", two)
     _write_lines(proj, "other.py", LINES[:-1] + ["line_40 = 'nacharbeit'"])
     ok, msg = _valid(proj)
     assert not ok and "other.py" in msg, f"Nacharbeit muss den Nachweis entwerten: {msg}"
     _assert_blocked(_gate(proj))
 
     # (b) Basis vorgerückt (main ändert gate.py fern, Nachweis überlebt), Nacharbeit an other.py
-    proj = _project(tmp_path / "b")
+    proj = _project(tmp_path / "b", two)
     old_base = _last_base(proj)
     _advance_main(proj, _main_far_away)
     _git(proj, "rebase", "-q", "main")
@@ -372,7 +377,7 @@ def test_reine_nacharbeit_bleibt_gesperrt(tmp_path):
     _assert_blocked(_gate(proj))
 
     # (c) Basis vorgerückt (main ändert eine fremde Datei), Nacharbeit an gate.py
-    proj = _project(tmp_path / "c")
+    proj = _project(tmp_path / "c", two)
     _advance_main(proj, lambda p: (p / "fremd.txt").write_text("x\n"))
     _git(proj, "rebase", "-q", "main")
     text = (proj / "gate.py").read_text().replace("line_10 = 10", "line_10 = 'heimlich'")
@@ -385,6 +390,7 @@ def test_reine_nacharbeit_bleibt_gesperrt(tmp_path):
 # --- AC-3 ------------------------------------------------------------------------
 
 def test_konfliktfreies_aufsetzen_bleibt_gesperrt(tmp_path):
+    # Nur die Basis ist vorgerückt, die eigene Änderung ist geprüft (#289): gesperrt
     proj = _project(tmp_path)
     old_hash = (proj / "gate.py").read_bytes()
     _advance_main(proj, _main_far_away)
@@ -484,7 +490,9 @@ def test_offener_merge_nutzt_merge_head(tmp_path, inproc):
 # --- AC-7 ------------------------------------------------------------------------
 
 def test_fremder_merge_head_zaehlt_nicht(tmp_path, inproc):
-    proj = _project(tmp_path)
+    # #1081: mit genau einem VERIFIED wäre das eingemergte gate.py eine eigene Änderung
+    # (fällig); hier geht es nur um den Hauptstand-Fall, daher zwei VERIFIED
+    proj = _project(tmp_path, ("VERIFIED", "VERIFIED"))
     base = _out(proj, "rev-parse", "origin/main")
     _git(proj, "checkout", "-q", "-b", "fremd", base)
     lines = list(LINES)
@@ -573,12 +581,16 @@ def test_ci_gate_akzeptiert_nach_nachpruefung(tmp_path):
 
 # --- AC-10 -----------------------------------------------------------------------
 
-def test_zwei_broken_bleiben_gesperrt(tmp_path, inproc):
-    # Positiv-Kontrolle: derselbe Git-Zustand mit nur VERIFIED öffnet die Nachprüfung
+def test_drei_broken_bleiben_gesperrt(tmp_path, inproc):
+    # Positiv-Kontrolle: derselbe Git-Zustand mit nur VERIFIED öffnet die Nachprüfung,
+    # nach #1081 auch mit zwei BROKEN davor
     ok = _due_project(tmp_path / "ok")
     _assert_allowed(_gate(ok))
+    two = _due_project(tmp_path / "two", results=("BROKEN:a", "BROKEN:b", "VERIFIED"))
+    _assert_allowed(_gate(two))
 
-    proj = _due_project(tmp_path / "two", results=("BROKEN:a", "BROKEN:b", "VERIFIED"))
+    proj = _due_project(tmp_path / "three",
+                        results=("BROKEN:a", "BROKEN:b", "BROKEN:c", "VERIFIED"))
     _assert_blocked(_gate(proj))
     _, wfm = inproc(proj)
     step = wfm.next_step(_read_state(proj))
@@ -638,8 +650,9 @@ def _git_spy(monkeypatch) -> list:
 
 
 def test_ohne_abweichung_kein_git(tmp_path, inproc, monkeypatch):
-    # (a) alle Hashes passen
-    proj = _project(tmp_path / "clean")
+    # (a) alle Hashes passen; zwei VERIFIED, denn bei genau einem prüft #1081 per Git
+    # auf ungeprüfte Code-Dateien
+    proj = _project(tmp_path / "clean", ("VERIFIED", "VERIFIED"))
     ad, wfm = inproc(proj)
     state = _read_state(proj)
     recheck = _recheck(ad)
@@ -728,7 +741,7 @@ def test_phase8_nur_bei_offener_auslieferung(tmp_path, inproc):
     _, wfm = inproc(proj)
     due = _read_state(proj)
     # Vergleichszustand: derselbe Git-Stand, Nachprüfung laut Historie nicht offen
-    calm = {**due, "adversary_results": _res("BROKEN:a", "BROKEN:b", "VERIFIED")}
+    calm = {**due, "adversary_results": _res("BROKEN:a", "BROKEN:b", "BROKEN:c", "VERIFIED")}
 
     for status in ("open", "failed"):
         for auto in (False, True):
@@ -758,7 +771,9 @@ def test_phase7_zweites_broken_nach_nachpruefung(tmp_path, inproc):
     state = _read_state(proj)
     mixed = {**state, "current_phase": "phase7_validate",
              "adversary_results": _res("BROKEN:a", "VERIFIED", "BROKEN:b")}
-    assert wfm.next_step(mixed) == wfm.ESCALATION_STEP
+    assert wfm.next_step(mixed) == wfm.FIX_RECHECK_STEP  # #1081: enge Nachprüfung
+    third = {**mixed, "adversary_results": _res("BROKEN:a", "VERIFIED", "BROKEN:b", "BROKEN:c")}
+    assert wfm.next_step(third) == wfm.ESCALATION_STEP
     plain = {**state, "current_phase": "phase7_validate",
              "adversary_results": _res("BROKEN:a", "BROKEN:b")}
     assert wfm.next_step(plain) == "/60-validate"

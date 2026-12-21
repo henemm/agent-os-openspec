@@ -342,7 +342,7 @@ def _next_token(workflow, data: dict) -> str:
         if data.get("workflow_type") == "direct":
             nxt = ""  # #781 F002: Direkt-Weg, Claude arbeitet, keine PO-Freigabe
         if nxt == "approved" and workflow.next_step(data) == workflow.ESCALATION_STEP:
-            nxt = ""  # #794: PO entscheidet nach zweitem BROKEN, kein Freigabe-Wort
+            nxt = ""  # #794/#1081: Leitstand/PO nach drittem BROKEN, kein Freigabe-Wort
         if nxt == "approved" and data.get("spec_leitstand"):
             nxt = ""  # #1368: der Leitstand gibt die Spec frei, nicht der PO
     return nxt

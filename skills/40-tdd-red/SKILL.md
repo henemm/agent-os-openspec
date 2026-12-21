@@ -49,7 +49,7 @@ Workflow: `<name>` · Issue: **#<N>** · jetzt: `phase6_implement`
 
 **Phasenende:** `$WF chain 50-implement` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe den Skill `50-implement` jetzt sofort selbst auf (jeder Autonomie-Modus, #472); `stop`: Turn mit Übergabe und ❗ Du: `/50-implement #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden (nie ✅).
 
-Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
+Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, drittes BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
 ## Common Mistakes
 

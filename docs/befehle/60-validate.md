@@ -637,7 +637,7 @@ Bei `AUTONOMY=auto` (nach Step 4, also mit `phase8_complete`):
    Ausgabe `APPROVALS=<n>`, dann je Eintrag `- <gate> | <by> | <at> | <reason>` → als Gate, Zeit und Grund
    in die Abschlussmeldung; bei `APPROVALS=0` „keine automatischen Freigaben".
 
-Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
+Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, drittes BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
 ### Zusammenfassung an den User
 

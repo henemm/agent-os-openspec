@@ -96,15 +96,20 @@ Warum: Separation of concerns verhindert Conversation Drift (der Implementierer 
 
 ```
 phase6_implement → Adversary → VERIFIED → workflow.py phase phase7_validate → FERTIG
-                             ↘ BROKEN   → Gezielter Fix → nochmal Adversary (max. 1x)
+                             ↘ BROKEN   → Gezielter Fix → nochmal Adversary
+                                          ↘ BROKEN → enge Nachprüfung der behobenen Befunde (1x)
                              ↘ AMBIGUOUS → User fragen
 ```
 
 **Konkret:**
 - Nach VERIFIED: Sofort `workflow.py phase phase7_validate` ausführen
-- Bei BROKEN: Gezielten Fix-Agenten spawnen, dann NUR EINE weitere Adversary-Runde
+- Bei BROKEN: Gezielten Fix-Agenten spawnen, dann eine weitere Adversary-Runde
 - Zweites VERIFIED nach Fix: direkt zu phase7, kein dritter Lauf
-- Zweites BROKEN nach Fix: Eskalation an User, kein weiterer Agent
+- Nach dem zweiten BROKEN: genau eine enge Nachprüfung nur der behobenen Befunde, ohne `override` (#1081)
+- An den PO geht nur ein Befund, der Produktumfang oder sichtbares Verhalten betrifft; dann statt der Nachprüfung den PO fragen
+- Drittes BROKEN: der Leitstand entscheidet, ohne Leitstand der PO in Alltagssprache
+- Keine Sitzung tippt `override`; das Wort gehört allein dem PO
+- Eigene Änderung nach VERIFIED (geprüfte Datei geändert oder ungeprüfte Code-Datei): eine Nachprüfung wie nach neuem Hauptstand
 - Ein durch `/60-validate` erzwungener Code-Fix zählt wie BROKEN (#259): zurück zu `phase6_implement`, Adversary-Runde aus demselben Kontingent
 
 Begründung: Die Kaskade Developer → Adversary → Fix → … hat real 177 Minuten und ~3M Output-Tokens verbraucht; VERIFIED heißt gut genug.

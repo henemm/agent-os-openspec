@@ -3,8 +3,8 @@
 Agent Spawn Gate — PreToolUse (Matcher `Agent|Task`), Issue #578
 
 Setzt das Adversary-Limit aus CLAUDE.md mechanisch durch: Nach VERIFIED ist
-Schluss; nach BROKEN genau eine weitere Gegenpruefung; ein zweites BROKEN
-eskaliert an den PO.
+Schluss; nach dem zweiten BROKEN genau eine enge Nachpruefung der behobenen
+Befunde (#1081); danach entscheidet der Leitstand (ohne Leitstand der PO).
 
 Regeln:
 - Wahrheitsquelle ist `adversary_results` im aktiven Workflow (Eintraege
@@ -16,10 +16,12 @@ Regeln:
   `implementation-validator` ODER die ersten 400 Zeichen des Prompts enthalten
   `Lies zuerst <pfad>implementation-validator.md`; beides ohne Ruecksicht auf
   Gross-/Kleinschreibung) wird mit Exit 2 abgelehnt,
-  wenn der letzte Eintrag mit VERIFIED beginnt oder mindestens zwei Eintraege
-  mit BROKEN beginnen. AMBIGUOUS sperrt nie.
-- Ausnahme (#1006): ist nach VERIFIED die Nachpruefung nach neuem Hauptstand
-  faellig (`adversary_dialog.recheck_due`), entfaellt allein der VERIFIED-Grund.
+  wenn der letzte Eintrag mit VERIFIED beginnt, mindestens drei Eintraege mit
+  BROKEN beginnen oder zwei BROKEN von einem Urteil gefolgt sind, das weder
+  BROKEN noch VERIFIED ist. AMBIGUOUS allein sperrt nie.
+- Ausnahme (#1006, #1081): ist nach VERIFIED die Nachpruefung faellig (neuer
+  Hauptstand oder eigene Aenderung, `adversary_dialog.recheck_due`), entfaellt
+  allein der VERIFIED-Grund.
 - Ein gueltiges PO-„override“-Token (override_token.has_valid_token) laesst
   die Zusatzrunde durch. Einen von Claude aufrufbaren Freigabebefehl gibt es
   bewusst nicht (waere selbst-zertifizierbar).
@@ -67,8 +69,9 @@ def limit_reached(results, recheck=None) -> "str | None":
     """Sperrgrund oder None. Nur eindeutige Eintraege (dict mit str-verdict) zaehlen.
 
     `recheck` (#1006): Aufruf ohne Argumente, nur nach VERIFIED gefragt; True laesst
-    allein den VERIFIED-Sperrgrund fallen (Nachpruefung nach neuem Hauptstand).
-    Ein Fehler beim Fragen laesst die Sperre stehen.
+    allein den VERIFIED-Sperrgrund fallen (Nachpruefung nach neuem Stand).
+    Ein Fehler beim Fragen laesst die Sperre stehen. Zwei BROKEN mit BROKEN oder
+    VERIFIED zuletzt erlauben einen weiteren Start (#1081).
     """
     if not isinstance(results, list):
         return None
@@ -79,7 +82,8 @@ def limit_reached(results, recheck=None) -> "str | None":
     if verdicts[-1].upper().startswith("VERIFIED") and not _recheck_open(recheck):
         return "Die letzte Gegenpruefung endete mit VERIFIED"
     broken = sum(1 for v in verdicts if v.upper().startswith("BROKEN"))
-    if broken >= 2:
+    last = verdicts[-1].upper()
+    if broken >= 3 or (broken == 2 and not last.startswith(("BROKEN", "VERIFIED"))):
         return f"Die Gegenpruefung endete bereits {broken}x mit BROKEN"
     return None
 
@@ -102,11 +106,11 @@ def _block_message(reason: str, results: list) -> str:
     return (
         f"BLOCKED [agent_spawn_gate]: Adversary-Limit erreicht (#578). {reason} "
         f"(bisherige Ergebnisse: {', '.join(verdicts)}).\n"
-        "  Regel: nach VERIFIED ist Schluss; nach BROKEN hoechstens eine weitere Runde; "
-        "ein zweites BROKEN eskaliert an den PO.\n"
-        "  Keine weitere Gegenpruefung starten. Lage dem PO schildern und eine "
-        "PO-Entscheidung einholen:\n"
-        "    - weiter: Zusatzrunde, der PO tippt \"override\" (gilt 1 h)\n"
+        "  Regel: nach VERIFIED ist Schluss; nach dem zweiten BROKEN genau eine enge "
+        "Nachpruefung der behobenen Befunde; danach entscheidet der Leitstand.\n"
+        "  Keine weitere Gegenpruefung starten. Lage dem Leitstand melden; ohne "
+        "Leitstand dem PO in Alltagssprache schildern:\n"
+        "    - weiter: Zusatzrunde, nur der PO tippt \"override\" (gilt 1 h)\n"
         "    - kleiner schneiden: Rest als eigenes Issue abtrennen\n"
         "    - abbrechen: workflow.py abandon --reason \"...\"\n"
         "  Nach VERIFIED stattdessen: workflow.py phase phase7_validate"

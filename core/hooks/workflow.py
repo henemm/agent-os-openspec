@@ -200,12 +200,18 @@ _NO_BUILD_PHASES = (
 AUTO_APPROVAL_STEP = "Auto-Freigabe der Spec (workflow.py auto-approve)"
 # Freitext-Schritt, wenn die Spec auf das Freigabe-Wort des PO wartet.
 APPROVAL_STEP = "Freigabe der Spec (Stichwort: approved)"
-# Freitext-Schritt nach dem zweiten BROKEN des Pruef-Agenten (#794): der PO entscheidet.
-ESCALATION_STEP = ("PO-Entscheidung nach zweitem BROKEN: weiter (override), "
-                   "kleiner schneiden oder abbrechen")
-# Freitext-Schritt (#1006): nach VERIFIED auf neuen Hauptstand aufgesetzt, main hat eine
-# gepruefte Datei geaendert -> Claude fuehrt die Nachpruefung selbst aus ("Auto-": next=auto).
-RECHECK_STEP = ("Auto-Nachprüfung nach neuem Hauptstand (Abschnitt „Nachprüfung nach "
+# Freitext-Schritt ab dem dritten BROKEN des Pruef-Agenten (#794, #1081): der Leitstand
+# entscheidet, ohne Leitstand der PO.
+ESCALATION_STEP = ("Leitstand/PO-Entscheidung nach drittem BROKEN: weiter (override nur "
+                   "durch den PO), kleiner schneiden oder abbrechen")
+# Freitext-Schritt (#1081): genau zwei BROKEN, das letzte BROKEN -> Claude prueft nur die
+# behobenen Befunde selbst nach ("Auto-": next=auto), ohne override.
+FIX_RECHECK_STEP = ("Auto-Nachprüfung der behobenen Befunde (Zeile „Verdict“ in "
+                    "50-implement); betrifft ein Befund Produktumfang "
+                    "oder sichtbares Verhalten, stattdessen den PO fragen")
+# Freitext-Schritt (#1006, #1081): nach VERIFIED weicht der Stand ab (neuer Hauptstand oder
+# eigene Aenderung) -> Claude fuehrt die Nachpruefung selbst aus ("Auto-": next=auto).
+RECHECK_STEP = ("Auto-Nachprüfung nach neuem Stand (Abschnitt „Nachprüfung nach "
                 "neuem Hauptstand“ in 50-implement)")
 _RECHECK_PHASES = ("phase6_implement", "phase6b_adversary", "phase7_validate")
 
@@ -406,7 +412,9 @@ def _next_step_base(data: dict) -> "str | None":
             and any(v.startswith("VERIFIED") for v in _verdicts(data)))) \
             and _second_broken(data) and data.get("ship_status") != "done":
         # #1038: nach fertiger Auslieferung gibt es nichts mehr zu entscheiden
-        return ESCALATION_STEP  # #794: zweites BROKEN im Zustand -> PO entscheidet
+        if _broken_count(data) == 2:
+            return FIX_RECHECK_STEP  # #1081: enge Nachpruefung statt PO-Entscheidung
+        return ESCALATION_STEP  # #794: ab drittem BROKEN entscheidet Leitstand/PO
     if phase == "phase6_implement" and data.get("workflow_type") == "direct":
         return DIRECT_STEP  # Direkt-Weg (#781): ein Zug bis Phase 8, keine Uebergabe
     return NEXT_STEP[phase]
@@ -422,18 +430,22 @@ def _verdicts(data: dict) -> list:
 
 
 def _recheck_open(data: dict) -> bool:
-    """Nachpruefung offen (#1006): letztes Ergebnis VERIFIED, weniger als zwei BROKEN
-    und `adversary_dialog.recheck_due`. Wirft nie, im Zweifel False."""
+    """Nachpruefung offen (#1006): letztes Ergebnis VERIFIED, weniger als drei BROKEN
+    (#1081) und `adversary_dialog.recheck_due`. Wirft nie, im Zweifel False."""
     verdicts = _verdicts(data)
     if not verdicts or not verdicts[-1].startswith("VERIFIED"):
         return False
-    if sum(1 for v in verdicts if v.startswith("BROKEN")) >= 2:
+    if _broken_count(data) >= 3:
         return False
     try:
         from adversary_dialog import recheck_due
         return recheck_due(data) is True
     except Exception:
         return False
+
+
+def _broken_count(data: dict) -> int:
+    return sum(1 for v in _verdicts(data) if v.startswith("BROKEN"))
 
 
 def _second_broken(data: dict) -> bool:
@@ -541,7 +553,7 @@ NEXT_WHY = {
     "/20-analyse": "als Nächstes werden die Anforderungen analysiert",
     "/30-write-spec": "als Nächstes wird die Spec geschrieben",
     APPROVAL_STEP: "die Spec wartet auf deine Freigabe",
-    ESCALATION_STEP: "die Prüfung ist zweimal gescheitert, du entscheidest, wie es weitergeht",
+    ESCALATION_STEP: "die Prüfung ist dreimal gescheitert, du entscheidest, wie es weitergeht",
     "/40-tdd-red": "als Nächstes entstehen die fehlschlagenden Tests",
     "/50-implement": "als Nächstes wird umgesetzt",
     "/60-validate": "als Nächstes wird die Umsetzung geprüft",
@@ -809,7 +821,7 @@ def _end_state_steps(data: dict, self_driven: bool, auto_mode: bool) -> dict:
     step = next_step(data)
     if step == AUTO_APPROVAL_STEP:
         return _end("waiting", END_WAITING.format("Auto-Freigabe der Spec läuft"))
-    if step == RECHECK_STEP:  # #1006: Claude fuehrt sie selbst aus, auch ohne Auto-Modus
+    if step in (RECHECK_STEP, FIX_RECHECK_STEP):  # #1006/#1081: Claude selbst, auch manuell
         return _end("waiting", END_WAITING.format(RECHECK_WAITING))
     if step == APPROVAL_STEP and data.get("spec_leitstand"):  # #1368
         return _end("waiting", END_WAITING.format(LEITSTAND_WAITING))
@@ -1937,13 +1949,14 @@ def _status_note_base(data: dict) -> "str | None":
         issue = workflow_issue_number(data)
         if issue:
             step = f"{step} #{issue}"
-    if step == RECHECK_STEP:
-        return (  # #1006: Claude fuehrt die Nachpruefung selbst aus, keine Du-Pflicht
+    if step in (RECHECK_STEP, FIX_RECHECK_STEP):
+        where = ("Abschnitt „Nachprüfung nach neuem Hauptstand“" if step == RECHECK_STEP
+                 else "Zeile „Verdict“")
+        return (  # #1006/#1081: Claude fuehrt die Nachpruefung selbst aus, keine Du-Pflicht
             f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
             f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
             f"Nächster Pflicht-Schritt: {step}\n"
-            "Schritt selbst ausführen (Abschnitt „Nachprüfung nach neuem Hauptstand“ in "
-            "50-implement), ohne Du-Zeile; Fußzeile: „⏳ Läuft noch: Claude führt die "
+            f"Schritt selbst ausführen ({where} in 50-implement), ohne Du-Zeile; Fußzeile: „⏳ Läuft noch: Claude führt die "
             "Nachprüfung selbst aus. Du musst nichts tun, ich melde mich.“\n"
             "Workflow „fertig“ erst ab phase8_complete."
         ) + _reconcile_hint(data, phase)

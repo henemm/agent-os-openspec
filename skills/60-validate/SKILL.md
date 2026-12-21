@@ -109,7 +109,7 @@ Fehlt die Zeile `OBSERVABLE_SURFACE=no` (auch bei Absturz, ohne Aufruf), wird �
 5. Einzel-Auslieferung (#1326): Notiz `changes/<N>-<kurz>.md` statt Bump; fertig bei `RELEASE=yes`.
 6. `$WF approvals --auto` → je Eintrag Gate, Zeit, Grund in die Abschlussmeldung (`APPROVALS=0`: „keine automatischen Freigaben").
 
-Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy ohne `deploy.autonomous`, Stop-Lock.
+Immer menschlich bleiben — auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, drittes BROKEN bzw. Circuit Breaker, Override, Deploy ohne `deploy.autonomous`, Stop-Lock.
 
 ### Zusammenfassung an den User
 

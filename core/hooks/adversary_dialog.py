@@ -37,8 +37,8 @@ from hook_utils import (
 )
 
 # Circuit Breaker: max iterations before escalation to the PO — Adversary-Limit (#578):
-# Erstlauf + hoechstens eine weitere Runde nach BROKEN; durchgesetzt von agent_spawn_gate.py.
-# Hier nur Anzeige im Protokoll.
+# Erstlauf + eine weitere Runde nach BROKEN, nach dem zweiten BROKEN genau eine enge
+# Nachpruefung (#1081); durchgesetzt von agent_spawn_gate.py. Hier nur Anzeige im Protokoll.
 MAX_ITERATIONS = 2
 
 # Minimum dialog rounds before VERIFIED is accepted
@@ -953,8 +953,9 @@ def _own_change_survived_rebase(rel_path: str, expected_hash: str, rebase: dict)
 # --- Nachpruefung nach neuem Hauptstand (Issue #1006) ---
 #
 # Faellig, wenn main eine gepruefte Datei seit dem Stempel geaendert hat und ihr
-# Nachweis #289 nicht ueberlebt. Reine Nacharbeit oeffnet nichts. Billig vor teuer:
-# State, Hashes, erst bei Abweichung Git. Jeder Fehler -> False.
+# Nachweis #289 nicht ueberlebt. Seit #1081 auch nach eigener Aenderung (Abweichung
+# oder ungepruefte Code-Datei), aber nur bei genau einem VERIFIED. Billig vor teuer:
+# State, Hashes, erst bei Abweichung oder Eigen-Fall Git. Jeder Fehler -> False.
 
 def recheck_due(wf) -> bool:
     """Nachpruefung faellig? Sagt nichts ueber die Verdict-Historie (das pruefen Aufrufer)."""
@@ -1005,17 +1006,36 @@ def _main_changed(rel: str, old_base: str, new_base: str, top: str) -> bool:
     return before is not None and after is not None and before != after
 
 
+def _single_verified(wf: dict) -> bool:
+    """Genau ein VERIFIED in `adversary_results` (#1081); nur dict mit str-`verdict`."""
+    results = wf.get("adversary_results")
+    if not isinstance(results, list):
+        return False
+    return sum(1 for e in results if isinstance(e, dict) and isinstance(e.get("verdict"), str)
+               and e["verdict"].strip().upper().startswith("VERIFIED")) == 1
+
+
 def _recheck_due(wf) -> bool:
     if not isinstance(wf, dict) or not wf.get("name"):
         return False
     if resolve_active_workflow()[0] != wf["name"]:
         return False
     deviating, rebase = _deviating_entries(wf)
-    if not deviating:
-        return False  # ohne Abweichung kein Git-Aufruf
+    own = _single_verified(wf)
+    if rebase is None or not (deviating or own):
+        return False  # ohne Pruefbasis nie; ohne Abweichung und Eigen-Fall kein Git-Aufruf
     top = git_toplevel(_hash_root())
     if not top or _unresolved(top):
         return False
+    if _git_bytes(["cat-file", "-e", f"{rebase['base']}^{{commit}}"], top) is None:
+        return False  # Pruefbasis unbekannt: im Zweifel nichts oeffnen
+    if deviating and _main_due(wf, deviating, rebase, top):
+        return True
+    return own and _own_change_due(wf, deviating, rebase)
+
+
+def _main_due(wf: dict, deviating: list, rebase: dict, top: str) -> bool:
+    """#1006: main hat eine gepruefte Datei geaendert, ihr Nachweis ueberlebt #289 nicht."""
     old_base, new_base = rebase["base"], _review_base(top, wf)
     if not new_base or new_base.startswith(old_base) or old_base.startswith(new_base):
         return False
@@ -1024,6 +1044,17 @@ def _recheck_due(wf) -> bool:
     return any(_main_changed(rel, old_base, new_base, top)
                and not _own_change_survived_rebase(rel, expected, rebase)
                for expected, rel in deviating)
+
+
+def _own_change_due(wf: dict, deviating: list, rebase: dict) -> bool:
+    """#1081: nach VERIFIED selbst geaendert (Abweichung ohne #289-Nachweis) oder eine
+    ungepruefte Code-Datei in der Phase-8-Menge."""
+    if any(not _own_change_survived_rebase(rel, expected, rebase)
+           for expected, rel in deviating):
+        return True
+    files, _info = phase8_code_files(wf)
+    art = find_dialog_artifact(wf)
+    return bool(files and art is not None and _uncovered_files(art, files))
 
 
 def _review_base_block(hashes: dict) -> str:

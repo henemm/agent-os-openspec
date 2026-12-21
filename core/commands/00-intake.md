@@ -77,7 +77,7 @@ Modell: Sonnet; Opus nur im vollen Prozess bei Summe 4–6.
 - **`AUTONOMY=auto`** — Track ohne Rückfrage, Bewertung als Info, sofort `workflow.py start` (Step 3), weiter. STOPs aus Step 1c (Ursache unklar …) bleiben.
 - **Sonst** — Track vorschlagen, auf Bestätigung des Users warten.
 
-Immer menschlich, auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, zweites BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
+Immer menschlich, auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, drittes BROKEN bzw. Circuit Breaker, Override, Deploy, Stop-Lock.
 
 ### 3. Workflow starten (nach Bestätigung, bei `AUTONOMY=auto` sofort)
 

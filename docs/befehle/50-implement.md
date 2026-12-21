@@ -149,7 +149,9 @@ Wenn nach 3 QA-Fixer-Loops noch BROKEN: Eskalation an User mit allen Findings.
 Nach VERIFIED auf einen neuen Hauptstand aufgesetzt, und main hat eine geprüfte Datei geändert,
 deren Nachweis #289 nicht überlebt: `next_step`/`endstate` nennen „Auto-Nachprüfung“,
 `agent_spawn_gate` lässt genau diesen Prüferstart ohne „override“ durch
-(`adversary_dialog.recheck_due`). Reine Nacharbeit öffnet nichts; nach zwei BROKEN entscheidet der PO.
+(`adversary_dialog.recheck_due`). Seit #1081 gilt das auch nach eigener Änderung nach VERIFIED
+(geprüfte Datei geändert oder ungeprüfte Code-Datei hinzugekommen), aber nur bei genau einem
+VERIFIED; laufender Rebase, ungelöste Dateien oder fehlende Prüfbasis öffnen nichts.
 
 1. Konflikte lösen, Merge bzw. Rebase ohne ungelöste Dateien abschließen (vorher ist nichts fällig).
 2. Gerüst in eine **neue** Datei `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md`.
@@ -162,6 +164,16 @@ deren Nachweis #289 nicht überlebt: `next_step`/`endstate` nennen „Auto-Nachp
    developer-agent (wie 8b), danach `adversary-dialog-nachpruefung.md` löschen; zurück zu
    `phase6_implement`, normales Kontingent (#259, #794). Bei AMBIGUOUS wie sonst den User fragen.
 6. Danach Phase beibehalten (phase7, phase8) bzw. aus phase6/6b `workflow.py phase phase7_validate`.
+
+## Nachprüfung nach dem zweiten BROKEN (#1081)
+
+Nach dem zweiten BROKEN (das letzte Urteil BROKEN) nennen `next_step`/`endstate` die
+„Auto-Nachprüfung der behobenen Befunde“: Claude behebt die Befunde und lässt nur diese Punkte
+eng nachprüfen; `agent_spawn_gate` erlaubt genau diesen dritten Start ohne `override`. An den PO
+geht nur ein Befund, der Produktumfang oder sichtbares Verhalten betrifft (ob ein Befund technisch
+ist, beurteilt die Sitzung). Ab dem dritten BROKEN, oder wenn auf zwei BROKEN ein anderes Urteil
+als BROKEN/VERIFIED folgt, sperrt das Gate; dann entscheidet der Leitstand, ohne Leitstand der PO
+(Meldung in Alltagssprache). Keine Sitzung tippt `override`, das Wort gehört allein dem PO.
 
 ## Implementation Constraints
 
@@ -291,7 +303,7 @@ Fordert der Adversary einen Beweis, beauftragst du den Developer Agent und relay
 
 **Bei BROKEN:** Befundliste per `SendMessage` an denselben developer-agent (Fortsetzung); Neustart nach Schritt 3 nur als Rückfall, wenn kein developer-agent dieses Workflows erreichbar ist (#808) — nicht selbst fixen!
 
-Vorher `workflow.py set-verdict BROKEN:<Kurzgrund> --source adversary` (#794): Bis dahin schrieb erst `qa_gate.py --checklist` ein Ergebnis in den Zustand; ein BROKEN aus dem Dialog fehlte dort, `agent_spawn_gate` ließ deshalb einen dritten Lauf zu, und die Eskalation hing nach Übergaben nur am Gesprächsverlauf. Mit dem Eintrag nennt der Workflow nach dem zweiten BROKEN selbst die PO-Entscheidung.
+Vorher `workflow.py set-verdict BROKEN:<Kurzgrund> --source adversary` (#794): Bis dahin schrieb erst `qa_gate.py --checklist` ein Ergebnis in den Zustand; ein BROKEN aus dem Dialog fehlte dort, `agent_spawn_gate` ließ deshalb einen dritten Lauf zu, und die Eskalation hing nach Übergaben nur am Gesprächsverlauf. Mit dem Eintrag nennt der Workflow selbst den nächsten Schritt (seit #1081: nach dem zweiten BROKEN die enge Nachprüfung, ab dem dritten die Entscheidung des Leitstands bzw. PO).
 
 #### 8c. Dialog-Protokoll speichern
 
@@ -329,7 +341,7 @@ python3 .claude/hooks/qa_gate.py --run \
 
 `--run` fuehrt `qa_gate.test_command` aus `config.yaml` selbst aus (Ausgabe `docs/artifacts/<workflow-name>/test-run-output.txt`, Stempel `qa_run_stamp`); der Datei-Modus `qa_gate.py <datei>` ist veraltet und bei `qa_gate.require_run: true` abgeschaltet (#404). Ohne `--checklist` oeffnet `qa_gate.py` weder Commit noch Phase 8. Ausgaben immer unter `docs/artifacts/<workflow-name>/` ablegen, nie unter `/tmp`.
 
-**Verdict:** VERIFIED → Phase 7; BROKEN → wie oben (Fix durch Fortsetzung desselben developer-agent, Rückfall Schritt 3) + neuer Dialog, höchstens eine weitere Runde nach BROKEN, zweites BROKEN → PO; AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln (fortsetzen per `SendMessage`, #808), Rückfragen ebenso. `agent_spawn_gate` sperrt weitere Adversary-Starts nach VERIFIED oder 2× BROKEN (#578).
+**Verdict:** VERIFIED → Phase 7; BROKEN → wie oben (Fix durch Fortsetzung desselben developer-agent, Rückfall Schritt 3) + neuer Dialog, nach dem zweiten BROKEN genau eine enge Nachprüfung der behobenen Befunde, drittes BROKEN → Leitstand (ohne Leitstand PO); AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln (fortsetzen per `SendMessage`, #808), Rückfragen ebenso. `agent_spawn_gate` sperrt weitere Adversary-Starts nach VERIFIED (ohne fällige Nachprüfung) oder 3× BROKEN (#578, #1081).
 
 **Wenn VERIFIED oder AMBIGUOUS (mit User-OK):**
 ```bash

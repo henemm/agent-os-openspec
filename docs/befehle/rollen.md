@@ -32,7 +32,7 @@ Ergibt die Einordnung in `/klaeren` Direkt oder Fast Track, wird `ablauf` nicht 
 
 ## Rückweg
 
-Besteht die Prüfung nicht, setzt `/pruefen` zuerst `set-verdict BROKEN:<Grund> --source adversary`, notiert die Befunde (`note --offen`, `note --datei`) und stellt auf `phase6_implement`. Nächster Befehl ist `/bauen #42`. Die Bauen-Sitzung behebt genau diese Befunde, committet nicht und stellt wieder auf `phase6b_adversary`; danach `/pruefen #42`. Beim zweiten BROKEN entscheidet der PO wie heute.
+Besteht die Prüfung nicht, setzt `/pruefen` zuerst `set-verdict BROKEN:<Grund> --source adversary`, notiert die Befunde (`note --offen`, `note --datei`) und stellt auf `phase6_implement`. Nächster Befehl ist `/bauen #42`. Die Bauen-Sitzung behebt genau diese Befunde, committet nicht und stellt wieder auf `phase6b_adversary`; danach `/pruefen #42`. Nach dem zweiten BROKEN folgt genau eine enge Nachprüfung der behobenen Befunde, an den PO geht nur ein Befund zu Produktumfang oder sichtbarem Verhalten; ab dem dritten entscheidet der Leitstand, ohne Leitstand der PO (#1081).
 
 ## Hintergründe
 

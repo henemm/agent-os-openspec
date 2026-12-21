@@ -5,8 +5,9 @@ Spec: docs/specs/feat-578-adversary-limit.md (AC-1 bis AC-13).
 Vertraege, die diese Tests festlegen:
 - `core/hooks/agent_spawn_gate.py` (PreToolUse, matcher `Agent|Task`) sperrt einen
   weiteren Start des Prüf-Agenten (implementation-validator) mit Exit 2, wenn der
-  letzte `adversary_results`-Eintrag mit VERIFIED beginnt oder mindestens zwei
-  Einträge mit BROKEN beginnen. AMBIGUOUS, leere Liste, fehlendes Feld: nie.
+  letzte `adversary_results`-Eintrag mit VERIFIED beginnt, mindestens drei
+  Einträge mit BROKEN beginnen oder auf zwei BROKEN ein Urteil folgt, das weder
+  BROKEN noch VERIFIED ist (#1081). AMBIGUOUS allein, leere Liste, fehlendes Feld: nie.
 - Fail-open: jeder Zweifel (kein Workflow, kaputtes JSON, falscher Feldtyp) → Exit 0.
 - Gültiges PO-„override“-Token lässt die Zusatzrunde durch.
 - `workflow.py set-verdict BROKEN [--source …]` setzt `adversary_verdict` und hängt
@@ -142,18 +143,28 @@ def test_blocks_adversary_after_verified(tmp_path, subagent):
 
 # --- AC-2 ------------------------------------------------------------------
 
-def test_blocks_after_second_broken_allows_after_first(tmp_path):
+def test_blocks_after_third_broken_allows_after_second(tmp_path):
     _gate_exists()
     one = _project(tmp_path / "one", adversary_results=_results("BROKEN:Test rot"))
     _assert_allowed(_gate(one))
 
+    # #1081: nach dem zweiten BROKEN genau eine enge Nachpruefung
     two = _project(tmp_path / "two", adversary_results=_results("BROKEN", "BROKEN:Test rot"))
-    _assert_blocked(_gate(two))
+    _assert_allowed(_gate(two))
 
-    # Auch wenn ein AMBIGUOUS dazwischen liegt, bleiben es zwei BROKEN
+    three = _project(tmp_path / "three",
+                     adversary_results=_results("BROKEN", "BROKEN", "BROKEN:Test rot"))
+    _assert_blocked(_gate(three))
+
+    # Auch wenn ein AMBIGUOUS dazwischen liegt, bleiben es drei BROKEN
     mixed = _project(tmp_path / "mixed",
-                     adversary_results=_results("BROKEN:a", "AMBIGUOUS", "BROKEN:b"))
+                     adversary_results=_results("BROKEN:a", "AMBIGUOUS", "BROKEN:b", "BROKEN:c"))
     _assert_blocked(_gate(mixed))
+
+    # Zwei BROKEN, danach weder BROKEN noch VERIFIED: gesperrt
+    after = _project(tmp_path / "after",
+                     adversary_results=_results("BROKEN:a", "BROKEN:b", "AMBIGUOUS"))
+    _assert_blocked(_gate(after))
 
 
 # --- AC-3 ------------------------------------------------------------------
@@ -241,7 +252,7 @@ def test_fail_open_in_every_doubt(tmp_path):
 
 def test_valid_override_token_allows_extra_round(tmp_path):
     _gate_exists()
-    proj = _project(tmp_path, adversary_results=_results("BROKEN", "BROKEN"))
+    proj = _project(tmp_path, adversary_results=_results("BROKEN", "BROKEN", "BROKEN"))
     _assert_blocked(_gate(proj))
 
     token_file = proj / ".claude" / "user_override_token.json"
@@ -286,7 +297,8 @@ def test_set_verdict_appends_result_and_validate_fix_reopens(tmp_path, monkeypat
     assert data["adversary_results"][-1]["source"] == "validate"
     _assert_allowed(_gate(proj))
 
-    # qa_gate schreibt über record_verdict: zweites BROKEN sperrt
+    # qa_gate schreibt über record_verdict: zweites BROKEN erlaubt die enge
+    # Nachpruefung (#1081), das dritte sperrt
     import qa_gate  # noqa: PLC0415
     qa_gate._set_verdict("BROKEN:Test rot")
     data = _state(proj)
@@ -294,6 +306,9 @@ def test_set_verdict_appends_result_and_validate_fix_reopens(tmp_path, monkeypat
     assert len(data["adversary_results"]) == 3
     assert data["adversary_results"][-1]["verdict"] == "BROKEN:Test rot"
     assert data["adversary_results"][-1]["source"] == "qa_gate"
+    _assert_allowed(_gate(proj))
+    qa_gate._set_verdict("BROKEN:Test wieder rot")
+    assert len(_state(proj)["adversary_results"]) == 4
     _assert_blocked(_gate(proj))
 
 
