@@ -58,7 +58,9 @@ BEET, LINK = "Beetplan teilen", "Link gültig"
 
 HC_FAKE = (f"#!{sys.executable}\nimport json, os, sys\n"
            "log = os.environ['FAKE_HC_LOG']\n"
-           "open(log, 'a', encoding='utf-8').write(json.dumps(sys.argv[1:]) + '\\n')\n")
+           "open(log, 'a', encoding='utf-8').write(json.dumps(sys.argv[1:]) + '\\n')\n"
+           "if sys.argv[1:3] == ['get', os.environ.get('FAKE_LEITSTAND', 't9')]:\n"  # #1401: Leitstand-Terminal
+           "    print(json.dumps({'labels': {'openspec.rolle': 'leitstand'}}))\n")
 GH_FAKE = (f"#!{sys.executable}\nimport json, os, sys\n"
            "a = sys.argv[1:]\nbody = None\n"
            "for i, x in enumerate(a[:-1]):\n"
@@ -265,7 +267,9 @@ def protokoll(tmp_path):
 
 
 @pytest.fixture
-def hook(hnu, wf, ablage):  # noqa: F811
+def hook(hnu, wf, ablage, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(hnu.herdr_env, "hc_binary", lambda: str(ablage.hc))  # #1401: `get` liefert das Label
+    monkeypatch.setattr(hnu, "hc_status", lambda *a, **k: None)
     return hnu
 
 

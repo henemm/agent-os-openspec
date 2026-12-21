@@ -34,6 +34,7 @@ import subprocess
 import sys
 import time
 import unicodedata
+import urllib.parse
 from pathlib import Path
 
 AUFBEWAHREN = 30 * 86400
@@ -43,10 +44,13 @@ SCHLUESSEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 MARKE = re.compile(r"\s*\[Thema ([A-Za-z0-9][A-Za-z0-9._-]*)\]\s*")  # Eingabe aus dem Cockpit (#1394)
 FUER = re.compile(r"(?:[A-Za-z0-9][A-Za-z0-9._-]*/)?[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
 FREMD = re.compile(r"\s*(?:<(?:hc from=|cross-session-message|agent-message|task-notification|system-reminder"
-                   r"|ci-monitor-event)|\[SYSTEM NOTIFICATION|\[Subagent hand-back|Wartemeldung)", re.IGNORECASE)  # Eingaben anderer Sitzungen und automatische Meldungen
+                   r"|ci-monitor-event|bash-(?:input|stdout|stderr)|local-command-)|\[SYSTEM NOTIFICATION"
+                   r"|\[Subagent hand-back|Wartemeldung|[\w:.-]+ hook feedback:)", re.IGNORECASE)  # Eingaben anderer Sitzungen und automatische Meldungen
 HUELLE = re.compile(r"^\s*<pasted_content[^>]*>\s*|\s*</pasted_content[^>]*>\s*$")  # Terminal-Einfügung
-# Pfade dürfen Leerzeichen und ein Klammerpaar enthalten
-BILD = re.compile(r'!\[[^\]]*\]\(\s*<?((?:[^()<>\n"]|\([^()\n]*\))+?)>?(?:\s+"[^"\n]*")?\s*\)')
+# Pfade dürfen Leerzeichen und ein Klammerpaar enthalten; jedes Leerzeichen gehört genau einem Teil (#1401: linear)
+# Trenner nur ASCII; Unicode-Leerzeichen (macOS-Bildschirmfotos: U+202F) gehören zum Pfad
+_TEIL = r'(?:[^ \t\n()<>"]|\([^()\n]*\))'
+BILD = re.compile(rf'!\[[^\]]*\]\([ \t\n]*<?({_TEIL}(?:[ \t]*{_TEIL})*)>?(?:[ \t\n]+"[^"\n]*")?[ \t\n]*\)')
 
 
 def ordner() -> Path:
@@ -114,9 +118,9 @@ def grundlage(a) -> tuple[dict, list[str]]:
     return g, fehlt
 
 
-def aufraeumen(ziel: Path) -> None:
+def aufraeumen(ziel: Path, muster=("*.json",)) -> None:
     grenze = time.time() - AUFBEWAHREN
-    for datei in ziel.glob("*.json"):
+    for datei in (d for m in muster for d in ziel.glob(m) if d.is_file()):
         try:
             if datei.stat().st_mtime < grenze:
                 datei.unlink()
@@ -135,7 +139,8 @@ def schluessel_von(ticket: dict, thema: str) -> str:
     kurz = unicodedata.normalize("NFKD", thema).encode("ascii", "ignore").decode().lower()
     kurz = re.sub(r"[^a-z0-9]+", "-", kurz).strip("-")[:40].strip("-")
     pruef = hashlib.sha1(thema.encode("utf-8")).hexdigest()[:6]
-    return re.sub(r"[^A-Za-z0-9._-]", "-", f"{ticket['repo']}-{ticket['nr']}-{kurz}-{pruef}")
+    repo = re.sub(r"(?i)^henemm/", "", ticket["repo"])  # #1401: `beispiel` und `henemm/beispiel` sind ein Ticket
+    return re.sub(r"[^A-Za-z0-9._-]", "-", f"{repo}-{ticket['nr']}-{kurz}-{pruef}")
 
 
 def thema_lesen(pfad: Path) -> dict | None:
@@ -219,7 +224,10 @@ def bilder_kopieren(pfad: Path, text: str, nr) -> list:
             erg.append(ziel)
             continue
         try:
-            quelle = Path(ziel).expanduser()
+            roh = ziel[7:] if ziel.lower().startswith("file://") else ziel
+            quelle = Path(roh).expanduser()
+            if not quelle.is_file():  # #1401: `%20` statt Leerzeichen; wörtlicher Name geht vor
+                quelle = Path(urllib.parse.unquote(roh)).expanduser()
             if (not quelle.is_absolute() or quelle.suffix.lower() not in (".png", ".jpg", ".jpeg", ".gif", ".webp")
                     or not quelle.is_file() or quelle.stat().st_size > 10 * 1024 * 1024):
                 continue
@@ -362,6 +370,8 @@ def ablegen(a) -> int:
     ziel = ordner()
     ziel.mkdir(parents=True, exist_ok=True)
     aufraeumen(ziel)
+    if themen_ordner().is_dir():  # #1401: liegengebliebene Merkdateien
+        aufraeumen(themen_ordner(), (".eingabe-*", ".zug-*"))
     g["thema_pfad"] = str(themen_ordner() / schluessel_von(g["tickets"][0], g["thema"]))
     datei = (ziel / f"{g['id']}.json").resolve()
     try:
