@@ -21,7 +21,7 @@ BUDGETS = {
     "01-feature.md": 1500,
     "10-context.md": 2500,
     "20-analyse.md": 3000,
-    "30-write-spec.md": 5300,  # #1283: +300 Ticket-Zusammenfassung
+    "30-write-spec.md": 5500,  # #1283: +300 Ticket-Zusammenfassung; #1348: +200 grüne Ampel
     "40-tdd-red.md": 2900,
     "50-implement.md": 8000,  # #1006: +300 Nachprüfung nach neuem Hauptstand
     "60-validate.md": 7900,

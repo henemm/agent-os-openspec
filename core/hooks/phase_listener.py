@@ -314,6 +314,9 @@ def _discard_notice(message: str, phrases: list[str],
         f'Stichwort beginnt (z. B. "{phrases[0]}").'
     )
     budget = _extra_word_budget(phrases, max_extra_words)
+    word = _NEGATION_RE.search(_leading_line(message))
+    if word:  # #1348: das Wort nennen, das die Freigabe einschränkt
+        notice += f" Einschränkendes Wort in der Zeile: '{word.group(0)}'."
     hit = _follow_restriction(message, budget)
     if hit and _first_line_approval(message, phrases, budget):
         notice += (

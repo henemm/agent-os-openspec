@@ -48,7 +48,7 @@ Dann registrieren (sonst blockiert das Gate): `python3 .claude/hooks/workflow.py
 
 `python3 .claude/hooks/workflow.py set-field spec_file "docs/specs/[category]/[entity].md"`, `python3 .claude/hooks/workflow.py phase phase3_spec`, dann `python3 .claude/hooks/workflow.py auto-approve`:
 - **`AUTO_APPROVE=done`** — Briefing wörtlich als Info, „automatisch freigegeben (Ampel grün)", **ohne** ❗Du-Zeile; weiter mit dem Phasenende unten.
-- **`AUTO_APPROVE=human`** — Freigabe-Ausgabe unten; `REASON` nur im Auto-Modus nennen.
+- **`AUTO_APPROVE=human`** — Ampel grün im Auto-Modus: den PO nicht um `approved` bitten (#1348), `REASON` beheben, `auto-approve` wiederholen. Sonst Freigabe-Ausgabe unten; `REASON` nur im Auto-Modus nennen.
 
 ## Next Step
 
@@ -58,6 +58,8 @@ Dann registrieren (sonst blockiert das Gate): `python3 .claude/hooks/workflow.py
 
 ---
 [Briefing ab '## Was gebaut wird' WÖRTLICH]
+
+Bei „Keine“ (Modus manual) die Zeile: „Keine offene Frage, nur Bestätigung.“
 
 ❗ Du: `approved` — Freigabe von: <die Sache in einem Satz, nie „so“/„das“>
 ⚙ PO-Briefing unabhängig erstellt · agent-os-openspec {{OPENSPEC_VERSION}}

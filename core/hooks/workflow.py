@@ -198,6 +198,9 @@ _NO_BUILD_PHASES = (
 # Freitext-Schritt (kein "/"), den Claude selbst ausfuehrt (#470). Beginnt mit
 # "Auto-": daran erkennt herdr_bridge den Schritt (next=auto).
 AUTO_APPROVAL_STEP = "Auto-Freigabe der Spec (workflow.py auto-approve)"
+# Gruene Ampel, `auto-approve` lieferte human (#1348): Claude behebt den Grund, nicht der PO.
+AUTO_FIX_STEP = ("Auto-Freigabe offen: Grund aus `workflow.py auto-approve` beheben, "
+                 "dann wiederholen")
 # Freitext-Schritt, wenn die Spec auf das Freigabe-Wort des PO wartet.
 APPROVAL_STEP = "Freigabe der Spec (Stichwort: approved)"
 # Freitext-Schritt ab dem dritten BROKEN des Pruef-Agenten (#794, #1081): der Leitstand
@@ -230,8 +233,6 @@ def _auto_approval_pending(data: dict) -> bool:
             return False
         if autonomy_mode() != "auto":
             return False
-        if _auto_human_marked(data, entry):
-            return False  # #1176: auto-approve sagte human, der PO ist dran
         return _read_current_briefing(entry) is not None
     except Exception:
         return False
@@ -399,6 +400,8 @@ def _next_step_base(data: dict) -> "str | None":
     if phase == "phase3_spec" and data.get("spec_file") and not data.get("spec_rework"):
         # spec_rework: nach einem Ruecksprung ist die Spec neu zu schreiben (#647)
         if _auto_approval_pending(data):
+            if _auto_human_marked(data, data.get("po_briefing") or {}):
+                return AUTO_FIX_STEP  # #1348: gruen, den human-Grund behebt Claude
             return AUTO_APPROVAL_STEP  # Ampel gruen im Auto-Modus (#470)
         return APPROVAL_STEP
     if phase == "phase5_tdd_red" and (
@@ -821,6 +824,8 @@ def _end_state_steps(data: dict, self_driven: bool, auto_mode: bool) -> dict:
     step = next_step(data)
     if step == AUTO_APPROVAL_STEP:
         return _end("waiting", END_WAITING.format("Auto-Freigabe der Spec läuft"))
+    if step == AUTO_FIX_STEP:  # #1348
+        return _end("waiting", END_WAITING.format("Claude behebt den Grund der Auto-Freigabe"))
     if step in (RECHECK_STEP, FIX_RECHECK_STEP):  # #1006/#1081: Claude selbst, auch manuell
         return _end("waiting", END_WAITING.format(RECHECK_WAITING))
     if step == APPROVAL_STEP and data.get("spec_leitstand"):  # #1368
@@ -1967,6 +1972,17 @@ def _status_note_base(data: dict) -> "str | None":
             f"Nächster Pflicht-Schritt: {step}\n"
             f"Die Spec ist Leitstand {data['spec_leitstand']} gemeldet, ohne Du-Zeile; "
             f"Fußzeile: „{END_WAITING.format(LEITSTAND_WAITING)}“\n"
+            "Workflow „fertig“ erst ab phase8_complete."
+        ) + _reconcile_hint(data, phase)
+    if step == AUTO_FIX_STEP:
+        return (  # #1348: Ampel gruen, kein PO-Wort noetig
+            f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
+            f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
+            f"Nächster Pflicht-Schritt: {step}\n"
+            "Schritt selbst ausführen, ohne Du-Zeile, den PO nicht um `approved` bitten: "
+            "REASON aus `workflow.py auto-approve` beheben (Spec, ADR, Briefing neu mit "
+            "`set-briefing`), `auto-approve` wiederholen; Fußzeile: „⏳ Läuft noch: Claude "
+            "behebt den Grund der Auto-Freigabe. Du musst nichts tun, ich melde mich.“\n"
             "Workflow „fertig“ erst ab phase8_complete."
         ) + _reconcile_hint(data, phase)
     if step == AUTO_APPROVAL_STEP:
