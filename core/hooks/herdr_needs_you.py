@@ -243,7 +243,18 @@ def abgebrochen(protokoll) -> bool:
     return False
 
 
-def thema_zug(event: str, payload: dict, term: str) -> None:
+def ist_leitstand(binary: str, term: str) -> bool:
+    """#1401: Terminal-Label `openspec.rolle=leitstand` laut `hc get <t> --json`; Fehler: nein."""
+    try:
+        out = subprocess.run([binary, "get", term, "--json"], capture_output=True, text=True,
+                             timeout=PROMPT_TIMEOUT_S, stdin=subprocess.DEVNULL).stdout
+        labels = json.loads(out).get("labels")
+        return isinstance(labels, dict) and labels.get("openspec.rolle") == "leitstand"
+    except Exception:
+        return False
+
+
+def thema_zug(event: str, payload: dict, term: str, binary: str = "") -> None:
     """#1379: Marke `[Thema <schluessel>]` ergibt einen Eintrag „PO“; Stop haengt die ganze
     Antwort an die Themen des Zugs (Marke, `ablegen` oder `zuordnen` an diesem Terminal). Fail-open."""
     try:
@@ -261,7 +272,7 @@ def thema_zug(event: str, payload: dict, term: str) -> None:
             if m:
                 if e.eintragen(m.group(1), "PO", prompt[m.end():]) is not None:
                     e.merken(term, m.group(1))
-            elif not fremd and prompt and next(e.offene_themen(), None):
+            elif not fremd and prompt and next(e.offene_themen(), None) and ist_leitstand(binary, term):
                 z = e.zug_lesen(term)
                 if z.pop("po", None):  # schon zugeordnet: nur die neue Nachricht merken
                     e.privat_schreiben(e.spur(term), json.dumps(z))
@@ -408,7 +419,7 @@ def handle(payload: dict) -> None:
     if ziel is None:
         return
     binary, term, dev = ziel
-    thema_zug(event, payload, term)
+    thema_zug(event, payload, term, binary)
     msg = None
     if event == "Stop":  # #1378: eigene „❗ Du:“-Zeile zuerst, Standardsatz des Workflows als Rueckfall
         antwort = payload.get("last_assistant_message") or ""

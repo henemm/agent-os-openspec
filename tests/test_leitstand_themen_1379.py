@@ -59,7 +59,7 @@ BEET, LINK = "Beetplan teilen", "Link gültig"
 HC_FAKE = (f"#!{sys.executable}\nimport json, os, sys\n"
            "log = os.environ['FAKE_HC_LOG']\n"
            "open(log, 'a', encoding='utf-8').write(json.dumps(sys.argv[1:]) + '\\n')\n"
-           "if sys.argv[1:2] == ['get', os.environ.get('FAKE_LEITSTAND', 't9')]:\n"  # #1401: Leitstand-Terminal
+           "if sys.argv[1:3] == ['get', os.environ.get('FAKE_LEITSTAND', 't9')]:\n"  # #1401: Leitstand-Terminal
            "    print(json.dumps({'labels': {'openspec.rolle': 'leitstand'}}))\n")
 GH_FAKE = (f"#!{sys.executable}\nimport json, os, sys\n"
            "a = sys.argv[1:]\nbody = None\n"
