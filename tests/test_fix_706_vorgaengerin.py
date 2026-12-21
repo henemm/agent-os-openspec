@@ -311,7 +311,8 @@ def test_remote_prompt_closes_over_ssh(tmp_path):
     argv = shlex.split(m.group(1))
     inner = shlex.split(argv[-1])
     assert inner[-3:] == ["handoff", "--close-prev", env["HERDR_PANE_ID"]], inner
-    assert "HERDR_ENV=1" in inner and f"HERDR_BIN_PATH={env['HERDR_BIN_PATH']}" in inner
+    # #1382: keine Variablen des alten herdr mehr im Schliess-Befehl
+    assert not [a for a in inner if a.startswith(("HERDR_ENV=", "HERDR_BIN_PATH="))], inner
     assert any(a.startswith("CLAUDE_PROJECT_DIR=/") for a in inner), inner
     script = inner[inner.index("python3") + 1]
     assert Path(script).is_absolute() and script.endswith("/workflow.py"), inner
