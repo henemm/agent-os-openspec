@@ -91,9 +91,12 @@ function eintrag(s, l, jetzt) {
   else if (fuss) { if (!fuss.du) return null; werte = freigabe(fuss.schritt, fuss.warum, s.titel); }
   else if (label("turn") === "du") werte = freigabe(label("next"), "", s.titel);
   else return null;
+  const roh = [r?.msg, fuss?.schritt, fuss?.warum, label("next"), werte[1]].map(x => String(x ?? "")).join(" "); // #1378 F001
+  // F009: Signal des Hooks (herdr_needs_you.py), der die ungekürzte „❗ Du:“-Zeile kennt
+  const nurPO = label("nurpo") === "1" || NUR_PO.some(re => re.test(roh)) || werte[2].some(a => NUR_PO.some(re => re.test(a.wort ?? "")));
   const [art, frage, antworten] = werte, stand = { ...standVon(t), app: r?.app ?? "" }, nummern = tickets(s, frage);
   const briefing = !istDialog && antworten[0]?.wort === "approved" && label("briefing"); // Briefing zur Freigabe (#1344)
-  return { id: JSON.stringify([s.address, stand.turn, stand.status, stand.msg]), art, frage, antworten, dialog: istDialog,
+  return { id: JSON.stringify([s.address, stand.turn, stand.status, stand.msg]), art, frage, antworten, dialog: istDialog, nurPO,
     ...(briefing ? { grundlagePfad: briefing } : {}),
     sitzung: s, projekt: s.projekt, repo: s.repo ?? null, ticket: nummern[0] ?? "", tickets: nummern, seit: s.since, dauer: dauer(s.since, jetzt),
     steht: s.since != null && jetzt - s.since >= STEHT_AB, stand };
@@ -125,9 +128,26 @@ export function lesauftraege(sitzungen, lesen) {
     .filter(s => !gilt(lesen?.[s.address], s.terminal));
 }
 
+// #1378: Läuft im Projekt ein Leitstand (Label `openspec.rolle=leitstand`), fragen seine Arbeitssitzungen zuerst ihn.
+// Ihre Karte erscheint beim PO erst nach LEITSTAND_FRIST Warten oder bei unbekanntem Wartebeginn; abgelegte Fragen,
+// Karten des Leitstands selbst und Wörter, die nur der PO geben kann (override, „Test möglich“, irgendwo in der
+// Meldung, im Zweifel sichtbar), bleiben sofort sichtbar. Als Leitstand zählt nur, wen Herdr als Agent führt
+// (Ersatzeinträge haben keinen Status); der Platzhalter „Ohne Projekt“ (OHNE_PROJEKT in projekte.js) blendet nichts aus.
+export const LEITSTAND_FRIST = 15 * 60000;
+const NUR_PO = [/\boverride\b/i, /test\b.*möglich/iu], OHNE_PROJEKT = "Ohne Projekt";
+const istLeitstand = s => s.terminal.labels?.["openspec.rolle"] === "leitstand";
+function beimLeitstand(x, projekte, jetzt) {
+  return !x.label && !x.nurPO && !istLeitstand(x.sitzung) && (projekte.has(x.projekt) || projekte.has(x.repo))
+    && x.seit != null && jetzt - x.seit < LEITSTAND_FRIST;
+}
+
 // Älteste zuerst; „Später“ stellt hinten an, `vorn` (angeklickt) ganz nach vorn. `weg`: beantwortete Kennungen.
-export function stapel(sitzungen, lesen, { jetzt, weg = new Set(), spaeter = {}, vorn = null }) {
-  return sitzungen.flatMap(s => eintraege(s, lesen?.[s.address], jetzt)).filter(x => !weg.has(x.id))
+// `amLeitstand` (Set, optional) bekommt die Adressen der Sitzungen, deren Karte beim Leitstand liegt (#1378 F004).
+export function stapel(sitzungen, lesen, { jetzt, weg = new Set(), spaeter = {}, vorn = null, amLeitstand = null }) {
+  const leitstaende = new Set(sitzungen.filter(s => istLeitstand(s) && String(s.status ?? "")).flatMap(s => [s.projekt, s.repo]) // Ordner oder Repo (F008)
+    .filter(p => p && p !== OHNE_PROJEKT));
+  const beimPO = x => !beimLeitstand(x, leitstaende, jetzt) || (amLeitstand?.add(x.sitzung.address), false);
+  return sitzungen.flatMap(s => eintraege(s, lesen?.[s.address], jetzt)).filter(x => !weg.has(x.id) && beimPO(x))
     .sort((a, b) => (b.id === vorn) - (a.id === vorn) || (spaeter[a.id] ?? 0) - (spaeter[b.id] ?? 0)
       || (a.seit ?? Infinity) - (b.seit ?? Infinity) || (a.id < b.id ? -1 : 1));
 }

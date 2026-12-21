@@ -193,7 +193,7 @@ class TestOffeneEntscheidungen:  # #1205: abgelegte Entscheidungen hängen nicht
 
 def test_rolle_leitstand_legt_entscheidungen_ab():  # #1205
     text = (ROOT / "core/agents/leitstand.md").read_text(encoding="utf-8")
-    assert 'openspec.frage.$(date +%s)=' in text and "Frage-Dialog" in text and "❗ Du:" in text
+    assert "entscheidung.py ablegen" in text and "❗ Du:" in text  # #1378: kein nacktes Label, kein Frage-Dialog
 
 
 def github():

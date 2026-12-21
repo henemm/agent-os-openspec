@@ -70,18 +70,19 @@ export function einordnen(issue, jetzt) {
 }
 
 const id = x => `${x.repo}#${x.nr}`, gleich = (x, repo, nr) => text(x?.repo) === repo && String(x?.ticket ?? "") === nr;
-function standVon(i, z, sitzungen, stapel) {
+// `amLeitstand`: Adressen, deren Frage beim Leitstand liegt (#1378); sie zählen als laufend.
+function standVon(i, z, sitzungen, stapel, amLeitstand) {
   if (reihe(stapel).some(x => gleich(x, i.repo, i.nr))) return "braucht dich";
-  if (reihe(sitzungen).some(s => s?.status === "working" && gleich(s, i.repo, i.nr))) return "läuft";
+  if (reihe(sitzungen).some(s => (s?.status === "working" || amLeitstand?.has(s?.address)) && gleich(s, i.repo, i.nr))) return "läuft";
   return z.zurueck ? "zurückgestellt" : "frei";
 }
 
 // Projekte [{ name, repo, repos, epics: [{ ..., unter, issues, fertig, gesamt }], ohneEpic, offen, hinweise }]; jedes Issue genau einmal.
-export function gliedern(github, sitzungen, stapel, jetzt, gemerkt = {}) {
+export function gliedern(github, sitzungen, stapel, jetzt, gemerkt = {}, amLeitstand = null) {
   const repos = reihe(github?.repos), summen = Object.assign({}, ...repos.map(r => r.summen ?? {})), knoten = new Map();
   for (const i of repos.flatMap(r => r.issues)) {
     const z = einordnen(i, jetzt);
-    knoten.set(id(i), { ...i, ...z, stand: standVon(i, z, sitzungen, stapel), epic: i.hatKinder || i.labels.map(l => l.toLowerCase()).includes("epic"), unter: [], issues: [] });
+    knoten.set(id(i), { ...i, ...z, stand: standVon(i, z, sitzungen, stapel, amLeitstand), epic: i.hatKinder || i.labels.map(l => l.toLowerCase()).includes("epic"), unter: [], issues: [] });
   }
   const elternteil = k => (k.epicRepo && knoten.get(`${k.epicRepo}#${k.epicNr}`)) || null;
   for (const k of knoten.values()) { const o = elternteil(k); if (o) o.epic = true; } // wer als Elternteil eines geladenen Issues genannt wird, ist ein Epic

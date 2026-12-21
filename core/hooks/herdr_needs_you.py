@@ -10,6 +10,9 @@ Ereignisse Stop, UserPromptSubmit und SessionEnd (hooks/hooks.json):
 - Jedes Ereignis setzt eine neue Marke je Terminal; ein aelterer Nachsender sendet dann
   nichts mehr. Pruefen und Schreiben geschehen unter einer Dateisperre.
 - SessionEnd (Ende, `/clear`): `state=clear`, wenn etwas gemeldet war oder noch wartete.
+- #1378: Wartet die Sitzung, liegt ihre ganze letzte Antwort mit Ticket und Thema in
+  ~/.openspec/antworten/<Terminal>.json (0600) fuer den Leitstand; neue Eingabe, Ende und
+  Anhalten ohne Warten raeumen sie weg. Die Statusmeldung bleibt der Kurztext.
 
 Nur in der neuen Herdr-App, interaktiv und mit eingeschaltetem Framework. Fail-open:
 immer Exit 0, keine Ausgabe.
@@ -48,6 +51,9 @@ FRIST_S = 60.0
 TAKT_S = 0.5
 PROMPT_TIMEOUT_S = 1.5  # UserPromptSubmit: Hook-Timeout 5 s
 _FERTIG = ("done", "idle")
+_NUR_PO_RE = (re.compile(r"\boverride\b", re.IGNORECASE), re.compile(r"test\b.*möglich", re.IGNORECASE))
+NUR_PO_LABEL = "openspec.nurpo"  # #1378 F009: Signal fuer das Cockpit, Karte bleibt beim PO
+_TICKET_RE = re.compile(r"(?<![\w&])#(\d+)\b")  # wie genannte() im Cockpit
 _ESC = "\x1b"
 
 
@@ -71,6 +77,23 @@ def _textzeilen(message: str):
 def kurztext(message: str) -> "str | None":
     """Text der „❗ Du:“-Zeile, wenn sie die letzte Fusszeile ist (ohne Code und Zitat),
     lesbar gekuerzt; sonst None."""
+    zeile = du_zeile(message)
+    if zeile is None:
+        return None
+    text = _bereinigt(zeile)
+    # „❗ Du: nichts, …“ ist keine Frage an den PO (#1205, wie das Cockpit seit 4.84.1)
+    return None if _NICHTS_RE.match(text) else text
+
+
+def nur_po(message: str) -> bool:
+    """#1378 F009: Nennt die ungekuerzte „❗ Du:“-Zeile ein Wort, das nur der PO geben kann
+    (override, „Test möglich“)? Die Statusmeldung ist gekuerzt, das Cockpit sieht es nicht."""
+    zeile = du_zeile(message) or ""
+    return any(re_.search(zeile) for re_ in _NUR_PO_RE)
+
+
+def du_zeile(message: str) -> "str | None":
+    """Ungekuerzter Text hinter der letzten „❗ Du:“-Fusszeile oder None."""
     if not isinstance(message, str):
         return None
     zeile = None
@@ -82,11 +105,7 @@ def kurztext(message: str) -> "str | None":
             zeile = line[m.end():]
         elif _ENDE_RE.match(line):
             zeile = None
-    if zeile is None:
-        return None
-    text = _bereinigt(zeile)
-    # „❗ Du: nichts, …“ ist keine Frage an den PO (#1205, wie das Cockpit seit 4.84.1)
-    return None if _NICHTS_RE.match(text) else text
+    return zeile
 
 
 def _bereinigt(zeile: str) -> str:
@@ -124,6 +143,73 @@ def sequenz(state: str, msg: "str | None" = None) -> bytes:
     if msg is not None:
         body += ":kind=question:msg=" + base64.b64encode(msg.encode("utf-8")).decode("ascii")
     return f"{_ESC}]7501;{body}{_ESC}\\".encode("utf-8")
+
+
+# --- Antwortdatei fuer den Leitstand (#1378) -------------------------------------------
+
+def ticket_thema(message: str) -> "tuple[str, str]":
+    """(Ticket, Thema) ohne Netz: Ticket aus dem aktiven Workflow, sonst das erste `#N`
+    der Antwort; Thema ist der zwischengespeicherte Ticket-Titel, sonst der Workflow-Name.
+    Unbekanntes bleibt leer. Wirft nie."""
+    ticket, name, titel = "", "", None
+    try:
+        import workflow
+        aktiv = workflow.read_active_workflow_fast()
+        if aktiv:
+            name, data = aktiv[0] or "", dict(aktiv[1] or {})
+            name = str(data.get("name") or name)
+            ticket = workflow.workflow_issue_number(dict(data, name=name)) or ""
+            titel = data.get("issue_title")
+        if not ticket:
+            m = _TICKET_RE.search(message if isinstance(message, str) else "")
+            ticket = m.group(1) if m else ""
+        if not (isinstance(titel, str) and titel.strip()) and ticket:
+            titel = workflow.cached_issue_title(ticket)
+    except (Exception, SystemExit):
+        pass
+    thema = titel.strip() if isinstance(titel, str) and titel.strip() else name
+    return ticket, thema
+
+
+def antwort_pfad(term: str) -> Path:
+    sicher = re.sub(r"[^A-Za-z0-9._-]", "_", term)
+    return Path.home() / ".openspec" / "antworten" / f"{sicher}.json"
+
+
+def antwort_ablegen(term: str, message: str) -> None:
+    """Ganze letzte Antwort unverkuerzt ablegen, nur fuer den eigenen Benutzer lesbar.
+    Fail-open: jeder Fehler bleibt still; dann bleibt weder eine alte Antwort noch ein
+    Zwischenstand liegen (F007)."""
+    tmp = None
+    try:
+        pfad = antwort_pfad(term)
+        pfad.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(pfad.parent, 0o700)
+        ticket, thema = ticket_thema(message)
+        inhalt = json.dumps({"terminal": term, "ticket": ticket, "thema": thema, "zeit": int(time.time()),
+                             "antwort": message}, ensure_ascii=False)
+        tmp = pfad.with_name(f"{pfad.name}.{os.getpid()}.tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        try:
+            os.write(fd, inhalt.encode("utf-8", errors="replace"))  # einzelne Surrogate
+        finally:
+            os.close(fd)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, pfad)
+    except Exception:
+        antwort_weg(term)
+        try:
+            if tmp is not None:
+                tmp.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+
+def antwort_weg(term: str) -> None:
+    try:
+        antwort_pfad(term).unlink(missing_ok=True)
+    except Exception:
+        pass
 
 
 # --- Terminal-Geraet ----------------------------------------------------------
@@ -197,12 +283,12 @@ def _lies(term: str) -> dict:
         return {}
 
 
-def _setze(term: str, offen: bool) -> str:
+def _setze(term: str, offen: bool, nurpo: bool = False) -> str:
     """Neue Marke schreiben (macht aeltere Nachsender ungueltig); liefert sie."""
     marke = uuid.uuid4().hex
     pfad = _marke_pfad(term, "json")
     tmp = pfad.with_suffix(f".{os.getpid()}.tmp")
-    tmp.write_text(json.dumps({"marke": marke, "offen": offen}), encoding="utf-8")
+    tmp.write_text(json.dumps({"marke": marke, "offen": offen, "nurpo": nurpo}), encoding="utf-8")
     os.replace(tmp, pfad)
     return marke
 
@@ -225,6 +311,15 @@ def _starte_nachsender(argv: list) -> None:
                      stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
 
 
+def _label(binary: str, term: str, wert: str) -> None:
+    """Signal `openspec.nurpo` am eigenen Terminal setzen ("1") oder leeren (""); fail-open."""
+    try:
+        subprocess.run([binary, "label", term, f"{NUR_PO_LABEL}={wert}"], capture_output=True,
+                       timeout=PROMPT_TIMEOUT_S, stdin=subprocess.DEVNULL)
+    except Exception:
+        pass
+
+
 def _offen_nach_prompt(binary: str, term: str, dev: str, offen: bool) -> bool:
     """F001: Prompt ohne Modell-Zug (z. B. Freigabe-Uebergabe) laesst `blocked` stehen;
     dann unter der Sperre (vom Aufrufer gehalten) raeumen. Sonst `offen` behalten."""
@@ -243,17 +338,26 @@ def handle(payload: dict) -> None:
         return
     binary, term, dev = ziel
     msg = None
-    if event == "Stop":  # #1205: Workflow-Zustand zuerst, Fusszeile als Rueckfall
-        msg = workflow_wartet() or kurztext(payload.get("last_assistant_message") or "")
+    if event == "Stop":  # #1378: eigene „❗ Du:“-Zeile zuerst, Standardsatz des Workflows als Rueckfall
+        antwort = payload.get("last_assistant_message") or ""
+        msg = kurztext(antwort) or workflow_wartet()
+    if msg is not None:
+        antwort_ablegen(term, antwort if isinstance(antwort, str) else "")
+    else:
+        antwort_weg(term)
+    po = msg is not None and nur_po(antwort)  # F009: ungekuerzte Zeile entscheidet
     with _sperre(term):
-        offen = bool(_lies(term).get("offen"))
+        alt = _lies(term)
+        offen = bool(alt.get("offen"))
         if event == "UserPromptSubmit":
             neu = _offen_nach_prompt(binary, term, dev, offen)
         else:
             neu = msg is not None
-        marke = _setze(term, neu)
+        marke = _setze(term, neu, po)
         if event == "SessionEnd" and offen:
             _schreibe(dev, sequenz("clear"))
+    if po != bool(alt.get("nurpo")):
+        _label(binary, term, "1" if po else "")
     if msg is not None:
         b64 = base64.b64encode(msg.encode("utf-8")).decode("ascii")
         _starte_nachsender([dev, term, marke, b64, binary])

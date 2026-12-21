@@ -86,8 +86,20 @@ def _status(term: dict):
     return st.get("state") if isinstance(st, dict) else st
 
 
-def lesen(rechner: str, projekt: str, selbst: str) -> dict:
-    """{Adresse: {name, wartet, grund}} der Projektsitzungen eines Rechners."""
+def _passt(t: dict, namen: set) -> bool:
+    """#1378 F008/F011: Projektlabel aus `hc ls` (falls mitgeliefert) entscheidet, sonst ein
+    Ordner des Arbeitsordners; ohne zusaetzliche Abfrage."""
+    label = projekt_von(t.get("labels"), "") if isinstance(t.get("labels"), dict) else ""
+    if label:
+        return label in namen
+    cwd = t.get("cwd")
+    return isinstance(cwd, str) and bool(namen & set(_norm(cwd).split("/")))
+
+
+def lesen(rechner: str, projekt, selbst: str) -> dict:
+    """{Adresse: {name, wartet, grund}} der Projektsitzungen eines Rechners. `projekt`: Name
+    oder Menge der Namen des Projekts (Label und Haupt-Repo-Ordner des Leitstands, F008)."""
+    namen = {projekt} if isinstance(projekt, str) else set(projekt)
     daten = _hc(rechner, ["ls", "--json"])
     terms = daten.get("terminals") if isinstance(daten, dict) else None
     if not isinstance(terms, list):
@@ -102,8 +114,7 @@ def lesen(rechner: str, projekt: str, selbst: str) -> dict:
             continue
         if not rechner and adr == selbst:
             continue
-        cwd = t.get("cwd")
-        if not isinstance(cwd, str) or projekt not in _norm(cwd).split("/"):
+        if not _passt(t, namen):
             continue
         gesehen.add(adr)
         blocked = _status(t) == "blocked"
@@ -113,20 +124,42 @@ def lesen(rechner: str, projekt: str, selbst: str) -> dict:
                 g = _hc(rechner, ["get", adr, "--json"])
                 g = g if isinstance(g, dict) else {}
                 labels = g.get("labels") if isinstance(g.get("labels"), dict) else {}
-                rollen[adr] = labels.get("openspec.rolle") == "leitstand"
+                eigenes = projekt_von(labels, "")  # #1378 F002: Projektlabel geht vor dem Ordner
+                rollen[adr] = labels.get("openspec.rolle") == "leitstand" or bool(eigenes and eigenes not in namen)
                 if blocked:
                     st = g.get("status")
                     eintrag["grund"] = (st.get("msg") if isinstance(st, dict) else "") or ""
                     ms = g.get("status_ms")
                     eintrag["wartet"] = ms if ms is not None else OHNE_MS
+                    eintrag["antwort"] = antwortdatei(rechner, adr)
             except (OSError, ValueError, subprocess.SubprocessError):
                 eintrag["blocked"] = blocked  # Wartestelle unbekannt: Stand nicht aendern
         if rollen.get(adr):
-            continue  # andere Leitstaende werden nie gemeldet
+            continue  # andere Leitstaende und Sitzungen mit fremdem Projektlabel werden nie gemeldet
         ergebnis[adr] = eintrag
     for adr in [a for a in rollen if a not in gesehen]:
         del rollen[adr]
     return ergebnis
+
+
+def projekt_von(labels, cwd) -> str:
+    """Projekt wie projektVon im Cockpit (#1378 F002): Label `openspec.projekt`, sonst der
+    Haupt-Repo-Ordner (Teil vor /.claude/worktrees/), sonst der Ordnername; normalisiert."""
+    label = labels.get("openspec.projekt") if isinstance(labels, dict) else None
+    if isinstance(label, str) and label.strip():
+        return _norm(label.strip())
+    cwd = (cwd if isinstance(cwd, str) else "").rstrip("/")
+    wt = cwd.find("/.claude/worktrees/")
+    return _norm(os.path.basename(cwd[:wt] if wt > 0 else cwd))
+
+
+def antwortdatei(rechner: str, adr: str) -> str:
+    """~-Pfad der Antwortdatei (#1378, herdr_needs_you.antwort_pfad) auf dem Rechner der
+    Sitzung. Eigener Rechner: nur wenn sie da ist; anderer Rechner: ungeprueft (kein SSH mehr)."""
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", adr) + ".json"
+    if not rechner and not (Path.home() / ".openspec" / "antworten" / name).is_file():
+        return ""
+    return f"~/.openspec/antworten/{name}"
 
 
 def _anzeige(rechner: str, adr: str) -> str:
@@ -146,6 +179,9 @@ def abgleich(stand: dict, gelesen: dict):
             wartet = info.get("wartet")
             if wartet is not None and wartet != gemeldet:
                 grund = _sauber(info.get("grund"), 200) or "wartet"
+                antwort = info.get("antwort")
+                if isinstance(antwort, str) and antwort:  # #1378: ganze Antwort liegt dort
+                    grund += f" (ganze Antwort: Rechner {rechner or 'eigener Rechner'}, Datei {antwort})"
                 zeilen.append(f"- {_anzeige(rechner, adr)}: {name}: {grund}")
                 gemeldet = wartet
             elif wartet is None and not info.get("blocked") and gemeldet == OHNE_MS:
@@ -208,7 +244,7 @@ _POOL = {}
 _LAUFEND = {}  # Rechner -> laufende Abfrage; ein Haenger wird nicht erneut gestartet
 
 
-def _runde(rechner: list, projekt: str, selbst: str):
+def _runde(rechner: list, projekt, selbst: str):
     """(gelesen, nicht erreichbar); jeder Rechner parallel. Gewartet wird nur auf die in
     dieser Runde gestarteten Abfragen und hoechstens FRIST Sekunden; eine haengende Abfrage
     laeuft weiter, ihr Rechner gilt bis zum Eintreffen als nicht erreichbar."""
@@ -255,7 +291,8 @@ def main() -> int:
     except Exception:
         return 0
     cwd = ich.get("cwd") if isinstance(ich.get("cwd"), str) and ich.get("cwd") else os.getcwd()
-    projekt = _norm(os.path.basename(cwd.rstrip("/")))
+    # #1378 F002/F008: Label (Repo-Name) und Haupt-Repo-Ordner gelten beide, wie im Cockpit
+    projekt = frozenset(p for p in (projekt_von(labels, cwd), projekt_von({}, cwd)) if p)
     if not projekt:
         return 0
 

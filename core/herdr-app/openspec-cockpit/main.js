@@ -344,12 +344,13 @@ export default class OpenspecCockpit extends View {
 
   alle() { return sitzungen(agents(), terminals(), panes(), this.rechnerJson, home(), GIT.repo); }
   stapel(alle = this.alle()) {
-    return stapel(alle, this.lesen, { jetzt: Date.now(), weg: this.weg, spaeter: this.spaeter, vorn: this.vorn }).map(x => { // Antworten aus der Grundlage (#1297)
+    this.amLeitstand = new Set(); // #1378: Sitzungen, deren Frage beim Leitstand liegt
+    return stapel(alle, this.lesen, { jetzt: Date.now(), weg: this.weg, spaeter: this.spaeter, vorn: this.vorn, amLeitstand: this.amLeitstand }).map(x => { // Antworten aus der Grundlage (#1297)
       const g = this.grundlagen?.[x.id]?.daten;
       return x.label && g && !pruefen(g).length ? { ...x, antworten: grundlageAntworten(g) } : x;
     });
   }
-  bild(alle = this.alle()) { return cockpit(alle, this.stapel(alle), this.github, stand().namen ?? {}, beauftragt(terminals())); }
+  bild(alle = this.alle()) { return cockpit(alle, this.stapel(alle), this.github, stand().namen ?? {}, beauftragt(terminals()), this.amLeitstand); }
   gitPruefen(cx) { if (this.gitGesehen !== gitStand) { this.gitGesehen = gitStand; cx.notify(); } }
   // Zuletzt gesehener Ordnername je Repo, damit die Zeile nach dem Ende der Sitzungen ihren Namen behält (#1264).
   namenMerken(bild) {
@@ -1080,7 +1081,7 @@ export default class OpenspecCockpit extends View {
   }
 
   backlogSeite(t, alle, liste) {
-    const b = this.bl, alleP = b.vorlaeufig ?? rf.sortieren(gliedern(b.github, alle, liste, Date.now(), stand().namen ?? {}), b.datei, b.teile);
+    const b = this.bl, alleP = b.vorlaeufig ?? rf.sortieren(gliedern(b.github, alle, liste, Date.now(), stand().namen ?? {}, this.amLeitstand), b.datei, b.teile);
     b.projekte = alleP;
     const sicht = this.blSicht(alleP), a = sicht.a, n = b.nachricht;
     const gefiltert = Object.keys(b.filter).length > 0, f = filtern(alleP, b.filter), zahlen = auswertung(a.menge), gesamt = alleIssues(alleP).length;
@@ -1222,7 +1223,7 @@ export default class OpenspecCockpit extends View {
     const alle = this.alle();
     if (this.teil === "ticket") return this.ticketSeite(t, alle);
     if (this.teil === "leiste") return v_flex().size_full().overflow_hidden().bg(t.surface).text_color(t.foreground).child(this.leiste(t, alle));
-    const liste = this.stapel(alle), bild = cockpit(alle, liste, this.github, stand().namen ?? {}, beauftragt(terminals())), p = bild.projekte.find(q => gleicheGruppe(q, this.projekt));
+    const liste = this.stapel(alle), bild = cockpit(alle, liste, this.github, stand().namen ?? {}, beauftragt(terminals()), this.amLeitstand), p = bild.projekte.find(q => gleicheGruppe(q, this.projekt));
     const stapelt = this.breite < 760, rechts = Math.max(300, Math.min(420, Math.round(this.breite * 0.28))); // Leiste „Jetzt gerade“ immer da (#1334), schmal darunter
     const seite = stand().ansicht === "entscheidungen" ? this.stapelSeite(t, bild, liste) : stand().ansicht === "backlog" ? this.backlogSeite(t, alle, liste)
       : (stapelt ? v_flex().size_full() : h_flex().size_full().items_start()).child(p ? this.zoomSeite(t, bild, p) : this.landkarte(t, bild)) // links zuerst: zoomSeite prüft das Epic

@@ -87,7 +87,8 @@ def voll(**ohne):
     teile = {"--id": ["1700000000"], "--frage": [GRUNDLAGE["frage"]], "--heute": [GRUNDLAGE["heute"]],
              "--danach": [GRUNDLAGE["danach"]], "--wegfall": [GRUNDLAGE["wegfall"]],
              "--moeglichkeit": [f"{m['id']}|{m['titel']}|{m['folge']}" for m in GRUNDLAGE["moeglichkeiten"]],
-             "--empfehlung": ["nein"], "--grund": [GRUNDLAGE["empfehlung"]["grund"]], "--ticket": ["shop#7"]}
+             "--empfehlung": ["nein"], "--grund": [GRUNDLAGE["empfehlung"]["grund"]], "--ticket": ["shop#7"],
+             "--thema": ["Gutscheine im Sale"]}  # #1378: Thema Pflicht
     for k, v in ohne.items():
         teile["--" + k] = v
     return [x for k, werte in teile.items() for w in werte for x in (k, w)]
@@ -129,14 +130,14 @@ class TestAblegen:
         assert vorher <= int(datei.stem.split("-")[0]) <= int(time.time()) + 1  # beginnt mit Unixsekunden
         assert f"openspec.grundlage.{datei.stem}" in labels(aufrufe)
 
-    def test_ohne_ticket_ist_erlaubt(self, ablegen):  # AC-2
-        r, aufrufe, [datei] = ablegen(*voll(ticket=[]), "--ohne-ticket")
-        assert r.returncode == 0, r.stderr
-        assert json.loads(datei.read_text(encoding="utf-8"))["tickets"] == []
+    def test_ohne_ticket_wird_seit_1378_abgewiesen(self, ablegen):  # AC-2, Migration #1378
+        r, aufrufe, dateien = ablegen(*voll(ticket=[]), "--ohne-ticket")
+        assert r.returncode == 1 and dateien == [] and aufrufe == []
+        assert "--ohne-ticket" in r.stdout + r.stderr
 
     @pytest.mark.parametrize("weg, worte", [
         ("frage", ("frage",)), ("heute", ("heute",)), ("danach", ("danach",)), ("wegfall", ("wegf",)),
-        ("empfehlung", ("empfehlung",)), ("grund", ("grund",)), ("ticket", ("ticket",)),
+        ("empfehlung", ("empfehlung",)), ("grund", ("grund",)), ("ticket", ("ticket",)), ("thema", ("thema",)),
     ])
     def test_fehlender_teil_wird_genannt_ohne_datei_und_label(self, ablegen, weg, worte):  # AC-2
         r, aufrufe, dateien = ablegen(*voll(**{weg: []}))

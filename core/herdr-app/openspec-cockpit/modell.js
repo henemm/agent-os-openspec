@@ -134,8 +134,9 @@ const ZUSTAND = { wartet: "wartet auf dich", laeuft: "läuft", fertig: "heute fe
 const RANG = { wartet: 0, steht: 0, laeuft: 1, fertig: 2, ruht: 3 };
 
 // Arbeitende Sitzungen; bei einer Übergabe arbeiten kurz zwei am selben Ticket, es gilt die jüngste.
-function laufende(alle) {
-  const arbeitet = alle.filter(s => s.status === "working"), seit = s => s.terminal.created_ms ?? 0;
+// Wer mit seiner Frage beim Leitstand wartet (`amLeitstand`, #1378 F004), gilt als in Arbeit, nur ohne Karte.
+function laufende(alle, amLeitstand) {
+  const arbeitet = alle.filter(s => s.status === "working" || amLeitstand?.has(s.address)), seit = s => s.terminal.created_ms ?? 0;
   const juenger = (a, b) => seit(a) - seit(b) || (a.address > b.address ? 1 : -1);
   return arbeitet.filter(s => !s.ticket || !arbeitet.some(a => a !== s && a.ticket === s.ticket && gruppe(a) === gruppe(s) && juenger(a, s) > 0));
 }
@@ -154,7 +155,7 @@ function anzeigename(p, gemerkt) {
 // Alles, was das Cockpit zeigt: { zahlen, projekte, rechner, namen }. `stapel` ist die Liste aus entscheidungen.js.
 // Eine Zeile je Gruppe (#1264); `gemerkt` und `namen`: { repo: zuletzt gesehener Ordnername }.
 // `auftraege` aus beauftragt() (#1334): Projekte mit beauftragtem Epic stehen oben.
-export function cockpit(alle, stapel, github, gemerkt = {}, auftraege = []) {
+export function cockpit(alle, stapel, github, gemerkt = {}, auftraege = [], amLeitstand = null) {
   const tabelle = new Map();
   const von = x => {
     const k = gruppe(x);
@@ -172,14 +173,14 @@ export function cockpit(alle, stapel, github, gemerkt = {}, auftraege = []) {
   const projekte = [...tabelle.values()].map(p => {
     const name = anzeigename(p, gemerkt);
     if (p.repo && p.sitzungen.length && name !== OHNE_PROJEKT) namen[p.repo] = name;
-    const laeuft = laufende(p.sitzungen), aeltestes = p.wartet.find(x => x.steht);
+    const laeuft = laufende(p.sitzungen, amLeitstand), aeltestes = p.wartet.find(x => x.steht);
     const fuer = reihe(auftraege).filter(a => (a.repo ? a.repo === p.repo : a.projekt ? [name, p.repo].some(n => gleich(n, a.projekt)) : erste.get(a) === p));
     const { zeilen, gruppen, ohneEpic } = epicZeilen(p.epics, p.wartet, laeuft, p.sitzungen, fuer), ruht = !p.wartet.length && !laeuft.length;
     const zustand = aeltestes ? "steht" : p.wartet.length ? "wartet" : laeuft.length ? "laeuft" : p.heute.length ? "fertig" : "ruht";
     return { name, repo: p.repo, zustand, zustandText: aeltestes ? `steht ${aeltestes.dauer}` : ZUSTAND[zustand], wartet: p.wartet, laeuft, beauftragt: zeilen.filter(z => z.beauftragt).length,
       sitzungen: p.sitzungen, heute: p.heute, epics: zeilen, ...sichtbarkeit(gruppen), ohneEpic, ruhText: ruht ? ruhText(zeilen.filter(z => !z.tiefe).length) : null };
   }).sort((a, b) => (b.beauftragt > 0) - (a.beauftragt > 0) || RANG[a.zustand] - RANG[b.zustand] || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
-  const laufend = laufende(alle), rechner = new Map();
+  const laufend = laufende(alle, amLeitstand), rechner = new Map();
   for (const s of laufend) rechner.set(s.rechner, (rechner.get(s.rechner) ?? 0) + 1);
   const zeilen = projekte.flatMap(p => p.epics), summe = f => zeilen.filter(z => !z.tiefe).reduce((n, v) => n + v[f], 0); // Unter-Epics stecken im Epic
   return { projekte, namen, rechner: [...rechner].map(([name, n]) => ({ name, n })), zahlen: [
