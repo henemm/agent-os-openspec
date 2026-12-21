@@ -302,7 +302,54 @@ def _beende_aufraeumer(basetemp):
                 pass
 
 
+def _alter_s(etime):
+    """`ps -o etime` ([[dd-]hh:]mm:ss) in Sekunden; ungueltig -> 0 (nie beenden)."""
+    try:
+        tage, _, rest = etime.strip().rpartition("-")
+        teile = [int(t) for t in rest.split(":")]
+        sek = 0
+        for t in teile:
+            sek = sek * 60 + t
+        return sek + (int(tage) * 86400 if tage else 0)
+    except ValueError:
+        return 0
+
+
+def _beende_alte_aufraeumer(wurzeln, ab_s=2 * 3600):
+    """#1052: Aufraeumer aus Laeufen, die nie bis zum Ende kamen (SIGTERM/SIGKILL, Zeitlimit),
+    beenden: Skript unter einer der `wurzeln` und aelter als `ab_s`. Juengere gehoeren
+    womoeglich einem laufenden Lauf einer anderen Sitzung und bleiben."""
+    out = subprocess.run(["ps", "-axww", "-o", "pid=,etime=,command="],
+                         capture_output=True, text=True).stdout
+    for zeile in out.splitlines():
+        teile = zeile.split(None, 2)
+        if len(teile) < 3 or "herdr_bridge.py handoff-cleanup" not in teile[2]:
+            continue
+        if _alter_s(teile[1]) < ab_s or not any(f"{w}{os.sep}" in teile[2] for w in wurzeln):
+            continue
+        try:
+            os.kill(int(teile[0]), signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _aufraeumer_beenden_1000(tmp_path_factory):
+    basetemp = tmp_path_factory.getbasetemp().resolve()
+    _beende_alte_aufraeumer([str(basetemp.parent)])  # #1052: Reste frueherer, abgebrochener Laeufe
+
+    def _bei_signal(signum, _frame):  # #1052: SIGTERM/SIGHUP (Zeitlimit, Fenster zu): kein Teardown
+        _beende_aufraeumer(basetemp)
+        signal.signal(signum, signal.SIG_DFL)
+        os.kill(os.getpid(), signum)
+
+    alt = {}
+    try:
+        for sig in (signal.SIGTERM, signal.SIGHUP):
+            alt[sig] = signal.signal(sig, _bei_signal)
+    except ValueError:  # nicht im Hauptthread
+        alt = {}
     yield
-    _beende_aufraeumer(tmp_path_factory.getbasetemp().resolve())
+    for sig, handler in alt.items():
+        signal.signal(sig, handler)
+    _beende_aufraeumer(basetemp)
