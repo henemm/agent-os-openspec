@@ -331,7 +331,7 @@ class TestLocDeltaProdTestSplit:
             tmp_path, monkeypatch, "10\t90\tsrc/foo.py\n", cfg_block)
         assert blocked is not None
         assert "Produktiv 10/5" in blocked, blocked
-        assert "100" not in blocked.split("[wf=")[0], f"deleted darf nicht mitzaehlen: {blocked}"
+        assert "Produktiv 100/" not in blocked, f"deleted darf nicht mitzaehlen: {blocked}"
 
     def test_ac2_test_files_go_into_test_bucket(self, tmp_path, monkeypatch):
         """AC-2: Testpfade zaehlen gegen max_test_loc_delta, nicht max_loc_delta."""
