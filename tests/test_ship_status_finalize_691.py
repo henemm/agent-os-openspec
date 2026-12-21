@@ -240,6 +240,8 @@ def test_archived_target_idempotent_marking(tmp_path):
     assert res.returncode == 0, (res.stdout, res.stderr)
     assert _status_of(proj) == {547: "done", 548: "open"}
     archive_before = _archive_names(proj)
+    # #1133: ohne Angabe nur eigene Ablaeufe -> Zweig passt zum Namen
+    subprocess.run(["git", "init", "-q", "-b", WF, str(proj)], check=True)
 
     res = _cli(proj, "ship-status", "done", "--note", "PR 1 gemergt", active=None)
     assert res.returncode == 0, (res.stdout, res.stderr)

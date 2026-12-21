@@ -96,7 +96,7 @@ def ship_status(value: str, note: "str | None" = None) -> None:
     """Auslieferungsstand im Workflow-State vermerken (4.13.0), fail-open.
 
     `workflow.py ship-status <value> [--note ..]` findet den aktiven oder den
-    juengsten archivierten Workflow mit offener Auslieferung selbst. Plan,
+    eigenen archivierten Workflow (Git-Zweig oder Besitzer-Vermerk, #1133). Plan,
     Fusszeile und Seitenleiste zeigen danach ⏳/❗/✅ passend zum echten Stand.
     Ohne `workflow.py` (z. B. Aufruf ausserhalb eines Projekts) passiert nichts.
     """

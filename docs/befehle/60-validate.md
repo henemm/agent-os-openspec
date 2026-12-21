@@ -144,8 +144,10 @@ Fußzeile und Seitenleiste zeigen ab jetzt den Schritt **Ausliefern** (Commit, P
 Merge) als offen — nicht ✅. Erst `ship-status done` (oder `skipped`) macht den Workflow
 fertig. `scripts/ship.py` meldet die Stände selbst (`running` beim Push, `done` nach dem
 Merge, `failed` bei roter CI oder Konflikt); wer die Schritte einzeln ausführt, meldet sie
-von Hand (`<N>` = Issue-Nummer, nach `complete` findet der Befehl den Workflow auch ohne
-Nummer, solange die Auslieferung offen ist).
+von Hand (`<N>` = Issue-Nummer). Nach `complete` findet der Befehl ohne Nummer und ohne aktiven
+Workflow nur einen eigenen offenen Ablauf (#1133): passend zum Git-Zweig (Name oder vermerkte
+Issue-Nummer), sonst mit dem Besitzer-Vermerk der Sitzung; andernfalls Exit 1, dann Nummer oder
+Name angeben.
 
 `skipped` nur, wenn es wirklich nichts auszuliefern gibt (kein Remote, direkt auf dem
 Default-Branch committet bei `AUTO_SHIP=off`). Ein Turn, der mit `open` oder `running`
