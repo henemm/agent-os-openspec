@@ -53,8 +53,10 @@ def _cp(stdout: str = "", rc: int = 0) -> subprocess.CompletedProcess:
 class FakeGh:
     """Simuliert `gh` mit einem PR (#42) auf Branch `feat`; protokolliert alle Aufrufe."""
 
-    def __init__(self, exists: bool = False, body: str = "Closes #876\n"):
+    def __init__(self, exists: bool = False, body: str = "Closes #876\n",
+                 pr_base: str = ZWEIG):
         self.exists = exists
+        self.pr_base = pr_base
         self.body = body
         self.calls: list[tuple] = []
 
@@ -64,9 +66,11 @@ class FakeGh:
             if not self.exists:
                 return _cp("[]")
             return _cp(json.dumps([{"number": 42, "url": "https://x/pull/42",
-                                    "isDraft": False, "baseRefName": ZWEIG}]))
+                                    "isDraft": False, "baseRefName": self.pr_base}]))
         if args[:2] == ("pr", "create"):
             self.exists = True
+            a = list(args)
+            self.pr_base = a[a.index("--base") + 1] if "--base" in a else "main"
             return _cp("https://x/pull/42\n")
         if args[:2] == ("pr", "view"):
             if "body" in args:
@@ -106,11 +110,13 @@ def env(monkeypatch):
         monkeypatch.setattr(ship, "ship_status", lambda *a, **k: None)
         monkeypatch.setattr(ship, "sync_main_folder", lambda *a, **k: None)
         monkeypatch.setattr(ship, "start_plugin_refresh", lambda *a, **k: True)
-        monkeypatch.setattr(ship, "pr_note_files", lambda base: ["changes/876-x.md"])
+        note_bases = []
+        monkeypatch.setattr(ship, "pr_note_files",
+                            lambda base: note_bases.append(base) or ["changes/876-x.md"])
         waits = []
         monkeypatch.setattr(ship, "wait_for_release",
                             lambda notes, *a, **k: waits.append((notes, a, k)) or True)
-        return {"gh": gh, "waits": waits, "trailer": trailer}
+        return {"gh": gh, "waits": waits, "trailer": trailer, "note_bases": note_bases}
     return setup
 
 
@@ -200,7 +206,7 @@ def test_ac3_no_release_wait_on_non_default_base(env, capsys, wf, argv):
 
 def test_ac3_default_base_still_waits_for_release(env, capsys):
     """AC-3 (Gegenprobe): Basis = Default-Branch -> wie bisher Warten und RELEASE=-Zeile."""
-    e = env(FakeGh(exists=True), _wf(None))
+    e = env(FakeGh(exists=True, pr_base="main"), _wf(None))
     rc = ship.main(["--merge", "squash"])
     out = capsys.readouterr().out
     assert rc == 0
@@ -347,4 +353,101 @@ def test_ac6_reconcile_result_passes_state_base_branch(tmp_path, monkeypatch):
     plain = {k: v for k, v in data.items() if k != "base_branch"}
     assert wf.reconcile_result(plain)["spec_in_main"] == "nein", (
         "AC-6: ohne base_branch weiter gegen origin/main"
+    )
+
+
+# --------------------------------------------------------------------- #
+# Gegenpruefung (BROKEN): F001 stille Basis-Abfrage, F002 echte PR-Basis,
+# F003 base-ref mit archivierten Workflows
+# --------------------------------------------------------------------- #
+
+HINT = "Hinweis: kein Workflow passt zu Branch 'feat', kein Spec-Gate-Vermerk"
+
+
+def _noisy_shipping_workflow(wf: "dict | None"):
+    """Wie das echte `_shipping_workflow`: Hinweis auf stderr, ausser mit quiet=True."""
+    def fake(quiet: bool = False):
+        if wf is None and not quiet:
+            ship._note(HINT)
+        return wf
+    return fake
+
+
+def test_f001_workflow_base_lookup_is_silent(env, monkeypatch, capsys):
+    """F001: die Basis-Abfrage selbst schreibt keinen Hinweis auf stderr."""
+    env(FakeGh(), None)
+    monkeypatch.setattr(ship, "_shipping_workflow", _noisy_shipping_workflow(None))
+    assert ship._workflow_base() is None
+    assert capsys.readouterr().err == "", "F001 #876: Basis-Abfrage ist nicht still"
+
+
+def test_f001_hint_not_doubled_but_visible(env, monkeypatch, capsys):
+    """F001: in main() erscheint der Hinweis genau einmal (nicht verdoppelt, weiter sichtbar)."""
+    env(FakeGh(), None)
+    monkeypatch.setattr(ship, "_shipping_workflow", _noisy_shipping_workflow(None))
+    assert ship.main(["--title", "feat: x", "--no-wait"]) == 0
+    err = capsys.readouterr().err
+    assert err.count(HINT) == 1, f"F001 #876: Hinweis {err.count(HINT)}-mal statt einmal: {err!r}"
+
+
+def test_f001_stub_without_parameters_still_works(env, capsys):
+    """F001: Stubs ohne Parameter (`lambda: wf`, Muster test_ship_*) brechen nicht."""
+    env(FakeGh(), _wf(BASIS))
+    assert ship._workflow_base() == ZWEIG
+
+
+def test_f002_real_pr_base_decides_release_wait(env, capsys):
+    """F002: bestehender PR gegen feature-x, Workflow ohne Feld -> kein Warten, Notizen gegen
+    origin/feature-x."""
+    e = env(FakeGh(exists=True, pr_base=ZWEIG), _wf(None))
+    assert ship.main(["--merge", "squash"]) == 0
+    cap = capsys.readouterr()
+    assert not e["waits"], f"F002 #876: wartet trotz PR-Basis {ZWEIG}: {e['waits']!r}"
+    assert "RELEASE=" not in cap.out
+    assert ZWEIG in cap.err
+    assert e["note_bases"] == [BASIS], f"F002 #876: Notizen gegen {e['note_bases']!r}"
+
+
+def test_f002_real_pr_base_main_waits_for_release(env, capsys):
+    """F002: Workflow mit feature-x, bestehender PR aber gegen main -> Warten wie bisher."""
+    e = env(FakeGh(exists=True, pr_base="main"), _wf(BASIS))
+    assert ship.main(["--merge", "squash"]) == 0
+    out = capsys.readouterr().out
+    assert e["waits"], "F002 #876: PR gegen main, trotzdem kein Warten"
+    assert e["waits"][0][1][2] == "main", f"F002 #876: wartet auf {e['waits'][0]!r}"
+    assert "RELEASE=yes" in out
+    assert e["note_bases"] == ["origin/main"]
+
+
+def test_f002_base_option_strips_origin_prefix(env, capsys):
+    """F002: `--base origin/feature-x` -> gh pr create --base feature-x."""
+    e = env(FakeGh(), None)
+    assert ship.main(["--title", "feat: x", "--no-wait", "--base", BASIS]) == 0
+    capsys.readouterr()
+    assert e["gh"].create_base() == ZWEIG
+
+
+def _archive(proj: Path, name: str, issue: str, base: str, mtime: float) -> None:
+    import os
+    arch = proj / ".claude" / "workflows" / "_archive"
+    arch.mkdir(parents=True, exist_ok=True)
+    src = json.loads((proj / ".claude" / "workflows" / f"{CLI_WF}.json").read_text())
+    f = arch / f"{name}.json"
+    f.write_text(json.dumps(dict(src, name=name, issue_number=issue, base_branch=base,
+                                 current_phase="phase8_complete"), indent=2))
+    os.utime(f, (mtime, mtime))
+
+
+def test_f003_base_ref_falls_back_to_archive(tmp_path):
+    """F003: archivierte Workflows per Name/Issue-Nummer; laufende haben Vorrang;
+    bei mehreren archivierten gilt der neueste."""
+    proj = _proj_with_workflows(tmp_path)
+    _archive(proj, "fertig-879-alt", "879", "origin/alt", 1_000_000)
+    _archive(proj, "fertig-879-neu", "879", "origin/neu", 2_000_000)
+    _archive(proj, "andere-877-alt", "877", "origin/archiv", 3_000_000)
+    assert _base_ref(proj, "879", active=CLI_WF) == "BASE_REF=origin/neu"
+    assert _base_ref(proj, "#879", active=CLI_WF) == "BASE_REF=origin/neu"
+    assert _base_ref(proj, "fertig-879-alt", active=CLI_WF) == "BASE_REF=origin/alt"
+    assert _base_ref(proj, "877", active=CLI_WF) == "BASE_REF=origin/feature-y", (
+        "F003 #876: laufender Workflow hat Vorrang vor dem Archiv"
     )

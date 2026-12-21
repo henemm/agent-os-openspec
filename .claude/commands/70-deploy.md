@@ -32,7 +32,7 @@ Selbst aufgerufen (nicht vom PO)? `$WF deploy-config`: nur bei
 
 ## Step 1: Vorabprüfungen
 
-`git status --porcelain`, `git fetch origin main`, `git log HEAD..origin/main --oneline`. **STOPP** bei offenen Änderungen, Stand hinter `origin/main` oder roten Tests.
+`git status --porcelain`, `git fetch`, `git log HEAD..B --oneline` (B: `workflow.py base-ref`). **STOPP** bei offenen Änderungen, Stand hinter B oder roten Tests.
 
 ## Step 2: Deploy-Ablauf lesen
 

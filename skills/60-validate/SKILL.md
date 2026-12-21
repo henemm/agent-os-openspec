@@ -39,7 +39,7 @@ Zuerst `$WF process-mode`: bei `VALIDATE_AGENTS=full` nur die vier Agenten aus
 
 1. **Tests:** `$WF qa-stamp`; nur bei Wert ungleich `QA_STAMP=ok` `python3 ${_H}/qa_gate.py --run`.
    Bei `ok` Testzahl aus der Stempel-Ausgabedatei (`docs/artifacts/<wf>/test-run-output.txt`).
-2. **Umfang:** `git diff --stat origin/main...HEAD` gegen die Spec; Dateien außerhalb, > 5 Dateien, > 250 LoC App-Code
+2. **Umfang:** `git diff --stat B...HEAD` (B: `workflow.py base-ref`) gegen die Spec; fremde Dateien, >5 Dateien, >250 LoC App-Code
    namentlich im Validation Report, keine Sperre.
 3. **AC-Erfüllung** belegt `adversary_dialog.py validate` (Voraussetzung: AC abgehakt, an Dateistand gebunden).
 
