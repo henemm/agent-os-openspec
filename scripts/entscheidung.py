@@ -14,22 +14,39 @@ Standard ~/.openspec/entscheidungen), setzt am eigenen Terminal (HC_TERMINAL_ID)
 (Programm aus HC) die Labels openspec.frage.<id> und openspec.grundlage.<id> und räumt
 Grundlagen älter als 30 Tage weg. Bei Gestaltung braucht „Heute“ und jede Möglichkeit ein Bild
 (Titel enthält „heute“ bzw. die id der Möglichkeit). Eine Frage je Karte: höchstens ein „?“.
+
+Themen (#1379): je Ticket und Thema <OPENSPEC_THEMEN_DIR oder ~/.openspec/themen>/<schlüssel>/;
+`--fuer <rechner>/<adresse>` bindet an eine Wartestelle. Befehle `themen`, `zeigen <schlüssel>`,
+`schliessen --ticket "<repo>#<nr>" --thema "…" --satz "<ein Satz>"`, `zuordnen <schlüssel>`.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
+import hashlib
 import json
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 AUFBEWAHREN = 30 * 86400
 ID = re.compile(r"[A-Za-z0-9_-]+")
 WEB = re.compile(r"https?://\S+", re.IGNORECASE)
+SCHLUESSEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+MARKE = re.compile(r"\s*\[Thema ([A-Za-z0-9][A-Za-z0-9._-]*)\]\s*")  # Eingabe aus dem Cockpit (#1394)
+FUER = re.compile(r"(?:[A-Za-z0-9][A-Za-z0-9._-]*/)?[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
+FREMD = re.compile(r"\s*(?:<(?:hc from=|cross-session-message|agent-message|task-notification|system-reminder"
+                   r"|ci-monitor-event)|\[SYSTEM NOTIFICATION|\[Subagent hand-back|Wartemeldung)", re.IGNORECASE)  # Eingaben anderer Sitzungen und automatische Meldungen
+HUELLE = re.compile(r"^\s*<pasted_content[^>]*>\s*|\s*</pasted_content[^>]*>\s*$")  # Terminal-Einfügung
+# Pfade dürfen Leerzeichen und ein Klammerpaar enthalten
+BILD = re.compile(r'!\[[^\]]*\]\(\s*<?((?:[^()<>\n"]|\([^()\n]*\))+?)>?(?:\s+"[^"\n]*")?\s*\)')
 
 
 def ordner() -> Path:
@@ -107,11 +124,235 @@ def aufraeumen(ziel: Path) -> None:
             pass
 
 
+# --- Themenablage (#1379) ----------------------------------------------------------------
+
+def themen_ordner() -> Path:
+    return Path(os.environ.get("OPENSPEC_THEMEN_DIR") or Path.home() / ".openspec/themen").resolve()
+
+
+def schluessel_von(ticket: dict, thema: str) -> str:
+    """Repo, Nummer, Kurzform des Themas und Prüfwert über den genauen Text; nur [A-Za-z0-9._-]."""
+    kurz = unicodedata.normalize("NFKD", thema).encode("ascii", "ignore").decode().lower()
+    kurz = re.sub(r"[^a-z0-9]+", "-", kurz).strip("-")[:40].strip("-")
+    pruef = hashlib.sha1(thema.encode("utf-8")).hexdigest()[:6]
+    return re.sub(r"[^A-Za-z0-9._-]", "-", f"{ticket['repo']}-{ticket['nr']}-{kurz}-{pruef}")
+
+
+def thema_lesen(pfad: Path) -> dict | None:
+    try:
+        t = json.loads((pfad / "thema.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return t if isinstance(t, dict) and isinstance(t.get("verlauf"), list) else None
+
+
+def privat_schreiben(datei: Path, text: str) -> None:
+    with os.fdopen(os.open(datei, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w",
+                   encoding="utf-8", errors="replace") as f:  # einzelne Surrogate
+        f.write(text)
+
+
+def thema_schreiben(pfad: Path, t: dict) -> None:
+    """Atomar, Ordner 0700 und Datei 0600 (nur der eigene Benutzer)."""
+    pfad.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    pfad.mkdir(mode=0o700, exist_ok=True)
+    os.chmod(pfad, 0o700)
+    tmp = pfad / f".thema.{os.getpid()}.tmp"
+    privat_schreiben(tmp, json.dumps(t, ensure_ascii=False, indent=2) + "\n")
+    os.replace(tmp, pfad / "thema.json")
+
+
+@contextlib.contextmanager
+def gesperrt(pfad: Path):
+    """Sperre über die Themenablage; liefert den darunter frisch gelesenen Stand (None: keiner)."""
+    pfad.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(pfad.parent / ".lock", "a") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield thema_lesen(pfad)
+
+
+def offene_themen():
+    ziel = themen_ordner()
+    for pfad in sorted(ziel.iterdir()) if ziel.is_dir() else []:
+        t = thema_lesen(pfad) if pfad.is_dir() else None
+        if t and t.get("zustand") == "offen":
+            yield pfad, t
+
+
+def spur(terminal: str, art: str = "zug") -> Path:
+    """Je Terminal: Themen des laufenden Zugs (`zug`) bzw. die Eingabe des PO für `zuordnen` (`eingabe`)."""
+    return themen_ordner() / (f".{art}-" + re.sub(r"[^A-Za-z0-9._-]", "_", terminal))
+
+
+def zug_lesen(terminal: str) -> dict:
+    """{"ende": Stop gesehen, "themen": {schluessel: Nummer des Antwort-Eintrags oder None}}."""
+    try:
+        z = json.loads(spur(terminal).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return z if isinstance(z, dict) else {}
+
+
+def merken(terminal: str, schluessel: str) -> None:
+    z = zug_lesen(terminal)
+    z.setdefault("themen", {}).setdefault(schluessel, None)
+    privat_schreiben(spur(terminal), json.dumps(z))
+
+
+def labels_weg(terminal: str, gid) -> None:
+    if not terminal or not isinstance(gid, str) or not gid:
+        return
+    hc = os.environ.get("HC") or "hc"
+    for k in (f"openspec.frage.{gid}", f"openspec.grundlage.{gid}"):
+        try:
+            subprocess.run([hc, "label", terminal, f"{k}="], capture_output=True, text=True, timeout=20)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+
+def bilder_kopieren(pfad: Path, text: str, nr) -> list:
+    """Lokale Bilder (bis 10 MB) nach bilder/ kopieren, Pfade relativ zum Themenordner;
+    http- und https-Adressen bleiben Adressen."""
+    erg = []
+    for i, ziel in enumerate(BILD.findall(text)):
+        if WEB.fullmatch(ziel):
+            erg.append(ziel)
+            continue
+        try:
+            quelle = Path(ziel).expanduser()
+            if (not quelle.is_absolute() or quelle.suffix.lower() not in (".png", ".jpg", ".jpeg", ".gif", ".webp")
+                    or not quelle.is_file() or quelle.stat().st_size > 10 * 1024 * 1024):
+                continue
+            (pfad / "bilder").mkdir(mode=0o700, exist_ok=True)
+            name = f"bilder/{nr}-{i}-{re.sub(r'[^A-Za-z0-9._-]', '_', quelle.name)}"
+            shutil.copyfile(quelle, pfad / name)
+            erg.append(name)
+        except (OSError, ValueError, RuntimeError):
+            continue
+    return erg
+
+
+def eintragen(schluessel: str, von: str, text: str, bilder: bool = False, an: int | None = None) -> int | None:
+    """Eintrag an ein offenes Thema anhängen (`an`: Text an diesen Eintrag) und seine Nummer
+    liefern; unbekannt oder entschieden: nichts."""
+    if not SCHLUESSEL.fullmatch(schluessel or ""):
+        return None
+    pfad = themen_ordner() / schluessel
+    with gesperrt(pfad) as t:
+        if not t or t.get("zustand") != "offen":
+            return None
+        nr = len(t["verlauf"]) if an is None else an
+        alt = t["verlauf"][nr] if an is not None else {}
+        if alt and alt["text"].endswith(text):
+            return nr  # nicht doppeln
+        e = {"von": von, "text": f"{alt['text']}\n\n{text}" if alt else text, "zeit": int(time.time())}
+        neu = bilder_kopieren(pfad, text, f"{nr}-{len(alt.get('text', ''))}") if bilder else []
+        kopien = alt.get("bilder", []) + neu
+        if kopien:
+            e["bilder"] = kopien
+        t["verlauf"][nr:nr + 1] = [e]
+        thema_schreiben(pfad, t)
+    return nr
+
+
+def thema_ablegen(g: dict, fuer, terminal: str) -> None:
+    """Thema zur Grundlage anlegen oder ihren Vorschlag ersetzen (Verlauf und Satz bleiben)."""
+    pfad = Path(g["thema_pfad"])
+    titel = next(m["titel"] for m in g["moeglichkeiten"] if m["id"] == g["empfehlung"]["id"])
+    text = f"{g['frage']} Empfehlung: {titel} ({g['empfehlung']['grund']})"
+    tk = g["tickets"][0]
+    with gesperrt(pfad) as alt:
+        verlauf, alt = (alt["verlauf"], alt) if alt else ([], {})
+        if alt:
+            text, fuer = f"Vorschlag geändert: {text}", fuer or alt.get("fuer")
+        thema_schreiben(pfad, {
+            **alt, "ticket": f"{tk['repo']}#{tk['nr']}", "thema": g["thema"], "zustand": "offen",
+            "moeglichkeiten": g["moeglichkeiten"], "empfehlung": g["empfehlung"], "grundlage": g["id"],
+            "fuer": fuer, "abgelegt": time.time(), "projekt": None, "genannt": False,
+            "verlauf": [*verlauf, {"von": "Leitstand", "text": text, "zeit": int(time.time())}]})
+    if alt.get("grundlage") not in (None, g["id"]):
+        labels_weg(terminal, alt["grundlage"])
+    merken(terminal, pfad.name)
+
+
+def fehler(text: str) -> int:
+    print(f"FEHLER={text}", file=sys.stderr)
+    return 1
+
+
+def themen(_a) -> int:
+    for pfad, t in offene_themen():
+        print(f"{pfad.name}  {t.get('ticket')}  {t.get('thema')}  {len(t['verlauf'])} Einträge")
+    return 0
+
+
+def zeigen(a) -> int:
+    t = thema_lesen(themen_ordner() / a.schluessel) if SCHLUESSEL.fullmatch(a.schluessel) else None
+    if not t:
+        return fehler(f"Thema {a.schluessel} gibt es nicht")
+    emp = t.get("empfehlung") or {}
+    print(f"Thema: {t.get('thema')} ({t.get('ticket')}), {t.get('zustand')}, Grundlage {t.get('grundlage')}",
+          "Möglichkeiten:", *[f"- {m.get('id')}: {m.get('titel')}: {m.get('folge')}"
+                              for m in t.get("moeglichkeiten") or []],
+          f"Empfehlung: {emp.get('id')}, weil {emp.get('grund')}", "Verlauf:", sep="\n")
+    for e in t["verlauf"]:
+        print(f"--- {e.get('von')}:", e.get("text"), *[f"    Bild: {b}" for b in e.get("bilder") or []], sep="\n")
+    return 0
+
+
+def zuordnen(a) -> int:
+    """Den laufenden Zug (Eingabe des PO ohne Marke und Antwort) einem offenen Thema zuordnen."""
+    terminal = os.environ.get("HC_TERMINAL_ID", "")
+    t = thema_lesen(themen_ordner() / a.schluessel) if SCHLUESSEL.fullmatch(a.schluessel) else None
+    if not terminal or not t or t.get("zustand") != "offen":
+        return fehler(f"kein offenes Thema {a.schluessel} (oder HC_TERMINAL_ID fehlt)")
+    eingabe = spur(terminal, "eingabe")
+    z = zug_lesen(terminal)
+    if eingabe.is_file() and a.schluessel not in z.get("po", []):  # je Thema einmal
+        eintragen(a.schluessel, "PO", eingabe.read_text(encoding="utf-8"))
+        privat_schreiben(spur(terminal), json.dumps({**z, "po": [*z.get("po", []), a.schluessel]}))
+    merken(terminal, a.schluessel)
+    print(f"ZUGEORDNET={a.schluessel}")
+    return 0
+
+
+def schliessen(a) -> int:
+    """Entscheidung als Satz am Ticket kommentieren, dann das Thema `entschieden`."""
+    repo, _, nr = (a.ticket or "").partition("#")
+    satz = (a.satz or "").strip()
+    if not satz or "\n" in (a.satz or "") or "\r" in (a.satz or ""):
+        return fehler("Satz fehlt oder hat einen Zeilenumbruch (--satz \"<ein Satz>\")")
+    repo = repo.strip()
+    if not re.fullmatch(r"[\w.-]+(/[\w.-]+)?", repo) or not nr.strip().isdigit():
+        return fehler(f"Ticket ungültig: {a.ticket} (Form \"<repo>#<nr>\")")
+    pfad = themen_ordner() / schluessel_von({"repo": repo, "nr": int(nr)}, (a.thema or "").strip())
+    t = thema_lesen(pfad)
+    if not t or t.get("zustand") != "offen":
+        return fehler(f"kein offenes Thema {pfad.name}")
+    try:
+        r = subprocess.run([os.environ.get("GH") or "gh", "issue", "comment", str(int(nr)), "--repo",
+                            repo if "/" in repo else f"henemm/{repo}", "--body", satz],
+                           capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        grund = None if r.returncode == 0 else (r.stdout + r.stderr).strip()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        grund = str(e)
+    if grund is not None:
+        return fehler(f"Kommentar am Ticket gescheitert, Thema bleibt offen ({grund})")
+    with gesperrt(pfad) as t:
+        t.update(zustand="entschieden", satz=satz, entschieden=time.strftime("%Y-%m-%d %H:%M"))
+        thema_schreiben(pfad, t)
+    labels_weg(os.environ.get("HC_TERMINAL_ID", ""), t.get("grundlage"))
+    print(f"ENTSCHIEDEN={pfad.name}")
+    return 0
+
+
 def ablegen(a) -> int:
     g, fehlt = grundlage(a)
     terminal = os.environ.get("HC_TERMINAL_ID", "")
     if not terminal:
         fehlt.append("eigenes Terminal (HC_TERMINAL_ID)")
+    if a.fuer is not None and not FUER.fullmatch(a.fuer):
+        fehlt.append("Bindung (--fuer \"<rechner>/<adresse>\" der Arbeitssitzung)")
     if fehlt:
         print("FEHLER=Grundlage unvollständig: die Frage geht an den Leitstand zurück, nicht an den PO. Zu ergänzen:",
               file=sys.stderr)
@@ -121,6 +362,7 @@ def ablegen(a) -> int:
     ziel = ordner()
     ziel.mkdir(parents=True, exist_ok=True)
     aufraeumen(ziel)
+    g["thema_pfad"] = str(themen_ordner() / schluessel_von(g["tickets"][0], g["thema"]))
     datei = (ziel / f"{g['id']}.json").resolve()
     try:
         with open(datei, "x", encoding="utf-8") as f:  # nie eine vorhandene Grundlage überschreiben
@@ -145,6 +387,10 @@ def ablegen(a) -> int:
             print(f"FEHLER=Label {schluessel} nicht gesetzt ({fehler})", file=sys.stderr)
             return 1
         gesetzt.append(schluessel)
+    try:
+        thema_ablegen(g, a.fuer, terminal)
+    except OSError as e:  # Frage und Labels stehen schon
+        print(f"WARNUNG=Thema nicht abgelegt ({e})", file=sys.stderr)
     print(f"GRUNDLAGE={datei}")
     return 0
 
@@ -153,13 +399,26 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Grundlage einer Entscheidung ablegen (#1297)")
     sub = p.add_subparsers(dest="befehl", required=True)
     a = sub.add_parser("ablegen")
-    for name in ("frage", "heute", "danach", "wegfall", "empfehlung", "grund", "thema", "id"):
+    for name in ("frage", "heute", "danach", "wegfall", "empfehlung", "grund", "thema", "id", "fuer"):
         a.add_argument(f"--{name}")
     for name in ("moeglichkeit", "ticket", "bild"):
         a.add_argument(f"--{name}", action="append")
     a.add_argument("--ohne-ticket", action="store_true", help=argparse.SUPPRESS)  # #1378: abgewiesen mit Hinweis
     a.add_argument("--art", choices=("frage", "gestaltung"), default="frage")
-    return ablegen(p.parse_args(argv))
+    a.set_defaults(lauf=ablegen)
+    sub.add_parser("themen").set_defaults(lauf=themen)
+    z = sub.add_parser("zeigen")
+    z.add_argument("schluessel")
+    z.set_defaults(lauf=zeigen)
+    z = sub.add_parser("zuordnen")
+    z.add_argument("schluessel")
+    z.set_defaults(lauf=zuordnen)
+    s = sub.add_parser("schliessen")
+    for name in ("ticket", "thema", "satz"):
+        s.add_argument(f"--{name}")
+    s.set_defaults(lauf=schliessen)
+    args = p.parse_args(argv)
+    return args.lauf(args)
 
 
 if __name__ == "__main__":

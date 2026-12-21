@@ -30,6 +30,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import stat
 import subprocess
 import sys
@@ -43,7 +44,7 @@ REPO = Path(__file__).resolve().parent.parent
 TESTS = Path(__file__).resolve().parent
 HOOKS = REPO / "core" / "hooks"
 SKRIPT = REPO / "scripts" / "entscheidung.py"
-for _p in (HOOKS, TESTS):
+for _p in (HOOKS, TESTS, SKRIPT.parent):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
@@ -921,3 +922,269 @@ def test_ac10_anleitung_des_leitstands():
     assert "entscheidung.py zuordnen" in text  # PO antwortet ohne Marke direkt im Terminal
     assert re.search(r"zuordnen.{0,300}?Verdacht|Verdacht.{0,300}?zuordnen", text, re.S | re.I), "nie auf Verdacht"
     assert re.search(r"ohne\s+Marke.{0,300}?zuordnen|zuordnen.{0,300}?ohne\s+Marke", text, re.S | re.I)
+
+
+# =================================================================================================
+# Befunde der Gegenprüfung (F001, F003 bis F014)
+# =================================================================================================
+
+def huelle(text):
+    return f'<pasted_content id="a1">\n{text}\n</pasted_content id="a1">'
+
+
+def anhalten_erneut(hnu, antwort):  # noqa: F811
+    hnu.handle({"hook_event_name": "Stop", "last_assistant_message": antwort, "stop_hook_active": True})
+
+
+def _themen_verlauf(ablage, name=BEET):
+    return [(e["von"], e["text"]) for e in verlauf(ablage.thema(name))]
+
+
+class TestBefunde:
+    def test_f001_marke_in_huelle(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        eingabe(hook, protokoll, huelle(marke(ablage.schluessel(BEET), "Auch für Gäste?")))
+        assert _themen_verlauf(ablage)[-1] == ("PO", "Auch für Gäste?")
+
+    def test_f001_fremde_eingabe_in_huelle(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        zug_zuordnen(hook, ablage, protokoll, huelle('<hc from="mbp/t5">Grün.</hc>'), "Gut.", ablage.schluessel(BEET))
+        assert [v for v, _ in _themen_verlauf(ablage)] == ["Leitstand", "Leitstand"]
+
+    @pytest.mark.parametrize("prompt", ["<ci-monitor-event>rot</ci-monitor-event>",
+                                        "[SYSTEM NOTIFICATION - NOT USER INPUT] fertig",
+                                        "[Subagent hand-back] fertig"])
+    def test_f008_weitere_automatische_meldungen(self, hook, ablage, protokoll, prompt):
+        abgelegt(ablage, frage_beet())
+        zug_zuordnen(hook, ablage, protokoll, prompt, "Gut.", ablage.schluessel(BEET))
+        assert [v for v, _ in _themen_verlauf(ablage)] == ["Leitstand", "Leitstand"]
+
+    def test_f003_fremde_eingabe_mitten_im_zug(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        eingabe(hook, protokoll, marke(ablage.schluessel(BEET), "Auch für Gäste?"))
+        eingabe(hook, protokoll, '<hc from="mbp/t5">Grün.</hc>')
+        anhalten(hook, protokoll, "Ja, auch für Gäste.")
+        assert _themen_verlauf(ablage)[-1] == ("Leitstand", "Ja, auch für Gäste.")
+
+    def test_f003_gemerkte_eingabe_bleibt(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        eingabe(hook, protokoll, "Nimm den Link.")
+        eingabe(hook, protokoll, "<task-notification>fertig</task-notification>")
+        assert ablage.befehl("zuordnen", ablage.schluessel(BEET), terminal="t9").returncode == 0
+        assert _themen_verlauf(ablage)[-1] == ("PO", "Nimm den Link.")
+
+    def test_f004_blockierter_stop_behaelt_die_antwort_und_haengt_an(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        eingabe(hook, protokoll, marke(ablage.schluessel(BEET), "Auch für Gäste?"))
+        anhalten(hook, protokoll, "verworfen")
+        anhalten_erneut(hook, "korrigiert")
+        anhalten_erneut(hook, "korrigiert")  # identisch: nicht doppeln
+        assert [t for _, t in _themen_verlauf(ablage)[1:]] == ["Auch für Gäste?", "verworfen\n\nkorrigiert"]
+
+    def test_f009_mehrere_themen_in_einem_zug(self, hook, ablage, protokoll):
+        eingabe(hook, protokoll, "Zwei Fragen von t5")
+        abgelegt(ablage, frage_beet(), terminal="t9")
+        abgelegt(ablage, frage_link(), terminal="t9")
+        anhalten(hook, protokoll, "Beides vorgelegt.")
+        for name in (BEET, LINK):
+            assert _themen_verlauf(ablage, name)[-1] == ("Leitstand", "Beides vorgelegt.")
+
+    def test_f010_erneutes_ablegen_nach_entscheidung(self, hook, ablage, protokoll, tmp_path):
+        bild = tmp_path / "a.png"
+        bild.write_bytes(b"alt")
+        zug(hook, ablage, protokoll, "Frage von t5", f"![a]({bild})", ablegen=frage_beet())
+        assert ablage.schliessen(SATZ).returncode == 0
+        vorher = verlauf(ablage.thema(BEET))
+        bild.write_bytes(b"neu")
+        zug(hook, ablage, protokoll, "Frage von t5", f"![a]({bild})", ablegen=frage_beet(ident="g3"))
+        t = ablage.thema(BEET)
+        assert t["zustand"] == "offen" and t["satz"] == SATZ
+        assert verlauf(t)[:len(vorher)] == vorher
+        ordner = ablage.ordner_von(BEET)
+        assert (ordner / vorher[-1]["bilder"][0]).read_bytes() == b"alt"
+
+    def test_f011_bildpfad_mit_leerzeichen_und_klammern(self, hook, ablage, protokoll, tmp_path):
+        ordner = tmp_path / "Mein Ordner (neu)"
+        ordner.mkdir()
+        (ordner / "Entwurf (1).png").write_bytes(b"x")
+        zug(hook, ablage, protokoll, "Frage von t5", f"![a]({ordner / 'Entwurf (1).png'}) (siehe oben)",
+            ablegen=frage_beet())
+        assert len(verlauf(ablage.thema(BEET))[-1].get("bilder") or []) == 1
+
+    def test_f012_unbrauchbarer_themenordner(self, ablage):
+        ablage.themen.write_text("keine Ablage")
+        r = ablage.ablegen(*frage_beet())
+        assert r.returncode == 0, r.stderr
+        assert "GRUNDLAGE=" in r.stdout and "Thema" in r.stderr and "Traceback" not in r.stderr
+
+    def test_f014_surrogat_in_der_antwort(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        eingabe(hook, protokoll, marke(ablage.schluessel(BEET), "Und?"))
+        hook.handle({"hook_event_name": "Stop", "last_assistant_message": "Ja \ud800 so."})
+        von, text = _themen_verlauf(ablage)[-1]
+        assert von == "Leitstand" and text.startswith("Ja ") and text.endswith(" so.")
+
+
+class TestBefundeAbgleich(TestAC8Erledigt):
+    test_po_freigabe_nach_dem_ablegen_erledigt_das_thema = None
+    test_ohne_beleg_bleibt_offen_und_wird_einmal_genannt = None
+    test_kein_po_beleg_bleibt_offen = None
+    test_ablegen_merkt_die_bindung = None
+
+    @pytest.mark.parametrize("fall", ["by leitstand", "andere nummer im zustand", "anderes repo"])
+    def test_f005_f006_kein_beleg(self, bindung, fall):
+        w = bindung
+        self._abgelegt(w)
+        if fall == "by leitstand":
+            zustand(w, issue_number=812, approvals=[freigabe("leitstand")])
+        elif fall == "andere nummer im zustand":
+            zustand(w, name="beetplan-teilen-812", issue_number=813, approvals=[freigabe("po")])
+        else:
+            for argv in (["init", "-q"], ["remote", "add", "origin", "git@github.com:henemm/anderes.git"]):
+                subprocess.run(["git", "-C", str(w.projekt), *argv], check=True)
+            zustand(w, issue_number=812, approvals=[freigabe("po")])
+        setze_t9(w, "working")
+        lauf(w)
+        assert w.thema(BEET)["zustand"] == "offen"
+
+    def test_f014_eigener_rechnername_in_fuer(self, bindung):
+        w = bindung
+        w.umgebung["OPENSPEC_DIRIGENT_RECHNER"] = "dieser"
+        w.setze("lokal", "t5", "working")
+        w.ablegen(frage_beet(fuer="dieser/t5"))
+        zustand(w, issue_number=812, approvals=[freigabe("po")])
+        code, _, err = lauf(w)
+        assert code == 2 and w.thema(BEET)["zustand"] == "erledigt", err
+
+
+class TestBefundeSperre:
+    def _welt(self, ablage, monkeypatch, fuer="t5"):
+        import entscheidung
+        import leitstand_warten
+        for name in (BEET, LINK):
+            argv = frage_beet(fuer=fuer) if name == BEET else frage_link(**{"--fuer": fuer})
+            abgelegt(ablage, argv)
+        return entscheidung, leitstand_warten
+
+    def test_f007_eintrag_waehrend_des_abgleichs_bleibt(self, ablage, monkeypatch):
+        e, lw = self._welt(ablage, monkeypatch)
+        s = ablage.schluessel(BEET)
+        monkeypatch.setattr(lw, "freigegeben",
+                            lambda r, t: t["thema"] == BEET and e.eintragen(s, "PO", "dazwischen") is None)
+        lw.themen_erledigen({}, {"": {}}, "t1")
+        assert _themen_verlauf(ablage)[-1] == ("PO", "dazwischen")
+
+    def test_f013_ein_kaputtes_thema_stoppt_die_anderen_nicht(self, ablage, monkeypatch):
+        _, lw = self._welt(ablage, monkeypatch)
+        erstes = lies(ablage.ordner()[0])["thema"]
+
+        def beleg(rechner, t):
+            if t["thema"] == erstes:
+                raise OSError("kaputt")
+            return True
+        monkeypatch.setattr(lw, "freigegeben", beleg)
+        zeilen = lw.themen_erledigen({}, {"": {}}, "")
+        assert len(zeilen) == 1
+        assert sorted(ablage.thema(n)["zustand"] for n in (BEET, LINK)) == ["erledigt", "offen"]
+
+
+# =================================================================================================
+# Zweite Prüfrunde (F101 bis F104)
+# =================================================================================================
+
+def esc(protokoll):
+    """Abbruch mit Esc im Format des Protokolls: Antwort begonnen, dann die Abbruchzeile, kein Stop."""
+    protokoll.schreibe(
+        {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "Ich"}]}},
+        {"type": "user", "message": {"role": "user", "content": [
+            {"type": "text", "text": "[Request interrupted by user]"}]}})
+
+
+class TestRunde2:
+    @pytest.mark.skipif(not shutil.which("zsh"), reason="ohne zsh")
+    @pytest.mark.parametrize("archiv", [False, True])
+    def test_f101_fernbefehl_laeuft_in_zsh(self, tmp_path, monkeypatch, archiv):
+        import leitstand_warten as lw
+        monkeypatch.setattr(lw, "SSH", ["sh", "-c", 'exec zsh -f -c "$2"', "ssh"])
+        projekt = tmp_path / "mein projekt"
+        ordner = projekt.joinpath(*ZUSTAND, *(["_archive"] if archiv else []))
+        ordner.mkdir(parents=True)
+        (ordner / "x-812.json").write_text(json.dumps({"issue_number": 812, "approvals": [freigabe("po")]}))
+        assert lw.freigegeben("mbp", {"ticket": TICKET, "projekt": str(projekt), "abgelegt": time.time() - 60})
+
+    def test_f102_abbruch_dann_fremde_eingabe(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        eingabe(hook, protokoll, marke(ablage.schluessel(BEET), "Auch für Gäste?"))
+        esc(protokoll)
+        eingabe(hook, protokoll, '<hc from="mbp/t5">Grün.</hc>')
+        anhalten(hook, protokoll, "Danke.")
+        assert _themen_verlauf(ablage)[-1] == ("PO", "Auch für Gäste?")
+
+    def test_f102_abbruch_verwirft_die_gemerkte_eingabe(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        eingabe(hook, protokoll, "Nimm den Link.")
+        esc(protokoll)
+        zug_zuordnen(hook, ablage, protokoll, "<task-notification>x</task-notification>", "Gut.",
+                     ablage.schluessel(BEET))
+        assert [v for v, _ in _themen_verlauf(ablage)] == ["Leitstand", "Leitstand"]
+
+    def test_f103_zweite_nachricht_ohne_marke(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        s = ablage.schluessel(BEET)
+        eingabe(hook, protokoll, marke(s, "Auch für Gäste?"))
+        eingabe(hook, protokoll, "Und für Nachbarn?")
+        anhalten(hook, protokoll, "Ja, für beide.")
+        assert [t for _, t in _themen_verlauf(ablage)[1:]] == ["Auch für Gäste?", "Ja, für beide."]
+
+    def test_f103_zweite_marke_verdraengt_das_erste_thema_nicht(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        abgelegt(ablage, frage_link())
+        eingabe(hook, protokoll, marke(ablage.schluessel(BEET), "Gäste?"))
+        eingabe(hook, protokoll, marke(ablage.schluessel(LINK), "Wie lange?"))
+        anhalten(hook, protokoll, "Beides.")
+        for name in (BEET, LINK):
+            assert _themen_verlauf(ablage, name)[-1] == ("Leitstand", "Beides.")
+
+    def test_f103_zwei_nachrichten_vor_dem_zuordnen(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        s = ablage.schluessel(BEET)
+        eingabe(hook, protokoll, "Nimm den Link.")
+        eingabe(hook, protokoll, "Aber nur einen Tag.")
+        for _ in range(2):
+            assert ablage.befehl("zuordnen", s, terminal="t9").returncode == 0
+        assert _themen_verlauf(ablage)[1:] == [("PO", "Nimm den Link.\n\nAber nur einen Tag.")]
+
+    def test_f103_sitzungsende_verwirft_die_spur(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        eingabe(hook, protokoll, marke(ablage.schluessel(BEET), "Gäste?"))
+        hook.handle({"hook_event_name": "SessionEnd", "reason": "clear"})
+        eingabe(hook, protokoll, "Wie viele Sitzungen laufen?")
+        anhalten(hook, protokoll, "Drei.")
+        assert _themen_verlauf(ablage)[-1] == ("PO", "Gäste?")
+
+    def test_f102_synthetische_zeile_nach_dem_abbruch(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        eingabe(hook, protokoll, marke(ablage.schluessel(BEET), "Auch für Gäste?"))
+        esc(protokoll)
+        protokoll.schreibe({"type": "assistant", "message": {
+            "role": "assistant", "model": "<synthetic>",
+            "content": [{"type": "text", "text": "No response requested."}]}})
+        eingabe(hook, protokoll, '<hc from="mbp/t5">Grün.</hc>')
+        anhalten(hook, protokoll, "Danke.")
+        assert _themen_verlauf(ablage)[-1] == ("PO", "Auch für Gäste?")
+
+    def test_weckung_nach_dem_stop_eines_themenzugs(self, hook, ablage, protokoll):
+        # Wortlaut einer echten asyncRewake-Weckung
+        weckung = ("<task-notification>\n<summary>Stop hook feedback</summary>\n</task-notification>\n"
+                   "<system-reminder>\nStop hook blocking error ...")
+        abgelegt(ablage, frage_beet())
+        eingabe(hook, protokoll, "Nimm den Link.")
+        eingabe(hook, protokoll, marke(ablage.schluessel(BEET), "Auch für Gäste?"))
+        anhalten(hook, protokoll, "Ja.")
+        vorher = _themen_verlauf(ablage)
+        eingabe(hook, protokoll, weckung)
+        assert not (ablage.themen / ".zug-t9").exists() and not (ablage.themen / ".eingabe-t9").exists()
+        abgelegt(ablage, frage_link(), terminal="t9")
+        anhalten(hook, protokoll, "Neue Frage vorgelegt.")
+        assert _themen_verlauf(ablage) == vorher
+        assert _themen_verlauf(ablage, LINK)[-1] == ("Leitstand", "Neue Frage vorgelegt.")

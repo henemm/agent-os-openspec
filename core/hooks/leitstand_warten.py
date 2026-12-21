@@ -14,10 +14,12 @@ import fcntl
 import json
 import os
 import re
+import shlex
 import signal
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 _HOOK_DIR = Path(__file__).resolve().parent
@@ -118,7 +120,7 @@ def lesen(rechner: str, projekt, selbst: str) -> dict:
             continue
         gesehen.add(adr)
         blocked = _status(t) == "blocked"
-        eintrag = {"name": t.get("where") or "", "wartet": None, "grund": ""}
+        eintrag = {"name": t.get("where") or "", "wartet": None, "grund": "", "cwd": t.get("cwd")}
         if blocked or adr not in rollen:
             try:
                 g = _hc(rechner, ["get", adr, "--json"])
@@ -197,6 +199,94 @@ def abgleich(stand: dict, gelesen: dict):
                 neu[adr] = dict(a, luecke=luecke)
         stand[rechner] = neu
     return stand, zeilen
+
+
+def freigegeben(rechner: str, t: dict) -> bool:
+    """#1379 AC-8: Freigabe des PO (`approvals`, `by` = `po`) nach dem Ablegen in einer
+    Zustandsdatei zum Ticket im Projekt der gebundenen Sitzung; unlesbar: kein Beleg."""
+    repo, _, nr = str(t.get("ticket") or "").rpartition("#")
+    if not t.get("projekt") or not nr.isdigit():
+        return False
+    d = shlex.quote(t["projekt"] + "/.claude/workflows")
+    befehl = (f"git -C {shlex.quote(t['projekt'])} remote get-url origin 2>/dev/null; printf '\\036'; "
+              f"for f in {d}/*.json {d}/_archive/*.json; do cat \"$f\"; printf '\\036'; done")
+    # Fern läuft die Anmelde-Shell (zsh bricht bei leerem Muster ab), deshalb ausdrücklich sh
+    out = subprocess.run(SSH + [rechner, "sh -c " + shlex.quote(befehl)] if rechner else ["sh", "-c", befehl],
+                         capture_output=True,
+                         text=True, errors="replace", timeout=20, stdin=subprocess.DEVNULL).stdout
+    url, *teile = out.split("\x1e")
+    url = re.sub(r"(\.git)?/?\s*$", "", url).replace(":", "/")
+    if url and not _norm("/" + url).endswith("/" + _norm(repo)):
+        return False  # Projekt gehört zu einem anderen Repo
+    for teil in teile:
+        try:
+            w = json.loads(teil)
+            eigene = w.get("issue_number")
+            passt = str(eigene) == nr if eigene else re.search(rf"(?<!\d){nr}$", str(w.get("name")))
+            if passt and any(a.get("by") == "po" and
+                             datetime.fromisoformat(a["at"]).timestamp() > float(t.get("abgelegt") or 0)
+                             for a in w.get("approvals") or []):
+                return True
+        except (ValueError, TypeError, AttributeError, KeyError):
+            continue
+    return False
+
+
+def _thema_pruefen(e, pfad: Path, t: dict, stand: dict, gelesen: dict, selbst: str):
+    """Ein gebundenes Thema abgleichen; Meldezeile oder None."""
+    rechner, _, adr = t["fuer"].rpartition("/") if isinstance(t.get("fuer"), str) else ("", "", "")
+    if rechner and rechner not in gelesen:
+        import dirigent_rechner
+        rechner = "" if rechner.lower() == dirigent_rechner.eigener().lower() else rechner
+    if not adr or rechner not in gelesen:
+        return None
+    info = gelesen[rechner].get(adr) or {}
+    projekt = t.get("projekt")
+    if isinstance(info.get("cwd"), str) and not projekt:
+        wt = info["cwd"].find("/.claude/worktrees/")
+        projekt = info["cwd"][:wt] if wt > 0 else info["cwd"]
+    beleg = freigegeben(rechner, {**t, "projekt": projekt})
+    name = f"„{_sauber(t.get('thema'), 80)}“ ({_sauber(t.get('ticket'), 60)})"
+    zeile = None
+    with e.gesperrt(pfad) as neu:  # während der Abfragen kann das Thema sich geändert haben
+        if not neu or neu.get("zustand") != "offen" or neu.get("abgelegt") != t.get("abgelegt"):
+            return None
+        vorher, neu["projekt"] = dict(neu), projekt
+        if beleg:
+            neu.update(zustand="erledigt", erledigt={"wo": t["fuer"], "zeit": time.strftime("%Y-%m-%d %H:%M")})
+            zeile = f"- {t['fuer']}: Thema {name} erledigt: der PO hat dort freigegeben"
+        elif (not neu.get("genannt") and info.get("wartet") is None and not info.get("blocked")
+              and (info or adr not in stand.get(rechner, {}))):
+            neu["genannt"] = True
+            zeile = (f"- {t['fuer']}: Thema {name} offen, die Sitzung wartet nicht mehr darauf: "
+                     "bitte nachsehen und selbst schliessen (entscheidung.py schliessen)")
+        if neu != vorher:
+            e.thema_schreiben(pfad, neu)
+    if beleg:
+        e.labels_weg(selbst, t.get("grundlage"))
+    return zeile
+
+
+def themen_erledigen(stand: dict, gelesen: dict, selbst: str) -> list:
+    """#1379 AC-8: gebundenes offenes Thema (`--fuer <rechner>/<adresse>`) mit Freigabe-Beleg
+    wird erledigt; wartet die Sitzung ohne Beleg nicht mehr oder ist sie beendet, nennt die
+    Weckmeldung es einmal. Meldezeilen; fail-open je Thema."""
+    zeilen = []
+    try:
+        skripte = str(_HOOK_DIR.parents[1] / "scripts")
+        if skripte not in sys.path:
+            sys.path.insert(0, skripte)
+        import entscheidung as e
+        for pfad, t in list(e.offene_themen()):
+            try:
+                zeile = _thema_pruefen(e, pfad, t, stand, gelesen, selbst)
+            except Exception:
+                continue
+            if zeile:
+                zeilen.append(zeile)
+    except Exception:
+        pass
+    return zeilen
 
 
 def _laden(pfad: Path) -> dict:
@@ -322,6 +412,7 @@ def main() -> int:
             time.sleep(takt)
             continue
         stand = neu
+        zeilen += themen_erledigen(neu, gelesen, selbst)
         if zeilen:
             text = [KOPF] + zeilen
             if aus:
