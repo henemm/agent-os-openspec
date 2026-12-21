@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.104.2] - 2026-12-21
+
+### Fixed — Cockpit räumt nach beantworteter Entscheidung auf (#1345)
+
+- Nach einer im Cockpit beantworteten abgelegten Entscheidung (zugestellt oder schon erledigt) löscht das Cockpit ihre Grundlage-Datei auf dem Rechner der Sitzung, nur den eigenen Pfad `<Kennung>.json`; ein gescheitertes Löschen ändert das Ergebnis nicht.
+- Der gemerkte Eintrag der Grundlage im Cockpit wird dabei mit entfernt; Briefings zur Freigabe bleiben unberührt.
+
+### Fixed — Neue Version kommt auch bei belegter Nachlade-Sperre an (#1358, #1372)
+
+- Läuft beim Veröffentlichen noch ein älterer Nachlade-Lauf, beendet sich der neue nicht mehr still: er hinterlässt einen Auftrag (`~/.claude/openspec/plugin_refresh.rerun`), den der laufende Lauf in der nächsten Runde übernimmt (neu installieren, bei Bedarf neu auf die anderen Rechner verteilen, volle Wiederholzeit).
+- Auf andere Rechner wird `plugin_refresh.py` aus der höchsten installierten Version kopiert statt aus dem Stand der ausliefernden Sitzung.
+- Neues kurzes Protokoll `~/.claude/openspec/plugin_refresh.log` (Start, Installieren, Verteilen, Senden, Sperre; höchstens rund 64 KB).
+- Titel-Trennlinie über der Eingabezeile zählt nur mit höchstens einem führenden Leerzeichen; eingerückte Entwurfszeilen gelten nicht mehr als Trennlinie (#1372). `herdr_kontext` erkennt die Titel-Trennlinie jetzt ebenso.
+
 ## [4.104.1] - 2026-12-21
 
 ### Fixed — Rechner-Auswahl in der Cockpit-Übersicht ist sichtbar (#1388)
