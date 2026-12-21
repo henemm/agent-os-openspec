@@ -1,0 +1,86 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-650-kurzbefehl-sammelordner
+plugins: xdist-3.9.0
+collected 8 items
+
+tests/test_kurzbefehl_sammelordner_650.py FFFFFFFF                       [100%]
+
+=================================== FAILURES ===================================
+________________ test_framework_subfolder_supplies_command_text ________________
+tests/test_kurzbefehl_sammelordner_650.py:108: in test_framework_subfolder_supplies_command_text
+    assert FEHLT not in out, out
+E   AssertionError: BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_framework_subfolder_suppl0/sammel/skills/10-context/SKILL.md liegt keine Kopie. Beginne die Phase NICHT und rate nicht — informiere den PO, dass der Befehlstext in dieser Sitzung fehlt. Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.
+E     
+E   assert 'BEFEHLSTEXT FEHLT' not in 'BEFEHLSTEXT...erreichen.\n'
+E     
+E     'BEFEHLSTEXT FEHLT' is contained here:
+E       BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_framework_subfolder_suppl0/sammel/skills/10-context/SKILL.md liegt keine Kopie. Beginne die Phase NICHT und rate nicht — informiere den PO, dass der Befehlstext in dieser Sitzung fehlt. Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.
+E     ? +++++++++++++++++
+_______________ test_framework_checkout_wins_over_neighbour_pins _______________
+tests/test_kurzbefehl_sammelordner_650.py:121: in test_framework_checkout_wins_over_neighbour_pins
+    assert "TEXT-FW-650" in out, out
+E   AssertionError: BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_framework_checkout_wins_o0/sammel/skills/10-context/SKILL.md liegt keine Kopie. Beginne die Phase NICHT und rate nicht — informiere den PO, dass der Befehlstext in dieser Sitzung fehlt. Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.
+E     
+E   assert 'TEXT-FW-650' in 'BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfg...ht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.\n'
+_______________ test_consumer_pin_cache_supplies_command_text[1] _______________
+tests/test_kurzbefehl_sammelordner_650.py:137: in test_consumer_pin_cache_supplies_command_text
+    assert FEHLT not in out, out
+E   AssertionError: BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_consumer_pin_cache_suppli0/sammel/skills/10-context/SKILL.md liegt keine Kopie. Beginne die Phase NICHT und rate nicht — informiere den PO, dass der Befehlstext in dieser Sitzung fehlt. Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.
+E     
+E   assert 'BEFEHLSTEXT FEHLT' not in 'BEFEHLSTEXT...erreichen.\n'
+E     
+E     'BEFEHLSTEXT FEHLT' is contained here:
+E       BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_consumer_pin_cache_suppli0/sammel/skills/10-context/SKILL.md liegt keine Kopie. Beginne die Phase NICHT und rate nicht — informiere den PO, dass der Befehlstext in dieser Sitzung fehlt. Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.
+E     ? +++++++++++++++++
+_______________ test_consumer_pin_cache_supplies_command_text[2] _______________
+tests/test_kurzbefehl_sammelordner_650.py:137: in test_consumer_pin_cache_supplies_command_text
+    assert FEHLT not in out, out
+E   AssertionError: BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_consumer_pin_cache_suppli1/sammel/skills/10-context/SKILL.md liegt keine Kopie. Beginne die Phase NICHT und rate nicht — informiere den PO, dass der Befehlstext in dieser Sitzung fehlt. Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.
+E     
+E   assert 'BEFEHLSTEXT FEHLT' not in 'BEFEHLSTEXT...erreichen.\n'
+E     
+E     'BEFEHLSTEXT FEHLT' is contained here:
+E       BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_consumer_pin_cache_suppli1/sammel/skills/10-context/SKILL.md liegt keine Kopie. Beginne die Phase NICHT und rate nicht — informiere den PO, dass der Befehlstext in dieser Sitzung fehlt. Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.
+E     ? +++++++++++++++++
+__________________ test_two_framework_checkouts_are_ambiguous __________________
+tests/test_kurzbefehl_sammelordner_650.py:149: in test_two_framework_checkouts_are_ambiguous
+    assert str(a) in out and str(b) in out, out
+E   AssertionError: BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_two_framework_checkouts_a0/sammel/skills/10-context/SKILL.md liegt keine Kopie. Beginne die Phase NICHT und rate nicht — informiere den PO, dass der Befehlstext in dieser Sitzung fehlt. Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.
+E     
+E   assert ('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_two_framework_checkouts_a0/sammel/fw-a' in 'BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfg...ht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.\n')
+E    +  where '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_two_framework_checkouts_a0/sammel/fw-a' = str(PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_two_framework_checkouts_a0/sammel/fw-a'))
+______________ test_pin_caches_of_different_states_are_ambiguous _______________
+tests/test_kurzbefehl_sammelordner_650.py:162: in test_pin_caches_of_different_states_are_ambiguous
+    assert str(ca) in out and str(cb) in out, out
+E   AssertionError: BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_pin_caches_of_different_s0/sammel/skills/10-context/SKILL.md liegt keine Kopie. Beginne die Phase NICHT und rate nicht — informiere den PO, dass der Befehlstext in dieser Sitzung fehlt. Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.
+E     
+E   assert ('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_pin_caches_of_different_s0/cache-base/agent-os-openspec--v9.9.9' in 'BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfg...ht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.\n')
+E    +  where '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_pin_caches_of_different_s0/cache-base/agent-os-openspec--v9.9.9' = str(PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_pin_caches_of_different_s0/cache-base/agent-os-openspec--v9.9.9'))
+_____________ test_no_hit_without_bootstrap_has_no_bootstrap_hint ______________
+tests/test_kurzbefehl_sammelordner_650.py:176: in test_no_hit_without_bootstrap_has_no_bootstrap_hint
+    assert "cloud_bootstrap" not in out, out
+E   AssertionError: BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_no_hit_without_bootstrap_0/sammel/skills/10-context/SKILL.md liegt keine Kopie. Beginne die Phase NICHT und rate nicht — informiere den PO, dass der Befehlstext in dieser Sitzung fehlt. Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.
+E     
+E   assert 'cloud_bootstrap' not in 'BEFEHLSTEXT...erreichen.\n'
+E     
+E     'cloud_bootstrap' is contained here:
+E       3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.
+E     ?           +++++++++++++++
+___________________ test_bootstrap_hint_names_existing_path ____________________
+tests/test_kurzbefehl_sammelordner_650.py:190: in test_bootstrap_hint_names_existing_path
+    assert str(boot) in out, out
+E   AssertionError: BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_bootstrap_hint_names_exis0/sammel/skills/10-context/SKILL.md liegt keine Kopie. Beginne die Phase NICHT und rate nicht — informiere den PO, dass der Befehlstext in dieser Sitzung fehlt. Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.
+E     
+E   assert '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_bootstrap_hint_names_exis0/sammel/app/.claude/cloud_bootstrap.py' in 'BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter /private/var/folders/dk/p4qd3_xx6ls6_xybmqzfg...ht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry ausführen, die Umgebung muss github.com erreichen.\n'
+E    +  where '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_bootstrap_hint_names_exis0/sammel/app/.claude/cloud_bootstrap.py' = str(PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-2868/test_bootstrap_hint_names_exis0/sammel/app/.claude/cloud_bootstrap.py'))
+=========================== short test summary info ============================
+FAILED tests/test_kurzbefehl_sammelordner_650.py::test_framework_subfolder_supplies_command_text
+FAILED tests/test_kurzbefehl_sammelordner_650.py::test_framework_checkout_wins_over_neighbour_pins
+FAILED tests/test_kurzbefehl_sammelordner_650.py::test_consumer_pin_cache_supplies_command_text[1]
+FAILED tests/test_kurzbefehl_sammelordner_650.py::test_consumer_pin_cache_supplies_command_text[2]
+FAILED tests/test_kurzbefehl_sammelordner_650.py::test_two_framework_checkouts_are_ambiguous
+FAILED tests/test_kurzbefehl_sammelordner_650.py::test_pin_caches_of_different_states_are_ambiguous
+FAILED tests/test_kurzbefehl_sammelordner_650.py::test_no_hit_without_bootstrap_has_no_bootstrap_hint
+FAILED tests/test_kurzbefehl_sammelordner_650.py::test_bootstrap_hint_names_existing_path
+============================== 8 failed in 3.57s ===============================

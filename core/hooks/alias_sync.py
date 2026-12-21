@@ -153,6 +153,27 @@ _FALLBACK_SOURCE = "\n".join([
     "        return None",
     "r = next((x for x in c if x and os.path.isfile(s(x))), None)",
     "r = r or p(next((x for x in [c[0]] + c[2:] + [c[1]] if x), \"\"))",
+    # Sammelordner (#650): erst ohne Treffer und ohne Plugin die direkten Unterordner,
+    # ohne versteckte Ordner und Symlinks. Genau ein Framework-Checkout gewinnt, sonst
+    # der Pin-Cache der Konsumenten, wenn alle auf denselben Cache-Ordner zeigen.
+    "q = list(dict.fromkeys(os.path.realpath(x) for x in c if x))",
+    "u, a = [], []",
+    "def g(x):",
+    "    try:",
+    "        j = json.load(open(os.path.join(x, \".claude-plugin\", \"plugin.json\"),"
+    " encoding=\"utf-8\"))",
+    "        return j.get(\"name\") == \"agent-os-openspec\" and os.path.isfile(s(x))",
+    "    except Exception:",
+    "        return False",
+    "if not ok and not r:",
+    "    for b in q:",
+    "        try:",
+    "            u += [os.path.join(b, e) for e in sorted(os.listdir(b)) if not e.startswith(\".\")]",
+    "        except Exception:",
+    "            pass",
+    "    u = [x for x in dict.fromkeys(u) if os.path.isdir(x) and not os.path.islink(x)]",
+    "    a = [x for x in u if g(x)] or list(dict.fromkeys(y for y in map(p, u) if y))",
+    "    r = a[0] if len(a) == 1 else None",
     "if ok:",
     "    pass",
     "elif r:",
@@ -166,9 +187,11 @@ _FALLBACK_SOURCE = "\n".join([
     "else:",
     "    print(\"BEFEHLSTEXT FEHLT: Plugin agent-os-openspec ist nicht geladen und unter \""
     " + s(c[0] or c[1]) + \" liegt keine Kopie. Beginne die Phase NICHT und rate nicht — "
-    "informiere den PO, dass der Befehlstext in dieser Sitzung fehlt."
-    " Cache noch nicht bereit (Cloud-Pin): python3 .claude/cloud_bootstrap.py --retry"
-    " ausführen, die Umgebung muss github.com erreichen.\")",
+    "informiere den PO, dass der Befehlstext in dieser Sitzung fehlt.\""
+    " + (\" Mehrere Kandidaten, keiner eindeutig: \" + \", \".join(a) + \".\" if a else \"\")"
+    " + next((\" Cache noch nicht bereit (Cloud-Pin): python3 \" + t + \" --retry ausführen,"
+    " die Umgebung muss github.com erreichen.\" for t in (os.path.join(x, \".claude\","
+    " \"cloud_bootstrap.py\") for x in q + u) if os.path.isfile(t)), \"\"))",
 ])
 
 
