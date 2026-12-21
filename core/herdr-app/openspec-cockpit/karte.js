@@ -31,3 +31,19 @@ export function kartenmodell({ grundlage = null, zusammenfassungen = {}, rechner
     { titel: "Empfehlung", text: `${empfohlen.titel}. ${g.empfehlung.grund.trim()}` },
   ], bilder: (Array.isArray(g.bilder) ? g.bilder : []).filter(b => web(b?.url)).map(b => ({ titel: b.titel, url: b.url })), ...spalte };
 }
+
+// Briefing zur Freigabe „approved“ (#1344): Zusammenfassung aus dem Markdown des PO-Briefings oder der ganze Text ohne Kopfdaten.
+const KURZ = [["Was gebaut wird", "Was gebaut wird"], ["Sichtbare Änderung", "Sichtbare Änderung"], ["Definition of Done", "Fertig, wenn"],
+  ["Kritische Anmerkungen", "Bedenken"]];
+export function briefingkarte({ briefing = null, rechner = "", erreichbar = true, ganz = false } = {}) {
+  const leer = { art: "briefing", abschnitte: [], voll: "", umschalten: "" };
+  if (!erreichbar) return { ...leer, hinweis: `Das Briefing lässt sich gerade nicht laden. ${rechner} antwortet nicht.` };
+  if (typeof briefing !== "string") return { ...leer, hinweis: "Das Briefing fehlt, die Datei ist nicht da." };
+  const voll = briefing.replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/, "").trim();
+  if (!voll) return { ...leer, hinweis: "Das Briefing fehlt, die Datei ist leer." };
+  if (ganz) return { ...leer, hinweis: "", voll, umschalten: "Nur Zusammenfassung" };
+  const teile = Object.fromEntries(voll.split(/^## /m).slice(1).map(t => { const i = t.indexOf("\n");
+    return i < 0 ? [t.trim(), ""] : [t.slice(0, i).trim(), t.slice(i + 1).trim()]; }));
+  return { ...leer, hinweis: "", umschalten: "Ganzes Briefing zeigen",
+    abschnitte: KURZ.filter(([k]) => teile[k]).map(([k, titel]) => ({ titel, text: teile[k] })) };
+}

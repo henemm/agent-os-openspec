@@ -293,6 +293,7 @@ def test_ac1_erledigt_detected(hss, message):
 
 
 def test_ac1_sitzungs_issues_from_auftrag(monkeypatch):
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
     import herdr_selbst_schliessen as mod  # noqa: PLC0415
     import hook_utils  # noqa: PLC0415
     monkeypatch.setattr(hook_utils, "read_auftrag", lambda *a, **k: {

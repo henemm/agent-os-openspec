@@ -316,7 +316,20 @@ def build_report(data) -> "dict | None":
             "wartet": "" if fixing else _clean(_wartet(data)),  # #1011, #1072
             "wartet_bis": "" if fixing else _wartet_bis(data),  # #902: geplante Wartefrist
         },
+        "briefing": _briefing_pfad(workflow, data),  # #1344: nur fuer die neue App, kein Token
     }
+
+
+def _briefing_pfad(workflow, data: dict) -> str:
+    """#1344: absoluter Pfad des Briefings, solange die Anforderungs-Freigabe aussteht; sonst leer."""
+    entry = data.get("po_briefing")
+    if data.get("current_phase") != "phase3_spec" or not isinstance(entry, dict) or not entry.get("file"):
+        return ""
+    try:
+        pfad = str(workflow._worktree_first_path(str(entry["file"])).resolve())
+    except Exception:
+        return ""
+    return "" if _CONTROL_RE.search(pfad) else pfad  # ungekuerzt: ein Pfad ist nur ganz brauchbar
 
 
 def _next_token(workflow, data: dict) -> str:
@@ -349,7 +362,7 @@ def _base_args(pane: str) -> list:
 
 # --- Neue Herdr-App (#1114) --------------------------------------------------
 
-APP_LABELS = ("ticket", "phase", "step", "next", "turn")
+APP_LABELS = ("ticket", "phase", "step", "next", "turn", "briefing")  # #1344: briefing
 APP_TIMEOUT_S = 1.0
 
 
@@ -402,12 +415,12 @@ def _app_turn(tokens: dict) -> str:
 
 
 def _app_labels(target: "tuple[str, str]", report: "dict | None") -> None:
-    """Alle fuenf Labels in einem Aufruf setzen; leerer Wert (report None) entfernt sie."""
+    """Alle Labels in einem Aufruf setzen; leerer Wert (report None) entfernt sie."""
     werte = {}
     if report is not None:
         tokens = report["tokens"]
         werte = {"ticket": tokens["issue"], "phase": tokens["phase"], "step": tokens["step"],
-                 "next": tokens["next"], "turn": _app_turn(tokens)}
+                 "next": tokens["next"], "turn": _app_turn(tokens), "briefing": report.get("briefing", "")}
     binary, terminal = target
     args = ["label", terminal] + [f"openspec.{k}={werte.get(k, '')}" for k in APP_LABELS]
     # Synchron: `hc label` kennt keine Sequenznummer, eine abgeloeste aeltere Meldung

@@ -92,7 +92,9 @@ function eintrag(s, l, jetzt) {
   else if (label("turn") === "du") werte = freigabe(label("next"), "", s.titel);
   else return null;
   const [art, frage, antworten] = werte, stand = { ...standVon(t), app: r?.app ?? "" }, nummern = tickets(s, frage);
+  const briefing = !istDialog && antworten[0]?.wort === "approved" && label("briefing"); // Briefing zur Freigabe (#1344)
   return { id: JSON.stringify([s.address, stand.turn, stand.status, stand.msg]), art, frage, antworten, dialog: istDialog,
+    ...(briefing ? { grundlagePfad: briefing } : {}),
     sitzung: s, projekt: s.projekt, repo: s.repo ?? null, ticket: nummern[0] ?? "", tickets: nummern, seit: s.since, dauer: dauer(s.since, jetzt),
     steht: s.since != null && jetzt - s.since >= STEHT_AB, stand };
 }
