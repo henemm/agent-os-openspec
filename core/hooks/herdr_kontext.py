@@ -383,12 +383,86 @@ def _nicht(term: str, sid: str, grund: str) -> None:
     _protokoll(f"{term}: nicht geleert, {grund}")
 
 
+def _kurz(t) -> str:
+    """`Art/Status/Kennung` eines Eintrags aus `background_tasks`; fehlende Werte als `-`."""
+    t = t if isinstance(t, dict) else {}
+    return "/".join(str(t.get(k) or "-") for k in ("type", "status", "id"))
+
+
 def _hintergrund_text(tasks) -> str:
+    """Zeilen fuer den Fortsetzungsauftrag, nie mit Kennung: der Auftrag steht danach im Protokoll
+    des neuen Gespraechs und liesse ein Phantom sonst wieder aufhalten (#1178)."""
     zeilen = []
     for t in tasks if isinstance(tasks, list) else []:
         if isinstance(t, dict):
-            zeilen.append(f"- {t.get('command') or t.get('description') or t.get('id') or t.get('type')}")
+            was = t.get('command') or t.get('description') or t.get('type') or "Aufgabe"
+            zeilen.append(f"- {was} ({t.get('type') or '-'}/{t.get('status') or '-'})")
     return "\n".join(zeilen[:20])
+
+
+_START_ARTEN = ("shell", "subagent")  # Kennung zaehlt nur mit Startbeleg
+
+
+def _protokoll_dateien(transcript) -> list:
+    """Hauptprotokoll plus Teilagenten-Protokolle `<ohne .jsonl>/subagents/**/agent-*.jsonl`
+    (startet ein Teilagent einen Hintergrundbefehl, steht er nur dort)."""
+    haupt = Path(transcript)
+    return [haupt] + sorted((haupt.with_suffix("") / "subagents").rglob("agent-*.jsonl"))
+
+
+def _startbelege(zeilen) -> set:
+    """Kennungen, deren Start das Protokoll strukturiert belegt: `toolUseResult` einer
+    Tool-Ergebnis-Zeile mit `backgroundTaskId` (Bash im Hintergrund), `agentId` eines
+    asynchronen Agent-Starts oder `resumedAgentId`/`revivedAgentId` (SendMessage setzt fort).
+    Zitate in Text-, Nutzer-, Queue-Zeilen oder Befehlsausgaben zaehlen nicht; kaputte Zeilen
+    werden uebersprungen."""
+    belege = set()
+    for zeile in zeilen:
+        if '"toolUseResult"' not in zeile:
+            continue
+        try:
+            d = json.loads(zeile)
+        except ValueError:
+            continue
+        r = d.get("toolUseResult") if isinstance(d, dict) and d.get("type") == "user" else None
+        if not isinstance(r, dict):
+            continue
+        kandidaten = [r.get("backgroundTaskId"), r.get("resumedAgentId"), r.get("revivedAgentId")]
+        if r.get("isAsync") is True or r.get("status") == "async_launched":
+            kandidaten.append(r.get("agentId"))
+        belege.update(k for k in kandidaten if isinstance(k, str) and k)
+    return belege
+
+
+def _aufhaltend(tasks, transcript) -> list:
+    """Eintraege, die das Leeren einer Bausitzung aufhalten (#1178): laufend (Status `running`
+    oder keiner) und im aktuellen Gespraech gestartet (Haupt- und Teilagenten-Protokolle; Art
+    shell/subagent nur mit Startbeleg, andere Arten bei jeder Erwaehnung). Fertige und solche
+    aus dem Gespraech vor `/clear` halten nicht auf; ohne lesbare Protokolle oder ohne Kennung
+    vorsichtshalber doch."""
+    tasks = tasks if isinstance(tasks, list) else [tasks]
+    laufend = [t for t in tasks if not isinstance(t, dict)
+               or t.get("status") in (None, "", "running")]
+    if not laufend:
+        return []
+    try:
+        texte = [p.read_text(encoding="utf-8", errors="replace")
+                 for p in _protokoll_dateien(transcript)]
+    except Exception:
+        return laufend
+    belege = _startbelege(z for text in texte for z in text.splitlines())
+    alles = "\n".join(texte)
+    return [t for t in laufend if not isinstance(t, dict) or not t.get("id")
+            or str(t["id"]) in (belege if t.get("type") in _START_ARTEN else alles)]
+
+
+def _haelt_hintergrund(term: str, sid: str, info: dict, tasks, payload: dict) -> bool:
+    """Bausitzung: laufende Tests nicht verlieren; Leitstand leert trotzdem (Auftrag listet sie)."""
+    halten = [] if _leitstand(info) else _aufhaltend(tasks, payload.get("transcript_path"))
+    if halten:
+        _nicht(term, sid, "Hintergrundbefehle laufen ("
+               + ", ".join(_kurz(t) for t in halten[:5]) + ")")
+    return bool(halten)
 
 
 def _uebergeben_aktiv(binary: str, term: str, sid: str, neu) -> bool:
@@ -420,15 +494,11 @@ def stop(payload: dict) -> None:
         _nicht(term, sid, "Stop-Sperre oder Workflow übergeben")
         return
     offen, info = None, {}
-    hintergrund = payload.get("background_tasks")
+    hintergrund = payload.get("background_tasks") or None
     if hintergrund or _wartet(message):
         info = _info(binary, term)
-    if hintergrund:
-        if not _leitstand(info):  # Bausitzung: laufende Tests nicht verlieren
-            _nicht(term, sid, "Hintergrundbefehle laufen")
-            return
-    else:
-        hintergrund = None
+    if hintergrund and _haelt_hintergrund(term, sid, info, hintergrund, payload):
+        return
     if _wartet(message):
         if not _leitstand(info):
             _nicht(term, sid, "Sitzung wartet auf den PO")
@@ -677,8 +747,10 @@ def _zuruecknehmen(binary: str, term: str, grund: str, getippt: "str | None" = N
 
 def _leeren(binary: str, term: str, marke: str, auftrag: str) -> bool:
     vorher = _lies(_pfad(term, "geleert"))
-    if not _hc(binary, "keys", term, *"/clear"):
-        return _zuruecknehmen(binary, term, "hc keys /clear fehlgeschlagen")
+    code, fehler = _hc_lauf(binary, "keys", term, *"/clear")
+    if code != 0:
+        return _zuruecknehmen(binary, term,
+                              f"hc keys /clear fehlgeschlagen (Exit {code}: {fehler})")
     time.sleep(min(0.5, _zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S)))
     getippt = _getippt(_bildschirm(binary, term))
     if getippt != "/clear":

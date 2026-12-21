@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1178
+plugins: xdist-3.9.0
+collected 97 items
+
+tests/test_herdr_kontext_1178.py ....................................... [ 40%]
+..........................................................               [100%]
+
+======================== 97 passed in 63.57s (0:01:03) =========================
