@@ -132,7 +132,8 @@ def _case(tmp_path: Path, label: str, *, gh: bool = True, **extra):
     bindir = root / "bin"
     bindir.mkdir()
     env = {k: v for k, v in os.environ.items()
-           if not k.startswith(("HERDR_", "OPENSPEC_", "GH_"))}
+           if not k.startswith(("HERDR_", "OPENSPEC_", "GH_", "CLAUDE_CODE_SESSION_ID",
+                                "CLAUDE_PID"))}
     env["CLAUDE_PROJECT_DIR"] = str(proj)
     env["HOME"] = str(proj / "_home")
     env["GH_LOG"] = str(log)
@@ -162,6 +163,23 @@ def _write_archived(proj: Path, data: dict) -> Path:
 def _workflow(args, env, cwd, timeout: float = 30):
     return subprocess.run([sys.executable, str(WORKFLOW_PY), *args], capture_output=True,
                           text=True, env=env, cwd=str(cwd), timeout=timeout)
+
+
+def _owner(key: str = "", pid: str = "", boot: str = "") -> dict:
+    return {"key": key, "pid": pid, "boot": boot}
+
+
+def _git_branch(proj: Path, branch: "str | None") -> None:
+    """Echtes Git im Projekt auf `branch`; `None` = losgeloester Stand (#1133)."""
+    (proj / ".git").rmdir()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    env = {**os.environ, "HOME": str(proj / "_home")}
+    for args in (["init", "-q", "-b", branch or "main"],
+                 ["commit", "-q", "--allow-empty", "-m", "x"]):
+        subprocess.run([*git, *args], cwd=proj, env=env, check=True, capture_output=True)
+    if branch is None:
+        subprocess.run([*git, "checkout", "-q", "--detach"], cwd=proj, env=env, check=True,
+                       capture_output=True)
 
 
 def _gh_calls(log: Path) -> list:
@@ -518,7 +536,7 @@ def test_mark_ship_open_and_backstep_reset():
 
 
 def test_ship_status_cli_active_archived_and_fallback(tmp_path):
-    proj, log, env = _case(tmp_path, "cli", gh=False)
+    proj, log, env = _case(tmp_path, "cli", gh=False, CLAUDE_CODE_SESSION_ID="s-cli")
     # a) aktiver Workflow in Phase 8
     _write_active(proj, _data(ship_status="open"))
     res = _workflow(["ship-status", "running", "--note", "PR 5: CI läuft"], env, proj)
@@ -538,7 +556,7 @@ def test_ship_status_cli_active_archived_and_fallback(tmp_path):
     (proj / ".claude" / "workflows" / f"{WF}.json").unlink()
     (proj / ".claude" / "active_workflow").unlink()
     old = _write_archived(proj, _data(name="feat-1-alt", ship_status="done"))
-    cur = _write_archived(proj, _data(ship_status="running"))
+    cur = _write_archived(proj, _data(ship_status="running", ship_owner=_owner("session-s-cli")))
     os.utime(old, (1, 1))
     res = _workflow(["ship-status", "done", "--note", "PR 5 gemergt"], env, proj)
     assert res.returncode == 0, res.stderr
@@ -575,7 +593,10 @@ def test_ship_py_reports_status(tmp_path, monkeypatch):
     ship = _ship()
     assert ship._workflow_py() == str(WORKFLOW_PY)
     proj, log, env = _case(tmp_path, "shippy", gh=False)
-    cur = _write_archived(proj, _data(ship_status="open"))
+    cur = _write_archived(proj, _data(ship_status="open", ship_owner=_owner("session-s-ship")))
+    for var in ("HERDR_WORKSPACE_ID", "CLAUDE_PID"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s-ship")
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(proj))
     monkeypatch.chdir(proj)
     ship.ship_status("running", "PR 9: CI läuft")
@@ -587,6 +608,148 @@ def test_ship_py_reports_status(tmp_path, monkeypatch):
     src = (SCRIPTS_DIR / "ship.py").read_text(encoding="utf-8")
     for needle in ('ship_status("running"', 'ship_status("failed"', 'ship_status("done"'):
         assert needle in src, needle
+
+
+# --- #1133: ship-status ohne Angabe beschreibt nur eigene Ablaeufe ----------
+
+def test_1133_ac1_foreign_archived_untouched(tmp_path):
+    proj, _log, env = _case(tmp_path, "ac1", gh=False, CLAUDE_CODE_SESSION_ID="s-me")
+    for owner in (_owner("session-other", "999"), None):
+        fields = {"ship_owner": owner} if owner else {}
+        foreign = _write_archived(proj, _data(ship_status="running", **fields))
+        before = foreign.read_bytes()
+        res = _workflow(["ship-status", "done"], env, proj)
+        assert res.returncode == 1, res.stdout
+        assert "Issue-Nummer" in res.stderr and "Name" in res.stderr
+        assert foreign.read_bytes() == before
+    # leere Werte zaehlen nie als Treffer, auch ohne eigene Kennung
+    proj2, _log2, env2 = _case(tmp_path, "ac1-leer", gh=False)
+    empty = _write_archived(proj2, _data(ship_status="open", ship_owner=_owner()))
+    before = empty.read_bytes()
+    res = _workflow(["ship-status", "done"], env2, proj2)
+    assert res.returncode == 1 and empty.read_bytes() == before
+
+
+def test_1133_ac2_own_beats_younger_foreign(tmp_path):
+    proj, _log, env = _case(tmp_path, "ac2", gh=False, CLAUDE_CODE_SESSION_ID="s-me")
+    own = _write_archived(proj, _data(name="feat-1-eigen", ship_status="open",
+                                      ship_owner=_owner("session-s-me")))
+    os.utime(own, (1, 1))
+    foreign = _write_archived(proj, _data(name="feat-2-fremd", ship_status="running",
+                                          ship_owner=_owner("session-other")))
+    before = foreign.read_bytes()
+    for value in ("failed", "running", "done"):
+        res = _workflow(["ship-status", value], env, proj)
+        assert res.returncode == 0, res.stderr
+        assert res.stdout.splitlines()[0] == f"SHIP_STATUS={value} (feat-1-eigen)"
+        assert json.loads(own.read_text())["ship_status"] == value
+    assert foreign.read_bytes() == before
+    # gleiche Prozessnummer (samt Boot-Kennung) zaehlt ebenfalls als eigen
+    proj2, _log2, env2 = _case(tmp_path, "ac2-pid", gh=False, CLAUDE_PID="4242")
+    mine = _write_archived(proj2, _data(ship_status="running",
+                                        ship_owner=_owner("session-alt", "4242")))
+    res = _workflow(["ship-status", "done"], env2, proj2)
+    assert res.returncode == 0, res.stderr
+    assert json.loads(mine.read_text())["ship_status"] == "done"
+
+
+def test_1133_mark_open_and_ship_status_set_owner(tmp_path, monkeypatch):
+    wf = _wf()
+    monkeypatch.delenv("HERDR_WORKSPACE_ID", raising=False)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s-mark")
+    monkeypatch.setenv("CLAUDE_PID", "77")
+    data = _data(phase="phase7_validate")
+    wf._mark_ship_open(data)
+    assert data["ship_owner"]["key"] == "session-s-mark"
+    assert data["ship_owner"]["pid"] == "77"
+    # ship-status mit Angabe vermerkt die laufende Sitzung
+    proj, _log, env = _case(tmp_path, "mark", gh=False, CLAUDE_CODE_SESSION_ID="s-neu")
+    path = _write_archived(proj, _data(ship_status="open", ship_owner=_owner("session-alt")))
+    res = _workflow(["ship-status", "running", ISSUE], env, proj)
+    assert res.returncode == 0, res.stderr
+    assert json.loads(path.read_text())["ship_owner"]["key"] == "session-s-neu"
+
+
+def test_1133_ac3_branch_match_hands_over(tmp_path):
+    # Name passt zum Zweig, Ablauf aus anderer Sitzung
+    proj, _log, env = _case(tmp_path, "ac3-name", gh=False, CLAUDE_CODE_SESSION_ID="s-me")
+    _git_branch(proj, f"worktree-{WF}")
+    path = _write_archived(proj, _data(ship_status="running",
+                                       ship_owner=_owner("session-other")))
+    res = _workflow(["ship-status", "done"], env, proj)
+    assert res.returncode == 0, res.stderr
+    assert json.loads(path.read_text())["ship_status"] == "done"
+    # Issue-Nummer im Zustand passt zum Zweig, ohne Vermerk
+    proj, _log, env = _case(tmp_path, "ac3-issue", gh=False)
+    _git_branch(proj, "fix-4133-anders")
+    path = _write_archived(proj, _data(name="feat-plan-x", issue_number=4133,
+                                       ship_status="open"))
+    res = _workflow(["ship-status", "running"], env, proj)
+    assert res.returncode == 0, res.stderr
+    assert res.stdout.splitlines()[0] == "SHIP_STATUS=running (feat-plan-x)"
+
+
+def test_1133_ac3_no_branch_match_on_main_detached_or_no_git(tmp_path):
+    for label, branch in (("main", "main"), ("master", "master"), ("detached", None),
+                          ("nogit", "-")):
+        proj, _log, env = _case(tmp_path, f"ac3-{label}", gh=False)
+        if branch != "-":
+            _git_branch(proj, branch)
+        path = _write_archived(proj, _data(name=label, issue_number=4130,
+                                           ship_status="running"))
+        before = path.read_bytes()
+        res = _workflow(["ship-status", "done"], env, proj)
+        assert res.returncode == 1, (label, res.stdout)
+        assert path.read_bytes() == before, label
+
+
+def test_1133_branch_beats_owner(tmp_path):
+    proj, _log, env = _case(tmp_path, "vorrang", gh=False, CLAUDE_CODE_SESSION_ID="s-me")
+    _git_branch(proj, f"worktree-{WF}")
+    branch_wf = _write_archived(proj, _data(ship_status="running"))
+    os.utime(branch_wf, (1, 1))
+    owned = _write_archived(proj, _data(name="feat-9-eigen", ship_status="running",
+                                        ship_owner=_owner("session-s-me")))
+    before = owned.read_bytes()
+    res = _workflow(["ship-status", "done"], env, proj)
+    assert res.returncode == 0, res.stderr
+    assert res.stdout.splitlines()[0] == f"SHIP_STATUS=done ({WF})"
+    assert owned.read_bytes() == before
+
+
+def test_1133_ac4_issue_number_from_state(tmp_path):
+    proj, _log, env = _case(tmp_path, "ac4", gh=False)
+    running = proj / ".claude" / "workflows" / "feat-plan-lauf.json"
+    running.write_text(json.dumps(_data(name="feat-plan-lauf", phase="phase6_implement",
+                                        issue_number=4131)))
+    res = _workflow(["endstate", "4131"], env, proj)
+    assert res.returncode == 0, res.stderr
+    res = _workflow(["ship-status", "running", "#4131"], env, proj)
+    assert res.returncode == 0, res.stderr
+    assert res.stdout.splitlines()[0] == "SHIP_STATUS=running (feat-plan-lauf)"
+    archived = _write_archived(proj, _data(name="feat-plan-archiv", ship_status="open",
+                                           issue_claim={"issue": "4134"}))
+    res = _workflow(["ship-status", "done", "4134"], env, proj)
+    assert res.returncode == 0, res.stderr
+    assert json.loads(archived.read_text())["ship_status"] == "done"
+    res = _workflow(["endstate", "4134"], env, proj)
+    assert res.returncode == 0, res.stderr
+
+
+def test_1133_ac5_name_number_overridden_by_state(tmp_path):
+    proj, _log, env = _case(tmp_path, "ac5", gh=False)
+    name = "feat-4132-plan"
+    path = _write_archived(proj, _data(name=name, ship_status="open", issue_number=777))
+    before = path.read_bytes()
+    for args in (["endstate", "4132"], ["ship-status", "done", "4132"]):
+        res = _workflow(args, env, proj)
+        assert res.returncode == 1, (args, res.stdout)
+    assert path.read_bytes() == before
+    res = _workflow(["endstate", name], env, proj)
+    assert res.returncode == 0, res.stderr
+    # Altbestand ohne vermerkte Nummer: weiter ueber den Namen
+    _write_archived(proj, _data(name="feat-4135-alt", ship_status="open"))
+    assert _workflow(["endstate", "4135"], env, proj).returncode == 0
 
 
 def test_herdr_sidebar_shows_pending_ship():
