@@ -308,6 +308,8 @@ def _alias_setup(tmp_path: Path, sha: str = "d" * 40) -> "tuple[Path, Path, Path
     proj = tmp_path / "konsument"
     (proj / ".claude" / "commands").mkdir(parents=True)
     _write_pin(proj, TAG, sha)
+    # Echtes Konsumentenprojekt: der Bootstrap liegt im Projekt (#650 nennt ihn nur dann).
+    (proj / ".claude" / "cloud_bootstrap.py").write_text("# bootstrap\n", encoding="utf-8")
     skill = (REPO_ROOT / "skills" / ALIAS / "SKILL.md").read_text(encoding="utf-8")
     text = alias_content(ALIAS, skill)
     (proj / ".claude" / "commands" / f"{ALIAS}.md").write_text(text, encoding="utf-8")
