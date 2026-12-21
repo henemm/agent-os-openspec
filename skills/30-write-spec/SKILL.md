@@ -76,7 +76,7 @@ Dann registrieren (sonst blockiert das Gate): `$WF set-briefing docs/briefings/[
 [Briefing ab '## Was gebaut wird' WÖRTLICH]
 
 ❗ Du: `approved` — Freigabe von: <die Sache in einem Satz, nie „so“/„das“>
-⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.101.3
+⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.101.4
 
 ---
 

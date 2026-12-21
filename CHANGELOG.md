@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.101.4] - 2026-12-21
+
+### Fixed — Plugin-Aktualisierung aller Sitzungen läuft über die neue Herdr-App (#1358)
+- `plugin_refresh.py` nutzt `hc` statt des abgeschalteten alten `herdr`: Sitzungen und Rechner kommen aus `hc ls`/`hc machine ls`, `/reload-plugins --force` geht per `hc keys` nur an ruhende Sitzungen mit leerer Eingabezeile, nie ins eigene Terminal.
+- Rechner ohne installiertes Plugin werden übersprungen.
+
 ## [4.101.3] - 2026-12-20
 
 ### Changed — Kurze Arbeitsbereichs-Namen in der Herdr-App (#1073)
