@@ -272,7 +272,7 @@ def test_ac4_script_exit0_silent_outside_app(tmp_path):
 
 # --- AC-5 ---------------------------------------------------------------------
 
-def test_ac5_human_from_auto_approve_shows_po_turn(tmp_path, monkeypatch):
+def test_ac5_human_from_auto_approve_stays_claude_turn_1348(tmp_path, monkeypatch):
     import test_spec_ampel_470 as t470  # noqa: PLC0415
     proj = t470._project(tmp_path)
     spec = proj / t470.REL_SPEC
@@ -302,9 +302,9 @@ def test_ac5_human_from_auto_approve_shows_po_turn(tmp_path, monkeypatch):
     verdict, res = t470._auto_approve(proj)
     assert verdict == "human", res.stdout
     toks, turn, step = tokens()
-    assert step == workflow.APPROVAL_STEP
-    assert toks["next"] == "approved"
-    assert turn == "du"
+    assert step == workflow.AUTO_FIX_STEP  # #1348: gruen, Claude behebt den Grund
+    assert toks["next"] == "auto"
+    assert turn != "du"
 
     res = t470._cli(["set-briefing", t470.REL_BRIEFING], proj)
     assert res.returncode == 0, res.stderr

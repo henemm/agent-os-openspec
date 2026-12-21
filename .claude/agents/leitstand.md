@@ -69,6 +69,8 @@ nach 15 Minuten Warten. So gehst du mit jeder Wartemeldung um:
 
 ## Spec freigeben (#1368)
 
+Grüne Ampel ohne offene Frage (#1348): Der PO bekommt dazu keine Freigabe-Bitte, nur eine Info. Aufträge und Übergaben an Sitzungen nennen dann `workflow.py auto-approve` als nächsten Schritt, nie das Stichwort `approved`.
+
 Wartet eine Sitzung deines Projekts auf die Freigabe ihrer Spec, meldet sie sich per `hc send` mit
 Spec, Briefing, Terminal und Antwortbefehl. Lies Spec und Briefing ganz und prüfe sie gegen das Ticket
 (`gh issue view <N>`): Ziel, Umfang, Acceptance Criteria und Grenzen. Passt alles, gibst du selbst
