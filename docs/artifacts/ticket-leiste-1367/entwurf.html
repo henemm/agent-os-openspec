@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Entwurf #1367: Ticket-Leiste</title>
+<!-- Nur erfundene Daten. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{--text:#121214;--leise:#6b6b6e;--rand:#e4e4e4;--spur:#e8e8e6;--gruen:#1a7f37;--blau:#2b6fe0;--rot:#c93c2c;width:1212px;padding:28px 32px;background:#f1f1ee;color:var(--text);font:13px/1.5 -apple-system,"Helvetica Neue",sans-serif}
+h1{font-size:19px;margin-bottom:4px}h2{font-size:14.5px;margin-bottom:8px}.unter{color:var(--leise);margin-bottom:16px}
+.reihe{display:flex;gap:28px;margin-bottom:34px;align-items:flex-start}
+.spalte{width:352px;background:#fff;border:1px solid var(--rand);border-radius:12px;overflow:hidden;height:470px}
+.kopf{height:40px;border-bottom:1px solid var(--rand);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--leise);font-weight:600;font-size:12.5px}
+.kopf i{width:26px;height:26px;border:1px solid var(--rand);border-radius:50%;display:grid;place-items:center;font-style:normal;opacity:.5}.kopf span:last-child{margin-left:auto;font-weight:500}
+.r{padding:16px;display:flex;flex-direction:column;gap:14px}.p{font-size:22px;font-weight:600;line-height:28px}.leise{color:var(--leise);font-size:12.5px}
+.label{font-size:11px;text-transform:uppercase;color:var(--leise);margin-bottom:4px}
+.epic b{font-size:14px}.balken{height:7px;border-radius:4px;background:var(--spur);margin:6px 0 3px}.balken i{display:block;height:7px;border-radius:4px;background:var(--gruen)}
+.t{display:flex;gap:8px;padding:4px 0;align-items:baseline;white-space:nowrap}.t em{margin-left:auto;font-style:normal;font-size:12px;color:var(--leise)}
+.pt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--blau)}.pt.w{background:var(--rot)}.trenn{border-top:1px solid var(--rand);padding-top:12px}
+.fenster{width:560px;height:300px;background:#f1f1ee;border:1px solid #cfcfcc;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.oben{height:30px;border-bottom:1px solid var(--rand);padding:5px 12px;color:var(--leise);font-size:12px}.m{flex:1;display:flex;min-height:0}
+.links{width:120px;padding:10px;color:var(--leise);font-size:11.5px;line-height:24px}.term{flex:1;background:#fff;margin:8px 8px 8px 0;border-radius:10px;padding:12px;font:11.5px/19px Menlo,monospace;white-space:nowrap;overflow:hidden}
+.mini{width:190px;background:#fff;border-left:1px solid var(--rand);font-size:11.5px}.mini .kopf{height:30px;font-size:11px;gap:4px}.mini div.r{padding:10px}
+</style></head><body><script>
+const kopf=(x)=>`<div class="kopf"><i>←</i><i>→</i><span>${x}</span><span>Ausblenden</span></div>`;
+const spalte=(titel,k,r)=>`<div><h2>${titel}</h2><div class="spalte">${kopf(k)}<div class="r">${r}</div></div></div>`;
+const t=(w,n,x,m)=>`<div class="t"><span class="pt ${w?"w":""}"></span><span>#${n} ${x}</span><em>${m}</em></div>`;
+const epic=(n,name,f,g,z="")=>`<div class="epic"><b>#${n} ${name}</b><div class="balken"><i style="width:${f/g*100}%"></i></div><div class="leise">${f} von ${g} fertig</div>${z}</div>`;
+const heuteL=`<div class="p">shop</div><div class="leise">Diese Sitzung gehört zu keinem Ticket.</div>`;
+const a=`<div class="p">shop</div>${epic(100,"Bezahlen",2,5,t(1,116,"Versandkosten","wartet 12 min")+t(0,120,"Gutscheine","läuft · Bau"))}
+<div class="trenn">${epic(130,"Versand ins Ausland",1,4,t(0,131,"Zollangaben","läuft · Tests"))}</div><div class="trenn leise">Ohne Bewegung: 2 weitere Epics</div>`;
+const b=`<div class="p">shop</div><div><div class="label" style="color:var(--rot)">Wartet auf dich · 1</div>${t(1,116,"Versandkosten","12 min")}</div>
+<div><div class="label">Läuft · 2</div>${t(0,120,"Gutscheine","Bau")}${t(0,131,"Zollangaben","Tests")}</div>
+<div class="trenn">${epic(100,"Bezahlen",2,5)}</div>${epic(130,"Versand ins Ausland",1,4)}`;
+const win=(titel,seite)=>`<div><h2>${titel}</h2><div class="fenster"><div class="oben">Klassisch</div><div class="m"><div class="links">Spaces<br>Texte glätten ◂<br>Gutscheine<br>Leitstand shop</div><div class="term">❯ Glätte die Texte im Warenkorb<br><br>Ich habe 14 Texte überarbeitet und<br>die Anrede vereinheitlicht.<br><br>❯ █</div>${seite}</div></div></div>`;
+document.body.innerHTML=`<h1>1 · Leitstand-Sitzung</h1><div class="unter">Heute steht dort nur ein Satz. Zwei Vorschläge, welchen Überblick die Spalte stattdessen zeigt.</div>
+<div class="reihe">${spalte("Heute","Ticket dieser Sitzung",heuteL)}${spalte("Entwurf A · je Epic (empfohlen)","Stand des Projekts",a)}${spalte("Alternative B · zuerst, was wartet","Stand des Projekts",b)}</div>
+<h1>2 · Sitzung ohne Ticket</h1><div class="unter">Die Spalte klappt von selbst weg, die Sitzung bekommt die Breite. Hat die nächste Sitzung ein Ticket, ist sie wieder da.</div>
+<div class="reihe">${win("Heute",`<div class="mini">${kopf("Ticket")}<div class="r leise">Diese Sitzung gehört zu keinem Ticket.</div></div>`)}${win("Entwurf","")}</div>
+<h1>3 · Arbeitskopie in einem zweiten Ordner (reiner Fehler, keine Wahl nötig)</h1><div class="unter">Heute sucht die Spalte im falschen Projekt, künftig im richtigen.</div>
+<div class="reihe" style="margin-bottom:0">${[["Heute",`<div class="p">shop-121</div><div class="leise">Issue #120 gibt es in henemm/shop-121 nicht.</div>`],["Entwurf",`<div class="p">shop</div><b style="font-size:16px">Kunden lösen ihren Gutschein beim Bezahlen selbst ein.</b><div class="trenn"><div class="leise">Issue #120 · shop</div><b>Gutscheine beim Bezahlen einlösen</b></div>`]].map(([n,r])=>spalte(n,"Ticket dieser Sitzung",r).replace('class="spalte"','class="spalte" style="height:220px"')).join("")}</div>`;
+</script></body></html>

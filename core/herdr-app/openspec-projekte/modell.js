@@ -162,6 +162,44 @@ export function wurzelVon(cwd) {
   return wt > 0 ? pfad.slice(0, wt) : pfad;
 }
 
+// „gitdir: <pfad>“ einer Arbeitskopie, deren .git eine Datei ist (#1367); relativ zur Wurzel möglich. Sonst null.
+export function gitdirAus(inhalt, wurzel) {
+  const m = text(inhalt).match(/^gitdir:[ \t]*(\S[^\n]*?)\s*$/m);
+  if (!m) return null;
+  const teile = [];
+  for (const t of (m[1].startsWith("/") ? m[1] : `${wurzel}/${m[1]}`).split("/")) {
+    if (t === "..") teile.pop(); else if (t && t !== ".") teile.push(t);
+  }
+  return `/${teile.join("/")}`;
+}
+
+// Ordner von `start` aufwärts (#1367), ohne die oberste Ebene (etwa /Users).
+const aufwaerts = start => text(start).split("/").filter(Boolean).map((_t, n, a) => `/${a.slice(0, a.length - n).join("/")}`)
+  .filter((o, n) => !n || o.split("/").length > 2);
+
+// Datei `name` der Arbeitskopie, in der `start` liegt (#1367): .git als Ordner oder als Datei mit gitdir-Verweis; die
+// Konfiguration liegt dann im gemeinsamen Ordner <repo>/.git. lesen(pfad) -> Text; ein Fehler gilt als fehlende Datei.
+// `verweis`: .git ist eine Datei (eigene Arbeitskopie neben dem Haupt-Checkout).
+export async function gitDatei(lesen, start, name) {
+  const roh = async pfad => { try { return await lesen(pfad); } catch { return null; } };
+  for (const wurzel of aufwaerts(start)) {
+    const direkt = await roh(`${wurzel}/.git/${name}`);
+    if (direkt !== null && direkt !== undefined) return { wurzel, inhalt: direkt, verweis: false };
+    const gitdir = gitdirAus(await roh(`${wurzel}/.git`), wurzel);
+    if (gitdir) return { wurzel, verweis: true, inhalt: await roh(`${name === "config" ? gitdir.replace(/\/worktrees\/[^/]+$/, "") : gitdir}/${name}`) };
+  }
+  return null;
+}
+
+// Zweig und Workflow der Arbeitskopie einer Sitzung (#1367), für die Ticketnummer; fehlt etwas, "". `eigen`: eigene Arbeitskopie
+// (.git ist eine Datei), deren .claude/active_workflow nur ihr gehört; im Haupt-Checkout teilen ihn alle Sitzungen dort (F010).
+export async function ortVon(lesen, cwd) {
+  const head = await gitDatei(lesen, cwd, "HEAD");
+  let workflow = null;
+  try { workflow = head ? await lesen(`${head.wurzel}/.claude/active_workflow`) : null; } catch { workflow = null; }
+  return { zweig: text(head?.inhalt).match(/^ref:\s*refs\/heads\/(\S+)/)?.[1] ?? "", workflow: text(workflow).trim(), eigen: Boolean(head?.verweis) };
+}
+
 // Liest die Git-Konfiguration je Rechner und Wurzel genau einmal, auch einen Fehlschlag. lesen(pfad, rechner) -> Text oder null.
 export function repoZwischenspeicher(lesen) {
   const fertig = new Map(), laufend = new Map(), schluessel = (rechner, cwd) => `${text(rechner)}\u0000${wurzelVon(cwd)}`;
@@ -170,7 +208,7 @@ export function repoZwischenspeicher(lesen) {
     if (fertig.has(k)) return Promise.resolve(fertig.get(k));
     if (!laufend.has(k)) laufend.set(k, (async () => {
       let repo = null;
-      try { repo = wurzel ? repoAusConfig(await lesen(`${wurzel}/.git/config`, text(rechner))) : null; } catch { repo = null; }
+      try { repo = wurzel ? repoAusConfig((await gitDatei(p => lesen(p, text(rechner)), wurzel, "config"))?.inhalt) : null; } catch { repo = null; }
       fertig.set(k, repo);
       laufend.delete(k);
       return repo;

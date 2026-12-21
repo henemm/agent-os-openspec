@@ -225,7 +225,9 @@ class TestGitKonfiguration:
         vorab, erste, zweite, spaeter, weg, gelesen = erg
         assert vorab is None and erste == ["shop", "shop", "shop", None, None, None, None] and zweite == [None, None, "shop"]
         assert (spaeter, weg) == ("shop", None)
-        assert sorted(gelesen) == sorted([["imac", f"/u/{n}/.git/config"] for n in ("shop", "fremd", "leer", "weg", "fehlt")] + [["mbp", "/u/shop/.git/config"]])
+        # Ohne <Wurzel>/.git/config wird einmal <Wurzel>/.git als gitdir-Verweis gelesen (#1367 AC-1).
+        assert sorted(gelesen) == sorted([["imac", f"/u/{n}/.git/config"] for n in ("shop", "fremd", "leer", "weg", "fehlt")]
+                                         + [["imac", "/u/weg/.git"], ["imac", "/u/fehlt/.git"], ["mbp", "/u/shop/.git/config"]])
 
 
 class TestKeineSonderregel:
@@ -252,7 +254,7 @@ class TestIssueRepos:
                  " i.issueRepos({ projekt: 'ordner-a' }, 'kaputt', ['ordner-a']), i.issueRepos({ projekt: 'ordner-a' }, undefined, undefined)];",
                  r=EINSTELLUNG)
         assert erg == [["owner-x/repo-b", "henemm/ordner-a"], ["owner-x/repo-b", "henemm/ordner-a"], ["henemm/Anders"],
-                       ["henemm/repo-g"], ["henemm/ordner-a"], ["henemm/ordner-a"]]
+                       ["henemm/repo-g"], ["henemm/ordner-a"], []]  # ohne Ziel, Einstellung und bekanntes Repo kein geratener Name (#1367 AC-2)
 
     def test_erstes_repo_gilt_weitere_nur_bei_unbekannt(self, js):
         erg = js("""
