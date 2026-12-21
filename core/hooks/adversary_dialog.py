@@ -37,8 +37,8 @@ from hook_utils import (
 )
 
 # Circuit Breaker: max iterations before escalation to the PO — Adversary-Limit (#578):
-# Erstlauf + hoechstens eine weitere Runde nach BROKEN; durchgesetzt von agent_spawn_gate.py.
-# Hier nur Anzeige im Protokoll.
+# Erstlauf + eine weitere Runde nach BROKEN, nach dem zweiten BROKEN genau eine enge
+# Nachpruefung (#1081); durchgesetzt von agent_spawn_gate.py. Hier nur Anzeige im Protokoll.
 MAX_ITERATIONS = 2
 
 # Minimum dialog rounds before VERIFIED is accepted

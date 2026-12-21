@@ -91,7 +91,7 @@ stempeln (PFLICHT): `python3 .claude/hooks/adversary_dialog.py stamp "docs/artif
 #### 8d. `python3 .claude/hooks/qa_gate.py --run --checklist docs/artifacts/<workflow-name>/adversary-dialog.md --screenshot docs/artifacts/<workflow-name>/adversary-screenshot.png`
 Ohne UI `--infra --no-visual "<Grund>"`; Gate schreibt `docs/artifacts/<workflow-name>/test-run-output.txt` selbst, nie dorthin umleiten (#1392). Ohne `--checklist` oeffnet es weder Commit noch Phase 8; Ausgaben ebenda, nie `/tmp`.
 
-**Verdict:** VERIFIED → Phase 7; BROKEN → wie 8b, neuer Dialog; AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln (per `SendMessage`), Rückfragen ebenso. Nach dem zweiten BROKEN „Auto-Nachprüfung der behobenen Befunde“ (8b nur dazu); PO nur, wenn ein Befund Produktumfang oder sichtbares Verhalten betrifft; 3× BROKEN sperrt `agent_spawn_gate`, dann Leitstand (#1081). Keine Sitzung tippt `override`.
+**Verdict:** VERIFIED → Phase 7; BROKEN → wie 8b, neuer Dialog; AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln (`SendMessage`), Rückfragen ebenso. Nach dem zweiten BROKEN „Auto-Nachprüfung der behobenen Befunde“ (8b nur dazu); PO nur, wenn ein Befund Produktumfang oder sichtbares Verhalten betrifft; ab 3× BROKEN Leitstand, ohne ihn PO in Alltagssprache (#1081). Keine Sitzung tippt `override`.
 
 Bei VERIFIED oder AMBIGUOUS (mit User-OK): `python3 .claude/hooks/workflow.py phase phase7_validate`
 

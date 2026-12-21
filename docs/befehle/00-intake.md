@@ -92,7 +92,7 @@ das Issue ab, `workflow.py queue` zeigt den Stand (`NEXT=`, `PROMPT=`, `OWNER=`)
 es `ALTAUFTRAG=`, liegt ein Auftrag ohne laufende Sitzung vor, den diese Sitzung nur
 übernimmt (`workflow.py queue claim`), wenn er nachweislich ihr gilt. Ein
 autarker Auftrag hält die Kette nicht für `/clear` an; menschliche Pflichtstopps
-(AMBIGUOUS, zweites BROKEN, Override, Deploy-Freigabe, Stop-Lock, Produktfragen)
+(AMBIGUOUS, drittes BROKEN, Override, Deploy-Freigabe, Stop-Lock, Produktfragen)
 bleiben. Bei nur einem Issue entfällt der Schritt.
 
 ## 1c. Bugs: Einordnung

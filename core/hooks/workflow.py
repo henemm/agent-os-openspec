@@ -206,8 +206,8 @@ ESCALATION_STEP = ("Leitstand/PO-Entscheidung nach drittem BROKEN: weiter (overr
                    "durch den PO), kleiner schneiden oder abbrechen")
 # Freitext-Schritt (#1081): genau zwei BROKEN, das letzte BROKEN -> Claude prueft nur die
 # behobenen Befunde selbst nach ("Auto-": next=auto), ohne override.
-FIX_RECHECK_STEP = ("Auto-Nachprüfung der behobenen Befunde (Abschnitt „Nachprüfung nach "
-                    "dem zweiten BROKEN“ in 50-implement); betrifft ein Befund Produktumfang "
+FIX_RECHECK_STEP = ("Auto-Nachprüfung der behobenen Befunde (Zeile „Verdict“ in "
+                    "50-implement); betrifft ein Befund Produktumfang "
                     "oder sichtbares Verhalten, stattdessen den PO fragen")
 # Freitext-Schritt (#1006, #1081): nach VERIFIED weicht der Stand ab (neuer Hauptstand oder
 # eigene Aenderung) -> Claude fuehrt die Nachpruefung selbst aus ("Auto-": next=auto).
@@ -1950,13 +1950,13 @@ def _status_note_base(data: dict) -> "str | None":
         if issue:
             step = f"{step} #{issue}"
     if step in (RECHECK_STEP, FIX_RECHECK_STEP):
-        section = "neuem Hauptstand" if step == RECHECK_STEP else "dem zweiten BROKEN"
+        where = ("Abschnitt „Nachprüfung nach neuem Hauptstand“" if step == RECHECK_STEP
+                 else "Zeile „Verdict“")
         return (  # #1006/#1081: Claude fuehrt die Nachpruefung selbst aus, keine Du-Pflicht
             f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
             f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
             f"Nächster Pflicht-Schritt: {step}\n"
-            f"Schritt selbst ausführen (Abschnitt „Nachprüfung nach {section}“ in "
-            "50-implement), ohne Du-Zeile; Fußzeile: „⏳ Läuft noch: Claude führt die "
+            f"Schritt selbst ausführen ({where} in 50-implement), ohne Du-Zeile; Fußzeile: „⏳ Läuft noch: Claude führt die "
             "Nachprüfung selbst aus. Du musst nichts tun, ich melde mich.“\n"
             "Workflow „fertig“ erst ab phase8_complete."
         ) + _reconcile_hint(data, phase)

@@ -514,3 +514,30 @@ def test_skill_ohne_drift():
                           "--check"], capture_output=True, text=True, cwd=str(REPO_ROOT),
                          timeout=60)
     assert res.returncode == 0, f"Skill-Drift: {res.stdout}{res.stderr}"
+
+
+_REF_RE = re.compile(r"(Abschnitt|Zeile) „([^“]+)“ in 50-implement")
+
+
+def _assert_ref_exists(where: str, name: str) -> None:
+    text = (REPO_ROOT / "core" / "commands" / "50-implement.md").read_text(encoding="utf-8")
+    if where == "Abschnitt":
+        assert re.search(rf"(?m)^#+ {re.escape(name)}\s*$", text), \
+            f"Abschnitt „{name}“ fehlt in 50-implement"
+    else:
+        assert f"**{name}:**" in text, f"Zeile „{name}“ fehlt in 50-implement"
+
+
+def test_verweise_auf_50_implement_existieren(wfmod):
+    """F001: jeder vom Code genannte Ort in 50-implement existiert dort wirklich."""
+    texts = [wfmod.FIX_RECHECK_STEP, wfmod.RECHECK_STEP]
+    for step in (wfmod.FIX_RECHECK_STEP, wfmod.RECHECK_STEP):
+        state = _wf_state("phase6_implement", "BROKEN:a", "BROKEN:b")
+        wfmod.next_step = lambda _d, s=step: s  # Statusvermerk je Schritt
+        note = wfmod._status_note_base(state)
+        assert note, step
+        texts.append(note)
+    refs = [m for t in texts for m in _REF_RE.findall(t)]
+    assert len(refs) >= 4, (refs, texts)
+    for where, name in refs:
+        _assert_ref_exists(where, name)
