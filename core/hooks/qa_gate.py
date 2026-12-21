@@ -382,8 +382,9 @@ _EXIT_LINE_RE = re.compile(r"(?i)\b(?:exit[_ -]?(?:code|status)?|returncode|rc)\
 _DE_FAIL_RES = (
     re.compile(r"(?i)\b(\d+)\s+(?:\w+\s+)?(?:fehlgeschlagen|fehler\w*|fehlerhaft\w*)"),
     re.compile(r"(?i)\b(?:fehler\w*|fehlgeschlagen)\s*[:=]?\s*(\d+)"),
+    re.compile(r"(?i)\bfailed\s*[:=]\s*(\d+)"),
 )
-_DE_RED_RE = re.compile(r"(?i)\bnicht\s+(?:ok|bestanden|ausgef\w+)|Traceback \(|^[ \t]*FAILED\b", re.M)
+_DE_RED_RE = re.compile(r"(?i)\bnicht\s+(?:ok|bestanden|ausgef\w+)|Traceback \(")
 _DE_OK_RE = re.compile(r"(?i)\b(\d+)\s+(?:(?!nicht\b)\w+\s+)?(?:bestanden|ok)\b")
 _DE_TESTWORT_RE = re.compile(r"(?i)test|pr[uü]fung|check")
 _VITEST_LINE_RE = re.compile(r"(?m)^[ \t]*(?:Test Files|Tests)\s+(.*)$")
