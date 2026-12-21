@@ -570,6 +570,8 @@ def _chars(raw: str) -> list:
 
 def _is_rule(line: str) -> bool:
     s = _ANSI_RE.sub("", line).strip()
+    if len(s) >= 20 and "❯" not in s and re.fullmatch(r"[^─\n]+… ─", s):
+        return True  # obere Linie mit gekürztem Sitzungstitel (#1358)
     return len(s) >= 3 and bool(re.fullmatch(r"─{2,}(?: [^─\n]+ ─+)?", s))
 
 

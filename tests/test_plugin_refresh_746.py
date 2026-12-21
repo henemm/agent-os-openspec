@@ -1442,3 +1442,59 @@ def test_f003_prune_stale_word_and_unknown_values(tmp_path):
             assert w.installed.read_bytes() != before and backups, name
         else:
             assert w.installed.read_bytes() == before and not backups, name
+
+
+# --- #1358: obere Trennlinie mit gekürztem Sitzungstitel (`<Titel>… ─`) ---
+
+TITLE_LINE = "\x1b[38;5;244m" + "fix-1358-titelrahmen Ruhende Sitzung nachladen… ─" + "\x1b[39m"
+
+
+def _title_screen(box_lines):
+    return "\n".join(["\x1b[1m●\x1b[22m Fertig.", "", TITLE_LINE, *box_lines, LINE,
+                      "  \x1b[2m? for shortcuts\x1b[22m"]) + "\n"
+
+
+def _load_module():
+    spec = importlib.util.spec_from_file_location("plugin_refresh_1358_under_test", MODULE)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_1358_title_rule_empty_box_is_empty():
+    """AC-1. GIVEN leeres `❯` unter der Titel-Trennlinie `<Titel>… ─` WHEN geprüft
+    THEN gilt die Eingabezeile als leer (auch mit grauem Vorschlag)."""
+    mod = _load_module()
+    assert mod._is_rule(TITLE_LINE)
+    assert mod.input_box_empty(_title_screen(["❯ "]))
+    assert mod.input_box_empty(_title_screen(["❯ \x1b[2mTry \"x\"\x1b[22m"]))
+
+
+def test_1358_title_rule_empty_box_gets_reload(world):
+    """AC-1 (Ende zu Ende). GIVEN ruhende Sitzung mit Titel-Trennlinie und leerem `❯`
+    WHEN `reload` THEN genau diese Sitzung bekommt `pane run`; getippter Text nicht (AC-2)."""
+    _reload_world(world)
+    screens = {"t-empty": _title_screen(["❯ "]), "t-typed": _title_screen(["❯ hallo welt"])}
+    pids = {p: 500 + i for i, p in enumerate(screens)}
+    world.set_herdr(agent_list=[[_agent(p) for p in screens]], procs=pids, screens=screens)
+    world.set_ps({pid: lstart(OLD_START) for pid in pids.values()})
+
+    ok(world.run("reload"))
+    assert sorted(world.run_panes()) == ["t-empty"]
+
+
+def test_1358_title_rule_typed_text_not_empty():
+    """AC-2. GIVEN Titel-Trennlinie und getippter, nicht grauer Text hinter `❯`
+    WHEN geprüft THEN nicht leer."""
+    mod = _load_module()
+    assert not mod.input_box_empty(_title_screen(["❯ hallo welt"]))
+    assert mod.typed_text(_title_screen(["❯ hallo welt"])) == "hallo welt"
+
+
+def test_1358_short_or_prompt_lines_are_no_rule():
+    """AC-3. GIVEN kurze Inhaltszeile (< 20 Zeichen) oder Zeile mit `❯`, die auf `─` endet
+    WHEN geprüft THEN keine Trennlinie."""
+    mod = _load_module()
+    for line in ("Ja… ─", "kurzer Text… ─", "\x1b[38;5;244mFertig… ─\x1b[39m",
+                 "❯ ein langer getippter Text der endet… ─", "❯ abc ─"):
+        assert not mod._is_rule(line), line
