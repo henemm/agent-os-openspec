@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.106.1] - 2026-12-21
+
+### Fixed — Test findet pytest auch bei umgebogenem HOME (#689)
+
+- `test_fail_open_und_rueckfall` scheiterte auf Rechnern, auf denen pytest nur im
+  Benutzerordner installiert ist. Der Unterprozess bekommt jetzt den Fundort von
+  pytest mit. Nur Testcode.
+
 ## [4.106.0] - 2026-12-21
 
 ### Fixed — Abbruch entfernt die Übergabe-Datei (#752)
