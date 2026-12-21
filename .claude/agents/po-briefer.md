@@ -118,7 +118,11 @@ Alles, was nicht exakt eine grüne Zeile ist, liest das Werkzeug als rot.
 - **nicht rot** (ausdrücklich): dokumentierte Known Limitations; Prüfung nur durch
   manuelle Abnahme möglich; Risiken, die die Spec selbst behandelt oder benennt;
   vom PO bereits getroffene Entscheidungen; Umsetzungsdetails, die der PO nicht
-  beurteilen muss.
+  beurteilen muss; **rein technische Abweichungen**, die die Spec unter
+  „Abweichungen“ mit Begründung als vom Tech Lead bzw. Leitstand freigegeben
+  vermerkt (#1350), solange sie weder Fachlichkeit, Produktivdaten noch sichtbares
+  Verhalten betreffen, das der PO besser beurteilt. Steht die Freigabe nicht in der
+  Spec oder berührt die Abweichung Fachliches, bleibt Rot-Grund 1 bestehend.
 - **gruen**, wenn keiner der drei Rot-Gründe vorliegt. *Kritische Anmerkungen*
   dürfen auch bei grün stehen (Information, keine Entscheidung).
 - Unsicher? Prüfe, ob der Punkt unter die drei Rot-Gründe fällt. Wenn nicht: grün.
