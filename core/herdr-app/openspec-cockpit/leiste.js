@@ -8,7 +8,7 @@ const klar = z => (z.gesamt > 0 ? `${z.fertig} fertig · ${z.inArbeit} in Arbeit
 const arbeit = z => z.fragenAnzahl + z.sitzungenAnzahl > 0 || z.beauftragt; // sonst eine kleine Zeile
 const arbeiten = n => (n === 1 ? "1 Sitzung arbeitet" : `${n} Sitzungen arbeiten`);
 const sitzWort = (n, eng) => (eng ? (n === 0 ? "keine" : n === 1 ? "1 arbeitet" : `${n} arbeiten`) : n === 0 ? "keine Sitzung arbeitet" : arbeiten(n));
-const weitere = n => (n === 1 ? "+ 1 weiteres Epic" : `+ ${n} weitere Epics`);
+const ZEILE = 40; // feste Zeilenhöhe im Projektblock der Übersicht (#1371)
 const meta = (...x) => x.flat().filter(Boolean).join(" · ");
 // Zoomziel eines Epics; ein Unter-Epic merkt sich das Epic darüber, damit Esc dorthin zurückgeht (#1317).
 const zoomAuf = (p, z) => { const i = p.epics.indexOf(z), o = z.tiefe ? p.epics.slice(0, i).findLast(x => x.tiefe < z.tiefe) : null; return o ? { epic: z.nr, von: zoomAuf(p, o) } : { epic: z.nr }; };
@@ -26,16 +26,18 @@ export const leisteTeile = ({ div, h_flex, v_flex, oeffnen, merke }) => ({
   },
 
   // Eine Epic-Zeile: Titel, Marken „beauftragt“ und „1 Frage“, „Epic #N“, Balken mit Zahlen, arbeitende Sitzungen. Ohne Arbeit klein.
-  lkZeile(t, p, z, sp, tun) {
+  // `flach` (Übersicht, #1371): feste Höhe, „Titel #N Marken“ auf einer Zeile, Balken immer.
+  lkZeile(t, p, z, sp, tun, flach = false) {
     const ohne = !z.nr, n = ohne ? z.laeuft.length : z.sitzungenAnzahl, f = ohne ? z.wartet.length : z.fragenAnzahl, gross = ohne || arbeit(z);
     const marke = (text, farbe) => div().flex_none().px(6).rounded(5).border(1).border_color(farbe).text_size(10.5).text_color(farbe).child(text);
-    return h_flex().id(`lw-le-${p.name}-${z.nr || "o"}`).flex_none().w_full().min_h(gross ? 50 : 32).pl(12 + (z.tiefe ?? 0) * 20).pr(12).py(4).gap(18).items_center()
+    return h_flex().id(`lw-le-${p.name}-${z.nr || "o"}`).flex_none().w_full().when(flach, el => el.h(ZEILE)).when(!flach, el => el.min_h(gross ? 50 : 32).py(4)).pl(12 + (z.tiefe ?? 0) * 20).pr(12).gap(18).items_center()
       .when(Boolean(tun), el => el.cursor_pointer().hover(s => s.bg(t.hover)).on_click(tun))
       .child(sp.b[0](v_flex().min_w(0)).child(h_flex().min_w(0).gap(8).items_center()
         .child(div().min_w(0).truncate().text_size(gross ? 13 : 12.5).when(gross && !ohne, el => el.font_semibold()).text_color(gross && !ohne ? t.foreground : t.muted).child(ohne ? "Ohne Epic" : z.titel))
+        .when(flach && !ohne, el => el.child(div().flex_none().text_size(11).text_color(t.dim).child(`#${z.nr}`)))
         .when(Boolean(z.beauftragt), el => el.child(marke("beauftragt", t.accent))).when(f > 0, el => el.child(marke(f === 1 ? "1 Frage" : `${f} Fragen`, t.blocked))))
-        .when(!ohne, el => el.child(div().text_size(11).text_color(t.dim).child(`${z.tiefe ? "Unter-Epic" : "Epic"} #${z.nr}`))))
-      .child(sp.b[1](v_flex().min_w(0).gap(4)).when(!ohne && gross, el => el.child(this.blBalken(t, `lw-lb-${p.name}-${z.nr}`, z, epicHilfe(z))))
+        .when(!ohne && !flach, el => el.child(div().text_size(11).text_color(t.dim).child(`${z.tiefe ? "Unter-Epic" : "Epic"} #${z.nr}`))))
+      .child(sp.b[1](v_flex().min_w(0).gap(4)).when(!ohne && (gross || flach), el => el.child(this.blBalken(t, `lw-lb-${p.name}-${z.nr}`, z, epicHilfe(z))))
         .child(div().truncate().text_size(11.5).text_color(t.muted).child(ohne ? "–" : klar(z))))
       .child(sp.b[2](h_flex().min_w(0).gap(6).items_center()).when(n > 0, el => el.child(this.laeuft(t)))
         .child(div().min_w(0).truncate().text_size(11.5).text_color(n ? t.foreground : z.beauftragt ? t.working : t.dim).child(sitzWort(n, sp.eng))));
@@ -43,22 +45,25 @@ export const leisteTeile = ({ div, h_flex, v_flex, oeffnen, merke }) => ({
 
   ohneZeilen(p) { return p.ohneEpic.wartet.length + p.ohneEpic.laeuft.length ? [{ wartet: p.ohneEpic.wartet, laeuft: p.ohneEpic.laeuft }] : []; },
 
-  // Projekt mit seinen Epics; ein ruhendes Projekt ohne Auftrag steht auf einer Zeile, seine Epics nach Klick auf den Pfeil.
+  // Projekt als eigener Block (#1371): Kopf, eingeklappt genau zwei Zeilen fester Höhe (zweiZeilen() aus modell.js) und eine Fußzeile.
+  // Die Fußzeile klappt alle Epics auf, „weniger zeigen“ wieder zu; „Kein Epic offen“ steht nur in der Zeile.
   lkProjekt(t, p, i, sp) {
     const auf = Boolean(this.epicsAuf[p.name]), klapp = (_e, cx) => { cx.stop_propagation(); this.epicsAuf[p.name] = !auf; this.h.focus(); cx.notify(); };
-    const ruht = Boolean(p.ruhText) && !p.beauftragt, zeilen = auf ? p.epics : ruht ? [] : p.ruhText ? p.epics.filter(z => z.beauftragt) : p.sichtbar, w = p.epics.length - zeilen.length;
-    const knopf = text => div().id(`lw-rw-${p.name}`).px(12).py(4).text_size(11.5).text_color(t.accent).cursor_pointer().hover(s => s.opacity(0.75)).on_click(klapp).child(text);
     const klick = z => (_e, cx) => { cx.stop_propagation(); this.projekt = zielVon(p); this.zoom = zoomAuf(p, z); merke({ ziel: this.projekt }); this.h.focus(); cx.notify(); };
-    const kopf = h_flex().h(ruht ? 36 : 32).px(12).gap(8).items_center()
-      .when(ruht && p.epics.length > 0, el => el.child(this.pfeil(t, `lw-rp-${p.name}`, auf, klapp)))
-      .child(div().flex_none().text_size(14.5).font_semibold().text_color(t.foreground).child(p.name))
+    const platz = text => h_flex().flex_none().h(ZEILE).px(12).items_center().text_size(12.5).text_color(t.muted).when(Boolean(text), el => el.child(text));
+    const zeilen = (auf ? [...p.epics, ...this.ohneZeilen(p)] : p.zwei).map(z => this.lkZeile(t, p, z, sp, z.nr ? klick(z) : null, true));
+    if (!p.epics.length) zeilen.push(platz("Kein Epic offen"));
+    while (!auf && zeilen.length < 2) zeilen.push(platz(""));
+    const mehr = auf || p.weitere > 0;
+    const fuss = h_flex().id(`lw-rw-${p.name}`).flex_none().h(28).px(12).items_center().border_t(1).border_color(t.border).text_size(11.5)
+      .text_color(mehr ? t.accent : t.dim).when(mehr, el => el.cursor_pointer().hover(s => s.opacity(0.75)).on_click(klapp)).child(auf ? "weniger zeigen" : p.fussText);
+    const kopf = h_flex().flex_none().h(ZEILE).px(12).gap(10).items_center().bg(t.surface).border_b(1).border_color(t.border)
+      .child(div().flex_none().text_size(16).font_semibold().text_color(t.foreground).child(p.name))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(p.zustand === "steht" ? t.working : t.muted)
-        .child(p.ruhText ?? (p.epics.length ? p.zustandText : `${p.zustandText} · Kein Epic offen`)))
+        .child(p.epics.length ? p.ruhText ?? p.zustandText : p.ruhText ? "ruht" : p.zustandText))
       .when(i < 9, el => el.child(this.kappe(t, String(i + 1))));
-    return v_flex().id(`lw-r-${p.name}`).flex_none().w_full().py(4).border_t(1).border_color(t.border).cursor_pointer().hover(s => s.bg(t.hover))
-      .on_click((_e, cx) => this.aufschlagen(p, cx)).child(kopf)
-      .children(zeilen.map(z => this.lkZeile(t, p, z, sp, klick(z)))).children(this.ohneZeilen(p).map(z => this.lkZeile(t, p, z, sp, null)))
-      .when(!ruht && w > 0, el => el.child(knopf(weitere(w)))).when(auf && p.epics.length > 0, el => el.child(knopf("weniger zeigen")));
+    return v_flex().id(`lw-r-${p.name}`).flex_none().w_full().mb(12).border(1).border_color(t.border).rounded(12).overflow_hidden().cursor_pointer()
+      .hover(s => s.border_color(t.accent)).on_click((_e, cx) => this.aufschlagen(p, cx)).child(kopf).children(zeilen).child(fuss);
   },
 
   // Stufe 1: alle Projekte.

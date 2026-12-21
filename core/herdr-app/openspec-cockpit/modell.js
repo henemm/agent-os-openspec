@@ -110,12 +110,16 @@ function epicZeilen(epics, wartet, laeuft, eigene, auftraege = []) {
   return { zeilen: gruppen.flat(), gruppen, ohneEpic };
 }
 
-// Höchstens drei Zeilen; jedes Epic mit Frage oder laufender Arbeit immer, samt seinem Epic darüber.
-function sichtbarkeit(gruppen) {
-  const sichtbar = [];
-  for (const g of gruppen) for (const z of g) if (sichtbar.length < 3 || z.aktiv || (z.tiefe === 0 && g.some(x => x.aktiv))) sichtbar.push(z);
-  const weitere = gruppen.flat().length - sichtbar.length;
-  return { sichtbar, weitere, weitereText: weitere === 1 ? "+ 1 weiteres Epic" : weitere ? `+ ${weitere} weitere Epics` : "" };
+// Zwei Zeilen je Projektblock (#1371): beauftragt vor Frage vor arbeitender Sitzung, sonst bisherige Reihenfolge (stabil).
+// „Ohne Epic“ belegt die zweite Zeile, ohne Epics die erste. Die Fußzeile zählt die übrigen Epics samt Unter-Epics;
+// „davon M mit Frage“ zählt verdeckte Epics mit eigener Frage, deren Epic darüber auch verdeckt ist.
+export function zweiZeilen(epics, ohneEpic) {
+  const rang = z => (z.beauftragt ? 0 : z.fragenAnzahl ? 1 : z.sitzungenAnzahl ? 2 : 3), ohne = ohneEpic.wartet.length + ohneEpic.laeuft.length > 0;
+  const sichtbar = epics.map((z, i) => [rang(z), i, z]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, ohne ? 1 : 2).map(x => x[2]);
+  const gezeigt = new Set(sichtbar), oben = i => epics.slice(0, i).findLast(x => x.tiefe < epics[i].tiefe), weitere = epics.length - sichtbar.length;
+  const fragen = epics.filter((z, i) => !gezeigt.has(z) && z.wartet.length > 0 && !gezeigt.has(oben(i))).length;
+  const fussText = !weitere ? "Alle Epics sichtbar" : (weitere === 1 ? "+ 1 weiteres Epic" : `+ ${weitere} weitere Epics`) + (fragen ? ` · davon ${fragen} mit Frage` : "");
+  return { sichtbar, zwei: ohne ? [...sichtbar, ohneEpic] : sichtbar, weitere, fussText };
 }
 
 const ruhText = n => `ruht · ${n === 0 ? "kein Epic offen" : n === 1 ? "1 Epic, nicht in Arbeit" : `${n} Epics, keines in Arbeit`}`;
@@ -175,10 +179,10 @@ export function cockpit(alle, stapel, github, gemerkt = {}, auftraege = [], amLe
     if (p.repo && p.sitzungen.length && name !== OHNE_PROJEKT) namen[p.repo] = name;
     const laeuft = laufende(p.sitzungen, amLeitstand), aeltestes = p.wartet.find(x => x.steht);
     const fuer = reihe(auftraege).filter(a => (a.repo ? a.repo === p.repo : a.projekt ? [name, p.repo].some(n => gleich(n, a.projekt)) : erste.get(a) === p));
-    const { zeilen, gruppen, ohneEpic } = epicZeilen(p.epics, p.wartet, laeuft, p.sitzungen, fuer), ruht = !p.wartet.length && !laeuft.length;
+    const { zeilen, ohneEpic } = epicZeilen(p.epics, p.wartet, laeuft, p.sitzungen, fuer), ruht = !p.wartet.length && !laeuft.length;
     const zustand = aeltestes ? "steht" : p.wartet.length ? "wartet" : laeuft.length ? "laeuft" : p.heute.length ? "fertig" : "ruht";
     return { name, repo: p.repo, zustand, zustandText: aeltestes ? `steht ${aeltestes.dauer}` : ZUSTAND[zustand], wartet: p.wartet, laeuft, beauftragt: zeilen.filter(z => z.beauftragt).length,
-      sitzungen: p.sitzungen, heute: p.heute, epics: zeilen, ...sichtbarkeit(gruppen), ohneEpic, ruhText: ruht ? ruhText(zeilen.filter(z => !z.tiefe).length) : null };
+      sitzungen: p.sitzungen, heute: p.heute, epics: zeilen, ...zweiZeilen(zeilen, ohneEpic), ohneEpic, ruhText: ruht ? ruhText(zeilen.filter(z => !z.tiefe).length) : null };
   }).sort((a, b) => (b.beauftragt > 0) - (a.beauftragt > 0) || RANG[a.zustand] - RANG[b.zustand] || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
   const laufend = laufende(alle, amLeitstand), rechner = new Map();
   for (const s of laufend) rechner.set(s.rechner, (rechner.get(s.rechner) ?? 0) + 1);

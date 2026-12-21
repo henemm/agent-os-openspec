@@ -242,12 +242,13 @@ class TestZeichnen:
                    s=sitzungen(), gh=GH, t=[leitstand("20")])
         z = zeilen(jsb(BILD, s=sitzungen(), gh=GH, t=[leitstand("20")]))["20"]
         enthaelt(x, "Übersicht", "Alle Projekte", kopf["auftrag"], kopf["offen"], kopf["fertig"], "PROJEKT UND EPICS", "FORTSCHRITT", "SITZUNGEN")
-        enthaelt(x, "beauftragt", "1 Frage", "Epic #20", "Unter-Epic #130", "1 Sitzung arbeitet", "keine Sitzung arbeitet",
+        enthaelt(x, "beauftragt", "1 Frage", "#20", "#130", "1 Sitzung arbeitet", "keine Sitzung arbeitet",
                  f"{z['fertig']} fertig · {z['inArbeit']} in Arbeit · {z['gesamt'] - z['fertig'] - z['inArbeit']} offen")
         enthaelt(x, "ruht · 1 Epic, nicht in Arbeit", "Klick auf ein Projekt zeigt alle seine Epics")
-        assert "Warnungen" not in x  # ruhendes Projekt auf einer Zeile
+        assert "Warnungen" in x  # ruhendes Projekt zeigt seit #1371 seine zwei Zeilen
         vor(x, "shop", "wetter")
-        vor(x, "Bezahlen", "Suche")  # beauftragtes Epic oben
+        vor(x, "Bezahlen", "Gutscheine")  # beauftragtes Epic oben
+        assert "Suche" not in x  # zwei Zeilen je Projekt (#1371), Suche steht in „+ 1 weiteres Epic“
         enthaelt(x, "Jetzt gerade", "in allen Projekten", "Braucht dich", "Läuft gerade", "Als Nächstes", "Heute fertig", "Antworten",
                  "wartet 3 Minuten", "Baut gerade „Gutscheine“", "seit 12 Minuten", "öffnen ›", "Es arbeiten:", "iMac 1")
         vor(x, "Braucht dich", "Läuft gerade")
@@ -262,8 +263,8 @@ class TestZeichnen:
     def test_weitere_epics(self, tmp_path, jsb):  # AC-5
         gh = antwort([SUCHE, BEZAHLEN, GUTSCHEINE, WETTER, *viele_epics("shop", 3)], HEUTE)
         p = projekt(jsb(BILD, s=sitzungen(), gh=gh, t=[leitstand("20")]), "shop")
-        assert p["weitereText"] == "+ 3 weitere Epics"
-        enthaelt(zeichnen(tmp_path, gh=gh)[0]["texte"], "+ 3 weitere Epics")
+        assert p["fussText"] == "+ 4 weitere Epics"  # zwei Zeilen seit #1371
+        enthaelt(zeichnen(tmp_path, gh=gh)[0]["texte"], "+ 4 weitere Epics")
 
     def test_projekt_gewaehlt(self, tmp_path):  # AC-5
         b = zeichnen(tmp_path, projekt={"projekt": "wetter", "repo": "wetter"}, aktionen=[{"klick": "lw-alle-zeigen"}, {"taste": "escape"}])

@@ -119,30 +119,30 @@ def viele_epics(repo, n, start=40):
 
 @braucht_node
 class TestSichtbarkeit:
-    def test_hoechstens_drei_zeilen_unter_epic_zaehlt_mit(self, jsb):  # AC-3
+    def test_hoechstens_zwei_zeilen_unter_epic_zaehlt_mit(self, jsb):  # AC-3, seit #1371 zwei Zeilen
         gh = antwort([SUCHE, BEZAHLEN, GUTSCHEINE, *viele_epics("shop", 2)])
         shop = projekt(jsb(BILD, s=[sitzung("t2", status="working", ticket="118")], gh=gh), "shop")
         assert len(shop["epics"]) == 5
-        assert nrs(shop["sichtbar"])[:2] == ["20", "130"] and len(shop["sichtbar"]) == 3  # aktiv zuerst, Unter-Epic direkt darunter
-        assert (shop["weitere"], shop["weitereText"]) == (2, "+ 2 weitere Epics")
+        assert nrs(shop["sichtbar"]) == ["20", "130"]  # aktiv zuerst, Unter-Epic direkt darunter
+        assert (shop["weitere"], shop["fussText"]) == (3, "+ 3 weitere Epics")
 
     def test_aktive_zuerst_auch_wenn_sie_spaet_kommen(self, jsb):  # AC-3
         epics = viele_epics("shop", 5)
         s = [sitzung("t2", status="working", ticket=str(epics[4]["number"]))]
         shop = projekt(jsb(BILD, s=s, gh=antwort(epics)), "shop")
-        assert nrs(shop["sichtbar"])[0] == str(epics[4]["number"]) and len(shop["sichtbar"]) == 3
+        assert nrs(shop["sichtbar"])[0] == str(epics[4]["number"]) and len(shop["sichtbar"]) == 2
 
-    def test_epic_mit_frage_oder_arbeit_immer_auch_ueber_drei(self, jsb):  # AC-3
+    def test_frage_vor_arbeit_rest_in_der_fusszeile(self, jsb):  # AC-3, seit #1371 keine Ausnahme über die Zeilenzahl
         epics = viele_epics("shop", 5)
         offen = [str(e["subIssues"]["nodes"][1]["number"]) for e in epics]  # je Epic ein offenes Teil
-        s = [sitzung("t1", seit=3, ticket=offen[0])] + [sitzung(f"t{i}", status="working", ticket=offen[i]) for i in (1, 2, 3)]
+        s = [sitzung("t1", seit=3, ticket=offen[3])] + [sitzung(f"t{i}", status="working", ticket=offen[i]) for i in (0, 1, 2)]
         shop = projekt(jsb(BILD, s=s, gh=antwort(epics)), "shop")
-        assert sorted(nrs(shop["sichtbar"])) == sorted(str(e["number"]) for e in epics[:4])
-        assert (shop["weitere"], shop["weitereText"]) == (1, "+ 1 weiteres Epic")
+        assert nrs(shop["sichtbar"]) == [str(epics[3]["number"]), str(epics[0]["number"])]
+        assert (shop["weitere"], shop["fussText"]) == (3, "+ 3 weitere Epics")
 
-    def test_bis_drei_zeilen_keine_weiteren(self, jsb):
-        shop = projekt(jsb(BILD, s=[sitzung("t2", status="working", ticket="118")], gh=SHOP), "shop")
-        assert len(shop["sichtbar"]) == 3 and shop["weitere"] == 0
+    def test_bis_zwei_zeilen_keine_weiteren(self, jsb):
+        shop = projekt(jsb(BILD, s=[sitzung("t2", status="working", ticket="118")], gh=antwort([SUCHE, BEZAHLEN])), "shop")
+        assert len(shop["sichtbar"]) == 2 and shop["weitere"] == 0 and shop["fussText"] == "Alle Epics sichtbar"
 
 
 @braucht_node
@@ -155,7 +155,7 @@ class TestRuhendUndOhneEpic:
         assert projekt(b, "bad")["ruhText"] == "ruht · 1 Epic, nicht in Arbeit"
         assert projekt(b, "foto-buch")["ruhText"].endswith(" · kein Epic offen")  # nur heute Fertiges, kein Epic
         assert not projekt(b, "shop").get("ruhText")  # dort läuft etwas
-        assert len(projekt(b, "garten")["epics"]) == 5  # Epics bleiben für den Pfeil erhalten
+        assert len(projekt(b, "garten")["epics"]) == 5  # Epics bleiben für das Aufklappen erhalten
 
     def test_ohne_epic_geht_nichts_verloren(self, jsb):  # AC-5
         s = [sitzung("t1", seit=3, ticket=""), sitzung("t5", seit=4, ticket="999"),
