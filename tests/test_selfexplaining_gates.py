@@ -17,6 +17,10 @@ HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 sys.path.insert(0, str(HOOKS_DIR))
 
 import hook_utils  # noqa: E402
+# #840: override_token bindet find_project_root beim Import. Wird es erst in einem Test
+# importiert, in dem find_project_root gepatcht ist, bleibt der Patch im Modul-Cache
+# haengen und vergiftet spaetere Dateien. Darum vor allen Patches importieren.
+import override_token  # noqa: E402,F401
 
 
 # --------------------------------------------------------------------------
