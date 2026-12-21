@@ -14,15 +14,28 @@ Datum: 2026-12-21 19:00
 ## Dialog
 
 ### Runde 1
-**Adversary:**
-**Implementierer:**
+**Adversary:** BROKEN mit F001–F008 (veralteter Projektstand, Knopf bei unbekannter Nummer, Verlauf, nie neu gefragt, nur Label gemerkt, Datum als Nummer, geteilter Workflow vor Name, keine Meldung ohne GitHub).
+**Implementierer:** Alle acht behoben.
 
 ### Runde 2
-**Adversary:**
-**Implementierer:**
+**Adversary:** F001–F008 bestätigt; neu F009 bis F013.
+**Implementierer:** Siehe unten; nach Runde 2 nicht mehr unabhängig geprüft.
 
-## Herkunft der Vorbedingungen
 
-<!-- vom Prüfer auszufüllen, siehe `precondition_origins.py` -->
+F001–F008 behoben, 564 Herdr-App-Tests grün. AC-7 offen (echtes Fenster).
+
+Offen:
+- F009 (hoch) issue.js:54/64: gemerktes Ticket verdeckt den Zweig dauerhaft. Abhilfe: Zweig mitspeichern, nur bei gleichem Zweig gelten; nichts merken, solange der Ort nicht geladen ist.
+- F010 (mittel) issue.js:54: geteilter Workflow-Zeiger im Haupt-Ordner kippt AC-4. Abhilfe: Zeiger nur in Arbeitskopien (`.git` als Datei) vor dem gemerkten Ticket werten.
+- F011 (klein) main.js:824: Spalte klappt beim Wechsel zwischen zwei Sitzungen ohne Ticket kurz auf.
+- F012 (klein) main.js:197: Zurück-Pfeil während eines ladenden Tickets.
+- F013 (klein) main.js:204: veraltete Kommentare.
+
+Im echten Fenster zu prüfen: laufen die Takte der Leiste nach `layout.hide` weiter (ausblenden, Sitzung mit Ticket wählen, Knopf muss erscheinen; auch unter 1200 px)?
+
+## Nachbesserung nach Runde 2 (PO 21.12.: beheben, dann ausliefern)
+F009, F010, F013 behoben (nicht erneut geprüft). F011 zurückgenommen: hinge an unbelegtem Weiterlaufen versteckter Blöcke. F012 bleibt. 964 gezielte Tests grün. Als Nächstes: PO tippt override, Auslieferung, AC-7 am iMac-Fenster.
 
 ## Verdict
+
+VERDICT: BROKEN (PO 21.12.2026: beheben und ohne dritte Prüfung ausliefern)
