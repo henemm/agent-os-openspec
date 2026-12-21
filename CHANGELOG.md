@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.106.0] - 2026-12-21
+
+### Fixed — Abbruch entfernt die Übergabe-Datei (#752)
+
+- `workflow.py abandon` und `workflow.py closed-elsewhere` entfernen jetzt wie `complete` die Übergabe-Datei `.claude/workflows/_handoff/<workflow>.md` des eigenen Workflows; sie bleibt nicht mehr als Waise liegen. Übergabe-Dateien anderer Workflows bleiben liegen, ein Fehler beim Entfernen hält den Abbruch nicht an.
+- Doku zu `autonomy.handoff_each_phase`: jeder YAML-Wahrheitswert falsch (`false`, `no`, `off`) schaltet ab, nicht nur das Literal `false`.
+
+### Fixed — Abgebrochener Fetch beim Sitzungsstart hinterlässt keine Reste mehr (#911)
+
+- Läuft der Fetch des Sitzungsbanners in den Timeout, wird seine Prozessgruppe angehalten, ihre offenen `tmp_*`-Dateien unter `<git-common-dir>/objects` werden ermittelt (Linux `/proc`, sonst `lsof`), die Gruppe wird beendet und genau diese Dateien werden gelöscht.
+- Fremde Reste und Dateien außerhalb von `objects` bleiben erhalten; lassen sich die offenen Dateien nicht ermitteln, wird nichts gelöscht. Das Aufräumen dauert höchstens rund 1 Sekunde.
+
+### Changed — Ticket-Leiste zeigt das richtige Ticket oder den Projektstand (#1367)
+
+- Herdr-App, Ansicht „Klassisch“: Die Leiste findet das Projekt über das GitHub-Ziel der Arbeitskopie, auch wenn `.git` ein Verweis (`gitdir:`) auf einen zweiten Arbeitsordner ist oder die Sitzung in einem Unterordner steht, auf jedem Rechner.
+- Ohne GitHub-Ziel, Einstellung in `rechner.json` und bekanntes Repo fragt die App GitHub nicht mehr nach einem aus dem Ordnernamen geratenen Repo.
+- Das Ticket kommt aus dem Label `openspec.ticket`, sonst aus Workflow, Zweig oder Sitzungsname (`#N`, `issue-N…`, `…-N`), jeweils nur, wenn es das Issue gibt; nach dem Workflow bleibt das zuletzt bearbeitete Ticket stehen.
+- Leitstand-Sitzungen zeigen „Stand des Projekts“: „Wartet auf dich“, „Läuft“ und die Epics mit Balken.
+- Ohne Ticket klappt die Leiste ohne Meldung und ohne „Ticket zeigen“ weg; ist GitHub nicht erreichbar, bleibt sie mit Meldung und letztem Stand stehen.
+
+### Fixed — Leitstand-Themen: Nacharbeiten aus der Gegenprüfung (#1401)
+
+- Automatische Eingaben (`<bash-input>`, `<bash-stdout>`, `<bash-stderr>`, `<local-command-…>`, `<Name> hook feedback:`) erscheinen im Thema nicht mehr als Aussage des PO.
+- Die Bildsuche in Antworten ist auch bei einer offenen Klammer mit vielen Leerzeichen sofort fertig; Bilder mit Leerzeichen, Klammerpaar, Titel oder `<…>` im Ziel werden weiter erkannt.
+- Lokale Bilder als `file://`-Adresse oder mit `%20` statt Leerzeichen werden ins Thema kopiert; ein Dateiname mit wörtlichem `%20` wird weiter gefunden.
+- Nur das Leitstand-Terminal (Label `openspec.rolle=leitstand`) merkt sich Eingaben für `zuordnen`; liegengebliebene Merkdateien über der Aufbewahrungsfrist räumt `ablegen` weg.
+- `beispiel#812` und `henemm/beispiel#812` ergeben eine Themenablage, `schliessen` findet sie mit beiden Schreibweisen; Tickets anderer Eigentümer bleiben getrennt.
+
+### Fixed — Verteilen trotz belegter SSH-Weiterleitung, keine Kette von Folgeläufen (#1403, #1397)
+
+- Das Verteilen auf andere Rechner scheitert nicht mehr, wenn deren SSH-Konfiguration eine schon belegte Weiterleitung fordert (#1403).
+- Eine nicht löschbare Auftragsdatei startet keine Folgeläufe mehr (#1397).
+
 ## [4.105.1] - 2026-12-21
 
 ### Fixed — `ship-status` ohne Angabe beschreibt nur eigene Abläufe (#1133)
