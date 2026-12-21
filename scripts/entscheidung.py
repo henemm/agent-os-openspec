@@ -45,11 +45,12 @@ MARKE = re.compile(r"\s*\[Thema ([A-Za-z0-9][A-Za-z0-9._-]*)\]\s*")  # Eingabe a
 FUER = re.compile(r"(?:[A-Za-z0-9][A-Za-z0-9._-]*/)?[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
 FREMD = re.compile(r"\s*(?:<(?:hc from=|cross-session-message|agent-message|task-notification|system-reminder"
                    r"|ci-monitor-event|bash-(?:input|stdout|stderr)|local-command-)|\[SYSTEM NOTIFICATION"
-                   r"|\[Subagent hand-back|Wartemeldung|\w+ hook feedback:)", re.IGNORECASE)  # Eingaben anderer Sitzungen und automatische Meldungen
+                   r"|\[Subagent hand-back|Wartemeldung|[\w:.-]+ hook feedback:)", re.IGNORECASE)  # Eingaben anderer Sitzungen und automatische Meldungen
 HUELLE = re.compile(r"^\s*<pasted_content[^>]*>\s*|\s*</pasted_content[^>]*>\s*$")  # Terminal-Einfügung
 # Pfade dürfen Leerzeichen und ein Klammerpaar enthalten; jedes Leerzeichen gehört genau einem Teil (#1401: linear)
-_TEIL = r'(?:[^\s()<>"]|\([^()\n]*\))'
-BILD = re.compile(rf'!\[[^\]]*\]\(\s*<?({_TEIL}(?:[ \t]*{_TEIL})*)>?(?:\s+"[^"\n]*")?\s*\)')
+# Trenner nur ASCII; Unicode-Leerzeichen (macOS-Bildschirmfotos: U+202F) gehören zum Pfad
+_TEIL = r'(?:[^ \t\n()<>"]|\([^()\n]*\))'
+BILD = re.compile(rf'!\[[^\]]*\]\([ \t\n]*<?({_TEIL}(?:[ \t]*{_TEIL})*)>?(?:[ \t\n]+"[^"\n]*")?[ \t\n]*\)')
 
 
 def ordner() -> Path:
@@ -138,7 +139,7 @@ def schluessel_von(ticket: dict, thema: str) -> str:
     kurz = unicodedata.normalize("NFKD", thema).encode("ascii", "ignore").decode().lower()
     kurz = re.sub(r"[^a-z0-9]+", "-", kurz).strip("-")[:40].strip("-")
     pruef = hashlib.sha1(thema.encode("utf-8")).hexdigest()[:6]
-    repo = ticket["repo"].removeprefix("henemm/")  # #1401: `beispiel` und `henemm/beispiel` sind ein Ticket
+    repo = re.sub(r"(?i)^henemm/", "", ticket["repo"])  # #1401: `beispiel` und `henemm/beispiel` sind ein Ticket
     return re.sub(r"[^A-Za-z0-9._-]", "-", f"{repo}-{ticket['nr']}-{kurz}-{pruef}")
 
 
