@@ -22,7 +22,7 @@ HOOKS_DIR = Path(__file__).resolve().parent.parent / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
 NAME = "feat-1114-demo"
 TERMINAL = "t5"
-KEYS = ["ticket", "phase", "step", "next", "turn"]
+KEYS = ["ticket", "phase", "step", "next", "turn", "briefing"]  # briefing: #1344
 CLEAR_CALL = ["label", TERMINAL, *[f"openspec.{k}=" for k in KEYS]]
 
 # STUB_DELAY_FIRST verzoegert nur den ersten Aufruf VOR dem Schreiben ins Log.
@@ -144,6 +144,7 @@ def _settled(log: Path) -> list:
 
 
 def _labels(**werte) -> list:
+    werte.setdefault("briefing", "")  # #1344: leer ohne offene Anforderungs-Freigabe
     return ["label", TERMINAL, *[f"openspec.{k}={werte[k]}" for k in KEYS]]
 
 
@@ -306,7 +307,7 @@ def test_wer_ist_am_zug(monkeypatch, welt, autonomy, data, turn):
     welt.apply(monkeypatch, OPENSPEC_AUTONOMY=autonomy)
     _modul("herdr_bridge").report_workflow({"name": NAME, "workflow_type": "feature", **data})
     calls = _calls(welt.log)
-    assert len(calls) == 1 and calls[0][-1] == f"openspec.turn={turn}", calls
+    assert len(calls) == 1 and f"openspec.turn={turn}" in calls[0], calls
 
 
 @pytest.mark.parametrize("tokens, turn", [

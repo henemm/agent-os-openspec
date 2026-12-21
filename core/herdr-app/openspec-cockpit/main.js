@@ -17,7 +17,7 @@ import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gl
 import * as rf from "./reihenfolge.js";
 import { balken } from "./balken.js";
 import { zeilen as auslastungZeilen, merken } from "./auslastung.js";
-import { kartenmodell } from "./karte.js";
+import { kartenmodell, briefingkarte } from "./karte.js";
 import { pruefen, antworten as grundlageAntworten } from "./grundlage.js";
 
 const MERKE = "openspec.leitstand", ANSICHTEN = [["entscheidungen", "Entscheidungen", "⌘1"], ["cockpit", "Cockpit", "⌘2"], ["klassisch", "Klassisch", "⌘3"], ["backlog", "Backlog", "⌘4"]];
@@ -211,7 +211,7 @@ export default class OpenspecCockpit extends View {
     const x = fall === "frage" && this.stapel()[0];
     if (fall === "frage" && x?.tickets?.length > 1) x.tickets.slice(1).forEach(nr => this.issueHolen(this.issueVon(x, nr), cx)); // weitere genannte Tickets (#1300)
     this.issueHolen(fall === "backlog" ? this.blIssue() : fall === "ticket" ? this.ticketZiel(this.alle()).i : x && this.issueVon(x), cx);
-    if (fall === "frage" && x?.label) this.grundlageLaden(x, cx);
+    if (fall === "frage" && x?.grundlagePfad) this.grundlageLaden(x, cx); // Grundlage (#1297) oder Briefing (#1344)
   }
 
   // Grundlage der gezeigten Frage (#1297): Datei vom Rechner der Sitzung, je Frage gemerkt; unvollständige nach 15 s erneut.
@@ -224,7 +224,7 @@ export default class OpenspecCockpit extends View {
         let roh = null, erreichbar = true, daten = null;
         try { roh = await readTextFile(x.grundlagePfad, { on: schnitt > 0 ? a.slice(0, schnitt) : null }); } catch { erreichbar = schnitt <= 0; }
         try { daten = JSON.parse(roh ?? "null"); } catch { daten = null; }
-        g[x.id] = { daten, erreichbar, um: Date.now() };
+        g[x.id] = { daten, roh, erreichbar, um: Date.now() }; // roh: Briefing (#1344)
         cx.notify();
       });
     }
@@ -235,7 +235,9 @@ export default class OpenspecCockpit extends View {
   // Kartenmodell nur für abgelegte Entscheidungen; ohne Grundlage-Label wie fehlend (AC-7).
   kartenModell(x) {
     const g = this.grundlagen?.[x.id];
-    if (!x.label || (x.grundlagePfad && !g?.um)) return null; // noch nicht gelesen
+    if (x.grundlagePfad && !g?.um) return null; // noch nicht gelesen
+    if (!x.label) return x.grundlagePfad ? briefingkarte({ briefing: g.roh ?? null, rechner: x.sitzung.rechner, erreichbar: g.erreichbar ?? true,
+      ganz: Boolean(this.ganz?.[x.id]) }) : null; // Briefing zur Freigabe (#1344)
     const zusammenfassungen = Object.fromEntries((g?.daten?.tickets ?? []).map(t => [`${t.repo}#${t.nr}`, this.issues[this.issueVon({ repo: t.repo }, String(t.nr))?.key]?.issue]));
     return kartenmodell({ grundlage: g?.daten ?? null, zusammenfassungen, rechner: x.sitzung.rechner, erreichbar: g?.erreichbar ?? true, gesucht: Boolean(x.grundlagePfad) });
   }
@@ -610,6 +612,9 @@ export default class OpenspecCockpit extends View {
 
   // Entscheidungskarte (#1297): Abschnitte und Bilder der Grundlage, sonst der Kasten oder der Hinweis auf den Rechner.
   grundlageTeile(t, x, k, kasten) {
+    if (k.art === "briefing") return k.hinweis ? [this.still(t, k.hinweis)] : [ // #1344
+      ...k.abschnitte.map((a, n) => this.abschnitt(t, a.titel, this.mdText(t, `b-${n}`, a.text))), ...(k.voll ? [this.mdText(t, "b-voll", k.voll)] : []),
+      h_flex().child(this.knopf(t, "lw-b-umschalten", k.umschalten, (_e, cx) => { (this.ganz ??= {})[x.id] = !this.ganz[x.id]; cx.notify(); }, "leer"))];
     if (k.art === "unerreichbar") return [this.still(t, k.unerreichbar)];
     if (k.art === "fehlt") return !kasten ? [] : [v_flex().w_full().gap(6).p(14).rounded(11).border(1).border_color(t.blocked)
       .child(div().text_size(14).font_semibold().text_color(t.foreground).child(k.kasten.text))
@@ -636,7 +641,7 @@ export default class OpenspecCockpit extends View {
   // Rechte Spalte „Betroffene Tickets“ der Entscheidungskarte (#1297).
   betroffene(t, x) {
     const k = x && this.kartenModell(x);
-    if (!k || k.art === "unerreichbar") return [];
+    if (!k || k.art === "unerreichbar" || k.art === "briefing") return []; // Briefing ohne rechte Spalte (#1344)
     return [this.abschnitt(t, "Betroffene Tickets", ...(k.tickets.length ? k.tickets.map((tk, n) => v_flex().w_full().gap(4).child(this.still(t, tk.kopf))
       .when(Boolean(tk.titel), el => el.child(div().text_size(13.5).font_semibold().text_color(t.foreground).child(tk.titel)))
       .child(div().text_size(13).text_color(tk.ziel ? t.foreground : t.muted).child(tk.ziel ?? tk.text))
