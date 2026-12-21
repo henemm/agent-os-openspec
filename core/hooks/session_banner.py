@@ -313,12 +313,132 @@ def _git(args: "list[str]", cwd: Path, timeout: float) -> "str | None":
     try:
         out, _ = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
-        _kill_group(proc)
+        if "fetch" in args:
+            _kill_fetch_group(proc, cwd)
+        else:
+            _kill_group(proc)
         return None
     except Exception:
         _kill_group(proc)
         return None
     return out.strip() if proc.returncode == 0 else None
+
+
+_PROC_ROOT = "/proc"
+_LSOF_TIMEOUT_S = 1.0
+
+
+def _kill_fetch_group(proc, cwd: Path) -> None:
+    """Fetch-Gruppe anhalten, ihre offenen tmp_*-Dateien merken, Gruppe beenden,
+    genau diese Dateien loeschen (#911). Wirft nie; die Gruppe endet immer."""
+    import signal
+    offen = None
+    # Waechter vor dem Anhalten: stirbt der Hook zwischen SIGSTOP und SIGKILL,
+    # beendet er die Gruppe trotzdem. Ohne Waechter wird nicht angehalten.
+    waechter = _start_waechter(proc.pid)
+    try:
+        if waechter is not None:
+            os.killpg(proc.pid, signal.SIGSTOP)
+            offen = _open_files(proc.pid)
+    except Exception:
+        offen = None
+    finally:
+        _kill_group(proc)
+        _stop_waechter(waechter)
+    try:
+        if offen:
+            _remove_tmp_files(offen, cwd)
+    except Exception:
+        pass
+
+
+_WAECHTER_S = 3.0
+_WAECHTER_PY = ("import os,sys,time\ntime.sleep(float(sys.argv[2]))\n"
+                "try:\n    os.killpg(int(sys.argv[1]), 9)\nexcept Exception:\n    pass\n")
+
+
+def _start_waechter(pgid: int):
+    """Abgekoppelter Prozess, der die Gruppe nach _WAECHTER_S hart beendet, oder None."""
+    import subprocess
+    import sys
+    if not sys.executable:
+        return None
+    try:
+        return subprocess.Popen([sys.executable, "-I", "-S", "-c", _WAECHTER_PY,
+                                 str(pgid), str(_WAECHTER_S)],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, start_new_session=True)
+    except Exception:
+        return None
+
+
+def _stop_waechter(waechter) -> None:
+    """Waechter samt seiner Gruppe beenden und einsammeln; wirft nie."""
+    if waechter is not None:
+        _kill_group(waechter)
+
+
+def _open_files(pgid: int) -> "set[str] | None":
+    """Offene Dateien der Prozessgruppe (Linux /proc, sonst lsof) oder None."""
+    if Path(_PROC_ROOT).is_dir():
+        return _proc_open_files(pgid)
+    return _lsof_open_files(pgid)
+
+
+def _proc_open_files(pgid: int) -> "set[str]":
+    files: "set[str]" = set()
+    for entry in Path(_PROC_ROOT).iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat_line = (entry / "stat").read_text()
+            if int(stat_line.rsplit(")", 1)[1].split()[2]) != pgid:
+                continue
+            for fd in (entry / "fd").iterdir():
+                files.add(os.readlink(fd))
+        except Exception:
+            continue
+    return files
+
+
+def _lsof_open_files(pgid: int) -> "set[str] | None":
+    import subprocess
+    import sys
+    # UTF-8-Locale: unter LC_ALL=C maskiert lsof Nicht-ASCII-Pfade.
+    env = {k: v for k, v in os.environ.items() if k not in ("LC_ALL", "LANG")}
+    env["LC_CTYPE"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
+    try:
+        res = subprocess.run(["lsof", "-n", "-P", "-w", "-g", str(pgid), "-Fn"],
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                             stdin=subprocess.DEVNULL, encoding="utf-8",
+                             errors="surrogateescape", env=env,
+                             timeout=_LSOF_TIMEOUT_S)
+    except Exception:
+        return None
+    if res.returncode != 0:
+        return None
+    return {line[1:] for line in res.stdout.splitlines() if line.startswith("n/")}
+
+
+def _remove_tmp_files(offen: "set[str]", cwd: Path) -> None:
+    """Nur tmp_*-Dateien im objects-Ordner des (gemeinsamen) Repos loeschen."""
+    common = _git(["rev-parse", "--git-common-dir"], cwd, 1)
+    if not common:
+        return
+    objects = os.path.realpath(str(Path(cwd) / common / "objects"))
+    # Pfade, die lsof maskiert (Backslash-Escapes) oder in abweichender
+    # Gross-/Kleinschreibung meldet, passen nicht und bleiben bewusst liegen.
+    for name in offen:
+        real = os.path.realpath(name)
+        if not os.path.basename(real).startswith("tmp_"):
+            continue
+        if os.path.commonpath([objects, real]) != objects or real == objects:
+            continue
+        try:
+            if os.path.isfile(real):
+                os.unlink(real)
+        except Exception:
+            pass
 
 
 def _kill_group(proc) -> None:
