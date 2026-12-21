@@ -126,6 +126,9 @@ elif cmd == "keys":
         sys.stderr.write(plan["enter_fail"][1] + "\n")
         sys.exit(plan["enter_fail"][0])
     if plan.get("keys_fail") and args[2:] == ["/", "c", "l", "e", "a", "r"]:
+        if isinstance(plan["keys_fail"], list):
+            sys.stderr.write(plan["keys_fail"][1] + "\n")
+            sys.exit(plan["keys_fail"][0])
         sys.exit(1)
 elif cmd == "send":
     codes = plan.get("send_exit") or []
@@ -137,6 +140,38 @@ elif cmd == "send":
 else:
     print(json.dumps({{"terminal": "t42", "address": "t42"}}))
 '''
+
+
+def tool_result(text: str, ergebnis: "dict | None", sidechain: "str | None" = None) -> dict:
+    """Tool-Ergebnis-Zeile wie im echten Gespraechsprotokoll (Teilagenten: `isSidechain`,
+    `agentId` des Teilagenten auf jeder Zeile)."""
+    zeile = {"parentUuid": "0b1c2d3e-0000-4000-8000-000000000001", "isSidechain": bool(sidechain),
+             "type": "user", "message": {"role": "user", "content": [
+                 {"tool_use_id": "toolu_01FakeFakeFakeFakeFake01", "type": "tool_result",
+                  "content": text}]},
+             "uuid": "0b1c2d3e-0000-4000-8000-000000000002",
+             "timestamp": "2026-12-21T08:00:00.000Z"}
+    if sidechain:
+        zeile["agentId"] = sidechain
+    if ergebnis is not None:
+        zeile["toolUseResult"] = ergebnis
+    return zeile
+
+
+def start_zeile(kennung: str, art: str = "shell", sidechain: "str | None" = None) -> dict:
+    """Startbeleg: Bash mit `run_in_background` (`backgroundTaskId`) bzw. asynchroner Agent-Start
+    (`isAsync`, `status: async_launched`, `agentId`), Form wie in echten Protokollen."""
+    if art == "subagent":
+        return tool_result(f"Async agent launched successfully.\nagentId: {kennung} (internal ID)",
+                           {"isAsync": True, "status": "async_launched", "agentId": kennung,
+                            "description": "Pruefer", "canContinueAgent": True,
+                            "outputFile": f"/private/tmp/x/tasks/{kennung}.output"}, sidechain)
+    return tool_result(f"Command running in background with ID: {kennung}. Output is being "
+                       f"written to: /private/tmp/x/tasks/{kennung}.output",
+                       {"stdout": "", "stderr": "", "interrupted": False, "isImage": False,
+                        "noOutputExpected": False, "backgroundTaskId": kennung,
+                        "backgroundOutputPath": f"/private/tmp/x/tasks/{kennung}.output"},
+                       sidechain)
 
 
 class Welt:
@@ -192,10 +227,17 @@ class Welt:
         return env
 
     # Transcript und Messung
-    def transcript(self, tokens: int, name: str = "transcript.jsonl") -> Path:
+    def transcript(self, tokens: int, name: str = "transcript.jsonl", ids=(), agents=(),
+                   zeilen=()) -> Path:
+        """Protokoll mit Messzeile; `ids`/`agents`: Hintergrundbefehle/Teilagenten, die dieses
+        Gespraech gestartet hat (Startzeilen wie im echten Protokoll); `zeilen`: weitere Zeilen
+        (dict oder roher Text)."""
         p = self.tmp / name
         row = {"type": "assistant", "message": {"usage": {"input_tokens": tokens}}}
-        p.write_text(json.dumps(row) + "\n")
+        alle = [json.dumps(row)] + [json.dumps(start_zeile(k)) for k in ids]
+        alle += [json.dumps(start_zeile(k, "subagent")) for k in agents]
+        alle += [z if isinstance(z, str) else json.dumps(z) for z in zeilen]
+        p.write_text("\n".join(alle) + "\n")
         return p
 
     def usage(self, session: str, tokens: int = 150_000, baseline: int = 20_000):
@@ -243,9 +285,16 @@ def hook(welt, sub: str, payload=None, stdin: "str | None" = None, env=None, tim
 
 
 def stop_payload(welt, message="Block erledigt.\n\n⏳ Läuft noch: nichts", session=SID,
-                 tokens=150_000, **extra) -> dict:
+                 tokens=150_000, protokoll_ids=None, **extra) -> dict:
+    """`protokoll_ids=None`: die Hintergrundaufgaben stammen aus diesem Gespraech (ihre Kennungen
+    stehen im Protokoll); eine Liste setzt die Kennungen im Protokoll ausdruecklich (#1178)."""
+    tasks = [t for t in extra.get("background_tasks") or [] if isinstance(t, dict) and t.get("id")]
+    agents = []
+    if protokoll_ids is None:
+        protokoll_ids = [t["id"] for t in tasks if t.get("type") != "subagent"]
+        agents = [t["id"] for t in tasks if t.get("type") == "subagent"]
     payload = {"hook_event_name": "Stop", "session_id": session,
-               "transcript_path": str(welt.transcript(tokens)),
+               "transcript_path": str(welt.transcript(tokens, ids=protokoll_ids, agents=agents)),
                "last_assistant_message": message, "background_tasks": []}
     payload.update(extra)
     return payload
@@ -1045,3 +1094,238 @@ def test_1178c_real_input_still_invalidates_saved_stand(welt):
                           "prompt": "mach lieber B\n" + MELDUNG})
     assert _block(hook(welt, "stop", stop_payload(welt))) is not None
     assert welt.tasten() == [], welt.hc_args()
+
+
+# === Phantom-Hintergrundaufgaben nach /clear (#1178, Meditationstimer t7p) ==================
+# Erfundene Kennungen in der Form der echten (Shell `b` + 8 Zeichen, Teilagent `a` + 16 Hex).
+
+FERTIG = [{"id": "bq3k7m2xa", "type": "shell", "status": "completed", "command": "pytest tests/"},
+          {"id": "a5f0c9e1d2b3a4c56", "type": "subagent", "status": "failed",
+           "description": "Adversary"}]
+
+
+def _geleert_mit(welt, *texte):
+    args = welt.hc_args()
+    assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 1, args
+    text = " ".join(welt.sends()[0][2:])
+    assert "Hintergrund" in text and all(t in text for t in texte), text
+
+
+@pytest.mark.parametrize("protokoll_ids", [[], None], ids=["altes_gespraech", "dieses"])
+def test_1178d_ac1_finished_tasks_do_not_hold_build_session(welt, protokoll_ids):
+    welt.usage(SID)
+    sichere_stand(welt)
+    res = hook(welt, "stop", stop_payload(welt, background_tasks=FERTIG,
+                                          protokoll_ids=protokoll_ids))
+    assert _block(res) is None, res.stdout
+    _geleert_mit(welt, "pytest tests/", "Adversary")
+
+
+@pytest.mark.parametrize("status", ["running", None])
+def test_1178d_ac2_running_task_unknown_to_transcript_does_not_hold(welt, status):
+    task = {"id": "bz8w4n1qe", "type": "shell", "command": "beobachte t5"}
+    if status:
+        task["status"] = status
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt, background_tasks=[task], protokoll_ids=["bq3k7m2xa"]))
+    _geleert_mit(welt, "beobachte t5")
+
+
+def test_1178d_ac2_order_in_new_transcript_does_not_revive_phantoms(welt):
+    """Der Fortsetzungsauftrag steht im Protokoll des neuen Gespraechs: er darf die Kennungen
+    der Phantome nicht nennen, sonst halten sie beim naechsten Stop wieder auf."""
+    phantome = [{"id": "bz8w4n1qe", "type": "shell", "status": "running",
+                 "command": "beobachte t5"},
+                {"id": "a5f0c9e1d2b3a4c58", "type": "subagent", "status": "running"}]
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt, background_tasks=phantome, protokoll_ids=[]))
+    _geleert_mit(welt, "beobachte t5")
+    auftrag = welt.sends()[0][-1]
+    assert all(t["id"] not in auftrag for t in phantome), auftrag
+    # Lauf 2: neues Gespraech, dessen Protokoll den Auftrag als Nutzernachricht enthaelt
+    env2 = welt.env(CLAUDE_CODE_SESSION_ID=SID2)
+    welt.usage(SID2)
+    assert hook(welt, "stand", stdin="Auftrag: X\nOffen: Z", env=env2).returncode == 0
+    protokoll = welt.transcript(150_000, name="transcript2.jsonl")
+    with protokoll.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"type": "user", "message": {"content": auftrag}}) + "\n")
+    welt.screen(SCREEN_LEER, SCREEN_CLEAR)
+    hook(welt, "stop", stop_payload(welt, session=SID2, background_tasks=phantome,
+                                    transcript_path=str(protokoll)), env=env2)
+    assert "Hintergrundbefehle laufen" not in welt.log_text(), welt.log_text()
+    assert welt.hc_args().count(CLEAR_KEYS) == 2 and len(welt.sends()) == 2, welt.hc_args()
+
+
+@pytest.mark.parametrize("status", ["running", None])
+def test_1178d_ac3_running_task_of_this_conversation_holds(welt, status):
+    task = {"id": "bz8w4n1qe", "type": "shell", "command": "beobachte t5"}
+    if status:
+        task["status"] = status
+    welt.usage(SID)
+    sichere_stand(welt)
+    res = hook(welt, "stop", stop_payload(welt, background_tasks=[task] + FERTIG))
+    assert res.stdout.strip() == "" and welt.tasten() == [], welt.hc_args()
+    assert "nicht geleert, Hintergrundbefehle laufen" in welt.log_text(), welt.log_text()
+
+
+def _aufhaltend(tasks, transcript):
+    sys.path.insert(0, str(HOOKS_DIR))
+    import herdr_kontext
+    return herdr_kontext._aufhaltend(tasks, transcript)
+
+
+def test_1178d_ac4_unreadable_transcript_counts_running_as_holding(tmp_path):
+    laufend = {"id": "bz8w4n1qe", "type": "shell", "status": "running"}
+    ohne = {"id": "b4r9t2y6u", "type": "shell"}
+    alle = [laufend, ohne] + FERTIG
+    assert _aufhaltend(alle, None) == [laufend, ohne]
+    assert _aufhaltend(alle, str(tmp_path / "fehlt.jsonl")) == [laufend, ohne]
+    assert _aufhaltend(alle, str(tmp_path)) == [laufend, ohne]  # Verzeichnis: nicht lesbar
+
+
+def test_1178d_ac4_running_task_without_id_holds(welt):
+    task = {"type": "subagent", "status": "running", "description": "Tester"}
+    assert _aufhaltend([task], str(welt.transcript(150_000, ids=["bq3k7m2xa"]))) == [task]
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt, background_tasks=[task], protokoll_ids=["bq3k7m2xa"]))
+    assert welt.tasten() == [], welt.hc_args()
+    assert "Hintergrundbefehle laufen (subagent/running/-)" in welt.log_text(), welt.log_text()
+
+
+def test_1178d_ac5_log_names_type_status_id_of_holding_tasks(welt):
+    laufend = [{"id": f"b7y5ugb3{i}", "type": "shell", "status": "running"} for i in range(6)]
+    laufend.append({"id": "a5f0c9e1d2b3a4c57", "type": "subagent"})
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt, background_tasks=FERTIG + laufend))
+    zeilen = [z for z in welt.log_text().splitlines() if "Hintergrundbefehle laufen" in z]
+    assert len(zeilen) == 1, welt.log_text()
+    erwartet = ", ".join(f"shell/running/b7y5ugb3{i}" for i in range(5))
+    assert f"Hintergrundbefehle laufen ({erwartet})" in zeilen[0], zeilen[0]
+    assert "b7y5ugb35" not in zeilen[0] and "bq3k7m2xa" not in zeilen[0], zeilen[0]
+
+
+def test_1178d_ac6_keys_error_logs_exit_code_and_text(welt):
+    welt.plan(keys_fail=[3, "terminal t9 nicht erreichbar"])
+    welt.usage(SID)
+    sichere_stand(welt)
+    hook(welt, "stop", stop_payload(welt))
+    assert ("hc keys /clear fehlgeschlagen (Exit 3: terminal t9 nicht erreichbar)"
+            in welt.log_text()), welt.log_text()
+    assert ENTER_KEYS not in welt.hc_args() and welt.sends() == []
+
+
+# --- Startbelege statt Erwaehnungen; Teilagenten-Protokolle (#1178, Pruefbefunde F001/F002) ---
+
+SHELL_PH = {"id": "bz8w4n1qe", "type": "shell", "status": "running", "command": "beobachte t5"}
+AGENT_PH = {"id": "a5f0c9e1d2b3a4c59", "type": "subagent", "status": "running",
+            "description": "Pruefer"}
+TEILAGENT = "a1b2c3d4e5f6a7b8c"
+
+
+def _teilagent_protokoll(welt, *zeilen, name="transcript") -> Path:
+    """`<Protokoll ohne .jsonl>/subagents/agent-<id>.jsonl` wie in der echten Ablage."""
+    p = welt.tmp / name / "subagents" / f"agent-{TEILAGENT}.jsonl"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("\n".join(json.dumps(z) for z in zeilen) + "\n")
+    return p
+
+
+def _stop_mit(welt, tasks, zeilen=(), **extra):
+    """Stop mit genau diesem Hauptprotokoll (Messzeile + `zeilen`, keine eigenen Startbelege)."""
+    welt.usage(SID)
+    sichere_stand(welt)
+    payload = stop_payload(welt, background_tasks=tasks, protokoll_ids=[], **extra)
+    assert payload["transcript_path"] == str(welt.transcript(150_000, zeilen=zeilen))
+    return hook(welt, "stop", payload)
+
+
+def _haelt(welt) -> bool:
+    return welt.tasten() == [] and "Hintergrundbefehle laufen" in welt.log_text()
+
+
+def test_1178e_f001_shell_started_by_subagent_holds(welt):
+    _teilagent_protokoll(welt, start_zeile(SHELL_PH["id"], sidechain=TEILAGENT))
+    _stop_mit(welt, [SHELL_PH])
+    assert _haelt(welt), welt.hc_args()
+    assert "shell/running/bz8w4n1qe" in welt.log_text(), welt.log_text()
+
+
+def test_1178e_f001_agent_started_by_subagent_holds(welt):
+    _teilagent_protokoll(welt, start_zeile(AGENT_PH["id"], "subagent", sidechain=TEILAGENT))
+    _stop_mit(welt, [AGENT_PH])
+    assert _haelt(welt), welt.hc_args()
+
+
+ZITATE = {
+    "nutzertext": {"type": "user", "message": {"role": "user", "content":
+                   "Beobachter bz8w4n1qe und Pruefer a5f0c9e1d2b3a4c59 laufen noch?"}},
+    "gesicherter_stand": tool_result(
+        "1\tOffen: Beobachter bz8w4n1qe, Pruefer a5f0c9e1d2b3a4c59",
+        {"type": "text", "file": {"filePath": "/x/t9.stand.md", "content":
+                                  "Offen: Beobachter bz8w4n1qe, Pruefer a5f0c9e1d2b3a4c59"}}),
+    "fertigmeldung_queue": {"type": "queue-operation", "operation": "enqueue",
+                            "timestamp": "2026-12-21T08:00:01.000Z", "content":
+                            "<task-notification>\n<task-id>bz8w4n1qe</task-id>\n<status>"
+                            "completed</status>\n</task-notification>\n<task-notification>\n"
+                            "<task-id>a5f0c9e1d2b3a4c59</task-id>\n<status>completed</status>\n"
+                            "</task-notification>"},
+    "ausgabe_anderer_befehl": tool_result(
+        "Command running in background with ID: bz8w4n1qe.\nagentId: a5f0c9e1d2b3a4c59",
+        {"stdout": "Command running in background with ID: bz8w4n1qe.\n"
+                   "\"backgroundTaskId\":\"bz8w4n1qe\" agentId: a5f0c9e1d2b3a4c59",
+         "stderr": "", "interrupted": False, "isImage": False, "noOutputExpected": False}),
+    "assistententext": {"type": "assistant", "isSidechain": False, "message": {
+        "role": "assistant", "content": [{"type": "text", "text":
+                                          "bz8w4n1qe und a5f0c9e1d2b3a4c59 laufen."}]}},
+    "befehl_eines_anderen": {"type": "assistant", "isSidechain": False, "message": {
+        "role": "assistant", "content": [{"type": "tool_use", "id": "toolu_01FakeFakeFake2",
+                                          "name": "Bash", "input": {"command":
+                                          "until grep -q OK /tmp/tasks/bz8w4n1qe.output; do "
+                                          "sleep 5; done", "run_in_background": True}}]}},
+}
+
+
+@pytest.mark.parametrize("fall", sorted(ZITATE))
+def test_1178e_f002_mentions_are_no_start_proof(welt, fall):
+    _teilagent_protokoll(welt, dict(ZITATE[fall], isSidechain=True, agentId=TEILAGENT))
+    _stop_mit(welt, [SHELL_PH, AGENT_PH], zeilen=[ZITATE[fall], "{kaputte Zeile", "[1, 2]"])
+    assert "Hintergrundbefehle laufen" not in welt.log_text(), welt.log_text()
+    assert CLEAR_KEYS in welt.hc_args() and welt.hc_args().count(ENTER_KEYS) == 1
+
+
+SENDMESSAGE = tool_result("Resuming agent a5f0c9e", {
+    "success": True, "message": "Resuming agent a5f0c9e", "resumedAgentId": "a5f0c9e1d2b3a4c59",
+    "revivedAgentId": "a5f0c9e1d2b3a4c59"})
+
+
+@pytest.mark.parametrize("zeile", [start_zeile("a5f0c9e1d2b3a4c59", "subagent"), SENDMESSAGE],
+                         ids=["agent_async", "sendmessage_fortgesetzt"])
+def test_1178e_f002_structured_agent_start_holds(welt, zeile):
+    _stop_mit(welt, [AGENT_PH], zeilen=["{kaputte Zeile", zeile])
+    assert _haelt(welt), welt.hc_args()
+
+
+def test_1178e_f002_completed_synchronous_agent_is_no_start(welt):
+    fertig = tool_result("Bericht", {"status": "completed", "agentId": "a5f0c9e1d2b3a4c59",
+                                     "agentType": "general-purpose"})
+    _stop_mit(welt, [AGENT_PH], zeilen=[fertig])
+    assert "Hintergrundbefehle laufen" not in welt.log_text(), welt.log_text()
+
+
+def test_1178e_other_type_keeps_substring_search(welt):
+    monitor = {"id": "b6a7w0ujm", "type": "monitor", "status": "running"}
+    _stop_mit(welt, [monitor], zeilen=[ZITATE["nutzertext"] | {"message": {
+        "role": "user", "content": "Monitor b6a7w0ujm"}}])
+    assert _haelt(welt), welt.hc_args()
+
+
+def test_1178e_broken_lines_and_unreadable_subagent_file(welt):
+    protokoll = welt.transcript(150_000, zeilen=["{kaputt", "null", "\"text\"",
+                                                 start_zeile(SHELL_PH["id"])])
+    assert _aufhaltend([SHELL_PH, AGENT_PH], str(protokoll)) == [SHELL_PH]
+    (welt.tmp / "transcript" / "subagents" / "agent-kaputt.jsonl").mkdir(parents=True)
+    assert _aufhaltend([SHELL_PH, AGENT_PH], str(protokoll)) == [SHELL_PH, AGENT_PH]
