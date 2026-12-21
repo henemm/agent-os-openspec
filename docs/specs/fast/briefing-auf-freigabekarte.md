@@ -24,3 +24,15 @@ Dateien: `core/hooks/herdr_bridge.py`, `core/herdr-app/openspec-cockpit/{entsche
 ## Inline-Test (wird während Implementierung geschrieben)
 
 - [ ] `tests/test_cockpit_briefing_karte_1344.py`: Label-Meldung (AC-1/2), Stapel (AC-3), Kartenmodell (AC-4/5/6) über node
+
+## Scope
+
+Nur die Freigabe „approved“. Höchstens 5 Dateien App-Code, rund 100 Zeilen. Nicht dabei: andere Entscheidungskarten, rechte Spalte „Betroffene Tickets“, Aufräumen (#1345).
+
+## Definition of Done
+
+Die neuen Tests und die bestehenden Cockpit-Tests sind grün, die Version ist veröffentlicht und auf dem MacBook Pro eingeschaltet.
+
+## Test Plan
+
+`tests/test_cockpit_briefing_karte_1344.py` prüft AC-1 bis AC-3 an Meldung und Stapel, AC-4 bis AC-6 am Kartenmodell über node; danach laufen alle Cockpit-Tests.
