@@ -279,6 +279,12 @@ def scope_for(root: Path, parent: str, commit: str) -> str:
     tmp = Path(tempfile.mkdtemp(prefix="release-scope-"))
     work = tmp / "wt"
     try:
+        # Revisionen wie HEAD~1 zur SHA aufloesen: der Tested-Nachweis vergleicht
+        # mit merge_commit_sha und findet sonst nie einen PR (#1426).
+        res = _git(root, "rev-parse", "--verify", "--quiet", f"{parent}^{{commit}}")
+        if res.returncode != 0 or not res.stdout.strip():
+            return "full"
+        parent = res.stdout.strip()
         if _git(root, "worktree", "add", "--detach", "--quiet", str(work), parent).returncode:
             return "full"
 
