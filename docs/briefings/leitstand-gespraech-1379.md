@@ -1,7 +1,7 @@
 ---
 spec_file: docs/specs/fast/leitstand-gespraech-1379.md
-spec_sha256: b2414925010375f007be76ad1a396dfe1f74bda94f06e880c37b246358597fb0
-spec_frozen_sha256: 4ab5da1cf11330689b265b337e0c311e37a6d00bffb50161cb971520a70d8ad5
+spec_sha256: 33349d62354a7f74943eb8b7f135788efac7a764da283a8d4e0d68f4c84c1147
+spec_frozen_sha256: 56ac9815f555c87bb976db94c50c7066af42142e2cbcdf4888e940d9f446d3f3
 ---
 
 # PO-Briefing: leitstand-gespraech-1379
@@ -12,20 +12,27 @@ spec_frozen_sha256: 4ab5da1cf11330689b265b337e0c311e37a6d00bffb50161cb971520a70d
 
 ## Was gebaut wird
 
-Der Leitstand merkt sich jedes offene Thema samt Verlauf und Bildern dauerhaft, auch nach Sitzungswechsel, bis entschieden ist.
+Der Leitstand bewahrt jedes offene Thema samt Verlauf und Bildern auf, bis entschieden ist.
+
+## Sichtbare Änderung
+
+- **Heute:** Die Antwort des Leitstands verschwindet bei jeder neuen Eingabe. Eine anderswo erledigte Frage bleibt offen.
+- **Danach:** Das Thema bleibt bestehen. Beispiel: Zu "Beetplan teilen" fragst du nach, der Vorschlag ändert sich, deine Entscheidung steht als ein Satz am Ticket. Gibst du in der Arbeitssitzung frei, schließt sich das verbundene Thema selbst. Antworten ohne Themen-Kennzeichen muss der Leitstand selbst zuordnen.
+- **Was wegfällt oder schlechter wird:** Nichts.
 
 ## Definition of Done
 
-Alle Tests grün, ein echter Durchlauf mit Wegwerf-Sitzungen (Frage, Rückfrage, geänderter Vorschlag, Entscheidung als Satz am Ticket) ist in #1379 belegt.
+Zwei Probeläufe sind in #1379 belegt: Frage bis Entscheidungssatz am Ticket, außerdem Selbstschließen nach Freigabe.
 
 ## Wie geprüft wird
 
-Automatische Tests mit erfundenen Daten prüfen Ablage, Rückfrage, Entscheidung und Selbst-Schließen; die Cockpit-Anzeige wird hier nicht geprüft.
+Automatische Tests prüfen Ablage, Verlauf, Entscheidung und Selbstschließen; die Anleitung nur als Text, die Cockpit-Anzeige gar nicht.
 
 ## Kritische Anmerkungen
 
-- Nichts davon ist im Cockpit sichtbar; Anzeige, Eingabetaste-Test und bedienung.md liegen im abgetrennten Ticket #1394.
-- Bilder auf einem anderen Rechner als dem des Leitstands bleiben offen (ebenfalls #1394).
+- Im Cockpit noch unsichtbar: Anzeige, Textfeld, Eingabetaste, Bedienungsanleitung und Bilder auf anderen Rechnern folgen in #1394.
+- Selbst schließt ein Thema nur nach Freigabe; anderswo getroffene sonstige Entscheidungen muss der Leitstand selbst abschließen.
+- Umfang rund 315 statt 250 Zeilen; Aufräumen alter Themen ist nach #1396 verschoben.
 
 ## Freigabe-Frage
 

@@ -1,5 +1,6 @@
 """Gespräch zum Thema beim Leitstand: Ablage je Thema, Verlauf, Rückfrage, geänderter Vorschlag,
-Entscheidung, Selbst-Schließen und Übergabe (#1379), AC-1 bis AC-10.
+Entscheidung, Selbst-Schließen und Übergabe (#1379), AC-1 bis AC-8, AC-10, AC-11
+(AC-9 Aufräumen ist nach #1396 abgetrennt).
 
 Spec: docs/specs/fast/leitstand-gespraech-1379.md
 
@@ -17,10 +18,12 @@ Festlegungen, die die Spec offen lässt (die Prüfungen sind bewusst tolerant):
   {"pfad": …}), "satz" (bei entschieden), Uhrzeit/Vermerk in Feldern, deren Name „entschieden“
   bzw. „erledigt“ enthält; Bindung aus --fuer steht in "fuer".
 - Grundlage: Feld "thema_pfad" = Themenordner.
-- Aufräumen nach Alter wie bei Grundlagen (mtime von thema.json); die Tests verschieben zusätzlich
-  gespeicherte Zeitstempel.
-- Der Hook erkennt „in diesem Zug lief `ablegen`“ über eine Spur je Terminal (HC_TERMINAL_ID) oder
-  über das Protokoll (transcript_path); die Tests liefern beides.
+- Der Hook erkennt „in diesem Zug lief `ablegen` bzw. `zuordnen`“ über eine Spur je Terminal
+  (HC_TERMINAL_ID) oder über das Protokoll (transcript_path); die Tests liefern beides.
+- AC-8 Beleg: <Hauptordner der Sitzung (cwd vor /.claude/worktrees/)>/.claude/workflows/*.json und
+  .../_archive/*.json, Ticket über "issue_number" oder die Nummer am Ende von "name",
+  "approvals": [{"gate", "by", "at" (lokale ISO-Zeit wie workflow.record_approval)}]; andere
+  Rechner über die ssh-Attrappe aus #1209 (führt den Befehl lokal aus).
 """
 
 import json
@@ -31,6 +34,7 @@ import stat
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -50,7 +54,6 @@ from test_leitstand_warten_1209 import HC as WELT_HC, welt  # noqa: E402,F401
 
 TICKET = "beispiel#812"
 BEET, LINK = "Beetplan teilen", "Link gültig"
-TAG = 86400
 
 HC_FAKE = (f"#!{sys.executable}\nimport json, os, sys\n"
            "log = os.environ['FAKE_HC_LOG']\n"
@@ -317,6 +320,28 @@ class TestAC1Ablage:
         abgelegt(ablage, frage_link())
         assert len(ablage.ordner()) == 2
         assert ablage.schluessel(BEET) != ablage.schluessel(LINK)
+
+    @pytest.mark.parametrize("erstes, zweites", [
+        ("Beetplan teilen", "Beetplan teilen!"),                       # Sonderzeichen
+        ("Beetplän teilen", "Beetplan teilen"),                        # Umlaut
+        ("Beetplan für die ganze Familie und alle Nachbarn im Haus teilen, Variante Sommer",
+         "Beetplan für die ganze Familie und alle Nachbarn im Haus teilen, Variante Winter"),  # langer Titel
+    ])
+    def test_gleiche_kurzform_ergibt_getrennte_ablagen(self, ablage, erstes, zweites):
+        abgelegt(ablage, frage_beet(ident="g1", **{"--thema": erstes}))
+        abgelegt(ablage, frage_beet(ident="g2", **{"--thema": zweites}))
+        assert len(ablage.ordner()) == 2
+        assert ablage.schluessel(erstes) != ablage.schluessel(zweites)
+        for name in (erstes, zweites):
+            s = ablage.schluessel(name)
+            assert re.fullmatch(r"[A-Za-z0-9._-]+", s), s
+            assert grundlage_id(ablage.thema(name)) == ("g1" if name == erstes else "g2")
+
+    def test_dasselbe_thema_trifft_dieselbe_ablage(self, ablage):
+        abgelegt(ablage, frage_beet(ident="g1"))
+        s = ablage.schluessel(BEET)
+        abgelegt(ablage, frage_beet(ident="g2"))
+        assert [d.name for d in ablage.ordner()] == [s]
 
     def test_unvollstaendige_frage_legt_kein_thema_an(self, ablage):
         # Pflichtteile von ablegen unverändert (#1297, #1378): abgelehnt heisst auch kein Thema
@@ -685,43 +710,109 @@ def ruhig(welt):  # noqa: F811
     p.communicate()
 
 
+WT = (".claude", "worktrees", "issue-812-beetplan")
+ZUSTAND = (".claude", "workflows")  # Zustandsdateien im Projekt-Hauptordner, archivierte in _archive/
+
+
+def setze_t9(w, status, msg=None, ms=1):
+    """Arbeitssitzung mbp/t9 im Worktree des Projekts (Hauptordner = w.projekt)."""
+    w.setze("mbp", "t9", status, msg, ms=ms, cwd=w.projekt.joinpath(*WT), where="#812 Beetplan / 1")
+
+
+def zustand(w, name="beetplan-teilen-812", archiv=False, approvals=(), **felder):
+    """Zustandsdatei des Workflows im Projekt-Hauptordner der gebundenen Sitzung."""
+    ordner = w.projekt.joinpath(*ZUSTAND)
+    if archiv:
+        ordner = ordner / "_archive"
+    ordner.mkdir(parents=True, exist_ok=True)
+    daten = dict({"name": name, "current_phase": "phase4_approved", "approvals": list(approvals)}, **felder)
+    (ordner / f"{name}.json").write_text(json.dumps(daten), encoding="utf-8")
+
+
+def freigabe(by="po", vor_s=0, gate="spec"):
+    return {"gate": gate, "by": by, "mode": "manual", "reason": "approved",
+            "at": datetime.fromtimestamp(time.time() - vor_s).isoformat()}
+
+
+def zeilen_mit_thema(err):
+    return [z for z in err.splitlines() if BEET in z]
+
+
 class TestAC8Erledigt:
-    def _wartend_gesehen(self, w):
-        w.setze("mbp", "t9", "blocked", "Darf der Beetplan geteilt werden?", ms=5, where="#812 Beetplan / 1")
+    def _abgelegt(self, w):
+        """t9 wartet (Weckmeldung), Leitstand legt die Frage gebunden ab, t9 wartet weiter."""
+        setze_t9(w, "blocked", "Darf der Beetplan geteilt werden?", ms=5)
         code, _, err = lauf(w)
         assert code == 2 and "Darf der Beetplan geteilt werden?" in err  # Wartemeldung unverändert
         w.ablegen(frage_beet(fuer="mbp/t9"))
         w.ablegen(frage_link())  # ohne Bindung
-        ruhig(w)  # sieht t9 nach dem Ablegen weiter wartend
+        ruhig(w)
 
-    @pytest.mark.parametrize("danach", ["wartet nicht mehr", "beendet"])
-    def test_gebundenes_thema_wird_erledigt(self, bindung, danach):
+    @pytest.mark.parametrize("ablage_art, t9_danach", [("aktiv mit issue_number", "working"),
+                                                      ("archiviert nur name", "working"),
+                                                      ("aktiv mit issue_number", "blocked")])
+    def test_po_freigabe_nach_dem_ablegen_erledigt_das_thema(self, bindung, ablage_art, t9_danach):
         w = bindung
-        self._wartend_gesehen(w)
+        self._abgelegt(w)
         assert w.thema(BEET)["zustand"] == "offen"
-        if danach == "beendet":
-            w.weg("mbp", "t9")
+        if ablage_art == "aktiv mit issue_number":
+            zustand(w, name="beet-teilen", issue_number=812, approvals=[freigabe("po")])
         else:
-            w.setze("mbp", "t9", "working", where="#812 Beetplan / 1")
+            zustand(w, name="beetplan-teilen-812", archiv=True, approvals=[freigabe("po")])
+        if t9_danach == "working":
+            setze_t9(w, "working")  # sonst wartet t9 weiter: der Beleg allein entscheidet beim nächsten Abgleich
         code, _, err = lauf(w)
         assert code == 2, err
         t = w.thema(BEET)
         assert t["zustand"] == "erledigt"
         notiz = vermerk(t, "erledigt")
         assert "t9" in notiz and re.search(r"\d", notiz), t  # wo und wann
-        assert BEET in err or "812" in err, err  # Weckmeldung nennt das Thema
+        assert zeilen_mit_thema(err), err  # Weckmeldung nennt das Thema
         assert w.geleert("openspec.frage.g1") and w.geleert("openspec.grundlage.g1")
         assert w.thema(LINK)["zustand"] == "offen"  # ohne Bindung bleibt offen
         assert not w.geleert("openspec.frage.g2")
 
-    def test_ohne_wartend_gesehen_nach_dem_ablegen_bleibt_offen(self, bindung):
+    @pytest.mark.parametrize("fall", ["nachricht", "ende", "uebergabe"])
+    def test_ohne_beleg_bleibt_offen_und_wird_einmal_genannt(self, bindung, fall):
         w = bindung
-        w.setze("mbp", "t9", "blocked", "Darf der Beetplan geteilt werden?", ms=5, where="#812 Beetplan / 1")
-        code, _, _ = lauf(w)
-        assert code == 2
-        w.setze("mbp", "t9", "working", where="#812 Beetplan / 1")  # schon vor dem Ablegen weiter
-        w.ablegen(frage_beet(fuer="mbp/t9"))
-        ruhig(w)
+        self._abgelegt(w)
+        if fall == "nachricht":  # Nachricht einer anderen Sitzung beantwortet, t9 arbeitet weiter
+            setze_t9(w, "working")
+        elif fall == "ende":  # Abbruch ohne Freigabe
+            w.weg("mbp", "t9")
+        else:  # Übergabe bzw. /clear: Zustand ohne Freigabe, Sitzung weg
+            zustand(w, issue_number=812, approvals=[])
+            w.weg("mbp", "t9")
+        code, _, err = lauf(w)
+        assert code == 2, err
+        assert w.thema(BEET)["zustand"] == "offen"
+        assert not w.geleert("openspec.frage.g1")
+        [zeile] = zeilen_mit_thema(err)  # genau einmal genannt
+        assert re.search(r"nachseh|nachzuseh|schlie(ß|ss)", zeile, re.I), zeile
+        if fall == "nachricht":
+            ruhig(w)  # nächste Runden nennen es nicht noch einmal
+        else:
+            _, _, err = lauf(w, sekunden=3)
+            assert BEET not in err
+        assert w.thema(BEET)["zustand"] == "offen"
+
+    @pytest.mark.parametrize("fall", ["by auto", "freigabe vor dem ablegen", "anderes ticket", "unlesbar"])
+    def test_kein_po_beleg_bleibt_offen(self, bindung, fall):
+        w = bindung
+        self._abgelegt(w)
+        if fall == "by auto":
+            zustand(w, issue_number=812, approvals=[freigabe("auto")])
+        elif fall == "freigabe vor dem ablegen":
+            zustand(w, issue_number=812, approvals=[freigabe("po", vor_s=3600)])
+        elif fall == "anderes ticket":
+            zustand(w, name="link-gueltig-813", issue_number=813, approvals=[freigabe("po")])
+        else:
+            ordner = w.projekt.joinpath(*ZUSTAND)
+            ordner.mkdir(parents=True, exist_ok=True)
+            (ordner / "beetplan-teilen-812.json").write_text('{"name": "beetplan-teilen-812", "approvals": [',
+                                                             encoding="utf-8")
+        setze_t9(w, "working")
+        lauf(w)
         assert w.thema(BEET)["zustand"] == "offen"
         assert not w.geleert("openspec.frage.g1")
 
@@ -731,49 +822,81 @@ class TestAC8Erledigt:
 
 
 # =================================================================================================
-# AC-9: Aufräumen entschiedener und erledigter Themen nach 30 Tagen
+# AC-11: zuordnen
 # =================================================================================================
 
-def altern(ordner: Path, tage=31):
-    """Thema um `tage` älter machen: Zeitstempel im JSON und mtime der Dateien."""
-    jetzt, d = time.time(), tage * TAG
-
-    def schieben(x):
-        if isinstance(x, dict):
-            return {k: schieben(v) for k, v in x.items()}
-        if isinstance(x, list):
-            return [schieben(v) for v in x]
-        if isinstance(x, (int, float)) and not isinstance(x, bool) and abs(x - jetzt) < TAG:
-            return type(x)(x - d)
-        return x
-
-    pfad = ordner / "thema.json"
-    pfad.write_text(json.dumps(schieben(lies(ordner)), ensure_ascii=False), encoding="utf-8")
-    alt = jetzt - d
-    for p in [*ordner.rglob("*"), ordner]:
-        os.utime(p, (alt, alt))
+def zug_zuordnen(hook, ablage, protokoll, prompt, antwort, schluessel, terminal="t9"):
+    """Eingabe ohne Marke, im Zug `entscheidung.py zuordnen <schlüssel>`, dann Anhalten; liefert den Lauf."""
+    eingabe(hook, protokoll, prompt)
+    r = ablage.befehl("zuordnen", schluessel, terminal=terminal)
+    befehl = shlex.join(["python3", "scripts/entscheidung.py", "zuordnen", schluessel])
+    protokoll.schreibe(
+        {"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "id": "tu2", "name": "Bash", "input": {"command": befehl}}]}},
+        {"type": "user", "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "tu2", "content": r.stdout + r.stderr}]}})
+    anhalten(hook, protokoll, antwort)
+    return r
 
 
-def test_ac9_ablegen_raeumt_alte_entschiedene_und_erledigte_themen_weg(ablage):
-    abgelegt(ablage, frage_beet())                                                  # entschieden, alt
-    abgelegt(ablage, frage_link())                                                  # offen, alt
-    abgelegt(ablage, frage_link("g4", ticket="beispiel#813", thema="Erinnerung senden"))  # erledigt, alt
-    abgelegt(ablage, frage_link("g5", ticket="beispiel#814", thema="Farbe der Beete"))    # entschieden, jung
-    assert ablage.schliessen(SATZ).returncode == 0
-    assert ablage.schliessen("Die Beete werden grün.", ticket="beispiel#814", thema="Farbe der Beete").returncode == 0
-    erledigt = ablage.ordner_von("Erinnerung senden")
-    t = lies(erledigt)
-    t["zustand"] = "erledigt"
-    (erledigt / "thema.json").write_text(json.dumps(t, ensure_ascii=False), encoding="utf-8")
-    beet, link = ablage.ordner_von(BEET), ablage.ordner_von(LINK)
-    for o in (beet, link, erledigt):
-        altern(o)
-    abgelegt(ablage, frage_link("g6", ticket="beispiel#815", thema="Neues Thema"))
-    assert not beet.exists()
-    assert not erledigt.exists()
-    assert link.exists() and lies(link)["zustand"] == "offen"  # offene Themen bleiben unbegrenzt
-    assert ablage.ordner_von("Farbe der Beete").exists()
-    assert ablage.ordner_von("Neues Thema").exists()
+class TestAC11Zuordnen:
+    def test_po_eingabe_ohne_marke_und_antwort_kommen_in_den_verlauf(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        s = ablage.schluessel(BEET)
+        vorher = len(verlauf(ablage.thema(BEET)))
+        prompt = "Nimm den Link, aber nur für die Familie."
+        antwort = "Verstanden: Link nur für die Familie.\n\n❗ Du: Soll der Link einen Tag gelten?"
+        r = zug_zuordnen(hook, ablage, protokoll, prompt, antwort, s)
+        assert r.returncode == 0, r.stderr
+        neu = verlauf(ablage.thema(BEET))[vorher:]
+        assert [e["von"] for e in neu] == ["PO", "Leitstand"]
+        assert text_von(neu[0]).strip() == prompt
+        assert text_von(neu[1]) == antwort
+        assert ablage.thema(BEET)["zustand"] == "offen"
+
+    @pytest.mark.parametrize("prompt", [
+        '<hc from="mbp/t5">Die Tests sind grün.</hc>',
+        '<cross-session-message from="t5">Die Tests sind grün.</cross-session-message>',
+        '<agent-message from="t5">Die Tests sind grün.</agent-message>',
+        "<task-notification>Hintergrundlauf fertig.</task-notification>",
+        "<system-reminder>Erinnerung.</system-reminder>",
+        "Wartemeldung (automatische Meldung von Herdr, nicht vom PO):\n- mbp/t9: Sitzung: wartet",
+    ])
+    def test_fremde_oder_automatische_eingabe_ergibt_keinen_po_eintrag(self, hook, ablage, protokoll, prompt):
+        abgelegt(ablage, frage_beet())
+        s = ablage.schluessel(BEET)
+        vorher = len(verlauf(ablage.thema(BEET)))
+        antwort = "Die Sitzung meldet grüne Tests, die Frage zum Beetplan bleibt offen."
+        r = zug_zuordnen(hook, ablage, protokoll, prompt, antwort, s)
+        assert r.returncode == 0, r.stderr
+        neu = verlauf(ablage.thema(BEET))[vorher:]
+        assert [e["von"] for e in neu] == ["Leitstand"]
+        assert text_von(neu[0]) == antwort
+
+    def test_unbekannter_schluessel_exit_1_nichts_geaendert(self, ablage):
+        abgelegt(ablage, frage_beet())
+        vorher = (ablage.ordner_von(BEET) / "thema.json").read_bytes()
+        r = ablage.befehl("zuordnen", "beispiel-812-gibt-es-nicht", terminal="t9")
+        assert r.returncode == 1
+        assert (ablage.ordner_von(BEET) / "thema.json").read_bytes() == vorher
+        assert not (ablage.themen / "beispiel-812-gibt-es-nicht").exists()
+
+    def test_entschiedener_schluessel_exit_1_nichts_geaendert(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        s = ablage.schluessel(BEET)
+        assert ablage.schliessen(SATZ).returncode == 0
+        vorher = (ablage.ordner_von(BEET) / "thema.json").read_bytes()
+        r = zug_zuordnen(hook, ablage, protokoll, "Doch lieber mit Konto.", "Das Thema ist schon entschieden.", s)
+        assert r.returncode == 1
+        assert (ablage.ordner_von(BEET) / "thema.json").read_bytes() == vorher
+
+    def test_zuordnung_gilt_nur_fuer_ihren_zug(self, hook, ablage, protokoll):
+        abgelegt(ablage, frage_beet())
+        s = ablage.schluessel(BEET)
+        assert zug_zuordnen(hook, ablage, protokoll, "Nimm den Link.", "Gut, der Link.", s).returncode == 0
+        vorher = (ablage.ordner_von(BEET) / "thema.json").read_bytes()
+        zug(hook, ablage, protokoll, "Wie viele Sitzungen laufen?", "Drei.")
+        assert (ablage.ordner_von(BEET) / "thema.json").read_bytes() == vorher
 
 
 # =================================================================================================
@@ -795,3 +918,6 @@ def test_ac10_anleitung_des_leitstands():
     assert re.search(r"schliessen.{0,400}?benachrichtig|benachrichtig.{0,400}?schliessen", text, re.S | re.I), \
         "nach der Entscheidung die Arbeitssitzung benachrichtigen"
     assert re.search(r"Arbeitssitzung.{0,200}?--fuer|--fuer.{0,200}?Arbeitssitzung", text, re.S)
+    assert "entscheidung.py zuordnen" in text  # PO antwortet ohne Marke direkt im Terminal
+    assert re.search(r"zuordnen.{0,300}?Verdacht|Verdacht.{0,300}?zuordnen", text, re.S | re.I), "nie auf Verdacht"
+    assert re.search(r"ohne\s+Marke.{0,300}?zuordnen|zuordnen.{0,300}?ohne\s+Marke", text, re.S | re.I)
