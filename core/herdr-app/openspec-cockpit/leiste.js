@@ -63,9 +63,15 @@ export const leisteTeile = ({ div, h_flex, v_flex, oeffnen, merke }) => ({
 
   // Stufe 1: alle Projekte.
   landkarte(t, bild) {
-    const sp = this.lkSpalten(), { liste } = auswahl(bild.projekte, this.filter); // nur noch der Rechner-Filter aus der Auslastung (#1262)
+    const sp = this.lkSpalten(), { liste, filter } = auswahl(bild.projekte, this.filter); // nur noch der Rechner-Filter aus der Auslastung (#1262)
+    const rechner = filter?.slice("rechner:".length).split("|")[0], weg = bild.projekte.length - liste.length; // wirksame Auswahl sichtbar machen (#1388)
+    const alle = (_e, cx) => { this.filter = null; this.h.focus(); cx.notify(); };
+    const hinweis = () => h_flex().flex_none().mx(12).mb(8).px(10).py(5).gap(12).items_center().rounded(8).bg(`${t.working}22`).text_size(12.5).text_color(t.foreground)
+      .child(div().flex_1().min_w(0).truncate().child(`Nur Sitzungen auf ${rechner}. ${weg === 0 ? "Kein Projekt" : weg === 1 ? "1 Projekt" : `${weg} Projekte`} ausgeblendet.`))
+      .child(this.knopf(t, "lw-alle-rechner", "← Alle Projekte · esc", alle, "leer"));
     return v_flex().flex_1().min_w(0).h_full().px(18).pt(12)
-      .child(this.lkTitel(t, div().text_size(12).text_color(t.muted).child("Übersicht"), "Alle Projekte", landkartenKopf(bild)))
+      .when(Boolean(rechner), el => el.child(hinweis()))
+      .child(this.lkTitel(t, div().text_size(12).text_color(t.muted).child("Übersicht"), rechner ? `Projekte auf ${rechner}` : "Alle Projekte", landkartenKopf({ ...bild, projekte: liste })))
       .when(this.ghFehler, el => el.child(div().px(12).pb(6).text_size(12).text_color(t.blocked).child("GitHub ist gerade nicht erreichbar, Fortschritt und „Heute fertig“ können veraltet sein.")))
       .child(this.spaltenKopf(t, "Projekt und Epics / Fortschritt / Sitzungen", sp.b))
       .child(v_flex().id("lw-zeilen").flex_1().min_h(0).overflow_y_scrollbar().children(liste.map((p, i) => this.lkProjekt(t, p, i, sp)))

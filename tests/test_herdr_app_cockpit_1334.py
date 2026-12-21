@@ -181,7 +181,7 @@ const m = await import("./modell.js");
 const cx = { notify() {}, stop_propagation() {}, focus_handle: () => ({ focus() {} }) };
 const k = Object.create(C.prototype);
 k.init({}, cx);
-Object.assign(k, { breite: d.breite, github: m.ausGithub(d.gh), projekt: d.projekt ?? null, zoom: d.zoom ?? null });
+Object.assign(k, { breite: d.breite, github: m.ausGithub(d.gh), projekt: d.projekt ?? null, zoom: d.zoom ?? null, filter: d.filter ?? null });
 k.alle = () => d.s;
 const bild = () => {
   const texte = [], ids = {};
