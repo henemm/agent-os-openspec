@@ -162,6 +162,14 @@ export function taste(key, x) {
   return { a: x.dialog ? null : { tun: "anders" }, o: { tun: "oeffnen" }, right: { tun: "spaeter" } }[key] ?? null;
 }
 
+// Löscht nach der Antwort die Grundlage einer abgelegten Frage auf dem Rechner der Sitzung (#1345), nur den
+// eigenen Pfad: absolut, ohne „..“, Dateiname <Kennung>.json. Ein Fehler beim Löschen ändert nichts am Ergebnis.
+async function wegraeumen(x, hc) {
+  const pfad = String(x.grundlagePfad ?? ""), kennung = x.label.slice(ABGELEGT.length), a = x.sitzung.address, schnitt = a.lastIndexOf("/");
+  if (!kennung || !pfad.startsWith("/") || pfad.split("/").includes("..") || !pfad.endsWith(`/${kennung}.json`)) return;
+  try { await hc(["exec", ...(schnitt > 0 ? ["--on", a.slice(0, schnitt)] : []), "rm", "-f", "--", pfad]); } catch { /* bleibt liegen */ }
+}
+
 // Prüft, ob die Sitzung noch dieselbe Frage stellt, und stellt dann zu: "gesendet" | "erledigt" | "fehler".
 export async function zustellen(x, wahl, { hc, schlafen }) {
   const adresse = x.sitzung.address, { status, turn, msg, app } = x.stand;
@@ -171,12 +179,14 @@ export async function zustellen(x, wahl, { hc, schlafen }) {
     const g = await lies();
     if (!g) return "fehler";
     if (x.label) {
-      if (g.state === "gone" || g.labels?.[x.label] !== x.frage) return "erledigt";
+      if (g.state === "gone" || !g.labels?.[x.label]) { await wegraeumen(x, hc); return "erledigt"; }
+      if (g.labels[x.label] !== x.frage) return "erledigt"; // inzwischen eine andere Frage: Datei bleibt (#1345)
       const force = g.status?.state === "blocked" && g.status.app === "openspec" ? ["--force"] : []; // nie in einen echten Dialog tippen
       const r = await hc(["send", "--json", ...force, adresse, `Antwort auf deine Frage „${x.frage}“: ${wahl.text ?? wahl.antwort?.text}`]); // Knopf der Karte (#1297)
       if (r.code !== 0) return "fehler";
       await hc(["label", adresse, `${x.label}=`]);
       if (x.grundlagePfad) await hc(["label", adresse, `${GRUNDLAGE}${x.label.slice(ABGELEGT.length)}=`]); // #1297
+      await wegraeumen(x, hc);
       return "gesendet";
     }
     if (!gleich(g)) return "erledigt";
