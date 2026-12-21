@@ -456,6 +456,7 @@ export default class OpenspecCockpit extends View {
         const erg = await zustellen(x, wahl, { hc, schlafen: ms => new Promise(f => cx.timer.after(ms, () => f())) });
         if (erg === "fehler") { this.weg.delete(x.id); this.meldung = `Nicht angekommen: ${x.frage}`; }
         if (erg === "erledigt") this.meldung = `Hatte sich schon erledigt: ${x.frage}`;
+        if (erg !== "fehler" && this.grundlagen) delete this.grundlagen[x.id]; // #1345
         cx.notify();
       });
     });

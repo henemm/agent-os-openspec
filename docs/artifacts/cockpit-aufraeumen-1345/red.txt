@@ -1,0 +1,62 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: ~/Developer/agent-os-openspec/.claude/worktrees/effervescent-nibbling-harp
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [15 items]
+
+..FF...F.FFFF..                                                          [100%]
+=================================== FAILURES ===================================
+_______________________ test_gesendet_loescht_grundlage ________________________
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+tests/test_cockpit_aufraeumen_1345.py:93: in test_gesendet_loescht_grundlage
+    assert not datei.exists(), r["exec"]
+E   AssertionError: []
+E   assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('<tmp>/popen-gw0/test_gesendet_loescht_grundlag0/entscheidungen/59999940.json').exists
+_________________ test_fremder_rechner_und_erledigt[erledigt] __________________
+[gw1] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+tests/test_cockpit_aufraeumen_1345.py:105: in test_fremder_rechner_und_erledigt
+    assert r["exec"], "auf dem Rechner der Sitzung löschen"
+E   AssertionError: auf dem Rechner der Sitzung löschen
+E   assert []
+_________________ test_fremder_rechner_und_erledigt[gesendet] __________________
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+tests/test_cockpit_aufraeumen_1345.py:105: in test_fremder_rechner_und_erledigt
+    assert r["exec"], "auf dem Rechner der Sitzung löschen"
+E   AssertionError: auf dem Rechner der Sitzung löschen
+E   assert []
+___________ test_gescheitertes_loeschen_aendert_ergebnis_nicht[exit] ___________
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+tests/test_cockpit_aufraeumen_1345.py:150: in test_gescheitertes_loeschen_aendert_ergebnis_nicht
+    assert r["exec"], "Löschen wurde versucht"
+E   AssertionError: Löschen wurde versucht
+E   assert []
+_________ test_gescheitertes_loeschen_aendert_ergebnis_nicht[ausnahme] _________
+[gw0] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+tests/test_cockpit_aufraeumen_1345.py:150: in test_gescheitertes_loeschen_aendert_ergebnis_nicht
+    assert r["exec"], "Löschen wurde versucht"
+E   AssertionError: Löschen wurde versucht
+E   assert []
+_____________________ test_eintrag_wird_entfernt[gesendet] _____________________
+[gw3] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+tests/test_cockpit_aufraeumen_1345.py:238: in test_eintrag_wird_entfernt
+    assert not r["hat"], r
+E   AssertionError: {'hat': True, 'andere': True, 'meldung': ''}
+E   assert not True
+_____________________ test_eintrag_wird_entfernt[erledigt] _____________________
+[gw2] darwin -- Python 3.12.16 ~/Developer/agent-os-openspec/.venv/bin/python
+tests/test_cockpit_aufraeumen_1345.py:238: in test_eintrag_wird_entfernt
+    assert not r["hat"], r
+E   AssertionError: {'hat': True, 'andere': True, 'meldung': 'Hatte sich schon erledigt: Soll der Gutschein auch im Sale gelten?'}
+E   assert not True
+=========================== short test summary info ============================
+FAILED tests/test_cockpit_aufraeumen_1345.py::test_gesendet_loescht_grundlage
+FAILED tests/test_cockpit_aufraeumen_1345.py::test_fremder_rechner_und_erledigt[erledigt]
+FAILED tests/test_cockpit_aufraeumen_1345.py::test_fremder_rechner_und_erledigt[gesendet]
+FAILED tests/test_cockpit_aufraeumen_1345.py::test_gescheitertes_loeschen_aendert_ergebnis_nicht[exit]
+FAILED tests/test_cockpit_aufraeumen_1345.py::test_gescheitertes_loeschen_aendert_ergebnis_nicht[ausnahme]
+FAILED tests/test_cockpit_aufraeumen_1345.py::test_eintrag_wird_entfernt[gesendet]
+FAILED tests/test_cockpit_aufraeumen_1345.py::test_eintrag_wird_entfernt[erledigt]
+========================= 7 failed, 8 passed in 7.78s ==========================
