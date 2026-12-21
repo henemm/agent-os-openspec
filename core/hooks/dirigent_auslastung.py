@@ -4,11 +4,19 @@
 `auslastung(cfg, messung)` ist rein. Die Sperre kommt aus `dirigent_rechner.sperren`, also aus
 derselben Regel wie bei `sitzung-starten.sh --ort`. Als Skript gerufen druckt es
 `{"eigener": <Rechner>, "rechner": {...}}` als JSON; es wirft nie (bei Fehler `{}`).
+
+#1370: Zusaetzlich nur fuer die Anzeige die Rechner aus `hc machine ls --json`, die nicht in der Liste
+des Dirigenten stehen (Name und `ssh`-Alias verglichen). Jeder wird per `hc exec` gemessen, die Plaetze
+kommen aus seiner eigenen `rechner.json`; ohne Datei oder Plaetze entfaellt er. `dirigent_rechner.laden()`
+und `dirigent_messung.messen()` bleiben unveraendert, der Dirigent startet dort also nichts.
 """
 import json
 import math
 import os
+import shutil
+import subprocess
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -40,14 +48,89 @@ def auslastung(cfg, messung) -> dict:
     return out
 
 
+ZUSATZ_TIMEOUT_S = 20  # je Zusatzrechner (#1370)
+TRENNER = "@@@"
+
+
+def _hc() -> "str | None":
+    lokal = Path.home() / ".local" / "bin" / "hc"
+    return str(lokal) if lokal.exists() else shutil.which("hc")
+
+
+def _hc_lauf(hc: str, args: list, frist: float) -> "str | None":
+    try:
+        r = subprocess.run([hc, *args], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                           errors="replace", timeout=frist, close_fds=True)
+    except Exception:
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def _plaetze(eintraege) -> "int | None":
+    """Plaetze des eigenen Eintrags: `zugang: lokal`, sonst einziger ohne ssh/zugang, sonst einziger mit Plaetzen."""
+    if not isinstance(eintraege, dict):
+        return None
+    werte = [w for w in eintraege.values() if isinstance(w, dict)]
+    ok = lambda p: isinstance(p, int) and not isinstance(p, bool) and p > 0  # noqa: E731
+    for auswahl in ([w for w in werte if w.get("zugang") == "lokal"],
+                    [w for w in werte if not w.get("ssh") and not w.get("zugang")],
+                    [w for w in werte if ok(w.get("plaetze"))]):
+        if len(auswahl) == 1:
+            return auswahl[0].get("plaetze") if ok(auswahl[0].get("plaetze")) else None
+        if auswahl:
+            return None
+    return None
+
+
+def zusatz(cfg) -> "tuple[dict, dict]":
+    """({Name: {plaetze}}, {Name: Messung}) der Rechner aus `hc machine ls`, die `cfg` nicht kennt. Wirft nie."""
+    import dirigent_messung
+    hc = _hc()
+    if not hc:
+        return {}, {}
+    try:
+        maschinen = json.loads(_hc_lauf(hc, ["machine", "ls", "--json"], ZUSATZ_TIMEOUT_S) or "{}").get("machines") or []
+    except Exception:
+        return {}, {}
+    cfg = cfg if isinstance(cfg, dict) else {}
+    bekannt = {str(n).lower() for n in cfg} | {str(w.get("ssh")).lower() for w in cfg.values() if isinstance(w, dict) and w.get("ssh")}
+    befehl = f"{dirigent_messung.SKRIPT}\necho {TRENNER}\ncat ~/.openspec/dirigent/rechner.json 2>/dev/null"
+    plaetze, messung = {}, {}
+    for m in maschinen if isinstance(maschinen, list) else ():
+        name = m.get("name") if isinstance(m, dict) else None
+        if not isinstance(name, str) or not name.strip() or name.lower() in bekannt or name in plaetze:
+            continue
+        aus = _hc_lauf(hc, ["exec", "--on", name, "--timeout", str(ZUSATZ_TIMEOUT_S), "--", "sh", "-c", befehl],
+                       ZUSATZ_TIMEOUT_S)
+        if not aus or TRENNER not in aus:
+            continue
+        text, _, datei = aus.partition(TRENNER)
+        try:
+            p = _plaetze(json.loads(datei))
+        except Exception:
+            p = None
+        werte = dirigent_messung.auswerten(text)
+        if p is None or werte is None:
+            continue
+        plaetze[name], messung[name] = {"plaetze": p}, {"erreichbar": True, **werte}
+    return plaetze, messung
+
+
 def main() -> dict:
     try:
         import dirigent_messung
         import dirigent_rechner
         cfg = dirigent_rechner.laden()
-        return {"eigener": dirigent_rechner.eigener(cfg), "rechner": auslastung(cfg, dirigent_messung.messen(cfg))}
+        out = {"eigener": dirigent_rechner.eigener(cfg), "rechner": auslastung(cfg, dirigent_messung.messen(cfg))}
     except Exception:
         return {}
+    try:  # #1370: nur Anzeige; scheitert es, bleibt die bisherige Ausgabe
+        plaetze, messung = zusatz(cfg)
+        for name, werte in auslastung(plaetze, messung).items():
+            out["rechner"].setdefault(name, werte)
+    except Exception:
+        pass
+    return out
 
 
 if __name__ == "__main__":

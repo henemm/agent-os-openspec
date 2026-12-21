@@ -29,11 +29,22 @@ function zeile(name, r, eigener, liste, jetzt, letzter) {
     druck: w.druck ?? null, erreichbar: Boolean(r.erreichbar), zustand, hinweis: hinweisVon(zustand, r, z.ruht, alterMin), alterMin };
 }
 
+// Feste Reihenfolge (#1370): iMac, MacBook Pro, Server, danach die übrigen in der Reihenfolge der Messung.
+const VORN = ["iMac", "MacBook Pro", "Server"], rang = name => (VORN.includes(name) ? VORN.indexOf(name) : VORN.length);
+
 // (messung, sitzungen, jetzt, letzter) -> Zeilen je Rechner; ungültige Eingaben -> [].
 export function zeilen(messung, sitzungen, jetzt, letzter) {
   if (!gueltig(messung) || !Array.isArray(sitzungen) || !letzter || typeof letzter !== "object") return [];
   return Object.entries(messung.rechner).filter(([, r]) => r && typeof r === "object")
-    .map(([name, r]) => zeile(name, r, messung.eigener, sitzungen, jetzt, letzter));
+    .map(([name, r]) => zeile(name, r, messung.eigener, sitzungen, jetzt, letzter))
+    .map((z, i) => [z, i]).sort(([a, i], [b, j]) => rang(a.name) - rang(b.name) || i - j).map(([z]) => z);
+}
+
+// Marke der eingeklappten Zeile (#1370): „<Name> <belegt>/<Plätze> <Zustand>“, unter 760 kürzer („MB Pro“, „weg“).
+export function marke(z, breite) {
+  const schmal = breite < 760, name = schmal && z.name === "MacBook Pro" ? "MB Pro" : z.name;
+  const wort = z.zustand === "aus" ? (schmal ? "weg" : "nicht erreichbar") : z.zustand;
+  return { name, wort, text: `${name} ${z.belegt}/${z.plaetze} ${wort}` };
 }
 
 // Letzter Stand je erreichbarem Rechner; nicht erreichbare behalten den alten Eintrag.
