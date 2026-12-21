@@ -378,29 +378,41 @@ def _evaluate_node_test(content: str) -> "tuple[bool, str] | None":
 
 
 # Deutsche Zusammenfassungen und Vitest (#1349, #878); Regeln, kein Modell.
-_EXIT_LINE_RE = re.compile(r"(?im)^[ \t]*exit(?:[ \t]+code)?[ \t]*[:=]?[ \t]*(\d+)[ \t]*$")
-_DE_FAIL_RE = re.compile(r"(?i)\b(\d+)\s+(?:fehlgeschlagen|fehler|fehlerhaft)\b")
-_DE_OK_RE = re.compile(r"(?i)\b(\d+)\s+(?:\w+\s+)?(?:bestanden|ok)\b")
-_VITEST_LINE_RE = re.compile(r"(?m)^[ \t]*(?:Test Files|Tests)[ \t]{2,}(.*)$")
+_EXIT_LINE_RE = re.compile(r"(?i)\b(?:exit[_ -]?(?:code|status)?|returncode|rc)\b\W{0,3}(-?\d+)")
+_DE_FAIL_RES = (
+    re.compile(r"(?i)\b(\d+)\s+(?:\w+\s+)?(?:fehlgeschlagen|fehler\w*|fehlerhaft\w*)"),
+    re.compile(r"(?i)\b(?:fehler\w*|fehlgeschlagen)\s*[:=]?\s*(\d+)"),
+)
+_DE_RED_RE = re.compile(r"(?i)\bnicht\s+(?:ok|bestanden|ausgef\w+)|Traceback \(|^[ \t]*FAILED\b", re.M)
+_DE_OK_RE = re.compile(r"(?i)\b(\d+)\s+(?:(?!nicht\b)\w+\s+)?(?:bestanden|ok)\b")
+_DE_TESTWORT_RE = re.compile(r"(?i)test|pr[uü]fung|check")
+_VITEST_LINE_RE = re.compile(r"(?m)^[ \t]*(?:Test Files|Tests)\s+(.*)$")
+_VITEST_ERR_RE = re.compile(r"(?m)^[ \t]*(?:Errors\s+\d+|.*Unhandled Errors)")
 
 
 def _evaluate_summary(content: str) -> "tuple[bool, str] | None":
     """Rot/Gruen aus `exit N`-Zeilen, deutscher Schlusszeile oder Vitest (#1349, #878).
 
-    Rot gewinnt immer; gruen nur mit Erfolgszahl > 0 und ausdruecklich 0 Fehlern.
-    None = nicht erkannt.
+    Rot gewinnt ueberall im Text; gruen nur, wenn eine der letzten drei nichtleeren
+    Zeilen ein Testwort, eine Erfolgszahl > 0 und ausdruecklich 0 Fehler nennt
+    (oder Vitest `Test Files`/`Tests` ohne `failed`). None = nicht erkannt.
     """
     if any(int(n) != 0 for n in _EXIT_LINE_RE.findall(content)):
-        return False, "Tests FAILED: Ausgabe enthaelt eine Zeile `exit N` mit N != 0"
+        return False, "Tests FAILED: Ausgabe enthaelt `exit N` mit N != 0"
     vitest = _VITEST_LINE_RE.findall(content)
-    fails = [int(n) for n in _DE_FAIL_RE.findall(content)]
-    oks = [int(n) for n in _DE_OK_RE.findall(content)]
     v_fail = [int(n) for line in vitest for n in re.findall(r"(\d+) failed", line)]
     v_ok = [int(n) for line in vitest for n in re.findall(r"(\d+) passed", line)]
-    if any(fails) or any(v_fail):
+    all_fails = [int(n) for rx in _DE_FAIL_RES for n in rx.findall(content)]
+    if (any(all_fails) or any(v_fail) or _DE_RED_RE.search(content)
+            or _VITEST_ERR_RE.search(content)):
         return False, "Tests FAILED: Zusammenfassung meldet Fehlschlaege"
-    if (fails and any(oks)) or (vitest and any(v_ok)):
-        return True, "Tests PASSED (Zusammenfassung ohne Fehlschlaege)"
+    if vitest and any(v_ok):
+        return True, "Tests PASSED (Vitest ohne Fehlschlaege)"
+    tail = [ln for ln in content.splitlines() if ln.strip()][-3:]
+    for line in tail:
+        if (_DE_TESTWORT_RE.search(line) and any(int(n) for n in _DE_OK_RE.findall(line))
+                and any(rx.search(line) for rx in _DE_FAIL_RES)):
+            return True, "Tests PASSED (deutsche Zusammenfassung ohne Fehlschlaege)"
     return None
 
 

@@ -90,3 +90,28 @@ def test_exit_null_allein_nicht_gruen(tmp_path):
     assert not valid
     valid, msg = _check(tmp_path, "Selbsttest: 14 ok, 0 Fehler\nexit 0\n")
     assert valid, msg
+
+
+@pytest.mark.parametrize("extra", [
+    "Fehler: 3", "Fehlgeschlagen: 2", "2 Tests fehlgeschlagen", "2 Prüfungen fehlerhaft",
+    "3 nicht ok", "2 nicht bestanden", "FAILED: 2", "5 Fehlermeldungen",
+    "Traceback (most recent call last):", "exit status 1", "[exit 1]", "Exit-Code: 1",
+    "done, exit 1", "exit -1", "Beendet mit Exit 1",
+    " Errors  2 errors", "Unhandled Errors",
+])
+def test_gegenprobe_nie_gruen_neben_gruener_zeile(tmp_path, extra):
+    valid, _ = _check(tmp_path, f"{extra}\nSelbsttest: 14 ok, 0 Fehler\n")
+    assert not valid
+    valid, _ = _check(tmp_path, f"Selbsttest: 14 ok, 0 Fehler\n{extra}\n")
+    assert not valid
+
+
+def test_freitext_ohne_testwort_nicht_gruen(tmp_path):
+    valid, _ = _check(tmp_path, "Alles ok hier. 3 ok Dinge, 0 Fehler beim Laden\n")
+    assert not valid
+
+
+@pytest.mark.parametrize("extra", ["Fehler 3", "exit_code=1", "rc=1", "returncode: 2"])
+def test_haertung_weitere_rotformen(tmp_path, extra):
+    valid, _ = _check(tmp_path, f"{extra}\nSelbsttest: 14 ok, 0 Fehler\n")
+    assert not valid
