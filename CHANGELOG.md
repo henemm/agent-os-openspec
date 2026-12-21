@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.102.0] - 2026-12-21
+
+### Added — Freigabe-Karte im Cockpit zeigt das PO-Briefing (#1344)
+- Wartet eine Anforderung auf `approved`, meldet die Sitzung den absoluten Briefing-Pfad im Label `openspec.briefing` (sonst leer).
+- Die Freigabe-Karte zeigt darüber „Was gebaut wird“, „Sichtbare Änderung“ (falls vorhanden), „Fertig, wenn“ und „Bedenken“; „Ganzes Briefing zeigen“ / „Nur Zusammenfassung“ schalten auf den vollen Text ohne Kopfdaten um.
+- Fehlt das Briefing, ist es leer oder antwortet sein Rechner nicht, nennt ein Satz den Grund; der Freigabe-Knopf bleibt benutzbar. Entscheidungskarten mit JSON-Grundlage (#1297) bleiben unverändert.
+
+### Fixed — Ruhende Sitzungen mit langem Titel laden nach (#1358)
+
+- Plugin-Nachladen erkennt die obere Trennlinie der Eingabezeile auch dann, wenn sie
+  einen gekürzten Sitzungstitel trägt (`<Titel>… ─`). Solche Sitzungen galten bisher
+  als „unklar“ und blieben auf dem alten Stand.
+
 ## [4.101.4] - 2026-12-21
 
 ### Fixed — Plugin-Aktualisierung aller Sitzungen läuft über die neue Herdr-App (#1358)
