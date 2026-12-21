@@ -659,6 +659,13 @@ def test_ist_block_arbeitszeit_mit_gesamtzeit():
 # AC-8: fail-open und Rückfall auf #620
 # =============================================================================
 
+def _env_mit_pytest() -> dict:
+    """#689: HOME ist hier umgebogen, ein nur im Benutzerordner installiertes
+    pytest fände der Unterprozess sonst nicht."""
+    pfade = [str(Path(pytest.__file__).parents[1]), os.environ.get("PYTHONPATH")]
+    return {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in pfade if p)}
+
+
 def test_fail_open_und_rueckfall(proj, monkeypatch, tmp_path):
     wf = _wf()
     for i in range(3):
@@ -755,7 +762,8 @@ def test_fail_open_und_rueckfall(proj, monkeypatch, tmp_path):
     # Die Tests aus #620 bleiben grün
     res = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
                           str(REPO_ROOT / "tests" / "test_zeitschaetzung_620.py")],
-                         capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=300)
+                         capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=300,
+                         env=_env_mit_pytest())
     assert res.returncode == 0, res.stdout[-2000:] + res.stderr[-2000:]
 
 
