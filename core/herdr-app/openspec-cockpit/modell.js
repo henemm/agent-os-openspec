@@ -14,12 +14,12 @@ export const ABFRAGE = seit => `query {
     nodes { ... on Issue { number title body repository { name } subIssues(first: 100) { nodes { number title state repository { name } } } } } }
   heute: search(query: "user:henemm is:issue reason:completed closed:>=${seit}", type: ISSUE, first: 100) {
     nodes { ... on Issue { number title closedAt repository { name } } } }
-  repos: repositoryOwner(login: "henemm") { repositories(first: 100, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { name } } }
+  repos: repositoryOwner(login: "henemm") { repositories(first: 100, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { name isArchived } } }
 }`;
 
 export function tagesbeginn(jetzt) { const d = new Date(jetzt); d.setHours(0, 0, 0, 0); return d.toISOString().slice(0, 19) + "Z"; }
 
-// Antwort von GitHub zu { epics, heute, repos }; unlesbar -> null.
+// Antwort von GitHub zu { epics, heute, repos, archiviert }; unlesbar -> null. Ohne Repo-Auskunft ist keines archiviert (#1373).
 export function ausGithub(antwort) {
   let d;
   try { d = JSON.parse(antwort).data; } catch { return null; }
@@ -35,6 +35,7 @@ export function ausGithub(antwort) {
     heute: d.heute.nodes.filter(gut).map(k => ({ repo: k.repository.name, nr: String(k.number), titel: text(k.title), um: Date.parse(k.closedAt) || 0 }))
       .sort((a, b) => b.um - a.um),
     repos: reihe(d.repos?.repositories?.nodes).map(r => text(r?.name)).filter(Boolean),
+    archiviert: reihe(d.repos?.repositories?.nodes).filter(r => r?.isArchived === true).map(r => text(r.name)).filter(Boolean),
   };
 }
 const kurz = titel => text(titel).replace(/^epic:\s*/i, "");
@@ -160,6 +161,8 @@ function anzeigename(p, gemerkt) {
 // Eine Zeile je Gruppe (#1264); `gemerkt` und `namen`: { repo: zuletzt gesehener Ordnername }.
 // `auftraege` aus beauftragt() (#1334): Projekte mit beauftragtem Epic stehen oben.
 export function cockpit(alle, stapel, github, gemerkt = {}, auftraege = [], amLeitstand = null) {
+  const weg = new Set(reihe(github?.archiviert).map(r => gruppe({ repo: r }))), da = x => !weg.has(gruppe(x)); // archivierte Repos fehlen überall (#1373)
+  if (weg.size) [alle, stapel, github] = [alle.filter(da), stapel.filter(da), { ...github, epics: github.epics.filter(da), heute: github.heute.filter(da) }];
   const tabelle = new Map();
   const von = x => {
     const k = gruppe(x);
@@ -268,6 +271,18 @@ export function jetztGerade(bild, wahl = {}) {
     anderswo: { fragen: zahl(gesamt, "wartet") - braucht.length, sitzungen: zahl(gesamt, "laeuft") - laeuft.length },
     leer: { braucht: braucht.length ? "" : "Nichts. Keine Frage ist offen.",
       laeuft: laeuft.length || !n ? "" : `Keine Sitzung arbeitet, obwohl ${n === 1 ? "1 Epic beauftragt ist" : `${n} Epics beauftragt sind`}.` } };
+}
+
+// Favoriten (#1373): mit einem vorhandenen Favoriten (gruppe()-Schlüssel) sind nur die Favoriten volle Blöcke, die übrigen stehen
+// hinter der Zeile „N weitere Projekte“ (Hinweise auf Fragen und Sitzungen), bei `auf` als Einzeilen. Sonst alles wie bisher.
+export function favoritenSicht(projekte, favoriten, auf) {
+  const fav = new Set(reihe(favoriten)), alle = reihe(projekte), bloecke = alle.filter(p => fav.has(gruppe(p))), uebrige = alle.filter(p => !fav.has(gruppe(p)));
+  if (!bloecke.length || !uebrige.length) return { bloecke: alle, uebrige: [], zeile: null, einzeilen: [] };
+  const zahl = f => uebrige.reduce((n, p) => n + p[f].length, 0), f = zahl("wartet"), l = zahl("laeuft"), n = uebrige.length;
+  const hinweis = [f && (f === 1 ? "1 Frage wartet" : `${f} Fragen warten`), l && (l === 1 ? "1 Sitzung arbeitet" : `${l} Sitzungen arbeiten`)].filter(Boolean).join(" · ");
+  const epics = e => (!e ? "Kein Epic offen" : e === 1 ? "1 offenes Epic" : `${e} offene Epics`);
+  return { bloecke, uebrige, zeile: { text: n === 1 ? "1 weiteres Projekt" : `${n} weitere Projekte`, hinweis },
+    einzeilen: auf ? uebrige.map(p => ({ name: p.name, text: `${p.zustandText} · ${epics(epicAnzahl(p))}` })) : [] };
 }
 
 // Klick auf eine Zahl: nur die passenden Projekte.
