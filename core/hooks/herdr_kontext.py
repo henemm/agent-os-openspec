@@ -580,7 +580,12 @@ def _zeichen(roh: str) -> list:
 
 
 def _trennlinie(zeile: str) -> bool:
-    s = _ANSI_RE.sub("", zeile).strip()
+    roh = _ANSI_RE.sub("", zeile).rstrip()
+    s = roh.strip()
+    einzug = len(roh) - len(roh.lstrip())
+    if (einzug <= 1 and len(s) >= 20 and "❯" not in s
+            and re.fullmatch(r"[^─\n]+… ─", s)):
+        return True  # obere Linie mit gekürztem Sitzungstitel (#1358, #1372)
     # Auch mit Namen, z. B. "──── leitstand ─" (Leitstand-Sitzungen)
     return len(s) >= 3 and bool(re.fullmatch(r"─{2,}(?: [^─\n]+ ─+)?", s))
 

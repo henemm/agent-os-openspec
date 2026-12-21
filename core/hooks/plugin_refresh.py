@@ -78,6 +78,58 @@ def _lock_path() -> Path:
     return _home() / ".claude" / "openspec" / "plugin_refresh.lock"
 
 
+def _rerun_path() -> Path:
+    return _home() / ".claude" / "openspec" / "plugin_refresh.rerun"
+
+
+def _log_path() -> Path:
+    return _home() / ".claude" / "openspec" / "plugin_refresh.log"
+
+
+LOG_MAX = 64 * 1024
+LOG_KEEP = 32 * 1024
+
+
+def _log(msg: str) -> None:
+    """Eine Zeile mit Uhrzeit ins Protokoll; über LOG_MAX bleiben die letzten Zeilen."""
+    try:
+        path = _log_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(f"{stamp} {msg}\n")
+        if path.stat().st_size > LOG_MAX:
+            data = path.read_bytes()[-LOG_KEEP:]
+            cut = data.find(b"\n")
+            path.write_bytes(data[cut + 1:] if cut >= 0 else b"")
+    except Exception:
+        pass
+
+
+def leave_rerun(kind: str) -> None:
+    """Auftrag für den laufenden Lauf; `spread` wird nicht durch `local` ersetzt."""
+    path = _rerun_path()
+    try:
+        if kind == "local" and path.read_text(encoding="utf-8").strip() == "spread":
+            return
+    except Exception:
+        pass
+    try:
+        path.write_text(kind, encoding="utf-8")
+    except Exception:
+        pass
+
+
+def take_rerun() -> "str | None":
+    path = _rerun_path()
+    try:
+        kind = path.read_text(encoding="utf-8").strip()
+        path.unlink()
+    except Exception:
+        return None
+    return kind or "local"
+
+
 def _env_disabled() -> bool:
     value = os.environ.get("OPENSPEC_PLUGIN_REFRESH", "").strip().lower()
     return value in ("0", "false", "off")
@@ -513,6 +565,7 @@ def do_update(settings: dict, clock: Clock) -> None:
                 versions.append(str(result["newVersion"]))
     if settings.get("prune_stale") is not False:
         prune_stale(original)
+    _log("installiert: " + (", ".join(sorted(set(versions))) or "keine Meldung"))
     if versions:
         target = max(versions, key=_version_tuple)
         state = load_state()
@@ -569,8 +622,11 @@ def _chars(raw: str) -> list:
 
 
 def _is_rule(line: str) -> bool:
-    s = _ANSI_RE.sub("", line).strip()
-    if len(s) >= 20 and "❯" not in s and re.fullmatch(r"[^─\n]+… ─", s):
+    raw = _ANSI_RE.sub("", line).rstrip()
+    s = raw.strip()
+    lead = len(raw) - len(raw.lstrip())  # Titel-Linie: höchstens ein Leerzeichen (#1372)
+    if (lead <= 1 and len(s) >= 20 and "❯" not in s
+            and re.fullmatch(r"[^─\n]+… ─", s)):
         return True  # obere Linie mit gekürztem Sitzungstitel (#1358)
     return len(s) >= 3 and bool(re.fullmatch(r"─{2,}(?: [^─\n]+ ─+)?", s))
 
@@ -795,7 +851,9 @@ def reload_round(herdr: Herdr, clock: Clock) -> bool:
                 herdr.screen(pane)):
             pending = True
             continue
-        if herdr.send_reload(pane):
+        sent = herdr.send_reload(pane)
+        _log(f"gesendet an {pane}: {'ok' if sent else 'ohne Bestätigung'}")
+        if sent:
             done.append(key)
         else:
             pending = True
@@ -808,19 +866,28 @@ def reload_round(herdr: Herdr, clock: Clock) -> bool:
     return pending
 
 
-def reload_loop(settings: dict, clock: Clock, herdr: "Herdr | None", between=None) -> None:
+def reload_loop(settings: dict, clock: Clock, herdr: "Herdr | None", between=None,
+                on_rerun=None) -> None:
+    """Runden bis nichts offen ist oder `retry_minutes` um sind; ein hinterlegter Auftrag
+    (`on_rerun()` True) startet die Wiederholzeit neu (#1358)."""
     if herdr is None:
         return
     limit = max(0, int(settings.get("retry_minutes", DEFAULTS["retry_minutes"]))) * 60
+    start = clock.elapsed
     first = True
     while True:
         pending = reload_round(herdr, clock)
         if first and between is not None:
             between()
         first = False
-        if not pending or clock.elapsed + ROUND_S > limit:
-            return
+        if not pending or clock.elapsed - start + ROUND_S > limit:
+            if on_rerun is None or not on_rerun():
+                return
+            start = clock.elapsed
+            continue
         clock.wait_round()
+        if on_rerun is not None and on_rerun():
+            start = clock.elapsed
 
 
 # --------------------------------------------------------------------------- run
@@ -833,12 +900,26 @@ def _ssh_binary() -> "str | None":
     return find_binary("ssh", extra_dirs=False)
 
 
+def _newest_module() -> Path:
+    """`core/hooks/plugin_refresh.py` der höchsten installierten Version, sonst diese Datei."""
+    data = _load_json(_installed_path())
+    entries = [e for k in _plugin_keys(data) for e in data["plugins"][k]
+               if isinstance(e, dict) and e.get("version")
+               and isinstance(e.get("installPath"), str)] if isinstance(data, dict) else []
+    if entries:
+        best = max(entries, key=lambda e: _version_tuple(str(e["version"])))
+        candidate = Path(best["installPath"]) / "core" / "hooks" / "plugin_refresh.py"
+        if candidate.is_file():
+            return candidate
+    return Path(__file__).resolve()
+
+
 def spread_to_machines(herdr: Herdr) -> None:
     ssh = _ssh_binary()
     if not ssh:
         return
     try:
-        source = Path(__file__).resolve().read_bytes()
+        source = _newest_module().read_bytes()
     except Exception:
         return
     opts = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"]
@@ -856,7 +937,9 @@ def spread_to_machines(herdr: Herdr) -> None:
                       "~/.claude/openspec/plugin_refresh.py"],
                      timeout=60, stdin_bytes=source)
         if copy is None or copy.returncode != 0:
+            _log(f"verteilen nach {host}: Kopie fehlgeschlagen")
             continue
+        _log(f"verteilen nach {host}: kopiert, starte Lauf")
         _call([ssh, *opts, host,
                "cd ~ && nohup python3 ~/.claude/openspec/plugin_refresh.py run --local-only "
                "</dev/null >/dev/null 2>&1 &"], timeout=60)
@@ -870,7 +953,25 @@ def do_run(settings: dict, clock: Clock, local_only: bool) -> None:
     if herdr is not None and not local_only:
         def between():
             spread_to_machines(herdr)
-    reload_loop(settings, clock, herdr, between=between)
+    reload_loop(settings, clock, herdr, between=between,
+                on_rerun=lambda: handle_rerun(settings, clock, herdr, local_only))
+
+
+def handle_rerun(settings: dict, clock: Clock, herdr: "Herdr | None",
+                 local_only: bool) -> bool:
+    """Hinterlegten Auftrag abarbeiten: neu installieren, bei `spread` neu verteilen."""
+    kind = take_rerun()
+    if kind is None:
+        return False
+    _log(f"Auftrag {kind} übernommen")
+    do_update(settings, clock)
+    if kind == "spread" and not local_only:
+        if herdr is None:
+            herdr_bin = find_binary("hc")
+            herdr = Herdr(herdr_bin) if herdr_bin else None
+        if herdr is not None:
+            spread_to_machines(herdr)
+    return True
 
 
 # --------------------------------------------------------------------------- hook
@@ -981,8 +1082,14 @@ def main(argv: list) -> int:
     if command == "hook":
         hook(settings, clock)
         return 0
+    local_only = "--local-only" in argv[1:]
     if not acquire_lock():
+        if command in ("run", "update"):
+            kind = "spread" if command == "run" and not local_only else "local"
+            leave_rerun(kind)
+            _log(f"{command}: Sperre belegt, Auftrag {kind} hinterlegt")
         return 0
+    _log(" ".join(["start", command, *argv[1:]]))
     try:
         if command == "update":
             do_update(settings, clock)
@@ -990,7 +1097,8 @@ def main(argv: list) -> int:
             herdr_bin = find_binary("hc")
             reload_loop(settings, clock, Herdr(herdr_bin) if herdr_bin else None)
         elif command == "run":
-            do_run(settings, clock, "--local-only" in argv[1:])
+            do_run(settings, clock, local_only)
+        handle_rerun(settings, clock, None, local_only)
     finally:
         release_lock()
     return 0
