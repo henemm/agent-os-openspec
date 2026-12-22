@@ -107,13 +107,13 @@ stempeln (PFLICHT): `python3 ${_H}/adversary_dialog.py stamp "docs/artifacts/<wo
 #### 8d. `python3 ${_H}/qa_gate.py --run --checklist docs/artifacts/<workflow-name>/adversary-dialog.md --screenshot docs/artifacts/<workflow-name>/adversary-screenshot.png`
 Ohne UI `--infra --no-visual "<Grund>"`; Gate schreibt `docs/artifacts/<workflow-name>/test-run-output.txt` selbst, nie dorthin umleiten (#1392). Ohne `--checklist` oeffnet es weder Commit noch Phase 8; Ausgaben ebenda, nie `/tmp`.
 
-**Verdict:** VERIFIED → Phase 7; BROKEN → wie 8b, neuer Dialog; AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln (`SendMessage`), Rückfragen ebenso. Nach dem zweiten BROKEN „Auto-Nachprüfung der behobenen Befunde“ (8b nur dazu); PO nur, wenn ein Befund Produktumfang oder sichtbares Verhalten betrifft; ab 3× BROKEN Leitstand, ohne ihn PO in Alltagssprache (#1081). Keine Sitzung tippt `override`.
+**Verdict:** VERIFIED → Phase 7; BROKEN → wie 8b, neuer Dialog; AMBIGUOUS nur wenn Produktumfang oder sichtbares Verhalten betroffen → PO; Auslegung klärt der Tech Lead in „## Klarstellungen“, der Neulauf zählt zum bestehenden Kontingent (1 Runde). Fix-Befunde einer Runde in einem `developer-agent` bündeln (`SendMessage`). Nach dem zweiten BROKEN „Auto-Nachprüfung der behobenen Befunde“ (8b nur dazu); ab 3× BROKEN Leitstand, ohne ihn PO in Alltagssprache (#1081). Keine Sitzung tippt `override`.
 
-Bei VERIFIED oder AMBIGUOUS (mit User-OK): `$WF phase phase7_validate`
+Bei VERIFIED: `$WF phase phase7_validate`
 
 ### Nachprüfung nach neuem Hauptstand
 
-„Auto-Nachprüfung“ (auch nach eigener Änderung) selbst: Konflikte lösen, 8a in `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md` (alter bleibt); 8b mit Pfad; VERIFIED: `mv` auf `adversary-dialog.md`, 8c, 8d, Phase 7/8 bleibt, 6/6b → `phase7_validate`; BROKEN: 8b.
+„Auto-Nachprüfung“ (auch nach eigener Änderung) selbst: Konflikte lösen, 8a in `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md`; 8b mit Pfad; VERIFIED: `mv` auf `adversary-dialog.md`, 8c, 8d, Phase 7/8 bleibt, 6/6b → `phase7_validate`; BROKEN: 8b.
 
 ## Implementation Constraints
 
@@ -121,7 +121,7 @@ Max 4-5 files, max +/-250 LoC, functions <= 50 LoC, no side effects outside spec
 
 ## Next Step
 
-Wenn Adversary VERIFIED (oder AMBIGUOUS mit User-OK): geänderte Dateien committed, Verdict im State. Dann genau einmal, als letzter inhaltlicher Teil:
+Wenn Adversary VERIFIED: geänderte Dateien committed, Verdict im State. Dann genau einmal, als letzter inhaltlicher Teil:
 
 ### Ausgabe: Zusammenfassung (immer)
 

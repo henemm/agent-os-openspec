@@ -225,14 +225,17 @@ Ambiguous findings (require human review):
 
 Proven points: N/M
 Tests: X passed, 0 failed, Z übersprungen
-Recommendation: User should review F003 before proceeding
+Recommendation: Produktumfang oder sichtbares Verhalten betroffen — PO soll F003 entscheiden
 ```
+
+**Auslegung der Spec ist kein AMBIGUOUS** (#1458): Ist nur die Spec auslegbar (kein Bruch, Tests grün), melde einen Befund „Spec-Klarstellung nötig“ (Severity LOW) mit der Frage; der Tech Lead klärt sie in der Spec, du läufst neu.
 
 Ein Lauf mit 0 bestanden und ≥ 1 übersprungen ist nicht grün — kein VERIFIED auf dieser Grundlage.
 
 **When to use AMBIGUOUS:**
 - Test passes but behavior seems inconsistent with spec intent
-- Spec is vague on a specific edge case
+- Spec is vague on a specific edge case → NICHT AMBIGUOUS, sondern Befund „Spec-Klarstellung nötig“ (LOW)
+- AMBIGUOUS nur bei Produktumfang oder sichtbarem Verhalten
 - Evidence is inconclusive (e.g., timing-dependent behavior)
 - **AMBIGUOUS now blocks git commit** — user must run `workflow.py override-ambiguous '<reason>'` to proceed
 

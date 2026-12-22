@@ -98,7 +98,8 @@ Warum: Separation of concerns verhindert Conversation Drift (der Implementierer 
 phase6_implement → Adversary → VERIFIED → workflow.py phase phase7_validate → FERTIG
                              ↘ BROKEN   → Gezielter Fix → nochmal Adversary
                                           ↘ BROKEN → enge Nachprüfung der behobenen Befunde (1x)
-                             ↘ AMBIGUOUS → User fragen
+                             ↘ AMBIGUOUS → nur bei Produktumfang/sichtbarem Verhalten PO fragen;
+                                          Auslegung der Spec klärt der Tech Lead in „Klarstellungen“ (#1458)
 ```
 
 **Konkret:**
