@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.10] - 2026-12-22
+
+### Fixed — Datei-Stempel gilt in /60-validate, kein zweiter Gesamtlauf (#1464)
+
+- Der Datei-Modus von `qa_gate.py` schreibt `valid` und `code_sha256` in den Stempel.
+- `workflow.py qa-stamp` akzeptiert einen Datei-Stempel, wenn `qa_gate.require_run` nicht `true` ist, die Ausgabe gültig war, die Ausgabedatei unverändert ist und der Code-Stand passt; mit `require_run: true` bleibt er abgewiesen.
+
 ## [4.112.9] - 2026-12-22
 
 ### Fixed — Freigabe nach Rücksprung übernehmen (#1465)
