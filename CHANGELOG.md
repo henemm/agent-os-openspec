@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.16] - 2026-12-22
+
+### Fixed — Test test_ac2_skript_nutzt_dieselbe_sperrregel rechnerunabhängig (#1483)
+- Der Test stellt `zusatz` (echtes `hc machine ls`) ab; auf Rechnern mit `hc` kam sonst der Hostrechner dazu.
+
 ## [4.112.15] - 2026-12-22
 
 ### Fixed — Probelauf-Test hängt nicht mehr am Rechnernamen (#1481)
