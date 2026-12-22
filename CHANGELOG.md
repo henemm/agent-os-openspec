@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.12] - 2026-12-22
+
+### Added — Stop-Hook hält veraltete Warte-Hinweise des Leitstands an (#1459)
+
+- Nennt eine Leitstand-Antwort ein Terminal als wartend, das nicht mehr wartet, wird die Antwort angehalten („wartet nicht mehr, Hinweis streichen“). Fail-open.
+
 ## [4.112.11] - 2026-12-22
 
 ### Fixed — `setup.py --plugin-mode` entfernt alte Hook-Einträge (#1445)
