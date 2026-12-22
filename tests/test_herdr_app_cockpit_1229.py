@@ -303,10 +303,10 @@ class TestEinrichten:
         assert (layout["type"], layout["titlebar"], kopf["content"]["props"]) == ("column", "none", {"teil": "kopf"})
         assert [k["id"] for k in stapel["children"]] == ["buehne", "arbeit"] and stapel["children"][1]["children"][1]["id"] == "work"
         tasten = json.loads((heim.ordner / "keys.json").read_text())
-        assert tasten["global"] == {"cmd-1": "tab.select:1"} and tasten["layout:leitstand"]["cmd-3"] == "openspec-cockpit.klassisch"
+        assert tasten["global"] == {"cmd-1": "tab.select:1"} and tasten["layout:leitstand"]["cmd-2"] == "openspec-cockpit.klassisch"  # ⌘2 seit #1380
         assert {p.name for p in (heim.ordner / "mods/openspec-cockpit").iterdir()} == {
             "entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "backlog.js", "main.js", "mod.json", "projekte.js", "lagebild.js", "leitstand.js",
-            "balken.js", "auslastung.js", "karte.js", "grundlage.js", "leiste.js", "reihenfolge.js", "installation.json"}  # auslastung.js seit #1262, karte/grundlage seit #1297, leiste.js seit #1334, reihenfolge.js seit #1266
+            "balken.js", "auslastung.js", "karte.js", "grundlage.js", "leiste.js", "reihenfolge.js", "themen.js", "installation.json"}  # auslastung.js seit #1262, karte/grundlage seit #1297, leiste.js seit #1334, reihenfolge.js seit #1266, themen.js seit #1380
         assert tasten["layout:leitstand"]["cmd-l"] == "openspec-cockpit.fragen"
 
     def test_belegung_der_vorversion_wird_ergaenzt_eigene_bleibt(self, heim):  # #1257

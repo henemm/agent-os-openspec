@@ -98,6 +98,7 @@ export const leisteTeile = ({ div, h_flex, v_flex, oeffnen, merke, stand }) => (
       .child(div().flex_1().min_w(0).truncate().child(`Nur Sitzungen auf ${rechner}. ${weg === 0 ? "Kein Projekt" : weg === 1 ? "1 Projekt" : `${weg} Projekte`} ausgeblendet.`))
       .child(this.knopf(t, "lw-alle-rechner", "← Alle Projekte · esc", alle, "leer"));
     return v_flex().flex_1().min_w(0).h_full().px(18).pt(12)
+      .children(this.themenBloecke(t)) // offene Themen der Leitstände über den Projekten (#1380)
       .when(Boolean(rechner), el => el.child(hinweis()))
       .child(this.lkTitel(t, div().text_size(12).text_color(t.muted).child("Übersicht"), rechner ? `Projekte auf ${rechner}` : "Alle Projekte", landkartenKopf({ ...bild, projekte: liste })))
       .when(this.ghFehler, el => el.child(div().px(12).pb(6).text_size(12).text_color(t.blocked).child("GitHub ist gerade nicht erreichbar, Fortschritt und „Heute fertig“ können veraltet sein.")))
