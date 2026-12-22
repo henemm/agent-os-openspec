@@ -123,7 +123,7 @@ class UCase:
         self.agents_file.write_text(json.dumps(by_machine))
 
     def auftrag_file(self) -> Path:
-        return self.proj / ".claude" / "auftrag" / f"herdr-{WS}.json"
+        return self.proj / ".claude" / "auftrag" / f"session-{WS}.json"
 
     def write_auftrag(self, issues) -> None:
         path = self.auftrag_file()
@@ -132,7 +132,7 @@ class UCase:
             "issues": [{"n": n, "status": s} for n, s in issues],
             "autark": False, "note": "", "spur": "",
             "created": "2026-12-06T10:00:00Z", "updated": "2026-12-06T10:00:00Z",
-            "owner": {"key": f"herdr-{WS}", "pid": PARENT_PID, "boot": ""},
+            "owner": {"key": f"session-{WS}", "pid": PARENT_PID, "boot": ""},
         }))
 
     def env(self, **extra) -> dict:
@@ -144,6 +144,7 @@ class UCase:
             "HERDR_ENV": "1",
             "HERDR_PANE_ID": ME,
             "HERDR_WORKSPACE_ID": WS,
+            "CLAUDE_CODE_SESSION_ID": WS,
             "HERDR_BIN_PATH": str(self.stub),
             "STUB_LOG": str(self.log),
             "CLAUDE_PID": PARENT_PID,
