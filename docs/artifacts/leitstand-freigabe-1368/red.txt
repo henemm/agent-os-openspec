@@ -1,0 +1,43 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+___________________ test_abfrage_listet_leitstand_freigaben ____________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-14706/test_abfrage_listet_leitstand_0')
+
+    @pytest.mark.skipif(shutil.which("jq") is None, reason="jq fehlt")
+    def test_abfrage_listet_leitstand_freigaben(tmp_path):
+        wf = tmp_path / ".claude" / "workflows"
+        wf.mkdir(parents=True)
+        (wf / "demo.json").write_text(json.dumps({"name": "demo", "approvals": [
+            {"gate": "spec", "by": "leitstand", "at": "2026-12-22T16:12:23",
+             "reason": "approved", "evidence": "mbp/t7"},
+            {"gate": "spec", "by": "po", "at": "2026-12-21T10:00:00",
+             "reason": "approved", "evidence": None}]}))
+        (wf / "alt.json").write_text(json.dumps({"name": "alt"}))
+>       cmd = _abfrage()
+              ^^^^^^^^^^
+
+tests/test_leitstand_freigabe_abfrage_1368.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def _abfrage() -> str:
+        m = re.search(r"```bash\n(jq -r [^\n]+)\n```", _abschnitt())
+>       assert m, "jq-Abfrage fehlt im Abschnitt zur Leitstand-Freigabe"
+E       AssertionError: jq-Abfrage fehlt im Abschnitt zur Leitstand-Freigabe
+E       assert None
+
+tests/test_leitstand_freigabe_abfrage_1368.py:21: AssertionError
+______________________ test_abschnitt_erklaert_protokoll _______________________
+
+    def test_abschnitt_erklaert_protokoll():
+        text = _abschnitt()
+        for wort in (".claude/workflows/", "_archive", "`by`", "`evidence`", "`reason`", "`at`"):
+>           assert wort in text, wort
+E           AssertionError: .claude/workflows/
+E           assert '.claude/workflows/' in '**Der Leitstand gibt die Spec frei (#1368):** Wartet eine Spec auf Freigabe (Handbetrieb nach `set-briefing`, Auto-Mo...\nclaude plugin update agent-os-openspec\n```\n\nIn offenen Sitzungen danach `/reload-plugins` eingeben.\n\nDas Plugin'
+
+tests/test_leitstand_freigabe_abfrage_1368.py:45: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_leitstand_freigabe_abfrage_1368.py::test_abfrage_listet_leitstand_freigaben
+FAILED tests/test_leitstand_freigabe_abfrage_1368.py::test_abschnitt_erklaert_protokoll
+2 failed in 0.11s
