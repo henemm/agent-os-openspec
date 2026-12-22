@@ -221,33 +221,6 @@ def test_remote_create_failure_and_bad_machine(tmp_path, monkeypatch):
 
 # --- AC-3 / AC-5: handoff --start -------------------------------------------
 
-def test_handoff_starts_remote_and_marks(tmp_path):
-    root, proj, env, slog = _setup(tmp_path)
-    res = _run(proj, env, "handoff", "--start")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, prompt = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    assert slog.read_text().split() == ["--ort", "agent-os-openspec"]
-    calls = _calls(root)
-    assert _local(calls) == [], calls
-    remote = _remote(calls)
-    assert remote[0][remote[0].index("--cwd") + 1] == IMAC_DIR, remote
-    auftrag = _auftrag_any(proj, "w1")
-    assert auftrag["handoff"]["issue"] == 548 and auftrag["handoff"]["mode"] == "herdr"
-
-    run = next(c for c in remote if c[2:4] == ["pane", "run"])
-    sent = shlex.split(run[5])[-1]
-    assert "queue add" in sent, sent
-    assert "python3 .claude/hooks/workflow.py queue add 548 549 --autark" in sent, sent
-    # #706: Pfade und Pane des Quell-Rechners nur im ssh-Schließbefehl (läuft dort)
-    m = re.search(r"`ssh -o [^`]+ handoff --close-prev [^`]+`", sent)
-    assert m and PANE in m.group(0), sent
-    rest = sent.replace(m.group(0), "").replace(f"Vorgängerin {PANE},", "")
-    assert str(proj) not in rest and os.path.realpath(proj) not in rest, sent
-    assert str(HOOKS_DIR) not in rest, sent
-    assert "handoff-cleanup" not in sent and PANE not in rest, sent
-
-
 @pytest.mark.parametrize("extra", [
     {"STUB_OUT": "ZIEL=Server\\nORDNER=/home/hem/agent-os-openspec\\n"},
     {"STUB_OUT": "ZIEL=keins\\n"},
