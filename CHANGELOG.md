@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.110.1] - 2026-12-22
+
+### Removed — Alter Startweg (Arbeitsbereich, Tab, Split) des abgeschalteten herdr (#1385)
+- `herdr_bridge._start_session` startet Sitzungen nur noch über die neue Herdr-App; ohne App-Ziel klarer Fehlschlag („keine Herdr-App“).
+- Entfernt: `_ss_verified`, `_env_args`, `_ss_workspace`, `_ss_run_workspace`, `_ss_tab`, `_ss_split`. `_ss_field`, `_ss_done` und der Fernstart des Dirigenten bleiben bis #1155.
+- Tests des alten Wegs entfernt oder auf die App-Attrappe umgestellt.
+
 ## [4.110.0] - 2026-12-22
 
 ### Added — Leitstand startet selbst, wenn eine Sitzung wartet (#1381)
