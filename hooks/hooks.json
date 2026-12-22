@@ -244,6 +244,11 @@
           },
           {
             "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/leitstand_warte_hinweis.py",
+            "timeout": 15
+          },
+          {
+            "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/plugin_refresh.py hook",
             "timeout": 5
           },
