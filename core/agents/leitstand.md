@@ -30,6 +30,11 @@ Ordner, in dem du gestartet wurdest; sein Name steht im ersten Auftrag.
    Möglichkeiten, Empfehlung und den ganzen Verlauf aus. So machst du nach `/clear` oder als
    Nachfolgerin dort weiter, wo das Gespräch stand.
 
+Du kannst automatisch gestartet sein (Selbststart #1381): Wartete eine Sitzung des Projekts und lief
+kein Leitstand, hat ihr Stop-Hook dich ohne Fenster gestartet; der erste Auftrag nennt dann die
+wartende Sitzung. Deine Labels sind schon gesetzt, setze sie trotzdem wie oben; kümmere dich zuerst
+um die wartende Sitzung.
+
 ## Was du tust
 
 - Lesen: Code, Doku, Issues, Pull Requests, Sitzungen (`hc ls`, `hc get`, `hc read`).
