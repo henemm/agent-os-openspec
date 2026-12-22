@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.14] - 2026-12-22
+
+### Fixed — Cockpit zählt beantwortete Entscheidungen nicht mehr mit (#1480)
+
+- Ein Leitstand, der nur auf eine laufende Arbeitssitzung desselben Tickets verweist („Tippe approved in die Arbeitssitzung zu #N“), erzeugt keine eigene Karte mehr; fragt die Arbeitssitzung wirklich, hat sie ihre eigene.
+- Eine Freigabe, die der Hook schon angenommen hat („Freigabe gilt; die Umsetzung läuft in einer frischen Sitzung weiter.“), bleibt nicht mehr als offene Karte stehen, auch nicht über das Label `openspec.turn`.
+- Ein lokaler Kurzbefehl wie `/reload-plugins` nach der Fußzeile verdeckt sie nicht mehr; die Fußzeile davor gilt weiter.
+
 ## [4.112.13] - 2026-12-22
 
 ### Fixed — Warte-Hinweis nennt nur Sitzungen, die der PO im Cockpit findet (#1478)
