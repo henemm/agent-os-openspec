@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.108.6] - 2026-12-22
+
+### Fixed — qa_gate liest Versionsangabe `rc.39` nicht mehr als Exit-Code (#1441)
+- `rc` zählt nur noch mit `=` oder `:` als Exit-Code; „1.0.0-rc.39“ in Testausgaben löst keinen Fehlalarm BROKEN mehr aus.
+
 ## [4.108.5] - 2026-12-22
 
 ### Fixed — Einrichten der Ticket-Spalte ändert die gewählte Ansicht nicht mehr (#1238)
