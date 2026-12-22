@@ -45,6 +45,7 @@ def test_ac2_skript_nutzt_dieselbe_sperrregel(monkeypatch):  # AC-2
     import dirigent_rechner
     monkeypatch.setattr(dirigent_rechner, "laden", lambda pfad=None: CFG)
     monkeypatch.setattr(dirigent_messung, "messen", lambda cfg, lauf=None: MESS)
+    monkeypatch.setattr(a, "zusatz", lambda cfg: ({}, {}))  # #1483: kein echtes `hc machine ls` (fügt sonst den Hostrechner hinzu)
     monkeypatch.setenv("OPENSPEC_DIRIGENT_RECHNER", "Alpha")
     erg = a.main()
     assert erg["eigener"] == "Alpha"
