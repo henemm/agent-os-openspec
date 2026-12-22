@@ -391,12 +391,13 @@ _VITEST_LINE_RE = re.compile(r"(?m)^[ \t]*(?:Test Files|Tests)\s+(.*)$")
 _VITEST_ERR_RE = re.compile(r"(?m)^[ \t]*(?:Errors\s+\d+|.*Unhandled Errors)")
 
 
-def _evaluate_summary(content: str) -> "tuple[bool, str] | None":
+def _evaluate_summary(content: str, traceback_red: bool = True) -> "tuple[bool, str] | None":
     """Rot/Gruen aus `exit N`-Zeilen, deutscher Schlusszeile oder Vitest (#1349, #878).
 
     Rot gewinnt ueberall im Text; gruen nur, wenn eine der letzten drei nichtleeren
     Zeilen ein Testwort, eine Erfolgszahl > 0 und ausdruecklich 0 Fehler nennt
     (oder Vitest `Test Files`/`Tests` ohne `failed`). None = nicht erkannt.
+    traceback_red=False (#1457): ein `Traceback (` allein ist keine Rot-Evidenz.
     """
     if any(int(n) != 0 for n in _EXIT_LINE_RE.findall(content)):
         return False, "Tests FAILED: Ausgabe enthaelt `exit N` mit N != 0"
@@ -404,7 +405,11 @@ def _evaluate_summary(content: str) -> "tuple[bool, str] | None":
     v_fail = [int(n) for line in vitest for n in re.findall(r"(\d+) failed", line)]
     v_ok = [int(n) for line in vitest for n in re.findall(r"(\d+) passed", line)]
     all_fails = [int(n) for rx in _DE_FAIL_RES for n in rx.findall(content)]
-    if (any(all_fails) or any(v_fail) or _DE_RED_RE.search(content)
+    red_hit = _DE_RED_RE.search(content)
+    if red_hit and not traceback_red and red_hit.group(0).startswith("Traceback"):
+        red_hit = next((m for m in _DE_RED_RE.finditer(content)
+                        if not m.group(0).startswith("Traceback")), None)
+    if (any(all_fails) or any(v_fail) or red_hit
             or _VITEST_ERR_RE.search(content)):
         return False, "Tests FAILED: Zusammenfassung meldet Fehlschlaege"
     if vitest and any(v_ok):
@@ -447,7 +452,10 @@ def validate_test_output(filepath: str, infra: bool = False,
     if red is not None:
         return red
 
-    summary = _evaluate_summary(content)
+    # #1457: Exit 0 (vom Gate geprueft) + echte pytest-Schlusszeile entscheiden;
+    # ein verirrter Traceback eines Hintergrund-Threads kippt sie nicht.
+    tb_red = not (trusted and _find_pytest_summary_line(content) is not None)
+    summary = _evaluate_summary(content, traceback_red=tb_red)
     if summary is not None and not summary[0]:
         return summary
 
