@@ -229,7 +229,8 @@ def _hinweis(tokens: int, schwelle: int, root) -> str:
             "Diese Sitzung leert ihren Kontext selbst (Herdr-App): bring den laufenden Block "
             f"zu Ende, sichere den Stand mit `{_stand_befehl()}` (Text über stdin: Auftrag, "
             "Erledigtes, Entscheidungen, Offenes, nächster Schritt) und beende den Zug; das "
-            "Leeren per `/clear` und die Fortsetzung kommen von selbst.")
+            "Leeren per `/clear` und die Fortsetzung kommen von selbst. "
+            "Schreibe keine Wartepunkte oder offenen Fragen an den PO in den Stand.")
     try:
         stop = context_stop_applies(root)
     except Exception:
@@ -277,17 +278,22 @@ _OFFEN_HINWEIS = ("Eine Entscheidung des PO ist offen: nicht selbst entscheiden.
 
 
 def _auftrag(stand: "Path | None", wf: "str | None", offen: bool = False,
-             hintergrund: str = "") -> str:
+             hintergrund: str = "", live: str = "") -> str:
     teile = []
     if stand is not None:
         teile.append(f"Der Kontext dieser Sitzung wurde geleert (#1178). Lies zuerst den "
                      f"gesicherten Stand in `{stand}` (Auftrag, Erledigtes, Entscheidungen, "
                      "Offenes, nächster Schritt) und arbeite dort weiter.")
+        teile.append("Wartepunkte und offene Fragen an den PO anderer Sitzungen in der "
+                     "Stand-Datei sind veraltet und werden nicht übernommen (#1466); es gilt "
+                     "nur der Live-Zustand laut hc.")
     if hintergrund:
         teile.append("Beim Leeren liefen Hintergrundbefehle:\n" + hintergrund + "\nPrüfe, ob "
                      "sie noch laufen, und starte nur die fehlenden neu (nie doppelt).")
     if offen:
         teile.append(_OFFEN_HINWEIS)
+    if live:
+        teile.append(live)
     if wf:
         teile.append(wf)
     return "\n\n".join(teile)
@@ -335,7 +341,8 @@ def _stand_anfordern(term: str, sid: str, stufe: int, tokens: int, schwelle: int
     print(json.dumps({"decision": "block", "reason": _kopf(tokens, schwelle) + (
         f"Sichere jetzt den Stand mit `{_stand_befehl()}` (Text über stdin: Auftrag, "
         "Erledigtes, Entscheidungen, Offenes, nächster Schritt) und beende dann den Zug; "
-        "die Sitzung leert ihren Kontext danach selbst und arbeitet weiter.")
+        "die Sitzung leert ihren Kontext danach selbst und arbeitet weiter. "
+        "Schreibe keine Wartepunkte oder offenen Fragen an den PO in den Stand.")
         + (" " + _OFFEN_HINWEIS if offen else "")}, ensure_ascii=False))
 
 
@@ -348,6 +355,46 @@ def _info(binary: str, term: str) -> dict:
         return data if isinstance(data, dict) else {}
     except Exception:
         return {}
+
+
+_LIVE_KOPF = "Wartepunkte laut hc (jetzt)"
+
+
+def _haupt_repo(cwd) -> str:
+    return str(cwd or "").split("/.claude/worktrees/")[0].rstrip("/")
+
+
+def _live_wartepunkte(binary: str, term: str, cwd: str) -> str:
+    """Wartende (`blocked`) andere Terminals desselben Projekts laut `hc ls --json` (#1466).
+    Fail-open: jeder Fehler ergibt „nicht ermittelbar“."""
+    try:
+        res = subprocess.run([binary, "ls", "--json"], capture_output=True, text=True,
+                             timeout=3, stdin=subprocess.DEVNULL)
+        if res.returncode != 0:
+            raise ValueError("exit")
+        data = json.loads(res.stdout)
+        terms = data.get("terminals") if isinstance(data, dict) else data
+        if not isinstance(terms, list):
+            raise ValueError("form")
+        repo, zeilen = _haupt_repo(cwd), []
+        for t in terms:
+            if not isinstance(t, dict):
+                continue
+            status = t.get("status")
+            status = status.get("state") if isinstance(status, dict) else status
+            adr = t.get("address")
+            if status != "blocked" or not adr or adr == term or _haupt_repo(t.get("cwd")) != repo:
+                continue
+            labels = _info(binary, adr).get("labels")
+            fragen = [f"{k}={v}" for k, v in (labels.items() if isinstance(labels, dict) else ())
+                      if str(k).startswith("openspec.frage.")]
+            zeilen.append(f"- {adr}: {t.get('where') or ''}"
+                          + (f" ({'; '.join(fragen)})" if fragen else ""))
+    except Exception:
+        return f"{_LIVE_KOPF}: nicht ermittelbar"
+    if not zeilen:
+        return f"{_LIVE_KOPF}: keine Wartepunkte laut hc"
+    return f"{_LIVE_KOPF}:\n" + "\n".join(zeilen)
 
 
 def _leitstand(info: dict) -> bool:
@@ -526,7 +573,8 @@ def stop(payload: dict) -> None:
     if offen:
         _frage_anhaengen(stand, offen, info)
     starte(binary, term, sid, _auftrag(stand, _wf_auftrag(), bool(offen),
-                                       _hintergrund_text(hintergrund)), bool(offen))
+                                       _hintergrund_text(hintergrund),
+                                       _live_wartepunkte(binary, term, os.getcwd())), bool(offen))
 
 
 def leeren_starten(wf: "str | None") -> "tuple[str, str] | None":
@@ -540,7 +588,8 @@ def leeren_starten(wf: "str | None") -> "tuple[str, str] | None":
     stand = _stand(term, sid)
     if stand is None and not wf:
         return "no", f"kein gesicherter Stand (`{_stand_befehl()}`)"
-    starte(binary, term, sid, _auftrag(stand, wf))
+    starte(binary, term, sid, _auftrag(stand, wf, live=_live_wartepunkte(binary, term,
+                                                                         os.getcwd())))
     return "yes", ""
 
 
