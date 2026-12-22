@@ -91,4 +91,6 @@ docker restart homeassistant
 
 ## Changelog
 
+<!-- Verlauf dieser Spec, nicht das Repo-CHANGELOG. Zur Änderung gehört die Notizdatei `changes/<Issue>-<kurzname>.md` (Format: `changes/README.md`); `CHANGELOG.md` und Versionsnummer bleiben unberührt. -->
+
 - YYYY-MM-DD: Initial spec created

@@ -77,6 +77,7 @@ Fertig ist diese Änderung, wenn:
 - [ ] Jede Acceptance Criterion unten ist durch einen automatischen Test belegt
 - [ ] [beobachtbares Ergebnis, an dem der PO „fertig" erkennt — kein „Code gemerged"]
 - [ ] Keine bestehende Funktion ist dabei kaputtgegangen (Regressionslauf grün)
+- [ ] Notizdatei `changes/<Issue>-<kurzname>.md` liegt bei (Format: `changes/README.md`); `CHANGELOG.md` und Versionsnummer bleiben unberührt, beides setzt `release.yml`
 
 ## Acceptance Criteria
 
@@ -97,5 +98,7 @@ Automated tests (linked to AC above):
 - **Rationale:** [kurz: warum diese Entscheidung bzw. warum keine nötig ist]
 
 ## Changelog
+
+<!-- Verlauf dieser Spec, nicht das Repo-CHANGELOG. Release-Notiz: `changes/`-Datei (siehe Definition of Done). -->
 
 - YYYY-MM-DD: Initial spec created
