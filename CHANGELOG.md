@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.109.0] - 2026-12-22
+
+### Added — Herdr-App: Bilder zoomen, verschieben und durchblättern (#1448)
+- Ctrl-/Cmd-Klick auf einen Bild-Dateipfad öffnet das Bild groß (Mod `openspec-bild`).
+- Zoom per Pinch, Strg/Cmd-Scrollen und `+`/`−`/`0`, Ziehen zum Verschieben, ←/→ zum Blättern, Leiste mit Zähler und Zoomstand.
+- Gilt auch für GitHub-Bilder aus #1311.
+
 ## [4.108.6] - 2026-12-22
 
 ### Fixed — qa_gate liest Versionsangabe `rc.39` nicht mehr als Exit-Code (#1441)
