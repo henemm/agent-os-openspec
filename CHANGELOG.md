@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.108.2] - 2026-12-22
+
+### Fixed — Cockpit: weitere genannte Tickets stehen oben in der rechten Leiste (#1300)
+
+- Nennt eine Frage mehrere Tickets, steht die zweite Nummer mit Titel jetzt direkt unter dem ersten Ticket und nicht mehr unter dem langen Issue-Text, wo sie ohne Scrollen nicht zu sehen war.
+
 ## [4.108.1] - 2026-12-22
 
 ### Removed — Plan-Anzeige des alten herdr entfernt (#1383)
