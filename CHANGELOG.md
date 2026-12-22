@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.15] - 2026-12-22
+
+### Fixed — Probelauf-Test hängt nicht mehr am Rechnernamen (#1481)
+- `test_probelauf_cron_umgebung_genau_eine_nachricht` setzt `OPENSPEC_DIRIGENT_RECHNER=Server`; auf dem iMac galt sonst der Hostname als „iMac“ und der simulierte iMac-Ausfall griff nicht (nur Testcode).
+
 ## [4.112.14] - 2026-12-22
 
 ### Fixed — Cockpit zählt beantwortete Entscheidungen nicht mehr mit (#1480)
