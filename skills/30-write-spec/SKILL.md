@@ -78,7 +78,7 @@ Dann registrieren (sonst blockiert das Gate): `$WF set-briefing docs/briefings/[
 Bei „Keine“ (Modus manual) die Zeile: „Keine offene Frage, nur Bestätigung.“
 
 ❗ Du: `approved` — Freigabe von: <die Sache in einem Satz, nie „so“/„das“>
-⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.111.1
+⚙ PO-Briefing unabhängig erstellt · agent-os-openspec 4.112.0
 
 ---
 
