@@ -1,0 +1,12 @@
+        assert stamp and stamp.get("source") == "file"
+>       assert stamp.get("valid") is True
+E       AssertionError: assert None is True
+E        +  where None = <built-in method get of dict object at 0x108f22900>('valid')
+E        +    where <built-in method get of dict object at 0x108f22900> = {'source': 'file', 'output_sha256': 'c3ee749f68b6640943aa02a0313b8bfb51b70121dd9d16f73910ae76ed0a3619', 'output_path':...est-of-hem/pytest-14759/test_ac5_file_mode_writes_vali0/proj/out.txt', 'timestamp': '2026-12-22T18:21:42.769686+00:00'}.get
+
+tests/test_qa_stamp_file_mode_1464.py:87: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_qa_stamp_file_mode_1464.py::test_ac1_valid_file_stamp_is_ok
+FAILED tests/test_qa_stamp_file_mode_1464.py::test_ac2_code_changed_is_stale
+FAILED tests/test_qa_stamp_file_mode_1464.py::test_ac5_file_mode_writes_valid_and_code_sha
+3 failed, 2 passed in 0.31s

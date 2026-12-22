@@ -2565,6 +2565,10 @@ def cmd_qa_stamp(args):
 
 def _stamp_reason(stamp: dict, cmd: str, data: dict) -> "str | None":
     """Erster Befund am Stempel (Quelle, Exit-Code, Ausgabe, Testbefehl, Code-Stand)."""
+    if stamp.get("source") == "file":  # #1464: Datei-Stempel gilt ohne require_run
+        if _qa_gate_section().get("require_run") is True or stamp.get("valid") is not True:
+            return "Stempel stammt nicht aus `--run` (Datei-Modus zählt nicht)"
+        return _stamp_output_reason(stamp) or _stamp_code_reason(stamp, data)
     if stamp.get("source") != "run":
         return "Stempel stammt nicht aus `--run` (Datei-Modus zählt nicht)"
     code = stamp.get("exit_code")
