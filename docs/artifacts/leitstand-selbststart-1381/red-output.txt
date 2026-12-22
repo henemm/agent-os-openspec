@@ -1,0 +1,30 @@
+        abschnitt = rest[:ende.start()] if ende else rest
+>       assert "Selbststart" in abschnitt
+E       AssertionError: assert 'Selbststart' in '**Leitstand je Projekt (#1208):** In der Herdr-App öffnet der +-Knopf neben „Projekte“ (oder die Befehlssuche mit „Ne...s; du bestätigst per Kommentar `Epic: bestätigt`, erst dann schließt er es (#1188). Siehe [Dirigent](dirigent.md).\n\n'
+
+tests/test_leitstand_selbststart_1381.py:629: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_leitstand_selbststart_1381.py::test_start_bei_fehlendem_leitstand[lokal]
+FAILED tests/test_leitstand_selbststart_1381.py::test_start_bei_fehlendem_leitstand[entfernt]
+FAILED tests/test_leitstand_selbststart_1381.py::test_start_bei_fehlendem_leitstand[ohne_ortsabfrage]
+FAILED tests/test_leitstand_selbststart_1381.py::test_kein_start_bei_vorhandenem_leitstand[label_blocked]
+FAILED tests/test_leitstand_selbststart_1381.py::test_kein_start_bei_vorhandenem_leitstand[label_idle_anderer_ordner]
+FAILED tests/test_leitstand_selbststart_1381.py::test_kein_start_bei_vorhandenem_leitstand[label_andere_schreibweise]
+FAILED tests/test_leitstand_selbststart_1381.py::test_kein_start_bei_vorhandenem_leitstand[ohne_label_ordner]
+FAILED tests/test_leitstand_selbststart_1381.py::test_kein_start_bei_vorhandenem_leitstand[ohne_label_worktree]
+FAILED tests/test_leitstand_selbststart_1381.py::test_leitstand_anderes_projekt_zaehlt_nicht
+FAILED tests/test_leitstand_selbststart_1381.py::test_leitstand_auf_anderem_rechner_verhindert_start[True]
+FAILED tests/test_leitstand_selbststart_1381.py::test_leitstand_auf_anderem_rechner_verhindert_start[False]
+FAILED tests/test_leitstand_selbststart_1381.py::test_nicht_erreichbarer_rechner_kein_start
+FAILED tests/test_leitstand_selbststart_1381.py::test_zwei_gleichzeitige_aufrufe_ein_start
+FAILED tests/test_leitstand_selbststart_1381.py::test_verwaister_claim_wird_uebernommen
+FAILED tests/test_leitstand_selbststart_1381.py::test_entprellung_60_sekunden
+FAILED tests/test_leitstand_selbststart_1381.py::test_hook_ausloeser - Attrib...
+FAILED tests/test_leitstand_selbststart_1381.py::test_kein_ort_und_agent_json_fehlt[ort_leer-kein-ort]
+FAILED tests/test_leitstand_selbststart_1381.py::test_kein_ort_und_agent_json_fehlt[ziel_keins-kein-ort]
+FAILED tests/test_leitstand_selbststart_1381.py::test_kein_ort_und_agent_json_fehlt[agent_json_fehlt-fehler]
+FAILED tests/test_leitstand_selbststart_1381.py::test_kein_ort_und_agent_json_fehlt[agent_json_fehlt_entfernt-fehler]
+FAILED tests/test_leitstand_selbststart_1381.py::test_startbefehl_labels_ohne_fenster
+FAILED tests/test_leitstand_selbststart_1381.py::test_logzeile_je_entscheidung
+FAILED tests/test_leitstand_selbststart_1381.py::test_doku_nennt_selbststart
+23 failed, 1 skipped in 1.06s
