@@ -531,6 +531,26 @@ def prune_stale(original: bytes) -> None:
         pass
 
 
+def sync_leitstand() -> bool:
+    """Leitstand-Vorlage und Agent-JSON aus der neuesten Installation neu erzeugen (#1368).
+
+    Sonst bleibt der eingebettete Auftrag der Leitstände auf altem Stand."""
+    data = _load_json(_installed_path())
+    entries = [e for k in _plugin_keys(data) for e in data["plugins"][k]
+               if isinstance(e, dict) and e.get("version")
+               and isinstance(e.get("installPath"), str)] if isinstance(data, dict) else []
+    if not entries:
+        return False
+    best = max(entries, key=lambda e: _version_tuple(str(e["version"])))
+    script = Path(best["installPath"]) / "scripts" / "herdr_app_leitstand.py"
+    if not script.is_file():
+        return False
+    proc = _call([sys.executable, str(script), "einrichten"], timeout=90, cwd=str(_home()))
+    ok = proc is not None and proc.returncode == 0
+    _log("Leitstand-Vorlage " + ("erneuert" if ok else "nicht erneuert"))
+    return ok
+
+
 def do_update(settings: dict, clock: Clock) -> None:
     claude = find_binary("claude")
     if not claude:
@@ -575,6 +595,7 @@ def do_update(settings: dict, clock: Clock) -> None:
                 versions.append(str(result["newVersion"]))
     if settings.get("prune_stale") is not False:
         prune_stale(original)
+    sync_leitstand()
     _log("installiert: " + (", ".join(sorted(set(versions))) or "keine Meldung"))
     if versions:
         target = max(versions, key=_version_tuple)

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.5] - 2026-12-22
+
+### Fixed — Leitstand-Vorlage wird bei jeder Plugin-Aktualisierung neu erzeugt (#1368)
+- `plugin_refresh.py update` ruft nach der Aktualisierung `scripts/herdr_app_leitstand.py einrichten` der neuesten Installation auf; Vorlage und Agent-JSON bleiben damit auf dem Stand von `core/agents/leitstand.md`, auf jedem Rechner, den der Lauf erreicht.
+
 ## [4.112.4] - 2026-12-22
 
 ### Fixed — qa_gate --run: verirrter Traceback kippt keinen grünen pytest-Lauf (#1457)
