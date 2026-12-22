@@ -1,0 +1,36 @@
+FF....                                                                   [100%]
+=================================== FAILURES ===================================
+_______ test_1478_wartende_sitzung_ohne_ticket_wird_angehalten[blocked] ________
+
+welt = <test_leitstand_warte_hinweis_1459.Welt object at 0x108ee16a0>
+status = 'blocked'
+
+    @pytest.mark.parametrize("status", ["blocked", "waiting"])
+    def test_1478_wartende_sitzung_ohne_ticket_wird_angehalten(welt, status):
+        welt.setze("t88", status, labels={})
+        r = welt.stop("Stand.\n❗ Du: t88 wartet auf deine Antwort")
+>       assert r.returncode == 2, r.stderr
+E       AssertionError: 
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/v/bin/python3.14', '/Users/hem/Develo....claude/worktrees/issue-1478-warte-hinweis/core/hooks/leitstand_warte_hinweis.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_leitstand_warte_hinweis_1459.py:158: AssertionError
+_______ test_1478_wartende_sitzung_ohne_ticket_wird_angehalten[waiting] ________
+
+welt = <test_leitstand_warte_hinweis_1459.Welt object at 0x109050910>
+status = 'waiting'
+
+    @pytest.mark.parametrize("status", ["blocked", "waiting"])
+    def test_1478_wartende_sitzung_ohne_ticket_wird_angehalten(welt, status):
+        welt.setze("t88", status, labels={})
+        r = welt.stop("Stand.\n❗ Du: t88 wartet auf deine Antwort")
+>       assert r.returncode == 2, r.stderr
+E       AssertionError: 
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/v/bin/python3.14', '/Users/hem/Develo....claude/worktrees/issue-1478-warte-hinweis/core/hooks/leitstand_warte_hinweis.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_leitstand_warte_hinweis_1459.py:158: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_leitstand_warte_hinweis_1459.py::test_1478_wartende_sitzung_ohne_ticket_wird_angehalten[blocked]
+FAILED tests/test_leitstand_warte_hinweis_1459.py::test_1478_wartende_sitzung_ohne_ticket_wird_angehalten[waiting]
+2 failed, 4 passed, 11 deselected in 0.70s
