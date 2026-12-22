@@ -2,5 +2,6 @@
   "link_handlers": [
     { "kind": "url", "pattern": "^https://github\\.com/user-attachments/assets/[0-9A-Za-z-]+(?:[?#].*)?$" },
     { "kind": "url", "pattern": "^https://private-user-images\\.githubusercontent\\.com/.+" },
-    { "kind": "url", "pattern": "^https://github\\.com/[^/]+/[^/]+/assets/[0-9]+/[0-9A-Za-z-]+(?:[?#].*)?$" }
+    { "kind": "url", "pattern": "^https://github\\.com/[^/]+/[^/]+/assets/[0-9]+/[0-9A-Za-z-]+(?:[?#].*)?$" },
+    { "kind": "file", "pattern": "\\.(?:[pP][nN][gG]|[jJ][pP][eE]?[gG]|[gG][iI][fF]|[wW][eE][bB][pP])$" }
   ] }

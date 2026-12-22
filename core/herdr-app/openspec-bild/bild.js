@@ -83,11 +83,118 @@ export async function behandle(click, { exec, openOverlay, notify, ordner, anzei
     const lauf = await exec(befehl.command, befehl.args, { timeout: 25000 });
     const masse = lauf?.code === 0 ? parseMasse(lauf.stdout) : null;
     if (masse) {
+      const pfad = `${anzeige ?? ordner}/${befehl.name}`;
       openOverlay({ mod: "openspec-bild", kind: "dialog", width: 0.9, height: 0.9,
-                    props: { pfad: `${anzeige ?? ordner}/${befehl.name}`, ...masse } });
+                    props: { pfad, ...masse, liste: [pfad], index: 0 } });
       return "handled";
     }
   } catch { /* Rückfall unten */ }
   try { notify(MELDUNG); } catch { /* Meldung ist Zugabe */ }
+  return "pass";
+}
+
+// --- Bild-Dateien, Zoom, Verschieben, Blättern (#1448) ---------------------------------
+// Datei-Regel buchstabengleich mit mod.json (kind "file"); ohne (?i), das JS nicht kennt.
+export const DATEI_REGEL = "\\.(?:[pP][nN][gG]|[jJ][pP][eE]?[gG]|[gG][iI][fF]|[wW][eE][bB][pP])$";
+const DATEI_MUSTER = new RegExp(DATEI_REGEL);
+const PFAD_IM_TEXT = /[^\s()[\]{}<>"'`,;|]+\.(?:png|jpe?g|gif|webp)(?![0-9A-Za-z_])/gi;
+
+export const istBildPfad = pfad => typeof pfad === "string" && DATEI_MUSTER.test(pfad);
+
+const endlich = x => typeof x === "number" && Number.isFinite(x);
+const klemme = (x, min, max) => Math.min(max, Math.max(min, x));
+export const ZOOM_MAX = 8;
+
+// Neuer Zoomstand: 1 = passend, höchstens ZOOM_MAX; Schritt 0 oder ungültig: passend.
+export function zoomen(stand, schritt) {
+  if (!endlich(stand) || !endlich(schritt) || schritt === 0) return 1;
+  return klemme(stand * schritt, 1, ZOOM_MAX);
+}
+
+// Versatz so, dass das vergrößerte Bild die Fläche nie freigibt; ohne Überstand mittig.
+export function verschieben(zoom, versatz, bild, flaeche) {
+  if (!endlich(zoom) || zoom <= 1) return { x: 0, y: 0 };
+  const m = passt(bild?.breite, bild?.hoehe, flaeche?.breite, flaeche?.hoehe);
+  const achse = (wert, groesse, platz) => {
+    const ueber = Math.max(0, (groesse * zoom - platz) / 2);
+    return endlich(wert) && ueber > 0 ? klemme(wert, -ueber, ueber) : 0;
+  };
+  return { x: achse(versatz?.x, m.breite, flaeche?.breite), y: achse(versatz?.y, m.hoehe, flaeche?.hoehe) };
+}
+
+// Nächster Index in Richtung (-1/+1), ohne Umlauf.
+export function blaettern(liste, index, richtung) {
+  const n = Array.isArray(liste) ? liste.length : 0;
+  if (n <= 1) return 0;
+  const i = endlich(index) ? Math.trunc(index) : 0;
+  return klemme(i + Math.sign(endlich(richtung) ? richtung : 0), 0, n - 1);
+}
+
+function aufloesen(pfad, cwd) {
+  if (typeof pfad !== "string" || !pfad) return null;
+  if (pfad.startsWith("/")) return pfad;
+  if (typeof cwd !== "string" || !cwd.startsWith("/")) return null;
+  return `${cwd.replace(/\/+$/, "")}/${pfad.replace(/^(?:\.\/)+/, "")}`;
+}
+
+async function lesbarSicher(lesbar, pfad) {
+  try { return Boolean(await lesbar(pfad)); } catch { return false; }
+}
+
+// Lesbare Bildpfade aus den Zeilen, einmal, in Reihenfolge; der geklickte ist immer dabei.
+export async function bildpfade(zeilen, cwd, geklickt, lesbar) {
+  const ziel = aufloesen(geklickt, cwd);
+  const gesehen = new Set(), liste = [];
+  for (const zeile of Array.isArray(zeilen) ? zeilen : []) {
+    for (const treffer of String(zeile).match(PFAD_IM_TEXT) ?? []) {
+      const p = aufloesen(treffer, cwd);
+      if (!p || gesehen.has(p)) continue;
+      gesehen.add(p);
+      if (p === ziel || await lesbarSicher(lesbar, p)) liste.push(p);
+    }
+  }
+  if (ziel && !liste.includes(ziel)) liste.push(ziel);
+  return liste;
+}
+
+// POSIX sh: $1 Quelldatei, $2 Ordner, $3 Name; Maße wie beim Laden (sips).
+const KOPIER_SKRIPT = `set -u
+mkdir -p "$2" || exit 1
+f="$2/$3"
+tmp=$(mktemp "$2/.kopie.XXXXXX") || exit 1
+trap 'rm -f "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+cp -- "$1" "$tmp" && [ -s "$tmp" ] && mv -f "$tmp" "$f" || exit 1
+${SKRIPT.slice(SKRIPT.indexOf("m=$(sips"))}`;
+
+const kopierName = pfad =>
+  `${hash(pfad)}-${(pfad.split("/").pop() || "").replace(/[^0-9A-Za-z.-]/g, "").slice(0, 64) || "bild"}`;
+
+// Kopiert eine lokale Bilddatei in den Zwischenspeicher; {pfad, breite, hoehe} oder null.
+export async function kopiere(quelle, { exec, ordner, anzeige }) {
+  const name = kopierName(quelle);
+  const lauf = await exec("sh", ["-c", KOPIER_SKRIPT, "sh", quelle, ordner, name], { timeout: 15000 });
+  const masse = lauf?.code === 0 ? parseMasse(lauf.stdout) : null;
+  return masse ? { pfad: `${anzeige ?? ordner}/${name}`, ...masse } : null;
+}
+
+const DATEI_MELDUNG = { title: "Bild nicht geladen", body: "Es öffnet sich im Standardprogramm.", level: "error" };
+
+// handleLink für Bild-Dateipfade: kopieren, Dialog mit Liste zum Blättern, sonst "pass".
+export async function behandleDatei(click, deps) {
+  const link = click?.link;
+  const cwd = deps.cwd ?? click?.source?.cwd ?? null;
+  const quelle = link?.kind === "file" && istBildPfad(link.path) ? aufloesen(link.path, cwd) : null;
+  if (!quelle) return "pass";
+  try {
+    const bild = await kopiere(quelle, deps);
+    if (bild) {
+      const liste = await bildpfade(deps.zeilen, cwd, quelle, deps.lesbar);
+      deps.openOverlay({ mod: "openspec-bild", kind: "dialog", width: 0.9, height: 0.9,
+                         props: { ...bild, liste, index: Math.max(0, liste.indexOf(quelle)) } });
+      return "handled";
+    }
+  } catch { /* Rückfall unten */ }
+  try { deps.notify(DATEI_MELDUNG); } catch { /* Meldung ist Zugabe */ }
   return "pass";
 }
