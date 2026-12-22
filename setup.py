@@ -789,32 +789,22 @@ def generate_settings_json(project_path: Path, modules: list):
 
 
 def generate_settings_json_plugin_mode(project_path: Path, modules: list):
-    """Generate settings.json using ${CLAUDE_PLUGIN_ROOT} references — no hook files copied."""
-    hooks_json_path = FRAMEWORK_ROOT / "hooks" / "hooks.json"
-    if not hooks_json_path.exists():
-        print("  ERROR: hooks/hooks.json not found in plugin root — cannot generate plugin-mode settings.")
+    """Plugin-Modus (#1435): nur `enabledPlugins` eintragen, Rest der Datei bleibt.
+
+    Hooks mit `${CLAUDE_PLUGIN_ROOT}` waeren in Projekt-Einstellungen wirkungslos."""
+    path = project_path / ".claude" / "settings.json"
+    try:
+        settings = json.loads(path.read_text()) if path.exists() else {}
+    except ValueError:
+        settings = None
+    if not isinstance(settings, dict):
+        print("  WARNING: .claude/settings.json nicht lesbar — bleibt unveraendert.")
         return
-
-    hooks_data = json.loads(hooks_json_path.read_text())
-
-    settings = {
-        "permissions": {
-            "allow": ["Bash", "WebSearch", "WebFetch"],
-            "deny": [],
-            "ask": []
-        },
-        "hooks": hooks_data["hooks"]
-    }
-
-    if modules:
-        settings["env"] = {
-            "OPENSPEC_ENABLED_MODULES": ",".join(modules)
-        }
-
-    settings_path = project_path / ".claude" / "settings.json"
-    with open(settings_path, 'w') as f:
-        json.dump(settings, f, indent=2)
-    print(f"  Generated: .claude/settings.json (plugin mode, modules: {modules or 'none'})")
+    enabled = settings.setdefault("enabledPlugins", {})
+    if not any(str(k).startswith("agent-os-openspec@") for k in enabled):
+        enabled["agent-os-openspec@henemm-private"] = True
+        path.write_text(json.dumps(settings, indent=2) + "\n")
+        print("  Updated: .claude/settings.json (enabledPlugins)")
 
 
 def install_plugin_mode(project_path: Path, modules: list):
@@ -841,8 +831,11 @@ def install_plugin_mode(project_path: Path, modules: list):
 
     print("\nGenerating configuration...")
     generate_settings_json_plugin_mode(project_path, modules)
-    generate_config_yaml(project_path, modules)
-    create_spec_template(project_path)
+    # Vorhandene Projektdateien bleiben unangetastet (#1435).
+    if not (project_path / "openspec.yaml").exists():
+        generate_config_yaml(project_path, modules)
+    if not (project_path / "docs" / "specs" / "_template.md").exists():
+        create_spec_template(project_path)
     create_workflows_dir(project_path)
     ensure_gitignore_entries(project_path)
 
@@ -860,8 +853,9 @@ def install_plugin_mode(project_path: Path, modules: list):
         json.dump(version_info, f, indent=2)
     print("  Created: .claude/framework_version.json")
 
-    print("\nCreating CLAUDE.md...")
-    create_claude_md(project_path)
+    if not (project_path / "CLAUDE.md").exists():
+        print("\nCreating CLAUDE.md...")
+        create_claude_md(project_path)
 
     print("\n" + "=" * 50)
     print("Setup complete! (Plugin Mode)")
