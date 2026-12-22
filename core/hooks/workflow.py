@@ -4697,12 +4697,32 @@ def _reset_approvals_on_backstep(data: dict, current: str, target: str) -> None:
     if tgt_idx >= cur_idx:
         return
     if tgt_idx < PHASES.index("phase4_approved"):
+        _remember_spec_approval(data)
         data["spec_approved"] = False
         _retire_briefing(data, current, target)
     if tgt_idx < PHASES.index("phase6_implement"):
         data["green_approved"] = False
     if tgt_idx < PHASES.index("phase8_complete"):
         _drop_delivery_fields(data)
+
+
+def _remember_spec_approval(data: dict) -> None:
+    """Freigegebenen Stand vor dem Ruecksprung merken (#1465).
+
+    War die Spec freigegeben und hat das Briefing einen eingefrorenen
+    Spec-Hash, landet eine Kopie als `spec_approval_carry`; `auto-approve`
+    uebernimmt die Freigabe, solange dieser Teil unveraendert ist. Ohne
+    vorherige Freigabe faellt ein altes carry weg.
+    """
+    entry = data.get("po_briefing")
+    if (data.get("spec_approved") is True and isinstance(entry, dict)
+            and entry.get("spec_frozen_sha256")):
+        data["spec_approval_carry"] = {
+            "briefing": dict(entry),
+            "frozen_sha256": entry["spec_frozen_sha256"],
+        }
+    else:
+        data.pop("spec_approval_carry", None)
 
 
 # Auslieferungs- und Deploy-Stand: faellt bei Ruecksprung und `upgrade` weg (#1021).
@@ -7655,6 +7675,37 @@ def _apply_spec_approval(data: dict, trigger: str) -> list:
     return exceeded
 
 
+def _carry_spec_approval(data: dict, spec_content: str):
+    """Freigabe nach Ruecksprung uebernehmen (#1465), auch im Modus manual.
+
+    Nur wenn `spec_approval_carry` vorliegt, die Spec ueberarbeitet wurde
+    (Gesamt-Hash neu, sonst bleibt #647: unveraenderte Spec nicht erneut
+    freigeben) und der eingefrorene Spec-Teil unveraendert ist: altes Briefing
+    wieder registrieren, Phase 4, Protokoll, speichern. Sonst None (normaler
+    Weg, carry bleibt).
+    """
+    carry = data.get("spec_approval_carry")
+    if not (isinstance(carry, dict) and isinstance(carry.get("briefing"), dict)):
+        return None
+    if carry["briefing"].get("spec_sha256") == spec_sha256(spec_content):
+        return None
+    frozen = frozen_spec_sha256(spec_content)
+    if not carry.get("frozen_sha256") or carry["frozen_sha256"] != frozen:
+        return None
+    briefing = carry["briefing"]
+    data["po_briefing"] = briefing
+    data.pop("spec_approval_carry", None)
+    exceeded = _apply_spec_approval(data, "auto")
+    record_approval(
+        data, "spec", "auto",
+        "Freigabe nach Rücksprung übernommen (eingefrorener Spec-Teil unverändert)",
+        evidence={"frozen_sha256": frozen, "briefing": briefing.get("file")},
+    )
+    _save_active(data)
+    return ("done", "Freigabe nach Rücksprung übernommen "
+            "(eingefrorener Spec-Teil unverändert)", exceeded or [])
+
+
 def _auto_approve_decision() -> "tuple[str, str, list]":
     """Pruefkette fuer `auto-approve` (#470): (verdict, reason, budget_exceeded).
 
@@ -7669,12 +7720,12 @@ def _auto_approve_decision() -> "tuple[str, str, list]":
     config = trusted_config()
     if not isinstance(config, dict):
         return "human", "wirksame Config nicht lesbar", []
-    if autonomy_mode() != "auto":
-        return "human", "Modus manual", []
     try:
         data, _name = _read_active()
     except SystemExit:
         return "human", "kein aktiver Workflow", []
+    if autonomy_mode() != "auto" and not data.get("spec_approval_carry"):
+        return "human", "Modus manual", []
     if data.get("current_phase") != "phase3_spec":
         return "human", f"Phase {data.get('current_phase')} statt phase3_spec", []
     if not data.get("spec_file"):
@@ -7684,6 +7735,11 @@ def _auto_approve_decision() -> "tuple[str, str, list]":
     spec_content = _read_spec_content(data)
     if spec_content is None:
         return "human", "Spec nicht lesbar", []
+    carried = _carry_spec_approval(data, spec_content)
+    if carried is not None:
+        return carried
+    if autonomy_mode() != "auto":
+        return "human", "Modus manual", []
     adr_err = _check_adr(data, config)
     if adr_err:
         return "human", "ADR: " + adr_err, []
