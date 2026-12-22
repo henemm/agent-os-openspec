@@ -13,7 +13,9 @@ Konsumenten-Projekte nach `.claude/scripts/ship.py` (neben `ci_spec_gate.py`).
                                     [--timeout S] [--interval S] [--no-wait] [--dry-run]
 
 Ausgabe: `BRANCH=`, `PR=<url>`, `CI=green|red|none|pending|timeout|skipped`,
-`FAILED_CHECKS=a,b` (nur bei rot), `MERGED=yes|no|skipped`, bei PR mit Notizdatei
+`FAILED_CHECKS=a,b` (nur bei rot), `UPDATED=<Runden>` (nur wenn --merge den Zweig vorher
+auf den Stand der Basis brachte und die CI erneut abwartete, #1426),
+`MERGED=yes|no|skipped`, bei PR mit Notizdatei
 `RELEASE=yes|pending` (#1326, Exit-Code haengt nur am Merge), dazu Hinweise auf stderr.
 Exit 0 = gepusht, PR vorhanden, CI gruen oder ohne Checks und, falls verlangt, gemergt.
 Exit 1 = CI rot/Timeout, Merge nicht moeglich. Exit 2 = Vorbedingung verletzt (Default-
@@ -39,6 +41,8 @@ CHECKS_GRACE_S = 90          # so lange duerfen sich Checks nach dem Push noch r
 PUSH_BACKOFF_S = (2, 4, 8)
 RELEASE_WAIT_S = 2400        # so lange wartet --merge, bis eine Notiz veroeffentlicht ist (#1326)
 RELEASE_INTERVAL_S = 30
+UPDATE_ROUNDS = 3            # so oft holt --merge den Stand der Basis nach (#1426)
+HEAD_WAIT_S = 60             # so lange darf der neue PR-Kopf nach update-branch ausbleiben
 _OK_CONCLUSIONS = {"SUCCESS", "NEUTRAL", "SKIPPED"}
 _PENDING_STATES = {"PENDING", "EXPECTED"}
 
@@ -463,7 +467,8 @@ def classify(rollup: list) -> "tuple[str, list[str]]":
 
 def pr_view(number: int) -> "dict | None":
     res = _gh("pr", "view", str(number), "--json",
-              "statusCheckRollup,mergeStateStatus,mergeable,url,isDraft,headRefName")
+              "statusCheckRollup,mergeStateStatus,mergeable,url,isDraft,headRefName,"
+              "headRefOid,baseRefName")
     if res.returncode != 0:
         return None
     try:
@@ -502,6 +507,82 @@ def wait_ci(number: int, timeout_s: int, interval_s: int) -> "tuple[str, list[st
         if elapsed >= timeout_s:
             return "timeout", [], view
         time.sleep(max(5, interval_s))
+
+
+def behind_by(number: int, view: "dict | None" = None) -> "int | None":
+    """#1426: Um wie viele Commits liegt der PR-Zweig hinter seiner Basis? None = unbekannt."""
+    view = view or pr_view(number) or {}
+    head, base = view.get("headRefOid"), _strip_origin(view.get("baseRefName"))
+    if not head or not base:
+        return None
+    repo = _origin_repo() or "{owner}/{repo}"
+    res = _gh("api", f"repos/{repo}/compare/{base}...{head}", "--jq", ".behind_by")
+    if res.returncode != 0:
+        return None
+    try:
+        return int(res.stdout.strip())
+    except ValueError:
+        return None
+
+
+def _wait_new_head(number: int, old: "str | None", interval_s: int) -> bool:
+    """#1426: Erst wenn der PR-Kopf nach dem Update neu ist, gehoert die CI zum neuen Stand."""
+    start = time.monotonic()
+    while True:
+        head = (pr_view(number) or {}).get("headRefOid")
+        if head and head != old:
+            return True
+        if time.monotonic() - start >= HEAD_WAIT_S:
+            return False
+        time.sleep(max(1, min(interval_s, 10)))
+
+
+def bring_up_to_date(number: int, timeout_s: int,
+                     interval_s: int) -> "tuple[str, int, list[str]]":
+    """#1426: Zweig auf den Stand der Basis bringen und CI erneut abwarten, hoechstens
+    UPDATE_ROUNDS Runden. Liefert (Ergebnis, Runden, rote Checks); Ergebnis `ok` = mergen,
+    `behind` = Basis zieht weiter, `update-failed`, sonst der CI-Zustand nach dem Update."""
+    rounds = 0
+    while True:
+        view = pr_view(number) or {}
+        if not behind_by(number, view):  # 0 oder unbekannt: nie allein wegen Abfragefehler blocken
+            return "ok", rounds, []
+        if rounds >= UPDATE_ROUNDS:
+            return "behind", rounds, []
+        res = _gh("pr", "update-branch", str(number))
+        if res.returncode != 0:
+            _note(f"gh pr update-branch fehlgeschlagen: {res.stderr.strip()[:300]}")
+            return "update-failed", rounds, []
+        rounds += 1
+        if not _wait_new_head(number, view.get("headRefOid"), interval_s):
+            _note(f"nach gh pr update-branch kein neuer Stand binnen {HEAD_WAIT_S} s")
+            return "update-failed", rounds, []
+        state, failed, _view = wait_ci(number, timeout_s, interval_s)
+        if state not in {"green", "none"}:
+            return state, rounds, failed
+
+
+def update_gate(number: int, timeout_s: int, interval_s: int) -> "int | None":
+    """#1426: None = weiter zum Merge, sonst Exit-Code (MERGED=no ist dann ausgegeben)."""
+    result, rounds, failed = bring_up_to_date(number, timeout_s, interval_s)
+    if rounds:
+        print(f"UPDATED={rounds}")
+    if result == "ok":
+        return None
+    if result == "behind":
+        _note(f"Zweig liegt nach {UPDATE_ROUNDS} Aktualisierungen noch hinter der Basis "
+              "(andere Auslieferungen laufen gleichzeitig): nicht gemergt, später erneut")
+        reason = "Zweig hinter der Basis"
+    elif result == "update-failed":
+        reason = "Zweig nicht auf den Stand der Basis zu bringen"
+    else:
+        print(f"CI={result}")
+        if failed:
+            print("FAILED_CHECKS=" + ",".join(failed))
+        reason = f"CI {result} nach Aktualisierung"
+    print("MERGED=no")
+    ship_status("failed", f"PR {number}: {reason}")
+    return 1
 
 
 def merge_pr(number: int, method: str, is_draft: bool) -> bool:
@@ -726,11 +807,21 @@ def main(argv: "list[str] | None" = None) -> int:
         print("MERGED=no")
         ship_status("failed", f"PR {number}: Schließ-Vermerk fehlt")
         return 1
+    gate = update_gate(number, args.timeout, args.interval)  # #1426: nacheinander ausliefern
+    if gate is not None:
+        return gate
     try:
         notes = pr_note_files(f"origin/{base}") if base else []
     except Exception:
         notes = []
-    merged = merge_pr(number, args.merge, bool(pr.get("isDraft") or view.get("isDraft")))
+    is_draft = bool(pr.get("isDraft") or view.get("isDraft"))
+    merged = merge_pr(number, args.merge, is_draft)
+    if not merged and (behind_by(number) or 0) > 0:  # Basis zog waehrend des Wartens weiter
+        _note("Merge abgelehnt, Zweig liegt hinter der Basis: einmal aktualisieren")
+        gate = update_gate(number, args.timeout, args.interval)
+        if gate is not None:
+            return gate
+        merged = merge_pr(number, args.merge, is_draft)
     print(f"MERGED={'yes' if merged else 'no'}")
     if merged:
         ship_status("done", f"PR {number} gemergt")

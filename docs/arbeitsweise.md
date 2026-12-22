@@ -80,7 +80,8 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
 
 - **Weg:** eigener Branch → PR mit `Closes #<N>` → CI (`tests` immer; `spec-gate` und
   `release-readiness` bei PRs) → Squash-Merge (Repo-Konvention: Commit-Titel endet mit `(#<PR>)`).
-  `scripts/ship.py` erledigt Push, PR, CI-Warten und Merge in einem Aufruf.
+  `scripts/ship.py` erledigt Push, PR, CI-Warten und Merge in einem Aufruf. Der Zweig wird vor
+  dem Merge auf den Stand der Basis gebracht, die CI läuft erneut (#1426).
 - **CI wirklich abwarten:** `gh pr checks <N> --watch` bis alle Checks fertig sind. `gh pr merge
   --auto` hat hier früher sofort gemergt, ohne auf `tests` zu warten.
 - **Spec-Gate:** Reine Doku-Änderungen (`.md`, `.txt`) sind ausgenommen. Alles andere braucht eine
