@@ -7,6 +7,84 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.108.0] - 2026-12-22
+
+### Fixed — TAP-Direktive „# TODO“/„# SKIP“ an ok/not-ok-Zeile ist kein Platzhalter (#708)
+
+- `tdd_enforcement._find_placeholder` schneidet die TAP-Direktive (`# TODO …`, `# SKIP …`) von `ok`/`not ok`-Zeilen ab, bevor es nach Platzhaltern sucht; ein echtes RED-Artefakt von `node --test` mit todo-Tests wird nicht mehr abgelehnt. Testname und andere Zeilen werden weiter geprüft.
+
+### Fixed — Test hinterlässt keinen override_token-Zustand mehr (#840)
+- `tests/test_selfexplaining_gates.py` importiert `override_token` vor den Patches; vorher blieb ein gepatchtes `find_project_root` im Modul-Cache und ließ `test_state_files_source_422`/`test_state_followups_425` im seriellen Lauf scheitern.
+
+### Fixed — qa_gate zählt Wartezeit auf Rechnersperren nicht mehr als BROKEN (#879)
+- Neu, optional: `qa_gate.start_signal: true`. Der Testbefehl legt `$QA_GATE_START_FILE` an, sobald seine Tests beginnen; davor zählt nur `qa_gate.wait_timeout` (Standard 21600 s), nicht `run_timeout`.
+- Endet der Lauf vor dem Start (Exit != 0) oder läuft die Wartegrenze ab, meldet `qa_gate.py --run` „NICHT GELAUFEN“ (Exit 3) ohne BROKEN-Verdict und ohne Stempel. Echte Fehler und Hänger nach dem Start bleiben BROKEN.
+- Ohne Opt-in unverändert.
+
+### Fixed — keine eingecheckten `__pycache__`-Dateien mehr (#980)
+
+- 19 versehentlich versionierte `__pycache__/*.pyc` (`core/hooks/`, `tests/`) sind aus dem Index entfernt; lokale Dateien bleiben. `.gitignore` nennt den Ordner schon, wirkt aber nicht auf bereits erfasste Dateien. Die Aussage im CHANGELOG 4.48.68 („entfernt“) stimmt damit erst jetzt.
+- Neuer Test `tests/test_keine_pycache_im_index_980.py` hält sie draußen. Weder Hooks noch Plugin-Paket erwarten die `.pyc`-Dateien aus dem Repo (Suche ohne Treffer).
+
+### Fixed — Test `test_ac1_only_added_lines_count_not_deleted` ist unabhängig vom Ordnerpfad (#1051)
+
+- Ursache: Der Test prüfte `"100" not in blocked`; die Sperrmeldung enthält seit dem config.yaml-Hinweis den Ordnerpfad, in dem „100“ vorkommen kann (z. B. `/tmp/claude-1000/…`).
+- Der Test prüft jetzt gezielt `"Produktiv 100/" not in blocked` neben der bestehenden Prüfung `"Produktiv 10/5"`; gelöschte Zeilen mitzuzählen bleibt rot.
+
+### Fixed — Testläufe hinterlassen keine stundenlang laufenden Aufraeumer-Prozesse (#1052)
+
+- Ursache: Übergabe-Tests starten `herdr_bridge.py handoff-cleanup[-self]` abgekoppelt (`start_new_session`); mit simuliertem herdr ruht die Vorgängerin nie, der Prozess beobachtet bis zu 12 h. Beendet wurde er nur im Teardown am Lauf-Ende (#1000); wird der Lauf per SIGTERM/SIGHUP (Zeitlimit, geschlossenes Fenster) oder SIGKILL abgebrochen, fehlt der Teardown und der Prozess bleibt als Waise (PPID 1) stehen.
+- `tests/conftest.py`: Signalbehandlung beendet die eigenen Aufraeumer auch bei SIGTERM/SIGHUP; beim Start eines Laufs werden Aufraeumer aus abgebrochenen früheren Läufen beendet (Skript im Temp-Ordner der Läufe, älter als 2 h; jüngere gehören womöglich einem laufenden Lauf einer anderen Sitzung).
+- Neuer Test `tests/test_aufraeumer_haengen_1052.py`.
+
+### Changed — Nachprüfung ohne override (#1081)
+
+- Nach dem zweiten BROKEN folgt genau eine enge Nachprüfung der behobenen Befunde („Auto-Nachprüfung der behobenen Befunde“, Claude führt sie selbst aus); `agent_spawn_gate` lässt diesen dritten Start ohne `override` zu. Betrifft ein Befund Produktumfang oder sichtbares Verhalten, fragt die Sitzung stattdessen den PO.
+- Ab dem dritten BROKEN (oder einem anderen Urteil als BROKEN/VERIFIED nach zwei BROKEN) sperrt das Gate; die Meldung verweist auf die Entscheidung des Leitstands, ohne Leitstand an den PO in Alltagssprache. `override` bleibt allein das Wort des PO, keine Sitzung tippt es.
+- Eine eigene Änderung nach VERIFIED (geprüfte Datei geändert oder ungeprüfte Code-Datei hinzugekommen) öffnet bei genau einem VERIFIED die Nachprüfung wie ein neuer Hauptstand (#1006); laufender Rebase, ungelöste Dateien oder fehlende Prüfbasis öffnen nichts.
+- Regelwortlaut in CLAUDE.md („Adversary-Limit“), 50-implement, pruefen, Rollen- und Architektur-Doku angeglichen.
+
+### Fixed — Grüne Ampel ohne offene Frage: keine Freigabe-Bitte an den PO (#1348)
+- `auto-approve` = human bei grünem Briefing im Auto-Modus ergibt den neuen Schritt „Auto-Freigabe offen: Grund … beheben“ (Claude, ⏳, kein „Needs you“) statt „approved“ für den PO; rote Ampel und Modus manual bleiben beim PO.
+- Die Meldung zu verworfenen Freigabe-Wörtern nennt das einschränkende Wort (z. B. „aber“).
+- `30-write-spec` und Leitstand-Anweisung: bei grüner Ampel `auto-approve` statt Stichwort, „Keine offene Frage“-Hinweis im Modus manual.
+
+### Fixed — Prüfgate erkennt deutsche Zusammenfassungen und Vitest (#1349, #878)
+- `qa_gate.py` wertet Schlusszeilen wie `Selbsttest: 14 ok, 0 Fehler` und `41 Prüfungen bestanden, 0 fehlgeschlagen` sowie Vitest-Zusammenfassungen (`Test Files … passed`, `Tests … passed`) als grün aus; `auto-green` verlangt dafür kein Freigabewort mehr.
+- Rot gewinnt immer: Zahl > 0 bei `fehlgeschlagen`/`Fehler`/`failed` oder eine Zeile `exit N` mit N ≠ 0 in der Testausgabe macht sie nie grün.
+
+### Fixed — Ampel bleibt grün bei technischer Abweichung mit Tech-Lead-Freigabe (#1350)
+
+- Der `po-briefer` setzt die Ampel nicht mehr auf rot, wenn eine rein technische Abweichung in der Spec unter „Abweichungen“ mit Begründung als vom Tech Lead bzw. Leitstand freigegeben steht. Rot bleibt bei Fachlichem, Produktivdaten, sichtbarer Wirkung oder fehlender Freigabe in der Spec.
+- Auslöser: #90 (flash-u_ontologie) musste trotz reiner Technikentscheidung vom PO freigegeben werden.
+
+### Added — Rechnerleiste im Cockpit ein- und ausklappbar, wild-server sichtbar (#1370)
+
+- Die Auslastung der Rechner steht standardmäßig als eine Zeile mit farbigen Marken („iMac 2/4 frei“) in fester Reihenfolge iMac, MacBook Pro, Server, danach die übrigen; „Details“ klappt die Tabelle auf, ein Klick auf ihre Kopfzeile wieder zu. Die Wahl steht im Merker `openspec.leitstand` (`rechnerOffen`).
+- Hinweise wie „5 ruhende belegen Plätze“ stehen ausgeklappt vollständig in einer zweiten Zeile; im schmalen Fenster (unter 760) heißt es „MB Pro“ und „weg“.
+- `dirigent_auslastung.py` zeigt zusätzlich Rechner aus `hc machine ls`, die nicht in der Rechnerliste des Dirigenten stehen, mit den Plätzen aus ihrer eigenen `rechner.json` (höchstens 20 s je Rechner). Nur Anzeige: `dirigent_rechner.laden()` und `dirigent_messung.messen()` bleiben unverändert.
+
+### Added — Cockpit-Übersicht: Projekte als Favorit, übrige hinter „N weitere Projekte“ (#1373)
+
+- Jeder Projektblock trägt rechts im Kopf einen Stern (★/☆); sein Klick setzt oder löst den Favoriten (gespeichert unter `favoriten` in `openspec.leitstand`, am Gruppenschlüssel des Projekts).
+- Mit mindestens einem vorhandenen Favoriten zeigt die Übersicht nur diese als volle Blöcke, darunter die gestrichelte Zeile „N weitere Projekte“ mit Hinweisen („N Fragen warten“, „N Sitzungen arbeiten“); ein Klick zeigt die übrigen als kompakte Einzeilen, „weniger zeigen“ verbirgt sie. Zifferntasten gelten nur den vollen Blöcken.
+- Archivierte Repos erscheinen nirgends mehr (Liste, Zeile, Zahlen der Kopfzeile); ohne Archiv-Auskunft gilt keines als archiviert.
+
+### Added — Alte Leitstand-Themen werden weggeräumt (#1396)
+- `entscheidung.py ablegen` löscht entschiedene und erledigte Themen nach 30 Tagen wie alte Grundlagen; offene Themen bleiben unbegrenzt liegen.
+
+### Docs — Backlog in der Bedienung nur noch einmal beschrieben (#1400)
+
+- Doppelten Textteil im Cockpit-Absatz von `docs/bedienung.md` gestrichen.
+
+### Fixed — Veröffentlichung staut sich nicht mehr bei dichter Merge-Folge (#1426)
+
+- `release_notes.py scope` löst `--parent`/`HEAD~1` zur Commit-SHA auf, bevor es den Tested-Nachweis fragt. Bisher fand der Nachweis für den Text `HEAD~1` nie einen PR, der Hilfszweig `release/v*` fuhr deshalb immer die volle Suite (~14 min) statt des Kurzlaufs, und jeder Merge in dieser Zeit brach die Veröffentlichung ab.
+
+### Fixed — Wackeltest test_ac2_private_user_images_ohne_token (#1427)
+
+- Der Test suchte „gh “ im ganzen Protokoll; der zufällige Zwischenordnername (mktemp) endete sporadisch auf „gh“ und löste Fehlalarm aus (release-Lauf rot, Pflicht-Checks). Aufrufe werden jetzt nur am Zeilenanfang gezählt.
+
 ## [4.107.0] - 2026-12-21
 
 ### Added — Basiszweig in ship.py, Commands und Abgleich (#876)
