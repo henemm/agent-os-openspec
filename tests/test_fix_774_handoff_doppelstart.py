@@ -16,8 +16,9 @@ Vertraege aus der Spec (Implementation Details), gegen die diese Tests pruefen:
   Vermerk `handoff_same`. Vermerk mit `to`: Start nur aus der Pane `to`, sonst
   `STARTED=already`. Vermerk ohne `to` (Altstand): Verhalten wie bisher.
 
-Kein Netz: Fake-herdr aus tests/test_handoff_tab_694.py (protokolliert jeden Aufruf,
-neue Pane per `FAKE_TAB_OUT` konfigurierbar), Fake-`claude`, tmp-Projekt mit Hook-Kopie.
+Kein Netz: Fake-herdr aus tests/test_handoff_tab_694.py fuer die Gates, Stub der neuen
+Herdr-App (tests/test_herdr_app_uebergabe_1116.py, #1385) fuer die Starts (neues Terminal
+immer `t77`), Fake-`claude`, tmp-Projekt mit Hook-Kopie.
 Die Hooks laufen als echte Subprozesse aus der Hook-Kopie im tmp-Projekt.
 """
 
@@ -30,16 +31,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_feat_696_handoff_same import (  # noqa: E402
-    BUDGET, NEXT, OVER, _calls, _ctx_env, _fake, _full_env, _kv, _of, _parse, _same,
+    BUDGET, NEXT, OVER, _app, _app_env, _ctx_env, _fake, _kv, _parse, _same,
     _set_state, _state, _state_file, _wf_project, _write_usage,
 )
+from test_herdr_app_uebergabe_1116 import ICH, NEU  # noqa: E402
 from test_handoff_667 import COMMANDS_DIR, REPO_ROOT, SKILLS_DIR, WF  # noqa: E402
 from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
 OLD = "w3Z"        # Vorgaengerin (hat uebergeben)
 SUCC = "w41"       # gestartete Nachfolgerin
-THIRD = "w43"      # dritte Sitzung
 HALT_TEXT = "Übergabe ist erfolgt"
+T_OLD, T_SUCC, T_THIRD = ICH, "t41", "t43"  # dieselben Rollen als Terminals der App
 PHASE = "phase5_tdd_red"
 HOOKS_REL = ".claude/hooks"
 
@@ -58,12 +60,6 @@ FREE_BASH = [
 
 
 # --- Helpers ---------------------------------------------------------------
-
-def _tab_out(pane: str) -> str:
-    """Antwort von `tab create` des Fake-herdr mit der neuen Pane `pane`."""
-    return json.dumps({"result": {"tab": {"tab_id": "w9:t2"},
-                                  "root_pane": {"pane_id": pane}}})
-
 
 def _gate_env(proj: Path, herdr: "Path | None", pane: "str | None") -> dict:
     """Env fuer die Gates: Projekt, optional herdr mit eigener Pane."""
@@ -126,10 +122,10 @@ def _wf(proj: Path, *args: str, env: dict) -> subprocess.CompletedProcess:
 def test_chain_decision_is_first_line(tmp_path):
     """AC-1: CHAIN= ist die erste Zeile; Messzeilen danach, Startauftrag am Ende."""
     # Mit Uebergabe: CHAIN=handoff zuerst
-    proj = _wf_project(tmp_path / "handoff", config=BUDGET)
-    herdr = _fake(tmp_path / "handoff")
+    app = _app(tmp_path / "handoff", config=BUDGET)
+    proj = app.proj
     _write_usage(proj, OVER)
-    res = _wf(proj, "chain", "50-implement", env=_full_env(proj, herdr))
+    res = _wf(proj, "chain", "50-implement", env=_app_env(app))
     assert res.returncode == 0, (res.stdout, res.stderr)
     raw = [l for l in res.stdout.splitlines() if l.strip()]
     assert raw, res.stdout
@@ -203,76 +199,72 @@ def test_successor_pane_is_never_blocked(tmp_path):
 # --- AC-5 -------------------------------------------------------------------
 
 def test_third_pane_gets_already_successor_may_restart(tmp_path):
-    """AC-5: Vermerk mit to=w41 -> dritte Pane bekommt already ohne Start;
-    die Nachfolgerin w41 selbst startet genau eine Sitzung (#706-2)."""
+    """AC-5: Vermerk mit to=Nachfolgerin -> dritte Pane bekommt already ohne Start;
+    die Nachfolgerin selbst startet genau eine Sitzung (#706-2)."""
     note = {"phase": PHASE, "next": NEXT, "at": "2026-12-07T10:00:00Z",
-            "pane": OLD, "to": SUCC}
+            "pane": T_OLD, "to": T_SUCC}
 
-    proj = _wf_project(tmp_path / "third", config=BUDGET)
-    herdr = _fake(tmp_path / "third")
-    _set_state(proj, handoff_same=note, handed_over_panes=[OLD])
-    res = _same(proj, "--start", env=_full_env(proj, herdr, HERDR_PANE_ID=THIRD))
+    app = _app(tmp_path / "third", config=BUDGET)
+    proj = app.proj
+    _set_state(proj, handoff_same=note, handed_over_panes=[T_OLD])
+    res = _same(proj, "--start", env=_app_env(app, me=T_THIRD))
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, _ = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "already", ("dritte Pane darf nicht neu starten",
-                                               lines, _calls(proj))
-    for kind in ("workspace create", "tab create", "pane split", "pane run"):
-        assert _of(_calls(proj), kind) == [], (kind, _calls(proj))
+                                               lines, app.calls())
+    assert app.starts() == [], app.calls()
 
-    proj = _wf_project(tmp_path / "succ", config=BUDGET)
-    herdr = _fake(tmp_path / "succ")
-    _set_state(proj, handoff_same=note, handed_over_panes=[OLD])
-    res = _same(proj, "--start", env=_full_env(proj, herdr, HERDR_PANE_ID=SUCC,
-                                               FAKE_TAB_OUT=_tab_out("w44")))
+    app = _app(tmp_path / "succ", config=BUDGET)
+    proj = app.proj
+    _set_state(proj, handoff_same=note, handed_over_panes=[T_OLD])
+    res = _same(proj, "--start", env=_app_env(app, me=T_SUCC))
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, _ = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "yes", (lines, res.stderr)
-    assert len(_of(_calls(proj), "tab create")) == 1, _calls(proj)
-    assert len(_of(_calls(proj), "pane run")) == 1, _calls(proj)
+    assert len(app.starts()) == 1, app.calls()
 
 
 # --- AC-6 -------------------------------------------------------------------
 
 def test_note_records_target_pane_and_legacy_note_unchanged(tmp_path):
-    """AC-6: erfolgreicher Start aus w3Z -> handoff_same.to == w41, .pane == w3Z;
-    Altvermerk ohne `to` verhaelt sich wie bisher."""
-    proj = _wf_project(tmp_path / "new", config=BUDGET)
-    herdr = _fake(tmp_path / "new")
-    res = _same(proj, "--start", env=_full_env(proj, herdr, HERDR_PANE_ID=OLD,
-                                               FAKE_TAB_OUT=_tab_out(SUCC)))
+    """AC-6: erfolgreicher Start aus T_OLD -> handoff_same.to == neues Terminal,
+    .pane == T_OLD; Altvermerk ohne `to` verhaelt sich wie bisher."""
+    app = _app(tmp_path / "new", config=BUDGET)
+    proj = app.proj
+    res = _same(proj, "--start", env=_app_env(app, me=T_OLD))
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, _ = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "yes", (lines, res.stderr)
     note = _state(proj).get("handoff_same")
     assert isinstance(note, dict), _state(proj)
-    assert note.get("pane") == OLD, note
-    assert note.get("to") == SUCC, ("Ziel-Pane fehlt im Vermerk (#774)", note)
-    assert OLD in (_state(proj).get("handed_over_panes") or []), _state(proj)
+    assert note.get("pane") == T_OLD, note
+    assert note.get("to") == NEU, ("Ziel-Pane fehlt im Vermerk (#774)", note)
+    assert T_OLD in (_state(proj).get("handed_over_panes") or []), _state(proj)
 
     # Altvermerk ohne `to`: gleiche Pane -> already; andere Pane -> Start wie bisher
-    legacy = {"phase": PHASE, "next": NEXT, "at": "2026-12-07T10:00:00Z", "pane": OLD}
-    proj = _wf_project(tmp_path / "legacy_same", config=BUDGET)
-    herdr = _fake(tmp_path / "legacy_same")
+    legacy = {"phase": PHASE, "next": NEXT, "at": "2026-12-07T10:00:00Z", "pane": T_OLD}
+    app = _app(tmp_path / "legacy_same", config=BUDGET)
+    proj = app.proj
     _set_state(proj, handoff_same=legacy)
-    res = _same(proj, "--start", env=_full_env(proj, herdr, HERDR_PANE_ID=OLD))
+    res = _same(proj, "--start", env=_app_env(app, me=T_OLD))
     assert _kv(_parse(res.stdout)[0], "STARTED") == "already", res.stdout
-    assert _of(_calls(proj), "tab create") == [], _calls(proj)
+    assert app.starts() == [], app.calls()
 
-    proj = _wf_project(tmp_path / "legacy_other", config=BUDGET)
-    herdr = _fake(tmp_path / "legacy_other")
+    app = _app(tmp_path / "legacy_other", config=BUDGET)
+    proj = app.proj
     _set_state(proj, handoff_same=legacy)
-    res = _same(proj, "--start", env=_full_env(proj, herdr, HERDR_PANE_ID=THIRD))
+    res = _same(proj, "--start", env=_app_env(app, me=T_THIRD))
     assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
-    assert len(_of(_calls(proj), "tab create")) == 1, _calls(proj)
+    assert len(app.starts()) == 1, app.calls()
 
     # Altvermerk ganz ohne Pane -> already (wie bisher)
-    proj = _wf_project(tmp_path / "legacy_nopane", config=BUDGET)
-    herdr = _fake(tmp_path / "legacy_nopane")
+    app = _app(tmp_path / "legacy_nopane", config=BUDGET)
+    proj = app.proj
     _set_state(proj, handoff_same={"phase": PHASE, "next": NEXT,
                                    "at": "2026-12-07T10:00:00Z"})
-    res = _same(proj, "--start", env=_full_env(proj, herdr, HERDR_PANE_ID=THIRD))
+    res = _same(proj, "--start", env=_app_env(app, me=T_THIRD))
     assert _kv(_parse(res.stdout)[0], "STARTED") == "already", res.stdout
-    assert _of(_calls(proj), "tab create") == [], _calls(proj)
+    assert app.starts() == [], app.calls()
 
 
 # --- AC-7 -------------------------------------------------------------------

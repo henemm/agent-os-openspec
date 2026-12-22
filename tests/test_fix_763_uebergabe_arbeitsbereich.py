@@ -2,17 +2,16 @@
 
 Spec: docs/specs/fast/fix-763-uebergabe-arbeitsbereich.md
 
-- `workflow.py handoff --same --start` startet die frische Sitzung per `workspace create`
-  (eigener Eintrag in der herdr-Seitenleiste), Rueckfall Tab, dann Split.
-- Drei Uebergaben hintereinander mit Aufraeumen -> am Ende genau ein Arbeitsbereich mit
-  einem Tab und einer Sitzung.
-- Zweiter Aufruf fuer dieselbe Phase -> `already`, kein zweiter `workspace create`.
+- Seit #1385 startet `workflow.py handoff --same --start` nur noch ueber die neue Herdr-App;
+  die Tests zum entfernten Startweg des alten herdr (workspace create, Rueckfall Tab, Split,
+  Aufraeumen ueber drei Uebergaben) sind mit ihm entfallen.
+- Zweiter Aufruf fuer dieselbe Phase -> `already`, kein zweiter Start.
 - Doppelstart-Schutz: kommt der Bash-Aufruf von `workflow.py chain` bzw.
   `workflow.py handoff ... --start` aus einem Teilagenten (Hook-Eingabe traegt `agent_id`),
   blockt die Bash-Pruefung ihn (Exit 2, Meldung mit `STARTED=no`, `REASON=Teilagent`);
   ohne `agent_id` bleibt alles wie bisher (fail-open).
 
-Kein Netz: `herdr` ist das Fake-Binary aus tests/test_handoff_workspace_743.py.
+Kein Netz: `hc`/`herdr-app` sind der Stub aus tests/test_herdr_app_uebergabe_1116.py.
 """
 
 import json
@@ -24,115 +23,24 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_handoff_667 import HOOKS_DIR, NEW_PANE, PANE, _calls, _kv, _of, _parse  # noqa: E402
-from test_handoff_tab_694 import ENV_KEY, PLAN, WS, _briefs, _opt  # noqa: E402
-from test_feat_696_handoff_same import _full_env, _same, _wf_project  # noqa: E402
-from test_handoff_workspace_743 import (  # noqa: E402
-    _assert_silent_ok, _by_ws, _entry, _fake, _log_lines, _runner, _runner_env,
-)
+from test_handoff_667 import HOOKS_DIR, _handoff, _kv, _parse  # noqa: E402
 
 BASH_GATE = HOOKS_DIR / "bash_gate.py"
-
-
-def _ws_out(ws: str, pane: str) -> str:
-    return json.dumps({"result": {"type": "workspace_created",
-                                  "workspace": {"workspace_id": ws, "label": "x"},
-                                  "tab": {"tab_id": f"{ws}:t1"},
-                                  "root_pane": {"pane_id": pane, "workspace_id": ws}}})
-
-
-# --- Drei Uebergaben -> ein Arbeitsbereich ---------------------------------
-
-def test_three_same_handoffs_leave_one_workspace(tmp_path):
-    """Drei `handoff --same --start` -> je ein workspace create, kein tab create; nach drei
-    Aufraeum-Laeufen bleibt genau ein Arbeitsbereich mit einem Tab und einer Sitzung."""
-    proj = _wf_project(tmp_path / "p")
-    _briefs(proj, {547: "Phasenwechsel"})
-    herdr = _fake(tmp_path / "p")
-
-    panes = [PANE, "pane-s1", "pane-s2", "pane-s3"]
-    spaces = [WS, "w21", "w22", "w23"]
-    world = {WS: [_entry(PANE, f"{WS}:t1", WS, agent="claude"),
-                  _entry(PLAN, f"{WS}:t1", WS, owner=PANE, label="Workflow")]}
-
-    for i in range(3):
-        me, my_ws, new, new_ws = panes[i], spaces[i], panes[i + 1], spaces[i + 1]
-        before = len(_calls(proj))
-        env = _full_env(proj, herdr, HERDR_PANE_ID=me, HERDR_WORKSPACE_ID=my_ws,
-                        FAKE_WS_OUT=_ws_out(new_ws, new))
-        res = _same(proj, "--start", env=env)
-        assert res.returncode == 0, (i, res.stdout, res.stderr)
-        assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (i, res.stdout, res.stderr)
-        step = _calls(proj)[before:]
-        creates = _of(step, "workspace create")
-        assert len(creates) == 1, (i, step)
-        assert _opt(creates[0], "--label") == "#547 Phasenwechs", creates
-        assert _opt(creates[0], "--env") == f"{ENV_KEY}={me}", creates
-        assert _of(step, "tab create") == [] and _of(step, "pane split") == [], (i, step)
-        runs = _of(step, "pane run")
-        assert runs and runs[-1][:3] == ["pane", "run", new], (i, step)
-        world[new_ws] = [_entry(new, f"{new_ws}:t1", new_ws, agent="claude")]
-
-        # Nachfolgerin raeumt die Vorgaengerin auf.
-        before = len(_calls(proj))
-        renv = _runner_env(proj, herdr, HERDR_PANE_ID=new, HERDR_WORKSPACE_ID=new_ws,
-                           FAKE_PREV_WS=my_ws, FAKE_PREV_TAB=f"{my_ws}:t1",
-                           FAKE_PANES_BY_WS=_by_ws(**world))
-        _assert_silent_ok(_runner(proj, renv, prev=me), i)
-        cleanup = _calls(proj)[before:]
-        closed = [c[2] for c in _of(cleanup, "workspace close")]
-        assert closed == [my_ws], (i, cleanup)
-        assert new_ws not in closed, (i, cleanup)
-        for ws in closed:
-            world.pop(ws, None)
-
-    assert list(world) == [spaces[3]], world
-    only = world[spaces[3]]
-    assert len({p["tab_id"] for p in only}) == 1, only
-    assert [p["pane_id"] for p in only if p.get("agent")] == [panes[3]], only
-
-
-# --- Rueckfall ----------------------------------------------------------------
-
-def test_same_start_workspace_failure_falls_back(tmp_path):
-    """workspace create scheitert -> Tab (Log `Rueckfall Tab`); scheitert auch der Tab -> Split."""
-    proj = _wf_project(tmp_path / "tab")
-    herdr = _fake(tmp_path / "tab")
-    res = _same(proj, "--start", env=_full_env(proj, herdr, FAKE_WS_EXIT="1"))
-    assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
-    calls = _calls(proj)
-    tabs = _of(calls, "tab create")
-    assert len(_of(calls, "workspace create")) == 1 and len(tabs) == 1, calls
-    assert _opt(tabs[0], "--workspace") == WS, tabs
-    assert calls.index(_of(calls, "workspace create")[0]) < calls.index(tabs[0]), calls
-    assert any("handoff: workspace create" in l and "Rueckfall Tab" in l
-               for l in _log_lines(proj)), _log_lines(proj)
-
-    proj = _wf_project(tmp_path / "split")
-    herdr = _fake(tmp_path / "split")
-    res = _same(proj, "--start",
-                env=_full_env(proj, herdr, FAKE_WS_EXIT="1", FAKE_TAB_EXIT="1"))
-    assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
-    calls = _calls(proj)
-    assert len(_of(calls, "workspace create")) == 1, calls
-    assert len(_of(calls, "tab create")) == 1 and len(_of(calls, "pane split")) == 1, calls
-    assert _of(calls, "pane run")[-1][:3] == ["pane", "run", NEW_PANE], calls
 
 
 # --- already ----------------------------------------------------------------
 
 def test_second_same_start_is_already_without_second_workspace(tmp_path):
-    """Zweiter Aufruf derselben Phase aus derselben Sitzung -> already, nur ein workspace create."""
-    proj = _wf_project(tmp_path / "p")
-    herdr = _fake(tmp_path / "p")
-    env = _full_env(proj, herdr)
-    first = _same(proj, "--start", env=env)
+    """Zweiter Aufruf derselben Phase aus derselben Sitzung -> already, nur ein Start
+    (#1385: Start ueber die neue Herdr-App)."""
+    from test_herdr_app_uebergabe_1116 import _same_app  # noqa: PLC0415
+    app = _same_app(tmp_path)
+    env = app.umwelt()
+    first = _handoff(app.proj, "--same", "--start", env=env)
     assert _kv(_parse(first.stdout)[0], "STARTED") == "yes", (first.stdout, first.stderr)
-    second = _same(proj, "--start", env=env)
+    second = _handoff(app.proj, "--same", "--start", env=env)
     assert _kv(_parse(second.stdout)[0], "STARTED") == "already", second.stdout
-    calls = _calls(proj)
-    assert len(_of(calls, "workspace create")) == 1, calls
-    assert _of(calls, "tab create") == [], calls
+    assert len(app.starts()) == 1, app.calls()
 
 
 # --- Teilagent ----------------------------------------------------------------

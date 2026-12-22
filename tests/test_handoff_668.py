@@ -1,7 +1,8 @@
 """Uebergabe an frische Sitzung idempotent (Issue #668, Epic #649).
 
 Spec: docs/specs/fix-668-handoff-idempotent.md (AC-1 bis AC-6).
-Helfer aus tests/test_handoff_667.py (tmp-Projekt, Fake-Herdr, explizites Env).
+Helfer aus tests/test_handoff_667.py (tmp-Projekt, explizites Env) und
+tests/test_herdr_app_uebergabe_1116.py (Stub der neuen Herdr-App, #1385).
 """
 
 import json
@@ -12,25 +13,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
-    COMMANDS_DIR, HOOKS_DIR, REPO_ROOT, SKILLS_DIR, _auftrag, _auftrag_file, _calls, _env,
-    _fake_herdr, _handoff, _kv, _of, _parse, _project,
+    COMMANDS_DIR, HOOKS_DIR, REPO_ROOT, SKILLS_DIR, _auftrag, _auftrag_file, _env,
+    _handoff, _kv, _parse, _project,
 )
+from test_herdr_app_uebergabe_1116 import App  # noqa: E402
 
 REMOTE = "https://github.com/acme/demo.git"
 
-# Fake-Herdr, das bei `pane run` die Auftragsdatei loescht (Vermerk scheitert danach)
-FAKE_HERDR_DELETE = """#!{py}
-import json, os, sys
-args = sys.argv[1:]
-with open(os.environ["FAKE_HERDR_LOG"], "a") as f:
-    f.write(json.dumps(args) + "\\n")
-if args[:2] == ["pane", "split"]:
-    print(json.dumps({{"result": {{"pane": {{"pane_id": "pane-new"}}}}}}))
-    sys.exit(0)
-if args[:2] == ["pane", "run"]:
-    os.remove(os.environ["FAKE_DELETE"])
-    sys.exit(0)
-sys.exit(0)
+# `herdr-app` vor dem Stub, der beim Start die Auftragsdatei loescht (Vermerk scheitert danach)
+APP_DELETE = """#!{py}
+import os, sys
+os.remove(os.environ["FAKE_DELETE"])
+os.execv({stub!r}, [{stub!r}] + sys.argv[1:])
 """
 
 
@@ -66,8 +60,8 @@ def test_handoff_done_after_mark_cloud(tmp_path):
 
 def test_handoff_done_after_herdr_start(tmp_path):
     """AC-2: nach erfolgreichem --start meldet handoff HANDOFF_DONE=herdr."""
-    proj = _project(tmp_path / "p")
-    env = _env(proj, claude=True, herdr=_fake_herdr(tmp_path / "p"))
+    app = App(tmp_path / "p", phase="phase8_complete")
+    proj, env = app.proj, app.umwelt()
     assert _kv(_lines(_handoff(proj, "--start", env=env)), "STARTED") == "yes"
     again = _lines(_handoff(proj, env=env))
     assert _kv(again, "HANDOFF") == "herdr", again
@@ -138,13 +132,18 @@ def test_mark_rereads_under_lock(tmp_path, monkeypatch):
 
 def test_start_yes_when_mark_fails(tmp_path):
     """AC-5: Start erfolgreich, Vermerk scheitert -> STARTED=yes + WARN, kein REASON."""
-    proj = _project(tmp_path / "p")
-    exe = tmp_path / "p" / "herdr-del"
-    exe.write_text(FAKE_HERDR_DELETE.format(py=sys.executable))
+    app = App(tmp_path / "p", phase="phase8_complete")
+    proj = app.proj
+    exe = app.root / "appbin" / "herdr-app"
+    stub = app.root / "echt" / "herdr-app"
+    stub.parent.mkdir()
+    exe.replace(stub)
+    exe.write_text(APP_DELETE.format(py=sys.executable, stub=str(stub)))
     exe.chmod(0o755)
-    env = _env(proj, claude=True, herdr=exe, FAKE_DELETE=str(_auftrag_file(proj)))
+    env = app.umwelt(FAKE_DELETE=str(_auftrag_file(proj)))
     lines = _lines(_handoff(proj, "--start", env=env))
-    assert len(_of(_calls(proj), "pane run")) == 1, _calls(proj)
+    assert len(app.starts()) == 1, app.calls()
+    assert not _auftrag_file(proj).exists()
     assert _kv(lines, "STARTED") == "yes", lines
     assert _kv(lines, "REASON") is None, lines
     warn = _kv(lines, "WARN")

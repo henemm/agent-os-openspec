@@ -3,14 +3,15 @@
 Spec: docs/specs/feat-759-session-modell.md (AC-1 bis AC-11).
 
 Schnittstellen: `autonomy.session_model: {default, deep}` in der Projekt-Config;
-`herdr_bridge.start_session(..., model=None)` baut `exec claude --model <quoted> <prompt>`;
+`herdr_bridge.start_session(..., model=None)` startet `claude --model <name> <prompt>`;
 `workflow._session_model(nxt, data)`; `scripts/token_report.py` weist einen Block „Modell“ aus.
-Fake-herdr wie in tests/test_handoff_workspace_743.py.
+#1385: Start nur ueber die neue Herdr-App (Stub aus tests/test_herdr_app_uebergabe_1116.py);
+geprueft wird der Startbefehl in `herdr-app do space.new --argv`.
 """
 
 import importlib.util
 import json
-import shlex
+import os
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -18,10 +19,9 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_handoff_667 import REPO_ROOT, _calls, _handoff, _kv, _of, _parse, _project  # noqa: E402
+from test_handoff_667 import REPO_ROOT, _env, _handoff, _kv, _parse  # noqa: E402
 from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
-from test_handoff_workspace_743 import _fake, _start_env  # noqa: E402
-from test_feat_696_handoff_same import _full_env, _same, _set_state, _wf_project  # noqa: E402
+from test_herdr_app_uebergabe_1116 import ENV_KEY, App  # noqa: E402
 
 CFG = "autonomy:\n  session_model:\n{body}"
 LONG = "a" * 65
@@ -32,46 +32,45 @@ def _cfg(**kw) -> str:
     return CFG.format(body=body)
 
 
-def _run_line(proj: Path) -> str:
-    runs = _of(_calls(proj), "pane run")
-    assert len(runs) == 1, _calls(proj)
-    return runs[0][3]
+def _claude_argv(app: App) -> list:
+    """Startbefehl ab `claude` aus dem einzigen `herdr-app do space.new`."""
+    starts = app.starts()
+    assert len(starts) == 1, app.calls()
+    assert starts[0][1:3] == ["do", "space.new"], starts
+    argv = json.loads(starts[0][3])["argv"]
+    return argv[argv.index("claude"):]
 
 
 def _start(tmp_path, config, name="p"):
-    proj = _project(tmp_path / name, config=config)
-    herdr = _fake(tmp_path / name)
-    res = _handoff(proj, "--start", env=_start_env(proj, herdr))
+    app = App(tmp_path / name, phase="phase8_complete", config=config)
+    res = _handoff(app.proj, "--start", env=app.umwelt())
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, prompt = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    return proj, prompt
+    return app, prompt
 
 
 def _same_start(tmp_path, config, phase, score, name="s"):
-    proj = _wf_project(tmp_path / name, config=config)
-    _set_state(proj, current_phase=phase, red_test_done=False,
-               **({"intake_score": score} if score is not None else {}))
-    herdr = _fake(tmp_path / name)
-    res = _same(proj, "--start", env=_full_env(proj, herdr))
+    app = App(tmp_path / name, auftrag=False, config=config)
+    app.feld(current_phase=phase, red_test_done=False,
+             **({"intake_score": score} if score is not None else {}))
+    res = _handoff(app.proj, "--same", "--start", env=app.umwelt())
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, prompt = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    return proj, _kv(lines, "NEXT"), prompt
+    return app, _kv(lines, "NEXT"), prompt
 
 
-def _model_of(line: str):
-    parts = shlex.split(line)
-    return parts[parts.index("--model") + 1] if "--model" in parts else None
+def _model_of(argv: list):
+    return argv[argv.index("--model") + 1] if "--model" in argv else None
 
 
 # --- AC-1 -------------------------------------------------------------------
 
 def test_start_passes_model_to_claude(tmp_path):
-    proj, prompt = _start(tmp_path, _cfg(default="sonnet"))
-    line = _run_line(proj)
-    assert line.startswith("exec claude --model sonnet "), line
-    assert shlex.split(line) == ["exec", "claude", "--model", "sonnet", prompt], line
+    app, prompt = _start(tmp_path, _cfg(default="sonnet"))
+    argv = _claude_argv(app)
+    assert argv == ["claude", "--model", "sonnet", prompt], argv
 
 
 # --- AC-2 -------------------------------------------------------------------
@@ -79,10 +78,10 @@ def test_start_passes_model_to_claude(tmp_path):
 @pytest.mark.parametrize("phase,expected", [("phase2_analyse", "/20-analyse"),
                                             ("phase3_spec", "/30-write-spec")])
 def test_deep_for_stage_4_6_analyse_and_spec(tmp_path, phase, expected):
-    proj, nxt, _ = _same_start(tmp_path, _cfg(default="sonnet", deep="opus"), phase, 5,
-                               name=phase)
+    app, nxt, _ = _same_start(tmp_path, _cfg(default="sonnet", deep="opus"), phase, 5,
+                              name=phase)
     assert nxt.startswith(expected), nxt
-    assert _model_of(_run_line(proj)) == "opus", _run_line(proj)
+    assert _model_of(_claude_argv(app)) == "opus", _claude_argv(app)
 
 
 # --- AC-3 -------------------------------------------------------------------
@@ -98,26 +97,26 @@ def test_deep_for_stage_4_6_analyse_and_spec(tmp_path, phase, expected):
     ("phase7_validate", 5, "/60-validate"),
 ])
 def test_default_for_all_other_phases_and_stages(tmp_path, phase, score, expected):
-    proj, nxt, _ = _same_start(tmp_path, _cfg(default="sonnet", deep="opus"), phase, score,
-                               name=f"{phase}-{score}")
+    app, nxt, _ = _same_start(tmp_path, _cfg(default="sonnet", deep="opus"), phase, score,
+                              name=f"{phase}-{score}")
     assert nxt.startswith(expected), nxt
-    assert _model_of(_run_line(proj)) == "sonnet", _run_line(proj)
+    assert _model_of(_claude_argv(app)) == "sonnet", _claude_argv(app)
 
 
 def test_next_auftrag_issue_uses_default(tmp_path):
-    proj, _ = _start(tmp_path, _cfg(default="sonnet", deep="opus"), name="auftrag")
-    assert _model_of(_run_line(proj)) == "sonnet", _run_line(proj)
+    app, _ = _start(tmp_path, _cfg(default="sonnet", deep="opus"), name="auftrag")
+    assert _model_of(_claude_argv(app)) == "sonnet", _claude_argv(app)
 
 
 # --- AC-4 -------------------------------------------------------------------
 
 def test_only_default_or_only_deep(tmp_path):
-    proj, _, _ = _same_start(tmp_path, _cfg(default="sonnet"), "phase2_analyse", 5, name="d1")
-    assert _model_of(_run_line(proj)) == "sonnet"
-    proj, _, _ = _same_start(tmp_path, _cfg(deep="opus"), "phase2_analyse", 5, name="d2")
-    assert _model_of(_run_line(proj)) == "opus"
-    proj, _, _ = _same_start(tmp_path, _cfg(deep="opus"), "phase4_approved", 5, name="d3")
-    assert _model_of(_run_line(proj)) is None, _run_line(proj)
+    app, _, _ = _same_start(tmp_path, _cfg(default="sonnet"), "phase2_analyse", 5, name="d1")
+    assert _model_of(_claude_argv(app)) == "sonnet"
+    app, _, _ = _same_start(tmp_path, _cfg(deep="opus"), "phase2_analyse", 5, name="d2")
+    assert _model_of(_claude_argv(app)) == "opus"
+    app, _, _ = _same_start(tmp_path, _cfg(deep="opus"), "phase4_approved", 5, name="d3")
+    assert _model_of(_claude_argv(app)) is None, _claude_argv(app)
 
 
 # --- AC-5 -------------------------------------------------------------------
@@ -128,11 +127,11 @@ INVALID = ['""', '"   "', "123", "[sonnet]", "{a: b}", f'"{LONG}"', '"; rm -rf /
 
 @pytest.mark.parametrize("value", INVALID)
 def test_invalid_model_starts_without_model_flag(tmp_path, value):
-    proj, prompt = _start(tmp_path, _cfg(default=value), name="inv")
-    line = _run_line(proj)
-    assert "--model" not in shlex.split(line), line
-    assert shlex.split(line) == ["exec", "claude", prompt], line
-    assert not (proj / "PWNED").exists()
+    app, prompt = _start(tmp_path, _cfg(default=value), name="inv")
+    argv = _claude_argv(app)
+    assert "--model" not in argv, argv
+    assert argv == ["claude", prompt], argv
+    assert not (app.proj / "PWNED").exists()
 
 
 # --- AC-6 -------------------------------------------------------------------
@@ -142,40 +141,32 @@ def test_invalid_model_starts_without_model_flag(tmp_path, value):
                                     "autonomy:\n  session_model: sonnet\n",
                                     "autonomy:\n  session_model: [a, b]\n"])
 def test_absent_disabled_or_broken_config_unchanged(tmp_path, config):
-    proj, prompt = _start(tmp_path, config, name="cfg")
-    assert shlex.split(_run_line(proj)) == ["exec", "claude", prompt]
+    app, prompt = _start(tmp_path, config, name="cfg")
+    assert _claude_argv(app) == ["claude", prompt], _claude_argv(app)
 
 
 def test_start_session_without_model_builds_old_command(tmp_path, monkeypatch):
+    app = App(tmp_path / "p", auftrag=False)
+    for key, value in app.umwelt().items():
+        monkeypatch.setenv(key, value)
+    for key in ("HERDR_WORKSPACE_ID", ENV_KEY):
+        monkeypatch.delenv(key, raising=False)
     sys.path.insert(0, str(REPO_ROOT / "core" / "hooks"))
     import herdr_bridge
-    seen = []
-    monkeypatch.setattr(herdr_bridge, "_pane", lambda: "pane-x")
-    monkeypatch.setattr(herdr_bridge, "_binary", lambda: "/nonexistent-herdr")
-    monkeypatch.setattr(herdr_bridge, "ensure_plugin_enabled", lambda cwd: None)
-    monkeypatch.setattr(herdr_bridge, "_ss_tab", lambda *a: ("t", "new"))
-    monkeypatch.setattr(herdr_bridge, "_ss_verified", lambda *a, **k: (True, "ok"))
-
-    class R:
-        returncode = 0
-
-    monkeypatch.setattr(herdr_bridge, "_pp_call",
-                        lambda binary, args, t: seen.append(args) or R())
-    herdr_bridge.start_session("PROMPT", tmp_path, "l")
-    assert seen[0][3] == "exec claude PROMPT", seen
-    seen.clear()
-    herdr_bridge.start_session("PROMPT", tmp_path, "l", model="sonnet")
-    assert seen[0][3] == "exec claude --model sonnet PROMPT", seen
+    assert herdr_bridge.start_session("PROMPT", app.proj, "l", track=False)[0]
+    assert herdr_bridge.start_session("PROMPT", app.proj, "l", model="sonnet", track=False)[0]
+    argvs = [json.loads(c[3])["argv"] for c in app.calls("herdr-app")]
+    assert len(argvs) == 2, app.calls()
+    assert argvs[0][argvs[0].index("claude"):] == ["claude", "PROMPT"], argvs
+    assert argvs[1][argvs[1].index("claude"):] == ["claude", "--model", "sonnet", "PROMPT"], argvs
 
 
 # --- AC-7 -------------------------------------------------------------------
 
 def test_full_model_id_accepted_and_quoted(tmp_path):
-    proj, prompt = _start(tmp_path, _cfg(default="claude-sonnet-5-5.v1_2"), name="full")
-    line = _run_line(proj)
-    assert shlex.split(line) == ["exec", "claude", "--model", "claude-sonnet-5-5.v1_2",
-                                 prompt], line
-    assert "--model claude-sonnet-5-5.v1_2 " in line, line
+    app, prompt = _start(tmp_path, _cfg(default="claude-sonnet-5-5.v1_2"), name="full")
+    argv = _claude_argv(app)
+    assert argv == ["claude", "--model", "claude-sonnet-5-5.v1_2", prompt], argv
 
 
 # --- AC-8 -------------------------------------------------------------------
@@ -239,14 +230,16 @@ def test_docs_and_config_example_present():
 # --- AC-10 ------------------------------------------------------------------
 
 def test_without_herdr_cloud_inline_unchanged(tmp_path):
-    from test_handoff_667 import _env
-    proj = _project(tmp_path / "p", config=_cfg(default="sonnet"))
+    app = App(tmp_path / "p", config=_cfg(default="sonnet"))
+    proj = app.proj
     for kw in ({}, {"remote": True}):
-        res = _handoff(proj, "--start", env=_env(proj, claude=True, **kw))
+        env = _env(proj, claude=True, **kw)
+        env["PATH"] = str(app.root / "appbin") + os.pathsep + env["PATH"]
+        res = _handoff(proj, "--start", env=env)
         assert res.returncode == 0, (res.stdout, res.stderr)
         assert "--model" not in res.stdout, res.stdout
         assert _kv(_parse(res.stdout)[0], "STARTED") == "no", res.stdout
-    assert _calls(proj) == []
+    assert app.calls() == [], app.calls()
 
 
 # --- AC-11 ------------------------------------------------------------------

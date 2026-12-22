@@ -12,11 +12,13 @@ Vertrag (Spec, Implementation Details):
   `<cwd>/.claude/settings.json` oder `<cwd>/.claude/settings.local.json` unter
   `enabledPlugins` steht (true oder false); sonst Merge `enabledPlugins[key] = true` in
   `<cwd>/.claude/settings.local.json`.
-- `start_session` ruft `ensure_plugin_enabled(cwd)` vor `tab create` bzw. `pane split`.
+- `start_session` ruft `ensure_plugin_enabled(cwd)` vor dem Start in der Herdr-App
+  (`herdr-app do space.new`; #1385: der alte Weg `tab create`/`pane split` ist entfernt).
 
 Isolation: HOME zeigt auf tmp_path (Path.home() folgt), Prozess-cwd und CLAUDE_PROJECT_DIR
-auf ein tmp-Projekt; das echte ~/.claude wird nie gelesen oder geschrieben. herdr ist ein
-Fake-Binary, das jeden Aufruf als JSON-Zeile in FAKE_HERDR_LOG protokolliert.
+auf ein tmp-Projekt; das echte ~/.claude wird nie gelesen oder geschrieben. `hc` und
+`herdr-app` sind der Stub aus tests/test_herdr_app_uebergabe_1116.py, der jeden Aufruf als
+JSON-Zeile in `<STUB_ROOT>/calls.log` protokolliert.
 """
 
 import builtins
@@ -36,36 +38,18 @@ if str(HOOKS_DIR) not in sys.path:
 
 import herdr_bridge  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_herdr_app_uebergabe_1116 import CLAUDE, ICH, NEU, STUB  # noqa: E402
+
 KEY = "agent-os-openspec@m"
 PLUGIN_ROOT = Path(herdr_bridge.__file__).resolve().parents[2]
-PANE = "pane-own"
-NEW_PANE = "pane-new"
-NEW_TAB = "w1:t2"
-WS = "w1"
 REAL_HOME = Path(pwd.getpwuid(os.getuid()).pw_dir)
-
-FAKE_HERDR = """#!{py}
-import json, os, sys
-args = sys.argv[1:]
-with open(os.environ["FAKE_HERDR_LOG"], "a") as f:
-    f.write(json.dumps(args) + "\\n")
-kind = args[:2]
-if kind == ["tab", "create"]:
-    print(json.dumps({{"result": {{"tab": {{"tab_id": "{tab}"}},
-                                   "root_pane": {{"pane_id": "{new}"}}}}}}))
-    sys.exit(0)
-if kind == ["pane", "split"]:
-    print(json.dumps({{"result": {{"pane": {{"pane_id": "{new}"}}}}}}))
-    sys.exit(0)
-sys.exit(0)
-"""
-
 
 # --- Fixtures / Helpers ------------------------------------------------------
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
-    """Isoliertes HOME, tmp-Projekt als Prozess-cwd, gefälschtes herdr."""
+    """Isoliertes HOME, tmp-Projekt als Prozess-cwd, Stub der neuen Herdr-App."""
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
@@ -74,17 +58,21 @@ def env(tmp_path, monkeypatch):
     (proj / ".claude").mkdir()
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(proj))
     monkeypatch.chdir(proj)
-    fake = tmp_path / "bin" / "herdr-fake-728"
-    fake.parent.mkdir()
-    fake.write_text(FAKE_HERDR.format(py=sys.executable, tab=NEW_TAB, new=NEW_PANE))
-    fake.chmod(0o755)
-    log = tmp_path / "herdr_calls.log"
-    monkeypatch.setenv("FAKE_HERDR_LOG", str(log))
-    monkeypatch.setenv("HERDR_ENV", "1")
-    monkeypatch.setenv("HERDR_PANE_ID", PANE)
-    monkeypatch.setenv("HERDR_BIN_PATH", str(fake))
-    monkeypatch.delenv("HERDR_WORKSPACE_ID", raising=False)
-    monkeypatch.delenv("OPENSPEC_HANDOFF_PREV_PANE", raising=False)
+    for name in ("hc", "herdr-app"):
+        exe = tmp_path / "appbin" / name
+        exe.parent.mkdir(exist_ok=True)
+        exe.write_text(STUB.format(py=sys.executable, neu=NEU))
+        exe.chmod(0o755)
+    (tmp_path / "sock").write_text("")
+    (tmp_path / "welt.json").write_text(json.dumps({"_neu": CLAUDE, ICH: CLAUDE}))
+    log = tmp_path / "calls.log"
+    monkeypatch.setenv("STUB_ROOT", str(tmp_path))
+    monkeypatch.setenv("HC_TERMINAL_ID", ICH)
+    monkeypatch.setenv("HC_TERMINAL_SOCKET", str(tmp_path / "sock"))
+    monkeypatch.setenv("PATH", str(tmp_path / "appbin") + os.pathsep + os.environ["PATH"])
+    for key in ("HERDR_ENV", "HERDR_PANE_ID", "HERDR_BIN_PATH", "HERDR_WORKSPACE_ID",
+                "STUB_APP", "OPENSPEC_HANDOFF_PREV_PANE"):
+        monkeypatch.delenv(key, raising=False)
     assert Path.home() == home
     return {"home": home, "proj": proj, "log": log, "tmp": tmp_path}
 
@@ -130,6 +118,11 @@ def _calls(log: Path) -> list:
     if not log.exists():
         return []
     return [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
+
+
+def _space_new(log: Path) -> list:
+    """Starts in der App: Aufrufe `herdr-app do space.new <json>`."""
+    return [c for c in _calls(log) if c[:3] == ["herdr-app", "do", "space.new"]]
 
 
 def _settings_paths(home: Path, target: Path) -> list:
@@ -283,45 +276,26 @@ def test_never_raises_and_start_continues(env, monkeypatch):
     ok, _ = herdr_bridge.start_session("weiter", str(target))
     assert seen == [str(target)], "start_session ruft ensure_plugin_enabled nicht auf"
     assert ok is True
-    assert any(c[:2] == ["pane", "run"] for c in _calls(env["log"])), _calls(env["log"])
+    assert len(_space_new(env["log"])) == 1, _calls(env["log"])
 
 
 # --- AC-9 --------------------------------------------------------------------
 
-def test_start_session_calls_ensure_for_tab_and_split(env, monkeypatch):
+def test_start_session_calls_ensure_before_app_start(env, monkeypatch):
     seen = []
 
     def recorder(cwd):
-        # Zum Zeitpunkt des Aufrufs darf noch kein tab create / pane split gelaufen sein.
-        kinds = [c[:2] for c in _calls(env["log"])]
-        seen.append((str(cwd), list(kinds)))
+        # Zum Zeitpunkt des Aufrufs darf noch kein Start in der App gelaufen sein.
+        seen.append((str(cwd), len(_space_new(env["log"]))))
         return "test"
 
     monkeypatch.setattr(herdr_bridge, "ensure_plugin_enabled", recorder, raising=False)
     x = _target(env["tmp"], "x")
-    y = _target(env["tmp"], "y")
-
-    # Tab-Weg
-    monkeypatch.setenv("HERDR_WORKSPACE_ID", WS)
     ok, _ = herdr_bridge.start_session("p", str(x))
     assert ok is True
-    tabs = [c for c in _calls(env["log"]) if c[:2] == ["tab", "create"]]
-    assert len(tabs) == 1 and tabs[0][tabs[0].index("--cwd") + 1] == str(x)
-    assert len(seen) == 1, seen
-    assert seen[0][0] == str(x)
-    assert ["tab", "create"] not in seen[0][1]
-
-    # Split-Weg
-    env["log"].unlink()
-    seen.clear()
-    monkeypatch.delenv("HERDR_WORKSPACE_ID")
-    ok, _ = herdr_bridge.start_session("p", str(y))
-    assert ok is True
-    splits = [c for c in _calls(env["log"]) if c[:2] == ["pane", "split"]]
-    assert len(splits) == 1 and splits[0][splits[0].index("--cwd") + 1] == str(y)
-    assert len(seen) == 1, seen
-    assert seen[0][0] == str(y)
-    assert ["pane", "split"] not in seen[0][1]
+    starts = _space_new(env["log"])
+    assert len(starts) == 1 and json.loads(starts[0][3])["folder"] == str(x), starts
+    assert seen == [(str(x), 0)], seen
 
 
 # --- AC-10 -------------------------------------------------------------------

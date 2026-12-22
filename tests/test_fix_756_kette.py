@@ -32,6 +32,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
     PANE, REPO_ROOT, WF, _calls, _env, _kv, _of, _parse, _project,
 )
+from test_herdr_app_uebergabe_1116 import CLAUDE, ENV_KEY, ICH, STUB, App  # noqa: E402
+from test_handoff_667 import _handoff  # noqa: E402
 from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
@@ -173,12 +175,6 @@ def _set_world(proj: Path, panes: dict, counter: int = 0) -> None:
 
 def _world(proj: Path) -> dict:
     return json.loads(_world_file(proj).read_text())["panes"]
-
-
-def _update_pane(proj: Path, pid: str, **fields) -> None:
-    data = json.loads(_world_file(proj).read_text())
-    data["panes"][pid].update(fields)
-    _world_file(proj).write_text(json.dumps(data))
 
 
 def _herdr_env(proj: Path, herdr: Path, pane: str, ws: str, **extra) -> dict:
@@ -652,71 +648,83 @@ def _wf(proj: Path, *args: str, env: dict):
                           timeout=60)
 
 
-def _phase_handoff(proj: Path, herdr: Path, pane: str, ws: str, problems: list) -> str:
+def _app_umwelt(app: App, me: str, sid: str) -> dict:
+    return app.umwelt(me, CLAUDE_CODE_SESSION_ID=sid)
+
+
+def _naechstes_terminal(app: App, neu: str) -> None:
+    """Stub so umstellen, dass der naechste Start das Terminal `neu` anlegt."""
+    for name in ("hc", "herdr-app"):
+        (app.root / "appbin" / name).write_text(STUB.format(py=sys.executable, neu=neu))
+
+
+def _phase_handoff(app: App, welt: dict, me: str, sid: str, neu: str, sid_neu: str,
+                   problems: list) -> str:
     """Eine Phasen-Uebergabe: Teilagent versucht zu starten (muss gesperrt sein), die
-    Hauptsitzung startet die Nachfolgerin, deren Laeufer schliesst die Vorgaengerin."""
-    gate_proj = proj  # Gate laeuft im echten tmp-Projekt mit aktivem Workflow
+    Hauptsitzung startet die Nachfolgerin, diese schliesst die Vorgaengerin (`--close-prev`)."""
+    proj = app.proj
     for cmd in ("python3 .claude/hooks/workflow.py handoff --same --start",
                 "python3 .claude/hooks/workflow.py chain 50-implement"):
-        sub = _gate_stdin(cmd, gate_proj, agent_id=AGENT_ID, agent_type="general-purpose",
+        sub = _gate_stdin(cmd, proj, agent_id=AGENT_ID, agent_type="general-purpose",
                           gate=proj / ".claude" / "hooks" / "bash_gate.py")
         if sub.returncode != 2:
-            problems.append(f"Teilagent in {pane} nicht gesperrt: {cmd!r} -> Exit "
+            problems.append(f"Teilagent in {me} nicht gesperrt: {cmd!r} -> Exit "
                             f"{sub.returncode}")
-    main = _gate_stdin("python3 .claude/hooks/workflow.py handoff --same --start", gate_proj,
+    main = _gate_stdin("python3 .claude/hooks/workflow.py handoff --same --start", proj,
                        gate=proj / ".claude" / "hooks" / "bash_gate.py")
-    assert main.returncode == 0, ("Hauptsitzung", pane, main.stdout, main.stderr)
+    assert main.returncode == 0, ("Hauptsitzung", me, main.stdout, main.stderr)
 
-    before = set(_world(proj))
-    res = _wf(proj, "handoff", "--same", "--start", env=_herdr_env(proj, herdr, pane, ws))
-    assert res.returncode == 0, (pane, res.stdout, res.stderr)
+    _naechstes_terminal(app, neu)
+    before = len(app.starts())
+    res = _wf(proj, "handoff", "--same", "--start", env=_app_umwelt(app, me, sid))
+    assert res.returncode == 0, (me, res.stdout, res.stderr)
     lines, prompt = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (pane, res.stdout, res.stderr)
-    new = sorted(set(_world(proj)) - before)
-    assert len(new) == 1, (pane, _world(proj))
-    successor = new[0]
-    succ_ws = _world(proj)[successor]["ws"]
-    assert succ_ws != ws, ("#763: Nachfolgerin im eigenen Arbeitsbereich", _world(proj))
+    assert _kv(lines, "STARTED") == "yes", (me, res.stdout, res.stderr)
+    assert len(app.starts()) == before + 1, app.calls()
+    argv = json.loads(app.calls("herdr-app")[-1][3])["argv"]
+    assert argv[:2] == ["env", f"{ENV_KEY}={me}"] and argv[-1] == prompt, argv
+    assert f"--close-prev {me}" in prompt, prompt
 
-    # Vorgaengerin endet mit ⏳ und ruht; Laeufer der Nachfolgerin raeumt auf
-    _update_pane(proj, pane, status="idle", screen=f"Übergeben.\n\n{WAIT}\n")
-    _update_pane(proj, successor, status="working")
-    run = _runner(proj, _herdr_env(proj, herdr, successor, succ_ws), pane)
-    assert run.returncode == 0, (run.stdout, run.stderr)
-    assert pane not in _world(proj), ("Vorgaengerin nicht geschlossen", pane, _calls(proj))
-    assert successor in _world(proj), ("Nachfolgerin geschlossen", successor, _calls(proj))
-    return successor, succ_ws
+    # Vorgaengerin endet mit ⏳ und ruht; die Nachfolgerin raeumt sie ab
+    welt.update({me: dict(CLAUDE, status={"state": "idle"}), neu: CLAUDE})
+    app.welt(welt)
+    close = _handoff(proj, "--close-prev", me, "--timeout-ms", "900", "--grace", "0",
+                     "--retry", "0.1", env=_app_umwelt(app, neu, sid_neu))
+    assert "CLOSED=yes" in close.stdout, (close.stdout, close.stderr)
+    killed = [c[2] for c in app.calls("hc", "kill")]
+    assert me in killed, ("Vorgaengerin nicht geschlossen", me, app.calls())
+    assert neu not in killed, ("Nachfolgerin geschlossen", neu, app.calls())
+    welt.pop(me)
+    return neu
 
 
 def test_chain_two_handoffs_then_next_issue_starts(tmp_path):
     """AC-12: Issue A (#547) mit zwei Phasen-Uebergaben, dann Abschluss -> Issue B (#548)
-    startet in frischer Sitzung, A ist in der Ursprungskopie abgehakt, kein Pane der
-    aktuellen Sitzung geschlossen; Teilagenten konnten unterwegs nichts starten."""
-    proj = _project(tmp_path / "p", auftrag=False, phase="phase5_tdd_red", config=CHAIN_CFG)
+    startet in frischer Sitzung, A ist in der Ursprungskopie abgehakt, kein Terminal der
+    aktuellen Sitzung geschlossen; Teilagenten konnten unterwegs nichts starten.
+    #1385: Starts und Schliessen ueber die neue Herdr-App (Stub)."""
+    app = App(tmp_path / "p", auftrag=False, config=CHAIN_CFG)
+    proj = app.proj
     _set_state(proj, current_phase="phase5_tdd_red", red_test_done=True)
-    herdr = _fake_world_herdr(tmp_path / "p")
-    ws = "w2"
-    # Ursprungskopie: die Sitzung, die den Auftrag angenommen und #547 uebergeben hat (w1)
+    # Ursprungskopie: die Sitzung, die den Auftrag angenommen und #547 uebergeben hat
     origin_data = _auftrag_data(
-        [(547, "open"), (548, "open")], owner_key="herdr-w1",
+        [(547, "open"), (548, "open")], owner_key="session-sid-origin",
         handoff={"issue": 547, "mode": "herdr", "at": "2026-12-06T08:40:00Z",
-                 "pane": "pane-origin"})
-    # w1 laeuft weiter (pane-origin lebt): lebender Besitzer, nie verwaist (#763 AC-5)
-    origin_data["owner"] = {"key": "herdr-w1", "pid": str(os.getpid()), "boot": ""}
-    origin = _write_copy(_copy_path(proj, "w1"), origin_data)
-    # eigene Kopie der Sitzung fuer #547 im Arbeitsbereich w2 (per `queue add` angelegt)
-    own = _write_copy(_copy_path(proj, ws), _auftrag_data(
-        [(547, "open"), (548, "open")], owner_key=f"herdr-{ws}"))
-    _set_world(proj, {
-        "pane-origin": {"tab": "w1:t1", "ws": "w1", "status": "idle", "screen": "x"},
-        PANE: {"tab": f"{ws}:t1", "ws": ws, "status": "working", "screen": ""},
-    })
+                 "pane": "t1"})
+    # sie laeuft weiter: lebender Besitzer, nie verwaist (#763 AC-5)
+    origin_data["owner"] = {"key": "session-sid-origin", "pid": str(os.getpid()), "boot": ""}
+    origin = _write_copy(_auftrag_dir(proj) / "session-sid-origin.json", origin_data)
+    # eigene Kopie der Sitzung fuer #547 (per `queue add` angelegt)
+    own = _write_copy(_auftrag_dir(proj) / "session-sid-a.json", _auftrag_data(
+        [(547, "open"), (548, "open")], owner_key="session-sid-a"))
+    welt = {"t1": dict(CLAUDE, status={"state": "idle"}), ICH: CLAUDE}
+    app.welt(welt)
     problems: list = []
 
     # Uebergabe 1 (phase5 -> /50-implement) und Uebergabe 2 (phase6 -> naechster Schritt)
-    s1, ws1 = _phase_handoff(proj, herdr, PANE, ws, problems)
+    s1 = _phase_handoff(app, welt, ICH, "sid-a", "t61", "sid-b", problems)
     _set_state(proj, current_phase="phase6_implement", **GATE_OK)
-    s2, ws2 = _phase_handoff(proj, herdr, s1, ws1, problems)
+    s2 = _phase_handoff(app, welt, s1, "sid-b", "t62", "sid-c", problems)
 
     # Abschluss von #547 in der aktuellen Sitzung s2
     _set_state(proj, workflow_type="feature-fast", current_phase="phase7_validate",
@@ -726,37 +734,37 @@ def test_chain_two_handoffs_then_next_issue_starts(tmp_path):
     spec = proj / "docs" / "specs" / "feat-547-x.md"
     spec.parent.mkdir(parents=True, exist_ok=True)
     spec.write_text("# Spec\n\n## Acceptance Criteria\n\n- **AC-1:** a\n")
-    env_s2 = _herdr_env(proj, herdr, s2, ws2)
+    env_s2 = _app_umwelt(app, s2, "sid-c")
     done = _wf(proj, "complete", env=env_s2)
     assert done.returncode == 0, (done.stdout, done.stderr)
     assert not _state_file(proj).exists(), done.stdout
-    # #763 AC-5: die verwaiste Kopie von w2 ist mit in den neuen Arbeitsbereich gewandert
-    moved = _copy_path(proj, ws2)
-    assert not own.exists(), "verwaiste Kopie herdr-w2 nicht uebernommen"
+    # #763 AC-5: die verwaiste eigene Kopie ist zur aktuellen Sitzung gewandert
+    moved = _auftrag_dir(proj) / "session-sid-c.json"
+    assert not own.exists(), "verwaiste Kopie session-sid-a nicht uebernommen"
     assert _status(moved, 547) == "done", moved.read_text()
 
     # naechstes Issue #548 startet in frischer Sitzung
-    before = set(_world(proj))
+    _naechstes_terminal(app, "t63")
+    before = len(app.starts())
     res = _wf(proj, "handoff", "--start", env=env_s2)
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, prompt = _parse(res.stdout)
     assert _kv(lines, "NEXT") == "548", res.stdout
     assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    fresh = sorted(set(_world(proj)) - before)
-    assert len(fresh) == 1, _world(proj)
-    runs = [c for c in _of(_calls(proj), "pane run") if c[2] == fresh[0]]
-    assert len(runs) == 1 and runs[0][3].startswith("exec claude "), _calls(proj)
+    assert len(app.starts()) == before + 1, app.calls()
+    arg = json.loads(app.calls("herdr-app")[-1][3])
+    assert "claude" in arg["argv"] and arg["argv"][-1] == prompt, arg
+    assert arg["name"].startswith("#548"), arg
     assert "548" in prompt, prompt
 
-    # kein Pane der aktuellen Sitzung geschlossen
-    assert s2 in _world(proj), _world(proj)
-    own_tab = _world(proj)[s2]["tab"]
-    for call in _closes(proj):
-        assert call[2] not in (s2, own_tab, ws2), ("eigene Sitzung geschlossen", call)
+    # kein Terminal der aktuellen Sitzung geschlossen
+    assert s2 not in [c[2] for c in app.calls("hc", "kill")], app.calls()
+    assert [c for c in app.calls("herdr-app") if c[1:3] == ["do", "space.close"]] == [], \
+        app.calls()
 
     # #756: Ursprungskopie abgehakt, Teilagenten gesperrt
     if _status(origin, 547) != "done":
-        problems.append("Ursprungskopie herdr-w1: #547 nicht abgehakt "
+        problems.append("Ursprungskopie session-sid-origin: #547 nicht abgehakt "
                         f"({json.loads(origin.read_text())['issues']})")
     assert not problems, "\n".join(problems)
 

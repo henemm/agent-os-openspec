@@ -20,7 +20,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
-    HOOKS_DIR, WF, _calls, _env, _fake_herdr, _handoff, _kv, _parse, _project,
+    HOOKS_DIR, WF, _env, _handoff, _kv, _parse, _project,
 )
 
 ICH, VOR, NEU = "t5", "t4", "t77"
@@ -316,17 +316,6 @@ def test_hintergrund_laeufer_schliesst_und_raeumt_auftrag(tmp_path):
 
 
 # --- AC-8 -------------------------------------------------------------------
-
-def test_altes_herdr_gewinnt_und_ruft_die_app_nie(tmp_path):
-    app = _same_app(tmp_path)
-    umwelt = app.umwelt(HERDR_ENV="1", HERDR_PANE_ID="p1",
-                        HERDR_BIN_PATH=str(_fake_herdr(tmp_path)),
-                        FAKE_HERDR_LOG=str(tmp_path / "herdr.log"))
-    res = _handoff(app.proj, "--same", "--start", env=umwelt)
-    assert "STARTED=yes" in res.stdout, (res.stdout, res.stderr)
-    assert _calls(app.proj), "altes herdr nicht benutzt"
-    assert app.calls() == [], app.calls()
-
 
 def test_ausserhalb_bleibt_alles_wirkungslos(tmp_path):
     app = _same_app(tmp_path)
