@@ -72,8 +72,7 @@ Einstellung der Cloud-Sitzung gewählt. Ohne herdr und beim Weg `inline` ändert
 lässt `handoff --start` (nächstes Auftrags-Issue, Weg herdr, nicht `--same`, nicht auf macOS) den
 Starter mit `--ort <projekt>` fragen. Bei `ZIEL=iMac` startet die Sitzung per `herdr --machine iMac`
 im gemeldeten `ORDNER` (`taskpolicy -b claude …`); jede andere Antwort oder jeder Fehler → lokaler Start wie bisher.
-Nach erfolgreichem Fernstart schließt sich die Vorgängerin auf dem Quell-Rechner selbst
-(`CLEANUP=self`, Runner `herdr_bridge.py handoff-cleanup-self`, #766). Zusätzlich hat die Nachfolgerin als
+Die Vorgängerin schließt sich nicht mehr selbst (altes `handoff-cleanup-self` entfernt, #1384). Die Nachfolgerin hat als
 Schritt 1 den Auftrag, sie per `ssh <quelle>` mit `workflow.py handoff --close-prev <pane>` zu schließen und das
 zu prüfen (#706). `quelle` ist der Name, unter dem der andere Rechner den Quell-Rechner per ssh erreicht;
 ohne Angabe gilt dessen Rechnername in Kleinbuchstaben.

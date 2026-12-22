@@ -205,20 +205,6 @@ def test_watch_ends_when_a_side_is_gone(tmp_path, name, extra, needle):
     assert not list((proj / ".claude").glob("herdr_handoff_cleanup_*.lock"))
 
 
-# --- AC-9: Fernübergabe ------------------------------------------------------------
-
-@pytest.mark.parametrize("extra", [
-    {"FAKE_SCREENS": [f"{YOU}\n"]},
-    {"FAKE_WAITS": [1, 0], "FAKE_SEQ": ["blocked", "garbage", "working", "idle"],
-     "FAKE_SCREENS": [f"{YOU}\n"]},
-])
-def test_self_cleanup_is_as_persistent(tmp_path, extra):
-    proj, env = _world(tmp_path, "self", prev=PANE, evidence="auftrag", **extra)
-    env["HERDR_WORKSPACE_ID"] = PREV_WS
-    _runner(proj, env, mode=("handoff-cleanup-self", "--machine", "iMac", "--successor", "w9:p1"))
-    assert _closes(proj) == CLOSED, _log(proj)
-
-
 # --- AC-3 / AC-4: `handoff --close-prev` ---------------------------------------------
 
 def _close_prev(proj, env, *args, timeout_ms="4000"):
@@ -298,25 +284,6 @@ def test_same_prompt_has_mandatory_first_step():
         step = _step_one(prompt)
         assert f"`python3 core/hooks/workflow.py handoff --close-prev {PREV}`" in step, step
         assert prompt.index("1. ") < prompt.index("waiting --clear") < prompt.index("resume")
-
-
-def test_remote_prompt_closes_over_ssh(tmp_path):
-    root, proj, env, _ = _ort_setup(tmp_path)
-    res = _ort_run(proj, env, "handoff", "--start")
-    run = next(c for c in _remote(_ort_calls(root)) if c[2:4] == ["pane", "run"])
-    sent = shlex.split(run[5])[-1]
-    step = _step_one(sent)
-    m = re.search(r"`(ssh [^`]+)`", step)
-    assert m, (step, res.stdout)
-    argv = shlex.split(m.group(1))
-    inner = shlex.split(argv[-1])
-    assert inner[-3:] == ["handoff", "--close-prev", env["HERDR_PANE_ID"]], inner
-    # #1382: keine Variablen des alten herdr mehr im Schliess-Befehl
-    assert not [a for a in inner if a.startswith(("HERDR_ENV=", "HERDR_BIN_PATH="))], inner
-    assert any(a.startswith("CLAUDE_PROJECT_DIR=/") for a in inner), inner
-    script = inner[inner.index("python3") + 1]
-    assert Path(script).is_absolute() and script.endswith("/workflow.py"), inner
-    assert re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", argv[-2]), argv
 
 
 def test_source_host_from_config(monkeypatch):

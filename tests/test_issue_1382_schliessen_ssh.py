@@ -199,23 +199,3 @@ def test_ac5_start_mac_uebergibt_neuen_schliess_befehl(tmp_path, monkeypatch):
     _pruefe_prompt(seen[0], app)
 
 
-def test_ac5_try_remote_uebergibt_neuen_schliess_befehl(tmp_path, monkeypatch):
-    app = App(tmp_path, auftrag=False)
-    wf, bridge = _hooks(monkeypatch, app)
-    seen = []
-
-    def start_session_remote(prompt, cwd, label, machine, **kw):
-        seen.append(prompt)
-        return True, "ok"
-
-    monkeypatch.setattr(bridge, "start_session_remote", start_session_remote)
-    monkeypatch.setattr(wf, "_handoff_ort_cfg", lambda: {
-        "starter": "/x/starter.sh", "projekt": "p", "maschine": "iMac", "quelle": QUELLE})
-    monkeypatch.setattr(wf, "_handoff_ort_query", lambda starter, projekt: ("iMac", "/x"))
-    monkeypatch.setattr(wf, "_handoff_own_pane", lambda: VOR)
-    monkeypatch.setattr(wf, "_handoff_own_issue", lambda: None)
-    monkeypatch.setattr(sys, "platform", "linux")
-    ok, why = wf._handoff_try_remote(app.proj, 548, {})
-    assert ok, why
-    assert len(seen) == 1
-    _pruefe_prompt(seen[0], app)

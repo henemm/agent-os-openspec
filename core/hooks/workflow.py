@@ -8152,7 +8152,7 @@ def _cmd_handoff_close_prev(rest: list[str]) -> None:
     if parsed is None:
         sys.exit(HANDOFF_USAGE)  # stderr, Exit 1
     closed, reason = False, "keine gültige Pane der Vorgängerin angegeben"
-    if _re.fullmatch(herdr_bridge.HCS_PANE_RE, pane):
+    if _re.fullmatch(herdr_bridge.PANE_ID_RE, pane):
         extra = {"fertig": True} if fertig else {}
         closed, reason = herdr_bridge.close_predecessor(*parsed, **extra)
     print("CLOSED=yes" if closed else f"CLOSED=no\nREASON={' '.join(reason.split())}")
@@ -8662,11 +8662,10 @@ def _handoff_remote_hooks(root: Path) -> str:
         return str(hooks)
 
 
-def _handoff_try_remote(root: Path, nxt: int, auftrag: dict,
-                        info=None) -> "tuple[bool, str]":
+def _handoff_try_remote(root: Path, nxt: int, auftrag: dict) -> "tuple[bool, str]":
     """Folgesitzung auf dem vom Starter gewaehlten Rechner (#585). (False, "") = nicht
     versucht bzw. gescheitert -> lokaler Start. Nie auf macOS (Sitzung laeuft dort
-    schon auf dem iMac). `info` (dict) bekommt bei Erfolg `pane`/`workspace` (#766). Wirft nie."""
+    schon auf dem iMac); Start nur auf dem MacBook per ssh (#1251). Wirft nie."""
     try:
         cfg = _handoff_ort_cfg() or _handoff_ort_default(root)
         if cfg is None or sys.platform == "darwin":
@@ -8676,31 +8675,9 @@ def _handoff_try_remote(root: Path, nxt: int, auftrag: dict,
             return False, ""
         if ort[0] == "MacBook":  # #1251: neue Herdr-App per ssh
             return _handoff_start_mac(root, nxt, auftrag, cfg, ort[1])
-        own = _handoff_own_issue()
-        rest = [n for n in auftrag_open_issues(auftrag) if n != own]
-        pane = _handoff_own_pane()
-        close = pane and _handoff_close_line("", pane, _handoff_close_ssh(root, pane, cfg["quelle"]))
-        prompt = handoff_prompt(nxt, rest, auftrag, _handoff_remote_hooks(root), own, close=close)
-        import herdr_bridge
-        return herdr_bridge.start_session_remote(prompt, ort[1], _handoff_label(nxt),
-                                                 cfg["maschine"],
-                                                 model=_session_model(None, None),
-                                                 info=info, track=False)  # #867
+        return False, ""
     except Exception:
         return False, ""
-
-
-def _handoff_self_cleanup(info: dict) -> str:
-    """Nach erfolgreichem Fernstart (#766): Runner `handoff-cleanup-self` auf diesem Rechner
-    starten; "self" = gestartet, sonst "no". Wirft nie."""
-    try:
-        cfg = _handoff_ort_cfg() or {}
-        import herdr_bridge
-        if herdr_bridge.start_self_cleanup(cfg.get("maschine"), info.get("pane")):
-            return "self"
-    except Exception:
-        pass
-    return "no"
 
 
 def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[str, str]":
@@ -9086,14 +9063,13 @@ def cmd_handoff(args: list[str]) -> None:
         if warn:
             print(f"WARN={warn}")
     if start:
-        started, reason, warn, cleanup = "no", f"Weg {route}", "", ""
+        started, reason, warn = "no", f"Weg {route}", ""
         try:
             if route != "none" and done.get("issue") == nxt:
                 started, reason = "already", ""
             elif route == "herdr":
                 import herdr_bridge
-                remote = {}
-                ok, reason = _handoff_try_remote(root, nxt, auftrag, remote)  # #585
+                ok, reason = _handoff_try_remote(root, nxt, auftrag)  # #585
                 if not ok:
                     ok, reason = herdr_bridge.start_session(
                         prompt, root, _handoff_label(nxt), workspace=True,
@@ -9104,13 +9080,9 @@ def cmd_handoff(args: list[str]) -> None:
                         _handoff_mark(root, nxt, "herdr")
                     except Exception as exc:
                         warn = f"Vermerk fehlgeschlagen ({type(exc).__name__})"
-                    if remote:  # #766: Fernweg -> Vorgaengerin raeumt sich selbst auf
-                        cleanup = _handoff_self_cleanup(remote)
         except Exception as exc:
             started, reason = "no", f"Fehler {type(exc).__name__}"
         print(f"STARTED={started}")
-        if started == "yes" and cleanup:
-            print(f"CLEANUP={cleanup}")
         if started == "no":
             print(f"REASON={' '.join(str(reason or 'unbekannt').split())}")
         elif warn:

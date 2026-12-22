@@ -50,8 +50,7 @@ def test_testlauf_beendet_nur_eigene_aufraeumer(tmp_path):
 
 
 def test_hoechstlaufzeit_ohne_angabe_zwoelf_stunden():
-    """Dass der Runner am Fristende aufhoert, belegen test_handoff_tab_694/_self_766."""
+    """Dass der Runner am Fristende aufhoert, belegen test_handoff_tab_694."""
     import herdr_bridge as hb
     zwoelf = 12 * 60 * 60 * 1000
     assert hb._hc_parse(["p1"])[1] == zwoelf
-    assert hb._hcs_parse(["--machine", "iMac", "--successor", "p7"])[2] == zwoelf
