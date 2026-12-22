@@ -50,7 +50,7 @@ class Welt:
 
     def setze(self, t, status, labels=None):
         (self.fake / f"get-{t}.json").write_text(json.dumps({
-            "address": t, "labels": labels or {},
+            "address": t, "labels": labels if labels is not None else {"openspec.ticket": "1"},
             "status": {"state": status, "msg": None}}))
 
     def roh(self, t, text):
@@ -147,3 +147,38 @@ def test_hooks_json_registriert_unter_stop():
                if h["command"].endswith("/core/hooks/leitstand_warte_hinweis.py")]
     assert len(treffer) == 1
     assert HOOK.is_file()
+
+
+# --- #1478: wartende Sitzung muss im Cockpit auffindbar sein ------------------
+
+@pytest.mark.parametrize("status", ["blocked", "waiting"])
+def test_1478_wartende_sitzung_ohne_ticket_wird_angehalten(welt, status):
+    welt.setze("t88", status, labels={})
+    r = welt.stop("Stand.\n❗ Du: t88 wartet auf deine Antwort")
+    assert r.returncode == 2, r.stderr
+    assert "t88" in r.stderr
+    assert "openspec.ticket" in r.stderr
+
+
+def test_1478_wartende_sitzung_mit_ticket_frei(welt):
+    welt.setze("t88", "waiting", labels={"openspec.ticket": "1466"})
+    r = welt.stop("Stand.\n❗ Du: t88 wartet auf deine Antwort")
+    assert r.returncode == 0, r.stderr
+
+
+def test_1478_name_mit_nummer_frei(welt):
+    welt.roh("t88", json.dumps({"address": "t88", "name": "#1466 Spec", "labels": {},
+                                 "status": {"state": "waiting"}}))
+    r = welt.stop("Stand.\n❗ Du: t88 wartet auf deine Antwort")
+    assert r.returncode == 0, r.stderr
+
+
+def test_1478_unlesbare_labels_frei(welt):
+    welt.roh("t88", json.dumps({"address": "t88", "status": "waiting"}))
+    r = welt.stop("Stand.\n❗ Du: t88 wartet auf deine Antwort")
+    assert r.returncode == 0, r.stderr
+
+
+def test_1478_anleitung_nennt_den_weg():
+    text = (REPO / "core" / "agents" / "leitstand.md").read_text(encoding="utf-8")
+    assert "openspec.ticket" in text and "Rechner" in text and "#1478" in text

@@ -80,6 +80,24 @@ def nicht_mehr_wartend(text: str) -> "list[str]":
     return veraltet
 
 
+def nicht_auffindbar(text: str) -> "list[str]":
+    """Noch wartende Sitzungen ohne Ticket (Label `openspec.ticket`, sonst `#N` im Namen).
+
+    Das Cockpit am Arbeitsrechner des PO zeigt Sitzungen aller Rechner, ordnet sie aber
+    nur ueber das Ticket ein; ohne Ticket und Namen kann er sie nicht finden (#1478).
+    """
+    lose = []
+    for adr in wartend_genannt(text):
+        daten = _hc_get(adr)
+        labels = daten.get("labels") if isinstance(daten, dict) else None
+        if _status(daten) not in WARTEND or not isinstance(labels, dict):
+            continue
+        name = daten.get("name") if isinstance(daten.get("name"), str) else ""
+        if not labels.get("openspec.ticket") and not re.search(r"#\d+", name):
+            lose.append(adr)
+    return lose
+
+
 def main() -> None:
     if framework_disabled():
         sys.exit(0)
@@ -94,12 +112,20 @@ def main() -> None:
     if not isinstance(text, str) or not wartend_genannt(text) or not _ist_leitstand():
         sys.exit(0)
     veraltet = nicht_mehr_wartend(text)
-    if not veraltet:
-        sys.exit(0)
-    block(
-        "LEITSTAND-PRÜFUNG: Sitzung " + ", ".join(veraltet) + " wartet nicht mehr, "
-        "Hinweis streichen. Schreib die Antwort ohne diesen Warte-Hinweis neu."
-    )
+    if veraltet:
+        block(
+            "LEITSTAND-PRÜFUNG: Sitzung " + ", ".join(veraltet) + " wartet nicht mehr, "
+            "Hinweis streichen. Schreib die Antwort ohne diesen Warte-Hinweis neu."
+        )
+    lose = nicht_auffindbar(text)
+    if lose:
+        block(
+            "LEITSTAND-PRÜFUNG: Sitzung " + ", ".join(lose) + " hat kein Ticket und keinen Namen "
+            "mit #Nummer; der PO findet sie im Cockpit nicht. Setz zuerst "
+            "`hc label <Terminal> openspec.ticket=<N>` (sie erscheint dann unter „Braucht dich“ "
+            "auf seinem Rechner) und nenn im Hinweis Ticket und Rechner, oder gib die Spec selbst "
+            "frei (#1368). Schreib die Antwort neu."
+        )
 
 
 if __name__ == "__main__":
