@@ -154,13 +154,13 @@ def _app_calls(proj: Path, name: str) -> list:
 def _drv_env(proj: Path, herdr: Path, *, app: bool = True, neu: dict = CLAUDE,
              **extra) -> dict:
     """Lokal (`app`): Umgebung der neuen App; sonst altes herdr (nur Fernstart).
-    HERDR_WORKSPACE_ID bleibt in beiden Faellen die Auftrags-Kennung (`herdr-<WS>`)."""
+    CLAUDE_CODE_SESSION_ID ist in beiden Faellen die Auftrags-Kennung (`session-<WS>`, #1386)."""
     env = {k: v for k, v in os.environ.items()
            if not k.startswith(("OPENSPEC_", "HERDR_", "FAKE_", "GIT_", "HC_", "STUB_"))
            and k not in ("CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID", "CLAUDE_PLUGIN_ROOT",
                          "CLAUDE_CODE_REMOTE", "CLAUDE_PID")}
     env.update(CLAUDE_PROJECT_DIR=str(proj), HOME=str(proj / "_home"),
-               GIT_CONFIG_NOSYSTEM="1", HERDR_WORKSPACE_ID=WS)
+               GIT_CONFIG_NOSYSTEM="1", CLAUDE_CODE_SESSION_ID=WS)
     if app:
         root = _app_root(proj, neu)
         env.update(STUB_ROOT=str(root), HC_TERMINAL_ID=ICH,
@@ -196,7 +196,7 @@ def _start(proj: Path, *, cwd, label="#42 Kurztitel", prompt="Bitte weitermachen
 
 
 def _auftrag_file(proj: Path) -> Path:
-    return proj / ".claude" / "auftrag" / f"herdr-{WS}.json"
+    return proj / ".claude" / "auftrag" / f"session-{WS}.json"
 
 
 def _auftrag(proj: Path) -> dict:
@@ -449,7 +449,7 @@ def test_ac5_new_issue_via_intake_appended_to_existing(tmp_path):
 def test_ac6_handoff_same_start_records_nothing(tmp_path):
     """AC-6: `handoff --same --start` startet die Nachfolgerin, trägt aber nichts ein."""
     app = _same_app(tmp_path / "p")
-    res = _handoff(app.proj, "--same", "--start", env=app.umwelt(HERDR_WORKSPACE_ID=WS))
+    res = _handoff(app.proj, "--same", "--start", env=app.umwelt(CLAUDE_CODE_SESSION_ID=WS))
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, _ = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)

@@ -62,12 +62,13 @@ FREE_BASH = [
 # --- Helpers ---------------------------------------------------------------
 
 def _gate_env(proj: Path, herdr: "Path | None", pane: "str | None") -> dict:
-    """Env fuer die Gates: Projekt, optional herdr mit eigener Pane."""
+    """Env fuer die Gates: Projekt, optional Sitzung der neuen App mit eigener Terminal-ID
+    (#1386: das alte herdr zaehlt nicht mehr)."""
     env = _ctx_env(proj, herdr=herdr)
     for key in ("CLAUDE_TOOL_INPUT", "CLAUDE_TOOL_NAME"):
         env.pop(key, None)
     if pane is not None:
-        env["HERDR_PANE_ID"] = pane
+        env["HC_TERMINAL_ID"] = pane
     return env
 
 
@@ -270,17 +271,17 @@ def test_note_records_target_pane_and_legacy_note_unchanged(tmp_path):
 # --- AC-7 -------------------------------------------------------------------
 
 def test_no_herdr_no_effect(tmp_path):
-    """AC-7: ohne herdr (kein HERDR_ENV/HERDR_PANE_ID) keine Wirkung der Sperre."""
+    """AC-7: ohne eigene Sitzung (kein HC_TERMINAL_ID) keine Wirkung der Sperre."""
     proj, _ = _handed_over_project(tmp_path / "p")
     env = _gate_env(proj, None, None)
-    assert "HERDR_PANE_ID" not in env and "HERDR_ENV" not in env, env
+    assert "HC_TERMINAL_ID" not in env and "HERDR_ENV" not in env, env
     for skill in PHASE_SKILLS:
         _assert_free(_skill(proj, skill, env), skill)
     _assert_free(_bash(proj, f"python3 {HOOKS_REL}/workflow.py chain 50-implement", env),
                  "chain")
-    # Pane-ID ohne HERDR_ENV=1 zaehlt ebenfalls nicht
-    env["HERDR_PANE_ID"] = OLD
-    _assert_free(_skill(proj, "50-implement", env), "Pane ohne HERDR_ENV")
+    # #1386: die Pane-ID des alten herdr zaehlt nicht mehr, auch mit HERDR_ENV=1
+    env.update(HERDR_PANE_ID=OLD, HERDR_ENV="1")
+    _assert_free(_skill(proj, "50-implement", env), "Pane des alten herdr")
 
 
 # --- AC-8 -------------------------------------------------------------------

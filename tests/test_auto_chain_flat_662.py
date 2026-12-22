@@ -406,6 +406,14 @@ def _ctx_project(tmp_path: Path, label: str, config: str = "") -> Path:
     return root
 
 
+def _app_session(env: dict, root: Path, terminal: str) -> None:
+    """#1386: eigene Sitzung nur noch in der neuen App (Terminal-ID, stilles `hc` im PATH)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from test_handoff_667 import _silent_hc  # noqa: PLC0415
+    env.update(HC_TERMINAL_ID=terminal, OPENSPEC_KONTEXT_LEEREN="0")
+    env["PATH"] = str(_silent_hc(root)) + os.pathsep + env.get("PATH", "")
+
+
 def _ctx_env(root: Path, *, autonomy, herdr: bool, switch) -> dict:
     env = _clean_env()
     env.update({"CLAUDE_PROJECT_DIR": str(root), "CLAUDE_CODE_SESSION_ID": SESSION})
@@ -415,8 +423,8 @@ def _ctx_env(root: Path, *, autonomy, herdr: bool, switch) -> dict:
     if autonomy is not None:
         env["OPENSPEC_AUTONOMY"] = autonomy
     if herdr:
-        env.update({"HERDR_ENV": "1", "HERDR_PANE_ID": PANE,
-                    "HERDR_BIN_PATH": str(_stub(root)), "STUB_LOG": str(root / "stub.log")})
+        env.update({"HERDR_BIN_PATH": str(_stub(root)), "STUB_LOG": str(root / "stub.log")})
+        _app_session(env, root, PANE)
     if switch is not None:
         env["OPENSPEC_HERDR_AUTO_CLEAR"] = switch
     return env

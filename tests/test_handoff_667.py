@@ -139,13 +139,6 @@ def _auftrag(proj: Path) -> dict:
     return json.loads(_auftrag_file(proj).read_text())
 
 
-def _auftrag_any(proj: Path, ws: str) -> dict:
-    """Auftrag mit gesetztem HERDR_WORKSPACE_ID (#613): `.claude/auftrag/herdr-<W>.json`,
-    falls vorhanden, sonst `.claude/auftrag.json`."""
-    keyed = proj / ".claude" / "auftrag" / f"herdr-{ws}.json"
-    return json.loads(keyed.read_text()) if keyed.exists() else _auftrag(proj)
-
-
 def _fake_claude(root: Path) -> Path:
     bindir = root / "fakebin"
     bindir.mkdir(exist_ok=True)
@@ -160,6 +153,18 @@ def _fake_herdr(root: Path) -> Path:
     exe.write_text(FAKE_HERDR.format(py=sys.executable, new=NEW_PANE))
     exe.chmod(0o755)
     return exe
+
+
+def _silent_hc(root: Path) -> Path:
+    """Ordner mit einem stillen `hc` (#1386): `get` kennt kein Terminal (not_found, so
+    endet ein Aufraeum-Laeufer sofort), alles andere Exit 0 ohne Ausgabe."""
+    bindir = root / "hcbin"
+    bindir.mkdir(exist_ok=True)
+    exe = bindir / "hc"
+    exe.write_text("#!/bin/sh\nif [ \"$1\" = get ]; then\n"
+                   "  echo '{\"error\": {\"kind\": \"not_found\"}}' >&2; exit 3\nfi\nexit 0\n")
+    exe.chmod(0o755)
+    return bindir
 
 
 def _env(proj: Path, *, remote: bool = False, autonomy: str = "auto",
@@ -179,8 +184,12 @@ def _env(proj: Path, *, remote: bool = False, autonomy: str = "auto",
     if remote:
         env["CLAUDE_CODE_REMOTE"] = "true"
     if herdr is not None:
-        env.update(HERDR_ENV="1", HERDR_PANE_ID=PANE, HERDR_BIN_PATH=str(herdr),
+        # #1386: eine eigene Sitzung gibt es nur noch in der neuen App (Terminal-ID `PANE`,
+        # stilles `hc` im PATH); `HERDR_BIN_PATH` braucht nur noch der Fernstart des Dirigenten
+        # Selbst-Leeren (#1178) aus, wie in tests/test_herdr_app_uebergabe_1116.py
+        env.update(HC_TERMINAL_ID=PANE, HERDR_BIN_PATH=str(herdr), OPENSPEC_KONTEXT_LEEREN="0",
                    FAKE_HERDR_LOG=str(proj.parent / "herdr.log"))
+        env["PATH"] = str(_silent_hc(proj.parent)) + os.pathsep + env["PATH"]
     env.update(extra)
     return env
 

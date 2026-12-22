@@ -77,6 +77,14 @@ def _stub(root: Path) -> Path:
     return stub
 
 
+def _app_session(env: dict, root: Path, terminal: str) -> None:
+    """#1386: eigene Sitzung nur noch in der neuen App (Terminal-ID, stilles `hc` im PATH)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from test_handoff_667 import _silent_hc  # noqa: PLC0415
+    env.update(HC_TERMINAL_ID=terminal, OPENSPEC_KONTEXT_LEEREN="0")
+    env["PATH"] = str(_silent_hc(root)) + os.pathsep + env.get("PATH", "")
+
+
 def _env(root: Path, *, autonomy: "str | None" = None, herdr: bool = False,
          auto_clear_env: "str | None" = None, session: "str | None" = "s1") -> dict:
     """Saubere Env: kein geerbtes OPENSPEC_*/HERDR_*; Autonomie und Herdr explizit."""
@@ -90,8 +98,8 @@ def _env(root: Path, *, autonomy: "str | None" = None, herdr: bool = False,
     if autonomy is not None:
         env["OPENSPEC_AUTONOMY"] = autonomy
     if herdr:
-        env.update({"HERDR_ENV": "1", "HERDR_PANE_ID": "pane-658",
-                    "HERDR_BIN_PATH": str(_stub(root))})
+        env["HERDR_BIN_PATH"] = str(_stub(root))
+        _app_session(env, root, "pane-658")
     if auto_clear_env is not None:
         env["OPENSPEC_HERDR_AUTO_CLEAR"] = auto_clear_env
     if session is not None:

@@ -29,7 +29,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
-    HOOKS_DIR, NEW_PANE, _auftrag_any, _kv, _parse,
+    HOOKS_DIR, NEW_PANE, _kv, _parse,
 )
 from test_feat_696_handoff_same import _full_env, _wf_project  # noqa: E402
 from test_herdr_app_uebergabe_1116 import ICH, App  # noqa: E402

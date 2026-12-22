@@ -221,12 +221,13 @@ def test_warten_aendert_entprellt_und_zeitlimit():
 def test_sperre_ein_dirigent_je_epic(tmp_path, monkeypatch):
     import hook_utils as hu
     plaetze = {"iMac": 5, "Server": 2}
-    monkeypatch.setenv("HERDR_WORKSPACE_ID", "wA")
+    monkeypatch.delenv("CLAUDE_PID", raising=False)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sA")
     assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 881, plaetze) is True
-    monkeypatch.setenv("HERDR_WORKSPACE_ID", "wB")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sB")
     assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 881, plaetze) is False
     assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 900, plaetze) is True
-    monkeypatch.setenv("HERDR_WORKSPACE_ID", "wA")  # wie nach /clear: gleiche Kennung
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sA")  # gleiche Kennung
     assert hu.dirigent_uebernehmen(tmp_path, "henemm/x", 881, plaetze) is True
     data = hu.read_auftrag(tmp_path)
     assert data is not None and data["dirigent"]["epic"] == 881
@@ -338,12 +339,13 @@ def _fake_pane(monkeypatch, zustaende, beleg=False):
     def schliessen(binary, pane, me):
         geschlossen.append(pane)
         folge[:] = ["gone"]
-    monkeypatch.setattr(hb, "_binary", lambda: "herdr")
+    # #1386: nur noch die neue App; Aufruf per ssh ohne eigene Sitzung (`OPENSPEC_HC_BIN`)
+    monkeypatch.setattr(hb, "_app_target", lambda: None)
+    monkeypatch.setattr(hb, "_hc_bin_env", lambda: "/x/hc")
     monkeypatch.setattr(hb, "_hc_state", zustand)
     monkeypatch.setattr(hb, "_hc_marker_for", lambda prev: beleg)
     monkeypatch.setattr(hb, "_hc_close", schliessen)
     monkeypatch.setattr(hb.time, "sleep", lambda s: None)
-    monkeypatch.delenv("HERDR_PANE_ID", raising=False)
     return hb, geschlossen
 
 
@@ -379,7 +381,7 @@ def test_882_fertig_schliesst_nie_arbeitende_oder_eigene_pane(monkeypatch):
     hb, zu = _fake_pane(monkeypatch, ["working"])
     ok, _ = hb.close_predecessor("p1", 50, 0, 0.01, fertig=True)
     assert not ok and zu == []
-    monkeypatch.setenv("HERDR_PANE_ID", "p1")
+    monkeypatch.setattr(hb, "_app_target", lambda: ("/x/hc", "p1"))  # eigene Sitzung
     ok, _ = hb.close_predecessor("p1", 1000, 0, 0, fertig=True)
     assert not ok and zu == []
 

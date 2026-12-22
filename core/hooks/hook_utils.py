@@ -3238,13 +3238,12 @@ _OWNER_KEY_RE = re.compile(r"[^A-Za-z0-9_.-]")
 def auftrag_owner_key() -> str:
     """Sitzungskennung fuer den Auftrag (#613); "" ohne Kennung.
 
-    `herdr-<HERDR_WORKSPACE_ID>` hat Vorrang (ueberdauert `/clear` und Neustarts der
-    Sitzung), sonst `session-<CLAUDE_CODE_SESSION_ID>`. Fremde Zeichen werden `_`.
+    `session-<CLAUDE_CODE_SESSION_ID>` (#1386: der Workspace des alten herdr zaehlt
+    nicht mehr). Fremde Zeichen werden `_`.
     """
-    for prefix, var in (("herdr", "HERDR_WORKSPACE_ID"), ("session", "CLAUDE_CODE_SESSION_ID")):
-        value = (os.environ.get(var) or "").strip()
-        if value:
-            return f"{prefix}-{_OWNER_KEY_RE.sub('_', value)}"[:80]
+    value = (os.environ.get("CLAUDE_CODE_SESSION_ID") or "").strip()
+    if value:
+        return f"session-{_OWNER_KEY_RE.sub('_', value)}"[:80]
     return ""
 
 

@@ -2,14 +2,12 @@
 
 Spec: docs/specs/fast/fix-706-vorgaengerin-schliessen.md (AC-1 bis AC-9).
 
-`herdr` ist ein Fake-Binary mit Zustand: `pane get <prev>` liefert je Aufruf den nächsten
-Eintrag aus `FAKE_SEQ`, nach einem erfolgreichen `workspace close` ist die Pane weg (Exit 1
-und `pane_not_found` auf stderr, wie herdr 0.9.5).
+#1386: geprüft wird nur noch der Weg der neuen App; `hc` ist der Stub mit Terminal-Welt aus
+tests/test_herdr_app_uebergabe_1116.py (`hc get`/`hc read` lesen sie, `hc kill` beendet).
 """
 
 import json
 import re
-import shlex
 import subprocess
 import sys
 import time
@@ -18,129 +16,62 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_handoff_667 import PANE, _calls, _env, _handoff, _of, _parse, _project  # noqa: E402
-from test_handoff_ort_585 import (  # noqa: E402
-    HOOKS_DIR, _calls as _ort_calls, _remote, _run as _ort_run, _setup as _ort_setup)
+from test_handoff_667 import _handoff, _parse  # noqa: E402
+from test_handoff_ort_585 import HOOKS_DIR  # noqa: E402
 from test_handoff_tab_694 import WAIT, YOU  # noqa: E402
+from test_herdr_app_uebergabe_1116 import CLAUDE, ENV_KEY, SHELL, App  # noqa: E402
 
-PREV = "w70:p1"
-PREV_WS = "w70"
-OWN_WS = "w71"
-
-FAKE = r"""#!{py}
-import json, os, sys
-from pathlib import Path
-args = sys.argv[1:]
-log = Path(os.environ["FAKE_HERDR_LOG"])
-with log.open("a") as f:
-    f.write(json.dumps(args) + "\n")
-store = log.parent
-PREV, WS = os.environ["FAKE_PREV"], os.environ["FAKE_PREV_WS"]
-closed = store / "closed"
-if args[:1] == ["--machine"]:
-    print(json.dumps({{"result": {{"pane": {{"pane_id": args[-1]}}}}}}))
-    sys.exit(0)
-kind = args[:2]
-
-def step(name, default):
-    items = json.loads(os.environ.get(name) or "null") or [default]
-    path = store / name
-    n = int(path.read_text()) if path.exists() else 0
-    path.write_text(str(n + 1))
-    return items[min(n, len(items) - 1)]
-
-def gone(code, what):
-    sys.stderr.write(json.dumps({{"error": {{"code": code, "message": what + " not found"}}}}))
-    sys.exit(1)
-
-if kind == ["agent", "wait"]:
-    if closed.exists():
-        gone("agent_not_found", args[2])
-    sys.exit(int(step("FAKE_WAITS", 0)))
-if kind == ["pane", "get"]:
-    if args[2] != PREV:
-        if os.environ.get("FAKE_ME_GONE"):
-            gone("pane_not_found", args[2])
-        print(json.dumps({{"result": {{"pane": {{"pane_id": args[2], "agent": "claude",
-              "agent_status": "working"}}}}}}))
-        sys.exit(0)
-    if closed.exists():
-        gone("pane_not_found", PREV)
-    item = step("FAKE_SEQ", "idle")
-    if item == "gone":
-        gone("pane_not_found", PREV)
-    if item == "garbage":
-        print("kein json")
-        sys.exit(1)
-    pane = {{"pane_id": PREV, "tab_id": WS + ":t1", "workspace_id": WS,
-            "agent": None if item == "shell" else "claude",
-            "agent_status": "unknown" if item == "shell" else item}}
-    print(json.dumps({{"result": {{"pane": pane}}}}))
-    sys.exit(0)
-if kind == ["pane", "read"]:
-    sys.stdout.write(step("FAKE_SCREENS", "Fertig."))
-    sys.exit(0)
-if kind == ["pane", "list"]:
-    panes = [{{"pane_id": PREV, "tab_id": WS + ":t1", "workspace_id": WS, "agent": "claude",
-              "tokens": {{}}}},
-             {{"pane_id": WS + ":p2", "tab_id": WS + ":t1", "workspace_id": WS,
-              "label": "Workflow", "tokens": {{"owner": PREV}}}}]
-    print(json.dumps({{"result": {{"panes": panes}}}}))
-    sys.exit(0)
-if kind == ["workspace", "close"]:
-    closed.write_text("x")
-sys.exit(0)
-"""
+# #1386: Weg der neuen App. `hc` ist der Stub aus tests/test_herdr_app_uebergabe_1116.py mit
+# Terminal-Welt (`hc get`/`hc read` lesen sie, `hc kill` beendet ein Terminal); die Varianten
+# des alten herdr (`agent wait`, `pane get`, `workspace close`) sind entfernt.
+PREV, ME = "t4", "t77"
 
 
-def _world(tmp_path: Path, name: str, *, prev: str = PREV, evidence: "str | None" = None,
-           **extra) -> "tuple[Path, dict]":
-    """Projekt + Fake-herdr + Umgebung; `evidence`: None|state|archive|auftrag|env."""
-    root = tmp_path / name
-    proj = _project(root)
-    exe = root / "herdr-fake-706"
-    exe.write_text(FAKE.format(py=sys.executable), encoding="utf-8")
-    exe.chmod(0o755)
-    env = _env(proj, herdr=exe, HERDR_WORKSPACE_ID=OWN_WS, FAKE_PREV=prev,
-               FAKE_PREV_WS=PREV_WS)
-    env.update({k: json.dumps(v) if isinstance(v, list) else v for k, v in extra.items()})
-    claude = proj / ".claude"
+def _world(tmp_path: Path, name: str, *, evidence: "str | None" = None, status="idle",
+           text: str = f"x\n{YOU}\n", me: bool = True) -> "tuple[App, dict]":
+    """App-Welt + Umgebung der Nachfolgerin `ME`; `evidence`: None|state|archive|auftrag|env."""
+    app = App(tmp_path / name, auftrag=evidence == "auftrag")
+    welt = {PREV: dict(CLAUDE, status={"state": status} if status else None, text=text)}
+    if me:
+        welt[ME] = CLAUDE
+    app.welt(welt)
+    env = app.umwelt(ME)
+    claude = app.proj / ".claude"
     if evidence in ("state", "archive"):
         base = claude / "workflows" / ("_archive" if evidence == "archive" else "")
         (base / "feat-913.json").write_text(json.dumps(
             {"name": "feat-913", "current_phase": "phase8_complete",
-             "handed_over_panes": ["w8B:p1", prev]}))
+             "handed_over_panes": ["t8", PREV]}))
     elif evidence == "auftrag":
         data = json.loads((claude / "auftrag.json").read_text())
         data["handoff"] = {"issue": 548, "mode": "herdr", "at": "2026-12-11T10:00:00Z",
-                           "pane": prev}
+                           "pane": PREV}
         (claude / "auftrag.json").write_text(json.dumps(data))
     elif evidence == "env":
-        env["OPENSPEC_HANDOFF_PREV_PANE"] = prev
-    return proj, env
+        env[ENV_KEY] = PREV
+    return app, env
 
 
-def _runner(proj: Path, env: dict, mode=("handoff-cleanup", PREV), timeout_ms="8000"):
+def _cmd(app: App, timeout_ms: str) -> list:
+    return [sys.executable, str(app.proj / ".claude/hooks/herdr_bridge.py"), "handoff-cleanup",
+            PREV, "--grace", "0", "--retry", "0.05", "--timeout-ms", timeout_ms]
+
+
+def _runner(app: App, env: dict, timeout_ms="8000"):
     t0 = time.monotonic()
-    res = subprocess.run(
-        [sys.executable, str(proj / ".claude/hooks/herdr_bridge.py"), *mode, "--grace", "0",
-         "--retry", "0.05", "--timeout-ms", timeout_ms],
-        capture_output=True, text=True, env=env, cwd=str(proj), timeout=60)
+    res = subprocess.run(_cmd(app, timeout_ms), capture_output=True, text=True, env=env,
+                         cwd=str(app.proj), timeout=60)
     assert (res.returncode, res.stdout, res.stderr) == (0, "", "")
     return time.monotonic() - t0
 
 
-def _closes(proj: Path) -> list:
-    calls = _calls(proj)
-    return [c for k in ("workspace close", "tab close", "pane close") for c in _of(calls, k)]
+def _kills(app: App) -> list:
+    return [c[2] for c in app.calls("hc", "kill")]
 
 
-def _log(proj: Path) -> str:
-    path = proj / ".claude" / "herdr_plan_pane.log"
+def _log(app: App) -> str:
+    path = app.proj / ".claude" / "herdr_plan_pane.log"
     return path.read_text(encoding="utf-8") if path.exists() else ""
-
-
-CLOSED = [["workspace", "close", PREV_WS]]
 
 
 # --- AC-5 / AC-6: letzte Marke ❗ (Protokoll w70:p1, w8D:p1) -------------------
@@ -148,109 +79,84 @@ CLOSED = [["workspace", "close", PREV_WS]]
 @pytest.mark.parametrize("evidence", ["state", "archive", "auftrag", "env"])
 def test_alarm_mark_with_evidence_closes(tmp_path, evidence):
     """AC-5: `letzte Marke '❗', nichts geschlossen` darf es mit belegter Übergabe nicht geben."""
-    proj, env = _world(tmp_path, "p", evidence=evidence, FAKE_SCREENS=[f"x\n{YOU}\n"])
-    _runner(proj, env)
-    assert _closes(proj) == CLOSED, _log(proj)
+    app, env = _world(tmp_path, "p", evidence=evidence)
+    _runner(app, env)
+    assert _kills(app) == [PREV], _log(app)
 
 
 def test_alarm_mark_without_evidence_keeps_watching(tmp_path):
-    """AC-6: ohne Beleg nicht schließen, aber weiter beobachten, bis ⏳ erscheint."""
-    proj, env = _world(tmp_path, "later", FAKE_SCREENS=[f"x\n{YOU}\n"] * 3 + [f"{WAIT}\n"])
-    _runner(proj, env)
-    assert _closes(proj) == CLOSED, _log(proj)
+    """AC-6: ohne Beleg nicht schließen, aber weiter beobachten; der Log wächst nicht je
+    Runde; mit ⏳ als letzter Marke wird geschlossen."""
+    app, env = _world(tmp_path, "never")
+    _runner(app, env, timeout_ms="1500")
+    assert _kills(app) == []
+    assert len(app.calls("hc", "read")) >= 2, "nur einmal geprüft"
+    assert _log(app).count("letzte Marke") <= 2, "Log wird je Runde vollgeschrieben"
 
-    proj, env = _world(tmp_path, "never", FAKE_SCREENS=[f"x\n{YOU}\n"])
-    _runner(proj, env, timeout_ms="1500")
-    assert _closes(proj) == []
-    assert len(_of(_calls(proj), "pane read")) >= 2, "nur einmal geprüft"
-    assert _log(proj).count("letzte Marke") <= 2, "Log wird je Runde vollgeschrieben"
-
-
-# --- AC-7: blocked, working, nicht lesbar --------------------------------------
-
-@pytest.mark.parametrize("name,extra", [
-    # w8D:p1 15:10:07 „nicht idle/done (Frist, blocked oder Fehler)“
-    ("wait_failed", {"FAKE_WAITS": [1, 1, 0], "FAKE_SEQ": ["blocked", "blocked", "idle"]}),
-    # w7W:p1 11:27:24 „Nachpruefung None“
-    ("unreadable", {"FAKE_SEQ": ["garbage", "garbage", "idle"]}),
-    ("working", {"FAKE_SEQ": ["working", "working", "working", "idle"]}),
-    ("agent_ended", {"FAKE_SEQ": ["shell"]}),
-])
-def test_cleanup_survives_protocol_cases(tmp_path, name, extra):
-    proj, env = _world(tmp_path, name, evidence="state", FAKE_SCREENS=[f"{YOU}\n"], **extra)
-    _runner(proj, env)
-    assert _closes(proj) == CLOSED, _log(proj)
+    app, env = _world(tmp_path, "wait", text=f"x\n{WAIT}\n")
+    _runner(app, env)
+    assert _kills(app) == [PREV], _log(app)
 
 
-@pytest.mark.parametrize("status", ["blocked", "working", "unknown"])
+# --- AC-7: working, beendetes Claude, blocked --------------------------------------
+
+def test_cleanup_survives_protocol_cases(tmp_path):
+    """Erst arbeitet sie, dann ruht sie: weiter beobachten, dann schließen; ein beendetes
+    Claude (nur noch die Shell) wird ebenfalls geschlossen."""
+    app, env = _world(tmp_path, "working", evidence="state", status="working")
+    with subprocess.Popen(_cmd(app, "20000"), env=env, cwd=str(app.proj)) as run:
+        try:
+            time.sleep(1.0)
+            assert _kills(app) == [], app.calls()
+            app.welt({PREV: dict(CLAUDE, status={"state": "idle"}, text=f"{YOU}\n"),
+                      ME: CLAUDE})
+            run.wait(timeout=30)
+        finally:
+            run.kill()
+    assert _kills(app) == [PREV], _log(app)
+
+    app, env = _world(tmp_path, "ended", evidence="state")
+    app.welt({PREV: dict(SHELL, text=f"{YOU}\n"), ME: CLAUDE})
+    _runner(app, env)
+    assert _kills(app) == [PREV], _log(app)
+
+
+@pytest.mark.parametrize("status", ["blocked", "working", None])
 def test_busy_or_asking_predecessor_is_never_closed(tmp_path, status):
-    proj, env = _world(tmp_path, status, evidence="env", FAKE_SEQ=[status],
-                       FAKE_SCREENS=[f"{WAIT}\n"])
-    _runner(proj, env, timeout_ms="1200")
-    assert _closes(proj) == []
-    assert status in _log(proj) and "Frist" in _log(proj), _log(proj)
+    app, env = _world(tmp_path, str(status), evidence="env", status=status, text=f"{WAIT}\n")
+    _runner(app, env, timeout_ms="1200")
+    assert _kills(app) == []
+    assert "Frist" in _log(app), _log(app)
 
 
 # --- AC-8: Ende ohne Schließen ---------------------------------------------------
 
-@pytest.mark.parametrize("name,extra,needle", [
-    ("prev_gone", {"FAKE_WAITS": [1], "FAKE_SEQ": ["gone"]}, PREV),
-    ("me_gone", {"FAKE_ME_GONE": "1"}, "Nachfolgerin"),
-])
-def test_watch_ends_when_a_side_is_gone(tmp_path, name, extra, needle):
-    proj, env = _world(tmp_path, name, evidence="state", **extra)
-    elapsed = _runner(proj, env, timeout_ms="30000")
-    assert elapsed < 15 and _closes(proj) == []
-    assert "existiert nicht mehr" in _log(proj) and needle in _log(proj)
-    assert not list((proj / ".claude").glob("herdr_handoff_cleanup_*.lock"))
+def test_watch_ends_when_a_side_is_gone(tmp_path):
+    app, env = _world(tmp_path, "prev_gone", evidence="state")
+    app.welt({ME: CLAUDE})
+    assert _runner(app, env, timeout_ms="30000") < 15 and _kills(app) == []
+    assert "existiert nicht mehr" in _log(app) and PREV in _log(app), _log(app)
+
+    app, env = _world(tmp_path, "me_gone", evidence="state", me=False)
+    assert _runner(app, env, timeout_ms="30000") < 15 and _kills(app) == []
+    assert "Nachfolgerin" in _log(app) and "existiert nicht mehr" in _log(app), _log(app)
+    assert not list((app.proj / ".claude").glob("herdr_handoff_cleanup_*.lock"))
 
 
 # --- AC-3 / AC-4: `handoff --close-prev` ---------------------------------------------
+# Schliessen, Nachpruefung und Verweigerung (working, blocked, kein Beleg, eigene Sitzung)
+# pruefen tests/test_herdr_app_uebergabe_1116.py, den Aufruf per ssh ohne eigene Sitzung
+# tests/test_issue_1382_schliessen_ssh.py.
 
-def _close_prev(proj, env, *args, timeout_ms="4000"):
-    res = _handoff(proj, "--close-prev", *args, "--timeout-ms", timeout_ms, "--grace", "0",
+def test_close_prev_refuses_without_target(tmp_path):
+    app, env = _world(tmp_path, "no_target")
+    res = _handoff(app.proj, "--close-prev", "--timeout-ms", "700", "--grace", "0",
                    "--retry", "0.05", env=env)
     assert "Traceback" not in res.stderr, res.stderr
-    return res
-
-
-@pytest.mark.parametrize("extra", [
-    {}, {"FAKE_SEQ": ["working", "blocked", "garbage", "idle"]}, {"FAKE_SEQ": ["gone"]}])
-def test_close_prev_closes_and_verifies(tmp_path, extra):
-    proj, env = _world(tmp_path, "p", evidence="state", FAKE_SCREENS=[f"{YOU}\n"], **extra)
-    res = _close_prev(proj, env, PREV)
-    assert res.stdout.splitlines()[:1] == ["CLOSED=yes"] and res.returncode == 0, res.stdout
-    if extra.get("FAKE_SEQ") != ["gone"]:
-        assert _closes(proj) == CLOSED
-        assert _calls(proj)[-1] == ["pane", "get", PREV], "Nachprüfung fehlt"
-
-
-def test_close_prev_works_without_own_pane_and_with_env_target(tmp_path):
-    """Aufruf per ssh vom anderen Rechner: kein eigenes Pane, Beleg im Projekt."""
-    proj, env = _world(tmp_path, "ssh", evidence="auftrag")
-    del env["HERDR_PANE_ID"], env["HERDR_WORKSPACE_ID"]
-    assert _close_prev(proj, env, PREV).stdout.startswith("CLOSED=yes")
-    assert _closes(proj) == CLOSED
-
-    proj, env = _world(tmp_path, "env", evidence="env")
-    assert _close_prev(proj, env).stdout.startswith("CLOSED=yes")
-    assert _closes(proj) == CLOSED
-
-
-@pytest.mark.parametrize("name,evidence,extra,target,word", [
-    ("working", "state", {"FAKE_SEQ": ["working"]}, PREV, "working"),
-    ("blocked", "state", {"FAKE_SEQ": ["blocked"]}, PREV, "blocked"),
-    ("no_evidence", None, {}, PREV, "Beleg"),
-    ("own_pane", "state", {}, PANE, "eigene"),
-    ("no_target", None, {}, None, "Pane"),
-])
-def test_close_prev_refuses(tmp_path, name, evidence, extra, target, word):
-    proj, env = _world(tmp_path, name, evidence=evidence, **extra)
-    res = _close_prev(proj, env, *([target] if target else []), timeout_ms="700")
     lines = res.stdout.splitlines()
     assert lines[:1] == ["CLOSED=no"] and res.returncode == 1, (res.stdout, res.stderr)
-    assert lines[1].startswith("REASON=") and word in lines[1], lines
-    assert _closes(proj) == []
+    assert lines[1].startswith("REASON=") and "Pane" in lines[1], lines
+    assert _kills(app) == []
 
 
 # --- AC-1 / AC-2: Pflichtschritt im Starttext ------------------------------------------
@@ -265,12 +171,11 @@ def _step_one(prompt: str) -> str:
 
 
 def test_next_issue_prompt_has_mandatory_first_step(tmp_path):
-    proj, env = _world(tmp_path, "next")
-    env["PATH"] = _env(proj, claude=True)["PATH"]
-    _, prompt = _parse(_handoff(proj, env=env).stdout)
+    app, env = _world(tmp_path, "next", evidence="auftrag")  # autarker Auftrag: Weg herdr
+    _, prompt = _parse(_handoff(app.proj, env=env).stdout)
     step = _step_one(prompt)
     m = re.search(r"`python3 (\S+)/workflow\.py handoff --close-prev (\S+)`", step)
-    assert m and m.group(2) == PANE, step
+    assert m and m.group(2) == ME, step
     # absoluter Pfad: nur so erlaubt ihn der Sitzungsschutz im Haupt-Ordner
     assert Path(m.group(1)).is_absolute(), step
 

@@ -323,14 +323,14 @@ def test_turn_abbildung(tokens, turn):
 
 # --- AC-4 / AC-5 ------------------------------------------------------------
 
-def test_beide_umgebungen_melden_nur_ans_alte_herdr(welt):
+def test_beide_umgebungen_melden_nichts(welt):
+    """#1386: die Meldung ans alte herdr ist entfernt; mit beiden Umgebungen gilt weiter das
+    alte herdr (`herdr_env.umgebung`), also meldet die Bruecke gar nicht."""
     (welt.proj / "config.yaml").write_text("herdr:\n  plan_pane:\n    enabled: false\n")
     res = welt.workflow("start", NAME, **welt.old_herdr())
     assert res.returncode == 0, res.stderr
     time.sleep(0.4)
-    calls = _settled(welt.log)
-    assert len(calls) == 1, calls
-    assert calls[0][:3] == ["pane", "report-metadata", "pane-1"]
+    assert _settled(welt.log) == []
 
 
 def test_ohne_umgebung_kein_aufruf(welt):
