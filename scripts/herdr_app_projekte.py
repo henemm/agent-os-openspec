@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import herdr_app_leiste  # noqa: E402
 from herdr_app_leiste import app, gezeigtes_layout, lies, schreibe, umschalten  # noqa: E402
 
 WURZEL = Path(__file__).resolve().parents[1]
@@ -84,7 +85,7 @@ def alte_liste_entfernen():
     print("Alte Liste „Braucht dich“ entfernt.")
 
 def einrichten():
-    layout = abgeleitetes_layout()
+    erste, layout = not MERKER.exists(), abgeleitetes_layout()
     if not MERKER.exists() and (LAYOUT_DATEI.exists() or MOD_ORDNER.exists()):
         sys.exit(f"Fehler: layouts/{NAME}.json oder mods/{MOD} gibt es schon und stammt nicht von hier.")
     with tempfile.TemporaryDirectory() as tmp:  # `check` legt Hilfsdateien in den geprüften Ordner
@@ -103,8 +104,10 @@ def einrichten():
     print("Leiste „Projekte“ eingerichtet.")
     if gezeigt is None:
         print("Die Herdr-App läuft nicht: nach dem Start das Layout „Projekte“ wählen.")
-    elif gezeigt != NAME:
+    elif gezeigt != NAME and (erste or gezeigt == "main"):  # Update ändert die gewählte Ansicht nie (#1238)
         umschalten(NAME)
+    if herdr_app_leiste.MERKER.exists():  # Mod openspec-tickets mit auf den Stand bringen (#1238)
+        herdr_app_leiste.einrichten()
     alte_liste_entfernen()
 
 def entfernen():

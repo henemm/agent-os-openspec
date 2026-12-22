@@ -93,7 +93,7 @@ def einrichten(dirigent=None):
         sys.exit("Fehler: Der Befehl herdr-app fehlt. Ist die Herdr-App installiert?")
     if not MERKER.exists() and (LAYOUT_DATEI.exists() or MOD_ORDNER.exists()):
         sys.exit(f"Fehler: layouts/{LAYOUT}.json oder mods/{MOD} gibt es schon und stammt nicht von hier.")
-    info, layout = lies(MERKER), abgeleitetes_layout()
+    erste, info, layout = not MERKER.exists(), lies(MERKER), abgeleitetes_layout()
     with tempfile.TemporaryDirectory() as tmp:  # `check` legt Hilfsdateien in den geprüften Ordner
         ok, text = app("check", str(shutil.copytree(QUELLE, Path(tmp) / MOD)))
     if not ok:
@@ -115,7 +115,7 @@ def einrichten(dirigent=None):
         print("Das Layout „OpenSpec“ wurde von Hand geändert und bleibt, wie es ist.")
     if gezeigt is None:
         print("Die Herdr-App läuft nicht: nach dem Start das Layout „OpenSpec“ wählen.")
-    elif gezeigt != LAYOUT:
+    elif gezeigt != LAYOUT and (erste or gezeigt == "main"):  # Update ändert die gewählte Ansicht nie (#1238)
         umschalten(LAYOUT)
 
 def entfernen():
