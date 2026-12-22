@@ -120,7 +120,7 @@ def render_uebersicht(auftrag, sessions, unreachable=(), titles=None,
     """Übersicht als Text. Rein.
 
     `auftrag` wie `hook_utils.read_auftrag()` oder None; `sessions` Dicts mit
-    `issue`, `machine`, `status` (herdr agent_status), `phase`; `unreachable`
+    `issue`, `machine`, `status` (Agent-Status der Herdr-App), `phase`; `unreachable`
     Rechnernamen ohne Antwort; `titles` {Nummer: Titel}; `claims` {Nummer:
     Registrierung (Felder `place`, `phase`)} für offene Aufgaben ohne herdr-Sitzung.
     """
@@ -268,7 +268,7 @@ def eingabe_aus_text(text) -> "str | None":
 
 
 def bildschirm(pane, machine) -> "str | None":
-    """#1071: sichtbaren Bildschirm per `herdr pane read`; None = unlesbar. Wirft nie."""
+    """#1071: sichtbaren Bildschirm per Herdr-Binary (`pane read`) lesen; None = unlesbar. Wirft nie."""
     binary = _binary()
     if binary is None or not pane:
         return None
@@ -283,7 +283,7 @@ def bildschirm(pane, machine) -> "str | None":
 
 
 def hintergrund_laeuft(pane, machine) -> bool:
-    """#967: sichtbaren Bildschirm per `herdr pane read` lesen; jeder Fehler -> False."""
+    """#967: sichtbaren Bildschirm über `bildschirm()` lesen; jeder Fehler -> False."""
     text = bildschirm(pane, machine)
     return text is not None and hintergrund_aus_text(text)
 

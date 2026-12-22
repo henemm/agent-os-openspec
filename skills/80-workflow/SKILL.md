@@ -69,7 +69,7 @@ um das Gate loszuwerden. Die Begründung ist Pflicht.
 
 ```bash
 $WF handoff                 # Weg + Startauftrag
-$WF handoff --start         # Herdr: Seitenleiste/Arbeitsbereich, sonst Tab/Split
+$WF handoff --start         # Herdr: eigener Arbeitsbereich in der Seitenleiste
 $WF handoff --mark cloud    # Start vermerken (nach create_session)
 $WF handoff --same --start  # #763: derselbe Workflow, Seitenleiste
 ```

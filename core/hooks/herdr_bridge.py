@@ -18,8 +18,7 @@ Herdr-Prozess laeuft detached (eigene Session, alle Streams DEVNULL), damit ein
 haengendes Binary keinen Hook ausbremst.
 
 Das Auto-/clear (#467) ist mit #663 entfernt: kein Code-Pfad tippt mehr in
-einen Herdr-Pane. `herdr.auto_clear` und `OPENSPEC_HERDR_AUTO_CLEAR` werden
-nicht mehr gelesen; alte CLI-Aufrufe (`signal ...`, `auto-clear ...`) enden
+einen Herdr-Pane; alte CLI-Aufrufe (`signal ...`, `auto-clear ...`) enden
 still mit Exit 0.
 
 Die Plan-Anzeige des alten herdr (Fenster „Workflow“, #476/#478/#496) ist mit #1383

@@ -54,11 +54,8 @@ def test_loaded_config_unchanged():
     }
     herdr = after["herdr"]
     assert herdr["enabled"] is True
-    assert herdr["auto_clear"] == {
-        "grace_s": 10,
-        "idle_timeout_s": 120,
-        "announce": True,
-    }
+    # #1387: der wirkungslose Block auto_clear ist gestrichen.
+    assert "auto_clear" not in herdr
     # #765: plan_pane.machines ist die gewollte Ergaenzung; #1383 entfernt enabled/ratio.
     pane = {k: v for k, v in herdr["plan_pane"].items() if k != "machines"}
     assert pane == {}
@@ -73,13 +70,12 @@ def test_context_budget_comment_names_context_stop():
     assert "oder Herdr" not in flat
 
 
-def test_herdr_comment_marks_auto_clear_dead():
-    """AC-3: auto_clear und OPENSPEC_HERDR_AUTO_CLEAR als wirkungslos (#663) markiert."""
+def test_herdr_section_without_auto_clear():
+    """AC-3 (#1387): auto_clear samt Kommentar ist aus dem herdr-Abschnitt gestrichen."""
     section = _section_with_header("herdr")
     flat = " ".join(l.strip().lstrip("#").strip() for l in section.splitlines())
-    assert "wirkungslos" in flat
-    assert "#663" in flat
-    assert "OPENSPEC_HERDR_AUTO_CLEAR" in flat
+    assert "auto_clear" not in flat
+    assert "OPENSPEC_HERDR_" + "AUTO_CLEAR" not in flat
     assert "detachter Runner" not in flat
     assert "Auto-/clear an Phasengrenzen" not in flat
     assert "Wartezeit nach dem Stop vor /clear" not in flat

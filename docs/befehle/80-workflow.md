@@ -67,7 +67,7 @@ Sitzung starten). `--mark` meldet `MARKED=yes|no`; scheitert der Vermerk, folgt
 `WARN=Vermerk fehlgeschlagen (<Typ>)` (bei `--start` bleibt dann `STARTED=yes`).
 Exit 0; nur ungültige Argumente (etwa `--mark` mit anderem Weg) enden mit Usage und Exit 1.
 Im Weg herdr startet `--start` die neue Sitzung als eigenen Eintrag in der Seitenleiste
-(eigener Arbeitsbereich „#M Titel“, #743); geht das nicht, Rückfall Tab (#694), dann Split.
+(eigener Arbeitsbereich „#M Titel“, #743).
 Nach der Übergabe schließt die neue Sitzung den Arbeitsbereich der Vorgängerin,
 wenn dort nur diese und ihre Plan-Fenster laufen, sonst nur diese einzeln; ihre
 Auftragsdatei mit Übergabe-Vermerk wird dabei entfernt.
