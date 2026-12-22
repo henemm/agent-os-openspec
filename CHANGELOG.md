@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.6] - 2026-12-22
+
+### Fixed — Leitstand mit mehreren Repos (#1454)
+
+- `openspec.projekt` darf eine kommagetrennte Liste sein; die Freigabe des Leitstands zählt für jedes genannte Repo.
+
 ## [4.112.5] - 2026-12-22
 
 ### Fixed — Leitstand-Vorlage wird bei jeder Plugin-Aktualisierung neu erzeugt (#1368)
