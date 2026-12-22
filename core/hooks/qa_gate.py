@@ -378,7 +378,7 @@ def _evaluate_node_test(content: str) -> "tuple[bool, str] | None":
 
 
 # Deutsche Zusammenfassungen und Vitest (#1349, #878); Regeln, kein Modell.
-_EXIT_LINE_RE = re.compile(r"(?i)\b(?:exit[_ -]?(?:code|status)?|returncode|rc)\b\W{0,3}(-?\d+)")
+_EXIT_LINE_RE = re.compile(r"(?i)\b(?:(?:exit[_ -]?(?:code|status)?|returncode)\b\W{0,3}|rc\s*[=:]\s*)(-?\d+)")
 _DE_FAIL_RES = (
     re.compile(r"(?i)\b(\d+)\s+(?:\w+\s+)?(?:fehlgeschlagen|fehler\w*|fehlerhaft\w*)"),
     re.compile(r"(?i)\b(?:fehler\w*|fehlgeschlagen)\s*[:=]?\s*(\d+)"),
