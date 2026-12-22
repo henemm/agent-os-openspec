@@ -515,7 +515,7 @@ def test_ac6_einrichten_leitet_layout_aus_openspec_ab(app):
     assert "check" in (app / "aufrufe.log").read_text()
     nachher = stand(app)
     for name, inhalt in vorher.items():
-        if name != "gezeigt.txt":
+        if name != "gezeigt.txt" and not name.startswith("mods/openspec-tickets/"):  # #1238: Ticket-Spalte wird mit erneuert
             assert nachher[name] == inhalt, f"{name} darf sich nicht aendern"
     layout = json.loads(nachher["layouts/projekte.json"])
     assert layout["title"] == "Projekte"
@@ -575,13 +575,15 @@ def test_ac6_abbruch_ohne_aenderung(app, monkeypatch, fall):
 
 def test_ac6_entfernen_stellt_vorher_gezeigtes_layout_wieder_her(app):
     """AC-6: `entfernen` (auch zweimal) stellt den Ausgangszustand und das vorher gezeigte Layout wieder her."""
+    def ohne_tickets(z):  # #1238: die Ticket-Spalte wird beim Einrichten erneuert und bleibt
+        return {k: v for k, v in z.items() if not k.startswith("mods/openspec-tickets/")}
     vorher = stand(app)
     assert skript("einrichten").returncode == 0
     assert (app / "gezeigt.txt").read_text() == "projekte"
     for _ in range(2):
         lauf = skript("entfernen")
         assert lauf.returncode == 0, lauf.stdout + lauf.stderr
-        assert stand(app) == vorher
+        assert ohne_tickets(stand(app)) == ohne_tickets(vorher)
     assert (app / "gezeigt.txt").read_text() == "openspec"
     assert not (app / "mods/openspec-projekte").exists() and not (app / "layouts/projekte.json").exists()
     assert "eingerichtet: nein" in skript("status").stdout
@@ -600,3 +602,42 @@ def test_ac6_erneutes_einrichten_behaelt_vorher(app):
     assert merker["vorher"] == "openspec", "das vor dem ersten Einrichten gezeigte Layout bleibt gemerkt"
     assert skript("entfernen").returncode == 0
     assert (app / "gezeigt.txt").read_text() == "openspec"
+
+
+# --- #1238: Update schaltet die gewaehlte Ansicht nie um ------------------------------------------
+
+LEISTE = SKRIPT.with_name("herdr_app_leiste.py")
+
+
+def leiste(befehl):
+    return subprocess.run([sys.executable, str(LEISTE), befehl], capture_output=True, text=True, timeout=60)
+
+
+def test_1238_ticketspalte_update_laesst_gezeigte_ansicht(app):
+    (app / "gezeigt.txt").write_text("projekte")
+    lauf = leiste("einrichten")
+    assert lauf.returncode == 0, lauf.stdout + lauf.stderr
+    assert (app / "gezeigt.txt").read_text() == "projekte"
+
+
+def test_1238_ticketspalte_erste_einrichtung_und_main_schalten_um(app):
+    (app / "gezeigt.txt").write_text("projekte")
+    (app / "mods/openspec-tickets/installation.json").unlink()
+    (app / "mods/openspec-tickets/main.js").unlink()
+    (app / "mods/openspec-tickets").rmdir()
+    (app / "layouts/openspec.json").unlink()
+    assert leiste("einrichten").returncode == 0
+    assert (app / "gezeigt.txt").read_text() == "openspec", "erste Einrichtung schaltet um"
+    (app / "gezeigt.txt").write_text("main")
+    assert leiste("einrichten").returncode == 0
+    assert (app / "gezeigt.txt").read_text() == "openspec", "main wird umgeschaltet"
+
+
+def test_1238_projekte_update_erneuert_ticketspalte_ohne_umschalten(app):
+    assert skript("einrichten").returncode == 0
+    (app / "gezeigt.txt").write_text("braucht-dich")
+    (app / "mods/openspec-tickets/main.js").write_text("// alt")
+    lauf = skript("einrichten")
+    assert lauf.returncode == 0, lauf.stdout + lauf.stderr
+    assert (app / "gezeigt.txt").read_text() == "braucht-dich"
+    assert (app / "mods/openspec-tickets/main.js").read_text() != "// alt"
