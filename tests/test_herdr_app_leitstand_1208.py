@@ -176,7 +176,14 @@ def heim(tmp_path):
 
 def _umgebung(heim):
     # kurzer Sitzungsname: der Socket-Pfad unter einem Wegwerf-HOME ist sonst zu lang fuer hc
-    return dict(os.environ, HOME=str(heim), HERDR_APP_HOME=str(heim / "app"), HC_SESSION="t")
+    # Linux (#1245): hc legt Socket und Vorlagen nach XDG_* ab, nicht nach HOME; ohne eigene XDG-Ordner
+    # fragt der Test den echten Kern des Rechners und sieht dessen (leere) Vorlagenliste.
+    laufzeit = heim / "run"
+    laufzeit.mkdir(mode=0o700, exist_ok=True)
+    xdg = {"XDG_RUNTIME_DIR": str(laufzeit), "XDG_CONFIG_HOME": str(heim / ".config"),
+           "XDG_DATA_HOME": str(heim / ".local/share"), "XDG_STATE_HOME": str(heim / ".local/state"),
+           "XDG_CACHE_HOME": str(heim / ".cache")}
+    return dict(os.environ, HOME=str(heim), HERDR_APP_HOME=str(heim / "app"), HC_SESSION="t", **xdg)
 
 
 def einrichten(heim, *zusatz):
@@ -210,6 +217,8 @@ def kurzes_heim(heim):
     try:
         yield Path(shutil.copytree(heim, kurz / "h"))
     finally:
+        if shutil.which("hc"):  # den für den Test gestarteten Wegwerf-Kern beenden (eigene Sitzung t, eigene XDG-Ordner)
+            subprocess.run(["hc", "server", "stop"], capture_output=True, timeout=30, env=_umgebung(kurz / "h"))
         shutil.rmtree(kurz, ignore_errors=True)
 
 
