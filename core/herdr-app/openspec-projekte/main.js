@@ -2,10 +2,16 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, terminals, panes, focused, home, appHome, run, theme, window, checking, readTextFile, shared, setShared } from "herdr";
-import { gliedern, ergaenzt, auswahlWechsel } from "./modell.js";
+import { gliedern, ergaenzt, auswahlWechsel, repoZwischenspeicher } from "./modell.js";
 
 const PLUS_PLATZ = 24; // freier Platz rechts in der Kopfzeile für den „+“-Knopf (#1208)
 const AUSWAHL = "openspec.auswahl"; // gewähltes Projekt für die Ticket-Spalte (#1210)
+
+// GitHub-Ziel je Arbeitskopie aus <Wurzel>/.git/config auf dem Rechner der Sitzung, je Wurzel einmal gelesen (#1244).
+let gitStand = 0; // zählt fertige Lesevorgänge; die Leiste zeichnet danach neu
+const GIT = repoZwischenspeicher(async (pfad, rechner) => {
+  try { return await readTextFile(pfad, { on: rechner || null }); } finally { gitStand += 1; }
+});
 
 export default class OpenspecProjekte extends View {
   init(_props, cx) {
@@ -16,6 +22,7 @@ export default class OpenspecProjekte extends View {
     this.laden(cx);
     // rechner.json und Lagebild; Sitzungen zeichnet die App bei Änderungen selbst neu.
     cx.timer.every(30000, cx => { if (window()?.visible) this.laden(cx); });
+    cx.timer.every(1000, cx => { if (this.gitGesehen !== gitStand) { this.gitGesehen = gitStand; cx.notify(); } });
   }
 
   // Ort des Dirigenten aus installation.json, sonst eigener Rechner (wie openspec-tickets).
@@ -81,7 +88,7 @@ export default class OpenspecProjekte extends View {
 
   render() {
     const t = theme(), liste = agents();
-    const gegliedert = gliedern(ergaenzt(liste, terminals(), panes()), this.rechnerJson, this.lagebild, home(), Date.now());
+    const gegliedert = gliedern(ergaenzt(liste, terminals(), panes()), this.rechnerJson, this.lagebild, home(), Date.now(), (v, c) => GIT.repo(v, c));
     const fokus = liste.find(a => a.focused)?.address ?? focused()?.terminal ?? null, gewaehlt = shared(AUSWAHL)?.projekt;
     return v_flex().size_full().text_color(t.foreground)
       .child(h_flex().flex_none().h(28).px(8).items_center().text_size(12)
