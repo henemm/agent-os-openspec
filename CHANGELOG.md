@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.108.1] - 2026-12-22
+
+### Removed — Plan-Anzeige des alten herdr entfernt (#1383)
+- Der Plan-Pane-Mechanismus (Fenster „Workflow“ neben Claude, `plan --watch`, `plan --open`, SessionEnd-Hook `plan-pane-close`, `herdr.plan_pane.enabled`/`ratio`, `scripts/e2e_plan_pane.sh`) entfällt; das alte herdr ist seit 18.12.2026 abgeschaltet. `workflow.py plan` (einmalige Ausgabe) und `herdr.plan_pane.machines` bleiben; die Modi `plan-pane` und `plan-pane-close` enden weiter still mit Exit 0.
+
 ## [4.108.0] - 2026-12-22
 
 ### Fixed — TAP-Direktive „# TODO“/„# SKIP“ an ok/not-ok-Zeile ist kein Platzhalter (#708)
