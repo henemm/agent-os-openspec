@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.3] - 2026-12-22
+
+### Docs — Abfrage der Leitstand-Freigaben dokumentiert (#1368)
+- `docs/bedienung.md`: feste `jq`-Abfrage und Erklärung des Freigabe-Protokolls (`by`, `evidence`, `reason`, `at`; aktive und archivierte Workflows).
+
 ## [4.112.2] - 2026-12-22
 
 ### Fixed — Auslegungsfragen der Gegenprüfung landen nicht mehr beim PO (#1458)
