@@ -48,7 +48,8 @@ def js(ausdruck, **e):
 
 
 def regeln_mod():
-    return [h["pattern"] for h in json.loads((MOD / "mod.json").read_text(encoding="utf-8"))["link_handlers"]]
+    handler = json.loads((MOD / "mod.json").read_text(encoding="utf-8"))["link_handlers"]
+    return [h["pattern"] for h in handler if h["kind"] == "url"]  # Datei-Regel: #1448
 
 
 # --- AC-1: Link-Regeln --------------------------------------------------------------
@@ -57,7 +58,7 @@ def regeln_mod():
 def test_ac1_regeln_in_mod_json_und_bild_js_gleich():
     m = json.loads((MOD / "mod.json").read_text(encoding="utf-8"))
     assert m["place"] == "none"
-    assert all(h["kind"] == "url" for h in m["link_handlers"])
+    assert all(h["kind"] in ("url", "file") for h in m["link_handlers"])  # Datei-Regel: #1448
     assert js("return b.REGELN;") == regeln_mod()
     assert len(regeln_mod()) == 3
 
@@ -249,7 +250,8 @@ def test_ac5_treffer_oeffnet_dialog_handled():
     assert spec["mod"] == "openspec-bild" and spec["kind"] == "dialog"
     assert 0 < spec["width"] <= 1 and 0 < spec["height"] <= 1
     name = js("return b.dateiname(e.u);", u=TREFFER[0])
-    assert spec["props"] == {"pfad": f"cache/openspec-bilder/{name}", "breite": 1600, "hoehe": 900}
+    pfad = f"cache/openspec-bilder/{name}"
+    assert spec["props"] == {"pfad": pfad, "breite": 1600, "hoehe": 900, "liste": [pfad], "index": 0}  # #1448
     assert a["log"]["exec"][0][2]["timeout"] < 30000, "unter dem 30-s-Limit von handleLink"
 
 
