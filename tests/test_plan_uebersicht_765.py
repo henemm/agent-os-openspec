@@ -20,13 +20,9 @@ Vertrag, den diese Tests festlegen:
     tippt nie (keine veraendernden herdr-Aufrufe).
 - `herdr_bridge.plan_pane_settings()["machines"]`: Liste der Rechnernamen aus
   `herdr.plan_pane.machines`; Default `[]`, nur Strings, keine Liste -> `[]`.
-- Runner `herdr_bridge.py plan-pane`: ohne aktiven Workflow, aber mit eigenem
-  Auftrag (offene Issues) -> `pane split` und Token `workflow=Übersicht`; ohne
-  Auftrag -> kein `pane split`; ein vorhandenes eigenes Übersicht-Pane wird
-  behalten (kein zweites Split, kein `pane close`).
-- `workflow.py plan --watch` zeigt mit Auftrag und ohne Workflow die Übersicht,
-  ohne Auftrag weiter „Kein aktiver Workflow“.
-- `workflow.py queue add <N>` stoesst das Oeffnen des Plan-Fensters an (best effort).
+- `workflow.py queue add <N>` funktioniert auch ohne Herdr.
+- #1383: Plan-Pane-Runner, `plan --watch` und das Anstossen durch `queue add` sind
+  entfernt; die Übersicht selbst (`lage_uebersicht.py`) und `machines` bleiben.
 """
 
 import json
@@ -34,35 +30,37 @@ import os
 import stat
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 import yaml
 
-from test_plan_pane_lifecycle_496 import (  # noqa: E402
-    BRIDGE, HOOKS_DIR, ME, PARENT_PID, REPO_ROOT, WF, WORKFLOW_PY, WS,
-    Case, _tokens, _version, claude_pane, plan_pane,
-)
+REPO_ROOT = Path(__file__).resolve().parent.parent
+HOOKS_DIR = REPO_ROOT / "core" / "hooks"
+WORKFLOW_PY = HOOKS_DIR / "workflow.py"
 
-UEBERSICHT = "Übersicht"
+ME = "pane-claude-765"          # eigenes Claude-Pane
+WS = "ws-1"                     # eigener Workspace
+PARENT_PID = "4242"             # Claude-Prozess, der Vordergrund von ME ist
+
 MUTATING = ("pane close", "pane split", "pane run", "pane rename",
             "pane report-metadata", "pane send", "pane send-text", "pane send-keys")
 
-# Wrapper vor dem #496-Stub: beantwortet `[--machine M] agent list` aus STUB_AGENTS
-# (JSON {Rechner: [agents]}, lokal = "Server"); STUB_FAIL_MACHINE=M -> Exit 1 fuer M.
-# Alles andere geht unveraendert an den #496-Stub (STUB_INNER).
+# Stub-Herdr: protokolliert jeden Aufruf NUL-getrennt in STUB_LOG und beantwortet
+# `[--machine M] agent list` aus STUB_AGENTS (JSON {Rechner: [agents]}, lokal =
+# "Server"); STUB_FAIL_MACHINE=M -> Exit 1 fuer M. Alles andere: Exit 0 ohne Ausgabe
+# (wie der fruehere #496-Stub fuer `pane read`/`workspace list`).
 WRAPPER_SOURCE = r'''
 import json, os, sys
 args = sys.argv[1:]
+log = os.environ.get("STUB_LOG")
+if log:
+    with open(log, "ab") as fh:
+        fh.write(b"".join(a.encode("utf-8", "replace") + b"\0" for a in args) + b"\n")
 machine = "Server"
 rest = list(args)
 if len(rest) >= 2 and rest[0] == "--machine":
     machine, rest = rest[1], rest[2:]
 if rest[:2] == ["agent", "list"]:
-    log = os.environ.get("STUB_LOG")
-    if log:
-        with open(log, "ab") as fh:
-            fh.write(b"".join(a.encode("utf-8", "replace") + b"\0" for a in args) + b"\n")
     if os.environ.get("STUB_FAIL_MACHINE") == machine:
         sys.stderr.write("stub: %s nicht erreichbar\n" % machine)
         sys.exit(1)
@@ -72,8 +70,7 @@ if rest[:2] == ["agent", "list"]:
     except Exception:
         agents = []
     print(json.dumps({"result": {"agents": agents}}))
-    sys.exit(0)
-os.execv(sys.executable, [sys.executable, os.environ["STUB_INNER"]] + args)
+sys.exit(0)
 '''
 
 GH_FAIL = "#!/bin/sh\necho 'gh stub: offline' >&2\nexit 1\n"
@@ -81,18 +78,23 @@ GH_FAIL = "#!/bin/sh\necho 'gh stub: offline' >&2\nexit 1\n"
 
 # --- Fixture ---------------------------------------------------------------
 
-class UCase(Case):
-    """#496-Case plus Agentenliste, Auftrag, Rechner-Einstellung und scheiterndes gh."""
+class UCase:
+    """Isoliertes Projekt plus Stub-Herdr, Agentenliste, Auftrag,
+    Rechner-Einstellung und scheiterndes gh."""
 
-    def __init__(self, tmp_path: Path, label: str, workflow: bool = False,
-                 machines=("iMac",)):
-        super().__init__(tmp_path, label, workflow=workflow)
+    def __init__(self, tmp_path: Path, label: str, machines=("iMac",)):
+        self.root = tmp_path / label
+        self.root.mkdir()
+        self.proj = self.root / "proj"
+        (self.proj / ".git").mkdir(parents=True)
+        (self.proj / ".claude" / "workflows" / "_log").mkdir(parents=True)
+        (self.proj / "_home").mkdir()
         cfg = "herdr:\n  enabled: true\n  plan_pane:\n    enabled: true\n"
         if machines is not None:
             cfg += "    machines: [" + ", ".join(machines) + "]\n"
         (self.proj / "config.yaml").write_text(cfg)
-        self.inner = self.root / "herdr-inner"
-        self.stub.rename(self.inner)
+        self.log = self.root / "stub.log"
+        self.stub = self.root / "herdr-stub"
         self.stub.write_text(f"#!{sys.executable}\n" + WRAPPER_SOURCE)
         self.stub.chmod(self.stub.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
         self.agents_file = self.root / "agents.json"
@@ -102,6 +104,20 @@ class UCase(Case):
         gh = self.bindir / "gh"
         gh.write_text(GH_FAIL)
         gh.chmod(0o755)
+
+    @property
+    def cwd(self) -> str:
+        return str(self.proj)
+
+    def calls(self) -> list:
+        if not self.log.exists():
+            return []
+        out = []
+        for line in self.log.read_bytes().decode("utf-8", "replace").split("\n"):
+            if line:
+                parts = line.split("\0")
+                out.append(parts[:-1] if line.endswith("\0") else parts)
+        return out
 
     def write_agents(self, by_machine: dict) -> None:
         self.agents_file.write_text(json.dumps(by_machine))
@@ -120,9 +136,18 @@ class UCase(Case):
         }))
 
     def env(self, **extra) -> dict:
-        env = super().env()
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("HERDR_", "OPENSPEC_", "STUB_", "GH_"))}
         env.update({
-            "STUB_INNER": str(self.inner),
+            "CLAUDE_PROJECT_DIR": self.cwd,
+            "HOME": str(self.proj / "_home"),
+            "HERDR_ENV": "1",
+            "HERDR_PANE_ID": ME,
+            "HERDR_WORKSPACE_ID": WS,
+            "HERDR_BIN_PATH": str(self.stub),
+            "STUB_LOG": str(self.log),
+            "CLAUDE_PID": PARENT_PID,
+            "STUB_FG_PID": PARENT_PID,
             "STUB_AGENTS": str(self.agents_file),
             "PATH": f"{self.bindir}{os.pathsep}{os.environ.get('PATH', '')}",
             "PYTHONIOENCODING": "utf-8",
@@ -185,15 +210,6 @@ def _line_with(text: str, needle: str) -> str:
     lines = [ln for ln in text.splitlines() if needle in ln]
     assert lines, f"keine Zeile mit {needle!r} in:\n{text}"
     return lines[0]
-
-
-def _wait_for(pred, timeout: float = 25.0) -> bool:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if pred():
-            return True
-        time.sleep(0.2)
-    return pred()
 
 
 # --- Inline-Test 1: Übersicht ------------------------------------------------
@@ -318,122 +334,7 @@ def test_repo_config_lists_imac():
     assert machines == ["iMac"], machines
 
 
-# --- Inline-Test 3: Runner ---------------------------------------------------
-
-def test_runner_opens_uebersicht_with_auftrag_and_keeps_it(tmp_path):
-    c = UCase(tmp_path, "runner")
-    c.write_world([claude_pane(cwd=c.cwd)])
-    c.write_auftrag([(10, "open"), (11, "open")])
-    res = c.runner()
-    assert res.returncode == 0, res.stderr
-    splits = c.of("pane split")
-    assert len(splits) == 1, f"erwartet genau ein pane split, gesehen {c.calls()}"
-    metas = [_tokens(cl) for cl in c.of("pane report-metadata")]
-    assert any(t.get("workflow") == UEBERSICHT and t.get("owner") == ME for t in metas), (
-        f"Token workflow={UEBERSICHT} fehlt: {metas}")
-    assert c.closed() == [], c.calls()
-
-    # Zweiter Lauf (= Neustart der Sitzung): Fenster bleibt, kein zweites Split
-    before = len(c.calls())
-    res = c.runner()
-    assert res.returncode == 0, res.stderr
-    later = c.calls()[before:]
-    assert not [cl for cl in later if cl[:2] == ["pane", "split"]], f"zweites Split: {later}"
-    assert not [cl for cl in later if cl[:2] == ["pane", "close"]], f"pane close: {later}"
-    own = [p for p in c.panes().values() if (p.get("tokens") or {}).get("owner") == ME]
-    assert len(own) == 1 and own[0]["tokens"].get("workflow") == UEBERSICHT, c.panes()
-
-
-def test_runner_keeps_existing_uebersicht_pane_after_restart(tmp_path):
-    c = UCase(tmp_path, "restart")
-    c.write_auftrag([(10, "open")])
-    c.write_world([claude_pane(cwd=c.cwd),
-                   plan_pane("pp-ueb", c.cwd, owner=ME, workflow=UEBERSICHT,
-                             version=_version())])
-    res = c.runner()
-    assert res.returncode == 0, res.stderr
-    assert c.of("pane split") == [], c.calls()
-    assert c.closed() == [], c.calls()
-    assert "pp-ueb" in c.panes(), c.panes()
-
-
-def test_runner_without_auftrag_and_workflow_opens_nothing(tmp_path):
-    c = UCase(tmp_path, "leer")
-    c.write_world([claude_pane(cwd=c.cwd)])
-    res = c.runner()
-    assert res.returncode == 0, res.stderr
-    assert c.of("pane split") == [], f"ohne Auftrag gesplittet: {c.calls()}"
-
-    # Auftrag ohne offene Issues: ebenfalls nichts
-    c2 = UCase(tmp_path, "nur-erledigt")
-    c2.write_world([claude_pane(cwd=c2.cwd)])
-    c2.write_auftrag([(13, "done")])
-    res = c2.runner()
-    assert res.returncode == 0, res.stderr
-    assert c2.of("pane split") == [], f"ohne offenes Issue gesplittet: {c2.calls()}"
-
-    # Auftrag weg: ein altes eigenes Übersicht-Pane wird geschlossen
-    c3 = UCase(tmp_path, "auftrag-weg")
-    c3.write_world([claude_pane(cwd=c3.cwd),
-                    plan_pane("pp-ueb", c3.cwd, owner=ME, workflow=UEBERSICHT,
-                              version=_version())])
-    res = c3.runner()
-    assert res.returncode == 0, res.stderr
-    assert c3.closed() == ["pp-ueb"], c3.calls()
-
-
-def test_runner_with_workflow_still_shows_workflow(tmp_path):
-    c = UCase(tmp_path, "mit-workflow", workflow=True)
-    c.write_world([claude_pane(cwd=c.cwd)])
-    c.write_auftrag([(10, "open")])
-    res = c.runner()
-    assert res.returncode == 0, res.stderr
-    metas = [_tokens(cl) for cl in c.of("pane report-metadata")]
-    assert any(t.get("workflow") == WF for t in metas), metas
-    assert not any(t.get("workflow") == UEBERSICHT for t in metas), metas
-
-
-# --- Inline-Test 4: plan --watch ----------------------------------------------
-
-def test_plan_watch_shows_uebersicht_with_auftrag(tmp_path):
-    c = UCase(tmp_path, "watch")
-    _standard_world(c)
-    res = c.workflow(["plan", "--watch"], OPENSPEC_PLAN_WATCH_ROUNDS="1",
-                     OPENSPEC_PLAN_WATCH_INTERVAL="0")
-    assert res.returncode == 0, res.stderr
-    text = res.stdout
-    assert "Kein aktiver Workflow" not in text, text
-    l10 = _line_with(text, "#10")
-    assert "arbeitet" in l10 and "6/8 ADVERSARY" in l10, text
-    assert "wartet auf dich" in _line_with(text, "#11"), text
-    assert "offen, keine Sitzung" in _line_with(text, "#12"), text
-    assert "erledigt: #13" in text, text
-
-
-def test_plan_watch_without_auftrag_unchanged(tmp_path):
-    c = UCase(tmp_path, "watch-leer")
-    res = c.workflow(["plan", "--watch"], OPENSPEC_PLAN_WATCH_ROUNDS="1",
-                     OPENSPEC_PLAN_WATCH_INTERVAL="0")
-    assert res.returncode == 0, res.stderr
-    assert "Kein aktiver Workflow" in res.stdout, res.stdout
-    assert "offen, keine Sitzung" not in res.stdout, res.stdout
-
-
 # --- queue add stoesst das Fenster an ----------------------------------------
-
-def test_queue_add_triggers_plan_pane(tmp_path):
-    c = UCase(tmp_path, "queue")
-    c.write_world([claude_pane(cwd=c.cwd)])
-    res = c.workflow(["queue", "add", "10"])
-    assert res.returncode == 0, res.stderr
-    assert "QUEUE=" in res.stdout, res.stdout
-
-    def opened() -> bool:
-        return any(_tokens(cl).get("workflow") == UEBERSICHT
-                   for cl in c.of("pane report-metadata"))
-
-    assert _wait_for(opened), f"queue add hat das Plan-Fenster nicht geöffnet: {c.calls()}"
-    assert len(c.of("pane split")) == 1, c.calls()
 
 
 def test_queue_add_without_herdr_still_works(tmp_path):

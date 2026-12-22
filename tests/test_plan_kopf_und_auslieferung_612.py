@@ -379,22 +379,6 @@ def test_issue_brief_fail_open(tmp_path):
     assert plan.returncode == 0 and "Problem:" not in plan.stdout
 
 
-def test_watch_fetches_brief_once_and_start_spawns(tmp_path):
-    payload = json.dumps({"title": "Kurzer Titel", "body": "## Problem\nP.\n## Ziel\nZ.\n"})
-    proj, log, env = _case(tmp_path, "watch", GH_TITLE=payload,
-                           OPENSPEC_PLAN_WATCH_ROUNDS="3", OPENSPEC_PLAN_WATCH_INTERVAL="0",
-                           PYTHONUNBUFFERED="1")
-    _write_active(proj, _data(phase="phase5_tdd_red"))
-    # Alter Titel-Cache ohne Kurzfassung: der Watcher holt trotzdem genau einmal nach
-    (proj / ".claude" / "issue_titles.json").write_text(json.dumps({ISSUE: "Alt…"}))
-    res = _workflow(["plan", "--watch"], env, proj)
-    assert res.returncode == 0, res.stderr
-    frames = [f for f in res.stdout.split("\x1b[H\x1b[2J") if f.strip()]
-    assert any("Problem: P." in f and "Ziel: Z." in f and "Kurzer Titel" in f
-               for f in frames[1:]), frames
-    assert len(_gh_calls(log)) == 1, _gh_calls(log)
-
-
 # =============================================================================
 # Teil 2: Auslieferung als eigener Schritt
 # =============================================================================

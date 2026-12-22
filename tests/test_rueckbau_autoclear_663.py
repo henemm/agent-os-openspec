@@ -77,8 +77,8 @@ REMOVED_BRIDGE_SYMBOLS = ("maybe_auto_clear", "spawn_auto_clear", "run_auto_clea
                           "record_signal", "run_signal", "auto_clear_active",
                           "auto_clear_enabled", "_auto_clear_config", "_Runner",
                           "has_clear_marker", "resolve_command_form", "read_signal")
-KEPT_BRIDGE_SYMBOLS = ("report_workflow", "report_active", "clear", "open_plan_pane",
-                       "open_plan_pane_for_active", "run_plan_pane", "run_plan_pane_close")
+# #1383: open_plan_pane*, run_plan_pane, run_plan_pane_close sind entfernt.
+KEPT_BRIDGE_SYMBOLS = ("report_workflow", "report_active", "clear")
 REMOVED_WORKFLOW_SYMBOLS = ("AUTO_CLEAR_BOUNDARIES", "_boundary_timestamp",
                             "_note_transition_boundary", "_record_auto_clear_boundary")
 REMOVED_FOOTER_SYMBOLS = ("_maybe_auto_clear", "_discard_boundary", "_record_stop")
@@ -411,7 +411,7 @@ def test_hooks_spawn_nothing_and_write_no_signal_files(tmp_path):
     assert not left, f"Auto-/clear-Aufrufer stehen noch: {left}"
 
 
-# --- AC-5: hooks.json ohne `signal activity`, mit `plan-pane-close` ---------------
+# --- AC-5: hooks.json ohne `signal activity` (#1383: auch ohne `plan-pane-close`) --
 
 def test_hooks_json_has_no_signal_entries_but_plan_pane_close():
     hooks = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))["hooks"]
@@ -424,10 +424,9 @@ def test_hooks_json_has_no_signal_entries_but_plan_pane_close():
                 commands.append((event, hook.get("command", "")))
     signal = [(e, c) for e, c in commands if re.search(r"herdr_bridge\.py\s+signal\b", c)]
     assert not signal, f"Registrierungen auf `herdr_bridge.py signal`: {signal}"
-    close = [c for e, c in commands
-             if e == "SessionEnd" and c.endswith("herdr_bridge.py plan-pane-close")]
-    assert close == ["${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_bridge.py plan-pane-close"], \
-        f"plan-pane-close unter SessionEnd fehlt: {commands}"
+    # #1383: der SessionEnd-Hook `plan-pane-close` ist mit dem Plan-Pane entfernt.
+    close = [c for e, c in commands if c.endswith("herdr_bridge.py plan-pane-close")]
+    assert close == [], f"plan-pane-close noch registriert: {close}"
 
 
 # --- AC-6: entfernte CLI-Modi enden still mit Exit 0 ------------------------------

@@ -694,33 +694,15 @@ def test_cleanup_rechecks_until_settled_or_deadline(tmp_path):
 
 # --- AC-18 ------------------------------------------------------------------
 
-def test_plan_pane_splits_own_pane_in_new_workspace(tmp_path):
-    """AC-18: Plan-Fenster der neuen Sitzung entsteht per Split ihres eigenen Panes im neuen
-    Arbeitsbereich; das der Vorgängerin verschwindet mit deren Arbeitsbereich (AC-7)."""
+def test_plan_pane_of_predecessor_goes_with_its_workspace(tmp_path):
+    """AC-18 (#1383: der Plan-Pane-Split der neuen Sitzung ist entfernt): ein noch offenes
+    Plan-Fenster der Vorgängerin verschwindet mit deren Arbeitsbereich (AC-7)."""
     me = f"{NEW_WS}:p1"
-    proj = _project(tmp_path / "plan")
-    herdr = _fake(tmp_path / "plan")
     world = _by_ws(**{
         NEW_WS: [_entry(me, NEW_WS_TAB, NEW_WS, agent="claude")],
         PREV_WS: [_entry(PREV, PREV_WS_TAB, PREV_WS, agent="claude"),
                   _entry(PLAN, PREV_WS_TAB, PREV_WS, owner=PREV, label="Workflow")],
     })
-    env = _env(proj, herdr=herdr, HERDR_PANE_ID=me, HERDR_WORKSPACE_ID=NEW_WS,
-               CLAUDE_PID="4242", FAKE_FG_PID="4242", FAKE_PANES_BY_WS=world,
-               FAKE_SPLIT_ID=f"{NEW_WS}:p2")
-    res = subprocess.run(
-        [sys.executable, str(_hooks(proj) / "herdr_bridge.py"), "plan-pane", "--pane", me,
-         "--cwd", str(proj), "--ratio", "0.75", "--delay", "0"],
-        capture_output=True, text=True, env=env, cwd=str(proj), timeout=60)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    calls = _calls(proj)
-    splits = _of(calls, "pane split")
-    assert len(splits) == 1, (calls, _log_lines(proj))
-    assert splits[0][2] == me, splits
-    lists = _of(calls, "pane list")
-    assert lists and all(_opt(c, "--workspace") == NEW_WS for c in lists), calls
-    assert all(c[2] not in (PREV, PLAN) for c in _of(calls, "pane split")), calls
-    assert _of(calls, "pane close") == [] and _of(calls, "workspace close") == [], calls
 
     # Aufräumen durch die Nachfolgerin: Plan-Fenster der Vorgängerin geht mit ihrem Arbeitsbereich
     proj = _project(tmp_path / "cleanup")

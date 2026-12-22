@@ -11,8 +11,7 @@ Schnittstellen (Spec docs/specs/feat-620-zeitschaetzung.md):
 - `load_archive_phase_durations(archive_dir=None) -> list[dict]`
 - `estimate_remaining(data, history, config, now) -> dict | None` (pure)
 - `render_plan(..., estimate=None)` mit Block `Start` / `Dauer` / `Ende`
-- `_estimate_now()`; `_plan_watch` rechnet je Runde neu, Archiv-Cache über
-  (mtime, Dateizahl)
+- `_estimate_now()` (`_plan_watch` samt Archiv-Cache ist mit #1383 entfernt)
 - CLI: `start <name> --score N`, `estimate`, `retro <name>` ("Schätzung vs. Ist")
 
 #642 (docs/specs/fix-642-zeitschaetzung.md) ändert das Anzeigeformat: nur
@@ -545,97 +544,8 @@ def test_ac6_abandoned_and_missing_timestamps_no_block():
 
 
 # =============================================================================
-# AC-7: plan --watch rechnet je Runde neu, Archiv-Cache
+# AC-7: `_estimate_now` (der `plan --watch`-Archiv-Cache entfällt mit #1383)
 # =============================================================================
-
-def _reset_config_cache():
-    import config_loader  # noqa: PLC0415
-    for fn in (config_loader.find_project_root, config_loader.load_config):
-        clear = getattr(fn, "cache_clear", None)
-        if clear:
-            clear()
-
-
-def test_ac7_watch_caches_archive_and_recomputes(tmp_path, monkeypatch, capsys):
-    """Ein Vergleichs-Workflow (P6 = 15 min) ist in der laufenden Phase schon
-    ueberzogen: nur dann wandert das Ende mit der Uhr, sonst kuerzt sich `now`
-    aus `now + (Dauer - verstrichen) + spaetere Phasen` heraus."""
-    wf = _wf()
-    proj = _project(tmp_path)
-    for k in list(os.environ):
-        if k.startswith(("OPENSPEC_", "HERDR_")):
-            monkeypatch.delenv(k, raising=False)
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(proj))
-    monkeypatch.setenv("HOME", str(proj / "_home"))
-    monkeypatch.setenv("OPENSPEC_PLAN_WATCH_ROUNDS", "3")
-    monkeypatch.setenv("OPENSPEC_PLAN_WATCH_INTERVAL", "0")
-    monkeypatch.chdir(proj)
-    _reset_config_cache()
-    try:
-        archive = _archive(proj)
-        for i, p6 in enumerate((15, 60, 90)):
-            _write_clean(proj, _archived(f"zeit-arch-{i}", {P1: 10, P6: p6, P7: 20}),
-                         {P1: 10, P6: p6, P7: 20})
-        monkeypatch.setattr(wf, "_archive_dir", lambda: archive)
-
-        base = datetime(2026, 11, 21, 10, 0)
-        data = _state(P6, now=base, in_phase_min=10, elapsed_min=60)
-        monkeypatch.setattr(wf, "_plan_active", lambda: (data["name"], dict(data)))
-        monkeypatch.setattr(wf, "_plan_watch_should_end", lambda *a, **k: False)
-        monkeypatch.setattr(wf, "_plan_follow_target", lambda *a, **k: None)
-        monkeypatch.setattr(wf, "_plan_fetch_missing", lambda *a, **k: None)
-
-        ticks = [0]
-
-        def fake_now():  # #642: 20-min-Takt, das Ende ist auf Viertelstunden gerundet
-            ticks[0] += 1
-            return base + timedelta(minutes=20 * ticks[0])
-
-        monkeypatch.setattr(wf, "_estimate_now", fake_now)
-
-        sleeps = [0]
-
-        def fake_sleep(_s):
-            sleeps[0] += 1
-            if sleeps[0] == 2:  # nach Runde 2: neuer Messpunkt im Archiv
-                _write_clean(proj, _archived("zeit-arch-neu", {P6: 200, P7: 50}),
-                             {P6: 200, P7: 50})
-                st = archive.stat().st_mtime + 100
-                os.utime(archive, (st, st))
-
-        monkeypatch.setattr(wf.time, "sleep", fake_sleep)
-
-        original_load = wf.load_archive_phase_durations
-        loads = []
-
-        def counting_load(*a, **k):
-            loads.append(a)
-            return original_load(*a, **k)
-
-        monkeypatch.setattr(wf, "load_archive_phase_durations", counting_load)
-
-        original_render = wf.render_plan
-        estimates = []
-
-        def recording_render(*a, **k):
-            estimates.append(k.get("estimate"))
-            return original_render(*a, **k)
-
-        monkeypatch.setattr(wf, "render_plan", recording_render)
-
-        wf._plan_watch()
-        capsys.readouterr()
-
-        assert len(estimates) == 3, estimates
-        assert all(isinstance(e, dict) for e in estimates), estimates
-        assert len(loads) == 2, loads
-        assert estimates[0]["end_low"] != estimates[1]["end_low"]
-        assert estimates[0]["n"] == 3 and estimates[1]["n"] == 3
-        assert estimates[2]["n"] == 4  # neu archivierter Workflow zaehlt
-    finally:
-        monkeypatch.undo()
-        _reset_config_cache()
-
 
 def test_estimate_now_returns_current_time():
     wf = _wf()
