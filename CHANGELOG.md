@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.111.1] - 2026-12-22
+
+### Changed — Alte herdr-Zweige in Brücke, Workflow und Vorschlag entfernt (#1386)
+- `herdr_bridge.py`: Aufrufe des abgeschalteten alten herdr (`run_herdr`, Sitzungs-Epic, Workspace/Tab-Schliessen) entfernt; Anzeige, Eigenkennung und Schliessen laufen nur noch über die neue App (`hc`).
+- `workflow.py`, `next_suggestion.py`, `hook_utils.py`: kein Sitzungs-Epic und kein Workspace-Cache mehr; der Auftrags-Schlüssel hängt nur noch an `CLAUDE_CODE_SESSION_ID`.
+- Dirigent-Code bleibt bis #1155 unverändert.
+
 ## [4.111.0] - 2026-12-22
 
 ### Changed — Übersicht zeigt offene Themen, Ansicht „Entscheidungen“ entfällt (#1380)
