@@ -21,8 +21,14 @@ function teile(text) {
 }
 
 // Fußzeile der letzten Antwort (nur nach der letzten Eingabe des PO): { du, schritt, warum } oder null.
+// #1480 R2: Satz des Hooks (phase_listener.py), wenn er die Freigabe angenommen hat; die Frage davor ist beantwortet.
+const ANGENOMMEN = "Freigabe gilt; die Umsetzung läuft in einer frischen Sitzung weiter.";
+// #1480 R3: ein lokaler Kurzbefehl „❯ /…“ mit bloßer Ausgabezeile „⎿“ ist keine Eingabe des PO.
+const kurzbefehl = (zeilen, i) => /^❯ \//.test(zeilen[i]) && /^⎿/u.test(zeilen.slice(i + 1).find(z => z.trim())?.trim() ?? "");
 function fusszeile(text) {
-  const zeilen = String(text ?? "").split("\n"), eingabe = zeilen.findLastIndex(z => /^❯ \S/.test(z));
+  const zeilen = String(text ?? "").split("\n"), eingabe = zeilen.findLastIndex((z, i) => /^❯ \S/.test(z) && !kurzbefehl(zeilen, i));
+  const frage = zeilen.findLastIndex(z => /^❗ Du/u.test(z.trim()));
+  if (frage >= 0 && zeilen.slice(frage + 1).some(z => z.includes(ANGENOMMEN))) return { du: false, schritt: "", warum: "" };
   const z = zeilen.slice(eingabe + 1).map(z => z.trim()).findLast(z => /^(❗ Du|⏳|✅)/u.test(z));
   if (!z) return null;
   const [schritt, warum] = teile(z.replace(/^❗ Du:?\s*/u, ""));
@@ -141,13 +147,25 @@ function beimLeitstand(x, projekte, jetzt) {
     && x.seit != null && jetzt - x.seit < LEITSTAND_FRIST;
 }
 
+// #1480 R1: Fußzeile oder Label eines Leitstands, deren Tickets alle einer anderen Arbeitssitzung gehören, ist
+// doppelt oder überholt; fragt die Arbeitssitzung wirklich, hat sie ihre eigene Karte. Abgelegtes, Dialoge und Hook-Freigaben bleiben.
+// K1 (F001): nur eine Sitzung desselben Projekts, die arbeitet, blockiert ist oder selbst eine Karte hat.
+const gleichesProjekt = (a, b) => Boolean(a) && a !== OHNE_PROJEKT && a === b;
+function verwiesen(x, sitzungen, alle) {
+  if (!istLeitstand(x.sitzung) || x.label || x.dialog || (x.stand.status === "blocked" && x.stand.app === "openspec") || !x.tickets.length) return false;
+  const s = x.sitzung, aktiv = o => ["working", "blocked"].includes(o.terminal.status) || alle.some(y => y.sitzung === o);
+  return x.tickets.every(t => sitzungen.some(o => o !== s && !istLeitstand(o) && String(o.ticket ?? "") === t
+    && (gleichesProjekt(o.projekt, s.projekt) || gleichesProjekt(o.repo, s.repo)) && aktiv(o)));
+}
+
 // Älteste zuerst; „Später“ stellt hinten an, `vorn` (angeklickt) ganz nach vorn. `weg`: beantwortete Kennungen.
 // `amLeitstand` (Set, optional) bekommt die Adressen der Sitzungen, deren Karte beim Leitstand liegt (#1378 F004).
 export function stapel(sitzungen, lesen, { jetzt, weg = new Set(), spaeter = {}, vorn = null, amLeitstand = null }) {
   const leitstaende = new Set(sitzungen.filter(s => istLeitstand(s) && String(s.status ?? "")).flatMap(s => [s.projekt, s.repo]) // Ordner oder Repo (F008)
     .filter(p => p && p !== OHNE_PROJEKT));
   const beimPO = x => !beimLeitstand(x, leitstaende, jetzt) || (amLeitstand?.add(x.sitzung.address), false);
-  return sitzungen.flatMap(s => eintraege(s, lesen?.[s.address], jetzt)).filter(x => !weg.has(x.id) && beimPO(x))
+  const alle = sitzungen.flatMap(s => eintraege(s, lesen?.[s.address], jetzt));
+  return alle.filter(x => !weg.has(x.id) && !verwiesen(x, sitzungen, alle) && beimPO(x))
     .sort((a, b) => (b.id === vorn) - (a.id === vorn) || (spaeter[a.id] ?? 0) - (spaeter[b.id] ?? 0)
       || (a.seit ?? Infinity) - (b.seit ?? Infinity) || (a.id < b.id ? -1 : 1));
 }
