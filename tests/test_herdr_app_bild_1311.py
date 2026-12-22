@@ -81,6 +81,11 @@ def test_ac1_istbild_wie_regeln():
 
 # --- AC-2/AC-3: Ladekommando mit Attrappen --------------------------------------------
 
+def aufrufe(protokoll, name):
+    """Zählt Aufrufe am Zeilenanfang; Zufallsnamen im Pfad (z. B. ...Mgh -- URL) zählen nicht (#1427)."""
+    return sum(1 for z in protokoll.splitlines() if z.startswith(name + " "))
+
+
 @pytest.fixture
 def attrappen(tmp_path):
     """gh, curl, sips als Shell-Attrappen; jede protokolliert ihre Argumente in protokoll.txt."""
@@ -147,8 +152,8 @@ def test_ac2_laden_fester_name_masse_kein_token(attrappen, url):
     # zweiter Aufruf lädt nicht neu
     _, zweiter = laden(attrappen, url)
     assert zweiter.returncode == 0 and zweiter.stdout.split() == ["1600", "900"]
-    assert attrappen["prot"].read_text().count("curl ") == 1
-    assert attrappen["prot"].read_text().count("sips ") == 2
+    assert aufrufe(attrappen["prot"].read_text(), "curl") == 1
+    assert aufrufe(attrappen["prot"].read_text(), "sips") == 2
 
 
 @braucht_node
@@ -167,7 +172,7 @@ def test_ac2_private_user_images_ohne_token(attrappen):
     befehl, lauf = laden(attrappen, TREFFER[2])
     assert lauf.returncode == 0, lauf.stderr
     prot = attrappen["prot"].read_text()
-    assert "gh " not in prot, "Token nur für github.com, die Adresse trägt ihren eigenen Schlüssel"
+    assert aufrufe(prot, "gh") == 0, "Token nur für github.com, die Adresse trägt ihren eigenen Schlüssel"
     assert "kopf-fehlt" in prot
 
 
@@ -182,7 +187,7 @@ def test_ac3_fehler_endet_mit_code_ohne_halbe_datei(attrappen, env):
     assert reste == [], f"Reste im Zwischenspeicher: {reste}"
     assert TOKEN not in lauf.stdout + lauf.stderr
     if "GH_FEHLER" in env:
-        assert "curl " not in attrappen["prot"].read_text(), "ohne Token kein Laden"
+        assert aufrufe(attrappen["prot"].read_text(), "curl") == 0, "ohne Token kein Laden"
 
 
 @braucht_node
