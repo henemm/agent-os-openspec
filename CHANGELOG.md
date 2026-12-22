@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.11] - 2026-12-22
+
+### Fixed — `setup.py --plugin-mode` entfernt alte Hook-Einträge (#1445)
+
+- Ein erneuter Lauf von `setup.py --plugin-mode` entfernt aus `.claude/settings.json` die wirkungslosen `${CLAUDE_PLUGIN_ROOT}/core/hooks/…`-Einträge früherer Einrichtungen (vor 4.108.3); leere Gruppen, Ereignisse und ein leerer `hooks`-Schlüssel fallen weg, eigene Hooks des Projekts und alle anderen Schlüssel bleiben (#1444).
+- Die Datei wird nur noch geschrieben, wenn sich etwas ändert; ein zweiter Lauf lässt sie unverändert.
+
 ## [4.112.10] - 2026-12-22
 
 ### Fixed — Datei-Stempel gilt in /60-validate, kein zweiter Gesamtlauf (#1464)
