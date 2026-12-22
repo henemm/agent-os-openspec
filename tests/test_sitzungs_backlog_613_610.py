@@ -3,19 +3,20 @@
 Spec: docs/specs/feat-613-610-sitzungs-backlog.md (AC-1 bis AC-9).
 
 Vertraege, die diese Tests festlegen:
-- Sitzungskennung `hook_utils.auftrag_owner_key()`: `herdr-<HERDR_WORKSPACE_ID>`, sonst
-  `session-<CLAUDE_CODE_SESSION_ID>`, sonst "". Mit Kennung liegt der Auftrag in
+- Sitzungskennung `hook_utils.auftrag_owner_key()`: `session-<CLAUDE_CODE_SESSION_ID>`,
+  sonst "" (#1386: der Workspace des alten herdr zaehlt nicht mehr). Mit Kennung liegt der Auftrag in
   `<Haupt-Repo>/.claude/auftrag/<key>.json`, ohne Kennung wie bisher in `.claude/auftrag.json`.
 - `queue` gibt `OWNER=<key|projekt>` aus; besitzerloser Altbestand erscheint in Sitzungen mit
   Kennung nur als `ALTAUFTRAG=<Nummern>`; `queue claim` uebernimmt ihn.
-- `herdr_bridge.parse_session_scope(payload, workspace)` -> {"workspace", "epic", "busy"}.
+- `next_suggestion.fetch(..., scope={"epic", "busy"})` (nur noch Dirigent, #1386) ergibt
+  `raw["session"]`; der Abschluss-Vorschlag im Workflow holt ihn ohne Sitzungs-Epic.
 - `next_suggestion.choose` mit `raw["session"] = {"epic", "busy", "sub_issues"}`:
   Kinder in Plan-Reihenfolge, sonst `{"n": None, "source": "epic-leer", "epic": E, ...}`.
 - `endstate` gibt bei `epic-leer` `SUGGEST_SOURCE=epic-leer` und `SUGGEST_EPIC=E` aus.
 
 Kein Netz, keine Mocks im Prozess: CLI und Hooks laufen als Subprozess mit echten Dateien;
-`gh` und `herdr` sind Stub-Programme im PATH bzw. `HERDR_BIN_PATH`, die feste Antworten in
-der Form der echten Programme liefern und jeden Aufruf protokollieren.
+`gh` ist ein Stub-Programm im PATH, das feste Antworten in der Form des echten Programms
+liefert und jeden Aufruf protokolliert.
 """
 
 import json
@@ -37,33 +38,6 @@ from test_naechster_vorschlag_589 import (  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 
-# Echte Antwort von `herdr workspace list` (gekuerzt), Stand 16.11.2026
-HERDR_WORKSPACES = {"id": "cli:workspace:list", "result": {"type": "workspace_list", "workspaces": [
-    {"active_tab_id": "w1:t1", "agent_status": "blocked", "focused": False,
-     "label": "A · Plattform, Testsuite", "number": 1, "pane_count": 2, "tab_count": 1,
-     "workspace_id": "w1"},
-    {"active_tab_id": "w3:t1", "agent_status": "working", "focused": False,
-     "label": "C · #2913 Einstellungen neu", "number": 2, "pane_count": 2, "tab_count": 1,
-     "tokens": {"wf": "#2981 · 8 abgeschlossen"}, "workspace_id": "w3"},
-    {"active_tab_id": "w4:t1", "agent_status": "working", "focused": True,
-     "label": "B · #3047 Einstellung = Mail (Kanal-Liste)", "number": 3, "pane_count": 2,
-     "tab_count": 1, "tokens": {"wf": "#2999 · 6 Umsetzung"}, "workspace_id": "w4"},
-    {"active_tab_id": "w19:t1", "agent_status": "working", "focused": False,
-     "label": "#3048 Einzelauftrag (Altbestand-Trips)", "number": 5, "pane_count": 2,
-     "tab_count": 1, "tokens": {"wf": "#3048 · 6b Gegenprüfung"}, "workspace_id": "w19"},
-]}}
-
-HERDR_STUB = """#!{py}
-import json, os, sys
-args = sys.argv[1:]
-with open(os.environ["HERDR_LOG"], "a") as f:
-    f.write(json.dumps(args) + "\\n")
-if args[:2] == ["workspace", "list"]:
-    print(open(os.environ["HERDR_FIXTURE"]).read())
-sys.exit(0)
-"""
-
-
 def _hu():
     sys.path.insert(0, str(HOOKS_DIR))
     import hook_utils  # noqa: PLC0415
@@ -76,15 +50,15 @@ def _ns():
     return next_suggestion
 
 
-def _bridge():
-    sys.path.insert(0, str(HOOKS_DIR))
-    import herdr_bridge  # noqa: PLC0415
-    return herdr_bridge
-
-
 def _ws(proj: Path, ws: str) -> dict:
-    """Umgebung einer herdr-Sitzung (nur die Kennung, Bridge inaktiv)."""
-    return _env(proj, HERDR_WORKSPACE_ID=ws)
+    """Umgebung einer Sitzung mit Kennung `session-<ws>` (#1386), ohne Claude-Prozess.
+
+    Ohne `CLAUDE_PID` gehoert ein Auftrag fest seiner Sitzung (F001); sonst saehen
+    zwei Sitzungen mit geerbtem `CLAUDE_PID` einander als denselben Prozess.
+    """
+    env = _env(proj, CLAUDE_CODE_SESSION_ID=ws)
+    env.pop("CLAUDE_PID", None)
+    return env
 
 
 def _session_dir(proj: Path) -> Path:
@@ -115,27 +89,27 @@ def _banner_env(proj: Path, plugin: Path, env: dict) -> str:
     return _banner_context(json.loads(res.stdout))
 
 
-# --- AC-1, AC-2: herdr-Sitzungen haben je einen eigenen Auftrag -------------------
+# --- AC-1, AC-2: Sitzungen haben je einen eigenen Auftrag -------------------------
 
-def test_auftrag_je_herdr_workspace_getrennt(tmp_path):
+def test_auftrag_je_sitzung_getrennt(tmp_path):
     proj = _plain_project(tmp_path / "p")
     a, b = _ws(proj, "w1"), _ws(proj, "w3")
 
     res = _cli(proj, "queue", "add", "3048", "3052", env=a)
     assert res.returncode == 0, (res.stdout, res.stderr)
     assert _kv(res.stdout, "QUEUE") == "3048,3052", res.stdout
-    assert _kv(res.stdout, "OWNER") == "herdr-w1", res.stdout
-    assert (_session_dir(proj) / "herdr-w1.json").is_file()
+    assert _kv(res.stdout, "OWNER") == "session-w1", res.stdout
+    assert (_session_dir(proj) / "session-w1.json").is_file()
     assert not _legacy(proj).exists(), "mit Kennung kein projektweiter Auftrag"
     # Der Ordner versteckt sich selbst vor git (Konsumenten-Projekte ohne Eintrag)
     assert (_session_dir(proj) / ".gitignore").read_text().strip() == "*"
-    owner = json.loads((_session_dir(proj) / "herdr-w1.json").read_text())["owner"]
-    assert owner["key"] == "herdr-w1", owner
+    owner = json.loads((_session_dir(proj) / "session-w1.json").read_text())["owner"]
+    assert owner["key"] == "session-w1", owner
 
     res = _cli(proj, "queue", env=b)
     assert _kv(res.stdout, "QUEUE") == "none", res.stdout
     assert _kv(res.stdout, "NEXT") == "none", res.stdout
-    assert _kv(res.stdout, "OWNER") == "herdr-w3", res.stdout
+    assert _kv(res.stdout, "OWNER") == "session-w3", res.stdout
 
     # B legt eigenen Auftrag an, haekt ab, leert: A bleibt bis auf das Abhaken unberuehrt
     assert _kv(_cli(proj, "queue", "add", "2990", env=b).stdout, "QUEUE") == "2990"
@@ -145,9 +119,9 @@ def test_auftrag_je_herdr_workspace_getrennt(tmp_path):
     # seit #756: Abhaken gilt in allen Kopien — 3048 ist auch in A erledigt
     # (`QUEUE=` listet nur offene Nummern), 3052 bleibt offen.
     assert _kv(res.stdout, "QUEUE") == "3052", res.stdout
-    a_issues = json.loads((_session_dir(proj) / "herdr-w1.json").read_text())["issues"]
+    a_issues = json.loads((_session_dir(proj) / "session-w1.json").read_text())["issues"]
     assert {e["n"]: e["status"] for e in a_issues} == {3048: "done", 3052: "open"}, a_issues
-    assert not (_session_dir(proj) / "herdr-w3.json").exists()
+    assert not (_session_dir(proj) / "session-w3.json").exists()
 
     # Ohne Kennung (Shell ausserhalb einer Sitzung): kein Auftrag sichtbar
     assert _kv(_cli(proj, "queue", env=_env(proj)).stdout, "QUEUE") == "none"
@@ -184,7 +158,7 @@ def test_fremder_auftrag_erscheint_nirgends(tmp_path):
     res = subprocess.run([sys.executable, "-c", hu_code], capture_output=True, text=True,
                          env=other, cwd=str(proj), timeout=60)
     assert res.stdout.strip() == "True", res.stdout
-    own_issues = json.loads((_session_dir(proj) / "herdr-w1.json").read_text())["issues"]
+    own_issues = json.loads((_session_dir(proj) / "session-w1.json").read_text())["issues"]
     assert own_issues == [{"n": 3048, "status": "done"}], own_issues
     assert _kv(_cli(proj, "queue", env=own).stdout, "QUEUE") == "none"
 
@@ -301,19 +275,7 @@ def test_altbestand_nur_mit_claim(tmp_path):
 
 
 # --- AC-6: Sitzungs-Epic aus dem herdr-Workspace-Namen ---------------------------------
-
-def test_parse_session_scope_aus_echter_antwort():
-    br = _bridge()
-    scope = br.parse_session_scope(HERDR_WORKSPACES, "w3")
-    assert scope == {"workspace": "w3", "epic": 2913, "busy": [2999, 3048]}, scope
-    scope = br.parse_session_scope(HERDR_WORKSPACES, "w4")
-    assert scope["epic"] == 3047 and scope["busy"] == [2981, 3048], scope
-    scope = br.parse_session_scope(HERDR_WORKSPACES, "w1")  # Label ohne #N
-    assert scope["epic"] is None and scope["busy"] == [2981, 2999, 3048], scope
-    assert br.parse_session_scope(HERDR_WORKSPACES, "wX")["epic"] is None
-    for bad in (None, {}, {"result": {}}, "kaputt", {"result": {"workspaces": "x"}}):
-        assert br.parse_session_scope(bad, "w3") == {"workspace": "w3", "epic": None,
-                                                     "busy": []}, bad
+# #1386: entfallen (`herdr_bridge.parse_session_scope`, altes herdr, `workspace list`).
 
 
 # --- AC-7: Auswahl nur aus dem Sitzungs-Epic --------------------------------------------
@@ -363,21 +325,30 @@ def test_choose_nur_kinder_des_sitzungs_epics():
     assert got["n"] == 2222 and got["source"] == "priority", got
 
 
-# --- AC-8: endstate mit herdr- und gh-Stub ------------------------------------------------
+# --- AC-8: Vorschlag aus dem Sitzungs-Epic (`fetch(scope=...)`) mit gh-Stub -----------
+# #1386: der Workflow holt den Vorschlag ohne Sitzungs-Epic; `fetch(scope=...)` bleibt fuer
+# den Dirigenten und wird hier direkt mit dem gh-Stub geprueft.
 
-def _herdr_env(tmp_path: Path, proj: Path, world: dict, ws: str = "w3"):
+SCOPE_W3 = {"epic": 2913, "busy": [2999, 3047, 3048]}
+SCOPE_W19 = {"epic": 3048, "busy": [2913, 2981, 2999, 3047]}
+
+_FETCH_CODE = ("import json, sys\n"
+               f"sys.path.insert(0, {str(HOOKS_DIR)!r})\n"
+               "import next_suggestion as ns\n"
+               "scope = json.loads(sys.argv[2])\n"
+               "raw = ns.fetch(sys.argv[1], int(sys.argv[3]), scope=scope)\n"
+               "print(json.dumps(ns.choose(raw, int(sys.argv[3]), []) if raw else None))\n")
+
+
+def _fetch_choose(tmp_path: Path, world: dict, scope: dict) -> "tuple[dict, Path]":
+    proj = _plain_project(tmp_path / "p")
     bindir, log, fx = _stub(tmp_path / "stubs", world)
-    herdr = bindir / "herdr"
-    herdr.write_text(HERDR_STUB.format(py=sys.executable))
-    herdr.chmod(0o755)
-    fixture = tmp_path / "stubs" / "workspaces.json"
-    fixture.write_text(json.dumps(HERDR_WORKSPACES))
-    hlog = tmp_path / "stubs" / "herdr.log"
     env = _genv(proj, bindir, log, fx)
-    env.update({"HERDR_ENV": "1", "HERDR_PANE_ID": f"{ws}:p1", "HERDR_WORKSPACE_ID": ws,
-                "HERDR_BIN_PATH": str(herdr), "HERDR_LOG": str(hlog),
-                "HERDR_FIXTURE": str(fixture)})
-    return env, log, hlog
+    res = subprocess.run([sys.executable, "-c", _FETCH_CODE, str(proj), json.dumps(scope),
+                          str(DONE)], env=env, capture_output=True, text=True,
+                         cwd=str(proj), timeout=60)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout.strip().splitlines()[-1]), log
 
 
 def _epic_world(children) -> dict:
@@ -388,40 +359,38 @@ def _epic_world(children) -> dict:
             + [_iss(2221, "Fachfremd", labels=["priority:critical"])]}
 
 
-def test_endstate_schlaegt_kind_des_workspace_epics_vor(tmp_path):
-    proj = _active_project(tmp_path / "p", _data())
-    world = _epic_world([_iss(2999, "Von Workspace B belegt"), _iss(3003, "Naechster Schritt")])
-    env, log, hlog = _herdr_env(tmp_path, proj, world)
-
-    res = _cli(proj, "endstate", env=env)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _kv(res.stdout, "SUGGEST_ISSUE") == "3003", res.stdout
-    assert _kv(res.stdout, "SUGGEST_SOURCE") == "epic", res.stdout
-    assert "startet die Sitzung #3003" in _kv(res.stdout, "FOOTER"), res.stdout
+def test_fetch_schlaegt_kind_des_sitzungs_epics_vor(tmp_path):
+    world = _epic_world([_iss(2999, "Von Sitzung B belegt"), _iss(3003, "Naechster Schritt")])
+    got, log = _fetch_choose(tmp_path, world, SCOPE_W3)
+    assert (got["n"], got["source"]) == (3003, "epic"), got
     paths = [c[1] for c in _calls(log) if c and c[0] == "api"]
     assert any("issues/2913/sub_issues" in p for p in paths), paths
-    assert ["workspace", "list"] in [json.loads(ln) for ln in hlog.read_text().splitlines()]
 
 
-def test_endstate_epic_leer_ohne_ersatzvorschlag(tmp_path):
-    proj = _active_project(tmp_path / "p", _data())
-    world = _epic_world([_iss(2999, "Von Workspace B belegt"),
+def test_fetch_epic_leer_ohne_ersatzvorschlag(tmp_path):
+    world = _epic_world([_iss(2999, "Von Sitzung B belegt"),
                          _iss(3001, "Erledigt", state="closed")])
-    env, _, _ = _herdr_env(tmp_path, proj, world)
+    got, _ = _fetch_choose(tmp_path, world, SCOPE_W3)
+    assert got["n"] is None and got["source"] == "epic-leer", got
+    assert got["epic"] == 2913 and "Abschluss" in got["reason"], got
 
+
+def test_endstate_ohne_sitzungs_epic(tmp_path):
+    """#1386: der Abschluss-Vorschlag kennt kein Sitzungs-Epic mehr (scope=None)."""
+    proj = _active_project(tmp_path / "p", _data())
+    world = _epic_world([_iss(3003, "Kind des Epics")])
+    bindir, log, fx = _stub(tmp_path / "stubs", world)
+    env = _genv(proj, bindir, log, fx, HERDR_WORKSPACE_ID="w3", HERDR_PANE_ID="w3:p1")
     res = _cli(proj, "endstate", env=env)
     assert res.returncode == 0, (res.stdout, res.stderr)
-    footer = _kv(res.stdout, "FOOTER")
-    assert footer == "✅ Erledigt: #547 ist fertig.", footer
-    assert _kv(res.stdout, "SUGGEST_ISSUE") is None, res.stdout
-    assert _kv(res.stdout, "SUGGEST_SOURCE") == "epic-leer", res.stdout
-    assert _kv(res.stdout, "SUGGEST_EPIC") == "2913", res.stdout
-    assert "Abschluss" in (_kv(res.stdout, "SUGGEST_REASON") or ""), res.stdout
+    assert _kv(res.stdout, "SUGGEST_SOURCE") != "epic-leer", res.stdout
+    assert _kv(res.stdout, "SUGGEST_EPIC") is None, res.stdout
+    assert _kv(res.stdout, "SUGGEST_ISSUE") == "2221", res.stdout
 
 
-# --- AC-9: Vorschlags-Cache je Workspace ----------------------------------------------------
+# --- AC-9: Vorschlags-Cache haengt nicht am Workspace (#1386) -------------------------------
 
-def test_cache_gehoert_dem_workspace(tmp_path):
+def test_cache_haengt_nicht_am_workspace(tmp_path):
     proj = _plain_project(tmp_path / "p")
     code = ("import json, sys\n"
             f"sys.path.insert(0, {str(HOOKS_DIR)!r})\n"
@@ -441,27 +410,26 @@ def test_cache_gehoert_dem_workspace(tmp_path):
 
     assert run("w", "w1") == "True"
     assert run("r", "w1") == "True"
-    assert run("r", "w3") == "False"
-    assert run("r", "") == "False"
-    assert json.loads((proj / ".claude" / "next_suggestion.json").read_text())["workspace"] == "w1"
+    assert run("r", "w3") == "True"
+    assert run("r", "") == "True"
+    assert "workspace" not in json.loads((proj / ".claude" / "next_suggestion.json").read_text())
 
 
 # --- Nachtraege aus der Gegenpruefung (Adversary F001/F002, Mutationen) -----------------
 
-def test_herdr_hat_vorrang_und_kennung_ist_dateiname(tmp_path):
+def test_workspace_zaehlt_nicht_und_kennung_ist_dateiname(tmp_path):
     proj = _plain_project(tmp_path / "p")
     both = _env(proj, HERDR_WORKSPACE_ID="w1", CLAUDE_CODE_SESSION_ID="s1")
+    both.pop("CLAUDE_PID", None)
     res = _cli(proj, "queue", "add", "11", env=both)
-    assert _kv(res.stdout, "OWNER") == "herdr-w1", res.stdout
-    # Nach /clear neue Sitzungs-Id, gleicher Workspace: derselbe Auftrag
-    after = _env(proj, HERDR_WORKSPACE_ID="w1", CLAUDE_CODE_SESSION_ID="s2")
-    assert _kv(_cli(proj, "queue", env=after).stdout, "QUEUE") == "11"
+    assert _kv(res.stdout, "OWNER") == "session-s1", res.stdout  # #1386: kein herdr-<ws>
 
-    evil = _env(proj, HERDR_WORKSPACE_ID="../../x y")
+    evil = _env(proj, CLAUDE_CODE_SESSION_ID="../../x y")
+    evil.pop("CLAUDE_PID", None)
     res = _cli(proj, "queue", "add", "12", env=evil)
     assert res.returncode == 0, (res.stdout, res.stderr)
     names = sorted(p.name for p in _session_dir(proj).iterdir())
-    assert names == [".gitignore", "herdr-.._.._x_y.json", "herdr-w1.json"], names
+    assert names == [".gitignore", "session-.._.._x_y.json", "session-s1.json"], names
     assert not (proj / "x y.json").exists() and not (tmp_path / "x y.json").exists()
 
 
@@ -507,30 +475,19 @@ def test_choose_epic_textkinder_pr_und_grenzen():
     assert ns.choose(raw, DONE, [])["n"] == 3006
 
 
-def test_endstate_loest_unter_epic_auf_und_bleibt_ohne_herdr_still(tmp_path):
-    proj = _active_project(tmp_path / "p", _data())
+def test_fetch_loest_unter_epic_auf(tmp_path):
     nested = _iss(2950, "Unter-Epic", sub_issues_summary={"total": 2, "completed": 1})
     world = _epic_world([nested])
     world["issues/2950/sub_issues"] = [_iss(2951, "Erledigt", state="closed"),
                                        _iss(2952, "Im Unter-Epic offen")]
     world["issues"].append(_iss(2952, "Im Unter-Epic offen"))
-    env, _, _ = _herdr_env(tmp_path, proj, world)
-    res = _cli(proj, "endstate", env=env)
-    assert _kv(res.stdout, "SUGGEST_ISSUE") == "2952", res.stdout
-
-    # F002: herdr-Sitzung, aber Workspace-Liste unlesbar -> kein Vorschlag, kein Cache
-    proj2 = _active_project(tmp_path / "q" / "p", _data())
-    env2, _, _ = _herdr_env(tmp_path / "q", proj2, _epic_world([_iss(3003, "Kind")]))
-    Path(env2["HERDR_FIXTURE"]).write_text("{kaputt")
-    res = _cli(proj2, "endstate", env=env2)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _kv(res.stdout, "SUGGEST_ISSUE") is None, res.stdout
-    assert "#2221" not in _kv(res.stdout, "FOOTER"), res.stdout
-    assert not (proj2 / ".claude" / "next_suggestion.json").exists()
+    got, _ = _fetch_choose(tmp_path, world, SCOPE_W3)
+    assert got["n"] == 2952, got
+    # #1386: der Fall F002 (Workspace-Liste des alten herdr unlesbar) ist entfallen.
 
 
-# --- #1003: Arbeitsbereich "#N ..." mit N ohne Sammelaufgaben-Merkmale ----------------------
-# Workspace w19 heisst "#3048 Einzelauftrag ..."; belegt (andere Sitzungen): 2981, 2999.
+# --- #1003: Sitzungs-Epic N ohne Sammelaufgaben-Merkmale ----------------------------------
+# Scope wie frueher Workspace w19 ("#3048 Einzelauftrag ..."); belegt u. a. 2981, 2999.
 
 def _teil_world(n_issue=None, parent=None, children=(), extra=()) -> dict:
     done = _iss(DONE, "Erledigte Aufgabe", state="closed")
@@ -545,57 +502,53 @@ def _teil_world(n_issue=None, parent=None, children=(), extra=()) -> dict:
     return world
 
 
-def _endstate_w19(tmp_path, world):
-    proj = _active_project(tmp_path / "p", _data())
-    env, log, _ = _herdr_env(tmp_path, proj, world, ws="w19")
-    res = _cli(proj, "endstate", env=env)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    return res.stdout
+def _fetch_w19(tmp_path, world) -> dict:
+    return _fetch_choose(tmp_path, world, SCOPE_W19)[0]
 
 
 def test_1003_ac1_teil_issue_nimmt_eltern_epic(tmp_path):
     e = _iss(2913, "Eltern-Epic", labels=["epic"])
-    out = _endstate_w19(tmp_path / "a", _teil_world(
+    out = _fetch_w19(tmp_path / "a", _teil_world(
         _iss(3048), e, [_iss(2999, "Belegt"), _iss(3003, "Frei")]))
-    assert (_kv(out, "SUGGEST_ISSUE"), _kv(out, "SUGGEST_SOURCE")) == ("3003", "epic"), out
-    out = _endstate_w19(tmp_path / "b", _teil_world(_iss(3048), e, [_iss(2999, "Belegt")]))
-    assert _kv(out, "SUGGEST_SOURCE") == "epic-leer", out
-    assert _kv(out, "SUGGEST_EPIC") == "2913", out
+    assert (out["n"], out["source"]) == (3003, "epic"), out
+    out = _fetch_w19(tmp_path / "b", _teil_world(_iss(3048), e, [_iss(2999, "Belegt")]))
+    assert out["source"] == "epic-leer", out
+    assert out.get("epic") == 2913, out
 
 
 def test_1003_ac2_ohne_eltern_uebliche_rangfolge(tmp_path):
-    out = _endstate_w19(tmp_path, _teil_world(_iss(3048)))
-    assert _kv(out, "SUGGEST_SOURCE") != "epic-leer", out
-    assert _kv(out, "SUGGEST_EPIC") is None, out
-    assert (_kv(out, "SUGGEST_ISSUE"), _kv(out, "SUGGEST_SOURCE")) == ("2221", "priority"), out
+    out = _fetch_w19(tmp_path, _teil_world(_iss(3048)))
+    assert out["source"] != "epic-leer", out
+    assert out.get("epic") is None, out
+    assert (out["n"], out["source"]) == (2221, "priority"), out
 
 
 def test_1003_ac3_label_oder_textkind_bleibt_epic(tmp_path):
     e = _iss(2913, "Eltern-Epic", labels=["epic"])
-    out = _endstate_w19(tmp_path / "a", _teil_world(
+    out = _fetch_w19(tmp_path / "a", _teil_world(
         _iss(3048, labels=["epic"]), e, [_iss(3003, "Frei im Eltern-Epic")]))
-    assert _kv(out, "SUGGEST_SOURCE") == "epic-leer", out
-    assert _kv(out, "SUGGEST_EPIC") == "3048", out
-    out = _endstate_w19(tmp_path / "b", _teil_world(
+    assert out["source"] == "epic-leer", out
+    assert out.get("epic") == 3048, out
+    out = _fetch_w19(tmp_path / "b", _teil_world(
         _iss(3048), e, [_iss(3003, "Frei im Eltern-Epic")],
         extra=[_iss(3060, "Textkind", body="Teil von #3048")]))
-    assert (_kv(out, "SUGGEST_ISSUE"), _kv(out, "SUGGEST_SOURCE")) == ("3060", "epic"), out
+    assert (out["n"], out["source"]) == (3060, "epic"), out
 
 
 def test_1003_ac4_n_unlesbar_bleibt_wie_bisher(tmp_path):
-    out = _endstate_w19(tmp_path, _teil_world(None))  # issues/3048 -> 404
-    assert _kv(out, "SUGGEST_SOURCE") == "epic-leer", out
-    assert _kv(out, "SUGGEST_EPIC") == "3048", out
+    out = _fetch_w19(tmp_path, _teil_world(None))  # issues/3048 -> 404
+    assert out["source"] == "epic-leer", out
+    assert out.get("epic") == 3048, out
 
 
 def test_1003_ac5_belegtes_teil_bleibt_ausgeschlossen(tmp_path):
     e = _iss(2913, "Eltern-Epic", labels=["epic"])
-    out = _endstate_w19(tmp_path / "a", _teil_world(
+    out = _fetch_w19(tmp_path / "a", _teil_world(
         _iss(3048), e, [_iss(2999, "Belegt"), _iss(3003, "Frei")]))
-    assert _kv(out, "SUGGEST_ISSUE") == "3003", out
-    out = _endstate_w19(tmp_path / "b", _teil_world(
+    assert out["n"] == 3003, out
+    out = _fetch_w19(tmp_path / "b", _teil_world(
         _iss(3048), extra=[_iss(2999, "Belegt, wichtigste", labels=["priority:critical"])]))
-    assert _kv(out, "SUGGEST_ISSUE") == "2221", out
+    assert out["n"] == 2221, out
 
 
 def _fake_gh(antworten: dict):
@@ -623,9 +576,9 @@ def test_1003_dirigent_soll_folgt_nie_dem_eltern_epic(monkeypatch):
 def test_1003_offener_pr_ist_kein_textkind(tmp_path):
     """Prueferbefund F002: ein PR mit „Teil von #N“ macht N nicht zur Sammelaufgabe."""
     pr = _iss(3070, "PR", body="Teil von #3048", pull_request={"url": "x"})
-    out = _endstate_w19(tmp_path, _teil_world(
+    out = _fetch_w19(tmp_path, _teil_world(
         _iss(3048), _iss(2913, labels=["epic"]), [_iss(3003, "Frei")], extra=[pr]))
-    assert (_kv(out, "SUGGEST_ISSUE"), _kv(out, "SUGGEST_SOURCE")) == ("3003", "epic"), out
+    assert (out["n"], out["source"]) == (3003, "epic"), out
 
 
 def test_1003_ac4_eltern_abruf_fehler_bleibt_wie_bisher(monkeypatch):

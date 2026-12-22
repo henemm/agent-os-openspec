@@ -70,8 +70,9 @@ from test_feat_696_handoff_same import (  # noqa: E402
     _git_commit, _same, _set_state, _state, _state_file, _wf_project, _write_usage,
 )
 from test_herdr_app_uebergabe_1116 import CLAUDE, ICH, SHELL, App  # noqa: E402
-from test_handoff_workspace_743 import (  # noqa: E402
-    PREV_WS, _closes, _fake as _fake743, _runner, _runner_env,
+from test_handoff_tab_694 import (  # noqa: E402
+    VOR as VOR694, _app_runner as _app_runner694, _app_world as _app_world694,
+    _kills as _kills694,
 )
 from test_context_stop_658 import (  # noqa: E402
     _env as _env658, _post_bash_note, _project as _project658,
@@ -640,7 +641,7 @@ def test_without_herdr_or_cloud_unchanged_manual_note_names_file(tmp_path):
         _write_usage(proj, UNDER)
         env = _full_env(proj, herdr)
         if name == "no_pane":
-            env.pop("HERDR_PANE_ID")
+            env.pop("HC_TERMINAL_ID")  # #1386: eigene Sitzung nur noch in der neuen App
         else:
             env["CLAUDE_CODE_REMOTE"] = "true"
         lines = _ctx_lines(proj, env)
@@ -805,19 +806,15 @@ def test_cleanup_closes_on_any_mark_with_marker_never_without(tmp_path):
         "you_no_mark": (YOU, None, False),
         "alert_other_pane": (ALERT, dict(mark, pane="pane-fremd"), False),
     }
+    # #1386: im Weg der neuen App (Terminal `VOR`, `hc kill`)
+    mark["pane"] = VOR694
     for name, (screen, note, close) in cases.items():
-        proj = _wf_project(tmp_path / name)
+        app = _app_world694(tmp_path / name, text=f"Fertig.\n\n{screen}\n")
         if note is not None:
-            _set_state(proj, handoff_same=note)
-        herdr = _fake743(tmp_path / name)
-        res = _runner(proj, _runner_env(proj, herdr, FAKE_SCREEN=f"Fertig.\n\n{screen}\n"),
-                      *(() if close else ("--timeout-ms", "900", "--retry", "0.05")))
+            app.feld(handoff_same=note)
+        res = _app_runner694(app, *(() if close else ("--timeout-ms", "900", "--retry", "0.05")))
         assert res.returncode == 0, (name, res.stdout, res.stderr)
-        closes = _closes(proj)
-        if close:
-            assert closes == [["workspace", "close", PREV_WS]], (name, _calls(proj))
-        else:
-            assert closes == [], (name, _calls(proj))
+        assert _kills694(app) == ([VOR694] if close else []), (name, app.calls())
 
     app = _app(tmp_path / "footer")
     res = _same(app.proj, "--start", env=_app_env(app))

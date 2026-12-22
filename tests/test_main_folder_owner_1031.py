@@ -50,6 +50,7 @@ _KEEP_OPENSPEC = ("OPENSPEC_ISSUE_CLAIM", "OPENSPEC_SIM_CLEANUP", "OPENSPEC_KAPA
 _SCRUB_EXACT = ("CLAUDE_CODE_SESSION_ID", "CLAUDE_PID", "CLAUDE_PROJECT_DIR",
                 "CLAUDE_PLUGIN_ROOT", "CLAUDE_CODE_REMOTE", "STUB_LOG")
 _IDENT_VARS = ("CLAUDE_CODE_SESSION_ID", "CLAUDE_PID", "HERDR_ENV", "HERDR_PANE_ID",
+               "HC_TERMINAL_ID", "OPENSPEC_KONTEXT_LEEREN",
                "HERDR_WORKSPACE_ID", "HERDR_BIN_PATH", "HERDR_SOCKET_PATH",
                "OPENSPEC_HANDOFF_PREV_PANE", "OPENSPEC_ACTIVE_WORKFLOW", "STUB_LOG")
 
@@ -63,6 +64,10 @@ if [ -n "$STUB_LOG" ]; then
   fmt=''
   for _ in "$@"; do fmt+='%s\\0'; done
   printf "${fmt}\\n" "$@" >> "$STUB_LOG"
+fi
+# #1386: als `hc` kennt `get` kein Terminal (ein Aufraeum-Laeufer endet sofort)
+if [ "$(basename "$0")" = hc ] && [ "$1" = get ]; then
+  echo '{"error": {"kind": "not_found"}}' >&2; exit 3
 fi
 exit 0
 """
@@ -129,7 +134,9 @@ def _dead_pid() -> str:
 
 
 def _make_stub(base: Path) -> Path:
-    stub = base / "herdr-fake"
+    """Attrappe als `hc` der neuen App (#1386: eine eigene Sitzung gibt es nur noch dort)."""
+    stub = base / "hcbin" / "hc"
+    stub.parent.mkdir(parents=True, exist_ok=True)
     stub.write_text(STUB_SCRIPT)
     stub.chmod(stub.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     return stub
@@ -163,7 +170,7 @@ def _write_workflow(root: Path, name: str, phase: str = "phase1_context") -> Pat
     return path
 
 
-def _ident(sid: "str | None", pid: "str | None", *, ws: "str | None" = None,
+def _ident(sid: "str | None", pid: "str | None", *,
            pane: "str | None" = None, prev: "str | None" = None,
            stub: "Path | None" = None, log: "Path | None" = None) -> dict:
     out = {}
@@ -171,13 +178,11 @@ def _ident(sid: "str | None", pid: "str | None", *, ws: "str | None" = None,
         out["CLAUDE_CODE_SESSION_ID"] = sid
     if pid:
         out["CLAUDE_PID"] = pid
-    if ws:
-        out["HERDR_WORKSPACE_ID"] = ws
     if pane:
-        out["HERDR_PANE_ID"] = pane
+        out["HC_TERMINAL_ID"] = pane
         if stub is not None:
-            out["HERDR_ENV"] = "1"
-            out["HERDR_BIN_PATH"] = str(stub)
+            out["PATH"] = str(stub.parent) + os.pathsep + os.environ.get("PATH", "")
+            out["OPENSPEC_KONTEXT_LEEREN"] = "0"  # kein Selbst-Leeren (#1178) im Test
     if prev:
         out["OPENSPEC_HANDOFF_PREV_PANE"] = prev
     if log is not None:
@@ -307,8 +312,8 @@ def test_fremde_sitzung_bekommt_nichts_echte_hooks(tmp_path, live_pid):
     stub = _make_stub(tmp_path)
     log_start, log_a, log_b = tmp_path / "log-start", tmp_path / "log-a", tmp_path / "log-b"
     pid_a, pid_b = live_pid(), live_pid()
-    ident_a = _ident("sid-alpha", pid_a, ws="ws-alpha", pane="pane-alpha", stub=stub)
-    ident_b = _ident("sid-beta", pid_b, ws="ws-beta", pane="pane-beta", stub=stub)
+    ident_a = _ident("sid-alpha", pid_a, pane="pane-alpha", stub=stub)
+    ident_b = _ident("sid-beta", pid_b, pane="pane-beta", stub=stub)
     _register(root, "sid-alpha", pid_a)
     _register(root, "sid-beta", pid_b)
 
@@ -412,27 +417,25 @@ def test_zwei_workflows_parallel_stoeren_sich_nicht(monkeypatch, tmp_path, live_
 
 
 # --------------------------------------------------------------------------
-# AC-4: /clear mit und ohne herdr
+# AC-4: /clear (#1386: Kennung nur noch aus Sitzungs-Id und CLAUDE_PID)
 # --------------------------------------------------------------------------
 
-def test_clear_behaelt_workflow_mit_und_ohne_herdr(monkeypatch, tmp_path, live_pid):
-    """AC-4: Nachfolgerin nach /clear (gleiche Kennung bzw. gleicher CLAUDE_PID) behaelt X."""
-    for label, herdr in (("mit-herdr", True), ("ohne-herdr", False)):
-        root = _main_folder(tmp_path / label)
-        _bind(monkeypatch, root)
-        pid_a, pid_b = live_pid(), live_pid()
-        ws = "ws-alpha" if herdr else None
-        ident_a = _ident("sid-alpha", pid_a, ws=ws)
-        ident_a_clear = _ident("sid-alpha-nach-clear", pid_a, ws=ws)
-        ident_b = _ident("sid-beta", pid_b)
-        _register(root, "sid-alpha", pid_a)
-        _register(root, "sid-beta", pid_b)
-        _start(root, ident_a, WF_X)
-        _register(root, "sid-alpha-nach-clear", pid_a)
+def test_clear_behaelt_workflow(monkeypatch, tmp_path, live_pid):
+    """AC-4: Nachfolgerin nach /clear (gleicher CLAUDE_PID) behaelt X."""
+    root = _main_folder(tmp_path / "p")
+    _bind(monkeypatch, root)
+    pid_a, pid_b = live_pid(), live_pid()
+    ident_a = _ident("sid-alpha", pid_a)
+    ident_a_clear = _ident("sid-alpha-nach-clear", pid_a)
+    ident_b = _ident("sid-beta", pid_b)
+    _register(root, "sid-alpha", pid_a)
+    _register(root, "sid-beta", pid_b)
+    _start(root, ident_a, WF_X)
+    _register(root, "sid-alpha-nach-clear", pid_a)
 
-        assert _resolve(ident_a_clear)[0] == WF_X, f"{label}: Nachfolgerin verliert X"
-        # Kontrolle: die Weitergabe kommt aus der Besitzerschaft, nicht aus fehlendem Schutz.
-        assert _resolve(ident_b) == ("", "none"), f"{label}: fremde Sitzung B bekommt X"
+    assert _resolve(ident_a_clear)[0] == WF_X, "Nachfolgerin verliert X"
+    # Kontrolle: die Weitergabe kommt aus der Besitzerschaft, nicht aus fehlendem Schutz.
+    assert _resolve(ident_b) == ("", "none"), "fremde Sitzung B bekommt X"
 
 
 # --------------------------------------------------------------------------
@@ -445,9 +448,9 @@ def _handoff_setup(monkeypatch, tmp_path, live_pid):
     stub = _make_stub(tmp_path)
     log = tmp_path / "herdr-log"
     pid_a, pid_c, pid_s = live_pid(), live_pid(), live_pid()
-    ident_a = _ident("sid-alpha", pid_a, ws="ws-alpha", pane="pane-alpha", stub=stub, log=log)
-    ident_c = _ident("sid-gamma", pid_c, ws="ws-gamma", pane="pane-gamma", stub=stub, log=log)
-    ident_s = _ident("sid-sigma", pid_s, ws="ws-sigma", pane="pane-sigma",
+    ident_a = _ident("sid-alpha", pid_a, pane="pane-alpha", stub=stub, log=log)
+    ident_c = _ident("sid-gamma", pid_c, pane="pane-gamma", stub=stub, log=log)
+    ident_s = _ident("sid-sigma", pid_s, pane="pane-sigma",
                      prev="pane-alpha", stub=stub, log=log)
     _register(root, "sid-alpha", pid_a)
     _register(root, "sid-gamma", pid_c)

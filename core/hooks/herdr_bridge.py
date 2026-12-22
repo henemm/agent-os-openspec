@@ -7,9 +7,10 @@ Bridge schreibt keinen State und uebernimmt nicht die State-Autoritaet der
 offiziellen Herdr-Claude-Integration.
 
 Aktiv nur, wenn ALLE Bedingungen gelten (sonst No-op ohne Seiteneffekt):
-- `HERDR_ENV == "1"` und `HERDR_PANE_ID` nicht leer
-- `HERDR_BIN_PATH` ist ein absoluter Pfad auf eine ausfuehrbare regulaere Datei
+- Sitzung in der neuen Herdr-App (`herdr_env.umgebung() == "hc"`, Terminal-ID, Socket da)
 - `config.yaml` -> `herdr.enabled` ist nicht `false` (Opt-out, Default an)
+#1386: die Meldewege des alten herdr (`pane report-metadata`, Pane-Kennung, Sitzungs-Epic)
+sind entfernt; `HERDR_BIN_PATH` (`_binary`) nutzt nur noch der Fernstart des Dirigenten.
 
 Fail-open ist die tragende Anforderung: jede oeffentliche Funktion faengt alle
 Ausnahmen, schreibt nie auf stdout/stderr und aendert keinen Exit-Code. Der
@@ -60,8 +61,6 @@ from pathlib import Path
 
 _HOOK_DIR = Path(__file__).resolve().parent
 
-SOURCE = "user:openspec"
-AGENT = "claude"
 TOKEN_NAMES = ("workflow", "issue", "phase", "step", "next", "state", "spur", "wartet",
                "wartet_bis")
 # Endzustand (#550) als Seitenleisten-Token: dieselbe Quelle wie Chat und Plan.
@@ -82,7 +81,6 @@ STEP_LABELS = {
 }
 
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
-_last_seq = 0
 
 
 def _clean(value) -> str:
@@ -114,23 +112,6 @@ def _enabled() -> bool:
     return True
 
 
-def _pane() -> "str | None":
-    """Pane-ID, wenn die Bridge aktiv ist; sonst None."""
-    if os.environ.get("HERDR_ENV") != "1":
-        return None
-    pane = os.environ.get("HERDR_PANE_ID", "").strip()
-    if not pane or _binary() is None or not _enabled():
-        return None
-    return pane
-
-
-def _next_seq() -> int:
-    """Millisekunden-Zeitstempel, im Prozess streng monoton (Herdr verwirft aeltere Reports)."""
-    global _last_seq
-    _last_seq = max(int(time.time() * 1000), _last_seq + 1)
-    return _last_seq
-
-
 def _launch(binary: str, args, wait: bool, timeout: float):
     """Popen ohne Shell, detached, alle Streams DEVNULL; fail-open."""
     try:
@@ -157,20 +138,6 @@ def _launch(binary: str, args, wait: bool, timeout: float):
         return None
 
 
-def run_herdr(args, wait: bool = False, timeout: float = 2.0):
-    """Startet `[HERDR_BIN_PATH, *args]` ohne Shell, detached; fail-open.
-
-    wait=False kehrt sofort zurueck (None). wait=True wartet hoechstens
-    `timeout` Sekunden, danach Kill; Rueckgabe ist der Exit-Code oder None.
-    """
-    try:
-        if _pane() is None:
-            return None
-        return _launch(_binary(), args, wait, timeout)
-    except Exception:
-        return None
-
-
 def _spur_token(workflow) -> str:
     """Spur (#591) aus dem Auftrag, nur lesend; "" ohne Spur oder bei Fehlern."""
     try:
@@ -178,58 +145,6 @@ def _spur_token(workflow) -> str:
         return _clean((auftrag or {}).get("spur") or "")
     except Exception:
         return ""
-
-
-_HASH_NUM_RE = re.compile(r"#(\d+)(?!\d)")
-SCOPE_TIMEOUT_S = 3.0
-
-
-def parse_session_scope(payload, workspace: str) -> dict:
-    """Sitzungs-Epic und belegte Issues aus `herdr workspace list` (#610). Pure, wirft nie.
-
-    `epic`: erste `#N` im Label des eigenen Workspaces (`workspace_id == workspace`),
-    sonst None. `busy`: alle `#N` im Token `wf` der ANDEREN Workspaces (dort
-    bearbeitet gerade eine andere Sitzung), aufsteigend.
-    """
-    out = {"workspace": workspace, "epic": None, "busy": []}
-    try:
-        spaces = payload["result"]["workspaces"]
-        if not isinstance(spaces, list):
-            return out
-        busy = set()
-        for space in spaces:
-            if not isinstance(space, dict):
-                continue
-            if space.get("workspace_id") == workspace:
-                match = _HASH_NUM_RE.search(str(space.get("label") or ""))
-                out["epic"] = int(match.group(1)) if match else None
-                continue
-            tokens = space.get("tokens")
-            wf = tokens.get("wf") if isinstance(tokens, dict) else None
-            if isinstance(wf, str):
-                busy.update(int(n) for n in _HASH_NUM_RE.findall(wf))
-        out["busy"] = sorted(n for n in busy if n > 0)
-    except Exception:
-        pass
-    return out
-
-
-def session_scope(timeout: float = SCOPE_TIMEOUT_S) -> "dict | None":
-    """`parse_session_scope` fuer den eigenen Workspace per `herdr workspace list` (#610).
-
-    Nur in einer aktiven herdr-Sitzung (`_pane`, `HERDR_WORKSPACE_ID`); sonst und bei
-    jedem Fehler None. Wirft nie, schreibt nichts.
-    """
-    try:
-        workspace = os.environ.get("HERDR_WORKSPACE_ID", "").strip()
-        if not workspace or _pane() is None:
-            return None
-        res = _pp_quick(_binary(), ["workspace", "list"], timeout)
-        if res is None or res[0] != 0:
-            return None
-        return parse_session_scope(json.loads(res[1]), workspace)
-    except Exception:
-        return None
 
 
 def _wartet(data: dict) -> str:
@@ -338,11 +253,6 @@ def _deploy_fixing(workflow, data: dict, kw: dict, es: dict) -> bool:
             and es["kind"] == "waiting")
 
 
-def _base_args(pane: str) -> list:
-    return ["pane", "report-metadata", pane, "--source", SOURCE,
-            "--agent", AGENT, "--seq", str(_next_seq())]
-
-
 # --- Neue Herdr-App (#1114) --------------------------------------------------
 
 APP_LABELS = ("ticket", "phase", "step", "next", "turn", "briefing")  # #1344: briefing
@@ -364,19 +274,18 @@ def _app_target() -> "tuple[str, str] | None":
 
 
 def eigene_sitzung() -> "str | None":
-    """Kennung der eigenen Sitzung (#1116): Pane im alten herdr, Terminal-ID in der neuen
-    App, sonst None. Wirft nie."""
+    """Kennung der eigenen Sitzung (#1116): Terminal-ID in der neuen App, sonst None.
+    Wirft nie."""
     try:
-        pane = _pane()
-        return pane if pane is not None else (_app_target() or (None, None))[1]
+        return (_app_target() or (None, None))[1]
     except Exception:
         return None
 
 
 def _steuerung() -> "str | None":
-    """Binary, das die eigene Umgebung steuert (#1116): `hc` in der neuen App, sonst herdr."""
+    """Binary, das die eigene Umgebung steuert (#1116): `hc` in der neuen App, sonst None."""
     app = _app_target()
-    return app[0] if app is not None else _binary()
+    return app[0] if app is not None else None
 
 
 def _app_modul(binary: str):
@@ -417,14 +326,6 @@ def clear() -> None:
         app = _app_target()
         if app is not None:
             _app_labels(app, None)
-            return
-        pane = _pane()
-        if pane is None:
-            return
-        args = _base_args(pane) + ["--clear-title"]
-        for token in TOKEN_NAMES:
-            args += ["--clear-token", token]
-        _launch(_binary(), args, False, 0)
     except Exception:
         pass
 
@@ -435,18 +336,6 @@ def report_workflow(data) -> None:
         app = _app_target()
         if app is not None:
             _app_labels(app, build_report(data))
-            return
-        pane = _pane()
-        if pane is None:
-            return
-        report = build_report(data)
-        if report is None:
-            clear()  # prueft das Gate erneut; nur im seltenen Clear-Fall
-            return
-        args = _base_args(pane) + ["--title", report["title"]]
-        for token in TOKEN_NAMES:
-            args += ["--token", f"{token}={report['tokens'][token]}"]
-        _launch(_binary(), args, False, 0)
     except Exception:
         pass
 
@@ -454,7 +343,7 @@ def report_workflow(data) -> None:
 def report_active() -> None:
     """Aktiven Workflow melden bzw. Clear, wenn keiner aufloesbar ist (SessionStart)."""
     try:
-        if _pane() is None and _app_target() is None:
+        if _app_target() is None:
             return
         if str(_HOOK_DIR) not in sys.path:
             sys.path.insert(0, str(_HOOK_DIR))
@@ -1301,34 +1190,24 @@ def _hc_take_lock(path: Path) -> bool:
 
 
 def _hc_state(binary: str, pane: str) -> str:
-    """Zustand per `pane get` (#706), wirft nie: "gone", "unreadable", "ended" (Pane ohne
-    Claude), sonst der `agent_status` von herdr (idle, done, working, blocked, unknown)."""
+    """Zustand per `herdr_app.zustand` (#706, #1116), wirft nie: "gone", "unreadable",
+    "ended" (Terminal ohne Claude), sonst idle, done, working, blocked, unknown. Ohne `hc`
+    (#1386: das alte herdr gibt es nicht mehr) "unreadable"."""
     app = _app_modul(binary)
-    if app is not None:
-        return app.zustand(binary, pane)
-    res = _pp_quick(binary, ["pane", "get", pane], 5, with_err=True)
-    try:
-        if res[0] != 0:
-            return "gone" if "not_found" in res[1] + res[2] else "unreadable"
-        info = json.loads(res[1])["result"]["pane"]
-        status = str(info["agent_status"])
-        return status if info.get("agent") or status in ("working", "blocked") else "ended"
-    except Exception:
+    if app is None:
         return "unreadable"
+    return app.zustand(binary, pane)
 
 
 def _hc_wait(binary: str, prev: str, left_ms: int, grace: float) -> bool:
-    """Ein `agent wait` auf idle/done (hoechstens HC_WAIT_MS); bei Erfolg `grace` Sekunden
-    Abstand zur Nachpruefung. False = Frist, blocked, kein Claude oder Fehler (#706)."""
+    """Warten auf idle/done per `herdr_app.ruht_abwarten` (hoechstens HC_WAIT_MS); bei
+    Erfolg `grace` Sekunden Abstand zur Nachpruefung. False = Frist, blocked, kein Claude,
+    Fehler oder kein `hc` (#706, #1386)."""
     wait_ms = min(left_ms, HC_WAIT_MS)
     app = _app_modul(binary)
-    if app is not None:
-        return app.ruht_abwarten(binary, prev, wait_ms, grace)
-    res = _pp_quick(binary, ["agent", "wait", prev, "--until", "idle", "--until", "done",
-                             "--timeout", str(wait_ms)], wait_ms / 1000.0 + 5)
-    ok = res is not None and res[0] == 0
-    time.sleep(grace if ok else 0)
-    return ok
+    if app is None:
+        return False
+    return app.ruht_abwarten(binary, prev, wait_ms, grace)
 
 
 def _hc_me_gone(binary: str, me: "str | None", states=("gone",)) -> bool:
@@ -1372,16 +1251,6 @@ def _hc_watch(binary: str, prev: str, me: "str | None", timeout_ms: int, grace: 
     return False
 
 
-def _hc_pane_info(binary: str, prev: str) -> dict:
-    """`pane get <prev>` -> `result.pane` als dict, {} bei Fehler."""
-    res = _pp_quick(binary, ["pane", "get", prev], 5)
-    try:
-        pane = json.loads(res[1])["result"]["pane"] if res[0] == 0 else None
-    except Exception:
-        pane = None
-    return pane if isinstance(pane, dict) else {}
-
-
 def last_end_mark(text) -> "str | None":
     """Zuletzt vorkommende Endzustandsmarke (⏳ ✅ ❗ ‼) im Text oder None. Pure."""
     text = str(text or "")
@@ -1395,11 +1264,7 @@ def _hc_open_reason(binary: str, prev: str) -> str:
     if _hc_marker_for(prev):
         return ""
     app = _app_modul(binary)
-    if app is not None:
-        text = app.bildschirm(binary, prev)
-    else:
-        res = _pp_quick(binary, ["pane", "read", prev, "--source", "recent-unwrapped"], 5)
-        text = res[1] if res is not None and res[0] == 0 else None
+    text = app.bildschirm(binary, prev) if app is not None else None
     if text is None:
         return "Bildschirm nicht lesbar"
     mark = last_end_mark(text)
@@ -1435,83 +1300,17 @@ def _hc_marker_for(prev: str) -> bool:
 
 
 def _hc_close(binary: str, prev: str, me: "str | None") -> None:
-    """Arbeitsbereich der Vorgaengerin per `pane get` (#743). Fremder Arbeitsbereich nur mit
-    Vorgaengerin + ihren Plan-Panes: `workspace close`; gleicher Arbeitsbereich: ganzen Tab
-    schliessen, wenn er nur diese enthaelt (#694). Sonst nur diese einzeln. Nie das eigene
-    Pane, nie den eigenen Arbeitsbereich, nie fremde Panes. Neue App (#1116): nur das
-    Terminal der Vorgaengerin beenden."""
+    """Neue App (#1116): nur das Terminal der Vorgaengerin per `hc kill` beenden, nie das
+    eigene; bei Erfolg ihre Auftragsdatei mit Uebergabe-Vermerk weg. Ohne `hc` (#1386)
+    nichts schliessen, nur eine Log-Zeile."""
     app = _app_modul(binary)
-    if app is not None:
-        ok = prev != me and app.beenden(binary, prev)
-        _pp_log(f"handoff-cleanup: hc kill {prev} {'OK' if ok else 'fehlgeschlagen'}")
-        if ok:
-            _app_drop_auftrag(prev)
+    if app is None:
+        _pp_log(f"handoff-cleanup: kein hc, {prev} nicht geschlossen")
         return
-    own = os.environ.get("HERDR_WORKSPACE_ID", "").strip()
-    theirs = _hc_pane_info(binary, prev).get("workspace_id")
-    theirs = theirs.strip() if isinstance(theirs, str) else ""
-    foreign = bool(theirs) and theirs != own
-    panes = _pp_list(binary, theirs if foreign else own)
-    if panes is None:
-        _pp_log("handoff-cleanup: pane list fehlgeschlagen, nichts geschlossen")
-        return
-    entry = next((p for p in panes if p.get("pane_id") == prev), None)
-    if entry is None:
-        _pp_log(f"handoff-cleanup: {prev} nicht im Workspace, nichts geschlossen")
-        return
-    tab = entry.get("tab_id")
-    plans = [p["pane_id"] for p in panes
-             if isinstance(p.get("pane_id"), str) and p["pane_id"] not in (prev, me)
-             and _pp_tokens(p).get("owner") == prev and not p.get("agent")]
-    if foreign:
-        tab = None  # im fremden Arbeitsbereich nie den Tab, nur den ganzen Bereich
-        everyone = [p.get("pane_id") for p in panes]
-        if me not in everyone and all(pid == prev or pid in plans for pid in everyone):
-            _hc_close_workspace(binary, theirs)
-            return
-    members = [p.get("pane_id") for p in panes if tab and p.get("tab_id") == tab]
-    if (isinstance(tab, str) and tab and me not in members
-            and all(pid == prev or pid in plans for pid in members)):
-        res = _pp_quick(binary, ["tab", "close", tab], 5)
-        ok = res is not None and res[0] == 0
-        _pp_log(f"handoff-cleanup: tab close {tab} {'OK' if ok else 'fehlgeschlagen'}")
-        return
-    for pid in plans + [prev]:
-        res = _pp_quick(binary, ["pane", "close", pid], 5)
-        ok = res is not None and res[0] == 0
-        _pp_log(f"handoff-cleanup: pane close {pid} {'OK' if ok else 'fehlgeschlagen'}")
-
-
-def _hc_close_workspace(binary: str, ws: str) -> None:
-    """`workspace close <ws>` (fremder Arbeitsbereich); nur bei Erfolg Auftragsdatei weg."""
-    res = _pp_quick(binary, ["workspace", "close", ws], 5)
-    ok = res is not None and res[0] == 0
-    _pp_log(f"handoff-cleanup: workspace close {ws} {'OK' if ok else 'fehlgeschlagen'}")
+    ok = prev != me and app.beenden(binary, prev)
+    _pp_log(f"handoff-cleanup: hc kill {prev} {'OK' if ok else 'fehlgeschlagen'}")
     if ok:
-        _hc_drop_auftrag(ws)
-
-
-def _hc_drop_auftrag(ws: str) -> None:
-    """`<Haupt-Repo>/.claude/auftrag/herdr-<ws>.json` loeschen, aber nur mit gueltigem
-    Uebergabe-Vermerk `handoff`; die eigene Datei nie. Fail-open, Log-Zeile."""
-    try:
-        _hooks_on_path()
-        import hook_utils
-        key = f"herdr-{hook_utils._OWNER_KEY_RE.sub('_', ws)}"[:80]
-        if key == hook_utils.auftrag_owner_key():
-            return
-        path = hook_utils.auftrag_path(None, key)
-        if path.is_symlink() or not path.is_file():
-            return
-        data = json.loads(path.read_text(encoding="utf-8"))
-        mark = data.get("handoff") if isinstance(data, dict) else None
-        if hook_utils._normalize_handoff(mark) is None:
-            _pp_log(f"handoff-cleanup: {path.name} ohne Uebergabe-Vermerk, bleibt")
-            return
-        path.unlink()
-        _pp_log(f"handoff-cleanup: Auftragsdatei {path.name} entfernt")
-    except Exception as exc:
-        _pp_log(f"handoff-cleanup: Auftragsdatei nicht entfernt (Fehler {type(exc).__name__})")
+        _app_drop_auftrag(prev)
 
 
 def _app_drop_auftrag(prev: str) -> None:
@@ -1583,10 +1382,9 @@ def close_predecessor(prev: str, timeout_ms: int, grace: float,
     App-Sitzung mit `OPENSPEC_HC_BIN` (dann keine eigene Sitzung)."""
     try:
         hc = _hc_bin_env()
-        binary, me = _app_target() or ((hc, None) if hc else None) or (
-            _binary(), os.environ.get("HERDR_PANE_ID", "").strip() or None)
+        binary, me = _app_target() or ((hc, None) if hc else (None, None))
         if binary is None:
-            return False, "kein herdr auf diesem Rechner (HERDR_BIN_PATH)"
+            return False, "keine Herdr-App auf diesem Rechner (hc, OPENSPEC_HC_BIN)"
         if prev == me:
             return False, f"{prev} ist die eigene Pane"
         deadline = time.monotonic() + timeout_ms / 1000.0

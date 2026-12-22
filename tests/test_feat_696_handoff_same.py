@@ -30,7 +30,7 @@ from test_handoff_667 import (  # noqa: E402
     _assert_iso, _auftrag_file, _calls, _env, _git, _handoff, _kv, _of, _parse, _project,
     _queue_add_tokens,
 )
-from test_handoff_tab_694 import ENV_KEY, WS, _briefs, _fake  # noqa: E402
+from test_handoff_tab_694 import ENV_KEY, _briefs, _fake  # noqa: E402
 from test_herdr_app_uebergabe_1116 import ICH, App  # noqa: E402
 from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
@@ -100,8 +100,7 @@ def _ctx_lines(proj: Path, env: dict) -> "list[str]":
 
 
 def _full_env(proj: Path, herdr: Path, **extra) -> dict:
-    """Alle Voraussetzungen fuer den Weg herdr: auto, nicht Cloud, Pane, claude, Workspace."""
-    extra.setdefault("HERDR_WORKSPACE_ID", WS)
+    """Alle Voraussetzungen fuer den Weg herdr: auto, nicht Cloud, Pane, claude."""
     return _ctx_env(proj, claude=True, herdr=herdr, **extra)
 
 
@@ -179,7 +178,7 @@ def test_context_handoff_off_matrix(tmp_path):
             _write_usage(proj, BASELINE + 5_000 if name == "under" else OVER)
         kw = dict(claude=name != "no_claude", herdr=None if name == "no_pane" else herdr,
                   autonomy="manual" if name == "manual" else "auto", remote=name == "remote")
-        env = _ctx_env(proj, HERDR_WORKSPACE_ID=WS, **kw)
+        env = _ctx_env(proj, **kw)
         res = _context(proj, env)
         assert res.returncode == 0, (name, res.stdout, res.stderr)
         assert "Traceback" not in res.stderr, (name, res.stderr)
@@ -262,7 +261,7 @@ def test_same_none_matrix_and_plain_handoff_unchanged(tmp_path):
         herdr = _fake(tmp_path / name)
         kw = dict(claude=name != "no_claude", herdr=None if name == "no_pane" else herdr,
                   autonomy="manual" if name == "manual" else "auto", remote=name == "remote")
-        env = _ctx_env(proj, HERDR_WORKSPACE_ID=WS, **kw)
+        env = _ctx_env(proj, **kw)
         before = _state_file(proj).read_bytes()
 
         res = _same(proj, "--start", env=env)

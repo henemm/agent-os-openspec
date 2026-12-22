@@ -42,7 +42,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import test_herdr_sidebar_466 as h466  # noqa: E402
 from test_auftrag_551 import (  # noqa: E402
     AUTARK_SUFFIX, KILL_CFG, _auftrag_path, _cli, _data, _env, _hu, _kv, _plain_project,
     _read_auftrag, _write_auftrag,
@@ -627,28 +626,8 @@ class TestHerdrAnzeige:
         assert got is not None, "build_report bleibt fail-open"
         assert got["tokens"].get("spur") == "", got
 
-        # report_workflow / clear behandeln das Token wie die uebrigen
-        log = tmp_path / "herdr.log"
-        stub = h466._make_stub(tmp_path)
-        env = _env(mit, HERDR_ENV="1", HERDR_PANE_ID=h466.PANE,
-                   HERDR_BIN_PATH=str(stub), STUB_LOG=str(log))
-        # Nacheinander: beide Aufrufe starten den Stub detached; parallel verschraenken
-        # sich dessen printf-Schreibvorgaenge im Log.
-        _py(mit, ("import herdr_bridge\n"
-                  f"herdr_bridge.report_workflow({data!r})\n"
-                  "print('null')\n"), env=env)
-        h466._settled_calls(log, 1)
-        _py(mit, ("import herdr_bridge\n"
-                  "herdr_bridge.clear()\n"
-                  "print('null')\n"), env=env)
-        calls = h466._settled_calls(log, 2)
-        reports = [c for c in calls if "--title" in c]
-        clears = [c for c in calls if "--clear-title" in c]
-        assert len(reports) == 1 and len(clears) == 1, calls
-        tokens = h466._tokens(reports[0])
-        assert tokens.get("spur") == "mein-thema", reports[0]
-        assert set(tokens) >= OLD_TOKENS | {"spur"}, tokens
-        assert "spur" in h466._flag_values(clears[0], "--clear-token"), clears[0]
+        # #1386: die Meldung per `pane report-metadata` (altes herdr) ist entfernt; die neue
+        # App zeigt die Spur nicht als Label, `build_report` liefert das Token weiter
         assert path.read_bytes() == before, "herdr schreibt nie in den Auftrag"
 
         src = (HOOKS_DIR / "herdr_bridge.py").read_text(encoding="utf-8")

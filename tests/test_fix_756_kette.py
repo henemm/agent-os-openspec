@@ -10,7 +10,7 @@ Vertraege aus der Spec (Implementation Details), gegen die diese Tests pruefen:
   bei `framework_disabled()` und trotz Override-Token. Ohne `agent_id` (Hauptsitzung, auch
   ueber `CLAUDE_TOOL_INPUT`) und bei harmlosen Befehlen bleibt alles erlaubt.
 - `herdr_bridge.py handoff-cleanup <prev>` prueft unmittelbar vor dem Schliessen per
-  `pane get <me>`, ob die Nachfolgerin noch existiert; sonst nichts schliessen und die
+  `hc get <me>` (#1386: nur noch neue App), ob die Nachfolgerin noch existiert; sonst nichts schliessen und die
   Log-Zeile `handoff-cleanup: Nachfolgerin <me> existiert nicht mehr, nichts geschlossen`.
 - `hook_utils.auftrag_mark_done(root, n)` hakt die eigene Kopie und alle weiteren Kopien
   (`.claude/auftrag/*.json`, `.claude/auftrag.json`) ab; in fremden Kopien aendert sich nur
@@ -30,7 +30,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
-    PANE, REPO_ROOT, WF, _calls, _env, _kv, _of, _parse, _project,
+    REPO_ROOT, WF, _env, _kv, _parse, _project,
 )
 from test_herdr_app_uebergabe_1116 import CLAUDE, ENV_KEY, ICH, STUB, App  # noqa: E402
 from test_handoff_667 import _handoff  # noqa: E402
@@ -41,8 +41,6 @@ BASH_GATE = HOOKS_DIR / "bash_gate.py"
 
 BLOCK_TEXT = "Übergabe nur aus der Hauptsitzung; Teilagenten starten keine Sitzungen"
 AGENT_ID = "a1b2c3d4e5f6"
-WS = "w9"
-PREV = "pane-prev"
 WAIT = "⏳ Läuft noch: Claude setzt #547 in einer frischen Sitzung fort. Du musst nichts tun."
 
 START_COMMANDS = [
@@ -62,138 +60,6 @@ HARMLESS_COMMANDS = [
     'python3 "$_H/workflow.py" status',
     'python3 "$_H/workflow.py" context',
 ]
-
-
-# --- Fake-herdr mit Welt ------------------------------------------------------
-
-FAKE_HERDR = """#!{py}
-import json, os, sys
-args = sys.argv[1:]
-with open(os.environ["FAKE_HERDR_LOG"], "a") as f:
-    f.write(json.dumps(args) + "\\n")
-wpath = os.environ["FAKE_WORLD"]
-world = json.load(open(wpath))
-panes = world.setdefault("panes", {{}})
-kind = args[:2]
-def save():
-    with open(wpath, "w") as fh:
-        json.dump(world, fh)
-def opt(flag, default=None):
-    return args[args.index(flag) + 1] if flag in args else default
-def new_id():
-    world["counter"] = world.get("counter", 0) + 1
-    return world["counter"]
-def entry(pid):
-    p = panes[pid]
-    return {{"pane_id": pid, "tab_id": p["tab"], "workspace_id": p["ws"], "label": "",
-            "agent": "claude", "agent_status": p.get("status", "working"), "tokens": {{}}}}
-if kind == ["workspace", "create"]:
-    n = new_id()
-    ws, pid = "wn%d" % n, "pane-n%d" % n
-    panes[pid] = {{"tab": ws + ":t1", "ws": ws, "status": "working", "screen": ""}}
-    save()
-    print(json.dumps({{"result": {{"type": "workspace_created",
-        "workspace": {{"workspace_id": ws, "label": "x"}}, "tab": {{"tab_id": ws + ":t1"}},
-        "root_pane": {{"pane_id": pid, "workspace_id": ws}}}}}}))
-    sys.exit(0)
-if kind == ["workspace", "close"]:
-    ws = args[2]
-    for pid in [p for p, v in panes.items() if v["ws"] == ws]:
-        del panes[pid]
-    save()
-    sys.exit(0)
-if kind == ["tab", "create"]:
-    n = new_id()
-    ws = opt("--workspace", os.environ.get("HERDR_WORKSPACE_ID", "w0"))
-    tab, pid = "%s:tn%d" % (ws, n), "pane-n%d" % n
-    panes[pid] = {{"tab": tab, "ws": ws, "status": "working", "screen": ""}}
-    save()
-    print(json.dumps({{"result": {{"tab": {{"tab_id": tab}}, "root_pane": {{"pane_id": pid}}}}}}))
-    sys.exit(0)
-if kind == ["pane", "split"]:
-    n = new_id()
-    own = panes.get(args[2], {{"tab": "w0:t0", "ws": "w0"}})
-    pid = "pane-n%d" % n
-    panes[pid] = {{"tab": own["tab"], "ws": own["ws"], "status": "working", "screen": ""}}
-    save()
-    print(json.dumps({{"result": {{"pane": {{"pane_id": pid}}}}}}))
-    sys.exit(0)
-if kind == ["pane", "run"]:
-    sys.exit(0 if args[2] in panes else 1)
-if kind == ["agent", "wait"]:
-    sys.exit(0 if args[2] in panes else 1)
-if kind == ["pane", "get"]:
-    pid = args[2] if len(args) > 2 else ""
-    if pid in os.environ.get("FAKE_GET_EMPTY", "").split(","):
-        print("{{}}")
-        sys.exit(0)
-    if pid not in panes:
-        print(json.dumps({{"error": {{"message": "pane not found"}}}}))
-        sys.exit(1)
-    print(json.dumps({{"result": {{"pane": entry(pid)}}}}))
-    sys.exit(0)
-if kind == ["pane", "read"]:
-    pid = args[2] if len(args) > 2 else ""
-    if pid not in panes:
-        sys.exit(1)
-    sys.stdout.write(panes[pid].get("screen", ""))
-    sys.exit(0)
-if kind == ["pane", "list"]:
-    ws = opt("--workspace")
-    out = [entry(p) for p, v in panes.items() if ws is None or v["ws"] == ws]
-    print(json.dumps({{"result": {{"panes": out}}}}))
-    sys.exit(0)
-if kind == ["pane", "close"]:
-    panes.pop(args[2], None)
-    save()
-    sys.exit(0)
-if kind == ["tab", "close"]:
-    tab = args[2]
-    for pid in [p for p, v in panes.items() if v["tab"] == tab]:
-        del panes[pid]
-    save()
-    sys.exit(0)
-sys.exit(0)
-"""
-
-
-def _fake_world_herdr(root: Path) -> Path:
-    root.mkdir(parents=True, exist_ok=True)
-    exe = root / "herdr-fake-756"
-    exe.write_text(FAKE_HERDR.format(py=sys.executable))
-    exe.chmod(0o755)
-    return exe
-
-
-def _world_file(proj: Path) -> Path:
-    return proj.parent / "world.json"
-
-
-def _set_world(proj: Path, panes: dict, counter: int = 0) -> None:
-    _world_file(proj).write_text(json.dumps({"panes": panes, "counter": counter}))
-
-
-def _world(proj: Path) -> dict:
-    return json.loads(_world_file(proj).read_text())["panes"]
-
-
-def _herdr_env(proj: Path, herdr: Path, pane: str, ws: str, **extra) -> dict:
-    env = _env(proj, claude=True, herdr=herdr, HERDR_WORKSPACE_ID=ws,
-               FAKE_WORLD=str(_world_file(proj)), **extra)
-    env["HERDR_PANE_ID"] = pane
-    return env
-
-
-def _runner(proj: Path, env: dict, prev: str):
-    return subprocess.run(
-        [sys.executable, str(proj / ".claude" / "hooks" / "herdr_bridge.py"),
-         "handoff-cleanup", prev, "--grace", "0", "--timeout-ms", "5000"],
-        capture_output=True, text=True, env=env, cwd=str(proj), timeout=60)
-
-
-def _closes(proj: Path) -> list:
-    calls = _calls(proj)
-    return _of(calls, "tab close") + _of(calls, "pane close") + _of(calls, "workspace close")
 
 
 def _log_text(proj: Path) -> str:
@@ -396,59 +262,49 @@ def test_agent_id_detected_via_stdin_payload(tmp_path):
 # (b) Laeufer handoff-cleanup
 # =============================================================================
 
-def _runner_world(proj: Path, *, successor: bool) -> None:
-    panes = {PREV: {"tab": f"{WS}:t1", "ws": WS, "status": "idle",
-                    "screen": f"Fertig.\n\n{WAIT}\n"}}
+# #1386: im Weg der neuen App (`hc get`/`hc kill`, Stub aus test_herdr_app_uebergabe_1116);
+# das Schliessen von Tab/Pane im alten herdr ist entfernt.
+VOR_756, NEU_756 = "t4", "t77"
+
+
+def _app_runner(app: App, me: str):
+    return subprocess.run(
+        [sys.executable, str(app.proj / ".claude" / "hooks" / "herdr_bridge.py"),
+         "handoff-cleanup", VOR_756, "--grace", "0", "--retry", "0.05", "--timeout-ms", "5000"],
+        capture_output=True, text=True, env=app.umwelt(me), cwd=str(app.proj), timeout=60)
+
+
+def _app_world(tmp_path: Path, name: str, *, successor: bool) -> App:
+    app = App(tmp_path / name, auftrag=False)
+    welt = {VOR_756: dict(CLAUDE, status={"state": "idle"}, text=f"Fertig.\n\n{WAIT}\n")}
     if successor:
-        panes[PANE] = {"tab": f"{WS}:t2", "ws": WS, "status": "working", "screen": ""}
-    _set_world(proj, panes)
+        welt[NEU_756] = CLAUDE
+    app.welt(welt)
+    return app
 
 
 # --- AC-5 -------------------------------------------------------------------
 
 def test_cleanup_skips_close_when_successor_missing(tmp_path):
-    """AC-5: `pane get <me>` scheitert bzw. liefert `{}` -> kein Schliessen, Log-Zeile, Exit 0."""
-    cases = {
-        "get_fails": ({}, False),          # Nachfolgerin nicht in der Welt -> Exit 1
-        "get_empty": ({"FAKE_GET_EMPTY": PANE}, True),  # Antwort `{}`
-    }
-    for label, (extra, successor) in cases.items():
-        proj = _project(tmp_path / label, auftrag=False)
-        herdr = _fake_world_herdr(tmp_path / label)
-        _runner_world(proj, successor=successor)
-        res = _runner(proj, _herdr_env(proj, herdr, PANE, WS, **extra), PREV)
-        assert res.returncode == 0, (label, res.stdout, res.stderr)
-        assert res.stdout == "" and res.stderr == "", (label, res.stdout, res.stderr)
-        assert _closes(proj) == [], (label, _calls(proj))
-        assert PREV in _world(proj), (label, _world(proj))
-        line = f"handoff-cleanup: Nachfolgerin {PANE} existiert nicht mehr, nichts geschlossen"
-        assert line in _log_text(proj), (label, _log_text(proj))
+    """AC-5: die Nachfolgerin existiert nicht (mehr) -> kein Schliessen, Log-Zeile, Exit 0."""
+    app = _app_world(tmp_path, "weg", successor=False)
+    res = _app_runner(app, NEU_756)
+    assert res.returncode == 0 and res.stdout == "" and res.stderr == "", res
+    assert app.calls("hc", "kill") == [], app.calls()
+    line = f"handoff-cleanup: Nachfolgerin {NEU_756} existiert nicht mehr, nichts geschlossen"
+    assert line in _log_text(app.proj), _log_text(app.proj)
 
 
 # --- AC-6 -------------------------------------------------------------------
 
 def test_cleanup_closes_predecessor_when_successor_exists(tmp_path):
-    """AC-6: Nachfolgerin vorhanden -> Vorgaengerin wird wie bisher geschlossen (hier: ihr
-    Tab enthaelt nur sie), keine Log-Zeile „existiert nicht mehr“."""
-    proj = _project(tmp_path / "p", auftrag=False)
-    herdr = _fake_world_herdr(tmp_path / "p")
-    _runner_world(proj, successor=True)
-    res = _runner(proj, _herdr_env(proj, herdr, PANE, WS), PREV)
+    """AC-6: Nachfolgerin vorhanden -> genau die Vorgaengerin wird per `hc kill` beendet,
+    keine Log-Zeile „existiert nicht mehr“."""
+    app = _app_world(tmp_path, "da", successor=True)
+    res = _app_runner(app, NEU_756)
     assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _closes(proj) == [["tab", "close", f"{WS}:t1"]], _calls(proj)
-    assert PREV not in _world(proj) and PANE in _world(proj), _world(proj)
-    assert "existiert nicht mehr" not in _log_text(proj), _log_text(proj)
-
-    # gemeinsamer Tab: genau ein `pane close <prev>`
-    proj = _project(tmp_path / "shared", auftrag=False)
-    herdr = _fake_world_herdr(tmp_path / "shared")
-    _set_world(proj, {PREV: {"tab": f"{WS}:t1", "ws": WS, "status": "idle",
-                             "screen": f"x\n{WAIT}\n"},
-                      PANE: {"tab": f"{WS}:t1", "ws": WS, "status": "working", "screen": ""}})
-    res = _runner(proj, _herdr_env(proj, herdr, PANE, WS), PREV)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _closes(proj) == [["pane", "close", PREV]], _calls(proj)
-    assert "existiert nicht mehr" not in _log_text(proj), _log_text(proj)
+    assert [c[2] for c in app.calls("hc", "kill")] == [VOR_756], app.calls()
+    assert "existiert nicht mehr" not in _log_text(app.proj), _log_text(app.proj)
 
 
 # =============================================================================

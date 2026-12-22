@@ -27,7 +27,6 @@ nur den Cache.
 """
 
 import json
-import os
 import re
 import time
 import unicodedata
@@ -473,7 +472,7 @@ def _resolve_epic(gh: str, root, deadline: float, epic: int, issues) -> tuple:
 
 
 def _fetch_session(gh: str, root, deadline: float, scope, issues=None) -> "dict | None":
-    """`raw["session"]` (#610) aus `herdr_bridge.session_scope()` oder None.
+    """`raw["session"]` (#610) aus dem Sitzungs-Scope des Aufrufers (Dirigent) oder None.
 
     Mit Epic: dessen Sub-Issues in Listenreihenfolge; ein Kind mit offenen
     Unter-Issues wird eine Ebene tief aufgeloest (Unter-Issues direkt dahinter).
@@ -581,7 +580,7 @@ def fetch(root, done_number, timeout_s=DEFAULT_TIMEOUT_S, scope=None) -> "dict |
     `timeout_s` ist das Zeitbudget fuer alle Aufrufe zusammen. `issues/N/parent`
     mit HTTP 404 heisst "kein Eltern-Issue"; der PR-Abruf ist optional ([] bei
     Fehler). Die Issue-Liste ist auf eine 100er-Seite gedeckelt. `scope` (#610)
-    ist das Ergebnis von `herdr_bridge.session_scope()` und ergibt `raw["session"]`.
+    (Sitzungs-Epic und belegte Issues, nur noch vom Dirigenten) ergibt `raw["session"]`.
     """
     try:
         import shutil
@@ -632,22 +631,12 @@ def cache_path(root) -> Path:
     return Path(root) / ".claude" / CACHE_FILENAME
 
 
-def _workspace() -> str:
-    """herdr-Workspace der laufenden Sitzung (#610), "" ausserhalb von herdr."""
-    return (os.environ.get("HERDR_WORKSPACE_ID") or "").strip()
-
-
 def write_cache(root, done_number, raw, now=None) -> bool:
-    """Rohdaten atomar nach `<root>/.claude/next_suggestion.json`. Wirft nie.
-
-    Der Cache traegt den herdr-Workspace (#610): Sitzungs-Epic und belegte Issues
-    gelten nur fuer diese Sitzung.
-    """
+    """Rohdaten atomar nach `<root>/.claude/next_suggestion.json`. Wirft nie."""
     try:
         from hook_utils import atomic_write_text
         stamp = float(now) if now is not None else time.time()
-        payload = {"done": _num(done_number), "ts": stamp, "workspace": _workspace(),
-                   "raw": raw}
+        payload = {"done": _num(done_number), "ts": stamp, "raw": raw}
         atomic_write_text(cache_path(root), json.dumps(payload, ensure_ascii=False),
                           root=Path(root))
         return True
@@ -656,14 +645,11 @@ def write_cache(root, done_number, raw, now=None) -> bool:
 
 
 def read_cache(root, done_number, ttl_s=DEFAULT_CACHE_TTL_S, now=None) -> "dict | None":
-    """Rohdaten aus dem Cache, wenn gueltig (gleiche Nummer, gleicher Workspace,
-    innerhalb TTL). Wirft nie."""
+    """Rohdaten aus dem Cache, wenn gueltig (gleiche Nummer, innerhalb TTL). Wirft nie."""
     try:
         from hook_utils import read_state_text
         data = json.loads(read_state_text(cache_path(root), Path(root)))
         if not isinstance(data, dict) or data.get("done") != _num(done_number):
-            return None
-        if str(data.get("workspace") or "") != _workspace():
             return None
         stamp = data.get("ts")
         if isinstance(stamp, bool) or not isinstance(stamp, (int, float)):

@@ -2746,8 +2746,7 @@ def _write_own_pointer(project_root: Path, name: str) -> None:
         if other != key and hook_utils.same_claude_process(hook_utils._pointer_owner(data)):
             (folder / f"{other}.json").unlink(missing_ok=True)
     import herdr_env  # #1116: in der neuen Herdr-App die Terminal-ID
-    pane = (herdr_env.hc_terminal() if herdr_env.umgebung() == "hc"
-            else (os.environ.get("HERDR_PANE_ID") or "").strip())
+    pane = herdr_env.hc_terminal() if herdr_env.umgebung() == "hc" else ""
     _atomic_write(folder / f"{key}.json", {
         "name": name, "owner": hook_utils._auftrag_owner_record(key), "pane": pane})
 
@@ -6959,25 +6958,6 @@ def _print_epic_warning(issue) -> None:
               "bitte ein Kind-Issue verwenden")
 
 
-def _session_scope() -> "dict | None":
-    """Sitzungs-Epic und belegte Issues aus herdr (#610); None ausserhalb. Wirft nie."""
-    try:
-        import herdr_bridge
-        return herdr_bridge.session_scope()
-    except Exception:
-        return None
-
-
-def _in_herdr_session() -> bool:
-    """Aktive herdr-Sitzung mit Workspace (#610); jede Ausnahme -> False."""
-    try:
-        import herdr_bridge
-        return bool(os.environ.get("HERDR_WORKSPACE_ID", "").strip()) \
-            and herdr_bridge._pane() is not None
-    except Exception:
-        return False
-
-
 def _refresh_suggestion(data: dict, queue: dict) -> bool:
     """Vorschlags-Rohdaten (#589) aus dem Cache, sonst per `gh api` holen und cachen.
 
@@ -6994,12 +6974,7 @@ def _refresh_suggestion(data: dict, queue: dict) -> bool:
         root = find_project_root()
         raw = next_suggestion.read_cache(root, done, ttl_s=cfg["cache_ttl_s"])
         if raw is None:
-            scope = _session_scope()
-            if scope is None and _in_herdr_session():
-                # Adversary F002: in herdr ohne lesbaren Workspace ist das Sitzungs-Epic
-                # unbekannt — lieber kein Vorschlag als einer ausserhalb des Epics.
-                return False
-            raw = next_suggestion.fetch(root, done, timeout_s=cfg["timeout_s"], scope=scope)
+            raw = next_suggestion.fetch(root, done, timeout_s=cfg["timeout_s"], scope=None)
             if raw is None:
                 return False
             next_suggestion.write_cache(root, done, raw)

@@ -73,18 +73,19 @@ import herdr_bridge
 print(json.dumps([herdr_bridge.build_report(d) for d in json.loads(sys.stdin.read())]))
 """
 
-# workflow.py mit mitgeschriebener Seitenleiste; argv: Logdatei, workflow-Argumente
+# workflow.py mit mitgeschriebener Anzeige; argv: Logdatei, workflow-Argumente.
+# #1386: Weg der neuen App (`_app_labels`); mitgeschrieben wird der gemeldete Stand
+# (`build_report`, None = Labels raeumen), nicht der `hc label`-Aufruf
 RECORD_PY = f"""
 import json, sys
 sys.path.insert(0, {str(HOOKS_DIR)!r})
 import herdr_bridge
 log = sys.argv[1]
-def launch(binary, args, wait, timeout):
+def labels(target, report):
     with open(log, "a") as f:
-        f.write(json.dumps([str(a) for a in args]) + "\\n")
-herdr_bridge._pane = lambda: "p1"
-herdr_bridge._binary = lambda: "/nirgends/herdr"
-herdr_bridge._launch = launch
+        f.write(json.dumps(report) + "\\n")
+herdr_bridge._app_target = lambda: ("/nirgends/hc", "t1")
+herdr_bridge._app_labels = labels
 import workflow
 sys.argv = ["workflow.py"] + sys.argv[2:]
 workflow.main()
@@ -191,14 +192,9 @@ def _record(proj: Path, env: dict, *args) -> list:
     return [json.loads(z) for z in log.read_text().splitlines()]
 
 
-def _parse_report(args: list) -> dict:
-    tokens = {}
-    for i, arg in enumerate(args):
-        if arg == "--token":
-            key, _, value = args[i + 1].partition("=")
-            tokens[key] = value
-    title = args[args.index("--title") + 1] if "--title" in args else None
-    return {"title": title, "tokens": tokens}
+def _parse_report(report: "dict | None") -> "dict | None":
+    """Gemeldeter Stand (#1386: direkt `build_report`, None = Labels raeumen)."""
+    return report
 
 
 def _dirigent_mit(tmp_path, monkeypatch, tokens: dict):
@@ -515,7 +511,7 @@ def test_ac10_deploy_rot_sichtbar_und_einmal_angestossen(tmp_path, monkeypatch):
     assert running["tokens"]["next"] == "", running
 
     [report] = _record(proj, env, "deploy-status", "done", ISSUE)
-    assert "--clear-title" in report, report
+    assert _parse_report(report) is None, report
 
     # anderer Workflow aktiv: dessen Leiste bleibt stehen
     other = "feat-10729-anderes"

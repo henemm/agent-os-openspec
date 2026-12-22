@@ -31,8 +31,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
-    COMMANDS_DIR, PANE, NEW_PANE, REPO_ROOT, SKILLS_DIR, WF,
-    _calls, _env, _handoff, _kv, _of, _parse, _project,
+    COMMANDS_DIR, NEW_PANE, REPO_ROOT, SKILLS_DIR,
+    _env, _handoff, _kv, _parse, _project,
 )
 
 WS = "w9"
@@ -114,77 +114,15 @@ def _briefs(proj: Path, entries: dict) -> None:
     (proj / ".claude" / "issue_briefs.json").write_text(json.dumps(data))
 
 
-def _opt(call: list, flag: str):
-    assert flag in call, (flag, call)
-    return call[call.index(flag) + 1]
-
-
 def _assert_clean_label(label: str) -> None:
     assert len(label) <= 40, (len(label), label)
     assert not any(ord(c) < 0x20 or ord(c) == 0x7f for c in label), repr(label)
     assert "  " not in label and label == label.strip(), repr(label)
 
 
-def _pane_entry(pid: str, tab: str, *, owner: str = "", label: str = "",
-                agent: str = "") -> dict:
-    entry = {"pane_id": pid, "tab_id": tab, "workspace_id": WS, "label": label,
-             "tokens": {"owner": owner, "workflow": WF, "version": "4.26.5"} if owner else {}}
-    if agent:
-        entry["agent"] = agent
-    return entry
-
-
-def _panes(*entries) -> str:
-    return json.dumps({"result": {"panes": list(entries)}})
-
-
-def _pure_tab() -> str:
-    """Vorgängerin + eigenes Plan-Pane in PREV_TAB, Nachfolgerin in OWN_TAB."""
-    return _panes(_pane_entry(PREV, PREV_TAB, agent="claude"),
-                  _pane_entry(PLAN, PREV_TAB, owner=PREV, label="Workflow"),
-                  _pane_entry(PANE, OWN_TAB, agent="claude"))
-
-
-def _runner_env(proj: Path, herdr: Path, **extra) -> dict:
-    env = _env(proj, herdr=herdr, HERDR_WORKSPACE_ID=WS)
-    env.setdefault("FAKE_PANES", _pure_tab())
-    env.setdefault("FAKE_SCREEN", f"Fertig.\n\n{WAIT}\n")
-    env.update(extra)
-    return env
-
-
-def _runner(proj: Path, env: dict, *extra: str, prev: str = PREV, timeout: float = 60):
-    return subprocess.run(
-        [sys.executable, str(_hooks(proj) / "herdr_bridge.py"), "handoff-cleanup", prev,
-         "--grace", "0", *extra],
-        capture_output=True, text=True, env=env, cwd=str(proj), timeout=timeout)
-
-
-def _closes(proj: Path) -> list:
-    calls = _calls(proj)
-    return _of(calls, "tab close") + _of(calls, "pane close")
-
-
 def _assert_silent_ok(res, label="") -> None:
     assert res.returncode == 0, (label, res.returncode, res.stdout, res.stderr)
     assert res.stdout == "" and res.stderr == "", (label, res.stdout, res.stderr)
-
-
-def _starter(proj: Path, env: dict):
-    code = ("import sys; sys.path.insert(0, %r); import herdr_bridge; "
-            "herdr_bridge.start_predecessor_cleanup()" % str(_hooks(proj)))
-    return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                          env=env, cwd=str(proj), timeout=30)
-
-
-def _wait_for(proj: Path, kind: str, limit: float = 10.0) -> list:
-    deadline = time.monotonic() + limit
-    while time.monotonic() < deadline:
-        found = _of(_calls(proj), kind)
-        if found:
-            return found
-        time.sleep(0.1)
-    return _of(_calls(proj), kind)
 
 
 # --- AC-2 -------------------------------------------------------------------
@@ -222,222 +160,123 @@ def test_tab_label_cache_fallback_truncate_sanitize(tmp_path):
     assert "eins" in ctl, repr(ctl)
 
 
-# --- AC-6 -------------------------------------------------------------------
+# --- AC-6 bis AC-12 im Weg der neuen App (#1386) ------------------------------
+# Das alte herdr (`agent wait`, `pane get`, `tab close`/`pane close`) ist entfernt; der
+# Laeufer beobachtet per `hc get`/`hc read` und beendet nur das Terminal der Vorgaengerin
+# per `hc kill`. Stub und Terminal-Welt aus tests/test_herdr_app_uebergabe_1116.py.
 
-def test_cleanup_starter_only_with_foreign_prev_env(tmp_path):
-    """AC-6: Env fehlt/leer/eigenes Pane -> kein Runner, stumm; fremd -> genau ein Runner."""
-    negatives = {"unset": None, "empty": "", "own": PANE}
-    projs = {}
-    for name, value in negatives.items():
-        proj = _project(tmp_path / name)
-        herdr = _fake(tmp_path / name)
-        env = _runner_env(proj, herdr, FAKE_WAIT_EXIT="1")
-        if value is not None:
-            env[ENV_KEY] = value
-        res = _starter(proj, env)
-        _assert_silent_ok(res, name)
-        projs[name] = proj
-    time.sleep(2.0)
-    for name, proj in projs.items():
-        assert _calls(proj) == [], (name, _calls(proj))
-
-    proj = _project(tmp_path / "foreign")
-    herdr = _fake(tmp_path / "foreign")
-    env = _runner_env(proj, herdr, FAKE_WAIT_EXIT="1", **{ENV_KEY: PREV})
-    res = _starter(proj, env)
-    _assert_silent_ok(res, "foreign")
-    waits = _wait_for(proj, "agent wait")
-    assert len(waits) == 1, _calls(proj)
-    assert waits[0][2] == PREV, waits
-    time.sleep(1.0)
-    assert len(_of(_calls(proj), "agent wait")) == 1, _calls(proj)
-    assert _closes(proj) == [], _calls(proj)
-
-
-# --- AC-7 -------------------------------------------------------------------
-
-def test_cleanup_closes_whole_tab_after_waiting_marker(tmp_path):
-    """AC-7: idle/done bestätigt, letzte Marke ⏳, Tab nur Vorgängerin + Plan-Pane -> tab close."""
-    for status in ("idle", "done"):
-        proj = _project(tmp_path / status)
-        herdr = _fake(tmp_path / status)
-        res = _runner(proj, _runner_env(proj, herdr, FAKE_PREV_STATUS=status))
-        _assert_silent_ok(res, status)
-        calls = _calls(proj)
-        wait = _of(calls, "agent wait")
-        assert len(wait) == 1 and wait[0][2] == PREV, (status, calls)
-        assert "idle" in wait[0] and "done" in wait[0] and "--timeout" in wait[0], wait
-        assert [c[2] for c in _of(calls, "pane get")][:1] == [PREV], (status, calls)
-        reads = _of(calls, "pane read")
-        assert reads and reads[0][2] == PREV, (status, calls)
-        assert _opt(reads[0], "--source") == "recent-unwrapped", reads
-        lists = _of(calls, "pane list")
-        assert lists and _opt(lists[0], "--workspace") == WS, (status, calls)
-        assert _of(calls, "tab close") == [["tab", "close", PREV_TAB]], (status, calls)
-        assert _of(calls, "pane close") == [], (status, calls)
-
-
-# --- AC-8 -------------------------------------------------------------------
-
-def test_cleanup_closes_only_own_panes_in_shared_tab(tmp_path):
-    """AC-8: Tab mit fremdem Pane oder der Nachfolgerin -> kein tab close, nur Vorgängerin
-    und ihre Plan-Panes einzeln per pane close."""
-    cases = {
-        "shell": _panes(_pane_entry(PREV, PREV_TAB, agent="claude"),
-                        _pane_entry(PLAN, PREV_TAB, owner=PREV, label="Workflow"),
-                        _pane_entry(SHELL, PREV_TAB),
-                        _pane_entry("pane-otherplan", PREV_TAB, owner="pane-x",
-                                    label="Workflow"),
-                        _pane_entry(PANE, OWN_TAB, agent="claude")),
-        "successor": _panes(_pane_entry(PREV, PREV_TAB, agent="claude"),
-                            _pane_entry(PLAN, PREV_TAB, owner=PREV, label="Workflow"),
-                            _pane_entry(PANE, PREV_TAB, agent="claude")),
-    }
-    for name, panes in cases.items():
-        proj = _project(tmp_path / name)
-        herdr = _fake(tmp_path / name)
-        res = _runner(proj, _runner_env(proj, herdr, FAKE_PANES=panes))
-        _assert_silent_ok(res, name)
-        calls = _calls(proj)
-        assert _of(calls, "tab close") == [], (name, calls)
-        closed = sorted(c[2] for c in _of(calls, "pane close"))
-        assert closed == sorted([PREV, PLAN]), (name, calls)
-
-
-# --- AC-9 -------------------------------------------------------------------
-
+VOR, NEU = "t4", "t77"
 # #706: ohne Schließgrund beobachtet der Runner bis zur Frist weiter; hier verkürzt.
 SHORT = ("--timeout-ms", "900", "--retry", "0.05")
+
+
+def _app_world(root: Path, *, status="idle", text=f"Fertig.\n\n{WAIT}\n"):
+    from test_herdr_app_uebergabe_1116 import CLAUDE, App  # noqa: PLC0415
+    app = App(root, auftrag=False)
+    vor = dict(CLAUDE, status={"state": status} if status else None, text=text)
+    app.welt({VOR: vor, NEU: CLAUDE})
+    return app
+
+
+def _app_env(app, path: "str | None", **env) -> dict:
+    out = app.umwelt(NEU, **env)
+    if path is not None:  # `umwelt` stellt den Stub-Ordner sonst immer voran
+        out["PATH"] = path
+    return out
+
+
+def _app_runner(app, *extra: str, path: "str | None" = None, **env):
+    return subprocess.run(
+        [sys.executable, str(_hooks(app.proj) / "herdr_bridge.py"), "handoff-cleanup", VOR,
+         "--grace", "0", *extra],
+        capture_output=True, text=True, env=_app_env(app, path, **env), cwd=str(app.proj),
+        timeout=60)
+
+
+def _kills(app) -> list:
+    return [c[2] for c in app.calls("hc", "kill")]
+
+
+def _app_starter(app, path: "str | None" = None, **env):
+    code = ("import sys; sys.path.insert(0, %r); import herdr_bridge; "
+            "print(herdr_bridge.start_predecessor_cleanup())" % str(_hooks(app.proj)))
+    return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                          env=_app_env(app, path, **env), cwd=str(app.proj), timeout=30)
+
+
+def test_cleanup_starter_only_with_foreign_prev_env(tmp_path):
+    """AC-6: Env fehlt/leer/eigenes Terminal -> kein Runner, stumm; fremd -> Runner startet."""
+    for name, value in {"unset": None, "empty": "", "own": NEU}.items():
+        app = _app_world(tmp_path / name, status="working")
+        res = _app_starter(app, **({} if value is None else {ENV_KEY: value}))
+        assert (res.returncode, res.stdout.strip(), res.stderr) == (0, "False", ""), (name, res)
+    app = _app_world(tmp_path / "foreign", status="working")
+    res = _app_starter(app, **{ENV_KEY: VOR})
+    assert (res.returncode, res.stdout.strip(), res.stderr) == (0, "True", ""), res
+    deadline = time.monotonic() + 10
+    while not app.calls("hc", "get") and time.monotonic() < deadline:
+        time.sleep(0.1)
+    assert VOR in [c[-1] for c in app.calls("hc", "get")], app.calls()
+    assert _kills(app) == [], app.calls()  # sie arbeitet noch
 
 
 def test_cleanup_marker_matrix_last_wins(tmp_path):
     """AC-9: Schließen ohne Beleg nur, wenn die zuletzt vorkommende Endzustandsmarke ⏳ ist."""
     cases = {
-        "you": (dict(FAKE_SCREEN=f"x\n{YOU}\n"), False),
-        "done": (dict(FAKE_SCREEN=f"x\n{DONE}\n"), False),
-        "alert": (dict(FAKE_SCREEN=f"x\n{ALERT}\n"), False),
-        "none": (dict(FAKE_SCREEN="Fertig, keine Marke.\n"), False),
-        "unreadable": (dict(FAKE_SCREEN=WAIT, FAKE_READ_EXIT="1"), False),
-        "you_then_wait": (dict(FAKE_SCREEN=f"{YOU}\nweiter\n{WAIT}\n"), True),
-        "wait_then_you": (dict(FAKE_SCREEN=f"{WAIT}\nweiter\n{YOU}\n"), False),
-        "wait_then_alert": (dict(FAKE_SCREEN=f"{WAIT}\n{ALERT}\n"), False),
-        "done_then_wait": (dict(FAKE_SCREEN=f"{DONE}\n{WAIT}\nNachlauf"), True),
+        "you": (f"x\n{YOU}\n", False),
+        "done": (f"x\n{DONE}\n", False),
+        "alert": (f"x\n{ALERT}\n", False),
+        "none": ("Fertig, keine Marke.\n", False),
+        "you_then_wait": (f"{YOU}\nweiter\n{WAIT}\n", True),
+        "wait_then_you": (f"{WAIT}\nweiter\n{YOU}\n", False),
+        "wait_then_alert": (f"{WAIT}\n{ALERT}\n", False),
+        "done_then_wait": (f"{DONE}\n{WAIT}\nNachlauf", True),
     }
-    for name, (extra, closes) in cases.items():
-        proj = _project(tmp_path / name)
-        herdr = _fake(tmp_path / name)
-        res = _runner(proj, _runner_env(proj, herdr, **extra), *(() if closes else SHORT))
+    for name, (text, closes) in cases.items():
+        app = _app_world(tmp_path / name, text=text)
+        res = _app_runner(app, *(() if closes else SHORT))
         _assert_silent_ok(res, name)
-        calls = _calls(proj)
-        assert _of(calls, "pane read"), (name, "Runner hat den Bildschirm nicht gelesen", calls)
-        if closes:
-            assert _of(calls, "tab close") == [["tab", "close", PREV_TAB]], (name, calls)
-        else:
-            assert _closes(proj) == [], (name, calls)
+        assert app.calls("hc", "read"), (name, "Bildschirm nicht gelesen", app.calls())
+        assert _kills(app) == ([VOR] if closes else []), (name, app.calls())
 
 
-# --- AC-10 ------------------------------------------------------------------
+def test_cleanup_no_close_when_not_idle_or_timeout(tmp_path):
+    """AC-10: blocked, working, ohne gemeldeten Zustand oder Frist abgelaufen -> nichts;
+    der Runner prueft bis zur (verkuerzten) Frist wiederholt nach."""
+    for status in ("blocked", "working", None):
+        app = _app_world(tmp_path / str(status), status=status)
+        res = _app_runner(app, *SHORT)
+        _assert_silent_ok(res, str(status))
+        assert len([c for c in app.calls("hc", "get") if c[-1] == VOR]) >= 2, app.calls()
+        assert _kills(app) == [], (status, app.calls())
 
-def test_cleanup_no_close_when_not_idle_or_timeout_or_resumed(tmp_path):
-    """AC-10: blocked, Frist abgelaufen (verkürzt) oder nach Nachprüfung working -> nichts.
-    Seit #743 (AC-17) prüft der Runner bei working/blocked wiederholt nach, bis die
-    (hier verkürzte) Gesamtfrist abläuft; geschlossen wird weiterhin nichts.
-    #706: auch ein gescheitertes `agent wait` (blocked_wait) beendet die Beobachtung nicht."""
-    recheck = SHORT
-    cases = {
-        "timeout": (dict(FAKE_WAIT_EXIT="1"), ("--timeout-ms", "200")),
-        "blocked_wait": (dict(FAKE_WAIT_EXIT="1", FAKE_PREV_STATUS="blocked"), recheck),
-        "blocked_get": (dict(FAKE_PREV_STATUS="blocked"), recheck),
-        "resumed": (dict(FAKE_PREV_STATUS="working"), recheck),
-        "unknown": (dict(FAKE_PREV_STATUS="unknown"), recheck),
-    }
-    for name, (extra, args) in cases.items():
-        proj = _project(tmp_path / name)
-        herdr = _fake(tmp_path / name)
-        res = _runner(proj, _runner_env(proj, herdr, **extra), *args)
-        _assert_silent_ok(res, name)
-        calls = _calls(proj)
-        waits = _of(calls, "agent wait")
-        assert waits and all(w[2] == PREV for w in waits), (name, calls)
-        if args is not recheck:
-            assert len(waits) == 1, (name, calls)
-        if name == "timeout":
-            assert _opt(waits[0], "--timeout") == "200", waits
-        if name in ("blocked_get", "resumed", "unknown"):
-            assert _of(calls, "pane get"), (name, "Nachprüfung fehlt", calls)
-        assert _closes(proj) == [], (name, calls)
-
-    # Ein einzelnes `agent wait` wartet höchstens 30 Minuten; der Runner selbst beobachtet
-    # seit #706 bis 12 Stunden weiter, deshalb hier nach dem ersten Aufruf beendet.
-    proj = _project(tmp_path / "default")
-    herdr = _fake(tmp_path / "default")
-    with subprocess.Popen(
-            [sys.executable, str(_hooks(proj) / "herdr_bridge.py"), "handoff-cleanup", PREV],
-            env=_runner_env(proj, herdr, FAKE_WAIT_EXIT="1"), cwd=str(proj)) as run:
-        try:
-            waits = _wait_for(proj, "agent wait")
-        finally:
-            run.kill()
-    assert waits and _opt(waits[0], "--timeout") == "1800000", _calls(proj)
-    assert _closes(proj) == [], _calls(proj)
-
-
-# --- AC-11 ------------------------------------------------------------------
 
 def _lock_file(proj: Path, pane: str) -> Path:
     return proj / ".claude" / f"herdr_handoff_cleanup_{pane}.lock"
 
 
 def test_cleanup_lock_per_predecessor_pane(tmp_path):
-    """AC-11: frische Sperre für dasselbe Vorgänger-Pane -> kein Herdr-Aufruf; Sperre für ein
-    anderes Pane -> Runner läuft normal. Annahme: `.claude/herdr_handoff_cleanup_<pane>.lock`."""
-    proj = _project(tmp_path / "same")
-    herdr = _fake(tmp_path / "same")
-    _lock_file(proj, PREV).write_text(str(os.getpid()))
-    res = _runner(proj, _runner_env(proj, herdr))
-    _assert_silent_ok(res, "same")
-    assert _calls(proj) == [], _calls(proj)
-    assert _lock_file(proj, PREV).exists(), "fremde Sperre darf nicht entfernt werden"
+    """AC-11: frische Sperre für dieselbe Vorgängerin -> kein Aufruf; Sperre für eine andere
+    -> Runner läuft normal. `.claude/herdr_handoff_cleanup_<terminal>.lock`."""
+    app = _app_world(tmp_path / "same")
+    _lock_file(app.proj, VOR).write_text(str(os.getpid()))
+    _assert_silent_ok(_app_runner(app), "same")
+    assert app.calls("hc") == [], app.calls()
+    assert _lock_file(app.proj, VOR).exists(), "fremde Sperre darf nicht entfernt werden"
 
-    proj = _project(tmp_path / "other")
-    herdr = _fake(tmp_path / "other")
-    _lock_file(proj, "pane-other").write_text(str(os.getpid()))
-    res = _runner(proj, _runner_env(proj, herdr))
-    _assert_silent_ok(res, "other")
-    calls = _calls(proj)
-    assert _of(calls, "agent wait"), calls
-    assert _of(calls, "tab close") == [["tab", "close", PREV_TAB]], calls
+    app = _app_world(tmp_path / "other")
+    _lock_file(app.proj, "t9").write_text(str(os.getpid()))
+    _assert_silent_ok(_app_runner(app), "other")
+    assert _kills(app) == [VOR], app.calls()
 
-
-# --- AC-12 ------------------------------------------------------------------
 
 def test_cleanup_fail_open_silent(tmp_path):
-    """AC-12: kaputtes Herdr (fehlt, Exit != 0, Müll-JSON, Zeitlimit) -> Starter und Runner
-    Exit 0, stumm, nichts geschlossen."""
-    proj = _project(tmp_path / "starter_nobin")
-    herdr = _fake(tmp_path / "starter_nobin")
-    env = _runner_env(proj, herdr, HERDR_BIN_PATH="/nonexistent/herdr-694", **{ENV_KEY: PREV})
-    _assert_silent_ok(_starter(proj, env), "starter_nobin")
-
-    cases = {
-        "nobin": (dict(HERDR_BIN_PATH="/nonexistent/herdr-694"), (), False),
-        "wait_exit": (dict(FAKE_WAIT_EXIT="2"), SHORT, True),
-        "get_exit": (dict(FAKE_GET_EXIT="1"), SHORT, True),
-        "get_garbage": (dict(FAKE_GET_OUT="kein json"), SHORT, True),
-        "list_garbage": (dict(FAKE_PANES="müll"), (), True),
-        "list_exit": (dict(FAKE_LIST_EXIT="1"), (), True),
-        "hang": (dict(FAKE_WAIT_SLEEP="8"), ("--timeout-ms", "300"), True),
-    }
-    for name, (extra, args, reached) in cases.items():
-        proj = _project(tmp_path / name)
-        herdr = _fake(tmp_path / name)
-        res = _runner(proj, _runner_env(proj, herdr, **extra), *args, timeout=40)
-        _assert_silent_ok(res, name)
-        if reached:
-            assert _of(_calls(proj), "agent wait"), (name, _calls(proj))
-        assert _closes(proj) == [], (name, _calls(proj))
-    # der Starter-Fall ohne Binary hat nie etwas aufgerufen
-    assert _calls(tmp_path / "starter_nobin" / "proj") == []
+    """AC-12: kein `hc` -> Starter und Runner Exit 0, stumm, nichts aufgerufen."""
+    app = _app_world(tmp_path / "nobin")
+    res = _app_starter(app, path="/usr/bin:/bin", **{ENV_KEY: VOR})
+    assert (res.returncode, res.stdout.strip(), res.stderr) == (0, "False", ""), res
+    _assert_silent_ok(_app_runner(app, *SHORT, path="/usr/bin:/bin"), "nobin")
+    assert app.calls() == [], app.calls()
 
 
 # --- AC-13 ------------------------------------------------------------------
