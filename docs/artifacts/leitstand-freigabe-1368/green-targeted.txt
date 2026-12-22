@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/fix-1368-leitstand-freigabe
+plugins: xdist-3.8.0
+collecting ... collected 2 items
+
+tests/test_leitstand_freigabe_abfrage_1368.py::test_abfrage_listet_leitstand_freigaben PASSED [ 50%]
+tests/test_leitstand_freigabe_abfrage_1368.py::test_abschnitt_erklaert_protokoll PASSED [100%]
+
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_leitstand_freigabe_abfrage_1368.py::test_abfrage_listet_leitstand_freigaben
+PASSED tests/test_leitstand_freigabe_abfrage_1368.py::test_abschnitt_erklaert_protokoll
+============================== 2 passed in 0.10s ===============================
