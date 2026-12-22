@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.4] - 2026-12-22
+
+### Fixed — qa_gate --run: verirrter Traceback kippt keinen grünen pytest-Lauf (#1457)
+- Hat das Gate den Lauf selbst mit Exit 0 beendet und die Ausgabe enthält eine echte pytest-Schlusszeile, entscheidet diese Zeile; ein `Traceback (` allein (z. B. aus einem Hintergrund-Thread eines Test-Servers) macht den Lauf nicht mehr rot. Exit ≠ 0, `N failed`, `N errors` und Ausgaben ohne Runner-Zusammenfassung bleiben rot.
+
 ## [4.112.3] - 2026-12-22
 
 ### Docs — Abfrage der Leitstand-Freigaben dokumentiert (#1368)
