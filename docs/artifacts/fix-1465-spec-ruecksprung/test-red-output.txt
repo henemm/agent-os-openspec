@@ -1,0 +1,28 @@
+F.FF                                                                     [100%]
+=================================== FAILURES ===================================
+______________ test_ac1_bewegliche_aenderung_uebernimmt_freigabe _______________
+tests/test_freigabe_uebernahme_1465.py:97: in test_ac1_bewegliche_aenderung_uebernimmt_freigabe
+    assert "AUTO_APPROVE=done" in r.stdout, r.stdout + r.stderr
+E   AssertionError: AUTO_APPROVE=human
+E     REASON=Briefing: Kein unabhängiges PO-Briefing registriert → po-briefer-Agent laufen lassen (/30-write-spec Step 3b), danach: workflow.py set-briefing <pfad>
+E     
+E   assert 'AUTO_APPROVE=done' in 'AUTO_APPROVE=human\nREASON=Briefing: Kein unabhängiges PO-Briefing registriert → po-briefer-Agent laufen lassen (/30-write-spec Step 3b), danach: workflow.py set-briefing <pfad>\n'
+E    +  where 'AUTO_APPROVE=human\nREASON=Briefing: Kein unabhängiges PO-Briefing registriert → po-briefer-Agent laufen lassen (/30-write-spec Step 3b), danach: workflow.py set-briefing <pfad>\n' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...riert → po-briefer-Agent laufen lassen (/30-write-spec Step 3b), danach: workflow.py set-briefing <pfad>\n', stderr='').stdout
+______________ test_ac3_protokoll_und_briefing_wieder_registriert ______________
+tests/test_freigabe_uebernahme_1465.py:116: in test_ac3_protokoll_und_briefing_wieder_registriert
+    last = data["approvals"][-1]
+           ^^^^^^^^^^^^^^^^^
+E   KeyError: 'approvals'
+_______ test_ac4_manual_uebernimmt_ohne_zweite_frage_ohne_freigabe_nicht _______
+tests/test_freigabe_uebernahme_1465.py:127: in test_ac4_manual_uebernimmt_ohne_zweite_frage_ohne_freigabe_nicht
+    assert "AUTO_APPROVE=done" in r.stdout, r.stdout + r.stderr
+E   AssertionError: AUTO_APPROVE=human
+E     REASON=Modus manual
+E     
+E   assert 'AUTO_APPROVE=done' in 'AUTO_APPROVE=human\nREASON=Modus manual\n'
+E    +  where 'AUTO_APPROVE=human\nREASON=Modus manual\n' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens.../core/hooks/workflow.py', 'auto-approve'], returncode=0, stdout='AUTO_APPROVE=human\nREASON=Modus manual\n', stderr='').stdout
+=========================== short test summary info ============================
+FAILED tests/test_freigabe_uebernahme_1465.py::test_ac1_bewegliche_aenderung_uebernimmt_freigabe
+FAILED tests/test_freigabe_uebernahme_1465.py::test_ac3_protokoll_und_briefing_wieder_registriert
+FAILED tests/test_freigabe_uebernahme_1465.py::test_ac4_manual_uebernimmt_ohne_zweite_frage_ohne_freigabe_nicht
+3 failed, 1 passed in 0.90s
