@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.109.1] - 2026-12-22
+
+### Fixed — Test hc templates (Leitstand) auf dem Server (#1245)
+- Ursache: Unter Linux legt `hc` Socket und Vorlagen nach `XDG_*` ab, nicht nach `HOME`; der Test fragte deshalb den echten Kern des Servers (leere Vorlagenliste). Der Test setzt jetzt eigene `XDG_*`-Ordner und beendet seinen Wegwerf-Kern am Ende.
+
 ## [4.109.0] - 2026-12-22
 
 ### Added — Herdr-App: Bilder zoomen, verschieben und durchblättern (#1448)
