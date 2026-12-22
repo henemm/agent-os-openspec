@@ -38,6 +38,12 @@ def _norm(text) -> str:
     return lw._norm(str(text or ""))
 
 
+def _passt(label, projekt: str) -> bool:
+    """Label `openspec.projekt` (Einzelwert oder kommagetrennte Liste) nennt `projekt` (#1454)."""
+    ziel = _norm(str(projekt or "").strip())
+    return bool(ziel) and any(_norm(e.strip()) == ziel for e in str(label or "").split(",") if e.strip())
+
+
 def repo_name(root) -> str:
     """Name des Repos aus `git remote get-url origin`, sonst ""."""
     try:
@@ -112,7 +118,7 @@ def pruefen(adr: str, projekt: str) -> str:
                     f"hc label $HC_TERMINAL_ID {ROLLE}=leitstand {PROJEKT}={projekt}")
         if labels[ROLLE] != "leitstand":
             return f"{adr} hat die Rolle {labels[ROLLE]}, nicht leitstand"
-        ok = _norm(labels[PROJEKT]) == _norm(projekt)
+        ok = _passt(labels[PROJEKT], projekt)
         return "" if ok else f"{adr} ist Leitstand von {labels[PROJEKT]}, nicht von {projekt}"
     return f"Absender {adr} nicht gefunden oder sein Rechner nicht erreichbar"
 
@@ -135,7 +141,7 @@ def _suchen(projekt: str, selbst: str):
                 labels = _json(rechner, ["get", adr, "--json"]).get("labels") or {}
             except _FEHLER:
                 continue
-            if labels.get(ROLLE) == "leitstand" and _norm(labels.get(PROJEKT)) == _norm(projekt):
+            if labels.get(ROLLE) == "leitstand" and _passt(labels.get(PROJEKT), projekt):
                 gefunden.append((rechner, adr))
             elif not labels.get(ROLLE) and "leitstand" in f"{t.get('where')} {name}".lower():
                 ohne.append(f"{rechner + '/' if rechner else ''}{adr} ({name or t.get('where')})")

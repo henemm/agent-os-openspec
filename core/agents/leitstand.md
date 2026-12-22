@@ -16,6 +16,7 @@ Ordner, in dem du gestartet wurdest; sein Name steht im ersten Auftrag.
 
 1. Setze zuerst deine eigenen Labels, damit Ticket-Spalte und Dirigent dich erkennen:
    `hc label $HC_TERMINAL_ID openspec.rolle=leitstand openspec.projekt=<repo>`
+   (mehrere Repos: kommagetrennte Liste, z. B. `openspec.projekt=repo-a,repo-b`)
    (`<repo>` ist der Name des Projekts, etwa aus `git remote get-url origin`).
    Sobald das führende Issue feststeht, trage es zusätzlich ein:
    `hc label $HC_TERMINAL_ID openspec.stand=<N>` (bewusst nicht `openspec.epic`, das löst den
