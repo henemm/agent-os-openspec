@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{margin:0;padding:24px;background:#f4f4f6;font:14px -apple-system,Helvetica,sans-serif;color:#1c1c1e;width:1500px}
+h2{margin:0 0 6px;font-size:16px}p.s{margin:0 0 12px;color:#6b6b70}
+.row{display:flex;gap:24px}.col{flex:1}
+.win{height:420px;border-radius:12px;background:#fff;border:1px solid #d6d6da;position:relative;overflow:hidden}
+.term{padding:14px;font:12px Menlo,monospace;color:#444}
+.thumbs{display:flex;gap:6px;margin:8px 0}.th{width:60px;height:110px;border-radius:6px;background:#dfe6f3;border:1px solid #c5cde0}
+.dim{color:#999}
+.big{display:flex;align-items:center;justify-content:center;height:100%}
+.pic{width:230px;height:380px;border-radius:14px;background:linear-gradient(#e8eefc,#cfdcf7);border:1px solid #b9c7e8;box-shadow:0 8px 24px #0002;display:flex;flex-direction:column;gap:10px;padding:18px;box-sizing:border-box}
+.pic i{display:block;height:14px;border-radius:4px;background:#9fb3df}
+.bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:#ffffffd9;backdrop-filter:blur(10px);border:1px solid #d6d6da;border-radius:22px;padding:6px 14px;display:flex;gap:14px;align-items:center;box-shadow:0 4px 14px #0002}
+.bar b{font-size:16px}.arrow{position:absolute;top:50%;font-size:28px;color:#555}
+.badge{position:absolute;top:12px;right:14px;background:#ffffffd9;border-radius:10px;padding:3px 10px;border:1px solid #d6d6da}
+</style><body><div class="row">
+<div class="col"><h2>Heute</h2><p class="s">Kleine Vorschau, kein Klick, „+4 images“ verborgen</p><div class="win"><div class="term">● Read(docs/artifacts/entwurf.png)<div class="thumbs"><div class="th"></div><div class="th"></div><div class="th"></div></div><span class="dim">… +4 images</span><br><br>Text in den Bildern kaum lesbar.</div></div></div>
+<div class="col"><h2>Entwurf A (empfohlen)</h2><p class="s">Cmd-Klick auf Bildpfad: groß, Zoom per Pinch/Scrollen, Leiste zum Blättern</p><div class="win"><div class="badge">2 / 7</div><div class="arrow" style="left:14px">‹</div><div class="arrow" style="right:14px">›</div><div class="big"><div class="pic"><i></i><i style="width:70%"></i><i></i><i style="width:50%"></i></div></div><div class="bar"><b>−</b><span>150 %</span><b>+</b><span class="dim">| 0 = passend · Esc schließt</span></div></div></div>
+<div class="col"><h2>Alternative B</h2><p class="s">Nur Gesten und Tasten, ohne Leiste; Zähler klein oben</p><div class="win"><div class="badge">2 / 7 · 150 %</div><div class="big"><div class="pic" style="transform:scale(1.5)"><i></i><i style="width:70%"></i><i></i><i style="width:50%"></i></div></div></div></div>
+</div></body></html>
