@@ -411,6 +411,36 @@ def _offen_nach_prompt(binary: str, term: str, dev: str, offen: bool) -> bool:
     return offen
 
 
+def repo_ordner(cwd) -> str:
+    """Echter Ordnername des Haupt-Repos (Teil vor /.claude/worktrees/), nicht normalisiert:
+    `sitzung-starten.sh --ort` kennt nur diesen Namen (#1381 F001)."""
+    cwd = (cwd if isinstance(cwd, str) else "").rstrip("/")
+    wt = cwd.find("/.claude/worktrees/")
+    return os.path.basename(cwd[:wt] if wt > 0 else cwd)
+
+
+def selbststart(term: str, binary: str, msg, cwd) -> None:
+    """#1381: wartende Sitzung, die selbst kein Leitstand ist: `leitstand_start.py
+    sicherstellen` losgeloest aufrufen. Aus mit OPENSPEC_LEITSTAND_SELBSTSTART=0; wirft nie."""
+    try:
+        if not msg or os.environ.get("OPENSPEC_LEITSTAND_SELBSTSTART") == "0":
+            return None
+        if ist_leitstand(binary, term):
+            return None
+        projekt = repo_ordner(cwd)
+        if not projekt:
+            return None
+        import socket
+        subprocess.Popen([sys.executable, str(_HOOK_DIR / "leitstand_start.py"), "sicherstellen",
+                          "--projekt", projekt, "--entprellen", "--auftrag-zusatz",
+                          f"Wartende Sitzung: {socket.gethostname()}/{term}"],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
+    except Exception:
+        pass
+    return None
+
+
 def handle(payload: dict) -> None:
     event = payload.get("hook_event_name") if isinstance(payload, dict) else None
     if event not in ("Stop", "UserPromptSubmit", "SessionEnd"):
@@ -424,6 +454,7 @@ def handle(payload: dict) -> None:
     if event == "Stop":  # #1378: eigene „❗ Du:“-Zeile zuerst, Standardsatz des Workflows als Rueckfall
         antwort = payload.get("last_assistant_message") or ""
         msg = kurztext(antwort) or workflow_wartet()
+        selbststart(term, binary, msg, payload.get("cwd") or os.getcwd())
     if msg is not None:
         antwort_ablegen(term, antwort if isinstance(antwort, str) else "")
     else:
