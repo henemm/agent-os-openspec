@@ -55,17 +55,7 @@ def start_hinweis() -> str:
             "- Schließen: `herdr-app do space.close --id <Label herdr.space, hc get $HC_TERMINAL_ID> "
             "--confirmed true`, nie ohne --id\n"
             "- `hc --skill`, `herdr-app --skill`")
-    if art == "herdr":
-        pane = os.environ.get("HERDR_PANE_ID", "").strip()
-        eigener = f", eigener Pane {pane}" if _ID_RE.fullmatch(pane) else ""
-        return (
-            f"Umgebung: altes herdr{eigener}.\n"
-            "- Sitzung starten: `herdr workspace create --cwd <Pfad> --label \"<Name>\"`, "
-            "dann `herdr agent start <name> --kind claude --pane <Pane>`\n"
-            "- Anschreiben: `herdr agent prompt <name> \"<Text>\"`, "
-            "auflisten: `herdr agent list`\n"
-            "- Mehr: `herdr --skill`")
     return (
-        "Umgebung: gewöhnliches Terminal, kein herdr (weder neue App noch altes).\n"
+        "Umgebung: gewöhnliches Terminal (keine neue Herdr-App).\n"
         "- Sitzung starten: neues Terminalfenster öffnen, dort `claude`\n"
         "- Anschreiben: `SendMessage`, auflisten: `ListAgents`")

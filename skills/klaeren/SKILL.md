@@ -26,7 +26,7 @@ Läuft schon ein Workflow: `$WF resume <N>` (bei `/klaeren #42`: `workflow.py re
 
 - Starte nie die nächste Sitzung selbst: kein `handoff`, kein `model-switch --start`, keine Auftragskette, kein Befehl einer anderen Rolle.
 - Am Ende Notizen nachziehen (`workflow.py note`, `note --offen`, `note --datei`); die Übergabe-Datei schreibt sich beim Speichern des Stands selbst.
-- Mit Auftraggeber: Ergebnis samt nächstem Rollenbefehl per `hc send` melden, danach als letzte Handlung die eigene Sitzung schließen (neue App `hc kill <eigenes Terminal>`, altes herdr `herdr pane close $HERDR_PANE_ID`).
+- Mit Auftraggeber: Ergebnis samt nächstem Rollenbefehl per `hc send` melden, danach als letzte Handlung die eigene Sitzung schließen (`hc kill <eigenes Terminal>`).
 - Ohne Auftraggeber: offen bleiben und den nächsten Befehl in der Schlusszeile nennen. Wartet sie auf den PO, schließt sie sich nicht.
 - Meldungen per `hc send` ohne Freigabe-, Anhalte- oder Override-Wörter: Die Auftraggeberin liest sie als Nutzertext.
 - `Auftraggeber dirigent`: kein `hc send`, kein `auto-approve`, nicht schließen, Zug beenden.

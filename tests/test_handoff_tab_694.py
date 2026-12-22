@@ -317,9 +317,11 @@ def test_command_texts_say_tab_and_skills_in_sync():
                 assert bad not in text, (str(path), bad)
             if name == "80-workflow":
                 line = next((l for l in text.splitlines() if "handoff --start" in l), "")
-                assert "Tab" in line, (str(path), line)
+                # #1387: kein Tab-Rueckfall mehr, nur der eigene Arbeitsbereich.
+                assert "Arbeitsbereich" in line and "Tab" not in line, (str(path), line)
             else:
-                assert "Tab" in _herdr_bullet(text), (str(path), _herdr_bullet(text))
+                bullet = _herdr_bullet(text)
+                assert "Arbeitsbereich" in bullet and "Tab" not in bullet, (str(path), bullet)
 
     for script in ("sync_skills.py", "sync_cloud_agents.py"):
         res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / script), "--check"],

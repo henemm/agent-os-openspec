@@ -143,7 +143,8 @@ def test_roles_never_start_the_next_one(role):
     assert "Auftraggeber" in text, f"{role}: Auftraggeber fehlt"
     assert "hc send" in text, f"{role}: Meldung per hc send fehlt"
     assert "hc kill" in text, f"{role}: Selbstschließen (neue App) fehlt"
-    assert "herdr pane close" in text, f"{role}: Selbstschließen (altes herdr) fehlt"
+    # #1387: altes herdr abgeschaltet, kein `herdr pane close` mehr.
+    assert "herdr pane close" not in text, f"{role}: nennt noch altes herdr"
     assert _negated_line(text, r"(Freigabe|Override)") and _line(
         text, r"(Nachricht|Meldung|hc send)", r"(Freigabe|Override|Anhalte)"), \
         f"{role}: Meldung ohne Freigabe-/Override-Wörter nicht verlangt"

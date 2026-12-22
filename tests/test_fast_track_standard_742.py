@@ -299,6 +299,7 @@ def test_root_config_unveraendert():
         cfg_["herdr"]["plan_pane"].pop("machines", None)  # #765: gewollte Einstellung
         cfg_["herdr"]["plan_pane"].pop("enabled", None)  # #1383: Plan-Pane entfernt
         cfg_["herdr"]["plan_pane"].pop("ratio", None)  # #1383: Plan-Pane entfernt
+        cfg_["herdr"].pop("auto_clear", None)  # #1387: wirkungsloser Block gestrichen
         (cfg_.get("autonomy") or {}).pop("handoff_ort", None)  # #770 auf origin/main
         (cfg_.get("autonomy") or {}).pop("session_model", None)  # #782: gewollt
         (cfg_.get("qa_gate") or {}).pop("serial_run", None)  # #1033: gewollt

@@ -120,7 +120,7 @@ trotz Auslieferung: erst `ship-status done`. Warten: `workflow.py waiting "<wora
 Kette bei offenem Auftrag (#551): nur wenn `FOOTER=` „aus deinem Auftrag“ enthält; `M` = Nummer darin (`NEXT=M` aus `workflow.py queue`).
 Bei `ENDSTATE=waiting`: `workflow.py handoff`; steht `HANDOFF_DONE=` da (#668): ⏳-Zeile, Turn beenden, keine weitere Sitzung starten. Sonst je nach `HANDOFF=`:
 - `cloud`: `create_session` (`prompt` = Text zwischen `PROMPT_BEGIN`/`PROMPT_END`, `source_url` = `REPO_URL` außer `none`), dann `workflow.py handoff --mark cloud`, Turn beenden; misslingt es, wie `inline`.
-- `herdr`: `workflow.py handoff --start` (Seitenleiste: Arbeitsbereich, sonst Tab, Split); `STARTED=yes`/`already` → Turn beenden, `no` → wie `inline`.
+- `herdr`: `workflow.py handoff --start` (eigener Arbeitsbereich in der Seitenleiste); `STARTED=yes`/`already` → Turn beenden, `no` → wie `inline`.
 - `inline`/`none`: `/00-intake #M` selbst aufrufen.
 
 Bei `ENDSTATE=you` Zeile wörtlich ausgeben, auf den PO warten. Vorschlag (#589, `SUGGEST_ISSUE=`, `SUGGEST_SOURCE=`,

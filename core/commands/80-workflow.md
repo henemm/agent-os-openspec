@@ -53,7 +53,7 @@ um das Gate loszuwerden. Die Begründung ist Pflicht.
 
 ```bash
 python3 .claude/hooks/workflow.py handoff                 # Weg + Startauftrag
-python3 .claude/hooks/workflow.py handoff --start         # Herdr: Seitenleiste/Arbeitsbereich, sonst Tab/Split
+python3 .claude/hooks/workflow.py handoff --start         # Herdr: eigener Arbeitsbereich in der Seitenleiste
 python3 .claude/hooks/workflow.py handoff --mark cloud    # Start vermerken (nach create_session)
 python3 .claude/hooks/workflow.py handoff --same --start  # #763: derselbe Workflow, Seitenleiste
 ```

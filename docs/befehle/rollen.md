@@ -12,7 +12,7 @@ Eine Aufgabe läuft in eigenen Sitzungen je Rolle, jede startet mit einem Befehl
 | Bauen | `/bauen #42` | 4 bis 6 | rote Tests, dann grüne Lösung |
 | Prüfen | `/pruefen #42` | 6b und 7 | unabhängiges Urteil mit Belegen |
 
-Optional folgt `Auftraggeber <Terminal>`: Die Sitzung meldet dann ihr Ergebnis samt nächstem Rollenbefehl per `hc send` an dieses Terminal und schließt sich danach selbst (`hc kill`, im alten herdr `herdr pane close`). Ohne Auftraggeber bleibt sie offen und nennt den nächsten Befehl in der Schlusszeile.
+Optional folgt `Auftraggeber <Terminal>`: Die Sitzung meldet dann ihr Ergebnis samt nächstem Rollenbefehl per `hc send` an dieses Terminal und schließt sich danach selbst (`hc kill <eigenes Terminal>`). Ohne Auftraggeber bleibt sie offen und nennt den nächsten Befehl in der Schlusszeile.
 
 Der Zusatz `Auftraggeber dirigent` (#1159) gilt, wenn der Dirigent (`dirigent_herdr.py`) die Rolle startet und anhand des Workflow-Stands selbst weiterschaltet:
 

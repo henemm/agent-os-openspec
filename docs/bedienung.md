@@ -88,7 +88,7 @@ In der neuen Herdr-App trägt jede Claude-Sitzung denselben Stand als Labels `op
 
 **Bereich schließen nur mit Kennung (#1254):** Der Start-Hinweis der neuen Herdr-App und die Leitstand-Rolle nennen nur `herdr-app do space.close --id <Kennung> --confirmed true`; die Kennung steht im Label `herdr.space` des eigenen Terminals (`hc get $HC_TERMINAL_ID`). Ohne `--id` trifft der Befehl den gerade aktiven Bereich und beendet fremde Sitzungen.
 
-Beim Start erfährt Claude außerdem, ob es in der neuen Herdr-App, im alten herdr oder in einem gewöhnlichen Terminal läuft und mit welchen Befehlen es dort weitere Sitzungen startet, anschreibt und auflistet. Du siehst davon nichts; in Cloud-Sitzungen und mit demselben Abschalter entfällt es.
+Beim Start erfährt Claude außerdem, ob es in der neuen Herdr-App oder in einem gewöhnlichen Terminal läuft und mit welchen Befehlen es dort weitere Sitzungen startet, anschreibt und auflistet. Du siehst davon nichts; in Cloud-Sitzungen und mit demselben Abschalter entfällt es.
 
 Auch in der neuen Herdr-App gibt Claude die Arbeit selbst an eine frische Sitzung weiter: Sie öffnet sich in einem eigenen Bereich mit Nummer und Titel der Aufgabe. Die alte Sitzung schließt sich, sobald sie fertig ist.
 

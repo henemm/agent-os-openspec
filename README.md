@@ -218,7 +218,7 @@ python3 .claude/hooks/workflow.py waiting "<text>" --bis <ISO-time>   # planned 
 python3 .claude/hooks/workflow.py ship-sweep         # reconcile open shipments; also archives shipped phase7 leftovers after 24 h quiet (#1038; runs at session start)
 
 # Multi-issue order (#551) — survives /clear, belongs to this session (#613):
-# <main repo>/.claude/auftrag/<herdr workspace|session>.json, without either <main repo>/.claude/auftrag.json
+# <main repo>/.claude/auftrag/<Herdr-Arbeitsbereich|Sitzung>.json, without either <main repo>/.claude/auftrag.json
 python3 .claude/hooks/workflow.py queue add 547 548 --autark --note "<wording>"   # QUEUE=, AUTARK=, NEXT=, PROMPT=
 python3 .claude/hooks/workflow.py queue            # show; `queue done <N>`, `queue clear`, `queue claim`
 

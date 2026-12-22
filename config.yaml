@@ -404,24 +404,15 @@ time_estimate:
   # des Prozesses. Ungueltiger Name -> Systemzone. Gespeichert wird unveraendert.
   display_timezone: Europe/Berlin
 
-# Herdr-Sidebar (#466): Laeuft Claude in einem Herdr-Pane (HERDR_ENV=1), meldet
-# core/hooks/herdr_bridge.py den Workflow-Stand display-only per
-# `herdr pane report-metadata` (Tokens workflow, issue, phase, step, next).
+# Herdr-Sidebar (#466): Laeuft Claude in der Herdr-App, meldet
+# core/hooks/herdr_bridge.py den Workflow-Stand display-only an die Sidebar
+# der App (Tokens workflow, issue, phase, step, next).
 # Ausserhalb von Herdr ein No-op. Nur ein ausdrueckliches `false` schaltet ab.
 # Sidebar-Beispiel fuer die Herdr-Config:
 #   [ui.sidebar.agents.rows_by_agent]
 #   claude = ["$phase $step", "next: $next"]
 herdr:
   enabled: true
-  # `auto_clear` ist seit #663 (4.24.0) wirkungslos: kein Code liest den
-  # Schluessel oder OPENSPEC_HERDR_AUTO_CLEAR, nichts tippt mehr /clear in einen
-  # Pane. Die Werte bleiben nur stehen, weil das Streichen die wirksame
-  # Gate-Config aendert (Override-Pflicht, #622).
-  auto_clear:
-    # enabled: false   # wirkungslos (#663)
-    grace_s: 10         # wirkungslos (#663)
-    idle_timeout_s: 120 # wirkungslos (#663)
-    announce: true      # wirkungslos (#663)
   # Das Plan-Fenster neben Claude ist seit #1383 entfernt (altes herdr abgeschaltet).
   plan_pane:
     # Übersicht steuernder Sitzungen (#765): mit eigenem Auftrag zeigt die

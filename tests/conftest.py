@@ -93,7 +93,7 @@ def _strip_herdr_env(monkeypatch):
         monkeypatch.delenv(var, raising=False)
     # #489: benutzerweite Schalter (#480/#481) aus der Entwicklerumgebung
     # duerfen Tests nicht beeinflussen; Tests setzen sie bei Bedarf selbst.
-    for var in ("OPENSPEC_AUTONOMY", "OPENSPEC_HERDR_AUTO_CLEAR", "OPENSPEC_ACTIVE_WORKFLOW"):
+    for var in ("OPENSPEC_AUTONOMY", "OPENSPEC_ACTIVE_WORKFLOW"):
         monkeypatch.delenv(var, raising=False)
     # #520: In Cloud-Sitzungen setzt Claude Code CLAUDE_CODE_REMOTE=true; vererbt
     # an die Subprozesse schaltete das die Worktree-Pflicht des Guards ab und
