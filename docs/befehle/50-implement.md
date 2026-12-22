@@ -139,7 +139,7 @@ ausserhalb des Projekts blockt `secret_egress_guard` (Ausnahme: das eigene Sitzu
 **Tri-State Verdict:**
 - **VERIFIED** — Alle Punkte bewiesen, weiter zu Phase 7
 - **BROKEN** — Defekte gefunden, zurueck zu Step 3 (neuer Fix + neuer Dialog!)
-- **AMBIGUOUS** — Unklare Befunde, Pipeline NICHT blockiert aber User-Review empfohlen
+- **AMBIGUOUS** — nur bei Produktumfang oder sichtbarem Verhalten; Auslegung der Spec ist ein Befund „Spec-Klarstellung nötig“ (LOW), kein AMBIGUOUS (#1458)
 
 **Circuit Breaker (max 3 Iterationen):**
 Wenn nach 3 QA-Fixer-Loops noch BROKEN: Eskalation an User mit allen Findings.
@@ -162,7 +162,7 @@ VERIFIED; laufender Rebase, ungelöste Dateien oder fehlende Prüfbasis öffnen 
    würde die CI-Prüfung (`ci_adversary_gate.py`) rot machen.
 5. Bei BROKEN: `workflow.py set-verdict BROKEN:<Kurzgrund> --source adversary`, Befunde an den
    developer-agent (wie 8b), danach `adversary-dialog-nachpruefung.md` löschen; zurück zu
-   `phase6_implement`, normales Kontingent (#259, #794). Bei AMBIGUOUS wie sonst den User fragen.
+   `phase6_implement`, normales Kontingent (#259, #794). Auslegungsfragen: Tech Lead klärt sie in „## Klarstellungen“ der Spec, Neulauf zählt zum bestehenden Kontingent (#1458); bei AMBIGUOUS wegen Produktumfang oder sichtbarem Verhalten den PO fragen.
 6. Danach Phase beibehalten (phase7, phase8) bzw. aus phase6/6b `workflow.py phase phase7_validate`.
 
 ## Nachprüfung nach dem zweiten BROKEN (#1081)
@@ -341,9 +341,9 @@ python3 .claude/hooks/qa_gate.py --run \
 
 `--run` fuehrt `qa_gate.test_command` aus `config.yaml` selbst aus (Ausgabe `docs/artifacts/<workflow-name>/test-run-output.txt`, Stempel `qa_run_stamp`); der Datei-Modus `qa_gate.py <datei>` ist veraltet und bei `qa_gate.require_run: true` abgeschaltet (#404). Ohne `--checklist` oeffnet `qa_gate.py` weder Commit noch Phase 8. Ausgaben immer unter `docs/artifacts/<workflow-name>/` ablegen, nie unter `/tmp`.
 
-**Verdict:** VERIFIED → Phase 7; BROKEN → wie oben (Fix durch Fortsetzung desselben developer-agent, Rückfall Schritt 3) + neuer Dialog, nach dem zweiten BROKEN genau eine enge Nachprüfung der behobenen Befunde, drittes BROKEN → Leitstand (ohne Leitstand PO); AMBIGUOUS → User-Review. Fix-Befunde einer Runde in einem `developer-agent` bündeln (fortsetzen per `SendMessage`, #808), Rückfragen ebenso. `agent_spawn_gate` sperrt weitere Adversary-Starts nach VERIFIED (ohne fällige Nachprüfung) oder 3× BROKEN (#578, #1081).
+**Verdict:** VERIFIED → Phase 7; BROKEN → wie oben (Fix durch Fortsetzung desselben developer-agent, Rückfall Schritt 3) + neuer Dialog, nach dem zweiten BROKEN genau eine enge Nachprüfung der behobenen Befunde, drittes BROKEN → Leitstand (ohne Leitstand PO); AMBIGUOUS nur bei Produktumfang oder sichtbarem Verhalten → PO. Auslegungsfragen zur Spec (kein Bruch, Tests grün) klärt der Tech Lead selbst im Spec-Abschnitt „## Klarstellungen“, danach läuft die Gegenprüfung gegen die geklärte Spec neu (VERIFIED oder BROKEN); dieser Neulauf zählt zum bestehenden Kontingent (höchstens eine weitere Runde wie bei BROKEN, kein Endlos-Kreis). AMBIGUOUS geht nur bei Produktumfang oder sichtbarem Verhalten an den PO. Fix-Befunde einer Runde in einem `developer-agent` bündeln (fortsetzen per `SendMessage`, #808), Rückfragen ebenso. `agent_spawn_gate` sperrt weitere Adversary-Starts nach VERIFIED (ohne fällige Nachprüfung) oder 3× BROKEN (#578, #1081).
 
-**Wenn VERIFIED oder AMBIGUOUS (mit User-OK):**
+**Wenn VERIFIED (oder vom PO bestätigtes AMBIGUOUS):**
 ```bash
 python3 .claude/hooks/workflow.py phase phase7_validate
 ```
