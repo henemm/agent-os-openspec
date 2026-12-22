@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.7] - 2026-12-22
+
+### Fixed — Spec-Vorlagen nennen die Notizdatei statt CHANGELOG und Versions-Bump (#1470)
+
+- `templates/spec_template.md`: Definition of Done verlangt `changes/<Issue>-<kurzname>.md`; CHANGELOG und Version bleiben unberührt.
+- `templates/spec_template_dashboard.md` und Abschnitt „Changelog“ beider Vorlagen: Hinweis auf die Notizdatei.
+
 ## [4.112.6] - 2026-12-22
 
 ### Fixed — Leitstand mit mehreren Repos (#1454)
