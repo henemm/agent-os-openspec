@@ -3,7 +3,8 @@
 Spec: docs/specs/fast/fix-867-gestartete-sitzungen.md (AC-1 bis AC-8).
 
 Vertrag, den diese Tests festlegen:
-- Nach erfolgreichem `herdr_bridge.start_session(...)` (Arbeitsbereich, Tab, Split) bzw.
+- Nach erfolgreichem `herdr_bridge.start_session(...)` (neue Herdr-App; #1385: der alte
+  Startweg Arbeitsbereich/Tab/Split ist entfernt) bzw.
   `herdr_bridge.start_session_remote(...)` nimmt die startende Sitzung das gestartete Issue
   als `{"n": N, "status": "open"}` in ihren eigenen Auftrag auf (#1383: das Plan-Fenster
   wird nicht mehr angestoßen).
@@ -15,9 +16,11 @@ Vertrag, den diese Tests festlegen:
   nichts geschrieben. Schreibfehler ändern das Start-Ergebnis nie.
 - `workflow.py handoff --same --start` trägt nichts ein.
 
-Kein Netz: `herdr` ist ein Fake-Binary (Muster tests/test_handoff_workspace_743.py), das
-jeden Aufruf als JSON-Zeile protokolliert; `--machine <m>` wird vorn abgestreift. Die
-Starts laufen in einem Treiber-Subprozess (frische Config, eigene Env).
+Kein Netz: lokale Starts laufen gegen den `hc`/`herdr-app`-Stub aus
+tests/test_herdr_app_uebergabe_1116.py; Fernstarts gegen ein Fake-`herdr` (Muster
+tests/test_handoff_workspace_743.py), das jeden Aufruf als JSON-Zeile protokolliert;
+`--machine <m>` wird vorn abgestreift. Die Starts laufen in einem Treiber-Subprozess
+(frische Config, eigene Env).
 """
 
 import json
@@ -30,10 +33,11 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_handoff_667 import HOOKS_DIR, _calls, _git, _kv, _parse  # noqa: E402
+from test_handoff_667 import HOOKS_DIR, _calls, _git, _handoff, _kv, _parse  # noqa: E402
 from test_handoff_tab_694 import WS  # noqa: E402
-from test_handoff_workspace_743 import _fake  # noqa: E402
-from test_feat_696_handoff_same import _full_env, _same, _wf_project  # noqa: E402
+from test_herdr_app_uebergabe_1116 import (  # noqa: E402
+    CLAUDE, ICH, NEU, SHELL, STUB, _same_app,
+)
 
 PANE = "pane-867"
 NEW_PANE = "pane-new-867"
@@ -85,7 +89,11 @@ sys.path.insert(0, hooks)
 spec = json.loads(open(spec_path).read())
 import hook_utils
 import herdr_bridge
+import herdr_app
 herdr_bridge.SS_VERIFY_DELAY_S = 0
+if spec.get("fast_fail"):
+    herdr_app.READY_WAIT_S = 0.5
+    herdr_app.START_TIMEOUT_S = 1.0
 if spec.get("write_fails"):
     def boom(*a, **k):
         raise OSError("Schreibfehler (Test #867)")
@@ -124,33 +132,62 @@ def _herdr(root: Path) -> Path:
     return exe
 
 
-def _drv_env(proj: Path, herdr: Path, **extra) -> dict:
+def _app_root(proj: Path, neu: dict = CLAUDE) -> Path:
+    """`hc`/`herdr-app`-Stub der neuen App neben dem Projekt; `neu` = neues Terminal."""
+    root = proj.parent / "app-867"
+    for name in ("hc", "herdr-app"):
+        exe = root / "appbin" / name
+        exe.parent.mkdir(parents=True, exist_ok=True)
+        exe.write_text(STUB.format(py=sys.executable, neu=NEU))
+        exe.chmod(0o755)
+    (root / "sock").write_text("")
+    (root / "welt.json").write_text(json.dumps({"_neu": neu, ICH: CLAUDE}))
+    return root
+
+
+def _app_calls(proj: Path, name: str) -> list:
+    log = proj.parent / "app-867" / "calls.log"
+    rows = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
+    return [r for r in rows if r[0] == name and r[1:2] != ["ls"]]
+
+
+def _drv_env(proj: Path, herdr: Path, *, app: bool = True, neu: dict = CLAUDE,
+             **extra) -> dict:
+    """Lokal (`app`): Umgebung der neuen App; sonst altes herdr (nur Fernstart).
+    HERDR_WORKSPACE_ID bleibt in beiden Faellen die Auftrags-Kennung (`herdr-<WS>`)."""
     env = {k: v for k, v in os.environ.items()
-           if not k.startswith(("OPENSPEC_", "HERDR_", "FAKE_", "GIT_"))
+           if not k.startswith(("OPENSPEC_", "HERDR_", "FAKE_", "GIT_", "HC_", "STUB_"))
            and k not in ("CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID", "CLAUDE_PLUGIN_ROOT",
                          "CLAUDE_CODE_REMOTE", "CLAUDE_PID")}
     env.update(CLAUDE_PROJECT_DIR=str(proj), HOME=str(proj / "_home"),
-               GIT_CONFIG_NOSYSTEM="1", HERDR_ENV="1", HERDR_PANE_ID=PANE,
-               HERDR_BIN_PATH=str(herdr), HERDR_WORKSPACE_ID=WS,
-               FAKE_HERDR_LOG=str(proj.parent / "herdr.log"))
+               GIT_CONFIG_NOSYSTEM="1", HERDR_WORKSPACE_ID=WS)
+    if app:
+        root = _app_root(proj, neu)
+        env.update(STUB_ROOT=str(root), HC_TERMINAL_ID=ICH,
+                   HC_TERMINAL_SOCKET=str(root / "sock"))
+        env["PATH"] = str(root / "appbin") + os.pathsep + env.get("PATH", "")
+    else:
+        env.update(HERDR_ENV="1", HERDR_PANE_ID=PANE, HERDR_BIN_PATH=str(herdr),
+                   FAKE_HERDR_LOG=str(proj.parent / "herdr.log"))
     env.update(extra)
     return env
 
 
 def _start(proj: Path, *, cwd, label="#42 Kurztitel", prompt="Bitte weitermachen.",
            fn: str = "local", workspace: bool = True, machine: str = "imac",
-           write_fails: bool = False, **env_extra) -> dict:
+           write_fails: bool = False, neu: dict = CLAUDE, fast_fail: bool = False,
+           **env_extra) -> dict:
     """start_session(_remote) im Treiber-Subprozess; Rückgabe {"ok", "reason"}."""
     herdr = _herdr(proj.parent)
     spec = proj.parent / "spec-867.json"
     spec.write_text(json.dumps({"fn": fn, "prompt": prompt, "cwd": str(cwd), "label": label,
                                 "machine": machine, "workspace": workspace,
-                                "write_fails": write_fails}))
+                                "write_fails": write_fails, "fast_fail": fast_fail}))
     driver = proj.parent / "driver_867.py"
     driver.write_text(DRIVER)
     res = subprocess.run(
         [sys.executable, str(driver), str(proj / ".claude" / "hooks"), str(spec)],
-        capture_output=True, text=True, env=_drv_env(proj, herdr, **env_extra),
+        capture_output=True, text=True, env=_drv_env(proj, herdr, app=fn != "remote", neu=neu, **env_extra),
         cwd=str(proj), timeout=120)
     assert res.returncode == 0, (res.stdout, res.stderr)
     line = [l for l in res.stdout.splitlines() if l.startswith("RESULT=")]
@@ -253,8 +290,9 @@ def test_ac1_workspace_start_own_main_folder(tmp_path):
     res = _start(proj, cwd=proj, label="#42 Kurztitel")
     assert res["ok"] is True, res
     assert _issues(proj) == [{"n": 42, "status": "open"}]
-    calls = _calls(proj)
-    assert any(c[:2] == ["workspace", "create"] for c in calls), calls
+    starts = _app_calls(proj, "herdr-app")
+    assert len(starts) == 1 and starts[0][1:3] == ["do", "space.new"], starts
+    assert os.path.samefile(json.loads(starts[0][3])["folder"], proj), starts
 
 
 def test_ac1_workspace_start_own_worktree(tmp_path):
@@ -268,18 +306,12 @@ def test_ac1_workspace_start_own_worktree(tmp_path):
     assert not (wt / ".claude" / "auftrag").exists()
 
 
-@pytest.mark.parametrize("workspace,env_extra,route", [
-    (True, {"FAKE_WS_EXIT": "1"}, "tab create"),
-    (False, {}, "tab create"),
-    (False, {"FAKE_TAB_EXIT": "1"}, "pane split"),
-])
-def test_ac1_tab_and_split_routes_also_record(tmp_path, workspace, env_extra, route):
-    """AC-1: auch die Rückfallwege Tab und Split nehmen das Issue auf."""
+def test_ac1_fallback_hc_run_also_records(tmp_path):
+    """AC-1: auch der Rückfallweg der App (`hc run`, kein Fenster) nimmt das Issue auf."""
     proj = _proj(tmp_path)
-    res = _start(proj, cwd=proj, label="#42 Kurztitel", workspace=workspace, **env_extra)
+    res = _start(proj, cwd=proj, label="#42 Kurztitel", STUB_APP="fehler")
     assert res["ok"] is True, res
-    calls = _calls(proj)
-    assert any(" ".join(c[:2]) == route for c in calls), calls
+    assert [c for c in _app_calls(proj, "hc") if c[1:2] == ["run"]], _app_calls(proj, "hc")
     assert _issues(proj) == [{"n": 42, "status": "open"}]
 
 
@@ -416,26 +448,27 @@ def test_ac5_new_issue_via_intake_appended_to_existing(tmp_path):
 
 def test_ac6_handoff_same_start_records_nothing(tmp_path):
     """AC-6: `handoff --same --start` startet die Nachfolgerin, trägt aber nichts ein."""
-    proj = _wf_project(tmp_path / "p")
-    herdr = _fake(tmp_path / "p")
-    res = _same(proj, "--start", env=_full_env(proj, herdr))
+    app = _same_app(tmp_path / "p")
+    res = _handoff(app.proj, "--same", "--start", env=app.umwelt(HERDR_WORKSPACE_ID=WS))
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, _ = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    _no_auftrag(proj)
+    assert len(app.starts()) == 1, app.calls()
+    _no_auftrag(app.proj)
 
 
 # --- AC-7 -------------------------------------------------------------------
 
-@pytest.mark.parametrize("env_extra", [
-    {"FAKE_WS_EXIT": "1", "FAKE_TAB_EXIT": "1", "FAKE_SPLIT_EXIT": "1"},
-    {"FAKE_RUN_EXIT": "1"},
+@pytest.mark.parametrize("kw,reason", [
+    ({"neu": SHELL}, "Claude"),  # neues Terminal ohne Claude
+    ({"STUB_APP": "haengt"}, "Zeitlimit"),  # Startbefehl haengt
 ])
-def test_ac7_failed_start_writes_nothing(tmp_path, env_extra):
-    """AC-7: gescheiterter Start -> (False, …), kein Eintrag."""
+def test_ac7_failed_start_writes_nothing(tmp_path, kw, reason):
+    """AC-7: gescheiterter Start in der App -> (False, …), kein Eintrag."""
     proj = _proj(tmp_path)
-    res = _start(proj, cwd=proj, label="#42 Kurztitel", **env_extra)
-    assert res["ok"] is False, res
+    res = _start(proj, cwd=proj, label="#42 Kurztitel", fast_fail=True, **kw)
+    assert res["ok"] is False and reason in res["reason"], res
+    assert _app_calls(proj, "herdr-app"), "Start in der App nicht versucht"
     _no_auftrag(proj)
 
 

@@ -12,7 +12,9 @@ Schnittstellen:
 
 Die Übergabe-Tests starten `workflow.py` in einem Unterprozess, der vorher
 `sys.platform = "linux"` setzt (die Tests laufen auch auf macOS, wo der Fernstart
-absichtlich nie greift). Fake-herdr protokolliert jeden Aufruf samt `--machine`.
+absichtlich nie greift). Fake-herdr protokolliert jeden Aufruf samt `--machine`; der
+lokale Start laeuft ueber den Stub der neuen Herdr-App (tests/test_herdr_app_uebergabe_1116.py,
+#1385).
 """
 
 import json
@@ -27,9 +29,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
-    HOOKS_DIR, NEW_PANE, PANE, _auftrag_any, _env, _kv, _parse, _project,
+    HOOKS_DIR, NEW_PANE, _auftrag_any, _kv, _parse,
 )
 from test_feat_696_handoff_same import _full_env, _wf_project  # noqa: E402
+from test_herdr_app_uebergabe_1116 import ICH, App  # noqa: E402
 
 REMOTE_WS = "imac-w7"
 REMOTE_PANE = "imac-p7"
@@ -115,22 +118,25 @@ def _run(proj: Path, env: dict, *args: str, plat: str = "linux"):
 
 
 def _setup(tmp_path, *, cfg=True, out="ZIEL=iMac\\nORDNER=" + IMAC_DIR + "\\n", **extra):
+    """Projekt in der neuen Herdr-App (Stub), Starter-Skript fuer die Ortswahl."""
     root = tmp_path / "p"
     root.mkdir(parents=True)
     starter, slog = _starter(root)
-    proj = _project(root, config=_cfg(starter) if cfg else None)
-    herdr = _fake(root)
+    app = App(root, config=_cfg(starter) if cfg else None, phase="phase8_complete")
     extra.setdefault("STUB_OUT", out)
-    env = _env(proj, claude=True, herdr=herdr, HERDR_WORKSPACE_ID="w1", **extra)
-    return root, proj, env, slog
+    return app, app.umwelt(**extra), slog
+
+
+def _local_start(app: App) -> list:
+    """argv des einzigen lokalen Starts (`herdr-app do space.new`)."""
+    assert len(app.starts()) == 1, app.calls()
+    call = app.calls("herdr-app")[0]
+    assert call[1:3] == ["do", "space.new"], call
+    return json.loads(call[3])["argv"]
 
 
 def _remote(calls: list) -> list:
     return [c for c in calls if c[:1] == ["--machine"]]
-
-
-def _local(calls: list) -> list:
-    return [c for c in calls if c[:1] != ["--machine"]]
 
 
 # --- AC-1: Parser und Starter-Aufruf ----------------------------------------
@@ -225,38 +231,36 @@ def test_remote_create_failure_and_bad_machine(tmp_path, monkeypatch):
     {"STUB_OUT": "ZIEL=Server\\nORDNER=/home/hem/agent-os-openspec\\n"},
     {"STUB_OUT": "ZIEL=keins\\n"},
     {"STUB_EXIT": "2"},
-    {"FAKE_R_RUN_EXIT": "1"},
+    {},  # ZIEL=iMac: kein Fernstart dorthin, lokaler Start
 ])
 def test_handoff_falls_back_local(tmp_path, extra):
-    root, proj, env, slog = _setup(tmp_path, **extra)
-    res = _run(proj, env, "handoff", "--start")
+    app, env, slog = _setup(tmp_path, **extra)
+    res = _run(app.proj, env, "handoff", "--start")
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, prompt = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
     assert slog.exists(), "Starter nicht gefragt"
-    local = _local(_calls(root))
-    assert local[0][:2] == ["workspace", "create"], local
-    run = [c for c in local if c[:2] == ["pane", "run"]][0]
-    assert run[3].startswith("exec claude "), run
-    assert f"handoff --close-prev {PANE}`" in prompt and "ssh " not in prompt, prompt
+    argv = _local_start(app)
+    assert "claude" in argv and argv[-1] == prompt, argv
+    assert f"handoff --close-prev {ICH}`" in prompt and "ssh " not in prompt, prompt
 
 
 # --- AC-4: kein Starter-Aufruf ----------------------------------------------
 
 def test_no_setting_no_starter(tmp_path):
-    root, proj, env, slog = _setup(tmp_path, cfg=False)
-    res = _run(proj, env, "handoff", "--start")
+    app, env, slog = _setup(tmp_path, cfg=False)
+    res = _run(app.proj, env, "handoff", "--start")
     assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
     assert not slog.exists()
-    assert _remote(_calls(root)) == []
+    assert "claude" in _local_start(app)
 
 
 def test_darwin_no_starter(tmp_path):
-    root, proj, env, slog = _setup(tmp_path)
-    res = _run(proj, env, "handoff", "--start", plat="darwin")
+    app, env, slog = _setup(tmp_path)
+    res = _run(app.proj, env, "handoff", "--start", plat="darwin")
     assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
     assert not slog.exists()
-    assert _remote(_calls(root)) == []
+    assert "claude" in _local_start(app)
 
 
 def test_same_no_starter(tmp_path):

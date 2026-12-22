@@ -46,7 +46,8 @@ Schnittstellen-Annahmen, gegen die diese Tests prüfen (die Spec lässt sie offe
   Zeile `FOOTER=⏳ …` aus.
 
 Kein Netz: herdr ist ein Fake-Binary (`HERDR_BIN_PATH`, `HERDR_ENV=1`, `HERDR_PANE_ID`), das
-jeden Aufruf protokolliert. Alle Läufe im tmp-Projekt als Subprozess.
+jeden Aufruf protokolliert; Starts laufen ueber den Stub der neuen Herdr-App
+(tests/test_herdr_app_uebergabe_1116.py, #1385). Alle Läufe im tmp-Projekt als Subprozess.
 """
 
 import json
@@ -61,13 +62,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
     COMMANDS_DIR, HOOKS_DIR, NEW_PANE, PANE, REPO_ROOT, WF,
-    _auftrag_any, _calls, _env, _git, _handoff, _kv, _of, _parse, _project,
+    _auftrag, _calls, _env, _git, _handoff, _kv, _parse, _project,
 )
 from test_handoff_tab_694 import ALERT, DONE, PREV, WS, YOU  # noqa: E402
 from test_feat_696_handoff_same import (  # noqa: E402
-    BASELINE, BUDGET, NEXT, OVER, UNDER, _ctx_env, _ctx_lines, _full_env, _git_commit,
-    _same, _set_state, _state, _state_file, _wf_project, _write_usage,
+    BASELINE, BUDGET, NEXT, OVER, UNDER, _app, _app_env, _ctx_env, _ctx_lines, _full_env,
+    _git_commit, _same, _set_state, _state, _state_file, _wf_project, _write_usage,
 )
+from test_herdr_app_uebergabe_1116 import CLAUDE, ICH, SHELL, App  # noqa: E402
 from test_handoff_workspace_743 import (  # noqa: E402
     PREV_WS, _closes, _fake as _fake743, _runner, _runner_env,
 )
@@ -88,6 +90,7 @@ GATE_OK = {"context_file": "docs/context/feat-547-x.md",
 NEW_WS = "w10"
 NEW_TAB = "w9:t2"
 P2 = "pane-p2"
+T2 = "t9"  # zweites Terminal der neuen App (Rolle von P2)
 AT = "2026-12-05T10:00:00Z"
 CONFIG_SHA_4_36_0 = "e6178a2fc2b41ab281769dc4e3495cb94cd01a0b1889f9a38b00f50475f4716a"
 
@@ -143,6 +146,20 @@ def _fake(root: Path) -> Path:
                                      new_tab=NEW_TAB, new_ws=NEW_WS, p2=P2))
     exe.chmod(0o755)
     return exe
+
+
+KURZ_RUN = ("import runpy, sys; sys.path.insert(0, {hooks!r}); import herdr_app; "
+            "herdr_app.READY_WAIT_S = 0.3; sys.argv = [{wf!r}] + {args!r}; "
+            "runpy.run_path({wf!r}, run_name='__main__')")
+
+
+def _wf_kurz(proj: Path, *args: str, env: dict):
+    """workflow.py mit kurzer Wartezeit auf Claude im neuen Terminal (sonst 20 s)."""
+    hooks = proj / ".claude" / "hooks"
+    wf = str(hooks / "workflow.py")
+    code = KURZ_RUN.format(hooks=str(hooks), wf=wf, args=list(args))
+    return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                          env=env, cwd=str(proj), timeout=60)
 
 
 def _wf(proj: Path, *args: str, env: dict, cwd: "Path | None" = None):
@@ -680,69 +697,66 @@ def test_same_handoff_hooks_path_relative_to_worktree(tmp_path):
 def test_already_only_for_same_pane_legacy_marker_counts(tmp_path):
     """AC-18 (#706-2): Vermerk mit Pane P1 -> aus P1 already, aus P2 neuer Start; Vermerk ohne
     Pane -> already; bei already kein herdr-Aufruf. Ein Start vermerkt die eigene Pane."""
-    proj = _wf_project(tmp_path / "fresh")
-    herdr = _fake(tmp_path / "fresh")
-    res = _same(proj, "--start", env=_full_env(proj, herdr))
+    app = _app(tmp_path / "fresh")
+    res = _same(app.proj, "--start", env=_app_env(app))
     assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
-    assert _state(proj)["handoff_same"].get("pane") == PANE, _state(proj)
+    assert _state(app.proj)["handoff_same"].get("pane") == ICH, _state(app.proj)
 
-    note = {"phase": "phase5_tdd_red", "next": NEXT, "at": AT, "pane": PANE}
-    proj = _wf_project(tmp_path / "p1", red_test_done=True, current_phase="phase5_tdd_red",
-                       handoff_same=note)
-    herdr = _fake(tmp_path / "p1")
-    res = _same(proj, "--start", env=_full_env(proj, herdr))
+    note = {"phase": "phase5_tdd_red", "next": NEXT, "at": AT, "pane": ICH}
+    app = _app(tmp_path / "p1", red_test_done=True, current_phase="phase5_tdd_red",
+               handoff_same=note)
+    res = _same(app.proj, "--start", env=_app_env(app))
     assert _kv(_parse(res.stdout)[0], "STARTED") == "already", (res.stdout, res.stderr)
-    assert _calls(proj) == [], _calls(proj)
+    assert app.calls() == [], app.calls()
 
-    proj = _wf_project(tmp_path / "p2", red_test_done=True, current_phase="phase5_tdd_red",
-                       handoff_same=note)
-    herdr = _fake(tmp_path / "p2")
-    res = _same(proj, "--start", env=_full_env(proj, herdr, HERDR_PANE_ID=P2))
+    app = _app(tmp_path / "p2", red_test_done=True, current_phase="phase5_tdd_red",
+               handoff_same=note)
+    res = _same(app.proj, "--start", env=_app_env(app, T2))
     assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
-    # #763: Phasen-Uebergabe als eigener Arbeitsbereich, kein Tab
-    assert len(_of(_calls(proj), "workspace create")) == 1, _calls(proj)
-    assert _of(_calls(proj), "tab create") == [], _calls(proj)
-    assert _state(proj)["handoff_same"].get("pane") == P2, _state(proj)
+    # #763: Phasen-Uebergabe in eigenem Bereich
+    assert len(app.starts()) == 1, app.calls()
+    assert app.calls("herdr-app")[0][1:3] == ["do", "space.new"], app.calls()
+    assert _state(app.proj)["handoff_same"].get("pane") == T2, _state(app.proj)
 
     legacy = {"phase": "phase5_tdd_red", "next": NEXT, "at": AT}
-    proj = _wf_project(tmp_path / "legacy", red_test_done=True, current_phase="phase5_tdd_red",
-                       handoff_same=legacy)
-    herdr = _fake(tmp_path / "legacy")
-    res = _same(proj, "--start", env=_full_env(proj, herdr, HERDR_PANE_ID=P2))
+    app = _app(tmp_path / "legacy", red_test_done=True, current_phase="phase5_tdd_red",
+               handoff_same=legacy)
+    res = _same(app.proj, "--start", env=_app_env(app, T2))
     assert _kv(_parse(res.stdout)[0], "STARTED") == "already", (res.stdout, res.stderr)
-    assert _calls(proj) == [], _calls(proj)
+    assert app.calls() == [], app.calls()
 
 
 # --- AC-19 ------------------------------------------------------------------
 
 def test_started_yes_only_after_pane_exists(tmp_path):
-    """AC-19 (#719-1): pane run meldet Erfolg, die neue Pane existiert aber nicht ->
-    STARTED=no mit REASON, kein Vermerk; existiert sie -> STARTED=yes."""
-    proj = _wf_project(tmp_path / "gone")
-    herdr = _fake(tmp_path / "gone")
+    """AC-19 (#719-1): Start meldet Erfolg, im neuen Terminal laeuft aber kein Claude ->
+    STARTED=no mit REASON, kein Vermerk; laeuft es -> STARTED=yes."""
+    app = _app(tmp_path / "gone")
+    proj = app.proj
+    app.welt({ICH: dict(CLAUDE, labels={"herdr.space": "sp1"}), "_neu": SHELL})
     before = _state_file(proj).read_bytes()
-    res = _same(proj, "--start", env=_full_env(proj, herdr, FAKE_GONE=NEW_PANE))
+    res = _wf_kurz(proj, "handoff", "--same", "--start", env=_app_env(app))
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, _ = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "no", (res.stdout, res.stderr)
     assert (_kv(lines, "REASON") or "").strip(), res.stdout
-    assert _state_file(proj).read_bytes() == before, "kein Vermerk ohne vorhandene Pane"
-    assert _of(_calls(proj), "pane run"), "pane run muss gelaufen sein (Testaufbau)"
+    assert _state_file(proj).read_bytes() == before, "kein Vermerk ohne laufendes Claude"
+    assert app.calls("herdr-app"), "Start muss gelaufen sein (Testaufbau)"
 
-    proj = _wf_project(tmp_path / "ok")
-    herdr = _fake(tmp_path / "ok")
-    res = _same(proj, "--start", env=_full_env(proj, herdr))
+    app = _app(tmp_path / "ok")
+    res = _same(app.proj, "--start", env=_app_env(app))
     assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
 
-    # Weg ueber den Auftrag (`handoff --start`, Arbeitsbereich): gleiche Nachpruefung
-    proj = _project(tmp_path / "auftrag")
-    herdr = _fake(tmp_path / "auftrag")
-    env = _env(proj, claude=True, herdr=herdr, HERDR_WORKSPACE_ID=WS, FAKE_GONE=NEW_PANE)
-    res = _handoff(proj, "--start", env=env)
+    # Weg ueber den Auftrag (`handoff --start`, eigener Bereich): gleiche Nachpruefung
+    app = App(tmp_path / "auftrag", phase="phase8_complete")
+    proj = app.proj
+    app.welt({ICH: dict(CLAUDE, labels={"herdr.space": "sp1"}), "_neu": SHELL})
+    res = _wf_kurz(proj, "handoff", "--start", env=app.umwelt())
     lines, _ = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "no", (res.stdout, res.stderr)
     assert (_kv(lines, "REASON") or "").strip(), res.stdout
-    assert "handoff" not in _auftrag_any(proj, WS), _auftrag_any(proj, WS)
+    assert app.calls("herdr-app"), "Start muss gelaufen sein (Testaufbau)"
+    assert "handoff" not in _auftrag(proj), _auftrag(proj)
 
 
 # --- AC-20 ------------------------------------------------------------------
@@ -805,9 +819,8 @@ def test_cleanup_closes_on_any_mark_with_marker_never_without(tmp_path):
         else:
             assert closes == [], (name, _calls(proj))
 
-    proj = _wf_project(tmp_path / "footer")
-    herdr = _fake(tmp_path / "footer")
-    res = _same(proj, "--start", env=_full_env(proj, herdr))
+    app = _app(tmp_path / "footer")
+    res = _same(app.proj, "--start", env=_app_env(app))
     lines = res.stdout.splitlines()
     assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
     assert (_kv(lines, "FOOTER") or "").startswith("⏳"), res.stdout

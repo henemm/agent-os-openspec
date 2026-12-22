@@ -13,13 +13,9 @@ Vertraege aus der Spec (Implementation Details), die diese Tests festlegen:
   sonst inline.
 - Vermerk im Auftrag: Feld `handoff = {"issue": M, "mode": weg, "at": ISO}`;
   `hook_utils._normalize_auftrag` behaelt es nur gueltig.
-- `handoff --start` ruft `start_session(..., workspace=True)` (#743): zuerst `workspace create`
-  (eigener Arbeitsbereich); das Fake-Binary laesst es standardmaessig scheitern (`FAKE_WS_EXIT`).
-- `herdr_bridge.start_session(prompt, cwd, label)` (#694): mit `HERDR_WORKSPACE_ID` zuerst
-  `tab create --workspace W --cwd <root> --label <label> --env ... --no-focus`, sonst bzw. bei
-  Tab-Fehler `pane split <eigenes Pane> --direction right --cwd <root> --no-focus`, dann
-  `pane run <neues Pane> "exec claude <shlex-quoted prompt>"`. Ohne `HERDR_WORKSPACE_ID` (Default
-  dieser Tests) bleibt der Split-Pfad.
+- `handoff --start` startet seit #1385 nur noch ueber die neue Herdr-App
+  (`herdr-app do space.new`, Stub aus tests/test_herdr_app_uebergabe_1116.py); der Startweg des
+  alten herdr (workspace/tab/split) ist entfernt.
 
 Umgebung: Diese Tests laufen u. a. in der Cloud (`CLAUDE_CODE_REMOTE=true`,
 `OPENSPEC_AUTONOMY=auto`) und auf Rechnern mit echtem `claude` im PATH. Jeder Test setzt
@@ -363,54 +359,35 @@ def test_prompt_content_numbers_note_spur(tmp_path):
 
 # --- AC-5 -------------------------------------------------------------------
 
-def test_herdr_start_with_fake_binary(tmp_path):
-    """AC-5 (#667, angepasst durch #694 und #743 AC-15): --start im herdr-Weg: workspace create
-    als Erstweg + pane run, kein Tab/Split; scheitert workspace create, tab create als Rueckfall
-    + pane run mit exec claude, kein pane split, STARTED=yes, Vermerk."""
-    proj = _project(tmp_path / "ws")
-    herdr = _fake_herdr(tmp_path / "ws")
-    res = _handoff(proj, "--start", env=_env(proj, claude=True, herdr=herdr,
-                                             HERDR_WORKSPACE_ID="w1", FAKE_WS_EXIT="0"))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, prompt = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    calls = _calls(proj)
-    creates, runs = _of(calls, "workspace create"), _of(calls, "pane run")
-    assert len(creates) == 1 and len(runs) == 1, calls
-    assert _of(calls, "tab create") == [] and _of(calls, "pane split") == [], calls
-    assert "--no-focus" in creates[0], creates
-    assert calls.index(creates[0]) < calls.index(runs[0]), calls
-    assert runs[0][:3] == ["pane", "run", NEW_PANE], runs
-    assert shlex.split(runs[0][3]) == ["exec", "claude", prompt], runs
+def _app(root: Path):
+    """Stub-Umgebung der neuen Herdr-App (#1385: der Startweg des alten herdr ist entfernt).
+    Spaet importiert, weil test_herdr_app_uebergabe_1116 seine Helfer aus dieser Datei holt."""
+    from test_herdr_app_uebergabe_1116 import App  # noqa: PLC0415
+    return App(root, phase="phase8_complete")
 
-    proj = _project(tmp_path / "p")
-    herdr = _fake_herdr(tmp_path / "p")
-    res = _handoff(proj, "--start", env=_env(proj, claude=True, herdr=herdr,
-                                             HERDR_WORKSPACE_ID="w1"))
+
+def test_herdr_start_with_fake_binary(tmp_path):
+    """AC-5 (#667, umgestellt durch #1385 auf die neue Herdr-App): --start im herdr-Weg startet
+    genau eine Sitzung mit `claude <Startauftrag>` im Projektordner, STARTED=yes, Vermerk."""
+    app = _app(tmp_path / "p")
+    proj = app.proj
+    res = _handoff(proj, "--start", env=app.umwelt())
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, prompt = _parse(res.stdout)
     assert _kv(lines, "HANDOFF") == "herdr", res.stdout
     assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
     assert prompt, res.stdout
 
-    calls = _calls(proj)
-    tabs, runs = _of(calls, "tab create"), _of(calls, "pane run")
-    assert len(tabs) == 1 and len(runs) == 1, calls
-    assert _of(calls, "pane split") == [], calls
-    assert calls.index(_of(calls, "workspace create")[0]) < calls.index(tabs[0]), calls
-    tab = tabs[0]
-    assert tab[tab.index("--workspace") + 1] == "w1", tab
-    assert os.path.realpath(tab[tab.index("--cwd") + 1]) == os.path.realpath(proj), tab
-    assert "--no-focus" in tab, tab
-    assert calls.index(tab) < calls.index(runs[0]), calls
-    run = runs[0]
-    assert run[:3] == ["pane", "run", NEW_PANE], run
-    assert all(c[2] != PANE for c in runs), "nie im eigenen Pane starten"
-    assert run[3].startswith("exec claude "), run
-    assert shlex.split(run[3]) == ["exec", "claude", prompt], run
+    assert len(app.starts()) == 1, app.calls()
+    call = app.calls("herdr-app")[0]
+    assert call[1:3] == ["do", "space.new"], call
+    arg = json.loads(call[3])
+    assert arg["focus"] is False and os.path.samefile(arg["folder"], proj), arg
+    argv = arg["argv"]
+    assert argv[argv.index("claude"):] == ["claude", prompt], argv
 
-    mark = _auftrag_any(proj, "w1").get("handoff")
-    assert isinstance(mark, dict), _auftrag_any(proj, "w1")
+    mark = _auftrag(proj).get("handoff")
+    assert isinstance(mark, dict), _auftrag(proj)
     assert mark.get("issue") == 548 and mark.get("mode") == "herdr", mark
     _assert_iso(mark.get("at"))
 
@@ -419,31 +396,27 @@ def test_herdr_start_with_fake_binary(tmp_path):
 
 def test_start_idempotent_already(tmp_path):
     """AC-6: Vermerk fuer dieselbe Nummer vorhanden -> STARTED=already, kein neuer Start."""
-    proj = _project(tmp_path / "p")
-    herdr = _fake_herdr(tmp_path / "p")
-    env = _env(proj, claude=True, herdr=herdr)
-    first = _handoff(proj, "--start", env=env)
+    app = _app(tmp_path / "p")
+    env = app.umwelt()
+    first = _handoff(app.proj, "--start", env=env)
     assert first.returncode == 0, (first.stdout, first.stderr)
-    assert _kv(_parse(first.stdout)[0], "STARTED") == "yes", first.stdout
-    n_split = len(_of(_calls(proj), "pane split"))
-    n_run = len(_of(_calls(proj), "pane run"))
+    assert _kv(_parse(first.stdout)[0], "STARTED") == "yes", (first.stdout, first.stderr)
+    assert len(app.starts()) == 1, app.calls()
 
-    again = _handoff(proj, "--start", env=env)
+    again = _handoff(app.proj, "--start", env=env)
     assert again.returncode == 0, (again.stdout, again.stderr)
     assert _kv(_parse(again.stdout)[0], "STARTED") == "already", again.stdout
-    assert len(_of(_calls(proj), "pane split")) == n_split, _calls(proj)
-    assert len(_of(_calls(proj), "pane run")) == n_run, _calls(proj)
+    assert len(app.starts()) == 1, app.calls()
 
     # Vorab per --mark vermerkter Start zaehlt ebenso
-    proj2 = _project(tmp_path / "q")
-    herdr2 = _fake_herdr(tmp_path / "q")
-    env2 = _env(proj2, claude=True, herdr=herdr2)
-    mark = _handoff(proj2, "--mark", "herdr", env=env2)
+    app2 = _app(tmp_path / "q")
+    env2 = app2.umwelt()
+    mark = _handoff(app2.proj, "--mark", "herdr", env=env2)
     assert mark.returncode == 0, (mark.stdout, mark.stderr)
-    res = _handoff(proj2, "--start", env=env2)
+    res = _handoff(app2.proj, "--start", env=env2)
     assert res.returncode == 0, (res.stdout, res.stderr)
     assert _kv(_parse(res.stdout)[0], "STARTED") == "already", res.stdout
-    assert _of(_calls(proj2), "pane split") == [] and _of(_calls(proj2), "pane run") == []
+    assert app2.starts() == [], app2.calls()
 
 
 # --- AC-7 -------------------------------------------------------------------

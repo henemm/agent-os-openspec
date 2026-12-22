@@ -3,15 +3,11 @@
 Spec: docs/specs/feat-694-handoff-tab.md (AC-1 bis AC-14; AC-15 in tests/test_handoff_667.py).
 
 Schnittstellen, gegen die diese Tests prüfen (Spec, Implementation Details):
-- Seit #743 ist `workspace create` der Erstweg; das Fake-Binary lässt ihn standardmäßig
-  scheitern (`FAKE_WS_EXIT`), damit diese Tests den Tab als Rückfall prüfen.
-- `workflow.py handoff --start` im Weg herdr: `tab create --workspace <W> --cwd <root>
-  --label <label> --env OPENSPEC_HANDOFF_PREV_PANE=<eigenes Pane> --no-focus` (Reihenfolge der
-  Optionen egal, Werte per Index hinter dem Flag), dann `pane run <root_pane> "exec claude
-  <shlex-quoted prompt>"`. Rückfall: `pane split <eigen> --direction right --cwd <root>
-  --no-focus --env OPENSPEC_HANDOFF_PREV_PANE=<eigen>`.
-- Label `#M <Titel>` aus `.claude/issue_briefs.json`, sonst `#M`; höchstens 40 Zeichen,
-  keine Steuerzeichen (< 0x20, 0x7f), Leerraum zusammengezogen (black-box über `--label`).
+- `workflow.py handoff --start` startet seit #1385 nur noch über die neue Herdr-App (Stub aus
+  tests/test_herdr_app_uebergabe_1116.py); die Tests zum entfernten Tab-/Split-Startweg des
+  alten herdr sind mit ihm entfallen.
+- Name des neuen Bereichs `#M <Titel>` aus `.claude/issue_briefs.json`, sonst `#M`; höchstens
+  40 Zeichen, keine Steuerzeichen (< 0x20, 0x7f), Leerraum zusammengezogen.
 - `herdr_bridge.start_predecessor_cleanup()` (ohne Argumente; liest `OPENSPEC_HANDOFF_PREV_PANE`,
   `HERDR_PANE_ID`, `HERDR_ENV`, `HERDR_BIN_PATH`) startet detacht
   `herdr_bridge.py handoff-cleanup <prev>`.
@@ -28,7 +24,6 @@ protokolliert und per Env gesteuert wird.
 
 import json
 import os
-import shlex
 import subprocess
 import sys
 import time
@@ -37,7 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
     COMMANDS_DIR, PANE, NEW_PANE, REPO_ROOT, SKILLS_DIR, WF,
-    _assert_iso, _auftrag, _auftrag_any, _auftrag_file, _calls, _env, _handoff, _kv, _of, _parse, _project,
+    _calls, _env, _handoff, _kv, _of, _parse, _project,
 )
 
 WS = "w9"
@@ -113,11 +108,6 @@ def _hooks(proj: Path) -> Path:
     return proj / ".claude" / "hooks"
 
 
-def _start_env(proj: Path, herdr: Path, **extra) -> dict:
-    extra.setdefault("HERDR_WORKSPACE_ID", WS)
-    return _env(proj, claude=True, herdr=herdr, **extra)
-
-
 def _briefs(proj: Path, entries: dict) -> None:
     data = {str(n): {"title": t, "problem": "", "goal": "", "source": "issue"}
             for n, t in entries.items()}
@@ -127,12 +117,6 @@ def _briefs(proj: Path, entries: dict) -> None:
 def _opt(call: list, flag: str):
     assert flag in call, (flag, call)
     return call[call.index(flag) + 1]
-
-
-def _label_of(proj: Path) -> str:
-    tabs = _of(_calls(proj), "tab create")
-    assert len(tabs) == 1, _calls(proj)
-    return _opt(tabs[0], "--label")
 
 
 def _assert_clean_label(label: str) -> None:
@@ -203,55 +187,12 @@ def _wait_for(proj: Path, kind: str, limit: float = 10.0) -> list:
     return _of(_calls(proj), kind)
 
 
-# --- AC-1 -------------------------------------------------------------------
-
-def test_tab_create_with_env_label_no_focus(tmp_path):
-    """AC-1 (angepasst durch #743 AC-15): Erstweg workspace create mit cwd, Label, Env,
-    --no-focus; scheitert er, tab create mit Workspace, cwd, Label, Env, --no-focus als
-    Rueckfall; dann pane run; kein split."""
-    proj = _project(tmp_path / "p")
-    _briefs(proj, {548: "Tab statt Pane"})
-    herdr = _fake(tmp_path / "p")
-    res = _handoff(proj, "--start", env=_start_env(proj, herdr))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, prompt = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "herdr", res.stdout
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    assert prompt, res.stdout
-
-    calls = _calls(proj)
-    tabs, runs = _of(calls, "tab create"), _of(calls, "pane run")
-    assert len(tabs) == 1 and len(runs) == 1, calls
-    assert _of(calls, "pane split") == [], calls
-    creates = _of(calls, "workspace create")
-    assert len(creates) == 1, calls
-    assert os.path.realpath(_opt(creates[0], "--cwd")) == os.path.realpath(proj), creates
-    assert _opt(creates[0], "--label") == "#548 Tab statt P", creates
-    assert _opt(creates[0], "--env") == f"{ENV_KEY}={PANE}", creates
-    assert "--no-focus" in creates[0], creates
-    assert calls.index(creates[0]) < calls.index(tabs[0]), calls
-    tab = tabs[0]
-    assert _opt(tab, "--workspace") == WS, tab
-    assert os.path.realpath(_opt(tab, "--cwd")) == os.path.realpath(proj), tab
-    assert _opt(tab, "--label") == "#548 Tab statt P", tab
-    assert _opt(tab, "--env") == f"{ENV_KEY}={PANE}", tab
-    assert "--no-focus" in tab, tab
-    assert calls.index(tab) < calls.index(runs[0]), calls
-    run = runs[0]
-    assert run[:3] == ["pane", "run", NEW_PANE], run
-    assert run[3].startswith("exec claude "), run
-    assert shlex.split(run[3]) == ["exec", "claude", prompt], run
-
-    mark = _auftrag_any(proj, WS).get("handoff")
-    assert isinstance(mark, dict), _auftrag_any(proj, WS)
-    assert mark.get("issue") == 548 and mark.get("mode") == "herdr", mark
-    _assert_iso(mark.get("at"))
-
-
 # --- AC-2 -------------------------------------------------------------------
 
 def test_tab_label_cache_fallback_truncate_sanitize(tmp_path):
-    """AC-2: Label `#M Titel` bzw. `#M`, höchstens 40 Zeichen, keine Steuerzeichen."""
+    """AC-2 (#1385: Start ueber die neue Herdr-App, Name des neuen Bereichs): `#M Titel` bzw.
+    `#M`, hoechstens 40 Zeichen, keine Steuerzeichen."""
+    from test_herdr_app_uebergabe_1116 import App  # noqa: PLC0415
     long_title = "Sehr langer Titel für die Übergabe an eine frische Sitzung im Tab"
     cases = {
         "cached": {548: "Kurzer Titel"},
@@ -261,12 +202,14 @@ def test_tab_label_cache_fallback_truncate_sanitize(tmp_path):
     }
     labels = {}
     for name, entries in cases.items():
-        proj = _project(tmp_path / name)
-        _briefs(proj, entries)
-        herdr = _fake(tmp_path / name)
-        res = _handoff(proj, "--start", env=_start_env(proj, herdr))
+        app = App(tmp_path / name, phase="phase8_complete")
+        _briefs(app.proj, entries)
+        res = _handoff(app.proj, "--start", env=app.umwelt())
         assert res.returncode == 0, (name, res.stdout, res.stderr)
-        labels[name] = _label_of(proj)
+        assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (name, res.stdout, res.stderr)
+        starts = app.calls("herdr-app")
+        assert len(starts) == 1, (name, app.calls())
+        labels[name] = json.loads(starts[0][3])["name"]
         _assert_clean_label(labels[name])
 
     assert labels["cached"] == "#548 Kurzer Tite", labels  # #1073: 16 Zeichen
@@ -277,98 +220,6 @@ def test_tab_label_cache_fallback_truncate_sanitize(tmp_path):
     ctl = labels["control"]
     assert ctl.startswith("#548 Zeile"), repr(ctl)
     assert "eins" in ctl, repr(ctl)
-
-
-# --- AC-3 -------------------------------------------------------------------
-
-def test_tab_failure_falls_back_to_split_with_env(tmp_path):
-    """AC-3: tab create scheitert (Exit, kein JSON, ohne pane_id, eigenes Pane, Zeitlimit)
-    oder kein Workspace -> pane split mit --env, dann pane run, STARTED=yes."""
-    cases = {
-        "exit": dict(FAKE_TAB_EXIT="1"),
-        "garbage": dict(FAKE_TAB_OUT="kein json"),
-        "no_pane_id": dict(FAKE_TAB_OUT=json.dumps({"result": {"tab": {"tab_id": NEW_TAB}}})),
-        "own_pane": dict(FAKE_TAB_OUT=json.dumps(
-            {"result": {"tab": {"tab_id": NEW_TAB}, "root_pane": {"pane_id": PANE}}})),
-        "hang": dict(FAKE_TAB_SLEEP="20"),
-        "no_workspace": dict(HERDR_WORKSPACE_ID=""),
-    }
-    for name, extra in cases.items():
-        proj = _project(tmp_path / name)
-        herdr = _fake(tmp_path / name)
-        env = _start_env(proj, herdr, **extra)
-        if name == "no_workspace":
-            env.pop("HERDR_WORKSPACE_ID", None)
-        res = _handoff(proj, "--start", env=env)
-        assert res.returncode == 0, (name, res.stdout, res.stderr)
-        lines, _ = _parse(res.stdout)
-        assert _kv(lines, "STARTED") == "yes", (name, res.stdout, res.stderr)
-
-        calls = _calls(proj)
-        if name == "no_workspace":
-            assert _of(calls, "tab create") == [], (name, calls)
-        else:
-            assert len(_of(calls, "tab create")) == 1, (name, calls)
-        splits, runs = _of(calls, "pane split"), _of(calls, "pane run")
-        assert len(splits) == 1, (name, calls)
-        split = splits[0]
-        assert split[:3] == ["pane", "split", PANE], (name, split)
-        assert _opt(split, "--direction") == "right", (name, split)
-        assert os.path.realpath(_opt(split, "--cwd")) == os.path.realpath(proj), (name, split)
-        assert "--no-focus" in split, (name, split)
-        assert _opt(split, "--env") == f"{ENV_KEY}={PANE}", (name, split)
-        assert runs and runs[-1][:3] == ["pane", "run", NEW_PANE], (name, calls)
-        assert calls.index(split) < calls.index(runs[-1]), (name, calls)
-        assert all(r[2] != PANE for r in runs), (name, calls)
-
-
-# --- AC-4 -------------------------------------------------------------------
-
-def test_pane_run_failure_closes_new_tab(tmp_path):
-    """AC-4: pane run im neuen Tab scheitert -> tab close <neu>, STARTED=no, kein Vermerk."""
-    proj = _project(tmp_path / "p")
-    herdr = _fake(tmp_path / "p")
-    before = _auftrag_file(proj).read_bytes()
-    res = _handoff(proj, "--start", env=_start_env(proj, herdr, FAKE_RUN_EXIT="1"))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "no", (res.stdout, res.stderr)
-    reason = _kv(lines, "REASON")
-    assert reason and reason.strip(), res.stdout
-
-    calls = _calls(proj)
-    assert len(_of(calls, "tab create")) == 1, calls
-    closes = _of(calls, "tab close")
-    assert closes == [["tab", "close", NEW_TAB]], calls
-    assert calls.index(_of(calls, "pane run")[0]) < calls.index(closes[0]), calls
-    assert _of(calls, "pane split") == [], calls
-    assert _auftrag_file(proj).read_bytes() == before, "kein handoff-Vermerk"
-    assert "handoff" not in _auftrag(proj)
-
-
-# --- AC-5 -------------------------------------------------------------------
-
-def test_never_targets_own_pane(tmp_path):
-    """AC-5: neues Pane = eigenes Pane -> weder pane run noch tab close auf das eigene Pane."""
-    own = json.dumps({"result": {"tab": {"tab_id": OWN_TAB}, "root_pane": {"pane_id": PANE}}})
-    split_own = json.dumps({"result": {"pane": {"pane_id": PANE}}})
-    for name, extra in (("tab_own", dict(FAKE_TAB_OUT=own)),
-                        ("both_own", dict(FAKE_TAB_OUT=own, FAKE_SPLIT_OUT=split_own))):
-        proj = _project(tmp_path / name)
-        herdr = _fake(tmp_path / name)
-        res = _handoff(proj, "--start", env=_start_env(proj, herdr, **extra))
-        assert res.returncode == 0, (name, res.stdout, res.stderr)
-        calls = _calls(proj)
-        assert len(_of(calls, "tab create")) == 1, (name, calls)
-        assert all(c[2] != PANE for c in _of(calls, "pane run")), (name, calls)
-        assert all(c[2] not in (PANE, OWN_TAB) for c in _of(calls, "tab close")), (name, calls)
-        lines, _ = _parse(res.stdout)
-        if name == "both_own":
-            assert _kv(lines, "STARTED") == "no", (name, res.stdout)
-            assert _of(calls, "pane run") == [], (name, calls)
-        else:
-            assert _kv(lines, "STARTED") == "yes", (name, res.stdout)
-            assert _of(calls, "pane split"), (name, calls)
 
 
 # --- AC-6 -------------------------------------------------------------------

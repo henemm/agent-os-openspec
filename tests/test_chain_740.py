@@ -35,8 +35,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_feat_696_handoff_same import (  # noqa: E402
-    BUDGET, OVER, SID, _calls, _ctx_env, _fake, _full_env, _kv, _of, _parse, _same,
-    _wf_project, _write_usage,
+    BUDGET, OVER, SID, _app, _app_env, _calls, _ctx_env, _fake, _full_env, _kv, _parse,
+    _same, _wf_project, _write_usage,
 )
 
 NEXT_SKILL = "50-implement"   # Zustand der Projekte: RED fertig -> /50-implement
@@ -103,16 +103,16 @@ def test_chain_outputs(tmp_path):
     assert _kv(lines, "CONTEXT_STOP") == "on", lines
 
     # Auto-Modus, herdr, eigene Messung über der Schwelle -> handoff (frische Sitzung)
-    proj = _wf_project(tmp_path / "handoff", config=BUDGET)
-    herdr = _fake(tmp_path / "handoff")
+    app = _app(tmp_path / "handoff", config=BUDGET)
+    proj = app.proj
     _write_usage(proj, OVER)
-    lines, prompt, _ = _chain(proj, _full_env(proj, herdr))
+    lines, prompt, _ = _chain(proj, _app_env(app))
     _assert_chain(lines, "handoff", "handoff")
     assert _kv(lines, "CONTEXT_HANDOFF") == "on", lines
     assert _kv(lines, "HANDOFF") == "herdr", lines
     assert _kv(lines, "STARTED") == "yes", lines
     assert prompt, "Startauftrag zwischen PROMPT_BEGIN/PROMPT_END fehlt"
-    assert len(_of(_calls(proj), "tab create")) == 1, _calls(proj)
+    assert len(app.starts()) == 1, app.calls()
 
 
 def test_legacy_subcommands_unchanged(tmp_path):

@@ -5,13 +5,9 @@ Spec: docs/specs/feat-743-uebergabe-seitenleiste.md (AC-1 bis AC-18; AC-15 liegt
 tests/test_handoff_tab_694.py).
 
 Schnittstellen, gegen die diese Tests prüfen (Spec, Implementation Details):
-- `workflow.py handoff --start` im Weg herdr: zuerst `workspace create --cwd <root>
-  --label <label> --env OPENSPEC_HANDOFF_PREV_PANE=<eigenes Pane> --no-focus` (Reihenfolge der
-  Optionen egal), neues Pane aus `result.root_pane.pane_id`, Arbeitsbereich aus
-  `result.workspace.workspace_id`; dann `pane run <neu> "exec claude <prompt>"`. Rückfall Tab
-  (Log `handoff: workspace create …, Rueckfall Tab`), dann Split. Scheitert `pane run` im neuen
-  Arbeitsbereich: `workspace close <neu>`, `STARTED=no`.
-- `handoff --same --start` legt seit #763 ebenfalls einen eigenen Arbeitsbereich an.
+- `workflow.py handoff --start` startet seit #1385 nur noch über die neue Herdr-App
+  (Stub aus tests/test_herdr_app_uebergabe_1116.py); die Tests zum entfernten Startweg des
+  alten herdr (workspace create, Rückfall Tab, dann Split) sind mit ihm entfallen.
 - Runner `herdr_bridge.py handoff-cleanup <prev>`: Arbeitsbereich der Vorgängerin per
   `pane get <prev>` (`result.pane.workspace_id`); fremd und leer (nur Vorgängerin + Plan-Panes
   mit `owner=<prev>`) -> `workspace close`; danach `<root>/.claude/auftrag/herdr-<alt>.json`
@@ -23,24 +19,19 @@ protokolliert und per Env gesteuert wird (Muster tests/test_handoff_tab_694.py).
 """
 
 import json
-import os
-import shlex
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-import pytest
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
     COMMANDS_DIR, NEW_PANE, PANE, REPO_ROOT, SKILLS_DIR, WF,
-    _auftrag_any, _calls, _env, _handoff, _kv, _of, _parse, _project,
+    _calls, _env, _handoff, _kv, _of, _parse, _project,
 )
 from test_handoff_tab_694 import (  # noqa: E402
-    ALERT, DONE, ENV_KEY, PLAN, PREV, PREV_TAB, SHELL, WAIT, WS, YOU, _briefs, _opt,
+    ALERT, DONE, PLAN, PREV, PREV_TAB, SHELL, WAIT, WS, YOU,
 )
-from test_feat_696_handoff_same import _full_env, _same, _wf_project  # noqa: E402
 
 NEW_WS = "w10"
 NEW_WS_TAB = "w10:t1"
@@ -230,208 +221,6 @@ def _never_own(calls: list, label="") -> None:
     assert all(c[2] != WS for c in _of(calls, "workspace close")), (label, calls)
 
 
-# --- AC-1 -------------------------------------------------------------------
-
-def test_workspace_create_with_label_env_no_focus(tmp_path):
-    """AC-1: workspace create mit cwd, Label, Env, --no-focus; dann pane run; kein Tab/Split."""
-    proj = _project(tmp_path / "p")
-    _briefs(proj, {548: "Seitenleiste statt Tab"})
-    herdr = _fake(tmp_path / "p")
-    res = _handoff(proj, "--start", env=_start_env(proj, herdr))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, prompt = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "herdr", res.stdout
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    assert prompt, res.stdout
-
-    calls = _calls(proj)
-    creates, runs = _of(calls, "workspace create"), _of(calls, "pane run")
-    assert len(creates) == 1, calls
-    assert _of(calls, "tab create") == [] and _of(calls, "pane split") == [], calls
-    assert len(runs) == 1, calls
-    ws = creates[0]
-    assert os.path.realpath(_opt(ws, "--cwd")) == os.path.realpath(proj), ws
-    assert _opt(ws, "--label") == "#548 Seitenleist", ws
-    assert _opt(ws, "--env") == f"{ENV_KEY}={PANE}", ws
-    assert "--no-focus" in ws, ws
-    assert calls.index(ws) < calls.index(runs[0]), calls
-    run = runs[0]
-    assert run[:3] == ["pane", "run", NEW_PANE], run
-    assert run[3].startswith("exec claude "), run
-    assert shlex.split(run[3]) == ["exec", "claude", prompt], run
-    assert _of(calls, "workspace close") == [], calls
-
-
-# --- AC-2 -------------------------------------------------------------------
-
-_WS_FAILURES = {
-    "exit": dict(FAKE_WS_EXIT="1"),
-    "garbage": dict(FAKE_WS_OUT="kein json"),
-    "no_pane": dict(FAKE_WS_OUT=json.dumps(
-        {"result": {"workspace": {"workspace_id": NEW_WS}, "tab": {"tab_id": NEW_WS_TAB}}})),
-    "own_pane": dict(FAKE_WS_OUT=json.dumps(
-        {"result": {"workspace": {"workspace_id": NEW_WS}, "tab": {"tab_id": NEW_WS_TAB},
-                    "root_pane": {"pane_id": PANE}}})),
-    "own_ws": dict(FAKE_WS_OUT=json.dumps(
-        {"result": {"workspace": {"workspace_id": WS}, "tab": {"tab_id": OWN_TAB},
-                    "root_pane": {"pane_id": NEW_PANE}}})),
-    "hang": dict(FAKE_WS_SLEEP="20"),
-}
-
-
-@pytest.mark.parametrize("case", sorted(_WS_FAILURES))
-def test_workspace_failure_falls_back_to_tab_with_log(tmp_path, case):
-    """AC-2: workspace create unbrauchbar -> Log-Zeile `Rueckfall Tab`, tab create, pane run."""
-    proj = _project(tmp_path / case)
-    herdr = _fake(tmp_path / case)
-    res = _handoff(proj, "--start", env=_start_env(proj, herdr, **_WS_FAILURES[case]))
-    assert res.returncode == 0, (case, res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (case, res.stdout, res.stderr)
-
-    calls = _calls(proj)
-    assert len(_of(calls, "workspace create")) == 1, (case, calls)
-    tabs, runs = _of(calls, "tab create"), _of(calls, "pane run")
-    assert len(tabs) == 1, (case, calls)
-    assert _opt(tabs[0], "--workspace") == WS, (case, tabs)
-    assert calls.index(_of(calls, "workspace create")[0]) < calls.index(tabs[0]), (case, calls)
-    assert runs and runs[-1][:3] == ["pane", "run", NEW_PANE], (case, calls)
-    assert calls.index(tabs[0]) < calls.index(runs[-1]), (case, calls)
-    _never_own(calls, case)
-
-    log = [l for l in _log_lines(proj) if "handoff: workspace create" in l]
-    assert any("Rueckfall Tab" in l for l in log), (case, _log_lines(proj))
-
-    if case == "own_pane":  # angelegt, aber unbrauchbar -> neuen Arbeitsbereich schließen
-        assert _of(calls, "workspace close") == [["workspace", "close", NEW_WS]], calls
-    if case == "own_ws":  # der eigene Arbeitsbereich wird nie geschlossen
-        assert _of(calls, "workspace close") == [], calls
-
-
-# --- AC-3 -------------------------------------------------------------------
-
-def test_chain_workspace_tab_split(tmp_path):
-    """AC-3: workspace create und tab create scheitern -> pane split mit Env, pane run."""
-    proj = _project(tmp_path / "p")
-    herdr = _fake(tmp_path / "p")
-    res = _handoff(proj, "--start",
-                   env=_start_env(proj, herdr, FAKE_WS_EXIT="1", FAKE_TAB_EXIT="1"))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-
-    calls = _calls(proj)
-    creates, tabs = _of(calls, "workspace create"), _of(calls, "tab create")
-    splits, runs = _of(calls, "pane split"), _of(calls, "pane run")
-    assert len(creates) == 1 and len(tabs) == 1 and len(splits) == 1, calls
-    split = splits[0]
-    assert split[:3] == ["pane", "split", PANE], split
-    assert _opt(split, "--direction") == "right", split
-    assert os.path.realpath(_opt(split, "--cwd")) == os.path.realpath(proj), split
-    assert "--no-focus" in split, split
-    assert _opt(split, "--env") == f"{ENV_KEY}={PANE}", split
-    assert runs and runs[-1][:3] == ["pane", "run", NEW_PANE], calls
-    order = [calls.index(creates[0]), calls.index(tabs[0]), calls.index(split),
-             calls.index(runs[-1])]
-    assert order == sorted(order), calls
-    _never_own(calls)
-
-
-# --- AC-4 -------------------------------------------------------------------
-
-def test_pane_run_failure_closes_new_workspace(tmp_path):
-    """AC-4: pane run im neuen Arbeitsbereich scheitert -> workspace close <neu>, STARTED=no."""
-    proj = _project(tmp_path / "p")
-    herdr = _fake(tmp_path / "p")
-    res = _handoff(proj, "--start", env=_start_env(proj, herdr, FAKE_RUN_EXIT="1"))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "no", (res.stdout, res.stderr)
-    reason = _kv(lines, "REASON")
-    assert reason and reason.strip(), res.stdout
-
-    calls = _calls(proj)
-    assert len(_of(calls, "workspace create")) == 1, calls
-    runs = _of(calls, "pane run")
-    assert len(runs) == 1 and runs[0][2] == NEW_PANE, calls
-    closes = _of(calls, "workspace close")
-    assert closes == [["workspace", "close", NEW_WS]], calls
-    assert calls.index(runs[0]) < calls.index(closes[0]), calls
-    assert _of(calls, "tab create") == [] and _of(calls, "pane split") == [], calls
-    assert "handoff" not in _auftrag_any(proj, WS), "kein handoff-Vermerk"
-
-
-# --- AC-5 -------------------------------------------------------------------
-
-def test_never_targets_own_pane_or_workspace(tmp_path):
-    """AC-5: neues Pane = eigenes Pane bzw. neuer Arbeitsbereich = eigener -> nie Ziel."""
-    ws_own_pane = json.dumps({"result": {"workspace": {"workspace_id": NEW_WS},
-                                         "root_pane": {"pane_id": PANE}}})
-    ws_own_ws = json.dumps({"result": {"workspace": {"workspace_id": WS},
-                                       "root_pane": {"pane_id": NEW_PANE}}})
-    tab_own = json.dumps({"result": {"tab": {"tab_id": OWN_TAB}, "root_pane": {"pane_id": PANE}}})
-    split_own = json.dumps({"result": {"pane": {"pane_id": PANE}}})
-    cases = {
-        "ws_own_pane": dict(FAKE_WS_OUT=ws_own_pane),
-        "ws_own_ws": dict(FAKE_WS_OUT=ws_own_ws),
-        "all_own": dict(FAKE_WS_OUT=ws_own_pane, FAKE_TAB_OUT=tab_own, FAKE_SPLIT_OUT=split_own),
-    }
-    for name, extra in cases.items():
-        proj = _project(tmp_path / name)
-        herdr = _fake(tmp_path / name)
-        res = _handoff(proj, "--start", env=_start_env(proj, herdr, **extra))
-        assert res.returncode == 0, (name, res.stdout, res.stderr)
-        calls = _calls(proj)
-        assert len(_of(calls, "workspace create")) == 1, (name, calls)
-        _never_own(calls, name)
-        assert all(c[2] not in (PANE, OWN_TAB) for c in _of(calls, "tab close")), (name, calls)
-        lines, _ = _parse(res.stdout)
-        if name == "all_own":
-            assert _kv(lines, "STARTED") == "no", (name, res.stdout)
-            assert _of(calls, "pane run") == [], (name, calls)
-        else:
-            assert _kv(lines, "STARTED") == "yes", (name, res.stdout)
-
-
-# --- AC-6 -------------------------------------------------------------------
-
-def test_same_start_uses_own_workspace(tmp_path):
-    """AC-6, umgestellt durch #763: --same --start -> workspace create mit Label `#N Titel`,
-    kein tab create; das Aufraeumen der Vorgaengerin (allein mit Plan-Pane im alten, jetzt
-    fremden Arbeitsbereich) schliesst deren ganzen Arbeitsbereich."""
-    proj = _wf_project(tmp_path / "p")
-    _briefs(proj, {547: "Phasenwechsel"})
-    herdr = _fake(tmp_path / "p")
-    res = _same(proj, "--start", env=_full_env(proj, herdr))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    calls = _calls(proj)
-    creates = _of(calls, "workspace create")
-    assert len(creates) == 1, calls
-    assert _opt(creates[0], "--label") == "#547 Phasenwechs", creates
-    assert _opt(creates[0], "--env") == f"{ENV_KEY}={PANE}", creates
-    assert "--no-focus" in creates[0], creates
-    assert _of(calls, "tab create") == [] and _of(calls, "pane split") == [], calls
-    runs = _of(calls, "pane run")
-    assert runs and runs[-1][:3] == ["pane", "run", NEW_PANE], calls
-
-    # Nachfolgerin (NEW_PANE in NEW_WS) raeumt die Vorgaengerin (PANE in WS) auf.
-    old_tab = "w9:t1"
-    world = {WS: [_entry(PANE, old_tab, WS, agent="claude"),
-                  _entry(PLAN, old_tab, WS, owner=PANE, label="Workflow")],
-             NEW_WS: [_entry(NEW_PANE, NEW_WS_TAB, NEW_WS, agent="claude")]}
-    env = _runner_env(proj, herdr, HERDR_PANE_ID=NEW_PANE, HERDR_WORKSPACE_ID=NEW_WS,
-                      FAKE_PREV_WS=WS, FAKE_PREV_TAB=old_tab,
-                      FAKE_PANES_BY_WS=_by_ws(**world))
-    before = len(_calls(proj))
-    _assert_silent_ok(_runner(proj, env, prev=PANE))
-    cleanup = _calls(proj)[before:]
-    assert _of(cleanup, "workspace close") == [["workspace", "close", WS]], cleanup
-    assert _of(cleanup, "tab close") == [] and _of(cleanup, "pane close") == [], cleanup
-    assert all(c[2] != NEW_WS for c in _of(cleanup, "workspace close")), cleanup
-
-
 # --- AC-7 -------------------------------------------------------------------
 
 def test_cleanup_closes_foreign_empty_workspace(tmp_path):
@@ -567,8 +356,7 @@ def test_cleanup_preconditions_unchanged(tmp_path):
 # --- AC-12 ------------------------------------------------------------------
 
 def test_without_herdr_cloud_inline_unchanged(tmp_path):
-    """AC-12: ohne herdr, Cloud, inline -> kein herdr-Aufruf, Ausgabe wie 4.34.0;
-    start_session ohne workspace-Argument ruft kein workspace create."""
+    """AC-12: ohne herdr, Cloud, inline -> kein herdr-Aufruf, Ausgabe wie 4.34.0."""
     variants = {
         "no_herdr": (dict(claude=True), "inline"),
         "inline_no_claude": (dict(claude=False), "inline"),
@@ -593,38 +381,27 @@ def test_without_herdr_cloud_inline_unchanged(tmp_path):
         assert prompt and "#548" in prompt, (name, res.stdout)
         assert _calls(proj) == [], (name, _calls(proj))
 
-    # Default workspace=False: direkter Aufruf ohne Argument -> Tab-Weg, kein workspace create
-    proj = _project(tmp_path / "default")
-    herdr = _fake(tmp_path / "default")
-    env = _start_env(proj, herdr)
-    code = ("import sys; sys.path.insert(0, %r); import herdr_bridge; "
-            "print(herdr_bridge.start_session('hallo', %r, '#548'))"
-            % (str(_hooks(proj)), str(proj)))
-    res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                         env=env, cwd=str(proj), timeout=60)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert "True" in res.stdout, res.stdout
-    calls = _calls(proj)
-    assert _of(calls, "workspace create") == [], calls
-    assert len(_of(calls, "tab create")) == 1, calls
-
 
 # --- AC-13 ------------------------------------------------------------------
 
 def test_start_prompt_still_contains_queue_add(tmp_path):
-    """AC-13: Startauftrag der Nachfolgerin enthält queue add und alle #667/#694-Bausteine."""
-    proj = _project(tmp_path / "p")
-    herdr = _fake(tmp_path / "p")
-    res = _handoff(proj, "--start", env=_start_env(proj, herdr))
+    """AC-13 (#1385: Start ueber die neue Herdr-App): Startauftrag der Nachfolgerin enthaelt
+    queue add und alle #667/#694-Bausteine und steht unveraendert im Startbefehl."""
+    from test_herdr_app_uebergabe_1116 import App  # noqa: PLC0415
+    app = App(tmp_path / "p", phase="phase8_complete")
+    res = _handoff(app.proj, "--start", env=app.umwelt())
     assert res.returncode == 0, (res.stdout, res.stderr)
-    _, prompt = _parse(res.stdout)
+    lines, prompt = _parse(res.stdout)
+    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
     assert prompt, res.stdout
     for needle in ("#548", "00-intake", "queue add", "--autark", "PO-Punkten",
                    "AskUserQuestion", "frisch", "#667", "CONTEXT_TOKENS", "workflow.py context",
                    "#547", "Abschlusskommentar", "einem Satz"):
         assert needle in prompt, (needle, prompt)
-    runs = _of(_calls(proj), "pane run")
-    assert runs and shlex.split(runs[-1][3]) == ["exec", "claude", prompt], runs
+    starts = app.calls("herdr-app")
+    assert len(starts) == 1, app.calls()
+    argv = json.loads(starts[0][3])["argv"]
+    assert argv[argv.index("claude"):] == ["claude", prompt], argv
 
 
 # --- AC-14 ------------------------------------------------------------------

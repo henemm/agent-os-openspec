@@ -18,10 +18,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_handoff_667 import HOOKS_DIR, REPO_ROOT, WF, _calls, _kv, _of, _parse  # noqa: E402
+from test_handoff_667 import HOOKS_DIR, REPO_ROOT, WF, _kv, _parse  # noqa: E402
 from test_handoff_tab_694 import _fake  # noqa: E402
 from test_feat_696_handoff_same import (  # noqa: E402
-    NEXT, STATE_RED_DONE, _full_env, _same, _set_state, _state, _state_file, _wf_project,
+    NEXT, STATE_RED_DONE, _app, _app_env, _full_env, _same, _set_state, _state, _state_file,
+    _wf_project,
 )
 from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
@@ -65,9 +66,9 @@ def test_phase_change_removes_handoff_same_note(tmp_path):
 
 def test_restart_possible_after_return_to_same_phase(tmp_path):
     """AC-2: Ruecksprung 6 -> 6b -> 6 mit altem Vermerk -> `--same --start` startet neu."""
-    proj = _wf_project(tmp_path / "p", current_phase="phase6_implement", **GATE_OK)
-    herdr = _fake(tmp_path / "p")
-    env = _full_env(proj, herdr)
+    app = _app(tmp_path / "p", current_phase="phase6_implement", **GATE_OK)
+    proj = app.proj
+    env = _app_env(app)
 
     probe = _same(proj, env=env)
     assert probe.returncode == 0, (probe.stdout, probe.stderr)
@@ -77,23 +78,23 @@ def test_restart_possible_after_return_to_same_phase(tmp_path):
 
     _phase(proj, "phase6b_adversary", env)
     _phase(proj, "phase6_implement", env)
-    assert _of(_calls(proj), "tab create") == [], _calls(proj)
+    assert app.starts() == [], app.calls()
 
     res = _same(proj, "--start", env=env)
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, _ = _parse(res.stdout)
     assert _kv(lines, "HANDOFF") == "herdr", res.stdout
     assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    assert len(_of(_calls(proj), "tab create")) == 1, _calls(proj)
+    assert len(app.starts()) == 1, app.calls()
 
 
 # --- AC-3 -------------------------------------------------------------------
 
 def test_second_start_without_phase_change_stays_already(tmp_path):
-    """AC-3: ohne Phasenwechsel zweimal starten -> zweites Mal already, nur ein Tab."""
-    proj = _wf_project(tmp_path / "p")
-    herdr = _fake(tmp_path / "p")
-    env = _full_env(proj, herdr)
+    """AC-3: ohne Phasenwechsel zweimal starten -> zweites Mal already, nur ein Start."""
+    app = _app(tmp_path / "p")
+    proj = app.proj
+    env = _app_env(app)
     first = _same(proj, "--start", env=env)
     lines, _ = _parse(first.stdout)
     assert _kv(lines, "STARTED") == "yes", (first.stdout, first.stderr)
@@ -104,7 +105,7 @@ def test_second_start_without_phase_change_stays_already(tmp_path):
     second = _same(proj, "--start", env=env)
     assert second.returncode == 0, (second.stdout, second.stderr)
     assert _kv(_parse(second.stdout)[0], "STARTED") == "already", second.stdout
-    assert len(_of(_calls(proj), "tab create")) == 1, _calls(proj)
+    assert len(app.starts()) == 1, app.calls()
     assert _state(proj).get("handoff_same") == note
 
 

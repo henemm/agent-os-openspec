@@ -716,64 +716,17 @@ def _start_app(app: "tuple[str, str]", prompt: str, cwd, label, info, model,
 def _start_session(prompt: str, cwd, label=None, workspace=False,
                    info: "dict | None" = None, model=None,
                    handoff=True) -> "tuple[bool, str]":
-    """Neue Claude-Sitzung starten: eigener Arbeitsbereich (#743), Tab (#694), Split (#667).
+    """Neue Claude-Sitzung starten, nur noch ueber die neue Herdr-App (#1116, #1385).
 
-    Mit `workspace=True` zuerst `workspace create --cwd <cwd> --label <label> --env
-    OPENSPEC_HANDOFF_PREV_PANE=<eigenes Pane> --no-focus` (eigener Eintrag in der
-    Seitenleiste); unbrauchbar -> Rueckfall Tab. Mit `HERDR_WORKSPACE_ID` dann
-    `tab create --workspace W ...`; scheitert das, Rueckfall `pane split <eigenes Pane>
-    --direction right --cwd <cwd> --no-focus --env ...`. Danach `pane run <neues Pane>
-    "exec claude <prompt>"`; scheitert das im neuen Arbeitsbereich bzw. Tab, wird er
-    geschlossen. Nie das eigene Pane bzw. den eigenen Arbeitsbereich als Ziel. Wirft nie.
-    #719-1: erst wenn die neue Pane nach dem Start per `pane get <neu>` (Exit 0) noch
-    existiert, gilt der Start als gelungen; sonst (False, Grund). Bei Erfolg steht die
-    neue Pane in `info["pane"]` (optionales Ausgabe-Dict).
-    Rueckgabe (ok, Grund); Log-Zeile.
-    #759: `model` (gueltiger Name) -> `exec claude --model <name> <prompt>`; ungueltig
-    oder None -> bisheriger Befehl.
-    #1116: in der neuen Herdr-App stattdessen `_start_app`.
+    Der alte Startweg (Arbeitsbereich/Tab/Split des alten herdr) ist entfernt (#1385);
+    `workspace` bleibt nur als Parameter fuer bestehende Aufrufer. Ohne Herdr-App-Ziel
+    klarer Fehlschlag. Rueckgabe (ok, Grund); wirft nie.
     """
     try:
-        import shlex
         app = _app_target()
-        if app is not None:
-            return _start_app(app, prompt, cwd, label, info, model, handoff)
-        pane, binary = _pane(), _binary()
-        if pane is None or binary is None:
-            return _ss_done(False, "kein Herdr-Pane")
-        try:
-            ensure_plugin_enabled(cwd)  # vor tab create / pane split (#728)
-        except Exception as exc:
-            _pp_log(f"handoff: Plugin nicht geprueft (Fehler {type(exc).__name__})")
-        env_arg = f"{HANDOFF_ENV}={pane}" if handoff else ""
-        command = f"exec claude {_model_arg(model)}{shlex.quote(prompt)}"
-        if workspace:
-            created = _ss_workspace(binary, pane, cwd, label, env_arg)
-            if created is not None:
-                ok, reason = _ss_run_workspace(binary, created, command)
-                return _ss_verified(binary, created[1], ok, reason, info,
-                                    ["workspace", "close", created[0]])
-        tab = _ss_tab(binary, pane, cwd, label, env_arg)
-        if tab is not None:
-            tab_id, new = tab
-            run = _pp_call(binary, ["pane", "run", new, command], 5)
-            closer = ["tab", "close", tab_id] if tab_id else ["pane", "close", new]
-            if run is not None and run.returncode == 0:
-                return _ss_verified(binary, new, True,
-                                    f"Sitzung in {new} (Tab {tab_id}) gestartet", info, closer,
-                                    log=True)
-            code = "Zeitlimit/Fehler" if run is None else f"Exit {run.returncode}"
-            _pp_quick(binary, closer, 3)
-            return _ss_done(False, f"pane run {code}, neuer Tab geschlossen")
-        new, reason = _ss_split(binary, pane, cwd, env_arg)
-        if new is None:
-            return _ss_done(False, reason)
-        run = _pp_call(binary, ["pane", "run", new, command], 5)
-        if run is None or run.returncode != 0:
-            code = "Zeitlimit/Fehler" if run is None else f"Exit {run.returncode}"
-            return _ss_done(False, f"pane run {code}")
-        return _ss_verified(binary, new, True, f"Sitzung in {new} gestartet (Split)", info,
-                            ["pane", "close", new], log=True)
+        if app is None:
+            return _ss_done(False, "keine Herdr-App")
+        return _start_app(app, prompt, cwd, label, info, model, handoff)
     except Exception as exc:
         return _ss_done(False, f"Fehler {type(exc).__name__}")
 
@@ -1140,128 +1093,11 @@ def _ssr_workspace(binary: str, base: list, cwd, label) -> "tuple | str":
     return ws, new
 
 
-def _ss_verified(binary: str, new: str, ok: bool, reason: str, info, closer,
-                 log: bool = False) -> "tuple":
-    """Nachpruefung nach dem Start (#719-1): `pane get <neu>` mit Exit 0 = vorhanden.
-
-    `ok` False wird durchgereicht (Log schon geschrieben). Fehlt die Pane, wird der
-    neue Eintrag (Arbeitsbereich, Tab bzw. Pane) vorsorglich geschlossen und der
-    Start gilt als gescheitert.
-    """
-    if not ok:
-        return ok, reason
-    if SS_VERIFY_DELAY_S > 0:
-        time.sleep(SS_VERIFY_DELAY_S)
-    res = _pp_quick(binary, ["pane", "get", new], 5)
-    if res is None or res[0] != 0:
-        _pp_quick(binary, closer, 3)
-        return _ss_done(False, f"neue Pane {new} nach dem Start nicht auffindbar")
-    if isinstance(info, dict):
-        info["pane"] = new
-    return _ss_done(ok, reason) if log else (ok, reason)
-
-
-def _env_args(env_arg: str) -> list:
-    """`--env <Vermerk>` oder nichts (#886: Start ohne Uebergabe)."""
-    return ["--env", env_arg] if env_arg else []
-
-
-def _ss_workspace(binary: str, pane: str, cwd, label, env_arg: str) -> "tuple | None":
-    """`workspace create` (#743); (Arbeitsbereich, neues Pane) oder None = Rueckfall Tab.
-
-    Angelegt, aber unbrauchbar (kein/eigenes Pane): der neue Arbeitsbereich wird
-    geschlossen, nie der eigene.
-    """
-    own = os.environ.get("HERDR_WORKSPACE_ID", "").strip()
-    argv = ["workspace", "create", "--cwd", str(cwd)]
-    text = _clean(label or "").strip()
-    if text:
-        argv += ["--label", text]
-    res = _pp_call(binary, argv + _env_args(env_arg) + ["--no-focus"], 5)
-    if res is None or res.returncode != 0:
-        code = "Zeitlimit/Fehler" if res is None else f"Exit {res.returncode}"
-        _pp_log(f"handoff: workspace create {code}, Rueckfall Tab")
-        return None
-    try:
-        result = json.loads(res.stdout)["result"]
-    except Exception:
-        result = None
-    ws = _ss_field(result, "workspace", "workspace_id")
-    new = _ss_field(result, "root_pane", "pane_id")
-    if ws is None or ws == own:
-        why = "ohne workspace_id" if ws is None else "lieferte den eigenen Arbeitsbereich"
-        _pp_log(f"handoff: workspace create {why}, Rueckfall Tab")
-        return None
-    if new is None or new == pane:
-        closed = _pp_call(binary, ["workspace", "close", ws], 3)
-        ok = closed is not None and closed.returncode == 0
-        _pp_log(f"handoff: workspace create ohne brauchbare pane_id, Arbeitsbereich {ws} "
-                f"{'geschlossen' if ok else 'nicht geschlossen'}, Rueckfall Tab")
-        return None
-    return ws, new
-
-
 def _ss_field(result, key: str, field: str) -> "str | None":
     """`result[key][field]` als nicht-leerer String oder None. Pure."""
     part = result.get(key) if isinstance(result, dict) else None
     value = part.get(field) if isinstance(part, dict) else None
     return value if isinstance(value, str) and value.strip() else None
-
-
-def _ss_run_workspace(binary: str, created: tuple, command: str) -> "tuple[bool, str]":
-    """`pane run` im neuen Arbeitsbereich (#743); scheitert es: Arbeitsbereich schliessen,
-    Abbruch ohne zweiten Startversuch."""
-    ws, new = created
-    run = _pp_call(binary, ["pane", "run", new, command], 5)
-    if run is not None and run.returncode == 0:
-        return _ss_done(True, f"Sitzung in {new} (Arbeitsbereich {ws}) gestartet")
-    code = "Zeitlimit/Fehler" if run is None else f"Exit {run.returncode}"
-    _pp_call(binary, ["workspace", "close", ws], 3)
-    return _ss_done(False, f"pane run {code}, neuer Arbeitsbereich geschlossen")
-
-
-def _ss_tab(binary: str, pane: str, cwd, label, env_arg: str) -> "tuple | None":
-    """`tab create` (#694); (tab_id | None, neues Pane) oder None = Rueckfall auf den Split."""
-    workspace = os.environ.get("HERDR_WORKSPACE_ID", "").strip()
-    if not workspace:
-        return None
-    argv = ["tab", "create", "--workspace", workspace, "--cwd", str(cwd)]
-    text = _clean(label or "").strip()
-    if text:
-        argv += ["--label", text]
-    res = _pp_quick(binary, argv + _env_args(env_arg) + ["--no-focus"], 5)
-    if res is None or res[0] != 0:
-        code = "Zeitlimit/Fehler" if res is None else f"Exit {res[0]}"
-        _pp_log(f"handoff: tab create {code}, Rueckfall Split")
-        return None
-    try:
-        result = json.loads(res[1])["result"]
-        new = result["root_pane"]["pane_id"]
-        tab_id = (result.get("tab") or {}).get("tab_id")
-    except Exception:
-        new, tab_id = None, None
-    if not isinstance(new, str) or not new or new == pane:
-        _pp_log("handoff: tab create ohne brauchbare pane_id, Rueckfall Split")
-        return None
-    return (tab_id if isinstance(tab_id, str) and tab_id else None), new
-
-
-def _ss_split(binary: str, pane: str, cwd, env_arg: str) -> "tuple":
-    """Rueckfall `pane split` (#667) mit Env (#694); (neues Pane, "") oder (None, Grund)."""
-    res = _pp_call(binary, ["pane", "split", pane, "--direction", "right",
-                            "--cwd", str(cwd), "--no-focus"] + _env_args(env_arg), 5)
-    if res is None or res.returncode != 0:
-        code = "Zeitlimit/Fehler" if res is None else f"Exit {res.returncode}"
-        return None, f"pane split {code}"
-    try:
-        new = json.loads(res.stdout)["result"]["pane"]["pane_id"]
-    except Exception:
-        new = None
-    if not isinstance(new, str) or not new:
-        return None, "pane split ohne pane_id"
-    if new == pane:
-        return None, "pane split lieferte das eigene Pane"
-    return new, ""
 
 
 def _ss_done(ok: bool, reason: str) -> "tuple[bool, str]":
