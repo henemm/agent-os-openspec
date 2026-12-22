@@ -1,7 +1,7 @@
 // Cockpit-Übersicht, Variante A (#1334): links die Landkarte (Projekte, Epics, arbeitende Sitzungen), rechts die Leiste „Jetzt gerade“, immer da.
 // Methoden der Ansicht aus main.js (Object.assign auf den Prototyp); Bausteine und Klickziele kommen von dort, damit diese Datei ohne gpui/herdr lädt.
-import { landkartenKopf, jetztGerade, sitzungSatz, auswahl, epicHilfe } from "./modell.js";
-import { zielVon } from "./projekte.js";
+import { landkartenKopf, jetztGerade, sitzungSatz, auswahl, epicHilfe, favoritenSicht } from "./modell.js";
+import { zielVon, gruppe } from "./projekte.js";
 
 const minuten = (seit, jetzt) => { const n = Math.max(0, Math.floor((jetzt - seit) / 60000)); return n === 1 ? "1 Minute" : `${n} Minuten`; };
 const klar = z => (z.gesamt > 0 ? `${z.fertig} fertig · ${z.inArbeit} in Arbeit · ${Math.max(0, z.gesamt - z.fertig - z.inArbeit)} offen` : "noch keine Issues");
@@ -13,7 +13,7 @@ const meta = (...x) => x.flat().filter(Boolean).join(" · ");
 // Zoomziel eines Epics; ein Unter-Epic merkt sich das Epic darüber, damit Esc dorthin zurückgeht (#1317).
 const zoomAuf = (p, z) => { const i = p.epics.indexOf(z), o = z.tiefe ? p.epics.slice(0, i).findLast(x => x.tiefe < z.tiefe) : null; return o ? { epic: z.nr, von: zoomAuf(p, o) } : { epic: z.nr }; };
 
-export const leisteTeile = ({ div, h_flex, v_flex, oeffnen, merke }) => ({
+export const leisteTeile = ({ div, h_flex, v_flex, oeffnen, merke, stand }) => ({
   // Spalten „Projekt und Epics“ / „Fortschritt“ / „Sitzungen“; schmal kürzer.
   lkSpalten() {
     const eng = this.breite < 1150;
@@ -61,16 +61,39 @@ export const leisteTeile = ({ div, h_flex, v_flex, oeffnen, merke }) => ({
       .child(div().flex_none().text_size(16).font_semibold().text_color(t.foreground).child(p.name))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(p.zustand === "steht" ? t.working : t.muted)
         .child(p.epics.length ? p.ruhText ?? p.zustandText : p.ruhText ? "ruht" : p.zustandText))
-      .when(i < 9, el => el.child(this.kappe(t, String(i + 1))));
+      .child(this.stern(t, p)).when(i < 9, el => el.child(this.kappe(t, String(i + 1))));
     return v_flex().id(`lw-r-${p.name}`).flex_none().w_full().mb(12).border(1).border_color(t.border).rounded(12).overflow_hidden().cursor_pointer()
       .hover(s => s.border_color(t.accent)).on_click((_e, cx) => this.aufschlagen(p, cx)).child(kopf).children(zeilen).child(fuss);
+  },
+
+  // Stern (#1373): ★ Favorit, ☆ nicht; setzt oder löst den Favoriten (gruppe()-Schlüssel in `openspec.leitstand`), öffnet nichts.
+  stern(t, p) {
+    const k = gruppe(p), alt = Array.isArray(stand().favoriten) ? stand().favoriten : [], an = alt.includes(k);
+    return div().id(`lw-stern-${p.name}`).flex_none().text_size(15).text_color(an ? t.accent : t.dim).cursor_pointer().hover(s => s.opacity(0.75))
+      .on_click((_e, cx) => { cx.stop_propagation(); merke({ favoriten: an ? alt.filter(x => x !== k) : [...alt, k] }); this.h.focus(); cx.notify(); }).child(an ? "★" : "☆");
+  },
+
+  // Zeile „N weitere Projekte“ (#1373) unter den Favoriten; Klick zeigt die übrigen als Einzeilen (nur für diese Sitzung), „weniger zeigen“ verbirgt sie.
+  lkWeitere(t, sicht) {
+    if (!sicht.zeile) return [];
+    const key = "projekte:weitere", auf = Boolean(this.epicsAuf[key]), klapp = (_e, cx) => { cx.stop_propagation(); this.epicsAuf[key] = !auf; this.h.focus(); cx.notify(); };
+    const zeile = h_flex().id("lw-weitere").flex_none().w_full().h(36).px(12).gap(10).items_center().mb(auf ? 4 : 12).border(1).border_dashed().border_color(t.border)
+      .rounded(12).cursor_pointer().hover(s => s.border_color(t.accent)).on_click(klapp)
+      .child(div().flex_none().text_size(13).font_semibold().text_color(t.foreground).child(sicht.zeile.text))
+      .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.muted).when(Boolean(sicht.zeile.hinweis), el => el.child(sicht.zeile.hinweis)))
+      .when(auf, el => el.child(div().flex_none().text_size(11.5).text_color(t.accent).child("weniger zeigen")));
+    const einzeile = (e, p) => h_flex().id(`lw-e-${p.name}`).flex_none().w_full().h(32).px(12).gap(10).items_center().rounded(8).cursor_pointer()
+      .hover(s => s.bg(t.hover)).on_click((_e, cx) => this.aufschlagen(p, cx)).child(this.stern(t, p))
+      .child(div().flex_none().text_size(13).text_color(t.foreground).child(e.name))
+      .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.muted).child(e.text));
+    return [zeile, ...sicht.einzeilen.map((e, i) => einzeile(e, sicht.uebrige[i]))];
   },
 
   // Stufe 1: alle Projekte.
   landkarte(t, bild) {
     const sp = this.lkSpalten(), { liste, filter } = auswahl(bild.projekte, this.filter); // nur noch der Rechner-Filter aus der Auslastung (#1262)
     const rechner = filter?.slice("rechner:".length).split("|")[0], weg = bild.projekte.length - liste.length; // wirksame Auswahl sichtbar machen (#1388)
-    const alle = (_e, cx) => { this.filter = null; this.h.focus(); cx.notify(); };
+    const alle = (_e, cx) => { this.filter = null; this.h.focus(); cx.notify(); }, sicht = favoritenSicht(liste, stand().favoriten, Boolean(this.epicsAuf["projekte:weitere"]));
     const hinweis = () => h_flex().flex_none().mx(12).mb(8).px(10).py(5).gap(12).items_center().rounded(8).bg(`${t.working}22`).text_size(12.5).text_color(t.foreground)
       .child(div().flex_1().min_w(0).truncate().child(`Nur Sitzungen auf ${rechner}. ${weg === 0 ? "Kein Projekt" : weg === 1 ? "1 Projekt" : `${weg} Projekte`} ausgeblendet.`))
       .child(this.knopf(t, "lw-alle-rechner", "← Alle Projekte · esc", alle, "leer"));
@@ -79,7 +102,7 @@ export const leisteTeile = ({ div, h_flex, v_flex, oeffnen, merke }) => ({
       .child(this.lkTitel(t, div().text_size(12).text_color(t.muted).child("Übersicht"), rechner ? `Projekte auf ${rechner}` : "Alle Projekte", landkartenKopf({ ...bild, projekte: liste })))
       .when(this.ghFehler, el => el.child(div().px(12).pb(6).text_size(12).text_color(t.blocked).child("GitHub ist gerade nicht erreichbar, Fortschritt und „Heute fertig“ können veraltet sein.")))
       .child(this.spaltenKopf(t, "Projekt und Epics / Fortschritt / Sitzungen", sp.b))
-      .child(v_flex().id("lw-zeilen").flex_1().min_h(0).overflow_y_scrollbar().children(liste.map((p, i) => this.lkProjekt(t, p, i, sp)))
+      .child(v_flex().id("lw-zeilen").flex_1().min_h(0).overflow_y_scrollbar().children(sicht.bloecke.map((p, i) => this.lkProjekt(t, p, i, sp))).children(this.lkWeitere(t, sicht))
         .when(!liste.length, el => el.child(div().p(12).text_size(13).text_color(t.dim).child("Kein Projekt passt dazu."))))
       .child(this.zoomFuss(t, "Klick auf ein Projekt zeigt alle seine Epics")).children(this.auslastungUnten(t, bild));
   },

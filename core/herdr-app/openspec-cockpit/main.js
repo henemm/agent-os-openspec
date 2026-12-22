@@ -5,7 +5,7 @@ import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
 import { agents, terminals, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, appHome, home,
   props, shared, setShared, nextCommand, openOverlay } from "herdr";
-import { sitzungen, cockpit, beauftragt, auswahl, nachVorn, epicAnzahl, zoomZurueck, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe, standText, projektStand } from "./modell.js";
+import { sitzungen, cockpit, beauftragt, auswahl, nachVorn, epicAnzahl, zoomZurueck, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe, standText, projektStand, favoritenSicht } from "./modell.js";
 import { leisteTeile } from "./leiste.js";
 import { stapel, lesauftraege, standVon, zustellen, taste, FRIST, dauer } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, endgueltig, antwortFuer, standVon as nachrichtStand } from "./gespraech.js";
@@ -516,7 +516,7 @@ export default class OpenspecCockpit extends View {
     if (druck === "escape") { Object.assign(this,{ projekt: null, zoom: null, anders: null, filter: null }); this.bl.filter = {}; this.h.focus(); cx.notify(); return; }
     if (this.anders) return;
     if (ansicht !== "entscheidungen") {
-      const p = ansicht === "cockpit" && /^[1-9]$/.test(druck) && auswahl(this.bild().projekte, this.filter).liste[Number(druck) - 1];
+      const p = ansicht === "cockpit" && /^[1-9]$/.test(druck) && favoritenSicht(auswahl(this.bild().projekte, this.filter).liste, stand().favoriten).bloecke[Number(druck) - 1]; // nur volle Blöcke (#1373)
       if (p) this.aufschlagen(p, cx);
       return;
     }
@@ -1311,4 +1311,4 @@ export default class OpenspecCockpit extends View {
 }
 
 // Landkarte und Leiste „Jetzt gerade“ (#1334) liegen in leiste.js; sie bekommen die Bausteine von hier, damit leiste.js ohne gpui/herdr lädt.
-Object.assign(OpenspecCockpit.prototype, leisteTeile({ div, h_flex, v_flex, oeffnen, merke }));
+Object.assign(OpenspecCockpit.prototype, leisteTeile({ div, h_flex, v_flex, oeffnen, merke, stand }));
