@@ -46,21 +46,22 @@ function ausOrdner(cwd, home) {
   return null;
 }
 
-export function projektVon(labels, cwd, vorsatz, rechnerJson, home) {
+// `repo`: GitHub-Ziel der Arbeitskopie (#1244), nur Rückfall für Ordner, die sonst nirgends zuordenbar sind.
+export function projektVon(labels, cwd, vorsatz, rechnerJson, home, repo = null) {
   const label = text(labels["openspec.projekt"]).trim();
   if (label) return label;
   if (!cwd) return OHNE_PROJEKT;
-  return ausRechnerJson(cwd, ordnerListe(rechnerJson, vorsatz, home)) ?? ausOrdner(cwd, home) ?? OHNE_PROJEKT;
+  return ausRechnerJson(cwd, ordnerListe(rechnerJson, vorsatz, home)) ?? ausOrdner(cwd, home) ?? (repo || OHNE_PROJEKT);
 }
 
-function eintragVon(s, rechnerJson, home) {
+function eintragVon(s, rechnerJson, home, repoVon) {
   const agent = objekt(s?.agent) ? s.agent : {}, terminal = objekt(s?.terminal) ? s.terminal : {};
   const labels = objekt(terminal.labels) ? terminal.labels : {};
   const address = text(agent.address) || text(terminal.address);
   const schnitt = address.lastIndexOf("/"), vorsatz = schnitt > 0 ? address.slice(0, schnitt) : "";
   const titel = [agent.pane_name, agent.title, agent.space_name, address].map(text).find(x => x.trim()) || "Sitzung";
   return {
-    projekt: projektVon(labels, text(terminal.cwd), vorsatz, rechnerJson, home),
+    projekt: projektVon(labels, text(terminal.cwd), vorsatz, rechnerJson, home, repoVon(vorsatz, text(terminal.cwd))),
     leitstand: labels["openspec.rolle"] === "leitstand", ticket: text(labels["openspec.ticket"]).trim(),
     since: typeof agent.since === "number" ? agent.since : null,
     zeile: { art: "sitzung", address, pane: agent.pane ?? null, rechner: vorsatz || "hier", titel, status: text(agent.status) },
@@ -127,11 +128,11 @@ export function auswahlWechsel(aktuell, projekt) {
 }
 
 // Projekte alphabetisch, „Ohne Projekt“ zuletzt. Kaputte oder fehlende Eingaben werfen nie.
-export function gliedern(sitzungen, rechnerJson, lagebild, home, _jetzt) {
+export function gliedern(sitzungen, rechnerJson, lagebild, home, _jetzt, repoVon = () => null) {
   const daten = liesDatei(typeof lagebild === "string" ? lagebild : null).daten;
   const nachProjekt = new Map();
   for (const s of Array.isArray(sitzungen) ? sitzungen : []) {
-    const e = eintragVon(s, rechnerJson, text(home).replace(/\/+$/, ""));
+    const e = eintragVon(s, rechnerJson, text(home).replace(/\/+$/, ""), repoVon);
     if (!nachProjekt.has(e.projekt)) nachProjekt.set(e.projekt, []);
     nachProjekt.get(e.projekt).push(e);
   }
