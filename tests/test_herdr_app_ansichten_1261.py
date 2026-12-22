@@ -149,10 +149,14 @@ class TestEinrichten:
     def test_tasten_der_vorversionen_werden_umgestellt(self, heim):
         pfad = heim.ordner / "keys.json"
         alt = {"cmd-1": "openspec-cockpit.entscheidungen", "cmd-2": "openspec-cockpit.cockpit", "cmd-3": "openspec-cockpit.beide"}
-        for vorher in (alt, {**alt, "cmd-l": "openspec-cockpit.fragen"}):
+        bis_4_110 = {"cmd-1": "openspec-cockpit.entscheidungen", "cmd-2": "openspec-cockpit.cockpit", "cmd-3": "openspec-cockpit.klassisch",
+                     "cmd-4": "openspec-cockpit.backlog", "cmd-l": "openspec-cockpit.fragen"}
+        for vorher in (alt, {**alt, "cmd-l": "openspec-cockpit.fragen"}, bis_4_110):
             pfad.write_text(json.dumps({"global": {}, "layout:leitstand": vorher}))
             assert heim("einrichten").returncode == 0
-            assert json.loads(pfad.read_text())["layout:leitstand"]["cmd-3"] == "openspec-cockpit.klassisch"
+            # seit #1380 ohne „Entscheidungen“: ⌘2 ist „Klassisch“, ⌘3 der Backlog, ⌘4 entfällt
+            neu = json.loads(pfad.read_text())["layout:leitstand"]
+            assert (neu["cmd-2"], neu["cmd-3"], "cmd-4" in neu) == ("openspec-cockpit.klassisch", "openspec-cockpit.backlog", False)
 
     def test_entfernen_raeumt_bilder_auf(self, heim):
         heim("einrichten")

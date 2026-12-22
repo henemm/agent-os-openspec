@@ -309,8 +309,8 @@ class TestCockpit:  # AC-5
         spec.loader.exec_module(modul)
         assert modul.DATEIEN["backlog.js"] == CORE / "openspec-cockpit/backlog.js"
 
-    def test_vierte_ansicht_backlog(self):
+    def test_letzte_ansicht_backlog(self):
         main = (CORE / "openspec-cockpit/main.js").read_text(encoding="utf-8")
         ansichten = re.search(r"ANSICHTEN\s*=\s*(\[\[.*?\]\])", main).group(1)
-        assert json.loads(ansichten)[-1] == ["backlog", "Backlog", "⌘4"]
+        assert json.loads(ansichten)[-1] == ["backlog", "Backlog", "⌘3"]
         assert re.search(r'^import .* from "\./backlog\.js";', main, re.M)

@@ -1,4 +1,4 @@
-// Leitstand (#1229): Entscheidungen, Cockpit, die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei zeichnet Kopf, Bühne und Leiste (props.teil).
+// Leitstand (#1229): Cockpit mit den offenen Themen der Leitstände (#1380), die klassische Ansicht (#1261) oder der Backlog (#1265). Diese Datei zeichnet Kopf, Bühne und Leiste (props.teil).
 // Antworten gehen nur auf Klick oder Taste des PO hinaus, und erst nach Ablauf der Frist für „Rückgängig“.
 // Die Leiste unten ist das eine Eingabefeld für den Leitstand (#1257); es sendet sofort auf Enter.
 import { View, div, svg, image } from "gpui-kit";
@@ -7,7 +7,7 @@ import { agents, terminals, panes, machines, focused, hc, exec, run, theme, sett
   props, shared, setShared, nextCommand, openOverlay } from "herdr";
 import { sitzungen, cockpit, beauftragt, auswahl, nachVorn, epicAnzahl, zoomZurueck, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe, standText, projektStand, favoritenSicht } from "./modell.js";
 import { leisteTeile } from "./leiste.js";
-import { stapel, lesauftraege, standVon, zustellen, taste, FRIST, dauer } from "./entscheidungen.js";
+import { stapel, lesauftraege, standVon, zustellen, FRIST, dauer } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, endgueltig, antwortFuer, standVon as nachrichtStand } from "./gespraech.js";
 import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis, issueLage, ticketLage, bildVon, ticketProjekt, ticketSichtbar, gewaehlteSitzung,
   verlaufNeu, verlaufErfassen, verlaufSpringen, verlaufEnde, verlaufEintrag, verlaufZeigt, issueOrt, sitzungsTicket, spalteZustand, ticketKnopf, istLeitstand, issueFaellig, githubFaellig, standLage } from "./issue.js";
@@ -19,8 +19,9 @@ import { balken } from "./balken.js";
 import { zeilen as auslastungZeilen, merken, marke } from "./auslastung.js";
 import { kartenmodell, briefingkarte } from "./karte.js";
 import { pruefen, antworten as grundlageAntworten } from "./grundlage.js";
+import { zeilen as themenZeilen, nachfragenText, wahlText, andersText, lesen as themenLesen, gleichesTicket } from "./themen.js";
 
-const MERKE = "openspec.leitstand", ANSICHTEN = [["entscheidungen", "Entscheidungen", "⌘1"], ["cockpit", "Cockpit", "⌘2"], ["klassisch", "Klassisch", "⌘3"], ["backlog", "Backlog", "⌘4"]];
+const MERKE = "openspec.leitstand", ANSICHTEN = [["cockpit", "Cockpit", "⌘1"], ["klassisch", "Klassisch", "⌘2"], ["backlog", "Backlog", "⌘3"]];
 const ICON = "mods/workspace-chrome/", START_FRIST = 90000, BILDER = "openspec-bilder";
 const SPUR = ["Kontext", "Analyse", "Spezifikation", "Freigegeben", "Tests", "Bau", "Gegenprüfung", "Abnahme"]; // Phasenspur (#1317), 8 Segmente
 // Gibt die Bildmaße aus, weil die App ein Bild ohne Höhe nicht zeigt. Werte kommen nur als $1 (Pfad bei GitHub), $2 (Dateiname) und $3 (Ordner) hinein.
@@ -31,14 +32,19 @@ const RF_LESEN = `repos/${RF.repo}/contents/${RF.pfad}?ref=${RF.zweig}`;
 const RF_SCHREIBEN = 'p() { gh api -X PUT "repos/$3/contents/$4" -f message="Backlog-Reihenfolge (#1266)" -f branch="$5" '
   + '-f content="$(printf %s "$1" | base64 | tr -d "\\n")" ${2:+-f sha="$2"} --jq .content.sha; }; p "$@" || { [ -z "$2" ] '
   + '&& gh api "repos/$3/git/refs" -f ref="refs/heads/$5" -f sha="$(gh api "repos/$3/commits/HEAD" --jq .sha)" >/dev/null && p "$@"; }';
+// Alle thema.json (#1379) eines Rechners als [{ schluessel, text }]; eine unlesbare Datei kommt mit text null (#1380).
+const THEMEN_LESEN = ["import json, os, pathlib", "w = pathlib.Path(os.environ.get('OPENSPEC_THEMEN_DIR') or pathlib.Path.home() / '.openspec/themen')",
+  "def t(p):", "    try: return p.read_text(encoding='utf-8')", "    except (OSError, UnicodeDecodeError): return None",
+  "print(json.dumps([{'schluessel': p.parent.name, 'text': t(p)} for p in sorted(w.glob('*/thema.json'))]))"].join("\n");
+const maschineVon = a => (a?.includes("/") ? a.slice(0, a.lastIndexOf("/")) : ""); // "" = dieser Mac
 const graphql = async q => {
   const r = await exec("gh", ["api", "graphql", "-H", "GraphQL-Features: sub_issues", "-f", `query=${q}`], { timeout: 30000 });
   if (r?.code !== 0) throw new Error(r?.stderr || "gh");
   return r.stdout;
 };
 const stand = () => {
-  const s = { zahl: 0, ...shared(MERKE) };
-  return { ...s, ansicht: ANSICHTEN.some(([id]) => id === s.ansicht) ? s.ansicht : "cockpit" }; // „beide“ bis 4.84
+  const s = { ...shared(MERKE) };
+  return { ...s, ansicht: ANSICHTEN.some(([id]) => id === s.ansicht) ? s.ansicht : "cockpit" }; // „beide“ bis 4.84, „entscheidungen“ bis 4.110 (#1380)
 };
 // GitHub-Ziel je Arbeitskopie aus <Wurzel>/.git/config auf dem Rechner der Sitzung, je Wurzel einmal gelesen (#1264).
 let gitStand = 0; // zählt fertige Lesevorgänge, jede Ansicht zeichnet danach neu
@@ -65,6 +71,7 @@ export default class OpenspecCockpit extends View {
         datei: null, sha: null, teile: {}, rfGeladen: false, vorlaeufig: null, speichert: false, letzte: null, nachricht: null, zieh: null, ziel: null, epicWahl: null, projekte: [] } });
     this.h = cx.focus_handle();
     this.verlauf = verlaufNeu(); this.hv = cx.focus_handle(); // Verlauf und eigene Tastatur der Ticket-Leiste (#1310)
+    Object.assign(this, { themen: { zeit: {}, roh: {} }, themaVorn: null, vorbelegt: stand().vorbelegung?.um ?? null }); // Themen der Leitstände (#1380)
     Object.assign(this, { gemerkt: {}, orte: {} }); // je Sitzung: zuletzt bestätigtes Ticket samt Zweig, gelesener Ort (Zweig, Workflow, eigene Arbeitskopie) (#1367)
     const buehne = this.teil === "buehne", leiste = this.teil === "leiste";
     if (buehne) {
@@ -97,14 +104,14 @@ export default class OpenspecCockpit extends View {
     cx.timer.every(30000, cx => { if (fenster()?.visible) cx.notify(); });
     if (this.teil === "ticket") return this.ticketStarten(cx);
     if (leiste) {
-      cx.timer.every(500, () => merke({ entwurf: this.eingabe.value() }));
+      cx.timer.every(500, cx => { this.vorbelegen(cx); merke({ entwurf: this.eingabe.value() }); });
       cx.timer.every(2000, cx => { this.startPruefen(cx); if (fenster()?.visible) this.antwortLesen(cx); this.gitPruefen(cx); });
       return;
     }
     this.githubLaden(cx);
     cx.timer.every(60000, cx => { if (fenster()?.visible) this.githubLaden(cx); });
     cx.timer.every(500, cx => { this.fokusPruefen(); this.issueLaden(cx); this.backlogPruefen(cx); });
-    cx.timer.every(2000, cx => { if (fenster()?.visible) this.bildschirmeLesen(cx); const alle = this.alle(); merke({ zahl: this.stapel(alle).length }); this.namenMerken(this.bild(alle));
+    cx.timer.every(2000, cx => { if (fenster()?.visible) { this.bildschirmeLesen(cx); this.themenLaden(cx); } this.namenMerken(this.bild());
       this.gitPruefen(cx); });
   }
 
@@ -228,20 +235,16 @@ export default class OpenspecCockpit extends View {
     return { i: w?.i ?? null, liste: w?.liste ?? [], getrennt: Boolean(w?.getrennt), s, projekt: ticketProjekt(s) };
   }
 
-  // Lädt das Issue der gezeigten Frage, der Backlog-Wahl oder der gewählten Sitzung (#1278), höchstens einmal je Minute, nach einem Fehler nach 15 Sekunden.
+  // Lädt das Issue der Backlog-Wahl oder der gewählten Sitzung (#1278), höchstens einmal je Minute, nach einem Fehler nach 15 Sekunden.
   issueLaden(cx) {
     const { ansicht } = stand(), bereit = this.github || this.ghFehler; // erst die echten Repo-Namen; die Leiste prüft auch ausgeblendet (#1367)
-    const fall = this.teil === "ticket" ? ansicht === "klassisch" && bereit && "ticket"
-      : ansicht === "backlog" ? "backlog" : ansicht === "entscheidungen" && bereit && "frage";
+    const fall = this.teil === "ticket" ? ansicht === "klassisch" && bereit && "ticket" : ansicht === "backlog" && "backlog";
     if (!fenster()?.visible || !fall) return;
-    const x = fall === "frage" && this.stapel()[0];
-    if (fall === "frage" && x?.tickets?.length > 1) x.tickets.slice(1).forEach(nr => this.issueHolen(this.issueVon(x, nr), cx)); // weitere genannte Tickets (#1300)
     if (fall === "ticket") { // die möglichen Tickets bis zum gezeigten (#1367)
       const z = this.ticketZiel(this.alle()), bis = z.liste.indexOf(z.i);
       return [...(bis < 0 ? z.liste : z.liste.slice(0, bis + 1)), z.i].forEach(k => this.issueHolen(k, cx));
     }
-    this.issueHolen(fall === "backlog" ? this.blIssue() : x && this.issueVon(x), cx);
-    if (fall === "frage" && x?.grundlagePfad) this.grundlageLaden(x, cx); // Grundlage (#1297) oder Briefing (#1344)
+    this.issueHolen(this.blIssue(), cx);
   }
 
   // Grundlage der gezeigten Frage (#1297): Datei vom Rechner der Sitzung, je Frage gemerkt; unvollständige nach 15 s erneut.
@@ -515,13 +518,8 @@ export default class OpenspecCockpit extends View {
     if (druck === "escape" && ansicht === "cockpit" && this.projekt && !this.anders) { this.zurueck(cx); return; } // Escape: eine Zoomstufe zurück (#1317)
     if (druck === "escape") { Object.assign(this,{ projekt: null, zoom: null, anders: null, filter: null }); this.bl.filter = {}; this.h.focus(); cx.notify(); return; }
     if (this.anders) return;
-    if (ansicht !== "entscheidungen") {
-      const p = ansicht === "cockpit" && /^[1-9]$/.test(druck) && favoritenSicht(auswahl(this.bild().projekte, this.filter).liste, stand().favoriten).bloecke[Number(druck) - 1]; // nur volle Blöcke (#1373)
-      if (p) this.aufschlagen(p, cx);
-      return;
-    }
-    const x = this.stapel()[0], t = taste(druck, x);
-    if (t?.wahl) this.antworten(x, t.wahl, cx); else if (t) this.tun(t.tun, x, cx);
+    const p = ansicht === "cockpit" && /^[1-9]$/.test(druck) && favoritenSicht(auswahl(this.bild().projekte, this.filter).liste, stand().favoriten).bloecke[Number(druck) - 1]; // nur volle Blöcke (#1373)
+    if (p) this.aufschlagen(p, cx);
   }
 
   // Backlog-Tasten (#1266) über reihenfolge.taste; true = erledigt. Bei offener Epic-Auswahl gehört die Tastatur dem Suchfeld.
@@ -700,42 +698,6 @@ export default class OpenspecCockpit extends View {
         .child(div().flex_1()).child(this.knopf(t, "lw-spaeter", "Später", (_e, cx) => this.tun("spaeter", x, cx), "leer")));
   }
 
-  danach(t, liste) {
-    return v_flex().w_full().gap(7).child(this.label(t, "Danach")).children(liste.map((x, i) => h_flex().id(`lw-d-${i}`).flex_none().px(13).py(9).gap(10).rounded(10)
-      .border(1).border_color(t.border).cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.vorn = x.id; cx.notify(); })
-      .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.foreground).child(x.frage))
-      .child(div().flex_none().text_size(11.5).text_color(t.dim).child(x.projekt))));
-  }
-
-  leer(t) {
-    return v_flex().gap(6).child(div().text_size(22).font_semibold().text_color(t.foreground).child("Nichts wartet auf dich."))
-      .child(div().text_size(13).text_color(t.muted).child("Neue Fragen erscheinen hier von selbst."));
-  }
-
-  stapelSeite(t, bild, liste) {
-    const block = (titel, kinder) => v_flex().gap(4).child(div().px(8).pb(4).child(this.label(t, titel))).children(kinder);
-    const zeile = (id, tun) => h_flex().id(id).h(32).px(8).gap(10).items_center().rounded(7).text_size(12.5).text_color(t.foreground)
-      .cursor_pointer().hover(s => s.bg(t.hover)).on_click(tun);
-    const laufend = bild.projekte.flatMap(p => p.laeuft);
-    const links = v_flex().id("lw-links").w(210).h_full().flex_none().p(14).gap(20).border_r(1).border_color(t.border).overflow_y_scrollbar()
-      .child(block("Projekte", bild.projekte.map(p => zeile(`lw-p-${p.name}`, () => { this.projekt = zielVon(p); this.zoom = null; merke({ ziel: this.projekt }); zeigen("cockpit"); })
-        .child(div().flex_none().size(8).mx(2).rounded_full().bg({ wartet: t.blocked, steht: t.working, laeuft: t.working }[p.zustand] ?? t.muted))
-        .child(div().flex_1().min_w(0).truncate().font_semibold().child(p.name))
-        .child(div().flex_none().text_size(11).text_color(t.dim).child(epicAnzahl(p) === 1 ? "1 Epic" : `${epicAnzahl(p)} Epics`)))))
-      .child(block("Läuft von selbst", laufend.map(s => zeile(`lw-l-${s.address}`, () => oeffnen(s)).child(this.laeuft(t))
-        .child(div().flex_1().min_w(0).truncate().child([s.ticket && `#${s.ticket}`, s.titel].filter(Boolean).join(" "))))));
-    const mitte = v_flex().id("lw-mitte").flex_1().min_w(0).h_full().px(28).pt(26).pb(80).items_center().overflow_y_scrollbar()
-      .child(v_flex().w_full().max_w(780).gap(18)
-        .child(h_flex().gap(12).items_center().child(div().flex_none().text_size(22).font_semibold().text_color(t.foreground).child("Deine Entscheidungen"))
-          .child(div().flex_1().text_size(13).text_color(t.muted).child(liste.length ? `noch ${liste.length}` : ""))
-          .child(div().min_w(0).truncate().text_size(11.5).text_color(t.dim).child("⏎ Empfehlung · Ziffer andere · ⌫ rückgängig")))
-        .child(v_flex().w_full().p(28).rounded(18).border(1).border_color(t.border).bg(t.surface).shadow_lg()
-          .child(liste.length ? this.karte(t, liste[0]) : this.leer(t)))
-        .when(liste.length > 1, el => el.child(this.danach(t, liste.slice(1)))));
-    return h_flex().size_full().items_start().when(this.breite >= 1150, el => el.child(links)).child(mitte)
-      .child(this.kontext(t, liste[0], Math.max(300, Math.min(420, this.breite * 0.28))));
-  }
-
   // Das Issue zur gezeigten Frage, damit der PO nicht im Browser nachsehen muss.
   kontext(t, x, breite, i = x && this.issueVon(x), wort = {}) {
     const e = (i && this.issues[i.key]) ?? {}, d = e.issue, innen = breite - 33;
@@ -836,12 +798,87 @@ export default class OpenspecCockpit extends View {
   }
 
   // --- Cockpit ---------------------------------------------------------------------------------------
-  // „Antworten“ (Leiste „Jetzt gerade“): die Frage nach vorn in „Entscheidungen“.
+  // „Antworten“ (Leiste „Jetzt gerade“): in die Übersicht zum Block „Mit dir zu klären“, das Thema ihres Tickets zuerst (#1380);
+  // ohne offenes Thema zu ihrem Ticket die Sitzung in „Klassisch“.
   zurFrage(x, cx) {
-    Object.assign(this, { vorn: x.id, projekt: null, zoom: null });
-    zeigen("entscheidungen");
+    const vorn = x.ticket ? `${x.repo ?? x.projekt}#${x.ticket}` : null, [erstes] = themenZeilen(this.themen.roh, Date.now(), vorn).offen;
+    if (!vorn || !erstes || !gleichesTicket(erstes.ticket, vorn)) return x.sitzung ? oeffnen(x.sitzung) : zeigen("klassisch");
+    Object.assign(this, { themaVorn: vorn, projekt: null, zoom: null });
+    zeigen("cockpit");
     this.h.focus();
     cx.notify();
+  }
+
+  // --- Themen der Leitstände (#1380) -------------------------------------------------------------------
+  leitstaende() { return empfaenger(this.alle(), this.rechnerJson, machines(), this.zuordnung).filter(e => e.sitzung); }
+
+  // Je Rechner mit laufendem Leitstand, höchstens alle 15 s und nie für einen getrennten (themen.js); nie zwei Läufe zugleich.
+  themenLaden(cx) {
+    const liste = [...new Map(this.leitstaende().map(e => [maschineVon(e.adresse), { rechner: maschineVon(e.adresse), erreichbar: !maschineVon(e.adresse) || e.erreichbar }])).values()];
+    if (this.themenLaeuft || !liste.length) return;
+    this.themenLaeuft = true;
+    const ausfuehren = async r => {
+      const a = await (r ? hc(["exec", "--on", r, "python3", "-c", THEMEN_LESEN]) : exec("python3", ["-c", THEMEN_LESEN], { timeout: 20000 }));
+      return a?.code === 0 ? JSON.parse(a.stdout) : null;
+    };
+    cx.spawn(async cx => {
+      try { this.themen = await themenLesen(this.themen, liste, Date.now(), ausfuehren); } finally { this.themenLaeuft = false; }
+      cx.notify();
+    });
+  }
+
+  // Der Leitstand eines Themas: auf seinem Rechner, bevorzugt der zum Repo des Tickets.
+  themaLeitstand(x) {
+    const hier = this.leitstaende().filter(e => maschineVon(e.adresse) === x.rechner), repo = x.ticket.split("#")[0].split("/").pop();
+    return hier.find(e => gleicheGruppe({ repo: String(e.repo ?? "").split("/").pop() || e.projekt }, { repo })) ?? hier[0] ?? null;
+  }
+
+  // Stellt das Eingabefeld (#1257, Teil „leiste“) auf den Leitstand und belegt es vor; `schicken` sendet sofort (Wahl einer Möglichkeit).
+  feldStellen(e, text, schicken = false) {
+    if (!e) { this.meldung = "Der Leitstand zu diesem Thema läuft gerade nicht."; return; }
+    merke({ ziel: { ...zielVon(e), adresse: e.adresse }, vorbelegung: { text, schicken, um: Date.now() } });
+  }
+
+  // Leiste: übernimmt eine neue Vorbelegung der Bühne einmal, fokussiert das Feld oder schickt ab.
+  vorbelegen(cx) {
+    const v = stand().vorbelegung;
+    if (!v?.um || v.um === this.vorbelegt) return;
+    Object.assign(this, { vorbelegt: v.um, grund: "", auswahl: false });
+    this.eingabe.set_value(v.text);
+    if (v.schicken) this.abschicken(cx); else this.eingabe.focus();
+    cx.notify();
+  }
+
+  // Über den Projekten der Übersicht: „Mit dir zu klären“ und „Für dich entschieden“; ohne Themen nichts (AC-2).
+  themenBloecke(t) {
+    const { offen, entschieden } = themenZeilen(this.themen?.roh, Date.now(), this.themaVorn);
+    const block = (titel, kinder) => v_flex().w_full().gap(8).child(this.label(t, titel)).children(kinder);
+    if (!offen.length && !entschieden.length) return [];
+    return [v_flex().id("lw-themen").flex_none().w_full().max_h(440).px(12).pb(12).gap(14).overflow_y_scrollbar()
+      .when(offen.length > 0, el => el.child(block("Mit dir zu klären", offen.map(x => this.themaZeile(t, x)))))
+      .when(entschieden.length > 0, el => el.child(block("Für dich entschieden", entschieden.map(x => this.entschiedenZeile(t, x)))))];
+  }
+
+  // Eine Zeile je Thema: alle Möglichkeiten gleich gezeichnet, die empfohlene nur mit „Empfehlung: <Grund>“ (AC-3).
+  themaZeile(t, x) {
+    const moeglich = (m, n) => v_flex().id(`lw-th-${x.schluessel}-${n}`).flex_1().min_w(0).px(12).py(8).gap(2).rounded(10).border(1).border_color(t.border).bg(t.raised)
+      .cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.feldStellen(this.themaLeitstand(x), wahlText(x.schluessel, m.titel), true); cx.notify(); })
+      .child(div().text_size(13.5).font_semibold().text_color(t.foreground).child(m.titel))
+      .when(Boolean(m.folge), el => el.child(div().text_size(12).text_color(t.muted).child(m.folge)))
+      .when(Boolean(m.zusatz), el => el.child(div().text_size(12).text_color(t.muted).child(m.zusatz)));
+    return v_flex().id(`lw-th-${x.schluessel}`).w_full().p(14).gap(8).rounded(12).border(1).border_color(t.blocked).bg(t.surface)
+      .child(h_flex().w_full().gap(10).items_center()
+        .child(div().flex_1().min_w(0).truncate().text_size(15).font_semibold().text_color(t.foreground).child(x.thema))
+        .child(div().flex_none().text_size(12).text_color(t.muted).child([x.ticket, dauer(x.seit, Date.now()), x.von].filter(Boolean).join(" · ")))
+        .child(this.knopf(t, `lw-th-n-${x.schluessel}`, "Nachfragen", (_e, cx) => { this.feldStellen(this.themaLeitstand(x), nachfragenText(x.schluessel)); cx.notify(); })))
+      .child(h_flex().w_full().gap(8).items_start().children(x.moeglichkeiten.map(moeglich)));
+  }
+
+  entschiedenZeile(t, x) {
+    return h_flex().id(`lw-te-${x.schluessel}`).w_full().px(12).py(6).gap(10).items_center().rounded(8).border(1).border_color(t.border)
+      .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).child(x.satz))
+      .child(div().flex_none().text_size(12).text_color(t.muted).child(x.ticket))
+      .child(this.knopf(t, `lw-te-a-${x.schluessel}`, "Anders machen", (_e, cx) => { this.feldStellen(this.themaLeitstand(x), andersText(x.thema, x.ticket)); cx.notify(); }, "leer"));
   }
 
   // Legende unten, dauerhaft: die Farbe ist nie die einzige Auskunft.
@@ -1207,14 +1244,13 @@ export default class OpenspecCockpit extends View {
 
   // --- Rahmen ----------------------------------------------------------------------------------------
   kopfzeile(t) {
-    const { ansicht, zahl } = stand(), zeige = (_e, cx) => { merke(this.breite >= 1200 ? { ticket: true } : { ticketTrotzdem: true }); this.ticketSchalten(); cx.notify(); };
+    const { ansicht } = stand(), zeige = (_e, cx) => { merke(this.breite >= 1200 ? { ticket: true } : { ticketTrotzdem: true }); this.ticketSchalten(); cx.notify(); };
     return h_flex().size_full().pl(84).pr(10).gap(10).items_center().bg(t.chrome)
       .on_size_change((g, cx) => { const b = g.width / (settings()?.zoom || 1); if (this.gemessen && Math.abs(b - this.breite) <= 1) return;
         Object.assign(this, { breite: b, gemessen: true }); this.ticketSchalten(); cx.notify(); })
       .child(h_flex().flex_none().p(2).gap(2).rounded(9).border(1).border_color(t.border).bg(t.hover).children(ANSICHTEN.map(([id, name, kuerzel]) => h_flex().id(`lw-k-${id}`)
         .h(24).px(10).gap(7).items_center().rounded(7).cursor_pointer().text_size(12).font_semibold().hover(s => s.text_color(t.foreground))
         .text_color(id === ansicht ? t.foreground : t.muted).when(id === ansicht, el => el.bg(t.selected)).on_click(() => zeigen(id)).child(name)
-        .when(id === "entscheidungen" && zahl > 0, el => el.child(div().px(6).rounded(8).bg(t.blocked).text_color(t.background).text_size(10.5).child(String(zahl))))
         .child(div().text_size(10.5).text_color(t.dim).child(kuerzel)))))
       .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(ansicht === "klassisch" ? "Ein Klick links führt zurück" : ""))
       .when(ansicht === "klassisch" && ticketKnopf({ an: this.ticketAn, zustand: this.ticketArt }), el => el.child(this.knopf(t, "lw-t-an", "Ticket zeigen", zeige)))
@@ -1301,7 +1337,7 @@ export default class OpenspecCockpit extends View {
     if (this.teil === "leiste") return v_flex().size_full().overflow_hidden().bg(t.surface).text_color(t.foreground).child(this.leiste(t, alle));
     const liste = this.stapel(alle), bild = cockpit(alle, liste, this.github, stand().namen ?? {}, beauftragt(terminals()), this.amLeitstand), p = bild.projekte.find(q => gleicheGruppe(q, this.projekt));
     const stapelt = this.breite < 760, rechts = Math.max(300, Math.min(420, Math.round(this.breite * 0.28))); // Leiste „Jetzt gerade“ immer da (#1334), schmal darunter
-    const seite = stand().ansicht === "entscheidungen" ? this.stapelSeite(t, bild, liste) : stand().ansicht === "backlog" ? this.backlogSeite(t, alle, liste)
+    const seite = stand().ansicht === "backlog" ? this.backlogSeite(t, alle, liste)
       : (stapelt ? v_flex().size_full() : h_flex().size_full().items_start()).child(p ? this.zoomSeite(t, bild, p) : this.landkarte(t, bild)) // links zuerst: zoomSeite prüft das Epic
         .child(this.jetzt(t, bild, p, rechts, stapelt));
     return v_flex().id("openspec-cockpit").size_full().overflow_hidden().bg(t.background).text_color(t.foreground).track_focus(this.h)

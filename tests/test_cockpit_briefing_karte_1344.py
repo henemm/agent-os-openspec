@@ -234,10 +234,10 @@ const { stapel } = await import("./entscheidungen.js");
 const k = Object.create(Karte.prototype), t = new Proxy({}, { get: () => "#000" });
 Object.assign(k, { issues: {}, bilder: {}, masse: {}, trotzdem: {}, weg: new Set(), spaeter: {}, lesen: {}, github: {} });
 const [x] = stapel(ein.s, {}, { jetzt: %(jetzt)s });
-// Echter Ladeweg über issueLaden (Ansicht „Entscheidungen“); nur Sitzungsliste und GitHub-Abruf sind ersetzt.
+// Echter Ladeweg über grundlageLaden; die Ansicht „Entscheidungen“, die ihn über issueLaden anstieß, entfällt seit #1380.
 Object.assign(k, { stapel: () => [x], issueHolen() {}, issueVon: () => null });
 const offen = [], cx = { spawn: f => offen.push(f(cx)), notify() {}, stop_propagation() {}, open_url() {} };
-k.issueLaden(cx); await Promise.all(offen);
+k.grundlageLaden(x, cx); await Promise.all(offen);
 const alle = (n, a = []) => { a.push(n); (n.kids ?? []).forEach(c => c && c.__n ? alle(c.__n, a) : a.push({ text: c })); return a; };
 const zeichnen = () => { const teile = alle(k.karte(t, x).__n);
   return { teile, texte: teile.flatMap(n => (n.name === "md" ? [n.text.replace(/  \n/g, "\n")] : "text" in n && n.name === undefined ? [n.text] : []))
