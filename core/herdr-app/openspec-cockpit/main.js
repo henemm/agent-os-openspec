@@ -753,8 +753,9 @@ export default class OpenspecCockpit extends View {
     ];
     const weitere = (x?.tickets ?? []).slice(1).map(nr => this.issueVon(x, nr)).filter(Boolean);
     return v_flex().id(`lw-kontext-${i?.key ?? ""}`).w(breite).h_full().flex_none().p(16).gap(18).border_l(1).border_color(t.border).overflow_y_scrollbar()
-      .children(this.betroffene(t, x)).children(lage ? [leise(lage)] : []).children(d ? teile() : [])
-      .children(weitere.length ? [block("Weitere genannte Tickets", ...weitere.map(w => leise(`#${w.nr} ${this.issues[w.key]?.issue?.titel ?? issueLage(w, this.issues[w.key]) ?? ""}`)))] : []);
+      .children(this.betroffene(t, x)).children(lage ? [leise(lage)] : [])
+      .children(weitere.length ? [block("Weitere genannte Tickets", ...weitere.map(w => leise(`#${w.nr} ${this.issues[w.key]?.issue?.titel ?? issueLage(w, this.issues[w.key]) ?? ""}`)))] : []) // oben, nicht unter dem langen Issue-Text (#1300)
+      .children(d ? teile() : []);
   }
 
   // --- Ticket-Leiste in „Klassisch“ (#1278) -------------------------------------------------------------

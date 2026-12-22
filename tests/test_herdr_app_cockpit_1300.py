@@ -53,3 +53,12 @@ class TestErklaerungVollstaendig:
         [x] = js(STAPEL, s=[sitzung(report=FRAGE_NR)], lesen=gelesen(UMBROCHEN))
         assert [a["beschreibung"] for a in x["antworten"]] == [
             "schützt den Gewinn und ist für Kunden leichter zu verstehen", "einfacher"]
+
+
+def test_weitere_genannte_tickets_stehen_vor_dem_issue_text():
+    """Fensterbeleg Fall 2: die zweite Nummer stand unten und war ohne Scrollen nicht zu sehen."""
+    from pathlib import Path
+    src = (Path(__file__).resolve().parent.parent / "core/herdr-app/openspec-cockpit/main.js").read_text()
+    i = src.index('block("Weitere genannte Tickets"')
+    assert src.count(".children(d ? teile() : [])") == 1
+    assert i < src.index(".children(d ? teile() : [])"), "Weitere Tickets müssen vor teile() stehen"
