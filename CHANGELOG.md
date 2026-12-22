@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.108.4] - 2026-12-22
+
+### Fixed — Leiste „Projekte“ ordnet Sitzungen außerhalb bekannter Ordner über ihr GitHub-Ziel zu (#1244)
+
+- `openspec-projekte`: Sitzungen, die weder Label noch `rechner.json` noch ein Ordner unter dem Benutzerverzeichnis einem Projekt zuweist (z. B. `/opt/homeassistant`), stehen unter dem Repo aus `<Arbeitskopie>/.git/config` statt unter „Ohne Projekt“; ohne Ziel bleibt es dabei. Test: `tests/test_issue_1244_leiste_repo.py`.
+
+### Removed — Altes Selbst-Schließen `handoff-cleanup-self` entfernt (#1384)
+
+- `herdr_bridge.py handoff-cleanup-self`, `start_self_cleanup` und die Ausgabe `CLEANUP=` von `workflow.py handoff --start` sind weg.
+- Fernstart per altem herdr (`--machine`) entfällt; `handoff` startet nur noch lokal oder auf dem MacBook per ssh.
+
+### Fixed — Auslieferungen nacheinander (#1426)
+
+- `scripts/ship.py --merge` bringt den PR-Zweig vor dem Merge auf den Stand der Basis
+  (`gh pr update-branch`), wartet die CI erneut ab und mergt erst dann; höchstens 3 Runden,
+  Ausgabe `UPDATED=<Runden>`. Wird der Merge abgelehnt, weil die Basis inzwischen weiterzog,
+  folgt genau eine weitere Runde. Ist der Abstand zur Basis nicht abfragbar, wird wie bisher
+  gemergt. So prüft der Release-Hilfszweig wieder genau den getesteten Stand (`SCOPE=short`).
+
 ## [4.108.3] - 2026-12-22
 
 ### Fixed — `setup.py --plugin-mode` überschreibt keine Projektdateien mehr (#1435)
