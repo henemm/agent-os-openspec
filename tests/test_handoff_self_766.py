@@ -619,11 +619,20 @@ def test_changelog_mentions_766_and_docs():
     assert "handoff-cleanup-self" not in hooks_json, "kein neuer Hook erwartet"
     try:
         # #782 schaltet `autonomy.session_model` in config.yaml bewusst ein; geprueft
-        # wird daher nur noch hooks/hooks.json (kein neuer Hook).
-        res = subprocess.run(["git", "diff", "--name-only", "HEAD", "--",
-                              "hooks/hooks.json"],
+        # wird daher nur noch hooks/hooks.json (kein neuer Hook). #1383 entfernt bewusst
+        # den SessionEnd-Hook `plan-pane-close`; sonst muss alles wie in HEAD sein.
+        res = subprocess.run(["git", "show", "HEAD:hooks/hooks.json"],
                              cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=30)
         if res.returncode == 0:
-            assert res.stdout.strip() == "", res.stdout
+            def _ohne_plan_pane_close(doc):
+                for groups in doc.get("hooks", {}).values():
+                    for group in groups:
+                        group["hooks"] = [h for h in group.get("hooks", [])
+                                          if not h.get("command", "").endswith(
+                                              "herdr_bridge.py plan-pane-close")]
+                return doc
+            head = _ohne_plan_pane_close(json.loads(res.stdout))
+            now = _ohne_plan_pane_close(json.loads(hooks_json))
+            assert now == head, "hooks/hooks.json weicht ausser plan-pane-close von HEAD ab"
     except (OSError, subprocess.SubprocessError):
         pass

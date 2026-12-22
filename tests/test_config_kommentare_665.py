@@ -59,9 +59,9 @@ def test_loaded_config_unchanged():
         "idle_timeout_s": 120,
         "announce": True,
     }
-    # #765: plan_pane.machines ist die gewollte Ergaenzung.
+    # #765: plan_pane.machines ist die gewollte Ergaenzung; #1383 entfernt enabled/ratio.
     pane = {k: v for k, v in herdr["plan_pane"].items() if k != "machines"}
-    assert pane == {"enabled": True, "ratio": 0.75}
+    assert pane == {}
 
 
 def test_context_budget_comment_names_context_stop():

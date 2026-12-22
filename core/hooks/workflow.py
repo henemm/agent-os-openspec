@@ -1593,21 +1593,10 @@ def estimate_remaining(data, history, config, now,
     return est
 
 
-def _archive_cache_key():
-    """(mtime, Dateizahl) des Archivordners; None, wenn nicht lesbar."""
-    try:
-        folder = _archive_dir()
-        return folder.stat().st_mtime_ns, sum(1 for _ in folder.glob("*.json"))
-    except Exception:
-        return None
-
-
-def current_estimate(data, archived: bool = False,
-                     cache: "dict | None" = None) -> "dict | None":
+def current_estimate(data, archived: bool = False) -> "dict | None":
     """Schätzung für Plan/CLI (#620); None bei Kill-Switch oder Fehler. Wirft nie.
 
     Abgeschlossene/archivierte Workflows bekommen `{"actual": True}` (Ist-Block).
-    `cache` (plan --watch): Archiv nur neu laden, wenn sich mtime/Dateizahl ändern.
     `display_tz` (#637) trägt `time_estimate.display_timezone` zur Anzeige.
     """
     try:
@@ -1618,13 +1607,7 @@ def current_estimate(data, archived: bool = False,
         zone = cfg.get("display_timezone")
         if archived or data.get("current_phase") == "phase8_complete":
             return {"actual": True, "now": now, "display_tz": zone}
-        if cache is None:
-            history = load_archive_phase_durations()
-        else:
-            key = _archive_cache_key()
-            if "history" not in cache or cache.get("key") != key:
-                cache["key"], cache["history"] = key, load_archive_phase_durations()
-            history = cache["history"]
+        history = load_archive_phase_durations()
         est = estimate_remaining(data, history, cfg, now, _activity_phases(data.get("name")))
         if est is not None:
             est["display_tz"] = zone
@@ -4469,12 +4452,6 @@ def cmd_start(args: list[str]) -> None:
         f"Agent spawns:\n"
         f'  Agent(prompt="... ## Required\\nexport OPENSPEC_ACTIVE_WORKFLOW={name}\\n...")',
     )
-    # #476: Plan-Pane rechts neben Claude — nur Spawn, fail-open, kein stdout
-    try:
-        import herdr_bridge
-        herdr_bridge.open_plan_pane()
-    except Exception:
-        pass
 
 
 def _plan_active() -> "tuple[str, dict] | None":
@@ -4509,181 +4486,6 @@ def _with_issue_title(data: dict) -> dict:
     return data
 
 
-def _plan_fetch_missing(data, tried: set) -> None:
-    """Fehlenden Titel/Kurzfassung hoechstens einmal je Issue und Prozess holen (#490/#612)."""
-    try:
-        if not isinstance(data, dict):
-            return
-        issue = workflow_issue_number(data)
-        if not issue or issue in tried:
-            return
-        tried.add(issue)
-        if cached_issue_title(issue) is None or cached_issue_brief(issue) is None:
-            fetch_issue_title(issue)
-    except Exception:
-        pass
-
-
-def _plan_pane_file() -> "Path | None":
-    """ID-Datei im Haupt-Repo, einmal beim Watcher-Start absolut ermittelt (#493 F001)."""
-    try:
-        from hook_utils import find_project_root
-        return (find_project_root() / ".claude" / "herdr_plan_pane.json").resolve()
-    except Exception:
-        return None
-
-
-def _plan_follow_target(target: "str | None", path: "Path | None") -> None:
-    """`--target` (#493): in die eingetragene Basis des Claude-Panes wechseln. Wirft nie.
-
-    #496: aus der ID-Datei wird nur noch das `cwd` gelesen (Cache), nie `pane_id`.
-
-    `path` ist absolut: auch wenn das aktuelle cwd (alter Worktree) geloescht
-    wurde, bleibt die ID-Datei lesbar; ein nicht ermittelbares cwd gilt als
-    abweichend (F001).
-    """
-    if not target or path is None:
-        return
-    try:
-        from hook_utils import read_state_json
-        cwd = read_state_json(path, path.parent.parent)["panes"][target].get("cwd")
-        if not (isinstance(cwd, str) and cwd and Path(cwd).is_dir()):
-            return
-        try:
-            same = Path(cwd).resolve() == Path(os.getcwd()).resolve()
-        except Exception:
-            same = False
-        if not same:
-            os.chdir(cwd)
-            if os.environ.get("CLAUDE_PROJECT_DIR"):
-                os.environ["CLAUDE_PROJECT_DIR"] = cwd  # sonst zeigt er auf die alte Basis
-    except Exception:
-        pass
-
-
-PLAN_OWNER_DEAD_ROUNDS = 3  # #496: so viele tote Owner-Runden in Folge -> Ende
-
-
-def _plan_owner_state(target: "str | None") -> "bool | None":
-    """#496: True = Owner lebt (agent claude), False = tot (Fehler/kein claude),
-    None = unklar (kein Binary, Zeitlimit, unlesbare Antwort) — zaehlt nicht."""
-    import subprocess
-    if not target:
-        return None
-    binary = os.environ.get("HERDR_BIN_PATH", "")
-    if not (os.path.isabs(binary) and os.path.isfile(binary) and os.access(binary, os.X_OK)):
-        return None
-    try:
-        res = subprocess.run([binary, "pane", "get", target], stdin=subprocess.DEVNULL,
-                             capture_output=True, text=True, timeout=3)
-    except Exception:
-        return None
-    if res.returncode != 0:
-        return False
-    try:
-        pane = json.loads(res.stdout)["result"]["pane"]
-    except Exception:
-        return None
-    return isinstance(pane, dict) and pane.get("agent") == "claude"
-
-
-def _plan_watch_should_end(target, own_file: Path, misses: list) -> bool:
-    """#496: Ende, wenn die eigene workflow.py fehlt oder der Owner 3x tot war."""
-    if not own_file.exists():
-        return True
-    state = _plan_owner_state(target)
-    if state is True:
-        misses[0] = 0
-    elif state is False:
-        misses[0] += 1
-    return misses[0] >= PLAN_OWNER_DEAD_ROUNDS
-
-
-PLAN_UEBERSICHT_REFRESH_S = 5.0
-
-
-def _plan_uebersicht(state: dict) -> "str | None":
-    """#765: Übersicht, wenn die Sitzung ohne Workflow einen Auftrag mit Issues hat.
-
-    None ohne Auftrag (dann bleibt die bisherige Leeranzeige). Neu berechnet
-    hoechstens alle PLAN_UEBERSICHT_REFRESH_S (herdr/gh-Abfragen). Wirft nie.
-    """
-    try:
-        auftrag = read_auftrag()
-        if not (isinstance(auftrag, dict) and auftrag.get("issues")):
-            state.clear()
-            return None
-        now = time.monotonic()
-        if "text" in state and now - state.get("at", 0.0) < PLAN_UEBERSICHT_REFRESH_S:
-            return state["text"]
-        import lage_uebersicht
-        state["text"] = lage_uebersicht.uebersicht_text()
-        state["at"] = now
-        return state["text"]
-    except (Exception, SystemExit):
-        return None
-
-
-def _plan_watch(target: "str | None" = None) -> None:
-    """`plan --watch` (#476): je Runde neu aufloesen, nur bei Aenderung neu zeichnen."""
-    import shutil
-    own_file = Path(os.path.abspath(__file__))  # vor jedem chdir (#493) festhalten
-    misses = [0]
-    try:
-        rounds = int(os.environ.get("OPENSPEC_PLAN_WATCH_ROUNDS") or 0)
-    except ValueError:
-        rounds = 0
-    try:
-        interval = max(0.0, float(os.environ.get("OPENSPEC_PLAN_WATCH_INTERVAL") or 1.0))
-    except ValueError:
-        interval = 1.0
-    last_name = None
-    last_out = None
-    done = 0
-    tried: set = set()  # #490: Issue-Nummern, deren Titel schon geholt wurde
-    est_cache: dict = {}  # #620: Archiv-Dauern, neu nur bei geaendertem Archivordner
-    pane_file = _plan_pane_file() if target else None
-    ueb: dict = {}  # #765: Übersicht steuernder Sitzungen (gedrosselt)
-    try:
-        while True:
-            data = None
-            if _plan_watch_should_end(target, own_file, misses):
-                break  # Herdr schliesst das Pane, wenn der exec-Prozess endet
-            _plan_follow_target(target, pane_file)  # #493: vor dem Aufloesen
-            try:
-                width = shutil.get_terminal_size().columns
-                deploy = deploy_mode()  # je Runde neu (#478, #510)
-                auto = deploy_autonomous()  # #550: wie `endstate`
-                found = _plan_active()
-                if found:
-                    last_name, data = found
-                    out = render_plan(data, width=width, deploy=deploy, autonomous=auto,
-                                      queue=queue_end_args(data),
-                                      estimate=current_estimate(data, cache=est_cache))
-                elif last_name and _archive_file(last_name).exists():
-                    data = dict(_read_workflow(_archive_file(last_name)))
-                    data.setdefault("name", last_name)
-                    _with_issue_title(data)
-                    out = render_plan(data, archived=True, width=width, deploy=deploy,
-                                      autonomous=auto, queue=queue_end_args(data),
-                                      estimate=current_estimate(data, archived=True))
-                else:
-                    out = _plan_uebersicht(ueb) or render_plan(None, width=width)
-                if out != last_out:
-                    sys.stdout.write("\x1b[H\x1b[2J" + out + "\n")
-                    sys.stdout.flush()
-                    last_out = out
-            except (Exception, SystemExit):
-                pass  # letzte Ausgabe bleibt stehen
-            _plan_fetch_missing(data, tried)  # nach dem Zeichnen (#490)
-            done += 1
-            if rounds and done >= rounds:
-                break
-            time.sleep(interval)
-    except KeyboardInterrupt:
-        pass
-
-
 def _plan_archived_open() -> "dict | None":
     """Juengster archivierter Workflow mit offenem Liefer- oder Deploy-Stand (#1159, #705).
 
@@ -4711,23 +4513,7 @@ def _plan_archived_open() -> "dict | None":
 
 
 def cmd_plan(args: list[str]) -> None:
-    """Workflow-Plan anzeigen (#476): einmal, `--watch` live, `--open` Herdr-Pane."""
-    if "--open" in args:
-        try:
-            import herdr_bridge
-            if herdr_bridge._pane() is None:
-                print("Plan-Pane: kein Herdr-Pane (HERDR-Env fehlt oder herdr.enabled: false)")
-            elif herdr_bridge.open_plan_pane(force=True):
-                print("Plan-Pane: Oeffnen angestossen")
-            else:
-                print("Plan-Pane: Start des Runners fehlgeschlagen")
-        except Exception as exc:
-            print(f"Plan-Pane: nicht moeglich ({type(exc).__name__})")
-        return
-    if "--watch" in args:
-        i = args.index("--target") if "--target" in args else -1
-        _plan_watch(args[i + 1] if 0 <= i < len(args) - 1 else None)
-        return
+    """Workflow-Plan einmal anzeigen (#476; `--watch`/`--open` entfallen mit #1383)."""
     try:
         found = _plan_active()
     except (Exception, SystemExit):
@@ -8308,15 +8094,6 @@ def _queue_add(root: Path, args: list[str]) -> None:
     write_auftrag(root, auftrag)
 
 
-def _queue_open_plan_pane() -> None:
-    """#765: Plan-Fenster (Übersicht) anstossen; ohne herdr wirkungslos, nie ein Fehler."""
-    try:
-        import herdr_bridge
-        herdr_bridge.open_plan_pane()
-    except (Exception, SystemExit):
-        pass
-
-
 def cmd_queue(args: list[str]) -> None:
     """`queue [list | add <N..> [--autark] [--note T] [--spur S] | done <N> | clear | claim]`.
 
@@ -8335,7 +8112,6 @@ def cmd_queue(args: list[str]) -> None:
     sub, rest = (args[0], args[1:]) if args else ("list", [])
     if sub == "add":
         _queue_add(root, rest)
-        _queue_open_plan_pane()
     elif sub == "done":
         number = _queue_num(rest[0]) if len(rest) == 1 else None
         if number is None:

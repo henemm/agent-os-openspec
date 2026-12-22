@@ -72,7 +72,7 @@ def test_hook_ist_im_session_end_block_registriert():
     data = json.loads((ROOT / "hooks" / "hooks.json").read_text())
     befehle = [h["command"] for blk in data["hooks"]["SessionEnd"] for h in blk["hooks"]]
     assert any(b.endswith("core/hooks/leitstand_ende.py") for b in befehle)
-    assert len(befehle) == 5
+    assert len(befehle) == 4
 
 
 def test_leitstand_rolle_nennt_stand_und_leeren():

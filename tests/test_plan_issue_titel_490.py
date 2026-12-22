@@ -214,18 +214,3 @@ def test_start_fetches_detached(tmp_path):
 
 # --- AC-6 -------------------------------------------------------------------
 
-def test_watch_fetches_once(tmp_path):
-    proj, log, env = _case(tmp_path, "watch", GH_TITLE="Kurzer Titel",
-                           OPENSPEC_PLAN_WATCH_ROUNDS="3",
-                           OPENSPEC_PLAN_WATCH_INTERVAL="0",
-                           PYTHONUNBUFFERED="1")
-    _write_wf(proj, _wf_data())
-    res = _workflow(["plan", "--watch"], env, proj)
-    assert res.returncode == 0, res.stderr
-    frames = [f for f in res.stdout.split(CLEAR) if f.strip()]
-    assert frames, res.stdout
-    assert "Kurzer Titel" not in frames[0]
-    assert any(f.splitlines()[:3] == ["Workflow #490", WF, "Kurzer Titel"]
-               for f in frames[1:]), frames
-    assert len(_gh_calls(log)) == 1, _gh_calls(log)
-

@@ -422,15 +422,10 @@ herdr:
     grace_s: 10         # wirkungslos (#663)
     idle_timeout_s: 120 # wirkungslos (#663)
     announce: true      # wirkungslos (#663)
-  # Workflow-Plan rechts neben Claude (#476, Opt-out, nur Literal `false` schaltet
-  # ab): `workflow.py start` oeffnet per `pane split --direction right` einen Pane
-  # "Workflow", der den Plan live zeigt (✔ erledigt, ▶ laeuft, ○ offen). Manuell:
-  # `workflow.py plan --open`. Log: .claude/herdr_plan_pane.log
+  # Das Plan-Fenster neben Claude ist seit #1383 entfernt (altes herdr abgeschaltet).
   plan_pane:
-    enabled: true
-    ratio: 0.75         # Breitenanteil, der Claude bleibt (0.1–0.9)
-    # Übersicht steuernder Sitzungen (#765): ohne Workflow, aber mit eigenem Auftrag
-    # zeigt das Fenster je Aufgabe Rechner, Zustand und Phase. Abgefragt werden der
+    # Übersicht steuernder Sitzungen (#765): mit eigenem Auftrag zeigt die
+    # Übersicht je Aufgabe Rechner, Zustand und Phase. Abgefragt werden der
     # lokale herdr und diese Rechner (`herdr --machine <Name> agent list`).
     machines: [iMac]
 

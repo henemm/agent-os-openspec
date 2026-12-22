@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Herdr-Bridge: meldet den Workflow-Stand an die Herdr-Sidebar (Issue #466).
 
-Kein Hook (nur `plan-pane-close` steht in hooks.json) — ein Utility, das workflow.py, phase_listener.py
+Kein Hook — ein Utility, das workflow.py, phase_listener.py
 und session_banner.py an ihren Schreibstellen aufrufen. Rein anzeigend: die
 Bridge schreibt keinen State und uebernimmt nicht die State-Autoritaet der
 offiziellen Herdr-Claude-Integration.
@@ -21,22 +21,10 @@ einen Herdr-Pane. `herdr.auto_clear` und `OPENSPEC_HERDR_AUTO_CLEAR` werden
 nicht mehr gelesen; alte CLI-Aufrufe (`signal ...`, `auto-clear ...`) enden
 still mit Exit 0.
 
-Plan-Pane (#476, Opt-out `herdr.plan_pane.enabled: false`): `workflow.py start`
-ruft `open_plan_pane`, das den Runner `herdr_bridge.py plan-pane ...` detached
-startet. Der Runner splittet den Claude-Pane nach rechts (`pane split`), benennt
-den neuen Pane `Workflow` und tippt `workflow.py plan --watch` hinein. Lock
-`.claude/herdr_plan_pane.lock`, gemerkte ID `.claude/herdr_plan_pane.json`,
-Log `.claude/herdr_plan_pane.log`; immer Exit 0.
-
-#478: session_banner ruft `open_plan_pane_for_active` (Pane nur bei aktivem
-Workflow).
-
-#496 Lebenszyklus: Besitz steht als Token am Pane (`owner`, `workflow`,
-`version`), nicht mehr in der ID-Datei (die nur noch das cwd fuer
-`plan --watch --target` cached). Der Runner raeumt vor dem Oeffnen im EIGENEN
-Workspace auf (`pane list --workspace $HERDR_WORKSPACE_ID`, `_pp_sweep`) und
-fasst nie ein Pane an, dessen Owner ein anderes lebendes Claude-Pane ist. Der
-SessionEnd-Hook `herdr_bridge.py plan-pane-close` schliesst das eigene Pane.
+Die Plan-Anzeige des alten herdr (Fenster „Workflow“, #476/#478/#496) ist mit #1383
+entfernt; alte CLI-Aufrufe (`plan-pane`, `plan-pane-close`) enden still mit Exit 0.
+Geblieben sind die geteilten Helfer (`_pp_log`, `_pp_call`, `_pp_flock`, `_pp_quick`,
+`_pp_store`, `_pp_list`, `_pp_tokens`) und `plan_pane_settings().machines` (#765).
 
 #667: `start_session` (aufgerufen von `workflow.py handoff --start`) startet das
 naechste Issue eines autarken Auftrags per `pane run <neu> "exec claude
@@ -59,14 +47,13 @@ Arbeitsbereich (sonst Tab, sonst eigene Panes einzeln), nie fremde Panes.
 
 #1114: In der neuen Herdr-App (`herdr_env.umgebung() == "hc"`) melden `report_workflow`,
 `report_active` und `clear` denselben Stand als Labels `openspec.*` am eigenen Terminal
-(`hc label`, `_app_*`). Plan-Panes und Fernstart gibt es nur im alten herdr.
+(`hc label`, `_app_*`). Fernstart gibt es nur im alten herdr.
 
 #1116: Dort laufen auch Start und Uebergabe (`start_session`, `handoff-cleanup`,
 `close_predecessor`): Kennung ist die Terminal-ID (`eigene_sitzung`), gesteuert wird ueber
 `herdr_app.py`. Bedingungen, Sperre und Belege sind dieselben wie im alten herdr.
 """
 
-import argparse
 import json
 import os
 import re
@@ -554,38 +541,21 @@ def _log(line: str, log_file: str) -> None:
         pass
 
 
-# --- Plan-Pane rechts neben Claude (#476) -----------------------------------
+# --- Geteilte Herdr-Helfer (ehemals Plan-Pane, #476; Rest nach #1383) ----------
 
 PP_LOG_FILE = "herdr_plan_pane.log"
-PP_LOCK_FILE = "herdr_plan_pane.lock"
-PP_ID_FILE = "herdr_plan_pane.json"
 PP_LOCK_STALE_S = 30
-PP_DEFAULTS = {"enabled": True, "ratio": 0.75}
-PP_LABEL = "Workflow"
-PP_VERSION_UNKNOWN = "unbekannt-0"  # passt nie zu einer echten Version (#496)
-
-
-def _valid_ratio(value) -> bool:
-    return (isinstance(value, (int, float)) and not isinstance(value, bool)
-            and 0.1 <= value <= 0.9)
 
 
 def plan_pane_settings() -> dict:
-    """`herdr.plan_pane` mit Defaults: Opt-out (nur Literal `false` schaltet ab),
-    Ratio nur als Zahl 0.1–0.9, sonst 0.75; `machines` (#765) nur Strings einer
-    Liste, sonst []. Wirft nie."""
-    cfg = dict(PP_DEFAULTS)
-    cfg["machines"] = []
+    """`herdr.plan_pane` mit `machines` (#765): nur Strings einer Liste, sonst []. Wirft nie."""
+    cfg = {"machines": []}
     try:
         _hooks_on_path()
         from config_loader import load_config
         section = (load_config() or {}).get("herdr")
         pp = section.get("plan_pane") if isinstance(section, dict) else None
         if isinstance(pp, dict):
-            if pp.get("enabled") is False:
-                cfg["enabled"] = False
-            if _valid_ratio(pp.get("ratio")):
-                cfg["ratio"] = float(pp["ratio"])
             machines = pp.get("machines")
             if isinstance(machines, list):
                 cfg["machines"] = [m.strip() for m in machines
@@ -593,47 +563,6 @@ def plan_pane_settings() -> dict:
     except Exception:
         pass
     return cfg
-
-
-def plan_pane_enabled() -> bool:
-    """True, solange `herdr.plan_pane.enabled` nicht `false` ist."""
-    return plan_pane_settings()["enabled"]
-
-
-def open_plan_pane(force: bool = False) -> bool:
-    """Runner detached starten; True = gespawnt. force ignoriert plan_pane.enabled,
-    nie aber `herdr.enabled`/Herdr-Env (ueber `_pane()`)."""
-    try:
-        pane = _pane()
-        if pane is None:
-            return False
-        settings = plan_pane_settings()
-        if not force and not settings["enabled"]:
-            return False
-        base = str(_base_dir())
-        argv = [sys.executable, str(Path(__file__).resolve()), "plan-pane",
-                "--pane", pane, "--cwd", base, "--ratio", str(settings["ratio"])]
-        subprocess.Popen(
-            argv,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-            close_fds=True,
-            cwd=base,
-        )
-        return True
-    except Exception:
-        return False
-
-
-def open_plan_pane_for_active() -> bool:
-    """SessionStart (#478/#496): Runner immer anstossen — er raeumt im eigenen
-    Workspace auf (Sweep) und oeffnet nur bei aktivem Workflow; fail-open."""
-    try:
-        return open_plan_pane()
-    except (Exception, SystemExit):
-        return False
 
 
 def _pp_log(line: str) -> None:
@@ -650,70 +579,11 @@ def _pp_call(binary: str, argv, timeout: float):
         return None
 
 
-def _pp_take_lock(path: Path) -> bool:
-    """Lock per O_EXCL; ein Lock aelter als PP_LOCK_STALE_S wird ersetzt."""
-    for _ in range(2):
-        try:
-            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
-            os.write(fd, str(os.getpid()).encode())
-            os.close(fd)
-            return True
-        except FileExistsError:
-            try:
-                if time.time() - path.stat().st_mtime < PP_LOCK_STALE_S:
-                    return False
-                path.unlink()
-            except FileNotFoundError:
-                pass
-    return False
-
-
-def _pp_pane_lock(claude_pane: str) -> Path:
-    """Lock je Claude-Pane: `.claude/herdr_plan_pane.lock/<pane>` (#493 F002)."""
-    safe = re.sub(r"[^A-Za-z0-9_-]", "_", claude_pane)[:80] or "_"
-    return _pp_store() / PP_LOCK_FILE / safe
-
-
-def _pp_take_pane_lock(lock: Path) -> bool:
-    """Ordner anlegen (F003) und Pane-Lock nehmen; frischer Alt-Lock (Datei) blockt."""
-    folder = lock.parent
-    for _ in range(3):
-        try:
-            if folder.is_file():  # globaler Lock einer aelteren Fassung
-                if time.time() - folder.stat().st_mtime < PP_LOCK_STALE_S:
-                    return False
-                folder.unlink()
-            folder.mkdir(parents=True, exist_ok=True)
-            return _pp_take_lock(lock)
-        except (FileNotFoundError, FileExistsError, NotADirectoryError):
-            continue  # Wettlauf mit rmdir/unlink eines anderen Runners
-    return False
-
-
-def _pp_release_lock(lock: Path) -> None:
-    for step in (lock.unlink, lock.parent.rmdir):  # rmdir scheitert, wenn andere halten
-        try:
-            step()
-        except Exception:
-            pass
-
-
 def _pp_store() -> Path:
     """`.claude/` im Haupt-Repo: alle Worktrees teilen ID-Datei und Lock (#493)."""
     _hooks_on_path()
     from hook_utils import find_project_root
     return find_project_root() / ".claude"
-
-
-def _pp_entries(path: Path) -> dict:
-    """Eintraege `{claude_pane: {pane_id, cwd}}`; {} bei Fehler/altem Format."""
-    from hook_utils import read_state_json
-    try:
-        data = read_state_json(path, path.parent.parent)
-        panes = data.get("panes") if isinstance(data, dict) else None
-        return dict(panes) if isinstance(panes, dict) else {}
-    except Exception:
-        return {}
 
 
 def _pp_flock(path: Path):
@@ -736,31 +606,6 @@ def _pp_flock(path: Path):
             break
     os.close(fd)
     return None
-
-
-def _pp_set_entry(path: Path, claude_pane: str, entry: dict) -> None:
-    """Eintrag fuer `claude_pane` setzen, andere erhalten (atomar + flock, #493 R2)."""
-    from hook_utils import atomic_write_json
-    fd = _pp_flock(path)
-    try:
-        panes = _pp_entries(path)
-        panes[claude_pane] = entry
-        atomic_write_json(path, {"panes": panes}, root=path.parent.parent)
-    finally:
-        if fd is not None:
-            os.close(fd)  # gibt die Sperre frei
-
-
-def plugin_version() -> str:
-    """Version aus `.claude-plugin/plugin.json` des Plugins (#496); Ersatzwert sonst."""
-    try:
-        path = _HOOK_DIR.parent.parent / ".claude-plugin" / "plugin.json"
-        version = json.loads(path.read_text(encoding="utf-8")).get("version")
-        if isinstance(version, str) and version.strip():
-            return _clean(version.strip())
-    except Exception:
-        pass
-    return PP_VERSION_UNKNOWN
 
 
 def _pp_quick(binary: str, argv, timeout: float, with_err: bool = False):
@@ -811,208 +656,6 @@ def _pp_list(binary: str, workspace: str, timeout: float = 3.0) -> "list | None"
 def _pp_tokens(pane: dict) -> dict:
     tokens = pane.get("tokens")
     return tokens if isinstance(tokens, dict) else {}
-
-
-PP_WHY_ORPHAN = "ohne owner-Token (Altlast)"
-PP_ORPHAN_GRACE_S = 2.0  # zweiter Blick auf ownerlose Panes (#496 R1 F002, Guertel)
-
-
-def _pp_own_unlabelled(pane: dict, me: str) -> bool:
-    """Eigenes Plan-Pane ohne Label (#496 R2 F002): owner == ich plus workflow- und
-    version-Token, wie sie nur `_pp_spawn_watcher` setzt (Rename danach gescheitert)."""
-    tokens = _pp_tokens(pane)
-    return (tokens.get("owner") == me and bool(tokens.get("workflow"))
-            and bool(tokens.get("version")))
-
-
-def _pp_candidate(pane: dict, me: str) -> bool:
-    """Plan-Pane-Kandidat: Label „Workflow“ (oder eigenes ohne Label, R2 F002), nicht ich,
-    KEIN Agent-Pane (#496 R1 F001)."""
-    return ((pane.get("label") == PP_LABEL or _pp_own_unlabelled(pane, me))
-            and pane.get("pane_id") != me and not pane.get("agent"))
-
-
-def _pp_owns_pane(binary: str, me: str, timeout: float) -> bool:
-    """#496 R2 F001: True nur, wenn DIESE Claude-Session Vordergrundprozess von `me` ist.
-
-    Ein verschachteltes Kind (`claude -p` aus dem Bash-Werkzeug oder einem Skript der
-    Eltern-Session) erbt `HERDR_PANE_ID`, aber nicht den Vordergrund: Herdr meldet per
-    `pane process-info` nur den Eltern-Prozess, waehrend `CLAUDE_PID` (setzt Claude Code
-    fuer Hooks und Werkzeuge auf den eigenen Prozess) die PID des Kindes ist. Beleg:
-    docs/artifacts/fix-496-plan-pane-lebenszyklus/nested-detection.txt.
-    Im Zweifel (kein CLAUDE_PID, Fehler, kaputtes JSON) False: lieber nichts tun.
-    """
-    try:
-        own = int(str(os.environ.get("CLAUDE_PID", "")).strip())
-    except Exception:
-        return False
-    if own <= 0:
-        return False
-    res = _pp_quick(binary, ["pane", "process-info", "--pane", me], timeout)
-    if res is None or res[0] != 0:
-        return False
-    try:
-        info = json.loads(res[1])["result"]["process_info"]
-        fg = info["foreground_processes"]
-        if info.get("pane_id", me) != me or not isinstance(fg, list):
-            return False
-        return any(isinstance(p, dict) and type(p.get("pid")) is int and p["pid"] == own
-                   for p in fg)
-    except Exception:
-        return False
-
-
-def _pp_legacy_protected(by_id: dict, me: str) -> set:
-    """Pane-IDs, die die #493-ID-Datei einem ANDEREN lebenden Claude-Pane zuordnet (F004).
-
-    Altbestand laufender Sessions aelterer Plugin-Fassungen (ohne Tokens) bleibt stehen.
-    Fehler beim Lesen -> leere Menge.
-    """
-    try:
-        entries = _pp_entries(_pp_store() / PP_ID_FILE)
-    except Exception:
-        return set()
-    out = set()
-    for claude, entry in entries.items():
-        if claude == me or not isinstance(entry, dict):
-            continue
-        pid = entry.get("pane_id")
-        if isinstance(pid, str) and (by_id.get(claude) or {}).get("agent") == AGENT:
-            out.add(pid)
-    return out
-
-
-def _pp_verdict(pane: dict, by_id: dict, me: str, active, version: str,
-                kept) -> "str | None":
-    """Grund zum Schliessen eines Plan-Panes oder None (behalten / nicht anfassen)."""
-    tokens = _pp_tokens(pane)
-    owner = tokens.get("owner")
-    deleted = str(pane.get("cwd") or "").endswith(" (deleted)")
-    if owner == me:
-        if deleted:
-            return "eigenes, cwd geloescht"
-        if not active:
-            return "eigenes, kein aktiver Workflow"
-        if tokens.get("version") != version:
-            return f"eigenes, Version {tokens.get('version')} != {version}"
-        return "eigenes, Duplikat" if kept else None
-    if owner and (by_id.get(owner) or {}).get("agent") == AGENT:
-        return None  # fremder lebender Owner: NIE anfassen (Vorrang vor allem anderen)
-    if deleted:
-        return "cwd geloescht"
-    if not owner:
-        return PP_WHY_ORPHAN
-    if owner not in by_id:
-        return f"Owner {owner} fehlt"
-    return f"Owner {owner} ohne {AGENT}"
-
-
-def _pp_close(binary: str, pid: str, why: str) -> None:
-    res = _pp_quick(binary, ["pane", "close", pid], 3)
-    ok = res is not None and res[0] == 0
-    _pp_log(f"plan-pane: close {pid} ({why}) {'OK' if ok else 'fehlgeschlagen'}")
-
-
-def _pp_sweep(binary: str, me: str, active, version: str) -> "tuple":
-    """Plan-Panes im eigenen Workspace abgleichen.
-
-    Rueckgabe (weiter, behaltenes eigenes Pane | None); weiter=False: nichts oeffnen.
-    Grundsatz: lieber ein ueberzaehliges Pane stehen lassen als je ein Pane einer
-    lebenden Session schliessen.
-    """
-    workspace = os.environ.get("HERDR_WORKSPACE_ID", "").strip()
-    panes = _pp_list(binary, workspace)
-    if not _pp_owns_pane(binary, me, 3):  # R2 F001: gilt auch fuers Oeffnen
-        _pp_log(f"plan-pane: nichts angefasst (CLAUDE_PID={os.environ.get('CLAUDE_PID', '')!r} "
-                f"nicht Vordergrund von {me}: verschachtelte Session oder unklar)")
-        return False, None
-    if panes is None:
-        _pp_log("plan-pane: Sweep uebersprungen (kein Workspace oder pane list fehlgeschlagen)")
-        return True, None
-    by_id = {p.get("pane_id"): p for p in panes if isinstance(p.get("pane_id"), str)}
-    if me not in by_id:  # F003: Env veraltet (z. B. nach `pane move`) -> nicht unser Workspace
-        _pp_log(f"plan-pane: Sweep uebersprungen ({me} nicht in pane list {workspace})")
-        return False, None
-    legacy = _pp_legacy_protected(by_id, me)
-    kept = None
-    orphans = []
-    for pid, pane in by_id.items():
-        if not _pp_candidate(pane, me):
-            continue
-        if not _pp_tokens(pane).get("owner") and pid in legacy:
-            _pp_log(f"plan-pane: {pid} behalten (Altbestand einer lebenden Session)")
-            continue
-        why = _pp_verdict(pane, by_id, me, active, version, kept)
-        if why == PP_WHY_ORPHAN:
-            orphans.append(pid)
-        elif why:
-            _pp_close(binary, pid, why)
-        elif _pp_tokens(pane).get("owner") == me:
-            kept = pane
-    if orphans:
-        # Guertel (F002): ownerlos kann auch ein gerade entstehendes Pane sein -> nach
-        # PP_ORPHAN_GRACE_S neu lesen und nur schliessen, was dann immer noch ownerlos ist.
-        time.sleep(PP_ORPHAN_GRACE_S)
-        again = _pp_list(binary, workspace)
-        if again is None:
-            _pp_log("plan-pane: zweiter Blick fehlgeschlagen, ownerlose Panes bleiben")
-            return True, kept
-        again_by = {p.get("pane_id"): p for p in again if isinstance(p.get("pane_id"), str)}
-        legacy = _pp_legacy_protected(again_by, me)
-        for pid in orphans:
-            pane = again_by.get(pid)
-            if (pane is None or not _pp_candidate(pane, me) or pid in legacy
-                    or _pp_tokens(pane).get("owner")):
-                continue
-            _pp_close(binary, pid, PP_WHY_ORPHAN)
-    return True, kept
-
-
-def _pp_spawn_watcher(binary: str, args, active: str, version: str) -> None:
-    """split/rename/report-metadata (owner, workflow, version)/run (#476/#496)."""
-    import shlex
-    ratio = args.ratio if _valid_ratio(args.ratio) else PP_DEFAULTS["ratio"]
-    res = _pp_call(binary, ["pane", "split", args.pane, "--direction", "right",
-                            "--ratio", str(ratio), "--cwd", args.cwd, "--no-focus"], 5)
-    if res is None or res.returncode != 0:
-        code = "Zeitlimit/Fehler" if res is None else f"Exit {res.returncode}"
-        _pp_log(f"plan-pane: ABBRUCH: pane split {code}")
-        return
-    try:
-        new = json.loads(res.stdout)["result"]["pane"]["pane_id"]
-    except Exception:
-        new = None
-    if not isinstance(new, str) or not new:
-        _pp_log("plan-pane: ABBRUCH: pane split ohne pane_id")
-        return
-    if new == args.pane:  # R2 F003: nie das eigene Claude-Pane anfassen
-        _pp_log(f"plan-pane: ABBRUCH: pane split lieferte das eigene Pane {new}")
-        return
-    # #496 R1 F002: ERST owner-Token, DANN Label. Ein Pane mit Label „Workflow“ hat so
-    # immer schon seinen Owner; ohne Label betrachtet kein Sweep es.
-    meta = _pp_call(binary, ["pane", "report-metadata", new, "--source", SOURCE,
-                             "--token", f"owner={args.pane}",
-                             "--token", f"workflow={_clean(active)}",
-                             "--token", f"version={version}"], 3)
-    if meta is None or meta.returncode != 0:
-        _pp_quick(binary, ["pane", "close", new], 3)  # eigenes, gerade gesplittetes Pane
-        _pp_log(f"plan-pane: ABBRUCH: report-metadata auf {new} fehlgeschlagen, Pane geschlossen")
-        return
-    ren = _pp_call(binary, ["pane", "rename", new, PP_LABEL], 3)
-    if ren is None or ren.returncode != 0:  # R2 F002: ohne Label kein Watcher, kein Pane
-        _pp_quick(binary, ["pane", "close", new], 3)
-        _pp_log(f"plan-pane: ABBRUCH: rename auf {new} fehlgeschlagen, Pane geschlossen")
-        return
-    if args.delay > 0:
-        time.sleep(args.delay)
-    workflow_py = Path(__file__).resolve().parent / "workflow.py"
-    command = (f"exec {shlex.quote(sys.executable)} "
-               f"{shlex.quote(str(workflow_py))} plan --watch "
-               f"--target {shlex.quote(args.pane)}")
-    run = _pp_call(binary, ["pane", "run", new, command], 5)
-    _pp_set_entry(_pp_store() / PP_ID_FILE, args.pane, {"pane_id": new, "cwd": args.cwd})
-    ok = run is not None and run.returncode == 0
-    _pp_log(f"plan-pane: {new} geoeffnet, pane run {'OK' if ok else 'fehlgeschlagen'}")
 
 
 # --- Frische Sitzung je Auftrags-Issue (#667, #694) --------------------------
@@ -1412,7 +1055,7 @@ def _record_started(cwd, label, prompt) -> None:
 
     Nur mit Issue (`started_issue`) und eigenem Projekt (`same_project`); Kill-Switch
     `auftrag.enabled: false` -> nichts. Unter Sperre neu lesen, nur fehlende Nummer
-    anhaengen, danach Plan-Fenster anstossen. Wirft nie.
+    anhaengen. Wirft nie.
     """
     try:
         _hooks_on_path()
@@ -1436,7 +1079,6 @@ def _record_started(cwd, label, prompt) -> None:
             if fd is not None:
                 os.close(fd)
         _pp_log(f"start: #{n} in den Auftrag aufgenommen")
-        open_plan_pane()
     except Exception as exc:
         try:
             _pp_log(f"start: Auftrag nicht ergaenzt (Fehler {type(exc).__name__})")
@@ -1809,7 +1451,7 @@ def _hc_pid_alive(path: Path) -> bool:
 
 
 def _hc_take_lock(path: Path) -> bool:
-    """Sperre per O_EXCL mit PID (Muster `_pp_take_lock`); gehalten, solange der Halter
+    """Sperre per O_EXCL mit PID; gehalten, solange der Halter
     lebt oder die Datei juenger als PP_LOCK_STALE_S ist (der Runner beobachtet bis 12 h)."""
     for _ in range(2):
         try:
@@ -2288,144 +1930,12 @@ def run_handoff_self_cleanup(argv) -> int:
     return 0
 
 
-def _pp_active_name() -> "str | None":
-    """Name des aktiven Workflows oder None; wirft nie."""
-    try:
-        _hooks_on_path()
-        import workflow
-        found = workflow.read_active_workflow_fast()
-        return str(found[0]) if found else None
-    except (Exception, SystemExit):
-        return None
-
-
-PP_UEBERSICHT = "Übersicht"  # workflow-Token des Plan-Fensters steuernder Sitzungen (#765)
-
-
-def _pp_has_open_auftrag() -> bool:
-    """Eigener Auftrag mit mindestens einem offenen Issue (#765); wirft nie."""
-    try:
-        _hooks_on_path()
-        import hook_utils
-        return bool(hook_utils.auftrag_open_issues(hook_utils.read_auftrag()))
-    except Exception:
-        return False
-
-
-def _pp_open(args) -> None:
-    """Runner (#476/#496): Sweep im eigenen Workspace, dann behalten oder oeffnen.
-
-    #765: ohne aktiven Workflow, aber mit eigenem offenem Auftrag gilt die Sitzung
-    als steuernd: ihr Fenster zeigt die Übersicht (Token `workflow=Übersicht`).
-    """
-    binary = _binary()
-    if binary is None:
-        _pp_log("plan-pane: ABBRUCH: HERDR_BIN_PATH ungueltig")
-        return
-    active = _pp_active_name()
-    if not active and _pp_has_open_auftrag():
-        active = PP_UEBERSICHT
-    version = plugin_version()
-    proceed, kept = _pp_sweep(binary, args.pane, active, version)
-    if not proceed:
-        return
-    if not active:
-        _pp_log("plan-pane: kein aktiver Workflow, nichts zu oeffnen")
-        return
-    if kept is None:
-        _pp_spawn_watcher(binary, args, active, version)
-        return
-    pid = kept["pane_id"]
-    if kept.get("label") != PP_LABEL:  # R2 F002: eigenes Pane ohne Label -> Label nachziehen
-        _pp_call(binary, ["pane", "rename", pid, PP_LABEL], 3)
-    if _pp_tokens(kept).get("workflow") != _clean(active):
-        _pp_call(binary, ["pane", "report-metadata", pid, "--source", SOURCE,
-                          "--token", f"workflow={_clean(active)}"], 3)
-    # #493: Watcher folgt per --target der Basis der neuen Session (cwd-Cache)
-    _pp_set_entry(_pp_store() / PP_ID_FILE, args.pane, {"pane_id": pid, "cwd": args.cwd})
-    _pp_log(f"plan-pane: {pid} behalten")
-
-
-PP_CLOSE_BUDGET_S = 1.0  # SessionEnd-Hooks werden nach ~1,25 s abgebrochen
-PP_CLOSE_LIST_TIMEOUT_S = 0.4  # `pane list` (#818: Konstante, Tests setzen sie hoch)
-PP_CLOSE_OWNS_TIMEOUT_S = 0.3  # `pane process-info`
-
-
-def run_plan_pane_close() -> int:
-    """SessionEnd (#496): eigenes Plan-Pane synchron schliessen; schlank, immer 0.
-
-    Kein `config_loader`/`workflow`-Import, Pruefung nur ueber Env und Binary.
-    `reason == "clear"` -> nichts tun (der SessionStart `source=clear` uebernimmt).
-    """
-    try:
-        start = time.monotonic()
-        raw = "" if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
-        payload = json.loads(raw) if raw.strip() else {}
-        if isinstance(payload, dict) and payload.get("reason") == "clear":
-            return 0
-        me = os.environ.get("HERDR_PANE_ID", "").strip()
-        binary = _binary()
-        if os.environ.get("HERDR_ENV") != "1" or not me or binary is None:
-            return 0
-        workspace = os.environ.get("HERDR_WORKSPACE_ID", "").strip()
-        panes = _pp_list(binary, workspace, timeout=PP_CLOSE_LIST_TIMEOUT_S) or []
-        # Agent-Panes nie (#496 R1 F001); eigene ohne Label mit (R2 F002)
-        own = [p for p in panes if _pp_candidate(p, me) and _pp_tokens(p).get("owner") == me
-               and isinstance(p.get("pane_id"), str)]
-        if not own:
-            return 0
-        # R2 F001: nur die Session, die Vordergrund des Panes ist; nie ein Kind-Claude
-        left = PP_CLOSE_BUDGET_S - (time.monotonic() - start)
-        if left <= 0.1 or not _pp_owns_pane(binary, me, min(PP_CLOSE_OWNS_TIMEOUT_S, left - 0.05)):
-            return 0
-        for pane in own:
-            left = PP_CLOSE_BUDGET_S - (time.monotonic() - start)
-            if left <= 0.05:
-                break
-            _pp_quick(binary, ["pane", "close", pane["pane_id"]], left)
-    except BaseException:
-        pass
-    return 0
-
-
-def run_plan_pane(argv) -> int:
-    """CLI `plan-pane`: Lock, Pane oeffnen bzw. wiederverwenden; immer 0."""
-    lock = None
-    try:
-        parser = argparse.ArgumentParser(prog="herdr_bridge.py plan-pane")
-        parser.add_argument("--pane", required=True)
-        parser.add_argument("--cwd", required=True)
-        parser.add_argument("--ratio", type=float, default=PP_DEFAULTS["ratio"])
-        parser.add_argument("--delay", type=float, default=0.5)
-        try:
-            args = parser.parse_args(argv)
-        except SystemExit:
-            _pp_log("plan-pane: ABBRUCH: ungueltige Argumente")
-            return 0
-        path = _pp_pane_lock(args.pane)
-        if not _pp_take_pane_lock(path):
-            _pp_log("plan-pane: läuft bereits")
-            return 0
-        lock = path
-        _pp_open(args)
-    except Exception as exc:
-        _pp_log(f"plan-pane: ABBRUCH: Fehler {type(exc).__name__}")
-    finally:
-        if lock is not None:
-            _pp_release_lock(lock)
-    return 0
-
-
 if __name__ == "__main__":
-    # Nur `plan-pane`, `plan-pane-close`, `handoff-cleanup` (#694) und
-    # `handoff-cleanup-self` (#766); jeder andere
-    # Modus (auch entfernte aus alten Registrierungen) endet still mit Exit 0 (#663)
+    # Nur `handoff-cleanup` (#694) und `handoff-cleanup-self` (#766); jeder andere
+    # Modus (auch entfernte wie `plan-pane`/`plan-pane-close`, #1383) endet still
+    # mit Exit 0 (#663)
     try:
-        if len(sys.argv) > 1 and sys.argv[1] == "plan-pane":
-            run_plan_pane(sys.argv[2:])
-        elif len(sys.argv) > 1 and sys.argv[1] == "plan-pane-close":
-            run_plan_pane_close()
-        elif len(sys.argv) > 1 and sys.argv[1] == "handoff-cleanup":
+        if len(sys.argv) > 1 and sys.argv[1] == "handoff-cleanup":
             run_handoff_cleanup(sys.argv[2:])
         elif len(sys.argv) > 1 and sys.argv[1] == HCS:  # #766
             run_handoff_self_cleanup(sys.argv[2:])

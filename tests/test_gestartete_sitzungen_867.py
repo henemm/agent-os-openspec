@@ -5,8 +5,8 @@ Spec: docs/specs/fast/fix-867-gestartete-sitzungen.md (AC-1 bis AC-8).
 Vertrag, den diese Tests festlegen:
 - Nach erfolgreichem `herdr_bridge.start_session(...)` (Arbeitsbereich, Tab, Split) bzw.
   `herdr_bridge.start_session_remote(...)` nimmt die startende Sitzung das gestartete Issue
-  als `{"n": N, "status": "open"}` in ihren eigenen Auftrag auf und stößt
-  `herdr_bridge.open_plan_pane` an.
+  als `{"n": N, "status": "open"}` in ihren eigenen Auftrag auf (#1383: das Plan-Fenster
+  wird nicht mehr angestoßen).
 - Issue-Ableitung `herdr_bridge.started_issue(prompt, label) -> int | None`: Label beginnt
   mit `#N`, sonst `/00-intake #N` im Startauftrag; sonst None. Rein, wirft nie.
 - Projekt-Zuordnung `herdr_bridge.same_project(start_cwd, own_root) -> bool`: Repo-Name
@@ -17,8 +17,7 @@ Vertrag, den diese Tests festlegen:
 
 Kein Netz: `herdr` ist ein Fake-Binary (Muster tests/test_handoff_workspace_743.py), das
 jeden Aufruf als JSON-Zeile protokolliert; `--machine <m>` wird vorn abgestreift. Die
-Starts laufen in einem Treiber-Subprozess (frische Config, eigene Env), der
-`open_plan_pane` zählt statt den Runner zu starten.
+Starts laufen in einem Treiber-Subprozess (frische Config, eigene Env).
 """
 
 import json
@@ -87,8 +86,6 @@ spec = json.loads(open(spec_path).read())
 import hook_utils
 import herdr_bridge
 herdr_bridge.SS_VERIFY_DELAY_S = 0
-calls = []
-herdr_bridge.open_plan_pane = lambda *a, **k: calls.append([a, k]) or True
 if spec.get("write_fails"):
     def boom(*a, **k):
         raise OSError("Schreibfehler (Test #867)")
@@ -99,7 +96,7 @@ if spec["fn"] == "remote":
 else:
     result = herdr_bridge.start_session(spec["prompt"], spec["cwd"], spec["label"],
                                         workspace=spec.get("workspace", True))
-print("RESULT=" + json.dumps({"ok": result[0], "reason": result[1], "plan": len(calls)}))
+print("RESULT=" + json.dumps({"ok": result[0], "reason": result[1]}))
 '''
 
 
@@ -143,7 +140,7 @@ def _drv_env(proj: Path, herdr: Path, **extra) -> dict:
 def _start(proj: Path, *, cwd, label="#42 Kurztitel", prompt="Bitte weitermachen.",
            fn: str = "local", workspace: bool = True, machine: str = "imac",
            write_fails: bool = False, **env_extra) -> dict:
-    """start_session(_remote) im Treiber-Subprozess; Rückgabe {"ok", "reason", "plan"}."""
+    """start_session(_remote) im Treiber-Subprozess; Rückgabe {"ok", "reason"}."""
     herdr = _herdr(proj.parent)
     spec = proj.parent / "spec-867.json"
     spec.write_text(json.dumps({"fn": fn, "prompt": prompt, "cwd": str(cwd), "label": label,
@@ -251,12 +248,11 @@ def test_same_project_path_objects(tmp_path):
 # --- AC-1 -------------------------------------------------------------------
 
 def test_ac1_workspace_start_own_main_folder(tmp_path):
-    """AC-1: ohne Workflow/Auftrag, Arbeitsbereich im Haupt-Ordner -> #42 offen + Fenster."""
+    """AC-1: ohne Workflow/Auftrag, Arbeitsbereich im Haupt-Ordner -> #42 offen."""
     proj = _proj(tmp_path)
     res = _start(proj, cwd=proj, label="#42 Kurztitel")
     assert res["ok"] is True, res
     assert _issues(proj) == [{"n": 42, "status": "open"}]
-    assert res["plan"] >= 1, res
     calls = _calls(proj)
     assert any(c[:2] == ["workspace", "create"] for c in calls), calls
 
@@ -269,7 +265,6 @@ def test_ac1_workspace_start_own_worktree(tmp_path):
     res = _start(proj, cwd=wt, label="#42 Kurztitel")
     assert res["ok"] is True, res
     assert _issues(proj) == [{"n": 42, "status": "open"}]
-    assert res["plan"] >= 1, res
     assert not (wt / ".claude" / "auftrag").exists()
 
 
@@ -286,7 +281,6 @@ def test_ac1_tab_and_split_routes_also_record(tmp_path, workspace, env_extra, ro
     calls = _calls(proj)
     assert any(" ".join(c[:2]) == route for c in calls), calls
     assert _issues(proj) == [{"n": 42, "status": "open"}]
-    assert res["plan"] >= 1, res
 
 
 def test_ac1_read_auftrag_sees_open_issue(tmp_path):
@@ -313,7 +307,6 @@ def test_ac2_issue_from_intake_in_prompt(tmp_path):
                  prompt="Kontext vorab.\n/00-intake #43\nDanach weiter.")
     assert res["ok"] is True, res
     assert _issues(proj) == [{"n": 43, "status": "open"}]
-    assert res["plan"] >= 1, res
 
 
 def test_ac2_no_issue_no_entry(tmp_path):
@@ -334,7 +327,6 @@ def test_ac3_remote_start_mac_path_own_repo(tmp_path):
     calls = _calls(proj)
     assert any(c[:4] == ["--machine", "imac", "workspace", "create"] for c in calls), calls
     assert _issues(proj) == [{"n": 44, "status": "open"}]
-    assert res["plan"] >= 1, res
 
 
 def test_ac3_remote_start_foreign_repo_no_entry(tmp_path):
@@ -411,14 +403,13 @@ def test_ac5_existing_issue_unchanged_no_duplicate(tmp_path, status):
 
 
 def test_ac5_new_issue_via_intake_appended_to_existing(tmp_path):
-    """AC-5/AC-2: Aufnahme per `/00-intake #43` hängt an, Rest bleibt; Fenster angestoßen."""
+    """AC-5/AC-2: Aufnahme per `/00-intake #43` hängt an, Rest bleibt."""
     proj = _proj(tmp_path)
     seeded = _seed(proj, [(42, "done")])
     res = _start(proj, cwd=proj, label="Paula plant", prompt="/00-intake #43")
     assert res["ok"] is True, res
     assert _issues(proj) == [{"n": 42, "status": "done"}, {"n": 43, "status": "open"}]
     _assert_fields_kept(proj, seeded)
-    assert res["plan"] >= 1, res
 
 
 # --- AC-6 -------------------------------------------------------------------
@@ -441,12 +432,11 @@ def test_ac6_handoff_same_start_records_nothing(tmp_path):
     {"FAKE_RUN_EXIT": "1"},
 ])
 def test_ac7_failed_start_writes_nothing(tmp_path, env_extra):
-    """AC-7: gescheiterter Start -> (False, …), kein Eintrag, kein Fenster-Anstoß."""
+    """AC-7: gescheiterter Start -> (False, …), kein Eintrag."""
     proj = _proj(tmp_path)
     res = _start(proj, cwd=proj, label="#42 Kurztitel", **env_extra)
     assert res["ok"] is False, res
     _no_auftrag(proj)
-    assert res["plan"] == 0, res
 
 
 def test_ac7_failed_remote_start_writes_nothing(tmp_path):
@@ -455,7 +445,6 @@ def test_ac7_failed_remote_start_writes_nothing(tmp_path):
                  FAKE_RUN_EXIT="1")
     assert res["ok"] is False, res
     _no_auftrag(proj)
-    assert res["plan"] == 0, res
 
 
 def test_ac7_kill_switch_writes_nothing_result_unchanged(tmp_path):
@@ -493,11 +482,10 @@ def test_ac7_write_error_remote_keeps_start_result(tmp_path):
 
 def test_ac8_nested_project_folder_worktree_start(tmp_path):
     """AC-8: verschachteltes Projekt `<x>/Meditationstimer/Meditationstimer`, Start aus/in
-    einen Worktree darunter -> #229 offen im eigenen Auftrag, Fenster angestoßen."""
+    einen Worktree darunter -> #229 offen im eigenen Auftrag."""
     proj = _proj(tmp_path / "Developer" / "Meditationstimer", name="Meditationstimer")
     wt = proj / ".claude" / "worktrees" / "fix-229-x"
     wt.mkdir(parents=True)
     res = _start(proj, cwd=wt, label="#229 Timer")
     assert res["ok"] is True, res
     assert _issues(proj) == [{"n": 229, "status": "open"}]
-    assert res["plan"] >= 1, res

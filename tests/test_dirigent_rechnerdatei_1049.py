@@ -69,7 +69,7 @@ def _systemname(monkeypatch):
     # ein frueherer Test im Repo-Ordner haette sonst die Plugin-config.yaml geladen).
     import herdr_bridge
     monkeypatch.setattr(herdr_bridge, "plan_pane_settings",
-                        lambda: {"enabled": True, "ratio": 0.75, "machines": []})
+                        lambda: {"machines": []})  # #1383: ohne enabled/ratio
 
 
 def _welt(basis, monkeypatch, datei=None, maschinen="", soll=None, infra=None,

@@ -1,4 +1,6 @@
-"""Herdr-Plan: Deploy-Schritt, Plan-Pane beim Sitzungsstart, Skip-Log, agent_status (Issue #478).
+"""Herdr-Plan: Deploy-Schritt, Skip-Log, agent_status (Issue #478).
+
+#1383: der Plan-Pane beim Sitzungsstart (AC-6/AC-7) ist entfernt, seine Tests mit ihm.
 
 Spec: docs/specs/feat-478-plan-deploy-sessionstart.md (AC-1 bis AC-9).
 
@@ -25,7 +27,6 @@ Testkoerper importiert, Hooks/CLI/Runner laufen als Subprozess.
 
 import json
 import os
-import re
 import stat
 import subprocess
 import sys
@@ -37,7 +38,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
 BRIDGE = HOOKS_DIR / "herdr_bridge.py"
-SESSION_BANNER = HOOKS_DIR / "session_banner.py"
 FOOTER_GATE = HOOKS_DIR / "footer_gate.py"
 
 PANE = "pane-478"
@@ -149,30 +149,6 @@ def _calls(log: Path) -> list:
     return out
 
 
-def _kind(args: list) -> str:
-    return " ".join(args[:2])
-
-
-def _of(calls: list, kind: str) -> list:
-    return [c for c in calls if _kind(c) == kind]
-
-
-def _wait_kind(log: Path, kind: str, timeout: float = 5.0) -> list:
-    deadline = time.monotonic() + timeout
-    found = _of(_calls(log), kind)
-    while not found and time.monotonic() < deadline:
-        time.sleep(0.05)
-        found = _of(_calls(log), kind)
-    return found
-
-
-def _flag(args: list, flag: str) -> "str | None":
-    for i, a in enumerate(args):
-        if a == flag and i + 1 < len(args):
-            return args[i + 1]
-    return None
-
-
 def _render(*args, **kwargs) -> str:
     sys.path.insert(0, str(HOOKS_DIR))
     import workflow  # noqa: PLC0415
@@ -181,18 +157,6 @@ def _render(*args, **kwargs) -> str:
 
 def _step_lines(text: str) -> list:
     return [ln for ln in text.splitlines() if ln[:1] in ("✔", "▶", "○")]
-
-
-def _banner(proj: Path, env: dict, source: str = "startup"):
-    return _run([sys.executable, str(SESSION_BANNER)], env, proj,
-                stdin=json.dumps({"source": source, "cwd": str(proj)}))
-
-
-def _norm(res, proj: Path, root: Path) -> str:
-    # #1115: der Umgebungshinweis unterscheidet sich gewollt mit und ohne altes herdr
-    out, anzahl = re.subn(r"Umgebung: .*?(?:`herdr --skill`|`ListAgents`)", "<U>", res.stdout)
-    assert anzahl == 1, res.stdout
-    return out.replace(str(proj), "<P>").replace(str(root), "<R>")
 
 
 # --- AC-1 -------------------------------------------------------------------
@@ -287,50 +251,6 @@ def test_next_step_phase8_unchanged(tmp_path):
     res = _run([sys.executable, "-c", code], env, proj)
     assert res.returncode == 0, res.stderr
     assert res.stdout.strip() == "None None True", res.stdout
-
-
-# --- AC-6 -------------------------------------------------------------------
-
-def test_session_start_opens_pane_for_active_workflow(tmp_path):
-    cfg = "herdr:\n  enabled: true\n"
-    for source in ("startup", "clear"):
-        proj, log, env = _case(tmp_path, source, cfg, _wf_data(phase="phase5_tdd_red"))
-        res = _banner(proj, env, source)
-        assert res.returncode == 0, res.stderr
-        splits = _wait_kind(log, "pane split")
-        assert splits, f"{source}: kein pane split: {_calls(log)}"
-        assert splits[0][2] == PANE, splits[0]
-        assert _flag(splits[0], "--direction") == "right", splits[0]
-
-        base_proj, _, base_env = _case(tmp_path, f"{source}-plain", cfg,
-                                       _wf_data(phase="phase5_tdd_red"), herdr=False)
-        base = _banner(base_proj, base_env, source)
-        assert base.returncode == 0, base.stderr
-        assert _norm(res, proj, tmp_path / source) == \
-            _norm(base, base_proj, tmp_path / f"{source}-plain")
-        assert res.stderr == base.stderr == "" or res.stderr == base.stderr
-
-
-# --- AC-7 -------------------------------------------------------------------
-
-def test_session_start_no_pane_without_workflow_or_disabled(tmp_path):
-    # Positiv-Kontrolle
-    proj, log, env = _case(tmp_path, "control", "herdr:\n  enabled: true\n",
-                           _wf_data(phase="phase5_tdd_red"))
-    assert _banner(proj, env).returncode == 0
-    assert _wait_kind(log, "pane split"), "Kontrolle: SessionStart oeffnet keinen Pane"
-
-    cases = (
-        ("no-workflow", "herdr:\n  enabled: true\n", None),
-        ("plan-off", "herdr:\n  plan_pane:\n    enabled: false\n",
-         _wf_data(phase="phase5_tdd_red")),
-    )
-    for label, cfg, data in cases:
-        proj, log, env = _case(tmp_path, label, cfg, data)
-        res = _banner(proj, env)
-        assert res.returncode == 0, (label, res.stderr)
-        time.sleep(1.5)
-        assert _of(_calls(log), "pane split") == [], (label, _calls(log))
 
 
 # --- AC-8 -------------------------------------------------------------------
