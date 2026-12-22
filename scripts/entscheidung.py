@@ -134,6 +134,18 @@ def themen_ordner() -> Path:
     return Path(os.environ.get("OPENSPEC_THEMEN_DIR") or Path.home() / ".openspec/themen").resolve()
 
 
+def alte_themen_weg(ziel: Path) -> None:
+    """#1396: entschiedene und erledigte Themen nach 30 Tagen weg; offene bleiben unbegrenzt."""
+    grenze = time.time() - AUFBEWAHREN
+    for pfad in (d for d in ziel.iterdir() if d.is_dir()):
+        t = thema_lesen(pfad)
+        try:
+            if t and t.get("zustand") != "offen" and (pfad / "thema.json").stat().st_mtime < grenze:
+                shutil.rmtree(pfad, ignore_errors=True)
+        except OSError:
+            pass
+
+
 def schluessel_von(ticket: dict, thema: str) -> str:
     """Repo, Nummer, Kurzform des Themas und Prüfwert über den genauen Text; nur [A-Za-z0-9._-]."""
     kurz = unicodedata.normalize("NFKD", thema).encode("ascii", "ignore").decode().lower()
@@ -372,6 +384,7 @@ def ablegen(a) -> int:
     aufraeumen(ziel)
     if themen_ordner().is_dir():  # #1401: liegengebliebene Merkdateien
         aufraeumen(themen_ordner(), (".eingabe-*", ".zug-*"))
+        alte_themen_weg(themen_ordner())
     g["thema_pfad"] = str(themen_ordner() / schluessel_von(g["tickets"][0], g["thema"]))
     datei = (ziel / f"{g['id']}.json").resolve()
     try:

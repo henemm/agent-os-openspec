@@ -1192,3 +1192,19 @@ class TestRunde2:
         anhalten(hook, protokoll, "Neue Frage vorgelegt.")
         assert _themen_verlauf(ablage) == vorher
         assert _themen_verlauf(ablage, LINK)[-1] == ("Leitstand", "Neue Frage vorgelegt.")
+
+
+# --- #1396: alte entschiedene und erledigte Themen räumt `ablegen` weg -------------------------
+
+def test_alte_themen_nach_30_tagen_weg_offene_bleiben(ablage):
+    for name, zustand, tage in (("alt-entschieden", "entschieden", 31), ("alt-erledigt", "erledigt", 31),
+                                ("alt-offen", "offen", 400), ("neu-entschieden", "entschieden", 5)):
+        d = ablage.themen / name
+        d.mkdir(parents=True)
+        (d / "thema.json").write_text(json.dumps({"thema": name, "zustand": zustand, "verlauf": []}), encoding="utf-8")
+        alt = time.time() - tage * 86400
+        os.utime(d / "thema.json", (alt, alt))
+    abgelegt(ablage, frage_beet())
+    übrig = {d.name for d in ablage.themen.iterdir() if d.is_dir()}
+    assert "alt-entschieden" not in übrig and "alt-erledigt" not in übrig
+    assert {"alt-offen", "neu-entschieden"} <= übrig
