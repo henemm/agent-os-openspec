@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.9] - 2026-12-22
+
+### Fixed — Freigabe nach Rücksprung übernehmen (#1465)
+
+- Nach einem Rücksprung auf `phase3_spec` übernimmt `auto-approve` die alte PO-Freigabe, wenn die Spec überarbeitet wurde, ihr eingefrorener Teil (Ziele, Scope, Akzeptanzkriterien, sichtbarer Wortlaut) aber unverändert ist, auch im Modus manual. Das alte PO-Briefing wird wieder registriert, das Freigabe-Protokoll vermerkt „übernommen“ mit dem Hash des eingefrorenen Teils.
+- Geänderter eingefrorener Teil oder unveränderte Spec: neue PO-Freigabe wie bisher.
+
 ## [4.112.8] - 2026-12-22
 
 ### Fixed — Wartepunkte nach dem Leeren kommen aus hc, nicht aus der Stand-Datei (#1466)
