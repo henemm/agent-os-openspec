@@ -788,10 +788,48 @@ def generate_settings_json(project_path: Path, modules: list):
     print(f"  Generated: .claude/settings.json")
 
 
-def generate_settings_json_plugin_mode(project_path: Path, modules: list):
-    """Plugin-Modus (#1435): nur `enabledPlugins` eintragen, Rest der Datei bleibt.
+def _remove_plugin_root_hooks(settings: dict) -> bool:
+    """Entfernt alte `${CLAUDE_PLUGIN_ROOT}/core/hooks/`-Eintraege (#1445).
 
-    Hooks mit `${CLAUDE_PLUGIN_ROOT}` waeren in Projekt-Einstellungen wirkungslos."""
+    Leere Gruppen, Ereignisse und ein leerer `hooks`-Schluessel fallen weg;
+    eigene Hooks des Projekts bleiben. Rueckgabe: ob sich etwas geaendert hat."""
+    hooks = settings.get("hooks")
+    if not isinstance(hooks, dict):
+        return False
+    marker = "${CLAUDE_PLUGIN_ROOT}/core/hooks/"
+    changed = False
+    for event in list(hooks):
+        groups = hooks[event]
+        if not isinstance(groups, list):
+            continue
+        kept_groups = []
+        for group in groups:
+            entries = group.get("hooks") if isinstance(group, dict) else None
+            if not isinstance(entries, list):
+                kept_groups.append(group)
+                continue
+            kept = [h for h in entries if not (isinstance(h, dict)
+                    and marker in str(h.get("command", "")))]
+            if len(kept) != len(entries):
+                changed = True
+                if not kept:
+                    continue
+                group["hooks"] = kept
+            kept_groups.append(group)
+        if kept_groups:
+            hooks[event] = kept_groups
+        else:
+            del hooks[event]
+    if changed and not hooks:
+        del settings["hooks"]
+    return changed
+
+
+def generate_settings_json_plugin_mode(project_path: Path, modules: list):
+    """Plugin-Modus (#1435): `enabledPlugins` eintragen, Rest der Datei bleibt.
+
+    Alte Hook-Eintraege mit `${CLAUDE_PLUGIN_ROOT}` sind in Projekt-Einstellungen
+    wirkungslos und werden entfernt (#1445). Geschrieben wird nur bei Aenderung."""
     path = project_path / ".claude" / "settings.json"
     try:
         settings = json.loads(path.read_text()) if path.exists() else {}
@@ -801,10 +839,16 @@ def generate_settings_json_plugin_mode(project_path: Path, modules: list):
         print("  WARNING: .claude/settings.json nicht lesbar — bleibt unveraendert.")
         return
     enabled = settings.setdefault("enabledPlugins", {})
-    if not any(str(k).startswith("agent-os-openspec@") for k in enabled):
+    added = not any(str(k).startswith("agent-os-openspec@") for k in enabled)
+    if added:
         enabled["agent-os-openspec@henemm-private"] = True
+    cleaned = _remove_plugin_root_hooks(settings)
+    if added or cleaned:
         path.write_text(json.dumps(settings, indent=2) + "\n")
+    if added:
         print("  Updated: .claude/settings.json (enabledPlugins)")
+    if cleaned:
+        print("  Updated: .claude/settings.json (alte Hook-Einträge entfernt)")
 
 
 def install_plugin_mode(project_path: Path, modules: list):
