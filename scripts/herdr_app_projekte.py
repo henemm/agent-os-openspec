@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import herdr_app_leiste  # noqa: E402
-from herdr_app_leiste import app, gezeigtes_layout, lies, schreibe, umschalten  # noqa: E402
+from herdr_app_leiste import app, gezeigtes_layout, lies, neu_laden, schreibe, umschalten  # noqa: E402
 
 WURZEL = Path(__file__).resolve().parents[1]
 NAME, MOD, TICKETS = "projekte", "openspec-projekte", "openspec-tickets"
@@ -101,6 +101,7 @@ def einrichten():
         schreibe(MOD_ORDNER / name, (QUELLE / name).read_bytes())
     schreibe(MOD_ORDNER / "lagebild.js", LAGEBILD_JS.read_bytes())
     schreibe(LAYOUT_DATEI, layout)
+    neu_laden(MOD_ORDNER / "main.js")  # zuletzt, an Ort und Stelle: die laufende App lädt den Mod neu (#1490)
     print("Leiste „Projekte“ eingerichtet.")
     if gezeigt is None:
         print("Die Herdr-App läuft nicht: nach dem Start das Layout „Projekte“ wählen.")
