@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.2] - 2026-12-23
+
+### Fixed — Lokale Zustandsdateien nicht mehr versioniert (#1515)
+
+- `.claude/active_workflow`, `gate-events.jsonl`, `herdr_plan_pane.log`, `scheduled_tasks.lock` und `settings.local.json` waren versehentlich im Repo. Neue Worktrees erbten so einen fremden Workflow, und der Hauptordner ließ sich nicht nachziehen.
+
 ## [4.114.1] - 2026-12-23
 
 ### Fixed — Arbeiten in neuen Repos ohne ersten Commit möglich (#1499)
