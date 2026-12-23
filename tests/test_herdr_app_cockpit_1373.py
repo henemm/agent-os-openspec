@@ -218,7 +218,7 @@ class TestZiffern:
     def test_kopfzeile_zaehlt_alle(self, tmp_path, monkeypatch):  # AC-6
         ohne = zeichnen(tmp_path, monkeypatch)[0]["texte"]
         mit = zeichnen(tmp_path, monkeypatch, favoriten=["kasse"])[0]["texte"]
-        kopf = "1 Epic beauftragt, an keinem wird gearbeitet · 15 offene Epics · 18 von 37 Issues fertig"
+        kopf = "1 Epic beauftragt, noch ohne Sitzung · 15 offene Epics · 18 von 37 Issues fertig"
         assert kopf in ohne and kopf in mit
 
 
@@ -282,7 +282,7 @@ class TestArchiv:
         assert bloecke(b[0]) == ["kasse"] and "lw-e-alt" not in b[1]["ids"]
         assert "3 weitere Projekte" in texte(finde(b[0]["baum"], "lw-weitere"))
         assert "Altlast" not in b[0]["texte"]
-        assert "1 Epic beauftragt, an keinem wird gearbeitet · 15 offene Epics · 18 von 37 Issues fertig" in b[0]["texte"]
+        assert "1 Epic beauftragt, noch ohne Sitzung · 15 offene Epics · 18 von 37 Issues fertig" in b[0]["texte"]
 
 
 NEU = epic(85, "Neuanfang", "neu", [teil(86), teil(87, True)])
