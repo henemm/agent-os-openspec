@@ -587,6 +587,16 @@ def _start_registered(world: GhWorld, proj: Path, name: str, issue="461") -> dic
     return claim
 
 
+def _age_updates(world: GhWorld, issue="461", hours: float = 13) -> None:
+    """#1503: ungepruefte Inhaber (Erreichbar: Terminal) gelten erst nach 12 h ohne
+    Aktualisierung als uebernehmbar; Eintraege entsprechend zurueckdatieren."""
+    data = world.load()
+    for c in data["comments"].get(str(issue), []):
+        c["updated_at"] = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime(
+            "%Y-%m-%dT%H:%M:%SZ")
+    world.save(data)
+
+
 def _date_forms(iso_ts: str) -> list:
     ts = datetime.strptime(iso_ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     local = ts.astimezone()
@@ -673,6 +683,7 @@ def test_uebernehmen_setzt_fremden_eintrag_und_startet(world):
     proj_a = world.project("rechner-a", label="iMac")
     proj_b = world.project("rechner-b", label="Server")
     _start_registered(world, proj_a, ALPHA)
+    _age_updates(world)
 
     res = world.run(proj_b, "start", BETA, "--uebernehmen")
     _ok(res, "start --uebernehmen")
@@ -1100,6 +1111,7 @@ def test_f003_uebernommener_eintrag_wird_nicht_wieder_aktiv(world):
     proj_a = world.project("rechner-a", label="iMac")
     proj_b = world.project("rechner-b", label="Server")
     claim = _start_registered(world, proj_a, ALPHA)
+    _age_updates(world)
     _ok(world.run(proj_b, "start", BETA, "--uebernehmen"), "start --uebernehmen")
     assert _status(world.claim_of(ALPHA)["body"]) == "übernommen"
 

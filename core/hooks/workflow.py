@@ -8422,8 +8422,68 @@ def handoff_prompt(number: int, open_rest: "list[int]", auftrag: dict, hooks: st
     ] + extra)
 
 
+_HANDOFF_BELEGT: list = []  # #1503: von `handoff_route` uebersprungene Issues
+
+
+def _handoff_repo_roots() -> list:
+    """Projektordner und (im Worktree) Haupt-Repo, normalisiert. Wirft nie."""
+    try:
+        root = str(find_project_root().resolve())
+    except Exception:
+        return []
+    roots = [root]
+    if "/.claude/worktrees/" in root:
+        roots.append(root.split("/.claude/worktrees/", 1)[0])
+    return roots
+
+
+def _handoff_label_belegt(n: int, terms: list, roots: list) -> bool:
+    """Ein anderes Terminal dieses Repos traegt `openspec.ticket=<n>` (#1503)."""
+    import herdr_env
+    own = herdr_env.hc_terminal()
+    for t in terms:
+        labels = t.get("labels") if isinstance(t.get("labels"), dict) else {}
+        if str(labels.get("openspec.ticket") or "") != str(n):
+            continue
+        if own and own in (t.get("id"), t.get("address")):
+            continue
+        cwd = os.path.realpath(os.path.expanduser(str(t.get("cwd") or "")))
+        if any(cwd == r or cwd.startswith(r + "/") for r in roots):
+            return True
+    return False
+
+
+def _handoff_claim_belegt(n: int, mod, cfg, terms: list, weg: list) -> bool:
+    """Fremder aktiver Eintrag mit lebt/unklar/ungeprueft; Lesefehler: frei (#1503)."""
+    import claim_inhaber
+    try:
+        is_open, entries = mod.read_claims(n, cfg["timeout"])
+    except Exception:
+        return False
+    keep = (claim_inhaber.LEBT, claim_inhaber.UNKLAR, claim_inhaber.UNGEPRUEFT)
+    return any(claim_inhaber.lage(e, terms, weg) in keep
+               for e in mod.valid_entries(entries, is_open))
+
+
+def _handoff_belegt(candidates: list) -> set:
+    """Nummern, die eine andere Sitzung haelt (#1503). Kill-Switch: leer. Wirft nie."""
+    try:
+        import issue_claim
+        cfg = issue_claim.settings()
+        if not cfg["enabled"] or not candidates:
+            return set()
+        import claim_inhaber
+        terms, weg = claim_inhaber.terminals()
+        roots = _handoff_repo_roots()
+        return {n for n in candidates if _handoff_label_belegt(n, terms, roots)
+                or _handoff_claim_belegt(n, issue_claim, cfg, terms, weg)}
+    except Exception:
+        return set()
+
+
 def handoff_route() -> "tuple[str, int | None, dict | None]":
-    """(Weg none|cloud|herdr|inline, naechstes Issue, Auftrag) nach #667. Wirft nie."""
+    """(Weg none|cloud|herdr|inline, naechstes Issue, Auftrag) nach #667. Wirft nie.
+    Ueberspringt Issues, die eine andere Sitzung haelt (#1503, `_HANDOFF_BELEGT`)."""
     try:
         if not auftrag_settings()["enabled"]:
             return "none", None, None
@@ -8431,7 +8491,10 @@ def handoff_route() -> "tuple[str, int | None, dict | None]":
         if not auftrag:
             return "none", None, None
         own = _handoff_own_issue()
-        nxt = next((n for n in auftrag_open_issues(auftrag) if n != own), None)
+        candidates = [n for n in auftrag_open_issues(auftrag) if n != own]
+        belegt = _handoff_belegt(candidates)
+        _HANDOFF_BELEGT[:] = [n for n in candidates if n in belegt]
+        nxt = next((n for n in candidates if n not in belegt), None)
         if nxt is None or not auftrag["autark"] or autonomy_mode() != "auto":
             return "none", nxt, auftrag
         if os.environ.get("CLAUDE_CODE_REMOTE", "").strip().lower() == "true":
@@ -9055,6 +9118,7 @@ def cmd_handoff(args: list[str]) -> None:
         _cmd_handoff_same(start)
         return
     route, nxt, auftrag, prompt = "none", None, None, None
+    _HANDOFF_BELEGT.clear()
     try:
         route, nxt, auftrag = handoff_route()
         root = find_project_root()
@@ -9067,6 +9131,8 @@ def cmd_handoff(args: list[str]) -> None:
         route, prompt = "none", None
     print(f"HANDOFF={route}")
     print(f"NEXT={nxt if nxt is not None else 'none'}")
+    if _HANDOFF_BELEGT:  # #1503: direkt nach NEXT=
+        print(f"BELEGT={','.join(str(n) for n in _HANDOFF_BELEGT)}")
     if route == "cloud":
         print(f"REPO_URL={_handoff_repo_url(root)}")
     done = {}
