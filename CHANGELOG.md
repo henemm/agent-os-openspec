@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.113.3] - 2026-12-23
+
+### Added — Regeldatei für die automatische Einordnung neuer Issues (#704)
+- `.github/einordnung.md` mit Regeln für Ort (`cloud`/`imac`/`server`), Art, Meilenstein und Epic; Verweis in `CLAUDE.md`.
+
 ## [4.113.2] - 2026-12-23
 
 ### Fixed — Cockpit lädt nach dem Einrichten neu, Übersicht bleibt brauchbar (#1490)
