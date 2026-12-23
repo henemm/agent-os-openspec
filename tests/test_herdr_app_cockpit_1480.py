@@ -79,8 +79,8 @@ class TestFreigabeVomHookAngenommen:
 
     def test_spaetere_neue_frage_gilt_wieder(self, js):  # R2: nur nach der letzten Fußzeile
         s = sitzung("t1")
-        text = "  ❗ Du: approved\n❯ approved\n  ⎿  " + BLOCK + "\n❯ weiter\n⏺ fertig\n  ❗ Du: go — Ergebnis abnehmen" + UNTEN
-        assert [x["antworten"][0]["wort"] for x in js(STAPEL, s=[s], lesen=gelesen("t1", text))] == ["go"]
+        text = "  ❗ Du: approved\n❯ approved\n  ⎿  " + BLOCK + "\n❯ weiter\n⏺ fertig\n  ❗ Du: override — Sperre aufheben" + UNTEN
+        assert [x["antworten"][0]["wort"] for x in js(STAPEL, s=[s], lesen=gelesen("t1", text))] == ["override"]
 
 
 @braucht_node

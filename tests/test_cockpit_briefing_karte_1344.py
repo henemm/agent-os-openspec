@@ -143,7 +143,7 @@ class TestStapel:
         assert x["art"] == "Freigabe" and x["antworten"][0]["wort"] == "approved", x
         assert x["grundlagePfad"] == PFAD
 
-    @pytest.mark.parametrize("naechstes", ["go", "override", "jetzt ist ein Test möglich"])
+    @pytest.mark.parametrize("naechstes", ["override", "jetzt ist ein Test möglich"])  # go entfällt (#1491)
     def test_andere_freigaben_tragen_keinen_pfad(self, js, naechstes):  # AC-3
         [x] = js(STAPEL, s=[mit_briefing(freigabe_labels(naechstes))])
         assert x["art"] in ("Freigabe", "Ausnahme", "Gerätetest") and x["antworten"], x

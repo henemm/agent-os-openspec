@@ -35,7 +35,7 @@ _S="${_H%/core/hooks}/scripts"; [ "$_H" = ".claude/hooks" ] && _S=".claude/scrip
 ## Ablauf
 
 1. `40-tdd-red`, dann `50-implement` bis einschließlich Step 6.
-2. Die GREEN-Freigabe mit `go` wird im Rollenablauf nicht erfragt (PO, 17.12.2026); `auto-green` darf wie heute greifen. Die unabhängige Prüfung folgt in eigener Sitzung.
+2. Die GREEN-Freigabe gibt `auto-green` (in jedem Modus, #1491), der PO wird nicht gefragt, auch nicht mit `go`. Die unabhängige Prüfung folgt in eigener Sitzung.
 3. Keine Versions-Erhöhung, Notiz `changes/<N>-<kurz>.md` (#1326).
 4. Committen (`git commit` ohne vorangestelltes `cd`), dann `$WF phase phase6b_adversary`. Sperrt eine Sperre den Commit (etwa fehlender Lauf-Stempel bei `qa_gate.require_run`, kein Ticket-Zweig), nie umgehen: Änderungen uncommittet lassen, per `workflow.py note` festhalten, weiter mit `phase phase6b_adversary`; Prüfen committet nach VERIFIED.
 5. Nach einem BROKEN der Prüfung: genau die Befunde aus der Übergabe beheben, nicht committen (die Sperre erlaubt es nicht, sie wird nicht umgangen), dann `workflow.py phase phase6b_adversary`.

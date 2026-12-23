@@ -301,9 +301,9 @@ def test_kill_switch_restores_old_behaviour(tmp_path):
     assert not _state(project).get("budget_events")
     assert _budget_events_of(project) == []
 
-    # Fenster: feature-fast haette 30 min, mit Kill-Switch gelten 15 min -> 20 min alter Lock blockt
+    # Batch-Fenster entfaellt seit #1491: das Gate sperrt auch mit Kill-Switch nicht
     gate_project = _gate_project(tmp_path / "gate", KILL_SWITCH_CONFIG, "feature-fast", age_min=20)
-    assert _run_gate(gate_project).returncode == 2
+    assert _run_gate(gate_project).returncode == 0
 
 
 # --- AC-8: Batch-Fenster je Stufe ----------------------------------------
@@ -330,14 +330,12 @@ def _run_gate(project: Path) -> subprocess.CompletedProcess:
 
 
 def test_batch_window_depends_on_stage(tmp_path):
-    """AC-8: 20 Minuten alter Lock: feature-fast (30 min) erlaubt, feature (15 min) blockiert."""
-    fast = _gate_project(tmp_path / "fast", BUDGET_CONFIG, "feature-fast", age_min=20)
-    full = _gate_project(tmp_path / "full", BUDGET_CONFIG, "feature", age_min=20)
-    assert _run_gate(fast).returncode == 0
-    assert _run_gate(full).returncode == 2
-    # ohne Config bleibt das bisherige Verhalten (15 min) auch fuer feature-fast
-    bare = _gate_project(tmp_path / "bare", None, "feature-fast", age_min=20)
-    assert _run_gate(bare).returncode == 2
+    """AC-8, seit #1491: das Gate sperrt in keiner Stufe mehr, auch nach Fensterablauf."""
+    for name, config, wf_type in (("fast", BUDGET_CONFIG, "feature-fast"),
+                                  ("full", BUDGET_CONFIG, "feature"),
+                                  ("bare", None, "feature-fast")):
+        project = _gate_project(tmp_path / name, config, wf_type, age_min=20)
+        assert _run_gate(project).returncode == 0, name
 
 
 # --- AC-9: Abschluss-LoC --------------------------------------------------

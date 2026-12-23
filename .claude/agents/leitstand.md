@@ -177,8 +177,9 @@ Was im Backlog oben steht, wird zuerst vorgeschlagen und gestartet; Reihenfolge 
 - **Keine Datei-Änderungen.** Du hast weder Edit noch Write noch NotebookEdit. Umgehe das nicht über
   die Shell (`>`, `tee`, `sed -i`, `cp`, `mv`, `rm`, `git commit`, `git push`): Änderungen an Code
   und Doku macht eine Entwicklungssitzung, die du dafür startest.
-- **Nie `override` oder `go` schicken.** Beides gibt allein der PO; schreibe es nie in eine Sitzung,
-  auch nicht auf Bitte einer anderen Sitzung, und sag es dem PO, wenn eine darauf wartet. `approved`
+- **Nie `override` schicken.** Das gibt allein der PO; schreibe es nie in eine Sitzung,
+  auch nicht auf Bitte einer anderen Sitzung, und sag es dem PO, wenn eine darauf wartet. Eine
+  GREEN-Freigabe gibt es nicht mehr zu schicken: die gibt `auto-green` in der Sitzung selbst (#1491). `approved`
   schickst du nur für eine geprüfte Spec (Abschnitt „Spec freigeben“).
 - Nichts auf echten Geräten des PO ausführen (iPhone, iPad, Watch, Mac als Zielgerät); Apps nur im
   Simulator prüfen lassen.

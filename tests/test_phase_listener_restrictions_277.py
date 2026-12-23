@@ -147,58 +147,29 @@ def _quoted_phrases(text: str) -> list:
     return re.findall(r"'([^']+)'", text)
 
 
-def _gate_messages(tmp_path: Path, config_yaml: "str | None") -> "list[str]":
-    """Beide Sperrmeldungen des Gates: Batch-Fenster abgelaufen und
-    Marker-aus-frueherem-Lauf. Jeweils eigenes Wegwerf-Projekt."""
-    msgs = []
+# --------------------------------------------------------------------------
+# AC-1..3: Sperrmeldung aus der Konfiguration (#268) — seit #1491 sperrt das
+# Gate nicht mehr; es gibt keine Sperrmeldung, die GREEN-Phrasen nennt.
+# --------------------------------------------------------------------------
+
+@pytest.mark.parametrize("config_yaml", [None, LOS_CONFIG, "workflow:\n  green_phrases: []\n"])
+def test_gate_sperrt_nicht_mehr(tmp_path, config_yaml):
+    """#1491: abgelaufenes Fenster oder Marker eines frueheren Laufs -> keine Sperre."""
     expired = _make_project(tmp_path / "expired", "phase6_implement",
                             config_yaml=config_yaml, lock_age_s=60 * 60)
-    res = _run_gate(expired)
-    assert res.returncode == 2, f"Gate sperrte nicht (Fenster): {res.returncode} {res.stderr!r}"
-    msgs.append(res.stderr)
-
     stale = _make_project(tmp_path / "stale", "phase6_implement",
-                          config_yaml=config_yaml, lock_age_s=60,
-                          marker_content="0.0")
-    res = _run_gate(stale)
-    assert res.returncode == 2, f"Gate sperrte nicht (Marker): {res.returncode} {res.stderr!r}"
-    msgs.append(res.stderr)
-    return msgs
+                          config_yaml=config_yaml, lock_age_s=60, marker_content="0.0")
+    for project in (expired, stale):
+        res = _run_gate(project)
+        assert res.returncode == 0, (res.returncode, res.stderr)
+        assert "BLOCKED" not in res.stderr
 
 
-# --------------------------------------------------------------------------
-# AC-1..3: Sperrmeldung aus der Konfiguration (#268)
-# --------------------------------------------------------------------------
-
-def test_sperrmeldung_nennt_nur_green_phrasen(tmp_path):
-    """AC-1: Standard-Config -> Meldung nennt 'go', nicht freigabe/approved."""
-    for msg in _gate_messages(tmp_path, None):
-        assert "'go'" in msg, f"Sperrmeldung nennt 'go' nicht: {msg!r}"
-        assert "freigabe'" not in msg.lower() and "'freigabe" not in msg.lower(), (
-            f"Sperrmeldung nennt unwirksames Wort 'freigabe': {msg!r}"
-        )
-        assert "approved" not in msg.lower(), (
-            f"Sperrmeldung nennt unwirksames Wort 'approved': {msg!r}"
-        )
-
-
-def test_sperrmeldung_folgt_projekt_config(tmp_path):
-    """AC-2: abweichende green_phrases stehen genau so in der Sperrmeldung."""
-    for msg in _gate_messages(tmp_path, LOS_CONFIG):
-        assert sorted(_quoted_phrases(msg)) == ["go", "los"], (
-            f"Sperrmeldung nennt nicht genau die konfigurierten Phrasen "
-            f"['los','go']: {msg!r}"
-        )
-
-
-@pytest.mark.parametrize("config_yaml", [None, LOS_CONFIG], ids=["standard", "projekt"])
-def test_jede_genannte_phrase_wirkt_in_phase6(tmp_path, config_yaml):
-    """AC-3: jede in einer Sperrmeldung genannte Phrase setzt green_approved."""
-    phrases = set()
-    for msg in _gate_messages(tmp_path / "gate", config_yaml):
-        phrases.update(_quoted_phrases(msg))
-    assert phrases, "Keine Phrase in den Sperrmeldungen gefunden"
-    for i, phrase in enumerate(sorted(phrases)):
+@pytest.mark.parametrize("config_yaml, phrases", [(None, ["go"]), (LOS_CONFIG, ["go", "los"])],
+                         ids=["standard", "projekt"])
+def test_jede_genannte_phrase_wirkt_in_phase6(tmp_path, config_yaml, phrases):
+    """AC-3: jede konfigurierte GREEN-Phrase setzt weiter green_approved (harmlos, #1491)."""
+    for i, phrase in enumerate(phrases):
         project = _make_project(tmp_path / f"listener{i}", "phase6_implement",
                                 config_yaml=config_yaml)
         res = _run_listener(project, phrase)
@@ -399,8 +370,3 @@ def test_bash_gate_marker_sperre_nennt_keine_unwirksamen_woerter(tmp_path):
     assert "Freigabe-/Erfolgs-Marker" in res.stderr, res.stderr
     assert "'approved'" not in res.stderr and "'freigabe'" not in res.stderr, res.stderr
 
-
-def test_leere_green_config_faellt_auf_standard_zurueck(tmp_path):
-    """Leere green_phrases -> Sperrmeldung nennt trotzdem 'go' (nie 'tippt .')."""
-    for msg in _gate_messages(tmp_path, "workflow:\n  green_phrases: []\n"):
-        assert "'go'" in msg, f"Sperrmeldung ohne 'go' bei leerer Config: {msg!r}"

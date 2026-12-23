@@ -557,9 +557,10 @@ WAIT_CASES = [
     ("gruen-auto", "auto", P3, "green", {}, False),
     ("ohne-briefing", "manual", P3, None, {}, False),
     ("andere-phase", "manual", P5, "red", {}, False),
+    # #1491: auch manual wartet in phase6 nie auf den PO (auto-green gibt frei)
     ("p6-gruen-manual", "manual", P6, None,
      {"last_test_run": {"result": "passed", "runner": "pytest", "at": "x"},
-      "green_approved": False}, True),
+      "green_approved": False}, False),
     ("p6-gruen-auto", "auto", P6, None,
      {"last_test_run": {"result": "passed", "runner": "pytest", "at": "x"},
       "green_approved": False}, False),

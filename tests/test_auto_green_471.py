@@ -229,10 +229,12 @@ def test_auto_green_records_approval_with_evidence(tmp_path):
 # --- AC-3 -------------------------------------------------------------------
 
 @pytest.mark.parametrize("mode", ["manual", None])
-def test_human_in_manual_mode_state_unchanged(tmp_path, mode):
-    """AC-3: manual bzw. kein autonomy-Abschnitt -> human, State byte-identisch."""
+def test_manual_mode_also_done(tmp_path, mode):
+    """AC-3, seit #1491: auch manual bzw. ohne autonomy-Abschnitt -> done."""
     proj = _project(tmp_path, mode=mode)
-    _assert_human_unchanged(proj)
+    verdict, res = _auto_green(proj)
+    assert verdict == "done", res.stdout
+    assert _state(proj)["green_approved"] is True
 
 
 # --- AC-4 -------------------------------------------------------------------
@@ -288,27 +290,26 @@ def test_human_when_already_green_approved(tmp_path):
 # --- AC-9 -------------------------------------------------------------------
 
 def test_settings_local_auto_has_no_effect(tmp_path):
-    """AC-9: auto nur in settings.local.json, wirksame Config ohne Auto -> human."""
+    """AC-9, seit #1491: der Modus zaehlt nicht mehr; settings.local.json aendert
+    nichts, ein gueltiges Artefakt ergibt done wie ohne Datei."""
     proj = _project(tmp_path, mode=None)
     (proj / "openspec.yaml").write_text("project:\n  name: x\n")
-    local = json.dumps({"autonomy": {"mode": "auto"}})
+    local = json.dumps({"autonomy": {"mode": "manual"}})
     (proj / ".claude" / "settings.local.json").write_text(local)
     (proj / "settings.local.json").write_text(local)
-    _assert_human_unchanged(proj)
+    verdict, res = _auto_green(proj)
+    assert verdict == "done", res.stdout
 
 
 # --- AC-10 ------------------------------------------------------------------
 
 def test_broken_inputs_fail_closed(tmp_path):
-    """AC-10: kaputter State, kaputte Config, fehlender Workflow -> human, nichts veraendert."""
+    """AC-10: kaputter State, fehlender Workflow -> human, nichts veraendert.
+    Die kaputte Config entfaellt seit #1491: der Modus wird nicht mehr gelesen."""
     # a) kaputter State (kein JSON)
     a = _project(tmp_path / "a")
     _wf_path(a).write_text("{not json")
     _assert_human_unchanged(a)
-    # b) nicht lesbare Config
-    b = _project(tmp_path / "b")
-    (b / "openspec.yaml").write_text("autonomy: [unclosed\n  mode: : auto\n\t- x")
-    _assert_human_unchanged(b)
     # c) fehlender aktiver Workflow (weder Datei noch Env-Var)
     c = _project(tmp_path / "c")
     (c / ".claude" / "active_workflow").unlink()
@@ -343,18 +344,17 @@ def test_gate_auto_mode_no_block_after_window_with_existing_lock(tmp_path):
 
 # --- AC-13 ------------------------------------------------------------------
 
-def test_gate_manual_mode_unchanged(tmp_path):
-    """AC-13: manual -> alter Lock blockt (Exit 2), erster Edit legt Lock an."""
+def test_gate_manual_mode_never_blocks(tmp_path):
+    """AC-13, seit #1491: auch manual -> alter Lock blockt nicht, kein neuer Lock."""
     proj = _project(tmp_path / "old", mode="manual")
     _write_lock(proj, created=time.time() - 20 * 60)
     res = _run_gate(proj)
-    assert res.returncode == 2, (res.returncode, res.stderr)
-    assert "BLOCKED" in res.stderr
+    assert res.returncode == 0, (res.returncode, res.stderr)
 
     fresh = _project(tmp_path / "fresh", mode="manual")
     res = _run_gate(fresh)
     assert res.returncode == 0, res.stderr
-    assert _lock_path(fresh).exists(), "Erster Edit ohne Lock legt den Lock weiterhin an"
+    assert not _lock_path(fresh).exists(), "Das Gate legt keinen Lock mehr an"
 
 
 # --- AC-14 ------------------------------------------------------------------
@@ -371,23 +371,20 @@ runpy.run_path({gate!r}, run_name="__main__")
 """
 
 
-def test_gate_falls_back_to_manual_on_error(tmp_path):
-    """AC-14: autonomy_mode() wirft -> Gate verhaelt sich wie manual (fail-closed)."""
+def test_gate_ignores_broken_autonomy_mode(tmp_path):
+    """AC-14, seit #1491: autonomy_mode() wirft -> Gate erlaubt trotzdem, ohne Lock."""
     wrapper = tmp_path / "gate_wrapper.py"
     wrapper.write_text(_GATE_WRAPPER.format(hooks=str(HOOKS_DIR), gate=str(GATE_PY)))
 
-    # Config auto, alter Lock: manual-Verhalten = Block
     old = _project(tmp_path / "old", mode="auto")
     _write_lock(old, created=time.time() - 20 * 60)
     res = _run_hook(wrapper, old, {"tool_input": {"file_path": "src/foo.py"}})
-    assert res.returncode == 2, (res.returncode, res.stdout, res.stderr)
-    assert "BLOCKED" in res.stderr
+    assert res.returncode == 0, (res.returncode, res.stdout, res.stderr)
 
-    # Config auto, kein Lock: manual-Verhalten = Lock wird angelegt
     fresh = _project(tmp_path / "fresh", mode="auto")
     res = _run_hook(wrapper, fresh, {"tool_input": {"file_path": "src/foo.py"}})
     assert res.returncode == 0, res.stderr
-    assert _lock_path(fresh).exists()
+    assert not _lock_path(fresh).exists()
 
 
 # --- AC-15 ------------------------------------------------------------------
@@ -414,13 +411,13 @@ def _step6(text: str) -> str:
 
 
 def test_command_and_skill_branch_on_autonomy():
-    """AC-16: Command und Skill verzweigen in Step 6 nach Modus; kein Skill-Drift."""
-    needed = ("workflow.py autonomy", "AUTONOMY=auto", "workflow.py auto-green",
-              "AUTO_GREEN=done", "AUTO_GREEN=human", "`go`")
+    """AC-16, seit #1491: Step 6 ruft auto-green in jedem Modus, fragt nie nach go."""
+    needed = ("workflow.py auto-green", "AUTO_GREEN=done", "AUTO_GREEN=human")
     for rel in ("core/commands/50-implement.md", "skills/50-implement/SKILL.md"):
         step = _step6((REPO_ROOT / rel).read_text())
         for token in needed:
             assert token in step, f"{rel}: Step 6 enthaelt '{token}' nicht"
+        assert "AUTONOMY=manual" not in step and "schreibe `go`" not in step, rel
     res = subprocess.run([sys.executable, "scripts/sync_skills.py", "--check"],
                          capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=120)
     assert res.returncode == 0, f"Skill-Drift: {res.stdout!r} {res.stderr!r}"

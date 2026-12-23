@@ -96,116 +96,30 @@ def _gate_events(project: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-class TestAC1StaleMarkerContentMismatch:
-    def test_ac1_stale_marker_content_mismatch_blocks_and_discards(self, tmp_path):
+class TestGateIgnoresLockAndMarker1491:
+    """#1491: Das Gate sperrt nie mehr wegen fehlendem „go“; Lock und Marker
+    eines frueheren Laufs bleiben unberuehrt, ein neuer Lock entsteht nicht."""
+
+    import pytest
+
+    @pytest.mark.parametrize("lock_created, marker", [
+        (None, None), (None, "12345.0"), (1000.0, None),
+        (1000.0, "999.0"), (555.5, "555.5"),
+    ])
+    def test_gate_allows_and_leaves_files_untouched(self, tmp_path, lock_created, marker):
         project, wf = _make_project(tmp_path)
-        lock_path = _write_lock(project, wf, created=1000.0)
-        marker_path = _write_marker(project, wf, "999.0")  # passt nicht zum lebenden Lock
+        lock = _write_lock(project, wf, created=lock_created) if lock_created else None
+        mark = _write_marker(project, wf, marker) if marker else None
+        before = {p: p.read_bytes() for p in (lock, mark) if p}
 
         result = _run_gate(project, wf)
 
-        assert result.returncode == 2
-        assert "BLOCKED" in result.stderr
-        assert not marker_path.exists(), "Ungueltiger Marker muss verworfen werden"
-        assert lock_path.exists(), "Lock bleibt bestehen, neue Freigabe wird verlangt"
-
-
-class TestAC2MarkerWithoutLockIsDiscarded:
-    def test_ac2_marker_without_lock_discarded_and_treated_as_fresh(self, tmp_path):
-        project, wf = _make_project(tmp_path)
-        marker_path = _write_marker(project, wf, "12345.0")
-        assert not _lock_path(project, wf).exists()
-
-        result = _run_gate(project, wf)
-
-        assert result.returncode == 0
-        assert not marker_path.exists(), "Marker ohne Lock ist keine gueltige Freigabe"
-        assert _lock_path(project, wf).exists(), "Gate legt frischen Lock an wie bei unbekanntem Workflow"
-
-
-class TestAC3MatchingMarkerAllows:
-    def test_ac3_matching_marker_clears_lock_and_allows(self, tmp_path):
-        project, wf = _make_project(tmp_path)
-        lock_path = _write_lock(project, wf, created=555.5)
-        marker_path = _write_marker(project, wf, "555.5")
-
-        result = _run_gate(project, wf)
-
-        assert result.returncode == 0
-        assert not marker_path.exists()
-        assert not lock_path.exists()
-
-
-class TestAC4ReusedWorkflowNameDoesNotAutoUnlock:
-    def test_ac4_reused_workflow_name_stale_marker_does_not_unlock_new_run(self, tmp_path):
-        project, wf = _make_project(tmp_path)
-        # Alter Marker eines abgeschlossenen Laufs liegt noch herum (siehe Issue: 9 solcher
-        # Dateien im Arbeitsbaum), der zugehoerige Lock existiert nicht mehr — ein neuer
-        # Workflow desselben Namens beginnt gerade erst.
-        marker_path = _write_marker(project, wf, "111111.0")
-
-        result = _run_gate(project, wf, file_path="src/new_feature.py")
-
-        assert result.returncode == 0, "Erster Edit des neuen Laufs bleibt erlaubt"
-        assert not marker_path.exists(), "Alter Marker darf NICHT als Freigabe fuer den neuen Lauf zaehlen"
-        new_lock_path = _lock_path(project, wf)
-        assert new_lock_path.exists()
-        new_lock = json.loads(new_lock_path.read_text())
-        assert new_lock["created"] != 111111.0, "Frischer Lock, nicht der alte Zeitstempel"
-
-
-class TestAC4bStaleLockMarkerPairAcrossWorkflowLifetimes:
-    def test_ac4b_stale_lock_marker_pair_from_reused_name_does_not_unlock(self, tmp_path):
-        project, wf = _make_project(tmp_path)
-        # Zueinander passendes Lock+Marker-Paar aus einem FRUEHEREN Lauf gleichen Namens
-        lock_path = _write_lock(project, wf, created=222222.0,
-                                workflow_created="2026-01-01T00:00:00.000000")
-        marker_path = _write_marker(project, wf, "222222.0")
-
-        result = _run_gate(project, wf, file_path="src/new_feature.py")
-
-        assert result.returncode == 0, "Erster Edit des neuen Laufs bleibt erlaubt"
-        assert not marker_path.exists(), "Alter Marker darf den neuen Lauf nicht entsperren"
-        assert lock_path.exists(), "Frischer Lock fuer den neuen Lauf statt Entsperren"
-        new_lock = json.loads(lock_path.read_text())
-        assert new_lock["created"] != 222222.0, "Alter Lock wurde verworfen, nicht wiederverwendet"
-        assert new_lock["workflow_created"] == _WF_CREATED
-
-
-class TestAC5RejectedMarkerIsLogged:
-    def test_ac5_rejected_marker_is_logged_to_gate_events(self, tmp_path):
-        project, wf = _make_project(tmp_path)
+        assert result.returncode == 0, result.stderr
+        assert "BLOCKED" not in result.stderr
+        assert {p: p.read_bytes() for p in before} == before
+        if lock is None:
+            assert not _lock_path(project, wf).exists(), "Gate legt keinen Lock mehr an"
         assert _gate_events(project) == []
-
-        # Mismatch-Fall (AC-1)
-        _write_lock(project, wf, created=42.0)
-        _write_marker(project, wf, "41.0")
-        mismatch_result = _run_gate(project, wf)
-        assert mismatch_result.returncode == 2
-
-        events_after_mismatch = _gate_events(project)
-        assert any(e.get("hook") == "post_implementation_gate" for e in events_after_mismatch), (
-            "Mismatch-Ablehnung muss ueber block() geloggt werden"
-        )
-
-        # Lock-loser Verwurf (AC-2/AC-4), eigener Workflow-Name zur sauberen Isolation
-        wf2 = "wf-134-lockless"
-        (project / ".claude" / "workflows" / f"{wf2}.json").write_text(json.dumps({
-            "name": wf2, "workflow_type": "feature", "current_phase": "phase6_implement",
-        }))
-        _write_marker(project, wf2, "77.0")
-        lockless_result = _run_gate(project, wf2)
-        assert lockless_result.returncode == 0
-
-        events_after_lockless = _gate_events(project)
-        assert len(events_after_lockless) > len(events_after_mismatch), (
-            "Auch der nicht-blockierende Verwurf muss einen eigenen Log-Eintrag erzeugen"
-        )
-        new_events = events_after_lockless[len(events_after_mismatch):]
-        assert any(
-            e.get("hook") == "post_implementation_gate" and "Pruflauf" in e.get("reason", "")
-            for e in new_events
-        ), "Log-Grund muss den fehlenden aktiven Pruflauf-Lock nennen"
 
 
 class TestAC6GreenApprovalWritesLockTimestamp:
@@ -238,38 +152,3 @@ class TestAC7GreenApprovalWithoutLockWritesNoMarker:
         assert wf_state.get("green_approved") is True, (
             "GREEN-Freigabe selbst bleibt im State wirksam, nur das Gate entsperrt sich nicht automatisch"
         )
-
-
-class TestIssue300MissingIdentity:
-    """#300: Lock im Alt-Format (ohne workflow_created) trifft auf Workflow ohne
-    `created` — None == None durfte nicht als 'dieselbe Instanz' gelten."""
-
-    def _project_without_created(self, tmp_path):
-        project, wf = _make_project(tmp_path)
-        wf_file = project / ".claude" / "workflows" / f"{wf}.json"
-        data = json.loads(wf_file.read_text())
-        del data["created"]
-        wf_file.write_text(json.dumps(data))
-        return project, wf
-
-    def test_legacy_lock_with_matching_marker_is_not_an_approval(self, tmp_path):
-        project, wf = self._project_without_created(tmp_path)
-        _lock_path(project, wf).write_text(json.dumps({"workflow": wf, "created": 1000.0}))
-        marker = _write_marker(project, wf, "1000.0")
-
-        _run_gate(project, wf)
-
-        assert not marker.exists(), "Marker eines nicht zuordenbaren Locks gilt nicht"
-        lock = json.loads(_lock_path(project, wf).read_text())
-        assert lock["created"] != 1000.0, "Alt-Lock muss durch frischen Lock ersetzt sein"
-
-    def test_gate_still_works_for_workflow_without_created(self, tmp_path):
-        """Kein Fail-open: der vom Gate selbst geschriebene Lock bleibt gueltig."""
-        import time
-        project, wf = self._project_without_created(tmp_path)
-        assert _run_gate(project, wf).returncode == 0  # legt Lock an
-        lock = json.loads(_lock_path(project, wf).read_text())
-        lock["created"] = time.time() - 10 * 3600  # Batch-Fenster sicher abgelaufen
-        _lock_path(project, wf).write_text(json.dumps(lock))
-        r = _run_gate(project, wf)
-        assert r.returncode == 2 and "BLOCKED" in r.stderr, r.stderr

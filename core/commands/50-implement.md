@@ -49,16 +49,16 @@ GRUEN → Step 4; ROT → Fehlermeldung per `SendMessage` an denselben developer
 Gezielter Lauf (#804; Suite nur 8d `qa_gate.py --run`); Orchestrator registriert:
 `python3 .claude/hooks/workflow.py add-artifact test_output "docs/artifacts/[workflow]/green-targeted.txt" "PASSED" phase6_implement`
 
-### Step 6: User-Freigabe der GREEN-Ergebnisse (PFLICHT)
+### Step 6: GREEN-Freigabe per `auto-green` (PFLICHT, jeder Modus)
 
-Autonomie prüfen (`workflow.py autonomy`); bei `AUTONOMY=auto` (#471) `workflow.py auto-green`:
-`AUTO_GREEN=done` → Zusammenfassung unten als reine Information (ohne `go`-Zeile, ohne Rückfrage), weiter mit Step 7;
-`AUTO_GREEN=human` → `REASON=` nennen, wie `manual`.
-
-**Bei `AUTONOMY=manual` oder `AUTO_GREEN=human`: STOP! Du darfst NICHT weitermachen ohne User-Freigabe!**
+`workflow.py auto-green` (#471, in jedem Modus seit #1491; keine PO-Freigabe, kein Freigabewort):
+`AUTO_GREEN=done` → Zusammenfassung unten als reine Information (ohne Rückfrage), weiter mit Step 7;
+`AUTO_GREEN=human` → `REASON=` nennen und die Ursache selbst beheben (Tests grün machen, gezielten Lauf neu
+nach `green-targeted.txt`, Step 4 registrieren, `auto-green` erneut). Bei `REASON=Stop-Lock aktiv` anhalten, bis der Stop aufgehoben ist.
+Den PO nie um die GREEN-Freigabe bitten; `green_approved` nie per `set-field` setzen.
 
 ---
-**Implementierung fertig — deine Freigabe bitte.**
+**Implementierung fertig.**
 
 **Was wurde umgesetzt?** [1–2 Sätze aus Nutzerperspektive — kein Code, keine Dateinamen]
 
@@ -66,11 +66,9 @@ Autonomie prüfen (`workflow.py autonomy`); bei `AUTONOMY=auto` (#471) `workflow
 
 **Qualitätsprüfungen:** [N] Tests ✅ bestanden · **Auffälligkeiten:** [alles Aufgefallene — oder: Keine]
 
-Wenn das Ergebnis so stimmt, schreibe `go`.
-
 ---
 
-Du darfst NICHT "go" simulieren oder die Freigabe umgehen; Auffälligkeiten nicht zurückhalten. Freigabe mit "go", "weiter", "tests ok", "green ok"; nie über den Auswahldialog (`AskUserQuestion`) einholen, nur als Textzeile.
+Auffälligkeiten nicht zurückhalten.
 
 ### Step 7: `python3 .claude/hooks/workflow.py phase phase6b_adversary`
 
@@ -118,7 +116,7 @@ Workflow: `<name>` · Issue: **#<N>** · Verdict: VERIFIED
 
 ---
 
-**Phasenende:** `python3 .claude/hooks/workflow.py chain 60-validate` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe `60-validate` jetzt sofort selbst auf (jeder Autonomie-Modus; Voraussetzung: VERIFIED und `go`); `stop`: Turn mit Übergabe und ❗ Du: `/60-validate #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden (nie ✅).
+**Phasenende:** `python3 .claude/hooks/workflow.py chain 60-validate` → erste Zeile von `workflow.py chain`: `CHAIN=call` oder `wait`: Rufe `60-validate` jetzt sofort selbst auf (jeder Autonomie-Modus; Voraussetzung: VERIFIED); `stop`: Turn mit Übergabe und ❗ Du: `/60-validate #<N>` beenden; `handoff`: Turn mit ⏳-Zeile beenden (nie ✅).
 
 ## Common Mistakes
 

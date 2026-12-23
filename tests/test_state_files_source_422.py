@@ -305,7 +305,8 @@ def test_override_token_verweis_gibt_nichts_frei(tmp_path, richtung):
 @pytest.mark.parametrize("richtung", RICHTUNGEN)
 def test_freigabevermerk_verweis_gilt_als_nicht_vorhanden(tmp_path, richtung):
     """AC-4: Lock normal (Batch-Fenster abgelaufen), Vermerk als Verweis mit
-    passendem `created` → Exit 2, Lock bleibt."""
+    passendem `created` → Lock bleibt. Seit #1491 wertet das Gate weder Lock
+    noch Vermerk aus und erlaubt (Exit 0)."""
     state = dict(FAKE_STATE, current_phase="phase6_implement", red_test_done=True)
     root = _sandbox(tmp_path, state=state)
     created = time.time() - 10 * 3600
@@ -318,9 +319,9 @@ def test_freigabevermerk_verweis_gilt_als_nicht_vorhanden(tmp_path, richtung):
                   _edit_payload(root / "src" / "x.py"))
     out = _out(r, root)
     if richtung in DATEI_RICHTUNGEN:
-        if r.returncode != 2:
+        if r.returncode != 0:
             fehler.append(f"post_implementation_gate: rc={r.returncode} "
-                          f"(erwartet 2): {out[:300]!r}")
+                          f"(erwartet 0, #1491): {out[:300]!r}")
     else:
         # .claude hinter Verweis: #416 greift zuerst (fail-open mit Warnung),
         # edit_gate muss den Edit dann blocken.
@@ -380,8 +381,9 @@ def test_stop_lock_verweis_sperrt_edit_und_bash_gate(tmp_path, richtung):
 
 @pytest.mark.parametrize("richtung", RICHTUNGEN)
 def test_pending_lock_verweis_blockt_explizit_nie_exit_1(tmp_path, richtung):
-    """AC-6: Lock-Verweis mit `created` in der Zukunft → Exit 2 (nie 0/1),
-    phase_listener schreibt bei 'go' keinen Freigabevermerk."""
+    """AC-6: Lock-Verweis mit `created` in der Zukunft → nie Exit 1 (seit #1491
+    Exit 0, das Gate liest den Lock nicht), phase_listener schreibt bei 'go'
+    keinen Freigabevermerk."""
     state = dict(FAKE_STATE, current_phase="phase6_implement", red_test_done=True)
     root = _sandbox(tmp_path, state=state)
     _verweis(root, _lock_rel(), richtung, _lock_json(time.time() + 3600))
@@ -394,9 +396,9 @@ def test_pending_lock_verweis_blockt_explizit_nie_exit_1(tmp_path, richtung):
         fehler.append(f"post_implementation_gate: Exit 1 (unbehandelte Ausnahme): "
                       f"{out[-300:]!r}")
     if richtung in DATEI_RICHTUNGEN:
-        if r.returncode != 2:
+        if r.returncode != 0:
             fehler.append(f"post_implementation_gate: rc={r.returncode} "
-                          f"(erwartet 2): {out[:300]!r}")
+                          f"(erwartet 0, #1491): {out[:300]!r}")
     else:
         # .claude hinter Verweis: #416 fail-open, edit_gate blockt
         r2 = _run_hook("edit_gate.py", root, _edit_payload(root / "src" / "x.py"))
@@ -423,19 +425,8 @@ def _bytes(paths):
     return {p: p.read_bytes() for p in paths}
 
 
-@pytest.mark.parametrize("richtung", DATEI_RICHTUNGEN)
-def test_clear_lock_loescht_nur_den_verweis(tmp_path, richtung):
-    root = _sandbox(tmp_path)
-    t_lock = _verweis(root, _lock_rel(), richtung, _lock_json(1.0))
-    t_mark = _verweis(root, _marker_rel(), richtung, "1.0")
-    vorher = _bytes([t_lock, t_mark])
-
-    pig = importlib.import_module("post_implementation_gate")
-    pig._clear_lock(root / ".claude" / _lock_rel(), root / ".claude" / _marker_rel())
-
-    assert not os.path.lexists(root / ".claude" / _lock_rel())
-    assert not os.path.lexists(root / ".claude" / _marker_rel())
-    assert _bytes([t_lock, t_mark]) == vorher
+# test_clear_lock_loescht_nur_den_verweis entfiel mit #1491: das Gate löscht
+# weder Lock noch Vermerk mehr (`_clear_lock` gibt es nicht mehr).
 
 
 @pytest.mark.parametrize("richtung", DATEI_RICHTUNGEN)
@@ -673,12 +664,7 @@ SCHREIBER = {
         "user_override_token.json",
         "sys.modules['override_token'] = None\n"
         f"import phase_listener\nphase_listener._create_override_token({WF!r})"),
-    "post_implementation_gate._write_lock": (
-        _lock_rel(),
-        "import post_implementation_gate as p\n"
-        "from hook_utils import find_project_root\n"
-        f"p._write_lock(find_project_root() / '.claude' / {_lock_rel()!r}, "
-        f"{WF!r}, {WF_CREATED!r})"),
+    # post_implementation_gate._write_lock entfiel mit #1491 (Gate schreibt keinen Lock).
     "footer_gate._remember": (
         "footer_gate_state.json",
         "import footer_gate\nfooter_gate._remember('t-422')"),
