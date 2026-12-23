@@ -90,8 +90,26 @@ def js(tmp_path):
     return lauf
 
 
+LEITSTAND_LAEUFT = {"state": "running", "rolle": "leitstand"}
+
+
+def wartend(roh):
+    """#1502: Offene Themen gelten nur, solange ihre Grundlage wartet; hier als eigene Frage eines laufenden Leitstands."""
+    def eins(f):
+        try:
+            d = json.loads(f["text"])
+        except (TypeError, ValueError):
+            return f
+        if not isinstance(d, dict) or d.get("zustand") != "offen":
+            return f
+        return {**f, "text": json.dumps({"leitstand": "t6", **d}), "live": LEITSTAND_LAEUFT}
+    if not isinstance(roh, dict):
+        return roh
+    return {r: [eins(f) if isinstance(f, dict) else f for f in liste] if isinstance(liste, list) else liste for r, liste in roh.items()}
+
+
 def zeilen(js, roh, vorn=None):
-    return js("return th.zeilen(d.roh, jetzt, d.vorn);", roh=roh, vorn=vorn)
+    return js("return th.zeilen(d.roh, jetzt, d.vorn);", roh=wartend(roh), vorn=vorn)
 
 
 @braucht_node
@@ -219,7 +237,7 @@ class TestLesen:  # AC-6
         erg = js(LESEN, stand=stand, liste=[{"rechner": "imac", "erreichbar": True}], jetzt=JETZT,
                  antworten={} if antwort is None else {"imac": antwort})
         assert erg["aufrufe"] == ["imac"] and erg["neu"]["roh"] == stand["roh"]
-        z = js("return th.zeilen(d.roh, jetzt);", roh=erg["neu"]["roh"])
+        z = js("return th.zeilen(d.roh, jetzt);", roh=wartend(erg["neu"]["roh"]))
         assert sorted(x["schluessel"] for x in z["offen"]) == [SCHLUESSEL_A, SCHLUESSEL_B]
 
     def test_unlesbare_datei_behaelt_ihren_letzten_guten_text(self, js):
@@ -227,7 +245,7 @@ class TestLesen:  # AC-6
         stand = {"zeit": {}, "roh": {"imac": [gut]}}
         erg = js(LESEN, stand=stand, liste=[{"rechner": "imac", "erreichbar": True}], jetzt=JETZT,
                  antworten={"imac": [datei(SCHLUESSEL_A, "kaputt{"), datei(SCHLUESSEL_B, offen("Link gültig"))]})
-        z = js("return th.zeilen(d.roh, jetzt);", roh=erg["neu"]["roh"])
+        z = js("return th.zeilen(d.roh, jetzt);", roh=wartend(erg["neu"]["roh"]))
         assert sorted(x["schluessel"] for x in z["offen"]) == [SCHLUESSEL_A, SCHLUESSEL_B]
 
 

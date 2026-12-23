@@ -359,7 +359,7 @@ class TestStapel:
         assert len(js(STAPEL, s=[leitstand(projekt="Ohne Projekt"), sitzung(report=FRAGE, projekt="Ohne Projekt")])) == 1
 
     def test_f004_ausgeblendete_sitzung_bleibt_in_arbeit(self, js):  # noqa: F811
-        erg = js("const a = new Set(), st = e.stapel(d.s, {}, { jetzt, amLeitstand: a });"
+        erg = js("const a = new Set(), st = e.stapel(d.s, {}, { jetzt, amLeitstand: a, lebend: new Set(d.s.flatMap(s => Object.keys(s.terminal?.labels ?? {}).map(k => k.split('.').pop()))) });"
                  "const b = m.cockpit(d.s, st, null, {}, [], a);"
                  "return [st.length, b.projekte.find(p => p.name === 'shop').laeuft.map(s => s.address)];",
                  s=[leitstand(), sitzung(report=FRAGE)])
