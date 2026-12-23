@@ -232,7 +232,7 @@ def freigegeben(rechner: str, t: dict) -> bool:
     return False
 
 
-def _thema_pruefen(e, pfad: Path, t: dict, stand: dict, gelesen: dict, selbst: str):
+def _thema_pruefen(e, pfad: Path, t: dict, gelesen: dict, selbst: str):
     """Ein gebundenes Thema abgleichen; Meldezeile oder None."""
     rechner, _, adr = t["fuer"].rpartition("/") if isinstance(t.get("fuer"), str) else ("", "", "")
     if rechner and rechner not in gelesen:
@@ -255,11 +255,6 @@ def _thema_pruefen(e, pfad: Path, t: dict, stand: dict, gelesen: dict, selbst: s
         if beleg:
             neu.update(zustand="erledigt", erledigt={"wo": t["fuer"], "zeit": time.strftime("%Y-%m-%d %H:%M")})
             zeile = f"- {t['fuer']}: Thema {name} erledigt: der PO hat dort freigegeben"
-        elif (not neu.get("genannt") and info.get("wartet") is None and not info.get("blocked")
-              and (info or adr not in stand.get(rechner, {}))):
-            neu["genannt"] = True
-            zeile = (f"- {t['fuer']}: Thema {name} offen, die Sitzung wartet nicht mehr darauf: "
-                     "bitte nachsehen und selbst schliessen (entscheidung.py schliessen)")
         if neu != vorher:
             e.thema_schreiben(pfad, neu)
     if beleg:
@@ -267,45 +262,31 @@ def _thema_pruefen(e, pfad: Path, t: dict, stand: dict, gelesen: dict, selbst: s
     return zeile
 
 
-def _mahnen(e, pfad: Path):
-    """#1489 AC-4: offenes Thema, dessen Prüfstand (`geprueft`, sonst `abgelegt`) älter als
-    PRUEFFRIST ist, einmal je Prüfstand nennen; Meldezeile oder None."""
-    with e.gesperrt(pfad) as t:
-        if not t or t.get("zustand") != "offen":
-            return None
-        stand = t.get("geprueft") if t.get("geprueft") is not None else t.get("abgelegt")
-        if not isinstance(stand, (int, float)) or time.time() - stand <= e.PRUEFFRIST or t.get("gemahnt") == stand:
-            return None
-        t["gemahnt"] = stand
-        e.thema_schreiben(pfad, t)
-    name = f"„{_sauber(t.get('thema'), 80)}“ ({_sauber(t.get('ticket'), 60)})"
-    return (f"- Thema {name} seit über 4 Stunden nicht geprüft: gegen Ticket und Verlauf prüfen; "
-            f"erledigt → entscheidung.py schliessen, noch offen → entscheidung.py geprueft {pfad.name}")
-
-
-def themen_erledigen(stand: dict, gelesen: dict, selbst: str) -> list:
+def themen_erledigen(stand: dict, gelesen: dict, selbst: str, projekt=None) -> list:
     """#1379 AC-8: gebundenes offenes Thema (`--fuer <rechner>/<adresse>`) mit Freigabe-Beleg
-    wird erledigt; wartet die Sitzung ohne Beleg nicht mehr oder ist sie beendet, nennt die
-    Weckmeldung es einmal. #1489: vorher Ticketabgleich, danach Mahnung ungeprüfter Themen.
-    Meldezeilen; fail-open je Thema."""
+    wird erledigt; #1489: vorher Ticketabgleich. #1502: nur Themen, deren Ticket-Repo zu `projekt`
+    (Projektnamen des Leitstands) gehört; keine Mahnung und kein „selbst schliessen“ mehr, die Karte
+    leitet das Cockpit ab. Meldezeilen; fail-open je Thema."""
     zeilen = []
+    namen = None if projekt is None else ({projekt} if isinstance(projekt, str) else set(projekt))
     try:
         skripte = str(_HOOK_DIR.parents[1] / "scripts")
         if skripte not in sys.path:
             sys.path.insert(0, skripte)
         import entscheidung as e
         try:  # #1489 AC-1: Ticketzustand abgleichen, fail-open
-            e.tickets_pruefen(selbst)
+            e.tickets_pruefen(selbst, namen)
         except Exception:
             pass
         for pfad, t in list(e.offene_themen()):
-            for pruefung in (lambda: _thema_pruefen(e, pfad, t, stand, gelesen, selbst), lambda: _mahnen(e, pfad)):
-                try:
-                    zeile = pruefung()
-                except Exception:
-                    continue
-                if zeile:
-                    zeilen.append(zeile)
+            if namen is not None and e.ticket_projekt(t.get("ticket")) not in namen:
+                continue
+            try:
+                zeile = _thema_pruefen(e, pfad, t, gelesen, selbst)
+            except Exception:
+                continue
+            if zeile:
+                zeilen.append(zeile)
     except Exception:
         pass
     return zeilen
@@ -434,7 +415,7 @@ def main() -> int:
             time.sleep(takt)
             continue
         stand = neu
-        zeilen += themen_erledigen(neu, gelesen, selbst)
+        zeilen += themen_erledigen(neu, gelesen, selbst, projekt=projekt)
         if zeilen:
             text = [KOPF] + zeilen
             if aus:

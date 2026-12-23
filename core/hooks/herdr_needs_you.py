@@ -256,7 +256,8 @@ def ist_leitstand(binary: str, term: str) -> bool:
 
 def thema_zug(event: str, payload: dict, term: str, binary: str = "") -> None:
     """#1379: Marke `[Thema <schluessel>]` ergibt einen Eintrag „PO“; Stop haengt die ganze
-    Antwort an die Themen des Zugs (Marke, `ablegen` oder `zuordnen` an diesem Terminal). Fail-open."""
+    Antwort an die Themen des Zugs (Marke, `ablegen` oder `zuordnen` an diesem Terminal). #1502: Marke
+    mit Wahl oder „Keine davon“ setzt den Vorschlag; Eingabe an einer Wartestelle ergibt „PO“. Fail-open."""
     try:
         e = _entscheidung()
         zug, eingabe = e.zug_lesen(term), e.spur(term, "eingabe")
@@ -272,7 +273,10 @@ def thema_zug(event: str, payload: dict, term: str, binary: str = "") -> None:
             if m:
                 if e.eintragen(m.group(1), "PO", prompt[m.end():]) is not None:
                     e.merken(term, m.group(1))
-            elif not fremd and prompt and next(e.offene_themen(), None) and ist_leitstand(binary, term):
+                    e.marke_auswerten(m.group(1), prompt[m.end():], term)  # #1502: Wahl, „Keine davon“
+            elif not fremd and prompt.strip():  # #1502 AC-2: Antwort in der wartenden Sitzung
+                e.wartestelle_eintragen(term, prompt)
+            if not m and not fremd and prompt and next(e.offene_themen(), None) and ist_leitstand(binary, term):
                 z = e.zug_lesen(term)
                 if z.pop("po", None):  # schon zugeordnet: nur die neue Nachricht merken
                     e.privat_schreiben(e.spur(term), json.dumps(z))

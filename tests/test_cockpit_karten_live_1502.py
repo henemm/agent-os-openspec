@@ -45,7 +45,7 @@ def live_fuer(**mehr):
 
 def thema(**mehr):
     """Offenes Thema einer Arbeitssitzung, das auf Zug 7 wartet."""
-    return offen(fuer="imac/t3", wartestelle={"adresse": "t3", "turn": 7}, leitstand="t6", **mehr)
+    return offen(**{"fuer": "imac/t3", "wartestelle": {"adresse": "t3", "turn": 7}, "leitstand": "t6", **mehr})
 
 
 def eigene_frage(**mehr):
@@ -337,7 +337,7 @@ class TestLeseskript:
     def test_ac5_eigene_frage_liefert_state_und_rolle(self, lesen):
         erg, aufrufe = lesen({SCHLUESSEL_A: eigene_frage()})
         assert erg[SCHLUESSEL_A]["live"] == {"state": "running", "rolle": "leitstand"}
-        assert ["get", "leitstand", "--json"] in aufrufe
+        assert ["get", "t6", "--json"] in aufrufe  # Terminal aus dem Feld `leitstand`
 
     def test_ac3_hc_scheitert_live_null(self, lesen):
         erg, _ = lesen({SCHLUESSEL_A: thema()}, HC_FEHLER="1")

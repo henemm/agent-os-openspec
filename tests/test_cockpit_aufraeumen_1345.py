@@ -43,7 +43,7 @@ const hc = async a => {
   }
   return { code: 0, stdout: "" };
 };
-const [x] = e.stapel(d.s, {}, { jetzt });
+const [x] = e.stapel(d.s, {}, { jetzt, lebend: new Set(d.s.flatMap(s => Object.keys(s.terminal?.labels ?? {}).map(k => k.split('.').pop()))) });
 const erg = await e.zustellen(x, d.wahl, { hc, schlafen: async () => {} });
 console.log(JSON.stringify({ erg, exec: rufe.filter(a => a[0] === "exec") }));
 """
@@ -198,7 +198,7 @@ fs.writeFileSync("herdr.mjs", NAMEN.map(n => `export const ${n} = (...a) => unde
 fs.writeFileSync("main2.mjs", fs.readFileSync("main.js", "utf8").replace('"gpui-kit"', '"./gpui-kit.mjs"').replace('"gpui-base"', '"./gpui-base.mjs"').replace('"herdr"', '"./herdr.mjs"'));
 const { default: Karte } = await import("./main2.mjs");
 const { stapel } = await import("./entscheidungen.js");
-const [x] = stapel(ein.s, {}, { jetzt: %(jetzt)s });
+const [x] = stapel(ein.s, {}, { jetzt: %(jetzt)s, lebend: new Set(ein.s.flatMap(s => Object.keys(s.terminal?.labels ?? {}).map(k => k.split('.').pop()))) });
 const k = Object.create(Karte.prototype);
 Object.assign(k, { gesendet: [], weg: new Set(), spaeter: {}, feld: { set_value() {} }, h: { focus() {} },
   grundlagen: { [x.id]: { daten: { id: "erfunden" }, roh: "{}", erreichbar: true, um: 1 }, andere: { daten: null, um: 1 } } });

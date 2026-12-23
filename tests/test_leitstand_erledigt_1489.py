@@ -8,16 +8,16 @@ Nur erfundene Daten (Ticket beispiel#812, Themen „Beetplan teilen“, „Link 
 - FAKE_GH_STATE: Zustand für alle Tickets (Vorgabe OPEN), FAKE_GH_STATES: JSON {"<nr>": "<Zustand>"},
 - Zustand KAPUTT: Ausgabe ist kein JSON, GH_FEHLER: jeder Aufruf scheitert (Exit 1).
 
-Festlegungen: `entscheidung.py pruefen` (Ticketprüfung aller offenen Themen), `entscheidung.py geprueft
-<schlüssel>`, Feld `geprueft` (Epoch-Sekunden), 4-Stunden-Regel in `themen.js zeilen`,
-`leitstand_warten.themen_erledigen` ruft die Prüfung auf und meldet ungeprüfte Themen einmal je Prüfstand.
+Festlegungen: `entscheidung.py pruefen` (Ticketprüfung aller offenen Themen),
+`leitstand_warten.themen_erledigen` ruft die Prüfung auf.
+
+#1502: 4-Stunden-Regel, Feld `geprueft` und die Mahnung sind weg (die Karte leitet das Cockpit aus dem
+Live-Zustand ab); `entscheidung.py geprueft <schlüssel>` bleibt als Befehl ohne Wirkung. Die Tests zu
+AC-2 bis AC-4 prüfen deshalb das neue Verhalten.
 """
 
 import json
-import os
 import re
-import shutil
-import subprocess
 import sys
 import time
 
@@ -28,9 +28,6 @@ from test_leitstand_themen_1379 import (  # noqa: F401
     welt,
 )
 
-COCKPIT = REPO / "core" / "herdr-app" / "openspec-cockpit"
-NODE = shutil.which("node")
-braucht_node = pytest.mark.skipif(NODE is None, reason="node fehlt")
 STUNDE = 3600
 
 GH_FAKE = (f"#!{sys.executable}\nimport json, os, sys\n"
@@ -89,32 +86,6 @@ def altern(ablage, thema=BEET, stunden=5.0, feld_weg=False):
         t["geprueft"] = stand
     (ordner / "thema.json").write_text(json.dumps(t, ensure_ascii=False, indent=2), encoding="utf-8")
     return stand
-
-
-def roh_von(ablage, rechner="mbp"):
-    return {rechner: [{"schluessel": d.name, "text": (d / "thema.json").read_text(encoding="utf-8")}
-                      for d in ablage.ordner()]}
-
-
-def zeilen_js(tmp_path, roh, jetzt_ms):
-    """themen.js `zeilen(roh, jetzt)` per node."""
-    shutil.copy(COCKPIT / "themen.js", tmp_path / "themen.js")
-    (tmp_path / "lauf.mjs").write_text(
-        "import fs from 'node:fs'; import * as th from './themen.js';\n"
-        "const d = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
-        "console.log(JSON.stringify(th.zeilen(d.roh, d.jetzt)));\n", encoding="utf-8")
-    r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps({"roh": roh, "jetzt": jetzt_ms}),
-                       capture_output=True, text=True, timeout=30, env=dict(os.environ, TZ="Europe/Berlin"))
-    assert r.returncode == 0, r.stderr
-    return json.loads(r.stdout)
-
-
-def thema_roh(schluessel, zustand="offen", **zeit):
-    d = {"ticket": "beispiel#812", "thema": f"Thema {schluessel}", "zustand": zustand,
-         "moeglichkeiten": [{"id": "link", "titel": "Teilen per Link", "folge": "Jeder mit dem Link sieht ihn."}],
-         "empfehlung": {"id": "link", "grund": "Familie hat selten ein Konto."}, "verlauf": []}
-    d.update(zeit)
-    return {"schluessel": schluessel, "text": json.dumps(d, ensure_ascii=False)}
 
 
 # =================================================================================================
@@ -191,118 +162,46 @@ class TestAC1Ticketpruefung:
 
 
 # =================================================================================================
-# AC-2: 4-Stunden-Regel in „Mit dir zu klären“
-# =================================================================================================
-
-@braucht_node
-class TestAC2Anzeige:
-    def test_nur_kuerzlich_gepruefte_themen_sind_offen(self, tmp_path):
-        jetzt = 1_800_000_000_000
-        s = jetzt / 1000
-        roh = {"mbp": [
-            thema_roh("frisch", geprueft=s - 1 * STUNDE, abgelegt=s - 10 * STUNDE),
-            thema_roh("grenze", geprueft=s - 4 * STUNDE, abgelegt=s - 10 * STUNDE),
-            thema_roh("alt-geprueft", geprueft=s - 5 * STUNDE, abgelegt=s - 1 * STUNDE),
-            thema_roh("alt-abgelegt", abgelegt=s - 5 * STUNDE),
-            thema_roh("jung-abgelegt", abgelegt=s - 1 * STUNDE),
-            thema_roh("erledigt", zustand="erledigt", geprueft=s - 60, abgelegt=s - 60),
-        ]}
-        offen = {z["schluessel"] for z in zeilen_js(tmp_path, roh, jetzt)["offen"]}
-        assert offen == {"frisch", "grenze", "jung-abgelegt"}
-
-    def test_alte_themen_bleiben_auf_der_platte_offen(self, ablage, tmp_path):
-        abgelegt(ablage, frage_beet())
-        altern(ablage, stunden=6)
-        assert zeilen_js(tmp_path, roh_von(ablage), time.time() * 1000)["offen"] == []
-        ablage.befehl("pruefen", FAKE_GH_STATE="OPEN")
-        assert ablage.thema(BEET)["zustand"] == "offen"
-        r = ablage.befehl("themen")
-        assert ablage.schluessel(BEET) in r.stdout
-
-
-# =================================================================================================
-# AC-3: ablegen und geprueft setzen den Prüfstand
-# =================================================================================================
-
-class TestAC3Geprueft:
-    def test_ablegen_setzt_geprueft(self, ablage):
-        vor = time.time()
-        abgelegt(ablage, frage_beet())
-        g = ablage.thema(BEET).get("geprueft")
-        assert isinstance(g, (int, float)) and vor - 1 <= g <= time.time() + 1
-
-    def test_ersetzte_frage_setzt_geprueft_neu(self, ablage):
-        abgelegt(ablage, frage_beet())
-        altern(ablage, stunden=6)
-        vor = time.time()
-        abgelegt(ablage, frage_beet("g2"))
-        g = ablage.thema(BEET).get("geprueft")
-        assert isinstance(g, (int, float)) and g >= vor - 1
-
-    def test_geprueft_befehl_setzt_den_pruefstand(self, ablage):
-        abgelegt(ablage, frage_beet())
-        altern(ablage, stunden=6)
-        vor = time.time()
-        r = ablage.befehl("geprueft", ablage.schluessel(BEET))
-        assert r.returncode == 0, r.stderr
-        t = ablage.thema(BEET)
-        assert t["geprueft"] >= vor - 1 and t["zustand"] == "offen"
-
-    def test_geprueft_unbekannt_exit_1_nichts_geschrieben(self, ablage):
-        abgelegt(ablage, frage_beet())
-        vorher = (ablage.ordner_von(BEET) / "thema.json").read_bytes()
-        r = ablage.befehl("geprueft", "beispiel-812-gibt-es-nicht")
-        assert r.returncode == 1
-        assert "invalid choice" not in r.stderr, r.stderr  # Befehl gibt es
-        assert not (ablage.themen / "beispiel-812-gibt-es-nicht").exists()
-        assert (ablage.ordner_von(BEET) / "thema.json").read_bytes() == vorher
-
-    def test_geprueft_nicht_offen_exit_1_nichts_geschrieben(self, ablage):
-        abgelegt(ablage, frage_beet())
-        assert ablage.schliessen(SATZ).returncode == 0
-        vorher = (ablage.ordner_von(BEET) / "thema.json").read_bytes()
-        r = ablage.befehl("geprueft", ablage.schluessel(BEET))
-        assert r.returncode == 1
-        assert "invalid choice" not in r.stderr, r.stderr
-        assert (ablage.ordner_von(BEET) / "thema.json").read_bytes() == vorher
-
-
-# =================================================================================================
-# AC-4: Wartemeldung nennt ungeprüfte Themen einmal je Prüfstand
+# AC-2 bis AC-4 (seit #1502): keine 4-Stunden-Regel, `geprueft` ohne Wirkung, keine Mahnung
 # =================================================================================================
 
 def zeilen_zu(zeilen, name=BEET):
     return [z for z in zeilen if name in z]
 
 
-class TestAC4Meldung:
-    def test_ungeprueftes_thema_einmal_je_pruefstand(self, ablage, takt):
+class TestOhnePruefstand1502:
+    def test_alte_themen_bleiben_auf_der_platte_offen(self, ablage):
         abgelegt(ablage, frage_beet())
-        abgelegt(ablage, frage_link())
-        altern(ablage, BEET, stunden=5)
-        erste = takt()
-        [zeile] = zeilen_zu(erste)
-        assert re.search(r"4 Stunden", zeile) and "nicht geprüft" in zeile, zeile
-        assert "schliessen" in zeile and "geprueft" in zeile, zeile
-        assert zeilen_zu(erste, LINK) == []  # frisch geprüftes Thema nicht genannt
-        assert zeilen_zu(takt()) == []  # derselbe Prüfstand nicht erneut
+        altern(ablage, stunden=6)
+        ablage.befehl("pruefen", FAKE_GH_STATE="OPEN")
         assert ablage.thema(BEET)["zustand"] == "offen"
-        altern(ablage, BEET, stunden=7)  # neuer Prüfstand, wieder zu alt
-        assert len(zeilen_zu(takt())) == 1
+        r = ablage.befehl("themen")
+        assert ablage.schluessel(BEET) in r.stdout
 
-    def test_frisches_und_wieder_geprueftes_thema_ohne_meldung(self, ablage, takt):
+    def test_ablegen_setzt_kein_geprueft(self, ablage):
         abgelegt(ablage, frage_beet())
-        assert zeilen_zu(takt()) == []
-        altern(ablage, stunden=5)
-        assert ablage.befehl("geprueft", ablage.schluessel(BEET)).returncode == 0
-        assert zeilen_zu(takt()) == []
+        abgelegt(ablage, frage_beet("g2"))
+        assert "geprueft" not in ablage.thema(BEET)
 
-    def test_ohne_feld_gilt_abgelegt(self, ablage, takt):
+    @pytest.mark.parametrize("schluessel", [None, "beispiel-812-gibt-es-nicht"], ids=["offen", "unbekannt"])
+    def test_geprueft_befehl_ohne_wirkung(self, ablage, schluessel):
         abgelegt(ablage, frage_beet())
-        altern(ablage, stunden=5, feld_weg=True)
-        assert len(zeilen_zu(takt())) == 1
+        k = schluessel or ablage.schluessel(BEET)
+        vorher = (ablage.ordner_von(BEET) / "thema.json").read_bytes()
+        r = ablage.befehl("geprueft", k)
+        assert r.returncode == 0 and f"GEPRUEFT={k}" in r.stdout, r.stderr
+        assert not (ablage.themen / "beispiel-812-gibt-es-nicht").exists()
+        assert (ablage.ordner_von(BEET) / "thema.json").read_bytes() == vorher
 
-    def test_wartemeldung_im_echten_takt(self, bindung, tmp_path):
+    @pytest.mark.parametrize("feld_weg", [False, True])
+    def test_altes_thema_ohne_mahnung(self, ablage, takt, feld_weg):
+        abgelegt(ablage, frage_beet())
+        altern(ablage, stunden=5, feld_weg=feld_weg)
+        assert zeilen_zu(takt() + takt()) == []
+        t = ablage.thema(BEET)
+        assert t["zustand"] == "offen" and "gemahnt" not in t
+
+    def test_keine_mahnung_im_echten_takt(self, bindung, tmp_path):
         w = bindung
         gh = tmp_path / "fake-gh-1489"
         gh.write_text(GH_FAKE, encoding="utf-8")
@@ -315,13 +214,10 @@ class TestAC4Meldung:
         ruhig(w)
         [ordner] = [d for d in w.themen.iterdir() if (d / "thema.json").is_file()]
         t = json.loads((ordner / "thema.json").read_text(encoding="utf-8"))
-        t["geprueft"] = t["abgelegt"] = time.time() - 5 * STUNDE
+        t["abgelegt"] = time.time() - 5 * STUNDE
         (ordner / "thema.json").write_text(json.dumps(t, ensure_ascii=False), encoding="utf-8")
-        code, _, err = lauf(w)
-        assert code == 2, err
-        assert len([z for z in err.splitlines() if BEET in z and "nicht geprüft" in z]) == 1, err
         _, _, err = lauf(w, sekunden=3)
-        assert BEET not in err
+        assert BEET not in err and "4 Stunden" not in err, err
 
 
 # =================================================================================================
@@ -354,10 +250,9 @@ class TestAC5AbgleichVorAblegen:
 # =================================================================================================
 
 @pytest.mark.parametrize("datei", ["core/agents/leitstand.md", ".claude/agents/leitstand.md"])
-def test_ac6_anleitung_pruefen_und_geprueft(datei):
+def test_ac6_anleitung_pruefen(datei):
     text = (REPO / datei).read_text(encoding="utf-8")
-    assert "entscheidung.py pruefen" in text
-    assert "entscheidung.py geprueft" in text
+    assert "entscheidung.py pruefen" in text  # #1502: `geprueft` gehört nicht mehr in den Auftrag
     start = text.split("## Beim Start", 1)[1].split("\n## ", 1)[0]
     assert "entscheidung.py pruefen" in start and "/clear" in start, "bei Start und nach /clear prüfen"
     warten = text.split("## Wartemeldungen", 1)[1].split("\n## ", 1)[0]
@@ -370,7 +265,7 @@ def test_ac6_anleitung_pruefen_und_geprueft(datei):
 # AC-7: der echte Fall, drei Themen zum selben geschlossenen Ticket
 # =================================================================================================
 
-def test_ac7_drei_themen_gleiches_ticket_alle_erledigt(ablage, tmp_path):
+def test_ac7_drei_themen_gleiches_ticket_alle_erledigt(ablage):
     abgelegt(ablage, frage_beet())
     abgelegt(ablage, frage_link())
     abgelegt(ablage, frage_link("g3", thema="Vorschau im Link", **{"--frage": "Soll der Link eine Vorschau zeigen?"}))
@@ -382,5 +277,3 @@ def test_ac7_drei_themen_gleiches_ticket_alle_erledigt(ablage, tmp_path):
         t = lies(d)
         assert t["zustand"] == "erledigt", t["thema"]
         assert t["erledigt"]["wo"] == "Ticket geschlossen"
-    if NODE:
-        assert zeilen_js(tmp_path, roh_von(ablage), time.time() * 1000)["offen"] == []
