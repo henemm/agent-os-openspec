@@ -103,8 +103,8 @@ Ampel: gruen   ODER   Ampel: rot
 ```
 
 **Pflichtabschnitt `## Ampel` (#470)** — genau eine Zeile, entweder `Ampel: gruen`
-oder `Ampel: rot`, sonst nichts in diesem Abschnitt. Im Auto-Modus gibt eine grüne
-Ampel die Spec automatisch frei; rot heisst: der PO entscheidet per `approved`.
+oder `Ampel: rot`, sonst nichts in diesem Abschnitt. In jedem Modus gibt eine grüne
+Ampel die Spec automatisch frei (#1497); rot heisst: der PO entscheidet per `approved`.
 Alles, was nicht exakt eine grüne Zeile ist, liest das Werkzeug als rot.
 
 - **rot nur bei** (abschliessend, genau diese drei Gründe):
