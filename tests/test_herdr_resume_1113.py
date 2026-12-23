@@ -143,6 +143,11 @@ def test_parse_procargs(hr):
 def test_process_argv_of_real_process(hr):
     proc = subprocess.Popen(["/bin/sleep", "30"])
     try:
+        # Kurz nach dem Start kann cmdline noch leer sein (exec läuft noch, #1132).
+        for _ in range(100):
+            if hr.process_argv(proc.pid):
+                break
+            time.sleep(0.02)
         assert hr.process_argv(proc.pid) == ["/bin/sleep", "30"]
     finally:
         proc.kill()
