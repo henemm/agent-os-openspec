@@ -1,0 +1,861 @@
+FFFFFFF.FFFFF.FFFFFFFFFF.FF..F..F.F.FF..F.FFFFFFFFF.FFFFFFFFFFFFFFFFFFFF [ 75%]
+FFFF.F..FFFF.FF.F.FFFF.                                                  [100%]
+=================================== FAILURES ===================================
+________ TestWartestelle.test_wartende_sitzung_ergibt_wartestelle[idle] ________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:94: in test_wartende_sitzung_ergibt_wartestelle
+    assert t.get("wartestelle") == {"adresse": "t4", "turn": 7}
+E   AssertionError: assert None == {'adresse': 't4', 'turn': 7}
+E    +  where None = <built-in method get of dict object at 0x109693f40>('wartestelle')
+E    +    where <built-in method get of dict object at 0x109693f40> = {'ticket': 'beispiel#812', 'thema': 'Beetplan teilen', 'zustand': 'offen', 'moeglichkeiten': [{'id': 'link', 'titel': ...Link sieht den Plan.'}, {'id': 'konto', 'titel': 'Nur mit Konto', 'folge': 'Gäste müssen sich zuerst anmelden.'}], ...}.get
+_ TestWartestelle.test_wartet_nicht_keine_wartestelle_warnung_thema_trotzdem[beendet] _
+[gw1] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:112: in test_wartet_nicht_keine_wartestelle_warnung_thema_trotzdem
+    assert "WARNUNG=Sitzung t4 wartet nicht" in r.stderr
+E   AssertionError: assert 'WARNUNG=Sitzung t4 wartet nicht' in ''
+E    +  where '' = CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...fgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw1/test_wartet_nicht_keine_wartes0/entscheidungen/g1.json\n', stderr='').stderr
+_ TestVerwerfen.test_verwerfen_ohne_brauchbaren_grund_fehler_nichts_geaendert[ohne_grund] _
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:198: in test_verwerfen_ohne_brauchbaren_grund_fehler_nichts_geaendert
+    assert r.returncode == 1 and "FEHLER=" in r.stderr
+E   assert (2 == 1)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...id choice: 'verwerfen' (choose from 'ablegen', 'themen', 'pruefen', 'geprueft', 'zeigen', 'zuordnen', 'schliessen')\n").returncode
+_ TestWartestelle.test_wartet_nicht_keine_wartestelle_warnung_thema_trotzdem[hc_scheitert] _
+[gw1] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:112: in test_wartet_nicht_keine_wartestelle_warnung_thema_trotzdem
+    assert "WARNUNG=Sitzung t4 wartet nicht" in r.stderr
+E   AssertionError: assert 'WARNUNG=Sitzung t4 wartet nicht' in ''
+E    +  where '' = CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...fgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw1/test_wartet_nicht_keine_wartes1/entscheidungen/g1.json\n', stderr='').stderr
+________ TestWartestelle.test_wartende_sitzung_ergibt_wartestelle[done] ________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:94: in test_wartende_sitzung_ergibt_wartestelle
+    assert t.get("wartestelle") == {"adresse": "t4", "turn": 7}
+E   AssertionError: assert None == {'adresse': 't4', 'turn': 7}
+E    +  where None = <built-in method get of dict object at 0x10981d4c0>('wartestelle')
+E    +    where <built-in method get of dict object at 0x10981d4c0> = {'ticket': 'beispiel#812', 'thema': 'Beetplan teilen', 'zustand': 'offen', 'moeglichkeiten': [{'id': 'link', 'titel': ...Link sieht den Plan.'}, {'id': 'konto', 'titel': 'Nur mit Konto', 'folge': 'Gäste müssen sich zuerst anmelden.'}], ...}.get
+__________ TestAblegen.test_erneutes_ablegen_setzt_vorschlag_zurueck ___________
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:147: in test_erneutes_ablegen_setzt_vorschlag_zurueck
+    assert t["vorschlag"] == "offen"
+E   AssertionError: assert 'gewaehlt' == 'offen'
+E     
+E     - offen
+E     + gewaehlt
+_ TestVerwerfen.test_verwerfen_ohne_brauchbaren_grund_fehler_nichts_geaendert[zeilenumbruch] _
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:198: in test_verwerfen_ohne_brauchbaren_grund_fehler_nichts_geaendert
+    assert r.returncode == 1 and "FEHLER=" in r.stderr
+E   assert (2 == 1)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...id choice: 'verwerfen' (choose from 'ablegen', 'themen', 'pruefen', 'geprueft', 'zeigen', 'zuordnen', 'schliessen')\n").returncode
+____________ TestVerwerfen.test_verwerfen_unbekanntes_thema_fehler _____________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:204: in test_verwerfen_unbekanntes_thema_fehler
+    assert r.returncode == 1 and "FEHLER=" in r.stderr
+E   assert (2 == 1)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...id choice: 'verwerfen' (choose from 'ablegen', 'themen', 'pruefen', 'geprueft', 'zeigen', 'zuordnen', 'schliessen')\n").returncode
+______ TestWartestelle.test_wartende_sitzung_ergibt_wartestelle[blocked] _______
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:94: in test_wartende_sitzung_ergibt_wartestelle
+    assert t.get("wartestelle") == {"adresse": "t4", "turn": 7}
+E   AssertionError: assert None == {'adresse': 't4', 'turn': 7}
+E    +  where None = <built-in method get of dict object at 0x10980b940>('wartestelle')
+E    +    where <built-in method get of dict object at 0x10980b940> = {'ticket': 'beispiel#812', 'thema': 'Beetplan teilen', 'zustand': 'offen', 'moeglichkeiten': [{'id': 'link', 'titel': ...Link sieht den Plan.'}, {'id': 'konto', 'titel': 'Nur mit Konto', 'folge': 'Gäste müssen sich zuerst anmelden.'}], ...}.get
+__________ TestAblegen.test_ablegen_schreibt_keine_pruef_felder_mehr ___________
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:157: in test_ablegen_schreibt_keine_pruef_felder_mehr
+    assert feld not in t, feld
+E   AssertionError: geprueft
+E   assert 'geprueft' not in {'ticket': 'beispiel#812', 'thema': 'Beetplan teilen', 'zustand': 'offen', 'moeglichkeiten': [{'id': 'link', 'titel': ...Link sieht den Plan.'}, {'id': 'konto', 'titel': 'Nur mit Konto', 'folge': 'Gäste müssen sich zuerst anmelden.'}], ...}
+____________ TestAblegen.test_thema_speichert_ablegenden_leitstand _____________
+[gw1] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:132: in test_thema_speichert_ablegenden_leitstand
+    assert thema_json(abl)["leitstand"] == "t6"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'leitstand'
+_____ TestWartestelle.test_adresse_mit_rechner_wird_wie_angegeben_gelesen ______
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:100: in test_adresse_mit_rechner_wird_wie_angegeben_gelesen
+    assert ["get", "mbp/t4", "--json"] in abl.hc_aufrufe()
+E   AssertionError: assert ['get', 'mbp/t4', '--json'] in [['label', 't9', 'openspec.frage.g1=Soll der Beetplan per Link geteilt werden können?'], ['label', 't9', 'openspec.gru...x6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_adresse_mit_rechner_wird_0/entscheidungen/g1.json']]
+E    +  where [['label', 't9', 'openspec.frage.g1=Soll der Beetplan per Link geteilt werden können?'], ['label', 't9', 'openspec.gru...x6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_adresse_mit_rechner_wird_0/entscheidungen/g1.json']] = hc_aufrufe()
+E    +    where hc_aufrufe = <test_leitstand_themen_1379.Ablage object at 0x1096c4510>.hc_aufrufe
+________________ TestAblegen.test_ablegen_setzt_vorschlag_offen ________________
+[gw1] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:137: in test_ablegen_setzt_vorschlag_offen
+    assert thema_json(abl)["vorschlag"] == "offen"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'vorschlag'
+_ TestWartestelle.test_wartet_nicht_keine_wartestelle_warnung_thema_trotzdem[arbeitet] _
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:112: in test_wartet_nicht_keine_wartestelle_warnung_thema_trotzdem
+    assert "WARNUNG=Sitzung t4 wartet nicht" in r.stderr
+E   AssertionError: assert 'WARNUNG=Sitzung t4 wartet nicht' in ''
+E    +  where '' = CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...fgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_wartet_nicht_keine_wartes0/entscheidungen/g1.json\n', stderr='').stderr
+___________ TestVerwerfen.test_verwerfen_nicht_offenes_thema_fehler ____________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:211: in test_verwerfen_nicht_offenes_thema_fehler
+    assert r.returncode == 1 and "FEHLER=" in r.stderr
+E   assert (2 == 1)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...id choice: 'verwerfen' (choose from 'ablegen', 'themen', 'pruefen', 'geprueft', 'zeigen', 'zuordnen', 'schliessen')\n").returncode
+____ TestVerwerfen.test_verwerfen_setzt_vorschlag_verlauf_und_leert_labels _____
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:178: in test_verwerfen_setzt_vorschlag_verlauf_und_leert_labels
+    assert r.returncode == 0, r.stderr
+E   AssertionError: usage: entscheidung.py [-h]
+E                            {ablegen,themen,pruefen,geprueft,zeigen,zuordnen,schliessen} ...
+E     entscheidung.py: error: argument befehl: invalid choice: 'verwerfen' (choose from 'ablegen', 'themen', 'pruefen', 'geprueft', 'zeigen', 'zuordnen', 'schliessen')
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...id choice: 'verwerfen' (choose from 'ablegen', 'themen', 'pruefen', 'geprueft', 'zeigen', 'zuordnen', 'schliessen')\n").returncode
+_ TestVerwerfen.test_nach_verwerfen_zeigt_neues_ablegen_wieder_vorschlag_offen _
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:216: in test_nach_verwerfen_zeigt_neues_ablegen_wieder_vorschlag_offen
+    assert abl.befehl("verwerfen", schluessel(abl), "--grund", "Alles neu.").returncode == 0
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...id choice: 'verwerfen' (choose from 'ablegen', 'themen', 'pruefen', 'geprueft', 'zeigen', 'zuordnen', 'schliessen')\n").returncode
+E    +    where CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...id choice: 'verwerfen' (choose from 'ablegen', 'themen', 'pruefen', 'geprueft', 'zeigen', 'zuordnen', 'schliessen')\n") = befehl('verwerfen', 'beispiel-812-beetplan-teilen-d89aa7', '--grund', 'Alles neu.')
+E    +      where befehl = <test_leitstand_themen_1379.Ablage object at 0x108ec89d0>.befehl
+E    +      and   'beispiel-812-beetplan-teilen-d89aa7' = schluessel(<test_leitstand_themen_1379.Ablage object at 0x108ec89d0>)
+_ TestVerwerfen.test_verwerfen_ohne_brauchbaren_grund_fehler_nichts_geaendert[leer] _
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:198: in test_verwerfen_ohne_brauchbaren_grund_fehler_nichts_geaendert
+    assert r.returncode == 1 and "FEHLER=" in r.stderr
+E   assert (2 == 1)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...id choice: 'verwerfen' (choose from 'ablegen', 'themen', 'pruefen', 'geprueft', 'zeigen', 'zuordnen', 'schliessen')\n").returncode
+____ TestEintragAusArbeitssitzung.test_antwort_wird_po_eintrag_mit_turn[t4] ____
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:315: in test_antwort_wird_po_eintrag_mit_turn
+    assert verlauf(t)[-1]["von"] == "PO" and text_von(verlauf(t)[-1]) == "Ja, nimm den Link."
+E   AssertionError: assert ('Leitstand' == 'PO'
+E     
+E     - PO
+E     + Leitstand)
+_ TestMarkenAuswertung.test_andere_eingaben_mit_marke_aendern_vorschlag_nicht[unbekannter_titel] _
+[gw1] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:264: in test_andere_eingaben_mit_marke_aendern_vorschlag_nicht
+    assert t["vorschlag"] == "offen"
+           ^^^^^^^^^^^^^^
+E   KeyError: 'vorschlag'
+__ TestEintragAusArbeitssitzung.test_antwort_wird_po_eintrag_mit_turn[mbp/t4] __
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:315: in test_antwort_wird_po_eintrag_mit_turn
+    assert verlauf(t)[-1]["von"] == "PO" and text_von(verlauf(t)[-1]) == "Ja, nimm den Link."
+E   AssertionError: assert ('Leitstand' == 'PO'
+E     
+E     - PO
+E     + Leitstand)
+_ TestMarkenAuswertung.test_andere_eingaben_mit_marke_aendern_vorschlag_nicht[titel_unvollstaendig] _
+[gw1] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:264: in test_andere_eingaben_mit_marke_aendern_vorschlag_nicht
+    assert t["vorschlag"] == "offen"
+           ^^^^^^^^^^^^^^
+E   KeyError: 'vorschlag'
+_______________ TestMarkenAuswertung.test_wahl_mit_exaktem_titel _______________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:234: in test_wahl_mit_exaktem_titel
+    assert t["vorschlag"] == "gewaehlt" and t["gewaehlt"] == "link"
+           ^^^^^^^^^^^^^^
+E   KeyError: 'vorschlag'
+_ TestMarkenAuswertung.test_andere_eingaben_mit_marke_aendern_vorschlag_nicht[keine_davon_mit_zusatz] _
+[gw1] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:264: in test_andere_eingaben_mit_marke_aendern_vorschlag_nicht
+    assert t["vorschlag"] == "offen"
+           ^^^^^^^^^^^^^^
+E   KeyError: 'vorschlag'
+_____________ TestMarkenAuswertung.test_wahl_titel_wird_gestrippt ______________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:241: in test_wahl_titel_wird_gestrippt
+    assert thema_json(abl)["gewaehlt"] == "konto"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'gewaehlt'
+_________ TestMarkenAuswertung.test_keine_davon_verwirft[Keine davon] __________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:249: in test_keine_davon_verwirft
+    assert t["vorschlag"] == "verworfen"
+           ^^^^^^^^^^^^^^
+E   KeyError: 'vorschlag'
+_______ TestEintragAusArbeitssitzung.test_neue_wartestelle_neuer_eintrag _______
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:333: in test_neue_wartestelle_neuer_eintrag
+    assert text_von(verlauf(t)[-1]) == "Doch lieber Konto." and t["po_eingetragen"] == 9
+E   AssertionError: assert ('Vorschlag ge...n ein Konto.)' == 'Doch lieber Konto.'
+E     
+E     - Doch lieber Konto.
+E     + Vorschlag geändert: Soll der Beetplan per Link geteilt werden können? Empfehlung: Teilen per Link (Familie und Nachbarn haben selten ein Konto.))
+_________ TestMarkenAuswertung.test_keine_davon_verwirft[keine davon] __________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:249: in test_keine_davon_verwirft
+    assert t["vorschlag"] == "verworfen"
+           ^^^^^^^^^^^^^^
+E   KeyError: 'vorschlag'
+________________ TestSchliessenWahl.test_wahl_wird_gespeichert _________________
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:373: in test_wahl_wird_gespeichert
+    assert r.returncode == 0, r.stderr
+E   AssertionError: usage: entscheidung.py [-h]
+E                            {ablegen,themen,pruefen,geprueft,zeigen,zuordnen,schliessen} ...
+E     entscheidung.py: error: unrecognized arguments: --wahl konto
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...emen,pruefen,geprueft,zeigen,zuordnen,schliessen} ...\nentscheidung.py: error: unrecognized arguments: --wahl konto\n').returncode
+_________ TestMarkenAuswertung.test_keine_davon_verwirft[KEINE DAVON] __________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:249: in test_keine_davon_verwirft
+    assert t["vorschlag"] == "verworfen"
+           ^^^^^^^^^^^^^^
+E   KeyError: 'vorschlag'
+_______ TestMarkenAuswertung.test_keine_davon_verwirft[  Keine davon  ] ________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:249: in test_keine_davon_verwirft
+    assert t["vorschlag"] == "verworfen"
+           ^^^^^^^^^^^^^^
+E   KeyError: 'vorschlag'
+_______ TestSchliessenWahl.test_unbekannte_id_fehler_thema_bleibt_offen ________
+[gw1] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:390: in test_unbekannte_id_fehler_thema_bleibt_offen
+    assert r.returncode == 1 and "FEHLER=" in r.stderr
+E   AssertionError: assert (2 == 1)
+E    +  where 2 = CompletedProcess(args=['/private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python', '/Users/hem/Developer/agen...efen,geprueft,zeigen,zuordnen,schliessen} ...\nentscheidung.py: error: unrecognized arguments: --wahl gibt-es-nicht\n').returncode
+_______________ TestSchliessenWahl.test_ohne_wahl_gilt_gewaehlt ________________
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:383: in test_ohne_wahl_gilt_gewaehlt
+    assert thema_json(abl)["wahl"] == "konto"
+           ^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'wahl'
+___________ TestWartetAufPO.test_ac3_arbeitende_sitzung_wartet_nicht ___________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:80: in test_ac3_arbeitende_sitzung_wartet_nicht
+    assert warte(js, thema(), live_fuer(status="working")) is False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac3_arbeitende_sitzung_wa0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac3_arbeitende_sitzung_wa0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac3_arbeitende_sitzung_wa0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_ TestMarkenAuswertung.test_andere_eingaben_mit_marke_aendern_vorschlag_nicht[nachfrage] _
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:264: in test_andere_eingaben_mit_marke_aendern_vorschlag_nicht
+    assert t["vorschlag"] == "offen"
+           ^^^^^^^^^^^^^^
+E   KeyError: 'vorschlag'
+_____________ TestWartetAufPO.test_ac2_neuer_zug_beendet_die_karte _____________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:84: in test_ac2_neuer_zug_beendet_die_karte
+    assert warte(js, thema(), live_fuer(turn=8)) is False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac2_neuer_zug_beendet_die0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac2_neuer_zug_beendet_die0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac2_neuer_zug_beendet_die0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_________ TestWartetAufPO.test_ac5_eigene_frage_des_leitstands_laeuft __________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:95: in test_ac5_eigene_frage_des_leitstands_laeuft
+    assert warte(js, eigene_frage(), {"state": "running", "rolle": "leitstand"}) is True
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac5_eigene_frage_des_leit0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac5_eigene_frage_des_leit0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac5_eigene_frage_des_leit0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_______________ TestWartetAufPO.test_ac3_gone_und_fehlendes_live _______________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:87: in test_ac3_gone_und_fehlendes_live
+    assert warte(js, thema(), live_fuer(state="gone")) is False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac3_gone_und_fehlendes_li0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac3_gone_und_fehlendes_li0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac3_gone_und_fehlendes_li0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_____________ TestWartetAufPO.test_ac3_wartestelle_turn_keine_zahl _____________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:91: in test_ac3_wartestelle_turn_keine_zahl
+    assert warte(js, thema(wartestelle={"adresse": "t3", "turn": "7"}), live_fuer()) is False
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:48: in thema
+    return offen(fuer="imac/t3", wartestelle={"adresse": "t3", "turn": 7}, leitstand="t6", **mehr)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: test_herdr_app_uebersicht_1380.offen() got multiple values for keyword argument 'wartestelle'
+_______ TestWartetAufPO.test_ac5_eigene_frage_verliert_rolle_oder_endet ________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:98: in test_ac5_eigene_frage_verliert_rolle_oder_endet
+    assert warte(js, eigene_frage(), {"state": "running", "rolle": "arbeit"}) is False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac5_eigene_frage_verliert0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac5_eigene_frage_verliert0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac5_eigene_frage_verliert0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_ TestWartetAufPO.test_ac6_ac7_vorschlag_entschieden_oder_verworfen_ist_keine_karte[verworfen] _
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:105: in test_ac6_ac7_vorschlag_entschieden_oder_verworfen_ist_keine_karte
+    assert warte(js, thema(vorschlag=vorschlag), live_fuer()) is False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac6_ac7_vorschlag_entschi0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac6_ac7_vorschlag_entschi0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac6_ac7_vorschlag_entschi0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_ TestLeitstandWarten.test_ticketabgleich_nur_fuer_themen_des_eigenen_projekts _
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:491: in test_ticketabgleich_nur_fuer_themen_des_eigenen_projekts
+    zeilen = takt()
+             ^^^^^^
+tests/test_entscheidungskarten_live_1502.py:434: in runde
+    return leitstand_warten.themen_erledigen(stand or {}, gelesen if gelesen is not None else {"": {}}, "t1",
+E   TypeError: themen_erledigen() got an unexpected keyword argument 'projekt'
+_________ TestWartetAufPO.test_ac7_vorschlag_offen_oder_fehlend_zaehlt _________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:109: in test_ac7_vorschlag_offen_oder_fehlend_zaehlt
+    assert warte(js, thema(vorschlag="offen"), live_fuer()) is True
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac7_vorschlag_offen_oder_0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac7_vorschlag_offen_oder_0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_ac7_vorschlag_offen_oder_0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_ TestWartetAufPO.test_ac6_ac7_vorschlag_entschieden_oder_verworfen_ist_keine_karte[gewaehlt] _
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:105: in test_ac6_ac7_vorschlag_entschieden_oder_verworfen_ist_keine_karte
+    assert warte(js, thema(vorschlag=vorschlag), live_fuer()) is False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac6_ac7_vorschlag_entschi0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac6_ac7_vorschlag_entschi0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac6_ac7_vorschlag_entschi0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+____________ TestWartetAufPO.test_ac1_wartende_sitzung_gleicher_zug ____________
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:73: in test_ac1_wartende_sitzung_gleicher_zug
+    assert warte(js, thema(), live_fuer()) is True
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw2/test_ac1_wartende_sitzung_glei0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw2/test_ac1_wartende_sitzung_glei0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw2/test_ac1_wartende_sitzung_glei0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+____________ TestGeprueft.test_geprueft_gibt_aus_und_aendert_nichts ____________
+[gw1] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:414: in test_geprueft_gibt_aus_und_aendert_nichts
+    assert (abl.ordner_von(BEET) / "thema.json").read_bytes() == vorher
+E   assert b'{\n  "ticke...  }\n  ]\n}\n' == b'{\n  "ticke...  }\n  ]\n}\n'
+E     
+E     At index 543 diff: b'5' != b'4'
+E     Use -v to get more diff
+____ TestWartetAufPO.test_zustand_nicht_offen_ist_keine_karte[entschieden] _____
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:114: in test_zustand_nicht_offen_ist_keine_karte
+    assert warte(js, {**thema(), "zustand": zustand}, live_fuer()) is False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_zustand_nicht_offen_ist_k0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_zustand_nicht_offen_ist_k0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw0/test_zustand_nicht_offen_ist_k0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_________ TestWartetAufPO.test_ac1_done_und_blocked_warten_auch[done] __________
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:77: in test_ac1_done_und_blocked_warten_auch
+    assert warte(js, thema(), live_fuer(status=status)) is True
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw2/test_ac1_done_und_blocked_wart0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw2/test_ac1_done_und_blocked_wart0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw2/test_ac1_done_und_blocked_wart0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+______ TestWartetAufPO.test_zustand_nicht_offen_ist_keine_karte[erledigt] ______
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:114: in test_zustand_nicht_offen_ist_keine_karte
+    assert warte(js, {**thema(), "zustand": zustand}, live_fuer()) is False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_zustand_nicht_offen_ist_k0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_zustand_nicht_offen_ist_k0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_zustand_nicht_offen_ist_k0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+______________ TestZeilen.test_ac1_nur_wartende_themen_sind_offen ______________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:130: in test_ac1_nur_wartende_themen_sind_offen
+    assert [x["schluessel"] for x in zeilen(js, roh)["offen"]] == [SCHLUESSEL_A]
+E   AssertionError: assert ['beispiel-81...-wahl-123abc'] == ['beispiel-81...eilen-a1b2c3']
+E     
+E     Left contains 2 more items, first extra item: 'beispiel-812-link-gueltig-d4e5f6'
+E     Use -v to get more diff
+___ TestLeitstandWarten.test_altes_offenes_thema_keine_meldung_keine_felder ____
+[gw1] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:449: in test_altes_offenes_thema_keine_meldung_keine_felder
+    zeilen = takt() + takt()
+             ^^^^^^
+tests/test_entscheidungskarten_live_1502.py:434: in runde
+    return leitstand_warten.themen_erledigen(stand or {}, gelesen if gelesen is not None else {"": {}}, "t1",
+E   TypeError: themen_erledigen() got an unexpected keyword argument 'projekt'
+________ TestWartetAufPO.test_ac1_done_und_blocked_warten_auch[blocked] ________
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:77: in test_ac1_done_und_blocked_warten_auch
+    assert warte(js, thema(), live_fuer(status=status)) is True
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw2/test_ac1_done_und_blocked_wart1/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw2/test_ac1_done_und_blocked_wart1/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw2/test_ac1_done_und_blocked_wart1/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+_____ TestWartetAufPO.test_ac12_altes_thema_ohne_wartestelle_und_leitstand _____
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:118: in test_ac12_altes_thema_ohne_wartestelle_und_leitstand
+    assert warte(js, offen(), {"state": "running", "rolle": "leitstand"}) is False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cockpit_karten_live_1502.py:56: in warte
+    return js("return th.wartetAufPO(d.d, d.live);", d=d, live=live)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac12_altes_thema_ohne_war0/lauf.mjs:3
+E     const erg = await (async () => { return th.wartetAufPO(d.d, d.live); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.wartetAufPO is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac12_altes_thema_ohne_war0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac12_altes_thema_ohne_war0/lauf.mjs:3:72
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+__________ TestZeilen.test_ac10_aelter_als_4_stunden_bleibt_sichtbar ___________
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:137: in test_ac10_aelter_als_4_stunden_bleibt_sichtbar
+    x, = zeilen(js, roh_mit(thema(minuten=5 * 60), live_fuer()))["offen"]
+    ^^
+E   ValueError: not enough values to unpack (expected 1, got 0)
+__________ TestZeilen.test_ac12_ohne_live_und_altes_thema_keine_zeile __________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:133: in test_ac12_ohne_live_und_altes_thema_keine_zeile
+    assert zeilen(js, {"imac": [datei(SCHLUESSEL_A, offen())]})["offen"] == []
+E   AssertionError: assert [{'schluessel...teilen', ...}] == []
+E     
+E     Left contains one more item: {'schluessel': 'beispiel-812-beetplan-teilen-a1b2c3', 'rechner': 'imac', 'ticket': 'beispiel#812', 'thema': 'Beetplan teilen', ...}
+E     Use -v to get more diff
+______________ TestZeilen.test_jede_offene_zeile_traegt_grundlage ______________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:146: in test_jede_offene_zeile_traegt_grundlage
+    assert x["grundlage"] == "g1"
+           ^^^^^^^^^^^^^^
+E   KeyError: 'grundlage'
+____________ TestZeilen.test_ac7_weg_gilt_nur_fuer_diese_grundlage _____________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:157: in test_ac7_weg_gilt_nur_fuer_diese_grundlage
+    assert [x["grundlage"] for x in z["offen"]] == ["g2"]
+            ^^^^^^^^^^^^^^
+E   KeyError: 'grundlage'
+___________ TestZeilen.test_ac6_ac7_weg_blendet_die_zeile_sofort_aus ___________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:152: in test_ac6_ac7_weg_blendet_die_zeile_sofort_aus
+    assert [x["schluessel"] for x in z["offen"]] == [SCHLUESSEL_B]
+E   AssertionError: assert ['beispiel-81...eltig-d4e5f6'] == ['beispiel-81...eltig-d4e5f6']
+E     
+E     At index 0 diff: 'beispiel-812-beetplan-teilen-a1b2c3' != 'beispiel-812-link-gueltig-d4e5f6'
+E     Left contains one more item: 'beispiel-812-link-gueltig-d4e5f6'
+E     Use -v to get more diff
+_____________ TestZeilen.test_ac10_geprueft_blendet_nicht_mehr_aus _____________
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:142: in test_ac10_geprueft_blendet_nicht_mehr_aus
+    assert len(zeilen(js, roh_mit(thema(minuten=600, geprueft=alt), live_fuer()))["offen"]) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+_________ TestEntschieden.test_ac13_ohne_wahl_ist_das_thema_der_titel __________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:179: in test_ac13_ohne_wahl_ist_das_thema_der_titel
+    assert x["titel"] == "Link gültig" and x["satz"] == "Der Link gilt 30 Tage."
+           ^^^^^^^^^^
+E   KeyError: 'titel'
+___________ TestEntschieden.test_ac13_unbekannte_wahl_wie_ohne_wahl ____________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:182: in test_ac13_unbekannte_wahl_wie_ohne_wahl
+    assert self.zeile(js, wahl="gibt-es-nicht")["titel"] == "Link gültig"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'titel'
+_ TestLeitstandWarten.test_freigabe_beleg_nur_fuer_themen_des_eigenen_projekts _
+[gw1] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_entscheidungskarten_live_1502.py:477: in test_freigabe_beleg_nur_fuer_themen_des_eigenen_projekts
+    zeilen = takt(gelesen=gelesen)
+             ^^^^^^^^^^^^^^^^^^^^^
+tests/test_entscheidungskarten_live_1502.py:434: in runde
+    return leitstand_warten.themen_erledigen(stand or {}, gelesen if gelesen is not None else {"": {}}, "t1",
+E   TypeError: themen_erledigen() got an unexpected keyword argument 'projekt'
+_________ TestEntschieden.test_ac13_wahl_nennt_titel_der_moeglichkeit __________
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:175: in test_ac13_wahl_nennt_titel_der_moeglichkeit
+    assert x["titel"] == "Link gültig: Nur mit Konto" and x["satz"] == "Der Link gilt 30 Tage."
+           ^^^^^^^^^^
+E   KeyError: 'titel'
+_________________________ TestKeineText.test_ac7_text __________________________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:195: in test_ac7_text
+    assert js("return th.keineText(d.s);", s=SCHLUESSEL_A) == f"[Thema {SCHLUESSEL_A}] Keine davon"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_herdr_app_uebersicht_1380.py:88: in lauf
+    assert r.returncode == 0, r.stderr
+E   AssertionError: file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac7_text0/lauf.mjs:3
+E     const erg = await (async () => { return th.keineText(d.s); })(); console.log(JSON.stringify(erg ?? null));
+E                                                ^
+E     
+E     TypeError: th.keineText is not a function
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac7_text0/lauf.mjs:3:44
+E         at file:///private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4178/popen-gw3/test_ac7_text0/lauf.mjs:3:62
+E         at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E         at node:internal/modules/run_main:199:19
+E         at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+E     
+E     Node.js v26.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/homebrew/bin/node', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-h...ain:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.14.0\n').returncode
+___________ TestStapelLebend.test_ac3_lebend_ohne_die_id_keine_karte ___________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:235: in test_ac3_lebend_ohne_die_id_keine_karte
+    assert ejs(STAPEL, s=[label_sitzung()], lebend=["1700000099"]) == []
+E   AssertionError: assert [{'label': 'o...alog': False}] == []
+E     
+E     Left contains one more item: {'label': 'openspec.frage.1700000000', 'art': 'Entscheidung', 'dialog': False}
+E     Use -v to get more diff
+_____ TestMainQuelltext.test_ac1_leseskript_ruft_hc_get_mit_zeitgrenze_5s ______
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:270: in test_ac1_leseskript_ruft_hc_get_mit_zeitgrenze_5s
+    assert "get" in q and "--json" in q
+E   assert ('get' in '["import json, os, pathlib", "w = pathlib.Path(os.environ.get(\'OPENSPEC_THEMEN_DIR\') or pathlib.Path.home() / \'.op...json.dumps([{\'schluessel\': p.parent.name, \'text\': t(p)} for p in sorted(w.glob(\'*/thema.json\'))]))"].join("\\n")' and '--json' in '["import json, os, pathlib", "w = pathlib.Path(os.environ.get(\'OPENSPEC_THEMEN_DIR\') or pathlib.Path.home() / \'.op...json.dumps([{\'schluessel\': p.parent.name, \'text\': t(p)} for p in sorted(w.glob(\'*/thema.json\'))]))"].join("\\n")')
+___________ TestMainQuelltext.test_ac6_ac7_klick_merkt_zeile_in_weg ____________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:288: in test_ac6_ac7_klick_merkt_zeile_in_weg
+    assert re.search(r"themenZeilen\([^)]*,\s*this\.\w*[Ww]eg\w*\)", t), "zeilen bekommt `weg` als vierten Parameter"
+E   AssertionError: zeilen bekommt `weg` als vierten Parameter
+E   assert None
+E    +  where None = <function search at 0x10317f380>('themenZeilen\\([^)]*,\\s*this\\.\\w*[Ww]eg\\w*\\)', '// Leitstand (#1229): Cockpit mit den offenen Themen der Leitstände (#1380), die klassische Ansicht (#1261) oder der .../herdr lädt.\nObject.assign(OpenspecCockpit.prototype, leisteTeile({ div, h_flex, v_flex, oeffnen, merke, stand }));\n')
+E    +    where <function search at 0x10317f380> = re.search
+_______________ TestMainQuelltext.test_ac1_stapel_bekommt_lebend _______________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:291: in test_ac1_stapel_bekommt_lebend
+    assert re.search(r"lebend\s*[:,]", main_text())
+E   AssertionError: assert None
+E    +  where None = <function search at 0x10317f380>('lebend\\s*[:,]', '// Leitstand (#1229): Cockpit mit den offenen Themen der Leitstände (#1380), die klassische Ansicht (#1261) oder der .../herdr lädt.\nObject.assign(OpenspecCockpit.prototype, leisteTeile({ div, h_flex, v_flex, oeffnen, merke, stand }));\n')
+E    +    where <function search at 0x10317f380> = re.search
+E    +    and   '// Leitstand (#1229): Cockpit mit den offenen Themen der Leitstände (#1380), die klassische Ansicht (#1261) oder der .../herdr lädt.\nObject.assign(OpenspecCockpit.prototype, leisteTeile({ div, h_flex, v_flex, oeffnen, merke, stand }));\n' = main_text()
+______________ TestStapelLebend.test_ac3_fehlt_lebend_keine_karte ______________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:239: in test_ac3_fehlt_lebend_keine_karte
+    assert ejs(STAPEL, s=[label_sitzung()], lebend=None) == []
+E   AssertionError: assert [{'label': 'o...alog': False}] == []
+E     
+E     Left contains one more item: {'label': 'openspec.frage.1700000000', 'art': 'Entscheidung', 'dialog': False}
+E     Use -v to get more diff
+_ TestMainQuelltext.test_ac1_leseskript_findet_hc_ueber_env_pfad_und_local_bin _
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:275: in test_ac1_leseskript_findet_hc_ueber_env_pfad_und_local_bin
+    assert "HC" in q and "which" in q and ".local/bin/hc" in q
+E   assert ('HC' in '["import json, os, pathlib", "w = pathlib.Path(os.environ.get(\'OPENSPEC_THEMEN_DIR\') or pathlib.Path.home() / \'.op...json.dumps([{\'schluessel\': p.parent.name, \'text\': t(p)} for p in sorted(w.glob(\'*/thema.json\'))]))"].join("\\n")')
+____________ TestMainQuelltext.test_ac1_leseskript_liefert_live_mit ____________
+[gw1] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:278: in test_ac1_leseskript_liefert_live_mit
+    assert "'live'" in themen_lesen_quelle() or '"live"' in themen_lesen_quelle()
+E   assert ("'live'" in '["import json, os, pathlib", "w = pathlib.Path(os.environ.get(\'OPENSPEC_THEMEN_DIR\') or pathlib.Path.home() / \'.op...json.dumps([{\'schluessel\': p.parent.name, \'text\': t(p)} for p in sorted(w.glob(\'*/thema.json\'))]))"].join("\\n")' or '"live"' in '["import json, os, pathlib", "w = pathlib.Path(os.environ.get(\'OPENSPEC_THEMEN_DIR\') or pathlib.Path.home() / \'.op...json.dumps([{\'schluessel\': p.parent.name, \'text\': t(p)} for p in sorted(w.glob(\'*/thema.json\'))]))"].join("\\n")')
+E    +  where '["import json, os, pathlib", "w = pathlib.Path(os.environ.get(\'OPENSPEC_THEMEN_DIR\') or pathlib.Path.home() / \'.op...json.dumps([{\'schluessel\': p.parent.name, \'text\': t(p)} for p in sorted(w.glob(\'*/thema.json\'))]))"].join("\\n")' = themen_lesen_quelle()
+E    +  and   '["import json, os, pathlib", "w = pathlib.Path(os.environ.get(\'OPENSPEC_THEMEN_DIR\') or pathlib.Path.home() / \'.op...json.dumps([{\'schluessel\': p.parent.name, \'text\': t(p)} for p in sorted(w.glob(\'*/thema.json\'))]))"].join("\\n")' = themen_lesen_quelle()
+______ TestMainQuelltext.test_ac7_knopf_keine_davon_in_zeile_und_ansicht _______
+[gw2] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:282: in test_ac7_knopf_keine_davon_in_zeile_und_ansicht
+    assert t.count("Keine davon") >= 2
+E   AssertionError: assert 0 >= 2
+E    +  where 0 = <built-in method count of str object at 0x76afd4c000>('Keine davon')
+E    +    where <built-in method count of str object at 0x76afd4c000> = '// Leitstand (#1229): Cockpit mit den offenen Themen der Leitstände (#1380), die klassische Ansicht (#1261) oder der .../herdr lädt.\nObject.assign(OpenspecCockpit.prototype, leisteTeile({ div, h_flex, v_flex, oeffnen, merke, stand }));\n'.count
+_____ TestLeseskript.test_ac1_wartestelle_liefert_live_der_arbeitssitzung ______
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:334: in test_ac1_wartestelle_liefert_live_der_arbeitssitzung
+    assert erg[SCHLUESSEL_A]["live"] == {"state": "running", "turn": 7, "status": "idle"}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'live'
+________________ TestLeseskript.test_ac3_hc_scheitert_live_null ________________
+[gw3] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:344: in test_ac3_hc_scheitert_live_null
+    assert erg[SCHLUESSEL_A]["live"] is None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'live'
+_________ TestLeseskript.test_ac5_eigene_frage_liefert_state_und_rolle _________
+[gw0] darwin -- Python 3.13.18 /private/tmp/claude-501/s/379927832393/scratchpad/venv/bin/python
+tests/test_cockpit_karten_live_1502.py:339: in test_ac5_eigene_frage_liefert_state_und_rolle
+    assert erg[SCHLUESSEL_A]["live"] == {"state": "running", "rolle": "leitstand"}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'live'
+=========================== short test summary info ============================
+FAILED tests/test_entscheidungskarten_live_1502.py::TestWartestelle::test_wartende_sitzung_ergibt_wartestelle[idle]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestWartestelle::test_wartet_nicht_keine_wartestelle_warnung_thema_trotzdem[beendet]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestVerwerfen::test_verwerfen_ohne_brauchbaren_grund_fehler_nichts_geaendert[ohne_grund]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestWartestelle::test_wartet_nicht_keine_wartestelle_warnung_thema_trotzdem[hc_scheitert]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestWartestelle::test_wartende_sitzung_ergibt_wartestelle[done]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestAblegen::test_erneutes_ablegen_setzt_vorschlag_zurueck
+FAILED tests/test_entscheidungskarten_live_1502.py::TestVerwerfen::test_verwerfen_ohne_brauchbaren_grund_fehler_nichts_geaendert[zeilenumbruch]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestVerwerfen::test_verwerfen_unbekanntes_thema_fehler
+FAILED tests/test_entscheidungskarten_live_1502.py::TestWartestelle::test_wartende_sitzung_ergibt_wartestelle[blocked]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestAblegen::test_ablegen_schreibt_keine_pruef_felder_mehr
+FAILED tests/test_entscheidungskarten_live_1502.py::TestAblegen::test_thema_speichert_ablegenden_leitstand
+FAILED tests/test_entscheidungskarten_live_1502.py::TestWartestelle::test_adresse_mit_rechner_wird_wie_angegeben_gelesen
+FAILED tests/test_entscheidungskarten_live_1502.py::TestAblegen::test_ablegen_setzt_vorschlag_offen
+FAILED tests/test_entscheidungskarten_live_1502.py::TestWartestelle::test_wartet_nicht_keine_wartestelle_warnung_thema_trotzdem[arbeitet]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestVerwerfen::test_verwerfen_nicht_offenes_thema_fehler
+FAILED tests/test_entscheidungskarten_live_1502.py::TestVerwerfen::test_verwerfen_setzt_vorschlag_verlauf_und_leert_labels
+FAILED tests/test_entscheidungskarten_live_1502.py::TestVerwerfen::test_nach_verwerfen_zeigt_neues_ablegen_wieder_vorschlag_offen
+FAILED tests/test_entscheidungskarten_live_1502.py::TestVerwerfen::test_verwerfen_ohne_brauchbaren_grund_fehler_nichts_geaendert[leer]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestEintragAusArbeitssitzung::test_antwort_wird_po_eintrag_mit_turn[t4]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestMarkenAuswertung::test_andere_eingaben_mit_marke_aendern_vorschlag_nicht[unbekannter_titel]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestEintragAusArbeitssitzung::test_antwort_wird_po_eintrag_mit_turn[mbp/t4]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestMarkenAuswertung::test_andere_eingaben_mit_marke_aendern_vorschlag_nicht[titel_unvollstaendig]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestMarkenAuswertung::test_wahl_mit_exaktem_titel
+FAILED tests/test_entscheidungskarten_live_1502.py::TestMarkenAuswertung::test_andere_eingaben_mit_marke_aendern_vorschlag_nicht[keine_davon_mit_zusatz]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestMarkenAuswertung::test_wahl_titel_wird_gestrippt
+FAILED tests/test_entscheidungskarten_live_1502.py::TestMarkenAuswertung::test_keine_davon_verwirft[Keine davon]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestEintragAusArbeitssitzung::test_neue_wartestelle_neuer_eintrag
+FAILED tests/test_entscheidungskarten_live_1502.py::TestMarkenAuswertung::test_keine_davon_verwirft[keine davon]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestSchliessenWahl::test_wahl_wird_gespeichert
+FAILED tests/test_entscheidungskarten_live_1502.py::TestMarkenAuswertung::test_keine_davon_verwirft[KEINE DAVON]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestMarkenAuswertung::test_keine_davon_verwirft[  Keine davon  ]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestSchliessenWahl::test_unbekannte_id_fehler_thema_bleibt_offen
+FAILED tests/test_entscheidungskarten_live_1502.py::TestSchliessenWahl::test_ohne_wahl_gilt_gewaehlt
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac3_arbeitende_sitzung_wartet_nicht
+FAILED tests/test_entscheidungskarten_live_1502.py::TestMarkenAuswertung::test_andere_eingaben_mit_marke_aendern_vorschlag_nicht[nachfrage]
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac2_neuer_zug_beendet_die_karte
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac5_eigene_frage_des_leitstands_laeuft
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac3_gone_und_fehlendes_live
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac3_wartestelle_turn_keine_zahl
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac5_eigene_frage_verliert_rolle_oder_endet
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac6_ac7_vorschlag_entschieden_oder_verworfen_ist_keine_karte[verworfen]
+FAILED tests/test_entscheidungskarten_live_1502.py::TestLeitstandWarten::test_ticketabgleich_nur_fuer_themen_des_eigenen_projekts
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac7_vorschlag_offen_oder_fehlend_zaehlt
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac6_ac7_vorschlag_entschieden_oder_verworfen_ist_keine_karte[gewaehlt]
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac1_wartende_sitzung_gleicher_zug
+FAILED tests/test_entscheidungskarten_live_1502.py::TestGeprueft::test_geprueft_gibt_aus_und_aendert_nichts
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_zustand_nicht_offen_ist_keine_karte[entschieden]
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac1_done_und_blocked_warten_auch[done]
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_zustand_nicht_offen_ist_keine_karte[erledigt]
+FAILED tests/test_cockpit_karten_live_1502.py::TestZeilen::test_ac1_nur_wartende_themen_sind_offen
+FAILED tests/test_entscheidungskarten_live_1502.py::TestLeitstandWarten::test_altes_offenes_thema_keine_meldung_keine_felder
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac1_done_und_blocked_warten_auch[blocked]
+FAILED tests/test_cockpit_karten_live_1502.py::TestWartetAufPO::test_ac12_altes_thema_ohne_wartestelle_und_leitstand
+FAILED tests/test_cockpit_karten_live_1502.py::TestZeilen::test_ac10_aelter_als_4_stunden_bleibt_sichtbar
+FAILED tests/test_cockpit_karten_live_1502.py::TestZeilen::test_ac12_ohne_live_und_altes_thema_keine_zeile
+FAILED tests/test_cockpit_karten_live_1502.py::TestZeilen::test_jede_offene_zeile_traegt_grundlage
+FAILED tests/test_cockpit_karten_live_1502.py::TestZeilen::test_ac7_weg_gilt_nur_fuer_diese_grundlage
+FAILED tests/test_cockpit_karten_live_1502.py::TestZeilen::test_ac6_ac7_weg_blendet_die_zeile_sofort_aus
+FAILED tests/test_cockpit_karten_live_1502.py::TestZeilen::test_ac10_geprueft_blendet_nicht_mehr_aus
+FAILED tests/test_cockpit_karten_live_1502.py::TestEntschieden::test_ac13_ohne_wahl_ist_das_thema_der_titel
+FAILED tests/test_cockpit_karten_live_1502.py::TestEntschieden::test_ac13_unbekannte_wahl_wie_ohne_wahl
+FAILED tests/test_entscheidungskarten_live_1502.py::TestLeitstandWarten::test_freigabe_beleg_nur_fuer_themen_des_eigenen_projekts
+FAILED tests/test_cockpit_karten_live_1502.py::TestEntschieden::test_ac13_wahl_nennt_titel_der_moeglichkeit
+FAILED tests/test_cockpit_karten_live_1502.py::TestKeineText::test_ac7_text
+FAILED tests/test_cockpit_karten_live_1502.py::TestStapelLebend::test_ac3_lebend_ohne_die_id_keine_karte
+FAILED tests/test_cockpit_karten_live_1502.py::TestMainQuelltext::test_ac1_leseskript_ruft_hc_get_mit_zeitgrenze_5s
+FAILED tests/test_cockpit_karten_live_1502.py::TestMainQuelltext::test_ac6_ac7_klick_merkt_zeile_in_weg
+FAILED tests/test_cockpit_karten_live_1502.py::TestMainQuelltext::test_ac1_stapel_bekommt_lebend
+FAILED tests/test_cockpit_karten_live_1502.py::TestStapelLebend::test_ac3_fehlt_lebend_keine_karte
+FAILED tests/test_cockpit_karten_live_1502.py::TestMainQuelltext::test_ac1_leseskript_findet_hc_ueber_env_pfad_und_local_bin
+FAILED tests/test_cockpit_karten_live_1502.py::TestMainQuelltext::test_ac1_leseskript_liefert_live_mit
+FAILED tests/test_cockpit_karten_live_1502.py::TestMainQuelltext::test_ac7_knopf_keine_davon_in_zeile_und_ansicht
+FAILED tests/test_cockpit_karten_live_1502.py::TestLeseskript::test_ac1_wartestelle_liefert_live_der_arbeitssitzung
+FAILED tests/test_cockpit_karten_live_1502.py::TestLeseskript::test_ac3_hc_scheitert_live_null
+FAILED tests/test_cockpit_karten_live_1502.py::TestLeseskript::test_ac5_eigene_frage_liefert_state_und_rolle
+75 failed, 20 passed in 9.14s

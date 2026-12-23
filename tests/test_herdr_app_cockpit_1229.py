@@ -57,7 +57,7 @@ def sitzung(adresse="t1", status="blocked", seit=3, projekt="shop", ticket="120"
 
 FRAGE = {"app": "claude-code", "kind": "question", "msg": "answer: Sollen Gutscheine gelten? (Nein / Ja (alles))"}
 GELESEN = {"t1": {"turn": 4, "status": "blocked", "msg": FRAGE["msg"], "text": DIALOG}}
-STAPEL = "return e.stapel(d.s, d.lesen ?? {}, { jetzt, spaeter: d.spaeter, vorn: d.vorn, weg: new Set(d.weg) });"
+STAPEL = "return e.stapel(d.s, d.lesen ?? {}, { jetzt, spaeter: d.spaeter, vorn: d.vorn, weg: new Set(d.weg), lebend: new Set(d.s.flatMap(s => Object.keys(s.terminal?.labels ?? {}).map(k => k.split('.').pop()))) });"
 
 
 @braucht_node
@@ -115,7 +115,7 @@ def freigabe_sitzung():
     return s
 
 
-ZUSTELLEN = """const [x] = e.stapel(d.s, d.lesen ?? {}, { jetzt }), rufe = []; let i = 0;
+ZUSTELLEN = """const [x] = e.stapel(d.s, d.lesen ?? {}, { jetzt, lebend: new Set(d.s.flatMap(s => Object.keys(s.terminal?.labels ?? {}).map(k => k.split('.').pop()))) }), rufe = []; let i = 0;
 const hc = async a => { rufe.push(a.join(" ")); if (a[0] === "get") return { code: 0, stdout: JSON.stringify(d.staende[Math.min(i++, d.staende.length - 1)]) }; return { code: d.code ?? 0, stdout: "" }; };
 return [await e.zustellen(x, d.wahl ?? { antwort: x.antworten[0] }, { hc, schlafen: async () => {} }), rufe.filter(r => !r.startsWith("get"))];"""
 

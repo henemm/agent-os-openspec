@@ -127,7 +127,7 @@ def freigabe_labels(naechstes="approved", **extra):
 
 
 FUSS = {"t1": {"turn": 4, "status": "idle", "msg": "", "text": "❯ los\n❗ Du: approved — Anforderungen für gutschein prüfen"}}
-STAPEL = "return e.stapel(d.s, d.lesen ?? {}, { jetzt });"
+STAPEL = "return e.stapel(d.s, d.lesen ?? {}, { jetzt, lebend: new Set(d.s.flatMap(s => Object.keys(s.terminal?.labels ?? {}).map(k => k.split('.').pop()))) });"
 
 
 @braucht_node
@@ -155,7 +155,7 @@ class TestStapel:
 
     def test_knopf_sendet_weiter_approved_und_eingabetaste_nicht(self, js):  # Was darf sich nicht ändern
         stand = {"state": "live", "turn": 4, "status": {"state": "idle", "msg": ""}}
-        erg = js("""const [x] = e.stapel(d.s, {}, { jetzt }), rufe = [];
+        erg = js("""const [x] = e.stapel(d.s, {}, { jetzt, lebend: new Set(d.s.flatMap(s => Object.keys(s.terminal?.labels ?? {}).map(k => k.split('.').pop()))) }), rufe = [];
 const hc = async a => { rufe.push(a.join(" ")); return { code: 0, stdout: a[0] === "get" ? JSON.stringify(d.stand) : "" }; };
 return [e.taste("enter", x), x.label ?? null, await e.zustellen(x, { antwort: x.antworten[0] }, { hc, schlafen: async () => {} }),
   rufe.filter(r => !r.startsWith("get"))];""", s=[mit_briefing(freigabe_labels())], stand=stand)
@@ -233,7 +233,7 @@ const { default: Karte } = await import("./main2.mjs");
 const { stapel } = await import("./entscheidungen.js");
 const k = Object.create(Karte.prototype), t = new Proxy({}, { get: () => "#000" });
 Object.assign(k, { issues: {}, bilder: {}, masse: {}, trotzdem: {}, weg: new Set(), spaeter: {}, lesen: {}, github: {} });
-const [x] = stapel(ein.s, {}, { jetzt: %(jetzt)s });
+const [x] = stapel(ein.s, {}, { jetzt: %(jetzt)s, lebend: new Set(ein.s.flatMap(s => Object.keys(s.terminal?.labels ?? {}).map(k => k.split('.').pop()))) });
 // Echter Ladeweg über grundlageLaden; die Ansicht „Entscheidungen“, die ihn über issueLaden anstieß, entfällt seit #1380.
 Object.assign(k, { stapel: () => [x], issueHolen() {}, issueVon: () => null });
 const offen = [], cx = { spawn: f => offen.push(f(cx)), notify() {}, stop_propagation() {}, open_url() {} };

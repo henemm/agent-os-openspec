@@ -17,7 +17,9 @@ Grundlagen älter als 30 Tage weg. Bei Gestaltung braucht „Heute“ und jede M
 
 Themen (#1379): je Ticket und Thema <OPENSPEC_THEMEN_DIR oder ~/.openspec/themen>/<schlüssel>/;
 `--fuer <rechner>/<adresse>` bindet an eine Wartestelle. Befehle `themen`, `zeigen <schlüssel>`,
-`schliessen --ticket "<repo>#<nr>" --thema "…" --satz "<ein Satz>"`, `zuordnen <schlüssel>`.
+`schliessen --ticket "<repo>#<nr>" --thema "…" --satz "<ein Satz>" [--wahl <id>]`, `zuordnen <schlüssel>`,
+`verwerfen <schlüssel> --grund "<ein Satz>"` (#1502). Die Karte leitet das Cockpit aus dem Live-Zustand
+der Wartestelle bzw. des ablegenden Leitstands ab (#1502); das Thema ist das Archiv.
 """
 from __future__ import annotations
 
@@ -38,7 +40,6 @@ import urllib.parse
 from pathlib import Path
 
 AUFBEWAHREN = 30 * 86400
-PRUEFFRIST = 4 * 3600  # #1489: offenes Thema gilt so lange als geprüft
 ID = re.compile(r"[A-Za-z0-9_-]+")
 WEB = re.compile(r"https?://\S+", re.IGNORECASE)
 SCHLUESSEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
@@ -276,8 +277,37 @@ def eintragen(schluessel: str, von: str, text: str, bilder: bool = False, an: in
     return nr
 
 
-def thema_ablegen(g: dict, fuer, terminal: str) -> None:
-    """Thema zur Grundlage anlegen oder ihren Vorschlag ersetzen (Verlauf und Satz bleiben)."""
+def wartestelle(fuer) -> dict | None:
+    """#1502: Wartestelle der fragenden Sitzung laut `hc get <fuer> --json` (lebt und wartet);
+    sonst Warnung auf STDERR und None."""
+    if not fuer:
+        return None
+    d, grund = None, "hc get gescheitert"
+    try:
+        r = subprocess.run([os.environ.get("HC") or "hc", "get", fuer, "--json"], capture_output=True, text=True,
+                           timeout=20, stdin=subprocess.DEVNULL)
+        d = json.loads(r.stdout) if r.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        pass
+    if isinstance(d, dict):
+        status = (d.get("status") if isinstance(d.get("status"), dict) else {}).get("state")
+        turn = d.get("turn")
+        if d.get("state") == "gone":
+            grund = "beendet"
+        elif status not in ("idle", "done", "blocked"):
+            grund = "arbeitet" if status == "working" else "Status unbekannt"
+        elif not isinstance(turn, int) or isinstance(turn, bool):
+            grund = "Zug unbekannt"
+        else:
+            return {"adresse": fuer, "turn": turn}
+    print(f"WARNUNG=Sitzung {fuer} wartet nicht ({grund}): keine Karte; erneut ablegen, sobald sie wartet",
+          file=sys.stderr)
+    return None
+
+
+def thema_ablegen(g: dict, fuer, terminal: str, stelle: dict | None = None) -> None:
+    """Thema zur Grundlage anlegen oder ihren Vorschlag ersetzen (Verlauf und Satz bleiben);
+    #1502: neuer Vorschlag `offen`, Wartestelle und ablegender Leitstand."""
     pfad = Path(g["thema_pfad"])
     titel = next(m["titel"] for m in g["moeglichkeiten"] if m["id"] == g["empfehlung"]["id"])
     text = f"{g['frage']} Empfehlung: {titel} ({g['empfehlung']['grund']})"
@@ -286,11 +316,15 @@ def thema_ablegen(g: dict, fuer, terminal: str) -> None:
         verlauf, alt = (alt["verlauf"], alt) if alt else ([], {})
         if alt:
             text, fuer = f"Vorschlag geändert: {text}", fuer or alt.get("fuer")
-        thema_schreiben(pfad, {
-            **alt, "ticket": f"{tk['repo']}#{tk['nr']}", "thema": g["thema"], "zustand": "offen",
+        neu = {k: v for k, v in alt.items() if k not in ("gewaehlt", "verworfen", "po_eingetragen", "wartestelle")}
+        neu.update({
+            "ticket": f"{tk['repo']}#{tk['nr']}", "thema": g["thema"], "zustand": "offen",
             "moeglichkeiten": g["moeglichkeiten"], "empfehlung": g["empfehlung"], "grundlage": g["id"],
-            "fuer": fuer, "abgelegt": time.time(), "geprueft": time.time(), "projekt": None, "genannt": False,
+            "fuer": fuer, "abgelegt": time.time(), "projekt": None, "leitstand": terminal, "vorschlag": "offen",
             "verlauf": [*verlauf, {"von": "Leitstand", "text": text, "zeit": int(time.time())}]})
+        if stelle:
+            neu["wartestelle"] = stelle
+        thema_schreiben(pfad, neu)
     if alt.get("grundlage") not in (None, g["id"]):
         labels_weg(terminal, alt["grundlage"])
     merken(terminal, pfad.name)
@@ -311,12 +345,20 @@ def ticket_geschlossen(ticket) -> bool:
         return False
 
 
-def tickets_pruefen(terminal: str) -> list:
+def ticket_projekt(ticket) -> str:
+    """#1502: Projektname zum Ticket wie im Leitstand: letzter Teil des Repos, klein, `-` = `_`."""
+    return str(ticket or "").rpartition("#")[0].strip().rpartition("/")[2].lower().replace("-", "_")
+
+
+def tickets_pruefen(terminal: str, projekt=None) -> list:
     """#1489: offene Themen mit geschlossenem Ticket werden erledigt (Labels der Grundlage weg);
-    je Ticket eine Abfrage. Liefert die Schlüssel der erledigten Themen."""
+    je Ticket eine Abfrage. #1502: `projekt` (Namen) beschränkt auf Themen dieser Projekte.
+    Liefert die Schlüssel der erledigten Themen."""
     zu, erledigt = {}, []
     for pfad, t in list(offene_themen()):
         tk = t.get("ticket")
+        if projekt is not None and ticket_projekt(tk) not in projekt:
+            continue
         if tk not in zu:
             zu[tk] = ticket_geschlossen(tk)
         if not zu[tk]:
@@ -349,17 +391,83 @@ def pruefen(_a) -> int:
 
 
 def geprueft(a) -> int:
-    """#1489: Prüfstand eines offenen Themas auf jetzt setzen."""
+    """#1489, seit #1502 ohne Wirkung: bleibt, damit ältere Leitstand-Aufträge nicht brechen."""
+    print(f"GEPRUEFT={a.schluessel}")
+    return 0
+
+
+KEINE = "Der PO hat keine der Möglichkeiten gewählt"
+WAEHLE = "Ich wähle:"
+
+
+def _verworfen(t: dict, grund: str) -> None:
+    t.update(vorschlag="verworfen", verworfen={"grund": grund, "zeit": int(time.time())})
+
+
+def verwerfen(a) -> int:
+    """#1502: Vorschlag eines offenen Themas verwerfen (Grund Pflicht, ein Satz); Thema bleibt offen."""
+    grund = a.grund or ""
+    if not grund.strip() or "\n" in grund or "\r" in grund:
+        return fehler("Grund fehlt oder hat einen Zeilenumbruch (--grund \"<ein Satz>\")")
     if not SCHLUESSEL.fullmatch(a.schluessel or ""):
         return fehler(f"kein offenes Thema {a.schluessel}")
     pfad = themen_ordner() / a.schluessel
     with gesperrt(pfad) as t:
         if not t or t.get("zustand") != "offen":
             return fehler(f"kein offenes Thema {a.schluessel}")
-        t["geprueft"] = time.time()
+        _verworfen(t, grund.strip())
+        t["verlauf"].append({"von": "Leitstand", "text": f"Vorschlag verworfen: {grund.strip()}",
+                             "zeit": int(time.time())})
         thema_schreiben(pfad, t)
-    print(f"GEPRUEFT={a.schluessel}")
+    labels_weg(os.environ.get("HC_TERMINAL_ID", ""), t.get("grundlage"))
+    print(f"VERWORFEN={a.schluessel}")
     return 0
+
+
+def marke_auswerten(schluessel: str, text: str, terminal: str) -> str | None:
+    """#1502: Eingabe mit Marke: „Ich wähle: <Titel>“ (Titel exakt) wählt, „Keine davon“ verwirft;
+    nur bei offenem Vorschlag, Labels der Grundlage am Terminal der Eingabe weg. Neuer Vorschlag oder None."""
+    text = (text or "").strip()
+    if not SCHLUESSEL.fullmatch(schluessel or ""):
+        return None
+    pfad = themen_ordner() / schluessel
+    with gesperrt(pfad) as t:
+        if not t or t.get("zustand") != "offen" or t.get("vorschlag", "offen") != "offen":
+            return None
+        if text.lower() == "keine davon":
+            _verworfen(t, KEINE)
+        elif text.startswith(WAEHLE):
+            titel = text[len(WAEHLE):].strip()
+            wahl = next((m.get("id") for m in t.get("moeglichkeiten") or []
+                         if isinstance(m, dict) and str(m.get("titel") or "").strip() == titel), None)
+            if wahl is None:
+                return None
+            t.update(vorschlag="gewaehlt", gewaehlt=wahl)
+        else:
+            return None
+        thema_schreiben(pfad, t)
+    labels_weg(terminal, t.get("grundlage"))
+    return t["vorschlag"]
+
+
+def wartestelle_eintragen(terminal: str, text: str) -> list:
+    """#1502 AC-2: Eingabe des PO in der wartenden Sitzung als Eintrag „PO“ an jedes offene Thema
+    mit dieser Wartestelle (Adresse ohne Rechner-Teil), je Wartestelle einmal. Liefert die Schlüssel."""
+    erg = []
+    for pfad, t in list(offene_themen()) if terminal else []:
+        ws = t.get("wartestelle")
+        if (not isinstance(ws, dict) or str(ws.get("adresse") or "").rpartition("/")[2] != terminal
+                or t.get("po_eingetragen") == ws.get("turn")):
+            continue
+        with gesperrt(pfad) as neu:
+            if (not neu or neu.get("zustand") != "offen" or neu.get("wartestelle") != ws
+                    or neu.get("po_eingetragen") == ws.get("turn")):
+                continue
+            neu["verlauf"].append({"von": "PO", "text": text, "zeit": int(time.time())})
+            neu["po_eingetragen"] = ws.get("turn")
+            thema_schreiben(pfad, neu)
+        erg.append(pfad.name)
+    return erg
 
 
 def zeigen(a) -> int:
@@ -408,6 +516,9 @@ def schliessen(a) -> int:
     t = thema_lesen(pfad)
     if not t or t.get("zustand") != "offen":
         return fehler(f"kein offenes Thema {pfad.name}")
+    wahl = a.wahl if a.wahl is not None else t.get("gewaehlt")  # #1502
+    if wahl is not None and wahl not in [m.get("id") for m in t.get("moeglichkeiten") or [] if isinstance(m, dict)]:
+        return fehler(f"--wahl {wahl} ist keine Möglichkeit des Themas {pfad.name}")
     try:
         r = subprocess.run([os.environ.get("GH") or "gh", "issue", "comment", str(int(nr)), "--repo",
                             repo if "/" in repo else f"henemm/{repo}", "--body", satz],
@@ -419,7 +530,7 @@ def schliessen(a) -> int:
         return fehler(f"Kommentar am Ticket gescheitert, Thema bleibt offen ({grund})")
     with gesperrt(pfad) as t:
         t.update(zustand="entschieden", satz=satz, entschieden=time.strftime("%Y-%m-%d %H:%M"),
-                 entschieden_von=von)
+                 entschieden_von=von, **({"wahl": wahl} if wahl is not None else {}))
         thema_schreiben(pfad, t)
     labels_weg(os.environ.get("HC_TERMINAL_ID", ""), t.get("grundlage"))
     print(f"ENTSCHIEDEN={pfad.name}")
@@ -480,7 +591,7 @@ def ablegen(a) -> int:
             return 1
         gesetzt.append(schluessel)
     try:
-        thema_ablegen(g, a.fuer, terminal)
+        thema_ablegen(g, a.fuer, terminal, wartestelle(a.fuer))
     except OSError as e:  # Frage und Labels stehen schon
         print(f"WARNUNG=Thema nicht abgelegt ({e})", file=sys.stderr)
     print(f"GRUNDLAGE={datei}")
@@ -503,6 +614,10 @@ def main(argv=None) -> int:
     z = sub.add_parser("geprueft")
     z.add_argument("schluessel")
     z.set_defaults(lauf=geprueft)
+    z = sub.add_parser("verwerfen")
+    z.add_argument("schluessel")
+    z.add_argument("--grund")
+    z.set_defaults(lauf=verwerfen)
     z = sub.add_parser("zeigen")
     z.add_argument("schluessel")
     z.set_defaults(lauf=zeigen)
@@ -510,7 +625,7 @@ def main(argv=None) -> int:
     z.add_argument("schluessel")
     z.set_defaults(lauf=zuordnen)
     s = sub.add_parser("schliessen")
-    for name in ("ticket", "thema", "satz", "von"):
+    for name in ("ticket", "thema", "satz", "von", "wahl"):
         s.add_argument(f"--{name}")
     s.set_defaults(lauf=schliessen)
     args = p.parse_args(argv)

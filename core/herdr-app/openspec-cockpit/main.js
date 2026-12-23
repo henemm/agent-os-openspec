@@ -19,7 +19,7 @@ import { balken } from "./balken.js";
 import { zeilen as auslastungZeilen, merken, marke } from "./auslastung.js";
 import { kartenmodell, briefingkarte } from "./karte.js";
 import { pruefen, antworten as grundlageAntworten } from "./grundlage.js";
-import { zeilen as themenZeilen, nachfragenText, wahlText, andersText, lesen as themenLesen, gleichesTicket } from "./themen.js";
+import { zeilen as themenZeilen, nachfragenText, wahlText, keineText, wegKennung, andersText, lesen as themenLesen, gleichesTicket } from "./themen.js";
 import { ansicht, speicherName, grossMasse, umschalten, sendeText, BILD_HOECHSTENS } from "./thema.js";
 
 const MERKE = "openspec.leitstand", ANSICHTEN = [["cockpit", "Cockpit", "⌘1"], ["klassisch", "Klassisch", "⌘2"], ["backlog", "Backlog", "⌘3"]];
@@ -33,10 +33,24 @@ const RF_LESEN = `repos/${RF.repo}/contents/${RF.pfad}?ref=${RF.zweig}`;
 const RF_SCHREIBEN = 'p() { gh api -X PUT "repos/$3/contents/$4" -f message="Backlog-Reihenfolge (#1266)" -f branch="$5" '
   + '-f content="$(printf %s "$1" | base64 | tr -d "\\n")" ${2:+-f sha="$2"} --jq .content.sha; }; p "$@" || { [ -z "$2" ] '
   + '&& gh api "repos/$3/git/refs" -f ref="refs/heads/$5" -f sha="$(gh api "repos/$3/commits/HEAD" --jq .sha)" >/dev/null && p "$@"; }';
-// Alle thema.json (#1379) eines Rechners als [{ schluessel, text }]; eine unlesbare Datei kommt mit text null (#1380).
-const THEMEN_LESEN = ["import json, os, pathlib", "w = pathlib.Path(os.environ.get('OPENSPEC_THEMEN_DIR') or pathlib.Path.home() / '.openspec/themen')",
+// Alle thema.json (#1379) eines Rechners als [{ schluessel, text, live }]; eine unlesbare Datei kommt mit text null (#1380).
+// #1502: Je offenem Thema mit offenem (oder fehlendem) Vorschlag der Live-Zustand per `hc get` (höchstens 5 s): bei Wartestelle
+// {state, turn, status} der Arbeitssitzung, sonst {state, rolle} des ablegenden Leitstands; scheitert es, live null (themen.js wartetAufPO).
+const THEMEN_LESEN = ["import json, os, pathlib, shutil, subprocess", "w = pathlib.Path(os.environ.get('OPENSPEC_THEMEN_DIR') or pathlib.Path.home() / '.openspec/themen')",
+  "hc = os.environ.get('HC') or shutil.which('hc') or str(pathlib.Path.home() / '.local/bin/hc')",
   "def t(p):", "    try: return p.read_text(encoding='utf-8')", "    except (OSError, UnicodeDecodeError): return None",
-  "print(json.dumps([{'schluessel': p.parent.name, 'text': t(p)} for p in sorted(w.glob('*/thema.json'))]))"].join("\n");
+  "def hole(a):", "    try:", "        r = subprocess.run([hc, 'get', a, '--json'], capture_output=True, text=True, timeout=5)",
+  "        g = json.loads(r.stdout) if r.returncode == 0 else None", "    except Exception: return None",
+  "    return g if isinstance(g, dict) else None",
+  "def feld(g, k): return g.get(k) if isinstance(g.get(k), dict) else {}",
+  "def live(s):", "    try: d = json.loads(s)", "    except Exception: return None",
+  "    if not isinstance(d, dict) or d.get('zustand') != 'offen' or d.get('vorschlag') not in (None, 'offen'): return None",
+  "    ws = feld(d, 'wartestelle'); a = ws.get('adresse') if ws else d.get('leitstand')",
+  "    g = hole(a) if isinstance(a, str) and a else None", "    if g is None: return None",
+  "    if ws: return {'state': g.get('state'), 'turn': g.get('turn'), 'status': feld(g, 'status').get('state')}",
+  "    return {'state': g.get('state'), 'rolle': feld(g, 'labels').get('openspec.rolle')}",
+  "def eins(p):", "    s = t(p)", "    return {'schluessel': p.parent.name, 'text': s, 'live': live(s) if s is not None else None}",
+  "print(json.dumps([eins(p) for p in sorted(w.glob('*/thema.json'))]))"].join("\n");
 // Ein Bild aus dem Themenordner (#1394), lokal per Kopie, sonst per `hc exec --on` vom Rechner des Leitstands (Base64), höchstens $6 Byte.
 // $1 Rechner ("" = dieser Mac), $2 Schlüssel, $3 Datei (bilder/…), $4 Name im Bildspeicher, $5 Bildspeicher, $6 Höchstgröße, $7 BILD_FERN.
 const BILD_FERN = 'q="${OPENSPEC_THEMEN_DIR:-$HOME/.openspec/themen}/$1/$2"; [ -f "$q" ] && [ $(wc -c < "$q") -le "$3" ] && base64 < "$q"';
@@ -83,6 +97,7 @@ export default class OpenspecCockpit extends View {
     this.h = cx.focus_handle();
     this.verlauf = verlaufNeu(); this.hv = cx.focus_handle(); // Verlauf und eigene Tastatur der Ticket-Leiste (#1310)
     Object.assign(this, { themen: { zeit: {}, roh: {} }, themaVorn: null, vorbelegt: stand().vorbelegung?.um ?? null }); // Themen der Leitstände (#1380)
+    this.themaWeg = new Set(); // #1502: im Cockpit beantwortete Themenzeilen (wegKennung), sofort ausgeblendet
     Object.assign(this, { gemerkt: {}, orte: {} }); // je Sitzung: zuletzt bestätigtes Ticket samt Zweig, gelesener Ort (Zweig, Workflow, eigene Arbeitskopie) (#1367)
     const buehne = this.teil === "buehne", leiste = this.teil === "leiste";
     if (buehne) {
@@ -391,7 +406,8 @@ export default class OpenspecCockpit extends View {
   alle() { return sitzungen(agents(), terminals(), panes(), this.rechnerJson, home(), GIT.repo); }
   stapel(alle = this.alle()) {
     this.amLeitstand = new Set(); // #1378: Sitzungen, deren Frage beim Leitstand liegt
-    return stapel(alle, this.lesen, { jetzt: Date.now(), weg: this.weg, spaeter: this.spaeter, vorn: this.vorn, amLeitstand: this.amLeitstand }).map(x => { // Antworten aus der Grundlage (#1297)
+    const jetzt = Date.now(), lebend = new Set(themenZeilen(this.themen?.roh, jetzt, null, this.themaWeg).offen.map(x => x.grundlage)); // #1502
+    return stapel(alle, this.lesen, { jetzt, lebend, weg: this.weg, spaeter: this.spaeter, vorn: this.vorn, amLeitstand: this.amLeitstand }).map(x => { // Antworten aus der Grundlage (#1297)
       const g = this.grundlagen?.[x.id]?.daten;
       return x.label && g && !pruefen(g).length ? { ...x, antworten: grundlageAntworten(g) } : x;
     });
@@ -821,7 +837,7 @@ export default class OpenspecCockpit extends View {
   // „Antworten“ (Leiste „Jetzt gerade“): in die Übersicht zum Block „Mit dir zu klären“, das Thema ihres Tickets zuerst (#1380);
   // ohne offenes Thema zu ihrem Ticket die Sitzung in „Klassisch“.
   zurFrage(x, cx) {
-    const vorn = x.ticket ? `${x.repo ?? x.projekt}#${x.ticket}` : null, [erstes] = themenZeilen(this.themen.roh, Date.now(), vorn).offen;
+    const vorn = x.ticket ? `${x.repo ?? x.projekt}#${x.ticket}` : null, jetzt = Date.now(), [erstes] = themenZeilen(this.themen.roh, jetzt, vorn, this.themaWeg).offen;
     if (!vorn || !erstes || !gleichesTicket(erstes.ticket, vorn)) return x.sitzung ? oeffnen(x.sitzung) : zeigen("klassisch");
     Object.assign(this, { themaVorn: vorn, projekt: null, zoom: null });
     zeigen("cockpit");
@@ -871,7 +887,7 @@ export default class OpenspecCockpit extends View {
 
   // Über den Projekten der Übersicht: „Mit dir zu klären“ und „Für dich entschieden“; ohne Themen nichts (AC-2).
   themenBloecke(t) {
-    const { offen, entschieden } = themenZeilen(this.themen?.roh, Date.now(), this.themaVorn);
+    const jetzt = Date.now(), { offen, entschieden } = themenZeilen(this.themen?.roh, jetzt, this.themaVorn, this.themaWeg);
     const block = (titel, kinder) => v_flex().w_full().gap(8).child(this.label(t, titel)).children(kinder);
     if (!offen.length && !entschieden.length) return [];
     return [v_flex().id("lw-themen").flex_initial().min_h(0).w_full().max_h(440).px(12).pb(12).gap(14).overflow_y_scroll()
@@ -879,10 +895,17 @@ export default class OpenspecCockpit extends View {
       .when(entschieden.length > 0, el => el.child(block("Für dich entschieden", entschieden.map(x => this.entschiedenZeile(t, x)))))];
   }
 
+  // „Ich wähle: …“ oder „Keine davon“ aus der Übersicht: sofort an den Leitstand, die Zeile verschwindet ohne Lesetakt (#1502).
+  themaEntscheiden(x, text) {
+    const e = this.themaLeitstand(x);
+    this.feldStellen(e, text, true);
+    if (e) this.themaWeg.add(wegKennung(x));
+  }
+
   // Eine Zeile je Thema: alle Möglichkeiten gleich gezeichnet, die empfohlene nur mit „Empfehlung: <Grund>“ (AC-3).
   themaZeile(t, x) {
     const moeglich = (m, n) => v_flex().id(`lw-th-${x.schluessel}-${n}`).flex_1().min_w(0).px(12).py(8).gap(2).rounded(10).border(1).border_color(t.border).bg(t.raised)
-      .cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.feldStellen(this.themaLeitstand(x), wahlText(x.schluessel, m.titel), true); cx.notify(); })
+      .cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.themaEntscheiden(x, wahlText(x.schluessel, m.titel)); cx.notify(); })
       .child(div().text_size(13.5).font_semibold().text_color(t.foreground).child(m.titel))
       .when(Boolean(m.folge), el => el.child(div().text_size(12).text_color(t.muted).child(m.folge)))
       .when(Boolean(m.zusatz), el => el.child(div().text_size(12).text_color(t.muted).child(m.zusatz)));
@@ -891,20 +914,23 @@ export default class OpenspecCockpit extends View {
         .child(div().flex_1().min_w(0).truncate().text_size(15).font_semibold().text_color(t.foreground).child(x.thema))
         .child(div().flex_none().text_size(12).text_color(t.muted).child([x.ticket, dauer(x.seit, Date.now()), x.von].filter(Boolean).join(" · ")))
         .child(this.knopf(t, `lw-th-n-${x.schluessel}`, "Nachfragen", (_e, cx) => { this.feldStellen(this.themaLeitstand(x), nachfragenText(x.schluessel)); cx.notify(); }))
+        .child(this.knopf(t, `lw-th-k-${x.schluessel}`, "Keine davon", (_e, cx) => { this.themaEntscheiden(x, keineText(x.schluessel)); cx.notify(); }))
         .child(this.knopf(t, `lw-th-o-${x.schluessel}`, "Öffnen ›", (_e, cx) => { merke({ thema: { schluessel: x.schluessel, rechner: x.rechner } });
           Object.assign(this, { gross: null, themaGrund: "" }); this.themaPruefen(cx); cx.notify(); })))
       .child(h_flex().w_full().gap(8).items_start().children(x.moeglichkeiten.map(moeglich)));
   }
 
+  // „<Thema>: <gewählte Möglichkeit>“ bzw. „<Thema>“, der Satz klein darunter (#1502).
   entschiedenZeile(t, x) {
     return h_flex().id(`lw-te-${x.schluessel}`).w_full().px(12).py(6).gap(10).items_center().rounded(8).border(1).border_color(t.border)
-      .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).child(x.satz))
+      .child(v_flex().flex_1().min_w(0).gap(2).child(div().truncate().text_size(13).text_color(t.foreground).child(x.titel))
+        .child(div().truncate().text_size(12).text_color(t.muted).child(x.satz)))
       .child(div().flex_none().text_size(12).text_color(t.muted).child(x.ticket))
       .child(this.knopf(t, `lw-te-a-${x.schluessel}`, "Anders machen", (_e, cx) => { this.feldStellen(this.themaLeitstand(x), andersText(x.thema, x.ticket)); cx.notify(); }, "leer"));
   }
 
   // --- Themenansicht (#1394, Entwurf C) ----------------------------------------------------------------
-  themaStand(wahl) { return ansicht(this.themen?.roh, Date.now(), wahl, { vorn: this.themaVorn, name: anzeigeName }); }
+  themaStand(wahl) { return ansicht(this.themen?.roh, Date.now(), wahl, { vorn: this.themaVorn, name: anzeigeName, weg: this.themaWeg }); }
 
   // Ist das Thema nach dem Lesen seines Rechners nicht mehr offen, gilt wieder die Übersicht; jedes Bild wird einmal geholt.
   themaPruefen(cx) {
@@ -933,7 +959,8 @@ export default class OpenspecCockpit extends View {
   }
 
   // Schickt genau `text` über `hc send` der App an den Leitstand des Themas; der getippte Text bleibt bis zur Bestätigung im Feld.
-  themaSenden(a, text, cx, feld = false) {
+  // `entscheidet` (Wahl, „Keine davon“): angekommen, ist das Thema weg und die Übersicht gilt wieder (#1502).
+  themaSenden(a, text, cx, feld = false, entscheidet = false) {
     const e = this.themaLeitstand(a);
     if (this.themaUnterwegs) return;
     if (!e) { this.themaGrund = "Der Leitstand zu diesem Thema läuft gerade nicht."; cx.notify(); return; }
@@ -943,6 +970,7 @@ export default class OpenspecCockpit extends View {
       this.themaGrund = await senden(e.adresse, text, hc) ?? "";
       this.themaUnterwegs = false;
       if (!this.themaGrund && feld && sendeText(a.schluessel, this.themaFeld.value()) === text) this.themaFeld.set_value("");
+      if (!this.themaGrund && entscheidet) { this.themaWeg.add(wegKennung(a)); this.themaPruefen(cx); }
       cx.notify();
     });
   }
@@ -953,13 +981,14 @@ export default class OpenspecCockpit extends View {
     const m = this.gross && this.masse?.[this.gross], g = m && grossMasse(this.breite, m.breite, m.hoehe);
     this.themaEnter = cx => { const text = sendeText(a.schluessel, this.themaFeld.value()); if (text) this.themaSenden(a, text, cx, true); };
     const moeglich = (x, n) => v_flex().id(`lw-tm-${n}`).flex_1().min_w(0).px(12).py(8).gap(2).rounded(10).border(1).border_color(t.border).bg(t.raised)
-      .cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => this.themaSenden(a, wahlText(a.schluessel, x.titel), cx))
+      .cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => this.themaSenden(a, wahlText(a.schluessel, x.titel), cx, false, true))
       .child(div().text_size(13.5).font_semibold().text_color(t.foreground).child(x.titel))
       .when(Boolean(x.folge), el => el.child(div().text_size(12).text_color(t.muted).child(x.folge)))
       .when(Boolean(x.zusatz), el => el.child(div().text_size(12).text_color(t.muted).child(x.zusatz)));
     const dialog = v_flex().id("lw-thema-dialog").size_full().min_w(0).px(18).py(14).gap(14).overflow_y_scrollbar()
       .children(a.eintraege.map((e, i) => this.themaEintrag(t, a, e, i, klick)))
       .child(h_flex().w_full().gap(8).items_start().children(a.moeglichkeiten.map(moeglich)))
+      .child(h_flex().w_full().child(this.knopf(t, "lw-thema-keine", "Keine davon", (_e, cx) => this.themaSenden(a, keineText(a.schluessel), cx, false, true))))
       .child(h_flex().w_full().gap(10).items_center()
         .child(div().flex_1().min_w(0).child(Input.new(this.themaFeld).w_full().min_w(0).h(42).px(14).rounded(10).border(1.5).border_color(t.input).bg(t.background)
           .text_size(14).text_color(t.foreground)))
