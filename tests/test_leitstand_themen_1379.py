@@ -669,6 +669,10 @@ def bindung(welt, tmp_path):  # noqa: F811
     welt.umgebung.update(OPENSPEC_THEMEN_DIR=str(welt.themen),
                          OPENSPEC_ENTSCHEIDUNGEN_DIR=str(welt.home / ".openspec" / "entscheidungen"),
                          HC=str(hc))
+    gh = tmp_path / "fake-gh-bindung"  # #1489: Ticketprüfung im Takt nie gegen das echte gh
+    gh.write_text("#!/bin/sh\nexit 1\n")
+    gh.chmod(0o755)
+    welt.umgebung["GH"] = str(gh)
     welt.rechner("mbp")
     welt.setze("mbp", "t9", "working", where="#812 Beetplan / 1")
 

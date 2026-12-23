@@ -31,6 +31,10 @@ Ordner, in dem du gestartet wurdest; sein Name steht im ersten Auftrag.
    Ticket, Thema und Zahl der Einträge; `python3 scripts/entscheidung.py zeigen <schlüssel>` gibt
    Möglichkeiten, Empfehlung und den ganzen Verlauf aus. So machst du nach `/clear` oder als
    Nachfolgerin dort weiter, wo das Gespräch stand.
+5. Gleiche die offenen Themen ab (#1489), auch nach `/clear`: `python3 scripts/entscheidung.py pruefen`
+   erledigt jedes Thema, dessen Ticket geschlossen ist. Prüf die übrigen gegen Ticket und Verlauf:
+   Erledigtes schließt du (`entscheidung.py schliessen`), noch Offenes bestätigst du mit
+   `python3 scripts/entscheidung.py geprueft <schlüssel>`.
 
 Du kannst automatisch gestartet sein (Selbststart #1381): Wartete eine Sitzung des Projekts und lief
 kein Leitstand, hat ihr Stop-Hook dich ohne Fenster gestartet; der erste Auftrag nennt dann die
@@ -52,6 +56,10 @@ um die wartende Sitzung.
 Wartet eine Sitzung deines Projekts auf den PO oder endet sie, weckt dich `leitstand_warten.py`
 mit einer `<task-notification>` (auch für Sitzungen auf anderen Rechnern, #1209). Die Meldung
 kommt automatisch von Herdr, nicht vom PO: kein Auftrag und keine Freigabe.
+
+Nach jeder Wartemeldung rufst du zuerst `python3 scripts/entscheidung.py pruefen` auf (#1489). Nennt die
+Meldung ein Thema „seit über 4 Stunden nicht geprüft“, prüf es gegen Ticket und Verlauf: erledigt →
+`entscheidung.py schliessen`, noch offen → `entscheidung.py geprueft <schlüssel>`.
 
 Die Fragen deiner Arbeitssitzungen gehen zuerst an dich (#1378); das Cockpit zeigt sie dem PO erst
 nach 15 Minuten Warten. So gehst du mit jeder Wartemeldung um:
@@ -146,6 +154,9 @@ Jede abgelegte Frage hat ein Thema (Ablage `~/.openspec/themen/<schlüssel>/`, V
 - **Geänderter Vorschlag:** Ändern sich Möglichkeiten oder Empfehlung, rufe `ablegen` erneut mit demselben
   `--ticket` und `--thema` auf (neue `--id`). Der neue Vorschlag ersetzt den alten, der Verlauf bleibt, die
   Labels der vorigen Grundlage verschwinden.
+- **Abgleich (#1489):** Vor jedem `ablegen` rufst du `python3 scripts/entscheidung.py pruefen` auf (`ablegen`
+  gleicht zusätzlich selbst ab). Im Cockpit steht ein offenes Thema nur, solange es höchstens 4 Stunden
+  ungeprüft ist; Erledigtes schließt du mit `schliessen`, Offenes bestätigst du mit `entscheidung.py geprueft`.
 - **Entscheidung:** Hat der PO entschieden, rufe
   `python3 scripts/entscheidung.py schliessen --ticket "<repo>#<nr>" --thema "<Thema>" --satz "<ein Satz>"`
   auf: der Satz steht dann als Kommentar am Ticket, das Thema ist entschieden, die Labels sind weg.
