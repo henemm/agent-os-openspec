@@ -1,0 +1,360 @@
+bringing up nodes...
+bringing up nodes...
+
+FFFFFFFFF.F.....FF.F.......F......F..F..............F.........F.         [100%]
+=================================== FAILURES ===================================
+____________ TestAc2Layout.test_themenblock_gibt_hoehe_ab_und_rollt ____________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_cockpit_neuladen_1490.TestAc2Layout object at 0x109345310>
+
+    def test_themenblock_gibt_hoehe_ab_und_rollt(self):
+        k = kette(quelle("main.js"), "lw-themen")
+>       assert "flex_none()" not in k, k
+E       AssertionError: _flex().id("lw-themen").flex_none().w_full().max_h(440).px(12).pb(12).gap(14).overflow_y_scroll()
+E               
+E       assert 'flex_none()' not in '_flex().id(...ll()\n      '
+E         
+E         'flex_none()' is contained here:
+E           _flex().id("lw-themen").flex_none().w_full().max_h(440).px(12).pb(12).gap(14).overflow_y_scroll()
+E         ?                         +++++++++++
+
+tests/test_cockpit_neuladen_1490.py:103: AssertionError
+__________ TestAc1NeuLaden.test_neu_laden_schreibt_an_ort_und_stelle ___________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_cockpit_neuladen_1490.TestAc1NeuLaden object at 0x10b2a5310>
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4161/popen-gw0/test_neu_laden_schreibt_an_ort0')
+
+    def test_neu_laden_schreibt_an_ort_und_stelle(self, tmp_path):
+        """AC-1: gleiche inode, gleicher Inhalt, neue Änderungszeit: die App sieht eine Änderung an derselben Datei."""
+        import herdr_app_leiste
+>       assert hasattr(herdr_app_leiste, "neu_laden"), "herdr_app_leiste.neu_laden fehlt"
+E       AssertionError: herdr_app_leiste.neu_laden fehlt
+E       assert False
+E        +  where False = hasattr(<module 'herdr_app_leiste' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1490-cockpit-mbp/scripts/herdr_app_leiste.py'>, 'neu_laden')
+
+tests/test_cockpit_neuladen_1490.py:58: AssertionError
+_______________ TestAc3Kopf.test_alter_satz_kommt_nicht_mehr_vor _______________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_cockpit_neuladen_1490.TestAc3Kopf object at 0x1079222c0>
+
+    def test_alter_satz_kommt_nicht_mehr_vor(self):
+>       assert "an keinem wird gearbeitet" not in quelle("modell.js")
+E       assert 'an keinem wird gearbeitet' not in '// Cockpit ...gen"}`;\n}\n'
+E         
+E         'an keinem wird gearbeitet' is contained here:
+E           auftragt, an keinem wird gearbeitet` : `${n} Epics beauftragt, an ${a} wird gearbeitet`;
+E         ?           +++++++++++++++++++++++++
+E             return { auftrag, offen: zeilen.length === 1 ? "1 offenes Epic" : `${zeilen.length} offene Epics`, fertig: `${summe("fertig")} von ${summe("gesamt")} Issues fertig` };
+E           }
+E           ...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_cockpit_neuladen_1490.py:131: AssertionError
+____________ TestAc2Layout.test_auslastung_gibt_hoehe_ab_und_rollt _____________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_cockpit_neuladen_1490.TestAc2Layout object at 0x109342060>
+
+    def test_auslastung_gibt_hoehe_ab_und_rollt(self):
+        k = kette(quelle("main.js"), "lw-ra")
+>       assert "flex_none()" not in k, k
+E       AssertionError: _flex().id("lw-ra").flex_none().px(12).pt(8).pb(10).gap(2).border_t(1).border_color(t.border)
+E               
+E       assert 'flex_none()' not in '_flex().id(...der)\n      '
+E         
+E         'flex_none()' is contained here:
+E           _flex().id("lw-ra").flex_none().px(12).pt(8).pb(10).gap(2).border_t(1).border_color(t.border)
+E         ?                     +++++++++++
+
+tests/test_cockpit_neuladen_1490.py:109: AssertionError
+________________________ TestAc3Kopf.test_ohne_sitzung _________________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_cockpit_neuladen_1490.TestAc3Kopf object at 0x109345bd0>
+jsb = <function jsb.<locals>.lauf at 0x1091c8460>
+
+    def test_ohne_sitzung(self, jsb):
+>       assert self.kopf(jsb, [leitstand("10")]) == "1 Epic beauftragt, noch ohne Sitzung"
+E       AssertionError: assert '1 Epic beauf...rd gearbeitet' == '1 Epic beauf... ohne Sitzung'
+E         
+E         - 1 Epic beauftragt, noch ohne Sitzung
+E         + 1 Epic beauftragt, an keinem wird gearbeitet
+
+tests/test_cockpit_neuladen_1490.py:123: AssertionError
+______________ TestAc4Jetzt.test_ticket_titel_statt_sitzungsname _______________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_cockpit_neuladen_1490.TestAc4Jetzt object at 0x107926210>
+jsb = <function jsb.<locals>.lauf at 0x1077cc7d0>
+
+    def test_ticket_titel_statt_sitzungsname(self, jsb):
+        j = self.lauf(jsb, [arbeit("t1", "118", "Grüne Ampe"), arbeit("t2", "132", "drifting-questing-bumblebee")])
+>       assert self.titel(j) == {"t1": "Teil 118", "t2": "Teil 132"}
+E       AssertionError: assert {'t1': 'Grüne...ng-bumblebee'} == {'t1': 'Teil ...': 'Teil 132'}
+E         
+E         Differing items:
+E         {'t2': 'drifting-questing-bumblebee'} != {'t2': 'Teil 132'}
+E         {'t1': 'Grüne Ampe'} != {'t1': 'Teil 118'}
+E         Use -v to get more diff
+
+tests/test_cockpit_neuladen_1490.py:151: AssertionError
+___________________ TestAc4Jetzt.test_leitstand_zaehlt_nicht ___________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_cockpit_neuladen_1490.TestAc4Jetzt object at 0x1075da3f0>
+jsb = <function jsb.<locals>.lauf at 0x107445850>
+
+    def test_leitstand_zaehlt_nicht(self, jsb):
+        s = [arbeit("t1", "118", "Bezahlen bauen"), arbeit("t9", "20", "Leitstand", rechner="MacBook Pro", rolle="leitstand"),
+             arbeit("t10", "", "leitstand-shop", rechner="MacBook Pro", rolle="leitstand")]
+        j = self.lauf(jsb, s)
+>       assert [x["address"] for x in j["laeuft"]] == ["t1"]
+E       AssertionError: assert ['t1', 't9', 't10'] == ['t1']
+E         
+E         Left contains 2 more items, first extra item: 't9'
+E         Use -v to get more diff
+
+tests/test_cockpit_neuladen_1490.py:169: AssertionError
+_________________________ test_ac5_fusszeile_bricht_um _________________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+    def test_ac5_fusszeile_bricht_um():
+        text = quelle("leiste.js")
+        i = text.index('"Es arbeiten:"')
+        start = text.rfind("h_flex()", 0, i)
+        k = text[start:i]
+>       assert "h(34)" not in k and not re.search(r"\.h\(\d", k), k
+E       AssertionError: h_flex().flex_none().h(34).px(18).gap(10).items_center().border_t(1).border_color(t.border).text_size(11.5).text_color(t.muted)
+E                 .child(
+E       assert ('h(34)' not in 'h_flex().fl...     .child('
+E         
+E         'h(34)' is contained here:
+E           h_flex().flex_none().h(34).px(18).gap(10).items_center().border_t(1).border_color(t.border).text_size(11.5).text_color(t.muted)
+E         ?                      +++++
+E                   .child()
+
+tests/test_cockpit_neuladen_1490.py:182: AssertionError
+___________ TestAc4Jetzt.test_arbeitskopie_name_ohne_bekannten_titel ___________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_cockpit_neuladen_1490.TestAc4Jetzt object at 0x107926350>
+jsb = <function jsb.<locals>.lauf at 0x1077cfed0>
+
+    def test_arbeitskopie_name_ohne_bekannten_titel(self, jsb):
+        s = [arbeit("t3", "3936", "feat-1491-go-abschaffen", schritt="Gegenprüfung"), arbeit("t4", "", "drifting-questing-bumblebee"),
+             arbeit("t5", "", "wild_serv-2")]
+        j = self.lauf(jsb, s)
+>       assert self.titel(j) == {"t3": "#3936", "t4": "einer Sitzung", "t5": "einer Sitzung"}
+E       AssertionError: assert {'t3': 'feat-...'wild_serv-2'} == {'t3': '#3936...iner Sitzung'}
+E         
+E         Differing items:
+E         {'t3': 'feat-1491-go-abschaffen'} != {'t3': '#3936'}
+E         {'t5': 'wild_serv-2'} != {'t5': 'einer Sitzung'}
+E         {'t4': 'drifting-questing-bumblebee'} != {'t4': 'einer Sitzung'}
+E         Use -v to get more diff
+
+tests/test_cockpit_neuladen_1490.py:157: AssertionError
+_______ TestAc1NeuLaden.test_cockpit_einrichten_schreibt_main_js_zuletzt _______
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_cockpit_neuladen_1490.TestAc1NeuLaden object at 0x10b2a4f50>
+heim = <function heim.<locals>.lauf at 0x10af58460>
+
+    def test_cockpit_einrichten_schreibt_main_js_zuletzt(self, heim):
+        """AC-1: nach `herdr_app_cockpit.py einrichten` ist main.js die zuletzt geschriebene Datei des Mod-Ordners."""
+        for _ in range(2):  # auch beim Update (zweites Einrichten)
+            r = heim("einrichten")
+            assert r.returncode == 0, r.stderr
+            zeiten = mtimes(heim.ordner / "mods/openspec-cockpit")
+            juengste = max(zeiten.values())
+>           assert zeiten["main.js"] == juengste and [n for n, z in zeiten.items() if z == juengste] == ["main.js"], zeiten
+E           AssertionError: {'balken.js': 1798014239199774954, 'karte.js': 1798014239200250205, 'installation.json': 1798014239197771073, 'backlog.js': 1798014239199225910, ...}
+E           assert (1798014239201488459 == 1798014239202420503)
+
+tests/test_cockpit_neuladen_1490.py:78: AssertionError
+______ TestAc1NeuLaden.test_projekte_einrichten_schreibt_main_js_zuletzt _______
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_cockpit_neuladen_1490.TestAc1NeuLaden object at 0x10af1df30>
+app = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4161/popen-gw0/test_projekte_einrichten_schre0/app')
+
+    def test_projekte_einrichten_schreibt_main_js_zuletzt(self, app):
+        """AC-1: ebenso `herdr_app_projekte.py einrichten` für den Mod openspec-projekte."""
+        lauf = skript("einrichten")
+        assert lauf.returncode == 0, lauf.stdout + lauf.stderr
+        ordner = app / "mods/openspec-projekte"
+        zeiten = mtimes(ordner)
+        juengste = max(zeiten.values())
+>       assert zeiten["main.js"] == juengste and [n for n, z in zeiten.items() if z == juengste] == ["main.js"], zeiten
+E       AssertionError: {'installation.json': 1798014239410552034, 'mod.json': 1798014239411404745, 'lagebild.js': 1798014239411628496, 'main.js': 1798014239411172869, ...}
+E       assert (1798014239411172869 == 1798014239411628496)
+
+tests/test_cockpit_neuladen_1490.py:88: AssertionError
+_____________ TestAc2Layout.test_projektliste_hat_mindesthoehe_180 _____________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_cockpit_neuladen_1490.TestAc2Layout object at 0x10b2a51d0>
+
+    def test_projektliste_hat_mindesthoehe_180(self):
+        k = kette(quelle("leiste.js"), "lw-zeilen")
+>       assert "min_h(180)" in k, k
+E       AssertionError: _flex().id("lw-zeilen").flex_1().min_h(0).overflow_y_scrollbar()
+E       assert 'min_h(180)' in '_flex().id("lw-zeilen").flex_1().min_h(0).overflow_y_scrollbar()'
+
+tests/test_cockpit_neuladen_1490.py:97: AssertionError
+_______ TestKopf.test_auftrag_ohne_projekt_gilt_nur_in_der_ersten_gruppe _______
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_herdr_app_cockpit_1334.TestKopf object at 0x107922b10>
+jsb = <function jsb.<locals>.lauf at 0x1077ccb40>
+
+    def test_auftrag_ohne_projekt_gilt_nur_in_der_ersten_gruppe(self, jsb):  # AC-2, Befund F001
+        gh = antwort([SUCHE, BEZAHLEN, epic(20, "Andere", "wetter", [teil(77)])])
+        t = [leitstand("20", projekt="")]
+        b = jsb(BILD, s=[], gh=gh, t=t)
+        assert [p["beauftragt"] for p in b["projekte"] if p["name"] in ("shop", "wetter")] == [1, 0]
+        assert zeilen(b, "wetter")["20"]["beauftragt"] is False
+        k = jsb("const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t));"
+                " return m.landkartenKopf(b);", s=[], gh=gh, t=t)
+>       assert k["auftrag"] == "1 Epic beauftragt, noch ohne Sitzung"
+E       AssertionError: assert '1 Epic beauf...rd gearbeitet' == '1 Epic beauf... ohne Sitzung'
+E         
+E         - 1 Epic beauftragt, noch ohne Sitzung
+E         + 1 Epic beauftragt, an keinem wird gearbeitet
+
+tests/test_herdr_app_cockpit_1334.py:98: AssertionError
+_________________________ TestKopf.test_worte_je_zahl __________________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_herdr_app_cockpit_1334.TestKopf object at 0x109346ad0>
+jsb = <function jsb.<locals>.lauf at 0x1091c9170>
+
+    def test_worte_je_zahl(self, jsb):  # AC-3
+        assert self.kopf(jsb, [leitstand("20")])["auftrag"] == "1 Epic beauftragt, daran wird gearbeitet"
+>       assert self.kopf(jsb, [leitstand("10")])["auftrag"] == "1 Epic beauftragt, noch ohne Sitzung"
+E       AssertionError: assert '1 Epic beauf...rd gearbeitet' == '1 Epic beauf... ohne Sitzung'
+E         
+E         - 1 Epic beauftragt, noch ohne Sitzung
+E         + 1 Epic beauftragt, an keinem wird gearbeitet
+
+tests/test_herdr_app_cockpit_1334.py:80: AssertionError
+_______________________ TestZeichnen.test_alle_projekte ________________________
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_herdr_app_cockpit_1334.TestZeichnen object at 0x1075df110>
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4161/popen-gw3/test_alle_projekte0')
+jsb = <function jsb.<locals>.lauf at 0x1074452d0>
+
+    def test_alle_projekte(self, tmp_path, jsb):  # AC-5, AC-6
+        b = zeichnen(tmp_path)[0]
+        x = b["texte"]
+        kopf = jsb("const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t)); return m.landkartenKopf(b);",
+                   s=sitzungen(), gh=GH, t=[leitstand("20")])
+        z = zeilen(jsb(BILD, s=sitzungen(), gh=GH, t=[leitstand("20")]))["20"]
+        enthaelt(x, "Übersicht", "Alle Projekte", kopf["auftrag"], kopf["offen"], kopf["fertig"], "PROJEKT UND EPICS", "FORTSCHRITT", "SITZUNGEN")
+        enthaelt(x, "beauftragt", "1 Frage", "#20", "#130", "1 Sitzung arbeitet", "keine Sitzung arbeitet",
+                 f"{z['fertig']} fertig · {z['inArbeit']} in Arbeit · {z['gesamt'] - z['fertig'] - z['inArbeit']} offen")
+        enthaelt(x, "ruht · 1 Epic, nicht in Arbeit", "Klick auf ein Projekt zeigt alle seine Epics")
+        assert "Warnungen" in x  # ruhendes Projekt zeigt seit #1371 seine zwei Zeilen
+        vor(x, "shop", "wetter")
+        vor(x, "Bezahlen", "Gutscheine")  # beauftragtes Epic oben
+        assert "Suche" not in x  # zwei Zeilen je Projekt (#1371), Suche steht in „+ 1 weiteres Epic“
+>       enthaelt(x, "Jetzt gerade", "in allen Projekten", "Braucht dich", "Läuft gerade", "Als Nächstes", "Heute fertig", "Antworten",
+                 "wartet 3 Minuten", "Baut gerade „Teil 118“", "seit 12 Minuten", "öffnen ›", "Es arbeiten:", "iMac 1")
+
+tests/test_herdr_app_cockpit_1334.py:252: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+texte = ['Übersicht', 'Alle Projekte', '1 Epic beauftragt, daran wird gearbeitet · 3 offene Epics · 5 von 13 Issues fertig', 'PROJEKT UND EPICS', 'FORTSCHRITT', 'SITZUNGEN', ...]
+gesucht = ('Jetzt gerade', 'in allen Projekten', 'Braucht dich', 'Läuft gerade', 'Als Nächstes', 'Heute fertig', ...)
+
+    def enthaelt(texte, *gesucht):
+        for g in gesucht:
+>           assert any(g in x for x in texte), g
+E           AssertionError: Baut gerade „Teil 118“
+E           assert False
+E            +  where False = any(<generator object enthaelt.<locals>.<genexpr> at 0x107427d80>)
+
+tests/test_herdr_app_cockpit_1334.py:225: AssertionError
+____________________________ TestZeichnen.test_leer ____________________________
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_herdr_app_cockpit_1334.TestZeichnen object at 0x10af11150>
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4161/popen-gw0/test_leer0')
+
+    def test_leer(self, tmp_path):  # AC-5
+        x = zeichnen(tmp_path, s=[], t=[leitstand("20"), leitstand("10", adresse="t3")])[0]["texte"]
+>       enthaelt(x, "2 Epics beauftragt, noch ohne Sitzung", "Nichts. Keine Frage ist offen.",
+                 "Keine Sitzung arbeitet, obwohl 2 Epics beauftragt sind.")
+
+tests/test_herdr_app_cockpit_1334.py:307: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+texte = ['Übersicht', 'Alle Projekte', '2 Epics beauftragt, an keinem wird gearbeitet · 3 offene Epics · 5 von 13 Issues fertig', 'PROJEKT UND EPICS', 'FORTSCHRITT', 'SITZUNGEN', ...]
+gesucht = ('2 Epics beauftragt, noch ohne Sitzung', 'Nichts. Keine Frage ist offen.', 'Keine Sitzung arbeitet, obwohl 2 Epics beauftragt sind.')
+
+    def enthaelt(texte, *gesucht):
+        for g in gesucht:
+>           assert any(g in x for x in texte), g
+E           AssertionError: 2 Epics beauftragt, noch ohne Sitzung
+E           assert False
+E            +  where False = any(<generator object enthaelt.<locals>.<genexpr> at 0x10af6f5a0>)
+
+tests/test_herdr_app_cockpit_1334.py:225: AssertionError
+____________________ TestZiffern.test_kopfzeile_zaehlt_alle ____________________
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_herdr_app_cockpit_1373.TestZiffern object at 0x107923360>
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4161/popen-gw2/test_kopfzeile_zaehlt_alle0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x107932190>
+
+    def test_kopfzeile_zaehlt_alle(self, tmp_path, monkeypatch):  # AC-6
+        ohne = zeichnen(tmp_path, monkeypatch)[0]["texte"]
+        mit = zeichnen(tmp_path, monkeypatch, favoriten=["kasse"])[0]["texte"]
+        kopf = "1 Epic beauftragt, noch ohne Sitzung · 15 offene Epics · 18 von 37 Issues fertig"
+>       assert kopf in ohne and kopf in mit
+E       AssertionError: assert ('1 Epic beauftragt, noch ohne Sitzung · 15 offene Epics · 18 von 37 Issues fertig' in ['Übersicht', 'Alle Projekte', '1 Epic beauftragt, an keinem wird gearbeitet · 15 offene Epics · 18 von 37 Issues fertig', 'PROJEKT UND EPICS', 'FORTSCHRITT', 'SITZUNGEN', ...])
+
+tests/test_herdr_app_cockpit_1373.py:222: AssertionError
+__________________________ TestArchiv.test_gezeichnet __________________________
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/767924668156/scratchpad/venv/bin/python
+
+self = <test_herdr_app_cockpit_1373.TestArchiv object at 0x109588770>
+tmp_path = PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-4161/popen-gw1/test_gezeichnet0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1090eadf0>
+
+    def test_gezeichnet(self, tmp_path, monkeypatch):  # AC-8
+        gh = mit_archiv([*GH_EPICS, ALT], ALT_HEUTE, {"alt": True})
+        assert bloecke(zeichnen(tmp_path, monkeypatch, gh=gh, s=SITZUNGEN + ALT_SITZUNGEN)[0]) == REIHE  # ohne Favoriten: kein Block „alt“
+        b = zeichnen(tmp_path, monkeypatch, favoriten=["kasse"], gh=gh, s=SITZUNGEN + ALT_SITZUNGEN, aktionen=[{"klick": "lw-weitere"}])
+        assert bloecke(b[0]) == ["kasse"] and "lw-e-alt" not in b[1]["ids"]
+        assert "3 weitere Projekte" in texte(finde(b[0]["baum"], "lw-weitere"))
+        assert "Altlast" not in b[0]["texte"]
+>       assert "1 Epic beauftragt, noch ohne Sitzung · 15 offene Epics · 18 von 37 Issues fertig" in b[0]["texte"]
+E       AssertionError: assert '1 Epic beauftragt, noch ohne Sitzung · 15 offene Epics · 18 von 37 Issues fertig' in ['Übersicht', 'Alle Projekte', '1 Epic beauftragt, an keinem wird gearbeitet · 15 offene Epics · 18 von 37 Issues fertig', 'PROJEKT UND EPICS', 'FORTSCHRITT', 'SITZUNGEN', ...]
+
+tests/test_herdr_app_cockpit_1373.py:285: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_cockpit_neuladen_1490.py::TestAc2Layout::test_themenblock_gibt_hoehe_ab_und_rollt
+FAILED tests/test_cockpit_neuladen_1490.py::TestAc1NeuLaden::test_neu_laden_schreibt_an_ort_und_stelle
+FAILED tests/test_cockpit_neuladen_1490.py::TestAc3Kopf::test_alter_satz_kommt_nicht_mehr_vor
+FAILED tests/test_cockpit_neuladen_1490.py::TestAc2Layout::test_auslastung_gibt_hoehe_ab_und_rollt
+FAILED tests/test_cockpit_neuladen_1490.py::TestAc3Kopf::test_ohne_sitzung - ...
+FAILED tests/test_cockpit_neuladen_1490.py::TestAc4Jetzt::test_ticket_titel_statt_sitzungsname
+FAILED tests/test_cockpit_neuladen_1490.py::TestAc4Jetzt::test_leitstand_zaehlt_nicht
+FAILED tests/test_cockpit_neuladen_1490.py::test_ac5_fusszeile_bricht_um - As...
+FAILED tests/test_cockpit_neuladen_1490.py::TestAc4Jetzt::test_arbeitskopie_name_ohne_bekannten_titel
+FAILED tests/test_cockpit_neuladen_1490.py::TestAc1NeuLaden::test_cockpit_einrichten_schreibt_main_js_zuletzt
+FAILED tests/test_cockpit_neuladen_1490.py::TestAc1NeuLaden::test_projekte_einrichten_schreibt_main_js_zuletzt
+FAILED tests/test_cockpit_neuladen_1490.py::TestAc2Layout::test_projektliste_hat_mindesthoehe_180
+FAILED tests/test_herdr_app_cockpit_1334.py::TestKopf::test_auftrag_ohne_projekt_gilt_nur_in_der_ersten_gruppe
+FAILED tests/test_herdr_app_cockpit_1334.py::TestKopf::test_worte_je_zahl - A...
+FAILED tests/test_herdr_app_cockpit_1334.py::TestZeichnen::test_alle_projekte
+FAILED tests/test_herdr_app_cockpit_1334.py::TestZeichnen::test_leer - Assert...
+FAILED tests/test_herdr_app_cockpit_1373.py::TestZiffern::test_kopfzeile_zaehlt_alle
+FAILED tests/test_herdr_app_cockpit_1373.py::TestArchiv::test_gezeichnet - As...
+18 failed, 46 passed in 3.24s

@@ -103,7 +103,7 @@ export const leisteTeile = ({ div, h_flex, v_flex, oeffnen, merke, stand }) => (
       .child(this.lkTitel(t, div().text_size(12).text_color(t.muted).child("Übersicht"), rechner ? `Projekte auf ${rechner}` : "Alle Projekte", landkartenKopf({ ...bild, projekte: liste })))
       .when(this.ghFehler, el => el.child(div().px(12).pb(6).text_size(12).text_color(t.blocked).child("GitHub ist gerade nicht erreichbar, Fortschritt und „Heute fertig“ können veraltet sein.")))
       .child(this.spaltenKopf(t, "Projekt und Epics / Fortschritt / Sitzungen", sp.b))
-      .child(v_flex().id("lw-zeilen").flex_1().min_h(0).overflow_y_scrollbar().children(sicht.bloecke.map((p, i) => this.lkProjekt(t, p, i, sp))).children(this.lkWeitere(t, sicht))
+      .child(v_flex().id("lw-zeilen").flex_1().min_h(180).overflow_y_scrollbar().children(sicht.bloecke.map((p, i) => this.lkProjekt(t, p, i, sp))).children(this.lkWeitere(t, sicht))
         .when(!liste.length, el => el.child(div().p(12).text_size(13).text_color(t.dim).child("Kein Projekt passt dazu."))))
       .child(this.zoomFuss(t, "Klick auf ein Projekt zeigt alle seine Epics")).children(this.auslastungUnten(t, bild));
   },
@@ -166,7 +166,7 @@ export const leisteTeile = ({ div, h_flex, v_flex, oeffnen, merke, stand }) => (
       .when(anders, el => el.child(h_flex().flex_none().px(18).py(6).gap(8).items_center().border_t(1).border_color(t.border).text_size(12).text_color(t.muted)
         .child(div().flex_1().min_w(0).truncate().child(`Anderswo: ${a.fragen === 1 ? "1 Frage" : `${a.fragen} Fragen`}, ${arbeiten(a.sitzungen)}`))
         .child(this.knopf(t, "lw-alle-zeigen", "alle zeigen ›", (_e, cx) => { this.jetztAlle = schluessel; this.h.focus(); cx.notify(); }, "leer"))))
-      .when(j.rechner.length > 0, el => el.child(h_flex().flex_none().h(34).px(18).gap(10).items_center().border_t(1).border_color(t.border).text_size(11.5).text_color(t.muted)
+      .when(j.rechner.length > 0, el => el.child(h_flex().flex_none().flex_wrap().px(18).py(6).gap(10).items_center().border_t(1).border_color(t.border).text_size(11.5).text_color(t.muted)
         .child("Es arbeiten:").children(j.rechner.map(r => h_flex().gap(5).items_center().child(this.rechner(t, r.name)).child(`${r.name} ${r.n}`)))));
   },
 });

@@ -53,6 +53,10 @@ def schreibe(pfad, inhalt):
         (Path(tmp) / "neu").write_bytes(inhalt)
         os.replace(Path(tmp) / "neu", pfad)
 
+def neu_laden(pfad):
+    """Datei an Ort und Stelle mit ihrem Inhalt neu schreiben (gleiche inode): erst dann lädt die laufende App den Mod neu (#1490)."""
+    pfad.write_bytes(pfad.read_bytes())
+
 def abgeleitetes_layout():
     main = lies(HOME / "layouts/main.json")
     if main.get("type") != "row" or not isinstance(main.get("children"), list):

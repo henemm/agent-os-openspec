@@ -77,9 +77,9 @@ class TestKopf:
 
     def test_worte_je_zahl(self, jsb):  # AC-3
         assert self.kopf(jsb, [leitstand("20")])["auftrag"] == "1 Epic beauftragt, daran wird gearbeitet"
-        assert self.kopf(jsb, [leitstand("10")])["auftrag"] == "1 Epic beauftragt, an keinem wird gearbeitet"
+        assert self.kopf(jsb, [leitstand("10")])["auftrag"] == "1 Epic beauftragt, noch ohne Sitzung"
         assert self.kopf(jsb, [leitstand("20"), leitstand("10", adresse="t3")])["auftrag"] == "2 Epics beauftragt, an 1 wird gearbeitet"
-        assert self.kopf(jsb, [leitstand("10"), leitstand("70", projekt="wetter", adresse="t3")], s=[])["auftrag"] == "2 Epics beauftragt, an keinem wird gearbeitet"
+        assert self.kopf(jsb, [leitstand("10"), leitstand("70", projekt="wetter", adresse="t3")], s=[])["auftrag"] == "2 Epics beauftragt, noch ohne Sitzung"
         assert self.kopf(jsb, [])["auftrag"] == ""
 
     def test_offene_epics_und_fertige_issues(self, jsb):  # AC-3
@@ -95,7 +95,7 @@ class TestKopf:
         assert zeilen(b, "wetter")["20"]["beauftragt"] is False
         k = jsb("const s = e.stapel(d.s, {}, { jetzt }), b = m.cockpit(d.s, s, m.ausGithub(d.gh), {}, m.beauftragt(d.t));"
                 " return m.landkartenKopf(b);", s=[], gh=gh, t=t)
-        assert k["auftrag"] == "1 Epic beauftragt, an keinem wird gearbeitet"
+        assert k["auftrag"] == "1 Epic beauftragt, noch ohne Sitzung"
 
 
 @braucht_node
@@ -250,7 +250,7 @@ class TestZeichnen:
         vor(x, "Bezahlen", "Gutscheine")  # beauftragtes Epic oben
         assert "Suche" not in x  # zwei Zeilen je Projekt (#1371), Suche steht in „+ 1 weiteres Epic“
         enthaelt(x, "Jetzt gerade", "in allen Projekten", "Braucht dich", "Läuft gerade", "Als Nächstes", "Heute fertig", "Antworten",
-                 "wartet 3 Minuten", "Baut gerade „Gutscheine“", "seit 12 Minuten", "öffnen ›", "Es arbeiten:", "iMac 1")
+                 "wartet 3 Minuten", "Baut gerade „Teil 118“", "seit 12 Minuten", "öffnen ›", "Es arbeiten:", "iMac 1")
         vor(x, "Braucht dich", "Läuft gerade")
         vor(x, "Läuft gerade", "Als Nächstes")
         vor(x, "Als Nächstes", "Heute fertig")
@@ -304,7 +304,7 @@ class TestZeichnen:
 
     def test_leer(self, tmp_path):  # AC-5
         x = zeichnen(tmp_path, s=[], t=[leitstand("20"), leitstand("10", adresse="t3")])[0]["texte"]
-        enthaelt(x, "2 Epics beauftragt, an keinem wird gearbeitet", "Nichts. Keine Frage ist offen.",
+        enthaelt(x, "2 Epics beauftragt, noch ohne Sitzung", "Nichts. Keine Frage ist offen.",
                  "Keine Sitzung arbeitet, obwohl 2 Epics beauftragt sind.")
 
     def test_hell_und_dunkel_gleich(self, tmp_path):  # AC-6: Farben nur aus dem Theme (zeichnen() prüft), Texte gleich

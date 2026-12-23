@@ -236,7 +236,7 @@ export function landkartenKopf(bild, projektName = null) {
   const zeilen = projekte.flatMap(p => p.epics).filter(z => !z.tiefe), summe = f => zeilen.reduce((n, z) => n + z[f], 0);
   const auf = zeilen.filter(z => z.beauftragt), n = auf.length, a = auf.filter(z => z.sitzungenAnzahl > 0).length;
   const auftrag = !n ? "" : n === 1 && a === 1 ? "1 Epic beauftragt, daran wird gearbeitet"
-    : !a ? `${n === 1 ? "1 Epic" : `${n} Epics`} beauftragt, an keinem wird gearbeitet` : `${n} Epics beauftragt, an ${a} wird gearbeitet`;
+    : !a ? `${n === 1 ? "1 Epic" : `${n} Epics`} beauftragt, noch ohne Sitzung` : `${n} Epics beauftragt, an ${a} wird gearbeitet`;
   return { auftrag, offen: zeilen.length === 1 ? "1 offenes Epic" : `${zeilen.length} offene Epics`, fertig: `${summe("fertig")} von ${summe("gesamt")} Issues fertig` };
 }
 
@@ -251,11 +251,16 @@ function epicGruppe(zeilen, nr) {
 // Leiste „Jetzt gerade“ (#1334) je Auswahl { projekt?, epic? }; was außerhalb liegt, zählt als „Anderswo“, nichts geht verloren.
 export function jetztGerade(bild, wahl = {}) {
   const projekte = reihe(bild?.projekte), w = wahl ?? {};
-  const teil = (p, zeilen, ohne) => ({ p, zeilen, wartet: [...zeilen.flatMap(z => z.wartet), ...(ohne?.wartet ?? [])], laeuft: [...zeilen.flatMap(z => z.laeuft), ...(ohne?.laeuft ?? [])] });
+  const arbeit = l => l.filter(s => s.terminal?.labels?.["openspec.rolle"] !== "leitstand"); // Leitstand ist keine Arbeit (#1490)
+  const teil = (p, zeilen, ohne) => ({ p, zeilen, wartet: [...zeilen.flatMap(z => z.wartet), ...(ohne?.wartet ?? [])], laeuft: arbeit([...zeilen.flatMap(z => z.laeuft), ...(ohne?.laeuft ?? [])]) });
   const gesamt = projekte.map(p => teil(p, p.epics, p.ohneEpic));
   const innen = projekte.filter(p => !w.projekt || gleich(w.projekt, p.name) || gleich(w.projekt, p.repo))
     .map(p => (w.epic ? teil(p, epicGruppe(p.epics, w.epic), null) : teil(p, p.epics, p.ohneEpic))).filter(x => !w.epic || x.zeilen.length);
-  const braucht = innen.flatMap(x => x.wartet), laeuft = innen.flatMap(x => x.laeuft);
+  // Titel aus GitHub statt Sitzungsname; Namen von Arbeitskopien nie zeigen (#1490)
+  const titel = new Map(projekte.flatMap(p => p.epics.flatMap(z => z.schritte.map(t => [String(t.nr), t.titel]))));
+  const kopie = n => /^[a-z0-9_]+(-[a-z0-9_]+)+$/.test(text(n));
+  const benannt = s => ({ ...s, titel: titel.get(String(s.ticket)) || (kopie(s.titel) ? (s.ticket ? `#${s.ticket}` : "einer Sitzung") : s.titel) });
+  const braucht = innen.flatMap(x => x.wartet), laeuft = innen.flatMap(x => x.laeuft).map(benannt);
   const quelle = x => (w.epic ? x.zeilen.slice(0, 1) : w.projekt ? x.zeilen.filter(z => z.aktiv) : x.zeilen.filter(z => !z.tiefe && z.beauftragt));
   const naechstes = innen.flatMap(x => quelle(x).filter(z => z.naechstes).map(z => ({ projekt: x.p.name, epic: z.titel, nr: z.naechstes.nr, titel: z.naechstes.titel })));
   const heute = innen.flatMap(x => {
