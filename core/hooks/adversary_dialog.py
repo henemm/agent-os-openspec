@@ -21,6 +21,7 @@ Usage (CLI):
   python3 adversary_dialog.py schema
 """
 
+import fnmatch
 import hashlib
 import json
 import os
@@ -769,6 +770,24 @@ def _parse_examined_files_section(scan: str) -> "list[tuple[str, str]] | None":
     return _EXAMINED_FILES_LINE_RE.findall(body)
 
 
+def _is_chronicle_file(rel_path: str) -> bool:
+    """Benannte Chronik-Datei (`adversary_coverage_gate.chronicle_paths`, #1456)?
+
+    Ihr geaenderter Inhalt zaehlt nicht als Abweichung. Geprueft wird der aufgeloeste
+    Pfad; Code-Dateien, Pfade ausserhalb des Repos, ungueltige Werte und Fehler -> False.
+    """
+    try:
+        from config_loader import load_config
+        patterns = load_config()["adversary_coverage_gate"]["chronicle_paths"]
+        if not isinstance(patterns, list) or not all(isinstance(p, str) for p in patterns):
+            return False
+        rel = display_path(os.path.realpath(_resolve_hash_path(rel_path)))
+        return (not os.path.isabs(rel) and any(fnmatch.fnmatch(rel, p) for p in patterns)
+                and not is_gated_code_path(rel))
+    except Exception:
+        return False
+
+
 def _verify_examined_file_hashes(scan: str) -> tuple[bool, str]:
     """Vergleicht den letzten Hash-Block mit dem Ist-Stand im Arbeitsbaum.
 
@@ -793,7 +812,7 @@ def _verify_examined_file_hashes(scan: str) -> tuple[bool, str]:
                 "(nicht mehr lesbar). Re-run dialog."
             )
         if actual_hash != expected_hash:
-            if rel_path in rebased_ok:
+            if rel_path in rebased_ok or _is_chronicle_file(rel_path):
                 continue
             if rebase is None:
                 rebase = _parse_review_base_section(scan)
@@ -981,7 +1000,7 @@ def _deviating_entries(wf: dict) -> "tuple[list, dict | None]":
             actual = hashlib.sha256(_resolve_hash_path(rel).read_bytes()).hexdigest()
         except OSError:
             actual = None
-        if actual != expected:
+        if actual != expected and (actual is None or not _is_chronicle_file(rel)):
             deviating.append((expected, rel))
     return deviating, rebase
 

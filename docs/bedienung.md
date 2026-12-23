@@ -185,7 +185,11 @@ worktree:
   required: false              # Sitzungen dürfen im Hauptordner schreiben
 main_folder:
   auto_sync: false             # Hauptordner nach Push/Übernahme nicht selbst nachziehen (sync-main geht weiter)
+adversary_coverage_gate:
+  chronicle_paths: ["stand.md"] # Änderungen an dieser Chronik-Datei verlangen keine neue Gegenprüfung
 ```
+
+`chronicle_paths` nimmt immer die ganze benannte Datei aus, nicht nur die Chronik-Nummer. Programmcode ist nie ausgenommen, auch wenn ein Muster darauf passt; was die Gegenprüfung nicht als Programmcode zählt (etwa Dateien unter `scripts/`, `tools/`, `tests/` und Shell-Skripte), kann ein breites Muster wie `*` aber mit ausnehmen. Ohne Eintrag gilt keine Ausnahme.
 
 Alle weiteren Einstellungen: [README, Configuration](../README.md#configuration).
 
