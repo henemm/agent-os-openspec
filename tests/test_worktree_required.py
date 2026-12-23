@@ -34,6 +34,11 @@ ssg.main()
 def _git_init(path: Path) -> Path:
     path.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "init", "-q", str(path)], check=True, capture_output=True)
+    # Ohne ersten Commit gibt der Guard das Repo frei (#1499).
+    subprocess.run(
+        ["git", "-C", str(path), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+         "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "--no-verify",
+         "-m", "init"], check=True, capture_output=True)
     return path
 
 

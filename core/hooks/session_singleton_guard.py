@@ -253,6 +253,35 @@ def _is_git_dir(cwd: str) -> bool:
         return False
 
 
+def _is_missing(path: Path) -> bool:
+    """True nur, wenn path sicher fehlt; andere Fehler (z.B. Rechte) werfen."""
+    try:
+        os.lstat(path)
+    except FileNotFoundError:
+        return True
+    return False
+
+
+def _is_unborn_head(cwd: str) -> bool:
+    """True, wenn das Repo von cwd noch keinen Commit auf HEAD hat (#1499).
+
+    Reiner Dateisystem-Check. Jeder Zweifel (.git als Datei, HEAD fehlt oder
+    losgeloest, reftable, Lesefehler) -> False (= Sperre bleibt).
+    """
+    try:
+        p = Path(cwd)
+        git = next(q / ".git" for q in (p, *p.parents) if (q / ".git").exists())
+        head = re.fullmatch(r"ref: (refs/\S+)\s*", (git / "HEAD").read_text())
+        if not (git.is_dir() and head and _is_missing(git / "reftable")
+                and _is_missing(git / head[1])):
+            return False
+        packed = git / "packed-refs"
+        return _is_missing(packed) or not any(
+            line.split()[1:] == [head[1]] for line in packed.read_text().splitlines())
+    except Exception:
+        return False
+
+
 def _is_rescue_command(tool_name: str, tool_input: dict) -> bool:
     """EnterWorktree ist der einzige erlaubte Rettungsweg."""
     return tool_name == "EnterWorktree"
@@ -776,6 +805,10 @@ def _do_guard(payload: dict) -> None:
 
     # Ohne Git ist kein Worktree moeglich (EnterWorktree scheitert) — nichts zu erzwingen (#445).
     if not _is_git_dir(cwd):
+        sys.exit(0)
+
+    # Ebenso ohne ersten Commit: sonst koennte er nie entstehen (#1499).
+    if _is_unborn_head(cwd):
         sys.exit(0)
 
     # EnterWorktree ist der einzige Rettungsweg aus dem Hauptverzeichnis.

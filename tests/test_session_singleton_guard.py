@@ -7,6 +7,7 @@ every live session's lock file would be reaped on first PreToolUse.
 """
 
 import json
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -1799,3 +1800,77 @@ def test_leitstand_heartbeat_written_before_exemption(tmp_path, monkeypatch):
     payload = _leitstand_payload("Bash", _repo_cwd(tmp_path), "hc ls", agent_type="leitstand")
     assert _run_guard(payload) == 0
     assert calls == ["sess-abc"]
+
+
+# --- Issue #1499: Repo ohne ersten Commit -> EnterWorktree unmoeglich ---
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+         "-c", "commit.gpgsign=false", *args],
+        check=True, capture_output=True,
+    )
+
+
+def _init_repo(tmp_path: Path, *init_args: str) -> Path:
+    repo = tmp_path / "fresh"
+    repo.mkdir()
+    _git(repo, "init", "-q", "--initial-branch=main", *init_args)
+    return repo
+
+
+def _committed_repo(tmp_path: Path) -> Path:
+    repo = _init_repo(tmp_path)
+    _git(repo, "commit", "-q", "--allow-empty", "--no-verify", "-m", "init")
+    return repo
+
+
+def _assert_guard(cwd: Path, expected: int) -> None:
+    for tool in ("Bash", "Edit", "Write"):
+        assert _run_guard(_make_guard_payload(tool, str(cwd))) == expected, tool
+
+
+def test_unborn_head_allows_writing_tools(tmp_path, monkeypatch):
+    """#1499 AC-1: git init ohne Commit, Haupt- und Unterordner -> Exit 0."""
+    _hermetic_guard(monkeypatch, tmp_path)
+    repo = _init_repo(tmp_path)
+    child = repo / "src" / "deep"
+    child.mkdir(parents=True)
+    _assert_guard(repo, 0)
+    _assert_guard(child, 0)
+
+
+@pytest.mark.parametrize("pack", [False, True])
+def test_repo_with_commit_still_blocks(tmp_path, monkeypatch, pack):
+    """#1499 AC-2: mit Commit gesperrt, auch wenn die Ref nur in packed-refs steht."""
+    _hermetic_guard(monkeypatch, tmp_path)
+    repo = _committed_repo(tmp_path)
+    if pack:
+        _git(repo, "pack-refs", "--all")
+        assert not (repo / ".git" / "refs" / "heads" / "main").exists()
+    _assert_guard(repo, 2)
+
+
+def test_git_file_with_unborn_refs_still_blocks(tmp_path, monkeypatch):
+    """#1499 AC-3: .git als Datei bleibt gesperrt, auch bei Ziel ohne Commit."""
+    _hermetic_guard(monkeypatch, tmp_path)
+    target = _init_repo(tmp_path)
+    linked = tmp_path / "linked"
+    linked.mkdir()
+    (linked / ".git").write_text(f"gitdir: {target / '.git'}\n")
+    _assert_guard(linked, 2)
+
+
+@pytest.mark.parametrize("damage", ["detached", "no_head", "reftable"])
+def test_unborn_doubt_still_blocks(tmp_path, monkeypatch, damage):
+    """#1499 AC-4: losgeloest, ohne HEAD oder reftable -> Sperre bleibt."""
+    _hermetic_guard(monkeypatch, tmp_path)
+    repo = _init_repo(tmp_path)
+    git_dir = repo / ".git"
+    if damage == "detached":
+        (git_dir / "HEAD").write_text("0" * 40 + "\n")
+    elif damage == "no_head":
+        (git_dir / "HEAD").unlink()
+    else:
+        (git_dir / "reftable").mkdir()
+    _assert_guard(repo, 2)
