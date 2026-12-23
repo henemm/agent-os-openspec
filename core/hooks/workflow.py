@@ -817,6 +817,13 @@ def _intake_question(data: dict, why: str) -> dict:
     return _end("you", END_YOU.format(question, why))
 
 
+def _briefing_registered(data: dict) -> bool:
+    """Ist ein PO-Briefing registriert (#1487)? Ohne Briefing schreibt es im Auto-Modus
+    Claude (#470), der PO ist noch nicht dran."""
+    entry = data.get("po_briefing")
+    return isinstance(entry, dict) and bool(entry.get("file"))
+
+
 def _end_state_steps(data: dict, self_driven: bool, auto_mode: bool) -> dict:
     """Endzustand vor Phase 8 nach Schritt und Autonomie (ohne #1015-Regel)."""
     step = next_step(data)
@@ -830,6 +837,8 @@ def _end_state_steps(data: dict, self_driven: bool, auto_mode: bool) -> dict:
         return _end("waiting", END_WAITING.format(LEITSTAND_WAITING))
     if step == DIRECT_STEP:  # #781 F002: Claude arbeitet in einem Zug bis Phase 8
         return _end("waiting", END_WAITING.format("Claude setzt die Direkt-Änderung um"))
+    if step == APPROVAL_STEP and auto_mode and not _briefing_registered(data):  # #1487
+        return _end("waiting", END_WAITING.format("Claude schreibt das PO-Briefing"))
     why = NEXT_WHY.get(step or "", NEXT_WHY[""])
     if step and step.startswith("/"):
         cmd = expected_footer_command(data)

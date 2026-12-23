@@ -76,8 +76,10 @@ def test_manual_mode_unchanged_you():
 
 def test_auto_mode_approval_and_intake_stay_you():
     wf = _wf()
-    # Freigabe-Schritt: phase3_spec mit fertiger Spec, ohne gruene Ampel
-    approval = wf.end_state(_data("phase3_spec", spec_file="docs/specs/x.md"),
+    # Freigabe-Schritt: phase3_spec mit fertiger Spec, registriertes Briefing ohne gruene
+    # Ampel (#1487: ohne Briefing schreibt es Claude, dann ⏳ statt ❗)
+    approval = wf.end_state(_data("phase3_spec", spec_file="docs/specs/x.md",
+                                  po_briefing={"file": "docs/briefings/x.md", "ampel": "red"}),
                             auto_mode=True)
     assert approval["kind"] == "you", approval
     assert approval["line"].startswith("❗ Du: "), approval
