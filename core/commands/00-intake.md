@@ -82,7 +82,7 @@ Immer menschlich, auch bei `AUTONOMY=auto`: AMBIGUOUS-Verdict, drittes BROKEN bz
 ### 3. Workflow starten (nach Bestätigung, bei `AUTONOMY=auto` sofort)
 
 `--issue <N>` nur mit bekannter Nummer, `--score <S>` immer (0–6). Registrierung (#461): bricht `start` ab (`ABGEBROCHEN: …`),
-nicht weiterarbeiten, PO sagen, wer wo seit wann arbeitet; `--uebernehmen` nur, wenn die andere ruht oder der PO zustimmt.
+nicht weiterarbeiten, PO sagen, wer wo seit wann arbeitet; `--uebernehmen` nur mit PO-Okay; lehnt laufende Sitzung auf jedem Rechner ab.
 
 ```bash
 python3 .claude/hooks/workflow.py start [name] --type feature-fast --issue <N> --score <S>   # Fast Track

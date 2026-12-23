@@ -237,6 +237,7 @@ def read_claims(issue, timeout: float = DEFAULT_TIMEOUT) -> "tuple[bool, list]":
         if fields is None:
             continue
         entries.append({"id": c.get("id"), "created_at": c.get("created_at") or c.get("createdAt"),
+                        "updated_at": c.get("updated_at") or c.get("updatedAt"),
                         "association": c.get("author_association") or c.get("authorAssociation"),
                         "fields": fields})
     return is_open, entries
@@ -291,6 +292,19 @@ def _fields_for(name: str, phase: str, existing: dict, cfg: dict) -> dict:
             "began": existing.get("began") or utc_text(), "phase": phase}
 
 
+def _take_over(foreign: list, timeout) -> list:
+    """Uebernehmbare fremde Eintraege auf `übernommen` setzen (#1503); zurueck bleiben
+    die gesperrten (laufende, unklare oder junge ungepruefte), mit Grund in `sperre`."""
+    import claim_inhaber
+    blocked = []
+    for e, grund in claim_inhaber.sperren(foreign):
+        if grund is None:
+            _patch(e["id"], build_comment({**e["fields"], "status": TAKEN}), timeout)
+        else:
+            blocked.append({**e, "sperre": grund})
+    return blocked
+
+
 def _decide(issue, fields, own, take_over, timeout) -> "tuple[str, dict | None]":
     """Neu lesen, fremde Eintraege ggf. uebernehmen, Gewinner bestimmen."""
     is_open, entries = read_claims(issue, timeout)
@@ -299,9 +313,7 @@ def _decide(issue, fields, own, take_over, timeout) -> "tuple[str, dict | None]"
             own["created_at"] = e["created_at"]
     foreign = [e for e in valid_entries(entries, is_open) if str(e.get("id")) != str(own["id"])]
     if take_over:
-        for e in foreign:
-            _patch(e["id"], build_comment({**e["fields"], "status": TAKEN}), timeout)
-        foreign = []
+        foreign = _take_over(foreign, timeout)
     winner = pick_winner(foreign + [own])
     if winner is own:
         return "ok", None
@@ -391,9 +403,18 @@ def conflict_text(issue, winner: dict, own_name: str) -> str:
         f"  Erreichbar: {f.get('reach') or 'unbekannt'}",
         "Bitte dort weiterarbeiten oder die andere Sitzung fragen.",
         "Der eigene Eintrag am Issue ist zurueckgezogen, es wurde kein Workflow angelegt.",
-        "Wer die Arbeit bewusst uebernehmen will:",
-        f"  workflow.py start {own_name} --uebernehmen",
+        *_conflict_tail(winner, own_name),
     ])
+
+
+def _conflict_tail(winner: dict, own_name: str) -> list:
+    """Uebernahme angeboten, oder (#1503) der Grund, warum sie abgelehnt wurde."""
+    grund = winner.get("sperre")
+    if isinstance(grund, dict):
+        import claim_inhaber
+        return [f"Keine Übernahme: {claim_inhaber.grund_text(grund)}"]
+    return ["Wer die Arbeit bewusst uebernehmen will:",
+            f"  workflow.py start {own_name} --uebernehmen"]
 
 
 def age_text(created_at, now: "datetime | None" = None) -> str:
