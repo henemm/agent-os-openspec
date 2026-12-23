@@ -45,9 +45,3 @@ HEAD fehlt, Ordner `reftable` (AC-4). Zuerst rot, dann grün.
 ## Definition of Done
 
 Neue Tests zuerst rot, danach grün; bestehende Guard-Tests grün; CI grün; Version veröffentlicht.
-
-## Klarstellungen
-
-- AC-2 „Repo mit einem Commit“ meint: der aktuelle Zweig hat einen Commit. Ein verwaister Zweig
-  (`git checkout --orphan`) ist „unborn“ und bis zum ersten Commit frei; `git worktree add`
-  scheitert dort ebenfalls (`invalid reference: HEAD`, geprüft).
