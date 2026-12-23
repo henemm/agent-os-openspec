@@ -600,8 +600,8 @@ def test_state_test_command_is_never_executed(tmp_path):
 @pytest.mark.parametrize("ablauf", ["rollen", None])
 def test_post_implementation_gate_without_go_in_roles(tmp_path, ablauf):
     """F003 (#1158, PO-Entscheidung "Ohne go"): Im Rollenablauf fragt Bauen nie
-    nach `go`, also blockt das Gate auch einen abgelaufenen Lock nicht. Ohne das
-    Feld bleibt der Block (manual-Modus) unverändert."""
+    nach `go`, also blockt das Gate auch einen abgelaufenen Lock nicht. Seit #1491
+    gilt das auch ohne das Feld (manual-Modus)."""
     proj = tmp_path / "p"
     (proj / ".git").mkdir(parents=True)
     wf_dir = proj / ".claude" / "workflows"
@@ -623,12 +623,8 @@ def test_post_implementation_gate_without_go_in_roles(tmp_path, ablauf):
         [sys.executable, str(HOOKS_DIR / "post_implementation_gate.py")],
         input=json.dumps({"tool_input": {"file_path": "src/foo.py"}}),
         capture_output=True, text=True, env=env, cwd=str(proj), timeout=60)
-    if ablauf == "rollen":
-        assert res.returncode == 0, _diag(res)
-        assert "BLOCKED" not in res.stderr
-    else:
-        assert res.returncode == 2, _diag(res)
-        assert "BLOCKED" in res.stderr
+    assert res.returncode == 0, _diag(res)
+    assert "BLOCKED" not in res.stderr
 
 
 @pytest.mark.parametrize("vorher", [None, "rollen"])

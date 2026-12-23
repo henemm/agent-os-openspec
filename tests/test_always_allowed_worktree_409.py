@@ -313,10 +313,9 @@ def test_post_implementation_gate_nutzt_wurzel_des_phase_listener_subprocess(tmp
           `pending_validation_<wf>.json` mit abgelaufenem Batch-Fenster unter der
           Wurzel, die das Gate liest (find_project_root -> Hauptrepo)
     WHEN ein Edit auf `<wt>/src/x.py` eingeht
-    THEN blockt das Gate (Exit 2);
+    THEN erlaubt das Gate seit #1491 trotzdem (Exit 0, kein „go“ noetig);
     WHEN danach phase_listener (gleiche cwd/env) die GREEN-Phrase "go" erhaelt
-    THEN schreibt er den Marker in dieselbe Wurzel, und das Gate erlaubt den
-         naechsten Edit (Exit 0) — beide nutzen dieselbe Wurzel.
+    THEN schreibt er den Marker weiter in dieselbe Wurzel (harmlos).
     """
     main, wt = _make_gate_fixture(tmp_path)
     lock_path = hook_utils.pending_validation_lock_path(main, _WF_NAME)
@@ -330,12 +329,11 @@ def test_post_implementation_gate_nutzt_wurzel_des_phase_listener_subprocess(tmp
 
     code_edit = _edit_payload(wt / "src" / "x.py")
 
-    blocked = _run_hook("post_implementation_gate.py", wt, code_edit)
-    assert blocked.returncode == 2, (
-        f"Code-Edit im Worktree nach Batch-Fenster ohne Freigabe muss blocken (#409), "
-        f"exit={blocked.returncode}, stderr={blocked.stderr!r}"
+    allowed = _run_hook("post_implementation_gate.py", wt, code_edit)
+    assert allowed.returncode == 0, (
+        f"Gate sperrt seit #1491 nie wegen fehlendem go, "
+        f"exit={allowed.returncode}, stderr={allowed.stderr!r}"
     )
-    assert "post_implementation_gate" in blocked.stderr
 
     listener = _run_hook("phase_listener.py", wt, {"prompt": "go"})
     assert listener.returncode == 0, f"phase_listener-stderr={listener.stderr!r}"
@@ -343,23 +341,19 @@ def test_post_implementation_gate_nutzt_wurzel_des_phase_listener_subprocess(tmp
     assert marker.exists(), "phase_listener muss den Marker unter derselben Wurzel schreiben"
     assert marker.read_text().strip() == str(lock_created)
 
-    released = _run_hook("post_implementation_gate.py", wt, code_edit)
-    assert released.returncode == 0, (
-        f"Nach GREEN-Freigabe muss das Gate den Marker finden, stderr={released.stderr!r}"
-    )
-    assert not lock_path.exists(), "Lock wird nach gueltiger Freigabe geloescht"
-
 
 def test_beide_gates_nutzen_gemeinsamen_helfer():
     """AC-8 (Quelltext).
-    GIVEN die beiden Gates tdd_enforcement.py und post_implementation_gate.py
+    GIVEN die Gates tdd_enforcement.py und post_implementation_gate.py
     WHEN ihr Quelltext gelesen wird
-    THEN rufen beide `is_hook_always_allowed` auf und enthalten keine eigene
-         `_ALWAYS_ALLOWED`-Regex mehr (Drift beseitigt).
+    THEN nutzt tdd_enforcement `is_hook_always_allowed`; keines enthaelt eine
+         eigene `_ALWAYS_ALLOWED`-Regex (Drift beseitigt). post_implementation_gate
+         prueft seit #1491 nichts mehr und braucht den Helfer nicht.
     """
     for name in ("tdd_enforcement.py", "post_implementation_gate.py"):
         src = (HOOKS_DIR / name).read_text()
-        assert "is_hook_always_allowed" in src, f"{name} nutzt den gemeinsamen Helfer nicht"
+        if name == "tdd_enforcement.py":
+            assert "is_hook_always_allowed" in src, f"{name} nutzt den gemeinsamen Helfer nicht"
         assert not re.search(r"_ALWAYS_ALLOWED\s*=\s*re\.compile", src), (
             f"{name} enthaelt noch eine eigene _ALWAYS_ALLOWED-Regex"
         )

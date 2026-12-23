@@ -42,8 +42,11 @@ EXCEPTIONS = [
     _exc("20-analyse", "handoff"),
     _exc("30-write-spec", "context"), _exc("30-write-spec", "handoff"),
     _exc("40-tdd-red", "context"), _exc("40-tdd-red", "handoff"),
-    # 50-implement: `autonomy` bleibt (Step 6, GREEN-Freigabe), nur das Phasenende ändert sich.
     _exc("50-implement", "context"), _exc("50-implement", "handoff"),
+    # #1491: Step 6 ruft `auto-green` in jedem Modus, die Autonomie-Abfrage entfällt.
+    {"befehl": "50-implement", "art": "workflow", "wert": "autonomy", "ersatz": "auto-green",
+     "grund": ("GREEN-Freigabe ohne PO (#1491): `workflow.py auto-green` gilt in jedem "
+               "Modus, eine Verzweigung nach `autonomy` gibt es in Step 6 nicht mehr.")},
     # #803: Strukturprüfung der Spec als Code statt Haiku-Agent.
     {"befehl": "30-write-spec", "art": "agent", "wert": "spec-validator",
      "ersatz": "spec-check",

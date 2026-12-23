@@ -1797,19 +1797,14 @@ def _countdown_text(estimate: dict, data: dict) -> "str | None":
 def awaiting_human_approval(data) -> bool:
     """Wartet der Workflow auf eine menschliche Freigabe (#628)? Wirft nie.
 
-    phase3_spec mit registriertem Briefing ohne greifende Auto-Freigabe
-    („approved“), oder phase6_implement mit grünem Testlauf, ohne GREEN und
-    im Modus manual („go“).
+    Nur phase3_spec mit registriertem Briefing ohne greifende Auto-Freigabe
+    („approved“). Die GREEN-Freigabe gibt `auto-green` in jedem Modus, auf
+    den PO wartet phase6 nie (#1491).
     """
     try:
-        phase = data.get("current_phase")
-        if phase == "phase3_spec":
+        if data.get("current_phase") == "phase3_spec":
             return bool(isinstance(data.get("po_briefing"), dict)
                         and data["po_briefing"] and not _auto_approval_pending(data))
-        if phase == "phase6_implement":
-            run = data.get("last_test_run")
-            return bool(isinstance(run, dict) and run.get("result") == "passed"
-                        and not data.get("green_approved") and autonomy_mode() != "auto")
     except Exception:
         pass
     return False
@@ -4858,8 +4853,8 @@ _SET_FIELD_PROTECTED = {
 }
 
 # Nach der Freigabe nur noch mit Override-Token des Users per set-field (#379).
-# `ablauf` schaltet im Post-Implementation-Gate das `go` ab (#1158) und darf
-# deshalb nach der Freigabe nicht mehr gesetzt werden.
+# `ablauf` legt den Rollenablauf fest (#1158) und darf deshalb nach der
+# Freigabe nicht mehr gesetzt werden.
 _SET_FIELD_FROZEN_AFTER_APPROVAL = {"spec_file", "ablauf"}
 
 
@@ -4946,7 +4941,7 @@ def cmd_set_field(args: list[str]) -> None:
         if frozen and not _user_override(name):
             print(
                 f"BLOCKED: `{key}` ist nach der Freigabe eingefroren — "
-                + ("sonst entfiele nachtraeglich die `go`-Pruefung (#1158). "
+                + ("sonst aenderte sich nachtraeglich der freigegebene Ablauf (#1158). "
                    if key == "ablauf" else
                    "sonst pruefen Spec-Freeze und Adversary-Checkliste eine nicht "
                    "freigegebene Spec (#379). ") +
@@ -9294,10 +9289,9 @@ def _auto_green_decision() -> "tuple[str, str]":
     """Pruefkette fuer `auto-green` (#471): (verdict, reason).
 
     Erste Verfehlung ergibt "human" OHNE State-Aenderung; nur bei "done"
-    wird gespeichert. Kein Phasenwechsel, kein Marker, kein Lock.
+    wird gespeichert. Kein Phasenwechsel, kein Marker, kein Lock. Gilt in
+    jedem Modus (#1491): „go“ ist keine PO-Freigabe mehr.
     """
-    if autonomy_mode() != "auto":
-        return "human", "Modus manual"
     try:
         data, _name = _read_active()
     except SystemExit:
@@ -9348,7 +9342,7 @@ def _auto_green_decision() -> "tuple[str, str]":
 
 
 def cmd_auto_green(args: list[str]) -> None:
-    """Automatische GREEN-Freigabe im Auto-Modus (#471).
+    """Automatische GREEN-Freigabe (#471), in jedem Modus (#1491).
 
     stdout: `AUTO_GREEN=done|human` und `REASON=<kurz>`. Exit immer 0,
     fail-closed: jede Ausnahme (auch SystemExit) ergibt `human`.

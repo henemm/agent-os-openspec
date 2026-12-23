@@ -464,9 +464,7 @@ def test_phase_listener_footer_gate_post_implementation_gate_fail_open_mit_warnu
                   _edit_payload(root / "src" / "x.py"))
     if r.returncode != 0:
         fehler.append(f"post_implementation_gate: rc={r.returncode} (erwartet 0)")
-    if "verweis" not in _out(r, root).lower():
-        fehler.append(f"post_implementation_gate: keine Warnung: "
-                      f"{_out(r, root)[:300]!r}")
+    # Seit #1491 liest das Gate keinen State mehr, also auch keine Warnung.
     assert not fehler, f"{richtung}: {fehler}"
 
 

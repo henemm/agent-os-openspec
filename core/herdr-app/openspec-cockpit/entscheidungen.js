@@ -65,7 +65,6 @@ export function antwortenVom(text) {
 function freigabe(schritt, warum, name) {
   const wort = (text, wort) => [{ n: 1, text, wort, empfohlen: false, beschreibung: `sendet „${wort}“ an die Sitzung` }];
   if (schritt === "approved") return ["Freigabe", `Anforderungen für „${name}“ freigeben?`, wort("Freigeben", "approved")];
-  if (schritt === "go") return ["Freigabe", `Ergebnis für „${name}“ freigeben?`, wort("Freigeben", "go")];
   if (schritt === "override") return ["Ausnahme", "Einmalig am Prüfschritt vorbei?", wort("Erlauben", "override")];
   if (schritt.includes("Test möglich")) return ["Gerätetest", warum || `Gerätetest für „${name}“?`, wort("Jetzt ist ein Test möglich", "jetzt ist ein Test möglich")];
   return ["Rückfrage", warum || schritt || name, []];

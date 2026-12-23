@@ -138,7 +138,7 @@ def test_ac6_rolle_ohne_schreibwerkzeuge_mit_pflichtinhalt():
     assert "Bash" in kopf["tools"], "Shell bleibt (#1156)"
     assert "sitzung-starten.sh --ort" in koerper
     assert "openspec.rolle=leitstand" in koerper and "openspec.projekt=<repo>" in koerper
-    for wort in ("approved", "go", "override"):
+    for wort in ("approved", "override"):  # go entfällt als Freigabe (#1491)
         assert f"`{wort}`" in koerper
     assert re.search(r"Keine Datei-Änderungen", koerper)
 
