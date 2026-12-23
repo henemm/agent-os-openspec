@@ -12,25 +12,26 @@ spec_frozen_sha256: b93dbe75e7a554763f5204027763a62496e676c1f47ee1f02aabf2555b9d
 
 ## Was gebaut wird
 
-In frisch angelegten Projekten ohne ersten Speicherstand kannst du arbeiten, ohne dass die Sperre blockiert.
+In neuen Projekten ohne ersten Speicherstand kannst du arbeiten, ohne dass die Sperre blockiert.
 
 ## Sichtbare Änderung
 
-- **Heute:** Ein neu angelegtes Projekt sperrt alle Schreibaktionen und verlangt eine Arbeitskopie, die dort nicht angelegt werden kann.
-- **Danach:** Im neuen Projekt kann man Dateien anlegen und den ersten Speicherstand erzeugen. Danach gilt die Sperre wieder.
-- **Was wegfällt oder schlechter wird:** Nichts.
+- **Heute:** Ein neu angelegtes Projekt sperrt alle Schreibaktionen und verlangt eine Arbeitskopie, die dort nicht entstehen kann.
+- **Danach:** Dort kann man Dateien anlegen und den ersten Speicherstand erzeugen, danach gilt die Sperre wieder. Dasselbe gilt für einen neuen, völlig leeren Seitenzweig in einem bestehenden Projekt.
+- **Was wegfällt oder schlechter wird:** Auf so einem leeren Seitenzweig greift die Sperre bis zum ersten Speicherstand nicht mehr.
 
 ## Definition of Done
 
-Die veröffentlichte Version erlaubt Schreiben in leeren Projekten und sperrt ab dem ersten Speicherstand wie bisher.
+Die veröffentlichte Version erlaubt Schreiben in neuen Projekten und sperrt ab dem ersten Speicherstand wie bisher.
 
 ## Wie geprüft wird
 
-Automatische Tests prüfen leere, gefüllte und Sonderfall-Projekte; den vollständigen Ablauf bis zum ersten Speicherstand spielen sie nicht durch.
+Automatische Tests prüfen neue, gespeicherte und Sonderfall-Projekte; leeren Seitenzweig und den Ablauf bis zum ersten Speichern nicht.
 
 ## Kritische Anmerkungen
 
-- Leere Projekte im seltenen neueren Speicherformat „reftable“ bleiben gesperrt, obwohl das Ticket Freigabe erwartet.
+- Leere Seitenzweige in bestehenden Projekten werden frei; das Ticket nannte nur neue Projekte.
+- Neue Projekte im seltenen Speicherformat „reftable“ bleiben gesperrt, das Problem besteht dort weiter.
 
 ## Freigabe-Frage
 
