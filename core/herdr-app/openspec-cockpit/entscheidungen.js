@@ -159,12 +159,14 @@ function verwiesen(x, sitzungen, alle) {
 
 // Älteste zuerst; „Später“ stellt hinten an, `vorn` (angeklickt) ganz nach vorn. `weg`: beantwortete Kennungen.
 // `amLeitstand` (Set, optional) bekommt die Adressen der Sitzungen, deren Karte beim Leitstand liegt (#1378 F004).
-export function stapel(sitzungen, lesen, { jetzt, weg = new Set(), spaeter = {}, vorn = null, amLeitstand = null }) {
+// `lebend` (#1502): Grundlage-Kennungen der Themen, die jetzt auf den PO warten (themen.js); nur deren abgelegte Karten erscheinen.
+export function stapel(sitzungen, lesen, { jetzt, weg = new Set(), spaeter = {}, vorn = null, amLeitstand = null, lebend = null }) {
   const leitstaende = new Set(sitzungen.filter(s => istLeitstand(s) && String(s.status ?? "")).flatMap(s => [s.projekt, s.repo]) // Ordner oder Repo (F008)
     .filter(p => p && p !== OHNE_PROJEKT));
   const beimPO = x => !beimLeitstand(x, leitstaende, jetzt) || (amLeitstand?.add(x.sitzung.address), false);
-  const alle = sitzungen.flatMap(s => eintraege(s, lesen?.[s.address], jetzt));
-  return alle.filter(x => !weg.has(x.id) && !verwiesen(x, sitzungen, alle) && beimPO(x))
+  const alle = sitzungen.flatMap(s => eintraege(s, lesen?.[s.address], jetzt)), wartet = new Set(lebend ?? []);
+  const lebt = x => !x.label || wartet.has(x.label.slice(ABGELEGT.length));
+  return alle.filter(x => lebt(x) && !weg.has(x.id) && !verwiesen(x, sitzungen, alle) && beimPO(x))
     .sort((a, b) => (b.id === vorn) - (a.id === vorn) || (spaeter[a.id] ?? 0) - (spaeter[b.id] ?? 0)
       || (a.seit ?? Infinity) - (b.seit ?? Infinity) || (a.id < b.id ? -1 : 1));
 }

@@ -85,11 +85,12 @@ def offen(thema="Beetplan teilen", minuten=30, ticket=TICKET, **mehr):
             "moeglichkeiten": [{"id": "link", "titel": "Per Link teilen", "folge": "Jeder mit dem Link sieht den Plan"},
                                {"id": "konto", "titel": "Nur mit Konto", "folge": "Gäste müssen sich anmelden"}],
             "empfehlung": {"id": "link", "grund": "am einfachsten für Gäste"}, "grundlage": "g1",
-            "abgelegt": JETZT / 1000 - minuten * 60, "verlauf": verlauf(), **mehr}
+            "abgelegt": JETZT / 1000 - minuten * 60, "verlauf": verlauf(), "leitstand": "t6", **mehr}
 
 
 def datei(schluessel, inhalt):
-    return {"schluessel": schluessel, "text": json.dumps(inhalt)}
+    """Mit dem Live-Zustand eines laufenden Leitstands, damit ein offenes Thema wartet (#1502, themen.js wartetAufPO)."""
+    return {"schluessel": schluessel, "text": json.dumps(inhalt), "live": {"state": "running", "rolle": "leitstand"}}
 
 
 @pytest.fixture

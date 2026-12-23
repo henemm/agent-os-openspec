@@ -747,13 +747,16 @@ def zeilen_mit_thema(err):
     return [z for z in err.splitlines() if BEET in z]
 
 
+EIGEN = {"--ticket": "mein-projekt#812"}  # #1502 AC-11: Ticket aus dem Projekt des Leitstands (mein_projekt)
+
+
 class TestAC8Erledigt:
     def _abgelegt(self, w):
         """t9 wartet (Weckmeldung), Leitstand legt die Frage gebunden ab, t9 wartet weiter."""
         setze_t9(w, "blocked", "Darf der Beetplan geteilt werden?", ms=5)
         code, _, err = lauf(w)
         assert code == 2 and "Darf der Beetplan geteilt werden?" in err  # Wartemeldung unverändert
-        w.ablegen(frage_beet(fuer="mbp/t9"))
+        w.ablegen(frage_beet(fuer="mbp/t9", **EIGEN))
         w.ablegen(frage_link())  # ohne Bindung
         ruhig(w)
 
@@ -782,7 +785,8 @@ class TestAC8Erledigt:
         assert not w.geleert("openspec.frage.g2")
 
     @pytest.mark.parametrize("fall", ["nachricht", "ende", "uebergabe"])
-    def test_ohne_beleg_bleibt_offen_und_wird_einmal_genannt(self, bindung, fall):
+    def test_ohne_beleg_bleibt_offen_ohne_meldung(self, bindung, fall):
+        # #1502: keine „selbst schliessen“-Meldung und kein Feld `genannt` mehr; die Karte leitet das Cockpit ab
         w = bindung
         self._abgelegt(w)
         if fall == "nachricht":  # Nachricht einer anderen Sitzung beantwortet, t9 arbeitet weiter
@@ -792,18 +796,11 @@ class TestAC8Erledigt:
         else:  # Übergabe bzw. /clear: Zustand ohne Freigabe, Sitzung weg
             zustand(w, issue_number=812, approvals=[])
             w.weg("mbp", "t9")
-        code, _, err = lauf(w)
-        assert code == 2, err
-        assert w.thema(BEET)["zustand"] == "offen"
+        _, _, err = lauf(w, sekunden=3)
+        assert zeilen_mit_thema(err) == [], err
+        t = w.thema(BEET)
+        assert t["zustand"] == "offen" and "genannt" not in t
         assert not w.geleert("openspec.frage.g1")
-        [zeile] = zeilen_mit_thema(err)  # genau einmal genannt
-        assert re.search(r"nachseh|nachzuseh|schlie(ß|ss)", zeile, re.I), zeile
-        if fall == "nachricht":
-            ruhig(w)  # nächste Runden nennen es nicht noch einmal
-        else:
-            _, _, err = lauf(w, sekunden=3)
-            assert BEET not in err
-        assert w.thema(BEET)["zustand"] == "offen"
 
     @pytest.mark.parametrize("fall", ["by auto", "freigabe vor dem ablegen", "anderes ticket", "unlesbar"])
     def test_kein_po_beleg_bleibt_offen(self, bindung, fall):
@@ -1035,7 +1032,7 @@ class TestBefunde:
 
 class TestBefundeAbgleich(TestAC8Erledigt):
     test_po_freigabe_nach_dem_ablegen_erledigt_das_thema = None
-    test_ohne_beleg_bleibt_offen_und_wird_einmal_genannt = None
+    test_ohne_beleg_bleibt_offen_ohne_meldung = None
     test_kein_po_beleg_bleibt_offen = None
     test_ablegen_merkt_die_bindung = None
 
@@ -1059,7 +1056,7 @@ class TestBefundeAbgleich(TestAC8Erledigt):
         w = bindung
         w.umgebung["OPENSPEC_DIRIGENT_RECHNER"] = "dieser"
         w.setze("lokal", "t5", "working")
-        w.ablegen(frage_beet(fuer="dieser/t5"))
+        w.ablegen(frage_beet(fuer="dieser/t5", **EIGEN))
         zustand(w, issue_number=812, approvals=[freigabe("po")])
         code, _, err = lauf(w)
         assert code == 2 and w.thema(BEET)["zustand"] == "erledigt", err

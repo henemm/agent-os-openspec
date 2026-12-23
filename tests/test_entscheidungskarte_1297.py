@@ -323,8 +323,8 @@ class TestKarte:
 SEIT = JETZT // 1000
 FRAGE_LABEL, GRUNDLAGE_LABEL = f"openspec.frage.{SEIT - 60}", f"openspec.grundlage.{SEIT - 60}"
 PFAD = "/Users/beispiel/.openspec/entscheidungen/123.json"
-STAPEL = "return e.stapel(d.s, {}, { jetzt });"
-ZUSTELLEN = """const [x] = e.stapel(d.s, {}, { jetzt }), rufe = [];
+STAPEL = "return e.stapel(d.s, {}, { jetzt, lebend: new Set(d.s.flatMap(s => Object.keys(s.terminal?.labels ?? {}).map(k => k.split('.').pop()))) });"
+ZUSTELLEN = """const [x] = e.stapel(d.s, {}, { jetzt, lebend: new Set(d.s.flatMap(s => Object.keys(s.terminal?.labels ?? {}).map(k => k.split('.').pop()))) }), rufe = [];
 const hc = async a => { rufe.push(a.join(" ")); if (a[0] === "get") return { code: 0, stdout: JSON.stringify(d.stand) }; return { code: 0, stdout: "" }; };
 return [await e.zustellen(x, d.wahl, { hc, schlafen: async () => {} }), rufe.filter(r => !r.startsWith("get"))];"""
 

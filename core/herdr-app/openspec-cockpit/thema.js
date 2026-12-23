@@ -47,13 +47,13 @@ const eintrag = e => {
 };
 
 // Das gewählte Thema, wie es in der Übersicht steht; null, wenn es dort nicht (mehr) offen ist.
-export function ansicht(roh, jetzt, wahl, { vorn = null, name = r => r } = {}) {
+export function ansicht(roh, jetzt, wahl, { vorn = null, name = r => r, weg = null } = {}) {
   if (!wahl?.schluessel) return null;
-  const z = zeilen(roh, jetzt, vorn).offen.find(x => x.schluessel === wahl.schluessel && x.rechner === (wahl.rechner ?? ""));
+  const z = zeilen(roh, jetzt, vorn, weg).offen.find(x => x.schluessel === wahl.schluessel && x.rechner === (wahl.rechner ?? ""));
   const f = z && (roh[z.rechner] ?? []).find(x => x?.schluessel === z.schluessel);
   if (!f) return null;
   const verlauf = JSON.parse(f.text).verlauf, repo = z.ticket.split("#")[0].split("/").pop();
-  return { schluessel: z.schluessel, rechner: z.rechner, ticket: z.ticket, thema: z.thema, leitstand: `Leitstand ${name(repo)}`, von: z.von,
+  return { schluessel: z.schluessel, rechner: z.rechner, grundlage: z.grundlage, ticket: z.ticket, thema: z.thema, leitstand: `Leitstand ${name(repo)}`, von: z.von,
     moeglichkeiten: z.moeglichkeiten, eintraege: (Array.isArray(verlauf) ? verlauf : []).filter(e => e && typeof e === "object").map(eintrag) };
 }
 
