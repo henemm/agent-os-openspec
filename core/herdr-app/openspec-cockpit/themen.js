@@ -2,7 +2,7 @@
 // und „Für dich entschieden“, die Vorbelegungen des Eingabefelds und das Lesen je Rechner. Rein, ohne Import; main.js zeichnet nur.
 export const LESEABSTAND = 15000;
 const STIL = "rahmen"; // alle Möglichkeiten gleich gezeichnet, die empfohlene nie anders (AC-3)
-const TAG = 86400000, ALTER = 7 * TAG, HOECHSTENS = 5;
+const ALTER = 24 * 3600000, HOECHSTENS = 5; // #1490: nur Entscheidungen des Leitstands der letzten 24 Stunden
 
 const text = x => (typeof x === "string" ? x.trim() : "");
 const kurz = t => text(t).replace(/^[^#]*\//, "").toLowerCase(); // „henemm/beispiel#812“ und „beispiel#812“ sind dasselbe Ticket
@@ -29,7 +29,7 @@ function offenZeile({ d, moeglich, kopf }, jetzt) {
 
 function entschiedenZeile({ d, kopf }, jetzt) {
   const um = zeitpunkt(d.entschieden);
-  return text(d.satz) && Number.isFinite(um) && jetzt - um <= ALTER ? { ...kopf, satz: text(d.satz), um } : null;
+  return text(d.entschieden_von) === "Leitstand" && text(d.satz) && Number.isFinite(um) && jetzt - um <= ALTER ? { ...kopf, satz: text(d.satz), um } : null;
 }
 
 // roh = { <rechner>: [ { schluessel, text } ] }; ältestes offenes Thema zuerst, das zum Ticket `vorn` davor (AC-7).

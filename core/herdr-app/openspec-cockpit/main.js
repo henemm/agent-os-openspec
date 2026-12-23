@@ -874,7 +874,7 @@ export default class OpenspecCockpit extends View {
     const { offen, entschieden } = themenZeilen(this.themen?.roh, Date.now(), this.themaVorn);
     const block = (titel, kinder) => v_flex().w_full().gap(8).child(this.label(t, titel)).children(kinder);
     if (!offen.length && !entschieden.length) return [];
-    return [v_flex().id("lw-themen").flex_none().w_full().max_h(440).px(12).pb(12).gap(14).overflow_y_scrollbar()
+    return [v_flex().id("lw-themen").flex_none().w_full().max_h(440).px(12).pb(12).gap(14).overflow_y_scroll()
       .when(offen.length > 0, el => el.child(block("Mit dir zu klären", offen.map(x => this.themaZeile(t, x)))))
       .when(entschieden.length > 0, el => el.child(block("Für dich entschieden", entschieden.map(x => this.entschiedenZeile(t, x)))))];
   }

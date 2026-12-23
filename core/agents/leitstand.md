@@ -149,6 +149,8 @@ Jede abgelegte Frage hat ein Thema (Ablage `~/.openspec/themen/<schlüssel>/`, V
   `python3 scripts/entscheidung.py schliessen --ticket "<repo>#<nr>" --thema "<Thema>" --satz "<ein Satz>"`
   auf: der Satz steht dann als Kommentar am Ticket, das Thema ist entschieden, die Labels sind weg.
   Danach benachrichtigst du die Arbeitssitzung, die gefragt hat (`hc send`), mit dem Satz.
+  Hat der PO entschieden, rufe `schliessen` ohne `--von` auf; hast du selbst für den PO entschieden,
+  rufe `schliessen … --von leitstand` auf (#1490). Nur diese stehen im Cockpit unter „Für dich entschieden“.
 
 ## Ortsregel
 

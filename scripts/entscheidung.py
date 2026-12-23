@@ -342,6 +342,9 @@ def schliessen(a) -> int:
     satz = (a.satz or "").strip()
     if not satz or "\n" in (a.satz or "") or "\r" in (a.satz or ""):
         return fehler("Satz fehlt oder hat einen Zeilenumbruch (--satz \"<ein Satz>\")")
+    von = {"po": "PO", "leitstand": "Leitstand"}.get((a.von or "po").strip().lower())
+    if von is None:
+        return fehler(f"--von ungültig: {a.von} (po oder leitstand)")
     repo = repo.strip()
     if not re.fullmatch(r"[\w.-]+(/[\w.-]+)?", repo) or not nr.strip().isdigit():
         return fehler(f"Ticket ungültig: {a.ticket} (Form \"<repo>#<nr>\")")
@@ -359,7 +362,8 @@ def schliessen(a) -> int:
     if grund is not None:
         return fehler(f"Kommentar am Ticket gescheitert, Thema bleibt offen ({grund})")
     with gesperrt(pfad) as t:
-        t.update(zustand="entschieden", satz=satz, entschieden=time.strftime("%Y-%m-%d %H:%M"))
+        t.update(zustand="entschieden", satz=satz, entschieden=time.strftime("%Y-%m-%d %H:%M"),
+                 entschieden_von=von)
         thema_schreiben(pfad, t)
     labels_weg(os.environ.get("HC_TERMINAL_ID", ""), t.get("grundlage"))
     print(f"ENTSCHIEDEN={pfad.name}")
@@ -437,7 +441,7 @@ def main(argv=None) -> int:
     z.add_argument("schluessel")
     z.set_defaults(lauf=zuordnen)
     s = sub.add_parser("schliessen")
-    for name in ("ticket", "thema", "satz"):
+    for name in ("ticket", "thema", "satz", "von"):
         s.add_argument(f"--{name}")
     s.set_defaults(lauf=schliessen)
     args = p.parse_args(argv)
