@@ -14,8 +14,8 @@ Vertrag von themen.js (diese Tests legen ihn fest):
                            moeglichkeiten: [ { id, titel, folge, stil, zusatz } ] }
                  von = "Thema x von y" passend zur Zeile, bei nur einem Thema "".
                  stil ist für alle Möglichkeiten gleich; zusatz = "Empfehlung: <grund>" nur bei der empfohlenen, sonst "".
-        entschieden: Zustand „entschieden“, `entschieden` ("YYYY-MM-DD HH:MM", Ortszeit) höchstens 7 Tage alt,
-                 neueste zuerst, höchstens 5.
+        entschieden: Zustand „entschieden“, `entschieden` ("YYYY-MM-DD HH:MM", Ortszeit) höchstens 24 Stunden alt,
+                 nur mit `entschieden_von` "Leitstand" (#1490), neueste zuerst, höchstens 5.
                  Eintrag { schluessel, rechner, ticket, thema, satz, um (ms) }
     nachfragenText(schluessel)  -> "[Thema <schluessel>] "
     wahlText(schluessel, titel) -> "[Thema <schluessel>] Ich wähle: <titel>"
@@ -64,9 +64,10 @@ def offen(thema="Beetplan teilen", minuten=30, ticket=TICKET, **mehr):
             "abgelegt": JETZT / 1000 - minuten * 60, "verlauf": [], **mehr}
 
 
-def entschieden(thema="Link gültig", vor=timedelta(hours=2), satz="Der Link gilt 30 Tage.", ticket=TICKET):
+def entschieden(thema="Link gültig", vor=timedelta(hours=2), satz="Der Link gilt 30 Tage.", ticket=TICKET, von=None):
     um = (JETZT_DT - vor).strftime("%Y-%m-%d %H:%M")
-    return {**offen(thema, ticket=ticket), "zustand": "entschieden", "satz": satz, "entschieden": um}
+    d = {**offen(thema, ticket=ticket), "zustand": "entschieden", "satz": satz, "entschieden": um}
+    return {**d, "entschieden_von": von} if von else d  # ohne von: wie alle Themen vor #1490
 
 
 def datei(schluessel, inhalt):
@@ -100,7 +101,7 @@ class TestOhneThemen:  # AC-2
         assert zeilen(js, {"imac": []}) == {"offen": [], "entschieden": []}
 
     def test_nur_alte_entscheidungen_und_erledigte_ergeben_nichts(self, js):
-        roh = {"imac": [datei(SCHLUESSEL_B, entschieden(vor=timedelta(days=8))),
+        roh = {"imac": [datei(SCHLUESSEL_B, entschieden(vor=timedelta(hours=25), von="Leitstand")),
                         datei(SCHLUESSEL_A, {**offen(), "zustand": "erledigt"})]}
         assert zeilen(js, roh) == {"offen": [], "entschieden": []}
 
@@ -151,13 +152,13 @@ class TestTexte:  # AC-4, AC-5
 @braucht_node
 class TestFuerDichEntschieden:  # AC-5
     def test_eintrag_mit_satz_und_ticket(self, js):
-        x, = zeilen(js, {"imac": [datei(SCHLUESSEL_B, entschieden())]})["entschieden"]
+        x, = zeilen(js, {"imac": [datei(SCHLUESSEL_B, entschieden(von="Leitstand"))]})["entschieden"]
         assert (x["schluessel"], x["rechner"], x["ticket"], x["thema"], x["satz"]) == (
             SCHLUESSEL_B, "imac", TICKET, "Link gültig", "Der Link gilt 30 Tage.")
         assert x["um"] == JETZT - 2 * 3600 * 1000
 
-    def test_hoechstens_fuenf_neueste_zuerst_und_sieben_tage(self, js):
-        alt = [datei(f"beispiel-812-t{n}-000000", entschieden(f"Thema {n}", vor=timedelta(days=n), satz=f"Satz {n}."))
+    def test_hoechstens_fuenf_neueste_zuerst_und_24_stunden(self, js):
+        alt = [datei(f"beispiel-812-t{n}-000000", entschieden(f"Thema {n}", vor=timedelta(hours=4 * n), satz=f"Satz {n}.", von="Leitstand"))
                for n in range(1, 9)]
         z = zeilen(js, {"imac": list(reversed(alt))})["entschieden"]
         assert [x["thema"] for x in z] == ["Thema 1", "Thema 2", "Thema 3", "Thema 4", "Thema 5"]
@@ -165,7 +166,7 @@ class TestFuerDichEntschieden:  # AC-5
         assert [x["thema"] for x in z["entschieden"]] == ["Thema 6"]
 
     def test_offene_und_entschiedene_getrennt(self, js):
-        z = zeilen(js, {"imac": [datei(SCHLUESSEL_A, offen()), datei(SCHLUESSEL_B, entschieden())]})
+        z = zeilen(js, {"imac": [datei(SCHLUESSEL_A, offen()), datei(SCHLUESSEL_B, entschieden(von="Leitstand"))]})
         assert [x["thema"] for x in z["offen"]] == ["Beetplan teilen"] and [x["thema"] for x in z["entschieden"]] == ["Link gültig"]
 
 
@@ -175,7 +176,7 @@ class TestUnvollstaendig:  # AC-6
         None, "", "kaputt{", "[]", "null",
         json.dumps({**offen(), "thema": ""}), json.dumps({**offen(), "ticket": ""}),
         json.dumps({**offen(), "moeglichkeiten": []}), json.dumps({k: v for k, v in offen().items() if k != "moeglichkeiten"}),
-        json.dumps({**entschieden(), "thema": " "}),
+        json.dumps({**entschieden(von="Leitstand"), "thema": " "}),
     ])
     def test_wird_nie_angezeigt_die_uebrigen_schon(self, js, kaputt):
         z = zeilen(js, {"imac": [datei("beispiel-812-kaputt-000000", kaputt), datei(SCHLUESSEL_A, offen())]})
