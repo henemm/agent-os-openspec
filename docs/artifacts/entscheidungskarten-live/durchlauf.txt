@@ -1,0 +1,18 @@
+# Echtdurchlauf mit echtem hc (Rechner: dieser; Terminals t169/t16c sind eigene Wegwerf-Sitzungen)
+## AC-4 real: t169 arbeitet (wurde per hc send angesprochen) -> keine Wartestelle
+{"state":"finished","turn":2,"status":null}
+(t169 ist inzwischen beendet; Beleg dazu: Unit-Test AC-4 und die frühere WARNUNG-Ausgabe: WARNUNG=Sitzung t169 wartet nicht (arbeitet): keine Karte; erneut ablegen, sobald sie wartet)
+## Wartende Sitzung t16c (blocked, turn 0)
+{"state":"live","turn":0,"status":"blocked"}
+GRUNDLAGE=/private/tmp/claude-501/s/983178185919/scratchpad/ed/1798016851-1bd089.json
+## Thema
+{"zustand":"offen","vorschlag":"offen","wartestelle":{"adresse":"t16c","turn":0},"leitstand":"t164"}
+## Cockpit-Regel (wartend)
+wartetAufPO = true {"turn":0,"status":"blocked"}
+## Sitzung beendet (hc kill)
+{"state":"finished","turn":0,"status":null}
+## Cockpit-Regel (beendet -> Karte weg)
+wartetAufPO = false {"turn":0}
+## Verwerfen AC-8
+VERWORFEN=agent-os-openspec-1502-beetplan-teilen-d89aa7
+agent-os-openspec-1502-beetplan-teilen-d89aa7  agent-os-openspec#1502  Beetplan teilen  2 Einträge

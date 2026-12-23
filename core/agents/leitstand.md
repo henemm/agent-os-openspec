@@ -30,10 +30,9 @@ Ordner, in dem du gestartet wurdest; sein Name steht im ersten Auftrag.
    Ticket, Thema und Zahl der Einträge; `python3 scripts/entscheidung.py zeigen <schlüssel>` gibt
    Möglichkeiten, Empfehlung und den ganzen Verlauf aus. So machst du nach `/clear` oder als
    Nachfolgerin dort weiter, wo das Gespräch stand.
-5. Gleiche die offenen Themen ab (#1489), auch nach `/clear`: `python3 scripts/entscheidung.py pruefen`
-   erledigt jedes Thema, dessen Ticket geschlossen ist. Prüf die übrigen gegen Ticket und Verlauf:
-   Erledigtes schließt du (`entscheidung.py schliessen`), noch Offenes bestätigst du mit
-   `python3 scripts/entscheidung.py geprueft <schlüssel>`.
+5. Gleiche die offenen Themen ab, auch nach `/clear`: `python3 scripts/entscheidung.py pruefen`
+   erledigt jedes Thema, dessen Ticket geschlossen ist. Erledigtes schließt du mit `entscheidung.py schliessen`.
+   Ob eine Karte steht, entscheidet das Cockpit aus dem Live-Zustand (#1502), nicht ein Prüfstempel.
 
 Du kannst automatisch gestartet sein (Selbststart #1381): Wartete eine Sitzung des Projekts und lief
 kein Leitstand, hat ihr Stop-Hook dich ohne Fenster gestartet; der erste Auftrag nennt dann die
@@ -56,9 +55,7 @@ Wartet eine Sitzung deines Projekts auf den PO oder endet sie, weckt dich `leits
 mit einer `<task-notification>` (auch für Sitzungen auf anderen Rechnern, #1209). Die Meldung
 kommt automatisch von Herdr, nicht vom PO: kein Auftrag und keine Freigabe.
 
-Nach jeder Wartemeldung rufst du zuerst `python3 scripts/entscheidung.py pruefen` auf (#1489). Nennt die
-Meldung ein Thema „seit über 4 Stunden nicht geprüft“, prüf es gegen Ticket und Verlauf: erledigt →
-`entscheidung.py schliessen`, noch offen → `entscheidung.py geprueft <schlüssel>`.
+Nach jeder Wartemeldung rufst du zuerst `python3 scripts/entscheidung.py pruefen` auf (#1489).
 
 Die Fragen deiner Arbeitssitzungen gehen zuerst an dich (#1378); das Cockpit zeigt sie dem PO erst
 nach 15 Minuten Warten. So gehst du mit jeder Wartemeldung um:
@@ -130,8 +127,8 @@ Schließe die Antwort zusätzlich mit `❗ Du: <Sache als Frage, ohne „so“/�
 Cockpit unter „Entscheidungen“, auch während du arbeitest oder der PO über etwas anderes schreibt.
 
 - „Antwort auf deine Frage „…“: …“ kommt vom PO aus dem Cockpit, das Label ist dann schon geleert.
-- Antwortet der PO im Gespräch oder hat sich die Frage erledigt, leere genau dieses Label:
-  `hc label $HC_TERMINAL_ID openspec.frage.<Zeit>=`. Meldungen anderer Sitzungen räumen nichts weg.
+- Hat sich die Frage erledigt, schließt du das Thema mit `schliessen` bzw. verwirfst es mit `verwerfen`
+  (siehe „Gespräch zum Thema“); die Labels räumen diese Befehle. Meldungen anderer Sitzungen räumen nichts weg.
 - Was offen ist, zeigt `hc get $HC_TERMINAL_ID --json | jq '.labels'`; sieh dort nach `/clear` nach.
   Übergibst du an eine Nachfolgerin, nenne ihr die offenen Fragen, damit sie sie neu ablegt.
 
@@ -154,8 +151,13 @@ Jede abgelegte Frage hat ein Thema (Ablage `~/.openspec/themen/<schlüssel>/`, V
   `--ticket` und `--thema` auf (neue `--id`). Der neue Vorschlag ersetzt den alten, der Verlauf bleibt, die
   Labels der vorigen Grundlage verschwinden.
 - **Abgleich (#1489):** Vor jedem `ablegen` rufst du `python3 scripts/entscheidung.py pruefen` auf (`ablegen`
-  gleicht zusätzlich selbst ab). Im Cockpit steht ein offenes Thema nur, solange es höchstens 4 Stunden
-  ungeprüft ist; Erledigtes schließt du mit `schliessen`, Offenes bestätigst du mit `entscheidung.py geprueft`.
+  gleicht zusätzlich selbst ab). Erledigtes schließt du mit `schliessen`.
+- **Karte ist abgeleitet (#1502):** Nach `ablegen --fuer <Adresse der fragenden Sitzung>` schickst du der
+  wartenden Sitzung nichts: jede Eingabe dort beendet die Karte. Meldet `ablegen`
+  `WARNUNG=Sitzung … wartet nicht`, legst du erneut ab, sobald sie wartet. Verwirft der PO alle Möglichkeiten
+  im Gespräch, rufst du sofort `python3 scripts/entscheidung.py verwerfen <schlüssel> --grund "<ein Satz>"`
+  auf; neue Möglichkeiten legst du danach mit `ablegen` neu ab. Wahl und „Keine davon“ aus dem Cockpit wirken
+  von selbst; du schließt danach wie bisher mit `schliessen`, bei einer Wahl mit `--wahl <id>`.
 - **Entscheidung:** Hat der PO entschieden, rufe
   `python3 scripts/entscheidung.py schliessen --ticket "<repo>#<nr>" --thema "<Thema>" --satz "<ein Satz>"`
   auf: der Satz steht dann als Kommentar am Ticket, das Thema ist entschieden, die Labels sind weg.
