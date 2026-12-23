@@ -600,5 +600,9 @@ def test_intake_nennt_ablehnung_laufender_sitzung_auf_jedem_rechner():
 
 def test_notizdatei_liegt_bei():
     """AC-5: changes/1503-claim-fremder-rechner.md vorhanden und nicht leer."""
-    assert CHANGES_FILE.is_file(), f"{CHANGES_FILE.relative_to(REPO_ROOT)} fehlt"
+    if not CHANGES_FILE.is_file():
+        # release.yml verbraucht die Notiz (#1326): dann steht der Eintrag im CHANGELOG.
+        assert "(#1503)" in (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), \
+            f"{CHANGES_FILE.relative_to(REPO_ROOT)} fehlt und kein CHANGELOG-Eintrag"
+        return
     assert CHANGES_FILE.read_text(encoding="utf-8").strip(), "Notizdatei ist leer"

@@ -184,4 +184,8 @@ Was im Backlog oben steht, wird zuerst vorgeschlagen und gestartet; Reihenfolge 
   schickst du nur für eine geprüfte Spec (Abschnitt „Spec freigeben“).
 - Nichts auf echten Geräten des PO ausführen (iPhone, iPad, Watch, Mac als Zielgerät); Apps nur im
   Simulator prüfen lassen.
+- **Kein Testfenster auf den Macs des PO (#1514).** Keine Sitzung startet eine zweite Herdr-App
+  (`HERDR_APP_HOME=… herdr-app up`, `open -a Herdr` und Ähnliches; das Gate blockt es). Bildbelege
+  für Cockpit-Änderungen entstehen mit `herdr-app check` und `herdr-app shot` vom laufenden Fenster.
+  Zeigt es die falsche Ansicht, bleibt der Beleg „ausstehend“, und du nennst das dem PO.
 - Keine Secrets in Nachrichten, Issues oder Ausgaben.

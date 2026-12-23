@@ -2336,6 +2336,49 @@ def _handed_over_halt(scan_cmd: str) -> "str | None":
     return None
 
 
+_HERDR_BLOCK = (
+    "BLOCKED: Keine zweite Herdr-App auf dem Mac (Geräteregel des PO, #1514).\n"
+    "  Kein Testfenster: nicht `HERDR_APP_HOME=… herdr-app up|open|run`, nicht `open -a Herdr`,\n"
+    "  nicht `…/Herdr.app/Contents/MacOS/Herdr`.\n"
+    "  Erlaubt: `herdr-app check` und `herdr-app shot` vom laufenden Fenster.\n"
+    "  Zeigt das Fenster die falsche Ansicht: Beleg „ausstehend“, der Leitstand nennt es dem PO.\n"
+    "  Override hebt diese Regel nicht auf."
+)
+
+
+def _opens_herdr(args: list) -> bool:
+    """`open -a Herdr` (auch `-na`, `-n -a`, `-a Herdr.app`)?"""
+    for i, arg in enumerate(args[:-1]):
+        if arg.startswith("-") and not arg.startswith("--") and "a" in arg[1:]:
+            name = os.path.basename(args[i + 1].rstrip("/"))
+            if name.removesuffix(".app").lower() == "herdr":
+                return True
+    return False
+
+
+def _starts_second_herdr(segments) -> bool:
+    """Startet ein Segment eine weitere Herdr-App auf dem Mac (#1514)?
+
+    Nur das Kommandowort zaehlt (hinter `env`/`VAR=`-Praefixen); Erwaehnungen in
+    Argumenten (`echo`, `grep`, `git commit -m`) bleiben frei. Abseits von macOS nie.
+    """
+    if (os.environ.get("OPENSPEC_PLATFORM") or sys.platform) != "darwin":
+        return False
+    for seg in segments:
+        rest, local = _skip_prefixes([str(t) for t in seg])
+        if not rest:
+            continue
+        word, args = os.path.basename(rest[0]), rest[1:]
+        if word == "herdr-app" and "HERDR_APP_HOME" in local \
+                and args[:1] and args[0] in ("up", "open", "run"):
+            return True
+        if word == "open" and _opens_herdr(args):
+            return True
+        if rest[0].endswith("Herdr.app/Contents/MacOS/Herdr"):
+            return True
+    return False
+
+
 def main():
     tool_input = get_tool_input()
     command = tool_input.get("command", "")
@@ -2374,6 +2417,10 @@ def main():
     _halt = _handed_over_halt(scan_cmd)
     if _halt:
         block(_halt)
+    # 1a''. Keine zweite Herdr-App auf dem Mac (#1514): Geraeteregel, ohne Workflow und
+    #       ohne Override-Ausweg.
+    if _starts_second_herdr(_git_segments(scan_cmd) or []):
+        block(_HERDR_BLOCK)
 
     # 1b. Wirksame Gate-Config (#410): Schutz, kein Workflow-Zwang — gilt ohne
     #     Workflow und vor jedem Schnellweg; Ausweg nur der Override-Token.
