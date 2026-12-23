@@ -103,13 +103,12 @@ def test_auto_approve_honours_env_switch(tmp_path):
     assert _state(proj)["current_phase"] == "phase4_approved"
 
 
-def test_project_manual_still_wins(tmp_path):
-    """AC-2: Projekteintrag manual schlaegt OPENSPEC_AUTONOMY=auto."""
+def test_project_manual_gruen_gibt_trotzdem_frei(tmp_path):
+    """AC-2 (seit #1497): Modus manual blockt die gruene Ampel nicht mehr."""
     proj = _project(tmp_path, "autonomy:\n  mode: manual\n")
     res = _cli(["auto-approve"], proj, "auto")
-    assert _verdict(res) == "human", res.stdout
-    assert "REASON=Modus manual" in res.stdout, res.stdout
-    assert _state(proj)["current_phase"] == "phase3_spec"
+    assert _verdict(res) == "done", res.stdout
+    assert _state(proj)["current_phase"] == "phase4_approved"
 
 
 def test_mode_read_only_in_autonomy_mode():
