@@ -1,0 +1,462 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                                    [100%]
+=================================== FAILURES ===================================
+_________ test_ac1_hinweis_bei_abweichendem_startauftrag[argv_direkt] __________
+tests/test_leitstand_auftrag_1488.py:110: in test_ac1_hinweis_bei_abweichendem_startauftrag
+    text = u.laut()
+           ^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:79: in laut
+    aus = self.lauf(ereignis, **kw)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+___________ test_ac1_hinweis_bei_abweichendem_startauftrag[argv_zsh] ___________
+tests/test_leitstand_auftrag_1488.py:110: in test_ac1_hinweis_bei_abweichendem_startauftrag
+    text = u.laut()
+           ^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:79: in laut
+    aus = self.lauf(ereignis, **kw)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_____________________ test_ac1_ausgabe_unter_10000_zeichen _____________________
+tests/test_leitstand_auftrag_1488.py:120: in test_ac1_ausgabe_unter_10000_zeichen
+    aus = u.lauf()
+          ^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_____________ test_ac2_zweite_nachricht_still_andere_sitzung_laut ______________
+tests/test_leitstand_auftrag_1488.py:127: in test_ac2_zweite_nachricht_still_andere_sitzung_laut
+    u.laut(sitzung="s1")
+tests/test_leitstand_auftrag_1488.py:79: in laut
+    aus = self.lauf(ereignis, **kw)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_________________ test_ac2_sessionstart_meldet_erneut[startup] _________________
+tests/test_leitstand_auftrag_1488.py:137: in test_ac2_sessionstart_meldet_erneut
+    u.laut()
+tests/test_leitstand_auftrag_1488.py:79: in laut
+    aus = self.lauf(ereignis, **kw)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+__________________ test_ac2_sessionstart_meldet_erneut[clear] __________________
+tests/test_leitstand_auftrag_1488.py:137: in test_ac2_sessionstart_meldet_erneut
+    u.laut()
+tests/test_leitstand_auftrag_1488.py:79: in laut
+    aus = self.lauf(ereignis, **kw)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_________________ test_ac2_sessionstart_meldet_erneut[compact] _________________
+tests/test_leitstand_auftrag_1488.py:137: in test_ac2_sessionstart_meldet_erneut
+    u.laut()
+tests/test_leitstand_auftrag_1488.py:79: in laut
+    aus = self.lauf(ereignis, **kw)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+________________ test_ac2_geaenderter_rollentext_meldet_erneut _________________
+tests/test_leitstand_auftrag_1488.py:144: in test_ac2_geaenderter_rollentext_meldet_erneut
+    assert str(plugin) in u.laut()
+                          ^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:79: in laut
+    aus = self.lauf(ereignis, **kw)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/tmp/pytest-of-hem/pytest-12581/test_ac2_geaenderter_rollentex0/plugin/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/tmp/pytest-of-hem/pytest-12581...-12581/test_ac2_geaenderter_rollentex0/plugin/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+__________________ test_ac3_gleicher_text_still[argv_direkt] ___________________
+tests/test_leitstand_auftrag_1488.py:156: in test_ac3_gleicher_text_still
+    u.still()
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+____________________ test_ac3_gleicher_text_still[argv_zsh] ____________________
+tests/test_leitstand_auftrag_1488.py:156: in test_ac3_gleicher_text_still
+    u.still()
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_______________ test_ac3_gleicher_start_wird_nach_aenderung_laut _______________
+tests/test_leitstand_auftrag_1488.py:162: in test_ac3_gleicher_start_wird_nach_aenderung_laut
+    u.still()
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/tmp/pytest-of-hem/pytest-12581/test_ac3_gleicher_start_wird_n0/plugin/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/tmp/pytest-of-hem/pytest-12581...-12581/test_ac3_gleicher_start_wird_n0/plugin/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+__ test_ac4_fehlende_voraussetzungen_enden_still[ohne_rolle-UserPromptSubmit] __
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+____ test_ac4_fehlende_voraussetzungen_enden_still[ohne_rolle-SessionStart] ____
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[geleerte_rolle-UserPromptSubmit] _
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+__ test_ac4_fehlende_voraussetzungen_enden_still[geleerte_rolle-SessionStart] __
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[ohne_agents-UserPromptSubmit] __
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+___ test_ac4_fehlende_voraussetzungen_enden_still[ohne_agents-SessionStart] ____
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[agents_ohne_wert-UserPromptSubmit] _
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[agents_ohne_wert-SessionStart] _
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[kaputtes_agent_json-UserPromptSubmit] _
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[kaputtes_agent_json-SessionStart] _
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[agent_json_ohne_leitstand-UserPromptSubmit] _
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[agent_json_ohne_leitstand-SessionStart] _
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+___ test_ac4_fehlende_voraussetzungen_enden_still[ohne_hc-UserPromptSubmit] ____
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_____ test_ac4_fehlende_voraussetzungen_enden_still[ohne_hc-SessionStart] ______
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[ohne_terminal-UserPromptSubmit] _
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+__ test_ac4_fehlende_voraussetzungen_enden_still[ohne_terminal-SessionStart] ___
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+__ test_ac4_fehlende_voraussetzungen_enden_still[hc_exit_3-UserPromptSubmit] ___
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+____ test_ac4_fehlende_voraussetzungen_enden_still[hc_exit_3-SessionStart] _____
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[kaputte_hc_antwort-UserPromptSubmit] _
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[kaputte_hc_antwort-SessionStart] _
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[kaputte_payload-UserPromptSubmit] _
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_fehlende_voraussetzungen_enden_still[kaputte_payload-SessionStart] __
+tests/test_leitstand_auftrag_1488.py:199: in test_ac4_fehlende_voraussetzungen_enden_still
+    u.still(ereignis, roh=roh)
+tests/test_leitstand_auftrag_1488.py:86: in still
+    assert self.lauf(*args, **kw) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_leitstand_auftrag_1488.py:74: in lauf
+    assert res.returncode == 0, res.stderr
+E   AssertionError: /tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3: can't open file '/home/hem/agent-os-openspec/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/tmp/claude-1000/s/830824806724/scratchpad/venv/bin/python3', '/home/hem/agent-os-openspec/.cl...c/.claude/worktrees/flickering-humming-cookie/core/hooks/leitstand_auftrag.py': [Errno 2] No such file or directory\n").returncode
+_______________ test_ac5_in_hooks_json_registriert[SessionStart] _______________
+tests/test_leitstand_auftrag_1488.py:212: in test_ac5_in_hooks_json_registriert
+    assert befehle("hooks/hooks.json", ereignis) == [
+E   AssertionError: assert [] == ['${CLAUDE_PL...d_auftrag.py']
+E     
+E     Right contains one more item: '${CLAUDE_PLUGIN_ROOT}/core/hooks/leitstand_auftrag.py'
+E     Use -v to get more diff
+_____________ test_ac5_in_hooks_json_registriert[UserPromptSubmit] _____________
+tests/test_leitstand_auftrag_1488.py:212: in test_ac5_in_hooks_json_registriert
+    assert befehle("hooks/hooks.json", ereignis) == [
+E   AssertionError: assert [] == ['${CLAUDE_PL...d_auftrag.py']
+E     
+E     Right contains one more item: '${CLAUDE_PLUGIN_ROOT}/core/hooks/leitstand_auftrag.py'
+E     Use -v to get more diff
+_______________ test_ac5_cloud_spiegel_in_settings[SessionStart] _______________
+tests/test_leitstand_auftrag_1488.py:220: in test_ac5_cloud_spiegel_in_settings
+    assert len(treffer) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+_____________ test_ac5_cloud_spiegel_in_settings[UserPromptSubmit] _____________
+tests/test_leitstand_auftrag_1488.py:220: in test_ac5_cloud_spiegel_in_settings
+    assert len(treffer) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+=========================== short test summary info ============================
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac1_hinweis_bei_abweichendem_startauftrag[argv_direkt]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac1_hinweis_bei_abweichendem_startauftrag[argv_zsh]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac1_ausgabe_unter_10000_zeichen
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac2_zweite_nachricht_still_andere_sitzung_laut
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac2_sessionstart_meldet_erneut[startup]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac2_sessionstart_meldet_erneut[clear]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac2_sessionstart_meldet_erneut[compact]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac2_geaenderter_rollentext_meldet_erneut
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac3_gleicher_text_still[argv_direkt]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac3_gleicher_text_still[argv_zsh]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac3_gleicher_start_wird_nach_aenderung_laut
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[ohne_rolle-UserPromptSubmit]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[ohne_rolle-SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[geleerte_rolle-UserPromptSubmit]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[geleerte_rolle-SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[ohne_agents-UserPromptSubmit]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[ohne_agents-SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[agents_ohne_wert-UserPromptSubmit]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[agents_ohne_wert-SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[kaputtes_agent_json-UserPromptSubmit]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[kaputtes_agent_json-SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[agent_json_ohne_leitstand-UserPromptSubmit]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[agent_json_ohne_leitstand-SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[ohne_hc-UserPromptSubmit]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[ohne_hc-SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[ohne_terminal-UserPromptSubmit]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[ohne_terminal-SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[hc_exit_3-UserPromptSubmit]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[hc_exit_3-SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[kaputte_hc_antwort-UserPromptSubmit]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[kaputte_hc_antwort-SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[kaputte_payload-UserPromptSubmit]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac4_fehlende_voraussetzungen_enden_still[kaputte_payload-SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac5_in_hooks_json_registriert[SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac5_in_hooks_json_registriert[UserPromptSubmit]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac5_cloud_spiegel_in_settings[SessionStart]
+FAILED tests/test_leitstand_auftrag_1488.py::test_ac5_cloud_spiegel_in_settings[UserPromptSubmit]
+37 failed in 0.95s
