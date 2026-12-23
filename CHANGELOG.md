@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.0] - 2026-12-23
+
+### Changed — Entscheidungskarten sind abgeleitet, nicht gespeichert (#1502)
+- Eine Karte steht nur, solange ihre Grundlage jetzt wirklich auf den PO wartet (Live-Zustand der Sitzung bzw. des Leitstands); im Zweifel ist sie weg.
+- `entscheidung.py ablegen --fuer`, neu `verwerfen`, `schliessen --wahl`; Wahl und „Keine davon“ im Cockpit wirken sofort, neuer Knopf „Keine davon“.
+- Entfallen: 4-Stunden-Regel und `geprueft`-Stempel (`geprueft` bleibt als Befehl ohne Wirkung).
+
 ## [4.113.3] - 2026-12-23
 
 ### Added — Regeldatei für die automatische Einordnung neuer Issues (#704)
