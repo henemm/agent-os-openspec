@@ -1,0 +1,50 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1514
+plugins: xdist-3.9.0
+created: 4/4 workers
+4 workers [9 items]
+
+FF..F.F.F                                                                [100%]
+=================================== FAILURES ===================================
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/375037046797/scratchpad/venv/bin/python
+E   AssertionError: AC-1c App-Binary: zweite Herdr-App rutscht durch (4/4):
+        '/Applications/Herdr.app/Contents/MacOS/Herdr': rc=0 (soll 2), stderr=''
+        '/Applications/Herdr.app/Contents/MacOS/Herdr --flag': rc=0 (soll 2), stderr=''
+        'env /Applications/Herdr.app/Contents/MacOS/Herdr': rc=0 (soll 2), stderr=''
+        'cd /tmp && /Applications/Herdr.app/Contents/MacOS/Herdr &': rc=0 (soll 2), stderr=''
+    assert not ["  '/Applications/Herdr.app/Contents/MacOS/Herdr': rc=0 (soll 2), stderr=''", "  '/Applications/Herdr.app/Contents/Ma...: rc=0 (soll 2), stderr=''", "  'cd /tmp && /Applications/Herdr.app/Contents/MacOS/Herdr &': rc=0 (soll 2), stderr=''"]
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1514/tests/test_bash_gate_zweite_herdr_app_1514.py:62: AssertionError: AC-1c App-Binary: zweite Herdr-App rutscht durch (4/4):
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/375037046797/scratchpad/venv/bin/python
+E   AssertionError: AC-1a HERDR_APP_HOME: zweite Herdr-App rutscht durch (5/5):
+        'HERDR_APP_HOME=/x herdr-app up': rc=0 (soll 2), stderr=''
+        'HERDR_APP_HOME=/x herdr-app open': rc=0 (soll 2), stderr=''
+        'HERDR_APP_HOME=/x herdr-app run': rc=0 (soll 2), stderr=''
+        'env HERDR_APP_HOME=/x herdr-app up': rc=0 (soll 2), stderr=''
+        'cd /tmp && HERDR_APP_HOME=/x herdr-app open': rc=0 (soll 2), stderr=''
+    assert not ["  'HERDR_APP_HOME=/x herdr-app up': rc=0 (soll 2), stderr=''", "  'HERDR_APP_HOME=/x herdr-app open': rc=0 (soll 2),... herdr-app up': rc=0 (soll 2), stderr=''", "  'cd /tmp && HERDR_APP_HOME=/x herdr-app open': rc=0 (soll 2), stderr=''"]
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1514/tests/test_bash_gate_zweite_herdr_app_1514.py:62: AssertionError: AC-1a HERDR_APP_HOME: zweite Herdr-App rutscht durch (5/5):
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/s/375037046797/scratchpad/venv/bin/python
+E   AssertionError: AC-1b open -a Herdr: zweite Herdr-App rutscht durch (5/5):
+        'open -a Herdr': rc=0 (soll 2), stderr=''
+        'open -na Herdr': rc=0 (soll 2), stderr=''
+        'open -n -a Herdr': rc=0 (soll 2), stderr=''
+        'env open -a Herdr': rc=0 (soll 2), stderr=''
+        'ls && open -n -a Herdr': rc=0 (soll 2), stderr=''
+    assert not ["  'open -a Herdr': rc=0 (soll 2), stderr=''", "  'open -na Herdr': rc=0 (soll 2), stderr=''", "  'open -n -a Herdr':... stderr=''", "  'env open -a Herdr': rc=0 (soll 2), stderr=''", "  'ls && open -n -a Herdr': rc=0 (soll 2), stderr=''"]
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1514/tests/test_bash_gate_zweite_herdr_app_1514.py:62: AssertionError: AC-1b open -a Herdr: zweite Herdr-App rutscht durch (5/5):
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/s/375037046797/scratchpad/venv/bin/python
+E   AssertionError: docs/bedienung.md: es fehlt ['#1514', 'Testfenster', 'herdr-app check', 'shot', 'laufenden Fenster', 'ausstehend', 'PO']
+    assert not ['#1514', 'Testfenster', 'herdr-app check', 'shot', 'laufenden Fenster', 'ausstehend', ...]
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1514/tests/test_bash_gate_zweite_herdr_app_1514.py:171: AssertionError: docs/bedienung.md: es fehlt ['#1514', 'Testfenster', 'herdr-app check', 'shot', 'laufenden Fenster', 'ausstehend', 'PO']
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/s/375037046797/scratchpad/venv/bin/python
+E   AssertionError: core/agents/leitstand.md: es fehlt ['#1514', 'Testfenster', 'herdr-app check', 'shot', 'laufenden Fenster', 'ausstehend']
+    assert not ['#1514', 'Testfenster', 'herdr-app check', 'shot', 'laufenden Fenster', 'ausstehend']
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1514/tests/test_bash_gate_zweite_herdr_app_1514.py:171: AssertionError: core/agents/leitstand.md: es fehlt ['#1514', 'Testfenster', 'herdr-app check', 'shot', 'laufenden Fenster', 'ausstehend']
+=========================== short test summary info ============================
+FAILED tests/test_bash_gate_zweite_herdr_app_1514.py::test_app_binary_als_kommandowort_blockt
+FAILED tests/test_bash_gate_zweite_herdr_app_1514.py::test_herdr_app_home_start_blockt
+FAILED tests/test_bash_gate_zweite_herdr_app_1514.py::test_open_a_herdr_blockt
+FAILED tests/test_bash_gate_zweite_herdr_app_1514.py::test_bedienung_verbietet_testfenster
+FAILED tests/test_bash_gate_zweite_herdr_app_1514.py::test_leitstand_verbietet_testfenster
+========================= 5 failed, 4 passed in 36.52s =========================
