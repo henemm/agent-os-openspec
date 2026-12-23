@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.112.18] - 2026-12-23
+
+### Fixed — Erledigte Themen verschwinden aus „Mit dir zu klären“ (#1489)
+
+- `entscheidung.py pruefen` erledigt offene Themen, deren Ticket in GitHub geschlossen ist (Labels der Grundlage weg); der Takt von `leitstand_warten.py` und jedes `ablegen` rufen die Prüfung auf, fail-open.
+- Neues Feld `geprueft` (gesetzt von `ablegen` und `entscheidung.py geprueft <schlüssel>`); das Cockpit zeigt ein offenes Thema nur, wenn es höchstens 4 Stunden ungeprüft ist.
+- Die Wartemeldung nennt ein länger ungeprüftes Thema einmal je Prüfstand; die Leitstand-Anleitung schreibt den Abgleich bei Start, nach Wartemeldungen und vor jedem `ablegen` vor.
+
 ## [4.112.17] - 2026-12-23
 
 ### Fixed — Chronik-Dateien machen den Dialog-Nachweis nicht mehr ungültig (#1456)
