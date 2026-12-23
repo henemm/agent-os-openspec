@@ -38,6 +38,7 @@ import urllib.parse
 from pathlib import Path
 
 AUFBEWAHREN = 30 * 86400
+PRUEFFRIST = 4 * 3600  # #1489: offenes Thema gilt so lange als geprüft
 ID = re.compile(r"[A-Za-z0-9_-]+")
 WEB = re.compile(r"https?://\S+", re.IGNORECASE)
 SCHLUESSEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
@@ -288,11 +289,46 @@ def thema_ablegen(g: dict, fuer, terminal: str) -> None:
         thema_schreiben(pfad, {
             **alt, "ticket": f"{tk['repo']}#{tk['nr']}", "thema": g["thema"], "zustand": "offen",
             "moeglichkeiten": g["moeglichkeiten"], "empfehlung": g["empfehlung"], "grundlage": g["id"],
-            "fuer": fuer, "abgelegt": time.time(), "projekt": None, "genannt": False,
+            "fuer": fuer, "abgelegt": time.time(), "geprueft": time.time(), "projekt": None, "genannt": False,
             "verlauf": [*verlauf, {"von": "Leitstand", "text": text, "zeit": int(time.time())}]})
     if alt.get("grundlage") not in (None, g["id"]):
         labels_weg(terminal, alt["grundlage"])
     merken(terminal, pfad.name)
+
+
+def ticket_geschlossen(ticket) -> bool:
+    """#1489: nur ein in GitHub gelesener Zustand CLOSED zählt; Fehler und alles andere: offen."""
+    repo, _, nr = str(ticket or "").rpartition("#")
+    repo = repo.strip()
+    if not re.fullmatch(r"[\w.-]+(/[\w.-]+)?", repo) or not nr.strip().isdigit():
+        return False
+    try:
+        r = subprocess.run([os.environ.get("GH") or "gh", "issue", "view", nr.strip(), "--repo",
+                            repo if "/" in repo else f"henemm/{repo}", "--json", "state"],
+                           capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL)
+        return r.returncode == 0 and json.loads(r.stdout).get("state") == "CLOSED"
+    except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError):
+        return False
+
+
+def tickets_pruefen(terminal: str) -> list:
+    """#1489: offene Themen mit geschlossenem Ticket werden erledigt (Labels der Grundlage weg);
+    je Ticket eine Abfrage. Liefert die Schlüssel der erledigten Themen."""
+    zu, erledigt = {}, []
+    for pfad, t in list(offene_themen()):
+        tk = t.get("ticket")
+        if tk not in zu:
+            zu[tk] = ticket_geschlossen(tk)
+        if not zu[tk]:
+            continue
+        with gesperrt(pfad) as neu:
+            if not neu or neu.get("zustand") != "offen":
+                continue
+            neu.update(zustand="erledigt", erledigt={"wo": "Ticket geschlossen", "zeit": time.strftime("%Y-%m-%d %H:%M")})
+            thema_schreiben(pfad, neu)
+        labels_weg(terminal, neu.get("grundlage"))
+        erledigt.append(pfad.name)
+    return erledigt
 
 
 def fehler(text: str) -> int:
@@ -303,6 +339,26 @@ def fehler(text: str) -> int:
 def themen(_a) -> int:
     for pfad, t in offene_themen():
         print(f"{pfad.name}  {t.get('ticket')}  {t.get('thema')}  {len(t['verlauf'])} Einträge")
+    return 0
+
+
+def pruefen(_a) -> int:
+    for schluessel in tickets_pruefen(os.environ.get("HC_TERMINAL_ID", "")):
+        print(f"ERLEDIGT={schluessel}")
+    return 0
+
+
+def geprueft(a) -> int:
+    """#1489: Prüfstand eines offenen Themas auf jetzt setzen."""
+    if not SCHLUESSEL.fullmatch(a.schluessel or ""):
+        return fehler(f"kein offenes Thema {a.schluessel}")
+    pfad = themen_ordner() / a.schluessel
+    with gesperrt(pfad) as t:
+        if not t or t.get("zustand") != "offen":
+            return fehler(f"kein offenes Thema {a.schluessel}")
+        t["geprueft"] = time.time()
+        thema_schreiben(pfad, t)
+    print(f"GEPRUEFT={a.schluessel}")
     return 0
 
 
@@ -366,6 +422,17 @@ def schliessen(a) -> int:
     return 0
 
 
+def _abgleich_still(terminal: str) -> None:
+    """Vor jeder neuen Frage: Ticketabgleich (#1489 AC-5, fail-open), dann Aufräumen der Themenablage."""
+    try:
+        tickets_pruefen(terminal)
+    except Exception:
+        pass
+    if themen_ordner().is_dir():  # #1401: liegengebliebene Merkdateien
+        aufraeumen(themen_ordner(), (".eingabe-*", ".zug-*"))
+        alte_themen_weg(themen_ordner())
+
+
 def ablegen(a) -> int:
     g, fehlt = grundlage(a)
     terminal = os.environ.get("HC_TERMINAL_ID", "")
@@ -382,9 +449,7 @@ def ablegen(a) -> int:
     ziel = ordner()
     ziel.mkdir(parents=True, exist_ok=True)
     aufraeumen(ziel)
-    if themen_ordner().is_dir():  # #1401: liegengebliebene Merkdateien
-        aufraeumen(themen_ordner(), (".eingabe-*", ".zug-*"))
-        alte_themen_weg(themen_ordner())
+    _abgleich_still(terminal)
     g["thema_pfad"] = str(themen_ordner() / schluessel_von(g["tickets"][0], g["thema"]))
     datei = (ziel / f"{g['id']}.json").resolve()
     try:
@@ -430,6 +495,10 @@ def main(argv=None) -> int:
     a.add_argument("--art", choices=("frage", "gestaltung"), default="frage")
     a.set_defaults(lauf=ablegen)
     sub.add_parser("themen").set_defaults(lauf=themen)
+    sub.add_parser("pruefen").set_defaults(lauf=pruefen)
+    z = sub.add_parser("geprueft")
+    z.add_argument("schluessel")
+    z.set_defaults(lauf=geprueft)
     z = sub.add_parser("zeigen")
     z.add_argument("schluessel")
     z.set_defaults(lauf=zeigen)

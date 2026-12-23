@@ -3,6 +3,7 @@
 export const LESEABSTAND = 15000;
 const STIL = "rahmen"; // alle Möglichkeiten gleich gezeichnet, die empfohlene nie anders (AC-3)
 const TAG = 86400000, ALTER = 7 * TAG, HOECHSTENS = 5;
+const PRUEFFRIST = 4 * 3600000; // #1489: offen nur, wenn zuletzt vor höchstens 4 Stunden geprüft
 
 const text = x => (typeof x === "string" ? x.trim() : "");
 const kurz = t => text(t).replace(/^[^#]*\//, "").toLowerCase(); // „henemm/beispiel#812“ und „beispiel#812“ sind dasselbe Ticket
@@ -35,7 +36,8 @@ function entschiedenZeile({ d, kopf }, jetzt) {
 // roh = { <rechner>: [ { schluessel, text } ] }; ältestes offenes Thema zuerst, das zum Ticket `vorn` davor (AC-7).
 export function zeilen(roh, jetzt, vorn = null) {
   const alle = Object.entries(roh ?? {}).flatMap(([rechner, liste]) => (Array.isArray(liste) ? liste : []).map(f => f && thema(rechner, f)).filter(Boolean));
-  const offen = alle.filter(x => x.d.zustand === "offen").map(x => offenZeile(x, jetzt)).filter(Boolean)
+  const geprueft = d => jetzt - Number(d.geprueft ?? d.abgelegt) * 1000 <= PRUEFFRIST;
+  const offen = alle.filter(x => x.d.zustand === "offen" && geprueft(x.d)).map(x => offenZeile(x, jetzt)).filter(Boolean)
     .sort((a, b) => a.seit - b.seit).sort((a, b) => Number(gleichesTicket(b.ticket, vorn)) - Number(gleichesTicket(a.ticket, vorn)));
   const entschieden = alle.filter(x => x.d.zustand === "entschieden").map(x => entschiedenZeile(x, jetzt)).filter(Boolean)
     .sort((a, b) => b.um - a.um).slice(0, HOECHSTENS);
