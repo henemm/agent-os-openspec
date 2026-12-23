@@ -874,7 +874,7 @@ export default class OpenspecCockpit extends View {
     const { offen, entschieden } = themenZeilen(this.themen?.roh, Date.now(), this.themaVorn);
     const block = (titel, kinder) => v_flex().w_full().gap(8).child(this.label(t, titel)).children(kinder);
     if (!offen.length && !entschieden.length) return [];
-    return [v_flex().id("lw-themen").flex_none().w_full().max_h(440).px(12).pb(12).gap(14).overflow_y_scroll()
+    return [v_flex().id("lw-themen").flex_initial().min_h(0).w_full().max_h(440).px(12).pb(12).gap(14).overflow_y_scroll()
       .when(offen.length > 0, el => el.child(block("Mit dir zu klären", offen.map(x => this.themaZeile(t, x)))))
       .when(entschieden.length > 0, el => el.child(block("Für dich entschieden", entschieden.map(x => this.entschiedenZeile(t, x)))))];
   }
@@ -1036,7 +1036,7 @@ export default class OpenspecCockpit extends View {
     const breiten = [150, 170, 150, 90, 230], zelle = (i, kind) => (i < breiten.length ? div().flex_none().w(breiten[i]) : div().flex_1()).min_w(0).child(kind);
     const kopf = ["Rechner", "Plätze", "Prozessor", "Speicher", "Sitzungen", "Zustand"];
     const alter = Math.max(0, Math.round((Date.now() - this.auslastungZeit) / 1000));
-    return v_flex().id("lw-ra").flex_none().px(12).pt(8).pb(10).gap(2).border_t(1).border_color(t.border)
+    return v_flex().id("lw-ra").flex_initial().min_h(0).overflow_y_scroll().px(12).pt(8).pb(10).gap(2).border_t(1).border_color(t.border)
       .child(h_flex().id("lw-ra-kopf").pb(4).gap(6).items_center().cursor_pointer().on_click(this.rechnerKlappen(false))
         .child(div().text_size(10.5).text_color(t.dim).child("▾")).child(this.label(t, `Auslastung der Rechner · gemessen vor ${alter} s`)))
       .child(h_flex().h(22).gap(10).items_center().children(kopf.map((x, i) => zelle(i, this.label(t, x)))))

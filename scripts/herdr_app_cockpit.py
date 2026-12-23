@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from herdr_app_leiste import HOME, WURZEL, app, gezeigtes_layout, lies, schreibe, umschalten  # noqa: E402
+from herdr_app_leiste import HOME, WURZEL, app, gezeigtes_layout, lies, neu_laden, schreibe, umschalten  # noqa: E402
 from herdr_app_projekte import basis_layout, dirigent  # noqa: E402
 
 NAME, MOD = "leitstand", "openspec-cockpit"
@@ -87,6 +87,7 @@ def einrichten():
         schreibe(MOD_ORDNER / name, quelle.read_bytes())
     schreibe(LAYOUT_DATEI, layout)
     tasten(setzen=True)
+    neu_laden(MOD_ORDNER / "main.js")  # zuletzt, an Ort und Stelle: die laufende App lädt den Mod neu (#1490)
     print("Leitstand eingerichtet. Die gezeigte Ansicht bleibt; gewählt wird das Layout „Leitstand“ in der App.")
 
 

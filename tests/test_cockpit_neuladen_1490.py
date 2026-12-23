@@ -121,7 +121,7 @@ class TestAc3Kopf:
 
     def test_ohne_sitzung(self, jsb):
         assert self.kopf(jsb, [leitstand("10")]) == "1 Epic beauftragt, noch ohne Sitzung"
-        assert self.kopf(jsb, [leitstand("10"), leitstand("130", adresse="t3")], s=[]) == "2 Epics beauftragt, noch ohne Sitzung"
+        assert self.kopf(jsb, [leitstand("10"), leitstand("20", adresse="t3")], s=[]) == "2 Epics beauftragt, noch ohne Sitzung"
 
     def test_mit_sitzung_unveraendert(self, jsb):
         assert self.kopf(jsb, [leitstand("20")]) == "1 Epic beauftragt, daran wird gearbeitet"
