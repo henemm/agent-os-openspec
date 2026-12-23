@@ -527,7 +527,7 @@ Das Framework wird über `openspec.yaml` im Projektverzeichnis konfiguriert. Wic
 
 ### Worktree-Pflicht abschalten (`worktree.required`)
 
-Standardmäßig darf eine Sitzung im Hauptordner eines Git-Projekts nur lesen und wechselt für Änderungen per `EnterWorktree` in eine eigene Arbeitskopie. Ausgenommen ist die Leitstand-Sitzung (`claude --agent leitstand`, Hook-Eingabe `agent_type` exakt `leitstand` ohne `agent_id`): sie arbeitet bewusst im Hauptordner und braucht kein Override (#1236). Teilagenten und andere Agenten-Namen bleiben gesperrt.
+Standardmäßig darf eine Sitzung im Hauptordner eines Git-Projekts nur lesen und wechselt für Änderungen per `EnterWorktree` in eine eigene Arbeitskopie. Ausgenommen ist die Leitstand-Sitzung (`claude --agent leitstand`, Hook-Eingabe `agent_type` exakt `leitstand` ohne `agent_id`): sie arbeitet bewusst im Hauptordner und braucht kein Override (#1236). Teilagenten und andere Agenten-Namen bleiben gesperrt. Ohne Git (#445) und in Repos ohne ersten Commit (#1499) greift die Pflicht nicht, weil dort keine Arbeitskopie angelegt werden kann; ab dem ersten Commit gilt sie wie gewohnt.
 
 Ein Projekt, dessen Ablauf im Hauptordner stattfindet, kann das abschalten:
 
