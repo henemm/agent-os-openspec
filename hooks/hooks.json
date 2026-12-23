@@ -28,6 +28,11 @@
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_kontext.py start",
             "timeout": 5
             },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/leitstand_auftrag.py",
+            "timeout": 5
+          },
             {
               "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/leitstand_warten.py",
@@ -224,6 +229,11 @@
           {
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_kontext.py prompt",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/leitstand_auftrag.py",
             "timeout": 5
           }
         ]
