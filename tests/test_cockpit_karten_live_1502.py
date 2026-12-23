@@ -133,6 +133,20 @@ class TestZeilen:
         assert zeilen(js, {"imac": [datei(SCHLUESSEL_A, offen())]})["offen"] == []
         assert zeilen(js, roh_mit(offen(), {"state": "running", "rolle": "leitstand"}))["offen"] == []
 
+    def test_po_meldung_entschieden_durch_po_ist_keine_karte_auch_fremdes_projekt(self, js):
+        # PO 2026-12-23: „Die Fragen bleiben stehen, auch wenn sie schon geklärt sind“ (henemm-buchfuhrung#22).
+        # Thema auf fremdem Rechner, zustand=entschieden von PO, Sitzung wartet noch (live) → weder offen noch „Für dich entschieden“.
+        fremd = {"mbp": [{**datei(SCHLUESSEL_A, {**thema(), "zustand": "entschieden", "entschieden_von": "PO",
+                                                 "entschieden": "2026-12-23 10:30"}), "live": live_fuer()},
+                         {**datei(SCHLUESSEL_B, {**eigene_frage(), "zustand": "entschieden", "entschieden_von": "PO"}),
+                          "live": {"state": "running", "rolle": "leitstand"}}]}
+        z = zeilen(js, fremd)
+        assert z["offen"] == [] and z["entschieden"] == []
+
+    def test_po_meldung_thema_weg_oder_label_weg_ist_keine_karte(self, js):
+        assert zeilen(js, {"mbp": []}) == {"offen": [], "entschieden": []}
+        assert zeilen(js, {"mbp": [{"schluessel": SCHLUESSEL_A, "text": None, "live": live_fuer()}]})["offen"] == []
+
     def test_ac10_aelter_als_4_stunden_bleibt_sichtbar(self, js):
         x, = zeilen(js, roh_mit(thema(minuten=5 * 60), live_fuer()))["offen"]
         assert x["schluessel"] == SCHLUESSEL_A and x["wartet"] == 5 * 3600 * 1000
