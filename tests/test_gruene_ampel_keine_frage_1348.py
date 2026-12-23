@@ -70,12 +70,12 @@ def test_rote_ampel_bleibt_beim_po(tmp_path, monkeypatch):
     assert workflow.next_step(t470._state(proj)) == workflow.APPROVAL_STEP
 
 
-def test_manueller_modus_bleibt_beim_po(tmp_path, monkeypatch):
+def test_manueller_modus_gruen_gibt_selbst_frei(tmp_path, monkeypatch):
     proj = t470._project(tmp_path, mode="manual")
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(proj))
     monkeypatch.setenv("HOME", str(proj / "_home"))
     import workflow  # noqa: PLC0415
-    assert workflow.next_step(t470._state(proj)) == workflow.APPROVAL_STEP
+    assert workflow.next_step(t470._state(proj)) == workflow.AUTO_APPROVAL_STEP  # #1497
 
 
 def test_verwerfen_meldung_nennt_das_einschraenkende_wort():
@@ -88,6 +88,6 @@ def test_verwerfen_meldung_nennt_das_einschraenkende_wort():
 def test_befehlstext_und_leitstand_nennen_auto_approve():
     cmd = (REPO_ROOT / "core/commands/30-write-spec.md").read_text()
     assert "Ampel grün" in cmd and "den PO nicht um `approved` bitten" in cmd
-    assert "Keine offene Frage" in cmd
+    assert "Keine offene Frage, nur Bestätigung" not in cmd  # #1497
     lei = (REPO_ROOT / "core/agents/leitstand.md").read_text()
     assert "Grüne Ampel ohne offene Frage" in lei and "auto-approve" in lei

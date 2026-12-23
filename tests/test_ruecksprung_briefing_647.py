@@ -358,7 +358,7 @@ def test_set_briefing_and_approval_clear_rework(tmp_path, inproc):
         f"set-briefing hat spec_rework nicht geloescht: {data.get('spec_rework')!r}"
     )
     wf = inproc(proj)
-    assert wf.next_step(data) == APPROVAL_STEP
+    assert wf.next_step(data) in (APPROVAL_STEP, wf.AUTO_APPROVAL_STEP)  # #1497: gruen gibt selbst frei
 
     approval = {"name": WF, "workflow_type": "feature", "current_phase": "phase3_spec",
                 "spec_file": REL_SPEC, "spec_approved": False, "spec_rework": True,

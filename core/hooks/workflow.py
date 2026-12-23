@@ -220,7 +220,7 @@ _RECHECK_PHASES = ("phase6_implement", "phase6b_adversary", "phase7_validate")
 
 
 def _auto_approval_pending(data: dict) -> bool:
-    """Auto-Modus + registrierte gruene Ampel (#470). Wirft nie, im Zweifel False.
+    """Registrierte gruene Ampel, in jedem Modus (#470, #1497). Wirft nie, im Zweifel False.
 
     Prueft zusaetzlich die Datei-Aktualitaet (F005): Hash der Briefing-Datei auf
     Platte gleich dem registrierten `briefing_sha256`, Ampel der Datei gruen und
@@ -230,8 +230,6 @@ def _auto_approval_pending(data: dict) -> bool:
     try:
         entry = data.get("po_briefing")
         if not (isinstance(entry, dict) and entry.get("ampel") == "green"):
-            return False
-        if autonomy_mode() != "auto":
             return False
         return _read_current_briefing(entry) is not None
     except Exception:
@@ -5248,8 +5246,9 @@ def cmd_set_briefing(args: list[str]) -> None:
     data["po_briefing"] = entry
     data.pop("spec_rework", None)  # neues Briefing nach Ruecksprung (#647)
     data.pop("spec_leitstand", None)  # #1368: Merker gilt nur fuer den neuen Versand
-    if autonomy_mode() != "auto":  # im Auto-Modus erst nach AUTO_APPROVE=human
-        _leitstand_melden(data)
+    if entry.get("ampel") != "green":  # gruen: Freigabe folgt durch auto-approve (#1497)
+        if autonomy_mode() != "auto":  # im Auto-Modus erst nach AUTO_APPROVE=human
+            _leitstand_melden(data)
 
     # Bindung zusätzlich IN die Briefing-Datei stempeln. Der Workflow-State
     # liegt unter .claude/workflows/ und ist gitignored — er erreicht die CI
@@ -7723,8 +7722,6 @@ def _auto_approve_decision() -> "tuple[str, str, list]":
         data, _name = _read_active()
     except SystemExit:
         return "human", "kein aktiver Workflow", []
-    if autonomy_mode() != "auto" and not data.get("spec_approval_carry"):
-        return "human", "Modus manual", []
     if data.get("current_phase") != "phase3_spec":
         return "human", f"Phase {data.get('current_phase')} statt phase3_spec", []
     if not data.get("spec_file"):
@@ -7737,8 +7734,6 @@ def _auto_approve_decision() -> "tuple[str, str, list]":
     carried = _carry_spec_approval(data, spec_content)
     if carried is not None:
         return carried
-    if autonomy_mode() != "auto":
-        return "human", "Modus manual", []
     adr_err = _check_adr(data, config)
     if adr_err:
         return "human", "ADR: " + adr_err, []

@@ -333,8 +333,8 @@ def test_auto_approve_records_approval_with_evidence(tmp_path):
 # --- AC-7 -------------------------------------------------------------------
 
 def test_auto_approve_manual_mode_is_human(tmp_path):
-    """AC-7: manual -> human, Exit 0, State byte-identisch."""
-    proj = _project(tmp_path, mode="manual")
+    """AC-7 (seit #1497): manual + rote Ampel -> human, Exit 0, State byte-identisch."""
+    proj = _project(tmp_path, mode="manual", ampel="rot")
     _assert_human_unchanged(proj)
 
 
@@ -468,9 +468,12 @@ def test_next_step_auto_only_with_green_ampel(inproc):
     assert red_note and HUMAN_STEP in red_note and "❗" in red_note
 
     set_mode("manual")
-    assert wf.next_step(data("green")) == HUMAN_STEP
+    # #1497: gruene Ampel gibt auch im Modus manual selbst frei
+    assert wf.next_step(data("green")) == AUTO_STEP
     manual_note = wf.status_note(data("green"))
-    assert manual_note and HUMAN_STEP in manual_note and "❗" in manual_note
+    assert manual_note and AUTO_STEP in manual_note and "❗" not in manual_note
+    red_manual = wf.status_note(data("red"))
+    assert red_manual and HUMAN_STEP in red_manual and "❗" in red_manual
 
 
 # --- AC-16 ------------------------------------------------------------------
@@ -530,7 +533,7 @@ def test_herdr_report_next_auto(inproc):
 
     (root / "openspec.yaml").write_text("autonomy:\n  mode: manual\n")
     inproc.reset()
-    assert report("green")["tokens"]["next"] == "approved"
+    assert report("green")["tokens"]["next"] == "auto"  # #1497
 
 
 # --- AC-18 ------------------------------------------------------------------
@@ -818,8 +821,9 @@ def _sub_config(proj: Path, rel: str, text: str) -> Path:
 @pytest.mark.parametrize("rel", _SUB_CONFIGS)
 def test_regression_f008_subdir_config_cannot_enable_auto(tmp_path, rel):
     """F008: Unterordner-Config mit `autonomy.mode: auto`, cwd dort, ohne
-    CLAUDE_PROJECT_DIR — die echte Config (manual) entscheidet: human."""
-    proj = _project(tmp_path, mode="manual")
+    CLAUDE_PROJECT_DIR — die echte Config (manual) entscheidet; mit roter
+    Ampel (#1497) bleibt es bei human."""
+    proj = _project(tmp_path, mode="manual", ampel="rot")
     sub = _sub_config(proj, rel, "autonomy:\n  mode: auto\n")
     before = _wf_path(proj).read_bytes()
     res = _cli_in(proj, sub, ["auto-approve"])
@@ -953,7 +957,7 @@ def test_architecture_auto_decision_never_calls_load_config(tmp_path, monkeypatc
     assert at_apply == [0], f"load_config vor der Entscheidung aufgerufen: {at_apply}"
 
     # human-Faelle: rote Ampel (volle Pruefkette) und manual
-    for name, kw in (("red", {"ampel": "rot"}), ("manual", {"mode": "manual"}),
+    for name, kw in (("red", {"ampel": "rot"}), ("manual", {"mode": "manual", "ampel": "rot"}),
                      ("adr", {"spec": SPEC_ADR_MISSING})):
         proj = _project(tmp_path / name, **kw)
         wf = auto_inproc(proj)

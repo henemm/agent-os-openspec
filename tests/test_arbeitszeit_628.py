@@ -553,7 +553,7 @@ def _running(phase: str, **fields) -> dict:
 WAIT_CASES = [
     # (label, mode, phase, ampel or None, extra, erwartet)
     ("ampel-rot-auto", "auto", P3, "red", {}, True),
-    ("gruen-manual", "manual", P3, "green", {}, True),
+    ("gruen-manual", "manual", P3, "green", {}, False),  # #1497
     ("gruen-auto", "auto", P3, "green", {}, False),
     ("ohne-briefing", "manual", P3, None, {}, False),
     ("andere-phase", "manual", P5, "red", {}, False),
