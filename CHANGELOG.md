@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.113.1] - 2026-12-23
+
+### Fixed — Grüne Ampel gibt die Spec in jedem Modus selbst frei (#1497)
+- `auto-approve` und die Ampel-Prüfung gelten auch im Modus manual; der PO tippt bei grüner Ampel kein `approved` mehr.
+- `set-briefing` meldet die Spec bei grüner Ampel nicht mehr dem Leitstand; Texte (`30-write-spec`, Leitstand, PO-Briefer, `docs/bedienung.md`) ziehen mit.
+
 ## [4.113.0] - 2026-12-23
 
 ### Changed — „go“ ist keine PO-Freigabe mehr (#1491)
