@@ -86,3 +86,4 @@ docs/artifacts/feat-285/*
 .claude/issue_briefs.json
 .claude/issue_briefs.json.lock
 .claude/nachweis/
+.claude/scheduled_tasks.lock
