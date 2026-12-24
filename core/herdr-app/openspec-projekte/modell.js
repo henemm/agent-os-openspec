@@ -5,6 +5,8 @@ export const OHNE_PROJEKT = "Ohne Projekt";
 const RANG = { blocked: 0, done: 1, working: 2, idle: 3 };
 const objekt = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const text = x => (typeof x === "string" ? x : "");
+// „Server“ ist nur der Schlüssel der Rechnerliste; angezeigt wird der Name des Rechners (#1545, wie #1532).
+export const rechnerAnzeige = name => (name === "Server" ? "rennwienix" : name);
 
 function json(roh) {
   try { return typeof roh === "string" ? JSON.parse(roh) : null; } catch { return null; }
@@ -64,7 +66,7 @@ function eintragVon(s, rechnerJson, home, repoVon) {
     projekt: projektVon(labels, text(terminal.cwd), vorsatz, rechnerJson, home, repoVon(vorsatz, text(terminal.cwd))),
     leitstand: labels["openspec.rolle"] === "leitstand", ticket: text(labels["openspec.ticket"]).trim(),
     since: typeof agent.since === "number" ? agent.since : null,
-    zeile: { art: "sitzung", address, pane: agent.pane ?? null, rechner: vorsatz || "hier", titel, status: text(agent.status) },
+    zeile: { art: "sitzung", address, pane: agent.pane ?? null, rechner: rechnerAnzeige(vorsatz) || "hier", titel, status: text(agent.status) },
   };
 }
 
