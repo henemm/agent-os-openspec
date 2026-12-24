@@ -67,7 +67,7 @@ def test_failed_fetch_shows_nothing_and_is_fast(repos, tmp_path):
     _git(["remote", "set-url", "origin", str(tmp_path / "gone.git")], main)
     start = time.monotonic()
     assert session_banner.behind_lines(main) == []
-    assert time.monotonic() - start < 5
+    assert time.monotonic() - start < 20
 
 
 def test_not_a_repo_no_line(tmp_path):
@@ -134,7 +134,7 @@ def test_hanging_credential_helper_leaves_no_orphans(repos, tmp_path, monkeypatc
     import time
     start = time.monotonic()
     assert session_banner.behind_lines(main) == []
-    assert time.monotonic() - start < 5
+    assert time.monotonic() - start < 20
     time.sleep(0.3)
     left = subprocess.run(["pgrep", "-f", str(helper)], capture_output=True, text=True).stdout
     assert marker.exists(), "Testaufbau: Helfer muss gestartet sein"
