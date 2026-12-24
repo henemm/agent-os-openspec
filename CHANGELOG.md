@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.12] - 2026-12-24
+
+### Fixed — Cockpit: Zeilen der Rechnerübersicht überlagern sich nicht mehr (#1540)
+- Die Zeilen der Tabelle „Auslastung der Rechner“ werden im scrollenden Behälter nicht mehr zusammengeschoben; zweizeiliger Zustand hat die nötige Höhe.
+
 ## [4.114.11] - 2026-12-24
 
 ### Fixed — Auslieferung mit älterem gh (#1495)
