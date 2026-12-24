@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.10] - 2026-12-24
+
+### Fixed — Edit-Gate erkennt Python-Testdateien neben dem Code (#1519)
+
+- `test_*.py` und `*_test.py` gelten in `phase5_tdd_red` als Testdateien; Hook-Ordner (`hooks/`) bleiben ausgenommen.
+
 ## [4.114.9] - 2026-12-24
 
 ### Fixed — Cockpit zählt arbeitende Sitzungen wie `sitzung-starten.sh` (#1521)
