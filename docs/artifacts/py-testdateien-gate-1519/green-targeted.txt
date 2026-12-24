@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1519
+plugins: xdist-3.9.0
+collected 183 items
+
+tests/test_adversary_coverage_gate_259.py .............................. [ 16%]
+........................................................................ [ 55%]
+.................................................                        [ 82%]
+tests/test_test_file_patterns_335.py ................................    [100%]
+
+======================== 183 passed in 87.66s (0:01:27) ========================

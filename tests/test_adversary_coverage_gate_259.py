@@ -841,8 +841,8 @@ PATH_TABLE = [  # (Pfad, strict_code_gate-Überschreibung, Code?)
     ("src/app.py", {"code_extensions": [".sql"]}, False),  # … und ersetzt die Liste
     ("legacy/old.py", {"always_allowed_dirs": ["legacy/"]}, False),
     ("tests/helper.py", {"always_allowed_dirs": ["legacy/"]}, True),  # Defaults ersetzt
-    # #335: Testdatei-Namensmuster (Go/JS/TS) gelten zusaetzlich zur Projekt-Liste
-    ("tests/test_x.py", {"always_allowed_dirs": ["legacy/"]}, True),
+    # #335/#1519: Testdatei-Namensmuster (Go/JS/TS/Python) gelten zusaetzlich zur Projekt-Liste
+    ("tests/test_x.py", {"always_allowed_dirs": ["legacy/"]}, False),
     ("src/app.test.ts", {"always_allowed_patterns": [r"\.md$"]}, False),
     ("pkg/notified_test.go", {}, False),
     ("pkg/test_helpers.go", {}, True),
