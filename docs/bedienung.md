@@ -85,7 +85,7 @@ In der neuen Herdr-App trägt jede Claude-Sitzung denselben Stand als Labels `op
 
 **Kurze Bereichsnamen (#1073):** Neue Bereiche heißen `#<Nummer> <Titel bis zum ersten Doppelpunkt>`, höchstens 16 Zeichen (einstellbar mit `herdr: label_max: <Zahl ab 8>` in `openspec.yaml`), weil die Seitenleiste nur etwa 15 Zeichen zeigt. Hat der Nutzer seinem Bereich selbst einen Namen gegeben (ein Name ohne `#` am Anfang), behält ihn die Nachfolgerin bei `handoff --same --start`.
 
-**Bereich schließen nur mit Kennung (#1254):** Der Start-Hinweis der neuen Herdr-App und die Leitstand-Rolle nennen nur `herdr-app do space.close --id <Kennung> --confirmed true`; die Kennung steht im Label `herdr.space` des eigenen Terminals (`hc get $HC_TERMINAL_ID`). Ohne `--id` trifft der Befehl den gerade aktiven Bereich und beendet fremde Sitzungen.
+**Bereich schließen nur mit Kennung (#1254):** Der Start-Hinweis der neuen Herdr-App und die Leitstand-Rolle nennen nur `herdr-app do space.close --id <Kennung> --confirmed true`; die Kennung steht im Label `herdr.space` des eigenen Terminals (`hc get $HC_TERMINAL_ID`). Ohne `--id` trifft der Befehl den gerade aktiven Bereich und beendet fremde Sitzungen. Außerdem enthält der Start-Hinweis die Anweisung „nur das eigene Projekt“ (#1104): Sitzungen anderer Projekte weder auflisten noch lesen oder anschreiben, außer du nennst sie; dazu ein auf den Repo-Ordner gefiltertes `hc ls --json`. Das ist eine Anweisung, keine Sperre.
 
 Beim Start erfährt Claude außerdem, ob es in der neuen Herdr-App oder in einem gewöhnlichen Terminal läuft und mit welchen Befehlen es dort weitere Sitzungen startet, anschreibt und auflistet. Du siehst davon nichts; in Cloud-Sitzungen und mit demselben Abschalter entfällt es.
 

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.6] - 2026-12-24
+
+### Changed — Start-Hinweis: nur das eigene Projekt (#1104)
+
+- Der Start-Hinweis der neuen Herdr-App enthält die Anweisung, Sitzungen anderer Projekte weder aufzulisten noch zu lesen oder anzuschreiben, außer der PO nennt sie, samt einem auf den Repo-Ordner gefilterten `hc ls --json | jq …`.
+- Der Repo-Ordner kommt aus `CLAUDE_PROJECT_DIR`, sonst aus dem Arbeitsordner; der Teil ab `/.claude/worktrees/` entfällt. Eine Anweisung, keine Sperre.
+- Die Zeichengrenze des Start-Hinweises steigt von 600 auf 800.
+
 ## [4.114.5] - 2026-12-23
 
 ### Fixed — Selbst-Leeren nicht wegen einer Freigabe ohne Briefing blockieren (#1487)
