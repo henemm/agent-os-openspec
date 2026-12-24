@@ -95,8 +95,9 @@ def m(name, host=None):
 
 
 def bisher():
+    """Ausgabe ohne Zusatzrechner; der Schlüssel „Server“ erscheint als „rennwienix“ (#1532)."""
     import dirigent_auslastung as a
-    return a.auslastung(CFG, MESS)
+    return {"rennwienix" if n == "Server" else n: w for n, w in a.auslastung(CFG, MESS).items()}
 
 
 # --- AC-7 ------------------------------------------------------------------------------------------------------------------
@@ -124,7 +125,7 @@ def test_ac7_heisst_nach_hc_nie_server(hc, dirigent):
     setzen([m("wild-server")], {"wild-server": {"aus": antwort(LINUX, datei)}})
     erg = a.main()["rechner"]
     assert erg["wild-server"]["plaetze"] == 2
-    assert erg["Server"] == bisher()["Server"]  # der Server des Dirigenten bleibt
+    assert erg["rennwienix"] == bisher()["rennwienix"] and "Server" not in erg  # der Server des Dirigenten bleibt
 
 
 @pytest.mark.parametrize("eintraege, plaetze", [
@@ -160,9 +161,45 @@ def test_ac7_bekannte_nicht_doppelt(hc, dirigent):
     setzen([m("iMac"), m("rennwienix"), m("mbp", host="macbook"), m("wild-server")],
            {n: {"aus": antwort(LINUX, datei)} for n in ("iMac", "rennwienix", "mbp", "wild-server")})
     erg = a.main()["rechner"]
-    assert set(erg) == {"iMac", "Server", "MacBook Pro", "wild-server"}
+    assert set(erg) == {"iMac", "rennwienix", "MacBook Pro", "wild-server"}
     for name, werte in bisher().items():
         assert erg[name] == werte, name
+
+
+# --- #1532: ein Name je Rechner --------------------------------------------------------------------------------------------
+def liste(monkeypatch, cfg):
+    import dirigent_rechner
+    monkeypatch.setattr(dirigent_rechner, "laden", lambda pfad=None: json.loads(json.dumps(cfg)))
+
+
+def test_1532_server_ohne_ssh_nicht_doppelt(hc, dirigent, monkeypatch):
+    import dirigent_auslastung as a
+    liste(monkeypatch, {**CFG, "Server": {"plaetze": 4}})  # wie auf dem Mac: ohne `ssh`, gemessen über SERVER_ALIAS
+    setzen, aufrufe = hc
+    datei = rechner_json({"x": {"plaetze": 9, "zugang": "lokal"}})
+    setzen([m("rennwienix"), m("debian-ha")], {n: {"aus": antwort(LINUX, datei)} for n in ("rennwienix", "debian-ha")})
+    erg = a.main()["rechner"]
+    assert sorted(erg) == ["MacBook Pro", "debian-ha", "iMac", "rennwienix"]
+    assert erg["rennwienix"] == bisher()["rennwienix"]  # Werte aus der Messung des Dirigenten, nicht die aus hc
+    assert [x[2] for x in aufrufe() if x[:1] == ["exec"]] == ["debian-ha"]  # nicht ein zweites Mal gemessen
+    assert "Server" in dirigent[0]  # der Dirigent misst weiter unter seinem Schlüssel
+
+
+def test_1532_hc_name_gilt_als_bekannt(hc, dirigent, monkeypatch):
+    import dirigent_auslastung as a
+    liste(monkeypatch, {**CFG, "MacBook Pro": {"plaetze": 2, "ssh": "mbp", "hc": "Book-Unterwegs"}})
+    setzen, _ = hc
+    datei = rechner_json({"x": {"plaetze": 9, "zugang": "lokal"}})
+    setzen([m("book-unterwegs")], {"book-unterwegs": {"aus": antwort(LINUX, datei)}})
+    assert set(a.main()["rechner"]) == {"iMac", "rennwienix", "MacBook Pro"}
+
+
+def test_1532_eigener_heisst_rennwienix(hc, dirigent, monkeypatch):
+    import dirigent_auslastung as a
+    monkeypatch.setenv("OPENSPEC_DIRIGENT_RECHNER", "Server")
+    setzen, _ = hc
+    setzen([], {})
+    assert a.main() == {"eigener": "rennwienix", "rechner": bisher()}
 
 
 # --- AC-8 ------------------------------------------------------------------------------------------------------------------

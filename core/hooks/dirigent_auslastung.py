@@ -6,7 +6,7 @@ derselben Regel wie bei `sitzung-starten.sh --ort`. Als Skript gerufen druckt es
 `{"eigener": <Rechner>, "rechner": {...}}` als JSON; es wirft nie (bei Fehler `{}`).
 
 #1370: Zusaetzlich nur fuer die Anzeige die Rechner aus `hc machine ls --json`, die nicht in der Liste
-des Dirigenten stehen (Name und `ssh`-Alias verglichen). Jeder wird per `hc exec` gemessen, die Plaetze
+des Dirigenten stehen (Name, `ssh`-Alias und `hc`-Name verglichen). Jeder wird per `hc exec` gemessen, die Plaetze
 kommen aus seiner eigenen `rechner.json`; ohne Datei oder Plaetze entfaellt er. `dirigent_rechner.laden()`
 und `dirigent_messung.messen()` bleiben unveraendert, der Dirigent startet dort also nichts.
 """
@@ -95,7 +95,9 @@ def zusatz(cfg) -> "tuple[dict, dict]":
     except Exception:
         return {}, {}
     cfg = cfg if isinstance(cfg, dict) else {}
-    bekannt = {str(n).lower() for n in cfg} | {str(w.get("ssh")).lower() for w in cfg.values() if isinstance(w, dict) and w.get("ssh")}
+    bekannt = {str(n).lower() for n in cfg} | {str(w[f]).lower() for w in cfg.values() if isinstance(w, dict) for f in ("ssh", "hc") if w.get(f)}
+    if "Server" in cfg:  # #1532: ohne `ssh` misst der Dirigent ihn ueber diesen Alias
+        bekannt.add(dirigent_messung.SERVER_ALIAS.lower())
     befehl = f"{dirigent_messung.SKRIPT}\necho {TRENNER}\ncat ~/.openspec/dirigent/rechner.json 2>/dev/null"
     plaetze, messung = {}, {}
     for m in maschinen if isinstance(maschinen, list) else ():
@@ -123,7 +125,10 @@ def main() -> dict:
         import dirigent_messung
         import dirigent_rechner
         cfg = dirigent_rechner.laden()
-        out = {"eigener": dirigent_rechner.eigener(cfg), "rechner": auslastung(cfg, dirigent_messung.messen(cfg))}
+        # #1532: „Server“ ist nur der interne Schluessel, angezeigt wird der Name des Rechners
+        anzeige = lambda n: dirigent_messung.SERVER_ALIAS if n == "Server" else n  # noqa: E731
+        out = {"eigener": anzeige(dirigent_rechner.eigener(cfg)),
+               "rechner": {anzeige(n): w for n, w in auslastung(cfg, dirigent_messung.messen(cfg)).items()}}
     except Exception:
         return {}
     try:  # #1370: nur Anzeige; scheitert es, bleibt die bisherige Ausgabe
