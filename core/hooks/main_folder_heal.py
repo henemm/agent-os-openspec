@@ -211,15 +211,18 @@ def restore(moved: "list[tuple[Path, Path]]") -> None:
 
 
 def heal_untracked(folder, upstream: str,
-                   timeout: float) -> "tuple[str | None, list[tuple[Path, Path]]]":
+                   timeout: float,
+                   differing_ok: bool = False) -> "tuple[str | None, list[tuple[Path, Path]]]":
     """(Grund, verschobene Dateien): Grund gesetzt heisst nicht nachziehen (abweichende
-    Dateien oder Verschieben gescheitert); sonst darf der Merge laufen. Wirft nie."""
+    Dateien oder Verschieben gescheitert); sonst darf der Merge laufen. Mit
+    `differing_ok` werden auch abweichende Dateien beiseitegelegt (#1559). Wirft nie."""
     try:
         folder = Path(folder)
         deadline = time.monotonic() + timeout
         same, differ = _classify(folder, upstream, deadline)
-        if differ:
+        if differ and not differing_ok:
             return _reason(differ), []
+        same = [*same, *differ]
         if not same:
             return None, []
         gitdir = Path(os.fsdecode(_run(["rev-parse", "--absolute-git-dir"], folder,

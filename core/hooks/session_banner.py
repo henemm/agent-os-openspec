@@ -690,11 +690,11 @@ def _retry_after_failed_merge(folder: Path, branch: str, upstream: str, deadline
                       reason=reason)
 
 
-def _heal(folder: Path, upstream: str, left) -> "tuple[str | None, list]":
+def _heal(folder: Path, upstream: str, left, differing_ok: bool = False) -> "tuple[str | None, list]":
     """Inhaltsgleiche unversionierte Dateien beiseitelegen (#1121); wirft nie."""
     try:
         import main_folder_heal
-        return main_folder_heal.heal_untracked(folder, upstream, left(3))
+        return main_folder_heal.heal_untracked(folder, upstream, left(3), differing_ok)
     except Exception:
         return None, []
 
@@ -777,13 +777,13 @@ def _leave_branch(folder: Path, current: "str | None", branch: str, upstream: st
                                          differing_ok=save_differing)
     moved: list = []
     if reason is None:
-        reason, moved = _heal(folder, upstream, left)
+        reason, moved = _heal(folder, upstream, left, save_differing)
     if reason is None and _git(["checkout", "-q", branch], folder, left(10)) is None:
         reason = f"Der Wechsel auf {branch} ist fehlgeschlagen"
     if reason is not None:
         _restore(moved, remnants)
         return f"{base}; {reason}", None, []
-    names = sorted(str(src.relative_to(folder)) for src, _d in remnants) if save_differing else []
+    names = sorted(str(src.relative_to(folder)) for src, _d in [*remnants, *moved]) if save_differing else []
     return None, _saved_dir(remnants, moved), names
 
 
