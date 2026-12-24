@@ -77,7 +77,7 @@ Fertig ist diese Änderung, wenn:
   - Test: `tests/test_herdr_app_cockpit_1262.py::test_1532_startbarer_leitstand_nennt_rennwienix`
 - **AC-6:** Given Messwerte für iMac, rennwienix, MacBook Pro und weitere / When die Zeilen gebildet werden / Then stehen sie in der Reihenfolge iMac, MacBook Pro, rennwienix, übrige
   - Test: `tests/test_herdr_app_cockpit_1370.py` (Reihenfolge-Test)
-- **AC-7:** Given die ausgelieferte Version ist auf dem MacBook Pro eingeschaltet / When die laufende Cockpit-Ansicht aufgenommen wird / Then steht „rennwienix“ je Liste einmal darin und nie „Server“ als Rechnername
+- **AC-7 (nachgelagert):** Given die ausgelieferte Version ist auf dem MacBook Pro eingeschaltet / When die laufende Cockpit-Ansicht aufgenommen wird / Then steht „rennwienix“ je Liste einmal darin und nie „Server“ als Rechnername
   - Test: Bildbeleg per `herdr-app shot` im Issue (nach der Auslieferung, kein zweites Testfenster)
 
 ## Test Plan
