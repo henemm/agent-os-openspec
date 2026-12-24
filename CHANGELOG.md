@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.19] - 2026-12-24
+
+### Fixed — Neuer Leitstand zeigt „rennwienix“ statt „Server“ (#1545)
+- Auswahl „Neuer Leitstand“ und Projektansicht der Herdr-App zeigen den Rechner „Server“ als „rennwienix“.
+
 ## [4.114.18] - 2026-12-24
 
 ### Fixed — sync-main holt einen Hauptordner von einem ausgelieferten Zweig zurück (#1550)

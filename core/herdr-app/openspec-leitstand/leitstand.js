@@ -4,6 +4,9 @@
 const objekt = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const text = x => (typeof x === "string" ? x.trim() : "");
 
+// „Server“ ist nur der Schlüssel der Rechnerliste; angezeigt wird der Name des Rechners (#1545, wie #1532).
+export const rechnerAnzeige = name => (name === "Server" ? "rennwienix" : name);
+
 const HINWEIS = {
   fehlt: "Die Rechnerliste des Dirigenten fehlt. Ohne sie weiß ich nicht, wo ein Leitstand laufen kann.",
   unlesbar: "Die Rechnerliste des Dirigenten ist nicht lesbar. Bitte die Datei rechner.json prüfen.",
