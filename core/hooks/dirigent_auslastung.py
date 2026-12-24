@@ -45,6 +45,8 @@ def auslastung(cfg, messung) -> dict:
         out[name] = {"plaetze": plaetze, "prozent": prozent, "load": load if erreichbar else None,
                      "kerne": kerne if erreichbar else None, "druck": m.get("druck") if erreichbar else None,
                      "erreichbar": erreichbar, "sperre": name in gesperrt}
+        if erreichbar:  # #1521: gemessene Zaehlung (arbeitend/gesamt/wartet) nur durchreichen, wenn gemessen
+            out[name].update({k: m[k] for k in ("arbeitend", "gesamt", "wartet") if isinstance(m.get(k), int)})
     return out
 
 
