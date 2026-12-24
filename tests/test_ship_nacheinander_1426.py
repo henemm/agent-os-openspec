@@ -36,7 +36,8 @@ class FakeGh:
     (letzter Wert bleibt stehen); `None` als Wert = API-Fehler. `merge_rc` = Exit-Codes von
     `gh pr merge` der Reihe nach."""
 
-    def __init__(self, behind=(0,), merge_rc=(0,), update_rc=0, stale=0):
+    def __init__(self, behind=(0,), merge_rc=(0,), update_rc=0, stale=0, old_gh=False):
+        self.old_gh = old_gh   # #1495: gh ohne `pr update-branch` (z. B. 2.45.0)
         self.behind = list(behind)
         self.head = 0          # Kopf-Nummer, waechst mit jedem update-branch
         self.stale = stale     # so viele Abfragen nach einem Update zeigen noch den alten Kopf
@@ -71,6 +72,13 @@ class FakeGh:
             if value is None:
                 return _cp(rc=1, stderr="HTTP 502")
             return _cp(f"{value}\n")
+        if args[:2] == ("pr", "update-branch") and self.old_gh:
+            return _cp(rc=1, stderr='unknown command "update-branch" for "gh pr"')
+        if args[:3] == ("api", "-X", "PUT") and args[3].endswith("/pulls/42/update-branch"):
+            assert args[3] == "repos/o/r/pulls/42/update-branch"
+            self.head += 1
+            self._stale_left = self.stale
+            return _cp(rc=self.update_rc)
         if args[:2] == ("pr", "update-branch"):
             assert args[2] == "42"
             if self.update_rc == 0:
@@ -264,3 +272,22 @@ def test_ac8_update_branch_fails_in_retry_no_second_merge(env, capsys):
     assert "MERGED=yes" not in captured.out
     assert len(gh.did("pr", "update-branch")) == 1
     assert len(gh.did("pr", "merge")) == 1, "nach gescheitertem Update kein zweiter Merge"
+
+
+def test_1495_old_gh_falls_back_to_api(env, capsys):
+    gh, ci_calls = env(FakeGh(behind=(1, 0), old_gh=True))
+    rc = ship.main(["--merge", "squash"])
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert "MERGED=yes" in captured.out
+    assert gh.did("api", "-X", "PUT")
+    assert gh.did("pr", "merge")
+
+
+def test_1495_api_fallback_failure_no_merge(env, capsys):
+    gh, _ = env(FakeGh(behind=(1,), old_gh=True, update_rc=1))
+    rc = ship.main(["--merge", "squash"])
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert "update-branch fehlgeschlagen" in captured.err
+    assert not gh.did("pr", "merge")
