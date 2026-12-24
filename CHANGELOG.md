@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.14] - 2026-12-24
+
+### Fixed — Plugin-Refresh räumt verwaiste Einträge im selben Lauf wie ein Update auf (#751)
+
+- `plugin_refresh.py update` liest `installed_plugins.json` nach den `claude plugin update`-Aufrufen frisch und räumt auf dieser Grundlage auf. Bisher entfiel das Aufräumen, sobald ein Update die Datei neu geschrieben hatte, und geschah erst in einem späteren Lauf ohne Versionswechsel.
+- Der Schutz vor fremden Änderungen gilt weiter für das Fenster zwischen frischem Lesen und Schreiben; eine ungültige Datei nach dem Update bleibt unangetastet.
+
 ## [4.114.13] - 2026-12-24
 
 ### Fixed — Cockpit nennt den Server überall „rennwienix“ (#1532)
