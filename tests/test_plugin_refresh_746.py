@@ -189,6 +189,10 @@ if args[:2] == ["plugin", "update"]:
         data["fremd"] = "ja"
         with open(target, "w", encoding="utf-8") as fh:
             json.dump(data, fh)
+    garbage = fx.get("garbage_installed")
+    if garbage:  # #751: claude hinterlaesst eine ungueltige Datei
+        with open(garbage, "w", encoding="utf-8") as fh:
+            fh.write("{kein json")
     print(json.dumps({"updateOutcome": fx.get("outcome", "updated"),
                       "oldVersion": "4.34.0",
                       "newVersion": fx.get("version", "4.35.0")}))
@@ -584,21 +588,64 @@ def test_prune_removes_only_missing_paths_with_backup(world, tmp_path):
 
 
 def test_prune_skips_when_file_changed(world, tmp_path):
-    """AC-3. GIVEN Fake-claude ändert die Installationsliste während `plugin update`
-    WHEN der Aufräumschritt schreiben will THEN schreibt er nicht (veralteter Eintrag bleibt),
-    die fremde Änderung bleibt erhalten, Exit 0."""
+    """#751 AC-1. GIVEN Fake-claude schreibt die Installationsliste während `plugin update`
+    neu WHEN `update` THEN bleibt die Änderung von claude erhalten UND der verwaiste Eintrag
+    wird im selben Lauf entfernt; Sicherungskopie der frisch gelesenen Fassung, Exit 0."""
     live = tmp_path / "live"
     live.mkdir()
     stale = world.entry("project", tmp_path / "weg")
-    world.write_installed([world.entry("user"), world.entry("project", live), stale])
+    keep = [world.entry("user"), world.entry("project", live)]
+    world.write_installed([keep[0], keep[1], stale])
     world.set_claude(modify_installed=str(world.installed))
 
     res = world.run("update")
     ok(res)
     assert any(c["args"][:2] == ["plugin", "update"] for c in world.claude_calls())
     data = json.loads(world.installed.read_text(encoding="utf-8"))
-    assert data.get("fremd") == "ja", "fremde Änderung überschrieben"
-    assert stale in data["plugins"][PLUGIN_ID], "trotz Änderung von außen geschrieben"
+    assert data.get("fremd") == "ja", "Änderung von claude überschrieben"
+    assert data["plugins"][PLUGIN_ID] == keep, "verwaister Eintrag nicht im selben Lauf entfernt"
+    backups = list(world.installed.parent.glob("installed_plugins.json.bak*"))
+    assert backups, "keine Sicherungskopie"
+    assert any(json.loads(b.read_text(encoding="utf-8")).get("fremd") == "ja"
+               and stale in json.loads(b.read_text(encoding="utf-8"))["plugins"][PLUGIN_ID]
+               for b in backups), "Sicherungskopie ist nicht die frisch gelesene Fassung"
+    assert "Traceback" not in res.stderr
+
+
+def test_751_prune_skips_when_changed_after_read(world, tmp_path, monkeypatch):
+    """#751 AC-3. GIVEN die Datei ändert sich zwischen dem Lesen (Argument von
+    `prune_stale`) und dem Schreiben WHEN der Aufräumschritt schreiben will THEN schreibt er
+    nicht, die fremde Änderung bleibt erhalten, keine Sicherungskopie."""
+    live = tmp_path / "live"
+    live.mkdir()
+    stale = world.entry("project", tmp_path / "weg")
+    world.write_installed([world.entry("user"), world.entry("project", live), stale])
+    read_bytes = world.installed.read_bytes()
+    data = json.loads(read_bytes)
+    data["fremd"] = "ja"
+    world.installed.write_text(json.dumps(data), encoding="utf-8")
+    changed = world.installed.read_bytes()
+
+    monkeypatch.setenv("HOME", str(world.home))
+    mod = _load_module()
+    mod.prune_stale(read_bytes)
+    assert world.installed.read_bytes() == changed, "trotz Änderung von außen geschrieben"
+    assert not list(world.installed.parent.glob("installed_plugins.json.bak*"))
+
+
+def test_751_invalid_file_after_update_untouched(world, tmp_path):
+    """#751 AC-4. GIVEN claude hinterlässt nach dem Update eine ungültige Installationsliste
+    WHEN `update` THEN bleibt die Datei unangetastet, kein Traceback, Exit 0."""
+    live = tmp_path / "live"
+    live.mkdir()
+    world.write_installed([world.entry("user"), world.entry("project", live),
+                           world.entry("project", tmp_path / "weg")])
+    world.set_claude(garbage_installed=str(world.installed))
+
+    res = world.run("update")
+    ok(res)
+    assert world.installed.read_text(encoding="utf-8") == "{kein json"
+    assert not list(world.installed.parent.glob("installed_plugins.json.bak*"))
     assert "Traceback" not in res.stderr
 
 
