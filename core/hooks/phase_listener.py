@@ -688,6 +688,27 @@ def _leitstand_message(message: str):
     return adr, inner
 
 
+def _session_project_root() -> Path:
+    """#1498: Projekt-Root des Sitzungs-`cwd` (nach adopt_payload_cwd), ohne CLAUDE_PROJECT_DIR."""
+    from hook_utils import find_main_repo_from_worktree
+    cwd = Path.cwd()
+    main = find_main_repo_from_worktree(cwd)
+    if main is not None:
+        return main
+    for parent in [cwd] + list(cwd.parents):
+        if (parent / ".git").is_dir():
+            return parent
+    return cwd
+
+
+def _fremdes_projekt() -> bool:
+    """#1498: True, wenn der Hook-Projektordner (_root) nicht zum Ordner der Sitzung gehört."""
+    try:
+        return _session_project_root().resolve() != Path(_root).resolve()
+    except OSError:
+        return False
+
+
 # --- Main ---
 
 def main():
@@ -727,6 +748,17 @@ def main():
         wf_data, wf_path = _read_active_workflow()
     except UnsafeStateError as exc:
         _finish_unsafe(exc, message, stop, cont)
+
+    # #1498: Der Workflow liegt in einem anderen Projekt als die Sitzung: keine Freigabe,
+    # kein GREEN, kein Override dafür; nur der Not-Aus (Stop-Lock) wirkt weiter.
+    if wf_data and _fremdes_projekt():
+        _apply_stop_lock(message, stop, cont)
+        if any(_matches(message, ph, leading_only=True)
+               for ph in (approval, green, override)):
+            _notify(f"WARNUNG: Der aktive Workflow '{wf_data.get('name')}' gehört zu einem "
+                    f"anderen Projekt als diese Sitzung ({_session_project_root().name}); "
+                    "Freigabe nicht gesetzt.")
+        _finish()
 
     # Override token (works even without workflow)
     override_discarded = None
