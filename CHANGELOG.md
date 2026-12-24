@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.26] - 2026-12-24
+
+### Fixed — sync-main sichert abweichende unversionierte Dateien (#1559)
+- `sync-main` legt unversionierte Dateien, die von main abweichen, beim Sichern in `agentos-reste` beiseite, statt das Nachziehen zu blockieren.
+
 ## [4.114.25] - 2026-12-24
 
 ### Fixed — Cockpit schickt die Wahl eines Themas nie an einen fremden Leitstand (#1561)
