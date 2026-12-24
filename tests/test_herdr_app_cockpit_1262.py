@@ -14,12 +14,13 @@ def jsa(tmp_path):
     for name, quelle in {"auslastung.js": "openspec-cockpit/auslastung.js", "modell.js": "openspec-cockpit/modell.js",
                          "entscheidungen.js": "openspec-cockpit/entscheidungen.js", "backlog.js": "openspec-cockpit/backlog.js",
                          "balken.js": "openspec-cockpit/balken.js", "projekte.js": "openspec-projekte/modell.js",
-                         "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+                         "lagebild.js": "openspec-tickets/lagebild.js", "gespraech.js": "openspec-cockpit/gespraech.js",
+                         "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
         shutil.copy(CORE / quelle, tmp_path / name)
 
     def lauf(ausdruck, **daten):
         (tmp_path / "lauf.mjs").write_text(
-            "import fs from 'node:fs'; import * as a from './auslastung.js'; import * as m from './modell.js';\n"
+            "import fs from 'node:fs'; import * as a from './auslastung.js'; import * as m from './modell.js'; import * as g from './gespraech.js';\n"
             f"const d = JSON.parse(fs.readFileSync(0, 'utf8')), jetzt = {JETZT};\n"
             f"const erg = await (async () => {{ {ausdruck} }})(); console.log(JSON.stringify(erg ?? null));\n", encoding="utf-8")
         r = subprocess.run([NODE, str(tmp_path / "lauf.mjs")], input=json.dumps(daten), capture_output=True, text=True,
@@ -87,6 +88,28 @@ class TestZeilen:
         p = [{"sitzungen": [{"rechner": "dieser Mac"}], "wartet": [], "laeuft": [], "heute": [], "epics": []},
              {"sitzungen": [{"rechner": "Beta"}], "wartet": [], "laeuft": [], "heute": [], "epics": []}]
         assert len(jsa("return m.gefiltert(d.p, 'rechner:Alpha|dieser Mac');", p=p)) == 1
+
+
+@braucht_node
+@pytest.mark.parametrize("eintrag", [{"plaetze": 4, "ssh": "rennwienix"}, {"plaetze": 4}])  # mit und ohne `ssh` (Mac)
+def test_1532_sitzung_und_ticket_heissen_rennwienix(jsa, eintrag):  # AC-4
+    agent = {"address": "rennwienix/t1", "pane": "p", "status": "working", "since": 1, "app": "claude-code", "space_name": "#7 Suche"}
+    terminal = {"address": "rennwienix/t1", "cwd": "/home/erika/shop", "labels": {"openspec.projekt": "shop"}, "state": "live"}
+    gh = json.dumps({"data": {"heute": {"nodes": []}, "epics": {"nodes": [{"number": 1, "title": "Groß", "repository": {"name": "shop"},
+        "subIssues": {"nodes": [{"number": 7, "title": "Suche", "state": "OPEN"}]}}]}}})
+    erg = jsa("const s = m.sitzungen(d.a, d.t, [], d.r, '/Users/erika'), c = m.cockpit(s, [], m.ausGithub(d.gh));"
+              "return [s.map(x => x.rechner), c.rechner, c.projekte[0].epics[0].schritte[0].wer?.rechner];",
+              a=[agent], t=[terminal], r=json.dumps({"Server": eintrag}), gh=gh)
+    assert erg == [["rennwienix"], [{"name": "rennwienix", "n": 1}], "rennwienix"]
+
+
+@braucht_node
+def test_1532_startbarer_leitstand_nennt_rennwienix(jsa):  # AC-5
+    liste = json.dumps({"Server": {"ssh": "rennwienix", "ordner": {"shop": "/w/shop"}}, "iMac": {"ssh": "imac", "ordner": {"foto": "/w/foto"}}})
+    erg = jsa("return g.empfaenger([], d.r, d.m, d.z).map(e => [e.projekt, e.rechner, e.ort.maschine, g.lage(e).text]);", r=liste,
+              m=[{"name": "srv-app", "layout": "ready"}, {"name": "imac", "layout": "ready"}], z={"Server": "srv-app"})
+    assert erg == [["foto", "iMac", "imac", "läuft noch nicht, Enter startet ihn (iMac) mit deinem Text"],
+                   ["shop", "rennwienix", "srv-app", "läuft noch nicht, Enter startet ihn (rennwienix) mit deinem Text"]]
 
 
 def test_installation_traegt_pfad_und_datei(tmp_path):  # AC-5/AC-6
