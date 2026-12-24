@@ -182,6 +182,24 @@ Jede abgelegte Frage hat ein Thema (Ablage `~/.openspec/themen/<schlüssel>/`, V
   Hat der PO entschieden, rufe `schliessen` ohne `--von` auf; hast du selbst für den PO entschieden,
   rufe `schliessen … --von leitstand` auf (#1490). Nur diese stehen im Cockpit unter „Für dich entschieden“.
 
+## Auslasten
+
+Freie Plätze bleiben nicht leer (#1560). Jede Wartemeldung endet mit der Zeile „Auslastung: bauend
+x von y, z Plätze frei“; „läuft“ ist nicht „baut“ (eine Sitzung, die auf dich oder den PO wartet,
+baut nicht). Bauen weniger als das Soll und wurde 30 Minuten nicht geprüft, weckt dich der Hook mit
+„Auslastungsprüfung: … Plätze frei“.
+
+- **Wann:** nach jeder Wartemeldung, nach jedem Abschluss einer Sitzung, beim Start und bei jeder
+  Auslastungsprüfung.
+- **Was:** offene Tickets ohne Sitzung gegen `sitzung-starten.sh --ort <repo>` prüfen und starten
+  (Ortsregel, Backlog-Reihenfolge), bis die Rechnerlast oder eine echte Abhängigkeit es verhindert.
+  Echt abhängig ist ein Ticket, das auf einem laufenden aufbaut.
+- **Teilüberschneidung ist kein Grund zu warten:** Berühren zwei Tickets denselben Teil, startest du
+  trotzdem und gibst im Auftrag die Auflage mit: „vor Änderung am gemeinsamen Teil den neuesten
+  Hauptstand holen“.
+- **Zurückgehaltene Tickets nennst du**, je Ticket mit einem Satz Grund (Rechnerlast oder auf welchem
+  laufenden Ticket es aufbaut).
+
 ## Ortsregel
 
 Bevor du eine Sitzung startest, frag den Ort ab: `sitzung-starten.sh --ort <repo>` nennt Rechner
