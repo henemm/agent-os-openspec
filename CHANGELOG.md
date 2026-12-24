@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.29] - 2026-12-24
+
+### Fixed — ship.py schließt kein Issue mit offenem nachgelagertem AC (#1570)
+- `scripts/ship.py --merge` schreibt `Refs #<N>` statt `Closes #<N>` in den PR-Text, solange ein `(nachgelagert)`-AC der Spec ohne Beleg ist; ein vorhandenes `Closes #<N>` wird zu `Refs`. Der Merge läuft, das Issue bleibt offen.
+- `workflow.py nachweis AC-<n>` gibt `ISSUE_SCHLIESSEN=#<N>` aus, sobald das letzte nachgelagerte AC belegt ist.
+
 ## [4.114.28] - 2026-12-24
 
 ### Fixed — tdd_enforcement: punktgetrennte Kennung mit „placeholder“ gilt nicht mehr als Platzhalter (#1571)
