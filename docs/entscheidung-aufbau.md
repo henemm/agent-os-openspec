@@ -26,3 +26,15 @@ weiter sichtbar ist. ❗ Du: Soll die Spalte ‚Heute fertig‘ entfallen?“
 **Im Briefing** steht der Teil 1–3 im Abschnitt `## Sichtbare Änderung` (nur bei sichtbaren Änderungen,
 höchstens 130 Wörter, zusätzlich zu den 150 der übrigen Abschnitte); ohne sichtbare Änderung bleibt das
 Briefing so kurz wie bisher. Alte Briefings ohne diesen Abschnitt bleiben gültig.
+
+## Nur Anforderungen, keine Architektur (#1531)
+
+Der PO bekommt keine Entscheidung über Bauteile, Steuerwege, Werkzeuge, Abbau oder die „Freigabe“ einer
+Erprobung; das entscheidet der Tech Lead (Leitstand) selbst und hält es im Issue fest. Gefragt wird der PO nur
+nach seiner **Anforderung**: was er erreichen, sehen oder vermeiden will, ohne technische Details.
+
+**Schlecht:** „Soll der Leitstand die feste Steuerung werden und der Dirigent entfallen?“
+**Gut:** „Soll dir bei wartenden Sitzungen nur gezeigt werden, was du entscheiden musst?“
+
+Tickets, deren „Fertig, wenn der PO … freigibt“ eine technische Umstellung meint, schließt der Tech Lead
+nach Beleg selbst.
