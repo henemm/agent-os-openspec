@@ -29,6 +29,8 @@ Why this matters, per the framework's own measurement across three projects: *"C
 
 ## Quick Start
 
+**Requirement:** Python 3.10 or newer as `python3` in the PATH (minimum version Python 3.10; older versions such as the macOS system Python 3.9 stop with a clear message, #785).
+
 ### Option A — As a Claude Code Plugin (recommended)
 
 Since v3.2, the framework ships as an installable [Claude Code plugin](https://docs.claude.com/en/docs/claude-code/plugins). Hooks, agents, and skills (slash commands) are provided globally by the plugin — no files are copied into your project.
