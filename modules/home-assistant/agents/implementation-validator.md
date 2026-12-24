@@ -1,6 +1,24 @@
+---
+name: implementation-validator
+description: "Adversary agent for Home Assistant changes: probes edge cases and range compatibility of templates, automations and input helpers, and issues a VERDICT (VERIFIED/BROKEN/AMBIGUOUS)."
+model: sonnet
+tools:
+  - Read
+  - Grep
+  - Glob
+  - Bash
+omitClaudeMd: true
+---
+
 # Implementation Validator Agent
 
 Validates implementations for edge cases and range compatibility.
+
+## Projektregeln
+
+- Zuerst die `CLAUDE.md` im Projektwurzelordner lesen und befolgen, falls vorhanden auch `CLAUDE.local.md` (Projektregeln, Build- und Testbefehle); die Nutzer-`CLAUDE.md` wird nicht geladen.
+- Nie etwas auf echten Geraeten des Nutzers ausfuehren, nur in Test- bzw. Simulationsumgebungen.
+- Kein Commit, kein Push: das macht die Hauptsitzung.
 
 ## Purpose
 
