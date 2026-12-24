@@ -1072,7 +1072,7 @@ def _plugin_enable_reason(cwd) -> str:
     data["enabledPlugins"] = plugins
     _hooks_on_path()
     from hook_utils import atomic_write_text
-    atomic_write_text(local, json.dumps(data, indent=2) + "\n", root=target)
+    atomic_write_text(local, json.dumps(data, indent=2) + "\n", root=target, keep_perms=True)
     return f"im Zielordner eingeschaltet ({key})"
 
 

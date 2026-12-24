@@ -1881,14 +1881,74 @@ def read_state_text(path, root=None) -> str:
     return _read_state_bytes(path, root).decode("utf-8")
 
 
-def _atomic_write_legacy(path, payload: bytes) -> None:
+_ACL_XATTR = "system.posix_acl_access"
+
+
+def _read_acl(target):
+    """Linux-POSIX-ACL der Datei (Pfad oder fd) lesen; None ohne Unterstuetzung (#1575)."""
+    try:
+        if isinstance(target, int):
+            return os.getxattr(target, _ACL_XATTR)
+        return os.getxattr(target, _ACL_XATTR, follow_symlinks=False)
+    except (OSError, AttributeError):
+        return None
+
+
+def _perms_of_path(path):
+    """(Modus, ACL) einer bestehenden regulaeren Datei, sonst None (#1575)."""
+    try:
+        st = os.lstat(str(path))
+    except OSError:
+        return None
+    if not stat.S_ISREG(st.st_mode):
+        return None
+    return stat.S_IMODE(st.st_mode), _read_acl(str(path))
+
+
+def _perms_at(dir_fd, name):
+    """Wie `_perms_of_path`, aber relativ zum geprueften Ordner-fd (#1575)."""
+    try:
+        st = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
+    except OSError:
+        return None
+    if not stat.S_ISREG(st.st_mode):
+        return None
+    acl = None
+    try:
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dir_fd)
+    except OSError:
+        fd = None
+    if fd is not None:
+        try:
+            acl = _read_acl(fd)
+        finally:
+            os.close(fd)
+    return stat.S_IMODE(st.st_mode), acl
+
+
+def _apply_perms(fd, perms) -> None:
+    """Modus, danach ACL auf die Temp-Datei uebertragen; ACL-Fehler schlucken (#1575)."""
+    if perms is None:
+        return
+    mode, acl = perms
+    os.fchmod(fd, mode)
+    if acl:
+        try:
+            os.setxattr(fd, _ACL_XATTR, acl)
+        except (OSError, AttributeError):
+            pass
+
+
+def _atomic_write_legacy(path, payload: bytes, keep_perms: bool = False) -> None:
     """Altes Verhalten ohne Wurzel: tempfile im Elternordner + os.replace."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    perms = _perms_of_path(path) if keep_perms else None
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(payload)
+            _apply_perms(f.fileno(), perms)
         os.replace(tmp, str(path))
     except Exception:
         try:
@@ -1898,18 +1958,20 @@ def _atomic_write_legacy(path, payload: bytes) -> None:
         raise
 
 
-def _atomic_write_at(path, payload: bytes, root) -> None:
+def _atomic_write_at(path, payload: bytes, root, keep_perms: bool = False) -> None:
     """Mit Wurzel (#422): Ordnerkette per dir_fd pruefen, tempfile im
     geprueften Ordner-fd, os.replace dort. Verweis in der Kette →
     UnsafeStateError, nichts geschrieben."""
     dir_fd, name = _walk_state_dirs(path, root, create=True)
     tmp = f".{os.urandom(8).hex()}.tmp"  # zielunabhaengig, NAME_MAX (#425)
     try:
+        perms = _perms_at(dir_fd, name) if keep_perms else None
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
                      0o600, dir_fd=dir_fd)
         try:
             with os.fdopen(fd, "wb") as f:
                 f.write(payload)
+                _apply_perms(f.fileno(), perms)
             os.replace(tmp, name, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
         except BaseException:
             try:
@@ -1921,23 +1983,27 @@ def _atomic_write_at(path, payload: bytes, root) -> None:
         os.close(dir_fd)
 
 
-def atomic_write_text(path, text: str, root=None) -> None:
-    """Text atomar schreiben; mit `root` ohne einem Verweis zu folgen (#422)."""
+def atomic_write_text(path, text: str, root=None, keep_perms: bool = False) -> None:
+    """Text atomar schreiben; mit `root` ohne einem Verweis zu folgen (#422).
+
+    `keep_perms=True`: Modus und Linux-ACL einer bestehenden Datei bleiben (#1575);
+    sonst und bei Neuanlage 0600.
+    """
     payload = text.encode("utf-8")
     if root is None:
-        _atomic_write_legacy(path, payload)
+        _atomic_write_legacy(path, payload, keep_perms)
     else:
-        _atomic_write_at(path, payload, root)
+        _atomic_write_at(path, payload, root, keep_perms)
 
 
-def atomic_write_json(path, data, root=None) -> None:
+def atomic_write_json(path, data, root=None, keep_perms: bool = False) -> None:
     """JSON atomar schreiben: tempfile im selben Ordner + os.replace.
 
     Neuer Inode: bricht harte Verweise und ersetzt einen Symlink an der
     Zielstelle durch eine normale Datei. Mit `root` wird die Ordnerkette
     wie beim Lesen geprueft (#422); ohne `root` altes Verhalten.
     """
-    atomic_write_text(path, json.dumps(data, indent=2), root=root)
+    atomic_write_text(path, json.dumps(data, indent=2), root=root, keep_perms=keep_perms)
 
 
 def _stop_lock_location(root=None) -> "tuple[Path, Path]":
