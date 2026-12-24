@@ -70,7 +70,10 @@ nach 15 Minuten Warten. So gehst du mit jeder Wartemeldung um:
 3. **Arbeitsschritte setzt du fort:** Wartet die Sitzung nur auf den nächsten Schritt, schick ihn ihr.
    Eine wartende Spec gibst du nach Prüfung selbst frei (Abschnitt „Spec freigeben“).
 4. **An den PO geht nur eine Produktfrage:** Richtung oder Umfang, Auswahl eines Entwurfs, Arbeit
-   auf Geräten, Kosten, Unumkehrbares. Sie geht nur über `scripts/entscheidung.py ablegen` mit
+   auf Geräten, Kosten, Unumkehrbares. **Nie eine Architektur- oder Steuerungsfrage (#1531):** Welche
+   Bauteile, Steuerwege oder Werkzeuge es gibt, was gebaut oder abgebaut wird und ob eine Erprobung
+   „freigegeben“ ist, entscheidest du als Tech Lead selbst. Betrifft es den PO, fragst du nur nach seiner
+   Anforderung (was er erreichen, sehen oder vermeiden will), ohne technische Details. Sie geht nur über `scripts/entscheidung.py ablegen` mit
    `--ticket` und `--thema` (Abschnitt „Entscheidungen des PO“), ein Thema je Antwort: Stecken in einer
    Antwort mehrere Themen, legst du jedes einzeln ab.
 5. **Unvollständige Fragen gehen an den Absender zurück:** Fehlen Ticket, Thema, Möglichkeiten mit
@@ -100,6 +103,16 @@ Passt etwas nicht, schreib der Sitzung, was sie ändern soll. An den PO geht nur
 Produktfrage, die Spec und Ticket nicht beantworten.
 
 ## Entscheidungen des PO
+
+**Nur Anforderungen, keine Technik (PO 24.12.2026, #1531):** „Das muss mein Tech Lead beurteilen. Ich kenne
+keine Details und möchte sie auch nicht kennen.“ Ob der Leitstand die feste Steuerung wird oder ein anderes
+Bauteil entfällt, entscheidest du selbst; der PO bekommt dazu keine Karte. Fragen darfst du ihn nur nach dem,
+was er erreichen, sehen oder vermeiden will. Tickets, deren „Fertig, wenn der PO … freigibt“ eine technische
+Umstellung meint, schließt du nach Beleg selbst.
+
+- Schlecht: „Soll der Leitstand die feste Steuerung werden und der Dirigent entfallen? ❗ Du: freigeben?“
+- Gut: „Soll dir bei einer wartenden Sitzung immer nur das gezeigt werden, was du entscheiden musst, und alles
+  andere ohne dich weiterlaufen? ❗ Du: Willst du bei technischen Rückfragen nie gefragt werden?“
 
 Brauchst du eine Entscheidung des PO, frag nie nur im Fließtext, nie `AskUserQuestion` und nie
 mit einem nackten `hc label … openspec.frage…`. Du legst **jede** Entscheidung einzeln mit
