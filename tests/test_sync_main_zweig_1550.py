@@ -129,3 +129,66 @@ def test_ac7_option_wirkt_nicht_bei_zweig_mit_eigenem_commit(repo):
     assert _reste(r) == {}
     assert (r.main / "x.txt").read_text() == "lokal anders\n"
     assert _out(res).strip() != ""
+
+
+# --- #1559: abweichende NICHT versionierte Dateien mit der Option sichern ---------------
+
+def _sauber(r) -> bool:
+    rest = [z for z in _g(r.main, "status", "--porcelain").splitlines()
+            if not z.endswith(".claude/")]
+    return rest == []
+
+
+def test_1559_ac1_option_sichert_abweichende_unversionierte_datei(repo):
+    r = repo
+    _auf_zweig(r, {"x.txt": "x1\n"}, {"x.txt": "x2\n", "neu.md": "neu in main\n"})
+    (r.main / "neu.md").write_text("lokal anders\n")  # unversioniert, in main anders
+    res = _sync_main_opt(r.wt)
+    assert res.returncode == 0, _out(res)
+    assert _branch(r) == "main" and _head(r.main) == _origin_tip(r)
+    assert (r.main / "neu.md").read_text() == "neu in main\n"
+    assert _reste(r).get("neu.md") == b"lokal anders\n"
+    assert "neu.md" in _out(res) and "agentos-reste" in _out(res)
+    assert _sauber(r)
+
+
+def test_1559_ac2_ohne_option_bleibt_alles_unveraendert(repo):
+    r = repo
+    _auf_zweig(r, {"x.txt": "x1\n"}, {"x.txt": "x2\n", "neu.md": "neu in main\n"})
+    (r.main / "neu.md").write_text("lokal anders\n")
+    before, snap = _head(r.main), _snapshot(r)
+    res = _sync_main(r.wt)
+    assert _branch(r) == "feat" and _head(r.main) == before
+    assert _snapshot(r) == snap and _reste(r) == {}
+    assert (r.main / "neu.md").read_text() == "lokal anders\n"
+    assert "neu.md" in _out(res)
+
+
+def test_1559_ac3_option_wirkt_nicht_bei_zweig_mit_eigenem_commit(repo):
+    r = repo
+    _auf_zweig(r, {"x.txt": "x1\n"}, {"neu.md": "neu in main\n"})
+    (r.main / "eigen.txt").write_text("eigen\n")
+    _g(r.main, "add", "eigen.txt")
+    _g(r.main, "commit", "-q", "-m", "eigener commit")
+    (r.main / "neu.md").write_text("lokal anders\n")
+    before = _head(r.main)
+    res = _sync_main_opt(r.wt)
+    assert _branch(r) == "feat" and _head(r.main) == before
+    assert _reste(r) == {}
+    assert (r.main / "neu.md").read_text() == "lokal anders\n"
+    assert _out(res).strip() != ""
+
+
+def test_1559_ac4_versionierte_und_unversionierte_abweichende_zugleich(repo):
+    r = repo
+    _auf_zweig(r, {"x.txt": "x1\n"}, {"x.txt": "x2\n", "neu.md": "neu in main\n"})
+    _local(r, "x.txt", "lokal anders\n")
+    (r.main / "neu.md").write_text("lokal anders\n")
+    res = _sync_main_opt(r.wt)
+    assert res.returncode == 0, _out(res)
+    assert _branch(r) == "main" and _head(r.main) == _origin_tip(r)
+    reste = _reste(r)
+    assert reste.get("x.txt") == b"lokal anders\n"
+    assert reste.get("neu.md") == b"lokal anders\n"
+    assert "x.txt" in _out(res) and "neu.md" in _out(res)
+    assert _sauber(r)
