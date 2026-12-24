@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: ~/Developer/agent-os-openspec/.claude/worktrees/fix-1556-selbstschliessen
+plugins: xdist-3.8.0
+collected 156 items
+
+tests/test_session_singleton_guard.py .................................. [ 21%]
+........................................................................ [ 67%]
+..................................................                       [100%]
+
+============================= 156 passed in 1.60s ==============================

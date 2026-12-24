@@ -1874,3 +1874,57 @@ def test_unborn_doubt_still_blocks(tmp_path, monkeypatch, damage):
     else:
         (git_dir / "reftable").mkdir()
     _assert_guard(repo, 2)
+
+
+# --- Issue #1556: Selbstschliessen der eigenen Sitzung im Hauptordner ---
+
+_SELF_CLOSE_ID_PREFIX = "ID=$(hc get $HC_TERMINAL_ID | jq -r '.labels[\"herdr.space\"]'); "
+
+_SELF_CLOSE_ALLOWED = [
+    # AC-1: direkte Formen
+    "hc kill $HC_TERMINAL_ID",
+    "herdr-app do space.close --id abc123 --confirmed true",
+    "herdr-app do space.close --id $ID --confirmed true",
+    # AC-2: zeitversetzt
+    'nohup sh -c "sleep 15; hc kill $HC_TERMINAL_ID" &',
+    'nohup sh -c "sleep 15; herdr-app do space.close --id abc123 --confirmed true" &',
+    'nohup sh -c "sleep 120; herdr-app do space.close --id $ID --confirmed true" &',
+    # Beispiel aus Issue #1556
+    _SELF_CLOSE_ID_PREFIX
+    + 'nohup sh -c "sleep 15; herdr-app do space.close --id $ID --confirmed true" &',
+]
+
+_SELF_CLOSE_BLOCKED = [
+    # AC-3: schreibende Befehle und angehaengte Fremdbefehle
+    "git stash",
+    "rm -rf x",
+    "hc kill $HC_TERMINAL_ID; rm x",
+    'nohup sh -c "sleep 5; rm x" &',
+    'nohup sh -c "sleep 500; hc kill $HC_TERMINAL_ID" &',
+    'nohup sh -c "sleep 15; hc kill $HC_TERMINAL_ID; rm x" &',
+    _SELF_CLOSE_ID_PREFIX + "rm x",
+    # AC-4: space.close ohne --id oder ohne --confirmed true
+    "herdr-app do space.close",
+    "herdr-app do space.close --confirmed true",
+    "herdr-app do space.close --id abc123",
+    "herdr-app do space.close --id abc123 --confirmed false",
+    'nohup sh -c "sleep 15; herdr-app do space.close --id abc123" &',
+]
+
+
+@pytest.mark.parametrize("command", _SELF_CLOSE_ALLOWED)
+def test_self_close_command_allowed_in_main_repo(command, tmp_path, monkeypatch):
+    """AC-1/AC-2 (#1556): Selbstschliess-Befehle laufen im Hauptordner durch."""
+    _hermetic_guard(monkeypatch, tmp_path)
+    payload = _make_guard_payload("Bash", _repo_cwd(tmp_path))
+    payload["tool_input"] = {"command": command}
+    assert _run_guard(payload) == 0
+
+
+@pytest.mark.parametrize("command", _SELF_CLOSE_BLOCKED)
+def test_self_close_variants_blocked_in_main_repo(command, tmp_path, monkeypatch):
+    """AC-3/AC-4 (#1556): alles andere bleibt im Hauptordner gesperrt."""
+    _hermetic_guard(monkeypatch, tmp_path)
+    payload = _make_guard_payload("Bash", _repo_cwd(tmp_path))
+    payload["tool_input"] = {"command": command}
+    assert _run_guard(payload) == 2

@@ -320,6 +320,39 @@ def _is_sync_main_command(tool_name: str, tool_input: dict, cwd: str) -> bool:
         return False
 
 
+_SELF_CLOSE_DIRECT = (
+    r"(?:hc kill \$HC_TERMINAL_ID"
+    r"|herdr-app do space\.close --id (?:[A-Za-z0-9_-]+|\$ID) --confirmed true)"
+)
+_SELF_CLOSE_RE = re.compile(
+    r"(?P<direct>" + _SELF_CLOSE_DIRECT + r")"
+    r"|(?:" + re.escape(
+        "ID=$(hc get $HC_TERMINAL_ID | jq -r '.labels[\"herdr.space\"]'); "
+    ) + r")?"
+    r'nohup sh -c "sleep (?P<delay>\d{1,3}); ' + _SELF_CLOSE_DIRECT + r'" &'
+)
+
+
+def _is_self_close_command(tool_name: str, tool_input: dict) -> bool:
+    """Bash-Ausnahme im Haupt-Ordner (#1556): die eigene Sitzung schliessen.
+
+    Nur feste Formen per Vollmuster, keine freie Shell-Syntax:
+    `hc kill $HC_TERMINAL_ID`, `herdr-app do space.close --id <Kennung>
+    --confirmed true`, jeweils auch als `nohup sh -c "sleep <N>; <Befehl>" &`
+    (N hoechstens 120), optional mit festem `ID=$(hc get ...)`-Praefix.
+    """
+    if tool_name != "Bash":
+        return False
+    command = (tool_input or {}).get("command")
+    if not isinstance(command, str):
+        return False
+    match = _SELF_CLOSE_RE.fullmatch(command.strip())
+    if not match:
+        return False
+    delay = match.group("delay")
+    return delay is None or int(delay) <= 120
+
+
 # Verwaltende workflow.py-Unterbefehle, die im Haupt-Ordner erlaubt sind (#741).
 _MAIN_WORKFLOW_SUBCOMMANDS = frozenset({
     "queue", "claim", "status", "context", "resume", "waiting",
@@ -817,6 +850,10 @@ def _do_guard(payload: dict) -> None:
 
     # Haupt-Ordner nachziehen (#169): genau ein fester Befehl, s. _is_sync_main_command.
     if _is_sync_main_command(tool_name, tool_input, cwd):
+        sys.exit(0)
+
+    # Eigene Sitzung schliessen (#1556), s. _is_self_close_command.
+    if _is_self_close_command(tool_name, tool_input):
         sys.exit(0)
 
     # Workflow-Verwaltung im Haupt-Ordner (#741), s. _is_main_workflow_admin_command.
