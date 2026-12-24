@@ -421,21 +421,65 @@ def closes_hindernis(number: int, issue: "int | None", ensured: bool) -> "str | 
     return "kein Workflow mit Issue-Nummer bekannt und im PR-Text steht keiner"
 
 
-def ensure_closes(number: int, issue: int) -> bool:
-    """Schließ-Vermerk `Closes #<issue>` im PR-Text sicherstellen (#906)."""
+def _wf_quiet() -> "dict | None":
+    """Workflow-State ohne Hinweise auf stderr (#1570); Ersatz ohne `quiet` toleriert."""
+    try:
+        return _shipping_workflow(quiet=True)
+    except TypeError:
+        return _shipping_workflow()
+
+
+def _deferred_open(wf: "dict | None") -> "list[str]":
+    """Nachgelagerte ACs der Spec ohne Beleg (#1570), fail-open: unlesbar -> leer."""
+    spec_file = (wf or {}).get("spec_file")
+    wf_py = _workflow_py()
+    if not spec_file or not wf_py:
+        return []
+    hooks = str(Path(wf_py).parent)
+    if hooks not in sys.path:
+        sys.path.insert(0, hooks)
+    try:
+        from adversary_dialog import deferred_labels
+        top = _git("rev-parse", "--show-toplevel").stdout.strip() or "."
+        path = Path(spec_file)
+        deferred = deferred_labels(str(path if path.is_absolute() else Path(top) / path))
+    except Exception:
+        return []
+    evidence = wf.get("post_merge_evidence")
+    evidence = evidence if isinstance(evidence, dict) else {}
+    return sorted(ac for ac in deferred if not evidence.get(ac))
+
+
+def ensure_closes(number: int, issue: int, schliessen: bool = True) -> bool:
+    """Schließ-Vermerk `Closes #<issue>` im PR-Text sicherstellen (#906).
+
+    `schliessen=False` (#1570, nachgelagertes AC offen): `Refs #<issue>` statt `Closes`;
+    ein vorhandener Schließ-Vermerk für das Issue wird zu `Refs`."""
     body = _pr_body(number)
     if body is None:
         return False
-    if _has_closes(body, issue):
+    if not schliessen:
+        refs = re.compile(rf"\bRefs\s+#{issue}(?!\d)", re.IGNORECASE)
+        if _has_closes(body, issue):
+            new = re.sub(rf"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)(\s+)#{issue}(?!\d)",
+                         f"Refs #{issue}", body, flags=re.IGNORECASE)
+        elif refs.search(body):
+            return True
+        else:
+            new = (body.rstrip() + "\n\n" if body.strip() else "") + f"Refs #{issue}"
+        if new == body:
+            return True
+    elif _has_closes(body, issue):
         return True
-    new = (body.rstrip() + "\n\n" if body.strip() else "") + f"Closes #{issue}"
+    else:
+        new = (body.rstrip() + "\n\n" if body.strip() else "") + f"Closes #{issue}"
     # REST statt `gh pr edit`: das fragt in gh 2.45 das abgeschaffte `projectCards` ab (#912)
     res = _gh("api", "-X", "PATCH", f"repos/{{owner}}/{{repo}}/pulls/{number}", "-f", f"body={new}")
     if res.returncode != 0:
         _note(f"PR-Text ergänzen fehlgeschlagen: {res.stderr.strip()[:300]}")
         return False
     body = _pr_body(number)
-    return body is not None and _has_closes(body, issue)
+    return body is not None and (_has_closes(body, issue) == schliessen)
 
 
 def classify(rollup: list) -> "tuple[str, list[str]]":
@@ -784,7 +828,11 @@ def main(argv: "list[str] | None" = None) -> int:
     base = _strip_origin(pr.get("baseRefName")) or base  # #876: echte Basis des PR
     print(f"PR={pr.get('url', '')}")
     issue = _issue_number()  # #906: Schließ-Vermerk sicherstellen, auch ohne --merge
-    closes_ok = bool(issue) and ensure_closes(number, issue)
+    offen = _deferred_open(_wf_quiet()) if issue else []
+    if offen:
+        _note(f"{', '.join(offen)} nachgelagert ohne Nachweis: `Refs #{issue}` statt `Closes`")
+    closes_ok = bool(issue) and (ensure_closes(number, issue, False) if offen
+                                   else ensure_closes(number, issue))
     if args.no_wait:
         print("CI=skipped")
         print("MERGED=skipped")

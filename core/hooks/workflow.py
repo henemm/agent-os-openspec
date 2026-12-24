@@ -3971,6 +3971,11 @@ def cmd_nachweis(args: list[str]) -> None:
     data["post_merge_evidence"] = evidence
     _save_active(data)
     print(f"Nachweis für {ac} gespeichert ({name}).")
+    if all(evidence.get(a) for a in deferred):  # #1570: ship.py schrieb nur `Refs`
+        issue = str(data.get("issue_number") or data.get("issue") or "").lstrip("#")
+        if issue.isdigit():
+            print(f"ISSUE_SCHLIESSEN=#{issue} (alle nachgelagerten ACs belegt; "
+                  f"nach Phase 8: gh issue close {issue})")
 
 
 def _evidence_reason(target: str, data: dict) -> "str | None":
