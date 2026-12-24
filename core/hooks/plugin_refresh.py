@@ -594,7 +594,14 @@ def do_update(settings: dict, clock: Clock) -> None:
             if isinstance(result, dict) and result.get("newVersion"):
                 versions.append(str(result["newVersion"]))
     if settings.get("prune_stale") is not False:
-        prune_stale(original)
+        # #751: nach den Updates frisch lesen, sonst entfällt das Aufräumen, sobald
+        # `claude` die Datei neu geschrieben hat.
+        try:
+            fresh = _installed_path().read_bytes()
+        except Exception:
+            fresh = None
+        if fresh is not None:
+            prune_stale(fresh)
     sync_leitstand()
     _log("installiert: " + (", ".join(sorted(set(versions))) or "keine Meldung"))
     if versions:
