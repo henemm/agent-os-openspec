@@ -47,12 +47,15 @@ function projektname(labels, cwd, vorsatz, rechnerJson, home) {
   return cwd.match(/^\/(?:home|Users)\/[^/]+\/(?:Developer\/)?([^/]+)/)?.[1] ?? name; // Benutzerordner eines anderen Rechners
 }
 
+// „Server“ ist nur der Schlüssel der Rechnerliste; angezeigt wird der Name des Rechners (#1532).
+export const rechnerAnzeige = name => (name === "Server" ? "rennwienix" : name);
+
 function rechnername(vorsatz, rechnerJson) {
   if (!vorsatz) return "dieser Mac";
   let daten = {};
   try { daten = JSON.parse(rechnerJson) ?? {}; } catch { daten = {}; }
   const passt = ([name, e]) => [name, e?.ssh].some(n => text(n).toLowerCase() === vorsatz.toLowerCase());
-  return Object.entries(daten).find(passt)?.[0] ?? (vorsatz === "rennwienix" ? "Server" : vorsatz);
+  return rechnerAnzeige(Object.entries(daten).find(passt)?.[0] ?? vorsatz);
 }
 
 // Claude-Sitzungen aller Rechner, ohne Teilagenten und Shells. `repoVon(vorsatz, cwd)`: GitHub-Repo der Arbeitskopie (#1264).
