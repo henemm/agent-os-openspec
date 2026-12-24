@@ -120,7 +120,8 @@ def lesen(rechner: str, projekt, selbst: str) -> dict:
             continue
         gesehen.add(adr)
         blocked = _status(t) == "blocked"
-        eintrag = {"name": t.get("where") or "", "wartet": None, "grund": "", "cwd": t.get("cwd")}
+        eintrag = {"name": t.get("where") or "", "wartet": None, "grund": "", "cwd": t.get("cwd"),
+                   "status": _status(t)}
         if blocked or adr not in rollen:
             try:
                 g = _hc(rechner, ["get", adr, "--json"])
@@ -333,6 +334,81 @@ def _takt() -> float:
         return 20.0
 
 
+def ist_bauend(status, turn) -> bool:
+    """#1560 AC-1: bauend = Status `working` und `openspec.turn` weder `wartet` noch `du`."""
+    return status == "working" and turn not in ("wartet", "du")
+
+
+def soll() -> int:
+    """#1560 AC-2: Soll bauender Sitzungen aus OPENSPEC_LEITSTAND_SOLL, sonst `soll` in
+    ~/.openspec/leitstand.json, sonst 3."""
+    wert = os.environ.get("OPENSPEC_LEITSTAND_SOLL")
+    if wert is None:
+        try:
+            daten = json.loads((Path.home() / ".openspec" / "leitstand.json").read_text())
+            wert = daten.get("soll") if isinstance(daten, dict) else None
+        except (OSError, ValueError):
+            wert = None
+    try:
+        n = int(wert)
+    except (TypeError, ValueError):
+        return 3
+    return n if n > 0 else 3
+
+
+def pruef_frist() -> float:
+    """#1560 AC-3: Sekunden zwischen zwei Auslastungsprüfungen (Standard 1800)."""
+    try:
+        wert = float(os.environ.get("OPENSPEC_LEITSTAND_AUSLASTUNG", "1800"))
+        return wert if wert > 0 else 1800
+    except ValueError:
+        return 1800
+
+
+def faellig(letzte, jetzt, bauend, soll, frist) -> bool:
+    """#1560 AC-3: Prüfung fällig, wenn weniger als Soll bauen und seit `frist` Sekunden
+    nicht geprüft wurde (`letzte` None: nie geprüft, sofort fällig)."""
+    return bauend < soll and (letzte is None or jetzt - letzte >= frist)
+
+
+def bauend_zaehlen(gelesen: dict) -> int:
+    """#1560 AC-1: bauende Sitzungen; `turn` per `hc get` nur für `working`-Sitzungen.
+    Unlesbares `turn` gilt als bauend (lieber kein Wecken als ein falsches)."""
+    n = 0
+    for rechner, sitzungen in gelesen.items():
+        for adr, info in sitzungen.items():
+            if not isinstance(info, dict) or info.get("status") != "working":
+                continue
+            try:
+                g = _hc(rechner, ["get", adr, "--json"])
+                labels = g.get("labels") if isinstance(g, dict) else None
+                turn = labels.get("openspec.turn") if isinstance(labels, dict) else None
+            except (OSError, ValueError, subprocess.SubprocessError):
+                turn = None
+            n += ist_bauend("working", turn)
+    return n
+
+
+def auslastung(bauend: int, soll_: int) -> str:
+    return f"Auslastung: bauend {bauend} von {soll_}, {max(0, soll_ - bauend)} Plätze frei"
+
+
+def _pruef_laden(pfad: Path):
+    try:
+        return float(pfad.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def _pruef_speichern(pfad: Path, zeit: float) -> None:
+    try:
+        tmp = pfad.with_name(pfad.name + f".{os.getpid()}.tmp")
+        tmp.write_text(repr(zeit))
+        os.replace(tmp, pfad)
+    except OSError:
+        pass
+
+
 _POOL = {}
 _LAUFEND = {}  # Rechner -> laufende Abfrage; ein Haenger wird nicht erneut gestartet
 
@@ -364,8 +440,10 @@ def _runde(rechner: list, projekt, selbst: str):
 
 
 def main() -> int:
+    ereignis = None
     try:
-        sys.stdin.read()
+        eingabe = json.loads(sys.stdin.read() or "{}")
+        ereignis = eingabe.get("hook_event_name") if isinstance(eingabe, dict) else None
     except Exception:
         pass
     if herdr_env.umgebung() != "hc":
@@ -398,10 +476,27 @@ def main() -> int:
     except OSError:
         return 0  # ein anderes Programm wartet schon fuer diesen Leitstand
 
+    return _warten(ordner, datei, projekt, selbst, ereignis)
+
+
+def _letzte_pruefung(ppfad: Path, ereignis):
+    """#1560: beim Sitzungsstart sofort fällig; sonst die gespeicherte Zeit, ohne sie beginnt
+    die Frist jetzt (der Prozess startet nach jedem Wecken neu)."""
+    if ereignis == "SessionStart":
+        return None
+    letzte = _pruef_laden(ppfad)
+    if letzte is None:
+        letzte = time.time()
+        _pruef_speichern(ppfad, letzte)
+    return letzte
+
+
+def _warten(ordner: Path, datei: str, projekt, selbst: str, ereignis) -> int:
     eltern, claude = os.getppid(), _claude_pid()
     rechner, takt = rechner_liste(), _takt()
-    pfad = ordner / f"{datei}.json"
-    stand = _laden(pfad)
+    pfad, ppfad = ordner / f"{datei}.json", ordner / f"{datei}.pruefung"
+    stand, soll_, frist = _laden(pfad), soll(), pruef_frist()
+    letzte = _letzte_pruefung(ppfad, ereignis)
     while True:
         if os.getppid() != eltern or (claude and not _lebt(claude)):
             return 0
@@ -416,13 +511,24 @@ def main() -> int:
             continue
         stand = neu
         zeilen += themen_erledigen(neu, gelesen, selbst, projekt=projekt)
-        if zeilen:
-            text = [KOPF] + zeilen
-            if aus:
-                text.append("- nicht erreichbar: " + ", ".join(aus))
-            sys.stderr.write("\n".join(text) + "\n")
-            sys.stderr.flush()
-            return 2
+        jetzt = time.time()
+        frist_um = letzte is None or jetzt - letzte >= frist
+        if zeilen or frist_um:  # #1560 AC-1: turn nur bei Meldung oder fälliger Prüfung
+            bauend = bauend_zaehlen(gelesen)
+            text = [KOPF] + zeilen if zeilen else None
+            if not zeilen and faellig(letzte, jetzt, bauend, soll_, frist):
+                text = [f"Auslastungsprüfung: {soll_ - bauend} Plätze frei (automatische Meldung "
+                        "von Herdr, nicht vom PO); offene Tickets ohne Sitzung prüfen und starten, "
+                        "siehe Abschnitt „Auslasten“ in leitstand.md."]
+            letzte = jetzt
+            _pruef_speichern(ppfad, jetzt)
+            if text:
+                text.append(auslastung(bauend, soll_))
+                if aus:
+                    text.append("- nicht erreichbar: " + ", ".join(aus))
+                sys.stderr.write("\n".join(text) + "\n")
+                sys.stderr.flush()
+                return 2
         time.sleep(takt)
 
 
