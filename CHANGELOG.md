@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.27] - 2026-12-24
+
+### Fixed — Cockpit erkennt Leitstand, der aus der Vorlage über `sh -c` startete (#1565)
+- `sitzungen()` im Cockpit zählt eine Sitzung auch dann als Claude-Sitzung, wenn sie die Rolle `leitstand` trägt oder `claude` als Wort in der Shell-Befehlszeile steht; Leitstände auf anderen Rechnern werden dadurch gefunden (Folge von #1561).
+
 ## [4.114.26] - 2026-12-24
 
 ### Fixed — sync-main sichert abweichende unversionierte Dateien (#1559)
