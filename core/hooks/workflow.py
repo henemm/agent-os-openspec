@@ -426,8 +426,10 @@ def _verdicts(data: dict) -> list:
     results = data.get("adversary_results")
     if not isinstance(results, list):
         return []
-    return [e["verdict"].strip().upper() for e in results
-            if isinstance(e, dict) and isinstance(e.get("verdict"), str)]
+    out = [e["verdict"].strip().upper() for e in results
+           if isinstance(e, dict) and isinstance(e.get("verdict"), str)]
+    # ABORTED/ENV (Timeout, Umgebungsfehler) zaehlen nicht (#1569)
+    return [v for v in out if not v.startswith(("ABORTED", "ENV"))]
 
 
 def _recheck_open(data: dict) -> bool:
@@ -5103,7 +5105,7 @@ def cmd_set_verdict(args: list[str]) -> None:
     AMBIGUOUS ueber die CLI wuerden die Sperre aufheben (selbst-zertifizierbar,
     #578 F001) und werden abgelehnt; sie schreibt nur qa_gate.
     """
-    usage = "Usage: workflow.py set-verdict BROKEN[:<Grund>] [--source validate|adversary]"
+    usage = "Usage: workflow.py set-verdict BROKEN|ABORTED|ENV[:<Grund>] [--source validate|adversary]"
     source = "manual"
     rest: list[str] = []
     i = 0
@@ -5121,9 +5123,9 @@ def cmd_set_verdict(args: list[str]) -> None:
     if not verdict:
         print(usage, file=sys.stderr)
         sys.exit(1)
-    if not verdict.upper().startswith("BROKEN"):
+    if not verdict.upper().startswith(("BROKEN", "ABORTED", "ENV")):
         print(
-            f"ERROR: set-verdict nimmt nur BROKEN an, nicht '{verdict}' (#578). "
+            f"ERROR: set-verdict nimmt nur BROKEN, ABORTED und ENV an, nicht '{verdict}' (#578). "
             "VERIFIED/AMBIGUOUS setzt ausschliesslich qa_gate.py nach geprueftem "
             "Dialog-Artefakt; ein Befehl, der das Adversary-Limit aufhebt, waere "
             "selbst-zertifizierbar.\n" + usage,
