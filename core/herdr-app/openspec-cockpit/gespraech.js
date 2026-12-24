@@ -2,6 +2,7 @@
 // leitstand.js kopiert das Einrichten aus dem Mod openspec-leitstand daneben.
 import { liesRechner, projekte, startbefehl, bereichsName } from "./leitstand.js";
 import { gruppe, anzeigeName } from "./projekte.js";
+import { rechnerAnzeige } from "./modell.js";
 
 const gleich = (a, b) => Boolean(a && b) && gruppe(a) === gruppe(b); // dieselbe Projektgruppe wie im Cockpit (#1264)
 const maschineAus = adresse => (adresse?.includes("/") ? adresse.slice(0, adresse.lastIndexOf("/")) : null);
@@ -19,7 +20,7 @@ export function empfaenger(sitzungen, rechnerJson, maschinen, zuordnung = {}) {
     .map(s => ({ projekt: anzeigeName(s.projekt), repo: s.repo ?? null, adresse: s.address, rechner: s.rechner, sitzung: s, ort: null, erreichbar: verbunden(maschinen, maschineAus(s.address)) }));
   const startbar = projekte(liesRechner(rechnerJson).rechner, zuordnung).filter(p => !laufend.some(e => gleich(e, { repo: p.repo })))
     .filter((p, i, alle) => !alle.slice(0, i).some(a => gleich({ repo: a.repo }, { repo: p.repo }))) // ein Eintrag je Gruppe (#1264)
-    .map(p => ({ projekt: anzeigeName(p.repo), repo: p.repo, adresse: null, rechner: p.rechner, sitzung: null, ort: p, erreichbar: verbunden(maschinen, p.maschine) }));
+    .map(p => ({ projekt: anzeigeName(p.repo), repo: p.repo, adresse: null, rechner: rechnerAnzeige(p.rechner), sitzung: null, ort: p, erreichbar: verbunden(maschinen, p.maschine) }));
   return [...laufend, ...startbar];
 }
 
