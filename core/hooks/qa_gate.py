@@ -387,6 +387,8 @@ _DE_FAIL_RES = (
 _DE_RED_RE = re.compile(r"(?i)\bnicht\s+(?:ok|bestanden|ausgef\w+)|Traceback \(")
 _DE_OK_RE = re.compile(r"(?i)\b(\d+)\s+(?:(?!nicht\b)\w+\s+)?(?:bestanden|ok)\b")
 _DE_TESTWORT_RE = re.compile(r"(?i)test|pr[uü]fung|check")
+# #1496: "N bestanden, 0 fehlgeschlagen" ist als Zaehlerpaar selbst Beleg, auch ohne Testwort.
+_DE_ZAEHLERPAAR_RE = re.compile(r"(?i)\b[1-9]\d*\s+bestanden\s*,\s*0\s+fehlgeschlagen\b")
 _VITEST_LINE_RE = re.compile(r"(?m)^[ \t]*(?:Test Files|Tests)\s+(.*)$")
 _VITEST_ERR_RE = re.compile(r"(?m)^[ \t]*(?:Errors\s+\d+|.*Unhandled Errors)")
 
@@ -416,7 +418,8 @@ def _evaluate_summary(content: str, traceback_red: bool = True) -> "tuple[bool, 
         return True, "Tests PASSED (Vitest ohne Fehlschlaege)"
     tail = [ln for ln in content.splitlines() if ln.strip()][-3:]
     for line in tail:
-        if (_DE_TESTWORT_RE.search(line) and any(int(n) for n in _DE_OK_RE.findall(line))
+        if _DE_ZAEHLERPAAR_RE.search(line) or (
+                _DE_TESTWORT_RE.search(line) and any(int(n) for n in _DE_OK_RE.findall(line))
                 and any(rx.search(line) for rx in _DE_FAIL_RES)):
             return True, "Tests PASSED (deutsche Zusammenfassung ohne Fehlschlaege)"
     return None
