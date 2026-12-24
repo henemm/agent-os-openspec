@@ -566,6 +566,7 @@ class SyncResult:
         self.reason, self.upstream = reason, upstream
         self.lock_moved: "Path | None" = None  # gesicherte index.lock (#1141)
         self.switched_from: "str | None" = None  # Zweigwechsel auf den Standardzweig (#1550)
+        self.saved_files: list = []  # einzeln genannte gesicherte Dateien (Option, #1550)
         self.saved: "Path | None" = None  # Sicherungsordner agentos-reste/<Zeit> (#1550)
 
 
@@ -698,13 +699,14 @@ def _heal(folder: Path, upstream: str, left) -> "tuple[str | None, list]":
         return None, []
 
 
-def _heal_remnants(folder: Path, upstream: str, left,
-                   pyc_ok: bool = False) -> "tuple[str | None, list]":
+def _heal_remnants(folder: Path, upstream: str, left, pyc_ok: bool = False,
+                   differing_ok: bool = False) -> "tuple[str | None, list]":
     """Reste eines abgebrochenen Nachziehens sichern und herstellen (#1141); wirft nie,
     jeder Fehler blockiert wie bisher."""
     try:
         import main_folder_heal
-        reason, remnants = main_folder_heal.heal_remnants(folder, upstream, left(8), pyc_ok)
+        reason, remnants = main_folder_heal.heal_remnants(folder, upstream, left(8), pyc_ok,
+                                                         differing_ok)
     except Exception:
         return _UNSAVED, []
     if reason is None:
@@ -758,19 +760,21 @@ def _saved_dir(*moved: list) -> "Path | None":
 
 
 def _leave_branch(folder: Path, current: "str | None", branch: str, upstream: str,
-                  deadline: float, left) -> "tuple[str | None, Path | None]":
+                  deadline: float, left,
+                  save_differing: bool = False) -> "tuple[str | None, Path | None, list]":
     """Hauptordner von einem ausgelieferten Zweig auf den Standardzweig holen (#1550).
     (Grund, Sicherungsordner): Grund gesetzt heisst nichts geaendert. Nie loeschen."""
     base = _branch_reason(current, branch)
     if current is None:
-        return base, None
+        return base, None, []
     if _git(["merge-base", "--is-ancestor", f"refs/heads/{current}", upstream],
             folder, left(2)) is None:
-        return f"{base}; er enthält Eigenes, das nicht in {upstream} steht", None
+        return f"{base}; er enthält Eigenes, das nicht in {upstream} steht", None, []
     reason = _blocker(folder, upstream, left)
     remnants: list = []
     if reason == _UNSAVED:
-        reason, remnants = _heal_remnants(folder, upstream, left, pyc_ok=True)
+        reason, remnants = _heal_remnants(folder, upstream, left, pyc_ok=True,
+                                         differing_ok=save_differing)
     moved: list = []
     if reason is None:
         reason, moved = _heal(folder, upstream, left)
@@ -778,12 +782,14 @@ def _leave_branch(folder: Path, current: "str | None", branch: str, upstream: st
         reason = f"Der Wechsel auf {branch} ist fehlgeschlagen"
     if reason is not None:
         _restore(moved, remnants)
-        return f"{base}; {reason}", None
-    return None, _saved_dir(remnants, moved)
+        return f"{base}; {reason}", None, []
+    names = sorted(str(src.relative_to(folder)) for src, _d in remnants) if save_differing else []
+    return None, _saved_dir(remnants, moved), names
 
 
 def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
-                 default_branch_only: bool, leave_branch: bool = False) -> SyncResult:
+                 default_branch_only: bool, leave_branch: bool = False,
+                 save_differing: bool = False) -> SyncResult:
     def left(cap: float) -> float:
         return max(0.1, min(cap, deadline - _monotonic()))
 
@@ -810,7 +816,8 @@ def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
         if not leave_branch:
             return SyncResult("nicht_nachgezogen", folder, behind,
                               _branch_reason(current, branch), upstream)
-        why, saved = _leave_branch(folder, current, branch, upstream, deadline, left)
+        why, saved, names = _leave_branch(folder, current, branch, upstream, deadline, left,
+                                          save_differing)
         if why:
             return SyncResult("nicht_nachgezogen", folder, behind, why, upstream)
         switched = current
@@ -820,6 +827,7 @@ def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
                               reason="Rückstand nicht messbar")
     res = _sync_branch(folder, branch, upstream, behind, deadline, left)
     res.switched_from, res.saved = switched, saved
+    res.saved_files = names if switched else []
     return res
 
 
@@ -842,7 +850,7 @@ def _heal_lock(folder: Path, end: float) -> "Path | None":
 def sync_folder(folder, *, fetch_timeout: float = _FETCH_TIMEOUT_S,
                 deadline: "float | None" = None,
                 default_branch_only: bool = False, heal_lock: bool = False,
-                leave_branch: bool = False) -> SyncResult:
+                leave_branch: bool = False, save_differing: bool = False) -> SyncResult:
     """Gemeinsamer Kern (#1069): Fetch, Rueckstand, Ausschlussgruende, `merge --ff-only`;
     `default_branch_only` (Ausloeser aus einem Worktree) nur der Standardzweig;
     `heal_lock` (nur `sync-main`, #1141) sichert eine verwaiste `index.lock`;
@@ -850,7 +858,8 @@ def sync_folder(folder, *, fetch_timeout: float = _FETCH_TIMEOUT_S,
     try:
         end = deadline if deadline is not None else _monotonic() + _TOTAL_BUDGET_S
         lock = _heal_lock(Path(folder), end) if heal_lock else None
-        res = _sync_folder(Path(folder), fetch_timeout, end, default_branch_only, leave_branch)
+        res = _sync_folder(Path(folder), fetch_timeout, end, default_branch_only, leave_branch,
+                           save_differing)
         res.lock_moved = lock
         return res
     except Exception as exc:

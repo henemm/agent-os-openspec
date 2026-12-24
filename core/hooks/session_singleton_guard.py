@@ -303,8 +303,9 @@ def _is_sync_main_command(tool_name: str, tool_input: dict, cwd: str) -> bool:
             return False
         import shlex
         tokens = shlex.split(command)
-        if len(tokens) != 3 or tokens[0] not in ("python", "python3") \
-                or tokens[2] != "sync-main":
+        if len(tokens) not in (3, 4) or tokens[0] not in ("python", "python3") \
+                or tokens[2] != "sync-main" \
+                or (len(tokens) == 4 and tokens[3] != "--abweichende-sichern"):
             return False
         script = Path(tokens[1])
         if not script.is_absolute():
@@ -1004,6 +1005,9 @@ def _sync_main_message(res) -> "tuple[int, str]":
         saved = getattr(res, "saved", None)
         msg += (f" Vom Zweig {res.switched_from} auf den Standardzweig gewechselt"
                 + (f", Reste gesichert in {saved}." if saved else "."))
+        files = getattr(res, "saved_files", None)
+        if files:
+            msg += " Gesichert (nicht geloescht): " + ", ".join(files) + "."
     return code, msg
 
 
@@ -1022,7 +1026,7 @@ def _sync_main_status(res) -> "tuple[int, str]":
     return 1, f"{res.reason or 'Nachziehen nicht moeglich'} — nichts geaendert."
 
 
-def _do_sync_main() -> None:
+def _do_sync_main(save_differing: bool = False) -> None:
     """Haupt-Ordner per fetch + merge --ff-only nachziehen (#169, #1069).
 
     Aus einem Worktree wirkt der Befehl auf den zugehoerigen Haupt-Ordner (erster
@@ -1057,7 +1061,7 @@ def _do_sync_main() -> None:
             main or Path(cwd), fetch_timeout=_SYNC_MAIN_FETCH_TIMEOUT_S,
             deadline=time.monotonic() + _SYNC_MAIN_BUDGET_S,
             default_branch_only=main is not None, heal_lock=True,
-            leave_branch=main is not None)
+            leave_branch=main is not None, save_differing=save_differing)
         code, msg = _sync_main_message(res)
     except SystemExit:
         raise
@@ -1091,7 +1095,7 @@ def main() -> None:
         _do_claim(sys.argv[2:])
         return
     if mode == "sync-main":
-        _do_sync_main()
+        _do_sync_main("--abweichende-sichern" in sys.argv[2:])
         return
     payload = _read_payload()
     if mode == "register":

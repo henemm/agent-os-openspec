@@ -319,7 +319,8 @@ def _is_pyc(rel: str) -> bool:
 
 
 def _classify_remnants(folder: Path, upstream: str, deadline: float,
-                       pyc_ok: bool = False) -> "tuple[str | None, list[str]]":
+                       pyc_ok: bool = False,
+                       differing_ok: bool = False) -> "tuple[str | None, list[str]]":
     """(Grund, betroffene Pfade): Grund gesetzt heisst blockieren. `pyc_ok` (Zweigwechsel,
     #1550): geaenderte `__pycache__/*.pyc` gelten als Rest und werden mitgesichert."""
     if _run(["diff", "--cached", "--name-only", "-z"], folder, deadline):
@@ -330,6 +331,8 @@ def _classify_remnants(folder: Path, upstream: str, deadline: float,
                                   upstream], folder, deadline)))
     if not changed:
         return _UNSAVED, []
+    if differing_ok:  # ausdrueckliche Option (#1550): alles Geaenderte wird gesichert
+        return None, changed
     pyc = [rel for rel in changed if pyc_ok and _is_pyc(rel)]
     if pyc:
         reason, paths = _classify_remnants_rest(folder, upstream, deadline,
@@ -377,7 +380,7 @@ def restore_remnants(moved: "list[tuple[Path, Path]]") -> None:
 
 
 def heal_remnants(folder, upstream: str, timeout: float,
-                  pyc_ok: bool = False) -> "tuple[str | None, list[tuple[Path, Path]]]":
+                  pyc_ok: bool = False, differing_ok: bool = False) -> "tuple[str | None, list[tuple[Path, Path]]]":
     """(Grund, gesicherte Dateien) fuer geaenderte versionierte Dateien (#1141): sind alle
     nachweislich Reste (voll gleich oder Anfang des upstream-Blobs), werden sie nach
     `agentos-reste` verschoben und per `checkout HEAD` hergestellt. Wirft nie; jeder
@@ -386,7 +389,7 @@ def heal_remnants(folder, upstream: str, timeout: float,
     try:
         folder = Path(folder)
         deadline = time.monotonic() + timeout
-        reason, paths = _classify_remnants(folder, upstream, deadline, pyc_ok)
+        reason, paths = _classify_remnants(folder, upstream, deadline, pyc_ok, differing_ok)
         if reason is not None:
             return reason, []
         gitdir = Path(os.fsdecode(_run(["rev-parse", "--absolute-git-dir"], folder,
