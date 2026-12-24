@@ -1,0 +1,32 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________________ test_ac1_file_mode_schreibt_absoluten_pfad __________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15388/test_ac1_file_mode_schreibt_ab0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x106c82300>
+
+    def test_ac1_file_mode_schreibt_absoluten_pfad(tmp_path, monkeypatch):
+        out = tmp_path / "rel" / "out.txt"
+        out.parent.mkdir()
+        out.write_text("===== 3 passed in 1.00s =====\n")
+        seen = {}
+        monkeypatch.setattr(qa_gate, "_write_stamp", lambda d: seen.update(d))
+        monkeypatch.setattr(qa_gate, "_code_sha256", lambda: None)
+        monkeypatch.setattr(qa_gate, "validate_test_output", lambda f, infra=False: (True, "ok"))
+        monkeypatch.setattr("workflow.qa_require_run", lambda: False)
+        monkeypatch.chdir(tmp_path)
+        qa_gate._file_mode([os.path.join("rel", "out.txt")], "wf")
+>       assert os.path.isabs(seen["output_path"]), seen["output_path"]
+E       AssertionError: rel/out.txt
+E       assert False
+E        +  where False = <function isabs at 0x101554d60>('rel/out.txt')
+E        +    where <function isabs at 0x101554d60> = <module 'posixpath' (frozen)>.isabs
+E        +      where <module 'posixpath' (frozen)> = os.path
+
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/zazzy-tumbling-sparrow/tests/test_qa_stamp_pfad_absolut_1513.py:25: AssertionError
+----------------------------- Captured stdout call -----------------------------
+Hinweis: Der Datei-Modus ist veraltet — besser `qa_gate.py --run` (das Gate fuehrt qa_gate.test_command selbst aus, #404).
+Validating test output: rel/out.txt
+=========================== short test summary info ============================
+FAILED tests/test_qa_stamp_pfad_absolut_1513.py::test_ac1_file_mode_schreibt_absoluten_pfad
+1 failed in 0.14s
