@@ -974,7 +974,7 @@ def _file_mode(args: list, wf_name: str) -> "tuple[str, str]":
     valid, message = validate_test_output(filepath, infra="--infra" in args)
     if Path(filepath).is_file():
         _write_stamp({"source": "file", "output_sha256": _sha256_file(filepath),
-                      "output_path": str(Path(filepath)), "valid": bool(valid),
+                      "output_path": os.path.abspath(filepath), "valid": bool(valid),
                       "code_sha256": _code_sha256()})  # #1464
     if not valid:
         print(f"\nFAILED — {message}")
