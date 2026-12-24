@@ -1066,9 +1066,9 @@ export default class OpenspecCockpit extends View {
     const kopf = ["Rechner", "Plätze", "Prozessor", "Speicher", "Sitzungen", "Zustand"];
     const alter = Math.max(0, Math.round((Date.now() - this.auslastungZeit) / 1000));
     return v_flex().id("lw-ra").flex_initial().min_h(0).overflow_y_scroll().px(12).pt(8).pb(10).gap(2).border_t(1).border_color(t.border)
-      .child(h_flex().id("lw-ra-kopf").pb(4).gap(6).items_center().cursor_pointer().on_click(this.rechnerKlappen(false))
+      .child(h_flex().id("lw-ra-kopf").flex_none().pb(4).gap(6).items_center().cursor_pointer().on_click(this.rechnerKlappen(false))
         .child(div().text_size(10.5).text_color(t.dim).child("▾")).child(this.label(t, `Auslastung der Rechner · gemessen vor ${alter} s`)))
-      .child(h_flex().h(22).gap(10).items_center().children(kopf.map((x, i) => zelle(i, this.label(t, x)))))
+      .child(h_flex().flex_none().h(22).gap(10).items_center().children(kopf.map((x, i) => zelle(i, this.label(t, x)))))
       .children(zeilen.map(z => this.auslastungZeile(t, z, zelle)));
   }
 
@@ -1084,7 +1084,7 @@ export default class OpenspecCockpit extends View {
     const hinweis = aus ? z.hinweis.replace(/^nicht erreichbar,?\s*/, "") : z.hinweis; // #1370: vollständig in zweiter Zeile
     const zustand = v_flex().child(div().font_semibold().text_color(farbe).child(aus ? "nicht erreichbar" : z.zustand))
       .when(Boolean(hinweis), el => el.child(div().text_color(aus ? t.dim : t.muted).child(hinweis)));
-    return h_flex().id(`lw-ra-${z.name}`).min_h(26).py(3).px(4).gap(10).items_center().rounded(6).cursor_pointer().text_size(12).text_color(aus ? t.dim : t.foreground)
+    return h_flex().id(`lw-ra-${z.name}`).flex_none().min_h(26).py(3).px(4).gap(10).items_center().rounded(6).cursor_pointer().text_size(12).text_color(aus ? t.dim : t.foreground)
       .when(an, el => el.bg(t.selected)).hover(s => s.bg(t.raised))
       .on_click((_e, cx) => { this.filter = an ? null : id; this.h.focus(); cx.notify(); })
       .child(zelle(0, h_flex().gap(5).items_center().child(this.rechner(t, z.name)).child(div().truncate().font_semibold().child(z.name))))
