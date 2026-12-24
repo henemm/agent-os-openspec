@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.20] - 2026-12-24
+
+### Fixed — Übergabe startet genau eine Nachfolgerin (#1504)
+
+- Meldet `herdr-app do space.new` einen Fehler, hat das Terminal aber trotzdem angelegt, übernimmt die Übergabe dieses Terminal (lebend, selber Ordner, nach dem Aufruf angelegt, Auftrag im Startbefehl) statt per `hc run` eine zweite Nachfolgerin zu starten.
+- Erfolgsweg und Zeitlimit bleiben unverändert (dort keine Suche, kein zweiter Start).
+
 ## [4.114.19] - 2026-12-24
 
 ### Fixed — Neuer Leitstand zeigt „rennwienix“ statt „Server“ (#1545)
