@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — auto-green liest „N bestanden, 0 fehlgeschlagen“ nicht mehr als Fehlschlag (#1496)
+
+Eine deutsche Schlusszeile mit Zählerpaar „N bestanden, 0 fehlgeschlagen“ gilt auch ohne Testwort als grün; „N fehlgeschlagen“ mit N > 0 bleibt rot.
+
 ## [4.114.9] - 2026-12-24
 
 ### Fixed — Cockpit zählt arbeitende Sitzungen wie `sitzung-starten.sh` (#1521)

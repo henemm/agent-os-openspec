@@ -115,3 +115,19 @@ def test_freitext_ohne_testwort_nicht_gruen(tmp_path):
 def test_haertung_weitere_rotformen(tmp_path, extra):
     valid, _ = _check(tmp_path, f"{extra}\nSelbsttest: 14 ok, 0 Fehler\n")
     assert not valid
+
+
+@pytest.mark.parametrize("text", [
+    "12 bestanden, 0 fehlgeschlagen\n",
+    "12 bestanden, 0 fehlgeschlagen, 1 übersprungen\n",
+    "Ergebnis: 3 bestanden, 0 fehlgeschlagen\n",
+])
+def test_bestanden_null_fehlgeschlagen_ohne_testwort_gruen(tmp_path, text):
+    """#1496: Zaehler 0 vor 'fehlgeschlagen' ist kein Fehlschlag."""
+    valid, msg = _check(tmp_path, text)
+    assert valid, msg
+
+
+def test_bestanden_mit_fehlschlag_ohne_testwort_rot(tmp_path):
+    valid, _ = _check(tmp_path, "12 bestanden, 2 fehlgeschlagen\n")
+    assert not valid
