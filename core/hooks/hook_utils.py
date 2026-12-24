@@ -827,6 +827,7 @@ SPEC_MOVABLE_SECTIONS = frozenset({
     "known limitations", "bekannte einschränkungen",
     "implementation details", "implementierungsdetails",
     "changelog", "test plan", "testplan", "approval", "freigabe",
+    "klarstellungen", "clarifications",
 })
 _SPEC_AC_SECTION = "acceptance criteria"
 _SPEC_H2_RE = re.compile(r"^ {0,3}##[ \t](.*)$")
