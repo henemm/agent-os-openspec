@@ -46,12 +46,12 @@ ZEILEN = "return a.zeilen(d.m, d.s, jetzt, d.l ?? {});"
 class TestZeilen:
     def test_zaehlt_sitzungen_und_zustaende(self, jsa):  # AC-3
         m = {"eigener": "Alpha", "rechner": {"Alpha": r(8), "Beta": r(2), "Gamma": r(4, load=5, sperre=True), "Delta": r(4)}}
-        sit = [s("Alpha", "working"), s("Alpha", "working"), s("dieser Mac", "blocked"), s("Beta", "idle"), s("Beta", "idle"),
+        sit = [s("Alpha", "working"), s("Alpha", "working"), s("dieser Mac", "blocked"), s("Beta", "working"), s("Beta", "working"), s("Beta", "idle"), s("Beta", "idle"),
                s("Gamma", "working"), s("Delta", "working")]
         z = {x["name"]: x for x in jsa(ZEILEN, m=m, s=sit)}
-        assert (z["Alpha"]["belegt"], z["Alpha"]["arbeiten"], z["Alpha"]["wartet"], z["Alpha"]["ruht"]) == (3, 2, 1, 0)  # „dieser Mac“ = eigener
+        assert (z["Alpha"]["belegt"], z["Alpha"]["arbeiten"], z["Alpha"]["wartet"], z["Alpha"]["ruht"]) == (2, 2, 1, 0)  # „dieser Mac“ = eigener
         assert z["Alpha"]["zustand"] == "frei"
-        assert (z["Beta"]["zustand"], z["Beta"]["ruht"], z["Beta"]["hinweis"]) == ("voll", 2, "2 ruhende belegen Plätze")
+        assert (z["Beta"]["zustand"], z["Beta"]["ruht"], z["Beta"]["hinweis"]) == ("voll", 2, "2 ruhen zusätzlich")
         assert (z["Gamma"]["zustand"], z["Gamma"]["hinweis"]) == ("ausgelastet", "Prozessor über Grenze")  # vor „voll“
         assert z["Delta"]["zustand"] == "frei" and z["Delta"]["hinweis"] == ""
 
