@@ -135,16 +135,42 @@ def _neue_id(res, feld: str, weg: str) -> "tuple[str | None, str]":
     return None, f"{weg}: keine Terminal-ID in der Ausgabe"
 
 
+def _schon_angelegt(hc: str, cwd, argv: list, t0_ms: int) -> "str | None":
+    """#1504: Terminal, das `space.new` trotz gemeldetem Fehler angelegt hat (lebend, selber
+    Ordner, ab `t0_ms` angelegt, Auftrag im Startbefehl), oder None."""
+    res = _call(hc, ["ls", "--json"], CALL_TIMEOUT_S)
+    terms = _json(res[1]).get("terminals") if res is not None and res[0] == 0 else None
+    ziel = os.path.realpath(str(cwd))
+    for t in terms if isinstance(terms, list) else []:
+        if not isinstance(t, dict) or t.get("state") != "live":
+            continue
+        ident = t.get("address")
+        if not isinstance(ident, str) or not herdr_env._ID_RE.fullmatch(ident):
+            continue
+        if not isinstance(t.get("cwd"), str) or os.path.realpath(t["cwd"]) != ziel:
+            continue
+        data = info(hc, ident) or {}
+        created, t_argv = data.get("created_ms"), data.get("argv")
+        if (isinstance(created, int) and created >= t0_ms and isinstance(t_argv, list)
+                and argv[-1] in t_argv):
+            return ident
+    return None
+
+
 def _anlegen(hc: str, me: str, argv: list, cwd, label: str) -> "tuple[str | None, str]":
     """Eigener Bereich per `herdr-app`; nur bei gemeldetem Fehler Rueckfall auf `hc run`
     im Bereich von `me`. Bei unklarem Ausgang kein zweiter Start (sonst doppelt)."""
     app = shutil.which("herdr-app")
     if app:
         auftrag = {"name": label, "folder": str(cwd), "argv": argv, "focus": False}
+        t0_ms = int(time.time() * 1000)
         res = _call(app, ["do", "space.new", json.dumps(auftrag, ensure_ascii=False)],
                     START_TIMEOUT_S)
         if res is None or res[0] == 0:
             return _neue_id(res, "terminal", "space.new")
+        schon = _schon_angelegt(hc, cwd, argv, t0_ms)
+        if schon:
+            return schon, ""
     # #1312/#1218: frische Kennung = eigener Bereich in der Seitenleiste; nie der der
     # Vorgaengerin (deren Schließen beendete sonst die Nachfolgerin mit)
     where = ["--label", f"herdr.space=sp{uuid.uuid4().hex}"]
