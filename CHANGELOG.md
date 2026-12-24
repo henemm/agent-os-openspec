@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Eine deutsche Schlusszeile mit Zählerpaar „N bestanden, 0 fehlgeschlagen“ gilt auch ohne Testwort als grün; „N fehlgeschlagen“ mit N > 0 bleibt rot.
 
+### Fixed — Auslieferung mit älterem gh (#1495)
+
+`scripts/ship.py` zieht den Zweig bei fehlendem `gh pr update-branch` (z. B. gh 2.45.0 auf dem Server) über `gh api -X PUT …/update-branch` auf den Hauptstand nach, statt mit `MERGED=no` abzubrechen.
+
 ## [4.114.10] - 2026-12-24
 
 ### Fixed — Edit-Gate erkennt Python-Testdateien neben dem Code (#1519)
