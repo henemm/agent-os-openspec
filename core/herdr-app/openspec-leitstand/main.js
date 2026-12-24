@@ -3,7 +3,7 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { spaces, home, appHome, run, theme, checking, readTextFile, props, closeOverlay } from "herdr";
-import { liesRechner, auswahl, rolleAus, starten, vorhanden } from "./leitstand.js";
+import { liesRechner, auswahl, rolleAus, starten, vorhanden, rechnerAnzeige } from "./leitstand.js";
 
 const lies = (pfad, on) => readTextFile(pfad, on == null ? undefined : { on }).catch(() => null);
 
@@ -36,7 +36,7 @@ export default class OpenspecLeitstand extends View {
     return h_flex().id(`leitstand-${p.repo}`).px(10).py(7).gap(8).items_center().rounded(7).cursor_pointer()
       .hover(s => s.bg(t.hover)).on_click(() => this.waehlen(p))
       .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).child(p.repo))
-      .child(div().flex_none().text_size(11.5).text_color(t.dim).child(laeuft ? "läuft schon" : p.rechner));
+      .child(div().flex_none().text_size(11.5).text_color(t.dim).child(laeuft ? "läuft schon" : rechnerAnzeige(p.rechner)));
   }
 
   render() {
