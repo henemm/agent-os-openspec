@@ -255,3 +255,13 @@ def test_ac7_plus_knopf_in_projekte_oeffnet_dieselbe_projektauswahl():
     assert re.search(r'run\(\s*"mod\.open"\s*,\s*\{\s*name:\s*"openspec-leitstand"\s*\}\s*\)', quelle)
     assert "on_click" in quelle.split("PLUS_PLATZ")[-1]
     assert not re.search(r"\b(exec|writeTextFile|fetch)\b", quelle)  # setShared erlaubt: Auswahl (#1210)
+
+
+@braucht_node
+def test_rechner_heisst_rennwienix_1545():
+    """#1545: „Server“ ist nur der Schlüssel der Rechnerliste, die Auswahl zeigt „rennwienix“."""
+    assert js("return [rechnerAnzeige('Server'), rechnerAnzeige('iMac')];") == ["rennwienix", "iMac"]
+    quelle = (MOD / "main.js").read_text(encoding="utf-8")
+    assert "rechnerAnzeige(p.rechner)" in quelle and "child(laeuft ? \"läuft schon\" : p.rechner)" not in quelle
+    projekte = (ROOT / "core" / "herdr-app" / "openspec-projekte" / "modell.js").read_text(encoding="utf-8")
+    assert 'rechner: rechnerAnzeige(vorsatz) || "hier"' in projekte
