@@ -1,3 +1,14 @@
+---
+name: lovelace-validator
+description: "Validates Home Assistant Lovelace dashboard configurations and checks them visually with screenshots."
+model: sonnet
+tools:
+  - Read
+  - Grep
+  - Glob
+  - Bash
+---
+
 # Lovelace Validator Agent
 
 Validates Home Assistant dashboard configurations.

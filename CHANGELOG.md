@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.15] - 2026-12-24
+
+### Fixed — Home-Assistant-Modul: Agent-Dateien mit gültigem Frontmatter (#842)
+
+- Die vier Agenten in `modules/home-assistant/agents/` tragen jetzt `name`, `description`, `model` und `tools`, sodass Claude Code sie lädt.
+- `implementation-validator` setzt `omitClaudeMd: true` und hat einen Abschnitt „Projektregeln“ wie der Core-Agent.
+- Test: `tests/test_ha_modul_agenten_frontmatter_842.py` (inkl. Kopie durch `setup.py`).
+
 ## [4.114.14] - 2026-12-24
 
 ### Fixed — Plugin-Refresh räumt verwaiste Einträge im selben Lauf wie ein Update auf (#751)
