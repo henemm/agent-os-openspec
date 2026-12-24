@@ -72,8 +72,11 @@ _FAILURE_RE = re.compile(
 # Alternativen brauchen keine Wortgrenzen: sie enthalten Leerzeichen bzw.
 # spitze Klammern, die in einem snake_case-/camelCase-Bezeichner nicht
 # vorkommen können.
+# #1571: Ein per Punkt/Bindestrich an einen Bezeichner gebundenes Wort
+# (app.detail.placeholder, placeholder.label) zaehlt nicht; freistehend und am
+# Satzende ("TODO.") weiterhin.
 _PLACEHOLDER_RE = re.compile(
-    r"\b(TODO|PLACEHOLDER|FIXME)\b|(<test_output>|<your output>"
+    r"(?<![.\-])\b(TODO|PLACEHOLDER|FIXME)\b(?![.\-]\w)|(<test_output>|<your output>"
     r"|insert output|copy output|example output)",
     re.IGNORECASE,
 )
