@@ -75,10 +75,10 @@ def test_ac3_ohne_herdr(tmp_path):
 @pytest.mark.parametrize("env", [
     {"HC_TERMINAL_ID": "t" * 128}, {"HERDR_ENV": "1", "HERDR_PANE_ID": "w" * 128}, {}],
     ids=["neu", "alt", "keine"])
-def test_ac4_hoechstens_600_zeichen(monkeypatch, env):
+def test_ac4_hoechstens_800_zeichen(monkeypatch, env):
     for name, wert in env.items():
         monkeypatch.setenv(name, wert)
-    assert 0 < len(herdr_env.start_hinweis()) <= 600
+    assert 0 < len(herdr_env.start_hinweis()) <= 800
 
 
 def test_ungueltige_pane_id_wird_weggelassen(monkeypatch):

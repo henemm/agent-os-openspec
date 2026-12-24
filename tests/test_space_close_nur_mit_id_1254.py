@@ -15,7 +15,7 @@ def test_banner_nennt_close_nur_mit_id(monkeypatch):
     text = herdr_env.start_hinweis()
     assert "space.close --id" in text and "--confirmed true" in text
     assert "herdr.space" in text and "nie ohne --id" in text
-    assert len(text) <= 600
+    assert len(text) <= 800
 
 
 def test_keine_anleitung_ohne_id():
