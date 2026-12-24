@@ -1,3 +1,14 @@
+---
+name: automation-tester
+description: "Tests Home Assistant automations and templates with simulated states and reports expected vs. actual results."
+model: sonnet
+tools:
+  - Read
+  - Grep
+  - Glob
+  - Bash
+---
+
 # Automation Tester Agent
 
 Tests Home Assistant automations with simulated states.
