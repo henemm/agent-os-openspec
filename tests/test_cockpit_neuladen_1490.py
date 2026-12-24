@@ -7,11 +7,14 @@ AC-4: „Jetzt gerade“ nimmt den Ticket-Titel, nie Arbeitskopie-Namen; Leitsta
 AC-5: Fußzeile „Es arbeiten:“ ohne feste Höhe, bricht um.
 Logik über node, Layout am Quelltext, Einrichten mit Temp-HERDR_APP_HOME und Attrappe für herdr-app; nur erfundene Daten.
 """
+import json
 import os
 import re
 import sys
 import time
 from pathlib import Path
+
+import pytest
 
 from test_herdr_app_cockpit_1229 import braucht_node, heim, sitzung  # noqa: F401
 from test_herdr_app_cockpit_1282 import antwort, epic, jsb, teil, BEZAHLEN, GUTSCHEINE, SUCHE, HEUTE  # noqa: F401
@@ -45,8 +48,32 @@ def kette(text, kennung):
 SCHRUMPFT = re.compile(r"\.(flex_initial\(\)|flex_auto\(\)|flex_shrink_1\(\)|flex_shrink\(\s*[1-9][0-9.]*\s*\)|flex_1\(\))")
 
 
-def mtimes(ordner):
-    return {p.name: p.stat().st_mtime_ns for p in ordner.iterdir() if p.is_file()}
+# Läuft im aufgerufenen Skript mit (sitecustomize) und notiert jedes Schreiben und Umbenennen in seiner Reihenfolge.
+# Änderungszeiten taugen dafür nicht: schnell nacheinander geschriebene Dateien bekommen oft denselben Zeitstempel.
+MITSCHREIBER = """import json, os, sys
+_fd = os.open(os.environ["SCHREIBLOG"], os.O_WRONLY | os.O_APPEND | os.O_CREAT)
+def _hook(ereignis, a):
+    if ereignis == "open" and isinstance(a[0], (str, os.PathLike)) and a[2] & (os.O_WRONLY | os.O_RDWR):
+        os.write(_fd, (json.dumps(["schreiben", os.fspath(a[0])]) + "\\n").encode())
+    elif ereignis == "os.rename":
+        os.write(_fd, (json.dumps(["ersetzen", os.fspath(a[1])]) + "\\n").encode())
+sys.addaudithook(_hook)
+"""
+
+
+@pytest.fixture
+def schreibfolge(tmp_path, monkeypatch):
+    """Funktion: [(Art, Dateiname)] der Schreibvorgänge direkt im Ordner, in der Reihenfolge des Skripts."""
+    haken, log = tmp_path / "haken", tmp_path / "schreiblog"
+    haken.mkdir()
+    (haken / "sitecustomize.py").write_text(MITSCHREIBER, encoding="utf-8")
+    monkeypatch.setenv("PYTHONPATH", str(haken))
+    monkeypatch.setenv("SCHREIBLOG", str(log))
+
+    def folge(ordner):
+        eintraege = [json.loads(z) for z in log.read_text(encoding="utf-8").splitlines()]
+        return [(art, Path(p).name) for art, p in eintraege if Path(p).parent == ordner]
+    return folge
 
 
 # --- AC-1: Neuladen nach dem Einrichten ---
@@ -68,24 +95,26 @@ class TestAc1NeuLaden:
         assert nachher.st_mtime_ns > vorher.st_mtime_ns
         assert [p.name for p in tmp_path.iterdir()] == ["main.js"], "keine Temp-Dateien daneben"
 
-    def test_cockpit_einrichten_schreibt_main_js_zuletzt(self, heim):
+    def test_cockpit_einrichten_schreibt_main_js_zuletzt(self, heim, schreibfolge):
         """AC-1: nach `herdr_app_cockpit.py einrichten` ist main.js die zuletzt geschriebene Datei des Mod-Ordners."""
+        ordner, bisher = heim.ordner / "mods/openspec-cockpit", 0
         for _ in range(2):  # auch beim Update (zweites Einrichten)
             r = heim("einrichten")
             assert r.returncode == 0, r.stderr
-            zeiten = mtimes(heim.ordner / "mods/openspec-cockpit")
-            juengste = max(zeiten.values())
-            assert zeiten["main.js"] == juengste and [n for n, z in zeiten.items() if z == juengste] == ["main.js"], zeiten
-            assert (heim.ordner / "mods/openspec-cockpit/main.js").read_bytes() == (COCKPIT / "main.js").read_bytes()
+            folge = schreibfolge(ordner)[bisher:]  # nur dieser Durchgang
+            bisher += len(folge)
+            assert {n for _, n in folge} == {p.name for p in ordner.iterdir() if p.is_file()}, folge  # jede Datei beobachtet
+            assert folge[-1] == ("schreiben", "main.js"), folge  # zuletzt und an Ort und Stelle, nicht ersetzt
+            assert (ordner / "main.js").read_bytes() == (COCKPIT / "main.js").read_bytes()
 
-    def test_projekte_einrichten_schreibt_main_js_zuletzt(self, app):
+    def test_projekte_einrichten_schreibt_main_js_zuletzt(self, app, schreibfolge):
         """AC-1: ebenso `herdr_app_projekte.py einrichten` für den Mod openspec-projekte."""
         lauf = skript("einrichten")
         assert lauf.returncode == 0, lauf.stdout + lauf.stderr
         ordner = app / "mods/openspec-projekte"
-        zeiten = mtimes(ordner)
-        juengste = max(zeiten.values())
-        assert zeiten["main.js"] == juengste and [n for n, z in zeiten.items() if z == juengste] == ["main.js"], zeiten
+        folge = schreibfolge(ordner)
+        assert {n for _, n in folge} == {p.name for p in ordner.iterdir() if p.is_file()}, folge  # jede Datei beobachtet
+        assert folge[-1] == ("schreiben", "main.js"), folge  # zuletzt und an Ort und Stelle, nicht ersetzt
         assert (ordner / "main.js").read_bytes() == (ROOT / "core/herdr-app/openspec-projekte/main.js").read_bytes()
 
 
