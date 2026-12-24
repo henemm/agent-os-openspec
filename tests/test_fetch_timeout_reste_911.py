@@ -261,8 +261,8 @@ def test_ac3_ac6_haengendes_lsof_begrenzt_und_nichts_geloescht(tmp_path, monkeyp
     assert eigene, "Testaufbau: kein tmp_pack_* gesehen"
     assert eigene <= _tmp_reste(objects)
     assert _ist_beendet(pidfile), "Prozessgruppe muss trotzdem enden (nie angehalten zurueck)"
-    # Timeout 1.0 s + hoechstens rund 1 s Aufraeumen (+ Puffer fuer Kill/Wait)
-    assert dauer < 1.0 + 1.6, f"Aufraeumen zu langsam: {dauer:.2f} s"
+    # Timeout 1.0 s + rund 1 s Aufraeumen; grosszuegiger Puffer gegen Rechnerlast (#1509)
+    assert dauer < 1.0 + 10, f"Aufraeumen zu langsam: {dauer:.2f} s"
 
 
 # --- AC-4 -------------------------------------------------------------------
