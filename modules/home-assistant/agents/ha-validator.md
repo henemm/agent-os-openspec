@@ -1,3 +1,14 @@
+---
+name: ha-validator
+description: "Validates Home Assistant configuration files (YAML, templates, entities) for correctness before deployment."
+model: sonnet
+tools:
+  - Read
+  - Grep
+  - Glob
+  - Bash
+---
+
 # Home Assistant Validator Agent
 
 Validates Home Assistant configuration files for correctness.
