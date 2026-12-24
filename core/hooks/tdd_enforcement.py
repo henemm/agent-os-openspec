@@ -58,7 +58,10 @@ _FAILURE_RE = re.compile(
     r"|\bTEST FAILED\b"
     r"|\bTest run with .* failed\b"
     r"|\b[1-9]\d*\s+failures?\b"
-    r"|\bEXIT=[1-9]\d*\b",
+    r"|\bEXIT=[1-9]\d*\b"
+    # #1518: deutsche Laeufer ('FEHLER <Fall>' am Zeilenanfang, 'N Fehler').
+    r"|^\s*FEHLER\b"
+    r"|\b[1-9]\d*\s+Fehler\b",
     re.MULTILINE,
 )
 

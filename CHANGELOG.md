@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.7] - 2026-12-24
+
+### Fixed — Deutsche Fehlerzeilen gelten als rote Evidenz im TDD-Gate (#1518)
+- `tdd_enforcement.py`: `FEHLER <Fall>` am Zeilenanfang und `N Fehler` (N ≥ 1) zählen als Fehler-Evidenz; `0 Fehler` nicht.
+
 ## [4.114.6] - 2026-12-24
 
 ### Changed — Start-Hinweis: nur das eigene Projekt (#1104)
