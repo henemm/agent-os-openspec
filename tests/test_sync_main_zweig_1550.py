@@ -52,7 +52,9 @@ def test_ac1_ausgelieferter_zweig_mit_resten_landet_sauber_auf_main(repo):
     assert res.returncode == 0, _out(res)
     assert _branch(r) == "main"
     assert _head(r.main) == _origin_tip(r)
-    assert _g(r.main, "status", "--porcelain").strip() == ""
+    rest = [z for z in _g(r.main, "status", "--porcelain").splitlines()
+            if not z.endswith(".claude/")]  # .claude/ = Worktree der Fixture
+    assert rest == []
     reste = _reste(r)
     assert reste.get("x.txt") == b"x2\n"
     assert reste.get("neu.md") == b"neu\n"
