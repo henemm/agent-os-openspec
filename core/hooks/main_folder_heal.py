@@ -314,9 +314,14 @@ def _remnant_reason(paths: "list[str]") -> str:
     return _reason(paths, _REMNANT_REASON)
 
 
-def _classify_remnants(folder: Path, upstream: str,
-                       deadline: float) -> "tuple[str | None, list[str]]":
-    """(Grund, betroffene Pfade): Grund gesetzt heisst blockieren."""
+def _is_pyc(rel: str) -> bool:
+    return rel.endswith(".pyc") and "__pycache__" in rel.split("/")
+
+
+def _classify_remnants(folder: Path, upstream: str, deadline: float,
+                       pyc_ok: bool = False) -> "tuple[str | None, list[str]]":
+    """(Grund, betroffene Pfade): Grund gesetzt heisst blockieren. `pyc_ok` (Zweigwechsel,
+    #1550): geaenderte `__pycache__/*.pyc` gelten als Rest und werden mitgesichert."""
     if _run(["diff", "--cached", "--name-only", "-z"], folder, deadline):
         return _UNSAVED, []
     changed = sorted(_split(_run(["diff", "--name-only", "-z", "--no-renames"],
@@ -325,6 +330,20 @@ def _classify_remnants(folder: Path, upstream: str,
                                   upstream], folder, deadline)))
     if not changed:
         return _UNSAVED, []
+    pyc = [rel for rel in changed if pyc_ok and _is_pyc(rel)]
+    if pyc:
+        reason, paths = _classify_remnants_rest(folder, upstream, deadline,
+                                                [r for r in changed if r not in pyc],
+                                                candidates)
+        return reason, ([*paths, *pyc] if reason is None else [])
+    return _classify_remnants_rest(folder, upstream, deadline, changed, candidates)
+
+
+def _classify_remnants_rest(folder: Path, upstream: str, deadline: float,
+                            changed: "list[str]",
+                            candidates: "set[str]") -> "tuple[str | None, list[str]]":
+    if not changed:
+        return None, []
     outside = [rel for rel in changed if rel not in candidates]
     if outside:
         return _remnant_reason(outside), []
@@ -357,8 +376,8 @@ def restore_remnants(moved: "list[tuple[Path, Path]]") -> None:
             pass
 
 
-def heal_remnants(folder, upstream: str,
-                  timeout: float) -> "tuple[str | None, list[tuple[Path, Path]]]":
+def heal_remnants(folder, upstream: str, timeout: float,
+                  pyc_ok: bool = False) -> "tuple[str | None, list[tuple[Path, Path]]]":
     """(Grund, gesicherte Dateien) fuer geaenderte versionierte Dateien (#1141): sind alle
     nachweislich Reste (voll gleich oder Anfang des upstream-Blobs), werden sie nach
     `agentos-reste` verschoben und per `checkout HEAD` hergestellt. Wirft nie; jeder
@@ -367,7 +386,7 @@ def heal_remnants(folder, upstream: str,
     try:
         folder = Path(folder)
         deadline = time.monotonic() + timeout
-        reason, paths = _classify_remnants(folder, upstream, deadline)
+        reason, paths = _classify_remnants(folder, upstream, deadline, pyc_ok)
         if reason is not None:
             return reason, []
         gitdir = Path(os.fsdecode(_run(["rev-parse", "--absolute-git-dir"], folder,

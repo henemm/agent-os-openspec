@@ -1,0 +1,95 @@
+"""#1550 — `sync-main` holt einen Hauptordner von einem ausgelieferten Zweig mit Resten zurueck.
+
+Spec: docs/specs/fast/sync-main-zweig-1550.md (AC-1, AC-2, AC-3, AC-5).
+Wegwerf-Repos mit echtem Git, Muster wie tests/test_reste_nachziehen_1141.py.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "core" / "hooks"))
+
+from test_main_folder_sync_1069 import (  # noqa: E402,F401
+    _g, _head, _origin_tip, _sync_main, env, repo,
+)
+from test_reste_nachziehen_1141 import _local, _prepare, _push, _reste, _snapshot  # noqa: E402
+
+import session_banner  # noqa: E402
+
+PYC = "__pycache__/mod.cpython-312.pyc"
+
+
+def _auf_zweig(r, v1: dict, v2: dict) -> None:
+    """Hauptordner steht auf Zweig `feat` (= alter Stand von main); origin/main ist weiter."""
+    _push(r, {**v1, PYC: b"pyc-alt"}, "v1")
+    _g(r.main, "pull", "-q", "--ff-only")
+    _g(r.main, "checkout", "-q", "-b", "feat")
+    _g(r.main, "push", "-q", "-u", "origin", "feat")  # ausgeliefert, Zweig mit Upstream
+    _push(r, v2, "v2")
+
+
+# sync-main laeuft aus einem Worktree (im Hauptordner sperrt der Worktree-Zwang Bash, #1034)
+
+
+def _branch(r) -> str:
+    return _g(r.main, "rev-parse", "--abbrev-ref", "HEAD").strip()
+
+
+def _out(res) -> str:
+    return res.stdout + res.stderr
+
+
+def test_ac1_ausgelieferter_zweig_mit_resten_landet_sauber_auf_main(repo):
+    r = repo
+    _auf_zweig(r, {"x.txt": "x1\n"}, {"x.txt": "x2\n", "neu.md": "neu\n"})
+    _local(r, "x.txt", "x2\n")                 # versionierter Rest, gleich origin
+    (r.main / "neu.md").write_text("neu\n")    # unversionierter Rest am Zielpfad
+    (r.main / PYC).write_bytes(b"pyc-lokal")   # getrackte .pyc geaendert
+    res = _sync_main(r.wt)
+    assert res.returncode == 0, _out(res)
+    assert _branch(r) == "main"
+    assert _head(r.main) == _origin_tip(r)
+    rest = [z for z in _g(r.main, "status", "--porcelain").splitlines()
+            if not z.endswith(".claude/")]  # .claude/ = Worktree der Fixture
+    assert rest == []
+    reste = _reste(r)
+    assert reste.get("x.txt") == b"x2\n"
+    assert reste.get("neu.md") == b"neu\n"
+    assert "agentos-reste" in _out(res) and "feat" in _out(res)
+
+
+def test_ac2_abweichende_datei_laesst_alles_unveraendert(repo):
+    r = repo
+    _auf_zweig(r, {"x.txt": "x1\n"}, {"x.txt": "x2\n"})
+    _local(r, "x.txt", "lokal anders\n")
+    before, snap = _head(r.main), _snapshot(r)
+    res = _sync_main(r.wt)
+    assert _branch(r) == "feat" and _head(r.main) == before
+    assert _snapshot(r) == snap
+    assert _reste(r) == {}
+    assert "x.txt" in _out(res)
+
+
+def test_ac3_zweig_mit_eigenem_commit_bleibt_unveraendert(repo):
+    r = repo
+    _auf_zweig(r, {"x.txt": "x1\n"}, {"y.txt": "y\n"})
+    (r.main / "eigen.txt").write_text("eigen\n")
+    _g(r.main, "add", "eigen.txt")
+    _g(r.main, "commit", "-q", "-m", "eigener commit")
+    before = _head(r.main)
+    res = _sync_main(r.wt)
+    assert _branch(r) == "feat" and _head(r.main) == before
+    assert _reste(r) == {}
+    assert _out(res).strip() != ""
+
+
+def test_ac5_automatisches_nachziehen_wechselt_den_zweig_nicht(repo):
+    r = repo
+    _auf_zweig(r, {"x.txt": "x1\n"}, {"x.txt": "x2\n"})
+    before = _head(r.main)
+    res = session_banner.sync_folder(r.main, default_branch_only=True)
+    assert res.status == "nicht_nachgezogen"
+    assert _branch(r) == "feat" and _head(r.main) == before
