@@ -2379,6 +2379,37 @@ def _starts_second_herdr(segments) -> bool:
     return False
 
 
+_HC_RUN_BLOCK = (
+    "BLOCKED: `hc run --bg … claude` ohne Label `herdr.space` (#1536): die Sitzung fehlt\n"
+    "  sonst in der Seitenleiste „Klassisch“. Beide Labels setzen:\n"
+    "  `hc run --bg --no-parent --keep --label herdr.space=sp<neu> "
+    "--label where=\"<Name> / 1\" --cwd <Pfad> claude \"<Auftrag>\"`"
+)
+
+
+def _hc_run_bg_ohne_label(segments, depth: int = 0) -> bool:
+    """Startet ein Segment `hc run --bg … claude` ohne `herdr.space=`-Label (#1536)?
+
+    Nur das Kommandowort zaehlt (hinter `env`/`VAR=`-Praefixen); Erwaehnungen in
+    Argumenten (`echo`, `git commit -m`, `gh`) bleiben frei. Hinter `ssh <rechner>`
+    wird jedes Argument mit Leerzeichen als eigener Befehl geprueft.
+    """
+    for seg in segments:
+        rest, _ = _skip_prefixes([str(t) for t in seg])
+        if not rest:
+            continue
+        word, args = os.path.basename(rest[0]), rest[1:]
+        if word == "hc" and args[:1] == ["run"] and "--bg" in args \
+                and any(os.path.basename(a) == "claude" for a in args) \
+                and not any("herdr.space=" in a for a in args):
+            return True
+        if word == "ssh" and depth < 3:
+            for arg in args:
+                if " " in arg and _hc_run_bg_ohne_label(_git_segments(arg) or [], depth + 1):
+                    return True
+    return False
+
+
 def main():
     tool_input = get_tool_input()
     command = tool_input.get("command", "")
@@ -2421,6 +2452,9 @@ def main():
     #       ohne Override-Ausweg.
     if _starts_second_herdr(_git_segments(scan_cmd) or []):
         block(_HERDR_BLOCK)
+    # 1a'''. Start ohne Fenster nur mit Label herdr.space (#1536): ohne Workflow.
+    if _hc_run_bg_ohne_label(_git_segments(scan_cmd) or []):
+        block(_HC_RUN_BLOCK)
 
     # 1b. Wirksame Gate-Config (#410): Schutz, kein Workflow-Zwang — gilt ohne
     #     Workflow und vor jedem Schnellweg; Ausweg nur der Override-Token.

@@ -47,6 +47,9 @@ um die wartende Sitzung.
 - Sitzungen starten, anschreiben und beenden (`hc run`, `hc send`, `hc kill <Terminal>` bzw. `herdr-app do space.close --id <Kennung> --confirmed true`,
   nie ohne `--id`: sonst trifft er den aktiven, womöglich fremden Bereich, #1254),
   jede mit klarem Namen und genauem Auftrag.
+  Ohne Fenster immer mit beiden Labels: `hc run --bg --no-parent --keep --label herdr.space=sp<neu>
+  --label where="<Name> / 1" --cwd <Pfad> claude "<Auftrag>"`; ohne `herdr.space` fehlt die
+  Sitzung in der Seitenleiste „Klassisch“ (#1536).
 - Dem PO in Alltagssprache berichten: Ergebnis statt Mechanik.
 
 ## Wartemeldungen
