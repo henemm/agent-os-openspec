@@ -537,6 +537,16 @@ def _wait_new_head(number: int, old: "str | None", interval_s: int) -> bool:
         time.sleep(max(1, min(interval_s, 10)))
 
 
+def _update_branch(number: int) -> subprocess.CompletedProcess:
+    """#1495: `gh pr update-branch`; fehlt der Befehl (aelteres gh), dieselbe Funktion ueber die API."""
+    res = _gh("pr", "update-branch", str(number))
+    if res.returncode != 0 and "unknown command" in (res.stderr or ""):
+        repo = _origin_repo()
+        if repo:
+            return _gh("api", "-X", "PUT", f"repos/{repo}/pulls/{number}/update-branch")
+    return res
+
+
 def bring_up_to_date(number: int, timeout_s: int,
                      interval_s: int) -> "tuple[str, int, list[str]]":
     """#1426: Zweig auf den Stand der Basis bringen und CI erneut abwarten, hoechstens
@@ -549,7 +559,7 @@ def bring_up_to_date(number: int, timeout_s: int,
             return "ok", rounds, []
         if rounds >= UPDATE_ROUNDS:
             return "behind", rounds, []
-        res = _gh("pr", "update-branch", str(number))
+        res = _update_branch(number)
         if res.returncode != 0:
             _note(f"gh pr update-branch fehlgeschlagen: {res.stderr.strip()[:300]}")
             return "update-failed", rounds, []
