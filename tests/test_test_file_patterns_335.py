@@ -22,13 +22,14 @@ from hook_utils import is_gated_code_path, is_colocated_test_file  # noqa: E402
 from config_loader import DEFAULT_TEST_PATH_PATTERNS  # noqa: E402
 
 TESTS = ["notified_test.go", "cmd/app/main_test.go",
-         "src/app.test.ts", "src/app.spec.tsx", "web/a.test.mjs", "web/b.spec.js"]
-# Pruefrunde 1: Python-Namen tragen die Konvention nicht verlaesslich —
-# test_lock_guard.py ist ein echter Hook, ab_test.py ein Feature.
+         "src/app.test.ts", "src/app.spec.tsx", "web/a.test.mjs", "web/b.spec.js",
+         # #1519: Python-Tests neben dem Code
+         "test_parser.py", "personal/test_x.py", "pkg/x_test.py", "src/ab_test.py"]
+# #1519: Python-Testnamen gelten, ausser in Hook-Ordnern: test_lock_guard.py ist ein echter Hook.
 CODE = ["notified.go", "test_helpers.go", "testing.go", "contest.py", "latest.py",
         "src/test.ts", "src/app.ts", "src/testing/app.go", "Latest.java", "MyTest.swift",
-        "test_parser.py", "pkg/x_test.py", "src/ab_test.py",
-        "modules/ios-swiftui/hooks/test_lock_guard.py", "x_test.go/main.go"]
+        "testing.py", "modules/ios-swiftui/hooks/test_lock_guard.py",
+        "core/hooks/x_test.py", "x_test.go/main.go"]
 
 
 @pytest.mark.parametrize("path", TESTS)
