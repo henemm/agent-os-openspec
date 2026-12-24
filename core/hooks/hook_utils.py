@@ -1612,19 +1612,27 @@ ALWAYS_ALLOWED_PATTERNS = [
 # JS/TS kennen `*.test.*`/`*.spec.*`. Test-ORDNER deckt ALWAYS_ALLOWED_DIRS.
 # Bewusst eng und case-sensitiv, nur Konventionen, die der Name verlaesslich
 # traegt: Go baut `*_test.go` nie ins Programm. Python-Namen (`test_*.py`,
-# `*_test.py`) bewusst NICHT — `test_lock_guard.py` ist ein echter Hook,
-# `ab_test.py` ein Feature; Python-Tests liegen in `tests/`. `test_helpers.go`
+# `*_test.py`) gelten seit #1519 auch, AUSSER in Ordnern namens `hooks`:
+# dort ist `test_lock_guard.py` ein echter Hook. `test_helpers.go`
 # bleibt Produktivcode. Gilt zusaetzlich zu always_allowed_patterns.
+PY_TEST_FILE_PATTERNS = [
+    r"(^|/)test_[^/]+\.py$",
+    r"(^|/)[^/]+_test\.py$",
+]
 TEST_FILE_PATTERNS = [
     r"(^|/)[^/]+_test\.go$",
     r"(^|/)[^/]+\.(test|spec)\.[cm]?[jt]sx?$",
-]
+] + PY_TEST_FILE_PATTERNS
 
 
 def is_colocated_test_file(file_path: str) -> bool:
-    """Testdatei nach Dateinamen-Konvention (TEST_FILE_PATTERNS)?"""
+    """Testdatei nach Dateinamen-Konvention (TEST_FILE_PATTERNS)?
+
+    Python-Muster gelten nicht in Ordnern namens `hooks` (#1519)."""
     path = str(file_path).replace("\\", "/")
-    return any(re.search(p, path) for p in TEST_FILE_PATTERNS)
+    in_hooks_dir = "hooks" in path.split("/")[:-1]
+    return any(re.search(p, path) for p in TEST_FILE_PATTERNS
+               if not (in_hooks_dir and p in PY_TEST_FILE_PATTERNS))
 
 
 def is_gated_code_path(file_path: str, config: "dict | None" = None) -> bool:
