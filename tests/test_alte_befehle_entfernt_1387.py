@@ -93,21 +93,21 @@ def test_ac3_herdr_env_ohne_neue_app_gibt_terminal_hinweis(herdr_env_mod, monkey
     text = herdr_env_mod.start_hinweis()
     _ohne_altbefehle(text)
     assert "gewöhnliches Terminal" in text, text
-    assert len(text) <= 600
+    assert len(text) <= 800
 
 
 def test_ac3_ohne_herdr_terminal_hinweis(herdr_env_mod):
     text = herdr_env_mod.start_hinweis()
     _ohne_altbefehle(text)
     assert "gewöhnliches Terminal" in text, text
-    assert len(text) <= 600
+    assert len(text) <= 800
 
 
-def test_ac3_neue_app_hoechstens_600_zeichen(herdr_env_mod, monkeypatch):
+def test_ac3_neue_app_hoechstens_800_zeichen(herdr_env_mod, monkeypatch):
     monkeypatch.setenv("HC_TERMINAL_ID", "term-1")
     text = herdr_env_mod.start_hinweis()
     assert "herdr workspace" not in text and "herdr agent" not in text, text
-    assert len(text) <= 600
+    assert len(text) <= 800
 
 
 # --- AC-4: config.yaml herdr-Abschnitt ohne auto_clear ----------------------

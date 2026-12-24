@@ -41,20 +41,38 @@ def hc_socket_da() -> bool:
     return not path or os.path.exists(path)
 
 
+def _repo_ordner() -> str:
+    """Haupt-Ordner des Repos (#1104): CLAUDE_PROJECT_DIR, sonst cwd, ohne Worktree-Teil."""
+    try:
+        pfad = os.environ.get("CLAUDE_PROJECT_DIR", "").strip() or os.getcwd()
+    except OSError:
+        return ""
+    return pfad.split("/.claude/worktrees/")[0]
+
+
 def start_hinweis() -> str:
-    """Umgebung und passende Befehle fuer den Claude-Kontext (#1115), max. 600 Zeichen."""
+    """Umgebung und passende Befehle fuer den Claude-Kontext (#1115), max. 800 Zeichen."""
     art = umgebung()
     if art == "hc":
-        return (
-            f"Umgebung: neue Herdr-App, Terminal {hc_terminal()} (nicht altes herdr): "
-            "`herdr …` hier so:\n"
+        text = (
+            f"Umgebung: neue Herdr-App, Terminal {hc_terminal()}; statt `herdr …`:\n"
             "- Start: `herdr-app do space.new --name \"<Name>\" --folder <Pfad> "
             "--argv '[\"claude\"]' --task \"<Auftrag>\" --focus false`; ohne Fenster: "
             "`hc run --bg --no-parent --cwd <Pfad> claude \"<Auftrag>\"`\n"
-            "- `hc send <Terminal> \"<Text>\"`, `hc ls`\n"
-            "- Schließen: `herdr-app do space.close --id <Label herdr.space, hc get $HC_TERMINAL_ID> "
+            "- `hc send <Terminal> \"<Text>\"`, `hc --skill`, `herdr-app --skill`\n"
+            "- Schließen: `herdr-app do space.close --id <herdr.space aus hc get $HC_TERMINAL_ID> "
             "--confirmed true`, nie ohne --id\n"
-            "- `hc --skill`, `herdr-app --skill`")
+            "- Nur das eigene Projekt: Sitzungen anderer Projekte nicht auflisten, lesen, "
+            "anschreiben, außer der PO nennt sie")
+        ordner = _repo_ordner()
+        # Sehr langer Pfad: Platzhalter statt Pfad, damit die Grenze von 800 haelt (#1104).
+        for p in (ordner, "<Repo>") if ordner else ():
+            befehl = (f": `hc ls --json | jq -r --arg p \"{p}\" '.terminals[] | "
+                      "select((.cwd + \"/\") | contains($p + \"/\")) | "
+                      "\"\\(.address) \\(.status)\"'`")
+            if len(text + befehl) <= 800:
+                return text + befehl
+        return text
     return (
         "Umgebung: gewöhnliches Terminal (keine neue Herdr-App).\n"
         "- Sitzung starten: neues Terminalfenster öffnen, dort `claude`\n"
