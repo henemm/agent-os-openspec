@@ -41,7 +41,9 @@ BILD = f"""❯ Was ist offen?
 @pytest.fixture
 def js(tmp_path):
     for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js",
-                         "projekte.js": "openspec-projekte/modell.js", "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+                         "projekte.js": "openspec-projekte/modell.js", "lagebild.js": "openspec-tickets/lagebild.js",
+                         "modell.js": "openspec-cockpit/modell.js", "backlog.js": "openspec-cockpit/backlog.js",  # Rechnername (#1532)
+                         "balken.js": "openspec-cockpit/balken.js", "entscheidungen.js": "openspec-cockpit/entscheidungen.js"}.items():
         shutil.copy(CORE / quelle, tmp_path / name)
 
     def lauf(ausdruck, **daten):
