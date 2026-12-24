@@ -4,7 +4,10 @@ Spec: docs/specs/fast/feat-1116-herdr-app-uebergabe.md (AC-1 bis AC-8; AC-9 ist 
 Beleg in der echten App).
 
 `hc` und `herdr-app` sind EIN Stub im PATH: er protokolliert jeden Aufruf und fuehrt die
-Terminals in `welt.json` (`hc get` liest sie, `hc kill` beendet sie, Start legt `t77` an).
+Terminals in `welt.json` (`hc get` liest sie, `hc kill` beendet sie, Start legt `t77` an,
+mit `cwd` und `created_ms`; `hc ls --json` listet alle Terminals mit Ordner).
+Modus `STUB_APP`: `ok`, `fehler` (nichts angelegt), `fehler_angelegt` (#1504: Exit 1, Terminal
+trotzdem angelegt), `haengt`.
 """
 
 import re
@@ -41,19 +44,28 @@ welt = json.load(open(path))
 mode = os.environ.get("STUB_APP", "ok")
 def speichern():
     json.dump(welt, open(path, "w"))
-def neu(argv):
-    welt["{neu}"] = dict(welt["_neu"], argv=argv, labels={{}})
+def neu(argv, cwd):
+    welt["{neu}"] = dict(welt["_neu"], argv=argv, labels={{}}, cwd=cwd,
+                         created_ms=int(time.time() * 1000))
     speichern()
 if name == "herdr-app":
     if mode == "fehler":
         print(json.dumps({{"error": "no window"}})); sys.exit(1)
     if mode == "haengt":
         time.sleep(30)
-    neu(json.loads(args[2])["argv"])
+    auftrag = json.loads(args[2])
+    neu(auftrag["argv"], auftrag["folder"])
+    if mode == "fehler_angelegt":  # #1504: Fehler gemeldet, Bereich trotzdem angelegt
+        print(json.dumps({{"error": "no window"}})); sys.exit(1)
     print(json.dumps({{"space": "sp2", "tab": "tb2", "terminal": "{neu}"}})); sys.exit(0)
 if args[0] == "run":
-    neu(args[args.index("--") + 1:])
+    neu(args[args.index("--") + 1:], args[args.index("--cwd") + 1])
     print(json.dumps({{"address": "{neu}", "state": "live"}})); sys.exit(0)
+if args[0] == "ls":
+    print(json.dumps({{"terminals": [
+        {{"address": k, "cwd": v["cwd"], "state": v.get("state")}}
+        for k, v in welt.items() if not k.startswith("_") and v.get("cwd")]}}))
+    sys.exit(0)
 if args[0] in ("get", "kill", "read"):
     t = next(a for a in args[1:] if a in welt or a.startswith("t"))
     if t not in welt:
@@ -221,6 +233,62 @@ def test_zeitlimit_startet_nicht_doppelt(bridge, monkeypatch):
     ok, reason = mod.start_session("Auftrag", app.proj, "x", track=False)
     assert not ok and "Zeitlimit" in reason, reason
     assert app.calls("hc", "run") == [], app.calls()
+    assert app.calls("hc", "ls") == [], app.calls()  # #1504 AC-4: keine Suche
+
+
+# --- #1504: Fehler gemeldet, Terminal trotzdem angelegt ----------------------
+
+AUFTRAG_ARGV = ["env", f"{ENV_KEY}={ICH}", "claude", "Auftrag"]
+
+
+def test_fehler_aber_angelegt_wird_uebernommen(bridge, monkeypatch):
+    """AC-1: space.new meldet Exit 1, hat das Terminal aber angelegt: kein zweiter Start."""
+    app, mod, _ = bridge
+    monkeypatch.setenv("STUB_APP", "fehler_angelegt")
+    info = {}
+    ok, reason = mod.start_session("Auftrag", app.proj, "x", info=info, track=False)
+    assert ok, reason
+    assert len(app.calls("herdr-app")) == 1, app.calls()
+    assert app.calls("hc", "run") == [], app.calls()
+    assert info["pane"] == NEU, info
+
+
+def test_erfolg_sucht_nicht(bridge):
+    """AC-4: Erfolgsweg unveraendert, keine Suche per `hc ls`."""
+    app, mod, _ = bridge
+    info = {}
+    ok, reason = mod.start_session("Auftrag", app.proj, "x", info=info, track=False)
+    assert ok, reason
+    assert app.calls("hc", "run") == [] and app.calls("hc", "ls") == [], app.calls()
+    assert info["pane"] == NEU, info
+
+
+@pytest.mark.parametrize("fall", ["passend", "auftrag", "ordner", "beendet", "aelter"])
+def test_fremdes_terminal_wird_nicht_uebernommen(bridge, monkeypatch, fall):
+    """AC-3: nur ein lebendes Terminal im selben Ordner, mit dem Auftrag im Startbefehl und
+    nach dem Aufruf angelegt, gilt als angelegt. `passend` ist die Gegenprobe (AC-1)."""
+    app, mod, _ = bridge
+    jetzt = int(time.time() * 1000)
+    fremd = dict(CLAUDE, labels={}, argv=list(AUFTRAG_ARGV), cwd=str(app.proj),
+                 created_ms=jetzt + 60_000)
+    if fall == "auftrag":
+        fremd["argv"] = AUFTRAG_ARGV[:-1] + ["Anderer Auftrag"]
+    elif fall == "ordner":
+        fremd["cwd"] = str(app.root / "anderer-ordner")
+    elif fall == "beendet":
+        fremd["state"] = "finished"
+    elif fall == "aelter":
+        fremd["created_ms"] = jetzt - 60_000
+    app.welt({ICH: dict(CLAUDE, labels={"herdr.space": "sp1"}), "t66": fremd})
+    monkeypatch.setenv("STUB_APP", "fehler")
+    info = {}
+    ok, reason = mod.start_session("Auftrag", app.proj, "x", info=info, track=False)
+    assert ok, reason
+    if fall == "passend":
+        assert app.calls("hc", "run") == [] and info["pane"] == "t66", (info, app.calls())
+    else:
+        assert len(app.calls("hc", "run")) == 1, app.calls()
+        assert info["pane"] == NEU, info
 
 
 # --- AC-4 -------------------------------------------------------------------
