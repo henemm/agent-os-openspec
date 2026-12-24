@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.13] - 2026-12-24
+
+### Fixed — Cockpit nennt den Server überall „rennwienix“ (#1532)
+
+- Der Hetzner-Server stand im Cockpit als „Server“ und als „rennwienix“, von einem Mac aus sogar doppelt in der
+  Auslastung. Er erscheint jetzt je Liste genau einmal und heißt überall „rennwienix“: in der Auslastung, bei
+  Sitzungen und Tickets und beim Starten eines Leitstands.
+- Die Rechnerliste des Dirigenten bleibt unverändert; „Server“ ist dort weiter der interne Schlüssel.
+
 ## [4.114.12] - 2026-12-24
 
 ### Fixed — Cockpit: Zeilen der Rechnerübersicht überlagern sich nicht mehr (#1540)
