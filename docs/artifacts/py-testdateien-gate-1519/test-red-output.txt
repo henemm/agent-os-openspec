@@ -1,0 +1,28 @@
+......FFFF......................                                         [100%]
+=================================== FAILURES ===================================
+______________ test_test_files_are_not_gated_code[test_parser.py] ______________
+tests/test_test_file_patterns_335.py:37: in test_test_files_are_not_gated_code
+    assert is_colocated_test_file(path)
+E   AssertionError: assert False
+E    +  where False = is_colocated_test_file('test_parser.py')
+____________ test_test_files_are_not_gated_code[personal/test_x.py] ____________
+tests/test_test_file_patterns_335.py:37: in test_test_files_are_not_gated_code
+    assert is_colocated_test_file(path)
+E   AssertionError: assert False
+E    +  where False = is_colocated_test_file('personal/test_x.py')
+______________ test_test_files_are_not_gated_code[pkg/x_test.py] _______________
+tests/test_test_file_patterns_335.py:37: in test_test_files_are_not_gated_code
+    assert is_colocated_test_file(path)
+E   AssertionError: assert False
+E    +  where False = is_colocated_test_file('pkg/x_test.py')
+______________ test_test_files_are_not_gated_code[src/ab_test.py] ______________
+tests/test_test_file_patterns_335.py:37: in test_test_files_are_not_gated_code
+    assert is_colocated_test_file(path)
+E   AssertionError: assert False
+E    +  where False = is_colocated_test_file('src/ab_test.py')
+=========================== short test summary info ============================
+FAILED tests/test_test_file_patterns_335.py::test_test_files_are_not_gated_code[test_parser.py]
+FAILED tests/test_test_file_patterns_335.py::test_test_files_are_not_gated_code[personal/test_x.py]
+FAILED tests/test_test_file_patterns_335.py::test_test_files_are_not_gated_code[pkg/x_test.py]
+FAILED tests/test_test_file_patterns_335.py::test_test_files_are_not_gated_code[src/ab_test.py]
+4 failed, 28 passed in 1.28s
