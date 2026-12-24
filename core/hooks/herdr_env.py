@@ -57,13 +57,14 @@ def start_hinweis() -> str:
         text = (
             f"Umgebung: neue Herdr-App, Terminal {hc_terminal()}; statt `herdr …`:\n"
             "- Start: `herdr-app do space.new --name \"<Name>\" --folder <Pfad> "
-            "--argv '[\"claude\"]' --task \"<Auftrag>\" --focus false`; ohne Fenster: "
-            "`hc run --bg --no-parent --cwd <Pfad> claude \"<Auftrag>\"`\n"
+            "--argv '[\"claude\"]' --task \"<Auftrag>\" --focus false`\n"
+            # Ohne herdr.space fehlt die Sitzung in der Seitenleiste „Klassisch“ (#1536).
+            "- Ohne Fenster: `hc run --bg --no-parent --keep --label herdr.space=sp<neu> "
+            "--label where=\"<Name> / 1\" --cwd <Pfad> claude \"<Auftrag>\"`\n"
             "- `hc send <Terminal> \"<Text>\"`, `hc --skill`, `herdr-app --skill`\n"
             "- Schließen: `herdr-app do space.close --id <herdr.space aus hc get $HC_TERMINAL_ID> "
             "--confirmed true`, nie ohne --id\n"
-            "- Nur das eigene Projekt: Sitzungen anderer Projekte nicht auflisten, lesen, "
-            "anschreiben, außer der PO nennt sie")
+            "- Nur das eigene Projekt (außer PO nennt andere)")
         ordner = _repo_ordner()
         # Sehr langer Pfad: Platzhalter statt Pfad, damit die Grenze von 800 haelt (#1104).
         for p in (ordner, "<Repo>") if ordner else ():
