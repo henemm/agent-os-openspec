@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.11] - 2026-12-24
+
 ### Fixed — Auslieferung mit älterem gh (#1495)
 
 `scripts/ship.py` zieht den Zweig bei fehlendem `gh pr update-branch` (z. B. gh 2.45.0 auf dem Server) über `gh api -X PUT …/update-branch` auf den Hauptstand nach, statt mit `MERGED=no` abzubrechen.
+
+### Changed — Leitstand fragt den PO nie nach Architektur (#1531)
+
+- `core/agents/leitstand.md` und `docs/entscheidung-aufbau.md`: Bauteile, Steuerwege, Werkzeuge und „Freigabe“ einer Erprobung entscheidet der Leitstand als Tech Lead selbst; den PO nur nach seiner Anforderung fragen. Technische „PO gibt frei“-Tickets schließt der Tech Lead nach Beleg.
 
 ## [4.114.10] - 2026-12-24
 
