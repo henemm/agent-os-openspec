@@ -5,6 +5,7 @@ Wegwerf-Repos mit echtem Git, Muster wie tests/test_reste_nachziehen_1141.py.
 """
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -13,7 +14,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "core" / "hooks"))
 
 from test_main_folder_sync_1069 import (  # noqa: E402,F401
-    _g, _head, _origin_tip, _sync_main, env, repo,
+    GUARD, _g, _head, _hook_env, _origin_tip, _sync_main, env, repo,
 )
 from test_reste_nachziehen_1141 import _local, _prepare, _push, _reste, _snapshot  # noqa: E402
 
@@ -93,3 +94,38 @@ def test_ac5_automatisches_nachziehen_wechselt_den_zweig_nicht(repo):
     res = session_banner.sync_folder(r.main, default_branch_only=True)
     assert res.status == "nicht_nachgezogen"
     assert _branch(r) == "feat" and _head(r.main) == before
+
+
+def _sync_main_opt(cwd) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(GUARD), "sync-main", "--abweichende-sichern"],
+                          cwd=str(cwd), env=_hook_env(cwd), stdin=subprocess.DEVNULL,
+                          capture_output=True, text=True, timeout=60)
+
+
+def test_ac6_option_sichert_abweichende_datei_und_nennt_sie(repo):
+    r = repo
+    _auf_zweig(r, {"x.txt": "x1\n"}, {"x.txt": "x2\n"})
+    _local(r, "x.txt", "lokal anders\n")
+    res = _sync_main_opt(r.wt)
+    assert res.returncode == 0, _out(res)
+    assert _branch(r) == "main" and _head(r.main) == _origin_tip(r)
+    assert _reste(r).get("x.txt") == b"lokal anders\n"
+    assert "x.txt" in _out(res) and "agentos-reste" in _out(res)
+    rest = [z for z in _g(r.main, "status", "--porcelain").splitlines()
+            if not z.endswith(".claude/")]
+    assert rest == []
+
+
+def test_ac7_option_wirkt_nicht_bei_zweig_mit_eigenem_commit(repo):
+    r = repo
+    _auf_zweig(r, {"x.txt": "x1\n"}, {"y.txt": "y\n"})
+    (r.main / "eigen.txt").write_text("eigen\n")
+    _g(r.main, "add", "eigen.txt")
+    _g(r.main, "commit", "-q", "-m", "eigener commit")
+    _local(r, "x.txt", "lokal anders\n")
+    before = _head(r.main)
+    res = _sync_main_opt(r.wt)
+    assert _branch(r) == "feat" and _head(r.main) == before
+    assert _reste(r) == {}
+    assert (r.main / "x.txt").read_text() == "lokal anders\n"
+    assert _out(res).strip() != ""

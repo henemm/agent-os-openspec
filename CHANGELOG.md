@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.22] - 2026-12-24
+
+### Added — `sync-main --abweichende-sichern` (#1550)
+- Neue ausdrückliche Option: sichert beim Zurückholen eines Hauptordners von einem schon übernommenen Zweig zusätzlich abweichende versionierte Dateien nach `<git-dir>/agentos-reste/<Zeit>/` (nie löschen); die Meldung nennt jede Datei einzeln. Wirkt nur, wenn der Zweig in den Standardzweig übernommen ist. Ohne Option unverändert.
+
 ## [4.114.21] - 2026-12-24
 
 ### Fixed — Mindestversion Python 3.10 mit klarer Meldung (#785)
