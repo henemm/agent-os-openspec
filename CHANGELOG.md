@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.17] - 2026-12-24
+
+### Fixed — Prüfstempel im Datei-Modus trägt absoluten Pfad (#1513)
+
+- `qa_gate.py` speichert im Datei-Modus den Pfad der Ausgabedatei absolut. Vorher meldete Phase 7 `QA_STAMP=stale` („liegt außerhalb des Projekts“) und erzwang einen unnötigen zweiten Komplettlauf.
+
 ## [4.114.16] - 2026-12-24
 
 ### Fixed — „approved“ gilt nur dem Workflow des eigenen Projekts (#1498)
