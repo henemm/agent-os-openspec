@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — Lastabhängige Tests brechen das Gate nicht mehr (#1509)
+
+- Die Zeitschranken in `test_banner_behind_origin_185`, `test_fetch_timeout_reste_911` und `test_herdr_app_labels_1114` sind großzügig, damit ein Gate-Lauf auf einem ausgelasteten Rechner nicht an Fremdtests scheitert. Die Produktionsgrenzen bleiben unverändert.
+
 ## [4.114.11] - 2026-12-24
 
 ### Fixed — Auslieferung mit älterem gh (#1495)
