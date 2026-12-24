@@ -1000,6 +1000,10 @@ def _sync_main_message(res) -> "tuple[int, str]":
     lock = getattr(res, "lock_moved", None)
     if lock:
         msg = f"Verwaiste Sperre index.lock nach {lock} gesichert. {msg}"
+    if getattr(res, "switched_from", None):
+        saved = getattr(res, "saved", None)
+        msg += (f" Vom Zweig {res.switched_from} auf den Standardzweig gewechselt"
+                + (f", Reste gesichert in {saved}." if saved else "."))
     return code, msg
 
 
@@ -1052,7 +1056,8 @@ def _do_sync_main() -> None:
         res = session_banner.sync_folder(
             main or Path(cwd), fetch_timeout=_SYNC_MAIN_FETCH_TIMEOUT_S,
             deadline=time.monotonic() + _SYNC_MAIN_BUDGET_S,
-            default_branch_only=main is not None, heal_lock=True)
+            default_branch_only=main is not None, heal_lock=True,
+            leave_branch=main is not None)
         code, msg = _sync_main_message(res)
     except SystemExit:
         raise
