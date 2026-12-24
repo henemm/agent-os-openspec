@@ -2377,9 +2377,9 @@ def _active_name() -> "str | None":
     return name if name else None
 
 
-def _atomic_write(path: Path, data: dict) -> None:
+def _atomic_write(path: Path, data: dict, keep_perms: bool = False) -> None:
     """Write JSON atomically via tempfile + rename (hook_utils.atomic_write_json)."""
-    atomic_write_json(path, data)
+    atomic_write_json(path, data, keep_perms=keep_perms)
 
 
 def _read_workflow(path: Path) -> dict:
@@ -2709,7 +2709,7 @@ def _persist_env(name: "str | None", clearing: "str | None" = None) -> None:
                 settings.pop("env", None)
 
         settings_path.parent.mkdir(parents=True, exist_ok=True)
-        _atomic_write(settings_path, settings)
+        _atomic_write(settings_path, settings, keep_perms=True)
 
     if name:
         active_file.parent.mkdir(parents=True, exist_ok=True)
@@ -2786,7 +2786,7 @@ def _clear_shared_env(project_root: Path, clearing: "str | None" = None) -> None
             env.pop("OPENSPEC_ACTIVE_WORKFLOW")
             if not env:
                 settings.pop("env", None)
-            _atomic_write(settings_path, settings)
+            _atomic_write(settings_path, settings, keep_perms=True)
     except (OSError, json.JSONDecodeError):
         pass
     active_file = project_root / ".claude" / "active_workflow"
