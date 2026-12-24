@@ -1,7 +1,7 @@
 ---
 spec_file: docs/specs/fast/sync-main-zweig-1550.md
-spec_sha256: d0bfb4a92a2ee639b38f79c046c42f1d46e05cdb732c976885de6c6be0c57d2f
-spec_frozen_sha256: 0159f95f07cf3c7b3ba81f33c7bfc93c2168bbf3f3801043c505f93e25752e8a
+spec_sha256: 28e190765d7af37b38ad0d579145e4125b2f289be2de9af87a6ddf1e9f424b8f
+spec_frozen_sha256: 46d0db2126d571a2eb44419b986c3f280bc33771b414e185b7a2a2d7af14ac78
 ---
 
 # PO-Briefing: sync-main-zweig-1550

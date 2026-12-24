@@ -25,7 +25,7 @@ Pfade nennen, wie bisher.
 - **AC-1:** Given ein Hauptordner auf einem Zweig, der in origin/main enthalten ist, mit inhaltsgleichen Resten (versioniert und unversioniert, auch `__pycache__`) / When `sync-main` läuft / Then steht der Hauptordner sauber auf main, die Reste liegen in `agentos-reste`, und die Meldung nennt Wechsel und Sicherungspfad.
 - **AC-2:** Given derselbe Fall mit einer abweichenden Datei / When `sync-main` läuft / Then bleibt Zweig und Ordner unverändert, nichts liegt in `agentos-reste`, und die Meldung nennt den Pfad der abweichenden Datei.
 - **AC-3:** Given ein Zweig mit eigenem Commit, der nicht in origin/main enthalten ist / When `sync-main` läuft / Then bleibt alles unverändert und die Meldung nennt den Grund.
-- **AC-4:** Given der echte iMac-Hauptordner aus #1034 / When `sync-main` mit dem veröffentlichten Stand läuft / Then steht er sauber auf main (Echtbeleg, nach Auslieferung).
+- **AC-4 (nachgelagert):** Given der echte iMac-Hauptordner aus #1034 / When `sync-main` mit dem veröffentlichten Stand läuft / Then steht er sauber auf main (Echtbeleg, nach Auslieferung).
 - **AC-5:** Given das automatische Nachziehen nach Push (ohne `sync-main`) / When der Hauptordner auf einem anderen Zweig steht / Then ändert sich nichts, der Grund wird wie bisher gemeldet (bestehender Test AC-9 aus #1069 bleibt grün).
 
 ## Was darf sich nicht ändern
