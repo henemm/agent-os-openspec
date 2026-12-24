@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.25] - 2026-12-24
+
+### Fixed — Cockpit schickt die Wahl eines Themas nie an einen fremden Leitstand (#1561)
+- Die Wahl („Ich wähle“, „Keine davon“, „Nachfragen“, „Anders machen“) geht zuerst an den Leitstand, der das Thema abgelegt hat, sonst an den Leitstand des Projekts zum Ticket, auch nach einem Neustart.
+- Läuft kein passender Leitstand, wird nichts gesendet; die Zeile bleibt und das Cockpit meldet „Der Leitstand zu diesem Thema läuft gerade nicht.“
+
 ## [4.114.24] - 2026-12-24
 
 ### Fixed — Worktree-Zwang lässt das Selbstschließen der eigenen Sitzung durch (#1556)
