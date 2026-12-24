@@ -1,5 +1,5 @@
 """#1370: Rechnerleiste im Cockpit ein- und ausklappbar (Entwurf B). Eingeklappt eine Zeile mit farbigen Marken in fester
-Reihenfolge iMac, MacBook Pro, Server, übrige, dann „Details“; ausgeklappt die Tabelle „Auslastung der Rechner“, Hinweise in
+Reihenfolge iMac, MacBook Pro, rennwienix, übrige, dann „Details“; ausgeklappt die Tabelle „Auslastung der Rechner“, Hinweise in
 zweiter Zeile; die Wahl steht im Merker `openspec.leitstand` (Schlüssel `rechnerOffen`, Standard eingeklappt). Modell über node
 (auslastung.js), Zeichnen über den Harness aus #1334/#1371. Nur erfundene Daten.
 
@@ -45,22 +45,22 @@ def als_modul(tmp_path):
     (tmp_path / "package.json").write_text('{"type": "module"}', encoding="utf-8")
 
 
-REIHE = ["iMac", "MacBook Pro", "Server", "wild-server"]
+REIHE = ["iMac", "MacBook Pro", "rennwienix", "wild-server"]
 
 
 def mb(adresse, status="idle"):
     return {**sitzung(adresse, status=status, ticket=""), "rechner": "MacBook Pro"}
 
 
-# iMac 2/4 frei (eine arbeitet, eine ruht), MacBook Pro 2/2 voll (zwei ruhen zusätzlich, #1521), Server ausgelastet, wild-server nicht erreichbar.
+# iMac 2/4 frei (eine arbeitet, eine ruht), MacBook Pro 2/2 voll (zwei ruhen zusätzlich, #1521), rennwienix ausgelastet, wild-server nicht erreichbar.
 SITZUNGEN = [sitzung("t2", status="working", seit=12, ticket="118"), sitzung("t5", status="idle", projekt="leer", ticket=""), mb("t7"), mb("t8")]
-MESSUNG = {"eigener": "iMac", "rechner": {"Server": r(4, load=5, kerne=4, sperre=True), "wild-server": r(3, erreichbar=False),
+MESSUNG = {"eigener": "iMac", "rechner": {"rennwienix": r(4, load=5, kerne=4, sperre=True), "wild-server": r(3, erreichbar=False),
                                           "iMac": {**r(4), "arbeitend": 2, "gesamt": 3, "wartet": 0},
                                           "MacBook Pro": {**r(2), "arbeitend": 2, "gesamt": 4, "wartet": 0}}}  # absichtlich durcheinander; gemessene Zählung (#1521)
 LETZTER = {"wild-server": {"zeit": JETZT - 14 * MIN, "stand": r(3, load=2, kerne=4)}}
 K = {"auslastung": MESSUNG, "auslastungLetzter": LETZTER, "auslastungZeit": JETZT - 5000}
 FARBE = {"frei": "ansi2", "voll": "working", "ausgelastet": "blocked", "aus": "dim"}
-ZUSTAND = {"iMac": "frei", "MacBook Pro": "voll", "Server": "ausgelastet", "wild-server": "aus"}
+ZUSTAND = {"iMac": "frei", "MacBook Pro": "voll", "rennwienix": "ausgelastet", "wild-server": "aus"}
 
 
 def farbe(thema, schluessel):  # wie das Theme im Harness: Hash je „Thema:Schlüssel“
@@ -126,18 +126,23 @@ class TestModell:
         assert jsa(ZEILEN, m=MESSUNG, s=SITZUNGEN, l=LETZTER) == REIHE
 
     def test_uebrige_nach_server_auch_ohne_bekannte(self, jsa):  # AC-1
-        m = {"eigener": "iMac", "rechner": {"zeta": r(2), "Server": r(4), "alpha": r(2), "iMac": r(4)}}
+        m = {"eigener": "iMac", "rechner": {"zeta": r(2), "rennwienix": r(4), "alpha": r(2), "iMac": r(4)}}
         namen = jsa(ZEILEN, m=m, s=[])
-        assert namen[:2] == ["iMac", "Server"] and set(namen[2:]) == {"zeta", "alpha"}
+        assert namen[:2] == ["iMac", "rennwienix"] and set(namen[2:]) == {"zeta", "alpha"}
+
+    def test_server_symbol_fuer_rennwienix(self):  # #1532
+        main = (CORE / "openspec-cockpit/main.js").read_text(encoding="utf-8")
+        zeile = next(z for z in main.splitlines() if z.startswith("  rechner(t, name) {"))
+        assert '"rennwienix"' in zeile and '"Server"' not in zeile
 
     def test_marke_text_und_wort(self, jsa):  # AC-1, AC-6
         m = jsa("return a.zeilen(d.m, d.s, jetzt, d.l).map(z => a.marke(z, 1400));", m=MESSUNG, s=SITZUNGEN, l=LETZTER)
-        assert [x["text"] for x in m] == ["iMac 2/4 frei", "MacBook Pro 2/2 voll", "Server 0/4 ausgelastet", "wild-server 0/3 nicht erreichbar"]
+        assert [x["text"] for x in m] == ["iMac 2/4 frei", "MacBook Pro 2/2 voll", "rennwienix 0/4 ausgelastet", "wild-server 0/3 nicht erreichbar"]
         assert [x["wort"] for x in m] == ["frei", "voll", "ausgelastet", "nicht erreichbar"]
 
     def test_schmal_kurznamen(self, jsa):  # AC-5
         m = jsa("return a.zeilen(d.m, d.s, jetzt, d.l).map(z => a.marke(z, 700));", m=MESSUNG, s=SITZUNGEN, l=LETZTER)
-        assert [x["text"] for x in m] == ["iMac 2/4 frei", "MB Pro 2/2 voll", "Server 0/4 ausgelastet", "wild-server 0/3 weg"]
+        assert [x["text"] for x in m] == ["iMac 2/4 frei", "MB Pro 2/2 voll", "rennwienix 0/4 ausgelastet", "wild-server 0/3 weg"]
         assert jsa("return a.marke(a.zeilen(d.m, [], jetzt, {})[0], 759.5).name;",
                    m={"eigener": "iMac", "rechner": {"MacBook Pro": r(2)}}) == "MB Pro"
         assert jsa("return a.marke(a.zeilen(d.m, [], jetzt, {})[0], 760).name;",
@@ -159,7 +164,7 @@ class TestEingeklappt:
         assert not finde(bild["baum"], "lw-ra-kopf") and zeilen_ids(bild) == []  # Tabelle zu
         assert ids_mit(leiste, "lw-rm-") == [f"lw-rm-{n}" for n in REIHE]
         assert [text_von(finde(leiste, f"lw-rm-{n}")) for n in REIHE] == [
-            "iMac 2/4 frei", "MacBook Pro 2/2 voll", "Server 0/4 ausgelastet", "wild-server 0/3 nicht erreichbar"]
+            "iMac 2/4 frei", "MacBook Pro 2/2 voll", "rennwienix 0/4 ausgelastet", "wild-server 0/3 nicht erreichbar"]
         d = finde(leiste, "lw-rl-details")
         assert d and d["klick"] and texte(d) == ["Details"]
         assert ids_mit(leiste, "lw-r")[-1] == "lw-rl-details"  # „Details“ am Ende
@@ -200,13 +205,13 @@ class TestAusgeklappt:
         assert not finde(b[2]["baum"], "lw-ra-kopf") and zeilen_ids(b[2]) == [] and finde(b[2]["baum"], "lw-rl")
 
     def test_tabellenzeile_filtert_weiter(self, tmp_path, monkeypatch):  # „darf sich nicht ändern“
-        b = zeichnen(tmp_path, monkeypatch, geteilt={"rechnerOffen": True}, aktionen=[{"klick": "lw-ra-Server"}])
-        assert b[1]["zustand"]["filter"] == "rechner:Server"
+        b = zeichnen(tmp_path, monkeypatch, geteilt={"rechnerOffen": True}, aktionen=[{"klick": "lw-ra-rennwienix"}])
+        assert b[1]["zustand"]["filter"] == "rechner:rennwienix"
         assert any("GEMESSEN VOR 5 S" in x for x in b[0]["texte"])  # „gemessen vor … s“ bleibt
 
     def test_hinweis_vollstaendig_in_zweiter_zeile(self, tmp_path, monkeypatch):  # AC-3
         bild = zeichnen(tmp_path, monkeypatch, geteilt={"rechnerOffen": True})[0]
-        for name, wort, hinweis in (("MacBook Pro", "voll", "2 ruhen zusätzlich"), ("Server", "ausgelastet", "Prozessor über Grenze"),
+        for name, wort, hinweis in (("MacBook Pro", "voll", "2 ruhen zusätzlich"), ("rennwienix", "ausgelastet", "Prozessor über Grenze"),
                                     ("wild-server", "nicht erreichbar", "letzter Stand vor 14 Min.")):
             zeile = finde(bild["baum"], f"lw-ra-{name}")
             assert zeile, name
@@ -269,7 +274,7 @@ class TestSchmal:
         leiste = leiste_von(zeichnen(tmp_path, monkeypatch, breite=700)[0])
         assert leiste and leiste["name"] == "h" and "flex_wrap" not in leiste["s"]
         assert [text_von(finde(leiste, f"lw-rm-{n}")) for n in REIHE] == [
-            "iMac 2/4 frei", "MB Pro 2/2 voll", "Server 0/4 ausgelastet", "wild-server 0/3 weg"]
+            "iMac 2/4 frei", "MB Pro 2/2 voll", "rennwienix 0/4 ausgelastet", "wild-server 0/3 weg"]
         for n in REIHE:
             m = finde(leiste, f"lw-rm-{n}")
             assert m["s"].get("flex_none") and "truncate" not in m["s"], (n, m["s"])  # Marke bricht nicht um, wird nicht gekürzt

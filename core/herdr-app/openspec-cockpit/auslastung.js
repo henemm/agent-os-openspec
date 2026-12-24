@@ -44,8 +44,8 @@ function zeile(name, r, eigener, liste, jetzt, letzter) {
     druck: w.druck ?? null, erreichbar: Boolean(r.erreichbar), zustand, hinweis: hinweisVon(zustand, r, z.ruht, alterMin), alterMin };
 }
 
-// Feste Reihenfolge (#1370): iMac, MacBook Pro, Server, danach die übrigen in der Reihenfolge der Messung.
-const VORN = ["iMac", "MacBook Pro", "Server"], rang = name => (VORN.includes(name) ? VORN.indexOf(name) : VORN.length);
+// Feste Reihenfolge (#1370): iMac, MacBook Pro, rennwienix, danach die übrigen in der Reihenfolge der Messung.
+const VORN = ["iMac", "MacBook Pro", "rennwienix"], rang = name => (VORN.includes(name) ? VORN.indexOf(name) : VORN.length);
 
 // (messung, sitzungen, jetzt, letzter) -> Zeilen je Rechner; ungültige Eingaben -> [].
 export function zeilen(messung, sitzungen, jetzt, letzter) {

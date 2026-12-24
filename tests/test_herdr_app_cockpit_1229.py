@@ -256,7 +256,7 @@ class TestCockpit:
         erg = js("return m.sitzungen(d.a, d.t, [], d.r, '/Users/erika');", t=term, r='{"Server": {"ssh": "srv"}}',
                  a=[agent("srv/t1"), agent("t2", pane_name="Formular"), agent("t3"), agent("t4", app="vim")])
         assert [(s["projekt"], s["rechner"], s["ticket"], s["titel"], s["schritt"]) for s in erg] == [
-            ("shop", "Server", "7", "Suche", "Bau"), ("foto", "dieser Mac", "", "Formular", "")]
+            ("shop", "rennwienix", "7", "Suche", "Bau"), ("foto", "dieser Mac", "", "Formular", "")]
 
     def test_hilfen(self, js):
         assert js("return m.letzteAusgabe('⏺ alt\\n\\n⏺ Prüfe Umlaute\\n  und Seiten\\n\\n❯ ');") == "Prüfe Umlaute\nund Seiten"
