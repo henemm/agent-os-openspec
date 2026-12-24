@@ -61,7 +61,9 @@ function rechnername(vorsatz, rechnerJson) {
 // Claude-Sitzungen aller Rechner, ohne Teilagenten und Shells. `repoVon(vorsatz, cwd)`: GitHub-Repo der Arbeitskopie (#1264).
 export function sitzungen(agents, terminals, panes, rechnerJson, home, repoVon = () => null) {
   const claude = s => s.terminal && !s.terminal.parent && (s.agent.app === "claude-code"
-    || reihe(s.terminal.argv).some(x => /(^|\/)claude$/.test(text(x))));
+    || reihe(s.terminal.argv).some(x => /(^|\/)claude$/.test(text(x)))
+    || text(s.terminal.labels?.["openspec.rolle"]) === "leitstand" // #1565: Leitstand aus der Vorlage (`sh -c "claude …"`)
+    || reihe(s.terminal.argv).some(x => /(^|[\s\/'"])claude(\s|$)/.test(text(x))));
   return ergaenzt(agents, terminals, panes).filter(claude).map(({ agent, terminal }) => {
     const labels = terminal.labels ?? {}, address = agent.address, schnitt = address.lastIndexOf("/");
     const vorsatz = schnitt > 0 ? address.slice(0, schnitt) : "", step = text(labels["openspec.step"]);
