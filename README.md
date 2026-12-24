@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.114.20 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.114.21 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -28,6 +28,8 @@ Why this matters, per the framework's own measurement across three projects: *"C
 ---
 
 ## Quick Start
+
+**Requirement:** Python 3.10 or newer as `python3` in the PATH (minimum version Python 3.10; older versions such as the macOS system Python 3.9 stop with a clear message, #785).
 
 ### Option A — As a Claude Code Plugin (recommended)
 

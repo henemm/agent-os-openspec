@@ -14,6 +14,16 @@ Ohne `OSC7577_TOKEN`/`HC_TERMINAL_ID` ein No-op. Fail-open: immer Exit 0, keine 
 Token erscheint nirgends.
 """
 
+try:  # Mindestversion Python 3.10 (#785), vor allen anderen Importen
+    import py_version_guard  # noqa: F401
+except ImportError:  # Hooks-Ordner nicht im sys.path oder Guard nicht mitkopiert
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+    try:
+        import py_version_guard  # noqa: F401
+    except ImportError:
+        pass
+
 import base64
 import ctypes
 import hashlib
