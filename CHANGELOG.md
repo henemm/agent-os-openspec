@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.28] - 2026-12-24
+
+### Fixed — tdd_enforcement: punktgetrennte Kennung mit „placeholder“ gilt nicht mehr als Platzhalter (#1571)
+
+- `_PLACEHOLDER_RE` ignoriert TODO/PLACEHOLDER/FIXME, wenn sie per Punkt oder Bindestrich an einen Bezeichner gebunden sind (z. B. `app.detail.placeholder` in XCUITest-Ausgabe); freistehende Wörter und „TODO.“ am Satzende werden weiter gefunden.
+
 ## [4.114.27] - 2026-12-24
 
 ### Fixed — Cockpit erkennt Leitstand, der aus der Vorlage über `sh -c` startete (#1565)
