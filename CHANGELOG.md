@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — Lastabhängige Tests brechen das Gate nicht mehr (#1509)
+
+- Die Zeitschranken in `test_banner_behind_origin_185`, `test_fetch_timeout_reste_911` und `test_herdr_app_labels_1114` sind großzügig, damit ein Gate-Lauf auf einem ausgelasteten Rechner nicht an Fremdtests scheitert. Die Produktionsgrenzen bleiben unverändert.
+
 ### Fixed — Auslieferung mit älterem gh (#1495)
 
 `scripts/ship.py` zieht den Zweig bei fehlendem `gh pr update-branch` (z. B. gh 2.45.0 auf dem Server) über `gh api -X PUT …/update-branch` auf den Hauptstand nach, statt mit `MERGED=no` abzubrechen.
