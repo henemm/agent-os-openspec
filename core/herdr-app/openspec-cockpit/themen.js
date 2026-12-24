@@ -17,7 +17,7 @@ function thema(rechner, { schluessel, text: roh, live = null }) {
   const d = typeof roh === "string" ? objekt(roh) : null;
   const moeglich = Array.isArray(d?.moeglichkeiten) ? d.moeglichkeiten.filter(m => m && text(m.titel)) : [];
   if (!d || !text(d.thema) || !text(d.ticket) || !moeglich.length) return null;
-  return { d, moeglich, live, kopf: { schluessel, rechner, ticket: text(d.ticket), thema: text(d.thema) } };
+  return { d, moeglich, live, kopf: { schluessel, rechner, ticket: text(d.ticket), thema: text(d.thema), leitstand: text(d.leitstand) } };
 }
 
 // #1502: Die Karte steht nur, solange ihre Grundlage jetzt auf den PO wartet; `live` liest main.js (THEMEN_LESEN) per `hc get`.
@@ -83,4 +83,14 @@ export async function lesen(stand, rechnerListe, jetzt, ausfuehren) {
     roh[rechner] = neu.filter(f => f && f.schluessel).map(f => (lesbar(f.text) || !alt.has(f.schluessel) ? f : alt.get(f.schluessel)));
   }));
   return { zeit, roh };
+}
+
+// #1561: Der Leitstand eines Themas unter den laufenden Leitständen seines Rechners (`hier`): zuerst der abgelegte (gleiche Adresse), sonst der des
+// Projekts zum Ticket (auch nach Neustart). Beide nur, wenn sie zum Projekt des Tickets gehören; nie ein fremder, sonst null.
+export function leitstandFuer(hier, x, gleich) {
+  const repo = String(x.ticket ?? "").split("#")[0].split("/").pop();
+  const passt = e => [String(e.repo ?? "").split("/").pop(), e.projekt].some(n => n && gleich({ repo: n }, { repo }));
+  const kurz = a => String(a ?? "").split("/").pop();
+  const eigener = x.leitstand ? hier.find(e => kurz(e.adresse) === kurz(x.leitstand) && passt(e)) : null;
+  return eigener ?? hier.find(passt) ?? null;
 }
