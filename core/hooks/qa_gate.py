@@ -646,8 +646,9 @@ def _leader_exited_kqueue(pid: int, timeout: float) -> bool:
 
     Noetig fuer Python < 3.13 unter macOS, dort fehlt os.waitid (#768). Bewusst kein
     waitpid(WNOHANG): Reapen gibt die Gruppen-ID frei (#404 F002), und proc.wait()
-    meldete danach ECHILD -> Exit 0. Jedes Ereignis (auch EV_ERROR/ESRCH bei Zombie
-    oder fremder PID) gilt als beendet; leere Antwort bis zur Frist = laeuft noch.
+    meldete danach ECHILD -> Exit 0. Jedes Ereignis gilt als beendet, auch
+    EV_ERROR/ESRCH bei Zombie oder bereits abgeholte PID; leere Antwort bis zur
+    Frist = laeuft noch. Fremde lebende Prozesse meldet kqueue bis zur Frist nicht (False).
     """
     kq = select.kqueue()
     try:

@@ -15,6 +15,16 @@ ist es vermutlich die Config der App selbst und wird uebergangen.
 `openspec.yaml`, `.openspec.yaml` und alles unter `.claude/` gelten ungeprueft.
 """
 
+try:  # Mindestversion Python 3.10 (#785), vor allen anderen Importen
+    import py_version_guard  # noqa: F401
+except ImportError:  # Hooks-Ordner nicht im sys.path oder Guard nicht mitkopiert
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+    try:
+        import py_version_guard  # noqa: F401
+    except ImportError:
+        pass
+
 import os
 import json
 import re
