@@ -52,10 +52,11 @@ def mb(adresse, status="idle"):
     return {**sitzung(adresse, status=status, ticket=""), "rechner": "MacBook Pro"}
 
 
-# iMac 2/4 frei (eine arbeitet, eine ruht), MacBook Pro 2/2 voll (zwei ruhen), Server ausgelastet, wild-server nicht erreichbar.
+# iMac 2/4 frei (eine arbeitet, eine ruht), MacBook Pro 2/2 voll (zwei ruhen zusätzlich, #1521), Server ausgelastet, wild-server nicht erreichbar.
 SITZUNGEN = [sitzung("t2", status="working", seit=12, ticket="118"), sitzung("t5", status="idle", projekt="leer", ticket=""), mb("t7"), mb("t8")]
 MESSUNG = {"eigener": "iMac", "rechner": {"Server": r(4, load=5, kerne=4, sperre=True), "wild-server": r(3, erreichbar=False),
-                                          "iMac": r(4), "MacBook Pro": r(2)}}  # absichtlich durcheinander
+                                          "iMac": {**r(4), "arbeitend": 2, "gesamt": 3, "wartet": 0},
+                                          "MacBook Pro": {**r(2), "arbeitend": 2, "gesamt": 4, "wartet": 0}}}  # absichtlich durcheinander; gemessene Zählung (#1521)
 LETZTER = {"wild-server": {"zeit": JETZT - 14 * MIN, "stand": r(3, load=2, kerne=4)}}
 K = {"auslastung": MESSUNG, "auslastungLetzter": LETZTER, "auslastungZeit": JETZT - 5000}
 FARBE = {"frei": "ansi2", "voll": "working", "ausgelastet": "blocked", "aus": "dim"}
@@ -205,7 +206,7 @@ class TestAusgeklappt:
 
     def test_hinweis_vollstaendig_in_zweiter_zeile(self, tmp_path, monkeypatch):  # AC-3
         bild = zeichnen(tmp_path, monkeypatch, geteilt={"rechnerOffen": True})[0]
-        for name, wort, hinweis in (("MacBook Pro", "voll", "2 ruhende belegen Plätze"), ("Server", "ausgelastet", "Prozessor über Grenze"),
+        for name, wort, hinweis in (("MacBook Pro", "voll", "2 ruhen zusätzlich"), ("Server", "ausgelastet", "Prozessor über Grenze"),
                                     ("wild-server", "nicht erreichbar", "letzter Stand vor 14 Min.")):
             zeile = finde(bild["baum"], f"lw-ra-{name}")
             assert zeile, name
