@@ -240,6 +240,104 @@ def _is_worktree_cwd(cwd: str) -> bool:
     return bool(re.search(r"/\.claude/worktrees/[^/]+", cwd or ""))
 
 
+_GIT_MUTATING = {"commit", "checkout", "switch", "reset", "merge", "rebase"}
+_GIT_OPT_ARG = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
+
+
+def _split_segments(command: str) -> "list[str]":
+    """Trennt an `&&`, `||`, `;`, `|`, Zeilenumbruch, nur ausserhalb von '…'/"…".
+
+    Adversary F1 (#1573): Trenner im Commit-Text (`-m "a && b"`) zerlegen
+    den Befehl nicht mehr.
+    """
+    segs, buf, quote, i = [], [], None, 0
+    while i < len(command):
+        ch = command[i]
+        if quote:
+            if ch == "\\" and quote == '"' and i + 1 < len(command):
+                buf.append(command[i:i + 2])
+                i += 2
+                continue
+            quote = None if ch == quote else quote
+        elif ch == "\\" and i + 1 < len(command):
+            buf.append(command[i:i + 2])
+            i += 2
+            continue
+        elif ch in "'\"":
+            quote = ch
+        elif command[i:i + 2] in ("&&", "||") or ch in ";|\n":
+            segs.append("".join(buf))
+            buf = []
+            i += 2 if command[i:i + 2] in ("&&", "||") else 1
+            continue
+        buf.append(ch)
+        i += 1
+    segs.append("".join(buf))
+    return segs
+
+
+def _foreign_main_git_target(tool_name: str, tool_input: dict, cwd: str) -> "str | None":
+    """#1573: Haupt-Ordner, den ein `git commit` & Co. per -C/cd trifft, sonst None.
+
+    Schutz vor Versehen: `bash -c`, Variablen und Skripte bleiben unerkannt (#452).
+    Haupt-Ordner = Git-Wurzel mit .git-Ordner und .claude/ ausserhalb von
+    .claude/worktrees/.
+    """
+    if tool_name != "Bash":
+        return None
+    try:
+        import shlex
+        cur = Path(cwd)
+        for seg in _split_segments((tool_input or {}).get("command") or ""):
+            try:
+                tok = shlex.split(seg)
+            except ValueError:
+                continue
+            if tok[:1] == ["cd"] and len(tok) == 2:
+                cur = Path(cwd) / os.path.expanduser(tok[1])
+                continue
+            if tok[:1] != ["git"]:
+                continue
+            tgt, i = cur, 1
+            while i < len(tok) and tok[i].startswith("-"):
+                if tok[i] == "-C" and i + 1 < len(tok):
+                    tgt = tgt / os.path.expanduser(tok[i + 1])
+                i += 2 if tok[i] in _GIT_OPT_ARG else 1
+            if i >= len(tok) or tok[i] not in _GIT_MUTATING:
+                continue
+            tgt = Path(os.path.normpath(tgt))
+            root = next((q for q in (tgt, *tgt.parents) if (q / ".git").exists()), None)
+            if root and (root / ".git").is_dir() and (root / ".claude").is_dir() \
+                    and not _is_worktree_cwd(str(root)):
+                return str(root)
+    except Exception:
+        return None
+    return None
+
+
+def _target_requires_worktree(target: str) -> bool:
+    """#1573: Worktree-Pflicht laut Konfiguration des ZIEL-Repos.
+
+    False nur bei `worktree: required: false` in dessen Projekt-Datei
+    (nicht `worktree_required`, das nur das eigene Projekt kennt).
+    Wirft nie; jeder Fehler und jeder andere Wert -> True.
+    """
+    try:
+        import yaml
+        import config_loader
+        config_file = config_loader.find_config_file(Path(target))
+        if config_file is None:
+            return True
+        with open(config_file, encoding="utf-8") as fh:
+            data = yaml.safe_load(fh)
+        if not isinstance(data, dict):
+            return True
+        section = data.get("worktree")
+        return not (isinstance(section, dict) and section.get("required") is False)
+    except Exception:
+        return True
+
+
 def _is_git_dir(cwd: str) -> bool:
     """True, wenn cwd oder ein Elternordner ein .git (Ordner ODER Datei) enthaelt.
 
@@ -835,6 +933,17 @@ def _do_guard(payload: dict) -> None:
 
     # Worktree-Sitzungen haben eigene Isolation — kein weiterer Check.
     if _is_worktree_cwd(cwd):
+        target = _foreign_main_git_target(tool_name, tool_input, cwd)
+        if target and not _has_override_token():
+            try:
+                required = _target_requires_worktree(target)
+            except Exception:
+                required = True
+            if required:
+                print(f"BLOCKIERT — git schreibt hier in den Haupt-Ordner {target} "
+                      "(Worktree-Pflicht, #1573). Arbeitskopie nutzen: "
+                      f"git -C {target} worktree add <Ordner>.", file=sys.stderr)
+                sys.exit(2)
         sys.exit(0)
 
     # Ohne Git ist kein Worktree moeglich (EnterWorktree scheitert) — nichts zu erzwingen (#445).
