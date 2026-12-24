@@ -28,6 +28,13 @@ Einmal-Hinweis bei UserPromptSubmit.
 
 from __future__ import annotations
 
+import sys as _sys
+if _sys.version_info < (3, 10):  # wie py_version_guard (#785); hier inline, da nur Standardbibliothek (#746)
+    _sys.stderr.write("agent-os-openspec: Mindestversion Python 3.10 erforderlich, gefunden Python "
+                      "%d.%d (%s). Bitte ein neueres python3 in den PATH legen, z. B. Homebrew "
+                      "(/opt/homebrew/bin).\n" % (_sys.version_info[0], _sys.version_info[1], _sys.executable))
+    _sys.exit(1)
+
 import hashlib
 import json
 import os
