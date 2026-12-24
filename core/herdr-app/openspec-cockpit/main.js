@@ -19,7 +19,7 @@ import { balken } from "./balken.js";
 import { zeilen as auslastungZeilen, merken, marke } from "./auslastung.js";
 import { kartenmodell, briefingkarte } from "./karte.js";
 import { pruefen, antworten as grundlageAntworten } from "./grundlage.js";
-import { zeilen as themenZeilen, nachfragenText, wahlText, keineText, wegKennung, andersText, lesen as themenLesen, gleichesTicket } from "./themen.js";
+import { zeilen as themenZeilen, nachfragenText, wahlText, keineText, wegKennung, andersText, lesen as themenLesen, gleichesTicket, leitstandFuer } from "./themen.js";
 import { ansicht, speicherName, grossMasse, umschalten, sendeText, BILD_HOECHSTENS } from "./thema.js";
 
 const MERKE = "openspec.leitstand", ANSICHTEN = [["cockpit", "Cockpit", "⌘1"], ["klassisch", "Klassisch", "⌘2"], ["backlog", "Backlog", "⌘3"]];
@@ -863,10 +863,9 @@ export default class OpenspecCockpit extends View {
     });
   }
 
-  // Der Leitstand eines Themas: auf seinem Rechner, bevorzugt der zum Repo des Tickets.
+  // Der Leitstand eines Themas (#1561): der abgelegte, sonst der des Projekts zum Ticket; nie der eines fremden Projekts.
   themaLeitstand(x) {
-    const hier = this.leitstaende().filter(e => maschineVon(e.adresse) === x.rechner), repo = x.ticket.split("#")[0].split("/").pop();
-    return hier.find(e => gleicheGruppe({ repo: String(e.repo ?? "").split("/").pop() || e.projekt }, { repo })) ?? hier[0] ?? null;
+    return leitstandFuer(this.leitstaende().filter(e => maschineVon(e.adresse) === x.rechner), x, gleicheGruppe);
   }
 
   // Stellt das Eingabefeld (#1257, Teil „leiste“) auf den Leitstand und belegt es vor; `schicken` sendet sofort (Wahl einer Möglichkeit).
