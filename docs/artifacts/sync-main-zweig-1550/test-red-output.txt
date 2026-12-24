@@ -1,0 +1,18 @@
+FF..                                                                     [100%]
+=================================== FAILURES ===================================
+_______ test_ac1_ausgelieferter_zweig_mit_resten_landet_sauber_auf_main ________
+tests/test_sync_main_zweig_1550.py:52: in test_ac1_ausgelieferter_zweig_mit_resten_landet_sauber_auf_main
+    assert res.returncode == 0, _out(res)
+E   AssertionError: sync-main: Der Hauptordner steht auf dem Zweig feat, nicht auf dem Standardzweig main — nichts geaendert.
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/.venv1550/bin/python', '/Users/hem/De...ync-main: Der Hauptordner steht auf dem Zweig feat, nicht auf dem Standardzweig main — nichts geaendert.\n', stderr='').returncode
+_____________ test_ac2_abweichende_datei_laesst_alles_unveraendert _____________
+tests/test_sync_main_zweig_1550.py:71: in test_ac2_abweichende_datei_laesst_alles_unveraendert
+    assert "x.txt" in _out(res)
+E   AssertionError: assert 'x.txt' in 'sync-main: Der Hauptordner steht auf dem Zweig feat, nicht auf dem Standardzweig main — nichts geaendert.\n'
+E    +  where 'sync-main: Der Hauptordner steht auf dem Zweig feat, nicht auf dem Standardzweig main — nichts geaendert.\n' = _out(CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.claude/worktrees/.venv1550/bin/python', '/Users/hem/De...ync-main: Der Hauptordner steht auf dem Zweig feat, nicht auf dem Standardzweig main — nichts geaendert.\n', stderr=''))
+=========================== short test summary info ============================
+FAILED tests/test_sync_main_zweig_1550.py::test_ac1_ausgelieferter_zweig_mit_resten_landet_sauber_auf_main
+FAILED tests/test_sync_main_zweig_1550.py::test_ac2_abweichende_datei_laesst_alles_unveraendert
+2 failed, 2 passed in 3.52s
