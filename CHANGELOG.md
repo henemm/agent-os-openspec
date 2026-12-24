@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.114.16] - 2026-12-24
+
+### Fixed — „approved“ gilt nur dem Workflow des eigenen Projekts (#1498)
+
+- Liegt der aktive Workflow in einem anderen Projektordner als die Sitzung, setzt `phase_listener.py` keine Freigabe, kein GREEN und keinen Override mehr; stattdessen erscheint eine Warnung mit dem Projektnamen. Der Not-Aus (Stop-Lock) wirkt weiter.
+
 ## [4.114.15] - 2026-12-24
 
 ### Fixed — Home-Assistant-Modul: Agent-Dateien mit gültigem Frontmatter (#842)
