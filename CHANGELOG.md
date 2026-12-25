@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.118.2] - 2026-12-25
+
+### Fixed — Ticket-Leiste zeigt die Phasenspur wieder (#1600)
+- Die Seitenleiste „Ticket dieser Sitzung“ zeigt unter dem Titel die Phase der Sitzung mit der 8-teiligen Phasenspur.
+
 ## [4.118.1] - 2026-12-25
 
 ### Fixed — Cockpit-Installer schreibt keine Temp-Pfade in die echte Konfiguration (#1599)
