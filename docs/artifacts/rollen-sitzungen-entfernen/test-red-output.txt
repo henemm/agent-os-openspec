@@ -1,0 +1,58 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+_________________________ test_rollen_dateien_entfernt _________________________
+tests/test_rollen_entfernt_1615.py:26: in test_rollen_dateien_entfernt
+    assert gefunden == []
+E   AssertionError: assert ['core/comman...auen.md', ...] == []
+E     
+E     Left contains 10 more items, first extra item: 'core/commands/klaeren.md'
+E     Use -v to get more diff
+_____________ test_alter_rollenstand_laeuft_mit_normalen_befehlen ______________
+tests/test_rollen_entfernt_1615.py:34: in test_alter_rollenstand_laeuft_mit_normalen_befehlen
+    assert step == "/40-tdd-red"
+E   AssertionError: assert '/bauen' == '/40-tdd-red'
+E     
+E     - /40-tdd-red
+E     + /bauen
+__________________________ test_rollen_code_entfernt ___________________________
+tests/test_rollen_entfernt_1615.py:45: in test_rollen_code_entfernt
+    assert symbol not in wf, symbol
+E   AssertionError: roles_mode
+E   assert 'roles_mode' not in '#!/usr/bin/...    main()\n'
+E     
+E     'roles_mode' is contained here:
+E       "))
+E       
+E       
+E       def roles_mode(data) -> bool:
+E     ?     ++++++++++...
+E     
+E     ...Full output truncated, use '-vv' to show
+_________________ test_markierte_alias_kopien_werden_geloescht _________________
+tests/test_rollen_entfernt_1615.py:66: in test_markierte_alias_kopien_werden_geloescht
+    assert [p.name for p in eins.iterdir()] == []
+E   AssertionError: assert ['bauen.md', ... 'pruefen.md'] == []
+E     
+E     Left contains 3 more items, first extra item: 'bauen.md'
+E     Use -v to get more diff
+__________________________ test_anleitung_ohne_rollen __________________________
+tests/test_rollen_entfernt_1615.py:75: in test_anleitung_ohne_rollen
+    assert f"/{name}" not in text, f"{rel}: /{name}"
+E   AssertionError: docs/bedienung.md: /klaeren
+E   assert '/klaeren' not in '# Bedienung...ppt-nie)).\n'
+E     
+E     '/klaeren' is contained here:
+E       fteilen: `/klaeren #42` (Anforderung bis zur Freigabe), `/bauen #42` (Tests und Lösung) und `/pruefen #42` (unabhängige Prüfung). Jede Sitzung findet ihren Stand in der Übergabe und nennt am Ende den nächsten Befehl; die nächste Sitzung startest du selbst. Ergibt das Klären Direkt oder Fast Track, ist das der kurze Weg: dieselbe Sitzung macht wie gewohnt weiter, ohne Rollen. Fällt die Prüfung durch, ist der Rückweg `/bauen #42`, danach wieder `/pruefen #42`. Mehr in [Rollen](befehle/rollen.md).
+E     ?           ++++++++
+E       
+E       ## 3. Was du tippst
+E       ...
+E     
+E     ...Full output truncated, use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/test_rollen_entfernt_1615.py::test_rollen_dateien_entfernt - Ass...
+FAILED tests/test_rollen_entfernt_1615.py::test_alter_rollenstand_laeuft_mit_normalen_befehlen
+FAILED tests/test_rollen_entfernt_1615.py::test_rollen_code_entfernt - Assert...
+FAILED tests/test_rollen_entfernt_1615.py::test_markierte_alias_kopien_werden_geloescht
+FAILED tests/test_rollen_entfernt_1615.py::test_anleitung_ohne_rollen - Asser...
+5 failed in 0.19s
