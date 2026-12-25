@@ -49,6 +49,23 @@ _WOERTER = (
 # wie `fix-12-push`).
 MUSTER = re.compile(rf"(?<![\w/.-])({_WOERTER})(?![\w/-])")
 
+# Technik ohne Git-Wörter (#1568): Nummern- und Zählmuster, Dateinamen, Pfade,
+# Code-Bezeichner und Workflow-Vokabular. Issue-Nummern (#N) bleiben erlaubt.
+_DATEI_ENDUNG = r"(?:py|swift|md|json|ya?ml|sh|ts|js|plist|toml|jsonl)"
+_TECHNIK = (
+    r"(?:PRs?|Pull[- ]Requests?|Commits?)\s*#?\d+",
+    r"\d[\d.]*\s+(?:(?:Unit|UI)-?\s?)?Tests?\b",
+    r"\bTests?\s+(?:grün|rot)\s*\(\d+\)",
+    r"\d+\s+von\s+\d+\s+Tests?\b",
+    rf"(?<![\w/.-])[\w-]+\.{_DATEI_ENDUNG}(?![\w])",
+    r"(?<![\w.-])(?:docs|core|scripts|tests|hooks|changes|skills|\.claude)/[\w./-]*[\w/-]",
+    r"(?<![\w.-])[a-z]+(?:_[a-z0-9]+)+(?![\w-])",
+    r"\b\w+\(\)",
+    r"\b(?:Gegenprüfung|Adversary|Briefing|Arbeitsordner|Spec)\b",
+    r"\bPhase\s+\d+",
+)
+MUSTER_TECHNIK = re.compile("(" + "|".join(_TECHNIK) + ")")
+
 # Vom Harness eingefügte Blöcke in Nutzer-Einträgen des Transkripts. Sie
 # stammen nicht vom Nutzer und dürfen die Ausnahme „Nutzer fragt selbst"
 # nicht auslösen (Vorbild: phase_listener.NOTIFICATION_MARKERS, #46).
@@ -68,12 +85,15 @@ def ohne_code(text: str) -> str:
     """Codeblöcke, Code in Backticks und Adressen entfernen."""
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
     text = re.sub(r"`[^`\n]*`", " ", text)
+    text = re.sub(r"^⚙.*$", " ", text, flags=re.M)  # Versions-Fußzeile (fester Marker)
     return re.sub(r"\b(?:https?|file)://\S+", " ", text)
 
 
 def treffer(text: str) -> "list[str]":
-    """Sortierte, eindeutige Git-Wörter außerhalb von Code-Angaben."""
-    return sorted({m.group(1) for m in MUSTER.finditer(ohne_code(text))})
+    """Sortierte, eindeutige Git- und Technikwörter außerhalb von Code-Angaben."""
+    t = ohne_code(text)
+    return sorted({m.group(1) for m in MUSTER.finditer(t)}
+                  | {m.group(1) for m in MUSTER_TECHNIK.finditer(t)})
 
 
 def _abgeschaltet() -> bool:

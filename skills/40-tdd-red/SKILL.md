@@ -39,7 +39,7 @@ Artefakte registriert, Spec + RED-Testdateien committed: `$WF phase phase6_imple
 ### Ausgabe: Zusammenfassung (genau einmal, zuletzt)
 
 ---
-✅ Phase 5 (TDD RED) abgeschlossen.
+✅ Die Prüfungen sind geschrieben und schlagen wie vorgesehen noch fehl.
 
 Workflow: `<name>` · Issue: **#<N>** · jetzt: `phase6_implement`
 
