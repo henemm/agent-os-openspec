@@ -213,11 +213,6 @@
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/dirigent_sitzung.py",
-            "timeout": 5
-          },
-          {
-            "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/core/hooks/herdr_needs_you.py",
             "timeout": 5
           },
