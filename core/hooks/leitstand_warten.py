@@ -507,17 +507,55 @@ def auslastung(bauend: int, soll_: int) -> str:
     return f"Auslastung: bauend {bauend} von {soll_}, {max(0, soll_ - bauend)} Plätze frei"
 
 
+def _pruef_zeilen(pfad: Path) -> list:
+    try:
+        return pfad.read_text().split("\n")
+    except OSError:
+        return []
+
+
 def _pruef_laden(pfad: Path):
     try:
-        return float(pfad.read_text())
-    except (OSError, ValueError):
+        return float(_pruef_zeilen(pfad)[0])
+    except (IndexError, ValueError):
         return None
 
 
-def _pruef_speichern(pfad: Path, zeit: float) -> None:
+def _sig_laden(pfad: Path):
+    """#1642: Signatur der startbaren Tickets bei der letzten Prüfung (Zeile 2), sonst None."""
+    z = _pruef_zeilen(pfad)
+    return z[1] if len(z) > 1 else None  # leere Menge ("") ist eine gültige Signatur
+
+
+def startbar_signatur(gelesen: dict):
+    """#1642: Menge offener Nicht-Epic-Issues ohne Sitzung (Sitzungsname nennt `#N`) als Text.
+    None, wenn `gh` nichts Lesbares liefert (dann gilt die Menge als geändert: lieber wecken)."""
+    try:
+        r = subprocess.run(["gh", "issue", "list", "--state", "open", "--limit", "500",
+                            "--json", "number,labels"], capture_output=True, text=True,
+                           timeout=30)
+        daten = json.loads(r.stdout) if r.returncode == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if not isinstance(daten, list):
+        return None
+    belegt = set()
+    for sitzungen in gelesen.values():
+        for info in sitzungen.values():
+            if isinstance(info, dict):
+                belegt.update(int(n) for n in re.findall(r"#(\d+)", str(info.get("name") or "")))
+    try:
+        offen = {d["number"] for d in daten
+                 if "epic" not in {str(x.get("name")).lower() for x in d.get("labels") or []}}
+    except (KeyError, TypeError, AttributeError):
+        return None
+    return ",".join(str(n) for n in sorted(offen - belegt))
+
+
+def _pruef_speichern(pfad: Path, zeit: float, sig=None) -> None:
     try:
         tmp = pfad.with_name(pfad.name + f".{os.getpid()}.tmp")
-        tmp.write_text(repr(zeit))
+        tmp.write_text(repr(zeit) + ("\n" + sig if sig is not None else ""))
         os.replace(tmp, pfad)
     except OSError:
         pass
@@ -594,10 +632,11 @@ def main() -> int:
 
 
 def _letzte_pruefung(ppfad: Path, ereignis):
-    """#1560: beim Sitzungsstart sofort fällig; sonst die gespeicherte Zeit, ohne sie beginnt
-    die Frist jetzt (der Prozess startet nach jedem Wecken neu)."""
+    """#1560: die gespeicherte Zeit, ohne sie beginnt die Frist jetzt (der Prozess startet nach
+    jedem Wecken neu). #1642: auch beim Sitzungsstart (Neuladen der Plugins) gilt die
+    gespeicherte Zeit; nur ohne sie ist die Prüfung dort sofort fällig."""
     if ereignis == "SessionStart":
-        return None
+        return _pruef_laden(ppfad)
     letzte = _pruef_laden(ppfad)
     if letzte is None:
         letzte = time.time()
@@ -611,6 +650,7 @@ def _warten(ordner: Path, datei: str, projekt, selbst: str, ereignis) -> int:
     pfad, ppfad = ordner / f"{datei}.json", ordner / f"{datei}.pruefung"
     stand, soll_, frist = _laden(pfad), soll(), pruef_frist()
     letzte = _letzte_pruefung(ppfad, ereignis)
+    sig_alt = _sig_laden(ppfad)
     while True:
         if os.getppid() != eltern or (claude and not _lebt(claude)):
             return 0
@@ -627,7 +667,11 @@ def _warten(ordner: Path, datei: str, projekt, selbst: str, ereignis) -> int:
         zeilen += themen_erledigen(neu, gelesen, selbst, projekt=projekt)
         jetzt = time.time()
         frist_um = letzte is None or jetzt - letzte >= frist
-        if zeilen or frist_um:  # #1560 AC-1: turn nur bei Meldung oder fälliger Prüfung
+        sig = startbar_signatur(gelesen) if frist_um and not zeilen else None
+        if frist_um and not zeilen and sig is not None and sig == sig_alt:
+            letzte = jetzt  # #1642: gleiche startbare Menge wie bei der letzten Prüfung: stumm
+            _pruef_speichern(ppfad, jetzt, sig)
+        elif zeilen or frist_um:  # #1560 AC-1: turn nur bei Meldung oder fälliger Prüfung
             bauend = bauend_zaehlen(gelesen)
             text = [KOPF] + zeilen if zeilen else None
             if not zeilen and faellig(letzte, jetzt, bauend, soll_, frist):
@@ -635,7 +679,9 @@ def _warten(ordner: Path, datei: str, projekt, selbst: str, ereignis) -> int:
                         "von Herdr, nicht vom PO); offene Tickets ohne Sitzung prüfen und starten, "
                         "siehe Abschnitt „Auslasten“ in leitstand.md."]
             letzte = jetzt
-            _pruef_speichern(ppfad, jetzt)
+            if sig is not None:
+                sig_alt = sig
+            _pruef_speichern(ppfad, jetzt, sig_alt)
             if text:
                 text.append(auslastung(bauend, soll_))
                 if aus:

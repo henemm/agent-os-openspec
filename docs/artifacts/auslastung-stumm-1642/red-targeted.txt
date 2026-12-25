@@ -1,0 +1,106 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_______________ test_1642_gleiche_menge_stumm_neues_ticket_weckt _______________
+
+welt = <test_leitstand_auslasten_1560.AuslastWelt object at 0x10aa2e3c0>
+
+    def test_1642_gleiche_menge_stumm_neues_ticket_weckt(welt):
+        welt.umgebung["OPENSPEC_LEITSTAND_AUSLASTUNG"] = "1"
+        welt.setze("lokal", "t5", labels=CLAUDE)
+        _gh(welt, [{"number": 7, "labels": []}, {"number": 8, "labels": [{"name": "epic"}]}])
+        code, _, err = welt.ende(welt.start(event="SessionStart"))
+        assert code == 2 and "Auslastungsprüfung" in err   # erste Prüfung meldet
+        p = welt.start()
+>       welt.still(p, 30)                                   # Frist mehrfach um, gleiche Menge: stumm
+        ^^^^^^^^^^^^^^^^^
+
+tests/test_leitstand_auslasten_1560.py:271: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_leitstand_warten_1209.py:122: in still
+    self.runden(n)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_leitstand_auslasten_1560.AuslastWelt object at 0x10aa2e3c0>, n = 30
+rechner = 'lokal'
+
+    def runden(self, n=4, rechner="lokal"):
+        """Warten, bis n weitere Abfragen gelaufen sind."""
+        ziel, bis = self.abfragen(rechner) + n, time.monotonic() + 20
+        while self.abfragen(rechner) < ziel:
+>           assert time.monotonic() < bis, "keine Abfragen"
+E           AssertionError: keine Abfragen
+E           assert 1942635.613577833 < 1942635.596218958
+E            +  where 1942635.613577833 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+tests/test_leitstand_warten_1209.py:118: AssertionError
+________________ test_1642_signatur_ohne_epics_und_ohne_belegte ________________
+
+welt = <test_leitstand_auslasten_1560.AuslastWelt object at 0x10aa52850>
+lw = <module 'leitstand_warten' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1642/core/hooks/leitstand_warten.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a9bdcd0>
+
+    def test_1642_signatur_ohne_epics_und_ohne_belegte(welt, lw, monkeypatch):
+        _gh(welt, [{"number": 7, "labels": []}, {"number": 9, "labels": []},
+                   {"number": 5, "labels": [{"name": "Epic"}]}])
+        monkeypatch.setenv("PATH", f"{welt.home}/.local/bin:{welt.umgebung['PATH']}")
+        monkeypatch.setenv("FAKE", str(welt.fake))
+>       assert lw.startbar_signatur({"": {"t5": {"name": "#7 Kurztitel"}}}) == "9"
+               ^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'leitstand_warten' has no attribute 'startbar_signatur'
+
+tests/test_leitstand_auslasten_1560.py:283: AttributeError
+_____________________ test_1642_signatur_ohne_gh_ist_none ______________________
+
+lw = <module 'leitstand_warten' from '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1642/core/hooks/leitstand_warten.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b129b50>
+
+    def test_1642_signatur_ohne_gh_ist_none(lw, monkeypatch):
+        monkeypatch.setenv("PATH", "/nonexistent")
+>       assert lw.startbar_signatur({}) is None
+               ^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'leitstand_warten' has no attribute 'startbar_signatur'
+
+tests/test_leitstand_auslasten_1560.py:288: AttributeError
+_________________ test_1642_neuladen_setzt_frist_nicht_zurueck _________________
+
+welt = <test_leitstand_auslasten_1560.AuslastWelt object at 0x10aa51a90>
+
+    def test_1642_neuladen_setzt_frist_nicht_zurueck(welt):
+        import time
+        welt.umgebung["OPENSPEC_LEITSTAND_AUSLASTUNG"] = "3600"
+        welt.setze("lokal", "t5", labels=CLAUDE)
+        ordner = welt.home / ".openspec"
+        ordner.mkdir(exist_ok=True)
+        welt.ende(welt.start(event="SessionStart"))         # erste Prüfung, schreibt die Zeit
+        datei = next(welt.home.rglob("*.pruefung"))
+        datei.write_text(repr(time.time() - 60))            # vor einer Minute geprüft
+        p = welt.start(event="SessionStart")                # Neuladen der Plugins
+>       welt.still(p, 8)
+
+tests/test_leitstand_auslasten_1560.py:301: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_leitstand_warten_1209.py:122: in still
+    self.runden(n)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_leitstand_auslasten_1560.AuslastWelt object at 0x10aa51a90>, n = 8
+rechner = 'lokal'
+
+    def runden(self, n=4, rechner="lokal"):
+        """Warten, bis n weitere Abfragen gelaufen sind."""
+        ziel, bis = self.abfragen(rechner) + n, time.monotonic() + 20
+        while self.abfragen(rechner) < ziel:
+>           assert time.monotonic() < bis, "keine Abfragen"
+E           AssertionError: keine Abfragen
+E           assert 1942655.797485125 < 1942655.792523875
+E            +  where 1942655.797485125 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+tests/test_leitstand_warten_1209.py:118: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_leitstand_auslasten_1560.py::test_1642_gleiche_menge_stumm_neues_ticket_weckt
+FAILED tests/test_leitstand_auslasten_1560.py::test_1642_signatur_ohne_epics_und_ohne_belegte
+FAILED tests/test_leitstand_auslasten_1560.py::test_1642_signatur_ohne_gh_ist_none
+FAILED tests/test_leitstand_auslasten_1560.py::test_1642_neuladen_setzt_frist_nicht_zurueck
+4 failed, 22 deselected in 40.51s

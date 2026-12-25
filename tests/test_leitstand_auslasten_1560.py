@@ -250,3 +250,72 @@ def test_ac5_bedienung_nennt_soll_und_takt():
     text = BEDIENUNG.read_text()
     assert "OPENSPEC_LEITSTAND_SOLL" in text
     assert "OPENSPEC_LEITSTAND_AUSLASTUNG" in text
+
+
+# --- #1642: stumm bei gleicher startbarer Menge, kein Sofort-Wecken nach Neuladen ---------
+
+def _gh(welt, issues):
+    gh = welt.home / ".local" / "bin" / "gh"
+    gh.write_text('#!/bin/sh\ncat "$FAKE/gh.json"\n')
+    gh.chmod(0o755)
+    (welt.fake / "gh.json").write_text(json.dumps(issues))
+
+
+def test_1642_gleiche_menge_stumm_neues_ticket_weckt(welt):
+    welt.umgebung["OPENSPEC_LEITSTAND_AUSLASTUNG"] = "1"
+    welt.setze("lokal", "t5", labels=CLAUDE)
+    _gh(welt, [{"number": 7, "labels": []}, {"number": 8, "labels": [{"name": "epic"}]}])
+    code, _, err = welt.ende(welt.start(event="SessionStart"))
+    assert code == 2 and "Auslastungsprüfung" in err   # erste Prüfung meldet
+    p = welt.start()
+    welt.still(p, 30)                                   # Frist mehrfach um, gleiche Menge: stumm
+    assert p.poll() is None
+    _gh(welt, [{"number": 7, "labels": []}, {"number": 9, "labels": []}])
+    code, _, err = welt.ende(p)                         # neues Ticket: Meldung
+    assert code == 2 and "Auslastungsprüfung" in err
+
+
+def test_1642_signatur_ohne_epics_und_ohne_belegte(welt, lw, monkeypatch):
+    _gh(welt, [{"number": 7, "labels": []}, {"number": 9, "labels": []},
+               {"number": 5, "labels": [{"name": "Epic"}]}])
+    monkeypatch.setenv("PATH", f"{welt.home}/.local/bin:{welt.umgebung['PATH']}")
+    monkeypatch.setenv("FAKE", str(welt.fake))
+    assert lw.startbar_signatur({"": {"t5": {"name": "#7 Kurztitel"}}}) == "9"
+
+
+def test_1642_signatur_ohne_gh_ist_none(lw, monkeypatch):
+    monkeypatch.setenv("PATH", "/nonexistent")
+    assert lw.startbar_signatur({}) is None
+
+
+def test_1642_neuladen_setzt_frist_nicht_zurueck(welt):
+    import time
+    welt.umgebung["OPENSPEC_LEITSTAND_AUSLASTUNG"] = "3600"
+    welt.setze("lokal", "t5", labels=CLAUDE)
+    ordner = welt.home / ".openspec"
+    ordner.mkdir(exist_ok=True)
+    welt.ende(welt.start(event="SessionStart"))         # erste Prüfung, schreibt die Zeit
+    datei = next(welt.home.rglob("*.pruefung"))
+    datei.write_text(repr(time.time() - 60))            # vor einer Minute geprüft
+    p = welt.start(event="SessionStart")                # Neuladen der Plugins
+    welt.still(p, 8)
+    assert p.poll() is None                             # nicht sofort wieder fällig
+
+
+def test_1642_leere_menge_bleibt_stumm(welt):
+    welt.umgebung["OPENSPEC_LEITSTAND_AUSLASTUNG"] = "1"
+    welt.setze("lokal", "t5", labels=CLAUDE)
+    _gh(welt, [{"number": 8, "labels": [{"name": "epic"}]}])  # nichts startbar
+    code, _, err = welt.ende(welt.start(event="SessionStart"))
+    assert code == 2 and "Auslastungsprüfung" in err
+    p = welt.start()
+    welt.still(p, 30)
+    assert p.poll() is None
+
+
+def test_1642_sig_laden_leer_und_altes_format(lw, tmp_path):
+    f = tmp_path / "x.pruefung"
+    lw._pruef_speichern(f, 1.0, "")
+    assert lw._sig_laden(f) == ""
+    f.write_text("1.0")
+    assert lw._sig_laden(f) is None
