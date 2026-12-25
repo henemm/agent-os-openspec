@@ -73,7 +73,8 @@ def limit_reached(results, recheck=None) -> "str | None":
     `recheck` (#1006): Aufruf ohne Argumente, nur nach VERIFIED gefragt; True laesst
     allein den VERIFIED-Sperrgrund fallen (Nachpruefung nach neuem Stand).
     Ein Fehler beim Fragen laesst die Sperre stehen. Zwei BROKEN mit BROKEN oder
-    VERIFIED zuletzt erlauben einen weiteren Start (#1081).
+    VERIFIED zuletzt erlauben einen weiteren Start (#1081). Eine faellige Nachpruefung
+    nach VERIFIED erlaubt den Start unabhaengig von frueheren BROKEN (#1643).
     """
     if not isinstance(results, list):
         return None
@@ -82,7 +83,9 @@ def limit_reached(results, recheck=None) -> "str | None":
                 and not e["verdict"].strip().upper().startswith(UNCOUNTED)]
     if not verdicts:
         return None
-    if verdicts[-1].upper().startswith("VERIFIED") and not _recheck_open(recheck):
+    if verdicts[-1].upper().startswith("VERIFIED"):
+        if _recheck_open(recheck):
+            return None
         return "Die letzte Gegenpruefung endete mit VERIFIED"
     broken = sum(1 for v in verdicts if v.upper().startswith("BROKEN"))
     last = verdicts[-1].upper()
