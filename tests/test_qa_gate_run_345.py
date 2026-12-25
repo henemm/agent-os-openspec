@@ -258,6 +258,21 @@ def test_run_rejects_command_argument_and_out_option(project):
         assert not (project / ".claude" / "workflows" / "a.json").exists(), args
         assert _state_path(project).read_bytes() == before, f"{args}: State veraendert"
         assert not (project / FIXED_OUT).exists(), f"{args}: Artefakt geschrieben"
+    # Gueltiges Protokoll anlegen: --run prueft die Checkliste vor dem Lauf (#1602).
+    sys.path.insert(0, str(HOOKS_DIR))
+    from adversary_dialog import MIN_ROUNDS
+    dummy = project / "geprueft.py"
+    dummy.write_text("# unveraendert\n")
+    lines = ["# Adversary Dialog — x", "Spec: docs/specs/x.md", "Datum: 2026-12-25 12:00",
+             "Iteration: 1 / 3", "", "## Checkliste", "- [x] Punkt — Beweis: t",
+             "", "## Dialog"]
+    for n in range(1, MIN_ROUNDS + 1):
+        lines += [f"### Runde {n}", "**Adversary:** Versuch.", "**Implementierer:** Beweis.", ""]
+    lines += ["## Verdict", "**VERIFIED**", "Offene Punkte: 0 / 1", "",
+              "## Geprüfte Dateien", "", f"- sha256:{_sha256_file(dummy)}  {dummy}", ""]
+    checklist = project / "docs" / "artifacts" / WF / "checklist.md"
+    checklist.parent.mkdir(parents=True, exist_ok=True)
+    checklist.write_text("\n".join(lines))
     accepted = ["--run", "--infra", "--checklist", f"docs/artifacts/{WF}/checklist.md",
                 "--no-visual", "Infra-Ticket"]
     r = _hook(project, "qa_gate.py", accepted)
