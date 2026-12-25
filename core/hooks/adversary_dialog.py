@@ -850,6 +850,7 @@ _REVIEW_BASE_HEADER_RE = re.compile(r"(?m)^## Prüfbasis\s*$")
 _REVIEW_BASE_LINE_RE = re.compile(r"(?m)^-\s*base:\s*([0-9a-f]{7,64})\s*$")
 _REVIEW_BLOB_LINE_RE = re.compile(r"(?m)^-\s*blob:([0-9a-f]{40,64})\s+(.+?)\s*$")
 _REVIEW_FP_LINE_RE = re.compile(r"(?m)^-\s*fp:([0-9a-f]{64})\s+(.+?)\s*$")
+_REVIEW_FBASE_LINE_RE = re.compile(r"(?m)^-\s*fbase:([0-9a-f]{7,64})\s+(.+?)\s*$")
 
 
 def _git_bytes(args: "list[str]", cwd, stdin: "bytes | None" = None) -> "bytes | None":
@@ -882,6 +883,25 @@ def _rel_to_top(rel_path: str, top: str) -> "str | None":
     return None if rel == ".." or rel.startswith(".." + os.sep) or os.path.isabs(rel) else rel
 
 
+def _file_top(rel_path: str) -> "str | None":
+    """Toplevel des Git-Repos, in dem die Datei selbst liegt (#1598); None ohne Repo.
+
+    Prüflinge können in einem anderen Repo als dem Bau-Repo liegen (z. B. Wissensbasis).
+    """
+    d = os.path.dirname(os.path.realpath(str(_resolve_hash_path(rel_path))))
+    while d and not os.path.isdir(d):
+        d = os.path.dirname(d)
+    try:
+        return git_toplevel(d) if d else None
+    except ChangeSetError:
+        return None
+
+
+def _file_old_base(rel_path: str, rebase: dict, top: str) -> "str | None":
+    """Prüfbasis der Datei: `fbase` für Fremdrepo-Dateien, sonst die Bau-Repo-Basis."""
+    return (rebase.get("fbases") or {}).get(rel_path) or rebase["base"]
+
+
 def _blob_at(base: str, git_rel: str, top: str) -> "bytes | None":
     """Inhalt der Datei in `base`; b'' wenn sie dort nicht existiert, None bei Fehler."""
     if _git_bytes(["rev-parse", "--verify", "-q", f"{base}^{{commit}}"], top) is None:
@@ -891,8 +911,11 @@ def _blob_at(base: str, git_rel: str, top: str) -> "bytes | None":
     return _git_bytes(["cat-file", "blob", f"{base}:{git_rel}"], top)
 
 
-def render_review_base_section(base: str, blobs: dict, fps: "dict | None" = None) -> str:
+def render_review_base_section(base: str, blobs: dict, fps: "dict | None" = None,
+                               fbases: "dict | None" = None) -> str:
     lines = [REVIEW_BASE_SECTION, "", f"- base: {base}"]
+    for path in sorted(fbases or {}):  # #1598: Basis je Datei im fremden Repo
+        lines.append(f"- fbase:{fbases[path]}  {path}")
     for path in sorted(blobs):
         lines.append(f"- blob:{blobs[path]}  {path}")
     for path in sorted(fps or {}):
@@ -915,7 +938,8 @@ def _parse_review_base_section(scan: str) -> "dict | None":
         return None
     return {"base": base.group(1),
             "blobs": {p: oid for oid, p in _REVIEW_BLOB_LINE_RE.findall(body)},
-            "fps": {p: fp for fp, p in _REVIEW_FP_LINE_RE.findall(body)}}
+            "fps": {p: fp for fp, p in _REVIEW_FP_LINE_RE.findall(body)},
+            "fbases": {p: b for b, p in _REVIEW_FBASE_LINE_RE.findall(body)}}
 
 
 def _merge3(ours: bytes, base: bytes, theirs: bytes) -> "bytes | None":
@@ -938,15 +962,12 @@ def _merge3(ours: bytes, base: bytes, theirs: bytes) -> "bytes | None":
 
 def _own_change_survived_rebase(rel_path: str, expected_hash: str, rebase: dict) -> bool:
     oid = rebase["blobs"].get(rel_path)
-    old_base = rebase["base"]
     if not oid:
         return False
-    try:
-        top = git_toplevel(_hash_root())
-    except ChangeSetError:
-        return False
+    top = _file_top(rel_path)  # #1598: Repo der Datei, nicht das Bau-Repo
     if not top:
         return False
+    old_base = _file_old_base(rel_path, rebase, top)
     reviewed = _git_bytes(["cat-file", "blob", oid], top)
     if reviewed is None or hashlib.sha256(reviewed).hexdigest() != expected_hash:
         return False  # Blob fehlt (gc) oder passt nicht zum gestempelten Hash
@@ -1055,14 +1076,23 @@ def _recheck_due(wf) -> bool:
 
 def _main_due(wf: dict, deviating: list, rebase: dict, top: str) -> bool:
     """#1006: main hat eine gepruefte Datei geaendert, ihr Nachweis ueberlebt #289 nicht."""
-    old_base, new_base = rebase["base"], _review_base(top, wf)
+    return any(_main_due_file(wf, expected, rel, rebase) for expected, rel in deviating)
+
+
+def _main_due_file(wf: dict, expected: str, rel: str, rebase: dict) -> bool:
+    """#1598: je Datei im eigenen Repo (Bau-Repo oder fremdes) rechnen. Jeder Zweifel -> False."""
+    top = _file_top(rel)
+    if not top or _unresolved(top):
+        return False
+    old_base, new_base = _file_old_base(rel, rebase, top), _review_base(top, wf)
+    if _git_bytes(["cat-file", "-e", f"{old_base}^{{commit}}"], top) is None:
+        return False  # Pruefbasis unbekannt: im Zweifel nichts oeffnen
     if not new_base or new_base.startswith(old_base) or old_base.startswith(new_base):
         return False
     if _git_bytes(["merge-base", "--is-ancestor", old_base, new_base], top) is None:
         return False
-    return any(_main_changed(rel, old_base, new_base, top)
-               and not _own_change_survived_rebase(rel, expected, rebase)
-               for expected, rel in deviating)
+    return (_main_changed(rel, old_base, new_base, top)
+            and not _own_change_survived_rebase(rel, expected, rebase))
 
 
 def _own_change_due(wf: dict, deviating: list, rebase: dict) -> bool:
@@ -1077,19 +1107,24 @@ def _own_change_due(wf: dict, deviating: list, rebase: dict) -> bool:
 
 
 def _review_base_block(hashes: dict) -> str:
-    """'## Prüfbasis'-Block fuer den Stempel; '' ohne Git/Basiszweig (best-effort)."""
+    """'## Prüfbasis'-Block fuer den Stempel; '' ohne Git/Basiszweig (best-effort).
+
+    #1598: Basis und Blob je Datei im Repo der Datei; Dateien in einem fremden Repo
+    tragen ihre eigene Basis als `fbase`.
+    """
     try:
-        top = git_toplevel(_hash_root())
+        build_top = git_toplevel(_hash_root())
     except ChangeSetError:
-        return ""
-    if not top:
-        return ""
-    base = _review_base(top, _active_workflow_state())
-    if not base:
-        return ""
-    blobs, fps = {}, {}
+        build_top = None
+    wf = _active_workflow_state()
+    build_base = _review_base(build_top, wf) if build_top else None
+    base, blobs, fps, fbases = build_base, {}, {}, {}
     for rel in hashes:
-        if _rel_to_top(rel, top) is None:
+        top = _file_top(rel)
+        if not top:
+            continue
+        fbase = build_base if top == build_top else _review_base(top, wf)
+        if not fbase:
             continue
         try:
             data = _resolve_hash_path(rel).read_bytes()
@@ -1097,13 +1132,18 @@ def _review_base_block(hashes: dict) -> str:
             continue
         if hashlib.sha256(data).hexdigest() != hashes[rel]:
             continue
+        if base is None:
+            base = fbase  # Bau-Repo ohne Basis: erste Fremdrepo-Basis als Kopfzeile
+        if fbase != base:
+            fbases[rel] = fbase
         oid = (_git_bytes(["hash-object", "-w", "--stdin"], top, stdin=data) or b"").decode().strip()
         if re.fullmatch(r"[0-9a-f]{40,64}", oid):
             blobs[rel] = oid
-        fp = change_fingerprint(rel, base, top=top)  # #325: rebase-stabil fuer die CI
+        git_rel = _rel_to_top(rel, top)
+        fp = change_fingerprint(git_rel, fbase, top=top) if git_rel else None  # #325
         if fp:
             fps[rel] = fp
-    return render_review_base_section(base, blobs, fps) if (blobs or fps) else ""
+    return render_review_base_section(base, blobs, fps, fbases) if (blobs or fps) else ""
 
 
 # --- Aenderungs-Fingerabdruck (Issue #325) ---
