@@ -136,7 +136,7 @@ Vor dem Speichern MUSS verifiziert werden:
 4. **Approval Checkbox** - Muss `[ ]` (unchecked) sein
 5. **Test Plan vorhanden** - Mindestens 2 GIVEN/WHEN/THEN Tests
 6. **Scope vollstaendig** - Alle betroffenen Dateien mit Aenderungstyp
-7. **Acceptance Criteria** - Mindestens 2 messbare Kriterien
+7. **Acceptance Criteria** - Mindestens 2 messbare Kriterien. Ein AC, der erst nach Deploy/Staging belegbar ist, bekommt das Label `- **AC-N (nachgelagert):**` und wird nie ohne Beleg abgehakt; den Beleg traegt man spaeter mit `workflow.py nachweis AC-N '<beleg>'` ein, Phase 8 blockt bis dahin (#1610)
 8. **Keine Code-Bloecke >30 Zeilen** - Verweis auf Dateien stattdessen
 9. **ADR-Feld ausgefuellt** - In `## Architektur-Entscheidung (ADR)` immer eine ADR-Nr. ODER ein begruendetes „keine" eintragen, nie den Platzhalter `[ADR-NNNN oder "keine"]` belassen
 

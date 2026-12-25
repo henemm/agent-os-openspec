@@ -572,7 +572,9 @@ def validate_dialog_artifact_ex(artifact_path: str,
     if unchecked > 0:
         return False, (
             f"{unchecked} Checklisten-Punkt(e) noch offen. "
-            "Alle muessen bewiesen sein."
+            "Alle muessen bewiesen sein. Erst nach Deploy belegbare Punkte in der Spec "
+            "als `(nachgelagert)` fuehren und spaeter mit `workflow.py nachweis` belegen, "
+            "nie ohne Beleg abhaken."
         ), "content"
 
     if checked == 0:

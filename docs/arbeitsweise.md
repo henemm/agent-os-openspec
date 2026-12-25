@@ -119,7 +119,8 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
   Spec aus dem Dialog-Header `Spec:` sie als nachgelagert führt und mindestens ein Punkt bewiesen ist
   (Meldung „n nachgelagert offen“). Der Merge geht damit durch, Phase 8 nicht: nach dem Merge den
   Beleg mit `workflow.py nachweis AC-3 '<beleg, mindestens 10 Zeichen>'` eintragen; bis dahin blockt
-  der Abschluss mit „AC-3 nachgelagert, noch ohne Nachweis“.
+  der Abschluss mit „AC-3 nachgelagert, noch ohne Nachweis“. Gilt auch für Staging-ACs (Nachweis
+  erst nach Deploy), #1610.
 - Konsumenten-Projekte erhalten die neue Version per Plugin-Update
   (`claude plugin update agent-os-openspec@henemm-private`); das führt Claude aus, nie Henning.
 - Hook-Dateien (`core/hooks/`) nie per Bash oder Skript schreiben, nur per Edit über die Gates.
