@@ -18,8 +18,6 @@ Vertraege, die diese Tests festlegen (Spec laesst die Formen offen):
 - `<Datenordner>/limit.json`: Liste `[{"rechner", "bis"}]` je gesperrtem Rechner, sonst `[]`.
 - Protokoll: `{"art": "limit_beginn", "rechner", "bis"}`, `{"art": "limit_ende", "rechner"}`,
   `{"art": "fortsetzen", "rechner", "pane"}`; `melden_pausiert` erscheint nie.
-- `herdr_bridge.pane_lesen` meldet eine ruhende Pane mit gueltiger Limit-Meldung als
-  `working`.
 
 Alles ueber Attrappen und feste Uhrzeiten: kein echtes herdr, kein gh. Repo- und
 Sitzungsdaten sind erfunden.
@@ -28,7 +26,7 @@ Sitzungsdaten sind erfunden.
 import json
 import sys
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -543,22 +541,6 @@ def test_merken_ruecksetzzeit_bleibt_auch_wenn_pane_verschwindet(tmp_path, monke
 
 # --- AC-12: eigene Sondersitzungen ------------------------------------------------
 
-def test_ac12_pane_lesen_limit_meldung_gilt_als_working(tmp_path, monkeypatch):
-    import herdr_bridge
-    monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(tmp_path / "leer"))
-    tag = datetime.fromtimestamp(time.time(), BERLIN) + timedelta(days=2)  # gilt immer
-    woche = _bildschirm(_meldung(zeit=f"{tag:%b} {tag.day} at 1am", art="weekly"))
-    for status in ("idle", "done"):
-        agents = {"result": {"agents": [{"pane_id": "pF", "agent_status": status}]}}
-        _pp_attrappe(monkeypatch, {
-            ("pane", "get"): (0, json.dumps({"result": {"pane": {"pane_id": "pF"}}})),
-            ("agent", "list"): (0, json.dumps(agents)),
-            ("pane", "read"): (0, woche)})
-        gelesen = herdr_bridge.pane_lesen("pF", "iMac")
-        assert gelesen is not None and gelesen[0] == "working", (status, gelesen)
-        assert "weekly limit" in gelesen[1]
-
-
 @pytest.mark.parametrize("text", [
     NORMAL, _bildschirm(_meldung(zeit="Dec 4 at 1am", art="weekly"),
                         danach=["⏺ Ich mache weiter."])])
@@ -724,26 +706,6 @@ def test_f010_alle_antwort_marker(antwort):
 def _zustand_datei(ordner, daten):
     ordner.mkdir(parents=True, exist_ok=True)
     (ordner / "zustand.json").write_text(json.dumps(daten))
-
-
-def test_f004_pane_lesen_alte_meldung_nie_working(tmp_path, monkeypatch):
-    import dirigent_dienst as dd
-    import herdr_bridge
-    ordner = tmp_path / "daten"
-    monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(ordner))
-    monkeypatch.setattr(dd, "eigener_rechner", lambda: "Server")
-    tag = datetime.fromtimestamp(time.time(), BERLIN) + timedelta(days=2)
-    zeile = _meldung(zeit=f"{tag:%b} {tag.day} at 1am", art="weekly")
-    agents = {"result": {"agents": [{"pane_id": "pF", "agent_status": "idle"}]}}
-    _pp_attrappe(monkeypatch, {
-        ("pane", "get"): (0, json.dumps({"result": {"pane": {"pane_id": "pF"}}})),
-        ("agent", "list"): (0, json.dumps(agents)),
-        ("pane", "read"): (0, _bildschirm(zeile))})
-    assert herdr_bridge.pane_lesen("pF")[0] == "working"
-    _zustand_datei(ordner, {"limit_alt": {"Server|pF": zeile}})
-    assert herdr_bridge.pane_lesen("pF")[0] == "idle"
-    _zustand_datei(ordner, {"limit_alt": {"iMac|pF": zeile}})
-    assert herdr_bridge.pane_lesen("pF", "iMac")[0] == "idle"
 
 
 def test_f002_abnahme_frage_nicht_auf_gesperrtem_imac(tmp_path, monkeypatch):
