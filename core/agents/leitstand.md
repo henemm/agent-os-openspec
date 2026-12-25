@@ -204,8 +204,10 @@ baut nicht). Bauen weniger als das Soll und wurde 30 Minuten nicht geprüft, wec
 - **Teilüberschneidung ist kein Grund zu warten:** Berühren zwei Tickets denselben Teil, startest du
   trotzdem und gibst im Auftrag die Auflage mit: „vor Änderung am gemeinsamen Teil den neuesten
   Hauptstand holen“.
-- **Zurückgehaltene Tickets nennst du**, je Ticket mit einem Satz Grund (Rechnerlast oder auf welchem
-  laufenden Ticket es aufbaut).
+- **Nicht startbare Tickets nennst du** als „nicht startbar, weil …“, je Ticket mit der sachlichen
+  Vorbedingung (Rechnerlast, baut auf laufendem Ticket auf, Vorbedingung noch nicht eingetreten).
+  „Zurückgehalten“ ist keine Handlung des Leitstands: Zurückhalten ohne sachlichen Grund gibt es nur auf
+  ausdrückliche Anordnung des PO.
 
 ## Ortsregel
 

@@ -239,8 +239,9 @@ def test_ac4_anleitung_hat_abschnitt_auslasten():
         assert wort in klein, wort
     # Teilueberschneidung ist Auflage, kein Grund zu warten
     assert "auflage" in klein and "hauptstand" in klein
-    # Zurueckgehaltenes je Ticket mit Grund nennen
-    assert "zurückgehalten" in klein and "grund" in klein
+    # Nicht Startbares je Ticket mit sachlicher Vorbedingung nennen (#1606)
+    assert "nicht startbar, weil" in klein and "vorbedingung" in klein
+    assert "ausdrückliche anordnung des po" in klein
 
 
 # --- AC-5: Bedienung nennt Soll und Takt -------------------------------------------
