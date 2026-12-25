@@ -109,7 +109,7 @@ def test_ac7_zusatzrechner_mit_eigenen_plaetzen_und_last(hc, dirigent):
     erg = a.main()
     assert erg["eigener"] == "iMac"
     assert erg["rechner"]["wild-server"] == {"plaetze": 3, "prozent": 25, "load": 2.0, "kerne": 8, "druck": "normal",
-                                             "erreichbar": True, "sperre": False}
+                                             "erreichbar": True, "sperre": False, "system": "linux"}  # #1599
     for name, werte in bisher().items():
         assert erg["rechner"][name] == werte, name  # bisherige Rechner unverändert
     [aufruf] = [x for x in aufrufe() if x[:1] == ["exec"]]

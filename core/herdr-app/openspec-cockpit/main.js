@@ -625,7 +625,11 @@ export default class OpenspecCockpit extends View {
   kappe(t, text, farbe = t.dim) { return div().flex_none().px(6).py(1).rounded(5).border(1).border_color(farbe).text_size(10.5).text_color(farbe).child(text); }
   label(t, text) { return div().text_size(10.5).font_semibold().text_color(t.dim).child(text.toUpperCase()); }
   laeuft(t) { return svg(`${ICON}spinner.svg`).flex_none().size(12).spin(900).text_color(t.working); }
-  rechner(t, name) { return svg(`${ICON}${name === "rennwienix" ? "server" : "monitor"}.svg`).flex_none().size(13).text_color(t.dim); }
+  // #1599: Rechnerart aus der Messung (sonst der letzten), nicht aus festen Namen; ohne Messung das Monitor-Symbol
+  rechner(t, name) {
+    const linux = (this.auslastung?.rechner?.[name]?.system ?? this.auslastungLetzter?.[name]?.stand?.system) === "linux";
+    return svg(`${ICON}${linux ? "server" : "monitor"}.svg`).flex_none().size(13).text_color(t.dim);
+  }
   farbe(t, zustand) { return { fertig: t.ansi2, wartet: t.blocked, steht: t.working, laeuft: t.working }[zustand] ?? t.selected; }
 
   still(t, s) { return div().text_size(12.5).text_color(t.muted).child(s); }

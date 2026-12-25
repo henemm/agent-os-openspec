@@ -123,7 +123,7 @@ class TestAuswerten:
     def test_unlesbar_laesst_messung_gueltig(self, basis, zeile):
         import dirigent_messung as m
         w = m.auswerten(basis + zeile)
-        assert w and set(w) == {"druck", "load", "kerne"}
+        assert w and set(w) == {"druck", "load", "kerne", "system"}  # system seit #1599
 
 
 class TestDurchreichen:

@@ -85,6 +85,7 @@ def alte_liste_entfernen():
     print("Alte Liste „Braucht dich“ entfernt.")
 
 def einrichten():
+    herdr_app_leiste.quelle_pruefen()
     erste, layout = not MERKER.exists(), abgeleitetes_layout()
     if not MERKER.exists() and (LAYOUT_DATEI.exists() or MOD_ORDNER.exists()):
         sys.exit(f"Fehler: layouts/{NAME}.json oder mods/{MOD} gibt es schon und stammt nicht von hier.")
