@@ -2382,6 +2382,24 @@ def _atomic_write(path: Path, data: dict, keep_perms: bool = False) -> None:
     atomic_write_json(path, data, keep_perms=keep_perms)
 
 
+def _write_settings_local(path: Path, data: dict, old_text: str = "") -> None:
+    """settings.local.json schreiben, Zeilenende-Stil und Modus erhalten (#1576)."""
+    import hook_utils
+    text = json.dumps(data, indent=2) + ("\n" if old_text.endswith("\n") else "")
+    hook_utils.atomic_write_text(path, text, keep_perms=True)
+
+
+def _tracked_by_git(path: Path) -> bool:
+    """True, wenn die Datei von git versioniert wird (#1576)."""
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(path.parent), "ls-files", "--error-unmatch",
+                            path.name], capture_output=True, timeout=10)
+        return r.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def _read_workflow(path: Path) -> dict:
     """State nur aus echter eigener Datei lesen (#416, wirft UnsafeStateError)."""
     return read_state_json(path, find_project_root())
@@ -2691,12 +2709,15 @@ def _persist_env(name: "str | None", clearing: "str | None" = None) -> None:
         # Main repo: write to main locations (single-session backward compat)
         targets = [project_root / ".claude" / "settings.local.json"]
         active_file = project_root / ".claude" / "active_workflow"
-        if name:
-            _write_own_pointer(project_root, name)
+        # #1576: versionierte Datei bleibt sauber, der Zeiger genuegt
+        if name and _write_own_pointer(project_root, name) and _tracked_by_git(targets[0]):
+            targets = []
 
     for settings_path in targets:
+        old_text = ""
         try:
-            settings = json.loads(settings_path.read_text()) if settings_path.exists() else {}
+            old_text = settings_path.read_text() if settings_path.exists() else ""
+            settings = json.loads(old_text) if old_text else {}
         except (json.JSONDecodeError, OSError):
             settings = {}
 
@@ -2709,7 +2730,8 @@ def _persist_env(name: "str | None", clearing: "str | None" = None) -> None:
                 settings.pop("env", None)
 
         settings_path.parent.mkdir(parents=True, exist_ok=True)
-        _atomic_write(settings_path, settings, keep_perms=True)
+        # schreibt mit keep_perms=True (#1575)
+        _write_settings_local(settings_path, settings, old_text)
 
     if name:
         active_file.parent.mkdir(parents=True, exist_ok=True)
@@ -2738,12 +2760,15 @@ def _pointer_text(path: Path) -> str:
         return ""
 
 
-def _write_own_pointer(project_root: Path, name: str) -> None:
-    """Zeiger je Sitzung `.claude/active_workflows/<key>.json` (#1031); ohne Kennung nichts."""
+def _write_own_pointer(project_root: Path, name: str) -> bool:
+    """Zeiger je Sitzung `.claude/active_workflows/<key>.json` (#1031); ohne Kennung nichts.
+
+    Gibt True zurueck, wenn der Zeiger geschrieben wurde (#1576).
+    """
     import hook_utils
     key = hook_utils.auftrag_owner_key()
     if not key:
-        return
+        return False
     folder = project_root / ".claude" / hook_utils.ACTIVE_WORKFLOWS_DIRNAME
     folder.mkdir(parents=True, exist_ok=True)
     if not (folder / ".gitignore").exists():  # Bestandsprojekte ohne neues Setup
@@ -2755,6 +2780,7 @@ def _write_own_pointer(project_root: Path, name: str) -> None:
     pane = herdr_env.hc_terminal() if herdr_env.umgebung() == "hc" else ""
     _atomic_write(folder / f"{key}.json", {
         "name": name, "owner": hook_utils._auftrag_owner_record(key), "pane": pane})
+    return True
 
 
 def _drop_pointers(name: str) -> None:
@@ -2779,14 +2805,16 @@ def _clear_shared_env(project_root: Path, clearing: "str | None" = None) -> None
     """
     settings_path = project_root / ".claude" / "settings.local.json"
     try:
-        settings = json.loads(settings_path.read_text()) if settings_path.exists() else {}
+        old_text = settings_path.read_text() if settings_path.exists() else ""
+        settings = json.loads(old_text) if old_text else {}
         env = settings.get("env", {})
         if "OPENSPEC_ACTIVE_WORKFLOW" in env and (
                 not clearing or env["OPENSPEC_ACTIVE_WORKFLOW"] == clearing):
             env.pop("OPENSPEC_ACTIVE_WORKFLOW")
             if not env:
                 settings.pop("env", None)
-            _atomic_write(settings_path, settings, keep_perms=True)
+            # schreibt mit keep_perms=True (#1575)
+            _write_settings_local(settings_path, settings, old_text)
     except (OSError, json.JSONDecodeError):
         pass
     active_file = project_root / ".claude" / "active_workflow"
