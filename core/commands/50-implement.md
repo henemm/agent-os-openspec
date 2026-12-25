@@ -78,7 +78,7 @@ Auffälligkeiten nicht zurückhalten.
 `python3 .claude/hooks/adversary_dialog.py scaffold <workflow-name> <spec-pfad> > docs/artifacts/<workflow-name>/adversary-dialog.md`.
 Mit `precondition_origins.default_lang` zusätzlich `python3 .claude/hooks/precondition_origins.py --lang <default_lang> --root .` beilegen.
 
-#### 8b. `Agent(subagent_type="implementation-validator", description="Adversary-Dialog", run_in_background=true, prompt="Pruefe gegen die Spec; Checkliste: [Punkte aus 8a]. Lies NUR die Spec, fordere je Punkt einen Beweis; mindestens 2 Runden bei hohem Risiko, 1 Runde bei niedrigem (python3 .claude/hooks/adversary_dialog.py risk); Schema: adversary_dialog.py schema.")`
+#### 8b. `Agent(subagent_type="implementation-validator", description="Adversary-Dialog", run_in_background=true, prompt="Pruefe gegen die Spec; Checkliste: [Punkte aus 8a]. Lies NUR die Spec, fordere je Punkt einen Beweis; mindestens 2 Runden bei hohem Risiko, 1 Runde bei niedrigem (adversary_dialog.py risk); Schema: adversary_dialog.py schema; abhaken: adversary_dialog.py tick, nie per Edit.")`
 Beweise per Developer Agent liefern und relayen. **Bei BROKEN:** zuerst `python3 .claude/hooks/workflow.py set-verdict BROKEN:<Kurzgrund> --source adversary`, dann Befundliste per `SendMessage` an denselben developer-agent (Rueckfall: Step 3) — nicht selbst fixen!
 
 #### 8c. `python3 .claude/hooks/adversary_dialog.py required-files` (#259)
