@@ -1,0 +1,15 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall
+plugins: xdist-3.8.0
+collected 13 items
+
+tests/test_plugin_dist_1628.py .............                             [100%]
+
+=============================== warnings summary ===============================
+tests/test_plugin_dist_1628.py::test_ac1_tree_filtered_and_identical
+  /Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/tests/test_plugin_dist_1628.py:102: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.
+    tar.extractall(tree_dir)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 13 passed, 1 warning in 4.20s =========================
