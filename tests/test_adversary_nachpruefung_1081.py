@@ -384,14 +384,16 @@ def test_unveraenderter_pruefling_bleibt_gesperrt(tmp_path, inproc):
     _assert_blocked(_gate(proj))
 
 
-def test_fehlende_pruefbasis_bleibt_gesperrt(tmp_path, inproc):
+def test_altdialog_ohne_pruefbasis_mit_nacharbeit_oeffnet_nachpruefung(tmp_path, inproc):
+    # #1598: Altdialog ohne Prüfbasis + genau ein VERIFIED + Abweichung ist fällig
+    # (Hauptstand und Eigenänderung lassen sich ohne Basis nicht trennen); vorher gesperrt.
     proj = _project(tmp_path)
     art = proj / DIALOG_REL
     art.write_text(art.read_text().rsplit("## Prüfbasis", 1)[0])
     _nacharbeit_other(proj)
     ad, _ = inproc(proj)
-    assert ad.recheck_due(_read_state(proj)) is False
-    _assert_blocked(_gate(proj))
+    assert ad.recheck_due(_read_state(proj)) is True
+    _assert_allowed(_gate(proj))
 
 
 def test_laufender_rebase_oeffnet_keine_nachpruefung(tmp_path, inproc):
