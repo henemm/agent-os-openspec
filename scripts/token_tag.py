@@ -26,7 +26,7 @@ _spec = importlib.util.spec_from_file_location("token_report", Path(__file__).wi
 tr = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(tr)
 
-LANG = 150  # Nachrichten je Hauptsitzung; darueber = "lange Sitzung" (Richtwert: frisch ab ~40 % Kontext)
+LANG = 150  # Modellaufrufe je Hauptsitzung (ohne `<synthetic>`); darueber = "lange Sitzung" (Richtwert: frisch ab ~40 % Kontext)
 
 
 def gew(c) -> float:
@@ -45,7 +45,8 @@ def je_tag(records: list[dict], tage: int | None = None) -> dict:
         v["agent"] += w if r["actor"] != "main" else 0
         v["cr"] += 0.1 * r["cache_read"]
         v["sessions"].add(r["session"])
-        if r["actor"] == "main":
+        # `<synthetic>` = Eintrag ohne Modellaufruf (z. B. Werkzeugaufrufe im REPL), kein Kontext (#1582)
+        if r["actor"] == "main" and r["model"] != "<synthetic>":
             v["msgs"][r["session"]] += 1
     keep = sorted(days)[-tage:] if tage else sorted(days)
     out = {}

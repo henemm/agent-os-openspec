@@ -26,3 +26,9 @@ def test_gewichtung_und_anteile():
 def test_lange_sitzung_gezaehlt():
     recs = [_r("claude-sonnet-5-5", "main") for _ in range(tt.LANG)]
     assert tt.je_tag(recs)["2026-12-18"]["lang"] == 1
+
+
+def test_platzhalter_ohne_modellaufruf_zaehlen_nicht_1582():
+    """REPL-Werkzeugaufrufe stehen als `<synthetic>`-Eintraege ohne Token im Verlauf (#1582)."""
+    recs = [_r("<synthetic>", "main") for _ in range(tt.LANG)] + [_r("claude-sonnet-5-5", "main")]
+    assert tt.je_tag(recs)["2026-12-18"]["lang"] == 0
