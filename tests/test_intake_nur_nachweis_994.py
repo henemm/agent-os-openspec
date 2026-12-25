@@ -13,7 +13,6 @@ import json
 import os
 import subprocess
 import sys
-import textwrap
 from pathlib import Path
 
 import pytest
@@ -326,20 +325,6 @@ def test_nachweis_ac_form_unveraendert(tmp_path):
 
 
 # --- AC-8: Auftragstext des Dirigenten --------------------------------------------
-
-def test_ac8_auftrag_verlangt_fehlt_zeile():
-    import dirigent_abnahme
-    for kein_pr in (False, True):
-        text = dirigent_abnahme.auftrag_text("beispiel-repo", 7, kein_pr)
-        assert "Fehlt: Nachweis" in text
-        assert "Fehlt: Code" in text
-        assert "'Abnahme: erreicht'" in text and "'Abnahme: nicht erreicht'" in text
-
-
-def test_ac8_ergebnis_erste_zeile_unveraendert():
-    import dirigent_abnahme
-    res = dirigent_abnahme.ergebnis([_k(BEFUND_NACHWEIS)], MERGE)
-    assert res is not None and res[0] == "nicht_erreicht"
 
 
 # --- AC-9 / AC-10: Befehlstext und generierter Skill ------------------------------

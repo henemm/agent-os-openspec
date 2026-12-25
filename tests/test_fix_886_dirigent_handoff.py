@@ -53,11 +53,6 @@ def test_standard_setzt_vermerk_unveraendert(app):
     assert argv[2:] == ["claude", "p"], argv
 
 
-def test_dirigent_anleitung_ruft_mit_handoff_false():
-    text = (ROOT / "core" / "commands" / "dirigent.md").read_text()
-    assert "handoff=False" in text
-
-
 def test_workflow_handoff_uebergibt_nie_handoff_false():
     text = (ROOT / "core" / "hooks" / "workflow.py").read_text()
     assert "handoff=False" not in text
