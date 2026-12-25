@@ -138,6 +138,10 @@ export function epicHilfe(z) {
 }
 
 // Stand eines Issues in Klartext (#1317).
+// Phasenspur (#1317, #1600): acht Segmente von „Kontext“ bis „Abnahme“; „Auslieferung“ füllt alle. -1, wenn die Phase unbekannt ist.
+export const SPUR = ["Kontext", "Analyse", "Spezifikation", "Freigegeben", "Tests", "Bau", "Gegenprüfung", "Abnahme"];
+export const spurStand = phase => (phase === "Auslieferung" ? SPUR.length - 1 : SPUR.indexOf(text(phase)));
+
 export const standText = i => (i.stand === "wartet" ? (i.phase ? `wartet auf dich · ${i.phase}` : "wartet auf dich") : i.stand === "laeuft" ? (i.phase || "läuft") : i.stand);
 
 const ZUSTAND = { wartet: "wartet auf dich", laeuft: "läuft", fertig: "heute fertig geworden", ruht: "ruht" };

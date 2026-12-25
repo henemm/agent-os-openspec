@@ -368,3 +368,17 @@ def test_f010_geteilter_workflow_zeiger_im_haupt_checkout(js):  # Label 120 geze
         wahl(d.ohne, haupt, issues).i?.nr, i.ticketKandidaten(d.ohne, haupt, '120'), i.ticketKandidaten(d.ohne, { ...haupt, eigen: true }, '120')];""",
              mit=sitzung(label="120"), ohne=sitzung())
     assert erg == ["120", "200", "200", ["120", "200"], ["200", "120"]]
+
+@braucht_node
+def test_phasenspur_stand_1600(js):
+    """#1600: Die Ticket-Leiste bekommt die Phasenspur; spurStand ordnet Phase und Segment zu."""
+    erg = js("return [m.spurStand('Kontext'), m.spurStand('Bau'), m.spurStand('Abnahme'), m.spurStand('Auslieferung'), m.spurStand(''), m.spurStand('x'), m.SPUR.length];")
+    assert erg == [0, 5, 7, 7, -1, -1, 8]
+
+
+def test_ticketseite_zeigt_phasenspur_1600():
+    """#1600: ticketSeite baut die Spur für die Phase der gewählten Sitzung ein (Quelle: s.schritt)."""
+    quelle = (CORE / "openspec-cockpit/main.js").read_text(encoding="utf-8")
+    seite = quelle[quelle.index("  ticketSeite(t, alle) {"):quelle.index("  projektTeile(t, st)")]
+    assert "this.phaseBlock(t, ziel.s)" in seite
+    assert "spurStand(s?.schritt)" in quelle and '"lw-t-spur"' in quelle
