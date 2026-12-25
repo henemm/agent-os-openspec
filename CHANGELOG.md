@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.115.3] - 2026-12-25
+
+### Fixed — Zeitüberschreitung und Umgebungsfehler verbrauchen das Adversary-Limit nicht mehr (#1569)
+
+- Ergebnisse `ABORTED:…` und `ENV:…` zählen nicht als BROKEN und nicht als letztes Urteil; `agent_spawn_gate`, `_broken_count` und `_second_broken` überspringen sie.
+- `qa_gate.py --run` meldet eine Zeitüberschreitung als `ABORTED` statt `BROKEN`.
+- `workflow.py set-verdict` nimmt zusätzlich `ABORTED[:Grund]` und `ENV[:Grund]` an (hebt nie eine Sperre auf).
+
 ## [4.115.2] - 2026-12-25
 
 ### Fixed — Token-Bericht zählt lange Sitzungen ohne Platzhalter (#1582)

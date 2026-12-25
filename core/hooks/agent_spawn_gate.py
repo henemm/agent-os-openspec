@@ -46,6 +46,8 @@ ADVERSARY_AGENT = "implementation-validator"
 PROMPT_SCAN_CHARS = 400
 _PROMPT_RE = re.compile(r"Lies zuerst\s+\S*implementation-validator\.md", re.IGNORECASE)
 RECORD_TIMEOUT_S = 3
+# Zeitueberschreitung und Umgebungsfehler sind kein Befund am Code (#1569): zaehlen nicht
+UNCOUNTED = ("ABORTED", "ENV")
 
 
 def _setup() -> None:
@@ -76,7 +78,8 @@ def limit_reached(results, recheck=None) -> "str | None":
     if not isinstance(results, list):
         return None
     verdicts = [e["verdict"].strip() for e in results
-                if isinstance(e, dict) and isinstance(e.get("verdict"), str)]
+                if isinstance(e, dict) and isinstance(e.get("verdict"), str)
+                and not e["verdict"].strip().upper().startswith(UNCOUNTED)]
     if not verdicts:
         return None
     if verdicts[-1].upper().startswith("VERIFIED") and not _recheck_open(recheck):

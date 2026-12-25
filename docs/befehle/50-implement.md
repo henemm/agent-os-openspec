@@ -165,6 +165,10 @@ VERIFIED; laufender Rebase, ungelöste Dateien oder fehlende Prüfbasis öffnen 
    `phase6_implement`, normales Kontingent (#259, #794). Auslegungsfragen: Tech Lead klärt sie in „## Klarstellungen“ der Spec, Neulauf zählt zum bestehenden Kontingent (#1458); bei AMBIGUOUS wegen Produktumfang oder sichtbarem Verhalten den PO fragen.
 6. Danach Phase beibehalten (phase7, phase8) bzw. aus phase6/6b `workflow.py phase phase7_validate`.
 
+## Zeitüberschreitung und Umgebungsfehler zählen nicht (#1569)
+
+Ein Ergebnis `ABORTED:<Grund>` (Zeitüberschreitung; `qa_gate.py --run` schreibt es selbst) oder `ENV:<Grund>` (Umgebungsfehler, z. B. fehlendes `flock`; `workflow.py set-verdict ENV:<Grund>`) ist kein Befund am Code: Es zählt weder als BROKEN noch als letztes Urteil und hebt keine Sperre auf. Echte BROKEN-Zählung und VERIFIED-Sperre bleiben unverändert.
+
 ## Nachprüfung nach dem zweiten BROKEN (#1081)
 
 Nach dem zweiten BROKEN (das letzte Urteil BROKEN) nennen `next_step`/`endstate` die

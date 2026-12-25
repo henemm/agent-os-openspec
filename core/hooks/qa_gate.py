@@ -736,9 +736,9 @@ def _auf_start_warten(pid: int, start_file: Path, wait_timeout: int) -> "str | N
 
 
 def _judge_run(code: int, timed_out: bool, timeout: int, out_path) -> "tuple[str, str]":
-    """Urteil "rot gewinnt" (#345): (BROKEN|VERIFIED|AMBIGUOUS, Meldung)."""
+    """Urteil "rot gewinnt" (#345): (BROKEN|ABORTED|VERIFIED|AMBIGUOUS, Meldung)."""
     if timed_out:
-        return "BROKEN", f"Timeout nach {timeout} s (Prozessgruppe beendet)"
+        return "ABORTED", f"Timeout nach {timeout} s (Prozessgruppe beendet)"
     if code != 0:
         return "BROKEN", f"Testbefehl endete mit Exit-Code {code}"
     valid, message = validate_test_output(str(out_path), trusted=True)
@@ -1013,9 +1013,9 @@ def main():
         print(f"\n{message}")
         print(f"Workflow: {wf_name}")
         sys.exit(3)
-    if kind == "BROKEN":
-        _set_verdict(f"BROKEN:{message}", record=_opt(args, "--checklist") is not None)
-        print(f"\nBROKEN:{message}")
+    if kind in ("BROKEN", "ABORTED"):
+        _set_verdict(f"{kind}:{message}", record=_opt(args, "--checklist") is not None)
+        print(f"\n{kind}:{message}")
         print(f"Workflow: {wf_name}")
         sys.exit(1)
     _finish(args, wf_name, message, kind == "AMBIGUOUS")
