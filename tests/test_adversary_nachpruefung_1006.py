@@ -607,8 +607,8 @@ def test_zweifel_und_fremder_workflow_sperren(tmp_path, inproc):
     assert _recheck(ad)(state) is True, "Positiv-Kontrolle: eigener Workflow ist fällig"
     assert _recheck(ad)({**state, "name": "fremder-workflow"}) is False
 
-    # Dialog ohne Prüfbasis
-    proj = _due_project(tmp_path / "nobase")
+    # Dialog ohne Prüfbasis, zwei VERIFIED (#1598: mit genau einem gilt der Altdialog-Fall)
+    proj = _due_project(tmp_path / "nobase", results=("VERIFIED", "VERIFIED"))
     art = proj / DIALOG_REL
     art.write_text(art.read_text().rsplit("## Prüfbasis", 1)[0])
     assert "## Prüfbasis" not in art.read_text()

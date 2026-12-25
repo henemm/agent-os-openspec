@@ -13,6 +13,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_adversary_nachpruefung_1006 as t  # noqa: E402
+from test_adversary_nachpruefung_1006 import inproc  # noqa: E402,F401  (Fixture)
 
 KB_REL = "katalog/befehle.yaml"
 
@@ -113,4 +114,36 @@ def test_eigene_nacharbeit_im_fremdrepo_bleibt_gesperrt(tmp_path):
     t._git(kb, "add", "-A")
     ok, msg = t._valid(proj)
     assert not ok
+    t._assert_blocked(t._gate(proj))
+
+
+# --- Altdialog ohne Prüfbasis (#1598, 4.118.8 stempelte erst später) -----------------
+
+def _strip_base(proj: Path) -> None:
+    art = proj / t.DIALOG_REL
+    art.write_text(art.read_text().rsplit("## Prüfbasis", 1)[0])
+    assert "## Prüfbasis" not in art.read_text()
+
+
+def test_altdialog_ohne_pruefbasis_mit_abweichung_oeffnet_nachpruefung(tmp_path, inproc):
+    proj = t._due_project(tmp_path / "alt")
+    _strip_base(proj)
+    ad, _ = inproc(proj)
+    assert t._recheck(ad)(t._read_state(proj)) is True
+    t._assert_allowed(t._gate(proj))
+
+
+def test_altdialog_ohne_abweichung_bleibt_zu(tmp_path, inproc):
+    proj = t._project(tmp_path / "alt-ok", ("VERIFIED",))
+    _strip_base(proj)
+    ad, _ = inproc(proj)
+    assert t._recheck(ad)(t._read_state(proj)) is False
+    t._assert_blocked(t._gate(proj))
+
+
+def test_altdialog_mit_zwei_verified_bleibt_zu(tmp_path, inproc):
+    proj = t._due_project(tmp_path / "alt-zwei", results=("VERIFIED", "VERIFIED"))
+    _strip_base(proj)
+    ad, _ = inproc(proj)
+    assert t._recheck(ad)(t._read_state(proj)) is False
     t._assert_blocked(t._gate(proj))
