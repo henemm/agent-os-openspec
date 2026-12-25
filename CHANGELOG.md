@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.124.2] - 2026-12-25
+
+### Fixed — Leitstand erkennt Rückfrage „Run anyway?“ sofort als Wartepunkt (#1633)
+- Eine ruhende Sitzung, auf deren Bildschirm „Run anyway?“ steht, wird sofort als „wartet auf Erlaubnis des PO“ gemeldet (ohne 10 Minuten Ruhefrist), `openspec.turn=du` wird gesetzt, die Stillstandsmeldung entfällt; Meldung einmalig, die Sitzung wird nie automatisch beantwortet.
+
 ## [4.124.1] - 2026-12-25
 
 ### Changed — Dirigent-Abbau 6/6: Anleitung auf den heutigen Ablauf (#1619)
