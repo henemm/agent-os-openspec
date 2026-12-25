@@ -92,7 +92,18 @@ def schreibe_alle(inhalte):
             MOD_ORDNER.rmdir()
         raise
 
+def quelle_pruefen():
+    """Aus einer Temp-Kopie nur mit HERDR_APP_HOME: sonst stünden später gelöschte Pfade in der echten Konfiguration (#1599)."""
+    if os.environ.get("HERDR_APP_HOME"):
+        return
+    wurzeln = {os.path.realpath(w) for w in (tempfile.gettempdir(), "/tmp", "/var/folders")}
+    ort = os.path.realpath(WURZEL)
+    if any(ort == w or ort.startswith(w + os.sep) for w in wurzeln):
+        sys.exit(f"Fehler: {ort} liegt unter dem Temp-Verzeichnis; einrichten nur aus dem installierten Plugin "
+                 "oder mit HERDR_APP_HOME. Nichts geändert.")
+
 def einrichten(dirigent=None):
+    quelle_pruefen()
     if shutil.which("herdr-app") is None:
         sys.exit("Fehler: Der Befehl herdr-app fehlt. Ist die Herdr-App installiert?")
     if not MERKER.exists() and (LAYOUT_DATEI.exists() or MOD_ORDNER.exists()):

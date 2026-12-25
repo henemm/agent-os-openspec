@@ -89,7 +89,7 @@ def _druck_mac(stufe) -> "str | None":
 
 
 def auswerten(text) -> "dict | None":
-    """Ausgabe des Messskripts -> {druck, load, kerne}; Unlesbares -> None."""
+    """Ausgabe des Messskripts -> {druck, load, kerne, system}; Unlesbares -> None."""
     werte = {}
     for zeile in str(text or "").splitlines():
         trenner = "=" if "=" in zeile else ":"
@@ -108,7 +108,7 @@ def auswerten(text) -> "dict | None":
     kerne = _zahl(werte.get("kerne"), int)
     if druck is None or load is None or not kerne or kerne < 1:
         return None
-    out = {"druck": druck, "load": load, "kerne": kerne}
+    out = {"druck": druck, "load": load, "kerne": kerne, "system": system}  # Rechnerart fürs Symbol (#1599)
     zaehlung = _zaehlung(werte.get("sitzungen"))
     return {**out, **zaehlung} if zaehlung else out
 

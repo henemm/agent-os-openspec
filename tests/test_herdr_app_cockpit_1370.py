@@ -130,10 +130,10 @@ class TestModell:
         namen = jsa(ZEILEN, m=m, s=[])
         assert namen[:2] == ["iMac", "rennwienix"] and set(namen[2:]) == {"zeta", "alpha"}
 
-    def test_server_symbol_fuer_rennwienix(self):  # #1532
+    def test_server_symbol_aus_der_messung(self):  # #1532, seit #1599 aus `system` statt aus dem Namen
         main = (CORE / "openspec-cockpit/main.js").read_text(encoding="utf-8")
-        zeile = next(z for z in main.splitlines() if z.startswith("  rechner(t, name) {"))
-        assert '"rennwienix"' in zeile and '"Server"' not in zeile
+        rumpf = main.split("  rechner(t, name) {", 1)[1].split("\n  }", 1)[0]
+        assert '"linux"' in rumpf and '"rennwienix"' not in rumpf and '"Server"' not in rumpf
 
     def test_marke_text_und_wort(self, jsa):  # AC-1, AC-6
         m = jsa("return a.zeilen(d.m, d.s, jetzt, d.l).map(z => a.marke(z, 1400));", m=MESSUNG, s=SITZUNGEN, l=LETZTER)
