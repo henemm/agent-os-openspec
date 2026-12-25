@@ -1,4 +1,4 @@
-// Leiste „Projekte“ (#1207): Sitzungen aller Rechner nach Projekt, Epic und Dringlichkeit. Zeichnet nur, ändert nichts.
+// Leiste „Projekte“ (#1207): Sitzungen aller Rechner nach Projekt und Dringlichkeit. Zeichnet nur, ändert nichts.
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, terminals, panes, focused, home, appHome, run, theme, window, checking, readTextFile, shared, setShared } from "herdr";
@@ -16,11 +16,10 @@ const GIT = repoZwischenspeicher(async (pfad, rechner) => {
 export default class OpenspecProjekte extends View {
   init(_props, cx) {
     this.rechnerJson = null;
-    this.lagebild = null;
     this.liest = false;
     if (checking()) return;
     this.laden(cx);
-    // rechner.json und Lagebild; Sitzungen zeichnet die App bei Änderungen selbst neu.
+    // rechner.json; Sitzungen zeichnet die App bei Änderungen selbst neu.
     cx.timer.every(30000, cx => { if (window()?.visible) this.laden(cx); });
     cx.timer.every(1000, cx => { if (this.gitGesehen !== gitStand) { this.gitGesehen = gitStand; cx.notify(); } });
   }
@@ -29,9 +28,10 @@ export default class OpenspecProjekte extends View {
   ort(text) {
     let d = null;
     try { d = JSON.parse(text ?? "null")?.dirigent; } catch { d = null; }
-    const rechner = d?.rechner ?? null, pfad = d?.pfad || ".openspec/dirigent/lagebild.json";
+    // Ein alter Pfad auf eine andere Datei im selben Ordner führt weiter zur Rechnerliste (#1618).
+    const rechner = d?.rechner ?? null, pfad = d?.pfad || ".openspec/dirigent/rechner.json";
     const voll = rechner === null && !pfad.startsWith("/") ? `${home()}/${pfad}` : pfad;
-    return { rechner, lagebild: voll, rechnerJson: voll.replace(/[^/]*$/, "rechner.json") };
+    return { rechner, rechnerJson: voll.replace(/[^/]*$/, "rechner.json") };
   }
 
   laden(cx) {
@@ -42,7 +42,6 @@ export default class OpenspecProjekte extends View {
       try { ort = this.ort(await readTextFile(`${appHome()}/mods/openspec-projekte/installation.json`)); } catch { ort = this.ort(null); }
       const lies = async pfad => { try { return await readTextFile(pfad, { on: ort.rechner }); } catch { return null; } };
       this.rechnerJson = await lies(ort.rechnerJson);
-      this.lagebild = await lies(ort.lagebild);
       this.liest = false;
       cx.notify();
     });
@@ -71,10 +70,6 @@ export default class OpenspecProjekte extends View {
       .child(div().flex_none().text_size(11).text_color(t.dim).child(e.rechner));
   }
 
-  zwischen(t, e) {
-    return h_flex().flex_none().h(22).pl(28).pr(8).items_center().text_size(11).text_color(t.dim).child(div().truncate().child(e.text));
-  }
-
   // Kopf-Klick wählt das Projekt für die Ticket-Spalte, erneuter Klick hebt auf (#1210).
   projekt(t, p, fokus, gewaehlt) {
     return v_flex().flex_none().mb(4)
@@ -83,12 +78,12 @@ export default class OpenspecProjekte extends View {
         .on_click(() => setShared(AUSWAHL, auswahlWechsel(shared(AUSWAHL), p)))
         .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(t.muted).child(p.name))
         .child(div().flex_none().text_color(t.dim).child(String(p.anzahl))))
-      .children(p.eintraege.map(e => (e.art === "sitzung" ? this.sitzung(t, e, e.address === fokus, p) : this.zwischen(t, e))));
+      .children(p.eintraege.map(e => this.sitzung(t, e, e.address === fokus, p)));
   }
 
   render() {
     const t = theme(), liste = agents();
-    const gegliedert = gliedern(ergaenzt(liste, terminals(), panes()), this.rechnerJson, this.lagebild, home(), Date.now(), (v, c) => GIT.repo(v, c));
+    const gegliedert = gliedern(ergaenzt(liste, terminals(), panes()), this.rechnerJson, home(), Date.now(), (v, c) => GIT.repo(v, c));
     const fokus = liste.find(a => a.focused)?.address ?? focused()?.terminal ?? null, gewaehlt = shared(AUSWAHL)?.projekt;
     return v_flex().size_full().text_color(t.foreground)
       .child(h_flex().flex_none().h(28).px(8).items_center().text_size(12)
