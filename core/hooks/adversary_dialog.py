@@ -1910,7 +1910,8 @@ def tick_checklist_item(path: str, punkt: str, beleg: "str | None") -> tuple[boo
         return False, "Punkt fehlt: Kennung (z. B. AC-2) oder eindeutiger Textteil."
     p = Path(path)
     try:
-        content = p.read_text(encoding="utf-8")
+        with open(p, encoding="utf-8", newline="") as fh:  # CRLF erhalten
+            content = fh.read()
     except OSError as exc:
         return False, f"Protokoll nicht lesbar: {exc}"
 
@@ -1937,7 +1938,10 @@ def tick_checklist_item(path: str, punkt: str, beleg: "str | None") -> tuple[boo
         return False, ("Beleg steht nicht im Abschnitt ## Dialog. Erst die Runde mit "
                        "dem Beweis schreiben, dann wörtlich daraus zitieren.")
 
-    id_re = re.compile(rf"- \[[ xX]\] {re.escape(punkt)}\b")
+    # Kennung mit optionalem Fettdruck (Scaffold: `- [ ] **AC-1:** …`); danach weder
+    # Wortzeichen noch Bindestrich, damit AC-1 nie AC-10 trifft. Textteil-Rueckfall
+    # nur, wenn die Kennung in der ganzen Liste (offen + erledigt) nicht vorkommt.
+    id_re = re.compile(rf"- \[[ xX]\] (?:\*\*)?{re.escape(punkt)}(?![\w-])")
     hits = [c for c in candidates if id_re.match(bare[c[0]])]
     if not hits:
         hits = [c for c in candidates if punkt in bare[c[0]][6:]]
@@ -1954,12 +1958,13 @@ def tick_checklist_item(path: str, punkt: str, beleg: "str | None") -> tuple[boo
 
     idx = open_hits[0][0]
     line = bare[idx]
-    if f"— {DEFERRED_MARKER}" in line:
+    if line.rstrip().endswith(f"— {DEFERRED_MARKER}"):
         return False, ("Nachgelagerter Punkt: nicht per tick abhaken, sondern nach "
                        "dem Deploy mit `workflow.py nachweis` belegen.")
     new_line = "- [x] " + line[6:] + f" — Beleg: {beleg_norm}"
     lines[idx] = new_line + lines[idx][len(line):]
-    p.write_text("".join(lines), encoding="utf-8")
+    with open(p, "w", encoding="utf-8", newline="") as fh:  # CRLF erhalten
+        fh.write("".join(lines))
     return True, f"Abgehakt: {new_line}"
 
 

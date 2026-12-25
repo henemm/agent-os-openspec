@@ -2,8 +2,8 @@
 platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
 rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1631
 plugins: xdist-3.9.0
-collected 8 items
+collected 11 items
 
-tests/test_adversary_tick_1631.py ........                               [100%]
+tests/test_adversary_tick_1631.py ...........                            [100%]
 
-============================== 8 passed in 1.45s ===============================
+============================== 11 passed in 1.65s ==============================

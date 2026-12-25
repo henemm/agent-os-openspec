@@ -102,3 +102,40 @@ def test_ac7_befehlstexte_nennen_tick():
     for rel in ("core/commands/50-implement.md", "core/agents/implementation-validator.md"):
         t = (REPO_ROOT / rel).read_text()
         assert "adversary_dialog.py tick" in t, rel
+
+
+SCAFFOLD = PROTOKOLL.replace(
+    "- [ ] AC-1: Erster Punkt mit genug Text\n",
+    "- [ ] **AC-1:** Erster Punkt mit genug Text\n"
+    "- [ ] **AC-10:** Zehnter Punkt mit genug Text\n")
+
+
+def test_f001_scaffold_kennung_fett_und_grenze(tmp_path):
+    p = _prot(tmp_path, SCAFFOLD)
+    assert _cli(p, "AC-1", "--beleg", BELEG).returncode == 0
+    t = p.read_text()
+    assert f"- [x] **AC-1:** Erster Punkt mit genug Text — Beleg: {BELEG}" in t
+    assert "- [ ] **AC-10:** Zehnter Punkt mit genug Text\n" in t
+    # erneut AC-1: bereits abgehakt, AC-10 darf nicht abgehakt werden
+    assert _cli(p, "AC-1", "--beleg", BELEG).returncode == 0
+    assert p.read_text() == t
+
+
+def test_f002_crlf_bleibt_erhalten(tmp_path):
+    p = tmp_path / "adversary-dialog.md"
+    p.write_bytes(PROTOKOLL.replace("\n", "\r\n").encode())
+    assert _cli(p, "AC-2", "--beleg", BELEG).returncode == 0
+    raw = p.read_bytes()
+    assert b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b"")
+    assert f"- [x] AC-2: Zweiter Punkt mit genug Text — Beleg: {BELEG}\r\n".encode() in raw
+
+
+def test_f003_marker_nur_zitiert_ist_abhakbar(tmp_path):
+    text = PROTOKOLL.replace(
+        "- [ ] AC-3: Spaeter Punkt — NACHGELAGERT\n",
+        "- [ ] AC-3: Spaeter Punkt — NACHGELAGERT\n"
+        "- [ ] AC-4: Zeile mit — NACHGELAGERT wird abgelehnt\n")
+    p = _prot(tmp_path, text)
+    assert _cli(p, "AC-4", "--beleg", BELEG).returncode == 0
+    assert "- [x] AC-4: Zeile mit — NACHGELAGERT wird abgelehnt — Beleg:" in p.read_text()
+    assert _cli(p, "AC-3", "--beleg", BELEG).returncode == 1
