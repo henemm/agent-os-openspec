@@ -379,6 +379,10 @@ Grundsatz seit #662/#663: herdr tippt nie in eine laufende Sitzung. Einzige, vom
 - **Schalter:** `plugin_refresh.enabled: false` in der Config oder Umgebungsvariable `OPENSPEC_PLUGIN_REFRESH=0` (Vorrang) schalten alles ab; ohne `claude`- bzw. `hc`-Programm geschieht still nichts.
 - **Restrisiko „Tippen in derselben Sekunde“:** Beginnt jemand in dem Bruchteil einer Sekunde zwischen der letzten Prüfung und dem Senden zu tippen, vermischt sich der Text mit dem Befehl. Das Fenster ist kürzer als eine Sekunde und nicht ganz auszuschließen; der Befehl ist harmlos und lässt sich mit einer Eingabe korrigieren.
 
+## Auslieferung (#1628)
+
+Der Marktplatz-Eintrag in `.claude-plugin/marketplace.json` zeigt nicht auf das ganze Repo, sondern auf den Zweig `plugin-dist` (`{"source": "github", "repo": "henemm/agent-os-openspec", "ref": "plugin-dist"}`). Den Zweig baut `scripts/build_plugin_dist.py` nach jeder Veröffentlichung im Schritt „Auslieferungszweig aktualisieren“ von `release.yml` (per `workflow_dispatch` nachholbar): Baum des Release-Tags ohne `docs/artifacts`, `docs/specs`, `docs/context`, `docs/briefings` und `tests` (Konstante `EXCLUDE`), höchstens 20 MB, als normaler Commit auf den bisherigen Kopf (Push ohne Zwang, eigener Index, HEAD und Arbeitsbaum unberührt). Hooks und Befehle lesen aus diesen Ordnern nur im Projekt des Anwenders, nie im Plugin-Ordner; `docs/befehle/` und die übrige Doku bleiben in der Fassung. `main` behält alle Nachweise. Rückweg: `source` wieder auf `"."`.
+
 ## Hook-Architektur (4 Kern-Gates + ergänzende Guards)
 
 Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/settings.json` (Copy-Modus). Reihenfolge innerhalb eines Events entspricht der Listen-Reihenfolge in `hooks.json`.

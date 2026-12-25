@@ -14,7 +14,11 @@
         "name": "henemm"
       },
       "category": "development",
-      "source": "."
+      "source": {
+        "source": "github",
+        "repo": "henemm/agent-os-openspec",
+        "ref": "plugin-dist"
+      }
     }
   ]
 }
