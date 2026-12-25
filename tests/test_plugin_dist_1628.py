@@ -148,8 +148,23 @@ def test_ac2_same_tree_no_new_commit(clone, source_sha):
     assert vals["DIST_SHA"] == first["DIST_SHA"]
 
 
-def test_ac2_new_commit_descends_from_parent(clone, source_sha):
-    older = _git(clone, "rev-parse", source_sha + "~1")
+def _synthetic_older(clone: Path, source_sha: str, tmp_path: Path) -> str:
+    """Quell-Commit mit anderem Baum (Zusatzdatei), unabhaengig von Git-Historie (flacher CI-Checkout)."""
+    env = {**os.environ, **GIT_ENV, "GIT_INDEX_FILE": str(tmp_path / "probe.index")}
+
+    def run(*args: str, stdin: str | None = None) -> str:
+        return subprocess.run(["git", *args], cwd=clone, env=env, check=True,
+                              capture_output=True, text=True, input=stdin).stdout.strip()
+
+    run("read-tree", source_sha)
+    blob = run("hash-object", "-w", "--stdin", stdin="probe\n")
+    run("update-index", "--add", "--cacheinfo", f"100644,{blob},dist-probe.txt")
+    tree = run("write-tree")
+    return run("commit-tree", tree, "-m", "synthetic older source")
+
+
+def test_ac2_new_commit_descends_from_parent(clone, source_sha, tmp_path):
+    older = _synthetic_older(clone, source_sha, tmp_path)
     first = _parse(_run_build(clone, older).stdout)
     res = _run_build(clone, source_sha, first["DIST_SHA"])
     assert res.returncode == 0, res.stderr
@@ -168,13 +183,13 @@ def test_ac2_new_commit_descends_from_parent(clone, source_sha):
 
 def test_ac2_head_and_index_untouched(clone, source_sha):
     head = _git(clone, "rev-parse", "HEAD")
-    ref = _git(clone, "symbolic-ref", "-q", "HEAD")
+    ref = _git(clone, "rev-parse", "--symbolic-full-name", "HEAD")
     index = clone / ".git" / "index"
     before = hashlib.sha256(index.read_bytes()).hexdigest()
     res = _run_build(clone, source_sha)
     assert res.returncode == 0, res.stderr
     assert _git(clone, "rev-parse", "HEAD") == head
-    assert _git(clone, "symbolic-ref", "-q", "HEAD") == ref
+    assert _git(clone, "rev-parse", "--symbolic-full-name", "HEAD") == ref
     assert hashlib.sha256(index.read_bytes()).hexdigest() == before
     assert sorted(p.name for p in clone.iterdir()) == [".git"]
 
