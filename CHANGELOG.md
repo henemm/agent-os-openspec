@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.118.5] - 2026-12-25
+
+### Fixed — leitstand_warten erkennt Sitzungen in Ordnern mit anderem Namen als das Repo (#1607)
+- Fehlen Labels in `hc ls` und passt der Ordnername nicht, entscheidet das Label `openspec.projekt` aus `hc get` (je Adresse zwischengespeichert).
+
 ## [4.118.4] - 2026-12-25
 
 ### Fixed — qa_gate --run prüft Protokoll und Screenshot vor dem Testlauf (#1602)
