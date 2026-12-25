@@ -303,6 +303,7 @@ def test_root_config_unveraendert():
         (cfg_.get("autonomy") or {}).pop("handoff_ort", None)  # #770 auf origin/main
         (cfg_.get("autonomy") or {}).pop("session_model", None)  # #782: gewollt
         (cfg_.get("qa_gate") or {}).pop("serial_run", None)  # #1033: gewollt
+        (cfg_.get("qa_gate") or {}).pop("test_command", None)  # #1589: gewollt
         (cfg_.get("stop_lock") or {}).pop("resume_keywords", None)  # #754: gewollt
         cfg_.pop("main_folder", None)  # #1069: gewollt
         if not cfg_.get("autonomy"):
