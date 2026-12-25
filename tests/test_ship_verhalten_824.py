@@ -199,3 +199,21 @@ def test_full_run_never_resets_forces_or_pushes_default(fake, capsys, monkeypatc
         assert not ({"main", "master", "HEAD", "-f"} & set(call)), call
         assert not any(a.startswith("+") for a in call), call
     assert ("pr", "merge", "7", "--squash") in fake.gh_calls
+
+
+# --- #1605: --branch gilt auch auf einem abweichenden Feature-Branch ---
+
+def test_branch_flag_wins_over_differing_worktree_branch(fake, capsys):
+    _on_branch(fake, "worktree-pochook-105")
+    fake.git(SYMREF, 0, "origin/main\n")
+    assert ship.main(["--dry-run", "--branch", "pochook-105"]) == 0
+    assert "BRANCH=pochook-105" in capsys.readouterr().out.splitlines()
+
+
+def test_branch_flag_pushes_local_to_named_remote_branch(fake):
+    _on_branch(fake, "worktree-pochook-105")
+    fake.git(SYMREF, 0, "origin/main\n")
+    fake.git(("push",), 0, "")
+    fake.gh(("auth",), 0, "")
+    ship.main(["--branch", "pochook-105"])
+    assert ("push", "-u", "origin", "worktree-pochook-105:refs/heads/pochook-105") in fake.git_calls

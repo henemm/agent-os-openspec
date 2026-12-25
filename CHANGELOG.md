@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.118.6] - 2026-12-25
+
+### Fixed — ship.py: `--branch` gilt auch auf einem abweichenden Feature-Branch (#1605)
+- Steht der Worktree auf `worktree-<name>` und `--branch <name>` nennt einen anderen Namen, wird dorthin gepusht und ein vorhandener PR gefunden, statt einen zweiten PR anzulegen.
+
 ## [4.118.5] - 2026-12-25
 
 ### Fixed — leitstand_warten erkennt Sitzungen in Ordnern mit anderem Namen als das Repo (#1607)
