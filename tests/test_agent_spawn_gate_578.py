@@ -478,6 +478,26 @@ def test_one_round_red_tests_appends_exactly_one_result(tmp_path):
     assert str(data.get("adversary_verdict") or "").startswith("BROKEN"), data
     assert data.get("adversary_results") == [], data.get("adversary_results")
 
+    # Formal gueltiges Protokoll: --run prueft die Checkliste vor dem Lauf (#1602).
+    # Der rote Lauf endet trotzdem mit BROKEN, bevor _finish das Protokoll liest.
+    import hashlib
+    if str(HOOKS_DIR) not in sys.path:
+        sys.path.insert(0, str(HOOKS_DIR))
+    from adversary_dialog import MIN_ROUNDS
+    dummy = proj / "geprueft.py"
+    dummy.write_text("# unveraendert\n")
+    digest = hashlib.sha256(dummy.read_bytes()).hexdigest()
+    lines = ["# Adversary Dialog — x", "Spec: docs/specs/x.md", "Datum: 2026-12-25 12:00",
+             "Iteration: 1 / 3", "", "## Checkliste", "- [x] Punkt — Beweis: t",
+             "", "## Dialog"]
+    for n in range(1, MIN_ROUNDS + 1):
+        lines += [f"### Runde {n}", "**Adversary:** Versuch.", "**Implementierer:** Beweis.", ""]
+    lines += ["## Verdict", "**VERIFIED**", "Offene Punkte: 0 / 1", "",
+              "## Geprüfte Dateien", "", f"- sha256:{digest}  {dummy}", ""]
+    dialog = proj / "docs" / "artifacts" / "x" / "adversary-dialog.md"
+    dialog.parent.mkdir(parents=True, exist_ok=True)
+    dialog.write_text("\n".join(lines))
+
     res = _qa(proj, "--run", "--checklist", "docs/artifacts/x/adversary-dialog.md")
     assert res.returncode != 0, res.stdout
     results = _state(proj)["adversary_results"]
