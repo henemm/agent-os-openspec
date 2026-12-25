@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.124.0 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.124.1 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -124,7 +124,7 @@ Type these words in the session that asks for them. With `autonomy: {mode: auto}
 
 Every session works in its own git worktree under `.claude/worktrees/`; writing tools are blocked in the main checkout. There is no setting to turn this off yet ([#1048](https://github.com/henemm/agent-os-openspec/issues/1048)).
 
-The machine list and the load display that remain from the former conductor are described in [docs/dirigent.md](docs/dirigent.md).
+The machine list and the load display that remain from the former conductor are described in [docs/bedienung.md](docs/bedienung.md).
 
 ---
 

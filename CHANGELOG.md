@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.124.1] - 2026-12-25
+
+### Changed — Dirigent-Abbau 6/6: Anleitung auf den heutigen Ablauf (#1619)
+- `docs/dirigent.md` ist in `docs/bedienung.md` aufgegangen (Rechnerdatei, Auslastung, Wartestellen, Label-Vertrag) und entfernt.
+- Neuer Abschnitt „Heutiger Standard“: Leitstand je Projekt, eine Sitzung je Ticket, frische Fortsetzung an Phasengrenzen, Direkt-Weg/Fast Track, Gegenprüfung als Teilagent.
+- Verweise in README, CLAUDE.md und Workflow-Handbuch angepasst.
+
 ## [4.124.0] - 2026-12-25
 
 ### Removed — Dirigent-Abbau 5/6: Lagebild, Epic-Gruppierung und Dirigent-Label (#1618)
