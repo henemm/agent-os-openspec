@@ -1,0 +1,47 @@
+FF.F.FFF                                                                 [100%]
+=================================== FAILURES ===================================
+_______________________ test_ac1_tick_mit_beleg_hakt_ab ________________________
+tests/test_adversary_tick_1631.py:49: in test_ac1_tick_mit_beleg_hakt_ab
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: tick
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/897510655075/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/....md', 'AC-2', '--beleg', 'pytest zeigt 3 passed fuer tick'], returncode=1, stdout='Unknown command: tick\n', stderr='').returncode
+________________________ test_ac1_leerraum_normalisiert ________________________
+tests/test_adversary_tick_1631.py:56: in test_ac1_leerraum_normalisiert
+    assert _cli(p, "AC-2", "--beleg", "pytest  zeigt\n3 passed fuer tick").returncode == 0
+E   AssertionError: assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/897510655075/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...d', 'AC-2', '--beleg', 'pytest  zeigt\n3 passed fuer tick'], returncode=1, stdout='Unknown command: tick\n', stderr='').returncode
+E    +    where CompletedProcess(args=['/private/tmp/claude-501/s/897510655075/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...d', 'AC-2', '--beleg', 'pytest  zeigt\n3 passed fuer tick'], returncode=1, stdout='Unknown command: tick\n', stderr='') = _cli(PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-6063/test_ac1_leerraum_normalisiert0/adversary-dialog.md'), 'AC-2', '--beleg', 'pytest  zeigt\n3 passed fuer tick')
+____________________ test_ac3_kein_oder_mehrdeutiger_punkt _____________________
+tests/test_adversary_tick_1631.py:74: in test_ac3_kein_oder_mehrdeutiger_punkt
+    assert _cli(p, "Zweiter Punkt", "--beleg", BELEG).returncode == 0  # eindeutiger Textteil
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/897510655075/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...eiter Punkt', '--beleg', 'pytest zeigt 3 passed fuer tick'], returncode=1, stdout='Unknown command: tick\n', stderr='').returncode
+E    +    where CompletedProcess(args=['/private/tmp/claude-501/s/897510655075/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/...eiter Punkt', '--beleg', 'pytest zeigt 3 passed fuer tick'], returncode=1, stdout='Unknown command: tick\n', stderr='') = _cli(PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-6063/test_ac3_kein_oder_mehrdeutige0/adversary-dialog.md'), 'Zweiter Punkt', '--beleg', 'pytest zeigt 3 passed fuer tick')
+_____________________________ test_ac5_idempotent ______________________________
+tests/test_adversary_tick_1631.py:86: in test_ac5_idempotent
+    assert _cli(p, "AC-2", "--beleg", BELEG).returncode == 0
+E   AssertionError: assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/897510655075/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/....md', 'AC-2', '--beleg', 'pytest zeigt 3 passed fuer tick'], returncode=1, stdout='Unknown command: tick\n', stderr='').returncode
+E    +    where CompletedProcess(args=['/private/tmp/claude-501/s/897510655075/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/....md', 'AC-2', '--beleg', 'pytest zeigt 3 passed fuer tick'], returncode=1, stdout='Unknown command: tick\n', stderr='') = _cli(PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-6063/test_ac5_idempotent0/adversary-dialog.md'), 'AC-2', '--beleg', 'pytest zeigt 3 passed fuer tick')
+___________________ test_ac6_validate_akzeptiert_checkliste ____________________
+tests/test_adversary_tick_1631.py:96: in test_ac6_validate_akzeptiert_checkliste
+    assert _cli(p, ac, "--beleg", BELEG).returncode == 0
+E   AssertionError: assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/897510655075/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/....md', 'AC-1', '--beleg', 'pytest zeigt 3 passed fuer tick'], returncode=1, stdout='Unknown command: tick\n', stderr='').returncode
+E    +    where CompletedProcess(args=['/private/tmp/claude-501/s/897510655075/scratchpad/venv/bin/python3.15', '/Users/hem/Developer/....md', 'AC-1', '--beleg', 'pytest zeigt 3 passed fuer tick'], returncode=1, stdout='Unknown command: tick\n', stderr='') = _cli(PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-6063/test_ac6_validate_akzeptiert_c0/adversary-dialog.md'), 'AC-1', '--beleg', 'pytest zeigt 3 passed fuer tick')
+______________________ test_ac7_befehlstexte_nennen_tick _______________________
+tests/test_adversary_tick_1631.py:104: in test_ac7_befehlstexte_nennen_tick
+    assert "adversary_dialog.py tick" in t, rel
+E   AssertionError: core/commands/50-implement.md
+E   assert 'adversary_dialog.py tick' in '# Phase 6: Implementation (TDD GREEN)\n\nHintergrund (Begründungen, Sonderfälle): `docs/befehle/50-implement.md` im P...ed tests, large functions · Adversary oder User-Freigabe übersprungen -> BLOCKED · Orchestrator schreibt Code selbst\n'
+=========================== short test summary info ============================
+FAILED tests/test_adversary_tick_1631.py::test_ac1_tick_mit_beleg_hakt_ab - A...
+FAILED tests/test_adversary_tick_1631.py::test_ac1_leerraum_normalisiert - As...
+FAILED tests/test_adversary_tick_1631.py::test_ac3_kein_oder_mehrdeutiger_punkt
+FAILED tests/test_adversary_tick_1631.py::test_ac5_idempotent - AssertionErro...
+FAILED tests/test_adversary_tick_1631.py::test_ac6_validate_akzeptiert_checkliste
+FAILED tests/test_adversary_tick_1631.py::test_ac7_befehlstexte_nennen_tick
+6 failed, 2 passed in 0.77s
