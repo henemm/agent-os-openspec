@@ -28,11 +28,11 @@ def test_ac3_keine_verweise():
     dateien = [p for d in ("core", "tests", "hooks") for p in (ROOT / d).rglob("*")
                if p.is_file() and p.suffix in {".py", ".json", ".md", ".sh", ".yaml", ".yml"}
                and p.resolve() != SELF and "__pycache__" not in p.parts]
-    dateien += [ROOT / "docs" / "architektur.md", ROOT / "docs" / "dirigent.md"]
+    dateien += [ROOT / "docs" / "architektur.md", ROOT / "docs" / "bedienung.md"]
     treffer = [str(p.relative_to(ROOT)) for p in dateien if MUSTER.search(p.read_text(errors="ignore"))]
     assert not treffer, f"Verweise in: {treffer}"
 
 
 def test_ac3_leitstand_label_vertrag_bleibt():
-    text = (ROOT / "docs" / "dirigent.md").read_text()
+    text = (ROOT / "docs" / "bedienung.md").read_text()
     assert "openspec.rolle" in text and "openspec.stand" in text
