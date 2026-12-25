@@ -844,7 +844,7 @@ def _blocker_with_status(monkeypatch, tmp_path, outputs):
     slept = []
 
     def fake_git(args, cwd, timeout):
-        if args[:1] == ["status"]:
+        if "status" in args[:2]:
             i = min(calls["status"], len(outputs) - 1)
             calls["status"] += 1
             return outputs[i]

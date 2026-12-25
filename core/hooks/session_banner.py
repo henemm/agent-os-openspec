@@ -628,12 +628,12 @@ def _status(folder: Path, left) -> "str | None":
     `HEAD` noch alt: `status` zeigt dann kurz gestagte Dateien. Nur was über rund eine
     Sekunde schmutzig bleibt, gilt als ungespeicherte Änderung."""
     import time
-    status = _git(["status", "--porcelain", "--untracked-files=no"], folder, left(2))
+    status = _git(["--no-optional-locks", "status", "--porcelain", "--untracked-files=no"], folder, left(2))
     for _ in range(_STATUS_RECHECKS):
         if not status or left(_STATUS_PAUSE_S) < _STATUS_PAUSE_S:
             break
         time.sleep(_STATUS_PAUSE_S)
-        status = _git(["status", "--porcelain", "--untracked-files=no"], folder, left(2))
+        status = _git(["--no-optional-locks", "status", "--porcelain", "--untracked-files=no"], folder, left(2))
     return status
 
 

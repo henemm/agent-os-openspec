@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.115.4] - 2026-12-25
+
+### Fixed — Sitzungsstart hinterlässt keine leere Git-Sperre mehr (#1567)
+- `session_banner._status()` ruft `git status` mit `--no-optional-locks` auf; ein Abbruch bei Zeitüberschreitung kann keine leere `index.lock` mehr zurücklassen.
+
 ## [4.115.3] - 2026-12-25
 
 ### Fixed — Zeitüberschreitung und Umgebungsfehler verbrauchen das Adversary-Limit nicht mehr (#1569)
