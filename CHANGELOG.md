@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.118.0] - 2026-12-25
+
+### Added — `workflow.py melden`: Meldung an Sitzungen auf anderen Rechnern (#1593)
+- Neuer Befehl `workflow.py melden <rechner>/<terminal> "<Text>"` wählt den Weg selbst: lokal, `hc send` für Rechner, die `hc` kennt, sonst SSH mit selbst geschriebenem Umschlag (iMac → MacBook Pro).
+- `leitstand.md`, `bedienung.md` und `80-workflow.md` nennen den Befehl für Meldungen an einen Leitstand auf anderem Rechner.
+
 ## [4.117.4] - 2026-12-25
 
 ### Fixed — qa_gate wertet „nicht“ am Zeilenende nicht mehr als Rot (#1595)
