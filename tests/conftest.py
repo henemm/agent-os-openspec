@@ -115,38 +115,16 @@ def _disable_sim_cleanup(monkeypatch):
 
 
 # --- Auslastungsmessung abschalten (Issue #963) -----------------------------
-# Der Dirigent-Dienst ruft je Lauf `lage.py --kapazitaet` (ssh zu allen Rechnern).
+# Die Auslastung (`dirigent_rechner.kapazitaet_holen`, `dirigent_messung`) misst per ssh.
 # Tests duerfen echte Rechner nie messen; Tests der Messung uebergeben `lauf` selbst
 # oder ersetzen `kapazitaet_holen`.
 @pytest.fixture(autouse=True)
 def _disable_kapazitaet(monkeypatch):
     monkeypatch.setenv("OPENSPEC_KAPAZITAET", "0")
-    # #1095: das Lagebild liest Modelle nie vom echten Bildschirm (Tests setzen "1" selbst)
-    monkeypatch.setenv("OPENSPEC_MODELL_LESEN", "0")
-    # #1095: keine Kopie des Lagebilds per ssh an echte Rechner (Tests uebergeben `lauf`)
-    monkeypatch.setenv("OPENSPEC_LAGEBILD_VERTEILEN", "0")
-
-
-# --- Ausfall-Versand abschalten (Issue #983) --------------------------------
-# Der Dirigent-Dienst meldet einen Rechner-Ausfall ueber `~/claude-mq/send.sh`
-# (ersetzbar per OPENSPEC_DIRIGENT_MELDEN). Kein Test darf das echte send.sh
-# erreichen: Standard ist ein stilles Skript mit Exit 0; Tests des Versands
-# setzen die Variable selbst.
-@pytest.fixture(scope="session")
-def _stilles_senden(tmp_path_factory):
-    skript = tmp_path_factory.mktemp("senden-983") / "send.sh"
-    skript.write_text("#!/bin/sh\nexit 0\n")
-    skript.chmod(0o755)
-    return str(skript)
-
-
-@pytest.fixture(autouse=True)
-def _disable_ausfall_senden(monkeypatch, _stilles_senden):
-    monkeypatch.setenv("OPENSPEC_DIRIGENT_MELDEN", _stilles_senden)
 
 
 # --- Rechnerliste als ausdrueckliche Einstellungsdatei (Issue #1049) --------
-# Der Dirigent kennt keine festen Rechner mehr; er liest `<Dirigent-Ordner>/rechner.json`.
+# `dirigent_rechner` kennt keine festen Rechner; er liest `<Dirigent-Ordner>/rechner.json`.
 # Die bisherigen Tests bekommen die bisherige Liste als Datei in einem eigenen Ordner, nie
 # den echten `~/.openspec/dirigent`. Tests mit eigenem Ordner rufen `bisherige_rechner`.
 BISHERIGE_RECHNER = {

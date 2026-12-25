@@ -6,13 +6,11 @@ import shutil
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 import pytest
 
 from test_herdr_app_ticketspalte_1117 import MOD, SKRIPT, app, sitzung, stand  # noqa: F401
 
-ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
 braucht_node = pytest.mark.skipif(NODE is None, reason="node fehlt")
 T0 = 1_780_000_000  # zeitpunkt der Datei in Sekunden
@@ -282,25 +280,6 @@ def test_mod_ohne_verbotene_aufrufe_und_check_gruen(tmp_path):
     kopie = shutil.copytree(MOD, tmp_path / "openspec-tickets")
     lauf = subprocess.run(["herdr-app", "check", str(kopie)], capture_output=True, text=True, timeout=60)
     assert lauf.returncode == 0, lauf.stdout + lauf.stderr
-
-
-@braucht_node
-def test_gleichstand_feld_und_datei(tmp_path):
-    zeilen = [zeile(1, "arbeitet"), zeile(2, "wartet_auf_po"), zeile(3, "fertig"), zeile(4, "wartet")]
-    (tmp_path / "lagebild.json").write_text(json.dumps(datei(epic(200, *zeilen))), encoding="utf-8")
-    lauf = subprocess.run([sys.executable, str(ROOT / "core/hooks/dirigent.py"), "lage", "--json"],
-                          capture_output=True, text=True, timeout=60,
-                          env=dict(os.environ, OPENSPEC_DIRIGENT_DIR=str(tmp_path)))
-    assert lauf.returncode == 0, lauf.stderr
-    cli = json.loads(lauf.stdout)
-    feld = js("lagebild.js", "return abschnitt(liesDatei(e.text), e.bezug, e.jetzt);",
-              text=(tmp_path / "lagebild.json").read_text(), bezug={"repo": "kassenbuch", "nr": "200"}, jetzt=JETZT)
-    offen = {(f"#{z['n']}", z["kennung"]) for z in cli["vorhaben"][0]["zeilen"] if z["zustand"] != "fertig"}
-    assert {(z["nr"], z["kennung"]) for z in feld["zeilen"]} == offen
-    erwartet = {"#1": "arbeitet", "#2": "wartet auf dich", "#4": "wartet"}
-    assert {z["nr"]: z["text"] for z in feld["zeilen"]} == erwartet
-    assert feld["fertig"] == "1 fertig"
-    assert feld["kopf"].endswith(time.strftime("%H:%M", time.gmtime(cli["zeitpunkt"])))
 
 
 @braucht_node
