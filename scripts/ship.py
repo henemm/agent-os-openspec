@@ -334,11 +334,13 @@ def unique_branch(name: str) -> str:
     return candidate
 
 
-def push(branch: str) -> bool:
+def push(branch: str, local: "str | None" = None) -> bool:
+    """`local` (#1605): lokaler Zweig, der unter dem Remote-Namen `branch` gepusht wird."""
+    refspec = f"{local}:refs/heads/{branch}" if local else branch
     for attempt, delay in enumerate((0,) + PUSH_BACKOFF_S):
         if delay:
             time.sleep(delay)
-        res = _git("push", "-u", "origin", branch)
+        res = _git("push", "-u", "origin", refspec)
         if res.returncode == 0:
             return True
         _note(f"push fehlgeschlagen (Versuch {attempt + 1}): {res.stderr.strip()[:300]}")
@@ -794,6 +796,12 @@ def main(argv: "list[str] | None" = None) -> int:
             _note(f"git switch -c {target} fehlgeschlagen")
             return 2
         branch = target
+    local_branch = None
+    if not on_default and args.branch and args.branch != branch:
+        # #1605: --branch gilt auch auf einem Feature-Branch (z. B. worktree-<name>):
+        # der Remote-Zweig heisst wie angegeben, ein vorhandener PR wird gefunden.
+        _note(f"--branch {args.branch!r} gilt: lokaler Zweig {branch!r} wird dorthin gepusht")
+        local_branch, branch = branch, args.branch
     if not args.dry_run:
         stage_dialog()
     ensure_direct_trailer(base or "", dry_run=args.dry_run)  # #789: CI-Spec-Gate im Direkt-Weg
@@ -805,7 +813,7 @@ def main(argv: "list[str] | None" = None) -> int:
               + (f"; gh pr merge --{args.merge}" if args.merge else ""))
         return 0
     ship_status("running", f"Branch {branch} wird gepusht")  # Plan-Schritt Ausliefern
-    if not push(branch):
+    if not (push(branch, local_branch) if local_branch else push(branch)):
         print("PR=none")
         ship_status("failed", "Push fehlgeschlagen")
         return 3
