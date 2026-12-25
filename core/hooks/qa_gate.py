@@ -1006,6 +1006,7 @@ def main():
 
     wf_name = _workflow_name()
     if run_mode:
+        _precheck_run(args)
         kind, message = _run_mode(run_cmd, run_timeout, wf_name)
     else:
         kind, message = _file_mode(args, wf_name)
@@ -1054,6 +1055,28 @@ def _check_screenshot(args: list) -> None:
         if ss_path.stat().st_size < 1000:
             print(f"\nFAILED — Screenshot too small ({ss_path.stat().st_size} bytes)")
             sys.exit(1)
+
+
+def _precheck_run(args: list) -> None:
+    """Screenshot und Checkliste VOR dem Testlauf pruefen (#1602).
+
+    Ein formal oder inhaltlich fehlerhaftes Protokoll bricht mit Exit 1 ab,
+    bevor qa_gate.test_command startet. Das Verdict bleibt unveraendert; die
+    Pruefung nach dem Lauf in _finish bleibt bestehen.
+    """
+    _check_screenshot(args)
+    checklist = _opt(args, "--checklist")
+    if not checklist:
+        return
+    try:
+        from adversary_dialog import validate_dialog_artifact_ex
+    except ImportError:
+        return  # wie in _finish: ohne Modul keine Checklisten-Pruefung
+    cl_valid, cl_message, _kind = validate_dialog_artifact_ex(checklist)
+    if not cl_valid:
+        print(f"\nCHECKLIST FAILED — {cl_message}")
+        print("Vorabprüfung: Testlauf nicht gestartet, adversary_verdict unverändert.")
+        sys.exit(1)
 
 
 def _finish(args: list, wf_name: str, message: str, is_ambiguous: bool) -> None:

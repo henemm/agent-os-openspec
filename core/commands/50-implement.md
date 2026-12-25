@@ -85,6 +85,7 @@ Beweise per Developer Agent liefern und relayen. **Bei BROKEN:** zuerst `python3
 Jede gelistete Datei per `Code reference: <pfad>:<zeile>` zitieren; registrieren:
 `python3 .claude/hooks/workflow.py add-artifact adversary_dialog "docs/artifacts/<workflow-name>/adversary-dialog.md" "Adversary Dialog Protokoll" phase6b_adversary`;
 stempeln (PFLICHT): `python3 .claude/hooks/adversary_dialog.py stamp "docs/artifacts/<workflow-name>/adversary-dialog.md"`.
+Danach `adversary_dialog.py validate <Protokoll>` (vor 8d, 1 s; #1602).
 
 #### 8d. `python3 .claude/hooks/qa_gate.py --run --checklist docs/artifacts/<workflow-name>/adversary-dialog.md --screenshot docs/artifacts/<workflow-name>/adversary-screenshot.png`
 Ohne UI `--infra --no-visual "<Grund>"`; Gate schreibt `docs/artifacts/<workflow-name>/test-run-output.txt` selbst, nie dorthin umleiten (#1392). Ohne `--checklist` oeffnet es weder Commit noch Phase 8; Ausgaben ebenda, nie `/tmp`.

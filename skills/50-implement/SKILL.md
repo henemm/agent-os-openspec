@@ -101,6 +101,7 @@ Beweise per Developer Agent liefern und relayen. **Bei BROKEN:** zuerst `$WF set
 Jede gelistete Datei per `Code reference: <pfad>:<zeile>` zitieren; registrieren:
 `$WF add-artifact adversary_dialog "docs/artifacts/<workflow-name>/adversary-dialog.md" "Adversary Dialog Protokoll" phase6b_adversary`;
 stempeln (PFLICHT): `python3 ${_H}/adversary_dialog.py stamp "docs/artifacts/<workflow-name>/adversary-dialog.md"`.
+Danach `adversary_dialog.py validate <Protokoll>` (vor 8d, 1 s; #1602).
 
 #### 8d. `python3 ${_H}/qa_gate.py --run --checklist docs/artifacts/<workflow-name>/adversary-dialog.md --screenshot docs/artifacts/<workflow-name>/adversary-screenshot.png`
 Ohne UI `--infra --no-visual "<Grund>"`; Gate schreibt `docs/artifacts/<workflow-name>/test-run-output.txt` selbst, nie dorthin umleiten (#1392). Ohne `--checklist` oeffnet es weder Commit noch Phase 8; Ausgaben ebenda, nie `/tmp`.
@@ -144,7 +145,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /50-implement · agent-os-openspec 4.118.3
+⚙ /50-implement · agent-os-openspec 4.118.4
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
