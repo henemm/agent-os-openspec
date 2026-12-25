@@ -79,10 +79,11 @@ Auffälligkeiten nicht zurückhalten.
 Mit `precondition_origins.default_lang` zusätzlich `python3 .claude/hooks/precondition_origins.py --lang <default_lang> --root .` beilegen.
 
 #### 8b. `Agent(subagent_type="implementation-validator", description="Adversary-Dialog", run_in_background=true, prompt="Pruefe gegen die Spec; Checkliste: [Punkte aus 8a]. Lies NUR die Spec, fordere je Punkt einen Beweis; mindestens 2 Runden bei hohem Risiko, 1 Runde bei niedrigem (python3 .claude/hooks/adversary_dialog.py risk); Schema: adversary_dialog.py schema.")`
+Abhaken nur per `python3 .claude/hooks/adversary_dialog.py tick <Protokoll> <Punkt> --beleg "<Zitat aus ## Dialog>"` (der Prüfer ruft es selbst je Punkt nach dem Beleg in der Runde; Häkchen nie per Edit setzen; #1631).
 Beweise per Developer Agent liefern und relayen. **Bei BROKEN:** zuerst `python3 .claude/hooks/workflow.py set-verdict BROKEN:<Kurzgrund> --source adversary`, dann Befundliste per `SendMessage` an denselben developer-agent (Rueckfall: Step 3) — nicht selbst fixen!
 
 #### 8c. `python3 .claude/hooks/adversary_dialog.py required-files` (#259)
-Jede gelistete Datei per `Code reference: <pfad>:<zeile>` zitieren; registrieren:
+Jede gelistete Datei per `Code reference: <pfad>:<zeile>` zitieren; offene Punkte nur per `adversary_dialog.py tick` abhaken (nie per Edit); registrieren:
 `python3 .claude/hooks/workflow.py add-artifact adversary_dialog "docs/artifacts/<workflow-name>/adversary-dialog.md" "Adversary Dialog Protokoll" phase6b_adversary`;
 stempeln (PFLICHT): `python3 .claude/hooks/adversary_dialog.py stamp "docs/artifacts/<workflow-name>/adversary-dialog.md"`.
 Danach `adversary_dialog.py validate <Protokoll>` (vor 8d, 1 s; #1602).

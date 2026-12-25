@@ -17,6 +17,7 @@ Usage (CLI):
   python3 adversary_dialog.py scaffold <workflow-name> <spec-path>
   python3 adversary_dialog.py validate <artifact-path>
   python3 adversary_dialog.py stamp <artifact-path>
+  python3 adversary_dialog.py tick <artifact-path> <punkt> --beleg "<Zitat>"
   python3 adversary_dialog.py required-files
   python3 adversary_dialog.py schema
 """
@@ -1869,6 +1870,121 @@ def _cmd_risk() -> int:
     return 0
 
 
+def _fenced_mask(lines: "list[str]") -> "list[bool]":
+    """True je Zeile, die zu einem Fenced-Block gehoert (Marker eingeschlossen).
+
+    Gleiche Fence-Regeln wie `_strip_fenced_code_blocks`, aber zeilentreu (#1631).
+    """
+    mask = []
+    fence_marker, fence_len = None, 0
+    for line in lines:
+        run = _fence_line_run(line)
+        if fence_marker is None:
+            if run is not None and not (run[0] == "`" and "`" in run[2]):
+                fence_marker, fence_len = run[0], run[1]
+                mask.append(True)
+                continue
+            mask.append(False)
+        else:
+            if (run is not None and run[0] == fence_marker
+                    and run[1] >= fence_len and run[2].strip() == ""):
+                fence_marker, fence_len = None, 0
+            mask.append(True)
+    return mask
+
+
+def tick_checklist_item(path: str, punkt: str, beleg: "str | None") -> tuple[bool, str]:
+    """Hakt einen offenen Checklisten-Punkt ab, nur mit Beleg aus `## Dialog` (#1631).
+
+    Der Beleg (Leerraum normalisiert) muss im Abschnitt `## Dialog` bis zur naechsten
+    `## `-Ueberschrift stehen (ohne Fenced-Bloecke). Der Punkt wird ueber seine
+    Kennung (`AC-2`) oder einen eindeutigen Textteil der offenen Zeile gewaehlt.
+    Erfolg: `- [ ] X` -> `- [x] X — Beleg: <Beleg>`. Bei Fehler bleibt die Datei
+    unveraendert.
+    """
+    beleg_norm = " ".join((beleg or "").split())
+    if not beleg_norm:
+        return False, "Beleg fehlt: --beleg \"<Zitat aus ## Dialog>\" ist Pflicht."
+    punkt = (punkt or "").strip()
+    if not punkt:
+        return False, "Punkt fehlt: Kennung (z. B. AC-2) oder eindeutiger Textteil."
+    p = Path(path)
+    try:
+        content = p.read_text(encoding="utf-8")
+    except OSError as exc:
+        return False, f"Protokoll nicht lesbar: {exc}"
+
+    lines = content.splitlines(keepends=True)
+    bare = [ln.rstrip("\r\n") for ln in lines]
+    fenced = _fenced_mask(bare)
+
+    dialog_parts, in_dialog = [], False
+    candidates = []  # (index, offen?)
+    for i, ln in enumerate(bare):
+        if fenced[i]:
+            continue
+        if ln.startswith("## "):
+            in_dialog = re.match(r"## Dialog\b", ln) is not None
+            continue
+        if in_dialog:
+            dialog_parts.append(ln)
+        elif ln.startswith("- [ ] "):
+            candidates.append((i, True))
+        elif re.match(r"- \[[xX]\] ", ln):
+            candidates.append((i, False))
+
+    if beleg_norm not in " ".join(" ".join(dialog_parts).split()):
+        return False, ("Beleg steht nicht im Abschnitt ## Dialog. Erst die Runde mit "
+                       "dem Beweis schreiben, dann wörtlich daraus zitieren.")
+
+    id_re = re.compile(rf"- \[[ xX]\] {re.escape(punkt)}\b")
+    hits = [c for c in candidates if id_re.match(bare[c[0]])]
+    if not hits:
+        hits = [c for c in candidates if punkt in bare[c[0]][6:]]
+    open_hits = [c for c in hits if c[1]]
+    done_hits = [c for c in hits if not c[1]]
+
+    if len(open_hits) > 1:
+        return False, (f"Punkt '{punkt}' trifft {len(open_hits)} offene Zeilen; "
+                       "Kennung oder eindeutigen Textteil angeben.")
+    if not open_hits:
+        if len(done_hits) == 1:
+            return True, f"Punkt bereits abgehakt: {bare[done_hits[0][0]]}"
+        return False, f"Kein offener Checklisten-Punkt passt zu '{punkt}'."
+
+    idx = open_hits[0][0]
+    line = bare[idx]
+    if f"— {DEFERRED_MARKER}" in line:
+        return False, ("Nachgelagerter Punkt: nicht per tick abhaken, sondern nach "
+                       "dem Deploy mit `workflow.py nachweis` belegen.")
+    new_line = "- [x] " + line[6:] + f" — Beleg: {beleg_norm}"
+    lines[idx] = new_line + lines[idx][len(line):]
+    p.write_text("".join(lines), encoding="utf-8")
+    return True, f"Abgehakt: {new_line}"
+
+
+def _cmd_tick(args: "list[str]") -> int:
+    """CLI `tick <protokoll> <punkt> --beleg "<Zitat>"` (#1631)."""
+    beleg, rest, i = None, [], 0
+    while i < len(args):
+        a = args[i]
+        if a == "--beleg":
+            beleg = args[i + 1] if i + 1 < len(args) else None
+            i += 2
+            continue
+        if a.startswith("--beleg="):
+            beleg = a[len("--beleg="):]
+        else:
+            rest.append(a)
+        i += 1
+    if len(rest) != 2:
+        print("Fehler: tick <protokoll> <punkt> --beleg \"<Zitat aus ## Dialog>\"")
+        return 1
+    ok, message = tick_checklist_item(rest[0], rest[1], beleg)
+    print(message)
+    return 0 if ok else 1
+
+
 def main():
     """CLI-Einstiegspunkt."""
     if len(sys.argv) < 2:
@@ -1877,6 +1993,7 @@ def main():
         print("  python3 adversary_dialog.py scaffold <workflow-name> <spec-path>")
         print("  python3 adversary_dialog.py validate <artifact-path>")
         print("  python3 adversary_dialog.py stamp <artifact-path>")
+        print('  python3 adversary_dialog.py tick <artifact-path> <punkt> --beleg "<Zitat>"')
         print("  python3 adversary_dialog.py required-files")
         print("  python3 adversary_dialog.py risk")
         print("  python3 adversary_dialog.py schema")
@@ -1920,6 +2037,9 @@ def main():
         ok, message = stamp_dialog_artifact(artifact_path)
         print(message)
         sys.exit(0 if ok else 1)
+
+    elif cmd == "tick":
+        sys.exit(_cmd_tick(sys.argv[2:]))
 
     elif cmd == "required-files":
         sys.exit(_cmd_required_files())

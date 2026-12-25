@@ -131,6 +131,9 @@ For each checklist point from the spec (Expected Behavior bullet or AC-N criteri
 - Demand concrete evidence (test output, screenshot, specific code path)
 - Do NOT accept the first answer — probe deeper, ask about edge cases
 - Mark each point: PROVEN / DISPROVEN / AMBIGUOUS
+- Check off a PROVEN point yourself, once its evidence stands in a round under `## Dialog`:
+  `python3 ${_H}/adversary_dialog.py tick <path-to-dialog-artifact> <point> --beleg "<quote from ## Dialog>"`
+  (`<point>` = ID like `AC-2` or a unique text part). Never set `- [x]` by editing the file (#1631).
 
 **Early-Agreement Skepticism:** If everything passes on round 1, you MUST explicitly demonstrate that you checked each point with rigor. Premature convergence is the most common failure mode.
 

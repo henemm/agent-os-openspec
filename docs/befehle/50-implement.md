@@ -305,6 +305,8 @@ Agent(subagent_type="implementation-validator", description="Adversary-Dialog", 
 
 Fordert der Adversary einen Beweis, beauftragst du den Developer Agent und relayierst dessen Output — bis alle AC-N-Punkte bewiesen ODER ein Defekt gefunden ist.
 
+Abgehakt wird ein bewiesener Punkt nur über `python3 .claude/hooks/adversary_dialog.py tick <Protokoll> <Punkt> --beleg "<Zitat>"`, das der Prüfer selbst aufruft: es setzt `- [x]` samt Beleg nur, wenn das Zitat wörtlich unter `## Dialog` steht, und lehnt nachgelagerte Punkte ab (die belegt `workflow.py nachweis`); freies Editieren der Häkchen sperrt der Auto-Modus-Prüfer von Claude Code (#1631).
+
 **Bei BROKEN:** Befundliste per `SendMessage` an denselben developer-agent (Fortsetzung); Neustart nach Schritt 3 nur als Rückfall, wenn kein developer-agent dieses Workflows erreichbar ist (#808) — nicht selbst fixen!
 
 Vorher `workflow.py set-verdict BROKEN:<Kurzgrund> --source adversary` (#794): Bis dahin schrieb erst `qa_gate.py --checklist` ein Ergebnis in den Zustand; ein BROKEN aus dem Dialog fehlte dort, `agent_spawn_gate` ließ deshalb einen dritten Lauf zu, und die Eskalation hing nach Übergaben nur am Gesprächsverlauf. Mit dem Eintrag nennt der Workflow selbst den nächsten Schritt (seit #1081: nach dem zweiten BROKEN die enge Nachprüfung, ab dem dritten die Entscheidung des Leitstands bzw. PO).
