@@ -45,6 +45,7 @@ um die wartende Sitzung.
 - Issues anlegen und kommentieren (`gh issue create`, `gh issue comment`); vor jedem neuen Issue
   die offenen durchsuchen.
 - Sitzungen starten, anschreiben und beenden (`hc run`, `hc send`, `hc kill <Terminal>` bzw. `herdr-app do space.close --id <Kennung> --confirmed true`,
+  die eigene Sitzung schließt `workflow.py close-self` (wählt je Rechner den Weg),
   nie ohne `--id`: sonst trifft er den aktiven, womöglich fremden Bereich, #1254),
   jede mit klarem Namen und genauem Auftrag.
   Ohne Fenster immer mit beiden Labels: `hc run --bg --no-parent --keep --label herdr.space=sp<neu>

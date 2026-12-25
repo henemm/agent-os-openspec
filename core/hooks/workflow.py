@@ -6617,6 +6617,12 @@ def _parse_bis(value: str) -> str:
     return bis.isoformat()
 
 
+def cmd_close_self(args: list[str]) -> None:
+    """`close-self [--same] [--delay N] [--dry-run]` (#1574): eigene Sitzung schliessen."""
+    import selbst_schliessen
+    sys.exit(selbst_schliessen.main(args))
+
+
 def cmd_waiting(args: list[str]) -> None:
     """`waiting "<worauf>" [--bis <ISO>] [<issue-nr|name>]` / `waiting --clear [...]` (#550).
 
@@ -9041,8 +9047,8 @@ def _handoff_same_clear() -> bool:
 
 SCHLIESSEN_KEIN = ("SCHLIESSEN=nichts: dieselbe Sitzung setzt im selben Terminal fort; "
                    "weder `hc kill` noch einen Bereich schließen (#1312)")
-SCHLIESSEN_EIGENES = ("SCHLIESSEN=nur das eigene Terminal: `hc kill $HC_TERMINAL_ID`, "
-                      "zeitversetzt nach der letzten Antwort; nie den ganzen Bereich schließen (#1312)")
+SCHLIESSEN_EIGENES = ("SCHLIESSEN=nur das eigene Terminal: `workflow.py close-self --same` "
+                      "(= `hc kill $HC_TERMINAL_ID`), zeitversetzt nach der letzten Antwort; nie den ganzen Bereich schließen (#1312)")
 
 
 def _print_same_start(started: str, reason, nxt, selbst: bool = False) -> None:
@@ -9572,6 +9578,7 @@ COMMANDS = {
     "deploy-config": cmd_deploy_config,
     "deploy-status": cmd_deploy_status,
     "ship-status": cmd_ship_status,
+    "close-self": cmd_close_self,
     "waiting": cmd_waiting,
     "endstate": cmd_endstate,
     "ship-sweep": cmd_ship_sweep,

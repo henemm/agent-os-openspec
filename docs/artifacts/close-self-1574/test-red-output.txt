@@ -1,0 +1,17 @@
+
+==================================== ERRORS ====================================
+________________ ERROR collecting tests/test_close_self_1574.py ________________
+ImportError while importing test module '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1574/tests/test_close_self_1574.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_close_self_1574.py:9: in <module>
+    import selbst_schliessen as ss  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'selbst_schliessen'
+=========================== short test summary info ============================
+ERROR tests/test_close_self_1574.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.11s

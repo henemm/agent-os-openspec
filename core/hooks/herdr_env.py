@@ -62,8 +62,8 @@ def start_hinweis() -> str:
             "- Ohne Fenster: `hc run --bg --no-parent --keep --label herdr.space=sp<neu> "
             "--label where=\"<Name> / 1\" --cwd <Pfad> claude \"<Auftrag>\"`\n"
             "- `hc send <Terminal> \"<Text>\"`, `hc --skill`, `herdr-app --skill`\n"
-            "- Schließen: `herdr-app do space.close --id <herdr.space aus hc get $HC_TERMINAL_ID> "
-            "--confirmed true`, nie ohne --id\n"
+            "- Schließen: `herdr-app do space.close --id <herdr.space> "
+            "--confirmed true`, nie ohne --id; selbst: `close-self`\n"
             "- Nur das eigene Projekt (außer PO nennt andere)")
         ordner = _repo_ordner()
         # Sehr langer Pfad: Platzhalter statt Pfad, damit die Grenze von 800 haelt (#1104).
