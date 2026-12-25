@@ -413,12 +413,11 @@ def _verdicts(data: dict) -> list:
 
 
 def _recheck_open(data: dict) -> bool:
-    """Nachpruefung offen (#1006): letztes Ergebnis VERIFIED, weniger als drei BROKEN
-    (#1081) und `adversary_dialog.recheck_due`. Wirft nie, im Zweifel False."""
+    """Nachpruefung offen (#1006): letztes Ergebnis VERIFIED und
+    `adversary_dialog.recheck_due`, unabhaengig von frueheren BROKEN (#1643).
+    Wirft nie, im Zweifel False."""
     verdicts = _verdicts(data)
     if not verdicts or not verdicts[-1].startswith("VERIFIED"):
-        return False
-    if _broken_count(data) >= 3:
         return False
     try:
         from adversary_dialog import recheck_due

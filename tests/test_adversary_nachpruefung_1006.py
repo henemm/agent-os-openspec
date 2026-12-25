@@ -581,9 +581,10 @@ def test_ci_gate_akzeptiert_nach_nachpruefung(tmp_path):
 
 # --- AC-10 -----------------------------------------------------------------------
 
-def test_drei_broken_bleiben_gesperrt(tmp_path, inproc):
-    # Positiv-Kontrolle: derselbe Git-Zustand mit nur VERIFIED öffnet die Nachprüfung,
-    # nach #1081 auch mit zwei BROKEN davor
+def test_drei_broken_dann_verified_nachpruefung_erlaubt_1643(tmp_path, inproc):
+    # Derselbe Git-Zustand mit nur VERIFIED öffnet die Nachprüfung, nach #1081 auch
+    # mit zwei BROKEN davor; #1643 löst die alte Drei-BROKEN-Sperre ab: VERIFIED zuletzt
+    # und fällige Nachprüfung erlauben den Start auch nach drei BROKEN.
     ok = _due_project(tmp_path / "ok")
     _assert_allowed(_gate(ok))
     two = _due_project(tmp_path / "two", results=("BROKEN:a", "BROKEN:b", "VERIFIED"))
@@ -591,11 +592,10 @@ def test_drei_broken_bleiben_gesperrt(tmp_path, inproc):
 
     proj = _due_project(tmp_path / "three",
                         results=("BROKEN:a", "BROKEN:b", "BROKEN:c", "VERIFIED"))
-    _assert_blocked(_gate(proj))
+    _assert_allowed(_gate(proj))
     _, wfm = inproc(proj)
     step = wfm.next_step(_read_state(proj))
-    assert step != _recheck_step(wfm)
-    assert not str(step).startswith("Auto-Nachprüfung"), step
+    assert step == _recheck_step(wfm), step
 
 
 # --- AC-11 -----------------------------------------------------------------------
