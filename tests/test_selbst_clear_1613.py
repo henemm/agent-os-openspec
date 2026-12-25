@@ -188,6 +188,7 @@ def _fake_lw(monkeypatch, status="done", turn="claude", nxt="/50-implement #896"
         return {"labels": labels, "status": {"state": status},
                 "status_ms": jetzt_ms - alter_min * 60_000}
     monkeypatch.setattr(lw, "_hc", hc)
+    monkeypatch.setattr(lw, "_hc_text", lambda rechner, args: "")  # #1633: kein echtes SSH
     lw._ROLLEN.clear()
     lw._PROJEKTE.clear()
 
