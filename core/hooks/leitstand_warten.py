@@ -39,6 +39,9 @@ _ANSI_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)
 OHNE_MS = "blocked"  # Wartestelle ohne status_ms
 _ROLLEN = {}         # Rechner -> {Adresse: ist Leitstand}, je Terminal einmal per hc get
 _PROJEKTE = {}       # Rechner -> {Adresse: Projektlabel oder ""}, fuer Sitzungen im Ordner mit anderem Namen (#1607)
+_RUHE = {}           # Rechner -> {Adresse: Labels/status_ms ruhender Sitzungen} (#1613)
+RUHEND = ("done", "idle")
+STILLSTAND = 600     # Sekunden Ruhe, ab denen eine Sitzung mit turn=claude als Stillstand gilt
 KOPF = "Wartemeldung (automatische Meldung von Herdr, nicht vom PO):"
 
 
@@ -123,31 +126,91 @@ def lesen(rechner: str, projekt, selbst: str) -> dict:
         blocked = _status(t) == "blocked"
         eintrag = {"name": t.get("where") or "", "wartet": None, "grund": "", "cwd": t.get("cwd"),
                    "status": _status(t)}
-        if blocked or adr not in rollen:
-            try:
-                g = _hc(rechner, ["get", adr, "--json"])
-                g = g if isinstance(g, dict) else {}
-                labels = g.get("labels") if isinstance(g.get("labels"), dict) else {}
-                eigenes = projekt_von(labels, "")  # #1378 F002: Projektlabel geht vor dem Ordner
-                rollen[adr] = labels.get("openspec.rolle") == "leitstand" or bool(eigenes and eigenes not in namen)
-                if blocked:
-                    st = g.get("status")
-                    eintrag["grund"] = (st.get("msg") if isinstance(st, dict) else "") or ""
-                    ms = g.get("status_ms")
-                    eintrag["wartet"] = ms if ms is not None else OHNE_MS
-                    eintrag["antwort"] = antwortdatei(rechner, adr)
-            except (OSError, ValueError, subprocess.SubprocessError):
-                eintrag["blocked"] = blocked  # Wartestelle unbekannt: Stand nicht aendern
+        g = _abfrage(rechner, adr, eintrag, rollen, namen) if blocked or adr not in rollen else None
         if rollen.get(adr):
             continue  # andere Leitstaende und Sitzungen mit fremdem Projektlabel werden nie gemeldet
+        if eintrag["status"] in RUHEND:
+            _stillstand(rechner, adr, t, eintrag, g)
         ergebnis[adr] = eintrag
     for adr in [a for a in rollen if a not in gesehen]:
         del rollen[adr]
+    ruhe = _RUHE.get(rechner, {})
+    for adr in [a for a in ruhe if a not in ergebnis or ergebnis[a]["status"] not in RUHEND]:
+        del ruhe[adr]
     vorhanden = {t.get("address") for t in terms if isinstance(t, dict)}
     cache = _PROJEKTE.get(rechner, {})
     for adr in [a for a in cache if a not in vorhanden]:
         del cache[adr]
     return ergebnis
+
+
+def _abfrage(rechner: str, adr: str, eintrag: dict, rollen: dict, namen: set):
+    """`hc get` einer Sitzung: Rolle merken, bei blocked die Wartestelle; None bei Fehler."""
+    blocked = eintrag["status"] == "blocked"
+    try:
+        g = _hc(rechner, ["get", adr, "--json"])
+        g = g if isinstance(g, dict) else {}
+        labels = g.get("labels") if isinstance(g.get("labels"), dict) else {}
+        eigenes = projekt_von(labels, "")  # #1378 F002: Projektlabel geht vor dem Ordner
+        rollen[adr] = labels.get("openspec.rolle") == "leitstand" or bool(eigenes and eigenes not in namen)
+        if blocked:
+            st = g.get("status")
+            eintrag["grund"] = (st.get("msg") if isinstance(st, dict) else "") or ""
+            ms = g.get("status_ms")
+            eintrag["wartet"] = ms if ms is not None else OHNE_MS
+            eintrag["antwort"] = antwortdatei(rechner, adr)
+        return g
+    except (OSError, ValueError, subprocess.SubprocessError):
+        eintrag["blocked"] = blocked  # Wartestelle unbekannt: Stand nicht aendern
+        return None
+
+
+def _stillstand_s() -> float:
+    try:
+        wert = float(os.environ.get("OPENSPEC_LEITSTAND_STILLSTAND", str(STILLSTAND)))
+        return wert if wert > 0 else STILLSTAND
+    except ValueError:
+        return STILLSTAND
+
+
+def _ruhe_daten(g, schluessel) -> dict:
+    labels = g.get("labels") if isinstance(g, dict) and isinstance(g.get("labels"), dict) else {}
+    ms = g.get("status_ms") if isinstance(g, dict) else None
+    return {"schluessel": schluessel, "turn": labels.get("openspec.turn"),
+            "next": str(labels.get("openspec.next") or "").strip(),
+            "ms": ms if isinstance(ms, (int, float)) and not isinstance(ms, bool) else None}
+
+
+def _ruht_zu_lange(c: dict) -> bool:
+    """#1613 B.2/B.3: Claude am Zug, naechster Schritt bekannt, Ruhe seit der Frist."""
+    return (c["turn"] == "claude" and bool(c["next"]) and c["ms"] is not None
+            and time.time() * 1000 - c["ms"] >= _stillstand_s() * 1000)
+
+
+def _stillstand(rechner: str, adr: str, t: dict, eintrag: dict, g) -> None:
+    """#1613: ruhende Sitzung (done/idle), in der Claude am Zug ist, als Wartestelle melden;
+    `hc get` nur bei neuem (Status, turn) und einmal frisch, bevor gemeldet wird."""
+    cache = _RUHE.setdefault(rechner, {})
+    schluessel = [eintrag["status"], t.get("turn")]
+    c, frisch = cache.get(adr), g is not None
+    try:
+        if not frisch and (c is None or c["schluessel"] != schluessel):
+            g, frisch = _hc(rechner, ["get", adr, "--json"]), True
+        if frisch:
+            c = cache[adr] = _ruhe_daten(g, schluessel)
+        if not _ruht_zu_lange(c):
+            return
+        if not frisch and not c.get("geprueft"):
+            c = cache[adr] = _ruhe_daten(_hc(rechner, ["get", adr, "--json"]), schluessel)
+            if not _ruht_zu_lange(c):
+                return
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return
+    c["geprueft"] = True
+    minuten = int((time.time() * 1000 - c["ms"]) // 60_000)
+    eintrag["wartet"] = c["ms"]
+    eintrag["grund"] = (f"steht still seit {minuten} Min, obwohl Claude am Zug ist; "
+                        f"nächster Schritt: {c['next']}")
 
 
 def _label_passt(rechner: str, adr: str, t: dict, namen: set) -> bool:

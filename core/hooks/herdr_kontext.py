@@ -49,6 +49,7 @@ FRIST_S = 600.0
 RUHE_S = 600.0  # so lange muss angefangener Text unveraendert stehen (Ersatzsitzung)
 START_FRIST_S = 20.0
 TAKT_S = 1.0
+NACHLAUF_S = 15.0  # #1613: so lange nach fehlgeschlagenem `hc keys /clear` die Zeile lesen
 LESE_S = 1.5
 # Was `hc attach --observe` allein liefert, wenn es ablehnt; ein echter Bildschirm beginnt
 # ebenfalls damit (Betriebsbefund 19.12.2026).
@@ -799,31 +800,89 @@ def _zuruecknehmen(binary: str, term: str, grund: str, getippt: "str | None" = N
     return False
 
 
-def _leeren(binary: str, term: str, marke: str, auftrag: str) -> bool:
-    vorher = _lies(_pfad(term, "geleert"))
+_OK, _ABBRUCH, _GESCHEITERT = "ok", "abbruch", "gescheitert"
+
+
+def _ergebnis(term: str, marke: str) -> str:
+    """Leeren gescheitert nur bei unveraenderter Marke, sonst Abbruch wegen neuer Eingabe."""
+    with _sperre(term):
+        return _GESCHEITERT if _marke(term) == marke else _ABBRUCH
+
+
+def _nachlauf(binary: str, term: str) -> "str | None":
+    """#1613: `hc keys` meldete Fehler, die Tasten koennen verspaetet ankommen: Zeile bis
+    `OPENSPEC_KONTEXT_NACHLAUF` Sekunden lesen; zuletzt gelesener Inhalt."""
+    ende = time.monotonic() + _zahl("OPENSPEC_KONTEXT_NACHLAUF", NACHLAUF_S)
+    while True:
+        getippt = _getippt(_bildschirm(binary, term))
+        if getippt == "/clear" or time.monotonic() >= ende:
+            return getippt
+        time.sleep(_zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S))
+
+
+def _clear_tippen(binary: str, term: str) -> "tuple[str | None, str]":
+    """(`getippt` nach dem Tippen von `/clear`, Grund falls nicht genau `/clear`)."""
     code, fehler = _hc_lauf(binary, "keys", term, *"/clear")
     if code != 0:
-        return _zuruecknehmen(binary, term,
-                              f"hc keys /clear fehlgeschlagen (Exit {code}: {fehler})")
+        getippt = _nachlauf(binary, term)
+        grund = f"hc keys /clear fehlgeschlagen (Exit {code}: {fehler})"
+        if getippt != "/clear":
+            return getippt, grund + ", Eingabezeile zeigt kein /clear, kein enter"
+        _protokoll(f"{term}: {grund}, Eingabezeile zeigt doch /clear")
+        return getippt, ""
     time.sleep(min(0.5, _zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S)))
     getippt = _getippt(_bildschirm(binary, term))
     if getippt != "/clear":
-        return _zuruecknehmen(binary, term, "Eingabezeile zeigt nicht genau /clear, kein enter",
-                              getippt)
+        return getippt, "Eingabezeile zeigt nicht genau /clear, kein enter"
+    return getippt, ""
+
+
+def _enter_wiederholen(binary: str, term: str, marke: str, vorher: "str | None") -> bool:
+    """#1613: kein SessionStart, aber noch genau `/clear` und dieselbe Marke: enter einmal
+    erneut und nochmals die Frist warten."""
+    if _getippt(_bildschirm(binary, term)) != "/clear":
+        return False
+    with _sperre(term):
+        if _marke(term) != marke:
+            return False
+        code, fehler = _hc_lauf(binary, "keys", term, "enter")
+    _protokoll(f"{term}: kein SessionStart, /clear steht noch, enter wiederholt"
+               + (f" (hc keys enter Exit {code}: {fehler})" if code else ""))
+    return _warte_geleert(term, vorher)
+
+
+def _leeren(binary: str, term: str, marke: str, auftrag: str) -> str:
+    """`_OK`, `_ABBRUCH` (neue Marke/Eingabe, Senden gescheitert) oder `_GESCHEITERT`."""
+    vorher = _lies(_pfad(term, "geleert"))
+    getippt, grund = _clear_tippen(binary, term)
+    if grund:
+        _zuruecknehmen(binary, term, grund, getippt)
+        return _ergebnis(term, marke)
     with _sperre(term):
         if _marke(term) != marke or not _ruhend(_info(binary, term)):
-            return _zuruecknehmen(binary, term, "vor enter abgebrochen (neue Marke oder "
-                                  "nicht mehr fertig)", getippt)
+            _zuruecknehmen(binary, term, "vor enter abgebrochen (neue Marke oder "
+                           "nicht mehr fertig)", getippt)
+            return _ABBRUCH
         code, fehler = _hc_lauf(binary, "keys", term, "enter")
     if code != 0:  # kann trotzdem geleert haben (Betriebsbefund 19.12.2026, 16:04:52)
         _protokoll(f"{term}: hc keys enter Exit {code}: {fehler}; warte trotzdem auf "
                    "SessionStart")
-    if not _warte_geleert(term, vorher):
-        return _zuruecknehmen(binary, term, "kein SessionStart (source=clear) in der Frist, "
-                              "Auftrag nicht gesendet")
+    if not _warte_geleert(term, vorher) and not _enter_wiederholen(binary, term, marke, vorher):
+        _zuruecknehmen(binary, term, "kein SessionStart (source=clear) in der Frist, "
+                       "Auftrag nicht gesendet")
+        return _ergebnis(term, marke)
     ok = _senden(binary, term, auftrag)
     _protokoll(f"{term}: geleert, Auftrag {'gesendet' if ok else 'nicht gesendet (hc send)'}")
-    return ok
+    return _OK if ok else _ABBRUCH
+
+
+def _leeren_oder_ersatz(binary: str, term: str, marke: str, daten: dict) -> bool:
+    """Leeren; endgueltig gescheitert bei unveraenderter Marke: Rueckfall Ersatzsitzung (#1613)."""
+    ergebnis = _leeren(binary, term, marke, daten.get("auftrag", ""))
+    if ergebnis != _GESCHEITERT:
+        return ergebnis == _OK
+    _protokoll(f"{term}: Leeren gescheitert, Rückfall Ersatzsitzung (#1613)")
+    return _uebernehmen(binary, term, daten)
 
 
 _KEIN_SCHIRM = "\0kein Bildschirm"
@@ -870,7 +929,7 @@ def _beobachten(binary: str, term: str, marke: str, daten: dict) -> bool:
                 _protokoll(f"{term}: abgebrochen, neue Marke")
                 return False
         if art != "text":
-            return _leeren(binary, term, marke, daten.get("auftrag", ""))
+            return _leeren_oder_ersatz(binary, term, marke, daten)
         if neu != inhalt:
             if neu == _KEIN_SCHIRM:
                 _protokoll(f"{term}: kein Bildschirm von hc attach")
