@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.120.0 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.121.0 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -573,6 +573,13 @@ Pinning to a ref makes Claude Code keep its own copy and makes the ref visible i
 through merged pull requests with green CI, so the failure mode above — an unfinished working
 branch going out — cannot occur. Pin to a **release tag** instead only if you want each update to
 be a deliberate act; that means re-pinning by hand for every release.
+
+### What gets installed: the slim `plugin-dist` branch
+
+`marketplace.json` points the plugin at the `plugin-dist` branch (via a github ref), not at the
+whole repository. `scripts/build_plugin_dist.py` builds the slim edition (~5 MB) and
+`release.yml` advances `plugin-dist` on every release, so an install only contains what the plugin
+needs at runtime. The marketplace pin above (`@main`) is unchanged.
 
 ### Cutting a release
 

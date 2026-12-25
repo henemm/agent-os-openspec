@@ -193,6 +193,7 @@ jobs:
             git tag -a "$TAG" -m "$TAG"
             git push origin "$TAG"
             gh release create "$TAG" --title "$TAG" --notes-file /tmp/release-notes.md --verify-tag
+            echo "released=yes" >> "$GITHUB_OUTPUT"
           fi
           echo "ok=$(printf '%s\n' "$DECISION" | sed -n 's/^OK=//p')" >> "$GITHUB_OUTPUT"
           echo "reason=$(printf '%s\n' "$DECISION" | sed -n 's/^REASON=//p')" >> "$GITHUB_OUTPUT"
@@ -214,3 +215,49 @@ jobs:
             exit 1
           fi
           echo "Notiz-Weg abgeschlossen: ${REASON}"
+
+      # --- Auslieferungszweig (#1628) ------------------------------------------
+      # Der Marktplatz liefert plugin-dist aus: Baum des veroeffentlichten Tags
+      # ohne docs/artifacts, docs/specs, docs/context, docs/briefings, tests.
+      # Laeuft nach jeder Veroeffentlichung (Notiz-Weg released=yes, alter Weg
+      # needed=true) und bei manuellem Lauf (workflow_dispatch) zum Nachholen.
+      # Quelle ist immer der Tag der Version in plugin.json, nie ein ungetaggter
+      # Stand. Normaler Push ohne Zwang; jeder Fehler macht den Lauf rot,
+      # main und Tag bleiben unberuehrt.
+      - name: Auslieferungszweig aktualisieren
+        if: >-
+          always() && (steps.publish.outputs.released == 'yes'
+          || (steps.version.outputs.needed == 'true' && success())
+          || github.event_name == 'workflow_dispatch')
+        env:
+          DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::Secret RELEASE_DEPLOY_KEY fehlt: plugin-dist nicht aktualisiert."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/release_key
+          chmod 600 ~/.ssh/release_key
+          ssh-keyscan -t ed25519,rsa github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/release_key -o IdentitiesOnly=yes"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          TAG=$(python3 scripts/release_check.py --tag)
+          SOURCE=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}" || true)
+          if [ -z "$SOURCE" ]; then
+            echo "::error::Tag $TAG fehlt: plugin-dist nicht aktualisiert."
+            exit 1
+          fi
+          git fetch -q origin plugin-dist || true
+          PARENT=$(git rev-parse -q --verify origin/plugin-dist || true)
+          OUT=$(python3 scripts/build_plugin_dist.py --root . --source "$SOURCE" --parent "$PARENT")
+          echo "$OUT"
+          DIST_SHA=$(printf '%s\n' "$OUT" | sed -n 's/^DIST_SHA=//p')
+          CHANGED=$(printf '%s\n' "$OUT" | sed -n 's/^CHANGED=//p')
+          if [ "$CHANGED" = "yes" ]; then
+            git push "git@github.com:${{ github.repository }}.git" "$DIST_SHA:refs/heads/plugin-dist"
+          else
+            echo "plugin-dist ist bereits auf dem Stand von $TAG."
+          fi

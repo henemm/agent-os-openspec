@@ -1154,6 +1154,10 @@ def _sync_main_message(res) -> "tuple[int, str]":
         files = getattr(res, "saved_files", None)
         if files:
             msg += " Gesichert (nicht geloescht): " + ", ".join(files) + "."
+    patch = getattr(res, "setup_patch", None)
+    if patch:
+        msg += (f" Setup-Reste unter .claude/ als Patch gesichert (nicht geloescht): {patch}; "
+                "Dateien: " + ", ".join(getattr(res, "saved_files", None) or []) + ".")
     return code, msg
 
 
@@ -1207,7 +1211,7 @@ def _do_sync_main(save_differing: bool = False) -> None:
             main or Path(cwd), fetch_timeout=_SYNC_MAIN_FETCH_TIMEOUT_S,
             deadline=time.monotonic() + _SYNC_MAIN_BUDGET_S,
             default_branch_only=main is not None, heal_lock=True,
-            leave_branch=main is not None, save_differing=save_differing)
+            leave_branch=main is not None, save_differing=save_differing, save_setup=True)
         code, msg = _sync_main_message(res)
     except SystemExit:
         raise

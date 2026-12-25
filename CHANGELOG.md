@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.121.0] - 2026-12-25
+
+### Changed — Schlanke Plugin-Fassung über den Auslieferungszweig (#1628)
+
+- Das installierte Plugin ist deutlich kleiner (bisher rund 57 MB, jetzt unter 20 MB): Prüfnachweise, Specs, Übergaben, Briefings und Tests werden nicht mehr mitgeliefert. Befehle, Hooks, Einstellungen und die Doku unter `docs/befehle/` bleiben gleich.
+- Der Marktplatz zeigt dafür auf den Zweig `plugin-dist`; `release.yml` aktualisiert ihn nach jeder Veröffentlichung mit `scripts/build_plugin_dist.py` (normaler Push, nachholbar über einen manuellen Lauf). Auf `main` bleibt alles wie bisher.
+- Migration: keine Handarbeit. Die automatische Aktualisierung holt die nächste Version schon aus dem schlanken Zweig.
+
+## [4.120.2] - 2026-12-25
+
+### Fixed — sync-main sichert versionierte Setup-Reste unter .claude/ als Patch (#1627)
+- `sync-main` sichert ungespeicherte Änderungen (auch gelöschte Dateien) an versionierten Dateien, die nur unter `.claude/` liegen, als `setup-reste.patch` in `<git-dir>/agentos-reste/<Zeit>/` (nie gelöscht), setzt nur diese Dateien zurück und zieht dann nach. Scheitert der Merge, wird der Patch zurückgespielt.
+- Änderungen an versionierten Dateien außerhalb von `.claude/` brechen weiter ab; das automatische Nachziehen ändert sich nicht.
+
+## [4.120.1] - 2026-12-25
+
+### Fixed — Nachprüfung auch für Altdialoge ohne Prüfbasis (#1598)
+- Ein vor 4.118.8 gestempelter Adversary-Dialog ohne `## Prüfbasis` ließ die Nachprüfung nie fällig werden (Sackgasse mit Limit #578). Mit genau einem VERIFIED und mindestens einer abweichenden Prüfling-Datei ist sie jetzt fällig; ohne Abweichung oder mit zwei VERIFIED bleibt sie zu.
+
 ## [4.120.0] - 2026-12-25
 
 ### Removed — Rollen-Sitzungen /klaeren, /bauen, /pruefen entfernt (#1615)

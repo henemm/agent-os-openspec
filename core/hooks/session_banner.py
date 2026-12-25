@@ -568,6 +568,7 @@ class SyncResult:
         self.switched_from: "str | None" = None  # Zweigwechsel auf den Standardzweig (#1550)
         self.saved_files: list = []  # einzeln genannte gesicherte Dateien (Option, #1550)
         self.saved: "Path | None" = None  # Sicherungsordner agentos-reste/<Zeit> (#1550)
+        self.setup_patch: "Path | None" = None  # Patch der Setup-Reste unter .claude/ (#1627)
 
 
 def _default_branch(folder: Path, left) -> "str | None":
@@ -714,7 +715,23 @@ def _heal_remnants(folder: Path, upstream: str, left, pyc_ok: bool = False,
     return reason, remnants
 
 
-def _restore(moved: list, remnants: "list | None" = None) -> None:
+def _heal_setup(folder: Path, left) -> "tuple[str | None, Path | None, list]":
+    """Versionierte Setup-Reste unter .claude/ als Patch sichern (#1627); wirft nie."""
+    try:
+        import main_folder_heal
+        return main_folder_heal.heal_setup_remnants(folder, left(8))
+    except Exception:
+        return _UNSAVED, None, []
+
+
+def _restore(moved: list, remnants: "list | None" = None, folder: "Path | None" = None,
+             patch: "Path | None" = None) -> None:
+    if patch and folder:
+        try:
+            import main_folder_heal
+            main_folder_heal.restore_setup(folder, patch)
+        except Exception:
+            pass
     if not moved and not remnants:
         return
     try:
@@ -726,28 +743,35 @@ def _restore(moved: list, remnants: "list | None" = None) -> None:
 
 
 def _pull_forward(folder: Path, branch: str, upstream: str, count: int, deadline: float,
-                  left) -> SyncResult:
+                  left, save_setup: bool = False) -> SyncResult:
     """Haupt-Ordner fast-forward nachziehen oder den Grund nennen."""
     reason = _blocker(folder, upstream, left)
     moved: list = []
     remnants: list = []
+    patch: "Path | None" = None
+    setup_files: list = []
     if reason == _UNSAVED:
         reason, remnants = _heal_remnants(folder, upstream, left)
+        if reason is not None and save_setup and reason.startswith(_UNSAVED):
+            why, patch, setup_files = _heal_setup(folder, left)
+            reason = why or _blocker(folder, upstream, left)
     if reason is None and deadline - _monotonic() < _MIN_MERGE_S:
         reason = "Das Zeitbudget war erschöpft"
     if reason is None:
         reason, moved = _heal(folder, upstream, left)
     if reason is not None:
-        _restore(moved, remnants)
+        _restore(moved, remnants, folder, patch)
         return SyncResult("nicht_nachgezogen", folder, count, reason, upstream)
     outcome = _ff_merge(folder, upstream, min(_MERGE_TIMEOUT_S, deadline - _monotonic()))
-    if outcome == "ok":
-        return SyncResult("nachgezogen", folder, count, upstream=upstream)
-    if outcome == "laeuft":
-        return SyncResult("laeuft_noch", folder, count, upstream=upstream)
-    res = _retry_after_failed_merge(folder, branch, upstream, deadline, left)
-    if res.status == "nicht_nachgezogen":
-        _restore(moved, remnants)
+    if outcome in ("ok", "laeuft"):
+        res = SyncResult("nachgezogen" if outcome == "ok" else "laeuft_noch", folder, count,
+                         upstream=upstream)
+    else:
+        res = _retry_after_failed_merge(folder, branch, upstream, deadline, left)
+        if res.status == "nicht_nachgezogen":
+            _restore(moved, remnants, folder, patch)
+    if patch and res.status in ("nachgezogen", "laeuft_noch"):
+        res.setup_patch, res.saved_files = patch, setup_files
     return res
 
 
@@ -789,7 +813,7 @@ def _leave_branch(folder: Path, current: "str | None", branch: str, upstream: st
 
 def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
                  default_branch_only: bool, leave_branch: bool = False,
-                 save_differing: bool = False) -> SyncResult:
+                 save_differing: bool = False, save_setup: bool = False) -> SyncResult:
     def left(cap: float) -> float:
         return max(0.1, min(cap, deadline - _monotonic()))
 
@@ -825,18 +849,19 @@ def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
         if behind is None:
             return SyncResult("nicht_messbar", folder, upstream=upstream,
                               reason="Rückstand nicht messbar")
-    res = _sync_branch(folder, branch, upstream, behind, deadline, left)
+    res = _sync_branch(folder, branch, upstream, behind, deadline, left, save_setup)
     res.switched_from, res.saved = switched, saved
-    res.saved_files = names if switched else []
+    if switched:
+        res.saved_files = names
     return res
 
 
 def _sync_branch(folder: Path, branch: str, upstream: str, behind: int, deadline: float,
-                 left) -> SyncResult:
+                 left, save_setup: bool = False) -> SyncResult:
     if behind == 0:
         ahead = _count(folder, f"{upstream}..refs/heads/{branch}", left)
         return SyncResult("lokal_voraus" if ahead else "aktuell", folder, upstream=upstream)
-    return _pull_forward(folder, branch, upstream, behind, deadline, left)
+    return _pull_forward(folder, branch, upstream, behind, deadline, left, save_setup)
 
 
 def _heal_lock(folder: Path, end: float) -> "Path | None":
@@ -850,7 +875,8 @@ def _heal_lock(folder: Path, end: float) -> "Path | None":
 def sync_folder(folder, *, fetch_timeout: float = _FETCH_TIMEOUT_S,
                 deadline: "float | None" = None,
                 default_branch_only: bool = False, heal_lock: bool = False,
-                leave_branch: bool = False, save_differing: bool = False) -> SyncResult:
+                leave_branch: bool = False, save_differing: bool = False,
+                save_setup: bool = False) -> SyncResult:
     """Gemeinsamer Kern (#1069): Fetch, Rueckstand, Ausschlussgruende, `merge --ff-only`;
     `default_branch_only` (Ausloeser aus einem Worktree) nur der Standardzweig;
     `heal_lock` (nur `sync-main`, #1141) sichert eine verwaiste `index.lock`;
@@ -859,7 +885,7 @@ def sync_folder(folder, *, fetch_timeout: float = _FETCH_TIMEOUT_S,
         end = deadline if deadline is not None else _monotonic() + _TOTAL_BUDGET_S
         lock = _heal_lock(Path(folder), end) if heal_lock else None
         res = _sync_folder(Path(folder), fetch_timeout, end, default_branch_only, leave_branch,
-                           save_differing)
+                           save_differing, save_setup)
         res.lock_moved = lock
         return res
     except Exception as exc:

@@ -1008,14 +1008,15 @@ def recheck_due(wf) -> bool:
 
 
 def _deviating_entries(wf: dict) -> "tuple[list, dict | None]":
-    """(abweichende (hash, pfad)-Eintraege, Pruefbasis) des registrierten Dialogs."""
+    """(abweichende (hash, pfad)-Eintraege, Pruefbasis) des registrierten Dialogs.
+    Die Pruefbasis kann bei Altdialogen fehlen (None, #1598)."""
     art = find_dialog_artifact(wf)
     if art is None or _outside_roots(art):
         return [], None
     scan = _strip_fenced_code_blocks(art.read_text(errors="replace"))
     entries = _parse_examined_files_section(scan)
     rebase = _parse_review_base_section(scan)
-    if not entries or not rebase:
+    if not entries:
         return [], None
     deviating = []
     for expected, rel in entries:
@@ -1064,8 +1065,12 @@ def _recheck_due(wf) -> bool:
         return False
     deviating, rebase = _deviating_entries(wf)
     own = _single_verified(wf)
-    if rebase is None or not (deviating or own):
-        return False  # ohne Pruefbasis nie; ohne Abweichung und Eigen-Fall kein Git-Aufruf
+    if rebase is None:
+        # #1598: Altdialog ohne Pruefbasis: Hauptstand und Eigenaenderung nicht trennbar
+        # -> bei einem VERIFIED + Abweichung faellig
+        return bool(deviating) and own
+    if not (deviating or own):
+        return False  # ohne Abweichung und Eigen-Fall kein Git-Aufruf
     top = git_toplevel(_hash_root())
     if not top or _unresolved(top):
         return False
