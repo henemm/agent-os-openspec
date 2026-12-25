@@ -12,6 +12,8 @@ Mit Issue-Nummer (`/30-write-spec #42`, nach `/clear`): `python3 .claude/hooks/w
 `docs/befehle/00-intake.md`; Pflicht: `## Acceptance Criteria` mit `- **AC-N:**`-Einträgen
 ≥30 Zeichen, sonst sperrt das Edit-Gate), `workflow.py set-field spec_file <pfad>`, „approved“ abwarten, dann `/50-implement`. **Kein PO-Briefing**, außer bei `po_briefing_gate.skip_fast_track: false` oder Auto-Modus (dann Step 3b).
 
+AC erst nach Deploy belegbar: Label `(nachgelagert)`, Beleg per `workflow.py nachweis`.
+
 ## Your Tasks
 
 ### Step 1: Vorbereitung
