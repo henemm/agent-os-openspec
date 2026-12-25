@@ -18,10 +18,13 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+SCHREIBRECHT = ("OWNER", "MEMBER", "COLLABORATOR")
+_ERGEBNIS = {"abnahme: erreicht": "erreicht", "abnahme: nicht erreicht": "nicht_erreicht"}
 FEHLT_RE = re.compile(r"(?im)^\s*(?:[-*+]\s+)?[*_]*fehlt[*_]*\s*:(.*)$")
 SCHALTER = ("--uebernehmen", "--nur-nachweis", "--fertig")
 _PRS_QUERY = (
@@ -44,9 +47,14 @@ def _gh_json(args: list):
     return json.loads(res.stdout or "null")
 
 
+def _ts(text) -> "float | None":
+    if not text:
+        return None
+    return datetime.fromisoformat(str(text).replace("Z", "+00:00")).timestamp()
+
+
 def issue_daten(n: int) -> "tuple[bool, list]":
-    """(Issue offen?, Kommentare im Format von `dirigent_abnahme.ergebnis`)."""
-    from dirigent_abnahme import _ts
+    """(Issue offen?, Kommentare im Format von `ergebnis`)."""
     daten = _gh_json(["issue", "view", str(int(n)), "--json", "state,comments"]) or {}
     kommentare = [{"rolle": c.get("authorAssociation"), "text": c.get("body") or "",
                    "zeit": _ts(c.get("createdAt"))} for c in daten.get("comments") or []]
@@ -55,7 +63,6 @@ def issue_daten(n: int) -> "tuple[bool, list]":
 
 def merge_zeiten(n: int) -> list:
     """Merge-Zeitpunkte der PRs, die das Issue schliessen (Closes)."""
-    from dirigent_abnahme import _ts
     daten = _gh_json(["api", "graphql", "-f", f"query={_PRS_QUERY}", "-F", "owner={owner}",
                       "-F", "name={repo}", "-F", f"n={int(n)}"])
     knoten = ((((daten or {}).get("data") or {}).get("repository") or {}).get("issue") or {})
@@ -65,9 +72,29 @@ def merge_zeiten(n: int) -> list:
 
 # --- Bewertung (rein) ------------------------------------------------------------
 
+def ergebnis(kommentare: list, seit: float) -> "tuple[str, str] | None":
+    """Rein: juengster gueltiger Ergebnis-Kommentar nach `seit` von Autoren mit
+    Schreibrecht; erste Zeile `Abnahme: erreicht` / `Abnahme: nicht erreicht`."""
+    best = None
+    for k in kommentare or []:
+        if str(k.get("rolle") or "").upper() not in SCHREIBRECHT:
+            continue
+        try:
+            zeit = float(k.get("zeit"))
+        except (TypeError, ValueError):
+            continue
+        if zeit <= float(seit):
+            continue
+        text = str(k.get("text") or "").strip()
+        erste = text.splitlines()[0] if text else ""
+        wert = _ERGEBNIS.get(erste.strip().strip("*_").strip().rstrip(".").strip().lower())
+        if wert and (best is None or zeit >= best[2]):
+            best = (wert, text, zeit)
+    return None if best is None else (best[0], best[1])
+
+
 def bewerten(offen: bool, merges: list, kommentare: list, nur_nachweis: bool = False):
     """(Weg, Grund, Befundtext) aus Issue-Stand, Merge-Zeiten und Kommentaren."""
-    from dirigent_abnahme import ergebnis
     if not offen:
         return "bau", "Issue ist geschlossen", ""
     if not merges:

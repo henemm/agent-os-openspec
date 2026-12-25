@@ -30,10 +30,13 @@ def _platz_ok(p) -> bool:
     return isinstance(p, int) and not isinstance(p, bool) and p >= 0
 
 
+def _datenordner() -> Path:
+    return Path(os.environ.get("OPENSPEC_DIRIGENT_DIR") or "~/.openspec/dirigent").expanduser()
+
+
 def datei() -> Path:
     """#1049: eigene Rechnerdatei im Dirigent-Ordner."""
-    import dirigent_dienst
-    return dirigent_dienst.ordner() / "rechner.json"
+    return _datenordner() / "rechner.json"
 
 
 def _grund(daten) -> "str | None":
@@ -255,8 +258,7 @@ def arbeitsordner_zuordnung(cfg: "dict | None" = None) -> dict:
     """#1046 AC-7: `arbeitsordner` aus der Plugin-Datei `<dirigent-ordner>/rechner.json`;
     ist sie lesbar, gilt nur sie. Sonst aus `cfg` bzw. `laden()` (bisheriger Pfad)."""
     try:
-        import dirigent_dienst
-        daten = json.loads((dirigent_dienst.ordner() / "rechner.json").read_text(encoding="utf-8"))
+        daten = json.loads(datei().read_text(encoding="utf-8"))
     except Exception:
         daten = None
     if isinstance(daten, dict):
