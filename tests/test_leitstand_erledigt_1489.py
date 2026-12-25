@@ -40,7 +40,7 @@ GH_FAKE = (f"#!{sys.executable}\nimport json, os, sys\n"
            "    nr = next((x for x in a[2:] if x.isdigit()), '')\n"
            "    zustaende = json.loads(os.environ.get('FAKE_GH_STATES') or '{}')\n"
            "    s = zustaende.get(nr, os.environ.get('FAKE_GH_STATE') or 'OPEN')\n"
-           "    print('kein json' if s == 'KAPUTT' else json.dumps({'state': s}))\n"
+           "    print('kein json' if s == 'KAPUTT' else json.dumps({'state': s, **({'closedAt': os.environ['FAKE_GH_CLOSED_AT']} if os.environ.get('FAKE_GH_CLOSED_AT') else {})}))\n"
            "    sys.exit(0)\n"
            "print('https://github.com/henemm/beispiel/issues/812#issuecomment-1')\n")
 
@@ -107,6 +107,15 @@ class TestAC1Ticketpruefung:
         assert re.search(r"\d", str(t["erledigt"]["zeit"])), t
         assert time.time() - vor < 60
         assert ablage.geleert("openspec.frage.g1") and ablage.geleert("openspec.grundlage.g1")
+
+    def test_frisch_geschlossenes_ticket_laesst_thema_offen_1592(self, ablage):
+        abgelegt(ablage, frage_beet())
+        jetzt = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 17))
+        ablage.befehl("pruefen", FAKE_GH_STATE="CLOSED", FAKE_GH_CLOSED_AT=jetzt)
+        assert ablage.thema(BEET)["zustand"] == "offen"
+        alt = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 700))
+        ablage.befehl("pruefen", FAKE_GH_STATE="CLOSED", FAKE_GH_CLOSED_AT=alt)
+        assert ablage.thema(BEET)["zustand"] == "erledigt"
 
     def test_ticket_mit_eigentuemer_wird_so_abgefragt(self, ablage):
         abgelegt(ablage, frage_beet(**{"--ticket": "anderer/beispiel#812"}))

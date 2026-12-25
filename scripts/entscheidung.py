@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import datetime
 import fcntl
 import hashlib
 import json
@@ -330,17 +331,30 @@ def thema_ablegen(g: dict, fuer, terminal: str, stelle: dict | None = None) -> N
     merken(terminal, pfad.name)
 
 
+KARENZ_GESCHLOSSEN = 600  # #1592: so lange (Sekunden) muss ein Ticket geschlossen sein, bevor das Thema erledigt wird
+
+
 def ticket_geschlossen(ticket) -> bool:
-    """#1489: nur ein in GitHub gelesener Zustand CLOSED zählt; Fehler und alles andere: offen."""
+    """#1489: nur ein in GitHub gelesener Zustand CLOSED zählt; Fehler und alles andere: offen.
+    #1592: erst nach KARENZ_GESCHLOSSEN seit `closedAt` (kurz geschlossene, sofort wieder geöffnete
+    Tickets); fehlt `closedAt`, gilt der Zustand allein."""
     repo, _, nr = str(ticket or "").rpartition("#")
     repo = repo.strip()
     if not re.fullmatch(r"[\w.-]+(/[\w.-]+)?", repo) or not nr.strip().isdigit():
         return False
     try:
         r = subprocess.run([os.environ.get("GH") or "gh", "issue", "view", nr.strip(), "--repo",
-                            repo if "/" in repo else f"henemm/{repo}", "--json", "state"],
+                            repo if "/" in repo else f"henemm/{repo}", "--json", "state,closedAt"],
                            capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL)
-        return r.returncode == 0 and json.loads(r.stdout).get("state") == "CLOSED"
+        if r.returncode != 0:
+            return False
+        d = json.loads(r.stdout)
+        if d.get("state") != "CLOSED":
+            return False
+        if d.get("closedAt"):
+            seit = time.time() - datetime.datetime.fromisoformat(str(d["closedAt"]).replace("Z", "+00:00")).timestamp()
+            return seit >= KARENZ_GESCHLOSSEN
+        return True
     except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError):
         return False
 
