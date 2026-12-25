@@ -47,6 +47,8 @@ def auslastung(cfg, messung) -> dict:
                      "erreichbar": erreichbar, "sperre": name in gesperrt}
         if erreichbar:  # #1521: gemessene Zaehlung (arbeitend/gesamt/wartet) nur durchreichen, wenn gemessen
             out[name].update({k: m[k] for k in ("arbeitend", "gesamt", "wartet") if isinstance(m.get(k), int)})
+            if m.get("system") in ("linux", "macos"):  # #1599: Rechnerart fürs Symbol im Cockpit
+                out[name]["system"] = m["system"]
     return out
 
 
