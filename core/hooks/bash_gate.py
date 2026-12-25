@@ -274,14 +274,62 @@ def _protected_outside_whitelist(scan_cmd: str, command: str, dirs: bool = False
         return _references_protected(text) or (dirs and (
             _writes_state_dir(text) or _matches_file_token(text, PROTECTED_GLOB_PATTERNS)))
 
+    # Der Lexer trennt `$(…)` am `(` ab: Substitution am ganzen Befehl erkennen (#1638 F001-F003).
+    subst = any(m in scan_cmd for m in _SUBST_MARKERS)
+
+    def seg_hit(seg: list) -> bool:
+        text = shlex.join(seg)
+        return (_references_protected(text) and (subst or _segment_writes_protected(seg))) or (
+            dirs and (_writes_state_dir(text)
+                      or _matches_file_token(text, PROTECTED_GLOB_PATTERNS)))
+
     segments = _git_segments(scan_cmd)
     if segments is None:
         return hit(scan_cmd) and not _is_whitelisted(command)
     entries = _whitelist_entries()
     return any(
-        hit(shlex.join(seg)) and not _segment_whitelisted(seg, entries)
+        seg_hit(seg) and not _segment_whitelisted(seg, entries)
         for seg in segments
     )
+
+
+# Substitution/Expansion: Ziel oder Schreiber nicht statisch bestimmbar -> fail-closed (#1638).
+_SUBST_MARKERS = ("$(", "`", "<(", ">(", "${")
+# Reine Leser/Ausgeber: ein geschuetzter Pfad in ihren Argumenten ist nur Quelle/Inhalt (#1638).
+_PURE_READERS = frozenset((
+    "grep", "rg", "cat", "head", "tail", "echo", "printf", "ls", "wc",
+    "diff", "less", "file", "stat",
+))
+# Schreiber, deren Ziele `_config_write_targets` genau kennt (#1638). `ln` fehlt
+# bewusst: Link-Quellen zaehlen weiter (#407); perl/git/yq bleiben fail-closed.
+_PRECISE_WRITERS = frozenset((
+    "cp", "mv", "tee", "rm", "touch", "truncate", "unlink", "install", "sed", "dd",
+))
+
+
+def _segment_writes_protected(seg: list) -> bool:
+    """Ist ein geschuetzter Pfad in diesem Segment echtes Schreibziel? (#1638)
+
+    Reine Umleitung, bekannte Leser und bekannte Schreiber: nur die Ziele aus
+    `_config_write_targets` zaehlen (`grep x <state> > out` bleibt frei).
+    Unbekannte Befehle (`python -c`, `bash -c`, `xargs`) -> True (fail-closed).
+    """
+    if any(m in shlex.join(seg) for m in _SUBST_MARKERS):
+        return True  # Substitution/Expansion versteckt Ziel oder Schreiber (#1638 F001-F003)
+    targets, rest = _split_redirects(seg)
+    cmd, args = _command_args(rest)
+    if not cmd and not targets:
+        return True  # reine Zuweisung (`P=<pfad>; echo x > $P`)
+    if cmd and cmd not in _PURE_READERS and cmd not in _PRECISE_WRITERS:
+        return True
+    if cmd == "rg" and any(a.startswith("--pre") for a in args):
+        return True  # `--pre` fuehrt einen Befehl aus
+    if cmd == "sed":
+        # Skript-Tokens (`w <pfad>`) schreiben auch ohne `-i`: dort zaehlt jede Nennung.
+        files = _sed_targets(["-i"] + args)
+        if _references_protected(shlex.join(["sed"] + [a for a in args if a not in files])):
+            return True
+    return any(_references_protected(t) for t in _config_write_targets(seg))
 
 
 def _writes_state_dir(text: str) -> bool:
