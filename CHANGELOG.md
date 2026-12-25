@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.118.7] - 2026-12-25
+
+### Changed — Leitstand: „nicht startbar, weil …“ statt „zurückgehalten“ (#1606)
+- Leitstand-Anleitung nennt nicht startbare Tickets mit sachlicher Vorbedingung; Zurückhalten nur auf Anordnung des PO.
+
 ## [4.118.6] - 2026-12-25
 
 ### Fixed — ship.py: `--branch` gilt auch auf einem abweichenden Feature-Branch (#1605)
