@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.118.3] - 2026-12-25
+
+### Fixed — Prüfbasis je Datei im eigenen Git-Repo (#1598)
+
+- Liegen geprüfte Dateien eines Adversary-Dialogs in einem anderen Git-Repo als dem Bau-Repo, rechnen Stempel, `validate` und die Nachprüfung (#289, #1006) jetzt je Datei mit deren eigenem Repo und Basiszweig (`fbase`-Zeilen in `## Prüfbasis`). Die Sackgasse nach einem Rebase im fremden Repo (kein `override` möglich) entfällt.
+
 ## [4.118.2] - 2026-12-25
 
 ### Fixed — Ticket-Leiste zeigt die Phasenspur wieder (#1600)
