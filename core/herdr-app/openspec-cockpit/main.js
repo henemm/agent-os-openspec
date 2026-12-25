@@ -5,7 +5,7 @@ import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
 import { agents, terminals, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, appHome, home,
   props, shared, setShared, nextCommand, openOverlay } from "herdr";
-import { sitzungen, cockpit, beauftragt, auswahl, nachVorn, epicAnzahl, zoomZurueck, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe, standText, projektStand, favoritenSicht } from "./modell.js";
+import { sitzungen, cockpit, beauftragt, auswahl, nachVorn, epicAnzahl, zoomZurueck, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe, standText, projektStand, favoritenSicht, SPUR, spurStand } from "./modell.js";
 import { leisteTeile } from "./leiste.js";
 import { stapel, lesauftraege, standVon, zustellen, FRIST, dauer } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, endgueltig, antwortFuer, standVon as nachrichtStand } from "./gespraech.js";
@@ -24,7 +24,6 @@ import { ansicht, speicherName, grossMasse, umschalten, sendeText, BILD_HOECHSTE
 
 const MERKE = "openspec.leitstand", ANSICHTEN = [["cockpit", "Cockpit", "⌘1"], ["klassisch", "Klassisch", "⌘2"], ["backlog", "Backlog", "⌘3"]];
 const ICON = "mods/workspace-chrome/", START_FRIST = 90000, BILDER = "openspec-bilder";
-const SPUR = ["Kontext", "Analyse", "Spezifikation", "Freigegeben", "Tests", "Bau", "Gegenprüfung", "Abnahme"]; // Phasenspur (#1317), 8 Segmente
 // Gibt die Bildmaße aus, weil die App ein Bild ohne Höhe nicht zeigt. Werte kommen nur als $1 (Pfad bei GitHub), $2 (Dateiname) und $3 (Ordner) hinein.
 const BILD_LADEN = 'mkdir -p "$3" && find "$3" -type f -mtime +14 -delete; [ -s "$3/$2" ] || '
   + '{ gh api -H "Accept: application/vnd.github.raw" "$1" > "$3/$2.tmp" && mv "$3/$2.tmp" "$3/$2"; } && sips -g pixelWidth -g pixelHeight "$3/$2"';
@@ -645,6 +644,11 @@ export default class OpenspecCockpit extends View {
       .child(div().id("lw-i-titel").w_full().text_size(16).line_height("21px").font_semibold().text_color(t.foreground).cursor_pointer().hover(s => s.opacity(0.75)).on_click(oeffne).child(d.titel))
       .child(this.knopf(t, "lw-i-auf", auf, oeffne));
   }
+  // Phase der Sitzung als Spur mit Namen (#1600); ohne bekannte Phase oder bei einem älteren Ticket gar nicht.
+  phaseBlock(t, s) {
+    const n = spurStand(s?.schritt);
+    return n < 0 || verlaufZeigt(this.verlauf).aelter ? [] : [this.abschnitt(t, "Phase", div().text_size(13).text_color(t.foreground).child(s.schritt), this.spur(t, n, "lw-t-spur"))];
+  }
   epicBlock(t, d) {
     return this.abschnitt(t, "Epic", ...(d.epic ? [div().text_size(13).text_color(t.foreground).child(`#${d.epic.nr} ${d.epic.titel} · ${d.epic.fertig} von ${d.epic.gesamt} fertig`),
       this.strecke(t, { strecke: [{ zustand: "fertig", n: d.epic.fertig }, { zustand: "offen", n: d.epic.gesamt - d.epic.fertig }].filter(g => g.n > 0) })]
@@ -781,7 +785,7 @@ export default class OpenspecCockpit extends View {
         .children(lage ? [this.still(t, lage)] : [])
         .children(leit ? this.projektTeile(t, projektStand(this.bild(alle), ziel.s))
           : inhalt ? [...(hinweis ? [this.still(t, hinweis)] : kurz), div().flex_none().h(1).w_full().bg(t.border),
-            this.issueKopf(t, i, e), this.epicBlock(t, e.issue), this.standBlock(t, i, e.issue)] : []));
+            this.issueKopf(t, i, e), ...this.phaseBlock(t, ziel.s), this.epicBlock(t, e.issue), this.standBlock(t, i, e.issue)] : []));
   }
 
   // „Stand des Projekts“ einer Leitstand-Sitzung (#1367, Entwurf B): zuerst was wartet, dann was läuft, darunter die Epics nur mit Balken.
@@ -1166,13 +1170,19 @@ export default class OpenspecCockpit extends View {
       .child(this.zoomFuss(t, "Zurück zeigt wieder das ganze Projekt"));
   }
 
+  // Phasenspur (#1317, #1600): acht Segmente, gefüllt bis zur aktuellen Phase.
+  spur(t, n, id) {
+    const z = h_flex().mt(5).gap(2).children(SPUR.map((_s, k) => div().flex_none().w(15).h(4).rounded(2).bg(k <= n ? t.working : t.selected)));
+    return id ? z.id(id) : z;
+  }
+
   issueZeile(t, i, b) {
     const arbeit = i.stand === "wartet" || i.stand === "laeuft", farbe = { wartet: t.blocked, laeuft: t.working, fertig: t.ansi2 }[i.stand] ?? t.dim;
-    const n = i.phase === "Auslieferung" ? SPUR.length - 1 : SPUR.indexOf(i.phase);
+    const n = spurStand(i.phase);
     return h_flex().flex_none().w_full().min_h(arbeit ? 58 : 40).px(12).py(5).gap(18).items_center().border_b(1).border_color(t.border)
       .child(b[0](div()).text_size(12).text_color(t.muted).child(`#${i.nr}`))
       .child(b[1](v_flex().min_w(0)).child(div().truncate().text_size(12.5).when(arbeit, el => el.font_semibold()).text_color(i.stand === "fertig" ? t.muted : t.foreground).child(i.titel))
-        .when(arbeit, el => el.child(h_flex().mt(5).gap(2).children(SPUR.map((_s, k) => div().flex_none().w(15).h(4).rounded(2).bg(k <= n ? t.working : t.selected))))))
+        .when(arbeit, el => el.child(this.spur(t, n))))
       .child(b[2](h_flex().min_w(0)).child(div().min_w(0).truncate().px(8).py(2).rounded(6).bg(`${farbe}22`).text_size(11.5).text_color(farbe).child(standText(i))))
       .child(b[3](div().min_w(0)).child(i.wer ? div().truncate().text_size(12).text_color(t.foreground).child([i.wer.rechner, dauer(i.wer.since, Date.now())].filter(Boolean).join(" · "))
         : div().text_color(t.dim).child("–")));
