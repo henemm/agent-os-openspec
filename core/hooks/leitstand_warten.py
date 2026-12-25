@@ -61,6 +61,11 @@ def _norm(text: str) -> str:
 
 
 def _hc(rechner: str, args: list):
+    return json.loads(_hc_text(rechner, args))
+
+
+def _hc_text(rechner: str, args: list) -> str:
+    """`hc`-Aufruf lokal oder per SSH; stdout als Text, Exit != 0: OSError."""
     if rechner:
         argv = SSH + [rechner, " ".join([ENTFERNT_HC] + args)]
     else:
@@ -70,7 +75,7 @@ def _hc(rechner: str, args: list):
                        stdin=subprocess.DEVNULL)
     if r.returncode != 0:
         raise OSError(f"hc {args[0]}: Exit {r.returncode}")
-    return json.loads(r.stdout)
+    return r.stdout
 
 
 def rechner_liste() -> list:
@@ -187,6 +192,28 @@ def _ruht_zu_lange(c: dict) -> bool:
             and time.time() * 1000 - c["ms"] >= _stillstand_s() * 1000)
 
 
+def _rueckfrage(rechner: str, adr: str, c: dict, eintrag: dict) -> bool:
+    """#1633: Rueckfrage „Run anyway?“ des Auto-Modus am Bildschirm: wartet auf den PO.
+    Liest nur den Bildschirm und setzt das Label; sendet nie Tasten oder Text."""
+    if c["turn"] != "claude":
+        return False
+    if not c.get("rueckfrage"):
+        try:
+            schirm = _hc_text(rechner, ["read", adr])  # nur sichtbarer Bildschirm
+        except (OSError, subprocess.SubprocessError):
+            return False  # Bildschirm unlesbar: bisheriges Verhalten (#1613)
+        if "Run anyway?" not in schirm:
+            return False
+        c["rueckfrage"] = True
+        try:
+            _hc_text(rechner, ["label", adr, "openspec.turn=du"])
+        except (OSError, subprocess.SubprocessError):
+            pass
+    eintrag["wartet"] = c["ms"] if c["ms"] is not None else OHNE_MS
+    eintrag["grund"] = "wartet auf Erlaubnis des PO (Rückfrage „Run anyway?“ des Auto-Modus)"
+    return True
+
+
 def _stillstand(rechner: str, adr: str, t: dict, eintrag: dict, g) -> None:
     """#1613: ruhende Sitzung (done/idle), in der Claude am Zug ist, als Wartestelle melden;
     `hc get` nur bei neuem (Status, turn) und einmal frisch, bevor gemeldet wird."""
@@ -198,6 +225,8 @@ def _stillstand(rechner: str, adr: str, t: dict, eintrag: dict, g) -> None:
             g, frisch = _hc(rechner, ["get", adr, "--json"]), True
         if frisch:
             c = cache[adr] = _ruhe_daten(g, schluessel)
+        if _rueckfrage(rechner, adr, c, eintrag):
+            return
         if not _ruht_zu_lange(c):
             return
         if not frisch and not c.get("geprueft"):
