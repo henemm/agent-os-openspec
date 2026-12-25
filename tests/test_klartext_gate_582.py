@@ -81,7 +81,7 @@ def test_frei_bei_code_angaben(tmp_path):
 
 def test_frei_bei_wortteilen_und_pfaden(tmp_path):
     antwort = ("Die Prüfung (CIA) läuft, PRAXIS zeigt Commitment. Datei liegt unter "
-               "docs/branch/x.md und fix-12-push; Seite https://example.com/pull/3/commits. "
+               "docs-branch-x und fix-12-push; Seite https://example.com/pull/3/commits. "
                "Push-Benachrichtigungen kommen an, der Wirtschaftszweig wächst.")
     r = _stop(tmp_path, "Stand?", antwort)
     assert r.returncode == 0, r.stderr

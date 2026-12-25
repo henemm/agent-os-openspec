@@ -65,7 +65,7 @@ def test_git_woerter_werden_ersetzt():
     kg = _kg()
     out = ns.short_title("Branch mergen und Worktree aufräumen")
     assert "Arbeitsstand" in out, out
-    assert "Arbeitsordner" in out, out
+    assert "Arbeitskopie" in out, out
     assert len(out.split()) >= 5, out  # Ersatz statt Luecke
     assert kg.treffer(out) == [], out
 

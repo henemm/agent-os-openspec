@@ -9,7 +9,7 @@ Mit Issue-Nummer (`/30-write-spec #42`, nach `/clear`): `python3 .claude/hooks/w
 ## Fast Track (workflow_type == feature-fast)
 
 **Kein Sonnet-Agent, kein Haiku-Validator**: Mini-Spec im Hauptkontext in `docs/specs/fast/[name].md` (Vorlage:
-`docs/befehle/00-intake.md`, „Mini-Spec“; Pflicht: `## Acceptance Criteria` mit `- **AC-N:**`-Einträgen
+`docs/befehle/00-intake.md`; Pflicht: `## Acceptance Criteria` mit `- **AC-N:**`-Einträgen
 ≥30 Zeichen, sonst sperrt das Edit-Gate), `workflow.py set-field spec_file <pfad>`, „approved“ abwarten, dann `/50-implement`. **Kein PO-Briefing**, außer bei `po_briefing_gate.skip_fast_track: false` oder Auto-Modus (dann Step 3b).
 
 ## Your Tasks
@@ -57,7 +57,7 @@ Dann registrieren (sonst blockiert das Gate): `python3 .claude/hooks/workflow.py
 **Keine eigene Zusammenfassung.** Das Briefing wörtlich ab `## Was gebaut wird` (samt `## Sichtbare Änderung`); optional je widersprochener *Kritischer Anmerkung* eine Zeile `Meine Einschätzung: …` (max. 3); als letzte beiden Zeilen:
 
 ---
-[Briefing ab '## Was gebaut wird' WÖRTLICH]
+[Kurzfassung ab '## Was gebaut wird' WÖRTLICH]
 
 ❗ Du: `approved` — Freigabe von: <die Sache in einem Satz, nie „so“/„das“>
 ⚙ PO-Briefing unabhängig erstellt · agent-os-openspec {{OPENSPEC_VERSION}}
