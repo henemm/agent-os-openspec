@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.124.3] - 2026-12-25
+
+### Fixed — bash_gate: kein Fehlalarm bei bloßer Erwähnung geschützter Pfade (#1638)
+- Der Schutz „Direct state file manipulation“ schlägt nur noch an, wenn ein geschützter Pfad echtes Schreibziel ist (Umleitung, bekannte Schreiber); reine Leser wie `grep`/`cat` bleiben frei.
+- Unbekannte Befehle und Substitutionen (`$(…)`, Backticks) bleiben fail-closed.
+
 ## [4.124.2] - 2026-12-25
 
 ### Fixed — Leitstand erkennt Rückfrage „Run anyway?“ sofort als Wartepunkt (#1633)
