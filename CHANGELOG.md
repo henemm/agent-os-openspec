@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.124.4] - 2026-12-25
+
+### Fixed — Auslastungsprüfung des Leitstands bleibt stumm, wenn sich nichts ändert (#1642)
+- `leitstand_warten.py`: die fällige Auslastungsprüfung weckt nur noch, wenn sich die Menge der startbaren Tickets (offene Issues ohne Epic-Label und ohne Sitzung mit `#N` im Namen) seit der letzten Prüfung geändert hat; die Signatur steht in der Datei `*.pruefung`.
+- Ein Neuladen der Plugins (SessionStart) setzt die Frist nicht mehr zurück; ohne gespeicherte Prüfzeit ist die erste Prüfung weiter sofort fällig.
+
 ## [4.124.3] - 2026-12-25
 
 ### Fixed — bash_gate: kein Fehlalarm bei bloßer Erwähnung geschützter Pfade (#1638)
