@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.117.1] - 2026-12-25
+
+### Fixed — Fortsetzung nach dem Leeren startet in der Arbeitskopie (#1586)
+- `handoff_clear_prompt` nennt als Schritt 1 den Wechsel per `EnterWorktree` mit dem Pfad der Arbeitskopie, vor `workflow.py resume`; im Hauptordner bleibt der Auftrag unverändert (neues optionales Argument `worktree` in `handoff_same_prompt`).
+
 ## [4.117.0] - 2026-12-25
 
 ### Fixed — Sitzungen schließen sich auch auf dem Server selbst (#1574)
