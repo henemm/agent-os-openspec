@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.115.1] - 2026-12-25
+
+### Fixed — Fortsetzen im Hauptordner hält versionierte settings.local.json sauber (#1576)
+
+- Beim Fortsetzen im Hauptordner wird eine von git versionierte `settings.local.json` nicht mehr umgeschrieben, wenn der Sitzungszeiger bereits geschrieben wurde.
+- Beim Schreiben bleiben Zeilenende am Dateiende und Dateimodus erhalten.
+
 ## [4.115.0] - 2026-12-24
 
 ### Added — Leitstand lastet die freien Plätze aus (#1560)
