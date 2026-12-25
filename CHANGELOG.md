@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.117.3] - 2026-12-25
+
+### Fixed — entscheidung.py pruefen erledigt kurz geschlossene Tickets nicht mehr (#1592)
+- Ein Thema wird erst erledigt, wenn sein Ticket seit mindestens 10 Minuten geschlossen ist (`closedAt`); sofort wieder geöffnete Tickets bleiben offen.
+
 ## [4.117.2] - 2026-12-25
 
 ### Fixed — Standard-Testbefehl in der Repo-Config (#1589)
