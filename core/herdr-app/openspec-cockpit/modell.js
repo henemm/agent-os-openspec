@@ -1,5 +1,5 @@
 // Cockpit (#1229): fasst Sitzungen, offene Epics und heute Erledigtes je Projekt zusammen. Rein, main.js zeichnet nur.
-// projekte.js und lagebild.js kopiert das Einrichten aus den Mods openspec-projekte und openspec-tickets daneben.
+// projekte.js kopiert das Einrichten aus dem Mod openspec-projekte daneben.
 import { projektVon, ergaenzt, OHNE_PROJEKT, gruppe, anzeigeName } from "./projekte.js";
 import { fortschritt } from "./backlog.js";
 import { balken } from "./balken.js";
@@ -225,7 +225,7 @@ const hatNummer = (epics, nr) => epics.some(e => e.nr === nr || e.teile.some(t =
 
 const gleich = (a, b) => Boolean(text(a)) && text(a).toLowerCase() === text(b).toLowerCase();
 
-// Beauftragte Epics aus Terminal-Labels (#1334), nur lebende Terminals: Leitstand (Rolle, Stand als Nummer oder Liste, Projekt), Dirigent (<Repo>#<Epic>).
+// Beauftragte Epics aus Terminal-Labels (#1334), nur lebende Terminals: Leitstand (Rolle, Stand als Nummer oder Liste, Projekt).
 export function beauftragt(terminals) {
   const erg = [];
   for (const t of reihe(terminals)) {
@@ -233,8 +233,6 @@ export function beauftragt(terminals) {
     if (t?.state !== "live") continue;
     if (text(l["openspec.rolle"]).trim()) for (const nr of text(l["openspec.stand"]).split(/[\s,]+/).filter(n => /^\d+$/.test(n)))
       erg.push({ nr, projekt: text(l["openspec.projekt"]).trim() || null, repo: null });
-    const d = text(l["openspec.dirigent"]).trim().match(/^(.+)#(\d+)$/);
-    if (d) erg.push({ nr: d[2], projekt: null, repo: d[1] });
   }
   return erg;
 }

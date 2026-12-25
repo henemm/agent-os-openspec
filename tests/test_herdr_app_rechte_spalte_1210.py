@@ -41,11 +41,10 @@ def js(ordner, ausdruck, **e):
 
 @pytest.fixture
 def projekte_ordner(tmp_path):
-    """modell.js der Leiste braucht lagebild.js daneben (wie beim Einrichten)."""
+    """modell.js der Leiste in einem eigenen Ordner (wie beim Einrichten)."""
     ziel = tmp_path / "openspec-projekte"
     ziel.mkdir()
     shutil.copy(PROJEKTE / "modell.js", ziel / "modell.js")
-    shutil.copy(TICKETS / "lagebild.js", ziel / "lagebild.js")
     return ziel
 
 
@@ -128,11 +127,10 @@ def test_ac6_ohne_oder_ungueltige_auswahl_alles():
 
 # --- AC-6 / AC-7 / AC-8: Mods -------------------------------------------------------------------
 
-def test_ac6_ac7_ticketspalte_liest_wert_im_zeichnen_vor_teile():
+def test_ac6_ac7_ticketspalte_liest_wert_im_zeichnen():
     main = (TICKETS / "main.js").read_text(encoding="utf-8")
     render = main.split("render()")[1]
     assert re.search(r'nachAuswahl\([^;]*shared\("openspec\.auswahl"\)', render), "liest im Zeichnen (AC-7)"
-    assert render.index("nachAuswahl(") < render.index("teile("), "Epic-Kuerzung wirkt auf das Ergebnis"
     assert not re.search(r"\bsetShared\b", main + (TICKETS / "modell.js").read_text(encoding="utf-8"))
 
 
@@ -154,7 +152,5 @@ def test_ac8_herdr_app_check_gruen(tmp_path, name):
     if shutil.which("herdr-app") is None:
         pytest.skip("herdr-app fehlt")
     kopie = shutil.copytree(ROOT / "core" / "herdr-app" / name, tmp_path / name)
-    if name == "openspec-projekte":
-        shutil.copy(TICKETS / "lagebild.js", kopie / "lagebild.js")
     lauf = subprocess.run(["herdr-app", "check", str(kopie)], capture_output=True, text=True, timeout=60)
     assert lauf.returncode == 0, lauf.stdout + lauf.stderr

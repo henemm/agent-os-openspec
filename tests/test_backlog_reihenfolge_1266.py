@@ -146,7 +146,7 @@ const io = {
 @pytest.fixture
 def js(tmp_path):
     quellen = {"backlog.js": "openspec-cockpit/backlog.js", "projekte.js": "openspec-projekte/modell.js",
-               "lagebild.js": "openspec-tickets/lagebild.js", "reihenfolge.js": "openspec-cockpit/reihenfolge.js"}
+               "reihenfolge.js": "openspec-cockpit/reihenfolge.js"}
     for name, quelle in quellen.items():
         if (CORE / quelle).exists():  # fehlt reihenfolge.js, scheitert der Import im Lauf (RED aus dem richtigen Grund)
             shutil.copy(CORE / quelle, tmp_path / name)

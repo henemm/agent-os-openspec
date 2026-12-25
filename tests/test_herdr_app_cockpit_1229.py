@@ -33,7 +33,7 @@ Sollen Gutscheine gelten?
 def js(tmp_path):
     for name, quelle in {"entscheidungen.js": "openspec-cockpit/entscheidungen.js", "modell.js": "openspec-cockpit/modell.js",
                          "backlog.js": "openspec-cockpit/backlog.js", "balken.js": "openspec-cockpit/balken.js",  # modell.js nutzt beide (#1282)
-                         "projekte.js": "openspec-projekte/modell.js", "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+                         "projekte.js": "openspec-projekte/modell.js"}.items():
         shutil.copy(CORE / quelle, tmp_path / name)
 
     def lauf(ausdruck, **daten):
@@ -305,7 +305,7 @@ class TestEinrichten:
         tasten = json.loads((heim.ordner / "keys.json").read_text())
         assert tasten["global"] == {"cmd-1": "tab.select:1"} and tasten["layout:leitstand"]["cmd-2"] == "openspec-cockpit.klassisch"  # ⌘2 seit #1380
         assert {p.name for p in (heim.ordner / "mods/openspec-cockpit").iterdir()} == {
-            "entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "backlog.js", "main.js", "mod.json", "projekte.js", "lagebild.js", "leitstand.js",
+            "entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "backlog.js", "main.js", "mod.json", "projekte.js", "leitstand.js",
             "balken.js", "auslastung.js", "karte.js", "grundlage.js", "leiste.js", "reihenfolge.js", "themen.js", "thema.js", "installation.json"}  # auslastung.js seit #1262, karte/grundlage seit #1297, leiste.js seit #1334, reihenfolge.js seit #1266, themen.js seit #1380, thema.js seit #1394
         assert tasten["layout:leitstand"]["cmd-l"] == "openspec-cockpit.fragen"
 

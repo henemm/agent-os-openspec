@@ -54,27 +54,6 @@ function zuordnung(agents, terminals) {
     k => terminal.get(k.address)?.labels?.["openspec.turn"]) };
 }
 
-// Karte, auf die sich das Lagebild bezieht (#1118): die der fokussierten Sitzung, sonst die zuletzt
-// fokussierte, solange es ihre Karte gibt.
-export function fokusKarte(agents, terminals, fokus, letzte) {
-  const { ziel } = zuordnung(agents, terminals), agent = agents.find(a => a.address === fokus);
-  const karte = agent && ziel(agent);
-  if (karte) return karte.address;
-  return agents.some(a => ziel(a)?.address === letzte) ? letzte : null;
-}
-
-// Mit Epic (#1118): nur dessen Karten, die übrigen hinter der Zeile „N weitere Sitzungen“.
-export function teile(gruppen, imEpic, offen) {
-  if (!imEpic) return { gruppen, weitere: null };
-  const rest = gruppen.flatMap(g => g.karten.filter(k => !imEpic(k)).map(() => g.id));
-  if (!rest.length) return { gruppen, weitere: null };
-  const du = rest.filter(id => id === "du").length;
-  const weitere = { text: `${rest.length} weitere ${rest.length === 1 ? "Sitzung" : "Sitzungen"}`,
-    wartet: du ? `${du} ${du === 1 ? "wartet" : "warten"} auf dich` : "" };
-  return { weitere, gruppen: offen ? gruppen
-    : gruppen.map(g => ({ ...g, karten: g.karten.filter(imEpic) })).filter(g => g.karten.length) };
-}
-
 // Auswahl der Leiste (#1210): außer „Du bist dran“ nur Karten des gewählten Projekts; ungültig = alles.
 export function nachAuswahl(gruppen, auswahl) {
   const gueltig = auswahl !== null && typeof auswahl === "object" && typeof auswahl.projekt === "string"

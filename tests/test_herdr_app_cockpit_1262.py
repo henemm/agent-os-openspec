@@ -14,7 +14,7 @@ def jsa(tmp_path):
     for name, quelle in {"auslastung.js": "openspec-cockpit/auslastung.js", "modell.js": "openspec-cockpit/modell.js",
                          "entscheidungen.js": "openspec-cockpit/entscheidungen.js", "backlog.js": "openspec-cockpit/backlog.js",
                          "balken.js": "openspec-cockpit/balken.js", "projekte.js": "openspec-projekte/modell.js",
-                         "lagebild.js": "openspec-tickets/lagebild.js", "gespraech.js": "openspec-cockpit/gespraech.js",
+                         "gespraech.js": "openspec-cockpit/gespraech.js",
                          "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
         shutil.copy(CORE / quelle, tmp_path / name)
 

@@ -18,7 +18,7 @@ pytestmark = pytest.mark.skipif(NODE is None, reason="node fehlt")
 @pytest.fixture
 def js(tmp_path):
     for name, quelle in {"gespraech.js": "openspec-cockpit/gespraech.js", "leitstand.js": "openspec-leitstand/leitstand.js",
-                         "projekte.js": "openspec-projekte/modell.js", "lagebild.js": "openspec-tickets/lagebild.js",
+                         "projekte.js": "openspec-projekte/modell.js",
                          "modell.js": "openspec-cockpit/modell.js", "backlog.js": "openspec-cockpit/backlog.js",
                          "balken.js": "openspec-cockpit/balken.js", "entscheidungen.js": "openspec-cockpit/entscheidungen.js",
                          "themen.js": "openspec-cockpit/themen.js"}.items():

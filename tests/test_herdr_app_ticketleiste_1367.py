@@ -39,7 +39,7 @@ JETZT = 1_000_000 * MIN
 
 DATEIEN = {"issue.js": "openspec-cockpit/issue.js", "modell.js": "openspec-cockpit/modell.js", "backlog.js": "openspec-cockpit/backlog.js",
            "balken.js": "openspec-cockpit/balken.js", "entscheidungen.js": "openspec-cockpit/entscheidungen.js",
-           "projekte.js": "openspec-projekte/modell.js", "lagebild.js": "openspec-tickets/lagebild.js"}
+           "projekte.js": "openspec-projekte/modell.js"}
 ORIGIN = '[core]\n\tbare = false\n[remote "origin"]\n\turl = git@github.com:henemm/shop.git\n'
 
 

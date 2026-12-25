@@ -143,7 +143,7 @@ def test_titel_projekt_dauer():
 # --- Mod ----------------------------------------------------------------------
 
 def test_mod_ohne_verbotene_aufrufe_und_check_gruen(tmp_path):
-    quelle = "".join((MOD / n).read_text(encoding="utf-8") for n in ("main.js", "modell.js", "lagebild.js"))
+    quelle = "".join((MOD / n).read_text(encoding="utf-8") for n in ("main.js", "modell.js"))
     assert not re.search(r"\b(setAgentOrder|hc|exec|writeTextFile|fetch|setShared)\b", quelle)
     assert re.findall(r'\brun\("([^"]+)"', quelle) == ["pane.focus"]
     assert not re.search(r"#[0-9a-fA-F]{6}\b", quelle), "Farben nur aus theme()"
@@ -225,6 +225,22 @@ def test_einrichten_leitet_ab_und_laesst_original_unberuehrt(app):
         assert nachher[f"mods/openspec-tickets/{datei}"] == (MOD / datei).read_bytes()
     assert (app / "gezeigt.txt").read_text() == "openspec"
     assert "eingerichtet: ja" in skript("status").stdout
+
+
+def test_skript_dirigent_schreibt_behaelt_und_standard(app):
+    """Dirigent-Ort im Merker (#1118): seit #1618 der Pfad der Rechnerliste; kein lagebild.js im Mod-Ordner."""
+    def einrichten(*args):
+        lauf = subprocess.run([sys.executable, str(SKRIPT), "einrichten", *args],
+                              capture_output=True, text=True, timeout=60)
+        assert lauf.returncode == 0, lauf.stderr
+        return json.loads((app / "mods/openspec-tickets/installation.json").read_text())["dirigent"]
+
+    eigen = einrichten()
+    assert eigen == {"rechner": None, "pfad": ".openspec/dirigent/rechner.json"}
+    fern = einrichten("--dirigent", "testrechner")
+    assert fern == {"rechner": "testrechner", "pfad": ".openspec/dirigent/rechner.json"}
+    assert einrichten() == fern, "frueherer Wert bleibt"
+    assert "mods/openspec-tickets/lagebild.js" not in stand(app)
 
 
 def test_einrichten_ohne_laufende_app(app, monkeypatch):
