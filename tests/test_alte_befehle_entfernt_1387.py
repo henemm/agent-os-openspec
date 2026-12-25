@@ -23,22 +23,7 @@ def _lies(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
-# --- AC-1: Rollenbefehle schliessen nur per `hc kill` ---------------------
-
-AC1_DATEIEN = [
-    "core/commands/bauen.md",
-    "core/commands/klaeren.md",
-    "core/commands/pruefen.md",
-    "docs/befehle/rollen.md",
-]
-
-
-@pytest.mark.parametrize("rel", AC1_DATEIEN)
-def test_ac1_rollen_schliessen_nur_mit_hc_kill(rel):
-    text = _lies(rel)
-    assert "hc kill" in text, f"{rel}: Schliessweg `hc kill` fehlt"
-    assert "herdr pane close" not in text, f"{rel}: nennt noch `herdr pane close`"
-    assert "HERDR_PANE_ID" not in text, f"{rel}: nennt noch `HERDR_PANE_ID`"
+# --- AC-1: entfallen mit #1615 (Rollenbefehle entfernt) ---------------
 
 
 # --- AC-2: Handoff-Start ohne Tab-/Split-Rueckfall --------------------------

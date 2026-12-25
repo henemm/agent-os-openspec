@@ -12,7 +12,6 @@ WT = "/x/proj/.claude/worktrees/issue-9"
 
 def _patch(monkeypatch, wt):
     monkeypatch.setattr(workflow, "read_active_workflow_fast", lambda: ("wf9", {"issue": 9}))
-    monkeypatch.setattr(workflow, "roles_mode", lambda d: False)
     monkeypatch.setattr(workflow, "expected_footer_command", lambda d: "/50-implement")
     monkeypatch.setattr(workflow, "workflow_issue_number", lambda d: 9)
     monkeypatch.setattr(workflow, "_handoff_same_auftrag", lambda: None)

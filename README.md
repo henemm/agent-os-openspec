@@ -193,9 +193,6 @@ between.
 | `/90-retro` | — | Analyse a completed/archived workflow (phase timings, quality signals) |
 | `/99-reset` | — | Complete/archive the current workflow and start fresh |
 | `/dirigent` | — | Let the conductor service work through a whole epic ([docs](docs/dirigent.md)) |
-| `/klaeren` | 1–3 | Role session: clarify the requirement up to approval ([docs](docs/befehle/rollen.md)) |
-| `/bauen` | 4–6 | Role session: failing tests, then the green implementation |
-| `/pruefen` | 6b–7 | Role session: independent verdict, BROKEN goes back to `/bauen` |
 
 ---
 
