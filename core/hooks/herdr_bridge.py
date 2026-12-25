@@ -787,7 +787,7 @@ def pane_lesen(pane, machine=None, roh=False) -> "tuple[str, str] | None":
     `[--machine M] pane get` (Exit != 0 -> `("weg", "")`), `agent list` -> `agent_status`
     der Pane (kein Agent mehr in der Pane -> `done`), `pane read --source recent-unwrapped`
     -> letzte `PANE_LESEN_ZEILEN` Zeilen. Fehler/Zeitlimit/Unlesbares -> None. Wirft nie.
-    #1012: ruhende Pane mit gueltiger Limit-Meldung -> `working` (ausser `roh`).
+    `roh` hat keine Wirkung mehr (#1616); die alten Dirigent-Module uebergeben es noch.
     """
     try:
         binary = _binary()
@@ -815,21 +815,9 @@ def pane_lesen(pane, machine=None, roh=False) -> "tuple[str, str] | None":
                                          "recent-unwrapped"], 10)
         if text is None or text[0] != 0:
             return None
-        zeilen = "\n".join(str(text[1]).splitlines()[-PANE_LESEN_ZEILEN:])
-        if not roh and status in ("idle", "done") and _am_limit(pane, machine, zeilen):
-            status = "working"
-        return status, zeilen
+        return status, "\n".join(str(text[1]).splitlines()[-PANE_LESEN_ZEILEN:])
     except Exception:
         return None
-
-
-def _am_limit(pane, machine, text) -> bool:
-    """#1012: gueltige, nicht als alt vermerkte Limit-Meldung? Fehler -> False."""
-    try:
-        import dirigent_limit
-        return dirigent_limit.am_limit(pane, machine, text, time.time())
-    except Exception:
-        return False
 
 
 def kein_agent(pane, machine=None) -> "bool | None":

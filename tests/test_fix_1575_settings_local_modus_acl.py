@@ -66,7 +66,7 @@ def test_ac4_acl_bleibt(tmp_path):
     if r.returncode != 0:
         pytest.skip("Dateisystem ohne ACL")
     hook_utils.atomic_write_text(f, "{}", keep_perms=True)
-    out = subprocess.run(["getfacl", "-p", str(f)], capture_output=True, text=True).stdout
+    out = subprocess.run(["getfacl", "-n", "-p", str(f)], capture_output=True, text=True).stdout
     assert f"user:{uid}:rw" in out
 
 
