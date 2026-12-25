@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.117.4] - 2026-12-25
+
+### Fixed — qa_gate wertet „nicht“ am Zeilenende nicht mehr als Rot (#1595)
+- `_DE_RED_RE` erlaubt zwischen „nicht“ und „ok“ nur Leerraum derselben Zeile; grüne TAP-Ausgabe mit Testnamen „… nicht“ vor einer `ok`-Zeile gilt wieder als grün.
+
 ## [4.117.3] - 2026-12-25
 
 ### Fixed — entscheidung.py pruefen erledigt kurz geschlossene Tickets nicht mehr (#1592)
