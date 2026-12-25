@@ -1,0 +1,126 @@
+FFFF.......FFFFF.F.FFFFFFF                                               [100%]
+=================================== FAILURES ===================================
+_________ test_ac1_temp_kopie_ohne_herdr_app_home_verweigert[cockpit] __________
+tests/test_cockpit_installpfad_1599.py:106: in test_ac1_temp_kopie_ohne_herdr_app_home_verweigert
+    assert erg.returncode != 0, f"{art}: einrichten aus Temp-Kopie ohne HERDR_APP_HOME lief durch: {ausgabe}"
+E   AssertionError: cockpit: einrichten aus Temp-Kopie ohne HERDR_APP_HOME lief durch: Leitstand eingerichtet. Die gezeigte Ansicht bleibt; gewählt wird das Layout „Leitstand“ in der App.
+E     
+E   assert 0 != 0
+E    +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/801813122313/scratchpad/venv/bin/python', '/private/var/folders/dk/p...ut='Leitstand eingerichtet. Die gezeigte Ansicht bleibt; gewählt wird das Layout „Leitstand“ in der App.\n', stderr='').returncode
+______ test_ac1_temp_kopie_ohne_herdr_app_home_verweigert[ticket-spalte] _______
+tests/test_cockpit_installpfad_1599.py:106: in test_ac1_temp_kopie_ohne_herdr_app_home_verweigert
+    assert erg.returncode != 0, f"{art}: einrichten aus Temp-Kopie ohne HERDR_APP_HOME lief durch: {ausgabe}"
+E   AssertionError: ticket-spalte: einrichten aus Temp-Kopie ohne HERDR_APP_HOME lief durch: Ticket-Spalte eingerichtet (Version 4.118.0).
+E     
+E   assert 0 != 0
+E    +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/801813122313/scratchpad/venv/bin/python', '/private/var/folders/dk/p...herdr_app_leiste.py', 'einrichten'], returncode=0, stdout='Ticket-Spalte eingerichtet (Version 4.118.0).\n', stderr='').returncode
+_________ test_ac1_temp_kopie_ohne_herdr_app_home_verweigert[projekte] _________
+tests/test_cockpit_installpfad_1599.py:106: in test_ac1_temp_kopie_ohne_herdr_app_home_verweigert
+    assert erg.returncode != 0, f"{art}: einrichten aus Temp-Kopie ohne HERDR_APP_HOME lief durch: {ausgabe}"
+E   AssertionError: projekte: einrichten aus Temp-Kopie ohne HERDR_APP_HOME lief durch: Leiste „Projekte“ eingerichtet.
+E     
+E   assert 0 != 0
+E    +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/801813122313/scratchpad/venv/bin/python', '/private/var/folders/dk/p...gin/scripts/herdr_app_projekte.py', 'einrichten'], returncode=0, stdout='Leiste „Projekte“ eingerichtet.\n', stderr='').returncode
+_________________ test_ac1_cockpit_auch_mit_umgebogenem_tmpdir _________________
+tests/test_cockpit_installpfad_1599.py:122: in test_ac1_cockpit_auch_mit_umgebogenem_tmpdir
+    assert erg.returncode != 0 and "Temp" in erg.stdout + erg.stderr, erg.stdout + erg.stderr
+E   AssertionError: Leitstand eingerichtet. Die gezeigte Ansicht bleibt; gewählt wird das Layout „Leitstand“ in der App.
+E     
+E   assert (0 != 0)
+E    +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/801813122313/scratchpad/venv/bin/python', '/private/var/folders/dk/p...ut='Leitstand eingerichtet. Die gezeigte Ansicht bleibt; gewählt wird das Layout „Leitstand“ in der App.\n', stderr='').returncode
+______________ TestAc3Messung.test_auswerten_liefert_system_linux ______________
+tests/test_cockpit_installpfad_1599.py:170: in test_auswerten_liefert_system_linux
+    assert erg is not None and erg.get("system") == "linux", erg
+E   AssertionError: {'druck': 'normal', 'load': 0.5, 'kerne': 4}
+E   assert ({'druck': 'normal', 'load': 0.5, 'kerne': 4} is not None and None == 'linux')
+E    +  where None = <built-in method get of dict object at 0x1095d5f40>('system')
+E    +    where <built-in method get of dict object at 0x1095d5f40> = {'druck': 'normal', 'load': 0.5, 'kerne': 4}.get
+______________ TestAc3Messung.test_auswerten_liefert_system_macos ______________
+tests/test_cockpit_installpfad_1599.py:175: in test_auswerten_liefert_system_macos
+    assert erg is not None and erg.get("system") == "macos", erg
+E   AssertionError: {'druck': 'normal', 'load': 1.5, 'kerne': 12}
+E   assert ({'druck': 'normal', 'load': 1.5, 'kerne': 12} is not None and None == 'macos')
+E    +  where None = <built-in method get of dict object at 0x1094dd300>('system')
+E    +    where <built-in method get of dict object at 0x1094dd300> = {'druck': 'normal', 'load': 1.5, 'kerne': 12}.get
+__________ TestAc3Messung.test_messen_reicht_system_je_rechner_weiter __________
+tests/test_cockpit_installpfad_1599.py:184: in test_messen_reicht_system_je_rechner_weiter
+    assert erg["Werkbank"].get("system") == "macos" and erg["neuer-knecht"].get("system") == "linux", erg
+E   AssertionError: {'Werkbank': {'erreichbar': True, 'druck': 'normal', 'load': 1.5, 'kerne': 12}, 'neuer-knecht': {'erreichbar': True, 'druck': 'normal', 'load': 0.5, 'kerne': 4}}
+E   assert (None == 'macos')
+E    +  where None = <built-in method get of dict object at 0x1094dc980>('system')
+E    +    where <built-in method get of dict object at 0x1094dc980> = {'erreichbar': True, 'druck': 'normal', 'load': 1.5, 'kerne': 12}.get
+________ TestAc3Messung.test_auslastung_reicht_system_je_rechner_durch _________
+tests/test_cockpit_installpfad_1599.py:192: in test_auslastung_reicht_system_je_rechner_durch
+    assert out["neuer-knecht"].get("system") == "linux", out
+E   AssertionError: {'neuer-knecht': {'plaetze': 3, 'prozent': 25, 'load': 1.0, 'kerne': 4, ...}, 'Werkbank': {'plaetze': 2, 'prozent': 12, 'load': 1.0, 'kerne': 8, ...}}
+E   assert None == 'linux'
+E    +  where None = <built-in method get of dict object at 0x10968c340>('system')
+E    +    where <built-in method get of dict object at 0x10968c340> = {'plaetze': 3, 'prozent': 25, 'load': 1.0, 'kerne': 4, ...}.get
+_________________ TestAc3Symbol.test_linux_zeigt_server_symbol _________________
+tests/test_cockpit_installpfad_1599.py:233: in test_linux_zeigt_server_symbol
+    assert symbol(zeichnen_mit_bildpfad(tmp_path, monkeypatch, self.MESSUNG), "neuer-knecht") == "server.svg"
+E   AssertionError: assert 'monitor.svg' == 'server.svg'
+E     
+E     - server.svg
+E     + monitor.svg
+__________________ TestAc3Symbol.test_nicht_nach_festem_namen __________________
+tests/test_cockpit_installpfad_1599.py:239: in test_nicht_nach_festem_namen
+    assert symbol(zeichnen_mit_bildpfad(tmp_path, monkeypatch, self.MESSUNG), "rennwienix") == "monitor.svg"
+E   AssertionError: assert 'server.svg' == 'monitor.svg'
+E     
+E     - monitor.svg
+E     + server.svg
+_ TestAc6SyncCockpit.test_eingerichtet_ueber_herdr_app_home_laeuft_einrichten __
+tests/test_cockpit_installpfad_1599.py:287: in test_eingerichtet_ueber_herdr_app_home_laeuft_einrichten
+    assert mod.sync_cockpit() is True
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'plugin_refresh_1599' has no attribute 'sync_cockpit'
+___ TestAc6SyncCockpit.test_eingerichtet_im_standardordner_laeuft_einrichten ___
+tests/test_cockpit_installpfad_1599.py:297: in test_eingerichtet_im_standardordner_laeuft_einrichten
+    assert mod.sync_cockpit() is True
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'plugin_refresh_1599' has no attribute 'sync_cockpit'
+____________ TestAc6SyncCockpit.test_neueste_version_wird_genommen _____________
+tests/test_cockpit_installpfad_1599.py:308: in test_neueste_version_wird_genommen
+    assert mod.sync_cockpit() is True
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'plugin_refresh_1599' has no attribute 'sync_cockpit'
+___________ TestAc6SyncCockpit.test_nicht_eingerichtet_laeuft_nicht ____________
+tests/test_cockpit_installpfad_1599.py:318: in test_nicht_eingerichtet_laeuft_nicht
+    assert mod.sync_cockpit() is not True
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'plugin_refresh_1599' has no attribute 'sync_cockpit'
+__________________ TestAc6SyncCockpit.test_ohne_skript_false ___________________
+tests/test_cockpit_installpfad_1599.py:326: in test_ohne_skript_false
+    assert mod.sync_cockpit() is False
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'plugin_refresh_1599' has no attribute 'sync_cockpit'
+______________________ TestAc6SyncCockpit.test_wirft_nie _______________________
+tests/test_cockpit_installpfad_1599.py:335: in test_wirft_nie
+    assert mod.sync_cockpit() is False
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'plugin_refresh_1599' has no attribute 'sync_cockpit'
+___ TestAc6SyncCockpit.test_do_update_ruft_sync_cockpit_neben_sync_leitstand ___
+tests/test_cockpit_installpfad_1599.py:350: in test_do_update_ruft_sync_cockpit_neben_sync_leitstand
+    assert "leitstand" in aufrufe and "cockpit" in aufrufe, aufrufe
+E   AssertionError: ['leitstand']
+E   assert ('leitstand' in ['leitstand'] and 'cockpit' in ['leitstand'])
+=========================== short test summary info ============================
+FAILED tests/test_cockpit_installpfad_1599.py::test_ac1_temp_kopie_ohne_herdr_app_home_verweigert[cockpit]
+FAILED tests/test_cockpit_installpfad_1599.py::test_ac1_temp_kopie_ohne_herdr_app_home_verweigert[ticket-spalte]
+FAILED tests/test_cockpit_installpfad_1599.py::test_ac1_temp_kopie_ohne_herdr_app_home_verweigert[projekte]
+FAILED tests/test_cockpit_installpfad_1599.py::test_ac1_cockpit_auch_mit_umgebogenem_tmpdir
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc3Messung::test_auswerten_liefert_system_linux
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc3Messung::test_auswerten_liefert_system_macos
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc3Messung::test_messen_reicht_system_je_rechner_weiter
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc3Messung::test_auslastung_reicht_system_je_rechner_durch
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc3Symbol::test_linux_zeigt_server_symbol
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc3Symbol::test_nicht_nach_festem_namen
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc6SyncCockpit::test_eingerichtet_ueber_herdr_app_home_laeuft_einrichten
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc6SyncCockpit::test_eingerichtet_im_standardordner_laeuft_einrichten
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc6SyncCockpit::test_neueste_version_wird_genommen
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc6SyncCockpit::test_nicht_eingerichtet_laeuft_nicht
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc6SyncCockpit::test_ohne_skript_false
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc6SyncCockpit::test_wirft_nie
+FAILED tests/test_cockpit_installpfad_1599.py::TestAc6SyncCockpit::test_do_update_ruft_sync_cockpit_neben_sync_leitstand
+17 failed, 9 passed in 4.29s

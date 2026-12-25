@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from herdr_app_leiste import HOME, WURZEL, app, gezeigtes_layout, lies, neu_laden, schreibe, umschalten  # noqa: E402
+from herdr_app_leiste import HOME, WURZEL, app, gezeigtes_layout, lies, neu_laden, quelle_pruefen, schreibe, umschalten  # noqa: E402
 from herdr_app_projekte import basis_layout, dirigent  # noqa: E402
 
 NAME, MOD = "leitstand", "openspec-cockpit"
@@ -71,6 +71,7 @@ def tasten(setzen):
 
 
 def einrichten():
+    quelle_pruefen()
     layout = abgeleitetes_layout()
     if not MERKER.exists() and (LAYOUT_DATEI.exists() or MOD_ORDNER.exists()):
         sys.exit(f"Fehler: layouts/{NAME}.json oder mods/{MOD} gibt es schon und stammt nicht von hier.")
