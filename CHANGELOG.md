@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.119.3] - 2026-12-25
+
+### Fixed — Auslastungsprüfung zählt arbeitende Sitzungen nicht mehr als frei (#1623)
+- Der Prompt-Hook setzt bei jedem neuen Zug `openspec.turn=claude`; ein altes `wartet` aus dem vorigen Zug lässt eine wieder arbeitende Sitzung nicht mehr als frei zählen.
+
 ## [4.119.2] - 2026-12-25
 
 ### Changed — Lebende Teile vom alten Dirigenten gelöst (#1616)
