@@ -1,0 +1,77 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall
+plugins: xdist-3.8.0
+collected 13 items
+
+tests/test_plugin_dist_1628.py EEEFFFFEEFEFF                             [100%]
+
+==================================== ERRORS ====================================
+____________ ERROR at setup of test_ac1_tree_filtered_and_identical ____________
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.venv/bin/python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory\n").returncode
+______________ ERROR at setup of test_ac1_dist_bytes_within_limit ______________
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.venv/bin/python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory\n").returncode
+____________ ERROR at setup of test_ac2_root_commit_without_parent _____________
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.venv/bin/python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory\n").returncode
+____________ ERROR at setup of test_ac3_hooks_start_from_dist_tree _____________
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.venv/bin/python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory\n").returncode
+__________ ERROR at setup of test_ac3_skill_paths_exist_in_dist_tree ___________
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.venv/bin/python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory\n").returncode
+______________ ERROR at setup of test_ac4_claude_plugin_validate _______________
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.venv/bin/python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory\n").returncode
+=================================== FAILURES ===================================
+E   KeyError: 'DIST_SHA'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/tests/test_plugin_dist_1628.py:144: KeyError: 'DIST_SHA'
+E   KeyError: 'DIST_SHA'
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/tests/test_plugin_dist_1628.py:154: KeyError: 'DIST_SHA'
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.venv/bin/python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory\n").returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/tests/test_plugin_dist_1628.py:175: AssertionError: /Users/hem/Developer/agent-os-openspec/.venv/bin/python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory
+E   assert 2 == 1
+     +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...openspec/.claude/worktrees/sleepy-exploring-wall/scripts/build_plugin_dist.py': [Errno 2] No such file or directory\n").returncode
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/tests/test_plugin_dist_1628.py:190: assert 2 == 1
+E   AssertionError: assert '.' == {'source': 'github', 'repo': 'henemm/agent-os-openspec', 'ref': 'plugin-dist'}
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/tests/test_plugin_dist_1628.py:254: AssertionError: assert '.' == {'source': 'github', 'repo': 'henemm/agent-os-openspec', 'ref': 'plugin-dist'}
+E   AssertionError: genau ein Schritt baut plugin-dist
+    assert 0 == 1
+     +  where 0 = len([])
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/tests/test_plugin_dist_1628.py:273: AssertionError: genau ein Schritt baut plugin-dist
+E   AssertionError: genau ein Schritt baut plugin-dist
+    assert 0 == 1
+     +  where 0 = len([])
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/sleepy-exploring-wall/tests/test_plugin_dist_1628.py:273: AssertionError: genau ein Schritt baut plugin-dist
+=========================== short test summary info ============================
+FAILED tests/test_plugin_dist_1628.py::test_ac2_same_tree_no_new_commit - Key...
+FAILED tests/test_plugin_dist_1628.py::test_ac2_new_commit_descends_from_parent
+FAILED tests/test_plugin_dist_1628.py::test_ac2_head_and_index_untouched - As...
+FAILED tests/test_plugin_dist_1628.py::test_ac2_limit_exceeded_exit_1 - asser...
+FAILED tests/test_plugin_dist_1628.py::test_ac4_marketplace_points_to_plugin_dist
+FAILED tests/test_plugin_dist_1628.py::test_ac5_release_step_pushes_plugin_dist_without_force
+FAILED tests/test_plugin_dist_1628.py::test_ac5_release_step_runs_after_publish_and_dispatch
+ERROR tests/test_plugin_dist_1628.py::test_ac1_tree_filtered_and_identical - ...
+ERROR tests/test_plugin_dist_1628.py::test_ac1_dist_bytes_within_limit - Asse...
+ERROR tests/test_plugin_dist_1628.py::test_ac2_root_commit_without_parent - A...
+ERROR tests/test_plugin_dist_1628.py::test_ac3_hooks_start_from_dist_tree - A...
+ERROR tests/test_plugin_dist_1628.py::test_ac3_skill_paths_exist_in_dist_tree
+ERROR tests/test_plugin_dist_1628.py::test_ac4_claude_plugin_validate - Asser...
+========================= 7 failed, 6 errors in 1.17s ==========================
