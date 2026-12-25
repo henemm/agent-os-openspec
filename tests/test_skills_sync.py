@@ -38,7 +38,7 @@ def test_check_cli_exit_code_zero_when_in_sync():
 
 def test_all_fifteen_skills_are_covered_and_legacy_names_ignored():
     names = sync_skills.synced_names()
-    assert len(names) == 16, names  # #881: + dirigent; #1615: Rollen klaeren, bauen, pruefen entfernt
+    assert len(names) == 15, names  # #1615: Rollen, #1617: dirigent entfernt
     for legacy in ("tdd-red", "implement", "validate"):
         assert legacy not in names
 
@@ -257,9 +257,9 @@ REENTRY_WITH_SWITCH = [
 # mit `retro <name>` weitergearbeitet.
 REENTRY_ARCHIVE_ONLY = ["90-retro"]
 
-# Kein Wiedereinstieg: diese drei legen einen Workflow erst an bzw. klassifizieren
+# Kein Wiedereinstieg: diese zwei legen einen Workflow erst an bzw. klassifizieren
 # eine Aufgabe — es gibt noch keinen State, den eine Nummer aufloesen koennte.
-REENTRY_EXEMPT = ["00-intake", "01-feature", "dirigent"]  # #881: Wiedereinstieg über den Auftrag, nicht über workflow.py resume
+REENTRY_EXEMPT = ["00-intake", "01-feature"]  # #1617: dirigent entfernt
 
 
 def _command(name: str) -> str:

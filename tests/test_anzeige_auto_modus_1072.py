@@ -20,12 +20,9 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
-WORKFLOW_PY = HOOKS_DIR / "workflow.py"
 sys.path.insert(0, str(HOOKS_DIR))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from test_dirigent_dienst_895 import JETZT, _protokoll, _umgebung  # noqa: E402
-from test_dirigent_stoerung_897 import _fragen, _starts  # noqa: E402
 
 ISSUE = "10720"
 WF = f"fix-{ISSUE}-anzeige"
@@ -190,55 +187,6 @@ def _record(proj: Path, env: dict, *args) -> list:
                          capture_output=True, text=True, env=env, cwd=str(proj), timeout=60)
     assert res.returncode == 0, res.stdout + res.stderr
     return [json.loads(z) for z in log.read_text().splitlines()]
-
-
-def _parse_report(report: "dict | None") -> "dict | None":
-    """Gemeldeter Stand (#1386: direkt `build_report`, None = Labels raeumen)."""
-    return report
-
-
-def _dirigent_mit(tmp_path, monkeypatch, tokens: dict):
-    """Dienst mit einer ruhenden Sitzung, deren Ist aus den echten Tokens entsteht."""
-    import dirigent
-    import lage_uebersicht as lu
-    text = json.dumps({"result": {"agents": [
-        {"agent_status": "idle", "pane_id": "p1", "cwd": "/x/agent-os-openspec",
-         "tokens": tokens}]}})
-    roh = lu.parse_agents(text, "iMac")
-    dd, ordner, _log = _umgebung(tmp_path, monkeypatch,
-                                 status={int(ISSUE): "open", NEXT_ISSUE: "open"})
-    monkeypatch.setattr(lu, "collect_sessions", lambda repo, **kw: (list(roh), []))
-    monkeypatch.setattr(lu, "hintergrund_laeuft", lambda pane, machine: False)
-    root = tmp_path / "dirigent-root"
-    root.mkdir()
-    d = {"repo": "agent-os-openspec", "plaetze": {"iMac": 1}, "gestartet_um": {}}
-    monkeypatch.setattr(dd, "ist_sammeln",
-                        lambda auftrag, soll, jetzt: dirigent._ist(root, d, soll, jetzt))
-    prompts = []
-
-    def prompt(pane, text, machine=None):
-        prompts.append({"pane": pane, "text": text})
-        return True, "gesendet"
-    import herdr_bridge
-    monkeypatch.setattr(herdr_bridge, "prompt_pane", prompt)
-    starts = _starts(monkeypatch)
-    dd.auftrag_add("henemm-infra", [f"#{ISSUE}", f"#{NEXT_ISSUE}"])
-    return dd, ordner, prompts, starts
-
-
-def _assert_einmal_angestossen(dd, ordner, prompts, starts, befehl: str) -> None:
-    for offset in (0, 240):
-        assert dd.run(jetzt=JETZT + offset) == 0
-    assert prompts == [], "vor fuenf Minuten kein Anstoss"
-    assert dd.run(jetzt=JETZT + 300) == 0
-    assert prompts == [{"pane": "p1", "text": befehl}]
-    for offset in (360, 700, 1300):
-        assert dd.run(jetzt=JETZT + offset) == 0
-    assert prompts == [{"pane": "p1", "text": befehl}], "genau ein Anstoss"
-    arten = [z["aktion"].get("art") for z in _protokoll(ordner)]
-    assert arten.count("anstossen") == 1, arten
-    assert "melden_haenger" in arten, arten
-    assert len(_fragen(starts)) == 1, starts
 
 
 # --- AC-1 --------------------------------------------------------------------
@@ -474,69 +422,11 @@ def test_ac8_manual_unveraendert(tmp_path):
 
 # --- AC-9 --------------------------------------------------------------------
 
-def test_ac9_dirigent_stoesst_auslieferung_einmal_an(tmp_path, monkeypatch):
-    [report] = _reports(tmp_path, "auto", [_ship_failed()])
-    befehl = f"/60-validate #{ISSUE}"
-    assert report["tokens"]["next"] == befehl, report
-    dd, ordner, prompts, starts = _dirigent_mit(tmp_path, monkeypatch, report["tokens"])
-    _assert_einmal_angestossen(dd, ordner, prompts, starts, befehl)
-
 
 # --- AC-10 -------------------------------------------------------------------
 
-def test_ac10_deploy_rot_sichtbar_und_einmal_angestossen(tmp_path, monkeypatch):
-    import dirigent
-    proj, env = _project(tmp_path, "auto")
-    state_file = proj / ".claude" / "workflows" / "_archive" / f"{WF}.json"
-    state_file.write_text(json.dumps(_data(ship_status="done")))
-    befehl = f"/70-deploy #{ISSUE}"
-
-    calls = _record(proj, env, "deploy-status", "failed", ISSUE, "--note", "CI rot")
-    assert len(calls) == 1, calls
-    report = _parse_report(calls[0])
-    assert report["title"] == f"#{ISSUE} 8/8 DEPLOY", report
-    tokens = report["tokens"]
-    assert tokens["step"] == "DEPLOY" and tokens["next"] == befehl, tokens
-    assert tokens["state"] == "läuft" and tokens["wartet"] == "", tokens
-    assert dirigent.phase_schluessel("8/8 DEPLOY") != dirigent.PHASE8
-
-    # neuerer Vermerk: `wartet` statt Befehl
-    [report] = _record(proj, env, "waiting", NOTE, ISSUE)
-    noted = _parse_report(report)["tokens"]
-    assert noted["wartet"] == NOTE and noted["next"] == "", noted
-
-    [report] = _record(proj, env, "deploy-status", "running", ISSUE)
-    running = _parse_report(report)
-    assert running["title"] == f"#{ISSUE} 8/8 DEPLOY", running
-    assert running["tokens"]["next"] == "", running
-
-    [report] = _record(proj, env, "deploy-status", "done", ISSUE)
-    assert _parse_report(report) is None, report
-
-    # anderer Workflow aktiv: dessen Leiste bleibt stehen
-    other = "feat-10729-anderes"
-    (proj / ".claude" / "workflows" / f"{other}.json").write_text(
-        json.dumps(_data("phase6_implement", name=other)))
-    pointer = proj / ".claude" / "active_workflow"
-    pointer.write_text(other)
-    assert _record(proj, env, "deploy-status", "failed", ISSUE) == []
-
-    dd, ordner, prompts, starts = _dirigent_mit(tmp_path, monkeypatch, tokens)
-    _assert_einmal_angestossen(dd, ordner, prompts, starts, befehl)
-
 
 # --- AC-11 -------------------------------------------------------------------
-
-def test_ac11_vermerk_verhindert_anstoss(tmp_path, monkeypatch):
-    [report] = _reports(tmp_path, "auto",
-                        [_ship_failed(waiting_on=NOTE, waiting_at=NEWER)])
-    assert report["tokens"]["wartet"] == NOTE, report
-    dd, ordner, prompts, _fragen_starts = _dirigent_mit(tmp_path, monkeypatch,
-                                                       report["tokens"])
-    for offset in (0, 300, 700, 1300):
-        assert dd.run(jetzt=JETZT + offset) == 0
-    assert prompts == []
-    assert not [z for z in _protokoll(ordner) if z["aktion"].get("art") == "anstossen"]
 
 
 # --- AC-12 -------------------------------------------------------------------
@@ -553,7 +443,6 @@ def _absatz_mit(path: str, *woerter: str) -> bool:
     ("core/commands/70-deploy.md", ("Auto-Modus", "deploy.autonomous", "behebt", "selbst")),
     ("skills/70-deploy/SKILL.md", ("Auto-Modus", "deploy.autonomous", "behebt", "selbst")),
     ("docs/bedienung.md", ("Auto-Modus", "Auslieferung", "behebt")),
-    ("docs/dirigent.md", ("Auto-Modus", "Auslieferung", "Deploy")),
 ])
 def test_ac12_befehlstexte_und_anleitung(path, woerter):
     assert _absatz_mit(path, *woerter), f"{path}: kein Absatz mit {woerter}"

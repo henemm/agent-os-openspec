@@ -3576,49 +3576,7 @@ def _normalize_auftrag(raw) -> "dict | None":
     handoff = _normalize_handoff(raw.get("handoff"))
     if handoff is not None:
         result["handoff"] = handoff
-    dirigent = _normalize_dirigent(raw.get("dirigent"))
-    if dirigent is not None:
-        result["dirigent"] = dirigent
     return result
-
-
-def _normalize_dirigent(raw) -> "dict | None":
-    """Dirigenten-Zustand (#881): `{"epic", "repo", "plaetze", "gestartet_um"}` oder None."""
-    if not isinstance(raw, dict) or type(raw.get("epic")) is not int or raw["epic"] <= 0:
-        return None
-    plaetze, gestartet = raw.get("plaetze"), raw.get("gestartet_um")
-    return {"epic": raw["epic"], "repo": str(raw.get("repo") or ""),
-            "plaetze": {str(k): v for k, v in plaetze.items() if type(v) is int and v >= 0}
-            if isinstance(plaetze, dict) else {},
-            "gestartet_um": gestartet if isinstance(gestartet, dict) else {}}
-
-
-def dirigent_uebernehmen(root, repo: str, epic: int, plaetze: dict) -> bool:
-    """Sitzung wird Dirigent von `epic` (#881); False, wenn eine andere lebende Sitzung
-    das Epic schon haelt. Gleiche Kennung bzw. ohne herdr derselbe Claude-Prozess
-    (`_auftrag_predecessor`, nach `/clear`) darf erneut uebernehmen."""
-    base = Path(root) if root is not None else find_project_root()
-    if root is None and not (base / ".git").exists() \
-            and (base / ".claude-plugin" / "plugin.json").is_file():
-        return False  # #891: Plugin-Cache, nie dorthin schreiben
-    key = auftrag_owner_key()
-    selbst = _auftrag_predecessor(base, key)
-    for path, owner in _session_files(base, key):
-        if path == selbst or not _owner_process_alive(owner):
-            continue
-        try:
-            fremd = json.loads(read_state_text(path, base)).get("dirigent")
-        except Exception:
-            continue
-        if isinstance(fremd, dict) and fremd.get("epic") == epic:
-            return False
-    data = read_auftrag(base) or {"issues": []}
-    alt = data.get("dirigent") or {}
-    gestartet = alt.get("gestartet_um") if alt.get("epic") == epic else None
-    data["dirigent"] = {"epic": epic, "repo": repo, "plaetze": dict(plaetze),
-                        "gestartet_um": gestartet or {}}
-    write_auftrag(base, data)
-    return True
 
 
 HANDOFF_MODES = ("cloud", "herdr")

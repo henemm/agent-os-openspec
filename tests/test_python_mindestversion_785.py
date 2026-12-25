@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HOOKS = ROOT / "core" / "hooks"
 MODULES = ["hook_utils", "config_loader", "herdr_resume", "plugin_refresh",
-           "process_watchdog", "dirigent_sitzung"]
+           "process_watchdog"]
 
 
 def _import_fake(mod, version):
