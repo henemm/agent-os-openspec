@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.115.2] - 2026-12-25
+
+### Fixed — Token-Bericht zählt lange Sitzungen ohne Platzhalter (#1582)
+
+- `scripts/token_tag.py` zählt für „lang (>=150)“ nur echte Modellaufrufe der Hauptsitzung; `<synthetic>`-Einträge ohne Token (Werkzeugaufrufe im REPL, in henemm-buchfuhrung, buha und unified-inbox-app zwei Drittel aller Einträge) zählen nicht mehr. MacBook Pro 19.–24.12.: 1 statt 18 lange Sitzungen; die Kontext-Leerung selbst lief dort korrekt.
+
 ## [4.115.1] - 2026-12-25
 
 ### Fixed — Fortsetzen im Hauptordner hält versionierte settings.local.json sauber (#1576)
