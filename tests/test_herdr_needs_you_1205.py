@@ -325,7 +325,8 @@ def test_ac6_messreihe_attrappe_hc(hnu, wf, monkeypatch, tmp_path):
         assert [s for s, _ in neu] == ["blocked", "clear"], f"#{nr} {art}: {neu}"
         protokoll.append(f"{nr:2d} | {art:26s} | blocked: {erwartet} | PO-Antwort -> clear")
 
-    aufrufe = log.read_text().splitlines()
+    # #1623: der Prompt-Hook setzt zusaetzlich `openspec.turn=claude`
+    aufrufe = [a for a in log.read_text().splitlines() if a != f"label {os.environ['HC_TERMINAL_ID']} openspec.turn=claude"]
     assert aufrufe and all(a == f"get {os.environ['HC_TERMINAL_ID']} --json" for a in aufrufe)
     print("\nMessreihe #1205 (Attrappe-hc), "
           f"{len(fälle)} Wartestellen, {len(aufrufe)} hc-Aufrufe:")
