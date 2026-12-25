@@ -31,6 +31,8 @@ _REASON = ("Im Hauptordner liegen nicht versionierte Dateien, die vom neuen Stan
 _MOVE_REASON = ("Nicht versionierte Dateien im Hauptordner ließen sich nicht beiseitelegen, "
                 "deshalb wurde nicht nachgezogen")
 _RESTE = "agentos-reste"
+_SETUP_REASON = ("Im Hauptordner gibt es ungespeicherte Änderungen an versionierten Dateien "
+                 "außerhalb von .claude/: ")
 
 
 def _env() -> dict:
@@ -406,6 +408,46 @@ def heal_remnants(folder, upstream: str, timeout: float,
     except Exception:
         restore_remnants(moved)
         return (_REMNANT_MOVE_REASON if moved else _UNSAVED), []
+
+
+def heal_setup_remnants(folder, timeout: float) -> "tuple[str | None, Path | None, list[str]]":
+    """(Grund, Patch, Dateien) fuer versionierte Setup-Reste (#1627): liegen alle ungesicherten
+    Aenderungen (auch gestagte, geloeschte) unter `.claude/`, wird `git diff --binary HEAD` als
+    `setup-reste.patch` nach `agentos-reste` geschrieben und nur diese Pfade per `checkout HEAD`
+    zurueckgesetzt. Nie loeschen. Wirft nie; jeder Fehler blockiert wie bisher."""
+    try:
+        folder = Path(folder)
+        deadline = time.monotonic() + timeout
+        changed = sorted(_split(_run(["diff", "--name-only", "-z", "--no-renames", "HEAD"],
+                                     folder, deadline)))
+        if not changed:
+            return _UNSAVED, None, []
+        outside = [rel for rel in changed if not rel.startswith(".claude/")]
+        if outside:
+            return _reason(outside, _SETUP_REASON), None, []
+        diff = _run(["diff", "--binary", "--no-renames", "HEAD", "--", *changed], folder, deadline)
+        gitdir = Path(os.fsdecode(_run(["rev-parse", "--absolute-git-dir"], folder,
+                                       deadline).strip()))
+        patch = _stash_dir(gitdir) / "setup-reste.patch"
+        patch.write_bytes(diff)
+        if patch.stat().st_size != len(diff) or not diff:
+            return _REMNANT_MOVE_REASON, None, []
+        _run(["--literal-pathspecs", "checkout", "HEAD", "--", *changed], folder, deadline)
+        return None, patch, changed
+    except Exception:
+        return _UNSAVED, None, []
+
+
+def restore_setup(folder, patch: "Path | None") -> None:
+    """Setup-Reste zurueckspielen (Merge gescheitert); der Patch bleibt liegen. Wirft nie."""
+    if not patch:
+        return
+    try:
+        subprocess.run(["git", "apply", "--binary", str(patch)], cwd=str(folder), env=_env(),
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=20, check=True)
+    except Exception:
+        pass
 
 
 def heal_stale_lock(folder, timeout: float) -> "Path | None":
