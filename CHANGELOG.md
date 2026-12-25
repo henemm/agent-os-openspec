@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.120.1] - 2026-12-25
+
+### Fixed — Nachprüfung auch für Altdialoge ohne Prüfbasis (#1598)
+- Ein vor 4.118.8 gestempelter Adversary-Dialog ohne `## Prüfbasis` ließ die Nachprüfung nie fällig werden (Sackgasse mit Limit #578). Mit genau einem VERIFIED und mindestens einer abweichenden Prüfling-Datei ist sie jetzt fällig; ohne Abweichung oder mit zwei VERIFIED bleibt sie zu.
+
 ## [4.120.0] - 2026-12-25
 
 ### Removed — Rollen-Sitzungen /klaeren, /bauen, /pruefen entfernt (#1615)
