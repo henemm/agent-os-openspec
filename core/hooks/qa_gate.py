@@ -384,7 +384,7 @@ _DE_FAIL_RES = (
     re.compile(r"(?i)\b(?:fehler\w*|fehlgeschlagen)\s*[:=]?\s*(\d+)"),
     re.compile(r"(?i)\bfailed\s*[:=]\s*(\d+)"),
 )
-_DE_RED_RE = re.compile(r"(?i)\bnicht\s+(?:ok|bestanden|ausgef\w+)|Traceback \(")
+_DE_RED_RE = re.compile(r"(?i)\bnicht[ \t]+(?:ok|bestanden|ausgef\w+)|Traceback \(")
 _DE_OK_RE = re.compile(r"(?i)\b(\d+)\s+(?:(?!nicht\b)\w+\s+)?(?:bestanden|ok)\b")
 _DE_TESTWORT_RE = re.compile(r"(?i)test|pr[uü]fung|check")
 # #1496: "N bestanden, 0 fehlgeschlagen" ist als Zaehlerpaar selbst Beleg, auch ohne Testwort.
