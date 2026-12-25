@@ -44,3 +44,12 @@ Code ca. +60/-23 LoC, eine Code-Datei.
 - AC-3: Ändert main die Fremdrepo-Datei und der Nachweis überlebt nicht, ist `recheck_due` wahr (Nachprüfung ohne `override`).
 - AC-4: Eigene Nacharbeit an der Fremdrepo-Datei entwertet den Nachweis und öffnet bei zwei VERIFIED nichts.
 - AC-5: Bestehende Tests #289, #1006, #1081 bleiben grün; unbekannte Basis, ungelöster Merge: weiter fail-closed.
+
+## Test Plan
+
+`tests/test_adversary_fremdrepo_1598.py` in echten temporären Git-Repos (Bau-Repo plus Fremdrepo `kb`): Stempel-Inhalt, konfliktfreies Aufsetzen, Konflikt mit gelöstem Rebase (Nachprüfung fällig, Gate offen), Nacharbeit (gesperrt). Dazu die Suiten zu #289, #1006, #1081.
+
+## Definition of Done
+
+- Neuer Test rot vor, grün nach der Änderung.
+- Bestehende Adversary-Tests grün, Notizdatei vorhanden, Version veröffentlicht.
