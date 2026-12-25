@@ -38,7 +38,7 @@ def test_ac3_haenger_nach_start_bleibt_broken(project):
     cmd = 'touch "$QA_GATE_START_FILE"; sleep 30'
     r = _run(project, cmd, start_signal=True, run_timeout=1, wait_timeout=30)
     assert r.returncode == 1, _out(r)
-    assert _verdict(project).startswith("BROKEN:Timeout"), _out(r)
+    assert _verdict(project).startswith("ABORTED:Timeout"), _out(r)
 
 
 def test_ac3_exit_fehler_nach_start_bleibt_broken(project):
@@ -59,4 +59,4 @@ def test_ac5_ohne_optin_wie_bisher(project):
     cmd = 'test -z "${QA_GATE_START_FILE:-}" && sleep 3; ' + GREEN
     r = _run(project, cmd, run_timeout=1)
     assert r.returncode == 1, _out(r)
-    assert _verdict(project).startswith("BROKEN:Timeout"), _out(r)
+    assert _verdict(project).startswith("ABORTED:Timeout"), _out(r)

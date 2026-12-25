@@ -180,7 +180,7 @@ def test_timeout_is_broken_and_process_group_killed(project):
     assert time.monotonic() - start < 20, "Timeout griff nicht"
     assert r.returncode == 1, _out(r)
     verdict = _verdict(project)
-    assert verdict.startswith("BROKEN:") and "Timeout" in verdict, _out(r)
+    assert verdict.startswith("ABORTED:") and "Timeout" in verdict, _out(r)
     assert _stamp(project)["exit_code"] != 0
     pid = int(pidfile.read_text().strip())
     deadline = time.monotonic() + 3
