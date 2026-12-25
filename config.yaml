@@ -504,7 +504,8 @@ adversary_coverage_gate:
 # und test_command passendem Lauf-Stempel (qa_gate.py --run); der Datei-Modus
 # `qa_gate.py <datei>` bricht dann ab. Braucht einen gesetzten test_command.
 qa_gate:
-  test_command: ""
+  # #1589: Standard fuer alle Rechner und Arbeitskopien (venv bei Bedarf automatisch)
+  test_command: "bash scripts/run_tests.sh"
   run_timeout: 540
   require_run: false
   # #1033: true = `--run` wartet auf die rechnerweite Volllauf-Sperre
