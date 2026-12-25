@@ -51,7 +51,7 @@ Ausschluss-Datei unterstützen, wäre sie einfacher als ein eigener Zweig.
   meldet keinen Fehler.
 - **AC-5:** Given `release.yml` / When eine Version veröffentlicht wurde / Then aktualisiert ein Schritt
   `plugin-dist` ohne `--force`; scheitert er, ist der Lauf rot (main und Tag bleiben, wie sie sind).
-- **AC-6 (Nachweis nach Auslieferung):** Die erste Fassung nach diesem PR liegt im Zwischenspeicher
+- **AC-6 (nachgelagert):** Nachweis nach Auslieferung: Die erste Fassung nach diesem PR liegt im Zwischenspeicher
   mit ≤ 20 MB, Sitzungsstart-Hooks laufen damit; `docs/artifacts` bleibt auf `main` und unter festen
   Commit-Adressen erreichbar.
 
