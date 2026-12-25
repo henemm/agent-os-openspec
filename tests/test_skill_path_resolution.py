@@ -187,11 +187,11 @@ def test_d3_user_scope_preferred_over_project(tmp_path):
 # ---------------------------------------------------------------------------
 def test_e_all_skills_share_identical_snippet():
     snippet_files = skills_with_snippet()
-    # Die 15 hook-nutzenden Skills (#881: + dirigent; #1158/#1615: Rollen wieder entfernt) müssen alle den Snippet tragen (seit 3.25.0
+    # Die 14 hook-nutzenden Skills (#1615: Rollen, #1617: dirigent entfernt) müssen alle den Snippet tragen (seit 3.25.0
     # inkl. 82-test, 83-user-story und 90-retro, die den Workflow beim
     # Wiedereinstieg mit `#<N>` von der Platte auflösen).
-    assert len(snippet_files) == 15, (
-        f"Erwartet 15 Skills mit Hook-Setup-Snippet, gefunden {len(snippet_files)}: "
+    assert len(snippet_files) == 14, (
+        f"Erwartet 14 Skills mit Hook-Setup-Snippet, gefunden {len(snippet_files)}: "
         f"{snippet_files}"
     )
 

@@ -2,7 +2,7 @@
 
 Dieses Dokument erklärt, was das Framework tut, warum es existiert, und wie die einzelnen Teile zusammenspielen. Es richtet sich sowohl an Entwickler, die mit dem System arbeiten, als auch an Product Owner, die verstehen wollen, welche Absicherungen es gibt und wann sie eingreifen.
 
-Wer das Plugin nur benutzen will, beginnt mit der [Bedienung](bedienung.md). Ganze Vorhaben: [Dirigent](dirigent.md).
+Wer das Plugin nur benutzen will, beginnt mit der [Bedienung](bedienung.md). Rechnerdatei und Auslastung: [Dirigent](dirigent.md).
 
 ---
 
@@ -503,7 +503,6 @@ Nützlich für: Prozess-Verbesserungen, Team-Reflektionen, Schätzungs-Kalibrier
 | `/83-user-story` | — | JTBD-basierte User Story Discovery |
 | `/90-retro` | nach 8 | Abgeschlossenen Workflow analysieren |
 | `/99-reset` | — | Workflow abschließen oder abbrechen |
-| `/dirigent` | — | Ganzes Epic vom Dienst abarbeiten lassen ([Dirigent](dirigent.md)) |
 
 ---
 

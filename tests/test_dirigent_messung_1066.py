@@ -42,7 +42,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "core" / "hooks"))
 
 SSH_PRAEFIX = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "--"]
-JETZT = 1_800_000_000.0
 
 MEMINFO = """MemTotal:       16314264 kB
 MemFree:          812344 kB
@@ -315,9 +314,8 @@ def test_ac5_ausfall_einzeln(tmp_path):
 
 # --- AC-6 -------------------------------------------------------------------------------
 
-def test_ac6_alles_gescheitert(tmp_path, monkeypatch):
-    # Keine Messung gelingt: messen -> None; Dienst schreibt `kapazitaet` ohne lage.py,
-    # nichts gesperrt.
+def test_ac6_alles_gescheitert():
+    # Keine Messung gelingt: messen -> None.
     def wirft(argv):
         raise subprocess.TimeoutExpired(list(argv), 5)
 
@@ -325,32 +323,6 @@ def test_ac6_alles_gescheitert(tmp_path, monkeypatch):
            "Anderer": {"plaetze": 2, "ssh": "host-a"}}
     assert _m().messen(cfg, lauf=wirft) is None
     assert _m().messen(cfg, lauf=lambda argv: "unlesbar\n") is None
-
-    import dirigent_dienst
-    r = _r()
-    echt = r.kapazitaet_holen
-    holen = []
-
-    def holen_mit_ausfall(*a, **k):
-        holen.append(1)
-        return echt(lauf=wirft)
-
-    monkeypatch.setattr(r, "kapazitaet_holen", holen_mit_ausfall)
-    ordner = tmp_path / "dirigent"
-    ordner.mkdir()
-    (ordner / "rechner.json").write_text(json.dumps(cfg))
-    monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(ordner))
-
-    assert dirigent_dienst._gesperrt(JETZT) == set()
-
-    assert holen == [1]
-    zeilen = [json.loads(z) for z in (ordner / "dirigent.log").read_text().splitlines()
-              if z.strip()]
-    kap = [z for z in zeilen if z["aktion"].get("art") == "kapazitaet"]
-    assert len(kap) == 1
-    assert kap[0]["auftrag"] == "kapazitaet"
-    assert "lage.py" not in kap[0]["ergebnis"]
-    assert "--kapazitaet" not in kap[0]["ergebnis"]
 
 
 # --- AC-7 -------------------------------------------------------------------------------
@@ -379,5 +351,3 @@ def test_ac7_schalter_und_kein_lage(monkeypatch):
             if "--kapazitaet" in zeile or '"lage.py"' in zeile or "'lage.py'" in zeile:
                 treffer.append(f"{pfad.relative_to(REPO_ROOT)}:{nr}")
     assert treffer == []
-    doku = (REPO_ROOT / "core" / "commands" / "dirigent.md").read_text(encoding="utf-8")
-    assert "lage.py --kapazitaet" not in doku

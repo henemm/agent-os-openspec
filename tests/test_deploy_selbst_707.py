@@ -302,7 +302,7 @@ def test_embeds_full_skill_other_skills_unchanged():
         if expected:
             full.add(name)
     # #926: 99-reset ist per Skill aufrufbar und daher kein Voll-Alias mehr
-    assert full == {"80-workflow", "81-add-artifact", "dirigent"}, full  # #881; #1615: Rollen entfernt
+    assert full == {"80-workflow", "81-add-artifact"}, full  # #881; #1615: Rollen entfernt; #1617: dirigent entfernt
 
     # synthetische Faelle: Semantik ueber das Flag bleibt
     assert sync.embeds_full_skill("---\ndescription: x\ndisable-model-invocation: true\n---\n# X\n")

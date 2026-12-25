@@ -1,5 +1,8 @@
 """#1046: Dirigent erkennt Sitzungen in anderen Arbeitsordnern.
 
+#1617: Der alte Dirigenten-Dienst ist geloescht; die Datei ist auf die weiterlebenden
+Teile zugeschnitten. Unten genannte Vertraege alter Dienst-Module gelten nicht mehr.
+
 Spec: docs/specs/fast/fix-1046-arbeitsordner.md (AC-1 bis AC-6).
 
 Vertraege, die diese Tests festlegen:
@@ -25,12 +28,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "core" / "hooks"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from test_dirigent_epic_916 import JETZT, MIN  # noqa: E402
 
 ISSUE_REPO = "aufgaben-repo"
 ORDNER = "bau-ordner"
 ANDERES_REPO = "zweites-repo"
-PLAETZE = {"iMac": 5, "Server": 2, "MacBook Pro": 4, "MacBook Air": 0}
 
 
 def _cfg(**eintraege):
@@ -125,28 +126,6 @@ def test_ac1_sitzung_auf_anderem_rechner_mit_eintrag(monkeypatch):
     assert [(s["machine"], s["repo"]) for s in sitzungen] == [("iMac", ISSUE_REPO)]
 
 
-def test_ac1_ist_blockiert_doppelstart(tmp_path, monkeypatch):
-    import dirigent
-    _welt(monkeypatch, {"Server": [_agent(_wt(name="issue-88"))]},
-          _cfg(Server={ISSUE_REPO: [ORDNER]}))
-    soll = [{"n": 88, "status": "open", "labels": [], "pr_offen": False, "vorgaenger": []}]
-    d = {"repo": ISSUE_REPO, "plaetze": dict(PLAETZE),
-         "gestartet_um": {"88": {"rechner": "Server", "ts": JETZT - 10 * MIN}}}
-    ist = dirigent._ist(tmp_path, d, soll, JETZT)
-    starts = [a["issue"] for a in dirigent.plan(soll, ist, PLAETZE, JETZT) if a["art"] == "starten"]
-    assert 88 not in starts
-
-
-def test_ac1_dienst_ist_sammeln_sieht_sitzung(tmp_path, monkeypatch):
-    import dirigent_dienst as dd
-    _welt(monkeypatch, {"Server": [_agent(_wt(), tokens={"issue": "88"})]},
-          _cfg(Server={ISSUE_REPO: [ORDNER]}))
-    monkeypatch.setattr(dd, "repo_ordner", lambda repo: str(tmp_path))
-    soll = [{"n": 88, "status": "open", "labels": [], "repo": ISSUE_REPO}]
-    ist = dd.ist_sammeln({"repo": ISSUE_REPO}, soll, JETZT)
-    assert [s["issue"] for s in ist["sitzungen"]] == [88]
-
-
 # --- AC-2: Eintrag gilt nur fuer seinen Rechner ------------------------------------
 
 def test_ac2_gleiche_sitzung_nur_auf_rechner_mit_eintrag(monkeypatch):
@@ -168,57 +147,8 @@ def test_ac2_eintrag_anderer_rechner_ordnet_nicht_zu(monkeypatch):
 
 # --- AC-3: alle Teile registriert -> kein Stillstand ---------------------------------
 
-def _teil(n, status="open", labels=(), **extra):
-    return dict({"n": n, "status": status, "labels": list(labels), "repo": ISSUE_REPO}, **extra)
-
-
-def test_ac3_alle_registriert_kein_stillstand():
-    import dirigent_po
-    soll = [_teil(5), _teil(6), _teil(7, labels=["status:deferred"]), _teil(4, status="closed")]
-    ist = {"sitzungen": [], "gestartet": {}, "claims": [5, 6], "arbeitsordner": True}
-    assert dirigent_po._steht(soll, ist, []) is False
-
-
-def test_ac3_fremde_teile_zaehlen_nicht():
-    import dirigent_po
-    soll = [_teil(5), dict(_teil(9), repo=ANDERES_REPO, fremd=True)]
-    ist = {"sitzungen": [], "gestartet": {}, "claims": [5], "arbeitsordner": True}
-    assert dirigent_po._steht(soll, ist, []) is False
-
-
-def test_ac3_ist_sammeln_meldet_arbeitsordner(tmp_path, monkeypatch):
-    import dirigent_dienst as dd
-    _welt(monkeypatch, {"Server": []}, _cfg(iMac={ISSUE_REPO: [ORDNER]}))
-    monkeypatch.setattr(dd, "repo_ordner", lambda repo: str(tmp_path))
-    soll = [_teil(5), dict(_teil(9), repo=ANDERES_REPO, fremd=True)]
-    ist = dd.ist_sammeln({"repo": ISSUE_REPO}, soll, JETZT)
-    assert ist["arbeitsordner"] is True
-
 
 # --- AC-4: ein Teil nicht registriert -> Stillstand wie bisher -----------------------
-
-def test_ac4_ein_teil_nicht_registriert_steht():
-    import dirigent_po
-    soll = [_teil(5), _teil(6)]
-    ist = {"sitzungen": [], "gestartet": {}, "claims": [5], "arbeitsordner": True}
-    assert dirigent_po._steht(soll, ist, []) is True
-
-
-def test_ac4_registrierter_zurueckgestellter_teil_zaehlt_nicht():
-    # Nur Zurueckgestelltes offen ist seit #1044 nie Stillstand; hier ein weiterer offener Teil.
-    import dirigent_po
-    soll = [_teil(7, labels=["status:deferred"]), _teil(8)]
-    ist = {"sitzungen": [], "gestartet": {}, "claims": [7], "arbeitsordner": True}
-    assert dirigent_po._steht(soll, ist, []) is True
-
-
-def test_ac4_ist_sammeln_ohne_eintrag_fuer_eigenes_repo(tmp_path, monkeypatch):
-    import dirigent_dienst as dd
-    _welt(monkeypatch, {"Server": []}, _cfg(iMac={ISSUE_REPO: [ORDNER]}))
-    monkeypatch.setattr(dd, "repo_ordner", lambda repo: str(tmp_path))
-    soll = [_teil(5), dict(_teil(9), repo=ANDERES_REPO)]
-    ist = dd.ist_sammeln({"repo": ISSUE_REPO}, soll, JETZT)
-    assert not ist.get("arbeitsordner")
 
 
 # --- AC-5: ohne oder mit kaputtem Eintrag unveraendert -------------------------------
@@ -230,13 +160,6 @@ def test_ac5_ohne_eintrag_keine_zuordnung(monkeypatch):
     sitzungen, alle = _sammeln()
     assert [str(s["issue"]) for s in sitzungen] == ["89"]
     assert alle[0]["repo"] == ORDNER
-
-
-def test_ac5_ohne_eintrag_stillstand_wie_bisher():
-    import dirigent_po
-    soll = [_teil(5)]
-    ist = {"sitzungen": [], "gestartet": {}, "claims": [5]}
-    assert dirigent_po._steht(soll, ist, []) is True
 
 
 def test_ac5_falsche_typen_werden_ignoriert():
@@ -297,30 +220,6 @@ def test_ac7_plugin_datei_wirkt_ohne_henemm_infra(tmp_path, monkeypatch, _plugin
         {dirigent_rechner.systemname(): 1}
 
 
-def test_ac7_plugin_datei_gilt_allein_plaetze_aus_laden(tmp_path, monkeypatch, _plugin_ordner):
-    import dirigent_dienst as dd
-    import dirigent_rechner
-    _plugin_datei(_plugin_ordner, {"Server": {"plaetze": 9}})  # ohne arbeitsordner
-    _welt(monkeypatch, {"Server": [_agent(_wt(), tokens={"issue": "88"})]},
-          _cfg(Server={ISSUE_REPO: [ORDNER]}))
-    monkeypatch.setattr(dd, "repo_ordner", lambda repo: str(tmp_path))
-    assert dirigent_rechner.arbeitsordner_zuordnung() == {}
-    assert _sammeln()[0] == []
-    ist = dd.ist_sammeln({"repo": ISSUE_REPO}, [_teil(88)], JETZT)
-    assert not ist["arbeitsordner"]
-    assert ist["plaetze"]["Server"] == 2
-
-
-def test_ac7_plugin_datei_setzt_arbeitsordner_im_dienst(tmp_path, monkeypatch, _plugin_ordner):
-    import dirigent_dienst as dd
-    _plugin_datei(_plugin_ordner, {"iMac": {"arbeitsordner": {ISSUE_REPO: [ORDNER]}}})
-    _welt(monkeypatch, {"Server": [], "iMac": []}, _cfg())
-    monkeypatch.setattr(dd, "repo_ordner", lambda repo: str(tmp_path))
-    ist = dd.ist_sammeln({"repo": ISSUE_REPO}, [_teil(5)], JETZT)
-    assert ist["arbeitsordner"] is True
-    assert ist["plaetze"]["iMac"] == 5
-
-
 def test_ac7_ohne_plugin_datei_rueckfall(monkeypatch):
     import dirigent_rechner
     _welt(monkeypatch, {"Server": []}, _cfg(Server={ISSUE_REPO: [ORDNER]}))
@@ -339,11 +238,3 @@ def test_ac7_kaputte_plugin_datei_rueckfall(monkeypatch, _plugin_ordner, inhalt)
 
 # --- F002: nur offene, nicht zurueckgestellte Teile bestimmen die eigenen Repos --------
 
-def test_f002_geschlossener_oder_zurueckgestellter_teil_ohne_eintrag(tmp_path, monkeypatch):
-    import dirigent_dienst as dd
-    _welt(monkeypatch, {"Server": []}, _cfg(Server={ISSUE_REPO: [ORDNER]}))
-    monkeypatch.setattr(dd, "repo_ordner", lambda repo: str(tmp_path))
-    soll = [_teil(5), dict(_teil(6, status="closed"), repo=ANDERES_REPO),
-            dict(_teil(7, labels=["status:deferred"]), repo=ANDERES_REPO)]
-    ist = dd.ist_sammeln({"repo": ISSUE_REPO}, soll, JETZT)
-    assert ist["arbeitsordner"] is True

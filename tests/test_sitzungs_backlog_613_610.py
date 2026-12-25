@@ -38,11 +38,6 @@ from test_naechster_vorschlag_589 import (  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 
-def _hu():
-    sys.path.insert(0, str(HOOKS_DIR))
-    import hook_utils  # noqa: PLC0415
-    return hook_utils
-
 
 def _ns():
     sys.path.insert(0, str(HOOKS_DIR))
@@ -561,16 +556,6 @@ def _fake_gh(antworten: dict):
             raise got
         return got
     return gh_json
-
-
-def test_1003_dirigent_soll_folgt_nie_dem_eltern_epic(monkeypatch):
-    """Prueferbefund F001: der Dirigent startet nie Teile des Eltern-Epics."""
-    ns = _ns()
-    import dirigent as d  # noqa: PLC0415
-    monkeypatch.setattr(ns, "_gh_json", _fake_gh({
-        "issues/5": _iss(5), "issues/5/parent": _iss(2913, labels=["epic"]),
-        "issues/2913/sub_issues": [_iss(3003, "Teil des Eltern-Epics")], "pulls": []}))
-    assert d._soll("/x", 5) == []
 
 
 def test_1003_offener_pr_ist_kein_textkind(tmp_path):
