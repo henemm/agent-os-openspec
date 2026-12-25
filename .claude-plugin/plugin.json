@@ -1,0 +1,9 @@
+{
+  "name": "agent-os-openspec",
+  "version": "4.120.0",
+  "description": "8-Phase Workflow Engine with TDD Enforcement for Claude Code",
+  "author": {
+    "name": "henemm",
+    "email": "henemm.gmbh@gmail.com"
+  }
+}

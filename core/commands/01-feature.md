@@ -1,0 +1,31 @@
+# Feature planen oder aendern
+
+Starte nach Schritt 0 den `feature-planner` Agenten — eigener Agent-Typ, Start **ohne `model`** (#577):
+
+```
+Agent(subagent_type="feature-planner", description="Feature planen", prompt="
+  Anfrage: $ARGUMENTS
+  Gefundenes Issue: [#N oder keins, aus Schritt 0]
+  Modus: [NEU oder AENDERUNG]")
+```
+
+**Fallback, wenn der Typ fehlt:** feature-planner → `agent-os-openspec:feature-planner`, sonst `Agent(subagent_type="general-purpose", model="sonnet", prompt="Lies zuerst .claude/agents/feature-planner.md und folge ihr. …")`.
+
+Hintergrund (Begründungen, Sonderfälle): `docs/befehle/01-feature.md` im Plugin-Ordner — nur bei Bedarf lesen.
+
+## Schritt 0: GitHub Issues durchsuchen (IMMER ZUERST)
+
+`gh issue list --label "enhancement" --state open` und `gh issue list --search "$ARGUMENTS" --state open`. Kein passendes Issue → `feature-planner` legt eines an.
+
+## Workflow
+
+1. **Modus:** NEU oder AENDERUNG (Ist-Zustand, Delta)?
+2. Zweck in 2–3 Sätzen **vom PO bestätigen lassen, bevor ein Issue angelegt wird** (#187)
+3. Bestehende Systeme pruefen (KRITISCH!), Scoping (max. 4-5 Dateien, +/-250 LoC)
+4. **NEU:** Proposal in `openspec/changes/[feature-name]/`; **AENDERUNG:** Spec in `openspec/specs/` aktualisieren
+
+## STOP-Bedingungen
+
+Nachfragen bei unklarem Intent, unbestätigtem Zweck (dann kein Issue), Scoping überschritten oder bestehendem System (erweitern oder neu?).
+
+**KEINE direkte Implementierung ohne Spec-Freigabe!**

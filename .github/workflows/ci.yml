@@ -1,0 +1,113 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    # release/**: Versions-Commit des Notiz-Wegs (#1326), geschoben von release.yml
+    branches: [main, "release/**"]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    # Haengender Test: Job endet rot statt ohne Grenze (#1357)
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # release/**: Elterncommit und Tags fuer den Testumfang (#1326)
+          fetch-depth: ${{ startsWith(github.ref, 'refs/heads/release/') && '0' || '1' }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install pytest pyyaml pytest-xdist pytest-timeout
+      - name: Testumfang bestimmen
+        # Auf release/** kurz nur bei Tested-Nachweis des Elterncommits UND
+        # identischem Nachbau per `release_notes.py build`; sonst voll (#1326).
+        id: scope
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SCOPE=full
+          if [ "${{ github.event_name }}" = "push" ] && case "$GITHUB_REF" in refs/heads/release/*) true;; *) false;; esac; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            OUT=$(python3 scripts/release_notes.py scope --root . --parent HEAD~1 --commit HEAD) || OUT=""
+            echo "$OUT"
+            if printf '%s\n' "$OUT" | grep -qx 'SCOPE=short'; then
+              SCOPE=short
+              echo "tests=$(printf '%s\n' "$OUT" | sed -n 's/^TESTS=//p')" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          echo "scope=$SCOPE" >> "$GITHUB_OUTPUT"
+      - name: Run test suite
+        # parallel auf allen Kernen (pytest-xdist, #640)
+        if: steps.scope.outputs.scope != 'short'
+        run: python3 -m pytest tests/ -q -n auto --timeout=300
+      - name: Run versionsabhaengige Tests (release/**, #1326)
+        if: steps.scope.outputs.scope == 'short'
+        run: python3 -m pytest ${{ steps.scope.outputs.tests }} -q -n auto --timeout=300
+
+  spec-gate:
+    # Serverseitige Nachpruefung: lokale Hooks sind abschaltbar, und
+    # .claude/workflows/ ist gitignored — die CI sieht nur committete Dateien.
+    # Aussteigen fuer einen einzelnen PR: Commit-Trailer 'Spec-Gate: skip <Grund>'.
+    # Auf release/** (Versions-Commit, #1326) per `if` uebersprungen: ein
+    # uebersprungener Pflicht-Check gilt als erfuellt.
+    if: github.event_name == 'pull_request' && !startsWith(github.ref, 'refs/heads/release/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Spec- und Briefing-Gate
+        run: |
+          python3 scripts/ci_spec_gate.py \
+            --base "origin/${{ github.event.pull_request.base.ref }}"
+
+  adversary-gate:
+    # Serverseitige Nachpruefung des Adversary-Nachweises (#325): jede geaenderte
+    # Code-Datei braucht einen im PR enthaltenen, gestempelten Dialog, der sie an
+    # den PR-Stand bindet. Modus block (Config des Basis-Branches).
+    # Aussteigen fuer einen einzelnen PR: Commit-Trailer 'Adversary-Gate: skip <Grund>'.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Basis holen
+        run: |
+          git fetch --no-tags origin \
+            "+refs/heads/${{ github.event.pull_request.base.ref }}:refs/remotes/origin/${{ github.event.pull_request.base.ref }}"
+      - name: Adversary-Gate
+        run: |
+          python3 scripts/ci_adversary_gate.py \
+            --base "origin/${{ github.event.pull_request.base.ref }}"
+
+  release-readiness:
+    # Ein Versions-Bump, der nach dem Merge release.yml zum Scheitern bringt,
+    # faellt sonst erst POST-MERGE auf — der Job wird rot, niemand schaut in
+    # die Actions (Issue #204: 3.27.1/3.27.2 nie getaggt). Greift nur, wenn
+    # dieser PR die Version in plugin.json aendert; gewoehnliche PRs mit
+    # gefuelltem Unreleased-Abschnitt bleiben gruen.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Release-Bereitschaft und Notizdateien pruefen (#1326)
+        run: |
+          python3 scripts/release_check.py --pr-gate \
+            --base "origin/${{ github.event.pull_request.base.ref }}"

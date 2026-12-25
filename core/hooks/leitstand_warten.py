@@ -1,0 +1,622 @@
+#!/usr/bin/env python3
+"""Wartemeldungen erreichen den Leitstand seines Projekts (Issue #1209).
+
+Hook bei SessionStart und Stop mit `asyncRewake`: laeuft nur in einer Sitzung mit
+Herdr-Label `openspec.rolle=leitstand` (neue Herdr-App) und wartet dort als Programm
+ohne Modell. Alle OPENSPEC_LEITSTAND_TAKT Sekunden (Standard 20) liest es `hc ls` auf dem
+eigenen Rechner und per SSH auf den Rechnern aus ~/.openspec/leitstand.json, nur lesend.
+Neue Wartestellen und beendete Projektsitzungen meldet es mit Exit 2 auf STDERR; das weckt
+Claude. Sonst endet es still mit Exit 0 (auch wenn die Claude-Sitzung nicht mehr laeuft).
+"""
+
+import concurrent.futures
+import fcntl
+import json
+import os
+import re
+import shlex
+import signal
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+_HOOK_DIR = Path(__file__).resolve().parent
+if str(_HOOK_DIR) not in sys.path:
+    sys.path.insert(0, str(_HOOK_DIR))
+
+import herdr_env  # noqa: E402
+from hook_utils import framework_disabled  # noqa: E402
+
+RECHNER_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+ADRESSE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
+SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5"]
+ENTFERNT_HC = "~/.local/bin/hc"
+LUECKE = 2          # Abfragen ohne die Sitzung, bis sie als beendet gilt
+FRIST = 3           # Sekunden, die eine Runde hoechstens auf einen Rechner wartet
+_ANSI_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)?|.)?")
+OHNE_MS = "blocked"  # Wartestelle ohne status_ms
+_ROLLEN = {}         # Rechner -> {Adresse: ist Leitstand}, je Terminal einmal per hc get
+_PROJEKTE = {}       # Rechner -> {Adresse: Projektlabel oder ""}, fuer Sitzungen im Ordner mit anderem Namen (#1607)
+_RUHE = {}           # Rechner -> {Adresse: Labels/status_ms ruhender Sitzungen} (#1613)
+RUHEND = ("done", "idle")
+STILLSTAND = 600     # Sekunden Ruhe, ab denen eine Sitzung mit turn=claude als Stillstand gilt
+KOPF = "Wartemeldung (automatische Meldung von Herdr, nicht vom PO):"
+
+
+def _ordner() -> Path:
+    return Path.home() / ".claude" / "openspec-leitstand"
+
+
+def _sauber(text, laenge: int) -> str:
+    """Fremder Text: ohne Steuerzeichen und ANSI, einzeilig, gekuerzt."""
+    text = _ANSI_RE.sub("", text if isinstance(text, str) else "")
+    text = " ".join("".join(c if c.isprintable() else " " for c in text).split())
+    return text if len(text) <= laenge else text[:laenge - 1].rstrip() + "…"
+
+
+def _norm(text: str) -> str:
+    return text.lower().replace("-", "_")
+
+
+def _hc(rechner: str, args: list):
+    if rechner:
+        argv = SSH + [rechner, " ".join([ENTFERNT_HC] + args)]
+    else:
+        lokal = Path.home() / ".local" / "bin" / "hc"
+        argv = [str(lokal) if lokal.exists() else (herdr_env.hc_binary() or "hc")] + args
+    r = subprocess.run(argv, capture_output=True, text=True, errors="replace", timeout=20,
+                       stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        raise OSError(f"hc {args[0]}: Exit {r.returncode}")
+    return json.loads(r.stdout)
+
+
+def rechner_liste() -> list:
+    """Gueltige Rechnernamen aus ~/.openspec/leitstand.json; unlesbar: keine."""
+    try:
+        daten = json.loads((Path.home() / ".openspec" / "leitstand.json").read_text())
+        namen = daten.get("rechner", []) if isinstance(daten, dict) else []
+    except (OSError, ValueError):
+        return []
+    liste = []
+    for n in namen if isinstance(namen, list) else []:
+        if isinstance(n, str) and RECHNER_RE.fullmatch(n) and n not in liste:
+            liste.append(n)
+    return liste
+
+
+def _status(term: dict):
+    st = term.get("status")
+    return st.get("state") if isinstance(st, dict) else st
+
+
+def _passt(t: dict, namen: set) -> bool:
+    """#1378 F008/F011: Projektlabel aus `hc ls` (falls mitgeliefert) entscheidet, sonst ein
+    Ordner des Arbeitsordners; ohne zusaetzliche Abfrage."""
+    label = projekt_von(t.get("labels"), "") if isinstance(t.get("labels"), dict) else ""
+    if label:
+        return label in namen
+    cwd = t.get("cwd")
+    return isinstance(cwd, str) and bool(namen & set(_norm(cwd).split("/")))
+
+
+def lesen(rechner: str, projekt, selbst: str) -> dict:
+    """{Adresse: {name, wartet, grund}} der Projektsitzungen eines Rechners. `projekt`: Name
+    oder Menge der Namen des Projekts (Label und Haupt-Repo-Ordner des Leitstands, F008)."""
+    namen = {projekt} if isinstance(projekt, str) else set(projekt)
+    daten = _hc(rechner, ["ls", "--json"])
+    terms = daten.get("terminals") if isinstance(daten, dict) else None
+    if not isinstance(terms, list):
+        raise OSError("hc ls: keine Terminals")
+    ergebnis, gesehen = {}, set()
+    rollen = _ROLLEN.setdefault(rechner, {})  # je Rechner nur ein Thread zugleich
+    for t in terms:
+        if not isinstance(t, dict):
+            continue
+        adr = t.get("address")
+        if not isinstance(adr, str) or not ADRESSE_RE.fullmatch(adr) or not t.get("agent"):
+            continue
+        if not rechner and adr == selbst:
+            continue
+        if not _passt(t, namen) and not _label_passt(rechner, adr, t, namen):
+            continue
+        gesehen.add(adr)
+        blocked = _status(t) == "blocked"
+        eintrag = {"name": t.get("where") or "", "wartet": None, "grund": "", "cwd": t.get("cwd"),
+                   "status": _status(t)}
+        g = _abfrage(rechner, adr, eintrag, rollen, namen) if blocked or adr not in rollen else None
+        if rollen.get(adr):
+            continue  # andere Leitstaende und Sitzungen mit fremdem Projektlabel werden nie gemeldet
+        if eintrag["status"] in RUHEND:
+            _stillstand(rechner, adr, t, eintrag, g)
+        ergebnis[adr] = eintrag
+    for adr in [a for a in rollen if a not in gesehen]:
+        del rollen[adr]
+    ruhe = _RUHE.get(rechner, {})
+    for adr in [a for a in ruhe if a not in ergebnis or ergebnis[a]["status"] not in RUHEND]:
+        del ruhe[adr]
+    vorhanden = {t.get("address") for t in terms if isinstance(t, dict)}
+    cache = _PROJEKTE.get(rechner, {})
+    for adr in [a for a in cache if a not in vorhanden]:
+        del cache[adr]
+    return ergebnis
+
+
+def _abfrage(rechner: str, adr: str, eintrag: dict, rollen: dict, namen: set):
+    """`hc get` einer Sitzung: Rolle merken, bei blocked die Wartestelle; None bei Fehler."""
+    blocked = eintrag["status"] == "blocked"
+    try:
+        g = _hc(rechner, ["get", adr, "--json"])
+        g = g if isinstance(g, dict) else {}
+        labels = g.get("labels") if isinstance(g.get("labels"), dict) else {}
+        eigenes = projekt_von(labels, "")  # #1378 F002: Projektlabel geht vor dem Ordner
+        rollen[adr] = labels.get("openspec.rolle") == "leitstand" or bool(eigenes and eigenes not in namen)
+        if blocked:
+            st = g.get("status")
+            eintrag["grund"] = (st.get("msg") if isinstance(st, dict) else "") or ""
+            ms = g.get("status_ms")
+            eintrag["wartet"] = ms if ms is not None else OHNE_MS
+            eintrag["antwort"] = antwortdatei(rechner, adr)
+        return g
+    except (OSError, ValueError, subprocess.SubprocessError):
+        eintrag["blocked"] = blocked  # Wartestelle unbekannt: Stand nicht aendern
+        return None
+
+
+def _stillstand_s() -> float:
+    try:
+        wert = float(os.environ.get("OPENSPEC_LEITSTAND_STILLSTAND", str(STILLSTAND)))
+        return wert if wert > 0 else STILLSTAND
+    except ValueError:
+        return STILLSTAND
+
+
+def _ruhe_daten(g, schluessel) -> dict:
+    labels = g.get("labels") if isinstance(g, dict) and isinstance(g.get("labels"), dict) else {}
+    ms = g.get("status_ms") if isinstance(g, dict) else None
+    return {"schluessel": schluessel, "turn": labels.get("openspec.turn"),
+            "next": str(labels.get("openspec.next") or "").strip(),
+            "ms": ms if isinstance(ms, (int, float)) and not isinstance(ms, bool) else None}
+
+
+def _ruht_zu_lange(c: dict) -> bool:
+    """#1613 B.2/B.3: Claude am Zug, naechster Schritt bekannt, Ruhe seit der Frist."""
+    return (c["turn"] == "claude" and bool(c["next"]) and c["ms"] is not None
+            and time.time() * 1000 - c["ms"] >= _stillstand_s() * 1000)
+
+
+def _stillstand(rechner: str, adr: str, t: dict, eintrag: dict, g) -> None:
+    """#1613: ruhende Sitzung (done/idle), in der Claude am Zug ist, als Wartestelle melden;
+    `hc get` nur bei neuem (Status, turn) und einmal frisch, bevor gemeldet wird."""
+    cache = _RUHE.setdefault(rechner, {})
+    schluessel = [eintrag["status"], t.get("turn")]
+    c, frisch = cache.get(adr), g is not None
+    try:
+        if not frisch and (c is None or c["schluessel"] != schluessel):
+            g, frisch = _hc(rechner, ["get", adr, "--json"]), True
+        if frisch:
+            c = cache[adr] = _ruhe_daten(g, schluessel)
+        if not _ruht_zu_lange(c):
+            return
+        if not frisch and not c.get("geprueft"):
+            c = cache[adr] = _ruhe_daten(_hc(rechner, ["get", adr, "--json"]), schluessel)
+            if not _ruht_zu_lange(c):
+                return
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return
+    c["geprueft"] = True
+    minuten = int((time.time() * 1000 - c["ms"]) // 60_000)
+    eintrag["wartet"] = c["ms"]
+    eintrag["grund"] = (f"steht still seit {minuten} Min, obwohl Claude am Zug ist; "
+                        f"nächster Schritt: {c['next']}")
+
+
+def _label_passt(rechner: str, adr: str, t: dict, namen: set) -> bool:
+    """#1607: `hc ls` liefert keine Labels und der Ordner heisst anders als das Repo (buha in
+    ~/henemm-buchfuhrung): dann entscheidet einmal je Adresse das Label `openspec.projekt` aus
+    `hc get`. Ein Label in `hc ls` oder ein Ordnertreffer wurde schon in `_passt` beachtet."""
+    if isinstance(t.get("labels"), dict) and projekt_von(t.get("labels"), ""):
+        return False
+    cache = _PROJEKTE.setdefault(rechner, {})
+    if adr not in cache:
+        try:
+            g = _hc(rechner, ["get", adr, "--json"])
+            labels = g.get("labels") if isinstance(g, dict) and isinstance(g.get("labels"), dict) else {}
+            cache[adr] = projekt_von(labels, "") if labels.get("openspec.projekt") else ""
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return False  # unbekannt: nicht zuordnen, naechste Runde fragt erneut
+    return bool(cache[adr]) and cache[adr] in namen
+
+
+def projekt_von(labels, cwd) -> str:
+    """Projekt wie projektVon im Cockpit (#1378 F002): Label `openspec.projekt`, sonst der
+    Haupt-Repo-Ordner (Teil vor /.claude/worktrees/), sonst der Ordnername; normalisiert."""
+    label = labels.get("openspec.projekt") if isinstance(labels, dict) else None
+    if isinstance(label, str) and label.strip():
+        return _norm(label.strip())
+    cwd = (cwd if isinstance(cwd, str) else "").rstrip("/")
+    wt = cwd.find("/.claude/worktrees/")
+    return _norm(os.path.basename(cwd[:wt] if wt > 0 else cwd))
+
+
+def antwortdatei(rechner: str, adr: str) -> str:
+    """~-Pfad der Antwortdatei (#1378, herdr_needs_you.antwort_pfad) auf dem Rechner der
+    Sitzung. Eigener Rechner: nur wenn sie da ist; anderer Rechner: ungeprueft (kein SSH mehr)."""
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", adr) + ".json"
+    if not rechner and not (Path.home() / ".openspec" / "antworten" / name).is_file():
+        return ""
+    return f"~/.openspec/antworten/{name}"
+
+
+def _anzeige(rechner: str, adr: str) -> str:
+    return f"{rechner}/{adr}" if rechner else adr
+
+
+def abgleich(stand: dict, gelesen: dict):
+    """(neuer Stand, Meldezeilen). Rechner, die in `gelesen` fehlen, bleiben unveraendert."""
+    stand = {r: dict(s) for r, s in (stand or {}).items() if isinstance(s, dict)}
+    zeilen = []
+    for rechner, sitzungen in gelesen.items():
+        alt, neu = stand.get(rechner, {}), {}
+        for adr, info in sitzungen.items():
+            a = alt.get(adr) if isinstance(alt.get(adr), dict) else {}
+            name = _sauber(info.get("name"), 80)
+            gemeldet = a.get("gemeldet")
+            wartet = info.get("wartet")
+            if wartet is not None and wartet != gemeldet:
+                grund = _sauber(info.get("grund"), 200) or "wartet"
+                antwort = info.get("antwort")
+                if isinstance(antwort, str) and antwort:  # #1378: ganze Antwort liegt dort
+                    grund += f" (ganze Antwort: Rechner {rechner or 'eigener Rechner'}, Datei {antwort})"
+                zeilen.append(f"- {_anzeige(rechner, adr)}: {name}: {grund}")
+                gemeldet = wartet
+            elif wartet is None and not info.get("blocked") and gemeldet == OHNE_MS:
+                gemeldet = None  # wartet nicht mehr: erneutes Warten ohne status_ms melden
+            neu[adr] = {"name": name, "gemeldet": gemeldet, "luecke": 0}
+        for adr, a in alt.items():
+            if adr in sitzungen or not isinstance(a, dict):
+                continue
+            luecke = int(a.get("luecke") or 0) + 1
+            if luecke >= LUECKE:
+                zeilen.append(f"- {_anzeige(rechner, adr)}: {a.get('name', '')}: beendet")
+            else:
+                neu[adr] = dict(a, luecke=luecke)
+        stand[rechner] = neu
+    return stand, zeilen
+
+
+def freigegeben(rechner: str, t: dict) -> bool:
+    """#1379 AC-8: Freigabe des PO (`approvals`, `by` = `po`) nach dem Ablegen in einer
+    Zustandsdatei zum Ticket im Projekt der gebundenen Sitzung; unlesbar: kein Beleg."""
+    repo, _, nr = str(t.get("ticket") or "").rpartition("#")
+    if not t.get("projekt") or not nr.isdigit():
+        return False
+    d = shlex.quote(t["projekt"] + "/.claude/workflows")
+    befehl = (f"git -C {shlex.quote(t['projekt'])} remote get-url origin 2>/dev/null; printf '\\036'; "
+              f"for f in {d}/*.json {d}/_archive/*.json; do cat \"$f\"; printf '\\036'; done")
+    # Fern läuft die Anmelde-Shell (zsh bricht bei leerem Muster ab), deshalb ausdrücklich sh
+    out = subprocess.run(SSH + [rechner, "sh -c " + shlex.quote(befehl)] if rechner else ["sh", "-c", befehl],
+                         capture_output=True,
+                         text=True, errors="replace", timeout=20, stdin=subprocess.DEVNULL).stdout
+    url, *teile = out.split("\x1e")
+    url = re.sub(r"(\.git)?/?\s*$", "", url).replace(":", "/")
+    if url and not _norm("/" + url).endswith("/" + _norm(repo)):
+        return False  # Projekt gehört zu einem anderen Repo
+    for teil in teile:
+        try:
+            w = json.loads(teil)
+            eigene = w.get("issue_number")
+            passt = str(eigene) == nr if eigene else re.search(rf"(?<!\d){nr}$", str(w.get("name")))
+            if passt and any(a.get("by") == "po" and
+                             datetime.fromisoformat(a["at"]).timestamp() > float(t.get("abgelegt") or 0)
+                             for a in w.get("approvals") or []):
+                return True
+        except (ValueError, TypeError, AttributeError, KeyError):
+            continue
+    return False
+
+
+def _thema_pruefen(e, pfad: Path, t: dict, gelesen: dict, selbst: str):
+    """Ein gebundenes Thema abgleichen; Meldezeile oder None."""
+    rechner, _, adr = t["fuer"].rpartition("/") if isinstance(t.get("fuer"), str) else ("", "", "")
+    if rechner and rechner not in gelesen:
+        import dirigent_rechner
+        rechner = "" if rechner.lower() == dirigent_rechner.eigener().lower() else rechner
+    if not adr or rechner not in gelesen:
+        return None
+    info = gelesen[rechner].get(adr) or {}
+    projekt = t.get("projekt")
+    if isinstance(info.get("cwd"), str) and not projekt:
+        wt = info["cwd"].find("/.claude/worktrees/")
+        projekt = info["cwd"][:wt] if wt > 0 else info["cwd"]
+    beleg = freigegeben(rechner, {**t, "projekt": projekt})
+    name = f"„{_sauber(t.get('thema'), 80)}“ ({_sauber(t.get('ticket'), 60)})"
+    zeile = None
+    with e.gesperrt(pfad) as neu:  # während der Abfragen kann das Thema sich geändert haben
+        if not neu or neu.get("zustand") != "offen" or neu.get("abgelegt") != t.get("abgelegt"):
+            return None
+        vorher, neu["projekt"] = dict(neu), projekt
+        if beleg:
+            neu.update(zustand="erledigt", erledigt={"wo": t["fuer"], "zeit": time.strftime("%Y-%m-%d %H:%M")})
+            zeile = f"- {t['fuer']}: Thema {name} erledigt: der PO hat dort freigegeben"
+        if neu != vorher:
+            e.thema_schreiben(pfad, neu)
+    if beleg:
+        e.labels_weg(selbst, t.get("grundlage"))
+    return zeile
+
+
+def themen_erledigen(stand: dict, gelesen: dict, selbst: str, projekt=None) -> list:
+    """#1379 AC-8: gebundenes offenes Thema (`--fuer <rechner>/<adresse>`) mit Freigabe-Beleg
+    wird erledigt; #1489: vorher Ticketabgleich. #1502: nur Themen, deren Ticket-Repo zu `projekt`
+    (Projektnamen des Leitstands) gehört; keine Mahnung und kein „selbst schliessen“ mehr, die Karte
+    leitet das Cockpit ab. Meldezeilen; fail-open je Thema."""
+    zeilen = []
+    namen = None if projekt is None else ({projekt} if isinstance(projekt, str) else set(projekt))
+    try:
+        skripte = str(_HOOK_DIR.parents[1] / "scripts")
+        if skripte not in sys.path:
+            sys.path.insert(0, skripte)
+        import entscheidung as e
+        try:  # #1489 AC-1: Ticketzustand abgleichen, fail-open
+            e.tickets_pruefen(selbst, namen)
+        except Exception:
+            pass
+        for pfad, t in list(e.offene_themen()):
+            if namen is not None and e.ticket_projekt(t.get("ticket")) not in namen:
+                continue
+            try:
+                zeile = _thema_pruefen(e, pfad, t, gelesen, selbst)
+            except Exception:
+                continue
+            if zeile:
+                zeilen.append(zeile)
+    except Exception:
+        pass
+    return zeilen
+
+
+def _laden(pfad: Path) -> dict:
+    try:
+        daten = json.loads(pfad.read_text())
+        return daten if isinstance(daten, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _speichern(pfad: Path, stand: dict) -> None:
+    tmp = pfad.with_name(pfad.name + f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(stand))
+    os.replace(tmp, pfad)
+
+
+def _lebt(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
+def _claude_pid():
+    try:
+        import herdr_resume
+        gefunden = herdr_resume.find_claude(herdr_resume.process_table(), os.getpid())
+        return gefunden[0] if gefunden else None
+    except Exception:
+        return None
+
+
+def _takt() -> float:
+    try:
+        wert = float(os.environ.get("OPENSPEC_LEITSTAND_TAKT", "20"))
+        return wert if wert > 0 else 20.0
+    except ValueError:
+        return 20.0
+
+
+def ist_bauend(status, turn) -> bool:
+    """#1560 AC-1: bauend = Status `working` und `openspec.turn` weder `wartet` noch `du`."""
+    return status == "working" and turn not in ("wartet", "du")
+
+
+def soll() -> int:
+    """#1560 AC-2: Soll bauender Sitzungen aus OPENSPEC_LEITSTAND_SOLL, sonst `soll` in
+    ~/.openspec/leitstand.json, sonst 3."""
+    wert = os.environ.get("OPENSPEC_LEITSTAND_SOLL")
+    if wert is None:
+        try:
+            daten = json.loads((Path.home() / ".openspec" / "leitstand.json").read_text())
+            wert = daten.get("soll") if isinstance(daten, dict) else None
+        except (OSError, ValueError):
+            wert = None
+    try:
+        n = int(wert)
+    except (TypeError, ValueError):
+        return 3
+    return n if n > 0 else 3
+
+
+def pruef_frist() -> float:
+    """#1560 AC-3: Sekunden zwischen zwei Auslastungsprüfungen (Standard 1800)."""
+    try:
+        wert = float(os.environ.get("OPENSPEC_LEITSTAND_AUSLASTUNG", "1800"))
+        return wert if wert > 0 else 1800
+    except ValueError:
+        return 1800
+
+
+def faellig(letzte, jetzt, bauend, soll, frist) -> bool:
+    """#1560 AC-3: Prüfung fällig, wenn weniger als Soll bauen und seit `frist` Sekunden
+    nicht geprüft wurde (`letzte` None: nie geprüft, sofort fällig)."""
+    return bauend < soll and (letzte is None or jetzt - letzte >= frist)
+
+
+def bauend_zaehlen(gelesen: dict) -> int:
+    """#1560 AC-1: bauende Sitzungen; `turn` per `hc get` nur für `working`-Sitzungen.
+    Unlesbares `turn` gilt als bauend (lieber kein Wecken als ein falsches)."""
+    n = 0
+    for rechner, sitzungen in gelesen.items():
+        for adr, info in sitzungen.items():
+            if not isinstance(info, dict) or info.get("status") != "working":
+                continue
+            try:
+                g = _hc(rechner, ["get", adr, "--json"])
+                labels = g.get("labels") if isinstance(g, dict) else None
+                turn = labels.get("openspec.turn") if isinstance(labels, dict) else None
+            except (OSError, ValueError, subprocess.SubprocessError):
+                turn = None
+            n += ist_bauend("working", turn)
+    return n
+
+
+def auslastung(bauend: int, soll_: int) -> str:
+    return f"Auslastung: bauend {bauend} von {soll_}, {max(0, soll_ - bauend)} Plätze frei"
+
+
+def _pruef_laden(pfad: Path):
+    try:
+        return float(pfad.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def _pruef_speichern(pfad: Path, zeit: float) -> None:
+    try:
+        tmp = pfad.with_name(pfad.name + f".{os.getpid()}.tmp")
+        tmp.write_text(repr(zeit))
+        os.replace(tmp, pfad)
+    except OSError:
+        pass
+
+
+_POOL = {}
+_LAUFEND = {}  # Rechner -> laufende Abfrage; ein Haenger wird nicht erneut gestartet
+
+
+def _runde(rechner: list, projekt, selbst: str):
+    """(gelesen, nicht erreichbar); jeder Rechner parallel. Gewartet wird nur auf die in
+    dieser Runde gestarteten Abfragen und hoechstens FRIST Sekunden; eine haengende Abfrage
+    laeuft weiter, ihr Rechner gilt bis zum Eintreffen als nicht erreichbar."""
+    pool = _POOL.setdefault("pool", concurrent.futures.ThreadPoolExecutor(
+        max_workers=len(rechner) + 1))
+    neu = []
+    for r in [""] + rechner:
+        if r not in _LAUFEND:
+            _LAUFEND[r] = pool.submit(lesen, r, projekt, selbst)
+            neu.append(_LAUFEND[r])
+    concurrent.futures.wait(neu, timeout=FRIST)
+    gelesen, aus = {}, []
+    for r in [""] + rechner:
+        f = _LAUFEND[r]
+        if not f.done():
+            aus.append(r or "eigener Rechner")
+            continue
+        del _LAUFEND[r]
+        try:
+            gelesen[r] = f.result()
+        except Exception:
+            aus.append(r or "eigener Rechner")
+    return gelesen, aus
+
+
+def main() -> int:
+    ereignis = None
+    try:
+        eingabe = json.loads(sys.stdin.read() or "{}")
+        ereignis = eingabe.get("hook_event_name") if isinstance(eingabe, dict) else None
+    except Exception:
+        pass
+    if herdr_env.umgebung() != "hc":
+        return 0
+    try:
+        if framework_disabled():
+            return 0
+    except Exception:
+        return 0
+    selbst = herdr_env.hc_terminal()
+    try:
+        ich = _hc("", ["get", selbst, "--json"])
+        labels = ich.get("labels") if isinstance(ich, dict) else None
+        if not isinstance(labels, dict) or labels.get("openspec.rolle") != "leitstand":
+            return 0
+    except Exception:
+        return 0
+    cwd = ich.get("cwd") if isinstance(ich.get("cwd"), str) and ich.get("cwd") else os.getcwd()
+    # #1378 F002/F008: Label (Repo-Name) und Haupt-Repo-Ordner gelten beide, wie im Cockpit
+    projekt = frozenset(p for p in (projekt_von(labels, cwd), projekt_von({}, cwd)) if p)
+    if not projekt:
+        return 0
+
+    ordner = _ordner()
+    datei = re.sub(r"[^A-Za-z0-9._-]", "_", selbst)
+    try:
+        ordner.mkdir(parents=True, exist_ok=True)
+        sperre = open(ordner / f"{datei}.lock", "w")
+        fcntl.flock(sperre, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return 0  # ein anderes Programm wartet schon fuer diesen Leitstand
+
+    return _warten(ordner, datei, projekt, selbst, ereignis)
+
+
+def _letzte_pruefung(ppfad: Path, ereignis):
+    """#1560: beim Sitzungsstart sofort fällig; sonst die gespeicherte Zeit, ohne sie beginnt
+    die Frist jetzt (der Prozess startet nach jedem Wecken neu)."""
+    if ereignis == "SessionStart":
+        return None
+    letzte = _pruef_laden(ppfad)
+    if letzte is None:
+        letzte = time.time()
+        _pruef_speichern(ppfad, letzte)
+    return letzte
+
+
+def _warten(ordner: Path, datei: str, projekt, selbst: str, ereignis) -> int:
+    eltern, claude = os.getppid(), _claude_pid()
+    rechner, takt = rechner_liste(), _takt()
+    pfad, ppfad = ordner / f"{datei}.json", ordner / f"{datei}.pruefung"
+    stand, soll_, frist = _laden(pfad), soll(), pruef_frist()
+    letzte = _letzte_pruefung(ppfad, ereignis)
+    while True:
+        if os.getppid() != eltern or (claude and not _lebt(claude)):
+            return 0
+        gelesen, aus = _runde(rechner, projekt, selbst)
+        neu, zeilen = abgleich(stand, gelesen)
+        try:
+            _speichern(pfad, neu)
+        except OSError:
+            # Ohne gespeicherten Stand keine Meldung (sonst doppelt nach Neustart);
+            # der alte Stand bleibt, die naechste Runde versucht es erneut.
+            time.sleep(takt)
+            continue
+        stand = neu
+        zeilen += themen_erledigen(neu, gelesen, selbst, projekt=projekt)
+        jetzt = time.time()
+        frist_um = letzte is None or jetzt - letzte >= frist
+        if zeilen or frist_um:  # #1560 AC-1: turn nur bei Meldung oder fälliger Prüfung
+            bauend = bauend_zaehlen(gelesen)
+            text = [KOPF] + zeilen if zeilen else None
+            if not zeilen and faellig(letzte, jetzt, bauend, soll_, frist):
+                text = [f"Auslastungsprüfung: {soll_ - bauend} Plätze frei (automatische Meldung "
+                        "von Herdr, nicht vom PO); offene Tickets ohne Sitzung prüfen und starten, "
+                        "siehe Abschnitt „Auslasten“ in leitstand.md."]
+            letzte = jetzt
+            _pruef_speichern(ppfad, jetzt)
+            if text:
+                text.append(auslastung(bauend, soll_))
+                if aus:
+                    text.append("- nicht erreichbar: " + ", ".join(aus))
+                sys.stderr.write("\n".join(text) + "\n")
+                sys.stderr.flush()
+                return 2
+        time.sleep(takt)
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
+    os._exit(main())

@@ -1,0 +1,167 @@
+# Dirigent: ganze Vorhaben abarbeiten lassen
+
+Der Dirigent ist ein Dienst ohne Sprachmodell. Er läuft alle zwei Minuten, startet für die Aufgaben eines Epics Claude-Sitzungen und prüft am Ende, ob das Ziel erreicht ist. Einzelheiten je Regel stehen im Befehlstext [`core/commands/dirigent.md`](../core/commands/dirigent.md).
+
+> **Stand: nur eingeschränkt auf fremden Rechnern nutzbar.** Die Rechner trägst du seit [#1049](https://github.com/henemm/agent-os-openspec/issues/1049) selbst ein (siehe unten). Den Taktgeber bringt das Plugin seit [#1082](https://github.com/henemm/agent-os-openspec/issues/1082) selbst mit (siehe „Takt einrichten“). Die Seitenleiste liegt noch in einem privaten Infrastruktur-Repo; ihr Umzug ins Plugin läuft mit [#1050](https://github.com/henemm/agent-os-openspec/issues/1050). Ohne sie arbeitet der Dienst, du siehst den Fortschritt nur nicht in der Seitenleiste.
+
+## Voraussetzungen
+
+- `herdr` (Verwaltung der Sitzungsfenster) auf dem Rechner, auf dem der Dienst läuft
+- für den Takt unter Linux: `flock`, `timeout` (beide aus util-linux/coreutils), `git`, `python3` und Cron; `curl` nur für den optionalen Heartbeat
+- `gh`, angemeldet für die betroffenen Repos
+- die Aufgaben als echte Unter-Issues eines Epics
+
+## Rechner einrichten
+
+Welche Rechner der Dirigent nutzt, steht in `~/.openspec/dirigent/rechner.json` (anderer Ordner: `OPENSPEC_DIRIGENT_DIR`). Beispiel mit erfundenen Namen:
+
+```json
+{
+  "Werkbank": {"plaetze": 3, "zugang": "lokal", "ohne_repos": ["app-ios"]},
+  "Rechenknecht": {"plaetze": 2, "ssh": "knecht"},
+  "Laptop Anna": {"plaetze": 2, "ssh": "anna", "mobil": true,
+                  "ordner": {"webseite": "/Users/anna/code/webseite"},
+                  "arbeitsordner": {"webseite": ["webseite-entwurf"]}},
+  "Altgeraet": {"plaetze": 0, "ssh": "alt"}
+}
+```
+
+- Rechnernamen wie in `herdr`: nur A–Z, a–z, Ziffern, Leerzeichen, `.`, `_` und `-` (keine Umlaute); andere gelten als Fehler in der Datei.
+- `plaetze`: so viele Sitzungen arbeiten dort höchstens gleichzeitig (0 = keine).
+- Die **Reihenfolge** der Einträge ist die Reihenfolge der Ortswahl: Aufgaben, Abnahmen und Klärungssitzungen gehen zuerst an den ersten Rechner mit freiem Platz.
+- `ssh`, `zugang`: Der eigene Rechner (auf dem der Dienst läuft) ist der Eintrag mit `"zugang": "lokal"`, sonst der einzige ohne `ssh`, sonst der Rechnername des Systems; `OPENSPEC_DIRIGENT_RECHNER` geht allem vor. Andere Rechner erreicht er über `herdr --machine <Name>`.
+- `mobil`: Ist der Rechner aus, gilt das nicht als Ausfall.
+- Auslastung: Einmal je Lauf misst er die Rechner mit Plätzen selbst, den eigenen direkt, die anderen nur lesend per `ssh <ssh>` (ohne `ssh`-Eintrag keine Messung). Ist der Speicher knapp (Linux: unter 5 % verfügbar, macOS: Druckstufe ab 4) oder die Last mindestens so hoch wie die Zahl der Kerne, startet er dort nichts Neues; laufende Sitzungen bleiben. Antwortet kein Rechner, steht eine Zeile `kapazitaet` im Protokoll und nichts wird gesperrt.
+- `ohne_repos`: Diese Repos startet er dort nicht. Ein Issue mit dem Label `ort:<rechner>` (klein, Leerzeichen als `-`, etwa `ort:laptop-anna`) startet dagegen nur auf diesem Rechner.
+- `ordner`: Gibt es ihn, startet er auf diesem Rechner nur die eingetragenen Repos, in deren Pfad.
+- `arbeitsordner`: siehe unten.
+
+Ohne Datei kennt er nur den eigenen Rechner, mit einem Platz. Klärungssitzungen starten auf dem ersten Rechner mit Plätzen, wenn `herdr` ihn kennt und er antwortet, sonst auf dem eigenen. Ein Issue mit einem `ort:`-Label, das zu keinem Rechner passt, startet nirgends. Ist die Datei kaputt (kein gültiges JSON, ungültige Platzzahl oder ungültiger Name), tut der Dienst nichts, schreibt den Grund mit Pfad nach `dirigent.log` und endet mit Exit 1.
+
+Übergang bis [#1050](https://github.com/henemm/agent-os-openspec/issues/1050): Fehlt die Datei oder enthält sie keinen Eintrag mit `plaetze`, gelten wie bisher `rechner.json` und `sitzung-starten.sh` aus `henemm-infra`, falls vorhanden (ist die alte `rechner.json` kaputt, gilt dasselbe wie bei einer kaputten eigenen Datei); einmal am Tag steht dann ein Hinweis mit dem neuen Pfad im Protokoll.
+
+## Takt einrichten
+
+Der Taktgeber `scripts/dirigent-takt.sh` liegt im Plugin. Je Lauf hält er einen eigenen Checkout von agent-os-openspec unter `~/.openspec/dirigent/agent-os-openspec` auf dem Stand von `origin/main`, ruft genau einmal `dirigent.py run` auf und setzt nur bei Erfolg den Stempel `~/backups/dirigent-takt.success`. Eine Sperre (`~/.openspec/dirigent/takt.lock`) verhindert Doppelläufe; ein Lauf, der sie belegt vorfindet, endet still mit „übersprungen“. Jeder Fehler steht als `FEHLER: …` im Protokoll, ohne Stempel.
+
+1. **Erster Lauf** aus dem Plugin; er legt den eigenen Checkout an. Den `<Skriptpfad>` der neuesten installierten Version zeigt `ls -d ~/.claude/plugins/cache/*/agent-os-openspec/*/scripts/dirigent-takt.sh 2>/dev/null | sort -V | tail -n 1`.
+
+   ```bash
+   bash <Skriptpfad>
+   ```
+
+   Liegt `herdr` weder in `/usr/bin`, `/bin` noch in `~/.local/bin`, stell seinen Ordner voran:
+
+   ```bash
+   PATH=<herdr-Ordner>:$PATH bash <Skriptpfad>
+   ```
+
+   Endet der Lauf mit `ok: dirigent.py run Exit 0`, ist alles bereit.
+2. **Cron-Zeile** mit `crontab -e` eintragen. Sie zeigt auf das Skript im eigenen Checkout, nicht auf den Plugin-Ordner (der wechselt mit jeder Version), und schreibt ein Protokoll:
+
+   ```
+   */2 * * * * $HOME/.openspec/dirigent/agent-os-openspec/scripts/dirigent-takt.sh >> $HOME/.openspec/dirigent/takt.log 2>&1
+   ```
+
+   Cron sucht Programme nur in `/usr/bin:/bin`; `herdr` in `~/.local/bin` findet das Skript selbst. Liegt `herdr` anderswo, setz den PATH in der Cron-Zeile vor den Skriptpfad (ein `HERDR_BIN_PATH` allein reicht nicht, das Skript sucht `herdr` im PATH):
+
+   ```
+   */2 * * * * PATH=<herdr-Ordner>:/usr/bin:/bin $HOME/.openspec/dirigent/agent-os-openspec/scripts/dirigent-takt.sh >> $HOME/.openspec/dirigent/takt.log 2>&1
+   ```
+
+   In einer Crontab beendet ein `%` die Befehlszeile; steht eins in einem Pfad oder einer URL, schreib es als `\%`.
+3. **Überwachung (optional):** Mit `DIRIGENT_TAKT_HEARTBEAT_URL=<URL>` vor dem Skriptpfad in der Cron-Zeile pingt jeder gelungene Lauf genau einmal diese Adresse (etwa einen Heartbeat-Dienst). Ohne die Variable gibt es keinen Ping. Alternativ prüfst du das Alter des Erfolgsstempels.
+
+Überschreibbar sind `DIRIGENT_TAKT_CHECKOUT`, `DIRIGENT_TAKT_REPO`, `DIRIGENT_TAKT_STAMP` und `DIRIGENT_TAKT_LOCK`.
+
+## Benutzen
+
+| Du willst | Befehl |
+|---|---|
+| ein Epic abarbeiten lassen | `/dirigent <Repo> #<Epic>` |
+| vorher sehen, was er täte (Probelauf) | `dirigent.py probe <Repo> '#<Epic>'` (es wird nichts ausgeführt oder geändert) |
+| Aufgaben in fester Reihenfolge | `dirigent.py auftrag add <Repo> '#1' '#2' '#3'` |
+| sehen, was angemeldet ist | `dirigent.py auftrag list` |
+| einen Auftrag beenden | `dirigent.py auftrag remove <Schlüssel>` (laufende Sitzungen bleiben offen) |
+| eine Aufgabe erneut prüfen lassen | `dirigent.py abnahme neu <Repo>#<N>` |
+| einen Abschlussbericht anfordern | `dirigent.py abschluss <Repo>#<Epic>` |
+| eine Startsperre nach zwei Fehlstarts aufheben | `dirigent.py fehlstart frei <Repo>#<N>` |
+| den Stand aller Vorhaben sehen | `dirigent.py lage` (roh: `dirigent.py lage --json`) |
+
+`dirigent.py` liegt im Plugin unter `core/hooks/`. Beim Probelauf gehören die Anführungszeichen um `'#<Epic>'` dazu, sonst liest die Shell das `#` als Kommentar. Er braucht keinen angemeldeten Auftrag und läuft auch, während der Dienst läuft; er zeigt Aufgaben, erkannte Sitzungen, freie Plätze und die geplanten Aktionen, startet aber nichts und schreibt keine Datei. Melde eine Aufgabe nicht zugleich einzeln und über ihr Epic an, sonst gilt die Reihenfolge der Kette nicht.
+
+Eine neue Aufgabe kommt dazu, indem du sie als Unter-Issue an das angemeldete Epic hängst.
+
+Arbeitest du an den Aufgaben eines Repos in einem anderen Projektordner, trag diesen in `~/.openspec/dirigent/rechner.json` beim jeweiligen Rechner ein: `"arbeitsordner": {"<Repo>": ["<Ordnername>"]}`. Sitzungen dort zählen dann für das Repo, ihre Aufgabennummern meinen dessen Issues. Steht ein Ordnername bei zwei Repos desselben Rechners, zählt er für keines. Neue Starts bleiben im Ordner des Repos. Sind alle offenen Aufgaben als „in Arbeit“ eingetragen, meldet er keinen Stillstand, auch wenn er keine Sitzung dazu sieht. Gibt es deine Datei, gilt `arbeitsordner` nur aus ihr, auch wenn sie sonst nichts enthält. Fehlt sie, kommt `arbeitsordner` im Übergang (siehe oben) aus `henemm-infra/scripts/rechner.json`.
+
+## Was er selbst tut
+
+1. **Starten:** je freiem Platz die nächste offene Aufgabe in einer frischen Sitzung. Einen Platz belegen nur arbeitende und gerade startende Sitzungen. Ist ein Rechner ausgelastet, startet dort nichts Neues.
+2. **Anstoßen:** Bleibt eine Sitzung vor dem nächsten Schritt stehen, schickt er ihn nach fünf Minuten einmal. Nach einem Nutzungslimit geht es zur genannten Uhrzeit weiter. Im Auto-Modus gilt das auch nach einer gescheiterten Auslieferung und, bei `deploy.autonomous: true`, nach einem gescheiterten Deploy: Ruht die Sitzung, schickt er ihr den Befehl zum Beheben, außer sie hat danach vermerkt, worauf sie wartet. Gehört die Sitzung zu einem schon geschlossenen Issue, stößt er sie nicht an, sondern schließt ihr Fenster nach den Ruheregeln unter Punkt 5.
+3. **Abnehmen:** Ist eine Aufgabe geschlossen, prüft eine frische Sitzung am laufenden Stand, ob das Ziel erreicht ist. Wenn nicht, wird die Aufgabe wieder geöffnet. Nach dem zweiten Mal entscheidest du.
+4. **Abschließen:** Sind alle Teile fertig, prüft er das Ziel des ganzen Epics und stellt dir das Ergebnis vor, wenn möglich mit Vorführung.
+5. **Fenster schließen:** Das Fenster einer geschlossenen Aufgabe macht er nicht sofort zu, sondern erst nach 10 Minuten Ruhe (Regeln unten), auch wenn die Sitzung darin noch den Workflow dieser Aufgabe trägt; eine Sitzung, die noch arbeitet, einen Hintergrundlauf hat oder eine Frage stellt, bleibt also offen. Dabei zählt die Aufgabe, die die Sitzung selbst nennt, nicht die Nummer im Bereichsnamen, und das gilt auch, nachdem das Vorhaben abgemeldet ist. Übernimmt die Sitzung eine andere, offene Aufgabe, bleibt sie offen. Zwischen dem Schließen der Aufgabe und dem des Fensters liegen deshalb mindestens 10 Minuten. Er macht es auch dann zu, wenn die Sitzung darin keinen Workflow (mehr) trägt. Das gilt für Fenster, die er selbst gestartet hat, und für Bereiche, deren Name mit `#<N>` beginnt, in Projekten, für die er schon einen Auftrag hatte. Geschlossen wird erst, wenn die Sitzung 10 Minuten ununterbrochen ruht: sie arbeitet nicht, kein Hintergrundlauf, keine offene Frage oder Wartevermerk, der Bildschirm ist lesbar, die Eingabezeile bleibt unverändert und die Sitzung ist allein im Bereich. Offen bleiben Frage-, Abnahme-, Epic- und Abschlussfenster, Fenster eines anderen Projekts und Fenster auf einem nicht erreichbaren Rechner. Grenzen: Ein liegengelassener, unveränderter Entwurf in der Eingabezeile hält das Fenster nur 10 Minuten. Eine Rückfrage als Fließtext erkennt er nur an `❗ Du:` oder an einem Fragezeichen am Zeilenende in der letzten Antwort. Steht darunter noch ein weiterer Meldungsblock der Sitzung, kann die Frage übersehen werden. Ist der Anfang einer langen Antwort nicht mehr auf dem Bildschirm, bleibt das Fenster offen. Ebenso bleiben Fenster auf einem Rechner offen, dessen `herdr` keine Fensterkennung oder keinen Änderungszähler (`terminal_id`, `state_change_seq`) meldet. Nach „nicht erreicht“ in der Abnahme schließt er auch das ruhende Fenster der alten Sitzung, obwohl die Aufgabe wieder offen ist, damit die Nacharbeit von selbst startet: tokenlos oder mit dem Workflow dieser Aufgabe in Phase 8 abgeschlossen, unter denselben Ruheregeln. Danach gibt er die Registrierung frei und startet genau eine neue Sitzung. Offen bleibt das alte Fenster nach „du entscheidest“, nach einem neuen Anlauf per `abnahme neu`, wenn seine letzte Antwort mit einer Frage endet, wenn die Sitzung noch in einer anderen Phase arbeitet und wenn er das Fenster erst nach dem „nicht erreicht“ kennengelernt hat (etwa weil der Rechner vorher nicht erreichbar war). Die neue Nacharbeitssitzung selbst bleibt offen.
+6. **Verwaiste Registrierungen freigeben:** Steht an einer offenen Aufgabe deines Auftrags „hier arbeitet jemand“, aber keine Sitzung dazu ist zu sehen und keine startet gerade, wartet er 30 Minuten. Taucht die Sitzung in dieser Zeit wieder auf, beginnt die Frist von vorn. Danach gibt er die Registrierung frei und startet die Aufgabe neu, aber nur, wenn die Sitzung in `herdr` lief und jeder Rechner antwortet, auf dem sie zuletzt zu sehen war (auch ein Laptop); kennt er keinen solchen Rechner, müssen alle Rechner antworten. Ist das nicht sicher (Rechner aus, Rechnerliste unlesbar, Sitzung im Terminal oder in der Herdr-App), lässt er die Registrierung stehen und meldet die Aufgabe einmal als Störung; die Meldung entfällt, sobald die Sitzung wieder zu sehen oder die Registrierung frei ist. Unmittelbar vor der Freigabe prüft er das noch einmal; lebt die Sitzung wieder oder ist es nicht mehr sicher, gibt er nichts frei. Lief der Dienst länger als 10 Minuten nicht, beginnt die Frist neu; eine schon gemeldete Aufgabe bleibt gemeldet. Registrierungen aus der Cloud lässt er in Ruhe. Die Uhr überlebt einen Neustart des Dienstes; der Probelauf ändert sie nicht.
+
+## Was er von dir braucht
+
+Freigaben tippst du weiterhin selbst, in der Sitzung der Aufgabe. Bei einem unklaren Fall öffnet er genau eine Sitzung, die den Fall klärt und dir höchstens eine Frage stellt. Steht ein Vorhaben still oder lässt es sich nicht lesen, gilt als Issue des Falls beim Epic das Epic, bei der Kette das erste offene Glied: dort stehen das Ergebnis der Klärung und, nach drei Klärungen ohne Ergebnis, eine Frage an dich, und das Vorhaben zeigt „wartet auf dich“. Schreib dort einen Kommentar, der mit „nochmal“ beginnt, damit er es erneut versucht; schließ das Issue deswegen nicht. Antworte mit `bestätigt` oder deinen Einwänden, wenn er ein fertiges Epic vorstellt.
+
+Auch eine Sitzung, die keinen Workflow (mehr) trägt, meldet er dir, wenn er ihre Aufgabe kennt (Nummer in Ordner, Titel oder Bereichsname, sonst das Fenster, das er selbst gestartet hat): eine offene Frage als „wartet auf dich“, eine Sitzung, die ruht und sich länger nicht ändert, als steht oder hängt; eine arbeitende oder eine mit Hintergrundlauf erst nach drei Stunden. Als steht oder hängt meldet er sie nicht, solange dieselbe Aufgabe noch eine Sitzung mit Workflow hat oder ihr Workflow schon ausgeliefert ist (Registrierung am Issue in Phase 8 freigegeben); eine offene Frage meldet er trotzdem. Anstoßen, wecken oder schließen tut er bei ihr nichts.
+
+Hat eine Aufgabe ihren letzten Workflow-Schritt hinter sich, wartet ihre Sitzung aber noch auf die Auslieferung (ein Befehl läuft im Hintergrund, sie hat vermerkt, worauf sie wartet, sie arbeitet noch oder hat eine Uhrzeit zum Weitermachen genannt), meldet er für das Vorhaben keinen Stillstand. Das gilt höchstens drei Stunden lang, ab der letzten Änderung der Sitzung; eine genannte Uhrzeit gilt bis zu dieser Uhrzeit. Danach meldet er den Stillstand wie sonst nach 15 Minuten.
+
+**Sitzung ohne Kennung:** Läuft eine Sitzung ohne Workflow in einem Bereich, dessen Name auf `#<N>` endet (etwa „Fundament #85“), gilt Aufgabe #N als besetzt und er startet sie nicht noch einmal. Wäre die Aufgabe sonst startbereit, schreibt er dazu einmal je Fenster und Aufgabe die Meldung „Sitzung ohne Kennung auf <Rechner>: Sie gehört offenbar zu Aufgabe #N, ist dafür aber nicht angemeldet …“ nach `dirigent.log`. Abhilfe: Gehört die Sitzung wirklich zu #N, hänge am Ende des Bereichsnamens die Marke `· #N` an (etwa „Fundament · #85“), dann ist sie angemeldet und die Meldung entfällt. Gehört sie nicht dazu, schließe die Sitzung; danach startet er die Aufgabe selbst. Die Marke `· #N` geht jeder anderen Nummer vor (Ordner, Titel, Anfang des Bereichsnamens). Grenzen: Jede Zahl mit `#` am Ende des Bereichsnamens zählt als Aufgabennummer, auch eine Epic- oder PR-Nummer; dann hilft ebenfalls die Marke mit der richtigen Nummer. Die Meldung wird nicht aktiv zugestellt, und Fenster schließt er wegen einer Nummer am Namensende nicht.
+
+## Nachsehen
+
+Alles liegt in `~/.openspec/dirigent/`: `dirigent.log` (was er getan hat), `auftraege.json` (Aufträge), `wartet.json` (was auf dich wartet), `abnahmen.json` (Prüfergebnisse), `fenster.json` (gemerkte Fenster und ihre Aufgabe), `lagebild.json` (der ganze Stand), `kennungen.json` (vergebene Kennungen).
+
+### Lagebild
+
+Nach jedem Lauf schreibt er `lagebild.json`: je Vorhaben jede Aufgabe genau einmal mit Kennung (`A1`, `A2`, …), Titel, Zustand, Phase, Modell, Rechner und seit wann der Zustand gilt; dazu die Rechner mit freien Plätzen und die letzten 50 Ereignisse (gestartet, wartet auf dich, Störung, fertig, Vorhaben fertig, sonstiger Wechsel). Was er startet, kommt aus genau dieser Zuordnung. Die Seitenleiste zeichnet nur diese Datei.
+
+| Zustand | Bedeutung |
+|---|---|
+| arbeitet | eine Sitzung arbeitet daran (auch ohne Workflow) oder sie wurde gerade gestartet |
+| steht | die Sitzung ruht, oder die Aufgabe ist nur registriert, ohne sichtbare Sitzung |
+| wartet auf dich | offene Frage, Abnahme, Epic-Abnahme, Stillstand oder Störung |
+| ausgeliefert | geliefert, Abschluss oder Abnahme offen |
+| als Nächstes | startet, sobald ein Platz frei ist |
+| wartet | wartet auf eine andere Aufgabe (die Zeile nennt sie), ist zurückgestellt oder nach Fehlstarts gesperrt |
+| hängt fest | wartet auf eine Aufgabe, die zu keinem angemeldeten Vorhaben gehört (die Zeile nennt nur diese) |
+| fertig | erledigt |
+
+Konnte er die Aufgaben eines Epics noch nie ermitteln, könnte ein Vorgänger aus dessen Repo dazugehören; solche Aufgaben bleiben auf „wartet“. Ein leeres Epic, eine Kette oder ein Epic in einem anderen Repo hält „hängt fest“ nicht auf.
+
+Jede Aufgabe behält ihre Kennung; eine Kennung wird nie zweimal vergeben. Antwortet GitHub oder herdr für ein Vorhaben nicht, bleiben seine letzten Zeilen mit ihrer Uhrzeit stehen und es ist als Ausfall markiert. Lief eine noch offene Aufgabe zuletzt auf einem Rechner, der jetzt nicht erreichbar ist, startet er sie nicht anderswo neu und meldet für ihr Vorhaben keinen Stillstand. Meldest du ein Vorhaben aus einer herdr-Sitzung an, merkt er sich deren Bereich (`bereich`); die Seitenleiste dieses Bereichs zeigt dann alle dort angemeldeten Vorhaben.
+
+Die Seitenleiste läuft auch auf anderen Rechnern. Nach jedem Schreiben legt der Dienst deshalb eine Kopie unter `~/.openspec/dirigent/lagebild.json` auf jedem Rechner der Rechnerdatei mit `ssh`-Eintrag ab, außer auf seinem eigenen; nur Rechner, die im Lagebild gerade als erreichbar stehen (ein ausgeschalteter mobiler Rechner bekommt keinen Versuch) (ssh ohne Rückfrage, Zeitgrenze, erst temporäre Datei, dann umbenannt; bricht die Übertragung ab, bleibt die alte Datei stehen). In der Kopie ist `bereich` leer, weil Bereichskennungen nur auf dem Rechner des Dienstes gelten. Scheitert eine Kopie, steht eine Zeile im `dirigent.log`; der Lauf geht weiter, und solche Zeilen lösen keine Störungs-Sitzung aus.
+
+Die Ticket-Spalte der Herdr-App zeigt im Abschnitt „Lagebild“ das Epic der fokussierten Sitzung aus dieser Datei (#1118, Bedienung in `docs/bedienung.md`). Sie liest die Datei direkt vom Rechner des Dienstes (`herdr_app_leiste.py einrichten --dirigent <Rechner>`), nicht die Kopie, und fragt selbst nichts nach. Epic-Namen stehen nicht in der Datei; die Spalte zeigt deshalb Nummer und Repo („Epic #200 kassenbuch“).
+
+`dirigent.py lage` zeigt die Datei, ohne selbst nachzufragen. Ist sie 6 Minuten alt, steht darüber „VERALTET, Stand vor N Min“, ab 15 Minuten „Dienst steht“, fehlt sie, „Kein Lagebild vorhanden“. Sind die freien Plätze eines Rechners nicht bekannt, steht dort „unbekannt“.
+
+### Lagebild in der Leitstand-Sitzung
+
+Die Sitzung, aus der du ein Vorhaben mit `/dirigent` angemeldet hast, bekommt das Lagebild ihrer eigenen Vorhaben bei jeder deiner Nachrichten mitgeliefert; dazu ist nichts weiter nötig. Sie erkennt sich an ihrem herdr-Bereich (`bereich` in `auftraege.json`); weitere Sitzungen im selben Bereich (etwa die Nachfolgerin nach einer Übergabe) bekommen es auch.
+
+- Bei der ersten Nachricht: Stand und alle Zeilen ihrer Vorhaben mit Kennung und Zustand (höchstens 1500 Zeichen).
+- Danach nur, was sich an Zustand, Phase, Grund oder Warten geändert hat (höchstens 600 Zeichen); Uhrzeit, Dauer und Modell zählen nicht. Hat sich nichts geändert, kommt genau eine Zeile.
+- Passt nicht alles hinein, kommt zuerst, was auf dich wartet, dann was festhängt oder steht; der Rest steht als „+N weitere: `dirigent.py lage`“ und gilt als gemeldet.
+- Ist ein Vorhaben fertig und vom Dienst abgemeldet (Zeile `abmelden` im `dirigent.log` oder Ereignis `vorhaben_fertig` im Lagebild, jeweils jünger als die erste Sichtung in der Sitzung), kommt das einmal. Ein nur abgebrochenes Vorhaben (`auftrag remove`) verschwindet ohne Meldung, sobald das Lagebild es nicht mehr führt. Bleibt keines, schweigt der Hook.
+- Zeilen eines Vorhabens mit Ausfall tragen wie bei `dirigent.py lage` „(Ausfall, Stand HH:MM)“; beginnt oder endet ein Ausfall, gilt das als Änderung.
+- Vorhaben anderer Bereiche kommen nicht vor. Ist das Lagebild veraltet, steht der Dienst oder fehlt die Datei, steht derselbe Hinweis wie bei `dirigent.py lage` dabei.
+
+Was die Sitzung schon gesehen hat, merkt sich der Hook in `gelesen/<Sitzung>.json` im Ordner des Dienstes. Er liest nur `lagebild.json`, `auftraege.json` und (als Fertig-Nachweis) `dirigent.log`, fragt weder GitHub noch herdr und hält die Nachricht nie auf.
+
+## Label-Vertrag des Leitstands (#1255)
+
+Ein Wächter auf dem Server (henemm-infra#798) erkennt abgestürzte Leitstand-Sitzungen an ihren Terminal-Labels und ersetzt sie genau einmal. Dafür gilt: Ein Absturz hinterlässt die Labels, ein bewusstes Ende räumt sie ab.
+
+| Label | Gesetzt von | Bedeutung | Bei bewusstem Ende | Bei Absturz |
+|-------|-------------|-----------|--------------------|-------------|
+| `openspec.rolle` | Leitstand beim Start | Sitzung ist ein Leitstand | geleert (leer = bewusst beendet; per `/exit` räumt das der SessionEnd-Hook `leitstand_ende.py` ab, `/clear` nicht) | bleibt stehen |
+| `openspec.stand` | Leitstand | führendes Issue `<N>` (nicht `openspec.epic`, das den Dirigenten auslösen würde) | irrelevant, da Rolle leer | bleibt stehen |
+
+Ein hartes Ende (SIGKILL, Rechner aus) räumt nichts ab und gilt als Ausfall.

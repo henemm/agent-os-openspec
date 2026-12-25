@@ -1,0 +1,89 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+*.log
+.env
+
+# Example/test projects (not part of framework distribution)
+timebox-ios/
+
+# Runtime state (never commit)
+# Worktrees der parallelen Workflows. `git worktree add .worktrees/<name>`
+# hinterliess sie sonst als untracked Eintrag — im Repo, dessen eigener
+# Release-Waechter einen sauberen Arbeitsbaum verlangt (Issue #70).
+.worktrees/
+.claude/active_workflow
+.claude/active_workflows/
+.claude/staging
+.claude/session-locks/
+.claude/stop_lock.json
+.claude/user_override_token.json
+.claude/workflows/
+# Pro Workflow angelegte Marker des post_implementation_gate. Fehlten hier,
+# obwohl dieselbe Kategorie: 18 davon lagen dauerhaft unversioniert im
+# Arbeitsbaum, release_check scheiterte darum bei jedem Lauf — und kuerzt seine
+# Meldung auf fuenf Eintraege, sodass eine wirklich vergessene Quelldatei
+# zwischen Laufzeit-Zustand verschwand (Issue #135).
+.claude/pending_validation_*.json
+.claude/user_approved_validation_*
+# Gate-Event-Log (Issue #181) — Laufzeit-Beobachtungsdaten, kein Quellinhalt.
+.claude/gate-events.jsonl
+docs/artifacts/*
+# Ausnahme (#325): der Adversary-Dialog gehoert in den PR, sonst sieht ihn das
+# CI-Gate (scripts/ci_adversary_gate.py) nie. Verzeichnisse wieder oeffnen,
+# deren Inhalt erneut ignorieren, nur den Dialog ausnehmen.
+!docs/artifacts/*/
+docs/artifacts/*/*
+!docs/artifacts/*/adversary-dialog.md
+# Ausnahme: dauerhafter Wirksamkeitsnachweis zu #285 (AC-8/DoD verlangen ihn
+# "als Artefakt im Repo"). Kein Wegwerf-Protokoll wie Testausgaben oder
+# Screenshots — die bleiben sitzungslokal und ungetrackt. Das Verzeichnis muss
+# erst wieder geoeffnet werden, sonst steigt git gar nicht hinein.
+!docs/artifacts/feat-285/
+docs/artifacts/feat-285/*
+!docs/artifacts/feat-285/gegenprobe-c36fec6.md
+# `workflow.py start` schreibt OPENSPEC_ACTIVE_WORKFLOW hierhin (Sitzungs-
+# lokaler Zustand, wie .claude/active_workflow) — nie zuvor versioniert,
+# gehoert in dieselbe Kategorie wie der Rest dieses Abschnitts.
+.claude/settings.local.json
+# Schleifenschutz des Footer-Gates (Issue #234) — merkt sich die zuletzt
+# korrigierte Turn-Kennung. Reiner Laufzeit-Zustand wie stop_lock.json.
+.claude/footer_gate_state.json
+# Kontext-Messung je Sitzung (post_bash.py, `workflow.py context`) — Laufzeit-Zustand.
+.claude/context_usage/
+# Auftragsliste eines Mehr-Issue-Auftrags (#551, `workflow.py queue`) — Laufzeit-Zustand.
+.claude/auftrag.json
+# Auftrag je Sitzung (#613); der Ordner traegt zusaetzlich eine eigene .gitignore.
+.claude/auftrag/
+# Rohdaten-Cache des Vorschlags nach "fertig" (#589, `workflow.py endstate`) — Laufzeit-Zustand.
+.claude/next_suggestion.json
+
+# Herdr-/Titel-Laufzeitdateien (#490, #492, #496)
+.claude/issue_titles.json
+.claude/issue_titles.json.lock
+.claude/issue_titles.log
+.claude/herdr_*
+# Issue-Kurzfassung fuer den Plan (`workflow.py issue-brief`) — Laufzeit-Cache.
+.claude/issue_briefs.json
+.claude/issue_briefs.json.lock
+.claude/nachweis/
+.claude/scheduled_tasks.lock
