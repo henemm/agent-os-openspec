@@ -222,7 +222,7 @@ class Welt:
                    OPENSPEC_KONTEXT_GERAET=str(self.tmp / "ttys999"),
                    OPENSPEC_KONTEXT_SYNC="1", OPENSPEC_KONTEXT_FRIST="3",
                    OPENSPEC_KONTEXT_START_FRIST="3", OPENSPEC_KONTEXT_TAKT="0.05",
-                   OPENSPEC_KONTEXT_RUHE="0")
+                   OPENSPEC_KONTEXT_RUHE="0", OPENSPEC_KONTEXT_NACHLAUF="0.3")
         env.update(extra)
         return env
 
@@ -516,7 +516,8 @@ def test_f001_abort_after_typing_takes_back_six_chars(welt, fall):
         welt.screen(SCREEN_LEER, _screen("❯ abc/clear"))
     elif fall == "status_vor_enter":
         welt.plan(state=["done", "working"])
-    else:
+    else:  # #1613: Zeile zeigt nach dem Fehler nicht genau /clear (sonst enter, AC-1)
+        welt.screen(SCREEN_LEER, _screen("❯ abc/clear"))
         welt.plan(keys_fail=True)
     welt.usage(SID)
     sichere_stand(welt)
@@ -575,7 +576,8 @@ def test_ac10_no_sessionstart_no_send_and_reason_logged(welt):
     env = welt.env(OPENSPEC_KONTEXT_START_FRIST="1")
     hook(welt, "stop", stop_payload(welt), env=env)
     args = welt.hc_args()
-    assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 1, args
+    # #1613 AC-3: /clear steht noch in der Zeile, enter genau einmal wiederholt
+    assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 2, args
     assert welt.sends() == [], "ohne SessionStart kein Auftrag"
     log = welt.log_text()
     assert "SessionStart" in log, log
@@ -872,12 +874,13 @@ def test_1178b_ac3_stand_before_last_input_is_not_used(welt):
 
 
 def test_1178b_ac3_stand_is_used_for_exactly_one_attempt(welt):
-    welt.plan(keys_fail=True)
+    welt.screen(SCREEN_LEER)  # #1613: Tasten kommen nicht an, Zeile bleibt leer
+    welt.plan(keys_fail=True, tot=["t42"])  # Rueckfall-Ersatzsitzung (#1613) lebt nicht
     welt.usage(SID)
     sichere_stand(welt)
     hook(welt, "stop", stop_payload(welt))
     assert welt.hc_args().count(CLEAR_KEYS) == 1
-    welt.plan()
+    welt.plan(tot=["t42"])
     res = hook(welt, "stop", stop_payload(welt))
     assert _block(res) is not None, "Versuch lief schon: neu fragen"
     assert welt.hc_args().count(CLEAR_KEYS) == 1, welt.hc_args()
@@ -945,7 +948,7 @@ def test_1178b_ac5_after_failed_attempt_next_turn_tries_again(welt):
     sichere_stand(welt)
     hook(welt, "stop", stop_payload(welt), env=welt.env(OPENSPEC_KONTEXT_START_FRIST="1"))
     assert welt.sends() == []
-    welt.plan()
+    welt.plan(tot=["t42"])  # #1613: Rueckfall-Ersatzsitzung lebt nicht, neuer Versuch
     welt.screen(SCREEN_LEER, SCREEN_CLEAR)  # /clear ist zurueckgenommen
     assert _block(hook(welt, "stop", stop_payload(welt))) is not None, "neuer Versuch fragt"
     sichere_stand(welt)
@@ -1209,6 +1212,7 @@ def test_1178d_ac5_log_names_type_status_id_of_holding_tasks(welt):
 
 
 def test_1178d_ac6_keys_error_logs_exit_code_and_text(welt):
+    welt.screen(SCREEN_LEER)  # #1613: Tasten kommen nicht an, Zeile bleibt leer
     welt.plan(keys_fail=[3, "terminal t9 nicht erreichbar"])
     welt.usage(SID)
     sichere_stand(welt)

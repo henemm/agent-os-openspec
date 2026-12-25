@@ -1,0 +1,59 @@
+bringing up nodes...
+bringing up nodes...
+
+F.....F.FFFF                                                             [100%]
+=================================== FAILURES ===================================
+________ test_ac5_resting_session_with_turn_claude_reported_once[idle] _________
+[gw3] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_selbst_clear_1613.py:200: in test_ac5_resting_session_with_turn_claude_reported_once
+    assert len(zeilen) == 1 and "steht still" in zeilen[0] and "/50-implement #896" in zeilen[0], zeilen
+E   AssertionError: []
+E   assert (0 == 1)
+E    +  where 0 = len([])
+___________________ test_ac1_keys_timeout_late_clear_is_sent ___________________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_selbst_clear_1613.py:118: in test_ac1_keys_timeout_late_clear_is_sent
+    assert args.count(ENTER_KEYS) == 1, args
+E   AssertionError: [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['keys', 't9', '/', 'c', 'l', 'e', ...], ['attach', 't9', '--observe']]
+E   assert 0 == 1
+E    +  where 0 = <built-in method count of list object at 0x109b8ac80>(['keys', 't9', 'enter'])
+E    +    where <built-in method count of list object at 0x109b8ac80> = [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['keys', 't9', '/', 'c', 'l', 'e', ...], ['attach', 't9', '--observe']].count
+________ test_ac5_resting_session_with_turn_claude_reported_once[done] _________
+[gw2] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_selbst_clear_1613.py:200: in test_ac5_resting_session_with_turn_claude_reported_once
+    assert len(zeilen) == 1 and "steht still" in zeilen[0] and "/50-implement #896" in zeilen[0], zeilen
+E   AssertionError: []
+E   assert (0 == 1)
+E    +  where 0 = len([])
+__________ test_ac2_keys_failed_never_lands_falls_back_to_replacement __________
+[gw0] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_selbst_clear_1613.py:130: in test_ac2_keys_failed_never_lands_falls_back_to_replacement
+    assert _fresh_session_calls(welt), args
+E   AssertionError: [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['keys', 't9', '/', 'c', 'l', 'e', ...], ['attach', 't9', '--observe']]
+E   assert []
+E    +  where [] = _fresh_session_calls(<test_selbst_clear_1613.Welt1613 object at 0x109303140>)
+____________ test_ac3_enter_repeated_once_when_clear_still_in_line _____________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_selbst_clear_1613.py:141: in test_ac3_enter_repeated_once_when_clear_still_in_line
+    assert args.count(ENTER_KEYS) == 2, args
+E   AssertionError: [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['keys', 't9', '/', 'c', 'l', 'e', ...], ['attach', 't9', '--observe'], ['get', 't9', '--json'], ...]
+E   assert 1 == 2
+E    +  where 1 = <built-in method count of list object at 0x109c5c940>(['keys', 't9', 'enter'])
+E    +    where <built-in method count of list object at 0x109c5c940> = [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['keys', 't9', '/', 'c', 'l', 'e', ...], ['attach', 't9', '--observe'], ['get', 't9', '--json'], ...].count
+____________ test_ac3_enter_still_nothing_takes_back_and_falls_back ____________
+[gw1] darwin -- Python 3.12.16 /Users/hem/Developer/agent-os-openspec/.venv/bin/python
+tests/test_selbst_clear_1613.py:149: in test_ac3_enter_still_nothing_takes_back_and_falls_back
+    assert args.count(ENTER_KEYS) == 2, args  # genau eine Wiederholung
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['keys', 't9', '/', 'c', 'l', 'e', ...], ['attach', 't9', '--observe'], ['get', 't9', '--json'], ...]
+E   assert 1 == 2
+E    +  where 1 = <built-in method count of list object at 0x109c8e0c0>(['keys', 't9', 'enter'])
+E    +    where <built-in method count of list object at 0x109c8e0c0> = [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['keys', 't9', '/', 'c', 'l', 'e', ...], ['attach', 't9', '--observe'], ['get', 't9', '--json'], ...].count
+=========================== short test summary info ============================
+FAILED tests/test_selbst_clear_1613.py::test_ac5_resting_session_with_turn_claude_reported_once[idle]
+FAILED tests/test_selbst_clear_1613.py::test_ac1_keys_timeout_late_clear_is_sent
+FAILED tests/test_selbst_clear_1613.py::test_ac5_resting_session_with_turn_claude_reported_once[done]
+FAILED tests/test_selbst_clear_1613.py::test_ac2_keys_failed_never_lands_falls_back_to_replacement
+FAILED tests/test_selbst_clear_1613.py::test_ac3_enter_repeated_once_when_clear_still_in_line
+FAILED tests/test_selbst_clear_1613.py::test_ac3_enter_still_nothing_takes_back_and_falls_back
+6 failed, 6 passed in 4.89s
