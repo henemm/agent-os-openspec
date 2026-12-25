@@ -38,6 +38,7 @@ FRIST = 3           # Sekunden, die eine Runde hoechstens auf einen Rechner wart
 _ANSI_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)?|.)?")
 OHNE_MS = "blocked"  # Wartestelle ohne status_ms
 _ROLLEN = {}         # Rechner -> {Adresse: ist Leitstand}, je Terminal einmal per hc get
+_PROJEKTE = {}       # Rechner -> {Adresse: Projektlabel oder ""}, fuer Sitzungen im Ordner mit anderem Namen (#1607)
 KOPF = "Wartemeldung (automatische Meldung von Herdr, nicht vom PO):"
 
 
@@ -116,7 +117,7 @@ def lesen(rechner: str, projekt, selbst: str) -> dict:
             continue
         if not rechner and adr == selbst:
             continue
-        if not _passt(t, namen):
+        if not _passt(t, namen) and not _label_passt(rechner, adr, t, namen):
             continue
         gesehen.add(adr)
         blocked = _status(t) == "blocked"
@@ -142,7 +143,28 @@ def lesen(rechner: str, projekt, selbst: str) -> dict:
         ergebnis[adr] = eintrag
     for adr in [a for a in rollen if a not in gesehen]:
         del rollen[adr]
+    vorhanden = {t.get("address") for t in terms if isinstance(t, dict)}
+    cache = _PROJEKTE.get(rechner, {})
+    for adr in [a for a in cache if a not in vorhanden]:
+        del cache[adr]
     return ergebnis
+
+
+def _label_passt(rechner: str, adr: str, t: dict, namen: set) -> bool:
+    """#1607: `hc ls` liefert keine Labels und der Ordner heisst anders als das Repo (buha in
+    ~/henemm-buchfuhrung): dann entscheidet einmal je Adresse das Label `openspec.projekt` aus
+    `hc get`. Ein Label in `hc ls` oder ein Ordnertreffer wurde schon in `_passt` beachtet."""
+    if isinstance(t.get("labels"), dict) and projekt_von(t.get("labels"), ""):
+        return False
+    cache = _PROJEKTE.setdefault(rechner, {})
+    if adr not in cache:
+        try:
+            g = _hc(rechner, ["get", adr, "--json"])
+            labels = g.get("labels") if isinstance(g, dict) and isinstance(g.get("labels"), dict) else {}
+            cache[adr] = projekt_von(labels, "") if labels.get("openspec.projekt") else ""
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return False  # unbekannt: nicht zuordnen, naechste Runde fragt erneut
+    return bool(cache[adr]) and cache[adr] in namen
 
 
 def projekt_von(labels, cwd) -> str:
