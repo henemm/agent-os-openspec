@@ -8597,18 +8597,22 @@ def _worktree_toplevel() -> "str | None":
 
 def handoff_same_prompt(name: str, number: "int | None", next_cmd: str,
                         auftrag: "dict | None", hooks: str, pane: "str | None" = None,
-                        close: bool = True) -> str:
+                        close: bool = True, worktree: "str | None" = None) -> str:
     """Startauftrag fuer `handoff --same` (#696): derselbe Workflow, frischer Kontext.
 
     `auftrag` nur, wenn `.claude/auftrag.json` offene Issues hat; dann dieselbe
     `queue add`-Zeile wie `handoff_prompt` (alle offenen Issues) und die autark-Zeile.
     Stand ueber `workflow.py resume <name>` (#739); Schritt 1 schliesst die Vorgaengerin (#706),
-    ausser bei `close=False` (dieselbe Sitzung nach dem Leeren, #1178).
+    ausser bei `close=False` (dieselbe Sitzung nach dem Leeren, #1178). Mit `worktree`
+    ist Schritt 1 der Wechsel per `EnterWorktree` in die Arbeitskopie (#1586).
     """
     cmd, _sep, arg = next_cmd.lstrip("/").partition(" ")
     issue = f" für Issue #{number}" if number else ""
     call = f"Kurzbefehl `{cmd}`" + (f" mit Argument `{arg}`" if arg else "")
     steps = [_handoff_close_line(hooks, pane)] if close else []
+    if worktree:
+        steps.insert(0, f"Wechsle zuerst in die Arbeitskopie des Workflows: `EnterWorktree` mit "
+                        f"dem Pfad `{worktree}` (bestehende Arbeitskopie, keine neue anlegen).")
     if auftrag:
         queue_add = _handoff_queue_add(auftrag_open_issues(auftrag), auftrag, hooks)
         steps += [f"Lege den Auftrag neu an: `{queue_add}`"]
@@ -8993,6 +8997,12 @@ def _cmd_handoff_same(start: bool) -> None:
         print("PROMPT_END")
 
 
+def _clear_worktree_path() -> "str | None":
+    """Pfad der Arbeitskopie, in der die Sitzung laeuft (#1586), sonst None. Wirft nie."""
+    top = _worktree_toplevel()
+    return top if top and "/.claude/worktrees/" in top else None
+
+
 def handoff_clear_prompt() -> "str | None":
     """Fortsetzungsauftrag nach dem Leeren derselben Sitzung (#1178): `handoff_same_prompt`
     ohne Schliess-Zeile; None ohne aktiven Workflow mit Folgebefehl. Wirft nie."""
@@ -9007,7 +9017,8 @@ def handoff_clear_prompt() -> "str | None":
         number = workflow_issue_number(data)
         return handoff_same_prompt(name, int(number) if number else None, nxt,
                                    _handoff_same_auftrag(),
-                                   str(Path(os.path.abspath(__file__)).parent), close=False)
+                                   str(Path(os.path.abspath(__file__)).parent), close=False,
+                                   worktree=_clear_worktree_path())
     except Exception:
         return None
 
