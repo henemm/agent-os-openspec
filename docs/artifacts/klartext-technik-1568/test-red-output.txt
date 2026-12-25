@@ -1,0 +1,396 @@
+FFFFFFFFFFFFF.......F                                                    [100%]
+=================================== FAILURES ===================================
+__ test_ac1_ac2_blockt[Beide Auslieferungen sind drin (PR 26 und 33).-PR 26] ___
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Beide_Ausl0')
+satz = 'Beide Auslieferungen sind drin (PR 26 und 33).', wort = 'PR 26'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+        assert r.returncode == 2, satz
+>       assert wort in r.stderr, r.stderr
+E       AssertionError: KLARTEXT-PRÜFUNG: Die Antwort enthält Git-/Technik-Wörter (PR).
+E         Der Nutzer hat kein Technikprofil (siehe CLAUDE.md des Nutzers). Schreib die Antwort neu: nur das fachliche Ergebnis in Alltagssprache; Git-Schritte erledigst du still.
+E         
+E       assert 'PR 26' in 'KLARTEXT-PRÜFUNG: Die Antwort enthält Git-/Technik-Wörter (PR).\nDer Nutzer hat kein Technikprofil (siehe CLAUDE.md des Nutzers). Schreib die Antwort neu: nur das fachliche Ergebnis in Alltagssprache; Git-Schritte erledigst du still.\n'
+E        +  where 'KLARTEXT-PRÜFUNG: Die Antwort enthält Git-/Technik-Wörter (PR).\nDer Nutzer hat kein Technikprofil (siehe CLAUDE.md des Nutzers). Schreib die Antwort neu: nur das fachliche Ergebnis in Alltagssprache; Git-Schritte erledigst du still.\n' = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/...s Nutzers). Schreib die Antwort neu: nur das fachliche Ergebnis in Alltagssprache; Git-Schritte erledigst du still.\n').stderr
+
+tests/test_klartext_gate_1568.py:31: AssertionError
+___ test_ac1_ac2_blockt[Alles gr\xfcn, 1498 Tests laufen durch.-1498 Tests] ____
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Alles_gr_x0')
+satz = 'Alles grün, 1498 Tests laufen durch.', wort = '1498 Tests'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+>       assert r.returncode == 2, satz
+E       AssertionError: Alles grün, 1498 Tests laufen durch.
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/i1568/core/hooks/klartext_gate.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_klartext_gate_1568.py:30: AssertionError
+_______ test_ac1_ac2_blockt[Tests gr\xfcn (1498).-Tests gr\xfcn (1498)] ________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Tests_gr_x0')
+satz = 'Tests grün (1498).', wort = 'Tests grün (1498)'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+>       assert r.returncode == 2, satz
+E       AssertionError: Tests grün (1498).
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/i1568/core/hooks/klartext_gate.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_klartext_gate_1568.py:30: AssertionError
+___ test_ac1_ac2_blockt[Die Gegenpr\xfcfung ist in Ordnung.-Gegenpr\xfcfung] ___
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Die_Gegenp0')
+satz = 'Die Gegenprüfung ist in Ordnung.', wort = 'Gegenprüfung'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+>       assert r.returncode == 2, satz
+E       AssertionError: Die Gegenprüfung ist in Ordnung.
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/i1568/core/hooks/klartext_gate.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_klartext_gate_1568.py:30: AssertionError
+__________ test_ac1_ac2_blockt[Der Adversary fand nichts.-Adversary] ___________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Der_Advers0')
+satz = 'Der Adversary fand nichts.', wort = 'Adversary'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+>       assert r.returncode == 2, satz
+E       AssertionError: Der Adversary fand nichts.
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/i1568/core/hooks/klartext_gate.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_klartext_gate_1568.py:30: AssertionError
+____________ test_ac1_ac2_blockt[Das Briefing liegt vor.-Briefing] _____________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Das_Briefi0')
+satz = 'Das Briefing liegt vor.', wort = 'Briefing'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+>       assert r.returncode == 2, satz
+E       AssertionError: Das Briefing liegt vor.
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/i1568/core/hooks/klartext_gate.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_klartext_gate_1568.py:30: AssertionError
+_______ test_ac1_ac2_blockt[Im Arbeitsordner liegt alles.-Arbeitsordner] _______
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Im_Arbeits0')
+satz = 'Im Arbeitsordner liegt alles.', wort = 'Arbeitsordner'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+>       assert r.returncode == 2, satz
+E       AssertionError: Im Arbeitsordner liegt alles.
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/i1568/core/hooks/klartext_gate.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_klartext_gate_1568.py:30: AssertionError
+_____________ test_ac1_ac2_blockt[Die Spec ist freigegeben.-Spec] ______________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Die_Spec_i0')
+satz = 'Die Spec ist freigegeben.', wort = 'Spec'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+>       assert r.returncode == 2, satz
+E       AssertionError: Die Spec ist freigegeben.
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/i1568/core/hooks/klartext_gate.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_klartext_gate_1568.py:30: AssertionError
+_________________ test_ac1_ac2_blockt[Jetzt Phase 7.-Phase 7] __________________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Jetzt_Phas0')
+satz = 'Jetzt Phase 7.', wort = 'Phase 7'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+>       assert r.returncode == 2, satz
+E       AssertionError: Jetzt Phase 7.
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/i1568/core/hooks/klartext_gate.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_klartext_gate_1568.py:30: AssertionError
+_________ test_ac1_ac2_blockt[Ge\xe4ndert in workflow.py.-workflow.py] _________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Ge_xe4nder0')
+satz = 'Geändert in workflow.py.', wort = 'workflow.py'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+>       assert r.returncode == 2, satz
+E       AssertionError: Geändert in workflow.py.
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/i1568/core/hooks/klartext_gate.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_klartext_gate_1568.py:30: AssertionError
+__________ test_ac1_ac2_blockt[Siehe docs/specs/x.md-docs/specs/x.md] __________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Siehe_docs0')
+satz = 'Siehe docs/specs/x.md', wort = 'docs/specs/x.md'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+>       assert r.returncode == 2, satz
+E       AssertionError: Siehe docs/specs/x.md
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/i1568/core/hooks/klartext_gate.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_klartext_gate_1568.py:30: AssertionError
+______ test_ac1_ac2_blockt[Die Funktion qa_gate wurde angepasst.-qa_gate] ______
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Die_Funkti0')
+satz = 'Die Funktion qa_gate wurde angepasst.', wort = 'qa_gate'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+>       assert r.returncode == 2, satz
+E       AssertionError: Die Funktion qa_gate wurde angepasst.
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/i1568/core/hooks/klartext_gate.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_klartext_gate_1568.py:30: AssertionError
+______________ test_ac1_ac2_blockt[Ruft belegen() auf.-belegen()] ______________
+
+tmp_path = PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-15909/test_ac1_ac2_blockt_Ruft_beleg0')
+satz = 'Ruft belegen() auf.', wort = 'belegen()'
+
+    @pytest.mark.parametrize("satz,wort", [
+        ("Beide Auslieferungen sind drin (PR 26 und 33).", "PR 26"),
+        ("Alles grün, 1498 Tests laufen durch.", "1498 Tests"),
+        ("Tests grün (1498).", "Tests grün (1498)"),
+        ("Die Gegenprüfung ist in Ordnung.", "Gegenprüfung"),
+        ("Der Adversary fand nichts.", "Adversary"),
+        ("Das Briefing liegt vor.", "Briefing"),
+        ("Im Arbeitsordner liegt alles.", "Arbeitsordner"),
+        ("Die Spec ist freigegeben.", "Spec"),
+        ("Jetzt Phase 7.", "Phase 7"),
+        ("Geändert in workflow.py.", "workflow.py"),
+        ("Siehe docs/specs/x.md", "docs/specs/x.md"),
+        ("Die Funktion qa_gate wurde angepasst.", "qa_gate"),
+        ("Ruft belegen() auf.", "belegen()"),
+    ])
+    def test_ac1_ac2_blockt(tmp_path, satz, wort):
+        r = _stop(tmp_path, "wie weit?", satz)
+>       assert r.returncode == 2, satz
+E       AssertionError: Ruft belegen() auf.
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/claude-501/s/262501002063/scratchpad/venv/bin/python3.14', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/i1568/core/hooks/klartext_gate.py'], returncode=0, stdout='', stderr='').returncode
+
+tests/test_klartext_gate_1568.py:30: AssertionError
+_____________________ test_treffer_vereint_git_und_technik _____________________
+
+    def test_treffer_vereint_git_und_technik():
+>       assert k.treffer("Der Branch hat 12 Tests.") == ["12 Tests", "Branch"]
+E       AssertionError: assert ['Branch'] == ['12 Tests', 'Branch']
+E         
+E         At index 0 diff: 'Branch' != '12 Tests'
+E         Right contains one more item: 'Branch'
+E         Use -v to get more diff
+
+tests/test_klartext_gate_1568.py:55: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Beide Auslieferungen sind drin (PR 26 und 33).-PR 26]
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Alles gr\xfcn, 1498 Tests laufen durch.-1498 Tests]
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Tests gr\xfcn (1498).-Tests gr\xfcn (1498)]
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Die Gegenpr\xfcfung ist in Ordnung.-Gegenpr\xfcfung]
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Der Adversary fand nichts.-Adversary]
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Das Briefing liegt vor.-Briefing]
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Im Arbeitsordner liegt alles.-Arbeitsordner]
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Die Spec ist freigegeben.-Spec]
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Jetzt Phase 7.-Phase 7]
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Ge\xe4ndert in workflow.py.-workflow.py]
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Siehe docs/specs/x.md-docs/specs/x.md]
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Die Funktion qa_gate wurde angepasst.-qa_gate]
+FAILED tests/test_klartext_gate_1568.py::test_ac1_ac2_blockt[Ruft belegen() auf.-belegen()]
+FAILED tests/test_klartext_gate_1568.py::test_treffer_vereint_git_und_technik
+14 failed, 7 passed in 1.58s

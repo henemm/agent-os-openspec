@@ -124,7 +124,7 @@ Wenn Adversary VERIFIED: geänderte Dateien committed, Verdict im State. Dann ge
 ### Ausgabe: Zusammenfassung (immer)
 
 ---
-✅ Phase 6 (Implementierung) abgeschlossen — Adversary VERIFIED.
+✅ Umsetzung abgeschlossen — die unabhängige Prüfung ist bestanden.
 
 Workflow: `<name>` · Issue: **#<N>** · Verdict: VERIFIED
 

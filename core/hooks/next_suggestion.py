@@ -65,7 +65,7 @@ _GIT_ERSATZ = {
     "gemergt": "übernommen", "mergen": "übernehmen",
     **dict.fromkeys(("pull request", "pull-request", "pull requests", "pull-requests",
                      "pr", "prs"), "Änderungsvorschlag"),
-    **dict.fromkeys(("worktree", "worktrees"), "Arbeitsordner"),
+    **dict.fromkeys(("worktree", "worktrees"), "Arbeitskopie"),
     "push": "Hochladen", "gepusht": "hochgeladen", "pushen": "hochladen",
     "rebase": "Nachziehen", "rebasen": "nachziehen",
     **dict.fromkeys(("cherry-pick", "cherrypick", "cherry-picks", "cherrypicks"), "Übernahme"),
