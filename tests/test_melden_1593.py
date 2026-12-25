@@ -1,0 +1,113 @@
+"""#1593: `workflow.py melden` schickt Meldungen an Sitzungen auf anderen Rechnern."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "core" / "hooks"))
+
+import leitstand_freigabe as lf  # noqa: E402
+import leitstand_warten as lw  # noqa: E402
+
+@pytest.fixture
+def m(monkeypatch):
+    import melden
+    monkeypatch.setattr(melden, "_host", lambda: "imacm4")
+    monkeypatch.setenv("HC_TERMINAL_ID", "t13g")
+    return melden
+
+
+def _fake(monkeypatch, maschinen=(), rechner=(), hosts=None, fehler=()):
+    aufrufe = []
+
+    def lauf(r, args, frist=4):
+        aufrufe.append((r, list(args)))
+        if r in fehler:
+            raise OSError("kaputt")
+        if args[:2] == ["machine", "ls"]:
+            return json.dumps({"machines": list(maschinen)})
+        return ""
+
+    monkeypatch.setattr(lf, "_lauf", lauf)
+    monkeypatch.setattr(lw, "rechner_liste", lambda: list(rechner))
+    monkeypatch.setattr(lf, "_hostname", lambda r, frist: (hosts or {}).get(r, ""))
+    return aufrufe
+
+
+def _sends(aufrufe):
+    return [(r, a) for r, a in aufrufe if a and a[0] == "send"]
+
+
+def test_ac1_lokal_ohne_praefix(m, monkeypatch):
+    a = _fake(monkeypatch)
+    ok, _ = m.senden("t15h", "Hallo")
+    assert ok and _sends(a) == [("", ["send", "t15h", "Hallo"])]
+
+
+def test_ac2_eigener_rechner(m, monkeypatch):
+    a = _fake(monkeypatch)
+    ok, _ = m.senden("imacm4/t15h", "Hallo")
+    assert ok and _sends(a) == [("", ["send", "t15h", "Hallo"])]
+
+
+def test_ac3_hc_kennt_rechner(m, monkeypatch):
+    a = _fake(monkeypatch, maschinen=[{"name": "imac", "host": "imacm4"}])
+    ok, _ = m.senden("imac/t1", "Hallo")
+    assert ok and _sends(a) == [("", ["send", "imac/t1", "Hallo"])]
+
+
+def test_ac4_ssh_weg_mit_umschlag(m, monkeypatch):
+    a = _fake(monkeypatch, rechner=["mbp", "henemm"],
+              hosts={"mbp": "macbook-pro", "henemm": "rennwienix"})
+    ok, _ = m.senden("macbook-pro/t183", "Fertig")
+    assert ok
+    assert _sends(a) == [("mbp", ["send", "t183", '<hc from="imacm4/t13g">Fertig</hc>'])]
+
+
+def test_ac4_ssh_ziel_heisst_wie_praefix(m, monkeypatch):
+    a = _fake(monkeypatch, rechner=["mbp"])
+    ok, _ = m.senden("mbp/t183", "Fertig")
+    assert ok and _sends(a)[0][0] == "mbp"
+
+
+def test_ac4_ohne_terminal_kein_umschlag(m, monkeypatch):
+    monkeypatch.delenv("HC_TERMINAL_ID")
+    a = _fake(monkeypatch, rechner=["mbp"], hosts={"mbp": "macbook-pro"})
+    ok, _ = m.senden("macbook-pro/t183", "Fertig")
+    assert ok and _sends(a) == [("mbp", ["send", "t183", "Fertig"])]
+
+
+def test_ac5_kein_weg(m, monkeypatch, capsys):
+    _fake(monkeypatch, rechner=["mbp"], hosts={"mbp": "macbook-pro"})
+    ok, grund = m.senden("nirgends/t9", "x")
+    assert not ok and "nirgends/t9" in grund
+    assert m.main(["nirgends/t9", "x"]) == 1
+
+
+def test_ac5_senden_scheitert(m, monkeypatch):
+    _fake(monkeypatch, rechner=["mbp"], hosts={"mbp": "macbook-pro"}, fehler=("mbp",))
+    ok, grund = m.senden("macbook-pro/t183", "x")
+    assert not ok and "macbook-pro/t183" in grund
+
+
+def test_ac6_kein_doppelter_umschlag(m, monkeypatch):
+    a = _fake(monkeypatch, rechner=["mbp"], hosts={"mbp": "macbook-pro"})
+    text = '<hc from="x/t1">schon</hc>'
+    ok, _ = m.senden("macbook-pro/t183", text)
+    assert ok and _sends(a) == [("mbp", ["send", "t183", text])]
+
+
+def test_main_ohne_argumente(m):
+    assert m.main([]) == 1
+
+
+@pytest.mark.parametrize("datei", ["core/agents/leitstand.md", "docs/befehle/80-workflow.md",
+                                   "docs/bedienung.md"])
+def test_ac7_doku_nennt_befehl(datei):
+    assert "workflow.py melden" in (ROOT / datei).read_text(encoding="utf-8")
+
+
+def test_workflow_kennt_befehl():
+    assert '"melden": cmd_melden' in (ROOT / "core/hooks/workflow.py").read_text(encoding="utf-8")

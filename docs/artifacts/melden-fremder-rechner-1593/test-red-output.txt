@@ -1,0 +1,83 @@
+EEEEEEEEEEFFFF                                                           [100%]
+==================================== ERRORS ====================================
+________________ ERROR at setup of test_ac1_lokal_ohne_praefix _________________
+tests/test_melden_1593.py:16: in m
+    import melden
+E   ModuleNotFoundError: No module named 'melden'
+__________________ ERROR at setup of test_ac2_eigener_rechner __________________
+tests/test_melden_1593.py:16: in m
+    import melden
+E   ModuleNotFoundError: No module named 'melden'
+_________________ ERROR at setup of test_ac3_hc_kennt_rechner __________________
+tests/test_melden_1593.py:16: in m
+    import melden
+E   ModuleNotFoundError: No module named 'melden'
+_______________ ERROR at setup of test_ac4_ssh_weg_mit_umschlag ________________
+tests/test_melden_1593.py:16: in m
+    import melden
+E   ModuleNotFoundError: No module named 'melden'
+____________ ERROR at setup of test_ac4_ssh_ziel_heisst_wie_praefix ____________
+tests/test_melden_1593.py:16: in m
+    import melden
+E   ModuleNotFoundError: No module named 'melden'
+____________ ERROR at setup of test_ac4_ohne_terminal_kein_umschlag ____________
+tests/test_melden_1593.py:16: in m
+    import melden
+E   ModuleNotFoundError: No module named 'melden'
+_____________________ ERROR at setup of test_ac5_kein_weg ______________________
+tests/test_melden_1593.py:16: in m
+    import melden
+E   ModuleNotFoundError: No module named 'melden'
+_________________ ERROR at setup of test_ac5_senden_scheitert __________________
+tests/test_melden_1593.py:16: in m
+    import melden
+E   ModuleNotFoundError: No module named 'melden'
+______________ ERROR at setup of test_ac6_kein_doppelter_umschlag ______________
+tests/test_melden_1593.py:16: in m
+    import melden
+E   ModuleNotFoundError: No module named 'melden'
+__________________ ERROR at setup of test_main_ohne_argumente __________________
+tests/test_melden_1593.py:16: in m
+    import melden
+E   ModuleNotFoundError: No module named 'melden'
+=================================== FAILURES ===================================
+_____________ test_ac7_doku_nennt_befehl[core/agents/leitstand.md] _____________
+tests/test_melden_1593.py:109: in test_ac7_doku_nennt_befehl
+    assert "workflow.py melden" in (ROOT / datei).read_text(encoding="utf-8")
+E   AssertionError: assert 'workflow.py melden' in '---\nname: leitstand\ndescription: Leitstand eines Projekts (#1208). Steuert statt baut - liest, legt Issues an, komm...cht, bleibt der Beleg „ausstehend“, und du nennst das dem PO.\n- Keine Secrets in Nachrichten, Issues oder Ausgaben.\n'
+E    +  where '---\nname: leitstand\ndescription: Leitstand eines Projekts (#1208). Steuert statt baut - liest, legt Issues an, komm...cht, bleibt der Beleg „ausstehend“, und du nennst das dem PO.\n- Keine Secrets in Nachrichten, Issues oder Ausgaben.\n' = read_text(encoding='utf-8')
+E    +    where read_text = (PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1593') / 'core/agents/leitstand.md').read_text
+___________ test_ac7_doku_nennt_befehl[docs/befehle/80-workflow.md] ____________
+tests/test_melden_1593.py:109: in test_ac7_doku_nennt_befehl
+    assert "workflow.py melden" in (ROOT / datei).read_text(encoding="utf-8")
+E   AssertionError: assert 'workflow.py melden' in '# Hintergrund zu /80-workflow\n\nBegründungen, Sonderfälle und Referenzteil zu core/commands/80-workflow.md; der Befe.../hooks/migrate_state.py          # Dry run\npython3 .claude/hooks/migrate_state.py --apply   # Actually migrate\n```\n'
+E    +  where '# Hintergrund zu /80-workflow\n\nBegründungen, Sonderfälle und Referenzteil zu core/commands/80-workflow.md; der Befe.../hooks/migrate_state.py          # Dry run\npython3 .claude/hooks/migrate_state.py --apply   # Actually migrate\n```\n' = read_text(encoding='utf-8')
+E    +    where read_text = (PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1593') / 'docs/befehle/80-workflow.md').read_text
+________________ test_ac7_doku_nennt_befehl[docs/bedienung.md] _________________
+tests/test_melden_1593.py:109: in test_ac7_doku_nennt_befehl
+    assert "workflow.py melden" in (ROOT / datei).read_text(encoding="utf-8")
+E   AssertionError: assert 'workflow.py melden' in '# Bedienung: So arbeitest du mit dem Plugin\n\nFür alle, die das Plugin benutzen, auch ohne Programmierkenntnisse. Du...fresh.log`\n([Einzelheiten](architektur.md#plugin-aktualisierung-aller-sitzungen-746-ausnahme-von-herdr-tippt-nie)).\n'
+E    +  where '# Bedienung: So arbeitest du mit dem Plugin\n\nFür alle, die das Plugin benutzen, auch ohne Programmierkenntnisse. Du...fresh.log`\n([Einzelheiten](architektur.md#plugin-aktualisierung-aller-sitzungen-746-ausnahme-von-herdr-tippt-nie)).\n' = read_text(encoding='utf-8')
+E    +    where read_text = (PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1593') / 'docs/bedienung.md').read_text
+__________________________ test_workflow_kennt_befehl __________________________
+tests/test_melden_1593.py:113: in test_workflow_kennt_befehl
+    assert '"melden": cmd_melden' in (ROOT / "core/hooks/workflow.py").read_text(encoding="utf-8")
+E   assert '"melden": cmd_melden' in '#!/usr/bin/env python3\n"""\nWorkflow v3 — Isolated State Manager\n\nEach workflow gets its own JSON file in .claude/...\n        print(f"BLOCKED: {exc}", file=sys.stderr)\n        sys.exit(1)\n\n\nif __name__ == "__main__":\n    main()\n'
+E    +  where '#!/usr/bin/env python3\n"""\nWorkflow v3 — Isolated State Manager\n\nEach workflow gets its own JSON file in .claude/...\n        print(f"BLOCKED: {exc}", file=sys.stderr)\n        sys.exit(1)\n\n\nif __name__ == "__main__":\n    main()\n' = read_text(encoding='utf-8')
+E    +    where read_text = (PosixPath('/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1593') / 'core/hooks/workflow.py').read_text
+=========================== short test summary info ============================
+FAILED tests/test_melden_1593.py::test_ac7_doku_nennt_befehl[core/agents/leitstand.md]
+FAILED tests/test_melden_1593.py::test_ac7_doku_nennt_befehl[docs/befehle/80-workflow.md]
+FAILED tests/test_melden_1593.py::test_ac7_doku_nennt_befehl[docs/bedienung.md]
+FAILED tests/test_melden_1593.py::test_workflow_kennt_befehl - assert '"melde...
+ERROR tests/test_melden_1593.py::test_ac1_lokal_ohne_praefix - ModuleNotFound...
+ERROR tests/test_melden_1593.py::test_ac2_eigener_rechner - ModuleNotFoundErr...
+ERROR tests/test_melden_1593.py::test_ac3_hc_kennt_rechner - ModuleNotFoundEr...
+ERROR tests/test_melden_1593.py::test_ac4_ssh_weg_mit_umschlag - ModuleNotFou...
+ERROR tests/test_melden_1593.py::test_ac4_ssh_ziel_heisst_wie_praefix - Modul...
+ERROR tests/test_melden_1593.py::test_ac4_ohne_terminal_kein_umschlag - Modul...
+ERROR tests/test_melden_1593.py::test_ac5_kein_weg - ModuleNotFoundError: No ...
+ERROR tests/test_melden_1593.py::test_ac5_senden_scheitert - ModuleNotFoundEr...
+ERROR tests/test_melden_1593.py::test_ac6_kein_doppelter_umschlag - ModuleNot...
+ERROR tests/test_melden_1593.py::test_main_ohne_argumente - ModuleNotFoundErr...
+4 failed, 10 errors in 0.98s
