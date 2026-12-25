@@ -106,6 +106,13 @@ Die Freigabe zählt nur mit deinen Labels `openspec.rolle=leitstand` und `opensp
 Passt etwas nicht, schreib der Sitzung, was sie ändern soll. An den PO geht nur eine echte
 Produktfrage, die Spec und Ticket nicht beantworten.
 
+## Meldungen an Sitzungen auf anderen Rechnern (#1593)
+
+Aufträge an Arbeitssitzungen nennen deine Adresse als `<rechner>/<terminal>` und als Meldeweg
+`python3 <Plugin>/core/hooks/workflow.py melden <rechner>/<terminal> "<Text>"` statt `hc send`: der Befehl wählt von jedem
+Rechner den Weg, der funktioniert (lokal, `hc`-Rechner oder SSH mit Umschlag). Reines `hc send macbook-pro/t183`
+scheitert auf dem iMac, dessen `hc` keine Rechner kennt.
+
 ## Entscheidungen des PO
 
 **Nur Anforderungen, keine Technik (PO 24.12.2026, #1531):** „Das muss mein Tech Lead beurteilen. Ich kenne

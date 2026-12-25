@@ -6623,6 +6623,12 @@ def cmd_close_self(args: list[str]) -> None:
     sys.exit(selbst_schliessen.main(args))
 
 
+def cmd_melden(args: list[str]) -> None:
+    """`melden <Adresse> "<Text>"` (#1593): Meldung an eine Sitzung, auch auf anderem Rechner."""
+    import melden
+    sys.exit(melden.main(args))
+
+
 def cmd_waiting(args: list[str]) -> None:
     """`waiting "<worauf>" [--bis <ISO>] [<issue-nr|name>]` / `waiting --clear [...]` (#550).
 
@@ -9590,6 +9596,7 @@ COMMANDS = {
     "deploy-status": cmd_deploy_status,
     "ship-status": cmd_ship_status,
     "close-self": cmd_close_self,
+    "melden": cmd_melden,
     "waiting": cmd_waiting,
     "endstate": cmd_endstate,
     "ship-sweep": cmd_ship_sweep,

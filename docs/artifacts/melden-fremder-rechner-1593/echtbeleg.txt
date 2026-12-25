@@ -1,0 +1,5 @@
+2026-12-25: Echtbeleg #1593 (iMac -> MacBook Pro)
+Auf dem iMac: HC_TERMINAL_ID=t13g python3 -c 'import melden; melden.main(["macbook-pro/t196", "Echtbeleg #1593: ..."])'
+Ausgabe: GEMELDET=ssh mbp
+hc read t196 auf dem MacBook Pro (Wegwerf-Terminal, danach beendet):
+<hc from="imacm4/t13g">Echtbeleg #1593: Meldung iMac an MacBook Pro</hc>

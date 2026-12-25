@@ -140,6 +140,13 @@ python3 .claude/hooks/workflow.py abandon --reason "Analyse-Vorlauf, Umsetzung i
 Archiviert mit Status `abandoned` (nicht `complete`) — in `retro-list`
 als "abgebrochen" sichtbar. Die Begruendung ist Pflicht.
 
+### `workflow.py melden <Adresse> "<Text>"` (#1593)
+
+Schickt eine Meldung an eine Sitzung, auch auf einem anderen Rechner (`<t>` oder `<rechner>/<t>`). Eigener Rechner:
+lokal; Rechner, den `hc machine ls` kennt: `hc send`; sonst per SSH-Ziel aus `~/.openspec/leitstand.json`, wobei
+der Umschlag `<hc from="<eigener Rechner>/<Terminal>">` selbst geschrieben wird. Exit 1 mit `FEHLER=…`, wenn
+kein Weg führt. Gebrauch: Fertigmeldungen und Bitten an einen Leitstand auf einem anderen Rechner, z. B. iMac → MacBook Pro.
+
 ## Workflow Phases
 
 | Phase | Name | Description |
