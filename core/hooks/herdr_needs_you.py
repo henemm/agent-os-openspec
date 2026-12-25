@@ -406,6 +406,16 @@ def _label(binary: str, term: str, wert: str) -> None:
         pass
 
 
+def _turn_claude(binary: str, term: str) -> None:
+    """#1623: Neuer Zug beginnt -> `openspec.turn=claude`; ein `wartet` aus dem frueheren Zug
+    liesse die Auslastungspruefung eine arbeitende Sitzung als frei zaehlen. Fail-open."""
+    try:
+        subprocess.run([binary, "label", term, "openspec.turn=claude"], capture_output=True,
+                       timeout=PROMPT_TIMEOUT_S, stdin=subprocess.DEVNULL)
+    except Exception:
+        pass
+
+
 def _offen_nach_prompt(binary: str, term: str, dev: str, offen: bool) -> bool:
     """F001: Prompt ohne Modell-Zug (z. B. Freigabe-Uebergabe) laesst `blocked` stehen;
     dann unter der Sperre (vom Aufrufer gehalten) raeumen. Sonst `offen` behalten."""
@@ -454,6 +464,8 @@ def handle(payload: dict) -> None:
         return
     binary, term, dev = ziel
     thema_zug(event, payload, term, binary)
+    if event == "UserPromptSubmit":
+        _turn_claude(binary, term)
     msg = None
     if event == "Stop":  # #1378: eigene „❗ Du:“-Zeile zuerst, Standardsatz des Workflows als Rueckfall
         antwort = payload.get("last_assistant_message") or ""
