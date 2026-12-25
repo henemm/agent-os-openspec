@@ -28,8 +28,7 @@ braucht_node = pytest.mark.skipif(NODE is None, reason="node fehlt")
 DATEIEN = {"entscheidungen.js": "openspec-cockpit/entscheidungen.js", "modell.js": "openspec-cockpit/modell.js", "backlog.js": "openspec-cockpit/backlog.js",
            "balken.js": "openspec-cockpit/balken.js",  # modell.js nutzt beide (#1282)
            "issue.js": "openspec-cockpit/issue.js", "gespraech.js": "openspec-cockpit/gespraech.js",
-           "leitstand.js": "openspec-leitstand/leitstand.js", "projekte.js": "openspec-projekte/modell.js",
-           "lagebild.js": "openspec-tickets/lagebild.js"}
+           "leitstand.js": "openspec-leitstand/leitstand.js", "projekte.js": "openspec-projekte/modell.js"}
 
 NAME, ORDNER, REPO = "Der Garten", "ordner-eins", "repo-zwei"
 MIT = json.dumps({"Laptop": {"ssh": "laptop", "ordner": {ORDNER: f"~/Developer/{ORDNER}", REPO: f"~/Developer/{REPO}"},

@@ -40,7 +40,6 @@ def js(tmp_path):
     shutil.copy(CORE / "openspec-cockpit/modell.js", tmp_path / "modell.js")  # und uhr() für die Lagetexte (#1278)
     for name in ("backlog.js", "balken.js", "entscheidungen.js"):  # modell.js nutzt beide (#1282)
         shutil.copy(CORE / "openspec-cockpit" / name, tmp_path / name)
-    shutil.copy(CORE / "openspec-tickets/lagebild.js", tmp_path / "lagebild.js")
 
     def lauf(ausdruck, **daten):
         (tmp_path / "lauf.mjs").write_text(

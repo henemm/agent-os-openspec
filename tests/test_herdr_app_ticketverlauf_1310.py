@@ -23,7 +23,7 @@ CORE = Path(__file__).resolve().parents[1] / "core/herdr-app/openspec-cockpit"
 NODE = shutil.which("node")
 DATEIEN = {"issue.js": "openspec-cockpit/issue.js", "modell.js": "openspec-cockpit/modell.js", "backlog.js": "openspec-cockpit/backlog.js",
            "balken.js": "openspec-cockpit/balken.js", "entscheidungen.js": "openspec-cockpit/entscheidungen.js",
-           "projekte.js": "openspec-projekte/modell.js", "lagebild.js": "openspec-tickets/lagebild.js", "leitstand.js": "openspec-leitstand/leitstand.js"}
+           "projekte.js": "openspec-projekte/modell.js", "leitstand.js": "openspec-leitstand/leitstand.js"}
 braucht_node = pytest.mark.skipif(NODE is None, reason="node fehlt")
 
 

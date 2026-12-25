@@ -1,31 +1,27 @@
-"""Seitenleiste der Herdr-App nach Projekt -> Epic -> Sitzung (#1207): Modell ueber node, Skript gegen Wegwerf-Ordner.
+"""Seitenleiste der Herdr-App nach Projekt -> Sitzung (#1207, ohne Epic-Gruppen seit #1618): Modell ueber node, Skript gegen Wegwerf-Ordner.
 
 Spec: docs/specs/fast/herdr-app-leiste-nach-projekt-1207.md (AC-1 bis AC-6; AC-7 ist Handabnahme).
 
-Festgelegte Schnittstelle von core/herdr-app/openspec-projekte/modell.js (rein, ohne App-Zugriff; einziger
-erlaubter Import ist "./lagebild.js", das beim Einrichten aus openspec-tickets daneben kopiert wird; die Tests
-legen modell.js und lagebild.js genauso in einen gemeinsamen Ordner):
+Festgelegte Schnittstelle von core/herdr-app/openspec-projekte/modell.js (rein, ohne App-Zugriff und ohne
+Importe; das Lagebild des Dirigenten liest die Leiste seit #1618 nicht mehr):
 
-  export function gliedern(sitzungen, rechnerJson, lagebild, home, jetzt) -> Projekt[]
+  export function gliedern(sitzungen, rechnerJson, home, jetzt, repoVon) -> Projekt[]
       sitzungen:   [{agent, terminal}]  agent wie agents() der App ({address, pane, status, since, title,
                    pane_name, space_name, ...}), terminal wie terminals() ({address, parent, cwd, state, labels})
                    address: "t1" = dieser Rechner, "<rechner>/t1" = fremder Rechner
       rechnerJson: Inhalt von ~/.openspec/dirigent/rechner.json als Text oder null (fehlt / nicht erreichbar);
                    Form {"<rechner>": {"ordner": {"<projekt>": "<pfad>"}, ...}}, Pfad absolut oder mit "~/"
-      lagebild:    Inhalt der lagebild.json des Dirigenten als Text oder null (Form siehe lagebild.js:
-                   {zeitpunkt, vorhaben: [{art: "epic", schluessel: "epic:<repo>#<n>", zeilen: [{repo, n, zustand}]}]})
       home:        Benutzerordner (fuer "~/" und Regel c), jetzt: Millisekunden
+      repoVon:     optional, GitHub-Ziel eines Ordners (#1244)
       Kaputte oder fehlende Eingaben werfen nie (AC-5).
 
   Projekt = {name, anzahl, eintraege}
       name:    Projektname; ohne erkennbares Projekt "Ohne Projekt"
       anzahl:  Zahl der Sitzungen des Projekts (Leitstand eingeschlossen)
       Reihenfolge der Projekte: alphabetisch nach name, "Ohne Projekt" zuletzt.
-  Eintrag (eintraege), je nach art:
+  Eintrag (eintraege), immer art "sitzung" (keine Zeilen "epic"/"ohne-epic" mehr, #1618):
       {art: "sitzung", address, pane, rechner, titel, status}
           rechner = Vorsatz der Adresse vor "/", fuer diesen Rechner "hier"; titel = nicht leerer Text
-      {art: "epic", nr: "<N>", text: "Epic #<N> · x/y"}   x = Zeilen mit zustand "fertig", y = alle Zeilen des Epics
-      {art: "ohne-epic", text: "Ohne Epic"}
 
   Projekt je Sitzung, in dieser Rangfolge:
       (a) Label openspec.projekt
@@ -34,13 +30,8 @@ legen modell.js und lagebild.js genauso in einen gemeinsamen Ordner):
       (c) aus cwd: Teil vor "/.claude/worktrees/" (dessen letzter Ordner), sonst der erste Ordner unter
           <home>/Developer/ bzw. <home>/
       (d) sonst "Ohne Projekt"
-  Epic einer Sitzung: epicVon(lagebild, {repo: <projekt>, nr: <Label openspec.ticket>}).
-  Aufbau je Projekt: zuerst die Sitzung mit Label openspec.rolle=leitstand (ausserhalb der Epic-Gruppen).
-      Gehoeren die uebrigen Sitzungen zu mehreren Epics: je Epic die Zeile "epic", darunter dessen Sitzungen,
-      danach (nur wenn es solche gibt) "ohne-epic" mit den Sitzungen ohne Epic. Epics in der Reihenfolge ihrer
-      dringendsten Sitzung (bei Gleichstand nach Nummer). Bei hoechstens einem Epic keine Zwischenzeilen.
-      Innerhalb einer Gruppe: blocked > done > working > idle, dann nach Startzeit (since, aeltere zuerst,
-      ohne since zuletzt).
+  Aufbau je Projekt: zuerst die Sitzung mit Label openspec.rolle=leitstand, danach die uebrigen:
+      blocked > done > working > idle, dann nach Startzeit (since, aeltere zuerst, ohne since zuletzt).
 """
 import json
 import os
@@ -57,7 +48,6 @@ from test_herdr_app_ticketspalte_1117 import STUB, stand  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[1]
 MOD = ROOT / "core" / "herdr-app" / "openspec-projekte"
-LAGEBILD_JS = ROOT / "core" / "herdr-app" / "openspec-tickets" / "lagebild.js"
 SKRIPT = ROOT / "scripts" / "herdr_app_projekte.py"
 NODE = shutil.which("node")
 braucht_node = pytest.mark.skipif(NODE is None, reason="node fehlt")
@@ -85,20 +75,18 @@ def text_oder_none(wert):
     return wert if wert is None or isinstance(wert, str) else json.dumps(wert)
 
 
-def gliedern(*sitzungen, rechner=None, lagebild=None):
-    """Ruft gliedern() aus modell.js auf; rechner/lagebild als dict (wird JSON-Text), Text oder None."""
+def gliedern(*sitzungen, rechner=None):
+    """Ruft gliedern() aus modell.js auf; rechner als dict (wird JSON-Text), Text oder None."""
     assert (MOD / "modell.js").exists(), "core/herdr-app/openspec-projekte/modell.js fehlt"
     with tempfile.TemporaryDirectory() as tmp:
         ordner = Path(tmp)
         shutil.copy(MOD / "modell.js", ordner / "modell.js")
-        shutil.copy(LAGEBILD_JS, ordner / "lagebild.js")
         (ordner / "lauf.mjs").write_text(
             "import fs from 'node:fs'; import { gliedern } from './modell.js';\n"
             "const e = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
-            "console.log(JSON.stringify(gliedern(e.sitzungen, e.rechner, e.lagebild, e.home, e.jetzt)));\n",
+            "console.log(JSON.stringify(gliedern(e.sitzungen, e.rechner, e.home, e.jetzt)));\n",
             encoding="utf-8")
-        eingabe = {"sitzungen": list(sitzungen), "rechner": text_oder_none(rechner),
-                   "lagebild": text_oder_none(lagebild), "home": HOME, "jetzt": JETZT}
+        eingabe = {"sitzungen": list(sitzungen), "rechner": text_oder_none(rechner), "home": HOME, "jetzt": JETZT}
         lauf = subprocess.run([NODE, str(ordner / "lauf.mjs")], input=json.dumps(eingabe),
                               capture_output=True, text=True, timeout=30, env=dict(os.environ, TZ="UTC"))
     assert lauf.returncode == 0, lauf.stderr
@@ -117,19 +105,8 @@ def projekt_von(erg, adresse):
 
 
 def aufbau(projekt):
-    """Eintraege als kurze Liste: Adresse fuer Sitzungen, sonst der Text der Zwischenzeile."""
+    """Eintraege als kurze Liste: Adresse fuer Sitzungen, sonst der Text einer (unerwarteten) Zwischenzeile."""
     return [e["address"] if e["art"] == "sitzung" else e["text"] for e in projekt["eintraege"]]
-
-
-def lagebild_daten():
-    """Epic #10 (1 von 3 fertig) und Epic #20 (1 von 2 fertig) in projekt-a."""
-    def zeile(n, zustand):
-        return {"repo": "projekt-a", "n": n, "titel": f"Teil {n}", "zustand": zustand}
-    return {"zeitpunkt": JETZT / 1000, "vorhaben": [
-        {"art": "epic", "schluessel": "epic:projekt-a#10",
-         "zeilen": [zeile(11, "fertig"), zeile(12, "arbeitet"), zeile(13, "wartet")]},
-        {"art": "epic", "schluessel": "epic:projekt-a#20",
-         "zeilen": [zeile(21, "fertig"), zeile(22, "steht")]}]}
 
 
 RECHNER = {"laptop": {"plaetze": 2, "ordner": {"projekt_b": "~/Developer/projekt-b",
@@ -259,50 +236,17 @@ def test_reihenfolge_blocked_done_working_idle_dann_startzeit():
     assert aufbau(erg[0]) == ["t5", "t4", "t3", "t2", "t7", "t1", "t6"]
 
 
-# --- AC-4 ----------------------------------------------------------------------------------------
+# --- #1618: keine Epic-Gruppen ---------------------------------------------------------------------
 
 @braucht_node
-def test_ac4_zwei_epics_mit_zwischenzeilen_und_ohne_epic():
-    """AC-4
-    Given ein Projekt mit Sitzungen aus zwei Epics laut Lagebild und eine ohne Epic
-    When gezeichnet wird
-    Then erscheinen „Epic #A · x/y“, „Epic #B · x/y“ mit ihren Sitzungen und danach „Ohne Epic“
-    """
-    erg = gliedern(sitzung("t1", "blocked", seit=9, ticket="12"),
-                   sitzung("t2", "working", seit=8, ticket="22"),
-                   sitzung("t3", "idle", seit=7, ticket="99"),
-                   sitzung("laptop/t4", "idle", seit=6, ticket="13"),
-                   sitzung("t5", "idle", seit=2, ticket="21"),
-                   lagebild=lagebild_daten())
+def test_1618_ticket_labels_ergeben_keine_epic_zeilen():
+    """Sitzungen mit Ticket-Label: nur Sitzungszeilen, Leitstand zuerst, Wartendes vor Laufendem."""
+    erg = gliedern(sitzung("t1", "idle", seit=9, ticket="12"), sitzung("t2", "working", seit=8, ticket="22"),
+                   sitzung("t3", "blocked", seit=7, ticket="99"), sitzung("t9", seit=1, rolle="leitstand"))
     assert len(erg) == 1
-    assert aufbau(erg[0]) == ["Epic #10 · 1/3", "t1", "laptop/t4", "Epic #20 · 1/2", "t2", "t5",
-                              "Ohne Epic", "t3"]
-    epics = [e for e in erg[0]["eintraege"] if e["art"] == "epic"]
-    assert [e["nr"] for e in epics] == ["10", "20"]
-    assert erg[0]["anzahl"] == 5
-
-
-@braucht_node
-def test_ac4_nur_ein_epic_keine_zwischenzeilen():
-    erg = gliedern(sitzung("t1", "idle", seit=9, ticket="12"), sitzung("t2", "blocked", seit=1, ticket="99"),
-                   sitzung("t3", "working", seit=3, ticket="13"), lagebild=lagebild_daten())
-    assert aufbau(erg[0]) == ["t2", "t3", "t1"]
+    assert aufbau(erg[0]) == ["t9", "t3", "t2", "t1"]
     assert {e["art"] for e in erg[0]["eintraege"]} == {"sitzung"}
-
-
-@braucht_node
-def test_ac4_leitstand_vor_den_epic_zeilen_und_kein_leeres_ohne_epic():
-    erg = gliedern(sitzung("t1", seit=9, ticket="12"), sitzung("t2", seit=8, ticket="22"),
-                   sitzung("t9", seit=1, rolle="leitstand"), lagebild=lagebild_daten())
-    assert aufbau(erg[0]) == ["t9", "Epic #10 · 1/3", "t1", "Epic #20 · 1/2", "t2"]
-
-
-@braucht_node
-def test_ac4_epic_nur_im_eigenen_repo():
-    """Ein Ticket gleicher Nummer in einem anderen Projekt gehoert nicht zum Epic."""
-    erg = gliedern(sitzung("t1", ticket="12", cwd=DEV + "/projekt-x"),
-                   sitzung("t2", ticket="22", cwd=DEV + "/projekt-x"), lagebild=lagebild_daten())
-    assert {e["art"] for p in erg for e in p["eintraege"]} == {"sitzung"}
+    assert erg[0]["anzahl"] == 4
 
 
 # --- AC-5 ----------------------------------------------------------------------------------------
@@ -323,27 +267,10 @@ def test_ac5_rechner_json_fehlt_oder_kaputt(rechner):
     assert projekte(erg) == {"projekt-b": ["laptop/t1"], OHNE: ["t2"]}
 
 
-KAPUTTES_LAGEBILD = [None, "", "{", "[]", json.dumps({"vorhaben": "x"}),
-                     json.dumps({"zeitpunkt": 1, "vorhaben": [None, 3, {"art": "epic", "zeilen": "x"}]}),
-                     json.dumps({"zeitpunkt": 1, "vorhaben": [{"art": "epic", "schluessel": None,
-                                                              "zeilen": [None, "x", {"repo": "projekt-a"}]}]})]
-
-
 @braucht_node
-@pytest.mark.parametrize("lagebild", KAPUTTES_LAGEBILD)
-def test_ac5_lagebild_fehlt_oder_kaputt(lagebild):
-    """AC-5: ohne brauchbares Lagebild keine Epic-Zeilen, kein Fehlertext in den Eintraegen."""
-    erg = gliedern(sitzung("t1", "blocked", ticket="12"), sitzung("t2", "idle", ticket="22"),
-                   sitzung("t3", "working", ticket="99"), lagebild=lagebild)
-    assert len(erg) == 1
-    assert aufbau(erg[0]) == ["t1", "t3", "t2"]
-    assert {e["art"] for e in erg[0]["eintraege"]} == {"sitzung"}
-
-
-@braucht_node
-def test_ac5_beides_kaputt_und_fehlende_felder():
+def test_ac5_rechner_kaputt_und_fehlende_felder():
     leer = {"agent": {"address": "t1"}, "terminal": {"address": "t1"}}
-    erg = gliedern(leer, sitzung("t2", cwd=DEV + "/projekt-a/.claude/worktrees/x"), rechner="{", lagebild="{")
+    erg = gliedern(leer, sitzung("t2", cwd=DEV + "/projekt-a/.claude/worktrees/x"), rechner="{")
     assert projekte(erg) == {"projekt-a": ["t2"], OHNE: ["t1"]}
 
 
@@ -354,11 +281,10 @@ def ergaenzt(agents, terminals, panes):
     with tempfile.TemporaryDirectory() as tmp:
         ordner = Path(tmp)
         shutil.copy(MOD / "modell.js", ordner / "modell.js")
-        shutil.copy(LAGEBILD_JS, ordner / "lagebild.js")
         (ordner / "lauf.mjs").write_text(
             "import fs from 'node:fs'; import { ergaenzt, gliedern } from './modell.js';\n"
             "const e = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
-            "console.log(JSON.stringify(gliedern(ergaenzt(e.a, e.t, e.p), null, null, e.home, 0)));\n", encoding="utf-8")
+            "console.log(JSON.stringify(gliedern(ergaenzt(e.a, e.t, e.p), null, e.home, 0)));\n", encoding="utf-8")
         lauf = subprocess.run([NODE, str(ordner / "lauf.mjs")], capture_output=True, text=True, timeout=30,
                               input=json.dumps({"a": agents, "t": terminals, "p": panes, "home": HOME}))
     assert lauf.returncode == 0, lauf.stderr
@@ -413,7 +339,7 @@ def test_ac6_mod_quelltext_und_check(tmp_path):
     """AC-6 (Mod)
     Given der Mod openspec-projekte
     When er geprueft wird
-    Then ist modell.js rein (nur Import von ./lagebild.js), main.js holt Sitzungen nur per pane.focus bzw.
+    Then ist modell.js rein (ohne Importe, #1618), main.js holt Sitzungen nur per pane.focus bzw.
          terminal.peek nach vorn, schreibt nichts, Farben nur aus theme(), Kopfzeile „Projekte“ mit 24 px Platz;
          `herdr-app check` ist gruen (uebersprungen ohne herdr-app)
     """
@@ -421,7 +347,7 @@ def test_ac6_mod_quelltext_und_check(tmp_path):
         assert (MOD / datei).exists(), f"core/herdr-app/openspec-projekte/{datei} fehlt"
     modell = (MOD / "modell.js").read_text(encoding="utf-8")
     main = (MOD / "main.js").read_text(encoding="utf-8")
-    assert re.findall(r"^\s*import\b.*?from\s+[\"']([^\"']+)", modell, re.M) in ([], ["./lagebild.js"])
+    assert re.findall(r"^\s*import\b.*?from\s+[\"']([^\"']+)", modell, re.M) == []
     assert '"herdr"' not in modell and "'herdr'" not in modell, "modell.js ohne App-Zugriff"
     quelle = main + modell
     assert not re.search(r"\b(setAgentOrder|exec|writeTextFile|fetch|setLabel|nextCommand)\b", quelle)
@@ -435,7 +361,6 @@ def test_ac6_mod_quelltext_und_check(tmp_path):
     if shutil.which("herdr-app") is None:
         pytest.skip("herdr-app fehlt")
     kopie = shutil.copytree(MOD, tmp_path / "openspec-projekte")
-    shutil.copy(LAGEBILD_JS, kopie / "lagebild.js")
     lauf = subprocess.run(["herdr-app", "check", str(kopie)], capture_output=True, text=True, timeout=60)
     assert lauf.returncode == 0, lauf.stdout + lauf.stderr
 
@@ -457,7 +382,7 @@ MAIN = {"id": "root", "type": "row", "titlebar": "none", "title": "Main",
 TICKETS = {"id": "openspec-tickets", "type": "block", "size": {"px": 268}, "min": 200, "max": 420,
            "content": {"mod": "openspec-tickets"}}
 OPENSPEC = dict(MAIN, title="OpenSpec", children=MAIN["children"] + [TICKETS])
-DIRIGENT = {"rechner": "server", "pfad": ".openspec/dirigent/lagebild.json"}
+DIRIGENT = {"rechner": "server", "pfad": ".openspec/dirigent/lagebild.json"}  # alter Merker (vor #1618)
 
 
 @pytest.fixture
@@ -506,8 +431,8 @@ def test_ac6_einrichten_leitet_layout_aus_openspec_ab(app):
     Given ein Wegwerf-Ordner (HERDR_APP_HOME) mit main.json, openspec.json und einem Stub herdr-app
     When `herdr_app_projekte.py einrichten` laeuft
     Then ist check gruen, layouts/projekte.json (Titel „Projekte“) ersetzt die Bloecke spaces und agents durch
-         einen Block openspec-projekte, Kopf- und Fusszeile von sheet-side bleiben, der Mod samt lagebild.js
-         liegt bereit, der Merker vermerkt vorher gezeigtes Layout und Dirigent-Ort, das Layout wird gezeigt
+         einen Block openspec-projekte, Kopf- und Fusszeile von sheet-side bleiben, der Mod liegt bereit
+         (ohne lagebild.js, #1618), der Merker vermerkt vorher gezeigtes Layout und Dirigent-Ort, das Layout wird gezeigt
     """
     vorher = stand(app)
     lauf = skript("einrichten")
@@ -523,7 +448,7 @@ def test_ac6_einrichten_leitet_layout_aus_openspec_ab(app):
     assert layout["children"][1:] == OPENSPEC["children"][1:], "ausserhalb der Leiste bleibt alles"
     for datei in ("main.js", "modell.js", "mod.json"):
         assert nachher[f"mods/openspec-projekte/{datei}"] == (MOD / datei).read_bytes()
-    assert nachher["mods/openspec-projekte/lagebild.js"] == LAGEBILD_JS.read_bytes()
+    assert "mods/openspec-projekte/lagebild.js" not in nachher
     merker = json.loads(nachher["mods/openspec-projekte/installation.json"])
     assert merker["vorher"] == "openspec"
     assert merker["dirigent"]["rechner"] == "server"

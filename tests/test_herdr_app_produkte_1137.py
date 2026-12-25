@@ -11,14 +11,16 @@ from pathlib import Path
 import pytest
 
 from test_herdr_app_ticketspalte_1117 import MOD, SKRIPT, app, stand  # noqa: F401
-from test_herdr_app_lagebild_1118 import JETZT, NODE, braucht_node
+NODE = shutil.which("node")
+braucht_node = pytest.mark.skipif(NODE is None, reason="node fehlt")
+JETZT = 1_780_000_000 * 1000  # Uhr des Lesers in Millisekunden
 
 def modul(ausdruck, **e):
-    """Wertet `ausdruck` in einer Kopie des Mod-Ordners aus; `m` = produkte.js, `l` = lagebild.js."""
+    """Wertet `ausdruck` in einer Kopie des Mod-Ordners aus; `m` = produkte.js."""
     with tempfile.TemporaryDirectory() as tmp:
         kopie = shutil.copytree(MOD, Path(tmp) / "openspec-tickets")
         (kopie / "auswertung.mjs").write_text(
-            "import * as m from './produkte.js'; import * as l from './lagebild.js'; import fs from 'node:fs';\n"
+            "import * as m from './produkte.js'; import fs from 'node:fs';\n"
             "const e = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
             f"console.log(JSON.stringify((() => {{ {ausdruck} }})() ?? null));\n", encoding="utf-8")
         lauf = subprocess.run([NODE, str(kopie / "auswertung.mjs")], input=json.dumps(e), capture_output=True,
@@ -236,13 +238,13 @@ def test_main_zeichnet_balken_und_roten_indikator_und_laesst_tickets_unveraender
     produktzeile = main.split("\n  produkt(")[1].split("\n  produktliste(")[0]
     assert re.search(r"p\.wartet[^\n]*t\.blocked|t\.blocked[^\n]*p\.wartet", produktzeile), "Produktname rot"
     assert re.search(r'ansicht === "Produkte"', main) and re.search(r"\bprodukte\(", main)
-    for teil in ("teile(", "this.weitere(", "this.lagebild(", "abschnitt(", "this.gruppe("):
+    for teil in ("this.gruppe(",):
         assert teil in main, teil
 
 
 def test_module_rein_und_mod_json_unveraendert():
     produkte_js = (MOD / "produkte.js").read_text(encoding="utf-8")
-    quelle = "".join((MOD / n).read_text(encoding="utf-8") for n in ("main.js", "modell.js", "lagebild.js", "produkte.js"))
+    quelle = "".join((MOD / n).read_text(encoding="utf-8") for n in ("main.js", "modell.js", "produkte.js"))
     assert not re.search(r"\b(setAgentOrder|hc|exec|writeTextFile|fetch|setShared|readTextFile|run)\b", produkte_js)
     assert set(re.findall(r'\brun\("([^"]+)"', quelle)) == {"pane.focus"}
     assert not re.search(r"#[0-9a-fA-F]{6}\b", quelle), "Farben nur aus theme()"

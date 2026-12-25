@@ -14,6 +14,7 @@ def leitstand(stand, projekt="shop", adresse="imac/t6s", **kw):
 
 
 def dirigent(ziel, adresse="t9"):
+    """Label des abgebauten Dirigenten (#1618): ergibt keinen Auftrag mehr."""
     return {"address": adresse, "state": "live", "labels": {"openspec.dirigent": ziel}}
 
 
@@ -28,16 +29,16 @@ def zeilen(b, name="shop"):
 
 @braucht_node
 class TestBeauftragt:
-    def test_liest_leitstand_und_dirigent_nur_lebende(self, jsb):  # AC-1
+    def test_liest_leitstand_nur_lebende_dirigent_ohne_eintrag(self, jsb):  # AC-1, #1618
         t = [leitstand("20"), leitstand("10, 11", adresse="t3"), dirigent("shop#30"),
              dict(leitstand("40", adresse="t4"), state="finished"),
              {"address": "t5", "state": "live", "labels": {"openspec.rolle": "", "openspec.stand": "50", "openspec.projekt": "shop"}},
              leitstand("abc", adresse="t6")]
         erg = jsb("return m.beauftragt(d.t);", t=t)
         nr = sorted(x["nr"] for x in erg)
-        assert nr == ["10", "11", "20", "30"]
+        assert nr == ["10", "11", "20"]
         assert next(x for x in erg if x["nr"] == "20")["projekt"] == "shop"
-        assert next(x for x in erg if x["nr"] == "30")["repo"] == "shop"
+        assert jsb("return m.beauftragt(d.t);", t=[dirigent("shop#30")]) == []
 
     def test_unlesbare_eingabe_ist_leer(self, jsb):  # AC-1
         assert jsb("return m.beauftragt(d.t);", t=None) == []
@@ -56,8 +57,10 @@ class TestZeilen:
     def test_beauftragte_epics_zuerst_und_projekte_mit_auftrag_zuerst(self, jsb):  # AC-2
         b = jsb(BILD, s=sitzungen(), gh=GH, t=[leitstand("10")])
         assert nrs(projekt(b, "shop")["epics"])[0] == "10"
-        b = jsb(BILD, s=sitzungen(), gh=GH, t=[dirigent("wetter#70")])
+        b = jsb(BILD, s=sitzungen(), gh=GH, t=[leitstand("70", projekt="wetter")])
         assert [p["name"] for p in b["projekte"]][0] == "wetter"
+        b = jsb(BILD, s=sitzungen(), gh=GH, t=[dirigent("wetter#70")])  # #1618: Dirigent-Label zählt nicht
+        assert [p["name"] for p in b["projekte"]][0] == "shop"
         b = jsb(BILD, s=sitzungen(), gh=GH, t=[])
         assert [p["name"] for p in b["projekte"]][0] == "shop"
 
@@ -208,7 +211,7 @@ def zeichnen(tmp_path, s=None, t=None, gh=GH, breite=1400, thema="dunkel", **meh
     namen = sorted({n.split(" as ")[0].strip() for n in herdr.group(1).split(",") if n.strip()} - EIGENE)
     for f in COCKPIT.glob("*.js"):
         shutil.copy(f, tmp_path / f.name)
-    for name, quelle in {"projekte.js": "openspec-projekte/modell.js", "lagebild.js": "openspec-tickets/lagebild.js",
+    for name, quelle in {"projekte.js": "openspec-projekte/modell.js",
                          "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
         shutil.copy(COCKPIT.parent / quelle, tmp_path / name)
     (tmp_path / "h.mjs").write_text(HARNESS % {"namen": json.dumps(namen)}, encoding="utf-8")

@@ -15,7 +15,6 @@ from herdr_app_leiste import app, gezeigtes_layout, lies, neu_laden, schreibe, u
 WURZEL = Path(__file__).resolve().parents[1]
 NAME, MOD, TICKETS = "projekte", "openspec-projekte", "openspec-tickets"
 QUELLE, DATEIEN = WURZEL / "core/herdr-app" / MOD, ("modell.js", "main.js", "mod.json")
-LAGEBILD_JS = WURZEL / "core/herdr-app" / TICKETS / "lagebild.js"  # mitkopiert, nicht doppelt gepflegt
 HOME = Path(os.environ.get("HERDR_APP_HOME") or "~/.config/herdr-app").expanduser()
 LAYOUT_DATEI, MOD_ORDNER = HOME / f"layouts/{NAME}.json", HOME / "mods" / MOD
 MERKER = MOD_ORDNER / "installation.json"
@@ -64,7 +63,7 @@ def abgeleitetes_layout():
 def dirigent():
     """Dirigent-Ort wie bei der Ticket-Spalte; ohne sie der eigene Rechner."""
     ort = lies(HOME / "mods" / TICKETS / "installation.json").get("dirigent")
-    return ort if isinstance(ort, dict) else {"rechner": None, "pfad": ".openspec/dirigent/lagebild.json"}
+    return ort if isinstance(ort, dict) else {"rechner": None, "pfad": herdr_app_leiste.RECHNERLISTE}
 
 def vorheriges_layout(gezeigt):
     """Layout für `entfernen`; statt der früheren Liste gilt, was vor ihr gezeigt wurde, sonst das Ausgangslayout."""
@@ -91,7 +90,6 @@ def einrichten():
         sys.exit(f"Fehler: layouts/{NAME}.json oder mods/{MOD} gibt es schon und stammt nicht von hier.")
     with tempfile.TemporaryDirectory() as tmp:  # `check` legt Hilfsdateien in den geprüften Ordner
         kopie = shutil.copytree(QUELLE, Path(tmp) / MOD)
-        shutil.copy(LAGEBILD_JS, kopie / "lagebild.js")
         ok, text = app("check", str(kopie))
     if not ok:
         sys.exit(f"Fehler: herdr-app check ist fehlgeschlagen, nichts geändert. {text.strip()}")
@@ -100,7 +98,6 @@ def einrichten():
     schreibe(MERKER, json.dumps({"vorher": vorher, "dirigent": dirigent()}).encode("utf-8"))  # Merker zuerst
     for name in DATEIEN:
         schreibe(MOD_ORDNER / name, (QUELLE / name).read_bytes())
-    schreibe(MOD_ORDNER / "lagebild.js", LAGEBILD_JS.read_bytes())
     schreibe(LAYOUT_DATEI, layout)
     neu_laden(MOD_ORDNER / "main.js")  # zuletzt, an Ort und Stelle: die laufende App lädt den Mod neu (#1490)
     print("Leiste „Projekte“ eingerichtet.")

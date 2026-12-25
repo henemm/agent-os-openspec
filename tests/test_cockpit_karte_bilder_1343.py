@@ -74,7 +74,7 @@ def karte_zeichnen(tmp_path, jsb, zustand, bild=BILD_ENTWURF):
     namen = sorted({n.split(" as ")[0].strip() for n in herdr.group(1).split(",") if n.strip()} - {"openOverlay", "appHome"})
     for f in COCKPIT.glob("*.js"):
         shutil.copy(f, tmp_path / f.name)
-    for name, quelle in {"projekte.js": "openspec-projekte/modell.js", "lagebild.js": "openspec-tickets/lagebild.js",
+    for name, quelle in {"projekte.js": "openspec-projekte/modell.js",
                          "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
         shutil.copy(COCKPIT.parent / quelle, tmp_path / name)
     (tmp_path / "h.mjs").write_text(HARNESS % {"herdr": json.dumps(namen), "bild": json.dumps(bild)}, encoding="utf-8")

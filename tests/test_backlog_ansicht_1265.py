@@ -23,8 +23,7 @@ def iso(ms):
 
 @pytest.fixture
 def js(tmp_path):
-    for name, quelle in {"backlog.js": "openspec-cockpit/backlog.js", "projekte.js": "openspec-projekte/modell.js",
-                         "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+    for name, quelle in {"backlog.js": "openspec-cockpit/backlog.js", "projekte.js": "openspec-projekte/modell.js"}.items():
         shutil.copy(CORE / quelle, tmp_path / name)
 
     def lauf(ausdruck, **daten):

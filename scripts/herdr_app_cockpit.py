@@ -17,7 +17,7 @@ from herdr_app_projekte import basis_layout, dirigent  # noqa: E402
 NAME, MOD = "leitstand", "openspec-cockpit"
 CORE = WURZEL / "core/herdr-app"
 DATEIEN = {name: CORE / MOD / name for name in ("entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "backlog.js", "reihenfolge.js", "balken.js", "auslastung.js", "karte.js", "grundlage.js", "leiste.js", "themen.js", "thema.js", "main.js", "mod.json")}
-DATEIEN |= {"projekte.js": CORE / "openspec-projekte/modell.js", "lagebild.js": CORE / "openspec-tickets/lagebild.js",
+DATEIEN |= {"projekte.js": CORE / "openspec-projekte/modell.js",
             "leitstand.js": CORE / "openspec-leitstand/leitstand.js"}
 AUSLASTUNG = WURZEL / "core/hooks/dirigent_auslastung.py"  # Messung für die Tabelle (#1262)
 BILDER = HOME / "openspec-bilder"  # Zwischenspeicher des Mods (#1261)

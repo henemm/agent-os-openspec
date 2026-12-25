@@ -1,5 +1,4 @@
-// Leiste „Projekte“ (#1207): gliedert Sitzungen nach Projekt, Epic und Dringlichkeit. Rein, ohne App-Zugriff.
-import { liesDatei, epicVon } from "./lagebild.js";
+// Leiste „Projekte“ (#1207): gliedert Sitzungen nach Projekt und Dringlichkeit. Rein, ohne App-Zugriff.
 
 export const OHNE_PROJEKT = "Ohne Projekt";
 const RANG = { blocked: 0, done: 1, working: 2, idle: 3 };
@@ -78,30 +77,10 @@ function vergleich(a, b) {
   return a.since - b.since;
 }
 
-function epicZeile(ep) {
-  const nr = text(ep.schluessel).match(/#(\d+)$/)?.[1] ?? "";
-  const zeilen = Array.isArray(ep.zeilen) ? ep.zeilen.filter(objekt) : [];
-  const fertig = zeilen.filter(z => z.zustand === "fertig").length;
-  return { art: "epic", nr, text: `Epic #${nr} · ${fertig}/${zeilen.length}` };
-}
-
-// Aufbau eines Projekts: Leitstand zuerst, dann je Epic (nur bei mehreren), danach „Ohne Epic“.
-function aufbauen(liste, daten) {
+// Aufbau eines Projekts: Leitstand zuerst, dann Wartendes vor Laufendem.
+function aufbauen(liste) {
   const sortiert = [...liste].sort(vergleich);
-  const kopf = sortiert.filter(e => e.leitstand).map(e => e.zeile), rest = sortiert.filter(e => !e.leitstand);
-  const gruppen = new Map(), ohne = [];
-  for (const e of rest) {
-    const ep = epicVon(daten, { repo: e.projekt, nr: e.ticket });
-    if (!ep) { ohne.push(e); continue; }
-    if (!gruppen.has(ep)) gruppen.set(ep, []);
-    gruppen.get(ep).push(e);
-  }
-  if (gruppen.size < 2) return [...kopf, ...rest.map(e => e.zeile)];
-  const epics = [...gruppen.entries()].map(([ep, l]) => ({ z: epicZeile(ep), l }));
-  epics.sort((a, b) => vergleich(a.l[0], b.l[0]) || Number(a.z.nr) - Number(b.z.nr));
-  const teile = epics.flatMap(g => [g.z, ...g.l.map(e => e.zeile)]);
-  const ohneTeil = ohne.length ? [{ art: "ohne-epic", text: "Ohne Epic" }, ...ohne.map(e => e.zeile)] : [];
-  return [...kopf, ...teile, ...ohneTeil];
+  return [...sortiert.filter(e => e.leitstand), ...sortiert.filter(e => !e.leitstand)].map(e => e.zeile);
 }
 
 // Ergänzt Terminals mit eigenem Bereich, die die App nicht als Agent erkennt (#1232), mit leerem Status. Andere
@@ -130,8 +109,7 @@ export function auswahlWechsel(aktuell, projekt) {
 }
 
 // Projekte alphabetisch, „Ohne Projekt“ zuletzt. Kaputte oder fehlende Eingaben werfen nie.
-export function gliedern(sitzungen, rechnerJson, lagebild, home, _jetzt, repoVon = () => null) {
-  const daten = liesDatei(typeof lagebild === "string" ? lagebild : null).daten;
+export function gliedern(sitzungen, rechnerJson, home, _jetzt, repoVon = () => null) {
   const nachProjekt = new Map();
   for (const s of Array.isArray(sitzungen) ? sitzungen : []) {
     const e = eintragVon(s, rechnerJson, text(home).replace(/\/+$/, ""), repoVon);
@@ -142,7 +120,7 @@ export function gliedern(sitzungen, rechnerJson, lagebild, home, _jetzt, repoVon
     (a === OHNE_PROJEKT) - (b === OHNE_PROJEKT) || (a < b ? -1 : a > b ? 1 : 0));
   return namen.map(name => {
     const liste = nachProjekt.get(name);
-    return { name, anzahl: liste.length, eintraege: aufbauen(liste, daten) };
+    return { name, anzahl: liste.length, eintraege: aufbauen(liste) };
   });
 }
 

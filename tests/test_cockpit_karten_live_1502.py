@@ -215,7 +215,7 @@ class TestKeineText:
 def ejs(tmp_path):
     for name, quelle in {"entscheidungen.js": "openspec-cockpit/entscheidungen.js", "modell.js": "openspec-cockpit/modell.js",
                          "backlog.js": "openspec-cockpit/backlog.js", "balken.js": "openspec-cockpit/balken.js",
-                         "projekte.js": "openspec-projekte/modell.js", "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+                         "projekte.js": "openspec-projekte/modell.js"}.items():
         shutil.copy(CORE / quelle, tmp_path / name)
 
     def lauf(ausdruck, **daten):

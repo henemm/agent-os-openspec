@@ -12,11 +12,11 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parents[1]
 LAYOUT, MOD = "openspec", "openspec-tickets"
-QUELLE, DATEIEN = WURZEL / "core/herdr-app" / MOD, ("modell.js", "lagebild.js", "produkte.js", "github.js", "main.js", "mod.json")
+QUELLE, DATEIEN = WURZEL / "core/herdr-app" / MOD, ("modell.js", "produkte.js", "github.js", "main.js", "mod.json")
 HOME = Path(os.environ.get("HERDR_APP_HOME") or "~/.config/herdr-app").expanduser()
 LAYOUT_DATEI, MOD_ORDNER = HOME / f"layouts/{LAYOUT}.json", HOME / "mods" / MOD
 MERKER = MOD_ORDNER / "installation.json"
-LAGEBILD = ".openspec/dirigent/lagebild.json"  # im Benutzerordner des Rechners (#1118)
+RECHNERLISTE = ".openspec/dirigent/rechner.json"  # im Benutzerordner des Rechners (#1118, #1618)
 
 def lies(pfad):
     """JSON-Objekt aus einer Datei; fehlt es oder ist es ungültig: {}."""
@@ -118,9 +118,9 @@ def einrichten(dirigent=None):
     version = lies(WURZEL / ".claude-plugin/plugin.json").get("version")
     merker = {"version": version, "layout_sha256": summe if eigenes else hashlib.sha256(layout).hexdigest(),
               "vorher": info.get("vorher") or (gezeigt if gezeigt != LAYOUT else None),
-              # Lagebild (#1118): Option, sonst früherer Wert, sonst der eigene Rechner
-              "dirigent": {"rechner": dirigent, "pfad": LAGEBILD} if dirigent
-              else info.get("dirigent") or {"rechner": None, "pfad": LAGEBILD}}
+              # Rechnerliste (#1118, #1618): Option, sonst früherer Wert, sonst der eigene Rechner
+              "dirigent": {"rechner": dirigent, "pfad": RECHNERLISTE} if dirigent
+              else info.get("dirigent") or {"rechner": None, "pfad": RECHNERLISTE}}
     # Merker zuerst: bricht der Lauf ab, erkennt der nächste die Dateien als eigene.
     schreibe_alle({MERKER: json.dumps(merker).encode("utf-8"),
                    **{MOD_ORDNER / name: (QUELLE / name).read_bytes() for name in DATEIEN},
@@ -162,7 +162,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("befehl", choices=("einrichten", "entfernen", "status"))
     parser.add_argument("--dirigent", metavar="MASCHINE",
-                        help="einrichten: Rechner des Dirigenten (Name aus `hc machine ls`) für das Lagebild")
+                        help="einrichten: Rechner des Dirigenten (Name aus `hc machine ls`) für die Rechnerliste")
     args = parser.parse_args()
     try:
         einrichten(args.dirigent) if args.befehl == "einrichten" else globals()[args.befehl]()

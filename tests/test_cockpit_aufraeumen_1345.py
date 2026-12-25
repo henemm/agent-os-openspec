@@ -215,7 +215,7 @@ def antworten_in_main(tmp_path, s, stand, **extra):
                    - {"hc", "openOverlay", "appHome", "readTextFile", "window", "shared"})
     for f in COCKPIT.glob("*.js"):
         shutil.copy(f, tmp_path / f.name)
-    for name, quelle in {"projekte.js": "openspec-projekte/modell.js", "lagebild.js": "openspec-tickets/lagebild.js",
+    for name, quelle in {"projekte.js": "openspec-projekte/modell.js",
                          "leitstand.js": "openspec-leitstand/leitstand.js"}.items():
         shutil.copy(COCKPIT.parent / quelle, tmp_path / name)
     (tmp_path / "h.mjs").write_text(HARNESS % {"herdr": json.dumps(namen), "jetzt": JETZT}, encoding="utf-8")

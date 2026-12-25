@@ -20,7 +20,7 @@ JETZT = 20_000 * TAG
 @pytest.fixture
 def js(tmp_path):
     for name, quelle in {"backlog.js": "openspec-cockpit/backlog.js", "balken.js": "openspec-cockpit/balken.js",
-                         "projekte.js": "openspec-projekte/modell.js", "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+                         "projekte.js": "openspec-projekte/modell.js"}.items():
         if (CORE / quelle).exists():
             shutil.copy(CORE / quelle, tmp_path / name)
 

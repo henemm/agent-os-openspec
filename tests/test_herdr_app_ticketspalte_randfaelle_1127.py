@@ -16,7 +16,7 @@ SKRIPT, MAIN, braucht_node = _basis.SKRIPT, _basis.MAIN, _basis.braucht_node
 skript, stand, karte = _basis.skript, _basis.stand, _basis.karte
 app = _basis.app  # Fixture: Wegwerf-HERDR_APP_HOME mit Attrappe fuer herdr-app
 
-MOD_DATEIEN = ("main.js", "modell.js", "lagebild.js", "mod.json")
+MOD_DATEIEN = ("main.js", "modell.js", "mod.json")
 
 # Startet das Skript mit Fehlerinjektion: der Merker kommt beim Auflisten zuerst, und jedes Loeschen
 # einer Mod-Datei (ausser installation.json) schlaegt fehl. So bricht das Loeschen mittendrin ab.

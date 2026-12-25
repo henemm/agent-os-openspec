@@ -411,8 +411,7 @@ def test_f010_backlog_ticket_beim_leitstand_laeuft(tmp_path):
     import subprocess  # noqa: PLC0415
     from test_backlog_ansicht_1265 import JETZT as BJETZT, NODE, github, issue  # noqa: PLC0415
     app = REPO / "core/herdr-app"
-    for name, quelle in {"backlog.js": "openspec-cockpit/backlog.js", "projekte.js": "openspec-projekte/modell.js",
-                         "lagebild.js": "openspec-tickets/lagebild.js"}.items():
+    for name, quelle in {"backlog.js": "openspec-cockpit/backlog.js", "projekte.js": "openspec-projekte/modell.js"}.items():
         shutil.copy(app / quelle, tmp_path / name)
     (tmp_path / "lauf.mjs").write_text(
         "import fs from 'node:fs'; import * as b from './backlog.js';\n"

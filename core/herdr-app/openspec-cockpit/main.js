@@ -166,7 +166,7 @@ export default class OpenspecCockpit extends View {
     cx.spawn(async cx => {
       try {
         const d = JSON.parse(await readTextFile(`${appHome()}/mods/openspec-cockpit/installation.json`) ?? "{}").dirigent ?? {};
-        const pfad = (d.pfad || ".openspec/dirigent/lagebild.json").replace(/[^/]*$/, "rechner.json");
+        const pfad = (d.pfad || ".openspec/dirigent/rechner.json").replace(/[^/]*$/, "rechner.json");
         this.rechnerJson = await readTextFile(d.rechner ? pfad : `${home()}/${pfad}`, { on: d.rechner ?? null });
         anzeigeSetzen(this.rechnerJson); // Anzeigenamen der Projektgruppen (#1264)
       } catch { /* Projekte dann nur nach Ordner */ }
