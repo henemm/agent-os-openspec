@@ -12,7 +12,7 @@ Soll laut Spec `docs/specs/feat-251-kurzbefehle.md`:
 - `is_alias_file` erkennt alte (Zeile 1) und neue Position.
 - Altformat-Dateien gelten als veraltet und werden per `--refresh-aliases`
   angehoben.
-- Die 18 versionierten Kopien (#1158: + drei Rollen) in `.claude/commands/` tragen die neue Position.
+- Die 15 versionierten Kopien (#1158: + drei Rollen; #1615: - drei Rollen) in `.claude/commands/` tragen die neue Position.
 """
 
 import os
@@ -168,7 +168,7 @@ def test_refresh_lifts_old_format_to_new_position(tmp_path):
 
 def test_repo_copies_carry_marker_in_new_position():
     copies = sorted(COMMANDS_DIR.glob("*.md"))
-    assert len(copies) == 18, f"Erwartet 18 versionierte Kopien, gefunden {len(copies)}"
+    assert len(copies) == 15, f"Erwartet 15 versionierte Kopien, gefunden {len(copies)}"
 
     assert alias_sync.find_stale_aliases(SKILLS_DIR, COMMANDS_DIR) == []
 

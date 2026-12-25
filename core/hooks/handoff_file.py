@@ -118,16 +118,6 @@ def _file_entries(data: dict, root: Path) -> list:
     return out
 
 
-def _testing_lines(data: dict) -> list:
-    """Abschnitt „Testen“ nur bei `ablauf=rollen` (#1158); reine Information, nie ausgefuehrt."""
-    if data.get("ablauf") != "rollen":
-        return []
-    missing = "nicht angegeben"
-    return ["## Testen", "",
-            f"- Testbefehl: {_line(data.get('test_command')) or missing}",
-            f"- Testumgebung: {_line(data.get('test_env')) or missing}", ""]
-
-
 def _render(data: dict, next_cmd, root: Path, notes: list, files: list,
             file_limit: "int | None") -> str:
     name = str(data.get("name") or "")
@@ -150,7 +140,7 @@ def _render(data: dict, next_cmd, root: Path, notes: list, files: list,
     pending += [f"- {_line(n.get('text'))}" for n in opens]
     lines += pending or ["- keine"]
     lines += ["", "## Nächster Schritt", "", _line(next_cmd) if next_cmd else "-", ""]
-    lines += _testing_lines(data) + ["## Dateien", ""]
+    lines += ["## Dateien", ""]
     shown = files if file_limit is None else files[:file_limit]
     entries = [f"- {f}" for f in shown]
     if len(shown) < len(files):
