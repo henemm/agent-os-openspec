@@ -2,7 +2,7 @@
 
 Dieses Dokument erklärt, was das Framework tut, warum es existiert, und wie die einzelnen Teile zusammenspielen. Es richtet sich sowohl an Entwickler, die mit dem System arbeiten, als auch an Product Owner, die verstehen wollen, welche Absicherungen es gibt und wann sie eingreifen.
 
-Wer das Plugin nur benutzen will, beginnt mit der [Bedienung](bedienung.md). Rechnerdatei und Auslastung: [Dirigent](dirigent.md).
+Wer das Plugin nur benutzen will, beginnt mit der [Bedienung](bedienung.md). Rechnerdatei und Auslastung stehen dort im Abschnitt „Mehrere Aufgaben“.
 
 ---
 

@@ -158,7 +158,60 @@ cat .claude/workflows/*.json .claude/workflows/_archive/*.json 2>/dev/null | jq 
 
 **Fragen gehen zuerst an den Leitstand (#1378):** Läuft für ein Projekt ein Leitstand, beantwortet er die Fragen seiner Arbeitssitzungen zuerst selbst. Wartet eine Sitzung (Rückfrage, Erlaubnis, Freigabe `approved`, nächster Arbeitsschritt), legt sie ihre ganze letzte Antwort samt Ticketnummer und Thema in `~/.openspec/antworten/<Terminal>.json` ab, nur für deinen Benutzer lesbar; die Wartemeldung an den Leitstand nennt Rechner und Pfad dieser Datei. Bei einer neuen Eingabe, am Sitzungsende und wenn sie ohne zu warten anhält, verschwindet die Datei. Technisches entscheidet der Leitstand selbst und setzt Arbeitsschritte fort; dir legt er nur Produktfragen vor (Richtung oder Umfang, Auswahl eines Entwurfs, Geräte, Kosten, Unumkehrbares), je Thema eine Karte. Im Cockpit erscheint die Karte einer solchen Sitzung deshalb erst nach 15 Minuten Warten, falls der Leitstand nicht reagiert oder nicht freigeben darf; ist der Wartebeginn unbekannt, sofort. Sofort bei dir bleiben: `override` und „Test möglich“ (nur du kannst sie geben), die Fragen des Leitstands selbst, abgelegte Entscheidungen und alles in Projekten ohne Leitstand. In der Statusmeldung steht jetzt die eigene „❗ Du:“-Zeile der Sitzung vor dem Standardsatz des Workflows. **Umstellung:** `scripts/entscheidung.py ablegen` verlangt `--ticket` und das neue `--thema`; `--ohne-ticket` gibt es nicht mehr, ohne Ticket legt der Leitstand zuerst ein Issue an. Fehlt ein Teil (Ticket, Thema, Möglichkeiten mit Folgen, Empfehlung, Grund), lehnt der Befehl ab und die Frage geht an den Leitstand zurück.
 
-**Ganze Vorhaben:** Die Aufgaben eines Epics steuerst du über den Leitstand deines Projekts (siehe oben). Was vom früheren Dirigenten bleibt (Rechnerdatei, Auslastung), steht in [Dirigent](dirigent.md).
+### Heutiger Standard (#1619)
+
+Der frühere Dirigent, der die Aufgaben eines Epics selbst gestartet und abgenommen hat, ist abgebaut (#1156). So läuft Arbeit heute:
+
+- **Leitstand je Projekt:** Ganze Vorhaben steuert der Leitstand deines Projekts (siehe oben). Er liest, legt Issues an und startet Sitzungen, ändert aber keine Dateien.
+- **Eine Sitzung je Ticket:** Jedes Ticket läuft in einer eigenen Sitzung im eigenen Herdr-Bereich, in einer eigenen Arbeitskopie.
+- **Frische Fortsetzung an Phasengrenzen:** Was der nächste Schritt braucht, liegt auf der Platte; die Sitzung setzt mit leerem Kontext fort (`/clear` oder Übergabe an eine frische Sitzung).
+- **Kleines schnell:** Kleinkram nimmt in `/00-intake` den Direkt-Weg oder Fast Track; der volle Phasenablauf nur bei echtem Risiko.
+- **Gegenprüfung als Teilagent:** Der frische Blick auf die Umsetzung kommt von einem eigenen Teilagenten (Adversary).
+
+Für andere Projekte ändert sich nichts: ihr Ablauf bleibt, ein Umzug ist nicht nötig. Geblieben vom Dirigenten sind die Rechnerdatei, die Auslastung im Cockpit, die Wartestellen und der Label-Vertrag des Leitstands:
+
+#### Rechner einrichten
+
+Welche Rechner das Cockpit und der Leitstand kennen, steht in `~/.openspec/dirigent/rechner.json` (anderer Ordner: `OPENSPEC_DIRIGENT_DIR`). Beispiel mit erfundenen Namen:
+
+```json
+{
+  "Werkbank": {"plaetze": 3, "zugang": "lokal", "ohne_repos": ["app-ios"]},
+  "Rechenknecht": {"plaetze": 2, "ssh": "knecht"},
+  "Laptop Anna": {"plaetze": 2, "ssh": "anna", "mobil": true,
+                  "ordner": {"webseite": "/Users/anna/code/webseite"},
+                  "arbeitsordner": {"webseite": ["webseite-entwurf"]}},
+  "Altgeraet": {"plaetze": 0, "ssh": "alt"}
+}
+```
+
+- Rechnernamen wie in `herdr`: nur A–Z, a–z, Ziffern, Leerzeichen, `.`, `_` und `-` (keine Umlaute); andere gelten als Fehler in der Datei.
+- `plaetze`: so viele Sitzungen arbeiten dort höchstens gleichzeitig (0 = keine).
+- `ssh`, `zugang`: Der eigene Rechner ist der Eintrag mit `"zugang": "lokal"`, sonst der einzige ohne `ssh`, sonst der Rechnername des Systems; `OPENSPEC_DIRIGENT_RECHNER` geht allem vor.
+- `mobil`: Ist der Rechner aus, gilt das nicht als Ausfall.
+- `ohne_repos`, `ordner`: Repos, die dort nicht laufen, bzw. die einzigen Repos dort samt Pfad.
+- `arbeitsordner`: `{"<Repo>": ["<Ordnername>"]}`; Sitzungen in diesem Ordner zählen für das Repo, ihre Aufgabennummern meinen dessen Issues. Steht ein Ordnername bei zwei Repos desselben Rechners, zählt er für keines.
+
+Ohne Datei gilt nur der eigene Rechner, mit einem Platz. Fehlt die Datei oder enthält sie keinen Eintrag mit `plaetze`, gilt im Übergang ([#1050](https://github.com/henemm/agent-os-openspec/issues/1050)) die alte `rechner.json` aus `henemm-infra`, falls vorhanden.
+
+#### Auslastung
+
+Das Cockpit zeigt je Rechner Plätze, Prozessor und Speicher (`core/hooks/dirigent_auslastung.py`, #1262). Gemessen wird ohne Werkzeug außerhalb des Plugins: der eigene Rechner direkt, die anderen mit Plätzen nur lesend per `ssh <ssh>` (ohne `ssh`-Eintrag keine Messung). Ist der Speicher knapp (Linux: unter 5 % verfügbar, macOS: Druckstufe ab 4) oder die Last mindestens so hoch wie die Zahl der Kerne, gilt der Rechner als gesperrt für neue Starts. `OPENSPEC_KAPAZITAET=0` schaltet die Messung ab.
+
+#### Wartestellen im Leitstand
+
+Ein Leitstand bekommt neue Wartestellen und beendete Sitzungen seines Projekts selbst gemeldet (`core/hooks/leitstand_warten.py`, #1209): Es liest `hc ls` auf dem eigenen Rechner und per SSH auf den Rechnern aus `~/.openspec/leitstand.json`, nur lesend.
+
+#### Label-Vertrag des Leitstands (#1255)
+
+Ein Wächter auf dem Server (henemm-infra#798) erkennt abgestürzte Leitstand-Sitzungen an ihren Terminal-Labels und ersetzt sie genau einmal. Dafür gilt: Ein Absturz hinterlässt die Labels, ein bewusstes Ende räumt sie ab.
+
+| Label | Gesetzt von | Bedeutung | Bei bewusstem Ende | Bei Absturz |
+|-------|-------------|-----------|--------------------|-------------|
+| `openspec.rolle` | Leitstand beim Start | Sitzung ist ein Leitstand | geleert (leer = bewusst beendet; per `/exit` räumt das der SessionEnd-Hook `leitstand_ende.py` ab, `/clear` nicht) | bleibt stehen |
+| `openspec.stand` | Leitstand | führendes Issue `<N>` (nicht `openspec.epic`) | irrelevant, da Rolle leer | bleibt stehen |
+
+Ein hartes Ende (SIGKILL, Rechner aus) räumt nichts ab und gilt als Ausfall.
 
 ## 6. Wenn etwas hängt
 
