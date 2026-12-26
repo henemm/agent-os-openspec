@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.126.0] - 2026-12-26
+
+### Added — Der PO findet jede Sitzung mit einem Klick (#1652)
+- Verweis `http://sitzung/<repo>/<ticket>` (Cmd/Ctrl-Klick), Eintrag je Ticket in der Befehlssuche der Herdr-App und „Sitzung öffnen ›“ im Cockpit.
+- Bei der Übergabe erbt die Nachfolgerin sofort Ticketnummer und Namen.
+
 ## [4.125.0] - 2026-12-26
 
 ### Added — Prüfer-Protokoll über eigene Schreibbefehle (#1650)
