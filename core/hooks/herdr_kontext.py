@@ -733,6 +733,44 @@ def _hc(binary: str, *args) -> bool:
     return _hc_lauf(binary, *args)[0] == 0
 
 
+def _beendet(binary: str, term: str) -> bool:
+    """#1676: Terminal laut `hc get` beendet (`finished`) oder unbekannt (`not_found`). Jeder
+    andere Ausgang (Aufruffehler, Zeitlimit, Antwort ohne Status) gilt als laufend."""
+    try:
+        res = subprocess.run([binary, "get", term, "--json"], capture_output=True, text=True,
+                             timeout=3, stdin=subprocess.DEVNULL)
+    except Exception:
+        return False
+    if res.returncode != 0:
+        return "not_found" in (res.stdout or "") + (res.stderr or "")
+    try:
+        data = json.loads(res.stdout)
+    except ValueError:
+        return False
+    status = data.get("status") if isinstance(data, dict) else None
+    return isinstance(status, dict) and status.get("state") == "finished"
+
+
+def _gesperrte_freigabe(text) -> bool:
+    """#1676: genau die von `phase_listener` gesperrte Freigabe-Eingabe (Freigabe-Wort allein,
+    auch im Umschlag `<hc from="…">…</hc>`), die Claude Code in die Zeile zuruecklegt.
+    Fail-closed: jeder Fehler gilt als fremder Text."""
+    try:
+        if not isinstance(text, str) or not text.strip() or text == _KEIN_SCHIRM:
+            return False
+        import leitstand_freigabe
+        import phase_listener
+        umschlag = leitstand_freigabe.umschlag(text)
+        if umschlag is not None:
+            text = umschlag[1]
+        elif "<hc" in text:
+            return False
+        phrases = phase_listener._load_phrases().get("approval", phase_listener.APPROVAL_PHRASES)
+        return phase_listener._is_bare_phrase(text, phrases)
+    except Exception:
+        return False
+
+
 def _senden(binary: str, term: str, text: str) -> bool:
     """`hc send`; wiederholt nur bei Exit 9 (blocked, mit --force), sonst nie (koennte
     angekommen sein)."""
@@ -756,8 +794,11 @@ def _warte_fertig(binary: str, term: str, marke: str) -> "str | None":
         info = _info(binary, term)
         if _ruhend(info):
             return None
-        if (info.get("status") or {}).get("state") == "blocked":
+        state = (info.get("status") or {}).get("state")
+        if state == "blocked":
             return "Terminal meldet blocked"
+        if (not info or state == "finished") and _beendet(binary, term):
+            return "Terminal beendet, keine Ersatzsitzung (#1676)"
         if time.monotonic() >= ende:
             return "Frist bis done/idle abgelaufen"
         time.sleep(_zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S))
@@ -908,6 +949,9 @@ def _uebernehmen(binary: str, term: str, daten: dict) -> bool:
     if _lies(_pfad(term, "ersatz")):
         _protokoll(f"{term}: abgebrochen, Ersatzsitzung startet keine weitere Ersatzsitzung")
         return False
+    if _beendet(binary, term):
+        _protokoll(f"{term}: abgebrochen, Terminal beendet, keine Ersatzsitzung (#1676)")
+        return False
     neu = _frisch(binary, term, daten)
     if neu:
         with _sperre(term):
@@ -915,10 +959,26 @@ def _uebernehmen(binary: str, term: str, daten: dict) -> bool:
     return neu is not None
 
 
+def _freigabe_loeschen(binary: str, term: str, marke: str,
+                       text: str) -> "tuple[str, str | None] | None":
+    """#1676: die gesperrte Freigabe-Eingabe mit genau so vielen Ruecktasten loeschen, wie sie
+    Zeichen hat (ein Aufruf), danach die Zeile neu lesen; None bei neuer Marke."""
+    with _sperre(term):
+        if _marke(term) != marke:
+            return None
+        code, fehler = _hc_lauf(binary, "keys", term, *["backspace"] * len(text))
+    _protokoll(f"{term}: gesperrte Freigabe-Eingabe in der Zeile, {len(text)} Rücktasten"
+               + (f" (hc keys Exit {code}: {fehler})" if code else ""))
+    time.sleep(min(0.5, _zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S)))
+    return _eingabe_lesen(binary, term)
+
+
 def _beobachten(binary: str, term: str, marke: str, daten: dict) -> bool:
-    """Eingabezeile beobachten: leer/Vorschlag -> leeren; Text -> keine Taste, weiter
-    beobachten, Ersatzsitzung erst nach der Ruhezeit. Bildschirm ausserhalb der Sperre."""
+    """Eingabezeile beobachten: leer/Vorschlag -> leeren; gesperrte Freigabe -> einmal loeschen
+    (#1676); Text -> keine Taste, weiter beobachten, Ersatzsitzung erst nach der Ruhezeit.
+    Bildschirm ausserhalb der Sperre."""
     ruhe, inhalt, seit = _zahl("OPENSPEC_KONTEXT_RUHE", RUHE_S), None, time.monotonic()
+    geloescht = False
     while True:
         if _abgeschaltet():
             _protokoll(f"{term}: abgebrochen, abgeschaltet")
@@ -928,11 +988,21 @@ def _beobachten(binary: str, term: str, marke: str, daten: dict) -> bool:
             if _marke(term) != marke:
                 _protokoll(f"{term}: abgebrochen, neue Marke")
                 return False
+        if art == "text" and not geloescht and _gesperrte_freigabe(neu):
+            geloescht, gelesen = True, _freigabe_loeschen(binary, term, marke, neu)
+            if gelesen is None:
+                _protokoll(f"{term}: abgebrochen, neue Marke")
+                return False
+            art, neu = gelesen
         if art != "text":
             return _leeren_oder_ersatz(binary, term, marke, daten)
         if neu != inhalt:
             if neu == _KEIN_SCHIRM:
                 _protokoll(f"{term}: kein Bildschirm von hc attach")
+                if _beendet(binary, term):
+                    _protokoll(f"{term}: abgebrochen, Terminal beendet, keine Ersatzsitzung "
+                               "(#1676)")
+                    return False
             inhalt, seit = neu, time.monotonic()
         if time.monotonic() - seit >= ruhe:
             return _uebernehmen(binary, term, daten)
