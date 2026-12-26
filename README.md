@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.127.4 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.127.5 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -383,7 +383,7 @@ strict_code_gate:
 
 scope_guard:
   max_loc_delta: 250            # Limit on added production-code lines (`added` only, not `added+deleted`)
-  loc_exclude_patterns: ["\\.xcstrings$", "\\.po$"]
+  loc_exclude_patterns: ["\\.xcstrings$", "\\.po$"]   # added to the built-in excludes docs/{specs,context,briefings,artifacts,adr}/ (#294, #1674)
   max_test_loc_delta: 500       # Separate, higher limit for test code (default 500)
   test_path_patterns: []        # Optional: custom regex instead of the built-in test-path conventions (tests/, *_test.py, ...)
 
