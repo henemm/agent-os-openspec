@@ -252,7 +252,8 @@ def test_start_bei_fehlendem_leitstand(welt, fall):
     assert any(re.fullmatch(r"herdr\.space=sp[0-9a-f]{8,}", lab) for lab in labels), labels
     assert _wert_nach(args, "--cwd") == [str(welt.projekt)]
     befehl = args[args.index("--") + 1:]
-    assert befehl[0] == "claude"
+    assert befehl[0] == "env" and befehl[1].startswith("PATH=/opt/homebrew/bin:")  # #1673
+    assert befehl[2] == "claude"
     assert _wert_nach(befehl, "--agent") == ["leitstand"]
     assert json.loads(_wert_nach(befehl, "--agents")[0]) == AGENT
     auftrag = befehl[-1]

@@ -222,7 +222,9 @@ def test_rueckfall_ohne_fenster_im_eigenen_bereich(bridge, monkeypatch):
     labels = [a for a in run[0] if a.startswith("herdr.space=")]
     assert len(labels) == 1 and labels[0] != "herdr.space=sp1", run
     assert re.fullmatch(r"herdr\.space=sp[0-9a-f]{32}", labels[0]), labels
-    assert run[0][run[0].index("--") + 1:] == ["env", f"{ENV_KEY}={ICH}", "claude", "Auftrag"]
+    rest = run[0][run[0].index("--") + 1:]  # #1673: PATH= steht direkt hinter env
+    assert rest[1].startswith("PATH=/opt/homebrew/bin:")
+    assert rest[:1] + rest[2:] == ["env", f"{ENV_KEY}={ICH}", "claude", "Auftrag"]
     assert info["pane"] == NEU, info
 
 

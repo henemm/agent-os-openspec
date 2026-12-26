@@ -60,7 +60,8 @@ def start_hinweis() -> str:
             "--argv '[\"claude\"]' --task \"<Auftrag>\" --focus false`\n"
             # Ohne herdr.space fehlt die Sitzung in der Seitenleiste „Klassisch“ (#1536).
             "- Ohne Fenster: `hc run --bg --no-parent --keep --label herdr.space=sp<neu> "
-            "--label where=\"<Name> / 1\" --cwd <Pfad> claude \"<Auftrag>\"`\n"
+            "--label where=\"<Name> / 1\" --cwd <Pfad> env PATH=\"/opt/homebrew/bin:$PATH\" "
+            "claude \"<Auftrag>\"`\n"
             "- `hc send <Terminal> \"<Text>\"`, `hc --skill`, `herdr-app --skill`\n"
             "- Schließen: `herdr-app do space.close --id <herdr.space> "
             "--confirmed true`, nie ohne --id; selbst: `close-self`\n"
