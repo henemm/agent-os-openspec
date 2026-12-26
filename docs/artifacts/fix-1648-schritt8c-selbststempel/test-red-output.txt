@@ -1,0 +1,28 @@
+FF.F                                                                     [100%]
+=================================== FAILURES ===================================
+_____________________ test_checklist_registriert_artefakt ______________________
+tests/test_qa_gate_selbstregistrierung.py:80: in test_checklist_registriert_artefakt
+    assert len(eintraege) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+________________________ test_registrierung_idempotent _________________________
+tests/test_qa_gate_selbstregistrierung.py:91: in test_registrierung_idempotent
+    assert len(_dialoge(project)) == 1
+E   AssertionError: assert 0 == 1
+E    +  where 0 = len([])
+E    +    where [] = _dialoge(PosixPath('/private/var/folders/9n/w5wl_q1x7j17v9y0b5nw6vj80000gn/T/pytest-of-hem/pytest-17330/test_registrierung_idempotent0/proj'))
+______________________ test_anleitung_ohne_selbststempel _______________________
+tests/test_qa_gate_selbstregistrierung.py:107: in test_anleitung_ohne_selbststempel
+    assert "add-artifact adversary_dialog" not in abschnitt
+E   assert 'add-artifac...rsary_dialog' not in '#### 8c. `p... #1602).\n\n'
+E     
+E     'add-artifact adversary_dialog' is contained here:
+E       rkflow.py add-artifact adversary_dialog "docs/artifacts/<workflow-name>/adversary-dialog.md" "Adversary Dialog Protokoll" phase6b_adversary`;
+E     ?           +++++++++++++++++++++++++++++
+E       stempeln (PFLICHT): `python3 .claude/hooks/adversary_dialog.py stamp "docs/artifacts/<workflow-name>/adversary-dialog.md"`.
+E       Danach `adversary_dialog.py validate <Protokoll>` (vor 8d, 1 s; #1602).
+=========================== short test summary info ============================
+FAILED tests/test_qa_gate_selbstregistrierung.py::test_checklist_registriert_artefakt
+FAILED tests/test_qa_gate_selbstregistrierung.py::test_registrierung_idempotent
+FAILED tests/test_qa_gate_selbstregistrierung.py::test_anleitung_ohne_selbststempel
+3 failed, 1 passed in 1.09s
