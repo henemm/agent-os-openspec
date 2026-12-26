@@ -263,3 +263,10 @@ In offenen Sitzungen danach `/reload-plugins` eingeben.
 Das Plugin erledigt Installieren und Nachladen auch selbst. Was dabei zuletzt geschah, steht je
 Rechner in `~/.claude/openspec/plugin_refresh.log`
 ([Einzelheiten](architektur.md#plugin-aktualisierung-aller-sitzungen-746-ausnahme-von-herdr-tippt-nie)).
+
+**Plugin-Aufräumer (#1664):** Auf den Macs entfernt ein stündlicher Dienst alte Plugin-Fassungen und
+alte Einträge in `~/.claude/plugins/.trash`. Eine Fassung geht erst, wenn sie seit mindestens 24 Stunden
+abgelöst ist, keine laufende Sitzung sie nutzt und sie nicht eingetragen ist; die neuesten drei bleiben
+immer. `.trash`-Einträge gehen nach 24 Stunden, außer Git-Ordnern mit ungesichertem Stand (diese meldet
+der Dienst). Einmal je Mac einrichten: `scripts/install_plugin_cleanup_service.sh`. Protokoll:
+`~/Library/Logs/plugin-cleanup.log`.
