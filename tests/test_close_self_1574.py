@@ -88,3 +88,35 @@ def test_ac4_texte_nennen_close_self(monkeypatch):
     import re
     wf = (ROOT / "core/hooks/workflow.py").read_text()
     assert "close-self" in re.search(r"SCHLIESSEN_EIGENES = \((.*?)\)\n", wf, re.S).group(1)
+
+
+# --- #1646: space.close scheitert (Label ohne App-Bereich) -> hc kill + sichtbare Meldung
+
+def test_1646_shell_zeile_faellt_bei_space_close_fehler_auf_hc_kill(tmp_path):
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "herdr-app").write_text('#!/bin/sh\necho \'{"error":"no space"}\'\nexit 1\n')
+    (fake / "hc").write_text(f'#!/bin/sh\necho "$@" > {tmp_path}/hc.out\n')
+    for f in fake.iterdir():
+        f.chmod(0o755)
+    log = tmp_path / "close-self.log"
+    cmd = ["herdr-app", "do", "space.close", "--id", "spX", "--confirmed", "true"]
+    line = ss.shell_line("space-close", cmd, "t1", 0, str(log))
+    r = subprocess.run(["sh", "-c", line], env={"PATH": f"{fake}:/usr/bin:/bin"},
+                       capture_output=True, text=True)
+    assert (tmp_path / "hc.out").read_text().strip() == "kill t1"
+    text = log.read_text()
+    assert "space.close" in text and "no space" in text and "hc kill t1" in text
+
+
+def test_1646_shell_zeile_ohne_fehler_kein_hc_kill(tmp_path):
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "herdr-app").write_text("#!/bin/sh\nexit 0\n")
+    (fake / "hc").write_text(f'#!/bin/sh\necho "$@" > {tmp_path}/hc.out\n')
+    for f in fake.iterdir():
+        f.chmod(0o755)
+    line = ss.shell_line("space-close", ["herdr-app", "do", "space.close"], "t1", 0,
+                         str(tmp_path / "l.log"))
+    subprocess.run(["sh", "-c", line], env={"PATH": f"{fake}:/usr/bin:/bin"})
+    assert not (tmp_path / "hc.out").exists()

@@ -3,7 +3,8 @@
 
 `workflow.py close-self [--same] [--delay N] [--dry-run]`: ohne App-Fenster (Server)
 gilt `hc kill`, mit Fenster `space.close --id` nur, wenn die Sitzung allein im Bereich
-ist (#1312: Untersitzungen und Nachfolgerin bleiben). Nur Standardbibliothek.
+ist (#1312: Untersitzungen und Nachfolgerin bleiben). Scheitert `space.close --id`, weil nur das
+Label, aber kein App-Bereich existiert, folgt `hc kill` samt Logzeile (#1646). Nur Standardbibliothek.
 """
 import json
 import os
@@ -45,6 +46,24 @@ def plan(terminal: str, same: bool = False, sock=None, hc_run=_hc_run) -> "tuple
                            "--confirmed", "true"]
 
 
+def shell_line(art: str, cmd: list, terminal: str, delay: int, log: str) -> str:
+    """Shell-Zeile fuer den verzoegerten Abschluss (#1646).
+
+    Scheitert `space.close --id` (Label `herdr.space` ohne echten App-Bereich, etwa
+    `hc run --keep` ohne Fenster), faellt sie auf `hc kill` zurueck und haengt den
+    Fehlschlag samt Ausgabe an `log` an, statt ihn zu verschlucken."""
+    import shlex
+    main_cmd = shlex.join(cmd)
+    if art != "space-close":
+        return f"sleep {delay}; {main_cmd}"
+    kill = shlex.join(["hc", "kill", terminal])
+    q = shlex.quote(log)
+    return (f"sleep {delay}; out=$({main_cmd} 2>&1) || {{ "
+            f"printf '%s close-self: %s scheiterte (%s), Rueckfall: %s\n' "
+            f"\"$(date '+%Y-%m-%d %H:%M:%S')\" {shlex.quote(main_cmd)} \"$out\" {shlex.quote(kill)} >> {q}; "
+            f"{kill}; }}")
+
+
 def main(args: list) -> int:
     same, dry, delay, i = "--same" in args, "--dry-run" in args, DEFAULT_DELAY, 0
     if "--delay" in args:
@@ -61,8 +80,9 @@ def main(args: list) -> int:
     line = " ".join(cmd)
     print(f"CLOSE={art}\nCOMMAND={line}\nDELAY={delay}")
     if not dry:
-        import shlex
-        subprocess.Popen(["sh", "-c", f"sleep {delay}; {shlex.join(cmd)}"], start_new_session=True,
+        log = str(Path.home() / ".claude" / "close-self.log")
+        subprocess.Popen(["sh", "-c", shell_line(art, cmd, terminal, delay, log)],
+                         start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL)
     return 0
