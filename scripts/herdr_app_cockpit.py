@@ -13,13 +13,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from herdr_app_leiste import HOME, WURZEL, app, gezeigtes_layout, lies, neu_laden, quelle_pruefen, schreibe, umschalten  # noqa: E402
 from herdr_app_projekte import basis_layout, dirigent  # noqa: E402
+from herdr_app_bild import layouts, speichere_layout  # noqa: E402
 
 NAME, MOD = "leitstand", "openspec-cockpit"
 CORE = WURZEL / "core/herdr-app"
-DATEIEN = {name: CORE / MOD / name for name in ("entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "backlog.js", "reihenfolge.js", "balken.js", "auslastung.js", "karte.js", "grundlage.js", "leiste.js", "themen.js", "thema.js", "main.js", "mod.json")}
+DATEIEN = {name: CORE / MOD / name for name in ("entscheidungen.js", "modell.js", "gespraech.js", "issue.js", "backlog.js", "reihenfolge.js", "balken.js", "auslastung.js", "karte.js", "grundlage.js", "leiste.js", "themen.js", "thema.js", "sitzung.js", "link.js", "main.js", "mod.json")}
 DATEIEN |= {"projekte.js": CORE / "openspec-projekte/modell.js",
             "leitstand.js": CORE / "openspec-leitstand/leitstand.js"}
 AUSLASTUNG = WURZEL / "core/hooks/dirigent_auslastung.py"  # Messung für die Tabelle (#1262)
+SUCHE = "openspec-sitzung"  # trägt die Einträge der Befehlssuche (#1652)
+SUCHE_ORDNER = HOME / "mods" / SUCHE
 BILDER = HOME / "openspec-bilder"  # Zwischenspeicher des Mods (#1261)
 LAYOUT_DATEI, MOD_ORDNER, TASTEN_DATEI = HOME / f"layouts/{NAME}.json", HOME / "mods" / MOD, HOME / "keys.json"
 MERKER, ABSCHNITT = MOD_ORDNER / "installation.json", f"layout:{NAME}"
@@ -70,23 +73,51 @@ def tasten(setzen):
     schreibe(TASTEN_DATEI, (json.dumps(belegung, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
 
 
-def einrichten():
-    quelle_pruefen()
-    layout = abgeleitetes_layout()
-    if not MERKER.exists() and (LAYOUT_DATEI.exists() or MOD_ORDNER.exists()):
-        sys.exit(f"Fehler: layouts/{NAME}.json oder mods/{MOD} gibt es schon und stammt nicht von hier.")
+def mod_pruefen(mod, dateien):
     with tempfile.TemporaryDirectory() as tmp:  # `check` legt Hilfsdateien in den geprüften Ordner
-        kopie = Path(tmp) / MOD
+        kopie = Path(tmp) / mod
         kopie.mkdir()
-        for name, quelle in DATEIEN.items():
+        for name, quelle in dateien.items():
             shutil.copy(quelle, kopie / name)
         ok, text = app("check", str(kopie))
     if not ok:
         sys.exit(f"Fehler: herdr-app check ist fehlgeschlagen, nichts geändert. {text.strip()}")
+
+
+def link_eintragen(setzen):
+    """Verweise „http://sitzung/…“: das Cockpit in `link_handlers` jedes persönlichen Layouts; fremde Einträge bleiben."""
+    for pfad, daten in layouts(HOME):
+        liste = daten.get("link_handlers")
+        liste = list(liste) if isinstance(liste, list) else []
+        if (MOD in liste) == setzen:
+            continue
+        neu = [*liste, MOD] if setzen else [eintrag for eintrag in liste if eintrag != MOD]
+        daten.pop("link_handlers", None)
+        if neu:
+            daten["link_handlers"] = neu
+        speichere_layout(pfad, daten)
+
+
+def suche_einrichten():
+    quelle = CORE / SUCHE
+    schreibe(SUCHE_ORDNER / "main.js", (quelle / "main.js").read_bytes())
+    if not (SUCHE_ORDNER / "mod.json").exists():  # die Liste des Cockpits bleibt
+        schreibe(SUCHE_ORDNER / "mod.json", (quelle / "mod.json").read_bytes())
+
+
+def einrichten():
+    quelle_pruefen()
+    layout = abgeleitetes_layout()
+    if not MERKER.exists() and (LAYOUT_DATEI.exists() or MOD_ORDNER.exists() or SUCHE_ORDNER.exists()):
+        sys.exit(f"Fehler: layouts/{NAME}.json, mods/{MOD} oder mods/{SUCHE} gibt es schon und stammt nicht von hier.")
+    mod_pruefen(MOD, DATEIEN)
+    mod_pruefen(SUCHE, {name: CORE / SUCHE / name for name in ("main.js", "mod.json")})
     schreibe(MERKER, json.dumps({"dirigent": dirigent(), "auslastung": str(AUSLASTUNG)}).encode("utf-8"))  # Merker zuerst
     for name, quelle in DATEIEN.items():
         schreibe(MOD_ORDNER / name, quelle.read_bytes())
+    suche_einrichten()
     schreibe(LAYOUT_DATEI, layout)
+    link_eintragen(setzen=True)
     tasten(setzen=True)
     neu_laden(MOD_ORDNER / "main.js")  # zuletzt, an Ort und Stelle: die laufende App lädt den Mod neu (#1490)
     print("Leitstand eingerichtet. Die gezeigte Ansicht bleibt; gewählt wird das Layout „Leitstand“ in der App.")
@@ -99,7 +130,9 @@ def entfernen():
         umschalten(basis_layout()[0])
     tasten(setzen=False)
     LAYOUT_DATEI.unlink(missing_ok=True)
+    link_eintragen(setzen=False)
     shutil.rmtree(MOD_ORDNER)
+    shutil.rmtree(SUCHE_ORDNER, ignore_errors=True)
     shutil.rmtree(BILDER, ignore_errors=True)
     print("Leitstand entfernt.")
 

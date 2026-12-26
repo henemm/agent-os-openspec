@@ -87,7 +87,9 @@ nach 15 Minuten Warten. So gehst du mit jeder Wartemeldung um:
 7. **Der PO muss den Ort finden (#1478):** Das Cockpit auf seinem Rechner (MacBook Pro) zeigt Sitzungen aller
    Rechner, auch Hintergrundsitzungen auf dem iMac, aber nur unter ihrem Ticket („Braucht dich“, „Jetzt gerade“).
    Prüfe vor jedem Warte-Hinweis, dass die Sitzung das Label `openspec.ticket` trägt (`hc get <t>`), sonst setz es
-   (`hc label <t> openspec.ticket=<N>`). Nenn im Hinweis Ticket und Rechner, nie nur eine Terminal-Adresse.
+   (`hc label <t> openspec.ticket=<N>`). Nenn im Hinweis Ticket und Rechner, nie nur eine Terminal-Adresse,
+   und setz in eine eigene Zeile den Verweis `http://sitzung/<repo>/<ticket>`; ein Klick öffnet die Sitzung.
+   Nie „in der Sitzung zu #N“ ohne diesen Verweis (#1652).
    Eine Spec gibst du nach Prüfung selbst frei (#1368). Der Stop-Hook `leitstand_warte_hinweis.py` hält Hinweise
    auf Sitzungen ohne Ticket an.
 

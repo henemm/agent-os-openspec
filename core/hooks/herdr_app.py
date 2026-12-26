@@ -8,6 +8,7 @@ App gilt, entscheidet allein `herdr_env.umgebung()`. Nur Standardbibliothek, wir
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -157,7 +158,13 @@ def _schon_angelegt(hc: str, cwd, argv: list, t0_ms: int) -> "str | None":
     return None
 
 
-def _anlegen(hc: str, me: str, argv: list, cwd, label: str) -> "tuple[str | None, str]":
+def beschriften(hc: str, ident: str, labels: list) -> None:
+    """`hc label <id> k=v …` (#1652). Ein Fehlschlag verhindert nie den Start."""
+    _call(hc, ["label", ident, *labels], CALL_TIMEOUT_S)
+
+
+def _anlegen(hc: str, me: str, argv: list, cwd, label: str,
+             ticket: "int | None" = None) -> "tuple[str | None, str]":
     """Eigener Bereich per `herdr-app`; nur bei gemeldetem Fehler Rueckfall auf `hc run`
     im Bereich von `me`. Bei unklarem Ausgang kein zweiter Start (sonst doppelt)."""
     app = shutil.which("herdr-app")
@@ -174,6 +181,8 @@ def _anlegen(hc: str, me: str, argv: list, cwd, label: str) -> "tuple[str | None
     # #1312/#1218: frische Kennung = eigener Bereich in der Seitenleiste; nie der der
     # Vorgaengerin (deren Schließen beendete sonst die Nachfolgerin mit)
     where = ["--label", f"herdr.space=sp{uuid.uuid4().hex}"]
+    if ticket:  # #1652: Cockpit liest Ticket und Name ohne Herdr-Bereich aus `where`
+        where += ["--label", f"where={label} / 1"]
     return _neue_id(_call(hc, ["run", "--bg", "--no-parent", "--keep", "--cwd", str(cwd),
                                *where, "--", *argv], START_TIMEOUT_S), "address", "hc run")
 
@@ -191,18 +200,20 @@ def _claude_laeuft(hc: str, ident: str) -> bool:
 
 
 def starten(hc: str, me: str, prompt: str, cwd, label: str, model_args: list,
-            vermerk: str) -> "tuple[str | None, str]":
+            vermerk: str, ticket: "int | None" = None) -> "tuple[str | None, str]":
     """Claude mit dem ganzen Auftrag im Startbefehl in einem neuen Terminal starten.
 
     `vermerk` (`NAME=wert`, leer = keiner) kommt per `env` in die Startumgebung.
     Rueckgabe (neue Terminal-ID, "") oder (None, Grund)."""
     try:
         argv = (["env", vermerk] if vermerk else []) + ["claude", *model_args, prompt]
-        neu, grund = _anlegen(hc, me, argv, cwd, label)
+        neu, grund = _anlegen(hc, me, argv, cwd, label, ticket)
         if neu is None:
             return None, grund
         if neu == me:
             return None, "neues Terminal ist das eigene"
+        if ticket:  # #1652: sofort auffindbar, nicht erst mit dem Workflow
+            beschriften(hc, neu, [f"openspec.ticket={ticket}"])
         if _claude_laeuft(hc, neu):
             return neu, ""
         weg = "beendet" if beenden(hc, neu) else "nicht beendet (hc kill fehlgeschlagen)"
@@ -214,6 +225,19 @@ def starten(hc: str, me: str, prompt: str, cwd, label: str, model_args: list,
 SSH_NAMEN = {"MacBook": "mbp", "iMac": "imac"}  # ssh-Aliasse der Ziel-Macs (Server-Sicht)
 SSH_OPTIONEN = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8"]
 REMOTE_BIN = "~/.local/bin"
+
+
+def _ticket_ssh(host: str, ident: str, label: str) -> None:
+    """`openspec.ticket` aus `#N …` auf dem Zielrechner setzen (#1652). Wirft nie."""
+    treffer = re.match(r"#(\d+)", label)
+    if not treffer:
+        return
+    remote = f"{REMOTE_BIN}/hc label {ident} openspec.ticket={treffer.group(1)}"
+    try:
+        subprocess.run(["ssh", *SSH_OPTIONEN, host, remote], stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True, timeout=15)
+    except Exception:
+        pass
 
 
 def starten_ssh(ziel: str, ordner: str, prompt: str, label: str, model_args: list,
@@ -240,6 +264,7 @@ def starten_ssh(ziel: str, ordner: str, prompt: str, label: str, model_args: lis
     ident = _json(res.stdout).get("terminal")
     if not isinstance(ident, str) or not herdr_env._ID_RE.fullmatch(ident):
         return None, f"ssh {host}: keine Terminal-ID in der Ausgabe"
+    _ticket_ssh(host, ident, label)
     deadline = time.monotonic() + READY_WAIT_S
     while True:
         try:

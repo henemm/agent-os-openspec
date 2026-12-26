@@ -124,7 +124,8 @@ def main() -> None:
             "mit #Nummer; der PO findet sie im Cockpit nicht. Setz zuerst "
             "`hc label <Terminal> openspec.ticket=<N>` (sie erscheint dann unter „Braucht dich“ "
             "auf seinem Rechner) und nenn im Hinweis Ticket und Rechner, oder gib die Spec selbst "
-            "frei (#1368). Schreib die Antwort neu."
+            "frei (#1368). Setz den Verweis `http://sitzung/<repo>/<ticket>` in eine eigene Zeile, nie "
+            "„in der Sitzung zu #N“ ohne ihn. Schreib die Antwort neu."
         )
 
 
