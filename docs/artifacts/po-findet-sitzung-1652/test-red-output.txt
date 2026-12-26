@@ -1,0 +1,132 @@
+FFFFFFFFFFFFF                                                            [100%]
+=================================== FAILURES ===================================
+_______________ test_ac3_fensterlose_sitzung_wird_sichtbar[t12] ________________
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+tests/test_po_findet_sitzung_1652.py:193: in test_ac3_fensterlose_sitzung_wird_sichtbar
+    ergebnis, log = klick("http://sitzung/beispiel/412", [terminal(adresse)])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_po_findet_sitzung_1652.py:119: in lauf
+    assert (COCKPIT / "link.js").exists(), "core/herdr-app/openspec-cockpit/link.js fehlt"
+E   AssertionError: core/herdr-app/openspec-cockpit/link.js fehlt
+E   assert False
+E    +  where False = exists()
+E    +    where exists = (PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/jolly-sleeping-grove/core/herdr-app/openspec-cockpit') / 'link.js').exists
+______________________________ test_ac6_suchliste ______________________________
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+tests/test_po_findet_sitzung_1652.py:304: in test_ac6_suchliste
+    pruefe_eintraege(rein("return s.suchliste(d.t, { repoVon, rechnerJson: null });", t=SUCHLISTE))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_po_findet_sitzung_1652.py:67: in lauf
+    assert (COCKPIT / "sitzung.js").exists(), "core/herdr-app/openspec-cockpit/sitzung.js fehlt"
+E   AssertionError: core/herdr-app/openspec-cockpit/sitzung.js fehlt
+E   assert False
+E    +  where False = exists()
+E    +    where exists = (PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/jolly-sleeping-grove/core/herdr-app/openspec-cockpit') / 'sitzung.js').exists
+__________________ test_ac4_ohne_treffer_meldung_kein_browser __________________
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+tests/test_po_findet_sitzung_1652.py:201: in test_ac4_ohne_treffer_meldung_kein_browser
+    ergebnis, log = klick("http://sitzung/beispiel/412", [terminal("t1", ticket="4120"), terminal("t2", state="finished")])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_po_findet_sitzung_1652.py:119: in lauf
+    assert (COCKPIT / "link.js").exists(), "core/herdr-app/openspec-cockpit/link.js fehlt"
+E   AssertionError: core/herdr-app/openspec-cockpit/link.js fehlt
+E   assert False
+E    +  where False = exists()
+E    +    where exists = (PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/jolly-sleeping-grove/core/herdr-app/openspec-cockpit') / 'link.js').exists
+__________________ test_ac1_verweis_oeffnet_passende_sitzung ___________________
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+tests/test_po_findet_sitzung_1652.py:144: in test_ac1_verweis_oeffnet_passende_sitzung
+    assert muster and [m["kind"] for m in muster] == ["url"], muster
+E   AssertionError: None
+E   assert (None)
+_____________ test_ac3_fensterlose_sitzung_wird_sichtbar[imac/t12] _____________
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+tests/test_po_findet_sitzung_1652.py:193: in test_ac3_fensterlose_sitzung_wird_sichtbar
+    ergebnis, log = klick("http://sitzung/beispiel/412", [terminal(adresse)])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_po_findet_sitzung_1652.py:119: in lauf
+    assert (COCKPIT / "link.js").exists(), "core/herdr-app/openspec-cockpit/link.js fehlt"
+E   AssertionError: core/herdr-app/openspec-cockpit/link.js fehlt
+E   assert False
+E    +  where False = exists()
+E    +    where exists = (PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/jolly-sleeping-grove/core/herdr-app/openspec-cockpit') / 'link.js').exists
+__________________________ test_ac2_wahl_bei_mehreren __________________________
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+tests/test_po_findet_sitzung_1652.py:183: in test_ac2_wahl_bei_mehreren
+    assert rein(wahl, t=tot) is None
+           ^^^^^^^^^^^^^^^^^
+tests/test_po_findet_sitzung_1652.py:67: in lauf
+    assert (COCKPIT / "sitzung.js").exists(), "core/herdr-app/openspec-cockpit/sitzung.js fehlt"
+E   AssertionError: core/herdr-app/openspec-cockpit/sitzung.js fehlt
+E   assert False
+E    +  where False = exists()
+E    +    where exists = (PosixPath('/home/hem/agent-os-openspec/.claude/worktrees/jolly-sleeping-grove/core/herdr-app/openspec-cockpit') / 'sitzung.js').exists
+_____________________ test_ac11_anweisungen_nennen_verweis _____________________
+[gw1] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+tests/test_po_findet_sitzung_1652.py:556: in test_ac11_anweisungen_nennen_verweis
+    assert VERWEIS in punkt and "eigene" in punkt and "Zeile" in punkt and "in der Sitzung zu #N" in punkt, punkt
+E   AssertionError: 7. **Der PO muss den Ort finden (#1478):** Das Cockpit auf seinem Rechner (MacBook Pro) zeigt Sitzungen aller Rechner, auch Hintergrundsitzungen auf dem iMac, aber nur unter ihrem Ticket („Braucht dich“, „Jetzt gerade“). Prüfe vor jedem Warte-Hinweis, dass die Sitzung das Label `openspec.ticket` trägt (`hc get <t>`), sonst setz es (`hc label <t> openspec.ticket=<N>`). Nenn im Hinweis Ticket und Rechner, nie nur eine Terminal-Adresse. Eine Spec gibst du nach Prüfung selbst frei (#1368). Der Stop-Hook `leitstand_warte_hinweis.py` hält Hinweise auf Sitzungen ohne Ticket an.
+E   assert ('http://sitzung/<repo>/<ticket>' in '7. **Der PO muss den Ort finden (#1478):** Das Cockpit auf seinem Rechner (MacBook Pro) zeigt Sitzungen aller Rechner...ch Prüfung selbst frei (#1368). Der Stop-Hook `leitstand_warte_hinweis.py` hält Hinweise auf Sitzungen ohne Ticket an.')
+___________________ test_ac7_karten_springen_in_die_sitzung ____________________
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+tests/test_po_findet_sitzung_1652.py:379: in test_ac7_karten_springen_in_die_sitzung
+    assert [k["run"] for k in erg["knoepfe"]] == [[["pane.focus", {"pane": "p7"}]]], erg
+E   AssertionError: {'knoepfe': [], 'alles': ['Übersicht', 'Alle Projekte', '0 offene Epics · 0 von 0 Issues fertig', 'PROJEKT UND EPICS', 'FORTSCHRITT', 'SITZUNGEN', ...]}
+E   assert [] == [[['pane.focu...ane': 'p7'}]]]
+E     
+E     Right contains one more item: [['pane.focus', {'pane': 'p7'}]]
+E     Use -v to get more diff
+______________________ test_ac5_einrichten_und_entfernen _______________________
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+tests/test_po_findet_sitzung_1652.py:228: in test_ac5_einrichten_und_entfernen
+    assert (mods / "openspec-cockpit" / name).exists(), name
+E   AssertionError: sitzung.js
+E   assert False
+E    +  where False = exists()
+E    +    where exists = ((PosixPath('/tmp/pytest-of-hem/pytest-30045/popen-gw2/test_ac5_einrichten_und_entfer0/app/mods') / 'openspec-cockpit') / 'sitzung.js').exists
+_____________________ test_ac10_automatischer_bereichsname _____________________
+[gw2] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+/home/hem/agent-os-openspec/.claude/worktrees/jolly-sleeping-grove/tests/test_po_findet_sitzung_1652.py:538: in test_ac10_automatischer_bereichsname
+    assert seen[-1] == erwartet, name
+E   AssertionError: jolly-sleeping-grove
+E   assert 'jolly-sleeping-grove' == '#412 Gutscheine'
+E     
+E     - #412 Gutscheine
+E     + jolly-sleeping-grove
+_________________ test_ac8_uebergabe_vererbt_ticket_und_namen __________________
+[gw3] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+tests/test_po_findet_sitzung_1652.py:430: in test_ac8_uebergabe_vererbt_ticket_und_namen
+    assert sofort_beschriftet(app.calls(), NEU, "openspec.ticket=547"), app.calls()
+E   AssertionError: [['herdr-app', 'do', 'space.new', '{"name": "#547", "folder": "/tmp/pytest-of-hem/pytest-30045/popen-gw3/test_ac8_uebe...Meldung in einem Satz den Stand des Workflows (Phase und nächster Schritt)."], "focus": false}'], ['hc', 'get', 't77']]
+E   assert False
+E    +  where False = sofort_beschriftet([['herdr-app', 'do', 'space.new', '{"name": "#547", "folder": "/tmp/pytest-of-hem/pytest-30045/popen-gw3/test_ac8_uebe...Meldung in einem Satz den Stand des Workflows (Phase und nächster Schritt)."], "focus": false}'], ['hc', 'get', 't77']], 't77', 'openspec.ticket=547')
+E    +    where [['herdr-app', 'do', 'space.new', '{"name": "#547", "folder": "/tmp/pytest-of-hem/pytest-30045/popen-gw3/test_ac8_uebe...Meldung in einem Satz den Stand des Workflows (Phase und nächster Schritt)."], "focus": false}'], ['hc', 'get', 't77']] = calls()
+E    +      where calls = <test_herdr_app_uebergabe_1116.App object at 0x738ca768b8c0>.calls
+_____________________ test_ac9_sessionstart_behaelt_ticket _____________________
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+tests/test_po_findet_sitzung_1652.py:495: in test_ac9_sessionstart_behaelt_ticket
+    assert "openspec.ticket=" not in melde("report_active()")  # Nachfolgerin noch ohne Workflow
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert 'openspec.ticket=' not in ['openspec.ticket=', 'openspec.phase=', 'openspec.step=', 'openspec.next=', 'openspec.turn=', 'openspec.briefing=']
+E    +  where ['openspec.ticket=', 'openspec.phase=', 'openspec.step=', 'openspec.next=', 'openspec.turn=', 'openspec.briefing='] = <function test_ac9_sessionstart_behaelt_ticket.<locals>.melde at 0x71d6316ef1a0>('report_active()')
+________________________ test_ac12_anleitung_und_notiz _________________________
+[gw0] linux -- Python 3.12.3 /tmp/claude-1000/s/809034345682/scratchpad/venv/bin/python3
+tests/test_po_findet_sitzung_1652.py:577: in test_ac12_anleitung_und_notiz
+    assert begriff in anleitung, begriff
+E   AssertionError: http://sitzung/
+E   assert 'http://sitzung/' in '# Bedienung: So arbeitest du mit dem Plugin\n\nFür alle, die das Plugin benutzen, auch ohne Programmierkenntnisse. Du...fresh.log`\n([Einzelheiten](architektur.md#plugin-aktualisierung-aller-sitzungen-746-ausnahme-von-herdr-tippt-nie)).\n'
+=========================== short test summary info ============================
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac3_fensterlose_sitzung_wird_sichtbar[t12]
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac6_suchliste - AssertionEr...
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac4_ohne_treffer_meldung_kein_browser
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac1_verweis_oeffnet_passende_sitzung
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac3_fensterlose_sitzung_wird_sichtbar[imac/t12]
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac2_wahl_bei_mehreren - Ass...
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac11_anweisungen_nennen_verweis
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac7_karten_springen_in_die_sitzung
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac5_einrichten_und_entfernen
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac10_automatischer_bereichsname
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac8_uebergabe_vererbt_ticket_und_namen
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac9_sessionstart_behaelt_ticket
+FAILED tests/test_po_findet_sitzung_1652.py::test_ac12_anleitung_und_notiz - ...
+13 failed in 0.94s
