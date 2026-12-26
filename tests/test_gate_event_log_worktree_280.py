@@ -153,26 +153,31 @@ def test_previously_leaky_suites_do_not_touch_the_real_log(tmp_path):
     Testdateien laufen in einem lokalen Klon und hinterlassen 0 Zeilen im
     Gate-Log des Repos, in dem sie laufen. Das echte Log, in das andere
     Sitzungen schreiben, wird nicht beobachtet."""
-    clone = _clone_with_worktree_state(tmp_path / "klon")
-    log = clone / LOG_REL
-    before = len(_lines(log))
+    clone = tmp_path / "klon"
+    try:
+        _clone_with_worktree_state(clone)
+        log = clone / LOG_REL
+        before = len(_lines(log))
 
-    env = {k: v for k, v in os.environ.items()
-           if k not in ("CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_ROOT")
-           and not k.startswith("OPENSPEC_")}
-    proc = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *LEAKY_SUITES],
-        cwd=str(clone), env=env, capture_output=True, text=True, timeout=600,
-    )
+        env = {k: v for k, v in os.environ.items()
+               if k not in ("CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_ROOT")
+               and not k.startswith("OPENSPEC_")}
+        proc = subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *LEAKY_SUITES],
+            cwd=str(clone), env=env, capture_output=True, text=True, timeout=600,
+        )
 
-    after = len(_lines(log))
+        after = len(_lines(log))
+        new_lines = _lines(log)[before:]
+    finally:  # #1665: Klon (rund 190 MB) nicht bis zur pytest-Aufraeumung liegen lassen
+        shutil.rmtree(clone, ignore_errors=True)
     assert proc.returncode == 0, (
         "Die beiden Testdateien muessen selbst gruen laufen:\n"
         + proc.stdout[-3000:] + proc.stderr[-2000:]
     )
     assert after == before, (
         "Testlauf hat Zeilen an das Gate-Event-Log des Repos angehaengt, in dem "
-        f"er lief (vorher {before}, nachher {after}):\n" + "\n".join(_lines(log)[before:])
+        f"er lief (vorher {before}, nachher {after}):\n" + "\n".join(new_lines)
     )
 
 

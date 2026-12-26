@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: ~/Developer/agent-os-openspec/.claude/worktrees/1665-testordner-aufraeumen
+plugins: xdist-3.8.0
+created: 4/4 workers
+4 workers [9 items]
+
+EEEEEFFFF                                                                [100%]
+=========================== short test summary info ============================
+FAILED tests/test_testordner_aufraeumen_1665.py::test_ac1_rest_eines_sigkill_laufs_verschwindet_beim_naechsten_lauf
+FAILED tests/test_testordner_aufraeumen_1665.py::test_ac2_laufender_lauf_behaelt_seinen_ordner
+FAILED tests/test_testordner_aufraeumen_1665.py::test_ac5_xdist_worker_raeumt_beim_start_nicht
+FAILED tests/test_testordner_aufraeumen_1665.py::test_ac6_klon_test_hinterlaesst_keinen_klon
+ERROR tests/test_testordner_aufraeumen_1665.py::test_ac3_nie_geloescht_ohne_sperre_ungueltig_symlink_eigener
+ERROR tests/test_testordner_aufraeumen_1665.py::test_lebender_aelterer_prozess_behaelt_ordner
+ERROR tests/test_testordner_aufraeumen_1665.py::test_ac5_nur_hauptprozess_raeumt
+ERROR tests/test_testordner_aufraeumen_1665.py::test_ac4_wiederverwendete_pid_gilt_als_tot
+ERROR tests/test_testordner_aufraeumen_1665.py::test_ac3_fehlende_wurzel_und_loeschfehler_werfen_nicht
+========================= 4 failed, 5 errors in 17.68s =========================
