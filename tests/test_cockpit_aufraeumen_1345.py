@@ -183,7 +183,7 @@ def test_bildcache_raeumt_nach_alter(tmp_path):  # AC-5
 HARNESS = r'''
 import fs from "node:fs";
 const ein = JSON.parse(fs.readFileSync(0, "utf8"));
-const NAMEN = %(herdr)s;
+const NAMEN = [...new Set([...%(herdr)s, "notify"])]; // notify: link.js (#1652)
 const baum = () => new Proxy({}, { get: (t, k) => (typeof k === "symbol" || k === "then" ? undefined : () => baum()) });
 globalThis.__baum = baum;
 globalThis.__hc = async a => { if (a[0] === "get") return { code: 0, stdout: JSON.stringify(ein.stand) };
@@ -195,7 +195,7 @@ export const Input = { new: () => globalThis.__baum() }, TextView = { markdown: 
 fs.writeFileSync("herdr.mjs", NAMEN.map(n => `export const ${n} = (...a) => undefined;`).join("\n")
   + "\nexport const hc = (...a) => globalThis.__hc(...a), openOverlay = () => {}, appHome = () => '/app', readTextFile = async () => '';"
   + "\nexport const window = () => ({ visible: true }), shared = () => ({ ansicht: 'entscheidungen' });");
-fs.writeFileSync("main2.mjs", fs.readFileSync("main.js", "utf8").replace('"gpui-kit"', '"./gpui-kit.mjs"').replace('"gpui-base"', '"./gpui-base.mjs"').replace('"herdr"', '"./herdr.mjs"'));
+for (const f of ["main.js", "link.js"]) fs.writeFileSync(f.replace(".js", "2.mjs"), fs.readFileSync(f, "utf8").replace('"gpui-kit"', '"./gpui-kit.mjs"').replace('"gpui-base"', '"./gpui-base.mjs"').replace('"herdr"', '"./herdr.mjs"').replace('"./link.js"', '"./link2.mjs"'));
 const { default: Karte } = await import("./main2.mjs");
 const { stapel } = await import("./entscheidungen.js");
 const [x] = stapel(ein.s, {}, { jetzt: %(jetzt)s, lebend: new Set(ein.s.flatMap(s => Object.keys(s.terminal?.labels ?? {}).map(k => k.split('.').pop()))) });

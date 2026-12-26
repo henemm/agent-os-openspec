@@ -276,7 +276,7 @@ const baum = () => { const n = { kids: [] };
   const p = new Proxy(n, { get(t, k) { if (k === "__n") return t; if (typeof k === "symbol" || k === "then") return undefined;
     return (...a) => { if (k === "child") t.kids.push(a[0]); else if (k === "children") t.kids.push(...a[0]);
       else if (k === "when") { if (a[0]) a[1](p); } else if (k === "hover") a[0](baum());
-      else if (k === "on_click") t.click = a[0]; else if (k === "id") t.id = a[0];
+      else if (k === "on_click") t.click = a[0]; else if (k === "id") t.id = a[0]; else if (k === "on_link_click") t.link = a[0];
       return p; }; } });
   return p; };
 const T = new Proxy({}, { get: (_, k) => (typeof k === "string" ? "#123456" : undefined) });
@@ -285,9 +285,10 @@ Date.now = () => d.jetzt;
 for (const [f, t] of Object.entries({ "gpui-kit.mjs": `export class View {}
 export const div = () => globalThis.__baum(), svg = () => globalThis.__baum(), image = () => globalThis.__baum();`,
   "gpui-base.mjs": `export const h_flex = () => globalThis.__baum(), v_flex = () => globalThis.__baum();
-export const InputState = { new: () => ({ on() {}, value: () => "", focus() {}, blur() {}, set_value() {} }) }, Input = { new: () => globalThis.__baum() }, TextView = { markdown: () => globalThis.__baum() };` })) fs.writeFileSync(f, t);
-for (const f of ["main.js", "leiste.js"]) fs.writeFileSync(f.replace(".js", "2.mjs"), fs.readFileSync(f, "utf8")
-  .replace('"gpui-kit"', '"./gpui-kit.mjs"').replace('"gpui-base"', '"./gpui-base.mjs"').replace('"herdr"', '"./herdr.mjs"').replace('"./leiste.js"', '"./leiste2.mjs"'));
+export const InputState = { new: () => ({ on() {}, value: () => "", focus() {}, blur() {}, set_value() {} }) }, Input = { new: () => globalThis.__baum() }, TextView = { markdown: (id, md) => { const p = globalThis.__baum(); Object.assign(p.__n, { md, mdId: id }); return p; } };` })) fs.writeFileSync(f, t);
+for (const f of ["main.js", "leiste.js", "link.js"]) if (fs.existsSync(f)) fs.writeFileSync(f.replace(".js", "2.mjs"), fs.readFileSync(f, "utf8")
+  .replace('"gpui-kit"', '"./gpui-kit.mjs"').replace('"gpui-base"', '"./gpui-base.mjs"').replace('"herdr"', '"./herdr.mjs"').replace('"./leiste.js"', '"./leiste2.mjs"')
+  .replace('"./link.js"', '"./link2.mjs"'));
 const { default: C } = await import("./main2.mjs");
 const takte = [], still = () => new Promise(r => setTimeout(r, 20));
 const cx = { notify() {}, stop_propagation() {}, focus_handle: () => ({ focus() {} }), open_url() {},
@@ -381,6 +382,60 @@ console.log(JSON.stringify({ knoepfe: ergebnis, alles: texte(wurzel) }));
 process.exit(0);
 '''
 
+
+
+# --- Nachtrag: Verweis im Cockpit-Text (Leitstand-Antwort, Themenkarten, Issue-Stand) --------------
+
+@braucht_node
+def test_f003_verweis_im_text_wird_link(rein):
+    """Der Leitstand schreibt den Verweis nackt oder in Backticks; beides wird zum anklickbaren Link."""
+    url = "http://sitzung/beispiel/412"
+    faelle = {f"Sitzung: `{url}`.": f"Sitzung: [{url}]({url}).",
+              f"Sitzung: {url}, bitte": f"Sitzung: [{url}]({url}), bitte",
+              f"[#412]({url}) bleibt": f"[#412]({url}) bleibt",
+              f"<{url}> bleibt": f"<{url}> bleibt",
+              "https://github.com/x/y bleibt": "https://github.com/x/y bleibt",
+              f"zwei: {url} und `http://sitzung/foto/7/`": f"zwei: [{url}]({url}) und [http://sitzung/foto/7/](http://sitzung/foto/7/)"}
+    erg = rein("return d.f.map(x => s.verlinkeVerweise(x));", f=list(faelle))
+    assert erg == list(faelle.values()), erg
+    assert rein("return [s.verlinkeVerweise(null), s.verlinkeVerweise('')];") == ["", ""]
+
+
+KLICKEN = r"""
+const alle = [];
+const sammle = n => { if (n.md !== undefined) alle.push(n); for (const c of n.kids) if (c && c.__n) sammle(c.__n); };
+k.gelesen = { um: 5, gelesen: true, antwort: "Sitzung: `http://sitzung/beispiel/412`" };
+sammle(k.mdText(__T, "x", "Stand: http://sitzung/beispiel/412").__n);
+sammle(k.gespraech(__T, { um: 5, adresse: "t90", projekt: "beispiel", text: "Wo?" }, []).__n);
+const ergebnis = [];
+for (const n of alle) {
+  const ein = { md: n.md, link: typeof n.link === "function" };
+  for (const url of ["http://sitzung/beispiel/412", "https://github.com/x/y"]) {
+    log.run.length = 0; const offen = [];
+    if (ein.link) n.link(url, { ...cx, open_url: u => offen.push(u) });
+    await still();
+    ein[url] = { run: log.run.filter(r => r[0] === "pane.focus" || r[0] === "terminal.peek"), offen };
+  }
+  ergebnis.push(ein);
+}
+console.log(JSON.stringify(ergebnis));
+process.exit(0);
+"""
+
+
+@braucht_node
+def test_f003_klick_im_cockpit_text_zeigt_sitzung(tmp_path):
+    """Cmd-Klick auf den Verweis in einer Leitstand-Antwort zeigt die Sitzung, andere Links gehen in den Browser."""
+    url = "http://sitzung/beispiel/412"
+    t = [terminal("t7", cwd="/home/po/beispiel")]
+    agenten = [{"address": "t7", "pane": "p7", "app": "claude-code", "status": "working"}]
+    erg = cockpit(tmp_path, KLICKEN, teil="buehne", t=t, agenten=agenten, panes=[{"pane": "p7", "terminal": "t7"}])
+    assert len(erg) == 2, erg
+    assert [e["md"] for e in erg] == [f"Stand: [{url}]({url})", f"Sitzung: [{url}]({url})"], erg
+    for e in erg:
+        assert e["link"], e
+        assert e[url] == {"run": [["pane.focus", {"pane": "p7"}]], "offen": []}, e
+        assert e["https://github.com/x/y"] == {"run": [], "offen": ["https://github.com/x/y"]}, e
 
 def thema(schluessel, adresse=None, entschieden=False, turn=4):
     d = {"thema": f"Thema {schluessel}", "ticket": "beispiel#412", "leitstand": "t90", "grundlage": "g" + schluessel,

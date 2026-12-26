@@ -16,7 +16,8 @@ import { rolleAus } from "./leitstand.js";
 import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN, auswahl as blAuswahl, fortschritt, hinweiseFuer, REIHENFOLGE as RF, epicIds, teileAbfrage, teileAus, dateiAus, idAbfrage, idsAus, schrittIds, aenderung } from "./backlog.js";
 import * as rf from "./reihenfolge.js";
 import { balken } from "./balken.js";
-import { suchliste, wartestelleSitzung } from "./sitzung.js";
+import { suchliste, wartestelleSitzung, leseVerweis, verlinkeVerweise } from "./sitzung.js";
+import { handleLink } from "./link.js";
 import { zeilen as auslastungZeilen, merken, marke } from "./auslastung.js";
 import { kartenmodell, briefingkarte } from "./karte.js";
 import { pruefen, antworten as grundlageAntworten } from "./grundlage.js";
@@ -85,6 +86,9 @@ const zeigen = (ansicht, pane = focused()?.pane) => {
   if (klassisch && pane) run("pane.focus", { pane });
 };
 const oeffnen = s => (s.pane ? zeigen("klassisch", s.pane) : run("terminal.peek", { terminal: s.address }));
+// Cockpit-Text (#1652): ein Klick auf `http://sitzung/<repo>/<ticket>` zeigt die Sitzung wie im Terminal, andere Links öffnet das System.
+const markdown = (id, s) => TextView.markdown(id, verlinkeVerweise(s).replace(/\n(?!\n)/g, "  \n")).raw_html(false).selectable(true)
+  .on_link_click((url, cx) => (leseVerweis(url) ? handleLink({ link: { kind: "url", raw: url, url } }) : cx.open_url(url)));
 
 export default class OpenspecCockpit extends View {
   init(_props, cx) {
@@ -675,7 +679,7 @@ export default class OpenspecCockpit extends View {
   still(t, s) { return div().text_size(12.5).text_color(t.muted).child(s); }
   abschnitt(t, titel, ...kinder) { return v_flex().w_full().gap(6).child(this.label(t, titel)).children(kinder); }
   mdText(t, id, s) {
-    return div().w_full().text_size(13).text_color(t.foreground).child(TextView.markdown(`lw-${id}`, s.replace(/\n(?!\n)/g, "  \n")).raw_html(false).selectable(true));
+    return div().w_full().text_size(13).text_color(t.foreground).child(markdown(`lw-${id}`, s));
   }
 
   // Bausteine eines Issues für „Entscheidungen“, Backlog und die Ticket-Leiste (#1278): Nummer, Projekt, Titel; Epic; letzter Stand.
@@ -1504,7 +1508,7 @@ export default class OpenspecCockpit extends View {
       .child(h_flex().gap(8).items_center().text_size(12.5).font_semibold().text_color(st.art === "rueckfrage" ? t.blocked : t.foreground)
         .child(dreht ? this.laeuft(t) : this.punkt(t, { antwort: "bereit", rueckfrage: "rueckfrage" }[st.art])).child(st.text))
       .when(Boolean(g.antwort), el => el.child(div().id("lw-antwort").w_full().max_h(240).overflow_y_scrollbar().text_size(13.5).text_color(st.art === "antwort" ? t.foreground : t.muted)
-        .child(TextView.markdown(`lw-md-${n.um}`, g.antwort.replace(/\n(?!\n)/g, "  \n")).raw_html(false).selectable(true))));
+        .child(markdown(`lw-md-${n.um}`, g.antwort))));
   }
 
   // Esc: die Tastatur geht an die Bühne oder die Sitzung. Bis die Bühne sie nimmt, bleibt sie im Feld, nie bei einer verdeckten Sitzung.

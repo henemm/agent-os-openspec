@@ -11,6 +11,11 @@ export function leseVerweis(url) {
   return m ? { repo: m[1], ticket: m[2] } : null;
 }
 
+// Im Cockpit-Text (Leitstand-Antwort, Themen, Issue-Stand) den nackten oder in Backticks stehenden Verweis zum Link machen;
+// ein Markdown-Link `[..](url)` oder `<url>` bleibt, wie er ist.
+export const verlinkeVerweise = md => text(md)
+  .replace(/(?<![(\[<])(`?)(http:\/\/sitzung\/[A-Za-z0-9._-]+\/[0-9]+\/?)\1/g, (_m, _b, url) => `[${url}](${url})`);
+
 // Name oder `where` („#412 Titel / 1“), bevorzugt der mit Ticketnummer.
 function name(t) {
   const namen = [t.name, t.where ?? t.labels?.where].map(n => text(n).replace(/ \/ \d+$/, "").trim()).filter(Boolean);

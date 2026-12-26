@@ -42,7 +42,7 @@ def test_karte_laedt_vorschau_und_oeffnet_dialog():  # AC-1, AC-3
 HARNESS = r'''
 import fs from "node:fs";
 const log = globalThis.__log = { overlay: [], opened: [] };
-const NAMEN = %(herdr)s;
+const NAMEN = [...new Set([...%(herdr)s, "notify"])]; // notify: link.js (#1652)
 const baum = name => { const n = { name, kids: [] };
   const p = new Proxy(n, { get(t, k) { if (k === "__n") return t; if (typeof k === "symbol" || k === "then") return undefined;
     return (...a) => { if (k === "child") t.kids.push(a[0]); else if (k === "children") t.kids.push(...a[0]); else if (k === "on_click") t.click = a[0];
@@ -54,7 +54,7 @@ fs.writeFileSync("gpui-base.mjs", `export const h_flex = () => globalThis.__baum
 fs.writeFileSync("herdr.mjs", NAMEN.map(n => `export const ${n} = (...a) => (globalThis.__log.${n} ??= []).push(a) && undefined;`).join("\n")
   + "\nexport const openOverlay = o => globalThis.__log.overlay.push(o), appHome = () => '/app';");
 globalThis.__baum = baum;
-fs.writeFileSync("main2.mjs", fs.readFileSync("main.js", "utf8").replace('"gpui-kit"', '"./gpui-kit.mjs"').replace('"gpui-base"', '"./gpui-base.mjs"').replace('"herdr"', '"./herdr.mjs"'));
+for (const f of ["main.js", "link.js"]) fs.writeFileSync(f.replace(".js", "2.mjs"), fs.readFileSync(f, "utf8").replace('"gpui-kit"', '"./gpui-kit.mjs"').replace('"gpui-base"', '"./gpui-base.mjs"').replace('"herdr"', '"./herdr.mjs"').replace('"./link.js"', '"./link2.mjs"'));
 const { default: Karte } = await import("./main2.mjs");
 const k = Object.create(Karte.prototype), t = new Proxy({}, { get: () => "#000" });
 Object.assign(k, JSON.parse(fs.readFileSync(0, "utf8")));
