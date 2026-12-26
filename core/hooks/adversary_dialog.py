@@ -1815,8 +1815,12 @@ def _cmd_required_files() -> int:
     return 0
 
 
-def scaffold_dialog_artifact(workflow_name: str, spec_path: str) -> str:
-    """Formal korrektes, inhaltlich leeres Dialog-Geruest (#278) — Quelle des Formats."""
+def scaffold_dialog_artifact(workflow_name: str, spec_path: str,
+                             rounds: int = MIN_ROUNDS) -> str:
+    """Formal korrektes, inhaltlich leeres Dialog-Geruest (#278) — Quelle des Formats.
+
+    `rounds=0` (#1650, `anlegen`): ohne leere Platzhalter-Runden.
+    """
     checklist = create_checklist(parse_spec_expected_behavior(spec_path))
     deferred = deferred_labels(spec_path)  # #444
     lines = [
@@ -1832,7 +1836,7 @@ def scaffold_dialog_artifact(workflow_name: str, spec_path: str) -> str:
         "## Dialog",
         "",
     ]
-    for i in range(1, MIN_ROUNDS + 1):
+    for i in range(1, rounds + 1):
         lines += [f"### Runde {i}", "**Adversary:**", "**Implementierer:**", ""]
     lines += [
         PRECONDITION_SECTION, "",
@@ -1990,6 +1994,211 @@ def _cmd_tick(args: "list[str]") -> int:
     return 0 if ok else 1
 
 
+# --- Schreibweg des Pruefers (#1650): nur anlegen oder anhaengen ---------------
+# Inhalt kommt ueber stdin; Ueberschriften und Rundennummern setzt das Skript.
+_ROUND_LINE_RE = re.compile(r"#{2,3} Runde\b")
+_ROUND_NUM_RE = re.compile(r"#{2,3} Runde \d+")
+_PLACEHOLDER_BODY = {"", "**Adversary:**", "**Implementierer:**"}
+
+
+def create_dialog_artifact(workflow_name: str, spec_path: str,
+                           pfad: "str | None" = None) -> tuple[bool, str]:
+    """`anlegen`: Geruest ohne Platzhalter-Runden; vorhandene Datei bleibt unberuehrt."""
+    target = Path(pfad) if pfad else Path(DEFAULT_DIALOG_ARTIFACT.format(name=workflow_name))
+    content = scaffold_dialog_artifact(workflow_name, spec_path, rounds=0)
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with open(target, "x", encoding="utf-8") as fh:
+            fh.write(content)
+    except FileExistsError:
+        return False, (f"Protokoll existiert bereits: {target} (unverändert). "
+                       "Weiter mit `runde`, `herkunft`, `verdict`.")
+    except OSError as exc:
+        return False, f"Protokoll nicht anlegbar: {exc}"
+    return True, f"Angelegt: {target}"
+
+
+def _read_protocol(path: str) -> "tuple[list[str], str]":
+    with open(path, encoding="utf-8", newline="") as fh:  # CRLF erhalten
+        content = fh.read()
+    nl = "\r\n" if "\r\n" in content else "\n"
+    lines = content.splitlines(keepends=True)
+    if lines and not lines[-1].endswith(("\n", "\r")):
+        lines[-1] += nl
+    return lines, nl
+
+
+def _write_protocol(path: str, lines: "list[str]") -> None:
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        fh.write("".join(lines))
+
+
+def _text_error(text: str, forbid_rounds: bool) -> "str | None":
+    """Leerer Text oder eigene Struktur-Ueberschrift (ausserhalb Fenced-Bloecken)."""
+    bare = text.splitlines()
+    if not "".join(bare).strip():
+        return "Text aus stdin ist leer (Heredoc mit dem Inhalt übergeben)."
+    for ln, fenced in zip(bare, _fenced_mask(bare)):
+        if fenced:
+            continue
+        if ln.startswith("## ") or ln.rstrip() == "##":
+            return f"Überschrift im Text nicht erlaubt: '{ln}' (Struktur setzt das Skript)."
+        if forbid_rounds and _ROUND_LINE_RE.match(ln):
+            return f"Rundenüberschrift im Text nicht erlaubt: '{ln}' (nummeriert `runde` selbst)."
+    return None
+
+
+def _text_lines(text: str, nl: str) -> "list[str]":
+    lines = [ln.rstrip("\r") for ln in text.split("\n")]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    return [ln + nl for ln in lines]
+
+
+def _h2_indexes(bare: "list[str]") -> "list[int]":
+    fenced = _fenced_mask(bare)
+    return [i for i, ln in enumerate(bare) if not fenced[i] and ln.startswith("## ")]
+
+
+def _section_end(bare: "list[str]", start: int) -> int:
+    return next((i for i in _h2_indexes(bare) if i > start), len(bare))
+
+
+def _insert_block(lines: "list[str]", at: int, block: "list[str]", nl: str) -> None:
+    if at > 0 and lines[at - 1].strip():
+        block = [nl] + block
+    lines[at:at] = block + [nl]
+
+
+def _placeholder_round(bare: "list[str]", start: int, end: int) -> "tuple[int, int] | None":
+    """Erste leere Runde des alten `scaffold` im Dialog-Teil: (Kopfzeile, Ende)."""
+    fenced = _fenced_mask(bare)
+    for i in range(start + 1, end):
+        if fenced[i] or not _ROUND_NUM_RE.match(bare[i]):
+            continue
+        j = i + 1
+        while j < end and not (not fenced[j] and bare[j].startswith("#")):
+            j += 1
+        if all(bare[k].strip() in _PLACEHOLDER_BODY for k in range(i + 1, j)):
+            return i, j
+    return None
+
+
+def append_round(path: str, text: str) -> tuple[bool, str]:
+    """`runde`: haengt stdin-Text als `### Runde N+1` ans Ende von `## Dialog` an."""
+    err = _text_error(text, forbid_rounds=True)
+    if err:
+        return False, err
+    try:
+        lines, nl = _read_protocol(path)
+    except OSError as exc:
+        return False, f"Protokoll nicht lesbar: {exc}"
+    bare = [ln.rstrip("\r\n") for ln in lines]
+    start = next((i for i in _h2_indexes(bare) if re.match(r"## Dialog\b", bare[i])), None)
+    if start is None:
+        return False, "Kein Abschnitt '## Dialog' im Protokoll (erst `anlegen`)."
+    end = _section_end(bare, start)
+    body = _text_lines(text, nl)
+    placeholder = _placeholder_round(bare, start, end)
+    if placeholder:
+        head, stop = placeholder
+        lines[head + 1:stop] = body + [nl]
+        msg = f"Platzhalter gefüllt: {bare[head]}"
+    else:
+        fenced = _fenced_mask(bare)
+        n = 1 + sum(1 for i, ln in enumerate(bare) if not fenced[i] and _ROUND_NUM_RE.match(ln))
+        _insert_block(lines, end, [f"### Runde {n}{nl}", *body], nl)
+        msg = f"Angehängt: ### Runde {n}"
+    _write_protocol(path, lines)
+    return True, msg
+
+
+def append_origin(path: str, text: str) -> tuple[bool, str]:
+    """`herkunft`: haengt stdin-Text an den (letzten) Herkunfts-Abschnitt an."""
+    err = _text_error(text, forbid_rounds=False)
+    if err:
+        return False, err
+    try:
+        lines, nl = _read_protocol(path)
+    except OSError as exc:
+        return False, f"Protokoll nicht lesbar: {exc}"
+    bare = [ln.rstrip("\r\n") for ln in lines]
+    origin = [i for i in _h2_indexes(bare) if _PRECONDITION_HEADER_RE.match(bare[i])]
+    if not origin:
+        return False, f"Kein Abschnitt '{PRECONDITION_SECTION}' im Protokoll."
+    _insert_block(lines, _section_end(bare, origin[-1]), _text_lines(text, nl), nl)
+    _write_protocol(path, lines)
+    return True, f"An '{PRECONDITION_SECTION}' angehängt."
+
+
+def set_dialog_verdict(path: str, verdict: str, text: str) -> tuple[bool, str]:
+    """`verdict`: fuellt den leeren letzten `## Verdict` oder haengt einen neuen an."""
+    if verdict not in VERDICTS:
+        return False, f"Unbekanntes Verdict '{verdict}' (erlaubt: {', '.join(VERDICTS)})."
+    err = _text_error(text, forbid_rounds=False) if text.strip() else None
+    if err:
+        return False, err
+    try:
+        lines, nl = _read_protocol(path)
+    except OSError as exc:
+        return False, f"Protokoll nicht lesbar: {exc}"
+    bare = [ln.rstrip("\r\n") for ln in lines]
+    body = _text_lines(text, nl)
+    block = [f"**{verdict}**{nl}"] + ([nl] + body if body else [])
+    heads = [i for i in _h2_indexes(bare) if re.match(r"## Verdict\s*$", bare[i])]
+    if heads:
+        last, end = heads[-1], _section_end(bare, heads[-1])
+        if all(not bare[k].strip() for k in range(last + 1, end)):
+            lines[last + 1:end] = block + ([nl] if end < len(bare) else [])
+            _write_protocol(path, lines)
+            return True, f"Verdict gesetzt: {verdict}"
+    if lines and lines[-1].strip():
+        lines.append(nl)
+    lines += [f"## Verdict{nl}", *block]
+    _write_protocol(path, lines)
+    return True, f"Neues Verdict angehängt: {verdict} (letztes Urteil zählt)."
+
+
+def _read_stdin() -> str:
+    if sys.stdin is None or sys.stdin.isatty():
+        return ""
+    return sys.stdin.read()
+
+
+def _cmd_write(cmd: str, args: "list[str]") -> int:
+    """CLI `anlegen`/`runde`/`herkunft`/`verdict` (#1650)."""
+    if cmd == "anlegen":
+        pfad, rest, i = None, [], 0
+        while i < len(args):
+            if args[i] == "--pfad" and i + 1 < len(args):
+                pfad, i = args[i + 1], i + 2
+                continue
+            if args[i].startswith("--pfad="):
+                pfad = args[i][len("--pfad="):]
+            else:
+                rest.append(args[i])
+            i += 1
+        if len(rest) != 2:
+            print("Fehler: anlegen <workflow> <spec> [--pfad <protokoll>]")
+            return 1
+        ok, message = create_dialog_artifact(rest[0], rest[1], pfad)
+    elif cmd == "verdict":
+        if len(args) != 2:
+            print("Fehler: verdict <protokoll> <VERIFIED|BROKEN|AMBIGUOUS>  (stdin: Begründung)")
+            return 1
+        ok, message = set_dialog_verdict(args[0], args[1], _read_stdin())
+    else:
+        if len(args) != 1:
+            print(f"Fehler: {cmd} <protokoll>  (stdin: Text)")
+            return 1
+        func = append_round if cmd == "runde" else append_origin
+        ok, message = func(args[0], _read_stdin())
+    print(message)
+    return 0 if ok else 1
+
+
 def main():
     """CLI-Einstiegspunkt."""
     if len(sys.argv) < 2:
@@ -1999,6 +2208,11 @@ def main():
         print("  python3 adversary_dialog.py validate <artifact-path>")
         print("  python3 adversary_dialog.py stamp <artifact-path>")
         print('  python3 adversary_dialog.py tick <artifact-path> <punkt> --beleg "<Zitat>"')
+        print("  python3 adversary_dialog.py anlegen <workflow-name> <spec-path> [--pfad <p>]")
+        print("  python3 adversary_dialog.py runde <artifact-path>      (stdin: Rundentext)")
+        print("  python3 adversary_dialog.py herkunft <artifact-path>   (stdin: Text)")
+        print("  python3 adversary_dialog.py verdict <artifact-path> <VERIFIED|BROKEN|AMBIGUOUS>"
+              "  (stdin: Begründung)")
         print("  python3 adversary_dialog.py required-files")
         print("  python3 adversary_dialog.py risk")
         print("  python3 adversary_dialog.py schema")
@@ -2045,6 +2259,9 @@ def main():
 
     elif cmd == "tick":
         sys.exit(_cmd_tick(sys.argv[2:]))
+
+    elif cmd in ("anlegen", "runde", "herkunft", "verdict"):
+        sys.exit(_cmd_write(cmd, sys.argv[2:]))
 
     elif cmd == "required-files":
         sys.exit(_cmd_required_files())
