@@ -417,6 +417,46 @@ def _cd_context_protected(scan_cmd: str) -> bool:
     return False
 
 
+_FOREIGN_HOME_CLAUDE_RE = re.compile(
+    r"(?<![\w.-])(/(?:home|Users)/[^/\s'\"]+)/\.claude(?=[/\s'\";&|)]|$)")
+# ssh-Aufruf am Segmentanfang, Optionen, Host; Gruppe 2 = Fern-Teil bis ; & | oder
+# Zeilenende (quotiert als Ganzes). Trenner nur Leerzeichen/Tab (#1660 F003).
+_SSH_REMOTE_RE = re.compile(
+    r"((?:^|[;&|\n\r])[ \t]*(?:sudo[ \t]+)?ssh"
+    r"(?:[ \t]+(?:-[bcDEeFIiJLlmOopQRSWw][ \t]*[^\s;&|'\"]+|-[A-Za-z0-9]+))*"
+    r"[ \t]+[^\s;&|'\"-][^\s;&|'\"]*)"
+    r"((?:'[^']*'|\"(?:\\.|[^\"\\])*\"|[^;&|'\"\n\r])*)"
+)
+
+
+def _neutralize_foreign_scope(scan_cmd: str) -> str:
+    """Fuer 3b: `.claude` fremder Heimverzeichnisse und ssh-Fern-Teil ausblenden (#1660).
+
+    Nicht ausgeblendet: eigenes Heimverzeichnis und Pfade unter dem Projektordner.
+    Der lokale Rest der Zeile (hinter ; & |) bleibt unveraendert.
+    """
+    own = {os.path.realpath(str(Path.home())), str(Path.home())}
+    project = os.environ.get("CLAUDE_PROJECT_DIR") or str(find_project_root() or "")
+    projects = {p for p in (project, os.path.realpath(project) if project else "") if p}
+
+    def foreign(m: "re.Match") -> str:
+        home = m.group(1)
+        claude = home + "/.claude"
+        if home in own or os.path.realpath(home) in own or any(
+                claude == p or claude.startswith(p.rstrip("/") + "/") for p in projects):
+            return m.group(0)
+        return home + "/_fremdes_home_"
+
+    def remote(m: "re.Match") -> str:
+        # Substitution im Fern-Teil laeuft lokal -> nicht ausblenden (#1660 F002).
+        if not m.group(2) or any(s in m.group(2) for s in _SUBST_MARKERS):
+            return m.group(0)
+        return m.group(1) + " _fern_ "
+
+    text = _FOREIGN_HOME_CLAUDE_RE.sub(foreign, scan_cmd)
+    return _SSH_REMOTE_RE.sub(remote, text)
+
+
 def _dir_token_in_cd_context(segments: list) -> bool:
     """Nach `cd .claude[/workflows]` ein nacktes `workflows`/`.` mit Verweis-/Schreibbefehl (#410).
 
@@ -2629,10 +2669,11 @@ def main():
         block(_state_msg)
     # #407: Verweis-Befehle und Zustandsordner nur bei aktivem Workflow (AC-9).
     wf_active = workflow_enforced and bool(get_active_workflow_name())
+    scan_3b = _neutralize_foreign_scope(scan_cmd)  # #1660: fremdes Home, ssh-Fern-Teil
     if workflow_enforced and (
-        _protected_outside_whitelist(scan_cmd, command, wf_active)
-        or _cd_context_protected(scan_cmd)
-        or (wf_active and _dir_token_in_cd_context(_git_segments(scan_cmd) or []))
+        _protected_outside_whitelist(scan_3b, command, wf_active)
+        or _cd_context_protected(scan_3b)
+        or (wf_active and _dir_token_in_cd_context(_git_segments(scan_3b) or []))
     ):
         if _has_write_indicator(scan_cmd, links=wf_active):
             block(_state_msg)
