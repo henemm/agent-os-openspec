@@ -74,6 +74,30 @@ def pytest_configure(config):
     modul.pytest_anmelden(config, "agent-os-openspec")
 
 
+# --- Testordner abgebrochener Laeufe loeschen (Issue #1665) ------------------
+# Ordner `pytest-<N>` hart beendeter Laeufe behalten ihre Sperre; pytest loescht sie
+# erst nach drei Tagen. Beim Laufstart (nur Hauptprozess, nie in xdist-Workern)
+# loescht `_testordner_1665.cleanup_stale` die Ordner nachweislich beendeter Laeufe.
+# Per Dateipfad geladen; fehlt das Modul (Kopien dieser Datei, #1000), entfaellt es.
+_TESTORDNER = _Path(__file__).resolve().parent / "_testordner_1665.py"
+
+
+def pytest_sessionstart(session):
+    import os as _os
+    if not _TESTORDNER.is_file():
+        return
+    try:
+        spec = _ilu.spec_from_file_location("_testordner_1665_conftest", _TESTORDNER)
+        modul = _ilu.module_from_spec(spec)
+        spec.loader.exec_module(modul)
+        if not modul.is_main_process(_os.environ):
+            return
+        basetemp = session.config.option.basetemp
+        modul.cleanup_stale(modul.default_root(), own_base=basetemp or None)
+    except Exception:  # Aufraeumen darf den Lauf nie verhindern
+        pass
+
+
 # --- Herdr-Isolation (Issue #466, AC-15) ------------------------------------
 # Laeuft ein Entwickler in einem Herdr-Pane, sind HERDR_* im Environment gesetzt
 # und wuerden an jeden Subprozess der Tests vererbt. Die Herdr-Bridge
