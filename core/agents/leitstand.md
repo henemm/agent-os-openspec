@@ -49,7 +49,8 @@ um die wartende Sitzung.
   nie ohne `--id`: sonst trifft er den aktiven, womöglich fremden Bereich, #1254),
   jede mit klarem Namen und genauem Auftrag.
   Ohne Fenster immer mit beiden Labels: `hc run --bg --no-parent --keep --label herdr.space=sp<neu>
-  --label where="<Name> / 1" --cwd <Pfad> claude "<Auftrag>"`; ohne `herdr.space` fehlt die
+  --label where="<Name> / 1" --cwd <Pfad> -- env PATH="/opt/homebrew/bin:/usr/local/bin:$PATH" claude "<Auftrag>"`
+  (voller PATH, sonst laufen die Hooks unter Python 3.9 ohne Schutz, #1673); ohne `herdr.space` fehlt die
   Sitzung in der Seitenleiste „Klassisch“ (#1536).
 - Dem PO in Alltagssprache berichten: Ergebnis statt Mechanik.
 

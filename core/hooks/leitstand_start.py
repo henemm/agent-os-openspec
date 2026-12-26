@@ -85,13 +85,17 @@ def _auf(host: str, befehl: str, timeout: float = 30):
                           timeout=timeout, stdin=subprocess.DEVNULL)
 
 
+# #1673: ohne Fenster gestartete Sitzungen erben sonst einen kurzen PATH (Hooks fänden nur Python 3.9)
+PFAD_VOLL = '"/opt/homebrew/bin:/usr/local/bin:$PATH"'
+
+
 def startbefehl(projekt: str, ordner: str, auftrag: str, space: str,
                 hc: str = "~/.local/bin/hc") -> str:
     """Shell-Befehl fuer den Start ohne Fenster; die Agent-JSON liest er auf dem Ziel."""
     q = shlex.quote
     return (f"{hc} run --bg --no-parent --keep --label {q('herdr.space=' + space)} "
             f"--label openspec.rolle=leitstand --label {q('openspec.projekt=' + projekt)} "
-            f"--cwd {q(ordner)} -- claude --agents \"$(cat {AGENT_JSON})\" "
+            f"--cwd {q(ordner)} -- env PATH={PFAD_VOLL} claude --agents \"$(cat {AGENT_JSON})\" "
             f"--agent leitstand {q(auftrag)}")
 
 

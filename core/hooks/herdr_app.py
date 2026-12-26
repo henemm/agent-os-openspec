@@ -163,6 +163,15 @@ def beschriften(hc: str, ident: str, labels: list) -> None:
     _call(hc, ["label", ident, *labels], CALL_TIMEOUT_S)
 
 
+def _mit_vollem_pfad(argv: list) -> list:
+    """#1673: Sitzung ohne Fenster bekommt einen vollständigen PATH, sonst laufen die Hooks
+    unter dem System-Python 3.9. Steht `env` schon vorn, kommt `PATH=` direkt dahinter."""
+    pfad = "PATH=/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", "/usr/bin:/bin")
+    if argv[:1] == ["env"]:
+        return ["env", pfad, *argv[1:]]
+    return ["env", pfad, *argv]
+
+
 def _anlegen(hc: str, me: str, argv: list, cwd, label: str,
              ticket: "int | None" = None) -> "tuple[str | None, str]":
     """Eigener Bereich per `herdr-app`; nur bei gemeldetem Fehler Rueckfall auf `hc run`
@@ -184,7 +193,7 @@ def _anlegen(hc: str, me: str, argv: list, cwd, label: str,
     if ticket:  # #1652: Cockpit liest Ticket und Name ohne Herdr-Bereich aus `where`
         where += ["--label", f"where={label} / 1"]
     return _neue_id(_call(hc, ["run", "--bg", "--no-parent", "--keep", "--cwd", str(cwd),
-                               *where, "--", *argv], START_TIMEOUT_S), "address", "hc run")
+                               *where, "--", *_mit_vollem_pfad(argv)], START_TIMEOUT_S), "address", "hc run")
 
 
 def _claude_laeuft(hc: str, ident: str) -> bool:
