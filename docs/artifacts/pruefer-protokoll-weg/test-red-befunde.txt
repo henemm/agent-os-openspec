@@ -1,0 +1,53 @@
+..................FFFFFF                                                 [100%]
+=================================== FAILURES ===================================
+_____________ test_f001_ungeschlossener_codeblock_abgelehnt[cmd0] ______________
+tests/test_adversary_dialog_schreibweg_1650.py:313: in test_f001_ungeschlossener_codeblock_abgelehnt
+    assert r.returncode == 1, r.stdout + r.stderr
+E   AssertionError: Angehängt: ### Runde 2
+E     
+E   assert 0 == 1
+E    +  where 0 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...y', 'runde', 'docs/artifacts/wf-demo/adversary-dialog.md'], returncode=0, stdout='Angehängt: ### Runde 2\n', stderr='').returncode
+_____________ test_f001_ungeschlossener_codeblock_abgelehnt[cmd1] ______________
+tests/test_adversary_dialog_schreibweg_1650.py:313: in test_f001_ungeschlossener_codeblock_abgelehnt
+    assert r.returncode == 1, r.stdout + r.stderr
+E   AssertionError: An '## Herkunft der Vorbedingungen' angehängt.
+E     
+E   assert 0 == 1
+E    +  where 0 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...acts/wf-demo/adversary-dialog.md'], returncode=0, stdout="An '## Herkunft der Vorbedingungen' angehängt.\n", stderr='').returncode
+_____________ test_f001_ungeschlossener_codeblock_abgelehnt[cmd2] ______________
+tests/test_adversary_dialog_schreibweg_1650.py:313: in test_f001_ungeschlossener_codeblock_abgelehnt
+    assert r.returncode == 1, r.stdout + r.stderr
+E   AssertionError: Verdict gesetzt: VERIFIED
+E     
+E   assert 0 == 1
+E    +  where 0 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...ocs/artifacts/wf-demo/adversary-dialog.md', 'VERIFIED'], returncode=0, stdout='Verdict gesetzt: VERIFIED\n', stderr='').returncode
+________ test_f002_rundenzeile_in_herkunft_und_verdict_abgelehnt[cmd0] _________
+tests/test_adversary_dialog_schreibweg_1650.py:322: in test_f002_rundenzeile_in_herkunft_und_verdict_abgelehnt
+    assert r.returncode == 1, r.stdout + r.stderr
+E   AssertionError: An '## Herkunft der Vorbedingungen' angehängt.
+E     
+E   assert 0 == 1
+E    +  where 0 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...acts/wf-demo/adversary-dialog.md'], returncode=0, stdout="An '## Herkunft der Vorbedingungen' angehängt.\n", stderr='').returncode
+________ test_f002_rundenzeile_in_herkunft_und_verdict_abgelehnt[cmd1] _________
+tests/test_adversary_dialog_schreibweg_1650.py:322: in test_f002_rundenzeile_in_herkunft_und_verdict_abgelehnt
+    assert r.returncode == 1, r.stdout + r.stderr
+E   AssertionError: Verdict gesetzt: VERIFIED
+E     
+E   assert 0 == 1
+E    +  where 0 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...ocs/artifacts/wf-demo/adversary-dialog.md', 'VERIFIED'], returncode=0, stdout='Verdict gesetzt: VERIFIED\n', stderr='').returncode
+_________________ test_f003_parallele_runden_verlieren_nichts __________________
+tests/test_adversary_dialog_schreibweg_1650.py:338: in test_f003_parallele_runden_verlieren_nichts
+    assert pr.wait(timeout=60) == 0, pr.stdout.read() + pr.stderr.read()
+E   AssertionError: Kein Abschnitt '## Dialog' im Protokoll (erst `anlegen`).
+E     
+E   assert 1 == 0
+E    +  where 1 = wait(timeout=60)
+E    +    where wait = <Popen: returncode: 1 args: ['/Users/hem/Developer/agent-os-openspec/.venv/b...>.wait
+=========================== short test summary info ============================
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_f001_ungeschlossener_codeblock_abgelehnt[cmd0]
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_f001_ungeschlossener_codeblock_abgelehnt[cmd1]
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_f001_ungeschlossener_codeblock_abgelehnt[cmd2]
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_f002_rundenzeile_in_herkunft_und_verdict_abgelehnt[cmd0]
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_f002_rundenzeile_in_herkunft_und_verdict_abgelehnt[cmd1]
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_f003_parallele_runden_verlieren_nichts
+6 failed, 18 passed in 3.56s

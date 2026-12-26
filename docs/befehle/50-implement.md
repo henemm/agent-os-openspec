@@ -73,7 +73,7 @@ Freigaben nie über den Auswahldialog (`AskUserQuestion`) einholen, nur als Text
 
 `adversary_dialog.py parse` zeigt dir die zu beweisenden Punkte — geparst aus `## Expected Behavior` und/oder `## Acceptance Criteria` (`- **AC-N:** ...`) der Spec, je nachdem welche Section(s) vorhanden sind.
 
-Danach das Protokoll-Geruest erzeugen (#278) — es ist die einzige Quelle des Formats (Checkliste, `### Runde N`-Koepfe, `## Verdict`); der Adversary-Agent befuellt es, statt das Format zu erraten.
+Das Protokoll legt der Prüfer selbst an und schreibt es nur über die Schreibbefehle von `adversary_dialog.py` (`anlegen`, `runde`, `herkunft`, `verdict`; #278, #1650). Sie legen nur an oder hängen an und setzen Checkliste, `### Runde N`-Köpfe und `## Verdict` selbst. Hintergrund: Schrieb der Prüfer das Protokoll per `python -c "open(p,'w')…"` neu und stempelte im selben Aufruf, wertete der Auto-Modus-Prüfer von Claude Code das als Fälschung eines Prüfnachweises und sperrte. Der alte Befehl `scaffold` bleibt für Bestandsaufrufe erhalten, ist aber nicht mehr der vorgesehene Weg.
 
 Herkunft der Vorbedingungen (#286): Ist `default_lang` nicht gesetzt, entfaellt der Aufruf; der Agent traegt dann den Hinweistext „kein Sprachprofil konfiguriert (`precondition_origins.default_lang`)" in die Sektion `## Herkunft der Vorbedingungen` ein. Das Gate (`precondition_section_gate`, `mode: warn|block`) prueft, dass die Sektion existiert und jede Verdachtszeile (hoechstens eine Produktions-Schreibstelle) „Bedingung davor" und „Test für diesen Weg" ausgefuellt hat.
 
@@ -154,8 +154,9 @@ deren Nachweis #289 nicht überlebt: `next_step`/`endstate` nennen „Auto-Nachp
 VERIFIED; laufender Rebase, ungelöste Dateien oder fehlende Prüfbasis öffnen nichts.
 
 1. Konflikte lösen, Merge bzw. Rebase ohne ungelöste Dateien abschließen (vorher ist nichts fällig).
-2. Gerüst in eine **neue** Datei `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md`.
-   Der alte Dialog bleibt unangetastet, sonst hebt das Überschreiben die Ausnahme vor dem Prüferstart auf.
+2. Neuer Pfad `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md`; der Prüfer legt ihn
+   selbst per `anlegen … --pfad <pfad>` an. Der alte Dialog bleibt unangetastet, sonst hebt das
+   Überschreiben die Ausnahme vor dem Prüferstart auf.
 3. `implementation-validator` wie 8b starten und ihm diesen Pfad im Prompt nennen.
 4. Bei VERIFIED: `mv` der neuen Datei über `adversary-dialog.md`, danach 8c (`add-artifact`, `stamp`)
    und 8d (`qa_gate.py --run --checklist`). So bleibt genau ein Dialog; ein zweiter, veralteter
@@ -269,12 +270,7 @@ python3 .claude/hooks/workflow.py phase phase6b_adversary
 python3 .claude/hooks/adversary_dialog.py parse <spec-pfad>
 ```
 
-Danach das Protokoll-Geruest erzeugen (einzige Quelle des Formats; der Adversary-Agent befuellt es):
-
-```bash
-python3 .claude/hooks/adversary_dialog.py scaffold <workflow-name> <spec-pfad> \
-    > docs/artifacts/<workflow-name>/adversary-dialog.md
-```
+Das Protokoll legt die Hauptsitzung nicht an; der Prüfer erzeugt es in 8b selbst mit `anlegen` (#1650).
 
 Ist in der Projekt-`config.yaml` `precondition_origins.default_lang` gesetzt, zusaetzlich die Tabelle erzeugen und dem `implementation-validator`-Auftrag beilegen:
 
@@ -300,7 +296,10 @@ Agent(subagent_type="implementation-validator", description="Adversary-Dialog", 
   - Akzeptiere NICHT die erste Antwort — bohre nach, frage nach Edge Cases
   - Mindestens 2 Runden Dialog bei hohem Risiko, 1 Runde bei niedrigem Risiko (Stufe: `python3 .claude/hooks/adversary_dialog.py risk`); auch eine einzige Runde belegt jeden Punkt
   - Fuehre Tests aus und speichere Output
-  - Nutze das Structured Findings Schema (python3 .claude/hooks/adversary_dialog.py schema)")
+  - Nutze das Structured Findings Schema (python3 .claude/hooks/adversary_dialog.py schema)
+  - Protokoll nur ueber adversary_dialog.py: anlegen <workflow> <spec>, runde <protokoll> (stdin, je Runde),
+    herkunft <protokoll> (stdin), verdict <protokoll> <VERIFIED|BROKEN|AMBIGUOUS> (stdin),
+    dann tick je Punkt und stamp; jeder Schritt ein eigener Aufruf, nie per Python/open()/Umleitung")
 ```
 
 Fordert der Adversary einen Beweis, beauftragst du den Developer Agent und relayierst dessen Output — bis alle AC-N-Punkte bewiesen ODER ein Defekt gefunden ist.

@@ -254,10 +254,10 @@ def test_zero_rounds_stays_format_failure_not_content(tmp_path):
 # --- AC-9 -----------------------------------------------------------------------------------
 
 def test_docs_reference_scaffold_and_keep_required_files_mentions():
-    """AC-9 — RED: `scaffold` kommt heute in keiner der beiden Anweisungen vor."""
+    """AC-9: beide Anweisungen nennen den Gerüst-Befehl; seit #1650 `anlegen` statt `scaffold`."""
     for rel in ("core/agents/implementation-validator.md", "core/commands/50-implement.md"):
         text = (REPO_ROOT / rel).read_text()
-        assert re.search(r"adversary_dialog\.py scaffold\b", text), f"{rel}: scaffold fehlt"
+        assert re.search(r"adversary_dialog\.py anlegen\b", text), f"{rel}: anlegen fehlt"
     # #823: nur Token im ganzen Dokument, kein Abschnittsanker.
     missing = [rel for rel in ("core/commands/50-implement.md",
                                "core/agents/implementation-validator.md")

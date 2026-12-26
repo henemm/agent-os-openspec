@@ -27,7 +27,7 @@ def test_agent_ruft_skripte_ueber_hook_pfad_auf():
     text = (REPO_ROOT / "core" / "agents" / "implementation-validator.md").read_text()
     assert "python3 .claude/hooks/" not in text
     assert '_H="${_H:-.claude/hooks}"' in text
-    assert "python3 ${_H}/adversary_dialog.py scaffold" in text
+    assert "python3 ${_H}/adversary_dialog.py anlegen" in text
 
 
 def test_kein_agent_ruft_skripte_ueber_festen_pfad_auf():

@@ -74,11 +74,11 @@ Auffälligkeiten nicht zurückhalten.
 
 ### Step 8: Run Adversary Dialog (MANDATORY)
 
-#### 8a. `python3 .claude/hooks/adversary_dialog.py parse <spec-pfad>` (Checkliste), dann
-`python3 .claude/hooks/adversary_dialog.py scaffold <workflow-name> <spec-pfad> > docs/artifacts/<workflow-name>/adversary-dialog.md`.
+#### 8a. `python3 .claude/hooks/adversary_dialog.py parse <spec-pfad>` (Checkliste)
+Das Protokoll legt nicht die Hauptsitzung an, sondern der Prüfer selbst (`anlegen`, #1650).
 Mit `precondition_origins.default_lang` zusätzlich `python3 .claude/hooks/precondition_origins.py --lang <default_lang> --root .` beilegen.
 
-#### 8b. `Agent(subagent_type="implementation-validator", description="Adversary-Dialog", run_in_background=true, prompt="Pruefe gegen die Spec; Checkliste: [Punkte aus 8a]. Lies NUR die Spec, fordere je Punkt einen Beweis; mindestens 2 Runden bei hohem Risiko, 1 Runde bei niedrigem (adversary_dialog.py risk); Schema: adversary_dialog.py schema; abhaken: adversary_dialog.py tick, nie per Edit.")`
+#### 8b. `Agent(subagent_type="implementation-validator", description="Adversary-Dialog", run_in_background=true, prompt="Pruefe gegen die Spec; Checkliste: [Punkte aus 8a]. Lies NUR die Spec, fordere je Punkt einen Beweis; mindestens 2 Runden bei hohem Risiko, 1 Runde bei niedrigem (adversary_dialog.py risk); Schema: adversary_dialog.py schema; Protokoll: adversary_dialog.py anlegen, runde, herkunft, verdict (stdin), adversary_dialog.py tick je Punkt, stamp; je Schritt ein Aufruf, nie Python/open()/Umleitung/Edit.")`
 Beweise per Developer Agent liefern und relayen. **Bei BROKEN:** zuerst `python3 .claude/hooks/workflow.py set-verdict BROKEN:<Kurzgrund> --source adversary`, dann Befundliste per `SendMessage` an denselben developer-agent (Rueckfall: Step 3) — nicht selbst fixen!
 
 #### 8c. `python3 .claude/hooks/adversary_dialog.py required-files` (#259)
@@ -94,7 +94,7 @@ Bei VERIFIED: `python3 .claude/hooks/workflow.py phase phase7_validate`
 
 ### Nachprüfung nach neuem Hauptstand
 
-„Auto-Nachprüfung“ (auch nach eigener Änderung) selbst: Konflikte lösen, 8a in `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md`; 8b mit Pfad; VERIFIED: `mv` auf `adversary-dialog.md`, 8c, 8d, Phase 7/8 bleibt, 6/6b → `phase7_validate`; BROKEN: 8b.
+„Auto-Nachprüfung“ (auch nach eigener Änderung) selbst: Konflikte lösen, 8b mit Pfad `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md` (Prüfer: `anlegen --pfad`); VERIFIED: `mv` auf `adversary-dialog.md`, 8c, 8d, Phase 7/8 bleibt, 6/6b → `phase7_validate`; BROKEN: 8b.
 
 ## Implementation Constraints
 

@@ -67,17 +67,41 @@ Read the spec/ticket to understand what was supposedly fixed or implemented.
 Parse the checklist — either from `## Expected Behavior` or `## Acceptance Criteria`
 (`- **AC-N:** ...`) bullets, whichever section(s) the spec uses — every point must be proven.
 
-Write the dialog artifact into the generated skeleton, never freehand (#278) — it carries the
-checklist and the round headings the gate counts:
+You create and write the dialog artifact yourself, only through the write commands of
+`adversary_dialog.py` (#278, #1650). They only create or append, never rewrite existing text,
+and set the round headings the gate counts. Content goes in via stdin (heredoc). Each step is
+its own Bash call:
 
 ```bash
-python3 ${_H}/adversary_dialog.py scaffold <workflow-name> <spec-path> \
-    > docs/artifacts/<workflow-name>/adversary-dialog.md
+python3 ${_H}/adversary_dialog.py anlegen <workflow-name> <spec-path>   # once: checklist + skeleton
+python3 ${_H}/adversary_dialog.py runde <path-to-dialog-artifact> <<'TEXT'
+**Adversary:** <attack / demanded proof>
+**Implementierer:** <evidence>
+Code reference: <path>:<line>
+TEXT
+python3 ${_H}/adversary_dialog.py herkunft <path-to-dialog-artifact> <<'TEXT'
+<table or hint text, see "Herkunft der Vorbedingungen">
+TEXT
+python3 ${_H}/adversary_dialog.py verdict <path-to-dialog-artifact> VERIFIED <<'TEXT'
+<short reason>
+TEXT
 ```
+
+Order: `anlegen` → `runde` (one call per round) → `herkunft` → `verdict` → `tick` (one call per
+point, Step 5) → `stamp` (Step 6). `tick` and `stamp` are separate calls, never chained into a
+write call. `runde` numbers the round itself (`### Runde N`); its text must not contain `## …` or
+`### Runde …` headings. A follow-up round after a verdict is another `runde`, then a new
+`verdict` (appended; the last verdict counts). `anlegen` refuses an existing file (exit 1);
+continue it with `runde`.
+
+**Forbidden:** writing or rewriting the artifact via Python (`python -c`, `open()`), shell
+redirection (Umleitung: `>`, `>>`, `tee`) or editing it by hand. The legacy `scaffold` command
+with redirection is no longer the recommended way.
 
 Nennt dein Auftrag einen anderen Dialog-Pfad (etwa bei der Nachprüfung nach neuem Hauptstand
 `docs/artifacts/<workflow-name>/adversary-dialog-nachpruefung.md`, #1006), gilt dieser Pfad
-statt des Standardpfads — für Gerüst, Dialog und Stempel; den alten Dialog nicht anfassen.
+statt des Standardpfads (`anlegen … --pfad <pfad>`) — für Gerüst, Dialog und Stempel; den alten
+Dialog nicht anfassen.
 
 ### Step 2: Run the Test Suite
 
@@ -175,7 +199,7 @@ Confirmation:
 
 ## Herkunft der Vorbedingungen (MANDATORY section, Issue #286)
 
-The dialog artifact MUST contain the section `## Herkunft der Vorbedingungen` (the scaffold places it before `## Verdict`). Fill it as follows:
+The dialog artifact MUST contain the section `## Herkunft der Vorbedingungen` (`anlegen` places it before `## Verdict`). Fill it with `adversary_dialog.py herkunft <path>` (stdin) as follows:
 
 - If the orchestrator attached the table from `precondition_origins.py`, copy it into the section unchanged.
 - If no table was attached (no `precondition_origins.default_lang` configured), write the hint text instead: „kein Sprachprofil konfiguriert (`precondition_origins.default_lang`)".
@@ -246,7 +270,7 @@ Ein Lauf mit 0 bestanden und ≥ 1 übersprungen ist nicht grün — kein VERIFI
 ## Step 6: Stamp the Dialog Artifact (MANDATORY, after the VERDICT)
 
 The gate does NOT accept your artifact based on how recently you wrote it.
-After saving your VERDICT to the dialog artifact file, run:
+After writing your VERDICT with `adversary_dialog.py verdict` and checking off every point with `tick`, run as a separate call:
 
 ```bash
 python3 ${_H}/adversary_dialog.py stamp <path-to-dialog-artifact>
