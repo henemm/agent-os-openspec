@@ -98,9 +98,7 @@ Mit `precondition_origins.default_lang` zusätzlich `python3 ${_H}/precondition_
 Beweise per Developer Agent liefern und relayen. **Bei BROKEN:** zuerst `$WF set-verdict BROKEN:<Kurzgrund> --source adversary`, dann Befundliste per `SendMessage` an denselben developer-agent (Rueckfall: Step 3) — nicht selbst fixen!
 
 #### 8c. `python3 ${_H}/adversary_dialog.py required-files` (#259)
-Jede gelistete Datei per `Code reference: <pfad>:<zeile>` zitieren; registrieren:
-`$WF add-artifact adversary_dialog "docs/artifacts/<workflow-name>/adversary-dialog.md" "Adversary Dialog Protokoll" phase6b_adversary`;
-stempeln (PFLICHT): `python3 ${_H}/adversary_dialog.py stamp "docs/artifacts/<workflow-name>/adversary-dialog.md"`.
+Hauptsitzung fuehrt nur diesen Befehl aus. Zitieren (`Code reference: <pfad>:<zeile>` je gelisteter Datei) und Stempeln macht der Pruefer selbst (Step 6); `qa_gate --checklist` in 8d registriert das Protokoll (#1648). Nicht selbst registrieren oder stempeln.
 Danach `adversary_dialog.py validate <Protokoll>` (vor 8d, 1 s; #1602).
 
 #### 8d. `python3 ${_H}/qa_gate.py --run --checklist docs/artifacts/<workflow-name>/adversary-dialog.md --screenshot docs/artifacts/<workflow-name>/adversary-screenshot.png`
@@ -145,7 +143,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /50-implement · agent-os-openspec 4.124.6
+⚙ /50-implement · agent-os-openspec 4.124.7
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 

@@ -82,9 +82,7 @@ Mit `precondition_origins.default_lang` zusätzlich `python3 .claude/hooks/preco
 Beweise per Developer Agent liefern und relayen. **Bei BROKEN:** zuerst `python3 .claude/hooks/workflow.py set-verdict BROKEN:<Kurzgrund> --source adversary`, dann Befundliste per `SendMessage` an denselben developer-agent (Rueckfall: Step 3) — nicht selbst fixen!
 
 #### 8c. `python3 .claude/hooks/adversary_dialog.py required-files` (#259)
-Jede gelistete Datei per `Code reference: <pfad>:<zeile>` zitieren; registrieren:
-`python3 .claude/hooks/workflow.py add-artifact adversary_dialog "docs/artifacts/<workflow-name>/adversary-dialog.md" "Adversary Dialog Protokoll" phase6b_adversary`;
-stempeln (PFLICHT): `python3 .claude/hooks/adversary_dialog.py stamp "docs/artifacts/<workflow-name>/adversary-dialog.md"`.
+Hauptsitzung fuehrt nur diesen Befehl aus. Zitieren (`Code reference: <pfad>:<zeile>` je gelisteter Datei) und Stempeln macht der Pruefer selbst (Step 6); `qa_gate --checklist` in 8d registriert das Protokoll (#1648). Nicht selbst registrieren oder stempeln.
 Danach `adversary_dialog.py validate <Protokoll>` (vor 8d, 1 s; #1602).
 
 #### 8d. `python3 .claude/hooks/qa_gate.py --run --checklist docs/artifacts/<workflow-name>/adversary-dialog.md --screenshot docs/artifacts/<workflow-name>/adversary-screenshot.png`
