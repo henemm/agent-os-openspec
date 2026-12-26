@@ -1,0 +1,42 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1674-artifacts-zeilengrenze
+plugins: xdist-3.9.0
+collected 8 items
+
+tests/test_loc_artifacts_adr_1674.py FFFF...F                            [100%]
+
+=================================== FAILURES ===================================
+____________ test_ac1_artifacts_not_counted_without_project_config _____________
+tests/test_loc_artifacts_adr_1674.py:60: in test_ac1_artifacts_not_counted_without_project_config
+    assert result is None, result
+E   AssertionError: BLOCKED: LoC delta exceeds limit — Produktiv 320/250, Tests 0/500. Split the change or: workflow.py set-field loc_limit_override <N> (Produktiv) / test_loc_limit_override <N> (Tests) [Grenzen aus: /Users/hem/Developer/agent-os-openspec/config.yaml | /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1674-artifacts-zeilengrenze/config.yaml weicht davon ab und ist NICHT wirksam — die Config wird absichtlich aus dem Hauptrepo gelesen, damit eine Sitzung ihre eigene Grenze nicht ohne Merge anhebt. Wirksam nach dem Merge, vorher: 'override' oder loc_limit_override] [wf=fix-1674-loc-artifacts (file) | token=keins | phase=? | delta=+320 | limit=250]
+E   assert "BLOCKED: LoC delta exceeds limit — Produktiv 320/250, Tests 0/500. Split the change or: workflow.py set-field loc_lim...override' oder loc_limit_override] [wf=fix-1674-loc-artifacts (file) | token=keins | phase=? | delta=+320 | limit=250]" is None
+_______________ test_ac2_adr_not_counted_without_project_config ________________
+tests/test_loc_artifacts_adr_1674.py:66: in test_ac2_adr_not_counted_without_project_config
+    assert result is None, result
+E   AssertionError: BLOCKED: LoC delta exceeds limit — Produktiv 260/250, Tests 0/500. Split the change or: workflow.py set-field loc_limit_override <N> (Produktiv) / test_loc_limit_override <N> (Tests) [Grenzen aus: /Users/hem/Developer/agent-os-openspec/config.yaml | /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1674-artifacts-zeilengrenze/config.yaml weicht davon ab und ist NICHT wirksam — die Config wird absichtlich aus dem Hauptrepo gelesen, damit eine Sitzung ihre eigene Grenze nicht ohne Merge anhebt. Wirksam nach dem Merge, vorher: 'override' oder loc_limit_override] [wf=fix-1674-loc-artifacts (file) | token=keins | phase=? | delta=+260 | limit=250]
+E   assert "BLOCKED: LoC delta exceeds limit — Produktiv 260/250, Tests 0/500. Split the change or: workflow.py set-field loc_lim...override' oder loc_limit_override] [wf=fix-1674-loc-artifacts (file) | token=keins | phase=? | delta=+260 | limit=250]" is None
+_________________ test_ac1_ac2_project_excludes_keep_defaults __________________
+tests/test_loc_artifacts_adr_1674.py:73: in test_ac1_ac2_project_excludes_keep_defaults
+    assert _run_split_loc_check(tmp_path, monkeypatch, numstat, cfg) is None
+E   AssertionError: assert 'BLOCKED: LoC delta exceeds limit — Produktiv 580/250, Tests 0/500. Split the change or: workflow.py set-field loc_lim...loc_limit_override] [wf=fix-1674-loc-artifacts (file) | token=keins | phase=phase6_implement | delta=+580 | limit=250]' is None
+E    +  where 'BLOCKED: LoC delta exceeds limit — Produktiv 580/250, Tests 0/500. Split the change or: workflow.py set-field loc_lim...loc_limit_override] [wf=fix-1674-loc-artifacts (file) | token=keins | phase=phase6_implement | delta=+580 | limit=250]' = _run_split_loc_check(PosixPath('/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-8283/test_ac1_ac2_project_excludes_0'), <_pytest.monkeypatch.MonkeyPatch object at 0x107210cb0>, '180\t0\tdocs/artifacts/fix-x/adversary-dialog.md\n140\t0\tdocs/artifacts/fix-x/test-run-output.txt\n260\t0\tdocs/adr/0042-loc-gate.md\n', {'max_loc_delta': 250, 'loc_exclude_patterns': []})
+_________________ test_ac3_code_next_to_evidence_still_blocks __________________
+tests/test_loc_artifacts_adr_1674.py:83: in test_ac3_code_next_to_evidence_still_blocks
+    assert f"Produktiv {CODE_LINES}/{MAX_LOC}" in blocked, blocked
+E   AssertionError: BLOCKED: LoC delta exceeds limit — Produktiv 880/250, Tests 0/500. Split the change or: workflow.py set-field loc_limit_override <N> (Produktiv) / test_loc_limit_override <N> (Tests) [Grenzen aus: /Users/hem/Developer/agent-os-openspec/config.yaml | /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1674-artifacts-zeilengrenze/config.yaml weicht davon ab und ist NICHT wirksam — die Config wird absichtlich aus dem Hauptrepo gelesen, damit eine Sitzung ihre eigene Grenze nicht ohne Merge anhebt. Wirksam nach dem Merge, vorher: 'override' oder loc_limit_override] [wf=fix-1674-loc-artifacts (file) | token=keins | phase=phase6_implement | delta=+880 | limit=250]
+E   assert 'Produktiv 300/250' in 'BLOCKED: LoC delta exceeds limit — Produktiv 880/250, Tests 0/500. Split the change or: workflow.py set-field loc_lim...loc_limit_override] [wf=fix-1674-loc-artifacts (file) | token=keins | phase=phase6_implement | delta=+880 | limit=250]'
+__________________ test_finish_measurement_uses_same_defaults __________________
+tests/test_loc_artifacts_adr_1674.py:118: in test_finish_measurement_uses_same_defaults
+    assert any(re.search(p, path) for p in excludes), path
+E   AssertionError: docs/artifacts/fix-x/adversary-dialog.md
+E   assert False
+E    +  where False = any(<generator object test_finish_measurement_uses_same_defaults.<locals>.<genexpr> at 0x1070ebc40>)
+=========================== short test summary info ============================
+FAILED tests/test_loc_artifacts_adr_1674.py::test_ac1_artifacts_not_counted_without_project_config
+FAILED tests/test_loc_artifacts_adr_1674.py::test_ac2_adr_not_counted_without_project_config
+FAILED tests/test_loc_artifacts_adr_1674.py::test_ac1_ac2_project_excludes_keep_defaults
+FAILED tests/test_loc_artifacts_adr_1674.py::test_ac3_code_next_to_evidence_still_blocks
+FAILED tests/test_loc_artifacts_adr_1674.py::test_finish_measurement_uses_same_defaults
+========================= 5 failed, 3 passed in 0.59s ==========================
