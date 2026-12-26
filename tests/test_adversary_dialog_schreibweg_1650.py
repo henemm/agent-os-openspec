@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -293,3 +294,52 @@ def test_ac8_step8a_ohne_scaffold_und_8b_nennt_befehle(rel):
     sec_8b = _section(text, r"^#### 8b\.", r"^#### 8c\.")
     for cmd in ("anlegen", "runde", "tick", "stamp"):
         assert re.search(rf"\b{cmd}\b", sec_8b), f"{rel} 8b: {cmd}"
+
+
+# --- Befunde der Gegenpruefung (F001-F003) -----------------------------------
+
+def _prot_mit_runde(repo):
+    _anlegen(repo)
+    assert _cli(repo, "runde", str(DEFAULT_REL),
+                stdin="**Adversary:** a\n**Implementierer:** b\n").returncode == 0
+    return repo / DEFAULT_REL
+
+
+@pytest.mark.parametrize("cmd", [("runde",), ("herkunft",), ("verdict", "VERIFIED")])
+def test_f001_ungeschlossener_codeblock_abgelehnt(repo, cmd):
+    p = _prot_mit_runde(repo)
+    vorher = p.read_bytes()
+    r = _cli(repo, cmd[0], str(DEFAULT_REL), *cmd[1:], stdin="Text\n```\nnoch offen\n")
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert p.read_bytes() == vorher
+
+
+@pytest.mark.parametrize("cmd", [("herkunft",), ("verdict", "VERIFIED")])
+def test_f002_rundenzeile_in_herkunft_und_verdict_abgelehnt(repo, cmd):
+    p = _prot_mit_runde(repo)
+    vorher = p.read_bytes()
+    r = _cli(repo, cmd[0], str(DEFAULT_REL), *cmd[1:], stdin="Vorlauf\n### Runde 9\nmehr\n")
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert p.read_bytes() == vorher
+
+
+def test_f003_parallele_runden_verlieren_nichts(repo):
+    _anlegen(repo)
+    procs = [subprocess.Popen(
+        [sys.executable, str(SCRIPT), "runde", str(DEFAULT_REL)],
+        cwd=str(repo), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True, env=_env()) for _ in range(6)]
+    time.sleep(1.0)  # alle Prozesse warten auf stdin, danach gleichzeitiger Start
+    for i, pr in enumerate(procs):
+        pr.stdin.write(f"**Adversary:** parallel {i}\n**Implementierer:** antwort {i}\n")
+    for pr in procs:
+        pr.stdin.close()
+    for pr in procs:
+        assert pr.wait(timeout=60) == 0, pr.stdout.read() + pr.stderr.read()
+        pr.stdout.close()
+        pr.stderr.close()
+    text = (repo / DEFAULT_REL).read_text()
+    assert re.findall(r"(?m)^### Runde (\d+)\s*$", text) == [str(n) for n in range(1, 7)]
+    for i in range(6):
+        assert f"antwort {i}" in text
+    assert [f.name for f in (repo / DEFAULT_REL).parent.iterdir()] == ["adversary-dialog.md"]

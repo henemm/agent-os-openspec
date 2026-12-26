@@ -32,6 +32,11 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+try:  # F003: Sperre fuer die Schreibbefehle (#1650); fehlt unter Windows
+    import fcntl
+except ImportError:  # pragma: no cover
+    fcntl = None
+
 from hook_utils import (
     extract_ac_entries, find_project_root, find_worktree_root, is_gated_code_path,
     resolve_active_workflow, read_state_json, UnsafeStateError,
@@ -2008,42 +2013,62 @@ def create_dialog_artifact(workflow_name: str, spec_path: str,
     content = scaffold_dialog_artifact(workflow_name, spec_path, rounds=0)
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
-        with open(target, "x", encoding="utf-8") as fh:
-            fh.write(content)
+        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
     except FileExistsError:
         return False, (f"Protokoll existiert bereits: {target} (unverändert). "
                        "Weiter mit `runde`, `herkunft`, `verdict`.")
     except OSError as exc:
         return False, f"Protokoll nicht anlegbar: {exc}"
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        _lock(fh.fileno())  # Schreibbefehle warten, bis das Geruest steht (F003)
+        fh.write(content)
     return True, f"Angelegt: {target}"
 
 
-def _read_protocol(path: str) -> "tuple[list[str], str]":
-    with open(path, encoding="utf-8", newline="") as fh:  # CRLF erhalten
+def _lock(fd: int) -> None:
+    """Exklusive Sperre bis zum Schliessen des Deskriptors (F003); ohne fcntl nichts."""
+    if fcntl is not None:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+
+
+def _edit_protocol(path: str, edit) -> tuple[bool, str]:
+    """Lesen-Aendern-Schreiben unter exklusiver Sperre auf der Datei selbst (F003).
+
+    `edit(lines, nl, bare) -> (ok, msg, lines | None)`; bei Fehler bleibt die Datei
+    unveraendert. Gesperrt wird die Protokolldatei, es entsteht keine Lock-Datei.
+    """
+    try:
+        fd = os.open(path, os.O_RDWR)
+    except OSError as exc:
+        return False, f"Protokoll nicht lesbar: {exc}"
+    with os.fdopen(fd, "r+", encoding="utf-8", newline="") as fh:  # CRLF erhalten
+        _lock(fh.fileno())
         content = fh.read()
-    nl = "\r\n" if "\r\n" in content else "\n"
-    lines = content.splitlines(keepends=True)
-    if lines and not lines[-1].endswith(("\n", "\r")):
-        lines[-1] += nl
-    return lines, nl
+        nl = "\r\n" if "\r\n" in content else "\n"
+        lines = content.splitlines(keepends=True)
+        if lines and not lines[-1].endswith(("\n", "\r")):
+            lines[-1] += nl
+        ok, msg, new = edit(lines, nl, [ln.rstrip("\r\n") for ln in lines])
+        if ok and new is not None:
+            fh.seek(0)
+            fh.write("".join(new))
+            fh.truncate()
+    return ok, msg
 
 
-def _write_protocol(path: str, lines: "list[str]") -> None:
-    with open(path, "w", encoding="utf-8", newline="") as fh:
-        fh.write("".join(lines))
-
-
-def _text_error(text: str, forbid_rounds: bool) -> "str | None":
-    """Leerer Text oder eigene Struktur-Ueberschrift (ausserhalb Fenced-Bloecken)."""
+def _text_error(text: str) -> "str | None":
+    """Leerer Text, offener Codeblock oder eigene Struktur-Ueberschrift (F001, F002)."""
     bare = text.splitlines()
     if not "".join(bare).strip():
         return "Text aus stdin ist leer (Heredoc mit dem Inhalt übergeben)."
+    if _fenced_mask(bare + ["## Ende"])[-1]:
+        return "Codeblock im Text nicht geschlossen (``` bzw. ~~~ fehlt am Ende)."
     for ln, fenced in zip(bare, _fenced_mask(bare)):
         if fenced:
             continue
         if ln.startswith("## ") or ln.rstrip() == "##":
             return f"Überschrift im Text nicht erlaubt: '{ln}' (Struktur setzt das Skript)."
-        if forbid_rounds and _ROUND_LINE_RE.match(ln):
+        if _ROUND_LINE_RE.match(ln):
             return f"Rundenüberschrift im Text nicht erlaubt: '{ln}' (nummeriert `runde` selbst)."
     return None
 
@@ -2088,77 +2113,68 @@ def _placeholder_round(bare: "list[str]", start: int, end: int) -> "tuple[int, i
 
 def append_round(path: str, text: str) -> tuple[bool, str]:
     """`runde`: haengt stdin-Text als `### Runde N+1` ans Ende von `## Dialog` an."""
-    err = _text_error(text, forbid_rounds=True)
+    err = _text_error(text)
     if err:
         return False, err
-    try:
-        lines, nl = _read_protocol(path)
-    except OSError as exc:
-        return False, f"Protokoll nicht lesbar: {exc}"
-    bare = [ln.rstrip("\r\n") for ln in lines]
-    start = next((i for i in _h2_indexes(bare) if re.match(r"## Dialog\b", bare[i])), None)
-    if start is None:
-        return False, "Kein Abschnitt '## Dialog' im Protokoll (erst `anlegen`)."
-    end = _section_end(bare, start)
-    body = _text_lines(text, nl)
-    placeholder = _placeholder_round(bare, start, end)
-    if placeholder:
-        head, stop = placeholder
-        lines[head + 1:stop] = body + [nl]
-        msg = f"Platzhalter gefüllt: {bare[head]}"
-    else:
+
+    def edit(lines, nl, bare):
+        start = next((i for i in _h2_indexes(bare) if re.match(r"## Dialog\b", bare[i])), None)
+        if start is None:
+            return False, "Kein Abschnitt '## Dialog' im Protokoll (erst `anlegen`).", None
+        end = _section_end(bare, start)
+        body = _text_lines(text, nl)
+        placeholder = _placeholder_round(bare, start, end)
+        if placeholder:
+            head, stop = placeholder
+            lines[head + 1:stop] = body + [nl]
+            return True, f"Platzhalter gefüllt: {bare[head]}", lines
         fenced = _fenced_mask(bare)
         n = 1 + sum(1 for i, ln in enumerate(bare) if not fenced[i] and _ROUND_NUM_RE.match(ln))
         _insert_block(lines, end, [f"### Runde {n}{nl}", *body], nl)
-        msg = f"Angehängt: ### Runde {n}"
-    _write_protocol(path, lines)
-    return True, msg
+        return True, f"Angehängt: ### Runde {n}", lines
+
+    return _edit_protocol(path, edit)
 
 
 def append_origin(path: str, text: str) -> tuple[bool, str]:
     """`herkunft`: haengt stdin-Text an den (letzten) Herkunfts-Abschnitt an."""
-    err = _text_error(text, forbid_rounds=False)
+    err = _text_error(text)
     if err:
         return False, err
-    try:
-        lines, nl = _read_protocol(path)
-    except OSError as exc:
-        return False, f"Protokoll nicht lesbar: {exc}"
-    bare = [ln.rstrip("\r\n") for ln in lines]
-    origin = [i for i in _h2_indexes(bare) if _PRECONDITION_HEADER_RE.match(bare[i])]
-    if not origin:
-        return False, f"Kein Abschnitt '{PRECONDITION_SECTION}' im Protokoll."
-    _insert_block(lines, _section_end(bare, origin[-1]), _text_lines(text, nl), nl)
-    _write_protocol(path, lines)
-    return True, f"An '{PRECONDITION_SECTION}' angehängt."
+
+    def edit(lines, nl, bare):
+        origin = [i for i in _h2_indexes(bare) if _PRECONDITION_HEADER_RE.match(bare[i])]
+        if not origin:
+            return False, f"Kein Abschnitt '{PRECONDITION_SECTION}' im Protokoll.", None
+        _insert_block(lines, _section_end(bare, origin[-1]), _text_lines(text, nl), nl)
+        return True, f"An '{PRECONDITION_SECTION}' angehängt.", lines
+
+    return _edit_protocol(path, edit)
 
 
 def set_dialog_verdict(path: str, verdict: str, text: str) -> tuple[bool, str]:
     """`verdict`: fuellt den leeren letzten `## Verdict` oder haengt einen neuen an."""
     if verdict not in VERDICTS:
         return False, f"Unbekanntes Verdict '{verdict}' (erlaubt: {', '.join(VERDICTS)})."
-    err = _text_error(text, forbid_rounds=False) if text.strip() else None
+    err = _text_error(text) if text.strip() else None
     if err:
         return False, err
-    try:
-        lines, nl = _read_protocol(path)
-    except OSError as exc:
-        return False, f"Protokoll nicht lesbar: {exc}"
-    bare = [ln.rstrip("\r\n") for ln in lines]
-    body = _text_lines(text, nl)
-    block = [f"**{verdict}**{nl}"] + ([nl] + body if body else [])
-    heads = [i for i in _h2_indexes(bare) if re.match(r"## Verdict\s*$", bare[i])]
-    if heads:
-        last, end = heads[-1], _section_end(bare, heads[-1])
-        if all(not bare[k].strip() for k in range(last + 1, end)):
-            lines[last + 1:end] = block + ([nl] if end < len(bare) else [])
-            _write_protocol(path, lines)
-            return True, f"Verdict gesetzt: {verdict}"
-    if lines and lines[-1].strip():
-        lines.append(nl)
-    lines += [f"## Verdict{nl}", *block]
-    _write_protocol(path, lines)
-    return True, f"Neues Verdict angehängt: {verdict} (letztes Urteil zählt)."
+
+    def edit(lines, nl, bare):
+        body = _text_lines(text, nl)
+        block = [f"**{verdict}**{nl}"] + ([nl] + body if body else [])
+        heads = [i for i in _h2_indexes(bare) if re.match(r"## Verdict\s*$", bare[i])]
+        if heads:
+            last, end = heads[-1], _section_end(bare, heads[-1])
+            if all(not bare[k].strip() for k in range(last + 1, end)):
+                lines[last + 1:end] = block + ([nl] if end < len(bare) else [])
+                return True, f"Verdict gesetzt: {verdict}", lines
+        if lines and lines[-1].strip():
+            lines.append(nl)
+        lines += [f"## Verdict{nl}", *block]
+        return True, f"Neues Verdict angehängt: {verdict} (letztes Urteil zählt).", lines
+
+    return _edit_protocol(path, edit)
 
 
 def _read_stdin() -> str:
