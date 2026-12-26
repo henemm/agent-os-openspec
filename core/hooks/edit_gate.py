@@ -864,6 +864,25 @@ def _check_acceptance_criteria(workflow: dict, file_path: str = None) -> str | N
     return None
 
 
+def _loc_diff_base(root: Path) -> str:
+    """Return the diff base for the LoC measurement.
+
+    During a merge the working tree is compared against MERGE_HEAD, so changes
+    pulled in by the merge do not count (#1654). A rebase stays at HEAD.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"],
+            cwd=str(root), capture_output=True, text=True, timeout=5
+        )
+    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+        return "HEAD"
+    sha = result.stdout.strip()
+    if result.returncode == 0 and sha:
+        return sha
+    return "HEAD"
+
+
 # --- S3: LoC delta check ---
 
 def _check_loc_delta(config: dict, workflow: dict) -> str | None:
@@ -891,7 +910,7 @@ def _check_loc_delta(config: dict, workflow: dict) -> str | None:
     max_test_loc = int(workflow.get("test_loc_limit_override") or max_test_loc)
     try:
         result = subprocess.run(
-            ["git", "diff", "HEAD", "--numstat"],
+            ["git", "diff", _loc_diff_base(_measurement_root()), "--numstat"],
             cwd=str(_measurement_root()), capture_output=True, text=True, timeout=5
         )
         prod_total = 0
