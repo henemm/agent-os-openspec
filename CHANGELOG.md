@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.124.6] - 2026-12-26
+
+### Fixed — close-self fällt auf hc kill zurück, wenn space.close scheitert (#1646)
+- `workflow.py close-self` ruft bei einer Sitzung mit Label `herdr.space`, aber ohne echten App-Bereich (etwa `hc run --keep` ohne Fenster), nach gescheitertem `space.close --id` jetzt `hc kill` auf und schreibt den Fehlschlag samt Ausgabe in `~/.claude/close-self.log`, statt ihn zu verschlucken.
+
 ## [4.124.5] - 2026-12-25
 
 ### Fixed — Fällige Nachprüfung nach VERIFIED trotz früherer BROKEN erlaubt (#1643)
