@@ -1079,6 +1079,32 @@ def _precheck_run(args: list) -> None:
         sys.exit(1)
 
 
+def _register_dialog_artifact(checklist: str) -> None:
+    """Gueltiges Pruefprotokoll als `adversary_dialog` registrieren (#1648, idempotent).
+
+    Die Hauptsitzung registriert es nicht mehr selbst (Schritt 8c). Fehler
+    beim Eintragen brechen den Lauf nicht ab, sie geben nur eine Warnung aus.
+    """
+    try:
+        hooks_dir = str(Path(__file__).resolve().parent)
+        if hooks_dir not in sys.path:
+            sys.path.insert(0, hooks_dir)
+        from workflow import _read_active, _save_active
+        data, _name = _read_active()
+        artifacts = data.setdefault("test_artifacts", [])
+        if any(a.get("type") == "adversary_dialog" and a.get("path") == checklist
+               for a in artifacts):
+            return
+        artifacts.append({
+            "type": "adversary_dialog", "path": checklist,
+            "description": "Adversary Dialog Protokoll",
+            "phase": "phase6b_adversary", "created": datetime.now().isoformat(),
+        })
+        _save_active(data)
+    except (Exception, SystemExit) as exc:
+        print(f"Warning: Pruefprotokoll nicht registriert: {exc}", file=sys.stderr)
+
+
 def _finish(args: list, wf_name: str, message: str, is_ambiguous: bool) -> None:
     """Screenshot, Checkliste, Verdict setzen — gemeinsam fuer Datei- und --run-Modus."""
     _check_screenshot(args)
@@ -1104,6 +1130,7 @@ def _finish(args: list, wf_name: str, message: str, is_ambiguous: bool) -> None:
                     print("Formfehler im Artefakt — adversary_verdict bleibt unveraendert.")
                 sys.exit(1)
             print(f"Checklist: {cl_message}")
+            _register_dialog_artifact(checklist)
             if dialog_verdict(checklist) == "AMBIGUOUS":  # geparst statt Substring (#259 F003)
                 is_ambiguous = True
         except ImportError:

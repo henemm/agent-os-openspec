@@ -1,0 +1,9 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/whimsical-purring-noodle
+plugins: xdist-3.9.0
+collected 4 items
+
+tests/test_qa_gate_selbstregistrierung.py ....                           [100%]
+
+============================== 4 passed in 0.86s ===============================
