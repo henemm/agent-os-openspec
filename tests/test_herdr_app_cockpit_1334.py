@@ -173,12 +173,13 @@ fs.writeFileSync("gpui-kit.mjs", `export class View {}
 export const div = () => globalThis.__baum("div"), svg = () => globalThis.__baum("svg"), image = () => globalThis.__baum("image");`);
 fs.writeFileSync("gpui-base.mjs", `export const h_flex = () => globalThis.__baum("h"), v_flex = () => globalThis.__baum("v");
 export const InputState = { new: () => ({ on() {}, value: () => "", focus() {}, blur() {} }) }, Input = { new: () => globalThis.__baum("input") }, TextView = { markdown: () => globalThis.__baum("md") };`);
-fs.writeFileSync("herdr.mjs", %(namen)s.map(n => `export const ${n} = () => undefined;`).join("\n") + `
+fs.writeFileSync("herdr.mjs", [...new Set([...%(namen)s, "notify"])].map(n => `export const ${n} = () => undefined;`).join("\n") + `
 export const terminals = () => globalThis.__d.t, agents = () => [], panes = () => [], theme = () => globalThis.__T, settings = () => ({});
 export const shared = () => ({ ansicht: "cockpit" }), setShared = (_k, v) => globalThis.__log.geteilt.push(v), props = () => ({ teil: "buehne" });
 export const checking = () => true, focused = () => null, home = () => "/h", machines = () => [], run = (...a) => globalThis.__log.run.push(a);`);
-for (const f of ["main.js", "leiste.js"]) if (fs.existsSync(f)) fs.writeFileSync(f.replace(".js", "2.mjs"), fs.readFileSync(f, "utf8")
-  .replace('"gpui-kit"', '"./gpui-kit.mjs"').replace('"gpui-base"', '"./gpui-base.mjs"').replace('"herdr"', '"./herdr.mjs"').replace('"./leiste.js"', '"./leiste2.mjs"'));
+for (const f of ["main.js", "leiste.js", "link.js"]) if (fs.existsSync(f)) fs.writeFileSync(f.replace(".js", "2.mjs"), fs.readFileSync(f, "utf8")
+  .replace('"gpui-kit"', '"./gpui-kit.mjs"').replace('"gpui-base"', '"./gpui-base.mjs"').replace('"herdr"', '"./herdr.mjs"').replace('"./leiste.js"', '"./leiste2.mjs"')
+  .replace('"./link.js"', '"./link2.mjs"'));
 const { default: C } = await import("./main2.mjs");
 const m = await import("./modell.js");
 const cx = { notify() {}, stop_propagation() {}, focus_handle: () => ({ focus() {} }) };
