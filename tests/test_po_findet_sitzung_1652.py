@@ -89,7 +89,8 @@ export const panes = () => g().panes ?? [];
 export const machines = () => g().rechner ?? [];
 export const run = (name, args) => { log().run.push([name, args ?? {}]); return null; };
 export const notify = n => { log().notify.push(n); return "n1"; };
-export const exec = async (befehl, args) => { log().exec.push([befehl, ...(args ?? [])]); return { code: 1, stdout: "", stderr: "" }; };
+export const exec = async (befehl, args) => { log().exec.push([befehl, ...(args ?? [])]);
+  const name = befehl === "hostname" ? g().hostname : null; return { code: name ? 0 : 1, stdout: name ? name + "\n" : "", stderr: "" }; };
 export const hc = async args => { log().hc.push(args); return { code: 1, stdout: "", stderr: "" }; };
 export const readTextFile = async (pfad, o) => {
   if (pfad in log().dateien) return log().dateien[pfad];
@@ -205,6 +206,35 @@ def test_ac4_ohne_treffer_meldung_kein_browser(klick):
     assert "412" in meldung and "beispiel" in meldung, meldung
     assert [r for r in log["run"] if r[0] in ("pane.focus", "terminal.peek")] == []
     assert not [e for e in log["exec"] if e[0] in ("open", "xdg-open")], log["exec"]
+
+
+# --- Shell ohne Claude im Bereich der Sitzung (Gegenprüfung F001) -------------
+
+def shell(adresse, **mehr):
+    """Zweiter Reiter im selben Bereich: erbt `where`, hat kein eigenes Ticket."""
+    return dict(terminal(adresse, ticket="", where="#412 Gutscheine / 2", created=9999, **mehr), argv=["/bin/zsh", "-li"])
+
+
+@braucht_node
+def test_f001_shell_im_selben_bereich_zaehlt_nicht(klick, rein):
+    claude = terminal("t1", where="#412 Gutscheine / 1", created=100)
+    wahl = "return s.waehleSitzung(d.t, { repo: 'beispiel', ticket: '412' }, repoVon, d.agenten)?.address ?? null;"
+    liste = "return s.suchliste(d.t, { repoVon, agenten: d.agenten }).map(e => e.args.terminal);"
+    assert rein(wahl, t=[claude, shell("t2")], agenten=[]) == "t1"
+    assert rein(liste, t=[claude, shell("t2")], agenten=[]) == ["t1"]
+    assert rein(wahl, t=[shell("t2")], agenten=[]) is None
+    assert rein(liste, t=[shell("t2")], agenten=[]) == []
+    # frische Nachfolgerin: Label schon da, Claude noch nicht erkannt
+    frisch = dict(terminal("t3"), argv=["/bin/zsh"])
+    assert rein(wahl, t=[frisch], agenten=[]) == "t3" and rein(liste, t=[frisch], agenten=[]) == ["t3"]
+    # von Hand in einer Shell gestartetes Claude: nur `agents()` erkennt es
+    assert rein(wahl, t=[shell("t2")], agenten=[{"address": "t2", "app": "claude-code"}]) == "t2"
+
+    a, p = fenster("t1", "p1")
+    _, log = klick("http://sitzung/beispiel/412", [claude, shell("t2")], [a], [p, {"pane": "p2", "terminal": "t2"}])
+    assert [r for r in log["run"] if r[0] in ("pane.focus", "terminal.peek")] == [["pane.focus", {"pane": "p1"}]]
+    _, log = klick("http://sitzung/beispiel/412", [shell("t2")])
+    assert len(log["notify"]) == 1 and not [r for r in log["run"] if r[0] == "terminal.peek"], log
 
 
 # --- AC-5: einrichten und entfernen ------------------------------------------
@@ -340,6 +370,7 @@ const knoepfe = (n, raus = [], in_ = []) => {
   for (const c of n.kids) if (c && c.__n) knoepfe(c.__n, raus, pfad);
   return raus;
 };
+await still();
 const wurzel = k.render().__n, gefunden = knoepfe(wurzel), ergebnis = [];
 for (const { n, pfad } of gefunden) {
   log.run.length = 0;
@@ -397,6 +428,23 @@ def test_ac7_karten_springen_in_die_sitzung(tmp_path):
         erg = zeichne([ruht], roh=roh, shared={"thema": {"schluessel": schluessel, "rechner": ""}})
         assert f"Thema {schluessel}" in erg["alles"], erg["alles"]
         assert [k["run"] for k in erg["knoepfe"]] == [[["terminal.peek", {"terminal": "imac/t8"}]]] * anzahl, schluessel
+
+
+@braucht_node
+def test_f002_wartestelle_mit_eigenem_rechnernamen(tmp_path):
+    """`<eigener Rechner>/t8` meint die hier als `t8` geführte Sitzung; ein fremder Name trifft sie nie."""
+    def knoepfe(adresse, hostname="MacBook-Pro", rechner=()):
+        erg = cockpit(tmp_path, ZEICHNEN, teil="buehne", t=[terminal("t8", status="done")],
+                      agenten=[{"address": "t8", "pane": None, "app": "claude-code", "status": "done"}],
+                      roh={"": [thema("offen", adresse)]}, hostname=hostname, rechner=[{"name": n} for n in rechner])
+        return [k["run"] for k in erg["knoepfe"]]
+
+    peek = [[["terminal.peek", {"terminal": "t8"}]]]
+    assert knoepfe("macbook-pro/t8") == peek
+    assert knoepfe("t8") == peek
+    assert knoepfe("imac/t8") == []
+    assert knoepfe("macbook-pro/t8", hostname=None) == []  # Name unbekannt: nicht raten
+    assert knoepfe("macbook-pro/t8", rechner=("macbook-pro",)) == []  # so heißt ein anderer Rechner der App
 
 
 # --- AC-8 bis AC-10: Übergabe -------------------------------------------------
@@ -477,6 +525,18 @@ def test_ac8_uebergabe_vererbt_ticket_und_namen(tmp_path, monkeypatch):
     gesetzt = [i for i, c in enumerate(fern) if "hc label t12 " in c and "openspec.ticket=251" in c]
     warten = next((i for i, c in enumerate(fern) if " ls " in c), len(fern))
     assert gesetzt and gesetzt[0] < warten, fern
+
+
+def test_ac8_zweiter_start_ueberspringt_das_eigene_ticket_nicht(tmp_path):
+    """Das sofort gesetzte Ticket der Nachfolgerin schiebt `handoff --start` nicht zum naechsten Issue."""
+    app = uebergabe(tmp_path, phase="phase8_complete")
+    welt = json.loads((tmp_path / "welt.json").read_text())
+    welt[NEU]["labels"] = {"openspec.ticket": "548"}
+    (tmp_path / "welt.json").write_text(json.dumps(welt))
+    res = _handoff(app.proj, "--start", env=app.umwelt())
+    lines, _ = _parse(res.stdout)
+    assert (_kv(lines, "NEXT"), _kv(lines, "STARTED")) == ("548", "already"), res.stdout
+    assert len(app.starts()) == 1, app.calls()
 
 
 def test_ac9_sessionstart_behaelt_ticket(tmp_path):

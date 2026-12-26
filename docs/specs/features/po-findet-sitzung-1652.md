@@ -143,3 +143,7 @@ Alle Tests in `tests/test_po_findet_sitzung_1652.py`.
 ## Changelog
 
 - 2026-12-26: Initial spec created
+
+## Klarstellungen
+
+- AC-7, Wartestelle mit Rechner-Vorsatz: abgestreift wird nur der eigene Name laut `hostname -s` (ohne Unterschied Groß/Klein, nie wenn die App unter dem Namen einen anderen Rechner kennt). Die App nennt den eigenen Namen nicht; weicht der in der Wartestelle geschriebene Kurzname davon ab, fehlt der Knopf. Es wird nie geraten und nie eine fremde Sitzung geöffnet.

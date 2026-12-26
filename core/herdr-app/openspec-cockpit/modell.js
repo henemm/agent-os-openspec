@@ -50,7 +50,7 @@ function projektname(labels, cwd, vorsatz, rechnerJson, home) {
 // „Server“ ist nur der Schlüssel der Rechnerliste; angezeigt wird der Name des Rechners (#1532).
 export const rechnerAnzeige = name => (name === "Server" ? "rennwienix" : name);
 
-function rechnername(vorsatz, rechnerJson) {
+export function rechnername(vorsatz, rechnerJson) {
   if (!vorsatz) return "dieser Mac";
   let daten = {};
   try { daten = JSON.parse(rechnerJson) ?? {}; } catch { daten = {}; }
@@ -58,12 +58,15 @@ function rechnername(vorsatz, rechnerJson) {
   return rechnerAnzeige(Object.entries(daten).find(passt)?.[0] ?? vorsatz);
 }
 
+// Läuft im Terminal ein Claude? `app`: was die App als Agent erkannt hat (auch für sitzung.js, #1652).
+export const istClaude = (terminal, app) => app === "claude-code"
+  || reihe(terminal.argv).some(x => /(^|\/)claude$/.test(text(x)))
+  || text(terminal.labels?.["openspec.rolle"]) === "leitstand" // #1565: Leitstand aus der Vorlage (`sh -c "claude …"`)
+  || reihe(terminal.argv).some(x => /(^|[\s\/'"])claude(\s|$)/.test(text(x)));
+
 // Claude-Sitzungen aller Rechner, ohne Teilagenten und Shells. `repoVon(vorsatz, cwd)`: GitHub-Repo der Arbeitskopie (#1264).
 export function sitzungen(agents, terminals, panes, rechnerJson, home, repoVon = () => null) {
-  const claude = s => s.terminal && !s.terminal.parent && (s.agent.app === "claude-code"
-    || reihe(s.terminal.argv).some(x => /(^|\/)claude$/.test(text(x)))
-    || text(s.terminal.labels?.["openspec.rolle"]) === "leitstand" // #1565: Leitstand aus der Vorlage (`sh -c "claude …"`)
-    || reihe(s.terminal.argv).some(x => /(^|[\s\/'"])claude(\s|$)/.test(text(x))));
+  const claude = s => s.terminal && !s.terminal.parent && istClaude(s.terminal, s.agent.app);
   return ergaenzt(agents, terminals, panes).filter(claude).map(({ agent, terminal }) => {
     const labels = terminal.labels ?? {}, address = agent.address, schnitt = address.lastIndexOf("/");
     const vorsatz = schnitt > 0 ? address.slice(0, schnitt) : "", step = text(labels["openspec.step"]);
