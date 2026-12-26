@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1674-artifacts-zeilengrenze
+plugins: xdist-3.9.0
+collected 58 items
+
+tests/test_loc_artifacts_adr_1674.py ........                            [ 13%]
+tests/test_loc_framework_docs_294.py ......                              [ 24%]
+tests/test_gate_coverage.py ............................                 [ 72%]
+tests/test_loc_gate_config_source_153.py ......                          [ 82%]
+tests/test_loc_gate_merge_rebase_1654.py ....                            [ 89%]
+tests/test_loc_gate_worktree_root_96.py ......                           [100%]
+
+============================== 58 passed in 4.91s ==============================

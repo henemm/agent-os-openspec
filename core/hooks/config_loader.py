@@ -913,8 +913,12 @@ def get_ac_format_required_since() -> "str | None":
 # Workflow documents the framework itself writes (/10-context, /30-write-spec,
 # po-briefer). A framework convention, not a project decision — so they never
 # count as production code, without any project config (Issue #294).
+# Same for evidence the workflow writes (`docs/artifacts/`) and ADRs
+# (`docs/adr/`): no app code (Issue #1674).
 DEFAULT_LOC_EXCLUDE_PATTERNS = [
     r"^docs/(specs|context|briefings)/",
+    r"^docs/artifacts/",
+    r"^docs/adr/",
 ]
 
 
