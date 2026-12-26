@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.126.2] - 2026-12-26
+
+### Fixed — Teilagenten starten auch unter hoher Rechnerlast (#1656)
+- Die Startprüfung für Teilagenten (`agent_spawn_gate.py`) hat jetzt 30 statt 5 Sekunden Zeit. Bisher riss sie die Grenze bei stark belastetem Rechner, und der Start wurde verweigert.
+
 ## [4.126.1] - 2026-12-26
 
 ### Fixed — LoC-Gate zählt im Merge-Zustand nicht mehr hereingeholte Änderungen (#1654)
