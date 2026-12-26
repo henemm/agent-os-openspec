@@ -1,0 +1,89 @@
+FF.FFFFFFFFFF                                                            [100%]
+=================================== FAILURES ===================================
+_______________ test_ac1_alte_unbenutzte_fassung_wird_geloescht ________________
+tests/test_plugin_cleanup_1664.py:73: in test_ac1_alte_unbenutzte_fassung_wird_geloescht
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.venv/bin/python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory\n").returncode
+_______________ test_ac2_junge_lebende_und_eingetragene_bleiben ________________
+tests/test_plugin_cleanup_1664.py:84: in test_ac2_junge_lebende_und_eingetragene_bleiben
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.venv/bin/python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory\n").returncode
+____ test_ac4_ohne_lesbare_installationsliste_wird_nichts_geloescht[fehlt] _____
+tests/test_plugin_cleanup_1664.py:104: in test_ac4_ohne_lesbare_installationsliste_wird_nichts_geloescht
+    assert r.returncode == 1
+E   assert 2 == 1
+E    +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory\n").returncode
+____ test_ac4_ohne_lesbare_installationsliste_wird_nichts_geloescht[kaputt] ____
+tests/test_plugin_cleanup_1664.py:104: in test_ac4_ohne_lesbare_installationsliste_wird_nichts_geloescht
+    assert r.returncode == 1
+E   assert 2 == 1
+E    +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory\n").returncode
+_ test_ac4_ohne_lesbare_installationsliste_wird_nichts_geloescht[ohne_cache_eintrag] _
+tests/test_plugin_cleanup_1664.py:104: in test_ac4_ohne_lesbare_installationsliste_wird_nichts_geloescht
+    assert r.returncode == 1
+E   assert 2 == 1
+E    +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory\n").returncode
+_______________ test_ac5_nur_von_lebenden_gehalten_wird_gemeldet _______________
+tests/test_plugin_cleanup_1664.py:114: in test_ac5_nur_von_lebenden_gehalten_wird_gemeldet
+    assert str(os.getpid()) in r.stdout
+E   assert '95538' in ''
+E    +  where '95538' = str(95538)
+E    +    where 95538 = <built-in function getpid>()
+E    +      where <built-in function getpid> = os.getpid
+E    +  and   '' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory\n").stdout
+______________ test_ac6_alter_trash_wird_geloescht_junger_bleibt _______________
+tests/test_plugin_cleanup_1664.py:130: in test_ac6_alter_trash_wird_geloescht_junger_bleibt
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.venv/bin/python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory\n").returncode
+_______________ test_ac6_sauberes_gepushtes_repo_wird_geloescht ________________
+tests/test_plugin_cleanup_1664.py:167: in test_ac6_sauberes_gepushtes_repo_wird_geloescht
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: /Users/hem/Developer/agent-os-openspec/.venv/bin/python: can't open file '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory\n").returncode
+_________ test_ac7_riskantes_repo_bleibt_und_wird_gemeldet[ungepusht] __________
+tests/test_plugin_cleanup_1664.py:178: in test_ac7_riskantes_repo_bleibt_und_wird_gemeldet
+    assert "risiko.bak" in r.stdout
+E   assert 'risiko.bak' in ''
+E    +  where '' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory\n").stdout
+___________ test_ac7_riskantes_repo_bleibt_und_wird_gemeldet[dirty] ____________
+tests/test_plugin_cleanup_1664.py:178: in test_ac7_riskantes_repo_bleibt_und_wird_gemeldet
+    assert "risiko.bak" in r.stdout
+E   assert 'risiko.bak' in ''
+E    +  where '' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory\n").stdout
+________ test_ac7_riskantes_repo_bleibt_und_wird_gemeldet[ohne_remote] _________
+tests/test_plugin_cleanup_1664.py:178: in test_ac7_riskantes_repo_bleibt_und_wird_gemeldet
+    assert "risiko.bak" in r.stdout
+E   assert 'risiko.bak' in ''
+E    +  where '' = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...-os-openspec/.claude/worktrees/1664-plugin-trash/core/hooks/plugin_cleanup.py': [Errno 2] No such file or directory\n").stdout
+__________________ test_ac8_installer_legt_launchd_eintrag_an __________________
+tests/test_plugin_cleanup_1664.py:193: in test_ac8_installer_legt_launchd_eintrag_an
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: bash: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/1664-plugin-trash/scripts/install_plugin_cleanup_service.sh: No such file or directory
+E     
+E   assert 127 == 0
+E    +  where 127 = CompletedProcess(args=['bash', '/Users/hem/Developer/agent-os-openspec/.claude/worktrees/1664-plugin-trash/scripts/ins...s-openspec/.claude/worktrees/1664-plugin-trash/scripts/install_plugin_cleanup_service.sh: No such file or directory\n').returncode
+=========================== short test summary info ============================
+FAILED tests/test_plugin_cleanup_1664.py::test_ac1_alte_unbenutzte_fassung_wird_geloescht
+FAILED tests/test_plugin_cleanup_1664.py::test_ac2_junge_lebende_und_eingetragene_bleiben
+FAILED tests/test_plugin_cleanup_1664.py::test_ac4_ohne_lesbare_installationsliste_wird_nichts_geloescht[fehlt]
+FAILED tests/test_plugin_cleanup_1664.py::test_ac4_ohne_lesbare_installationsliste_wird_nichts_geloescht[kaputt]
+FAILED tests/test_plugin_cleanup_1664.py::test_ac4_ohne_lesbare_installationsliste_wird_nichts_geloescht[ohne_cache_eintrag]
+FAILED tests/test_plugin_cleanup_1664.py::test_ac5_nur_von_lebenden_gehalten_wird_gemeldet
+FAILED tests/test_plugin_cleanup_1664.py::test_ac6_alter_trash_wird_geloescht_junger_bleibt
+FAILED tests/test_plugin_cleanup_1664.py::test_ac6_sauberes_gepushtes_repo_wird_geloescht
+FAILED tests/test_plugin_cleanup_1664.py::test_ac7_riskantes_repo_bleibt_und_wird_gemeldet[ungepusht]
+FAILED tests/test_plugin_cleanup_1664.py::test_ac7_riskantes_repo_bleibt_und_wird_gemeldet[dirty]
+FAILED tests/test_plugin_cleanup_1664.py::test_ac7_riskantes_repo_bleibt_und_wird_gemeldet[ohne_remote]
+FAILED tests/test_plugin_cleanup_1664.py::test_ac8_installer_legt_launchd_eintrag_an
+12 failed, 1 passed in 2.34s
