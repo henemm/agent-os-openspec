@@ -1,0 +1,16 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+___________________ test_ac1_zeitgrenze_betraegt_30_sekunden ___________________
+tests/test_spawn_gate_timeout_1656.py:23: in test_ac1_zeitgrenze_betraegt_30_sekunden
+    assert _hook_timeout() == 30
+E   assert 5 == 30
+E    +  where 5 = _hook_timeout()
+__________ test_ac2_nach_der_zaehl_kappe_bleiben_20_sekunden_reserve ___________
+tests/test_spawn_gate_timeout_1656.py:29: in test_ac2_nach_der_zaehl_kappe_bleiben_20_sekunden_reserve
+    assert _hook_timeout() - kappe >= 20
+E   assert (5 - 3.0) >= 20
+E    +  where 5 = _hook_timeout()
+=========================== short test summary info ============================
+FAILED tests/test_spawn_gate_timeout_1656.py::test_ac1_zeitgrenze_betraegt_30_sekunden
+FAILED tests/test_spawn_gate_timeout_1656.py::test_ac2_nach_der_zaehl_kappe_bleiben_20_sekunden_reserve
+2 failed in 0.14s
