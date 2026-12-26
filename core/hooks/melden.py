@@ -8,6 +8,7 @@ import json
 import os
 import re
 import socket
+import subprocess
 import sys
 
 import leitstand_freigabe as lf  # Hook-Ordner liegt im sys.path der Aufrufer
@@ -18,6 +19,19 @@ _ADR = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
 
 def _host() -> str:
     return socket.gethostname().split(".")[0].lower()
+
+
+def _eigene_namen() -> set:
+    """Alle Kurznamen dieses Rechners (#1666): gethostname, `hostname -s`, LocalHostName; klein."""
+    namen = {_host()}
+    for cmd in (["hostname", "-s"], ["scutil", "--get", "LocalHostName"]):
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=3, stdin=subprocess.DEVNULL)
+            if r.returncode == 0 and r.stdout.strip():
+                namen.add(r.stdout.strip().split(".")[0].lower())
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return namen
 
 
 def _hc_kennt(praefix: str) -> bool:
@@ -46,15 +60,15 @@ def senden(adr: str, text: str) -> "tuple[bool, str]":
     praefix = praefix.lower()
     versucht = []
     wege = []
-    if not praefix or praefix == _host():
-        wege.append(("", ["send", t, text], "lokal"))
+    if not praefix or praefix in _eigene_namen():
+        wege.append(("", ["send", "--force", t, text], "lokal"))
     elif _hc_kennt(praefix):
-        wege.append(("", ["send", adr, text], "hc"))
+        wege.append(("", ["send", "--force", adr, text], "hc"))
     else:
         term = os.environ.get("HC_TERMINAL_ID", "")
         inhalt = text if (not term or "<hc" in text or "</hc" in text) \
             else f'<hc from="{_host()}/{term}">{text}</hc>'
-        wege += [(r, ["send", t, inhalt], f"ssh {r}") for r in _ssh_ziele(praefix)]
+        wege += [(r, ["send", "--force", t, inhalt], f"ssh {r}") for r in _ssh_ziele(praefix)]
     for rechner, args, name in wege:
         try:
             lf._lauf(rechner, args, 10)
