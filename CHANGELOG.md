@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.127.2] - 2026-12-26
+
+### Fixed — melden: eigener Rechnername und --force (#1666)
+
+- `workflow.py melden <eigener-rechner>/<t>` stellt lokal zu (Kurzname aus `hostname -s` und LocalHostName), und `hc send` läuft mit `--force`, damit auch beschäftigte Zielsitzungen die Meldung erhalten (vorher Exit 9). Fehlertext nennt jetzt die hc-Meldung.
+
 ## [4.127.1] - 2026-12-26
 
 ### Fixed — Plugin-Aufräumer wiederholt das Löschen bei „Directory not empty“ (#1664)
