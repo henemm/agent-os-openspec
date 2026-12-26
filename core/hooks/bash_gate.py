@@ -2498,6 +2498,42 @@ def _hc_run_bg_ohne_label(segments, depth: int = 0) -> bool:
     return False
 
 
+_SELBST_LEEREN_BLOCK = (
+    "BLOCKED: `hc kill` des eigenen Terminals, während das Selbst-Leeren aussteht (#1676).\n"
+    "  SCHLIESSEN=nichts: dieselbe Sitzung setzt im selben Terminal fort; weder `hc kill` "
+    "noch einen Bereich schließen (#1312).\n"
+    "  Der Helfer leert die Sitzung und sendet den Auftrag; das Terminal bleibt offen."
+)
+
+
+def _kills_own_terminal(segments, own: str) -> bool:
+    """`hc kill` mit `$HC_TERMINAL_ID` oder der eigenen Terminal-ID als Ziel (#1676)?"""
+    eigen = ("$HC_TERMINAL_ID", "${HC_TERMINAL_ID}", own)
+    for seg in segments:
+        rest, _ = _skip_prefixes([str(t) for t in seg])
+        if rest and os.path.basename(rest[0]) == "hc" and rest[1:2] == ["kill"] \
+                and any(a in eigen for a in rest[2:] if not a.startswith("-")):
+            return True
+    return False
+
+
+def _selbst_leeren_aussteht(segments) -> bool:
+    """#1676: das Selbst-Leeren (Helfer-Marke des laufenden Versuchs) dieser Sitzung steht
+    fuer das eigene Terminal aus und der Befehl beendet dieses Terminal. Fail-open."""
+    try:
+        import herdr_env
+        own = herdr_env.hc_terminal()
+        if not own or not _kills_own_terminal(segments, own):
+            return False
+        import herdr_kontext
+        sid = str(_STDIN_PAYLOAD.get("session_id")
+                  or os.environ.get("CLAUDE_CODE_SESSION_ID") or "").strip()
+        helfer = herdr_kontext._zustand(own, sid).get("helfer") if sid else None
+        return bool(helfer) and helfer == herdr_kontext._marke(own)
+    except BaseException:
+        return False
+
+
 def main():
     tool_input = get_tool_input()
     command = tool_input.get("command", "")
@@ -2543,6 +2579,9 @@ def main():
     # 1a'''. Start ohne Fenster nur mit Label herdr.space (#1536): ohne Workflow.
     if _hc_run_bg_ohne_label(_git_segments(scan_cmd) or []):
         block(_HC_RUN_BLOCK)
+    # 1a''''. Eigenes Terminal nicht beenden, solange das Selbst-Leeren aussteht (#1676).
+    if _selbst_leeren_aussteht(_git_segments(scan_cmd) or []):
+        block(_SELBST_LEEREN_BLOCK)
 
     # 1b. Wirksame Gate-Config (#410): Schutz, kein Workflow-Zwang — gilt ohne
     #     Workflow und vor jedem Schnellweg; Ausweg nur der Override-Token.

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.127.6] - 2026-12-26
+
+### Fixed — Freigabe per Nachricht setzt genau eine frische Sitzung fort (#1676)
+
+- Kommt die Freigabe als Nachricht (etwa vom Leitstand), bleibt sie nicht mehr in der Eingabezeile stehen: der Helfer löscht genau dieses Freigabe-Wort und leert die Sitzung sofort, statt zehn Minuten zu warten und eine Ersatzsitzung zu starten. Angefangener Text des PO bleibt wie bisher unberührt.
+- Ist das Terminal schon geschlossen, hört der Helfer auf und startet keine Ersatzsitzung mehr; solange das Selbst-Leeren aussteht, hält die Befehlsprüfung `hc kill` auf das eigene Terminal an (`SCHLIESSEN=nichts`).
+
 ## [4.127.5] - 2026-12-26
 
 ### Fixed — Zeilengrenze zählt Nachweise und ADRs nicht mehr als App-Code (#1674)
