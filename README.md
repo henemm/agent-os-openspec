@@ -29,7 +29,7 @@ Why this matters, per the framework's own measurement across three projects: *"C
 
 ## Quick Start
 
-**Requirement:** Python 3.10 or newer as `python3` in the PATH (minimum version Python 3.10; older versions such as the macOS system Python 3.9 stop with a clear message, #785).
+**Requirement:** Python 3.10 or newer as `python3` in the PATH (minimum version Python 3.10; older versions such as the macOS system Python 3.9: hooks look for Homebrew Python themselves, otherwise stop with a clear message and block writing tools, #785, #1673).
 
 ### Option A — As a Claude Code Plugin (recommended)
 

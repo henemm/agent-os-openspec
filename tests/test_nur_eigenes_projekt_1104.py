@@ -33,10 +33,17 @@ def test_ac2_worktree_pfad_wird_zum_haupt_ordner(hc, monkeypatch):
     assert f'"{REPO}"' in text and "/.claude/worktrees/" not in text
 
 
-def test_ac2_ohne_env_dient_arbeitsordner(hc, monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
-    text = herdr_env.start_hinweis()
-    assert str(tmp_path.resolve()) in text or str(tmp_path) in text
+def test_ac2_ohne_env_dient_arbeitsordner(hc, monkeypatch):
+    # kurzer Ordner: der Hinweis ist auf 800 Zeichen begrenzt (#1104, #1673)
+    import tempfile
+    kurz = Path(tempfile.mkdtemp(dir="/tmp"))
+    try:
+        monkeypatch.chdir(kurz)
+        text = herdr_env.start_hinweis()
+        assert str(kurz.resolve()) in text or str(kurz) in text
+    finally:
+        monkeypatch.chdir("/")
+        kurz.rmdir()
 
 
 def test_ac3_ausnahme_po_nennt_sitzung(hc, monkeypatch):
