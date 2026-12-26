@@ -64,7 +64,8 @@ def _lauf(rechner: str, args: list, frist: float = FRIST) -> str:
     r = subprocess.run(argv, capture_output=True, text=True, errors="replace",
                        timeout=max(frist, 0.1), stdin=subprocess.DEVNULL)
     if r.returncode != 0:
-        raise OSError(f"hc {args[0]}: Exit {r.returncode}")
+        fehler = (r.stderr or "").strip().splitlines()
+        raise OSError(f"hc {args[0]}: Exit {r.returncode}" + (f" ({fehler[-1][:120]})" if fehler else ""))
     return r.stdout
 
 

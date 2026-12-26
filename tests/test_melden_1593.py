@@ -15,6 +15,7 @@ import leitstand_warten as lw  # noqa: E402
 def m(monkeypatch):
     import melden
     monkeypatch.setattr(melden, "_host", lambda: "imacm4")
+    monkeypatch.setattr(melden.subprocess, "run", lambda cmd, **kw: melden.subprocess.CompletedProcess(cmd, 1, "", ""))
     monkeypatch.setenv("HC_TERMINAL_ID", "t13g")
     return melden
 
@@ -43,19 +44,19 @@ def _sends(aufrufe):
 def test_ac1_lokal_ohne_praefix(m, monkeypatch):
     a = _fake(monkeypatch)
     ok, _ = m.senden("t15h", "Hallo")
-    assert ok and _sends(a) == [("", ["send", "t15h", "Hallo"])]
+    assert ok and _sends(a) == [("", ["send", "--force", "t15h", "Hallo"])]
 
 
 def test_ac2_eigener_rechner(m, monkeypatch):
     a = _fake(monkeypatch)
     ok, _ = m.senden("imacm4/t15h", "Hallo")
-    assert ok and _sends(a) == [("", ["send", "t15h", "Hallo"])]
+    assert ok and _sends(a) == [("", ["send", "--force", "t15h", "Hallo"])]
 
 
 def test_ac3_hc_kennt_rechner(m, monkeypatch):
     a = _fake(monkeypatch, maschinen=[{"name": "imac", "host": "imacm4"}])
     ok, _ = m.senden("imac/t1", "Hallo")
-    assert ok and _sends(a) == [("", ["send", "imac/t1", "Hallo"])]
+    assert ok and _sends(a) == [("", ["send", "--force", "imac/t1", "Hallo"])]
 
 
 def test_ac4_ssh_weg_mit_umschlag(m, monkeypatch):
@@ -63,7 +64,7 @@ def test_ac4_ssh_weg_mit_umschlag(m, monkeypatch):
               hosts={"mbp": "macbook-pro", "henemm": "rennwienix"})
     ok, _ = m.senden("macbook-pro/t183", "Fertig")
     assert ok
-    assert _sends(a) == [("mbp", ["send", "t183", '<hc from="imacm4/t13g">Fertig</hc>'])]
+    assert _sends(a) == [("mbp", ["send", "--force", "t183", '<hc from="imacm4/t13g">Fertig</hc>'])]
 
 
 def test_ac4_ssh_ziel_heisst_wie_praefix(m, monkeypatch):
@@ -76,7 +77,7 @@ def test_ac4_ohne_terminal_kein_umschlag(m, monkeypatch):
     monkeypatch.delenv("HC_TERMINAL_ID")
     a = _fake(monkeypatch, rechner=["mbp"], hosts={"mbp": "macbook-pro"})
     ok, _ = m.senden("macbook-pro/t183", "Fertig")
-    assert ok and _sends(a) == [("mbp", ["send", "t183", "Fertig"])]
+    assert ok and _sends(a) == [("mbp", ["send", "--force", "t183", "Fertig"])]
 
 
 def test_ac5_kein_weg(m, monkeypatch, capsys):
@@ -96,7 +97,7 @@ def test_ac6_kein_doppelter_umschlag(m, monkeypatch):
     a = _fake(monkeypatch, rechner=["mbp"], hosts={"mbp": "macbook-pro"})
     text = '<hc from="x/t1">schon</hc>'
     ok, _ = m.senden("macbook-pro/t183", text)
-    assert ok and _sends(a) == [("mbp", ["send", "t183", text])]
+    assert ok and _sends(a) == [("mbp", ["send", "--force", "t183", text])]
 
 
 def test_main_ohne_argumente(m):
@@ -111,3 +112,19 @@ def test_ac7_doku_nennt_befehl(datei):
 
 def test_workflow_kennt_befehl():
     assert '"melden": cmd_melden' in (ROOT / "core/hooks/workflow.py").read_text(encoding="utf-8")
+
+
+def test_1666_eigener_rechner_per_hostname_s(m, monkeypatch):
+    """#1666: Kurzname aus `hostname -s` gilt als eigener Rechner, auch wenn gethostname abweicht."""
+    import subprocess as sp
+    import melden
+    aufrufe = _fake(monkeypatch)  # Kurzname weder bei hc noch in leitstand.json
+
+    def run(cmd, **kw):
+        out = "Neuer-Mac.fritz.box\n" if cmd[:2] == ["hostname", "-s"] else ""
+        return sp.CompletedProcess(cmd, 0 if out else 1, out, "")
+
+    monkeypatch.setattr(melden.subprocess, "run", run)
+    ok, grund = melden.senden("neuer-mac/t7v", "hallo")
+    assert ok and grund == "lokal"
+    assert _sends(aufrufe) == [("", ["send", "--force", "t7v", "hallo"])]
