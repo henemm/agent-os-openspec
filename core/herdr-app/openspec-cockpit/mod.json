@@ -1,1 +1,1 @@
-{ "place": "none", "focusable": true }
+{ "place": "none", "focusable": true, "link_handlers": [{ "kind": "url", "pattern": "^http://sitzung/[A-Za-z0-9._-]+/[0-9]+/?$" }] }

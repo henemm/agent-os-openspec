@@ -305,7 +305,7 @@ def _app_turn(tokens: dict) -> str:
     return "wartet" if tokens["wartet"] else "claude"
 
 
-def _app_labels(target: "tuple[str, str]", report: "dict | None") -> None:
+def _app_labels(target: "tuple[str, str]", report: "dict | None", behalte: tuple = ()) -> None:
     """Alle Labels in einem Aufruf setzen; leerer Wert (report None) entfernt sie."""
     werte = {}
     if report is not None:
@@ -313,7 +313,7 @@ def _app_labels(target: "tuple[str, str]", report: "dict | None") -> None:
         werte = {"ticket": tokens["issue"], "phase": tokens["phase"], "step": tokens["step"],
                  "next": tokens["next"], "turn": _app_turn(tokens), "briefing": report.get("briefing", "")}
     binary, terminal = target
-    args = ["label", terminal] + [f"openspec.{k}={werte.get(k, '')}" for k in APP_LABELS]
+    args = ["label", terminal] + [f"openspec.{k}={werte.get(k, '')}" for k in APP_LABELS if k not in behalte]
     # Synchron: `hc label` kennt keine Sequenznummer, eine abgeloeste aeltere Meldung
     # koennte sonst nach der neueren ankommen und geraeumte Labels wieder setzen
     _launch(binary, args, True, APP_TIMEOUT_S)
@@ -352,7 +352,20 @@ def report_active() -> None:
         if found:
             data = dict(found[1])
             data.setdefault("name", found[0])
+        if data is None:  # #1652: eine Nachfolgerin ohne Workflow behaelt ihr Ticket
+            _app_labels(_app_target(), None, ("ticket",))
+            return
         report_workflow(data)
+    except Exception:
+        pass
+
+
+def nachfolge_vermerken(nachfolgerin: str) -> None:
+    """Eigenes Terminal als uebergeben kennzeichnen (#1652). Wirft nie."""
+    try:
+        app = _app_target()
+        if app is not None:
+            _app_modul(app[0]).beschriften(*app, [f"openspec.nachfolge={nachfolgerin}"])
     except Exception:
         pass
 
@@ -591,9 +604,10 @@ def _start_app(app: "tuple[str, str]", prompt: str, cwd, label, info, model,
         ensure_plugin_enabled(cwd)
     except Exception as exc:
         _pp_log(f"handoff: Plugin nicht geprueft (Fehler {type(exc).__name__})")
+    ticket = (info or {}).get("ticket") or started_issue(prompt, label)  # #1652
     new, reason = _app_modul(hc).starten(
         hc, me, prompt, cwd, _clean(label) or Path(cwd).name, shlex.split(_model_arg(model)),
-        f"{HANDOFF_ENV}={me}" if handoff else "")
+        f"{HANDOFF_ENV}={me}" if handoff else "", ticket)
     if new is None:
         return _ss_done(False, reason)
     if isinstance(info, dict):

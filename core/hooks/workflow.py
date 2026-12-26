@@ -8337,11 +8337,25 @@ def _handoff_label(number: int) -> str:
     return f"#{number} {title}"[:_label_max()].strip()
 
 
+def _ordnernamen() -> set:
+    """Ordnernamen des Arbeitsbaums und des Haupt-Repos (#1652). Wirft nie."""
+    try:
+        import subprocess
+        top = _worktree_toplevel()
+        res = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                             capture_output=True, text=True, timeout=10)
+        haupt = os.path.dirname(res.stdout.strip()) if res.returncode == 0 else ""
+        return {os.path.basename(p) for p in (top, haupt) if p}
+    except Exception:
+        return set()
+
+
 def _eigener_bereichsname() -> "str | None":
     """Vom Nutzer gesetzter Name des eigenen Herdr-Bereichs (#1073) oder None.
 
     Aus `herdr-app ls`: Bereich mit dem Terminal `HC_TERMINAL_ID`; ein Name ohne
-    fuehrendes `#` gilt als vom Nutzer gesetzt. Jeder Fehler -> None."""
+    fuehrendes `#` gilt als vom Nutzer gesetzt, ausser er gleicht dem Ordnernamen des
+    Arbeitsbaums oder Haupt-Repos (#1652, automatisch vergeben). Jeder Fehler -> None."""
     import shutil
     import subprocess
     try:
@@ -8357,7 +8371,8 @@ def _eigener_bereichsname() -> "str | None":
                          for t in tab.get("terminals") or []]
             if ident in terminals:
                 name = space.get("name")
-                if isinstance(name, str) and name.strip() and not name.startswith("#"):
+                if (isinstance(name, str) and name.strip() and not name.startswith("#")
+                        and name.strip() not in _ordnernamen()):
                     return name.strip()
                 return None
     except Exception:
@@ -8489,6 +8504,15 @@ def _handoff_belegt(candidates: list) -> set:
         return set()
 
 
+def _handoff_selbst_gestartet(auftrag: dict) -> "int | None":
+    """Issue, das genau diese Sitzung schon gestartet hat (Vermerk `handoff`, #1652): das
+    Ticket-Label ihrer Nachfolgerin darf es nicht zum naechsten Issue weiterschieben."""
+    mark = auftrag.get("handoff")
+    if not isinstance(mark, dict) or not mark.get("pane") or mark["pane"] != _handoff_own_pane():
+        return None
+    return mark.get("issue")
+
+
 def handoff_route() -> "tuple[str, int | None, dict | None]":
     """(Weg none|cloud|herdr|inline, naechstes Issue, Auftrag) nach #667. Wirft nie.
     Ueberspringt Issues, die eine andere Sitzung haelt (#1503, `_HANDOFF_BELEGT`)."""
@@ -8500,7 +8524,7 @@ def handoff_route() -> "tuple[str, int | None, dict | None]":
             return "none", None, None
         own = _handoff_own_issue()
         candidates = [n for n in auftrag_open_issues(auftrag) if n != own]
-        belegt = _handoff_belegt(candidates)
+        belegt = _handoff_belegt([n for n in candidates if n != _handoff_selbst_gestartet(auftrag)])
         _HANDOFF_BELEGT[:] = [n for n in candidates if n in belegt]
         nxt = next((n for n in candidates if n not in belegt), None)
         if nxt is None or not auftrag["autark"] or autonomy_mode() != "auto":
@@ -8816,7 +8840,7 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
         return "no", "Worktree-Wurzel nicht ermittelbar (git rev-parse --show-toplevel)"
     number = workflow_issue_number(data)
     label = _eigener_bereichsname() or (_handoff_label(int(number)) if number else name[:40])
-    info: dict = {}
+    info: dict = {"ticket": int(number)} if number else {}
     before = _handover_note(name, pane)  # #1031: vorlaeufiger Vermerk vor dem Start
     ok, reason = False, "Start abgebrochen"
     try:
@@ -8832,6 +8856,7 @@ def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[
             "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     if info.get("pane"):
         mark["to"] = info["pane"]  # gestartete Nachfolgerin (#774)
+        herdr_bridge.nachfolge_vermerken(info["pane"])  # #1652
     if pane:
         mark["pane"] = pane
 

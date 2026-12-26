@@ -269,7 +269,8 @@ def test_sitzungsstart_ohne_workflow_raeumt(welt):
     res = welt.run([HOOKS_DIR / "session_banner.py"],
                    stdin=json.dumps({"source": "startup", "cwd": str(welt.proj)}))
     assert res.returncode == 0, res.stderr
-    assert _settled(welt.log) == [CLEAR_CALL]
+    # #1652: das geerbte Ticket einer Nachfolgerin bleibt stehen
+    assert _settled(welt.log) == [[a for a in CLEAR_CALL if a != "openspec.ticket="]]
 
 
 def test_sitzungsstart_mit_workflow_meldet(welt):

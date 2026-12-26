@@ -3,7 +3,7 @@
 // Die Leiste unten ist das eine Eingabefeld für den Leitstand (#1257); es sendet sofort auf Enter.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
-import { agents, terminals, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, appHome, home,
+import { agents, terminals, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, writeTextFile, appHome, home,
   props, shared, setShared, nextCommand, openOverlay } from "herdr";
 import { sitzungen, cockpit, beauftragt, auswahl, nachVorn, epicAnzahl, zoomZurueck, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe, standText, projektStand, favoritenSicht, SPUR, spurStand } from "./modell.js";
 import { leisteTeile } from "./leiste.js";
@@ -16,6 +16,7 @@ import { rolleAus } from "./leitstand.js";
 import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN, auswahl as blAuswahl, fortschritt, hinweiseFuer, REIHENFOLGE as RF, epicIds, teileAbfrage, teileAus, dateiAus, idAbfrage, idsAus, schrittIds, aenderung } from "./backlog.js";
 import * as rf from "./reihenfolge.js";
 import { balken } from "./balken.js";
+import { suchliste, wartestelleSitzung } from "./sitzung.js";
 import { zeilen as auslastungZeilen, merken, marke } from "./auslastung.js";
 import { kartenmodell, briefingkarte } from "./karte.js";
 import { pruefen, antworten as grundlageAntworten } from "./grundlage.js";
@@ -124,9 +125,13 @@ export default class OpenspecCockpit extends View {
       if (!globalThis.openspecLeitstandGestartet) zeigen("cockpit"); // einmal je App-Lauf, nicht nach jedem Neuladen des Mods
       globalThis.openspecLeitstandGestartet = true;
       cx.timer.every(500, cx => { this.leisteSchalten(); if (this.gemessen && this.ticketSchalten()) cx.notify(); });
+      this.rechnerLesen(cx);
+      cx.timer.every(60000, cx => this.rechnerLesen(cx));
+      cx.timer.every(2000, cx => this.sucheSchreiben(cx)); // Kopfzeile: immer sichtbar (#1652)
       return;
     }
     this.rechnerLaden(cx);
+    if (buehne) this.eigenenNamenLesen(cx);
     cx.timer.every(60000, cx => { if (fenster()?.visible) this.rechnerLaden(cx); });
     cx.timer.every(30000, cx => { if (fenster()?.visible) cx.notify(); });
     if (this.teil === "ticket") return this.ticketStarten(cx);
@@ -140,6 +145,42 @@ export default class OpenspecCockpit extends View {
     cx.timer.every(500, cx => { this.fokusPruefen(); this.issueLaden(cx); this.backlogPruefen(cx); });
     cx.timer.every(2000, cx => { if (fenster()?.visible) { this.bildschirmeLesen(cx); this.themenLaden(cx); this.themaPruefen(cx); } this.namenMerken(this.bild());
       this.gitPruefen(cx); });
+  }
+
+  // So nennt ein Leitstand diesen Rechner in einer Wartestelle (#1652); ohne Antwort bleibt der Name leer.
+  eigenenNamenLesen(cx) {
+    cx.spawn(async cx => {
+      try {
+        const r = await exec("hostname", ["-s"], { timeout: 5000 });
+        this.eigenerName = r?.code === 0 ? r.stdout.trim() : "";
+      } catch { this.eigenerName = ""; }
+      cx.notify();
+    });
+  }
+
+  // Rechnernamen für die Kopfzeile, die sonst nichts liest.
+  rechnerLesen(cx) {
+    cx.spawn(async () => {
+      try {
+        const d = JSON.parse(await readTextFile(`${appHome()}/mods/openspec-cockpit/installation.json`) ?? "{}").dirigent ?? {};
+        const pfad = (d.pfad || ".openspec/dirigent/rechner.json").replace(/[^/]*$/, "rechner.json");
+        this.rechnerJson = await readTextFile(d.rechner ? pfad : `${home()}/${pfad}`, { on: d.rechner ?? null });
+      } catch { /* dann die Namen aus der Adresse */ }
+    });
+  }
+
+  // Einträge der Befehlssuche (#1652) in den Mod openspec-sitzung, nur bei geändertem Inhalt.
+  sucheSchreiben(cx) {
+    if (checking() || this.sucheLaeuft) return;
+    this.sucheLaeuft = true;
+    cx.spawn(async () => {
+      try {
+        const pfad = `${appHome()}/mods/openspec-sitzung/mod.json`;
+        const palette = suchliste(terminals(), { repoVon: GIT.repo, rechnerJson: this.rechnerJson, agenten: agents() });
+        const neu = JSON.stringify({ place: "none", title: "Sitzung", palette }), alt = await readTextFile(pfad);
+        if (alt !== neu) await writeTextFile(pfad, neu, alt);
+      } catch { /* nächster Takt */ } finally { this.sucheLaeuft = false; }
+    });
   }
 
   // Jede gezeigte Kopie bekommt jeden Befehl: Der Kopf schaltet um, Bühne und Leiste holen sich nur die Tastatur.
@@ -909,6 +950,17 @@ export default class OpenspecCockpit extends View {
     if (e) this.themaWeg.add(wegKennung(x));
   }
 
+  // „Sitzung öffnen ›“ (#1652), nur wenn die Wartestelle des Themas bekannt ist und lebt.
+  themaSprung(t, x) {
+    const datei = (this.themen?.roh?.[x.rechner] ?? []).find(f => f.schluessel === x.schluessel);
+    let adresse = null;
+    try { adresse = JSON.parse(datei.text).wartestelle?.adresse; } catch { adresse = null; }
+    const ziel = wartestelleSitzung(terminals(), adresse, x.rechner, { eigen: this.eigenerName, fremde: machines().map(m => m.name) });
+    if (!ziel) return null;
+    const pane = panes().find(p => p.terminal === ziel.address)?.pane ?? null;
+    return this.knopf(t, `lw-ts-${x.schluessel}`, "Sitzung öffnen ›", () => oeffnen({ address: ziel.address, pane }), "leer");
+  }
+
   // Eine Zeile je Thema: alle Möglichkeiten gleich gezeichnet, die empfohlene nur mit „Empfehlung: <Grund>“ (AC-3).
   themaZeile(t, x) {
     const moeglich = (m, n) => v_flex().id(`lw-th-${x.schluessel}-${n}`).flex_1().min_w(0).px(12).py(8).gap(2).rounded(10).border(1).border_color(t.border).bg(t.raised)
@@ -920,6 +972,7 @@ export default class OpenspecCockpit extends View {
       .child(h_flex().w_full().gap(10).items_center()
         .child(div().flex_1().min_w(0).truncate().text_size(15).font_semibold().text_color(t.foreground).child(x.thema))
         .child(div().flex_none().text_size(12).text_color(t.muted).child([x.ticket, dauer(x.seit, Date.now()), x.von].filter(Boolean).join(" · ")))
+        .children([this.themaSprung(t, x)].filter(Boolean))
         .child(this.knopf(t, `lw-th-n-${x.schluessel}`, "Nachfragen", (_e, cx) => { this.feldStellen(this.themaLeitstand(x), nachfragenText(x.schluessel)); cx.notify(); }))
         .child(this.knopf(t, `lw-th-k-${x.schluessel}`, "Keine davon", (_e, cx) => { this.themaEntscheiden(x, keineText(x.schluessel)); cx.notify(); }))
         .child(this.knopf(t, `lw-th-o-${x.schluessel}`, "Öffnen ›", (_e, cx) => { merke({ thema: { schluessel: x.schluessel, rechner: x.rechner } });
@@ -933,6 +986,7 @@ export default class OpenspecCockpit extends View {
       .child(v_flex().flex_1().min_w(0).gap(2).child(div().truncate().text_size(13).text_color(t.foreground).child(x.titel))
         .child(div().truncate().text_size(12).text_color(t.muted).child(x.satz)))
       .child(div().flex_none().text_size(12).text_color(t.muted).child(x.ticket))
+      .children([this.themaSprung(t, x)].filter(Boolean))
       .child(this.knopf(t, `lw-te-a-${x.schluessel}`, "Anders machen", (_e, cx) => { this.feldStellen(this.themaLeitstand(x), andersText(x.thema, x.ticket)); cx.notify(); }, "leer"));
   }
 
@@ -1006,6 +1060,7 @@ export default class OpenspecCockpit extends View {
       .child(this.knopf(t, "lw-thema-zurueck", "‹ Zu den Projekten", (_e, cx) => { merke({ thema: null }); this.gross = null; cx.notify(); }, "leer"))
       .child(v_flex().flex_1().min_w(0).gap(2).child(div().truncate().text_size(18).font_semibold().text_color(t.foreground).child(a.thema))
         .child(div().text_size(12).text_color(t.muted).child(`${a.ticket} · ${a.leitstand}`)))
+      .children([this.themaSprung(t, a)].filter(Boolean))
       .when(Boolean(a.von), el => el.child(div().flex_none().text_size(12).text_color(t.muted).child(a.von)));
     const bild = g ? v_flex().id("lw-thema-gross").flex_1().min_w(0).h_full().p(18).gap(10).overflow_y_scrollbar()
       .child(h_flex().w_full().child(div().flex_1()).child(this.knopf(t, "lw-thema-zu", "Bild schließen", klick(this.gross))))

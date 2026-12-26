@@ -138,7 +138,9 @@ export const leisteTeile = ({ div, h_flex, v_flex, oeffnen, merke, stand }) => (
     const frage = (x, i) => h_flex().w_full().px(10).py(8).gap(8).items_center().rounded(10).bg(`${x.steht ? t.working : t.blocked}22`)
       .child(v_flex().flex_1().min_w(0).child(div().max_h(32).overflow_hidden().text_size(12.5).line_height("16px").font_semibold().text_color(t.foreground).child(x.frage))
         .child(klein(meta(woher(x), x.ticket && `#${x.ticket}`, x.seit != null && `wartet ${minuten(x.seit, jetzt)}`))))
-      .child(this.knopf(t, `lw-jf-${i}-${x.sitzung?.address}`, "Antworten", (_e, cx) => this.zurFrage(x, cx), "voll"));
+      .child(v_flex().flex_none().gap(4).items_end()
+        .child(this.knopf(t, `lw-jf-${i}-${x.sitzung?.address}`, "Antworten", (_e, cx) => this.zurFrage(x, cx), "voll"))
+        .when(Boolean(x.sitzung), el => el.child(this.knopf(t, `lw-js-${i}-${x.sitzung.address}`, "Sitzung öffnen ›", () => oeffnen(x.sitzung), "leer"))));
     const lauf = (s, i) => h_flex().w_full().gap(8).items_start().child(this.laeuft(t))
       .child(v_flex().flex_1().min_w(0).child(satz(sitzungSatz(s))).child(klein(meta(woher(s), s.ticket && `#${s.ticket}`, s.since != null && `seit ${minuten(s.since, jetzt)}`, s.rechner))))
       .child(this.knopf(t, `lw-jo-${i}-${s.address}`, "öffnen ›", () => oeffnen(s), "leer"));
