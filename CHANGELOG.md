@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.127.5] - 2026-12-26
+
+### Fixed — Zeilengrenze zählt Nachweise und ADRs nicht mehr als App-Code (#1674)
+
+- Die Zeilengrenze (`edit_gate`, Abschlussmessung `loc_delta_final`) klammert vom Workflow erzeugte Nachweise unter `docs/artifacts/` und Architektur-Entscheidungen unter `docs/adr/` ohne Projekt-Config aus; übrige Doku und gleichnamige Ordner tiefer im Baum zählen weiter, `scope_guard.exclude_framework_docs: false` zählt sie wieder mit.
+
 ## [4.127.4] - 2026-12-26
 
 ### Fixed — Hooks suchen selbst ein passendes Python, ohne Fenster gestartete Sitzungen bekommen vollen PATH (#1673)
