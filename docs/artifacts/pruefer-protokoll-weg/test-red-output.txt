@@ -1,0 +1,170 @@
+FFFFFFFFFFFFFFFFFF                                                       [100%]
+=================================== FAILURES ===================================
+_________________ test_ac1_anlegen_erzeugt_geruest_ohne_runden _________________
+tests/test_adversary_dialog_schreibweg_1650.py:70: in test_ac1_anlegen_erzeugt_geruest_ohne_runden
+    _anlegen(repo)
+tests/test_adversary_dialog_schreibweg_1650.py:58: in _anlegen
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: anlegen
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s/adversary_dialog.py', 'anlegen', 'wf-demo', 'spec.md'], returncode=1, stdout='Unknown command: anlegen\n', stderr='').returncode
+_______________________ test_ac1_anlegen_mit_pfad_option _______________________
+tests/test_adversary_dialog_schreibweg_1650.py:83: in test_ac1_anlegen_mit_pfad_option
+    _anlegen(repo, "--pfad", "eigen/nachpruefung.md")
+tests/test_adversary_dialog_schreibweg_1650.py:58: in _anlegen
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: anlegen
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...'wf-demo', 'spec.md', '--pfad', 'eigen/nachpruefung.md'], returncode=1, stdout='Unknown command: anlegen\n', stderr='').returncode
+_____________ test_ac1_anlegen_vorhandene_datei_bleibt_bytegleich ______________
+tests/test_adversary_dialog_schreibweg_1650.py:96: in test_ac1_anlegen_vorhandene_datei_bleibt_bytegleich
+    assert "Unknown command" not in r.stdout + r.stderr
+E   AssertionError: assert 'Unknown command' not in 'Unknown command: anlegen\n'
+E     
+E     'Unknown command' is contained here:
+E       Unknown command: anlegen
+______________ test_ac2_runde_nummeriert_fortlaufend_vor_herkunft ______________
+tests/test_adversary_dialog_schreibweg_1650.py:103: in test_ac2_runde_nummeriert_fortlaufend_vor_herkunft
+    _anlegen(repo)
+tests/test_adversary_dialog_schreibweg_1650.py:58: in _anlegen
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: anlegen
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s/adversary_dialog.py', 'anlegen', 'wf-demo', 'spec.md'], returncode=1, stdout='Unknown command: anlegen\n', stderr='').returncode
+_____________ test_ac2_runde_nach_vorhandenen_runden_ist_n_plus_1 ______________
+tests/test_adversary_dialog_schreibweg_1650.py:135: in test_ac2_runde_nach_vorhandenen_runden_ist_n_plus_1
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: runde
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...okoll/core/hooks/adversary_dialog.py', 'runde', 'prot.md'], returncode=1, stdout='Unknown command: runde\n', stderr='').returncode
+_________ test_ac2_platzhalter_runde_aus_altem_scaffold_wird_gefuellt __________
+tests/test_adversary_dialog_schreibweg_1650.py:149: in test_ac2_platzhalter_runde_aus_altem_scaffold_wird_gefuellt
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: runde
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...tokoll/core/hooks/adversary_dialog.py', 'runde', 'alt.md'], returncode=1, stdout='Unknown command: runde\n', stderr='').returncode
+_ test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab[## Verdict\n**VERIFIED**\n] _
+tests/test_adversary_dialog_schreibweg_1650.py:178: in test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab
+    _anlegen(repo)
+tests/test_adversary_dialog_schreibweg_1650.py:58: in _anlegen
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: anlegen
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s/adversary_dialog.py', 'anlegen', 'wf-demo', 'spec.md'], returncode=1, stdout='Unknown command: anlegen\n', stderr='').returncode
+_ test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab[Text\n## Checkliste\n- [x] AC-1\n] _
+tests/test_adversary_dialog_schreibweg_1650.py:178: in test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab
+    _anlegen(repo)
+tests/test_adversary_dialog_schreibweg_1650.py:58: in _anlegen
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: anlegen
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s/adversary_dialog.py', 'anlegen', 'wf-demo', 'spec.md'], returncode=1, stdout='Unknown command: anlegen\n', stderr='').returncode
+_ test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab[### Runde 7\n**Adversary:** selbst nummeriert\n] _
+tests/test_adversary_dialog_schreibweg_1650.py:178: in test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab
+    _anlegen(repo)
+tests/test_adversary_dialog_schreibweg_1650.py:58: in _anlegen
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: anlegen
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s/adversary_dialog.py', 'anlegen', 'wf-demo', 'spec.md'], returncode=1, stdout='Unknown command: anlegen\n', stderr='').returncode
+_ test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab[Vorlauf\n### Runde 1\nmehr\n] _
+tests/test_adversary_dialog_schreibweg_1650.py:178: in test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab
+    _anlegen(repo)
+tests/test_adversary_dialog_schreibweg_1650.py:58: in _anlegen
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: anlegen
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s/adversary_dialog.py', 'anlegen', 'wf-demo', 'spec.md'], returncode=1, stdout='Unknown command: anlegen\n', stderr='').returncode
+___________ test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab[] ___________
+tests/test_adversary_dialog_schreibweg_1650.py:178: in test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab
+    _anlegen(repo)
+tests/test_adversary_dialog_schreibweg_1650.py:58: in _anlegen
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: anlegen
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s/adversary_dialog.py', 'anlegen', 'wf-demo', 'spec.md'], returncode=1, stdout='Unknown command: anlegen\n', stderr='').returncode
+______ test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab[  \n\n\t\n] ______
+tests/test_adversary_dialog_schreibweg_1650.py:178: in test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab
+    _anlegen(repo)
+tests/test_adversary_dialog_schreibweg_1650.py:58: in _anlegen
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: anlegen
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s/adversary_dialog.py', 'anlegen', 'wf-demo', 'spec.md'], returncode=1, stdout='Unknown command: anlegen\n', stderr='').returncode
+________________________ test_ac4_herkunft_vor_verdict _________________________
+tests/test_adversary_dialog_schreibweg_1650.py:190: in test_ac4_herkunft_vor_verdict
+    _anlegen(repo)
+tests/test_adversary_dialog_schreibweg_1650.py:58: in _anlegen
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: anlegen
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s/adversary_dialog.py', 'anlegen', 'wf-demo', 'spec.md'], returncode=1, stdout='Unknown command: anlegen\n', stderr='').returncode
+__________ test_ac4_verdict_gilt_und_zweites_verdict_wird_angehaengt ___________
+tests/test_adversary_dialog_schreibweg_1650.py:201: in test_ac4_verdict_gilt_und_zweites_verdict_wird_angehaengt
+    _anlegen(repo)
+tests/test_adversary_dialog_schreibweg_1650.py:58: in _anlegen
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: anlegen
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s/adversary_dialog.py', 'anlegen', 'wf-demo', 'spec.md'], returncode=1, stdout='Unknown command: anlegen\n', stderr='').returncode
+__________________ test_ac5_vollstaendiger_ablauf_ist_gueltig __________________
+tests/test_adversary_dialog_schreibweg_1650.py:237: in test_ac5_vollstaendiger_ablauf_ist_gueltig
+    _anlegen(repo)
+tests/test_adversary_dialog_schreibweg_1650.py:58: in _anlegen
+    assert r.returncode == 0, r.stdout + r.stderr
+E   AssertionError: Unknown command: anlegen
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/Users/hem/Developer/agent-os-openspec/.venv/bin/python', '/Users/hem/Developer/agent-os-opens...s/adversary_dialog.py', 'anlegen', 'wf-demo', 'spec.md'], returncode=1, stdout='Unknown command: anlegen\n', stderr='').returncode
+_______________ test_ac6_pruefer_anleitung_beschreibt_schreibweg _______________
+tests/test_adversary_dialog_schreibweg_1650.py:278: in test_ac6_pruefer_anleitung_beschreibt_schreibweg
+    assert re.search(rf"adversary_dialog\.py {cmd}\b", text), cmd
+E   AssertionError: anlegen
+E   assert None
+E    +  where None = <function search at 0x1020a3a60>('adversary_dialog\\.py anlegen\\b', '---\nname: implementation-validator\ndescription: Adversary agent that actively tries to BREAK the implementation. Ru...e dialog artifact after writing your VERDICT — see Step 6. The gate rejects an unstamped artifact regardless of age.\n')
+E    +    where <function search at 0x1020a3a60> = re.search
+_ test_ac8_step8a_ohne_scaffold_und_8b_nennt_befehle[core/commands/50-implement.md] _
+tests/test_adversary_dialog_schreibweg_1650.py:290: in test_ac8_step8a_ohne_scaffold_und_8b_nennt_befehle
+    assert not SCAFFOLD_REDIRECT.search(text)
+E   AssertionError: assert not <re.Match object; span=(4150, 4236), match='scaffold <workflow-name> <spec-pfad> > docs/artif>
+E    +  where <re.Match object; span=(4150, 4236), match='scaffold <workflow-name> <spec-pfad> > docs/artif> = <built-in method search of re.Pattern object at 0x7aab48db90>('# Phase 6: Implementation (TDD GREEN)\n\nHintergrund (Begründungen, Sonderfälle): `docs/befehle/50-implement.md` im P...ed tests, large functions · Adversary oder User-Freigabe übersprungen -> BLOCKED · Orchestrator schreibt Code selbst\n')
+E    +    where <built-in method search of re.Pattern object at 0x7aab48db90> = re.compile('scaffold[^\\n]*(?:\\\\\\s*\\n\\s*)?>\\s*\\S*adversary-dialog').search
+_ test_ac8_step8a_ohne_scaffold_und_8b_nennt_befehle[docs/befehle/50-implement.md] _
+tests/test_adversary_dialog_schreibweg_1650.py:290: in test_ac8_step8a_ohne_scaffold_und_8b_nennt_befehle
+    assert not SCAFFOLD_REDIRECT.search(text)
+E   AssertionError: assert not <re.Match object; span=(15898, 15990), match='scaffold <workflow-name> <spec-pfad> \\\n    > do>
+E    +  where <re.Match object; span=(15898, 15990), match='scaffold <workflow-name> <spec-pfad> \\\n    > do> = <built-in method search of re.Pattern object at 0x7aab48db90>('# Hintergrund zu /50-implement\n\nBegründungen und Sonderfälle zu core/commands/50-implement.md; der Befehlstext enth...RIFIED (oder vom PO bestätigtes AMBIGUOUS):**\n```bash\npython3 .claude/hooks/workflow.py phase phase7_validate\n```\n')
+E    +    where <built-in method search of re.Pattern object at 0x7aab48db90> = re.compile('scaffold[^\\n]*(?:\\\\\\s*\\n\\s*)?>\\s*\\S*adversary-dialog').search
+=========================== short test summary info ============================
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac1_anlegen_erzeugt_geruest_ohne_runden
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac1_anlegen_mit_pfad_option
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac1_anlegen_vorhandene_datei_bleibt_bytegleich
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac2_runde_nummeriert_fortlaufend_vor_herkunft
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac2_runde_nach_vorhandenen_runden_ist_n_plus_1
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac2_platzhalter_runde_aus_altem_scaffold_wird_gefuellt
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab[## Verdict\n**VERIFIED**\n]
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab[Text\n## Checkliste\n- [x] AC-1\n]
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab[### Runde 7\n**Adversary:** selbst nummeriert\n]
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab[Vorlauf\n### Runde 1\nmehr\n]
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab[]
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac3_runde_lehnt_ueberschriften_und_leeren_text_ab[  \n\n\t\n]
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac4_herkunft_vor_verdict
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac4_verdict_gilt_und_zweites_verdict_wird_angehaengt
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac5_vollstaendiger_ablauf_ist_gueltig
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac6_pruefer_anleitung_beschreibt_schreibweg
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac8_step8a_ohne_scaffold_und_8b_nennt_befehle[core/commands/50-implement.md]
+FAILED tests/test_adversary_dialog_schreibweg_1650.py::test_ac8_step8a_ohne_scaffold_und_8b_nennt_befehle[docs/befehle/50-implement.md]
+18 failed in 1.12s
