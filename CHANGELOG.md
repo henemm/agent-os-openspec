@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.126.1] - 2026-12-26
+
+### Fixed — LoC-Gate zählt im Merge-Zustand nicht mehr hereingeholte Änderungen (#1654)
+- `edit_gate._check_loc_delta` misst während eines laufenden `git merge` gegen `MERGE_HEAD` statt gegen `HEAD`; von main hereingeholte Zeilen zählen nicht mehr als eigenes Delta, Konfliktauflösung wird nicht mehr zu Unrecht blockiert. Rebase und Normalfall unverändert (bei `HEAD`).
+
 ## [4.126.0] - 2026-12-26
 
 ### Added — Der PO findet jede Sitzung mit einem Klick (#1652)
