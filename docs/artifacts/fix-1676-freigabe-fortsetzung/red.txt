@@ -1,0 +1,73 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1676-freigabe-fortsetzung
+plugins: xdist-3.9.0
+created: 4/4 workers
+4 workers [18 items]
+
+F......FFF..FFF.F.                                                       [100%]
+=================================== FAILURES ===================================
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-1676-freigabe-fortsetzung/0f802561-0276-4e3b-9b09-2a42ae2d93e1/scratchpad/venv/bin/python
+E   AssertionError: [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['run', '--bg', '--no-parent', '--keep', '-...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-8334/popen-gw1/test_ac1_line_still_text_after0/proj', ...], ['get', 't42']]
+    assert [] == [['keys', 't9...kspace', ...]]
+      
+      Right contains one more item: ['keys', 't9', 'backspace', 'backspace', 'backspace', 'backspace', ...]
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1676-freigabe-fortsetzung/tests/test_freigabe_fortsetzung_1676.py:104: AssertionError: [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['run', '--bg', '--no-parent', '--keep', '-...s6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-8334/popen-gw1/test_ac1_line_still_text_after0/proj', ...], ['get', 't42']]
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-1676-freigabe-fortsetzung/0f802561-0276-4e3b-9b09-2a42ae2d93e1/scratchpad/venv/bin/python
+E   AssertionError: keine Ersatzsitzung fuer ein beendetes Terminal
+    assert [['run', '--b...0/proj', ...]] == []
+      
+      Left contains one more item: ['run', '--bg', '--no-parent', '--keep', '--cwd', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-8334/popen-gw2/test_ac3_finished_before_repla0/proj', ...]
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1676-freigabe-fortsetzung/tests/test_freigabe_fortsetzung_1676.py:130: AssertionError: keine Ersatzsitzung fuer ein beendetes Terminal
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-1676-freigabe-fortsetzung/0f802561-0276-4e3b-9b09-2a42ae2d93e1/scratchpad/venv/bin/python
+E   AssertionError: ('eingerahmt', [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ...])
+    assert 0 == 1
+     +  where 0 = <built-in method count of list object at 0x107af7c00>(['keys', 't9', 'backspace', 'backspace', 'backspace', 'backspace', ...])
+     +    where <built-in method count of list object at 0x107af7c00> = [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ...].count
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1676-freigabe-fortsetzung/tests/test_freigabe_fortsetzung_1676.py:88: AssertionError: ('eingerahmt', [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ...])
+[gw0] darwin -- Python 3.15.2 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-1676-freigabe-fortsetzung/0f802561-0276-4e3b-9b09-2a42ae2d93e1/scratchpad/venv/bin/python
+E   AssertionError: ('bloss', [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ...])
+    assert 0 == 1
+     +  where 0 = <built-in method count of list object at 0x107a8d440>(['keys', 't9', 'backspace', 'backspace', 'backspace', 'backspace', ...])
+     +    where <built-in method count of list object at 0x107a8d440> = [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ...].count
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1676-freigabe-fortsetzung/tests/test_freigabe_fortsetzung_1676.py:88: AssertionError: ('bloss', [['ls', '--json'], ['get', 't9', '--json'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ['attach', 't9', '--observe'], ...])
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-1676-freigabe-fortsetzung/0f802561-0276-4e3b-9b09-2a42ae2d93e1/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-26T23:34:48 t9: abgebrochen, Frist bis done/idle abgelaufen
+      
+    assert 'Terminal beendet' in '2026-12-26T23:34:48 t9: abgebrochen, Frist bis done/idle abgelaufen\n'
+     +  where '2026-12-26T23:34:48 t9: abgebrochen, Frist bis done/idle abgelaufen\n' = log_text()
+     +    where log_text = <test_freigabe_fortsetzung_1676.FreigabeWelt object at 0x10bc32850>.log_text
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1676-freigabe-fortsetzung/tests/test_freigabe_fortsetzung_1676.py:132: AssertionError: 2026-12-26T23:34:48 t9: abgebrochen, Frist bis done/idle abgelaufen
+[gw3] darwin -- Python 3.15.2 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-1676-freigabe-fortsetzung/0f802561-0276-4e3b-9b09-2a42ae2d93e1/scratchpad/venv/bin/python
+E   AssertionError: 'hc kill $HC_TERMINAL_ID': rc=0 stderr=''
+      '(sleep 15; hc kill $HC_TERMINAL_ID) &': rc=0 stderr=''
+      'hc kill "${HC_TERMINAL_ID}"': rc=0 stderr=''
+      'hc kill t9': rc=0 stderr=''
+    assert not ["'hc kill $HC_TERMINAL_ID': rc=0 stderr=''", "'(sleep 15; hc kill $HC_TERMINAL_ID) &': rc=0 stderr=''", '\'hc kill "${HC_TERMINAL_ID}"\': rc=0 stderr=\'\'', "'hc kill t9': rc=0 stderr=''"]
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1676-freigabe-fortsetzung/tests/test_freigabe_fortsetzung_1676.py:206: AssertionError: 'hc kill $HC_TERMINAL_ID': rc=0 stderr=''
+[gw2] darwin -- Python 3.15.2 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-1676-freigabe-fortsetzung/0f802561-0276-4e3b-9b09-2a42ae2d93e1/scratchpad/venv/bin/python
+E   AssertionError: 2026-12-26T23:34:48 t9: abgebrochen, Frist bis done/idle abgelaufen
+      
+    assert 'Terminal beendet' in '2026-12-26T23:34:48 t9: abgebrochen, Frist bis done/idle abgelaufen\n'
+     +  where '2026-12-26T23:34:48 t9: abgebrochen, Frist bis done/idle abgelaufen\n' = log_text()
+     +    where log_text = <test_freigabe_fortsetzung_1676.FreigabeWelt object at 0x10aa91ba0>.log_text
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1676-freigabe-fortsetzung/tests/test_freigabe_fortsetzung_1676.py:132: AssertionError: 2026-12-26T23:34:48 t9: abgebrochen, Frist bis done/idle abgelaufen
+[gw1] darwin -- Python 3.15.2 /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec--claude-worktrees-issue-1676-freigabe-fortsetzung/0f802561-0276-4e3b-9b09-2a42ae2d93e1/scratchpad/venv/bin/python
+E   AssertionError: keine Ersatzsitzung fuer ein beendetes Terminal
+    assert [['run', '--b...0/proj', ...]] == []
+      
+      Left contains one more item: ['run', '--bg', '--no-parent', '--keep', '--cwd', '/private/var/folders/dk/p4qd3_xx6ls6_xybmqzfgs1h0000gn/T/pytest-of-hem/pytest-8334/popen-gw1/test_ac3_no_screen_and_finishe0/proj', ...]
+      Use -v to get more diff
+/Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1676-freigabe-fortsetzung/tests/test_freigabe_fortsetzung_1676.py:130: AssertionError: keine Ersatzsitzung fuer ein beendetes Terminal
+=========================== short test summary info ============================
+FAILED tests/test_freigabe_fortsetzung_1676.py::test_ac1_line_still_text_after_backspaces_no_further_deleting
+FAILED tests/test_freigabe_fortsetzung_1676.py::test_ac3_finished_before_replacement_ends_helper
+FAILED tests/test_freigabe_fortsetzung_1676.py::test_ac1_locked_approval_is_deleted_then_cleared_without_rest[eingerahmt-<hc from="t1gp">approved</hc>]
+FAILED tests/test_freigabe_fortsetzung_1676.py::test_ac1_locked_approval_is_deleted_then_cleared_without_rest[bloss-approved]
+FAILED tests/test_freigabe_fortsetzung_1676.py::test_ac3_not_found_while_waiting_ends_without_waiting
+FAILED tests/test_freigabe_fortsetzung_1676.py::test_ac4_kill_own_terminal_held_while_self_clear_pending
+FAILED tests/test_freigabe_fortsetzung_1676.py::test_ac3_finished_while_waiting_ends_without_waiting
+FAILED tests/test_freigabe_fortsetzung_1676.py::test_ac3_no_screen_and_finished_ends_without_rest
+======================== 8 failed, 10 passed in 54.80s =========================
