@@ -260,6 +260,9 @@ artifact's age — an unstamped artifact, or one whose referenced files have
 since changed, is rejected regardless of how fresh it is. Skipping this step
 means your VERIFIED verdict cannot be accepted.
 
+Stamping is YOUR job: the main session does not stamp or register the
+artifact; `qa_gate --checklist` registers it after validation (#1648).
+
 **Coverage (#259):** Before stamping, cite EVERY file listed by `required-files`
 (Step 3) with its own `Code reference: <path>:<line>` line. Commit gate and
 Phase 8 reject the artifact if any listed file is missing from the hash block.
