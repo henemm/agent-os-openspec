@@ -231,3 +231,27 @@ def test_f002_nicht_ascii_ziffer_in_in_use_gilt_als_lebend(env):
     assert "Traceback" not in r.stderr, r.stderr
     assert r.returncode == 0, r.stdout + r.stderr
     assert komisch.exists()
+
+
+def test_loeschen_wiederholt_bei_nicht_leer(tmp_path, monkeypatch):
+    """Neustart-Race: rmtree scheitert einmal an ENOTEMPTY, der Lauf versucht es erneut."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("plugin_cleanup_retry", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    d = tmp_path / "v"
+    d.mkdir()
+    (d / "a.txt").write_text("x")
+    real = mod.shutil.rmtree
+    calls = []
+
+    def flaky(p, *a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            raise OSError(66, "Directory not empty")
+        return real(p, *a, **k)
+
+    monkeypatch.setattr(mod.shutil, "rmtree", flaky)
+    monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+    mod.remove(d)
+    assert not d.exists() and len(calls) == 2
