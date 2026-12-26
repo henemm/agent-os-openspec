@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.127.1] - 2026-12-26
+
+### Fixed — Plugin-Aufräumer wiederholt das Löschen bei „Directory not empty“ (#1664)
+- Beim Neustart schrieb ein anderer Prozess noch in einen Fassungsordner; der Lauf endete mit Exit 1. Das Löschen wird jetzt bis zu dreimal versucht.
+
 ## [4.127.0] - 2026-12-26
 
 ### Added — Plugin-Aufräumer für die Macs (#1664)

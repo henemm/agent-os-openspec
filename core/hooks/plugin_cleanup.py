@@ -57,7 +57,16 @@ def remove(path: Path) -> int:
     """Loescht path und gibt die freigegebenen Bytes zurueck (OSError nach oben)."""
     size = size_of(path)
     if path.is_dir() and not path.is_symlink():
-        shutil.rmtree(path)
+        for versuch in range(3):  # ENOTEMPTY: ein anderer Prozess schreibt noch hinein (Neustart)
+            try:
+                shutil.rmtree(path)
+                break
+            except OSError:
+                if versuch == 2 or not path.exists():
+                    if path.exists():
+                        raise
+                    break
+                time.sleep(2)
     else:
         path.unlink()
     return size
