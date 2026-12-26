@@ -199,3 +199,35 @@ def test_ac8_installer_legt_launchd_eintrag_an(tmp_path):
     assert "__" not in text
     assert "bootstrap" in logf.read_text()
     assert PLIST.exists()
+
+
+def test_f001_verschachteltes_riskantes_repo_haelt_trash_eintrag(env):
+    huelle = env["trash"] / "huelle.bak"
+    huelle.mkdir()
+    remote = env["tmp"] / "remote-innen.git"
+    git(env["tmp"], "init", "--bare", "-b", "main", str(remote))
+    repo = huelle / "unter" / "innen"
+    git(env["tmp"], "init", "-b", "main", str(repo))
+    (repo / "f.txt").write_text("1")
+    git(repo, "add", ".")
+    git(repo, "commit", "-m", "eins")
+    git(repo, "remote", "add", "origin", str(remote))
+    git(repo, "push", "-u", "origin", "main")
+    (repo / "f.txt").write_text("2")
+    t = time.time() - 48 * H
+    os.utime(huelle, (t, t))
+    write_installed(env, "1.0.5")
+    mk_version(env["cache"], "1.0.5")
+    r = run(env)
+    assert repo.exists()
+    assert "huelle.bak" in r.stdout
+
+
+def test_f002_nicht_ascii_ziffer_in_in_use_gilt_als_lebend(env):
+    old_set(env)
+    komisch = mk_version(env["cache"], "0.9.2", age_h=48, pids=["\u00b2"])
+    write_installed(env, "1.0.5")
+    r = run(env)
+    assert "Traceback" not in r.stderr, r.stderr
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert komisch.exists()

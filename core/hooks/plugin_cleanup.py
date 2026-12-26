@@ -97,7 +97,7 @@ def live_holders(version: Path) -> list[str]:
         return []
     holders = []
     for entry in in_use.iterdir():
-        if not entry.name.isdigit() or pid_alive(int(entry.name)):
+        if not re.fullmatch(r"[0-9]+", entry.name) or pid_alive(int(entry.name)):
             holders.append(entry.name)
     return holders
 
@@ -172,6 +172,28 @@ def git_risk(repo: Path) -> str | None:
     return None
 
 
+def git_repos(entry: Path) -> list[Path]:
+    """Alle Git-Repos in entry (.git als Ordner oder Datei), Symlinks nicht verfolgt."""
+    if entry.is_symlink() or not entry.is_dir():
+        return []
+    repos = []
+    for root, dirs, files in os.walk(entry):
+        if ".git" in dirs or ".git" in files:
+            repos.append(Path(root))
+        dirs[:] = [d for d in dirs if d != ".git"]
+    return repos
+
+
+def trash_risk(entry: Path) -> str | None:
+    """Grund zum Behalten eines .trash-Eintrags, None wenn alle Repos darin sicher."""
+    for repo in git_repos(entry):
+        reason = git_risk(repo)
+        if reason:
+            rel = repo.relative_to(entry)
+            return reason if str(rel) == "." else f"{rel}: {reason}"
+    return None
+
+
 def clean_trash(trash: Path) -> tuple[int, bool]:
     """Raeumt alte .trash-Eintraege auf. Rueckgabe: (freigegebene Bytes, Fehler)."""
     freed, failed = 0, False
@@ -189,11 +211,10 @@ def clean_trash(trash: Path) -> tuple[int, bool]:
                 continue
         except OSError:
             continue
-        if (entry / ".git").exists():
-            reason = git_risk(entry)
-            if reason:
-                print(f"Behalten (.trash, {reason}): {entry.name}")
-                continue
+        reason = trash_risk(entry)
+        if reason:
+            print(f"Behalten (.trash, {reason}): {entry.name}")
+            continue
         try:
             freed += remove(entry)
             print(f"Geloescht: .trash/{entry.name}")
