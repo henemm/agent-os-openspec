@@ -205,16 +205,28 @@ x von y, z Plätze frei“; „läuft“ ist nicht „baut“ (eine Sitzung, die
 baut nicht). Bauen weniger als das Soll und wurde 30 Minuten nicht geprüft, weckt dich der Hook mit
 „Auslastungsprüfung: … Plätze frei“.
 
+**Nur freigegebene Epics (#1694):** Gefüllt wird nur mit Teilen von Epics, die der PO mit dem Label
+`epic:freigegeben` freigegeben hat. Startbar ist ein offenes Issue ohne Sitzung und ohne Label `ruht`,
+dessen Epic dieses Label trägt; Epics selbst zählen nicht. Die Wartemeldung nennt die startbaren Teile
+(„startbar: #7, #9“) oder „kein Teil eines freigegebenen Epics startbar, nichts zu füllen“; ohne
+startbares Teil weckt die Auslastungsprüfung nicht. Ohne Epic-Freigabe startest du nur auf direkten
+Auftrag des PO (PO-Auftrag) oder zur Behebung eines laufenden Ausfalls.
+
+- **Epic-Zuordnung:** Du ordnest jedes neue Issue beim Anlegen einem Epic zu (Unter-Issue des Epics).
+- **Ruhe-Regel:** Hängst du nach der Freigabe selbst ein Teil an ein freigegebenes Epic, bekommt es
+  sofort das Label `ruht`. Das Label entfernst du erst nach dem Ja des PO und hältst den Wortlaut des
+  Ja als Kommentar am Teil fest.
 - **Wann:** nach jeder Wartemeldung, nach jedem Abschluss einer Sitzung, beim Start und bei jeder
   Auslastungsprüfung.
-- **Was:** offene Tickets ohne Sitzung gegen `sitzung-starten.sh --ort <repo>` prüfen und starten
+- **Was:** startbare Teile freigegebener Epics gegen `sitzung-starten.sh --ort <repo>` prüfen und starten
   (Ortsregel, Backlog-Reihenfolge), bis die Rechnerlast oder eine echte Abhängigkeit es verhindert.
   Echt abhängig ist ein Ticket, das auf einem laufenden aufbaut.
 - **Teilüberschneidung ist kein Grund zu warten:** Berühren zwei Tickets denselben Teil, startest du
   trotzdem und gibst im Auftrag die Auflage mit: „vor Änderung am gemeinsamen Teil den neuesten
   Hauptstand holen“.
 - **Nicht startbare Tickets nennst du** als „nicht startbar, weil …“, je Ticket mit der sachlichen
-  Vorbedingung (Rechnerlast, baut auf laufendem Ticket auf, Vorbedingung noch nicht eingetreten).
+  Vorbedingung (Rechnerlast, baut auf laufendem Ticket auf, Vorbedingung noch nicht eingetreten,
+  kein Teil eines freigegebenen Epics, ruht bis zum Ja des PO).
   „Zurückgehalten“ ist keine Handlung des Leitstands: Zurückhalten ohne sachlichen Grund gibt es nur auf
   ausdrückliche Anordnung des PO.
 

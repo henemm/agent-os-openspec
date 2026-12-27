@@ -527,12 +527,17 @@ def _sig_laden(pfad: Path):
     return z[1] if len(z) > 1 else None  # leere Menge ("") ist eine gültige Signatur
 
 
+def _labels(d: dict) -> set:
+    return {str(x.get("name")).lower() for x in d.get("labels") or []}
+
+
 def startbar_signatur(gelesen: dict):
-    """#1642: Menge offener Nicht-Epic-Issues ohne Sitzung (Sitzungsname nennt `#N`) als Text.
-    None, wenn `gh` nichts Lesbares liefert (dann gilt die Menge als geändert: lieber wecken)."""
+    """#1642/#1694: Menge der startbaren Teile als Text: offene Issues ohne Label `epic`/`ruht`
+    und ohne Sitzung (Sitzungsname nennt `#N`), deren Epic (`parent`) offen ist und das Label
+    `epic:freigegeben` trägt. None, wenn `gh` nichts Lesbares liefert (dann lieber wecken)."""
     try:
         r = subprocess.run(["gh", "issue", "list", "--state", "open", "--limit", "500",
-                            "--json", "number,labels"], capture_output=True, text=True,
+                            "--json", "number,labels,parent"], capture_output=True, text=True,
                            timeout=30)
         daten = json.loads(r.stdout) if r.returncode == 0 else None
     except (OSError, ValueError, subprocess.SubprocessError):
@@ -545,11 +550,22 @@ def startbar_signatur(gelesen: dict):
             if isinstance(info, dict):
                 belegt.update(int(n) for n in re.findall(r"#(\d+)", str(info.get("name") or "")))
     try:
+        frei = {d["number"] for d in daten if "epic:freigegeben" in _labels(d)}
         offen = {d["number"] for d in daten
-                 if "epic" not in {str(x.get("name")).lower() for x in d.get("labels") or []}}
+                 if not _labels(d) & {"epic", "ruht"}
+                 and isinstance(d.get("parent"), dict) and d["parent"].get("number") in frei}
     except (KeyError, TypeError, AttributeError):
         return None
     return ",".join(str(n) for n in sorted(offen - belegt))
+
+
+def startbar_zeile(sig):
+    """#1694 AC-3: Zusatzzeile zur Auslastung; None, wenn `gh` nichts Lesbares lieferte."""
+    if sig is None:
+        return None
+    if not sig:
+        return "kein Teil eines freigegebenen Epics startbar, nichts zu füllen"
+    return "startbar: " + ", ".join("#" + n for n in sig.split(","))
 
 
 def _pruef_speichern(pfad: Path, zeit: float, sig=None) -> None:
@@ -667,23 +683,28 @@ def _warten(ordner: Path, datei: str, projekt, selbst: str, ereignis) -> int:
         zeilen += themen_erledigen(neu, gelesen, selbst, projekt=projekt)
         jetzt = time.time()
         frist_um = letzte is None or jetzt - letzte >= frist
-        sig = startbar_signatur(gelesen) if frist_um and not zeilen else None
-        if frist_um and not zeilen and sig is not None and sig == sig_alt:
-            letzte = jetzt  # #1642: gleiche startbare Menge wie bei der letzten Prüfung: stumm
+        sig = startbar_signatur(gelesen) if frist_um or zeilen else None
+        # #1642: gleiche startbare Menge wie bei der letzten Prüfung: stumm;
+        # #1694: leere Menge (kein Teil eines freigegebenen Epics) weckt nie
+        if frist_um and not zeilen and sig is not None and (sig == sig_alt or not sig):
+            letzte = jetzt
             _pruef_speichern(ppfad, jetzt, sig)
         elif zeilen or frist_um:  # #1560 AC-1: turn nur bei Meldung oder fälliger Prüfung
             bauend = bauend_zaehlen(gelesen)
             text = [KOPF] + zeilen if zeilen else None
             if not zeilen and faellig(letzte, jetzt, bauend, soll_, frist):
                 text = [f"Auslastungsprüfung: {soll_ - bauend} Plätze frei (automatische Meldung "
-                        "von Herdr, nicht vom PO); offene Tickets ohne Sitzung prüfen und starten, "
+                        "von Herdr, nicht vom PO); nur Teile freigegebener Epics "
+                        "(Label epic:freigegeben) ohne Sitzung prüfen und starten, "
                         "siehe Abschnitt „Auslasten“ in leitstand.md."]
             letzte = jetzt
-            if sig is not None:
+            if sig is not None and not zeilen:  # nur die Prüfung selbst merkt die Menge
                 sig_alt = sig
             _pruef_speichern(ppfad, jetzt, sig_alt)
             if text:
                 text.append(auslastung(bauend, soll_))
+                if startbar_zeile(sig):
+                    text.append(startbar_zeile(sig))
                 if aus:
                     text.append("- nicht erreichbar: " + ", ".join(aus))
                 sys.stderr.write("\n".join(text) + "\n")
