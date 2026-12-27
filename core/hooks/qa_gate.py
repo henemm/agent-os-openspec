@@ -664,6 +664,16 @@ def _leader_exited_kqueue(pid: int, timeout: float) -> bool:
         kq.close()
 
 
+def _mit_worktree_src(env: dict) -> dict:
+    """#1684: Im Worktree mit src/-Layout PYTHONPATH=<worktree>/src voranstellen, damit
+    ein editable install der Hauptkopie (verlinkte .venv) den Worktree-Code nicht verdeckt."""
+    root = find_worktree_root()
+    if root is not None and (Path(root) / "src").is_dir():
+        alt = env.get("PYTHONPATH")
+        env["PYTHONPATH"] = str(Path(root) / "src") + (os.pathsep + alt if alt else "")
+    return env
+
+
 def run_and_capture_start(cmd: str, out_path, timeout: int, start_file=None,
                     wait_timeout: int = DEFAULT_WAIT_TIMEOUT) -> "tuple[int, bool, str | None]":
     """Fuehrt `cmd` mit pipefail aus, schreibt stdout+stderr nach out_path (#345).
@@ -685,7 +695,8 @@ def run_and_capture_start(cmd: str, out_path, timeout: int, start_file=None,
         _usage_error(f"Artefaktpfad {out_path} ist keine eigenstaendige Datei — Abbruch.")
     os.ftruncate(fd, 0)
     with os.fdopen(fd, "wb") as out_file:
-        env = {k: v for k, v in os.environ.items() if k != "QA_GATE_START_FILE"}
+        env = _mit_worktree_src(
+            {k: v for k, v in os.environ.items() if k != "QA_GATE_START_FILE"})
         if start_file is not None:
             env["QA_GATE_START_FILE"] = str(start_file)
         proc = subprocess.Popen(["bash", "-o", "pipefail", "-c", cmd],
