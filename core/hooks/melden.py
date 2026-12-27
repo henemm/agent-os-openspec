@@ -69,6 +69,9 @@ def senden(adr: str, text: str) -> "tuple[bool, str]":
         inhalt = text if (not term or "<hc" in text or "</hc" in text) \
             else f'<hc from="{_host()}/{term}">{text}</hc>'
         wege += [(r, ["send", "--force", t, inhalt], f"ssh {r}") for r in _ssh_ziele(praefix)]
+    if not wege:  # #1680: `imac` meint den eigenen Rechner `imacm4`, wenn sonst kein Weg bekannt ist
+        if len(praefix) >= 3 and any(n.startswith(praefix) for n in _eigene_namen()):
+            wege.append(("", ["send", "--force", t, text], "lokal"))
     for rechner, args, name in wege:
         try:
             lf._lauf(rechner, args, 10)
