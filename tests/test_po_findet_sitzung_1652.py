@@ -663,12 +663,16 @@ def rumpf(pfad):
     return [z for z in text.splitlines() if z.strip() and not z.startswith("<!-- openspec-cloud-agent")]
 
 
-def test_ac11_anweisungen_nennen_verweis(monkeypatch):
+def test_ac11_anweisungen_verbieten_verweis(monkeypatch):
+    """Nachtrag 27.12. (#1683): Claude Code öffnet einen angeklickten Link in der Herdr-App selbst im Browser
+    (Vollbild fängt die Maus, TERM_PROGRAM=ghostty). Der Verweis kommt nicht mehr an den PO, das Gate verlangt ihn nicht."""
     text = (ROOT / "core/agents/leitstand.md").read_text(encoding="utf-8")
     punkt = re.search(r"^7\. \*\*.*?(?=^\S|\Z)", text, re.M | re.S)
     assert punkt, "Punkt 7 fehlt"
     punkt = " ".join(punkt.group(0).split())
-    assert VERWEIS in punkt and "eigene" in punkt and "Zeile" in punkt and "in der Sitzung zu #N" in punkt, punkt
+    assert "Ticket und Rechner" in punkt, punkt
+    assert "http://sitzung/" in punkt and "keinen Verweis" in punkt and "#1683" in punkt, punkt
+    assert "eigene Zeile den Verweis" not in punkt and "Nie „in der Sitzung zu #N“ ohne" not in punkt, punkt
     assert rumpf(".claude/agents/leitstand.md") == rumpf("core/agents/leitstand.md")
 
     monkeypatch.syspath_prepend(str(HOOKS_DIR))
@@ -683,13 +687,16 @@ def test_ac11_anweisungen_nennen_verweis(monkeypatch):
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"last_assistant_message": "❗ Du: t5 wartet auf dich"})))
     hook.main()
     assert len(meldungen) == 1, meldungen
-    assert VERWEIS in meldungen[0] and "eigene" in meldungen[0] and "in der Sitzung zu #N" in meldungen[0], meldungen[0]
+    assert "http://sitzung/" not in meldungen[0] and "Verweis" not in meldungen[0], meldungen[0]
+    assert "Ticket und Rechner" in meldungen[0], meldungen[0]
 
 
 def test_ac12_anleitung_und_notiz():
     anleitung = (ROOT / "docs/bedienung.md").read_text(encoding="utf-8")
-    for begriff in ("http://sitzung/", "Befehlssuche", "Sitzung öffnen ›"):
+    for begriff in ("Befehlssuche", "Sitzung öffnen ›"):
         assert begriff in anleitung, begriff
+    absatz = re.search(r"^\*\*Sitzung finden.*$", anleitung, re.M).group(0)
+    assert "http://sitzung/" not in absatz and "Browser" in absatz and "#1683" in absatz, absatz
     notiz = ROOT / "changes/1652-po-findet-sitzung.md"
     # release.yml baut Notizen in das CHANGELOG ein und löscht sie
     if notiz.exists():
