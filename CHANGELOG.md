@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.127.7] - 2026-12-27
+
+### Fixed — `workflow.py melden` erkennt den eigenen Rechner an abgekürztem Namen (#1680)
+- Adresse `imac/t1t` auf dem iMac (`hostname -s` = `imacm4`, `hc machine ls` leer) wird lokal zugestellt, wenn weder hc noch `leitstand.json` einen Rechner `imac` kennen und der Präfix (mindestens 3 Zeichen) am Anfang eines eigenen Namens steht. Echte Fremdrechner haben Vorrang.
+
 ## [4.127.6] - 2026-12-26
 
 ### Fixed — Freigabe per Nachricht setzt genau eine frische Sitzung fort (#1676)
