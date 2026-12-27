@@ -16,7 +16,7 @@ Ausgabe: `BRANCH=`, `PR=<url>`, `CI=green|red|none|pending|timeout|skipped`,
 `FAILED_CHECKS=a,b` (nur bei rot), `UPDATED=<Runden>` (nur wenn --merge den Zweig vorher
 auf den Stand der Basis brachte und die CI erneut abwartete, #1426),
 `MERGED=yes|no|skipped`, bei PR mit Notizdatei
-`RELEASE=yes|pending` (#1326, Exit-Code haengt nur am Merge), dazu Hinweise auf stderr.
+`RELEASE=yes|pending|none` (#1326, Exit-Code haengt nur am Merge), dazu Hinweise auf stderr.
 Exit 0 = gepusht, PR vorhanden, CI gruen oder ohne Checks und, falls verlangt, gemergt.
 Exit 1 = CI rot/Timeout, Merge nicht moeglich. Exit 2 = Vorbedingung verletzt (Default-
 Branch ohne --branch, detached HEAD, gh fehlt oder nicht angemeldet). Exit 3 = Push
@@ -682,6 +682,18 @@ def wait_for_release(notes: "list[str]", timeout_s: int = RELEASE_WAIT_S,
         time.sleep(max(0, interval_s))
 
 
+def has_release_workflow(branch: str = "main") -> bool:
+    """True, wenn origin/<branch> `.github/workflows/release.yml` enthaelt (#1685).
+
+    Ohne diese Datei verschwinden Notizen nie; Warten waere zwecklos. Bei
+    Fetch-/Lesefehler True (altes Verhalten, sicher).
+    """
+    if _git("fetch", "--quiet", "origin", branch).returncode != 0:
+        return True
+    res = _git("cat-file", "-e", f"refs/remotes/origin/{branch}:.github/workflows/release.yml")
+    return res.returncode == 0
+
+
 def _guard_script() -> "Path | None":
     """`session_singleton_guard.py` neben diesem Skript (`../core/hooks/`, ersatzweise
     `../hooks/` fuer `.claude/scripts/` in Konsumenten-Projekten)."""
@@ -894,6 +906,9 @@ def main(argv: "list[str] | None" = None) -> int:
         if base and default and base != default:  # #876: Release laeuft nur auf dem Hauptzweig
             _note(f"Basis {base} ist nicht der Default-Branch {default}: "
                   "kein Warten auf eine Veroeffentlichung")
+        elif notes and not has_release_workflow(base or "main"):  # #1685
+            _note("Hauptstand hat keine .github/workflows/release.yml: kein Warten")
+            print("RELEASE=none")
         elif notes:  # #1326: erst veroeffentlichen lassen, dann Hauptordner/Plugin-Staende
             _note(f"warte auf Veroeffentlichung ({', '.join(notes)}), hoechstens "
                   f"{RELEASE_WAIT_S // 60} min")
