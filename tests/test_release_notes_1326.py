@@ -502,6 +502,7 @@ def test_ship_wartet_auf_release(ship_repo, monkeypatch, capsys):
             return _r
 
         monkeypatch.setattr(ship, "wait_for_release", _wait)
+        monkeypatch.setattr(ship, "has_release_workflow", lambda *a, **k: True)
         monkeypatch.setattr(ship, "sync_main_folder", lambda: order.append("sync"))
         monkeypatch.setattr(ship, "start_plugin_refresh",
                             lambda *a, **k: order.append("refresh") or True)
@@ -532,4 +533,42 @@ def test_ship_wartet_auf_release(ship_repo, monkeypatch, capsys):
     monkeypatch.setattr(ship.shutil, "which", lambda n: f"/usr/bin/{n}")
     rc = ship.main(["--merge", "squash", "--interval", "1", "--timeout", "5"])
     assert rc == 0
+    assert order == ["merge", "sync", "refresh"], order
+
+
+def test_ship_ohne_release_workflow_kein_warten_1685(ship_repo, monkeypatch, capsys):
+    """#1685: Hat der Hauptstand keine release.yml, gibt --merge sofort RELEASE=none aus."""
+    work, other = ship_repo
+    ship = _load_ship()
+    monkeypatch.chdir(work)
+    assert ship.has_release_workflow("main") is False
+    (other / ".github" / "workflows").mkdir(parents=True)
+    (other / ".github" / "workflows" / "release.yml").write_text("name: release\n")
+    _commit(other, "release.yml")
+    _gc(other, "push", "-q", "origin", "main")
+    assert ship.has_release_workflow("main") is True
+    _gc(other, "rm", "-q", "-r", ".github")
+    _commit(other, "ohne release.yml")
+    _gc(other, "push", "-q", "origin", "main")
+
+    order = []
+    ok = subprocess.CompletedProcess([], 0, "", "")
+    for attr, value in (
+            ("ship_status", lambda *a, **k: None), ("stage_dialog", lambda *a, **k: None),
+            ("ensure_direct_trailer", lambda *a, **k: None),
+            ("current_branch", lambda: "feature"), ("default_branch", lambda: "main"),
+            ("push", lambda b: True), ("_gh", lambda *a: ok),
+            ("find_pr", lambda b: {"number": 5, "url": "u", "isDraft": False}),
+            ("_issue_number", lambda: 77), ("ensure_closes", lambda n, i: True),
+            ("wait_ci", lambda *a: ("green", [], {"mergeable": "MERGEABLE"})),
+            ("merge_pr", lambda *a: order.append("merge") or True),
+            ("pr_note_files", lambda base: ["changes/77-sieben.md"]),
+            ("wait_for_release", lambda *a, **k: order.append("wait") or True),
+            ("sync_main_folder", lambda: order.append("sync")),
+            ("start_plugin_refresh", lambda *a, **k: order.append("refresh") or True)):
+        monkeypatch.setattr(ship, attr, value)
+    monkeypatch.setattr(ship.shutil, "which", lambda n: f"/usr/bin/{n}")
+    rc = ship.main(["--merge", "squash", "--interval", "1", "--timeout", "5"])
+    assert rc == 0
+    assert "RELEASE=none" in capsys.readouterr().out
     assert order == ["merge", "sync", "refresh"], order
