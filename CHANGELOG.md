@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.127.10] - 2026-12-27
+
+### Fixed — qa_gate --run testet im Worktree den Worktree-Code (#1684)
+- Bei `src/`-Layout setzt `qa_gate.py --run` im Worktree `PYTHONPATH=<worktree>/src`, damit ein editable install der Hauptkopie (verlinkte `.venv`) den Worktree-Code nicht verdeckt.
+
 ## [4.127.9] - 2026-12-27
 
 ### Fixed — Sitzungs-Verweise gehen nicht mehr an den PO (#1652, #1683)
