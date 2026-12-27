@@ -1,0 +1,27 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0 -- /private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/ad688505-0c7b-49d4-a36f-1f3cc07df93d/scratchpad/v/bin/python3.15
+cachedir: .pytest_cache
+rootdir: /Users/hem/Developer/agent-os-openspec/.claude/worktrees/issue-1680
+plugins: xdist-3.9.0
+collecting ... collected 18 items
+
+tests/test_melden_1593.py::test_ac1_lokal_ohne_praefix PASSED            [  5%]
+tests/test_melden_1593.py::test_ac2_eigener_rechner PASSED               [ 11%]
+tests/test_melden_1593.py::test_ac3_hc_kennt_rechner PASSED              [ 16%]
+tests/test_melden_1593.py::test_ac4_ssh_weg_mit_umschlag PASSED          [ 22%]
+tests/test_melden_1593.py::test_ac4_ssh_ziel_heisst_wie_praefix PASSED   [ 27%]
+tests/test_melden_1593.py::test_ac4_ohne_terminal_kein_umschlag PASSED   [ 33%]
+tests/test_melden_1593.py::test_ac5_kein_weg PASSED                      [ 38%]
+tests/test_melden_1593.py::test_ac5_senden_scheitert PASSED              [ 44%]
+tests/test_melden_1593.py::test_ac6_kein_doppelter_umschlag PASSED       [ 50%]
+tests/test_melden_1593.py::test_main_ohne_argumente PASSED               [ 55%]
+tests/test_melden_1593.py::test_ac7_doku_nennt_befehl[core/agents/leitstand.md] PASSED [ 61%]
+tests/test_melden_1593.py::test_ac7_doku_nennt_befehl[docs/befehle/80-workflow.md] PASSED [ 66%]
+tests/test_melden_1593.py::test_ac7_doku_nennt_befehl[docs/bedienung.md] PASSED [ 72%]
+tests/test_melden_1593.py::test_workflow_kennt_befehl PASSED             [ 77%]
+tests/test_melden_1593.py::test_1666_eigener_rechner_per_hostname_s PASSED [ 83%]
+tests/test_melden_1593.py::test_1680_kurzname_als_anfang_des_eigenen_namens PASSED [ 88%]
+tests/test_melden_1593.py::test_1680_kurzer_praefix_und_fremder_rechner_bleiben_fremd PASSED [ 94%]
+tests/test_melden_1593.py::test_1680_echter_fremder_rechner_vor_namensanfang PASSED [100%]
+
+============================== 18 passed in 0.14s ==============================

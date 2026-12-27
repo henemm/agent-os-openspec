@@ -1,0 +1,19 @@
+# Lauf der neuen Tests gegen melden.py von origin/main (ohne Fix) – echter RED-Lauf
+F..                                                                      [100%]
+=================================== FAILURES ===================================
+_______________ test_1680_kurzname_als_anfang_des_eigenen_namens _______________
+
+m = <module 'melden' from '/private/tmp/claude-501/-Users-hem-Developer-agent-os-openspec/ad688505-0c7b-49d4-a36f-1f3cc07df93d/scratchpad/redroot/core/hooks/melden.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x107975220>
+
+    def test_1680_kurzname_als_anfang_des_eigenen_namens(m, monkeypatch):
+        """#1680: iMac heisst `imacm4`, die Adresse `imac/t1t`; hc kennt dort keine Rechner, leitstand.json kein `imac`."""
+        aufrufe = _fake(monkeypatch, rechner=["mbp", "henemm"])
+        ok, grund = m.senden("imac/t1t", "hallo")
+>       assert ok and grund == "lokal"
+E       assert (False)
+
+tests/test_melden_1593.py:137: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_melden_1593.py::test_1680_kurzname_als_anfang_des_eigenen_namens
+1 failed, 2 passed, 15 deselected in 0.02s
