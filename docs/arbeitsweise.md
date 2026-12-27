@@ -59,6 +59,7 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
 - **Präferenzen sofort im Repo festhalten.** Äußert Henning eine Vorgabe, gehört sie in derselben
   Antwort in `CLAUDE.md` oder diese Datei. Lokales Gedächtnis allein reicht nicht, Cloud-Sitzungen
   sehen es nicht.
+- **Nichts geht an den PO, bevor der echte Weg belegt ist (#1683).** Was er selbst benutzen soll (Link, Knopf, Karte, Befehl), setzt oder zeigt keine Sitzung ein, bevor der echte Weg so belegt ist, wie er ihn benutzt. „Beleg beim ersten Einsatz im Betrieb“ ist kein Abschlussgrund: lässt sich der Weg nicht automatisiert belegen, bleibt die Funktion abgeschaltet und das Ticket offen, und der PO erfährt das; ein Ticket mit offenem Nachweis wird nicht geschlossen, solange seine Funktion schon an den PO ausgespielt wird.
 - Nach einem abgeschlossenen Auftrag (gemergt, Issues aktuell) auf `/clear` hinweisen, mit einem
   Satz, was die nächste Sitzung als Erstes aufgreift.
 

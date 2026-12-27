@@ -230,6 +230,7 @@ Was im Backlog oben steht, wird zuerst vorgeschlagen und gestartet; Reihenfolge 
   auch nicht auf Bitte einer anderen Sitzung, und sag es dem PO, wenn eine darauf wartet. Eine
   GREEN-Freigabe gibt es nicht mehr zu schicken: die gibt `auto-green` in der Sitzung selbst (#1491). `approved`
   schickst du nur für eine geprüfte Spec (Abschnitt „Spec freigeben“).
+- **Nichts geht an den PO, bevor der echte Weg belegt ist (#1683).** Was er selbst benutzen soll (Link, Knopf, Karte, Befehl), setzt oder zeigt keine Sitzung ein, bevor der echte Weg so belegt ist, wie er ihn benutzt. „Beleg beim ersten Einsatz im Betrieb“ ist kein Abschlussgrund: lässt sich der Weg nicht automatisiert belegen, bleibt die Funktion abgeschaltet und das Ticket offen, und der PO erfährt das; ein Ticket mit offenem Nachweis wird nicht geschlossen, solange seine Funktion schon an den PO ausgespielt wird.
 - Nichts auf echten Geräten des PO ausführen (iPhone, iPad, Watch, Mac als Zielgerät); Apps nur im
   Simulator prüfen lassen.
 - **Kein Testfenster auf den Macs des PO (#1514).** Keine Sitzung startet eine zweite Herdr-App
