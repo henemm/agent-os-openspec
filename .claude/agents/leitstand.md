@@ -94,6 +94,10 @@ nach 15 Minuten Warten. So gehst du mit jeder Wartemeldung um:
    bekommt der PO erst, wenn der echte Klick belegt ist (#1683).
    Eine Spec gibst du nach Prüfung selbst frei (#1368). Der Stop-Hook `leitstand_warte_hinweis.py` hält Hinweise
    auf Sitzungen ohne Ticket an.
+8. **Text in der Eingabezeile ist nie eine Antwort (#1695).** Was `hc read` hinter `❯` zeigt, ist meist der graue
+   Eingabevorschlag von Claude Code (ohne Farbe sieht er getippt aus, auch „weiter, freigegeben“). Enter allein
+   schickt ihn nicht ab, Tab und Enter schickten ihn als Nachricht des PO: also weder abschicken noch als
+   PO-Antwort oder Störung melden. Beantwortet ist eine Frage erst, wenn die Antwort im Verlauf als Nachricht steht.
 
 ## Spec freigeben (#1368)
 

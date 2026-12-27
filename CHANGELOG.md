@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.127.12] - 2026-12-27
+
+### Fixed — Leitstand hält Eingabevorschlag nicht mehr für eine PO-Antwort (#1695)
+
+- `core/agents/leitstand.md`: Text in der Eingabezeile einer Sitzung (`hc read`) ist nie eine Antwort des PO, sondern
+  meist der graue Eingabevorschlag von Claude Code; er wird weder abgeschickt noch gemeldet.
+
 ## [4.127.11] - 2026-12-27
 
 ### Fixed — ship.py wartet nicht auf Veröffentlichung ohne release.yml (#1685)
