@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.127.11] - 2026-12-27
+
+### Fixed — ship.py wartet nicht auf Veröffentlichung ohne release.yml (#1685)
+- `ship.py --merge` wartet nur dann auf eine Veröffentlichung, wenn der Hauptstand `.github/workflows/release.yml` hat; sonst sofort `RELEASE=none`.
+
 ## [4.127.10] - 2026-12-27
 
 ### Fixed — qa_gate --run testet im Worktree den Worktree-Code (#1684)
