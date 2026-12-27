@@ -128,3 +128,26 @@ def test_1666_eigener_rechner_per_hostname_s(m, monkeypatch):
     ok, grund = melden.senden("neuer-mac/t7v", "hallo")
     assert ok and grund == "lokal"
     assert _sends(aufrufe) == [("", ["send", "--force", "t7v", "hallo"])]
+
+
+def test_1680_kurzname_als_anfang_des_eigenen_namens(m, monkeypatch):
+    """#1680: iMac heisst `imacm4`, die Adresse `imac/t1t`; hc kennt dort keine Rechner, leitstand.json kein `imac`."""
+    aufrufe = _fake(monkeypatch, rechner=["mbp", "henemm"])
+    ok, grund = m.senden("imac/t1t", "hallo")
+    assert ok and grund == "lokal"
+    assert _sends(aufrufe) == [("", ["send", "--force", "t1t", "hallo"])]
+
+
+def test_1680_kurzer_praefix_und_fremder_rechner_bleiben_fremd(m, monkeypatch):
+    _fake(monkeypatch)
+    ok, _ = m.senden("im/t1t", "hallo")  # zu kurz
+    assert not ok
+    ok, _ = m.senden("macbook-pro/t1g7", "hallo")  # kein Namensanfang
+    assert not ok
+
+
+def test_1680_echter_fremder_rechner_vor_namensanfang(m, monkeypatch):
+    """Ein per ssh erreichbarer Rechner `imac` geht vor der Namensanfang-Vermutung."""
+    _fake(monkeypatch, rechner=["imac"])
+    ok, grund = m.senden("imac/t1t", "hallo")
+    assert ok and grund == "ssh imac"
