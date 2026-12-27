@@ -140,7 +140,7 @@ LEAKY_SUITES = ["tests/test_sync_main_169.py", "tests/test_session_singleton_gua
 def _clone_with_worktree_state(dest: Path) -> Path:
     """Lokaler Klon dieses Repos; Hooks und die geprueften Testdateien kommen
     im aktuellen Stand des Arbeitsbaums hinein (auch ungesichert)."""
-    _git(["clone", "--local", "--quiet", str(REPO_ROOT), str(dest)], REPO_ROOT)
+    _git(["clone", "--local", "--no-hardlinks", "--quiet", str(REPO_ROOT), str(dest)], REPO_ROOT)
     shutil.copytree(REPO_ROOT / "core", dest / "core", dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("__pycache__"))
     for rel in [*LEAKY_SUITES, "tests/conftest.py"]:
