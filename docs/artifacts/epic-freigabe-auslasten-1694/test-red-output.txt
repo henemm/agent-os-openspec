@@ -1,0 +1,90 @@
+.................F...F.F..FFF..FFFFF.                                    [100%]
+=================================== FAILURES ===================================
+_________________ test_ac3_faellige_pruefung_weckt_unter_soll __________________
+tests/test_leitstand_auslasten_1560.py:207: in test_ac3_faellige_pruefung_weckt_unter_soll
+    assert "startbar: #7, #9" in err  # #1694 AC-3: auch im Wecktext der Prüfung
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert 'startbar: #7, #9' in 'Auslastungsprüfung: 1 Plätze frei (automatische Meldung von Herdr, nicht vom PO); offene Tickets ohne Sitzung prüfen und starten, siehe Abschnitt „Auslasten“ in leitstand.md.\nAuslastung: bauend 1 von 2, 1 Plätze frei\n'
+_____________ test_1694_anleitung_auslasten_nur_freigegebene_epics _____________
+tests/test_leitstand_auslasten_1560.py:257: in test_1694_anleitung_auslasten_nur_freigegebene_epics
+    assert "epic:freigegeben" in klein
+E   AssertionError: assert 'epic:freigegeben' in '\nfreie plätze bleiben nicht leer (#1560). jede wartemeldung endet mit der zeile „auslastung: bauend\nx von y, z plät...ine handlung des leitstands: zurückhalten ohne sachlichen grund gibt es nur auf\n  ausdrückliche anordnung des po.\n\n'
+______________ test_1694_bedienung_auslastung_nennt_epic_freigabe ______________
+tests/test_leitstand_auslasten_1560.py:282: in test_1694_bedienung_auslastung_nennt_epic_freigabe
+    assert any("epic:freigegeben" in a for a in absatz)
+E   assert False
+E    +  where False = any(<generator object test_1694_bedienung_auslastung_nennt_epic_freigabe.<locals>.<genexpr> at 0x109a0e500>)
+_______________ test_1694_signatur_nur_teile_freigegebener_epics _______________
+tests/test_leitstand_auslasten_1560.py:356: in test_1694_signatur_nur_teile_freigegebener_epics
+    assert lw.startbar_signatur(sitzungen) == "7,9"
+E   AssertionError: assert '7,8,9,10,11,12,15,17' == '7,9'
+E     
+E     - 7,9
+E     + 7,8,9,10,11,12,15,17
+_______________ test_1694_signatur_ohne_freigegebenes_epic_leer ________________
+tests/test_leitstand_auslasten_1560.py:364: in test_1694_signatur_ohne_freigegebenes_epic_leer
+    assert lw.startbar_signatur({}) == ""
+E   AssertionError: assert '8,12' == ''
+E     
+E     + 8,12
+___________________ test_1694_signatur_alle_teile_ruhen_leer ___________________
+tests/test_leitstand_auslasten_1560.py:371: in test_1694_signatur_alle_teile_ruhen_leer
+    assert lw.startbar_signatur({}) == ""
+E   AssertionError: assert '7' == ''
+E     
+E     + 7
+______________________ test_1642_leere_menge_bleibt_stumm ______________________
+tests/test_leitstand_auslasten_1560.py:400: in test_1642_leere_menge_bleibt_stumm
+    welt.still(p, 30)  # Frist mehrfach um
+    ^^^^^^^^^^^^^^^^^
+tests/test_leitstand_warten_1209.py:122: in still
+    self.runden(n)
+tests/test_leitstand_warten_1209.py:118: in runden
+    assert time.monotonic() < bis, "keine Abfragen"
+E   AssertionError: keine Abfragen
+E   assert 2080415.464466375 < 2080415.463940333
+E    +  where 2080415.464466375 = <built-in function monotonic>()
+E    +    where <built-in function monotonic> = time.monotonic
+______________ test_1694_ohne_freigabe_weckt_erste_pruefung_nicht ______________
+tests/test_leitstand_auslasten_1560.py:410: in test_1694_ohne_freigabe_weckt_erste_pruefung_nicht
+    welt.still(p, 8)
+tests/test_leitstand_warten_1209.py:122: in still
+    self.runden(n)
+tests/test_leitstand_warten_1209.py:118: in runden
+    assert time.monotonic() < bis, "keine Abfragen"
+E   AssertionError: keine Abfragen
+E   assert 2080435.47992925 < 2080435.478015916
+E    +  where 2080435.47992925 = <built-in function monotonic>()
+E    +    where <built-in function monotonic> = time.monotonic
+_______________________ test_1694_freigabe_spaeter_weckt _______________________
+tests/test_leitstand_auslasten_1560.py:419: in test_1694_freigabe_spaeter_weckt
+    welt.still(p, 8)
+tests/test_leitstand_warten_1209.py:122: in still
+    self.runden(n)
+tests/test_leitstand_warten_1209.py:118: in runden
+    assert time.monotonic() < bis, "keine Abfragen"
+E   AssertionError: keine Abfragen
+E   assert 2080455.504356958 < 2080455.491376083
+E    +  where 2080455.504356958 = <built-in function monotonic>()
+E    +    where <built-in function monotonic> = time.monotonic
+_________________ test_1694_wartemeldung_nennt_startbare_teile _________________
+tests/test_leitstand_auslasten_1560.py:434: in test_1694_wartemeldung_nennt_startbare_teile
+    assert "startbar: #7, #9" in err
+E   AssertionError: assert 'startbar: #7, #9' in 'Wartemeldung (automatische Meldung von Herdr, nicht vom PO):\n- t6: Sitzung t6: Freigabe der Spec\nAuslastung: bauend 1 von 2, 1 Plätze frei\n'
+____________ test_1694_wartemeldung_ohne_freigabe_nichts_zu_fuellen ____________
+tests/test_leitstand_auslasten_1560.py:444: in test_1694_wartemeldung_ohne_freigabe_nichts_zu_fuellen
+    assert "kein Teil eines freigegebenen Epics startbar, nichts zu füllen" in err
+E   AssertionError: assert 'kein Teil eines freigegebenen Epics startbar, nichts zu füllen' in 'Wartemeldung (automatische Meldung von Herdr, nicht vom PO):\n- t6: Sitzung t6: Frage\nAuslastung: bauend 1 von 2, 1 Plätze frei\n'
+=========================== short test summary info ============================
+FAILED tests/test_leitstand_auslasten_1560.py::test_ac3_faellige_pruefung_weckt_unter_soll
+FAILED tests/test_leitstand_auslasten_1560.py::test_1694_anleitung_auslasten_nur_freigegebene_epics
+FAILED tests/test_leitstand_auslasten_1560.py::test_1694_bedienung_auslastung_nennt_epic_freigabe
+FAILED tests/test_leitstand_auslasten_1560.py::test_1694_signatur_nur_teile_freigegebener_epics
+FAILED tests/test_leitstand_auslasten_1560.py::test_1694_signatur_ohne_freigegebenes_epic_leer
+FAILED tests/test_leitstand_auslasten_1560.py::test_1694_signatur_alle_teile_ruhen_leer
+FAILED tests/test_leitstand_auslasten_1560.py::test_1642_leere_menge_bleibt_stumm
+FAILED tests/test_leitstand_auslasten_1560.py::test_1694_ohne_freigabe_weckt_erste_pruefung_nicht
+FAILED tests/test_leitstand_auslasten_1560.py::test_1694_freigabe_spaeter_weckt
+FAILED tests/test_leitstand_auslasten_1560.py::test_1694_wartemeldung_nennt_startbare_teile
+FAILED tests/test_leitstand_auslasten_1560.py::test_1694_wartemeldung_ohne_freigabe_nichts_zu_fuellen
+11 failed, 26 passed in 71.03s (0:01:11)
