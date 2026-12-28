@@ -212,6 +212,13 @@ def test_ac5_geschlossene_wird_uebersprungen(app, weg):
 
 
 @braucht_node
+def test_ac5_knoepfe_werden_neu_gezeichnet_wenn_das_ziel_wegfaellt(app):
+    erg = app("""zeige("A", "B"); takt(); let n = 0; cx.notify = () => { n += 1; }; takt(); const ruhe = n;
+      beende("A"); takt(); fertig([ruhe, n > ruhe, knopf("lw-zurueck")?.blass]);""")
+    assert erg == [0, True, 0.4]
+
+
+@braucht_node
 def test_ac5_zielsuche(rein):
     erg = rein("""const ohne = (...tot) => ({ lebt: a => !tot.includes(a), aktuell: 'C' });
       const x = v(2, 'A', 'B', 'C', 'D', 'E'), vorher = JSON.stringify(x);

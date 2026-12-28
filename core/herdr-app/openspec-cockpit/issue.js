@@ -58,7 +58,7 @@ export function ticketKandidaten(s, ort, gemerkt) {
 // Ticket der Leiste (#1367): das erste, das es gibt; ladend oder „nicht erreichbar“ zählt als Treffer, unbekannte entfallen.
 // `ort` { zweig, workflow, eigen } ist undefined, solange er nicht gelesen ist. `gemerkt` ({ adresse: { nr, zweig } }) behält
 // jedes bestätigte Ticket samt Zweig, aber erst mit gelesenem Ort, und gilt nur auf demselben Zweig (F009).
-// `getrennt`: GitHub nicht erreichbar, ohne Repo-Liste. `art` des gezeigten Tickets, `da`: bestätigt (nur dann in den Verlauf).
+// `getrennt`: GitHub nicht erreichbar, ohne Repo-Liste. `art` des gezeigten Tickets, `da`: bestätigt.
 export function sitzungsTicket(s, { ort, gemerkt = {}, issues = {}, issueVon, getrennt = false }) {
   const a = text(s?.address), zweig = text(ort?.zweig), alt = gemerkt[a];
   const nummern = ticketKandidaten(s, ort, alt && text(alt.zweig) === zweig ? alt.nr : "");
@@ -68,10 +68,10 @@ export function sitzungsTicket(s, { ort, gemerkt = {}, issues = {}, issueVon, ge
     getrennt: !i && Boolean(getrennt) && nummern.length > 0 && !liste.length };
 }
 
-// Zustand der Spalte (#1367): "da" (Ticket bestätigt, nicht erreichbar, Leitstand oder zurückgeblättert), "offen" (wird noch
+// Zustand der Spalte (#1367): "da" (Ticket bestätigt, nicht erreichbar oder Leitstand), "offen" (wird noch
 // geprüft: Repo-Namen, Zweig/Workflow oder Ticket laden) oder "leer" (kein Ticket: die Spalte klappt weg).
-export function spalteZustand({ s, wahl, aelter, bereit, ortGeladen }) {
-  if (aelter || istLeitstand(s)) return "da";
+export function spalteZustand({ s, wahl, bereit, ortGeladen }) {
+  if (istLeitstand(s)) return "da";
   if (!bereit) return "offen";
   if (wahl?.getrennt) return "da";
   if (wahl?.i) return ["da", "getrennt"].includes(wahl.art) ? "da" : "offen";
@@ -223,15 +223,19 @@ export const ticketKnopf = ({ an, zustand }) => an === false && zustand === "da"
 // Hauptüberschrift der Ticket-Leiste (#1278): das Projekt der gewählten Sitzung; leer, wenn keines bekannt ist.
 export const ticketProjekt = s => (text(s?.projekt) === "Ohne Projekt" ? "" : text(s?.projekt).trim());
 
-// Ticket-Verlauf der Leiste (#1310), wie im Browser: Zustand { liste, pos }, nie verändert, immer neu geliefert.
+// Verlauf der gezeigten Sitzungen (#1707), wie im Browser: Zustand { liste, pos }, nie verändert, immer neu geliefert; `key` = Adresse.
 const VERLAUF_MAX = 50;
 export const verlaufNeu = () => ({ liste: [], pos: -1 });
 export function verlaufErfassen(v, eintrag) {
-  if (!text(eintrag?.key) || v.liste[v.pos]?.key === eintrag.key) return v; // ohne Ticket nichts, Doppelte direkt hintereinander einmal
+  if (!text(eintrag?.key) || v.liste[v.pos]?.key === eintrag.key) return v; // Doppelte direkt hintereinander einmal
   const liste = [...v.liste.slice(0, v.pos + 1), eintrag].slice(-VERLAUF_MAX); // der Teil hinter pos fällt weg
   return { liste, pos: liste.length - 1 };
 }
-export const verlaufSpringen = (v, schritt) => ({ ...v, pos: Math.max(Math.min(0, v.liste.length - 1), Math.min(v.liste.length - 1, v.pos + schritt)) });
-export const verlaufEnde = v => ({ ...v, pos: v.liste.length - 1 });
-export const verlaufEintrag = v => v.liste[v.pos] ?? null;
-export const verlaufZeigt = v => ({ zurueck: v.pos > 0, vor: v.pos < v.liste.length - 1, aelter: v.pos < v.liste.length - 1, nr: v.pos + 1, von: v.liste.length });
+// Nächste noch laufende andere Sitzung in Richtung `schritt` (-1 oder 1); null, wenn es dort keine gibt.
+export function verlaufZiel(v, schritt, { lebt, aktuell }) {
+  for (let pos = v.pos + schritt; v.liste[pos]; pos += schritt) {
+    const eintrag = v.liste[pos];
+    if (eintrag.key !== aktuell && lebt(eintrag.key)) return { pos, eintrag };
+  }
+  return null;
+}
