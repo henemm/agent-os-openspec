@@ -30,4 +30,5 @@ def test_ac2_implement_anleitung_tech_lead_klaert():
 def test_ac3_claude_md_adversary_limit():
     s = _t("CLAUDE.md")
     assert "AMBIGUOUS → User fragen" not in s
-    assert "Auslegung" in s and "Klarstellungen" in s
+    # #1714: CLAUDE.md nach Projektvorlage ohne Phasen; das Adversary-Limit steht in
+    # 50-implement (geprüft in AC-2), nicht mehr in CLAUDE.md.

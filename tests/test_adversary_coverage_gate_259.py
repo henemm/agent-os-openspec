@@ -895,9 +895,9 @@ def test_ac15_constants_have_single_source_in_hook_utils():
     ("core/agents/implementation-validator.md", ["required-files"]),
     ("core/commands/60-validate.md", ["BROKEN", "phase6_implement"]),
     ("docs/architektur.md", ["required-files"]),
-    ("CLAUDE.md", ["#259"]),
+    # #1714: CLAUDE.md nach Projektvorlage ohne Phasen, daher kein Eintrag mehr.
     ("docs/WORKFLOW_GUIDE.md", ["required-files"]),
-], ids=["50-implement", "validator", "60-validate", "architektur", "claude-md",
+], ids=["50-implement", "validator", "60-validate", "architektur",
         "workflow-guide"])
 def test_ac16_docs_describe_coverage_gate(rel, tokens):
     text = (REPO_ROOT / rel).read_text()
