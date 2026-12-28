@@ -500,7 +500,8 @@ def _rule_text(rel: str) -> str:
     return text
 
 
-@pytest.mark.parametrize("rel", ["CLAUDE.md", "core/commands/50-implement.md",
+# #1714: CLAUDE.md nach Projektvorlage ohne Phasen, Regelwortlaut nur noch im Befehl.
+@pytest.mark.parametrize("rel", ["core/commands/50-implement.md",
                                  "skills/50-implement/SKILL.md"])
 def test_regelwortlaut_in_anleitungen(rel):
     text = _rule_text(rel)
