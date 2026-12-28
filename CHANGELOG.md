@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.129.0] - 2026-12-28
+
+### Added — Leitstand: zwischen Sitzungen zurück und vor (#1707)
+
+- In „Klassisch“ führen die Knöpfe `<` und `>` neben dem Umschalter oder ⌘Ö und ⌘Ä zur vorher gezeigten Sitzung und wieder vor.
+  Beim Darüberfahren steht dort das Ziel; geschlossene Sitzungen werden übersprungen.
+- „Klassisch“ zeigt nur noch das Suchfeld der App, und der Hinweis „Ein Klick links führt zurück“ entfällt.
+- Die rechte Leiste folgt immer der gezeigten Sitzung; ihre Pfeile und das gelbe Band „Älteres Ticket“ (#1310) entfallen.
+- Damit die Tasten wirken, den Leitstand einmal neu einrichten (`herdr_app_cockpit.py einrichten`). Eigene Tastenbelegungen bleiben.
+
 ## [4.128.0] - 2026-12-28
 
 ### Added — Herdr-App: Bilder dieser Sitzung fenstergroß zeigen (#1693)
