@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.129.3] - 2026-12-28
+
+### Fixed — secret_egress_guard erlaubt Umleitung nach ~/.claude/openspec-kontext (#1720)
+- Schreiben per `>`/`>>` in den Ordner `~/.claude/openspec-kontext/` (gesicherter Stand vor `/clear`) wird nicht mehr blockiert; andere Ziele unter `~/.claude/` bleiben gesperrt.
+
 ## [4.129.2] - 2026-12-28
 
 ### Fixed — Ablauf-Schalter behält Kontext-Leeren und Leitstand (#1710)
