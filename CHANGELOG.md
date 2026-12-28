@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.129.1] - 2026-12-28
+
+### Changed — Gemeinsame Vorlage für Projekt-CLAUDE.md (#1714)
+- Neue Vorlage `templates/projekt-claude-md.md`: Rollen (PO bestimmt Was und Warum, Claude entscheidet Wie), Qualitätsvorgaben und Ablauf je Ticket ohne Phasen und ohne Freigabewörter; der Rollen-Block steht in jedem Projekt wortgleich.
+- Die CLAUDE.md dieses Repos folgt der Vorlage: Phasen, Adversary-Limit und Workflow-Zustand sind daraus entfernt, Projektfakten (Tests, Ausliefern, Hook-Regeln, generierte Dateien) bleiben. Tests, die Phasenregeln in der CLAUDE.md festhielten, prüfen sie nur noch in den Befehlen.
+
 ## [4.129.0] - 2026-12-28
 
 ### Added — Leitstand: zwischen Sitzungen zurück und vor (#1707)
