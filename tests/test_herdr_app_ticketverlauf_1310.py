@@ -1,4 +1,4 @@
-"""Ticket-Verlauf der Ticket-Leiste (#1310). Logik über node, Quelltext-Vertrag für Tasten; erfundene Daten.
+"""Verlauf (#1310), seit #1707 für die gezeigten Sitzungen in „Klassisch“. Logik über node; erfundene Daten.
 
 Festgelegte Schnittstelle in issue.js (rein, ohne Zugriff auf die App, Zustand wird nie verändert, sondern neu geliefert):
 - verlaufNeu() -> { liste: [], pos: -1 }
@@ -9,10 +9,8 @@ Festgelegte Schnittstelle in issue.js (rein, ohne Zugriff auf die App, Zustand w
 - verlaufEnde(v) -> v' mit pos am Ende („Zur aktuellen Sitzung“).
 - verlaufEintrag(v) -> Eintrag an pos | null.
 - verlaufZeigt(v) -> { zurueck, vor, aelter, nr, von }.
-main.js: eigene fokussierbare Fläche der Leiste (`this.hv`), Pfeiltasten nur dort; `befehl()` bleibt für `ticket` unverändert.
 """
 import json
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -73,7 +71,7 @@ def test_kein_mitfolgen_beim_zurueckblaettern(js):  # AC-3
       const z = i.verlaufZeigt(v);
       return [z, i.verlaufEintrag(v).nr, i.verlaufEintrag(v).repos, i.verlaufEintrag(v).projekt, v.liste.length];""")
     assert erg[0]["aelter"] is True and (erg[0]["nr"], erg[0]["von"]) == (2, 3)
-    assert erg[1:] == ["2", ["henemm/shop"], "Shop", 3]  # die Leiste zeigt den Eintrag an pos, erfasst wird nur, wenn aelter falsch ist (main.js)
+    assert erg[1:] == ["2", ["henemm/shop"], "Shop", 3]
 
 
 @braucht_node
@@ -95,26 +93,9 @@ def test_abschneiden_und_grenze(js):  # AC-6
     assert erg[2:5] == [50, "11", "60"] and erg[5]["nr"] == 50 and erg[5]["von"] == 50
 
 
-def quelle(name):
-    return (CORE / name).read_text(encoding="utf-8")
-
-
-def test_tasten_nur_mit_fokus():  # AC-5 (Quelltext-Vertrag)
-    main = quelle("main.js")
-    assert re.search(r"this\.hv\s*=\s*cx\.focus_handle\(\)", main), "eigener Fokus-Handle der Leiste fehlt"
-    kopf = main[main.index("  ticketSeite(t, alle) {"):main.index("  ticketSchalten() {")]
-    assert "track_focus(this.hv)" in kopf, "die Leiste nimmt den Fokus nicht an"
-    assert re.search(r'on_key_down\([^)]*\)?\s*=>', kopf) and '"left"' in kopf and '"right"' in kopf, "Pfeiltasten fehlen in der Leiste"
-    assert "verlaufSpringen" in kopf and "Älteres Ticket" in main and "Zur aktuellen Sitzung" in main
-    assert '"Zurück"' in kopf and '"Vorwärts"' in kopf
-    # befehl() fasst den Teil „ticket“ nicht an: kein Fokus auf die Leiste von sich aus
-    befehl = main[main.index("  befehl("):]
-    befehl = befehl[:befehl.index("\n  }\n")]
-    assert "hv" not in befehl
-
-
-def test_band_gelb_hinterlegt_1363():  # #1363: Band wie Entwurf A gelb hinterlegt, nicht neutral
-    main = quelle("main.js")
-    band = main[main.index("  ticketBand(t, z) {"):main.index("  blaettern(schritt, cx) {")]
-    assert re.search(r"\.bg\(`\$\{gelb\}[0-9a-fA-F]{2}`\)", band), "Band hat keine gelbe Fläche"
-    assert ".bg(t.raised)" not in band, "Band ist noch neutral hinterlegt"
+# Seit #1707 blättert die Kopfzeile durch Sitzungen; Pfeile, Pfeiltasten und Band der Leiste sind weg.
+# Das Verhalten prüft tests/test_herdr_app_sitzungsverlauf_1707.py (AC-7).
+def test_leiste_ohne_eigene_tastatur_und_band():
+    main = (CORE / "main.js").read_text(encoding="utf-8")
+    for rest in ("this.hv", "ticketBand", "blaettern(", "lw-t-zurueck", "lw-t-vor", "Älteres Ticket", "Zur aktuellen Sitzung"):
+        assert rest not in main, rest

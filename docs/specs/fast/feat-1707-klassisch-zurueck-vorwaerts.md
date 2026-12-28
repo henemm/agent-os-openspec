@@ -49,3 +49,7 @@ vom 28.12.2026, `docs/artifacts/feat-1707-klassisch-zurueck-vorwaerts/entwurf-he
 
 - AC-1 bis AC-8 belegt, betroffene Tests und CI grün, `docs/bedienung.md` angepasst, Notizdatei `changes/1707-*.md` dabei.
 - Version veröffentlicht; der Schritt für AC-9 steht im Issue.
+
+## Klarstellungen
+
+- PO-Vorgabe vom 28.12.2026 („ich will buttons (< und >) mit tastatur-kürzeln“): Die beiden Knöpfe tragen die Zeichen `<` und `>` statt ← →. Der Tooltip nennt Kürzel und Ziel („Zurück zu #118 Versandkosten (⌘Ö)“, „Vor zu #120 Gutscheine (⌘Ä)“), ohne Ziel „Zurück“ bzw. „Vorwärts“.

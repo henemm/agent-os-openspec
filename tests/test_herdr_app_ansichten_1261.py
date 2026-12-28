@@ -156,6 +156,7 @@ class TestEinrichten:
             # seit #1380 ohne „Entscheidungen“: ⌘2 ist „Klassisch“, ⌘3 der Backlog, ⌘4 entfällt
             neu = json.loads(pfad.read_text())["layout:leitstand"]
             assert (neu["cmd-2"], neu["cmd-3"], "cmd-4" in neu) == ("openspec-cockpit.klassisch", "openspec-cockpit.backlog", False)
+            assert (neu.get("cmd-ö"), neu.get("cmd-ä")) == ("openspec-cockpit.zurueck", "openspec-cockpit.vor")  # #1707
 
     def test_entfernen_raeumt_bilder_auf(self, heim):
         heim("einrichten")
