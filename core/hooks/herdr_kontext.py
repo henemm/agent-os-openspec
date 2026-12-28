@@ -43,7 +43,7 @@ from herdr_needs_you import (_ANSI_RE, _textzeilen, geraet, kurztext,  # noqa: E
 from hook_utils import (auftrag_autark_open, context_bucket, context_budget_settings,  # noqa: E402
                         context_cut_note, context_stop_applies, context_tokens_from_transcript,
                         context_usage_dir, effective_context_threshold, find_project_root,
-                        framework_disabled, record_context_usage, _de_thousands)
+                        record_context_usage, _de_thousands)
 
 FRIST_S = 600.0
 RUHE_S = 600.0  # so lange muss angefangener Text unveraendert stehen (Ersatzsitzung)
@@ -157,7 +157,8 @@ def ziel() -> "tuple[str, str] | None":
     if _abgeschaltet() or not context_budget_settings()["enabled"]:
         return None
     target = herdr_bridge._app_target()
-    if target is None or framework_disabled():
+    # #1710: `framework: enabled: false` schaltet nur den Ablauf ab, nicht das Kontext-Leeren
+    if target is None:
         return None
     if not (os.environ.get("OPENSPEC_KONTEXT_GERAET") or geraet()):
         return None
@@ -256,8 +257,6 @@ def track_context(payload: dict, root) -> "str | None":
 def post(payload: dict) -> None:
     if not isinstance(payload, dict) or payload.get("tool_name") == "Bash":
         return  # Bash misst post_bash.py
-    if framework_disabled():
-        return
     note = track_context(payload, find_project_root())
     if note:
         print(json.dumps({"hookSpecificOutput": {

@@ -49,7 +49,6 @@ def hnu(tmp_path, monkeypatch):
     monkeypatch.delenv("HC_TERMINAL_SOCKET", raising=False)
     monkeypatch.setenv("HC_TERMINAL_ID", "t9")
     monkeypatch.setattr(mod.herdr_env, "hc_binary", lambda: "/stub/hc")
-    monkeypatch.setattr(mod, "framework_disabled", lambda: False)
     monkeypatch.setattr(mod, "geraet", lambda: str(dev))
     import workflow  # noqa: PLC0415 — #1205: kein echter aktiver Workflow im Test
     monkeypatch.setattr(workflow, "read_active_workflow_fast", lambda: None)
@@ -196,8 +195,8 @@ def test_ac3_claude_keeps_working_sends_nothing(hnu):
 
 # --- AC-4 ---------------------------------------------------------------------
 
-@pytest.mark.parametrize("case", ["old_herdr", "no_app", "no_binary", "no_device", "disabled",
-                                  "no_socket"])
+@pytest.mark.parametrize("case", ["old_herdr", "no_app", "no_binary", "no_device",
+                                  "no_socket"])  # #1710: framework_disabled() ist kein Grund mehr
 def test_ac4_inactive_does_nothing(hnu, monkeypatch, tmp_path, case):
     if case == "old_herdr":
         monkeypatch.setenv("HERDR_ENV", "1")
@@ -207,8 +206,6 @@ def test_ac4_inactive_does_nothing(hnu, monkeypatch, tmp_path, case):
         monkeypatch.setattr(hnu.herdr_env, "hc_binary", lambda: None)
     elif case == "no_device":
         monkeypatch.setattr(hnu, "geraet", lambda: None)
-    elif case == "disabled":
-        monkeypatch.setattr(hnu, "framework_disabled", lambda: True)
     elif case == "no_socket":
         monkeypatch.setenv("HC_TERMINAL_SOCKET", str(tmp_path / "fehlt.sock"))
     for event in ("Stop", "UserPromptSubmit", "SessionEnd"):

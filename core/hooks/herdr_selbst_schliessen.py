@@ -29,7 +29,6 @@ if str(_HOOK_DIR) not in sys.path:
     sys.path.insert(0, str(_HOOK_DIR))
 
 from herdr_needs_you import DU_LINE_RE, _textzeilen, geraet, hc_status  # noqa: E402,F401
-from hook_utils import framework_disabled  # noqa: E402
 
 _ERLEDIGT_RE = re.compile(r"^\s*✅️?\s*Erledigt")
 _LAEUFT_RE = re.compile(r"^\s*⏳️?\s*Läuft noch")
@@ -223,7 +222,7 @@ def _ziel() -> "tuple[str, str] | None":
     if _abgeschaltet():
         return None
     target = herdr_bridge._app_target()
-    if target is None or framework_disabled() or not geraet():
+    if target is None or not geraet():  # #1710: auch bei `framework: enabled: false`
         return None
     return target
 

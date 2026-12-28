@@ -93,12 +93,11 @@ def ausgabe(ereignis: str, text: str) -> str:
 def main() -> None:
     try:
         import herdr_env
-        from hook_utils import framework_disabled
 
         payload = json.loads(sys.stdin.read())
         ereignis = payload.get("hook_event_name")
         terminal, hc = herdr_env.hc_terminal(), herdr_env.hc_binary()
-        if ereignis not in EREIGNISSE or not terminal or not hc or framework_disabled():
+        if ereignis not in EREIGNISSE or not terminal or not hc:
             return
         text = rollentext()
         stand = hashlib.sha256(text.encode("utf-8")).hexdigest()

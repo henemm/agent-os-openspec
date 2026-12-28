@@ -240,7 +240,7 @@ stop_lock:
 autonomy:
   mode: auto                   # weniger Rückfragen
 framework:
-  enabled: false               # Ablauf ganz aus; Schutz für Zugangsdaten und Worktree-Pflicht bleiben
+  enabled: false               # Ablauf ganz aus; Schutz für Zugangsdaten, Worktree-Pflicht, Kontext-Leeren und Leitstand bleiben
 worktree:
   required: false              # Sitzungen dürfen im Hauptordner schreiben
 main_folder:
