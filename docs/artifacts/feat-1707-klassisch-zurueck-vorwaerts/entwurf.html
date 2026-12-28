@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Entwurf #1707: Zurück und Vorwärts zwischen Sitzungen</title>
+<!-- Nur erfundene Daten. Rendern: rendern.sh -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{--bg:#f1f1ee;--karte:#fff;--sel:#e0e0dd;--text:#121214;--leise:#717173;--dim:#9a9a9c;--rand:#dcdcda;--schalter:#e6e6e3;--aktiv:#d6d6d3;
+font:13px/1.5 "Inter","Helvetica Neue",Arial,sans-serif;background:#fff;color:var(--text);width:1480px;padding:32px 40px}
+h2{font-size:21px;font-weight:600;margin:0 0 3px}.sub{color:var(--leise);font-size:14.5px;margin-bottom:12px}section{margin-bottom:34px}
+.f{width:1400px;height:300px;background:var(--bg);border:1px solid var(--rand);border-radius:12px;overflow:hidden;position:relative}
+.kopf{height:48px;display:flex;align-items:center;padding:0 12px 0 88px;gap:10px}
+.ampel{position:absolute;left:16px;top:18px;display:flex;gap:8px}.ampel i{width:12px;height:12px;border-radius:50%;background:#cfcfcc}
+.sch{display:flex;gap:2px;background:var(--schalter);border:1px solid var(--rand);border-radius:9px;padding:2px;font-weight:600;font-size:12px;color:var(--leise)}
+.sch span{padding:3px 10px;border-radius:7px}.sch .an{background:var(--aktiv);color:var(--text)}.sch i{font-style:normal;font-weight:400;font-size:10.5px;color:var(--dim);margin-left:7px}
+.pf{display:flex;gap:6px}.pf b{width:28px;height:28px;border-radius:50%;border:1px solid var(--rand);background:var(--karte);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:400}.pf .aus{opacity:.4;background:none}
+.suche{margin-left:auto;width:230px;height:26px;border:1px solid var(--rand);border-radius:8px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--dim)}
+.m{display:flex;height:252px}.l{width:270px;padding:8px 9px;color:var(--leise)}.l p{height:31px;padding:0 9px;display:flex;align-items:center;gap:9px;border-radius:8px}.l .s{background:var(--sel);color:var(--text)}.l u{margin-left:auto;text-decoration:none;font-size:11.5px}.q{width:11px;height:11px;border-radius:3px}
+.t{flex:1;background:var(--karte);border-radius:12px 12px 0 0;padding:14px 18px;font:14px/21px Menlo,"DejaVu Sans Mono",monospace}
+.r{width:340px;background:var(--karte);border-left:1px solid var(--rand);margin-left:9px}.r .o{height:40px;border-bottom:1px solid var(--rand);display:flex;align-items:center;gap:8px;padding:0 12px;font-weight:600;font-size:12.5px;color:var(--leise)}.r .o em{margin-left:auto;font-style:normal;font-weight:400}
+.r .i{padding:14px 16px}.r h3{font-size:20px;font-weight:600;margin-bottom:8px}.r .z{font-size:16px;line-height:22px;font-weight:600}
+.rot{outline:2.5px solid #c93c2c;outline-offset:3px;border-radius:9px}.gr{outline:2.5px solid #1a7f37;outline-offset:3px;border-radius:16px}
+.tip{position:absolute;top:46px;background:#1b1b1e;color:#fff;border-radius:7px;padding:5px 10px;font-size:12.5px;z-index:2}
+.zs{display:flex;gap:26px}.zs>div{flex:1}.zs .k{height:96px;background:var(--bg);border:1px solid var(--rand);border-radius:12px;padding:12px 16px;position:relative}.zs p{margin-top:7px;font-size:14px;color:var(--leise)}
+</style></head><body><script>
+const sch=`<div class="sch"><span>Cockpit<i>⌘1</i></span><span class="an">Klassisch<i>⌘2</i></span><span>Backlog<i>⌘3</i></span></div>`;
+const pf=(a,b,k="")=>`<div class="pf ${k}"><b class="${a?"":"aus"}">←</b><b class="${b?"":"aus"}">→</b></div>`;
+const f=(kopf,alt,tip="")=>`<div class="f"><div class="ampel"><i></i><i></i><i></i></div><div class="kopf">${kopf}</div>${tip}<div class="m"><div class="l">
+<p class="s ${alt?"rot":""}" style="margin-bottom:6px">Search or run<u>⇧⌘P</u></p><p>Spaces<u>＋</u></p><p><i class="q" style="background:#9a6700"></i>#118 Versandkosten</p><p class="s"><i class="q" style="background:#16697a"></i>#120 Gutscheine</p><p><i class="q" style="background:#1a7f37"></i>Leitstand shop</p></div>
+<div class="t">❯ Baue die Gutscheine<br><br>● Ich lese zuerst das Ticket und den<br>&nbsp; bisherigen Bezahlvorgang.</div>
+<div class="r"><div class="o">${alt?pf(1,0,"rot"):""}Ticket dieser Sitzung<em>Ausblenden</em></div><div class="i"><h3>shop</h3><div class="z">Kunden lösen ihren Gutschein beim Bezahlen selbst ein.</div></div></div></div></div>`;
+document.body.insertAdjacentHTML("beforeend",`
+<section><h2>Heute</h2><div class="sub">Zwei Suchfelder, ein unklarer Satz und Pfeile rechts, die nur Tickets in der Leiste blättern (rot umrandet).</div>
+${f(sch+`<span class="rot" style="color:var(--leise);font-size:12px">Ein Klick links führt zurück</span><div class="suche rot"><span>Suchen oder starten</span><span>⇧⌘P</span></div>`,1)}</section>
+<section><h2>Entwurf A (empfohlen): Pfeile rechts neben dem Umschalter</h2><div class="sub">Ein Klick auf ← zeigt die vorige Sitzung, → wieder die spätere. Der Umschalter bleibt in allen drei Ansichten an seinem Platz.</div>
+${f(sch+pf(1,1,"gr"),0,`<div class="tip" style="left:368px">Zurück zu #118 Versandkosten (⌘Ö)</div>`)}</section>
+<section><h2>Alternative B: Pfeile ganz links, wie im Browser</h2><div class="sub">Der Umschalter rückt nach rechts und springt bei jedem Wechsel zu Cockpit oder Backlog, weil es dort keine Pfeile gibt.</div>
+${f(pf(1,1,"gr")+sch,0,`<div class="tip" style="left:88px">Zurück zu #118 Versandkosten (⌘Ö)</div>`)}</section>
+<section style="margin:0"><h2>Zustände der Pfeile</h2><div class="sub">Grau heißt: In diese Richtung gibt es keine Sitzung mehr.</div><div class="zs">
+<div><div class="k">${pf(0,0)}</div><p>Nach dem Start: noch kein Verlauf</p></div>
+<div><div class="k">${pf(1,0)}<div class="tip" style="left:14px;top:50px">Zurück zu #118 Versandkosten (⌘Ö)</div></div><p>Eine Sitzung gewechselt: nur zurück</p></div>
+<div><div class="k">${pf(0,1)}<div class="tip" style="left:14px;top:50px">Vor zu #120 Gutscheine (⌘Ä)</div></div><p>Zurückgegangen: nur vorwärts</p></div></div></section>`);
+</script></body></html>
