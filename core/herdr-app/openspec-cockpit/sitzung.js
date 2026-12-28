@@ -44,6 +44,9 @@ export function waehleSitzung(terminals, { repo, ticket }, repoVon = () => null,
   return kandidaten(terminals, agenten).filter(t => ticketVon(t) === ticket && imRepo(t, repo, repoVon)).sort(rang)[0] ?? null;
 }
 
+// Anzeigename einer Sitzung mit Ticketnummer („#118 Versandkosten“, #1707); ohne Ticket nur der Name.
+export const sitzungsName = t => [ticketVon(t) && `#${ticketVon(t)}`, name(t).replace(/^#\d+\s*/, "")].filter(Boolean).join(" ") || "Sitzung";
+
 const zustand = t => (wartet(t) ? "wartet auf dich" : t.status === "working" ? "arbeitet" : "fertig");
 
 // Einträge der Befehlssuche: je Repo und Ticket einer, gewählt wie beim Verweis.

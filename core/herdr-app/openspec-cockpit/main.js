@@ -10,13 +10,13 @@ import { leisteTeile } from "./leiste.js";
 import { stapel, lesauftraege, standVon, zustellen, FRIST, dauer } from "./entscheidungen.js";
 import { empfaenger, empfaengerVon, lage, start, senden, doppelt, gehoert, antwortVom, endgueltig, antwortFuer, standVon as nachrichtStand } from "./gespraech.js";
 import { ISSUE_ABFRAGE, issueRepos, issueSuche, ergebnis, issueLage, ticketLage, bildVon, ticketProjekt, ticketSichtbar, gewaehlteSitzung,
-  verlaufNeu, verlaufErfassen, verlaufSpringen, verlaufEnde, verlaufEintrag, verlaufZeigt, issueOrt, sitzungsTicket, spalteZustand, ticketKnopf, istLeitstand, issueFaellig, githubFaellig, standLage } from "./issue.js";
+  verlaufNeu, verlaufErfassen, verlaufZiel, issueOrt, sitzungsTicket, spalteZustand, ticketKnopf, istLeitstand, issueFaellig, githubFaellig, standLage } from "./issue.js";
 import { repoZwischenspeicher, zielVon, gleicheGruppe, anzeigeSetzen, ortVon, anzeigeName } from "./projekte.js";
 import { rolleAus } from "./leitstand.js";
 import { ABFRAGE as BACKLOG, restAbfrage, ausGithub as backlogAus, anhaengen, gliedern, auswertung, filtern, alleIssues, VERTEILUNGEN, auswahl as blAuswahl, fortschritt, hinweiseFuer, REIHENFOLGE as RF, epicIds, teileAbfrage, teileAus, dateiAus, idAbfrage, idsAus, schrittIds, aenderung } from "./backlog.js";
 import * as rf from "./reihenfolge.js";
 import { balken } from "./balken.js";
-import { suchliste, wartestelleSitzung, leseVerweis, verlinkeVerweise } from "./sitzung.js";
+import { suchliste, sitzungsName, wartestelleSitzung, leseVerweis, verlinkeVerweise } from "./sitzung.js";
 import { handleLink } from "./link.js";
 import { zeilen as auslastungZeilen, merken, marke } from "./auslastung.js";
 import { kartenmodell, briefingkarte } from "./karte.js";
@@ -25,6 +25,7 @@ import { zeilen as themenZeilen, nachfragenText, wahlText, keineText, wegKennung
 import { ansicht, speicherName, grossMasse, umschalten, sendeText, BILD_HOECHSTENS } from "./thema.js";
 
 const MERKE = "openspec.leitstand", ANSICHTEN = [["cockpit", "Cockpit", "⌘1"], ["klassisch", "Klassisch", "⌘2"], ["backlog", "Backlog", "⌘3"]];
+const SPRUNG_FRIST = 400; // so lange kann die App nach einem eigenen Sprung noch den alten Fokus melden (#1707)
 const ICON = "mods/workspace-chrome/", START_FRIST = 90000, BILDER = "openspec-bilder";
 // Gibt die Bildmaße aus, weil die App ein Bild ohne Höhe nicht zeigt. Werte kommen nur als $1 (Pfad bei GitHub), $2 (Dateiname) und $3 (Ordner) hinein.
 const BILD_LADEN = 'mkdir -p "$3" && find "$3" -type f -mtime +14 -delete; [ -s "$3/$2" ] || '
@@ -99,7 +100,7 @@ export default class OpenspecCockpit extends View {
       bl: { github: null, fehler: false, um: 0, stand: 0, laedt: false, sichtbar: false, filter: {}, auf: {}, alle: null, wahl: null, projekt: null,
         datei: null, sha: null, teile: {}, rfGeladen: false, vorlaeufig: null, speichert: false, letzte: null, nachricht: null, zieh: null, ziel: null, epicWahl: null, projekte: [] } });
     this.h = cx.focus_handle();
-    this.verlauf = verlaufNeu(); this.hv = cx.focus_handle(); // Verlauf und eigene Tastatur der Ticket-Leiste (#1310)
+    Object.assign(this, { verlauf: verlaufNeu(), gesehen: null, sprung: 0 }); // gezeigte Sitzungen, zuletzt gesehener Fokus, Zeit des letzten Sprungs (#1707)
     Object.assign(this, { themen: { zeit: {}, roh: {} }, themaVorn: null, vorbelegt: stand().vorbelegung?.um ?? null }); // Themen der Leitstände (#1380)
     this.themaWeg = new Set(); // #1502: im Cockpit beantwortete Themenzeilen (wegKennung), sofort ausgeblendet
     Object.assign(this, { gemerkt: {}, orte: {} }); // je Sitzung: zuletzt bestätigtes Ticket samt Zweig, gelesener Ort (Zweig, Workflow, eigene Arbeitskopie) (#1367)
@@ -128,7 +129,7 @@ export default class OpenspecCockpit extends View {
     if (this.teil === "kopf") {
       if (!globalThis.openspecLeitstandGestartet) zeigen("cockpit"); // einmal je App-Lauf, nicht nach jedem Neuladen des Mods
       globalThis.openspecLeitstandGestartet = true;
-      cx.timer.every(500, cx => { this.leisteSchalten(); if (this.gemessen && this.ticketSchalten()) cx.notify(); });
+      cx.timer.every(500, cx => { this.leisteSchalten(); const neu = this.zieleNeu(); if ((this.gemessen && this.ticketSchalten()) || neu) cx.notify(); });
       this.rechnerLesen(cx);
       cx.timer.every(60000, cx => this.rechnerLesen(cx));
       cx.timer.every(2000, cx => this.sucheSchreiben(cx)); // Kopfzeile: immer sichtbar (#1652)
@@ -190,10 +191,45 @@ export default class OpenspecCockpit extends View {
   // Jede gezeigte Kopie bekommt jeden Befehl: Der Kopf schaltet um, Bühne und Leiste holen sich nur die Tastatur.
   befehl(name) {
     const ansicht = ANSICHTEN.some(([id]) => id === name);
-    if (this.teil === "kopf") { if (ansicht) zeigen(name); return; }
+    if (this.teil === "kopf") { if (ansicht) zeigen(name); else if (name === "zurueck") this.springen(-1); else if (name === "vor") this.springen(1); return; }
     if (this.teil === "leiste") { if (name === "fragen" || name === "focus") this.eingabe.focus(); return; }
     if (this.teil === "ticket") return; // die Leiste nimmt der Sitzung nie die Tastatur
     if (name === "focus" || (ansicht && name !== "klassisch")) this.h.focus();
+  }
+
+  // Verlauf der in „Klassisch“ gezeigten Sitzungen (#1707); Vorschauen ohne eigenes Fenster und der Fokus im Eingabefeld zählen nicht.
+  // Kurz nach einem eigenen Sprung wird nichts erfasst.
+  verlaufPruefen() {
+    const jetzt = focused()?.terminal ?? null;
+    if (stand().ansicht !== "klassisch" || !jetzt || jetzt === this.gesehen || Date.now() - this.sprung < SPRUNG_FRIST) return;
+    this.gesehen = jetzt;
+    if (panes().some(p => p.terminal === jetzt)) this.verlauf = verlaufErfassen(this.verlauf, { key: jetzt });
+  }
+
+  // Im Takt: erfasst und meldet, ob die Knöpfe neu zu zeichnen sind (anderes Ziel, neuer Name, Sitzung geschlossen).
+  zieleNeu() {
+    this.verlaufPruefen();
+    const ziele = JSON.stringify([-1, 1].map(schritt => this.sprungZiel(schritt))), neu = ziele !== this.ziele;
+    this.ziele = ziele;
+    return neu;
+  }
+
+  // Ziel in Richtung `schritt` samt Fenster und Name, sonst null. Kurz nach einem Sprung gilt dessen Ziel als gezeigt.
+  sprungZiel(schritt) {
+    const alle = terminals(), felder = new Map(panes().map(p => [p.terminal, p.pane])), lebend = a => alle.find(t => t.address === a && t.state === "live");
+    const aktuell = Date.now() - this.sprung < SPRUNG_FRIST ? this.verlauf.liste[this.verlauf.pos]?.key : focused()?.terminal;
+    const z = verlaufZiel(this.verlauf, schritt, { lebt: a => Boolean(felder.get(a) && lebend(a)), aktuell });
+    return z && { pos: z.pos, pane: felder.get(z.eintrag.key), name: sitzungsName(lebend(z.eintrag.key)) };
+  }
+
+  // ⌘Ö und ⌘Ä oder die Knöpfe < und >: nur in „Klassisch“, ohne Ziel wirkungslos.
+  springen(schritt) {
+    if (stand().ansicht !== "klassisch") return;
+    this.verlaufPruefen(); // ein Wechsel seit dem letzten Takt zählt mit
+    const z = this.sprungZiel(schritt);
+    if (!z) return;
+    Object.assign(this, { verlauf: { ...this.verlauf, pos: z.pos }, gesehen: null, sprung: Date.now() });
+    run("pane.focus", { pane: z.pane });
   }
 
   // Wählt der PO anderswo eine Sitzung (Mitteilung, Suche), kommt sie nach vorn statt hinter der Bühne zu bleiben.
@@ -267,16 +303,13 @@ export default class OpenspecCockpit extends View {
   // („da“, „offen“, „leer“) samt `ticketFuer` (Adresse); bei „leer“ klappt er die Spalte weg, bei „offen“ ist sie sichtbar (#1367).
   // Gemerkt wird je Sitzung das zuletzt bestätigte Ticket samt Zweig, erst wenn Zweig und Workflow gelesen sind (F009).
   waehlen(cx) {
-    const s = gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, this.alle()), aelter = verlaufZeigt(this.verlauf).aelter;
+    const s = gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, this.alle());
     if ((s?.address ?? null) !== this.gewaehlt) { this.gewaehlt = s?.address ?? null; cx.notify(); }
     if (s) this.ortLaden(s, cx);
-    const w = s ? this.ticketWahl(s) : null, i = w?.i;
+    const w = s ? this.ticketWahl(s) : null;
     if (w) this.gemerkt = w.gemerkt;
-    const art = spalteZustand({ s, wahl: w, aelter, bereit: this.github || this.ghFehler, ortGeladen: Boolean(s && this.orte[s.address]?.ort) });
+    const art = spalteZustand({ s, wahl: w, bereit: this.github || this.ghFehler, ortGeladen: Boolean(s && this.orte[s.address]?.ort) });
     merke({ ticketArt: art, ticketFuer: focused()?.terminal ?? s?.address ?? "keine" });
-    if (!w?.da || aelter) return; // nur bestätigte Tickets; zurückgeblättert fügt die Sitzungswahl nichts hinzu (#1310)
-    const v = verlaufErfassen(this.verlauf, { key: i.key, repos: i.repos, nr: i.nr, projekt: ticketProjekt(s) });
-    if (v !== this.verlauf) { this.verlauf = v; cx.notify(); }
   }
 
   // Ticket einer Sitzung (#1367), Rangfolge in ticketKandidaten (issue.js); nur ein Ticket, das es gibt.
@@ -299,10 +332,8 @@ export default class OpenspecCockpit extends View {
     });
   }
 
-  // Was die Ticket-Leiste zeigt (#1310): zurückgeblättert den Eintrag an pos, sonst das Ticket der gewählten Sitzung.
+  // Was die Ticket-Leiste zeigt: immer das Ticket der gewählten Sitzung (#1707).
   ticketZiel(alle) {
-    const v = verlaufZeigt(this.verlauf).aelter && verlaufEintrag(this.verlauf);
-    if (v) return { i: { repos: v.repos, nr: v.nr, key: v.key }, projekt: v.projekt, liste: [] };
     const s = gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, alle), w = s ? this.ticketWahl(s) : null;
     return { i: w?.i ?? null, liste: w?.liste ?? [], getrennt: Boolean(w?.getrennt), s, projekt: ticketProjekt(s) };
   }
@@ -689,10 +720,10 @@ export default class OpenspecCockpit extends View {
       .child(div().id("lw-i-titel").w_full().text_size(16).line_height("21px").font_semibold().text_color(t.foreground).cursor_pointer().hover(s => s.opacity(0.75)).on_click(oeffne).child(d.titel))
       .child(this.knopf(t, "lw-i-auf", auf, oeffne));
   }
-  // Phase der Sitzung als Spur mit Namen (#1600); ohne bekannte Phase oder bei einem älteren Ticket gar nicht.
+  // Phase der Sitzung als Spur mit Namen (#1600); ohne bekannte Phase gar nicht.
   phaseBlock(t, s) {
     const n = spurStand(s?.schritt);
-    return n < 0 || verlaufZeigt(this.verlauf).aelter ? [] : [this.abschnitt(t, "Phase", div().text_size(13).text_color(t.foreground).child(s.schritt), this.spur(t, n, "lw-t-spur"))];
+    return n < 0 ? [] : [this.abschnitt(t, "Phase", div().text_size(13).text_color(t.foreground).child(s.schritt), this.spur(t, n, "lw-t-spur"))];
   }
   epicBlock(t, d) {
     return this.abschnitt(t, "Epic", ...(d.epic ? [div().text_size(13).text_color(t.foreground).child(`#${d.epic.nr} ${d.epic.titel} · ${d.epic.fertig} von ${d.epic.gesamt} fertig`),
@@ -804,8 +835,8 @@ export default class OpenspecCockpit extends View {
 
   // --- Ticket-Leiste in „Klassisch“ (#1278) -------------------------------------------------------------
   ticketSeite(t, alle) {
-    const ziel = this.ticketZiel(alle), { i, projekt } = ziel, e = (i && this.issues[i.key]) ?? {}, z = verlaufZeigt(this.verlauf);
-    const leit = !z.aelter && istLeitstand(ziel.s), lageTicket = ticketLage(i, i ? this.issues[i.key] : undefined), k = e.issue?.kurz;
+    const ziel = this.ticketZiel(alle), { i, projekt } = ziel, e = (i && this.issues[i.key]) ?? {};
+    const leit = istLeitstand(ziel.s), lageTicket = ticketLage(i, i ? this.issues[i.key] : undefined), k = e.issue?.kurz;
     const { hinweis, inhalt } = lageTicket; // ohne Ticket keine Meldung, die Spalte klappt weg (#1367)
     const lage = leit ? standLage({ ghFehler: this.ghFehler, github: this.github, um: this.githubUm }) : i ? lageTicket.lage : ziel.getrennt ? "GitHub ist gerade nicht erreichbar." : "";
     const satz = (id, s, gross) => div().id(id).w_full().text_size(gross ? 17 : 13).line_height(gross ? "23px" : "19px").when(gross, el => el.font_semibold()).text_color(t.foreground).child(s);
@@ -813,18 +844,10 @@ export default class OpenspecCockpit extends View {
       ...(k.aendert.length ? [this.abschnitt(t, "Was sich ändert", ...k.aendert.map((p, n) => satz(`lw-t-p${n}`, `• ${p}`)))] : []),
       ...(k.nicht ? [this.abschnitt(t, "Nicht dabei", satz("lw-t-nicht", k.nicht))] : [])];
     const aus = (_e, cx) => { merke(stand().ticketBreit === false ? { ticketTrotzdem: false } : { ticket: false }); cx.notify(); }; // schmal: nur „trotzdem“ zurück
-    const pfeil = (id, zeichen, wort, an, schritt) => h_flex().id(id).flex_none().size(28).items_center().justify_center()
-      .rounded_full().border(1).border_color(t.border).text_size(14).text_color(an ? t.foreground : t.dim).tooltip(wort)
-      .when(an, el => el.cursor_pointer().hover(s => s.bg(t.hover))).when(!an, el => el.opacity(0.4)) // ausgegraut und wirkungslos
-      .on_click((_e, cx) => { cx.stop_propagation(); this.hv.focus(); if (an) this.blaettern(schritt, cx); }).child(zeichen);
     return v_flex().id("lw-ticket").size_full().overflow_hidden().bg(t.background).text_color(t.foreground).border_l(1).border_color(t.border)
-      .track_focus(this.hv).on_click(() => this.hv.focus()) // Pfeiltasten nur mit Fokus in der Leiste (#1310)
-      .on_key_down((e, cx) => { if (e.key === "left") this.blaettern(-1, cx); else if (e.key === "right") this.blaettern(1, cx); })
       .child(h_flex().flex_none().w_full().h(40).pl(12).pr(8).gap(8).items_center().border_b(1).border_color(t.border)
-        .child(pfeil("lw-t-zurueck", "←", "Zurück", z.zurueck, -1)).child(pfeil("lw-t-vor", "→", "Vorwärts", z.vor, 1))
         .child(div().flex_1().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.muted).child(leit ? "Stand des Projekts" : "Ticket dieser Sitzung"))
         .child(this.knopf(t, "lw-t-aus", "Ausblenden", aus, "leer")))
-      .children(z.aelter ? [this.ticketBand(t, z)] : [])
       .child(v_flex().id(`lw-t-${i?.key ?? ""}`).flex_1().min_h(0).w_full().p(16).gap(16).overflow_y_scrollbar()
         .children(projekt ? [div().id("lw-t-projekt").w_full().text_size(22).line_height("28px").font_semibold().text_color(t.foreground).child(projekt)] : [])
         .children(lage ? [this.still(t, lage)] : [])
@@ -847,21 +870,6 @@ export default class OpenspecCockpit extends View {
       this.abschnitt(t, st.laeuftKopf, ...st.laeuft.map((x, n) => zeile(`lw-t-l${n}`, x, x.schritt, "laeuft"))),
       ...(st.epics.length ? [div().flex_none().h(1).w_full().bg(t.border), ...st.epics.map(epic)] : []),
     ];
-  }
-
-  // Gelbes Band, solange ein älteres Ticket gezeigt wird (#1310); „Zur aktuellen Sitzung“ holt das Mitfolgen zurück.
-  ticketBand(t, z) {
-    const gelb = t.ansi3 ?? t.working, ende = (_e, cx) => { this.verlauf = verlaufEnde(this.verlauf); this.hv.focus(); cx.notify(); };
-    return h_flex().id("lw-t-band").flex_none().w_full().pl(16).pr(8).py(6).gap(8).items_center().bg(`${gelb}33`).border_b(1).border_color(gelb)
-      .child(div().flex_none().w(3).h(20).rounded(2).bg(gelb))
-      .child(div().flex_1().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.foreground).child(`Älteres Ticket (${z.nr} von ${z.von})`))
-      .child(this.knopf(t, "lw-t-aktuell", "Zur aktuellen Sitzung", ende));
-  }
-
-  // Blättert im Verlauf der Leiste (#1310), nie über die Enden hinaus; ganz vorn folgt sie wieder der Sitzung.
-  blaettern(schritt, cx) {
-    const v = verlaufSpringen(this.verlauf, schritt);
-    if (v.pos !== this.verlauf.pos) { this.verlauf = v; cx.notify(); }
   }
 
   // Ein- und Ausblenden der Ticket-Leiste (Kopf, #1278): nur bei einem Wechsel. Das automatische Weichen ändert die gemerkte Wahl nie.
@@ -1460,8 +1468,17 @@ export default class OpenspecCockpit extends View {
   }
 
   // --- Rahmen ----------------------------------------------------------------------------------------
+  // Knopf < oder > neben dem Umschalter (#1707); der Tooltip nennt Ziel und Kürzel, ohne Ziel ausgegraut und wirkungslos.
+  sprungKnopf(t, schritt) {
+    const z = this.sprungZiel(schritt), [id, zeichen, wort, ohne, kuerzel] = schritt < 0 ? ["lw-zurueck", "<", "Zurück", "Zurück", "⌘Ö"] : ["lw-vor", ">", "Vor", "Vorwärts", "⌘Ä"];
+    return h_flex().id(id).flex_none().size(26).items_center().justify_center().rounded_full().border(1).border_color(t.border).text_size(13).font_semibold()
+      .text_color(z ? t.foreground : t.dim).tooltip(z ? `${wort} zu ${z.name} (${kuerzel})` : ohne)
+      .when(Boolean(z), el => el.cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.springen(schritt); cx.notify(); }))
+      .when(!z, el => el.opacity(0.4)).child(zeichen);
+  }
+
   kopfzeile(t) {
-    const { ansicht } = stand(), zeige = (_e, cx) => { merke(this.breite >= 1200 ? { ticket: true } : { ticketTrotzdem: true }); this.ticketSchalten(); cx.notify(); };
+    const { ansicht } = stand(), klassisch = ansicht === "klassisch", zeige = (_e, cx) => { merke(this.breite >= 1200 ? { ticket: true } : { ticketTrotzdem: true }); this.ticketSchalten(); cx.notify(); };
     return h_flex().size_full().pl(84).pr(10).gap(10).items_center().bg(t.chrome)
       .on_size_change((g, cx) => { const b = g.width / (settings()?.zoom || 1); if (this.gemessen && Math.abs(b - this.breite) <= 1) return;
         Object.assign(this, { breite: b, gemessen: true }); this.ticketSchalten(); cx.notify(); })
@@ -1469,10 +1486,12 @@ export default class OpenspecCockpit extends View {
         .h(24).px(10).gap(7).items_center().rounded(7).cursor_pointer().text_size(12).font_semibold().hover(s => s.text_color(t.foreground))
         .text_color(id === ansicht ? t.foreground : t.muted).when(id === ansicht, el => el.bg(t.selected)).on_click(() => zeigen(id)).child(name)
         .child(div().text_size(10.5).text_color(t.dim).child(kuerzel)))))
-      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(ansicht === "klassisch" ? "Ein Klick links führt zurück" : ""))
-      .when(ansicht === "klassisch" && ticketKnopf({ an: this.ticketAn, zustand: this.ticketArt }), el => el.child(this.knopf(t, "lw-t-an", "Ticket zeigen", zeige)))
-      .child(h_flex().id("lw-suche").flex_none().h(26).w(230).px(10).items_center().rounded(8).border(1).border_color(t.border).cursor_pointer().text_size(12).text_color(t.dim)
-        .hover(s => s.bg(t.hover)).on_click(() => run("app.palette")).child(div().flex_1().child("Suchen oder starten")).child("⇧⌘P"));
+      .children(klassisch ? [h_flex().flex_none().gap(6).children([-1, 1].map(schritt => this.sprungKnopf(t, schritt)))] : [])
+      .child(div().flex_1())
+      .when(klassisch && ticketKnopf({ an: this.ticketAn, zustand: this.ticketArt }), el => el.child(this.knopf(t, "lw-t-an", "Ticket zeigen", zeige)))
+      .when(!klassisch, el => el.child(h_flex().id("lw-suche") // in „Klassisch“ sucht die Seitenleiste der App (#1707)
+        .flex_none().h(26).w(230).px(10).items_center().rounded(8).border(1).border_color(t.border).cursor_pointer().text_size(12).text_color(t.dim)
+        .hover(s => s.bg(t.hover)).on_click(() => run("app.palette")).child(div().flex_1().child("Suchen oder starten")).child("⇧⌘P")));
   }
 
   hinweis(t) {
