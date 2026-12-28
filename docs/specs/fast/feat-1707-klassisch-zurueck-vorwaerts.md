@@ -30,7 +30,7 @@ vom 28.12.2026, `docs/artifacts/feat-1707-klassisch-zurueck-vorwaerts/entwurf-he
 - **AC-6:** Given in eine Richtung gibt es keine Sitzung / When die Pfeile gezeichnet werden / Then ist dieser Pfeil ausgegraut und wirkungslos; mit Ziel nennt der Tooltip es („Zurück zu #118 Versandkosten (⌘Ö)“).
 - **AC-7:** Given die rechte Leiste ist offen / When eine Sitzung gezeigt wird / Then hat die Leiste keine Pfeile und kein gelbes Band und zeigt immer das Ticket der gezeigten Sitzung.
 - **AC-8:** Given ein eingerichteter Leitstand mit bisheriger oder eigener Tastenbelegung / When erneut eingerichtet wird / Then kommen ⌘Ö und ⌘Ä dazu, sofern sie frei sind, eigene Belegungen bleiben unverändert, und „entfernen“ nimmt nur unsere Einträge heraus.
-- **AC-9:** Given die veröffentlichte Version ist auf MacBook Pro und iMac eingespielt / When dort in „Klassisch“ Bildbeleg und Tastenprüfung laufen / Then sind Pfeile, eine Suche und die Leiste ohne Pfeile zu sehen und die App nimmt ⌘Ö und ⌘Ä an. (nachgelagert)
+- **AC-9 (nachgelagert):** Given die veröffentlichte Version ist auf MacBook Pro und iMac eingespielt / When dort in „Klassisch“ Bildbeleg und Tastenprüfung laufen / Then sind Pfeile, eine Suche und die Leiste ohne Pfeile zu sehen und die App nimmt ⌘Ö und ⌘Ä an. (nachgelagert)
 
 ## Was darf sich nicht ändern
 
