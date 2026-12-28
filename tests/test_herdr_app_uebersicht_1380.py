@@ -293,7 +293,8 @@ def test_kein_weg_mehr_auf_entscheidungen():  # AC-8
     sys.path.insert(0, str(WURZEL / "scripts"))
     import herdr_app_cockpit as h
     mod = h.MOD
-    assert {k: v for k, v in h.TASTEN.items() if k in ("cmd-1", "cmd-2", "cmd-3", "cmd-4")} == {
-        "cmd-1": f"{mod}.cockpit", "cmd-2": f"{mod}.klassisch", "cmd-3": f"{mod}.backlog"}
+    assert {k: v for k, v in h.TASTEN.items() if k != "cmd-l"} == {
+        "cmd-1": f"{mod}.cockpit", "cmd-2": f"{mod}.klassisch", "cmd-3": f"{mod}.backlog",
+        "cmd-ö": f"{mod}.zurueck", "cmd-ä": f"{mod}.vor"}  # ⌘Ö und ⌘Ä seit #1707
     assert not any(v.endswith(".entscheidungen") for v in h.TASTEN.values())
     assert "themen.js" in h.DATEIEN  # wird mit eingerichtet

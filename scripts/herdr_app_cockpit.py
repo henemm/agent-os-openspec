@@ -26,13 +26,15 @@ SUCHE_ORDNER = HOME / "mods" / SUCHE
 BILDER = HOME / "openspec-bilder"  # Zwischenspeicher des Mods (#1261)
 LAYOUT_DATEI, MOD_ORDNER, TASTEN_DATEI = HOME / f"layouts/{NAME}.json", HOME / "mods" / MOD, HOME / "keys.json"
 MERKER, ABSCHNITT = MOD_ORDNER / "installation.json", f"layout:{NAME}"
-TASTEN = {"cmd-1": f"{MOD}.cockpit", "cmd-2": f"{MOD}.klassisch", "cmd-3": f"{MOD}.backlog", "cmd-l": f"{MOD}.fragen"}
+SPRUNG = {"cmd-ö": f"{MOD}.zurueck", "cmd-ä": f"{MOD}.vor"}  # zwischen Sitzungen (#1707), nur wo die Taste frei ist
+BIS_4_128 = {"cmd-1": f"{MOD}.cockpit", "cmd-2": f"{MOD}.klassisch", "cmd-3": f"{MOD}.backlog", "cmd-l": f"{MOD}.fragen"}
+TASTEN = {**BIS_4_128, **SPRUNG}
 BIS_4_110 = {"cmd-1": f"{MOD}.entscheidungen", "cmd-2": f"{MOD}.cockpit", "cmd-3": f"{MOD}.klassisch", "cmd-4": f"{MOD}.backlog",
              "cmd-l": f"{MOD}.fragen"}  # vor dem Wegfall der Ansicht „Entscheidungen“ (#1380)
 BIS_4_89 = {taste: befehl for taste, befehl in BIS_4_110.items() if taste != "cmd-4"}  # vor dem Backlog (#1265)
 BIS_4_84 = {**BIS_4_89, "cmd-3": f"{MOD}.beide"}  # vor der klassischen Ansicht (#1261)
 BIS_4_83 = {taste: befehl for taste, befehl in BIS_4_84.items() if taste != "cmd-l"}  # vor dem Eingabefeld (#1257)
-EIGENE = (TASTEN, BIS_4_110, BIS_4_89, BIS_4_84, BIS_4_83)
+EIGENE = (BIS_4_128, BIS_4_110, BIS_4_89, BIS_4_84, BIS_4_83)  # jeweils ohne SPRUNG
 
 
 def knoten(baum, kennung):
@@ -62,14 +64,23 @@ def abgeleitetes_layout():
 
 
 def tasten(setzen):
-    """Abschnitt nur für dieses Layout; alle anderen Tasten bleiben. Ohne lesbare keys.json passiert nichts."""
+    """Abschnitt nur für dieses Layout; alle anderen Tasten bleiben. Ohne lesbare keys.json passiert nichts.
+
+    Einen selbst angepassten Abschnitt ergänzen wir nur um freie Tasten aus SPRUNG und nehmen beim Entfernen nur diese heraus (#1707)."""
     belegung = lies(TASTEN_DATEI)
-    vorhanden = belegung.get(ABSCHNITT) if belegung else None
-    if not belegung or vorhanden not in ((None, *EIGENE) if setzen else EIGENE):
+    vorhanden = belegung.get(ABSCHNITT)
+    if not belegung or not isinstance(vorhanden, (dict, type(None))):
+        return
+    rest = {taste: befehl for taste, befehl in (vorhanden or {}).items() if SPRUNG.get(taste) != befehl}
+    unser = vorhanden is None or rest in EIGENE
+    ueberall = belegung.get("global")
+    belegt = {*rest, *(ueberall if isinstance(ueberall, dict) else ())}
+    neu = {**(BIS_4_128 if unser else rest), **{t: b for t, b in SPRUNG.items() if t not in belegt}} if setzen else {} if unser else rest
+    if neu == (vorhanden or {}):
         return
     belegung.pop(ABSCHNITT, None)
-    if setzen:
-        belegung[ABSCHNITT] = TASTEN
+    if neu:
+        belegung[ABSCHNITT] = neu
     schreibe(TASTEN_DATEI, (json.dumps(belegung, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
 
 

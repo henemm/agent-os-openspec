@@ -17,7 +17,7 @@ Logik über node mit erfundenen Daten (Muster test_herdr_app_ticketleiste_1278.p
   Gemerkt wird { nr, zweig } je Sitzung, erst mit gelesenem Ort, gültig nur auf demselben Zweig.
   sitzungsTicket(s, { ort, gemerkt, issues, issueVon, getrennt }) -> { i, liste, gemerkt, getrennt }: i das erste Ticket, das es
   gibt (ladend und „nicht erreichbar“ zählen als Treffer), gemerkt die Merkliste je Sitzung (nur Label-Tickets, die es gibt).
-  istLeitstand(s), spalteZustand({ s, wahl, aelter, bereit, ortGeladen }) -> "leer" | "offen" | "da", spalteLeer(…) (= "leer"),
+  istLeitstand(s), spalteZustand({ s, wahl, bereit, ortGeladen }) -> "leer" | "offen" | "da", spalteLeer(…) (= "leer"),
   ticketSichtbar({ …, leer }), ticketKnopf({ an, zustand }) (nur bei bestätigtem Ticket), issueFaellig(e, jetzt), githubFaellig({ github, leitstand }),
   standLage({ ghFehler, github, um }).
 - modell.js: projektStand(bild, s) -> { projekt, wartetKopf, wartet: [{nr, titel, dauer}], laeuftKopf, laeuft: [{nr, titel, schritt}],
@@ -210,12 +210,12 @@ def test_stand_des_projekts_in_der_leiste():  # AC-5: Kopf und Teile in main.js
 @braucht_node
 def test_spalte_klappt_weg(js):  # AC-6
     erg = js(WAHL + """const weg = { art: 'unbekannt', um: 1 }, aus = { art: 'getrennt', um: 1 };
-      const leer = (s, issues, mehr = {}) => i.spalteLeer({ s, wahl: wahl(s, {}, issues), aelter: false, bereit: true, ortGeladen: true, ...mehr });
+      const leer = (s, issues, mehr = {}) => i.spalteLeer({ s, wahl: wahl(s, {}, issues), bereit: true, ortGeladen: true, ...mehr });
       return [leer(d.ohne, {}), leer(d.nirgends, { [k(999)]: weg }), leer(d.mit, {}), leer(d.mit, { [k(120)]: aus }), leer(d.leit, {}),
-        leer(null, {}), leer(d.ohne, {}, { aelter: true }), leer(d.ohne, {}, { bereit: false }),
-        i.spalteLeer({ s: d.ohne, wahl: { i: null, getrennt: true }, aelter: false, bereit: true, ortGeladen: true })];""",
+        leer(null, {}), leer(d.ohne, {}, { bereit: false }),
+        i.spalteLeer({ s: d.ohne, wahl: { i: null, getrennt: true }, bereit: true, ortGeladen: true })];""",
              ohne=sitzung(), nirgends=sitzung(name="#999 Tippfehler"), mit=sitzung(label="120"), leit=sitzung(labels={"rolle": "leitstand"}))
-    assert erg == [True, True, False, False, False, True, False, False, False]
+    assert erg == [True, True, False, False, False, True, False, False]
 
 
 @braucht_node
@@ -245,7 +245,7 @@ def test_nicht_erreichbar_bleibt_sichtbar(js):  # GitHub nicht erreichbar: Meldu
     erg = js(WAHL + """const s = d.mit, alt = { art: 'getrennt', issue: { nr: '120', kurz: null }, um: 2, geladen: 1 };
       const w = wahl(s, {}, { [k(120)]: alt }), ohneRepo = i.sitzungsTicket(d.ohneRepo, { ort: {}, issues: {}, issueVon: (x, nr) => i.issueOrt(x, nr, '{}', undefined), getrennt: true });
       return [w.i?.nr, i.ticketLage(w.i, alt).inhalt, i.ticketLage(w.i, alt).lage.startsWith('GitHub ist gerade nicht erreichbar.'),
-        i.spalteLeer({ s, wahl: w, aelter: false, bereit: true, ortGeladen: true }), ohneRepo.getrennt, i.spalteLeer({ s: d.ohneRepo, wahl: ohneRepo, aelter: false, bereit: true, ortGeladen: true })];""",
+        i.spalteLeer({ s, wahl: w, bereit: true, ortGeladen: true }), ohneRepo.getrennt, i.spalteLeer({ s: d.ohneRepo, wahl: ohneRepo, bereit: true, ortGeladen: true })];""",
              mit=sitzung(label="120"), ohneRepo=sitzung(label="120", repo=None, projekt="laden"))
     assert erg == ["120", True, True, False, True, False]
 
@@ -253,7 +253,7 @@ def test_nicht_erreichbar_bleibt_sichtbar(js):  # GitHub nicht erreichbar: Meldu
 def test_leiste_nimmt_nie_die_tastatur():
     haupt = (CORE / "openspec-cockpit/main.js").read_text(encoding="utf-8")
     assert 'if (this.teil === "ticket") return; // die Leiste nimmt der Sitzung nie die Tastatur' in haupt
-    assert '"lw-t-zurueck"' in haupt and '"lw-t-vor"' in haupt  # Verlauf-Pfeile wie bisher (#1310)
+    assert "track_focus(this.hv)" not in haupt  # seit #1707 ohne Pfeile und Pfeiltasten in der Leiste
 
 
 # --- Gegenprüfung (F001–F008) ------------------------------------------------------------------------------------------
@@ -269,22 +269,20 @@ def test_f001_leitstand_laedt_github_neu(js):
 
 
 @braucht_node
-def test_f002_nur_bestaetigte_tickets_in_den_verlauf(js):
+def test_f002_nur_geladene_tickets_gelten_als_bestaetigt(js):
     erg = js(WAHL + """const da = { art: 'da', issue: { nr: '120' }, um: 1 }, aus = { art: 'getrennt', um: 1 };
       return [wahl(d.mit, {}, {}).da, wahl(d.mit, {}, { [k(120)]: da }).da, wahl(d.mit, {}, { [k(120)]: aus }).da];""", mit=sitzung(label="120"))
     assert erg == [False, True, False]
-    haupt = (CORE / "openspec-cockpit/main.js").read_text(encoding="utf-8")
-    assert "if (!w?.da || aelter) return;" in haupt
 
 
 @braucht_node
 def test_f003_knopf_nur_bei_bestaetigtem_ticket_und_nachschlagen_auch_ausgeblendet(js):
     erg = js(WAHL + """const da = { art: 'da', issue: { nr: '120' }, um: 1 }, weg = { art: 'unbekannt', um: 1 }, aus = { art: 'getrennt', um: 1 };
-      const z = (s, issues, mehr = {}) => i.spalteZustand({ s, wahl: wahl(s, {}, issues), aelter: false, bereit: true, ortGeladen: true, ...mehr });
+      const z = (s, issues, mehr = {}) => i.spalteZustand({ s, wahl: wahl(s, {}, issues), bereit: true, ortGeladen: true, ...mehr });
       return [z(d.mit, {}), z(d.mit, { [k(120)]: da }), z(d.mit, { [k(120)]: aus }), z(d.mit, { [k(120)]: weg }), z(d.leit, {}),
-        z(d.mit, {}, { bereit: false }), z(d.mit, { [k(120)]: weg }, { aelter: true })];""",
+        z(d.mit, {}, { bereit: false })];""",
              mit=sitzung(label="120"), leit=sitzung(labels={"rolle": "leitstand"}))
-    assert erg == ["offen", "da", "da", "leer", "da", "offen", "da"]
+    assert erg == ["offen", "da", "da", "leer", "da", "offen"]
     haupt = (CORE / "openspec-cockpit/main.js").read_text(encoding="utf-8")
     assert "ticketAn && bereit" not in haupt  # ausgeblendet oder schmal wird trotzdem nachgeschlagen
 
@@ -332,7 +330,7 @@ def test_f008_leitstand_meldet_nicht_erreichbar(js):
 
 @braucht_node
 def test_klappt_erst_weg_wenn_der_ort_geladen_ist(js):
-    erg = js(WAHL + "return [false, true].map(o => i.spalteZustand({ s: d.ohne, wahl: wahl(d.ohne, {}, {}), aelter: false, bereit: true, ortGeladen: o }));",
+    erg = js(WAHL + "return [false, true].map(o => i.spalteZustand({ s: d.ohne, wahl: wahl(d.ohne, {}, {}), bereit: true, ortGeladen: o }));",
              ohne=sitzung())
     assert erg == ["offen", "leer"]
 

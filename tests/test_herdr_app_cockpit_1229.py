@@ -317,7 +317,8 @@ class TestEinrichten:
         assert json.loads(pfad.read_text())["layout:leitstand"]["cmd-l"] == "openspec-cockpit.fragen"
         pfad.write_text(json.dumps({"global": {}, "layout:leitstand": {"cmd-1": "app.help"}}))
         heim("einrichten")
-        assert json.loads(pfad.read_text())["layout:leitstand"] == {"cmd-1": "app.help"}
+        assert json.loads(pfad.read_text())["layout:leitstand"] == {
+            "cmd-1": "app.help", "cmd-ö": "openspec-cockpit.zurueck", "cmd-ä": "openspec-cockpit.vor"}  # freie neue Tasten seit #1707
 
     def test_fehlgeschlagene_pruefung_aendert_nichts(self, heim):
         assert heim("einrichten", CHECK="1").returncode != 0
