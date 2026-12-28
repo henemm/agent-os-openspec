@@ -1,12 +1,32 @@
 // Bild-Links (#1311): das Bild im Dialog, passend so groß wie möglich, nie größer als seine Pixel.
 // #1448: Zoom (Pinch, Strg/Cmd+Scrollen, + − 0, Leiste), Verschieben (Ziehen, Scrollen),
 // Blättern (← →, Leiste), Esc schließt; ein Klick ohne Ziehen schließt nur bei passend.
+// #1693: ohne Startbild (Kürzel, Befehlssuche) alle Bilder der fokussierten Sitzung, neuestes zuerst.
 import { View, div, image } from "gpui-kit";
-import { theme, props, closeOverlay, exec, appHome } from "herdr";
-import { passt, zoomen, verschieben, blaettern, kopiere } from "./bild.js";
+import { theme, props, closeOverlay, exec, appHome, focused, panes, terminalRows, notify } from "herdr";
+import { passt, zoomen, verschieben, blaettern, hole, sammle, zielTerminal, rechnerVon } from "./bild.js";
 
 const ANZEIGE = "cache/openspec-bilder";
 const SCHRITT = 1.25;
+const deps = () => ({ exec, ordner: `${appHome()}/${ANZEIGE}`, anzeige: ANZEIGE });
+
+// Text der letzten Terminalzeilen (Rückfall ohne Claude-Verlauf, #1448).
+function zeilenVon(terminal) {
+  try {
+    const gesamt = terminalRows(terminal, 0, 0)?.total ?? 0;
+    const text = [];
+    let laufend = "";
+    for (const z of terminalRows(terminal, Math.max(0, gesamt - 128), 128)?.rows ?? []) {
+      laufend += z.cells.map(c => c.text).join("");
+      if (!z.wrapped) { text.push(laufend); laufend = ""; }
+    }
+    return laufend ? [...text, laufend] : text;
+  } catch {
+    return [];
+  }
+}
+
+const lesbar = async pfad => (await exec("test", ["-r", pfad], { timeout: 5000 }))?.code === 0;
 
 export default class OpenspecBild extends View {
   init(p, cx) {
@@ -14,6 +34,7 @@ export default class OpenspecBild extends View {
     this.bild = { pfad: start.pfad, breite: start.breite, hoehe: start.hoehe };
     this.liste = Array.isArray(start.liste) && start.liste.length ? start.liste : [start.pfad];
     this.index = Number.isInteger(start.index) ? start.index : 0;
+    this.rechner = null;
     this.zoom = 1;
     this.versatz = { x: 0, y: 0 };
     this.ziehen = null;
@@ -21,6 +42,24 @@ export default class OpenspecBild extends View {
     this.flaeche = { width: 0, height: 0 };
     this.handle = cx.focus_handle();
     this.handle.focus();
+    if (!this.bild.pfad) this.suchen(cx);
+  }
+
+  suchen(cx) {
+    this.liste = [];
+    cx.spawn(async cx => {
+      const fokus = focused(), terminal = zielTerminal(fokus, panes());
+      this.rechner = rechnerVon(terminal);
+      const cwd = fokus?.terminal === terminal ? fokus?.cwd ?? null : null;
+      const r = await sammle(terminal, { ...deps(), notify, lesbar, cwd,
+                                         zeilen: terminal && !this.rechner ? zeilenVon(terminal) : [] })
+        .catch(() => null);
+      if (!r) { this.schliessen(); return; }
+      this.bild = { pfad: r.pfad, breite: r.breite, hoehe: r.hoehe };
+      this.liste = r.liste;
+      this.index = r.index;
+      cx.notify();
+    });
   }
 
   schliessen() {
@@ -46,8 +85,7 @@ export default class OpenspecBild extends View {
     if (neu === this.index) return;
     const ziel = this.liste[neu];
     cx.spawn(async cx => {
-      const bild = await kopiere(ziel, { exec, ordner: `${appHome()}/${ANZEIGE}`, anzeige: ANZEIGE })
-        .catch(() => null);
+      const bild = await hole(ziel, this.rechner, deps()).catch(() => null);
       if (!bild) return;
       this.bild = bild;
       this.index = neu;
@@ -127,15 +165,20 @@ export default class OpenspecBild extends View {
         el.child(image(pfad).absolute().left(links).top(oben).w(b).h(h)));
   }
 
+  warten() {
+    return div().id("openspec-bild-warten").w_full().flex_1().flex().justify_center().items_center()
+      .cursor_pointer().on_click(() => this.schliessen()).child("Bilder werden gesucht …");
+  }
+
   render() {
     const t = theme();
-    return div().flex().flex_col().id("openspec-bild").size_full()
+    const wurzel = div().flex().flex_col().id("openspec-bild").size_full()
       .bg(t.background).text_color(t.foreground)
       .track_focus(this.handle)
       .on_key_down((e, cx) => this.taste(e, cx))
       .on_window_mouse_move((e, cx) => this.bewegen(e, cx))
-      .on_window_mouse_up("left", () => { this.ziehen = null; })
-      .child(this.flaecheMitBild())
-      .child(this.leiste(t));
+      .on_window_mouse_up("left", () => { this.ziehen = null; });
+    if (!this.bild.pfad) return wurzel.child(this.warten());
+    return wurzel.child(this.flaecheMitBild()).child(this.leiste(t));
   }
 }
