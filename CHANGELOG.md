@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.129.2] - 2026-12-28
+
+### Fixed — Ablauf-Schalter behält Kontext-Leeren und Leitstand (#1710)
+
+- `framework: enabled: false` (bzw. `OPENSPEC_FRAMEWORK=off`) schaltet nur noch den Ablauf ab (Phasen, Spec-Pflicht, TDD-, Freigabe- und Footer-Gate, Stop-Lock, Sitzungs-Banner).
+- Kontext-Sicherung und Selbst-Leeren, die Wartet-auf-dich-Meldung, das Selbstschließen und die Leitstand-Hooks laufen in solchen Projekten jetzt wie überall sonst.
+- Der Leitstand verlangt in Projekten ohne Ablauf keine Freigabewörter (`approved`, `go`, `auto-approve`) mehr.
+
 ## [4.129.1] - 2026-12-28
 
 ### Changed — Gemeinsame Vorlage für Projekt-CLAUDE.md (#1714)
