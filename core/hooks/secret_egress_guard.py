@@ -430,6 +430,13 @@ def _is_outside_safe_zone(target: str, root: Path, cfg: dict,
             # Praefix-Pruefung an os.sep gebunden, damit '/x/scratchpad-evil'
             # kein Unterordner von '/x/scratchpad' wird (AC-9).
             return False
+    # #1720: gesicherter Stand vor /clear liegt im eigenen Plugin-Ordner (#1178).
+    try:
+        kontext = str((Path.home() / ".claude" / "openspec-kontext").resolve())
+    except (OSError, RuntimeError):
+        kontext = None
+    if kontext and resolved.startswith(kontext + os.sep):
+        return False
     forms = _system_alias_forms(unresolved, resolved)
     for pattern in cfg["extra_allowed_write_dirs"]:
         # Issue #239: ein Muster wie '^/tmp/' muss auch greifen, wenn /tmp (macOS)
