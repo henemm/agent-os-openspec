@@ -1,4 +1,6 @@
-{ "place": "none", "title": "Bild",
+{ "place": "none", "title": "Bild", "overlay": { "kind": "dialog", "width": 1, "height": 1 },
+  "palette": [{ "title": "Bilder dieser Sitzung groß zeigen", "command": "mod.open",
+                "args": { "name": "openspec-bild" }, "words": "bilder bild images screenshot groß sitzung" }],
   "link_handlers": [
     { "kind": "url", "pattern": "^https://github\\.com/user-attachments/assets/[0-9A-Za-z-]+(?:[?#].*)?$" },
     { "kind": "url", "pattern": "^https://private-user-images\\.githubusercontent\\.com/.+" },

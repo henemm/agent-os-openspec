@@ -84,7 +84,7 @@ export async function behandle(click, { exec, openOverlay, notify, ordner, anzei
     const masse = lauf?.code === 0 ? parseMasse(lauf.stdout) : null;
     if (masse) {
       const pfad = `${anzeige ?? ordner}/${befehl.name}`;
-      openOverlay({ mod: "openspec-bild", kind: "dialog", width: 0.9, height: 0.9,
+      openOverlay({ mod: "openspec-bild", kind: "dialog", width: 1, height: 1,
                     props: { pfad, ...masse, liste: [pfad], index: 0 } });
       return "handled";
     }
@@ -190,11 +190,142 @@ export async function behandleDatei(click, deps) {
     const bild = await kopiere(quelle, deps);
     if (bild) {
       const liste = await bildpfade(deps.zeilen, cwd, quelle, deps.lesbar);
-      deps.openOverlay({ mod: "openspec-bild", kind: "dialog", width: 0.9, height: 0.9,
+      deps.openOverlay({ mod: "openspec-bild", kind: "dialog", width: 1, height: 1,
                          props: { ...bild, liste, index: Math.max(0, liste.indexOf(quelle)) } });
       return "handled";
     }
   } catch { /* Rückfall unten */ }
   try { deps.notify(DATEI_MELDUNG); } catch { /* Meldung ist Zugabe */ }
   return "pass";
+}
+
+// --- Bilder dieser Sitzung fenstergroß (#1693) -------------------------------------------
+// Rechner einer Adresse "<rechner>/<id>", lokal null.
+export function rechnerVon(adresse) {
+  const i = typeof adresse === "string" ? adresse.indexOf("/") : -1;
+  return i > 0 ? adresse.slice(0, i) : null;
+}
+
+// Terminal mit Tastaturfokus, sonst das der fokussierten Pane, sonst null.
+export function zielTerminal(fokus, panes) {
+  const gueltig = t => (typeof t === "string" && t ? t : null);
+  if (gueltig(fokus?.terminal)) return fokus.terminal;
+  const liste = Array.isArray(panes) ? panes : [];
+  const pane = liste.find(p => (fokus?.pane ? p?.pane === fokus.pane : p?.focused === true));
+  return gueltig(pane?.terminal);
+}
+
+// Python (python3 -I -c SUCHSKRIPT <terminal>): Bildpfade aus den Read-Aufrufen des Claude-Verlaufs der
+// Sitzung im Terminal, lesbar, je Pfad einmal, zuletzt gelesenes zuerst. Liest nur, gibt nur Pfade aus.
+export const SUCHSKRIPT = `import glob, json, os, subprocess, sys
+ENDUNGEN = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+
+def lauf(befehl):
+    r = subprocess.run(befehl, capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL)
+    return r.stdout if r.returncode == 0 else ""
+
+def sitzung(wurzel):
+    kinder = {}
+    for zeile in lauf(["ps", "-A", "-o", "pid=,ppid="]).splitlines():
+        teile = zeile.split()
+        if len(teile) == 2 and teile[0].isdigit() and teile[1].isdigit():
+            kinder.setdefault(int(teile[1]), []).append(int(teile[0]))
+    ordner = os.path.join(os.path.expanduser("~"), ".claude", "sessions")
+    offen, gesehen = [wurzel], set()
+    while offen:
+        pid = offen.pop(0)
+        if pid in gesehen:
+            continue
+        gesehen.add(pid)
+        try:
+            with open(os.path.join(ordner, "%d.json" % pid), encoding="utf-8") as f:
+                sid = json.load(f).get("sessionId")
+            if isinstance(sid, str) and sid and all(z.isalnum() or z == "-" for z in sid):
+                return sid
+        except Exception:
+            pass
+        offen.extend(kinder.get(pid, []))
+    return None
+
+def bilder(datei):
+    zuletzt = {}
+    with open(datei, encoding="utf-8", errors="replace") as f:
+        for n, zeile in enumerate(f):
+            try:
+                inhalt = json.loads(zeile).get("message", {}).get("content")
+            except Exception:
+                continue
+            for teil in inhalt if isinstance(inhalt, list) else []:
+                if not isinstance(teil, dict) or teil.get("type") != "tool_use" or teil.get("name") != "Read":
+                    continue
+                pfad = (teil.get("input") or {}).get("file_path")
+                if isinstance(pfad, str) and pfad.lower().endswith(ENDUNGEN):
+                    zuletzt[pfad] = n
+    return [p for p in sorted(zuletzt, key=zuletzt.get, reverse=True)
+            if os.path.isfile(p) and os.access(p, os.R_OK)]
+
+def main():
+    pid = int(json.loads(lauf(["hc", "get", "--json", sys.argv[1]]))["pid"])
+    sid = sitzung(pid)
+    if not sid:
+        return
+    muster = os.path.join(os.path.expanduser("~"), ".claude", "projects", "*", sid + ".jsonl")
+    for datei in sorted(glob.glob(muster), key=os.path.getmtime, reverse=True)[:1]:
+        for pfad in bilder(datei):
+            print(pfad)
+
+try:
+    main()
+except Exception:
+    pass
+`;
+
+export const BILD_HOECHSTENS = 10 * 1024 * 1024; // wie die Cockpit-Bilder (#1394)
+
+// POSIX sh: $1 Rechner, $2 Pfad dort, $3 Ordner, $4 Name; höchstens BILD_HOECHSTENS Bytes, Maße per sips.
+const FERN_SKRIPT = `set -u
+mkdir -p "$3" || exit 1
+f="$3/$4"
+tmp=$(mktemp "$3/.fern.XXXXXX") || exit 1
+rc="$tmp.rc"
+trap 'rm -f "$tmp" "$rc"' EXIT
+trap 'exit 1' HUP INT TERM
+{ hc exec --on "$1" --timeout 20 /bin/cat -- "$2" 2>/dev/null < /dev/null; echo $? > "$rc"; } | head -c ${BILD_HOECHSTENS + 1} > "$tmp"
+[ "$(cat "$rc" 2>/dev/null)" = 0 ] || exit 1
+n=$(wc -c < "$tmp" | tr -d ' ') && [ "$n" -gt 0 ] && [ "$n" -le ${BILD_HOECHSTENS} ] && mv -f "$tmp" "$f" || exit 1
+${SKRIPT.slice(SKRIPT.indexOf("m=$(sips"))}`;
+
+// Holt ein Bild in den Zwischenspeicher: lokal kopieren, fern über hc exec; {pfad, breite, hoehe} oder null.
+export async function hole(quelle, rechner, deps) {
+  if (!rechner) return kopiere(quelle, deps);
+  const name = kopierName(`${rechner}:${quelle}`);
+  const lauf = await deps.exec("sh", ["-c", FERN_SKRIPT, "sh", rechner, quelle, deps.ordner, name], { timeout: 25000 });
+  const masse = lauf?.code === 0 ? parseMasse(lauf.stdout) : null;
+  return masse ? { pfad: `${deps.anzeige ?? deps.ordner}/${name}`, ...masse } : null;
+}
+
+export const KEINE_SITZUNG = "Keine Sitzung gewählt", KEINE_BILDER = "Keine Bilder in dieser Sitzung";
+
+// Alle Bilder der Sitzung im Terminal, neuestes zuerst; das erste, das kommt, ist geladen.
+// {pfad, breite, hoehe, liste, index} oder null (mit Meldung).
+export async function sammle(terminal, deps) {
+  const melde = title => { try { deps.notify({ title, level: "info" }); } catch { /* Zugabe */ } };
+  if (typeof terminal !== "string" || !terminal) { melde(KEINE_SITZUNG); return null; }
+  const rechner = rechnerVon(terminal);
+  const kennung = rechner ? terminal.slice(rechner.length + 1) : terminal;
+  let liste = [];
+  try {
+    const lauf = await deps.exec("python3", ["-I", "-c", SUCHSKRIPT, kennung],
+                                 rechner ? { timeout: 20000, on: rechner } : { timeout: 20000 });
+    if (lauf?.code === 0) liste = String(lauf.stdout ?? "").split("\n").filter(p => p.startsWith("/"));
+  } catch { /* Rückfall unten */ }
+  if (!liste.length && !rechner) {
+    liste = (await bildpfade(deps.zeilen, deps.cwd, null, deps.lesbar).catch(() => [])).reverse();
+  }
+  for (let index = 0; index < liste.length; index++) {
+    const bild = await hole(liste[index], rechner, deps).catch(() => null);
+    if (bild) return { ...bild, liste, index };
+  }
+  melde(KEINE_BILDER);
+  return null;
 }
