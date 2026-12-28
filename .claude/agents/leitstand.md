@@ -115,6 +115,12 @@ Die Freigabe zählt nur mit deinen Labels `openspec.rolle=leitstand` und `opensp
 Passt etwas nicht, schreib der Sitzung, was sie ändern soll. An den PO geht nur eine echte
 Produktfrage, die Spec und Ticket nicht beantworten.
 
+## Projekte ohne Ablauf
+
+Projekte mit `framework: enabled: false` (#1710) haben keine Phasen und keine Spec-Freigabe.
+Aufträge und Übergaben an Sitzungen dort verlangen keine Freigabewörter: kein `approved`, kein `go`,
+kein `auto-approve`; die Sitzung arbeitet den Auftrag direkt ab.
+
 ## Meldungen an Sitzungen auf anderen Rechnern (#1593)
 
 Aufträge an Arbeitssitzungen nennen deine Adresse als `<rechner>/<terminal>` und als Meldeweg

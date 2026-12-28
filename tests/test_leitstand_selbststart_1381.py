@@ -514,10 +514,7 @@ def test_hook_ausloeser(hnu, popen, monkeypatch, tmp_path, capsys):  # noqa: F81
     monkeypatch.delenv("OPENSPEC_LEITSTAND_SELBSTSTART")
     assert popen == []
 
-    # framework_disabled() und Druckmodus (-p: kein Geraet): nichts
-    monkeypatch.setattr(hnu, "framework_disabled", lambda: True)
-    hnu.handle(dict(stop))
-    monkeypatch.setattr(hnu, "framework_disabled", lambda: False)
+    # Druckmodus (-p: kein Geraet): nichts (#1710: framework_disabled() ist kein Grund mehr)
     monkeypatch.setattr(hnu, "geraet", lambda: None)
     hnu.handle(dict(stop))
     assert popen == []

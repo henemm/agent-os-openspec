@@ -679,7 +679,6 @@ def test_ac11_anweisungen_verbieten_verweis(monkeypatch):
     import io
     import leitstand_warte_hinweis as hook
     meldungen = []
-    monkeypatch.setattr(hook, "framework_disabled", lambda: False)
     monkeypatch.setattr(hook, "adopt_payload_cwd", lambda p: None)
     monkeypatch.setattr(hook, "_ist_leitstand", lambda: True)
     monkeypatch.setattr(hook, "_hc_get", lambda a: {"status": {"state": "blocked"}, "labels": {}, "name": "x"})

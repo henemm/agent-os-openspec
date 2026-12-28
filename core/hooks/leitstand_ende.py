@@ -26,13 +26,12 @@ TIMEOUT_S = 3
 def main() -> None:
     try:
         import herdr_env
-        from hook_utils import framework_disabled
 
         payload = json.loads(sys.stdin.read() or "{}")
         if not isinstance(payload, dict) or payload.get("reason") != "prompt_input_exit":
             return
         terminal, hc = herdr_env.hc_terminal(), herdr_env.hc_binary()
-        if not terminal or not hc or framework_disabled():
+        if not terminal or not hc:
             return
         subprocess.run([hc, "label", terminal, "openspec.rolle="], timeout=TIMEOUT_S,
                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,

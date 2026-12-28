@@ -8,7 +8,7 @@ Festgelegte Vertraege des neuen Hooks `core/hooks/herdr_selbst_schliessen.py`:
   „✅ Erledigt“ (Erkennung wie `herdr_needs_you._textzeilen`).
 - `geraet() -> str | None`: Terminal-Geraet des interaktiven `claude` (wie
   `herdr_needs_you.geraet`); None = nicht interaktiv. Im Test ersetzt.
-- `framework_disabled()`: wie in `herdr_needs_you`, im Test ersetzt.
+- `framework_disabled()` wird seit #1710 nicht mehr gefragt (der Schalter nimmt nur den Ablauf).
 - `sitzungs_issues() -> list[int]`: alle Issue-Nummern des eigenen Auftrags
   (`hook_utils.read_auftrag`), offen wie abgehakt; [] ohne Auftrag.
 - Workflow-Endzustand ueber `workflow.read_active_workflow_fast`, `workflow.end_state`
@@ -190,7 +190,6 @@ def hss(welt, tmp_path, monkeypatch):
     monkeypatch.delenv("OPENSPEC_SELBST_SCHLIESSEN", raising=False)
     monkeypatch.setenv("HC_TERMINAL_ID", TERM)
     monkeypatch.setenv("OPENSPEC_SELBST_SCHLIESSEN_WARTE", "0.2")
-    monkeypatch.setattr(mod, "framework_disabled", lambda: False)
     monkeypatch.setattr(mod, "geraet", lambda: str(tmp_path / "ttys999"))
     issues = [1214]
     monkeypatch.setattr(mod, "sitzungs_issues", lambda *a: list(issues))
@@ -418,8 +417,8 @@ def test_ac3_never_done_gives_up(hss):
 
 # --- AC-4 ---------------------------------------------------------------------
 
-@pytest.mark.parametrize("case", ["old_herdr", "no_app", "no_binary", "no_device", "disabled",
-                                  "no_socket", "switch_off"])
+@pytest.mark.parametrize("case", ["old_herdr", "no_app", "no_binary", "no_device",
+                                  "no_socket", "switch_off"])  # #1710: ohne framework_disabled()
 def test_ac4_inactive_does_nothing(hss, monkeypatch, tmp_path, case):
     if case == "old_herdr":
         monkeypatch.setenv("HERDR_ENV", "1")
@@ -433,8 +432,6 @@ def test_ac4_inactive_does_nothing(hss, monkeypatch, tmp_path, case):
         assert shutil.which("hc") is None
     elif case == "no_device":
         monkeypatch.setattr(hss, "geraet", lambda: None)
-    elif case == "disabled":
-        monkeypatch.setattr(hss, "framework_disabled", lambda: True)
     elif case == "no_socket":
         monkeypatch.setenv("HC_TERMINAL_SOCKET", str(tmp_path / "fehlt.sock"))
     elif case == "switch_off":

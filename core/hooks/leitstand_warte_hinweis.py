@@ -21,7 +21,7 @@ from hook_utils import setup_path
 setup_path()
 
 import herdr_env  # noqa: E402
-from hook_utils import adopt_payload_cwd, block, framework_disabled  # noqa: E402
+from hook_utils import adopt_payload_cwd, block  # noqa: E402
 
 ADRESSE_RE = re.compile(r"\b(?:[\w.-]+/)?t\d+[a-z0-9]*\b")
 WARTE_RE = re.compile(r"❗\s*Du:|wartet auf (?:dich|deine Antwort|dein approved)", re.I)
@@ -99,8 +99,6 @@ def nicht_auffindbar(text: str) -> "list[str]":
 
 
 def main() -> None:
-    if framework_disabled():
-        sys.exit(0)
     try:
         payload = json.load(sys.stdin)
     except Exception:
