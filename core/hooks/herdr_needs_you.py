@@ -34,7 +34,6 @@ if str(_HOOK_DIR) not in sys.path:
     sys.path.insert(0, str(_HOOK_DIR))
 
 import herdr_env  # noqa: E402
-from hook_utils import framework_disabled  # noqa: E402
 
 # Wie footer_gate.DU_LINE_RE: „❗ Du: …“ bzw. „‼️ Du: …“
 DU_LINE_RE = re.compile(r"^\s*(?:❗|‼)️?\s*Du\s*:")
@@ -385,7 +384,7 @@ def _ziel() -> "tuple[str, str, str] | None":
     """(hc-Pfad, Terminal-ID, Geraet), wenn gemeldet wird; sonst None."""
     import herdr_bridge
     target = herdr_bridge._app_target()
-    if target is None or framework_disabled():
+    if target is None:  # #1710: auch bei `framework: enabled: false`
         return None
     dev = geraet()
     return (target[0], target[1], dev) if dev else None

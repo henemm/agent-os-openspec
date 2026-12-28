@@ -2573,6 +2573,9 @@ def framework_disabled() -> bool:
     Freigabe-Gate, Stop-Lock. NICHT die Schutz-Guards: Secrets, Credentials,
     CLAUDE.md-Schutz und der Worktree-Schutz laufen weiter. Ein Schalter, der
     beides mitnimmt, entfernt still Schutz, den niemand abwaehlen wollte.
+    Ebenso unberuehrt (#1710): Kontext-Leeren (herdr_kontext), Herdr-Meldungen
+    (herdr_needs_you, herdr_selbst_schliessen) und die leitstand_*-Hooks; sie
+    sind kein Ablaufzwang und fragen diesen Schalter nicht.
 
     Nur ein ausdrueckliches `enabled: false` schaltet ab. Fehlender Schluessel,
     leerer Abschnitt, Tippfehler: Gates bleiben an — ein Projekt darf seinen

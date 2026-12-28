@@ -27,7 +27,6 @@ if str(_HOOK_DIR) not in sys.path:
     sys.path.insert(0, str(_HOOK_DIR))
 
 import herdr_env  # noqa: E402
-from hook_utils import framework_disabled  # noqa: E402
 
 RECHNER_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 ADRESSE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
@@ -615,11 +614,6 @@ def main() -> int:
     except Exception:
         pass
     if herdr_env.umgebung() != "hc":
-        return 0
-    try:
-        if framework_disabled():
-            return 0
-    except Exception:
         return 0
     selbst = herdr_env.hc_terminal()
     try:
