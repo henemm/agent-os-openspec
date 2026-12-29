@@ -17,7 +17,7 @@ Exit Codes: 0 = allowed, 2 = blocked
 
 from hook_utils import (
     setup_path, find_project_root, get_tool_input, block, allow,
-    get_active_workflow_name, strip_heredoc_bodies,
+    strip_heredoc_bodies,
     SECRETS_SENSITIVE_PATTERNS, SECRETS_ALWAYS_BLOCKED, SECRETS_FREETEXT_FLAGS as _SHARED_FREETEXT_FLAGS,
     git_subcommands, git_head_subcommands, is_git_subcommand, is_pure_git_command,
     framework_disabled, _git_segments, git_runs_foreign_code,
@@ -1017,8 +1017,7 @@ def _deletes_dependency_dir(command: str, config: dict) -> "str | None":
 def _any_override_token() -> bool:
     try:
         from override_token import has_valid_token
-        name = get_active_workflow_name()
-        return has_valid_token(name) if name else has_valid_token()
+        return has_valid_token()  # global, ohne Workflow (#1712, Teil 4h)
     except Exception:
         return False
 

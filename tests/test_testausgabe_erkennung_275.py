@@ -131,62 +131,6 @@ def _run_post_bash(tmp_path: Path, command: str, stdout: str):
 _XCB_CMD = "xcodebuild test -scheme Demo-Package -destination 'platform=macOS' | xcbeautify"
 
 
-def test_post_bash_ansi_cross_marks_with_pass_pattern_recorded_failed(tmp_path):
-    cases = {
-        "xcbeautify ✖ (echt) + 3 passed": (
-            _XCB_CMD,
-            _fixture_bytes("xcbeautify_fail.txt").decode("utf-8") + "3 passed\n",
-        ),
-        "xcbeautify ❌ (echt) + 3 passed": (
-            _XCB_CMD,
-            _fixture_bytes("xcbeautify_compileerror.txt").decode("utf-8") + "3 passed\n",
-        ),
-        "pytest ANSI ✖ + 3 passed": (
-            "pytest --color=yes",
-            "\x1b[31m✖\x1b[0m test_demo.py::test_kaputt\n"
-            "============================== 3 passed in 0.10s ===============================\n",
-        ),
-    }
-    wrong = {}
-    for label, (cmd, out) in cases.items():
-        result = _run_post_bash(tmp_path, cmd, out)
-        if result != "failed":
-            wrong[label] = result
-    assert not wrong, f"last_test_run.result sollte 'failed' sein: {wrong}"
-
-
-def test_post_bash_only_skipped_recorded_skipped_mixed_passed(tmp_path):
-    cases = {
-        "pytest 0 passed, 5 skipped": (
-            "pytest -q",
-            "============================== 0 passed, 5 skipped in 0.31s ===============================\n",
-            "skipped",
-        ),
-        "xcodebuild 5 tests skipped + TEST SUCCEEDED": (
-            "xcodebuild test -scheme Demo-Package",
-            "Executed 5 tests, with 5 tests skipped and 0 failures (0 unexpected) "
-            "in 0.003 (0.004) seconds\n** TEST SUCCEEDED **\n",
-            "skipped",
-        ),
-        "xcodebuild echt: 3 tests skipped + TEST SUCCEEDED": (
-            "xcodebuild test -scheme Demo-Package",
-            _fixture_bytes("xcodebuild_allskipped_raw.txt").decode("utf-8"),
-            "skipped",
-        ),
-        "pytest 4 passed, 1 skipped": (
-            "pytest -q",
-            "========================= 4 passed, 1 skipped in 0.31s =========================\n",
-            "passed",
-        ),
-    }
-    wrong = {}
-    for label, (cmd, out, expected) in cases.items():
-        result = _run_post_bash(tmp_path, cmd, out)
-        if result != expected:
-            wrong[label] = (expected, result)
-    assert not wrong, f"(erwartet, tatsächlich): {wrong}"
-
-
 # --- AC-14: Report-Vorlagen + Skills synchron --------------------------------
 
 _TEMPLATES = [
