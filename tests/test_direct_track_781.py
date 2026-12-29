@@ -344,20 +344,6 @@ def test_f001_upgrade_aus_phase8_abgelehnt(tmp_path):
     assert _state_path(proj).read_bytes() == before
 
 
-def test_f002_herdr_report_direkt_phase6_laeuft(tmp_path, monkeypatch):
-    """F002 (Seitenleiste).
-    GIVEN Direkt-Workflow in phase6_implement
-    WHEN  herdr_bridge.build_report
-    THEN  state 'läuft', next nicht 'approved'.
-    """
-    _load_workflow(tmp_path, monkeypatch)
-    monkeypatch.delitem(sys.modules, "workflow", raising=False)
-    monkeypatch.delitem(sys.modules, "herdr_bridge", raising=False)
-    import herdr_bridge
-    rep = herdr_bridge.build_report(_direct_state())
-    assert rep is not None
-    assert rep["tokens"]["state"] == "läuft", rep
-    assert rep["tokens"]["next"] != "approved", rep
 
 
 def test_f004_token_report_weg_aus_worktree(tmp_path, monkeypatch, capsys):

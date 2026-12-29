@@ -296,12 +296,6 @@ def test_next_step_nennt_auto_nachpruefung_der_befunde(wfmod, phase):
     assert "override" not in step.lower(), step
 
 
-@pytest.mark.parametrize("kw", [{}, {"auto_mode": True}])
-def test_auto_nachpruefung_der_befunde_ist_wartend(wfmod, kw):
-    state = wfmod.end_state(_wf_state("phase6_implement", "BROKEN:a", "BROKEN:b"), **kw)
-    assert state["kind"] == "waiting", state
-    assert "❗ Du" not in state["line"], state
-    assert "override" not in state["line"].lower(), state
 
 
 # --- AC-4 ------------------------------------------------------------------------

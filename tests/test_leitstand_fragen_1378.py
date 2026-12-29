@@ -42,7 +42,6 @@ LANG = "\n\n".join([
 def titel(monkeypatch):
     """Zwischengespeicherte Ticket-Titel ohne Netz (statt .claude/issue_titles.json)."""
     cache = {"77": "Gutscheine im Sale", "1205": "PO-Warten melden"}
-    monkeypatch.setattr(workflow, "cached_issue_title", lambda n: cache.get(str(n)))
     return cache
 
 

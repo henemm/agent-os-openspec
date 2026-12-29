@@ -92,19 +92,6 @@ def test_full_process_phase4_unchanged():
 
 # --- AC-4 -------------------------------------------------------------------
 
-def test_manual_approval_stays_you():
-    wf = _wf()
-    cases = (None, [], [_approval("po")], [_approval("auto"), _approval("po")],
-             "kaputt", [None, 3, "x"])
-    for approvals in cases:
-        data = _data(approvals=approvals)
-        es = wf.end_state(data)
-        assert es["kind"] == "you", (approvals, es)
-        assert es["line"].startswith(f"❗ Du: /50-implement #{ISSUE} — "), es
-    # Auto-Freigabe wirkt nur in phase4_approved
-    data = _data(phase="phase6_implement", approvals=[_approval("auto")])
-    es = wf.end_state(data)
-    assert es["kind"] == "you", es
 
 
 def _transition(frm: str, to: str, trigger: str) -> dict:
@@ -112,23 +99,6 @@ def _transition(frm: str, to: str, trigger: str) -> dict:
     return {"from": frm, "to": to, "at": "2026-11-26T10:00:00", "trigger": trigger}
 
 
-def test_manual_reapproval_after_rollback_stays_you():
-    """F001: Auto-Freigabe, Ruecksprung nach phase3_spec, manuelle Neufreigabe -> ❗ Du."""
-    wf = _wf()
-    transitions = [
-        _transition("phase3_spec", "phase4_approved", "auto"),
-        _transition("phase4_approved", "phase3_spec", "command"),
-        _transition("phase3_spec", "phase4_approved", "approval"),
-    ]
-    data = _data(approvals=[_approval("auto")], phase_transitions=transitions)
-    es = wf.end_state(data)
-    assert es["kind"] == "you", es
-    assert es["line"].startswith(f"❗ Du: /50-implement #{ISSUE} — "), es
-    # Nur die Auto-Freigabe protokolliert -> weiterhin ⏳
-    data = _data(approvals=[_approval("auto")],
-                 phase_transitions=[_transition("phase3_spec", "phase4_approved", "auto")])
-    es = wf.end_state(data)
-    assert es["kind"] == "waiting", es
 
 
 # --- AC-5 -------------------------------------------------------------------
@@ -148,11 +118,3 @@ def _sidebar(proj: Path, data: dict) -> dict:
     return json.loads(res.stdout.strip().splitlines()[-1])
 
 
-def test_sidebar_zeigt_auto_schritt(tmp_path):
-    data = _data(approvals=[_approval("auto")])
-    proj = _project(tmp_path, data)
-    cmd = f"/50-implement #{ISSUE}"
-
-    tokens = _sidebar(proj, data)
-    assert tokens["next"] == cmd, tokens
-    assert tokens["state"] == "läuft", tokens

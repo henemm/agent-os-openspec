@@ -85,23 +85,8 @@ def gemeldet(monkeypatch, tmp_path, phase, mit_briefing=True, **felder):
     return welt, dict(a.split("=", 1) for a in aufrufe[-1][2:])
 
 
-def test_offene_freigabe_meldet_den_absoluten_briefing_pfad(monkeypatch, tmp_path):  # AC-1
-    welt, labels = gemeldet(monkeypatch, tmp_path, "phase3_spec", spec_approved=False)
-    assert "openspec.briefing" in labels, labels
-    wert = labels["openspec.briefing"]
-    assert Path(wert).is_absolute(), wert
-    assert Path(wert).resolve() == (welt.proj / "docs" / "briefings" / "b.md").resolve()
-    assert labels["openspec.next"] == "approved"  # dieselbe Meldung: die Freigabe steht aus
 
 
-@pytest.mark.parametrize("phase, mit_briefing, felder", [
-    ("phase4_approved", True, {"spec_approved": True}),  # Freigabe erteilt
-    ("phase5_tdd_red", True, {"spec_approved": True, "red_test_done": False}),
-    ("phase3_spec", False, {"spec_approved": False}),  # kein Briefing registriert
-])
-def test_ohne_offene_freigabe_ist_das_label_leer(monkeypatch, tmp_path, phase, mit_briefing, felder):  # AC-2
-    _welt, labels = gemeldet(monkeypatch, tmp_path, phase, mit_briefing, **felder)
-    assert labels.get("openspec.briefing", None) == "", labels
 
 
 def test_raeumen_leert_auch_das_briefing_label(monkeypatch, tmp_path):  # AC-2

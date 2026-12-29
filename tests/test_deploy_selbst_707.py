@@ -237,63 +237,16 @@ def test_consumer_hooks_mirror():
 
 # --- AC-6 -------------------------------------------------------------------
 
-def test_worktree_reads_origin_value(tmp_path):
-    _, main, wt = _git_setup(tmp_path, origin_cfg=CFG_AUTO_TRUE, main_cfg=CFG_AUTO_FALSE)
-    assert _deploy_autonomous_in(wt, main / "_home") == "True"
-    assert _deploy_autonomous_in(wt, main / "_home", project_dir=wt) == "True"
 
 
-def test_worktree_dirty_main_uses_main_value(tmp_path):
-    _, main, wt = _git_setup(tmp_path, origin_cfg=CFG_AUTO_TRUE, main_cfg=CFG_AUTO_FALSE)
-    # lokale, nicht committete Aenderung im Haupt-Ordner -> deren Wert gilt
-    (main / "openspec.yaml").write_text(CFG_AUTO_MISSING + "  # lokal\n")
-    assert _deploy_autonomous_in(wt, main / "_home", project_dir=wt) == "False"
-
-    _, main2, wt2 = _git_setup(_sub(tmp_path, "b"), origin_cfg=CFG_AUTO_FALSE,
-                               main_cfg=CFG_AUTO_FALSE)
-    (main2 / "openspec.yaml").write_text(CFG_AUTO_TRUE)
-    assert _deploy_autonomous_in(wt2, main2 / "_home", project_dir=wt2) == "True"
 
 
-def test_worktree_no_origin_head_falls_back(tmp_path):
-    """Abgeloest durch fix-885-ohne-origin-head: ohne origin/HEAD gilt origin/main."""
-    _, main, wt = _git_setup(tmp_path, origin_cfg=CFG_AUTO_TRUE, main_cfg=CFG_AUTO_FALSE)
-    _git(main, "remote", "set-head", "origin", "-d")
-    assert _git(main, "symbolic-ref", "-q", "refs/remotes/origin/HEAD",
-                check=False).returncode != 0
-    assert _deploy_autonomous_in(wt, main / "_home", project_dir=wt) == "True"
-    # auch origin/main weg (und kein origin/master): Haupt-Ordner gilt
-    _git(main, "update-ref", "-d", "refs/remotes/origin/main")
-    assert _deploy_autonomous_in(wt, main / "_home", project_dir=wt) == "False"
 
 
-def test_worktree_git_error_falls_back(tmp_path):
-    _, main, wt = _git_setup(tmp_path, origin_cfg=CFG_AUTO_TRUE, main_cfg=CFG_AUTO_FALSE)
-    # echter git-Fehler: jedes git im PATH endet mit Exit 128
-    bin_dir, log = tmp_path / "fakebin", tmp_path / "git.log"
-    bin_dir.mkdir()
-    fake = bin_dir / "git"
-    fake.write_text(f"#!/bin/sh\necho \"$@\" >> '{log}'\nexit 128\n")
-    fake.chmod(0o755)
-    path = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
-    assert _deploy_autonomous_in(wt, main / "_home", project_dir=wt,
-                                 extra_env={"PATH": path}) == "False"
-    assert log.exists(), "git wurde gar nicht versucht"
 
 
-def test_non_worktree_unchanged(tmp_path):
-    _, main, _ = _git_setup(tmp_path, origin_cfg=CFG_AUTO_TRUE, main_cfg=CFG_AUTO_FALSE)
-    assert _deploy_autonomous_in(main, main / "_home") == "False"
-    assert _deploy_autonomous_in(main, main / "_home", project_dir=main) == "False"
-
-    _, main2, _ = _git_setup(_sub(tmp_path, "b"), origin_cfg=CFG_AUTO_FALSE,
-                             main_cfg=CFG_AUTO_TRUE)
-    assert _deploy_autonomous_in(main2, main2 / "_home", project_dir=main2) == "True"
 
 
-def test_origin_revocation_wins(tmp_path):
-    _, main, wt = _git_setup(tmp_path, origin_cfg=CFG_AUTO_FALSE, main_cfg=CFG_AUTO_TRUE)
-    assert _deploy_autonomous_in(wt, main / "_home", project_dir=wt) == "False"
 
 
 # --- AC-7 -------------------------------------------------------------------

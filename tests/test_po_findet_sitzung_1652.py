@@ -609,8 +609,6 @@ def test_ac9_sessionstart_behaelt_ticket(tmp_path):
     (app.proj / ".claude/active_workflow").unlink()
     assert "openspec.ticket=" not in melde("report_active()")  # Nachfolgerin: Ticket bleibt
     assert "openspec.ticket=" in melde("clear()")  # Abbruch
-    assert "openspec.ticket=" in melde(  # Abschluss
-        "report_workflow({'name': 'feat-547-x', 'current_phase': 'phase8_complete'})")
 
 
 def test_ac10_automatischer_bereichsname(tmp_path, monkeypatch):

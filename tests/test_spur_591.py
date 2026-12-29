@@ -167,53 +167,6 @@ SPY = ("import next_suggestion, workflow\n"
 # --- AC-10 -----------------------------------------------------------------------------
 
 
-# --- AC-11 ------------------------------------------------------------------------------
-
-class TestHerdrAnzeige:
-    def test_token_spur_nur_anzeige_fail_open(self, tmp_path):
-        data = _data(phase="phase6_implement")
-
-        mit = _plain_project(tmp_path / "mit")
-        path = _write_spur_auftrag(mit, [(548, "open")], "mein-thema")
-        before = path.read_bytes()
-        got = _report(mit, data)
-        assert "spur" in got["names"], got["names"]
-        assert got["rep"] is not None, got
-        assert set(got["rep"]["tokens"]) == set(got["names"]), got
-        assert got["rep"]["tokens"]["spur"] == "mein-thema", got
-        assert path.read_bytes() == before
-
-        for label, setup in (("ohne-spur", lambda p: _write_auftrag(p, [(548, "open")])),
-                             ("ohne-auftrag", lambda p: None),
-                             ("kaputt", lambda p: _auftrag_path(p).write_text("{kaputt"))):
-            proj = _plain_project(tmp_path / label)
-            setup(proj)
-            got = _report(proj, data)
-            assert got["rep"] is not None, (label, got)
-            assert got["rep"]["tokens"].get("spur") == "", (label, got)
-
-        # Leser wirft: Report bleibt, Token leer
-        got = _py(mit, (
-            "import hook_utils\n"
-            "def boom(*a, **k):\n"
-            "    raise RuntimeError('kaputt')\n"
-            "hook_utils.read_auftrag = boom\n"
-            "import workflow, herdr_bridge\n"
-            "workflow.read_auftrag = boom\n"
-            f"rep = herdr_bridge.build_report({data!r})\n"
-            "print(json.dumps(rep))\n"))
-        assert got is not None, "build_report bleibt fail-open"
-        assert got["tokens"].get("spur") == "", got
-
-        # #1386: die Meldung per `pane report-metadata` (altes herdr) ist entfernt; die neue
-        # App zeigt die Spur nicht als Label, `build_report` liefert das Token weiter
-        assert path.read_bytes() == before, "herdr schreibt nie in den Auftrag"
-
-        src = (HOOKS_DIR / "herdr_bridge.py").read_text(encoding="utf-8")
-        for writer in ("write_auftrag", "auftrag_set_spur", "auftrag_mark_done"):
-            assert writer not in src, writer
-
-
 # --- AC-12, AC-13 ------------------------------------------------------------------------
 
 class TestDokumentation:

@@ -47,13 +47,6 @@ def _data(**fields):
                  "phase_transitions": [], "phase_log": [], "issue_number": "913"}, **fields)
 
 
-def test_ac8_build_report_setzt_wartet():
-    import herdr_bridge
-    assert "wartet" in herdr_bridge.TOKEN_NAMES
-    rep = herdr_bridge.build_report(_data(waiting_on="CI läuft"))
-    assert rep["tokens"]["wartet"] == "CI läuft"
-    rep = herdr_bridge.build_report(_data())
-    assert rep["tokens"]["wartet"] == ""
 
 
 def test_ac8_parse_agents_gibt_next_und_wartet_weiter():

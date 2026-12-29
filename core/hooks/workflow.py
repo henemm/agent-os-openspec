@@ -74,10 +74,6 @@ def _inside_own_roots(path: Path) -> bool:
     return inside_own_roots(path, wt=_worktree_root_if_any(), main=find_project_root())
 
 
-def _worktree_first_path(rel: str) -> Path:
-    return _worktree_first_root(rel) / rel
-
-
 PHASES = [
     "phase0_idle",
     "phase1_context",
@@ -91,26 +87,6 @@ PHASES = [
     "phase8_complete",
 ]
 
-
-# Phasennummer fuer die PO-Anzeige ("Phase 7 von 8"). Bewusst eine eigene
-# Tabelle statt PHASES.index(): die Liste enthaelt phase0_idle UND
-# phase6b_adversary — index() wuerde phase7_validate als "Phase 8 von 8"
-# ausweisen, also ausgerechnet den Zustand, der 3.25.0 ausgeloest hat, als
-# fertig darstellen.
-PHASE_NUMBERS = {
-    "phase0_idle": 0,
-    "phase1_context": 1,
-    "phase2_analyse": 2,
-    "phase3_spec": 3,
-    "phase4_approved": 4,
-    "phase5_tdd_red": 5,
-    "phase6_implement": 6,
-    "phase6b_adversary": 6,
-    "phase7_validate": 7,
-    "phase8_complete": 8,
-}
-
-TOTAL_PHASES = 8
 
 # Der Befehl, der die jeweilige Phase weitertreibt. Quelle ist nicht das
 # Diagramm, sondern wer die Folgephase schreibt
@@ -409,43 +385,7 @@ SHIP_STATUS_VALUES = ("running", "done", "failed", "skipped")
 SHIP_PENDING_VALUES = ("open", "running", "failed")
 
 
-def _plan_deploy_mode(deploy) -> str:
-    """Deploy-Modus fuer Plan und Endzustand normalisieren (#510, #550).
-
-    True/"configured" -> "configured"; alles andere (False, None, "off",
-    "unconfigured") -> "off": ein Projekt ohne `deploy:`-Block gilt als ohne
-    Deploy. Plan und `endstate` gehen beide hierueber, damit sie nie auseinanderlaufen.
-    """
-    if deploy is True or deploy == "configured":
-        return "configured"
-    return "off"
-
-
-# Warum-Text der ❗-Zeile je Schritt (#550). Schluessel = Wert aus next_step();
-# "/70-deploy" fuer den offenen Deploy, "" als Rueckfall fuer Unbekanntes.
-NEXT_WHY = {
-    "/00-intake": "die Aufgabe muss zuerst eingeordnet werden",
-    "/10-context": "als Nächstes wird der Kontext gesammelt",
-    "/20-analyse": "als Nächstes werden die Anforderungen analysiert",
-    "/30-write-spec": "als Nächstes wird die Spec geschrieben",
-    APPROVAL_STEP: "die Spec wartet auf deine Freigabe",
-    ESCALATION_STEP: "die Prüfung ist dreimal gescheitert, du entscheidest, wie es weitergeht",
-    "/40-tdd-red": "als Nächstes entstehen die fehlschlagenden Tests",
-    "/50-implement": "als Nächstes wird umgesetzt",
-    "/60-validate": "als Nächstes wird die Umsetzung geprüft",
-    "/99-reset": "es wird nichts gebaut, der Workflow wird geschlossen",
-    "/70-deploy": "der Code ist fertig, das Deploy steht noch aus",
-    "": "der nächste Schritt liegt bei dir",
-}
-
-END_DONE = "✅ Erledigt: {}."
-# Mit Vorschlag (#589): dieselbe ✅-Zeile, Schluss nennt die naechste Aufgabe
-END_DONE_SUGGEST = "✅ Erledigt: {}. Als Nächstes startet die Sitzung #{} selbst ({})."  # #1202
 END_WAITING = "⏳ Läuft noch: {}. Du musst nichts tun, ich melde mich."
-LEITSTAND_WAITING = "Leitstand gibt die Spec frei"  # #1368
-END_YOU = "❗ Du: {} — {}"
-SHIPPED_OPEN_WHY = "ausgeliefert, der Workflow ist aber noch nicht abgeschlossen"  # #1015
-RECHECK_WAITING = "Claude führt die Nachprüfung selbst aus"
 
 
 def _one_line(value) -> str:
@@ -453,422 +393,15 @@ def _one_line(value) -> str:
     return " ".join(str(value).split()).rstrip(".")
 
 
-def _end(kind: str, line: str, cmd: "str | None" = None) -> dict:
-    return {"kind": kind, "line": line, "cmd": cmd}
-
-
-# #1072: Notiz einer gescheiterten Auslieferung/eines Deploys -> Grund in Alltagssprache.
-# Feste Textsuche, erster Treffer gewinnt; `AC-<Ziffer>` steht zuletzt (Regex).
-FAIL_REASONS = (
-    ("CI rot", "eine automatische Prüfung ist fehlgeschlagen"),
-    ("Push fehlgeschlagen", "das Hochladen ist fehlgeschlagen"),
-    ("PR konnte nicht angelegt", "die Änderung ließ sich nicht zur Prüfung einreichen"),
-    ("Merge-Konflikt", "die Änderung passt nicht mehr zum aktuellen Hauptstand"),
-    ("Schließ-Vermerk fehlt", "der Verweis auf die Aufgabe fehlt"),
-    ("Merge nicht möglich", "das Zusammenführen wurde abgelehnt"),
-)
-FAIL_REASON_AC = "eine Anforderung ist live nicht erfüllt"
-
-
-def fail_reason(note) -> str:
-    """Grund in Alltagssprache zu `ship_note`/`deploy_note` (#1072), sonst "". Pure."""
-    if not isinstance(note, str):
-        return ""
-    for needle, reason in FAIL_REASONS:
-        if needle in note:
-            return reason
-    return FAIL_REASON_AC if _re.search(r"AC-\d", note) else ""
-
-
-def _end_fix(what: str, head: str, note, cmd: str) -> dict:
-    """⏳-Zeile „Claude behebt <what> von <head>: <Grund>“ (#1072, Auto-Modus)."""
-    reason = fail_reason(note)
-    text = f"Claude behebt {what} von {head}" + (f": {reason}" if reason else "")
-    return _end("waiting", END_WAITING.format(text), cmd)
-
-
-def _note_is_newer(data: dict, key: str) -> bool:
-    """#1072: Vermerk (`waiting_at`) nicht aelter als der Fehlschlag (`key`).
-
-    Ohne oder mit unlesbarem `waiting_at` False; fehlt der Fehlschlag-Zeitpunkt
-    (oder ist er unlesbar), zaehlt jeder lesbare Vermerk."""
-    try:
-        noted = _parse_time(data.get("waiting_at")) if data.get("waiting_at") else None
-    except (TypeError, ValueError):
-        noted = None
-    if noted is None:
-        return False
-    try:
-        failed = _parse_time(data[key]) if data.get(key) else None
-    except (TypeError, ValueError):
-        failed = None
-    return failed is None or noted >= failed
-
-
-def _suggest_parts(suggest, own) -> "tuple[int, str] | None":
-    """(Nummer, Grund) eines gueltigen Vorschlags (#589), sonst None. Pure."""
-    if not isinstance(suggest, dict):
-        return None
-    number = _queue_number(suggest.get("n"))
-    reason = suggest.get("reason")
-    if number is None or number == _queue_number(own) or not isinstance(reason, str):
-        return None
-    reason = " ".join(reason.split())
-    return (number, reason) if reason else None
-
-
 def _ship_pending(data: dict) -> bool:
     """Auslieferung (#612) noch nicht abgeschlossen: open/running/failed."""
     return data.get("ship_status") in SHIP_PENDING_VALUES
-
-
-def _end_state_ship(data: dict, head: str, issue, auto_mode: bool) -> dict:
-    """Endzustand, solange die Auslieferung (#612) offen, laufend oder gescheitert ist.
-
-    `open` ist der Stand direkt nach `phase8_complete`: im Auto-Modus liefert Claude
-    im selben Turn aus (⏳), sonst wartet der Commit auf das Wort des PO (❗).
-    `running` ist immer ⏳ (Push, PR, CI, Merge laufen), `failed` immer ❗ mit dem
-    Grund aus `ship_note` — nie ein Git-Auftrag an den PO.
-    """
-    status = data.get("ship_status")
-    raw = data.get("ship_note")
-    note = _one_line(raw) if isinstance(raw, str) else ""
-    what = f"die Auslieferung von {head}"
-    if status == "running":
-        return _end("waiting", END_WAITING.format(f"{what} ({note})" if note else what))
-    if status == "failed":
-        cmd = f"/60-validate #{issue}" if issue else "/60-validate"
-        if auto_mode:  # #1072: Claude behebt selbst, kein Befehl an den PO
-            return _end_fix("die Auslieferung", head, raw, cmd)
-        why = f"Auslieferung fehlgeschlagen ({note}), bitte neu anstoßen" if note else \
-            "Auslieferung fehlgeschlagen, bitte neu anstoßen"
-        return _end("you", END_YOU.format(cmd, why), cmd)
-    if auto_mode:
-        return _end("waiting", END_WAITING.format(f"{what} (Commit, PR, CI, Merge)"))
-    return _end("you", END_YOU.format(
-        "Sichern freigeben",
-        f"der Code von {head} ist fertig, Commit und Auslieferung stehen noch aus"))
-
-
-def _finished(head: str, issue, partial, suffix: str = "") -> str:
-    """„#N ist fertig<suffix>“ bzw. mit `partial` (#600) der Teilschritt-Text."""
-    title = partial.get("title") if isinstance(partial, dict) else None
-    if issue and isinstance(title, str) and title.strip():
-        return f"Teilschritt {_one_line(title)} von {head} ist fertig{suffix}, {head} bleibt offen"
-    return f"{head} ist fertig{suffix}"
-
-
-def _end_state_final(data: dict, deploy, autonomous: bool, suggest=None,
-                     auto_mode: bool = False, partial=None) -> dict:
-    """Endzustand fuer Phase 8 bzw. archiviert (#550, Tabelle der Spec).
-
-    `suggest` (#589) aendert nur die ✅-Zeilen: Schluss nennt die naechste Aufgabe.
-    Eine nicht abgeschlossene Auslieferung (#612, `ship_status`) kommt vor dem
-    Deploy: erst gemergt, dann deployt, dann ✅. `partial` (#600) macht aus
-    „#N ist fertig“ den Teilschritt eines offen bleibenden Issues.
-    """
-    issue = workflow_issue_number(data)
-    head = f"#{issue}" if issue else (str(data.get("name") or "") or "der Workflow")
-    parts = _suggest_parts(suggest, issue)
-
-    def done(what: str) -> dict:
-        if parts:
-            return _end("done", END_DONE_SUGGEST.format(what, *parts))
-        return _end("done", END_DONE.format(what))
-
-    if data.get("status") == "abandoned":
-        return done(f"{head} ist abgebrochen")
-    if data.get("no_build_reason"):
-        return done(f"{head} ist ohne Code-Änderung beendet")
-    if _ship_pending(data):
-        return _end_state_ship(data, head, issue, auto_mode)
-    shipped = data.get("ship_status") == "done"
-    if _plan_deploy_mode(deploy) != "configured":
-        return done(_finished(head, issue, partial, " und ausgeliefert" if shipped else ""))
-    status = data.get("deploy_status")
-    cmd = f"/70-deploy #{issue}" if issue else "/70-deploy"
-    if status == "done":
-        return done(_finished(head, issue, partial, " und deployt"))
-    if status == "running":
-        return _end("waiting", END_WAITING.format(f"das Deploy von {head}"))
-    if status == "failed":
-        raw = data.get("deploy_note")  # #555: nur ein String zaehlt, kein Repr
-        if auto_mode and autonomous:  # #1072; ohne `autonomous` bleibt es beim PO (#707)
-            return _end_fix("das Deploy", head, raw, cmd)
-        note = _one_line(raw) if isinstance(raw, str) else ""
-        why = f"Deploy fehlgeschlagen ({note}), bitte neu anstoßen" if note else \
-            "Deploy fehlgeschlagen, bitte neu anstoßen"
-        return _end("you", END_YOU.format(cmd, why), cmd)
-    if autonomous:
-        return _end("waiting", END_WAITING.format(f"Claude deployt {head}"))
-    return _end("you", END_YOU.format(cmd, NEXT_WHY["/70-deploy"]), cmd)
-
-
-def _auto_approved(data: dict) -> bool:
-    """True, wenn die juengste Spec-Freigabe in `approvals` automatisch war (#688).
-
-    Rein lesend, ohne Config-Zugriff, wirft nie: fehlt `approvals`, ist es keine
-    Liste oder hat es keinen dict-Eintrag mit `gate == "spec"`, ist das Ergebnis False.
-
-    Manuelle Freigaben schreiben keinen `approvals`-Eintrag. Deshalb entscheidet
-    zuerst der juengste dict-Eintrag in `phase_transitions` mit
-    `to == "phase4_approved"`: ist sein `trigger` nicht "auto" (z.B. "approval"
-    vom Listener nach einem Ruecksprung), ist das Ergebnis False. Fehlt ein
-    solcher Eintrag, bleibt die `approvals`-Logik massgeblich.
-    """
-    if not isinstance(data, dict):
-        return False
-    transitions = data.get("phase_transitions")
-    if isinstance(transitions, list):
-        for entry in reversed(transitions):
-            if isinstance(entry, dict) and entry.get("to") == "phase4_approved":
-                if entry.get("trigger") != "auto":
-                    return False
-                break
-    approvals = data.get("approvals")
-    if not isinstance(approvals, list):
-        return False
-    for entry in reversed(approvals):
-        if isinstance(entry, dict) and entry.get("gate") == "spec":
-            return entry.get("by") == "auto"
-    return False
-
-
-def _end_state_open(data: dict, self_driven: bool = False,
-                    auto_mode: bool = False) -> dict:
-    """Endzustand fuer Phasen vor 8: Schritt aus next_step(), Warum aus NEXT_WHY.
-
-    `self_driven` (#555): Auto-Modus mit offenem autarkem Auftrag — einen
-    Slash-Schritt fuehrt Claude selbst aus, also ⏳ statt einer erfundenen
-    PO-Aufgabe. Freigabe-Woerter und Freitext-Schritte bleiben ❗.
-
-    Nach einer Auto-Freigabe (#688, juengster Spec-Eintrag in `approvals` mit
-    `by == "auto"`) gilt in phase4_approved dasselbe: Claude fuehrt den
-    naechsten Slash-Schritt selbst aus, also ⏳ statt ❗.
-
-    `auto_mode` (#773): Autonomie `auto` — jeden Slash-Schritt ausser
-    `/00-intake` fuehrt Claude selbst aus, also ⏳ statt ❗.
-
-    Ausgeliefert (#1015, `ship_status: done`) vor Phase 8: kein ⏳, sondern ❗
-    mit dem naechsten Befehl (`_end_state_shipped`); im Auto-Modus (#1072) ⏳.
-    """
-    state = _end_state_steps(data, self_driven, auto_mode)
-    if state["kind"] == "waiting" and data.get("ship_status") == "done":
-        return _end_state_shipped(data, auto_mode)
-    return state
-
-
-def _end_state_shipped(data: dict, auto_mode: bool = False) -> dict:
-    """❗-Zeile fuer „ausgeliefert, nicht abgeschlossen“ (#1015): naechster Schritt
-    mit Issue-Nummer, ohne Befehl `/00-intake #N`. Im Auto-Modus (#1072) ⏳
-    „Claude schließt #N ab …“, der Befehl bleibt als `cmd` fuer den Dirigenten."""
-    issue = workflow_issue_number(data)
-    cmd = expected_footer_command(data)
-    if not (cmd and cmd.startswith("/")):
-        cmd = f"/00-intake #{issue}" if issue else "/00-intake"
-    if auto_mode:
-        head = f"#{issue}" if issue else (str(data.get("name") or "") or "der Workflow")
-        return _end("waiting", END_WAITING.format(
-            f"Claude schließt {head} ab (ausgeliefert, aber noch nicht abgeschlossen)"), cmd)
-    return _end("you", END_YOU.format(cmd, SHIPPED_OPEN_WHY), cmd)
-
-
-def _intake_question(data: dict, why: str) -> dict:
-    """❗-Frage statt `/00-intake` im Auto-Modus (#1072), ohne Befehl."""
-    issue = workflow_issue_number(data)
-    question = f"Soll ich #{issue} jetzt angehen?" if issue else "Welche Aufgabe soll ich angehen?"
-    return _end("you", END_YOU.format(question, why))
-
-
-def _briefing_registered(data: dict) -> bool:
-    """Ist ein PO-Briefing registriert (#1487)? Ohne Briefing schreibt es im Auto-Modus
-    Claude (#470), der PO ist noch nicht dran."""
-    entry = data.get("po_briefing")
-    return isinstance(entry, dict) and bool(entry.get("file"))
-
-
-def _end_state_steps(data: dict, self_driven: bool, auto_mode: bool) -> dict:
-    """Endzustand vor Phase 8 nach Schritt und Autonomie (ohne #1015-Regel)."""
-    step = next_step(data)
-    if step == AUTO_APPROVAL_STEP:
-        return _end("waiting", END_WAITING.format("Auto-Freigabe der Spec läuft"))
-    if step == AUTO_FIX_STEP:  # #1348
-        return _end("waiting", END_WAITING.format("Claude behebt den Grund der Auto-Freigabe"))
-    if step in (RECHECK_STEP, FIX_RECHECK_STEP):  # #1006/#1081: Claude selbst, auch manuell
-        return _end("waiting", END_WAITING.format(RECHECK_WAITING))
-    if step == APPROVAL_STEP and data.get("spec_leitstand"):  # #1368
-        return _end("waiting", END_WAITING.format(LEITSTAND_WAITING))
-    if step == DIRECT_STEP:  # #781 F002: Claude arbeitet in einem Zug bis Phase 8
-        return _end("waiting", END_WAITING.format("Claude setzt die Direkt-Änderung um"))
-    if step == APPROVAL_STEP and auto_mode and not _briefing_registered(data):  # #1487
-        return _end("waiting", END_WAITING.format("Claude schreibt das PO-Briefing"))
-    why = NEXT_WHY.get(step or "", NEXT_WHY[""])
-    if step and step.startswith("/"):
-        cmd = expected_footer_command(data)
-        if self_driven or (auto_mode and step != "/00-intake") or (
-            data.get("current_phase") == "phase4_approved" and _auto_approved(data)
-        ):
-            return _end("waiting", END_WAITING.format(f"Claude führt {cmd} selbst aus"), cmd)
-        if auto_mode and step == "/00-intake":  # #1072: Frage statt Befehl
-            return _intake_question(data, why)
-        return _end("you", END_YOU.format(cmd, why), cmd)
-    if auto_mode and not step:  # #1072: Rueckfall ohne bekannten Schritt
-        return _intake_question(data, why)
-    return _end("you", END_YOU.format(step or "/00-intake", why))
-
-
-def _queue_number(value) -> "int | None":
-    """Positive Issue-Nummer aus `queue_next` (int oder Ziffern-String), sonst None."""
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value if value > 0 else None
-    if isinstance(value, str) and _re.fullmatch(r"[0-9]+", value) and int(value) > 0:
-        return int(value)
-    return None
-
-
-def _end_state_queue(number: int, autark: bool, auto_mode: bool = False) -> dict:
-    """Workflow fertig, Auftrag hat ein naechstes Issue (#551): ⏳ autark, sonst ❗
-    (im Auto-Modus als Frage ohne Befehl, #1072)."""
-    if autark:
-        return _end("waiting", END_WAITING.format(f"Claude startet #{number} aus deinem Auftrag"))
-    if auto_mode:
-        return _end("you", END_YOU.format(f"Soll ich mit #{number} weitermachen?",
-                                          "nächstes Issue aus deinem Auftrag"))
-    cmd = f"/00-intake #{number}"
-    return _end("you", END_YOU.format(cmd, "nächstes Issue aus deinem Auftrag"), cmd)
-
-
-def waiting_note(data) -> str:
-    """Gueltiger Wartevermerk (`waiting_on`, einzeilig) oder "" (#1011).
-
-    Einzige Stelle der Regel „Vermerk veraltet“: `ship_status` done/skipped und
-    kein `waiting_at` -> Altbestand aus der Zeit vor #1011, gilt nicht mehr.
-    Der State wird dafuer nicht umgeschrieben."""
-    data = data if isinstance(data, dict) else {}
-    note = _one_line(data.get("waiting_on") or "")
-    if note and data.get("ship_status") in ("done", "skipped") and not data.get("waiting_at"):
-        return ""
-    return note
 
 
 def _waiting_stamp() -> str:
     """Zeitpunkt fuer `waiting_at` (#1011), UTC ISO in Sekunden."""
     from datetime import timezone
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-def end_state(data, archived: bool = False, deploy="off",
-              autonomous: bool = False, queue_next=None, autark: bool = False,
-              self_driven: bool = False, suggest=None, auto_mode: bool = False,
-              partial=None) -> dict:
-    """Genau einer von drei Endzustaenden (#550): done | waiting | you.
-
-    Rueckgabe `{"kind", "line", "cmd"}`; `line` ist die ganze Zeile fuer
-    Chat-Fusszeile, Plan-Schluss und Seitenleiste. Kein Config-Zugriff: Deploy-
-    Modus und `autonomous` liefern die Aufrufer. Ein gesetztes `waiting_on`
-    (CI, Hintergrund-Agent, Server) hat Vorrang — ausser vor einem
-    fehlgeschlagenen Deploy, der eine Handlung verlangt. `queue_next`/`autark`
-    (#551) aendern nur den Fall „Workflow fertig“ (Art done): naechstes Issue
-    aus dem Auftrag statt ✅; die eigene Issue-Nummer zaehlt dabei nie (#555).
-    `self_driven` (#555, aus `queue_end_args`) gilt nur fuer Phasen vor 8.
-    `suggest` (#589, `next_suggestion.choose`) aendert nur die ✅-Zeile ohne
-    naechstes Issue aus dem Auftrag: "Als Nächstes startet die Sitzung #M selbst (<Grund>)".
-    `auto_mode` (#612, aus `queue_end_args`): Autonomie `auto` — eine offene
-    Auslieferung ist dann ⏳ (Claude liefert selbst aus) statt ❗.
-    `partial` (#600, `{"title": T}` aus `queue_end_args`): nur die ✅-Zeile wird
-    „Teilschritt T von #N ist fertig, #N bleibt offen“.
-    """
-    data = data if isinstance(data, dict) else {}
-    final = archived or data.get("current_phase") == "phase8_complete"
-    if final and not archived and data.get("ship_status") in ("open", "failed") \
-            and _recheck_open(data):
-        state = _end("waiting", END_WAITING.format(RECHECK_WAITING))  # #1006
-    elif final:
-        state = _end_state_final(data, deploy, autonomous, suggest, auto_mode is True, partial)
-    else:
-        state = _end_state_open(data, self_driven is True, auto_mode is True)
-    waiting = waiting_note(data)  # #1011: veralteter Vermerk nach Auslieferung zaehlt nicht
-    failed = state["kind"] == "you" and final and (
-        data.get("deploy_status") == "failed" or data.get("ship_status") == "failed")
-    number = _queue_number(queue_next)
-    own = _queue_number(workflow_issue_number(data))
-    if number is not None and number == own:
-        number = None  # eigenes, fertiges Issue ist kein "naechstes" (#555)
-    if final and state["kind"] == "done" and number is not None:
-        state = _end_state_queue(number, autark is True, auto_mode is True)
-    if waiting and not failed and not _fix_beats_note(data, state, final):
-        return _end("waiting", END_WAITING.format(waiting))
-    return state
-
-
-def _fix_beats_note(data: dict, state: dict, final: bool) -> bool:
-    """#1072: „Claude behebt …“ (⏳ mit Befehl in Phase 8) bleibt stehen, wenn der
-    Vermerk aelter als der Fehlschlag ist (`waiting_at` < `ship_at`/`deploy_at`)."""
-    if not (final and state["kind"] == "waiting" and state["cmd"]):
-        return False
-    key = "ship_at" if data.get("ship_status") == "failed" else "deploy_at"
-    return not _note_is_newer(data, key)
-
-
-def cached_suggestion(data) -> "dict | None":
-    """Vorschlagslogik (#589) entfaellt (#1712): immer None."""
-    return None
-
-
-def _auto_mode_flag() -> bool:
-    """Autonomie `auto` als Flag fuer `end_state` (#612); jede Ausnahme -> False."""
-    try:
-        return autonomy_mode() == "auto"
-    except Exception:
-        return False
-
-
-def cached_partial(data) -> "dict | None":
-    """Teilschritt-Erkennung (#600) entfaellt mit der Vorschlagslogik (#1712): immer None."""
-    return None
-
-
-def queue_end_args(data) -> dict:
-    """`{"queue_next", "autark", "self_driven", "auto_mode", "suggest", "partial"}`
-    fuer `end_state`. Wirft nie.
-
-    Gemeinsame Quelle fuer `endstate`, Plan und Seitenleiste (#551, #555):
-    `queue_next` ist die erste offene Nummer, die nicht die des geprueften
-    Workflows ist; `self_driven` ist Autonomie `auto` UND ein offener autarker
-    Auftrag. Ohne Auftrag, mit Kill-Switch oder bei Fehlern alles leer bzw.
-    False. `suggest` (#589) kommt nur ohne `queue_next` und nur aus dem Cache,
-    `partial` (#600) nur aus dem Cache der Issue-Fakten.
-    """
-    empty = {"queue_next": None, "autark": False, "self_driven": False,
-             "auto_mode": False}
-    try:
-        auto = _auto_mode_flag()
-        auftrag = read_auftrag()
-        if not auftrag:
-            return {**empty, "auto_mode": auto, "suggest": cached_suggestion(data),
-                    "partial": cached_partial(data)}
-        own = workflow_issue_number(data)
-        own_n = int(own) if own else None
-        open_issues = auftrag_open_issues(auftrag)
-        nxt = next((n for n in open_issues if n != own_n), None)
-        autark = auftrag["autark"] is True
-        driven = bool(autark and open_issues) and autonomy_mode() == "auto"
-        return {"queue_next": nxt, "autark": autark, "self_driven": driven,
-                "auto_mode": auto,
-                "suggest": None if nxt is not None else cached_suggestion(data),
-                "partial": cached_partial(data)}
-    except Exception:
-        return empty
-
-
-# --- Zeitschätzung (#620) ----------------------------------------------------
-# Erfahrungswerte aus dem Archiv (`phase_log`), reine Anzeige, fail-open.
-# #642: `defaults` bleibt gültiger Schlüssel, wird aber nicht mehr angezeigt.
-TIME_ESTIMATE_DEFAULTS = {"enabled": True, "min_samples": 3, "quantiles": [0.1, 0.9],
-                          "defaults": {"feature": [60, 240], "feature-fast": [20, 60]},
-                          "idle_gap_min": 15, "display_timezone": "Europe/Berlin"}
 
 
 def _is_num(value) -> bool:
@@ -882,128 +415,14 @@ def _score_stage(score) -> "str | None":
     return "0" if score == 0 else ("1-3" if score <= 3 else "4-6")
 
 
-def _activity_path(name) -> "Path | None":
-    if not isinstance(name, str) or not _NAME_RE.fullmatch(name):
-        return None
-    return _workflows_dir() / "_activity" / f"{name}.json"
-
-
-def load_activity(name) -> "dict | None":
-    """Aktivitätsdatei des Workflows (#628) als `{last, phases}` mit nur
-    gültigen Minuten; None, wenn fehlend oder kaputt. Wirft nie."""
-    try:
-        path = _activity_path(name)
-        if path is None or path.is_symlink() or not path.is_file():
-            return None
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(raw, dict):
-            return None
-        phases = raw.get("phases") if isinstance(raw.get("phases"), dict) else {}
-        return {"last": raw.get("last") if isinstance(raw.get("last"), str) else None,
-                "phases": {k: float(v) for k, v in phases.items()
-                           if isinstance(k, str) and _is_num(v) and 0 <= v < float("inf")}}
-    except Exception:
-        return None
-
-
-def _idle_gap_min() -> float:
-    """`time_estimate.idle_gap_min` (Zahl > 0), sonst Standard 15 (#628)."""
-    try:
-        from config_loader import load_config
-        value = (load_config().get("time_estimate") or {}).get("idle_gap_min")
-        if _is_num(value) and value > 0:
-            return float(value)
-    except Exception:
-        pass
-    return float(TIME_ESTIMATE_DEFAULTS["idle_gap_min"])
-
-
-def note_activity(name, phase, now) -> None:
-    """Aktivitätsschlag (#628): liegt `last` höchstens `idle_gap_min` zurück,
-    zählt die Differenz für `phase`; sonst wird nur `last` gesetzt. Schreibt
-    atomar `.claude/workflows/_activity/<name>.json`, nie das Workflow-JSON.
-    Wirft nie."""
-    try:
-        path = _activity_path(name)
-        if path is None or not isinstance(phase, str) or not isinstance(now, datetime):
-            return
-        now = _parse_time(now)
-        current = load_activity(name) or {}
-        phases = dict(current.get("phases") or {})
-        try:
-            gap = (now - _parse_time(current["last"])).total_seconds() / 60
-        except Exception:
-            gap = None
-        if gap is not None and 0 < gap <= _idle_gap_min():
-            phases[phase] = round(phases.get(phase, 0.0) + gap, 2)
-        from hook_utils import atomic_write_text
-        atomic_write_text(path, json.dumps(
-            {"last": now.isoformat(timespec="seconds"), "phases": phases}, indent=2))
-    except Exception:
-        pass
-
-
 def _parse_time(value) -> datetime:
     """ISO-Zeitstempel oder datetime als naive Ortszeit; wirft bei Ungültigem."""
     dt = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
     return dt.astimezone().replace(tzinfo=None) if dt.tzinfo else dt
 
 
-STATUS_NOTE_SEEN_KEY = "status_note_seen"   # #740: Entprell-Marker im Workflow-State
-
-
-def reset_status_note_marker(session_id) -> bool:
-    """Marker der Sitzung im aktiven Workflow loeschen (#740, SessionStart clear/compact/
-    resume): der naechste Prompt bekommt wieder die vollen Regeln. Wirft nie."""
-    sid = str(session_id or "").strip()
-    if not sid:
-        return False
-    try:
-        from hook_utils import get_active_workflow_name
-        name = get_active_workflow_name()
-        if not name:
-            return False
-        path = _workflow_file(name)
-        with _state_lock(path):  # #859: frisch lesen und schreiben unter der Sperre
-            data = _read_workflow(path)
-            seen = data.get(STATUS_NOTE_SEEN_KEY)
-            if not isinstance(seen, list):
-                return False
-            kept = [m for m in seen if not (isinstance(m, str) and m.startswith(f"{sid}|"))]
-            if len(kept) == len(seen):
-                return False
-            data[STATUS_NOTE_SEEN_KEY] = kept
-            _atomic_write(path, data)
-        return True
-    except Exception:
-        return False
-
-
 def _workflows_dir() -> Path:
     return find_project_root() / ".claude" / "workflows"
-
-
-def _issue_titles_file() -> Path:
-    """Cache der Issue-Kurztitel (#490): .claude/issue_titles.json."""
-    return _workflows_dir().parent / "issue_titles.json"
-
-
-def _read_issue_titles() -> dict:
-    """Cache lesen; fehlend/kaputt gilt als leer. Wirft nie."""
-    try:
-        data = json.loads(_issue_titles_file().read_text())
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
-
-
-def cached_issue_title(issue) -> "str | None":
-    """Kurztitel aus dem Cache oder None (#490). Wirft nie."""
-    try:
-        value = _read_issue_titles().get(str(issue))
-        return value if isinstance(value, str) and value else None
-    except Exception:
-        return None
 
 
 # --- Issue-Kurzfassung (#612): Problem/Ziel aus dem Issue-Text fuer den Plan-Kopf ----
@@ -1298,13 +717,13 @@ def _clear_shared_env(project_root: Path, clearing: "str | None" = None) -> None
 
 
 def _herdr(action: str, data: "dict | None" = None) -> None:
-    """Herdr-Sidebar aktualisieren (#466) — display-only, fail-open, nie stdout."""
+    """Herdr-Labels raeumen (#466); seit #1712 wird kein Workflow-Stand mehr gemeldet.
+    Display-only, fail-open, nie stdout."""
+    if action != "clear":
+        return
     try:
         import herdr_bridge
-        if action == "clear":
-            herdr_bridge.clear()
-        else:
-            herdr_bridge.report_workflow(data)
+        herdr_bridge.clear()
     except Exception:
         pass
 
@@ -1852,23 +1271,6 @@ def _deploy_is_configured(steps: dict) -> bool:
     return bool(steps.get("command") and steps.get("verify"))
 
 
-def deploy_mode() -> str:
-    """Deploy-Modus fuer den Plan (#510): "configured" | "unconfigured" | "off".
-
-    "off" nur bei explizit `deploy.enabled: false`; "configured" nach der Regel
-    aus #478 (`command` UND `verify`); jede Ausnahme -> "unconfigured".
-    """
-    try:
-        block = _deploy_block()
-        if block.get("enabled") is False:
-            return "off"
-        if _deploy_is_configured(_deploy_config_steps(block)):
-            return "configured"
-    except Exception:
-        pass
-    return "unconfigured"
-
-
 def _ship_owner_record() -> "dict | None":
     """Besitzer-Vermerk der laufenden Sitzung (#1133); None ohne Kennung und PID."""
     import hook_utils
@@ -2140,30 +1542,6 @@ def _status_target(ref: "str | None") -> "tuple[Path, dict, str]":
     return path, data, data.get("name") or path.stem
 
 
-def deploy_autonomous() -> bool:
-    """`deploy.autonomous: true` in der Projekt-Config (#550); jede Ausnahme -> False.
-
-    In einer Worktree-Sitzung gilt der gemergte Stand (#707), siehe
-    `_merged_deploy_autonomous`; sonst wie bisher der Haupt-Ordner.
-    """
-    try:
-        merged = _merged_deploy_autonomous() if _in_worktree_session() else None
-        if merged is not None:
-            return merged
-        return _deploy_block().get("autonomous") is True
-    except Exception:
-        return False
-
-
-def _in_worktree_session() -> bool:
-    """True, wenn CLAUDE_PROJECT_DIR oder das cwd in einem Git-Worktree liegt (#707)."""
-    from hook_utils import find_main_repo_from_worktree
-    env_dir = os.environ.get("CLAUDE_PROJECT_DIR", "").strip()
-    if env_dir and find_main_repo_from_worktree(Path(env_dir)) is not None:
-        return True
-    return _worktree_root_if_any() is not None
-
-
 def _git_out(main: Path, *args: str) -> "str | None":
     """stdout eines lesenden git-Aufrufs im Haupt-Ordner, None bei Fehler (#707)."""
     import subprocess
@@ -2173,26 +1551,6 @@ def _git_out(main: Path, *args: str) -> "str | None":
     except Exception:
         return None
     return res.stdout if res.returncode == 0 else None
-
-
-def _merged_deploy_autonomous() -> "bool | None":
-    """`deploy.autonomous` aus dem gemergten Stand fuer Worktrees (#707, #885).
-
-    Grenzen kommen aus dem Haupt-Ordner (#153); ein Zweig kann sich also nichts
-    selbst erlauben. Damit ein bereits gemergtes `autonomous: true` sofort wirkt,
-    obwohl der Haupt-Ordner hinterherhinkt, zaehlt hier der Stand von
-    `refs/remotes/origin/HEAD`, fehlt dieser Verweis, der von `origin/main`,
-    ersatzweise `origin/master` — aber nur, wenn die Config im Haupt-Ordner nicht
-    eigens geaendert ist. Quelle ist `config_loader.merged_config_text` (#885);
-    None dort -> None, der Aufrufer nimmt dann den Haupt-Ordner-Wert.
-    """
-    import config_loader
-    text = config_loader.merged_config_text(config_loader.find_project_root())
-    if text is None or config_loader.yaml is None:
-        return None
-    data = config_loader.yaml.safe_load(text) or {}
-    block = data.get("deploy") if isinstance(data, dict) else None
-    return isinstance(block, dict) and block.get("autonomous") is True
 
 
 def cmd_close_self(args: list[str]) -> None:
@@ -2463,19 +1821,6 @@ def cmd_ship_sweep(args: list[str]) -> None:
     except (Exception, SystemExit):
         pass
     print(" ".join(f"{k}={v}" for k, v in counts.items()))
-
-
-def end_state_kwargs(data) -> dict:
-    """Gemeinsame `end_state`-Argumente (#948): deploy, autonomous, Queue.
-
-    Ohne Netz (kein Vorschlags-Refresh), ohne `archived`. Wirft nie; bei
-    Fehlern `{}`.
-    """
-    try:
-        return {"deploy": deploy_mode(), "autonomous": deploy_autonomous(),
-                **queue_end_args(data)}
-    except Exception:
-        return {}
 
 
 def cmd_deploy_config(args: list[str]) -> None:
@@ -3425,27 +2770,6 @@ def _handoff_own_pane() -> "str | None":
         return herdr_bridge.eigene_sitzung()
     except Exception:
         return None
-
-
-HANDED_OVER_HALT = (
-    "BLOCKED: Übergabe ist erfolgt: diese Sitzung hat an eine frische Sitzung "
-    "übergeben (#774). Nichts weiter starten, Turn mit ⏳ beenden.")
-
-
-def own_pane_handed_over() -> bool:
-    """True genau dann, wenn die eigene Herdr-Pane in `handed_over_panes` des aktiven
-    Workflows steht (#774: diese Sitzung hat uebergeben). Jede Ausnahme -> False."""
-    try:
-        pane = _handoff_own_pane()
-        if not pane:
-            return False
-        found = read_active_workflow_fast()
-        if not found or not isinstance(found[1], dict):
-            return False
-        panes = found[1].get("handed_over_panes")
-        return isinstance(panes, list) and pane in [p for p in panes if isinstance(p, str)]
-    except BaseException:
-        return False
 
 
 def _cmd_handoff_same(start: bool) -> None:

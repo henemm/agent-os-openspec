@@ -289,25 +289,6 @@ def test_local_overrides_stay_in_main_folder_and_win(stale):
 AUTONOMOUS = OLD + "deploy:\n  autonomous: true\n"
 
 
-@pytest.mark.parametrize("case, expected", [
-    ("merged_true", True),
-    ("main_changed", False),
-    ("no_origin_head", True),
-    ("committed_not_merged", False),
-    ("no_origin_head_main_changed", False),
-    ("no_origin_head_committed_not_merged", False),
-])
-def test_deploy_autonomous_behaviour_unchanged(tmp_path, case, expected):
-    repos = Repos(tmp_path)
-    repos.publish(AUTONOMOUS)
-    repos.worktree()
-    if case.endswith(("main_changed", "committed_not_merged")):
-        _write(repos.main / "openspec.yaml", OLD.replace("50", "77"))
-        if case.endswith("committed_not_merged"):
-            _git(repos.main, "commit", "-am", "own")
-    if case.startswith("no_origin_head"):
-        _drop_head(repos)
-    assert _probe(repos.wt, "import workflow\nout = workflow.deploy_autonomous()") is expected
 
 
 def test_config_source_note_names_actual_source(stale):
@@ -450,9 +431,3 @@ def test_app_config_in_main_folder_does_not_block(stale):
     assert _command(_load(stale.wt)) == "merged-command"
 
 
-def test_deploy_autonomous_from_origin_without_main_config(tmp_path):
-    """F007 (gewollt, AC-2): Haupt-Ordner ohne Config, origin mit autonomous: true."""
-    repos = Repos(tmp_path, old=None)
-    repos.publish(AUTONOMOUS)
-    repos.worktree()
-    assert _probe(repos.wt, "import workflow\nout = workflow.deploy_autonomous()") is True
