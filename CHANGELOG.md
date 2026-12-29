@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.138.15] - 2026-12-29
+
+### Changed — Rückbau 4: Doku und Tests ohne Phasen-Ablauf (#1713)
+- `docs/architektur.md` neu auf den Stand ohne Phasen, Spec-Briefing, Prüf-Agent und TDD-Artefakte; `docs/WORKFLOW_GUIDE.md` (nur Phasen-Leitfaden) entfernt.
+- `hook_utils.workflow_issue_number` (ohne Aufrufer) samt seiner Tests entfernt.
+
 ## [4.138.14] - 2026-12-29
 
 ### Removed — Letzte Reste des Phasen-Zustands in den Hooks (#1712, Teil 4k)
