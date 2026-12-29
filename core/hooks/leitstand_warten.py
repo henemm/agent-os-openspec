@@ -14,12 +14,10 @@ import fcntl
 import json
 import os
 import re
-import shlex
 import signal
 import subprocess
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 
 _HOOK_DIR = Path(__file__).resolve().parent
@@ -315,39 +313,8 @@ def abgleich(stand: dict, gelesen: dict):
     return stand, zeilen
 
 
-def freigegeben(rechner: str, t: dict) -> bool:
-    """#1379 AC-8: Freigabe des PO (`approvals`, `by` = `po`) nach dem Ablegen in einer
-    Zustandsdatei zum Ticket im Projekt der gebundenen Sitzung; unlesbar: kein Beleg."""
-    repo, _, nr = str(t.get("ticket") or "").rpartition("#")
-    if not t.get("projekt") or not nr.isdigit():
-        return False
-    d = shlex.quote(t["projekt"] + "/.claude/workflows")
-    befehl = (f"git -C {shlex.quote(t['projekt'])} remote get-url origin 2>/dev/null; printf '\\036'; "
-              f"for f in {d}/*.json {d}/_archive/*.json; do cat \"$f\"; printf '\\036'; done")
-    # Fern läuft die Anmelde-Shell (zsh bricht bei leerem Muster ab), deshalb ausdrücklich sh
-    out = subprocess.run(SSH + [rechner, "sh -c " + shlex.quote(befehl)] if rechner else ["sh", "-c", befehl],
-                         capture_output=True,
-                         text=True, errors="replace", timeout=20, stdin=subprocess.DEVNULL).stdout
-    url, *teile = out.split("\x1e")
-    url = re.sub(r"(\.git)?/?\s*$", "", url).replace(":", "/")
-    if url and not _norm("/" + url).endswith("/" + _norm(repo)):
-        return False  # Projekt gehört zu einem anderen Repo
-    for teil in teile:
-        try:
-            w = json.loads(teil)
-            eigene = w.get("issue_number")
-            passt = str(eigene) == nr if eigene else re.search(rf"(?<!\d){nr}$", str(w.get("name")))
-            if passt and any(a.get("by") == "po" and
-                             datetime.fromisoformat(a["at"]).timestamp() > float(t.get("abgelegt") or 0)
-                             for a in w.get("approvals") or []):
-                return True
-        except (ValueError, TypeError, AttributeError, KeyError):
-            continue
-    return False
-
-
 def _thema_pruefen(e, pfad: Path, t: dict, gelesen: dict, selbst: str):
-    """Ein gebundenes Thema abgleichen; Meldezeile oder None."""
+    """Ein gebundenes Thema abgleichen: Projekt der Sitzung merken; Meldezeile gibt es keine mehr."""
     rechner, _, adr = t["fuer"].rpartition("/") if isinstance(t.get("fuer"), str) else ("", "", "")
     if rechner and rechner not in gelesen:
         import dirigent_rechner
@@ -359,28 +326,20 @@ def _thema_pruefen(e, pfad: Path, t: dict, gelesen: dict, selbst: str):
     if isinstance(info.get("cwd"), str) and not projekt:
         wt = info["cwd"].find("/.claude/worktrees/")
         projekt = info["cwd"][:wt] if wt > 0 else info["cwd"]
-    beleg = freigegeben(rechner, {**t, "projekt": projekt})
-    name = f"„{_sauber(t.get('thema'), 80)}“ ({_sauber(t.get('ticket'), 60)})"
-    zeile = None
     with e.gesperrt(pfad) as neu:  # während der Abfragen kann das Thema sich geändert haben
         if not neu or neu.get("zustand") != "offen" or neu.get("abgelegt") != t.get("abgelegt"):
             return None
-        vorher, neu["projekt"] = dict(neu), projekt
-        if beleg:
-            neu.update(zustand="erledigt", erledigt={"wo": t["fuer"], "zeit": time.strftime("%Y-%m-%d %H:%M")})
-            zeile = f"- {t['fuer']}: Thema {name} erledigt: der PO hat dort freigegeben"
-        if neu != vorher:
+        if neu.get("projekt") != projekt:
+            neu["projekt"] = projekt
             e.thema_schreiben(pfad, neu)
-    if beleg:
-        e.labels_weg(selbst, t.get("grundlage"))
-    return zeile
+    return None
 
 
 def themen_erledigen(stand: dict, gelesen: dict, selbst: str, projekt=None) -> list:
-    """#1379 AC-8: gebundenes offenes Thema (`--fuer <rechner>/<adresse>`) mit Freigabe-Beleg
-    wird erledigt; #1489: vorher Ticketabgleich. #1502: nur Themen, deren Ticket-Repo zu `projekt`
-    (Projektnamen des Leitstands) gehört; keine Mahnung und kein „selbst schliessen“ mehr, die Karte
-    leitet das Cockpit ab. Meldezeilen; fail-open je Thema."""
+    """#1489: Ticketabgleich offener Themen; gebundenes Thema (`--fuer <rechner>/<adresse>`) merkt sich
+    das Projekt der Sitzung. #1502: nur Themen, deren Ticket-Repo zu `projekt` (Projektnamen des
+    Leitstands) gehört; keine Mahnung und kein „selbst schliessen“ mehr, die Karte leitet das Cockpit ab.
+    #1712: kein Freigabe-Beleg aus alten Zustandsdateien mehr. Meldezeilen; fail-open je Thema."""
     zeilen = []
     namen = None if projekt is None else ({projekt} if isinstance(projekt, str) else set(projekt))
     try:

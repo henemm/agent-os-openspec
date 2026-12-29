@@ -30,7 +30,6 @@ import json
 import os
 import re
 import shlex
-import shutil
 import stat
 import subprocess
 import sys
@@ -759,29 +758,17 @@ class TestAC8Erledigt:
         w.ablegen(frage_link())  # ohne Bindung
         ruhig(w)
 
-    @pytest.mark.parametrize("ablage_art, t9_danach", [("aktiv mit issue_number", "working"),
-                                                      ("archiviert nur name", "working"),
-                                                      ("aktiv mit issue_number", "blocked")])
-    def test_po_freigabe_nach_dem_ablegen_erledigt_das_thema(self, bindung, ablage_art, t9_danach):
+    def test_po_freigabe_in_zustandsdatei_erledigt_nicht_mehr(self, bindung):
+        # #1712 Teil 4j: Zustandsdateien der alten Phasen schreibt niemand mehr; eine liegengebliebene
+        # PO-Freigabe darin erledigt das Thema nicht, es bleibt offen ohne Meldung
         w = bindung
         self._abgelegt(w)
+        zustand(w, name="beet-teilen", issue_number=812, approvals=[freigabe("po")])
+        setze_t9(w, "working")
+        _, _, err = lauf(w, sekunden=3)
+        assert zeilen_mit_thema(err) == [], err
         assert w.thema(BEET)["zustand"] == "offen"
-        if ablage_art == "aktiv mit issue_number":
-            zustand(w, name="beet-teilen", issue_number=812, approvals=[freigabe("po")])
-        else:
-            zustand(w, name="beetplan-teilen-812", archiv=True, approvals=[freigabe("po")])
-        if t9_danach == "working":
-            setze_t9(w, "working")  # sonst wartet t9 weiter: der Beleg allein entscheidet beim nächsten Abgleich
-        code, _, err = lauf(w)
-        assert code == 2, err
-        t = w.thema(BEET)
-        assert t["zustand"] == "erledigt"
-        notiz = vermerk(t, "erledigt")
-        assert "t9" in notiz and re.search(r"\d", notiz), t  # wo und wann
-        assert zeilen_mit_thema(err), err  # Weckmeldung nennt das Thema
-        assert w.geleert("openspec.frage.g1") and w.geleert("openspec.grundlage.g1")
-        assert w.thema(LINK)["zustand"] == "offen"  # ohne Bindung bleibt offen
-        assert not w.geleert("openspec.frage.g2")
+        assert not w.geleert("openspec.frage.g1")
 
     @pytest.mark.parametrize("fall", ["nachricht", "ende", "uebergabe"])
     def test_ohne_beleg_bleibt_offen_ohne_meldung(self, bindung, fall):
@@ -799,26 +786,6 @@ class TestAC8Erledigt:
         assert zeilen_mit_thema(err) == [], err
         t = w.thema(BEET)
         assert t["zustand"] == "offen" and "genannt" not in t
-        assert not w.geleert("openspec.frage.g1")
-
-    @pytest.mark.parametrize("fall", ["by auto", "freigabe vor dem ablegen", "anderes ticket", "unlesbar"])
-    def test_kein_po_beleg_bleibt_offen(self, bindung, fall):
-        w = bindung
-        self._abgelegt(w)
-        if fall == "by auto":
-            zustand(w, issue_number=812, approvals=[freigabe("auto")])
-        elif fall == "freigabe vor dem ablegen":
-            zustand(w, issue_number=812, approvals=[freigabe("po", vor_s=3600)])
-        elif fall == "anderes ticket":
-            zustand(w, name="link-gueltig-813", issue_number=813, approvals=[freigabe("po")])
-        else:
-            ordner = w.projekt.joinpath(*ZUSTAND)
-            ordner.mkdir(parents=True, exist_ok=True)
-            (ordner / "beetplan-teilen-812.json").write_text('{"name": "beetplan-teilen-812", "approvals": [',
-                                                             encoding="utf-8")
-        setze_t9(w, "working")
-        lauf(w)
-        assert w.thema(BEET)["zustand"] == "offen"
         assert not w.geleert("openspec.frage.g1")
 
     def test_ablegen_merkt_die_bindung(self, bindung):
@@ -1029,69 +996,6 @@ class TestBefunde:
         assert von == "Leitstand" and text.startswith("Ja ") and text.endswith(" so.")
 
 
-class TestBefundeAbgleich(TestAC8Erledigt):
-    test_po_freigabe_nach_dem_ablegen_erledigt_das_thema = None
-    test_ohne_beleg_bleibt_offen_ohne_meldung = None
-    test_kein_po_beleg_bleibt_offen = None
-    test_ablegen_merkt_die_bindung = None
-
-    @pytest.mark.parametrize("fall", ["by leitstand", "andere nummer im zustand", "anderes repo"])
-    def test_f005_f006_kein_beleg(self, bindung, fall):
-        w = bindung
-        self._abgelegt(w)
-        if fall == "by leitstand":
-            zustand(w, issue_number=812, approvals=[freigabe("leitstand")])
-        elif fall == "andere nummer im zustand":
-            zustand(w, name="beetplan-teilen-812", issue_number=813, approvals=[freigabe("po")])
-        else:
-            for argv in (["init", "-q"], ["remote", "add", "origin", "git@github.com:henemm/anderes.git"]):
-                subprocess.run(["git", "-C", str(w.projekt), *argv], check=True)
-            zustand(w, issue_number=812, approvals=[freigabe("po")])
-        setze_t9(w, "working")
-        lauf(w)
-        assert w.thema(BEET)["zustand"] == "offen"
-
-    def test_f014_eigener_rechnername_in_fuer(self, bindung):
-        w = bindung
-        w.umgebung["OPENSPEC_DIRIGENT_RECHNER"] = "dieser"
-        w.setze("lokal", "t5", "working")
-        w.ablegen(frage_beet(fuer="dieser/t5", **EIGEN))
-        zustand(w, issue_number=812, approvals=[freigabe("po")])
-        code, _, err = lauf(w)
-        assert code == 2 and w.thema(BEET)["zustand"] == "erledigt", err
-
-
-class TestBefundeSperre:
-    def _welt(self, ablage, monkeypatch, fuer="t5"):
-        import entscheidung
-        import leitstand_warten
-        for name in (BEET, LINK):
-            argv = frage_beet(fuer=fuer) if name == BEET else frage_link(**{"--fuer": fuer})
-            abgelegt(ablage, argv)
-        return entscheidung, leitstand_warten
-
-    def test_f007_eintrag_waehrend_des_abgleichs_bleibt(self, ablage, monkeypatch):
-        e, lw = self._welt(ablage, monkeypatch)
-        s = ablage.schluessel(BEET)
-        monkeypatch.setattr(lw, "freigegeben",
-                            lambda r, t: t["thema"] == BEET and e.eintragen(s, "PO", "dazwischen") is None)
-        lw.themen_erledigen({}, {"": {}}, "t1")
-        assert _themen_verlauf(ablage)[-1] == ("PO", "dazwischen")
-
-    def test_f013_ein_kaputtes_thema_stoppt_die_anderen_nicht(self, ablage, monkeypatch):
-        _, lw = self._welt(ablage, monkeypatch)
-        erstes = lies(ablage.ordner()[0])["thema"]
-
-        def beleg(rechner, t):
-            if t["thema"] == erstes:
-                raise OSError("kaputt")
-            return True
-        monkeypatch.setattr(lw, "freigegeben", beleg)
-        zeilen = lw.themen_erledigen({}, {"": {}}, "")
-        assert len(zeilen) == 1
-        assert sorted(ablage.thema(n)["zustand"] for n in (BEET, LINK)) == ["erledigt", "offen"]
-
-
 # =================================================================================================
 # Zweite Prüfrunde (F101 bis F104)
 # =================================================================================================
@@ -1105,17 +1009,6 @@ def esc(protokoll):
 
 
 class TestRunde2:
-    @pytest.mark.skipif(not shutil.which("zsh"), reason="ohne zsh")
-    @pytest.mark.parametrize("archiv", [False, True])
-    def test_f101_fernbefehl_laeuft_in_zsh(self, tmp_path, monkeypatch, archiv):
-        import leitstand_warten as lw
-        monkeypatch.setattr(lw, "SSH", ["sh", "-c", 'exec zsh -f -c "$2"', "ssh"])
-        projekt = tmp_path / "mein projekt"
-        ordner = projekt.joinpath(*ZUSTAND, *(["_archive"] if archiv else []))
-        ordner.mkdir(parents=True)
-        (ordner / "x-812.json").write_text(json.dumps({"issue_number": 812, "approvals": [freigabe("po")]}))
-        assert lw.freigegeben("mbp", {"ticket": TICKET, "projekt": str(projekt), "abgelegt": time.time() - 60})
-
     def test_f102_abbruch_dann_fremde_eingabe(self, hook, ablage, protokoll):
         abgelegt(ablage, frage_beet())
         eingabe(hook, protokoll, marke(ablage.schluessel(BEET), "Auch für Gäste?"))
