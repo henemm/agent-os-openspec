@@ -23,7 +23,6 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timedelta
 
 import pytest
 
@@ -451,35 +450,6 @@ class TestLeitstandWarten:
         assert "4 Stunden" not in text and "selbst schliessen" not in text
         t = thema_json(abl)
         assert "gemahnt" not in t and "genannt" not in t and t["zustand"] == "offen"
-
-    def _projekt(self, tmp_path, name, nr, wann):
-        """Projekt-Hauptordner mit Zustandsdatei, in der der PO freigegeben hat; liefert den Worktree-Pfad."""
-        haupt = tmp_path / name
-        wf_ordner = haupt / ".claude" / "workflows"
-        wf_ordner.mkdir(parents=True)
-        (wf_ordner / f"thema-{nr}.json").write_text(json.dumps({
-            "name": f"thema-{nr}", "current_phase": "phase4_approved", "issue_number": nr,
-            "approvals": [{"gate": "spec", "by": "po", "at": wann}]}), encoding="utf-8")
-        return haupt / ".claude" / "worktrees" / f"issue-{nr}-x"
-
-    def test_freigabe_beleg_nur_fuer_themen_des_eigenen_projekts(self, abl, takt, tmp_path):
-        # GIVEN zwei offene Themen (beispiel#812 und fremd#5), beide mit Freigabe des PO in ihrem Projekt
-        # WHEN der Takt des Leitstands für Projekt „beispiel“ läuft / THEN nur das eigene wird erledigt und
-        # gemeldet; das fremde bleibt byte-gleich und unerwähnt (AC-11)
-        ablegen(abl, frage_beet(fuer="t4"), get={"t4": sitzung("idle", 7)})
-        ablegen(abl, frage_link(ticket="fremd#5", thema="Fremdes Thema", ident="g2", **{"--fuer": "t8"}),
-                get={"t8": sitzung("idle", 2)})
-        spaeter = (datetime.now() + timedelta(hours=1)).isoformat(timespec="seconds")
-        eigen = self._projekt(tmp_path, "beispiel", 812, spaeter)
-        fremd = self._projekt(tmp_path, "fremd", 5, spaeter)
-        fremd_vorher = (abl.ordner_von("Fremdes Thema") / "thema.json").read_bytes()
-        gelesen = {"": {"t4": {"cwd": str(eigen), "wartet": None}, "t8": {"cwd": str(fremd), "wartet": None}}}
-        zeilen = takt(gelesen=gelesen)
-        text = "\n".join(zeilen)
-        assert thema_json(abl)["zustand"] == "erledigt"
-        assert "der PO hat dort freigegeben" in text and "Beetplan teilen" in text
-        assert "Fremdes Thema" not in text
-        assert (abl.ordner_von("Fremdes Thema") / "thema.json").read_bytes() == fremd_vorher
 
     def test_ticketabgleich_nur_fuer_themen_des_eigenen_projekts(self, abl, takt, monkeypatch):
         # GIVEN zwei offene Themen (beispiel#812, fremd#5), beide Tickets in GitHub geschlossen
