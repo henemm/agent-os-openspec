@@ -8,22 +8,16 @@ Ausgelagert aus CLAUDE.md (#580); CLAUDE.md enthält nur die Regeln, die in jede
 agent-os-openspec/
 ├── core/                    # Basis-System (immer installiert)
 │   ├── hooks/               # 4 konsolidierte Kern-Gates + ergänzende Guards (Registrierung: hooks/hooks.json)
-│   │   ├── edit_gate.py                 # PreToolUse Edit|Write (Kern-Gate: Phase/TDD/LoC)
 │   │   ├── bash_gate.py                 # PreToolUse Bash (Kern-Gate: Stop-Lock/Secrets/Commit)
 │   │   ├── post_bash.py                 # PostToolUse Bash (Testlauf-Hinweis last_test_run, kein Verdict)
 │   │   ├── phase_listener.py            # UserPromptSubmit (Approval/Stop-Lock/Override)
-│   │   ├── footer_gate.py               # Stop: prueft die ❗Du-Fusszeile gegen next_step()
 │   │   ├── klartext_gate.py             # Stop: blockt Git-Woerter in der Antwort an den Nutzer (aus: OPENSPEC_KLARTEXT=0)
 │   │   ├── session_singleton_guard.py   # SessionStart/PreToolUse(alle)/SessionEnd: Worktree-Pflicht + Session-Register; CLI-Modus `claim`
 │   │   ├── worktree_write_guard.py      # PreToolUse Edit|Write: blockt Schreibzugriff aufs Main-Repo bei Worktree-Split
 │   │   ├── claude_md_protection.py      # PreToolUse Edit|Write: schuetzt CLAUDE.md vor verbotenen Patterns/Aufblaehung
-│   │   ├── tdd_enforcement.py           # PreToolUse Edit|Write: tiefe RED-Artefakt-Validierung (ergaenzt edit_gate.py)
-│   │   ├── post_implementation_gate.py  # PreToolUse Edit|Write: erzwingt User-Review nach Implementierung
 │   │   ├── edit_verify.py               # PostToolUse Edit|Write: prueft ob Aenderung wirklich auf Disk landete
 │   │   ├── secrets_guard.py             # PreToolUse Bash+Read: blockt Zugriff auf .env/Credentials/Keys
 │   │   ├── mention_guard.py             # PreToolUse Bash: blockt nackte `@name` in gh-Texten (aus: OPENSPEC_MENTION_GUARD=0)
-│   │   ├── skill_gate.py                # PreToolUse Skill: /70-deploy nur bei deploy.autonomous (#707)
-│   │   ├── agent_spawn_gate.py          # PreToolUse Agent|Task: Adversary-Limit (nach VERIFIED/3x BROKEN gesperrt), zaehlt Agent-Starts (#578)
 │   │   ├── workflow.py                  # Workflow State CLI (isolierte JSON-Files)
 │   │   ├── qa_gate.py                   # QA-Gate: Test-Output validieren oder per --run konfigurierten Testbefehl selbst ausfuehren, Verdict setzen
 │   │   ├── volllauf_sperre.py           # Utility (KEIN Hook, #1033): rechnerweite Sperre, Testvolläufe nacheinander; `status` nennt Halter und Wartende
@@ -391,17 +385,12 @@ Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/setting
 
 **PreToolUse, alle Tools:** `session_singleton_guard.py guard` — erzwingt Worktree-Pflicht (blockt Schreib-Tools im Haupt-Repo; je Projekt abschaltbar mit `worktree: required: false`, #1048; ausgenommen die Leitstand-Sitzung mit `agent_type` = exakter Name des Leitstand-Agenten (#1208) ohne `agent_id`, Heartbeat wird vorher geschrieben, #1236; ohne Git, #445, und in Repos ohne ersten Commit, #1499, greift sie nicht) → `secret_egress_guard.py` — blockt ausgeschriebene `.env`-Werte in JEDEM Tool-Input und, nur bei Bash, Umleitungsziele ausserhalb der Sicherheitszone (Issue #97/#237). Bewusst ohne Matcher: der Wert-Check gilt fuer alle Tools, nicht nur Bash.
 
-**PreToolUse Edit|Write|MultiEdit** (in dieser Reihenfolge): `worktree_write_guard.py` → `claude_md_protection.py` → `edit_gate.py` → `tdd_enforcement.py` → `post_implementation_gate.py` → [module hooks]
-  Intern (edit_gate.py, das Kern-Gate): Protected State → Spec-Freeze (Teil-Hash, #439) → Always-Allowed → Code-Check → Infra → Stop-Lock → Workflow → Phase → Override → TDD
+**PreToolUse Edit|Write|MultiEdit** (in dieser Reihenfolge): `worktree_write_guard.py` → `claude_md_protection.py` → [module hooks] (Phasen-, TDD- und Review-Gates entfernt, #1712)
 
 **PreToolUse Bash:** `secrets_guard.py` → `bash_gate.py` → [module hooks]
   Intern (bash_gate.py, das Kern-Gate): Stop-Lock → Config-Schutz (Schreibzugriff auf wirksame Gate-Config, Ausweg "override") → Git Fast-Path → State-Integrity → Secrets → Commit-Gates
 
 **PreToolUse Read:** `secrets_guard.py`
-
-**PreToolUse Skill:** `skill_gate.py` — sperrt den Skill `70-deploy` ohne `deploy.autonomous: true` (fail-closed, #707); alle anderen Skills gehen durch.
-
-**PreToolUse Agent|Task:** `agent_spawn_gate.py` — sperrt einen weiteren Start des `implementation-validator`, wenn der letzte `adversary_results`-Eintrag VERIFIED ist (ohne fällige Nachprüfung), drei BROKEN vorliegen oder auf zwei BROKEN ein Urteil folgt, das weder BROKEN noch VERIFIED ist (Exit 2, Entscheidung des Leitstands, ohne Leitstand des PO; Zusatzrunde nur mit PO-„override“, #1081); zählt jeden nicht gesperrten Start (`agent_spawns`, `adversary_spawns`). Fail-open bei jedem Fehler (#578).
 
 **PostToolUse Bash:** `post_bash.py` → [module hooks]
   Intern: Test-Output-Detection → `last_test_run` (Hinweis, kein Verdict)
@@ -410,8 +399,6 @@ Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/setting
 
 **UserPromptSubmit:** `phase_listener.py` → `plugin_refresh.py hook` (Einmal-Hinweis auf neuere Plugin-Version außerhalb herdr, #746) → [module hooks]
   Intern: Override → Stop-Lock → Approval (inkl. ADR-Reflexions-Gate via `workflow.py::_check_adr`) → New-UI → GREEN
-
-**Stop:** `footer_gate.py` — gleicht die ❗Du-Fusszeile gegen `workflow.expected_footer_command()` ab und blockt per Exit 2 (Korrektur im selben Turn), wenn der erwartete Befehl unter KEINEM Slash-Befehl der Zeile vorkommt. Fail-open ist die tragende Anforderung (laeuft bei jedem Turn-Ende in jedem Konsumenten-Projekt); Schleifenschutz ueber `.claude/footer_gate_state.json`. `workflow.py autoclear` gibt nur noch `AUTO_CLEAR=off` aus (alte Befehlstexte, #663). Danach `plugin_refresh.py hook`: startet bei offenen Sitzungen (`pending`) losgelöst `reload` (#746).
 
 **SessionEnd:** `session_singleton_guard.py cleanup`
 
@@ -539,21 +526,15 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `setup.py` | Installations- und Update-Tool (v3.0) |
 | `config.yaml` | Template fuer Projektkonfiguration |
 | `CHANGELOG.md` | Versionshistorie |
-| `core/hooks/edit_gate.py` | Kern-Gate Edit/Write (Phase/TDD/LoC/Acceptance-Criteria) |
 | `core/hooks/bash_gate.py` | Kern-Gate Bash (Stop-Lock/State-Integrity/Secrets/Commit-Gates) |
 | `core/hooks/post_bash.py` | PostToolUse Bash (Testlauf-Hinweis `last_test_run`, kein Verdict) |
 | `core/hooks/phase_listener.py` | UserPromptSubmit Listener (Approval/Stop-Lock/Override/ADR-Gate) |
-| `core/hooks/footer_gate.py` | Stop-Hook: ❗Du-Fusszeile mechanisch gegen `expected_footer_command()` pruefen |
 | `core/hooks/session_singleton_guard.py` | SessionStart/PreToolUse/SessionEnd: Worktree-Pflicht + Session-Register; CLI-Modus `claim --issue` |
 | `core/hooks/worktree_write_guard.py` | PreToolUse Edit/Write: blockt Split-Brain-Schreibzugriff aufs Main-Repo |
 | `core/hooks/claude_md_protection.py` | PreToolUse Edit/Write: schuetzt CLAUDE.md vor verbotenen Patterns/Aufblaehung |
-| `core/hooks/tdd_enforcement.py` | PreToolUse Edit/Write: tiefe RED-Artefakt-Validierung |
-| `core/hooks/post_implementation_gate.py` | PreToolUse Edit/Write: erzwingt User-Review nach Implementierung |
 | `core/hooks/edit_verify.py` | PostToolUse Edit/Write: prueft Edit tatsaechlich auf Disk gelandet |
 | `core/hooks/secrets_guard.py` | PreToolUse Bash+Read: blockt Zugriff auf .env/Credentials/Keys |
 | `core/hooks/secret_egress_guard.py` | PreToolUse (alle Tools): blockt ausgeschriebene .env-WERTE im Tool-Input; bei Bash zusaetzlich Umleitungsziele ausserhalb der Sicherheitszone (Projekt, `extra_allowed_write_dirs`, eigenes Sitzungs-Scratchpad) |
-| `core/hooks/skill_gate.py` | PreToolUse Skill: blockt Claudes Selbstaufruf von `70-deploy` ohne `deploy.autonomous: true` (#707) |
-| `core/hooks/agent_spawn_gate.py` | PreToolUse Agent\|Task: Adversary-Limit (kein Prüf-Agent nach VERIFIED oder drei BROKEN, außer PO-„override“; enge Nachprüfung nach dem zweiten BROKEN, #1081), zählt Agent-Starts (#578) |
 | `core/hooks/workflow.py` | Workflow State CLI (isolierte JSON-Files pro Workflow) |
 | `core/hooks/qa_gate.py` | QA-Gate: Test-Output validieren oder per `--run` den konfigurierten Testbefehl (`qa_gate.test_command`) selbst ausfuehren, Verdict setzen |
 | `core/hooks/volllauf_sperre.py` | Utility, KEIN Hook (#1033): rechnerweite Sperre (`fcntl.lockf`, nur Linux, fail-open), damit Testvolläufe nacheinander laufen; Anmeldung per `pytest_anmelden` oder `qa_gate.serial_run`, CLI `status` |

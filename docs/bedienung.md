@@ -219,6 +219,8 @@ Ein hartes Ende (SIGKILL, Rechner aus) räumt nichts ab und gilt als Ausfall.
 
 ## 6. Wenn etwas hängt
 
+**Keine Ablauf-Sperren mehr beim Bearbeiten (#1712, Epic #1709):** Das Plugin hält Claude beim Ändern von Dateien nicht mehr nach Phase, Tests, Änderungsgröße oder Freigabe an, prüft die Schlusszeile einer Antwort nicht mehr, sperrt `/70-deploy` nicht mehr und zählt keine Prüf-Agenten mehr. Es bleiben die Schutzprüfungen: Secrets, CLAUDE.md, Arbeitskopie-Pflicht und Hauptordner. Ein Projekt, das das Plugin noch als Kopie eingebunden hat, verliert die alten Einträge beim nächsten `setup.py <Projektordner> --update`.
+
 | Meldung oder Lage | Was es bedeutet | Was hilft |
 |---|---|---|
 | `BLOCKED: Stop-lock active` | Der Not-Aus ist an. Er gilt je Arbeitskopie; im Hauptordner für alle Sitzungen dort. | `weiter` in jeder betroffenen Sitzung. |
