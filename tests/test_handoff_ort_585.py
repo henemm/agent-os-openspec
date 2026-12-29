@@ -277,22 +277,15 @@ def test_same_no_starter(tmp_path):
     assert _remote(_calls(root)) == []
 
 
-# --- Tilde im queue add -----------------------------------------------------
+# --- Restzeile (#1712: ersetzt `queue add`) ------------------------------------
 
-def test_queue_add_tilde_unquoted_rest_quoted():
+def test_rest_line_lists_issues_and_note():
     wf = _hooks_mod("workflow")
-    line = wf._handoff_queue_add([5], {"note": ""}, "~/.claude/plugins/x y/core/hooks")
-    assert line.startswith("python3 ~/'.claude/plugins/x y/core/hooks/workflow.py' "), line
-    # #766 F001: nur der Hook-Pfad bleibt bei `~/` unquotiert, jedes andere Argument nicht
-    noted = wf._handoff_queue_add([5], {"note": "~/x", "spur": "~/s"},
-                                  "~/.claude/plugins/x y/core/hooks")
-    assert noted.startswith("python3 ~/'.claude/plugins/x y/core/hooks/workflow.py' "), noted
-    assert noted.endswith("--note '~/x' --spur '~/s'"), noted
-    assert noted.count("~/") == 3 and noted.count(" ~/") == 1, noted
-    plain =wf._handoff_queue_add([5], {"note": ""}, ".claude/hooks")
-    assert plain == "python3 .claude/hooks/workflow.py queue add 5 --autark", plain
-    absolute = wf._handoff_queue_add([5], {"note": ""}, "/opt/a b/hooks")
-    assert absolute.startswith("python3 '/opt/a b/hooks/workflow.py' "), absolute
+    assert wf._handoff_rest_line([], {"note": "x"}) is None
+    line = wf._handoff_rest_line([5, 7], {"note": "  ~/x  y "})
+    assert line.startswith("Danach offen im selben Auftrag: #5, #7"), line
+    assert line.endswith("Hinweis zum Auftrag: ~/x y"), line
+    assert "workflow.py" not in line and "queue" not in line, line
 
 
 def test_remote_hooks_path(tmp_path, monkeypatch):

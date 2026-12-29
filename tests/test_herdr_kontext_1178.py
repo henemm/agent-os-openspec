@@ -634,7 +634,7 @@ def test_ac9_same_session_continues_workflow_after_clear(tmp_path):
     sends = welt.sends()
     assert len(sends) == 1 and sends[0][1] == TERM, sends
     text = " ".join(sends[0][2:])
-    assert f"workflow.py resume {WF}" in text, text
+    assert WF in text and "workflow.py resume" not in text, text  # #1712: resume entfernt
     assert "Schließe die Vorgängerin" not in text and "--close-prev" not in text, text
     state = json.loads((proj / ".claude" / "workflows" / f"{WF}.json").read_text())
     assert TERM not in (state.get("handed_over_panes") or []), state

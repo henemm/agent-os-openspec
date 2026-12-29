@@ -188,7 +188,8 @@ def test_same_prompt_has_mandatory_first_step():
                                               "core/hooks", PREV)
         step = _step_one(prompt)
         assert f"`python3 core/hooks/workflow.py handoff --close-prev {PREV}`" in step, step
-        assert prompt.index("1. ") < prompt.index("waiting --clear") < prompt.index("resume")
+        assert prompt.index("1. ") < prompt.index("Lies den Stand am Issue #706")
+        assert "waiting --clear" not in prompt and "workflow.py resume" not in prompt, prompt
 
 
 def test_source_host_from_config(monkeypatch):

@@ -28,7 +28,6 @@ tmp-Projekt (`.claude/hooks` bzw. `core/hooks`), damit der Hook-Pfad im Startauf
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -235,10 +234,11 @@ def _assert_iso(value) -> None:
     datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def _queue_add_tokens(prompt: str) -> list:
-    m = re.search(r"python3 (\S*workflow\.py queue add[^`\n]*)", prompt)
-    assert m, f"`python3 …workflow.py queue add …` fehlt im Startauftrag:\n{prompt}"
-    return shlex.split(m.group(1))
+def _rest_issues(prompt: str) -> list:
+    """#1712: Restzeile statt `queue add`; Nummern der noch offenen Issues."""
+    assert "queue add" not in prompt, prompt
+    m = re.search(r"Danach offen im selben Auftrag: ([#0-9, ]+)", prompt)
+    return [int(n) for n in re.findall(r"#(\d+)", m.group(1))] if m else []
 
 
 # --- AC-1 -------------------------------------------------------------------
@@ -328,7 +328,7 @@ def test_handoff_route_herdr_and_inline(tmp_path):
 # --- AC-4 -------------------------------------------------------------------
 
 def test_prompt_content_numbers_note_spur(tmp_path):
-    """AC-4: Startauftrag mit Issue, 00-intake, queue add (Reihenfolge, note, spur), Regeln."""
+    """AC-4: Startauftrag mit Issue, 00-intake, Restzeile (Reihenfolge, note), Regeln."""
     note = 'Sag "hallo" zu Henning; danach $HOME nicht anfassen'
     proj = _project(tmp_path / "full", issues=((547, "open"), (551, "open"), (548, "open"),
                                                (549, "done")),
@@ -341,28 +341,22 @@ def test_prompt_content_numbers_note_spur(tmp_path):
 
     assert "#551" in prompt, prompt
     assert "00-intake" in prompt and "skills/00-intake/SKILL.md" in prompt, prompt
-    tokens = _queue_add_tokens(prompt)
-    assert tokens[:5] == [".claude/hooks/workflow.py", "queue", "add", "551", "548"], tokens
-    assert "547" not in tokens and "549" not in tokens, tokens
-    assert "--autark" in tokens, tokens
-    assert "--note" in tokens and tokens[tokens.index("--note") + 1] == note, tokens
-    assert "--spur" in tokens and tokens[tokens.index("--spur") + 1] == "kontext", tokens
+    assert _rest_issues(prompt) == [548], prompt
+    assert f"Hinweis zum Auftrag: {note}" in prompt, prompt
     assert "PO-Punkten" in prompt and "AskUserQuestion" in prompt, prompt
     assert "/clear" in prompt, prompt
     assert "frisch" in prompt and "#667" in prompt, prompt
     assert "CONTEXT_TOKENS" in prompt and "workflow.py context" in prompt, prompt
     assert ".claude/hooks/workflow.py context" in prompt, prompt
 
-    # Ohne note/spur: keine --note/--spur; Framework-Repo-Layout: core/hooks
+    # Ohne note: kein Hinweis; Framework-Repo-Layout: core/hooks
     proj = _project(tmp_path / "plain", layout="framework")
     res = _handoff(proj, env=_env(proj, remote=True), layout="framework")
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, prompt = _parse(res.stdout)
     assert prompt, res.stdout
-    tokens = _queue_add_tokens(prompt)
-    assert tokens[:5] == ["core/hooks/workflow.py", "queue", "add", "548", "549"], tokens
-    assert "--autark" in tokens, tokens
-    assert "--note" not in tokens and "--spur" not in tokens, tokens
+    assert _rest_issues(prompt) == [549], prompt
+    assert "Hinweis zum Auftrag" not in prompt, prompt
     assert "core/hooks/workflow.py context" in prompt, prompt
 
 

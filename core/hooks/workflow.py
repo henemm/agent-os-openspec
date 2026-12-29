@@ -3764,20 +3764,15 @@ HANDOFF_AUTARK_LINE = (
     "Auto-Freigabe, AMBIGUOUS, Override, Produktfragen per AskUserQuestion).")
 
 
-def _handoff_queue_add(open_rest: "list[int]", auftrag: dict, hooks: str) -> str:
-    """`python3 <hooks>/workflow.py queue add <N...> --autark [--note ..] [--spur ..]` (#667)."""
-    import shlex
-    cmd = ["python3", f"{hooks}/workflow.py", "queue", "add",
-           *[str(n) for n in open_rest], "--autark"]
+def _handoff_rest_line(open_rest: "list[int]", auftrag: dict) -> "str | None":
+    """Restliche Issues des Auftrags als Text (#1712: `queue add` gibt es nicht mehr)."""
+    if not open_rest:
+        return None
+    line = ("Danach offen im selben Auftrag: "
+            + ", ".join(f"#{n}" for n in open_rest)
+            + " (je Issue eine eigene Sitzung).")
     note = " ".join((auftrag.get("note") or "").split())
-    if note:
-        cmd += ["--note", note]
-    if auftrag.get("spur"):
-        cmd += ["--spur", auftrag["spur"]]
-    # #585: `~/` im Hook-Pfad bleibt unquotiert, damit die Shell des Zielrechners es
-    # aufloest; jedes andere Argument wird immer quotiert (#766 F001)
-    return " ".join("~/" + shlex.quote(part[2:]) if i == 1 and part.startswith("~/")
-                    else shlex.quote(part) for i, part in enumerate(cmd))
+    return f"{line} Hinweis zum Auftrag: {note}" if note else line
 
 
 def _handoff_cloud_core(number: int) -> str:
@@ -3798,8 +3793,8 @@ def handoff_prompt(number: int, open_rest: "list[int]", auftrag: dict, hooks: st
     Weg herdr: Schritt 1 schliesst die Vorgaengerin (#706), absoluter Hook-Pfad wegen des
     Sitzungsschutzes im Haupt-Ordner; `close`: fertiger Schritt 1 (Fernstart).
     """
-    queue_add = _handoff_queue_add(open_rest, auftrag, hooks)
-    report = ([f"Nenne in deiner ersten Meldung in einem Satz das Ergebnis von #{prev} "
+    rest_line = _handoff_rest_line([n for n in open_rest if n != number], auftrag)
+    report =([f"Nenne in deiner ersten Meldung in einem Satz das Ergebnis von #{prev} "
                "(Abschlusskommentar am Issue).", ""] if prev else [])
     extra = []
     if route == "cloud":
@@ -3812,7 +3807,7 @@ def handoff_prompt(number: int, open_rest: "list[int]", auftrag: dict, hooks: st
         "liegt der Befehlstext unter skills/00-intake/SKILL.md bzw. im Konsumenten-Projekt "
         "der Redirect-Alias); folge dem Workflow bis zur Auslieferung.",
         "",
-        *_handoff_steps([close, f"Lege den Auftrag neu an: `{queue_add}`"]),
+        *_handoff_steps([close, rest_line]),
         "",
         *report,
         HANDOFF_AUTARK_LINE,
@@ -3962,8 +3957,8 @@ def handoff_same_prompt(name: str, number: "int | None", next_cmd: str,
     """Startauftrag fuer `handoff --same` (#696): derselbe Workflow, frischer Kontext.
 
     `auftrag` nur, wenn `.claude/auftrag.json` offene Issues hat; dann dieselbe
-    `queue add`-Zeile wie `handoff_prompt` (alle offenen Issues) und die autark-Zeile.
-    Stand ueber `workflow.py resume <name>` (#739); Schritt 1 schliesst die Vorgaengerin (#706),
+    Restzeile wie `handoff_prompt` (alle offenen Issues) und die autark-Zeile.
+    Stand am Issue (#1712: `resume`/`waiting` gibt es nicht mehr); Schritt 1 schliesst die Vorgaengerin (#706),
     ausser bei `close=False` (dieselbe Sitzung nach dem Leeren, #1178). Mit `worktree`
     ist Schritt 1 der Wechsel per `EnterWorktree` in die Arbeitskopie (#1586).
     """
@@ -3975,13 +3970,11 @@ def handoff_same_prompt(name: str, number: "int | None", next_cmd: str,
         steps.insert(0, f"Wechsle zuerst in die Arbeitskopie des Workflows: `EnterWorktree` mit "
                         f"dem Pfad `{worktree}` (bestehende Arbeitskopie, keine neue anlegen).")
     if auftrag:
-        queue_add = _handoff_queue_add(auftrag_open_issues(auftrag), auftrag, hooks)
-        steps += [f"Lege den Auftrag neu an: `{queue_add}`"]
+        steps += [_handoff_rest_line(
+            [n for n in auftrag_open_issues(auftrag) if n != number], auftrag)]
+    if number:
+        steps += [f"Lies den Stand am Issue #{number} (letzter Stand-Kommentar)."]
     steps += [
-        f"Hebe dann den Wartevermerk der Vorgängerin auf: `python3 {hooks}/workflow.py "
-        "waiting --clear`",
-        f"Lies den Stand mit `python3 {hooks}/workflow.py resume {name}` (Status und "
-        "Übergabe-Datei).",
         f"Führe danach den nächsten Schritt `{next_cmd}` aus ({call}; fehlt das Plugin, "
         f"liegt der Befehlstext unter skills/{cmd}/SKILL.md bzw. im Konsumenten-Projekt "
         "der Redirect-Alias) und folge dem Workflow weiter.",
@@ -3992,7 +3985,7 @@ def handoff_same_prompt(name: str, number: "int | None", next_cmd: str,
     if auftrag:
         lines += [HANDOFF_AUTARK_LINE, ""]
     lines.append("Nenne in deiner ersten Meldung in einem Satz den Stand des Workflows "
-                 "(Phase und nächster Schritt).")
+                 "(erledigt und nächster Schritt).")
     return "\n".join(lines)
 
 

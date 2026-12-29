@@ -27,7 +27,7 @@ Schnittstellen-Annahmen, gegen die diese Tests prüfen (die Spec lässt sie offe
   false` (nur YAML-Literal false) stellt das 4.35.0-Verhalten her.
 - Kontext-Hinweis im Modus manual (`post_bash`, `hook_utils.context_cut_note(stop=True)`)
   nennt „Übergabe-Datei“ oder den Pfad `_handoff/` sowie `/clear`.
-- Startaufträge: `handoff_same_prompt` enthält `workflow.py resume <workflow>`; der
+- Startaufträge: `handoff_same_prompt` nennt den Stand am Issue (#1712, früher `resume`); der
   Cloud-Startauftrag (`handoff_prompt`, Weg cloud) nennt die Wörter Ziel, Phase und
   nächster Schritt. Beide Startaufträge (`handoff_prompt`, `handoff_same_prompt`) enthalten
   eine Zeile, die sagt, dass die Nachfolgerin die Vorgängerin schließt, mit
@@ -244,7 +244,7 @@ def _write_handoff(proj: Path, data: dict, mode: str = "ok"):
 
 
 def _prompt_hooks(prompt: str) -> str:
-    m = re.search(r"python3 (\S+)/workflow\.py waiting --clear", prompt)
+    m = re.search(r"python3 (\S+)/workflow\.py handoff --close-prev", prompt)
     assert m, prompt
     return m.group(1)
 
@@ -340,7 +340,7 @@ def _banner_context(proj: Path, plugin: Path, source: str) -> str:
 # --- AC-10 ------------------------------------------------------------------
 
 def test_start_prompts_use_resume_and_cloud_prompt_inlines_core(tmp_path):
-    """AC-10: Startauftrag `--same` verweist auf `workflow.py resume <Workflow>`; der
+    """AC-10: Startauftrag `--same` verweist auf den Stand am Issue (#1712: `resume` entfernt); der
     Cloud-Startauftrag nennt Ziel, Phase und nächsten Schritt selbst."""
     proj = _wf_project(tmp_path / "same")
     herdr = _fake(tmp_path / "same")
@@ -348,7 +348,7 @@ def test_start_prompts_use_resume_and_cloud_prompt_inlines_core(tmp_path):
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, prompt = _parse(res.stdout)
     assert _kv(lines, "HANDOFF") == "herdr" and prompt, res.stdout
-    assert re.search(r"workflow\.py resume " + re.escape(WF) + r"\b", prompt), prompt
+    assert "workflow.py resume" not in prompt and "Lies den Stand am Issue #" in prompt, prompt
 
     proj = _project(tmp_path / "cloud")
     res = _handoff(proj, env=_env(proj, remote=True))
