@@ -4,8 +4,7 @@
 Ereignisse Stop und UserPromptSubmit (hooks/hooks.json):
 - Jedes Ereignis setzt eine neue Marke je Terminal; ein aelterer Schliesser bricht ab.
 - Stop: ist die letzte Fusszeile „✅ Erledigt“ (nicht in Zitat oder Code), traegt die
-  Sitzung Issues, ist ein aktiver Workflow im Endzustand `done` und jedes Issue laut `gh`
-  CLOSED, startet ein losgeloester Schliesser.
+  Sitzung Issues und ist jedes Issue laut `gh` CLOSED, startet ein losgeloester Schliesser.
 - Der Schliesser wartet per `hc get`, bis das eigene Terminal `done`/`idle` meldet, dann
   `OPENSPEC_SELBST_SCHLIESSEN_WARTE` Sekunden (Standard 20), prueft Marke und Zustand
   erneut, ruft `hc kill <t>` und `hc rm <t>` und bestaetigt per `hc get`, dass es weg ist.
@@ -80,22 +79,6 @@ def _register_issues(session_id: str) -> list:
         return [int(t) for t in roh.split(",") if t.strip().isdigit()]
     except Exception:
         return []
-
-
-def workflow_fertig() -> bool:
-    """True ohne aktiven Workflow oder bei Endzustand `done`; bei Fehler False."""
-    try:
-        import workflow
-        aktiv = workflow.read_active_workflow_fast()
-        if not aktiv:
-            return True
-        name, data = aktiv
-        data = dict(data)
-        data.setdefault("name", name)
-        state = workflow.end_state(data, **workflow.end_state_kwargs(data))
-        return isinstance(state, dict) and state.get("kind") == "done"
-    except (Exception, SystemExit):
-        return False
 
 
 def issues_geschlossen(nummern) -> bool:
@@ -254,7 +237,7 @@ def handle(payload: dict) -> None:
     sid = payload.get("session_id") or ""
     nummern = sitzungs_issues(sid) if sid else sitzungs_issues()
     nummern = sorted(set(nummern) | set(_intake_lesen(binary, term)))
-    if nummern and workflow_fertig() and issues_geschlossen(nummern):
+    if nummern and issues_geschlossen(nummern):
         _starte_schliesser([term, marke, binary])
 
 

@@ -2,8 +2,7 @@
 """Warten auf den PO erscheint in der Herdr-App unter „Needs you“ (#1176).
 
 Ereignisse Stop, UserPromptSubmit und SessionEnd (hooks/hooks.json):
-- Stop: wartet der aktive Workflow auf den PO (Endzustand `you`, #1205) oder endet
-  sonst die letzte Antwort mit einer „❗ Du: …“-Zeile, startet ein losgeloester
+- Stop: endet die letzte Antwort mit einer „❗ Du: …“-Zeile, startet ein losgeloester
   Nachsender. Er wartet per `hc get` (hoechstens 60 s), bis Claude selbst `done`/`idle`
   gemeldet hat, und schreibt dann `state=blocked` auf das Terminal-Geraet von `claude`
   (ein Hook hat kein eigenes Terminal; Claudes `done` kommt erst nach den Stop-Hooks).
@@ -114,28 +113,6 @@ def _bereinigt(zeile: str) -> str:
     return text if len(text) <= MAX_TEXT else text[:MAX_TEXT - 1].rstrip() + "…"
 
 
-def workflow_wartet() -> "str | None":
-    """Kurzgrund, wenn der aktive Workflow auf den PO wartet (Endzustand `you`, #1205):
-    Text hinter „❗ Du: “ wie `workflow.py endstate` (ohne Netz), gekuerzt wie
-    `kurztext`. Sonst und bei jedem Fehler None (fail-open)."""
-    try:
-        import workflow
-        aktiv = workflow.read_active_workflow_fast()
-        if not aktiv:
-            return None
-        name, data = aktiv
-        data = dict(data)
-        data.setdefault("name", name)
-        state = workflow.end_state(data, **workflow.end_state_kwargs(data))
-        if not isinstance(state, dict) or state.get("kind") != "you":
-            return None
-        line = state.get("line")
-        m = DU_LINE_RE.match(line) if isinstance(line, str) else None
-        return _bereinigt(line[m.end():]) if m else None
-    except (Exception, SystemExit):
-        return None
-
-
 def sequenz(state: str, msg: "str | None" = None) -> bytes:
     """7501-Meldung der App: blocked mit Frage-Text oder clear."""
     body = f"state={state}:app=openspec"
@@ -147,27 +124,10 @@ def sequenz(state: str, msg: "str | None" = None) -> bytes:
 # --- Antwortdatei fuer den Leitstand (#1378) -------------------------------------------
 
 def ticket_thema(message: str) -> "tuple[str, str]":
-    """(Ticket, Thema) ohne Netz: Ticket aus dem aktiven Workflow, sonst das erste `#N`
-    der Antwort; Thema ist der zwischengespeicherte Ticket-Titel, sonst der Workflow-Name.
-    Unbekanntes bleibt leer. Wirft nie."""
-    ticket, name, titel = "", "", None
-    try:
-        import workflow
-        aktiv = workflow.read_active_workflow_fast()
-        if aktiv:
-            name, data = aktiv[0] or "", dict(aktiv[1] or {})
-            name = str(data.get("name") or name)
-            ticket = workflow.workflow_issue_number(dict(data, name=name)) or ""
-            titel = data.get("issue_title")
-        if not ticket:
-            m = _TICKET_RE.search(message if isinstance(message, str) else "")
-            ticket = m.group(1) if m else ""
-        if not (isinstance(titel, str) and titel.strip()) and ticket:
-            titel = workflow.cached_issue_title(ticket)
-    except (Exception, SystemExit):
-        pass
-    thema = titel.strip() if isinstance(titel, str) and titel.strip() else name
-    return ticket, thema
+    """(Ticket, Thema) ohne Netz: Ticket ist das erste `#N` der Antwort, sonst leer.
+    Das Thema bleibt seit dem Rueckbau der Workflows leer (#1712). Wirft nie."""
+    m = _TICKET_RE.search(message if isinstance(message, str) else "")
+    return (m.group(1) if m else ""), ""
 
 
 def antwort_pfad(term: str) -> Path:
@@ -466,9 +426,9 @@ def handle(payload: dict) -> None:
     if event == "UserPromptSubmit":
         _turn_claude(binary, term)
     msg = None
-    if event == "Stop":  # #1378: eigene „❗ Du:“-Zeile zuerst, Standardsatz des Workflows als Rueckfall
+    if event == "Stop":  # #1378: eigene „❗ Du:“-Zeile
         antwort = payload.get("last_assistant_message") or ""
-        msg = kurztext(antwort) or workflow_wartet()
+        msg = kurztext(antwort)
         selbststart(term, binary, msg, payload.get("cwd") or os.getcwd())
     if msg is not None:
         antwort_ablegen(term, antwort if isinstance(antwort, str) else "")

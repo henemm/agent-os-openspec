@@ -605,9 +605,9 @@ def test_ac9_sessionstart_behaelt_ticket(tmp_path):
         assert r.returncode == 0, r.stderr
         return [x for _, labels in aufrufe_label(app.calls(), ICH) for x in labels]
 
-    assert "openspec.ticket=547" in melde("report_active()")  # mit Workflow: gemeldet
+    assert "openspec.ticket=" not in melde("report_active()")  # Sitzungsstart behält das Ticket (#1712)
     (app.proj / ".claude/active_workflow").unlink()
-    assert "openspec.ticket=" not in melde("report_active()")  # Nachfolgerin noch ohne Workflow
+    assert "openspec.ticket=" not in melde("report_active()")  # Nachfolgerin: Ticket bleibt
     assert "openspec.ticket=" in melde("clear()")  # Abbruch
     assert "openspec.ticket=" in melde(  # Abschluss
         "report_workflow({'name': 'feat-547-x', 'current_phase': 'phase8_complete'})")

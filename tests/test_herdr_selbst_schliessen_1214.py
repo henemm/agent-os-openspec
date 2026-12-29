@@ -11,8 +11,6 @@ Festgelegte Vertraege des neuen Hooks `core/hooks/herdr_selbst_schliessen.py`:
 - `framework_disabled()` wird seit #1710 nicht mehr gefragt (der Schalter nimmt nur den Ablauf).
 - `sitzungs_issues() -> list[int]`: alle Issue-Nummern des eigenen Auftrags
   (`hook_utils.read_auftrag`), offen wie abgehakt; [] ohne Auftrag.
-- Workflow-Endzustand ueber `workflow.read_active_workflow_fast`, `workflow.end_state`
-  und `workflow.end_state_kwargs` (wie `herdr_needs_you.workflow_wartet`).
 - Issue-Status ueber `gh` aus dem PATH (CLOSED/closed), Terminal ueber `hc` aus dem PATH.
 - `handle(payload)`: Stop / UserPromptSubmit; startet den losgeloesten Schliesser ueber
   `_starte_schliesser(argv)` (im Test ersetzt).
@@ -341,14 +339,6 @@ def test_ac2_unknown_issue_keeps_terminal(hss):
 
 def test_ac2_no_session_issues_keeps_terminal(hss):
     hss.issues[:] = []
-    _stop(hss)
-    assert hss.started == []
-    assert hss.welt.entfernend() == []
-
-
-@pytest.mark.parametrize("kind", ["you", "auto", "running", "wait"])
-def test_ac2_workflow_not_done_keeps_terminal(hss, monkeypatch, kind):
-    _workflow(monkeypatch, kind)
     _stop(hss)
     assert hss.started == []
     assert hss.welt.entfernend() == []

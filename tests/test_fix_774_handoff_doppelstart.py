@@ -117,30 +117,7 @@ def _wf(proj: Path, *args: str, env: dict) -> subprocess.CompletedProcess:
 
 # --- AC-3 -------------------------------------------------------------------
 
-def test_bash_gate_blocks_start_and_phase_for_handed_over_pane(tmp_path):
-    """AC-3: chain / handoff --start / phase aus der uebergebenen Pane -> Exit 2;
-    lesende Unterbefehle gehen durch."""
-    proj, herdr = _handed_over_project(tmp_path / "p")
-    env = _gate_env(proj, herdr, OLD)
-    for cmd in FREE_BASH:
-        _assert_free(_bash(proj, cmd, env), cmd)
-    for cmd in BLOCK_BASH:
-        _assert_halt(_bash(proj, cmd, env), cmd)
-
-
 # --- AC-4 -------------------------------------------------------------------
-
-def test_successor_pane_is_never_blocked(tmp_path):
-    """AC-4: die Nachfolgerin (andere Pane) wird von keinem Gate angehalten."""
-    proj, herdr = _handed_over_project(tmp_path / "p")
-    env = _gate_env(proj, herdr, SUCC)
-    _assert_free(_bash(proj, f"python3 {HOOKS_REL}/workflow.py chain 60-validate", env),
-                 "chain 60-validate (Nachfolgerin)")
-    # Gegenprobe im selben Projekt: die Vorgaengerin wird angehalten
-    old = _gate_env(proj, herdr, OLD)
-    _assert_halt(_bash(proj, f"python3 {HOOKS_REL}/workflow.py chain 60-validate", old),
-                 "chain 60-validate (Vorgaengerin)")
-
 
 # --- AC-5 -------------------------------------------------------------------
 

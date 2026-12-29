@@ -289,45 +289,6 @@ def _lock(ssg, locks: Path, sid: str, last_seen: float, **extra) -> Path:
     return path
 
 
-def test_heartbeat_schreibt_aktivitaet_nur_im_faelligen_zweig(proj, monkeypatch):
-    name = "feat-628-hb"
-    ssg, locks, state = _guard_env(monkeypatch, proj, name, P6)
-    state_before = state.read_bytes()
-    activity = _activity_file(proj, name)
-
-    replaced = []
-    real_replace = os.replace
-
-    def spy_replace(src, dst, *a, **k):
-        replaced.append(str(dst))
-        return real_replace(src, dst, *a, **k)
-
-    monkeypatch.setattr(os, "replace", spy_replace)
-
-    # Innerhalb des Throttle-Fensters: kein Schreiben der Aktivität. Der Eintrag
-    # trägt schon workflow/phase, sonst wäre `_note_activity` ohnehin ein No-op (F001).
-    now = time.time()
-    _lock(ssg, locks, "sess-throttled", now - 10, workflow=name, phase=P6)
-    ssg._heartbeat("sess-throttled", str(proj))
-    assert not activity.exists(), "Aktivität außerhalb des fälligen Zweigs geschrieben"
-
-    # Fälliger Zweig: Aktivitätsdatei mit last und phases
-    lock = _lock(ssg, locks, "sess-due", now - 120)
-    ssg._heartbeat("sess-due", str(proj))
-    assert json.loads(lock.read_text())["last_seen"] >= now, "Heartbeat lief nicht"
-    assert activity.is_file(), "Heartbeat hat keine Aktivitätsdatei geschrieben"
-    data = json.loads(activity.read_text())
-    assert "last" in data and data["last"] is not None, data
-    assert isinstance(data.get("phases"), dict), data
-
-    # Atomar: über os.replace auf die Zieldatei, keine Temp-Reste
-    assert str(activity) in replaced, replaced
-    assert sorted(p.name for p in activity.parent.iterdir()) == [f"{name}.json"]
-
-    # Workflow-JSON bleibt unverändert
-    assert state.read_bytes() == state_before
-
-
 # =============================================================================
 # AC-3: note_activity und idle_gap_min
 # =============================================================================

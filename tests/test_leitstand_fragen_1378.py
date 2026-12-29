@@ -61,25 +61,13 @@ class TestAntwortAblegen:
         _stop(hnu, LANG)
         d = gelesen(hnu)
         assert d["antwort"] == LANG  # AC-10: zeichengleich, Codeblock und vier Bildverweise
-        assert (d["ticket"], d["thema"]) == ("77", "Gutscheine im Sale")  # erstes #N, Titel aus dem Cache
+        assert (d["ticket"], d["thema"]) == ("77", "")  # erstes #N; Thema ohne Workflow leer (#1712)
 
     def test_nur_eigener_benutzer_liest(self, hnu, wf, titel):  # noqa: F811
         _stop(hnu, LANG)
         datei = antwortdatei(hnu)
         assert stat.S_IMODE(datei.stat().st_mode) == 0o600
         assert stat.S_IMODE(datei.parent.stat().st_mode) == 0o700
-
-    def test_workflow_wartet_ohne_fusszeile_legt_trotzdem_ab(self, hnu, wf, titel):  # noqa: F811
-        wf.data = dict(SPEC_WAIT)
-        text = "Die Spec steht unter docs/specs/fast/demo-1205.md, siehe auch #77."
-        _stop(hnu, text)
-        d = gelesen(hnu)
-        assert (d["antwort"], d["ticket"], d["thema"]) == (text, "1205", "PO-Warten melden")  # Ticket aus dem Workflow
-
-    def test_thema_ersatzweise_workflow_name(self, hnu, wf, titel):  # noqa: F811
-        wf.data = dict(SPEC_WAIT, name="demo-4711")
-        _stop(hnu, "Spec steht.")
-        assert (gelesen(hnu)["ticket"], gelesen(hnu)["thema"]) == ("4711", "demo-4711")
 
     def test_ohne_ticket_und_thema_bleiben_felder_leer(self, hnu, wf, titel):  # noqa: F811
         _stop(hnu, "Fertig gebaut.\n\n❗ Du: Soll ich weitermachen")
@@ -92,13 +80,6 @@ class TestAntwortAblegen:
         hnu.states[:] = ["done"]
         assert _send(hnu, hnu.started[0]) is True
         assert _msgs(hnu.dev) == [("blocked", "approved — anders formuliert")]
-
-    def test_standardsatz_ohne_fusszeile(self, hnu, wf, titel):  # noqa: F811
-        wf.data = dict(SPEC_WAIT)
-        _stop(hnu, "Spec steht.")
-        hnu.states[:] = ["done"]
-        assert _send(hnu, hnu.started[0]) is True
-        assert _msgs(hnu.dev) == [("blocked", SPEC_LINE)]
 
     def test_lange_fusszeile_bleibt_gekuerzt(self, hnu, wf, titel):  # noqa: F811
         _stop(hnu, "❗ Du: " + "sehr lange Frage " * 20)
