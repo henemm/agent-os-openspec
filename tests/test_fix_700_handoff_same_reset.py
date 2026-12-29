@@ -56,24 +56,6 @@ def _phase(proj: Path, target: str, env: dict) -> None:
 
 # --- AC-3 -------------------------------------------------------------------
 
-def test_second_start_without_phase_change_stays_already(tmp_path):
-    """AC-3: ohne Phasenwechsel zweimal starten -> zweites Mal already, nur ein Start."""
-    app = _app(tmp_path / "p")
-    proj = app.proj
-    env = _app_env(app)
-    first = _same(proj, "--start", env=env)
-    lines, _ = _parse(first.stdout)
-    assert _kv(lines, "STARTED") == "yes", (first.stdout, first.stderr)
-    assert _kv(lines, "NEXT") == NEXT, first.stdout
-    note = _state(proj).get("handoff_same")
-    assert isinstance(note, dict) and note.get("phase") == "phase5_tdd_red", _state(proj)
-
-    second = _same(proj, "--start", env=env)
-    assert second.returncode == 0, (second.stdout, second.stderr)
-    assert _kv(_parse(second.stdout)[0], "STARTED") == "already", second.stdout
-    assert len(app.starts()) == 1, app.calls()
-    assert _state(proj).get("handoff_same") == note
-
 
 # --- AC-4 -------------------------------------------------------------------
 

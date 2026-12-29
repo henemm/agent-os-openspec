@@ -149,33 +149,6 @@ def bridge(monkeypatch, tmp_path):
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_same_startet_einen_bereich_mit_vollem_auftrag(tmp_path):
-    app = _same_app(tmp_path)
-    res = _handoff(app.proj, "--same", "--start", env=app.umwelt())
-    lines, prompt = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "herdr", (res.stdout, res.stderr)
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    assert len(app.starts()) == 1, app.calls()
-    call = app.calls("herdr-app")[0]
-    assert call[1:3] == ["do", "space.new"], call
-    arg = json.loads(call[3])
-    assert arg["focus"] is False and os.path.samefile(arg["folder"], app.proj), arg
-    assert arg["argv"][:2] == ["env", f"{ENV_KEY}={ICH}"], arg
-    assert arg["argv"][2] == "claude" and arg["argv"][-1] == prompt, arg
-    assert f"--close-prev {ICH}" in prompt, prompt
-    data = app.feld()
-    assert data["handed_over_panes"] == [ICH], data
-    assert data["handoff_same"]["pane"] == ICH and data["handoff_same"]["to"] == NEU, data
-    assert app.calls("hc", "send") == []  # nie nachtraeglich tippen
-
-
-def test_same_zweiter_aufruf_startet_nicht_noch_einmal(tmp_path):
-    app = _same_app(tmp_path)
-    _handoff(app.proj, "--same", "--start", env=app.umwelt())
-    res = _handoff(app.proj, "--same", "--start", env=app.umwelt())
-    assert "STARTED=already" in res.stdout, res.stdout
-    assert len(app.starts()) == 1, app.calls()
-
 
 def test_modell_steht_im_startbefehl(bridge):
     app, mod, _ = bridge

@@ -20,18 +20,14 @@ Usage (Rueckbau #1712, Epic #1709: nur noch Herdr-Steuerung und Ausliefern):
 from hook_utils import setup_path, find_project_root
 from hook_utils import UnsafeStateError, atomic_write_json, read_state_json
 from hook_utils import workflow_issue_number
-from hook_utils import resolve_worktree_first, inside_own_roots
 from hook_utils import (auftrag_settings, auftrag_path, read_auftrag, write_auftrag,
                         auftrag_open_issues, auftrag_autark_open, auftrag_owner_key)
 setup_path()
 
-import contextlib as _contextlib
-import hashlib as _hashlib
 import json
 import os
 import re as _re
 import sys
-import time
 from datetime import datetime
 from pathlib import Path
 
@@ -52,317 +48,12 @@ def _worktree_root_if_any() -> "Path | None":
     return None
 
 
-def _worktree_first_root(rel: str) -> Path:
-    """Root für versionierte Repo-Inhalte (Spec/Briefing): Worktree vor Hauptrepo.
-
-    Anders als find_project_root() (Quelle für geteilten Workflow-State) muss
-    hier der tatsächliche Arbeitsbaum gewinnen, wenn die Datei dort existiert
-    (Vorbild: edit_gate.py:254). Existiert `rel` in keinem Worktree, bleibt
-    find_project_root() der Fallback (Hauptrepo-Sessions, Regressionsfreiheit).
-    Logik in hook_utils.resolve_worktree_first (#516).
-    """
-    return resolve_worktree_first(rel, wt=_worktree_root_if_any(), main=find_project_root())
-
-
-def _inside_own_roots(path: Path) -> bool:
-    """Grenzregel #516 mit den Wurzeln dieses Moduls (Patch-Punkte bleiben wirksam)."""
-    return inside_own_roots(path, wt=_worktree_root_if_any(), main=find_project_root())
-
-
-# Der Befehl, der die jeweilige Phase weitertreibt. Quelle ist nicht das
-# Diagramm, sondern wer die Folgephase schreibt
-# (`grep "workflow.py phase phase" core/commands/*.md`): 40-tdd-red setzt am
-# Ende phase6_implement, 50-implement am Ende phase7_validate, 60-validate am
-# Ende phase8_complete. Wer in Phase X steht, hat also den Befehl offen, der
-# X verlaesst.
-NEXT_STEP = {
-    "phase0_idle": "/00-intake",
-    "phase1_context": "/10-context",
-    "phase2_analyse": "/20-analyse",
-    "phase3_spec": "/30-write-spec",
-    "phase4_approved": "/40-tdd-red",
-    "phase5_tdd_red": "/40-tdd-red",
-    "phase6_implement": "/50-implement",
-    "phase6b_adversary": "/50-implement",
-    "phase7_validate": "/60-validate",
-    "phase8_complete": None,
-}
-
-# Erlaubte Schritte fuer `step_override` (#514): nur Workflow-Befehle.
-_OVERRIDE_STEPS = frozenset(s for s in NEXT_STEP.values() if s) | {"/99-reset"}
-
-# Phasen, in denen `no-build` erlaubt ist und next_step() den Marker auswertet (#424).
-_NO_BUILD_PHASES = (
-    "phase1_context", "phase2_analyse", "phase3_spec", "phase4_approved", "phase5_tdd_red",
-    "phase6_implement", "phase6b_adversary", "phase7_validate",
-)  # #926: Ausgang in allen Phasen vor phase8_complete
-
-
-# Freitext-Schritt (kein "/"), den Claude selbst ausfuehrt (#470). Beginnt mit
-# "Auto-": daran erkennt herdr_bridge den Schritt (next=auto).
-AUTO_APPROVAL_STEP = "Auto-Freigabe der Spec (workflow.py auto-approve)"
-# Gruene Ampel, `auto-approve` lieferte human (#1348): Claude behebt den Grund, nicht der PO.
-AUTO_FIX_STEP = ("Auto-Freigabe offen: Grund aus `workflow.py auto-approve` beheben, "
-                 "dann wiederholen")
-# Freitext-Schritt, wenn die Spec auf das Freigabe-Wort des PO wartet.
-APPROVAL_STEP = "Freigabe der Spec (Stichwort: approved)"
-# Freitext-Schritt ab dem dritten BROKEN des Pruef-Agenten (#794, #1081): der Leitstand
-# entscheidet, ohne Leitstand der PO.
-ESCALATION_STEP = ("Leitstand/PO-Entscheidung nach drittem BROKEN: weiter (override nur "
-                   "durch den PO), kleiner schneiden oder abbrechen")
-# Freitext-Schritt (#1081): genau zwei BROKEN, das letzte BROKEN -> Claude prueft nur die
-# behobenen Befunde selbst nach ("Auto-": next=auto), ohne override.
-FIX_RECHECK_STEP = ("Auto-Nachprüfung der behobenen Befunde (Zeile „Verdict“ in "
-                    "50-implement); betrifft ein Befund Produktumfang "
-                    "oder sichtbares Verhalten, stattdessen den PO fragen")
-# Freitext-Schritt (#1006, #1081): nach VERIFIED weicht der Stand ab (neuer Hauptstand oder
-# eigene Aenderung) -> Claude fuehrt die Nachpruefung selbst aus ("Auto-": next=auto).
-RECHECK_STEP = ("Auto-Nachprüfung nach neuem Stand (Abschnitt „Nachprüfung nach "
-                "neuem Hauptstand“ in 50-implement)")
-_RECHECK_PHASES = ("phase6_implement", "phase6b_adversary", "phase7_validate")
-
-
-def _auto_approval_pending(data: dict) -> bool:
-    """Registrierte gruene Ampel, in jedem Modus (#470, #1497). Wirft nie, im Zweifel False.
-
-    Prueft zusaetzlich die Datei-Aktualitaet (F005): Hash der Briefing-Datei auf
-    Platte gleich dem registrierten `briefing_sha256`, Ampel der Datei gruen und
-    Pfad im Projekt. Sonst bleibt der normale `approved`-Schritt mit ❗ stehen —
-    sonst stuende "Auto-Freigabe" da, waehrend `auto-approve` human liefert.
-    """
-    try:
-        entry = data.get("po_briefing")
-        if not (isinstance(entry, dict) and entry.get("ampel") == "green"):
-            return False
-        return _read_current_briefing(entry) is not None
-    except Exception:
-        return False
-
-
-def _auto_human_file(name: str) -> Path:
-    """Vermerk „auto-approve lieferte human“ (#1176), neben der State-Datei; die
-    State-Datei selbst bleibt bei human byte-identisch (#470)."""
-    return _workflows_dir() / f"{name}.auto-human"
-
-
-def _auto_human_marked(data: dict, entry: dict) -> bool:
-    """True, wenn zum registrierten Briefing-Hash ein human-Vermerk vorliegt. Wirft nie."""
-    try:
-        name = data.get("name")
-        if not (isinstance(name, str) and name):
-            return False
-        text = _auto_human_file(name).read_text(encoding="utf-8").strip()
-        return bool(text) and text == entry.get("briefing_sha256")
-    except Exception:
-        return False
-
-
-def _briefing_path_inside_project(rel: str) -> "Path | None":
-    """Aufgeloester Briefing-Pfad, wenn er (nach Symlink-Aufloesung) im Projekt
-    liegt, sonst None (#470 F003). Wirft nie."""
-    try:
-        root = _worktree_first_root(rel)
-        path = (root / rel).resolve()
-        if not path.is_relative_to(root.resolve()) or not _inside_own_roots(path):
-            return None
-        return path
-    except Exception:
-        return None
-
-
-# Obergrenze fuer ein Briefing, das gelesen wird (#470 F010). Ein echtes Briefing
-# hat ≤ 150 Woerter; alles darueber ist kein Briefing und wird nicht eingelesen.
-_BRIEFING_MAX_BYTES = 256 * 1024
-
-
-def _read_briefing_file(path: Path) -> "str | None":
-    """Briefing-Text nur aus einer regulaeren Datei ≤ 256 KiB, sonst None (F010).
-
-    Oeffnet mit O_NONBLOCK (ein FIFO blockiert so nicht beim open) und prueft
-    Typ und Groesse per fstat auf DEMSELBEN Deskriptor — kein Tausch zwischen
-    Pruefung und Lesen. FIFO, Device, Ordner, zu gross, kein UTF-8 → None.
-    Wirft nie.
-    """
-    try:
-        import stat as _stat
-        fd = os.open(str(path), os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
-    except Exception:
-        return None
-    try:
-        st = os.fstat(fd)
-        if not _stat.S_ISREG(st.st_mode) or st.st_size > _BRIEFING_MAX_BYTES:
-            return None
-        chunks, total = [], 0
-        while True:
-            chunk = os.read(fd, 65536)
-            if not chunk:
-                break
-            total += len(chunk)
-            if total > _BRIEFING_MAX_BYTES:
-                return None
-            chunks.append(chunk)
-        text = b"".join(chunks).decode("utf-8")
-        # Wie Path.read_text() (universal newlines): Hash muss zu set-briefing passen.
-        return text.replace("\r\n", "\n").replace("\r", "\n")
-    except Exception:
-        return None
-    finally:
-        try:
-            os.close(fd)
-        except Exception:
-            pass
-
-
-def _read_current_briefing(entry: dict) -> "str | None":
-    """Text des registrierten Briefings, wenn es im Projekt liegt, unveraendert ist
-    (Hash wie bei `set-briefing`) und eine gruene Ampel traegt; sonst None.
-    Ohne Seiteneffekt, wirft nie (#470 F005)."""
-    try:
-        if not (isinstance(entry, dict) and entry.get("file")
-                and entry.get("briefing_sha256")):
-            return None
-        path = _briefing_path_inside_project(entry["file"])
-        if path is None:
-            return None
-        briefing = _read_briefing_file(path)
-        if briefing is None:
-            return None
-        if _hashlib.sha256(briefing.encode("utf-8")).hexdigest() != entry["briefing_sha256"]:
-            return None
-        if parse_ampel(briefing) != "green":
-            return None
-        return briefing
-    except Exception:
-        return None
-
-
-def next_step(data: dict) -> "str | None":
-    """Naechster Pflicht-Schritt (#1615: ohne Rollenablauf, `ablauf` wird ignoriert)."""
-    return _next_step_base(data)
-
-
-def _next_step_base(data: dict) -> "str | None":
-    """Naechster Pflicht-Schritt fuer den Zustand, oder None (Phase 8 / unklar).
-
-    Zwei Phasen sind nicht allein aus `current_phase` bestimmt:
-    - phase3_spec deckt Spec schreiben UND auf Freigabe warten ab; liegt eine
-      Spec-Datei vor, ist der offene Schritt das Freigabewort, kein Befehl.
-    - phase5_tdd_red bleibt stehen, bis /40-tdd-red am Ende phase6_implement
-      setzt; sind die RED-Tests laut State fertig, ist /50-implement faellig.
-
-    Fast Track (#688): in phase4_approved folgt bei `workflow_type ==
-    "feature-fast"` direkt /50-implement (kein RED-Schritt); `NEXT_STEP`
-    bleibt fuer den vollen Prozess unveraendert.
-    """
-    if not isinstance(data, dict):
-        return None
-    phase = data.get("current_phase")
-    if not isinstance(phase, str) or phase not in NEXT_STEP:
-        return None
-    if phase in _RECHECK_PHASES and not data.get("no_build_reason") and _recheck_open(data):
-        return RECHECK_STEP  # #1006: vor step_override, /99-reset behaelt Vorrang
-    override = _valid_step_override(data, phase)
-    if override:
-        return override  # #514: von `reconcile --apply` gesetzt, gilt bis zum Wechsel
-    if phase in _NO_BUILD_PHASES and data.get("no_build_reason"):
-        return "/99-reset"  # PO-Entscheidung "nichts bauen" (#424)
-    if phase == "phase3_spec" and data.get("spec_file") and not data.get("spec_rework"):
-        # spec_rework: nach einem Ruecksprung ist die Spec neu zu schreiben (#647)
-        if _auto_approval_pending(data):
-            if _auto_human_marked(data, data.get("po_briefing") or {}):
-                return AUTO_FIX_STEP  # #1348: gruen, den human-Grund behebt Claude
-            return AUTO_APPROVAL_STEP  # Ampel gruen im Auto-Modus (#470)
-        return APPROVAL_STEP
-    if phase == "phase5_tdd_red" and (
-        data.get("red_test_done") or data.get("ui_test_red_done")
-    ):
-        return "/50-implement"
-    if phase == "phase4_approved" and data.get("workflow_type") == "feature-fast":
-        return "/50-implement"  # Fast Track ohne RED-Schritt (#688)
-    if (phase in ("phase6_implement", "phase6b_adversary") or (
-            phase == "phase7_validate"
-            and any(v.startswith("VERIFIED") for v in _verdicts(data)))) \
-            and _second_broken(data) and data.get("ship_status") != "done":
-        # #1038: nach fertiger Auslieferung gibt es nichts mehr zu entscheiden
-        if _broken_count(data) == 2:
-            return FIX_RECHECK_STEP  # #1081: enge Nachpruefung statt PO-Entscheidung
-        return ESCALATION_STEP  # #794: ab drittem BROKEN entscheidet Leitstand/PO
-    if phase == "phase6_implement" and data.get("workflow_type") == "direct":
-        return DIRECT_STEP  # Direkt-Weg (#781): ein Zug bis Phase 8, keine Uebergabe
-    return NEXT_STEP[phase]
-
-
-def _verdicts(data: dict) -> list:
-    """Verdicts aus `adversary_results` (nur dict mit str-`verdict`), gross, ohne Rand."""
-    results = data.get("adversary_results")
-    if not isinstance(results, list):
-        return []
-    out = [e["verdict"].strip().upper() for e in results
-           if isinstance(e, dict) and isinstance(e.get("verdict"), str)]
-    # ABORTED/ENV (Timeout, Umgebungsfehler) zaehlen nicht (#1569)
-    return [v for v in out if not v.startswith(("ABORTED", "ENV"))]
-
-
-def _recheck_open(data: dict) -> bool:
-    """Nachpruefung (#1006) entfaellt mit dem Adversary-Gate (#1712): immer False."""
-    return False
-
-
-def _broken_count(data: dict) -> int:
-    return sum(1 for v in _verdicts(data) if v.startswith("BROKEN"))
-
-
-def _second_broken(data: dict) -> bool:
-    """>= 2 BROKEN in `adversary_results` und das letzte Ergebnis BROKEN (#794).
-
-    Zaehlt wie agent_spawn_gate nur dict-Eintraege mit str-`verdict`; kaputte
-    oder fehlende Daten -> False.
-    """
-    verdicts = _verdicts(data)
-    broken = [v for v in verdicts if v.startswith("BROKEN")]
-    return len(broken) >= 2 and verdicts[-1].startswith("BROKEN")
-
-
-# Direkt-Weg (#781): Freitext-Schritt in phase6_implement, Zeilengrenze fuer Phase 8.
-DIRECT_STEP = "Änderung und Tests, dann ausliefern"
-
-
-def _valid_step_override(data: dict, phase: str) -> "str | None":
-    """`step_override` (#514), nur bei passender Phase und erlaubtem Befehl, sonst None."""
-    override = data.get("step_override")
-    if not isinstance(override, dict) or override.get("phase") != phase:
-        return None
-    step = override.get("step")
-    return step if isinstance(step, str) and step in _OVERRIDE_STEPS else None
-
-
-def expected_footer_command(data: dict) -> "str | None":
-    """Erwarteter Fusszeilen-Befehl — dieselbe Quelle wie status_note() (#234).
-
-    Duenne Huelle um next_step() + workflow_issue_number(), damit footer_gate.py die
-    Fusszeile gegen genau den Wert prueft, den status_note() ansagt. Keine
-    eigene Logik: None und Freitext-Schritte werden unveraendert
-    durchgereicht.
-    """
-    step = next_step(data)
-    if not step or not step.startswith("/"):
-        return step  # None oder Freitext-Schritt (z.B. "Freigabe der Spec ...")
-    issue = workflow_issue_number(data)
-    return f"{step} #{issue}" if issue else step
-
-
 END_WAITING = "⏳ Läuft noch: {}. Du musst nichts tun, ich melde mich."
 
 
 def _one_line(value) -> str:
     """Freitext auf eine Zeile ohne Schlusspunkt bringen (fuer die Endzeilen)."""
     return " ".join(str(value).split()).rstrip(".")
-
-
-def _waiting_stamp() -> str:
-    """Zeitpunkt fuer `waiting_at` (#1011), UTC ISO in Sekunden."""
-    from datetime import timezone
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def _is_num(value) -> bool:
@@ -445,41 +136,6 @@ def read_active_workflow_fast() -> "tuple[str, dict] | None":
     return None
 
 
-@_contextlib.contextmanager
-def _state_lock(path: Path):
-    """Exklusive Sperre `<path>.lock` um Lesen+Schreiben der State-Datei (#737).
-
-    Fail-open wie `herdr_bridge._pp_flock` (max ~2 s, danach ohne Sperre weiter).
-    Nicht reentrant: flock sperrt je geoeffneter Datei, ein verschachtelter
-    Aufruf im selben Prozess blockiert sich selbst ~2 s. Nie um _herdr,
-    _write_handoff_file oder Netzaufrufe legen.
-    """
-    fd = None
-    try:
-        import herdr_bridge
-        fd = herdr_bridge._pp_flock(path)
-    except Exception:
-        fd = None
-    try:
-        yield
-    finally:
-        if fd is not None:
-            os.close(fd)
-
-
-def _patch_state(path: Path, apply) -> dict:
-    """State unter `_state_lock` frisch lesen, `apply(data)` anwenden, schreiben (#859).
-
-    Fremde Felder (z. B. ein parallel geschriebener `issue_claim`) bleiben erhalten.
-    Nicht verschachteln (Sperre nicht reentrant); `apply` ohne Netz- oder herdr-Aufruf.
-    """
-    with _state_lock(path):
-        data = _read_workflow(path)
-        apply(data)
-        _atomic_write(path, data)
-    return data
-
-
 def trusted_config() -> "dict | None":
     """Die EINE Config-Quelle fuer Autonomie-Entscheidungen (#470, Ursachen-Fix F008).
 
@@ -541,114 +197,6 @@ def autonomy_mode() -> str:
 # hier re-exportiert: das CI-Gate ruft `workflow.frozen_spec_sha256` per
 # getattr auf und faellt bei aelteren Kopien auf den Byte-Gesamt-Hash zurueck.
 from hook_utils import frozen_spec_sha256  # noqa: E402,F401
-
-
-def _briefing_section_body(content: str, pattern: str) -> "str | None":
-    """Rohtext eines Briefing-Abschnitts oder None, wenn die Überschrift fehlt.
-
-    Überschrift ## oder ###, Zusatztext dahinter erlaubt ("## Definition of
-    Done (DoD)"). Body reicht bis zur nächsten Überschrift Rang 1-3 oder EOF.
-    """
-    match = _re.search(
-        r"^#{2,3}\s*" + pattern + r"[^\n]*$(.*?)(?=^#{1,3}\s|\Z)",
-        content,
-        _re.IGNORECASE | _re.MULTILINE | _re.DOTALL,
-    )
-    return match.group(1) if match else None
-
-
-_AMPEL_GREEN = ("gruen", "grün", "green")
-
-_FENCE_OPEN_RE = _re.compile(r"^[ \t>]*(`{3,}|~{3,})")
-# Markdown-Markup am Zeilenanfang: Einrueckung, Zitat, Listenpraefix, Ueberschrift,
-# Hervorhebung. Danach beginnt eine Ampel-Zeile mit "Ampel" (+ Markup) ":".
-_AMPEL_MARKUP_PREFIX_RE = _re.compile(r"^(?:[ \t>#_*+-]|\d+[.)][ \t])*")
-_AMPEL_LINE_RE = _re.compile(r"^Ampel[ \t*_]*:", _re.IGNORECASE)
-
-
-def _strip_hidden_markdown(text: str) -> str:
-    """Code-Fences (``` / ~~~) und HTML-Kommentare samt Inhalt entfernen (#470 F004).
-
-    Auch ungeschlossen bis Dateiende: ein offener Fence/Kommentar verbirgt alles
-    dahinter. Zeilenweise; Kommentare duerfen inline und mehrzeilig sein.
-    """
-    out = []
-    fence = None          # (zeichen, laenge) des offenen Fence
-    in_comment = False
-    for line in text.splitlines():
-        if fence is not None:
-            m = _FENCE_OPEN_RE.match(line)
-            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1] \
-                    and not line[m.end():].strip():
-                fence = None
-            continue
-        kept = ""
-        rest = line
-        while rest:
-            if in_comment:
-                end = rest.find("-->")
-                if end < 0:
-                    rest = ""
-                    break
-                rest = rest[end + 3:]
-                in_comment = False
-                continue
-            start = rest.find("<!--")
-            if start < 0:
-                kept += rest
-                break
-            kept += rest[:start]
-            rest = rest[start + 4:]
-            in_comment = True
-        if not in_comment or kept.strip():
-            m = _FENCE_OPEN_RE.match(kept)
-            if m:
-                fence = (m.group(1)[0], len(m.group(1)))
-                continue
-        out.append(kept)
-    return "\n".join(out)
-
-
-def _is_ampel_line(line: str) -> bool:
-    """Zeile, die nach Entfernen von Markdown-Markup mit `Ampel:` beginnt (F004)."""
-    stripped = _AMPEL_MARKUP_PREFIX_RE.sub("", line, count=1)
-    return bool(_AMPEL_LINE_RE.match(stripped))
-
-
-def parse_ampel(text) -> str:
-    """Ampel des PO-Briefings: "green" oder "red" (#470). Wirft nie.
-
-    Vorab werden Code-Fences und HTML-Kommentare entfernt (auch ungeschlossen):
-    was gerendert nicht sichtbar ist, zaehlt nicht (F004).
-    Gruen NUR, wenn es genau einen Abschnitt `## Ampel` gibt, dieser genau eine
-    nicht-leere Zeile `Ampel: <wert>` enthaelt, im ganzen Text genau eine
-    Ampel-Zeile steht (auch `**Ampel: x**`, `- Ampel: x`, `> Ampel: x` zaehlen)
-    und `<wert>` (getrimmt, case-insensitiv) gruen/grün/green ist. Alles andere —
-    rot, fehlend, doppelt, mehrzeilig, unklar — ist "red".
-    """
-    try:
-        if not isinstance(text, str):
-            return "red"
-        import unicodedata
-        text = _strip_hidden_markdown(unicodedata.normalize("NFC", text))
-        heads = _re.findall(r"^#{2,3}[ \t]*Ampel\b[^\n]*$", text,
-                            _re.IGNORECASE | _re.MULTILINE)
-        if len(heads) != 1:
-            return "red"
-        if sum(1 for line in text.splitlines() if _is_ampel_line(line)) != 1:
-            return "red"
-        body = _briefing_section_body(text, r"Ampel\b")
-        if body is None:
-            return "red"
-        lines = [line.strip() for line in body.splitlines() if line.strip()]
-        if len(lines) != 1:
-            return "red"
-        match = _re.fullmatch(r"Ampel[ \t]*:(.*)", lines[0], _re.IGNORECASE)
-        if not match:
-            return "red"
-        return "green" if match.group(1).strip().lower() in _AMPEL_GREEN else "red"
-    except Exception:
-        return "red"
 
 
 # --- Commands ---
@@ -993,23 +541,6 @@ def _handoff_hooks_rel(root: Path) -> str:
     return str(hooks)
 
 
-def _handoff_same_hooks() -> str:
-    """Hook-Pfad fuer den Startauftrag `--same` (#701): relativ zur Worktree-Wurzel, in
-    der die Nachfolgerin startet; liegen die Hooks nicht darunter (Plugin-Betrieb),
-    absolut. Ohne ermittelbare Wurzel wie bisher `_handoff_hooks_rel`."""
-    hooks = Path(os.path.abspath(__file__)).parent
-    top = _worktree_toplevel()
-    if top is None:
-        return _handoff_hooks_rel(find_project_root())
-    for h in (hooks, Path(os.path.realpath(hooks))):
-        for base in (Path(top), Path(os.path.realpath(top))):
-            try:
-                return h.relative_to(base).as_posix()
-            except ValueError:
-                continue
-    return str(Path(os.path.realpath(hooks)))
-
-
 def _handoff_steps(steps: "list[str | None]") -> "list[str]":
     """Nummerierte Schritte eines Startauftrags (#706); None faellt weg."""
     return [f"{i}. {step}" for i, step in enumerate(filter(None, steps), 1)]
@@ -1070,49 +601,6 @@ def _handoff_label(number: int) -> str:
     title = " ".join(_re.sub(r"[\x00-\x1f\x7f]", "", title).split())
     title = title.split(":", 1)[0].strip()
     return f"#{number} {title}"[:_label_max()].strip()
-
-
-def _ordnernamen() -> set:
-    """Ordnernamen des Arbeitsbaums und des Haupt-Repos (#1652). Wirft nie."""
-    try:
-        import subprocess
-        top = _worktree_toplevel()
-        res = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                             capture_output=True, text=True, timeout=10)
-        haupt = os.path.dirname(res.stdout.strip()) if res.returncode == 0 else ""
-        return {os.path.basename(p) for p in (top, haupt) if p}
-    except Exception:
-        return set()
-
-
-def _eigener_bereichsname() -> "str | None":
-    """Vom Nutzer gesetzter Name des eigenen Herdr-Bereichs (#1073) oder None.
-
-    Aus `herdr-app ls`: Bereich mit dem Terminal `HC_TERMINAL_ID`; ein Name ohne
-    fuehrendes `#` gilt als vom Nutzer gesetzt, ausser er gleicht dem Ordnernamen des
-    Arbeitsbaums oder Haupt-Repos (#1652, automatisch vergeben). Jeder Fehler -> None."""
-    import shutil
-    import subprocess
-    try:
-        from herdr_env import umgebung
-        ident, app = os.environ.get("HC_TERMINAL_ID", ""), shutil.which("herdr-app")
-        if umgebung() != "hc" or not ident or not app:
-            return None
-        res = subprocess.run([app, "ls"], capture_output=True, text=True, timeout=5)
-        if res.returncode != 0:
-            return None
-        for space in json.loads(res.stdout).get("spaces") or []:
-            terminals = [t.get("terminal") for tab in space.get("tabs") or []
-                         for t in tab.get("terminals") or []]
-            if ident in terminals:
-                name = space.get("name")
-                if (isinstance(name, str) and name.strip() and not name.startswith("#")
-                        and name.strip() not in _ordnernamen()):
-                    return name.strip()
-                return None
-    except Exception:
-        pass
-    return None
 
 
 HANDOFF_AUTARK_LINE = (
@@ -1294,85 +782,6 @@ def _handoff_mark(root: Path, number: int, mode: str) -> None:
             os.close(fd)
 
 
-def _worktree_toplevel() -> "str | None":
-    """Wurzel des aktuellen Worktrees (`git rev-parse --show-toplevel` im cwd, #696),
-    nicht `find_project_root()` (das loest Worktrees zum Haupt-Repo auf). Wirft nie."""
-    try:
-        import subprocess
-        res = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
-                             text=True, timeout=10, stdin=subprocess.DEVNULL)
-        top = res.stdout.strip() if res.returncode == 0 else ""
-        return top if top and os.path.isdir(top) else None
-    except Exception:
-        return None
-
-
-def handoff_same_prompt(name: str, number: "int | None", next_cmd: str,
-                        auftrag: "dict | None", hooks: str, pane: "str | None" = None,
-                        close: bool = True, worktree: "str | None" = None) -> str:
-    """Startauftrag fuer `handoff --same` (#696): derselbe Workflow, frischer Kontext.
-
-    `auftrag` nur, wenn `.claude/auftrag.json` offene Issues hat; dann dieselbe
-    Restzeile wie `handoff_prompt` (alle offenen Issues) und die autark-Zeile.
-    Stand am Issue (#1712: `resume`/`waiting` gibt es nicht mehr); Schritt 1 schliesst die Vorgaengerin (#706),
-    ausser bei `close=False` (dieselbe Sitzung nach dem Leeren, #1178). Mit `worktree`
-    ist Schritt 1 der Wechsel per `EnterWorktree` in die Arbeitskopie (#1586).
-    """
-    cmd, _sep, arg = next_cmd.lstrip("/").partition(" ")
-    issue = f" für Issue #{number}" if number else ""
-    call = f"Kurzbefehl `{cmd}`" + (f" mit Argument `{arg}`" if arg else "")
-    steps = [_handoff_close_line(hooks, pane)] if close else []
-    if worktree:
-        steps.insert(0, f"Wechsle zuerst in die Arbeitskopie des Workflows: `EnterWorktree` mit "
-                        f"dem Pfad `{worktree}` (bestehende Arbeitskopie, keine neue anlegen).")
-    if auftrag:
-        steps += [_handoff_rest_line(
-            [n for n in auftrag_open_issues(auftrag) if n != number], auftrag)]
-    if number:
-        steps += [f"Lies den Stand am Issue #{number} (letzter Stand-Kommentar)."]
-    steps += [
-        f"Führe danach den nächsten Schritt `{next_cmd}` aus ({call}; fehlt das Plugin, "
-        f"liegt der Befehlstext unter skills/{cmd}/SKILL.md bzw. im Konsumenten-Projekt "
-        "der Redirect-Alias) und folge dem Workflow weiter.",
-    ]
-    lines = [f"Bitte den laufenden Workflow `{name}`{issue} in diesem Worktree fortsetzen.",
-             "", *_handoff_steps(steps), "",
-             "Diese Sitzung setzt den Workflow mit frischem Kontext fort (#696).", ""]
-    if auftrag:
-        lines += [HANDOFF_AUTARK_LINE, ""]
-    lines.append("Nenne in deiner ersten Meldung in einem Satz den Stand des Workflows "
-                 "(erledigt und nächster Schritt).")
-    return "\n".join(lines)
-
-
-def _handoff_same_route() -> "tuple[str, str | None, dict | None, str | None]":
-    """(Weg herdr|none, NEXT, State, Workflow-Name) fuer `handoff --same` (#696). Wirft nie."""
-    try:
-        found = read_active_workflow_fast()
-        if not found or not isinstance(found[1], dict):
-            return "none", None, None, None
-        name, data = found
-        nxt = expected_footer_command(data)
-        if not (isinstance(nxt, str) and nxt.startswith("/")):
-            return "none", None, None, None
-        if not _same_handoff_possible():
-            return "none", None, None, None
-        return "herdr", nxt, data, name
-    except Exception:
-        return "none", None, None, None
-
-
-def _handoff_same_auftrag() -> "dict | None":
-    """Offener Auftrag fuer den Startauftrag (#696), sonst None. Wirft nie."""
-    try:
-        if not auftrag_settings()["enabled"]:
-            return None
-        auftrag = read_auftrag()
-        return auftrag if auftrag and auftrag_open_issues(auftrag) else None
-    except Exception:
-        return None
-
-
 def _session_model(nxt, data) -> "str | None":
     """Modell fuer die Folgesitzung (#759) aus `autonomy.session_model: {default, deep}`.
 
@@ -1530,117 +939,6 @@ def _handoff_try_remote(root: Path, nxt: int, auftrag: dict) -> "tuple[bool, str
         return False, ""
 
 
-def _handoff_same_start(name: str, data: dict, nxt: str, prompt: str) -> "tuple[str, str]":
-    """Start fuer `handoff --same --start` (#696): (STARTED, REASON).
-
-    Gleicher Vermerk `handoff_same` (Phase + NEXT) -> already ohne Start. Sonst
-    Worktree-Wurzel als cwd, `herdr_bridge.start_session` mit eigenem Arbeitsbereich
-    (#763, Rueckfall Tab, dann Split; `track=False`: kein Auftragseintrag, #867);
-    nur bei Erfolg Vermerk
-    `handoff_same` und `waiting_on` (Endzustand ⏳) in den Workflow-State schreiben.
-    Der Vermerk wird bei jedem Phasenwechsel und bei `complete` verworfen (#700).
-    #706-2: der Vermerk traegt die Pane der Aufruferin; `already` nur bei Vermerk aus
-    derselben Pane oder Vermerk ohne Pane (Altstand), ohne herdr-Abfrage. Die Pane
-    landet zusaetzlich dauerhaft in `handed_over_panes` (Beleg fuer das Aufraeumen, #716).
-    #774: der Vermerk traegt die gestartete Pane als `to`; mit `to` startet nur noch
-    die Pane `to` neu, jede andere (Absenderin, dritte, keine) bekommt `already`.
-    #815: steht die eigene Pane in `handed_over_panes`, already ohne Start, egal ob Phase
-    oder Vermerk passen (Ausnahme: Pane ist `to` des Vermerks, die Nachfolgerin, #774).
-    """
-    from datetime import timezone
-    import herdr_bridge
-    phase = data.get("current_phase")
-    note = data.get("handoff_same")
-    pane = _handoff_own_pane()
-    done = data.get("handed_over_panes")
-    if pane and isinstance(done, list) and pane in done and not (
-            isinstance(note, dict) and note.get("to") == pane):
-        return "already", ""
-    if isinstance(note, dict) and note.get("phase") == phase and note.get("next") == nxt:
-        if note.get("to"):
-            # #774: nur die gestartete Nachfolgerin darf erneut uebergeben (#706-2)
-            if not pane or pane != note.get("to"):
-                return "already", ""
-        elif not note.get("pane") or note.get("pane") == pane:
-            return "already", ""
-    cwd = _worktree_toplevel()
-    if cwd is None:
-        return "no", "Worktree-Wurzel nicht ermittelbar (git rev-parse --show-toplevel)"
-    number = workflow_issue_number(data)
-    label = _eigener_bereichsname() or (_handoff_label(int(number)) if number else name[:40])
-    info: dict = {"ticket": int(number)} if number else {}
-    before = _handover_note(name, pane)  # #1031: vorlaeufiger Vermerk vor dem Start
-    ok, reason = False, "Start abgebrochen"
-    try:
-        ok, reason = herdr_bridge.start_session(prompt, cwd, label, workspace=True,
-                                                model=_session_model(nxt, data), info=info,
-                                                track=False)  # #867: eigener Workflow
-    finally:
-        if not ok and before is not None:
-            _handover_note_undo(name, before)  # #1031: auch bei Ausnahme/Abbruch
-    if not ok:
-        return "no", reason
-    mark = {"phase": phase, "next": nxt,
-            "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
-    if info.get("pane"):
-        mark["to"] = info["pane"]  # gestartete Nachfolgerin (#774)
-        herdr_bridge.nachfolge_vermerken(info["pane"])  # #1652
-    if pane:
-        mark["pane"] = pane
-
-    def apply(fresh: dict) -> None:  # #859: unter der Sperre, start_session lief vorher
-        if pane:
-            panes = fresh.get("handed_over_panes")
-            panes = [p for p in panes if isinstance(p, str)] if isinstance(panes, list) else []
-            fresh["handed_over_panes"] = (
-                [p for p in panes if p != pane] + [pane])[-HANDED_OVER_MAX:]
-        fresh.pop("handover_pending", None)  # #1031: jetzt dauerhaft belegt
-        fresh["handoff_same"] = mark
-        fresh["waiting_on"] = _one_line(f"frische Sitzung setzt {nxt} fort")
-        fresh["waiting_at"] = _waiting_stamp()  # #1011
-
-    _patch_state(_workflow_file(name), apply)
-    return "yes", ""
-
-
-HANDED_OVER_MAX = 20  # dauerhafter Beleg je Workflow (#716), aelteste fallen weg
-
-
-def _handover_note(name: str, pane: "str | None") -> "str | None":
-    """Vorlaeufiger Weitergabe-Vermerk (#1031) `handover_pending` vor dem Start; nur die
-    Aufloesung liest ihn, er verfaellt nach `HANDOVER_PENDING_TTL` (SIGKILL).
-    Rueckgabe: State-Text davor, sonst None. Wirft nie."""
-    if not pane:
-        return None
-    path = _workflow_file(name)
-    try:
-        with _state_lock(path):
-            before = path.read_text()
-            data = _read_workflow(path)
-            data["handover_pending"] = {"pane": pane, "at": time.time()}
-            _atomic_write(path, data)
-        return before
-    except Exception:
-        return None
-
-
-def _handover_note_undo(name: str, before: str) -> None:
-    """Fehlstart (#1031): Vermerk zuruecknehmen; ohne fremde Aenderung byte-genau."""
-    from hook_utils import atomic_write_text
-    path = _workflow_file(name)
-    try:
-        with _state_lock(path):
-            data = _read_workflow(path)
-            data.pop("handover_pending", None)
-            orig = json.loads(before)
-            if data == orig:
-                atomic_write_text(path, before)
-            else:
-                _atomic_write(path, data)
-    except Exception:
-        pass
-
-
 def _handoff_own_pane() -> "str | None":
     """Eigene Herdr-Pane, in der neuen App die Terminal-ID (#1116), oder None. Wirft nie."""
     try:
@@ -1651,96 +949,34 @@ def _handoff_own_pane() -> "str | None":
 
 
 def _cmd_handoff_same(start: bool) -> None:
-    """`handoff --same [--start]` (#696): laufenden Workflow an eine frische Sitzung geben.
+    """`handoff --same [--start]` (#696): dieselbe Sitzung leert sich und setzt fort.
 
-    Zeilen: `HANDOFF=herdr|none`, `NEXT=<Folgebefehl inkl. #N>|none`, bei `--start`
-    `STARTED=yes|no|already` (+ `REASON=` bei no), bei herdr der Startauftrag
-    zwischen `PROMPT_BEGIN`/`PROMPT_END`. Ohne `--start` keine Schreibung. Exit 0.
+    Zeilen: `HANDOFF=herdr|none`, `NEXT=none`, bei `--start`
+    `STARTED=yes|no|already` (+ `REASON=` bei no). Ohne `--start` keine Schreibung. Exit 0.
     """
     if start and _handoff_same_clear():
         return
-    route, nxt, data, name = _handoff_same_route()
-    prompt = None
-    if route == "herdr":
-        try:
-            number = workflow_issue_number(data)
-            prompt = handoff_same_prompt(name, int(number) if number else None, nxt,
-                                         _handoff_same_auftrag(), _handoff_same_hooks(),
-                                         _handoff_own_pane())
-        except Exception:
-            route, nxt = "none", None
-    print(f"HANDOFF={route}")
-    print(f"NEXT={nxt or 'none'}")
+    print("HANDOFF=none")
+    print("NEXT=none")
     if start:
-        started, reason = "no", f"Weg {route}"
-        if route == "herdr":
-            try:
-                started, reason = _handoff_same_start(name, data, nxt, prompt)
-            except Exception as exc:
-                started, reason = "no", f"Fehler {type(exc).__name__}"
-        _print_same_start(started, reason, nxt)
-    if prompt:
-        print("PROMPT_BEGIN")
-        print(prompt)
-        print("PROMPT_END")
-
-
-def _clear_worktree_path() -> "str | None":
-    """Pfad der Arbeitskopie, in der die Sitzung laeuft (#1586), sonst None. Wirft nie."""
-    top = _worktree_toplevel()
-    return top if top and "/.claude/worktrees/" in top else None
-
-
-def handoff_clear_prompt() -> "str | None":
-    """Fortsetzungsauftrag nach dem Leeren derselben Sitzung (#1178): `handoff_same_prompt`
-    ohne Schliess-Zeile; None ohne aktiven Workflow mit Folgebefehl. Wirft nie."""
-    try:
-        found = read_active_workflow_fast()
-        if not found or not isinstance(found[1], dict):
-            return None
-        name, data = found
-        nxt = expected_footer_command(data)
-        if not (isinstance(nxt, str) and nxt.startswith("/")):
-            return None
-        number = workflow_issue_number(data)
-        return handoff_same_prompt(name, int(number) if number else None, nxt,
-                                   _handoff_same_auftrag(),
-                                   str(Path(os.path.abspath(__file__)).parent), close=False,
-                                   worktree=_clear_worktree_path())
-    except Exception:
-        return None
-
-
-def _model_switch(nxt: str, data: dict) -> bool:
-    """Verlangt der naechste Schritt ein anderes Modell als das laufende? (#782, #1178)"""
-    wanted = _model_family(_session_model(nxt, data))
-    return wanted is not None and wanted != _model_family(_current_session_model())
+        _print_same_start("no", "Weg none", None)
 
 
 def _handoff_same_clear() -> bool:
     """`handoff --same --start` in der neuen App (#1178): dieselbe Sitzung leert sich per
-    Helfer und setzt fort, auch ohne Workflow (dann mit gesichertem Stand). Nicht in
-    `handed_over_panes`. False = alter Weg (keine App, Modellwechsel)."""
+    Helfer und setzt fort (mit gesichertem Stand). False = keine App."""
     try:
         import herdr_kontext
         if herdr_kontext.ziel() is None:
             return False
-        found = read_active_workflow_fast()
-        nxt = None
-        if found and isinstance(found[1], dict):
-            nxt = expected_footer_command(found[1])
-            if (autonomy_mode() != "auto"
-                    or not (isinstance(nxt, str) and nxt.startswith("/"))
-                    or _model_switch(nxt, found[1])):
-                return False
-        result = herdr_kontext.leeren_starten(handoff_clear_prompt() if nxt else None)
+        result = herdr_kontext.leeren_starten(None)
     except Exception:
         return False
     if result is None:
         return False
     print(f"HANDOFF={'herdr' if result[0] == 'yes' else 'none'}")
-    print(f"NEXT={nxt or 'none'}")
-    _print_same_start(result[0], result[1], nxt or "die Arbeit", selbst=True)
+    print("NEXT=none")
+    _print_same_start(result[0], result[1], "die Arbeit", selbst=True)
     return True
 
 
@@ -1759,42 +995,6 @@ def _print_same_start(started: str, reason, nxt, selbst: bool = False) -> None:
     elif started == "yes":  # #716: Pflicht-Endzeile der Vorgaengerin
         print("FOOTER=" + END_WAITING.format(_one_line(f"frische Sitzung setzt {nxt} fort")))
         print(SCHLIESSEN_KEIN if selbst else SCHLIESSEN_EIGENES)  # #1312: je Weg
-
-
-MODEL_FAMILIES = ("sonnet", "opus", "haiku", "fable")
-
-
-def _model_family(model) -> "str | None":
-    """Modell-Familie (#782): `sonnet|opus|haiku|fable`, sonst voller Name klein; leer -> None."""
-    text = str(model or "").strip().lower()
-    if not text:
-        return None
-    return next((f for f in MODEL_FAMILIES if f in text), text)
-
-
-def _current_session_model() -> "str | None":
-    """`message.model` der juengsten Assistenten-Zeile im eigenen Transcript (#782),
-    `<synthetic>` und kaputte Zeilen uebersprungen; nichts gefunden -> None. Wirft nie."""
-    try:
-        from hook_utils import session_transcript_path
-        path = session_transcript_path()
-        if path is None:
-            return None
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-        for line in reversed(lines):
-            try:
-                entry = json.loads(line)
-            except Exception:
-                continue
-            if not isinstance(entry, dict) or entry.get("type") != "assistant":
-                continue
-            message = entry.get("message")
-            model = message.get("model") if isinstance(message, dict) else None
-            if isinstance(model, str) and model.strip() and model.strip() != "<synthetic>":
-                return model.strip()
-        return None
-    except Exception:
-        return None
 
 
 def cmd_handoff(args: list[str]) -> None:

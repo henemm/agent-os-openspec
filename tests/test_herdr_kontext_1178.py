@@ -620,27 +620,6 @@ def _same_start(proj, env):
          "--start"], capture_output=True, text=True, env=env, cwd=str(proj), timeout=90)
 
 
-def test_ac9_same_session_continues_workflow_after_clear(tmp_path):
-    from test_handoff_667 import WF  # noqa: PLC0415
-    welt, proj, env = _wf_welt(tmp_path)
-    res = _same_start(proj, env)
-    assert res.returncode == 0, res.stderr
-    assert "STARTED=yes" in res.stdout, res.stdout
-    args = welt.hc_args()
-    assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 1, args
-    assert _fresh_session_calls(welt) == [] and not any(
-        a[:1] not in (["get"], ["ls"], ["attach"], ["keys"], ["send"]) and "claude" in " ".join(a)
-        for a in args), "keine neue Sitzung"
-    sends = welt.sends()
-    assert len(sends) == 1 and sends[0][1] == TERM, sends
-    text = " ".join(sends[0][2:])
-    assert WF in text and "workflow.py resume" not in text, text  # #1712: resume entfernt
-    assert "Schließe die Vorgängerin" not in text and "--close-prev" not in text, text
-    state = json.loads((proj / ".claude" / "workflows" / f"{WF}.json").read_text())
-    assert TERM not in (state.get("handed_over_panes") or []), state
-    assert not any(a[:1] in (["kill"], ["rm"]) for a in args), "nichts geschlossen"
-
-
 # --- Registrierung -----------------------------------------------------------------
 
 def test_registered_in_hooks_json():

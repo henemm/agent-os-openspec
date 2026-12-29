@@ -26,17 +26,6 @@ def test_rollen_dateien_entfernt():
     assert gefunden == []
 
 
-def test_alter_rollenstand_laeuft_mit_normalen_befehlen():
-    """AC-2: ablauf=rollen in phase4_approved liefert /40-tdd-red, nie /bauen."""
-    data = {"current_phase": "phase4_approved", "ablauf": "rollen",
-            "workflow_type": "feature", "issue": "1615"}
-    step = workflow.next_step(data)
-    assert step == "/40-tdd-red"
-    footer = workflow.expected_footer_command(data) or ""
-    assert "/bauen" not in footer and "/klaeren" not in footer and "/pruefen" not in footer
-    assert not hasattr(workflow, "_chain_role_next")
-
-
 def test_rollen_code_entfernt():
     """AC-3: Rollen-Symbole kommen in workflow.py und handoff_file.py nicht mehr vor."""
     wf = (REPO_ROOT / "core/hooks/workflow.py").read_text(encoding="utf-8")

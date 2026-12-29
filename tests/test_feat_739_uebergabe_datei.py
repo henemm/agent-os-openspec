@@ -218,26 +218,6 @@ def _banner_context(proj: Path, plugin: Path, source: str) -> str:
 
 # --- AC-10 ------------------------------------------------------------------
 
-def test_start_prompts_use_resume_and_cloud_prompt_inlines_core(tmp_path):
-    """AC-10: Startauftrag `--same` verweist auf den Stand am Issue (#1712: `resume` entfernt); der
-    Cloud-Startauftrag nennt Ziel, Phase und nächsten Schritt selbst."""
-    proj = _wf_project(tmp_path / "same")
-    herdr = _fake(tmp_path / "same")
-    res = _same(proj, env=_full_env(proj, herdr))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, prompt = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "herdr" and prompt, res.stdout
-    assert "workflow.py resume" not in prompt and "Lies den Stand am Issue #" in prompt, prompt
-
-    proj = _project(tmp_path / "cloud")
-    res = _handoff(proj, env=_env(proj, remote=True))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, prompt = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "cloud" and prompt, res.stdout
-    low = prompt.lower()
-    for word in ("ziel", "phase", "nächster schritt"):
-        assert word in low, (word, prompt)
-
 
 # --- AC-11 ------------------------------------------------------------------
 
@@ -343,106 +323,11 @@ def test_without_herdr_or_cloud_unchanged_manual_note_names_file(tmp_path):
 
 # --- AC-17 ------------------------------------------------------------------
 
-def test_same_handoff_hooks_path_relative_to_worktree(tmp_path):
-    """AC-17 (#701): `handoff --same` aus einem Worktree -> Hook-Pfad relativ zur
-    Worktree-Wurzel und dort vorhanden; kein Pfad über das Haupt-Repo. Plugin-Betrieb: absolut."""
-    main = _wf_project(tmp_path / "m")
-    _git_commit(main)
-    wt = main / ".claude" / "worktrees" / "wt"
-    _git(main, "worktree", "add", "-q", str(wt))
-    shutil.copytree(main / ".claude" / "hooks", wt / ".claude" / "hooks")
-    (wt / ".claude" / "active_workflow").write_text(WF)
-    herdr = _fake(tmp_path / "m")
-    env = _full_env(main, herdr)
-    env.pop("CLAUDE_PROJECT_DIR", None)
-
-    res = subprocess.run([sys.executable, str(wt / ".claude" / "hooks" / "workflow.py"),
-                          "handoff", "--same"], capture_output=True, text=True, env=env,
-                         cwd=str(wt), timeout=60)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, prompt = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "herdr" and prompt, (res.stdout, res.stderr)
-    hooks = _prompt_hooks(prompt)
-    assert not os.path.isabs(hooks), hooks
-    assert (wt / hooks / "workflow.py").is_file(), hooks
-    assert ".claude/worktrees" not in prompt, prompt
-
-    plugin_hooks = tmp_path / "plugin" / "core" / "hooks"
-    shutil.copytree(main / ".claude" / "hooks", plugin_hooks)
-    env["CLAUDE_PLUGIN_ROOT"] = str(tmp_path / "plugin")
-    res = subprocess.run([sys.executable, str(plugin_hooks / "workflow.py"), "handoff", "--same"],
-                         capture_output=True, text=True, env=env, cwd=str(wt), timeout=60)
-    lines, prompt = _parse(res.stdout)
-    assert prompt, (res.stdout, res.stderr)
-    hooks = _prompt_hooks(prompt)
-    assert os.path.isabs(hooks) and (Path(hooks) / "workflow.py").is_file(), hooks
-
 
 # --- AC-18 ------------------------------------------------------------------
 
-def test_already_only_for_same_pane_legacy_marker_counts(tmp_path):
-    """AC-18 (#706-2): Vermerk mit Pane P1 -> aus P1 already, aus P2 neuer Start; Vermerk ohne
-    Pane -> already; bei already kein herdr-Aufruf. Ein Start vermerkt die eigene Pane."""
-    app = _app(tmp_path / "fresh")
-    res = _same(app.proj, "--start", env=_app_env(app))
-    assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
-    assert _state(app.proj)["handoff_same"].get("pane") == ICH, _state(app.proj)
-
-    note = {"phase": "phase5_tdd_red", "next": NEXT, "at": AT, "pane": ICH}
-    app = _app(tmp_path / "p1", red_test_done=True, current_phase="phase5_tdd_red",
-               handoff_same=note)
-    res = _same(app.proj, "--start", env=_app_env(app))
-    assert _kv(_parse(res.stdout)[0], "STARTED") == "already", (res.stdout, res.stderr)
-    assert app.calls() == [], app.calls()
-
-    app = _app(tmp_path / "p2", red_test_done=True, current_phase="phase5_tdd_red",
-               handoff_same=note)
-    res = _same(app.proj, "--start", env=_app_env(app, T2))
-    assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
-    # #763: Phasen-Uebergabe in eigenem Bereich
-    assert len(app.starts()) == 1, app.calls()
-    assert app.calls("herdr-app")[0][1:3] == ["do", "space.new"], app.calls()
-    assert _state(app.proj)["handoff_same"].get("pane") == T2, _state(app.proj)
-
-    legacy = {"phase": "phase5_tdd_red", "next": NEXT, "at": AT}
-    app = _app(tmp_path / "legacy", red_test_done=True, current_phase="phase5_tdd_red",
-               handoff_same=legacy)
-    res = _same(app.proj, "--start", env=_app_env(app, T2))
-    assert _kv(_parse(res.stdout)[0], "STARTED") == "already", (res.stdout, res.stderr)
-    assert app.calls() == [], app.calls()
-
 
 # --- AC-19 ------------------------------------------------------------------
-
-def test_started_yes_only_after_pane_exists(tmp_path):
-    """AC-19 (#719-1): Start meldet Erfolg, im neuen Terminal laeuft aber kein Claude ->
-    STARTED=no mit REASON, kein Vermerk; laeuft es -> STARTED=yes."""
-    app = _app(tmp_path / "gone")
-    proj = app.proj
-    app.welt({ICH: dict(CLAUDE, labels={"herdr.space": "sp1"}), "_neu": SHELL})
-    before = _state_file(proj).read_bytes()
-    res = _wf_kurz(proj, "handoff", "--same", "--start", env=_app_env(app))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "no", (res.stdout, res.stderr)
-    assert (_kv(lines, "REASON") or "").strip(), res.stdout
-    assert _state_file(proj).read_bytes() == before, "kein Vermerk ohne laufendes Claude"
-    assert app.calls("herdr-app"), "Start muss gelaufen sein (Testaufbau)"
-
-    app = _app(tmp_path / "ok")
-    res = _same(app.proj, "--start", env=_app_env(app))
-    assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
-
-    # Weg ueber den Auftrag (`handoff --start`, eigener Bereich): gleiche Nachpruefung
-    app = App(tmp_path / "auftrag", phase="phase8_complete")
-    proj = app.proj
-    app.welt({ICH: dict(CLAUDE, labels={"herdr.space": "sp1"}), "_neu": SHELL})
-    res = _wf_kurz(proj, "handoff", "--start", env=app.umwelt())
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "no", (res.stdout, res.stderr)
-    assert (_kv(lines, "REASON") or "").strip(), res.stdout
-    assert app.calls("herdr-app"), "Start muss gelaufen sein (Testaufbau)"
-    assert "handoff" not in _auftrag(proj), _auftrag(proj)
 
 
 # --- AC-20 ------------------------------------------------------------------
@@ -459,15 +344,8 @@ def _assert_close_sentence(prompt: str, label: str) -> None:
 
 
 def test_start_prompts_contain_close_sentence(tmp_path):
-    """AC-20 (#719-2, seit #706 Pflichtschritt statt Rückfall): beide Startaufträge nennen
+    """AC-20 (#719-2, seit #706 Pflichtschritt statt Rückfall): der Startauftrag nennt
     das Schließen der Vorgängerin mit `handoff --close-prev <pane>`, ohne `herdr tab close`."""
-    proj = _wf_project(tmp_path / "same")
-    herdr = _fake(tmp_path / "same")
-    res = _same(proj, env=_full_env(proj, herdr))
-    _, prompt = _parse(res.stdout)
-    assert prompt, (res.stdout, res.stderr)
-    _assert_close_sentence(prompt, "handoff_same_prompt")
-
     proj = _project(tmp_path / "plain")
     herdr = _fake(tmp_path / "plain")
     res = _handoff(proj, env=_env(proj, claude=True, herdr=herdr))
@@ -477,35 +355,6 @@ def test_start_prompts_contain_close_sentence(tmp_path):
 
 
 # --- AC-21 ------------------------------------------------------------------
-
-def test_cleanup_closes_on_any_mark_with_marker_never_without(tmp_path):
-    """AC-21 (#716): letzte Marke ✅ + Vermerk mit Vorgänger-Pane -> schließen, seit #706
-    auch bei ❗/‼️; ohne belegenden Vermerk nichts; `handoff` gibt `FOOTER=⏳ …` aus."""
-    mark = {"phase": "phase5_tdd_red", "next": NEXT, "at": AT, "pane": PREV}
-    cases = {
-        "done_mark": (DONE, mark, True),
-        "done_no_mark": (DONE, None, False),
-        "done_other_pane": (DONE, dict(mark, pane="pane-fremd"), False),
-        "you_mark": (YOU, mark, True),
-        "alert_mark": (ALERT, mark, True),
-        "you_no_mark": (YOU, None, False),
-        "alert_other_pane": (ALERT, dict(mark, pane="pane-fremd"), False),
-    }
-    # #1386: im Weg der neuen App (Terminal `VOR`, `hc kill`)
-    mark["pane"] = VOR694
-    for name, (screen, note, close) in cases.items():
-        app = _app_world694(tmp_path / name, text=f"Fertig.\n\n{screen}\n")
-        if note is not None:
-            app.feld(handoff_same=note)
-        res = _app_runner694(app, *(() if close else ("--timeout-ms", "900", "--retry", "0.05")))
-        assert res.returncode == 0, (name, res.stdout, res.stderr)
-        assert _kills694(app) == ([VOR694] if close else []), (name, app.calls())
-
-    app = _app(tmp_path / "footer")
-    res = _same(app.proj, "--start", env=_app_env(app))
-    lines = res.stdout.splitlines()
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    assert (_kv(lines, "FOOTER") or "").startswith("⏳"), res.stdout
 
 
 # --- AC-25 ------------------------------------------------------------------

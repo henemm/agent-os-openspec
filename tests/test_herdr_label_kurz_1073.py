@@ -61,28 +61,3 @@ def _ls(name):
         {"id": "sp2", "name": name, "tabs": [{"terminals": [{"terminal": "t9"}]}]}]})
 
 
-@pytest.mark.parametrize("name,erwartet", [("mein-name", "mein-name"), ("#5 Kunde", None),
-                                           ("", None), (None, None)])
-def test_ac4_eigener_name(tmp_path, monkeypatch, name, erwartet):
-    _stub_app(tmp_path, monkeypatch, f"cat <<'EOF'\n{_ls(name)}\nEOF\n")
-    assert _wf()._eigener_bereichsname() == erwartet
-
-
-def test_ac4_fehler_und_fehlendes_programm(tmp_path, monkeypatch):
-    _stub_app(tmp_path, monkeypatch, "exit 3\n")
-    assert _wf()._eigener_bereichsname() is None
-    monkeypatch.setenv("PATH", str(tmp_path / "leer"))
-    assert _wf()._eigener_bereichsname() is None
-
-
-def test_ac5_same_start_nutzt_nutzernamen(monkeypatch):
-    wf = _wf()
-    import herdr_bridge
-    seen = {}
-    monkeypatch.setattr(wf, "_eigener_bereichsname", lambda: "mein-name")
-    monkeypatch.setattr(herdr_bridge, "start_session",
-                        lambda prompt, cwd, label, **kw: seen.setdefault("label", label) and (False, "x"))
-    monkeypatch.setattr(wf, "_worktree_toplevel", lambda: Path("."))
-    monkeypatch.setattr(wf, "_handover_note", lambda *a, **k: None)
-    wf._handoff_same_start("herdr-label-kurz", {"issue": 1073}, "/50-implement", "p")
-    assert seen.get("label") == "mein-name"

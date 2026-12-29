@@ -234,46 +234,8 @@ def test_autonomy_mode_ignores_settings_local(inproc):
 
 # --- AC-2 -------------------------------------------------------------------
 
-def test_parse_ampel_green_variants():
-    """AC-2: gruen / grün / green (case-insensitiv, getrimmt) -> "green"."""
-    sys.path.insert(0, str(HOOKS_DIR))
-    import workflow  # noqa: PLC0415
-    for value in ("gruen", "grün", "green", "GRUEN", "Green", "  gruen  "):
-        text = _briefing(value)
-        assert workflow.parse_ampel(text) == "green", value
-    assert workflow.parse_ampel("## Ampel\n\nAmpel: grün\n") == "green"
-
 
 # --- AC-3 -------------------------------------------------------------------
-
-def test_parse_ampel_everything_else_is_red():
-    """AC-3: rot, fehlend, doppelt, mehrzeilig, unklar -> "red"; wirft nie."""
-    sys.path.insert(0, str(HOOKS_DIR))
-    import workflow  # noqa: PLC0415
-    cases = {
-        "rot": _briefing("rot"),
-        "red": _briefing("red"),
-        "kein_abschnitt": BRIEFING_BASE,
-        "doppelte_zeile": BRIEFING_BASE + "\n## Ampel\n\nAmpel: gruen\nAmpel: gruen\n",
-        "zwei_abschnitte": (BRIEFING_BASE + "\n## Ampel\n\nAmpel: gruen\n"
-                            "\n## Ampel\n\nAmpel: gruen\n"),
-        "mehrere_zeilen": BRIEFING_BASE + "\n## Ampel\n\nAmpel: gruen\nAlles bestens.\n",
-        "unklar": _briefing("vielleicht gruen"),
-        "gruenlich": _briefing("gruenlich"),
-        "leer": _briefing(""),
-        "nur_ueberschrift": BRIEFING_BASE + "\n## Ampel\n",
-        "zeile_ausserhalb": BRIEFING_BASE + "\nAmpel: gruen\n",
-        "leerer_text": "",
-    }
-    for label, text in cases.items():
-        assert workflow.parse_ampel(text) == "red", label
-    for junk in (None, 5, b"x", ["Ampel: gruen"]):
-        try:
-            assert workflow.parse_ampel(junk) == "red", repr(junk)
-        except AssertionError:
-            raise
-        except Exception as exc:  # pragma: no cover
-            pytest.fail(f"parse_ampel darf nie werfen: {junk!r} -> {exc!r}")
 
 
 # --- AC-4 -------------------------------------------------------------------
@@ -316,7 +278,6 @@ def test_parse_ampel_everything_else_is_red():
 # --- AC-17 ------------------------------------------------------------------
 
 
-
 # --- AC-18 ------------------------------------------------------------------
 
 
@@ -338,33 +299,6 @@ def _run_listener(proj: Path, prompt: str):
 
 
 # --- Regressionen aus dem Adversary-Dialog (BROKEN, Runde 1) -----------------
-
-
-def test_regression_f004_parse_ampel_hidden_and_markup_lines():
-    """F004: Code-Fences/HTML-Kommentare (auch ungeschlossen) verbergen nichts
-    Gruenes; Ampel-Zeilen mit Markdown-Markup zaehlen als Widerspruch."""
-    from workflow import parse_ampel  # noqa: PLC0415
-    green = "\n## Ampel\n\nAmpel: gruen\n"
-    red_cases = {
-        "fence unclosed": "```\n" + BRIEFING_BASE + green,
-        "tilde fence unclosed": BRIEFING_BASE + "\n~~~\n" + green,
-        "fence closed around": BRIEFING_BASE + "\n```" + green + "```\n",
-        "comment unclosed": "<!--\n" + BRIEFING_BASE + green,
-        "comment around": BRIEFING_BASE + "\n<!--" + green + "-->\n",
-        "bold rot": BRIEFING_BASE + "\n**Ampel: rot**\n" + green,
-        "bold key rot": BRIEFING_BASE + "\n**Ampel:** rot\n" + green,
-        "bullet rot": BRIEFING_BASE + "\n- Ampel: rot, weil\n" + green,
-        "star bullet rot": BRIEFING_BASE + "\n* Ampel: rot\n" + green,
-        "quote rot": BRIEFING_BASE + "\n> Ampel: rot\n" + green,
-        "underscore rot": BRIEFING_BASE + "\n_Ampel_: rot\n" + green,
-    }
-    for label, text in red_cases.items():
-        assert parse_ampel(text) == "red", label
-    # Gegenproben: sichtbar eindeutig gruen bleibt gruen.
-    assert parse_ampel(BRIEFING_BASE + green) == "green"
-    assert parse_ampel(BRIEFING_BASE + "\n<!-- Notiz -->\n" + green) == "green"
-    assert parse_ampel(BRIEFING_BASE + "\n```\nbeispiel\n```\n" + green) == "green"
-    assert parse_ampel(BRIEFING_BASE + "\n```\nAmpel: rot\n```\n" + green) == "green"
 
 
 # --- Regressionen aus dem Adversary-Dialog (BROKEN, Runde 2) — Ursachen-Fix ---

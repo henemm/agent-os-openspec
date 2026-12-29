@@ -121,73 +121,8 @@ def _wf(proj: Path, *args: str, env: dict) -> subprocess.CompletedProcess:
 
 # --- AC-5 -------------------------------------------------------------------
 
-def test_third_pane_gets_already_successor_may_restart(tmp_path):
-    """AC-5: Vermerk mit to=Nachfolgerin -> dritte Pane bekommt already ohne Start;
-    die Nachfolgerin selbst startet genau eine Sitzung (#706-2)."""
-    note = {"phase": PHASE, "next": NEXT, "at": "2026-12-07T10:00:00Z",
-            "pane": T_OLD, "to": T_SUCC}
-
-    app = _app(tmp_path / "third", config=BUDGET)
-    proj = app.proj
-    _set_state(proj, handoff_same=note, handed_over_panes=[T_OLD])
-    res = _same(proj, "--start", env=_app_env(app, me=T_THIRD))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "already", ("dritte Pane darf nicht neu starten",
-                                               lines, app.calls())
-    assert app.starts() == [], app.calls()
-
-    app = _app(tmp_path / "succ", config=BUDGET)
-    proj = app.proj
-    _set_state(proj, handoff_same=note, handed_over_panes=[T_OLD])
-    res = _same(proj, "--start", env=_app_env(app, me=T_SUCC))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (lines, res.stderr)
-    assert len(app.starts()) == 1, app.calls()
-
 
 # --- AC-6 -------------------------------------------------------------------
-
-def test_note_records_target_pane_and_legacy_note_unchanged(tmp_path):
-    """AC-6: erfolgreicher Start aus T_OLD -> handoff_same.to == neues Terminal,
-    .pane == T_OLD; Altvermerk ohne `to` verhaelt sich wie bisher."""
-    app = _app(tmp_path / "new", config=BUDGET)
-    proj = app.proj
-    res = _same(proj, "--start", env=_app_env(app, me=T_OLD))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (lines, res.stderr)
-    note = _state(proj).get("handoff_same")
-    assert isinstance(note, dict), _state(proj)
-    assert note.get("pane") == T_OLD, note
-    assert note.get("to") == NEU, ("Ziel-Pane fehlt im Vermerk (#774)", note)
-    assert T_OLD in (_state(proj).get("handed_over_panes") or []), _state(proj)
-
-    # Altvermerk ohne `to`: gleiche Pane -> already; andere Pane -> Start wie bisher
-    legacy = {"phase": PHASE, "next": NEXT, "at": "2026-12-07T10:00:00Z", "pane": T_OLD}
-    app = _app(tmp_path / "legacy_same", config=BUDGET)
-    proj = app.proj
-    _set_state(proj, handoff_same=legacy)
-    res = _same(proj, "--start", env=_app_env(app, me=T_OLD))
-    assert _kv(_parse(res.stdout)[0], "STARTED") == "already", res.stdout
-    assert app.starts() == [], app.calls()
-
-    app = _app(tmp_path / "legacy_other", config=BUDGET)
-    proj = app.proj
-    _set_state(proj, handoff_same=legacy)
-    res = _same(proj, "--start", env=_app_env(app, me=T_THIRD))
-    assert _kv(_parse(res.stdout)[0], "STARTED") == "yes", (res.stdout, res.stderr)
-    assert len(app.starts()) == 1, app.calls()
-
-    # Altvermerk ganz ohne Pane -> already (wie bisher)
-    app = _app(tmp_path / "legacy_nopane", config=BUDGET)
-    proj = app.proj
-    _set_state(proj, handoff_same={"phase": PHASE, "next": NEXT,
-                                   "at": "2026-12-07T10:00:00Z"})
-    res = _same(proj, "--start", env=_app_env(app, me=T_THIRD))
-    assert _kv(_parse(res.stdout)[0], "STARTED") == "already", res.stdout
-    assert app.starts() == [], app.calls()
 
 
 # --- AC-7 -------------------------------------------------------------------

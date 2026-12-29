@@ -1,5 +1,9 @@
 """Spur als Stufe 3 des naechsten Vorschlags (Issue #591, Teil B von #589).
 
+Stand nach dem Rueckbau (#1712): `workflow.py spur`, `queue add`, `_print_queue`,
+`workflow.cached_suggestion` und `workflow._refresh_suggestion` gibt es nicht mehr; die
+unten beschriebenen Vertraege gelten nur noch fuer die Teile, die der heutige Code hat.
+
 Spec: docs/specs/feat-591-spur.md (AC-1 bis AC-14).
 
 Vertraege, die diese Tests festlegen (die Spec laesst sie offen, der Test entscheidet):

@@ -180,18 +180,6 @@ def test_next_issue_prompt_has_mandatory_first_step(tmp_path):
     assert Path(m.group(1)).is_absolute(), step
 
 
-def test_same_prompt_has_mandatory_first_step():
-    sys.path.insert(0, str(HOOKS_DIR))
-    import workflow
-    for auftrag in (None, {"issues": [{"n": 706, "status": "open"}], "autark": True}):
-        prompt = workflow.handoff_same_prompt("fix-706", 706, "/50-implement #706", auftrag,
-                                              "core/hooks", PREV)
-        step = _step_one(prompt)
-        assert f"`python3 core/hooks/workflow.py handoff --close-prev {PREV}`" in step, step
-        assert prompt.index("1. ") < prompt.index("Lies den Stand am Issue #706")
-        assert "waiting --clear" not in prompt and "workflow.py resume" not in prompt, prompt
-
-
 def test_source_host_from_config(monkeypatch):
     sys.path.insert(0, str(HOOKS_DIR))
     import workflow

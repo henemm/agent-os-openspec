@@ -224,21 +224,6 @@ def test_context_handoff_on_with_autark_auftrag_keeps_cut_off(tmp_path):
 
 # --- AC-5 -------------------------------------------------------------------
 
-def test_same_without_start_only_reports(tmp_path):
-    """AC-5: `handoff --same` ohne --start -> HANDOFF=herdr, NEXT, kein Herdr-Aufruf, kein Vermerk."""
-    proj = _wf_project(tmp_path / "p")
-    herdr = _fake(tmp_path / "p")
-    before = _state_file(proj).read_bytes()
-    res = _same(proj, env=_full_env(proj, herdr))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "herdr", res.stdout
-    assert _kv(lines, "NEXT") == NEXT, res.stdout
-    assert _kv(lines, "STARTED") is None, res.stdout
-    assert _calls(proj) == [], _calls(proj)
-    assert "handoff_same" not in _state(proj), _state(proj)
-    assert _state_file(proj).read_bytes() == before
-
 
 # --- AC-6 -------------------------------------------------------------------
 
@@ -314,212 +299,22 @@ def _git_commit(repo: Path) -> None:
          "commit", "-q", "--allow-empty", "-m", "init")
 
 
-def test_start_uses_worktree_toplevel_as_cwd(tmp_path):
-    """AC-8: Start im Git-Worktree -> Ordner des neuen Bereichs ist die Worktree-Wurzel."""
-    app = _app(tmp_path / "m")
-    main = app.proj
-    _git_commit(main)
-    wt = tmp_path / "wt-696"
-    _git(main, "worktree", "add", "-q", str(wt))
-    (wt / ".claude").mkdir(exist_ok=True)
-    (wt / ".claude" / "active_workflow").write_text(WF)
-    env = _app_env(app)
-    env.pop("CLAUDE_PROJECT_DIR", None)
-
-    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=str(wt),
-                         capture_output=True, text=True, check=True).stdout.strip()
-    assert os.path.realpath(top) == os.path.realpath(wt)
-    assert os.path.realpath(top) != os.path.realpath(main)
-
-    res = _same(main, "--start", env=env, cwd=wt)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "herdr", (res.stdout, res.stderr)
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    folder = _space_new(app)["folder"]
-    assert os.path.realpath(folder) == os.path.realpath(top), folder
-    assert os.path.realpath(folder) != os.path.realpath(main), folder
-
-
 # --- AC-9 -------------------------------------------------------------------
-
-def test_toplevel_failure_means_no_start(tmp_path):
-    """AC-9: cwd ausserhalb jedes Git-Repos -> STARTED=no mit REASON, Exit 0, kein Herdr, kein Vermerk."""
-    proj = _wf_project(tmp_path / "p")
-    herdr = _fake(tmp_path / "p")
-    nogit = tmp_path / "nogit"
-    nogit.mkdir()
-    env = _full_env(proj, herdr, GIT_CEILING_DIRECTORIES=str(tmp_path))
-    probe = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=str(nogit), env=env,
-                           capture_output=True, text=True)
-    assert probe.returncode != 0, probe.stdout
-    before = _state_file(proj).read_bytes()
-
-    res = _same(proj, "--start", env=env, cwd=nogit)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "herdr", (res.stdout, res.stderr)
-    assert _kv(lines, "STARTED") == "no", (res.stdout, res.stderr)
-    reason = _kv(lines, "REASON") or ""
-    assert re.search(r"worktree|wurzel|toplevel|rev-parse", reason, re.I), res.stdout
-    assert _calls(proj) == [], _calls(proj)
-    assert _state_file(proj).read_bytes() == before
-    assert "handoff_same" not in _state(proj)
 
 
 # --- AC-10 ------------------------------------------------------------------
 
-def test_start_goes_through_start_session_in_tab(tmp_path):
-    """AC-10: neuer Bereich mit Name `#547 Titel`, Vorgaenger-Vermerk und claude mit Auftrag."""
-    app = _app(tmp_path / "p")
-    proj = app.proj
-    _briefs(proj, {547: "Phasenwechsel frisch"})
-    res = _same(proj, "--start", env=_app_env(app))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, prompt = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "herdr", res.stdout
-    assert _kv(lines, "NEXT") == NEXT, res.stdout
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    assert prompt, res.stdout
-
-    assert len(app.starts()) == 1, app.calls()
-    arg = _space_new(app)
-    assert arg["name"] == "#547 Phasenwechs", arg
-    assert arg["focus"] is False, arg
-    assert arg["argv"] == ["env", f"{ENV_KEY}={ICH}", "claude", prompt], arg
-
 
 # --- AC-11 ------------------------------------------------------------------
 
-def test_started_writes_handoff_same_note(tmp_path):
-    """AC-11: Erfolg -> handoff_same {phase, next, at}; Misserfolg -> kein Vermerk."""
-    app = _app(tmp_path / "ok")
-    proj = app.proj
-    res = _same(proj, "--start", env=_app_env(app))
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    note = _state(proj).get("handoff_same")
-    assert isinstance(note, dict), _state(proj)
-    assert note.get("phase") == "phase5_tdd_red", note
-    assert note.get("next") == _kv(lines, "NEXT") == NEXT, note
-    _assert_iso(note.get("at"))
-    at = note["at"]
-    assert at.endswith("Z") or at.endswith("+00:00"), at
-
-    app = _app(tmp_path / "fail")
-    proj = app.proj
-    # Welt ohne Vorlage `_neu`: Stub scheitert bei `space.new` und beim Rueckfall `hc run`
-    welt = json.loads((app.root / "welt.json").read_text())
-    welt.pop("_neu")
-    (app.root / "welt.json").write_text(json.dumps(welt))
-    before = _state_file(proj).read_bytes()
-    res = _same(proj, "--start", env=_app_env(app))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "herdr", res.stdout
-    assert _kv(lines, "STARTED") == "no", (res.stdout, res.stderr)
-    assert (_kv(lines, "REASON") or "").strip(), res.stdout
-    assert "handoff_same" not in _state(proj), _state(proj)
-    assert "waiting_on" not in _state(proj), _state(proj)
-    assert _state_file(proj).read_bytes() == before
-
 
 # --- AC-12 ------------------------------------------------------------------
-
-def test_second_start_same_phase_is_already(tmp_path):
-    """AC-12: Vermerk mit gleicher Phase und NEXT -> already, kein zweiter Start, State unveraendert;
-    andere Phase oder anderer NEXT -> neuer Start."""
-    note = {"phase": "phase5_tdd_red", "next": NEXT, "at": "2026-11-26T09:00:00Z"}
-    app = _app(tmp_path / "same", **STATE_RED_DONE, handoff_same=note,
-               waiting_on="alter Wartegrund")
-    proj = app.proj
-    res = _same(proj, "--start", env=_app_env(app))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "herdr", res.stdout
-    assert _kv(lines, "STARTED") == "already", (res.stdout, res.stderr)
-    assert app.starts() == [], app.calls()
-    st = _state(proj)
-    assert st.get("handoff_same") == note, st
-    assert st.get("waiting_on") == "alter Wartegrund", st
-
-    # Zweiter Lauf nach echtem Start: already, genau ein Start
-    app = _app(tmp_path / "twice")
-    proj = app.proj
-    env = _app_env(app)
-    first = _same(proj, "--start", env=env)
-    assert _kv(_parse(first.stdout)[0], "STARTED") == "yes", (first.stdout, first.stderr)
-    snap = _state(proj)
-    second = _same(proj, "--start", env=env)
-    assert _kv(_parse(second.stdout)[0], "STARTED") == "already", second.stdout
-    assert len(app.starts()) == 1, app.calls()
-    assert _state(proj).get("handoff_same") == snap.get("handoff_same")
-    assert _state(proj).get("waiting_on") == snap.get("waiting_on")
-
-    for name, other in (("other_phase", dict(note, phase="phase4_approved")),
-                        ("other_next", dict(note, next="/40-tdd-red #547"))):
-        app = _app(tmp_path / name, **STATE_RED_DONE, handoff_same=other)
-        proj = app.proj
-        res = _same(proj, "--start", env=_app_env(app))
-        lines, _ = _parse(res.stdout)
-        assert _kv(lines, "STARTED") == "yes", (name, res.stdout, res.stderr)
-        assert len(app.starts()) == 1, (name, app.calls())
-        assert _state(proj)["handoff_same"]["phase"] == "phase5_tdd_red", name
-        assert _state(proj)["handoff_same"]["next"] == NEXT, name
 
 
 # --- AC-13 ------------------------------------------------------------------
 
 
 # --- AC-14 ------------------------------------------------------------------
-
-def test_prompt_contains_all_building_blocks(tmp_path):
-    """AC-14: Startauftrag mit Workflow, Issue, Restzeile (ohne laufendes Issue), Stand am Issue,
-    Folgebefehl samt Fallback, #696-Hinweis, autark-Zeile, Bitte um Stand; ohne Auftrag ohne
-    Restzeile und autark-Zeile. #1712: keine entfernten Befehle (queue, waiting, resume)."""
-    note = 'Sag "hallo"; danach $HOME nicht anfassen'
-    app = App(tmp_path / "with", issues=((547, "open"), (548, "open"), (549, "done")),
-              note=note, spur="kontext")
-    proj = app.proj
-    _set_state(proj, **STATE_RED_DONE)
-    res = _same(proj, "--start", env=_app_env(app))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, prompt = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    assert prompt, res.stdout
-
-    assert WF in prompt and "#547" in prompt, prompt
-    assert _rest_issues(prompt) == [548], prompt
-    assert f"Hinweis zum Auftrag: {note}" in prompt, prompt
-    for dead in ("waiting --clear", "workflow.py resume", "queue add"):
-        assert dead not in prompt, (dead, prompt)
-
-    clear = "Lies den Stand am Issue #547"
-    follow = "Kurzbefehl `50-implement` mit Argument `#547`"
-    assert clear in prompt, prompt
-    assert follow in prompt, prompt
-    assert "skills/50-implement/SKILL.md" in prompt, prompt
-    assert prompt.index("Danach offen") < prompt.index(clear) < prompt.index(follow), prompt
-    assert HANDOFF_NOTE_696 in prompt, prompt
-    assert "Autarker Auftrag" in prompt and "PO-Punkten" in prompt, prompt
-    assert "AskUserQuestion" in prompt, prompt
-    # #706: auch der Schließ-Schritt nennt die erste Meldung, deshalb am Satzanfang suchen
-    stand = [l for l in prompt.splitlines() if l.startswith("Nenne in deiner ersten Meldung")]
-    assert len(stand) == 1, prompt
-    assert "einem Satz" in stand[0] and "Stand" in stand[0], stand
-    assert "00-intake" not in prompt, prompt
-
-    # Ohne Auftrag: keine Rest- und keine autark-Zeile
-    app = _app(tmp_path / "without")
-    proj = app.proj
-    res = _same(proj, "--start", env=_app_env(app))
-    lines, prompt = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    assert prompt, res.stdout
-    assert "Danach offen" not in prompt and "Autarker Auftrag" not in prompt, prompt
-    assert "PO-Punkten" not in prompt, prompt
-    assert clear in prompt and follow in prompt and HANDOFF_NOTE_696 in prompt, prompt
-    assert WF in prompt and "#547" in prompt, prompt
 
 
 # --- AC-15 ------------------------------------------------------------------
