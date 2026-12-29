@@ -191,8 +191,6 @@ def hss(welt, tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "geraet", lambda: str(tmp_path / "ttys999"))
     issues = [1214]
     monkeypatch.setattr(mod, "sitzungs_issues", lambda *a: list(issues))
-    import workflow  # noqa: PLC0415 — kein echter aktiver Workflow im Test
-    monkeypatch.setattr(workflow, "read_active_workflow_fast", lambda: None)
     started = []
     monkeypatch.setattr(mod, "_starte_schliesser", lambda argv: started.append(list(argv)))
     mod.started, mod.issues, mod.home, mod.welt = started, issues, home, welt
@@ -504,16 +502,6 @@ def test_ac5_hc_missing_in_closer(hss, monkeypatch, tmp_path):
     argv = [a if not str(a).endswith(os.sep + "hc") else str(leer / "hc") for a in argv]
     assert _schliessen(hss, argv, frist=0.3) is False
     assert TERM in hss.welt.terminals()
-
-
-def test_ac5_workflow_error_fail_open(hss, monkeypatch):
-    import workflow  # noqa: PLC0415
-
-    def kaputt():
-        raise RuntimeError("Zustand unlesbar")
-    monkeypatch.setattr(workflow, "read_active_workflow_fast", kaputt)
-    _stop(hss)  # darf nicht werfen
-    assert hss.welt.entfernend() == []
 
 
 def test_ac5_closer_cli_exit0_on_bad_args(welt, tmp_path):

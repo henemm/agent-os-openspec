@@ -2296,16 +2296,6 @@ def workflow_issue_number(data) -> "str | None":
         return None
 
 
-DEFAULT_BASE_REF = "origin/main"
-
-
-def workflow_base_ref(wf: "dict | None") -> str:
-    """Basiszweig des Workflows (#875); fehlt das Feld (alter State): origin/main.
-    Liest nur, migriert den State nicht."""
-    value = (wf or {}).get("base_branch")
-    return value if isinstance(value, str) and value else DEFAULT_BASE_REF
-
-
 # --- Kontext-Haushalt: Kontextgroesse messen, Schnitt empfehlen ------------------
 # Ein Schritt mit 200k Token Kontext kostet etwa das Fuenffache eines Schritts mit
 # 40k; 70-75 % des Wiederlesens entstehen oberhalb von 100k. Die Hooks lesen die

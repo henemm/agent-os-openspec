@@ -100,8 +100,9 @@ def _project(root: Path, issues=((547, "open"), (548, "open"), (549, "open")),
              config: "str | None" = None, remote: "str | None" = None,
              layout: str = "consumer", auftrag: bool = True,
              phase: str = "phase8_complete") -> Path:
-    """tmp-Projekt: echtes git-Repo, Hook-Kopie, aktiver Workflow #547, Auftrag ohne Kennung."""
-    proj = root / "proj"
+    """tmp-Projekt: echtes git-Repo, Hook-Kopie, eigenes Issue #547 (Ordnername, #1712
+    Teil 4f; der Workflow-State daneben wird nicht mehr gelesen), Auftrag ohne Kennung."""
+    proj = root / "547-proj"
     proj.mkdir(parents=True)
     (proj / "_home").mkdir()
     _git(proj, "init", "-q", ".")

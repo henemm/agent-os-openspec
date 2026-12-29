@@ -4,7 +4,7 @@ Die Datei liefert noch Fixtures fuer #1378/#1379.
 Spec: docs/specs/fast/fix-1205-po-warten-melden.md
 
 Vertrag: `herdr_needs_you.workflow_wartet() -> str | None` liest den aktiven Workflow
-(`workflow.read_active_workflow_fast`), bildet den Endzustand (`workflow.end_state` mit
+(seit #1712 Teil 4f nicht mehr gelesen; die Fixture `wf` bleibt als Attrappe), bildet den Endzustand (`workflow.end_state` mit
 `workflow.end_state_kwargs`) und liefert bei Art `you` den Text hinter „❗ Du: “, gekuerzt
 wie `kurztext`; sonst und bei jedem Fehler None. `handle` bei Stop meldet
 `kurztext(letzte Antwort) or workflow_wartet()` (Vorrang seit #1378).
@@ -58,7 +58,6 @@ def wf(monkeypatch):
             raise z.fehler
         return None if z.data is None else (z.data.get("name", "demo"), dict(z.data))
 
-    monkeypatch.setattr(workflow, "read_active_workflow_fast", lesen)
     return z
 
 

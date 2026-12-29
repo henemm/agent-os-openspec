@@ -25,7 +25,6 @@ HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 sys.path.insert(0, str(HOOKS_DIR))
 
 import hook_utils  # noqa: E402
-import workflow as wf_module  # noqa: E402
 
 
 # --------------------------------------------------------------------------
@@ -50,14 +49,11 @@ def _write_workflow(root: Path, name: str) -> None:
 def _bind_context(monkeypatch, tmp_path: Path, worktree: "Path | None") -> None:
     """Verankere alle Auflösungs-Kontext-Funktionen deterministisch auf tmp_path.
 
-    Patcht sowohl die von workflow.py als auch die von hook_utils genutzten
-    Kontext-Funktionen, damit die Tests unabhängig davon grün/rot sind, ob
-    workflow.py die alte (duplizierte) oder die neue (delegierende) Logik hat.
+    Seit #1712 (Teil 4f) liest workflow.py keinen Workflow mehr; geprueft wird nur
+    noch `hook_utils.resolve_active_workflow()`.
     """
-    monkeypatch.setattr(wf_module, "find_project_root", lambda: tmp_path)
     monkeypatch.setattr(hook_utils, "find_project_root", lambda: tmp_path)
     monkeypatch.setattr(hook_utils, "_find_worktree_root", lambda: worktree)
-    monkeypatch.setattr(wf_module, "_worktree_root_if_any", lambda: worktree)
 
 
 # --------------------------------------------------------------------------
@@ -65,36 +61,9 @@ def _bind_context(monkeypatch, tmp_path: Path, worktree: "Path | None") -> None:
 # --------------------------------------------------------------------------
 
 
-def test_1b_fast_file_beats_stale_env(monkeypatch, tmp_path):
-    """read_active_workflow_fast() löst im selben Live-Bug-Szenario Workflow A auf."""
-    _write_workflow(tmp_path, "workflow-a")
-    (tmp_path / ".claude" / "active_workflow").write_text("workflow-a")
-    monkeypatch.setenv("OPENSPEC_ACTIVE_WORKFLOW", "workflow-b")
-    _bind_context(monkeypatch, tmp_path, worktree=tmp_path)
-
-    result = wf_module.read_active_workflow_fast()
-
-    assert result is not None
-    name, data = result
-    assert name == "workflow-a"
-
-
 # --------------------------------------------------------------------------
 # Test 2: Env als dritte Priorität (kein Worktree)
 # --------------------------------------------------------------------------
-
-
-def test_2b_fast_env_resolves_when_no_worktree(monkeypatch, tmp_path):
-    """read_active_workflow_fast() löst ebenfalls aus der Env-Var auf (kein Worktree)."""
-    _write_workflow(tmp_path, "workflow-env")
-    monkeypatch.setenv("OPENSPEC_ACTIVE_WORKFLOW", "workflow-env")
-    _bind_context(monkeypatch, tmp_path, worktree=None)
-
-    result = wf_module.read_active_workflow_fast()
-
-    assert result is not None
-    name, _data = result
-    assert name == "workflow-env"
 
 
 # --------------------------------------------------------------------------
@@ -106,40 +75,9 @@ def test_2b_fast_env_resolves_when_no_worktree(monkeypatch, tmp_path):
 # Test 4: read_active_workflow_fast() non-fatal → None
 # --------------------------------------------------------------------------
 
-def test_4_fast_returns_none_when_unresolvable(monkeypatch, tmp_path):
-    """Kein Workflow auflösbar → None, ohne sys.exit()."""
-    monkeypatch.delenv("OPENSPEC_ACTIVE_WORKFLOW", raising=False)
-    _bind_context(monkeypatch, tmp_path, worktree=None)
-
-    # Darf keinen SystemExit auslösen
-    result = wf_module.read_active_workflow_fast()
-
-    assert result is None
-
-
 # --------------------------------------------------------------------------
 # Test 9: Regressionsfreiheit — Konsumenten-Signatur bleibt stabil (AC-6)
 # --------------------------------------------------------------------------
-
-def test_9_fast_signature_is_tuple_or_none(monkeypatch, tmp_path):
-    """read_active_workflow_fast() liefert (name: str, data: dict) oder None — nie sys.exit.
-
-    Absichert die von tdd_enforcement.py und post_implementation_gate.py erwartete
-    Rückgabe-Signatur (AC-6): kein Verhaltensbruch bei den Konsumenten.
-    """
-    _write_workflow(tmp_path, "workflow-sig")
-    (tmp_path / ".claude" / "active_workflow").write_text("workflow-sig")
-    monkeypatch.setenv("OPENSPEC_ACTIVE_WORKFLOW", "workflow-sig")
-    _bind_context(monkeypatch, tmp_path, worktree=tmp_path)
-
-    result = wf_module.read_active_workflow_fast()
-
-    assert result is not None
-    assert isinstance(result, tuple) and len(result) == 2
-    name, data = result
-    assert isinstance(name, str)
-    assert isinstance(data, dict)
-
 
 # --------------------------------------------------------------------------
 # Fix #58: Worktree ignoriert die eingefrorene OPENSPEC_ACTIVE_WORKFLOW-Env-Var
@@ -161,15 +99,6 @@ def test_5_worktree_ignores_foreign_env(monkeypatch, tmp_path):
     name, source = hook_utils.resolve_active_workflow()
 
     assert (name, source) == ("", "none")
-
-
-def test_5b_worktree_foreign_env_fast_none(monkeypatch, tmp_path):
-    """AC-1/EB-5: read_active_workflow_fast() liefert None statt der fremden Env-Identität."""
-    _write_workflow(tmp_path, "foreign-wf")
-    monkeypatch.setenv("OPENSPEC_ACTIVE_WORKFLOW", "foreign-wf")
-    _bind_context(monkeypatch, tmp_path, worktree=tmp_path)
-
-    assert wf_module.read_active_workflow_fast() is None
 
 
 def test_6_worktree_file_beats_env(monkeypatch, tmp_path):
@@ -211,100 +140,3 @@ def test_8_mainrepo_env_still_resolves(monkeypatch, tmp_path):
     name, source = hook_utils.resolve_active_workflow()
 
     assert (name, source) == ("workflow-env", "env")
-
-
-# --------------------------------------------------------------------------
-# Fix #144: workflow.py löst Spec-/Briefing-Pfade in Worktree-Sessions falsch
-# auf (docs/specs/fix-144-briefing-worktree-path.md)
-#
-# Kernaussage: `_check_adr`, `_read_spec_content`, `_check_po_briefing` und
-# `cmd_set_briefing` lösen die Pfade versionierter Repo-Dateien (Spec,
-# Briefing) bisher IMMER über `find_project_root()` auf — richtig für
-# geteilten Workflow-State, aber falsch für Dateien, die nur im Arbeitsbaum
-# der Worktree-Session committet sind. Anders als beim bestehenden
-# `_bind_context`-Helper oben (der beide Rollen auf denselben tmp_path legt)
-# braucht dieser Fix zwei UNTERSCHIEDLICHE Verzeichnisse, um "Datei existiert
-# nur im Worktree, nicht im Hauptrepo" hermetisch zu simulieren.
-# --------------------------------------------------------------------------
-
-_SPEC_ADR_FILLED_KEINE = (
-    "# Spec Test\n\n"
-    "## Architektur-Entscheidung (ADR)\n\n"
-    "- **ADR-Nr.:** keine\n"
-    "- **Rationale:** Kein neues Architekturmuster, siehe Spec-Text.\n"
-)
-
-_SPEC_ADR_UNFILLED = (
-    "# Spec Test\n\n"
-    "## Architektur-Entscheidung (ADR)\n\n"
-    "- **ADR-Nr.:**\n"
-    "- **Rationale:**\n"
-)
-
-_BRIEFING_COMPLETE = (
-    "# PO-Briefing Test\n\n"
-    "## Was gebaut wird\n\n"
-    "Eine kleine Testaenderung die ausreichend Text fuer den Gate-Check enthaelt.\n\n"
-    "## Definition of Done\n\n"
-    "Alle Acceptance Criteria sind durch automatisierte Tests belegt und gruen.\n\n"
-    "## Wie geprüft wird\n\n"
-    "Automatisierte Tests decken das Verhalten vollstaendig ab und laufen lokal.\n\n"
-    "## Kritische Anmerkungen\n\n"
-    "Es sind keine bekannten Risiken oder offenen Fragen zu dieser Aenderung vorhanden.\n"
-)
-
-
-def _write_file(root: Path, rel: str, content: str) -> Path:
-    p = root / rel
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(content)
-    return p
-
-
-def _bind_split_context(monkeypatch, worktree: "Path | None", main_root: Path) -> None:
-    """Wie `_bind_context`, aber Worktree- und Hauptrepo-Root sind zwei
-    UNTERSCHIEDLICHE Verzeichnisse (statt beide auf demselben `tmp_path`) —
-    einzige Möglichkeit, "Datei existiert nur im Worktree, nicht im
-    Hauptrepo" hermetisch zu simulieren (Spec fix-144, Test Plan)."""
-    monkeypatch.setattr(wf_module, "find_project_root", lambda: main_root)
-    monkeypatch.setattr(hook_utils, "find_project_root", lambda: main_root)
-    monkeypatch.setattr(hook_utils, "_find_worktree_root", lambda: worktree)
-    monkeypatch.setattr(wf_module, "_worktree_root_if_any", lambda: worktree)
-
-
-def _setup_worktree_briefing_scenario(monkeypatch, tmp_path: Path, wf_name: str) -> dict:
-    """Gemeinsames Setup für AC-1/AC-5/AC-6: Spec+Briefing existieren NUR im
-    simulierten Worktree; der geteilte Workflow-State liegt im simulierten
-    Hauptrepo (unverändert über find_project_root()). Gibt die für die
-    jeweiligen Assertions nötigen Pfade zurück."""
-    worktree_root = tmp_path / "worktree"
-    main_root = tmp_path / "main"
-    worktree_root.mkdir()
-    main_root.mkdir()
-    _bind_split_context(monkeypatch, worktree_root, main_root)
-
-    _write_workflow(main_root, wf_name)
-    (worktree_root / ".claude").mkdir(parents=True, exist_ok=True)
-    (worktree_root / ".claude" / "active_workflow").write_text(wf_name)
-
-    wf_file = main_root / ".claude" / "workflows" / f"{wf_name}.json"
-    data = json.loads(wf_file.read_text())
-    data["spec_file"] = "docs/specs/x.md"
-    wf_file.write_text(json.dumps(data))
-
-    _write_file(worktree_root, "docs/specs/x.md", _SPEC_ADR_FILLED_KEINE)
-    _write_file(worktree_root, "docs/briefings/x.md", _BRIEFING_COMPLETE)
-
-    # Hermetischer Beweis: NICHT im simulierten Hauptrepo vorhanden.
-    assert not (main_root / "docs" / "specs" / "x.md").exists()
-    assert not (main_root / "docs" / "briefings" / "x.md").exists()
-
-    return {
-        "worktree_root": worktree_root,
-        "main_root": main_root,
-        "wf_file": wf_file,
-        "briefing_rel": "docs/briefings/x.md",
-        "spec_rel": "docs/specs/x.md",
-    }
-
-

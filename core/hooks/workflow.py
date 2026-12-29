@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
 """
-Workflow v3 — Isolated State Manager
-
-Each workflow gets its own JSON file in .claude/workflows/.
-Active workflow tracked ONLY via OPENSPEC_ACTIVE_WORKFLOW env var.
-The .active symlink fallback is intentionally disabled — using it causes
-cross-session drift. Always set: export OPENSPEC_ACTIVE_WORKFLOW=<name>
-Atomic writes via tempfile + rename (no file locks).
+Herdr-Steuerung und Ausliefern. Liest keinen Workflow-State mehr (#1712, Teil 4f);
+das eigene Issue kommt aus dem Sitzungsregister (`claim_issue.issue_from_register`).
 
 Usage (Rueckbau #1712, Epic #1709: nur noch Herdr-Steuerung und Ausliefern):
     python3 workflow.py melden <ziel> "<text>"
@@ -18,8 +13,7 @@ Usage (Rueckbau #1712, Epic #1709: nur noch Herdr-Steuerung und Ausliefern):
 """
 
 from hook_utils import setup_path, find_project_root
-from hook_utils import UnsafeStateError, atomic_write_json, read_state_json
-from hook_utils import workflow_issue_number
+from hook_utils import UnsafeStateError
 from hook_utils import (auftrag_settings, auftrag_path, read_auftrag, write_auftrag,
                         auftrag_open_issues, auftrag_autark_open, auftrag_owner_key)
 setup_path()
@@ -31,23 +25,6 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-def _worktree_root_if_any() -> "Path | None":
-    """If CWD is inside a git worktree, return the worktree root (dir with .git FILE).
-
-    Used to keep workflow state worktree-local and prevent cross-session contamination.
-    Returns None if in the main repo (where .git is a directory, not a file).
-    """
-    current = Path.cwd()
-    while current != current.parent:
-        git_marker = current / ".git"
-        if git_marker.is_file():
-            return current
-        if git_marker.is_dir():
-            return None
-        current = current.parent
-    return None
-
-
 END_WAITING = "⏳ Läuft noch: {}. Du musst nichts tun, ich melde mich."
 
 
@@ -56,27 +33,12 @@ def _one_line(value) -> str:
     return " ".join(str(value).split()).rstrip(".")
 
 
-def _is_num(value) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-def _score_stage(score) -> "str | None":
-    """Score-Stufe aus `intake_score` (#620): "0", "1-3", "4-6", sonst None."""
-    if not _is_num(score) or int(score) != score or not 0 <= score <= 6:
-        return None
-    return "0" if score == 0 else ("1-3" if score <= 3 else "4-6")
-
-
-def _workflows_dir() -> Path:
-    return find_project_root() / ".claude" / "workflows"
-
-
 # --- Issue-Kurzfassung (#612): Problem/Ziel aus dem Issue-Text fuer den Plan-Kopf ----
 
 
 def _issue_briefs_file() -> Path:
     """Cache der Issue-Kurzfassungen (#612): .claude/issue_briefs.json."""
-    return _workflows_dir().parent / "issue_briefs.json"
+    return find_project_root() / ".claude" / "issue_briefs.json"
 
 
 def _read_issue_briefs() -> dict:
@@ -95,45 +57,6 @@ def cached_issue_brief(issue) -> "dict | None":
         return value if isinstance(value, dict) else None
     except Exception:
         return None
-
-
-def _workflow_file(name: str) -> Path:
-    return _workflows_dir() / f"{name}.json"
-
-
-def _archive_dir() -> Path:
-    return _workflows_dir() / "_archive"
-
-
-def _atomic_write(path: Path, data: dict, keep_perms: bool = False) -> None:
-    """Write JSON atomically via tempfile + rename (hook_utils.atomic_write_json)."""
-    atomic_write_json(path, data, keep_perms=keep_perms)
-
-
-def _read_workflow(path: Path) -> dict:
-    """State nur aus echter eigener Datei lesen (#416, wirft UnsafeStateError)."""
-    return read_state_json(path, find_project_root())
-
-
-def read_active_workflow_fast() -> "tuple[str, dict] | None":
-    """Return (name, data) for the active workflow, or None if no workflow is active.
-
-    Never calls sys.exit(). Intended for hooks that
-    should silently skip when no workflow is running.
-
-    Thin wrapper around hook_utils.resolve_active_workflow() (the single source of
-    truth for worktree-aware name resolution) plus the workflows/<name>.json
-    existence check. Return contract is unchanged: (name, data) or None.
-    """
-    from hook_utils import resolve_active_workflow
-
-    name, _source = resolve_active_workflow()
-    if name:
-        wf_file = _workflow_file(name)
-        if wf_file.exists():
-            data = _read_workflow(wf_file)
-            return data.get("name", wf_file.stem), data
-    return None
 
 
 def trusted_config() -> "dict | None":
@@ -279,49 +202,26 @@ def cmd_deploy_config(args: list[str]) -> None:
             print(f"HINWEIS: {note}")
 
 
-def _base_ref_state(arg: "str | None") -> "dict | None":
-    """State fuer `base-ref` (#876): Name, Issue-Nummer oder aktiver Workflow; sonst None."""
-    if not arg:
-        hit = read_active_workflow_fast()
-        return hit[1] if hit else None
-    for folder in (_workflows_dir(), _archive_dir()):  # #876: Archiv als Rueckfall
-        hit = _base_ref_match(folder, arg)
-        if hit is not None:
-            return hit
-    return None
-
-
-def _base_ref_match(folder: Path, arg: str) -> "dict | None":
-    """Workflow in `folder` per Name, sonst per Issue-Nummer (neueste Datei zuerst)."""
-    if _NAME_ARG_RE.fullmatch(arg) and (folder / f"{arg}.json").is_file():
-        return _read_workflow(folder / f"{arg}.json")
-    issue = arg.lstrip("#")
-    pat = _re.compile(rf"(^|[-_]){_re.escape(issue)}([-_]|$)")
-    files = folder.glob("*.json") if folder.is_dir() else []
-    for f in sorted(files, key=lambda p: (p.stat().st_mtime, p.name), reverse=True):
-        try:
-            d = _read_workflow(f)
-        except Exception:
-            continue
-        if workflow_issue_number(d) == issue or pat.search(f.stem):
-            return d
-    return None
+DEFAULT_BASE_REF = "origin/main"
 
 
 def cmd_base_ref(args: list[str]) -> None:
-    """`base-ref [<issue-nr|name>]` (#876): `BASE_REF=origin/<zweig>`, rein lesend.
+    """`base-ref` (#876): `BASE_REF=<Standardzweig von origin>`, rein lesend, Exit 0.
 
-    Ohne Workflow oder ohne Feld `base_branch`: `origin/main`. Exit 0.
+    Seit #1712 (Teil 4f) ohne Workflow-State: `origin/HEAD`, sonst `origin/main`.
+    Ein Argument (frueher Issue oder Name) wird hingenommen und nicht mehr gebraucht.
     """
-    from hook_utils import workflow_base_ref
+    ref = ""
     try:
-        data = _base_ref_state(args[0].strip() if args else None)
-    except (Exception, SystemExit):
-        data = None
-    print(f"BASE_REF={workflow_base_ref(data)}")
-
-
-_NAME_ARG_RE = _re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+        import subprocess
+        res = subprocess.run(["git", "symbolic-ref", "--quiet", "--short",
+                              "refs/remotes/origin/HEAD"], cwd=str(find_project_root()),
+                             capture_output=True, text=True, timeout=10,
+                             stdin=subprocess.DEVNULL)
+        ref = res.stdout.strip() if res.returncode == 0 else ""
+    except Exception:
+        ref = ""
+    print(f"BASE_REF={ref if ref.startswith('origin/') else DEFAULT_BASE_REF}")
 
 
 def _context_measurement(root) -> "tuple[int | None, int | None, bool]":
@@ -497,13 +397,15 @@ def _handoff_parse(args: list[str]) -> "tuple[bool, str | None, bool]":
 
 
 def _handoff_own_issue() -> "int | None":
-    """Issue-Nummer des aktiven Workflows oder None (kein/archivierter Workflow). Wirft nie."""
+    """Eigenes Issue (#1712, Teil 4f): Sitzungsregister, sonst die fuehrende Nummer im
+    Namen der Arbeitskopie (`1712-rueckbau` -> 1712); sonst None. Wirft nie."""
     try:
-        found = read_active_workflow_fast()
-        if not found:
-            return None
-        own = workflow_issue_number(found[1] if isinstance(found[1], dict) else {})
-        return int(own) if own else None
+        import claim_issue
+        own = claim_issue.issue_from_register()
+        if not own:
+            m = _re.match(r"(\d+)(?:[-_]|$)", claim_issue.session_name())
+            own = m.group(1) if m else None
+        return int(own) if own and int(own) > 0 else None
     except (Exception, SystemExit):
         return None
 
@@ -782,13 +684,12 @@ def _handoff_mark(root: Path, number: int, mode: str) -> None:
             os.close(fd)
 
 
-def _session_model(nxt, data) -> "str | None":
-    """Modell fuer die Folgesitzung (#759) aus `autonomy.session_model: {default, deep}`.
+def _session_model() -> "str | None":
+    """Modell fuer die Folgesitzung (#759): `autonomy.session_model.default`.
 
-    `deep` nur bei Score-Stufe "4-6" und naechstem Befehl `/20-analyse` bzw.
-    `/30-write-spec`, sonst `default`. Fehlt/ungueltig -> None. Wirft nie.
-    Fable-Sperre (#782): ein Wert, der `fable` enthaelt (Gross-/Kleinschreibung egal),
-    wird nie zurueckgegeben; `deep` Fable -> `default`, `default` Fable -> None.
+    Fehlt/ungueltig -> None. Wirft nie. Fable-Sperre (#782): ein Wert, der `fable`
+    enthaelt (Gross-/Kleinschreibung egal), wird nie zurueckgegeben. `deep` hing an
+    Score und Phasenbefehl und entfaellt mit dem Rueckbau (#1712, Teil 4f).
     """
     try:
         cfg = trusted_config()
@@ -797,15 +698,7 @@ def _session_model(nxt, data) -> "str | None":
         if not isinstance(mapping, dict):
             return None
         default = mapping.get("default")
-        if "fable" in str(default).lower():
-            default = None
-        stage = _score_stage((data or {}).get("intake_score")) if isinstance(data, dict) else None
-        command = str(nxt).split()[0] if isinstance(nxt, str) and nxt.split() else ""
-        if stage == "4-6" and command in ("/20-analyse", "/30-write-spec") \
-                and "deep" in mapping:
-            deep = mapping.get("deep")
-            return default if "fable" in str(deep).lower() else deep
-        return default
+        return None if "fable" in str(default).lower() else default
     except Exception:
         return None
 
@@ -899,7 +792,7 @@ def _handoff_start_mac(root: Path, nxt: int, auftrag: dict, cfg: dict,
         prompt = handoff_prompt(nxt, rest, auftrag, _handoff_remote_hooks(root), own, close=close)
         key = herdr_bridge._plugin_key()
         plugin = ["--settings", json.dumps({"enabledPlugins": {key: True}})] if key else []
-        model = shlex.split(herdr_bridge._model_arg(_session_model(None, None)))
+        model = shlex.split(herdr_bridge._model_arg(_session_model()))
         new, why = herdr_app.starten_ssh("MacBook", ordner, prompt, _handoff_label(nxt),
                                          model, plugin)
         return (True, f"Sitzung auf MacBook in {new} gestartet") if new else (False, why)
@@ -1068,7 +961,7 @@ def cmd_handoff(args: list[str]) -> None:
                 if not ok:
                     ok, reason = herdr_bridge.start_session(
                         prompt, root, _handoff_label(nxt), workspace=True,
-                        model=_session_model(None, None), track=False)  # #867
+                        model=_session_model(), track=False)  # #867
                 if ok:
                     started = "yes"
                     try:
