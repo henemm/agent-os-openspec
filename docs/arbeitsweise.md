@@ -22,6 +22,9 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
 - **Reproduktion zuerst.** Kein Fix ohne selbst ausgelösten Fehler; der Fix ist erst belegt, wenn
   derselbe Ablauf den Fehler nicht mehr zeigt. Ist der Ausgangszustand weg, ihn in einer
   Wegwerf-Kopie wiederherstellen.
+- **Abschlusskommentar mit zwei festen Zeilen (#1740, Anweisung, kein Gate).** `Rot vorher:` Testname
+  und Fehlerzeile vom alten Stand oder Verweis auf den `test:`-Schritt vor dem Code; `Benutzt:` helles
+  Bild über die feste Commit-Adresse bzw. bei Hintergrunddiensten der echte Lauf mit Zeit.
 - **„Hat es bisher funktioniert?“** vor jeder Ursachensuche klären. Eine Verschlechterung grenzt die
   Suche auf die Änderungen seit dem letzten guten Stand ein (`git log`, `CHANGELOG.md`).
 - **In Alternativen denken.** Jede Analyse und Empfehlung nennt mindestens eine echte Alternative
