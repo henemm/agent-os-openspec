@@ -9,7 +9,7 @@ agent-os-openspec/
 ├── core/                    # Basis-System (immer installiert)
 │   ├── hooks/               # 4 konsolidierte Kern-Gates + ergänzende Guards (Registrierung: hooks/hooks.json)
 │   │   ├── bash_gate.py                 # PreToolUse Bash (Kern-Gate: Stop-Lock/Secrets/Commit)
-│   │   ├── post_bash.py                 # PostToolUse Bash (Testlauf-Hinweis last_test_run, kein Verdict)
+│   │   ├── post_bash.py                 # PostToolUse Bash (Hinweise: Unter-Issue, Kontext, Hauptordner)
 │   │   ├── phase_listener.py            # UserPromptSubmit (Approval/Stop-Lock/Override)
 │   │   ├── klartext_gate.py             # Stop: blockt Git-Woerter in der Antwort an den Nutzer (aus: OPENSPEC_KLARTEXT=0)
 │   │   ├── session_singleton_guard.py   # SessionStart/PreToolUse(alle)/SessionEnd: Worktree-Pflicht + Session-Register; CLI-Modus `claim`
@@ -101,37 +101,9 @@ gibt, braucht es keinen CI-Vermerk: der frühere leere Commit `Spec-Gate: skip D
 Jeder Workflow bekommt ein eigenes JSON-File in `.claude/workflows/`.
 Welcher Workflow fuer eine Sitzung aktiv ist, haengt vom Arbeitsordner ab (siehe unten).
 
-**Priorität bei der Namens-Auflösung:** `workflow.py` liest den aktiven Workflow-Namen NICHT
-direkt aus der Env-Var, sondern ueber `hook_utils.resolve_active_workflow()`. Die Priorität haengt
-davon ab, ob die Session in einem Worktree laeuft:
-
-- **Worktree-Session:** worktree-lokale `.claude/active_workflow`-Datei > worktree-lokale
-  `settings.local.json`-Env-Section. Die eingefrorene `OPENSPEC_ACTIVE_WORKFLOW`-Env-Var wird
-  bewusst NICHT konsultiert (Issue #58): sie ist ein Startzeit-Schnappschuss und koennte auf den
-  Workflow einer parallelen Session zeigen — da alle Workflow-JSONs im geteilten Hauptrepo liegen,
-  wuerde ein fremder Name sonst die "Datei existiert"-Pruefung bestehen und die Session kapern.
-  Sind beide worktree-lokalen Quellen leer, gilt: kein aktiver Workflow.
-- **Main-Repo-Session (kein Worktree):** eigener Zeiger der Sitzung > Zeiger der Vorgaengerin >
-  `.claude/active_workflow`-Datei > `settings.local.json` > `OPENSPEC_ACTIVE_WORKFLOW`-Env-Var.
-
-**Besitzerin im Haupt-Ordner (#1031):** `workflow.py start`, `switch` und `resume` schreiben
-zusaetzlich `.claude/active_workflows/<kennung>.json` (`name`, `owner`, `pane`); die Kennung
-liefert `auftrag_owner_key()`.
-
-- Der eigene Zeiger gilt auch nach `/clear` (gleiche Kennung, sonst gleicher `CLAUDE_PID`).
-- Den Zeiger der Vorgaengerin erhaelt nur die Nachfolgerin aus `handoff --same --start`, nicht
-  die aus einem `handoff` fuer ein anderes Issue.
-- Datei, settings und Env-Var werden uebersprungen, wenn der genannte Workflow einer anderen
-  lebenden Sitzung gehoert (auch bei inline gesetzter Env-Var). Ist die Besitzerin tot, gilt er
-  nur, wenn keine andere Sitzung lebt. Uebernehmen: `workflow.py resume <N|name>`; das ist auch
-  nach einem Neustart ohne herdr noetig, solange eine andere Sitzung lebt.
-- Ohne Besitzerin (Altbestand) oder ohne Sitzungskennung gilt die Kette wie bisher.
-- Abschluss und Abbruch entfernen alle Zeiger auf den Workflow, den gemeinsamen Zeiger nur, wenn
-  er dessen Namen traegt.
-
-Eine manuell inline gesetzte Env-Var (`OPENSPEC_ACTIVE_WORKFLOW=x python3 ...`) wird also von einer
-vorhandenen `active_workflow`-Datei ueberstimmt, wenn diese auf einen anderen, existierenden
-Workflow zeigt — und im Worktree ueberhaupt nicht mehr als Quelle herangezogen.
+**Keine Namens-Auflösung mehr in den Hooks (#1712, Teil 4h):** `hook_utils` löst keinen aktiven
+Workflow mehr auf (`resolve_active_workflow`, Zeiger `.claude/active_workflows/` und
+Besitzerin-Prüfung sind entfallen); ein Override-Token gilt immer global (`__global__`).
 
 **SYMLINK VERBOTEN:** Der `.active`-Symlink-Fallback ist deaktiviert. `workflow.py` bricht mit FATAL-Error ab wenn `OPENSPEC_ACTIVE_WORKFLOW` nicht gesetzt ist. Nach `workflow.py start <name>` gibt das Tool die notwendige `export`-Zeile direkt aus.
 
@@ -236,11 +208,9 @@ phase6_implement → User-Freigabe ("go") → phase6b_adversary → Dialog → V
 - Rundenzähler (#794): `/50-implement` schreibt ein BROKEN des Prüf-Agenten sofort per `workflow.py set-verdict BROKEN:<Grund> --source adversary` in `adversary_results`, vor dem Fix, damit der Zähler jede Übergabe überlebt. Jeder Eintrag trägt die Spawn-Nummer aus `adversary_spawns`; schreibt `qa_gate.py --checklist` für denselben Prüflauf nochmals BROKEN, entsteht kein zweiter Eintrag. Bei genau zwei BROKEN und BROKEN als letztem Eintrag liefert `next_step()` in phase6_implement/phase6b_adversary (in phase7_validate, wenn zuvor ein VERIFIED vorlag) „Auto-Nachprüfung der behobenen Befunde“ (⏳, #1081), ab drei BROKEN den Schritt „Leitstand/PO-Entscheidung nach drittem BROKEN“ (Endzustand „❗ Du“, auch im Auto-Modus; `herdr_bridge.py` zeigt dabei kein Freigabewort). Nach fertiger Auslieferung (`ship_status: done`) entfällt dieser Schritt (#1038); ein Rücksprung in eine frühere Phase entfernt die Auslieferungsfelder, dann gilt er wieder
 
 ### Hooks
-- `post_bash.py` erkennt Test-Framework-Output und vermerkt ihn nur als Hinweis `last_test_run` — es setzt kein Verdict (#253)
 - `bash_gate.py` (bei `git commit`) und die Uebergaenge nach Phase 7 (`workflow.py phase phase7_validate`) und Phase 8 akzeptieren VERIFIED (bzw. AMBIGUOUS+Override) nur mit gueltigem, gestempeltem Dialog-Artefakt (`adversary_dialog.check_dialog_evidence`)
 - Abdeckungsprüfung (#259): der Hash-Block muss jede Code-Datei der Änderungsmenge binden — beim Commit der entstehende Commit (teilweise gestagt blockt), beim Wechsel nach Phase 7 und in Phase 8 alles seit `base_commit` bzw. `merge-base(origin/main, HEAD)`; `adversary_dialog.py required-files` listet sie, Kill-Switch `adversary_coverage_gate.enabled`
 - `qa_gate.py` validiert Test-Output + optional Adversary-Dialog-Checklist (`--checklist`); `--run` führt `qa_gate.test_command` selbst aus und schreibt den Stempel `qa_run_stamp`. Schalter `qa_gate.require_run` (Standard `false`, #404): an = Commit und Phase 8 nur mit grünem, zu Code und Testbefehl passendem Stempel (`workflow.qa_run_stamp_problem`), Datei-Modus abgeschaltet. Schalter `qa_gate.serial_run` (Standard `false`, #1033): an = `--run` belegt vor dem Testlauf die rechnerweite Volllauf-Sperre (`volllauf_sperre.py`, `fcntl.lockf`), der Wartegrund steht als `waiting_on` im Workflow, die Zeitgrenze beginnt erst mit dem Testlauf
-- `post_bash.py` läuft auch unter `PostToolUseFailure` (Bash): ein roter Testlauf setzt `last_test_run` auf `failed` (#403)
 
 ### Fresh Eyes Inspector
 `fresh-eyes-inspector.md` — Unabhaengiger UI-Beobachter der Screenshots OHNE Bug-Kontext bewertet. Ergaenzt den Adversary-Dialog um eine neutrale Perspektive.
@@ -340,7 +310,7 @@ Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/setting
 **PreToolUse Read:** `secrets_guard.py`
 
 **PostToolUse Bash:** `post_bash.py` → [module hooks]
-  Intern: Test-Output-Detection → `last_test_run` (Hinweis, kein Verdict)
+  Intern: Hinweise zu Unter-Issue, Kontext und Hauptordner (die Testlauf-Erkennung `last_test_run` entfiel mit #1712)
 
 **PostToolUse Edit|Write|MultiEdit:** `edit_verify.py` — prueft, dass die Aenderung tatsaechlich auf Disk gelandet ist (fail-open; die Spec-Spur aus #439 entfaellt seit #1712)
 
@@ -474,7 +444,7 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `config.yaml` | Template fuer Projektkonfiguration |
 | `CHANGELOG.md` | Versionshistorie |
 | `core/hooks/bash_gate.py` | Kern-Gate Bash (Stop-Lock/Config-Schutz/Secrets/Pflicht-Dateien vor Commit) |
-| `core/hooks/post_bash.py` | PostToolUse Bash (Testlauf-Hinweis `last_test_run`, kein Verdict) |
+| `core/hooks/post_bash.py` | PostToolUse Bash (Hinweise zu Unter-Issue, Kontext, Hauptordner) |
 | `core/hooks/phase_listener.py` | UserPromptSubmit Listener (Approval/Stop-Lock/Override/ADR-Gate) |
 | `core/hooks/session_singleton_guard.py` | SessionStart/PreToolUse/SessionEnd: Worktree-Pflicht + Session-Register; CLI-Modus `claim --issue` |
 | `core/hooks/worktree_write_guard.py` | PreToolUse Edit/Write: blockt Split-Brain-Schreibzugriff aufs Main-Repo |
