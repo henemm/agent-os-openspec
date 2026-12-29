@@ -115,24 +115,6 @@ def test_fusszeile_99_reset_nach_no_build_in_phase3_926(tmp_path):
     assert workflow.expected_footer_command(_state(tmp_path)) == "/99-reset #424"
 
 
-def test_99_reset_skill_fuer_claude_aufrufbar_926():
-    """#926 AC-4: Skill nicht mehr disable-model-invocation, keine Drift."""
-    text = (REPO_ROOT / "skills/99-reset/SKILL.md").read_text()
-    assert "disable-model-invocation: false" in text
-    check = subprocess.run(
-        [sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"), "--check"],
-        capture_output=True, text=True,
-    )
-    assert check.returncode == 0, f"Skill-Drift: {check.stdout}{check.stderr}"
-
-
-def test_befehle_nennen_no_build_ausgang_926():
-    """#926 AC-5: 10-context, 20-analyse, 30-write-spec nennen den Ausgang."""
-    for name in ("10-context", "20-analyse", "30-write-spec"):
-        for rel in (f"core/commands/{name}.md", f"skills/{name}/SKILL.md"):
-            assert "workflow.py no-build" in (REPO_ROOT / rel).read_text(), rel
-
-
 def test_abandon_nach_no_build_in_phase3_926(tmp_path):
     """#926 AC-6: no-build + abandon in phase3_spec archiviert ohne Fehler."""
     _make_project(tmp_path, "phase3_spec")
@@ -193,22 +175,3 @@ def test_abandon_archiviert_nach_no_build(tmp_path):
     assert data.get("abandon_reason") == REASON
     assert data.get("no_build_reason") == REASON
     assert not wf_file.exists(), "aktive Workflow-Datei existiert noch"
-
-
-# --- AC-11 -----------------------------------------------------------------
-
-def test_reset_command_und_skill_enthalten_abandon_zweig():
-    """AC-11: Quelle und generierter Skill von /99-reset enthalten den
-    abandon-Zweig (mit no_build_reason und fehlender spec_file), und
-    sync_skills --check meldet keine Drift."""
-    for rel in ("core/commands/99-reset.md", "skills/99-reset/SKILL.md"):
-        text = (REPO_ROOT / rel).read_text()
-        assert "workflow.py abandon --reason" in text, f"{rel}: kein abandon-Zweig"
-        assert "no_build_reason" in text, f"{rel}: kein Verweis auf no_build_reason"
-        assert "spec_file" in text, f"{rel}: kein Verweis auf fehlende spec_file"
-
-    check = subprocess.run(
-        [sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"), "--check"],
-        capture_output=True, text=True,
-    )
-    assert check.returncode == 0, f"Skill-Drift: {check.stdout}{check.stderr}"

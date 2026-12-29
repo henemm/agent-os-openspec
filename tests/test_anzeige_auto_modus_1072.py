@@ -438,8 +438,6 @@ def _absatz_mit(path: str, *woerter: str) -> bool:
 
 
 @pytest.mark.parametrize("path,woerter", [
-    ("core/commands/60-validate.md", ("Auto-Modus", "Auslieferung", "selbst", "waiting")),
-    ("skills/60-validate/SKILL.md", ("Auto-Modus", "Auslieferung", "selbst", "waiting")),
     ("core/commands/70-deploy.md", ("Auto-Modus", "deploy.autonomous", "behebt", "selbst")),
     ("skills/70-deploy/SKILL.md", ("Auto-Modus", "deploy.autonomous", "behebt", "selbst")),
     ("docs/bedienung.md", ("Auto-Modus", "Auslieferung", "behebt")),

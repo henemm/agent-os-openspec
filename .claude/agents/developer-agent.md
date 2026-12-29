@@ -82,7 +82,7 @@ Der letzte gruene gezielte Lauf liegt in `docs/artifacts/[workflow]/green-target
 (der Orchestrator registriert ihn als GREEN-Artefakt).
 
 **Nie die volle Suite** — kein `pytest tests/` (volle Suite) und nie `qa_gate.py --run`: diesen Lauf
-macht der Orchestrator genau einmal in `/50-implement` Step 8d. Nie auf Hintergrundlaeufe warten.
+macht der Orchestrator genau einmal vor dem Ausliefern. Nie auf Hintergrundlaeufe warten.
 Begruendung: Mehr als 5 min Warten laesst den Prompt-Cache des Agenten ablaufen, danach wird der
 ganze Verlauf teuer neu geschrieben.
 

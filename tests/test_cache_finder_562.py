@@ -77,8 +77,8 @@ def _make_framework_repo(path: Path, tag: str = TAG) -> str:
     hooks.mkdir(parents=True)
     (hooks / "hook_utils.py").write_text(FW_HOOK_UTILS, encoding="utf-8")
     (hooks / "config_loader.py").write_text(FW_CONFIG_LOADER, encoding="utf-8")
-    (path / "skills" / "10-context").mkdir(parents=True)
-    (path / "skills" / "10-context" / "SKILL.md").write_text(
+    (path / "skills" / "00-intake").mkdir(parents=True)
+    (path / "skills" / "00-intake" / "SKILL.md").write_text(
         f"---\ndescription: x\n---\n\n# {SKILL_MARK}\n", encoding="utf-8")
     (path / ".claude-plugin").mkdir()
     (path / ".claude-plugin" / "plugin.json").write_text(
@@ -294,7 +294,7 @@ def test_shim_never_uses_current_pointer(tmp_path):
 
 
 # ------------------------------------------------------------------ Alias-Fallback
-ALIAS = "10-context"
+ALIAS = "00-intake"
 
 
 def _alias_line(text: str) -> str:
@@ -491,7 +491,7 @@ _FW_PARTS = ["setup.py", "migrate_to_plugin.py", "config.yaml", ".claude-plugin"
 STALE_SHIM = SHIM_MARKER + "\n# alte Fassung ohne Pin-Cache\n"
 OWN_CMD = "# eigener Befehl\n"
 REAL_COPY = "# echte lokale Kopie\nX = 1\n"
-ALIASES = ("10-context", "40-tdd-red")
+ALIASES = ("00-intake",)  # #1711: einziger verbliebener Redirect-Alias
 
 
 @pytest.fixture(scope="module")
@@ -597,7 +597,7 @@ def test_cloud_gates_refreshes_stale_shims_and_aliases_idempotently(tmp_path, fw
     assert r.returncode == 0, r.stdout + r.stderr
     _assert_refreshed(proj, fw_copy)
     for rel in (".claude/hooks/hook_utils.py", ".claude/hooks/config_loader.py",
-                ".claude/commands/10-context.md", ".claude/commands/40-tdd-red.md"):
+                ".claude/commands/00-intake.md"):
         assert rel in r.stdout, f"{rel} fehlt in der Ausgabe:\n{r.stdout}"
 
     before = _snapshot(proj)

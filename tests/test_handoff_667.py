@@ -502,8 +502,8 @@ def test_mark_validation_and_normalize(tmp_path):
 # --- AC-9 -------------------------------------------------------------------
 
 def test_command_texts_mention_handoff():
-    """AC-9: 60-validate/70-deploy nennen handoff, create_session, --mark cloud, --start."""
-    for name in ("60-validate", "70-deploy"):
+    """AC-9: 70-deploy nennen handoff, create_session, --mark cloud, --start."""
+    for name in ("70-deploy",):
         for path in (COMMANDS_DIR / f"{name}.md", SKILLS_DIR / name / "SKILL.md"):
             # #825: Schnittstellen-Token im ganzen Befehlstext, ohne Prosa-Abschnittsschnitt.
             text = path.read_text(encoding="utf-8")

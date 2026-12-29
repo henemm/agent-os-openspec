@@ -69,12 +69,10 @@ def test_abandon_archiviert_alle_phasen(tmp_path, phase):
 
 
 def test_doku_widerspruchsfrei():
-    """AC-6: kein "nur bis phase5" mehr bei abandon/no-build; Befehls-Doku nennt no-build."""
+    """AC-6: kein "nur bis phase5" mehr bei abandon/no-build; Fusszeilen-Doku nennt no-build."""
     for rel in ("core/commands/80-workflow.md", "docs/befehle/80-workflow.md",
                 "core/hooks/workflow.py", "README.md"):
         text = (REPO_ROOT / rel).read_text()
         assert not re.search(r"nur bis phase5|phase1 to phase5 only|nie ab phase6",
                              text), rel
-    for name in ("10-context", "20-analyse", "30-write-spec"):
-        assert "no-build" in (REPO_ROOT / f"docs/befehle/{name}.md").read_text(), name
     assert "no-build" in (REPO_ROOT / "docs/befehle/fusszeile.md").read_text()

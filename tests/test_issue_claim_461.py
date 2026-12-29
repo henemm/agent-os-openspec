@@ -1058,9 +1058,9 @@ def test_conftest_setzt_kill_switch_automatisch():
 # --------------------------------------------------------------------------
 
 def test_befehlstexte_nennen_uebernehmen_skills_ohne_drift():
-    """AC-15: 00-intake, 10-context, 80-workflow nennen das Flag `--uebernehmen`;
+    """AC-15: 00-intake, 80-workflow nennen das Flag `--uebernehmen`;
     `sync_skills.py --check` ohne Drift (Schnittstelle statt Prosa, #827)."""
-    for fname in ("00-intake.md", "10-context.md", "80-workflow.md"):
+    for fname in ("00-intake.md", "80-workflow.md"):
         text = (COMMANDS_DIR / fname).read_text(encoding="utf-8")
         assert "--uebernehmen" in text, f"{fname} nennt --uebernehmen nicht"
     res = subprocess.run([sys.executable, str(SYNC_SKILLS), "--check"], capture_output=True,

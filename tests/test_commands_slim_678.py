@@ -15,21 +15,8 @@ COMMANDS = REPO_ROOT / "core" / "commands"
 
 # #740: Grenzen aus docs/specs/feat-740-texte-kuerzen.md (Byte-Budget, Summe <= 50 000).
 MAIN_BUDGETS = {
-    "10-context.md": 2500,
-    "20-analyse.md": 3000,
-    "40-tdd-red.md": 2900,
     "70-deploy.md": 3200,
 }
-SMALL_BUDGETS = {
-    "01-feature.md": 1500,
-    "81-add-artifact.md": 1300,
-    "82-test.md": 1300,
-    "83-user-story.md": 1300,
-    "90-retro.md": 1700,
-    "99-reset.md": 1200,
-}
-SMALL = list(SMALL_BUDGETS)
-VALIDATE_BUDGET = 7900
 TOTAL_BUDGET = 55900  # #1615 (-7300 Rollenbefehle entfernt); #1348 (+200 grüne Ampel); #1283 (+650 Ticket-Zusammenfassung); #1158 (+7300 klaeren, bauen, pruefen; +550 Prüfbefunde); #1006 (+200 50-implement); #1012 (+400 dirigent); #994 (+500 00-intake); #967 (+100 dirigent); #902 (+200 dirigent); #963 (+700 dirigent); #916 (+400 dirigent); #915 (+400 dirigent); #917 (+200 dirigent); #881 (+1700 dirigent); #740: 50000; vorher 84250
 
 
@@ -46,18 +33,6 @@ def test_main_commands_within_budget():
         n: (_size(n), b) for n, b in MAIN_BUDGETS.items() if _size(n) > b
     }
     assert not over, f"Ueber Budget (Ist, Budget): {over}"
-
-
-def test_small_commands_within_budget():
-    over = {n: (_size(n), b) for n, b in SMALL_BUDGETS.items() if _size(n) > b}
-    assert not over, f"Ueber Budget (Ist, Budget): {over}"
-
-
-def test_validate_second_cut():
-    size = _size("60-validate.md")
-    assert size <= VALIDATE_BUDGET, (
-        f"60-validate.md hat {size} Bytes, Budget {VALIDATE_BUDGET}"
-    )
 
 
 def test_total_within_83kb():

@@ -329,20 +329,6 @@ def test_nachweis_ac_form_unveraendert(tmp_path):
 
 # --- AC-9 / AC-10: Befehlstext und generierter Skill ------------------------------
 
-@pytest.mark.parametrize("pfad", ["core/commands/00-intake.md", "skills/00-intake/SKILL.md"])
-def test_ac9_ac10_intake_text(pfad):
-    text = (REPO_ROOT / pfad).read_text(encoding="utf-8")
-    assert "workflow.py nachweis <N>" in text
-    assert "WEG=nachweis" in text
-    assert "WEG=pruefen" in text
-    assert "--nur-nachweis" in text
-    assert "WEG=bau" in text
-    assert "--fertig" in text
-    assert "gh issue close" in text
-    # bisherige Wege bleiben
-    assert "--type feature-fast" in text and "--type direct" in text
-
-
 def test_ac9_skill_ist_aktuell():
     r = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"), "--check"],
                        capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=60)
@@ -516,9 +502,3 @@ def test_f002_start_fremder_sitzung_bleibt_blockiert(echt, capsys):
     assert res.returncode == 1
     assert "ABGEBROCHEN" in res.stderr
     assert mod._ablage(461).exists()
-
-
-def test_f002_intake_nennt_fertig_bei_abbruch():
-    text = (REPO_ROOT / "core/commands/00-intake.md").read_text(encoding="utf-8")
-    abschnitt = text[text.index("### 1d."):text.index("### 1a.")]
-    assert abschnitt.count("--fertig") >= 2

@@ -23,8 +23,6 @@ from test_auto_ship_525 import OFF_MARKER, _on_windows  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SYNC = REPO_ROOT / "scripts" / "sync_skills.py"
 from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
-# #740 Regel (b): Befehl + Hintergrund-Doku (tests/_befehl_doku.py).
-from _befehl_doku import befehl, befehl_und_doku, doku  # noqa: E402
 
 ON = "AUTO_SHIP=on"
 OFF = "AUTO_SHIP=off"
@@ -73,36 +71,9 @@ def _list_with(text: str, pattern: str) -> "list[tuple[int, str]]":
     return [(num, _flat("\n".join(body)).strip()) for num, body in items]
 
 
-def _parts() -> "list[tuple[str, str]]":
-    """Befehl und docs/befehle je für sich (jede Datei hat ihre eigene Auto-Modus-Liste)."""
-    return [("core/commands/60-validate.md", befehl("60-validate")),
-            ("docs/befehle/60-validate.md", doku("60-validate"))]
-
-
-def _auto_list_text(text: str) -> str:
-    return " ".join(body for _, body in _list_with(text, AUTO_SHIP_CALL))
-
-
-# --- AC-1, AC-6, AC-7: Reihenfolge (Token statt Punkt-Titel, #824) --------------
+# --- AC-6: Auto-Ship schaltet das Deploy nicht frei --------------
 
 class TestOrder:
-
-    def test_auto_ship_check_precedes_commit_point(self):
-        """AC-1: `workflow.py auto-ship` steht vor dem ersten `git commit`/`ship.py` der Liste."""
-        wrong = []
-        for name, text in _parts():
-            items = _list_with(text, AUTO_SHIP_CALL)
-            nums = [n for n, _ in items]
-            if nums != list(range(1, len(nums) + 1)):
-                wrong.append(f"  {name}: Punkte nicht fortlaufend nummeriert: {nums}")
-            flat = " ".join(body for _, body in items)
-            ship = re.search(AUTO_SHIP_CALL, flat)
-            commit = re.search(r"git commit\b|\bship\.py\b", flat)
-            if commit is None:
-                wrong.append(f"  {name}: kein `git commit`/`ship.py` in der Auto-Modus-Liste")
-            elif ship.start() >= commit.start():
-                wrong.append(f"  {name}: `auto-ship` steht nicht vor {commit.group(0)!r}")
-        _fail("AC-1", wrong)
 
     def test_deploy_point_has_no_ship_text(self, tmp_path):
         """AC-6 (Verhalten, #824): `workflow.py auto-ship` gibt nur `AUTO_SHIP=on` aus und
@@ -119,37 +90,6 @@ class TestOrder:
         assert dep.returncode == 0, dep.stderr
         assert "DEPLOY_CONFIGURED=yes" in dep.stdout.splitlines(), dep.stdout
         assert "autonomous: false" in dep.stdout.splitlines(), dep.stdout
-
-    def test_on_and_off_text_kept_verbatim(self):
-        """AC-7 (#824 nur noch Reihenfolge): in der Auto-Modus-Liste steht `AUTO_SHIP=on` vor `AUTO_SHIP=off`."""
-        wrong = []
-        for name, text in _parts():
-            flat = _auto_list_text(text)
-            if ON not in flat or OFF not in flat:
-                wrong.append(f"  {name}: Marker {ON!r}/{OFF!r} fehlt in der Auto-Modus-Liste")
-            elif flat.index(ON) > flat.index(OFF):
-                wrong.append(f"  {name}: {OFF!r} steht vor {ON!r}")
-        _fail("AC-7", wrong)
-
-
-# --- AC-2 bis AC-5: Default-Branch-Pfad bei AUTO_SHIP=on -------------------------
-# test_name_conflict_gets_suffix und test_no_reset_and_no_force: ersetzt durch
-# Verhaltenstests in tests/test_ship_verhalten_824.py (#824).
-
-class TestDefaultBranchPath:
-
-    def test_switch_branch_before_commit_with_workflow_name(self):
-        """AC-2: Token `git switch -c` in der Auto-Modus-Liste; Exit 2 auf `main`/detached HEAD
-        ohne `--branch` prüft tests/test_ship_verhalten_824.py."""
-        wrong = [f"  {name}: `git switch -c` fehlt in der Auto-Modus-Liste"
-                 for name, text in _parts() if "git switch -c" not in _auto_list_text(text)]
-        _fail("AC-2", wrong)
-
-    # Wortlaut bewusst festgeschrieben (#817): PO-Vorgabe kein Git-Auftrag an den PO; die Regel für die Fußzeile, die wörtlich beim PO ankommt
-    def test_no_git_task_for_po_and_hint_only_for_off(self):
-        """AC-5: die Regel „❗Du-Zeile nennt nie einen Git-Schritt“ steht im Text."""
-        rule = "❗Du-Zeile nennt nie einen Git-Schritt"
-        assert rule in _flat(befehl_und_doku("60-validate")), f"AC-5: Regel {rule!r} fehlt"
 
 
 # --- AC-8: Mutationstest zur Fenster-Verengung (F002) -----------------------------

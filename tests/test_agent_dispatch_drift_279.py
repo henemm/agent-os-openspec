@@ -12,11 +12,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # Bewusst ohne Befehl: Ad-hoc-Nutzung durch den Orchestrator.
+# Seit #1711 sind die anderen Ad-hoc-Agenten entfernt; die Befehle dispatchen keinen Agenten mehr.
 UNDISPATCHED_BY_DESIGN = {
-    "analysis-challenger": "Ad-hoc-Gegenpruefung einer Analyse",
-    "external-validator": "Ad-hoc-Pruefung von aussen",
-    "fresh-eyes-inspector": "Ad-hoc-UI-Beobachter ohne Bug-Kontext",
-    "user-story-planner": "Definition vorhanden, /83-user-story laeuft im Hauptkontext",
+    "developer-agent": "Umsetzung nach fertigem Issue, von der Hauptsitzung gestartet",
 }
 
 

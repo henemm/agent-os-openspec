@@ -197,8 +197,8 @@ def test_refresh_aliases_cli_meldet_uebersprungene(tmp_path):
     commands = project / ".claude" / "commands"
     commands.mkdir(parents=True)
     home.mkdir(exist_ok=True)
-    (commands / "40-tdd-red.md").write_text(OLD_COPY)
-    (commands / "50-implement.md").symlink_to(_external(tmp_path))
+    (commands / "70-deploy.md").write_text(OLD_COPY)
+    (commands / "80-workflow.md").symlink_to(_external(tmp_path))
     env = dict(os.environ, HOME=str(home))
 
     def run():
@@ -209,11 +209,11 @@ def test_refresh_aliases_cli_meldet_uebersprungene(tmp_path):
 
     first = run()
     assert first.returncode == 0, first.stdout + first.stderr
-    assert "  Refreshed: 40-tdd-red.md" in first.stdout
-    assert "  Skipped: 50-implement" in first.stdout
+    assert "  Refreshed: 70-deploy.md" in first.stdout
+    assert "  Skipped: 80-workflow" in first.stdout
     assert "1 skipped" in first.stdout.strip().splitlines()[-1]
 
-    (commands / "50-implement.md").unlink()
+    (commands / "80-workflow.md").unlink()
     second = run()
     assert second.returncode == 0, second.stdout + second.stderr
     last = second.stdout.strip().splitlines()[-1]

@@ -43,17 +43,6 @@ SYNC_HINT = "python3 scripts/sync_cloud_agents.py"
 FW_VERSION = "9.9.9"
 TAG = f"agent-os-openspec--v{FW_VERSION}"
 
-# AC-10: diese benannten Agenten starten die Befehle in Werkzeug-Syntax.
-# Zuordnung Befehl -> Agenten laut Spec (Scope/Affected Files).
-COMMAND_AGENTS = {
-    "30-write-spec.md": ["spec-writer", "po-briefer"],  # #803: spec-validator -> spec-check
-    "50-implement.md": ["developer-agent", "implementation-validator"],
-    "60-validate.md": ["docs-updater"],
-    "20-analyse.md": ["bug-intake"],
-    "01-feature.md": ["feature-planner"],
-    "82-test.md": ["test-runner"],
-}
-ANON_TYPES = ("general-purpose", "Explore", "Plan")
 
 
 # ------------------------------------------------------------------ Helfer
@@ -207,28 +196,28 @@ def test_check_detects_missing_diverged_and_stale(tmp_path):
     mod.sync(root)
     dst_dir = root / ".claude" / "agents"
     # fehlt
-    (dst_dir / "spec-writer.md").unlink()
+    (dst_dir / "developer-agent.md").unlink()
     # abweichend (markiert, Inhalt anders)
-    div = dst_dir / "po-briefer.md"
+    div = dst_dir / "implementation-validator.md"
     div.write_text(div.read_text(encoding="utf-8") + "\nlokal veraendert\n", encoding="utf-8")
     # veraltet (markiert, Quelle entfernt)
-    (root / "core" / "agents" / "test-runner.md").unlink()
+    (root / "core" / "agents" / "leitstand.md").unlink()
 
     before = _snapshot(root)
     r = _run_script(root, "--check")
     out = r.stdout + r.stderr
     assert r.returncode == 1, out
-    assert _lines_with(out, "fehlt", "spec-writer"), out
-    assert _lines_with(out, "abweichend", "po-briefer"), out
-    assert _lines_with(out, "veraltet", "test-runner"), out
+    assert _lines_with(out, "fehlt", "developer-agent"), out
+    assert _lines_with(out, "abweichend", "implementation-validator"), out
+    assert _lines_with(out, "veraltet", "leitstand"), out
     assert _snapshot(root) == before, "--check darf nichts schreiben"
 
     r = _run_script(root)
     assert r.returncode == 0, r.stdout + r.stderr
     r = _run_script(root, "--check")
     assert r.returncode == 0, r.stdout + r.stderr
-    assert not (dst_dir / "test-runner.md").exists()
-    assert (dst_dir / "spec-writer.md").exists()
+    assert not (dst_dir / "leitstand.md").exists()
+    assert (dst_dir / "developer-agent.md").exists()
 
 
 # ------------------------------------------------------------------ AC-3
@@ -237,8 +226,8 @@ def test_unmarked_files_never_overwritten_or_deleted(tmp_path):
     root = _make_root(tmp_path)
     dst_dir = root / ".claude" / "agents"
     dst_dir.mkdir(parents=True)
-    own = dst_dir / "po-briefer.md"
-    own.write_bytes(b"---\nname: po-briefer\nmodel: opus\n---\n\nEigene Fassung \xc3\xa4\n")
+    own = dst_dir / "implementation-validator.md"
+    own.write_bytes(b"---\nname: implementation-validator\nmodel: opus\n---\n\nEigene Fassung \xc3\xa4\n")
     module_agent = dst_dir / "ios-helper.md"
     module_agent.write_bytes(b"---\nname: ios-helper\n---\n\nModul-Agent\n")
     own_bytes, mod_bytes = own.read_bytes(), module_agent.read_bytes()
@@ -248,9 +237,9 @@ def test_unmarked_files_never_overwritten_or_deleted(tmp_path):
     assert r.returncode == 0, out
     assert own.read_bytes() == own_bytes
     assert module_agent.read_bytes() == mod_bytes
-    assert _lines_with(out, "Skipped", "po-briefer"), out
+    assert _lines_with(out, "Skipped", "implementation-validator"), out
     assert _lines_with(out, "Skipped", "ios-helper"), out
-    assert (dst_dir / "spec-writer.md").exists(), "andere Agenten muessen geschrieben werden"
+    assert (dst_dir / "developer-agent.md").exists(), "andere Agenten muessen geschrieben werden"
 
     r = _run_script(root, "--check")
     assert r.returncode == 0, "unmarkierte Dateien zaehlen nicht als Drift: " + r.stdout + r.stderr
@@ -331,7 +320,7 @@ def test_release_check_has_cloud_agents_line(tmp_path, monkeypatch, capsys):
     mod.sync(root)
     ok, msg = release_check.check_cloud_agents(root)
     assert ok, msg
-    victim = root / ".claude" / "agents" / "spec-writer.md"
+    victim = root / ".claude" / "agents" / "developer-agent.md"
     victim.write_text(victim.read_text(encoding="utf-8") + "drift\n", encoding="utf-8")
     ok, msg = release_check.check_cloud_agents(root)
     assert not ok, msg
@@ -453,8 +442,8 @@ def test_cloud_gates_writes_marked_agent_copies(tmp_path, fw_copy):
     proj = _plugin_project(tmp_path)
     dst_dir = proj / ".claude" / "agents"
     dst_dir.mkdir()
-    own = dst_dir / "po-briefer.md"
-    own.write_bytes(b"---\nname: po-briefer\nmodel: opus\n---\n\nEigene Fassung\n")
+    own = dst_dir / "implementation-validator.md"
+    own.write_bytes(b"---\nname: implementation-validator\nmodel: opus\n---\n\nEigene Fassung\n")
     own_bytes = own.read_bytes()
     stale = dst_dir / "ghost.md"
     stale.write_text(mod.render_agent("---\nname: ghost\nmodel: haiku\n---\n\nalt\n"),
@@ -463,14 +452,14 @@ def test_cloud_gates_writes_marked_agent_copies(tmp_path, fw_copy):
     r = _setup(fw_copy, proj, "--cloud-gates", url=url, tmp_path=tmp_path)
     out = r.stdout + r.stderr
     assert r.returncode == 0, out
-    _assert_marked_copies(proj, fw_copy, marker, skip={"po-briefer"})
+    _assert_marked_copies(proj, fw_copy, marker, skip={"implementation-validator"})
     for src in _sources(fw_copy / "core" / "agents"):
-        if src.stem != "po-briefer":
+        if src.stem != "implementation-validator":
             assert f"Geschrieben: .claude/agents/{src.name}" in r.stdout, \
                 f"{src.name} fehlt unter 'Geschrieben':\n{r.stdout}"
     assert not stale.exists(), "veraltet markierte Kopie nicht entfernt"
     assert own.read_bytes() == own_bytes, "unmarkierte gleichnamige Datei veraendert"
-    assert _lines_with(out, "Skipped", "po-briefer"), out
+    assert _lines_with(out, "Skipped", "implementation-validator"), out
 
     before = _snapshot(proj)
     r = _setup(fw_copy, proj, "--cloud-gates", url=url, tmp_path=tmp_path)
@@ -487,8 +476,8 @@ def test_update_with_pin_refreshes_copies_without_pin_does_not(tmp_path, fw_copy
     proj = _plugin_project(tmp_path, cloud_ref="agent-os-openspec--v0.0.1", cloud_sha="a" * 40)
     dst_dir = proj / ".claude" / "agents"
     dst_dir.mkdir()
-    old = dst_dir / "spec-writer.md"
-    old.write_text(mod.render_agent("---\nname: spec-writer\nmodel: opus\n---\n\nveraltet\n"),
+    old = dst_dir / "developer-agent.md"
+    old.write_text(mod.render_agent("---\nname: developer-agent\nmodel: opus\n---\n\nveraltet\n"),
                    encoding="utf-8")
     r = _setup(fw_copy, proj, "--update", url=url, tmp_path=tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
@@ -572,19 +561,19 @@ def test_copy_mode_agents_unchanged(tmp_path, fw_copy):
         assert f".claude/agents/{src.name}" in files, f"Manifest-Eintrag fehlt: {src.name}"
 
     # Veraltete, unveraenderte Kopie (Hash laut Manifest) wird per --update erneuert
-    target = dst_dir / "spec-writer.md"
+    target = dst_dir / "developer-agent.md"
     target.write_bytes(b"alte Framework-Fassung\n")
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
-    data["files"][".claude/agents/spec-writer.md"] = hashlib.sha256(
+    data["files"][".claude/agents/developer-agent.md"] = hashlib.sha256(
         b"alte Framework-Fassung\n").hexdigest()
     manifest_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
     r = _setup(fw_copy, proj, "--update", url=url, tmp_path=tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert target.read_bytes() == (fw_copy / "core" / "agents" / "spec-writer.md").read_bytes()
+    assert target.read_bytes() == (fw_copy / "core" / "agents" / "developer-agent.md").read_bytes()
     for src in srcs:
         assert marker.strip() not in (dst_dir / src.name).read_text(encoding="utf-8")
-    assert not (dst_dir / "spec-writer.md.new").exists()
+    assert not (dst_dir / "developer-agent.md.new").exists()
 
 
 # ------------------------------------------------------------------ AC-15
@@ -618,22 +607,22 @@ def test_update_adopts_unchanged_manifest_copies(tmp_path, fw_copy, pinned):
     fw_agents = fw_copy / "core" / "agents"
 
     # Unveraenderte Copy-Modus-Kopien (Hash == Manifest): alte und aktuelle Fassung
-    old_copy = dst_dir / "spec-writer.md"
-    old_copy.write_bytes(b"---\nname: spec-writer\nmodel: sonnet\n---\n\nalte Framework-Fassung\n")
-    current_copy = dst_dir / "docs-updater.md"
-    current_copy.write_bytes((fw_agents / "docs-updater.md").read_bytes())
+    old_copy = dst_dir / "developer-agent.md"
+    old_copy.write_bytes(b"---\nname: developer-agent\nmodel: sonnet\n---\n\nalte Framework-Fassung\n")
+    current_copy = dst_dir / "leitstand.md"
+    current_copy.write_bytes((fw_agents / "leitstand.md").read_bytes())
     # Unmarkiert, lokal geaendert (Hash weicht ab)
-    changed = dst_dir / "po-briefer.md"
-    changed.write_bytes(b"---\nname: po-briefer\nmodel: opus\n---\n\nlokal angepasst\n")
+    changed = dst_dir / "implementation-validator.md"
+    changed.write_bytes(b"---\nname: implementation-validator\nmodel: opus\n---\n\nlokal angepasst\n")
     # Unmarkiert, ohne Manifest-Eintrag
     unlisted = dst_dir / "test-runner.md"
     unlisted.write_bytes(b"---\nname: test-runner\nmodel: haiku\n---\n\nEigenbau\n")
     changed_bytes, unlisted_bytes = changed.read_bytes(), unlisted.read_bytes()
 
     _write_manifest(proj, {
-        ".claude/agents/spec-writer.md": hashlib.sha256(old_copy.read_bytes()).hexdigest(),
-        ".claude/agents/docs-updater.md": hashlib.sha256(current_copy.read_bytes()).hexdigest(),
-        ".claude/agents/po-briefer.md": hashlib.sha256(b"Framework-Fassung von damals\n").hexdigest(),
+        ".claude/agents/developer-agent.md": hashlib.sha256(old_copy.read_bytes()).hexdigest(),
+        ".claude/agents/leitstand.md": hashlib.sha256(current_copy.read_bytes()).hexdigest(),
+        ".claude/agents/implementation-validator.md": hashlib.sha256(b"Framework-Fassung von damals\n").hexdigest(),
     })
 
     r = _setup(fw_copy, proj, "--update", url=url, tmp_path=tmp_path)
@@ -641,7 +630,7 @@ def test_update_adopts_unchanged_manifest_copies(tmp_path, fw_copy, pinned):
     assert r.returncode == 0, out
 
     # Uebernommen: markierte Kopie, Manifest-Eintrag weg, Meldung
-    for name in ("spec-writer", "docs-updater"):
+    for name in ("developer-agent", "leitstand"):
         dst = dst_dir / f"{name}.md"
         src_text = (fw_agents / f"{name}.md").read_text(encoding="utf-8")
         _assert_copy_of(dst.read_text(encoding="utf-8"), src_text, marker, name)
@@ -654,7 +643,7 @@ def test_update_adopts_unchanged_manifest_copies(tmp_path, fw_copy, pinned):
     # Nicht uebernommen: byte-gleich, "Skipped"
     assert changed.read_bytes() == changed_bytes, "unmarkierte Datei mit abweichendem Hash veraendert"
     assert unlisted.read_bytes() == unlisted_bytes, "unmarkierte Datei ohne Manifest-Eintrag veraendert"
-    assert _lines_with(out, "Skipped", "po-briefer"), out
+    assert _lines_with(out, "Skipped", "implementation-validator"), out
     assert _lines_with(out, "Skipped", "test-runner"), out
     assert _new_files(proj) == [], _new_files(proj)
 
@@ -674,25 +663,25 @@ def test_update_without_pin_refreshes_existing_marked_only(tmp_path, fw_copy):
     proj = _plugin_project(tmp_path, name="ohne-pin-markiert")
     dst_dir = proj / ".claude" / "agents"
     dst_dir.mkdir()
-    stale = dst_dir / "spec-writer.md"
-    stale.write_text(mod.render_agent("---\nname: spec-writer\nmodel: opus\n---\n\nveraltet\n"),
+    stale = dst_dir / "developer-agent.md"
+    stale.write_text(mod.render_agent("---\nname: developer-agent\nmodel: opus\n---\n\nveraltet\n"),
                      encoding="utf-8")
     ghost = dst_dir / "ghost.md"
     ghost.write_text(mod.render_agent("---\nname: ghost\nmodel: haiku\n---\n\nalt\n"),
                      encoding="utf-8")
-    own = dst_dir / "po-briefer.md"
-    own.write_bytes(b"---\nname: po-briefer\nmodel: opus\n---\n\nEigene Fassung\n")
+    own = dst_dir / "implementation-validator.md"
+    own.write_bytes(b"---\nname: implementation-validator\nmodel: opus\n---\n\nEigene Fassung\n")
     own_bytes = own.read_bytes()
 
     r = _setup(fw_copy, proj, "--update", url=url, tmp_path=tmp_path)
     out = r.stdout + r.stderr
     assert r.returncode == 0, out
 
-    src_text = (fw_copy / "core" / "agents" / "spec-writer.md").read_text(encoding="utf-8")
-    _assert_copy_of(stale.read_text(encoding="utf-8"), src_text, marker, "spec-writer")
+    src_text = (fw_copy / "core" / "agents" / "developer-agent.md").read_text(encoding="utf-8")
+    _assert_copy_of(stale.read_text(encoding="utf-8"), src_text, marker, "developer-agent")
     assert not ghost.exists(), "veraltete markierte Kopie ohne Quelle nicht entfernt"
     assert own.read_bytes() == own_bytes, "unmarkierte Datei veraendert"
-    assert sorted(p.name for p in dst_dir.iterdir()) == ["po-briefer.md", "spec-writer.md"], \
+    assert sorted(p.name for p in dst_dir.iterdir()) == ["developer-agent.md", "implementation-validator.md"], \
         "ohne Pin duerfen fehlende Kopien nicht angelegt werden"
     assert _new_files(proj) == [], _new_files(proj)
     fv = json.loads((proj / ".claude" / "framework_version.json").read_text(encoding="utf-8"))
@@ -710,7 +699,6 @@ _TYPE_RE = re.compile(r"""subagent_type\s*=\s*["']([^"']+)["']""")
 _MODEL_RE = re.compile(r"""\bmodel\s*=\s*["']([^"']+)["']""")
 # Alte Prosa-Starts: `Task (general-purpose/haiku, …)`, `Task 1 (Explore/haiku, …)`,
 # `Task (developer-agent/opus, …)`, `Task (implementation-validator, …)`
-_PROSE_RE = re.compile(r"\bTask(?:\s+\d+)?\s+\(([\w-]+)(?:/(\w+))?\s*,")
 
 
 def _command_text(name: str) -> str:
@@ -734,92 +722,6 @@ def _calls(text: str) -> list:
         model = _MODEL_RE.search(head)
         out.append((t.group(1), model.group(1) if model else None, head))
     return out
-
-
-# Wortlaut bewusst festgeschrieben (#817): Werkzeug-Syntax der Agent-Aufrufe wird vom Code gelesen
-def test_commands_name_agents_in_tool_syntax_without_model():
-    agent_names = set(_agent_models())
-    problems = []
-    for cmd, agents in COMMAND_AGENTS.items():
-        text = _command_text(cmd)
-        calls = _calls(text)
-        for agent in agents:
-            assert agent in agent_names, f"{agent} nicht in core/agents"
-            named = [c for c in calls if c[0] == agent]
-            if not named:
-                problems.append(f"{cmd}: kein Aufruf subagent_type=\"{agent}\"")
-            for _, model, head in named:
-                if model is not None:
-                    problems.append(f"{cmd}: {agent} mit model={model!r} ({head.strip()[:80]})")
-            if re.search(rf"Du bist der\s+`?{re.escape(agent)}`?\s+Agent", text):
-                problems.append(f"{cmd}: Prosa-Form 'Du bist der {agent} Agent' noch vorhanden")
-            for p in _PROSE_RE.finditer(text):
-                if p.group(1) == agent:
-                    problems.append(f"{cmd}: Prosa-Start {p.group(0)!r} fuer {agent}")
-    for path in sorted(COMMANDS.glob("*.md")):
-        text = path.read_text(encoding="utf-8")
-        for agent in agent_names:
-            if re.search(rf"Du bist der\s+`?{re.escape(agent)}`?\s+Agent", text):
-                problems.append(f"{path.name}: Prosa-Form 'Du bist der {agent} Agent'")
-    assert not problems, "\n".join(problems)
-
-
-def _fallback_windows(text: str, agent: str) -> list:
-    """Textstuecke hinter `agent-os-openspec:<agent>` bis zum naechsten Absatz/Fallback."""
-    windows = []
-    needle = f"agent-os-openspec:{agent}"
-    for m in re.finditer(re.escape(needle) + r"(?![\w-])", text):
-        rest = text[m.end():m.end() + 600]
-        cut = len(rest)
-        for stop in ("\n\n", "agent-os-openspec:"):
-            idx = rest.find(stop)
-            if idx != -1:
-                cut = min(cut, idx)
-        windows.append(rest[:cut])
-    return windows
-
-
-def test_fallback_model_matches_agent_frontmatter():
-    models = _agent_models()
-    problems = []
-    for cmd, agents in COMMAND_AGENTS.items():
-        text = _command_text(cmd)
-        for agent in agents:
-            expected = models[agent]
-            windows = _fallback_windows(text, agent)
-            if not windows:
-                problems.append(f"{cmd}: Fallback-Kette fehlt (agent-os-openspec:{agent})")
-                continue
-            fallbacks = [c for w in windows for c in _calls(w) if c[0] == "general-purpose"]
-            if not fallbacks:
-                problems.append(f"{cmd}: {agent} ohne general-purpose-Fallback hinter "
-                                f"agent-os-openspec:{agent}")
-            for _, model, head in fallbacks:
-                if model != expected:
-                    problems.append(f"{cmd}: Fallback fuer {agent} mit model={model!r}, "
-                                    f"Frontmatter sagt {expected!r}")
-    assert not problems, "\n".join(problems)
-
-
-def test_anonymous_agent_starts_carry_explicit_model():
-    problems = []
-    tool_starts = {}
-    for path in sorted(COMMANDS.glob("*.md")):
-        text = path.read_text(encoding="utf-8")
-        for p in _PROSE_RE.finditer(text):
-            if p.group(1) in ANON_TYPES:
-                problems.append(f"{path.name}: Prosa-Start ohne model-Parameter: {p.group(0)!r}")
-        for typ, model, head in _calls(text):
-            if typ not in ANON_TYPES:
-                continue
-            tool_starts[path.name] = tool_starts.get(path.name, 0) + 1
-            if model not in ("haiku", "sonnet", "opus"):
-                problems.append(f"{path.name}: {typ}-Start ohne gueltiges model "
-                                f"({head.strip()[:80]})")
-    for cmd in ("20-analyse.md", "50-implement.md", "60-validate.md"):
-        if not tool_starts.get(cmd):
-            problems.append(f"{cmd}: keine anonymen Starts in Werkzeug-Syntax gefunden")
-    assert not problems, "\n".join(problems)
 
 
 # ------------------------------------------------------------------ AC-13

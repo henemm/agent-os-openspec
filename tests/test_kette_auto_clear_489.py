@@ -9,20 +9,16 @@ mehr und setzen die Kette im Auto-Modus selbst fort.
 """
 
 import os
-import re
 import stat
 import subprocess
 import sys
 from pathlib import Path
-
-import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = REPO_ROOT / "core" / "hooks" / "workflow.py"
 SYNC = REPO_ROOT / "scripts" / "sync_skills.py"
 
 STUB = "#!/bin/bash\nexit 0\n"
-CHAIN = ["10-context", "20-analyse", "30-write-spec", "40-tdd-red", "50-implement"]
 
 
 def _env(tmp_path: Path, herdr: bool, switch: "str | None") -> dict:
@@ -59,26 +55,6 @@ def test_autoclear_cli(tmp_path):
         res = _run(tmp_path, herdr, switch)
         assert res.returncode == 0, res.stderr
         assert res.stdout.strip() == "AUTO_CLEAR=off", (herdr, switch, res.stdout)
-
-
-def _texts(name: str):
-    return [REPO_ROOT / "core" / "commands" / f"{name}.md",
-            REPO_ROOT / "skills" / name / "SKILL.md"]
-
-
-@pytest.mark.parametrize("name", CHAIN)
-def test_chain_commands_without_autoclear(name):
-    """#662 ersetzt test_chain_commands_check_autoclear: keine `autoclear`-Pruefung mehr.
-    #740 (Regel c): der Halt an der Kontext-Schwelle steht nicht mehr als Prosa-Gerüst
-    (`NICHT selbst`, ❗Du-Zeile) im Befehl, sondern kommt als `CHAIN=stop` aus
-    `workflow.py chain`; der Befehl nennt dafür die ❗Du-Zeile mit dem Folge-Befehl."""
-    for path in _texts(name):
-        text = path.read_text(encoding="utf-8")
-        # Quelle: `workflow.py autoclear`; generierte Skills schreiben `$WF autoclear`
-        assert not re.findall(r"(?:workflow\.py|\$WF) autoclear", text), path
-        assert "AUTO_CLEAR" not in text, path
-        assert re.search(r"(?:workflow\.py|\$WF) chain \d\d-", text), path
-        assert "`stop`" in text and "❗ Du: `/" in text, path
 
 
 def test_skills_in_sync():

@@ -416,8 +416,7 @@ def test_post_tool_use_failure_records_failed(tmp_path):
 
 # --- AC-19 / AC-20: Doku, Agenten, generierte Kopien ------------------------
 
-DOCS = ["core/commands/50-implement.md", "core/commands/60-validate.md",
-        "core/commands/80-workflow.md", "core/agents/developer-agent.md",
+DOCS = ["core/commands/80-workflow.md", "core/agents/developer-agent.md",
         "core/agents/implementation-validator.md"]
 
 

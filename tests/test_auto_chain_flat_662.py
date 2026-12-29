@@ -433,28 +433,3 @@ def test_context_manual_stop_on(tmp_path):
         assert lines[-1] == "CONTEXT_STOP=on", (label, lines)
         assert "CONTEXT_REASON=AUTO_NO_CLEAR" not in lines, (label, lines)
         assert lines == expected, (label, lines)
-
-
-# --- AC-8: Befehlstexte 10 bis 50 ohne Herdr-Absatz ---------------------------------
-
-CHAIN = ["10-context", "20-analyse", "30-write-spec", "40-tdd-red", "50-implement"]
-
-
-@pytest.mark.parametrize("name", CHAIN)
-def test_phase_commands_without_herdr_paragraph(name):
-    for path in (COMMANDS / f"{name}.md", SKILLS / name / "SKILL.md"):
-        text = path.read_text(encoding="utf-8")
-        assert not re.search(r"(?:workflow\.py|\$WF) autoclear", text), (
-            f"{path}: ruft noch `workflow.py autoclear` auf")
-        assert "AUTO_CLEAR" not in text, f"{path}: nennt noch AUTO_CLEAR"
-        # #740 (Regel c): der Halt (CONTEXT_STOP=on, nur Modus manual) steckt in
-        # `workflow.py chain` und kommt als `CHAIN=stop`; der Befehl ruft genau einmal
-        # `workflow.py chain NN-…` auf und behandelt den Zustand `stop`.
-        # #825: ohne Absatzzählung und ohne Herdr-Prosa-Verbote.
-        calls = re.findall(r"(?:workflow\.py|\$WF) chain \d\d-", text)
-        assert len(calls) == 1, (path, calls)
-        assert "`stop`" in text, (path, "Zustand `stop` (CHAIN=stop) fehlt")
-
-    res = subprocess.run([sys.executable, str(SYNC), "--check"], capture_output=True,
-                         text=True, cwd=str(REPO), timeout=60)
-    assert res.returncode == 0, res.stdout + res.stderr

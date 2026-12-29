@@ -25,8 +25,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-TDD_RED_CMD = REPO_ROOT / "core" / "commands" / "40-tdd-red.md"
-SYNC_SKILLS = REPO_ROOT / "scripts" / "sync_skills.py"
 
 
 # --- Helpers ---------------------------------------------------------------
@@ -192,20 +190,6 @@ def test_guard_register_uses_state_field(tmp_path, monkeypatch):
 
 
 # --- AC-9 -------------------------------------------------------------------
-
-def test_tdd_red_command_marks_red():
-    text = TDD_RED_CMD.read_text()
-    reg = text.find("workflow.py add-artifact")
-    assert reg != -1, "workflow.py add-artifact fehlt"
-    mark = text.find("workflow.py mark-red", reg)
-    assert mark != -1, "workflow.py mark-red fehlt nach 'workflow.py add-artifact'"
-    switch = text.find("phase phase6_implement", reg)
-    assert switch != -1
-    assert mark < switch, "mark-red muss vor dem Phasenwechsel stehen"
-    res = subprocess.run([sys.executable, str(SYNC_SKILLS), "--check"], capture_output=True,
-                         text=True, cwd=str(REPO_ROOT), timeout=60)
-    assert res.returncode == 0, res.stdout + res.stderr
-
 
 # --- AC-10 ------------------------------------------------------------------
 

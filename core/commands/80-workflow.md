@@ -27,7 +27,7 @@ python3 .claude/hooks/workflow.py write-log success|partial|reverted   # Pflicht
 python3 .claude/hooks/workflow.py override-ambiguous "reason for proceeding"
 python3 .claude/hooks/workflow.py finish
 python3 .claude/hooks/workflow.py abandon --reason "Analyse-Vorlauf, Umsetzung in FEAT_002 abgeschlossen"
-python3 .claude/hooks/workflow.py retro-list | retro [<name>]   # Slash-Command: /90-retro
+python3 .claude/hooks/workflow.py retro-list | retro [<name>]
 python3 .claude/hooks/qa_gate.py --run [--checklist <dialog.md>]   # Testlauf, setzt Adversary-Verdict (Hintergrund: "QA Gate")
 ```
 

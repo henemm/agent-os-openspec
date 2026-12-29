@@ -312,7 +312,11 @@ def find_stale_aliases(skills_dir: Path, commands_dir: Path,
 # sind verwaist; `setup.py --refresh-aliases` loescht sie. Bewusst eine feste
 # Liste statt "markierter Alias ohne Skill": ein aelteres Setup wuerde sonst
 # Aliase von Skills loeschen, die nur eine neuere Plugin-Version kennt.
-REMOVED_SKILLS = ("00-bug", "klaeren", "bauen", "pruefen", "dirigent")  # #1615 Rollen, #1617 /dirigent entfernt
+REMOVED_SKILLS = (
+    "00-bug", "klaeren", "bauen", "pruefen", "dirigent",  # #1615 Rollen, #1617 /dirigent entfernt
+    "01-feature", "10-context", "20-analyse", "30-write-spec", "40-tdd-red", "50-implement",
+    "60-validate", "81-add-artifact", "82-test", "83-user-story", "90-retro", "99-reset",  # #1711 Phasenbefehle
+)
 
 
 def find_removed_aliases(commands_dir: Path) -> "list[Path]":

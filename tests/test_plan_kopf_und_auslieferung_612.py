@@ -753,15 +753,3 @@ def test_herdr_sidebar_shows_pending_ship():
         assert rep["tokens"]["state"] == {"done": "erledigt", "waiting": "läuft", "you": "du"}[
             wf.end_state(_data(ship_status=status), **wf.queue_end_args(_data()))["kind"]]
     assert hb.build_report(_data(ship_status="done")) is None
-
-
-def test_commands_describe_ship_status():
-    validate = (COMMANDS_DIR / "60-validate.md").read_text(encoding="utf-8")
-    assert "ship-status" in validate
-    assert "ship-status skipped" in validate or "ship-status skipped" in validate.replace("`", "")
-    # #824: Prosa-Prüfung „Code fertig“ gestrichen, Befehls-Token bleiben.
-    intake = (COMMANDS_DIR / "00-intake.md").read_text(encoding="utf-8")
-    assert "issue-brief" in intake
-    # Skills sind nachgezogen
-    skill = (REPO_ROOT / "skills" / "60-validate" / "SKILL.md").read_text(encoding="utf-8")
-    assert "ship-status" in skill

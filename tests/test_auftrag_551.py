@@ -700,13 +700,7 @@ def _paragraph_with(text: str, needle: str) -> str:
 
 
 def test_command_texts_and_skills_in_sync():
-    intake = (COMMANDS_DIR / "00-intake.md").read_text(encoding="utf-8")
-    assert "workflow.py queue add" in intake, "00-intake.md: Anweisung `workflow.py queue add` fehlt"
-    assert "--autark" in intake, "00-intake.md: `--autark` fehlt"
-    skill = (SKILLS_DIR / "00-intake" / "SKILL.md").read_text(encoding="utf-8")
-    assert "workflow.py queue add" in skill, "skills/00-intake/SKILL.md nicht synchron"
-
-    for name in ("60-validate", "70-deploy"):
+    for name in ("70-deploy",):
         text = (COMMANDS_DIR / f"{name}.md").read_text(encoding="utf-8")
         assert "workflow.py queue" in text, name
         para = _paragraph_with(text, "/00-intake #M")

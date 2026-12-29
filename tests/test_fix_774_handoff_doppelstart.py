@@ -291,22 +291,10 @@ def test_broken_state_fails_open(tmp_path):
 
 # --- AC-9 -------------------------------------------------------------------
 
-PHASE_END_FILES = ["10-context.md", "20-analyse.md", "30-write-spec.md", "40-tdd-red.md",
-                   "50-implement.md"]
-
-
 def test_docs_skills_and_version_consistent():
     """AC-9: Phasenende nennt `workflow.py chain` mit dem Marker `CHAIN=`, skills/ synchron,
     #774 im CHANGELOG. #825: Token `CHAIN=` statt Prosa „erste Zeile“; dass die Entscheidung
     in der ersten Zeile steht, prüft test_chain_decision_is_first_line."""
-    for fname in PHASE_END_FILES:
-        for path in (COMMANDS_DIR / fname, SKILLS_DIR / fname[:-3] / "SKILL.md"):
-            assert path.exists(), path
-            lines = [l for l in path.read_text(encoding="utf-8").splitlines()
-                     if "workflow.py chain" in l]
-            assert lines, (str(path), "Phasenende mit `chain` fehlt")
-            assert any("CHAIN=" in l for l in lines), (str(path), "Marker `CHAIN=` fehlt", lines)
-
     res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
                           "--check"], cwd=str(REPO_ROOT), capture_output=True, text=True,
                          timeout=60)

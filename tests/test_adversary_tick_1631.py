@@ -99,7 +99,7 @@ def test_ac6_validate_akzeptiert_checkliste(tmp_path):
 
 
 def test_ac7_befehlstexte_nennen_tick():
-    for rel in ("core/commands/50-implement.md", "core/agents/implementation-validator.md"):
+    for rel in ("core/agents/implementation-validator.md",):
         t = (REPO_ROOT / rel).read_text()
         assert "adversary_dialog.py tick" in t, rel
 

@@ -25,7 +25,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_GLOB = str(REPO_ROOT / "skills" / "*" / "SKILL.md")
-REFERENCE_SKILL = REPO_ROOT / "skills" / "50-implement" / "SKILL.md"
+REFERENCE_SKILL = REPO_ROOT / "skills" / "00-intake" / "SKILL.md"
 
 # Der Snippet-Block reicht von der Kommentarzeile bis inkl. der Fallback-Zuweisung.
 _SNIPPET_RE = re.compile(
@@ -84,7 +84,7 @@ def _write_installed_plugins(home: Path, entries) -> None:
 # ---------------------------------------------------------------------------
 def test_a_json_installpath_wins(tmp_path):
     snippet = extract_snippet(REFERENCE_SKILL)
-    assert snippet, "Snippet konnte nicht aus 50-implement/SKILL.md extrahiert werden"
+    assert snippet, "Snippet konnte nicht aus 00-intake/SKILL.md extrahiert werden"
 
     fake_home = tmp_path / "home"
     install = tmp_path / "cache" / "agent-os-openspec" / "3.7.0"
@@ -187,11 +187,9 @@ def test_d3_user_scope_preferred_over_project(tmp_path):
 # ---------------------------------------------------------------------------
 def test_e_all_skills_share_identical_snippet():
     snippet_files = skills_with_snippet()
-    # Die 14 hook-nutzenden Skills (#1615: Rollen, #1617: dirigent entfernt) müssen alle den Snippet tragen (seit 3.25.0
-    # inkl. 82-test, 83-user-story und 90-retro, die den Workflow beim
-    # Wiedereinstieg mit `#<N>` von der Platte auflösen).
-    assert len(snippet_files) == 14, (
-        f"Erwartet 14 Skills mit Hook-Setup-Snippet, gefunden {len(snippet_files)}: "
+    # Die drei verbliebenen Skills (#1711: Phasenbefehle entfernt) tragen alle den Snippet.
+    assert len(snippet_files) == 3, (
+        f"Erwartet 3 Skills mit Hook-Setup-Snippet, gefunden {len(snippet_files)}: "
         f"{snippet_files}"
     )
 
@@ -201,17 +199,7 @@ def test_e_all_skills_share_identical_snippet():
         assert snip == reference, f"Snippet in {path} weicht von der Referenz ab"
 
 
-def test_e2_non_hook_skills_have_no_snippet():
-    """Skills ohne Hook-Aufrufe tragen bewusst keinen Snippet-Block.
-
-    `/01-feature` plant ein Feature, bevor ein Workflow existiert, und hat keinen
-    Wiedereinstieg (`/00-bug` ist seit #333 entfernt).
-    """
+def test_e2_all_skills_carry_the_snippet():
+    """#1711: Seit dem Rueckbau der Phasenbefehle nutzt jeder Skill Hook-Aufrufe."""
     all_skills = set(glob.glob(SKILLS_GLOB))
-    with_snippet = set(skills_with_snippet())
-    without = all_skills - with_snippet
-    assert sorted(Path(p).parent.name for p in without) == ["01-feature"], sorted(without)
-    for p in without:
-        assert "CLAUDE_PLUGIN_ROOT" not in Path(p).read_text(), (
-            f"{p} sollte keinen Hook-Setup-Block enthalten"
-        )
+    assert all_skills == set(skills_with_snippet()), sorted(all_skills ^ set(skills_with_snippet()))

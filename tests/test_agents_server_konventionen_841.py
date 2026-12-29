@@ -20,11 +20,7 @@ LOCATIONS = {
     "quelle": REPO_ROOT / "core" / "agents",
     "generat": REPO_ROOT / ".claude" / "agents",
 }
-AGENTS = [
-    "developer-agent", "implementation-validator",
-    # #848: planende Agenten, die mit omitClaudeMd starten
-    "bug-investigator", "feature-planner", "spec-writer",
-]
+AGENTS = ["developer-agent", "implementation-validator"]  # Planer-Agenten entfielen mit #1711
 IOS_DIR = REPO_ROOT / "modules" / "ios-swiftui" / "agents"
 IOS_AGENTS = ["bug-investigator", "feature-planner", "implementation-validator"]  # #849
 # #849: ios-Agenten, die nur App-Code schreiben, tragen den Abschnitt nicht.

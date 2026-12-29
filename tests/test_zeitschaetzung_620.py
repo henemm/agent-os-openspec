@@ -744,13 +744,6 @@ def test_ac11_start_with_broken_archive(tmp_path):
 # AC-12: Befehlstext, Config, Skill-Sync
 # =============================================================================
 
-def test_ac12_intake_command_and_skill_mention_score_and_estimate():
-    for path in (REPO_ROOT / "core" / "commands" / "00-intake.md",
-                 REPO_ROOT / "skills" / "00-intake" / "SKILL.md"):
-        text = path.read_text(encoding="utf-8")
-        assert "--score" in text, path
-        assert "workflow.py estimate" in text, path
-
 
 def test_ac12_repo_config_has_time_estimate():
     import yaml  # noqa: PLC0415

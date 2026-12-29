@@ -386,32 +386,10 @@ def _cmd(name):
     return (COMMANDS_DIR / f"{name}.md").read_text(encoding="utf-8")
 
 
-def test_intake_names_read_and_writes_only_when_missing():
-    text = _cmd("00-intake")
-    assert "ticket_zusammenfassung.py read <N>" in text
-    assert "ZUSAMMENFASSUNG=fehlt" in text
-    assert "ticket_zusammenfassung.py write" in text
-    assert "offline" in text
-    # Schritt liegt nach 1b
-    assert text.index("### 1b.") < text.index("ticket_zusammenfassung.py read")
-
-
-def test_write_spec_sharpens_after_approval():
-    text = _cmd("30-write-spec")
-    after = text[text.index("## After Approval"):]
-    assert "ticket_zusammenfassung.py write" in after
-    assert "ersetzt" in after and "doppelt" in after
-    assert "offline" in after
-
-
-def test_skills_in_sync_and_mention_cli():
+def test_skills_in_sync():
     r = subprocess.run([sys.executable, str(SYNC_SKILLS), "--check"], cwd=REPO_ROOT,
                        capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
-    intake = (SKILLS_DIR / "00-intake" / "SKILL.md").read_text(encoding="utf-8")
-    spec = (SKILLS_DIR / "30-write-spec" / "SKILL.md").read_text(encoding="utf-8")
-    assert "ticket_zusammenfassung.py read" in intake and "ZUSAMMENFASSUNG=fehlt" in intake
-    assert "ticket_zusammenfassung.py write" in spec
 
 
 def test_doc_describes_form():

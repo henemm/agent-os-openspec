@@ -12,8 +12,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
-WRITE_SPEC = REPO_ROOT / "core" / "commands" / "30-write-spec.md"
-WRITE_SPEC_SKILL = REPO_ROOT / "skills" / "30-write-spec" / "SKILL.md"
 
 
 def _read(path: Path) -> str:
@@ -49,9 +47,3 @@ def test_green_briefing_without_question_passes_gate():
 
 
 # Wortlaut bewusst festgeschrieben (#817): Freigabe-Regel kommt beim PO an; per Auswahldialog sieht der phase_listener die Freigabe nicht
-def test_write_spec_forbids_dialog_approval():
-    for path in (WRITE_SPEC, WRITE_SPEC_SKILL):
-        text = _read(path)
-        assert "AskUserQuestion" in text, path
-        low = _norm(text)
-        assert "nie per auswahldialog" in low or "nicht per auswahldialog" in low, path

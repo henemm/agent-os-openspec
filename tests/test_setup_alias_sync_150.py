@@ -97,27 +97,12 @@ class TestOverwriteRulesUnchanged:
 
 
 class TestCopyModeVersionPlaceholder:
-    def test_placeholder_is_replaced_in_copied_commands(self, tmp_path, capsys):
-        setup_py.create_directory_structure(tmp_path)
-        setup_py.copy_core_components(tmp_path)
-        capsys.readouterr()
-
-        text = (tmp_path / ".claude" / "commands" / "30-write-spec.md").read_text()
-        assert alias_sync.ALIAS_MARKER not in text  # Befehl, kein Alias
-        assert "{{OPENSPEC_VERSION}}" not in text, "roher Platzhalter im Zielprojekt"
-        assert setup_py.FRAMEWORK_VERSION in text
-
-    def test_source_file_keeps_the_placeholder(self):
-        """Ersetzt wird beim Kopieren, nicht in der Quelle."""
-        source = (REPO_ROOT / "core" / "commands" / "30-write-spec.md").read_text()
-        assert "{{OPENSPEC_VERSION}}" in source
-
     def test_other_commands_are_copied_unchanged(self, tmp_path, capsys):
         setup_py.create_directory_structure(tmp_path)
         setup_py.copy_core_components(tmp_path)
         capsys.readouterr()
 
-        for name in ("50-implement.md", "99-reset.md"):
+        for name in ("70-deploy.md", "80-workflow.md"):
             src = (REPO_ROOT / "core" / "commands" / name).read_text()
             dst = (tmp_path / ".claude" / "commands" / name).read_text()
             assert dst == src, f"{name} darf beim Kopieren nicht veraendert werden"

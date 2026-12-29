@@ -51,12 +51,6 @@ REPLACEMENT_MARKERS = {
 # ALLE Dateien unter core/commands/*.md und skills/*/SKILL.md — siehe
 # "## Known Limitations" der Spec: ein künftiger fünfter Befehl mit eigenen
 # Weckruf-Blöcken soll nicht durch eine hartkodierte Liste durchrutschen.
-REPLACEMENT_PARAGRAPH_FILES = [
-    "20-analyse.md",
-    "30-write-spec.md",
-    "50-implement.md",
-    "60-validate.md",
-]
 
 # Regex fürs erste Zahlen-Argument eines ScheduleWakeup(...)-Aufrufs.
 WAKEUP_INTERVAL_RE = re.compile(r"ScheduleWakeup\(\s*(\d+)")
@@ -143,32 +137,6 @@ def test_timeout_pflicht_marker_removed(path):
 # #825: test_replacement_paragraph_mentions_automatic_recall gestrichen — reine Prosa
 # („automatisch erneut aufgerufen“); den Ersatz-Absatz belegen die TaskList-/TaskStop-Tests
 # (Begründung: docs/artifacts/wortlaut-tests-825/streichungen.md).
-
-
-@pytest.mark.parametrize("name", REPLACEMENT_PARAGRAPH_FILES)
-def test_replacement_paragraph_mentions_task_list(name):
-    """AC-4 (Baustein 2/3): Der Ersatz-Absatz nennt `TaskList` als Weg, um
-    beim nächsten eigenen Zug nachzufassen, ob ein Agent noch aktiv ist.
-    """
-    content = (COMMANDS_DIR / name).read_text(encoding="utf-8")
-    assert REPLACEMENT_MARKERS["task_list"] in content, (
-        f"{name}: Ersatz-Absatz fehlt der Baustein "
-        f"'{REPLACEMENT_MARKERS['task_list']}' — ohne ihn fehlt der "
-        f"Nachfass-Mechanismus, der TIMEOUT-PFLICHT ersetzt."
-    )
-
-
-@pytest.mark.parametrize("name", REPLACEMENT_PARAGRAPH_FILES)
-def test_replacement_paragraph_mentions_task_stop(name):
-    """AC-4 (Baustein 3/3): Der Ersatz-Absatz nennt `TaskStop`, um einen
-    hängenden Agenten tatsächlich zu beenden statt endlos zu warten.
-    """
-    content = (COMMANDS_DIR / name).read_text(encoding="utf-8")
-    assert REPLACEMENT_MARKERS["task_stop"] in content, (
-        f"{name}: Ersatz-Absatz fehlt der Baustein "
-        f"'{REPLACEMENT_MARKERS['task_stop']}' — ohne ihn fehlt das Mittel, "
-        f"einen hängenden Agenten zu beenden statt endlos zu warten."
-    )
 
 
 def test_generated_skills_have_no_drift_from_commands():

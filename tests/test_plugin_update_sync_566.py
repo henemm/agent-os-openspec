@@ -148,7 +148,7 @@ def test_copy_mode_update_still_syncs_hooks_and_commands(tmp_path, fw_copy):
     assert (hooks / "workflow.py").read_bytes() == \
         (fw_copy / "core" / "hooks" / "workflow.py").read_bytes()
     assert (hooks / "bash_gate.py").is_file()
-    assert (cmds / "40-tdd-red.md").is_file()
+    assert (cmds / "70-deploy.md").is_file()
     assert (cmds / "00-intake.md").is_file()
     assert "plugin refresh:" not in r.stdout
     assert "plugin_mode" not in _fv(proj)

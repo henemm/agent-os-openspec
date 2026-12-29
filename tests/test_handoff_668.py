@@ -154,7 +154,7 @@ def test_start_yes_when_mark_fails(tmp_path):
 
 def test_command_texts_handoff_done():
     """AC-6: Befehlstexte nennen HANDOFF_DONE, 80-workflow dokumentiert die Zeilen."""
-    for name in ("60-validate", "70-deploy"):
+    for name in ("70-deploy",):
         for path in (COMMANDS_DIR / f"{name}.md", SKILLS_DIR / name / "SKILL.md"):
             text = path.read_text()
             # #825: nur der Marker, ohne Prosa im Zeichenfenster.

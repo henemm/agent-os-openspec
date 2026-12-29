@@ -132,16 +132,3 @@ def test_bestandsformate_unveraendert():
         ("AC-2", TEXT, f"AC-2: {TEXT}"),
     ]
 
-
-def test_spec_writer_vorlage_enthaelt_erkennbare_acs():
-    """AC-7: Vorlage zeigt nummerierte Eintraege; Generat stimmt ueberein."""
-    def abschnitt(path):
-        text = path.read_text(encoding="utf-8")
-        start = text.index("## Acceptance Criteria")
-        return text[start:text.index("## Architektur-Entscheidung", start)]
-
-    vorlage = abschnitt(REPO / "core" / "agents" / "spec-writer.md")
-    labels = [label for label, _desc, _raw in extract_ac_entries(vorlage)]
-
-    assert labels[:2] == ["AC-1", "AC-2"], vorlage
-    assert abschnitt(REPO / ".claude" / "agents" / "spec-writer.md") == vorlage

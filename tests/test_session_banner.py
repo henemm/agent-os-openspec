@@ -45,7 +45,7 @@ def _plugin(tmp_path: Path, version: str = "9.9.9") -> Path:
     (root / ".claude-plugin" / "plugin.json").write_text(
         json.dumps({"name": "agent-os-openspec", "version": version})
     )
-    for name, text in (("40-tdd-red", SKILL_INVOCABLE), ("50-implement", SKILL_BLOCKED)):
+    for name, text in (("00-intake", SKILL_INVOCABLE), ("70-deploy", SKILL_BLOCKED)):
         (root / "skills" / name).mkdir(parents=True)
         (root / "skills" / name / "SKILL.md").write_text(text)
     return root
@@ -145,13 +145,13 @@ def test_outdated_full_copy_in_project_is_stale(tmp_path):
     home, project = _dirs(tmp_path)
     installed = _installed(tmp_path, home)
     old = SKILL_BLOCKED.replace("Neue", "Alte")
-    (project / ".claude" / "commands" / "50-implement.md").write_text(f"{ALIAS_MARKER}\n{old}")
+    (project / ".claude" / "commands" / "70-deploy.md").write_text(f"{ALIAS_MARKER}\n{old}")
     result = _run(plugin, home, project)
     msg = _message(result)
     ctx = _context(result)
     assert "Veraltete Befehls-Kopien" not in msg
     assert "python3" not in msg
-    assert "50-implement" in ctx
+    assert "70-deploy" in ctx
     assert str(installed / "setup.py") in ctx
     assert "--refresh-aliases" in ctx
     assert "--command-aliases" not in ctx
@@ -164,12 +164,12 @@ def test_copy_with_newer_marker_is_not_reported(tmp_path):
     plugin = _plugin(tmp_path, "3.24.0")
     home, project = _dirs(tmp_path)
     _installed(tmp_path, home)
-    (project / ".claude" / "commands" / "50-implement.md").write_text(
-        _marked("50-implement", SKILL_BLOCKED, "3.25.0")
+    (project / ".claude" / "commands" / "70-deploy.md").write_text(
+        _marked("70-deploy", SKILL_BLOCKED, "3.25.0")
     )
     result = _run(plugin, home, project)
     assert _message(result) == "agent-os-openspec 3.24.0 aktiv"
-    assert "50-implement" not in _context(result)
+    assert "70-deploy" not in _context(result)
 
 
 def test_copy_with_older_marker_points_to_installed_version(tmp_path):
@@ -178,15 +178,15 @@ def test_copy_with_older_marker_points_to_installed_version(tmp_path):
     plugin = _plugin(tmp_path, "3.25.0")
     home, project = _dirs(tmp_path)
     installed = _installed(tmp_path, home, "3.26.2")
-    (project / ".claude" / "commands" / "50-implement.md").write_text(
-        _marked("50-implement", SKILL_BLOCKED, "3.9.0")
+    (project / ".claude" / "commands" / "70-deploy.md").write_text(
+        _marked("70-deploy", SKILL_BLOCKED, "3.9.0")
     )
     result = _run(plugin, home, project)
     msg = _message(result)
     ctx = _context(result)
     assert "Veraltete Befehls-Kopien" not in msg
     assert "python3" not in msg
-    assert "50-implement" in ctx
+    assert "70-deploy" in ctx
     assert str(installed / "setup.py") in ctx
     assert str(plugin / "setup.py") not in ctx
 
@@ -196,13 +196,13 @@ def test_unresolvable_installation_yields_no_setup_py_path(tmp_path):
     plugin = _plugin(tmp_path)
     home, project = _dirs(tmp_path)
     old = SKILL_BLOCKED.replace("Neue", "Alte")
-    (project / ".claude" / "commands" / "50-implement.md").write_text(f"{ALIAS_MARKER}\n{old}")
+    (project / ".claude" / "commands" / "70-deploy.md").write_text(f"{ALIAS_MARKER}\n{old}")
     result = _run(plugin, home, project)
     msg = _message(result)
     ctx = _context(result)
     assert "Veraltete Befehls-Kopien" not in msg
     assert "python3" not in msg
-    assert "50-implement" in ctx
+    assert "70-deploy" in ctx
     assert "/setup.py" not in ctx
 
 
@@ -212,13 +212,13 @@ def test_installation_without_setup_py_yields_no_path(tmp_path):
     home, project = _dirs(tmp_path)
     _installed(tmp_path, home, with_setup=False)
     old = SKILL_BLOCKED.replace("Neue", "Alte")
-    (project / ".claude" / "commands" / "50-implement.md").write_text(f"{ALIAS_MARKER}\n{old}")
+    (project / ".claude" / "commands" / "70-deploy.md").write_text(f"{ALIAS_MARKER}\n{old}")
     result = _run(plugin, home, project)
     msg = _message(result)
     ctx = _context(result)
     assert "Veraltete Befehls-Kopien" not in msg
     assert "python3" not in msg
-    assert "50-implement" in ctx
+    assert "70-deploy" in ctx
     assert "/setup.py" not in ctx
 
 
@@ -226,7 +226,7 @@ def test_installation_without_setup_py_yields_no_path(tmp_path):
 
 def test_start_frischt_veraltete_kopie_in_home_auf(tmp_path):
     """AC-1 (#399):
-    GIVEN eine veraltete markierte Kopie ~/.claude/commands/40-tdd-red.md
+    GIVEN eine veraltete markierte Kopie ~/.claude/commands/00-intake.md
     WHEN der Banner beim Start laeuft
     THEN entspricht sie der geladenen Fassung, die sichtbare Ausgabe meldet
     "Kurzbefehle aktualisiert" und enthaelt keinen Befehl (kein python3/setup.py).
@@ -234,11 +234,11 @@ def test_start_frischt_veraltete_kopie_in_home_auf(tmp_path):
     plugin = _plugin(tmp_path)
     home, project = _dirs(tmp_path)
     _installed(tmp_path, home)
-    target = home / ".claude" / "commands" / "40-tdd-red.md"
+    target = home / ".claude" / "commands" / "00-intake.md"
     old = SKILL_INVOCABLE.replace("false", "true").replace("Neue", "Alte")
     target.write_text(f"{ALIAS_MARKER}\n{old}")
     msg = _message(_run(plugin, home, project))
-    assert target.read_text() == alias_content("40-tdd-red", SKILL_INVOCABLE)
+    assert target.read_text() == alias_content("00-intake", SKILL_INVOCABLE)
     assert find_stale_aliases(plugin / "skills", home / ".claude" / "commands") == []
     assert msg.splitlines()[0] == "agent-os-openspec 9.9.9 aktiv"
     assert "Kurzbefehle aktualisiert" in msg
@@ -255,8 +255,8 @@ def test_start_stuft_kopie_mit_neuerem_marker_nicht_herab(tmp_path):
     """
     plugin = _plugin(tmp_path, "3.24.0")
     home, project = _dirs(tmp_path)
-    target = home / ".claude" / "commands" / "40-tdd-red.md"
-    newer = _marked("40-tdd-red", SKILL_INVOCABLE.replace("Neue", "Neuere"), "3.25.0")
+    target = home / ".claude" / "commands" / "00-intake.md"
+    newer = _marked("00-intake", SKILL_INVOCABLE.replace("Neue", "Neuere"), "3.25.0")
     target.write_bytes(newer.encode())
     msg = _message(_run(plugin, home, project))
     assert target.read_bytes() == newer.encode()
@@ -290,21 +290,21 @@ def test_start_loescht_markierten_alias_entfernter_befehle_nicht_fremde_datei(tm
 
 def test_projekt_kopie_wird_nicht_geschrieben_nur_claude_hinweis(tmp_path):
     """AC-4 (#399):
-    GIVEN eine veraltete markierte Kopie in <projekt>/.claude/commands/50-implement.md
+    GIVEN eine veraltete markierte Kopie in <projekt>/.claude/commands/70-deploy.md
     WHEN der Banner laeuft
     THEN ist die Datei byte-identisch, der Hinweis steht nur in additionalContext.
     """
     plugin = _plugin(tmp_path)
     home, project = _dirs(tmp_path)
     _installed(tmp_path, home)
-    target = project / ".claude" / "commands" / "50-implement.md"
+    target = project / ".claude" / "commands" / "70-deploy.md"
     old = f"{ALIAS_MARKER}\n{SKILL_BLOCKED.replace('Neue', 'Alte')}".encode()
     target.write_bytes(old)
     result = _run(plugin, home, project)
     msg = _message(result)
     assert target.read_bytes() == old
-    assert "50-implement" in _context(result)
-    assert "50-implement" not in msg
+    assert "70-deploy" in _context(result)
+    assert "70-deploy" not in msg
     assert "python3" not in msg
 
 
@@ -317,7 +317,7 @@ def test_source_compact_fuehrt_keine_wartung_aus(tmp_path):
     plugin = _plugin(tmp_path)
     home, project = _dirs(tmp_path)
     _installed(tmp_path, home)
-    target = home / ".claude" / "commands" / "40-tdd-red.md"
+    target = home / ".claude" / "commands" / "00-intake.md"
     old = f"{ALIAS_MARKER}\n{SKILL_INVOCABLE.replace('Neue', 'Alte')}".encode()
     target.write_bytes(old)
     result = _run(plugin, home, project, stdin=json.dumps({"source": "compact"}))
@@ -337,7 +337,7 @@ def test_exception_in_wartung_bleibt_fail_open(tmp_path):
     plugin = _plugin(tmp_path)
     home, project = _dirs(tmp_path)
     cmds = home / ".claude" / "commands"
-    stale = cmds / "40-tdd-red.md"
+    stale = cmds / "00-intake.md"
     stale.write_text(f"{ALIAS_MARKER}\n{SKILL_INVOCABLE.replace('Neue', 'Alte')}")
     (cmds / "00-bug.md").write_text(f"{ALIAS_MARKER}\n# Bug\n")
     stale.chmod(0o444)
@@ -369,22 +369,22 @@ def test_hooks_json_banner_timeout_ist_10():
 # --- Versions-Marker (alias_sync) ---------------------------------------------
 
 def test_alias_version_reads_last_marker_line():
-    text = _marked("50-implement", SKILL_BLOCKED, "3.26.2")
+    text = _marked("70-deploy", SKILL_BLOCKED, "3.26.2")
     assert alias_version(text) == "3.26.2"
     assert alias_version(f"⚙ /x · agent-os-openspec 3.1.0\n{text}") == "3.26.2"
-    assert alias_version(alias_content("50-implement", SKILL_BLOCKED)) is None
+    assert alias_version(alias_content("70-deploy", SKILL_BLOCKED)) is None
     assert alias_version("⚙ /x · agent-os-openspec unbekannt\n") is None
 
 
 def test_version_comparison_is_numeric_not_lexicographic():
     """AC-5: Als String waere '3.9.0' > '3.25.0' — genau der Fehler."""
-    newer = _marked("50-implement", SKILL_BLOCKED, "3.25.0")
-    older = _marked("50-implement", SKILL_BLOCKED, "3.9.0")
+    newer = _marked("70-deploy", SKILL_BLOCKED, "3.25.0")
+    older = _marked("70-deploy", SKILL_BLOCKED, "3.9.0")
     assert is_newer_than(newer, "3.9.0") is True
     assert is_newer_than(older, "3.25.0") is False
     assert is_newer_than(newer, "3.25.0") is False
     # Ohne lesbare Version kein Beweis — also nie unterdruecken.
-    assert is_newer_than(alias_content("50-implement", SKILL_BLOCKED), "3.9.0") is False
+    assert is_newer_than(alias_content("70-deploy", SKILL_BLOCKED), "3.9.0") is False
     assert is_newer_than(newer, None) is False
 
 
@@ -393,8 +393,8 @@ def test_find_stale_aliases_keeps_signature_for_other_callers(tmp_path):
     plugin = _plugin(tmp_path, "3.24.0")
     commands = tmp_path / "cmds"
     commands.mkdir()
-    (commands / "50-implement.md").write_text(_marked("50-implement", SKILL_BLOCKED, "3.25.0"))
-    assert find_stale_aliases(plugin / "skills", commands) == ["50-implement"]
+    (commands / "70-deploy.md").write_text(_marked("70-deploy", SKILL_BLOCKED, "3.25.0"))
+    assert find_stale_aliases(plugin / "skills", commands) == ["70-deploy"]
     assert find_stale_aliases(plugin / "skills", commands, loaded_version="3.24.0") == []
 
 
@@ -402,10 +402,10 @@ def test_current_aliases_and_custom_commands_are_not_flagged(tmp_path):
     plugin = _plugin(tmp_path)
     home, project = _dirs(tmp_path)
     cmds = home / ".claude" / "commands"
-    (cmds / "40-tdd-red.md").write_text(alias_content("40-tdd-red", SKILL_INVOCABLE))
-    (cmds / "50-implement.md").write_text(alias_content("50-implement", SKILL_BLOCKED))
+    (cmds / "00-intake.md").write_text(alias_content("00-intake", SKILL_INVOCABLE))
+    (cmds / "70-deploy.md").write_text(alias_content("70-deploy", SKILL_BLOCKED))
     # Projekteigener Befehl ohne Marker: tabu, auch wenn er anders aussieht.
-    (project / ".claude" / "commands" / "50-implement.md").write_text("# Eigene Fassung\n")
+    (project / ".claude" / "commands" / "70-deploy.md").write_text("# Eigene Fassung\n")
     msg = _message(_run(plugin, home, project))
     assert msg == "agent-os-openspec 9.9.9 aktiv"
 
@@ -464,7 +464,7 @@ def test_garbage_stdin_and_unreadable_alias_do_not_break(tmp_path):
     plugin = _plugin(tmp_path)
     home, project = _dirs(tmp_path)
     # Verzeichnis statt Datei: read_text() wirft — der Banner muss trotzdem laufen.
-    (home / ".claude" / "commands" / "40-tdd-red.md").mkdir()
+    (home / ".claude" / "commands" / "00-intake.md").mkdir()
     result = _run(plugin, home, project, stdin="kein json {")
     assert _message(result).startswith("agent-os-openspec 9.9.9 aktiv")
 
@@ -512,7 +512,7 @@ def test_worktree_notice_survives_framework_off(tmp_path):
     plugin = _plugin(tmp_path)
     home, project = _dirs(tmp_path)
     _installed(tmp_path, home)
-    target = home / ".claude" / "commands" / "40-tdd-red.md"
+    target = home / ".claude" / "commands" / "00-intake.md"
     old = f"{ALIAS_MARKER}\n{SKILL_INVOCABLE.replace('Neue', 'Alte')}".encode()
     target.write_bytes(old)
     for config, env in ((_WORKTREE_OFF + _FRAMEWORK_OFF, {}),

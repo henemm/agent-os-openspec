@@ -97,70 +97,8 @@ def test_qa_stamp_changes_no_state(tmp_path):
 
 # --- AC-2 bis AC-4: Befehlstext, slim Step 1 ---------------------------------
 
-def _step1() -> str:
-    text = COMMAND.read_text(encoding="utf-8")
-    m = re.search(r"^### Step 1\b.*?(?=^### Step 2\b)", text, re.S | re.M)
-    assert m, "Step 1 nicht gefunden"
-    return m.group(0)
-
-
-def _slim_block() -> str:
-    """#823: der slim-Pfad ab dem Aufruf `workflow.py process-mode` bis zur naechsten
-    Ueberschrift; Anker ist der Befehl, nicht der Ueberschriften-Wortlaut."""
-    text = COMMAND.read_text(encoding="utf-8")
-    m = re.search(r"workflow\.py process-mode.*?(?=^#|\Z)", text, re.S | re.M)
-    assert m, "`workflow.py process-mode` fehlt in 60-validate.md"
-    return m.group(0)
-
-
-def test_step1_starts_no_agent():
-    """AC-2: slim Step 1 startet keinen Teilagenten mehr (#823: Prosa-Verbot gestrichen)."""
-    assert "Agent(" not in _slim_block()
-
-
-def test_step1_uses_qa_stamp_and_runs_only_if_not_ok():
-    """AC-2: qa-stamp zuerst, --run haengt am Stempel, Testzahl aus der Stempel-Datei.
-
-    #823: ohne Regex `nur|ungleich`; die Bedingung steckt in der Zeile mit beiden Token.
-    """
-    block = _slim_block()
-    assert "workflow.py qa-stamp" in block
-    assert "QA_STAMP=ok" in block
-    assert any("qa_gate.py --run" in ln and "QA_STAMP" in ln for ln in block.splitlines()), block
-    assert "test-run-output.txt" in block or "output_path" in block
-
-
-def test_step1_scope_check_in_main_context():
-    """AC-3: Scope-Check per `git diff --stat` im Hauptkontext (#823: nur das Token)."""
-    assert "git diff --stat" in _slim_block()
-
-
-def test_step1_ac_proof_via_adversary_dialog():
-    """AC-4: AC-Erfuellung gilt als belegt durch adversary_dialog.py validate."""
-    step1 = _step1()
-    assert "adversary_dialog.py validate" in step1
-    assert "AC" in step1
-
-
-def test_full_path_unchanged():
-    """VALIDATE_AGENTS=full verweist weiter auf die Hintergrund-Doku (#823: nur Token)."""
-    block = _slim_block()
-    assert "VALIDATE_AGENTS=full" in block
-    assert "docs/befehle/60-validate.md" in block
-    assert "VALIDATE_AGENTS=full" in BACKGROUND.read_text(encoding="utf-8")
-
 
 # --- AC-5: Doku, Skill-Generat, CHANGELOG, Version ---------------------------
-
-def test_background_doc_names_qa_stamp():
-    assert "qa-stamp" in BACKGROUND.read_text(encoding="utf-8")
-
-
-def test_skill_matches_generator():
-    r = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"), "--check"],
-                       capture_output=True, text=True, cwd=str(REPO_ROOT))
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert "qa-stamp" in SKILL.read_text(encoding="utf-8")
 
 
 def test_changelog_names_795():

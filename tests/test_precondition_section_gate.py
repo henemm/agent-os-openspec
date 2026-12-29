@@ -378,10 +378,7 @@ def _doc_section(rel: str, start: str, end: str) -> str:
 
 
 def test_ac10_docs_mention_precondition_section_duty():
-    """AC-10 — ECHTES RED: keiner der beiden Anleitungstexte nennt die Pflicht heute."""
-    step8a = _doc_section("core/commands/50-implement.md", r"^#### 8a\.", r"^#{3,4} ")
-    assert "precondition_origins.py" in step8a, "50-implement.md Step 8a: Aufruf fehlt"
-    assert "default_lang" in step8a, "50-implement.md Step 8a: Bedingung default_lang fehlt"
+    """AC-10 — ECHTES RED: der Agententext nennt die Pflicht."""
     validator = (REPO_ROOT / "core/agents/implementation-validator.md").read_text()
     assert SECTION in validator, "implementation-validator.md nennt die Sektion nicht wörtlich"
     for col in ("Bedingung davor", "Test für diesen Weg"):
