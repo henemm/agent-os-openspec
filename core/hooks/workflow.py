@@ -172,6 +172,12 @@ def cmd_melden(args: list[str]) -> None:
     sys.exit(melden.main(args))
 
 
+def cmd_neustarten(args: list[str]) -> None:
+    """`neustarten <Adresse>` (#1757): ruhende Sitzung per /restart auf neue Version bringen."""
+    import neustarten
+    sys.exit(neustarten.main(args))
+
+
 def cmd_deploy_config(args: list[str]) -> None:
     """Deploy-Ablauf des Projekts aus `deploy:` in der Projekt-Config (#81). Rein lesend.
 
@@ -988,6 +994,7 @@ COMMANDS = {
     "deploy-config": cmd_deploy_config,
     "close-self": cmd_close_self,
     "melden": cmd_melden,
+    "neustarten": cmd_neustarten,
     "handoff": cmd_handoff,
     "claim": cmd_claim,
     "context": cmd_context,

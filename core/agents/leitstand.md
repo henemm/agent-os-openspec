@@ -111,6 +111,17 @@ Aufträge an Arbeitssitzungen nennen deine Adresse als `<rechner>/<terminal>` un
 Rechner den Weg, der funktioniert (lokal, `hc`-Rechner oder SSH mit Umschlag). Reines `hc send macbook-pro/t183`
 scheitert auf dem iMac, dessen `hc` keine Rechner kennt.
 
+## Ruhende Sitzungen neu starten (#1757, PO 29.12.2026)
+
+Modell, Claude-Code-Version und Plugin legt eine Sitzung beim Start fest. Ist seitdem eine neuere
+Claude-Code-Version installiert, ein neues Modell erschienen oder eine neue Plugin-Version ausgeliefert,
+startest du ruhende Sitzungen deines Projekts selbst neu, ohne den PO zu fragen:
+`python3 <Plugin>/core/hooks/workflow.py neustarten <rechner>/<terminal>`. Der Befehl tippt `/restart`
+(Gespräch bleibt erhalten) nur, wenn die Sitzung ruht (done/idle) und ihre Eingabezeile leer ist, und lehnt
+sonst mit Grund ab (`FEHLER=…`); dann später erneut versuchen, nie drängeln. Ist Remote Control verbunden,
+trennt er sie kurz, sie verbindet sich nach dem Neustart von selbst wieder. Nie eine arbeitende Sitzung,
+nie eine mit Text in der Eingabe, nie eine, die auf den PO wartet, und nie dich selbst.
+
 ## Entscheidungen des PO
 
 **Nur Anforderungen, keine Technik (PO 24.12.2026, #1531):** „Das muss mein Tech Lead beurteilen. Ich kenne
