@@ -315,29 +315,6 @@ def test_parse_ampel_everything_else_is_red():
 
 # --- AC-17 ------------------------------------------------------------------
 
-def test_herdr_report_next_auto(inproc):
-    """AC-17: Auto-Schritt -> tokens.next == "auto"; Freigabe-Schritt -> "approved"."""
-    import herdr_bridge  # noqa: PLC0415
-    root = inproc.root
-    briefing_sha = _write_inproc_briefing(root)
-
-    def report(ampel):
-        d = {"name": "feat-470-demo", "current_phase": "phase3_spec",
-             "spec_file": REL_SPEC}
-        if ampel:
-            d["po_briefing"] = {"file": REL_BRIEFING, "ampel": ampel,
-                                "briefing_sha256": briefing_sha}
-        return herdr_bridge.build_report(d)
-
-    (root / "openspec.yaml").write_text("autonomy:\n  mode: auto\n")
-    inproc.reset()
-    assert report("green")["tokens"]["next"] == "auto"
-    assert report("red")["tokens"]["next"] == "approved"
-    assert report(None)["tokens"]["next"] == "approved"
-
-    (root / "openspec.yaml").write_text("autonomy:\n  mode: manual\n")
-    inproc.reset()
-    assert report("green")["tokens"]["next"] == "auto"  # #1497
 
 
 # --- AC-18 ------------------------------------------------------------------

@@ -77,7 +77,7 @@ REMOVED_BRIDGE_SYMBOLS = ("maybe_auto_clear", "spawn_auto_clear", "run_auto_clea
                           "auto_clear_enabled", "_auto_clear_config", "_Runner",
                           "has_clear_marker", "resolve_command_form", "read_signal")
 # #1383: open_plan_pane*, run_plan_pane, run_plan_pane_close sind entfernt.
-KEPT_BRIDGE_SYMBOLS = ("report_workflow", "report_active", "clear")
+KEPT_BRIDGE_SYMBOLS = ("report_active", "clear")
 REMOVED_WORKFLOW_SYMBOLS = ("AUTO_CLEAR_BOUNDARIES", "_boundary_timestamp",
                             "_note_transition_boundary", "_record_auto_clear_boundary")
 REMOVED_GUARD_SYMBOLS = ("_record_activity",)

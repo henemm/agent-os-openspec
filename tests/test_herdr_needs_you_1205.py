@@ -50,29 +50,15 @@ def wf(monkeypatch):
         data = None
         state = None
         fehler = None
-        kwargs_calls = []
 
     z = Zustand()
-    z.kwargs_calls = []
 
     def lesen():
         if z.fehler is not None:
             raise z.fehler
         return None if z.data is None else (z.data.get("name", "demo"), dict(z.data))
 
-    def kwargs(data):
-        z.kwargs_calls.append(data)
-        return {"deploy": "off", "autonomous": False, "queue_next": None, "autark": False,
-                "self_driven": False, "auto_mode": False, "suggest": None, "partial": None}
-
-    real_end_state = workflow.end_state
-
-    def end_state(data, **kw):
-        return z.state if z.state is not None else real_end_state(data, **kw)
-
     monkeypatch.setattr(workflow, "read_active_workflow_fast", lesen)
-    monkeypatch.setattr(workflow, "end_state_kwargs", kwargs)
-    monkeypatch.setattr(workflow, "end_state", end_state)
     return z
 
 

@@ -37,13 +37,6 @@ def _phase3(**extra) -> dict:
 
 # --- AC-1 --------------------------------------------------------------------------
 
-def test_ac1_auto_mode_without_briefing_is_waiting_not_you():
-    data = _phase3()
-    assert workflow.next_step(data) == workflow.APPROVAL_STEP, "Vorbedingung: Freigabeschritt"
-    state = workflow.end_state(data, auto_mode=True)
-    assert state["kind"] == "waiting", state
-    assert state["line"].startswith(WAITING_1487), state["line"]
-    assert state["line"] == workflow.END_WAITING.format("Claude schreibt das PO-Briefing")
 
 
 # --- AC-4 --------------------------------------------------------------------------
@@ -51,10 +44,6 @@ def test_ac1_auto_mode_without_briefing_is_waiting_not_you():
 
 # --- AC-5 --------------------------------------------------------------------------
 
-def test_ac5_manual_mode_without_briefing_stays_you():
-    state = workflow.end_state(_phase3(), auto_mode=False)
-    assert state["kind"] == "you", state
-    assert "approved" in state["line"], state["line"]
 
 
 # --- AC-3 --------------------------------------------------------------------------
@@ -69,24 +58,6 @@ def _clear_caches():
                 clear()
 
 
-def test_ac3_app_turn_is_not_du_in_auto_mode_without_briefing(tmp_path, monkeypatch):
-    proj = tmp_path / "proj"
-    (proj / ".claude").mkdir(parents=True)
-    (proj / "_home").mkdir()
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(proj))
-    monkeypatch.setenv("HOME", str(proj / "_home"))
-    monkeypatch.setenv("OPENSPEC_AUTONOMY", "auto")
-    import herdr_bridge  # noqa: PLC0415
-    _clear_caches()
-    try:
-        assert workflow._auto_mode_flag() is True, "Vorbedingung: Auto-Modus"
-        report = herdr_bridge.build_report(_phase3())
-        assert report is not None
-        turn = herdr_bridge._app_turn(report["tokens"])
-    finally:
-        monkeypatch.undo()
-        _clear_caches()
-    assert turn != "du", report["tokens"]
 
 
 # --- AC-2 --------------------------------------------------------------------------

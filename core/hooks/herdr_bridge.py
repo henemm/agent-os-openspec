@@ -39,9 +39,9 @@ Plan-Panes. Sperre `.claude/herdr_handoff_cleanup_<pane>.lock`, immer Exit 0.
 #706: Er beobachtet bis 12 h (`_hc_watch`), solange beide Sitzungen existieren; zusaetzlich
 schliesst die Nachfolgerin selbst: `workflow.py handoff --close-prev` (`close_predecessor`).
 
-#1114: In der neuen Herdr-App (`herdr_env.umgebung() == "hc"`) melden `report_workflow`,
-`report_active` und `clear` denselben Stand als Labels `openspec.*` am eigenen Terminal
-(`hc label`, `_app_*`). Fernstart gibt es nur im alten herdr.
+#1114: In der neuen Herdr-App (`herdr_env.umgebung() == "hc"`) raeumen `report_active`
+und `clear` die Labels `openspec.*` am eigenen Terminal (`hc label`, `_app_*`); die
+Workflow-Meldung (`report_workflow`, `build_report`) ist mit #1712 entfernt.
 
 #1116: Dort laufen auch Start und Uebergabe (`start_session`, `handoff-cleanup`,
 `close_predecessor`): Kennung ist die Terminal-ID (`eigene_sitzung`), gesteuert wird ueber
@@ -55,29 +55,11 @@ import shutil
 import subprocess
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 
 _HOOK_DIR = Path(__file__).resolve().parent
 
-TOKEN_NAMES = ("workflow", "issue", "phase", "step", "next", "state", "spur", "wartet",
-               "wartet_bis")
-# Endzustand (#550) als Seitenleisten-Token: dieselbe Quelle wie Chat und Plan.
-STATE_TOKENS = {"done": "erledigt", "waiting": "läuft", "you": "du"}
 MAX_LEN = 80  # Herdr kappt Titel/Token-Werte ohnehin bei 80 Zeichen
-
-# Kurzlabels der Sidebar. phase0_idle, phase8_complete und Unbekanntes fehlen
-# bewusst: dort gibt es keinen laufenden Stand anzuzeigen -> Clear.
-STEP_LABELS = {
-    "phase1_context": "CONTEXT",
-    "phase2_analyse": "ANALYSE",
-    "phase3_spec": "SPEC",
-    "phase4_approved": "APPROVED",
-    "phase5_tdd_red": "TDD-RED",
-    "phase6_implement": "IMPLEMENT",
-    "phase6b_adversary": "ADVERSARY",
-    "phase7_validate": "VALIDATE",
-}
 
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
@@ -137,121 +119,6 @@ def _launch(binary: str, args, wait: bool, timeout: float):
         return None
 
 
-def _spur_token(workflow) -> str:
-    """Spur (#591) aus dem Auftrag, nur lesend; "" ohne Spur oder bei Fehlern."""
-    try:
-        auftrag = workflow.read_auftrag()
-        return _clean((auftrag or {}).get("spur") or "")
-    except Exception:
-        return ""
-
-
-def _wartet(data: dict) -> str:
-    """Gueltiger Wartevermerk (#1011, Regel in `workflow.waiting_note`)."""
-    if str(_HOOK_DIR) not in sys.path:
-        sys.path.insert(0, str(_HOOK_DIR))
-    import workflow  # Lazy: workflow.py importiert diese Datei (zirkulaer vermeiden)
-    return workflow.waiting_note(data)
-
-
-def _wartet_bis(data: dict) -> str:
-    """ISO-Frist aus `waiting_until` (#902); leer ohne gueltige Frist oder anderem Wartegrund."""
-    frist = data.get("waiting_until")
-    if not isinstance(frist, dict) or not _wartet(data):  # #1011: veralteter Vermerk
-        return ""
-    if frist.get("fuer") != data.get("waiting_on"):
-        return ""
-    try:
-        bis = datetime.fromisoformat(str(frist.get("bis") or ""))
-    except ValueError:
-        return ""
-    return _clean(bis.isoformat()) if bis.tzinfo is not None else ""
-
-
-def build_report(data) -> "dict | None":
-    """Titel + Tokens fuer den Workflow-Stand; None = Clear statt Report."""
-    if not isinstance(data, dict):
-        return None
-    phase = data.get("current_phase")
-    step = STEP_LABELS.get(phase) if isinstance(phase, str) else None
-    if str(_HOOK_DIR) not in sys.path:
-        sys.path.insert(0, str(_HOOK_DIR))
-    import workflow  # Lazy: workflow.py importiert diese Datei (zirkulaer vermeiden)
-
-    if step is None and phase == "phase8_complete" and workflow._ship_pending(data):
-        step = "SHIP"  # #612: Code fertig, Auslieferung laeuft noch -> kein Clear
-    if step is None and phase != "phase8_complete":
-        return None
-    # #555: dieselben Auftrags-Argumente wie `endstate` und Plan; #1072: in Phase 8
-    # ohne offene Auslieferung auch Deploy-Modus und `deploy.autonomous`
-    kw = workflow.end_state_kwargs(data) if step is None else workflow.queue_end_args(data)
-    es = workflow.end_state(data, **kw)
-    if step is None and _deploy_fixing(workflow, data, kw, es):
-        step = "DEPLOY"  # #1072: Claude behebt bzw. wiederholt das Deploy selbst
-    if step is None:
-        return None
-
-    name = str(data.get("name") or "")
-    issue = workflow.workflow_issue_number(data) or ""  # #513: State-Feld vor Name
-    phase_nr = f"{workflow.PHASE_NUMBERS[phase]}/{workflow.TOTAL_PHASES}"
-    fixing = es["kind"] == "waiting" and bool(es["cmd"])  # #1072: Befehl fuer den Dirigenten
-    head = f"#{issue}" if issue else name
-    return {
-        "title": _clean(f"{head} {phase_nr} {step}"),
-        "tokens": {
-            "workflow": _clean(name),
-            "issue": _clean(issue),
-            "phase": _clean(phase_nr),
-            "step": _clean(step),
-            "next": _clean(es["cmd"] if fixing else _next_token(workflow, data)),
-            "state": STATE_TOKENS.get(es["kind"], "du"),
-            # #591: nur Anzeige, die Hoheit ueber die Spur liegt beim Framework
-            "spur": _spur_token(workflow),
-            # #913: echtes Warten (CI, Hintergrund, frische Sitzung), leer ohne `waiting_on`
-            "wartet": "" if fixing else _clean(_wartet(data)),  # #1011, #1072
-            "wartet_bis": "" if fixing else _wartet_bis(data),  # #902: geplante Wartefrist
-        },
-        "briefing": _briefing_pfad(workflow, data),  # #1344: nur fuer die neue App, kein Token
-    }
-
-
-def _briefing_pfad(workflow, data: dict) -> str:
-    """#1344: absoluter Pfad des Briefings, solange die Anforderungs-Freigabe aussteht; sonst leer."""
-    entry = data.get("po_briefing")
-    if data.get("current_phase") != "phase3_spec" or not isinstance(entry, dict) or not entry.get("file"):
-        return ""
-    try:
-        pfad = str(workflow._worktree_first_path(str(entry["file"])).resolve())
-    except Exception:
-        return ""
-    return "" if _CONTROL_RE.search(pfad) else pfad  # ungekuerzt: ein Pfad ist nur ganz brauchbar
-
-
-def _next_token(workflow, data: dict) -> str:
-    """Token `next` aus dem naechsten Schritt (#470, #781, #794)."""
-    nxt = workflow.expected_footer_command(data) or ""
-    if nxt and not nxt.startswith("/"):
-        # Freitext-Schritt: "Auto-..." fuehrt Claude selbst aus (#470),
-        # sonst ist es die Freigabe-Phrase des PO.
-        nxt = "auto" if nxt.startswith("Auto-") else "approved"
-        if data.get("workflow_type") == "direct":
-            nxt = ""  # #781 F002: Direkt-Weg, Claude arbeitet, keine PO-Freigabe
-        if nxt == "approved" and workflow.next_step(data) == workflow.ESCALATION_STEP:
-            nxt = ""  # #794/#1081: Leitstand/PO nach drittem BROKEN, kein Freigabe-Wort
-        if nxt == "approved" and data.get("spec_leitstand"):
-            nxt = ""  # #1368: der Leitstand gibt die Spec frei, nicht der PO
-    return nxt
-
-
-def _deploy_fixing(workflow, data: dict, kw: dict, es: dict) -> bool:
-    """#1072: Stand `DEPLOY` in Phase 8 — Auto-Modus, `deploy.autonomous`, Deploy
-    konfiguriert, `deploy_status` failed/running und Endzustand ⏳."""
-    return (kw.get("auto_mode") is True and kw.get("autonomous") is True
-            and workflow._plan_deploy_mode(kw.get("deploy")) == "configured"
-            and data.get("deploy_status") in ("failed", "running")
-            and es["kind"] == "waiting")
-
-
 # --- Neue Herdr-App (#1114) --------------------------------------------------
 
 APP_LABELS = ("ticket", "phase", "step", "next", "turn", "briefing")  # #1344: briefing
@@ -297,23 +164,11 @@ def _app_modul(binary: str):
     return herdr_app
 
 
-def _app_turn(tokens: dict) -> str:
-    """Wer ist am Zug: wartet | claude | du. Der Endzustand entscheidet zuerst: ein
-    Vermerk zaehlt nicht, wenn z. B. die Auslieferung gescheitert und der PO dran ist."""
-    if tokens["state"] != STATE_TOKENS["waiting"]:
-        return "du"
-    return "wartet" if tokens["wartet"] else "claude"
-
-
-def _app_labels(target: "tuple[str, str]", report: "dict | None", behalte: tuple = ()) -> None:
-    """Alle Labels in einem Aufruf setzen; leerer Wert (report None) entfernt sie."""
-    werte = {}
-    if report is not None:
-        tokens = report["tokens"]
-        werte = {"ticket": tokens["issue"], "phase": tokens["phase"], "step": tokens["step"],
-                 "next": tokens["next"], "turn": _app_turn(tokens), "briefing": report.get("briefing", "")}
+def _app_labels(target: "tuple[str, str]", behalte: tuple = ()) -> None:
+    """Alle Labels `openspec.*` ausser `behalte` in einem Aufruf entfernen (#1712: ohne
+    Workflow gibt es keinen Stand mehr zu melden)."""
     binary, terminal = target
-    args = ["label", terminal] + [f"openspec.{k}={werte.get(k, '')}" for k in APP_LABELS if k not in behalte]
+    args = ["label", terminal] + [f"openspec.{k}=" for k in APP_LABELS if k not in behalte]
     # Synchron: `hc label` kennt keine Sequenznummer, eine abgeloeste aeltere Meldung
     # koennte sonst nach der neueren ankommen und geraeumte Labels wieder setzen
     _launch(binary, args, True, APP_TIMEOUT_S)
@@ -324,17 +179,7 @@ def clear() -> None:
     try:
         app = _app_target()
         if app is not None:
-            _app_labels(app, None)
-    except Exception:
-        pass
-
-
-def report_workflow(data) -> None:
-    """Stand des Workflows melden; ohne anzeigbaren Stand -> Clear."""
-    try:
-        app = _app_target()
-        if app is not None:
-            _app_labels(app, build_report(data))
+            _app_labels(app)
     except Exception:
         pass
 
@@ -344,7 +189,7 @@ def report_active() -> None:
     try:
         app = _app_target()
         if app is not None:
-            _app_labels(app, None, ("ticket",))
+            _app_labels(app, ("ticket",))
     except Exception:
         pass
 

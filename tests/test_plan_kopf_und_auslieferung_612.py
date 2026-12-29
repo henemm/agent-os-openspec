@@ -200,21 +200,6 @@ def _gh_calls(log: Path) -> list:
 # =============================================================================
 
 
-def test_waiting_on_and_queue_interplay():
-    wf = _wf()
-    # waiting_on gewinnt gegen offen/laufend, nicht gegen fehlgeschlagen
-    es = wf.end_state(_data(ship_status="open", waiting_on="CI"))
-    assert es["kind"] == "waiting" and es["line"] == f"⏳ Läuft noch: CI{WAIT_TAIL}"
-    es = wf.end_state(_data(ship_status="failed", waiting_on="CI"))
-    assert es["kind"] == "you" and "Auslieferung fehlgeschlagen" in es["line"]
-    # Naechstes Issue aus dem Auftrag erst nach der Auslieferung
-    es = wf.end_state(_data(ship_status="running"), queue_next=77, autark=True)
-    assert es["kind"] == "waiting" and "Auslieferung" in es["line"], es
-    es = wf.end_state(_data(ship_status="done"), queue_next=77, autark=True)
-    assert "#77" in es["line"], es
-    # queue_end_args liefert auto_mode (Default False)
-    args = wf.queue_end_args(_data())
-    assert args.get("auto_mode") is False, args
 
 
 def test_ship_py_reports_status(tmp_path, monkeypatch):
@@ -328,16 +313,3 @@ def test_1133_branch_beats_owner(tmp_path):
     assert owned.read_bytes() == before
 
 
-def test_herdr_sidebar_shows_pending_ship():
-    hb = _bridge()
-    wf = _wf()
-    # Phase 8 ohne Marker leert die Leiste weiterhin (#466/#550)
-    assert hb.build_report(_data()) is None
-    for status, state in (("open", "du"), ("running", "läuft"), ("failed", "du")):
-        rep = hb.build_report(_data(ship_status=status))
-        assert rep is not None, status
-        assert rep["tokens"]["step"] == "SHIP", rep
-        assert rep["tokens"]["state"] == state, (status, rep)
-        assert rep["tokens"]["state"] == {"done": "erledigt", "waiting": "läuft", "you": "du"}[
-            wf.end_state(_data(ship_status=status), **wf.queue_end_args(_data()))["kind"]]
-    assert hb.build_report(_data(ship_status="done")) is None

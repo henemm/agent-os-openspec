@@ -250,55 +250,14 @@ def setup(tmp_path):
 
 # --- AC-12 ------------------------------------------------------------------
 
-def test_phase_mapping_table():
-    bridge = _bridge()
-    expected = {
-        "phase1_context": ("1/8", "CONTEXT"),
-        "phase2_analyse": ("2/8", "ANALYSE"),
-        "phase3_spec": ("3/8", "SPEC"),
-        "phase4_approved": ("4/8", "APPROVED"),
-        "phase5_tdd_red": ("5/8", "TDD-RED"),
-        "phase6_implement": ("6/8", "IMPLEMENT"),
-        "phase6b_adversary": ("6/8", "ADVERSARY"),
-        "phase7_validate": ("7/8", "VALIDATE"),
-    }
-    for phase, (nr, step) in expected.items():
-        report = bridge.build_report({"name": "feat-466-demo", "current_phase": phase})
-        assert report is not None, phase
-        assert report["tokens"]["phase"] == nr, phase
-        assert report["tokens"]["step"] == step, phase
-        assert report["title"] == f"#466 {nr} {step}", phase
-        assert set(report["tokens"]) == set(TOKEN_NAMES), phase
-    for phase in ("phase8_complete", "phase0_idle", "phase99_unknown"):
-        assert bridge.build_report({"name": "feat-466-demo", "current_phase": phase}) is None, phase
 
 
 # --- AC-13 ------------------------------------------------------------------
 
-def test_next_token_freetext_and_length_limit():
-    bridge = _bridge()
-    free = bridge.build_report({"name": "feat-466-demo", "current_phase": "phase3_spec",
-                                "spec_file": "docs/specs/x.md"})
-    assert free["tokens"]["next"] == "approved"
-    slash = bridge.build_report({"name": "feat-466-demo", "current_phase": "phase6_implement"})
-    assert slash["tokens"]["next"] == "/50-implement #466"
-    long_name = "feat-466-a\x07b" + "x" * 200
-    rep = bridge.build_report({"name": long_name, "current_phase": "phase6_implement"})
-    assert len(rep["title"]) <= 80
-    for key, value in rep["tokens"].items():
-        assert len(value) <= 80, (key, len(value))
-        assert all(ord(c) >= 0x20 for c in value), (key, value)
-    assert all(ord(c) >= 0x20 for c in rep["title"])
-    assert rep["tokens"]["workflow"].startswith("feat-466-a")
 
 
 # --- AC-14 ------------------------------------------------------------------
 
-def test_title_without_issue_uses_workflow_name():
-    bridge = _bridge()
-    rep = bridge.build_report({"name": "demo-login", "current_phase": "phase5_tdd_red"})
-    assert rep["title"] == "demo-login 5/8 TDD-RED"
-    assert rep["tokens"]["issue"] == ""
 
 
 # --- AC-15 ------------------------------------------------------------------

@@ -145,58 +145,10 @@ def _sidebar(proj: Path, data: dict) -> dict:
 
 # --- AC-3 -------------------------------------------------------------------
 
-def test_non_string_deploy_note_ignored():
-    wf = _wf()
-    expected = f"❗ Du: /70-deploy #{ISSUE} — Deploy fehlgeschlagen, bitte neu anstoßen"
-    for note in (["timeout", "ssh"], 42, {"reason": "x"}, 3.5, True):
-        es = wf.end_state(_data(deploy_status="failed", deploy_note=note),
-                          deploy="configured")
-        line = es["line"]
-        assert es["kind"] == "you", (note, es)
-        assert line == expected, (note, line)
-        assert "[" not in line and "{" not in line and "(" not in line, (note, line)
-
-    # Ein String bleibt erlaubt
-    es = wf.end_state(_data(deploy_status="failed", deploy_note="timeout"),
-                      deploy="configured")
-    assert "Deploy fehlgeschlagen (timeout), bitte neu anstoßen" in es["line"], es
 
 
 # --- AC-4 -------------------------------------------------------------------
 
-def test_self_driven_open_step_is_waiting():
-    wf = _wf()
-    for phase, extra in EARLY_SLASH.items():
-        data = _data(phase=phase, **extra)
-        step = wf.next_step(data)
-        assert step and step.startswith("/"), (phase, step)
-        cmd = wf.expected_footer_command(data)
-
-        es = wf.end_state(data, self_driven=True)
-        assert es["kind"] == "waiting", (phase, es)
-        assert es["cmd"] == cmd, (phase, es)
-        assert es["line"] == _self_line(cmd), (phase, es)
-        assert "❗" not in es["line"], (phase, es)
-
-        # Ohne autarken Auftrag bzw. manual: unveraendert ❗ wie in #550
-        es = wf.end_state(data, self_driven=False)
-        assert es["kind"] == "you", (phase, es)
-        assert es["line"].startswith(f"❗ Du: {cmd} — "), (phase, es)
-        assert wf.end_state(data) == es, phase
-
-    # Freigabe-Wort bleibt ❗ auch mit self_driven
-    data = _data(phase="phase3_spec", spec_file="docs/specs/x.md")
-    es = wf.end_state(data, self_driven=True)
-    assert es["kind"] == "you", es
-    assert es["line"].startswith("❗ Du: "), es
-    assert "approved" in es["line"], es
-
-    # Phase 8 (ohne Deploy) bleibt ✅ — self_driven betrifft nur Phasen < 8
-    es = wf.end_state(_data(), deploy="off", self_driven=True)
-    assert es["kind"] == "done", es
-    es = wf.end_state(_data(phase="phase6_implement"), archived=True, deploy="off",
-                      self_driven=True)
-    assert es["kind"] == "done", es
 
 
 # --- AC-5 -------------------------------------------------------------------
@@ -204,27 +156,6 @@ def test_self_driven_open_step_is_waiting():
 
 # --- AC-6 -------------------------------------------------------------------
 
-def test_end_state_ignores_own_issue_in_queue_next():
-    wf = _wf()
-    data = _data()
-    for autark in (True, False):
-        for own in (ISSUE, str(ISSUE)):
-            for archived in (False, True):
-                es = wf.end_state(data, archived=archived, deploy="off",
-                                  queue_next=own, autark=autark)
-                assert es["kind"] == "done", (autark, own, archived, es)
-                assert es["line"].startswith("✅ Erledigt: "), es
-                assert f"#{ISSUE} aus deinem Auftrag" not in es["line"], es
-                assert f"/00-intake #{ISSUE}" not in es["line"], es
-                assert es["cmd"] is None, es
-
-    # Fremde Nummer bleibt die Auftragszeile
-    es = wf.end_state(data, deploy="off", queue_next=556, autark=True)
-    assert es["kind"] == "waiting", es
-    assert es["line"] == f"⏳ Läuft noch: Claude startet #556 aus deinem Auftrag{WAIT_TAIL}", es
-    es = wf.end_state(data, deploy="off", queue_next=556, autark=False)
-    assert es["kind"] == "you", es
-    assert es["line"] == "❗ Du: /00-intake #556 — nächstes Issue aus deinem Auftrag", es
 
 
 # --- AC-7 -------------------------------------------------------------------

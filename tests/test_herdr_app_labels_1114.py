@@ -218,44 +218,12 @@ def test_sitzungsstart_ohne_workflow_raeumt(welt):
     assert _settled(welt.log) == [[a for a in CLEAR_CALL if a != "openspec.ticket="]]
 
 
-def test_clear_nach_langsamer_meldung_kommt_zuletzt_an(monkeypatch, welt):
-    welt.apply(monkeypatch, STUB_DELAY_FIRST="0.4")
-    bridge = _modul("herdr_bridge")
-    bridge.report_workflow({"name": NAME, "current_phase": "phase5_tdd_red"})
-    bridge.clear()
-    time.sleep(0.4)
-    calls = _settled(welt.log)
-    assert len(calls) == 2 and calls[-1] == CLEAR_CALL, calls
 
 
 # --- AC-3 -------------------------------------------------------------------
 
-@pytest.mark.parametrize("autonomy, data, turn", [
-    ("auto", {"current_phase": "phase6_implement", "waiting_on": "CI",
-              "waiting_at": "2026-12-17T10:00:00+00:00"}, "wartet"),
-    ("auto", {"current_phase": "phase6_implement"}, "claude"),
-    ("manual", {"current_phase": "phase3_spec", "spec_file": "docs/spec.md"}, "du"),
-    # Auslieferung gescheitert: der Vermerk zaehlt im Endzustand nicht, der PO ist dran
-    ("manual", {"current_phase": "phase8_complete", "ship_status": "failed",
-                "ship_at": "2026-12-17T11:00:00+00:00", "waiting_on": "CI",
-                "waiting_at": "2026-12-17T10:00:00+00:00"}, "du"),
-])
-def test_wer_ist_am_zug(monkeypatch, welt, autonomy, data, turn):
-    welt.apply(monkeypatch, OPENSPEC_AUTONOMY=autonomy)
-    _modul("herdr_bridge").report_workflow({"name": NAME, "workflow_type": "feature", **data})
-    calls = _calls(welt.log)
-    assert len(calls) == 1 and f"openspec.turn={turn}" in calls[0], calls
 
 
-@pytest.mark.parametrize("tokens, turn", [
-    ({"wartet": "CI", "state": "läuft"}, "wartet"),
-    ({"wartet": "", "state": "läuft"}, "claude"),
-    ({"wartet": "", "state": "du"}, "du"),
-    ({"wartet": "CI", "state": "du"}, "du"),
-    ({"wartet": "", "state": "erledigt"}, "du"),
-])
-def test_turn_abbildung(tokens, turn):
-    assert _modul("herdr_bridge")._app_turn(tokens) == turn
 
 
 # --- AC-4 / AC-5 ------------------------------------------------------------

@@ -130,24 +130,8 @@ def test_direkt_weg_ohne_broken_unveraendert(wf):
 
 # --- Endzustand --------------------------------------------------------------
 
-@pytest.mark.parametrize("kw", [
-    {},
-    {"auto_mode": True},
-    {"self_driven": True},
-    {"auto_mode": True, "self_driven": True},
-])
-def test_endzustand_eskalation_ist_du(wf, kw):
-    data = _state(results=_res("BROKEN", "BROKEN", "BROKEN"))
-    state = wf.end_state(data, **kw)
-    assert state["kind"] == "you", state
-    assert wf.NEXT_WHY[wf.ESCALATION_STEP] in state["line"], state
-    assert "drittem BROKEN" in state["line"], state
-    assert "#794" not in state["line"], state
 
 
-def test_warum_text_vorhanden(wf):
-    assert wf.NEXT_WHY[wf.ESCALATION_STEP] == (
-        "die Prüfung ist dreimal gescheitert, du entscheidest, wie es weitergeht")
 
 
 def test_fusszeilen_befehl_ohne_issue_nummer(wf):
@@ -225,20 +209,6 @@ def _out(r):
 
 # --- Befehlstext -------------------------------------------------------------
 
-def test_herdr_next_token_nicht_approved(tmp_path, monkeypatch):
-    _load_workflow(tmp_path, monkeypatch)
-    monkeypatch.delitem(sys.modules, "workflow", raising=False)
-    spec = importlib.util.spec_from_file_location("herdr_bridge_794",
-                                                  HOOKS_DIR / "herdr_bridge.py")
-    hb = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(hb)
-    rep = hb.build_report(_state(results=_res("BROKEN", "BROKEN", "BROKEN")))
-    assert rep["tokens"]["next"] != "approved", rep
-    assert rep["tokens"]["state"] == hb.STATE_TOKENS["you"], rep
-    rep = hb.build_report(_state(results=_res("BROKEN", "BROKEN")))  # #1081
-    assert rep["tokens"]["next"] == "auto", rep
-    rep = hb.build_report(_state("phase3_spec", "feature"))
-    assert rep["tokens"]["next"] == "approved", rep
 
 
 # --- F001: ein Prueflauf wird nicht doppelt gezaehlt -------------------------

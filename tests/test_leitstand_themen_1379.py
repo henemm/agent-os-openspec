@@ -210,7 +210,6 @@ def ablage(tmp_path, monkeypatch):
     monkeypatch.setenv("OPENSPEC_THEMEN_DIR", str(a.themen))
     monkeypatch.setenv("OPENSPEC_ENTSCHEIDUNGEN_DIR", str(a.entscheidungen))
     monkeypatch.setenv("FAKE_HC_LOG", str(a.hc_log))
-    monkeypatch.setattr(workflow, "cached_issue_title", lambda n: None)
     return a
 
 

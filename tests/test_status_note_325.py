@@ -132,13 +132,6 @@ def test_missing_state_file_stays_silent(tmp_path):
 
 # --- Phasen-Tabelle --------------------------------------------------------
 
-def test_phase_numbers_never_claim_completion_too_early():
-    """Der Kern des Fundfalls: phase7_validate ist Phase 7, nicht 8. Der
-    Listen-Index von PHASES wuerde 8 liefern (phase0_idle + phase6b)."""
-    assert workflow.PHASE_NUMBERS["phase7_validate"] == 7
-    assert workflow.PHASE_NUMBERS["phase6b_adversary"] == 6
-    assert workflow.PHASE_NUMBERS["phase8_complete"] == workflow.TOTAL_PHASES
-    assert set(workflow.PHASE_NUMBERS) == set(workflow.PHASES)
 
 
 def test_next_step_covers_every_phase_exactly_once():

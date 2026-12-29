@@ -66,8 +66,7 @@ def proj(tmp_path, monkeypatch):
 
 def _base_state(**extra) -> dict:
     data = {"name": NAME, "current_phase": "phase6_implement",
-            "last_updated": "2026-12-09T10:00:00",
-            wf.STATUS_NOTE_SEEN_KEY: [f"{SID}|a", "other|b"]}
+            "last_updated": "2026-12-09T10:00:00"}
     data.update(extra)
     return data
 
@@ -225,16 +224,6 @@ def test_ship_status_done_without_release_keeps_disk_claim(proj, monkeypatch):
 
 # --- AC-4 ----------------------------------------------------------------------
 
-def test_reset_status_note_marker_waits_for_lock(proj):
-    """AC-4: Marker der Sitzung entfernt, Rueckgabe True, fremdes Feld erhalten."""
-    t = _run_under_held_lock(proj, wf.reset_status_note_marker, SID,
-                             foreign={"issue_claim": FOREIGN_CLAIM})
-    assert t.results == [True]
-    data = _disk(proj)
-    assert data.get(wf.STATUS_NOTE_SEEN_KEY) == ["other|b"]
-    assert data.get("issue_claim") == FOREIGN_CLAIM, "fremdes issue_claim verloren"
-
-
 # --- AC-5 ----------------------------------------------------------------------
 
 def test_handoff_same_start_waits_for_lock(proj, monkeypatch):
@@ -270,8 +259,6 @@ def test_without_foreign_lock_writes_immediately_and_frees_lock(proj, monkeypatc
         (wf.cmd_ship_status, (["running", NAME],), lambda d: d.get("ship_status") == "running"),
         (wf.cmd_ship_status, (["done", NAME],),
          lambda d: d.get("ship_status") == "done" and d.get("issue_claim") == RELEASED_CLAIM),
-        (wf.reset_status_note_marker, (SID,),
-         lambda d: d.get(wf.STATUS_NOTE_SEEN_KEY) == ["other|b"]),
         (wf._handoff_same_start, (NAME, _base_state(), "/60-validate", "p"),
          lambda d: isinstance(d.get("handoff_same"), dict)),
     ]

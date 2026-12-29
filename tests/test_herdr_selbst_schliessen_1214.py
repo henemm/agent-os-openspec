@@ -199,15 +199,6 @@ def hss(welt, tmp_path, monkeypatch):
     return mod
 
 
-def _workflow(monkeypatch, kind):
-    import workflow  # noqa: PLC0415
-    monkeypatch.setattr(workflow, "read_active_workflow_fast",
-                        lambda: ("fix-test", {"phase": "phase8_complete"}))
-    monkeypatch.setattr(workflow, "end_state_kwargs", lambda data: {}, raising=False)
-    monkeypatch.setattr(workflow, "end_state",
-                        lambda data, **kw: {"kind": kind, "line": "x", "cmd": None})
-
-
 ERLEDIGT = "Version veröffentlicht, PR gemergt.\n\n✅ Erledigt: v1.2.3 ist draussen"
 
 
@@ -256,12 +247,6 @@ def test_ac1_waits_configured_pause_before_kill(hss, monkeypatch):
 
 def test_ac1_default_pause_is_20_seconds(hss):
     assert float(hss.WARTE_S) == 20.0
-
-
-def test_ac1_workflow_done_allows_closing(hss, monkeypatch):
-    _workflow(monkeypatch, "done")
-    _stop(hss)
-    assert len(hss.started) == 1
 
 
 def test_ac1_all_session_issues_must_be_closed(hss):
