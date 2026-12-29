@@ -328,35 +328,6 @@ AC10 = [pytest.param("AMBIGUOUS", "Dialog valid: 1 Punkte bewiesen, 2 Runden.", 
                      "VERIFIED", id="verified-artifact-ambiguous-word")]
 
 
-PATH_TABLE = [  # (Pfad, strict_code_gate-Überschreibung, Code?)
-    ("src/app.py", {}, True),  # Code-Endung
-    ("lib/View.SWIFT", {}, True),  # Endung wird kleingeschrieben verglichen
-    ("src/test/helper.py", {}, False),  # freigestellter Ordner als Pfad-Komponente
-    ("src/latest/helper.py", {}, True),  # 'test' nur als Teilstring → keine Komponente
-    ("docs/gen.py", {}, False),
-    ("src/README_tools.py", {}, False),  # freigestelltes Muster
-    ("src/changelog_writer.py", {}, False),  # Muster ohne Groß-/Kleinschreibung
-    ("config/app.yaml", {}, False),
-    ("src/style.css", {}, False),  # Nicht-Code-Endung
-    ("db/schema.sql", {"code_extensions": [".sql"]}, True),  # Override erweitert …
-    ("src/app.py", {"code_extensions": [".sql"]}, False),  # … und ersetzt die Liste
-    ("legacy/old.py", {"always_allowed_dirs": ["legacy/"]}, False),
-    ("tests/helper.py", {"always_allowed_dirs": ["legacy/"]}, True),  # Defaults ersetzt
-    # #335/#1519: Testdatei-Namensmuster (Go/JS/TS/Python) gelten zusaetzlich zur Projekt-Liste
-    ("tests/test_x.py", {"always_allowed_dirs": ["legacy/"]}, False),
-    ("src/app.test.ts", {"always_allowed_patterns": [r"\.md$"]}, False),
-    ("pkg/notified_test.go", {}, False),
-    ("pkg/test_helpers.go", {}, True),
-    ("src/gen_api.py", {"always_allowed_patterns": [r"gen_\w+\.py$"]}, False),
-]
-
-
-@pytest.mark.parametrize("path,override,is_code", PATH_TABLE)
-def test_ac15_is_gated_code_path_matches_table(path, override, is_code):
-    from hook_utils import is_gated_code_path
-    assert is_gated_code_path(path, config={"strict_code_gate": override}) is is_code
-
-
 # #823: nur Schnittstellen-Token je Datei, keine Abschnittsanker, keine Prosa-Alternativen.
 
 

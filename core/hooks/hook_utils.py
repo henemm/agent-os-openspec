@@ -27,7 +27,6 @@ import errno
 import hashlib
 import json
 import os
-import posixpath
 import re
 import time
 import shlex
@@ -720,103 +719,6 @@ def is_pure_git_command(command: str) -> bool:
     return all(_git_subcommand_of_segment(s) is not None for s in segments)
 
 
-# AC-Bullet-Start: unindentierte '- ...AC-N...:'-Zeile. Deckt fuenf
-# Label-Varianten ab:
-#   '- **AC-1:** ...'            (Doppelpunkt innerhalb Bold)
-#   '- **AC-1**: ...'            (Doppelpunkt ausserhalb Bold)
-#   '- **AC-8 (praezisiert):** ' (Klammer-Zusatz + Doppelpunkt in Bold)
-#   '- AC-1: ...'                (ganz ohne Bold)
-#   '- **AC-S6-1:** ...'         (Scheiben-Label zwischen 'AC-' und der Zahl,
-#                                 z.B. gregor_zwanzig Epic #1703 Scheiben-
-#                                 Nummerierung AC-S<Scheibe>-<N>)
-# Das optionale '([A-Za-z0-9]+-)?' vor der Zahl deckt den Scheiben-Praefix ab,
-# ohne Bestandsformate ('AC-1', 'AC-8 (...)') zu beruehren -- ein Praefix
-# erfordert einen eigenen Bindestrich vor der Zahl, ein reines 'AC-12' bleibt
-# unveraendert eine einzelne Zahl (Backtracking macht den Praefix optional).
-# Optionales Ankreuzkaestchen nach '- ' ('- [ ] **AC-1:** ...', '[x]', '[X]',
-# #758) wird erkannt, gehoert aber nicht zu raw (nur Label und Text).
-_AC_BULLET_RE = re.compile(r"^-\s+(?:\[[ xX]\]\s+)?\*{0,2}AC-(?:[A-Za-z0-9]+-)?\d+[^:*]*\*{0,2}\s*:")
-# Split-Variante: trennt Label (inkl. Klammer-Zusatz) vom Beschreibungstext.
-# Konsumiert Bold-Marker auf beiden Seiten des Doppelpunkts.
-_AC_SPLIT_RE = re.compile(
-    r"^-\s+(?:\[[ xX]\]\s+)?\*{0,2}(AC-(?:[A-Za-z0-9]+-)?\d+[^:*]*?)\*{0,2}\s*:\s*\*{0,2}\s*(.*)$"
-)
-
-
-def extract_ac_entries(content: str) -> "list[tuple[str, str, str]]":
-    """Section-gebunden AC-N-Bullets aus '## Acceptance Criteria' extrahieren.
-
-    Liefert (label, description, raw) je Bullet, z.B.
-    ("AC-1", "Given ... Then ...", "**AC-1:** Given ... Then ...").
-    raw = Original-Bulletzeile (inkl. Soft-Wrap-Fortsetzungen) OHNE fuehrendes
-    "- ", damit Konsumenten den unveraenderten Quelltext erhalten koennen.
-    Soft-Wrap-Fortsetzungszeilen werden angehaengt, eingerueckte Sub-Bullets
-    (z.B. '- Test:') verworfen. Nur Bullets INNERHALB der Section zaehlen --
-    weder Fliesstext-Querverweise noch Tabellenzellen noch Vorkommen in
-    anderen Sections.
-
-    Section-gebundene State-Machine, 1:1 aus der bisherigen Inline-Logik in
-    adversary_dialog.parse_spec_expected_behavior uebernommen; einziger
-    Unterschied: Label, Beschreibungstext UND der Original-Rohtext werden
-    getrennt zurueckgegeben statt als ein rekonstruierter String.
-    """
-    lines = content.splitlines()
-    in_section = False
-    ac_active = False
-    entries: "list[list[str]]" = []  # [label, description, raw], mutable fuer Soft-Wrap
-
-    for line in lines:
-        stripped = line.strip()
-        indented = line[:1].isspace()
-
-        # Section-State pflegen (case-insensitive)
-        if re.match(r"^##\s+Expected Behavior", stripped, re.IGNORECASE):
-            in_section = False
-            ac_active = False
-            continue
-        if re.match(r"^##\s+Acceptance Criteria", stripped, re.IGNORECASE):
-            in_section = True
-            ac_active = False
-            continue
-        # Jede andere H2-Section beendet die aktuelle Section
-        if re.match(r"^##\s+", stripped):
-            in_section = False
-            ac_active = False
-            continue
-
-        if not in_section:
-            continue
-
-        # AC-Bullet nur INNERHALB der Acceptance-Criteria-Section (unindentiert)
-        if not indented and _AC_BULLET_RE.match(stripped):
-            raw = re.sub(r"^-\s+(?:\[[ xX]\]\s+)?", "", stripped)  # ohne "- " und Kaestchen
-            m = _AC_SPLIT_RE.match(stripped)
-            if m:
-                label = m.group(1).strip()
-                desc = m.group(2).strip()
-            else:  # Defensive: sollte nie eintreten (Split ist Superset)
-                label = ""
-                desc = raw
-            entries.append([label, desc, raw])
-            ac_active = True
-            continue
-        # Innerhalb eines offenen AC-Blocks: Sub-Bullet vs. Fortsetzung
-        if ac_active and indented:
-            if stripped.startswith("-"):
-                # Eingerueckter Sub-Bullet (z.B. '- Test:') -> verwerfen
-                continue
-            if stripped:
-                # Fortsetzungszeile (Soft-Wrap) -> an desc UND raw anhaengen
-                entries[-1][1] = (entries[-1][1] + " " + stripped).strip()
-                entries[-1][2] = (entries[-1][2] + " " + stripped).strip()
-            continue
-        # Unindentierte Nicht-AC-Zeile beendet einen offenen AC-Block
-        if not indented and stripped:
-            ac_active = False
-
-    return [(label, desc, raw) for label, desc, raw in entries]
-
-
 _ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
@@ -953,26 +855,6 @@ def frozen_spec_sha256(content: str) -> str:
     # surrogatepass: ein einzelnes Surrogat (JSON "\ud800") darf den Hash
     # nicht zum Absturz bringen — sonst Exit 1 im Gate = fail-open (#439 F001).
     return hashlib.sha256(encoded.encode("utf-8", "surrogatepass")).hexdigest()
-
-
-def spec_sections_at(content: str, needle: str) -> "list[str]":
-    """Titel der Abschnitte, in denen `needle` in `content` vorkommt (#439 Spur)."""
-    norm = content.replace("\r\n", "\n").replace("\r", "\n")
-    needle = needle.replace("\r\n", "\n").replace("\r", "\n")
-    if not needle:
-        return []
-    sections = split_spec_sections(norm)
-    found, pos = [], norm.find(needle)
-    while pos >= 0:
-        line_no = norm.count("\n", 0, pos)
-        title = sections[0]["title"]
-        for sec in sections:
-            if sec["start"] <= line_no:
-                title = sec["title"]
-        if title not in found:
-            found.append(title)
-        pos = norm.find(needle, pos + 1)
-    return found
 
 
 def setup_path():
@@ -1151,18 +1033,6 @@ def _framework_version() -> str:
             version = ""
         _FRAMEWORK_VERSION_CACHE.append(version)
     return _FRAMEWORK_VERSION_CACHE[0]
-
-
-def _gate_events_root() -> Path:
-    """Wurzel fuer das Gate-Event-Log: der eigene Worktree (#280) — aber nur,
-    wenn er zum Projekt gehoert (#295).
-
-    Laeuft ein Hook mit `CLAUDE_PROJECT_DIR` auf ein fremdes Projekt (jeder
-    Test mit tmp_path-Projekt), waehrend die CWD in einem Worktree dieses
-    Repositories steht, gewann bisher der Worktree: Testlaeufe schrieben
-    Blockaden ins echte Log und verfaelschten die Auswertung (gate_audit).
-    """
-    return _gate_events_roots()[0]
 
 
 def _gate_events_roots() -> "list[Path]":
@@ -1574,105 +1444,6 @@ def strip_heredoc_bodies(command: str) -> str:
     return residual
 
 
-def get_file_path(tool_input: dict = None) -> str:
-    """Extract file_path from tool input."""
-    if tool_input is None:
-        tool_input = get_tool_input()
-    return tool_input.get("file_path", "")
-
-
-def get_command(tool_input: dict = None) -> str:
-    """Extract command from tool input (for Bash hooks)."""
-    if tool_input is None:
-        tool_input = get_tool_input()
-    return tool_input.get("command", "")
-
-
-def is_code_file(file_path: str) -> bool:
-    """Check if a file is a code file based on extension."""
-    code_extensions = [
-        ".py", ".js", ".ts", ".tsx", ".jsx",
-        ".swift", ".kt", ".java",
-        ".go", ".rs", ".cpp", ".c", ".h",
-        ".rb", ".php", ".cs",
-    ]
-    return any(file_path.endswith(ext) for ext in code_extensions)
-
-
-# --- Code-Klassifikation: TDD-Gate (edit_gate.py) und Nachweis-Gate (#259) ---
-# Eine Definition fuer beide Gates; per config.yaml → strict_code_gate
-# ueberschreibbar. edit_gate.py importiert die drei Listen unter denselben Namen.
-CODE_EXTENSIONS = {
-    ".swift", ".kt", ".java", ".py", ".js", ".ts", ".tsx", ".jsx",
-    ".go", ".rs", ".cpp", ".c", ".h", ".hpp", ".rb", ".php", ".cs",
-}
-
-ALWAYS_ALLOWED_DIRS = [
-    "Tests/", "UITests/", "Test/", "test/", "__tests__/", "tests/",
-    "spec/", "docs/", ".claude/commands/", "scripts/", "tools/",
-]
-
-ALWAYS_ALLOWED_PATTERNS = [
-    r"\.md$", r"\.txt$", r"\.json$", r"\.yaml$", r"\.yml$",
-    r"\.toml$", r"\.gitignore$", r"README", r"CHANGELOG", r"LICENSE",
-]
-
-
-# Testdateien NEBEN dem Code (#335): Go legt `foo_test.go` ins selbe Package,
-# JS/TS kennen `*.test.*`/`*.spec.*`. Test-ORDNER deckt ALWAYS_ALLOWED_DIRS.
-# Bewusst eng und case-sensitiv, nur Konventionen, die der Name verlaesslich
-# traegt: Go baut `*_test.go` nie ins Programm. Python-Namen (`test_*.py`,
-# `*_test.py`) gelten seit #1519 auch, AUSSER in Ordnern namens `hooks`:
-# dort ist `test_lock_guard.py` ein echter Hook. `test_helpers.go`
-# bleibt Produktivcode. Gilt zusaetzlich zu always_allowed_patterns.
-PY_TEST_FILE_PATTERNS = [
-    r"(^|/)test_[^/]+\.py$",
-    r"(^|/)[^/]+_test\.py$",
-]
-TEST_FILE_PATTERNS = [
-    r"(^|/)[^/]+_test\.go$",
-    r"(^|/)[^/]+\.(test|spec)\.[cm]?[jt]sx?$",
-] + PY_TEST_FILE_PATTERNS
-
-
-def is_colocated_test_file(file_path: str) -> bool:
-    """Testdatei nach Dateinamen-Konvention (TEST_FILE_PATTERNS)?
-
-    Python-Muster gelten nicht in Ordnern namens `hooks` (#1519)."""
-    path = str(file_path).replace("\\", "/")
-    in_hooks_dir = "hooks" in path.split("/")[:-1]
-    return any(re.search(p, path) for p in TEST_FILE_PATTERNS
-               if not (in_hooks_dir and p in PY_TEST_FILE_PATTERNS))
-
-
-def is_gated_code_path(file_path: str, config: "dict | None" = None) -> bool:
-    """Ist das eine Code-Datei nach der TDD-Gate-Definition (edit_gate.py 2/2b/3)?
-
-    Freigestellter Ordner (komponentenweise) oder Muster → nein; sonst zaehlt die
-    kleingeschriebene Endung. Ohne `config` wird config.yaml geladen. Ob der Pfad
-    im Projekt liegt, entscheidet diese Funktion bewusst nicht (#259 §1).
-    """
-    if config is None:
-        try:
-            from config_loader import load_config
-            config = load_config()
-        except Exception:
-            config = {}
-    section = config.get("strict_code_gate") if isinstance(config, dict) else None
-    section = section if isinstance(section, dict) else {}
-    code_ext = set(section.get("code_extensions", list(CODE_EXTENSIONS)))
-    allowed_dirs = section.get("always_allowed_dirs", ALWAYS_ALLOWED_DIRS)
-    allowed_patterns = section.get("always_allowed_patterns", ALWAYS_ALLOWED_PATTERNS)
-    parts = set(Path(file_path).parts)
-    if any(d.rstrip("/") in parts for d in allowed_dirs):
-        return False
-    if any(re.search(p, file_path, re.IGNORECASE) for p in allowed_patterns):
-        return False
-    if is_colocated_test_file(file_path):
-        return False
-    return Path(file_path).suffix.lower() in code_ext
-
-
 def find_main_repo_from_worktree(start: Path) -> "Path | None":
     """If start is inside a git worktree, return the linked main repo root.
 
@@ -2037,29 +1808,6 @@ def is_stop_locked(root=None) -> bool:
     return stop_lock_state(root)[0]
 
 
-def pending_validation_lock_path(project_root: Path, wf_name: str) -> Path:
-    """Lock-Datei des post_implementation_gate fuer einen Workflow (#134)."""
-    return project_root / ".claude" / f"pending_validation_{wf_name}.json"
-
-
-def read_pending_validation_lock(lock_path: Path, root=None) -> "dict | None":
-    """Lock lesen; fehlend oder kaputt → None.
-
-    Nur aus echter eigener Datei (#422): Verweis → UnsafeStateError, der
-    Aufrufer entscheidet (Gate blockt, phase_listener schreibt keinen Vermerk).
-    """
-    try:
-        data = read_state_json(lock_path, root)
-    except (OSError, ValueError):
-        return None
-    return data if isinstance(data, dict) else None
-
-
-def approval_marker_path(project_root: Path, wf_name: str) -> Path:
-    """Freigabe-Marker; Inhalt = `created`-Wert des Locks bei Freigabe (#134)."""
-    return project_root / ".claude" / f"user_approved_validation_{wf_name}"
-
-
 def _workflow_file_exists(root: Path, name: str) -> bool:
     """Return True if workflows/<name>.json exists under the project root."""
     try:
@@ -2396,150 +2144,9 @@ def inside_own_roots(path: Path, wt=_UNSET, main: "Path | None" = None) -> bool:
         return False
 
 
-# Freigabe-Liste von tdd_enforcement und post_implementation_gate (#409).
-# Laeuft auf dem Pfad RELATIV zur Worktree-/Projektwurzel: `.claude/` ist am
-# Wurzelanfang verankert, `docs/`/`specs/` komponentenweise. Inhaltlich bewusst
-# nicht an edit_gate angeglichen.
-_HOOK_ALWAYS_ALLOWED = re.compile(
-    r"(^\.claude/|(^|/)docs/|(^|/)specs/|\.md$|(^|/)\.gitignore$|\.txt$)"
-)
-_WORKTREE_PREFIX_RE = re.compile(r"^\.claude/worktrees/[^/]+/")
-
-
-def _hook_candidate_roots() -> "list[Path]":
-    """Worktree- und Projektwurzel, aufgeloest, laengste zuerst. Fehler → ausgelassen."""
-    roots = []
-    for finder in (_find_worktree_root, find_project_root):
-        try:
-            root = finder()
-            if root is not None:
-                roots.append(Path(root).resolve())
-        except Exception:
-            continue
-    return sorted(set(roots), key=lambda r: len(r.parts), reverse=True)
-
-
-def _resolve_relative_in_roots(raw: str) -> "str | None":
-    """Relativen Pfad gegen cwd aufloesen (Symlinks, #437) und relativ zur
-    laengsten passenden Wurzel liefern. None = ausserhalb aller Wurzeln,
-    keine Wurzel oder Aufloesung fehlgeschlagen (lexikalisches Ergebnis gilt).
-    """
-    try:
-        target = (Path.cwd() / raw).resolve()
-        root = next((r for r in _hook_candidate_roots()
-                     if target.is_relative_to(r)), None)
-        if root is None:
-            return None
-        return posixpath.normpath(target.relative_to(root).as_posix())
-    except (OSError, RuntimeError, ValueError):
-        return None
-
-
-def _relative_for_allowlist(file_path: str) -> "str | None":
-    """Pfad relativ zur Wurzel (POSIX-Trenner); None = ausserhalb Projekt/Worktree.
-
-    Relative Pfade werden nach der lexikalischen Pruefung gegen cwd aufgeloest
-    und, wenn sie in einer Wurzel liegen, wie absolute relativiert (Symlinks,
-    #437); sonst bleibt das lexikalische Ergebnis. Absolute Pfade werden gegen die laengste
-    passende Wurzel relativiert (`is_relative_to`, nicht `startswith` — sonst
-    passt `/proj` auf `/proj2/...`). Danach wird `..`/`.` normalisiert und jedes
-    fuehrende `.claude/worktrees/<n>/` abgeschnitten (#409, #411).
-    `""` = nicht frei (NUL-Byte, Ausbruch nach oben): kein Muster passt darauf.
-    """
-    raw = str(file_path or "")
-    if "\x00" in raw:
-        return ""  # NUL-Byte: resolve() wuerde ValueError werfen (#411)
-    path = Path(raw)
-    if not path.is_absolute():
-        rel = raw.replace("\\", "/")
-    else:
-        try:
-            path = path.resolve()
-        except (OSError, RuntimeError):
-            pass
-        except ValueError:
-            return ""
-        roots = _hook_candidate_roots()
-        if not roots:
-            # Keine Wurzel ermittelbar: fail-safe nur den Dateinamen bewerten
-            # (Endungen), damit kein Vorfahren-`docs/` freigibt.
-            return path.name
-        root = next((r for r in roots if path.is_relative_to(r)), None)
-        if root is None:
-            return None
-        rel = path.relative_to(root).as_posix()
-    # Erst normalisieren, dann Praefix abschneiden (#411): so faellt
-    # `.claude/worktrees/a/../../../src/x.py` als Ausbruch auf.
-    rel = posixpath.normpath(rel)
-    if rel == ".." or rel.startswith("../") or posixpath.isabs(rel):
-        return ""
-    if not path.is_absolute():
-        rel = _resolve_relative_in_roots(raw) or rel
-    while True:
-        stripped = _WORKTREE_PREFIX_RE.sub("", rel, count=1)
-        if stripped == rel:
-            return rel
-        rel = stripped
-
-
-def is_hook_always_allowed(file_path: str) -> bool:
-    """True, wenn tdd_enforcement/post_implementation_gate den Pfad nicht pruefen.
-
-    Frei sind `.claude/...` am Wurzelanfang, `docs/`, `specs/`, `.md`, `.txt`,
-    Dateien namens `.gitignore` (#437) sowie Pfade ausserhalb von Projekt und Worktree (wie edit_gate #80).
-    Relative Pfade ueber Symlinks werden wie absolute beurteilt (#437).
-    """
-    rel = _relative_for_allowlist(file_path)
-    if rel is None:
-        return True
-    return bool(_HOOK_ALWAYS_ALLOWED.search(rel))
-
-
 def get_active_workflow_name() -> str:
     """Unverändertes Verhalten — delegiert an resolve_active_workflow()."""
     return resolve_active_workflow()[0]
-
-
-def gate_diagnostics(workflow: "dict | None" = None, **extra) -> str:
-    """Bracketed diagnostics for block messages.
-
-    Beispiel: '[wf=feature-login (env) | token=keins | phase=phase6_implement]'
-    Fail-safe: jede Teilinfo, die nicht ermittelbar ist, wird zu '?' —
-    der Builder wirft nie.
-    """
-    try:
-        name, source = resolve_active_workflow()
-    except Exception:
-        name, source = "?", "?"
-    parts = [f"wf={name or '—'} ({source})"]
-    try:
-        from override_token import has_valid_token
-        parts.append("token=gültig" if has_valid_token(name or None) else "token=keins")
-    except Exception:
-        parts.append("token=?")
-    try:
-        if workflow:
-            parts.append(f"phase={workflow.get('current_phase', '?')}")
-    except Exception:
-        parts.append("phase=?")
-    try:
-        for key, value in extra.items():
-            parts.append(f"{key}={value}")
-    except Exception:
-        pass
-    return "[" + " | ".join(parts) + "]"
-
-
-def find_plugin_root() -> Path:
-    """Plugin-Root: wo die Hook-Skripte liegen."""
-    env = os.environ.get("CLAUDE_PLUGIN_ROOT", "").strip()
-    if env:
-        return Path(env)
-    # Fallback: hook_utils.py liegt in plugin_root/core/hooks/
-    candidate = Path(__file__).parent.parent.parent
-    if (candidate / ".claude-plugin" / "plugin.json").exists():
-        return candidate
-    return candidate
 
 
 def is_module_enabled(module_id: str) -> bool:
@@ -2635,15 +2242,6 @@ def worktree_required(cwd) -> bool:
         return True
 
 
-def is_test_file(file_path: str) -> bool:
-    """Check if a file is a test file."""
-    test_patterns = [
-        "test_", "_test.", ".test.", "tests/", "spec/", "_spec.",
-        "Test.", "Tests/", "UITests/",
-    ]
-    return any(pattern in file_path for pattern in test_patterns)
-
-
 # --- Issue-Nummer eines Workflows (Issue #513) ------------------------------
 # Eine Regel fuer workflow.py und session_singleton_guard.py. Die fruehere
 # "erste Ziffernfolge" machte aus i18n-a2-e2e-2681 die 18.
@@ -2699,98 +2297,7 @@ def workflow_issue_number(data) -> "str | None":
         return None
 
 
-# --- Beobachtbare Oberflaeche (Issue #260) ---------------------------------
-# Zwei Musterlisten als Modul-Konstanten, per Config ueberschreibbar (Vorbild
-# bash_gate.E2E_*_PATTERNS), geprueft per re.search gegen den Pfad, wie git ihn
-# liefert: repo-relativ, Forward-Slashes. `is_code_file()` prueft die falsche
-# Achse und passt NICHT: ein .swift-Service ist Code ohne Oberflaeche, eine
-# .strings-Datei ist kein Code, hat aber eine.
-
-# Die ersten vier Muster setzen PO-Entscheidung E1 um: Befehlstexte, die der PO
-# beim Tippen eines Slash-Befehls liest, sind Oberflaeche — nicht Doku.
-OBSERVABLE_SURFACE_PATTERNS = [
-    r"(^|/)core/commands/.*\.md$",
-    r"(^|/)\.claude/commands/.*\.md$",
-    r"(^|/)skills/[^/]+/SKILL\.md$",
-    r"(^|/)CLAUDE\.md$",
-    r"(^|/)lovelace/.*\.ya?ml$",
-    r"\.(strings|xcstrings)$",
-    r"\.xcassets/",
-]
-
-# Bewusst NICHT enthalten: kein pauschales \.md$, kein pauschales ^\.claude/,
-# keine generische YAML-Regel. Was keine der beiden Listen trifft, gilt als
-# "unbekannt" und damit als streng (Schritt 9) — diese Regel traegt die
-# Sicherheit des ganzen Verfahrens.
-OBSERVABLE_NON_SURFACE_PATTERNS = [
-    r"^docs/",
-    r"^tests?/",
-    r"(^|/)test_[^/]+\.py$",
-    r"(^|/)[^/]+_test\.(py|go|js|ts)$",
-    r"(^|/)[^/]+Tests?\.swift$",
-    r"^core/hooks/",
-    r"^scripts/",
-    r"^\.github/",
-    r"(^|/)(CHANGELOG|README|CONTRIBUTING)\.md$",
-    r"(^|/)\.gitignore$",
-    r"(^|/)\.editorconfig$",
-]
-
-
-def _observable_str_list(value) -> bool:
-    """Form-Pruefung (Schritt 1): Liste aus Strings?"""
-    return isinstance(value, list) and all(isinstance(i, str) for i in value)
-
-
-def _observable_compile(patterns: "list[str]") -> "list | None":
-    """Muster vorab uebersetzen; None, wenn eines kaputt ist. Eines davon
-    stillschweigend zu ueberspringen waere fail-open."""
-    compiled = []
-    for pattern in patterns:
-        try:
-            compiled.append(re.compile(pattern))
-        except re.error:
-            return None
-    return compiled
-
-
-def _observable_matches(path: str, compiled: "list") -> bool:
-    return any(rx.search(path) for rx in compiled)
-
-
-def _observable_git(args: "list[str]", cwd: Path) -> "tuple[int, str]":
-    """`git <args>` in `cwd` → (rc, stdout). Wirft nie. `subprocess` bewusst
-    lokal importiert: das Modul zieht es auf oberster Ebene nicht herein."""
-    import subprocess
-    try:
-        proc = subprocess.run(["git", *args], cwd=str(cwd), capture_output=True,
-                              text=True, timeout=30)
-        return proc.returncode, proc.stdout or ""
-    except Exception:
-        return 1, ""
-
-
-def _observable_base(cwd: Path, base_branch: str) -> "tuple[str | None, str]":
-    """Merge-Base gegen den Basis-Stand → (merge_base, fehlergrund). KEIN
-    literaler Rueckfallwert wie "origin/main": ohne Config-Wert und ohne
-    `origin/HEAD` ist die Antwort "no-base" (streng), kein geratener Zweig."""
-    base = base_branch.strip()
-    if not base:
-        rc, out = _observable_git(
-            ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], cwd)
-        if rc != 0 or not out.strip():
-            return None, "no-base"
-        base = out.strip()
-    rc, out = _observable_git(["merge-base", base, "HEAD"], cwd)
-    if rc != 0:
-        return None, "git-error"
-    if not out.strip():
-        return None, "no-base"
-    return out.strip(), ""
-
-
 DEFAULT_BASE_REF = "origin/main"
-_BASE_REF_RE = re.compile(r"^origin/[A-Za-z0-9][A-Za-z0-9._/-]*$")
 
 
 def workflow_base_ref(wf: "dict | None") -> str:
@@ -2798,242 +2305,6 @@ def workflow_base_ref(wf: "dict | None") -> str:
     Liest nur, migriert den State nicht."""
     value = (wf or {}).get("base_branch")
     return value if isinstance(value, str) and value else DEFAULT_BASE_REF
-
-
-def normalize_base_ref(name: str) -> str:
-    """Eingabe → `origin/<zweig>` (#875); ungueltig → ValueError mit Grund.
-
-    Erlaubt `^origin/[A-Za-z0-9][A-Za-z0-9._/-]*$`, kein `..`, `//`, `@{`, kein
-    Ende auf `/`, `.` oder `.lock`, hoechstens 200 Zeichen; zusaetzlich muss
-    `git check-ref-format --branch` den Zweignamen annehmen."""
-    raw = name if isinstance(name, str) else ""
-    ref = raw if raw.startswith("origin/") else f"origin/{raw}"
-    if (len(ref) > 200 or not _BASE_REF_RE.match(ref)
-            or any(bad in ref for bad in ("..", "//", "@{"))
-            or ref.endswith(("/", ".", ".lock"))):
-        raise ValueError(f"ungueltiger Basiszweig: {raw[:60]!r} "
-                         "(erlaubt: origin/<zweig> aus A-Z a-z 0-9 . _ / -)")
-    try:
-        proc = subprocess.run(["git", "check-ref-format", "--branch", ref[len("origin/"):]],
-                              capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise ValueError(f"git check-ref-format nicht ausfuehrbar: {exc}") from exc
-    if proc.returncode != 0:
-        raise ValueError(f"ungueltiger Basiszweig: {raw[:60]!r} (git check-ref-format)")
-    return ref
-
-
-def _observable_files(cwd: Path, merge_base: str) -> "tuple[list[str] | None, str]":
-    """Vereinigung aus vier git-Quellen → (sortierte Pfade, fehlergrund). Je
-    nach Stand der Phase 7 ist alles, nichts oder nur ein Teil eingecheckt;
-    Quelle 4 (`ls-files --others`) ist Pflicht, sonst erschiene eine neu
-    angelegte, noch nicht hinzugefuegte Datei als "keine Aenderung"."""
-    sources = (
-        ["diff", "--name-only", "--no-renames", f"{merge_base}...HEAD"],
-        ["diff", "--name-only", "--no-renames", "--cached"],
-        ["diff", "--name-only", "--no-renames"],
-        ["ls-files", "--others", "--exclude-standard"],
-    )
-    found = set()
-    for args in sources:
-        rc, out = _observable_git(args, cwd)
-        if rc != 0:
-            return None, "git-error"
-        found.update(line.strip() for line in out.splitlines() if line.strip())
-    return sorted(found), ""
-
-
-def observable_surface_report() -> dict:
-    """Zaehlende Variante: {'surface', 'reason', 'files', 'root'}. Die
-    CLI-Auskunft braucht neben Urteil und Begruendung auch Dateianzahl und
-    Messwurzel. Die neun Vertragsschritte stehen ausschliesslich hier."""
-    try:
-        root = find_worktree_root() or find_project_root()
-    except Exception:
-        root = Path.cwd()
-    root_str = str(root)
-
-    def result(surface: bool, reason: str, files: int = 0) -> dict:
-        return {"surface": surface, "reason": reason, "files": files, "root": root_str}
-
-    # Schritt 1: Form des Config-Blocks. Ein FEHLENDER Block ist NICHT
-    # ungueltig — dann gelten die Modul-Konstanten und enabled=true.
-    try:
-        from config_loader import load_config
-        raw = load_config().get("observable_surface", {})
-    except Exception:
-        raw = {}
-    if not isinstance(raw, dict):
-        return result(True, "config-invalid")
-    surface_patterns = raw.get("surface_patterns", OBSERVABLE_SURFACE_PATTERNS)
-    non_surface_patterns = raw.get("non_surface_patterns",
-                                   OBSERVABLE_NON_SURFACE_PATTERNS)
-    base_branch = raw.get("base_branch")
-    if not _observable_str_list(surface_patterns):
-        return result(True, "config-invalid")
-    if not _observable_str_list(non_surface_patterns):
-        return result(True, "config-invalid")
-    if base_branch is not None and not isinstance(base_branch, str):
-        return result(True, "config-invalid")
-    surface_rx = _observable_compile(surface_patterns)
-    non_surface_rx = _observable_compile(non_surface_patterns)
-    if surface_rx is None or non_surface_rx is None:
-        return result(True, "config-invalid")
-
-    # Schritt 2: abgeschaltet ist streng.
-    if not raw.get("enabled", True):
-        return result(True, "disabled")
-
-    # Schritt 3/4/5: Messwurzel (oben), Basis-Stand, git-Fehler.
-    merge_base, error = _observable_base(root, base_branch or "")
-    if merge_base is None:
-        return result(True, error)
-    paths, error = _observable_files(root, merge_base)
-    if paths is None:
-        return result(True, error)
-
-    # Schritt 6: leere Liste VOR Schritt 7/8 — `all([])` ist True, eine leere
-    # Liste wuerde sonst faelschlich als "keine Oberflaeche" durchgehen.
-    count = len(paths)
-    if count == 0:
-        return result(True, "empty-list")
-
-    # Schritt 7: ein einziger Surface-Treffer genuegt.
-    for path in paths:
-        if _observable_matches(path, surface_rx):
-            return result(True, f"{path} trifft surface", count)
-
-    # Schritt 8: der EINZIGE Weg zu "keine Oberflaeche".
-    if all(_observable_matches(path, non_surface_rx) for path in paths):
-        return result(False, f"alle {count} Dateien ohne Oberfläche", count)
-
-    # Schritt 9: unbekannte Datei → streng.
-    for path in paths:
-        if not _observable_matches(path, non_surface_rx):
-            return result(True, f"{path} unbekannt", count)
-    return result(True, "unbekannt", count)
-
-
-# --- Gegenpruefung nach Risiko (#342) ---------------------------------------
-# Startwerte; identisch zum Block `adversary_risk` in config.yaml und dessen
-# Rueckfall, wenn der Block fehlt. Das Risiko kommt NUR aus der Dateiliste,
-# nie aus Selbsteinstufung oder Zeilenzahl. Was keine Liste trifft, ist hoch.
-ADVERSARY_HIGH_RISK_PATTERNS = [
-    r"^core/hooks/",
-    r"^hooks/",
-    r"^core/agents/",
-    r"^scripts/",
-    r"^modules/",
-    r"^setup\.py$",
-    r"^config\.yaml$",
-    r"^\.github/",
-    r"^\.claude-plugin/",
-    r"(^|/)\.env",
-    r"secret",
-]
-ADVERSARY_LOW_RISK_PATTERNS = [
-    r"^docs/",
-    r"^tests?/",
-    r"(^|/)test_[^/]+\.py$",
-    r"^core/commands/[^/]+\.md$",
-    r"^skills/[^/]+/SKILL\.md$",
-    r"(^|/)(CHANGELOG|README|CONTRIBUTING)\.md$",
-    r"(^|/)CLAUDE\.md$",
-    r"(^|/)\.gitignore$",
-]
-ADVERSARY_LOW_RISK_MIN_ROUNDS = 1
-ADVERSARY_HIGH_MIN_ROUNDS = 2
-
-
-def adversary_risk_report() -> dict:
-    """Schwester von `observable_surface_report`: {'risk', 'reason', 'files',
-    'root', 'min_rounds'}. `risk` ist "hoch" oder "niedrig"; `files` die Anzahl.
-    Fail-closed: jeder Fehler, jede Unsicherheit, jede unbekannte Datei ergibt
-    "hoch" mit 2 Runden. Liest nur, schreibt nichts, blockt nichts. Auch ein
-    unerwarteter Fehler ergibt "hoch" (aeusserer Fangschirm)."""
-    try:
-        root = find_worktree_root() or find_project_root()
-    except Exception:
-        root = Path.cwd()
-    root_str = str(root)
-
-    def result(risk: str, reason: str, files: int = 0, rounds: int = 2) -> dict:
-        return {"risk": risk, "reason": reason, "files": files, "root": root_str,
-                "min_rounds": rounds}
-
-    try:
-        # Schritt 1: Form des Config-Blocks. Fehlender Block = Modul-Konstanten.
-        try:
-            from config_loader import load_config
-            raw = load_config().get("adversary_risk", {})
-        except Exception:
-            raw = {}
-        if not isinstance(raw, dict):
-            return result("hoch", "config-invalid")
-        high_patterns = raw.get("high_risk_patterns", ADVERSARY_HIGH_RISK_PATTERNS)
-        low_patterns = raw.get("low_risk_patterns", ADVERSARY_LOW_RISK_PATTERNS)
-        base_branch = raw.get("base_branch")
-        if not _observable_str_list(high_patterns) or not _observable_str_list(low_patterns):
-            return result("hoch", "config-invalid")
-        if base_branch is not None and not isinstance(base_branch, str):
-            return result("hoch", "config-invalid")
-        high_rx = _observable_compile(high_patterns)
-        low_rx = _observable_compile(low_patterns)
-        if high_rx is None or low_rx is None:
-            return result("hoch", "config-invalid")
-
-        # Schritt 2: nur ein ausdrueckliches `true` (bzw. fehlender Schluessel)
-        # laesst die Staffelung zu; alles andere ist streng.
-        if raw.get("enabled", True) is not True:
-            return result("hoch", "disabled")
-
-        # Schritt 3-5: Basis-Stand, Dateiliste, git-Fehler.
-        merge_base, error = _observable_base(root, base_branch or "")
-        if merge_base is None:
-            return result("hoch", error)
-        paths, error = _observable_files(root, merge_base)
-        if paths is None:
-            return result("hoch", error)
-
-        # Schritt 6: leere Liste VOR `all(...)` (all([]) ist True).
-        count = len(paths)
-        if count == 0:
-            return result("hoch", "empty-list")
-
-        # Schritt 7: ein Hochrisiko-Treffer genuegt.
-        for path in paths:
-            if _observable_matches(path, high_rx):
-                return result("hoch", f"{path} trifft hoch", count)
-
-        # Schritt 8: unbekannte Datei -> hoch.
-        for path in paths:
-            if not _observable_matches(path, low_rx):
-                return result("hoch", f"{path} unbekannt", count)
-
-        # Schritt 9: der EINZIGE Weg zu "niedrig". Der Rundenwert gilt nur,
-        # wenn er ein echter int 1..2 ist (bool/Text/Float/0/negativ -> 2).
-        value = raw.get("low_risk_min_rounds", ADVERSARY_LOW_RISK_MIN_ROUNDS)
-        rounds = value if (type(value) is int and 1 <= value <= 2) else 2
-        return result("niedrig", f"alle {count} Dateien nur Text, Doku, Tests", count, rounds)
-    except Exception:
-        return result("hoch", "error")
-
-
-def has_observable_surface() -> "tuple[bool, str]":
-    """Hat der Arbeitsstand eine fuer den PO beobachtbare Oberflaeche?
-
-    `(True, grund)`: hat oder koennte eine haben → die Schlussfrage in
-    `/60-validate` bleibt. `(False, grund)`: sicher keine → sie entfaellt.
-    Fail-CLOSED — nur der positive Nachweis, dass JEDE geaenderte Datei
-    nachweislich keine Oberflaeche beruehrt, fuehrt zu False; jede Unsicherheit
-    (kaputte oder abgeschaltete Config, kein Basis-Stand, git-Fehler, leere
-    Dateiliste, unbekannte Endung) liefert True. Die Reihenfolge der neun
-    Pruefungen ist Vertragsbestandteil (siehe `observable_surface_report()`).
-    Liest nur, schreibt nichts, blockt nichts: sie unterdrueckt eine
-    Rueckfrage, sie erlaubt nichts.
-    """
-    report = observable_surface_report()
-    return bool(report["surface"]), str(report["reason"])
 
 
 # --- Kontext-Haushalt: Kontextgroesse messen, Schnitt empfehlen ------------------
@@ -3520,25 +2791,6 @@ def _auftrag_source(base: Path) -> Path:
     return own
 
 
-def auftrag_clear(root=None) -> None:
-    """Eigenen Auftrag loeschen (samt uebernommener Quelle); fremde bleiben. Wirft nie."""
-    try:
-        base = Path(root) if root is not None else find_project_root()
-        key = auftrag_owner_key()
-        own = auftrag_path(base, key)
-        paths = [own]
-        if key and not os.path.lexists(own):
-            paths.append(_auftrag_adopt_source(base, key))
-        for path in paths:
-            if path is not None:
-                try:
-                    path.unlink()
-                except FileNotFoundError:
-                    pass
-    except Exception:
-        pass
-
-
 SPUR_MAX_LEN = 40
 
 
@@ -3645,70 +2897,6 @@ def write_auftrag(root, auftrag: dict) -> None:
             pass
 
 
-def _orphan_sources(base: Path, key: str) -> "list[Path]":
-    """Verwaiste Auftraege, die die Sitzung NICHT schon als eigenen liest."""
-    if not key:
-        return []
-    reading = _auftrag_source(base)
-    return [p for p in _auftrag_orphans(base, key) if p != reading]
-
-
-def orphan_auftrag(root=None) -> "dict | None":
-    """Verwaiste Auftraege (#613) fuer eine Sitzung MIT Kennung, zu einem zusammengefasst.
-
-    Gemeint sind besitzerloser Altbestand `.claude/auftrag.json` und Auftraege von
-    Sitzungen, deren Claude-Prozess endete — sofern die Sitzung sie nicht schon
-    selbst liest. None ohne Kennung, ohne Funde oder mit Kill-Switch. Wirft nie.
-    """
-    try:
-        if not auftrag_settings()["enabled"]:
-            return None
-        base = Path(root) if root is not None else find_project_root()
-        merged = None
-        for path in _orphan_sources(base, auftrag_owner_key()):
-            try:
-                found = _normalize_auftrag(json.loads(read_state_text(path, base)))
-            except Exception:
-                continue
-            if found is not None:
-                merged = _merge_auftrag(merged, found)
-        return merged
-    except Exception:
-        return None
-
-
-def _merge_auftrag(own, other: dict) -> dict:
-    """`other` hinten an `own` anhaengen; `autark`/`note`/`spur` nur, wo `own` leer ist."""
-    own = own or {"issues": [], "autark": False, "note": "", "spur": "",
-                  "created": "", "updated": ""}
-    known = {e["n"] for e in own["issues"]}
-    own["issues"] += [e for e in other["issues"] if e["n"] not in known]
-    own["autark"] = own["autark"] or other["autark"]
-    for field in ("note", "spur"):
-        own[field] = own[field] or other[field]
-    return own
-
-
-def auftrag_claim_orphans(root=None) -> bool:
-    """Verwaiste Auftraege in den eigenen uebernehmen und loeschen (#613, `queue claim`).
-
-    False ohne Kennung oder ohne verwaisten Auftrag.
-    """
-    base = Path(root) if root is not None else find_project_root()
-    key = auftrag_owner_key()
-    sources = _orphan_sources(base, key)
-    found = orphan_auftrag(base)
-    if found is None:
-        return False
-    write_auftrag(base, _merge_auftrag(read_auftrag(base), found))
-    for path in sources:
-        try:
-            path.unlink()
-        except FileNotFoundError:
-            pass
-    return True
-
-
 def auftrag_open_issues(auftrag) -> "list[int]":
     """Offene Nummern in Listenreihenfolge; [] ohne Auftrag."""
     if not isinstance(auftrag, dict):
@@ -3811,24 +2999,6 @@ def _auftrag_mark_done_copies(root, num: int) -> bool:
         except Exception:
             continue
     return found
-
-
-def auftrag_set_spur(root, name) -> "dict | None":
-    """Spur setzen (`name` normalisiert) bzw. mit leerem `name` leeren und schreiben.
-
-    Fehlt ein Auftrag, wird einer mit leerer Liste angelegt. Liefert den geschriebenen
-    Auftrag; None bei ungueltigem Namen (dann wird nichts geschrieben).
-    """
-    spur = ""
-    if name:
-        spur = normalize_spur(name)
-        if spur is None:
-            return None
-    auftrag = read_auftrag(root) or {"issues": [], "autark": False, "note": "",
-                                     "spur": "", "created": "", "updated": ""}
-    auftrag["spur"] = spur
-    write_auftrag(root, auftrag)
-    return auftrag
 
 
 def auftrag_note_text(auftrag) -> str:
