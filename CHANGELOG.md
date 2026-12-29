@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.138.2] - 2026-12-29
+
+### Changed — Rückbau Teil 4c-2: alte Gate-Prüfungen aus hook_utils entfernt (#1712)
+
+- `hook_utils`: 52 nicht mehr erreichbare Namen entfernt (AC-Auszug, Code-/Testdatei-Einordnung, Allowlist, Gate-Diagnose, beobachtbare Oberfläche, Gegenprüfung nach Risiko, verwaiste Aufträge).
+- Zugehörige Tests entfernt.
+
 ## [4.138.1] - 2026-12-29
 
 ### Changed — Rückbau Teil 4c-1: Fernstart, Übergabedatei und Leitstand-Freigabe entfernt (#1712)
