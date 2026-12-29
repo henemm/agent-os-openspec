@@ -20,7 +20,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import HOOKS_DIR, _clean_path  # noqa: E402
-from test_herdr_app_uebergabe_1116 import App, CLAUDE, NEU, VOR  # noqa: E402
+from test_herdr_app_uebergabe_1116 import App, CLAUDE, NEU, VOR, _auftrag  # noqa: E402
 
 QUELLE = "rennwienix"
 OPTS = ["--timeout-ms", "900", "--grace", "0", "--retry", "0.1"]
@@ -93,8 +93,8 @@ def _run(argv: list, env: dict):
 def _ruhende_vorgaengerin(tmp_path, beleg: bool = True) -> App:
     app = App(tmp_path, auftrag=False)
     app.welt({VOR: dict(CLAUDE, status={"state": "idle"}), NEU: CLAUDE})
-    if beleg:
-        app.feld(handed_over_panes=[VOR])
+    if beleg:  # Beleg aus dem Auftrag (#1712, Teil 4g: Workflow-States zaehlen nicht mehr)
+        _auftrag(app.proj / ".claude" / "auftrag", "session-alt.json", VOR)
     return app
 
 

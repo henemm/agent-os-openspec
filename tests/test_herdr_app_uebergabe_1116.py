@@ -289,8 +289,7 @@ def test_close_prev_beendet_nur_die_vorgaengerin(tmp_path, wort):
     app = App(tmp_path, auftrag=False)
     ruht = dict(CLAUDE, status={"state": wort})
     app.welt({VOR: ruht, NEU: CLAUDE, "t9": ruht})
-    app.feld(handed_over_panes=[VOR])
-    res = _close(app, VOR)
+    res = _close(app, VOR, **{ENV_KEY: VOR})
     assert res.stdout.strip() == "CLOSED=yes" and res.returncode == 0, res.stdout
     assert [c[2] for c in app.calls("hc", "kill")] == [VOR], app.calls()
 
@@ -317,9 +316,8 @@ def test_close_prev_schliesst_nicht(tmp_path, fall):
     status = None if fall == "ohne_status" else {
         "state": fall if fall in ("working", "blocked", "error") else "idle"}
     app.welt({VOR: dict(CLAUDE, status=status), NEU: CLAUDE})
-    if fall != "kein_beleg":
-        app.feld(handed_over_panes=[VOR])
-    res = _close(app, VOR, me=VOR if fall == "selbst" else NEU)
+    beleg = {} if fall == "kein_beleg" else {ENV_KEY: VOR}
+    res = _close(app, VOR, me=VOR if fall == "selbst" else NEU, **beleg)
     assert "CLOSED=no" in res.stdout and "REASON=" in res.stdout, res.stdout
     assert "HERDR_BIN_PATH" not in res.stdout, res.stdout  # Grund aus der App, nicht „kein herdr“
     assert res.returncode == 1

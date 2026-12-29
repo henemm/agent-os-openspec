@@ -497,42 +497,6 @@ def test_heartbeat_updates_cwd_and_worktree(tmp_path, monkeypatch):
 # Test 6/13/14 — workflow / issue / phase
 # ---------------------------------------------------------------------------
 
-def test_heartbeat_updates_issue_and_phase(tmp_path, monkeypatch):
-    """Test 6 (AC-3): workflow, issue und phase landen im Eintrag."""
-    locks, _ = _heartbeat_env(
-        monkeypatch, tmp_path, workflow=("feat-106-session-register", "file")
-    )
-    _write_workflow_state(tmp_path, "feat-106-session-register", "phase3_spec")
-    old = time.time() - 120
-    lock = _write_lock(locks, last_seen=old, started_at=old,
-                       agent_name="agent-os-openspec-9a")
-
-    assert _run_guard(_make_guard_payload("Edit", WORKTREE_CWD)) == 0
-
-    entry = json.loads(lock.read_text())
-    assert entry["workflow"] == "feat-106-session-register"
-    assert entry["issue"] == "106"
-    assert entry["phase"] == "phase3_spec"
-
-
-def test_workflow_name_without_digits_has_no_issue(tmp_path, monkeypatch):
-    """Test 13 (AC-9): Workflow-Name ohne Ziffer → workflow ja, issue nein."""
-    assert ssg._extract_issue_number("retro-cleanup") is None
-    assert ssg._extract_issue_number("feat-106-session-register") == "106"
-
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("retro-cleanup", "file"))
-    _write_workflow_state(tmp_path, "retro-cleanup", "phase2_analyse")
-    old = time.time() - 120
-    lock = _write_lock(locks, last_seen=old, started_at=old,
-                       agent_name="agent-os-openspec-9a")
-
-    assert _run_guard(_make_guard_payload("Edit", WORKTREE_CWD)) == 0
-
-    entry = json.loads(lock.read_text())
-    assert entry["workflow"] == "retro-cleanup"
-    assert "issue" not in entry, "Ziffernlose Workflow-Namen duerfen kein issue setzen"
-
-
 def test_no_active_workflow_leaves_fields_absent(tmp_path, monkeypatch):
     """Test 14 (AC-10): Kein aktiver Workflow → keine der drei Felder, kein Crash."""
     locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("", "none"))
@@ -1091,7 +1055,7 @@ def test_heartbeat_recreates_missing_lock_file(tmp_path, monkeypatch):
     assert entry["last_seen"] >= before
     # Kontextfelder werden auch im Re-Register-Zweig angereichert.
     assert entry["worktree"] == "my-feature"
-    assert entry["workflow"] == "fix-120-121-session-register"
+    assert "workflow" not in entry  # #1712, Teil 4g: kein Workflow-Feld mehr
 
 
 def test_heartbeat_reregister_writes_exactly_once(tmp_path, monkeypatch):
@@ -1254,7 +1218,7 @@ def test_claim_writes_fields_for_session_from_env(tmp_path, monkeypatch):
     entry = json.loads(lock.read_text())
     assert entry["issue"] == "120,121", "Claim hat den Regex-Wert nicht ersetzt"
     assert entry["issue_source"] == "claim"
-    assert entry["issue_claim_workflow"] == "fix-120-121-session-register"
+    assert "issue_claim_workflow" not in entry  # #1712, Teil 4g
 
 
 def test_claim_records_empty_workflow_when_none_active(tmp_path, monkeypatch):
@@ -1270,7 +1234,7 @@ def test_claim_records_empty_workflow_when_none_active(tmp_path, monkeypatch):
 
     entry = json.loads(lock.read_text())
     assert entry["issue"] == "42"
-    assert entry["issue_claim_workflow"] == ""
+    assert "issue_claim_workflow" not in entry  # #1712, Teil 4g
 
 
 def test_claim_falls_back_to_unique_cwd_match(tmp_path, monkeypatch):
@@ -1404,112 +1368,7 @@ def test_claim_survives_when_no_workflow_ever_active(tmp_path, monkeypatch):
     entry = json.loads(lock.read_text())
     assert entry["issue"] == "120,121", "Claim ohne Anlass verworfen"
     assert entry["issue_source"] == "claim"
-    assert entry["issue_claim_workflow"] == ""
-
-
-def test_claim_adopted_by_matching_workflow(tmp_path, monkeypatch):
-    """AC-27 (Fall 2a): erster Workflow passt zur geclaimten Liste → adoptiert."""
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path,
-                              workflow=("fix-120-121-session-register", "file"))
-    lock = _claimed_lock(locks, issue="120,121", claim_wf="")
-
-    assert _run_guard(_make_guard_payload("Edit", WORKTREE_CWD)) == 0
-
-    entry = json.loads(lock.read_text())
-    assert entry["issue"] == "120,121", "issue bei Adoption veraendert"
-    assert entry["issue_source"] == "claim"
-    assert entry["issue_claim_workflow"] == "fix-120-121-session-register", (
-        "Adoption nicht vollzogen — der Claim bleibt sonst dauerhaft heimatlos"
-    )
-
-
-def test_claim_adopted_by_workflow_without_digits(tmp_path, monkeypatch):
-    """AC-40 (Fall 2c): Workflow-Name ohne Ziffernfolge → adoptiert.
-
-    Ein nummernloser Name widerspricht dem Claim nicht, und die
-    Regex-Ableitung haette hier ohnehin nichts anzubieten.
-    """
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("retro-cleanup", "file"))
-    lock = _claimed_lock(locks, issue="120,121", claim_wf="")
-
-    assert _run_guard(_make_guard_payload("Edit", WORKTREE_CWD)) == 0
-
-    entry = json.loads(lock.read_text())
-    assert entry["issue"] == "120,121"
-    assert entry["issue_claim_workflow"] == "retro-cleanup"
-
-
-def test_claim_expires_instead_of_being_adopted_by_foreign_workflow(
-    tmp_path, monkeypatch
-):
-    """AC-39 (Fall 2b): erster Workflow gehoert zu einem FREMDEN Issue → verfaellt.
-
-    Ohne diese Pruefung wuerde 'fix-500-xyz' den Claim auf '120' adoptieren.
-    Danach stimmen claim_wf und aktueller Workflow ueberein — Fall 4 (Verfall
-    bei Abweichung) kann nie mehr greifen und der falsche Wert ist dauerhaft
-    eingefroren. Genau das Szenario, gegen das B2 gebaut ist.
-    """
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("fix-500-xyz", "file"))
-    lock = _claimed_lock(locks, issue="120", claim_wf="")
-
-    assert _run_guard(_make_guard_payload("Edit", WORKTREE_CWD)) == 0
-
-    entry = json.loads(lock.read_text())
-    assert entry["issue"] == "500", (
-        "Claim von fremdem Workflow adoptiert statt verfallen — der falsche "
-        "Wert waere ab jetzt dauerhaft eingefroren"
-    )
-    assert "issue_source" not in entry
-    assert "issue_claim_workflow" not in entry
-
-
-def test_claim_holds_while_workflow_unchanged(tmp_path, monkeypatch):
-    """AC-28 (Fall 3): claim_wf == aktueller Workflow → Claim gilt weiter.
-
-    Ohne diese Regel wuerde die Regex-Ableitung den Claim bei jedem Heartbeat
-    ueberschreiben — '120,121' wuerde zu '120'.
-    """
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path,
-                              workflow=("fix-120-121-session-register", "file"))
-    lock = _claimed_lock(locks, issue="120,121",
-                         claim_wf="fix-120-121-session-register")
-
-    assert _run_guard(_make_guard_payload("Edit", WORKTREE_CWD)) == 0
-
-    entry = json.loads(lock.read_text())
-    assert entry["issue"] == "120,121", "Claim vom Regex ueberschrieben"
-    assert entry["issue_source"] == "claim"
-    assert entry["issue_claim_workflow"] == "fix-120-121-session-register"
-
-
-def test_claim_expires_on_workflow_switch(tmp_path, monkeypatch):
-    """AC-29 (Fall 4): Themenwechsel → Claim verfaellt, Regex uebernimmt."""
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("fix-500-xyz", "file"))
-    lock = _claimed_lock(locks, issue="120,121",
-                         claim_wf="fix-120-121-session-register")
-
-    assert _run_guard(_make_guard_payload("Edit", WORKTREE_CWD)) == 0
-
-    entry = json.loads(lock.read_text())
-    assert entry["issue"] == "500", "Regex-Ableitung nach Claim-Verfall nicht aktiv"
-    assert "issue_source" not in entry, "abgelaufener Claim-Marker nicht entfernt"
-    assert "issue_claim_workflow" not in entry
-
-
-def test_claim_expires_to_nothing_when_new_workflow_has_no_digits(
-    tmp_path, monkeypatch
-):
-    """AC-29 (Fall 4, Randfall): neuer Workflow ohne Ziffer → issue faellt weg."""
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("retro-cleanup", "file"))
-    lock = _claimed_lock(locks, issue="120,121",
-                         claim_wf="fix-120-121-session-register")
-
-    assert _run_guard(_make_guard_payload("Edit", WORKTREE_CWD)) == 0
-
-    entry = json.loads(lock.read_text())
-    assert "issue" not in entry
-    assert "issue_source" not in entry
-    assert "issue_claim_workflow" not in entry
+    assert "issue_claim_workflow" not in entry  # #1712, Teil 4g: Altfeld faellt weg
 
 
 def test_regex_derivation_unchanged_without_claim(tmp_path, monkeypatch):
@@ -1527,7 +1386,8 @@ def test_regex_derivation_unchanged_without_claim(tmp_path, monkeypatch):
     assert _run_guard(_make_guard_payload("Edit", WORKTREE_CWD)) == 0
 
     entry = json.loads(lock.read_text())
-    assert entry["issue"] == "106", "Regex-Ableitung ohne Claim veraendert"
+    # #1712, Teil 4g: ohne Claim kein Issue mehr (frueher aus dem Workflow-Namen)
+    assert "issue" not in entry
 
 
 # ---------------------------------------------------------------------------

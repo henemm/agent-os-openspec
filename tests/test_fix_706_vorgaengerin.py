@@ -37,12 +37,7 @@ def _world(tmp_path: Path, name: str, *, evidence: "str | None" = None, status="
     app.welt(welt)
     env = app.umwelt(ME)
     claude = app.proj / ".claude"
-    if evidence in ("state", "archive"):
-        base = claude / "workflows" / ("_archive" if evidence == "archive" else "")
-        (base / "feat-913.json").write_text(json.dumps(
-            {"name": "feat-913", "current_phase": "phase8_complete",
-             "handed_over_panes": ["t8", PREV]}))
-    elif evidence == "auftrag":
+    if evidence == "auftrag":
         data = json.loads((claude / "auftrag.json").read_text())
         data["handoff"] = {"issue": 548, "mode": "herdr", "at": "2026-12-11T10:00:00Z",
                            "pane": PREV}
@@ -76,7 +71,7 @@ def _log(app: App) -> str:
 
 # --- AC-5 / AC-6: letzte Marke ❗ (Protokoll w70:p1, w8D:p1) -------------------
 
-@pytest.mark.parametrize("evidence", ["state", "archive", "auftrag", "env"])
+@pytest.mark.parametrize("evidence", ["auftrag", "env"])
 def test_alarm_mark_with_evidence_closes(tmp_path, evidence):
     """AC-5: `letzte Marke '❗', nichts geschlossen` darf es mit belegter Übergabe nicht geben."""
     app, env = _world(tmp_path, "p", evidence=evidence)
@@ -103,7 +98,7 @@ def test_alarm_mark_without_evidence_keeps_watching(tmp_path):
 def test_cleanup_survives_protocol_cases(tmp_path):
     """Erst arbeitet sie, dann ruht sie: weiter beobachten, dann schließen; ein beendetes
     Claude (nur noch die Shell) wird ebenfalls geschlossen."""
-    app, env = _world(tmp_path, "working", evidence="state", status="working")
+    app, env = _world(tmp_path, "working", evidence="auftrag", status="working")
     with subprocess.Popen(_cmd(app, "20000"), env=env, cwd=str(app.proj)) as run:
         try:
             time.sleep(1.0)
@@ -115,7 +110,7 @@ def test_cleanup_survives_protocol_cases(tmp_path):
             run.kill()
     assert _kills(app) == [PREV], _log(app)
 
-    app, env = _world(tmp_path, "ended", evidence="state")
+    app, env = _world(tmp_path, "ended", evidence="auftrag")
     app.welt({PREV: dict(SHELL, text=f"{YOU}\n"), ME: CLAUDE})
     _runner(app, env)
     assert _kills(app) == [PREV], _log(app)
