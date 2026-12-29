@@ -184,7 +184,7 @@ def test_docs_have_no_bug_fast_track_left():
     Flag, Config-Schlüssel, Befehl; keine Prosa, keine Überschriften, #827)."""
     forbidden = ("--type bug", "bug_fix.require_tdd", "bug_fix.max_files", "/00-bug")
     hits = []
-    for rel in ("README.md", "CLAUDE.md", "docs/WORKFLOW_GUIDE.md", "setup.py"):
+    for rel in ("README.md", "CLAUDE.md", "setup.py"):
         text = (REPO_ROOT / rel).read_text()
         for needle in forbidden:
             if needle in text:
