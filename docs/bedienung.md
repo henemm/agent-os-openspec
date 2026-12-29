@@ -1,6 +1,6 @@
 # Bedienung: So arbeitest du mit dem Plugin
 
-Für alle, die das Plugin benutzen, auch ohne Programmierkenntnisse. Du beschreibst, was du willst, gibst an wenigen Stellen frei und bekommst ein geprüftes Ergebnis. Wie die Teile innen zusammenspielen, steht im [Workflow-Handbuch](WORKFLOW_GUIDE.md).
+Für alle, die das Plugin benutzen, auch ohne Programmierkenntnisse. Du beschreibst, was du willst, und Claude baut, testet, benutzt und liefert es aus. Es gibt keine Phasen und keine Freigabewörter (Epic #1709). Wie die Teile innen zusammenspielen, steht in der [Architektur](architektur.md).
 
 ## 1. Einrichten
 
@@ -25,19 +25,9 @@ Schreib:
 
 `#42` ist die Nummer des Issues. Ohne Issue beschreibst du die Aufgabe einfach: `/00-intake Der Export soll auch als CSV gehen`. Auch Fehler beginnen so.
 
-Hat das Issue noch keine Zusammenfassung, schreibt Claude sie oben ins Issue: Ziel, Warum, Was sich ändert und Nicht dabei, in Alltagssprache. Nach deiner Freigabe der Anforderung schärft Claude sie nach; der übrige Issue-Text bleibt unverändert. Aufbau: `docs/ticket-zusammenfassung.md`.
+Hat das Issue noch keine Zusammenfassung, schreibt Claude sie oben ins Issue: Ziel, Warum, Was sich ändert und Nicht dabei, in Alltagssprache. Aufbau: `docs/ticket-zusammenfassung.md`.
 
-Claude stuft die Aufgabe ein und schlägt einen Weg vor:
-
-| Weg | Wann | Ablauf |
-|---|---|---|
-| **Direkt** | winzig und ohne Risiko, etwa ein Text | ändern, testen, ausliefern |
-| **Fast Track** (Standard) | kein besonderes Risiko, auch bei großem Umfang | kurze Anforderung, Freigabe, bauen |
-| **Voller Prozess** | Risiko für Daten, Sicherheit oder Kunden und zugleich großer Umfang | Kontext, Analyse, Anforderung, Freigabe, Tests, bauen, unabhängige Prüfung |
-
-Die Regel lautet: voll nur bei Risiko UND umfangreich (mehrere Teile betroffen oder eine neue Schnittstelle), im Zweifel Fast Track. Ein Risiko bei kleinem Umfang bleibt Fast Track. Claude schreibt die Wahl und das Kriterium als einen Satz ins Issue; beim vollen Prozess steht das Kriterium auch beim Start (`--begruendung "<Kriterium>"`), sonst erinnert ein Hinweis an die Regel.
-
-Danach ruft Claude die nächsten Schritte selbst auf. Die einzelnen Befehle brauchst du nur, wenn du nach einer Unterbrechung selbst weitermachen willst.
+Dann arbeitet Claude den Auftrag ohne Phasen ab: Ticket lesen, am Issue eintragen, eigene Arbeitskopie, bauen, testen, benutzen, ausliefern, Issue schließen. Der Aufwand richtet sich nach dem Risiko: Kleinkram belegt ein gezielter Test plus ein kurzer Lauf der betroffenen Tests; Komplettlauf und Gegenprüfung durch einen frischen Teilagenten (`implementation-validator`) gibt es nur bei echtem Risiko (Daten, Sicherheit, Geld, schwer Umkehrbares). Auch der kurze Weg endet erst, wenn belegt ist, dass es funktioniert. Fragen stellt Claude nur zum Produkt (Richtung, Umfang, Gestaltung, Kosten, Unumkehrbares).
 
 ## 3. Was du tippst
 
@@ -45,7 +35,7 @@ Danach ruft Claude die nächsten Schritte selbst auf. Die einzelnen Befehle brau
 |---|---|
 | `stop` | Not-Aus: Claude darf nichts mehr ändern oder ausführen. |
 | `weiter` | Hebt den Not-Aus auf (auch `weitermachen`, `fortfahren`, `continue`, `resume`). |
-| `override` | Ausnahme von einer Sperre, gilt eine Stunde. Nur tippen, wenn du den Grund kennst. |
+| `override` | Ausnahme von einer Schutzsperre, gilt eine Stunde. Nur tippen, wenn du den Grund kennst. |
 
 So zählt ein Wort:
 
@@ -55,26 +45,26 @@ So zählt ein Wort:
 
 ### Weniger Rückfragen: Auto-Modus
 
-Das gebaute Ergebnis gibt Claude in jedem Modus selbst frei, sobald die Tests grün belegt sind; ein eigenes Freigabewort dafür gibt es nicht mehr (#1491), das alte `go` bleibt harmlos. Im Auto-Modus geht es nach unauffälliger Prüfung ohne dich weiter. Bei Unklarheiten, beim `override` und vor dem Deploy wirst du weiterhin gefragt. Einschalten im Projekt, Datei `openspec.yaml`:
+Freigabewörter (`approved`, `go`) gibt es nicht mehr; Claude arbeitet den Auftrag direkt ab (#1712). Im Auto-Modus geht es nach unauffälliger Prüfung ohne dich weiter; bei Unklarheiten, beim `override` und vor dem Deploy wirst du weiterhin gefragt. Einschalten im Projekt, Datei `openspec.yaml`:
 
 ```yaml
 autonomy:
   mode: auto
 ```
 
-Scheitert im Auto-Modus die Auslieferung, behebt Claude das selbst und liefert erneut aus; du liest dann „⏳ Läuft noch: Claude behebt die Auslieferung …“ statt eines Befehls zum Abtippen. Dasselbe gilt für ein gescheitertes Deploy, wenn Claude selbst deployen darf (`deploy.autonomous: true`); sonst startest du das Deploy weiterhin selbst.
+Scheitert die Auslieferung, behebt Claude das selbst und liefert erneut aus.
 
 ## 4. Woran du siehst, wer am Zug ist
 
-Antworten im Ablauf enden mit einer dieser Zeilen:
+Antworten enden bei Bedarf mit einer dieser Zeilen:
 
 - `✅ Erledigt`: fertig, du musst nichts tun.
 - `⏳ Läuft noch`: Claude wartet auf etwas, du musst nichts tun.
-- `❗ Du`: Es geht erst weiter, wenn du den genannten Schritt machst.
+- `❗ Du`: Es geht erst weiter, wenn du den genannten Schritt machst (eine Entscheidung, `override`, ein Gerätetest).
 
-In der neuen Herdr-App trägt jede Claude-Sitzung denselben Stand als Labels `openspec.ticket`, `openspec.phase`, `openspec.step`, `openspec.next` und `openspec.turn` (`du`, `claude` oder `wartet`); sichtbar mit `hc get <Terminal>`. Ohne laufende Aufgabe fehlen sie. Abschalten: `herdr: enabled: false` in `openspec.yaml`.
+In der neuen Herdr-App trägt jede Claude-Sitzung ihr Ticket und wer am Zug ist (`openspec.turn`: `du`, `claude` oder `wartet`) als Label; sichtbar mit `hc get <Terminal>`. Ohne laufende Aufgabe fehlen sie. Abschalten: `herdr: enabled: false` in `openspec.yaml`.
 
-**„Needs you“ in der neuen Herdr-App (#1176, #1205):** Wartet der laufende Workflow auf dich (etwa auf eine Antwort von dir), steht die Sitzung kurz nach Claudes Antwort in der App unter „Needs you“, mit dem Grund aus dem Workflow, auch wenn die Antwort selbst keine „❗ Du:“-Zeile trägt. Ohne solche Wartestelle zählt Claudes Antwort: Endet sie mit einer Zeile „❗ Du: …“ (Freigabe, `override`, Gerätetest oder eine Frage), erscheint die Sitzung dort mit dem Text dieser Zeile. Antworten mit „⏳ Läuft noch“ oder „✅ Erledigt“ erscheinen dort nicht. Sobald du antwortest, verschwindet der Eintrag; ebenso beim Beenden der Sitzung und bei `/clear`. Steht im Auto-Modus eine Freigabe an, die Claude nicht selbst erteilen darf, zeigt `openspec.turn` `du` und `openspec.next` `approved`. Folge: Eine wartende Sitzung nimmt `hc send` anderer Sitzungen nur mit `hc send --force` an, auch Rückmeldungen von Hilfssitzungen. Gleicher Abschalter wie oben.
+**„Needs you“ in der neuen Herdr-App (#1176, #1205):** Endet Claudes Antwort mit einer Zeile „❗ Du: …“ (Freigabe, `override`, Gerätetest oder eine Frage), erscheint die Sitzung dort mit dem Text dieser Zeile. Antworten mit „⏳ Läuft noch“ oder „✅ Erledigt“ erscheinen dort nicht. Sobald du antwortest, verschwindet der Eintrag; ebenso beim Beenden der Sitzung und bei `/clear`. Folge: Eine wartende Sitzung nimmt `hc send` anderer Sitzungen nur mit `hc send --force` an, auch Rückmeldungen von Hilfssitzungen. Gleicher Abschalter wie oben.
 
 **Fertige Sitzung schließt sich selbst (#1214):** Endet Claudes Antwort in der neuen Herdr-App mit „✅ Erledigt“, trägt die Sitzung Issues, die laut GitHub alle geschlossen sind, und steht ein laufender Workflow auf erledigt, verschwindet das eigene Terminal etwa 20 Sekunden später aus `hc ls` (`hc kill`, dann `hc rm`). Andere Terminals bleiben unberührt. Tippst du in der Zwischenzeit etwas, bleibt die Sitzung stehen. Bei offenem Issue, ohne Issues oder bei jedem Fehler passiert nichts. Protokoll: `~/.openspec/selbst-schliessen.log`. Abschalten: `OPENSPEC_SELBST_SCHLIESSEN=0` oder derselbe Abschalter wie oben.
 
@@ -88,7 +78,7 @@ Beim Start erfährt Claude außerdem, ob es in der neuen Herdr-App oder in einem
 
 Auch in der neuen Herdr-App gibt Claude die Arbeit selbst an eine frische Sitzung weiter: Sie öffnet sich in einem eigenen Bereich mit Nummer und Titel der Aufgabe. Die alte Sitzung schließt sich, sobald sie fertig ist.
 
-**Sitzung leert ihren Kontext selbst (#1178):** Wird der Kontext einer Sitzung in der neuen Herdr-App zu groß, sichert Claude den Stand (Auftrag, Erledigtes, Entscheidungen, Offenes, nächster Schritt) und beendet den Zug. Danach tippt die Sitzung selbst `/clear` und bekommt den Auftrag, mit dem gesicherten Stand weiterzuarbeiten; das gilt auch für den Leitstand und Sitzungen ohne Workflow. An Phasengrenzen setzt dieselbe Sitzung den Workflow nach dem Leeren fort, statt eine neue zu öffnen (außer der nächste Schritt braucht ein anderes Modell). Nichts passiert, solange Claude auf dich wartet (Frage, Freigabe, Auswahl) oder noch Teilagenten bzw. Hintergrundbefehle laufen. Fertige Hintergrundaufgaben und solche, die das aktuelle Gespräch nicht gestartet hat (Reste von vor `/clear`), halten das Leeren nicht auf; sie stehen im Fortsetzungsauftrag. Ausnahme ist der Leitstand: Er leert sich auch, wenn er auf deine Entscheidung wartet („❗ Du: …“). Seine letzte Antwort an dich und die Fragen am Terminal (`openspec.frage.*`) kommen in den Stand. Nach dem Leeren entscheidet er nicht selbst, sondern stellt die Frage erneut und wartet auf dich. Ein Stand gilt nur, wenn er nach deiner letzten Eingabe geschrieben wurde, und nur für einen Versuch. Scheitert der Versuch, fragt das nächste Zugende neu nach. Schreibst du vorher etwas, bricht das Leeren ab. Steht in deiner Eingabezeile angefangener Text, bleibt er unberührt: Die Sitzung wartet, bis die Zeile leer ist, und leert sich dann. Erst wenn der Text 10 Minuten unverändert steht (`OPENSPEC_KONTEXT_RUHE`, in Sekunden) und keine Entscheidung offen ist, übernimmt eine frische Sitzung den Auftrag; die alte bleibt offen. Schreibst du danach doch in der alten Sitzung weiter, bekommt die frische die Nachricht, dass sie nicht mehr zuständig ist und ihren Stand melden soll. Protokoll (mit Fehlertext und Exit-Code von `hc`): `~/.openspec/kontext.log`. Abschalten: `OPENSPEC_KONTEXT_LEEREN=0` oder `context_budget.enabled: false`.
+**Sitzung leert ihren Kontext selbst (#1178):** Wird der Kontext einer Sitzung in der neuen Herdr-App zu groß, sichert Claude den Stand (Auftrag, Erledigtes, Entscheidungen, Offenes, nächster Schritt) und beendet den Zug. Danach tippt die Sitzung selbst `/clear` und bekommt den Auftrag, mit dem gesicherten Stand weiterzuarbeiten; das gilt auch für den Leitstand und Sitzungen ohne Workflow. Nichts passiert, solange Claude auf dich wartet (Frage, Freigabe, Auswahl) oder noch Teilagenten bzw. Hintergrundbefehle laufen. Fertige Hintergrundaufgaben und solche, die das aktuelle Gespräch nicht gestartet hat (Reste von vor `/clear`), halten das Leeren nicht auf; sie stehen im Fortsetzungsauftrag. Ausnahme ist der Leitstand: Er leert sich auch, wenn er auf deine Entscheidung wartet („❗ Du: …“). Seine letzte Antwort an dich und die Fragen am Terminal (`openspec.frage.*`) kommen in den Stand. Nach dem Leeren entscheidet er nicht selbst, sondern stellt die Frage erneut und wartet auf dich. Ein Stand gilt nur, wenn er nach deiner letzten Eingabe geschrieben wurde, und nur für einen Versuch. Scheitert der Versuch, fragt das nächste Zugende neu nach. Schreibst du vorher etwas, bricht das Leeren ab. Steht in deiner Eingabezeile angefangener Text, bleibt er unberührt: Die Sitzung wartet, bis die Zeile leer ist, und leert sich dann. Erst wenn der Text 10 Minuten unverändert steht (`OPENSPEC_KONTEXT_RUHE`, in Sekunden) und keine Entscheidung offen ist, übernimmt eine frische Sitzung den Auftrag; die alte bleibt offen. Schreibst du danach doch in der alten Sitzung weiter, bekommt die frische die Nachricht, dass sie nicht mehr zuständig ist und ihren Stand melden soll. Protokoll (mit Fehlertext und Exit-Code von `hc`): `~/.openspec/kontext.log`. Abschalten: `OPENSPEC_KONTEXT_LEEREN=0` oder `context_budget.enabled: false`.
 
 **Ticket-Spalte in der Herdr-App:** Sag Claude „Richte die Ticket-Spalte in der Herdr-App ein“. Rechts neben dem Gespräch steht dann je Claude-Sitzung eine Karte mit Ticket, Schritt und Fortschritt, gruppiert nach „Du bist dran“, „Claude arbeitet“, „Wartet, nicht auf dich“ und „Ohne Ticket“. Ein Klick springt zur Sitzung. Die linke Seite bleibt, wie sie ist. „Entferne die Ticket-Spalte in der Herdr-App“ stellt die vorherige Ansicht wieder her. Nach einer Aktualisierung des Plugins oder der App richtet Claude die Spalte auf denselben Satz hin neu ein.
 
@@ -153,17 +143,17 @@ Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung startest du mi
 
 **Fragen gehen zuerst an den Leitstand (#1378):** Läuft für ein Projekt ein Leitstand, beantwortet er die Fragen seiner Arbeitssitzungen zuerst selbst. Wartet eine Sitzung (Rückfrage, Erlaubnis, Freigabe `approved`, nächster Arbeitsschritt), legt sie ihre ganze letzte Antwort samt Ticketnummer und Thema in `~/.openspec/antworten/<Terminal>.json` ab, nur für deinen Benutzer lesbar; die Wartemeldung an den Leitstand nennt Rechner und Pfad dieser Datei. Bei einer neuen Eingabe, am Sitzungsende und wenn sie ohne zu warten anhält, verschwindet die Datei. Technisches entscheidet der Leitstand selbst und setzt Arbeitsschritte fort; dir legt er nur Produktfragen vor (Richtung oder Umfang, Auswahl eines Entwurfs, Geräte, Kosten, Unumkehrbares), je Thema eine Karte. Im Cockpit erscheint die Karte einer solchen Sitzung deshalb erst nach 15 Minuten Warten, falls der Leitstand nicht reagiert oder nicht freigeben darf; ist der Wartebeginn unbekannt, sofort. Sofort bei dir bleiben: `override` und „Test möglich“ (nur du kannst sie geben), die Fragen des Leitstands selbst, abgelegte Entscheidungen und alles in Projekten ohne Leitstand. In der Statusmeldung steht jetzt die eigene „❗ Du:“-Zeile der Sitzung vor dem Standardsatz des Workflows. **Umstellung:** `scripts/entscheidung.py ablegen` verlangt `--ticket` und das neue `--thema`; `--ohne-ticket` gibt es nicht mehr, ohne Ticket legt der Leitstand zuerst ein Issue an. Fehlt ein Teil (Ticket, Thema, Möglichkeiten mit Folgen, Empfehlung, Grund), lehnt der Befehl ab und die Frage geht an den Leitstand zurück.
 
-### Heutiger Standard (#1619)
+### Heutiger Standard (#1619, #1709)
 
 Der frühere Dirigent, der die Aufgaben eines Epics selbst gestartet und abgenommen hat, ist abgebaut (#1156). So läuft Arbeit heute:
 
 - **Leitstand je Projekt:** Ganze Vorhaben steuert der Leitstand deines Projekts (siehe oben). Er liest, legt Issues an und startet Sitzungen, ändert aber keine Dateien.
 - **Eine Sitzung je Ticket:** Jedes Ticket läuft in einer eigenen Sitzung im eigenen Herdr-Bereich, in einer eigenen Arbeitskopie.
-- **Frische Fortsetzung an Phasengrenzen:** Was der nächste Schritt braucht, liegt auf der Platte; die Sitzung setzt mit leerem Kontext fort (`/clear` oder Übergabe an eine frische Sitzung).
-- **Kleines schnell:** Kleinkram nimmt in `/00-intake` den Direkt-Weg oder Fast Track; der volle Phasenablauf nur bei echtem Risiko.
-- **Gegenprüfung als Teilagent:** Der frische Blick auf die Umsetzung kommt von einem eigenen Teilagenten (Adversary).
+- **Frische Fortsetzung:** Wird der Kontext groß, sichert die Sitzung ihren Stand ins Issue und setzt mit leerem Kontext fort (`/clear` oder Übergabe an eine frische Sitzung).
+- **Kleines schnell:** Kein Phasenablauf; der Aufwand folgt dem Risiko (siehe Abschnitt 2).
+- **Gegenprüfung bei Risiko:** Der frische Blick auf die Umsetzung kommt von einem eigenen Teilagenten (`implementation-validator`), nur bei echtem Risiko.
 
-Für andere Projekte ändert sich nichts: ihr Ablauf bleibt, ein Umzug ist nicht nötig. Geblieben vom Dirigenten sind die Rechnerdatei, die Auslastung im Cockpit, die Wartestellen und der Label-Vertrag des Leitstands:
+Geblieben vom Dirigenten sind die Rechnerdatei, die Auslastung im Cockpit, die Wartestellen und der Label-Vertrag des Leitstands:
 
 #### Rechner einrichten
 
@@ -217,8 +207,6 @@ Ein hartes Ende (SIGKILL, Rechner aus) räumt nichts ab und gilt als Ausfall.
 | `BLOCKED: Stop-lock active` | Der Not-Aus ist an. Er gilt je Arbeitskopie; im Hauptordner für alle Sitzungen dort. | `weiter` in jeder betroffenen Sitzung. |
 | Ständiger Fehlalarm beim Not-Aus | Ein Stop-Wort gehört zu deiner Fachsprache. | Siehe Einstellung `stop_lock` unten. |
 | `BLOCKIERT — Alle Sessions müssen im Worktree laufen!` | Die Sitzung steht im Hauptordner. | Claude wechselt selbst in eine Arbeitskopie. Im Notfall `override`. |
-| „Stichwort erkannt, aber nicht als Freigabe gewertet“ | Die Nachricht war zu lang oder eingeschränkt. | Das Wort allein noch einmal schicken. |
-| Freigabe wirkt nicht | Freigabewörter gibt es nicht mehr (#1712); Claude arbeitet den Auftrag direkt ab. | Nichts tun. |
 | `Usage limit reached` | Das Nutzungslimit deines Claude-Kontos ist erreicht. | Nach der genannten Uhrzeit `weiter`. |
 | Neue Herdr-App: Fenster ging verloren (App-Zentrale oder Rechner neu gestartet) | Das Fenster startet Claude selbst wieder, mit demselben Gespräch. Ist nur Claude abgestürzt und darunter noch eine Eingabezeile da, startet die App nichts neu. | Meist nichts; in der Eingabezeile `claude --continue`. |
 | Aufgabe soll nicht mehr gebaut werden | – | Sag es Claude; er schließt das Issue mit Begründung. |
@@ -233,16 +221,12 @@ stop_lock:
 autonomy:
   mode: auto                   # weniger Rückfragen
 framework:
-  enabled: false               # Ablauf ganz aus; Schutz für Zugangsdaten, Worktree-Pflicht, Kontext-Leeren und Leitstand bleiben
+  enabled: false               # Steuerung und Schutz aus; Schutz für Zugangsdaten, Worktree-Pflicht, Kontext-Leeren und Leitstand bleiben
 worktree:
   required: false              # Sitzungen dürfen im Hauptordner schreiben
 main_folder:
   auto_sync: false             # Hauptordner nach Push/Übernahme nicht selbst nachziehen (sync-main geht weiter)
-adversary_coverage_gate:
-  chronicle_paths: ["stand.md"] # Änderungen an dieser Chronik-Datei verlangen keine neue Gegenprüfung
 ```
-
-`chronicle_paths` nimmt immer die ganze benannte Datei aus, nicht nur die Chronik-Nummer. Programmcode ist nie ausgenommen, auch wenn ein Muster darauf passt; was die Gegenprüfung nicht als Programmcode zählt (etwa Dateien unter `scripts/`, `tools/`, `tests/` und Shell-Skripte), kann ein breites Muster wie `*` aber mit ausnehmen. Ohne Eintrag gilt keine Ausnahme.
 
 Alle weiteren Einstellungen: [README, Configuration](../README.md#configuration).
 

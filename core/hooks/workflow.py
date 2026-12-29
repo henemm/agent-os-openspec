@@ -866,10 +866,10 @@ def cmd_context(args: list[str]) -> None:
         settings = context_budget_settings()
         tokens, baseline, own = _context_measurement(find_project_root())
         threshold = effective_context_threshold(settings, baseline)
-        if settings["enabled"] and tokens is not None and tokens >= threshold:
-            cut = "on"
-        grown = (settings["enabled"] and own and type(baseline) is int
-                 and tokens is not None and _handoff_growth_reached(tokens - baseline))
+        import herdr_kontext  # #1745: dieselbe Entscheidung wie der Stop-Hook
+        grund = herdr_kontext.kontext_grund(settings, tokens, baseline)
+        cut = "on" if grund == "schwelle" else "off"
+        grown = grund == "wachstum" and own
         autark = auftrag_autark_open()
     except Exception:
         cut = "off"
