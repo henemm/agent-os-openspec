@@ -86,6 +86,7 @@ GITIGNORE_RUNTIME_ENTRIES = [
     ".claude/gate-events.jsonl",
     ".claude/staging",
     ".claude/nachweis/",  # #994: Nachweis-Registrierung je Sitzung
+    ".claude/claims/",  # #1712: Eintrag am Issue ohne Workflow
     ".worktrees/",
 ]
 

@@ -331,7 +331,10 @@ def closes_hindernis(number: int, issue: "int | None", ensured: bool) -> "str | 
         return "PR-Text nicht lesbar"
     if _has_closes(body, None):
         return None
-    return "kein Workflow mit Issue-Nummer bekannt und im PR-Text steht keiner"
+    if re.search(r"\bRefs\s+#[1-9]\d*(?!\d)", body, re.IGNORECASE):
+        return None  # #1712: Teil-Auslieferung ohne Workflow, Issue bleibt offen
+    return ("kein Workflow mit Issue-Nummer bekannt und im PR-Text steht keiner "
+            "(Teil-Auslieferung: `Refs #<N>`)")
 
 
 def ensure_closes(number: int, issue: int, schliessen: bool = True) -> bool:

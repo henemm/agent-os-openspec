@@ -261,3 +261,13 @@ def test_912_branch_match_ueber_issue_number():
     wf = {"name": "ship-x", "issue_number": "912"}
     assert ship._branch_match(wf, "worktree-issue-912") == 1
     assert ship._branch_match(wf, "worktree-issue-9120") == 0
+
+
+@pytest.mark.parametrize("body", ["Teil von #1712.\n\nRefs #1712", "refs #7"])
+def test_1712_teilauslieferung_ohne_workflow_mit_refs(env, capsys, body):
+    """#1712: ohne Workflow darf ein Teil-PR mit `Refs #N` gemergt werden."""
+    gh = env(FakeGh(body=body), issue=None)
+    assert ship.main(["--merge", "squash"]) == 0
+    assert "MERGED=yes" in capsys.readouterr().out
+    assert gh.did("pr", "merge")
+    assert not gh.did(*PATCH)
