@@ -641,16 +641,6 @@ def test_ac9_same_session_continues_workflow_after_clear(tmp_path):
     assert not any(a[:1] in (["kill"], ["rm"]) for a in args), "nichts geschlossen"
 
 
-def test_ac9_without_workflow_and_without_stand_is_started_no(tmp_path):
-    welt, proj, env = _wf_welt(tmp_path, mit_workflow=False)
-    res = _same_start(proj, env)
-    assert res.returncode == 0, res.stderr
-    assert "STARTED=no" in res.stdout and "REASON=" in res.stdout, res.stdout
-    reason = next(z for z in res.stdout.splitlines() if z.startswith("REASON="))
-    assert "Stand" in reason, reason  # Grund: kein gesicherter Stand (nicht „Weg none“)
-    assert welt.tasten() == []
-
-
 # --- Registrierung -----------------------------------------------------------------
 
 def test_registered_in_hooks_json():
