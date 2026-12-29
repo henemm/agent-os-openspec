@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.138.12] - 2026-12-29
+
+### Removed — Umzugsskript für den alten Phasen-Zustand (#1712, Teil 4i)
+
+- `core/hooks/migrate_state.py` entfernt (keine Aufrufer mehr); `setup.py` nennt keine Workflow-Befehle und keine Migration mehr, Doku nachgezogen.
+
 ## [4.138.11] - 2026-12-29
 
 ### Changed — Hooks ohne Auflösung des aktiven Workflows (#1712, Teil 4h)
