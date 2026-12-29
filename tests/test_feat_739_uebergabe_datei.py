@@ -297,7 +297,7 @@ def test_no_own_measurement_keeps_old_behaviour(tmp_path):
 
 def test_without_herdr_or_cloud_unchanged_manual_note_names_file(tmp_path):
     """AC-16: ohne Herdr-Pane oder in der Cloud -> CONTEXT_HANDOFF=off, Zeilen wie 4.35.0,
-    kein herdr-Aufruf; im Modus manual nennt der Kontext-Hinweis Übergabe-Datei und /clear."""
+    kein herdr-Aufruf; im Modus manual nennt der Kontext-Hinweis /clear, seit #1712 keine Übergabe-Datei mehr."""
     keys = ["CONTEXT_TOKENS", "CONTEXT_CUT", "CONTEXT_THRESHOLD", "CONTEXT_HANDOFF",
             "CONTEXT_STOP"]
     for name in ("no_pane", "cloud"):
@@ -318,7 +318,7 @@ def test_without_herdr_or_cloud_unchanged_manual_note_names_file(tmp_path):
     root = _project658(tmp_path / "manual")
     note = _post_bash_note(root, _env658(root, autonomy="manual"))
     assert "/clear" in note, note
-    assert re.search(r"Übergabe-Datei|_handoff/", note), note
+    assert not re.search(r"Übergabe-Datei|_handoff/|Workflow-State|Phasenwechsel", note), note  # #1712 Teil 4k
 
 
 # --- AC-17 ------------------------------------------------------------------

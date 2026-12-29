@@ -126,7 +126,7 @@ def test_settings_default_literal_false_and_bad_threshold():
 def test_cut_note_keeps_sentence_commas_and_formats_numbers():
     note = hook_utils.context_cut_note(168_464, 100_000)
     assert "~168.464 Token" in note and "Schwelle 100.000" in note
-    assert "Spec fertig, PR angelegt" in note
+    assert "(Commit, PR angelegt)" in note
     assert "Explore-Teilagenten" in note and "workflow.py batch" in note
 
 

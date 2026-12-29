@@ -27,12 +27,10 @@ def test_rollen_dateien_entfernt():
 
 
 def test_rollen_code_entfernt():
-    """AC-3: Rollen-Symbole kommen in workflow.py und handoff_file.py nicht mehr vor."""
+    """AC-3: Rollen-Symbole kommen in workflow.py nicht mehr vor (handoff_file.py seit #1712 entfernt)."""
     wf = (REPO_ROOT / "core/hooks/workflow.py").read_text(encoding="utf-8")
-    hf = (REPO_ROOT / "core/hooks/handoff_file.py").read_text(encoding="utf-8")
     for symbol in ("roles_mode", "ROLE_STEP_BY_PHASE"):
         assert symbol not in wf, symbol
-    assert "_testing_lines" not in hf
 
 
 def test_markierte_alias_kopien_werden_geloescht(tmp_path):
