@@ -532,59 +532,6 @@ def _read_branch(cwd: str) -> "str | None":
         return None
 
 
-def _extract_issue_number(workflow_name: str) -> "str | None":
-    """Issue-Nummer aus dem Namen — dieselbe Regel wie workflow.py (#513).
-
-    Delegiert lazy an hook_utils.issue_number_from_name; jeder Fehler → None.
-    """
-    try:
-        from hook_utils import issue_number_from_name
-        return issue_number_from_name(workflow_name)
-    except Exception:
-        return None
-
-
-def _workflow_issue_number(workflow_name: str) -> "str | None":
-    """Issue-Nummer aus dem State (`issue_number`), sonst aus dem Namen (#513).
-
-    Liest den State wie _read_workflow_phase; nicht lesbar → Namensregel.
-    """
-    try:
-        from hook_utils import (UnsafeStateError, find_project_root, read_state_json,
-                                workflow_issue_number)
-        root = find_project_root()
-        path = root / ".claude" / "workflows" / f"{workflow_name}.json"
-        try:
-            data = read_state_json(path, root)
-        except UnsafeStateError:
-            data = None
-        if isinstance(data, dict):
-            data = dict(data)
-            data.setdefault("name", workflow_name)
-            return workflow_issue_number(data)
-    except Exception:
-        pass
-    return _extract_issue_number(workflow_name)
-
-
-def _read_workflow_phase(workflow_name: str) -> "str | None":
-    """current_phase aus .claude/workflows/<name>.json.
-
-    Unsicherer State (Verweis, #416) → None, wie jeder andere Lesefehler.
-    """
-    try:
-        from hook_utils import UnsafeStateError, find_project_root, read_state_json
-        root = find_project_root()
-        path = root / ".claude" / "workflows" / f"{workflow_name}.json"
-        try:
-            data = read_state_json(path, root)
-        except UnsafeStateError:
-            return None
-        phase = data.get("current_phase")
-        return phase if isinstance(phase, str) and phase else None
-    except Exception:
-        return None
-
 
 def _harness_agent_name(session_id: str) -> "str | None":
     """agent_name aus dem Harness-Register ~/.claude/sessions/*.json.
@@ -613,17 +560,9 @@ def _harness_agent_name(session_id: str) -> "str | None":
         return None
 
 
+# "workflow" und "phase" werden nie mehr gesetzt (#1712, Teil 4g), stehen hier nur,
+# damit Altwerte aus bestehenden Eintraegen beim naechsten Schreiben verschwinden.
 _CONTEXT_FIELDS = ("worktree", "branch", "workflow", "issue", "phase")
-
-
-def _current_workflow_name() -> str:
-    """Aktiver Workflow-Name; "" wenn keiner aufloesbar (fail-safe)."""
-    try:
-        from hook_utils import resolve_active_workflow
-        resolved = resolve_active_workflow()
-        return (resolved[0] or "") if resolved else ""
-    except Exception:
-        return ""
 
 
 def _context_fields(cwd: str) -> dict:
@@ -641,54 +580,16 @@ def _context_fields(cwd: str) -> dict:
             out["branch"] = branch
     except Exception:
         pass
-    name = _current_workflow_name()
-    if name:
-        out["workflow"] = name
-        issue = _workflow_issue_number(name)
-        if issue:
-            out["issue"] = issue
-        phase = _read_workflow_phase(name)
-        if phase:
-            out["phase"] = phase
     return out
 
 
-def _claim_holds(entry: dict, fields: dict) -> bool:
-    """Claim-Erhalt/-Verfall (B2). True = 'issue' ist geclaimt und bleibt.
-
-    Faelle laut Spec: 1 (kein Workflow, bleibt), 2a/2b (Adoption durch den
-    erstmals aufloesbaren Workflow), 2c (fremde Nummer -> Verfall), 3 (gleicher
-    Workflow, bleibt), 4 (Abweichung -> Verfall).
-    """
-    if entry.get("issue_source") != "claim":
-        return False                       # kein Claim: Bestandsverhalten
-
-    current = fields.get("workflow") or ""
-    claim_wf = entry.get("issue_claim_workflow")
-    if not isinstance(claim_wf, str):
-        claim_wf = ""
-
-    if claim_wf == current:
-        return True                        # Fall 1 + Fall 3
-
-    if not claim_wf and current:           # Fall 2 — Adoption nur bei Passung
-        number = _workflow_issue_number(current)
-        claimed = [p.strip() for p in str(entry.get("issue") or "").split(",")]
-        if number is None or number in claimed:
-            entry["issue_claim_workflow"] = current      # Fall 2a / 2b
-            return True
-
-    # Fall 2c + Fall 4 — Claim verfaellt, Regex-Ableitung uebernimmt.
-    entry.pop("issue", None)
-    entry.pop("issue_source", None)
-    entry.pop("issue_claim_workflow", None)
-    return False
-
-
 def _apply_context_fields(entry: dict, cwd: str) -> None:
-    """Kontextfelder neu ermitteln; nicht mehr aufloesbare Felder entfernen."""
+    """Kontextfelder neu ermitteln; nicht mehr aufloesbare Felder entfernen.
+
+    Das Issue kommt allein aus `claim` und bleibt stehen (#1712, Teil 4g)."""
     fields = _context_fields(cwd)
-    keep_issue = _claim_holds(entry, fields)
+    entry.pop("issue_claim_workflow", None)
+    keep_issue = entry.get("issue_source") == "claim"
     for key in _CONTEXT_FIELDS:
         if key == "issue" and keep_issue:
             continue                       # geclaimter Wert schlaegt Regex
@@ -1098,7 +999,7 @@ def _claim_impl(argv: list) -> None:
 
     entry["issue"] = issue
     entry["issue_source"] = "claim"
-    entry["issue_claim_workflow"] = _current_workflow_name()
+    entry.pop("issue_claim_workflow", None)
 
     # Schreibfehler (read-only Verzeichnis, volle Platte, Rechtefehler) darf
     # nicht still bleiben: sonst sieht der Operator Exit 0 und gar nichts.

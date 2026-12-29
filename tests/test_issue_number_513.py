@@ -127,35 +127,7 @@ def test_state_field_wins_over_name():
 
 # --- AC-7 -------------------------------------------------------------------
 
-def test_guard_uses_shared_rule():
-    ssg = _guard()
-    hu = _hook_utils()
-    for name, expected in (("i18n-a2-e2e-2681", "2681"), ("fix-v2-login", None)):
-        assert ssg._extract_issue_number(name) == expected, name
-        assert ssg._extract_issue_number(name) == hu.issue_number_from_name(name), name
-
-
 # --- AC-8 -------------------------------------------------------------------
-
-def test_guard_register_uses_state_field(tmp_path, monkeypatch):
-    ssg = _guard()
-    hu = _hook_utils()
-    root = tmp_path / "root"
-    wf_dir = root / ".claude" / "workflows"
-    wf_dir.mkdir(parents=True)
-    (wf_dir / "login-neu.json").write_text(json.dumps(
-        {"name": "login-neu", "current_phase": "phase1_context", "issue_number": "77"}))
-    monkeypatch.setattr(hu, "find_project_root", lambda: root)
-    monkeypatch.setattr(ssg, "find_project_root", lambda: root, raising=False)
-    monkeypatch.setattr(hu, "find_worktree_root", lambda: None)
-    monkeypatch.setattr(ssg, "find_worktree_root", lambda: None, raising=False)
-    monkeypatch.setattr(hu, "resolve_active_workflow", lambda: ("login-neu", "file"))
-    monkeypatch.setattr(ssg, "resolve_active_workflow", lambda: ("login-neu", "file"),
-                        raising=False)
-    fields = ssg._context_fields(str(tmp_path))
-    assert fields.get("workflow") == "login-neu"
-    assert fields.get("issue") == "77", fields
-
 
 # --- AC-9 -------------------------------------------------------------------
 

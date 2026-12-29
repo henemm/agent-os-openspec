@@ -291,15 +291,6 @@ def test_meldung_nennt_pfad_grund_bereinigung_und_repariert_nicht(
 # AC-14: session_singleton_guard liefert None
 # --------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_session_singleton_guard_liefert_none(tmp_path, monkeypatch, richtung):
-    root = _sandbox(tmp_path)
-    _mache_unsicher(root, richtung)
-    _in_sandbox(monkeypatch, root)
-    guard = importlib.import_module("session_singleton_guard")
-    assert guard._read_workflow_phase(WF) is None
-
-
 # --------------------------------------------------------------------- #
 # AC-17: F004 in der #410-Spec verweist auf #416 und gilt als aufgelöst
 # --------------------------------------------------------------------- #

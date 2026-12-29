@@ -749,22 +749,14 @@ def _hc_open_reason(binary: str, prev: str) -> str:
 
 def _hc_marker_for(prev: str) -> bool:
     """Belegt ein Uebergabe-Vermerk die Pane `prev`? (#716) Startumgebung der Nachfolgerin
-    (#706, setzt nur eine Uebergabe), Workflow-States, auch archivierte (`handoff_same.pane`,
-    `handed_over_panes`), und Auftraege (`handoff.pane`). Wirft nie."""
+    (#706, setzt nur eine Uebergabe) und Auftraege (`handoff.pane`); Workflow-States
+    liest es nicht mehr (#1712, Teil 4g). Wirft nie."""
     if prev and os.environ.get(HANDOFF_ENV, "").strip() == prev:
         return True
     try:
         _hooks_on_path()
         import hook_utils
         claude = Path(hook_utils.find_project_root()) / ".claude"
-        flows = claude / "workflows"
-        for path in sorted(flows.glob("*.json")) + sorted(flows.glob("_archive/*.json")):
-            data = None if path.is_symlink() else _read_json_object(path)
-            note = (data or {}).get("handoff_same")
-            panes = (data or {}).get("handed_over_panes")
-            if ((isinstance(note, dict) and note.get("pane") == prev)
-                    or (isinstance(panes, list) and prev in panes)):
-                return True
         for path in [claude / "auftrag.json"] + sorted((claude / "auftrag").glob("*.json")):
             data = None if path.is_symlink() else _read_json_object(path)
             mark = (data or {}).get("handoff")
