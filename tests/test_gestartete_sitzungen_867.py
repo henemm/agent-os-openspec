@@ -4,8 +4,7 @@ Spec: docs/specs/fast/fix-867-gestartete-sitzungen.md (AC-1 bis AC-8).
 
 Vertrag, den diese Tests festlegen:
 - Nach erfolgreichem `herdr_bridge.start_session(...)` (neue Herdr-App; #1385: der alte
-  Startweg Arbeitsbereich/Tab/Split ist entfernt) bzw.
-  `herdr_bridge.start_session_remote(...)` nimmt die startende Sitzung das gestartete Issue
+  Startweg Arbeitsbereich/Tab/Split ist entfernt; der Fernstart ist mit #1712 entfernt) nimmt die startende Sitzung das gestartete Issue
   als `{"n": N, "status": "open"}` in ihren eigenen Auftrag auf (#1383: das Plan-Fenster
   wird nicht mehr angestoßen).
 - Issue-Ableitung `herdr_bridge.started_issue(prompt, label) -> int | None`: Label beginnt
@@ -90,7 +89,6 @@ spec = json.loads(open(spec_path).read())
 import hook_utils
 import herdr_bridge
 import herdr_app
-herdr_bridge.SS_VERIFY_DELAY_S = 0
 if spec.get("fast_fail"):
     herdr_app.READY_WAIT_S = 0.5
     herdr_app.START_TIMEOUT_S = 1.0
@@ -98,12 +96,8 @@ if spec.get("write_fails"):
     def boom(*a, **k):
         raise OSError("Schreibfehler (Test #867)")
     hook_utils.write_auftrag = boom
-if spec["fn"] == "remote":
-    result = herdr_bridge.start_session_remote(spec["prompt"], spec["cwd"], spec["label"],
-                                               spec["machine"])
-else:
-    result = herdr_bridge.start_session(spec["prompt"], spec["cwd"], spec["label"],
-                                        workspace=spec.get("workspace", True))
+result = herdr_bridge.start_session(spec["prompt"], spec["cwd"], spec["label"],
+                                    workspace=spec.get("workspace", True))
 print("RESULT=" + json.dumps({"ok": result[0], "reason": result[1]}))
 '''
 
@@ -351,24 +345,6 @@ def test_ac2_no_issue_no_entry(tmp_path):
 
 # --- AC-3 -------------------------------------------------------------------
 
-def test_ac3_remote_start_mac_path_own_repo(tmp_path):
-    """AC-3: Fernstart auf `/Users/<u>/Developer/<eigenes-repo>` -> Issue im eigenen Auftrag."""
-    proj = _proj(tmp_path, name="proj")
-    res = _start(proj, cwd="/Users/hem/Developer/proj", label="#44 Fern", fn="remote")
-    assert res["ok"] is True, res
-    calls = _calls(proj)
-    assert any(c[:4] == ["--machine", "imac", "workspace", "create"] for c in calls), calls
-    assert _issues(proj) == [{"n": 44, "status": "open"}]
-
-
-def test_ac3_remote_start_foreign_repo_no_entry(tmp_path):
-    """AC-3/AC-4: Fernstart in ein fremdes Repo -> nichts."""
-    proj = _proj(tmp_path, name="proj")
-    res = _start(proj, cwd="/Users/hem/Developer/event-planer", label="#44 Fern", fn="remote")
-    assert res["ok"] is True, res
-    _no_auftrag(proj)
-
-
 # --- AC-4 -------------------------------------------------------------------
 
 def test_ac4_foreign_project_no_entry_no_file(tmp_path):
@@ -472,14 +448,6 @@ def test_ac7_failed_start_writes_nothing(tmp_path, kw, reason):
     _no_auftrag(proj)
 
 
-def test_ac7_failed_remote_start_writes_nothing(tmp_path):
-    proj = _proj(tmp_path, name="proj")
-    res = _start(proj, cwd="/Users/hem/Developer/proj", label="#44 Fern", fn="remote",
-                 FAKE_RUN_EXIT="1")
-    assert res["ok"] is False, res
-    _no_auftrag(proj)
-
-
 def test_ac7_kill_switch_writes_nothing_result_unchanged(tmp_path):
     """AC-7: Kill-Switch -> kein Eintrag, (ok, reason) wie ein Start ohne Vermerk."""
     base = _proj(tmp_path / "base")
@@ -501,14 +469,6 @@ def test_ac7_write_error_keeps_start_result(tmp_path):
     res = _start(proj, cwd=proj, label="#42 Kurztitel", write_fails=True)
     assert res["ok"] is True, res
     assert res["reason"] == baseline["reason"], (res, baseline)
-
-
-def test_ac7_write_error_remote_keeps_start_result(tmp_path):
-    proj = _proj(tmp_path / "err", name="proj")
-    (proj / ".claude" / "auftrag").write_text("kein Ordner")
-    res = _start(proj, cwd="/Users/hem/Developer/proj", label="#44 Fern", fn="remote",
-                 write_fails=True)
-    assert res["ok"] is True, res
 
 
 # --- AC-8 -------------------------------------------------------------------

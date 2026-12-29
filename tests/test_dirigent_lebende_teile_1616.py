@@ -1,6 +1,6 @@
 """#1616: Weiterlebende Teile haengen nicht mehr an Modulen des alten Dirigenten.
 
-Spec: docs/specs/fast/dirigent-lebende-teile-1616.md (AC-1 bis AC-4).
+Spec: docs/specs/fast/dirigent-lebende-teile-1616.md (AC-1 bis AC-3; AC-4 mit #1712 entfernt).
 
 Die Tests setzen keine alten Dirigent-Module voraus und gelten auch nach deren Loeschung
 (Epic #1156, Schritt 4). `sperre` macht `dirigent*`-Module nicht importierbar und merkt sich
@@ -11,10 +11,7 @@ kein echtes herdr, kein gh.
 import ast
 import json
 import sys
-import time
-from datetime import datetime, timedelta
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -197,55 +194,3 @@ def test_ac3_ordnerzuordnung_aus_dem_datenordner(sperre, datenordner):
     _rechnerdatei(datenordner)
     assert dirigent_rechner.arbeitsordner_zuordnung(ANDERE) == {
         "Testkiste": {"app-alt": "beispiel-app"}}
-
-
-# --- AC-4: pane_lesen ohne Umdeutung -------------------------------------------------------
-
-def _limit_text() -> str:
-    """Bildschirm mit gueltiger Limit-Meldung (Ruecksetzzeit in zwei Tagen)."""
-    tag = datetime.fromtimestamp(time.time(), ZoneInfo("Europe/Berlin")) + timedelta(days=2)
-    linie = "─" * 40
-    return "\n".join([
-        "❯ /50-implement #5", "⏺ Ich setze AC-3 um.",
-        f"  ⎿  You've hit your weekly limit · resets {tag:%b} {tag.day} at 1am (Europe/Berlin)",
-        "     /usage-credits to finish what you’re working on.", "", linie, "❯ ", linie])
-
-
-def _pane(monkeypatch, tmp_path, status):
-    """herdr-Attrappe: Pane `pF` mit `status` (None = kein Agent) und Limit-Meldung."""
-    import herdr_bridge
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("OPENSPEC_DIRIGENT_DIR", str(tmp_path / "leer"))
-    agents = [] if status is None else [{"pane_id": "pF", "agent_status": status}]
-    antworten = {("pane", "get"): (0, json.dumps({"result": {"pane": {"pane_id": "pF"}}})),
-                 ("agent", "list"): (0, json.dumps({"result": {"agents": agents}})),
-                 ("pane", "read"): (0, _limit_text())}
-
-    def quick(binary, argv, timeout, with_err=False):
-        rest = argv[2:] if argv[:1] == ["--machine"] else argv
-        return antworten.get(tuple(rest[:2]))
-    monkeypatch.setattr(herdr_bridge, "_binary", lambda: "/fake/herdr")
-    monkeypatch.setattr(herdr_bridge, "_pp_quick", quick)
-    return herdr_bridge
-
-
-@pytest.mark.parametrize("machine", [None, "Testkiste"])
-@pytest.mark.parametrize("status,erwartet", [("idle", "idle"), ("done", "done"), (None, "done"),
-                                             ("working", "working"), ("blocked", "blocked")])
-def test_ac4_status_wie_geliefert_trotz_limit_meldung(tmp_path, monkeypatch, status, erwartet,
-                                                      machine):
-    hb = _pane(monkeypatch, tmp_path, status)
-    assert hb.pane_lesen("pF", machine) == (erwartet, _limit_text())
-
-
-@pytest.mark.parametrize("status", ["idle", "done"])
-def test_ac4_laedt_kein_dirigent_modul(tmp_path, monkeypatch, sperre, status):
-    finder = sperre()
-    hb = _pane(monkeypatch, tmp_path, status)
-    assert hb.pane_lesen("pF")[0] == status
-    assert finder.versuche == []
-
-
-def test_ac4_parameter_roh_bleibt(tmp_path, monkeypatch):
-    hb = _pane(monkeypatch, tmp_path, "idle")
-    assert hb.pane_lesen("pF", "Testkiste", roh=True) == ("idle", _limit_text())

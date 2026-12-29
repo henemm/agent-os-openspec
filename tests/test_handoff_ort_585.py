@@ -7,7 +7,6 @@ Schnittstellen:
 - `workflow._parse_ort(stdout)` -> ("iMac", ordner) | None (pure).
 - `workflow._handoff_ort_query(starter, projekt)` ruft `<starter> --ort <projekt>`
   (Zeitlimit `workflow.ORT_TIMEOUT_S`), Rückgabe wie `_parse_ort`, None bei Fehler.
-- `herdr_bridge.start_session_remote(prompt, cwd, label, machine, model=None)`.
 - `workflow.py handoff --start` mit `autonomy.handoff_ort: {starter, projekt, maschine}`.
 
 Die Übergabe-Tests starten `workflow.py` in einem Unterprozess, der vorher
@@ -20,7 +19,6 @@ lokale Start laeuft ueber den Stub der neuen Herdr-App (tests/test_herdr_app_ueb
 import json
 import os
 import re
-import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -167,62 +165,6 @@ def test_ort_query_exit_timeout_error(tmp_path, monkeypatch):
     monkeypatch.delenv("STUB_SLEEP")
     monkeypatch.setenv("STUB_OUT", "ZIEL=Server\\nORDNER=/home/hem/agent-os-openspec\\n")
     assert wf._handoff_ort_query(str(starter), "agent-os-openspec") is None
-
-
-# --- AC-2: start_session_remote --------------------------------------------
-
-def _bridge_env(tmp_path, monkeypatch, **extra):
-    herdr = _fake(tmp_path)
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
-    monkeypatch.setenv("HERDR_BIN_PATH", str(herdr))
-    monkeypatch.setenv("FAKE_HERDR_LOG", str(tmp_path / "herdr.log"))
-    for key, value in extra.items():
-        monkeypatch.setenv(key, value)
-    bridge = _hooks_mod("herdr_bridge")
-    monkeypatch.setattr(bridge, "SS_VERIFY_DELAY_S", 0)
-    # #981: ohne Plugin-Schluessel (sonst haengt der Befehl an der echten Registry)
-    monkeypatch.setattr(bridge, "_plugin_key", lambda: None)
-    return bridge
-
-
-def test_remote_call_order(tmp_path, monkeypatch):
-    bridge = _bridge_env(tmp_path, monkeypatch)
-    ok, reason = bridge.start_session_remote("Bitte #9", IMAC_DIR, "#9 Titel", "iMac",
-                                             model="sonnet")
-    assert ok, reason
-    calls = _calls(tmp_path)
-    assert [c[:4] for c in calls] == [["--machine", "iMac", "workspace", "create"],
-                                      ["--machine", "iMac", "pane", "get"],
-                                      ["--machine", "iMac", "pane", "run"],
-                                      ["--machine", "iMac", "agent", "list"]], calls
-    ws = calls[0]
-    assert ws[ws.index("--cwd") + 1] == IMAC_DIR and "--no-focus" in ws, ws
-    assert ws[ws.index("--label") + 1] == "#9 Titel", ws
-    assert "--env" not in ws, ws
-    run = calls[2]
-    assert run[4] == REMOTE_PANE, run
-    assert shlex.split(run[5]) == ["taskpolicy", "-b", "claude", "--model", "sonnet",
-                                   "Bitte #9"], run
-    assert calls[1][4] == REMOTE_PANE, calls  # #918: agent list ohne Pane-Argument
-
-
-@pytest.mark.parametrize("key", ["FAKE_R_RUN_EXIT", "FAKE_R_GET_EXIT"])
-def test_remote_failure_closes_workspace(tmp_path, monkeypatch, key):
-    bridge = _bridge_env(tmp_path, monkeypatch, **{key: "1"})
-    ok, reason = bridge.start_session_remote("x", IMAC_DIR, "#9", "iMac")
-    assert ok is False, reason
-    calls = _calls(tmp_path)
-    assert calls[-1] == ["--machine", "iMac", "workspace", "close", REMOTE_WS], calls
-
-
-def test_remote_create_failure_and_bad_machine(tmp_path, monkeypatch):
-    bridge = _bridge_env(tmp_path, monkeypatch, FAKE_R_WS_EXIT="1")
-    ok, _ = bridge.start_session_remote("x", IMAC_DIR, "#9", "iMac")
-    assert ok is False
-    assert [c[2:4] for c in _calls(tmp_path)] == [["workspace", "create"]]
-    ok, _ = bridge.start_session_remote("x", IMAC_DIR, "#9", "i Mac; rm")
-    assert ok is False
-    assert len(_calls(tmp_path)) == 1
 
 
 # --- AC-3 / AC-5: handoff --start -------------------------------------------

@@ -36,14 +36,10 @@ def test_workflow_has_no_self_cleanup():
 
 
 def test_try_remote_non_macbook_falls_back_local(tmp_path, monkeypatch):
-    """AC-3: anderer Ort als MacBook -> (False, ""), start_session_remote nie aufgerufen."""
-    import workflow, herdr_bridge
+    """AC-3: anderer Ort als MacBook -> (False, "")."""
+    import workflow
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr(workflow, "_handoff_ort_cfg", lambda: {
         "starter": "x", "projekt": "p", "maschine": "iMac", "quelle": "q"})
     monkeypatch.setattr(workflow, "_handoff_ort_query", lambda s, p: ("iMac", "/tmp"))
-    called = []
-    monkeypatch.setattr(herdr_bridge, "start_session_remote",
-                        lambda *a, **k: called.append(1) or (True, ""), raising=False)
     assert workflow._handoff_try_remote(tmp_path, 1, {}) == (False, "")
-    assert not called

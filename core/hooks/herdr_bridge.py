@@ -23,8 +23,7 @@ still mit Exit 0.
 
 Die Plan-Anzeige des alten herdr (Fenster „Workflow“, #476/#478/#496) ist mit #1383
 entfernt; alte CLI-Aufrufe (`plan-pane`, `plan-pane-close`) enden still mit Exit 0.
-Geblieben sind die geteilten Helfer (`_pp_log`, `_pp_call`, `_pp_flock`, `_pp_quick`,
-`_pp_store`, `_pp_list`, `_pp_tokens`) und `plan_pane_settings().machines` (#765).
+Geblieben sind die geteilten Helfer (`_pp_log`, `_pp_flock`, `_pp_store`) und `plan_pane_settings().machines` (#765).
 
 #667: `start_session` (aufgerufen von `workflow.py handoff --start`) startet das
 naechste Issue eines autarken Auftrags per `pane run <neu> "exec claude
@@ -51,7 +50,6 @@ Workflow-Meldung (`report_workflow`, `build_report`) ist mit #1712 entfernt.
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -298,16 +296,6 @@ def _pp_log(line: str) -> None:
     _log(line, PP_LOG_FILE)
 
 
-def _pp_call(binary: str, argv, timeout: float):
-    """Herdr-Aufruf mit Timeout; None bei Fehler/Zeitlimit."""
-    try:
-        return subprocess.run([binary, *argv], stdin=subprocess.DEVNULL,
-                              capture_output=True, text=True, timeout=timeout,
-                              close_fds=True)
-    except Exception:
-        return None
-
-
 def _pp_store() -> Path:
     """`.claude/` im Haupt-Repo: alle Worktrees teilen ID-Datei und Lock (#493)."""
     _hooks_on_path()
@@ -337,63 +325,9 @@ def _pp_flock(path: Path):
     return None
 
 
-def _pp_quick(binary: str, argv, timeout: float, with_err: bool = False):
-    """Herdr-Aufruf mit hartem Zeitlimit (eigene Prozessgruppe, Kill der Gruppe).
-
-    Rueckgabe (returncode, stdout) oder None bei Fehler/Zeitlimit; wirft nie.
-    `with_err` (#706): (returncode, stdout, stderr).
-    """
-    try:
-        proc = subprocess.Popen([binary, *argv], stdin=subprocess.DEVNULL,
-                                stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE if with_err else subprocess.DEVNULL,
-                                text=True, close_fds=True, start_new_session=True)
-    except Exception:
-        return None
-    try:
-        out, err = proc.communicate(timeout=max(0.05, timeout))
-        return (proc.returncode, out or "") + ((err or "",) if with_err else ())
-    except Exception:
-        try:
-            os.killpg(proc.pid, 9)
-        except Exception:
-            pass
-        try:
-            proc.kill()
-            proc.wait(timeout=0.2)
-        except Exception:
-            pass
-        return None
-
-
-def _pp_list(binary: str, workspace: str, timeout: float = 3.0) -> "list | None":
-    """`pane list --workspace W` — IMMER mit Workspace (#496); None bei jedem Fehler."""
-    if not workspace:
-        return None
-    res = _pp_quick(binary, ["pane", "list", "--workspace", workspace], timeout)
-    if res is None or res[0] != 0:
-        return None
-    try:
-        panes = json.loads(res[1])["result"]["panes"]
-    except Exception:
-        return None
-    if not isinstance(panes, list):
-        return None
-    return [p for p in panes if isinstance(p, dict) and p.get("workspace_id") == workspace]
-
-
-def _pp_tokens(pane: dict) -> dict:
-    tokens = pane.get("tokens")
-    return tokens if isinstance(tokens, dict) else {}
-
-
 # --- Frische Sitzung je Auftrags-Issue (#667, #694) --------------------------
 
 HANDOFF_ENV = "OPENSPEC_HANDOFF_PREV_PANE"
-
-
-SS_VERIFY_DELAY_S = 0.3  # kurze Nachpruefung nach `pane run` (#719-1)
-SS_AGENT_WAIT_S = 20.0  # Hoechstwartezeit auf den Claude-Agenten nach Fernstart (#918)
 
 
 MODEL_NAME_RE = r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
@@ -467,232 +401,6 @@ def _start_session(prompt: str, cwd, label=None, workspace=False,
         return _ss_done(False, f"Fehler {type(exc).__name__}")
 
 
-def start_session_remote(prompt: str, cwd, label, machine,
-                         model=None, info=None, track=True) -> "tuple[bool, str]":
-    """Fernstart (#585) wie `_start_session_remote`; Wirft nie.
-
-    #867: bei Erfolg und `track` Issue in den eigenen Auftrag (`_record_started`).
-    """
-    result = _start_session_remote(prompt, cwd, label, machine, model, info)
-    if result[0] and track:
-        _record_started(cwd, label, prompt)
-    return result
-
-
-def _ssr_command(prompt: str, model, remote: bool) -> str:
-    """Startbefehl fuer den Fernstart (#918).
-
-    Mac-Ziel (`remote`) oder eigener Rechner mit `taskpolicy`: `taskpolicy -b claude ...`;
-    sonst (z. B. Linux-Server) `nice -n 10 claude ...`.
-    #981: mit eindeutigem Plugin-Schluessel (`_plugin_key`) schaltet
-    `--settings '{"enabledPlugins":{"<key>":true}}'` das Plugin nur fuer diese Sitzung ein.
-    #988: das gilt auch gegen `enabledPlugins: false` in den Einstellungen des Zielrepos
-    (die `--settings`-Angabe hat Vorrang); die Einstellungen des Repos bleiben unveraendert.
-    """
-    import shlex
-    prefix = "taskpolicy -b" if remote or shutil.which("taskpolicy") else "nice -n 10"
-    key = _plugin_key()
-    plugin = (f"--settings {shlex.quote(json.dumps({'enabledPlugins': {key: True}}))} "
-              if key else "")
-    return f"{prefix} claude {plugin}{_model_arg(model)}{shlex.quote(prompt)}"
-
-
-def _ssr_agent_ready(binary: str, base, pane: str) -> bool:
-    """Wartet (Takt `SS_VERIFY_DELAY_S`, hoechstens `SS_AGENT_WAIT_S`), bis
-    `[--machine M] agent list` einen Agenten in `pane` zeigt (#918). Wirft nie."""
-    deadline = time.monotonic() + max(0.0, SS_AGENT_WAIT_S)
-    while True:
-        if SS_VERIFY_DELAY_S > 0:
-            time.sleep(SS_VERIFY_DELAY_S)
-        got = _pp_quick(binary, base + ["agent", "list"], 10)
-        if got is not None and got[0] == 0:
-            try:
-                agents = (json.loads(got[1]).get("result") or {}).get("agents") or []
-            except (ValueError, AttributeError):
-                agents = []
-            if any(isinstance(a, dict) and a.get("pane_id") == pane for a in agents):
-                return True
-        if SS_VERIFY_DELAY_S <= 0 or time.monotonic() >= deadline:
-            return False
-
-
-def _start_session_remote(prompt: str, cwd, label, machine,
-                          model=None, info=None) -> "tuple[bool, str]":
-    """Neue Claude-Sitzung auf einem anderen Rechner starten (#585). Wirft nie.
-
-    `herdr --machine <m> workspace create --cwd <cwd> [--label <l>] --no-focus`, dann
-    `pane run <neu> "<Startbefehl>"` (`_ssr_command`), Nachpruefung per `agent list`
-    (`_ssr_agent_ready`, #918). Scheitert run/kein Agent: Arbeitsbereich schliessen.
-    #887: `cwd` per `remote_cwd` auf den Mac-Pfad uebersetzt; vor `pane run` prueft
-    `_ssr_check_cwd` den Ordner der neuen Pane (Abweichung/Fehler: schliessen, False).
-    Kein `--env` (Vorgaengerin liegt auf einem anderen Rechner), kein Plugin-Check.
-    Nur bei Erfolg und `info` als dict: `info["pane"]`, `info["workspace"]`.
-    #895: `machine=None` = eigener Rechner (Dirigent-Dienst ohne eigene Pane): ohne
-    `--machine`, ohne Pfaduebersetzung; Rechnernamen nach `MACHINE_NAME_RE`.
-    """
-    try:
-        binary = _binary()
-        if binary is None:
-            return _ss_done(False, "kein herdr")
-        if machine is None:
-            base, target, machine = [], str(cwd), "eigenem Rechner"
-        elif isinstance(machine, str) and re.fullmatch(MACHINE_NAME_RE, machine):
-            base, target = ["--machine", machine], remote_cwd(cwd)
-        else:
-            return _ss_done(False, "ungueltiger Rechnername")
-        created = _ssr_workspace(binary, base, target, label)
-        if isinstance(created, str):
-            return _ss_done(False, f"{machine}: {created}")
-        ws, new = created
-        bad = _ssr_check_cwd(binary, base, ws, new, target)
-        if bad is not None:
-            return _ss_done(False, f"{machine}: {bad}")
-        command = _ssr_command(prompt, model, bool(base))
-        run = _pp_call(binary, base + ["pane", "run", new, command], 10)
-        if run is not None and run.returncode == 0:
-            if _ssr_agent_ready(binary, base, new):
-                if isinstance(info, dict):
-                    info["pane"], info["workspace"] = new, ws
-                return _ss_done(True, f"Sitzung auf {machine} in {new} "
-                                      f"(Arbeitsbereich {ws}) gestartet")
-            why = f"kein Claude-Agent in {new} nach dem Start"
-        else:
-            why = f"pane run {'Zeitlimit/Fehler' if run is None else f'Exit {run.returncode}'}"
-        _pp_quick(binary, base + ["workspace", "close", ws], 5)
-        return _ss_done(False, f"{machine}: {why}, Arbeitsbereich {ws} geschlossen")
-    except Exception as exc:
-        return _ss_done(False, f"Fehler {type(exc).__name__}")
-
-
-def close_pane_workspace(pane, machine=None) -> "tuple[bool, str]":
-    """Arbeitsbereich einer Pane schliessen (#895, Dirigent-Dienst). Wirft nie.
-
-    `[--machine M] pane get <pane>` -> `workspace_id`, dann `workspace close`.
-    Pane nicht mehr da (`pane get` Exit != 0) = Erfolg. `machine=None` = eigener Rechner.
-    """
-    try:
-        binary = _binary()
-        if binary is None:
-            return False, "kein herdr"
-        if not isinstance(pane, str) or not pane.strip():
-            return False, "keine Pane"
-        if machine is not None and not (isinstance(machine, str)
-                                        and re.fullmatch(MACHINE_NAME_RE, machine)):
-            return False, "ungueltiger Rechnername"
-        base = ["--machine", machine] if machine else []
-        got = _pp_quick(binary, base + ["pane", "get", pane], 10)
-        if got is None:
-            return False, "pane get Zeitlimit/Fehler"
-        if got[0] != 0:
-            return True, f"Pane {pane} schon weg"
-        try:
-            ws = json.loads(got[1])["result"]["pane"].get("workspace_id")
-        except Exception:
-            ws = None
-        if not isinstance(ws, str) or not ws.strip():
-            return False, f"Pane {pane} ohne workspace_id"
-        res = _pp_quick(binary, base + ["workspace", "close", ws], 10)
-        if res is None or res[0] != 0:
-            code = "Zeitlimit/Fehler" if res is None else f"Exit {res[0]}"
-            return False, f"workspace close {ws} {code}"
-        return True, f"Arbeitsbereich {ws} geschlossen"
-    except Exception as exc:
-        return False, f"Fehler {type(exc).__name__}"
-
-
-def prompt_pane(pane, text, machine=None) -> "tuple[bool, str]":
-    """Text an den Agenten einer Pane senden (#913, Dirigent stoesst an). Wirft nie.
-
-    `[--machine M] agent prompt <pane> <text>` mit Zeitlimit. `machine=None` = eigener Rechner.
-    """
-    try:
-        binary = _binary()
-        if binary is None:
-            return False, "kein herdr"
-        if not isinstance(pane, str) or not pane.strip():
-            return False, "keine Pane"
-        if not isinstance(text, str) or not text.strip():
-            return False, "kein Text"
-        if machine is not None and not (isinstance(machine, str)
-                                        and re.fullmatch(MACHINE_NAME_RE, machine)):
-            return False, "ungueltiger Rechnername"
-        base = ["--machine", machine] if machine else []
-        res = _pp_quick(binary, base + ["agent", "prompt", pane, text], 15)
-        if res is None or res[0] != 0:
-            code = "Zeitlimit/Fehler" if res is None else f"Exit {res[0]}"
-            return False, f"agent prompt {pane} {code}"
-        return True, f"an {pane} gesendet"
-    except Exception as exc:
-        return False, f"Fehler {type(exc).__name__}"
-
-
-PANE_LESEN_ZEILEN = 40
-
-
-def pane_lesen(pane, machine=None, roh=False) -> "tuple[str, str] | None":
-    """Status und letzte Ausgabe einer Pane (#917, Dirigent schliesst Fragesitzungen).
-
-    `[--machine M] pane get` (Exit != 0 -> `("weg", "")`), `agent list` -> `agent_status`
-    der Pane (kein Agent mehr in der Pane -> `done`), `pane read --source recent-unwrapped`
-    -> letzte `PANE_LESEN_ZEILEN` Zeilen. Fehler/Zeitlimit/Unlesbares -> None. Wirft nie.
-    `roh` hat keine Wirkung mehr (#1616); die alten Dirigent-Module uebergeben es noch.
-    """
-    try:
-        binary = _binary()
-        if binary is None or not isinstance(pane, str) or not pane.strip():
-            return None
-        if machine is not None and not (isinstance(machine, str)
-                                        and re.fullmatch(MACHINE_NAME_RE, machine)):
-            return None
-        base = ["--machine", machine] if machine else []
-        got = _pp_quick(binary, base + ["pane", "get", pane], 10)
-        if got is None:
-            return None
-        if got[0] != 0:
-            return "weg", ""
-        liste = _pp_quick(binary, base + ["agent", "list"], 10)
-        if liste is None or liste[0] != 0:
-            return None
-        agents = json.loads(liste[1])["result"]["agents"]
-        agent = next((a for a in agents if isinstance(a, dict) and a.get("pane_id") == pane),
-                     None)
-        status = "done" if agent is None else agent.get("agent_status")
-        if not isinstance(status, str) or not status:
-            return None
-        text = _pp_quick(binary, base + ["pane", "read", pane, "--source",
-                                         "recent-unwrapped"], 10)
-        if text is None or text[0] != 0:
-            return None
-        return status, "\n".join(str(text[1]).splitlines()[-PANE_LESEN_ZEILEN:])
-    except Exception:
-        return None
-
-
-def kein_agent(pane, machine=None) -> "bool | None":
-    """#943: True = Pane da, aber kein Agent in `agent list`; False = Agent da oder Pane
-    weg (Sache der Module); None = Fehler/Zeitlimit/Unlesbares. Wirft nie."""
-    try:
-        binary = _binary()
-        if binary is None or not isinstance(pane, str) or not pane.strip():
-            return None
-        if machine is not None and not (isinstance(machine, str)
-                                        and re.fullmatch(MACHINE_NAME_RE, machine)):
-            return None
-        base = ["--machine", machine] if machine else []
-        got = _pp_quick(binary, base + ["pane", "get", pane], 10)
-        if got is None:
-            return None
-        if got[0] != 0:
-            return False
-        liste = _pp_quick(binary, base + ["agent", "list"], 10)
-        if liste is None or liste[0] != 0:
-            return None
-        agents = json.loads(liste[1])["result"]["agents"]
-        return not any(isinstance(a, dict) and a.get("pane_id") == pane for a in agents)
-    except Exception:
-        return None
-
-
 _LABEL_ISSUE_RE = re.compile(r"^\s*#(\d+)\b")
 _INTAKE_ISSUE_RE = re.compile(r"/(?:[\w.-]+:)?00-intake\s+#(\d+)\b")  # #981: auch /<plugin>:
 
@@ -755,73 +463,6 @@ def _record_started(cwd, label, prompt) -> None:
             _pp_log(f"start: Auftrag nicht ergaenzt (Fehler {type(exc).__name__})")
         except Exception:
             pass
-
-
-def remote_cwd(cwd) -> str:
-    """Server-Pfad fuer den Fernstart auf den Mac uebersetzen (#887). Rein, wirft nie.
-
-    `/home/hem/<repo>[/...]` (auch Worktree) -> `/Users/hem/Developer/<repo>`;
-    alles andere unveraendert als str.
-    """
-    try:
-        m = re.match(r"^/home/hem/([^/]+)(?:/.*)?$", str(cwd))
-        if m:
-            return f"/Users/hem/Developer/{m.group(1)}"
-        return str(cwd)
-    except Exception:
-        return ""
-
-
-def _ssr_check_cwd(binary: str, base: list, ws, new, target: str) -> "str | None":
-    """Ordner der neuen Pane vor `pane run` pruefen (#887): None = weiter, sonst Grund.
-
-    `pane get` scheitert oder `result.pane.cwd` weicht vom Ziel ab: Arbeitsbereich
-    schliessen. Fehlt der cwd-Wert, geht es weiter.
-    """
-    got = _pp_quick(binary, base + ["pane", "get", new], 10)
-    if got is None or got[0] != 0:
-        why = f"pane get vor dem Start {'Zeitlimit/Fehler' if got is None else f'Exit {got[0]}'}"
-    else:
-        try:
-            actual = json.loads(got[1])["result"]["pane"].get("cwd")
-        except Exception:
-            actual = None
-        if not isinstance(actual, str) or not actual \
-                or actual.rstrip("/") == target.rstrip("/"):
-            return None
-        why = f"neue Pane im falschen Ordner (Soll {target}, Ist {actual})"
-    _pp_quick(binary, base + ["workspace", "close", ws], 5)
-    return f"{why}, Arbeitsbereich {ws} geschlossen"
-
-
-def _ssr_workspace(binary: str, base: list, cwd, label) -> "tuple | str":
-    """`workspace create` auf dem anderen Rechner (#585): (Arbeitsbereich, Pane) oder Grund."""
-    argv = base + ["workspace", "create", "--cwd", str(cwd)]
-    text = _clean(label or "").strip()
-    if text:
-        argv += ["--label", text]
-    res = _pp_call(binary, argv + ["--no-focus"], 15)
-    if res is None or res.returncode != 0:
-        return f"workspace create {'Zeitlimit/Fehler' if res is None else f'Exit {res.returncode}'}"
-    try:
-        result = json.loads(res.stdout)["result"]
-    except Exception:
-        result = None
-    ws = _ss_field(result, "workspace", "workspace_id")
-    new = _ss_field(result, "root_pane", "pane_id")
-    if ws is None:
-        return "workspace create ohne workspace_id"
-    if new is None:
-        _pp_quick(binary, base + ["workspace", "close", ws], 5)
-        return f"workspace create ohne pane_id, Arbeitsbereich {ws} geschlossen"
-    return ws, new
-
-
-def _ss_field(result, key: str, field: str) -> "str | None":
-    """`result[key][field]` als nicht-leerer String oder None. Pure."""
-    part = result.get(key) if isinstance(result, dict) else None
-    value = part.get(field) if isinstance(part, dict) else None
-    return value if isinstance(value, str) and value.strip() else None
 
 
 def _ss_done(ok: bool, reason: str) -> "tuple[bool, str]":
