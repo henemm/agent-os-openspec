@@ -4321,14 +4321,31 @@ def _claim_release(data: dict, name: str) -> None:
               file=sys.stderr)
 
 
+def _claim_without_workflow(rest: list[str]) -> bool:
+    """#1712: Nummer statt Workflow-Name, `freigeben`, oder `status` ohne aktiven Workflow."""
+    def is_num(s: str) -> bool:
+        return bool(_re.fullmatch(r"#?\d+", s))
+    if not rest:
+        return False
+    if is_num(rest[0]) or rest[0] == "freigeben":
+        return True
+    if rest[0] == "status":
+        return is_num(rest[1]) if len(rest) > 1 else read_active_workflow_fast() is None
+    return False
+
+
 def cmd_claim(args: list[str]) -> None:
     """`claim status [<name>]` zeigt die Eintraege am Issue samt offenen Pull Requests;
-    `claim nachholen [<name>] [--uebernehmen]` holt die Registrierung nach (#461)."""
+    `claim nachholen [<name>] [--uebernehmen]` holt die Registrierung nach (#461).
+    Ohne Workflow (#1712): `claim <N>`, `claim status [<N>]`, `claim freigeben [<N>]`."""
     flags = {a for a in args if a.startswith("--")}
     rest = [a for a in args if not a.startswith("--")]
+    if _claim_without_workflow(rest):
+        import claim_issue
+        sys.exit(claim_issue.main(args))
     if not rest or rest[0] not in ("status", "nachholen"):
-        print("Usage: workflow.py claim status|nachholen [<name>] [--uebernehmen]",
-              file=sys.stderr)
+        print("Usage: workflow.py claim <N> [--uebernehmen] | status [<N>|<name>] | "
+              "freigeben [<N>] | nachholen [<name>] [--uebernehmen]", file=sys.stderr)
         sys.exit(1)
     if len(rest) > 1:
         _validate_name(rest[1])
