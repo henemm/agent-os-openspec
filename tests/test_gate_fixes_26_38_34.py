@@ -1,6 +1,6 @@
 """Tests für Gate-Fixes #26, #38, #34 (Fast-Track fix-gate-bugs-26-38-34).
 
-#26 — Rebase-Check prüft den tatsächlichen Aufrufkontext (cwd), nicht das Hauptrepo.
+(#26 Rebase-Check ist mit #1712 entfernt.)
 #34 — phase8_complete-Transition auch bei AMBIGUOUS + adversary_ambiguous_override erlaubt.
 """
 
@@ -15,18 +15,6 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 sys.path.insert(0, str(HOOKS_DIR))
-
-
-# --- Subprocess-Runner (hermetisch, cwd immer im tmp_path) ---
-
-def _run_bash_gate(env: dict, command: str, cwd: str) -> subprocess.CompletedProcess:
-    payload = json.dumps({"tool_input": {"command": command}})
-    full_env = dict(os.environ)
-    full_env.update(env)
-    return subprocess.run(
-        [sys.executable, str(HOOKS_DIR / "bash_gate.py")],
-        input=payload, capture_output=True, text=True, env=full_env, cwd=cwd,
-    )
 
 
 def _write_valid_dialog(root: Path, wf_name: str, verdict: str = "VERIFIED") -> None:
@@ -47,97 +35,6 @@ def _write_valid_dialog(root: Path, wf_name: str, verdict: str = "VERIFIED") -> 
     )
     ok, msg = stamp_dialog_artifact(str(art))
     assert ok, msg
-
-
-# --- #26: Rebase-Check nutzt cwd statt _root ---
-
-def _git(args, cwd):
-    res = subprocess.run(
-        ["git", "-c", "user.email=t@t.de", "-c", "user.name=Test",
-         "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main"] + args,
-        cwd=str(cwd), capture_output=True, text=True,
-        env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
-    )
-    assert res.returncode == 0, f"git {args} failed: {res.stderr}"
-    return res
-
-
-def _make_rebase_fixture(tmp_path: Path):
-    """origin (bare) + mainrepo (1 Commit hinter origin/main) + current (aktuell)."""
-    origin = tmp_path / "origin.git"
-    origin.mkdir()
-    _git(["init", "--bare", "-b", "main", "."], origin)
-
-    work = tmp_path / "work"
-    work.mkdir()
-    _git(["clone", str(origin), "."], work)
-    (work / "f1.txt").write_text("commit1\n")
-    _git(["add", "f1.txt"], work)
-    _git(["commit", "-m", "c1"], work)
-    _git(["push", "-u", "origin", "main"], work)
-
-    # mainrepo: Klon auf Stand commit1
-    mainrepo = tmp_path / "mainrepo"
-    mainrepo.mkdir()
-    _git(["clone", str(origin), "."], mainrepo)
-
-    # origin auf commit2 vorschieben
-    (work / "f2.txt").write_text("commit2\n")
-    _git(["add", "f2.txt"], work)
-    _git(["commit", "-m", "c2"], work)
-    _git(["push", "origin", "main"], work)
-
-    # current: frischer Klon → auf origin/main-Stand (commit2)
-    current = tmp_path / "current"
-    current.mkdir()
-    _git(["clone", str(origin), "."], current)
-
-    # Aktiver Workflow-State im Hauptrepo (=_root via CLAUDE_PROJECT_DIR).
-    # adversary_verdict=VERIFIED + gültiges Dialog-Artefakt (#253) → nur der
-    # Rebase-Check (5b) bestimmt das Ergebnis.
-    _write_valid_dialog(mainrepo, "rebase-wf")
-    # #325: Commit-Gate 5c verlangt einen versionierten Dialog — im Hauptrepo committen
-    # (bleibt trotzdem 1 Commit hinter origin/main, die Gegenprobe gilt weiter).
-    dialog = "docs/artifacts/rebase-wf/adversary-dialog.md"
-    _git(["add", "-f", "--", dialog], mainrepo)
-    _git(["commit", "-q", "-m", "Adversary-Nachweis", "--", dialog], mainrepo)
-    wf_dir = mainrepo / ".claude" / "workflows"
-    wf_dir.mkdir(parents=True)
-    wf_data = {
-        "name": "rebase-wf",
-        "workflow_type": "feature",
-        "current_phase": "phase7_validate",
-        "spec_approved": True,
-        "adversary_verdict": "VERIFIED",
-    }
-    (wf_dir / "rebase-wf.json").write_text(json.dumps(wf_data))
-    return mainrepo, current
-
-
-def test_26_worktree_current_not_blocked(tmp_path):
-    """cwd auf aktuellem Checkout → kein 'hinter origin/main'-Block,
-    obwohl das Hauptrepo (CLAUDE_PROJECT_DIR) hinter origin/main liegt."""
-    mainrepo, current = _make_rebase_fixture(tmp_path)
-    env = {
-        "CLAUDE_PROJECT_DIR": str(mainrepo),
-        "OPENSPEC_ACTIVE_WORKFLOW": "rebase-wf",
-    }
-    result = _run_bash_gate(env, "git commit -m test26", cwd=str(current))
-    assert "hinter origin/main" not in result.stderr
-    assert result.returncode == 0
-
-
-def test_26_current_behind_still_blocks(tmp_path):
-    """Gegenprobe: cwd auf einem Checkout, der selbst hinter origin/main liegt →
-    Block-Meldung 'hinter origin/main' bleibt erhalten."""
-    mainrepo, current = _make_rebase_fixture(tmp_path)
-    env = {
-        "CLAUDE_PROJECT_DIR": str(mainrepo),
-        "OPENSPEC_ACTIVE_WORKFLOW": "rebase-wf",
-    }
-    result = _run_bash_gate(env, "git commit -m test26", cwd=str(mainrepo))
-    assert result.returncode == 2
-    assert "hinter origin/main" in result.stderr
 
 
 # --- #34: phase8_complete bei AMBIGUOUS + Override erlaubt ---

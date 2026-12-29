@@ -40,7 +40,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 EDIT_VERIFY = HOOKS_DIR / "edit_verify.py"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-CI_SCRIPT = REPO_ROOT / "scripts" / "ci_spec_gate.py"
 
 sys.path.insert(0, str(HOOKS_DIR))
 import workflow as _wf  # noqa: E402
@@ -573,8 +572,8 @@ LEGACY_SPEC = "docs/specs/fix-230-spec-freeze-after-approval.md"
 
 def test_legacy_hashfunktionen_byte_identisch():
     """AC-26 — GIVEN das Legacy-Briefing fix-230 mit Gesamt-Hash-Stempel (Fixture-Kopie)
-    WHEN `workflow.spec_sha256` bzw. der Byte-Hash im CI-Gate auf die Spec laeuft
-    THEN ergeben beide exakt den gestempelten Wert."""
+    WHEN `workflow.spec_sha256` bzw. der Byte-Hash auf die Spec laeuft
+    THEN ergeben beide exakt den gestempelten Wert (das CI-Gate entfiel mit #1712)."""
     front = _wf.parse_briefing_frontmatter((FIXTURE_ROOT / LEGACY_BRIEFING).read_text())
     assert front.get("spec_file") == LEGACY_SPEC, front
     stamp = front["spec_sha256"]
@@ -582,13 +581,6 @@ def test_legacy_hashfunktionen_byte_identisch():
     assert _wf.spec_sha256(spec_path.read_text()) == stamp
     assert hashlib.sha256(spec_path.read_bytes()).hexdigest() == stamp
     assert "spec_frozen_sha256" not in front, "Fixture muss ein Legacy-Briefing sein"
-
-    spec = importlib.util.spec_from_file_location("ci_spec_gate_439", CI_SCRIPT)
-    ci = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(ci)
-    problems: list = []
-    ci._check_briefing(FIXTURE_ROOT, LEGACY_SPEC, problems)
-    assert not [p for p in problems if "veraltet" in p.lower()], problems
 
 
 # --- AC-27: Spur nach Edit an beweglichem Teil --------------------------------

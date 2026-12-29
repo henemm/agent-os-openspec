@@ -404,50 +404,13 @@ def _gate(proj: Path, command: str):
                           capture_output=True, text=True, cwd=str(proj), env=env, timeout=60)
 
 
-def test_bash_gate_commit_und_merge_ohne_verdikt(tmp_path):
-    """AC-9.
-    GIVEN aktiver Direkt-Workflow in phase6_implement ohne Adversary-Verdikt (Zweig main,
-          damit die Ticket-Zweig-Ausnahme #444 nicht greift)
-    WHEN  bash_gate prüft `git commit` und `gh pr merge`
-    THEN  kein Block; derselbe Aufbau mit workflow_type feature blockt beides.
-    """
-    proj = _repo(tmp_path)
-    _write_state(proj, _direct_state())
-
-    commit = _gate(proj, "git commit -m wip")
-    assert commit.returncode == 0, f"Direkt: Commit ohne Verdikt blockiert:\n{commit.stderr}"
-    merge = _gate(proj, "gh pr merge 12 --squash --delete-branch")
-    assert merge.returncode == 0, f"Direkt: Merge ohne Verdikt blockiert:\n{merge.stderr}"
-
-    ctrl = _repo(tmp_path, name="ctrl")
-    _write_state(ctrl, _direct_state(workflow_type="feature", spec_file="docs/specs/s.md",
-                                     spec_approved=True))
-    c2 = _gate(ctrl, "git commit -m wip")
-    assert c2.returncode == 2, f"feature: Commit ohne Verdikt nicht blockiert:\n{c2.stderr}"
-    assert "Adversary verdict" in c2.stderr, c2.stderr
-    m2 = _gate(ctrl, "gh pr merge 12 --squash --delete-branch")
-    assert m2.returncode == 2, f"feature: Merge ohne Verdikt nicht blockiert:\n{m2.stderr}"
-
-
 # --- AC-10 --------------------------------------------------------------------
 
 def test_leitplanken_bleiben_fuer_direkt(tmp_path):
     """AC-10.
-    GIVEN Direkt-Workflow in phase8_complete, qa_gate.require_run true, kein gültiger Stempel
-    WHEN  bash_gate prüft `git commit`
-    THEN  Block mit Testlauf-Stempel-Grund (wie Fast Track). Ein aktiver Stop-Lock blockt
-          Bash auch im Direkt-Weg (dieser Teil ist heute schon grün).
+    Ein aktiver Stop-Lock blockt Bash auch im Direkt-Weg. (Der Testlauf-Stempel-Block
+    beim Commit ist mit #1712 entfernt.)
     """
-    proj = _repo(tmp_path, branch=TICKET)
-    _write_state(proj, _direct_state(current_phase="phase8_complete",
-                                     base_commit=_git(["rev-parse", "HEAD"], proj)))
-    (proj / "openspec.yaml").write_text(
-        "qa_gate:\n  require_run: true\n  test_command: \"python3 -m pytest -q\"\n")
-
-    r = _gate(proj, "git commit -m wip")
-    assert r.returncode == 2, f"Direkt in Phase 8 ohne Stempel nicht blockiert:\n{r.stderr}"
-    assert "Testlauf-Stempel" in r.stderr, r.stderr
-
     lock = _repo(tmp_path, name="lock", branch=TICKET)
     _write_state(lock, _direct_state())
     (lock / ".claude" / "stop_lock.json").write_text(json.dumps({"enabled": True}))

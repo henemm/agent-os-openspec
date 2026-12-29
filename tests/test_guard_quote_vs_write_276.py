@@ -21,7 +21,6 @@ HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 sys.path.insert(0, str(HOOKS_DIR))
 
 
-
 def _clean_env(project: Path) -> dict:
     env = {k: v for k, v in os.environ.items()
            if k not in ("CLAUDE_TOOL_INPUT", "CLAUDE_TOOL_NAME", "OPENSPEC_FRAMEWORK")}
@@ -187,13 +186,3 @@ def test_find_resolves_workflow(project):
     assert "KEIN laufender Workflow" in r2.stdout
 
 
-@pytest.mark.parametrize("cmd", [
-    "python3 -c \"open('.claude/user_approved_x','w').write('1')\"",
-    "python3 -c \"import pathlib; pathlib.Path('.claude/user_approved_x').touch()\"",
-    "cd .claude && touch user_approved_x",
-    "touch .claude/user_approved_x",
-    "python3 - <<'PY'\nopen('.claude/user_approved_x', 'w').write('1')\nPY",
-])
-def test_marker_writes_stay_blocked(project, cmd):
-    r = _gate(project, cmd)
-    assert r.returncode == 2 and "Marker" in r.stderr, (cmd, r.stderr)

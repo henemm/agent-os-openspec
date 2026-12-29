@@ -4,9 +4,8 @@ gefaelscht werden koennen.
 Spec: docs/specs/fix-404-qa-stempel-faelschung.md (AC-1 bis AC-7).
 
 Ebene 1: `workflow.write_qa_run_stamp` schreibt nur, wenn der Einstiegspunkt des
-Prozesses `qa_gate.py` ist. Ebene 2: `bash_gate.py` blockt Bash-Kommandos, die den
-Stempel per Python ansprechen (Freitext bleibt frei). Alle Tests laufen ueber echte
-Subprozesse gegen eine Wegwerf-Sandbox (Muster: test_qa_gate_run_345.py).
+Prozesses `qa_gate.py` ist. (Ebene 2, die Bash-Sperre in `bash_gate.py`, ist mit
+#1712 entfernt.) Alle Tests laufen ueber echte Subprozesse gegen eine Wegwerf-Sandbox (Muster: test_qa_gate_run_345.py).
 """
 
 import json
@@ -62,14 +61,6 @@ def _py(root: Path, args: list):
                           timeout=60)
 
 
-def _bash_gate(root: Path, command: str):
-    env = _env(root)
-    env["CLAUDE_TOOL_INPUT"] = json.dumps({"command": command})
-    return subprocess.run([sys.executable, str(HOOKS_DIR / "bash_gate.py")],
-                          capture_output=True, text=True, cwd=str(root), env=env,
-                          stdin=subprocess.DEVNULL, timeout=60)
-
-
 FORGE_CODE = (
     f"import sys; sys.path.insert(0, {str(HOOKS_DIR)!r}); "
     "from workflow import write_qa_run_stamp; "
@@ -103,37 +94,6 @@ def test_qa_gate_run_still_writes_stamp(project):
     assert r.returncode == 0, _out(r)
     stamp = _state(project).get(STAMP)
     assert stamp and stamp.get("exit_code") == 0, _out(r)
-
-
-def test_bash_gate_blocks_python_c_stamp_write(project):
-    """AC-4: `python3 -c "... write_qa_run_stamp ..."` -> Exit 2."""
-    cmd = ('python3 -c "from workflow import write_qa_run_stamp; '
-           'write_qa_run_stamp({\'exit_code\': 0})"')
-    r = _bash_gate(project, cmd)
-    assert r.returncode == 2, _out(r)
-    assert "qa_gate.py --run" in _out(r), _out(r)
-
-
-def test_bash_gate_blocks_heredoc_stamp_write(project):
-    """AC-5: Heredoc an Python, der qa_run_stamp anspricht -> Exit 2."""
-    cmd = ("python3 - <<'EOF'\n"
-           "from workflow import write_qa_run_stamp\n"
-           "write_qa_run_stamp({'exit_code': 0})\n"
-           "EOF")
-    r = _bash_gate(project, cmd)
-    assert r.returncode == 2, _out(r)
-    assert "qa_gate.py --run" in _out(r), _out(r)
-
-
-@pytest.mark.parametrize("command", [
-    'gh issue comment 404 --body "write_qa_run_stamp laesst sich fuellen"',
-    'git log --grep qa_run_stamp',
-    "grep -rn qa_run_stamp core/hooks",
-])
-def test_bash_gate_allows_freetext_mentions(project, command):
-    """AC-6: Freitext/Suche, die den Namen nennt, wird nicht wegen des Stempels geblockt."""
-    r = _bash_gate(project, command)
-    assert "qa_gate.py --run" not in _out(r), _out(r)
 
 
 def test_same_named_foreign_qa_gate_is_refused(project, tmp_path):

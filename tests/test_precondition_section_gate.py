@@ -15,7 +15,7 @@ Die Vorbedingungs-Tabelle ist die ECHTE Ausgabe von `precondition_origins.py` (#
 `processedAt`: 1 Produktions-Schreibstelle) und eine unauffällige (`title`: 3).
 
 Echtes RED (heute rot): AC-1, AC-3, AC-4 (×2, Warnzeile), AC-5 (×2), AC-8, AC-10,
-AC-12/AC-12b (Teil „Sektion fehlt → blockt").
+AC-12b (Teil „Sektion fehlt → blockt"; das Commit-Gate AC-12 ist mit #1712 entfernt).
 Regressionswächter (heute trivial grün, weil noch nichts prüft — müssen grün BLEIBEN):
 AC-2, AC-6, AC-7, AC-9, AC-11.
 """
@@ -403,8 +403,7 @@ def _e2e_repo(tmp_path: Path, precondition) -> Path:
     """Muster #259 `_staged_b(**COVERED)`: MOD_B gestagt, Dialog zitiert MOD_A+MOD_B,
     gestempelt, registriert; Phase 7; Gate-Config mode=block."""
     proj = _make_repo(tmp_path)
-    # #325: Commit-Gate 5c verlangt einen versionierten Dialog — Pfad vorab committen,
-    # der Dialog selbst entsteht unten ungestagt.
+    # Dialog-Pfad vorab committen, der Dialog selbst entsteht unten ungestagt.
     _write(proj, DIALOG, "# Platzhalter: Adversary-Dialog folgt\n")
     _git(["add", "--", DIALOG], proj)
     _git(["commit", "-q", "-m", "Dialog-Pfad"], proj)
@@ -414,24 +413,6 @@ def _e2e_repo(tmp_path: Path, precondition) -> Path:
     _stamped(proj, _dialog_text(cited=(MOD_A, MOD_B), precondition=precondition))
     _write_workflow(proj, phase="phase7_validate", artifacts=[DIALOG], base_commit=_sha(proj))
     return proj
-
-
-def _commit_gate(proj: Path):
-    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": "git commit -m wip"}})
-    return _run("bash_gate.py", [], proj, stdin=payload)
-
-
-def test_ac12_commit_gate_blocks_and_allows_via_inherited_check(tmp_path):
-    """AC-12 — ECHTES RED (Teil 'Sektion fehlt → Exit 2'; heute Exit 0). Der Teil
-    'vollständige Sektion → Exit 0' ist Regressionswächter."""
-    proj = _e2e_repo(tmp_path, MISSING)
-    r = _commit_gate(proj)
-    assert r.returncode == 2, f"Commit trotz fehlender Sektion erlaubt (rc={r.returncode}): " \
-                              f"{r.stdout}{r.stderr}"
-    _stamped(proj, _dialog_text(cited=(MOD_A, MOD_B),
-                                precondition=_section(_filled_table(COMPLETE_FILL))))
-    ok = _commit_gate(proj)
-    assert ok.returncode == 0, f"vollständige Sektion blockt Commit: {ok.stdout}{ok.stderr}"
 
 
 def test_ac12b_phase8_transition_blocks_and_allows_via_inherited_check(tmp_path):

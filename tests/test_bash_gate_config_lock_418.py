@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_bash_gate_state_integrity_410 import (  # noqa: E402
-    OVERRIDE_HINT, PLUGIN_CONFIG, SANITY_STATE, _assert_allowed,
+    OVERRIDE_HINT, PLUGIN_CONFIG, _assert_allowed,
     _assert_blocked, _expect, _override_token, _sandbox, _sandbox_ohne_workflow,
     _worktree_sandbox,
 )
@@ -115,7 +115,6 @@ def test_worktree_kopie_frei_und_override_gibt_config_frei(tmp_path):
     _assert_blocked(writes, root, "AC-7 ohne Token (Vorbedingung)", OVERRIDE_HINT)
     _override_token(root)
     _assert_allowed(writes, root, "AC-7 mit Token")
-    _assert_blocked([SANITY_STATE], root, "AC-7 State trotz Token")
 
 
 def test_fail_open_und_dokumentierte_grenzen(tmp_path):

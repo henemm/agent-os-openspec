@@ -244,12 +244,6 @@ def _partial_repo(tmp_path: Path) -> Path:
     return proj
 
 
-def test_ac1_foreign_dialog_does_not_cover_staged_file(tmp_path):
-    r = _gate(_staged_b(tmp_path, phase="phase6_implement"))
-    assert r.returncode == 2, f"F001-Commit erlaubt (rc={r.returncode}): {r.stderr}"
-    assert MOD_B in r.stderr and UNCOVERED in r.stderr, r.stderr
-
-
 @pytest.mark.parametrize("cmd", [("phase", "phase8_complete"), ("complete",), ("finish",)],
                          ids=["phase", "complete", "finish"])
 def test_ac2_phase8_blocks_uncovered_change(tmp_path, cmd):
@@ -288,74 +282,7 @@ def test_ac3_documented_path_with_required_files(tmp_path):
         assert p.returncode == 0, p.stderr
 
 
-@pytest.mark.parametrize("cited", [False, True], ids=["uncited", "cited"])
-@pytest.mark.parametrize("setup,command", [
-    ("index", "git commit -m wip"), ("tracked", "git commit -am wip"),
-    ("tracked", f"git commit -m wip {MOD_B}"), ("tracked", "git commit -m wip"),
-    ("amend", "git commit --amend -m wip"), ("untracked", f"git add {MOD_B} && git commit -m wip"),
-    ("boomerang", 'git commit -m "fix --amend text"'),  # F101: --amend nur im Nachrichtentext
-    ("boomerang", "git commit --amend -m wip"),  # F101-Gegenprobe: echtes --amend, Vereinigung
-    # Die Menge wird nie kleiner als der Index (Vereinigung statt Ersetzung):
-    ("staged-reverted", "git add other.md && git commit -m msg"),
-    ("staged-reverted", "git commit -i other.py -m msg"),  # --include: Index plus Pfad
-    ("index-at-head", "git commit --amend -m wip"),  # Index = HEAD, Arbeitsbaum = HEAD~1-Stand
-], ids=["index", "all-am", "pathspec", "empty-index", "amend", "add-and-commit",
-        "amend-in-message", "amend-boomerang", "add-staged-reverted", "include-staged-reverted",
-        "amend-index-at-head"])
-def test_ac4_commit_set_covers_every_commit_form(tmp_path, setup, command, cited):
-    """'cited' je Form = Regressionswächter (heute grün), 'uncited' = rote Gegenprobe."""
-    proj = _make_repo(tmp_path)
-    if setup in ("tracked", "amend", "boomerang", "index-at-head"):  # MOD_B steckt im HEAD-Commit
-        _new(proj, MOD_B, commit="B")
-    if setup == "tracked":
-        _write(proj, MOD_B, "B = 2  # geändert, nicht gestagt\n")
-    elif setup in ("boomerang", "index-at-head"):  # HEAD ändert MOD_B, zurück auf HEAD~1-Stand
-        v1 = (proj / MOD_B).read_text()
-        _write(proj, MOD_B, "B = 2\n")
-        _git(["commit", "-q", "-am", "B2"], proj)
-        _write(proj, MOD_B, v1)
-        if setup == "boomerang":  # F101: gestagt zurück
-            _git(["add", MOD_B], proj)
-        else:  # nur eine andere Datei gestagt, MOD_B bleibt im Index auf dem HEAD-Stand
-            _new(proj, "other.md", stage=True)
-    elif setup == "staged-reverted":  # MOD_B gestagt geändert, Arbeitsbaum ungestagt = HEAD
-        _new(proj, MOD_B, "other.py", commit="B")
-        v1 = (proj / MOD_B).read_text()
-        _write(proj, MOD_B, "B = 2\n")
-        _git(["add", MOD_B], proj)
-        _write(proj, MOD_B, v1)
-        _new(proj, "other.md")
-    elif setup in ("index", "untracked"):
-        _new(proj, MOD_B, stage=setup == "index")
-    _make_dialog(proj, [MOD_A, MOD_B] if cited else [MOD_A])
-    _write_workflow(proj, phase="phase6_implement", artifacts=[DIALOG])
-    r = _gate(proj, command=command)
-    if cited:
-        assert r.returncode == 0, r.stderr
-    else:
-        assert r.returncode == 2, f"'{command}': nicht zitierte Code-Datei übersehen: {r.stderr}"
-        assert MOD_B in r.stderr and UNCOVERED in r.stderr, r.stderr
-
-
-@pytest.mark.parametrize("command,expected_rc", [
-    ('git commit -m "fix --amend text"', 0), ("git commit -m --amend", 0),
-    ("git commit --amend -m wip", 2), ("git commit --amen -m wip", 2),
-    ('bash -c "git commit --amend -m wip"', 2),
-], ids=["message-text", "message-value", "option", "abbreviated", "not-decomposable"])
-def test_ac4_amend_only_as_real_commit_option(tmp_path, command, expected_rc):
-    """F101 (b): MOD_B steckt nur im HEAD-Commit und zählt allein bei echtem `--amend`-Token
-    (auch als von git akzeptierte Abkürzung) bzw. bei nicht zerlegbarem Aufruf."""
-    proj = _make_repo(tmp_path)
-    _new(proj, MOD_B, commit="B")
-    _new(proj, MOD_C, stage=True)
-    _make_dialog(proj, [MOD_A, MOD_C])
-    _write_workflow(proj, phase="phase6_implement", artifacts=[DIALOG])
-    r = _gate(proj, command=command)
-    assert r.returncode == expected_rc, f"'{command}' (rc={r.returncode}): {r.stderr}"
-    assert expected_rc == 0 or MOD_B in r.stderr, r.stderr
-
-
-@pytest.mark.parametrize("gate", ["commit", "phase8"])
+@pytest.mark.parametrize("gate", ["phase8"])
 @pytest.mark.parametrize("cite_new", [False, True], ids=["new-path-uncited", "new-path-cited"])
 def test_ac5_rename_delete_and_non_code(tmp_path, gate, cite_new):
     """'new-path-cited' = Wächter (heute grün); 'new-path-uncited' = rote Gegenprobe."""
@@ -374,30 +301,6 @@ def test_ac5_rename_delete_and_non_code(tmp_path, gate, cite_new):
     assert "src/new_name.py" in r.stderr, r.stderr
     for absent in ("old_name", "to_delete", *NON_CODE):
         assert absent not in r.stderr, f"{absent} fälschlich gezählt: {r.stderr}"
-
-
-@pytest.mark.parametrize("extensions,changed,blocks", [
-    ([".py", ".sql"], "db/schema.sql", True),  # erweitert: .sql zählt (heute rot)
-    ([".ts"], MOD_B, False),  # eingeschränkt: .py zählt nicht (Wächter, heute grün)
-], ids=["extended", "restricted"])
-def test_ac5_strict_code_gate_extension_list_applies(tmp_path, extensions, changed, blocks):
-    proj = _make_repo(tmp_path)
-    _write(proj, "config.yaml", json.dumps({"strict_code_gate": {"code_extensions": extensions}}))
-    _new(proj, changed, stage=True)
-    _make_dialog(proj, [MOD_A])
-    _write_workflow(proj, artifacts=[DIALOG])
-    r = _gate(proj)
-    assert r.returncode == (2 if blocks else 0), f"strict_code_gate {extensions}: {r.stderr}"
-    assert not blocks or changed in r.stderr, r.stderr
-
-
-@pytest.mark.parametrize("command,expected_rc", [("git commit -m wip", 2),
-                                                 ("git commit -am wip", 0)], ids=["index", "all"])
-def test_ac6_partially_staged_file_blocks_index_commit(tmp_path, command, expected_rc):
-    """'all' = Regressionswächter (heute grün): -a committet den geprüften Arbeitsbaum."""
-    r = _gate(_partial_repo(tmp_path), command=command)
-    assert r.returncode == expected_rc, f"'{command}' (rc={r.returncode}): {r.stderr}"
-    assert expected_rc == 0 or (PARTIAL in r.stderr and MOD_B in r.stderr), r.stderr
 
 
 @pytest.mark.parametrize("setup", ["feature", "feature-fast", "no-head", "worktree",
@@ -499,7 +402,7 @@ AC8_FAILURES = [pytest.param("diff", "simulierter diff-Fehler (Test-Wrapper #259
 
 
 @pytest.mark.parametrize("fail,msg,failed", AC8_FAILURES)
-@pytest.mark.parametrize("gate", ["commit", "phase8"])
+@pytest.mark.parametrize("gate", ["phase8"])
 def test_ac8_git_failure_in_valid_worktree_blocks(tmp_path, gate, fail, msg, failed):
     proj = _staged_b(tmp_path, **COVERED)
     env = _failing_git_env(tmp_path, proj, fail, msg)
@@ -543,7 +446,7 @@ def test_ac8_repo_marker_decides_not_git_output(tmp_path, monkeypatch, layout, i
 
 
 @pytest.mark.parametrize("dot_git", [False, True], ids=["no-repo", "empty-dot-git"])
-@pytest.mark.parametrize("gate", ["commit", "phase8"])
+@pytest.mark.parametrize("gate", ["phase8"])
 def test_ac8_without_git_worktree_coverage_is_skipped(tmp_path, gate, dot_git):
     """Wächter (heute grün); rote Gegenprobe: ..._git_failure_in_valid_worktree_blocks."""
     proj, env = _plain_project(tmp_path, dot_git)
@@ -551,7 +454,7 @@ def test_ac8_without_git_worktree_coverage_is_skipped(tmp_path, gate, dot_git):
     assert r.returncode == 0, r.stderr
 
 
-@pytest.mark.parametrize("gate", ["commit", "phase8"])
+@pytest.mark.parametrize("gate", ["phase8"])
 @pytest.mark.parametrize("kind", ["absolute", "symlink"])
 def test_ac9_artifact_outside_project_is_rejected(tmp_path, kind, gate):
     proj = _make_repo(tmp_path, version_dialogs=False)  # DIALOG wird hier zum Symlink
@@ -570,7 +473,7 @@ def test_ac9_artifact_outside_project_is_rejected(tmp_path, kind, gate):
     assert OUTSIDE_RE.search(r.stderr), r.stderr
 
 
-@pytest.mark.parametrize("gate", ["commit", "phase8"])
+@pytest.mark.parametrize("gate", ["phase8"])
 def test_ac9_artifact_inside_worktree_is_accepted(tmp_path, gate):
     """Wächter (heute grün; Worktree liegt außerhalb des Hauptrepos). Gegenprobe: …_rejected."""
     main, wt = _make_worktree(tmp_path)
@@ -683,7 +586,7 @@ def test_ac11_no_default_path_without_workflow_name(inproc, name, generic_file):
     assert "Standardpfad" in reason and re.search(r"(?i)\bnamen?\b", reason), reason
 
 
-@pytest.mark.parametrize("gate", ["commit", "phase8"])
+@pytest.mark.parametrize("gate", ["phase8"])
 def test_ac11_nameless_workflow_generic_file_blocks(tmp_path, gate):
     proj = _make_repo(tmp_path)
     _make_dialog(proj, [MOD_A], rel=GENERIC)
@@ -709,54 +612,12 @@ def test_ac12_coverage_gate_enabled_only_explicit_false(tmp_path, cfg, expected)
     assert r.returncode == 0 and r.stdout.strip() == str(expected), r.stdout + r.stderr
 
 
-@pytest.mark.parametrize("case,expected_rc,text", [
-    ("f001-commit", 0, None), ("f001-phase8", 0, None), ("partial-staging", 0, None),
-    ("hash-253", 2, "Prüfling seit dem Dialog geändert"),
-    ("f002-outside", 2, OUTSIDE_RE), ("f004-nameless", 2, "Standardpfad"),
-], ids=["f001-commit", "f001-phase8", "partial-staging", "hash-253", "f002-outside", "f004-nameless"])
-def test_ac12_kill_switch_only_covers_new_coverage(tmp_path, case, expected_rc, text):
-    """Wächter (heute grün): f001-*, partial-staging, hash-253; rote Gegenprobe: f002, f004."""
-    if case == "partial-staging":
-        proj = _partial_repo(tmp_path)
-    elif case.startswith(("f001", "hash")):
-        proj = _staged_b(tmp_path)
-    else:
-        proj = _make_repo(tmp_path)
-        rel = str(tmp_path / "outside" / "dialog.md") if case == "f002-outside" else GENERIC
-        _make_dialog(proj, [MOD_A], rel=rel)
-        _write_workflow(proj, **({"artifacts": [rel]} if case == "f002-outside" else {"name": ""}))
+def test_ac12_kill_switch_only_covers_new_coverage(tmp_path):
+    """F001 mit ausgeschalteter Abdeckungsprüfung: Phase 8 geht durch (Schalter wirkt)."""
+    proj = _staged_b(tmp_path)
     _write(proj, "config.yaml", CFG_OFF)
-    if case == "hash-253":
-        _write(proj, MOD_A, "A = 2  # nach dem Dialog geändert\n")
-    r = _gate(proj, "phase8" if case == "f001-phase8" else "commit")
-    assert r.returncode == expected_rc, f"({case}) rc={r.returncode}: {r.stderr}"
-    assert text is None or re.search(text, r.stderr), r.stderr
-
-
-@pytest.mark.parametrize("block,relief", [
-    ("coverage", "token"), ("partial", "token"), ("git-error", "token"),
-    ("coverage", "feature-fast"),
-    ("coverage", "phase5_tdd_red"), ("coverage", "phase8_complete"),
-])
-def test_ac13_commit_block_lifted_by_token_fast_track_or_phase(tmp_path, block, relief):
-    """Erst die rote Gegenprobe (Block), dann hebt Token/Fast-Track/Phase ihn wieder auf."""
-    env = None
-    if block == "partial":
-        proj = _partial_repo(tmp_path)
-    elif block == "coverage":
-        proj = _staged_b(tmp_path, phase="phase6_implement")
-    else:
-        proj = _staged_b(tmp_path, phase="phase6_implement", **COVERED)
-        env = _failing_git_env(tmp_path, proj)
-    before = _gate(proj, env=env)
-    assert before.returncode == 2, f"({block}) kein Block für '{relief}': {before.stderr}"
-    if relief == "token":
-        _write_override_token(proj)
-    else:
-        key = "workflow_type" if relief == "feature-fast" else "current_phase"
-        _write(proj, f".claude/workflows/{WF}.json", json.dumps({**_state(proj), key: relief}))
-    after = _gate(proj, env=env)
-    assert after.returncode == 0, f"({block}/{relief}) {after.stderr}"
+    r = _gate(proj, "phase8")
+    assert r.returncode == 0, f"rc={r.returncode}: {r.stderr}"
 
 
 def test_ac13_phase8_has_no_override_path(tmp_path):

@@ -24,7 +24,6 @@ PRUEFLISTE = [
     "tests/test_bug_typ_entfernt_333.py",
     "tests/test_evidence_gate_447.py",
     "tests/test_gate_event_excerpt_328.py",
-    "tests/test_proof_lock_448.py",
     "tests/test_selfexplaining_gates.py",
     "tests/test_spec_freeze_continuation_440.py",
     "tests/test_state_reader_source_416.py",
@@ -35,7 +34,6 @@ PRUEFLISTE = [
     "tests/test_phase_listener_dropped_approval_90.py",
     # test_bash_gate_erkennung_299.py (AC-20)
     "tests/test_git_invocation_detection.py",
-    "tests/test_bash_gate_false_positives.py",
     "tests/test_bash_gate_freetext_fixes_64_75.py",
     "tests/test_bash_gate_worktree_commit_155.py",
     # test_allowlist_haertung_437.py (AC-5)

@@ -20,7 +20,6 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
-SCRIPT = REPO_ROOT / "scripts" / "ci_spec_gate.py"
 sys.path.insert(0, str(HOOKS_DIR))
 
 import config_loader  # noqa: E402
@@ -163,52 +162,10 @@ def test_ac4_plugin_config_still_marks_root(tmp_path, monkeypatch):
 CODE_REL = "src/app.py"
 
 
-def _run_ci(root: Path, changed: list[str]):
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), "--root", str(root), "--changed-files", *changed],
-        capture_output=True, text=True, env=dict(os.environ),
-    )
-
-
 def _write(root: Path, rel: str, content: str) -> None:
     p = root / rel
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(content)
-
-
-def test_ac5_kill_switch_from_openspec_yaml(tmp_path):
-    """#372 AC-5: ci_spec_gate.enabled: false in openspec.yaml schaltet das CI-Gate ab."""
-    _write(tmp_path, CODE_REL, "def f():\n    return 1\n")
-    _write(tmp_path, "openspec.yaml", "ci_spec_gate:\n  enabled: false\n")
-    r = _run_ci(tmp_path, [CODE_REL])
-    assert r.returncode == 0, f"stdout={r.stdout!r} stderr={r.stderr!r}"
-
-
-def test_ac5_app_config_yaml_not_read_by_ci_gate(tmp_path):
-    """#372 AC-5: App-config.yaml ohne Plugin-Block wird vom CI-Gate nicht gelesen."""
-    sys.path.insert(0, str(SCRIPT.parent))
-    import ci_spec_gate
-    _write(tmp_path, "config.yaml", "project:\n  enabled: false\nbot_token: x\n")
-    assert ci_spec_gate._config(tmp_path, "project") == {}
-
-
-def test_ac5_ci_gate_fallback_without_config_loader(tmp_path, monkeypatch):
-    """#372 AC-5: auch ohne importierbaren config_loader (Fallback-Resolver)."""
-    sys.path.insert(0, str(SCRIPT.parent))
-    import ci_spec_gate
-    monkeypatch.setattr(ci_spec_gate, "_load_hook_module", lambda root, name: None)
-    _write(tmp_path, "config.yaml", "project:\n  enabled: false\nbot_token: x\n")
-    assert ci_spec_gate._config(tmp_path, "project") == {}
-    _write(tmp_path, "openspec.yaml", "ci_spec_gate:\n  enabled: false\n")
-    assert ci_spec_gate._config(tmp_path)["enabled"] is False
-
-
-def test_ac5_plugin_config_yaml_still_read_by_ci_gate(tmp_path):
-    """#372 AC-5 (Gegenprobe): Plugin-config.yaml bleibt Quelle des Kill-Switch."""
-    _write(tmp_path, CODE_REL, "def f():\n    return 1\n")
-    _write(tmp_path, "config.yaml", "ci_spec_gate:\n  enabled: false\n")
-    r = _run_ci(tmp_path, [CODE_REL])
-    assert r.returncode == 0, f"stdout={r.stdout!r} stderr={r.stderr!r}"
 
 
 # --- AC-6 -------------------------------------------------------------------
@@ -317,13 +274,6 @@ def test_ac2_flow_style_plugin_config_recognized(tmp_path):
     assert config_loader.is_plugin_config(p) is True
 
 
-def test_ac7_ci_gate_fallback_keys_match_config_loader():
-    """#372 AC-7: _FALLBACK_PLUGIN_KEYS im CI-Gate ist eine vollständige Kopie."""
-    sys.path.insert(0, str(SCRIPT.parent))
-    import ci_spec_gate
-    assert ci_spec_gate._FALLBACK_PLUGIN_KEYS == config_loader.PLUGIN_CONFIG_KEYS
-
-
 # --- Adversary-Runde (#372) ---------------------------------------------------
 
 @pytest.mark.parametrize("key", ["bug_fix", "e2e_tests", "output_specs"])
@@ -357,15 +307,6 @@ def test_is_plugin_config_large_file_regex_only(tmp_path, monkeypatch):
     big_app = tmp_path / "app.yaml"
     big_app.write_text("# x\n" * 100_000 + "adr_gate:\n  enabled: true\n")
     assert config_loader.is_plugin_config(big_app) is False
-
-
-def test_ci_fallback_skips_fifo(tmp_path, monkeypatch):
-    """#372: CI-Fallback-Resolver liest keinen FIFO."""
-    sys.path.insert(0, str(SCRIPT.parent))
-    import ci_spec_gate
-    monkeypatch.setattr(ci_spec_gate, "_load_hook_module", lambda root, name: None)
-    os.mkfifo(tmp_path / "config.yaml")
-    assert ci_spec_gate._find_config_file(tmp_path) is None
 
 
 def test_note_silent_when_openspec_yaml_wins(project):

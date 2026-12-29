@@ -93,8 +93,6 @@ def shipenv(tmp_path, monkeypatch):
     monkeypatch.chdir(repo)
 
     monkeypatch.setattr(ship, "push", lambda b: True)
-    monkeypatch.setattr(ship, "stage_dialog", lambda: None)
-    monkeypatch.setattr(ship, "ensure_direct_trailer", lambda *a, **k: None)
     monkeypatch.setattr(ship, "ship_status", lambda *a, **k: None)
     monkeypatch.setattr(ship, "start_plugin_refresh", lambda *a, **k: True)
     monkeypatch.setattr(ship, "_shipping_workflow",

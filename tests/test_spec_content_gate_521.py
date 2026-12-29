@@ -31,7 +31,6 @@ HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
 LISTENER_PY = HOOKS_DIR / "phase_listener.py"
-CI_GATE_PY = SCRIPTS_DIR / "ci_spec_gate.py"
 from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
 WF = "fix-521-demo"
@@ -146,15 +145,6 @@ def _listener(proj: Path, prompt: str = "approved") -> subprocess.CompletedProce
                           cwd=str(proj), timeout=60)
 
 
-def _ci(proj: Path, changed: "list[str] | None" = None) -> subprocess.CompletedProcess:
-    changed = changed or [REL_CODE, REL_SPEC, REL_BRIEFING]
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("HERDR_", "OPENSPEC_"))}
-    return subprocess.run(
-        [sys.executable, str(CI_GATE_PY), "--root", str(proj), "--changed-files", *changed],
-        capture_output=True, text=True, env=env, timeout=60,
-    )
-
-
 def _wf_path(proj: Path) -> Path:
     return proj / ".claude" / "workflows" / f"{WF}.json"
 
@@ -233,17 +223,6 @@ def _auto_approve(proj: Path) -> "tuple[str, str, subprocess.CompletedProcess]":
     return verdict.group(1), reason.group(1), res
 
 
-def _ci_spec_findings(res: subprocess.CompletedProcess, rel: str = REL_SPEC) -> "list[str]":
-    """CI-Befunde zur Spec-Datei, ohne Pfad-Praefix (Briefing-Befunde gefiltert)."""
-    prefix = f"{rel}: "
-    out = []
-    for line in res.stdout.splitlines():
-        m = re.match(r"^  - (.*)$", line)
-        if m and m.group(1).startswith(prefix):
-            out.append(m.group(1)[len(prefix):].strip())
-    return out
-
-
 def _block_text(res: subprocess.CompletedProcess) -> str:
     return res.stderr + "\n" + res.stdout
 
@@ -295,19 +274,10 @@ class TestApprovalBlocked:
         der Listener blockt mit dem Wortlaut der CI."""
         cases = (
             ("no-tp", SPEC_NO_TEST_PLAN, MSG_MISSING_TEST_PLAN),
-            ("short-ac", SPEC_SHORT_AC, None),  # Wortlaut aus der CI-Ausgabe
+            ("short-ac", SPEC_SHORT_AC, "zu knapp"),
         )
         for name, spec, expected in cases:
             proj = _project(tmp_path, spec, name=name)
-            ci = _ci(proj)
-            assert ci.returncode == 1, f"{name}: CI muss ablehnen: {ci.stdout!r}"
-            findings = _ci_spec_findings(ci)
-            if expected is None:
-                findings = [f for f in findings if "zu knapp" in f]
-                assert findings, f"{name}: kein AC-Laengen-Befund der CI: {ci.stdout!r}"
-                expected = findings[0]
-            else:
-                assert expected in findings, f"{name}: CI-Wortlaut geaendert: {ci.stdout!r}"
             res = _listener(proj)
             data = _state(proj)
             assert data.get("spec_approved") is not True, (
@@ -315,75 +285,8 @@ class TestApprovalBlocked:
             )
             assert data.get("current_phase") == "phase3_spec"
             assert expected in _block_text(res), (
-                f"{name}: CI-Wortlaut {expected!r} fehlt in der Block-Meldung: {res.stderr!r}"
+                f"{name}: Wortlaut {expected!r} fehlt in der Block-Meldung: {res.stderr!r}"
             )
-
-
-# --- AC-4/12: Paritaet mit dem CI-Gate --------------------------------------
-
-class TestCiParity:
-
-    def test_local_message_contains_every_ci_finding(self, tmp_path):
-        """AC-4: Jeder CI-Befund zur Spec (ohne Pfad-Praefix) steckt in der lokalen
-        Meldung (`_check_spec_content` und Listener-Block)."""
-        for name, spec in (("placeholder", SPEC_PLACEHOLDER), ("multi", SPEC_MULTI)):
-            proj = _project(tmp_path, spec, name=name)
-            ci = _ci(proj)
-            assert ci.returncode == 1, f"{name}: CI muss ablehnen: {ci.stdout!r}"
-            findings = _ci_spec_findings(ci)
-            assert findings, f"{name}: keine Spec-Befunde in der CI-Ausgabe: {ci.stdout!r}"
-            if name == "placeholder":
-                assert any("Platzhalter" in f for f in findings), ci.stdout
-
-            local = _local_check(proj)
-            assert local, f"{name}: lokale Pruefung meldet nichts, CI aber {findings!r}"
-            res = _listener(proj)
-            block = _block_text(res)
-            for finding in findings:
-                assert finding in local, (
-                    f"{name}: CI-Befund {finding!r} fehlt in _check_spec_content: {local!r}"
-                )
-                assert finding in block, (
-                    f"{name}: CI-Befund {finding!r} fehlt in der Listener-Meldung: {res.stderr!r}"
-                )
-
-    def test_old_workflow_copy_fails_closed_with_update_hint(self, tmp_path):
-        """AC-12: Projekt-Kopie von workflow.py ohne `check_spec_content` → CI meldet
-        einen Befund mit Hinweis `setup.py --update` und endet mit Exit 1."""
-        proj = tmp_path / "old"
-        hooks = proj / "core" / "hooks"
-        hooks.mkdir(parents=True)
-        # Veraltete Projekt-Kopie: kennt die Briefing-/ADR-Funktionen, die das
-        # CI-Gate heute aufruft, aber kein check_spec_content.
-        (hooks / "workflow.py").write_text(
-            '"""Veraltete workflow.py-Kopie ohne check_spec_content (Test #521)."""\n\n'
-            "def check_adr_content(content):\n"
-            "    return None\n\n\n"
-            "def check_briefing_content(content, max_words=None):\n"
-            "    return None\n\n\n"
-            "def parse_briefing_frontmatter(content):\n"
-            "    lines = content.splitlines()\n"
-            "    if not lines or lines[0].strip() != '---':\n"
-            "        return {}\n"
-            "    out = {}\n"
-            "    for line in lines[1:]:\n"
-            "        if line.strip() == '---':\n"
-            "            break\n"
-            "        key, _, value = line.partition(':')\n"
-            "        out[key.strip()] = value.strip()\n"
-            "    return out\n"
-        )
-        _write(proj, REL_SPEC, SPEC_COMPLETE)
-        _write(proj, REL_CODE, "def f():\n    return 1\n")
-        sha = hashlib.sha256((proj / REL_SPEC).read_bytes()).hexdigest()
-        _write(proj, REL_BRIEFING,
-               f"---\nspec_file: {REL_SPEC}\nspec_sha256: {sha}\n---\n\n" + BRIEFING)
-        res = _ci(proj)
-        assert res.returncode == 1, (
-            f"Veraltete workflow.py-Kopie muss fail-closed sein: rc={res.returncode} "
-            f"stdout={res.stdout!r} stderr={res.stderr!r}"
-        )
-        assert "setup.py --update" in res.stdout, res.stdout
 
 
 # --- AC-6: vollstaendige Spec ------------------------------------------------
@@ -393,11 +296,6 @@ class TestApprovalPasses:
     def test_complete_spec_passes_all_three_paths(self, tmp_path):
         """AC-6: vollstaendige Spec ohne Platzhalter → Listener, `phase
         phase4_approved` und `auto-approve` geben frei."""
-        # Vorbedingung: die Fixture ist CI-vollstaendig.
-        ci_proj = _project(tmp_path, SPEC_COMPLETE, name="ci")
-        ci = _ci(ci_proj)
-        assert ci.returncode == 0, f"Fixture nicht CI-vollstaendig: {ci.stdout!r}"
-
         # 1. Listener
         proj = _project(tmp_path, SPEC_COMPLETE, name="listener")
         res = _listener(proj)
@@ -509,7 +407,7 @@ class TestSingleList:
 
     def test_only_one_placeholder_list(self):
         """AC-11: genau eine Definition `PLACEHOLDER_MARKERS` (in workflow.py), kein
-        `SPEC_PLACEHOLDERS` in ci_spec_gate, kein `_PO_BRIEFING_PLACEHOLDERS` in
+        kein `_PO_BRIEFING_PLACEHOLDERS` in
         workflow; ein Briefing mit spitzer Klammer + 'platzhalter' bleibt abgelehnt."""
         sources = sorted(HOOKS_DIR.glob("*.py")) + sorted(SCRIPTS_DIR.glob("*.py"))
         definition = re.compile(r"^[ \t]*PLACEHOLDER_MARKERS\b[^=\n]*=(?!=)", re.M)
@@ -519,7 +417,6 @@ class TestSingleList:
         assert hits == [("core/hooks/workflow.py", 1)], (
             f"Erwartet genau eine Definition PLACEHOLDER_MARKERS in workflow.py: {hits!r}"
         )
-        assert "SPEC_PLACEHOLDERS" not in (SCRIPTS_DIR / "ci_spec_gate.py").read_text()
         assert "_PO_BRIEFING_PLACEHOLDERS" not in WORKFLOW_PY.read_text()
 
         if str(HOOKS_DIR) not in sys.path:

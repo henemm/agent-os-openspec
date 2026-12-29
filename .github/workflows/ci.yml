@@ -48,50 +48,6 @@ jobs:
         if: steps.scope.outputs.scope == 'short'
         run: python3 -m pytest ${{ steps.scope.outputs.tests }} -q -n auto --timeout=300
 
-  spec-gate:
-    # Serverseitige Nachpruefung: lokale Hooks sind abschaltbar, und
-    # .claude/workflows/ ist gitignored — die CI sieht nur committete Dateien.
-    # Aussteigen fuer einen einzelnen PR: Commit-Trailer 'Spec-Gate: skip <Grund>'.
-    # Auf release/** (Versions-Commit, #1326) per `if` uebersprungen: ein
-    # uebersprungener Pflicht-Check gilt als erfuellt.
-    if: github.event_name == 'pull_request' && !startsWith(github.ref, 'refs/heads/release/')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Spec- und Briefing-Gate
-        run: |
-          python3 scripts/ci_spec_gate.py \
-            --base "origin/${{ github.event.pull_request.base.ref }}"
-
-  adversary-gate:
-    # Serverseitige Nachpruefung des Adversary-Nachweises (#325): jede geaenderte
-    # Code-Datei braucht einen im PR enthaltenen, gestempelten Dialog, der sie an
-    # den PR-Stand bindet. Modus block (Config des Basis-Branches).
-    # Aussteigen fuer einen einzelnen PR: Commit-Trailer 'Adversary-Gate: skip <Grund>'.
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Basis holen
-        run: |
-          git fetch --no-tags origin \
-            "+refs/heads/${{ github.event.pull_request.base.ref }}:refs/remotes/origin/${{ github.event.pull_request.base.ref }}"
-      - name: Adversary-Gate
-        run: |
-          python3 scripts/ci_adversary_gate.py \
-            --base "origin/${{ github.event.pull_request.base.ref }}"
-
   release-readiness:
     # Ein Versions-Bump, der nach dem Merge release.yml zum Scheitern bringt,
     # faellt sonst erst POST-MERGE auf — der Job wird rot, niemand schaut in

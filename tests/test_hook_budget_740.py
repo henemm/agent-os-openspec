@@ -263,8 +263,6 @@ GATE_MESSAGES = {
         "BLOCKED: Stop-lock active. {stop_lock_state(_root)[1]}",
         "BLOCKED: Zuweisung an OPENSPEC_AUTONOMY (Autonomie-Schalter, #481).",
         "BLOCKED: Schreibzugriff aus dem Worktree in den Haupt-Ordner (Worktree-Pflicht).",
-        "BLOCKED: Commit ohne gültigen Testlauf-Stempel — {reason}",
-        "BLOCKED: Merge gesperrt — Adversary verdict missing or not VERIFIED (#444).",
     ],
     "session_banner.py": [
         'lines = [f"agent-os-openspec {version} aktiv"]',

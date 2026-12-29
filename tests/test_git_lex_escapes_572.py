@@ -178,12 +178,6 @@ def test_quoted_operators_are_not_separators_or_redirects(tmp_path):
         if hit != str(target.resolve()):
             wrong.append(f"_writes_main_repo übersieht Ziel: {cmd!r} -> {hit!r}")
 
-    protected = ".claude/settings.json"
-    for cmd in (f"echo '>' {protected}", f"echo ';>' {protected}", f"echo {BS}> {protected}"):
-        if bash_gate._redirects_to_protected(cmd):
-            wrong.append(f"gequotetes '>' als Umleitung gewertet: {cmd!r}")
-    assert bash_gate._redirects_to_protected(f"echo x > {protected}")
-    assert bash_gate._redirects_to_protected(f"git status;> {protected}")
     assert not wrong, "\n".join(wrong)
 
 
@@ -247,7 +241,6 @@ def test_placeholder_chars_do_not_open_write_checks(tmp_path):
     """
     from test_bash_gate_erkennung_299 import _gate, _sandbox
 
-    state = ".claude/" + "workflows/x.json"
     for ph in sorted(_placeholders()):
         cmd = f"echo '{ph}|{ph}'; echo x > .claude/cloud_bootstrap.py"
         assert hook_utils._git_lex(cmd) is None, repr(ph)
@@ -256,7 +249,6 @@ def test_placeholder_chars_do_not_open_write_checks(tmp_path):
                             ["echo", "x", ">", ".claude/cloud_bootstrap.py"]], repr(ph)
         assert isinstance(segments[0][1], hook_utils._QuotedWord), repr(ph)
         assert hook_utils._git_segments(f"echo {ph}{ph} ; ls") == [["echo", ph + ph], ["ls"]]
-        assert bash_gate._redirects_to_protected(f"echo '{ph}'; git status > {state}"), repr(ph)
 
     ph = sorted(_placeholders())[0]
     project = _sandbox(tmp_path)

@@ -37,7 +37,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
 AD_PY = HOOKS_DIR / "adversary_dialog.py"
-CI_GATE = REPO_ROOT / "scripts" / "ci_adversary_gate.py"
 
 WF = "fix-1006-nachpruefung-test"
 DIALOG_REL = f"docs/artifacts/{WF}/adversary-dialog.md"
@@ -247,7 +246,6 @@ def _due_project(root: Path, results=("VERIFIED",), phase: str = "phase7_validat
     ok, msg = _valid(proj)
     assert not ok and "gate.py" in msg, f"Nachweis muss ungültig sein: {msg}"
     return proj
-
 
 
 # --- In-Prozess (Module frisch, Umgebung des Test-Repos) -------------------------
@@ -508,34 +506,6 @@ def test_neue_datei_haelt_offen_stempel_sperrt(tmp_path):
     ok, msg = _valid(proj)
     assert ok, msg
 
-
-# --- AC-9 ------------------------------------------------------------------------
-
-def _ci(proj: Path) -> "tuple[int, str]":
-    res = subprocess.run([sys.executable, str(CI_GATE), "--base", "origin/main"],
-                         cwd=str(proj), capture_output=True, text=True, env=_base_env(),
-                         timeout=120)
-    return res.returncode, res.stdout + res.stderr
-
-
-def test_ci_gate_akzeptiert_nach_nachpruefung(tmp_path):
-    proj = _due_project(tmp_path / "ok")
-    _scaffold_recheck(proj)
-    _finish_recheck(proj)
-    _commit(proj, "Nachprüfung")
-    code, out = _ci(proj)
-    assert code == 0, out
-    assert f"Dialoge: {DIALOG_REL}" in out, out
-    dialogs = [l for l in out.splitlines() if l.strip().startswith("Dialoge:")]
-    assert dialogs and "," not in dialogs[0], f"genau ein Dialog erwartet: {out}"
-
-    # Gegenprobe: ohne Verschieben liegt der veraltete Dialog daneben -> CI rot
-    proj = _due_project(tmp_path / "stale")
-    _scaffold_recheck(proj)
-    _finish_recheck(proj, move=False)
-    _commit(proj, "Nachprüfung ohne Verschieben")
-    code, out = _ci(proj)
-    assert code != 0, out
 
 
 # --- AC-10 -----------------------------------------------------------------------

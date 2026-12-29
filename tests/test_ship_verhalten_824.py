@@ -4,7 +4,7 @@ Ersetzt die Wortlaut-Pruefungen aus #528/#530 (Default-Branch-Fallback, Exit 2 o
 `--branch`, Suffix bei belegtem Namen, nie `reset`/`--force`) durch Verhaltenstests:
 `ship._git` und `ship._gh` sind per monkeypatch ersetzt, jeder Aufruf wird protokolliert.
 Kein echtes git/gh, kein Netz. Die Workflow-Anbindung (`_workflow_py`,
-`_active_dialog`, `_shipping_workflow`) ist abgeschaltet, damit der Lauf nicht vom
+`_shipping_workflow`) ist abgeschaltet, damit der Lauf nicht vom
 Workflow-Stand des Rechners abhaengt.
 """
 
@@ -81,7 +81,6 @@ def fake(monkeypatch):
     monkeypatch.setattr(ship, "_git", f.run_git)
     monkeypatch.setattr(ship, "_gh", f.run_gh)
     monkeypatch.setattr(ship, "_workflow_py", lambda: None)
-    monkeypatch.setattr(ship, "_active_dialog", lambda: None)
     monkeypatch.setattr(ship, "_shipping_workflow", lambda: None)
     monkeypatch.setattr(ship.time, "sleep", lambda s: None)
     monkeypatch.setattr(ship.shutil, "which", lambda name: f"/usr/bin/{name}")

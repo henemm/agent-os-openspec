@@ -1,5 +1,5 @@
-"""TDD RED — Issue #253: Commit-Gate und Phase 8 verlangen einen gültigen
-Adversary-Dialog-Nachweis.
+"""TDD RED — Issue #253: Phase 8 verlangt einen gültigen Adversary-Dialog-Nachweis
+(das Commit-Gate `bash_gate.py` 5c ist mit #1712 entfernt; hier bleibt Phase 8).
 
 Bisher setzte `post_bash.py` nach JEDEM grünen Testlauf
 `adversary_verdict = "VERIFIED:<framework>"`; Commit-Gate (`bash_gate.py` 5c)
@@ -372,43 +372,10 @@ def test_ac2_undeterminable_test_output_leaves_state_file_untouched(tmp_path, st
 # AC-3: VERIFIED ohne Artefakt → Commit blockiert, Meldung nennt den Weg
 # --------------------------------------------------------------------------
 
-@pytest.mark.parametrize("phase", IMPL_PHASES)
-def test_ac3_verified_without_artifact_blocks_commit(tmp_path, phase):
-    proj = _make_project(tmp_path)
-    _write_workflow(proj, verdict="VERIFIED:pytest", phase=phase,
-                    artifacts=[_red_artifact()])
-    assert not (proj / DEFAULT_ART).exists()
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 2, f"Commit ohne Dialog-Nachweis erlaubt: {r.stderr}"
-    assert DIALOG_MISSING in r.stderr
-    assert GREEN_SENTENCE in r.stderr
-    assert "stamp" in r.stderr
-    assert "add-artifact adversary_dialog" in r.stderr
-    # Error Handling: der Grund nennt beide Wege — auch den Standardpfad
-    assert "adversary-dialog.md" in r.stderr
-
 
 # --------------------------------------------------------------------------
 # AC-4: registriertes, gestempeltes, gültiges Artefakt → Commit erlaubt
 # --------------------------------------------------------------------------
-
-@pytest.mark.parametrize("phase", IMPL_PHASES)
-def test_ac4_registered_valid_artifact_allows_commit(tmp_path, phase):
-    proj = _make_project(tmp_path)
-    _write_workflow(proj, verdict="VERIFIED:pytest", phase=phase,
-                    artifacts=[_red_artifact()])
-    rel = f"docs/artifacts/{WF}/dialog-final.md"  # bewusst nicht der Standardpfad
-    _make_dialog(proj, rel)
-    _add_artifact(proj, "adversary_dialog", rel, "phase6b_adversary")
-    # jüngeres Nicht-Dialog-Artefakt: zählt nicht als Dialog
-    _add_artifact(proj, "test_output", f"docs/artifacts/{WF}/test-green-output.txt", phase)
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 0, r.stderr
-    assert "E2E scope:" in r.stderr  # Gate lief mit aufgelöstem Workflow durch 5c
 
 
 def test_ac4_documented_dialog_path_opens_commit_and_phase8(tmp_path):
@@ -437,195 +404,20 @@ def test_ac4_documented_dialog_path_opens_commit_and_phase8(tmp_path):
 # AC-5: VERIFIED + ungültiges registriertes Artefakt → Block mit Grund
 # --------------------------------------------------------------------------
 
-def test_ac5a_changed_file_since_stamp_blocks(tmp_path):
-    proj = _make_project(tmp_path)
-    _make_dialog(proj)
-    _write_workflow(proj, verdict=VERIFIED,
-                    artifacts=[_red_artifact(), _registered(DEFAULT_ART)])
-    (proj / EXAMINED).write_text("VALUE = 2  # nach dem Dialog geaendert\n")
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 2, f"geänderter Prüfling nicht erkannt: {r.stderr}"
-    assert DIALOG_MISSING in r.stderr
-    assert "Prüfling seit dem Dialog geändert" in r.stderr
-    assert "checked_module.py" in r.stderr
-
-
-def test_ac5b_missing_hash_block_blocks(tmp_path):
-    proj = _make_project(tmp_path)
-    _make_dialog(proj, stamp=False)
-    _write_workflow(proj, verdict=VERIFIED, artifacts=[_registered(DEFAULT_ART)])
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 2, f"ungestempeltes Artefakt akzeptiert: {r.stderr}"
-    assert DIALOG_MISSING in r.stderr
-    assert "Hash-Block" in r.stderr
-
-
-def test_ac5c_broken_artifact_blocks(tmp_path):
-    proj = _make_project(tmp_path)
-    _make_dialog(proj, verdict="BROKEN")
-    _write_workflow(proj, verdict=VERIFIED, artifacts=[_registered(DEFAULT_ART)])
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 2, f"BROKEN-Artefakt akzeptiert: {r.stderr}"
-    assert DIALOG_MISSING in r.stderr
-    assert "BROKEN" in r.stderr
-
-
-def test_ac5d_registered_path_missing_blocks_without_fallback(tmp_path):
-    """Die ausdrückliche Registrierung gewinnt — kein stiller Rückfall auf den
-    (hier gültigen) Standardpfad."""
-    proj = _make_project(tmp_path)
-    _make_dialog(proj)  # gültig am Standardpfad …
-    gone = f"docs/artifacts/{WF}/verschoben.md"  # … registriert ist aber dieser Pfad
-    _write_workflow(proj, verdict=VERIFIED, artifacts=[_registered(gone)])
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 2, f"fehlender Registrierungspfad nicht erkannt: {r.stderr}"
-    assert DIALOG_MISSING in r.stderr
-    assert gone in r.stderr
-
-
-def test_ac5e_ambiguous_artifact_contradicts_verified_state_blocks(tmp_path):
-    proj = _make_project(tmp_path)
-    _make_dialog(proj, verdict="AMBIGUOUS")
-    _write_workflow(proj, verdict=VERIFIED, artifacts=[_registered(DEFAULT_ART)])
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 2, f"VERIFIED/AMBIGUOUS-Widerspruch nicht erkannt: {r.stderr}"
-    assert DIALOG_MISSING in r.stderr
-    assert "AMBIGUOUS" in r.stderr
-
 
 # --------------------------------------------------------------------------
 # AC-6: AMBIGUOUS + Override braucht ebenfalls ein gültiges Artefakt
 # --------------------------------------------------------------------------
-
-@pytest.mark.parametrize("artifact_verdict", ["VERIFIED", "AMBIGUOUS"])
-def test_ac6_ambiguous_override_with_valid_artifact_allows(tmp_path, artifact_verdict):
-    proj = _make_project(tmp_path)
-    _make_dialog(proj, verdict=artifact_verdict)
-    _write_workflow(proj, verdict=AMBIGUOUS, phase="phase7_validate",
-                    ambiguous_override=True, artifacts=[_registered(DEFAULT_ART)])
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 0, r.stderr
-    assert "E2E scope:" in r.stderr
-
-
-def test_ac6_ambiguous_override_without_artifact_blocks(tmp_path):
-    proj = _make_project(tmp_path)
-    _write_workflow(proj, verdict=AMBIGUOUS, phase="phase7_validate",
-                    ambiguous_override=True, artifacts=[_red_artifact()])
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 2, f"AMBIGUOUS+Override ohne Dialog erlaubt: {r.stderr}"
-    assert DIALOG_MISSING in r.stderr
-
-
-@pytest.mark.parametrize("with_artifact", [True, False],
-                         ids=["with-artifact", "without-artifact"])
-def test_ac6_ambiguous_without_override_still_blocks(tmp_path, with_artifact):
-    proj = _make_project(tmp_path)
-    artifacts = []
-    if with_artifact:
-        _make_dialog(proj, verdict="AMBIGUOUS")
-        artifacts = [_registered(DEFAULT_ART)]
-    _write_workflow(proj, verdict=AMBIGUOUS, phase="phase7_validate",
-                    artifacts=artifacts)
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 2, r.stderr
-    assert "override-ambiguous" in r.stderr
 
 
 # --------------------------------------------------------------------------
 # AC-7: Notbremse (Override-Token) und Fast-Track-Ausnahme bleiben wirksam
 # --------------------------------------------------------------------------
 
-def test_ac7_override_token_lifts_evidence_block(tmp_path):
-    proj = _make_project(tmp_path)
-    _write_workflow(proj, verdict="VERIFIED:pytest", artifacts=[_red_artifact()])
-    _write_override_token(proj)
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 0, r.stderr
-    assert "E2E scope:" in r.stderr
-
-
-@pytest.mark.parametrize("wf_type", ["feature-fast"])
-def test_ac7_fast_track_types_exempt_without_token(tmp_path, wf_type):
-    proj = _make_project(tmp_path)
-    _write_workflow(proj, verdict="VERIFIED:pytest", wf_type=wf_type)
-    assert not (proj / ".claude" / "user_override_token.json").exists()
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 0, r.stderr
-    assert "E2E scope:" in r.stderr
-
 
 # --------------------------------------------------------------------------
 # AC-8: Artefakt-Suche — neuestes Registrat, Standardpfad, Worktree zuerst
 # --------------------------------------------------------------------------
-
-@pytest.mark.parametrize("older,newer,expected_rc", [
-    ("VERIFIED", "BROKEN", 2),
-    ("BROKEN", "VERIFIED", 0),  # Spiegelfall: das neueste zählt auch zugunsten
-], ids=["older-valid-newer-broken", "older-broken-newer-valid"])
-def test_ac8a_newest_registered_artifact_counts(tmp_path, older, newer, expected_rc):
-    proj = _make_project(tmp_path)
-    newer_rel = f"docs/artifacts/{WF}/adversary-dialog-runde2.md"
-    _make_dialog(proj, DEFAULT_ART, verdict=older)
-    _make_dialog(proj, newer_rel, verdict=newer)
-    _write_workflow(proj, verdict=VERIFIED, artifacts=[
-        _registered(DEFAULT_ART, created="2026-09-26T10:00:00"),
-        _registered(newer_rel, created="2026-09-26T12:00:00"),
-    ])
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == expected_rc, r.stderr
-    if expected_rc == 2:
-        assert DIALOG_MISSING in r.stderr
-        assert "BROKEN" in r.stderr
-    else:
-        assert "E2E scope:" in r.stderr
-
-
-def test_ac8b_default_path_used_when_nothing_registered(tmp_path):
-    proj = _make_project(tmp_path)
-    _make_dialog(proj)  # Standardpfad, nicht registriert
-    _write_workflow(proj, verdict=VERIFIED, artifacts=[_red_artifact()])
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 0, r.stderr
-    assert "E2E scope:" in r.stderr
-
-
-def test_ac8c_worktree_relative_artifact_found(tmp_path):
-    main, wt = _make_worktree(tmp_path)
-    _make_dialog(wt)  # Artefakt UND Prüfling nur im Worktree
-    _write_workflow(main, verdict=VERIFIED,
-                    artifacts=[_red_artifact(), _registered(DEFAULT_ART)])
-    assert not (main / DEFAULT_ART).exists()
-    assert not (main / EXAMINED).exists()
-
-    r = _commit_gate(wt, _env(wt, active=""))
-
-    assert r.returncode == 0, r.stderr
-    assert "E2E scope:" in r.stderr  # Workflow über die worktree-lokale Datei aufgelöst
 
 
 # --------------------------------------------------------------------------
@@ -704,20 +496,6 @@ def test_ac9_changed_file_after_dialog_blocks_phase8(tmp_path):
 # AC-10: Reproduktion aus Issue #253, Ende-zu-Ende über die echten Hooks
 # --------------------------------------------------------------------------
 
-def test_ac10_issue_253_reproduction_blocked_end_to_end(tmp_path):
-    proj = _make_project(tmp_path)
-    _write_workflow(proj, verdict=None, phase="phase6_implement",
-                    artifacts=[_red_artifact()])
-
-    pb = _post_bash(proj, "pytest -q", "===== 5 passed in 0.12s =====\n")
-    assert pb.returncode == 0, pb.stderr
-    assert _state(proj)["adversary_verdict"] is None, "grüner Testlauf setzte das Verdict"
-
-    r = _commit_gate(proj, _env(proj))
-
-    assert r.returncode == 2, f"Commit ohne Adversary-Dialog erlaubt: {r.stderr}"
-    assert "Adversary verdict" in r.stderr  # unveränderte "verdict missing"-Meldung
-
 
 # --------------------------------------------------------------------------
 # AC-11: qa_gate ohne --checklist verspricht keinen Commit mehr
@@ -752,32 +530,8 @@ def test_ac11_qa_gate_with_checklist_keeps_commit_message(tmp_path):
 # Error Handling (Spec): fehlendes Modul / interner Fehler → fail-closed
 # --------------------------------------------------------------------------
 
-def test_err_missing_adversary_dialog_module_blocks_commit(tmp_path):
-    """Spec §3: schlägt der Import von adversary_dialog fehl, gilt der Nachweis
-    als nicht erbracht — auch bei gültigem, registriertem Artefakt."""
-    proj = _make_project(tmp_path)
-    _make_dialog(proj)
-    _write_workflow(proj, verdict=VERIFIED, artifacts=[_registered(DEFAULT_ART)])
-    fake_hooks = tmp_path / "fake_hooks"  # alles, was bash_gate braucht — außer adversary_dialog
-    fake_hooks.mkdir()
-    for fname in ("bash_gate.py", "hook_utils.py", "config_loader.py", "override_token.py"):
-        shutil.copy(HOOKS_DIR / fname, fake_hooks / fname)
 
-    r = subprocess.run(
-        [sys.executable, str(fake_hooks / "bash_gate.py")],
-        input=json.dumps({"tool_name": "Bash",
-                          "tool_input": {"command": "git commit -m wip"}}),
-        capture_output=True, text=True, cwd=str(proj), env=_env(proj), timeout=60,
-    )
-
-    assert r.returncode == 2, f"Nachweis trotz fehlendem Modul erbracht: {r.stderr}"
-    assert DIALOG_MISSING in r.stderr
-    assert re.search(r"(ModuleNotFound|Import)Error", r.stderr), "Fehlerklasse fehlt"
-    assert "Traceback" not in r.stderr
-
-
-@pytest.mark.parametrize("gate", ["commit-gate", "phase8"])
-def test_err_internal_error_is_fail_closed(tmp_path, gate):
+def test_err_internal_error_is_fail_closed(tmp_path):
     """Registrierter Pfad ist ein Verzeichnis → Lesen wirft; die Prüfung wirft
     nie, sondern blockt mit Fehlerklasse im Text."""
     proj = _make_project(tmp_path)
@@ -786,13 +540,9 @@ def test_err_internal_error_is_fail_closed(tmp_path, gate):
     (proj / dir_rel).mkdir(parents=True)
     _phase7_workflow(proj, VERIFIED, False, artifacts=[_registered(dir_rel)])
 
-    if gate == "commit-gate":
-        r = _commit_gate(proj, _env(proj))
-        assert r.returncode == 2, f"interner Fehler ließ den Commit durch: {r.stderr}"
-    else:
-        r = _run("workflow.py", ["phase", "phase8_complete"], proj, _env(proj))
-        assert r.returncode != 0, f"interner Fehler öffnete Phase 8: {r.stdout}"
-        assert _state(proj)["current_phase"] == "phase7_validate"
+    r = _run("workflow.py", ["phase", "phase8_complete"], proj, _env(proj))
+    assert r.returncode != 0, f"interner Fehler öffnete Phase 8: {r.stdout}"
+    assert _state(proj)["current_phase"] == "phase7_validate"
     assert DIALOG_MISSING in r.stderr
     assert re.search(r"(IsADirectory|Permission)Error", r.stderr), "Fehlerklasse fehlt"
     assert "Traceback" not in r.stderr

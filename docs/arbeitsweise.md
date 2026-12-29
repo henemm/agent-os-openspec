@@ -53,7 +53,7 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
   muss), und dann mit fertiger Empfehlung.
 - **Kleine Infra-/Hook-Korrekturen:** Henning hat dafür den Weg über `override` statt des vollen
   Freigabe-Durchlaufs gewählt (2026-09-21). Analyse, Reproduktion und Regressionstests bleiben
-  Pflicht; für das CI-Spec-Gate reicht eine Fast-Track-Spec unter `docs/specs/fast/`.
+  Pflicht.
 - **Start-Hinweis des Banners** (veraltete Kurzbefehle, Haupt-Ordner hinter `origin/main`): Claude
   erledigt die genannten Wartungsschritte sofort selbst; Henning versteht diese Meldung nicht.
 - **Präferenzen sofort im Repo festhalten.** Äußert Henning eine Vorgabe, gehört sie in derselben
@@ -79,17 +79,12 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
 
 ## Ausliefern
 
-- **Weg:** eigener Branch → PR mit `Closes #<N>` → CI (`tests` immer; `spec-gate` und
-  `release-readiness` bei PRs) → Squash-Merge (Repo-Konvention: Commit-Titel endet mit `(#<PR>)`).
+- **Weg:** eigener Branch → PR mit `Closes #<N>` → CI (`tests` immer; `release-readiness`
+  bei PRs; Spec-Gate und Adversary-Gate entfielen mit #1712) → Squash-Merge (Repo-Konvention: Commit-Titel endet mit `(#<PR>)`).
   `scripts/ship.py` erledigt Push, PR, CI-Warten und Merge in einem Aufruf. Der Zweig wird vor
   dem Merge auf den Stand der Basis gebracht, die CI läuft erneut (#1426).
 - **CI wirklich abwarten:** `gh pr checks <N> --watch` bis alle Checks fertig sind. `gh pr merge
   --auto` hat hier früher sofort gemergt, ohne auf `tests` zu warten.
-- **Spec-Gate:** Reine Doku-Änderungen (`.md`, `.txt`) sind ausgenommen. Alles andere braucht eine
-  committete Spec unter `docs/specs/` (Fast Track: `docs/specs/fast/`) samt Briefing, oder den
-  sichtbaren Commit-Trailer `Spec-Gate: skip <Grund>`. Im Direkt-Weg setzt `scripts/ship.py` diesen
-  Trailer vor dem Push selbst (leerer Commit `Spec-Gate: skip Direkt-Weg #<N>`, #789), sofern der
-  Workflow eindeutig zum Branch passt; scheitert das, läuft der Versand trotzdem weiter.
 - **Notizdatei statt CHANGELOG und Versions-Bump** (#1326, ersetzt den Bump im PR aus #640): Jede
   Änderung, auch bei Einzel-Auslieferung, bringt nur `changes/<Issue>-<kurzname>.md` mit (erste Zeile
   `bump: patch|minor|major`, danach ein CHANGELOG-Block ab `### ` mit `#<Issue>`; Format in
@@ -107,21 +102,11 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
   Auftrag gilt erst als erledigt, wenn die neue Version veröffentlicht ist, ohne Rückfrage. Bei
   Einzel-Auslieferung geschieht das mit dem Merge des Fix- oder Feature-PRs selbst; nur wenn mehrere
   Issues eines Auftrags gebündelt werden, folgt nach ihren Merges sofort ein gemeinsamer Release-PR.
-- **CI-Nachweis ohne `override`** (#444): Liefert nur die CI den Beleg (etwa ein macOS-UI-Test auf
-  dem GitHub-Läufer), darf in `phase6_implement`/`phase6b_adversary` ohne Adversary-Verdict
-  committet werden, aber nur auf einem Ticket-Zweig (nicht `main`/`master`, nicht der Default-Branch
-  aus `refs/remotes/origin/HEAD`; detached HEAD oder fehlendes `origin/HEAD` blocken). Die CI läuft
-  nur bei Pull Requests und Pushes auf `main`, der CI-Nachweis braucht also einen (Draft-)PR
-  (`ship.py --draft`). Die Übernahme bleibt gesperrt: `gh pr merge` und `ship.py … --merge` blockt
-  das Commit-Gate, solange der Workflow in Phase 6/6b/7 ohne VERIFIED steht.
 - **Nachgelagerte ACs** (#444): Ein AC, das erst nach dem Merge belegbar ist, trägt in der Spec das
   Label `- **AC-3 (nachgelagert):** …`. Das Dialog-Gerüst schreibt es als `- [ ] … — NACHGELAGERT`;
-  der Validator (lokal und CI-Gate gleich) wertet solche offenen Punkte nicht als Fehler, solange die
-  Spec aus dem Dialog-Header `Spec:` sie als nachgelagert führt und mindestens ein Punkt bewiesen ist
-  (Meldung „n nachgelagert offen“). Der Merge geht damit durch, Phase 8 nicht: nach dem Merge den
-  Beleg mit `workflow.py nachweis AC-3 '<beleg, mindestens 10 Zeichen>'` eintragen; bis dahin blockt
-  der Abschluss mit „AC-3 nachgelagert, noch ohne Nachweis“. Gilt auch für Staging-ACs (Nachweis
-  erst nach Deploy), #1610.
+  Phase 8 blockt, bis nach dem Merge `workflow.py nachweis AC-3 '<beleg, mindestens 10 Zeichen>'` den
+  Beleg einträgt (Meldung „AC-3 nachgelagert, noch ohne Nachweis“); gilt auch für Staging-ACs
+  (Nachweis erst nach Deploy), #1610. Die frühere Regel „Refs statt Closes“ in `ship.py` entfiel mit #1712.
 - Konsumenten-Projekte erhalten die neue Version per Plugin-Update
   (`claude plugin update agent-os-openspec@henemm-private`); das führt Claude aus, nie Henning.
 - Hook-Dateien (`core/hooks/`) nie per Bash oder Skript schreiben, nur per Edit über die Gates.
@@ -146,7 +131,7 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
 - Neue Tests ohne Wanduhr-Grenzen (#816): Nebenläufigkeit über einen Freigabe-Schalter (Stub wartet
   auf eine Datei/ein Event) statt „fertig in unter X s“, Laufzeitbudgets über CPU-Zeit
   (`resource.getrusage(RUSAGE_CHILDREN)`) statt `time.time()`; Zeitlimits von Fakes großzügig.
-- `scripts/release_check.py` und `scripts/ci_spec_gate.py` mit demselben venv-Python starten, sonst
+- `scripts/release_check.py` mit demselben venv-Python starten, sonst
   meldet `release_check` eine rote Suite, die nur am fehlenden `pytest` liegt.
 
 ## Cloud-Sitzungen und Plugin

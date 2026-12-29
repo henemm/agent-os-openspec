@@ -380,29 +380,6 @@ def _fingerprint(root: Path, target: Path) -> dict:
 
 
 @pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_bash_gate_verweigert_nur_state_abhaengige_freigaben(tmp_path, richtung):
-    """AC-10: `git commit` -> Exit 2 mit Verweis-Meldung, `ls` -> Exit 0."""
-    root = _sandbox(tmp_path)
-    shutil.rmtree(root / ".git")
-    subprocess.run(["git", "init", "-q"], cwd=str(root), check=True)
-    _mache_unsicher(root, richtung)
-
-    fehler = []
-    r = _run_hook("bash_gate.py", root,
-                  {"tool_name": "Bash", "tool_input": {"command": "git commit -m x"}})
-    out = _out(r, root)
-    if r.returncode != 2:
-        fehler.append(f"git commit: rc={r.returncode} (erwartet 2)")
-    if "verweis" not in out.lower():
-        fehler.append(f"git commit: keine Verweis-Meldung: {out[:300]!r}")
-    r = _run_hook("bash_gate.py", root,
-                  {"tool_name": "Bash", "tool_input": {"command": "ls"}})
-    if r.returncode != 0:
-        fehler.append(f"ls: rc={r.returncode} (erwartet 0): {_out(r, root)[:300]!r}")
-    assert not fehler, f"{richtung}: {fehler}"
-
-
-@pytest.mark.parametrize("richtung", RICHTUNGEN)
 def test_phase_listener_fail_open_mit_warnung(tmp_path, richtung):
     """AC-11: Exit 0 mit Warnung, nie Exit 2; phase_listener schreibt nichts."""
     state = dict(FAKE_STATE, current_phase="phase3_spec", adversary_verdict="")
@@ -455,29 +432,19 @@ def _rmw_post_bash(root: Path, monkeypatch) -> None:
     })
 
 
-def _rmw_e2e_scope(root: Path, monkeypatch) -> None:
-    """bash_gate._write_e2e_scope direkt (modulweites `_root` auf die Sandbox)."""
-    _in_sandbox(monkeypatch, root)
-    bg = importlib.import_module("bash_gate")
-    monkeypatch.setattr(bg, "_root", root)
-    bg._write_e2e_scope({"name": WF}, "backend")
-
-
 @pytest.mark.parametrize("richtung", RICHTUNGEN)
 def test_rmw_stellen_schreiben_bei_unsicherem_state_nicht_zurueck(
         tmp_path, monkeypatch, richtung):
     """AC-15: keine der Lesen-Ändern-Schreiben-Stellen schreibt zurück.
 
     Je Stelle eine frische Sandbox. post_bash läuft als Subprozess (der Hook
-    liest die Payload von stdin), `_write_e2e_scope`
-    per Import, weil ihr Auslöser im Hook an weiteren Bedingungen hängt.
+    liest die Payload von stdin).
     Geprüft: Bytes der Datei hinter dem Verweis, Typ/Inode des State-Pfads
     (kein atomares „Waschen“ zur normalen Datei) und beim harten Verweis die
     Linkzahl 2.
     """
     fehler = []
-    for name, stelle in (("post_bash", _rmw_post_bash),
-                         ("bash_gate", _rmw_e2e_scope)):
+    for name, stelle in (("post_bash", _rmw_post_bash),):
         root = _sandbox(tmp_path / name)
         target = _mache_unsicher(root, richtung)
         vorher = _fingerprint(root, target)
