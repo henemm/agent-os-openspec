@@ -84,128 +84,6 @@ def _note(text: str) -> None:
     print(text, file=sys.stderr)
 
 
-def _workflow_py() -> "str | None":
-    """`workflow.py` neben diesem Skript (4.13.0): Konsument `.claude/scripts/` ->
-    `.claude/hooks/`, Plugin-/Repo-Fassung `scripts/` -> `core/hooks/`."""
-    from pathlib import Path
-    here = Path(__file__).resolve().parent
-    for cand in (here.parent / "hooks" / "workflow.py",
-                 here.parent / "core" / "hooks" / "workflow.py"):
-        if cand.is_file():
-            return str(cand)
-    return None
-
-
-def ship_status(value: str, note: "str | None" = None) -> None:
-    """Auslieferungsstand im Workflow-State vermerken (4.13.0), fail-open.
-
-    `workflow.py ship-status <value> [--note ..]` findet den aktiven oder den
-    eigenen archivierten Workflow (Git-Zweig oder Besitzer-Vermerk, #1133). Plan,
-    Fusszeile und Seitenleiste zeigen danach ⏳/❗/✅ passend zum echten Stand.
-    Ohne `workflow.py` (z. B. Aufruf ausserhalb eines Projekts) passiert nichts.
-    """
-    wf = _workflow_py()
-    if not wf:
-        return
-    cmd = [sys.executable, wf, "ship-status", value]
-    if note:
-        cmd += ["--note", note]
-    try:
-        subprocess.run(cmd, capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL)
-    except Exception:
-        pass
-
-
-def _state_issue(wf: dict) -> "int | None":
-    """Issue-Nummer aus dem State: `issue_number`, sonst `issue`, sonst `issue_claim.issue`
-    (#912). Nie aus dem Namen geraten: `Closes #N` schlösse sonst ein fremdes Issue."""
-    claim = wf.get("issue_claim")
-    for raw in (wf.get("issue_number"), wf.get("issue"),
-                claim.get("issue") if isinstance(claim, dict) else None):
-        digits = str(raw or "").strip().lstrip("#")
-        if re.fullmatch(r"[0-9]+", digits) and int(digits) > 0:
-            return int(digits)
-    return None
-
-
-def _branch_match(wf: dict, branch: str) -> int:
-    """Wie fest gehoert der Workflow zum Branch (#789 F002)? 2 = Name, 1 = Issue, 0 = nicht.
-
-    Konvention: Worktree-Branch `worktree-<name>`; der State fuehrt kein Branch-Feld.
-    """
-    name = str(wf.get("name") or "")
-    if name and (branch in (name, f"worktree-{name}") or branch.endswith(f"/{name}")):
-        return 2
-    issue = _state_issue(wf)
-    if issue and re.search(rf"(?<![0-9]){issue}(?![0-9])", branch):
-        return 1
-    return 0
-
-
-def _shipping_workflow(quiet: bool = False) -> "dict | None":
-    """State des ausgelieferten Workflows (#789), fail-open.
-
-    Kandidaten wie `workflow.py ship-status`: der aktive Workflow und archivierte mit
-    offener Auslieferung (`complete` archiviert vor dem Push). Verwendet wird nur einer,
-    der eindeutig zum aktuellen Branch passt (F002: nie ein fremder aus einer anderen
-    Sitzung); sonst None. Wurzel ist das Haupt-Repo des Git-Repos im cwd.
-    `quiet=True` (#876): ohne Hinweise auf stderr.
-    """
-    note = (lambda msg: None) if quiet else _note
-    wf_py = _workflow_py()
-    branch = current_branch()
-    if not wf_py or not branch or branch == "HEAD":
-        return None
-    hooks = str(Path(wf_py).parent)
-    if hooks not in sys.path:
-        sys.path.insert(0, hooks)
-    try:
-        from hook_utils import read_state_json, resolve_active_workflow
-        common = _git("rev-parse", "--path-format=absolute", "--git-common-dir").stdout.strip()
-        root = Path(common).resolve().parent
-        folder = root / ".claude" / "workflows"
-        name = resolve_active_workflow()[0]
-        files = [folder / f"{name}.json"] if name else []
-        files += sorted((folder / "_archive").glob("*.json"))
-        hits = []
-        for f in files:
-            data = read_state_json(f, root) if f.is_file() else None
-            if not isinstance(data, dict):
-                continue
-            if f.parent.name == "_archive" and data.get("ship_status") not in (
-                    "open", "running", "failed"):
-                continue
-            data = {**data, "name": data.get("name") or f.stem}
-            score = _branch_match(data, branch)
-            if name and f.parent.name != "_archive" and f.stem == name:
-                score = max(score, 3)  # #810: aktiver Workflow der eigenen Sitzung
-            if score:
-                hits.append((score, data))
-    except Exception as exc:
-        note(f"Hinweis: Workflow-State nicht lesbar ({exc})")
-        return None
-    best = [d for sc, d in hits if sc == max((h[0] for h in hits), default=0)]
-    if len({d["name"] for d in best}) == 1:
-        return best[0]
-    if best:
-        note(f"Hinweis: mehrere Workflows passen zu Branch {branch!r}")
-    else:
-        note(f"Hinweis: kein Workflow passt zu Branch {branch!r}")
-    return None
-
-
-def _workflow_base() -> "str | None":
-    """Basiszweig (`base_branch`, ohne `origin/`) des zum Branch passenden Workflows (#876).
-
-    Still: Hinweise zum Workflow-State meldet der spaetere Aufruf (Trailer, Issue-Nummer)."""
-    try:
-        wf = _shipping_workflow(quiet=True)
-    except TypeError:  # Ersatz ohne Parameter (Tests)
-        wf = _shipping_workflow()
-    value = wf.get("base_branch") if isinstance(wf, dict) else None
-    return _strip_origin(value.strip()) if isinstance(value, str) and value.strip() else None
-
-
 def _strip_origin(name: "str | None") -> "str | None":
     """`origin/<zweig>` -> `<zweig>` (#876); sonst unveraendert."""
     return name[len("origin/"):] if name and name.startswith("origin/") else name
@@ -299,11 +177,6 @@ def create_pr(branch: str, base: "str | None", title: "str | None",
     return find_pr(branch)
 
 
-def _issue_number() -> "int | None":
-    """Issue-Nummer des ausgelieferten Workflows (#906), sonst None."""
-    return _state_issue(_shipping_workflow() or {})
-
-
 def _pr_body(number: int) -> "str | None":
     res = _gh("pr", "view", str(number), "--json", "body")
     if res.returncode != 0:
@@ -315,26 +188,22 @@ def _pr_body(number: int) -> "str | None":
     return str(data.get("body") or "") if isinstance(data, dict) else None
 
 
-def _has_closes(body: str, issue: "int | None") -> bool:
-    """Schließ-Vermerk für `issue`; ohne Nummer zählt jeder ausdrückliche Vermerk (#1304)."""
-    nummer = issue or r"[1-9]\d*"
-    return bool(re.search(rf"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#{nummer}(?!\d)",
+def _has_closes(body: str) -> bool:
+    """Ausdruecklicher Schließ-Vermerk (`Closes/Fixes/Resolves #N`) im PR-Text (#1304)."""
+    return bool(re.search(r"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#[1-9]\d*(?!\d)",
                           body, re.IGNORECASE))
 
 
-def closes_hindernis(number: int, issue: "int | None", ensured: bool) -> "str | None":
+def closes_hindernis(number: int) -> "str | None":
     """Grund, warum der Schließ-Vermerk den Merge verhindert; None = Vermerk steht (#1304)."""
-    if issue:
-        return None if ensured else f"Ergänzung von `Closes #{issue}` im PR-Text fehlgeschlagen"
     body = _pr_body(number)
     if body is None:
         return "PR-Text nicht lesbar"
-    if _has_closes(body, None):
+    if _has_closes(body):
         return None
     if re.search(r"\bRefs\s+#[1-9]\d*(?!\d)", body, re.IGNORECASE):
-        return None  # #1712: Teil-Auslieferung ohne Workflow, Issue bleibt offen
-    return ("kein Workflow mit Issue-Nummer bekannt und im PR-Text steht keiner "
-            "(Teil-Auslieferung: `Refs #<N>`)")
+        return None  # Teil-Auslieferung, Issue bleibt offen
+    return "im PR-Text steht weder `Closes #<N>` noch `Refs #<N>`"
 
 
 def _has_tests_lokal(body: str) -> bool:
@@ -352,38 +221,6 @@ def ohne_ci_hindernis(number: int, state: str) -> "str | None":
         return None
     return ("Repo ohne CI-Workflow und im PR-Text fehlt die Zeile "
             "`Tests lokal: <Befehl> -> <Ergebnis>`")
-
-
-def ensure_closes(number: int, issue: int, schliessen: bool = True) -> bool:
-    """Schließ-Vermerk `Closes #<issue>` im PR-Text sicherstellen (#906).
-
-    `schliessen=False` (#1570, nachgelagertes AC offen): `Refs #<issue>` statt `Closes`;
-    ein vorhandener Schließ-Vermerk für das Issue wird zu `Refs`."""
-    body = _pr_body(number)
-    if body is None:
-        return False
-    if not schliessen:
-        refs = re.compile(rf"\bRefs\s+#{issue}(?!\d)", re.IGNORECASE)
-        if _has_closes(body, issue):
-            new = re.sub(rf"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)(\s+)#{issue}(?!\d)",
-                         f"Refs #{issue}", body, flags=re.IGNORECASE)
-        elif refs.search(body):
-            return True
-        else:
-            new = (body.rstrip() + "\n\n" if body.strip() else "") + f"Refs #{issue}"
-        if new == body:
-            return True
-    elif _has_closes(body, issue):
-        return True
-    else:
-        new = (body.rstrip() + "\n\n" if body.strip() else "") + f"Closes #{issue}"
-    # REST statt `gh pr edit`: das fragt in gh 2.45 das abgeschaffte `projectCards` ab (#912)
-    res = _gh("api", "-X", "PATCH", f"repos/{{owner}}/{{repo}}/pulls/{number}", "-f", f"body={new}")
-    if res.returncode != 0:
-        _note(f"PR-Text ergänzen fehlgeschlagen: {res.stderr.strip()[:300]}")
-        return False
-    body = _pr_body(number)
-    return body is not None and (_has_closes(body, issue) == schliessen)
 
 
 def classify(rollup: list) -> "tuple[str, list[str]]":
@@ -530,16 +367,11 @@ def update_gate(number: int, timeout_s: int, interval_s: int) -> "int | None":
     if result == "behind":
         _note(f"Zweig liegt nach {UPDATE_ROUNDS} Aktualisierungen noch hinter der Basis "
               "(andere Auslieferungen laufen gleichzeitig): nicht gemergt, später erneut")
-        reason = "Zweig hinter der Basis"
-    elif result == "update-failed":
-        reason = "Zweig nicht auf den Stand der Basis zu bringen"
-    else:
+    elif result != "update-failed":
         print(f"CI={result}")
         if failed:
             print("FAILED_CHECKS=" + ",".join(failed))
-        reason = f"CI {result} nach Aktualisierung"
     print("MERGED=no")
-    ship_status("failed", f"PR {number}: {reason}")
     return 1
 
 
@@ -673,7 +505,7 @@ def parse_args(argv: "list[str] | None" = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--title")
     ap.add_argument("--body-file")
-    ap.add_argument("--base", help="Ziel-Branch (Default: base_branch des Workflows, sonst Default-Branch des Remotes)")
+    ap.add_argument("--base", help="Ziel-Branch (Default: Default-Branch des Remotes)")
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--merge", choices=("squash", "merge", "rebase"),
                     help="bei gruener CI (oder ohne Checks) mergen")
@@ -692,7 +524,7 @@ def main(argv: "list[str] | None" = None) -> int:
         return 2
     branch = current_branch()
     default = default_branch()
-    base = _strip_origin(args.base) or _workflow_base() or default
+    base = _strip_origin(args.base) or default
     on_default = (branch in {"HEAD", "", "main", "master"}
                   or bool(branch and branch in (base, default)))
     if on_default:
@@ -723,69 +555,52 @@ def main(argv: "list[str] | None" = None) -> int:
         _note(f"dry-run: git push -u origin {branch}; gh pr create --base {base or '?'}; CI abwarten"
               + (f"; gh pr merge --{args.merge}" if args.merge else ""))
         return 0
-    ship_status("running", f"Branch {branch} wird gepusht")  # Plan-Schritt Ausliefern
     if not (push(branch, local_branch) if local_branch else push(branch)):
         print("PR=none")
-        ship_status("failed", "Push fehlgeschlagen")
         return 3
     if not shutil.which("gh"):
         print("PR=none")
         _note("gh fehlt: gepusht, PR und CI bleiben offen")
-        ship_status("running", "gepusht, PR und CI stehen noch aus")
         return 2
     if _gh("auth", "status").returncode != 0:
         print("PR=none")
         _note("gh nicht angemeldet: gepusht, PR und CI bleiben offen")
-        ship_status("running", "gepusht, PR und CI stehen noch aus")
         return 2
     pr = find_pr(branch) or create_pr(branch, base, args.title, args.body_file, args.draft)
     if not pr:
         print("PR=none")
-        ship_status("failed", "PR konnte nicht angelegt werden")
         return 1
     number = int(pr["number"])
     base = _strip_origin(pr.get("baseRefName")) or base  # #876: echte Basis des PR
     print(f"PR={pr.get('url', '')}")
-    issue = _issue_number()  # #906: Schließ-Vermerk sicherstellen, auch ohne --merge
-    closes_ok = bool(issue) and ensure_closes(number, issue)
     if args.no_wait:
         print("CI=skipped")
         print("MERGED=skipped")
-        ship_status("running", f"PR {number}: CI läuft")
         return 0
-    ship_status("running", f"PR {number}: CI läuft")
     state, failed, view = wait_ci(number, args.timeout, args.interval)
     print(f"CI={state}")
     if failed:
         print("FAILED_CHECKS=" + ",".join(failed))
     if state not in {"green", "none"}:
         print("MERGED=no")
-        if state == "red":
-            ship_status("failed", f"PR {number}: CI rot ({', '.join(failed) or 'Checks'})")
-        else:
-            ship_status("running", f"PR {number}: CI {state}")
         return 1
     if not args.merge:
         print("MERGED=skipped")
-        ship_status("running", f"PR {number} offen, CI grün, noch nicht gemergt")
         return 0
     if str(view.get("mergeable", "")).upper() == "CONFLICTING":
         _note("Merge-Konflikt mit dem Default-Branch: erst aufloesen")
         print("MERGED=no")
-        ship_status("failed", f"PR {number}: Merge-Konflikt mit dem Default-Branch")
         return 1
-    hindernis = closes_hindernis(number, issue, closes_ok)
+    hindernis = closes_hindernis(number)
     if hindernis:
         _note(f"Schließ-Vermerk `Closes #<N>` nicht belegt ({hindernis}): nicht gemergt")
         print("MERGED=no")
-        ship_status("failed", f"PR {number}: Schließ-Vermerk fehlt")
         return 1
     hindernis = ohne_ci_hindernis(number, state)
     if hindernis:
         _note(f"Keine automatische Prüfung vorhanden ({hindernis}): nicht gemergt. "
               "Tests lokal ausführen, Zeile `Tests lokal: ...` in den PR-Text, erneut ausliefern")
         print("MERGED=no")
-        ship_status("failed", f"PR {number}: ohne CI, `Tests lokal:` fehlt")
         return 1
     gate = update_gate(number, args.timeout, args.interval)  # #1426: nacheinander ausliefern
     if gate is not None:
@@ -804,7 +619,6 @@ def main(argv: "list[str] | None" = None) -> int:
         merged = merge_pr(number, args.merge, is_draft)
     print(f"MERGED={'yes' if merged else 'no'}")
     if merged:
-        ship_status("done", f"PR {number} gemergt")
         if base and default and base != default:  # #876: Release laeuft nur auf dem Hauptzweig
             _note(f"Basis {base} ist nicht der Default-Branch {default}: "
                   "kein Warten auf eine Veroeffentlichung")
@@ -822,8 +636,6 @@ def main(argv: "list[str] | None" = None) -> int:
             print(f"RELEASE={'yes' if released else 'pending'}")
         sync_main_folder()  # #1069: vor start_plugin_refresh
         start_plugin_refresh(True)
-    else:
-        ship_status("failed", f"PR {number}: Merge nicht möglich (Schutzregel oder Fehler)")
     return 0 if merged else 1
 
 

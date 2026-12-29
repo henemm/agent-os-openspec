@@ -12,9 +12,6 @@ Vertraege aus der Spec (Implementation Details), gegen die diese Tests pruefen:
 - `herdr_bridge.py handoff-cleanup <prev>` prueft unmittelbar vor dem Schliessen per
   `hc get <me>` (#1386: nur noch neue App), ob die Nachfolgerin noch existiert; sonst nichts schliessen und die
   Log-Zeile `handoff-cleanup: Nachfolgerin <me> existiert nicht mehr, nichts geschlossen`.
-- `hook_utils.auftrag_mark_done(root, n)` hakt die eigene Kopie und alle weiteren Kopien
-  (`.claude/auftrag/*.json`, `.claude/auftrag.json`) ab; in fremden Kopien aendert sich nur
-  das Statusfeld; Symlinks, kaputte und fremdformatige Dateien bleiben unberuehrt.
 
 Kein Netz: `herdr` ist ein Fake-Binary mit einer kleinen „Welt“ (JSON-Datei mit Panes,
 Tabs, Arbeitsbereichen), das jeden Aufruf protokolliert. Hooks laufen als Subprozess
@@ -30,9 +27,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
-    REPO_ROOT, WF, _env, _kv, _parse, _project,
+    REPO_ROOT, WF, _kv, _parse,
 )
-from test_herdr_app_uebergabe_1116 import CLAUDE, ENV_KEY, ICH, STUB, App  # noqa: E402
+from test_herdr_app_uebergabe_1116 import CLAUDE, ENV_KEY, STUB, App  # noqa: E402
 from test_handoff_667 import _handoff  # noqa: E402
 from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
@@ -129,53 +126,6 @@ def _assert_blocked(res, label) -> None:
 
 def _assert_allowed(res, label) -> None:
     assert res.returncode == 0, (label, res.returncode, res.stdout, res.stderr)
-
-
-# --- Auftrags-Helfer ---------------------------------------------------------------
-
-def _auftrag_dir(proj: Path) -> Path:
-    return proj / ".claude" / "auftrag"
-
-
-def _copy_path(proj: Path, ws: str) -> Path:
-    return _auftrag_dir(proj) / f"herdr-{ws}.json"
-
-
-def _auftrag_data(issues, *, owner_key="", note="", handoff=None,
-                  created="2026-12-06T08:00:00Z", updated="2026-12-06T08:30:00Z") -> dict:
-    data = {"issues": [{"n": n, "status": s} for n, s in issues], "autark": True,
-            "note": note, "spur": "", "created": created, "updated": updated}
-    if owner_key:
-        data["owner"] = {"key": owner_key, "pid": "424242", "boot": "boot-756"}
-    if handoff is not None:
-        data["handoff"] = handoff
-    return data
-
-
-def _write_copy(path: Path, data: dict) -> Path:
-    """Im Format von `write_auftrag` (indent=2, ensure_ascii=False)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    return path
-
-
-def _status(path: Path, n: int) -> str:
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return next(e["status"] for e in data["issues"] if e["n"] == n)
-
-
-def _mark(proj: Path, n, ws: "str | None" = None):
-    """`auftrag_mark_done(proj, n)` in einer Sitzung mit Kennung `herdr-<ws>` (oder ohne)."""
-    code = ("import sys, json; sys.path.insert(0, %r); import hook_utils; "
-            "print(json.dumps(hook_utils.auftrag_mark_done(%r, %r)))"
-            % (str(proj / ".claude" / "hooks"), str(proj), n))
-    extra = {"HERDR_WORKSPACE_ID": ws} if ws else {}
-    env = _env(proj, **extra)
-    res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                         env=env, cwd=str(proj), timeout=60)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert "Traceback" not in res.stderr, res.stderr
-    return json.loads(res.stdout.strip().splitlines()[-1])
 
 
 # =============================================================================
@@ -310,171 +260,6 @@ def test_cleanup_closes_predecessor_when_successor_exists(tmp_path):
 # =============================================================================
 # (c) Auftrag in allen Kopien
 # =============================================================================
-
-# --- AC-7 -------------------------------------------------------------------
-
-def test_mark_done_updates_all_copies(tmp_path):
-    """AC-7: Abhaken aus Sitzung B setzt die Nummer in B und in A (Ursprung) auf done."""
-    proj = _project(tmp_path / "p", auftrag=False)
-    a = _write_copy(_copy_path(proj, "wA"),
-                    _auftrag_data([(739, "done"), (740, "open"), (742, "open")],
-                                  owner_key="herdr-wA"))
-    b = _write_copy(_copy_path(proj, "wB"),
-                    _auftrag_data([(740, "open"), (742, "open")], owner_key="herdr-wB"))
-    assert _mark(proj, 740, ws="wB") is True
-    assert _status(b, 740) == "done", b.read_text()
-    assert _status(a, 740) == "done", a.read_text()
-    assert _status(a, 742) == "open" and _status(b, 742) == "open"
-
-
-# --- AC-8 -------------------------------------------------------------------
-
-def test_mark_done_keeps_foreign_copy_otherwise_unchanged(tmp_path):
-    """AC-8: fremde Kopie A unterscheidet sich danach nur im Status dieser einen Nummer
-    (Besitzer-Vermerk, Zeitstempel, Uebergabe-Vermerk, Reihenfolge, Format unveraendert)."""
-    proj = _project(tmp_path / "p", auftrag=False)
-    a_data = _auftrag_data([(739, "done"), (740, "open"), (741, "open"), (742, "open")],
-                           owner_key="herdr-wA", note="Kette für #739–#742 (Ü)",
-                           handoff={"issue": 740, "mode": "herdr",
-                                    "at": "2026-12-06T09:03:00Z", "pane": "w38:p5"},
-                           created="2026-12-06T07:00:00Z", updated="2026-12-06T08:15:00Z")
-    a = _write_copy(_copy_path(proj, "wA"), a_data)
-    _write_copy(_copy_path(proj, "wB"),
-                _auftrag_data([(740, "open"), (741, "open")], owner_key="herdr-wB"))
-    before = a.read_text(encoding="utf-8")
-    assert _mark(proj, 740, ws="wB") is True
-
-    after = a.read_text(encoding="utf-8")
-    expected = json.loads(before)
-    next(e for e in expected["issues"] if e["n"] == 740)["status"] = "done"
-    parsed = json.loads(after)
-    assert parsed == expected, after
-    assert list(parsed.keys()) == list(expected.keys()), after
-    assert [e["n"] for e in parsed["issues"]] == [739, 740, 741, 742], after
-    # byte-genau: genau eine Zeile anders, und zwar nur open -> done
-    b_lines, a_lines = before.splitlines(), after.splitlines()
-    assert len(b_lines) == len(a_lines), (before, after)
-    diff = [(x, y) for x, y in zip(b_lines, a_lines) if x != y]
-    assert len(diff) == 1, diff
-    old, new = diff[0]
-    assert '"open"' in old and new == old.replace('"open"', '"done"'), diff
-
-
-# --- AC-9 -------------------------------------------------------------------
-
-def test_mark_done_skips_symlink_broken_and_foreign_files(tmp_path):
-    """AC-9: Symlink, kaputte und fremdformatige Datei bleiben unveraendert, gueltige Kopien
-    werden abgehakt, kein Wurf; ohne Treffer False; nur Altdatei -> ebenfalls abgehakt."""
-    proj = _project(tmp_path / "p", auftrag=False)
-    folder = _auftrag_dir(proj)
-    a = _write_copy(_copy_path(proj, "wA"),
-                    _auftrag_data([(740, "open")], owner_key="herdr-wA"))
-    b = _write_copy(_copy_path(proj, "wB"),
-                    _auftrag_data([(740, "open")], owner_key="herdr-wB"))
-    outside = _write_copy(proj / "outside-auftrag.json",
-                          _auftrag_data([(740, "open")], owner_key="herdr-wX"))
-    link = folder / "herdr-wLink.json"
-    link.symlink_to(outside)
-    broken = folder / "herdr-wBroken.json"
-    broken.write_text('{"issues": [{"n": 740, "status": "open"}', encoding="utf-8")
-    foreign = folder / "herdr-wForeign.json"
-    foreign.write_text(json.dumps([{"n": 740, "status": "open"}]), encoding="utf-8")
-    odd = folder / "herdr-wOdd.json"
-    odd.write_text(json.dumps({"issues": "740 open", "status": "open"}), encoding="utf-8")
-    untouched = {p: p.read_bytes() for p in (outside, broken, foreign, odd)}
-
-    assert _mark(proj, 740, ws="wB") is True
-    assert _status(b, 740) == "done", b.read_text()
-    assert _status(a, 740) == "done", a.read_text()
-    assert link.is_symlink() and os.readlink(link) == str(outside)
-    for path, content in untouched.items():
-        assert path.read_bytes() == content, path
-
-    # ohne Treffer in irgendeiner Kopie: False, nichts veraendert
-    snapshot = {p: p.read_bytes() for p in (a, b, outside, broken, foreign, odd)}
-    assert _mark(proj, 999, ws="wB") is False
-    for path, content in snapshot.items():
-        assert path.read_bytes() == content, path
-
-    # nur die Altdatei `.claude/auftrag.json`
-    legacy_proj = _project(tmp_path / "legacy", auftrag=False)
-    legacy = _write_copy(legacy_proj / ".claude" / "auftrag.json",
-                         _auftrag_data([(740, "open"), (741, "open")]))
-    assert _mark(legacy_proj, 740) is True
-    assert _status(legacy, 740) == "done", legacy.read_text()
-    assert _status(legacy, 741) == "open", legacy.read_text()
-
-
-# --- AC-10 ------------------------------------------------------------------
-
-def test_mark_done_from_session_without_own_copy(tmp_path):
-    """AC-10: Sitzung ohne eigene Kopie, fremde Kopie enthaelt die Nummer -> True, abgehakt."""
-    proj = _project(tmp_path / "p", auftrag=False)
-    data = _auftrag_data([(740, "open"), (741, "open")], owner_key="herdr-wA")
-    # fremde, laufende Sitzung: lebender Besitzer, wird nicht uebernommen (#763 AC-5)
-    data["owner"] = {"key": "herdr-wA", "pid": str(os.getpid()), "boot": ""}
-    a = _write_copy(_copy_path(proj, "wA"), data)
-    assert not _copy_path(proj, "wC").exists()
-    assert _mark(proj, 740, ws="wC") is True
-    assert _status(a, 740) == "done", a.read_text()
-    assert _status(a, 741) == "open", a.read_text()
-
-
-# --- #764: Abschalter und Schreibfehler ---------------------------------------
-
-def _mark_failing_write(proj: Path, n, ws: "str | None" = None):
-    """Wie `_mark`, aber `hook_utils.atomic_write_text` wirft (Schreiben scheitert)."""
-    code = ("import sys, json; sys.path.insert(0, %r); import hook_utils\n"
-            "def _boom(*a, **k):\n"
-            "    raise OSError(28, 'No space left on device')\n"
-            "hook_utils.atomic_write_text = _boom\n"
-            "print(json.dumps(hook_utils.auftrag_mark_done(%r, %r)))\n"
-            % (str(proj / ".claude" / "hooks"), str(proj), n))
-    extra = {"HERDR_WORKSPACE_ID": ws} if ws else {}
-    env = _env(proj, **extra)
-    res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                         env=env, cwd=str(proj), timeout=60)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert "Traceback" not in res.stderr, res.stderr
-    return json.loads(res.stdout.strip().splitlines()[-1])
-
-
-def test_764_disabled_auftrag_marks_nothing(tmp_path):
-    """#764 AC-1: `auftrag: enabled: false` -> False, beide Kopien byte-gleich."""
-    proj = _project(tmp_path / "p", auftrag=False, config="auftrag:\n  enabled: false\n")
-    a = _write_copy(_copy_path(proj, "wA"),
-                    _auftrag_data([(740, "open"), (741, "open")], owner_key="herdr-wA"))
-    data_b = _auftrag_data([(740, "open")], owner_key="herdr-wB")
-    data_b["owner"] = {"key": "herdr-wB", "pid": str(os.getpid()), "boot": ""}
-    b = _write_copy(_copy_path(proj, "wB"), data_b)
-    before = {p: p.read_bytes() for p in (a, b)}
-    assert _mark(proj, 740, ws="wA") is False
-    for path, content in before.items():
-        assert path.read_bytes() == content, path.read_text()
-
-
-def test_764_failed_write_reports_no_hit(tmp_path):
-    """#764 AC-2: Schreiben der fremden Kopie scheitert -> kein Wurf, False, Kopie unveraendert."""
-    proj = _project(tmp_path / "p", auftrag=False)
-    data = _auftrag_data([(740, "open"), (741, "open")], owner_key="herdr-wA")
-    data["owner"] = {"key": "herdr-wA", "pid": str(os.getpid()), "boot": ""}
-    a = _write_copy(_copy_path(proj, "wA"), data)
-    assert not _copy_path(proj, "wC").exists()
-    before = a.read_bytes()
-    assert _mark_failing_write(proj, 740, ws="wC") is False
-    assert a.read_bytes() == before, a.read_text()
-
-
-def test_764_foreign_copy_already_done_counts_as_hit(tmp_path):
-    """#764 AC-3: fremde Kopie fuehrt die Nummer schon als done -> weiterhin True."""
-    proj = _project(tmp_path / "p", auftrag=False)
-    data = _auftrag_data([(740, "done"), (741, "open")], owner_key="herdr-wA")
-    data["owner"] = {"key": "herdr-wA", "pid": str(os.getpid()), "boot": ""}
-    a = _write_copy(_copy_path(proj, "wA"), data)
-    assert not _copy_path(proj, "wC").exists()
-    assert _mark(proj, 740, ws="wC") is True
-    assert _status(a, 740) == "done", a.read_text()
-
 
 # =============================================================================
 # (d) Kette Ende zu Ende

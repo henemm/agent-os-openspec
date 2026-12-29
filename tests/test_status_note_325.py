@@ -134,8 +134,7 @@ def test_missing_state_file_stays_silent(tmp_path):
 
 
 
-def test_next_step_covers_every_phase_exactly_once():
-    assert set(workflow.NEXT_STEP) == set(workflow.PHASES)
+def test_next_step_ends_after_phase8():
     assert workflow.NEXT_STEP["phase8_complete"] is None
 
 

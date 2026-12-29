@@ -109,15 +109,13 @@ def env(monkeypatch):
 
         monkeypatch.setattr(ship, "_gh", gh)
         monkeypatch.setattr(ship, "_origin_repo", lambda: "o/r")
-        monkeypatch.setattr(ship, "_shipping_workflow",
-                            lambda: {"name": "ship-nacheinander", "issue": "1426"})
+        monkeypatch.setattr(ship, "closes_hindernis", lambda n: None)
         monkeypatch.setattr(ship, "_git", lambda *a: _cp())
         monkeypatch.setattr(ship, "current_branch", lambda: "feat")
         monkeypatch.setattr(ship, "default_branch", lambda: "main")
         monkeypatch.setattr(ship, "push", lambda b: True)
         monkeypatch.setattr(ship.shutil, "which", lambda n: "/usr/bin/" + n)
         monkeypatch.setattr(ship, "wait_ci", fake_wait_ci)
-        monkeypatch.setattr(ship, "ship_status", lambda *a, **k: None)
         monkeypatch.setattr(ship, "start_plugin_refresh", lambda *a, **k: True)
         monkeypatch.setattr(ship, "sync_main_folder", lambda: None)
         monkeypatch.setattr(ship, "pr_note_files", lambda base: [])

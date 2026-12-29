@@ -7,8 +7,8 @@ tmp-Projekt (`.claude/workflows/<name>.json`), `find_project_root` zeigt dorthin
 Je Stelle: Sperre im Test halten -> Stelle im Thread starten -> 0,3 s belegen,
 dass die Platte unveraendert ist -> fremdes Feld direkt auf die Platte schreiben
 -> Sperre freigeben -> join mit Zeitgrenze -> eigenes Feld gesetzt UND fremdes
-Feld erhalten. Kein Netz, kein herdr: `_herdr`, `_ship_finalize`,
-`_claim_release`, `herdr_bridge.start_session` per monkeypatch ersetzt.
+Feld erhalten. Kein Netz, kein herdr: `herdr_bridge.start_session` per monkeypatch ersetzt.
+(Die Stellen `ship-status` und `ship-sweep` entfielen mit #1712.)
 
 RED-Erwartung vor der Implementierung:
   * AC-1 … AC-5: die Stelle schreibt trotz gehaltener Sperre sofort
@@ -40,7 +40,6 @@ from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 
 NAME = "wf-859"
 FOREIGN_CLAIM = {"status": "aktiv", "comment_id": 8590, "issue": "859"}
-RELEASED_CLAIM = {"status": "freigegeben", "comment_id": 77, "issue": "859"}
 SID = "sess-1"
 WAIT = 5.0  # Obergrenze fuer jedes join: kaputte Implementierung scheitert statt zu haengen
 
@@ -53,9 +52,6 @@ def proj(tmp_path, monkeypatch):
     root = tmp_path / "proj"
     (root / ".claude" / "workflows").mkdir(parents=True)
     monkeypatch.setattr(wf, "find_project_root", lambda: root)
-    monkeypatch.setattr(wf, "_herdr", lambda *a, **k: None)
-    monkeypatch.setattr(wf, "_ship_finalize", lambda *a, **k: None)
-    monkeypatch.setattr(wf, "_active_name_quiet", lambda: None)
     monkeypatch.setattr(wf, "_session_model", lambda *a, **k: None)
     monkeypatch.setattr(hook_utils, "get_active_workflow_name", lambda: NAME)
     monkeypatch.delenv("OPENSPEC_ACTIVE_WORKFLOW", raising=False)
@@ -137,13 +133,6 @@ def _handoff_setup(proj, monkeypatch) -> dict:
     return seen
 
 
-def _fake_release(seen: dict):
-    def release(data, name):
-        seen["release_lock_free"] = _lock_is_free(seen["path"])
-        data["issue_claim"] = dict(RELEASED_CLAIM)
-    return release
-
-
 def _run_under_held_lock(proj, target, *args, foreign: dict):
     """Sperre halten, `target` im Thread starten, 0,3 s Platte unveraendert,
     `foreign` auf die Platte schreiben, Sperre freigeben, join. -> Thread."""
@@ -179,49 +168,6 @@ def _run_under_held_lock(proj, target, *args, foreign: dict):
 # --- AC-2 ----------------------------------------------------------------------
 
 
-# --- AC-3 ----------------------------------------------------------------------
-
-def test_ship_status_running_waits_for_lock_and_keeps_foreign_field(proj):
-    """AC-3: `cmd_ship_status running` setzt `ship_status`, fremdes `issue_claim` bleibt."""
-    _run_under_held_lock(proj, wf.cmd_ship_status, ["running", NAME],
-                         foreign={"issue_claim": FOREIGN_CLAIM})
-    data = _disk(proj)
-    assert data.get("ship_status") == "running"
-    assert data.get("issue_claim") == FOREIGN_CLAIM, "fremdes issue_claim verloren"
-
-
-def test_ship_status_done_released_claim_wins(proj, monkeypatch):
-    """AC-3: `done` mit Freigabe -> freigegebener `issue_claim` gewinnt gegen den in
-    der Zwischenzeit geschriebenen; andere fremde Felder bleiben."""
-    seen: dict = {"path": proj}
-    monkeypatch.setattr(wf, "_claim_release", _fake_release(seen))
-    _run_under_held_lock(proj, wf.cmd_ship_status, ["done", NAME],
-                         foreign={"issue_claim": FOREIGN_CLAIM, "fremd": "x"})
-    data = _disk(proj)
-    assert data.get("ship_status") == "done"
-    assert data.get("issue_claim") == RELEASED_CLAIM, "Freigabe verloren"
-    assert data.get("fremd") == "x", "fremdes Feld verloren"
-
-
-def test_ship_status_done_release_not_under_lock(proj, monkeypatch):
-    """AC-3: die Freigabe (Netz) laeuft nicht unter der Sperre."""
-    seen: dict = {"path": proj}
-    monkeypatch.setattr(wf, "_claim_release", _fake_release(seen))
-    wf.cmd_ship_status(["done", NAME])
-    assert seen.get("release_lock_free") is True, "_claim_release lief unter der Sperre"
-    assert _disk(proj).get("issue_claim") == RELEASED_CLAIM
-
-
-def test_ship_status_done_without_release_keeps_disk_claim(proj, monkeypatch):
-    """AC-3/Spec: aendert die Freigabe `issue_claim` nicht, bleibt der der Platte."""
-    monkeypatch.setattr(wf, "_claim_release", lambda data, name: None)
-    _run_under_held_lock(proj, wf.cmd_ship_status, ["skipped", NAME],
-                         foreign={"issue_claim": FOREIGN_CLAIM})
-    data = _disk(proj)
-    assert data.get("ship_status") == "skipped"
-    assert data.get("issue_claim") == FOREIGN_CLAIM
-
-
 # --- AC-4 ----------------------------------------------------------------------
 
 # --- AC-5 ----------------------------------------------------------------------
@@ -252,13 +198,9 @@ def _timed(fn, *args):
 
 def test_without_foreign_lock_writes_immediately_and_frees_lock(proj, monkeypatch):
     """AC-6: ohne fremde Sperre schreibt jede Stelle sofort, Sperre danach frei;
-    `start_session` und `_claim_release` laufen nicht unter der Sperre."""
+    `start_session` läuft nicht unter der Sperre."""
     seen = _handoff_setup(proj, monkeypatch)
-    monkeypatch.setattr(wf, "_claim_release", _fake_release(seen))
     calls = [
-        (wf.cmd_ship_status, (["running", NAME],), lambda d: d.get("ship_status") == "running"),
-        (wf.cmd_ship_status, (["done", NAME],),
-         lambda d: d.get("ship_status") == "done" and d.get("issue_claim") == RELEASED_CLAIM),
         (wf._handoff_same_start, (NAME, _base_state(), "/60-validate", "p"),
          lambda d: isinstance(d.get("handoff_same"), dict)),
     ]
@@ -268,7 +210,6 @@ def test_without_foreign_lock_writes_immediately_and_frees_lock(proj, monkeypatc
         assert _lock_is_free(proj), f"Sperre nach {fn.__name__} noch gehalten"
         assert check(_disk(proj)), f"{fn.__name__} hat nicht geschrieben"
     assert seen.get("start_lock_free") is True, "start_session lief unter der Sperre"
-    assert seen.get("release_lock_free") is True, "_claim_release lief unter der Sperre"
 
 
 # --- AC-7 ----------------------------------------------------------------------
