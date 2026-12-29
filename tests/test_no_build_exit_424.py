@@ -48,27 +48,6 @@ def _run_workflow(project: Path, args: list) -> subprocess.CompletedProcess:
     )
 
 
-def _run_footer_gate(project: Path, du_command: str) -> subprocess.CompletedProcess:
-    """footer_gate.py als Stop-Hook, mit einer echten Abschlussnachricht."""
-    message = (
-        "Analyse abgeschlossen. Entscheidung des PO: nichts bauen.\n\n"
-        f"❗ Du: `{du_command}` — der naechste Pflicht-Schritt\n"
-        "⚙ /20-analyse · agent-os-openspec"
-    )
-    payload = {
-        "session_id": "sess-424",
-        "hook_event_name": "Stop",
-        "cwd": str(project),
-        "prompt_id": PROMPT_ID,
-        "last_assistant_message": message,
-    }
-    return subprocess.run(
-        [sys.executable, str(HOOKS_DIR / "footer_gate.py")],
-        input=json.dumps(payload), capture_output=True, text=True,
-        env=_env(project), cwd=str(project),
-    )
-
-
 def _make_project(project: Path, phase: str = "phase2_analyse") -> Path:
     """Main-Repo (.git als Verzeichnis) mit aktivem Workflow ohne Spec."""
     project.mkdir(parents=True, exist_ok=True)
@@ -134,8 +113,6 @@ def test_fusszeile_99_reset_nach_no_build_in_phase3_926(tmp_path):
     _make_project(tmp_path, "phase3_spec")
     assert _run_workflow(tmp_path, ["no-build", "--reason", REASON]).returncode == 0
     assert workflow.expected_footer_command(_state(tmp_path)) == "/99-reset #424"
-    gate = _run_footer_gate(tmp_path, "/99-reset #424")
-    assert gate.returncode == 0, gate.stderr.strip()
 
 
 def test_99_reset_skill_fuer_claude_aufrufbar_926():
@@ -168,8 +145,7 @@ def test_abandon_nach_no_build_in_phase3_926(tmp_path):
 
 def test_fusszeile_nennt_99_reset_nach_no_build(tmp_path):
     """AC-8: Nach no-build liefert expected_footer_command `/99-reset #424`,
-    footer_gate akzeptiert `❗ Du: /99-reset #424`, und no_build_reason ist
-    per set-field gesperrt."""
+    und no_build_reason ist per set-field gesperrt."""
     _make_project(tmp_path)
 
     marked = _run_workflow(tmp_path, ["no-build", "--reason", REASON])
@@ -178,11 +154,6 @@ def test_fusszeile_nennt_99_reset_nach_no_build(tmp_path):
     assert data.get("no_build_reason") == REASON
 
     assert workflow.expected_footer_command(data) == "/99-reset #424"
-
-    gate = _run_footer_gate(tmp_path, "/99-reset #424")
-    assert gate.returncode == 0, (
-        f"footer_gate lehnte /99-reset #424 ab: {gate.stderr.strip()!r}"
-    )
 
     fresh = tmp_path / "fresh"
     _make_project(fresh)
@@ -195,17 +166,10 @@ def test_fusszeile_nennt_99_reset_nach_no_build(tmp_path):
 # --- AC-9 ------------------------------------------------------------------
 
 def test_ohne_marker_bleibt_20_analyse(tmp_path):
-    """AC-9: Ohne no-build bleibt der Schritt /20-analyse #424, und
-    /99-reset wird von footer_gate weiterhin abgelehnt (Exit 2)."""
+    """AC-9: Ohne no-build bleibt der Schritt /20-analyse #424."""
     _make_project(tmp_path)
 
     assert workflow.expected_footer_command(_state(tmp_path)) == "/20-analyse #424"
-
-    gate = _run_footer_gate(tmp_path, "/99-reset #424")
-    assert gate.returncode == 2, (
-        f"footer_gate akzeptierte /99-reset ohne Marker (Exit {gate.returncode})"
-    )
-    assert "/20-analyse" in gate.stderr
 
 
 # --- AC-10 -----------------------------------------------------------------

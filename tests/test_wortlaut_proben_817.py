@@ -58,7 +58,6 @@ A_FILES = [
     "test_spur_591.py",
     "test_state_files_source_422.py",
     "test_state_followups_425.py",
-    "test_tdd_enforcement_tap_yaml_508.py",
     "test_token_analyse_535.py",
     "test_token_report.py",
     "test_validate_slim_795.py",

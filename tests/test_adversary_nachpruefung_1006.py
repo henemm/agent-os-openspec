@@ -11,15 +11,13 @@ gesperrt (#578). Verträge, die diese Tests festlegen:
   eigenen aktiven Workflow, nie bei ungelöstem Merge/Rebase, jeder Fehler -> False,
   ohne Hash-Abweichung kein Git-Aufruf.
 - `_review_base` nimmt einen MERGE_HEAD aus dem Basiszweig als neue Basis.
-- `agent_spawn_gate`: der VERIFIED-Sperrgrund entfällt, wenn die Nachprüfung fällig
-  ist; `broken >= 3` sperrt weiter (#1081; vorher `>= 2`).
 - #1081: eigene Nacharbeit öffnet die Nachprüfung bei genau einem VERIFIED; die
   Sperrfälle für reine Nacharbeit laufen daher mit zwei VERIFIED.
 - `workflow.RECHECK_STEP` („Auto-Nachprüfung …“) in `next_step` (phase6/6b/7, vor
   `step_override`, nach `no_build_reason`), ⏳ in `endstate` und Statusvermerk.
 
 Alle Szenarien laufen in echten temporären Git-Repos mit `refs/remotes/origin/main`
-(Muster: tests/test_adversary_rebase_289.py, tests/test_agent_spawn_gate_578.py);
+(Muster: tests/test_adversary_rebase_289.py);
 Hooks und CLIs laufen als echte Unterprozesse mit bereinigter Umgebung.
 """
 
@@ -38,7 +36,6 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-GATE = HOOKS_DIR / "agent_spawn_gate.py"
 AD_PY = HOOKS_DIR / "adversary_dialog.py"
 CI_GATE = REPO_ROOT / "scripts" / "ci_adversary_gate.py"
 
@@ -252,32 +249,6 @@ def _due_project(root: Path, results=("VERIFIED",), phase: str = "phase7_validat
     return proj
 
 
-# --- Hook-Aufruf (Muster #578) -------------------------------------------------
-
-def _payload(proj: Path, subagent_type: str = ADV) -> str:
-    return json.dumps({
-        "session_id": "sess-1006", "hook_event_name": "PreToolUse",
-        "tool_name": "Agent", "cwd": str(proj),
-        "tool_input": {"subagent_type": subagent_type, "prompt": "Prüfe die Implementierung.",
-                       "description": "Nachprüfung"},
-    })
-
-
-def _gate(proj: Path, env: "dict | None" = None) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(GATE)], input=_payload(proj),
-                          capture_output=True, text=True, env=env or _env(proj),
-                          cwd=str(proj), timeout=60)
-
-
-def _assert_allowed(res: subprocess.CompletedProcess) -> None:
-    assert res.returncode == 0, (
-        f"Exit 0 erwartet, war {res.returncode}. stderr={res.stderr!r}")
-
-
-def _assert_blocked(res: subprocess.CompletedProcess) -> None:
-    assert res.returncode == 2, (
-        f"Exit 2 erwartet, war {res.returncode}. stderr={res.stderr!r}")
-
 
 # --- In-Prozess (Module frisch, Umgebung des Test-Repos) -------------------------
 
@@ -339,7 +310,6 @@ def _last_base(proj: Path, rel: str = DIALOG_REL) -> str:
 def test_konflikt_in_gepruefter_datei_oeffnet_nachpruefung(tmp_path):
     proj = _project(tmp_path)
     # Positiv-Kontrolle: ohne neuen Hauptstand sperrt VERIFIED den Start
-    _assert_blocked(_gate(proj))
 
     _advance_main(proj, _main_same_line)
     _rebase_with_resolved_conflict(proj)
@@ -347,8 +317,6 @@ def test_konflikt_in_gepruefter_datei_oeffnet_nachpruefung(tmp_path):
     assert not ok and "gate.py" in msg, msg
     token = proj / ".claude" / "user_override_token.json"
     assert not token.exists(), "Test braucht einen Zustand ohne Override-Token"
-
-    _assert_allowed(_gate(proj))
 
 
 # --- AC-2 ------------------------------------------------------------------------
@@ -362,7 +330,6 @@ def test_reine_nacharbeit_bleibt_gesperrt(tmp_path):
     _write_lines(proj, "other.py", LINES[:-1] + ["line_40 = 'nacharbeit'"])
     ok, msg = _valid(proj)
     assert not ok and "other.py" in msg, f"Nacharbeit muss den Nachweis entwerten: {msg}"
-    _assert_blocked(_gate(proj))
 
     # (b) Basis vorgerückt (main ändert gate.py fern, Nachweis überlebt), Nacharbeit an other.py
     proj = _project(tmp_path / "b", two)
@@ -374,7 +341,6 @@ def test_reine_nacharbeit_bleibt_gesperrt(tmp_path):
     _write_lines(proj, "other.py", LINES[:-1] + ["line_40 = 'nacharbeit'"])
     ok, msg = _valid(proj)
     assert not ok and "other.py" in msg, msg
-    _assert_blocked(_gate(proj))
 
     # (c) Basis vorgerückt (main ändert eine fremde Datei), Nacharbeit an gate.py
     proj = _project(tmp_path / "c", two)
@@ -384,7 +350,6 @@ def test_reine_nacharbeit_bleibt_gesperrt(tmp_path):
     (proj / "gate.py").write_text(text)
     ok, msg = _valid(proj)
     assert not ok and "gate.py" in msg, msg
-    _assert_blocked(_gate(proj))
 
 
 # --- AC-3 ------------------------------------------------------------------------
@@ -398,7 +363,6 @@ def test_konfliktfreies_aufsetzen_bleibt_gesperrt(tmp_path):
     assert (proj / "gate.py").read_bytes() != old_hash, "gate.py muss vom Prüfstand abweichen"
     ok, msg = _valid(proj)
     assert ok, f"Nachweis muss laut #289 weiter gelten: {msg}"
-    _assert_blocked(_gate(proj))
 
 
 # --- AC-4 ------------------------------------------------------------------------
@@ -441,7 +405,6 @@ def test_ungeloester_zustand_noch_nicht_faellig(tmp_path, inproc):
     assert _out(proj, "ls-files", "-u"), "Merge muss ungelöste Dateien haben"
     ad, _ = inproc(proj)
     assert _recheck(ad)(_read_state(proj)) is False
-    _assert_blocked(_gate(proj))
     # Gegenprobe: gelöst (MERGE_HEAD aus dem Basiszweig) -> fällig
     _resolve_gate(proj)
     assert not _out(proj, "ls-files", "-u")
@@ -509,7 +472,6 @@ def test_fremder_merge_head_zaehlt_nicht(tmp_path, inproc):
     ad, _ = inproc(proj)
     top = ad.git_toplevel(proj)
     assert ad._review_base(top, _read_state(proj)) == base
-    _assert_blocked(_gate(proj))
     assert _recheck(ad)(_read_state(proj)) is False
 
 
@@ -536,18 +498,15 @@ def _finish_recheck(proj: Path, move: bool = True) -> None:
 def test_neue_datei_haelt_offen_stempel_sperrt(tmp_path):
     proj = _due_project(tmp_path)
     old_dialog = (proj / DIALOG_REL).read_text()
-    _assert_allowed(_gate(proj))
 
     _scaffold_recheck(proj)
     assert (proj / DIALOG_REL).read_text() == old_dialog, "alter Dialog bleibt unangetastet"
-    _assert_allowed(_gate(proj))
 
     _finish_recheck(proj)
     assert not (proj / RECHECK_REL).exists()
     assert _last_base(proj) == _out(proj, "rev-parse", "origin/main")
     ok, msg = _valid(proj)
     assert ok, msg
-    _assert_blocked(_gate(proj))
 
 
 # --- AC-9 ------------------------------------------------------------------------
@@ -586,13 +545,10 @@ def test_drei_broken_dann_verified_nachpruefung_erlaubt_1643(tmp_path, inproc):
     # mit zwei BROKEN davor; #1643 löst die alte Drei-BROKEN-Sperre ab: VERIFIED zuletzt
     # und fällige Nachprüfung erlauben den Start auch nach drei BROKEN.
     ok = _due_project(tmp_path / "ok")
-    _assert_allowed(_gate(ok))
     two = _due_project(tmp_path / "two", results=("BROKEN:a", "BROKEN:b", "VERIFIED"))
-    _assert_allowed(_gate(two))
 
     proj = _due_project(tmp_path / "three",
                         results=("BROKEN:a", "BROKEN:b", "BROKEN:c", "VERIFIED"))
-    _assert_allowed(_gate(proj))
     _, wfm = inproc(proj)
     step = wfm.next_step(_read_state(proj))
     assert step == _recheck_step(wfm), step
@@ -614,7 +570,6 @@ def test_zweifel_und_fremder_workflow_sperren(tmp_path, inproc):
     assert "## Prüfbasis" not in art.read_text()
     ad, _ = inproc(proj)
     assert _recheck(ad)(_read_state(proj)) is False
-    _assert_blocked(_gate(proj))
 
     # Git-Fehler: unbekannte Basis im Stempel
     proj = _due_project(tmp_path / "badbase")
@@ -622,15 +577,6 @@ def test_zweifel_und_fremder_workflow_sperren(tmp_path, inproc):
     art.write_text(re.sub(r"(?m)^- base: [0-9a-f]+$", "- base: " + "0" * 40, art.read_text()))
     ad, _ = inproc(proj)
     assert _recheck(ad)(_read_state(proj)) is False
-    _assert_blocked(_gate(proj))
-
-    # Git-Fehler: kein git im PATH des Hooks
-    proj = _due_project(tmp_path / "nogit")
-    bindir = proj / "_bin"
-    bindir.mkdir()
-    (bindir / "python3").symlink_to(sys.executable)
-    _assert_blocked(_gate(proj, env=_env(proj, PATH=str(bindir))))
-    _assert_allowed(_gate(proj))  # Gegenprobe mit git
 
 
 # --- AC-12 -----------------------------------------------------------------------

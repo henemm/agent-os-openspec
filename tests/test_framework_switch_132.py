@@ -41,27 +41,6 @@ def _make_project(tmp_path: Path, config: str | None = None, config_name="opensp
     return proj
 
 
-def _make_worktree(tmp_path: Path, config: str | None = None) -> tuple[Path, Path]:
-    """Hauptrepo + verlinkter Worktree, so wie git sie anlegt.
-
-    Der Worktree traegt eine .git-DATEI mit `gitdir:` — genau daran erkennt
-    find_main_repo_from_worktree() ihn.
-    """
-    main = tmp_path / "main"
-    (main / ".git" / "worktrees" / "wt").mkdir(parents=True)
-    (main / ".claude").mkdir(parents=True)
-    if config is not None:
-        (main / "openspec.yaml").write_text(config)
-
-    wt = tmp_path / "wt"
-    wt.mkdir()
-    (wt / ".git").write_text(f"gitdir: {main / '.git' / 'worktrees' / 'wt'}\n")
-    # Wie im Fundprojekt: der Worktree hat eine LEERE lokale Konfiguration.
-    (wt / ".claude").mkdir()
-    (wt / ".claude" / "settings.local.json").write_text("{}")
-    return main, wt
-
-
 def _run(hook: str, payload: dict, cwd: Path, env: dict | None = None):
     full_env = dict(os.environ)
     full_env["CLAUDE_PROJECT_DIR"] = str(cwd)
@@ -76,103 +55,8 @@ def _run(hook: str, payload: dict, cwd: Path, env: dict | None = None):
     )
 
 
-def _edit(proj: Path, env=None, file_name="src/thing.py"):
-    return _run("edit_gate.py", {"tool_input": {"file_path": str(proj / file_name)}}, proj, env)
-
-
 def _bash(proj: Path, command: str, env=None):
     return _run("bash_gate.py", {"tool_input": {"command": command}}, proj, env)
-
-
-# --- AC-4: der Standard bleibt "an" ---------------------------------------
-
-def test_without_the_key_a_code_file_is_still_blocked(tmp_path):
-    """Kontrolle. Ohne den Schalter muss das Gate weiter greifen — sonst
-    beweisen die Tests unten nichts."""
-    proj = _make_project(tmp_path)
-    res = _edit(proj)
-    assert res.returncode == 2, res.stdout + res.stderr
-    assert "No active workflow" in (res.stdout + res.stderr)
-
-
-def test_explicit_true_does_not_disable(tmp_path):
-    """`enabled: true` ist kein Tippfehler-Ausweg."""
-    proj = _make_project(tmp_path, SWITCH_ON)
-    res = _edit(proj)
-    assert res.returncode == 2, res.stdout + res.stderr
-
-
-@pytest.mark.parametrize("config", [
-    "framework: {}\n",
-    "framework:\n  something_else: false\n",
-    "other_section:\n  enabled: false\n",
-])
-def test_unrelated_config_does_not_disable(tmp_path, config):
-    """Nur ein ausdrueckliches `framework.enabled: false` schaltet ab. Ein
-    Projekt darf seinen Schutz nicht durch eine unbeteiligte Zeile verlieren."""
-    proj = _make_project(tmp_path, config)
-    res = _edit(proj)
-    assert res.returncode == 2, res.stdout + res.stderr
-
-
-# --- AC-1: der Schalter laesst edit_gate durch ----------------------------
-
-def test_switch_lets_a_code_file_through_without_a_workflow(tmp_path):
-    proj = _make_project(tmp_path, SWITCH_OFF)
-    res = _edit(proj)
-    assert res.returncode == 0, res.stdout + res.stderr
-    assert "No active workflow" not in (res.stdout + res.stderr)
-
-
-@pytest.mark.parametrize("name", ["openspec.yaml", "config.yaml", ".openspec.yaml"])
-def test_every_documented_config_name_works(tmp_path, name):
-    proj = _make_project(tmp_path, SWITCH_OFF, config_name=name)
-    assert _edit(proj).returncode == 0
-
-
-def test_switch_also_works_under_dot_claude(tmp_path):
-    """`.claude/openspec.yaml` ist der Ort, an dem ein Projekt Werkzeug-Konfiguration
-    unterbringt, ohne sein Wurzelverzeichnis zu moeblieren."""
-    proj = _make_project(tmp_path)
-    (proj / ".claude" / "openspec.yaml").write_text(SWITCH_OFF)
-    assert _edit(proj).returncode == 0
-
-
-# --- AC-2: und zwar auch aus einem Worktree -------------------------------
-
-def test_worktree_inherits_the_switch_from_the_main_repo(tmp_path):
-    """Der eigentliche Punkt von #132.
-
-    Die Konfiguration liegt im Hauptrepo, gearbeitet wird im Worktree, dessen
-    eigene settings.local.json leer ist. Genau hier versagt der bisherige
-    Schalter.
-    """
-    _main, wt = _make_worktree(tmp_path, SWITCH_OFF)
-    res = _run("edit_gate.py", {"tool_input": {"file_path": str(wt / "src/thing.py")}}, wt)
-    assert res.returncode == 0, res.stdout + res.stderr
-
-
-def test_worktree_without_the_switch_is_still_blocked(tmp_path):
-    """Kontrolle zum Test darueber — der heutige Zustand, schriftlich."""
-    _main, wt = _make_worktree(tmp_path, None)
-    res = _run("edit_gate.py", {"tool_input": {"file_path": str(wt / "src/thing.py")}}, wt)
-    assert res.returncode == 2, res.stdout + res.stderr
-
-
-# --- AC-5: Umgebungsvariable fuer den Einzelfall --------------------------
-
-@pytest.mark.parametrize("value", ["off", "0", "false", "no", "disabled", "OFF"])
-def test_env_var_disables_without_touching_the_repo(tmp_path, value):
-    proj = _make_project(tmp_path)
-    res = _edit(proj, env={"OPENSPEC_FRAMEWORK": value})
-    assert res.returncode == 0, res.stdout + res.stderr
-
-
-@pytest.mark.parametrize("value", ["on", "1", "true", ""])
-def test_env_var_with_any_other_value_changes_nothing(tmp_path, value):
-    proj = _make_project(tmp_path)
-    res = _edit(proj, env={"OPENSPEC_FRAMEWORK": value})
-    assert res.returncode == 2, res.stdout + res.stderr
 
 
 # --- AC-3: die Schutz-Guards bleiben an -----------------------------------
@@ -199,19 +83,9 @@ def test_stop_lock_is_lifted_by_the_switch(tmp_path):
     proj = _make_project(tmp_path, SWITCH_OFF)
     (proj / ".claude" / "stop_lock.json").write_text(json.dumps({"enabled": True}))
     assert _bash(proj, "ls").returncode == 0
-    assert _edit(proj).returncode == 0
 
 
 # --- die uebrigen Ceremony-Gates ------------------------------------------
-
-@pytest.mark.parametrize("hook", [
-    "tdd_enforcement.py",
-    "post_implementation_gate.py",
-])
-def test_the_other_edit_ceremony_gates_honour_the_switch(tmp_path, hook):
-    proj = _make_project(tmp_path, SWITCH_OFF)
-    res = _run(hook, {"tool_input": {"file_path": str(proj / "src/thing.py")}}, proj)
-    assert res.returncode == 0, res.stdout + res.stderr
 
 
 def test_phase_listener_honours_the_switch(tmp_path):
@@ -360,21 +234,13 @@ def test_1710_leitstand_warte_hinweis_prueft_bei_schalter_aus(schalter_aus):
 # AC-3: die Ablauf-Gates fragen den Schalter weiter --------------------------
 
 @pytest.mark.parametrize("hook", [
-    "edit_gate.py", "tdd_enforcement.py", "phase_listener.py", "footer_gate.py",
-    "post_bash.py", "bash_gate.py", "session_banner.py",
+    "phase_listener.py", "post_bash.py", "bash_gate.py", "session_banner.py",
 ])
 def test_1710_ablauf_gates_fragen_den_schalter_weiter(hook):
-    """Verhalten pruefen die Tests oben (edit_gate, tdd, phase_listener, bash_gate) und
-    test_session_banner/test_footer_gate_234/test_main_folder_sync_1069; hier nur die Wache,
+    """Verhalten pruefen die Tests oben (phase_listener, bash_gate) und
+    test_session_banner/test_main_folder_sync_1069; hier nur die Wache,
     dass #1710 keinen Ablauf-Gate mitnimmt."""
     assert "framework_disabled()" in (HOOKS_DIR / hook).read_text(encoding="utf-8")
-
-
-def test_1710_tdd_gate_bleibt_aus_bei_env_schalter(tmp_path):
-    proj = _make_project(tmp_path)
-    res = _run("tdd_enforcement.py", {"tool_input": {"file_path": str(proj / "src/thing.py")}},
-               proj, env={"OPENSPEC_FRAMEWORK": "off"})
-    assert res.returncode == 0, res.stdout + res.stderr
 
 
 # AC-4: leitstand.md -----------------------------------------------------------

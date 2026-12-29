@@ -4,14 +4,13 @@ Spec: docs/specs/fix-275-testausgabe-erkennung.md (AC-1 … AC-15).
 
 Alle Tests rufen die ECHTEN Hook-Funktionen auf:
 - `hook_utils.strip_ansi` (neu, AC-1/AC-2)
-- `tdd_enforcement._validate_artifact` (RED-Artefakt-Prüfung, AC-3/4/5/11)
 - `qa_gate.validate_test_output` (Verdict-Grundlage, AC-2/6/7/8/9/10/15)
 - `post_bash.py` als echter Hook-Prozess mit PostToolUse-Payload (AC-12/13),
   Muster aus tests/test_verdict_pipeline_77.py
 
 Fixtures unter tests/fixtures/testausgabe_275/ stammen aus echten Läufen
-(siehe dortige README.md). Weil beide Gates das Dateialter prüfen (qa_gate
-max. 30 min, tdd_enforcement max. 24 h), wird der Fixture-Inhalt für jeden
+(siehe dortige README.md). Weil das Gate das Dateialter prüfen (qa_gate
+max. 30 min), wird der Fixture-Inhalt für jeden
 Test unverändert in eine frische Datei unter tmp_path kopiert.
 """
 
@@ -29,7 +28,6 @@ sys.path.insert(0, str(HOOKS_DIR))
 
 import hook_utils  # noqa: E402
 import qa_gate  # noqa: E402
-import tdd_enforcement  # noqa: E402
 
 
 # --- Hilfsfunktionen --------------------------------------------------------
@@ -45,17 +43,6 @@ def _write(tmp_path: Path, content, name: str = "output.txt") -> Path:
     else:
         p.write_text(content, encoding="utf-8")
     return p
-
-
-def _red_check(tmp_path: Path, content, name: str = "red-output.txt"):
-    """Fehler-Evidenz-Prüfung in tdd_enforcement auf einem echten Artefakt."""
-    p = _write(tmp_path, content, name)
-    art = {
-        "type": "test_output",
-        "path": str(p),
-        "description": "RED-Lauf fuer #275: Testausgabe mit Fehlschlag",
-    }
-    return tdd_enforcement._validate_artifact(art, tmp_path)
 
 
 def _qa(tmp_path: Path, content, name: str = "test-output.txt"):
@@ -107,57 +94,6 @@ def test_qa_gate_uses_shared_strip_ansi_pytest_color_summary(tmp_path):
     assert "\\x1b" not in source, \
         "qa_gate.py enthält noch ein eigenes ANSI-Muster — soll hook_utils.strip_ansi nutzen"
     assert "strip_ansi" in source, "qa_gate.py ruft hook_utils.strip_ansi nicht auf"
-
-
-# --- AC-3 (#201): ANSI-ummanteltes FAIL + EXIT=1 ----------------------------
-
-def test_ansi_wrapped_fail_with_exit1_accepted_as_red(tmp_path):
-    content = (
-        _NEUTRAL
-        + "tests/demo.test.js \x1b[31mFAIL\x1b[0m\n"
-        + "EXIT=1\n"
-    )
-    assert _red_check(tmp_path, content) is None
-
-
-# --- AC-4 (#256①): xcbeautify „❌" und weitere Fehlermarker -----------------
-
-def test_xcbeautify_cross_mark_fixture_accepted_as_red(tmp_path):
-    raw = _fixture_bytes("xcbeautify_compileerror.txt")
-    text = raw.decode("utf-8")
-    # Vorbedingung der echten Fixture: „❌" + ANSI, ohne error:/FAILED.
-    assert "❌" in text and "\x1b[" in text
-    assert "error:" not in text and "FAILED" not in text
-    assert _red_check(tmp_path, raw) is None
-
-
-def test_other_failure_markers_each_accepted_as_red(tmp_path):
-    cases = {
-        "nur ✖": "    \x1b[31m✖\x1b[0m testAddFailsOnPurpose\n",
-        "nur ✘": "    ✘ testAddFailsOnPurpose (0.001 seconds)\n",
-        "nur TEST FAILED": "** TEST FAILED **\n",
-        "nur Swift-Testing-Zeile": "Test run with 3 tests failed after 0.1 seconds.\n",
-        "nur 3 failures": "Executed 5 tests, with 3 failures (3 unexpected) in 0.2 seconds\n",
-    }
-    rejected = {}
-    for i, (label, marker) in enumerate(cases.items()):
-        err = _red_check(tmp_path, _NEUTRAL + marker, name=f"red-{i}.txt")
-        if err is not None:
-            rejected[label] = err.splitlines()[0]
-    assert not rejected, f"Als RED abgewiesen, obwohl Fehler-Evidenz vorliegt: {rejected}"
-
-
-# --- AC-5 (Gegenprobe): grüner Lauf bleibt abgewiesen ------------------------
-
-def test_green_run_artifact_still_rejected_zero_failures_exit0(tmp_path):
-    green = _fixture_bytes("pytest_color_pass.txt").decode("utf-8") + (
-        "Executed 5 tests, with 0 failures (0 unexpected) in 0.2 seconds\n"
-        "test_demo.py::test_one \x1b[32mPASSED\x1b[0m\n"
-        "EXIT=0\n"
-    )
-    err = _red_check(tmp_path, green)
-    assert err is not None, "Grüner Lauf wurde als RED-Artefakt akzeptiert"
-    assert "keine Fehler-Evidenz" in err, err
 
 
 # --- AC-6 (#202): Executed-Zeile mit skipped und Fehlschlägen -----------------
@@ -268,26 +204,6 @@ def test_pytest_all_skipped_not_green_mixed_green_names_skipped(tmp_path):
                   "mixed.txt")
     assert ok is True, f"4 passed, 1 skipped: {msg}"
     assert "1 skipped" in msg, msg
-
-
-# --- AC-11: RED-Artefakt nur mit Übersprungenem wird abgewiesen ---------------
-
-def test_red_artifact_with_only_skipped_rejected(tmp_path):
-    cases = {
-        "5 skipped": _PYTEST_HEAD.replace(".....", "sssss")
-        + "============================== 5 skipped in 0.31s ===============================\n",
-        "⊘": _NEUTRAL + "    ⊘ testSkipOne (bewusst uebersprungen)\n"
-                         "    ⊘ testSkipTwo (bewusst uebersprungen)\n",
-        "Executed … skipped": _NEUTRAL
-        + "Executed 5 tests, with 5 tests skipped and 0 failures (0 unexpected) "
-          "in 0.003 (0.004) seconds\n",
-    }
-    accepted = []
-    for i, (label, content) in enumerate(cases.items()):
-        err = _red_check(tmp_path, content, name=f"skip-{i}.txt")
-        if err is None or "keine Fehler-Evidenz" not in err:
-            accepted.append((label, err))
-    assert not accepted, f"Nur-übersprungen-Artefakt nicht abgewiesen: {accepted}"
 
 
 # --- AC-12/AC-13: post_bash als echter Hook-Prozess --------------------------

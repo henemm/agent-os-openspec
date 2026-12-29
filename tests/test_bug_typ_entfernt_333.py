@@ -64,7 +64,7 @@ def test_hooks_know_no_bug_type():
     Gate-Verhalten.
     """
     offenders = []
-    for name in ("workflow.py", "edit_gate.py", "bash_gate.py", "adversary_dialog.py"):
+    for name in ("workflow.py", "bash_gate.py", "adversary_dialog.py"):
         source = (HOOKS_DIR / name).read_text()
         if name == "workflow.py":
             body = _function_body(source, "cmd_start")
@@ -139,19 +139,6 @@ def test_legacy_bug_workflow_json_does_not_crash(tmp_path):
 
 
 # --- AC-4 -------------------------------------------------------------------
-
-def test_edit_gate_reads_fast_track_with_bug_fix_fallback():
-    """AC-4: edit_gate liest fast_track.require_tdd, Rueckfall bug_fix.require_tdd."""
-    source = (HOOKS_DIR / "edit_gate.py").read_text()
-    idx = source.find("require_tdd")
-    assert idx != -1, "require_tdd-Ermittlung fehlt in edit_gate.py"
-    # Block um die require_tdd-Ermittlung
-    block = source[max(0, idx - 600): idx + 600]
-    assert '"fast_track"' in block, "edit_gate liest fast_track.require_tdd nicht"
-    assert '"bug_fix"' in block, "Rueckfall auf bug_fix.require_tdd fehlt"
-    assert block.index('"fast_track"') < block.index('"bug_fix"'), (
-        "fast_track muss Vorrang vor dem bug_fix-Rueckfall haben"
-    )
 
 
 # --- AC-5 -------------------------------------------------------------------

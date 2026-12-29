@@ -15,7 +15,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_no_build_exit_424 import (  # noqa: E402
-    HOOKS_DIR, REPO_ROOT, REASON, WF_NAME, _env, _make_project, _run_footer_gate,
+    HOOKS_DIR, REPO_ROOT, REASON, WF_NAME, _env, _make_project,
     _run_workflow, _state, workflow,
 )
 
@@ -52,8 +52,6 @@ def test_fusszeile_nennt_99_reset_alle_phasen(tmp_path, phase):
     _make_project(tmp_path, phase)
     assert _run_workflow(tmp_path, ["no-build", "--reason", REASON]).returncode == 0
     assert workflow.expected_footer_command(_state(tmp_path)) == "/99-reset #424"
-    gate = _run_footer_gate(tmp_path, "/99-reset #424")
-    assert gate.returncode == 0, f"{phase}: {gate.stderr.strip()}"
 
 
 @pytest.mark.parametrize("phase", ALL_PHASES)
@@ -68,18 +66,6 @@ def test_abandon_archiviert_alle_phasen(tmp_path, phase):
     assert data.get("status") == "abandoned"
     assert data.get("abandon_reason") == REASON
     assert not wf_file.exists()
-
-
-def test_skill_gate_laesst_99_reset_durch(tmp_path):
-    """AC-5: skill_gate sperrt den Skill-Aufruf 99-reset nicht (auch Plugin-Praefix)."""
-    for name in ("99-reset", "agent-os-openspec:99-reset"):
-        payload = {"tool_name": "Skill", "tool_input": {"skill": name, "args": "#926"}}
-        res = subprocess.run(
-            [sys.executable, str(HOOKS_DIR / "skill_gate.py")],
-            input=json.dumps(payload), capture_output=True, text=True,
-            env=_env(tmp_path), cwd=str(tmp_path),
-        )
-        assert res.returncode == 0, f"{name}: {res.stderr.strip()}"
 
 
 def test_doku_widerspruchsfrei():

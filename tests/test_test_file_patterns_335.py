@@ -1,14 +1,11 @@
 """Issue #335: Testdateien neben dem Code (Go `*_test.go` u. a.) sind kein
 Produktivcode — TDD-RED darf sie anlegen.
 
-Go legt Tests per Konvention ins selbe Package wie den Code; `edit_gate` kannte
+Go legt Tests per Konvention ins selbe Package wie den Code; die Pfadpruefung kannte
 nur Test-ORDNER und blockte `notified_test.go` in phase5_tdd_red. Die Muster
 sind bewusst eng: `test_helpers.go` ohne `_test`-Suffix bleibt Produktivcode.
 """
 
-import json
-import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -54,50 +51,3 @@ def test_project_pattern_list_does_not_drop_test_files():
 def test_loc_gate_counts_go_tests_as_tests():
     import re
     assert any(re.search(p, "pkg/notified_test.go") for p in DEFAULT_TEST_PATH_PATTERNS)
-
-
-# --- Ende-zu-Ende: edit_gate in phase5_tdd_red ---
-
-@pytest.fixture
-def red_project(tmp_path):
-    proj = tmp_path / "project"
-    (proj / ".git").mkdir(parents=True)
-    wf = proj / ".claude" / "workflows"
-    wf.mkdir(parents=True)
-    (wf / "feat-335.json").write_text(json.dumps(
-        {"name": "feat-335", "current_phase": "phase5_tdd_red", "workflow_type": "feature"}))
-    return proj
-
-
-def _edit(proj: Path, rel: str) -> subprocess.CompletedProcess:
-    env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_TOOL_INPUT", "OPENSPEC_FRAMEWORK")}
-    env["CLAUDE_PROJECT_DIR"] = str(proj)
-    env["OPENSPEC_ACTIVE_WORKFLOW"] = "feat-335"
-    payload = json.dumps({"tool_input": {"file_path": str(proj / rel)}})
-    return subprocess.run([sys.executable, str(HOOKS_DIR / "edit_gate.py")], input=payload,
-                          capture_output=True, text=True, env=env, cwd=str(proj))
-
-
-def test_red_phase_allows_go_test_file(red_project):
-    r = _edit(red_project, "notified_test.go")
-    assert r.returncode == 0, r.stderr
-
-
-@pytest.mark.parametrize("rel", ["notified.go", "test_helpers.go"])
-def test_red_phase_still_blocks_go_code(red_project, rel):
-    r = _edit(red_project, rel)
-    assert r.returncode == 2 and "phase5_tdd_red" in r.stderr, r.stderr
-
-
-# --- Pruefrunde 1: Infrastruktur und Stop-Lock gehen vor ---
-
-@pytest.mark.parametrize("rel", [".claude/hooks/test_lock_guard.py", ".claude/hooks/x_test.go"])
-def test_infrastructure_stays_blocked_despite_test_name(red_project, rel):
-    r = _edit(red_project, rel)
-    assert r.returncode == 2 and "Infrastruktur" in r.stderr, r.stderr
-
-
-def test_stop_lock_blocks_colocated_test_file(red_project):
-    (red_project / ".claude" / "stop_lock.json").write_text('{"enabled": true}')
-    r = _edit(red_project, "notified_test.go")
-    assert r.returncode == 2 and "Stop-lock" in r.stderr, r.stderr

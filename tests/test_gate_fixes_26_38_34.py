@@ -1,7 +1,6 @@
 """Tests für Gate-Fixes #26, #38, #34 (Fast-Track fix-gate-bugs-26-38-34).
 
 #26 — Rebase-Check prüft den tatsächlichen Aufrufkontext (cwd), nicht das Hauptrepo.
-#38 — Aktiver Workflow gewinnt Datei-Ownership gegen fremden stale affected_files-Match.
 #34 — phase8_complete-Transition auch bei AMBIGUOUS + adversary_ambiguous_override erlaubt.
 """
 
@@ -26,16 +25,6 @@ def _run_bash_gate(env: dict, command: str, cwd: str) -> subprocess.CompletedPro
     full_env.update(env)
     return subprocess.run(
         [sys.executable, str(HOOKS_DIR / "bash_gate.py")],
-        input=payload, capture_output=True, text=True, env=full_env, cwd=cwd,
-    )
-
-
-def _run_edit_gate(env: dict, file_path: str, cwd: str) -> subprocess.CompletedProcess:
-    payload = json.dumps({"tool_input": {"file_path": file_path}})
-    full_env = dict(os.environ)
-    full_env.update(env)
-    return subprocess.run(
-        [sys.executable, str(HOOKS_DIR / "edit_gate.py")],
         input=payload, capture_output=True, text=True, env=full_env, cwd=cwd,
     )
 
@@ -149,77 +138,6 @@ def test_26_current_behind_still_blocks(tmp_path):
     result = _run_bash_gate(env, "git commit -m test26", cwd=str(mainrepo))
     assert result.returncode == 2
     assert "hinter origin/main" in result.stderr
-
-
-# --- #38: Aktiver Workflow gewinnt gegen fremden stale affected_files-Match ---
-
-_AC_SECTION = (
-    "## Acceptance Criteria\n\n"
-    "- **AC-1:** Given a valid workflow / When implementing / Then the code passes\n"
-)
-
-
-def _make_ownership_fixture(tmp_path: Path):
-    (tmp_path / ".git").mkdir()
-    wf_dir = tmp_path / ".claude" / "workflows"
-    wf_dir.mkdir(parents=True)
-    specs = tmp_path / "docs" / "specs"
-    specs.mkdir(parents=True)
-
-    # stale-wf: listet die Zieldatei, Spec OHNE AC-Sektion
-    (specs / "stale.md").write_text("# Stale Spec\n\nKein AC-Abschnitt.\n")
-    stale = {
-        "name": "stale-wf",
-        "workflow_type": "feature",
-        "current_phase": "phase6_implement",
-        "spec_file": "docs/specs/stale.md",
-        "spec_approved": True,
-        "red_test_done": True,
-        "affected_files": ["src/module.py"],
-    }
-    (wf_dir / "stale-wf.json").write_text(json.dumps(stale))
-
-    # active-wf: Spec MIT AC-Sektion, listet die Datei NICHT
-    (specs / "active.md").write_text("# Active Spec\n\n" + _AC_SECTION)
-    active = {
-        "name": "active-wf",
-        "workflow_type": "feature",
-        "current_phase": "phase6_implement",
-        "spec_file": "docs/specs/active.md",
-        "spec_approved": True,
-        "red_test_done": True,
-        "affected_files": [],
-    }
-    (wf_dir / "active-wf.json").write_text(json.dumps(active))
-
-    code_file = tmp_path / "src" / "module.py"
-    code_file.parent.mkdir(parents=True)
-    return str(code_file)
-
-
-def test_38_active_workflow_wins_over_stale(tmp_path):
-    """Mit aktivem Workflow wird gegen dessen (AC-vollständige) Spec validiert,
-    nicht gegen die stale Spec des fremden affected_files-Match → kein Block."""
-    code_file = _make_ownership_fixture(tmp_path)
-    env = {
-        "CLAUDE_PROJECT_DIR": str(tmp_path),
-        "OPENSPEC_ACTIVE_WORKFLOW": "active-wf",
-    }
-    result = _run_edit_gate(env, code_file, cwd=str(tmp_path))
-    assert result.returncode == 0, result.stderr
-
-
-def test_38_fallback_without_active_workflow(tmp_path):
-    """Gegenprobe: ohne aktiven Workflow greift der affected_files-Fallback
-    weiterhin → stale-wf (ohne AC) ownt die Datei → Block wie bisher."""
-    code_file = _make_ownership_fixture(tmp_path)
-    env = {
-        "CLAUDE_PROJECT_DIR": str(tmp_path),
-        "OPENSPEC_ACTIVE_WORKFLOW": "",
-    }
-    result = _run_edit_gate(env, code_file, cwd=str(tmp_path))
-    assert result.returncode == 2
-    assert "Acceptance Criteria" in result.stderr
 
 
 # --- #34: phase8_complete bei AMBIGUOUS + Override erlaubt ---

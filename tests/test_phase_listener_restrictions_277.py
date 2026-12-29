@@ -103,16 +103,6 @@ def _run_listener(project: Path, prompt: str,
     )
 
 
-def _run_gate(project: Path) -> subprocess.CompletedProcess:
-    """post_implementation_gate.py mit einem Code-Edit (kein Docs-Pfad)."""
-    payload = {"tool_name": "Edit", "tool_input": {"file_path": str(project / "src" / "app.py")}}
-    return subprocess.run(
-        [sys.executable, str(HOOKS_DIR / "post_implementation_gate.py")],
-        input=json.dumps(payload), capture_output=True, text=True,
-        env=_env(project), cwd=str(project),
-    )
-
-
 def _state(project: Path) -> dict:
     return json.loads((project / ".claude" / "workflows" / f"{WF}.json").read_text())
 
@@ -151,18 +141,6 @@ def _quoted_phrases(text: str) -> list:
 # AC-1..3: Sperrmeldung aus der Konfiguration (#268) — seit #1491 sperrt das
 # Gate nicht mehr; es gibt keine Sperrmeldung, die GREEN-Phrasen nennt.
 # --------------------------------------------------------------------------
-
-@pytest.mark.parametrize("config_yaml", [None, LOS_CONFIG, "workflow:\n  green_phrases: []\n"])
-def test_gate_sperrt_nicht_mehr(tmp_path, config_yaml):
-    """#1491: abgelaufenes Fenster oder Marker eines frueheren Laufs -> keine Sperre."""
-    expired = _make_project(tmp_path / "expired", "phase6_implement",
-                            config_yaml=config_yaml, lock_age_s=60 * 60)
-    stale = _make_project(tmp_path / "stale", "phase6_implement",
-                          config_yaml=config_yaml, lock_age_s=60, marker_content="0.0")
-    for project in (expired, stale):
-        res = _run_gate(project)
-        assert res.returncode == 0, (res.returncode, res.stderr)
-        assert "BLOCKED" not in res.stderr
 
 
 @pytest.mark.parametrize("config_yaml, phrases", [(None, ["go"]), (LOS_CONFIG, ["go", "los"])],

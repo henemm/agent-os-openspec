@@ -14,7 +14,6 @@ HOOKS = REPO / "core" / "hooks"
 sys.path.insert(0, str(HOOKS))
 
 import adversary_dialog  # noqa: E402
-import edit_gate  # noqa: E402
 import workflow  # noqa: E402
 from hook_utils import extract_ac_entries  # noqa: E402
 
@@ -102,21 +101,15 @@ def test_nachgelagerter_kaestchen_ac_gekennzeichnet(tmp_path):
     (f"- [ ] **AC-1:** {TEXT}", False),
     ("- [ ] **AC-1:** zu kurz", True),
 ])
-def test_gate_und_spec_check_akzeptieren_kaestchen_acs(tmp_path, monkeypatch,
-                                                       zeile, zu_kurz):
-    """AC-5: Edit-Gate und `spec-check` sehen Kaestchen-ACs, auch zu kurze."""
+def test_spec_check_akzeptiert_kaestchen_acs(tmp_path, zeile, zu_kurz):
+    """AC-5: `spec-check` sieht Kaestchen-ACs, auch zu kurze."""
     content = f"# Spec\n\n## Acceptance Criteria\n\n{zeile}\n"
     _spec(tmp_path, content)
-    monkeypatch.setattr(edit_gate, "_root", tmp_path)
-
-    gate = edit_gate._check_acceptance_criteria({"spec_file": "spec.md"})
     ac_findings = [f for f in workflow.check_spec_content(content) if "AC" in f]
 
     if zu_kurz:
-        assert gate and "too short" in gate, gate
         assert any("AC-1 ist zu knapp" in f for f in ac_findings), ac_findings
     else:
-        assert gate is None, gate
         assert ac_findings == []
 
 

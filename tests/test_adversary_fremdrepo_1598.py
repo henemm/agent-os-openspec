@@ -100,12 +100,10 @@ def test_konfliktfreies_aufsetzen_im_fremdrepo_gilt_weiter(tmp_path):
 def test_konflikt_im_fremdrepo_oeffnet_nachpruefung(tmp_path):
     # zwei VERIFIED: Nacharbeit (#1081) öffnet nichts, nur der neue Hauptstand (#1006)
     proj, kb, kbfile = _project(tmp_path, ("VERIFIED", "VERIFIED"))
-    t._assert_blocked(t._gate(proj))  # Kontrolle: Limit #578 sperrt
     _advance_kb(kb, _same_line)
     _rebase_resolved(kb)
     ok, msg = t._valid(proj)
     assert not ok and "befehle.yaml" in msg, msg
-    t._assert_allowed(t._gate(proj))
 
 
 def test_eigene_nacharbeit_im_fremdrepo_bleibt_gesperrt(tmp_path):
@@ -114,7 +112,6 @@ def test_eigene_nacharbeit_im_fremdrepo_bleibt_gesperrt(tmp_path):
     t._git(kb, "add", "-A")
     ok, msg = t._valid(proj)
     assert not ok
-    t._assert_blocked(t._gate(proj))
 
 
 # --- Altdialog ohne Prüfbasis (#1598, 4.118.8 stempelte erst später) -----------------
@@ -130,7 +127,6 @@ def test_altdialog_ohne_pruefbasis_mit_abweichung_oeffnet_nachpruefung(tmp_path,
     _strip_base(proj)
     ad, _ = inproc(proj)
     assert t._recheck(ad)(t._read_state(proj)) is True
-    t._assert_allowed(t._gate(proj))
 
 
 def test_altdialog_ohne_abweichung_bleibt_zu(tmp_path, inproc):
@@ -138,7 +134,6 @@ def test_altdialog_ohne_abweichung_bleibt_zu(tmp_path, inproc):
     _strip_base(proj)
     ad, _ = inproc(proj)
     assert t._recheck(ad)(t._read_state(proj)) is False
-    t._assert_blocked(t._gate(proj))
 
 
 def test_altdialog_mit_zwei_verified_bleibt_zu(tmp_path, inproc):
@@ -146,4 +141,3 @@ def test_altdialog_mit_zwei_verified_bleibt_zu(tmp_path, inproc):
     _strip_base(proj)
     ad, _ = inproc(proj)
     assert t._recheck(ad)(t._read_state(proj)) is False
-    t._assert_blocked(t._gate(proj))

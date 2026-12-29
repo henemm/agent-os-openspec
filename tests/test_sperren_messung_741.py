@@ -91,16 +91,6 @@ def test_foreign_project_does_not_reach_main_log(repo_and_worktree, tmp_path, mo
     assert len(_lines(other / LOG_REL)) == 1
 
 
-# --- Teil 2: agent_spawn_gate protokolliert ----------------------------------
-
-def test_agent_spawn_gate_block_is_logged(tmp_path):
-    import test_agent_spawn_gate_578 as t
-    proj = t._project(tmp_path, adversary_results=t._results("VERIFIED"))
-    res = t._gate(proj, subagent_type=t.ADV)
-    t._assert_blocked(res)
-    rows = [json.loads(x) for x in _lines(proj / LOG_REL)]
-    assert any(r["hook"] == "agent_spawn_gate" for r in rows), rows
-
 
 # --- Teil 3: Worktree-Pflicht lässt workflow.py-Verwaltung durch -------------
 

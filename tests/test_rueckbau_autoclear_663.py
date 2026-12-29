@@ -34,7 +34,6 @@ from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 HOOKS = REPO / "core" / "hooks"
 BRIDGE = HOOKS / "herdr_bridge.py"
 WORKFLOW = HOOKS / "workflow.py"
-FOOTER_GATE = HOOKS / "footer_gate.py"
 LISTENER = HOOKS / "phase_listener.py"
 BANNER = HOOKS / "session_banner.py"
 GUARD = HOOKS / "session_singleton_guard.py"
@@ -81,7 +80,6 @@ REMOVED_BRIDGE_SYMBOLS = ("maybe_auto_clear", "spawn_auto_clear", "run_auto_clea
 KEPT_BRIDGE_SYMBOLS = ("report_workflow", "report_active", "clear")
 REMOVED_WORKFLOW_SYMBOLS = ("AUTO_CLEAR_BOUNDARIES", "_boundary_timestamp",
                             "_note_transition_boundary", "_record_auto_clear_boundary")
-REMOVED_FOOTER_SYMBOLS = ("_maybe_auto_clear", "_discard_boundary", "_record_stop")
 REMOVED_GUARD_SYMBOLS = ("_record_activity",)
 
 REMOVED_FILES = (
@@ -369,10 +367,6 @@ def test_phase_change_writes_no_boundary(tmp_path):
 def _run_hooks(case: Proj) -> dict:
     proj = str(case.proj)
     results = {
-        "stop": case.run([sys.executable, str(FOOTER_GATE)], stdin=json.dumps(
-            {"session_id": SESSION, "hook_event_name": "Stop", "cwd": proj,
-             "last_assistant_message": _message(POSITIVE),
-             "prompt_id": "11111111-2222-3333-4444-555555555663"})),
         "prompt": case.run([sys.executable, str(LISTENER)], stdin=json.dumps(
             {"prompt": "wie ist der Stand?", "session_id": SESSION, "cwd": proj,
              "hook_event_name": "UserPromptSubmit"})),
@@ -404,10 +398,8 @@ def test_hooks_spawn_nothing_and_write_no_signal_files(tmp_path):
     assert not misses, "\n".join(misses)
 
     # Die Auto-/clear-Aufrufer in den Hooks sind entfernt
-    footer = _symbols("footer_gate", REMOVED_FOOTER_SYMBOLS)
     guard = _symbols("session_singleton_guard", REMOVED_GUARD_SYMBOLS)
-    left = [f"footer_gate.{n}" for n, v in footer.items() if v]
-    left += [f"session_singleton_guard.{n}" for n, v in guard.items() if v]
+    left = [f"session_singleton_guard.{n}" for n, v in guard.items() if v]
     assert not left, f"Auto-/clear-Aufrufer stehen noch: {left}"
 
 

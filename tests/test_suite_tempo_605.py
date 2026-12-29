@@ -18,14 +18,6 @@ PRUEFLISTE = [
     # test_config_edit_schutz_473.py (AC-12 / AC-16)
     "tests/test_bash_gate_config_lock_418.py",
     "tests/test_bash_gate_state_integrity_410.py",
-    "tests/test_edit_gate_ac_check.py",
-    "tests/test_edit_gate_framework_source_115.py",
-    "tests/test_edit_gate_framework_workflow_322.py",
-    "tests/test_edit_gate_no_workflow_override_232.py",
-    "tests/test_edit_gate_orchestrator_files.py",
-    "tests/test_edit_gate_outside_repo_80.py",
-    "tests/test_edit_gate_settings_plugins_543.py",
-    "tests/test_edit_gate_spec_freeze_230.py",
     # ... und alle weiteren Dateien der frueheren Auswahl `-k edit_gate`
     "tests/test_adversary_coverage_gate_259.py",
     "tests/test_autonomy_global_481.py",

@@ -860,40 +860,12 @@ def _token(root, present=True):
                     encoding="utf-8")
 
 
-def _edit(root, tool, path, content="b = 2\n"):
-    tin = {"file_path": path, "content": content} if tool == "Write" else {
-        "file_path": path, "old_string": "a", "new_string": "b"}
-    return _gate(root, "edit_gate.py", {"tool_name": tool, "tool_input": tin})
-
-
 def _bash(root, cmd):
     return _gate(root, "bash_gate.py", {"tool_name": "Bash", "tool_input": {"command": cmd}})
 
 
 def test_gates_protect_bootstrap_and_pin_files(tmp_path):
     root = _gate_sandbox(tmp_path)
-
-    # edit_gate: ohne Override geblockt (Orchestrator-Domaene), mit Override frei
-    for rel in PROTECTED:
-        for tool in ("Write", "Edit"):
-            for path in (rel, str(root / rel)):
-                _token(root, present=False)
-                r = _edit(root, tool, path)
-                assert r.returncode == 2 and "Orchestrator" in r.stderr, \
-                    f"edit_gate {tool} {path}: rc={r.returncode} {r.stderr.strip()[:200]!r}"
-                _token(root)
-                r = _edit(root, tool, path)
-                assert r.returncode == 0, \
-                    f"edit_gate {tool} {path} mit Override: rc={r.returncode} {r.stderr[:200]!r}"
-
-    # #543 unveraendert: nur enabledPlugins in settings.json aendern bleibt ohne Override frei
-    _token(root, present=False)
-    settings = root / ".claude" / "settings.json"
-    base = {"hooks": OWN_HOOKS, "permissions": OWN_KEYS["permissions"]}
-    settings.write_text(json.dumps(base, indent=2), encoding="utf-8")
-    r = _edit(root, "Write", str(settings),
-              json.dumps({**base, "enabledPlugins": OWN_KEYS["enabledPlugins"]}, indent=2))
-    assert r.returncode == 0, f"#543-Ausnahme gebrochen: {r.stderr[:200]!r}"
 
     # bash_gate: echte Schreibziele geblockt, Lesen und Retry frei, mit Override frei
     forms = ["echo x > {t}", "echo x >> {t}", "echo x | tee {t}", "sed -i s/a/b/ {t}",

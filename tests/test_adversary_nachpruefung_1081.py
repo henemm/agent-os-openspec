@@ -8,18 +8,13 @@ Verträge, die diese Tests festlegen:
   wenn nach VERIFIED selbst geändert wurde (geprüfte Datei weicht ab und überlebt
   #289 nicht, oder eine ungeprüfte Code-Datei kam in die Änderungsmenge) — nur bei
   genau einem VERIFIED; ungelöster Zustand oder fehlende Prüfbasis -> False.
-- `agent_spawn_gate.limit_reached`: VERIFIED zuletzt ohne fällige Nachprüfung sperrt;
-  drei BROKEN sperren; zwei BROKEN sperren nur, wenn das letzte Urteil weder BROKEN
-  noch VERIFIED ist (B,B erlaubt genau einen dritten Start). Die Sperrmeldung nennt
-  den Leitstand (ohne Leitstand: PO in Alltagssprache), `override` nur als PO-Wort.
 - `workflow.next_step`: genau zwei BROKEN (letztes BROKEN) -> Freitext-Schritt
   „Auto-Nachprüfung der behobenen Befunde …“ (Claude selbst, ⏳), mit Hinweis, bei
   Produktumfang oder sichtbarem Verhalten den PO zu fragen; ab drei BROKEN
   `ESCALATION_STEP`.
 - Regelwortlaut in CLAUDE.md („Adversary-Limit“), 50-implement und erzeugtem Skill.
 
-Git-Szenarien laufen in echten temporären Repos (Muster #1006), das Gate als echter
-Unterprozess mit bereinigter Umgebung.
+Git-Szenarien laufen in echten temporären Repos (Muster #1006).
 """
 
 import importlib
@@ -37,7 +32,6 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-GATE = HOOKS_DIR / "agent_spawn_gate.py"
 AD_PY = HOOKS_DIR / "adversary_dialog.py"
 
 WF = "fix-1081-nachpruefung-test"
@@ -211,31 +205,6 @@ def _nacharbeit_other(proj: Path) -> None:
     _write_lines(proj, "other.py", LINES[:-1] + ["line_40 = 'nacharbeit'"])
 
 
-def _payload(proj: Path, subagent_type: str = ADV) -> str:
-    return json.dumps({
-        "session_id": "sess-1081", "hook_event_name": "PreToolUse",
-        "tool_name": "Agent", "cwd": str(proj),
-        "tool_input": {"subagent_type": subagent_type, "prompt": "Prüfe die Implementierung.",
-                       "description": "Nachprüfung"},
-    })
-
-
-def _gate(proj: Path, env: "dict | None" = None) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(GATE)], input=_payload(proj),
-                          capture_output=True, text=True, env=env or _env(proj),
-                          cwd=str(proj), timeout=60)
-
-
-def _assert_allowed(res: subprocess.CompletedProcess) -> None:
-    assert res.returncode == 0, (
-        f"Exit 0 erwartet, war {res.returncode}. stderr={res.stderr!r}")
-
-
-def _assert_blocked(res: subprocess.CompletedProcess) -> None:
-    assert res.returncode == 2, (
-        f"Exit 2 erwartet, war {res.returncode}. stderr={res.stderr!r}")
-
-
 def _no_token(proj: Path) -> None:
     assert not (proj / ".claude" / "user_override_token.json").exists(), \
         "Test braucht einen Zustand ohne Override-Token"
@@ -311,7 +280,6 @@ def _wf_state(phase: str, *verdicts: str) -> dict:
 @pytest.mark.parametrize("results", [("VERIFIED",), ("BROKEN:x", "VERIFIED")])
 def test_eigene_aenderung_nach_verified_oeffnet_nachpruefung(tmp_path, inproc, results):
     proj = _project(tmp_path, results=results)
-    _assert_blocked(_gate(proj))  # Positiv-Kontrolle: unverändert gesperrt
 
     _nacharbeit_other(proj)
     ok, msg = _valid(proj)
@@ -323,7 +291,6 @@ def test_eigene_aenderung_nach_verified_oeffnet_nachpruefung(tmp_path, inproc, r
     assert ad.recheck_due(state) is True
     assert wfm.next_step(state) == wfm.RECHECK_STEP
     assert wfm.RECHECK_STEP.startswith("Auto-Nachprüfung"), wfm.RECHECK_STEP
-    _assert_allowed(_gate(proj))
     # Urteil bleibt im State, die Freigabe folgt aus dem geänderten Stand
     assert [e["verdict"] for e in _read_state(proj)["adversary_results"]] == list(results)
 
@@ -341,7 +308,6 @@ def test_eigene_aenderung_nach_aufsetzen_oeffnet_nachpruefung(tmp_path, inproc):
     state = _read_state(proj)
     assert ad.recheck_due(state) is True
     assert wfm.next_step(state) == wfm.RECHECK_STEP
-    _assert_allowed(_gate(proj))
 
 
 def test_ungepruefte_code_datei_oeffnet_nachpruefung(tmp_path, inproc):
@@ -351,7 +317,6 @@ def test_ungepruefte_code_datei_oeffnet_nachpruefung(tmp_path, inproc):
     _commit(proj, "Notiz")
     ad, _ = inproc(proj)
     assert ad.recheck_due(_read_state(proj)) is False
-    _assert_blocked(_gate(proj))
 
     _write_lines(proj, "neu.py", ["x = 1"])
     _commit(proj, "neue Code-Datei")
@@ -360,7 +325,6 @@ def test_ungepruefte_code_datei_oeffnet_nachpruefung(tmp_path, inproc):
     state = _read_state(proj)
     assert ad.recheck_due(state) is True
     assert wfm.next_step(state) == wfm.RECHECK_STEP
-    _assert_allowed(_gate(proj))
 
 
 # --- AC-2 ------------------------------------------------------------------------
@@ -372,7 +336,6 @@ def test_zwei_verified_bleiben_gesperrt(tmp_path, inproc):
     state = _read_state(proj)
     assert ad.recheck_due(state) is False
     assert wfm.next_step(state) != wfm.RECHECK_STEP
-    _assert_blocked(_gate(proj))
 
 
 def test_unveraenderter_pruefling_bleibt_gesperrt(tmp_path, inproc):
@@ -381,7 +344,6 @@ def test_unveraenderter_pruefling_bleibt_gesperrt(tmp_path, inproc):
     state = _read_state(proj)
     assert ad.recheck_due(state) is False
     assert wfm.next_step(state) == "/60-validate"
-    _assert_blocked(_gate(proj))
 
 
 def test_altdialog_ohne_pruefbasis_mit_nacharbeit_oeffnet_nachpruefung(tmp_path, inproc):
@@ -393,7 +355,6 @@ def test_altdialog_ohne_pruefbasis_mit_nacharbeit_oeffnet_nachpruefung(tmp_path,
     _nacharbeit_other(proj)
     ad, _ = inproc(proj)
     assert ad.recheck_due(_read_state(proj)) is True
-    _assert_allowed(_gate(proj))
 
 
 def test_laufender_rebase_oeffnet_keine_nachpruefung(tmp_path, inproc):
@@ -402,7 +363,6 @@ def test_laufender_rebase_oeffnet_keine_nachpruefung(tmp_path, inproc):
     assert _git(proj, "rebase", "main", check=False).returncode != 0
     ad, _ = inproc(proj)
     assert ad.recheck_due(_read_state(proj)) is False
-    _assert_blocked(_gate(proj))
 
 
 def test_hauptstand_fall_unveraendert(tmp_path, inproc):
@@ -419,18 +379,9 @@ def test_hauptstand_fall_unveraendert(tmp_path, inproc):
     state = _read_state(proj)
     assert ad.recheck_due(state) is True
     assert wfm.next_step(state) == wfm.RECHECK_STEP
-    _assert_allowed(_gate(proj))
 
 
 # --- AC-3 ------------------------------------------------------------------------
-
-def test_zwei_broken_erlauben_genau_einen_weiteren_start(tmp_path):
-    proj = _plain_project(tmp_path / "two", ("BROKEN:a", "BROKEN:b"))
-    _no_token(proj)
-    _assert_allowed(_gate(proj))
-    # Gegenprobe: das dritte BROKEN sperrt
-    three = _plain_project(tmp_path / "three", ("BROKEN:a", "BROKEN:b", "BROKEN:c"))
-    _assert_blocked(_gate(three))
 
 
 @pytest.mark.parametrize("phase", ["phase6_implement", "phase6b_adversary"])
@@ -454,34 +405,6 @@ def test_auto_nachpruefung_der_befunde_ist_wartend(wfmod, kw):
 
 
 # --- AC-4 ------------------------------------------------------------------------
-
-def _assert_leitstand_message(res: subprocess.CompletedProcess) -> None:
-    msg = res.stderr
-    assert "Leitstand" in msg, msg
-    assert "Alltagssprache" in msg, msg
-    for line in msg.splitlines():
-        if "override" in line.lower():
-            assert "PO" in line, f"override nur als Wort des PO: {line!r}"
-
-
-@pytest.mark.parametrize("results", [
-    ("BROKEN:a", "BROKEN:b", "BROKEN:c"),
-    ("BROKEN:a", "BROKEN:b", "AMBIGUOUS"),
-])
-def test_drittes_urteil_sperrt_mit_leitstand_meldung(tmp_path, results):
-    proj = _plain_project(tmp_path, results)
-    res = _gate(proj)
-    _assert_blocked(res)
-    _assert_leitstand_message(res)
-
-
-def test_override_des_po_wirkt_weiter(tmp_path):
-    proj = _plain_project(tmp_path, ("BROKEN:a", "BROKEN:b", "BROKEN:c"))
-    _assert_blocked(_gate(proj))
-    (proj / ".claude" / "user_override_token.json").write_text(json.dumps({
-        "version": 2, "tokens": {WF: {"created": datetime.now().isoformat(),
-                                      "granted_by": "user"}}}))
-    _assert_allowed(_gate(proj))
 
 
 @pytest.mark.parametrize("phase", ["phase6_implement", "phase6b_adversary"])

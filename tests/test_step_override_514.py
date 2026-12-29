@@ -5,7 +5,7 @@ Spec: docs/specs/feat-514-reconcile-phase-skip.md (AC-14 bis AC-17).
 Vertraege, die diese Tests festlegen:
 - `next_step()` beachtet am Anfang `step_override` ({step, phase}), aber nur,
   wenn `phase == current_phase` und `step` ein Workflow-Befehl ist; sonst gilt
-  der Normalschritt. `expected_footer_command` und footer_gate.py folgen
+  der Normalschritt. `expected_footer_command` folgt
   automatisch (eine Quelle, #234).
 - `record_transition` entfernt `step_override` bei jedem Phasenwechsel.
 - `step_override`, `phase_skips`, `reconcile_result` sind per `set-field`
@@ -24,7 +24,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-FOOTER_GATE = HOOKS_DIR / "footer_gate.py"
 
 WF_NAME = "feat-514-override-wf"
 PROMPT_ID = "51451451-2222-3333-4444-555555555555"
@@ -94,38 +93,7 @@ def _message(command: str) -> str:
     )
 
 
-def _footer_gate(proj: Path, message: str) -> subprocess.CompletedProcess:
-    payload = json.dumps({
-        "session_id": "sess-514", "hook_event_name": "Stop", "cwd": str(proj),
-        "last_assistant_message": message, "prompt_id": PROMPT_ID,
-    })
-    env = dict(os.environ)
-    env.pop("OPENSPEC_FRAMEWORK", None)
-    env["CLAUDE_PROJECT_DIR"] = str(proj)
-    env["OPENSPEC_ACTIVE_WORKFLOW"] = WF_NAME
-    env["HOME"] = str(proj / "_home")
-    return subprocess.run([sys.executable, str(FOOTER_GATE)], input=payload,
-                          capture_output=True, text=True, env=env, cwd=str(proj), timeout=60)
-
-
 # --- AC-14 ------------------------------------------------------------------
-
-def test_footer_gate_uses_step_override(tmp_path):
-    wf = _workflow_mod()
-    data = _data(step_override=dict(VALID_OVERRIDE))
-    assert wf.next_step(data) == "/50-implement"
-    assert wf.expected_footer_command(data) == "/50-implement #514"
-
-    # Footer-Gate (Stop-Hook): Override-Befehl wird akzeptiert ...
-    proj = _project(tmp_path / "ok", step_override=dict(VALID_OVERRIDE))
-    res = _footer_gate(proj, _message("/50-implement #514"))
-    assert res.returncode == 0, f"stderr={res.stderr!r}"
-
-    # ... der Normalschritt dagegen blockiert
-    proj = _project(tmp_path / "normal", step_override=dict(VALID_OVERRIDE))
-    res = _footer_gate(proj, _message("/40-tdd-red #514"))
-    assert res.returncode == 2, f"Exit 2 erwartet, war {res.returncode}. stderr={res.stderr!r}"
-    assert "/50-implement" in res.stderr
 
 
 # --- AC-15 ------------------------------------------------------------------
@@ -188,3 +156,10 @@ def test_protected_fields_reject_set_field(tmp_path):
         assert res.returncode == 1, f"{field}: Exit 1 erwartet, war {res.returncode}"
         assert _state_file(proj).read_text() == before, f"{field}: State geaendert"
         assert field not in json.loads(_state_file(proj).read_text())
+
+
+def test_expected_footer_command_uses_step_override():
+    wf = _workflow_mod()
+    data = _data(step_override=dict(VALID_OVERRIDE))
+    assert wf.next_step(data) == "/50-implement"
+    assert wf.expected_footer_command(data) == "/50-implement #514"

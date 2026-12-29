@@ -13,12 +13,9 @@ Teil B (AC-8 … AC-13): `workflow.py phase phase7_validate` prüft Verdict und
 Dialog-Nachweis heute erst ab `phase8_complete`. Künftig greift die Prüfung
 schon beim Wechsel nach Phase 7; das Evidence-Gate (#447) bleibt an Phase 8.
 
-Teil C (AC-14, AC-15): Die Blockmeldung von `footer_gate.py` nennt künftig
-Workflow, Phase, Phasenbezeichnung und Grund; der Fail-open-Pfad bleibt.
-
 Muster: echte Hooks als Subprozess gegen hermetische tmp_path-Projekte
 (Vorbilder: test_spec_freeze_partial_hash_439.py, test_adversary_evidence_gate_253.py,
-test_evidence_gate_447.py, test_footer_gate_234.py). Alias-Tests importieren
+test_evidence_gate_447.py). Alias-Tests importieren
 `alias_sync` direkt und führen den Inline-Befehl per Shell aus.
 
 Fixture-Hygiene (wie test_red_marker_phase_gate_f004.py): Workflow-Typ
@@ -62,7 +59,6 @@ HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 SKILLS_DIR = REPO_ROOT / "skills"
 COMMANDS_DIR = REPO_ROOT / ".claude" / "commands"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-FOOTER_GATE = HOOKS_DIR / "footer_gate.py"
 
 sys.path.insert(0, str(HOOKS_DIR))
 import alias_sync  # noqa: E402
@@ -609,62 +605,3 @@ def _footer_message(du_line: "str | None") -> str:
     return msg
 
 
-def _run_footer(proj: Path, message: str) -> subprocess.CompletedProcess:
-    payload = json.dumps({
-        "session_id": "sess-fix-schritte", "hook_event_name": "Stop",
-        "cwd": str(proj), "prompt_id": FOOTER_PROMPT_ID,
-        "last_assistant_message": message,
-    })
-    env = _base_env()
-    env["CLAUDE_PROJECT_DIR"] = str(proj)
-    env["OPENSPEC_ACTIVE_WORKFLOW"] = WF
-    env["HOME"] = str(proj.parent / "home")
-    return subprocess.run([sys.executable, str(FOOTER_GATE)], input=payload,
-                          capture_output=True, text=True, env=env, cwd=str(proj),
-                          timeout=60)
-
-
-def test_footer_block_names_phase_and_reason(tmp_path):
-    """AC-14 — GIVEN ein Workflow in `phase6b_adversary` und eine Antwort, die mit
-    `❗ Du: /60-validate` endet
-    WHEN der Stop-Hook `footer_gate.py` läuft
-    THEN Exit 2 und stderr enthält `FUSSZEILE FALSCH`, den Workflow-Namen,
-    `phase6b_adversary`, `Adversary Verification` und den Satz, dass diese Phase
-    nur `/50-implement` verlässt."""
-    proj = _footer_project(tmp_path, state={"current_phase": "phase6b_adversary"})
-    r = _run_footer(proj, _footer_message("❗ Du: /60-validate"))
-    assert r.returncode == 2, f"Exit 2 erwartet, war {r.returncode}: {r.stderr!r}"
-    err = r.stderr
-    assert "FUSSZEILE FALSCH" in err, err
-    assert WF in err, f"Workflow-Name fehlt in der Meldung: {err!r}"
-    assert "phase6b_adversary" in err, f"Phase fehlt in der Meldung: {err!r}"
-    assert "Adversary Verification" in err, f"Phasenbezeichnung fehlt: {err!r}"
-    assert re.search(r"(?s)nur\W{0,3}/50-implement.{0,40}verl(ä|ae)sst"
-                     r"|verl(ä|ae)sst.{0,40}nur\W{0,3}/50-implement", err), (
-        f"Grund 'diese Phase verlässt nur /50-implement' fehlt: {err!r}"
-    )
-
-
-@pytest.mark.parametrize("case", ["missing_state", "corrupt_state", "freetext_step",
-                                  "no_du_line"])
-def test_footer_fail_open_unchanged(tmp_path, case):
-    """AC-15 — GIVEN ein fehlender oder unlesbarer Workflow-State, ein Freitext-Schritt
-    (`phase3_spec` mit gesetztem `spec_file`) oder eine Antwort ohne ❗Du-Zeile
-    WHEN der Stop-Hook läuft
-    THEN Exit 0 und keine Meldung (stderr leer)."""
-    du = "❗ Du: /60-validate"
-    if case == "missing_state":
-        proj, msg = _footer_project(tmp_path, state=None), _footer_message(du)
-    elif case == "corrupt_state":
-        proj = _footer_project(tmp_path, state='{"name": "x", "current_phase"')
-        msg = _footer_message(du)
-    elif case == "freetext_step":
-        proj = _footer_project(tmp_path, state={"current_phase": "phase3_spec",
-                                                "spec_file": "docs/specs/s.md"})
-        msg = _footer_message(du)
-    else:
-        proj = _footer_project(tmp_path, state={"current_phase": "phase6b_adversary"})
-        msg = _footer_message(None)
-    r = _run_footer(proj, msg)
-    assert r.returncode == 0, f"{case}: Exit 0 erwartet, war {r.returncode}: {r.stderr!r}"
-    assert r.stderr == "", f"{case}: keine Meldung erwartet: {r.stderr!r}"

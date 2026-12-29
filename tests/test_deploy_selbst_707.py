@@ -3,11 +3,6 @@
 Spec: docs/specs/feat-707-deploy-selbst.md (AC-1 bis AC-8).
 
 Vertraege, die diese Tests festlegen (aus der Spec):
-- Neuer PreToolUse-Hook `core/hooks/skill_gate.py` (Matcher `Skill`): Payload aus
-  stdin-JSON, Env-Fallback `CLAUDE_TOOL_NAME`/`CLAUDE_TOOL_INPUT`; Skill-Name aus
-  `tool_input["skill"]`, normalisiert ohne fuehrendes `/` und ohne
-  `agent-os-openspec:`. `70-deploy` nur bei `workflow.deploy_autonomous() is True`
-  (Exit 0), sonst Exit 2 mit deutscher Meldung (PO, `/70-deploy`). Alles andere Exit 0.
 - `skills/70-deploy/SKILL.md`: `disable-model-invocation: false`; der Alias bleibt
   Vollkopie (feste Liste in `alias_sync`).
 - `deploy_autonomous()`: in einer Worktree-Sitzung gilt der gemergte Stand
@@ -34,7 +29,6 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
-SKILL_GATE = HOOKS_DIR / "skill_gate.py"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
 SCRIPTS = REPO_ROOT / "scripts"
 SKILLS_DIR = REPO_ROOT / "skills"
@@ -85,21 +79,6 @@ def _project(tmp_path: Path, config: "str | None") -> Path:
     return proj
 
 
-def _run_gate(proj: Path, payload, *, stdin_raw: "str | None" = None,
-              env_extra: "dict | None" = None) -> subprocess.CompletedProcess:
-    env = _clean_env(CLAUDE_PROJECT_DIR=str(proj), HOME=str(proj / "_home"))
-    if env_extra:
-        env.update(env_extra)
-    stdin = stdin_raw if stdin_raw is not None else json.dumps(payload)
-    return subprocess.run([sys.executable, str(SKILL_GATE)], input=stdin,
-                          capture_output=True, text=True, env=env, cwd=str(proj),
-                          timeout=30)
-
-
-def _skill_payload(name: str, args: str = "#42") -> dict:
-    return {"tool_name": "Skill", "tool_input": {"skill": name, "args": args}}
-
-
 def _alias_sync():
     if str(HOOKS_DIR) not in sys.path:
         sys.path.insert(0, str(HOOKS_DIR))
@@ -116,10 +95,6 @@ def _load_script(name: str):
 
 def _hooks_json() -> dict:
     return json.loads((REPO_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
-
-
-def _skill_groups(pretool_groups: list) -> list:
-    return [g for g in pretool_groups if g.get("matcher") == "Skill"]
 
 
 def _group_mentions(group: dict, needle: str) -> bool:
@@ -190,87 +165,11 @@ def _deploy_autonomous_in(cwd: Path, home: Path, project_dir: "Path | None" = No
 
 # --- AC-1 -------------------------------------------------------------------
 
-@pytest.mark.parametrize("config,skill", [
-    (CFG_AUTO_MISSING, "70-deploy"),
-    (CFG_AUTO_FALSE, "70-deploy"),
-    (CFG_AUTO_STRING, "70-deploy"),
-    (CFG_INVALID, "70-deploy"),
-    (None, "70-deploy"),
-    (CFG_AUTO_FALSE, "agent-os-openspec:70-deploy"),
-    (CFG_AUTO_FALSE, "/70-deploy"),
-    (CFG_AUTO_MISSING, "/agent-os-openspec:70-deploy"),
-], ids=["fehlt", "false", "string-true", "unlesbar", "keine-config",
-        "plugin-praefix", "slash", "slash-plugin-praefix"])
-def test_blocks_70_deploy_without_autonomous(tmp_path, config, skill):
-    assert SKILL_GATE.exists(), "core/hooks/skill_gate.py fehlt"
-    proj = _project(tmp_path, config)
-    res = _run_gate(proj, _skill_payload(skill))
-    assert res.returncode == 2, (res.returncode, res.stdout, res.stderr)
-    assert "PO" in res.stderr, res.stderr
-    assert "/70-deploy" in res.stderr, res.stderr
-
 
 # --- AC-2 -------------------------------------------------------------------
 
-@pytest.mark.parametrize("skill", ["70-deploy", "agent-os-openspec:70-deploy", "/70-deploy"])
-def test_allows_70_deploy_with_autonomous_true(tmp_path, skill):
-    assert SKILL_GATE.exists(), "core/hooks/skill_gate.py fehlt"
-    proj = _project(tmp_path, CFG_AUTO_TRUE)
-    res = _run_gate(proj, _skill_payload(skill))
-    assert res.returncode == 0, (res.returncode, res.stdout, res.stderr)
-
 
 # --- AC-3 -------------------------------------------------------------------
-
-@pytest.mark.parametrize("payload", [
-    _skill_payload("60-validate"),
-    _skill_payload("agent-os-openspec:50-implement"),
-    _skill_payload("/00-intake", "#1"),
-    _skill_payload("70-deploy-extra"),
-    {"tool_name": "Bash", "tool_input": {"command": "echo /70-deploy"}},
-    {"tool_name": "Read", "tool_input": {"file_path": "/tmp/x"}},
-], ids=["60-validate", "plugin-50", "slash-00", "aehnlicher-name", "bash", "read"])
-def test_other_skills_and_tools_always_allowed(tmp_path, payload):
-    assert SKILL_GATE.exists(), "core/hooks/skill_gate.py fehlt"
-    proj = _project(tmp_path, CFG_AUTO_FALSE)
-    res = _run_gate(proj, payload)
-    assert res.returncode == 0, (payload, res.returncode, res.stdout, res.stderr)
-
-
-@pytest.mark.parametrize("stdin_raw", [
-    "",
-    "{not json",
-    json.dumps({"tool_name": "Skill", "tool_input": "kaputt"}),
-    json.dumps({"tool_name": "Skill", "tool_input": {"args": "#1"}}),
-    json.dumps({"tool_name": "Skill", "tool_input": {"skill": None}}),
-    json.dumps({"tool_name": "Bash"}),
-    json.dumps([1, 2, 3]),
-], ids=["leer", "kein-json", "input-string", "ohne-skill", "skill-none", "bash-ohne-input",
-        "liste"])
-def test_malformed_payload_non_deploy_allowed(tmp_path, stdin_raw):
-    assert SKILL_GATE.exists(), "core/hooks/skill_gate.py fehlt"
-    proj = _project(tmp_path, CFG_AUTO_FALSE)
-    res = _run_gate(proj, None, stdin_raw=stdin_raw)
-    assert res.returncode == 0, (stdin_raw, res.returncode, res.stdout, res.stderr)
-
-
-def test_payload_env_fallback(tmp_path):
-    assert SKILL_GATE.exists(), "core/hooks/skill_gate.py fehlt"
-    proj = _project(tmp_path, CFG_AUTO_FALSE)
-    deploy_env = {"CLAUDE_TOOL_NAME": "Skill",
-                  "CLAUDE_TOOL_INPUT": json.dumps({"skill": "70-deploy", "args": "#42"})}
-    res = _run_gate(proj, None, stdin_raw="", env_extra=deploy_env)
-    assert res.returncode == 2, (res.returncode, res.stdout, res.stderr)
-    assert "/70-deploy" in res.stderr, res.stderr
-
-    other_env = {"CLAUDE_TOOL_NAME": "Skill",
-                 "CLAUDE_TOOL_INPUT": json.dumps({"skill": "60-validate"})}
-    res = _run_gate(proj, None, stdin_raw="", env_extra=other_env)
-    assert res.returncode == 0, (res.returncode, res.stdout, res.stderr)
-
-    proj_true = _project(_sub(tmp_path, "t"), CFG_AUTO_TRUE)
-    res = _run_gate(proj_true, None, stdin_raw="", env_extra=deploy_env)
-    assert res.returncode == 0, (res.returncode, res.stdout, res.stderr)
 
 
 # --- AC-4 -------------------------------------------------------------------
@@ -324,31 +223,17 @@ def test_committed_alias_not_stale():
 
 # --- AC-5 -------------------------------------------------------------------
 
-def test_hooks_json_registers_skill_gate():
-    pre = _hooks_json()["hooks"]["PreToolUse"]
-    groups = _skill_groups(pre)
-    assert len(groups) == 1, groups
-    assert _group_mentions(groups[0], "skill_gate.py"), groups[0]
-    cmds = [h["command"] for h in groups[0]["hooks"]]
-    assert any(re.match(r"^\$\{CLAUDE_PLUGIN_ROOT\}/core/hooks/skill_gate\.py", c) for c in cmds), cmds
-
 
 def test_cloud_hooks_in_sync():
     res = subprocess.run([sys.executable, str(SCRIPTS / "sync_cloud_hooks.py"), "--check"],
                          capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=60)
     assert res.returncode == 0, (res.stdout, res.stderr)
-    settings = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
-    groups = _skill_groups(settings["hooks"]["PreToolUse"])
-    assert len(groups) == 1, groups
-    assert _group_mentions(groups[0], "skill_gate.py"), groups[0]
 
 
 def test_consumer_hooks_mirror():
     mod = _load_script("sync_cloud_hooks")
     block = mod.consumer_hooks(_hooks_json())
-    groups = _skill_groups(block["PreToolUse"])
-    assert len(groups) == 1, groups
-    assert _group_mentions(groups[0], "skill_gate.py"), groups[0]
+    assert "skill_gate.py" not in json.dumps(block), block
 
 
 # --- AC-6 -------------------------------------------------------------------
@@ -410,45 +295,6 @@ def test_non_worktree_unchanged(tmp_path):
 def test_origin_revocation_wins(tmp_path):
     _, main, wt = _git_setup(tmp_path, origin_cfg=CFG_AUTO_FALSE, main_cfg=CFG_AUTO_TRUE)
     assert _deploy_autonomous_in(wt, main / "_home", project_dir=wt) == "False"
-
-
-def _call_gate_inprocess(monkeypatch, proj: Path, payload: dict, autonomous: bool) -> int:
-    if str(HOOKS_DIR) not in sys.path:
-        sys.path.insert(0, str(HOOKS_DIR))
-    import workflow  # noqa: PLC0415
-    monkeypatch.setattr(workflow, "deploy_autonomous", lambda: autonomous)
-    sys.modules.pop("skill_gate", None)
-    spec = importlib.util.spec_from_file_location("skill_gate", SKILL_GATE)
-    gate = importlib.util.module_from_spec(spec)
-    sys.modules["skill_gate"] = gate
-    spec.loader.exec_module(gate)
-    if hasattr(gate, "deploy_autonomous"):
-        monkeypatch.setattr(gate, "deploy_autonomous", lambda: autonomous)
-    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
-    try:
-        rc = gate.main()
-    except SystemExit as exc:
-        rc = exc.code
-    finally:
-        sys.modules.pop("skill_gate", None)
-    return 0 if rc is None else int(rc)
-
-
-def test_skill_gate_uses_deploy_autonomous(tmp_path, monkeypatch):
-    assert SKILL_GATE.exists(), "core/hooks/skill_gate.py fehlt"
-    assert "deploy_autonomous" in SKILL_GATE.read_text(encoding="utf-8")
-    for key in ("CLAUDE_TOOL_NAME", "CLAUDE_TOOL_INPUT"):
-        monkeypatch.delenv(key, raising=False)
-
-    # Config sagt false, die Funktion sagt True -> erlaubt (Funktion ist die Quelle)
-    proj_false = _project(_sub(tmp_path, "f"), CFG_AUTO_FALSE)
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(proj_false))
-    assert _call_gate_inprocess(monkeypatch, proj_false, _skill_payload("70-deploy"), True) == 0
-
-    # Config sagt true, die Funktion sagt False -> blockiert
-    proj_true = _project(_sub(tmp_path, "t"), CFG_AUTO_TRUE)
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(proj_true))
-    assert _call_gate_inprocess(monkeypatch, proj_true, _skill_payload("70-deploy"), False) == 2
 
 
 # --- AC-7 -------------------------------------------------------------------

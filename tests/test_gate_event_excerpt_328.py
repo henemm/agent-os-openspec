@@ -57,20 +57,6 @@ def test_stdin_input_reaches_the_log_event(tmp_path):  # AC-1
     assert e["command_excerpt"] == "git commit -m wip"
 
 
-def test_real_edit_gate_logs_the_file_path_from_stdin(tmp_path):  # AC-2
-    (tmp_path / ".claude").mkdir()
-    payload = {"tool_name": "Edit", "tool_input": {"file_path": "src/app.py", "new_string": "x"}}
-    res = subprocess.run(
-        [sys.executable, str(HOOKS_DIR / "edit_gate.py")], input=json.dumps(payload),
-        capture_output=True, text=True, env=_env(tmp_path), cwd=str(tmp_path),
-    )
-    assert res.returncode == 2, res.stdout + res.stderr
-    events = [e for e in _events(tmp_path) if e["hook"] == "edit_gate"]
-    assert events, "edit_gate hat kein Ereignis geschrieben"
-    assert "src/app.py" in events[0]["command_excerpt"]
-    assert events[0]["tool"] == "Edit"
-
-
 def test_events_carry_the_framework_version(tmp_path):  # AC-3
     expected = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
     res = _gate_like(tmp_path, {"tool_name": "Bash", "tool_input": {"command": "ls"}})

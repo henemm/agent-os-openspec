@@ -13,8 +13,6 @@ Vertraege, die diese Tests festlegen:
   bleibt ungesetzt.
 - `_validate_transition` akzeptiert fuer phase6+ einen Skip-Eintrag mit
   unveraenderter Beleg-Datei als dritte Alternative zum RED-Nachweis.
-- edit_gate/tdd_enforcement bleiben unveraendert (AC-8 ist Regressionsschutz
-  und darf schon vor der Implementierung gruen sein).
 
 Jeder Negativ-Test endet mit einer Positiv-Kontrolle (gueltiger Aufruf gelingt),
 damit er nicht vakuum-gruen ist, solange `phase-skip` als unbekannter Befehl
@@ -37,8 +35,6 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-EDIT_GATE = HOOKS_DIR / "edit_gate.py"
-TDD_ENFORCEMENT = HOOKS_DIR / "tdd_enforcement.py"
 TDD_RED_CMD = REPO_ROOT / "core" / "commands" / "40-tdd-red.md"
 SYNC_SKILLS = REPO_ROOT / "scripts" / "sync_skills.py"
 
@@ -354,42 +350,6 @@ def test_validate_transition_accepts_skip_with_intact_evidence(tmp_path, monkeyp
     err6 = wf._validate_transition(dict(to_phase6), "phase6_implement")
     assert err6 and "RED" in err6, err6
 
-
-# --- AC-8 (Regressionsschutz, darf vor der Implementierung gruen sein) -------
-
-def _gate_run(script: Path, proj: Path, file_path: Path) -> subprocess.CompletedProcess:
-    payload = json.dumps({"tool_name": "Edit", "tool_input": {"file_path": str(file_path)},
-                          "cwd": str(proj)})
-    env = dict(os.environ)
-    env.pop("OPENSPEC_FRAMEWORK", None)
-    env.update({"CLAUDE_PROJECT_DIR": str(proj), "OPENSPEC_ACTIVE_WORKFLOW": WF_NAME,
-                "HOME": str(proj / "_home")})
-    return subprocess.run([sys.executable, str(script)], input=payload,
-                          capture_output=True, text=True, env=env, cwd=str(proj), timeout=60)
-
-
-def test_code_edit_after_skip_still_needs_red(tmp_path):
-    sha = hashlib.sha256(GREEN_OUTPUT.encode()).hexdigest()
-    skip_entry = {"phase": "phase5_tdd_red", "reason": GOOD_REASON,
-                  "evidence": EVIDENCE_REL, "evidence_sha256": sha,
-                  "at": "2026-12-02T10:00:00"}
-    proj = _project(tmp_path / "skip", phase="phase6_implement", phase_skips=[skip_entry])
-    target = proj / "src" / "app.py"
-    target.parent.mkdir(parents=True, exist_ok=True)
-
-    for script in (EDIT_GATE, TDD_ENFORCEMENT):
-        res = _gate_run(script, proj, target)
-        assert res.returncode == 2, (
-            f"{script.name}: Code-Edit nach Skip ohne RED muss blockiert sein, "
-            f"war {res.returncode}. stderr={res.stderr!r}")
-        assert "RED" in res.stderr, res.stderr
-
-    # Kontrolle: mit echtem RED-Marker laesst edit_gate denselben Edit zu —
-    # die Blockade oben kommt also vom RED-Check, nicht von etwas anderem.
-    ctrl = _project(tmp_path / "ctrl", phase="phase6_implement", red_test_done=True)
-    (ctrl / "src").mkdir(parents=True, exist_ok=True)
-    res = _gate_run(EDIT_GATE, ctrl, ctrl / "src" / "app.py")
-    assert res.returncode == 0, f"Kontrolle edit_gate: stderr={res.stderr!r}"
 
 
 # --- AC-9 -------------------------------------------------------------------

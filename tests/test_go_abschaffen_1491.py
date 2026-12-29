@@ -5,7 +5,6 @@ Spec: docs/specs/fast/go-abschaffen-1491.md
 - AC-1: `auto-green` gibt auch im Modus manual frei, wenn das GREEN-Artefakt gilt.
 - AC-2: ungueltiges Artefakt bzw. Stop-Lock -> `human` mit REASON, kein GREEN;
   `awaiting_human_approval` meldet in phase6 nie mehr „wartet auf PO“.
-- AC-3: `post_implementation_gate` sperrt nie wegen fehlendem „go“, in jedem Modus.
 - AC-4: kein Text in `core/` und `docs/bedienung.md` fordert mehr „go“ an.
 """
 
@@ -23,7 +22,6 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-GATE_PY = HOOKS_DIR / "post_implementation_gate.py"
 LISTENER_PY = HOOKS_DIR / "phase_listener.py"
 
 WF = "feat-1491-demo"
@@ -122,13 +120,6 @@ def _lock_path(proj: Path) -> Path:
     return proj / ".claude" / f"pending_validation_{WF}.json"
 
 
-def _write_old_lock(proj: Path) -> None:
-    _lock_path(proj).write_text(json.dumps({
-        "workflow": WF, "workflow_created": WF_CREATED,
-        "created": time.time() - 3 * 3600, "created_iso": "irrelevant",
-    }))
-
-
 # --- AC-1 -------------------------------------------------------------------
 
 @pytest.mark.parametrize("mode", ["manual", None, "auto"])
@@ -185,17 +176,6 @@ def test_awaiting_human_approval_never_in_phase6():
 
 
 # --- AC-3 -------------------------------------------------------------------
-
-@pytest.mark.parametrize("mode", ["manual", None, "auto"])
-def test_gate_never_blocks_for_missing_go(tmp_path, mode):
-    """AC-3: altes Lock, kein Marker -> Edit und Bash bleiben erlaubt, in jedem Modus."""
-    proj = _project(tmp_path, mode=mode)
-    _write_old_lock(proj)
-    for payload in ({"tool_name": "Edit", "tool_input": {"file_path": "src/foo.py"}},
-                    {"tool_name": "Bash", "tool_input": {"command": "echo hi > src/foo.py"}}):
-        res = _run([str(GATE_PY)], proj, stdin=json.dumps(payload))
-        assert res.returncode == 0, (payload, res.stdout, res.stderr)
-        assert "BLOCKED" not in res.stderr + res.stdout
 
 
 def test_typed_go_stays_harmless(tmp_path):

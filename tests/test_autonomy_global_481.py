@@ -29,7 +29,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-EDIT_GATE = HOOKS_DIR / "edit_gate.py"
 BASH_GATE = HOOKS_DIR / "bash_gate.py"
 
 ENV_VAR = "OPENSPEC_AUTONOMY"
@@ -76,13 +75,6 @@ def _autonomy_cli(proj: Path, home: Path, switch: "str | None"):
 def _token(proj: Path) -> None:
     from test_config_edit_schutz_473 import _token as token473  # noqa: PLC0415
     token473(proj)
-
-
-def _edit_gate(proj: Path, home: Path, tool: str, tool_input: dict):
-    payload = json.dumps({"tool_name": tool, "tool_input": tool_input})
-    return subprocess.run([sys.executable, str(EDIT_GATE)], input=payload,
-                          capture_output=True, text=True, env=_env(proj, home),
-                          cwd=str(proj), timeout=60)
 
 
 def _bash_gate(proj: Path, home: Path, command: str):
@@ -134,36 +126,6 @@ def test_project_entry_wins_over_env(tmp_path):
 
 
 # --- AC-3 -------------------------------------------------------------------
-
-def test_edit_gate_protects_user_settings(tmp_path):
-    """AC-3: Edit/Write auf ~/.claude/settings(.local).json -> Exit 2 + override; mit Token Exit 0."""
-    proj, home = _sandbox(tmp_path, NO_SECTION)
-    settings = home / ".claude" / "settings.json"
-    settings.write_text('{"env": {}}\n')
-    local = home / ".claude" / "settings.local.json"  # existiert nicht: Anlegen zaehlt
-    switch = '{"env": {"OPENSPEC_AUTONOMY": "auto"}}\n'
-    calls = [
-        ("settings.json Edit", "Edit",
-         {"file_path": str(settings), "old_string": '"env": {}',
-          "new_string": '"env": {"OPENSPEC_AUTONOMY": "auto"}'}),
-        ("settings.json Write", "Write",
-         {"file_path": str(settings), "content": switch}),
-        ("settings.local.json Write (neu)", "Write",
-         {"file_path": str(local), "content": switch}),
-    ]
-    wrong = []
-    for label, tool, tin in calls:
-        r = _edit_gate(proj, home, tool, tin)
-        if r.returncode != 2 or OVERRIDE_HINT not in r.stderr:
-            wrong.append(f"  ohne Token {label}: rc={r.returncode} (soll 2), "
-                         f"stderr={r.stderr.strip()[:160]!r}")
-    _token(proj)
-    for label, tool, tin in calls:
-        r = _edit_gate(proj, home, tool, tin)
-        if r.returncode != 0:
-            wrong.append(f"  mit Token {label}: rc={r.returncode} (soll 0), "
-                         f"stderr={r.stderr.strip()[:160]!r}")
-    _fail("AC-3", wrong)
 
 
 # --- AC-4 -------------------------------------------------------------------

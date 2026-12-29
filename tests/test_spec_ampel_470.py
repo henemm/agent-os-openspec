@@ -36,7 +36,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
 LISTENER_PY = HOOKS_DIR / "phase_listener.py"
-FOOTER_GATE_PY = HOOKS_DIR / "footer_gate.py"
 
 WF = "feat-470-demo"
 REL_SPEC = "docs/specs/demo.md"
@@ -477,36 +476,6 @@ def test_next_step_auto_only_with_green_ampel(inproc):
 
 
 # --- AC-16 ------------------------------------------------------------------
-
-def test_footer_gate_exit_zero_on_auto_step(tmp_path):
-    """AC-16: Auto-Schritt ist Freitext -> expected_footer_command reicht ihn durch,
-    footer_gate endet mit Exit 0 bei beliebiger Fusszeile."""
-    proj = _project(tmp_path)  # auto + gruen registriert, phase3_spec
-    env = _env(proj)
-    env["OPENSPEC_ACTIVE_WORKFLOW"] = WF
-
-    probe = subprocess.run(
-        [sys.executable, "-c",
-         "import sys, json; sys.path.insert(0, sys.argv[1]); import workflow; "
-         "d = json.load(open(sys.argv[2])); print(workflow.expected_footer_command(d))",
-         str(HOOKS_DIR), str(_wf_path(proj))],
-        capture_output=True, text=True, env=env, cwd=str(proj), timeout=60)
-    assert probe.stdout.strip() == AUTO_STEP, (probe.stdout, probe.stderr)
-
-    footers = [
-        "❗ Du: `/40-tdd-red #470` — falscher Befehl",
-        "❗ Du: `approved` — Freigabe",
-        "ℹ️ Nichts zu tun: Auto-Freigabe laeuft",
-        "Keine Fusszeile.",
-    ]
-    for footer in footers:
-        payload = {"session_id": "s470", "hook_event_name": "Stop", "cwd": str(proj),
-                   "prompt_id": "11111111-2222-3333-4444-555555555555",
-                   "last_assistant_message": f"Spec geschrieben.\n\n{footer}\n⚙ /30-write-spec"}
-        res = subprocess.run([sys.executable, str(FOOTER_GATE_PY)], input=json.dumps(payload),
-                             capture_output=True, text=True, env=env, cwd=str(proj),
-                             timeout=60)
-        assert res.returncode == 0, (footer, res.stderr)
 
 
 # --- AC-17 ------------------------------------------------------------------
@@ -1028,3 +997,18 @@ def test_regression_f010_oversized_or_special_briefing_rejected(tmp_path, monkey
     verdict, _r, _e = wf._auto_approve_decision()
     assert verdict == "human"
     assert _state(proj)["current_phase"] == "phase3_spec"
+
+
+def test_expected_footer_command_reicht_auto_schritt_durch(tmp_path):
+    """AC-16: Auto-Schritt ist Freitext -> expected_footer_command reicht ihn durch."""
+    proj = _project(tmp_path)  # auto + gruen registriert, phase3_spec
+    env = _env(proj)
+    env["OPENSPEC_ACTIVE_WORKFLOW"] = WF
+
+    probe = subprocess.run(
+        [sys.executable, "-c",
+         "import sys, json; sys.path.insert(0, sys.argv[1]); import workflow; "
+         "d = json.load(open(sys.argv[2])); print(workflow.expected_footer_command(d))",
+         str(HOOKS_DIR), str(_wf_path(proj))],
+        capture_output=True, text=True, env=env, cwd=str(proj), timeout=60)
+    assert probe.stdout.strip() == AUTO_STEP, (probe.stdout, probe.stderr)
