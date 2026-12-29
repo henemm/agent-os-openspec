@@ -11,7 +11,7 @@ Listens for keywords in user messages:
 Exit Codes: 0 always (never blocks, only updates state)
 """
 
-from hook_utils import setup_path, find_project_root, get_user_message, get_active_workflow_name, framework_disabled
+from hook_utils import setup_path, find_project_root, get_user_message, framework_disabled
 from hook_utils import read_state_json, atomic_write_json, UnsafeStateError
 setup_path()
 
@@ -517,7 +517,7 @@ def main():
     # Override token (works even without workflow)
     override_discarded = None
     if _matches(message, override, leading_only=True, max_extra_words=OVERRIDE_EXTRA_WORDS):
-        wf_name = get_active_workflow_name() or "__global__"
+        wf_name = "__global__"  # ohne Workflow (#1712, Teil 4h)
         if _create_override_token(wf_name):  # #425: keine falsche Erfolgsmeldung
             _notify(f"Override token created for workflow: {wf_name} {_trigger(message)}")
     else:

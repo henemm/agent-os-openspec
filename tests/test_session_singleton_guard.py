@@ -326,12 +326,6 @@ def _patch_project_root(monkeypatch, root: Path) -> None:
     monkeypatch.setattr(ssg, "find_project_root", lambda: root, raising=False)
 
 
-def _patch_active_workflow(monkeypatch, name: str, source: str = "file") -> None:
-    """resolve_active_workflow pinnen — an beiden moeglichen Bindungen."""
-    monkeypatch.setattr(hook_utils, "resolve_active_workflow", lambda: (name, source))
-    monkeypatch.setattr(ssg, "resolve_active_workflow", lambda: (name, source), raising=False)
-
-
 def _isolate_harness_home(monkeypatch, tmp_path: Path) -> Path:
     """Legt ein leeres Harness-Sessions-Verzeichnis unter tmp_path an.
 
@@ -345,7 +339,7 @@ def _isolate_harness_home(monkeypatch, tmp_path: Path) -> Path:
     return sessions
 
 
-def _heartbeat_env(monkeypatch, tmp_path: Path, workflow=("", "none")):
+def _heartbeat_env(monkeypatch, tmp_path: Path):
     """Vollstaendig hermetische Umgebung fuer Heartbeat-Tests.
 
     Returns (locks_dir, harness_sessions_dir).
@@ -355,7 +349,6 @@ def _heartbeat_env(monkeypatch, tmp_path: Path, workflow=("", "none")):
     locks.mkdir(parents=True, exist_ok=True)
     monkeypatch.setattr(ssg, "_locks_dir", lambda: locks)
     _patch_project_root(monkeypatch, tmp_path)
-    _patch_active_workflow(monkeypatch, workflow[0], workflow[1])
     sessions = _isolate_harness_home(monkeypatch, tmp_path)
     return locks, sessions
 
@@ -499,7 +492,7 @@ def test_heartbeat_updates_cwd_and_worktree(tmp_path, monkeypatch):
 
 def test_no_active_workflow_leaves_fields_absent(tmp_path, monkeypatch):
     """Test 14 (AC-10): Kein aktiver Workflow → keine der drei Felder, kein Crash."""
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("", "none"))
+    locks, _ = _heartbeat_env(monkeypatch, tmp_path)
     old = time.time() - 120
     lock = _write_lock(locks, last_seen=old, started_at=old,
                        agent_name="agent-os-openspec-9a")
@@ -1035,8 +1028,7 @@ def test_heartbeat_recreates_missing_lock_file(tmp_path, monkeypatch):
     Wurzel von #120: bisher stieg _heartbeat bei fehlender Datei mit `return`
     aus — eine einmal gereapte Session kam nie zurueck ins Register.
     """
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path,
-                              workflow=("fix-120-121-session-register", "file"))
+    locks, _ = _heartbeat_env(monkeypatch, tmp_path)
     lock = locks / "sess-abc.json"
     assert not lock.exists()
 
@@ -1208,8 +1200,7 @@ def test_claim_writes_fields_for_session_from_env(tmp_path, monkeypatch):
     Der Live-Befund dieses Workflows: zwei Issues (#120 UND #121), aber das
     Register zeigte per Regex nur '120'. Genau das behebt der Claim.
     """
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path,
-                              workflow=("fix-120-121-session-register", "file"))
+    locks, _ = _heartbeat_env(monkeypatch, tmp_path)
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-abc")
     lock = _write_lock(locks, issue="120")
 
@@ -1226,7 +1217,7 @@ def test_claim_records_empty_workflow_when_none_active(tmp_path, monkeypatch):
 
     Der Claim laeuft im /00-intake, also typischerweise VOR dem Workflow-Start.
     """
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("", "none"))
+    locks, _ = _heartbeat_env(monkeypatch, tmp_path)
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-abc")
     lock = _write_lock(locks)
 
@@ -1239,7 +1230,7 @@ def test_claim_records_empty_workflow_when_none_active(tmp_path, monkeypatch):
 
 def test_claim_falls_back_to_unique_cwd_match(tmp_path, monkeypatch):
     """AC-20: ohne Env-Var, aber genau EIN Eintrag mit passendem cwd."""
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("", "none"))
+    locks, _ = _heartbeat_env(monkeypatch, tmp_path)
     monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
     monkeypatch.chdir(tmp_path)
 
@@ -1257,7 +1248,7 @@ def test_claim_without_unique_target_changes_nothing(
     tmp_path, monkeypatch, capsys, cwd_matches
 ):
     """AC-21 / EB-8: kein Env-Treffer und 0 oder >=2 cwd-Kandidaten → No-Op."""
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("", "none"))
+    locks, _ = _heartbeat_env(monkeypatch, tmp_path)
     monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
     monkeypatch.chdir(tmp_path)
 
@@ -1284,7 +1275,7 @@ def test_claim_creates_entry_when_session_has_no_lock_file(tmp_path, monkeypatch
 
     Nutzt denselben A2-Helper — kein dritter Entstehungsweg fuer Eintraege.
     """
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("", "none"))
+    locks, _ = _heartbeat_env(monkeypatch, tmp_path)
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-neu")
     monkeypatch.chdir(tmp_path)
 
@@ -1319,7 +1310,7 @@ def test_hook_modes_stay_silent_while_claim_speaks(tmp_path, monkeypatch, capsys
     stdout-Ausgabe landet dort im Transcript. `claim` ist dagegen ein direkter
     CLI-Aufruf, bei dem Rueckmeldung gewollt ist.
     """
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("", "none"))
+    locks, _ = _heartbeat_env(monkeypatch, tmp_path)
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-abc")
 
     assert _run_register(_register_payload("sess-abc")) == 0
@@ -1360,7 +1351,7 @@ def _claimed_lock(locks: Path, *, issue: str, claim_wf: str) -> Path:
 
 def test_claim_survives_when_no_workflow_ever_active(tmp_path, monkeypatch):
     """AC-26 (Fall 1): claim_wf == '' und weiterhin kein Workflow → alles bleibt."""
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("", "none"))
+    locks, _ = _heartbeat_env(monkeypatch, tmp_path)
     lock = _claimed_lock(locks, issue="120,121", claim_wf="")
 
     assert _run_guard(_make_guard_payload("Edit", WORKTREE_CWD)) == 0
@@ -1377,8 +1368,7 @@ def test_regex_derivation_unchanged_without_claim(tmp_path, monkeypatch):
     Lock-Dateien aus der Zeit vor diesem Fix kennen weder issue_source noch
     issue_claim_workflow und muessen unveraendert weiterlaufen.
     """
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path,
-                              workflow=("feat-106-session-register", "file"))
+    locks, _ = _heartbeat_env(monkeypatch, tmp_path)
     old = time.time() - 120
     lock = _write_lock(locks, last_seen=old, started_at=old,
                        agent_name="agent-os-openspec-9a", issue="999")
@@ -1512,7 +1502,7 @@ def test_claim_reports_write_failure_instead_of_staying_silent(
     if os.geteuid() == 0:
         pytest.skip("root ignoriert Dateirechte")
 
-    locks, _ = _heartbeat_env(monkeypatch, tmp_path, workflow=("", "none"))
+    locks, _ = _heartbeat_env(monkeypatch, tmp_path)
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-abc")
     lock = _write_lock(locks)
     before = lock.read_text()

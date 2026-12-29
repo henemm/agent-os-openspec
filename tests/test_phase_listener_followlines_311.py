@@ -112,7 +112,7 @@ def _has_token(project: Path) -> bool:
     if not path.exists():
         return False
     data = json.loads(path.read_text())
-    return WF in data.get("tokens", {})
+    return "__global__" in data.get("tokens", {})  # ohne Workflow (#1712, Teil 4h)
 
 
 def _json_stdout(res: subprocess.CompletedProcess) -> dict:

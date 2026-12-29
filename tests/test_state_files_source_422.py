@@ -496,28 +496,6 @@ def test_session_guard_schreibt_nie_durch_verweis(tmp_path, richtung):
 # AC-10: active_workflow als Verweis → Fallback settings.local.json
 # --------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_active_workflow_verweis_wie_nicht_vorhanden_mit_fallback(tmp_path, richtung):
-    root = _sandbox(tmp_path)
-    for name in ("fremdwf", "eigenwf"):
-        (root / ".claude" / "workflows" / f"{name}.json").write_text(
-            json.dumps(dict(FAKE_STATE, name=name)))
-    (root / ".claude" / "settings.local.json").write_text(
-        json.dumps({"env": {"OPENSPEC_ACTIVE_WORKFLOW": "eigenwf"}}))
-    _ohne_vorhandene(root, "active_workflow")
-    _verweis(root, "active_workflow", richtung, "fremdwf\n")
-
-    r = _run_py(root, "import hook_utils\n"
-                      "print(*hook_utils.resolve_active_workflow())")
-    out = _out(r, root)
-    assert r.returncode == 0, f"{richtung}: rc={r.returncode}: {out[-400:]!r}"
-    name_quelle = r.stdout.strip().splitlines()[-1].split()
-    assert name_quelle[0] == "eigenwf", (
-        f"{richtung}: Name {name_quelle!r} (erwartet Fallback 'eigenwf')")
-    assert "active_workflow" in r.stderr, (
-        f"{richtung}: kein Log zum Fund: {r.stderr[:300]!r}")
-
-
 # --------------------------------------------------------------------- #
 # AC-11: Schreiber verändern ein Verweisziel nie
 # --------------------------------------------------------------------- #

@@ -251,95 +251,12 @@ def _assert_iso(value) -> None:
 # AC-1: grüner Testlauf → nur last_test_run, adversary_verdict byte-gleich
 # --------------------------------------------------------------------------
 
-GREEN_RUNS = [
-    pytest.param("python3 -m pytest -q tests/", "===== 5 passed in 0.12s =====\n",
-                 "pytest", id="pytest"),
-    pytest.param("npx jest --ci", "Tests:       5 passed, 5 total\n", "jest", id="jest"),
-    pytest.param("xcodebuild test -scheme App", "** TEST SUCCEEDED **\n",
-                 "xcodebuild", id="xcodebuild"),
-    pytest.param("go test ./...", "ok  \texample.com/app\t0.012s\n", "go test",
-                 id="go-test"),
-    # 'cargo test' enthält 'go test' als Teilstring — runner muss 'cargo test' sein
-    pytest.param("cargo test --all", "test result: ok. 5 passed; 0 failed; 0 ignored\n",
-                 "cargo test", id="cargo-test"),
-]
-
-
-@pytest.mark.parametrize("start_verdict", [None, "BROKEN:2 Findings offen"],
-                         ids=["verdict-null", "verdict-broken"])
-@pytest.mark.parametrize("source", ["tool_response", "legacy_tool_input"])
-@pytest.mark.parametrize("command,stdout,runner", GREEN_RUNS)
-def test_ac1_green_run_records_last_test_run_keeps_verdict(
-        tmp_path, command, stdout, runner, source, start_verdict):
-    proj = _make_project(tmp_path)
-    _write_workflow(proj, verdict=start_verdict)
-    before = _state(proj)
-
-    r = _post_bash(proj, command, stdout, source)
-
-    assert r.returncode == 0, r.stderr
-    after = _state(proj)
-    assert json.dumps(after["adversary_verdict"]) == json.dumps(start_verdict), (
-        "post_bash.py darf adversary_verdict nicht mehr schreiben")
-    run = after.get("last_test_run")
-    assert isinstance(run, dict), "last_test_run fehlt"
-    assert run.get("result") == "passed"
-    assert run.get("runner") == runner
-    _assert_iso(run.get("at"))
-    rest = {k: v for k, v in after.items() if k != "last_test_run"}
-    assert rest == before, "post_bash.py schreibt last_test_run und sonst nichts"
-
-
-def test_ac1_runner_is_indicator_not_command(tmp_path):
-    """`runner` ist der Indikator, nie der Befehl (der Inline-Credentials tragen kann)."""
-    proj = _make_project(tmp_path)
-    state_file = _write_workflow(proj)
-
-    r = _post_bash(proj, "DB_PASSWORD=geheim-253 python3 -m pytest -q",
-                   "== 3 passed in 0.5s ==\n")
-
-    assert r.returncode == 0, r.stderr
-    run = _state(proj).get("last_test_run")
-    assert isinstance(run, dict), "last_test_run fehlt"
-    assert run.get("runner") == "pytest"
-    assert "geheim-253" not in state_file.read_text()
 
 
 # --------------------------------------------------------------------------
 # AC-2: Fehler-Evidenz → last_test_run 'failed'; sonst State unberührt
 # --------------------------------------------------------------------------
 
-RED_RUNS = [
-    pytest.param("pytest -q", "== 2 failed, 3 passed in 1.2s ==\n", "pytest", id="pytest"),
-    pytest.param("npx jest", "Tests:       1 failed, 4 passed, 5 total\n", "jest",
-                 id="jest"),
-    pytest.param("xcodebuild test -scheme App", "** TEST FAILED **\n", "xcodebuild",
-                 id="xcodebuild"),
-    pytest.param("go test ./...",
-                 "--- FAIL: TestGate (0.00s)\nFAIL\nFAIL\texample.com/app\t0.01s\n",
-                 "go test", id="go-test"),
-    pytest.param("cargo test", "test result: FAILED. 4 passed; 1 failed; 0 ignored\n",
-                 "cargo test", id="cargo-test"),
-]
-
-
-@pytest.mark.parametrize("command,stdout,runner", RED_RUNS)
-def test_ac2_failure_evidence_records_failed_run(tmp_path, command, stdout, runner):
-    """Ein roter Lauf überschreibt einen alten grünen Hinweis; das Verdict bleibt."""
-    proj = _make_project(tmp_path)
-    _write_workflow(proj, verdict=VERIFIED, last_test_run={
-        "result": "passed", "runner": runner, "at": "2026-09-26T09:00:00"})
-
-    r = _post_bash(proj, command, stdout)
-
-    assert r.returncode == 0, r.stderr
-    after = _state(proj)
-    assert after["adversary_verdict"] == VERIFIED
-    run = after.get("last_test_run")
-    assert isinstance(run, dict), "last_test_run fehlt"
-    assert run.get("result") == "failed", "roter Lauf nicht als 'failed' vermerkt"
-    assert run.get("runner") == runner
-    _assert_iso(run.get("at"))
 
 
 def test_ac2_non_test_command_leaves_state_file_untouched(tmp_path):

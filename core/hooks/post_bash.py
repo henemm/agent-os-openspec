@@ -5,18 +5,15 @@ Post-Bash v3 — PostToolUse Hook for Bash
 Extensible post-execution hook. Base implementation is minimal.
 Module hooks (e.g., iOS build_lock_release) extend this via config.
 
-Der Test-Output kommt im PostToolUse-Payload unter `tool_response`
-(stdout/stderr), NICHT unter `tool_input` — der fruehere Zugriff auf
-tool_input["stdout"] war immer leer (gefunden bei der Analyse zu #77/#82).
-
-Beobachtung, kein Urteil (#253): ein erkannter Testlauf landet nur als
-Hinweis in `last_test_run`. `adversary_verdict` wird hier nie gelesen oder
-geschrieben — ein gruener Testlauf ersetzt den Adversary-Dialog nicht.
+Die Ausgabe kommt im PostToolUse-Payload unter `tool_response`
+(stdout/stderr), NICHT unter `tool_input` (gefunden bei #77/#82). Die frühere
+Testlauf-Erkennung (`last_test_run` im Workflow-State) ist entfallen
+(#1712, Teil 4h).
 
 Exit Codes: 0 always (never blocks)
 """
 
-from hook_utils import setup_path, find_project_root, get_tool_result, get_active_workflow_name, framework_disabled, strip_ansi, read_state_json, UnsafeStateError
+from hook_utils import setup_path, find_project_root, get_tool_result, framework_disabled
 setup_path()
 
 import json
@@ -26,26 +23,6 @@ import sys
 from pathlib import Path
 
 _root = find_project_root()
-
-# Fail-Guard: JEDE Fehler-Evidenz im Output macht den Lauf zu 'failed'.
-# Ohne diesen Guard wuerde '2 failed, 3 passed' ueber das 'passed'-Muster
-# faelschlich als gruen gewertet (False-Pass-Richtung, ausgeschlossen).
-_FAILURE_EVIDENCE_RE = re.compile(
-    r"\b[1-9]\d*\s+(?:failed|errors?)\b"
-    r"|--- FAIL:"
-    r"|^FAIL\b"
-    r"|\*\* TEST FAILED \*\*"
-    r"|test result: FAILED"
-    r"|[✖❌]"                       # xcbeautify-Marker (#275)
-    r"|\b[1-9]\d*\s+failures?\b",  # XCTest-Zaehler, '0 failures' zaehlt nicht
-    re.MULTILINE | re.IGNORECASE,
-)
-
-# #275/#273: Lauf ohne Bestandenes, aber mit Uebersprungenem ist nicht 'passed'.
-_PASS_COUNT_RE = re.compile(
-    r"\b[1-9]\d*\s+passed\b|Tests:.*passed|^ok\s+|test result: ok", re.MULTILINE
-)
-_SKIPPED_RE = re.compile(r"\b[1-9]\d*\s+(?:tests?\s+)?skipped\b")
 
 
 def _extract_stdout(payload: dict) -> str:
@@ -70,101 +47,6 @@ def _extract_stdout(payload: dict) -> str:
     tool_input = payload.get("tool_input") or {}
     legacy = tool_input.get("stdout", "")
     return legacy if isinstance(legacy, str) else ""
-
-
-def _detect_test_output(command: str, stdout: str, failed_exit: bool = False) -> None:
-    """Detect test framework output and record it as `last_test_run` (#253).
-
-    failed_exit (#403): Ereignis PostToolUseFailure — der Befehl endete mit Exit != 0.
-    """
-    # Only process test-like commands
-    test_indicators = ["pytest", "jest", "xcodebuild", "go test", "cargo test",
-                       "npm test", "yarn test", "vitest", "mocha"]
-    hits = [t for t in test_indicators if t in command]
-    if not hits:
-        return
-    # Laengster Treffer: 'cargo test' enthaelt 'go test' als Teilstring.
-    runner = max(hits, key=len)
-
-    if not stdout:
-        return
-
-    stdout = strip_ansi(stdout)  # ANSI darf Fehler-Evidenz nicht verdecken (#275)
-    if failed_exit:  # #403: Bash-Fehlschlag mit testlauf-artiger Ausgabe ist nie gruen
-        if (_FAILURE_EVIDENCE_RE.search(stdout) or _PASS_COUNT_RE.search(stdout)
-                or _SKIPPED_RE.search(stdout) or re.search(r"\berrors?\b", stdout, re.I)):
-            _record_test_run("failed", runner)
-        return
-    if _FAILURE_EVIDENCE_RE.search(stdout):
-        _record_test_run("failed", runner)  # alter gruener Hinweis bleibt nicht stehen
-        return
-
-    # Nichts bestanden, aber etwas uebersprungen: auch '** TEST SUCCEEDED **'
-    # macht daraus keinen gruenen Lauf (#275). Bleibt ein Hinweis (#253).
-    if not _PASS_COUNT_RE.search(stdout) and _SKIPPED_RE.search(stdout):
-        _record_test_run("skipped", runner)
-        return
-
-    # Check for framework-specific pass patterns (pytest, jest, xcodebuild, go, cargo)
-    pass_patterns = [
-        r"\b\d+\s+passed\b",
-        r"Tests:.*passed",
-        r"\*\* TEST SUCCEEDED \*\*",
-        r"^ok\s+",
-        r"test result: ok",
-    ]
-
-    if any(re.search(pattern, stdout, re.MULTILINE) for pattern in pass_patterns):
-        _record_test_run("passed", runner)
-    # Unbestimmbare Ausgabe: State bleibt unberuehrt.
-
-
-def _record_test_run(result: str, runner: str) -> None:
-    """Write `last_test_run` into the active workflow JSON — and nothing else.
-
-    `runner` is the test indicator, deliberately not the command itself (it
-    can carry inline credentials). Resolution is env/settings only (via
-    get_active_workflow_name) — the .active symlink is intentionally not used.
-    """
-    import tempfile
-    from datetime import datetime
-
-    def _atomic_write(wf_file: Path, data: dict) -> None:
-        fd, tmp = tempfile.mkstemp(dir=str(wf_file.parent), suffix=".tmp")
-        try:
-            with os.fdopen(fd, "w") as f:
-                json.dump(data, f, indent=2)
-            os.rename(tmp, str(wf_file))
-        except Exception:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-
-    name = get_active_workflow_name()
-    if not name:
-        return
-    wf_file = _root / ".claude" / "workflows" / f"{name}.json"
-    if wf_file.exists():
-        fd = None
-        try:
-            import herdr_bridge
-            fd = herdr_bridge._pp_flock(wf_file)  # #737: gemeinsame State-Sperre
-        except Exception:
-            fd = None
-        try:
-            data = read_state_json(wf_file, _root)
-            data["last_test_run"] = {
-                "result": result,
-                "runner": runner,
-                "at": datetime.now().isoformat(timespec="seconds"),
-            }
-            _atomic_write(wf_file, data)
-        except (OSError, json.JSONDecodeError, UnsafeStateError):
-            pass  # #416: bei Verweis still, nicht zurueckschreiben
-        finally:
-            if fd is not None:
-                os.close(fd)
 
 
 def _track_context(payload: dict) -> "str | None":
@@ -362,15 +244,10 @@ def main():
         sys.exit(0)
     # #1069: vor dem framework_disabled-Ausstieg, die Worktree-Pflicht gilt weiter.
     folder_note = _main_folder_note(payload, command)
-    # Testlauf-Erkennung gehoert zum Workflow; ohne ihn gibt es keine Phase,
-    # in die ein Test-Ergebnis gemeldet werden koennte (#132).
     if framework_disabled():
         _emit_notes(payload, [folder_note])
         sys.exit(0)
 
-    failed_exit = (payload.get("hook_event_name") == "PostToolUseFailure"
-                   or (not payload.get("tool_response") and bool(payload.get("error"))))
-    _detect_test_output(command, _extract_stdout(payload), failed_exit)
     _emit_notes(payload, [_announce_sub_issue(payload, command), _track_context(payload),
                           folder_note])
 

@@ -214,7 +214,7 @@ def test_ac4_e2e_plain_override_creates_token(tmp_path):
     res = _run_listener(project, wf, "override")
 
     assert res.returncode == 0
-    assert wf in _tokens(project), (
+    assert "__global__" in _tokens(project), (  # ohne Workflow (#1712, Teil 4h)
         f"Echtes Override muss wirken — stderr: {res.stderr!r}"
     )
 

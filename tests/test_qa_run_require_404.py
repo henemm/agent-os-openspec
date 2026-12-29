@@ -264,26 +264,6 @@ def _swallow(fn, *args):
 
 # --- AC-18: #403 ------------------------------------------------------------
 
-def test_post_tool_use_failure_records_failed(tmp_path):
-    """AC-18: PostToolUseFailure mit `error` -> last_test_run.result failed (ueberschreibt
-    ein altes passed); hooks.json registriert post_bash.py dort mit matcher Bash."""
-    root = _plain_project(tmp_path, "proj", None)
-    _patch_state(root, last_test_run={"result": "passed", "runner": "pytest",
-                                      "at": "2026-11-26T09:00:00"})
-    payload = {"hook_event_name": "PostToolUseFailure", "tool_name": "Bash",
-               "tool_input": {"command": "python3 -m pytest tests/"},
-               "error": "Exit code 1\n... 1 failed, 2 passed in 0.1s"}
-    r = _run("post_bash.py", [], root, stdin=json.dumps(payload))
-    assert r.returncode == 0, _out(r)
-    assert (_state(root).get("last_test_run") or {}).get("result") == "failed", _state(root)
-
-    hooks = json.loads((REPO_ROOT / "hooks" / "hooks.json").read_text())["hooks"]
-    entries = hooks.get("PostToolUseFailure") or []
-    assert any(e.get("matcher") == "Bash"
-               and any("post_bash.py" in h.get("command", "") for h in e.get("hooks", []))
-               for e in entries), f"PostToolUseFailure/Bash -> post_bash.py fehlt: {entries}"
-
-
 # --- AC-19 / AC-20: Doku, Agenten, generierte Kopien ------------------------
 
 DOCS = ["core/commands/80-workflow.md", "core/agents/developer-agent.md",

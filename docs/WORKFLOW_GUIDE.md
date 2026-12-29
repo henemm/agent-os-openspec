@@ -253,11 +253,7 @@ Fehlt die Remote-Ref eines explizit gesetzten Zweigs, blockt das Gate; ein fehlg
 
 ### `post_bash.py` — Test-Detektor (PostToolUse Bash)
 
-Läuft **nachdem Claude einen Bash-Befehl ausgeführt hat**. Erkennt Test-Framework-Output:
-
-Frameworks: pytest, jest, xcodebuild, go test, cargo test, vitest, mocha
-
-Das Ergebnis landet nur als Hinweis in `last_test_run` (`result` passed/failed, `runner`, `at`). Ein Verdict setzt `post_bash.py` nicht — ein grüner Testlauf ersetzt den Adversary-Dialog nicht (#253). Das Verdict entsteht aus dem gestempelten Dialog-Artefakt (`/50-implement` Step 8, `qa_gate.py --checklist`).
+Läuft **nachdem Claude einen Bash-Befehl ausgeführt hat** und gibt nur Hinweise (Unter-Issue, Kontext, Hauptordner). Die frühere Testlauf-Erkennung (`last_test_run`) ist entfallen (#1712).
 
 ---
 
@@ -340,7 +336,6 @@ Welcher Workflow aktiv ist, ermitteln alle Hooks je Sitzung; `OPENSPEC_ACTIVE_WO
 | `test_artifacts` | Registrierte Artefakte (RED-Tests, Screenshots) |
 | `red_test_done` | Wurden RED-Tests durchgeführt? |
 | `adversary_verdict` | VERIFIED / BROKEN / AMBIGUOUS |
-| `last_test_run` | Letzter erkannter Testlauf (`post_bash.py`) — nur Hinweis, nicht gate-relevant |
 | `loc_delta_current` | Aktueller Code-Delta in Lines (Produktivcode, nur `added`) |
 | `loc_delta_test_current` | Aktueller Code-Delta in Lines (Testcode, nur `added`, eigenes Limit) |
 | `phase_log` | Timeline aller Phasen mit Zeiten |
@@ -426,10 +421,6 @@ Agent schreibt Code
 Agent führt pytest aus
     ↓ bash_gate.py: kein commit → ALLOW
 Tests laufen durch
-    ↓
-post_bash.py: pytest + "passed" erkannt
-    ↓
-last_test_run = passed (nur Hinweis — kein Verdict, öffnet keinen Commit)
 
 User tippt "go"
     ↓

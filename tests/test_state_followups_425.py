@@ -367,9 +367,9 @@ def test_f003_phase_listener_override_normalfall_meldet_erfolg(tmp_path):
     r = _run_listener(root, _hook_env(root))
     msg = _system_message(r)
     assert r.returncode == 0 and _kein_traceback(r), _out(r, root)[-400:]
-    assert f"Override token created for workflow: {WF}" in msg, msg[:300]
+    assert "Override token created for workflow: __global__" in msg, msg[:300]
     assert "WARNUNG" not in msg and "nicht geschrieben" not in msg, msg[:300]
-    r = _run_py(root, f"import override_token\nprint(override_token.has_valid_token({WF!r}))")
+    r = _run_py(root, f"import override_token\nprint(override_token.has_valid_token('__global__'))")
     assert _ergebnis_zeile(r) == "True", _out(r, root)[-300:]
 
 
