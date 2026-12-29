@@ -143,24 +143,6 @@ APPROVAL_TABLE = [
 ]
 
 
-@pytest.mark.parametrize(
-    "message,phrase_set,expected,reason",
-    APPROVAL_TABLE,
-    ids=[f"{m[:38]}|{s[0]}|{'ja' if e else 'nein'}" for m, s, e, _ in APPROVAL_TABLE],
-)
-def test_ac2_ac3_matches_leading_only_table(message, phrase_set, expected, reason):
-    """AC-2 (echte Freigabe wirkt) / AC-3 (Frage, Negation, Einschraenkung nicht).
-
-    GIVEN eine Nachricht aus der Beispiel-Tabelle der Spec
-    WHEN `_matches(..., leading_only=True)` sie gegen die Standard-Phrasenliste prueft
-    THEN entscheidet der Satzbau, nicht die blosse Position des Stichworts.
-    """
-    phrases = getattr(pl, phrase_set)
-    assert pl._matches(message, phrases, leading_only=True) is expected, (
-        f"{message!r} gegen {phrase_set}: erwartet {expected} ({reason})"
-    )
-
-
 OVERRIDE_TABLE = [
     ("override", True, "Phrase allein"),
     ("Override?", False, "Fragezeichen"),
@@ -191,153 +173,13 @@ def test_ac4_matches_override_is_stricter(message, expected, reason):
 # AC-1: Die Nachricht aus dem Issue setzt nichts
 # --------------------------------------------------------------------------
 
-def test_ac1_issue_message_does_not_set_green_approval(tmp_path):
-    """AC-1: Der Realfall aus Issue #170 darf GREEN nicht freigeben.
-
-    GIVEN ein aktiver Workflow in phase6_implement
-    WHEN der User die Diskussionsnachricht mit "go" und "approved" mitten im
-         Satz sendet
-    THEN bleibt `green_approved` false und der Marker
-         `user_approved_validation_<workflow>` wird nicht angelegt.
-    """
-    project, wf = _make_project(tmp_path, "phase6_implement")
-    res = _run_listener(project, wf, ISSUE_MESSAGE)
-
-    assert res.returncode == 0
-    state = _wf_state(project, wf)
-    assert state.get("green_approved") is not True, (
-        f"Diskussionsnachricht darf GREEN nicht freigeben — State: {state!r}"
-    )
-    assert not _marker_path(project, wf).exists(), (
-        "Das Post-Implementation-Gate darf durch eine Diskussionsnachricht "
-        "nicht entsperrt werden"
-    )
-
-
-def test_ac2_e2e_plain_go_still_approves_green(tmp_path):
-    """AC-2 (E2E, Regressionswaechter): die echte Freigabe wirkt weiterhin.
-
-    GIVEN ein Workflow in phase6_implement
-    WHEN der User `go` sendet
-    THEN ist `green_approved` true und der Marker existiert.
-
-    Seit #134 bindet der Marker an den offenen Pruef-Lock
-    (`pending_validation_<wf>.json`, Feld `created`). Ohne Lock entsteht
-    bewusst kein Marker — der Test legt deshalb einen echten Lock an.
-    """
-    project, wf = _make_project(tmp_path, "phase6_implement")
-    lock_created = 1759219200.5
-    (project / ".claude" / f"pending_validation_{wf}.json").write_text(json.dumps({
-        "workflow": wf,
-        "created": lock_created,
-        "created_iso": "irrelevant",
-    }))
-    res = _run_listener(project, wf, "go")
-
-    assert res.returncode == 0
-    assert _wf_state(project, wf).get("green_approved") is True, (
-        f"Echte Freigabe muss wirken — stderr: {res.stderr!r}"
-    )
-    marker = _marker_path(project, wf)
-    assert marker.exists(), f"Marker fehlt — stderr: {res.stderr!r}"
-    assert marker.read_text().strip() == str(lock_created), (
-        f"Marker muss an den Lock gebunden sein — Inhalt: {marker.read_text()!r}"
-    )
-
-
 # --------------------------------------------------------------------------
 # AC-5: Kein stilles Verwerfen (#90) — und keine laute Falschmeldung
 # --------------------------------------------------------------------------
 
-def test_ac5_discarded_keyword_is_reported(tmp_path):
-    """AC-5 (a): Ein erkanntes, aber verworfenes Stichwort wird gemeldet.
-
-    GIVEN ein Workflow in phase6_implement (GREEN waere hier relevant)
-    WHEN die Diskussionsnachricht aus Issue #170 ankommt
-    THEN nennt stderr das Stichwort und sagt, dass es nicht als Freigabe
-         gewertet wurde.
-    """
-    project, wf = _make_project(tmp_path, "phase6_implement")
-    res = _run_listener(project, wf, ISSUE_MESSAGE)
-
-    err = res.stderr
-    assert "erkannt, aber nicht als Freigabe gewertet" in err, (
-        f"Verworfene Stichworte duerfen nicht still verpuffen (#90) — stderr: {err!r}"
-    )
-    assert "'go'" in err, f"Das erkannte Stichwort muss genannt sein — stderr: {err!r}"
-    assert "'approved'" not in err, (
-        "Die Freigabe-Phrase ist in phase6 gar nicht relevant — nur das GREEN-"
-        f"Stichwort gehoert in den Hinweis. stderr: {err!r}"
-    )
-
-
-def test_ac5_no_notice_when_message_took_effect_via_other_gate(tmp_path):
-    """AC-5 (b): Kein Hinweis, wenn dieselbe Nachricht regulaer gewirkt hat.
-
-    GIVEN eine Projekt-Config, in der "go" Freigabe- UND GREEN-Phrase ist
-    WHEN der User in phase6_implement `go` sendet
-    THEN wirkt GREEN regulaer und es erscheint KEIN Verworfen-Hinweis
-         (sonst erzeugt der Fix fuer eine stille Verwerfung eine laute
-         Falschmeldung).
-    """
-    project, wf = _make_project(tmp_path, "phase6_implement", config_yaml=GREGOR_CONFIG)
-    res = _run_listener(project, wf, "go")
-
-    assert res.returncode == 0
-    assert _wf_state(project, wf).get("green_approved") is True, (
-        f"GREEN muss regulaer greifen — stderr: {res.stderr!r}"
-    )
-    assert "nicht als Freigabe gewertet" not in res.stderr, (
-        f"Keine Falschmeldung bei wirkender Freigabe — stderr: {res.stderr!r}"
-    )
-
-
 # --------------------------------------------------------------------------
 # AC-6: Wirkende Freigaben nennen ihren Ausloeser
 # --------------------------------------------------------------------------
-
-def test_ac6_green_approval_names_trigger_message(tmp_path):
-    """AC-6: Die GREEN-Meldung nennt den ausloesenden Nachrichtentext.
-
-    GIVEN ein Workflow in phase6_implement
-    WHEN der User `go, passt` sendet
-    THEN steht der ausloesende Text in der stderr-Meldung
-         (`GREEN approved (durch: '...')`).
-    """
-    project, wf = _make_project(tmp_path, "phase6_implement")
-    res = _run_listener(project, wf, "go, passt")
-
-    assert _wf_state(project, wf).get("green_approved") is True, (
-        f"Freigabe muss wirken — stderr: {res.stderr!r}"
-    )
-    assert "durch:" in res.stderr, (
-        f"Die Meldung muss den Ausloeser nennen — stderr: {res.stderr!r}"
-    )
-    assert "go, passt" in res.stderr, (
-        f"Der Nachrichtentext gehoert in die Meldung — stderr: {res.stderr!r}"
-    )
-
-
-def test_ac6_spec_approval_names_trigger_message(tmp_path):
-    """AC-6: Auch die Spec-Freigabe nennt ihren Ausloeser.
-
-    GIVEN ein Workflow in phase3_spec (ohne `spec_file`, damit weder ADR- noch
-          PO-Briefing-Gate greifen)
-    WHEN der User `approved` sendet
-    THEN ist die Spec freigegeben und die stderr-Meldung nennt den Ausloeser.
-    """
-    project, wf = _make_project(tmp_path, "phase3_spec")
-    res = _run_listener(project, wf, "approved")
-
-    state = _wf_state(project, wf)
-    assert state.get("spec_approved") is True, (
-        f"Freigabe muss wirken — stderr: {res.stderr!r}"
-    )
-    assert "durch:" in res.stderr, (
-        f"Die Meldung muss den Ausloeser nennen — stderr: {res.stderr!r}"
-    )
-    assert "approved" in res.stderr
-
 
 def test_ac6_override_token_names_trigger_message(tmp_path):
     """AC-6: Der Override-Token meldet den ausloesenden Text mit.

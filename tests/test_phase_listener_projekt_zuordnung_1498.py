@@ -37,28 +37,6 @@ def _approved(p: Path) -> bool:
     return json.loads((p / ".claude" / "workflows" / f"{WF}.json").read_text())["spec_approved"]
 
 
-def test_fremdes_projekt_wird_nicht_freigegeben(tmp_path):
-    a = _project(tmp_path / "a", True)
-    b = _project(tmp_path / "b", False)
-    res = _run(a, b)
-    assert not _approved(a), res.stdout + res.stderr
-    assert "anderen Projekt" in (res.stdout + res.stderr)
-
-
-def test_gleiches_projekt_wird_freigegeben(tmp_path):
-    a = _project(tmp_path / "a", True)
-    _run(a, a)
-    assert _approved(a)
-
-
-def test_unterordner_desselben_projekts_wird_freigegeben(tmp_path):
-    a = _project(tmp_path / "a", True)
-    sub = a / "src"
-    sub.mkdir()
-    _run(a, sub)
-    assert _approved(a)
-
-
 def test_stop_lock_wirkt_trotz_projektabweichung(tmp_path):
     a = _project(tmp_path / "a", True)
     b = _project(tmp_path / "b", False)

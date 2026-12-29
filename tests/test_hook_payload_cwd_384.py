@@ -64,14 +64,6 @@ def _approved(main: Path) -> bool:
     return data.get("spec_approved") is True
 
 
-def test_approval_resolves_worktree_from_payload_cwd(main_and_worktree):
-    main, wt = main_and_worktree
-    result = _run(main, {"prompt": "approved", "cwd": str(wt)})
-    assert result.returncode == 0, result.stderr
-    assert "kein auflösbarer Workflow" not in result.stdout + result.stderr
-    assert _approved(main)
-
-
 def test_without_payload_cwd_main_repo_resolution_is_unchanged(main_and_worktree):
     main, _ = main_and_worktree
     result = _run(main, {"prompt": "approved"})

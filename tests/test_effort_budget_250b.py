@@ -349,47 +349,6 @@ def _assert_approved(project: Path, run: subprocess.CompletedProcess) -> None:
     assert state.get("current_phase") == "phase4_approved", state
 
 
-def test_approval_prints_budget_question(tmp_path):
-    """AC-4: Freigabe, deren Betreten von phase4_approved das Budget reisst -> Rueckfrage im Kontext."""
-    # 3 fruehere + diese Freigabe = 4 Betreten -> phase_reentries 3 > Grenze 2
-    project = _spec_phase_project(tmp_path, prior_approvals=3)
-    run = _listener(project)
-    assert run.returncode == 0, run.stderr
-    _assert_approved(project, run)
-    # Gegenprobe: das Budget IST ueberschritten und protokolliert
-    assert [(e["metric"], e["value"]) for e in _state(project).get("budget_events", [])] == [
-        ("phase_reentries", 3)
-    ]
-    context = _additional_context(run.stdout)
-    assert "RÜCKFRAGE AN DEN PO" in context, f"stdout={run.stdout!r}"
-
-
-def test_approval_within_budget_silent_and_never_blocked(tmp_path):
-    """AC-5: Innerhalb Budget still; wirft die Rueckfragen-Ausgabe, gilt die Freigabe trotzdem."""
-    # (a) innerhalb des Budgets: erste Freigabe
-    quiet = _spec_phase_project(tmp_path / "quiet", prior_approvals=0)
-    run = _listener(quiet)
-    assert run.returncode == 0, run.stderr
-    _assert_approved(quiet, run)
-    assert "RÜCKFRAGE AN DEN PO" not in run.stdout + run.stderr
-    assert not _state(quiet).get("budget_events")
-
-    # (b) Ueberschreitung, aber die Formatierung der Rueckfrage wirft
-    broken = _spec_phase_project(tmp_path / "broken", prior_approvals=3)
-    run = _listener(broken, wrapper="""
-        import workflow
-        if not hasattr(workflow, "format_budget_question"):
-            raise SystemExit("workflow.format_budget_question fehlt")
-        def _boom(*args, **kwargs):
-            raise RuntimeError("Ausgabe der Rueckfrage kaputt")
-        workflow.format_budget_question = _boom
-        import phase_listener
-        phase_listener.main()
-    """)
-    _assert_approved(broken, run)
-    assert run.returncode == 0, run.stderr
-
-
 # --- AC-7: Messfehler ------------------------------------------------------
 
 

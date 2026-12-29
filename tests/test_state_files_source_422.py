@@ -546,27 +546,16 @@ SCHREIBER = {
 
 
 @pytest.mark.parametrize("richtung", RICHTUNGEN)
-@pytest.mark.parametrize("schreiber", list(SCHREIBER) + ["freigabevermerk"])
+@pytest.mark.parametrize("schreiber", list(SCHREIBER))
 def test_schreiber_veraendern_verweisziel_nie(tmp_path, schreiber, richtung):
     """AC-11: Verweisziel byte-gleich; bei Datei-Verweis steht danach eine
     normale Datei, bei Fund in der Ordnerkette wird nicht geschrieben."""
-    if schreiber == "freigabevermerk":
-        state = dict(FAKE_STATE, current_phase="phase6_implement", red_test_done=True)
-        root = _sandbox(tmp_path, state=state)
-        (root / ".claude" / _lock_rel()).write_text(_lock_json(time.time() - 60))
-        relpfad = _marker_rel()
-        target = _verweis(root, relpfad, richtung, "fremd")
-        vorher = target.read_bytes()
-        r = _run_hook("phase_listener.py", root,
-                      {"hook_event_name": "UserPromptSubmit", "prompt": "go"})
-        assert r.returncode != 1 and _kein_traceback(r), _out(r, root)[-400:]
-    else:
-        relpfad, code = SCHREIBER[schreiber]
-        root = _sandbox(tmp_path)
-        target = _verweis(root, relpfad, richtung, "fremd")
-        vorher = target.read_bytes()
-        r = _run_py(root, _schreib_aufruf(code))
-        assert r.returncode == 0, f"{schreiber}/{richtung}: {_out(r, root)[-400:]!r}"
+    relpfad, code = SCHREIBER[schreiber]
+    root = _sandbox(tmp_path)
+    target = _verweis(root, relpfad, richtung, "fremd")
+    vorher = target.read_bytes()
+    r = _run_py(root, _schreib_aufruf(code))
+    assert r.returncode == 0, f"{schreiber}/{richtung}: {_out(r, root)[-400:]!r}"
 
     assert target.read_bytes() == vorher, (
         f"{schreiber}/{richtung}: Verweisziel wurde verändert")

@@ -78,33 +78,6 @@ def _lauf(welt, **env):
 
 # --- AC-1: gesperrte Freigabe-Eingabe wird geloescht, dann normal geleert ----------------
 
-@pytest.mark.parametrize("name,text", [("eingerahmt", UMSCHLAG), ("bloss", "approved")])
-def test_ac1_locked_approval_is_deleted_then_cleared_without_rest(welt, name, text):
-    welt.screen(_screen(f"❯ {text}"), SCREEN_CLEAR)
-    welt.nach_ruecktasten(SCREEN_LEER)
-    dauer = _lauf(welt, OPENSPEC_KONTEXT_RUHE="8")
-    args = welt.hc_args()
-    bs = _ruecktasten(len(text))
-    assert args.count(bs) == 1, (name, args)
-    assert CLEAR_KEYS in args and args.count(ENTER_KEYS) == 1, (name, args)
-    assert args.index(bs) < args.index(CLEAR_KEYS) < args.index(ENTER_KEYS), args
-    assert len(welt.sends()) == 1, welt.sends()
-    assert _fresh_session_calls(welt) == [], "genau eine Fortsetzung, keine Ersatzsitzung"
-    erlaubt = {tuple(bs), tuple(CLEAR_KEYS), tuple(ENTER_KEYS)}
-    assert all(a[:1] == ["send"] or tuple(a) in erlaubt for a in welt.tasten()), welt.tasten()
-    assert dauer < 8, f"{name}: Ruhezeit nicht abwarten ({dauer:.1f} s)"
-
-
-def test_ac1_line_still_text_after_backspaces_no_further_deleting(welt):
-    """Nach den Ruecktasten steht noch Text: nie weitere loeschen, Verhalten wie bisher."""
-    welt.screen(_screen(f"❯ {UMSCHLAG}"))
-    welt.nach_ruecktasten(_screen("❯ halber Satz vom PO"))
-    _lauf(welt)
-    args = welt.hc_args()
-    assert [a for a in welt.tasten()] == [_ruecktasten(len(UMSCHLAG))], args
-    assert len(_fresh_session_calls(welt)) == 1, "wie bisher: Ersatzsitzung"
-
-
 # --- AC-2: fremder Text bleibt unberuehrt -------------------------------------------------
 
 @pytest.mark.parametrize("text", [

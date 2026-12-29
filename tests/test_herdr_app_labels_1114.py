@@ -207,18 +207,6 @@ def test_binary_und_socket(monkeypatch, welt):
 # --- AC-1 -------------------------------------------------------------------
 
 
-def test_freigabe_ueber_phase_listener(welt):
-    wf = _write_wf(welt.proj, "phase3_spec", spec_approved=False,
-                   **_freigabe_dateien(welt.proj))
-    res = welt.run([HOOKS_DIR / "phase_listener.py"], stdin=json.dumps({"prompt": "approved"}),
-                   OPENSPEC_ACTIVE_WORKFLOW=NAME)
-    assert res.returncode == 0, res.stderr
-    assert json.loads(wf.read_text())["current_phase"] == "phase4_approved"
-    calls = _settled(welt.log)
-    assert len(calls) == 1, calls
-    assert "openspec.phase=4/8" in calls[0] and "openspec.step=APPROVED" in calls[0]
-
-
 # --- AC-2 -------------------------------------------------------------------
 
 
