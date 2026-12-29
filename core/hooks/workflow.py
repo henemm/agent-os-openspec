@@ -20,10 +20,10 @@ Usage (Rueckbau #1712, Epic #1709: nur noch Herdr-Steuerung und Ausliefern):
 from hook_utils import setup_path, find_project_root
 from hook_utils import UnsafeStateError, atomic_write_json, read_state_json
 from hook_utils import issue_number_from_name, workflow_issue_number
-from hook_utils import resolve_worktree_first, inside_own_roots, is_foreign_worktree_path
+from hook_utils import resolve_worktree_first, inside_own_roots
 from hook_utils import (auftrag_settings, auftrag_path, read_auftrag, write_auftrag,
                         auftrag_open_issues, auftrag_autark_open, auftrag_mark_done,
-                        auftrag_note_text, auftrag_owner_key)
+                        auftrag_owner_key)
 setup_path()
 
 import contextlib as _contextlib
@@ -133,8 +133,6 @@ NEXT_STEP = {
 
 # Erlaubte Schritte fuer `step_override` (#514): nur Workflow-Befehle.
 _OVERRIDE_STEPS = frozenset(s for s in NEXT_STEP.values() if s) | {"/99-reset"}
-
-STATUS_NOTE_PREFIX = "[agent-os-openspec]"
 
 # Phasen, in denen `no-build` erlaubt ist und next_step() den Marker auswertet (#424).
 _NO_BUILD_PHASES = (
@@ -448,15 +446,6 @@ LEITSTAND_WAITING = "Leitstand gibt die Spec frei"  # #1368
 END_YOU = "❗ Du: {} — {}"
 SHIPPED_OPEN_WHY = "ausgeliefert, der Workflow ist aber noch nicht abgeschlossen"  # #1015
 RECHECK_WAITING = "Claude führt die Nachprüfung selbst aus"
-
-# Fusszeilen-Regel fuer status_note (#550); gleicher Inhalt wie
-# scripts/sync_skills.py::marker_block — beide nennen nur die drei Formen.
-END_STATE_RULE = (  # #740 gestrafft
-    "Fußzeile GENAU EINMAL: „✅ Erledigt: <was>. …“, „⏳ Läuft noch: <worauf>. …“ "
-    "(vorher `workflow.py waiting \"…\"`, danach `--clear`; bei geplantem Warten auf einen "
-    "Termin `waiting \"…\" --bis <ISO-Zeit>`) oder "
-    "„❗ Du: <Schritt> — <warum>“ (PO am Zug); FOOTER aus `workflow.py endstate`."
-)
 
 
 def _one_line(value) -> str:
@@ -961,61 +950,6 @@ def _parse_time(value) -> datetime:
 
 
 STATUS_NOTE_SEEN_KEY = "status_note_seen"   # #740: Entprell-Marker im Workflow-State
-MAX_STATUS_NOTE_SEEN = 20
-
-
-def status_note(data: dict, session_id=None) -> "str | None":
-    """Statusvermerk fuer den UserPromptSubmit-Hook, oder None.
-
-    None heisst: nichts anhaengen — kein Workflow, Phase 8, oder State
-    unbrauchbar. Der Vermerk ist die einzige Stelle, die Claude auch in frei
-    formulierten Nachrichten NACH dem Ende einer Phase (Loop-Aufwachen,
-    Zwischenfragen) daran erinnert, dass ein Pflicht-Schritt offen ist.
-    Ein offener Auftrag (#551) haengt seinen Satz an (fail-open).
-    #740: Mit `session_id` stehen die Regelzeilen nur beim ersten Prompt je
-    Sitzung + Workflow + Phase + naechstem Schritt (Marker `status_note_seen`,
-    gesetzt von `remember_status_note`), danach nur die Kopfzeile. Ohne
-    `session_id` immer voll (fail-open).
-    """
-    note = _status_note_base(data)
-    if note is None:
-        return None
-    if _status_note_marker(data, session_id) in _status_note_seen(data):
-        note = note.split("\n", 1)[0]
-    try:
-        extra = auftrag_note_text(read_auftrag())
-    except Exception:
-        extra = ""
-    return f"{note}\n{extra}" if extra else note
-
-
-def _status_note_seen(data) -> list:
-    seen = data.get(STATUS_NOTE_SEEN_KEY) if isinstance(data, dict) else None
-    return [m for m in seen if isinstance(m, str)] if isinstance(seen, list) else []
-
-
-def _status_note_marker(data, session_id) -> "str | None":
-    """Marker `<sitzung>|<workflow>|<phase>|<schritt>` (#740), None ohne Sitzung."""
-    sid = str(session_id or "").strip()
-    if not sid or not isinstance(data, dict):
-        return None
-    try:
-        step = next_step(data)
-    except Exception:
-        return None
-    return f"{sid}|{data.get('name')}|{data.get('current_phase')}|{step}"
-
-
-def remember_status_note(data: dict, session_id) -> bool:
-    """Marker fuer den gezeigten Vollvermerk in `data` eintragen (#740), begrenzte Liste
-    (Vorbild plugin_refresh `notices`). True = `data` geaendert (Aufrufer speichert)."""
-    marker = _status_note_marker(data, session_id)
-    seen = _status_note_seen(data)
-    if marker is None or marker in seen:
-        return False
-    seen.append(marker)
-    data[STATUS_NOTE_SEEN_KEY] = seen[-MAX_STATUS_NOTE_SEEN:]
-    return True
 
 
 def reset_status_note_marker(session_id) -> bool:
@@ -1043,93 +977,6 @@ def reset_status_note_marker(session_id) -> bool:
         return True
     except Exception:
         return False
-
-
-def _status_note_base(data: dict) -> "str | None":
-    """Statusvermerk ohne Auftragssatz (siehe `status_note`)."""
-    if not isinstance(data, dict):
-        return None
-    name = data.get("name")
-    if not isinstance(name, str) or not name:
-        return None
-    phase = data.get("current_phase")
-    if not isinstance(phase, str) or phase not in PHASE_NUMBERS:
-        return None
-    if phase == "phase8_complete":
-        return None
-    step = next_step(data)
-    if not step:
-        return None
-    if step.startswith("/"):
-        issue = workflow_issue_number(data)
-        if issue:
-            step = f"{step} #{issue}"
-    if step in (RECHECK_STEP, FIX_RECHECK_STEP):
-        where = ("Abschnitt „Nachprüfung nach neuem Hauptstand“" if step == RECHECK_STEP
-                 else "Zeile „Verdict“")
-        return (  # #1006/#1081: Claude fuehrt die Nachpruefung selbst aus, keine Du-Pflicht
-            f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
-            f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
-            f"Nächster Pflicht-Schritt: {step}\n"
-            f"Schritt selbst ausführen ({where} in 50-implement), ohne Du-Zeile; Fußzeile: „⏳ Läuft noch: Claude führt die "
-            "Nachprüfung selbst aus. Du musst nichts tun, ich melde mich.“\n"
-            "Workflow „fertig“ erst ab phase8_complete."
-        ) + _reconcile_hint(data, phase)
-    if step == APPROVAL_STEP and data.get("spec_leitstand"):
-        return (  # #1368: der Leitstand gibt frei, keine Du-Pflicht
-            f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
-            f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
-            f"Nächster Pflicht-Schritt: {step}\n"
-            f"Die Spec ist Leitstand {data['spec_leitstand']} gemeldet, ohne Du-Zeile; "
-            f"Fußzeile: „{END_WAITING.format(LEITSTAND_WAITING)}“\n"
-            "Workflow „fertig“ erst ab phase8_complete."
-        ) + _reconcile_hint(data, phase)
-    if step == AUTO_FIX_STEP:
-        return (  # #1348: Ampel gruen, kein PO-Wort noetig
-            f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
-            f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
-            f"Nächster Pflicht-Schritt: {step}\n"
-            "Schritt selbst ausführen, ohne Du-Zeile, den PO nicht um `approved` bitten: "
-            "REASON aus `workflow.py auto-approve` beheben (Spec, ADR, Briefing neu mit "
-            "`set-briefing`), `auto-approve` wiederholen; Fußzeile: „⏳ Läuft noch: Claude "
-            "behebt den Grund der Auto-Freigabe. Du musst nichts tun, ich melde mich.“\n"
-            "Workflow „fertig“ erst ab phase8_complete."
-        ) + _reconcile_hint(data, phase)
-    if step == AUTO_APPROVAL_STEP:
-        # Auto-Fall (#470): der PO muss nichts tippen — keine Du-Pflicht.
-        return (
-            f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
-            f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
-            f"Nächster Pflicht-Schritt: {step}\n"
-            "Schritt selbst ausführen (Auto-Modus, Ampel grün), ohne Du-Zeile; Fußzeile: "
-            "„⏳ Läuft noch: Auto-Freigabe der Spec läuft. Du musst nichts tun, ich melde "
-            "mich.“ Bei AUTO_APPROVE=human aus `workflow.py auto-approve` entscheidet der "
-            "PO per Freigabe-Stichwort.\n"
-            "Workflow „fertig“ erst ab phase8_complete."
-        ) + _reconcile_hint(data, phase)
-    return (  # #740: Regelzeilen gestrafft
-        f"{STATUS_NOTE_PREFIX} AKTIVER WORKFLOW {name} · "
-        f"Phase {PHASE_NUMBERS[phase]} von {TOTAL_PHASES} ({phase}) · "
-        f"Nächster Pflicht-Schritt: {step}\n"
-        "Schritt als Pflicht nennen, nie „bei Bedarf“/„optional“; keine /clear- oder "
-        "Kosten-Empfehlung darüber.\n"
-        f"{END_STATE_RULE}\n"
-        "Nach eigenem `workflow.py phase` gilt der neue Stand; Marker-Zeilen bleiben, "
-        "keine eigene „ℹ️ Status“-Zeile.\n"
-        "Workflow „fertig“ erst ab phase8_complete."
-    ) + _reconcile_hint(data, phase)
-
-
-RECONCILE_HINT = "Hauptzweig läuft der Phase voraus — `workflow.py reconcile` prüfen."
-
-
-def _reconcile_hint(data: dict, phase: str) -> str:
-    """Hinweiszeile aus dem gespeicherten `reconcile_result` (#514), kein git/gh."""
-    result = data.get("reconcile_result")
-    if isinstance(result, dict) and result.get("main_ahead") is True \
-            and result.get("phase") == phase:
-        return "\n" + RECONCILE_HINT
-    return ""
 
 
 def _workflows_dir() -> Path:
@@ -1554,275 +1401,6 @@ def autonomy_mode() -> str:
     return "manual"
 
 
-def record_approval(data: dict, gate: str, by: str, reason: str,
-                    evidence=None) -> dict:
-    """Freigabe an `data["approvals"]` anhaengen und den Eintrag zurueckgeben (#469).
-
-    Speichert nicht selbst — der Aufrufer ruft wie bisher `_save_active`.
-    Aeltere States ohne `approvals` bekommen die Liste per setdefault.
-    """
-    entry = {
-        "gate": gate,
-        "by": by,
-        "mode": autonomy_mode(),
-        "at": datetime.now().isoformat(),
-        "reason": reason,
-        "evidence": evidence,
-    }
-    data.setdefault("approvals", []).append(entry)
-    return entry
-
-
-def _log_phase_transition(data: dict, new_phase: str) -> None:
-    """Record phase transition timestamp in phase_log.
-
-    Call BEFORE setting data['current_phase']. Closes the current log entry
-    (sets exited_at + duration_min) and opens a new one for new_phase.
-    """
-    now = datetime.now().isoformat()
-    log = data.setdefault("phase_log", [])
-    if log:
-        last = log[-1]
-        if last.get("exited_at") is None:
-            last["exited_at"] = now
-            try:
-                entered = datetime.fromisoformat(last["entered_at"])
-                exited = datetime.fromisoformat(now)
-                last["duration_min"] = round((exited - entered).total_seconds() / 60, 1)
-            except (ValueError, KeyError):
-                pass
-    log.append({"phase": new_phase, "entered_at": now, "exited_at": None, "duration_min": None})
-
-
-def effort_budget_exceeded(data: dict, budget: "dict | None") -> list:
-    """Ueberschrittene Metriken des Stufen-Budgets (Issue #250, Teil B). Reine Funktion.
-
-    `fix_loops` = `fix_loop_iterations`; `phase_reentries` = hoechster Wiedereintritts-
-    zaehler je Phase (Eintraege in `phase_transitions` mit `to == Phase`, minus 1).
-    Ueberschritten heisst strikt groesser als die Grenze.
-    """
-    if not budget:
-        return []
-    entries: dict = {}
-    for t in data.get("phase_transitions", []) or []:
-        to = t.get("to") if isinstance(t, dict) else None
-        if to:
-            entries[to] = entries.get(to, 0) + 1
-    values = {
-        "fix_loops": int(data.get("fix_loop_iterations", 0) or 0),
-        "phase_reentries": max([n - 1 for n in entries.values()] or [0]),
-    }
-    exceeded = []
-    for metric, key in (("fix_loops", "max_fix_loops"), ("phase_reentries", "max_phase_reentries")):
-        limit = budget.get(key)
-        if isinstance(limit, int) and values[metric] > limit:
-            exceeded.append({"metric": metric, "value": values[metric], "limit": limit})
-    return exceeded
-
-
-def _record_budget_events(data: dict) -> list:
-    """Neue Budget-Ueberschreitungen (je Metrik+Wert einmal) ablegen und protokollieren."""
-    try:
-        from config_loader import get_effort_budget
-        stage = data.get("workflow_type") or "feature"
-        exceeded = effort_budget_exceeded(data, get_effort_budget(stage))
-    except Exception:
-        return []  # Budget darf einen Phasenwechsel nie stoeren
-    known = {(e.get("metric"), e.get("value")) for e in data.get("budget_events", [])}
-    new = [e for e in exceeded if (e["metric"], e["value"]) not in known]
-    for event in new:
-        event["stage"] = stage
-        event["at"] = datetime.now().isoformat()
-        data.setdefault("budget_events", []).append(event)
-        try:
-            from hook_utils import log_gate_event
-            log_gate_event(
-                "effort_budget", "workflow",
-                f"Stufe {stage}: {event['metric']} {event['value']} > Grenze {event['limit']}",
-            )
-        except Exception:
-            pass
-    return new
-
-
-def record_transition(data: dict, target: str, trigger: str = "command") -> list:
-    """Einen Phasenwechsel vollstaendig protokollieren: `phase_transitions` UND `phase_log`.
-
-    Die EINZIGE Stelle, die einen Phasen-WECHSEL aufzeichnet — jeder Aufrufer muss sie
-    benutzen (Issue #111). Ausnahme ist `cmd_start`: die Startphase wird nicht betreten,
-    sie ist der Ausgangspunkt und hat kein `from`; dort ist der direkte
-    `_log_phase_transition()`-Aufruf korrekt.
-
-    Vorher haengte nur `cmd_phase` an `phase_transitions` an, waehrend der Freigabe-Pfad im
-    `phase_listener` ausschliesslich `_log_phase_transition()` rief. `phase_transitions` war
-    dadurch je nach Uebergangsart unterschiedlich vollstaendig.
-
-    Aufruf BEVOR `data['current_phase']` gesetzt wird — die Ausgangsphase wird von hier
-    gelesen. Setzt `current_phase` bewusst NICHT selbst, damit Aufrufer mit Zusatzlogik
-    (Fix-Loop-Zaehler, Gate-Pruefungen) die Reihenfolge behalten.
-
-    Gibt neue Ueberschreitungen des Stufen-Budgets zurueck (Issue #250, Teil B); der
-    Wechsel wird dadurch nie verweigert.
-    """
-    data.setdefault("phase_transitions", []).append({
-        "from": data.get("current_phase", "phase0_idle"),
-        "to": target,
-        "at": datetime.now().isoformat(),
-        "trigger": trigger,
-    })
-    _log_phase_transition(data, target)
-    data.pop("waiting_on", None)  # #550: kein veralteter Wartezustand nach dem Wechsel
-    data.pop("waiting_at", None)  # #1011
-    data.pop("handoff_same", None)  # #700: Doppelstart-Vermerk gilt nur bis zum naechsten Wechsel
-    data.pop("step_override", None)  # #514: Override gilt nur in seiner Phase
-    if target in PHASES and PHASES.index(target) >= PHASES.index("phase4_approved"):
-        # #647: Freigabe auf jedem Weg (cmd_phase, phase_listener, Auto) beendet die
-        # Nacharbeit; ein Ruecksprung setzt das Flag vorher und zielt unter phase4.
-        data.pop("spec_rework", None)
-    return _record_budget_events(data)
-
-
-# --- ADR Reflection Gate ---
-
-def _check_adr(data: dict, config: "dict | None" = None) -> "str | None":
-    """Enforce a filled '## Architektur-Entscheidung (ADR)' section at spec approval.
-
-    Returns an error message if the spec has an ADR section that is not filled
-    (no ADR number and no justified 'keine'/'none'), otherwise None. Lenient by
-    design: the hook must never break — missing config, missing/unreadable spec,
-    or a missing ADR section all return None (grandfathering).
-    """
-    # 1. Kill-switch — only an explicit enabled: False disables the gate.
-    #    `config` von aussen (auto-approve, #470 F001): nur die wirksame Config,
-    #    nie settings.local.json. Ohne Angabe wie bisher load_config().
-    try:
-        if config is None:
-            from config_loader import load_config
-            config = load_config()
-        adr_cfg = config.get("adr_gate", {}) if isinstance(config, dict) else {}
-        if isinstance(adr_cfg, dict) and adr_cfg.get("enabled") is False:
-            return None
-    except Exception:
-        pass  # Config load failure → feature stays ON (lenient)
-
-    # 2. Spec path
-    spec_file = data.get("spec_file")
-    if not spec_file:
-        return None
-    spec_path = _worktree_first_path(spec_file)
-
-    # 3. Read
-    try:
-        content = spec_path.read_text()
-    except Exception:
-        return None
-
-    return check_adr_content(content)
-
-
-def check_adr_content(content: str) -> "str | None":
-    """Prüft den Spec-TEXT auf eine ausgefüllte ADR-Sektion. Meldung oder None.
-
-    Aus `_check_adr` herausgelöst, damit das CI-Gate (scripts/ci_spec_gate.py)
-    exakt dieselbe Regel anwendet wie der lokale Hook — eine Regel, zwei Aufrufer.
-    Grandfathering (keine ADR-Sektion → None) bleibt Teil dieser Funktion.
-    """
-    # 4. Extract the ADR section body (case-insensitive heading match).
-    #    Accept ## or ### headings; body reaches up to the next heading of ANY
-    #    rank 1-3 (#, ## or ###) or end of file. The end-lookahead must stop at
-    #    #-level H1 too, otherwise an unrelated '**ADR-Nr.:**' line under a later
-    #    H1 heading (e.g. '# Anhang') leaks into the section and falsely passes
-    #    the gate even though the real ADR section is empty (F003).
-    match = _re.search(
-        r"^#{2,3}\s*Architektur-Entscheidung\s*\(ADR\)\s*$(.*?)(?=^#{1,3}\s|\Z)",
-        content,
-        _re.IGNORECASE | _re.MULTILINE | _re.DOTALL,
-    )
-    if not match:
-        return None  # Grandfathering: no ADR section → not blocked
-    body = match.group(1)
-
-    # 5. Extract ONLY the value of the '**ADR-Nr.:**' bullet line (tolerate small
-    #    format variants: bullet/dash optional, colon inside or outside the **).
-    #    Intra-line whitespace only ([ \t]*, never \s*): a \s* after the closing
-    #    ** would eat the newline and capture the following Rationale line when the
-    #    value is empty (F001).
-    nr_match = _re.search(
-        r"(?im)^[ \t]*[-*]?[ \t]*\*\*[ \t]*ADR-Nr\.?[ \t]*:?[ \t]*\*\*[ \t]*:?[ \t]*(.*)$",
-        body,
-    )
-    if not nr_match:
-        # Section present but without the canonical '**ADR-Nr.:**' field →
-        # treat as not filled (the canonical template always emits this line).
-        return (
-            "Spec ohne ausgefülltes ADR-Feld — Sektion "
-            "'## Architektur-Entscheidung (ADR)' braucht ADR-Nr. oder begründetes 'keine'."
-        )
-    value = nr_match.group(1)
-
-    # 6. Strip bracket placeholders from the value, then apply the criterion ONLY
-    #    to that value (never to the free-form Rationale prose).
-    v = _re.sub(r"\[[^\]]*\]", "", value).lower()
-    if _re.search(r"adr-\d+", v) or _re.search(r"\bkeine\b|\bnone\b", v):
-        return None
-
-    # 7. Not filled
-    return (
-        "Spec ohne ausgefülltes ADR-Feld — Sektion "
-        "'## Architektur-Entscheidung (ADR)' braucht ADR-Nr. oder begründetes 'keine'."
-    )
-
-
-# --- PO-Briefing-Gate (unabhängiges Freigabe-Briefing vor Phase 4) ---------
-
-# Pflicht-Abschnitte des Briefings. Die Freigabe-Frage "passt das so?" ist nur
-# beantwortbar, wenn alle vier beantwortet sind — was gebaut wird, wann es
-# fertig ist, wie das geprüft wird, und was daran fragwürdig ist.
-# Je Eintrag: (kanonischer Name für Meldungen, Regex für die Überschrift).
-# Umlaute bewusst tolerant ('geprüft'/'geprueft'): ein Gate, das an der
-# Schreibweise eines Umlauts scheitert, blockt den Nutzer aus einem Grund, der
-# mit der Sache nichts zu tun hat.
-PO_BRIEFING_SECTIONS = (
-    ("Was gebaut wird", r"Was\s+gebaut\s+wird"),
-    ("Definition of Done", r"(?:Definition\s+of\s+Done|DoD)"),
-    ("Wie geprüft wird", r"Wie\s+gepr(?:ü|ue)ft\s+wird"),
-    ("Kritische Anmerkungen", r"Kritische\s+Anmerkungen"),
-)
-
-# Mindest-Textlänge je Abschnitt (Zeichen, ohne Rahmen). Ein Abschnitt darunter
-# ist eine Überschrift ohne Aussage.
-_PO_BRIEFING_MIN_BODY = 20
-
-# Die EINE Platzhalter-Liste (#521) fuer Spec und Briefing; das CI-Gate nutzt
-# sie ueber `check_spec_content`. Kleingeschrieben, Pruefung case-insensitive
-# und rein textuell: auch zitierte Zeilen zaehlen.
-PLACEHOLDER_MARKERS = ("[todo", "[tbd", "todo:", "fixme:", "xxx:", "<platzhalter")
-
-
-def find_placeholder(content: str) -> "str | None":
-    """Erster Marker aus PLACEHOLDER_MARKERS (Listen-Reihenfolge) im Text oder None."""
-    lowered = content.lower()
-    for marker in PLACEHOLDER_MARKERS:
-        if marker in lowered:
-            return marker
-    return None
-
-# Obergrenze für die Wortzahl (Pflicht-Abschnitte + Freigabe-Frage). Der
-# po-briefer zielt auf ≤ 120 Wörter; 150 lässt Puffer, damit das Gate nicht an
-# einem Wort zu viel scheitert. Konfigurierbar: po_briefing_gate.max_words.
-_PO_BRIEFING_MAX_WORDS = 150
-
-# Optionaler Abschnitt, der mitgezählt wird, wenn vorhanden. Fehlt er, zählt er
-# 0 Wörter — Vollständigkeit prüfen die Pflicht-Abschnitte, nicht dieser.
-_PO_BRIEFING_QUESTION = r"Freigabe-?\s*Frage"
-
-# Optionaler Abschnitt für sichtbare Änderungen (#1315): Heute / Danach / Wegfall.
-# Zählt NICHT zur Gesamtgrenze, sondern hat eine eigene; fehlt er (Briefings
-# ohne sichtbare Änderung, alte Briefings), ändert sich nichts.
-_PO_BRIEFING_VISIBLE = r"Sichtbare\s+(?:Ä|Ae|A\u0308)nderung"
-_PO_BRIEFING_VISIBLE_MAX_WORDS = 130
-
-
 def spec_sha256(content: str) -> str:
     """SHA-256 des Spec-Inhalts — bindet ein Briefing an genau diese Spec-Fassung."""
     return _hashlib.sha256(content.encode("utf-8")).hexdigest()
@@ -1832,16 +1410,6 @@ def spec_sha256(content: str) -> str:
 # hier re-exportiert: das CI-Gate ruft `workflow.frozen_spec_sha256` per
 # getattr auf und faellt bei aelteren Kopien auf den Byte-Gesamt-Hash zurueck.
 from hook_utils import frozen_spec_sha256  # noqa: E402,F401
-
-
-def _read_spec_content(data: dict) -> "str | None":
-    spec_file = data.get("spec_file")
-    if not spec_file:
-        return None
-    try:
-        return _worktree_first_path(spec_file).read_text()
-    except Exception:
-        return None
 
 
 def _briefing_section_body(content: str, pattern: str) -> "str | None":
@@ -1856,67 +1424,6 @@ def _briefing_section_body(content: str, pattern: str) -> "str | None":
         _re.IGNORECASE | _re.MULTILINE | _re.DOTALL,
     )
     return match.group(1) if match else None
-
-
-def count_briefing_words(content: str) -> int:
-    """Wörter in den Pflicht-Abschnitten + Freigabe-Frage (falls vorhanden).
-
-    Titel, Meta-Zeilen (Spec/Issue/Datum) und Frontmatter zählen nicht — der
-    PO liest sie nicht als Inhalt. Als Wort gilt jedes Leerzeichen-getrennte
-    Token mit mindestens einem Buchstaben oder einer Ziffer; Aufzählungszeichen
-    und Gedankenstriche zählen also nicht.
-    """
-    patterns = [pattern for _, pattern in PO_BRIEFING_SECTIONS] + [_PO_BRIEFING_QUESTION]
-    total = 0
-    for pattern in patterns:
-        body = _briefing_section_body(content, pattern)
-        if body:
-            total += sum(1 for tok in body.split() if _re.search(r"\w", tok))
-    return total
-
-
-def count_briefing_visible_words(content: str) -> int:
-    """Wörter im optionalen Abschnitt „Sichtbare Änderung“ (0, wenn er fehlt)."""
-    body = _briefing_section_body(content, _PO_BRIEFING_VISIBLE)
-    return sum(1 for tok in body.split() if _re.search(r"\w", tok)) if body else 0
-
-
-def check_briefing_content(content: str, max_words: "int | None" = None) -> "str | None":
-    """Prüft den Briefing-TEXT auf Vollständigkeit und Länge. Fehlermeldung oder None.
-
-    Bewusst rein textuell und ohne Workflow-Bezug, damit `set-briefing` (bei der
-    Registrierung) und das Gate (bei der Freigabe) exakt dasselbe prüfen.
-    `max_words` kommt von konfigurationskundigen Aufrufern
-    (po_briefing_gate.max_words); ohne Angabe gilt `_PO_BRIEFING_MAX_WORDS`.
-    """
-    marker = find_placeholder(content)
-    if marker:
-        return f"PO-Briefing enthält noch einen Platzhalter ('{marker}') — nicht fertig."
-
-    for section, pattern in PO_BRIEFING_SECTIONS:
-        raw = _briefing_section_body(content, pattern)
-        if raw is None:
-            return f"PO-Briefing ohne Abschnitt '## {section}'."
-        body = _re.sub(r"[\s\-*>]+", " ", raw).strip()
-        if len(body) < _PO_BRIEFING_MIN_BODY:
-            return f"PO-Briefing: Abschnitt '## {section}' ist leer bzw. zu dünn."
-
-    limit = _PO_BRIEFING_MAX_WORDS if max_words is None else max_words
-    words = count_briefing_words(content)
-    if words > limit:
-        return (
-            f"Briefing zu lang ({words} Wörter, max {limit}) — "
-            "po-briefer erneut dispatchen."
-        )
-
-    visible = count_briefing_visible_words(content)
-    if visible > _PO_BRIEFING_VISIBLE_MAX_WORDS:
-        return (
-            f"Briefing: Abschnitt 'Sichtbare Änderung' zu lang ({visible} Wörter, "
-            f"max {_PO_BRIEFING_VISIBLE_MAX_WORDS}) — po-briefer erneut dispatchen."
-        )
-
-    return None
 
 
 _AMPEL_GREEN = ("gruen", "grün", "green")
@@ -2013,254 +1520,6 @@ def parse_ampel(text) -> str:
         return "red"
 
 
-def po_briefing_max_words(cfg: "dict | None" = None) -> int:
-    """Konfigurierte Wortgrenze (po_briefing_gate.max_words) oder Default.
-
-    Lenient: fehlende/kaputte Konfiguration oder ein unbrauchbarer Wert → Default.
-    """
-    if cfg is None:
-        try:
-            from config_loader import load_config
-            config = load_config()
-            cfg = config.get("po_briefing_gate", {}) if isinstance(config, dict) else {}
-        except Exception:
-            cfg = {}
-    value = cfg.get("max_words") if isinstance(cfg, dict) else None
-    if isinstance(value, bool):
-        return _PO_BRIEFING_MAX_WORDS
-    try:
-        value = int(value)
-    except (TypeError, ValueError):
-        return _PO_BRIEFING_MAX_WORDS
-    return value if value > 0 else _PO_BRIEFING_MAX_WORDS
-
-
-def _check_po_briefing(data: dict, config: "dict | None" = None) -> "str | None":
-    """Enforce an independent PO briefing at spec approval (Phase 3→4).
-
-    Returns an error message if no current, complete briefing is registered,
-    otherwise None. Lenient in the same spirit as `_check_adr`: missing config,
-    missing/unreadable spec or a disabled gate all return None.
-    """
-    # 1. Kill-switch — only an explicit enabled: False disables the gate.
-    #    `config` von aussen (auto-approve, #470 F002): nur die wirksame Config,
-    #    nie settings.local.json. Ohne Angabe wie bisher load_config().
-    cfg = {}
-    try:
-        if config is None:
-            from config_loader import load_config
-            config = load_config()
-        if isinstance(config, dict):
-            cfg = config.get("po_briefing_gate", {}) or {}
-        if isinstance(cfg, dict) and cfg.get("enabled") is False:
-            return None
-    except Exception:
-        cfg = {}  # Config load failure → feature stays ON (lenient)
-
-    # 2. Fast-Track: per Default kein Briefing (dort gibt es weder spec-writer
-    #    noch Validator-Agenten). Abschaltbar via skip_fast_track: false.
-    #    Im Auto-Modus gilt die Ausnahme nicht: das Briefing traegt die Ampel,
-    #    ohne Briefing keine Freigabe-Grundlage (#470).
-    skip_fast = True
-    if isinstance(cfg, dict) and cfg.get("skip_fast_track") is False:
-        skip_fast = False
-    if skip_fast and autonomy_mode() == "auto":
-        skip_fast = False
-    if skip_fast and data.get("workflow_type") == "feature-fast":
-        return None
-
-    # 3. Ohne Spec kein Briefing-Gate (ein anderes Gate greift dann zuerst).
-    spec_content = _read_spec_content(data)
-    if spec_content is None:
-        return None
-
-    hint = (
-        " → po-briefer-Agent laufen lassen (/30-write-spec Step 3b), "
-        "danach: workflow.py set-briefing <pfad>"
-    )
-
-    # 4. Registrierung im State
-    entry = data.get("po_briefing")
-    if not isinstance(entry, dict) or not entry.get("file"):
-        return "Kein unabhängiges PO-Briefing registriert" + hint
-    # F010: nur regulaere Datei ≤ 256 KiB (kein FIFO/Device — sonst haengt die Freigabe).
-    try:
-        briefing = _read_briefing_file(_worktree_first_path(entry["file"]))
-    except Exception:
-        briefing = None
-    if briefing is None:
-        return f"PO-Briefing '{entry['file']}' nicht lesbar oder nicht vorhanden" + hint
-
-    # 5. Inhalt + Länge
-    content_err = check_briefing_content(briefing, po_briefing_max_words(cfg))
-    if content_err:
-        return content_err + hint
-
-    # 6. Aktualität: das Briefing muss zu DIESER Spec-Fassung gehören. Sonst
-    #    gibt der PO ein Briefing frei, das eine zwischenzeitlich umgeschriebene
-    #    Spec beschreibt — das Gate wäre eine Attrappe.
-    #    #439: bevorzugt der Teil-Hash (nur der freigegebene Teil); fehlt er
-    #    (Legacy-Briefing), gilt der Gesamt-Hash.
-    frozen = entry.get("spec_frozen_sha256")
-    if frozen:
-        stale = frozen != frozen_spec_sha256(spec_content)
-    else:
-        stored = entry.get("spec_sha256")
-        stale = bool(stored) and stored != spec_sha256(spec_content)
-    if stale:
-        return (
-            "PO-Briefing ist veraltet — die Spec wurde nach dem Briefing geändert."
-            + hint
-        )
-
-    return None
-
-
-# --- Spec-Inhaltspruefung des CI-Gates, lokal bei der Freigabe (#521) -------
-
-# Pflicht-Sektionen einer Spec: (Name fuer Meldungen, Regex fuer die Ueberschrift).
-SPEC_REQUIRED_SECTIONS = (
-    ("Scope", r"Scope"),
-    ("Definition of Done", r"(?:Definition\s+of\s+Done|DoD)"),
-    ("Acceptance Criteria", r"Acceptance\s+Criteria"),
-    ("Test Plan", r"Test\s*Plan"),
-)
-
-
-def check_spec_content(content: str) -> "list[str]":
-    """Prueft den Spec-TEXT wie das CI-Gate. Liste der Befunde (leer = in Ordnung).
-
-    Eine Regel, zwei Aufrufer: `scripts/ci_spec_gate.py` setzt den Pfad davor,
-    die Freigabe (`_check_spec_content`) verbindet die Befunde zu einer Meldung.
-    """
-    from hook_utils import extract_ac_entries
-
-    findings = []
-    for label, pattern in SPEC_REQUIRED_SECTIONS:
-        if _briefing_section_body(content, pattern) is None:
-            findings.append(f"Pflicht-Sektion '## {label}' fehlt.")
-
-    marker = find_placeholder(content)
-    if marker:
-        findings.append(f"enthält noch einen Platzhalter ('{marker}').")
-
-    if _briefing_section_body(content, r"Acceptance\s+Criteria") is not None:
-        entries = extract_ac_entries(content)
-        if not entries:
-            findings.append(
-                "'## Acceptance Criteria' ohne AC-N-Einträge "
-                "(Format: '- **AC-1:** Given ... / When ... / Then ...')."
-            )
-        for label, desc, _raw in entries:
-            if len(desc.strip()) < 30:
-                findings.append(
-                    f"{label} ist zu knapp ({len(desc.strip())} Zeichen, ≥ 30 nötig)."
-                )
-
-    adr_err = check_adr_content(content)
-    if adr_err:
-        findings.append(adr_err)
-    return findings
-
-
-def _ci_checked_spec_rel(spec_file: str) -> "str | None":
-    """Relativer Spec-Pfad, wenn das CI-Gate diese Spec prueft, sonst None.
-
-    Wie `ci_spec_gate._is_spec`/`_is_fast_spec`: unter docs/specs/, Endung .md,
-    nicht _template.md, nicht docs/specs/fast/. Absolute Pfade zaehlen relativ
-    zur Worktree- bzw. Projekt-Wurzel.
-    """
-    import posixpath
-    raw = str(spec_file).replace("\\", "/")
-    if Path(raw).is_absolute():
-        rel = None
-        for root in (_worktree_root_if_any(), find_project_root()):
-            if root is None:
-                continue
-            for a, b in ((Path(raw), root), (Path(raw).resolve(), root.resolve())):
-                try:
-                    rel = a.relative_to(b).as_posix()
-                    break
-                except ValueError:
-                    continue
-            if rel is not None:
-                break
-        if rel is None:
-            return None
-    else:
-        rel = raw
-    rel = posixpath.normpath(rel)
-    if (not rel.startswith("docs/specs/") or not rel.endswith(".md")
-            or Path(rel).name == "_template.md" or rel.startswith("docs/specs/fast/")):
-        return None
-    return rel
-
-
-def _check_spec_content(data: dict, config: "dict | None" = None) -> "str | None":
-    """CI-Spec-Gate lokal bei der Freigabe (#521). Meldung oder None.
-
-    Lenient wie `_check_adr`: Kill-Switch `ci_spec_gate.enabled: false`, eine
-    Spec, die die CI nicht prueft, oder eine fehlende/unlesbare Spec ergeben
-    None. Ein Config-Fehler laesst die Pruefung an. Den ADR-Befund meldet
-    `_check_adr` schon, solange das ADR-Gate aktiv ist.
-    """
-    adr_gate_on = True
-    try:
-        if config is None:
-            from config_loader import load_config
-            config = load_config()
-        if isinstance(config, dict):
-            ci_cfg = config.get("ci_spec_gate", {})
-            if isinstance(ci_cfg, dict) and ci_cfg.get("enabled") is False:
-                return None
-            adr_cfg = config.get("adr_gate", {})
-            if isinstance(adr_cfg, dict) and adr_cfg.get("enabled") is False:
-                adr_gate_on = False
-    except Exception:
-        pass  # Config load failure → Pruefung bleibt an (lenient)
-
-    spec_file = data.get("spec_file")
-    if not spec_file or _ci_checked_spec_rel(spec_file) is None:
-        return None
-    content = _read_spec_content(data)
-    if content is None:
-        return None
-
-    findings = check_spec_content(content)
-    if adr_gate_on:
-        adr_err = check_adr_content(content)
-        findings = [f for f in findings if f != adr_err]
-    if not findings:
-        return None
-    return "Spec besteht das CI-Spec-Gate nicht: " + " | ".join(findings)
-
-
-# --- Phase Transition Validation ---
-
-def _not_approved_msg() -> str:
-    """Blockade-Meldung mit den TATSAECHLICH konfigurierten Freigabe-Phrasen.
-
-    Die Meldung nannte fest verdrahtet 'approved' (Issue #90). `approval_phrases`
-    ist über openspec.yaml konfigurierbar, und Projekte nutzen das — die Meldung
-    nannte dort also ein Wort, das gar nicht das vereinbarte war, und verschwieg
-    das vereinbarte. Zusammen mit der Phasenbindung, der eigentlichen Falle, ist
-    der Nutzer sonst auf Raten angewiesen und greift zu
-    `set-field spec_approved true` — genau dem Anti-Pattern, das das Gate
-    verhindern soll.
-    """
-    base = "Spec not approved"
-    try:
-        from config_loader import get_approval_phrases
-        phrases = [str(p).strip() for p in get_approval_phrases() if str(p).strip()]
-    except Exception:
-        phrases = []
-    if phrases:
-        base += " — user must say one of: " + ", ".join(phrases)
-    else:
-        base += " — user must say one of the configured approval phrases"
-    return base + " (wirkt nur in phase3_spec)"
-
-
 def _final_loc(data: dict) -> "tuple[int, int] | None":
     """Zeilenbudget seit der Phase-8-Basis (#250 B) entfaellt mit dem Adversary-Gate (#1712)."""
     return None
@@ -2305,17 +1564,6 @@ def cmd_claim(args: list[str]) -> None:
     sys.exit(claim_issue.main(args))
 
 
-def format_budget_question(exceeded: list) -> str:
-    """Rueckfrage-Text zu Budget-Ueberschreitungen; leer ohne Ereignisse (#250, #341)."""
-    return "\n".join(
-        f"RÜCKFRAGE AN DEN PO: Stufe {event.get('stage')}: {event['metric']} "
-        f"steht bei {event['value']}, Grenze {event['limit']}.\n"
-        f"  Lege dem PO jetzt den Stand vor und frage: weiter, kleiner schneiden "
-        f"oder abbrechen?"
-        for event in exceeded or []
-    )
-
-
 def _as_count(value) -> int:
     """Zaehler aus dem State; fehlt oder kein int >= 0 -> 0 (#578)."""
     if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
@@ -2327,42 +1575,6 @@ def _as_count(value) -> int:
 # `phase-skip` springt ueber phase5_tdd_red, wenn die Tests der Spec schon gruen
 # sind. Die Beleg-Pruefung ist eine heuristische Huerde, kein Beweis; jeder Skip
 # steht mit Grund, Beleg und sha256 im State und im Execution-Log.
-
-SKIP_PHASE = "phase5_tdd_red"
-_SKIP_PASSED_RE = _re.compile(r"\b\d+ passed\b")
-_SKIP_OK_RE = _re.compile(r"^OK", _re.M)
-_SKIP_RED_RE = _re.compile(r"failed|error", _re.I)
-
-
-def _file_sha256(path: Path) -> "str | None":
-    try:
-        return _hashlib.sha256(path.read_bytes()).hexdigest()
-    except OSError:
-        return None
-
-
-def _green_text_problem(text: str) -> "str | None":
-    """Inhalt eines Gruen-Belegs pruefen (#514): None, wenn er als gruen gilt."""
-    if not (_SKIP_PASSED_RE.search(text) or _SKIP_OK_RE.search(text)):
-        return "Beleg enthaelt weder `N passed` noch eine `OK`-Zeile"
-    if _SKIP_RED_RE.search(text):
-        return "Beleg enthaelt failed/error"
-    return None
-
-
-def _skip_evidence_intact(data: dict) -> bool:
-    """Skip-Eintrag fuer phase5_tdd_red mit unveraenderter Beleg-Datei? (#514)"""
-    for entry in data.get("phase_skips") or []:
-        if not isinstance(entry, dict) or entry.get("phase") != SKIP_PHASE:
-            continue
-        rel, sha = entry.get("evidence"), entry.get("evidence_sha256")
-        if not (isinstance(rel, str) and rel and isinstance(sha, str) and sha):
-            continue
-        path = _green_artifact_file(rel)
-        if path is not None and _file_sha256(path) == sha:
-            return True
-    return False
-
 
 def _phase_skips_log_lines(data: dict) -> "list[str]":
     """Block `phase_skips` fuer das Execution-Log (#514)."""
@@ -2382,30 +1594,6 @@ def _phase_skips_log_lines(data: dict) -> "list[str]":
 RECONCILE_GIT_TIMEOUT = 5
 RECONCILE_GH_TIMEOUT = 10
 _RECONCILE_UNKNOWN = "unbekannt"
-# Laeuft der Hauptzweig voraus, ist in diesen Phasen /50-implement der Schritt.
-_RECONCILE_AHEAD_FROM = ("phase4_approved", "phase5_tdd_red")
-# Issue geschlossen und PR gemergt: lokaler Stand ist anderswo abgeschlossen (#755).
-CLOSED_ELSEWHERE_COMMAND = "workflow.py closed-elsewhere"
-
-
-def _reconcile_spec_in_main(root: Path, spec_file, base_ref: str = "origin/main") -> str:
-    """Spec im Basiszweig (#876, Default origin/main)? `ja`/`nein`/`unbekannt` (git, 5 s)."""
-    import subprocess
-    if not isinstance(spec_file, str) or not spec_file:
-        return _RECONCILE_UNKNOWN
-    base = ["git", "-C", str(root)]
-    try:
-        ref = subprocess.run(base + ["rev-parse", "--verify", "-q", base_ref],
-                             capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                             timeout=RECONCILE_GIT_TIMEOUT)
-        if ref.returncode != 0:
-            return _RECONCILE_UNKNOWN
-        res = subprocess.run(base + ["cat-file", "-e", f"{base_ref}:{spec_file}"],
-                             capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                             timeout=RECONCILE_GIT_TIMEOUT)
-    except Exception:
-        return _RECONCILE_UNKNOWN
-    return "ja" if res.returncode == 0 else "nein"
 
 
 def _reconcile_pr_merged(root: Path, issue: "str | None") -> str:
@@ -2533,48 +1721,6 @@ def _reconcile_issue_closed(root: Path, issue: "str | None") -> str:
     if not isinstance(state, str):
         return _RECONCILE_UNKNOWN
     return "ja" if state.upper() == "CLOSED" else "nein"
-
-
-def _reconcile_tests_green(data: dict) -> str:
-    """Tests gruen nur aus vorhandenen Belegen (Skip, test_output-Artefakt); fuehrt nichts aus."""
-    if _skip_evidence_intact(data):
-        return "ja"
-    for art in data.get("test_artifacts") or []:
-        if not (isinstance(art, dict) and art.get("type") == "test_output"
-                and art.get("phase") in ("phase6_implement", "phase7_validate")):
-            continue
-        path = _green_artifact_file(str(art.get("path") or ""))
-        try:
-            if path is not None and _green_text_problem(path.read_text(errors="replace")) is None:
-                return "ja"
-        except OSError:
-            continue
-    return _RECONCILE_UNKNOWN
-
-
-def reconcile_result(data: dict) -> dict:
-    """Abgleich von State und Wirklichkeit mit Vorschlag (#514). Wirft nie."""
-    root = find_project_root()
-    phase = data.get("current_phase")
-    from hook_utils import workflow_base_ref
-    spec = _reconcile_spec_in_main(root, data.get("spec_file"), workflow_base_ref(data))
-    pr = _reconcile_pr_merged(root, workflow_issue_number(data))
-    issue_closed = _reconcile_issue_closed(root, workflow_issue_number(data))
-    ahead = "ja" in (spec, pr)
-    suggest_command = None
-    if issue_closed == "ja" and pr == "ja":  # #755: anderswo abgeschlossen
-        suggest_phase, suggest_step = phase, None
-        suggest_command = CLOSED_ELSEWHERE_COMMAND
-    elif ahead and phase in _RECONCILE_AHEAD_FROM:
-        suggest_phase, suggest_step = "phase6_implement", "/50-implement"
-    else:
-        normal = dict(data)
-        normal.pop("step_override", None)
-        suggest_phase, suggest_step = phase, next_step(normal)
-    return {"spec_in_main": spec, "pr_merged": pr, "tests_green": _reconcile_tests_green(data),
-            "issue_closed": issue_closed, "main_ahead": ahead, "phase": phase,
-            "suggest_phase": suggest_phase, "suggest_step": suggest_step,
-            "suggest_command": suggest_command, "at": datetime.now().isoformat()}
 
 
 def _adversary_results_summary(data: dict) -> str:
@@ -3528,19 +2674,6 @@ def cmd_context(args: list[str]) -> None:
         print(f"CONTEXT_STOP={stop}")
     except Exception:
         pass
-
-
-def _captured(func, *args) -> "list[str]":
-    """Ausgabe eines Unterkommandos als Zeilen (fuer `chain`), fail-open."""
-    import contextlib
-    import io
-    buf = io.StringIO()
-    try:
-        with contextlib.redirect_stdout(buf):
-            func(*args)
-    except (Exception, SystemExit):
-        pass
-    return buf.getvalue().splitlines()
 
 
 HANDOFF_USAGE = ("Usage: workflow.py handoff [--start] [--mark cloud|herdr] | "
@@ -4553,37 +3686,6 @@ def cmd_handoff(args: list[str]) -> None:
         print("PROMPT_BEGIN")
         print(prompt)
         print("PROMPT_END")
-
-
-def _green_artifact_file(rel: str) -> "Path | None":
-    """Pfad des GREEN-Artefakts, nur wenn regulaere Datei innerhalb des Projekts (#471).
-
-    Relative Pfade: Worktree vor Hauptrepo (#509, `_worktree_first_root`), Grenze
-    nur gegen genau diese Wurzel. Absolute Pfade: innerhalb Worktree- oder
-    Projekt-Root. Symlink, Verzeichnis, Geraet oder ausserhalb (nach
-    `resolve()`) → None, ohne die Datei zu lesen. Fremde Worktrees unter dem
-    Hauptrepo gelten als ausserhalb (#516).
-    """
-    import stat as _stat
-    candidate = Path(rel)
-    try:
-        root = None
-        if not candidate.is_absolute():
-            root = _worktree_first_root(rel)
-            candidate = root / candidate
-        if not _stat.S_ISREG(os.lstat(candidate).st_mode):
-            return None
-        resolved = candidate.resolve(strict=True)
-        if root is None:
-            if not _inside_own_roots(resolved):
-                return None
-        elif (not resolved.is_relative_to(root.resolve())
-              or is_foreign_worktree_path(resolved, _worktree_root_if_any(),
-                                          find_project_root())):
-            return None
-    except (OSError, ValueError, RuntimeError):
-        return None
-    return resolved
 
 
 COMMANDS = {

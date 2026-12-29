@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.136.0] - 2026-12-29
+
+### Changed — Freigabewörter entfernt, phase_listener nur noch Not-Aus und override (#1712, Teil 4b-1)
+
+- `phase_listener.py` reagiert nur noch auf `stop`/`weiter` (Not-Aus) und `override`; Freigabe (`approved` u. a.), GREEN-Signal, Statusvermerk, Leitstand-Freigabe und Freigabe-Übergabe entfallen.
+- `workflow.py`: 51 nicht mehr erreichbare Funktionen des Phasen-Ablaufs entfernt (Statusvermerk, Spec-/Briefing-/ADR-Prüfung, Freigabe-Protokoll, Abgleich der Spec mit main).
+- Einstellungen `workflow.approval_phrases` und `workflow.green_phrases` entfallen (stehen sie noch in einer Projekt-Konfiguration, werden sie ignoriert); `scripts/hook_report.py` entfernt.
+- Anleitung: Abschnitt „Was du tippst“ ohne `approved`, Absatz „Der Leitstand gibt die Spec frei“ entfernt.
+
 ## [4.135.0] - 2026-12-29
 
 ### Removed — Rückbau Teil 4a: workflow.py auf Herdr-Befehle, Gate-Module entfernt (#1712)

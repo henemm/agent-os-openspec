@@ -802,9 +802,6 @@ def get_default_config() -> dict:
                 "implemented",
                 "validated"
             ],
-            "approval_phrases": [
-                "approved", "freigabe", "spec ok", "lgtm", "looks good"
-            ],
         },
         "protected_paths": [],
         "always_allowed": [
@@ -872,11 +869,6 @@ def get_project_root() -> Path:
 def get_workflow_phases() -> list:
     """Get configured workflow phases."""
     return load_config()["workflow"]["phases"]
-
-
-def get_approval_phrases() -> list:
-    """Get phrases that trigger spec approval."""
-    return load_config()["workflow"]["approval_phrases"]
 
 
 def get_protected_paths() -> list:
