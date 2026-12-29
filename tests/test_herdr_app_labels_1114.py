@@ -218,15 +218,6 @@ def test_sitzungsstart_ohne_workflow_raeumt(welt):
     assert _settled(welt.log) == [[a for a in CLEAR_CALL if a != "openspec.ticket="]]
 
 
-def test_sitzungsstart_mit_workflow_meldet(welt):
-    _write_wf(welt.proj, "phase5_tdd_red")
-    res = welt.run([HOOKS_DIR / "session_banner.py"],
-                   stdin=json.dumps({"source": "startup", "cwd": str(welt.proj)}))
-    assert res.returncode == 0, res.stderr
-    calls = _settled(welt.log)
-    assert len(calls) == 1 and "openspec.phase=5/8" in calls[0], calls
-
-
 def test_clear_nach_langsamer_meldung_kommt_zuletzt_an(monkeypatch, welt):
     welt.apply(monkeypatch, STUB_DELAY_FIRST="0.4")
     bridge = _modul("herdr_bridge")

@@ -38,8 +38,7 @@ _HOOK_DIR = Path(__file__).resolve().parent
 if str(_HOOK_DIR) not in sys.path:
     sys.path.insert(0, str(_HOOK_DIR))
 
-from herdr_needs_you import (_ANSI_RE, _textzeilen, geraet, kurztext,  # noqa: E402
-                             workflow_wartet)
+from herdr_needs_you import _ANSI_RE, _textzeilen, geraet, kurztext  # noqa: E402
 from hook_utils import (auftrag_autark_open, context_bucket, context_budget_settings,  # noqa: E402
                         context_cut_note, context_stop_applies, context_tokens_from_transcript,
                         context_usage_dir, effective_context_threshold, find_project_root,
@@ -166,8 +165,8 @@ def ziel() -> "tuple[str, str] | None":
 
 
 def _wartet(message: str) -> bool:
-    """Wartet die Sitzung auf den PO? (Endzustand you, ❗-Du-Zeile, Frage am Ende)"""
-    if workflow_wartet() or kurztext(message) is not None:
+    """Wartet die Sitzung auf den PO? (❗-Du-Zeile, Frage am Ende)"""
+    if kurztext(message) is not None:
         return True
     zeilen = [z.strip() for z in _textzeilen(message) if z.strip()]
     return bool(zeilen) and zeilen[-1].endswith("?")
@@ -179,16 +178,8 @@ def _schliesst_selbst(message: str) -> bool:
         if not hs.erledigt(message):
             return False
         nummern = hs.sitzungs_issues()
-        return bool(nummern) and hs.workflow_fertig() and hs.issues_geschlossen(nummern)
+        return bool(nummern) and hs.issues_geschlossen(nummern)
     except Exception:
-        return False
-
-
-def _uebergeben_wf() -> bool:
-    try:
-        import workflow
-        return workflow.own_pane_handed_over()
-    except (Exception, SystemExit):
         return False
 
 
@@ -264,14 +255,6 @@ def post(payload: dict) -> None:
 
 
 # --- Stop ---------------------------------------------------------------------
-
-def _wf_auftrag() -> "str | None":
-    try:
-        import workflow
-        return workflow.handoff_clear_prompt()
-    except (Exception, SystemExit):
-        return None
-
 
 _OFFEN_HINWEIS = ("Eine Entscheidung des PO ist offen: nicht selbst entscheiden. Wiederhole die "
                   "Frage als letzte Zeile „❗ Du: …“ und warte auf die Antwort des PO.")
@@ -537,8 +520,8 @@ def stop(payload: dict) -> None:
         return
     message = payload.get("last_assistant_message") or ""
     from hook_utils import is_stop_locked
-    if is_stop_locked(root) or _uebergeben_wf():
-        _nicht(term, sid, "Stop-Sperre oder Workflow übergeben")
+    if is_stop_locked(root):
+        _nicht(term, sid, "Stop-Sperre")
         return
     offen, info = None, {}
     hintergrund = payload.get("background_tasks") or None
@@ -572,7 +555,7 @@ def stop(payload: dict) -> None:
         offen, info = frage["text"], _info(binary, term)
     if offen:
         _frage_anhaengen(stand, offen, info)
-    starte(binary, term, sid, _auftrag(stand, _wf_auftrag(), bool(offen),
+    starte(binary, term, sid, _auftrag(stand, None, bool(offen),
                                        _hintergrund_text(hintergrund),
                                        _live_wartepunkte(binary, term, os.getcwd())), bool(offen))
 

@@ -60,7 +60,6 @@ def test_handle_startet_schliesser_mit_claim(reg, monkeypatch, tmp_path):
     monkeypatch.setattr(reg, "_ziel", lambda: ("hc", "t9"))
     monkeypatch.setattr(reg, "_sperre", lambda t: __import__("contextlib").nullcontext())
     monkeypatch.setattr(reg, "_setze", lambda t: "m1")
-    monkeypatch.setattr(reg, "workflow_fertig", lambda: True)
     monkeypatch.setattr(reg, "issues_geschlossen", lambda n: n == [1247])
     monkeypatch.setattr(reg, "_starte_schliesser", lambda argv: started.append(argv))
     _claim(reg.locks, "1247")
@@ -74,7 +73,6 @@ def test_handle_offenes_issue_bleibt(reg, monkeypatch):
     monkeypatch.setattr(reg, "_ziel", lambda: ("hc", "t9"))
     monkeypatch.setattr(reg, "_sperre", lambda t: __import__("contextlib").nullcontext())
     monkeypatch.setattr(reg, "_setze", lambda t: "m1")
-    monkeypatch.setattr(reg, "workflow_fertig", lambda: True)
     monkeypatch.setattr(reg, "issues_geschlossen", lambda n: False)
     monkeypatch.setattr(reg, "_starte_schliesser", lambda argv: started.append(argv))
     _claim(reg.locks, "1247")
@@ -105,7 +103,6 @@ def _vorbereiten(reg, monkeypatch, tmp_path, geschlossen):
     monkeypatch.setattr(reg, "_ziel", lambda: ("hc", "t9"))
     monkeypatch.setattr(reg, "_erzeugt", lambda b, t: reg.zeit)
     reg.zeit = "1000"
-    monkeypatch.setattr(reg, "workflow_fertig", lambda: True)
     monkeypatch.setattr(reg, "issues_geschlossen", lambda n: geschlossen(n))
     monkeypatch.setattr(reg, "_starte_schliesser", lambda argv: started.append(argv))
     monkeypatch.setattr(reg, "_sperre", lambda t: contextlib.nullcontext())
