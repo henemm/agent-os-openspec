@@ -169,7 +169,6 @@ between.
 | AMBIGUOUS verdict | `override-ambiguous` not set | Commit blocked |
 | `complete` | Execution log exists | Archive blocked |
 
-**The phase3→4 approval gate has one more requirement:** before `approved` is accepted, an independently-written PO-briefing must exist — written by reading only the spec and the original request, never Claude's own conversation about it, so the person approving isn't just rubber-stamping Claude's own summary of its own work (`core/agents/po-briefer.md`). Disable with `po_briefing_gate.enabled: false` in `config.yaml`; Fast Track specs are exempt by default.
 
 ---
 
