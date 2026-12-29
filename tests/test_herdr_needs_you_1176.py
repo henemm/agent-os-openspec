@@ -50,8 +50,6 @@ def hnu(tmp_path, monkeypatch):
     monkeypatch.setenv("HC_TERMINAL_ID", "t9")
     monkeypatch.setattr(mod.herdr_env, "hc_binary", lambda: "/stub/hc")
     monkeypatch.setattr(mod, "geraet", lambda: str(dev))
-    import workflow  # noqa: PLC0415 — #1205: kein echter aktiver Workflow im Test
-    monkeypatch.setattr(workflow, "read_active_workflow_fast", lambda: None)
     started = []
     monkeypatch.setattr(mod, "_starte_nachsender", lambda argv: started.append(list(argv)))
     states = []
