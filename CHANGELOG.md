@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.138.14] - 2026-12-29
+
+### Removed — Letzte Reste des Phasen-Zustands in den Hooks (#1712, Teil 4k)
+
+- `core/hooks/handoff_file.py` entfernt: hatte keinen Aufrufer mehr (löschte nur alte Übergabedateien des früheren Phasen-Ablaufs).
+- Kontext-Hinweis (`hook_utils.context_cut_note`) nennt keine Spec, keinen Phasenwechsel, keinen Workflow-State und keine Übergabe-Datei mehr.
+- Kommentar in `bash_gate` ohne `.claude/workflows`; Architektur-Doku nachgezogen.
+
 ## [4.138.13] - 2026-12-29
 
 ### Removed — Leitstand ohne Freigabe-Beleg aus alten Zustandsdateien (#1712, Teil 4j)
