@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.129.3 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.130.0 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -309,15 +309,12 @@ python3 .claude/hooks/workflow.py set-field github_issue 42
 
 | Hook | Trigger | Checks |
 |------|---------|--------|
-| `edit_gate.py` | Edit/Write/MultiEdit | Phase, RED artifacts, Acceptance Criteria, LoC delta, stop-lock, override *(core gate)* |
 | `bash_gate.py` | Bash | Stop-lock, state integrity, secrets, commit gates (VERIFIED/AMBIGUOUS) *(core gate)* |
 | `post_bash.py` | Bash (post) | Test output detection, recorded as a hint in `last_test_run` (never sets the adversary verdict) |
 | `phase_listener.py` | UserPromptSubmit | Approval keyword, stop-lock, override token, GREEN signal |
 | `session_singleton_guard.py` | SessionStart / all tools (pre) / SessionEnd | Registers the session, blocks writes outside a worktree (unless the project sets `worktree: required: false`, #1048), and records active minutes per phase for the time estimate (#628) |
 | `worktree_write_guard.py` | Edit/Write/MultiEdit | Blocks writes to the main repo while running in a worktree (split-brain prevention) |
 | `claude_md_protection.py` | Edit/Write/MultiEdit | Blocks disallowed patterns / doc bloat in CLAUDE.md |
-| `tdd_enforcement.py` | Edit/Write/MultiEdit | Deep RED-artifact validation, complements `edit_gate.py`'s boolean check |
-| `post_implementation_gate.py` | Edit/Write/MultiEdit | Forces user review of implementation results before further edits |
 | `edit_verify.py` | Edit/Write/MultiEdit (post) | Confirms the edit actually landed on disk |
 | `secrets_guard.py` | Bash + Read | Blocks access to `.env`, credentials, private keys |
 | `secret_egress_guard.py` | PreToolUse (all tools) | Blocks secret *values* from leaving via any tool's output, and (since #97) Bash redirects (`>`, `>>`, `tee`) writing outside the project |
@@ -421,8 +418,7 @@ covers the main checkout, every worktree and every fresh clone.
 
 | Off | Still on |
 |---|---|
-| `edit_gate` (phase / TDD / AC / LoC / workflow requirement) | `secrets_guard` |
-| `tdd_enforcement`, `post_implementation_gate` | `secret_egress_guard` |
+| (`edit_gate`, `tdd_enforcement`, `post_implementation_gate` removed, #1712) | `secrets_guard`, `secret_egress_guard` |
 | `phase_listener` (approval phrases, stop-lock) | `bash_gate` secrets + credential checks |
 | `post_bash` (test-run detection) | `claude_md_protection`, `worktree_write_guard` |
 | `bash_gate` stop-lock, state-integrity, commit gates | `session_singleton_guard`, `edit_verify` |
@@ -444,15 +440,12 @@ agent-os-openspec/
 │
 ├── core/
 │   ├── hooks/               # 4 consolidated core gates + standalone guards + utilities
-│   │   ├── edit_gate.py                 # PreToolUse Edit|Write (core gate)
 │   │   ├── bash_gate.py                 # PreToolUse Bash (core gate)
 │   │   ├── post_bash.py                 # PostToolUse Bash
 │   │   ├── phase_listener.py            # UserPromptSubmit
 │   │   ├── session_singleton_guard.py   # SessionStart / all tools (pre) / SessionEnd
 │   │   ├── worktree_write_guard.py      # PreToolUse Edit|Write
 │   │   ├── claude_md_protection.py      # PreToolUse Edit|Write
-│   │   ├── tdd_enforcement.py           # PreToolUse Edit|Write
-│   │   ├── post_implementation_gate.py  # PreToolUse Edit|Write
 │   │   ├── edit_verify.py               # PostToolUse Edit|Write
 │   │   ├── secrets_guard.py             # PreToolUse Bash + Read
 │   │   ├── secret_egress_guard.py       # PreToolUse (all tools)

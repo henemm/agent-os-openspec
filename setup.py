@@ -702,6 +702,7 @@ def merge_missing_copy_mode_hooks(project_path: Path, modules: list) -> list:
         settings = json.loads(settings_path.read_text()) if settings_path.exists() else {}
         before = json.dumps(settings, sort_keys=True)
         wanted = copy_mode_hooks(project_path, modules)
+        _drop_retired_hooks(settings)
         added = _merge_hook_entries(settings, wanted)
     except Exception as e:  # nie das ganze Update abbrechen (Struktur unbekannt)
         print(f"  WARNING: Hook-Registrierung nicht abgeglichen ({type(e).__name__}: {e}) — "
@@ -714,6 +715,40 @@ def merge_missing_copy_mode_hooks(project_path: Path, modules: list) -> list:
             print(f"  WARNING: .claude/settings.json nicht schreibbar ({e})")
             return []
     return added
+
+
+# Mit dem Rückbau (#1712, Epic #1709) entfernte Gates. Ein Copy-Modus-Projekt
+# mit altem Stand verliert beim `--update` deren Registrierung; die alte Kopie
+# in .claude/hooks bleibt liegen, läuft aber nicht mehr.
+RETIRED_HOOKS = frozenset({
+    "edit_gate.py", "tdd_enforcement.py", "post_implementation_gate.py",
+    "footer_gate.py", "skill_gate.py", "agent_spawn_gate.py",
+})
+
+
+def _drop_retired_hooks(settings: dict) -> None:
+    """Einträge für RETIRED_HOOKS entfernen; leer gewordene Gruppen fallen weg."""
+    hooks = settings.get("hooks") if isinstance(settings, dict) else None
+    if not isinstance(hooks, dict):
+        return
+    retired = re.compile(r'\.claude/hooks/(\S+?\.py)')
+
+    def keep(hook) -> bool:
+        m = retired.search(hook.get("command", "") if isinstance(hook, dict) else "")
+        return not (m and m.group(1) in RETIRED_HOOKS)
+
+    for event, groups in hooks.items():
+        if not isinstance(groups, list):
+            continue
+        kept = []
+        for g in groups:
+            if isinstance(g, dict) and isinstance(g.get("hooks"), list):
+                own = [h for h in g["hooks"] if keep(h)]
+                if not own and g["hooks"]:
+                    continue
+                g["hooks"] = own
+            kept.append(g)
+        hooks[event] = kept
 
 
 # Vor #279 registrierte der Copy-Modus Edit-Hooks unter "Edit|Write" — MultiEdit
