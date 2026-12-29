@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.138.5] - 2026-12-29
+
+### Changed — Bedienungsanleitung auf den Ablauf ohne Phasen umgestellt (#1713)
+- `docs/bedienung.md`: Einstieg, Auto-Modus, Statuszeilen, „Heutiger Standard“ und Einstellungen beschreiben den Ablauf ohne Phasen, Tracks und Freigabewörter.
+- Epics #1293 und #431 geschlossen (erledigt bzw. überholt), #1460 mit Stand kommentiert.
+- Test `test_intake_regel_1215.py` entfernt (prüfte nur die abgeschaffte Regel „Fast Track / Voller Prozess“ in der Anleitung).
+
 ## [4.138.4] - 2026-12-29
 
 ### Changed — /00-intake gibt Abschlusszeilen „Rot vorher:“ und „Benutzt:“ vor (#1740)
