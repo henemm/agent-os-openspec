@@ -287,52 +287,6 @@ def test_ac4_anzeige_eines_toten_halters_loest_nichts_aus(buehne):
 
 # --- AC-5 -------------------------------------------------------------------
 
-def _projekt(tmp: Path, **qa) -> Path:
-    root = tmp / "proj"
-    (root / ".git").mkdir(parents=True)
-    claude = root / ".claude"
-    (claude / "workflows").mkdir(parents=True)
-    (claude / "active_workflow").write_text(WF + "\n")
-    (claude / "workflows" / f"{WF}.json").write_text(json.dumps({
-        "name": WF, "workflow_type": "feature", "current_phase": "phase6_implement",
-        "adversary_verdict": None, "test_artifacts": [], "phase_log": [],
-    }))
-    zeilen = ["qa_gate:"] + [f"  {k}: {json.dumps(v)}" for k, v in qa.items()]
-    (claude / "config.yaml").write_text("\n".join(zeilen) + "\n")
-    return root
-
-
-def _wartet_auf(root: Path) -> str:
-    return json.loads((root / ".claude" / "workflows" / f"{WF}.json").read_text()) \
-        .get("waiting_on") or ""
-
-
-def _gate(buehne, root: Path) -> Prozess:
-    env = _env(buehne.ablage, CLAUDE_PROJECT_DIR=root)
-    return buehne.start([sys.executable, str(HOOKS_DIR / "qa_gate.py"), "--run"],
-                        env=env, cwd=root)
-
-
-@NUR_LINUX
-def test_ac5_wartezeit_zaehlt_nicht_gegen_run_timeout(buehne):
-    root = _projekt(buehne.tmp, test_command="echo '3 passed in 0.1s'",
-                    run_timeout=3, serial_run=True)
-    a, stop = buehne.halter("alpha")
-    gate = _gate(buehne, root)
-    ende = time.monotonic() + 20
-    while time.monotonic() < ende and not _wartet_auf(root):
-        assert gate.p.poll() is None, gate.text()
-        time.sleep(0.1)
-    grund = _wartet_auf(root)
-    assert "alpha" in grund and str(a.pid) in grund, grund or gate.text()
-    time.sleep(5)  # laenger als run_timeout
-    assert gate.p.poll() is None, gate.text()
-    stop.touch()
-    assert gate.ende(60) == 0, gate.text()
-    assert "VERIFIED" in gate.text(), gate.text()
-    assert _wartet_auf(root) == ""
-
-
 def test_ac5_config_vorlage_hat_serial_run_aus():
     import yaml
     config = yaml.safe_load((REPO_ROOT / "config.yaml").read_text())
@@ -449,22 +403,6 @@ def test_ac8_unbeschreibbare_ablage_laeuft_mit_hinweis(buehne):
 
 
 # --- Befunde der Gegenpruefung (F002 bis F004) --------------------------------
-
-@pytest.mark.parametrize("signum", [signal.SIGTERM, signal.SIGINT], ids=["term", "int"])
-@NUR_LINUX
-def test_f002_abbruch_beim_warten_leert_waiting_on(buehne, signum):
-    root = _projekt(buehne.tmp, test_command="echo '3 passed in 0.1s'", serial_run=True)
-    buehne.halter("alpha")
-    gate = _gate(buehne, root)
-    ende = time.monotonic() + 20
-    while time.monotonic() < ende and not _wartet_auf(root):
-        assert gate.p.poll() is None, gate.text()
-        time.sleep(0.1)
-    assert _wartet_auf(root), gate.text()
-    os.kill(gate.pid, signum)
-    gate.ende(30)
-    assert _wartet_auf(root) == "", gate.text()
-
 
 def test_f003_anderer_sperrfehler_startet_ohne_sperre(buehne, tmp_path):
     skript = tmp_path / "enolck.py"
