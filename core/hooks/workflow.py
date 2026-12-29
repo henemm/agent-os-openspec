@@ -14,16 +14,15 @@ Usage (Rueckbau #1712, Epic #1709: nur noch Herdr-Steuerung und Ausliefern):
     python3 workflow.py handoff [--start] [--mark cloud|herdr] [--same] [--close-prev <terminal>]
     python3 workflow.py claim <N> [--uebernehmen] | claim status [<N>] | claim freigeben [<N>]
     python3 workflow.py context
-    python3 workflow.py ship-status | ship-sweep | deploy-config | base-ref
+    python3 workflow.py deploy-config | base-ref
 """
 
 from hook_utils import setup_path, find_project_root
 from hook_utils import UnsafeStateError, atomic_write_json, read_state_json
-from hook_utils import issue_number_from_name, workflow_issue_number
+from hook_utils import workflow_issue_number
 from hook_utils import resolve_worktree_first, inside_own_roots
 from hook_utils import (auftrag_settings, auftrag_path, read_auftrag, write_auftrag,
-                        auftrag_open_issues, auftrag_autark_open, auftrag_mark_done,
-                        auftrag_owner_key)
+                        auftrag_open_issues, auftrag_autark_open, auftrag_owner_key)
 setup_path()
 
 import contextlib as _contextlib
@@ -32,13 +31,9 @@ import json
 import os
 import re as _re
 import sys
-import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
-
-_NAME_RE = _re.compile(r'^[a-zA-Z0-9_-]{1,64}$')
-
 
 def _worktree_root_if_any() -> "Path | None":
     """If CWD is inside a git worktree, return the worktree root (dir with .git FILE).
@@ -72,20 +67,6 @@ def _worktree_first_root(rel: str) -> Path:
 def _inside_own_roots(path: Path) -> bool:
     """Grenzregel #516 mit den Wurzeln dieses Moduls (Patch-Punkte bleiben wirksam)."""
     return inside_own_roots(path, wt=_worktree_root_if_any(), main=find_project_root())
-
-
-PHASES = [
-    "phase0_idle",
-    "phase1_context",
-    "phase2_analyse",
-    "phase3_spec",
-    "phase4_approved",
-    "phase5_tdd_red",
-    "phase6_implement",
-    "phase6b_adversary",
-    "phase7_validate",
-    "phase8_complete",
-]
 
 
 # Der Befehl, der die jeweilige Phase weitertreibt. Quelle ist nicht das
@@ -355,14 +336,6 @@ def _valid_step_override(data: dict, phase: str) -> "str | None":
     return step if isinstance(step, str) and step in _OVERRIDE_STEPS else None
 
 
-def issue_number(workflow_name: str) -> "str | None":
-    """Issue-Nummer aus dem Namen (#513) — Huelle um hook_utils.issue_number_from_name.
-
-    Liegt der State vor, gilt workflow_issue_number(data) (Feld `issue_number`).
-    """
-    return issue_number_from_name(workflow_name)
-
-
 def expected_footer_command(data: dict) -> "str | None":
     """Erwarteter Fusszeilen-Befehl — dieselbe Quelle wie status_note() (#234).
 
@@ -378,24 +351,12 @@ def expected_footer_command(data: dict) -> "str | None":
     return f"{step} #{issue}" if issue else step
 
 
-# Auslieferung (#612): Commit, Push, PR, CI, Merge als eigener Schritt nach
-# "8 Code fertig". `phase8_complete` setzt `ship_status: open`; `ship-status`
-# (auch aus scripts/ship.py) fuehrt ihn weiter. Erst `done`/`skipped` macht ✅.
-SHIP_STATUS_VALUES = ("running", "done", "failed", "skipped")
-SHIP_PENDING_VALUES = ("open", "running", "failed")
-
-
 END_WAITING = "⏳ Läuft noch: {}. Du musst nichts tun, ich melde mich."
 
 
 def _one_line(value) -> str:
     """Freitext auf eine Zeile ohne Schlusspunkt bringen (fuer die Endzeilen)."""
     return " ".join(str(value).split()).rstrip(".")
-
-
-def _ship_pending(data: dict) -> bool:
-    """Auslieferung (#612) noch nicht abgeschlossen: open/running/failed."""
-    return data.get("ship_status") in SHIP_PENDING_VALUES
 
 
 def _waiting_stamp() -> str:
@@ -413,12 +374,6 @@ def _score_stage(score) -> "str | None":
     if not _is_num(score) or int(score) != score or not 0 <= score <= 6:
         return None
     return "0" if score == 0 else ("1-3" if score <= 3 else "4-6")
-
-
-def _parse_time(value) -> datetime:
-    """ISO-Zeitstempel oder datetime als naive Ortszeit; wirft bei Ungültigem."""
-    dt = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
-    return dt.astimezone().replace(tzinfo=None) if dt.tzinfo else dt
 
 
 def _workflows_dir() -> Path:
@@ -451,10 +406,6 @@ def cached_issue_brief(issue) -> "dict | None":
         return None
 
 
-def _active_link() -> Path:
-    return _workflows_dir() / ".active"
-
-
 def _workflow_file(name: str) -> Path:
     return _workflows_dir() / f"{name}.json"
 
@@ -468,88 +419,15 @@ def _atomic_write(path: Path, data: dict, keep_perms: bool = False) -> None:
     atomic_write_json(path, data, keep_perms=keep_perms)
 
 
-def _write_settings_local(path: Path, data: dict, old_text: str = "") -> None:
-    """settings.local.json schreiben, Zeilenende-Stil und Modus erhalten (#1576)."""
-    import hook_utils
-    text = json.dumps(data, indent=2) + ("\n" if old_text.endswith("\n") else "")
-    hook_utils.atomic_write_text(path, text, keep_perms=True)
-
-
-def _tracked_by_git(path: Path) -> bool:
-    """True, wenn die Datei von git versioniert wird (#1576)."""
-    import subprocess
-    try:
-        r = subprocess.run(["git", "-C", str(path.parent), "ls-files", "--error-unmatch",
-                            path.name], capture_output=True, timeout=10)
-        return r.returncode == 0
-    except (OSError, subprocess.SubprocessError):
-        return False
-
-
 def _read_workflow(path: Path) -> dict:
     """State nur aus echter eigener Datei lesen (#416, wirft UnsafeStateError)."""
     return read_state_json(path, find_project_root())
 
 
-def _read_active() -> tuple[dict, str]:
-    """Read the active workflow. Returns (data, name).
-
-    Workflow-name resolution is delegated to hook_utils.resolve_active_workflow()
-    — the single source of truth with worktree-aware priority (worktree-local
-    active_workflow file > worktree settings.local.json > OPENSPEC_ACTIVE_WORKFLOW
-    env var, each validated where applicable). This fixes the live bug (Issue #13)
-    where the old FATAL path read the env var first and crashed when a stale env
-    value pointed at a non-existent workflow, even though the worktree-local file
-    and settings.local.json correctly pointed at a valid workflow.
-
-    The resolved name is validated against the concrete workflows/<name>.json.
-    The .active symlink fallback is intentionally removed (causes cross-session drift).
-    """
-    from hook_utils import resolve_active_workflow
-
-    name, source = resolve_active_workflow()
-
-    if name:
-        wf_file = _workflow_file(name)
-        if wf_file.exists():
-            data = _read_workflow(wf_file)
-            return data, data.get("name", wf_file.stem)
-        print(
-            f"FATAL: Resolved active workflow '{name}' (source={source}) but no "
-            f"matching workflow file exists.\n"
-            f"  The name may come from the worktree active_workflow file, "
-            f"settings.local.json, or the OPENSPEC_ACTIVE_WORKFLOW env var.\n"
-            f"  Run: python3 .claude/hooks/workflow.py list",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-
-    # Symlink fallback is DISABLED. If a stale .active symlink exists, tell the user
-    # what to do instead of silently using it — but ONLY if the target still
-    # exists as an active workflow. After complete/abandon is "no active
-    # workflow" the WANTED state (Issue #82): no FATAL, and never suggest
-    # re-activating the workflow that was just archived.
-    link = _active_link()
-    if link.is_symlink():
-        target = Path(os.readlink(str(link)))
-        name = target.stem
-        if _workflow_file(name).exists():
-            print(
-                f"No active workflow set.\n"
-                f"  A .active symlink points to '{name}', but symlink fallback is disabled.\n"
-                f"  Run: python3 .claude/hooks/workflow.py switch {name}",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-
-    print("No active workflow. Run: python3 .claude/hooks/workflow.py start <name>", file=sys.stderr)
-    sys.exit(1)
-
-
 def read_active_workflow_fast() -> "tuple[str, dict] | None":
     """Return (name, data) for the active workflow, or None if no workflow is active.
 
-    Unlike _read_active(), this never calls sys.exit(). Intended for hooks that
+    Never calls sys.exit(). Intended for hooks that
     should silently skip when no workflow is running.
 
     Thin wrapper around hook_utils.resolve_active_workflow() (the single source of
@@ -565,167 +443,6 @@ def read_active_workflow_fast() -> "tuple[str, dict] | None":
             data = _read_workflow(wf_file)
             return data.get("name", wf_file.stem), data
     return None
-
-
-def _persist_env(name: "str | None", clearing: "str | None" = None) -> None:
-    """Write (or remove) OPENSPEC_ACTIVE_WORKFLOW to session-local storage.
-
-    Worktree-aware: when called from a worktree session, writes ONLY to the worktree's
-    own .claude/settings.local.json and active_workflow file. This prevents one session's
-    workflow from contaminating new sessions that open in the main repo — each session
-    starts with a clean slate and only inherits workflows from its own worktree.
-
-    When called from the main repo (not a worktree), writes to the main repo's
-    settings.local.json (backward compat for single-session projects).
-
-    On completion (name=None) from a worktree: also clears the main repo's settings to
-    avoid stale state if the main settings.local.json was set before isolation was in place.
-    #1031: in the main repo `name` also writes the session's own pointer; with
-    `clearing` a shared pointer is removed only if it carries that name.
-    """
-    project_root = find_project_root()
-    worktree_root = _worktree_root_if_any()
-
-    if worktree_root is not None:
-        # Worktree session: write ONLY to this worktree's own .claude/
-        targets = [worktree_root / ".claude" / "settings.local.json"]
-        active_file = worktree_root / ".claude" / "active_workflow"
-
-        if not name:
-            # On complete: also clear the shared main repo locations so future
-            # main-repo sessions start clean (handles pre-isolation contamination).
-            _clear_shared_env(project_root, clearing)
-    else:
-        # Main repo: write to main locations (single-session backward compat)
-        targets = [project_root / ".claude" / "settings.local.json"]
-        active_file = project_root / ".claude" / "active_workflow"
-        # #1576: versionierte Datei bleibt sauber, der Zeiger genuegt
-        if name and _write_own_pointer(project_root, name) and _tracked_by_git(targets[0]):
-            targets = []
-
-    for settings_path in targets:
-        old_text = ""
-        try:
-            old_text = settings_path.read_text() if settings_path.exists() else ""
-            settings = json.loads(old_text) if old_text else {}
-        except (json.JSONDecodeError, OSError):
-            settings = {}
-
-        env = settings.setdefault("env", {})
-        if name:
-            env["OPENSPEC_ACTIVE_WORKFLOW"] = name
-        elif not clearing or env.get("OPENSPEC_ACTIVE_WORKFLOW") == clearing:
-            env.pop("OPENSPEC_ACTIVE_WORKFLOW", None)
-            if not env:
-                settings.pop("env", None)
-
-        settings_path.parent.mkdir(parents=True, exist_ok=True)
-        # schreibt mit keep_perms=True (#1575)
-        _write_settings_local(settings_path, settings, old_text)
-
-    if name:
-        active_file.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=str(active_file.parent), suffix=".tmp")
-        try:
-            with os.fdopen(fd, "w") as f:
-                f.write(name)
-            os.rename(tmp, str(active_file))
-        except Exception:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-    elif not clearing or _pointer_text(active_file) == clearing:
-        try:
-            active_file.unlink(missing_ok=True)
-        except OSError:
-            pass
-
-
-def _pointer_text(path: Path) -> str:
-    """Inhalt eines gemeinsamen Zeigers (#1031), "" wenn nicht lesbar."""
-    try:
-        return path.read_text().strip()
-    except (OSError, ValueError):
-        return ""
-
-
-def _write_own_pointer(project_root: Path, name: str) -> bool:
-    """Zeiger je Sitzung `.claude/active_workflows/<key>.json` (#1031); ohne Kennung nichts.
-
-    Gibt True zurueck, wenn der Zeiger geschrieben wurde (#1576).
-    """
-    import hook_utils
-    key = hook_utils.auftrag_owner_key()
-    if not key:
-        return False
-    folder = project_root / ".claude" / hook_utils.ACTIVE_WORKFLOWS_DIRNAME
-    folder.mkdir(parents=True, exist_ok=True)
-    if not (folder / ".gitignore").exists():  # Bestandsprojekte ohne neues Setup
-        (folder / ".gitignore").write_text("*\n")
-    for other, data in hook_utils.wf_pointers(project_root):  # ein Zeiger je Prozess
-        if other != key and hook_utils.same_claude_process(hook_utils._pointer_owner(data)):
-            (folder / f"{other}.json").unlink(missing_ok=True)
-    import herdr_env  # #1116: in der neuen Herdr-App die Terminal-ID
-    pane = herdr_env.hc_terminal() if herdr_env.umgebung() == "hc" else ""
-    _atomic_write(folder / f"{key}.json", {
-        "name": name, "owner": hook_utils._auftrag_owner_record(key), "pane": pane})
-    return True
-
-
-def _drop_pointers(name: str) -> None:
-    """Alle Zeiger je Sitzung auf `name` entfernen (#1031, Abschluss und Abbruch)."""
-    import hook_utils
-    root = find_project_root()
-    folder = root / ".claude" / hook_utils.ACTIVE_WORKFLOWS_DIRNAME
-    for key, data in hook_utils.wf_pointers(root):
-        if data["name"].strip() == name:
-            try:
-                (folder / f"{key}.json").unlink(missing_ok=True)
-            except OSError:
-                pass
-    _clear_shared_env(root, name)  # gemeinsame Ablagen nur bei diesem Namen (F001)
-
-
-def _clear_shared_env(project_root: Path, clearing: "str | None" = None) -> None:
-    """Remove OPENSPEC_ACTIVE_WORKFLOW from the main repo's shared locations.
-
-    Called by _persist_env(None) from a worktree to ensure cleanup propagates
-    to the main repo's settings.local.json (handles pre-isolation contamination).
-    """
-    settings_path = project_root / ".claude" / "settings.local.json"
-    try:
-        old_text = settings_path.read_text() if settings_path.exists() else ""
-        settings = json.loads(old_text) if old_text else {}
-        env = settings.get("env", {})
-        if "OPENSPEC_ACTIVE_WORKFLOW" in env and (
-                not clearing or env["OPENSPEC_ACTIVE_WORKFLOW"] == clearing):
-            env.pop("OPENSPEC_ACTIVE_WORKFLOW")
-            if not env:
-                settings.pop("env", None)
-            # schreibt mit keep_perms=True (#1575)
-            _write_settings_local(settings_path, settings, old_text)
-    except (OSError, json.JSONDecodeError):
-        pass
-    active_file = project_root / ".claude" / "active_workflow"
-    if clearing and _pointer_text(active_file) != clearing:
-        return
-    try:
-        active_file.unlink(missing_ok=True)
-    except OSError:
-        pass
-
-
-def _herdr(action: str, data: "dict | None" = None) -> None:
-    """Herdr-Labels raeumen (#466); seit #1712 wird kein Workflow-Stand mehr gemeldet.
-    Display-only, fail-open, nie stdout."""
-    if action != "clear":
-        return
-    try:
-        import herdr_bridge
-        herdr_bridge.clear()
-    except Exception:
-        pass
 
 
 @_contextlib.contextmanager
@@ -818,11 +535,6 @@ def autonomy_mode() -> str:
     except Exception:
         pass
     return "manual"
-
-
-def spec_sha256(content: str) -> str:
-    """SHA-256 des Spec-Inhalts — bindet ein Briefing an genau diese Spec-Fassung."""
-    return _hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
 # Teil-Hash nur ueber den freigegebenen Teil (#439). Eine Quelle (hook_utils),
@@ -939,307 +651,13 @@ def parse_ampel(text) -> str:
         return "red"
 
 
-def _final_loc(data: dict) -> "tuple[int, int] | None":
-    """Zeilenbudget seit der Phase-8-Basis (#250 B) entfaellt mit dem Adversary-Gate (#1712)."""
-    return None
-
-
 # --- Commands ---
-
-
-def _claim_ctx(data: dict) -> "tuple[object, dict, str] | None":
-    """(Modul, Einstellungen, Issue) wenn die Registrierung fuer `data` gilt, sonst None."""
-    try:
-        import issue_claim
-        cfg = issue_claim.settings()
-        if not cfg["enabled"]:
-            return None
-        issue = workflow_issue_number(data)
-        return (issue_claim, cfg, issue) if issue else None
-    except Exception:
-        return None
-
-
-def _claim_release(data: dict, name: str) -> None:
-    """Eintrag am Issue freigeben (`ship-status done|skipped`, `abandon`). Fail-open."""
-    ctx = _claim_ctx(data)
-    claim = data.get("issue_claim")
-    if ctx is None or not isinstance(claim, dict):
-        return
-    status = claim.get("status")  # F001: pending mit ID kann am Issue aktiv stehen
-    if not (status == "aktiv" or (status == "pending" and claim.get("comment_id"))):
-        return
-    mod, cfg, issue = ctx
-    new_claim, error = mod.release(claim, name, data.get("current_phase", ""), cfg=cfg)
-    data["issue_claim"] = new_claim
-    if error:
-        print(f"⚠ WARNUNG: Eintrag an Issue #{issue} nicht freigegeben ({error}).",
-              file=sys.stderr)
 
 
 def cmd_claim(args: list[str]) -> None:
     """`claim <N> [--uebernehmen]`, `claim status [<N>]`, `claim freigeben [<N>]` (#1712)."""
     import claim_issue
     sys.exit(claim_issue.main(args))
-
-
-def _as_count(value) -> int:
-    """Zaehler aus dem State; fehlt oder kein int >= 0 -> 0 (#578)."""
-    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
-        return value
-    return 0
-
-
-# --- Benannter Phase-Skip und Abgleich (Issue #514) -------------------------
-# `phase-skip` springt ueber phase5_tdd_red, wenn die Tests der Spec schon gruen
-# sind. Die Beleg-Pruefung ist eine heuristische Huerde, kein Beweis; jeder Skip
-# steht mit Grund, Beleg und sha256 im State und im Execution-Log.
-
-def _phase_skips_log_lines(data: dict) -> "list[str]":
-    """Block `phase_skips` fuer das Execution-Log (#514)."""
-    skips = [e for e in data.get("phase_skips") or [] if isinstance(e, dict)]
-    if not skips:
-        return ["phase_skips: []"]
-    lines = ["phase_skips:"]
-    for entry in skips:
-        lines.append(f"  - phase: {json.dumps(str(entry.get('phase', '')), ensure_ascii=False)}")
-        for key in ("reason", "evidence", "at"):
-            value = json.dumps(str(entry.get(key, "")), ensure_ascii=False)
-            lines.append(f"    {key}: {value}")
-    return lines
-
-
-# Abgleich State gegen Wirklichkeit (#514): fail-open, nur im CLI, nie pro Prompt.
-RECONCILE_GIT_TIMEOUT = 5
-RECONCILE_GH_TIMEOUT = 10
-_RECONCILE_UNKNOWN = "unbekannt"
-
-
-def _reconcile_pr_merged(root: Path, issue: "str | None") -> str:
-    """Gemergter PR zur Issue-Nummer? `ja`/`nein`/`unbekannt` (gh, Timeout 10 s)."""
-    import subprocess
-    if not issue:
-        return _RECONCILE_UNKNOWN
-    try:
-        res = subprocess.run(
-            ["gh", "pr", "list", "--search", str(issue), "--state", "merged",
-             "--json", "number,title,body", "--limit", "30"],
-            capture_output=True, text=True, stdin=subprocess.DEVNULL,
-            timeout=RECONCILE_GH_TIMEOUT, cwd=str(root))
-        if res.returncode != 0:
-            return _RECONCILE_UNKNOWN
-        prs = json.loads(res.stdout or "[]")
-    except Exception:
-        return _RECONCILE_UNKNOWN
-    if not isinstance(prs, list):
-        return _RECONCILE_UNKNOWN
-    ref = _re.compile(rf"#{_re.escape(str(issue))}(?!\d)")
-    hit = any(isinstance(p, dict) and ref.search(f"{p.get('title') or ''}\n{p.get('body') or ''}")
-              for p in prs)
-    return "ja" if hit else "nein"
-
-
-def _reconcile_pr_any(root: Path, issue: "str | None") -> str:
-    """Irgendein PR (offen, gemergt, geschlossen) zur Issue-Nummer? (#947, gh, Timeout 10 s)."""
-    import subprocess
-    if not issue:
-        return _RECONCILE_UNKNOWN
-    try:
-        res = subprocess.run(
-            ["gh", "pr", "list", "--search", str(issue), "--state", "all",
-             "--json", "number,title,body", "--limit", "30"],
-            capture_output=True, text=True, stdin=subprocess.DEVNULL,
-            timeout=RECONCILE_GH_TIMEOUT, cwd=str(root))
-        if res.returncode != 0:
-            return _RECONCILE_UNKNOWN
-        prs = json.loads(res.stdout or "[]")
-    except Exception:
-        return _RECONCILE_UNKNOWN
-    if not isinstance(prs, list):
-        return _RECONCILE_UNKNOWN
-    ref = _re.compile(rf"#{_re.escape(str(issue))}(?!\d)")
-    hit = any(isinstance(p, dict) and ref.search(f"{p.get('title') or ''}\n{p.get('body') or ''}")
-              for p in prs)
-    return "ja" if hit else "nein"
-
-
-def _reconcile_unshipped_commits(root: Path, issue: "str | None") -> str:
-    """Commit mit `#N` im Betreff auf einem Zweig ausserhalb `origin/main`? (#947, git)."""
-    import subprocess
-    if not issue:
-        return _RECONCILE_UNKNOWN
-    base = ["git", "-C", str(root)]
-    try:
-        ref = subprocess.run(base + ["rev-parse", "--verify", "-q", "origin/main"],
-                             capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                             timeout=RECONCILE_GIT_TIMEOUT)
-        if ref.returncode != 0:
-            return _RECONCILE_UNKNOWN
-        res = subprocess.run(base + ["log", "--all", "--not", "origin/main", "--fixed-strings",
-                                     f"--grep=#{issue}", "--format=%s"],
-                             capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                             timeout=RECONCILE_GIT_TIMEOUT)
-        if res.returncode != 0:
-            return _RECONCILE_UNKNOWN
-    except Exception:
-        return _RECONCILE_UNKNOWN
-    pat = _re.compile(rf"#{_re.escape(str(issue))}(?!\d)")
-    return "ja" if any(pat.search(ln) for ln in res.stdout.splitlines()) else "nein"
-
-
-def _unsecured_ahead(root: Path, ref: str) -> "bool | None":
-    """Hat `ref` Commits ausserhalb `origin/main`? None bei Git-Fehler (#947)."""
-    out = _git_out(root, "rev-list", "--count", ref, "--not", "origin/main")
-    if out is None or not out.strip().isdigit():
-        return None
-    return int(out.strip()) > 0
-
-
-def _reconcile_unsecured_work(root: Path, issue: "str | None") -> str:
-    """Ungesicherte Arbeit im Projektordner? `ja`/`nein`/`unbekannt` (#947 Nacharbeit).
-
-    `ja` bei (a) geaenderter tracked Datei, (b) ausgechecktem Zweig (auch main) mit
-    Commits ausserhalb `origin/main`, (c) lokalem Zweig mit der Issue-Nummer als ganzer
-    Zahl im Namen und Commits ausserhalb `origin/main`. Git-Fehler -> `unbekannt`."""
-    if _git_out(root, "rev-parse", "--verify", "-q", "origin/main") is None:
-        return _RECONCILE_UNKNOWN
-    status = _git_out(root, "status", "--porcelain", "--untracked-files=no")
-    refs = _git_out(root, "for-each-ref", "--format=%(refname:short)", "refs/heads/")
-    if status is None or refs is None:
-        return _RECONCILE_UNKNOWN
-    if status.strip():
-        return "ja"
-    branches = ["HEAD"]  # auch main/master: lokal voraus ist ungesichert
-    if issue:
-        pat = _re.compile(rf"(?<!\d){_re.escape(str(issue))}(?!\d)")
-        branches += [b for b in refs.split() if pat.search(b)]
-    for ref in branches:
-        ahead = _unsecured_ahead(root, ref)
-        if ahead is None:
-            return _RECONCILE_UNKNOWN
-        if ahead:
-            return "ja"
-    return "nein"
-
-
-def _reconcile_issue_closed(root: Path, issue: "str | None") -> str:
-    """Issue geschlossen? `ja`/`nein`/`unbekannt` (gh, Timeout 10 s, #755)."""
-    import subprocess
-    if not issue:
-        return _RECONCILE_UNKNOWN
-    try:
-        res = subprocess.run(
-            ["gh", "issue", "view", str(issue), "--json", "state"],
-            capture_output=True, text=True, stdin=subprocess.DEVNULL,
-            timeout=RECONCILE_GH_TIMEOUT, cwd=str(root))
-        if res.returncode != 0:
-            return _RECONCILE_UNKNOWN
-        state = (json.loads(res.stdout or "{}") or {}).get("state")
-    except Exception:
-        return _RECONCILE_UNKNOWN
-    if not isinstance(state, str):
-        return _RECONCILE_UNKNOWN
-    return "ja" if state.upper() == "CLOSED" else "nein"
-
-
-def _adversary_results_summary(data: dict) -> str:
-    """Verdicts aus `adversary_results` als JSON-Liste (#578); leer/fehlt -> []."""
-    results = data.get("adversary_results")
-    if not isinstance(results, list):
-        return "[]"
-    verdicts = [str(e.get("verdict")) for e in results
-                if isinstance(e, dict) and e.get("verdict") is not None]
-    return json.dumps(verdicts, ensure_ascii=False)
-
-
-def _write_execution_log(data: dict, name: str, outcome: str = "success") -> Path:
-    """Execution-Log fuer `data`/`name` schreiben (aus `cmd_write_log`, #691)."""
-    log_dir = find_project_root() / ".claude" / "workflows" / "_log"
-    log_dir.mkdir(parents=True, exist_ok=True)
-    date_str = datetime.now().strftime("%Y-%m-%d")
-    log_file = log_dir / f"{date_str}_{name}.yaml"
-    # `phase_log` ist die verlaessliche Quelle fuer besuchte Phasen (Issue #111):
-    # Die Startphase eines Workflows taucht in `phase_transitions` nur als `from` auf,
-    # nie als `to` — aus dem `to`-Feld gebaut galt `phase1_context` systematisch als
-    # uebersprungen. `_log_phase_transition()` wird dagegen von jedem Codepfad gerufen.
-    phases_visited = {
-        e.get("phase") for e in data.get("phase_log", []) if isinstance(e, dict)
-    }
-    phases_visited.discard(None)
-    phases_visited.add(data.get("current_phase", "phase0_idle"))
-    phases_completed = [p for p in PHASES if p in phases_visited and p != "phase0_idle"]
-    impl_idx = PHASES.index("phase6_implement")
-    expected = PHASES[1:impl_idx + 1]
-    phases_skipped = [p for p in expected if p not in phases_visited]
-    # "nie gesetzt" != "explizit 0" (#278): beide Kennzahlen schreibt erst `stamp`.
-    persisted = "adversary_findings_total" in data
-    findings_total = data["adversary_findings_total"] if persisted else "unbekannt"
-    files_changed = len(data.get("affected_files", [])) if persisted else "unbekannt"
-    final = _final_loc(data)
-    loc_delta = f"+{final[0]}" if final else data.get("loc_delta_current", "+0")
-    lines = [
-        f"workflow_id: {name}",
-        f"project: {find_project_root().name}",
-        f"completed_at: {datetime.now().isoformat()}",
-        "phases_completed:",
-    ] + [f"  - {p}" for p in phases_completed] + [
-        "phases_skipped:",
-    ] + [f"  - {p}" for p in phases_skipped] + _phase_skips_log_lines(data) + [
-        f"override_used: {bool(data.get('adversary_ambiguous_override'))}",
-        f"tdd_red_confirmed: {bool(data.get('red_test_done') or data.get('ui_test_red_done'))}",
-        f"adversary_verdict: {data.get('adversary_verdict') or 'none'}",
-        f"adversary_findings_total: {findings_total}",
-        f"adversary_fix_loop_iterations: {data.get('fix_loop_iterations', 0)}",
-        f"scope_files_changed: {files_changed}",
-        f"scope_loc_delta: {loc_delta}",
-        f"effort_budget_exceeded: {len(data.get('budget_events', []))}",
-        f"agent_spawns: {_as_count(data.get('agent_spawns'))}",
-        f"adversary_spawns: {_as_count(data.get('adversary_spawns'))}",
-        f"adversary_results: {_adversary_results_summary(data)}",
-        f"outcome: {outcome}",
-    ]
-    log_file.write_text("\n".join(lines) + "\n")
-    return log_file
-
-
-def _auftrag_mark_issue(data: dict, name: str) -> None:
-    """#551: Issue im Auftrag abhaken; aendert weder Ausgabe noch Exit."""
-    try:
-        issue = workflow_issue_number(data) or workflow_issue_number({"name": name})
-        if issue:
-            auftrag_mark_done(find_project_root(), issue)
-    except Exception:
-        pass
-
-
-def _remove_handoff_file(name: str) -> None:
-    """Uebergabe-Datei des Workflows entfernen; gilt nur fuer laufende Workflows
-    (#739, Abbruch-Pfad #752). Wirft nie."""
-    try:
-        import handoff_file
-        handoff_file.remove_handoff(name)
-    except Exception:
-        pass
-
-
-def _finalize_archive(data: dict, name: str, clear_active: bool = True) -> None:
-    """Abschluss wie `complete` (#691): archivieren, Arbeitsdatei loeschen, Aktiv-Zeiger
-    nur bei `clear_active` loeschen, dann Issue im Auftrag abhaken."""
-    archive = _archive_dir()
-    archive.mkdir(parents=True, exist_ok=True)
-    _atomic_write(archive / f"{name}.json", data)
-    wf_file = _workflow_file(name)
-    if wf_file.exists():
-        wf_file.unlink()
-    _remove_handoff_file(name)
-    _drop_pointers(name)  # #1031: auch bei clear_active=False
-    if clear_active:
-        link = _active_link()
-        if link.is_symlink():
-            link.unlink()
-        _persist_env(None, clearing=name)
-        _herdr("clear")
-    _auftrag_mark_issue(data, name)
 
 
 def _deploy_steps(value) -> "list[str]":
@@ -1271,288 +689,6 @@ def _deploy_is_configured(steps: dict) -> bool:
     return bool(steps.get("command") and steps.get("verify"))
 
 
-def _ship_owner_record() -> "dict | None":
-    """Besitzer-Vermerk der laufenden Sitzung (#1133); None ohne Kennung und PID."""
-    import hook_utils
-    owner = hook_utils._auftrag_owner_record(auftrag_owner_key())
-    return owner if owner["key"] or owner["pid"] else None
-
-
-def _ship_owner_is_own(owner) -> bool:
-    """Gehoert der Vermerk zur laufenden Sitzung (#1133)? Gleiche Kennung oder gleicher
-    Claude-Prozess samt Boot-Id (`same_claude_process`); leere Werte treffen nie."""
-    import hook_utils
-    if not isinstance(owner, dict):
-        return False
-    key = auftrag_owner_key()
-    if key and str(owner.get("key") or "") == key:
-        return True
-    return hook_utils.same_claude_process(owner)
-
-
-def _state_issue_nr(data) -> "str | None":
-    """Vermerkte Issue-Nummer (#1133, wie `ship.py::_state_issue`): `issue_number`, sonst
-    `issue`, sonst `issue_claim.issue`; nie aus dem Namen. Wirft nie."""
-    if not isinstance(data, dict):
-        return None
-    claim = data.get("issue_claim")
-    for raw in (data.get("issue_number"), data.get("issue"),
-                claim.get("issue") if isinstance(claim, dict) else None):
-        digits = str(raw or "").strip().lstrip("#")
-        if _re.fullmatch(r"[0-9]+", digits) and int(digits) > 0:
-            return str(int(digits))
-    return None
-
-
-def _ship_branch() -> str:
-    """Git-Zweig im cwd (#1133); "" auf `main`/`master`, losgeloest oder ohne Git."""
-    branch = (_git_out(Path.cwd(), "symbolic-ref", "--short", "-q", "HEAD") or "").strip()
-    return "" if branch in ("main", "master") else branch
-
-
-def _ship_branch_match(data: dict, branch: str) -> int:
-    """Wie `ship.py::_branch_match` (#789): 2 = Name, 1 = vermerkte Issue-Nummer, 0 = nicht."""
-    name = str(data.get("name") or "")
-    if name and (branch in (name, f"worktree-{name}") or branch.endswith(f"/{name}")):
-        return 2
-    issue = _state_issue_nr(data)
-    if issue and _re.search(rf"(?<![0-9]){issue}(?![0-9])", branch):
-        return 1
-    return 0
-
-
-def _ship_fallback_target() -> "tuple[Path, dict, str] | None":
-    """Eigener archivierter Workflow mit nicht abgeschlossener Auslieferung (#612, #1133).
-
-    `complete` archiviert den Workflow, bevor Push, PR und CI durch sind;
-    `ship-status` ohne Nummer muss ihn trotzdem noch finden — auch nach einem
-    `failed`, damit ein erneuter `ship.py`-Lauf den Stand weiterfuehrt (F001).
-    Eigen (#1133): passt zum Git-Zweig (Name vor Issue-Nummer, geht vor), sonst
-    Besitzer-Vermerk der laufenden Sitzung; je Stufe der juengste. Fremde nie.
-    """
-    folder = _archive_dir()
-    if not folder.is_dir():
-        return None
-    hits = []
-    for f in folder.glob("*.json"):
-        try:
-            data = _read_workflow(f)
-        except (Exception, SystemExit):
-            continue
-        if isinstance(data, dict) and data.get("ship_status") in SHIP_PENDING_VALUES:
-            hits.append((f.stat().st_mtime, f, data))
-    branch = _ship_branch() if hits else ""
-    own = [(_ship_branch_match({"name": f.stem, **d}, branch) if branch else 0, m, f, d)
-           for m, f, d in hits]
-    own = [t for t in own if t[0]] or [
-        (0, m, f, d) for m, f, d in hits if _ship_owner_is_own(d.get("ship_owner"))]
-    if not own:
-        return None
-    _, _, path, data = max(own, key=lambda t: (t[0], t[1]))
-    return path, data, data.get("name") or path.stem
-
-
-def cmd_ship_status(args: list[str]) -> None:
-    """`ship-status <running|done|failed|skipped> [<issue-nr|name>] [--note <Text>]` (#612).
-
-    Setzt `ship_status`/`ship_at` (und `ship_note`) im Workflow-State — ohne
-    zweites Argument im aktiven Workflow, ersatzweise im eigenen archivierten
-    mit offener Auslieferung (Zweig oder Besitzer-Vermerk, #1133), sonst im
-    laufenden oder archivierten Treffer.
-    Solange der Stand `open`/`running`/`failed` ist, zeigen Plan, Fusszeile und
-    Seitenleiste ⏳ bzw. ❗ statt ✅. Rein informativ, keine Gate-Wirkung.
-    `scripts/ship.py` ruft den Befehl selbst auf.
-    """
-    split = _split_note_arg(args)
-    rest, note = split if split is not None else ([], None)
-    if not rest or rest[0] not in SHIP_STATUS_VALUES:
-        print("Usage: workflow.py ship-status <running|done|failed|skipped> [<issue-nr|name>]"
-              " [--note <Text>]", file=sys.stderr)
-        sys.exit(1)
-    value = rest[0]
-    is_active = False
-    if len(rest) > 1:
-        path, data, name = _status_target(rest[1])
-        is_active = name == _active_name_quiet()
-    else:
-        try:
-            data, name = _read_active()
-            path = _workflow_file(name)
-            is_active = True
-        except SystemExit:
-            found = _ship_fallback_target()
-            if found is None:
-                print("KEIN aktiver Workflow und kein archivierter mit offener Auslieferung"
-                      " — Issue-Nummer oder Name angeben.", file=sys.stderr)
-                sys.exit(1)
-            path, data, name = found
-    data = _ship_write(path, data, name, value, " ".join((note or "").split()))
-    try:  # Seitenleiste zeigt den neuen Stand, fail-open (wie `waiting`, #555)
-        _herdr("report", {"name": name, **data})
-    except Exception:
-        pass
-    print(f"SHIP_STATUS={value} ({name})")
-    if value in ("done", "skipped"):
-        _ship_finalize(path, data, name, is_active)
-
-
-def _ship_write(path: Path, data: dict, name: str, value: str, note: str) -> dict:
-    """`ship_status`/`ship_at`/`ship_note` schreiben (#612), unter der Sperre (#859).
-
-    Bei done/skipped zuerst `_claim_release` (Netz, #461) auf `data`, ausserhalb der
-    Sperre; nur ein dabei geaenderter `issue_claim` ersetzt den der Platte.
-    Rueckgabe: frischer Stand."""
-    from datetime import timezone
-    import copy
-    at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    before = copy.deepcopy(data.get("issue_claim"))
-    if value in ("done", "skipped"):
-        _claim_release(data, name)  # #461: Ende der Auslieferung gibt das Issue frei
-    claim = data.get("issue_claim")
-    changed = claim != before
-    owner = _ship_owner_record()  # #1133: jeder Lauf vermerkt die laufende Sitzung
-
-    def apply(fresh: dict) -> None:
-        fresh["ship_status"] = value
-        fresh["ship_at"] = at
-        if owner:
-            fresh["ship_owner"] = owner
-        if note:
-            fresh["ship_note"] = note
-        else:
-            fresh.pop("ship_note", None)
-        if changed:
-            fresh["issue_claim"] = claim
-        if value in ("done", "skipped"):  # #1011: Auslieferung fertig, Wartevermerk erledigt
-            for key in ("waiting_on", "waiting_until", "waiting_at"):
-                fresh.pop(key, None)
-
-    return _patch_state(path, apply)
-
-
-def _ship_finalize(path: Path, data: dict, name: str, is_active: bool) -> None:
-    """#691: Auslieferung fertig -> Workflow in Phase 8 abschliessen, fail-open.
-
-    Archiviertes Ziel: nur abhaken (idempotent). Laufendes Ziel in
-    `phase8_complete`: Log falls fehlend, archivieren, abhaken, `ARCHIVED=<name>`.
-    Sonst nichts. Fehler aendern weder Ausgabe noch Exit-Code."""
-    try:
-        if path.parent.resolve() == _archive_dir().resolve():
-            _auftrag_mark_issue(data, name)
-            return
-        if data.get("current_phase") != "phase8_complete":
-            return
-        log_dir = find_project_root() / ".claude" / "workflows" / "_log"
-        if not (log_dir.is_dir() and any(log_dir.glob(f"*_{name}.yaml"))):
-            _write_execution_log(data, name)
-        _finalize_archive(data, name, clear_active=is_active)
-        print(f"ARCHIVED={name}")
-    except (Exception, SystemExit):
-        pass
-
-
-def _deploy_status_target(ref: str) -> "Path | None":
-    """Workflow-Datei zu Issue-Nummer oder Name (#510): erst laufend, dann Archiv.
-
-    Eine im Zustand vermerkte Nummer (#1133) geht der Nummer im Namen vor."""
-    ref = ref.lstrip("#")
-    pat = _re.compile(rf"(^|[-_]){_re.escape(ref)}([-_]|$)") if ref.isdigit() else None
-
-    def hit(f: Path) -> bool:
-        if f.stem == ref:
-            return True
-        if pat is None:
-            return False
-        try:
-            nr = _state_issue_nr(read_state_json(f))
-        except Exception:
-            nr = None
-        return nr == (ref.lstrip("0") or "0") if nr else bool(pat.search(f.stem))
-
-    def hits(folder: Path) -> "list[Path]":
-        if not folder.is_dir():
-            return []
-        return [f for f in folder.glob("*.json") if hit(f)]
-
-    running = sorted(hits(_workflows_dir()))
-    if running:
-        return _pick_running_target(running, ref)
-    archived = hits(_archive_dir())
-    if archived:
-        return max(archived, key=lambda f: f.stat().st_mtime)  # juengster gewinnt
-    return None
-
-
-def _active_name_quiet() -> "str | None":
-    """Name des aktiven Workflows oder None, ohne Abbruch und ohne Meldung."""
-    import contextlib
-    import io
-    try:
-        with contextlib.redirect_stderr(io.StringIO()):
-            return _read_active()[1]
-    except (Exception, SystemExit):
-        return None
-
-
-def _pick_running_target(running: "list[Path]", ref: str) -> Path:
-    """Rangfolge unter laufenden Treffern (#647/#648 Nebenbefund): exakter Name,
-    aktiver Workflow, nicht phase8_complete, dann juengster nach mtime."""
-    exact = [f for f in running if f.stem == ref]
-    if exact:
-        return exact[0]
-    if len(running) == 1:
-        return running[0]
-    active = _active_name_quiet()
-    for f in running:
-        if active and f.stem == active:
-            return f
-
-    def open_(f: Path) -> bool:
-        try:
-            return read_state_json(f).get("current_phase") != "phase8_complete"
-        except Exception:
-            return False
-
-    candidates = [f for f in running if open_(f)] or running
-    return max(candidates, key=lambda f: f.stat().st_mtime)
-
-
-def _split_note_arg(args: list[str]) -> "tuple[list[str], str | None] | None":
-    """`--note <Grund>` aus den Argumenten loesen (#561): (Rest, Text oder None);
-    `--note` ohne folgendes Argument -> None."""
-    if "--note" not in args:
-        return list(args), None
-    idx = args.index("--note")
-    if idx + 1 >= len(args):
-        return None
-    return args[:idx] + args[idx + 2:], args[idx + 1]
-
-
-def _status_target(ref: "str | None") -> "tuple[Path, dict, str]":
-    """Ziel fuer deploy-status/waiting/endstate (#510, #550): ohne `ref` der aktive
-    Workflow, sonst laufend oder (juengster) archivierter Treffer; kein Treffer -> Exit 1."""
-    if ref is None:
-        data, name = _read_active()
-        return _workflow_file(name), data, name
-    path = _deploy_status_target(ref)
-    if path is None:
-        print(f"KEIN Workflow fuer '{ref}' (laufend oder im Archiv).", file=sys.stderr)
-        sys.exit(1)
-    data = _read_workflow(path)
-    return path, data, data.get("name") or path.stem
-
-
-def _git_out(main: Path, *args: str) -> "str | None":
-    """stdout eines lesenden git-Aufrufs im Haupt-Ordner, None bei Fehler (#707)."""
-    import subprocess
-    try:
-        res = subprocess.run(["git", "-C", str(main), *args], capture_output=True,
-                             text=True, timeout=5, stdin=subprocess.DEVNULL)
-    except Exception:
-        return None
-    return res.stdout if res.returncode == 0 else None
-
-
 def cmd_close_self(args: list[str]) -> None:
     """`close-self [--same] [--delay N] [--dry-run]` (#1574): eigene Sitzung schliessen."""
     import selbst_schliessen
@@ -1563,264 +699,6 @@ def cmd_melden(args: list[str]) -> None:
     """`melden <Adresse> "<Text>"` (#1593): Meldung an eine Sitzung, auch auf anderem Rechner."""
     import melden
     sys.exit(melden.main(args))
-
-
-def _own_pr_state(root: Path, note) -> "str | None":
-    """#984: Zustand des in `ship_note` genannten PR (`PR <N>`, scripts/ship.py).
-
-    None ohne PR-Nummer; `unbekannt` bei Fehler oder unklarer Auskunft."""
-    import subprocess
-    m = _re.match(r"PR (\d+)\b", note) if isinstance(note, str) else None
-    if not m:
-        return None
-    try:
-        res = subprocess.run(["gh", "pr", "view", m.group(1), "--json", "state"],
-                             capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                             timeout=RECONCILE_GH_TIMEOUT, cwd=str(root))
-        state = (json.loads(res.stdout or "{}") or {}).get("state") if res.returncode == 0 else None
-    except Exception:
-        state = None
-    return state if state in ("OPEN", "MERGED", "CLOSED") else _RECONCILE_UNKNOWN
-
-
-def _endstate_outcome(root: Path, issue: "str | None",
-                      data: "dict | None" = None) -> "tuple[str, str] | None":
-    """Ausgang des Abgleichs: (ship_status, Notiz) oder None (unveraendert).
-
-    #984: zuerst der eigene PR aus `ship_note`: offen/unklar -> None, gemergt bei
-    `failed` -> done (auch bei wieder offenem Issue). #927: Issue zu und PR gemergt
-    -> done. #947: Issue zu, kein PR zur Nummer, kein Commit `#N` ausserhalb
-    `origin/main` und keine ungesicherte Arbeit -> skipped. Jedes `unbekannt` -> None."""
-    own = _own_pr_state(root, (data or {}).get("ship_note"))
-    if own in ("OPEN", _RECONCILE_UNKNOWN):
-        return None
-    if own == "MERGED" and (data or {}).get("ship_status") == "failed":
-        return "done", "Abgleich: eigener PR gemergt"
-    if _reconcile_issue_closed(root, issue) != "ja":
-        return None
-    merged = _reconcile_pr_merged(root, issue)
-    if merged == "ja":
-        return "done", "Abgleich: Issue geschlossen, PR gemergt"
-    if merged != "nein" or _reconcile_pr_any(root, issue) != "nein":
-        return None
-    if _reconcile_unshipped_commits(root, issue) != "nein":
-        return None
-    if _reconcile_unsecured_work(root, issue) != "nein":  # #947: nie ungesicherte Arbeit
-        return None
-    return "skipped", "Abgleich: Issue geschlossen, kein PR"
-
-
-def _endstate_reconcile(path: Path, data: dict, name: str, is_active: bool) -> "tuple[Path, dict]":
-    """#927: offene Auslieferung gegen die Wirklichkeit abgleichen (Issue zu, PR gemergt).
-
-    Nur in phase8_complete oder archiviert und nur bei `_ship_pending`; sonst
-    unveraendert. Ausgang aus `_endstate_outcome` (done, #947 auch skipped):
-    schreiben, abschliessen, Wartevermerk leeren.
-    Fail-open: jede Ausnahme liefert den unveraenderten Stand."""
-    try:
-        archived = path.parent == _archive_dir()
-        if not _ship_pending(data) or not (archived or data.get("current_phase") == "phase8_complete"):
-            return path, data
-        root = find_project_root()
-        issue = workflow_issue_number(data)
-        outcome = _endstate_outcome(root, issue, data)
-        if outcome is None:
-            return path, data
-        data = _ship_write(path, dict(data), name, *outcome)
-        _ship_finalize(path, data, name, is_active)
-        if not archived and (_archive_dir() / path.name).exists():
-            path = _archive_dir() / path.name
-        data = dict(_read_workflow(path))
-        if data.get("waiting_on"):
-            data = _patch_state(path, lambda fresh: fresh.pop("waiting_on", None))
-        return path, data
-    except (Exception, SystemExit):
-        return path, data
-
-
-SHIP_SWEEP_LIMIT = 20
-SHIP_SWEEP_RUNNING_MIN_AGE = 3600  # #984: doppelter Standard-Timeout von scripts/ship.py
-
-
-def _ship_at_ts(data: dict) -> "float | None":
-    """`ship_at` als Zeitstempel (Sekunden), None wenn fehlend oder unlesbar."""
-    try:
-        return _parse_time(data["ship_at"]).timestamp() if data.get("ship_at") else None
-    except Exception:
-        return None
-
-
-def _ship_sweep_candidates() -> "list[tuple[Path, dict, str]]":
-    """Offene Auslieferungen (#984: open, running, failed) in phase8_complete oder
-    archiviert, neueste `ship_at` zuerst (ohne zuletzt), hoechstens SHIP_SWEEP_LIMIT.
-
-    `running` erst, wenn `ship_at` aelter als 3600 s ist oder fehlt (Wettlauf mit ship.py)."""
-    found = []
-    now = datetime.now().timestamp()
-    for folder in (_workflows_dir(), _archive_dir()):
-        for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
-            try:
-                data = dict(_read_workflow(path))
-            except (Exception, SystemExit):
-                continue
-            archived = folder == _archive_dir()
-            if data.get("ship_status") not in SHIP_PENDING_VALUES or \
-                    not (archived or data.get("current_phase") == "phase8_complete"):
-                continue
-            at = _ship_at_ts(data)
-            if data.get("ship_status") == "running" and at is not None and \
-                    now - at < SHIP_SWEEP_RUNNING_MIN_AGE:
-                continue
-            found.append((at, path, data))
-    found.sort(key=lambda c: (c[0] is None, -(c[0] or 0)))
-    return [(path, data, path.stem) for _, path, data in found[:SHIP_SWEEP_LIMIT]]
-
-
-SHIP_SWEEP_STALE_AGE = 24 * 3600  # #1038: Ruhefrist fuer liegen gebliebene phase7-Staende
-_STALE_TIME_KEYS = ("ship_at", "last_updated", "waiting_at")
-
-
-def _stale_quiet_enough(data: dict, now: float) -> bool:
-    """#1038: juengste Zeit aus ship_at/last_updated/waiting_at >= 24 h alt.
-    Unlesbare oder gar keine Zeit -> False."""
-    stamps = []
-    for key in _STALE_TIME_KEYS:
-        if data.get(key) is None:
-            continue
-        try:
-            stamps.append(_parse_time(data[key]).timestamp())
-        except Exception:
-            return False
-    return bool(stamps) and now - max(stamps) >= SHIP_SWEEP_STALE_AGE
-
-
-def _session_locked(name: str, issue: "str | None") -> bool:
-    """#1038: lebender Sitzungs-Lock zu Name oder Issue (auch Komma-Liste) oder
-    unlesbare Lock-Datei -> True. Liest nur, loescht nichts; Fehler -> True."""
-    try:
-        import session_singleton_guard as guard
-        folder = guard._locks_dir()
-        now = time.time()
-        names = sorted(os.listdir(folder)) if folder.exists() else []  # Fehler -> gesperrt
-        for f in (folder / n for n in names if n.endswith(".json")):
-            entry = guard._read_lock(f)
-            if entry is None:
-                return True
-            if not guard._is_alive(entry, now):
-                continue
-            issues = [s.strip().lstrip("#") for s in str(entry.get("issue") or "").split(",")]
-            if entry.get("workflow") == name or (issue and issue in issues):
-                return True
-        return False
-    except Exception:
-        return True
-
-
-def _stale_shipped_candidates(active: "str | None") -> "list[tuple[Path, dict, str, str]]":
-    """#1038: laufende phase7-Staende mit `ship_status: done`, Ruhefrist vorbei,
-    nicht aktiv, ohne lebenden Lock und mit Issue-Nummer (nur lokale Pruefungen)."""
-    found = []
-    now = datetime.now().timestamp()
-    folder = _workflows_dir()
-    for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
-        try:
-            data = dict(_read_workflow(path))
-            name = path.stem
-            issue = workflow_issue_number(data)
-            if _stale_local_ok(data, name, active, now):
-                found.append((path, data, name, str(issue)))
-        except (Exception, SystemExit):
-            continue
-    return found
-
-
-def _stale_local_ok(data: dict, name: str, active: "str | None", now: float) -> bool:
-    """#1038: lokale Bedingungen 1 bis 5 (Phase, done, Ruhefrist, nicht aktiv, kein Lock)."""
-    issue = workflow_issue_number(data)
-    return data.get("current_phase") == "phase7_validate" and \
-        data.get("ship_status") == "done" and name != active and bool(issue) and \
-        _stale_quiet_enough(data, now) and not _session_locked(name, str(issue))
-
-
-def _stale_shipped_settled(root: Path, data: dict, issue: str) -> bool:
-    """#1038: Issue geschlossen und PR gemergt (eigener PR aus ship_note, sonst
-    gemergter PR zum Issue und kein `#N`-Commit ausserhalb origin/main)."""
-    if _reconcile_issue_closed(root, issue) != "ja":
-        return False
-    note = data.get("ship_note")
-    own = _own_pr_state(root, note)
-    if own is not None:
-        return own == "MERGED"
-    if isinstance(note, str) and _re.search(r"\bPR\s*#?\s*\d+", note, _re.I):
-        return False  # PR-Nummer in anderer Schreibweise: nicht raten (Gegenpruefung F002)
-    return _reconcile_pr_merged(root, issue) == "ja" and \
-        _reconcile_unshipped_commits(root, issue) == "nein"
-
-
-def _close_stale_shipped(data: dict, name: str) -> None:
-    """#1038: Log `shipped-unverified`, Wartevermerk leeren, archivieren ohne
-    phase8 und ohne den Aktiv-Zeiger anzufassen."""
-    data = dict(data)
-    for key in ("waiting_on", "waiting_until", "waiting_at"):
-        data.pop(key, None)
-    _write_execution_log(data, name, outcome="shipped-unverified")
-    _finalize_archive(data, name, clear_active=False)
-
-
-def _close_if_unchanged(path: Path, data: dict, name: str) -> int:
-    """#1038 (Gegenpruefung F001): unter `_state_lock` frisch lesen; nur wenn der Stand
-    der vor den Netzabfragen gelesenen Kopie gleicht und die lokalen Bedingungen
-    (auch Aktiv-Zeiger und Locks) weiter gelten, abschliessen. 1 bei Abschluss, sonst 0.
-    Log, Archiv und Loeschen sperren selbst nicht (Sperre nicht reentrant)."""
-    with _state_lock(path):
-        if dict(_read_workflow(path)) != data:
-            return 0
-        if not _stale_local_ok(data, name, _active_name_quiet(), datetime.now().timestamp()):
-            return 0
-        _close_stale_shipped(data, name)
-    return 1
-
-
-def _sweep_stale_shipped(active: "str | None") -> int:
-    """#1038: liegen gebliebene, ausgelieferte phase7-Staende abschliessen.
-    Gibt die Zahl der Abschluesse zurueck; Fehler je Stand werden verschluckt."""
-    import contextlib
-    import io
-    closed = 0
-    root = find_project_root()
-    for path, data, name, issue in _stale_shipped_candidates(active):
-        try:
-            if not _stale_shipped_settled(root, data, issue):
-                continue
-            with contextlib.redirect_stdout(io.StringIO()):
-                closed += _close_if_unchanged(path, data, name)
-        except (Exception, SystemExit):
-            continue
-    return closed
-
-
-def cmd_ship_sweep(args: list[str]) -> None:
-    """`ship-sweep` (#947): offene Altfaelle mit `_endstate_reconcile` aufraeumen.
-
-    Gibt nur Zaehler aus (`done=`, `skipped=`, `open=`); idempotent, Fehler pro
-    Stand werden verschluckt, Exit 0."""
-    import contextlib
-    import io
-    counts = {"done": 0, "skipped": 0, "open": 0}
-    try:
-        active = _active_name_quiet()
-        for path, data, name in _ship_sweep_candidates():
-            try:
-                with contextlib.redirect_stdout(io.StringIO()):
-                    _, data = _endstate_reconcile(path, data, name, is_active=name == active)
-                status = data.get("ship_status")
-            except (Exception, SystemExit):
-                status = "open"
-            counts[status if status in counts else "open"] += 1
-        counts["done"] += _sweep_stale_shipped(active)  # #1038
-    except (Exception, SystemExit):
-        pass
-    print(" ".join(f"{k}={v}" for k, v in counts.items()))
 
 
 def cmd_deploy_config(args: list[str]) -> None:
@@ -3015,10 +1893,8 @@ def cmd_handoff(args: list[str]) -> None:
 COMMANDS = {
     "base-ref": cmd_base_ref,
     "deploy-config": cmd_deploy_config,
-    "ship-status": cmd_ship_status,
     "close-self": cmd_close_self,
     "melden": cmd_melden,
-    "ship-sweep": cmd_ship_sweep,
     "handoff": cmd_handoff,
     "claim": cmd_claim,
     "context": cmd_context,

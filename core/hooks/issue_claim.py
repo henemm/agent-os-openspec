@@ -2,8 +2,7 @@
 """Registrierung je Issue ueber einen GitHub-Kommentar (Issue #461).
 
 Kein Hook (nicht in hooks.json) — ein Utility, das `workflow.py` an seinen
-Einhaengepunkten aufruft (`start`, `switch`, `abandon`, `ship-status`,
-Phasenwechsel, `claim`). Eintrag = EIN Kommentar je Arbeit am Issue mit dem
+Einhaengepunkten aufruft (`claim`). Eintrag = EIN Kommentar je Arbeit am Issue mit dem
 versteckten Marker `<!-- openspec-claim v1 id=<zufall> -->` und einem
 maschinenlesbaren Block (Status, Sitzung, Ort, Erreichbarkeit, Beginn, Phase).
 Aktualisiert wird per PATCH desselben Kommentars, nie per neuem Kommentar.

@@ -1054,17 +1054,6 @@ def build_output(root: Path, project: Path, cwd: "Path | None" = None,
     return output
 
 
-def start_ship_sweep(project: Path) -> None:
-    """`workflow.py ship-sweep` losgeloest starten (#947), ohne Warten, fail-open."""
-    try:
-        subprocess.Popen(
-            [sys.executable, str(_HOOK_DIR / "workflow.py"), "ship-sweep"],
-            cwd=str(project), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL, start_new_session=True)
-    except Exception:
-        pass
-
-
 def main() -> None:
     sys.path.insert(0, str(_HOOK_DIR))
     from hook_utils import framework_disabled
@@ -1086,7 +1075,6 @@ def main() -> None:
                           _payload_str(payload, "source"))
     if output:
         print(json.dumps(output, ensure_ascii=False))
-    start_ship_sweep(project_dir(payload_cwd))  # #947: Altfaelle aufraeumen
     try:  # #466: Herdr-Sidebar nach startup/resume/clear/compact wiederherstellen
         import herdr_bridge
         herdr_bridge.report_active()
