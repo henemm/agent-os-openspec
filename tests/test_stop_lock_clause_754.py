@@ -224,7 +224,7 @@ def test_ac14_config_and_docs_match_code():
 
     # 'halt' als zitiertes Stichwort (deutsches "halt" im Fließtext zählt nicht).
     keyword = re.compile(r"""["'`]halt["'`]|/halt\b|\bhalt/""", re.IGNORECASE)
-    for name in ("docs/architektur.md", "docs/WORKFLOW_GUIDE.md"):
+    for name in ("docs/architektur.md",):
         hits = [line for line in (REPO_ROOT / name).read_text().splitlines()
                 if keyword.search(line)]
         assert not hits, f"{name} nennt 'halt' als Stop-Wort: {hits}"

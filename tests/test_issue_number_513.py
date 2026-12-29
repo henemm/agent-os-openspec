@@ -108,15 +108,6 @@ def test_name_rule_returns_none_when_ambiguous():
         assert hu.issue_number_from_name(name) is None, name
 
 
-# --- AC-3 -------------------------------------------------------------------
-
-def test_state_field_wins_over_name():
-    hu = _hook_utils()
-    assert hu.workflow_issue_number({"name": "i18n-a2-e2e-18", "issue_number": "2681"}) == "2681"
-    assert hu.workflow_issue_number({"name": "x", "issue_number": 2681}) == "2681"
-    assert hu.workflow_issue_number({"name": "fix-12-a", "issue_number": "abc"}) == "12"
-
-
 # --- AC-4 -------------------------------------------------------------------
 
 # --- AC-5 -------------------------------------------------------------------

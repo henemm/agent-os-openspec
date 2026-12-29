@@ -63,17 +63,6 @@ def _wf_files(proj: Path) -> list:
     return sorted(p.name for p in (proj / ".claude" / "workflows").glob("*.json"))
 
 
-# --- AC-19 ------------------------------------------------------------------
-
-def test_workflow_issue_number_requires_positive_and_normalizes():
-    hu = _hook_utils()
-    for value in ("0", "000", "#0", 0):
-        got = hu.workflow_issue_number({"name": "fix-12-a", "issue_number": value})
-        assert got == "12", f"issue_number={value!r}: {got!r}"
-    assert hu.workflow_issue_number({"name": "fix-12-a", "issue_number": "007"}) == "7"
-    assert hu.workflow_issue_number({"name": "fix-12-a", "issue_number": "#007"}) == "7"
-
-
 # --- AC-20 ------------------------------------------------------------------
 
 

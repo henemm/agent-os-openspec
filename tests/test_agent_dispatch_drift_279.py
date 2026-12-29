@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # Seit #1711 sind die anderen Ad-hoc-Agenten entfernt; die Befehle dispatchen keinen Agenten mehr.
 UNDISPATCHED_BY_DESIGN = {
     "developer-agent": "Umsetzung nach fertigem Issue, von der Hauptsitzung gestartet",
+    "leitstand": "eigene Sitzung (Herdr-Vorlage), kein Teilagent eines Befehls",
 }
 
 

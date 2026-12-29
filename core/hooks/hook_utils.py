@@ -2066,25 +2066,6 @@ def issue_number_from_name(name) -> "str | None":
         return None
 
 
-def workflow_issue_number(data) -> "str | None":
-    """Issue-Nummer eines Workflow-States: Feld `issue_number` vor Namensregel. Wirft nie."""
-    try:
-        if not isinstance(data, dict):
-            return None
-        value = data.get("issue_number")
-        if isinstance(value, bool):
-            value = None
-        if isinstance(value, int) and value > 0:
-            return str(value)
-        if isinstance(value, str):
-            digits = value[1:] if value.startswith("#") else value
-            if _ISSUE_DIGITS_RE.fullmatch(digits) and int(digits) > 0:
-                return str(int(digits))  # #514 F001: "0" ungueltig, "007" -> "7"
-        return issue_number_from_name(data.get("name"))
-    except Exception:
-        return None
-
-
 # --- Kontext-Haushalt: Kontextgroesse messen, Schnitt empfehlen ------------------
 # Ein Schritt mit 200k Token Kontext kostet etwa das Fuenffache eines Schritts mit
 # 40k; 70-75 % des Wiederlesens entstehen oberhalb von 100k. Die Hooks lesen die
