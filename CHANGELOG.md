@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.138.8] - 2026-12-29
+
+### Removed — Folgeschritt aus dem Workflow-State entfernt (#1712, Teil 4e)
+- `workflow.py`: die Kette „nächster Pflicht-Schritt“ (`next_step`, `expected_footer_command`, Ampel-, Briefing- und Eskalationsschritte) ist weg; die Phasen-Befehle, auf die sie zeigte, gibt es nicht mehr.
+- `handoff --same`: der Weg über einen Workflow-State mit Folgebefehl entfällt. In der Herdr-App leert sich die Sitzung wie bisher selbst und setzt mit dem gesicherten Stand fort; ohne App `HANDOFF=none`, `NEXT=none`.
+- `session_banner.behind_lines` (unbenutzt) entfernt; Tests der entfernten Teile gelöscht.
+
 ## [4.138.7] - 2026-12-29
 
 ### Changed — Rückbau Teil 4d: `ship-status`, `ship-sweep` und der Workflow-Abgleich in `ship.py` entfernt (#1712)
