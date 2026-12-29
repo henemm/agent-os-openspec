@@ -839,8 +839,7 @@ def frozen_spec_sha256(content: str) -> str:
     `- Test:`-Zeilen. Jeder eingefrorene Abschnitt geht als
     [Ueberschriftenzeile, Body ohne Trailing-Whitespace] in eine JSON-Liste
     ein — Abschnittsgrenzen sind damit Teil des Hashes (Verschieben und
-    Zerteilen aendern ihn). Der Legacy-Gesamt-Hash `workflow.spec_sha256`
-    bleibt davon unberuehrt.
+    Zerteilen aendern ihn).
     """
     parts = []
     for sec in split_spec_sections(content):
@@ -1836,8 +1835,8 @@ def _read_active_file(base: Path) -> str:
 def resolve_active_workflow() -> "tuple[str, str]":
     """Return (name, source). source ∈ {'file', 'settings', 'env', 'none'}.
 
-    Single source of truth for active-workflow name resolution. Both
-    workflow._read_active() and workflow.read_active_workflow_fast() delegate here
+    Single source of truth for active-workflow name resolution.
+    workflow.read_active_workflow_fast() delegates here
     instead of duplicating the priority chain — keep this function authoritative
     and change resolution behaviour ONLY here.
 
@@ -2927,78 +2926,6 @@ def auftrag_autark_open(root=None) -> bool:
         return bool(auftrag and auftrag["autark"] and auftrag_open_issues(auftrag))
     except Exception:
         return False
-
-
-def auftrag_mark_done(root, n) -> bool:
-    """Nummer `n` abhaken: eigene Kopie wie bisher, danach alle weiteren Kopien (#756).
-
-    True, wenn die Nummer in mindestens einer Kopie abgehakt wurde. Wirft nie.
-    """
-    try:
-        num = int(str(n).lstrip("#"))
-    except Exception:
-        return False
-    done = False
-    try:
-        auftrag = read_auftrag(root)
-        hits = [e for e in (auftrag or {}).get("issues", []) if e["n"] == num]
-        if hits:
-            hits[0]["status"] = "done"
-            write_auftrag(root, auftrag)
-            done = True
-    except Exception:
-        pass
-    try:
-        if _auftrag_mark_done_copies(root, num):
-            done = True
-    except Exception:
-        pass
-    return done
-
-
-def _auftrag_mark_done_copies(root, num: int) -> bool:
-    """`num` in allen weiteren Auftragskopien abhaken (#756), nur das Statusfeld.
-
-    Kopien: `.claude/auftrag/*.json` und `.claude/auftrag.json`, ausser der eigenen.
-    Symlinks, unlesbare, kaputte und fremdformatige Dateien werden uebersprungen.
-    Mit `auftrag: enabled: false` False ohne jede Schreibung (#764). Treffer zaehlt nur,
-    wenn die Kopie die Nummer schon als `done` fuehrt oder das Schreiben gelungen ist.
-    Keine Sperre zwischen Lesen und Schreiben einer fremden Kopie, bewusst akzeptiert
-    (#764, Leitlinie #734): kleines Zeitfenster, nur das Statusfeld, ein verlorenes
-    Abhaken wird beim naechsten Abhaken nachgeholt.
-    """
-    if not auftrag_settings()["enabled"]:
-        return False
-    base = Path(root) if root is not None else find_project_root()
-    own = auftrag_path(base)
-    folder = base / ".claude" / AUFTRAG_DIRNAME
-    paths = sorted(folder.glob("*.json")) if folder.is_dir() else []
-    paths.append(base / ".claude" / AUFTRAG_FILENAME)
-    found = False
-    for path in paths:
-        try:
-            if path == own or path.is_symlink() or not path.is_file():
-                continue
-            text = read_state_text(path, base)
-            data = json.loads(text)
-            if not isinstance(data, dict) or not isinstance(data.get("issues"), list):
-                continue
-            hits = [e for e in data["issues"]
-                    if isinstance(e, dict) and type(e.get("n")) is int and e["n"] == num]
-            if not hits:
-                continue
-            if hits[0].get("status") == "done":
-                found = True
-                continue
-            hits[0]["status"] = "done"
-            out = json.dumps(data, indent=2, ensure_ascii=False)
-            if text.endswith("\n"):
-                out += "\n"
-            atomic_write_text(path, out, root=base)
-            found = True
-        except Exception:
-            continue
-    return found
 
 
 def auftrag_note_text(auftrag) -> str:

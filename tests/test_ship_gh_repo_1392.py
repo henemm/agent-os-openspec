@@ -93,10 +93,8 @@ def shipenv(tmp_path, monkeypatch):
     monkeypatch.chdir(repo)
 
     monkeypatch.setattr(ship, "push", lambda b: True)
-    monkeypatch.setattr(ship, "ship_status", lambda *a, **k: None)
     monkeypatch.setattr(ship, "start_plugin_refresh", lambda *a, **k: True)
-    monkeypatch.setattr(ship, "_shipping_workflow",
-                        lambda: {"name": "issue-1392-ship-repo", "issue": "1392"})
+    monkeypatch.setattr(ship, "closes_hindernis", lambda n: None)
 
     class Env:
         root = repo
@@ -137,7 +135,6 @@ def test_ac1_gh_repo_aus_origin(shipenv, capsys, url):
     calls = shipenv.calls()
     assert calls, "gh wurde aufgerufen"
     assert all(c["GH_REPO"] == "own/rep" for c in calls), calls
-    assert any(c["args"][:1] == ["api"] for c in calls), "auch `gh api` erhält GH_REPO"
 
 
 def test_ac1_push_adresse_zaehlt(shipenv, capsys):

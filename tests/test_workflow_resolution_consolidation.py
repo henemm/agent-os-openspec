@@ -19,7 +19,6 @@ import json
 import sys
 from pathlib import Path
 
-import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
@@ -65,25 +64,6 @@ def _bind_context(monkeypatch, tmp_path: Path, worktree: "Path | None") -> None:
 # Test 1: Live-Bug-Regression (Issue #13)
 # --------------------------------------------------------------------------
 
-def test_1_file_beats_stale_env_no_fatal(monkeypatch, tmp_path):
-    """Worktree-Datei zeigt auf A, Env (veraltet) auf B → A wird verwendet, kein FATAL.
-
-    Reproduziert den Live-Bug: der alte `_read_active()`-FATAL-Pfad liest die
-    Env-Var zuerst, findet keine passende workflows/B.json und ruft sys.exit(1).
-    Nach der Konsolidierung gewinnt die worktree-lokale active_workflow-Datei
-    (Workflow A).
-    """
-    _write_workflow(tmp_path, "workflow-a")  # existiert
-    # Workflow B (aus Env) existiert bewusst NICHT
-    (tmp_path / ".claude" / "active_workflow").write_text("workflow-a")
-    monkeypatch.setenv("OPENSPEC_ACTIVE_WORKFLOW", "workflow-b")
-    _bind_context(monkeypatch, tmp_path, worktree=tmp_path)
-
-    data, name = wf_module._read_active()
-
-    assert name == "workflow-a"
-    assert data.get("name") == "workflow-a"
-
 
 def test_1b_fast_file_beats_stale_env(monkeypatch, tmp_path):
     """read_active_workflow_fast() löst im selben Live-Bug-Szenario Workflow A auf."""
@@ -103,17 +83,6 @@ def test_1b_fast_file_beats_stale_env(monkeypatch, tmp_path):
 # Test 2: Env als dritte Priorität (kein Worktree)
 # --------------------------------------------------------------------------
 
-def test_2_env_resolves_when_no_worktree_no_file(monkeypatch, tmp_path):
-    """Kein Worktree, keine Datei/Settings, gültige Env-Var → Auflösung aus Env."""
-    _write_workflow(tmp_path, "workflow-env")
-    monkeypatch.setenv("OPENSPEC_ACTIVE_WORKFLOW", "workflow-env")
-    _bind_context(monkeypatch, tmp_path, worktree=None)
-
-    data, name = wf_module._read_active()
-
-    assert name == "workflow-env"
-    assert data.get("name") == "workflow-env"
-
 
 def test_2b_fast_env_resolves_when_no_worktree(monkeypatch, tmp_path):
     """read_active_workflow_fast() löst ebenfalls aus der Env-Var auf (kein Worktree)."""
@@ -131,16 +100,6 @@ def test_2b_fast_env_resolves_when_no_worktree(monkeypatch, tmp_path):
 # --------------------------------------------------------------------------
 # Test 3: Kein Workflow auflösbar → FATAL + sys.exit(1)
 # --------------------------------------------------------------------------
-
-def test_3_no_workflow_resolvable_exits(monkeypatch, tmp_path):
-    """Weder Datei noch Env noch Settings → 'No active workflow' + sys.exit(1)."""
-    monkeypatch.delenv("OPENSPEC_ACTIVE_WORKFLOW", raising=False)
-    _bind_context(monkeypatch, tmp_path, worktree=None)
-
-    with pytest.raises(SystemExit) as exc:
-        wf_module._read_active()
-
-    assert exc.value.code == 1
 
 
 # --------------------------------------------------------------------------
@@ -211,18 +170,6 @@ def test_5b_worktree_foreign_env_fast_none(monkeypatch, tmp_path):
     _bind_context(monkeypatch, tmp_path, worktree=tmp_path)
 
     assert wf_module.read_active_workflow_fast() is None
-
-
-def test_5c_worktree_foreign_env_read_active_exits(monkeypatch, tmp_path):
-    """EB-5: _read_active() beendet mit sys.exit(1), da im Worktree nichts Eigenes auflösbar."""
-    _write_workflow(tmp_path, "foreign-wf")
-    monkeypatch.setenv("OPENSPEC_ACTIVE_WORKFLOW", "foreign-wf")
-    _bind_context(monkeypatch, tmp_path, worktree=tmp_path)
-
-    with pytest.raises(SystemExit) as exc:
-        wf_module._read_active()
-
-    assert exc.value.code == 1
 
 
 def test_6_worktree_file_beats_env(monkeypatch, tmp_path):

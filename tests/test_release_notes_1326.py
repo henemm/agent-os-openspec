@@ -482,15 +482,13 @@ def test_ship_wartet_auf_release(ship_repo, monkeypatch, capsys):
         ship = _load_ship()
         order = []
         ok = subprocess.CompletedProcess([], 0, "", "")
-        monkeypatch.setattr(ship, "ship_status", lambda *a, **k: None)
         monkeypatch.setattr(ship, "current_branch", lambda: "feature")
         monkeypatch.setattr(ship, "default_branch", lambda: "main")
         monkeypatch.setattr(ship, "push", lambda b: True)
         monkeypatch.setattr(ship, "_gh", lambda *a: ok)
         monkeypatch.setattr(ship.shutil, "which", lambda n: f"/usr/bin/{n}")
         monkeypatch.setattr(ship, "find_pr", lambda b: {"number": 5, "url": "u", "isDraft": False})
-        monkeypatch.setattr(ship, "_issue_number", lambda: 77)
-        monkeypatch.setattr(ship, "ensure_closes", lambda n, i: True)
+        monkeypatch.setattr(ship, "closes_hindernis", lambda n: None)
         monkeypatch.setattr(ship, "wait_ci", lambda *a: ("green", [], {"mergeable": "MERGEABLE"}))
         monkeypatch.setattr(ship, "merge_pr", lambda *a: order.append("merge") or True)
         monkeypatch.setattr(ship, "pr_note_files", lambda base: ["changes/77-sieben.md"])
@@ -515,11 +513,10 @@ def test_ship_wartet_auf_release(ship_repo, monkeypatch, capsys):
     ship = _load_ship()
     order = []
     for attr, value in (
-            ("ship_status", lambda *a, **k: None),
             ("current_branch", lambda: "feature"), ("default_branch", lambda: "main"),
             ("push", lambda b: True), ("_gh", lambda *a: ok),
             ("find_pr", lambda b: {"number": 5, "url": "u", "isDraft": False}),
-            ("_issue_number", lambda: 77), ("ensure_closes", lambda n, i: True),
+            ("closes_hindernis", lambda n: None),
             ("wait_ci", lambda *a: ("green", [], {"mergeable": "MERGEABLE"})),
             ("merge_pr", lambda *a: order.append("merge") or True),
             ("pr_note_files", lambda base: []),
@@ -551,11 +548,10 @@ def test_ship_ohne_release_workflow_kein_warten_1685(ship_repo, monkeypatch, cap
     order = []
     ok = subprocess.CompletedProcess([], 0, "", "")
     for attr, value in (
-            ("ship_status", lambda *a, **k: None),
             ("current_branch", lambda: "feature"), ("default_branch", lambda: "main"),
             ("push", lambda b: True), ("_gh", lambda *a: ok),
             ("find_pr", lambda b: {"number": 5, "url": "u", "isDraft": False}),
-            ("_issue_number", lambda: 77), ("ensure_closes", lambda n, i: True),
+            ("closes_hindernis", lambda n: None),
             ("wait_ci", lambda *a: ("green", [], {"mergeable": "MERGEABLE"})),
             ("merge_pr", lambda *a: order.append("merge") or True),
             ("pr_note_files", lambda base: ["changes/77-sieben.md"]),

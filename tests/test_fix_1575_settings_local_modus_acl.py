@@ -2,7 +2,6 @@
 
 Spec: docs/specs/fast/settings-local-modus-acl.md
 """
-import inspect
 import json
 import os
 import shutil
@@ -79,10 +78,7 @@ def test_ac4_acl_fehler_bricht_nicht_ab(tmp_path, monkeypatch):
     assert json.loads(f.read_text()) == {"b": 2}
 
 
-def test_ac5_schreiber_setzen_keep_perms():
-    wf = (HOOKS / "workflow.py").read_text()
+
+def test_ac5_herdr_schreiber_setzt_keep_perms():
     hb = (HOOKS / "herdr_bridge.py").read_text()
-    assert "keep_perms=True" in inspect.getsource(
-        __import__("workflow")._persist_env) or "keep_perms=True" in wf.split("def _persist_env")[1].split("\ndef ")[0]
-    assert "keep_perms=True" in wf.split("def _clear_shared_env")[1].split("\ndef ")[0]
     assert "keep_perms=True" in hb.split("local = target")[1].split("\ndef ")[0]

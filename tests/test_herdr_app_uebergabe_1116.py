@@ -395,12 +395,3 @@ def test_ausserhalb_bleibt_alles_wirkungslos(tmp_path):
     assert "HANDOFF=none" in res.stdout and "STARTED=no" in res.stdout, res.stdout
     assert "CLOSED=no" in _handoff(app.proj, "--close-prev", VOR, env=umwelt).stdout
     assert app.calls() == []
-
-
-def test_zeiger_im_haupt_ordner_nennt_das_terminal(bridge, monkeypatch):
-    app, _mod, _ = bridge
-    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sid-1116")
-    workflow = importlib.import_module("workflow")
-    workflow._write_own_pointer(app.proj, WF)
-    data = json.loads(next((app.proj / ".claude" / "active_workflows").glob("*.json")).read_text())
-    assert data["pane"] == ICH, data

@@ -1156,12 +1156,10 @@ def test_ship_trigger_only_after_merge_in_plugin_repo(tmp_path, monkeypatch):
         monkeypatch.setattr(ship, "_gh", lambda *a: ok_proc)
         monkeypatch.setattr(ship, "current_branch", lambda: "feat-x")
         monkeypatch.setattr(ship, "default_branch", lambda: "main")
-        monkeypatch.setattr(ship, "ship_status", lambda *a, **k: None)
         monkeypatch.setattr(ship, "push", lambda b: True)
         monkeypatch.setattr(ship.shutil, "which", lambda name: "/usr/bin/" + name)
         monkeypatch.setattr(ship, "find_pr", lambda b: {"number": 7, "url": "u", "isDraft": False})
-        monkeypatch.setattr(ship, "_issue_number", lambda: 746)  # #906
-        monkeypatch.setattr(ship, "ensure_closes", lambda n, i: True)  # #906
+        monkeypatch.setattr(ship, "closes_hindernis", lambda n: None)
         monkeypatch.setattr(ship, "wait_ci",
                             lambda n, t, i: ("green", [], {"mergeable": "MERGEABLE"}))
 

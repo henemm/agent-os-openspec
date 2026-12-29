@@ -2,9 +2,9 @@
 
 Spec: docs/specs/fast/basiszweig-nebenstellen-876.md
 
-* ship.py (AC-1 bis AC-3): `ship.main()` mit gestelltem `gh` (Muster
-  tests/test_ship_closes_vermerk_906.py); `_shipping_workflow` liefert den Workflow-State
-  mit bzw. ohne `base_branch`, Git-/Netz-Schritte sind ersetzt.
+* ship.py (AC-2, AC-3): `ship.main()` mit gestelltem `gh` (Muster
+  tests/test_ship_closes_vermerk_906.py); Git-/Netz-Schritte sind ersetzt. Die Basis kommt
+  nur noch aus `--base` oder dem Default-Branch (der Workflow-Stand wird nicht mehr gelesen, #1712).
 * `workflow.py base-ref` (AC-4): Subprozess in einem hermetischen Wegwerf-Repo
   (Helfer aus tests/test_direct_track_781.py, Muster tests/test_base_branch_875.py).
 * Commands/Skills (AC-5): Textpruefung der Quellen und der erzeugten Skills.
@@ -92,9 +92,8 @@ class FakeGh:
 
 @pytest.fixture
 def env(monkeypatch):
-    def setup(gh: FakeGh, wf: "dict | None"):
+    def setup(gh: FakeGh):
         monkeypatch.setattr(ship, "_gh", gh)
-        monkeypatch.setattr(ship, "_shipping_workflow", lambda: wf)
         monkeypatch.setattr(ship, "_git", lambda *a: _cp())
         monkeypatch.setattr(ship, "current_branch", lambda: "feat")
         monkeypatch.setattr(ship, "default_branch", lambda: "main")
@@ -103,7 +102,7 @@ def env(monkeypatch):
         monkeypatch.setattr(ship, "wait_ci",
                             lambda n, t, i: ("green", [], {"mergeable": "MERGEABLE",
                                                           "isDraft": False}))
-        monkeypatch.setattr(ship, "ship_status", lambda *a, **k: None)
+        monkeypatch.setattr(ship, "closes_hindernis", lambda n: None)
         monkeypatch.setattr(ship, "sync_main_folder", lambda *a, **k: None)
         monkeypatch.setattr(ship, "start_plugin_refresh", lambda *a, **k: True)
         note_bases = []
@@ -116,58 +115,22 @@ def env(monkeypatch):
     return setup
 
 
-def _wf(base: "str | None" = BASIS) -> dict:
-    wf = {"name": "basiszweig-nebenstellen-876", "issue": "876"}
-    if base is not None:
-        wf["base_branch"] = base
-    return wf
-
-
-# --------------------------------------------------------------------- #
-# AC-1: base_branch des Workflows -> gh pr create --base <zweig>
-# --------------------------------------------------------------------- #
-
-def test_ac1_workflow_base_branch_becomes_pr_base(env, capsys):
-    """AC-1: Workflow mit base_branch=origin/feature-x, ohne --base -> --base feature-x."""
-    e = env(FakeGh(), _wf(BASIS))
-    rc = ship.main(["--title", "feat: x", "--no-wait"])
-    capsys.readouterr()
-    assert rc == 0
-    got = e["gh"].create_base()
-    assert got == ZWEIG, (
-        f"AC-1 #876: gh pr create --base {got!r}, erwartet {ZWEIG!r} aus base_branch={BASIS}"
-    )
-
-
-def test_ac1_dry_run_names_workflow_base(env, capsys):
-    """AC-1: auch der Trockenlauf nennt den Basiszweig des Workflows."""
-    env(FakeGh(), _wf(BASIS))
-    rc = ship.main(["--dry-run"])
-    err = capsys.readouterr().err
-    assert rc == 0
-    assert f"--base {ZWEIG}" in err, f"AC-1 #876: dry-run nennt nicht --base {ZWEIG}: {err!r}"
-
-
 # --------------------------------------------------------------------- #
 # AC-2: ohne base_branch / ohne Workflow -> Default-Branch; --base hat Vorrang
 # --------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("wf", [_wf(None), None, {"name": "x", "base_branch": ""}],
-                         ids=["ohne-feld", "ohne-workflow", "leeres-feld"])
-def test_ac2_without_base_branch_uses_default_branch(env, capsys, wf):
-    """AC-2: ohne base_branch bzw. ohne passenden Workflow -> Default-Branch (main)."""
-    e = env(FakeGh(), wf)
+def test_ac2_without_base_uses_default_branch(env, capsys):
+    """AC-2: ohne --base -> Default-Branch (main)."""
+    e = env(FakeGh())
     rc = ship.main(["--title", "feat: x", "--no-wait"])
     capsys.readouterr()
     assert rc == 0
     assert e["gh"].create_base() == "main", "AC-2 #876: ohne base_branch nicht der Default-Branch"
 
 
-@pytest.mark.parametrize("wf", [_wf(BASIS), _wf(None), None],
-                         ids=["mit-feld", "ohne-feld", "ohne-workflow"])
-def test_ac2_explicit_base_always_wins(env, capsys, wf):
-    """AC-2: --base hat immer Vorrang, auch vor base_branch des Workflows."""
-    e = env(FakeGh(), wf)
+def test_ac2_explicit_base_always_wins(env, capsys):
+    """AC-2: --base hat Vorrang vor dem Default-Branch."""
+    e = env(FakeGh())
     rc = ship.main(["--title", "feat: x", "--no-wait", "--base", "release-1"])
     capsys.readouterr()
     assert rc == 0
@@ -178,15 +141,11 @@ def test_ac2_explicit_base_always_wins(env, capsys, wf):
 # AC-3: Basis != Default-Branch -> kein Warten auf Veroeffentlichung, Hinweis
 # --------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("wf,argv", [
-    (_wf(BASIS), []),
-    (None, ["--base", ZWEIG]),
-], ids=["base_branch", "--base"])
-def test_ac3_no_release_wait_on_non_default_base(env, capsys, wf, argv):
+def test_ac3_no_release_wait_on_non_default_base(env, capsys):
     """AC-3: nach dem Merge in eine Nicht-Default-Basis kein wait_for_release, kein RELEASE=,
     Hinweis auf stderr nennt die Basis."""
-    e = env(FakeGh(exists=True), wf)
-    rc = ship.main(["--merge", "squash", *argv])
+    e = env(FakeGh(exists=True))
+    rc = ship.main(["--merge", "squash", "--base", ZWEIG])
     cap = capsys.readouterr()
     assert rc == 0
     assert "MERGED=yes" in cap.out
@@ -199,7 +158,7 @@ def test_ac3_no_release_wait_on_non_default_base(env, capsys, wf, argv):
 
 def test_ac3_default_base_still_waits_for_release(env, capsys):
     """AC-3 (Gegenprobe): Basis = Default-Branch -> wie bisher Warten und RELEASE=-Zeile."""
-    e = env(FakeGh(exists=True, pr_base="main"), _wf(None))
+    e = env(FakeGh(exists=True, pr_base="main"))
     rc = ship.main(["--merge", "squash"])
     out = capsys.readouterr().out
     assert rc == 0
@@ -297,45 +256,9 @@ def _reconcile_repo(tmp_path: Path) -> Path:
 # F003 base-ref mit archivierten Workflows
 # --------------------------------------------------------------------- #
 
-HINT = "Hinweis: kein Workflow passt zu Branch 'feat', kein Spec-Gate-Vermerk"
-
-
-def _noisy_shipping_workflow(wf: "dict | None"):
-    """Wie das echte `_shipping_workflow`: Hinweis auf stderr, ausser mit quiet=True."""
-    def fake(quiet: bool = False):
-        if wf is None and not quiet:
-            ship._note(HINT)
-        return wf
-    return fake
-
-
-def test_f001_workflow_base_lookup_is_silent(env, monkeypatch, capsys):
-    """F001: die Basis-Abfrage selbst schreibt keinen Hinweis auf stderr."""
-    env(FakeGh(), None)
-    monkeypatch.setattr(ship, "_shipping_workflow", _noisy_shipping_workflow(None))
-    assert ship._workflow_base() is None
-    assert capsys.readouterr().err == "", "F001 #876: Basis-Abfrage ist nicht still"
-
-
-def test_f001_hint_not_doubled_but_visible(env, monkeypatch, capsys):
-    """F001: in main() erscheint der Hinweis genau einmal (nicht verdoppelt, weiter sichtbar)."""
-    env(FakeGh(), None)
-    monkeypatch.setattr(ship, "_shipping_workflow", _noisy_shipping_workflow(None))
-    assert ship.main(["--title", "feat: x", "--no-wait"]) == 0
-    err = capsys.readouterr().err
-    assert err.count(HINT) == 1, f"F001 #876: Hinweis {err.count(HINT)}-mal statt einmal: {err!r}"
-
-
-def test_f001_stub_without_parameters_still_works(env, capsys):
-    """F001: Stubs ohne Parameter (`lambda: wf`, Muster test_ship_*) brechen nicht."""
-    env(FakeGh(), _wf(BASIS))
-    assert ship._workflow_base() == ZWEIG
-
-
 def test_f002_real_pr_base_decides_release_wait(env, capsys):
-    """F002: bestehender PR gegen feature-x, Workflow ohne Feld -> kein Warten, Notizen gegen
-    origin/feature-x."""
-    e = env(FakeGh(exists=True, pr_base=ZWEIG), _wf(None))
+    """F002: bestehender PR gegen feature-x -> kein Warten, Notizen gegen origin/feature-x."""
+    e = env(FakeGh(exists=True, pr_base=ZWEIG))
     assert ship.main(["--merge", "squash"]) == 0
     cap = capsys.readouterr()
     assert not e["waits"], f"F002 #876: wartet trotz PR-Basis {ZWEIG}: {e['waits']!r}"
@@ -345,8 +268,8 @@ def test_f002_real_pr_base_decides_release_wait(env, capsys):
 
 
 def test_f002_real_pr_base_main_waits_for_release(env, capsys):
-    """F002: Workflow mit feature-x, bestehender PR aber gegen main -> Warten wie bisher."""
-    e = env(FakeGh(exists=True, pr_base="main"), _wf(BASIS))
+    """F002: bestehender PR gegen main -> Warten wie bisher."""
+    e = env(FakeGh(exists=True, pr_base="main"))
     assert ship.main(["--merge", "squash"]) == 0
     out = capsys.readouterr().out
     assert e["waits"], "F002 #876: PR gegen main, trotzdem kein Warten"
@@ -357,7 +280,7 @@ def test_f002_real_pr_base_main_waits_for_release(env, capsys):
 
 def test_f002_base_option_strips_origin_prefix(env, capsys):
     """F002: `--base origin/feature-x` -> gh pr create --base feature-x."""
-    e = env(FakeGh(), None)
+    e = env(FakeGh())
     assert ship.main(["--title", "feat: x", "--no-wait", "--base", BASIS]) == 0
     capsys.readouterr()
     assert e["gh"].create_base() == ZWEIG

@@ -47,7 +47,6 @@ def run(monkeypatch):
     def go(state, body):
         gh = FakeGh(body)
         monkeypatch.setattr(ship, "_gh", gh)
-        monkeypatch.setattr(ship, "_shipping_workflow", lambda: None)
         monkeypatch.setattr(ship, "_git", lambda *a: _cp())
         monkeypatch.setattr(ship, "current_branch", lambda: "feat")
         monkeypatch.setattr(ship, "default_branch", lambda: "main")
@@ -56,7 +55,6 @@ def run(monkeypatch):
         monkeypatch.setattr(ship, "wait_ci", lambda n, t, i: (
             state, [], {"mergeable": "MERGEABLE", "isDraft": False}))
         monkeypatch.setattr(ship, "update_gate", lambda *a: None)
-        monkeypatch.setattr(ship, "ship_status", lambda *a, **k: None)
         monkeypatch.setattr(ship, "start_plugin_refresh", lambda *a, **k: True)
         rc = ship.main(["--merge", "squash"])
         return rc, gh

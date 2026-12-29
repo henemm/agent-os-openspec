@@ -3,9 +3,7 @@
 Ersetzt die Wortlaut-Pruefungen aus #528/#530 (Default-Branch-Fallback, Exit 2 ohne
 `--branch`, Suffix bei belegtem Namen, nie `reset`/`--force`) durch Verhaltenstests:
 `ship._git` und `ship._gh` sind per monkeypatch ersetzt, jeder Aufruf wird protokolliert.
-Kein echtes git/gh, kein Netz. Die Workflow-Anbindung (`_workflow_py`,
-`_shipping_workflow`) ist abgeschaltet, damit der Lauf nicht vom
-Workflow-Stand des Rechners abhaengt.
+Kein echtes git/gh, kein Netz.
 """
 
 from __future__ import annotations
@@ -80,8 +78,6 @@ def fake(monkeypatch):
     f = Fake()
     monkeypatch.setattr(ship, "_git", f.run_git)
     monkeypatch.setattr(ship, "_gh", f.run_gh)
-    monkeypatch.setattr(ship, "_workflow_py", lambda: None)
-    monkeypatch.setattr(ship, "_shipping_workflow", lambda: None)
     monkeypatch.setattr(ship.time, "sleep", lambda s: None)
     monkeypatch.setattr(ship.shutil, "which", lambda name: f"/usr/bin/{name}")
     return f
@@ -168,7 +164,7 @@ def test_name_only_on_remote_gets_suffix(fake, capsys):
 # --- Voller Lauf: nie reset/--force, nie Default-Branch pushen (ersetzt 528 test_no_reset_and_no_force) ---
 
 def test_full_run_never_resets_forces_or_pushes_default(fake, capsys, monkeypatch):
-    monkeypatch.setattr(ship, "_issue_number", lambda: 824)  # #906: Merge braucht Closes-Vermerk
+    monkeypatch.setattr(ship, "closes_hindernis", lambda n: None)  # Merge braucht Vermerk
     _on_branch(fake, "main")
     fake.git(SYMREF, 0, "origin/main\n")
     fake.git(("rev-parse", "--verify", "--quiet"), 1, "")

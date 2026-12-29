@@ -255,12 +255,11 @@ def _install_gh_stub(tmp_path: Path, monkeypatch, r) -> Path:
 
 
 def _load_ship(monkeypatch, r, refresh_log: list):
-    """scripts/ship.py frisch laden; Workflow-Vermerke still, Issue-Nummer fest."""
+    """scripts/ship.py frisch laden; Schließ-Vermerk fest."""
     spec = importlib.util.spec_from_file_location(f"ship_1069_{id(refresh_log)}", SHIP)
     ship = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ship)
-    monkeypatch.setattr(ship, "ship_status", lambda *a, **k: None)
-    monkeypatch.setattr(ship, "_issue_number", lambda: 1069)
+    monkeypatch.setattr(ship, "closes_hindernis", lambda n: None)
 
     def _refresh(*a, **k):
         refresh_log.append({"main_head": _head(r.main),
