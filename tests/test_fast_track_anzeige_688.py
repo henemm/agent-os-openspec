@@ -22,7 +22,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
-FOOTER_GATE = HOOKS_DIR / "footer_gate.py"
 
 WF = "fix-688-demo"
 ISSUE = 688
@@ -163,18 +162,6 @@ def test_manual_reapproval_after_rollback_stays_you():
 
 # --- AC-5 -------------------------------------------------------------------
 
-def _run_footer_gate(project: Path, message: str, prompt_id: str):
-    payload = {"session_id": "sess-688", "hook_event_name": "Stop",
-               "cwd": str(project), "last_assistant_message": message,
-               "prompt_id": prompt_id}
-    env = dict(os.environ)
-    env["CLAUDE_PROJECT_DIR"] = str(project)
-    env.pop("OPENSPEC_FRAMEWORK", None)
-    env["OPENSPEC_ACTIVE_WORKFLOW"] = WF
-    return subprocess.run([sys.executable, str(FOOTER_GATE)], input=json.dumps(payload),
-                          capture_output=True, text=True, env=env, cwd=str(project),
-                          timeout=30)
-
 
 def _sidebar(proj: Path, data: dict) -> dict:
     code = ("import json, sys\n"
@@ -190,20 +177,10 @@ def _sidebar(proj: Path, data: dict) -> dict:
     return json.loads(res.stdout.strip().splitlines()[-1])
 
 
-def test_footer_gate_and_sidebar_agree(tmp_path):
+def test_sidebar_zeigt_auto_schritt(tmp_path):
     data = _data(approvals=[_approval("auto")])
     proj = _project(tmp_path, data)
     cmd = f"/50-implement #{ISSUE}"
-
-    ok = f"Spec freigegeben, Umsetzung startet.\n\n{_self_line(cmd)}"
-    res = _run_footer_gate(proj, ok, "00000000-0000-0000-0000-000000006881")
-    assert res.returncode == 0, res.stderr
-    assert "Traceback" not in res.stderr, res.stderr
-
-    wrong = ("Spec freigegeben.\n\n❗ Du: `/40-tdd-red #688` — als Nächstes entstehen "
-             "die fehlschlagenden Tests")
-    res = _run_footer_gate(proj, wrong, "00000000-0000-0000-0000-000000006882")
-    assert res.returncode == 2, (res.returncode, res.stderr)
 
     tokens = _sidebar(proj, data)
     assert tokens["next"] == cmd, tokens

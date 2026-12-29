@@ -146,19 +146,6 @@ def _run_hook(script: str, wt: Path, file_path: str) -> subprocess.CompletedProc
     )
 
 
-def test_tdd_enforcement_blockt_relativen_symlink_subprocess(tmp_path):
-    """AC-6.
-    GIVEN Workflow in phase6 ohne RED-Artefakt, `docs/lnk -> ../src` im Worktree
-    WHEN tdd_enforcement einen Edit an `docs/lnk/x.py` (relativ) bekommt
-    THEN Exit 2. Gegenprobe: `docs/a.md` bleibt frei.
-    """
-    _main, wt = _make_gate_fixture(tmp_path)
-    r = _run_hook("tdd_enforcement.py", wt, "docs/lnk/x.py")
-    assert r.returncode == 2, f"exit={r.returncode}, stderr={r.stderr!r}"
-    ok = _run_hook("tdd_enforcement.py", wt, "docs/a.md")
-    assert ok.returncode == 0, ok.stderr
-
-
 def test_changelog_und_version_437():
     """AC-7.
     GIVEN die Auslieferung

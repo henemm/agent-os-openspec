@@ -259,12 +259,6 @@ def test_status_note_failopen_and_reset(tmp_path):
 
 # Wortlaut-Wächter (Stand 4.37.0): Sperr-Meldungen und Banner bleiben unverändert.
 GATE_MESSAGES = {
-    "edit_gate.py": [
-        "BLOCKED: Das ändert, was freigegeben wurde ({where}).",
-        "BLOCKED: Freigegebene Spec mit altem Briefing-Stempel (nur Gesamt-Hash) ",
-        "BLOCKED: Protected state file: {pf}",
-        "BLOCKED: Spec-Freeze ({where}): neue Fassung nicht sicher berechenbar ",
-    ],
     "bash_gate.py": [
         "BLOCKED: Stop-lock active. {stop_lock_state(_root)[1]}",
         "BLOCKED: Zuweisung an OPENSPEC_AUTONOMY (Autonomie-Schalter, #481).",

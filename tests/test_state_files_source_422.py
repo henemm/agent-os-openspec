@@ -17,8 +17,7 @@ Richtungen (`RICHTUNGEN` aus dem #416-Test): Für Dateien direkt unter
 `.claude/` gibt es keinen Zwischenordner; „symlink_dir" bedeutet dort, dass
 der Elternordner — also `.claude` selbst — ein Symlink ist. In beiden
 Ordner-Richtungen liegt damit auch der Workflow-State hinter dem Verweis,
-und #416 greift zuerst (edit_gate blockt, post_implementation_gate und
-phase_listener laufen fail-open mit Warnung). Die Tests werten das als
+und #416 greift zuerst (phase_listener laeuft fail-open mit Warnung). Die Tests werten das als
 „keine Freigabe", solange der Edit insgesamt blockiert bleibt.
 
 Import-Strategie: neue APIs per getattr, damit jeder Test einzeln RED wird
@@ -277,7 +276,7 @@ def test_normalfall_fehlend_kaputt_und_wurzel_hinter_symlink_wie_heute(tmp_path)
 
 @pytest.mark.parametrize("richtung", RICHTUNGEN)
 def test_override_token_verweis_gibt_nichts_frei(tmp_path, richtung):
-    """AC-3: has_valid_token False, edit_gate blockt den Code-Edit (Exit 2)."""
+    """AC-3: has_valid_token False."""
     root = _sandbox(tmp_path)  # phase3_spec: ohne Token kein Code-Edit
     _verweis(root, "user_override_token.json", richtung, _token_json())
 
@@ -290,49 +289,12 @@ def test_override_token_verweis_gibt_nichts_frei(tmp_path, richtung):
     elif r.stdout.strip() != "False False":
         fehler.append(f"has_valid_token liefert {r.stdout.strip()!r} "
                       "(erwartet 'False False')")
-
-    r = _run_hook("edit_gate.py", root, _edit_payload(root / "src" / "x.py"))
-    if r.returncode != 2:
-        fehler.append(f"edit_gate src/x.py: rc={r.returncode} (erwartet 2): "
-                      f"{_out(r, root)[:300]!r}")
     assert not fehler, f"{richtung}: {fehler}"
 
 
 # --------------------------------------------------------------------- #
 # AC-4: Freigabevermerk als Verweis
 # --------------------------------------------------------------------- #
-
-@pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_freigabevermerk_verweis_gilt_als_nicht_vorhanden(tmp_path, richtung):
-    """AC-4: Lock normal (Batch-Fenster abgelaufen), Vermerk als Verweis mit
-    passendem `created` → Lock bleibt. Seit #1491 wertet das Gate weder Lock
-    noch Vermerk aus und erlaubt (Exit 0)."""
-    state = dict(FAKE_STATE, current_phase="phase6_implement", red_test_done=True)
-    root = _sandbox(tmp_path, state=state)
-    created = time.time() - 10 * 3600
-    lock = root / ".claude" / _lock_rel()
-    lock.write_text(_lock_json(created))
-    _verweis(root, _marker_rel(), richtung, str(created))
-
-    fehler = []
-    r = _run_hook("post_implementation_gate.py", root,
-                  _edit_payload(root / "src" / "x.py"))
-    out = _out(r, root)
-    if richtung in DATEI_RICHTUNGEN:
-        if r.returncode != 0:
-            fehler.append(f"post_implementation_gate: rc={r.returncode} "
-                          f"(erwartet 0, #1491): {out[:300]!r}")
-    else:
-        # .claude hinter Verweis: #416 greift zuerst (fail-open mit Warnung),
-        # edit_gate muss den Edit dann blocken.
-        if r.returncode not in (0, 2):
-            fehler.append(f"post_implementation_gate: rc={r.returncode}: {out[:300]!r}")
-        r2 = _run_hook("edit_gate.py", root, _edit_payload(root / "src" / "x.py"))
-        if r2.returncode != 2:
-            fehler.append(f"edit_gate: rc={r2.returncode} (erwartet 2)")
-    if not os.path.lexists(root / ".claude" / _lock_rel()):
-        fehler.append("Pending-Lock wurde gelöscht (Vermerk als Freigabe gewertet)")
-    assert not fehler, f"{richtung}: {fehler}"
 
 
 # --------------------------------------------------------------------- #
@@ -349,16 +311,15 @@ def _stop_varianten(richtung: str):
 
 @pytest.mark.parametrize("richtung", RICHTUNGEN)
 def test_stop_lock_verweis_sperrt_edit_und_bash_gate(tmp_path, richtung):
-    """AC-5: edit_gate und bash_gate Exit 2 mit Verweis-Meldung; gemeinsame
-    Funktion hook_utils.is_stop_locked, Kopien in den Gates entfernt."""
+    """AC-5: bash_gate Exit 2 mit Verweis-Meldung; gemeinsame
+    Funktion hook_utils.is_stop_locked, Kopie im Gate entfernt."""
     fehler = []
     for variante, inhalt in _stop_varianten(richtung):
         state = dict(FAKE_STATE, current_phase="phase6_implement", red_test_done=True)
         root = _sandbox(tmp_path / variante, state=state, git=True)
         _verweis(root, "stop_lock.json", richtung, inhalt)
         for hook, payload in (
-                ("edit_gate.py", _edit_payload(root / "src" / "x.py")),
-                ("bash_gate.py", _bash_payload("ls"))):
+                ("bash_gate.py", _bash_payload("ls")),):
             r = _run_hook(hook, root, payload)
             out = _out(r, root)
             if r.returncode != 2:
@@ -369,7 +330,7 @@ def test_stop_lock_verweis_sperrt_edit_und_bash_gate(tmp_path, richtung):
 
     if getattr(hook_utils, "is_stop_locked", None) is None:
         fehler.append("hook_utils.is_stop_locked fehlt")
-    for gate in ("edit_gate.py", "bash_gate.py"):
+    for gate in ("bash_gate.py",):
         if "def _is_stop_locked" in (HOOKS_DIR / gate).read_text():
             fehler.append(f"{gate} definiert _is_stop_locked noch selbst")
     assert not fehler, f"{richtung}: {fehler}"
@@ -381,30 +342,13 @@ def test_stop_lock_verweis_sperrt_edit_und_bash_gate(tmp_path, richtung):
 
 @pytest.mark.parametrize("richtung", RICHTUNGEN)
 def test_pending_lock_verweis_blockt_explizit_nie_exit_1(tmp_path, richtung):
-    """AC-6: Lock-Verweis mit `created` in der Zukunft → nie Exit 1 (seit #1491
-    Exit 0, das Gate liest den Lock nicht), phase_listener schreibt bei 'go'
-    keinen Freigabevermerk."""
+    """AC-6: Lock-Verweis mit `created` in der Zukunft → phase_listener schreibt
+    bei 'go' keinen Freigabevermerk und stuerzt nicht ab."""
     state = dict(FAKE_STATE, current_phase="phase6_implement", red_test_done=True)
     root = _sandbox(tmp_path, state=state)
     _verweis(root, _lock_rel(), richtung, _lock_json(time.time() + 3600))
 
     fehler = []
-    r = _run_hook("post_implementation_gate.py", root,
-                  _edit_payload(root / "src" / "x.py"))
-    out = _out(r, root)
-    if r.returncode == 1:
-        fehler.append(f"post_implementation_gate: Exit 1 (unbehandelte Ausnahme): "
-                      f"{out[-300:]!r}")
-    if richtung in DATEI_RICHTUNGEN:
-        if r.returncode != 0:
-            fehler.append(f"post_implementation_gate: rc={r.returncode} "
-                          f"(erwartet 0, #1491): {out[:300]!r}")
-    else:
-        # .claude hinter Verweis: #416 fail-open, edit_gate blockt
-        r2 = _run_hook("edit_gate.py", root, _edit_payload(root / "src" / "x.py"))
-        if r2.returncode != 2:
-            fehler.append(f"edit_gate: rc={r2.returncode} (erwartet 2)")
-
     r = _run_hook("phase_listener.py", root,
                   {"hook_event_name": "UserPromptSubmit", "prompt": "go"})
     if r.returncode == 1:
@@ -487,17 +431,6 @@ def _session_entry(sid: str, last_seen: float) -> str:
                        "started_at": last_seen - 10, "last_seen": last_seen})
 
 
-def _footer_payload(prompt_id: str = "p-422") -> dict:
-    # Workflow steht in phase3_spec → erwartet `/30-write-spec`, Fußzeile falsch.
-    return {"hook_event_name": "Stop", "prompt_id": prompt_id,
-            "last_assistant_message": "Erledigt.\n\n❗ Du: `/99-reset`"}
-
-
-def _footer_state_json(prompt_id: str = "p-422") -> str:
-    return json.dumps({"last_turn_id": prompt_id,
-                       "last_block_at": datetime.now().isoformat()})
-
-
 def _ist_normale_datei(p: Path) -> bool:
     st = os.lstat(p)
     return stat.S_ISREG(st.st_mode) and st.st_nlink == 1
@@ -524,31 +457,6 @@ def _sessions_json(root: Path) -> subprocess.CompletedProcess:
 # --------------------------------------------------------------------- #
 # AC-7: Footer-State als Verweis
 # --------------------------------------------------------------------- #
-
-@pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_footer_state_verweis_wie_leer_mit_log(tmp_path, richtung):
-    """AC-7: abschaltender Inhalt im Verweis → Gate prüft (blockt), Log, nie Exit 1."""
-    root = _sandbox(tmp_path)
-    target = _verweis(root, "footer_gate_state.json", richtung, _footer_state_json())
-    vorher = target.read_bytes()
-
-    r = _run_hook("footer_gate.py", root, _footer_payload())
-    out = _out(r, root)
-    fehler = []
-    if r.returncode == 1 or not _kein_traceback(r):
-        fehler.append(f"Exit 1/Traceback: {out[-400:]!r}")
-    if richtung in DATEI_RICHTUNGEN:
-        # Workflow-State sauber: der Verweis darf das Gate nicht abschalten.
-        if r.returncode != 2:
-            fehler.append(f"rc={r.returncode} (erwartet 2, Gate prüft): {out[:300]!r}")
-        if "footer_gate_state" not in out:
-            fehler.append(f"kein Log zum Fund: {out[:300]!r}")
-    elif r.returncode not in (0, 2):
-        # .claude hinter Verweis: #416 greift zuerst (fail-open).
-        fehler.append(f"rc={r.returncode}: {out[:300]!r}")
-    if target.read_bytes() != vorher:
-        fehler.append("Verweisziel wurde beschrieben")
-    assert not fehler, f"{richtung}: {fehler}"
 
 
 # --------------------------------------------------------------------- #
@@ -664,10 +572,6 @@ SCHREIBER = {
         "user_override_token.json",
         "sys.modules['override_token'] = None\n"
         f"import phase_listener\nphase_listener._create_override_token({WF!r})"),
-    # post_implementation_gate._write_lock entfiel mit #1491 (Gate schreibt keinen Lock).
-    "footer_gate._remember": (
-        "footer_gate_state.json",
-        "import footer_gate\nfooter_gate._remember('t-422')"),
 }
 
 
@@ -758,31 +662,29 @@ def test_schreiber_ohne_root_behalten_altes_verhalten(tmp_path):
 
 
 # --------------------------------------------------------------------- #
-# AC-15: footer_gate und session_singleton_guard werfen nie nach außen
+# AC-15: session_singleton_guard wirft nie nach außen
 # --------------------------------------------------------------------- #
 
 def _fund_faelle(richtung: str):
     """(relpfad, inhalt) je Fund-Pfad; symlink_file zusätzlich hängend."""
-    faelle = [("footer_gate_state.json", _footer_state_json()),
-              ("session-locks/eigen.json", _session_entry("eigen", time.time() - 300)),
+    faelle = [("session-locks/eigen.json", _session_entry("eigen", time.time() - 300)),
               ("session-locks/fremd.json", _session_entry("fremd", time.time())),
               ("active_workflow", WF + "\n")]
     if richtung == "symlink_file":
-        faelle += [("footer_gate_state.json", None),
-                   ("session-locks/eigen.json", None),
+        faelle += [("session-locks/eigen.json", None),
                    ("active_workflow", None)]
     return faelle
 
 
 @pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_footer_gate_und_session_guard_werfen_nie_nach_aussen(tmp_path, richtung):
+def test_session_guard_wirft_nie_nach_aussen(tmp_path, richtung):
     fehler = []
     for i, (relpfad, inhalt) in enumerate(_fund_faelle(richtung)):
         root = _sandbox(tmp_path / str(i))
         _ohne_vorhandene(root, relpfad)
         _verweis(root, relpfad, richtung, inhalt)
         art = "haengend" if inhalt is None else "inhalt"
-        laeufe = [("footer_gate", _run_hook("footer_gate.py", root, _footer_payload()))]
+        laeufe = []
         for mode in ("register", "guard", "cleanup", "claim"):
             laeufe.append((f"ssg {mode}", _run_ssg(
                 root, mode, _ssg_payload(root), {"CLAUDE_CODE_SESSION_ID": "eigen"})))
@@ -814,34 +716,12 @@ def test_normale_dateien_verhalten_unveraendert(tmp_path):
     state6 = dict(FAKE_STATE, current_phase="phase6_implement", red_test_done=True)
     root = _sandbox(tmp_path / "stop", state=state6, git=True)
     (root / ".claude" / "stop_lock.json").write_text(json.dumps({"enabled": True}))
-    for hook, payload in (("edit_gate.py", _edit_payload(root / "src" / "x.py")),
-                          ("bash_gate.py", _bash_payload("ls"))):
+    for hook, payload in (("bash_gate.py", _bash_payload("ls")),):
         r = _run_hook(hook, root, payload)
         if r.returncode != 2:
             fehler.append(f"Stop-Lock {hook}: rc={r.returncode}")
 
-    # 3. Pending-Lock + passender Vermerk lösen die Sperre
-    root = _sandbox(tmp_path / "pending", state=state6)
-    created = time.time() - 10 * 3600
-    (root / ".claude" / _lock_rel()).write_text(_lock_json(created))
-    (root / ".claude" / _marker_rel()).write_text(str(created))
-    r = _run_hook("post_implementation_gate.py", root,
-                  _edit_payload(root / "src" / "x.py"))
-    if r.returncode != 0:
-        fehler.append(f"Pending-Lock+Vermerk: rc={r.returncode}: {_out(r, root)[:200]!r}")
-
-    # 4. Footer-State schaltet das Gate ab (gleicher Turn); ohne State prüft es
-    root = _sandbox(tmp_path / "footer")
-    (root / ".claude" / "footer_gate_state.json").write_text(_footer_state_json())
-    r = _run_hook("footer_gate.py", root, _footer_payload())
-    if r.returncode != 0:
-        fehler.append(f"Footer-State: rc={r.returncode}")
-    root = _sandbox(tmp_path / "footer_leer")
-    r = _run_hook("footer_gate.py", root, _footer_payload())
-    if r.returncode != 2:
-        fehler.append(f"Footer ohne State: rc={r.returncode} (Gate prüft nicht)")
-
-    # 5. Session-Locks erscheinen in der Anzeige
+    # 3. Session-Locks erscheinen in der Anzeige
     root = _sandbox(tmp_path / "sessions")
     (root / ".claude" / "session-locks").mkdir()
     (root / ".claude" / "session-locks" / "normal.json").write_text(
@@ -851,7 +731,7 @@ def test_normale_dateien_verhalten_unveraendert(tmp_path):
                              for e in json.loads(r.stdout)] != ["normal"]:
         fehler.append(f"sessions: {_out(r, root)[-200:]!r}")
 
-    # 6. active_workflow wählt den Namen
+    # 4. active_workflow wählt den Namen
     root = _sandbox(tmp_path / "active")
     (root / ".claude" / "settings.local.json").write_text(
         json.dumps({"env": {"OPENSPEC_ACTIVE_WORKFLOW": "anderer"}}))
@@ -859,7 +739,7 @@ def test_normale_dateien_verhalten_unveraendert(tmp_path):
     if r.stdout.strip() != f"{WF} file":
         fehler.append(f"active_workflow: {_out(r, root)[-200:]!r}")
 
-    # 7. Geschriebene Dateien sind normale Dateien (S_ISREG, st_nlink == 1)
+    # 5. Geschriebene Dateien sind normale Dateien (S_ISREG, st_nlink == 1)
     root = _sandbox(tmp_path / "schreiber")
     for name, (relpfad, code) in SCHREIBER.items():
         pfad = root / ".claude" / relpfad

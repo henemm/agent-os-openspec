@@ -4,6 +4,8 @@ Spec: docs/specs/fast/fix-1569-adversary-aborted.md (AC-1 bis AC-5).
 """
 
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -15,31 +17,54 @@ for p in (str(TESTS), str(HOOKS)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from test_agent_spawn_gate_578 import (  # noqa: E402
-    _assert_allowed, _assert_blocked, _cli, _gate, _project, _results, _state,
-)
+WORKFLOW_PY = HOOKS / "workflow.py"
+WF_NAME = "feat-578-limit-wf"
 
 
-def test_ac1_ein_broken_timeout_env_sperrt_nicht(tmp_path):
-    proj = _project(tmp_path / "a", adversary_results=_results(
-        "BROKEN:Befund", "ABORTED:Timeout nach 600 s", "ENV:flock fehlt"))
-    _assert_allowed(_gate(proj))
-    # Positiv-Kontrolle: derselbe Verlauf mit drei echten BROKEN sperrt
-    echt = _project(tmp_path / "b", adversary_results=_results(
-        "BROKEN:a", "BROKEN:b", "BROKEN:c"))
-    _assert_blocked(_gate(echt))
+def _result(verdict: str, source: str = "qa_gate") -> dict:
+    return {"at": "2026-12-02T10:00:00", "verdict": verdict, "source": source}
 
 
-def test_ac2_zaehlung_bleibt_fuer_echte_befunde(tmp_path):
-    zwei = _project(tmp_path / "z", adversary_results=_results(
-        "BROKEN:a", "ABORTED:t", "BROKEN:b", "ENV:x"))
-    _assert_allowed(_gate(zwei))  # wie zwei BROKEN: eine enge Nachpruefung
-    drei = _project(tmp_path / "d", adversary_results=_results(
-        "BROKEN:a", "ABORTED:t", "BROKEN:b", "ENV:x", "BROKEN:c"))
-    _assert_blocked(_gate(drei))
-    verified = _project(tmp_path / "v", adversary_results=_results(
-        "BROKEN:a", "VERIFIED", "ABORTED:t"))
-    _assert_blocked(_gate(verified))  # Abbruch hebt VERIFIED-Sperre nicht auf
+def _results(*verdicts: str) -> list[dict]:
+    return [_result(v) for v in verdicts]
+
+
+def _project(root: Path, active: bool = True, raw_state: str | None = None, **fields) -> Path:
+    proj = root / "proj"
+    (proj / ".git").mkdir(parents=True)
+    (proj / "_home").mkdir()
+    wf_dir = proj / ".claude" / "workflows"
+    (wf_dir / "_log").mkdir(parents=True)
+    (wf_dir / "_archive").mkdir()
+    data = {"name": WF_NAME, "workflow_type": "feature",
+            "current_phase": "phase6b_adversary", "issue_number": "578",
+            "created": "2026-12-02T09:00:00",
+            "phase_transitions": [], "phase_log": []}
+    data.update(fields)
+    state = wf_dir / f"{WF_NAME}.json"
+    state.write_text(raw_state if raw_state is not None else json.dumps(data))
+    if active:
+        (proj / ".claude" / "active_workflow").write_text(WF_NAME)
+    return proj
+
+
+def _env(proj: Path, active: bool = True) -> dict:
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("HERDR_", "OPENSPEC_", "STUB_"))}
+    env["CLAUDE_PROJECT_DIR"] = str(proj)
+    if active:
+        env["OPENSPEC_ACTIVE_WORKFLOW"] = WF_NAME
+    env["HOME"] = str(proj / "_home")
+    return env
+
+
+def _state(proj: Path) -> dict:
+    return json.loads((proj / ".claude" / "workflows" / f"{WF_NAME}.json").read_text())
+
+
+def _cli(proj: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(WORKFLOW_PY), *args], capture_output=True,
+                          text=True, env=_env(proj), cwd=str(proj), timeout=60)
 
 
 @pytest.mark.parametrize("verdict", ["ABORTED:x", "ENV:x"])

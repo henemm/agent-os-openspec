@@ -31,7 +31,6 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 BRIDGE = HOOKS_DIR / "herdr_bridge.py"
-FOOTER_GATE = HOOKS_DIR / "footer_gate.py"
 
 # Auto-/clear nach altem Massstab EIN (frueher aus tests/test_herdr_auto_clear_467.py)
 AUTO_ON = ("herdr:\n  auto_clear:\n    enabled: true\n    grace_s: 0\n"
@@ -144,15 +143,6 @@ def _message(du: str) -> str:
                         "⚙ /20-analyse · agent-os-openspec 4.4.7"])
 
 
-def _run_hook(proj: Path, env: dict, message: str):
-    payload = {"session_id": "sess-499", "hook_event_name": "Stop", "cwd": str(proj),
-               "last_assistant_message": message,
-               "prompt_id": "11111111-2222-3333-4444-555555555555"}
-    return subprocess.run([sys.executable, str(FOOTER_GATE)], input=json.dumps(payload),
-                          capture_output=True, text=True, env=env, cwd=str(proj),
-                          timeout=30)
-
-
 def _py(code: str, env: dict, cwd: Path, timeout: float = 30):
     full = f"import sys; sys.path.insert(0, {str(HOOKS_DIR)!r})\n{code}"
     return subprocess.run([sys.executable, "-c", full], capture_output=True, text=True,
@@ -236,23 +226,6 @@ def test_command_form_and_runner_are_gone(tmp_path):
 
 
 # --- AC-5 ---------------------------------------------------------------------
-
-def test_99_reset_is_never_typed_automatically(tmp_path):
-    # Ein alter Grenz-Vermerk im State (vor #663 geschrieben) stoert nicht
-    fields = {"no_build_reason": "PO: nichts bauen",
-              "auto_clear_boundary": {"phase": PHASE, "command": RESET,
-                                      "at": datetime.now().isoformat()}}
-    # Stop-Hook: kein Spawn, kein Log
-    proj, log, env, _ = _case(tmp_path, "hook", **fields)
-    sys.path.insert(0, str(HOOKS_DIR))
-    import workflow  # noqa: PLC0415
-    data = json.loads((proj / ".claude" / "workflows" / f"{WF}.json").read_text())
-    assert workflow.expected_footer_command(data) == RESET
-    res = _run_hook(proj, env, _message(_du(RESET)))
-    assert res.returncode == 0, res.stderr
-    time.sleep(1.5)
-    assert _calls(log) == [], f"Stub unerwartet aufgerufen: {_calls(log)}"
-    assert _ac_log(proj) == "", _ac_log(proj)
 
 
 # --- AC-6 ---------------------------------------------------------------------

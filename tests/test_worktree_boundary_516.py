@@ -37,7 +37,6 @@ sys.path.insert(0, str(HOOKS_DIR))
 
 import hook_utils  # noqa: E402
 import adversary_dialog  # noqa: E402
-import tdd_enforcement  # noqa: E402
 import workflow  # noqa: E402
 
 WF = "fix-516-demo"
@@ -390,49 +389,14 @@ def test_dialog_artifact_in_foreign_worktree_rejected(lay, monkeypatch):
     assert adversary_dialog._outside_roots(in_main) is False
 
 
-# --- AC-12 / AC-13: RED-Artefakt (tdd_enforcement) ---------------------------
-
-def _red_entry(path: str) -> dict:
-    return {"type": "test_output", "path": path,
-            "description": "2 Tests FAILED wie erwartet vor der Umsetzung"}
-
-
-def test_red_artifact_in_foreign_worktree_rejected(lay, monkeypatch):
-    """AC-12: RED-Artefakt im fremden Worktree (relativ .. und absolut) abgelehnt."""
-    rel_own = f"docs/artifacts/{WF}/red.log"
-    _write(lay.wt / rel_own, RED_CONTENT)
-    foreign = _write(lay.other / f"docs/artifacts/{WF}/red.log", RED_CONTENT)
-    monkeypatch.setattr(hook_utils, "_find_worktree_root", lambda: lay.wt)
-
-    # Gegenprobe: derselbe Inhalt im eigenen Worktree ist gueltig.
-    assert tdd_enforcement._validate_artifact(_red_entry(rel_own), lay.main) is None
-
-    rel_foreign = os.path.relpath(foreign, lay.wt)
-    assert (lay.wt / rel_foreign).exists()
-    assert tdd_enforcement._validate_artifact(_red_entry(rel_foreign), lay.main) is not None
-    assert tdd_enforcement._validate_artifact(_red_entry(str(foreign)), lay.main) is not None
-
-
-def test_red_artifact_absolute_tmp_still_accepted(lay, monkeypatch):
-    """AC-13: absolutes RED-Log ausserhalb von Worktree und Hauptrepo bleibt akzeptiert."""
-    outside = _write(lay.tmp / "tmp-outside" / "x.log", RED_CONTENT)
-    assert not outside.resolve().is_relative_to(lay.main.resolve())
-    monkeypatch.setattr(hook_utils, "_find_worktree_root", lambda: lay.wt)
-    assert tdd_enforcement._validate_artifact(_red_entry(str(outside)), lay.main) is None
-    monkeypatch.setattr(hook_utils, "_find_worktree_root", lambda: None)
-    assert tdd_enforcement._validate_artifact(_red_entry(str(outside)), lay.main) is None
-
-
 # --- AC-14: Patch-Punkte ------------------------------------------------------
 
 def test_patch_points_still_effective(lay, monkeypatch):
     """AC-14: Patch von hook_utils._find_worktree_root / workflow._worktree_root_if_any wirkt
-    auf die Helfer (Default-Argumente) und auf alle drei Gates."""
+    auf die Helfer (Default-Argumente) und auf beide Gates."""
     rel = f"docs/artifacts/{WF}/green.log"
     own = _write(lay.wt / rel, PYTEST_GREEN)
     foreign = _write(lay.other / rel, PYTEST_GREEN)
-    red_own = _write(lay.wt / f"docs/artifacts/{WF}/red.log", RED_CONTENT)
-    red_foreign = _write(lay.other / f"docs/artifacts/{WF}/red.log", RED_CONTENT)
 
     # Sitzung steht im Hauptrepo; nur der Patch macht wt zum eigenen Worktree.
     _session(monkeypatch, lay.main)
@@ -453,10 +417,6 @@ def test_patch_points_still_effective(lay, monkeypatch):
     # Gate 2: adversary_dialog
     assert adversary_dialog._outside_roots(own) is False
     assert adversary_dialog._outside_roots(foreign) is True
-
-    # Gate 3: tdd_enforcement
-    assert tdd_enforcement._validate_artifact(_red_entry(str(red_own)), lay.main) is None
-    assert tdd_enforcement._validate_artifact(_red_entry(str(red_foreign)), lay.main) is not None
 
 
 # --- AC-16 --------------------------------------------------------------------

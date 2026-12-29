@@ -24,7 +24,6 @@ HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 sys.path.insert(0, str(HOOKS_DIR))
 
 import qa_gate  # noqa: E402
-import tdd_enforcement  # noqa: E402
 
 
 # --- Teil 1 (Issue #79): pytest-Summenzeile mit 'in X.Ys (H:MM:SS)' ---
@@ -150,51 +149,3 @@ class TestGoTestOutput:
         )
         valid, _ = qa_gate.validate_test_output(str(out))
         assert valid is False
-
-
-# --- Teil 3 (Issue #73): TAP-Summary '# todo 0' ist kein Platzhalter ---
-
-class TestTapSummaryNotPlaceholder:
-    def _artifact(self, tmp_path, content: str) -> dict:
-        p = tmp_path / "red-output.log"
-        p.write_text(content)
-        return {
-            "type": "test_output",
-            "path": str(p),
-            "description": "6 Tests fehlgeschlagen: ERR_MODULE_NOT_FOUND",
-        }
-
-    TAP_RED = (
-        "TAP version 13\n"
-        "not ok 1 - compare new trip pattern\n"
-        "  ---\n"
-        "  error: |-\n"
-        "    AssertionError: ERR_MODULE_NOT_FOUND cannot find module\n"
-        "  ...\n"
-        "# tests 6\n# suites 1\n# pass 0\n# fail 6\n"
-        "# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 312.4\n"
-    )
-
-    def test_real_tap_red_artifact_is_valid(self, tmp_path):
-        art = self._artifact(tmp_path, self.TAP_RED)
-        assert tdd_enforcement._validate_artifact(art, tmp_path) is None
-
-    def test_real_placeholder_todo_still_blocked(self, tmp_path):
-        art = self._artifact(
-            tmp_path,
-            "TODO: insert output here\nAssertionError: platzhalter\n" * 5,
-        )
-        err = tdd_enforcement._validate_artifact(art, tmp_path)
-        assert err is not None
-        assert "Platzhalter" in err
-
-    def test_placeholder_outside_tap_summary_still_blocked(self, tmp_path):
-        # Ein TODO in einer Nicht-Summary-Zeile bleibt verdächtig,
-        # auch wenn die Datei zusätzlich TAP-Summary-Zeilen enthält.
-        art = self._artifact(
-            tmp_path,
-            self.TAP_RED + "\nhier noch ein TODO vom Entwickler\n",
-        )
-        err = tdd_enforcement._validate_artifact(art, tmp_path)
-        assert err is not None
-        assert "Platzhalter" in err

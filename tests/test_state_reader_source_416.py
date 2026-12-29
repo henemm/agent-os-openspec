@@ -363,11 +363,6 @@ def _run_hook(script: str, root: Path, payload: dict) -> subprocess.CompletedPro
     )
 
 
-def _edit_payload(file_path) -> dict:
-    return {"tool_name": "Edit", "tool_input": {
-        "file_path": str(file_path), "old_string": "a", "new_string": "b"}}
-
-
 def _out(r: subprocess.CompletedProcess, root: Path) -> str:
     """stdout+stderr, Sandbox-Pfad neutralisiert (kein Zufallstreffer im Pfad)."""
     return (r.stdout + r.stderr).replace(str(root), "<root>")
@@ -382,28 +377,6 @@ def _fingerprint(root: Path, target: Path) -> dict:
         "bytes": target.read_bytes(),
         "nlink_target": os.stat(target).st_nlink,
     }
-
-
-@pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_edit_gate_und_tdd_enforcement_blocken_code_edit_bei_unsicherem_state(
-        tmp_path, richtung):
-    """AC-9: Code-Edit -> Exit 2 mit Verweis-Meldung; Always-Allowed bleibt frei."""
-    root = _sandbox(tmp_path)
-    _mache_unsicher(root, richtung)
-
-    fehler = []
-    for hook in ("edit_gate.py", "tdd_enforcement.py"):
-        r = _run_hook(hook, root, _edit_payload(root / "src" / "x.py"))
-        out = _out(r, root)
-        if r.returncode != 2:
-            fehler.append(f"{hook} src/x.py: rc={r.returncode} (erwartet 2)")
-        if "verweis" not in out.lower():
-            fehler.append(f"{hook} src/x.py: keine Verweis-Meldung: {out[:300]!r}")
-        r = _run_hook(hook, root, _edit_payload(root / "docs" / "a.md"))
-        if r.returncode != 0:
-            fehler.append(f"{hook} docs/a.md: rc={r.returncode} (erwartet 0): "
-                          f"{_out(r, root)[:300]!r}")
-    assert not fehler, f"{richtung}: {fehler}"
 
 
 @pytest.mark.parametrize("richtung", RICHTUNGEN)
@@ -430,8 +403,7 @@ def test_bash_gate_verweigert_nur_state_abhaengige_freigaben(tmp_path, richtung)
 
 
 @pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_phase_listener_footer_gate_post_implementation_gate_fail_open_mit_warnung(
-        tmp_path, richtung):
+def test_phase_listener_fail_open_mit_warnung(tmp_path, richtung):
     """AC-11: Exit 0 mit Warnung, nie Exit 2; phase_listener schreibt nichts."""
     state = dict(FAKE_STATE, current_phase="phase3_spec", adversary_verdict="")
     root = _sandbox(tmp_path, state=state)
@@ -447,24 +419,6 @@ def test_phase_listener_footer_gate_post_implementation_gate_fail_open_mit_warnu
         fehler.append(f"phase_listener: keine Warnung: {_out(r, root)[:300]!r}")
     if target.read_bytes() != vorher:
         fehler.append("phase_listener: State hinter dem Verweis verändert")
-
-    r = _run_hook("footer_gate.py", root, {
-        "session_id": "sess-416", "hook_event_name": "Stop", "cwd": str(root),
-        "prompt_id": "prompt-416",
-        "last_assistant_message":
-            "Fertig.\n\n❗ Du: `/60-validate` — der naechste Pflicht-Schritt\n"
-            "⚙ /50-implement · agent-os-openspec",
-    })
-    if r.returncode != 0:
-        fehler.append(f"footer_gate: rc={r.returncode} (erwartet 0)")
-    if "verweis" not in _out(r, root).lower():
-        fehler.append(f"footer_gate: keine Warnung: {_out(r, root)[:300]!r}")
-
-    r = _run_hook("post_implementation_gate.py", root,
-                  _edit_payload(root / "src" / "x.py"))
-    if r.returncode != 0:
-        fehler.append(f"post_implementation_gate: rc={r.returncode} (erwartet 0)")
-    # Seit #1491 liest das Gate keinen State mehr, also auch keine Warnung.
     assert not fehler, f"{richtung}: {fehler}"
 
 
@@ -509,23 +463,13 @@ def _rmw_e2e_scope(root: Path, monkeypatch) -> None:
     bg._write_e2e_scope({"name": WF}, "backend")
 
 
-def _rmw_loc_delta(root: Path, monkeypatch) -> None:
-    """edit_gate._check_loc_delta direkt; Grenzen hoch, damit der Schreibzweig läuft."""
-    _in_sandbox(monkeypatch, root)
-    eg = importlib.import_module("edit_gate")
-    monkeypatch.setattr(eg, "_root", root)
-    eg._check_loc_delta(
-        {"scope_guard": {"max_loc_delta": 99999, "max_test_loc_delta": 99999}},
-        {"name": WF})
-
-
 @pytest.mark.parametrize("richtung", RICHTUNGEN)
 def test_rmw_stellen_schreiben_bei_unsicherem_state_nicht_zurueck(
         tmp_path, monkeypatch, richtung):
-    """AC-15: keine der drei Lesen-Ändern-Schreiben-Stellen schreibt zurück.
+    """AC-15: keine der Lesen-Ändern-Schreiben-Stellen schreibt zurück.
 
     Je Stelle eine frische Sandbox. post_bash läuft als Subprozess (der Hook
-    liest die Payload von stdin), `_write_e2e_scope` und `_check_loc_delta`
+    liest die Payload von stdin), `_write_e2e_scope`
     per Import, weil ihr Auslöser im Hook an weiteren Bedingungen hängt.
     Geprüft: Bytes der Datei hinter dem Verweis, Typ/Inode des State-Pfads
     (kein atomares „Waschen“ zur normalen Datei) und beim harten Verweis die
@@ -533,8 +477,7 @@ def test_rmw_stellen_schreiben_bei_unsicherem_state_nicht_zurueck(
     """
     fehler = []
     for name, stelle in (("post_bash", _rmw_post_bash),
-                         ("bash_gate", _rmw_e2e_scope),
-                         ("edit_gate", _rmw_loc_delta)):
+                         ("bash_gate", _rmw_e2e_scope)):
         root = _sandbox(tmp_path / name)
         target = _mache_unsicher(root, richtung)
         vorher = _fingerprint(root, target)

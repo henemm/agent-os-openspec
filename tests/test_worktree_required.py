@@ -82,11 +82,6 @@ def _guard(tmp_path: Path, project: Path, cwd: "Path | None" = None,
     return _hook(tmp_path, project, args, payload, cwd)
 
 
-def _edit_gate(tmp_path: Path, project: Path, tool: str, tool_input: dict):
-    return _hook(tmp_path, project, [str(HOOKS_DIR / "edit_gate.py")],
-                 {"tool_name": tool, "tool_input": tool_input}, project)
-
-
 def _bash_gate(tmp_path: Path, project: Path, command: str):
     return _hook(tmp_path, project, [str(HOOKS_DIR / "bash_gate.py")],
                  {"tool_name": "Bash", "tool_input": {"command": command}}, project)
@@ -197,15 +192,6 @@ def test_block_message_names_setting(tmp_path):
 
 
 # --- Konfig-Schutz ---------------------------------------------------------
-
-def test_edit_gate_blocks_creating_config_with_worktree_block(tmp_path):
-    """AC-8."""
-    project = _project(tmp_path)
-    for name in ("openspec.yaml", "config.yaml"):
-        result = _edit_gate(tmp_path, project, "Write",
-                            {"file_path": str(project / name), "content": DISABLED})
-        assert result.returncode == 2, f"{name}: {result.stderr}"
-        assert "Gate-Config" in result.stderr, f"{name}: {result.stderr}"
 
 
 def test_bash_gate_blocks_redirect_into_effective_config(tmp_path):

@@ -2,7 +2,7 @@
 
 AC-1 … AC-14 (docs/specs/fix-259-adversary-diff-binding.md) laufen Ende-zu-Ende über die echten
 Hook-Skripte in Wegwerf-Repos (echte Commits, Bare-Repo als `origin`, `git worktree add`); AC-10
-in-process, AC-15 als Pfad-Tabelle gegen edit_gate.py, AC-16 als Doku-Prüfung. Hermetik (#265):
+in-process, AC-15 als Pfad-Tabelle, AC-16 als Doku-Prüfung. Hermetik (#265):
 cwd/CLAUDE_PROJECT_DIR im tmp-Projekt, ohne Sitzungs-/GIT_*-Variablen und globale Git-Config;
 den aktiven Workflow setzt nur `.claude/active_workflow` im tmp-Projekt. Neues Verhalten wird
 erst im Test angesprochen. Regressionswächter (heute grün) nennen ihre rote Gegenprobe.
@@ -850,43 +850,10 @@ PATH_TABLE = [  # (Pfad, strict_code_gate-Überschreibung, Code?)
 ]
 
 
-def _edit_gate_says_code(tmp_path: Path, path: str, override: dict) -> bool:
-    """Live-Orakel: ohne Workflow blockt edit_gate.py genau die Code-Dateien (Schritt 2/2b/3)."""
-    proj = tmp_path / "eg"
-    (proj / ".git").mkdir(parents=True)
-    _write(proj, "config.yaml", json.dumps({"strict_code_gate": override}) if override else "{}\n")
-    payload = json.dumps({"tool_name": "Write", "tool_input": {"file_path": path, "content": "x"}})
-    r = _run("edit_gate.py", [], proj, stdin=payload)
-    assert r.returncode == 0 or "No active workflow" in r.stderr, r.stderr
-    return r.returncode == 2
-
-
 @pytest.mark.parametrize("path,override,is_code", PATH_TABLE)
-def test_ac15_is_gated_code_path_matches_edit_gate(tmp_path, path, override, is_code):
-    assert _edit_gate_says_code(tmp_path, path, override) is is_code, "Tabelle ≠ edit_gate"
+def test_ac15_is_gated_code_path_matches_table(path, override, is_code):
     from hook_utils import is_gated_code_path
     assert is_gated_code_path(path, config={"strict_code_gate": override}) is is_code
-
-
-def test_ac15_edit_gate_constants_keep_names_and_values():
-    """Regressionswächter (heute grün); rote Gegenprobe: ..._constants_have_single_source."""
-    import edit_gate
-    assert set(edit_gate.CODE_EXTENSIONS) == set(
-        ".swift .kt .java .py .js .ts .tsx .jsx .go .rs .cpp .c .h .hpp .rb .php .cs".split())
-    assert list(edit_gate.ALWAYS_ALLOWED_DIRS) == (
-        "Tests/ UITests/ Test/ test/ __tests__/ tests/ spec/ docs/ .claude/commands/ scripts/ "
-        "tools/").split()
-    assert list(edit_gate.ALWAYS_ALLOWED_PATTERNS) == (
-        r"\.md$ \.txt$ \.json$ \.yaml$ \.yml$ \.toml$ \.gitignore$ README CHANGELOG LICENSE"
-    ).split()
-
-
-def test_ac15_constants_have_single_source_in_hook_utils():
-    import edit_gate
-    import hook_utils
-    for name in ("CODE_EXTENSIONS", "ALWAYS_ALLOWED_DIRS", "ALWAYS_ALLOWED_PATTERNS"):
-        assert getattr(hook_utils, name, None) is getattr(edit_gate, name), (
-            f"edit_gate.{name} stammt nicht aus hook_utils")
 
 
 # #823: nur Schnittstellen-Token je Datei, keine Abschnittsanker, keine Prosa-Alternativen.

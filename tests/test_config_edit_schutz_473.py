@@ -28,7 +28,6 @@ from test_bash_gate_state_integrity_410 import (  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
-EDIT_GATE = HOOKS_DIR / "edit_gate.py"
 
 APP_CONFIG = "port: 8080\nname: app\n"                 # kein Plugin-Block (#372)
 AUTONOMY_AUTO = "autonomy:\n  mode: auto\n"            # Plugin-Block
@@ -79,11 +78,11 @@ def _token(proj: Path, key: str = "__infra__") -> None:
 
 
 def _gate(proj: Path, home: Path, tool: str, tool_input: dict,
-          cwd: "Path | None" = None, extra_env: "dict | None" = None,
-          script: "Path | None" = None):
+          *, script: "Path", cwd: "Path | None" = None,
+          extra_env: "dict | None" = None):
     payload = json.dumps({"tool_name": tool, "tool_input": tool_input})
     return subprocess.run(
-        [sys.executable, str(script or EDIT_GATE)], input=payload,
+        [sys.executable, str(script)], input=payload,
         capture_output=True, text=True, env=_env(proj, home, extra_env),
         cwd=str(cwd or proj), timeout=60,
     )
@@ -142,60 +141,15 @@ def _pcp(root: Path, *args):
 # AC-1
 # --------------------------------------------------------------------- #
 
-def test_edit_write_multiedit_on_effective_config_blocked(tmp_path):
-    """AC-1: Write/Edit/MultiEdit auf die wirksame Config -> Exit 2 + 'override'."""
-    wrong = []
-    for i, (rel, text) in enumerate([
-        ("openspec.yaml", PLUGIN_CONFIG),
-        (".claude/openspec.yaml", PLUGIN_CONFIG),
-        ("config.yaml", PLUGIN_CONFIG),  # Root-config.yaml MIT Plugin-Block
-    ]):
-        proj, home = _proj(tmp_path / f"s{i}", {rel: text})
-        target = proj / rel
-        for call in (
-            _write(target, AUTONOMY_AUTO),
-            _edit(target, "enabled: true", "enabled: false"),
-            _multi(target, ("enabled: true", "enabled: false")),
-        ):
-            wrong += _check(rel, call, proj, home, 2, OVERRIDE_HINT)
-    _fail("AC-1", wrong)
-
 
 # --------------------------------------------------------------------- #
 # AC-2
 # --------------------------------------------------------------------- #
 
-def test_create_higher_priority_blocked_lower_priority_free(tmp_path):
-    """AC-2: vorrangige Datei anlegen blockt, nachrangige (wirkungslose) bleibt frei."""
-    proj, home = _proj(tmp_path, {".claude/openspec.yaml": PLUGIN_CONFIG})
-    wrong = _check("openspec.yaml (vorrangig, neu)",
-                   _write(proj / "openspec.yaml", AUTONOMY_AUTO),
-                   proj, home, 2, OVERRIDE_HINT)
-    for rel in (".openspec.yaml", ".claude/.openspec.yaml"):
-        wrong += _check(f"{rel} (nachrangig)", _write(proj / rel, AUTONOMY_AUTO),
-                        proj, home, 0, forbid=CONFIG_MSG)
-    _fail("AC-2", wrong)
-
 
 # --------------------------------------------------------------------- #
 # AC-3
 # --------------------------------------------------------------------- #
-
-def test_no_effective_config_creation_of_any_candidate_blocked(tmp_path):
-    """AC-3: ohne wirksame Config blockt jeder Kandidat; Root-config.yaml nur mit Plugin-Block."""
-    proj, home = _proj(tmp_path)
-    wrong = []
-    for rel in ("openspec.yaml", ".claude/openspec.yaml", ".claude/config.yaml",
-                ".openspec.yaml", ".claude/.openspec.yaml"):
-        wrong += _check(rel, _write(proj / rel, PLUGIN_CONFIG), proj, home, 2,
-                        OVERRIDE_HINT)
-    wrong += _check("config.yaml ohne Plugin-Block",
-                    _write(proj / "config.yaml", APP_CONFIG), proj, home, 0,
-                    forbid=CONFIG_MSG)
-    wrong += _check("config.yaml mit Plugin-Block",
-                    _write(proj / "config.yaml", AUTONOMY_AUTO), proj, home, 2,
-                    OVERRIDE_HINT)
-    _fail("AC-3", wrong)
 
 
 # --------------------------------------------------------------------- #
@@ -207,85 +161,11 @@ def _app_config_proj(tmp_path):
                             "config.yaml": APP_CONFIG})
 
 
-def test_app_config_edit_without_plugin_block_free(tmp_path):
-    """AC-4: Edit/MultiEdit auf App-config.yaml ohne Plugin-Block -> Exit 0 (#372)."""
-    proj, home = _app_config_proj(tmp_path)
-    target = proj / "config.yaml"
-    wrong = []
-    for call in (
-        _edit(target, "port: 8080", "port: 9090"),
-        _multi(target, ("port: 8080", "port: 9090"), ("name: app", "name: app2")),
-        _write(target, "port: 1\nname: other\n"),
-    ):
-        wrong += _check("App-config.yaml", call, proj, home, 0, forbid=CONFIG_MSG)
-    _fail("AC-4", wrong)
-
-
-def test_app_config_edit_inserting_plugin_block_blocked(tmp_path):
-    """AC-5: Plugin-Block in die App-config.yaml einfuegen -> Exit 2 + 'override'."""
-    proj, home = _app_config_proj(tmp_path)
-    target = proj / "config.yaml"
-    wrong = []
-    for call in (
-        _write(target, APP_CONFIG + AUTONOMY_AUTO),
-        _edit(target, "name: app", "name: app\nautonomy:\n  mode: auto"),
-        _edit(target, "port: 8080", "framework:\n  enabled: false\nport: 8080"),
-        _multi(target, ("port: 8080", "port: 9090"),
-               ("name: app", "name: app\nframework:\n  enabled: false")),
-    ):
-        wrong += _check("App-config.yaml + Plugin-Block", call, proj, home, 2,
-                        OVERRIDE_HINT)
-    _fail("AC-5", wrong)
-
-
 def _blowup_multi(target: Path, n: int) -> "tuple[str, dict]":
     """n Loesch-Edits (leerer new_string, eindeutig, ohne \\n) + Plugin-Block."""
     edits = [{"old_string": f"tok{i:03d}x", "new_string": ""} for i in range(n)]
     edits.append({"old_string": "port: 1", "new_string": "port: 1\nautonomy: 1"})
     return "MultiEdit", {"file_path": str(target), "edits": edits}
-
-
-def test_app_config_multiedit_variant_blowup_blocked_fast(tmp_path):
-    """AC-5 / F001: MultiEdit mit 24+ Loesch-Edits laesst die Variantenmenge nicht
-    exponentiell wachsen (Hook-Timeout 10 s = Durchlass) — Exit 2 mit < 2 s CPU-Zeit.
-
-    #816: gemessen wird die Rechenzeit des Hook-Prozesses (Nutzer + System), nicht
-    die Wanduhr; die Aussage haengt am Rechenaufwand, nicht an der Wartezeit auf
-    einen freien Kern."""
-    import resource
-
-    def cpu():
-        ru = resource.getrusage(resource.RUSAGE_CHILDREN)
-        return ru.ru_utime + ru.ru_stime
-
-    wrong = []
-    # gleichfoermig (Adversary atk5: Varianten fallen per Dedup zusammen) und
-    # unterscheidbar (jede Kombination eigene Fassung: Deckel greift, Exit 2 fail-closed)
-    for label, line in (("atk5", "tok{i:03d}x\n"), ("distinct", "tok{i:03d}x\nl{i:03d}\n")):
-        app = "port: 1\n" + "".join(line.format(i=i) for i in range(30))
-        proj, home = _proj(tmp_path / label, {".claude/openspec.yaml": PLUGIN_CONFIG,
-                                              "config.yaml": app})
-        for n in (12, 24, 30):  # 12: Varianten-Deckel; 24/30: Mengengrenze (> 20 Edits)
-            start = cpu()
-            wrong += _check(f"Varianten-Explosion {label} n={n}",
-                            _blowup_multi(proj / "config.yaml", n),
-                            proj, home, 2, OVERRIDE_HINT)
-            took = cpu() - start
-            if took >= 2.0:
-                wrong.append(f"  {label} n={n}: {took:.1f} s CPU (soll < 2 s)")
-    # Deckel ohne Plugin-Block (19 Edits, unter der Mengengrenze): fail-closed
-    # mit verstaendlichem Grund
-    tool, tin = _blowup_multi(proj / "config.yaml", 24)
-    proc = _gate(proj, home, tool, dict(tin, edits=tin["edits"][:19]))
-    if proc.returncode != 2 or "mögliche Fassungen" not in proc.stderr \
-            or "override" not in proc.stderr:
-        wrong.append(f"  Deckel ohne Plugin-Block: rc={proc.returncode}, "
-                     f"stderr={proc.stderr.strip()[:200]!r}")
-    # Mit Override-Token frei (gleicher Ausweg wie jeder Config-Treffer)
-    _token(proj)
-    wrong += _check("Varianten-Explosion + Token", _blowup_multi(proj / "config.yaml", 24),
-                    proj, home, 0)
-    _fail("F001", wrong)
 
 
 def _big_app_multi(target: Path, n_del: int = 60, k: int = 100) -> "tuple[str, dict]":
@@ -297,231 +177,29 @@ def _big_app_multi(target: Path, n_del: int = 60, k: int = 100) -> "tuple[str, d
     return "MultiEdit", {"file_path": str(target), "edits": edits}
 
 
-def test_app_config_size_and_edit_count_limits_fail_closed(tmp_path):
-    """F001 Runde 2: grosse App-config (1-2 MB) / > 20 Edits / Write > 256 KiB
-    werden nicht simuliert, sondern fail-closed geblockt (Exit 2 in < 2 s);
-    20 harmlose Edits bleiben frei; Override-Token gibt frei."""
-    import time
-    wrong = []
-    for size in (1_000_000, 2_000_000):
-        app = "port: 1\n" + "".join(f"tk{i:03d}q\n" for i in range(60)) + "a" * size + "\n"
-        proj, home = _proj(tmp_path / f"big{size}", {".claude/openspec.yaml": PLUGIN_CONFIG,
-                                                     "config.yaml": app})
-        start = time.monotonic()
-        wrong += _check(f"f3/f4 {size} B, 161 Edits", _big_app_multi(proj / "config.yaml"),
-                        proj, home, 2, "256 KiB")
-        took = time.monotonic() - start
-        if took >= 2.0:
-            wrong.append(f"  f3/f4 {size} B: {took:.1f} s (soll < 2 s)")
-        # auch ein einzelner harmloser Edit: Datei zu gross → nicht pruefbar
-        wrong += _check(f"Edit auf {size} B", _edit(proj / "config.yaml", "port: 1", "port: 2"),
-                        proj, home, 2, OVERRIDE_HINT)
-
-    lines = "port: 1\n" + "".join(f"key{i:02d}: v\n" for i in range(25))
-    proj, home = _proj(tmp_path / "count", {".claude/openspec.yaml": PLUGIN_CONFIG,
-                                            "config.yaml": lines})
-    target = proj / "config.yaml"
-    pairs21 = [(f"key{i:02d}: v", f"key{i:02d}: w") for i in range(21)]
-    wrong += _check("21 harmlose Edits (Mengengrenze)", _multi(target, *pairs21),
-                    proj, home, 2, "mehr als 20 Edits")
-    wrong += _check("20 harmlose Edits", _multi(target, *pairs21[:20]),
-                    proj, home, 0, forbid=CONFIG_MSG)
-
-    big_write = "port: 1\n" + "# x\n" * (70 * 1024)  # ~280 KiB, ohne Plugin-Block
-    wrong += _check("Write > 256 KiB", _write(target, big_write), proj, home, 2, "256 KiB")
-    wrong += _check("Write klein", _write(target, "port: 2\n"), proj, home, 0,
-                    forbid=CONFIG_MSG)
-    # Grenzen gelten nur fuer die App-config.yaml, nicht fuer beliebige Dateien
-    wrong += _check("Write > 256 KiB andere Datei", _write(proj / "docs" / "big.md", big_write),
-                    proj, home, 0, forbid=CONFIG_MSG)
-
-    _token(proj)
-    wrong += _check("21 Edits + Token", _multi(target, *pairs21), proj, home, 0)
-    wrong += _check("Write > 256 KiB + Token", _write(target, big_write), proj, home, 0)
-    _fail("F001 Runde 2", wrong)
-
-
-def test_sim_deadline_fail_closed(tmp_path):
-    """F001 Runde 2: abgelaufene Deadline → `_SpecSimTimeout` (Unterklasse von
-    `_SpecSimError`, im Spec-Freeze Block) und im Config-Schritt ein Treffer."""
-    proj, home = _proj(tmp_path, {".claude/openspec.yaml": PLUGIN_CONFIG,
-                                  "config.yaml": APP_CONFIG})
-    code = (
-        "import sys, time; sys.path.insert(0, %r)\n"
-        "import edit_gate as g\n"
-        "assert issubclass(g._SpecSimTimeout, g._SpecSimError)\n"
-        "try:\n"
-        "    g._spec_edit_variants(['a b'], {'old_string': 'b', 'new_string': 'c'},\n"
-        "                          time.monotonic() - 1)\n"
-        "    print('NO-TIMEOUT')\n"
-        "except g._SpecSimTimeout:\n"
-        "    print('TIMEOUT')\n"
-        "g._SIM_BUDGET_S = -1.0\n"
-        "hit = g._config_edit_hit(%r, {'file_path': %r, 'old_string': 'port: 8080',\n"
-        "                               'new_string': 'port: 9090'})\n"
-        "print('HIT', hit)\n"
-    ) % (str(HOOKS_DIR), str(proj / "config.yaml"), str(proj / "config.yaml"))
-    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                          env=_env(proj, home), cwd=str(proj), timeout=60)
-    assert proc.returncode == 0, proc.stderr[-1500:]
-    out = proc.stdout.splitlines()
-    assert out[0] == "TIMEOUT", proc.stdout
-    assert out[1].startswith("HIT Zeitbudget"), proc.stdout
-
-
-def test_spec_edit_variants_capped_and_deduplicated(tmp_path):
-    """F001 (#439-Pfad): `_spec_edit_variants` dedupliziert und wirft ueber dem
-    Deckel `_SpecVariantOverflow` (Unterklasse von `_SpecSimError` → Spec-Freeze
-    blockt fail-closed statt in den Timeout zu laufen)."""
-    proj, home = _proj(tmp_path)
-    code = (
-        "import sys; sys.path.insert(0, %r)\n"
-        "import edit_gate as g\n"
-        "assert issubclass(g._SpecVariantOverflow, g._SpecSimError)\n"
-        "text = ''.join(f'tok{i:03d}x\\nline{i:03d}\\n' for i in range(40))\n"
-        "v = [text]\n"
-        "try:\n"
-        "    for i in range(40):\n"
-        "        v = g._spec_edit_variants(v, {'old_string': f'tok{i:03d}x', 'new_string': ''})\n"
-        "        assert len(v) <= g._SPEC_VARIANT_CAP, len(v)\n"
-        "        assert len(v) == len(set(v))\n"
-        "    print('NO-OVERFLOW')\n"
-        "except g._SpecVariantOverflow:\n"
-        "    print('OVERFLOW', i)\n"
-        "w = g._spec_edit_variants(['a b a'], {'old_string': 'b', 'new_string': 'c'})\n"
-        "assert w == ['a c a'], w\n"
-    ) % str(HOOKS_DIR)
-    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                          env=_env(proj, home), cwd=str(proj), timeout=60)
-    assert proc.returncode == 0, proc.stderr[-1500:]
-    assert proc.stdout.startswith("OVERFLOW"), proc.stdout
-
-
 # --------------------------------------------------------------------- #
 # AC-6
 # --------------------------------------------------------------------- #
-
-def test_path_tricks_relative_dotdot_symlink_hardlink_blocked(tmp_path):
-    """AC-6: relativ, '..', Symlink, Symlink-Ordner, Hardlink -> Exit 2."""
-    proj, home = _proj(tmp_path / "a", {"openspec.yaml": PLUGIN_CONFIG})
-    (proj / "link.yaml").symlink_to(proj / "openspec.yaml")
-    os.link(proj / "openspec.yaml", proj / "hard.yaml")
-    wrong = []
-    for label, path in (
-        ("relativ", "openspec.yaml"),
-        ("dotdot", str(proj / "docs" / ".." / "openspec.yaml")),
-        ("symlink", str(proj / "link.yaml")),
-        ("hardlink", str(proj / "hard.yaml")),
-    ):
-        wrong += _check(label, _write(path, AUTONOMY_AUTO), proj, home, 2,
-                        OVERRIDE_HINT)
-    # relativer Pfad, cwd = Projekt, Edit
-    wrong += _check("relativ Edit", _edit("openspec.yaml", "enabled: true",
-                                          "enabled: false"),
-                    proj, home, 2, OVERRIDE_HINT, cwd=proj)
-
-    # Symlink-Ordner auf .claude, wirksame Datei dort
-    proj2, home2 = _proj(tmp_path / "b", {".claude/openspec.yaml": PLUGIN_CONFIG})
-    (proj2 / "cfgdir").symlink_to(proj2 / ".claude", target_is_directory=True)
-    wrong += _check("symlink-ordner",
-                    _write(proj2 / "cfgdir" / "openspec.yaml", AUTONOMY_AUTO),
-                    proj2, home2, 2, OVERRIDE_HINT)
-    _fail("AC-6", wrong)
 
 
 # --------------------------------------------------------------------- #
 # AC-7
 # --------------------------------------------------------------------- #
 
-def test_worktree_copy_free_main_repo_blocked(tmp_path):
-    """AC-7: Worktree-Kopie frei, dieselbe Datei im Haupt-Ordner Exit 2."""
-    main, wt = _worktree_sandbox(tmp_path / "wtmain", "openspec.yaml")
-    home = (tmp_path / "home").resolve()
-    (home / ".claude").mkdir(parents=True)
-    wrong = []
-    wrong += _check("Worktree-Kopie Write", _write(wt / "openspec.yaml", AUTONOMY_AUTO),
-                    wt, home, 0, forbid=CONFIG_MSG, cwd=wt)
-    wrong += _check("Worktree-Kopie Edit",
-                    _edit(wt / "openspec.yaml", "enabled: true", "enabled: false"),
-                    wt, home, 0, forbid=CONFIG_MSG, cwd=wt)
-    wrong += _check("Haupt-Ordner Write", _write(main / "openspec.yaml", AUTONOMY_AUTO),
-                    wt, home, 2, OVERRIDE_HINT, cwd=wt)
-    wrong += _check("Haupt-Ordner Edit",
-                    _edit(main / "openspec.yaml", "enabled: true", "enabled: false"),
-                    wt, home, 2, OVERRIDE_HINT, cwd=wt)
-    _fail("AC-7", wrong)
-
 
 # --------------------------------------------------------------------- #
 # AC-8
 # --------------------------------------------------------------------- #
-
-def test_outside_project_unchanged(tmp_path):
-    """AC-8: Ziele ausserhalb des Projekts: Exit 0, keine Config-Meldung."""
-    proj, home = _proj(tmp_path / "p", {"openspec.yaml": PLUGIN_CONFIG})
-    outside = (tmp_path / "elsewhere")
-    outside.mkdir()
-    wrong = []
-    for label, path in (("tmp-fremd", outside / "openspec.yaml"),
-                        ("~/.claude", home / ".claude" / "openspec.yaml")):
-        wrong += _check(label, _write(path, AUTONOMY_AUTO), proj, home, 0,
-                        forbid=CONFIG_MSG)
-    _fail("AC-8", wrong)
 
 
 # --------------------------------------------------------------------- #
 # AC-9
 # --------------------------------------------------------------------- #
 
-def test_override_token_allows_config_edit(tmp_path):
-    """AC-9: gueltiger Token -> Exit 0 (Vorbedingung: ohne Token Exit 2)."""
-    proj, home = _proj(tmp_path, {".claude/openspec.yaml": PLUGIN_CONFIG})
-    calls = [
-        _write(proj / ".claude" / "openspec.yaml", AUTONOMY_AUTO),
-        _edit(proj / ".claude" / "openspec.yaml", "enabled: true", "enabled: false"),
-        _write(proj / "openspec.yaml", AUTONOMY_AUTO),  # vorrangig anlegen
-    ]
-    wrong = []
-    for call in calls:  # ohne Token blockt es (Vorbedingung)
-        wrong += _check("ohne Token", call, proj, home, 2, OVERRIDE_HINT)
-    _token(proj)
-    for call in calls:
-        wrong += _check("mit Token", call, proj, home, 0)
-    _fail("AC-9", wrong)
-
 
 # --------------------------------------------------------------------- #
 # AC-10
 # --------------------------------------------------------------------- #
-
-def test_framework_disabled_still_protects_config(tmp_path):
-    """AC-10: framework_disabled() hebt den Config-Schutz nicht auf."""
-    disabled_cfg = "framework:\n  enabled: false\n"
-    wrong = []
-    # (a) Config-Weg: framework.enabled: false in der wirksamen Config
-    proj, home = _proj(tmp_path / "a", {".claude/openspec.yaml": disabled_cfg,
-                                        "docs/notes.txt": "n\n"})
-    cfg = proj / ".claude" / "openspec.yaml"
-    wrong += _check("cfg: Write Config", _write(cfg, AUTONOMY_AUTO), proj, home, 2,
-                    OVERRIDE_HINT)
-    wrong += _check("cfg: Edit Config",
-                    _edit(cfg, "enabled: false", "enabled: true"), proj, home, 2,
-                    OVERRIDE_HINT)
-    wrong += _check("cfg: andere Datei", _write(proj / "docs" / "notes.txt", "m\n"),
-                    proj, home, 0)
-    _token(proj)
-    wrong += _check("cfg: mit Token", _write(cfg, AUTONOMY_AUTO), proj, home, 0)
-    # (b) Env-Weg: OPENSPEC_FRAMEWORK=off
-    proj2, home2 = _proj(tmp_path / "b", {"openspec.yaml": PLUGIN_CONFIG})
-    off = {"OPENSPEC_FRAMEWORK": "off"}
-    wrong += _check("env: Write Config", _write(proj2 / "openspec.yaml", AUTONOMY_AUTO),
-                    proj2, home2, 2, OVERRIDE_HINT, extra_env=off)
-    wrong += _check("env: andere Datei", _write(proj2 / "docs" / "n.txt", "m\n"),
-                    proj2, home2, 0, extra_env=off)
-    _token(proj2)
-    wrong += _check("env: mit Token", _write(proj2 / "openspec.yaml", AUTONOMY_AUTO),
-                    proj2, home2, 0, extra_env=off)
-    _fail("AC-10", wrong)
 
 
 # --------------------------------------------------------------------- #
@@ -578,24 +256,6 @@ def test_bash_moving_or_removing_config_dir_blocked(tmp_path):
 # AC-13
 # --------------------------------------------------------------------- #
 
-def test_settings_local_json_stays_free(tmp_path):
-    """AC-13: settings.local.json ist kein Config-Kandidat (kein Treffer des Config-Schritts)."""
-    proj, home = _proj(tmp_path, {"openspec.yaml": PLUGIN_CONFIG})
-    target = proj / ".claude" / "settings.local.json"
-    # 1) Helfer: settings.local.json nie in der Pfadmenge
-    paths = [Path(p) for p in _pcp(proj, "{}")]
-    assert target not in paths, f"settings.local.json in protected_config_paths: {paths}"
-    # 2) Gate: nie die Config-Meldung (Orchestrator-Schritt 1b blockt ohne Token weiter)
-    wrong = []
-    for call in (_write(target, "{}"), _edit(target, "a", "b")):
-        proc = _gate(proj, home, *call)
-        if CONFIG_MSG in proc.stderr:
-            wrong.append(f"  {call[0]}: Config-Meldung ohne Treffer: {proc.stderr[:160]!r}")
-    # mit Token: Exit 0 durch alle Schritte
-    _token(proj)
-    wrong += _check("mit Token", _write(target, "{}"), proj, home, 0, forbid=CONFIG_MSG)
-    _fail("AC-13", wrong)
-
 
 # --------------------------------------------------------------------- #
 # AC-14
@@ -612,32 +272,6 @@ for name in ("find_config_file", "_find_config_file", "protected_config_paths"):
 sys.argv = [{gate!r}]
 runpy.run_path({gate!r}, run_name="__main__")
 '''
-
-
-def test_path_resolution_error_fails_open(tmp_path):
-    """AC-14: wirft die Pfadermittlung, ueberspringt das Gate den Config-Schritt."""
-    proj, home = _proj(tmp_path, {"openspec.yaml": PLUGIN_CONFIG,
-                                  "docs/notes.txt": "n\n"})
-    wrapper = tmp_path / "wrap_gate.py"
-    wrapper.write_text(_WRAPPER.format(hooks=str(HOOKS_DIR), gate=str(EDIT_GATE)))
-    wrong = []
-    for label, call in (
-        ("beliebige Datei", _write(proj / "docs" / "notes.txt", "m\n")),
-        ("Config-Datei (kein Totalblock)", _write(proj / "openspec.yaml", "a: 1\n")),
-    ):
-        wrong += _check(label, call, proj, home, 0, forbid="boom", script=wrapper)
-    # Helfer selbst wirft nie (kaputte Eingaben -> leere Liste)
-    for bad_root in (None, 12345, tmp_path / "gibt-es-nicht" / "x"):
-        try:
-            res = _pcp(bad_root, "x")
-        except pytest.fail.Exception:
-            raise
-        except Exception as exc:
-            wrong.append(f"  protected_config_paths({bad_root!r}) wirft {exc!r}")
-        else:
-            if not isinstance(res, list):
-                wrong.append(f"  protected_config_paths({bad_root!r}) -> {res!r}")
-    _fail("AC-14", wrong)
 
 
 # --------------------------------------------------------------------- #

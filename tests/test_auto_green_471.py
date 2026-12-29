@@ -34,7 +34,6 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-GATE_PY = HOOKS_DIR / "post_implementation_gate.py"
 LISTENER_PY = HOOKS_DIR / "phase_listener.py"
 
 WF = "feat-471-demo"
@@ -189,10 +188,6 @@ def _run_hook(script: Path, proj: Path, payload: dict) -> subprocess.CompletedPr
                           cwd=str(proj), timeout=60)
 
 
-def _run_gate(proj: Path, file_path: str = "src/foo.py") -> subprocess.CompletedProcess:
-    return _run_hook(GATE_PY, proj, {"tool_input": {"file_path": file_path}})
-
-
 # --- AC-1 -------------------------------------------------------------------
 
 def test_auto_green_happy_path_sets_green_approved(tmp_path):
@@ -322,39 +317,11 @@ def test_broken_inputs_fail_closed(tmp_path):
 
 # --- AC-11 ------------------------------------------------------------------
 
-def test_gate_auto_mode_creates_no_lock(tmp_path):
-    """AC-11: Auto-Modus, kein Lock -> Edit erlaubt, kein pending_validation-Lock."""
-    proj = _project(tmp_path)
-    res = _run_gate(proj)
-    assert res.returncode == 0, res.stderr
-    assert not _lock_path(proj).exists(), "Im Auto-Modus darf kein Lock angelegt werden"
-
 
 # --- AC-12 ------------------------------------------------------------------
 
-def test_gate_auto_mode_no_block_after_window_with_existing_lock(tmp_path):
-    """AC-12: Auto-Modus, Lock aelter als Batch-Fenster, kein Marker -> kein Block, Lock bleibt."""
-    proj = _project(tmp_path)
-    lock = _write_lock(proj, created=time.time() - 20 * 60)
-    before = lock.read_bytes()
-    res = _run_gate(proj)
-    assert res.returncode == 0, res.stderr
-    assert lock.exists() and lock.read_bytes() == before, "Lock muss unveraendert liegen bleiben"
-
 
 # --- AC-13 ------------------------------------------------------------------
-
-def test_gate_manual_mode_never_blocks(tmp_path):
-    """AC-13, seit #1491: auch manual -> alter Lock blockt nicht, kein neuer Lock."""
-    proj = _project(tmp_path / "old", mode="manual")
-    _write_lock(proj, created=time.time() - 20 * 60)
-    res = _run_gate(proj)
-    assert res.returncode == 0, (res.returncode, res.stderr)
-
-    fresh = _project(tmp_path / "fresh", mode="manual")
-    res = _run_gate(fresh)
-    assert res.returncode == 0, res.stderr
-    assert not _lock_path(fresh).exists(), "Das Gate legt keinen Lock mehr an"
 
 
 # --- AC-14 ------------------------------------------------------------------
@@ -369,22 +336,6 @@ workflow.autonomy_mode = _boom
 sys.argv = [{gate!r}]
 runpy.run_path({gate!r}, run_name="__main__")
 """
-
-
-def test_gate_ignores_broken_autonomy_mode(tmp_path):
-    """AC-14, seit #1491: autonomy_mode() wirft -> Gate erlaubt trotzdem, ohne Lock."""
-    wrapper = tmp_path / "gate_wrapper.py"
-    wrapper.write_text(_GATE_WRAPPER.format(hooks=str(HOOKS_DIR), gate=str(GATE_PY)))
-
-    old = _project(tmp_path / "old", mode="auto")
-    _write_lock(old, created=time.time() - 20 * 60)
-    res = _run_hook(wrapper, old, {"tool_input": {"file_path": "src/foo.py"}})
-    assert res.returncode == 0, (res.returncode, res.stdout, res.stderr)
-
-    fresh = _project(tmp_path / "fresh", mode="auto")
-    res = _run_hook(wrapper, fresh, {"tool_input": {"file_path": "src/foo.py"}})
-    assert res.returncode == 0, res.stderr
-    assert not _lock_path(fresh).exists()
 
 
 # --- AC-15 ------------------------------------------------------------------
@@ -424,20 +375,6 @@ def test_command_and_skill_branch_on_autonomy():
 
 
 # --- AC-17 ------------------------------------------------------------------
-
-def test_no_marker_file_written(tmp_path):
-    """AC-17: nach auto-green done kein Marker, kein Lock; auch das Gate legt nichts an."""
-    proj = _project(tmp_path)
-    verdict, res = _auto_green(proj)
-    assert verdict == "done", res.stdout
-    assert not _marker_path(proj).exists()
-    assert not _lock_path(proj).exists()
-    assert not list((proj / ".claude").glob("user_approved_validation_*"))
-    assert not list((proj / ".claude").glob("pending_validation_*"))
-    gate = _run_gate(proj)
-    assert gate.returncode == 0, gate.stderr
-    assert not _marker_path(proj).exists()
-    assert not _lock_path(proj).exists()
 
 
 # --- AC-18 ------------------------------------------------------------------

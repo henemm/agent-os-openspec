@@ -58,7 +58,7 @@ def test_copy_mode_has_session_events_and_guards(copy_project):
     sig = _signature(_settings(copy_project)["hooks"])
     files = {s[2] for s in sig}
     for name in ("session_singleton_guard.py", "worktree_write_guard.py", "secrets_guard.py",
-                 "secret_egress_guard.py", "edit_verify.py", "footer_gate.py"):
+                 "secret_egress_guard.py", "edit_verify.py"):
         assert name in files, name
     events = {s[0] for s in sig}
     assert {"SessionStart", "SessionEnd", "Stop"} <= events
@@ -93,7 +93,7 @@ def test_update_adds_missing_hooks_and_keeps_own(copy_project):
         "hooks": {
             "PreToolUse": [
                 {"matcher": "Edit|Write", "hooks": [
-                    {"type": "command", "command": "python3 .claude/hooks/edit_gate.py"}]},
+                    {"type": "command", "command": "python3 .claude/hooks/worktree_write_guard.py"}]},
                 {"matcher": "Bash", "hooks": [
                     {"type": "command", "command": "python3 .claude/hooks/bash_gate.py"},
                     {"type": "command", "command": "./scripts/own_hook.sh"}]},
@@ -139,7 +139,7 @@ def test_update_registers_per_matcher_and_widens_legacy_edit_group(copy_project)
     path = copy_project / ".claude" / "settings.json"
     path.write_text(json.dumps({"hooks": {"PreToolUse": [
         {"matcher": "Edit|Write", "hooks": [
-            {"type": "command", "command": "python3 .claude/hooks/edit_gate.py"}]},
+            {"type": "command", "command": "python3 .claude/hooks/worktree_write_guard.py"}]},
         {"matcher": "Bash", "hooks": [
             {"type": "command", "command": "python3 .claude/hooks/secrets_guard.py"}]},
     ]}}))
@@ -147,13 +147,13 @@ def test_update_registers_per_matcher_and_widens_legacy_edit_group(copy_project)
     groups = {g.get("matcher"): g for g in _settings(copy_project)["hooks"]["PreToolUse"]}
     assert "Edit|Write" not in groups, "Alt-Gruppe auf MultiEdit angehoben"
     edit_cmds = [h["command"] for h in groups["Edit|Write|MultiEdit"]["hooks"]]
-    assert sum("edit_gate.py" in c for c in edit_cmds) == 1
+    assert sum("worktree_write_guard.py" in c for c in edit_cmds) == 1
     assert any("secrets_guard.py" in h["command"] for h in groups["Read"]["hooks"])
 
 
 @pytest.mark.parametrize("legacy_hooks", [
-    ["python3 .claude/hooks/edit_gate.py"],                     # rein, neben neuer Gruppe
-    ["python3 .claude/hooks/edit_gate.py", "./my-lint.sh"],     # gemischt
+    ["python3 .claude/hooks/worktree_write_guard.py"],                     # rein, neben neuer Gruppe
+    ["python3 .claude/hooks/worktree_write_guard.py", "./my-lint.sh"],     # gemischt
 ])
 def test_no_double_registration_with_legacy_edit_group(copy_project, legacy_hooks):
     """Pruefrunde 2: Alt-Gruppe `Edit|Write` neben bzw. statt der neuen Gruppe."""
@@ -162,12 +162,12 @@ def test_no_double_registration_with_legacy_edit_group(copy_project, legacy_hook
         {"matcher": "Edit|Write", "hooks": [{"type": "command", "command": c}
                                            for c in legacy_hooks]},
         {"matcher": "Edit|Write|MultiEdit", "hooks": [
-            {"type": "command", "command": "python3 .claude/hooks/tdd_enforcement.py"}]},
+            {"type": "command", "command": "python3 .claude/hooks/claude_md_protection.py"}]},
     ]}}))
     assert _install(copy_project, "--update").returncode == 0
     groups = _settings(copy_project)["hooks"]["PreToolUse"]
     edit_like = [h["command"] for g in groups if g.get("matcher") in ("Edit|Write",
                  "Edit|Write|MultiEdit") for h in g["hooks"]]
-    for name in ("edit_gate.py", "tdd_enforcement.py", "worktree_write_guard.py"):
+    for name in ("worktree_write_guard.py", "claude_md_protection.py"):
         assert sum(name in c for c in edit_like) == 1, (name, edit_like)
     assert sum(g.get("matcher") == "Edit|Write|MultiEdit" for g in groups) == 1

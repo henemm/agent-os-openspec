@@ -43,28 +43,6 @@ def test_ac1_template_passes_extract_ac_entries():
     assert len(entries) >= 1
 
 
-def test_ac1_template_passes_edit_gate(tmp_path):
-    import edit_gate
-
-    spec_path = tmp_path / "docs" / "specs" / "fast" / "vorlage.md"
-    spec_path.parent.mkdir(parents=True)
-    spec_path.write_text(_filled_template(), encoding="utf-8")
-    wf = {
-        "name": "vorlage-800",
-        "spec_file": "docs/specs/fast/vorlage.md",
-        "current_phase": "phase6_implement",
-    }
-    orig_root = edit_gate._root
-    edit_gate._root = tmp_path
-    try:
-        with patch("config_loader.load_config",
-                   return_value={"spec_validation": {"ac_format_required_since": "2000-01-01"}}):
-            result = edit_gate._check_acceptance_criteria(wf)
-    finally:
-        edit_gate._root = orig_root
-    assert result is None, result
-
-
 def test_ac2_template_names_ac_format_and_gate_hint():
     tpl = _template()
     assert "## Acceptance Criteria" in tpl

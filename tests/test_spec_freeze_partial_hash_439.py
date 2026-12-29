@@ -10,7 +10,7 @@ Known Limitations, Implementation Details, Changelog, Test Plan, Approval und
 die `- Test:`-Zeilen im AC-Abschnitt) ohne Token aenderbar; alles andere bleibt
 eingefroren — auch mit Override-Token.
 
-Muster: echte Hooks (`edit_gate.py`, `edit_verify.py`, `workflow.py`) als
+Muster: echte Hooks (`edit_verify.py`, `workflow.py`) als
 Subprozess gegen ein hermetisches Fake-Projekt in tmp_path (Vorbild:
 test_edit_gate_spec_freeze_230.py, test_adversary_evidence_gate_253.py).
 Unit-Tests rufen `workflow.frozen_spec_sha256` direkt auf — per getattr, damit
@@ -38,7 +38,6 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
-EDIT_GATE = HOOKS_DIR / "edit_gate.py"
 EDIT_VERIFY = HOOKS_DIR / "edit_verify.py"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
 CI_SCRIPT = REPO_ROOT / "scripts" / "ci_spec_gate.py"
@@ -235,49 +234,6 @@ def _write_token(proj: Path, key: str) -> None:
     }))
 
 
-def _run_gate(proj: Path, home: Path, tool_name: str, tool_input: dict):
-    payload = json.dumps({"tool_name": tool_name, "tool_input": tool_input})
-    return subprocess.run(
-        [sys.executable, str(EDIT_GATE)], input=payload, capture_output=True,
-        text=True, env=_env(proj, home), cwd=str(proj), timeout=60,
-    )
-
-
-def _edit(proj, home, spec_path, old, new, *, replace_all=False, expect_count=1):
-    text = spec_path.read_text()
-    assert text.count(old) == expect_count, (
-        f"Fixture-Fehler: old_string kommt {text.count(old)}x vor, erwartet "
-        f"{expect_count}x: {old!r}"
-    )
-    tool_input = {"file_path": str(spec_path), "old_string": old, "new_string": new}
-    if replace_all:
-        tool_input["replace_all"] = True
-    return _run_gate(proj, home, "Edit", tool_input)
-
-
-def _write(proj, home, spec_path, content):
-    return _run_gate(proj, home, "Write",
-                     {"file_path": str(spec_path), "content": content})
-
-
-def _assert_allowed(result, what: str) -> None:
-    assert result.returncode == 0, (
-        f"{what}: Aenderung an beweglichem Teil muss ohne Token erlaubt sein, "
-        f"aber returncode={result.returncode}. stderr={result.stderr!r}"
-    )
-
-
-def _assert_rueckspung_block(result, what: str) -> None:
-    assert result.returncode == 2, (
-        f"{what}: Aenderung am Freigegebenen muss blocken, aber "
-        f"returncode={result.returncode}. stderr={result.stderr!r}"
-    )
-    assert RUECKSPRUNG in result.stderr, (
-        f"{what}: Blockmeldung muss den Ruecksprung nach {RUECKSPRUNG} nennen. "
-        f"stderr={result.stderr!r}"
-    )
-
-
 def _run_verify(proj: Path, home: Path, payload) -> subprocess.CompletedProcess:
     raw = payload if isinstance(payload, str) else json.dumps(payload)
     return subprocess.run(
@@ -298,16 +254,6 @@ def _run_workflow(proj: Path, home: Path, args: list):
 
 
 # --- AC-1: `- Test:`-Zeile aendern ist erlaubt -------------------------------
-
-def test_test_zeile_aendern_erlaubt(tmp_path):
-    """AC-1 — GIVEN freigegebene Spec (phase5) mit Teil-Hash-Briefing, kein Token
-    WHEN eine `- Test:`-Zeile unter einer AC per Edit geaendert wird
-    THEN laesst das Edit-Gate den Edit durch (Exit 0)."""
-    proj, home, spec_path = _approved_project(tmp_path)
-    r = _edit(proj, home, spec_path,
-              "  - Test: `tests/test_demo.py::test_alt`",
-              "  - Test: `tests/test_demo.py::test_neu`")
-    _assert_allowed(r, "AC-1 Test-Zeile")
 
 
 # --- AC-2: Briefing bleibt gueltig, phase8_complete klappt -------------------
@@ -416,24 +362,6 @@ def test_briefing_bleibt_gueltig_und_phase8_klappt(tmp_path):
 
 # --- AC-3: bewegliche Abschnitte ohne Token erlaubt --------------------------
 
-@pytest.mark.parametrize("old,new", [
-    ("- Eine bekannte Grenze.", "- Eine geaenderte Grenze."),
-    ("- `pytest tests/test_demo.py`", "- `pytest tests/test_demo.py -v`"),
-    ("- 2026-10-13: Initial", "- 2026-10-13: Initial\n- 2026-10-14: Testname korrigiert"),
-    ("Details zur Umsetzung.", "Details zur Umsetzung, ergaenzt."),
-    ("- [ ] Approved", "- [x] Approved"),
-    ("status: draft", "status: approved"),
-], ids=["known-limitations", "test-plan", "changelog", "implementation-details",
-        "approval", "frontmatter"])
-def test_bewegliche_abschnitte_erlaubt(tmp_path, old, new):
-    """AC-3 — GIVEN freigegebene Spec mit Teil-Hash-Briefing, kein Token
-    WHEN Known Limitations, Test Plan, Changelog, Implementation Details,
-    Approval bzw. Frontmatter geaendert werden
-    THEN sind diese Edits erlaubt (Exit 0)."""
-    proj, home, spec_path = _approved_project(tmp_path)
-    r = _edit(proj, home, spec_path, old, new)
-    _assert_allowed(r, f"AC-3 {old!r}")
-
 
 # --- AC-4: eingefrorene Abschnitte blocken -----------------------------------
 
@@ -448,92 +376,19 @@ FROZEN_EDITS = [
 FROZEN_IDS = ["purpose", "scope", "dod", "ac-text", "adr", "titel"]
 
 
-@pytest.mark.parametrize("old,new", FROZEN_EDITS, ids=FROZEN_IDS)
-def test_eingefrorene_abschnitte_blocken(tmp_path, old, new):
-    """AC-4 — GIVEN freigegebene Spec, kein Token
-    WHEN Purpose, Scope, Definition of Done, AC-Text, ADR oder Titel geaendert wird
-    THEN blockt das Gate mit Exit 2 und dem Ruecksprung-Hinweis auf phase3_spec."""
-    proj, home, spec_path = _approved_project(tmp_path)
-    r = _edit(proj, home, spec_path, old, new)
-    _assert_rueckspung_block(r, f"AC-4 {old!r}")
-
-
 # --- AC-5: Override oeffnet den Spec-Freeze nicht ----------------------------
-
-@pytest.mark.parametrize("token_key", [WF, "__infra__", "fremder-workflow"],
-                         ids=["workflow-token", "infra-token", "globales-token"])
-def test_override_oeffnet_spec_freeze_nicht(tmp_path, token_key):
-    """AC-5 — GIVEN eine Aenderung am Purpose und ein gueltiger Override-Token
-    (Workflow-, __infra__- oder fremder = globaler Token)
-    WHEN das Gate laeuft
-    THEN blockt es weiterhin mit Ruecksprung-Hinweis."""
-    proj, home, spec_path = _approved_project(tmp_path)
-    _write_token(proj, token_key)
-    r = _edit(proj, home, spec_path, "Der Zweck ist klar umrissen.",
-              "Der Zweck ist ganz anders.")
-    _assert_rueckspung_block(r, f"AC-5 Token {token_key}")
 
 
 # --- AC-7: eingerueckte Given/When/Then-Zeilen eingefroren -------------------
 
-def test_eingerueckte_given_when_then_eingefroren(tmp_path):
-    """AC-7 — GIVEN ein AC mit eingerueckten Given/When/Then-Sub-Bullets
-    WHEN einer dieser Sub-Bullets geaendert wird
-    THEN blockt das Gate (nur `- Test:`-Zeilen sind beweglich)."""
-    proj, home, spec_path = _approved_project(tmp_path)
-    r = _edit(proj, home, spec_path, "  - When er auf Senden klickt",
-              "  - When er auf Abbrechen klickt")
-    _assert_rueckspung_block(r, "AC-7 When-Zeile")
-
 
 # --- AC-8: Fortsetzung beweglich, neuer Bullet nicht -------------------------
-
-def test_test_zeile_fortsetzung_beweglich_neuer_bullet_nicht(tmp_path):
-    """AC-8 (neu gefasst durch #440, AC-9) — GIVEN eine `- Test:`-Zeile mit
-    Fortsetzungszeile WHEN nur die `- Test:`-Zeile geaendert wird THEN erlaubt;
-    WHEN die Fortsetzung (mit) geaendert wird THEN Block;
-    WHEN ein neuer Bullet ohne `- Test:` eingefuegt wird THEN Block."""
-    proj, home, spec_path = _approved_project(tmp_path)
-    r = _edit(proj, home, spec_path,
-              "  - Test: `tests/test_demo.py::test_zwei`\n",
-              "  - Test: `tests/test_demo.py::test_zwei_neu`\n")
-    _assert_allowed(r, "AC-8 nur Test-Zeile")
-
-    r1 = _edit(proj, home, spec_path,
-               "  - Test: `tests/test_demo.py::test_zwei`\n    Fortsetzung der Testzeile",
-               "  - Test: `tests/test_demo.py::test_zwei_neu`\n    Andere Fortsetzung")
-    _assert_rueckspung_block(r1, "AC-8 Fortsetzung geaendert (#440)")
-
-    r2 = _edit(proj, home, spec_path,
-               "  - Test: `tests/test_demo.py::test_alt`\n",
-               "  - Test: `tests/test_demo.py::test_alt`\n  - Neue Bedingung\n")
-    _assert_rueckspung_block(r2, "AC-8 neuer Bullet")
 
 
 # --- AC-9: Verschieben in beweglichen Abschnitt ------------------------------
 
-def test_verschieben_in_beweglichen_abschnitt_blockt(tmp_path):
-    """AC-9 — GIVEN freigegebene Spec
-    WHEN eine Scope-Zeile per Write in Known Limitations verschoben wird
-    THEN aendert sich der Teil-Hash und das Gate blockt."""
-    proj, home, spec_path = _approved_project(tmp_path)
-    moved = SPEC.replace("- Umfang bleibt klein.\n", "").replace(
-        "- Eine bekannte Grenze.\n", "- Eine bekannte Grenze.\n- Umfang bleibt klein.\n")
-    assert moved != SPEC and moved.count("Umfang bleibt klein") == 1
-    r = _write(proj, home, spec_path, moved)
-    _assert_rueckspung_block(r, "AC-9 Verschieben")
-
 
 # --- AC-10: Zerteilen durch bewegliche Ueberschrift --------------------------
-
-def test_zerteilen_durch_bewegliche_ueberschrift_blockt(tmp_path):
-    """AC-10 — GIVEN freigegebene Spec
-    WHEN `## Changelog` mitten in den Scope eingefuegt wird
-    THEN blockt das Gate."""
-    proj, home, spec_path = _approved_project(tmp_path)
-    r = _edit(proj, home, spec_path, "- Umfang bleibt klein.",
-              "## Changelog\n\n- Umfang bleibt klein.")
-    _assert_rueckspung_block(r, "AC-10 Zerteilen")
 
 
 # --- AC-11: Ueberschriften-Einrueckung und Tab (Unit) ------------------------
@@ -579,37 +434,22 @@ def test_code_fence_ueberschrift_ist_keine_ueberschrift(fence):
 
 # --- AC-13: offene Fence blockt -----------------------------------------------
 
-def test_offene_fence_blockt(tmp_path):
+def test_offene_fence_aendert_teilhash():
     """AC-13 — GIVEN freigegebene Spec
-    WHEN eine nicht geschlossene Code-Fence in Known Limitations eingefuegt
-    bzw. eine bestehende offene Fence entfernt wird
-    THEN gilt der Rest als Fence-Inhalt, der Teil-Hash aendert sich, das Gate blockt."""
+    WHEN eine nicht geschlossene Code-Fence in Known Limitations eingefuegt wird
+    THEN gilt der Rest als Fence-Inhalt und der Teil-Hash aendert sich."""
     frozen = _frozen_fn()
     opened = SPEC.replace("- Eine bekannte Grenze.", "- Eine bekannte Grenze.\n```")
     assert frozen(SPEC) != frozen(opened)
 
-    proj, home, spec_path = _approved_project(tmp_path)
-    r = _edit(proj, home, spec_path, "- Eine bekannte Grenze.",
-              "- Eine bekannte Grenze.\n```")
-    _assert_rueckspung_block(r, "AC-13 Fence einfuegen")
-
-    proj2, home2, spec2 = _approved_project(tmp_path / "b", spec=opened)
-    r2 = _edit(proj2, home2, spec2, "- Eine bekannte Grenze.\n```",
-               "- Eine bekannte Grenze.")
-    _assert_rueckspung_block(r2, "AC-13 Fence entfernen")
-
 
 # --- AC-14: Changelog am Dateiende anhaengen ---------------------------------
 
-def test_changelog_am_dateiende_anhaengen_erlaubt(tmp_path):
+def test_changelog_am_dateiende_anhaengen_aendert_teilhash_nicht():
     """AC-14 — GIVEN ein eingefrorener ADR-Abschnitt am Dateiende
     WHEN dahinter ein neuer `## Changelog`-Abschnitt angehaengt wird
-    THEN ist das erlaubt (Trailing-Whitespace zaehlt nicht)."""
+    THEN bleibt der Teil-Hash gleich (Trailing-Whitespace zaehlt nicht)."""
     appended = SPEC_ADR_END + "\n## Changelog\n\n- 2026-10-14: Nachtrag\n"
-    proj, home, spec_path = _approved_project(tmp_path, spec=SPEC_ADR_END)
-    r = _write(proj, home, spec_path, appended)
-    _assert_allowed(r, "AC-14 Changelog anhaengen")
-
     frozen = _frozen_fn()
     assert frozen(SPEC_ADR_END) == frozen(appended)
     assert frozen(SPEC_ADR_END) == frozen(SPEC_ADR_END + "\n\n   \n")
@@ -658,86 +498,11 @@ def test_ueberschrift_normalisierung_und_unbekannt_eingefroren(heading):
 
 # --- AC-17: Simulation fail-closed --------------------------------------------
 
-def test_simulation_fail_closed(tmp_path):
-    """AC-17 — GIVEN ein Edit mit fehlendem old_string, ein mehrdeutiger Edit ohne
-    replace_all oder eine nicht lesbare Datei (alles in beweglichen Teilen)
-    WHEN das Gate die neue Fassung simulieren will
-    THEN blockt es mit 'Edit präzisieren oder Write verwenden'."""
-    proj, home, spec_path = _approved_project(tmp_path)
-
-    missing = _edit(proj, home, spec_path, "- Gibt es nicht in der Datei.",
-                    "- Neu.", expect_count=0)
-    assert missing.returncode == 2, f"fehlender old_string: {missing.stderr!r}"
-    assert PRAEZISIEREN in missing.stderr, missing.stderr
-
-    ambiguous = _edit(proj, home, spec_path, "- Doppelt vorhanden.",
-                      "- Einmal geaendert.", expect_count=2)
-    assert ambiguous.returncode == 2, f"mehrdeutig: {ambiguous.stderr!r}"
-    assert PRAEZISIEREN in ambiguous.stderr, ambiguous.stderr
-
-    # Gegenprobe: mit replace_all ist derselbe Edit eindeutig und beweglich.
-    both = _edit(proj, home, spec_path, "- Doppelt vorhanden.",
-                 "- Beide geaendert.", replace_all=True, expect_count=2)
-    _assert_allowed(both, "AC-17 replace_all")
-
-    if hasattr(os, "geteuid") and os.geteuid() == 0:
-        pytest.skip("root liest auch chmod-000-Dateien")
-    spec_path.chmod(0)
-    try:
-        unreadable = _run_gate(proj, home, "Edit", {
-            "file_path": str(spec_path), "old_string": "- Eine bekannte Grenze.",
-            "new_string": "- Andere Grenze."})
-    finally:
-        spec_path.chmod(0o644)
-    assert unreadable.returncode == 2, f"unlesbar: {unreadable.stderr!r}"
-    assert PRAEZISIEREN in unreadable.stderr, unreadable.stderr
-
 
 # --- AC-18: MultiEdit sequentiell, Write mit vollem Inhalt --------------------
 
-def test_multiedit_und_write_simulation(tmp_path):
-    """AC-18 — GIVEN MultiEdit mit mehreren Edits bzw. Write mit vollem Inhalt
-    WHEN die neue Fassung simuliert wird
-    THEN wird sequentiell bzw. mit dem vollen Inhalt verglichen; beweglich → erlaubt,
-    eingefroren → Block."""
-    proj, home, spec_path = _approved_project(tmp_path)
-
-    # Zweiter old_string existiert NUR nach dem ersten Edit → beweist Sequenz.
-    seq = _run_gate(proj, home, "MultiEdit", {"file_path": str(spec_path), "edits": [
-        {"old_string": "- Eine bekannte Grenze.", "new_string": "- Zwischenstand."},
-        {"old_string": "- Zwischenstand.", "new_string": "- Endstand."},
-    ]})
-    _assert_allowed(seq, "AC-18 MultiEdit sequentiell beweglich")
-
-    mixed = _run_gate(proj, home, "MultiEdit", {"file_path": str(spec_path), "edits": [
-        {"old_string": "- Eine bekannte Grenze.", "new_string": "- Andere Grenze."},
-        {"old_string": "Der Zweck ist klar umrissen.", "new_string": "Neuer Zweck."},
-    ]})
-    _assert_rueckspung_block(mixed, "AC-18 MultiEdit mit eingefrorenem Teil")
-
-    w_ok = _write(proj, home, spec_path,
-                  SPEC.replace("- 2026-10-13: Initial", "- 2026-10-13: Initial\n- Nachtrag"))
-    _assert_allowed(w_ok, "AC-18 Write beweglich")
-
-    w_bad = _write(proj, home, spec_path,
-                   SPEC.replace("Der Zweck ist klar umrissen.", "Neuer Zweck."))
-    _assert_rueckspung_block(w_bad, "AC-18 Write eingefroren")
-
 
 # --- AC-19: Legacy-Briefing behaelt Gesamt-Freeze -----------------------------
-
-def test_legacy_briefing_behaelt_gesamt_freeze(tmp_path):
-    """AC-19 — GIVEN Workflow mit Legacy-Briefing (nur spec_sha256)
-    WHEN eine Aenderung an einem beweglichen Teil versucht wird
-    THEN gilt der Gesamt-Freeze (Block) mit Hinweis auf `workflow.py set-briefing`."""
-    proj, home, spec_path = _approved_project(
-        tmp_path, po_briefing=_briefing_entry(SPEC, frozen=False))
-    r = _edit(proj, home, spec_path, "- Eine bekannte Grenze.", "- Andere Grenze.")
-    assert r.returncode == 2, f"Legacy muss blocken: {r.stderr!r}"
-    assert "set-briefing" in r.stderr, (
-        f"Legacy-Block muss auf `workflow.py set-briefing` (Migration) verweisen. "
-        f"stderr={r.stderr!r}"
-    )
 
 
 # --- AC-20: set-briefing migriert Legacy, wenn Hash passt --------------------
@@ -759,9 +524,6 @@ def test_set_briefing_migriert_legacy_wenn_hash_passt(tmp_path):
     front = _wf.parse_briefing_frontmatter((proj / BRIEFING_REL).read_text())
     assert front.get("spec_sha256") == _sha(SPEC), front
     assert front.get("spec_frozen_sha256") == entry["spec_frozen_sha256"], front
-
-    e = _edit(proj, home, spec_path, "- Eine bekannte Grenze.", "- Andere Grenze.")
-    _assert_allowed(e, "AC-20 nach Migration")
 
 
 # --- AC-21: set-briefing lehnt ab, wenn Hash nicht passt ---------------------
@@ -787,70 +549,17 @@ def test_set_briefing_lehnt_ab_wenn_hash_nicht_passt(tmp_path):
 
 # --- AC-22: Workflow ohne Briefing nutzt Teil-Hash-Vergleich -----------------
 
-@pytest.mark.parametrize("wf_type", ["feature-fast", "feature"])
-def test_workflow_ohne_briefing_nutzt_teilhash_vergleich(tmp_path, wf_type):
-    """AC-22 — GIVEN freigegebener Workflow ganz ohne Briefing (Fast Track / Gate aus)
-    WHEN die Spec geaendert wird
-    THEN entscheidet der Teil-Hash-Vergleich: beweglich erlaubt, eingefroren Block."""
-    proj, home, spec_path = _make_project(tmp_path)
-    _write_workflow(proj, workflow_type=wf_type)
-    ok = _edit(proj, home, spec_path, "- Eine bekannte Grenze.", "- Andere Grenze.")
-    _assert_allowed(ok, f"AC-22 {wf_type} beweglich")
-    bad = _edit(proj, home, spec_path, "Der Zweck ist klar umrissen.", "Neuer Zweck.")
-    _assert_rueckspung_block(bad, f"AC-22 {wf_type} eingefroren")
-
 
 # --- Adversary-Funde (Runde 1) -------------------------------------------------
 
-@pytest.mark.parametrize("tool", ["Edit", "MultiEdit", "Write"])
-def test_f001_lone_surrogate_blockt_statt_absturz(tmp_path, tool):
-    """F001 — GIVEN eingefrorener Purpose WHEN new_string/content ein einzelnes
-    Surrogat (\\ud800) enthaelt THEN blockt das Gate (Exit 2), statt mit Exit 1
-    abzustuerzen (Exit 1 = Edit geht durch, fail-open)."""
-    proj, home, spec_path = _approved_project(tmp_path)
-    old, new = "Der Zweck ist klar umrissen.", "A\ud800B"
-    if tool == "Edit":
-        payload = {"file_path": str(spec_path), "old_string": old, "new_string": new}
-    elif tool == "MultiEdit":
-        payload = {"file_path": str(spec_path),
-                   "edits": [{"old_string": old, "new_string": new}]}
-    else:
-        payload = {"file_path": str(spec_path), "content": SPEC.replace(old, new)}
-    r = _run_gate(proj, home, tool, payload)
-    assert r.returncode == 2, f"{tool}: rc={r.returncode} stderr={r.stderr!r}"
+def test_f001_lone_surrogate_teilhash_wirft_nicht():
+    """F001 — GIVEN ein einzelnes Surrogat (\\ud800) im Text
+    THEN wirft der Teil-Hash nicht."""
     _frozen_fn()("A\ud800B")  # darf nicht werfen
 
 
 SPEC_F002 = SPEC.replace("- Doppelt vorhanden.\n\n## Definition of Done",
                          "- Letzte Grenze X\n## Definition of Done")
-
-
-def test_f002_leerer_new_string_mit_zeilenende_blockt(tmp_path):
-    """F002 — GIVEN letzte Zeile eines beweglichen Abschnitts direkt vor einer
-    eingefrorenen H2 WHEN ein Edit mit leerem new_string das Zeilenende loescht
-    (Claude Code entfernt dabei ggf. das folgende \\n) THEN blockt das Gate,
-    weil die Variante ohne \\n die Ueberschrift zerstoert."""
-    assert "- Letzte Grenze X\n## Definition of Done" in SPEC_F002
-    proj, home, spec_path = _approved_project(tmp_path, spec=SPEC_F002)
-    r = _edit(proj, home, spec_path, "Letzte Grenze X", "")
-    _assert_rueckspung_block(r, "F002 leerer new_string")
-
-
-def test_f003_fortsetzung_mit_ac_text_eingefroren(tmp_path):
-    """F003 (neu gefasst durch #440, AC-9) — GIVEN `- Test:`-Zeile mit
-    Fortsetzung WHEN irgendeine Fortsetzung hinzukommt (AC-Label,
-    Given/When/Then oder auch ein normaler Testpfad-Umbruch) THEN Block;
-    nur die `- Test:`-Zeile selbst zu aendern bleibt erlaubt."""
-    proj, home, spec_path = _approved_project(tmp_path)
-    cont = "    Fortsetzung der Testzeile"
-    for hidden in ("    **AC-31:** Given x When y Then z", "    then passiert nichts",
-                   "    `tests/test_demo.py::test_zwei_umbruch`"):
-        r = _edit(proj, home, spec_path, cont, cont + "\n" + hidden)
-        _assert_rueckspung_block(r, f"F003 {hidden!r}")
-    ok = _edit(proj, home, spec_path,
-               "  - Test: `tests/test_demo.py::test_zwei`\n",
-               "  - Test: `tests/test_demo.py::test_zwei_umbruch`\n")
-    _assert_allowed(ok, "F003 nur Test-Zeile")
 
 
 # --- AC-26: Legacy-Hashfunktionen byte-identisch ------------------------------
@@ -920,7 +629,7 @@ def test_spur_nach_edit_an_beweglichem_teil(tmp_path):
 
 def test_spur_nach_multiedit_an_beweglichem_teil(tmp_path):
     """AC-27 — GIVEN ein MultiEdit mit zwei Edits an beweglichen Abschnitten
-    (Known Limitations, Changelog), vom Edit-Gate erlaubt und auf Disk geschrieben
+    (Known Limitations, Changelog), auf Disk geschrieben
     WHEN edit_verify.py danach laeuft
     THEN steht ein Eintrag {ts, tool == "MultiEdit", sections} in
     spec_post_approval_edits, der beide beweglichen Abschnitte enthaelt."""
@@ -931,9 +640,6 @@ def test_spur_nach_multiedit_an_beweglichem_teil(tmp_path):
          "new_string": "- 2026-10-13: Initial\n- 2026-10-14: Nachtrag"},
     ]
     tool_input = {"file_path": str(spec_path), "edits": edits}
-    gate = _run_gate(proj, home, "MultiEdit", tool_input)
-    _assert_allowed(gate, "AC-27 MultiEdit beweglich")
-
     text = spec_path.read_text()
     for e in edits:
         assert text.count(e["old_string"]) >= 1, f"Fixture-Fehler: {e['old_string']!r}"

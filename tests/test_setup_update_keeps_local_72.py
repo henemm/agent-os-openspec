@@ -58,7 +58,7 @@ def project(tmp_path):
 def test_fresh_install_writes_manifest(project):
     files = _manifest(project)
     assert AGENT in files
-    assert ".claude/hooks/edit_gate.py" in files
+    assert ".claude/hooks/bash_gate.py" in files
     assert ".claude/commands/50-implement.md" in files
 
 

@@ -17,8 +17,6 @@ Vertraege aus der Spec (Implementation Details), die diese Tests festlegen:
 
 workflow.py/herdr_bridge.py werden erst im Testkoerper importiert; CLI und Config-
 abhaengige Aufrufe laufen als Subprozess (frischer Config-Cache je Aufruf).
-AC-9 (footer_gate) ist voraussichtlich schon vor der Umsetzung gruen: footer_gate.py
-bleibt laut Spec unveraendert, der Test sichert nur das fail-open ohne ❗-Zeile ab.
 """
 
 import json
@@ -31,7 +29,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-FOOTER_GATE = HOOKS_DIR / "footer_gate.py"
 COMMANDS_DIR = REPO_ROOT / "core" / "commands"
 SKILLS_DIR = REPO_ROOT / "skills"
 SYNC_SKILLS = REPO_ROOT / "scripts" / "sync_skills.py"
@@ -367,32 +364,3 @@ def test_config_has_auftrag_block_and_no_stale_deploy_text():
     assert "auftrag" in keys, sorted(keys)
     assert keys <= known, f"nicht eingeordnet: {sorted(keys - known)}"
     assert config_loader.is_plugin_config(path) is True
-
-
-# --- AC-9 -------------------------------------------------------------------
-
-def _run_footer_gate(project: Path, message: str, prompt_id: str):
-    payload = {"session_id": "sess-555", "hook_event_name": "Stop",
-               "cwd": str(project), "last_assistant_message": message,
-               "prompt_id": prompt_id}
-    env = dict(os.environ)
-    env["CLAUDE_PROJECT_DIR"] = str(project)
-    env.pop("OPENSPEC_FRAMEWORK", None)
-    env["OPENSPEC_ACTIVE_WORKFLOW"] = WF
-    return subprocess.run([sys.executable, str(FOOTER_GATE)], input=json.dumps(payload),
-                          capture_output=True, text=True, env=env, cwd=str(project),
-                          timeout=30)
-
-
-def test_footer_gate_accepts_self_driven_waiting_line(tmp_path):
-    proj = _project(tmp_path, None, active=_data(phase="phase6_implement"))
-    line = _self_line(f"/50-implement #{ISSUE}")
-    messages = [
-        f"Tests sind rot, Umsetzung startet.\n\n{line}",
-        f"Tests sind rot, Umsetzung startet.\n\n{line}\n⚙ /50-implement · agent-os-openspec 9.9.9",
-    ]
-    for i, msg in enumerate(messages):
-        assert "❗" not in msg
-        res = _run_footer_gate(proj, msg, f"00000000-0000-0000-0000-00000000555{i}")
-        assert res.returncode == 0, (msg, res.stderr)
-        assert "Traceback" not in res.stderr, res.stderr

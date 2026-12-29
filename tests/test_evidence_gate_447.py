@@ -547,28 +547,12 @@ def _sandbox(tmp_path, cfg=None, workflow=True) -> Path:
     return root
 
 
-def _edit_gate(root, tool, path, content="x"):
-    tin = {"file_path": path, "content": content} if tool == "Write" else {
-        "file_path": path, "old_string": "a", "new_string": content}
-    return _run("edit_gate.py", [], root, stdin=json.dumps({"tool_name": tool, "tool_input": tin}))
-
-
 def _bash_gate(root, command):
     return _run("bash_gate.py", [], root, stdin=json.dumps({"tool_name": "Bash",
                                                              "tool_input": {"command": command}}))
 
 
 TARGETS = [PROOF, f"{RUN}/summary.json", f"{RUN}/run.xcresult/Info.plist"]
-
-
-@pytest.mark.parametrize("cfg,workflow", [(None, True), (GATE, True), (None, False)],
-                         ids=["no-config", "gate-on", "no-workflow"])
-def test_ac27_edit_gate_blocks_proof_files(tmp_path, cfg, workflow):
-    root = _sandbox(tmp_path, cfg, workflow)
-    wrong = [f"{tool} {p}: rc={r.returncode} {r.stderr.strip()[:120]!r}"
-             for tool in ("Write", "Edit") for rel in TARGETS for p in (rel, str(root / rel))
-             if (r := _edit_gate(root, tool, p)).returncode != 2]
-    assert not wrong, "Beleg-Datei per Write/Edit schreibbar:\n" + "\n".join(wrong)
 
 
 def test_ac28_bash_gate_blocks_proof_writes(tmp_path):
@@ -584,11 +568,7 @@ def test_ac28_bash_gate_blocks_proof_writes(tmp_path):
 def test_ac29_write_protection_is_narrow(tmp_path):
     """Regressionswächter (heute grün): enge Sperre; rote Gegenprobe sind AC-27/AC-28."""
     root = _sandbox(tmp_path)
-    edits = [("Write", "docs/artifacts/x/other.txt", "x"),
-             ("Write", "docs/notes.md", f"Der Beleg liegt unter {PROOF}.\n"),
-             ("Edit", "docs/notes.md", f"siehe {RUN}/summary.json")]
-    wrong = [f"{t} {p}: rc={r.returncode} {r.stderr.strip()[:120]!r}" for t, p, c in edits
-             if (r := _edit_gate(root, t, p, c)).returncode != 0]
+    wrong = []
     cmds = ["echo x > docs/artifacts/x/other.txt", f'echo "Beleg: {PROOF}" >> docs/notes.md',
             f"cat {PROOF}", f"ls {RUN}/",
             f"grep -c ergebnis {PROOF}", f"scripts/sim.sh test-proof {WF} LooseEndsUITests",

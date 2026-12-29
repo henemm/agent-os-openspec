@@ -43,7 +43,6 @@ HOOKS = REPO / "core" / "hooks"
 COMMANDS = REPO / "core" / "commands"
 SKILLS = REPO / "skills"
 WORKFLOW = HOOKS / "workflow.py"
-FOOTER_GATE = HOOKS / "footer_gate.py"
 LISTENER = HOOKS / "phase_listener.py"
 SYNC = REPO / "scripts" / "sync_skills.py"
 
@@ -159,14 +158,6 @@ class Proj:
         return subprocess.run([sys.executable, str(WORKFLOW), *args], capture_output=True,
                               text=True, env=self.env, cwd=str(self.proj), timeout=60)
 
-    def footer(self, message: str, **extra) -> subprocess.CompletedProcess:
-        payload = {"session_id": SESSION, "hook_event_name": "Stop", "cwd": str(self.proj),
-                   "last_assistant_message": message,
-                   "prompt_id": "11111111-2222-3333-4444-555555555662"}
-        payload.update(extra)
-        return subprocess.run([sys.executable, str(FOOTER_GATE)], input=json.dumps(payload),
-                              capture_output=True, text=True, env=self.env,
-                              cwd=str(self.proj), timeout=30)
 
     def leftovers(self) -> list:
         """Spuren des Auto-/clear im Projekt (Signale, Runner-Log, Sperre)."""
@@ -230,43 +221,6 @@ def _with_context_cut(case: Proj, tokens: int = 151_128) -> None:
     usage.parent.mkdir(parents=True, exist_ok=True)
     usage.write_text(json.dumps({"session_id": SESSION, "tokens": tokens,
                                  "baseline_tokens": 69_000, "announced_bucket": 1}))
-
-
-def test_stop_hook_never_spawns_runner(tmp_path):
-    scenarios = {
-        # Grenz-Vermerk aus dem Phasenwechsel, saubere Antwort mit Positiv-Block
-        "boundary": dict(fields=dict(auto_clear_boundary=_boundary()), extra={}),
-        # Folge-Stop (#597): spawnte bisher ebenfalls
-        "boundary-stop-hook-active": dict(fields=dict(auto_clear_boundary=_boundary()),
-                                          extra={"stop_hook_active": True}),
-        # nur Env-Schalter (#480)
-        "boundary-env-switch": dict(fields=dict(auto_clear_boundary=_boundary()), extra={},
-                                    config=HERDR_ONLY_CFG, switch="1"),
-        # Kontext-Schnitt ohne Vermerk (#598)
-        "context-cut": dict(fields={}, extra={}, cut=True),
-        # Modus manual: Auto-/clear entfaellt auch dort
-        "manual-boundary": dict(fields=dict(auto_clear_boundary=_boundary()), extra={},
-                                autonomy="manual"),
-    }
-    misses = []
-    for label, sc in scenarios.items():
-        kw = dict(config=sc.get("config", CLEAR_CFG), switch=sc.get("switch"),
-                  autonomy=sc.get("autonomy", "auto"))
-        # (a) echter Stop-Hook: kein Aufruf des Herdr-Stubs, kein Runner-/Skip-Log
-        case = Proj(tmp_path, f"hook-{label}", **kw, **sc["fields"])
-        if sc.get("cut"):
-            _with_context_cut(case)
-        res = case.footer(_message(POSITIVE), **sc["extra"])
-        assert res.returncode == 0, (label, res.stderr)
-        assert "Traceback" not in res.stderr, (label, res.stderr)
-        time.sleep(1.5)  # ein detached Runner riefe den Stub sofort auf (grace 0)
-        if _calls(case.log):
-            misses.append(f"{label}: Runner gestartet, Herdr-Aufrufe {_calls(case.log)}")
-        if case.ac_log():
-            misses.append(f"{label}: Auto-/clear-Log geschrieben {case.ac_log()!r}")
-        if case.leftovers():
-            misses.append(f"{label}: Spuren {case.leftovers()}")
-    assert not misses, "\n".join(misses)
 
 
 # --- AC-4: kein Phasenwechsel schreibt einen Grenz-Vermerk -------------------------

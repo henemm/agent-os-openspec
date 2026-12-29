@@ -7,8 +7,6 @@ Vertraege aus der Spec (Implementation Details), gegen die diese Tests pruefen:
   `autonomy`, `context` (und `handoff --same --start`), `PROMPT_BEGIN…PROMPT_END` am Ende.
 - Steht die eigene Pane (`HERDR_ENV=1`, `HERDR_PANE_ID`) in `handed_over_panes` des
   aktiven Workflows, sperren
-    * skill_gate.py Phasen-Skills (00-intake, 01-feature, 10…70; mit/ohne `/` und
-      Plugin-Praefix) mit Exit 2 und „Übergabe ist erfolgt … ⏳“; 80-workflow u. a. frei,
     * bash_gate.py `workflow.py chain`, `workflow.py handoff … --start`, `workflow.py
       phase …`; lesende Unterbefehle (status, endstate, waiting, context) frei.
   Ohne herdr oder bei kaputtem State: keine Wirkung (fail-open, kein Traceback).
@@ -45,7 +43,6 @@ T_OLD, T_SUCC, T_THIRD = ICH, "t41", "t43"  # dieselben Rollen als Terminals der
 PHASE = "phase5_tdd_red"
 HOOKS_REL = ".claude/hooks"
 
-PHASE_SKILLS = ["50-implement", "/40-tdd-red", "agent-os-openspec:60-validate"]
 BLOCK_BASH = [
     f"python3 {HOOKS_REL}/workflow.py chain 50-implement",
     f"python3 {HOOKS_REL}/workflow.py handoff --same --start",
@@ -76,12 +73,6 @@ def _hook(proj: Path, name: str, payload: dict, env: dict) -> subprocess.Complet
     return subprocess.run([sys.executable, str(proj / ".claude" / "hooks" / name)],
                           input=json.dumps(payload), cwd=str(proj), env=env,
                           capture_output=True, text=True, timeout=60)
-
-
-def _skill(proj: Path, skill: str, env: dict) -> subprocess.CompletedProcess:
-    payload = {"session_id": "sid-774", "hook_event_name": "PreToolUse",
-               "cwd": str(proj), "tool_name": "Skill", "tool_input": {"skill": skill}}
-    return _hook(proj, "skill_gate.py", payload, env)
 
 
 def _bash(proj: Path, command: str, env: dict) -> subprocess.CompletedProcess:
@@ -158,15 +149,6 @@ def test_chain_decision_is_first_line(tmp_path):
 
 # --- AC-2 -------------------------------------------------------------------
 
-def test_skill_gate_blocks_phase_skills_for_handed_over_pane(tmp_path):
-    """AC-2: uebergebene Pane ruft keinen Phasen-Skill mehr auf; 80-workflow frei."""
-    proj, herdr = _handed_over_project(tmp_path / "p")
-    env = _gate_env(proj, herdr, OLD)
-    for skill in PHASE_SKILLS:
-        _assert_halt(_skill(proj, skill, env), skill)
-    _assert_free(_skill(proj, "80-workflow", env), "80-workflow")
-    _assert_free(_skill(proj, "agent-os-openspec:80-workflow", env), "80-workflow (Praefix)")
-
 
 # --- AC-3 -------------------------------------------------------------------
 
@@ -187,12 +169,10 @@ def test_successor_pane_is_never_blocked(tmp_path):
     """AC-4: die Nachfolgerin (andere Pane) wird von keinem Gate angehalten."""
     proj, herdr = _handed_over_project(tmp_path / "p")
     env = _gate_env(proj, herdr, SUCC)
-    _assert_free(_skill(proj, "50-implement", env), "Skill 50-implement (Nachfolgerin)")
     _assert_free(_bash(proj, f"python3 {HOOKS_REL}/workflow.py chain 60-validate", env),
                  "chain 60-validate (Nachfolgerin)")
     # Gegenprobe im selben Projekt: die Vorgaengerin wird angehalten
     old = _gate_env(proj, herdr, OLD)
-    _assert_halt(_skill(proj, "50-implement", old), "Skill 50-implement (Vorgaengerin)")
     _assert_halt(_bash(proj, f"python3 {HOOKS_REL}/workflow.py chain 60-validate", old),
                  "chain 60-validate (Vorgaengerin)")
 
@@ -275,13 +255,12 @@ def test_no_herdr_no_effect(tmp_path):
     proj, _ = _handed_over_project(tmp_path / "p")
     env = _gate_env(proj, None, None)
     assert "HC_TERMINAL_ID" not in env and "HERDR_ENV" not in env, env
-    for skill in PHASE_SKILLS:
-        _assert_free(_skill(proj, skill, env), skill)
     _assert_free(_bash(proj, f"python3 {HOOKS_REL}/workflow.py chain 50-implement", env),
                  "chain")
     # #1386: die Pane-ID des alten herdr zaehlt nicht mehr, auch mit HERDR_ENV=1
     env.update(HERDR_PANE_ID=OLD, HERDR_ENV="1")
-    _assert_free(_skill(proj, "50-implement", env), "Pane des alten herdr")
+    _assert_free(_bash(proj, f"python3 {HOOKS_REL}/workflow.py chain 50-implement", env),
+                 "Pane des alten herdr")
 
 
 # --- AC-8 -------------------------------------------------------------------
@@ -292,7 +271,6 @@ def test_broken_state_fails_open(tmp_path):
     proj, herdr = _handed_over_project(tmp_path / "str")
     _set_state(proj, handed_over_panes=OLD)
     env = _gate_env(proj, herdr, OLD)
-    _assert_free(_skill(proj, "50-implement", env), "String-Liste: Skill")
     _assert_free(_bash(proj, f"python3 {HOOKS_REL}/workflow.py chain 50-implement", env),
                  "String-Liste: chain")
 
@@ -300,7 +278,6 @@ def test_broken_state_fails_open(tmp_path):
     proj, herdr = _handed_over_project(tmp_path / "dict")
     _set_state(proj, handed_over_panes={OLD: True})
     env = _gate_env(proj, herdr, OLD)
-    _assert_free(_skill(proj, "50-implement", env), "Objekt: Skill")
     _assert_free(_bash(proj, f"python3 {HOOKS_REL}/workflow.py chain 50-implement", env),
                  "Objekt: chain")
 
@@ -308,7 +285,6 @@ def test_broken_state_fails_open(tmp_path):
     proj, herdr = _handed_over_project(tmp_path / "json")
     _state_file(proj).write_text('{"current_phase": "phase5_tdd_red", "handed_over_panes": ["w3Z"')
     env = _gate_env(proj, herdr, OLD)
-    _assert_free(_skill(proj, "50-implement", env), "kaputtes JSON: Skill")
     _assert_free(_bash(proj, f"python3 {HOOKS_REL}/workflow.py chain 50-implement", env),
                  "kaputtes JSON: chain")
 

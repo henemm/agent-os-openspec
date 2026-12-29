@@ -81,26 +81,6 @@ def _make_main_and_worktree(tmp_path: Path) -> "tuple[Path, Path]":
     return main, wt
 
 
-def _make_gate_fixture(tmp_path: Path) -> "tuple[Path, Path]":
-    """Worktree-Struktur wie im Betrieb fuer die Subprocess-Tests (AC-8).
-
-    Workflow-JSON im Hauptrepo (geteilter State), Workflow-Name worktree-lokal
-    in `<wt>/.claude/active_workflow` — genau wie `workflow.py start` es anlegt.
-    """
-    main, wt = _make_main_and_worktree(tmp_path)
-    wf_dir = main / ".claude" / "workflows"
-    wf_dir.mkdir(parents=True, exist_ok=True)
-    (wf_dir / f"{_WF_NAME}.json").write_text(json.dumps({
-        "name": _WF_NAME,
-        "workflow_type": "feature",
-        "current_phase": "phase6_implement",
-        "created": _WF_CREATED,
-        "test_artifacts": [],
-    }))
-    (wt / ".claude" / "active_workflow").write_text(_WF_NAME + "\n")
-    return main, wt
-
-
 def _env_for(wt: Path) -> dict:
     env = dict(os.environ)
     env.pop("OPENSPEC_FRAMEWORK", None)
@@ -109,18 +89,6 @@ def _env_for(wt: Path) -> dict:
         "OPENSPEC_ACTIVE_WORKFLOW": _WF_NAME,
     })
     return env
-
-
-def _run_hook(script: str, wt: Path, payload: dict) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        [sys.executable, str(HOOKS_DIR / script)],
-        input=json.dumps(payload), capture_output=True, text=True,
-        env=_env_for(wt), cwd=str(wt), timeout=60,
-    )
-
-
-def _edit_payload(file_path) -> dict:
-    return {"tool_name": "Edit", "tool_input": {"file_path": str(file_path)}}
 
 
 # ---------------------------------------------------------------------------
@@ -284,80 +252,6 @@ def test_relative_pfade_funktionieren_weiter(tmp_path, monkeypatch):
 # AC-8
 # ---------------------------------------------------------------------------
 
-def test_tdd_enforcement_blockt_code_edit_im_worktree_subprocess(tmp_path):
-    """AC-8 (tdd_enforcement als echter Prozess).
-    GIVEN echte Worktree-Struktur (Hauptrepo .git-DIR, Worktree .git-DATEI),
-          Workflow in phase6_implement ohne RED-Artefakt, cwd und
-          CLAUDE_PROJECT_DIR = Worktree (wie im Betrieb)
-    WHEN ein Edit auf den ABSOLUTEN Worktree-Pfad `<wt>/src/x.py` eingeht
-    THEN blockt tdd_enforcement (Exit 2) — heute gibt der `.claude/`-Teilstring
-         des Worktree-Praefixes den Pfad faelschlich frei.
-    Gegenprobe: `<wt>/docs/a.md` bleibt frei (Exit 0).
-    """
-    _main, wt = _make_gate_fixture(tmp_path)
-
-    result = _run_hook("tdd_enforcement.py", wt, _edit_payload(wt / "src" / "x.py"))
-    assert result.returncode == 2, (
-        f"Code-Edit im Worktree ohne RED-Artefakt muss blocken (#409), "
-        f"exit={result.returncode}, stderr={result.stderr!r}"
-    )
-    assert "tdd_enforcement" in result.stderr
-
-    doc = _run_hook("tdd_enforcement.py", wt, _edit_payload(wt / "docs" / "a.md"))
-    assert doc.returncode == 0, f"Doku im Worktree bleibt frei, stderr={doc.stderr!r}"
-
-
-def test_post_implementation_gate_nutzt_wurzel_des_phase_listener_subprocess(tmp_path):
-    """AC-8 (post_implementation_gate + phase_listener als echte Prozesse).
-    GIVEN echte Worktree-Struktur, Workflow in phase6_implement, Lock
-          `pending_validation_<wf>.json` mit abgelaufenem Batch-Fenster unter der
-          Wurzel, die das Gate liest (find_project_root -> Hauptrepo)
-    WHEN ein Edit auf `<wt>/src/x.py` eingeht
-    THEN erlaubt das Gate seit #1491 trotzdem (Exit 0, kein „go“ noetig);
-    WHEN danach phase_listener (gleiche cwd/env) die GREEN-Phrase "go" erhaelt
-    THEN schreibt er den Marker weiter in dieselbe Wurzel (harmlos).
-    """
-    main, wt = _make_gate_fixture(tmp_path)
-    lock_path = hook_utils.pending_validation_lock_path(main, _WF_NAME)
-    lock_created = time.time() - 10 * 3600  # Batch-Fenster sicher abgelaufen
-    lock_path.write_text(json.dumps({
-        "workflow": _WF_NAME,
-        "workflow_created": _WF_CREATED,
-        "created": lock_created,
-        "created_iso": "irrelevant",
-    }))
-
-    code_edit = _edit_payload(wt / "src" / "x.py")
-
-    allowed = _run_hook("post_implementation_gate.py", wt, code_edit)
-    assert allowed.returncode == 0, (
-        f"Gate sperrt seit #1491 nie wegen fehlendem go, "
-        f"exit={allowed.returncode}, stderr={allowed.stderr!r}"
-    )
-
-    listener = _run_hook("phase_listener.py", wt, {"prompt": "go"})
-    assert listener.returncode == 0, f"phase_listener-stderr={listener.stderr!r}"
-    marker = hook_utils.approval_marker_path(main, _WF_NAME)
-    assert marker.exists(), "phase_listener muss den Marker unter derselben Wurzel schreiben"
-    assert marker.read_text().strip() == str(lock_created)
-
-
-def test_beide_gates_nutzen_gemeinsamen_helfer():
-    """AC-8 (Quelltext).
-    GIVEN die Gates tdd_enforcement.py und post_implementation_gate.py
-    WHEN ihr Quelltext gelesen wird
-    THEN nutzt tdd_enforcement `is_hook_always_allowed`; keines enthaelt eine
-         eigene `_ALWAYS_ALLOWED`-Regex (Drift beseitigt). post_implementation_gate
-         prueft seit #1491 nichts mehr und braucht den Helfer nicht.
-    """
-    for name in ("tdd_enforcement.py", "post_implementation_gate.py"):
-        src = (HOOKS_DIR / name).read_text()
-        if name == "tdd_enforcement.py":
-            assert "is_hook_always_allowed" in src, f"{name} nutzt den gemeinsamen Helfer nicht"
-        assert not re.search(r"_ALWAYS_ALLOWED\s*=\s*re\.compile", src), (
-            f"{name} enthaelt noch eine eigene _ALWAYS_ALLOWED-Regex"
-        )
-
 
 # ---------------------------------------------------------------------------
 # AC-9 (Mutation a)
@@ -476,14 +370,3 @@ def test_harmlose_pfade_bleiben_frei(tmp_path, monkeypatch):
     assert _allowed(".claude/x") is True
 
 
-def test_gates_stuerzen_bei_nul_byte_nicht_ab(tmp_path):
-    """AC-6.
-    GIVEN Edit-Aufruf mit NUL-Byte im Pfad, echte Worktree-Struktur
-    WHEN tdd_enforcement.py / post_implementation_gate.py als Prozess laufen
-    THEN kein Traceback und kein Exit 1.
-    """
-    _main, wt = _make_gate_fixture(tmp_path)
-    for script in ("tdd_enforcement.py", "post_implementation_gate.py"):
-        r = _run_hook(script, wt, _edit_payload(wt / "docs" / "a\x00.md"))
-        assert "Traceback" not in r.stderr, f"{script}: {r.stderr}"
-        assert r.returncode in (0, 2), f"{script}: rc={r.returncode} {r.stderr}"

@@ -287,7 +287,7 @@ def test_reentries_counted_and_not_repeated(tmp_path):
 
 
 def test_kill_switch_restores_old_behaviour(tmp_path):
-    """AC-7: enabled=false -> keine Meldung, Fenster fuer alle Stufen 15 Minuten."""
+    """AC-7: enabled=false -> keine Meldung."""
     # Gegenprobe: derselbe Stand mit eingeschaltetem Budget meldet
     (tmp_path / "on").mkdir()
     on = _project(tmp_path / "on", BUDGET_CONFIG, {"fix_loop_iterations": 9})
@@ -301,41 +301,8 @@ def test_kill_switch_restores_old_behaviour(tmp_path):
     assert not _state(project).get("budget_events")
     assert _budget_events_of(project) == []
 
-    # Batch-Fenster entfaellt seit #1491: das Gate sperrt auch mit Kill-Switch nicht
-    gate_project = _gate_project(tmp_path / "gate", KILL_SWITCH_CONFIG, "feature-fast", age_min=20)
-    assert _run_gate(gate_project).returncode == 0
-
 
 # --- AC-8: Batch-Fenster je Stufe ----------------------------------------
-
-
-def _gate_project(root: Path, config: "str | None", wf_type: str, age_min: float) -> Path:
-    root.mkdir(parents=True, exist_ok=True)
-    project = _project(root, config, {
-        "workflow_type": wf_type, "current_phase": "phase6_implement",
-    })
-    (project / ".claude" / f"pending_validation_{WF}.json").write_text(json.dumps({
-        "workflow": WF, "workflow_created": WF_CREATED,
-        "created": time.time() - age_min * 60, "created_iso": "irrelevant",
-    }))
-    return project
-
-
-def _run_gate(project: Path) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        [sys.executable, str(HOOKS_DIR / "post_implementation_gate.py")],
-        input=json.dumps({"tool_input": {"file_path": "src/foo.py"}}),
-        capture_output=True, text=True, env=_env(project), cwd=str(project),
-    )
-
-
-def test_batch_window_depends_on_stage(tmp_path):
-    """AC-8, seit #1491: das Gate sperrt in keiner Stufe mehr, auch nach Fensterablauf."""
-    for name, config, wf_type in (("fast", BUDGET_CONFIG, "feature-fast"),
-                                  ("full", BUDGET_CONFIG, "feature"),
-                                  ("bare", None, "feature-fast")):
-        project = _gate_project(tmp_path / name, config, wf_type, age_min=20)
-        assert _run_gate(project).returncode == 0, name
 
 
 # --- AC-9: Abschluss-LoC --------------------------------------------------

@@ -21,8 +21,6 @@ Vertraege, die diese Tests festlegen (aus der Spec, Abschnitt Implementation Det
 
 workflow.py/herdr_bridge.py werden erst im Testkoerper importiert, die CLI laeuft als
 Subprozess: fehlende Funktionen erscheinen als Test-FAIL, nicht als Collection-Error.
-AC-11 (footer_gate) besteht voraussichtlich schon vor der Umsetzung: die Spec laesst
-footer_gate.py bewusst unveraendert, der Test sichert nur ab, dass ✅/⏳ nicht blocken.
 """
 
 import json
@@ -35,7 +33,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-FOOTER_GATE = HOOKS_DIR / "footer_gate.py"
 COMMANDS_DIR = REPO_ROOT / "core" / "commands"
 SKILLS_DIR = REPO_ROOT / "skills"
 
@@ -366,45 +363,6 @@ def test_early_phase_you_line_has_command_and_why(monkeypatch):
     assert es["kind"] == "waiting", es
     _assert_form(es["line"], "waiting")
     assert "Auto-Freigabe der Spec läuft" in es["line"], es
-
-
-# --- AC-11 ------------------------------------------------------------------
-
-def _footer_project(tmp_path: Path, phase: str = "phase6_implement") -> Path:
-    (tmp_path / ".git").mkdir(parents=True, exist_ok=True)
-    wf_dir = tmp_path / ".claude" / "workflows"
-    wf_dir.mkdir(parents=True, exist_ok=True)
-    (wf_dir / f"{WF}.json").write_text(json.dumps(_data(phase=phase)))
-    (tmp_path / ".claude" / "active_workflow").write_text(WF)
-    return tmp_path
-
-
-def _run_footer_gate(project: Path, message: str, prompt_id: str):
-    payload = {"session_id": "sess-550", "hook_event_name": "Stop",
-               "cwd": str(project), "last_assistant_message": message,
-               "prompt_id": prompt_id}
-    env = dict(os.environ)
-    env["CLAUDE_PROJECT_DIR"] = str(project)
-    env.pop("OPENSPEC_FRAMEWORK", None)
-    env["OPENSPEC_ACTIVE_WORKFLOW"] = WF
-    return subprocess.run([sys.executable, str(FOOTER_GATE)], input=json.dumps(payload),
-                          capture_output=True, text=True, env=env, cwd=str(project),
-                          timeout=30)
-
-
-def test_footer_gate_accepts_done_and_waiting(tmp_path):
-    lines = [
-        f"✅ Erledigt: Fix für #{ISSUE} ist gemergt{DONE_TAIL}",
-        f"⏳ Läuft noch: CI von PR 12{WAIT_TAIL}",
-    ]
-    for i, line in enumerate(lines):
-        # #948: ✅ Erledigt gilt erst ab phase8_complete
-        proj = _footer_project(tmp_path / f"case{i}",
-                               phase="phase8_complete" if i == 0 else "phase6_implement")
-        msg = f"Arbeit beendet.\n\n{line}\n⚙ /60-validate · agent-os-openspec 9.9.9"
-        res = _run_footer_gate(proj, msg, f"00000000-0000-0000-0000-00000000055{i}")
-        assert res.returncode == 0, (line, res.stderr)
-        assert "Traceback" not in res.stderr, res.stderr
 
 
 # --- AC-12 ------------------------------------------------------------------

@@ -738,31 +738,6 @@ class TestKillSwitch:
             assert _calls(log), label
 
 
-# --- AC-16 ---------------------------------------------------------------------------------
-
-class TestFooterGate:
-    def test_erweiterte_zeile_wird_nicht_geblockt(self, tmp_path):
-        from test_endzustand_550 import WF as WF550, _run_footer_gate  # noqa: PLC0415
-        wf = _wf()
-        sug = {"n": 612, "source": "milestone", "title": "Plan zeigt Vorschlag",
-               "reason": "gleicher Meilenstein: Plan zeigt Vorschlag"}
-        data = _data(name=WF550)
-        assert wf.expected_footer_command(data) is None
-        line = wf.end_state(data, suggest=sug)["line"]
-        assert "startet die Sitzung #612" in line and line.startswith("✅ Erledigt"), line
-
-        proj = tmp_path / "proj"
-        (proj / ".git").mkdir(parents=True)
-        wf_dir = proj / ".claude" / "workflows"
-        wf_dir.mkdir(parents=True)
-        (wf_dir / f"{WF550}.json").write_text(json.dumps(data))
-        (proj / ".claude" / "active_workflow").write_text(WF550)
-        msg = f"Arbeit beendet.\n\n{line}\n⚙ /60-validate · agent-os-openspec 9.9.9"
-        res = _run_footer_gate(proj, msg, "00000000-0000-0000-0000-000000000589")
-        assert res.returncode == 0, res.stderr
-        assert "Traceback" not in res.stderr, res.stderr
-
-
 # --- AC-17 ---------------------------------------------------------------------------------
 
 def _section(text: str, heading: str) -> str:

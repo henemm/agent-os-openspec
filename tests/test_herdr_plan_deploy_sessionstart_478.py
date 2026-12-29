@@ -38,7 +38,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
 BRIDGE = HOOKS_DIR / "herdr_bridge.py"
-FOOTER_GATE = HOOKS_DIR / "footer_gate.py"
 
 PANE = "pane-478"
 WF = "feat-478-plan-deploy-sessionstart"
@@ -263,50 +262,9 @@ def _hook_message(*blocks: str, du: str = "") -> str:
     return "\n\n".join(parts)
 
 
-def _run_footer(proj: Path, env: dict, message: str):
-    payload = {"session_id": "sess-478", "hook_event_name": "Stop", "cwd": str(proj),
-               "last_assistant_message": message,
-               "prompt_id": "11111111-2222-3333-4444-555555555555"}
-    return _run([sys.executable, str(FOOTER_GATE)], env, proj, stdin=json.dumps(payload))
-
-
 def _skip_log(proj: Path) -> str:
     path = proj / ".claude" / "herdr_auto_clear.log"
     return path.read_text() if path.exists() else ""
-
-
-def test_auto_clear_never_logs_skip_reason(tmp_path):
-    """#662 ersetzt test_auto_clear_logs_skip_reason_only_when_enabled: Auto-/clear ist
-    stillgelegt, `maybe_auto_clear` kehrt sofort zurueck — auch mit Opt-in kein
-    Skip-Log und kein Runner."""
-    scenarios = (
-        # (label, phase, message)
-        ("phase8", "phase8_complete", _hook_message(POSITIVE, du="❗ Du: `/70-deploy #478`")),
-        ("nomarker", "phase6_implement",
-         _hook_message("Alles erledigt, weiter geht es gleich.",
-                       du="❗ Du: `/50-implement #478` — der naechste Pflicht-Schritt")),
-    )
-    for label, phase, message in scenarios:
-        data = _wf_data(phase=phase)
-        proj, log, env = _case(tmp_path, f"{label}-on", AUTO_ON, data)
-        res = _run_footer(proj, env, message)
-        base_proj, _, base_env = _case(tmp_path, f"{label}-base", AUTO_ON, data, herdr=False)
-        base = _run_footer(base_proj, base_env, message)
-        assert res.returncode == base.returncode, (label, res.stderr, base.stderr)
-        assert res.stdout == base.stdout, label
-        assert not (proj / ".claude" / "herdr_auto_clear.log").exists(), \
-            f"{label}: Skip-Log trotz Stilllegung: {_skip_log(proj)!r}"
-        time.sleep(0.8)
-        assert _calls(log) == [], f"{label}: Runner gestartet: {_calls(log)}"
-        assert _skip_log(base_proj) == "", f"{label}: Log ausserhalb Herdr"
-
-        # ohne Opt-in: keine Log-Datei
-        proj, log, env = _case(tmp_path, f"{label}-off", "herdr:\n  enabled: true\n", data)
-        res = _run_footer(proj, env, message)
-        assert res.returncode == base.returncode, (label, res.stderr)
-        assert not (proj / ".claude" / "herdr_auto_clear.log").exists(), label
-        time.sleep(0.5)
-        assert _calls(log) == [], f"{label}-off: Stub aufgerufen: {_calls(log)}"
 
 
 # --- AC-9 -------------------------------------------------------------------

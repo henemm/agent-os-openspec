@@ -524,7 +524,7 @@ def test_command_texts_mention_handoff():
 # --- AC-10 ------------------------------------------------------------------
 
 def test_endstate_unchanged(tmp_path):
-    """AC-10: endstate-Zeile „aus deinem Auftrag“ unveraendert, footer_gate bewertet wie bisher."""
+    """AC-10: endstate-Zeile „aus deinem Auftrag“ unveraendert."""
     for label, autark, kind, line in (("autark", True, "waiting", WAIT_548),
                                       ("manual", False, "you", YOU_548)):
         proj = _project(tmp_path / label, issues=((547, "done"), (548, "open")), autark=autark)
@@ -537,14 +537,3 @@ def test_endstate_unchanged(tmp_path):
         lines = res.stdout.splitlines()
         assert _kv(lines, "ENDSTATE") == kind, (label, res.stdout)
         assert _kv(lines, "FOOTER") == line, (label, res.stdout)
-
-        payload = json.dumps({"session_id": "sess-667", "hook_event_name": "Stop",
-                              "cwd": str(proj), "prompt_id": f"p-{label}",
-                              "last_assistant_message": f"Fertig.\n\n{line}\n⚙ /60-validate"})
-        gate = subprocess.run([sys.executable, str(proj / ".claude" / "hooks" / "footer_gate.py")],
-                              input=payload, capture_output=True, text=True,
-                              env=dict(env, OPENSPEC_ACTIVE_WORKFLOW=WF), cwd=str(proj),
-                              timeout=60)
-        assert gate.returncode == 0, (label, gate.stderr)
-        calls = _calls(proj)
-        assert _of(calls, "pane split") == [] and _of(calls, "pane run") == [], (label, calls)

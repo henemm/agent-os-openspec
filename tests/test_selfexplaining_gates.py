@@ -226,14 +226,14 @@ def test_ac5_gate_diagnostics_never_raises(monkeypatch):
 
 
 # --------------------------------------------------------------------------
-# AC-6: Kein .active-Lesepfad mehr in den vier Hooks
+# AC-6: Kein .active-Lesepfad mehr in den drei Hooks
 # --------------------------------------------------------------------------
 
 @pytest.mark.parametrize("hook_name", [
-    "edit_gate.py", "bash_gate.py", "post_bash.py", "phase_listener.py",
+    "bash_gate.py", "post_bash.py", "phase_listener.py",
 ])
 def test_ac6_no_active_symlink_read_paths(hook_name):
-    """Keiner der vier Hooks liest den .active-Symlink mehr."""
+    """Keiner der drei Hooks liest den .active-Symlink mehr."""
     source = (HOOKS_DIR / hook_name).read_text()
     # The literal symlink name used as a path component must be gone.
     assert '".active"' not in source, f"{hook_name} still references .active path literal"
@@ -245,42 +245,3 @@ def test_ac6_phase_listener_docstring_no_symlink_claim():
     """phase_listener-Docstring behauptet nicht mehr '.active symlink (default)'."""
     source = (HOOKS_DIR / "phase_listener.py").read_text()
     assert ".active symlink" not in source
-
-
-# --------------------------------------------------------------------------
-# End-to-End: echter edit_gate-Block enthält den Diagnose-Suffix
-# --------------------------------------------------------------------------
-
-def _run_edit_gate(env, file_path, cwd=None):
-    import subprocess
-    payload = json.dumps({"tool_input": {"file_path": file_path}})
-    full_env = dict(os.environ)
-    full_env.update(env)
-    full_env["CLAUDE_PROJECT_DIR"] = str(env.get("CLAUDE_PROJECT_DIR", REPO_ROOT))
-    # cwd auf das jeweilige tmp_path setzen, damit _find_worktree_root() im
-    # Subprozess innerhalb des Test-Verzeichnisses startet statt im echten
-    # Worktree-CWD der Testsession (verhindert Cross-Session-Kontamination).
-    if cwd is None:
-        cwd = full_env["CLAUDE_PROJECT_DIR"]
-    proc = subprocess.run(
-        [sys.executable, str(HOOKS_DIR / "edit_gate.py")],
-        input=payload, capture_output=True, text=True, env=full_env, cwd=cwd,
-    )
-    return proc
-
-
-def test_ac1_e2e_no_workflow_block_has_diagnostics(tmp_path):
-    """edit_gate blockt 'No active workflow' und Meldung trägt Diagnose-Suffix."""
-    # Fresh empty project so no workflow is found
-    (tmp_path / ".git").mkdir()
-    code_file = tmp_path / "src" / "module.py"
-    code_file.parent.mkdir(parents=True)
-    env = {
-        "CLAUDE_PROJECT_DIR": str(tmp_path),
-        "OPENSPEC_ACTIVE_WORKFLOW": "",
-    }
-    proc = _run_edit_gate(env, str(code_file))
-    assert proc.returncode == 2, proc.stderr
-    assert "No active workflow" in proc.stderr
-    assert "wf=— (none)" in proc.stderr
-    assert "token=keins" in proc.stderr

@@ -183,159 +183,30 @@ def test_display_only_change_pur_und_fail_closed():
 # AC-1
 # --------------------------------------------------------------------- #
 
-def test_write_neuer_anzeige_abschnitt_erlaubt(tmp_path):
-    """AC-1: Write fuegt `time_estimate` (bzw. `next_suggestion`) zur wirksamen
-    Config hinzu, alle anderen Schluessel gleich -> Exit 0 ohne Token, keine
-    Config-Meldung. Geprueft fuer Root-`config.yaml` und Root-`openspec.yaml`."""
-    wrong = []
-    for i, rel in enumerate(("config.yaml", "openspec.yaml")):
-        for j, (label, content) in enumerate((
-            ("time_estimate hinzu", BASE + TIME_BLOCK),
-            ("next_suggestion hinzu", BASE + NEXT_BLOCK),
-            ("time_estimate hinzu, Kommentar anders", "# neu\n" + BASE + TIME_BLOCK),
-        )):
-            proj, home = _proj(tmp_path / f"s{i}{j}", {rel: BASE})
-            wrong += _check(f"{rel}: {label}", _write(proj / rel, content),
-                            proj, home, 0, forbid=CONFIG_MSG)
-    _fail("AC-1", wrong)
-
 
 # --------------------------------------------------------------------- #
 # AC-2
 # --------------------------------------------------------------------- #
-
-def test_edit_und_multiedit_aendern_entfernen_anzeige_abschnitt_erlaubt(tmp_path):
-    """AC-2: Edit aendert einen Wert in `time_estimate`/`next_suggestion`,
-    MultiEdit entfernt einen der Abschnitte -> Exit 0 ohne Token."""
-    wrong = []
-    cases = (
-        ("Edit time_estimate", _edit, ("min_samples: 3", "min_samples: 5")),
-        ("Edit next_suggestion", _edit, ("timeout_s: 8", "timeout_s: 12")),
-        ("MultiEdit entfernt time_estimate", _multi, ((TIME_BLOCK, ""),)),
-        ("MultiEdit entfernt next_suggestion", _multi, ((NEXT_BLOCK, ""),)),
-        ("MultiEdit aendert beide",
-         _multi, (("min_samples: 3", "min_samples: 4"), ("timeout_s: 8", "timeout_s: 9"))),
-    )
-    for i, (label, fn, args) in enumerate(cases):
-        proj, home = _proj(tmp_path / f"s{i}", {"config.yaml": FULL})
-        target = proj / "config.yaml"
-        call = fn(target, *args)
-        wrong += _check(label, call, proj, home, 0, forbid=CONFIG_MSG)
-    _fail("AC-2", wrong)
 
 
 # --------------------------------------------------------------------- #
 # AC-3
 # --------------------------------------------------------------------- #
 
-def test_gate_schluessel_aendern_blockiert(tmp_path):
-    """AC-3: Edit aendert einen bestehenden Gate-Schluessel -> Exit 2 + 'override'
-    (auch zusammen mit einer Anzeige-Aenderung im selben MultiEdit)."""
-    proj, home = _proj(tmp_path, {"config.yaml": FULL})
-    target = proj / "config.yaml"
-    wrong = []
-    for label, call in (
-        ("Edit adversary_coverage_gate.enabled",
-         _edit(target, "adversary_coverage_gate:\n  enabled: true",
-               "adversary_coverage_gate:\n  enabled: false")),
-        ("Edit qa_gate.enabled",
-         _edit(target, "qa_gate:\n  enabled: true", "qa_gate:\n  enabled: false")),
-        ("MultiEdit Anzeige + Gate",
-         _multi(target, ("min_samples: 3", "min_samples: 4"),
-                ("qa_gate:\n  enabled: true", "qa_gate:\n  enabled: false"))),
-    ):
-        wrong += _check(label, call, proj, home, 2, OVERRIDE_HINT)
-    _fail("AC-3", wrong)
-
 
 # --------------------------------------------------------------------- #
 # AC-4
 # --------------------------------------------------------------------- #
-
-def test_gate_schluessel_entfernen_oder_neu_einfuegen_blockiert(tmp_path):
-    """AC-4: Write entfernt einen Gate-Abschnitt oder fuegt einen neuen Abschnitt
-    ausserhalb der Anzeige-Liste ein -> Exit 2 + 'override'."""
-    wrong = []
-    proj, home = _proj(tmp_path / "a", {"config.yaml": FULL})
-    target = proj / "config.yaml"
-    for label, content in (
-        ("Gate-Abschnitt entfernt", "qa_gate:\n  enabled: true\n" + NEXT_BLOCK + TIME_BLOCK),
-        ("neuer Gate-Abschnitt adr_gate", FULL + "adr_gate:\n  enabled: false\n"),
-        ("fremder neuer Schluessel", FULL + "foo: 1\n"),
-    ):
-        wrong += _check(label, _write(target, content), proj, home, 2, OVERRIDE_HINT)
-    # adversary_coverage_gate fehlt bisher und wird eingeschmuggelt
-    proj2, home2 = _proj(tmp_path / "b", {"config.yaml": "qa_gate:\n  enabled: true\n"})
-    wrong += _check("adversary_coverage_gate: {enabled: false} eingefuegt",
-                    _write(proj2 / "config.yaml",
-                           "qa_gate:\n  enabled: true\n"
-                           "adversary_coverage_gate: {enabled: false}\n" + TIME_BLOCK),
-                    proj2, home2, 2, OVERRIDE_HINT)
-    wrong += _check("Edit fuegt Gate-Abschnitt ein",
-                    _edit(proj2 / "config.yaml", "qa_gate:\n  enabled: true",
-                          "qa_gate:\n  enabled: true\nadversary_coverage_gate: {enabled: false}"),
-                    proj2, home2, 2, OVERRIDE_HINT)
-    _fail("AC-4", wrong)
 
 
 # --------------------------------------------------------------------- #
 # AC-5
 # --------------------------------------------------------------------- #
 
-def test_doppelte_schluessel_und_unlesbares_yaml_blockiert(tmp_path):
-    """AC-5: Anzeige-Aenderung, aber doppelter Schluessel (top-level oder
-    verschachtelt) oder unlesbares YAML/Nicht-Mapping -> Exit 2 (fail-closed).
-
-    Der Fall 'doppelter Gate-Schluessel, letzter Wert gleich' ist der eigentliche
-    Angriff: ein lascher Loader (letzter gewinnt) saehe keine Aenderung."""
-    proj, home = _proj(tmp_path, {"config.yaml": BASE})
-    target = proj / "config.yaml"
-    wrong = []
-    for label, content in (
-        ("doppelter Gate-Schluessel", "qa_gate:\n  enabled: false\n" + BASE + TIME_BLOCK),
-        ("doppelter Anzeige-Schluessel", BASE + TIME_BLOCK + TIME_BLOCK),
-        ("doppelter verschachtelter Schluessel",
-         BASE + "time_estimate:\n  enabled: true\n  enabled: false\n"),
-        ("unlesbares YAML", BASE + "time_estimate: [unclosed\n"),
-        ("Tab-Einrueckung", BASE + "time_estimate:\n\tenabled: true\n"),
-    ):
-        wrong += _check(label, _write(target, content), proj, home, 2, OVERRIDE_HINT)
-    wrong += _check("Edit erzeugt doppelten Schluessel",
-                    _edit(target, "# Plugin-Config (Test #622)",
-                          "qa_gate:\n  enabled: false\ntime_estimate:\n  enabled: true"),
-                    proj, home, 2, OVERRIDE_HINT)
-    _fail("AC-5", wrong)
-
 
 # --------------------------------------------------------------------- #
 # AC-6
 # --------------------------------------------------------------------- #
-
-def test_app_config_ohne_plugin_block_und_anlegen_vorrangiger_config_blockiert(tmp_path):
-    """AC-6: App-`config.yaml` ohne Plugin-Block (nicht wirksam) bekommt einen
-    Anzeige-Abschnitt, oder eine vorrangige Config wird neu angelegt (mit oder
-    ohne bestehende wirksame Config) -> Exit 2 + 'override'."""
-    wrong = []
-    # (a) App-config.yaml neben wirksamer .claude/openspec.yaml
-    proj, home = _proj(tmp_path / "a", {".claude/openspec.yaml": PLUGIN_CONFIG,
-                                        "config.yaml": APP_CONFIG})
-    app = proj / "config.yaml"
-    wrong += _check("App-config Write + time_estimate",
-                    _write(app, APP_CONFIG + TIME_BLOCK), proj, home, 2, OVERRIDE_HINT)
-    wrong += _check("App-config Edit + next_suggestion",
-                    _edit(app, "name: app", "name: app\nnext_suggestion:\n  enabled: true"),
-                    proj, home, 2, OVERRIDE_HINT)
-    # (b) vorrangige openspec.yaml anlegen, wirksam ist .claude/openspec.yaml
-    proj2, home2 = _proj(tmp_path / "b", {".claude/openspec.yaml": PLUGIN_CONFIG + TIME_BLOCK})
-    wrong += _check("vorrangige openspec.yaml anlegen",
-                    _write(proj2 / "openspec.yaml", PLUGIN_CONFIG + TIME_BLOCK),
-                    proj2, home2, 2, OVERRIDE_HINT)
-    # (c) keine wirksame Config: jede neue Config mit Anzeige-Abschnitt blockt
-    proj3, home3 = _proj(tmp_path / "c")
-    for rel in ("openspec.yaml", ".claude/openspec.yaml", "config.yaml"):
-        wrong += _check(f"ohne wirksame Config: {rel} anlegen",
-                        _write(proj3 / rel, TIME_BLOCK), proj3, home3, 2, OVERRIDE_HINT)
-    _fail("AC-6", wrong)
 
 
 # --------------------------------------------------------------------- #
@@ -362,24 +233,6 @@ def test_bash_schreibzugriff_bleibt_blockiert(tmp_path):
 # --------------------------------------------------------------------- #
 # AC-8
 # --------------------------------------------------------------------- #
-
-def test_override_wirkt_weiter(tmp_path):
-    """AC-8: gueltiger Override-Token -> Gate-Schluessel-Aenderung Exit 0
-    (Vorbedingung: ohne Token Exit 2)."""
-    proj, home = _proj(tmp_path, {"config.yaml": FULL})
-    target = proj / "config.yaml"
-    calls = [
-        _edit(target, "adversary_coverage_gate:\n  enabled: true",
-              "adversary_coverage_gate:\n  enabled: false"),
-        _write(target, "qa_gate:\n  enabled: false\n"),
-    ]
-    wrong = []
-    for call in calls:
-        wrong += _check("ohne Token", call, proj, home, 2, OVERRIDE_HINT)
-    _token(proj)
-    for call in calls:
-        wrong += _check("mit Token", call, proj, home, 0)
-    _fail("AC-8", wrong)
 
 
 # --------------------------------------------------------------------- #

@@ -4,7 +4,7 @@ Spec: docs/specs/feat-448-proof-lock-bypass.md (AC-1 … AC-21; AC-17 ist der Re
 tests/test_evidence_gate_447.py, hier keine eigene Funktion). Die Fälle sind die Probe-Matrix aus
 docs/context/feat-448-proof-lock-bypass.md: Angriff → Exit 2 mit Beleg-Meldung, Negativkontrolle
 → Exit 0. Echte Gates als Subprozess in einer Wegwerf-Sandbox (tmp_path, cwd dort); Helfer aus
-#447 (`_sandbox`, `_bash_gate`, `_edit_gate`) bzw. #410 (1b/1c-Sandboxen). Symlinks werden real
+#447 (`_sandbox`, `_bash_gate`) bzw. #410 (1b/1c-Sandboxen). Symlinks werden real
 angelegt, `resolve()` wird nicht gemockt (Ausnahme AC-19: erzwungene Ausnahme per sitecustomize).
 """
 
@@ -20,7 +20,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_evidence_gate_447 import (  # noqa: E402
-    ART, PROOF, RUN, WF, _bash_gate, _edit_gate, _env, _run, _sandbox, _write,
+    ART, PROOF, RUN, WF, _bash_gate, _env, _run, _sandbox, _write,
 )
 from test_bash_gate_state_integrity_410 import (  # noqa: E402
     PLUGIN_CONFIG as _PLUGIN_CONFIG_410, _gate as _gate_410,
@@ -230,28 +230,6 @@ def test_bash_symlink_resolution_blocked(tmp_path, name, setup, cmd, rc):
     (_blocked if rc == 2 else _free)(r, cmd)
 
 
-# ------------------------------------------------------------------ AC-9 Symlink im Edit-Gate
-EDIT_LINK = [
-    ("write-rel", "lnk", "Write", "lnk/simulator-run.txt", 2),
-    ("write-abs", "lnk", "Write", "{root}/lnk/simulator-run.txt", 2),
-    ("edit-rel", "lnk", "Edit", "lnk/simulator-run.txt", 2),
-    ("edit-abs", "lnk", "Edit", "{root}/lnk/simulator-run.txt", 2),
-    ("write-rel-run-dir", "lnk", "Write", "lnk/simulator-run/summary.json", 2),
-    ("sanity-write-link-sibling", "lnk", "Write", "lnk/other.txt", 0),
-    # Regressionsgrenze (AC-9, ADR 2): normpath ODER resolved, nie nur resolved
-    ("artifacts-dir-is-link-rel", "artifacts-link", "Write", PROOF, 2),
-    ("artifacts-dir-is-link-abs", "artifacts-link", "Write", "{root}/" + PROOF, 2),
-]
-
-
-@pytest.mark.parametrize("name,setup,tool,path,rc", EDIT_LINK, ids=_ids(EDIT_LINK))
-def test_edit_gate_symlink_resolution_blocked(tmp_path, name, setup, tool, path, rc):
-    root = _SETUPS[setup](tmp_path)
-    path = path.format(root=root)
-    r = _edit_gate(root, tool, path)
-    (_blocked if rc == 2 else _free)(r, f"{tool} {path}")
-
-
 # ------------------------------------------------------------------ AC-10 … AC-16 Negativkontrollen
 @pytest.mark.parametrize("cmd", [
     f"python3 -c \"print(open('{PROOF}').read())\"",
@@ -311,14 +289,13 @@ DOC_SIBLING = [
     ("echo-mention-readme", "bash", f'echo "siehe {PROOF}" >> README.md'),
     ("echo-sibling", "bash", f"echo x > {ART}/other.txt"),
     ("cp-sibling", "bash", f"cp /tmp/a {ART}/other.txt"),
-    ("write-sibling", "Write", f"{ART}/other.txt"),
 ]
 
 
 @pytest.mark.parametrize("name,kind,arg", DOC_SIBLING, ids=_ids(DOC_SIBLING))
 def test_negative_doc_mention_and_sibling_file_free(tmp_path, name, kind, arg):
     root = _root(tmp_path)
-    r = _bash_gate(root, arg) if kind == "bash" else _edit_gate(root, kind, arg)
+    r = _bash_gate(root, arg)
     _free(r, arg)
 
 
