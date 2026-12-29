@@ -638,13 +638,8 @@ class TestHerdrAnzeige:
 # --- AC-12, AC-13 ------------------------------------------------------------------------
 
 class TestDokumentation:
-    def test_befehlstext_und_skill_synchron(self):
-        # Schnittstellen (Flag und Label), ohne Überschriften-Anker und Prosa (#827).
-        for where, path in (("command", COMMANDS_DIR / "00-intake.md"),
-                            ("skill", SKILLS_DIR / "00-intake" / "SKILL.md")):
-            text = path.read_text(encoding="utf-8")
-            for needle in ("--spur <name>", "spur:<name>"):
-                assert needle in text, (where, needle)
+    def test_skill_synchron(self):
+        # #1711: der neue /00-intake nennt die Spur nicht mehr; Skill-Sync bleibt geprueft.
         res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
                               "--check"], capture_output=True, text=True,
                              cwd=str(REPO_ROOT), timeout=60)

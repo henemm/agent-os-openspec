@@ -138,7 +138,7 @@ Das Cockpit zeigt dann eine Zeile „The Wild“, das Eingabefeld einen Empfäng
 
 **Den Leitstand fragen oder beauftragen (#1257):** Unten liegt in allen drei Ansichten ein festes Eingabefeld; ⌘L setzt den Cursor hinein, Esc gibt die Tasten an die Ansicht zurück. Links daneben steht, an wen die Nachricht geht: an den Leitstand des Projekts, das du zuletzt angeklickt hast; ein Klick darauf zeigt alle Empfänger. Enter sendet sofort, ohne Frist zum Zurücknehmen. Darüber siehst du, ob die Nachricht ankam, ob der Leitstand arbeitet und was er antwortet; „Ganzes Gespräch öffnen“ holt die Sitzung nach vorn. Läuft für das Projekt kein Leitstand, startet Enter ihn mit deinem Text. Ist der Rechner nicht erreichbar oder wartet der Leitstand selbst auf eine Antwort von dir, wird nichts gesendet. Dein Text bleibt im Feld, bis die Zustellung bestätigt ist, auch über einen Neustart der App hinweg.
 
-Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung nennst du den nächsten Befehl aus der letzten Zeile, zum Beispiel `/50-implement #42`.
+Nach einer Unterbrechung genügt `weiter`. In einer neuen Sitzung startest du mit `/00-intake #42`.
 
 ## 5. Mehrere Aufgaben
 
@@ -230,7 +230,7 @@ Ein hartes Ende (SIGKILL, Rechner aus) räumt nichts ab und gilt als Ausfall.
 | Freigabe wirkt nicht | Falsche Sitzung, oder die Aufgabe ist noch nicht an dieser Stelle. | `/80-workflow` zeigt den Stand. |
 | `Usage limit reached` | Das Nutzungslimit deines Claude-Kontos ist erreicht. | Nach der genannten Uhrzeit `weiter`. |
 | Neue Herdr-App: Fenster ging verloren (App-Zentrale oder Rechner neu gestartet) | Das Fenster startet Claude selbst wieder, mit demselben Gespräch. Ist nur Claude abgestürzt und darunter noch eine Eingabezeile da, startet die App nichts neu. | Meist nichts; in der Eingabezeile `claude --continue`. |
-| Aufgabe soll nicht mehr gebaut werden | – | Sag es Claude oder nutze `/99-reset`. |
+| Aufgabe soll nicht mehr gebaut werden | – | Sag es Claude; er schließt das Issue mit Begründung. |
 
 ## 7. Einstellungen
 

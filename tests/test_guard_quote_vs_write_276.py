@@ -137,13 +137,6 @@ def test_round2_real_writes_are_blocked(project, name):
 
 COMMANDS_DIR = REPO_ROOT / "core" / "commands"
 # Seit #739 loest `resume` (find + switch + status + Uebergabe-Datei) den Workflow auf.
-FIND_RE = re.compile(r"python3 \.claude/hooks/workflow\.py resume 42")
-
-
-def _commands_with_reentry():
-    return sorted(p for p in COMMANDS_DIR.glob("*.md") if FIND_RE.search(p.read_text()))
-
-
 def test_no_command_uses_python_snippet_for_reentry():
     """/90-retro sucht bewusst im ARCHIV (eigener Fall, nicht Teil von #276)."""
     paths = list(COMMANDS_DIR.glob("*.md")) + list((REPO_ROOT / "skills").glob("*/SKILL.md"))
@@ -151,11 +144,6 @@ def test_no_command_uses_python_snippet_for_reentry():
         if "90-retro" in str(p):
             continue
         assert "glob.glob('.claude/workflows" not in p.read_text(), p
-
-
-def test_step0_of_50_implement_uses_find():
-    assert FIND_RE.search((COMMANDS_DIR / "50-implement.md").read_text())
-    assert len(_commands_with_reentry()) >= 12
 
 
 def test_find_command_passes_gate(project):

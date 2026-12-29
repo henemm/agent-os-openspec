@@ -200,14 +200,13 @@ def test_embeds_full_skill_other_skills_unchanged():
         assert sync.embeds_full_skill(text) is expected, name
         if expected:
             full.add(name)
-    # #926: 99-reset ist per Skill aufrufbar und daher kein Voll-Alias mehr
-    assert full == {"80-workflow", "81-add-artifact"}, full  # #881; #1615: Rollen entfernt; #1617: dirigent entfernt
+    assert full == {"80-workflow"}, full  # #1711: 81-add-artifact entfernt
 
     # synthetische Faelle: Semantik ueber das Flag bleibt
     assert sync.embeds_full_skill("---\ndescription: x\ndisable-model-invocation: true\n---\n# X\n")
     assert not sync.embeds_full_skill(
         "---\ndescription: x\ndisable-model-invocation: false\n---\n# X\n")
-    impl = (SKILLS_DIR / "50-implement" / "SKILL.md").read_text()
+    impl = (SKILLS_DIR / "00-intake" / "SKILL.md").read_text()
     assert sync.embeds_full_skill(impl) is False
 
 
@@ -304,14 +303,6 @@ def test_70_deploy_step0_text():
     for path in (COMMANDS_DIR / "70-deploy.md", SKILLS_DIR / "70-deploy" / "SKILL.md"):
         text = path.read_text(encoding="utf-8")
         for token in ("deploy-config", "autonomous", "❗ Du:", "/70-deploy #", "STOP"):
-            assert token in text, f"{path}: Marker {token!r} fehlt"
-
-
-def test_60_validate_self_call_text():
-    """#824: Marker im Gesamttext statt Abschnitt „Autonomen Weiterlauf prüfen“."""
-    for path in (COMMANDS_DIR / "60-validate.md", SKILLS_DIR / "60-validate" / "SKILL.md"):
-        text = path.read_text(encoding="utf-8")
-        for token in ("deploy.autonomous", "/70-deploy #", "❗ Du"):
             assert token in text, f"{path}: Marker {token!r} fehlt"
 
 

@@ -67,8 +67,8 @@ WF = "fix-schritte-wf"
 ART_DIR = f"docs/artifacts/{WF}"
 DIALOG_REL = f"{ART_DIR}/adversary-dialog.md"
 EXAMINED = "src/checked_module.py"
-REDIRECT_SKILL = "50-implement"
-REDIRECT_COUNT = 12  # Kontext: 12 Aliase mit disable-model-invocation: false (#926: +99-reset)
+REDIRECT_SKILL = "00-intake"
+REDIRECT_COUNT = 1  # #1711: nur 00-intake ist noch Redirect-Alias (70-deploy Vollkopie, 80-workflow gesperrt)
 
 _SCRUBBED = {"CLAUDE_TOOL_INPUT", "CLAUDE_TOOL_NAME", "CLAUDE_PROJECT_DIR",
              "CLAUDE_PLUGIN_ROOT", "CLAUDE_CODE_SESSION_ID", "PYTHONPATH",
@@ -347,7 +347,7 @@ def test_redirect_explains_fallback_cases():
 
 
 def test_repo_aliases_match_alias_content():
-    """AC-7 — GIVEN die 11 committeten Redirects unter `.claude/commands/` dieses Repos
+    """AC-7 — GIVEN die committeten Redirects unter `.claude/commands/` dieses Repos
     WHEN sie mit `alias_content` verglichen werden
     THEN sind sie byte-gleich und tragen den neuen Inline-Block (sonst wäre der
     Vergleich vor der Implementierung trivial wahr)."""

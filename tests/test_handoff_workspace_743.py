@@ -183,8 +183,6 @@ def test_command_texts_say_workspace_and_skills_in_sync():
     """AC-14, #825 reduziert auf Schnittstellen: die Befehlstexte nennen `handoff --start`
     bzw. `handoff --same`; sync_skills.py --check ohne Drift. Das Arbeitsbereich-Verhalten
     (Seitenleiste, Rückfall Tab, dann Split) belegen die herdr-Fake-Tests dieser Datei."""
-    for path in (COMMANDS_DIR / "60-validate.md", SKILLS_DIR / "60-validate" / "SKILL.md"):
-        assert "handoff --start" in path.read_text(encoding="utf-8"), str(path)
     for path in (COMMANDS_DIR / "80-workflow.md", SKILLS_DIR / "80-workflow" / "SKILL.md"):
         text = path.read_text(encoding="utf-8")
         for needle in ("handoff --start", "handoff --same"):

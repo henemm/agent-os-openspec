@@ -61,22 +61,6 @@ def test_developer_agent_forbids_full_pytest():
             "developer-agent.md darf `pytest tests/` nicht als auszufuehrenden Befehl zeigen")
 
 
-# ---------------------------------------------------------------- Doku: 50-implement.md
-
-def test_implement_step4_registers_green_targeted():
-    step4 = _section(IMPLEMENT_CMD.read_text(), r"^### Step 4\b", r"^###? ")
-    assert "green-targeted.txt" in step4
-    assert "add-artifact" in step4
-
-
-def test_implement_step8d_keeps_qa_gate_run():
-    text = IMPLEMENT_CMD.read_text()
-    m = re.search(r"^#### 8d\..*$", text, re.MULTILINE)
-    assert m, "Step 8d fehlt"
-    step8d = m.group(0) + _section(text, r"^#### 8d\..*$", r"^(#{2,4} |\*\*Verdict)")
-    assert "qa_gate.py --run" in step8d
-
-
 # ---------------------------------------------------------------- Funktion: auto-green-Pruefung
 
 TARGETED_OUTPUT = """\

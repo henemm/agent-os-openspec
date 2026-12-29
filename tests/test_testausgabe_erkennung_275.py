@@ -307,10 +307,7 @@ def test_post_bash_only_skipped_recorded_skipped_mixed_passed(tmp_path):
 # --- AC-14: Report-Vorlagen + Skills synchron --------------------------------
 
 _TEMPLATES = [
-    "core/commands/60-validate.md",
-    "core/commands/82-test.md",
     "core/agents/implementation-validator.md",
-    "core/agents/test-runner.md",
 ]
 
 

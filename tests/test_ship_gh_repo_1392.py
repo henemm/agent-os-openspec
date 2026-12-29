@@ -281,21 +281,3 @@ def test_ac4_gegenprobe_pipe(project):
     assert r.returncode == 0, r.stdout.decode() + r.stderr.decode()
     assert (project / "marker.txt").exists()
     assert STAMP in _state(project)
-
-
-# --- AC-5: Anleitung zu Schritt 8d ---------------------------------------------
-
-def _schritt_8d(rel: str) -> str:
-    text = (REPO_ROOT / rel).read_text()
-    start = text.index("#### 8d.")
-    end = text.find("\n####", start + 1)
-    return text[start:end if end != -1 else None]
-
-
-@pytest.mark.parametrize("rel", ["core/commands/50-implement.md", "skills/50-implement/SKILL.md"])
-def test_ac5_anleitung_8d_warnt_vor_umleitung(rel):
-    teil = _schritt_8d(rel)
-    assert "test-run-output.txt" in teil
-    assert "selbst" in teil, "Gate schreibt die Belegdatei selbst"
-    assert "umleit" in teil.lower() or "umgeleitet" in teil.lower(), teil
-    assert "nie" in teil.lower()

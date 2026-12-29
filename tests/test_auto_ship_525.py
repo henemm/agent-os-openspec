@@ -225,58 +225,6 @@ class TestAutoShipCli:
         _fail("AC-6", wrong)
 
 
-# --- AC-7 bis AC-12: Command-Text --------------------------------------------
-
-class TestCommandText:
-    """#824: Token im Gesamttext von Befehl + docs/befehle, kein Schnitt über
-    Prosa-Überschriften. Das Ausliefer-Verhalten selbst prüft tests/test_ship_verhalten_824.py."""
-
-    def test_calls_auto_ship_and_documents_switch(self):
-        """AC-7: Aufruf `workflow.py auto-ship`, Marker `AUTO_SHIP=on`/`off`, Schalter `autonomy.ship`."""
-        text = _full()
-        wrong = []
-        if not re.search(r"(?:workflow\.py|\$WF) auto-ship\b", text):
-            wrong.append("  kein Aufruf `workflow.py auto-ship`")
-        wrong += [f"  Token {tok!r} fehlt" for tok in (ON, OFF, "autonomy.ship")
-                  if tok not in text]
-        _fail("AC-7", wrong)
-
-    def test_describes_pr_ci_merge_chain_and_red_ci(self):
-        """AC-8: im on-Teil steht der Ausliefer-Aufruf `ship.py` (PR, CI, Merge in einem Aufruf)."""
-        windows = _on_parts(_full())
-        assert windows, f"kein `{ON}`-Teil im Text"
-        assert any(re.search(r"\bship\.py\b", w) for w in windows), \
-            f"AC-8: kein `ship.py`-Aufruf im `{ON}`-Teil"
-
-    def test_protection_rules_no_force_and_no_ci_fallback(self):
-        """AC-9: Sicherheitsregel als Token: `--force` mit `nie` davor im on-Teil."""
-        windows = _on_parts(_full())
-        assert any(re.search(r"\bnie\b[^.]{0,20}`?--force", w, re.IGNORECASE) for w in windows), \
-            f"AC-9: im `{ON}`-Teil fehlt „nie `--force`“"
-
-    # test_du_line_never_names_git_step_when_on: gestrichen (#824); Git-Wörter in der
-    # Fußzeile prüft klartext_gate per Verhalten (test_klartext_gate_582, test_vorlagen_klartext_597).
-
-    def test_off_case_keeps_git_policy_text(self):
-        """AC-11: der Git-Policy-Bezug steht nur nach `AUTO_SHIP=off` (nächster Marker davor ist off)."""
-        flat = _flat(_full())
-        hits = [m.start() for m in re.finditer(r"Git-Policy", flat)]
-        assert hits, "AC-11: kein Git-Policy-Bezug im Text"
-        wrong = []
-        for at in hits:
-            before = flat[:at]
-            if before.rfind(OFF) <= before.rfind(ON):
-                wrong.append(f"  Git-Policy nicht an {OFF!r} gebunden: {flat[max(0, at - 120):at + 40]!r}")
-        _fail("AC-11", wrong)
-
-    def test_deploy_stays_separate(self):
-        """AC-12: Deploy-Schalter `deploy.autonomous` und Befehl `/70-deploy` bleiben benannt
-        (Deploy-Sperre selbst: skill_gate-Tests in test_deploy_selbst_707)."""
-        text = _full()
-        _fail("AC-12", [f"  Token {tok!r} fehlt" for tok in ("deploy.autonomous", "/70-deploy")
-                        if tok not in text])
-
-
 # --- AC-13: Skill-Sync ---------------------------------------------------------
 
 def test_skills_in_sync():

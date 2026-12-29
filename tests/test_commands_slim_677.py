@@ -15,11 +15,10 @@ COMMANDS = REPO_ROOT / "core" / "commands"
 
 # #740: Grenzen aus docs/specs/feat-740-texte-kuerzen.md (Byte-Budget).
 BUDGETS = {
-    "00-intake.md": 6450,  # #1283: +350 Ticket-Zusammenfassung; #994: +500 Nachweis-Weg; #905: +400 Phasenende (chain)
-    "30-write-spec.md": 5500,  # #1283: +300 Ticket-Zusammenfassung; #1348: +200 grüne Ampel
+    "00-intake.md": 2500,  # #1711: neuer kurzer Einstieg
     "80-workflow.md": 3800,
 }
-TOTAL_BUDGET = 15750  # #1348: +200 grüne Ampel; #1283: +650 Ticket-Zusammenfassung; #994: +500 Nachweis-Weg; #905: +400 Phasenende 00-intake; #740 14000; vorher 22825 (-40 % gegenueber 38 043 Bytes)
+TOTAL_BUDGET = 8500  # #1711: nur noch 00-intake und 80-workflow
 
 
 def _size(name: str) -> int:
@@ -35,10 +34,6 @@ def _within(name: str) -> None:
     assert size <= BUDGETS[name], f"{name} hat {size} Bytes, Budget {BUDGETS[name]}"
 
 
-def test_write_spec_within_budget():
-    _within("30-write-spec.md")
-
-
 def test_intake_within_budget():
     _within("00-intake.md")
 
@@ -50,7 +45,7 @@ def test_workflow_within_budget():
 def test_total_within_budget():
     total = sum(_size(n) for n in BUDGETS)
     assert total <= TOTAL_BUDGET, (
-        f"Summe 00/30/80 = {total} Bytes, Budget {TOTAL_BUDGET}"
+        f"Summe 00/80 = {total} Bytes, Budget {TOTAL_BUDGET}"
     )
 
 
@@ -82,7 +77,7 @@ def test_step_cross_references_resolve():
     `/<befehl>` Step <X> in core/commands/, core/agents/ und docs/befehle/ zeigt auf
     eine Ueberschrift `Step <X>` bzw. `<X>.` in core/commands/<befehl>.md."""
     refs = _step_refs()
-    assert refs, "kein Querverweis `/<befehl>` Step <X> gefunden (Muster veraltet?)"
+    # seit #1711 gibt es kaum noch Querverweise; leer ist erlaubt
     broken = sorted({f"{src}: /{cmd} Step {step}" for src, cmd, step in refs
                      if not _resolves(cmd, step)})
     assert not broken, "Querverweise ohne Ziel-Ueberschrift:\n" + "\n".join(broken)

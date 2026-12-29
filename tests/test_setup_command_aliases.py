@@ -86,14 +86,14 @@ def test_updates_existing_marker_file(tmp_path):
     """AC-3: Vorhandene Marker-Datei mit veraltetem Inhalt wird überschrieben."""
     commands_dir = tmp_path / ".claude" / "commands"
     commands_dir.mkdir(parents=True)
-    stale = commands_dir / "10-context.md"
+    stale = commands_dir / "00-intake.md"
     stale.write_text(MARKER + "\nveralteter inhalt der ueberschrieben werden muss\n")
 
     setup.generate_command_aliases(tmp_path)
 
     content = stale.read_text()
     assert _first_line_after_frontmatter(content) == MARKER
-    assert "/agent-os-openspec:10-context $ARGUMENTS" in content
+    assert "/agent-os-openspec:00-intake $ARGUMENTS" in content
     assert "veralteter inhalt" not in content
 
 
@@ -117,7 +117,7 @@ def test_skips_custom_command_without_marker(tmp_path):
     """AC-4: Datei ohne Marker (Custom-Command) bleibt unverändert."""
     commands_dir = tmp_path / ".claude" / "commands"
     commands_dir.mkdir(parents=True)
-    custom = commands_dir / "50-implement.md"
+    custom = commands_dir / "70-deploy.md"
     original = "custom user command"
     custom.write_text(original)
 
@@ -140,14 +140,14 @@ def test_refresh_updates_existing_stale_marker_file(tmp_path):
     """AC-1: Vorhandene, veraltete markierte Kopie wird auf den Soll-Inhalt gebracht."""
     commands_dir = tmp_path / ".claude" / "commands"
     commands_dir.mkdir(parents=True)
-    stale = commands_dir / "10-context.md"
+    stale = commands_dir / "00-intake.md"
     stale.write_text(MARKER + "\nveralteter inhalt der ueberschrieben werden muss\n")
 
     setup.refresh_command_aliases(tmp_path)
 
     content = stale.read_text()
     assert _first_line_after_frontmatter(content) == MARKER
-    assert "/agent-os-openspec:10-context $ARGUMENTS" in content
+    assert "/agent-os-openspec:00-intake $ARGUMENTS" in content
     assert "veralteter inhalt" not in content
 
 
@@ -156,12 +156,12 @@ def test_refresh_never_creates_missing_files(tmp_path):
     das ist der ganze Sinn des Modus (kann nichts ueberschatten, #87/#205)."""
     commands_dir = tmp_path / ".claude" / "commands"
     commands_dir.mkdir(parents=True)
-    (commands_dir / "10-context.md").write_text(MARKER + "\nveraltet\n")
+    (commands_dir / "00-intake.md").write_text(MARKER + "\nveraltet\n")
 
     setup.refresh_command_aliases(tmp_path)
 
     for name in _skill_names():
-        if name == "10-context":
+        if name == "00-intake":
             continue
         assert not (commands_dir / f"{name}.md").exists()
 
@@ -170,7 +170,7 @@ def test_refresh_leaves_unmarked_custom_command_untouched(tmp_path):
     """AC-3: Datei ohne Marker (Custom-Command) bleibt unveraendert."""
     commands_dir = tmp_path / ".claude" / "commands"
     commands_dir.mkdir(parents=True)
-    custom = commands_dir / "50-implement.md"
+    custom = commands_dir / "70-deploy.md"
     original = "custom user command"
     custom.write_text(original)
 
@@ -184,14 +184,14 @@ def test_refresh_leaves_newer_marked_copy_untouched(tmp_path):
     geladene FRAMEWORK_VERSION wird nicht herabgestuft."""
     commands_dir = tmp_path / ".claude" / "commands"
     commands_dir.mkdir(parents=True)
-    target = commands_dir / "10-context.md"
+    target = commands_dir / "00-intake.md"
     newer_version = ".".join(
         str(int(p) + 1) if i == 0 else p
         for i, p in enumerate(setup.FRAMEWORK_VERSION.split("."))
     )
     content = (
         f"{MARKER}\nirgendein inhalt\n\n"
-        f"⚙ /10-context · agent-os-openspec {newer_version}\n"
+        f"⚙ /00-intake · agent-os-openspec {newer_version}\n"
     )
     target.write_text(content)
 

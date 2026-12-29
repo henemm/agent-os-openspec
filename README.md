@@ -47,7 +47,7 @@ claude plugin marketplace update henemm/agent-os-openspec
 claude plugin update agent-os-openspec
 ```
 
-Slash commands are then available with the `agent-os-openspec:` namespace prefix (e.g. `/agent-os-openspec:50-implement`). To get short aliases (`/50-implement`) in a specific project, generate redirect files once:
+Slash commands are then available with the `agent-os-openspec:` namespace prefix (e.g. `/agent-os-openspec:00-intake`). To get short aliases (`/00-intake`) in a specific project, generate redirect files once:
 
 ```bash
 cd /path/to/your/project
@@ -81,7 +81,7 @@ python3 setup.py /path/to/your/project
 # With iOS/SwiftUI module
 python3 setup.py /path/to/your/project --module ios-swiftui
 
-# Add short slash-command aliases (e.g. /50-implement instead of /agent-os-openspec:50-implement)
+# Add short slash-command aliases (e.g. /00-intake instead of /agent-os-openspec:00-intake)
 python3 setup.py /path/to/your/project --command-aliases   # recommended: per project (a global alias in ~ can shadow a project's own command, #87)
 
 # Update an existing installation (keeps files you changed locally, see below)
@@ -175,8 +175,15 @@ between.
 
 ## Slash Commands
 
-| Command | Phase | Description |
-|---------|-------|-------------|
+| Command | Description |
+|---------|-------------|
+| `/00-intake` | Entry point: read ticket, claim, worktree, build, test, ship (no phases, #1709) |
+| `/70-deploy` | Deploy to production (project-specific template, customize it) |
+| `/80-workflow` | Manage workflows |
+
+The former phase commands `/01-feature`, `/10-context` … `/60-validate`, `/81-add-artifact`, `/82-test`, `/83-user-story`, `/90-retro` and `/99-reset` were removed in #1711; `setup.py --refresh-aliases` deletes their marked aliases in projects.
+
+---------|-------|-------------|
 | `/00-intake` | — | Classify a task (Direct / Fast Track / full process) — always run first |
 | `/01-feature` | — | Plan a new feature (creates GitHub Issue) |
 | `/10-context` | 1 | Collect relevant context |

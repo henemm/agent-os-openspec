@@ -373,13 +373,3 @@ def test_execution_log_contains_phase_skips(tmp_path):
 
 # --- AC-18 ------------------------------------------------------------------
 
-def test_tdd_red_command_documents_precheck():
-    text = TDD_RED_CMD.read_text()
-    cmd = "workflow.py phase-skip phase5_tdd_red"
-    assert cmd in text, "Vorpruefung mit phase-skip fehlt in 40-tdd-red.md"
-    # Vorpruefung steht vor dem Testlauf/Registrieren des RED-Belegs
-    assert text.index(cmd) < text.index("test-red-output.txt")
-    assert text.index(cmd) < text.index("mark-red")
-    res = subprocess.run([sys.executable, str(SYNC_SKILLS), "--check"],
-                         capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=60)
-    assert res.returncode == 0, res.stdout + res.stderr

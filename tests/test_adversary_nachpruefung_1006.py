@@ -703,10 +703,6 @@ def test_anleitung_und_generate_aktuell():
                              capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=60)
         assert res.returncode == 0, f"{script}: Drift\n{res.stdout}{res.stderr}"
 
-    for rel in ("core/commands/50-implement.md", "skills/50-implement/SKILL.md"):
-        text = (REPO_ROOT / rel).read_text(encoding="utf-8")
-        assert "Nachprüfung nach neuem Hauptstand" in text, rel
-        assert "adversary-dialog-nachpruefung.md" in text, rel
     for rel in ("core/agents/implementation-validator.md",
                 ".claude/agents/implementation-validator.md"):
         text = (REPO_ROOT / rel).read_text(encoding="utf-8")

@@ -363,22 +363,6 @@ def test_complete_behaviour_unchanged(tmp_path):
     assert archived["ship_status"] == "open"
 
 
-# --- AC-10 -----------------------------------------------------------------
-
-def test_validate_doc_mentions_finalize_and_skill_in_sync():
-    # #824: Befehls-Token im Gesamttext statt Abschnitt „Step 4“ und Prosa-Wörtern.
-    for path in (COMMAND_MD, SKILL_MD):
-        assert "ship-status done" in path.read_text(), (path, "ship-status done fehlt")
-
-    spec = importlib.util.spec_from_file_location("sync_skills_691", SYNC_PY)
-    sync = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(sync)
-    expected = sync.expected_skills()
-    assert SKILL_MD in expected, list(expected)
-    assert SKILL_MD.read_text() == expected[SKILL_MD], \
-        "skills/60-validate/SKILL.md weicht vom Generat ab (sync_skills.py laufen lassen)"
-
-
 # --- Adversary F001: approvals nach ship-status done --------------------------
 
 _AUTO_APPROVAL = {"gate": "phase4_approved", "by": "auto", "at": "2026-11-26T10:00:00+00:00",

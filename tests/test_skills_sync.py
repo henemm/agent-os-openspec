@@ -36,9 +36,9 @@ def test_check_cli_exit_code_zero_when_in_sync():
     assert result.returncode == 0, result.stderr
 
 
-def test_all_fifteen_skills_are_covered_and_legacy_names_ignored():
+def test_all_skills_are_covered_and_legacy_names_ignored():
     names = sync_skills.synced_names()
-    assert len(names) == 15, names  # #1615: Rollen, #1617: dirigent entfernt
+    assert names == ["00-intake", "70-deploy", "80-workflow"], names  # #1711: Phasenbefehle entfernt
     for legacy in ("tdd-red", "implement", "validate"):
         assert legacy not in names
 
@@ -54,7 +54,7 @@ def test_setup_block_never_lands_inside_code_fence():
 
 def test_no_placeholder_left_in_generated_skills():
     version = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
-    text = (REPO_ROOT / "skills" / "30-write-spec" / "SKILL.md").read_text()
+    text = (REPO_ROOT / "skills" / "00-intake" / "SKILL.md").read_text()
     for skill in (REPO_ROOT / "skills").glob("*/SKILL.md"):
         assert sync_skills.VERSION_PLACEHOLDER not in skill.read_text(), skill
     # #826: die volle Briefing-Zeile sichert test_write_spec_is_the_only_exemption_...;
@@ -91,8 +91,8 @@ def test_every_skill_carries_its_own_marker_line_exactly_once():
 def test_marker_uses_real_version_not_placeholder():
     version = _repo_version()
     assert version != sync_skills.VERSION_PLACEHOLDER
-    text = (REPO_ROOT / "skills" / "40-tdd-red" / "SKILL.md").read_text()
-    assert f"⚙ /40-tdd-red · agent-os-openspec {version}" in text
+    text = (REPO_ROOT / "skills" / "00-intake" / "SKILL.md").read_text()
+    assert f"⚙ /00-intake · agent-os-openspec {version}" in text
     assert "{{" not in text.split("## Versions-Marker", 1)[1]
 
 
@@ -107,19 +107,11 @@ def test_marker_never_lands_inside_code_fence():
 
 
 def test_marker_is_last_block_of_the_skill():
-    text = (REPO_ROOT / "skills" / "10-context" / "SKILL.md").read_text()
+    text = (REPO_ROOT / "skills" / "00-intake" / "SKILL.md").read_text()
     assert text.count("## Versions-Marker") == 1
     tail = text.split("## Versions-Marker", 1)[1]
     assert "\n## " not in tail
-    assert "⚙ /10-context · agent-os-openspec" in tail
-
-
-def test_write_spec_is_the_only_exemption_and_keeps_its_briefing_marker():
-    assert sync_skills.MARKER_EXEMPT == {"30-write-spec"}
-    text = (REPO_ROOT / "skills" / "30-write-spec" / "SKILL.md").read_text()
-    assert "## Versions-Marker" not in text
-    # Wortlaut bewusst festgeschrieben (#817): Schlusszeile der Freigabe-Ausgabe, geht wörtlich an den PO
-    assert f"⚙ PO-Briefing unabhängig erstellt · agent-os-openspec {_repo_version()}" in text
+    assert "⚙ /00-intake · agent-os-openspec" in tail
 
 
 def test_render_skill_marker_opt_in_and_exempt():
@@ -246,20 +238,16 @@ def test_release_check_blocks_on_skill_drift(monkeypatch):
 COMMANDS_DIR = REPO_ROOT / "core" / "commands"
 
 # Befehle, die sich auf einen LAUFENDEN Workflow beziehen: Aufloesen + switch.
-REENTRY_WITH_SWITCH = [
-    "10-context", "20-analyse", "30-write-spec", "40-tdd-red", "50-implement",
-    "60-validate", "70-deploy", "80-workflow", "81-add-artifact", "82-test",
-    "83-user-story", "99-reset",
-]
+REENTRY_WITH_SWITCH = ["70-deploy", "80-workflow"]
 
 # Bewusste Abweichung: /90-retro analysiert einen ARCHIVIERTEN Workflow.
 # `switch` gilt nur fuer laufende Workflows; hier wird im Archiv gesucht und
 # mit `retro <name>` weitergearbeitet.
-REENTRY_ARCHIVE_ONLY = ["90-retro"]
+REENTRY_ARCHIVE_ONLY: "list[str]" = []  # #1711: /90-retro entfernt
 
 # Kein Wiedereinstieg: diese zwei legen einen Workflow erst an bzw. klassifizieren
 # eine Aufgabe — es gibt noch keinen State, den eine Nummer aufloesen koennte.
-REENTRY_EXEMPT = ["00-intake", "01-feature"]  # #1617: dirigent entfernt
+REENTRY_EXEMPT = ["00-intake"]
 
 
 def _command(name: str) -> str:
@@ -280,14 +268,6 @@ def test_reentry_commands_resolve_the_workflow_from_disk():
         # ueber .claude/workflows/*.json blockte bash_gate. Seit #739 in einem Schritt:
         # `resume` = find + switch + status + Uebergabe-Datei.
         assert "workflow.py resume 42" in text, name
-
-
-def test_retro_searches_the_archive_instead_of_switching():
-    text = _command("90-retro")
-    assert "/90-retro #<N>" in text
-    assert ".claude/workflows/_archive/*.json" in text
-    # #826: kein Aufruf von `switch` (Prosa-Erwaehnung erlaubt).
-    assert not re.search(r"python3 \S*workflow\.py switch", text)
 
 
 def test_reentry_section_reaches_the_generated_skills():
@@ -375,11 +355,3 @@ def test_footer_rule_has_no_verbatim_from_turn_start_contradiction():
     assert "wörtlich von dort" not in block
     assert "AM ENDE dieser Nachricht" in block
     assert "workflow.py status" in block
-
-
-def test_tdd_red_summary_names_the_phase_it_sets():
-    """#235: der Ausgabeblock von /40-tdd-red nannte `phase5_tdd_red` als
-    aktuelle Phase, obwohl der Befehl direkt davor phase6_implement setzt."""
-    text = (REPO_ROOT / "core" / "commands" / "40-tdd-red.md").read_text()
-    # Wortlaut bewusst festgeschrieben (#817): Phasenzeile im Ausgabeblock, geht wörtlich an den PO
-    assert "jetzt: `phase6_implement`" in text

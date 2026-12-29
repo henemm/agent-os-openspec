@@ -424,17 +424,6 @@ def _rule_text(rel: str) -> str:
 
 
 # #1714: CLAUDE.md nach Projektvorlage ohne Phasen, Regelwortlaut nur noch im Befehl.
-@pytest.mark.parametrize("rel", ["core/commands/50-implement.md",
-                                 "skills/50-implement/SKILL.md"])
-def test_regelwortlaut_in_anleitungen(rel):
-    text = _rule_text(rel)
-    assert re.search(r"zweiten BROKEN[^\n]*Nachprüfung|Nachprüfung[^\n]*zweiten BROKEN",
-                     text), f"{rel}: enge Nachprüfung nach dem zweiten BROKEN fehlt"
-    assert "Produktumfang" in text and "sichtbares Verhalten" in text, rel
-    assert re.search(r"[Kk]eine Sitzung tippt\W+override", text), \
-        f"{rel}: 'keine Sitzung tippt override' fehlt"
-
-
 def test_skill_ohne_drift():
     res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
                           "--check"], capture_output=True, text=True, cwd=str(REPO_ROOT),
@@ -453,17 +442,3 @@ def _assert_ref_exists(where: str, name: str) -> None:
     else:
         assert f"**{name}:**" in text, f"Zeile „{name}“ fehlt in 50-implement"
 
-
-def test_verweise_auf_50_implement_existieren(wfmod):
-    """F001: jeder vom Code genannte Ort in 50-implement existiert dort wirklich."""
-    texts = [wfmod.FIX_RECHECK_STEP, wfmod.RECHECK_STEP]
-    for step in (wfmod.FIX_RECHECK_STEP, wfmod.RECHECK_STEP):
-        state = _wf_state("phase6_implement", "BROKEN:a", "BROKEN:b")
-        wfmod.next_step = lambda _d, s=step: s  # Statusvermerk je Schritt
-        note = wfmod._status_note_base(state)
-        assert note, step
-        texts.append(note)
-    refs = [m for t in texts for m in _REF_RE.findall(t)]
-    assert len(refs) >= 4, (refs, texts)
-    for where, name in refs:
-        _assert_ref_exists(where, name)

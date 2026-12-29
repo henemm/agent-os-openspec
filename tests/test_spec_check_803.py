@@ -120,10 +120,3 @@ def test_without_argument_uses_active_spec_file(tmp_path):
     res = _cli(["spec-check"], proj)
     assert res.returncode == 0, (res.stdout, res.stderr)
     assert "SPEC_CHECK=ok" in res.stdout
-
-
-def test_command_text_uses_spec_check_not_agent():
-    for rel in ("core/commands/30-write-spec.md", "skills/30-write-spec/SKILL.md"):
-        text = (REPO_ROOT / rel).read_text(encoding="utf-8")
-        assert 'subagent_type="spec-validator"' not in text, rel
-        assert "spec-check" in text, rel

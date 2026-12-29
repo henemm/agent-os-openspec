@@ -273,11 +273,10 @@ def test_ac4_base_ref_defaults_to_origin_main(tmp_path):
 
 
 # --------------------------------------------------------------------- #
-# AC-5: /60-validate und /70-deploy lesen den Basiszweig ueber base-ref
+# AC-5: /70-deploy liest den Basiszweig ueber base-ref
 # --------------------------------------------------------------------- #
 
-AC5_FILES = ["core/commands/60-validate.md", "core/commands/70-deploy.md",
-             "skills/60-validate/SKILL.md", "skills/70-deploy/SKILL.md"]
+AC5_FILES = ["core/commands/70-deploy.md", "skills/70-deploy/SKILL.md"]
 FIXED_MAIN = ["origin/main...HEAD", "HEAD..origin/main", "git fetch origin main"]
 
 

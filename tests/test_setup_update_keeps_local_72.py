@@ -59,7 +59,7 @@ def test_fresh_install_writes_manifest(project):
     files = _manifest(project)
     assert AGENT in files
     assert ".claude/hooks/bash_gate.py" in files
-    assert ".claude/commands/50-implement.md" in files
+    assert ".claude/commands/70-deploy.md" in files
 
 
 def test_locally_changed_agent_is_kept_and_reported(project, capsys):
@@ -137,12 +137,12 @@ def test_locally_changed_module_agent_is_kept(tmp_path):
 
 
 def test_locally_changed_command_is_kept(project):
-    cmd = project / ".claude/commands/50-implement.md"
+    cmd = project / ".claude/commands/70-deploy.md"
     cmd.write_text(cmd.read_text() + LOCAL)
-    _framework_moved_on(project, ".claude/commands/50-implement.md")
+    _framework_moved_on(project, ".claude/commands/70-deploy.md")
     setup_py.update_project(project, [])
     assert LOCAL in cmd.read_text()
-    assert (project / ".claude/commands/50-implement.md.new").exists()
+    assert (project / ".claude/commands/70-deploy.md.new").exists()
 
 
 def test_no_repeat_warning_after_merge(project, capsys):

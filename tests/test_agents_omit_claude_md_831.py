@@ -30,21 +30,8 @@ GEN_MARKER = "generated from core/agents"
 OMIT_WITH_RULES = {
     "developer-agent": "schreibt Code nach freigegebener Spec; Projektregeln reichen (#831)",
     "implementation-validator": "prueft Umsetzung gegen Spec (#831)",
-    "docs-updater": "pflegt Doku nach Projektregeln (#831)",
-    "analysis-challenger": "prueft eine Analyse, schreibt nichts",
-    "bug-intake": "Aufnahme und Duplikatsuche, kein Code",
-    "test-runner": "fuehrt Tests aus; Testbefehle aus Projekt-CLAUDE.md, Geraete-Regel",
-    "user-story-planner": "Nutzerbedarf, keine Technik",
-    "bug-investigator": "entwirft Fixes; Server-Konventionen im Agenten (#848)",
-    "feature-planner": "plant Umsetzung; Server-Konventionen im Agenten (#848)",
-    "spec-writer": "legt fest, was gebaut wird; Server-Konventionen im Agenten (#848)",
 }
-OMIT_NO_RULES = {
-    "po-briefer": "Briefing aus Issue, kein Projektkontext noetig (#831)",
-    "external-validator": "absichtlich blind (nur Spec und laufende App)",
-    "fresh-eyes-inspector": "absichtlich ohne Kontext (nur Screenshot)",
-    "spec-validator": "Formpruefung einer Spec-Datei",
-}
+OMIT_NO_RULES: dict = {}  # seit #1711 leer (po-briefer, external-validator u. a. entfernt)
 EXCLUDED: dict = {  # neue Ausnahmen mit Grund eintragen
     "leitstand": "eigene Hauptsitzung (#1208), braucht CLAUDE.md, kein omitClaudeMd",
 }

@@ -353,27 +353,6 @@ def test_listener_go_still_works(tmp_path, mode):
     assert marker.read_text().strip() == str(json.loads(lock.read_text())["created"])
 
 
-# --- AC-16 ------------------------------------------------------------------
-
-def _step6(text: str) -> str:
-    m = re.search(r"### Step 6.*?(?=### Step 7)", text, re.S)
-    assert m, "Step 6 nicht gefunden"
-    return m.group(0)
-
-
-def test_command_and_skill_branch_on_autonomy():
-    """AC-16, seit #1491: Step 6 ruft auto-green in jedem Modus, fragt nie nach go."""
-    needed = ("workflow.py auto-green", "AUTO_GREEN=done", "AUTO_GREEN=human")
-    for rel in ("core/commands/50-implement.md", "skills/50-implement/SKILL.md"):
-        step = _step6((REPO_ROOT / rel).read_text())
-        for token in needed:
-            assert token in step, f"{rel}: Step 6 enthaelt '{token}' nicht"
-        assert "AUTONOMY=manual" not in step and "schreibe `go`" not in step, rel
-    res = subprocess.run([sys.executable, "scripts/sync_skills.py", "--check"],
-                         capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=120)
-    assert res.returncode == 0, f"Skill-Drift: {res.stdout!r} {res.stderr!r}"
-
-
 # --- AC-17 ------------------------------------------------------------------
 
 

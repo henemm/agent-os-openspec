@@ -752,13 +752,6 @@ def _section(text: str, heading: str) -> str:
 
 class TestDokumentation:
     def test_befehlstext_skill_sync_und_changelog(self):
-        # #825: nur Marker in der ganzen Datei, kein Überschriftsanker, keine Prosa.
-        for where, path in (("command", COMMANDS_DIR / "60-validate.md"),
-                            ("skill", SKILLS_DIR / "60-validate" / "SKILL.md")):
-            text = path.read_text(encoding="utf-8")
-            for needle in ("SUGGEST_ISSUE", "SUGGEST_SOURCE", "SUGGEST_REASON", "FOOTER="):
-                assert needle in text, (where, needle)
-
         res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
                               "--check"], capture_output=True, text=True,
                              cwd=str(REPO_ROOT), timeout=60)

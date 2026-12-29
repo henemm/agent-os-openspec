@@ -38,7 +38,7 @@ import alias_sync  # noqa: E402
 SKILLS_DIR = REPO_ROOT / "skills"
 COMMANDS_DIR = REPO_ROOT / ".claude" / "commands"
 
-FLIPPED_SKILLS = ["50-implement", "60-validate"]
+FLIPPED_SKILLS = ["70-deploy"]
 
 
 # --- AC-1: Flag-Flip in den beiden betroffenen Skills --------------------------

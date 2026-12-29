@@ -601,15 +601,13 @@ def test_risk_cli_reports_level_and_rounds(tmp_path, level, changed, rounds):
 # --------------------------------------------------------------------------
 
 TEXT_FILES = [
-    "core/commands/00-intake.md",
-    "core/commands/50-implement.md",
     "core/agents/implementation-validator.md",
     "docs/architektur.md",  # #580: Adversary System aus CLAUDE.md ausgelagert
 ]
 
 
 def test_texts_describe_risk_staging_and_skills_in_sync():
-    """AC-9: alle vier Texte verweisen auf `adversary_dialog.py risk`;
+    """AC-9: alle Texte verweisen auf `adversary_dialog.py risk`;
     `sync_skills.py --check` meldet keinen Drift.
 
     #823: Die Rundenzahl (high → 2, low → 1) sichert das Verhalten von
