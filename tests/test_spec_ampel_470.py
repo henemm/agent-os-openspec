@@ -308,69 +308,7 @@ def test_parse_ampel_everything_else_is_red():
 
 # --- AC-14 ------------------------------------------------------------------
 
-def test_fast_track_requires_briefing_in_auto_mode(inproc):
-    """AC-14: Fast Track ohne Briefing -> im Auto-Modus Fehler, im manual-Modus None."""
-    wf, root = inproc.workflow, inproc.root
-    (root / REL_SPEC).parent.mkdir(parents=True)
-    (root / REL_SPEC).write_text(SPEC_OK)
-    cfg = "po_briefing_gate:\n  skip_fast_track: true\n"
-    data = {"name": WF, "workflow_type": "feature-fast", "current_phase": "phase3_spec",
-            "spec_file": REL_SPEC, "spec_approved": False}
-
-    (root / "openspec.yaml").write_text(cfg + "autonomy:\n  mode: manual\n")
-    inproc.reset()
-    assert wf._check_po_briefing(dict(data)) is None  # Ausnahme bleibt im manual-Modus
-
-    (root / "openspec.yaml").write_text(cfg + "autonomy:\n  mode: auto\n")
-    inproc.reset()
-    err = wf._check_po_briefing(dict(data))
-    assert err and "Briefing" in err, err
-
-
 # --- AC-15 ------------------------------------------------------------------
-
-def test_next_step_auto_only_with_green_ampel(inproc):
-    """AC-15: Auto-Schritt nur bei auto + phase3_spec + Spec + gruener Ampel."""
-    wf, root = inproc.workflow, inproc.root
-
-    briefing_sha = _write_inproc_briefing(root)
-
-    def data(ampel):
-        d = {"name": WF, "workflow_type": "feature", "current_phase": "phase3_spec",
-             "spec_file": REL_SPEC}
-        if ampel is not None:
-            d["po_briefing"] = {"file": REL_BRIEFING, "ampel": ampel,
-                                "briefing_sha256": briefing_sha}
-        return d
-
-    def set_mode(mode):
-        (root / "openspec.yaml").write_text(f"autonomy:\n  mode: {mode}\n")
-        inproc.reset()
-
-    set_mode("auto")
-    assert wf.next_step(data("green")) == AUTO_STEP
-    assert wf.next_step(data("red")) == HUMAN_STEP
-    assert wf.next_step(data(None)) == HUMAN_STEP
-    no_spec = data("green")
-    del no_spec["spec_file"]
-    assert wf.next_step(no_spec) != AUTO_STEP
-
-    note = wf.status_note(data("green"))
-    assert note and AUTO_STEP in note, note
-    assert "❗" not in note, "Auto-Fall: keine ❗Du-Pflicht fuer diesen Schritt"
-
-    # Gegenprobe: ausserhalb des Auto-Falls bleibt die ❗Du-Anweisung erhalten.
-    red_note = wf.status_note(data("red"))
-    assert red_note and HUMAN_STEP in red_note and "❗" in red_note
-
-    set_mode("manual")
-    # #1497: gruene Ampel gibt auch im Modus manual selbst frei
-    assert wf.next_step(data("green")) == AUTO_STEP
-    manual_note = wf.status_note(data("green"))
-    assert manual_note and AUTO_STEP in manual_note and "❗" not in manual_note
-    red_manual = wf.status_note(data("red"))
-    assert red_manual and HUMAN_STEP in red_manual and "❗" in red_manual
-
 
 # --- AC-16 ------------------------------------------------------------------
 
@@ -409,17 +347,6 @@ def test_herdr_report_next_auto(inproc):
 
 
 # --- AC-20 ------------------------------------------------------------------
-
-def test_check_briefing_content_accepts_ampel_section():
-    """AC-20: zusaetzlicher Abschnitt `## Ampel` kippt check_briefing_content nicht."""
-    sys.path.insert(0, str(HOOKS_DIR))
-    import workflow  # noqa: PLC0415
-    assert workflow.check_briefing_content(BRIEFING_BASE) is None
-    assert workflow.check_briefing_content(_briefing("gruen")) is None
-    assert workflow.check_briefing_content(_briefing("rot")) is None
-    # Verknuepfung zur neuen Funktion: dasselbe Briefing ist als gruen lesbar.
-    assert workflow.parse_ampel(_briefing("gruen")) == "green"
-
 
 # --- AC-21 ------------------------------------------------------------------
 
@@ -461,29 +388,6 @@ def test_regression_f004_parse_ampel_hidden_and_markup_lines():
     assert parse_ampel(BRIEFING_BASE + "\n<!-- Notiz -->\n" + green) == "green"
     assert parse_ampel(BRIEFING_BASE + "\n```\nbeispiel\n```\n" + green) == "green"
     assert parse_ampel(BRIEFING_BASE + "\n```\nAmpel: rot\n```\n" + green) == "green"
-
-
-def test_regression_f005_next_step_requires_current_briefing_file(inproc):
-    """F005: next_step zeigt den Auto-Schritt nur, wenn die Briefing-Datei zum
-    registrierten Hash passt; sonst der normale Freigabe-Schritt mit ❗."""
-    wf, root = inproc.workflow, inproc.root
-    (root / "openspec.yaml").write_text("autonomy:\n  mode: auto\n")
-    inproc.reset()
-    sha = _write_inproc_briefing(root)
-    data = {"name": WF, "workflow_type": "feature", "current_phase": "phase3_spec",
-            "spec_file": REL_SPEC,
-            "po_briefing": {"file": REL_BRIEFING, "ampel": "green", "briefing_sha256": sha}}
-    assert wf.next_step(dict(data)) == AUTO_STEP
-
-    path = root / REL_BRIEFING
-    path.write_text(path.read_text() + "\nNachtrag.\n")
-    assert wf.next_step(dict(data)) == HUMAN_STEP
-    note = wf.status_note(dict(data))
-    assert note and HUMAN_STEP in note and "❗" in note, note
-
-    # Ohne registrierten Hash: ebenfalls kein Auto-Schritt.
-    no_hash = dict(data, po_briefing={"file": REL_BRIEFING, "ampel": "green"})
-    assert wf.next_step(no_hash) == HUMAN_STEP
 
 
 # --- Regressionen aus dem Adversary-Dialog (BROKEN, Runde 2) — Ursachen-Fix ---

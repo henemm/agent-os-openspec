@@ -213,21 +213,6 @@ def test_ac11_configured_phrases_follow_same_rule(tmp_path, prompt, expected):
     assert _locked(project) is expected
 
 
-def test_ac12_unsafe_state_uses_same_rule(tmp_path):
-    project = _project(tmp_path)
-    state_dir = project / ".claude" / "workflows"
-    state_dir.mkdir(parents=True)
-    target = project / "state-target.json"
-    target.write_text(json.dumps({"name": "wf-754",
-                                  "current_phase": "phase3_spec"}))
-    (state_dir / "wf-754.json").symlink_to(target)
-
-    for prompt, expected in ((INCIDENT, False), ("stop", True), ("weiter", False)):
-        note = _send(project, prompt, workflow="wf-754")
-        assert UNSAFE_WARNING in note, "_finish_unsafe() wurde nicht ausgelöst"
-        assert _locked(project) is expected, prompt
-
-
 # --------------------------------------------------------------------------
 # AC-14 / AC-15: Config, Doku, sichtbare Sperre
 # --------------------------------------------------------------------------

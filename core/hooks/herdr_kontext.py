@@ -750,26 +750,6 @@ def _beendet(binary: str, term: str) -> bool:
     return isinstance(status, dict) and status.get("state") == "finished"
 
 
-def _gesperrte_freigabe(text) -> bool:
-    """#1676: genau die von `phase_listener` gesperrte Freigabe-Eingabe (Freigabe-Wort allein,
-    auch im Umschlag `<hc from="…">…</hc>`), die Claude Code in die Zeile zuruecklegt.
-    Fail-closed: jeder Fehler gilt als fremder Text."""
-    try:
-        if not isinstance(text, str) or not text.strip() or text == _KEIN_SCHIRM:
-            return False
-        import leitstand_freigabe
-        import phase_listener
-        umschlag = leitstand_freigabe.umschlag(text)
-        if umschlag is not None:
-            text = umschlag[1]
-        elif "<hc" in text:
-            return False
-        phrases = phase_listener._load_phrases().get("approval", phase_listener.APPROVAL_PHRASES)
-        return phase_listener._is_bare_phrase(text, phrases)
-    except Exception:
-        return False
-
-
 def _senden(binary: str, term: str, text: str) -> bool:
     """`hc send`; wiederholt nur bei Exit 9 (blocked, mit --force), sonst nie (koennte
     angekommen sein)."""
@@ -958,26 +938,10 @@ def _uebernehmen(binary: str, term: str, daten: dict) -> bool:
     return neu is not None
 
 
-def _freigabe_loeschen(binary: str, term: str, marke: str,
-                       text: str) -> "tuple[str, str | None] | None":
-    """#1676: die gesperrte Freigabe-Eingabe mit genau so vielen Ruecktasten loeschen, wie sie
-    Zeichen hat (ein Aufruf), danach die Zeile neu lesen; None bei neuer Marke."""
-    with _sperre(term):
-        if _marke(term) != marke:
-            return None
-        code, fehler = _hc_lauf(binary, "keys", term, *["backspace"] * len(text))
-    _protokoll(f"{term}: gesperrte Freigabe-Eingabe in der Zeile, {len(text)} Rücktasten"
-               + (f" (hc keys Exit {code}: {fehler})" if code else ""))
-    time.sleep(min(0.5, _zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S)))
-    return _eingabe_lesen(binary, term)
-
-
 def _beobachten(binary: str, term: str, marke: str, daten: dict) -> bool:
-    """Eingabezeile beobachten: leer/Vorschlag -> leeren; gesperrte Freigabe -> einmal loeschen
-    (#1676); Text -> keine Taste, weiter beobachten, Ersatzsitzung erst nach der Ruhezeit.
-    Bildschirm ausserhalb der Sperre."""
+    """Eingabezeile beobachten: leer/Vorschlag -> leeren; Text -> keine Taste, weiter
+    beobachten, Ersatzsitzung erst nach der Ruhezeit. Bildschirm ausserhalb der Sperre."""
     ruhe, inhalt, seit = _zahl("OPENSPEC_KONTEXT_RUHE", RUHE_S), None, time.monotonic()
-    geloescht = False
     while True:
         if _abgeschaltet():
             _protokoll(f"{term}: abgebrochen, abgeschaltet")
@@ -987,12 +951,6 @@ def _beobachten(binary: str, term: str, marke: str, daten: dict) -> bool:
             if _marke(term) != marke:
                 _protokoll(f"{term}: abgebrochen, neue Marke")
                 return False
-        if art == "text" and not geloescht and _gesperrte_freigabe(neu):
-            geloescht, gelesen = True, _freigabe_loeschen(binary, term, marke, neu)
-            if gelesen is None:
-                _protokoll(f"{term}: abgebrochen, neue Marke")
-                return False
-            art, neu = gelesen
         if art != "text":
             return _leeren_oder_ersatz(binary, term, marke, daten)
         if neu != inhalt:

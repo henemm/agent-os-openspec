@@ -53,35 +53,6 @@ def test_plain_user_message_is_not_notification():
 # Unit-Tests: _matches leading_only (Verteidigung 2)
 # =====================================================================
 
-def test_matches_leading_approval_first_line():
-    """'approved' als erste Zeile → matcht mit leading_only."""
-    assert pl._matches("approved", pl.APPROVAL_PHRASES, leading_only=True) is True
-
-
-def test_matches_leading_realfall_with_trailing_note():
-    """Realfall echter User-Freigabe: Stichwort führt, Nachsatz folgt → matcht."""
-    msg = "approved (oder kann ich nicht einfach selbst weitermachen?)"
-    assert pl._matches(msg, pl.APPROVAL_PHRASES, leading_only=True) is True
-
-
-def test_matches_leading_rejects_deep_mention():
-    """Erwähnung tief im Text (Position > 120) → matcht NICHT mit leading_only."""
-    msg = (
-        "Ich habe die Implementierung fertiggestellt und saemtliche Tests laufen "
-        "gruen durch. Der Background-Agent meldet Erfolg. Bestätige mit 'approved' "
-        "oder 'freigabe' um fortzufahren."
-    )
-    # 'approved' steht jenseits der ersten 120 Zeichen
-    assert msg.lower().find("approved") > pl.LEADING_CHARS
-    assert pl._matches(msg, pl.APPROVAL_PHRASES, leading_only=True) is False
-
-
-def test_matches_leading_rejects_second_line():
-    """Stichwort erst in Zeile 2 → matcht NICHT mit leading_only."""
-    msg = "Hier ist mein Bericht.\napproved"
-    assert pl._matches(msg, pl.APPROVAL_PHRASES, leading_only=True) is False
-
-
 def test_stop_mention_deep_in_text_is_no_halt(tmp_path):
     """Ein Stop-Wort mitten im Satz ist kein Halt (#754)."""
     project, wf = _make_project(tmp_path)
@@ -89,14 +60,6 @@ def test_stop_mention_deep_in_text_is_no_halt(tmp_path):
     res = _run_listener(project, wf, prompt)
     assert res.returncode == 0, res.stderr
     assert not _stop_locked(project)
-
-
-def test_matches_leading_override_and_green():
-    assert pl._matches("go", pl.GREEN_PHRASES, leading_only=True) is True
-    assert pl._matches("override", pl.OVERRIDE_PHRASES, leading_only=True) is True
-    # Tief im Text → nicht
-    deep = "x" * 130 + " go"
-    assert pl._matches(deep, pl.GREEN_PHRASES, leading_only=True) is False
 
 
 # =====================================================================
@@ -139,14 +102,6 @@ def _wf_state(project: Path, wf_name: str) -> dict:
 def _stop_locked(project: Path) -> bool:
     lock = project / ".claude" / "stop_lock.json"
     return lock.exists() and json.loads(lock.read_text()).get("enabled") is True
-
-
-def test_integration_real_approval_sets_flag(tmp_path):
-    """Echter Freigabe-Text 'approved (...)' in erster Zeile → spec_approved=True."""
-    project, wf = _make_project(tmp_path)
-    res = _run_listener(project, wf, "approved (oder kann ich nicht einfach selbst weiter?)")
-    assert res.returncode == 0
-    assert _wf_state(project, wf).get("spec_approved") is True
 
 
 def test_integration_embedded_mention_does_not_approve(tmp_path):

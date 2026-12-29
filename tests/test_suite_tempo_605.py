@@ -29,9 +29,7 @@ PRUEFLISTE = [
     "tests/test_state_reader_source_416.py",
     # test_phase_listener_followlines_311.py (AC-12)
     "tests/test_phase_listener_go_discussion_170.py",
-    "tests/test_phase_listener_restrictions_277.py",
     "tests/test_phase_listener_keyword_guard.py",
-    "tests/test_phase_listener_dropped_approval_90.py",
     # test_bash_gate_erkennung_299.py (AC-20)
     "tests/test_git_invocation_detection.py",
     "tests/test_bash_gate_freetext_fixes_64_75.py",

@@ -349,26 +349,6 @@ def _fingerprint(root: Path, target: Path) -> dict:
     }
 
 
-@pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_phase_listener_fail_open_mit_warnung(tmp_path, richtung):
-    """AC-11: Exit 0 mit Warnung, nie Exit 2; phase_listener schreibt nichts."""
-    state = dict(FAKE_STATE, current_phase="phase3_spec", adversary_verdict="")
-    root = _sandbox(tmp_path, state=state)
-    target = _mache_unsicher(root, richtung)
-    vorher = target.read_bytes()
-
-    fehler = []
-    r = _run_hook("phase_listener.py", root,
-                  {"hook_event_name": "UserPromptSubmit", "prompt": "approved"})
-    if r.returncode != 0:
-        fehler.append(f"phase_listener: rc={r.returncode} (erwartet 0)")
-    if "verweis" not in _out(r, root).lower():
-        fehler.append(f"phase_listener: keine Warnung: {_out(r, root)[:300]!r}")
-    if target.read_bytes() != vorher:
-        fehler.append("phase_listener: State hinter dem Verweis verändert")
-    assert not fehler, f"{richtung}: {fehler}"
-
-
 def _rmw_post_bash(root: Path, monkeypatch) -> None:
     """post_bash._record_test_run, ausgelöst über den echten Hook (Subprozess)."""
     _run_hook("post_bash.py", root, {
@@ -400,30 +380,6 @@ def test_rmw_stellen_schreiben_bei_unsicherem_state_nicht_zurueck(
             if vorher[key] != nachher[key]:
                 fehler.append(f"{name}: {key} verändert")
     assert not fehler, f"{richtung}: {fehler}"
-
-
-def test_phase_listener_save_workflow_schreibt_atomar(tmp_path, monkeypatch):
-    """AC-16: _save_workflow schreibt mit neuem Inode, nicht durch den Verweis."""
-    root = _sandbox(tmp_path, state=dict(FAKE_STATE, adversary_verdict=""))
-    state = _state_path(root)
-    zweit = root / "docs" / "zweit.json"
-    os.link(state, zweit)
-    alt = zweit.read_bytes()
-    ino_vorher = os.stat(state).st_ino
-
-    _in_sandbox(monkeypatch, root)
-    pl = importlib.import_module("phase_listener")
-    monkeypatch.setattr(pl, "_root", root)
-    pl._save_workflow(dict(FAKE_STATE, current_phase="phase4_approved"), state)
-
-    fehler = []
-    if zweit.read_bytes() != alt:
-        fehler.append("Zweitname zeigt neuen Inhalt (durch den Verweis geschrieben)")
-    if json.loads(state.read_text()).get("current_phase") != "phase4_approved":
-        fehler.append("State-Pfad hat nicht den neuen Inhalt")
-    if os.stat(state).st_ino == ino_vorher:
-        fehler.append("kein neuer Inode")
-    assert not fehler, fehler
 
 
 # --------------------------------------------------------------------- #

@@ -186,40 +186,7 @@ def test_broken_config_falls_back_to_manual(inproc, monkeypatch):
 
 # --- AC-9 -------------------------------------------------------------------
 
-def test_record_approval_appends_entry(inproc, monkeypatch):
-    """AC-9: Eintrag mit gate/by/mode/at/reason/evidence, haengt an."""
-    monkeypatch.setattr(inproc.workflow, "trusted_config",
-                        lambda: {"autonomy": {"mode": "auto"}})
-    wf = inproc.workflow
-    data = {"name": "x", "approvals": []}
-    entry = wf.record_approval(data, "spec", "claude", "Grund",
-                               evidence="docs/briefings/x.md")
-    assert len(data["approvals"]) == 1
-    e = data["approvals"][0]
-    assert entry == e
-    assert (e["gate"], e["by"], e["mode"], e["reason"], e["evidence"]) == (
-        "spec", "claude", "auto", "Grund", "docs/briefings/x.md")
-    datetime.fromisoformat(e["at"])  # ISO-Zeitstempel
-
-    first = dict(e)
-    e2 = wf.record_approval(data, "green", "user", "ok")
-    assert len(data["approvals"]) == 2
-    assert data["approvals"][0] == first
-    assert data["approvals"][1]["evidence"] is None
-    assert data["approvals"][1]["gate"] == "green"
-
-
 # --- AC-10 ------------------------------------------------------------------
-
-def test_record_approval_creates_missing_list(inproc, monkeypatch):
-    """AC-10: fehlender Schluessel `approvals` wird angelegt."""
-    monkeypatch.setattr(inproc.workflow, "trusted_config", lambda: {})
-    data = {"name": "alt"}
-    inproc.workflow.record_approval(data, "spec", "user", "Grund")
-    assert isinstance(data.get("approvals"), list)
-    assert len(data["approvals"]) == 1
-    assert data["approvals"][0]["mode"] == "manual"
-
 
 # --- AC-11 ------------------------------------------------------------------
 

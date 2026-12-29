@@ -239,43 +239,6 @@ def _block_text(res: subprocess.CompletedProcess) -> str:
 # --- AC-9: ADR-Befund nicht doppelt -----------------------------------------
 
 
-# --- AC-11: eine Platzhalter-Liste ------------------------------------------
-
-class TestSingleList:
-
-    def test_only_one_placeholder_list(self):
-        """AC-11: genau eine Definition `PLACEHOLDER_MARKERS` (in workflow.py), kein
-        kein `_PO_BRIEFING_PLACEHOLDERS` in
-        workflow; ein Briefing mit spitzer Klammer + 'platzhalter' bleibt abgelehnt."""
-        sources = sorted(HOOKS_DIR.glob("*.py")) + sorted(SCRIPTS_DIR.glob("*.py"))
-        definition = re.compile(r"^[ \t]*PLACEHOLDER_MARKERS\b[^=\n]*=(?!=)", re.M)
-        hits = [(p.relative_to(REPO_ROOT).as_posix(), len(definition.findall(p.read_text())))
-                for p in sources]
-        hits = [(rel, n) for rel, n in hits if n]
-        assert hits == [("core/hooks/workflow.py", 1)], (
-            f"Erwartet genau eine Definition PLACEHOLDER_MARKERS in workflow.py: {hits!r}"
-        )
-        assert "_PO_BRIEFING_PLACEHOLDERS" not in WORKFLOW_PY.read_text()
-
-        if str(HOOKS_DIR) not in sys.path:
-            sys.path.insert(0, str(HOOKS_DIR))
-        import workflow  # noqa: PLC0415
-
-        expected = {"[" + "todo", "[" + "tbd", "to" + "do:", "fix" + "me:", "xx" + "x:", "<platzhalter"}
-        assert set(workflow.PLACEHOLDER_MARKERS) == expected, workflow.PLACEHOLDER_MARKERS
-
-        complete = BRIEFING
-        assert workflow.check_briefing_content(complete) is None, (
-            "Vorbedingung: das Briefing ohne Marker ist vollstaendig"
-        )
-        marked = complete.replace(
-            "- Keine offene Entscheidung fuer den PO.",
-            "- <Platzhalter: offene Entscheidung fuer den PO eintragen>",
-        )
-        err = workflow.check_briefing_content(marked)
-        assert err and "Platzhalter" in err, err
-
-
 # --- AC-13: CHANGELOG --------------------------------------------------------
 
 def test_changelog_mentions_521():

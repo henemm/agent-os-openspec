@@ -77,17 +77,6 @@ def _env(proj: Path) -> dict:
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_fast_track_phase4_next_is_implement():
-    wf = _wf()
-    for approvals in (None, [_approval("auto")], [_approval("po")]):
-        data = _data(approvals=approvals)
-        assert wf.next_step(data) == "/50-implement", approvals
-        assert wf.expected_footer_command(data) == f"/50-implement #{ISSUE}", approvals
-        note = wf._status_note_base(data)
-        assert note and f"Nächster Pflicht-Schritt: /50-implement #{ISSUE}" in note, note
-        assert "/40-tdd-red" not in note, note
-
-
 # --- AC-2 -------------------------------------------------------------------
 
 def test_full_process_phase4_unchanged():

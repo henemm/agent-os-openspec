@@ -161,77 +161,9 @@ def _assert_no_spec(tmp_path: Path, message: str) -> None:
 # AC-1..4: Einschraenkungen in Folgezeilen und F007-Woerter
 # --------------------------------------------------------------------------
 
-@pytest.mark.parametrize("message", ["go\nerst die Doku", "go\nnein, später"])
-def test_folgezeile_einschraenkung_setzt_keine_green_freigabe(tmp_path, message):
-    """AC-1: Einschraenkung in Folgezeile -> kein green_approved, kein Marker."""
-    _assert_no_green(tmp_path, message)
-
-
-@pytest.mark.parametrize("message", ["Approved\nspäter", "approved\nerst noch die Doku"])
-def test_folgezeile_einschraenkung_setzt_keine_spec_freigabe(tmp_path, message):
-    """AC-2: Einschraenkung in Folgezeile -> kein spec_approved, Phase bleibt."""
-    _assert_no_spec(tmp_path, message)
-
-
-@pytest.mark.parametrize("message,phase", [
-    ("go\nwarum ist das so?", "phase6_implement"),
-    ("approved\nist das so richtig?", "phase3_spec"),
-])
-def test_frage_in_folgezeile_verwirft_freigabe(tmp_path, message, phase):
-    """AC-3: Fragezeichen in Folgezeile -> keine Freigabe."""
-    if phase == "phase6_implement":
-        _assert_no_green(tmp_path, message)
-    else:
-        _assert_no_spec(tmp_path, message)
-
-
-@pytest.mark.parametrize("message",
-                         F007_MESSAGES + [m.replace(", ", "\n", 1) for m in F007_MESSAGES])
-def test_bedingungswoerter_f007_heben_freigabe_auf(tmp_path, message):
-    """AC-4: Bedingungs-/Zeitwoerter heben die Freigabe auf (Zeile 1 und
-    Folgezeile)."""
-    _assert_no_green(tmp_path, message)
-
-
 # --------------------------------------------------------------------------
 # AC-5, AC-6, AC-9: Regressionsschutz (zu streng vermeiden)
 # --------------------------------------------------------------------------
-
-@pytest.mark.parametrize("message", [
-    "go, bevorzugt Variante A",
-    "go\noncology",
-    "go\nerste Version",
-])
-def test_listenwort_als_wortteil_in_folgezeile_hebt_nicht_auf(tmp_path, message):
-    """AC-5 (Regressionsschutz): Wortgrenzen-Regel gilt auch fuer Folgezeilen."""
-    project = _make_project(tmp_path, "phase6_implement")
-    res = _run_listener(project, message)
-    assert res.returncode == 0
-    assert _state(project).get("green_approved") is True, (
-        f"{message!r} wurde zu Unrecht verworfen (stderr={res.stderr!r})"
-    )
-
-
-@pytest.mark.parametrize("message", ["approved\n(oder später?)", "approved\n(oder später?"])
-def test_klammer_in_folgezeile_bleibt_ausnahme(tmp_path, message):
-    """AC-6 (Regressionsschutz, #46): Klammer-Einschub in Folgezeile zaehlt nicht."""
-    project = _make_project(tmp_path, "phase3_spec")
-    res = _run_listener(project, message)
-    assert res.returncode == 0
-    assert _state(project).get("spec_approved") is True, (
-        f"{message!r} wurde zu Unrecht verworfen (stderr={res.stderr!r})"
-    )
-
-
-def test_leerzeile_und_zusatztext_bleibt_freigabe(tmp_path):
-    """AC-9 (Regressionsschutz): Leerzeile + Zusatztext ohne Einschraenkung."""
-    project = _make_project(tmp_path, "phase6_implement")
-    res = _run_listener(project, "go\n\nBitte Doku schreiben")
-    assert res.returncode == 0
-    assert _state(project).get("green_approved") is True, (
-        f"'go⏎⏎Bitte Doku schreiben' wurde verworfen (stderr={res.stderr!r})"
-    )
-
 
 # --------------------------------------------------------------------------
 # AC-7: Override verlangt leere Folgezeilen
@@ -269,18 +201,6 @@ def test_override_verlangt_leere_folgezeilen(tmp_path):
 # --------------------------------------------------------------------------
 # AC-8: Hinweis nennt Folgezeile als systemMessage
 # --------------------------------------------------------------------------
-
-def test_verworfen_hinweis_nennt_folgezeile_als_systemmessage(tmp_path):
-    """AC-8: stdout = ein JSON-Objekt, systemMessage nennt 'go' und die
-    Folgezeile; stderr bleibt als Spiegel gefuellt."""
-    project = _make_project(tmp_path, "phase6_implement")
-    res = _run_listener(project, "go\nerst die Doku")
-    assert res.returncode == 0
-    msg = _system_message(res).lower()
-    assert "go" in msg, f"Hinweis nennt das Stichwort 'go' nicht: {msg!r}"
-    assert "folgezeile" in msg, f"Hinweis nennt die Folgezeile nicht als Grund: {msg!r}"
-    assert res.stderr.strip(), "stderr-Spiegel der Meldung fehlt"
-
 
 # --------------------------------------------------------------------------
 # AC-10: Notification-Turn und Stop-Lock unveraendert

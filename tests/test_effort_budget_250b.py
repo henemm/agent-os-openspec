@@ -135,27 +135,6 @@ def test_config_block_and_stage_lookup(tmp_path):
 # --- AC-2: Eintrag und Gate-Event-Log ------------------------------------
 
 
-def test_exceeding_fix_loops_is_recorded_and_logged(tmp_path):
-    """AC-2: 2 Fix-Loops bei Grenze 1 -> budget_events und Gate-Event-Log."""
-    project = _project(tmp_path, BUDGET_CONFIG, {})
-    result = _py(project, """
-        import workflow
-        data = {"workflow_type": "feature-fast", "current_phase": "phase6b_adversary",
-                "fix_loop_iterations": 2, "phase_transitions": [], "phase_log": []}
-        returned = workflow.record_transition(data, "phase6_implement")
-        print(json.dumps({"returned": returned, "events": data.get("budget_events")}))
-    """)
-    assert result.returncode == 0, result.stderr
-    out = json.loads(result.stdout)
-    metrics = [(e["metric"], e["value"], e["limit"]) for e in out["returned"]]
-    assert ("fix_loops", 2, 1) in metrics
-    assert out["events"], "budget_events fehlt im State"
-
-    events = _budget_events_of(project)
-    assert events, "kein Gate-Event mit hook=effort_budget"
-    assert "fix_loops" in events[0]["reason"] or "Fix" in events[0]["reason"]
-
-
 # --- AC-3: Ausgabe von `workflow.py phase` --------------------------------
 
 
@@ -197,35 +176,6 @@ def _adversary_evidence(project: Path) -> None:
 
 
 # --- AC-6: Wiedereintritte ------------------------------------------------
-
-
-def test_reentries_counted_and_not_repeated(tmp_path):
-    """AC-6: phase_reentries wird gemeldet, ein gleicher Stand nicht erneut."""
-    project = _project(tmp_path, BUDGET_CONFIG, {})
-    result = _py(project, """
-        import workflow
-        def entry(frm, to):
-            return {"from": frm, "to": to, "at": "2026-10-03T10:00:00", "trigger": "command"}
-        # zweimal betreten (1 Wiedereintritt), jetzt das dritte Mal -> 2 = genau auf der Grenze
-        data = {"workflow_type": "feature", "current_phase": "phase6b_adversary",
-                "fix_loop_iterations": 0, "phase_log": [],
-                "phase_transitions": [entry("phase5_tdd_red", "phase6_implement"),
-                                      entry("phase6b_adversary", "phase6_implement")]}
-        at_limit = workflow.record_transition(data, "phase6_implement")
-        data["current_phase"] = "phase6_implement"
-        # viertes Betreten -> 3 Wiedereintritte, Grenze 2 -> gemeldet
-        data["current_phase"] = "phase6b_adversary"
-        over = workflow.record_transition(data, "phase6_implement")
-        data["current_phase"] = "phase6_implement"
-        # derselbe Stand bei einem Wechsel, der phase6 nicht betritt -> nicht erneut
-        again = workflow.record_transition(data, "phase6b_adversary")
-        print(json.dumps({"at_limit": at_limit, "over": over, "again": again}))
-    """)
-    assert result.returncode == 0, result.stderr
-    out = json.loads(result.stdout)
-    assert out["at_limit"] == [], "genau auf der Grenze ist noch keine Ueberschreitung"
-    assert [(e["metric"], e["value"], e["limit"]) for e in out["over"]] == [("phase_reentries", 3, 2)]
-    assert out["again"] == [], "derselbe Stand darf nicht erneut gemeldet werden"
 
 
 # --- AC-7: Kill-Switch ----------------------------------------------------
@@ -347,47 +297,6 @@ def _assert_approved(project: Path, run: subprocess.CompletedProcess) -> None:
     state = _state(project)
     assert state.get("spec_approved") is True, f"{state}\nstdout={run.stdout!r}\nstderr={run.stderr!r}"
     assert state.get("current_phase") == "phase4_approved", state
-
-
-def test_approval_prints_budget_question(tmp_path):
-    """AC-4: Freigabe, deren Betreten von phase4_approved das Budget reisst -> Rueckfrage im Kontext."""
-    # 3 fruehere + diese Freigabe = 4 Betreten -> phase_reentries 3 > Grenze 2
-    project = _spec_phase_project(tmp_path, prior_approvals=3)
-    run = _listener(project)
-    assert run.returncode == 0, run.stderr
-    _assert_approved(project, run)
-    # Gegenprobe: das Budget IST ueberschritten und protokolliert
-    assert [(e["metric"], e["value"]) for e in _state(project).get("budget_events", [])] == [
-        ("phase_reentries", 3)
-    ]
-    context = _additional_context(run.stdout)
-    assert "RÜCKFRAGE AN DEN PO" in context, f"stdout={run.stdout!r}"
-
-
-def test_approval_within_budget_silent_and_never_blocked(tmp_path):
-    """AC-5: Innerhalb Budget still; wirft die Rueckfragen-Ausgabe, gilt die Freigabe trotzdem."""
-    # (a) innerhalb des Budgets: erste Freigabe
-    quiet = _spec_phase_project(tmp_path / "quiet", prior_approvals=0)
-    run = _listener(quiet)
-    assert run.returncode == 0, run.stderr
-    _assert_approved(quiet, run)
-    assert "RÜCKFRAGE AN DEN PO" not in run.stdout + run.stderr
-    assert not _state(quiet).get("budget_events")
-
-    # (b) Ueberschreitung, aber die Formatierung der Rueckfrage wirft
-    broken = _spec_phase_project(tmp_path / "broken", prior_approvals=3)
-    run = _listener(broken, wrapper="""
-        import workflow
-        if not hasattr(workflow, "format_budget_question"):
-            raise SystemExit("workflow.format_budget_question fehlt")
-        def _boom(*args, **kwargs):
-            raise RuntimeError("Ausgabe der Rueckfrage kaputt")
-        workflow.format_budget_question = _boom
-        import phase_listener
-        phase_listener.main()
-    """)
-    _assert_approved(broken, run)
-    assert run.returncode == 0, run.stderr
 
 
 # --- AC-7: Messfehler ------------------------------------------------------

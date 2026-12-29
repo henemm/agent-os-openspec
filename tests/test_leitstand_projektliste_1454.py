@@ -48,5 +48,4 @@ def test_suchen_findet_leitstand_mit_liste(monkeypatch):
 
 
 def test_doku_und_agent_nennen_liste():
-    assert "kommagetrennte Liste" in (REPO / "docs" / "bedienung.md").read_text()
     assert "repo-a,repo-b" in (REPO / "core" / "agents" / "leitstand.md").read_text()

@@ -1,22 +1,18 @@
 #!/usr/bin/env python3
 """
-Phase Listener v3 — Consolidated UserPromptSubmit Hook
+Phase Listener — UserPromptSubmit Hook (Rückbau #1712: keine Freigabe-Wörter mehr)
 
-Replaces 6 separate hooks with 1. Listens for keywords in user messages:
+Listens for keywords in user messages:
 
-- "approved"/"freigabe"/"lgtm" → spec_approved = true
 - "stop"/"stopp" → stop-lock enable (nur wenn ein Teilsatz ein Halt ist, #754)
 - "weiter"/"continue" → stop-lock disable (nur als Aufhebung in Zeile 1, #754)
-- "override"/"ich genehmige" → override token
-- "neues ui" → is_new_ui = true
-- "go"/"green ok"/"tests ok" → green_approved = true
+- "override"/"ich genehmige" → override token (entsperrt die Schutzprüfungen eine Stunde)
 
 Exit Codes: 0 always (never blocks, only updates state)
 """
 
-from hook_utils import setup_path, find_project_root, get_user_message, get_active_workflow_name, gate_diagnostics, resolve_active_workflow, framework_disabled
-from hook_utils import pending_validation_lock_path, read_pending_validation_lock, approval_marker_path
-from hook_utils import read_state_json, atomic_write_json, atomic_write_text, UnsafeStateError
+from hook_utils import setup_path, find_project_root, get_user_message, get_active_workflow_name, framework_disabled
+from hook_utils import read_state_json, atomic_write_json, UnsafeStateError
 setup_path()
 
 import json
@@ -29,15 +25,9 @@ _root = find_project_root()
 
 # --- Defaults (overridable via config.yaml) ---
 
-APPROVAL_PHRASES = [
-    "approved", "freigabe", "lgtm", "spec ok", "genehmigt",
-    "abgenommen", "passt", "sieht gut aus",
-]
-
 STOP_PHRASES = ["stop", "stopp", "anhalten"]
 CONTINUE_PHRASES = ["weiter", "continue", "weitermachen", "fortfahren", "resume"]
 OVERRIDE_PHRASES = ["override", "ich genehmige", "genehmige", "ueberschreiben"]
-GREEN_PHRASES = ["go", "green ok", "tests ok", "gruen ok"]
 
 # Marker die AUSSCHLIESSLICH in harness-injizierten Turns vorkommen
 # (Task-Notifications von Background-Agenten, System-Reminder, Bash-Input etc.),
@@ -108,33 +98,12 @@ def _load_phrases() -> dict:
         from config_loader import load_config
         config = load_config()
         return {
-            "approval": config.get("workflow", {}).get("approval_phrases", APPROVAL_PHRASES),
             "stop": config.get("stop_lock", {}).get("stop_keywords", STOP_PHRASES),
             "continue": config.get("stop_lock", {}).get("resume_keywords", CONTINUE_PHRASES),
             "override": config.get("override_token", {}).get("keywords", OVERRIDE_PHRASES),
-            # GREEN war als einziges Set nicht konfigurierbar (Nebenbefund Issue #90):
-            # ein Projekt konnte sein Spec-Freigabewort anpassen, das GREEN-Wort nicht.
-            "green": config.get("workflow", {}).get("green_phrases", GREEN_PHRASES),
         }
     except Exception:
         return {}
-
-
-def format_phrases(phrases: list[str]) -> str:
-    """Phrasen für Meldungen: 'go' bzw. 'go', 'green ok', … (#268)."""
-    return ", ".join(f"'{p}'" for p in phrases)
-
-
-def green_phrases_text() -> str:
-    """Die in phase6 wirksamen GREEN-Phrasen als Meldungstext (#268).
-
-    Vorbild `workflow._not_approved_msg()` (#90): eine Sperrmeldung nennt nur
-    Wörter, die tatsächlich wirken — auch bei abweichender Projekt-Config.
-    """
-    phrases = _load_phrases().get("green", GREEN_PHRASES)
-    if not isinstance(phrases, list) or not phrases:
-        phrases = GREEN_PHRASES  # nie "tippt ." melden
-    return format_phrases(phrases)
 
 
 # --- Rückmeldekanal (#310) ---
@@ -149,27 +118,10 @@ def _notify(text: str) -> None:
     _NOTICES.append(text)
 
 
-def _finish(note: "str | None" = None, block_reason: "str | None" = None) -> None:
-    """Einziger Ausgabeschritt an jedem Austrittspunkt von main().
-
-    `block_reason` (#835): Nachricht nicht an die Sitzung geben (`decision: block`).
-    """
-    if block_reason:
-        out = {"decision": "block", "reason": block_reason}
-        if _NOTICES:
-            out["systemMessage"] = "\n".join(_NOTICES)
-        print(json.dumps(out, ensure_ascii=False))
-        sys.exit(0)
+def _finish() -> None:
+    """Einziger Ausgabeschritt an jedem Austrittspunkt von main()."""
     if _NOTICES:
-        out: dict = {"systemMessage": "\n".join(_NOTICES)}
-        if note:
-            out["hookSpecificOutput"] = {
-                "hookEventName": "UserPromptSubmit",
-                "additionalContext": note,
-            }
-        print(json.dumps(out, ensure_ascii=False))
-    elif note:
-        print(note)
+        print(json.dumps({"systemMessage": "\n".join(_NOTICES)}, ensure_ascii=False))
     sys.exit(0)
 
 
@@ -484,54 +436,6 @@ def _matches(message: str, phrases: list[str], leading_only: bool = False,
     return False
 
 
-def _read_active_workflow() -> tuple[dict | None, Path | None]:
-    """Read active workflow. Returns (data, file_path).
-
-    Resolution is env/settings only (via get_active_workflow_name), which is
-    session-scoped and prevents cross-session collisions when multiple Claude
-    Code instances run in parallel. No symlink fallback is used (single source
-    of truth, matching workflow.py).
-    """
-    env_name = get_active_workflow_name()
-    if not env_name:
-        return None, None
-    wf_file = _root / ".claude" / "workflows" / f"{env_name}.json"
-    # Verweis auf den State (#416): UnsafeStateError laeuft bewusst durch —
-    # main() behandelt den Fund getrennt von "kein Workflow".
-    try:
-        return read_state_json(wf_file, _root), wf_file
-    except (OSError, ValueError):
-        return None, None
-
-
-def _save_workflow(data: dict, path: Path) -> None:
-    data["last_updated"] = datetime.now().isoformat()
-    # Atomar (#416): neuer Inode, nie durch einen Verweis hindurch schreiben.
-    atomic_write_json(path, data)
-    try:  # #466: Herdr-Sidebar (display-only, fail-open, nie stdout)
-        import herdr_bridge
-        herdr_bridge.report_workflow(data)
-    except Exception:
-        pass
-    try:  # #739: Uebergabe-Datei nachziehen (fail-open, Warnung auf stderr)
-        import handoff_file
-        handoff_file.write_handoff(data)
-    except BaseException as exc:  # noqa: BLE001 - die Freigabe scheitert nie daran
-        print(f"WARNUNG: Übergabe-Datei nicht geschrieben ({type(exc).__name__}).",
-              file=sys.stderr)
-
-
-def _finish_unsafe(exc: Exception, message: str, stop: list, cont: list) -> None:
-    """Unsicherer State (#416): fail-open mit Warnung, keine Freigabe, kein Schreiben.
-
-    Nur der Not-Aus (Stop-Lock) wirkt weiter — er schraenkt ein und haengt
-    nicht am Workflow-State.
-    """
-    _apply_stop_lock(message, stop, cont)
-    _notify(f"WARNUNG: {exc} Freigaben und Phasenwechsel bleiben aus.")
-    _finish()
-
-
 def _create_override_token(workflow_name: str) -> bool:
     """True nur, wenn das Token geschrieben wurde; sonst Warnung (#425)."""
     try:
@@ -578,35 +482,6 @@ def _stop_lock_path() -> Path:
     return _root / ".claude" / "stop_lock.json"
 
 
-def _emit_status_note() -> "str | None":
-    """Statusvermerk zum aktiven Workflow (3.25.0) — zurückgeben, nicht drucken.
-
-    Bei UserPromptSubmit wird stdout dem Kontext hinzugefuegt — stderr sieht
-    Claude nicht. Ausgegeben wird der Vermerk von `_finish()`: ohne Meldungen
-    als reiner Text, mit Meldungen als `additionalContext` im JSON-Objekt (#310).
-
-    Still bei: kein Workflow, phase8_complete, defektem/unlesbarem State.
-    Fehler werden hier bewusst geschluckt — ein Statusvermerk darf niemals
-    eine Eingabe blockieren (AC-5).
-    """
-    try:
-        wf_data, wf_path = _read_active_workflow()
-        if not wf_data:
-            return None
-        from hook_utils import _STDIN_PAYLOAD
-        from workflow import remember_status_note, status_note
-        session_id = _STDIN_PAYLOAD.get("session_id")  # #740: Entprellung je Sitzung
-        note = status_note(wf_data, session_id) or None
-        if note and wf_path is not None and remember_status_note(wf_data, session_id):
-            try:  # Marker festhalten, ohne last_updated/Seitenleiste anzufassen
-                atomic_write_json(wf_path, wf_data)
-            except Exception:
-                pass
-        return note
-    except Exception:
-        return None
-
-
 def _set_stop_lock(enabled: bool) -> None:
     lock_file = _stop_lock_path()
     try:  # #422: atomar, Ordnerkette ab Worktree/Projekt geprueft
@@ -616,105 +491,10 @@ def _set_stop_lock(enabled: bool) -> None:
         _notify(f"WARNUNG: Stop-Lock nicht geschrieben: {exc}")
 
 
-# --- Freigabe-Uebergabe ohne Modell-Turn (#835) ---
-
-HANDOFF_BLOCK_REASON = "Freigabe gilt; die Umsetzung läuft in einer frischen Sitzung weiter."
-
-
-def _is_bare_phrase(message: str, phrases: list) -> bool:
-    """True, wenn die Nachricht nur aus einer Freigabe-Phrase besteht (plus Satzzeichen)."""
-    text = re.sub(r"[\s.!,;:]+$", "", message.strip()).strip().lower()
-    return bool(text) and any(text == str(p).strip().lower() for p in phrases)
-
-
-def _approval_handoff(message: str, phrases: list) -> "str | None":
-    """Startet bei `CONTEXT_HANDOFF=on` die frische Sitzung; Block-Grund bei Erfolg.
-
-    Fail-open: jeder Fehler und jeder unklare Ausgang ergibt None (Nachricht geht
-    wie heute an die laufende Sitzung, `chain` uebernimmt).
-    """
-    try:
-        if not _is_bare_phrase(message, phrases):
-            return None
-        import os
-        import workflow as _wf
-        from hook_utils import _STDIN_PAYLOAD
-        sid = (_STDIN_PAYLOAD or {}).get("session_id")
-        added = bool(sid) and not os.environ.get("CLAUDE_CODE_SESSION_ID")
-        if added:
-            os.environ["CLAUDE_CODE_SESSION_ID"] = str(sid)
-        try:
-            ctx = _wf._captured(_wf.cmd_context, [])
-        finally:
-            if added:
-                os.environ.pop("CLAUDE_CODE_SESSION_ID", None)
-        if "CONTEXT_HANDOFF=on" not in [line.strip() for line in ctx]:
-            return None
-        lines = [line.strip() for line in _wf._captured(_wf._cmd_handoff_same, True)]
-        if "STARTED=yes" in lines or "STARTED=already" in lines:
-            return HANDOFF_BLOCK_REASON
-    except Exception:
-        return None
-    return None
-
-
-def _leitstand_message(message: str):
-    """#1368: (Absender, Inhalt) eines geprüften Leitstand-Umschlags mit Spec-Freigabe, sonst
-    None (Nachricht gilt wie bisher als fremd). Abgelehnt oder `override`: Meldung, Ende."""
-    try:
-        import leitstand_freigabe as lf
-        adr, inner = lf.umschlag(message)
-    except Exception:
-        return None  # kein reiner Umschlag (umschlag() gibt None) oder Modul fehlt
-    phrases = _load_phrases()
-    if _matches(inner, phrases.get("override", OVERRIDE_PHRASES), leading_only=True,
-                max_extra_words=OVERRIDE_EXTRA_WORDS):
-        _notify(f"Override von {adr} ohne Wirkung: override gibt nur der PO.")
-        _finish(_emit_status_note())
-    if not _matches(inner, phrases.get("approval", APPROVAL_PHRASES), leading_only=True):
-        return None
-    try:
-        wf_data, _ = _read_active_workflow()
-    except UnsafeStateError:
-        return None
-    if not wf_data or wf_data.get("current_phase") != "phase3_spec" \
-            or wf_data.get("spec_approved"):
-        return None
-    projekt = lf.repo_name(_root)
-    grund = lf.pruefen(adr, projekt) if projekt else "Repo-Name nicht ermittelbar"
-    if grund:
-        _notify(f"Freigabe von {adr} ohne Wirkung: {grund}.")
-        _finish(_emit_status_note())
-    return adr, inner
-
-
-def _session_project_root() -> Path:
-    """#1498: Projekt-Root des Sitzungs-`cwd` (nach adopt_payload_cwd), ohne CLAUDE_PROJECT_DIR."""
-    from hook_utils import find_main_repo_from_worktree
-    cwd = Path.cwd()
-    main = find_main_repo_from_worktree(cwd)
-    if main is not None:
-        return main
-    for parent in [cwd] + list(cwd.parents):
-        if (parent / ".git").is_dir():
-            return parent
-    return cwd
-
-
-def _fremdes_projekt() -> bool:
-    """#1498: True, wenn der Hook-Projektordner (_root) nicht zum Ordner der Sitzung gehört."""
-    try:
-        return _session_project_root().resolve() != Path(_root).resolve()
-    except OSError:
-        return False
-
-
 # --- Main ---
 
 def main():
-    # Kein Phasen-Zustand heisst auch: kein Zuhoeren auf Freigabe-Woerter
-    # (#132). Sonst setzt ein beilaeufiges "go" oder "passt" in einem Projekt
-    # ohne Workflow Zustand, den niemand angelegt hat.
+    # Framework abgeschaltet (#132): gar nicht zuhoeren.
     if framework_disabled():
         sys.exit(0)
 
@@ -724,230 +504,30 @@ def main():
     if not message:
         sys.exit(0)
 
-    leitstand = _leitstand_message(message)  # #1368: geprüft, nur Spec-Freigabe
     # Verteidigung 1 (Issue #46): harness-injizierte Notification-Turns komplett
     # überspringen — bevor irgendeine Keyword-Verarbeitung stattfindet.
-    if not leitstand and _is_notification_turn(message):
-        # Keine Keyword-Verarbeitung (Issue #46) — der Statusvermerk liest die
-        # Nachricht aber gar nicht und traegt das Risiko nicht. Er MUSS hier
-        # raus: der Fundfall (gregor #1761) war genau so ein injizierter Turn
-        # (Loop-Aufwachen), und dort fehlte die Erinnerung an den offenen
-        # Pflicht-Schritt.
-        _finish(_emit_status_note())
+    if _is_notification_turn(message):
+        _finish()
 
     phrases = _load_phrases()
-    approval = phrases.get("approval", APPROVAL_PHRASES)
     stop = phrases.get("stop", STOP_PHRASES)
     cont = phrases.get("continue", CONTINUE_PHRASES)
     override = phrases.get("override", OVERRIDE_PHRASES)
-    green = phrases.get("green", GREEN_PHRASES)
-    if leitstand:
-        message, override, stop, cont, green = leitstand[1], [], [], [], []
-
-    try:
-        wf_data, wf_path = _read_active_workflow()
-    except UnsafeStateError as exc:
-        _finish_unsafe(exc, message, stop, cont)
-
-    # #1498: Der Workflow liegt in einem anderen Projekt als die Sitzung: keine Freigabe,
-    # kein GREEN, kein Override dafür; nur der Not-Aus (Stop-Lock) wirkt weiter.
-    if wf_data and _fremdes_projekt():
-        _apply_stop_lock(message, stop, cont)
-        if any(_matches(message, ph, leading_only=True)
-               for ph in (approval, green, override)):
-            _notify(f"WARNUNG: Der aktive Workflow '{wf_data.get('name')}' gehört zu einem "
-                    f"anderen Projekt als diese Sitzung ({_session_project_root().name}); "
-                    "Freigabe nicht gesetzt.")
-        _finish()
 
     # Override token (works even without workflow)
     override_discarded = None
     if _matches(message, override, leading_only=True, max_extra_words=OVERRIDE_EXTRA_WORDS):
-        wf_name = wf_data["name"] if wf_data else "__global__"
+        wf_name = get_active_workflow_name() or "__global__"
         if _create_override_token(wf_name):  # #425: keine falsche Erfolgsmeldung
             _notify(f"Override token created for workflow: {wf_name} {_trigger(message)}")
     else:
         override_discarded = _discard_notice(message, override, OVERRIDE_EXTRA_WORDS)
 
     # Stop-lock (#754: Halt-Teilsatz-Regel, Halt gewinnt über Aufhebung)
-    if _apply_stop_lock(message, stop, cont):
-        if override_discarded:
-            _notify(override_discarded)
-        _finish()
-
-    if not wf_data or not wf_path:
-        if override_discarded:
-            _notify(override_discarded)
-        if _matches(message, approval, leading_only=True) or _matches(message, green, leading_only=True):
-            _notify(
-                f"WARNUNG: Stichwort erkannt, aber kein auflösbarer Workflow. {gate_diagnostics()}"
-            )
-        _finish()
-
-    changed = False
-    # Eine Freigabe ist eine Nutzer-Willenserklärung: sie darf weder unbemerkt
-    # greifen (Issue #46) noch unbemerkt verfallen (Issue #90). Passt die Phase
-    # nicht, wird deshalb gewarnt statt still verworfen — aber erst am Ende und
-    # nur, wenn dieselbe Nachricht nicht über das jeweils andere Gate regulär
-    # gewirkt hat. Sonst erzeugt ein Wort, das in beiden Sets steht (im Fundprojekt
-    # ist "go" Freigabe- UND GREEN-Phrase), eine laute Falschmeldung.
-    deferred_notices: list[str] = []
+    _apply_stop_lock(message, stop, cont)
     if override_discarded:
-        deferred_notices.append(override_discarded)
-    approval_took_effect = False
-    green_took_effect = False
-    budget_note: "str | None" = None
-    block_note: "str | None" = None
-
-    # Approval
-    if _matches(message, approval, leading_only=True):
-        phase = wf_data.get("current_phase", "")
-        if phase in ("phase3_spec",) and not wf_data.get("spec_approved"):
-            try:
-                from workflow import _check_adr
-                adr_err = _check_adr(wf_data)
-            except Exception:
-                adr_err = None
-            # PO-Briefing-Gate: Freigabe nur auf Basis eines unabhängig
-            # erstellten, zur aktuellen Spec passenden Briefings. Dieselbe
-            # Toleranz wie beim ADR-Gate — ein Importfehler darf keine Freigabe
-            # verhindern, sonst kippt ein Infrastruktur-Problem in eine
-            # Blockade, die der Nutzer nicht auflösen kann.
-            try:
-                from workflow import _check_po_briefing
-                briefing_err = _check_po_briefing(wf_data)
-            except Exception:
-                briefing_err = None
-            # Spec-Inhaltspruefung des CI-Gates (#521), gleiche Toleranz.
-            try:
-                from workflow import _check_spec_content
-                spec_err = _check_spec_content(wf_data)
-            except Exception:
-                spec_err = None
-            if adr_err or briefing_err or spec_err:
-                # Alle Gründe nennen, und zwar auch Claude (additionalContext),
-                # nicht nur dem Nutzer — sonst kann niemand die Spec reparieren (#372).
-                reasons = [r for r in (adr_err, briefing_err, spec_err) if r]
-                _notify("Freigabe blockiert: " + " | ".join(reasons))
-                block_note = (
-                    "Freigabe blockiert — spec_approved NICHT gesetzt, Workflow bleibt "
-                    "in phase3_spec. Grund: " + " | ".join(reasons) + " — Spec bzw. "
-                    "Briefing korrigieren, dann den Nutzer erneut um Freigabe bitten."
-                )
-                # spec_approved NICHT setzen, current_phase bleibt phase3_spec
-            else:
-                wf_data["spec_approved"] = True
-                # Bewusst tolerant: Eine Freigabe ist eine Nutzer-Willenserklaerung und
-                # darf nicht daran scheitern, dass die Protokollierung stolpert (z.B.
-                # workflow.py nicht importierbar). Der Zustandswechsel unten laeuft
-                # deshalb auch dann, wenn hier etwas schiefgeht. Preis: ein echter Fehler
-                # bliebe unsichtbar — darum die Warnung auf stderr statt `pass`.
-                try:
-                    import workflow as _wf
-                    # Beides fuehren, nicht nur phase_log — sonst fehlt der Uebergang
-                    # phase3_spec -> phase4_approved in phase_transitions (Issue #111).
-                    # Budget-Ueberschreitung als Rueckfrage an Claude (#341).
-                    budget_note = _wf.format_budget_question(
-                        _wf.record_transition(wf_data, "phase4_approved", "approval")
-                    ) or None
-                    _wf.record_approval(  # #1368: Freigeber protokollieren
-                        wf_data, "spec", "leitstand" if leitstand else "po",
-                        _trigger(message), evidence=leitstand[0] if leitstand else None)
-                except Exception as exc:
-                    _notify(
-                        f"WARNUNG: Phasenwechsel konnte nicht protokolliert werden ({exc}). "
-                        "Freigabe gilt trotzdem."
-                    )
-                wf_data["current_phase"] = "phase4_approved"
-                changed = True
-                approval_took_effect = True
-                _notify(
-                    f"Spec approved for '{wf_data['name']}' {_trigger(message)}! "
-                    "You may now run /tdd-red"
-                )
-        elif wf_data.get("spec_approved"):
-            deferred_notices.append(
-                f"HINWEIS: Spec für '{wf_data['name']}' ist bereits freigegeben. "
-                "Zustand unverändert."
-            )
-        else:
-            # In phase6 zusätzlich nennen, was dort stattdessen wirkt (F005).
-            green_hint = (f" In {phase} gilt: {format_phrases(green)}."
-                          if phase in ("phase6_implement", "phase6b_adversary") else "")
-            deferred_notices.append(
-                f"WARNUNG: Freigabe-Stichwort '{_leading_approval_phrase(message, approval)}' "
-                f"erkannt, aber Workflow steht in '{phase or 'unbekannt'}'; Freigabe wirkt "
-                f"nur in phase3_spec.{green_hint} Zustand unverändert — Phase nachziehen "
-                "und erneut fragen, NICHT spec_approved von Hand setzen."
-            )
-    # Erkannt, aber als Erwähnung verworfen (#170) — nur melden, wo die Freigabe
-    # in dieser Phase überhaupt etwas bewirkt hätte.
-    elif (wf_data.get("current_phase") == "phase3_spec"
-          and not wf_data.get("spec_approved")):
-        discarded = _discard_notice(message, approval)
-        if discarded:
-            deferred_notices.append(discarded)
-
-    # New UI flag
-    if not leitstand and ("neues ui" in message.lower() or "new ui" in message.lower()):
-        wf_data["is_new_ui"] = True
-        changed = True
-
-    # GREEN approval
-    if _matches(message, green, leading_only=True):
-        phase = wf_data.get("current_phase", "")
-        if phase in ("phase6_implement", "phase6b_adversary"):
-            wf_data["green_approved"] = True
-            changed = True
-            green_took_effect = True
-            _notify(f"GREEN approved {_trigger(message)}.")
-            # Post-Implementation-Gate: Marker an den aktuellen Prüflauf binden (#134) —
-            # Inhalt = `created`-Wert des lebenden Locks.
-            # #422: Lock und Vermerk nur als echte eigene Datei; Fund → kein Vermerk.
-            try:
-                lock_path = pending_validation_lock_path(_root, wf_data['name'])
-                lock = read_pending_validation_lock(lock_path, _root)
-                if lock is not None and "created" in lock:
-                    approval_path = approval_marker_path(_root, wf_data['name'])
-                    atomic_write_text(approval_path, str(lock["created"]), root=_root)
-                    _notify(f"Post-implementation gate entsperrt für '{wf_data['name']}'.")
-                # Kein Lock vorhanden (Freigabe vor dem ersten Edit) → bewusst KEIN Marker,
-                # fail-closed statt Sonderfall auf der Lese-Seite.
-            except UnsafeStateError as exc:
-                _notify(f"WARNUNG: Freigabevermerk nicht geschrieben: {exc}")
-            except OSError:
-                pass
-        elif not wf_data.get("green_approved"):
-            deferred_notices.append(
-                f"WARNUNG: GREEN-Stichwort '{_leading_approval_phrase(message, green)}' "
-                "erkannt, aber Workflow steht in "
-                f"'{phase or 'unbekannt'}'; GREEN wirkt nur in phase6_implement "
-                "und phase6b_adversary. Zustand unverändert."
-            )
-    elif (wf_data.get("current_phase") in ("phase6_implement", "phase6b_adversary")
-          and not wf_data.get("green_approved")):
-        discarded = _discard_notice(message, green)
-        if discarded:
-            deferred_notices.append(discarded)
-
-    # Verworfene Stichworte melden — aber nur, wenn die Nachricht nicht ohnehin
-    # über das jeweils andere Gate regulär gewirkt hat (überlappende Phrasen-Sets).
-    if not (approval_took_effect or green_took_effect):
-        for notice in deferred_notices:
-            _notify(notice)
-
-    if changed:
-        _save_workflow(wf_data, wf_path)
-
-    # #835: erst nach dem Speichern, damit die Nachfolgerin phase4_approved liest.
-    if approval_took_effect and not budget_note and not block_note:
-        handoff_reason = _approval_handoff(message, approval)
-        if handoff_reason:
-            _finish(block_reason=handoff_reason)
-
-    # Zuletzt, damit der Vermerk den Zustand NACH einer Freigabe zeigt
-    # (phase3_spec -> phase4_approved nennt bereits /40-tdd-red).
-    _finish("\n".join(filter(None, [block_note, budget_note, _emit_status_note()])) or None)
+        _notify(override_discarded)
+    _finish()
 
 
 if __name__ == "__main__":

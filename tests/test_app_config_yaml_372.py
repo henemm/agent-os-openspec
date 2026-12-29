@@ -226,27 +226,6 @@ def _approve(root: Path) -> tuple[subprocess.CompletedProcess, dict]:
     return r, out
 
 
-def test_ac6_blocked_approval_reason_in_additional_context(tmp_path):
-    """#372 AC-6: leeres ADR-Feld → Sperrgrund als additionalContext für Claude."""
-    wf_file = _spec_phase_workflow(tmp_path, with_briefing=True)
-    _, out = _approve(tmp_path)
-    ctx = out.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert "ADR" in ctx, out
-    assert "spec_approved" in ctx and "NICHT" in ctx, ctx
-    assert json.loads(wf_file.read_text())["spec_approved"] is False
-
-
-def test_ac6_both_reasons_listed(tmp_path):
-    """#372 AC-6: scheitern ADR und Briefing, stehen beide Gründe darin."""
-    _spec_phase_workflow(tmp_path, with_briefing=False)
-    _, out = _approve(tmp_path)
-    ctx = out.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert "ADR" in ctx, ctx
-    assert "PO-Briefing" in ctx, ctx
-    sysmsg = out.get("systemMessage", "")
-    assert "ADR" in sysmsg and "PO-Briefing" in sysmsg, sysmsg
-
-
 # --- AC-7 -------------------------------------------------------------------
 
 def _top_level_keys(text: str) -> set[str]:
