@@ -337,6 +337,23 @@ def closes_hindernis(number: int, issue: "int | None", ensured: bool) -> "str | 
             "(Teil-Auslieferung: `Refs #<N>`)")
 
 
+def _has_tests_lokal(body: str) -> bool:
+    """Zeile `Tests lokal: <Befehl und Ergebnis>` im PR-Text (#1741)."""
+    return bool(re.search(r"^[ \t>*-]*Tests lokal:[ \t]*\S", body, re.IGNORECASE | re.MULTILINE))
+
+
+def ohne_ci_hindernis(number: int, state: str) -> "str | None":
+    """#1741: Ohne jede CI (`none`) nur mit `Tests lokal:`-Zeile mergen; mit CI nie ein Gate."""
+    if state != "none":
+        return None
+    body = _pr_body(number)
+    if body is not None and _has_tests_lokal(body):
+        _note("Repo ohne CI: Merge auf Basis der Zeile `Tests lokal:` im PR-Text")
+        return None
+    return ("Repo ohne CI-Workflow und im PR-Text fehlt die Zeile "
+            "`Tests lokal: <Befehl> -> <Ergebnis>`")
+
+
 def ensure_closes(number: int, issue: int, schliessen: bool = True) -> bool:
     """Schließ-Vermerk `Closes #<issue>` im PR-Text sicherstellen (#906).
 
@@ -762,6 +779,13 @@ def main(argv: "list[str] | None" = None) -> int:
         _note(f"Schließ-Vermerk `Closes #<N>` nicht belegt ({hindernis}): nicht gemergt")
         print("MERGED=no")
         ship_status("failed", f"PR {number}: Schließ-Vermerk fehlt")
+        return 1
+    hindernis = ohne_ci_hindernis(number, state)
+    if hindernis:
+        _note(f"Keine automatische Prüfung vorhanden ({hindernis}): nicht gemergt. "
+              "Tests lokal ausführen, Zeile `Tests lokal: ...` in den PR-Text, erneut ausliefern")
+        print("MERGED=no")
+        ship_status("failed", f"PR {number}: ohne CI, `Tests lokal:` fehlt")
         return 1
     gate = update_gate(number, args.timeout, args.interval)  # #1426: nacheinander ausliefern
     if gate is not None:

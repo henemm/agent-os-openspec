@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.138.3] - 2026-12-29
+
+### Fixed — ship.py führt ohne CI nicht mehr still zusammen (#1741)
+- Repos ohne CI-Workflow (Zustand `none`): Merge nur, wenn der PR-Text eine Zeile `Tests lokal: <Befehl> -> <Ergebnis>` trägt; sonst Hinweis und `MERGED=no`.
+- Repos mit CI bleiben unverändert.
+
 ## [4.138.2] - 2026-12-29
 
 ### Changed — Rückbau Teil 4c-2: alte Gate-Prüfungen aus hook_utils entfernt (#1712)
