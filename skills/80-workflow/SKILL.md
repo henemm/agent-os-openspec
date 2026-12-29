@@ -43,7 +43,7 @@ $WF write-log success|partial|reverted   # Pflicht vor finish
 $WF override-ambiguous "reason for proceeding"
 $WF finish
 $WF abandon --reason "Analyse-Vorlauf, Umsetzung in FEAT_002 abgeschlossen"
-$WF retro-list | retro [<name>]   # Slash-Command: /90-retro
+$WF retro-list | retro [<name>]
 python3 ${_H}/qa_gate.py --run [--checklist <dialog.md>]   # Testlauf, setzt Adversary-Verdict (Hintergrund: "QA Gate")
 ```
 
@@ -84,7 +84,7 @@ Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
 ℹ️ Status: Workflow `<name>` · Phase `<x>` von 8
-⚙ /80-workflow · agent-os-openspec 4.131.0
+⚙ /80-workflow · agent-os-openspec 4.132.0
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` (vorher `workflow.py waiting "…"`, danach `--clear`) oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Genaue Zeile: `workflow.py endstate`.
 
