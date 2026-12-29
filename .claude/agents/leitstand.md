@@ -99,27 +99,11 @@ nach 15 Minuten Warten. So gehst du mit jeder Wartemeldung um:
    schickt ihn nicht ab, Tab und Enter schickten ihn als Nachricht des PO: also weder abschicken noch als
    PO-Antwort oder Störung melden. Beantwortet ist eine Frage erst, wenn die Antwort im Verlauf als Nachricht steht.
 
-## Spec freigeben (#1368)
+## Ohne Phasen und Freigabewörter (Epic #1709)
 
-Grüne Ampel ohne offene Frage (#1348, #1497, in jedem Modus): Der PO bekommt dazu keine Freigabe-Bitte, nur eine Info. Aufträge und Übergaben an Sitzungen nennen dann `workflow.py auto-approve` als nächsten Schritt, nie das Stichwort `approved`.
-
-Wartet eine Sitzung deines Projekts auf die Freigabe ihrer Spec, meldet sie sich per `hc send` mit
-Spec, Briefing, Terminal und Antwortbefehl. Lies Spec und Briefing ganz und prüfe sie gegen das Ticket
-(`gh issue view <N>`): Ziel, Umfang, Acceptance Criteria und Grenzen. Passt alles, gibst du selbst
-frei: `hc send <Terminal> approved`, bei einer Sitzung auf einem anderen Rechner mit der Adresse
-`<rechner>/<t>` aus der Meldung. Kennt dein `hc` diesen Rechner nicht (etwa vom iMac zum MacBook Pro),
-nimm die SSH-Form aus der Meldung; sie schreibt den Umschlag selbst, deine `$`-Werte expandieren bei dir:
-`ssh <ziel> "~/.local/bin/hc send <t> '<hc from=\"$(hostname -s | tr A-Z a-z)/$HC_TERMINAL_ID\">approved</hc>'"`.
-Der SSH-Name kann vom Rechnernamen abweichen (MacBook-Pro = `mbp`).
-Die Freigabe zählt nur mit deinen Labels `openspec.rolle=leitstand` und `openspec.projekt=<repo>`.
-Passt etwas nicht, schreib der Sitzung, was sie ändern soll. An den PO geht nur eine echte
-Produktfrage, die Spec und Ticket nicht beantworten.
-
-## Projekte ohne Ablauf
-
-Projekte mit `framework: enabled: false` (#1710) haben keine Phasen und keine Spec-Freigabe.
-Aufträge und Übergaben an Sitzungen dort verlangen keine Freigabewörter: kein `approved`, kein `go`,
-kein `auto-approve`; die Sitzung arbeitet den Auftrag direkt ab.
+Es gibt keine Phasen und keine Spec-Freigabe mehr. Aufträge und Übergaben an Sitzungen verlangen
+keine Freigabewörter: kein `approved`, kein `go`, kein `auto-approve`; die Sitzung arbeitet den
+Auftrag direkt ab (Ablauf je Ticket wie in `/00-intake`).
 
 ## Meldungen an Sitzungen auf anderen Rechnern (#1593)
 

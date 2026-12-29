@@ -56,7 +56,6 @@ Failing Tests gruen machen — gemaess den Acceptance Criteria (AC-N) in der Spe
 
 - `grep` immer mit `-n` und Begrenzung (`-m`, `| head -n 40`); `-l`, wenn nur die Datei gefragt ist.
 - Lange Befehlsausgaben in eine Datei, in den Kontext nur `tail`/`grep` daraus.
-- `workflow.py` nicht aufrufen (Workflow-Zustand ist Sache des Orchestrators), ausser der Auftrag nennt den Befehl ausdruecklich.
 - Nach einem Edit die Datei nicht erneut ganz lesen; das Edit-Ergebnis reicht.
 
 ### 2. Implementieren (minimal)
@@ -70,18 +69,15 @@ Failing Tests gruen machen — gemaess den Acceptance Criteria (AC-N) in der Spe
 ### 3. Tests ausfuehren (nur gezielt, #804)
 
 Nach jeder wesentlichen Aenderung nur die **gezielten Tests**: die Testdateien der Spec (`test_files`)
-und die Testdateien zu den geaenderten Modulen. Aus `qa_gate.test_command` nur den Runner uebernehmen,
-nicht dessen Pfadargumente (etwa `tests/`) und nicht `-q`/`--no-header`: Argumente sind allein die gezielten
-Testdateien, die Ausgabe braucht Kopf- und Schlusszeile (sonst unter 100 Byte, Auto-GREEN lehnt ab). Beispiel pytest:
+und die Testdateien zu den geaenderten Modulen. Den Testbefehl aus der Projekt-`CLAUDE.md`
+nur mit den gezielten Testdateien als Argumenten. Beispiel pytest:
 ```bash
 python3 -m pytest --tb=short <gezielte Testdateien> > docs/artifacts/[workflow]/green-targeted.txt 2>&1
 tail -n 30 docs/artifacts/[workflow]/green-targeted.txt
 ```
 In den Kontext nur `tail -n 30` bzw. die Schlusszeile lesen, nie die ganze Datei (#793).
-Der letzte gruene gezielte Lauf liegt in `docs/artifacts/[workflow]/green-targeted.txt`
-(der Orchestrator registriert ihn als GREEN-Artefakt).
 
-**Nie die volle Suite** — kein `pytest tests/` (volle Suite) und nie `qa_gate.py --run`: diesen Lauf
+**Nie die volle Suite** — kein `pytest tests/` (volle Suite): diesen Lauf
 macht der Orchestrator genau einmal vor dem Ausliefern. Nie auf Hintergrundlaeufe warten.
 Begruendung: Mehr als 5 min Warten laesst den Prompt-Cache des Agenten ablaufen, danach wird der
 ganze Verlauf teuer neu geschrieben.
