@@ -43,7 +43,7 @@ $WF write-log success|partial|reverted   # Pflicht vor finish
 $WF override-ambiguous "reason for proceeding"
 $WF finish
 $WF abandon --reason "Analyse-Vorlauf, Umsetzung in FEAT_002 abgeschlossen"
-$WF retro-list | retro [<name>]   # Slash-Command: /90-retro
+$WF retro-list | retro [<name>]
 python3 ${_H}/qa_gate.py --run [--checklist <dialog.md>]   # Testlauf, setzt Adversary-Verdict (Hintergrund: "QA Gate")
 ```
 

@@ -101,9 +101,6 @@ def test_parser_findet_ausgabebloecke():
     assert blocks == ["Zeile A1\nZeile A2\n", "Zeile B\n"], blocks
     assert quoted_phrases("Frage „Soll ich?\" und „zweite“.") == \
         [(1, "„Soll ich?\""), (1, "„zweite“")]
-    for name in ("40-tdd-red", "50-implement", "60-validate", "10-context"):
-        text = (REPO_ROOT / "core" / "commands" / f"{name}.md").read_text(encoding="utf-8")
-        assert output_blocks(text), f"{name}.md: kein Ausgabeblock erkannt"
 
 
 # Wortlaut bewusst festgeschrieben (#817): Ausgabebloecke kommen woertlich beim PO an (kein Git-Vokabular, #597)
@@ -117,7 +114,7 @@ def test_ausgabebloecke_und_fragen_ohne_git_woerter():
     """
     treffer = _treffer()
     files = _template_files()
-    assert len(files) >= 20, files
+    assert len(files) >= 6, files
     befunde = []
     for path in files:
         rel = path.relative_to(REPO_ROOT)

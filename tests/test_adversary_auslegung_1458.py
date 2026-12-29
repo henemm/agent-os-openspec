@@ -16,17 +16,6 @@ def test_ac1_adversary_prompt_klarstellung_statt_ambiguous():
     assert "User should review F003" not in s
 
 
-def test_ac2_implement_anleitung_tech_lead_klaert():
-    for p in ("core/commands/50-implement.md", "docs/befehle/50-implement.md"):
-        s = _t(p)
-        assert "Klarstellungen" in s, p
-        assert "Tech Lead" in s, p
-        assert "Produktumfang oder sichtbar" in s, p
-        assert "zählt zum bestehenden Kontingent" in s, p
-        assert "AMBIGUOUS → User-Review" not in s, p
-        assert "AMBIGUOUS mit User-OK" not in s, p
-
-
 def test_ac3_claude_md_adversary_limit():
     s = _t("CLAUDE.md")
     assert "AMBIGUOUS → User fragen" not in s

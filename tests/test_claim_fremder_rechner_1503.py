@@ -582,22 +582,6 @@ def test_handoff_gh_lesefehler_laesst_issue_waehlbar(world, net):
 # Test Plan 6: Texte (AC-5)
 # --------------------------------------------------------------------------
 
-def test_intake_nennt_ablehnung_laufender_sitzung_auf_jedem_rechner():
-    """AC-5: 00-intake.md sagt, dass --uebernehmen eine laufende Sitzung auf jedem
-    Rechner ablehnt; skills/ ohne Drift."""
-    text = (COMMANDS_DIR / "00-intake.md").read_text(encoding="utf-8")
-    paras = [p for p in re.split(r"\n\s*\n", text) if "--uebernehmen" in p]
-    assert paras, "00-intake.md nennt --uebernehmen nicht"
-    hit = [p for p in paras
-           if re.search(r"(?i)(jede[mnr]?|alle[mn]?|anderen?)\s+Rechner", p)
-           and re.search(r"(?i)lauf|läuft", p)
-           and re.search(r"(?i)ablehn|lehnt|nicht\s+übernomm|verweiger|abgelehnt", p)]
-    assert hit, f"keine Aussage zur Ablehnung laufender Sitzungen auf jedem Rechner:\n{paras}"
-    res = subprocess.run([sys.executable, str(SYNC_SKILLS), "--check"], capture_output=True,
-                         text=True, cwd=str(REPO_ROOT), timeout=60)
-    assert res.returncode == 0, f"Skills-Drift:\n{res.stdout}\n{res.stderr}"
-
-
 def test_notizdatei_liegt_bei():
     """AC-5: changes/1503-claim-fremder-rechner.md vorhanden und nicht leer."""
     if not CHANGES_FILE.is_file():

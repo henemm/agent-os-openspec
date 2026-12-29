@@ -12,19 +12,6 @@ REPO = Path(__file__).resolve().parent.parent
 INTAKE = (REPO / "core" / "commands" / "00-intake.md").read_text(encoding="utf-8")
 
 
-def test_intake_has_bug_section_before_scoring():  # AC-1
-    # Schnittstellen der Bug-Vorpruefung: Duplikatsuche per gh-Befehl und die STOP-Marke
-    # `**STOP**` (nicht bloss "STOP": "STOPs" im Autonomie-Absatz wuerde sonst mitzaehlen).
-    for needle in ("gh issue list", "**STOP**"):
-        assert needle in INTAKE, needle
-
-
-def test_no_bug_type_and_two_start_blocks():  # AC-3
-    assert "--type bug" not in INTAKE
-    types = re.findall(r"workflow\.py start \[name\] --type (\S+)", INTAKE)
-    assert sorted(types) == ["direct", "feature", "feature-fast"]  # seit #781 drei Typen
-
-
 # Wortlaut bewusst festgeschrieben (#817): Workflow-Flags werden vom Code gelesen (--type bug existiert nicht mehr)
 def test_no_bug_fast_track_left_in_commands_or_skills():  # AC-5
     files = list((REPO / "core" / "commands").glob("*.md")) + list((REPO / "skills").glob("*/SKILL.md"))

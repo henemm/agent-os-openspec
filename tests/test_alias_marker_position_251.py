@@ -32,9 +32,9 @@ COMMANDS_DIR = REPO_ROOT / ".claude" / "commands"
 SETUP_PY = REPO_ROOT / "setup.py"
 
 # Vollkopie: ein echter Skill mit `disable-model-invocation: true`.
-# (50-implement ist seit #147 entsperrt und damit eine Weiterleitung.)
+# (00-intake ist entsperrt und damit eine Weiterleitung.)
 FULL_COPY_SKILL = "70-deploy"
-REDIRECT_SKILL = "50-implement"
+REDIRECT_SKILL = "00-intake"
 
 
 def _split_frontmatter(text: str):
@@ -168,7 +168,7 @@ def test_refresh_lifts_old_format_to_new_position(tmp_path):
 
 def test_repo_copies_carry_marker_in_new_position():
     copies = sorted(COMMANDS_DIR.glob("*.md"))
-    assert len(copies) == 15, f"Erwartet 15 versionierte Kopien, gefunden {len(copies)}"
+    assert len(copies) == 3, f"Erwartet 3 versionierte Kopien, gefunden {len(copies)}"
 
     assert alias_sync.find_stale_aliases(SKILLS_DIR, COMMANDS_DIR) == []
 

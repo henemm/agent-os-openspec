@@ -544,36 +544,3 @@ def _fenced_blocks(text: str):
     return out
 
 
-def test_ac14_validate_asks_without_no_line():
-    """AC-14: fehlt `OBSERVABLE_SURFACE=no`, wird gefragt.
-
-    GIVEN: `core/commands/60-validate.md`.
-    WHEN:  der Befehlstext gelesen wird.
-    THEN:  (a) ein fenced bash-Block ruft `workflow.py observable-surface` auf,
-           (b) der Text nennt den Marker `OBSERVABLE_SURFACE=no` und die
-           Schlussfrage an den PO.
-
-    #823: Ueberschriften-Anker, Prosawort „fehlt“ und Tabellenform gestrichen.
-    """
-    text = VALIDATE_MD.read_text(encoding="utf-8")
-
-    # (a) Pflicht-Aufruf als fenced bash-Block
-    calls = [
-        start for lang, body, start in _fenced_blocks(text)
-        if lang == "bash" and "workflow.py observable-surface" in body
-    ]
-    assert calls, (
-        "Es muss einen fenced ```bash-Block mit dem Aufruf "
-        "`workflow.py observable-surface` geben — keiner gefunden in "
-        f"{VALIDATE_MD}"
-    )
-
-    # (b) Marker, an dem die Abstufung haengt, und die Schlussfrage
-    assert "OBSERVABLE_SURFACE=no" in text, (
-        "Der Text muss die Zeichenkette `OBSERVABLE_SURFACE=no` benennen, "
-        "an der die Abstufung haengt"
-    )
-    # Wortlaut bewusst festgeschrieben (#817): die Schlussfrage geht wörtlich an den PO.
-    assert "Soll ich den Stand sichern?" in text, (
-        "Die Schlussfrage muss weiterhin woertlich im Befehlstext stehen"
-    )

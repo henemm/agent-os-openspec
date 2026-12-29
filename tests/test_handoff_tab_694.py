@@ -308,20 +308,16 @@ def _herdr_bullet(text: str) -> str:
 
 
 def test_command_texts_say_tab_and_skills_in_sync():
-    """AC-14: 80-workflow/60-validate (+ Skills) sprechen von „neuem Tab“, nicht „neuem Pane“;
+    """AC-14: 80-workflow (+ Skill) sprechen von „neuem Tab“, nicht „neuem Pane“;
     sync_skills.py --check und sync_cloud_agents.py --check ohne Drift."""
-    for name in ("80-workflow", "60-validate"):
+    for name in ("80-workflow",):
         for path in (COMMANDS_DIR / f"{name}.md", SKILLS_DIR / name / "SKILL.md"):
             text = path.read_text(encoding="utf-8")
             for bad in ("neuen Pane", "neuem Pane", "neuer Pane"):
                 assert bad not in text, (str(path), bad)
-            if name == "80-workflow":
-                line = next((l for l in text.splitlines() if "handoff --start" in l), "")
-                # #1387: kein Tab-Rueckfall mehr, nur der eigene Arbeitsbereich.
-                assert "Arbeitsbereich" in line and "Tab" not in line, (str(path), line)
-            else:
-                bullet = _herdr_bullet(text)
-                assert "Arbeitsbereich" in bullet and "Tab" not in bullet, (str(path), bullet)
+            line = next((l for l in text.splitlines() if "handoff --start" in l), "")
+            # #1387: kein Tab-Rueckfall mehr, nur der eigene Arbeitsbereich.
+            assert "Arbeitsbereich" in line and "Tab" not in line, (str(path), line)
 
     for script in ("sync_skills.py", "sync_cloud_agents.py"):
         res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / script), "--check"],

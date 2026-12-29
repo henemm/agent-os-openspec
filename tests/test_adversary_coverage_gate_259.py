@@ -719,13 +719,11 @@ def test_ac15_is_gated_code_path_matches_table(path, override, is_code):
 
 # #823: nur Schnittstellen-Token je Datei, keine Abschnittsanker, keine Prosa-Alternativen.
 @pytest.mark.parametrize("rel,tokens", [
-    ("core/commands/50-implement.md", ["required-files"]),
     ("core/agents/implementation-validator.md", ["required-files"]),
-    ("core/commands/60-validate.md", ["BROKEN", "phase6_implement"]),
     ("docs/architektur.md", ["required-files"]),
     # #1714: CLAUDE.md nach Projektvorlage ohne Phasen, daher kein Eintrag mehr.
     ("docs/WORKFLOW_GUIDE.md", ["required-files"]),
-], ids=["50-implement", "validator", "60-validate", "architektur",
+], ids=["validator", "architektur",
         "workflow-guide"])
 def test_ac16_docs_describe_coverage_gate(rel, tokens):
     text = (REPO_ROOT / rel).read_text()

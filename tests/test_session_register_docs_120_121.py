@@ -37,37 +37,3 @@ def _read(path: Path) -> str:
 # ---------------------------------------------------------------------------
 # AC-34 / AC-35 — Claim-Aufruf in beiden Intake-Dateien
 # ---------------------------------------------------------------------------
-
-@pytest.mark.parametrize("path,invocation", [
-    pytest.param(
-        COMMAND_FILE,
-        "python3 .claude/hooks/session_singleton_guard.py claim --issue",
-        id="core/commands/00-intake.md",
-    ),
-    pytest.param(
-        SKILL_FILE,
-        "python3 ${_H}/session_singleton_guard.py claim --issue",
-        id="skills/00-intake/SKILL.md",
-    ),
-])
-def test_intake_claims_issue_before_track_assessment(path, invocation):
-    """AC-34/AC-35: der Claim-Aufruf steht VOR der Track-Bewertung.
-
-    Platzierung ist Teil der AC: erst beim Workflow-Start zu claimen waere zu
-    spaet — im Fast Track entsteht nie ein Workflow, und genau dort will man
-    trotzdem wissen, wer an Issue #N sitzt.
-    """
-    text = _read(path)
-
-    assert invocation in text, (
-        f"{path.name} ruft den Claim nicht auf (erwartet: {invocation!r})"
-    )
-
-    heading_pos = text.find(TRACK_MARKER)
-    assert heading_pos != -1, f"{path.name}: Ausgabeblock {TRACK_MARKER!r} nicht gefunden"
-
-    claim_pos = text.find(invocation)
-    assert claim_pos < heading_pos, (
-        f"{path.name}: Claim-Aufruf steht hinter der Track-Bewertung "
-        f"(Position {claim_pos} vs. {heading_pos})"
-    )

@@ -285,17 +285,6 @@ def test_ac6_pruefer_anleitung_beschreibt_schreibweg():
     assert not SCAFFOLD_REDIRECT.search(text)
 
 
-@pytest.mark.parametrize("rel", ["core/commands/50-implement.md", "docs/befehle/50-implement.md"])
-def test_ac8_step8a_ohne_scaffold_und_8b_nennt_befehle(rel):
-    text = (REPO_ROOT / rel).read_text()
-    assert not SCAFFOLD_REDIRECT.search(text)
-    sec_8a = _section(text, r"^#### 8a\.", r"^#### 8b\.")
-    assert "scaffold" not in sec_8a
-    sec_8b = _section(text, r"^#### 8b\.", r"^#### 8c\.")
-    for cmd in ("anlegen", "runde", "tick", "stamp"):
-        assert re.search(rf"\b{cmd}\b", sec_8b), f"{rel} 8b: {cmd}"
-
-
 # --- Befunde der Gegenpruefung (F001-F003) -----------------------------------
 
 def _prot_mit_runde(repo):

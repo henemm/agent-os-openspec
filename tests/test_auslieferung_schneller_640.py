@@ -150,7 +150,6 @@ def test_release_workflow_installiert_xdist():
 DOC_FILES = [
     REPO_ROOT / "CLAUDE.md",
     REPO_ROOT / "docs" / "arbeitsweise.md",
-    REPO_ROOT / "core" / "commands" / "60-validate.md",
 ]
 
 
@@ -159,13 +158,3 @@ def test_doku_nennt_einzel_auslieferung_ausnahme_konsistent():
     for path in DOC_FILES:
         rel = path.relative_to(REPO_ROOT)
         assert "Einzel-Auslieferung" in path.read_text(), f"{rel}: Regel Einzel-Auslieferung fehlt"
-
-
-# --------------------------------------------------------------------------
-# AC-6: skills/60-validate ohne Drift
-# --------------------------------------------------------------------------
-
-def test_skills_60_validate_ohne_drift():
-    # #824: Wortprüfung im Generat gestrichen, die Sync-Prüfung reicht.
-    drift = sync_skills.check()
-    assert "60-validate" not in drift, "skills/60-validate/SKILL.md weicht ab"

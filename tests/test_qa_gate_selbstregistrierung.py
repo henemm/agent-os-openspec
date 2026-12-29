@@ -99,12 +99,6 @@ def test_ungueltiges_protokoll_nicht_registriert(project):
 
 
 def test_anleitung_ohne_selbststempel():
-    """AC-4: Schritt 8c der Hauptsitzung ohne add-artifact/stamp; Prüfer stempelt selbst."""
-    text = (REPO_ROOT / "core" / "commands" / "50-implement.md").read_text()
-    m = re.search(r"#### 8c\..*?(?=#### 8d)", text, re.S)
-    assert m, "Schritt 8c fehlt"
-    abschnitt = m.group(0)
-    assert "add-artifact adversary_dialog" not in abschnitt
-    assert "adversary_dialog.py stamp" not in abschnitt
+    """AC-4: Der Prüfer stempelt selbst (#1711: Schritt 8c der Phasenbefehle entfaellt)."""
     prueferdoc = (REPO_ROOT / "core" / "agents" / "implementation-validator.md").read_text()
     assert "adversary_dialog.py stamp" in prueferdoc

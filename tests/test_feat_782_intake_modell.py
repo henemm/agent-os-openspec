@@ -165,7 +165,3 @@ def test_unknown_family_full_name_lowercase(tmp_path):
     assert _kv(lines, "SWITCH") == "hint", out
 
 
-def test_intake_command_mentions_model_switch():
-    repo = Path(__file__).resolve().parent.parent
-    for path in ("core/commands/00-intake.md", "skills/00-intake/SKILL.md"):
-        assert "model-switch --start" in (repo / path).read_text(encoding="utf-8"), path

@@ -823,24 +823,6 @@ def test_cleanup_closes_on_any_mark_with_marker_never_without(tmp_path):
     assert (_kv(lines, "FOOTER") or "").startswith("⏳"), res.stdout
 
 
-# --- AC-23 ------------------------------------------------------------------
-
-RESUME_COMMANDS = ("10-context", "20-analyse", "30-write-spec", "40-tdd-red", "50-implement",
-                   "60-validate", "70-deploy", "80-workflow", "81-add-artifact", "82-test",
-                   "83-user-story", "99-reset")
-
-
-def test_command_texts_within_budget_and_use_resume():
-    """AC-23: Summe der Befehlstexte <= 84250 Bytes; der Wiedereinstieg nennt
-    `workflow.py resume` statt des Blocks find/switch/status."""
-    total = sum(p.stat().st_size for p in COMMANDS_DIR.glob("*.md"))
-    assert total <= 84250, total
-    for name in RESUME_COMMANDS:
-        text = (COMMANDS_DIR / f"{name}.md").read_text(encoding="utf-8")
-        assert "workflow.py resume" in text, name
-        assert "<NAME-aus-obigem-Output>" not in text, (name, "alter Wiedereinstieg-Block")
-
-
 # --- AC-25 ------------------------------------------------------------------
 
 def test_changelog_mentions_739_and_config_keys_only_commented():

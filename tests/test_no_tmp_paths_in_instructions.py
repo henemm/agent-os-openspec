@@ -27,7 +27,3 @@ def test_no_tmp_write_targets(path):
     assert not hits, f"{path}: /tmp-Pfade in Anleitung: {hits}"
 
 
-def test_qa_gate_output_lives_in_artifacts():
-    text = (REPO_ROOT / "core" / "commands" / "50-implement.md").read_text()
-    # #404: qa_gate.py --run schreibt fest nach docs/artifacts/<wf>/test-run-output.txt
-    assert "docs/artifacts/<workflow-name>/test-run-output.txt" in text

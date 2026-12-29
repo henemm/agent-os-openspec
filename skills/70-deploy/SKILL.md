@@ -47,7 +47,7 @@ Ohne Issue-Nummer `deploy-status` überspringen. `workflow.py deploy-status runn
 
 **a) Technischer Fehlschlag:** `deploy-status failed <N> --note "<Grund>"`, `rollback`-Zeilen dem PO **vorschlagen**. Auto-Modus mit `deploy.autonomous`: Claude behebt selbst, deployt neu (#1072).
 
-**b) Fachlicher Befund** (AC live nicht erfüllt) = **BROKEN-Pfad**: `workflow.py deploy-status failed <N> --note "<AC-N verletzt: Befund>"`, `workflow.py phase phase6_implement`, dann `/50-implement`, eine Adversary-Runde aus demselben Kontingent, `/60-validate`, ausliefern, `/70-deploy`. **Kein Korrektur-PR, kein Developer-Agent am Workflow vorbei.** Schon archiviert: neuer Workflow mit derselben Issue-Nummer (`/00-intake #<N>`).
+**b) Fachlicher Befund** (AC live nicht erfüllt) = **BROKEN-Pfad**: `workflow.py deploy-status failed <N> --note "<AC-N verletzt: Befund>"`, `workflow.py phase phase6_implement`, dann beheben, testen, ausliefern, `/70-deploy`. **Kein Korrektur-PR, kein Developer-Agent am Workflow vorbei.** Schon archiviert: neuer Workflow mit derselben Issue-Nummer (`/00-intake #<N>`).
 
 ## Haupt-Ordner nachziehen
 

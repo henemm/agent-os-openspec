@@ -17,10 +17,3 @@ def test_sperrmeldung_nennt_nachgelagert_weg(tmp_path):
     valid, msg, _kind = ad.validate_dialog_artifact_ex(str(art), file_check=t444._no_hash_check)
     assert valid is False
     assert "(nachgelagert)" in msg and "workflow.py nachweis" in msg, msg
-
-
-def test_spec_anleitung_nennt_nachgelagert():
-    """AC-3: Befehl und Agent nennen das Label für Nach-Deploy-ACs."""
-    for rel in ("core/commands/30-write-spec.md", "core/agents/spec-writer.md"):
-        text = (ROOT / rel).read_text(encoding="utf-8")
-        assert "(nachgelagert)" in text and "Deploy" in text, rel

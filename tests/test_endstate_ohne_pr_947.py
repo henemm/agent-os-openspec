@@ -20,7 +20,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW_PY = REPO_ROOT / "core" / "hooks" / "workflow.py"
-VALIDATE_DOC = REPO_ROOT / "docs" / "befehle" / "60-validate.md"
 
 ISSUE = "9470"
 WF = f"fix-{ISSUE}-ohne-pr"
@@ -213,14 +212,3 @@ def test_ac5_merged_pr_still_done(tmp_path):
     assert _kv(res.stdout, "SHIP_STATUS") == "done", res.stdout
     archived = _wf_dir(proj) / "_archive" / f"{WF}.json"
     assert json.loads(archived.read_text())["ship_status"] == "done"
-
-
-# --- AC-6 ------------------------------------------------------------------
-
-def test_ac6_validate_doc_names_skipped_for_runs_without_pr():
-    text = VALIDATE_DOC.read_text(encoding="utf-8")
-    assert "skipped" in text
-    low = text.lower()
-    assert "analyse" in low and "betrieb" in low
-    assert "kein pr" in low or "ohne pr" in low
-    assert "abgleich" in low

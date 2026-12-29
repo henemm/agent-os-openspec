@@ -228,24 +228,6 @@ def test_command_form_and_runner_are_gone(tmp_path):
 # --- AC-5 ---------------------------------------------------------------------
 
 
-# --- AC-6 ---------------------------------------------------------------------
-
-def test_context_command_and_skill_set_context_file_before_phase():
-    target = "set-field context_file docs/context/[workflow-name].md"
-    phase = "phase phase2_analyse"
-    src = (REPO_ROOT / "core" / "commands" / "10-context.md").read_text()
-    assert f"workflow.py {target}" in src, "10-context.md nennt set-field context_file nicht"
-    assert src.index(f"workflow.py {target}") < src.index(f"workflow.py {phase}"), (
-        "set-field context_file muss vor dem Phasenwechsel nach phase2_analyse stehen")
-    skill = (REPO_ROOT / "skills" / "10-context" / "SKILL.md").read_text()
-    assert target in skill, "SKILL.md nennt set-field context_file nicht"
-    assert skill.index(target) < skill.index(phase), skill
-    res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
-                          "--check"], capture_output=True, text=True,
-                         cwd=str(REPO_ROOT), timeout=60)
-    assert res.returncode == 0, f"Skill-Drift: {res.stdout}{res.stderr}"
-
-
 # --- AC-7 ---------------------------------------------------------------------
 
 def _clean(text: str) -> bool:

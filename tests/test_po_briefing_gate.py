@@ -605,14 +605,10 @@ def test_visible_section_own_limit():
     assert err is not None and "Sichtbare Änderung" in err and "131" in err
 
 
-def test_decision_structure_present_in_all_three_places():
-    """Leitstand, Briefing-Vorlage und Freigabe-Ausgabe tragen denselben Aufbau."""
-    for rel in ("core/agents/leitstand.md", "core/agents/po-briefer.md"):
-        text = (REPO_ROOT / rel).read_text()
-        assert "Heute" in text and "Danach" in text and "wegfällt" in text, rel
-    assert "Sichtbare Änderung" in (REPO_ROOT / "core/agents/po-briefer.md").read_text()
-    ws = (REPO_ROOT / "core/commands/30-write-spec.md").read_text()
-    assert "Sichtbare Änderung" in ws and "nie „so“" in ws
+def test_decision_structure_present_in_leitstand():
+    """Der Leitstand trägt den Entscheidungsaufbau Heute / Danach / wegfällt."""
+    text = (REPO_ROOT / "core/agents/leitstand.md").read_text()
+    assert "Heute" in text and "Danach" in text and "wegfällt" in text
 
 
 def test_visible_section_ae_spelling_also_limited():

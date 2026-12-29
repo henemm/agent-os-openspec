@@ -171,9 +171,9 @@ def test_ac4_start_feature_fast_ohne_hinweis(tmp_path):
 
 # --- AC-5 ---------------------------------------------------------------------
 
-@pytest.mark.parametrize("doc", [INTAKE_MD, BEDIENUNG_MD], ids=["00-intake", "bedienung"])
+@pytest.mark.parametrize("doc", [BEDIENUNG_MD], ids=["bedienung"])
 def test_ac5_doku_nennt_regel(doc):
-    """AC-5: beide Texte nennen die Regel und „im Zweifel Fast Track“."""
+    """AC-5: die Anleitung nennt die Regel und „im Zweifel Fast Track“."""
     text = doc.read_text(encoding="utf-8")
     assert REGEL in text, f"{doc.name}: „{REGEL}“ fehlt"
     assert ZWEIFEL in text, f"{doc.name}: „{ZWEIFEL}“ fehlt"

@@ -30,23 +30,12 @@ SKILLS = REPO_ROOT / "skills"
 DOCS = REPO_ROOT / "docs" / "befehle"
 ALIASES = REPO_ROOT / ".claude" / "commands"
 
-TOTAL_BUDGET = 52_100  # #1617: -5 350 /dirigent entfernt; #1615: -7 300 Rollenbefehle entfernt; #1348: +200 grüne Ampel; #1283: +650 Ticket-Zusammenfassung (00-intake, 30-write-spec); #1158: +7 300 drei Rollenbefehle, +550 Prüfbefunde; #1046: +50 Arbeitsordner (dirigent); #1006: +300 Nachprüfung 50-implement; #1012: +400 Nutzungslimit; #994: +500 Nachweis-Weg 00-intake; #967: +100 Hintergrundlauf; #902: +200 Wartefrist; #963: +700 Rechner-Abschnitt; #916: +400 Epic-Abnahme; #915: +400 Abnahme; #917: +500 Fragesitzung; #913: +200 Anstoßen; #905: +400 Phasenende 00-intake; #881: +1 700 für dirigent; #888: +200 Ortsregel; #895: +500 Dienst; vorher 50_000
+TOTAL_BUDGET = 9_500  # #1711: Phasenbefehle entfernt; nur 00-intake, 70-deploy, 80-workflow
 MAX_SINGLE = 8_000
 BUDGETS = {
-    "60-validate": 7900, "50-implement": 8000, "30-write-spec": 5500,
-    "00-intake": 6450, "20-analyse": 3000, "40-tdd-red": 2900, "10-context": 2500,
-    "80-workflow": 3800, "70-deploy": 3200, "90-retro": 1700, "01-feature": 1500,
-    "81-add-artifact": 1300, "82-test": 1300, "83-user-story": 1300, "99-reset": 1200,
+    "00-intake": 2500, "80-workflow": 3800, "70-deploy": 3200,
 }
 
-# Phasen-Befehle mit entfallendem Gerüst -> nächster Skill der Kette
-PHASE_CHAIN = {
-    "10-context": "20-analyse",
-    "20-analyse": "30-write-spec",
-    "30-write-spec": "40-tdd-red",
-    "40-tdd-red": "50-implement",
-    "50-implement": "60-validate",
-}
 # #828: SCAFFOLD-Verbote und MOVED-Saetze entfallen (AC #740 erfuellt, reine Prosa;
 # Begruendung docs/artifacts/wortlaut-doku-828/streichungen.md).
 
@@ -91,21 +80,9 @@ def test_background_link_and_moved_text():
             continue
         if f"docs/befehle/{name}.md" not in befehl(name):
             problems.append(f"{name}: Hintergrund-Verweis `docs/befehle/{name}.md` fehlt")
-    for name in ("60-validate", "50-implement", "30-write-spec", "00-intake", "40-tdd-red"):
+    for name in ("00-intake",):
         if not (DOCS / f"{name}.md").is_file():
             problems.append(f"{name}: docs/befehle/{name}.md fehlt")
-    assert not problems, "\n".join(problems)
-
-
-# --- AC-4 -------------------------------------------------------------------
-
-def test_scaffold_removed_summary_kept():
-    """#828: nur noch die Schnittstelle `workflow.py chain <naechster>` je Phase."""
-    problems = []
-    for name, nxt in PHASE_CHAIN.items():
-        text = befehl(name)
-        if not re.search(rf"workflow\.py chain `?/?{re.escape(nxt)}\b", text):
-            problems.append(f"{name}: Phasenende ruft `workflow.py chain {nxt}` nicht auf")
     assert not problems, "\n".join(problems)
 
 

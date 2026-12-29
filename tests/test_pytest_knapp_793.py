@@ -28,15 +28,8 @@ def test_kein_verboser_pytest_lauf_im_kontext():
 
 
 def test_standardaufrufe_nennen_knappe_optionen():
-    for rel in ("core/commands/40-tdd-red.md", "core/agents/implementation-validator.md",
-                "core/agents/test-runner.md", "docs/arbeitsweise.md"):
+    for rel in ("core/agents/implementation-validator.md", "docs/arbeitsweise.md"):
         assert KNAPP in _read(rel), rel
-
-
-def test_gesamtlauf_einmal_je_phase():
-    """#823: statt Prosa „einmal je Phase“ steht der Gesamtlauf-Aufruf genau einmal (Step 8d)."""
-    calls = _read("core/commands/50-implement.md").count("hooks/qa_gate.py --run")
-    assert calls == 1, f"50-implement.md ruft qa_gate.py --run {calls}x auf, erwartet genau 1x"
 
 
 def test_qa_gate_hinweis_nennt_knappen_aufruf():

@@ -318,30 +318,6 @@ def test_ship_dry_run_with_branch_flag_from_default(tmp_path):
 
 # --- Befehle, Config, Doku -------------------------------------------------------
 
-@pytest.mark.parametrize("name,follow", [("10-context.md", "20-analyse"), ("20-analyse.md", "30-write-spec"),
-                                         ("30-write-spec.md", "40-tdd-red"), ("40-tdd-red.md", "50-implement"),
-                                         ("50-implement.md", "60-validate")])
-def test_phase_commands_stop_chain_at_context_cut(name, follow):
-    # #740 (Regel c): die Kontext-Prüfung steckt in `workflow.py chain` (CHAIN=stop bei
-    # CONTEXT_STOP=on, nur Modus manual); der Befehl beendet dann mit der ❗Du-Zeile.
-    text = (COMMANDS / name).read_text()
-    para = next(p for p in text.split("\n\n") if f"workflow.py chain {follow}" in p)
-    assert "`stop`" in para
-    assert f"❗ Du: `/{follow} #<N>`" in para
-
-
-def test_lookup_rule_in_context_and_implement():
-    for name in ("10-context.md", "50-implement.md"):
-        text = (COMMANDS / name).read_text()
-        # #825: nur der Befehl `workflow.py batch`, keine Prosa.
-        assert "workflow.py batch" in text, name
-
-
-def test_validate_offers_ship_script():
-    text = (COMMANDS / "60-validate.md").read_text()
-    assert "ship.py" in text and "--merge squash" in text and "FAILED_CHECKS=" in text
-
-
 def test_config_yaml_has_context_budget_section():
     import yaml
     cfg = yaml.safe_load((REPO / "config.yaml").read_text())

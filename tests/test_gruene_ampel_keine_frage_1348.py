@@ -85,9 +85,6 @@ def test_verwerfen_meldung_nennt_das_einschraenkende_wort():
     assert notice and "'aber'" in notice and "approved" in notice
 
 
-def test_befehlstext_und_leitstand_nennen_auto_approve():
-    cmd = (REPO_ROOT / "core/commands/30-write-spec.md").read_text()
-    assert "Ampel grün" in cmd and "den PO nicht um `approved` bitten" in cmd
-    assert "Keine offene Frage, nur Bestätigung" not in cmd  # #1497
+def test_leitstand_nennt_auto_approve():
     lei = (REPO_ROOT / "core/agents/leitstand.md").read_text()
     assert "Grüne Ampel ohne offene Frage" in lei and "auto-approve" in lei

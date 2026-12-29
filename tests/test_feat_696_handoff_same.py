@@ -556,30 +556,8 @@ def test_prompt_contains_all_building_blocks(tmp_path):
 
 # --- AC-15 ------------------------------------------------------------------
 
-CHAIN = [("10-context", "20-analyse"), ("20-analyse", "30-write-spec"),
-         ("30-write-spec", "40-tdd-red"), ("40-tdd-red", "50-implement"),
-         ("50-implement", "60-validate")]
-
-
-def test_phase_commands_describe_handoff_and_skills_in_sync():
-    """AC-15: Befehlstexte 10-50 (+ Skills) verlangen bei CONTEXT_HANDOFF=on `handoff --same --start`,
-    bei yes/already Antwort beenden, bei no Kette wie bisher; CONTEXT_STOP-Regel unveraendert;
-    keine Drift."""
-    # #740 (Regel c): `handoff --same --start` bei CONTEXT_HANDOFF=on und die
-    # CONTEXT_STOP-Regel laufen in `workflow.py chain <follow>` (CHAIN=handoff bei
-    # STARTED=yes/already, sonst Kette wie bisher; tests/test_chain_740.py). Der Befehl
-    # hat genau einen Phasenende-Absatz: `handoff` -> Turn mit ⏳ beenden, `stop` -> ❗Du.
-    for name, follow in CHAIN:
-        for path in (COMMANDS_DIR / f"{name}.md", SKILLS_DIR / name / "SKILL.md"):
-            text = path.read_text(encoding="utf-8")
-            paras = [p for p in text.split("\n\n")
-                     if re.search(rf"(?:workflow\.py|\$WF) chain {re.escape(follow)}\b", p)]
-            assert len(paras) == 1, (str(path), len(paras))
-            para = paras[0]
-            assert "`handoff`" in para and "⏳" in para, (str(path), para)
-            assert f"`{follow}`" in para, (str(path), para)
-            assert "`stop`" in para and f"❗ Du: `/{follow} #<N>`" in para, (str(path), para)
-
+def test_skills_and_cloud_agents_in_sync():
+    """AC-15 (#1711: Wortlaut der Phasenbefehle entfallen, Rest: keine Drift)."""
     for script in ("sync_skills.py", "sync_cloud_agents.py"):
         res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / script), "--check"],
                              capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=60)

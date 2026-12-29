@@ -23,7 +23,7 @@ sys.path.insert(0, str(REPO_ROOT / "core" / "hooks"))
 
 from alias_sync import alias_content  # noqa: E402
 
-ALIAS = "10-context"
+ALIAS = "00-intake"
 TAG_A = "agent-os-openspec--v9.9.9"
 TAG_B = "agent-os-openspec--v9.9.8"
 SHA_A = "a" * 40

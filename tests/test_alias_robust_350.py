@@ -136,30 +136,30 @@ _SKILL_TEXT = (
 
 def test_stale_und_removed_finden_trotz_unlesbarer_datei(tmp_path):
     skills = tmp_path / "skills"
-    for name in ("10-context", "20-analyse", "30-spec"):
+    for name in ("70-deploy", "80-workflow", "00-intake"):
         (skills / name).mkdir(parents=True)
-    (skills / "10-context" / "SKILL.md").write_text(_SKILL_TEXT)
-    (skills / "20-analyse" / "SKILL.md").write_text(_SKILL_TEXT)
+    (skills / "70-deploy" / "SKILL.md").write_text(_SKILL_TEXT)
+    (skills / "80-workflow" / "SKILL.md").write_text(_SKILL_TEXT)
     # SKILL.md selbst unlesbar
-    (skills / "30-spec" / "SKILL.md").write_bytes(BAD_BYTES)
+    (skills / "00-intake" / "SKILL.md").write_bytes(BAD_BYTES)
 
     cmd = _commands(tmp_path / "scope")
     # veralteter markierter Alias: Vollkopie einer aelteren Fassung
     stale_text = alias_sync.alias_content(
-        "10-context", _SKILL_TEXT.replace("aktuellen", "alten"))
+        "70-deploy", _SKILL_TEXT.replace("aktuellen", "alten"))
     assert alias_sync.is_alias_file(stale_text)
-    (cmd / "10-context.md").write_text(stale_text)
+    (cmd / "70-deploy.md").write_text(stale_text)
     # Alias-Datei mit Skill-Namen, aber nicht UTF-8
-    (cmd / "20-analyse.md").write_bytes(BAD_BYTES)
+    (cmd / "80-workflow.md").write_bytes(BAD_BYTES)
     # markierter Alias zu einem Skill mit unlesbarer SKILL.md
-    (cmd / "30-spec.md").write_text(_new_format_redirect("30-spec"))
+    (cmd / "00-intake.md").write_text(_new_format_redirect("00-intake"))
     (cmd / "kaputt.md").write_bytes(BAD_BYTES)
     # markierter Alias eines entfernten Befehls
     removed_alias = cmd / "00-bug.md"
     removed_alias.write_text(_new_format_redirect("00-bug"))
 
     stale = alias_sync.find_stale_aliases(skills, cmd, None)
-    assert stale == ["10-context"]
+    assert stale == ["70-deploy"]
     assert alias_sync.find_removed_aliases(cmd) == [removed_alias]
 
     # 00-bug.md selbst nicht UTF-8: kein Absturz, kein Treffer
@@ -266,10 +266,10 @@ def test_command_aliases_skips_unreadable_file(home, tmp_path):
     proj = tmp_path / "proj"
     cmds = proj / ".claude" / "commands"
     cmds.mkdir(parents=True)
-    bad = cmds / "50-implement.md"
+    bad = cmds / "70-deploy.md"
     bad.write_bytes(BAD_BYTES)
     r = _run_setup(home, str(proj), "--command-aliases")
     assert r.returncode == 0, r.stdout + r.stderr
     assert bad.read_bytes() == BAD_BYTES, "unlesbare Datei nie ueberschreiben"
-    assert "50-implement.md (unlesbar)" in r.stdout
-    assert (cmds / "60-validate.md").exists(), "die uebrigen Aliase entstehen trotzdem"
+    assert "70-deploy.md (unlesbar)" in r.stdout
+    assert (cmds / "80-workflow.md").exists(), "die uebrigen Aliase entstehen trotzdem"

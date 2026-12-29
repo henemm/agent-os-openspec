@@ -514,32 +514,6 @@ def test_token_report_spalte_weg(tmp_path, capsys):
                 assert rest and rest[0] == way, f"md={md}: {label}: {row!r}"
 
 
-# --- AC-12 --------------------------------------------------------------------
-
-def _intake_sources():
-    return [pytest.param(p, id=f"{p.parent.name}/{p.name}")
-            for p in (COMMANDS / "00-intake.md", SKILLS / "00-intake" / "SKILL.md")]
-
-
-@pytest.mark.parametrize("path", _intake_sources())
-def test_intake_nennt_direkt_kriterien_und_upgrade(path):
-    """AC-12.
-    GIVEN Befehlstext /00-intake und Skill
-    WHEN  geprüft
-    THEN  genau drei Start-Blöcke (direct, feature, feature-fast) und der Aufruf
-          `workflow.py upgrade` (Schnittstellen, keine Prosa; #827). Die Direkt-Kriterien
-          belegt test_grenze_30_zeilen_app_code, die Leitplanken
-          test_leitplanken_bleiben_fuer_direkt am Verhalten.
-    """
-    text = path.read_text(encoding="utf-8")
-
-    types = re.findall(r"(?:workflow\.py|\$WF) start \[name\] --type (\S+)", text)
-    assert sorted(types) == ["direct", "feature", "feature-fast"], types
-
-    assert "workflow.py upgrade" in text or "$WF upgrade" in text, (
-        "Hinweis auf workflow.py upgrade fehlt")
-
-
 # --- Gegenprüfung (BROKEN): F001-F004 ------------------------------------------
 
 def _lines(n: int, prefix: str = "x") -> str:

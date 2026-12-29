@@ -76,62 +76,6 @@ def _section(text: str, heading_start: str) -> str:
     raise AssertionError(f"Abschnitt {heading_start!r} fehlt")
 
 
-# --- AC-1 ---------------------------------------------------------------------
-
-@pytest.mark.parametrize("path", _params("00-intake"))
-def test_intake_nennt_risikofragen_und_standard(path):
-    """AC-1: je Risikofrage eine Zeile `<Frage>: Ja|Nein` im Ausgabeformat."""
-    text = _text(path)
-    # Wortlaut bewusst festgeschrieben (#817): Zeilenformat der Intake-Bewertung geht an den PO
-    for term in RISK_TERMS:
-        assert re.search(rf"^{term}: (Ja|Nein)\b", text, re.M), (
-            f"Ausgabeformat: Zeile '{term}: Ja|Nein' fehlt")
-
-
-# --- AC-2 ---------------------------------------------------------------------
-
-@pytest.mark.parametrize("path", _params("00-intake"))
-def test_intake_process_mode_und_score_rueckfall(path):
-    """AC-2: Aufruf `workflow.py process-mode` und Rückfallregel INTAKE_RULE=score
-    (Ausgabe von process-mode, vom Befehl gelesen)."""
-    text = _text(path)
-    assert _has_cmd(text, "process-mode"), "Aufruf 'workflow.py process-mode' fehlt"
-    assert "INTAKE_RULE=score" in text, "Rückfallregel INTAKE_RULE=score fehlt"
-
-
-# --- AC-3 ---------------------------------------------------------------------
-
-@pytest.mark.parametrize("path", _params("60-validate"))
-def test_validate_ein_agent_und_testlauf_im_hauptkontext(path):
-    """AC-3: Testlauf qa_gate.py --run im Hauptkontext, keine der vier alten Beschreibungen.
-    Seit #795 startet Step 1 gar keinen Agenten mehr (der SPEC UND SCOPE CHECK entfiel)."""
-    text = _text(path)
-    step1 = _section(text, "### Step 1")
-    assert step1.count("Agent(") == 0, (
-        f"Step 1 startet {step1.count('Agent(')} Agenten statt keinem (#795)")
-    assert "qa_gate.py --run" in step1, "Testlauf 'qa_gate.py --run' im Hauptkontext fehlt"
-
-    for name in OLD_AGENTS:
-        assert f'description="{name}"' not in text, f"alter Agent {name!r} steht noch im Text"
-    assert not re.search(r"TEST CHECK|SPEC COMPLIANCE|REGRESSION CHECK|(?<!UND )SCOPE CHECK",
-                         step1), "alte Agent-Beschreibung steht noch in Step 1"
-
-
-# --- AC-4 ---------------------------------------------------------------------
-
-def test_vier_agenten_nur_in_hintergrund_doku():
-    """AC-4: die vier alten Agenten stehen in docs/befehle/60-validate.md (ohne
-    Überschriften-Anker); der Befehl verweist dorthin."""
-    text = doku("60-validate")
-    for name in OLD_AGENTS:
-        assert f'description="{name}"' in text, f"{name!r} fehlt in docs/befehle/60-validate.md"
-    for path in _sources("60-validate"):
-        text = _text(path)
-        assert "VALIDATE_AGENTS=full" in text, f"{path}: Verweis für VALIDATE_AGENTS=full fehlt"
-        assert "docs/befehle/60-validate.md" in text, f"{path}: Verweis auf die Doku fehlt"
-        assert _has_cmd(text, "process-mode"), f"{path}: Aufruf 'workflow.py process-mode' fehlt"
-
-
 # --- Helfer: CLI ----------------------------------------------------------------
 
 def _project(tmp_path: Path, config_text=None) -> Path:

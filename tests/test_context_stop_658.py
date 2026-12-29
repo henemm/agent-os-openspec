@@ -374,27 +374,3 @@ def test_post_bash_note_wording_per_variant(tmp_path):
     root = _project(tmp_path / "manual-herdr-clear", HERDR_AUTO_CLEAR_ON)
     _assert_stop_wording(_post_bash_note(root, _env(root, autonomy="manual", herdr=True)),
                          "manual mit Herdr-Auto-Clear")
-
-
-# --- AC-8: Befehlstexte 10 bis 50 lesen CONTEXT_STOP --------------------------------
-
-CHAIN = [("10-context", "20-analyse"), ("20-analyse", "30-write-spec"),
-         ("30-write-spec", "40-tdd-red"), ("40-tdd-red", "50-implement"),
-         ("50-implement", "60-validate")]
-
-
-@pytest.mark.parametrize("name,follow", CHAIN)
-def test_phase_commands_read_context_stop(name, follow):
-    """#740 (Regel c): der CONTEXT_STOP-Absatz ist Code geworden. `workflow.py chain <follow>`
-    liest `context` und meldet `CHAIN=stop` bei CONTEXT_STOP=on (Modus manual, Schwelle
-    Default 100.000 Token, tests/test_chain_740.py); der Befehl beendet dann den Turn mit
-    der ❗Du-Zeile `/<follow> #<N>` statt den Skill selbst aufzurufen.
-    #825: ohne Absatzzählung und ohne Phrase „Skill `x`“; nur Schnittstellen."""
-    for path in (COMMANDS / f"{name}.md", SKILLS / name / "SKILL.md"):
-        text = path.read_text(encoding="utf-8")
-        call = re.search(rf"(?:workflow\.py|\$WF) chain {re.escape(follow)}\b", text)
-        assert call, (path, f"`workflow.py chain {follow}` fehlt")
-        assert "`stop`" in text[call.start():], (path, "Zustand `stop` nach dem chain-Aufruf fehlt")
-        assert f"❗ Du: `/{follow} #<N>`" in text, (path, "❗Du-Zeile fehlt")
-        # Halt-Ausloeser ist nicht mehr CONTEXT_CUT=on (Marker)
-        assert "CONTEXT_CUT=on" not in text, path
