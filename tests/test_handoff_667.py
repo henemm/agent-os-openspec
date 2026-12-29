@@ -501,39 +501,6 @@ def test_mark_validation_and_normalize(tmp_path):
 
 # --- AC-9 -------------------------------------------------------------------
 
-def test_command_texts_mention_handoff():
-    """AC-9: 70-deploy nennen handoff, create_session, --mark cloud, --start."""
-    for name in ("70-deploy",):
-        for path in (COMMANDS_DIR / f"{name}.md", SKILLS_DIR / name / "SKILL.md"):
-            # #825: Schnittstellen-Token im ganzen Befehlstext, ohne Prosa-Abschnittsschnitt.
-            text = path.read_text(encoding="utf-8")
-            for needle in ("workflow.py handoff", "create_session", "handoff --mark cloud",
-                           "handoff --start", "/00-intake #M"):
-                assert needle in text, (str(path), needle)
-
-    wf_cmd = (COMMANDS_DIR / "80-workflow.md").read_text(encoding="utf-8")
-    assert "handoff" in wf_cmd, "80-workflow.md dokumentiert `handoff` nicht"
-    assert "--mark" in wf_cmd and "--start" in wf_cmd, "80-workflow.md: Optionen fehlen"
-
-    res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
-                          "--check"], capture_output=True, text=True, cwd=str(REPO_ROOT),
-                         timeout=60)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-
 
 # --- AC-10 ------------------------------------------------------------------
 
-def test_endstate_unchanged(tmp_path):
-    """AC-10: endstate-Zeile „aus deinem Auftrag“ unveraendert."""
-    for label, autark, kind, line in (("autark", True, "waiting", WAIT_548),
-                                      ("manual", False, "you", YOU_548)):
-        proj = _project(tmp_path / label, issues=((547, "done"), (548, "open")), autark=autark)
-        herdr = _fake_herdr(tmp_path / label)
-        env = _env(proj, remote=True, claude=True, herdr=herdr)
-        res = subprocess.run([sys.executable, str(proj / ".claude" / "hooks" / "workflow.py"),
-                              "endstate"], capture_output=True, text=True, env=env,
-                             cwd=str(proj), timeout=60)
-        assert res.returncode == 0, (label, res.stdout, res.stderr)
-        lines = res.stdout.splitlines()
-        assert _kv(lines, "ENDSTATE") == kind, (label, res.stdout)
-        assert _kv(lines, "FOOTER") == line, (label, res.stdout)

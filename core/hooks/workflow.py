@@ -369,8 +369,7 @@ def _second_broken(data: dict) -> bool:
 
 
 # Direkt-Weg (#781): Freitext-Schritt in phase6_implement, Zeilengrenze fuer Phase 8.
-DIRECT_STEP = ("Änderung und Tests (qa_gate.py --run), dann "
-               "workflow.py phase phase8_complete")
+DIRECT_STEP = "Änderung und Tests, dann ausliefern"
 
 
 def _valid_step_override(data: dict, phase: str) -> "str | None":

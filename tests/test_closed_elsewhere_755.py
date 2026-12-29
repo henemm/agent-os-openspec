@@ -109,33 +109,8 @@ def _call(wf, name, args, capsys):
 
 # --- AC-1 ------------------------------------------------------------------
 
-def test_ac1_reconcile_suggests_closed_elsewhere(proj, monkeypatch, capsys):
-    root, wf, _ = proj
-    _mock(monkeypatch, wf, "ja", "ja")
-    before = _state_file(root).read_bytes()
-    code, out, err = _call(wf, "reconcile", [], capsys)
-    assert code == 0, err
-    kv = _kv(out)
-    assert kv.get("ISSUE_CLOSED") == "ja"
-    assert kv.get("SUGGEST_COMMAND") == "workflow.py closed-elsewhere"
-    assert kv.get("SUGGEST_STEP") == "-"
-    assert _state_file(root).read_bytes() == before
-
 
 # --- AC-2 ------------------------------------------------------------------
-
-@pytest.mark.parametrize("issue,pr", [("nein", "ja"), ("ja", "nein"), ("unbekannt", "ja")])
-def test_ac2_reconcile_no_suggestion_otherwise(proj, monkeypatch, capsys, issue, pr):
-    root, wf, _ = proj
-    _mock(monkeypatch, wf, issue, pr)
-    data = json.loads(_state_file(root).read_text())
-    code, out, err = _call(wf, "reconcile", [], capsys)
-    assert code == 0, err
-    kv = _kv(out)
-    assert kv.get("ISSUE_CLOSED") == issue
-    assert "SUGGEST_COMMAND" not in kv
-    assert kv.get("SUGGEST_PHASE") == "phase6_implement"
-    assert kv.get("SUGGEST_STEP") == (wf.next_step(data) or "-")
 
 
 def test_ac2_issue_closed_unknown_on_gh_error(proj, monkeypatch):
@@ -156,49 +131,9 @@ def test_ac2_issue_closed_unknown_on_gh_error(proj, monkeypatch):
 
 # --- AC-3 ------------------------------------------------------------------
 
-def test_ac3_closed_elsewhere_archives(proj, monkeypatch, capsys):
-    root, wf, released = proj
-    _mock(monkeypatch, wf, "ja", "ja")
-    code, out, err = _call(wf, "closed-elsewhere", [], capsys)
-    assert code == 0, err
-    assert not _state_file(root).exists()
-    assert not (root / ".claude" / "workflows" / ".active").is_symlink()
-    archived = json.loads(_archive_file(root).read_text())
-    assert archived["status"] == "completed_elsewhere"
-    assert archived["status"] not in ("abandoned", "complete", "completed")
-    assert "abandon_reason" not in archived
-    assert released == [WF_NAME]
-
 
 # --- AC-4 ------------------------------------------------------------------
-
-@pytest.mark.parametrize("issue,pr", [("nein", "ja"), ("ja", "nein"),
-                                      ("unbekannt", "ja"), ("ja", "unbekannt")])
-def test_ac4_closed_elsewhere_blocked(proj, monkeypatch, capsys, issue, pr):
-    root, wf, released = proj
-    _mock(monkeypatch, wf, issue, pr)
-    before = _state_file(root).read_bytes()
-    code, out, err = _call(wf, "closed-elsewhere", [], capsys)
-    assert code == 1
-    assert "BLOCKED:" in err
-    assert _state_file(root).read_bytes() == before
-    assert (root / ".claude" / "workflows" / ".active").is_symlink()
-    assert not _archive_file(root).exists()
-    assert released == []
 
 
 # --- AC-5 ------------------------------------------------------------------
 
-def test_ac5_abandon_unchanged(proj, monkeypatch, capsys):
-    root, wf, released = proj
-    code, out, err = _call(wf, "abandon", [], capsys)
-    assert code == 1
-    assert _state_file(root).exists()
-    code, out, err = _call(wf, "abandon", ["--reason", "kein Bedarf"], capsys)
-    assert code == 0, err
-    assert "abandoned" in out
-    assert not _state_file(root).exists()
-    archived = json.loads(_archive_file(root).read_text())
-    assert archived["status"] == "abandoned"
-    assert archived["abandon_reason"] == "kein Bedarf"
-    assert released == [WF_NAME]

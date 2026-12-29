@@ -139,69 +139,8 @@ def _sidebar(proj: Path, data: dict) -> dict:
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_waiting_trailing_dot_and_observable_surface_unchanged(tmp_path):
-    wf = _wf()
-    # Endzeilen-Helfer schneidet den Schlusspunkt ab; die Auskunft hat ihren eigenen
-    assert wf._one_line("CI.") == "CI", wf._one_line("CI.")
-    assert hasattr(wf, "_flat_line"), "zweite _one_line soll _flat_line heissen"
-    assert wf._flat_line("a.\n  b.") == "a. b.", wf._flat_line("a.\n  b.")
-
-    # In-Process: waiting_on mit Schlusspunkt -> kein doppelter Punkt
-    es = wf.end_state(_data(phase="phase6_implement", waiting_on="CI."))
-    assert es["line"] == f"⏳ Läuft noch: CI{WAIT_TAIL}", es
-    assert ".." not in es["line"], es
-
-    # CLI: waiting "CI." -> endstate FOOTER ohne doppelten Punkt
-    proj = _project(tmp_path, None, active=_data(phase="phase6_implement"))
-    res = _cli(proj, "waiting", "CI.")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    res = _cli(proj, "endstate")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _kv(res.stdout, "ENDSTATE") == "waiting", res.stdout
-    footer = _kv(res.stdout, "FOOTER")
-    assert footer == f"⏳ Läuft noch: CI{WAIT_TAIL}", footer
-    assert ".." not in footer, footer
-
-    # observable-surface liefert unveraendert genau fuenf Zeilen
-    subprocess.run(["git", "init", "-q", "."], cwd=proj, check=True)
-    res = _cli(proj, "observable-surface")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines = res.stdout.rstrip("\n").split("\n")
-    assert len(lines) == 5, lines
-    keys = [ln.split("=", 1)[0] for ln in lines]
-    assert keys == ["OBSERVABLE_SURFACE", "REASON", "FILES", "ROOT", "CONFIG"], lines
-
 
 # --- AC-2 -------------------------------------------------------------------
-
-def test_cmd_waiting_triggers_sidebar_report(tmp_path, monkeypatch):
-    wf = _wf()
-    proj = _project(tmp_path, None, active=_data(phase="phase6_implement"))
-    wf_file = proj / ".claude" / "workflows" / f"{WF}.json"
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(proj))
-    monkeypatch.delenv("OPENSPEC_ACTIVE_WORKFLOW", raising=False)
-    monkeypatch.chdir(proj)
-
-    calls = []
-    monkeypatch.setattr(wf, "_herdr", lambda action, data=None: calls.append(action))
-    wf.cmd_waiting(["CI von PR 12", WF])
-    assert json.loads(wf_file.read_text()).get("waiting_on") == "CI von PR 12"
-    assert "report" in calls, f"_herdr('report') fehlt nach waiting: {calls}"
-
-    calls.clear()
-    wf.cmd_waiting(["--clear", WF])
-    assert not json.loads(wf_file.read_text()).get("waiting_on")
-    assert "report" in calls, f"_herdr('report') fehlt nach --clear: {calls}"
-
-    # fail-open: ein werfender Stub bricht cmd_waiting nicht ab
-    def boom(action, data=None):
-        raise RuntimeError("herdr kaputt")
-
-    monkeypatch.setattr(wf, "_herdr", boom)
-    wf.cmd_waiting(["Hintergrund-Agent", WF])
-    assert json.loads(wf_file.read_text()).get("waiting_on") == "Hintergrund-Agent"
-    wf.cmd_waiting(["--clear", WF])
-    assert not json.loads(wf_file.read_text()).get("waiting_on")
 
 
 # --- AC-3 -------------------------------------------------------------------
@@ -262,45 +201,6 @@ def test_self_driven_open_step_is_waiting():
 
 # --- AC-5 -------------------------------------------------------------------
 
-def test_plan_endstate_sidebar_agree_with_self_driven(tmp_path):
-    cmd = f"/50-implement #{ISSUE}"
-    cases = [
-        # label, config, autark, erwartete Art, erwartete Zeile (None = nur Art pruefen)
-        ("auto-autark", AUTO_CFG, True, "waiting", _self_line(cmd)),
-        # #773: Modus auto -> ⏳ auch ohne autarken Auftrag
-        ("auto-not-autark", AUTO_CFG, False, "waiting", _self_line(cmd)),
-        ("manual-autark", MANUAL_CFG, True, "you", None),
-        # #773: Kill-Switch schaltet nur den Auftrag ab, nicht Modus auto -> ⏳
-        ("kill-switch", KILL_CFG, True, "waiting", _self_line(cmd)),
-    ]
-    token = {"waiting": "läuft", "you": "du", "done": "erledigt"}
-    for label, cfg, autark, kind, line in cases:
-        root = tmp_path / label
-        root.mkdir()
-        data = _data(phase="phase6_implement")
-        proj = _project(root, cfg, active=data)
-        _write_auftrag(proj, [(ISSUE, "open"), (556, "open")], autark=autark)
-
-        es = _cli(proj, "endstate")
-        assert es.returncode == 0, (label, es.stdout, es.stderr)
-        assert _kv(es.stdout, "ENDSTATE") == kind, (label, es.stdout)
-        footer = _kv(es.stdout, "FOOTER")
-        assert footer, (label, es.stdout)
-        if line is not None:
-            assert footer == line, (label, footer)
-        else:
-            assert footer.startswith(f"❗ Du: {cmd} — "), (label, footer)
-
-        plan = _cli(proj, "plan")
-        assert plan.returncode == 0, (label, plan.stdout, plan.stderr)
-        assert _last(plan.stdout) == footer, (label, plan.stdout, footer)
-
-        side = _sidebar(proj, data)
-        assert side["state"] == token[kind], (label, side)
-        assert "self_driven" in side["args"], (label, side)
-        # #773: self_driven bleibt bei nicht autarkem Auftrag False
-        assert side["args"]["self_driven"] is (label == "auto-autark"), (label, side)
-
 
 # --- AC-6 -------------------------------------------------------------------
 
@@ -328,17 +228,6 @@ def test_end_state_ignores_own_issue_in_queue_next():
 
 
 # --- AC-7 -------------------------------------------------------------------
-
-def test_command_texts_chain_only_on_auftrag_and_skills_synced():
-    """#828: nur Schnittstellen: `endstate <name>` in 70-deploy (Befehl und Skill) und
-    `sync_skills.py --check`; Absatz-Prosa und Prosa-Verbote entfallen."""
-    for path in (COMMANDS_DIR / "70-deploy.md", SKILLS_DIR / "70-deploy" / "SKILL.md"):
-        text = path.read_text(encoding="utf-8")
-        assert "endstate <name>" in text, path.relative_to(REPO_ROOT)
-
-    res = subprocess.run([sys.executable, str(SYNC_SKILLS), "--check"],
-                         capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=120)
-    assert res.returncode == 0, (res.stdout, res.stderr)
 
 
 # --- AC-8 -------------------------------------------------------------------

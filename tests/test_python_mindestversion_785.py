@@ -31,14 +31,6 @@ def test_ac2_neues_python_still():
     assert "3.10" not in r.stderr
 
 
-def test_ac3_docstring():
-    s = (HOOKS / "qa_gate.py").read_text()
-    i = s.index("def _leader_exited_kqueue")
-    doc = s[i:i + 900]
-    assert "Zombie oder bereits abgeholte PID" in doc
-    assert "fremder PID" not in doc
-
-
 def test_ac4_doku_nennt_mindestversion():
     assert "3.10" in (ROOT / "README.md").read_text()
     assert "3.10" in (ROOT / "CLAUDE.md").read_text()

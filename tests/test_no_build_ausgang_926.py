@@ -26,17 +26,6 @@ ALL_PHASES = (
 ) + LATE_PHASES
 
 
-@pytest.mark.parametrize("phase", LATE_PHASES)
-def test_no_build_ab_phase6_ausgang(tmp_path, phase):
-    """AC-1: no-build in phase6/6b/7 -> Exit 0, Marker gesetzt, Schritt /99-reset."""
-    _make_project(tmp_path, phase)
-    result = _run_workflow(tmp_path, ["no-build", "--reason", REASON])
-    assert result.returncode == 0, f"{phase}: {result.stderr.strip()!r}"
-    data = _state(tmp_path)
-    assert data.get("no_build_reason") == REASON
-    assert workflow.next_step(data) == "/99-reset"
-
-
 @pytest.mark.parametrize("phase", ("phase8_complete", "phase0_idle"))
 def test_no_build_ab_phase8_gesperrt(tmp_path, phase):
     """AC-2: ab phase8_complete / in phase0_idle bleibt no-build gesperrt."""
@@ -44,28 +33,6 @@ def test_no_build_ab_phase8_gesperrt(tmp_path, phase):
     result = _run_workflow(tmp_path, ["no-build", "--reason", "x"])
     assert result.returncode == 1, f"{phase}: Exit {result.returncode}"
     assert "no_build_reason" not in _state(tmp_path)
-
-
-@pytest.mark.parametrize("phase", ALL_PHASES)
-def test_fusszeile_nennt_99_reset_alle_phasen(tmp_path, phase):
-    """AC-3: nach no-build nennt die Fusszeile /99-reset in jeder Phase 1..7."""
-    _make_project(tmp_path, phase)
-    assert _run_workflow(tmp_path, ["no-build", "--reason", REASON]).returncode == 0
-    assert workflow.expected_footer_command(_state(tmp_path)) == "/99-reset #424"
-
-
-@pytest.mark.parametrize("phase", ALL_PHASES)
-def test_abandon_archiviert_alle_phasen(tmp_path, phase):
-    """AC-4: no-build + abandon archiviert in jeder Phase 1..7 mit Grund."""
-    wf_file = _make_project(tmp_path, phase)
-    assert _run_workflow(tmp_path, ["no-build", "--reason", REASON]).returncode == 0
-    result = _run_workflow(tmp_path, ["abandon", "--reason", REASON])
-    assert result.returncode == 0, f"{phase}: {result.stderr.strip()}"
-    archived = tmp_path / ".claude" / "workflows" / "_archive" / f"{WF_NAME}.json"
-    data = json.loads(archived.read_text())
-    assert data.get("status") == "abandoned"
-    assert data.get("abandon_reason") == REASON
-    assert not wf_file.exists()
 
 
 def test_doku_widerspruchsfrei():

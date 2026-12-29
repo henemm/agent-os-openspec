@@ -286,36 +286,6 @@ def test_meldung_nennt_pfad_grund_bereinigung_und_repariert_nicht(
 # AC-12: workflow.py-CLI und read_active_workflow_fast
 # --------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_workflow_cli_exit_1_mit_meldung(tmp_path, monkeypatch, richtung):
-    root = _sandbox(tmp_path)
-    _mache_unsicher(root, richtung)
-
-    fehler = []
-    for args in (["status"], ["list"]):
-        r = _run_workflow(root, args)
-        out = (r.stdout + r.stderr)
-        if r.returncode != 1:
-            fehler.append(f"{args}: rc={r.returncode} (erwartet 1)")
-        if "verweis" not in out.lower():
-            fehler.append(f"{args}: kein Hinweis auf Verweis")
-        if "Traceback" in r.stderr:
-            fehler.append(f"{args}: Traceback statt Meldung")
-
-    _in_sandbox(monkeypatch, root)
-    workflow = importlib.import_module("workflow")
-    err = _unsafe_error()
-    try:
-        found = workflow.read_active_workflow_fast()
-    except Exception as exc:  # noqa: BLE001
-        if err is None or not isinstance(exc, err):
-            fehler.append(f"read_active_workflow_fast: {type(exc).__name__}")
-    else:
-        if found is not None and found[1].get("adversary_verdict") == "VERIFIED":
-            fehler.append("read_active_workflow_fast liefert gefälschtes VERIFIED")
-
-    assert not fehler, f"{richtung}: {fehler}"
-
 
 # --------------------------------------------------------------------- #
 # AC-14: session_singleton_guard liefert None
@@ -399,30 +369,6 @@ def test_phase_listener_fail_open_mit_warnung(tmp_path, richtung):
     assert not fehler, f"{richtung}: {fehler}"
 
 
-@pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_adversary_dialog_gewaehrt_keine_freigabe_bei_unsicherem_state(
-        tmp_path, monkeypatch, richtung):
-    """AC-13: kein Fast-Track, required-files Exit 1, Metriken warnen ohne Schreiben."""
-    root = _sandbox(tmp_path, state=dict(FAKE_STATE, workflow_type="feature-fast"))
-    target = _mache_unsicher(root, richtung)
-    vorher = target.read_bytes()
-    _in_sandbox(monkeypatch, root)
-    ad = importlib.import_module("adversary_dialog")
-
-    fehler = []
-    if ad._active_workflow_is_fast_track() is not False:
-        fehler.append("Fast-Track gewährt Freigabe trotz Verweis")
-    rc = ad._cmd_required_files()
-    if rc != 1:
-        fehler.append(f"required-files: rc={rc} (erwartet 1)")
-    msg = ad._persist_adversary_metrics("")
-    if "WARNUNG" not in msg:
-        fehler.append(f"Metriken ohne Warnung: {msg!r}")
-    if target.read_bytes() != vorher:
-        fehler.append("Metriken: State hinter dem Verweis verändert")
-    assert not fehler, f"{richtung}: {fehler}"
-
-
 def _rmw_post_bash(root: Path, monkeypatch) -> None:
     """post_bash._record_test_run, ausgelöst über den echten Hook (Subprozess)."""
     _run_hook("post_bash.py", root, {
@@ -494,23 +440,3 @@ def _lege_sperren_an(root: Path) -> list:
     return markers
 
 
-@pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_cleanup_stale_locks_behaelt_sperre_bei_unsicherem_state(
-        tmp_path, richtung):
-    root = _sandbox(tmp_path)
-    _lege_sperren_an(root)
-    _mache_unsicher(root, richtung)
-    r = _run_workflow(root, ["cleanup-stale-locks"])
-    claude = root / ".claude"
-    assert (claude / f"pending_validation_{WF}.json").exists(), r.stdout + r.stderr
-    assert (claude / f"user_approved_validation_{WF}").exists(), r.stdout + r.stderr
-    assert "SKIPPED" in r.stdout, r.stdout + r.stderr
-
-
-def test_cleanup_stale_locks_entfernt_sperre_bei_normalem_state(tmp_path):
-    root = _sandbox(tmp_path, dict(FAKE_STATE, current_phase="phase8_complete"))
-    markers = _lege_sperren_an(root)
-    r = _run_workflow(root, ["cleanup-stale-locks"])
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert not any(m.exists() for m in markers), r.stdout + r.stderr
-    assert "Removed:" in r.stdout

@@ -95,13 +95,3 @@ def test_auto_mode_approval_and_intake_stay_you():
 
 # --- AC-4 -------------------------------------------------------------------
 
-def test_render_plan_auto_mode_tail_is_waiting():
-    wf = _wf()
-    for phase, step in SLASH_PHASES.items():
-        data = _data(phase)
-        out = wf.render_plan(data, queue={"auto_mode": True})
-        tail = out.splitlines()[-1]
-        assert tail.startswith(WAIT_PREFIX + step), (phase, out)
-        assert tail.endswith(WAIT_TAIL), (phase, out)
-        assert "Du:" not in tail, (phase, out)
-        assert tail == wf.end_state(data, auto_mode=True)["line"], (phase, out)

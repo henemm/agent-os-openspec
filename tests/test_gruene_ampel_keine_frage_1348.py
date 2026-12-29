@@ -44,40 +44,6 @@ def _human_project(tmp_path, monkeypatch):
     return proj, workflow, fresh
 
 
-def test_gruen_human_ist_claude_aufgabe_nicht_po(tmp_path, monkeypatch):
-    proj, workflow, fresh = _human_project(tmp_path, monkeypatch)
-    data = fresh()
-    assert workflow.next_step(data) == workflow.AUTO_FIX_STEP
-    assert workflow.next_step(data).startswith("Auto-")
-    assert not workflow.awaiting_human_approval(data)
-    note = workflow.status_note(data) or ""
-    assert "❗" not in note
-    assert workflow.end_state(data)["kind"] == "waiting"
-
-
-def test_neues_briefing_hebt_den_fix_schritt_auf(tmp_path, monkeypatch):
-    proj, workflow, fresh = _human_project(tmp_path, monkeypatch)
-    res = t470._cli(["set-briefing", t470.REL_BRIEFING], proj)
-    assert res.returncode == 0, res.stderr
-    assert workflow.next_step(fresh()) == workflow.AUTO_APPROVAL_STEP
-
-
-def test_rote_ampel_bleibt_beim_po(tmp_path, monkeypatch):
-    proj = t470._project(tmp_path, ampel="rot")
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(proj))
-    monkeypatch.setenv("HOME", str(proj / "_home"))
-    import workflow  # noqa: PLC0415
-    assert workflow.next_step(t470._state(proj)) == workflow.APPROVAL_STEP
-
-
-def test_manueller_modus_gruen_gibt_selbst_frei(tmp_path, monkeypatch):
-    proj = t470._project(tmp_path, mode="manual")
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(proj))
-    monkeypatch.setenv("HOME", str(proj / "_home"))
-    import workflow  # noqa: PLC0415
-    assert workflow.next_step(t470._state(proj)) == workflow.AUTO_APPROVAL_STEP  # #1497
-
-
 def test_verwerfen_meldung_nennt_das_einschraenkende_wort():
     import phase_listener as pl  # noqa: PLC0415
     msg = "approved - aber das ist auch wieder so ein Fall"
@@ -85,6 +51,3 @@ def test_verwerfen_meldung_nennt_das_einschraenkende_wort():
     assert notice and "'aber'" in notice and "approved" in notice
 
 
-def test_leitstand_nennt_auto_approve():
-    lei = (REPO_ROOT / "core/agents/leitstand.md").read_text()
-    assert "Grüne Ampel ohne offene Frage" in lei and "auto-approve" in lei

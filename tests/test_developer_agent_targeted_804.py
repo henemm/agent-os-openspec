@@ -80,26 +80,6 @@ QUIET_OUTPUT = """\
 """
 
 
-def test_targeted_pytest_output_passes_auto_green_validation(tmp_path):
-    import qa_gate
-    f = tmp_path / "green-targeted.txt"
-    f.write_text(TARGETED_OUTPUT)
-    valid, msg = qa_gate.validate_test_output(str(f), trusted=False)
-    assert valid, msg
-
-
-def test_quiet_pytest_output_is_not_enough(tmp_path):
-    """Dokumentiert: `pytest -q` mit wenigen Tests ist < 100 Byte und faellt durch."""
-    import qa_gate
-    f = tmp_path / "green-targeted.txt"
-    f.write_text("5 passed in 1.23s\n")
-    valid, _ = qa_gate.validate_test_output(str(f), trusted=False)
-    assert not valid
-    f.write_text(QUIET_OUTPUT)
-    valid, msg = qa_gate.validate_test_output(str(f), trusted=False)
-    assert not valid, msg
-
-
 # ---------------------------------------------------------------- Befund F001/F002 (Adversary)
 
 def _step3_bash_blocks() -> list[str]:

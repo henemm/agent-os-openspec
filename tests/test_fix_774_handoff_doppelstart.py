@@ -111,41 +111,6 @@ def _wf(proj: Path, *args: str, env: dict) -> subprocess.CompletedProcess:
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_chain_decision_is_first_line(tmp_path):
-    """AC-1: CHAIN= ist die erste Zeile; Messzeilen danach, Startauftrag am Ende."""
-    # Mit Uebergabe: CHAIN=handoff zuerst
-    app = _app(tmp_path / "handoff", config=BUDGET)
-    proj = app.proj
-    _write_usage(proj, OVER)
-    res = _wf(proj, "chain", "50-implement", env=_app_env(app))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    raw = [l for l in res.stdout.splitlines() if l.strip()]
-    assert raw, res.stdout
-    assert raw[0] == "CHAIN=handoff", ("CHAIN= muss die erste Zeile sein (#774)", raw)
-    assert sum(1 for l in raw if l.startswith("CHAIN=")) == 1, raw
-    lines, prompt = _parse(res.stdout)
-    for key in ("AUTONOMY", "CONTEXT_HANDOFF", "CONTEXT_STOP", "STARTED"):
-        idx = [i for i, l in enumerate(lines) if l.startswith(key + "=")]
-        assert idx and idx[0] > 0, (key, "Messzeile muss nach CHAIN= stehen", lines)
-    assert prompt, "Startauftrag zwischen PROMPT_BEGIN/PROMPT_END fehlt"
-    assert raw[-1] == "PROMPT_END", ("PROMPT_END muss am Ende stehen", raw[-3:])
-
-    # Ohne Uebergabe: call (auto) bzw. wait (manual) als erste Zeile
-    for mode, expected in (("auto", "call"), ("manual", "wait")):
-        proj = _wf_project(tmp_path / mode, config=BUDGET)
-        res = _wf(proj, "chain", "50-implement", env=_ctx_env(proj, autonomy=mode))
-        assert res.returncode == 0, (mode, res.stdout, res.stderr)
-        raw = [l for l in res.stdout.splitlines() if l.strip()]
-        assert raw and raw[0] == f"CHAIN={expected}", (mode, raw)
-        assert "PROMPT_BEGIN" not in raw, (mode, raw)
-
-    # Modus manual ueber der Schwelle: stop als erste Zeile
-    proj = _wf_project(tmp_path / "stop", config=BUDGET)
-    _write_usage(proj, OVER)
-    res = _wf(proj, "chain", "50-implement", env=_ctx_env(proj, autonomy="manual"))
-    raw = [l for l in res.stdout.splitlines() if l.strip()]
-    assert raw and raw[0] == "CHAIN=stop", raw
-
 
 # --- AC-2 -------------------------------------------------------------------
 

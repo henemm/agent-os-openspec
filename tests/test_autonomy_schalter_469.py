@@ -174,51 +174,14 @@ def test_broken_config_falls_back_to_manual(inproc, monkeypatch):
 
 # --- AC-5 -------------------------------------------------------------------
 
-def test_cli_prints_autonomy_line(tmp_path):
-    """AC-5: `workflow.py autonomy` -> genau `AUTONOMY=auto|manual`, Exit 0."""
-    proj_auto = _project(tmp_path / "a", _auto_cfg("auto"))
-    r = _wf_cli(["autonomy"], proj_auto)
-    assert r.returncode == 0, r.stderr
-    assert r.stdout.strip().splitlines() == ["AUTONOMY=auto"], r.stdout
-
-    proj_none = _project(tmp_path / "b", "project:\n  name: x\n")
-    r = _wf_cli(["autonomy"], proj_none)
-    assert r.returncode == 0, r.stderr
-    assert r.stdout.strip().splitlines() == ["AUTONOMY=manual"], r.stdout
-
 
 # --- AC-6 -------------------------------------------------------------------
-
-def test_cli_exit_zero_on_error(tmp_path):
-    """AC-6: kaputte Config und kein aktiver Workflow -> Exit 0, AUTONOMY=manual."""
-    proj = _project(tmp_path, "autonomy: [unclosed\n  - : :\n")
-    r = _wf_cli(["autonomy"], proj)
-    assert r.returncode == 0, (r.returncode, r.stderr)
-    assert r.stdout.strip().splitlines() == ["AUTONOMY=manual"], r.stdout
 
 
 # --- AC-7 -------------------------------------------------------------------
 
-def test_new_workflow_has_empty_approvals(tmp_path):
-    """AC-7: `start` legt `"approvals": []` an."""
-    proj = _project(tmp_path, "project:\n  name: x\n")
-    r = _wf_cli(["start", "wf-469"], proj)
-    assert r.returncode == 0, r.stderr
-    state = json.loads(_wf_file(proj, "wf-469").read_text())
-    assert state.get("approvals") == [], state.keys()
-
 
 # --- AC-8 -------------------------------------------------------------------
-
-def test_set_field_approvals_blocked(tmp_path):
-    """AC-8: set-field approvals wird abgelehnt, State bleibt byte-gleich."""
-    proj = _project(tmp_path, "project:\n  name: x\n")
-    _write_wf(proj, "wf-469", approvals=[])
-    before = _wf_file(proj, "wf-469").read_bytes()
-    r = _wf_cli(["set-field", "approvals", "[]"], proj, active="wf-469")
-    assert r.returncode != 0, (r.stdout, r.stderr)
-    assert "record_approval" in (r.stderr + r.stdout), r.stderr
-    assert _wf_file(proj, "wf-469").read_bytes() == before
 
 
 # --- AC-9 -------------------------------------------------------------------
@@ -260,47 +223,8 @@ def test_record_approval_creates_missing_list(inproc, monkeypatch):
 
 # --- AC-11 ------------------------------------------------------------------
 
-def test_backstep_keeps_approvals(tmp_path):
-    """AC-11: Ruecksprung nach phase3_spec behaelt approvals, setzt Marker zurueck."""
-    proj = _project(tmp_path, "project:\n  name: x\n")
-    entries = [{"gate": "spec", "by": "claude", "mode": "auto",
-                "at": "2026-10-28T10:00:00", "reason": "r", "evidence": None}]
-    _write_wf(proj, "wf-469", "phase6_implement", approvals=entries)
-    r = _wf_cli(["phase", "phase3_spec"], proj, active="wf-469")
-    assert r.returncode == 0, (r.stdout, r.stderr)
-    state = json.loads(_wf_file(proj, "wf-469").read_text())
-    assert state["current_phase"] == "phase3_spec"
-    assert state["spec_approved"] is False
-    assert state["green_approved"] is False
-    assert state.get("approvals") == entries
-
 
 # --- AC-12 ------------------------------------------------------------------
-
-def test_status_shows_approvals(tmp_path):
-    """AC-12: status zeigt Anzahl und je Eintrag Gate, Urheber, Modus, Zeit."""
-    proj = _project(tmp_path, "project:\n  name: x\n")
-    _write_wf(proj, "wf-469", approvals=[])
-    base = _wf_cli(["status"], proj, active="wf-469")
-    assert base.returncode == 0, base.stderr
-    assert "Freigaben" not in base.stdout
-
-    entries = [
-        {"gate": "spec", "by": "claude", "mode": "auto",
-         "at": "2026-10-28T10:00:00", "reason": "r1", "evidence": None},
-        {"gate": "green", "by": "user", "mode": "manual",
-         "at": "2026-10-28T11:30:00", "reason": "r2", "evidence": "e"},
-    ]
-    _write_wf(proj, "wf-469", approvals=entries)
-    r = _wf_cli(["status"], proj, active="wf-469")
-    assert r.returncode == 0, r.stderr
-    out = r.stdout
-    assert "Freigaben: 2" in out, out
-    for e in entries:
-        lines = [ln for ln in out.splitlines()
-                 if e["gate"] in ln and e["by"] in ln and e["mode"] in ln
-                 and e["at"] in ln]
-        assert lines, (e, out)
 
 
 # --- AC-13 ------------------------------------------------------------------

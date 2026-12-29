@@ -267,172 +267,19 @@ def _norm_history(history: list) -> list:
     return sorted(out)
 
 
-def test_ac1_load_archive_counts_valid_and_sums_reentries(tmp_path):
-    wf = _wf()
-    archive = tmp_path / "_archive"
-    archive.mkdir()
-    _ac1_archive(archive)
-    history = wf.load_archive_phase_durations(archive)
-    assert isinstance(history, list)
-    assert _norm_history(history) == AC1_EXPECTED, history
-
-
-def test_ac1_load_archive_default_dir(tmp_path, monkeypatch):
-    wf = _wf()
-    archive = tmp_path / "_archive"
-    archive.mkdir()
-    _ac1_archive(archive)
-    monkeypatch.setattr(wf, "_archive_dir", lambda: archive)
-    assert _norm_history(wf.load_archive_phase_durations()) == AC1_EXPECTED
-
-
-def test_ac1_load_archive_missing_dir_is_empty(tmp_path):
-    wf = _wf()
-    assert wf.load_archive_phase_durations(tmp_path / "gibt-es-nicht") == []
-
-
 # =============================================================================
 # AC-2: Restdauer, Quantile, Median, Ende
 # =============================================================================
-
-def test_ac2_estimate_exact_values_phase6():
-    wf = _wf()
-    data = _state(P6, in_phase_min=10, elapsed_min=90)
-    est = wf.estimate_remaining(data, HIST_AC2, CFG, NOW)
-    assert isinstance(est, dict), est
-    assert est["source"] == "archive"
-    assert est["n"] == 4
-    assert est["low_min"] == pytest.approx(41.25, abs=0.01)
-    assert est["mid_min"] == pytest.approx(55.0, abs=0.01)
-    assert est["high_min"] == pytest.approx(65.0, abs=0.01)
-    assert est["elapsed_min"] == pytest.approx(90.0, abs=0.01)
-    assert est["total_low_min"] == pytest.approx(131.25, abs=0.01)
-    assert est["total_high_min"] == pytest.approx(155.0, abs=0.01)
-    assert est["start"] == NOW - timedelta(minutes=90)
-    # #642: Ende auf die Viertelstunde, 14:41:15 ab- und 15:05 aufgerundet
-    assert est["end_low"] == NOW + timedelta(minutes=30), est["end_low"]
-    assert est["end_high"] == NOW + timedelta(minutes=75), est["end_high"]
-
-
-def test_ac2_fast_track_uses_fast_plan_steps():
-    """Fast Track: nach Phase 6 folgen nur 7 und 8 — 6b zaehlt nicht."""
-    wf = _wf()
-    hist = [_h({P3: 10, P6: 20, P6B: 50, P7: 10}, wtype="feature-fast") for _ in range(3)]
-    data = _state(P6, in_phase_min=5, elapsed_min=30, wtype="feature-fast")
-    est = wf.estimate_remaining(data, hist, CFG, NOW)
-    assert est["source"] == "archive" and est["n"] == 3
-    # max(0, 20-5) + 10 = 25 (ohne 6b: 50)
-    assert est["low_min"] == pytest.approx(25.0, abs=0.01)
-    assert est["mid_min"] == pytest.approx(25.0, abs=0.01)
-    assert est["high_min"] == pytest.approx(25.0, abs=0.01)
-
-
-def test_ac2_configured_quantiles_are_used():
-    wf = _wf()
-    data = _state(P6, in_phase_min=10, elapsed_min=90)
-    est = wf.estimate_remaining(data, HIST_AC2, dict(CFG, quantiles=[0.0, 1.0]), NOW)
-    # Reste 15, 50, 60, 80: Quantile 0 und 1 = Minimum und Maximum
-    assert est["low_min"] == pytest.approx(15.0, abs=0.01)
-    assert est["mid_min"] == pytest.approx(55.0, abs=0.01)
-    assert est["high_min"] == pytest.approx(80.0, abs=0.01)
-
-
-def test_ac2_invalid_created_gives_no_estimate():
-    wf = _wf()
-    data = _state(P6, in_phase_min=10, elapsed_min=90, created="kaputt")
-    assert wf.estimate_remaining(data, HIST_AC2, CFG, NOW) is None
 
 
 # =============================================================================
 # AC-3: wird präziser, lernt
 # =============================================================================
 
-def test_ac3_span_narrows_in_later_phase():
-    wf = _wf()
-    early = wf.estimate_remaining(_state(P3, elapsed_min=60), HIST_AC3, CFG, NOW)
-    late = wf.estimate_remaining(_state(P7, elapsed_min=200), HIST_AC3, CFG, NOW)
-    # Phase 3: Reste 100, 180, 37, 185 -> 84.25 .. 181.25
-    assert early["low_min"] == pytest.approx(84.25, abs=0.01)
-    assert early["high_min"] == pytest.approx(181.25, abs=0.01)
-    # Phase 7: Reste 20, 10, 10, 30 -> 10 .. 22.5
-    assert late["low_min"] == pytest.approx(10.0, abs=0.01)
-    assert late["high_min"] == pytest.approx(22.5, abs=0.01)
-    assert (late["high_min"] - late["low_min"]) <= (early["high_min"] - early["low_min"])
-
-
-def test_ac3_additional_archive_workflow_changes_result():
-    wf = _wf()
-    data = _state(P7, elapsed_min=200)
-    before = wf.estimate_remaining(data, HIST_AC3, CFG, NOW)
-    after = wf.estimate_remaining(data, HIST_AC3 + [_h({P7: 100})], CFG, NOW)
-    assert after["n"] == before["n"] + 1
-    assert (after["low_min"], after["mid_min"], after["high_min"]) != \
-        (before["low_min"], before["mid_min"], before["high_min"])
-
 
 # =============================================================================
 # AC-4: Stufe -> Typ -> Startwerte
 # =============================================================================
-
-def test_ac4_stage_group_used_when_enough():
-    wf = _wf()
-    hist = ([_h({P7: 100}, stage="4-6") for _ in range(3)]
-            + [_h({P7: 10}, stage="1-3") for _ in range(3)]
-            + [_h({P7: 10}) for _ in range(2)])
-    est = wf.estimate_remaining(_state(P7, score=5), hist, CFG, NOW)
-    assert est["source"] == "archive"
-    assert est["n"] == 3
-    assert est["low_min"] == pytest.approx(100.0) and est["high_min"] == pytest.approx(100.0)
-
-
-def test_ac4_stage_zero_is_its_own_group():
-    wf = _wf()
-    hist = [_h({P7: 7}, stage="0") for _ in range(3)] + [_h({P7: 70}) for _ in range(3)]
-    est = wf.estimate_remaining(_state(P7, score=0), hist, CFG, NOW)
-    assert est["n"] == 3
-    assert est["mid_min"] == pytest.approx(7.0)
-
-
-def test_ac4_falls_back_to_type_group():
-    wf = _wf()
-    hist = ([_h({P7: 10}, stage="1-3") for _ in range(2)]
-            + [_h({P7: 100}, stage="4-6") for _ in range(2)]
-            + [_h({P7: 50})]
-            + [_h({P7: 999}, wtype="feature-fast") for _ in range(3)])
-    est = wf.estimate_remaining(_state(P7, score=2), hist, CFG, NOW)
-    # Typ-Gruppe feature: 10, 10, 50, 100, 100 -> q25 10, Median 50, q75 100
-    assert est["source"] == "archive"
-    assert est["n"] == 5
-    assert est["low_min"] == pytest.approx(10.0)
-    assert est["mid_min"] == pytest.approx(50.0)
-    assert est["high_min"] == pytest.approx(100.0)
-
-
-def test_ac4_without_score_uses_type_group():
-    wf = _wf()
-    hist = [_h({P7: 100}, stage="4-6") for _ in range(3)] + [_h({P7: 10})]
-    est = wf.estimate_remaining(_state(P7), hist, CFG, NOW)
-    assert est["n"] == 4
-
-
-def test_ac4_without_clean_group_no_numbers():
-    """#642 ersetzt die Startwerte: ohne saubere Gruppe keine Zahl."""
-    wf = _wf()
-    hist = [_h({P7: 10}) for _ in range(2)] + \
-        [_h({P7: 10}, wtype="feature-fast") for _ in range(5)] + \
-        [dict(_h({P7: 10}), clean=False) for _ in range(5)]
-    for data in (_state(P1, elapsed_min=0), _state(P6, in_phase_min=5, elapsed_min=120)):
-        est = wf.estimate_remaining(data, hist, CFG, NOW)
-        assert est["source"] == "none" and est["n"] == 0, est
-        assert est["end_low"] is None and est["end_high"] is None and est["approval"] is None
-        assert "low_min" not in est and "total_low_min" not in est, est
-
-
-def test_ac4_fast_track_without_history_no_numbers():
-    wf = _wf()
-    est = wf.estimate_remaining(_state(P3, elapsed_min=0, wtype="feature-fast"), [], CFG, NOW)
-    assert est["source"] == "none" and est["n"] == 0
-    assert est["end_low"] is None and est["approval"] is None
 
 
 # =============================================================================
@@ -446,60 +293,6 @@ def _est(**over) -> dict:
            "end_high": datetime(2026, 11, 21, 17, 0), "now": NOW}
     est.update(over)
     return est
-
-
-def test_ac5_render_without_estimate_is_unchanged():
-    wf = _wf()
-    for data, kwargs in (
-        (_state(P6, in_phase_min=10), {}),
-        (_state(P1, elapsed_min=0), {"deploy": "configured"}),
-        (_state(P6, wtype="feature-fast"), {"width": 30}),
-        (_archived("zeit-alt", {P1: 10}, ship_status="done"), {"archived": True}),
-    ):
-        assert wf.render_plan(data, estimate=None, **kwargs) == wf.render_plan(data, **kwargs)
-
-
-def test_ac5_render_with_estimate_block_after_steps():
-    wf = _wf()
-    data = _state(P6, in_phase_min=10)
-    plain = wf.render_plan(data)
-    out = wf.render_plan(data, estimate=_est())
-    lines = out.splitlines()
-    # #642: keine Dauer-Zeile, Basis in eigener, eingerückter Zeile
-    # #655: Countdown-Zeile unter der Ende-Zeile (14:00 -> L 100, H 180 min)
-    block = ["Start  12:30", "Ende  ca. 15:40–17:00", "Noch  ca. 1,5–3 h",
-             "  aus 7 Workflows"]
-    assert _time_lines(out) == block[:2], lines
-    i = lines.index(block[0])
-    assert lines[i:i + 4] == block
-    ship = next(k for k, ln in enumerate(lines) if "Ausliefern" in ln)
-    assert ship < i, lines
-    assert i + 3 < len(lines) - 1, lines  # vor der Schlusszeile
-    assert lines[-1] == plain.splitlines()[-1]
-    # Sonst unverändert (abgesehen von Leerzeilen)
-    rest = [ln for ln in lines if ln not in block and ln]
-    assert rest == [ln for ln in plain.splitlines() if ln]
-
-
-def test_ac5_duration_formats_and_no_startwert():
-    """Dauerformat (Ist-Block); #642: ohne Daten „Ende  offen“ statt Startwert."""
-    wf = _wf()
-    assert [wf.format_duration(m) for m in (45, 120, 70)] == ["45 min", "2 h", "1 h 10 min"]
-    out = wf.render_plan(_state(P1, elapsed_min=0),
-                         estimate=_est(n=0, source="none", end_low=None, end_high=None))
-    assert "Ende  offen" in out.splitlines(), out
-    assert "  zu wenig Vergleichsdaten" in out.splitlines(), out
-    assert "Startwert" not in out and "Dauer" not in out, out
-
-
-def test_ac5_dates_when_not_today():
-    wf = _wf()
-    est = _est(start=datetime(2026, 11, 20, 16, 5), end_low=datetime(2026, 11, 21, 23, 30),
-               end_high=datetime(2026, 11, 22, 1, 10))
-    out = wf.render_plan(_state(P6, in_phase_min=10), estimate=est)
-    lines = out.splitlines()
-    assert "Start  20.11. 16:05" in lines, lines
-    assert "Ende  ca. 23:30–22.11. 01:10" in lines, lines
 
 
 # =============================================================================
@@ -516,43 +309,9 @@ def _done_data(**over) -> dict:
 ACTUAL = {"actual": True, "now": datetime(2026, 11, 20, 12, 0)}
 
 
-def test_ac6_archived_shows_actual_values():
-    wf = _wf()
-    out = wf.render_plan(_done_data(), archived=True, estimate=dict(ACTUAL))
-    assert _time_lines(out) == ["Start  09:00", "Dauer  1 h 45 min", "Ende  10:45"], out
-    assert "ca." not in out
-
-
-def test_ac6_phase8_falls_back_to_last_updated():
-    wf = _wf()
-    data = _done_data(last_updated="2026-11-20T11:20:00")
-    data["phase_log"].append({"phase": P8, "entered_at": "2026-11-20T10:45:00",
-                              "exited_at": None, "duration_min": None})
-    out = wf.render_plan(data, estimate=dict(ACTUAL))
-    assert _time_lines(out) == ["Start  09:00", "Dauer  2 h 20 min", "Ende  11:20"], out
-
-
-def test_ac6_abandoned_and_missing_timestamps_no_block():
-    wf = _wf()
-    abandoned = wf.render_plan(_done_data(status="abandoned"), archived=True,
-                               estimate=dict(ACTUAL))
-    assert _time_lines(abandoned) == [], abandoned
-    bare = {"name": "zeit-leer", "workflow_type": "feature", "current_phase": P8,
-            "phase_transitions": [], "phase_log": [], "ship_status": "done"}
-    out = wf.render_plan(bare, archived=True, estimate=dict(ACTUAL))
-    assert _time_lines(out) == [], out
-
-
 # =============================================================================
 # AC-7: `_estimate_now` (der `plan --watch`-Archiv-Cache entfällt mit #1383)
 # =============================================================================
-
-def test_estimate_now_returns_current_time():
-    wf = _wf()
-    before = datetime.now()
-    value = wf._estimate_now()
-    after = datetime.now()
-    assert isinstance(value, datetime) and before <= value <= after
 
 
 # =============================================================================
@@ -563,181 +322,19 @@ def _state_file(proj: Path, name: str) -> dict:
     return json.loads((proj / ".claude" / "workflows" / f"{name}.json").read_text())
 
 
-def test_ac8_start_with_score_stamps_estimate(tmp_path):
-    proj, env = _case(tmp_path, "score5")
-    res = _workflow(["start", "zeit-a", "--score", "5"], env, proj)
-    assert res.returncode == 0, res.stderr
-    state = _state_file(proj, "zeit-a")
-    assert state["intake_score"] == 5 and isinstance(state["intake_score"], int)
-    # #642: ohne Vergleichsdaten keine Zahl, also kein `estimate_initial` aus Startwerten
-    assert "estimate_initial" not in state, state
-
-
-def test_ac8_start_score_zero_and_fast_track(tmp_path):
-    proj, env = _case(tmp_path, "score0")
-    res = _workflow(["start", "zeit-b", "--type", "feature-fast", "--score", "0"], env, proj)
-    assert res.returncode == 0, res.stderr
-    state = _state_file(proj, "zeit-b")
-    assert state["intake_score"] == 0
-    assert "estimate_initial" not in state, state  # #642: keine Startwerte
-
-
-def test_ac8_start_score_uses_archive(tmp_path):
-    proj, env = _case(tmp_path, "score-arch")
-    for i, p1 in enumerate((30, 60, 90)):
-        _write_clean(proj, _archived(f"zeit-arch-{i}", {P1: p1, P3: 20, P7: 10}, score=4),
-                     {P1: p1, P3: 20, P7: 10})
-    res = _workflow(["start", "zeit-f", "--score", "5"], env, proj)
-    assert res.returncode == 0, res.stderr
-    init = _state_file(proj, "zeit-f")["estimate_initial"]
-    assert set(init) >= {"low", "mid", "high", "n", "source", "at"}, init
-    assert init["source"] == "archive" and init["n"] == 3, init
-    assert init["low"] <= init["mid"] <= init["high"]
-    assert isinstance(init["at"], str) and init["at"]
-
-
-@pytest.mark.parametrize("bad", ["9", "x", "-1"])
-def test_ac8_start_invalid_score_usage(tmp_path, bad):
-    proj, env = _case(tmp_path, f"bad{bad}")
-    res = _workflow(["start", "zeit-c", "--score", bad], env, proj)
-    assert res.returncode == 1, (res.stdout, res.stderr)
-    assert "Usage" in res.stderr, res.stderr
-
-
-def test_ac8_start_without_score_unchanged(tmp_path):
-    proj, env = _case(tmp_path, "noscore")
-    res = _workflow(["start", "zeit-d"], env, proj)
-    assert res.returncode == 0, res.stderr
-    assert "intake_score" not in _state_file(proj, "zeit-d")
-
-
 # =============================================================================
 # AC-9: CLI estimate
 # =============================================================================
-
-def test_ac9_estimate_cli_archive(tmp_path):
-    proj, env = _case(tmp_path, "est")
-    for i, p6 in enumerate((30, 60, 90)):
-        _write_clean(proj, _archived(f"zeit-arch-{i}", {P1: 10, P6: p6, P7: 20}),
-                     {P1: 10, P6: p6, P7: 20})
-    _write_active(proj, _state(P6, now=datetime.now(), in_phase_min=10, elapsed_min=60))
-    res = _workflow(["estimate"], env, proj)
-    assert res.returncode == 0, res.stderr
-    out = res.stdout
-    assert _kv(out, "ESTIMATE") == "on", out
-    low = float(_kv(out, "ESTIMATE_LOW_MIN"))
-    high = float(_kv(out, "ESTIMATE_HIGH_MIN"))
-    assert 0 <= low <= high
-    for key in ("ESTIMATE_START", "ESTIMATE_END_LOW", "ESTIMATE_END_HIGH"):
-        assert _kv(out, key), (key, out)
-    assert _kv(out, "ESTIMATE_BASIS") == "3", out
-    assert _kv(out, "LINE").startswith("Ende ca. "), out  # #642: Format wie der Plan
-    assert _kv(out, "LINE").endswith("(aus 3 Workflows)"), out
-
-
-def test_ac9_estimate_cli_no_data_basis(tmp_path):
-    """#642: ohne saubere Vergleichsdaten Basis `none` und keine Zahl."""
-    proj, env = _case(tmp_path, "estdef")
-    _write_active(proj, _state(P1, now=datetime.now(), elapsed_min=0))
-    res = _workflow(["estimate"], env, proj)
-    assert res.returncode == 0, res.stderr
-    assert _kv(res.stdout, "ESTIMATE") == "on", res.stdout
-    assert _kv(res.stdout, "ESTIMATE_BASIS") == "none", res.stdout
-    assert _kv(res.stdout, "LINE") == "Noch keine Zeitschätzung: zu wenig Vergleichsdaten"
-
-
-def test_ac9_estimate_cli_disabled(tmp_path):
-    proj, env = _case(tmp_path, "estoff", config=CONFIG_OFF)
-    _write_active(proj, _state(P6, now=datetime.now(), in_phase_min=10))
-    res = _workflow(["estimate"], env, proj)
-    assert res.returncode == 0, res.stderr
-    assert res.stdout.strip() == "ESTIMATE=off", res.stdout
-
-
-def test_ac9_estimate_cli_broken_state(tmp_path):
-    proj, env = _case(tmp_path, "estbroken")
-    _write_active(proj, _state(P6, now=datetime.now(), in_phase_min=10, created="kaputt"))
-    res = _workflow(["estimate"], env, proj)
-    assert res.returncode == 0, res.stderr
-    assert "Traceback" not in res.stderr, res.stderr
-    assert res.stdout.strip() == "ESTIMATE=off", res.stdout
-
-
-def test_ac9_estimate_cli_broken_archive_file(tmp_path):
-    proj, env = _case(tmp_path, "estbrokenarch")
-    (_archive(proj) / "kaputt.json").write_text("{kaputt")
-    _write_active(proj, _state(P6, now=datetime.now(), in_phase_min=10))
-    res = _workflow(["estimate"], env, proj)
-    assert res.returncode == 0, res.stderr
-    assert "Traceback" not in res.stderr, res.stderr
-    assert _kv(res.stdout, "ESTIMATE") in ("on", "off"), res.stdout
 
 
 # =============================================================================
 # AC-10: Retro "Schätzung vs. Ist"
 # =============================================================================
 
-def test_ac10_retro_shows_estimate_vs_actual(tmp_path):
-    proj, env = _case(tmp_path, "retro")
-    _write_archived(proj, _archived(
-        "zeit-retro", {P1: 20, P2: 30, P3: 50},
-        estimate_initial={"low": 60, "mid": 90, "high": 120, "n": 5, "source": "archive",
-                          "at": "2026-11-01T09:00:00"}))
-    res = _workflow(["retro", "zeit-retro"], env, proj)
-    assert res.returncode == 0, res.stderr
-    lines = [ln for ln in res.stdout.splitlines() if "Schätzung vs. Ist" in ln]
-    assert len(lines) == 1, res.stdout
-    assert "innerhalb" in lines[0], lines
-
-
-def test_ac10_retro_without_estimate_unchanged(tmp_path):
-    proj, env = _case(tmp_path, "retro-old")
-    _write_archived(proj, _archived("zeit-retro-alt", {P1: 20, P2: 30}))
-    res = _workflow(["retro", "zeit-retro-alt"], env, proj)
-    assert res.returncode == 0, res.stderr
-    assert "Schätzung vs. Ist" not in res.stdout
-
 
 # =============================================================================
 # AC-11: Kill-Switch und Fail-open
 # =============================================================================
-
-def test_ac11_plan_shows_block_when_enabled(tmp_path):
-    proj, env = _case(tmp_path, "plan-on")
-    _write_active(proj, _state(P6, now=datetime.now(), in_phase_min=10, elapsed_min=30))
-    res = _workflow(["plan"], env, proj)
-    assert res.returncode == 0, res.stderr
-    prefixes = [ln.split("  ")[0] for ln in _time_lines(res.stdout)]
-    assert prefixes == ["Start", "Ende"], res.stdout  # #642: keine Dauer-Zeile
-    assert "zu wenig Vergleichsdaten" in res.stdout and "Startwert" not in res.stdout
-
-
-def test_ac11_plan_kill_switch_no_time_lines(tmp_path):
-    proj, env = _case(tmp_path, "plan-off", config=CONFIG_OFF)
-    _write_active(proj, _state(P6, now=datetime.now(), in_phase_min=10))
-    res = _workflow(["plan"], env, proj)
-    assert res.returncode == 0, res.stderr
-    assert _time_lines(res.stdout) == [], res.stdout
-
-
-def test_ac11_plan_broken_inputs_no_abort(tmp_path):
-    proj, env = _case(tmp_path, "plan-broken")
-    (_archive(proj) / "kaputt.json").write_text("{kaputt")
-    _write_active(proj, _state(P6, now=datetime.now(), in_phase_min=10, created="kaputt"))
-    res = _workflow(["plan"], env, proj)
-    assert res.returncode == 0, res.stderr
-    assert "Traceback" not in res.stderr
-    assert _time_lines(res.stdout) == [], res.stdout
-
-
-def test_ac11_start_with_broken_archive(tmp_path):
-    proj, env = _case(tmp_path, "start-broken")
-    (_archive(proj) / "kaputt.json").write_text("{kaputt")
-    res = _workflow(["start", "zeit-e", "--score", "3"], env, proj)
-    assert res.returncode == 0, res.stderr
-    assert "Traceback" not in res.stderr
-    state = _state_file(proj, "zeit-e")
-    assert state["intake_score"] == 3
 
 
 # =============================================================================

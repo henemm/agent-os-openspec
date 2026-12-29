@@ -142,54 +142,8 @@ def _kv(stdout: str, key: str) -> "str | None":
 
 # --- AC-2 -------------------------------------------------------------------
 
-def test_render_plan_tail_is_one_of_three():
-    wf = _wf()
-    cases = [
-        # (deploy, autonomous, extra fields, erwartete Art)
-        ("off", False, {}, "done"),
-        ("unconfigured", False, {}, "done"),
-        ("configured", True, {}, "waiting"),
-        ("configured", False, {}, "you"),
-        ("configured", False, {"deploy_status": "running"}, "waiting"),
-        ("configured", False, {"deploy_status": "done"}, "done"),
-        ("configured", False, {"deploy_status": "failed"}, "you"),
-    ]
-    for archived in (False, True):
-        for deploy, autonomous, fields, kind in cases:
-            data = _data(**fields)
-            ctx = (archived, deploy, autonomous, fields)
-            out = wf.render_plan(data, archived=archived, deploy=deploy,
-                                 autonomous=autonomous)
-            tail = _last(out)
-            _assert_form(tail, kind)
-            es = wf.end_state(data, archived=archived, deploy=deploy,
-                              autonomous=autonomous)
-            assert es["kind"] == kind, (ctx, es)
-            assert es["line"] == tail, (ctx, es, out)
-            assert "abgeschlossen" not in tail, (ctx, out)
-            if fields.get("deploy_status") == "running" or deploy != "configured":
-                assert "Nächster: /70-deploy" not in out, (ctx, out)
-            if kind == "you":
-                assert tail.startswith(f"❗ Du: /70-deploy #{ISSUE}"), (ctx, tail)
-                assert (es.get("cmd") or "").startswith("/70-deploy"), (ctx, es)
-
 
 # --- AC-3 -------------------------------------------------------------------
-
-def test_archived_without_deploy_is_done():
-    wf = _wf()
-    for value in (True, "configured"):
-        assert wf._plan_deploy_mode(value) == "configured", value
-    for value in (False, "off", "unconfigured", None):
-        assert wf._plan_deploy_mode(value) == "off", value
-
-    for deploy in ("off", "unconfigured", False):
-        out = wf.render_plan(_data(), archived=True, deploy=deploy)
-        tail = _last(out)
-        _assert_form(tail, "done")
-        assert not [ln for ln in _step_lines(out) if "Deploy" in ln], (deploy, out)
-        assert "Nächster: /70-deploy" not in out, (deploy, out)
-        assert "nicht eingerichtet" not in out, (deploy, out)
 
 
 # --- AC-4 -------------------------------------------------------------------
@@ -218,57 +172,8 @@ def test_failed_autonomous_is_you():
 
 # --- AC-5 -------------------------------------------------------------------
 
-def test_endstate_cli_matches_plan(tmp_path):
-    cases = [
-        ("p8-auto", DEPLOY_AUTO_CFG, _data(), "waiting"),
-        ("p8-manual", DEPLOY_CFG, _data(), "you"),
-        ("p8-running", DEPLOY_CFG, _data(deploy_status="running"), "waiting"),
-        ("p8-nodeploy", NO_DEPLOY_CFG, _data(), "done"),
-        ("p6", NO_DEPLOY_CFG, _data(phase="phase6_implement"), "you"),
-    ]
-    for label, cfg, data, kind in cases:
-        root = tmp_path / label
-        root.mkdir()
-        proj = _project(root, cfg, active=data)
-        es = _cli(proj, "endstate")
-        assert es.returncode == 0, (label, es.stdout, es.stderr)
-        assert _kv(es.stdout, "ENDSTATE") == kind, (label, es.stdout)
-        footer = _kv(es.stdout, "FOOTER")
-        assert footer, (label, es.stdout)
-        _assert_form(footer, kind)
-
-        plan = _cli(proj, "plan")
-        assert plan.returncode == 0, (label, plan.stdout, plan.stderr)
-        assert _last(plan.stdout.rstrip("\n")) == footer, (label, plan.stdout, footer)
-
-    # In-Process: Plan-Schluss und end_state stimmen auch fuer fruehe Phasen ueberein
-    wf = _wf()
-    for phase in EARLY_PHASES:
-        data = _data(phase=phase)
-        assert _last(wf.render_plan(data, deploy="off")) == \
-            wf.end_state(data, deploy="off")["line"], phase
-
 
 # --- AC-6 -------------------------------------------------------------------
-
-def test_endstate_finds_archived(tmp_path):
-    proj = _project(tmp_path, NO_DEPLOY_CFG, archived=_data(name="fix-550-x"))
-    res = _cli(proj, "endstate", "#550")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _kv(res.stdout, "ENDSTATE") == "done", res.stdout
-    footer = _kv(res.stdout, "FOOTER")
-    assert footer, res.stdout
-    _assert_form(footer, "done")
-
-    # Auch ohne '#'
-    res = _cli(proj, "endstate", "550")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _kv(res.stdout, "ENDSTATE") == "done", res.stdout
-
-    bad = _cli(proj, "endstate", "#999")
-    assert bad.returncode == 1, (bad.stdout, bad.stderr)
-    assert _kv(bad.stdout, "ENDSTATE") is None, bad.stdout
-    assert bad.stderr.strip(), "Meldung auf stderr erwartet"
 
 
 # --- AC-7 -------------------------------------------------------------------
@@ -281,26 +186,12 @@ def _assert_rule_text(text: str, where: str):
     assert "workflow.py waiting" in text, where
 
 
-def test_rule_text_has_three_forms():
-    sys.path.insert(0, str(REPO_ROOT / "scripts"))
-    import sync_skills  # noqa: PLC0415
-    _assert_rule_text(sync_skills.marker_block("50-implement", "9.9.9"), "marker_block")
-
-    wf = _wf()
-    note = wf.status_note(_data(phase="phase6_implement"))
-    assert note, "status_note liefert fuer phase6_implement einen Vermerk"
-    _assert_rule_text(note, "status_note")
     # #824: Datei-Scan auf „ℹ️ Nichts zu tun“ in Befehlen/Skills gestrichen; geprüft wird die Code-Ausgabe.
 
 
 # --- AC-8 -------------------------------------------------------------------
 
 # Wortlaut bewusst festgeschrieben (#817): "Offen beim PO" ist eine vom PO ausdruecklich verbotene Vorlage (#799)
-def test_commands_call_endstate():
-    for name in ("70-deploy.md",):
-        text = (COMMANDS_DIR / name).read_text(encoding="utf-8")
-        assert "workflow.py endstate" in text, name
-        assert "Offen beim PO" not in text, name
 
 
 # --- AC-9 -------------------------------------------------------------------
@@ -366,61 +257,6 @@ def test_early_phase_you_line_has_command_and_why(monkeypatch):
 
 
 # --- AC-12 ------------------------------------------------------------------
-
-def test_waiting_on_ci_or_agent_gives_waiting_everywhere(tmp_path):
-    wf = _wf()
-    hb = _bridge()
-    expected = f"⏳ Läuft noch: CI von PR 12{WAIT_TAIL}"
-
-    # In-Process: Phase vor 8 und archiviert ohne Deploy
-    for data, archived in ((_data(phase="phase6_implement", waiting_on="CI von PR 12"), False),
-                           (_data(waiting_on="CI von PR 12"), True)):
-        es = wf.end_state(data, archived=archived, deploy="off")
-        assert es["kind"] == "waiting", es
-        assert es["line"] == expected, es
-    rep = hb.build_report(_data(phase="phase6_implement", waiting_on="CI von PR 12"))
-    assert rep["tokens"].get("state") == "läuft", rep
-
-    # Ausnahme: failed bleibt ❗
-    es = wf.end_state(_data(deploy_status="failed", waiting_on="CI von PR 12"),
-                      archived=True, deploy="configured", autonomous=True)
-    assert es["kind"] == "you", es
-
-    # CLI: waiting setzt, endstate zeigt ⏳, --clear stellt den alten Zustand her
-    name = "fix-550-wait"
-    active = _data(name=name, phase="phase1_context", context_file="docs/context.md")
-    proj = _project(tmp_path, NO_DEPLOY_CFG, active=active)
-    wf_file = proj / ".claude" / "workflows" / f"{name}.json"
-
-    before = _cli(proj, "endstate")
-    assert before.returncode == 0, (before.stdout, before.stderr)
-    assert _kv(before.stdout, "ENDSTATE") == "you", before.stdout
-    before_footer = _kv(before.stdout, "FOOTER")
-
-    res = _cli(proj, "waiting", "CI von PR 12")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert json.loads(wf_file.read_text()).get("waiting_on") == "CI von PR 12"
-    res = _cli(proj, "endstate")
-    assert _kv(res.stdout, "ENDSTATE") == "waiting", res.stdout
-    assert _kv(res.stdout, "FOOTER") == expected, res.stdout
-    rep = hb.build_report(json.loads(wf_file.read_text()))
-    assert rep["tokens"].get("state") == "läuft", rep
-
-    res = _cli(proj, "waiting", "--clear")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert not json.loads(wf_file.read_text()).get("waiting_on")
-    res = _cli(proj, "endstate")
-    assert _kv(res.stdout, "ENDSTATE") == "you", res.stdout
-    assert _kv(res.stdout, "FOOTER") == before_footer, res.stdout
-
-    # Phasenwechsel leert waiting_on
-    res = _cli(proj, "waiting", "Hintergrund-Agent")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    res = _cli(proj, "phase", "phase2_analyse")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert not json.loads(wf_file.read_text()).get("waiting_on")
-    res = _cli(proj, "endstate")
-    assert _kv(res.stdout, "ENDSTATE") == "you", res.stdout
 
 
 def test_1202_abschlusszeile_nennt_po_nie_als_ausfuehrenden():

@@ -36,7 +36,6 @@ from _changelog import assert_changelog_mentions  # noqa: E402  (#817)
 sys.path.insert(0, str(HOOKS_DIR))
 
 import hook_utils  # noqa: E402
-import adversary_dialog  # noqa: E402
 import workflow  # noqa: E402
 
 WF = "fix-516-demo"
@@ -366,57 +365,10 @@ def test_briefing_in_foreign_worktree_rejected(lay, monkeypatch):
 
 # --- AC-11: Dialog-Artefakt -------------------------------------------------
 
-def test_dialog_artifact_in_foreign_worktree_rejected(lay, monkeypatch):
-    """AC-11: Dialog-Artefakt im fremden Worktree gilt als ausserhalb; eigene/Hauptrepo nicht."""
-    foreign = _write(lay.other / "docs" / "artifacts" / WF / "adversary-dialog.md", "# Dialog\n")
-    own = _write(lay.wt / "docs" / "artifacts" / WF / "own-dialog.md", "# Dialog\n")
-    in_main = _write(lay.main / "docs" / "artifacts" / WF / "main-dialog.md", "# Dialog\n")
-
-    _session(monkeypatch, lay.wt)
-    assert adversary_dialog._outside_roots(foreign) is True
-    assert adversary_dialog._outside_roots(own) is False
-    assert adversary_dialog._outside_roots(in_main) is False
-
-    for raw in (str(foreign), os.path.relpath(foreign, lay.wt)):
-        wf = {"name": WF, "test_artifacts": [
-            {"type": "adversary_dialog", "path": raw, "description": "Dialog"}]}
-        msg = adversary_dialog.check_dialog_evidence(wf)
-        assert msg is not None and DIALOG_OUTSIDE_MSG in msg, (raw, msg)
-
-    # Hauptrepo-Sitzung: jeder Worktree fremd
-    _session(monkeypatch, lay.main)
-    assert adversary_dialog._outside_roots(foreign) is True
-    assert adversary_dialog._outside_roots(in_main) is False
 
 
 # --- AC-14: Patch-Punkte ------------------------------------------------------
 
-def test_patch_points_still_effective(lay, monkeypatch):
-    """AC-14: Patch von hook_utils._find_worktree_root / workflow._worktree_root_if_any wirkt
-    auf die Helfer (Default-Argumente) und auf beide Gates."""
-    rel = f"docs/artifacts/{WF}/green.log"
-    own = _write(lay.wt / rel, PYTEST_GREEN)
-    foreign = _write(lay.other / rel, PYTEST_GREEN)
-
-    # Sitzung steht im Hauptrepo; nur der Patch macht wt zum eigenen Worktree.
-    _session(monkeypatch, lay.main)
-    monkeypatch.setattr(hook_utils, "_find_worktree_root", lambda: lay.wt)
-    monkeypatch.setattr(workflow, "_worktree_root_if_any", lambda: lay.wt)
-
-    # Helfer mit Default-Argumenten
-    assert Path(hook_utils.resolve_worktree_first(rel)).resolve() == lay.wt.resolve()
-    assert hook_utils.inside_own_roots(own) is True
-    assert hook_utils.inside_own_roots(foreign) is False
-
-    # Gate 1: workflow
-    got = workflow._green_artifact_file(rel)
-    assert got is not None and Path(got) == own.resolve()
-    assert workflow._green_artifact_file(str(foreign)) is None
-    assert workflow._green_artifact_file(str(own)) is not None
-
-    # Gate 2: adversary_dialog
-    assert adversary_dialog._outside_roots(own) is False
-    assert adversary_dialog._outside_roots(foreign) is True
 
 
 # --- AC-16 --------------------------------------------------------------------

@@ -333,14 +333,6 @@ def test_ac5_wartezeit_zaehlt_nicht_gegen_run_timeout(buehne):
     assert _wartet_auf(root) == ""
 
 
-def test_ac5_ohne_serial_run_wartet_das_gate_nie(buehne):
-    root = _projekt(buehne.tmp, test_command="echo '3 passed in 0.1s'")
-    a, _ = buehne.halter("alpha")
-    gate = _gate(buehne, root)
-    assert gate.ende(60) == 0, gate.text()
-    assert "VERIFIED" in gate.text() and a.p.poll() is None
-
-
 def test_ac5_config_vorlage_hat_serial_run_aus():
     import yaml
     config = yaml.safe_load((REPO_ROOT / "config.yaml").read_text())

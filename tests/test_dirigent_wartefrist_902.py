@@ -70,57 +70,7 @@ def _waiting(args):
     wf.cmd_waiting(args)
 
 
-def test_ac1_waiting_bis_speichert_frist_mit_zeitzone(proj):
-    bis = (datetime.now(timezone.utc) + timedelta(days=1)).replace(microsecond=0).isoformat()
-    _waiting(["x", "--bis", bis])
-    data = _disk(proj)
-    assert data.get("waiting_on") == "x"
-    frist = data.get("waiting_until")
-    assert isinstance(frist, dict) and frist.get("fuer") == "x", data
-    gespeichert = datetime.fromisoformat(frist["bis"])
-    assert gespeichert.tzinfo is not None
-    assert gespeichert == datetime.fromisoformat(bis)
-
-
-def test_ac1_zeit_ohne_zone_gilt_als_ortszeit(proj):
-    lokal = (datetime.now() + timedelta(days=1)).replace(microsecond=0, second=0)
-    _waiting(["x", "--bis", lokal.strftime("%Y-%m-%dT%H:%M")])
-    frist = _disk(proj).get("waiting_until") or {}
-    gespeichert = datetime.fromisoformat(frist["bis"])
-    assert gespeichert.tzinfo is not None
-    assert gespeichert.timestamp() == lokal.astimezone().timestamp()
-
-
-@pytest.mark.parametrize("bis", ["morgen früh", "2026-13-45T99:00",
-                                 "2020-01-01T07:10:00+01:00"])
-def test_ac1_ungueltige_oder_vergangene_zeit_exit1_state_unveraendert(proj, bis, monkeypatch):
-    import workflow as wf
-    refs, echt = [], wf._status_target
-
-    def ziel(ref):  # `--bis` darf nicht als Workflow-Ref gelten (sonst Exit 1 aus falschem Grund)
-        refs.append(ref)
-        return echt(ref)
-    monkeypatch.setattr(wf, "_status_target", ziel)
-    vorher = proj.read_text()
-    with pytest.raises(SystemExit) as exc:
-        _waiting(["x", "--bis", bis])
-    assert exc.value.code == 1
-    assert proj.read_text() == vorher
-    assert "--bis" not in refs and bis not in refs, refs
-
-
 # --- AC-2: Frist verfaellt --------------------------------------------------------
-
-def test_ac2_clear_und_waiting_ohne_bis_entfernen_frist(proj):
-    bis = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
-    _waiting(["x", "--bis", bis])
-    assert "waiting_until" in _disk(proj)
-    _waiting(["y"])
-    assert _disk(proj).get("waiting_on") == "y"
-    assert "waiting_until" not in _disk(proj)
-    _waiting(["x", "--bis", bis])
-    _waiting(["--clear"])
-    assert "waiting_on" not in _disk(proj) and "waiting_until" not in _disk(proj)
 
 
 # --- AC-3: vor der Frist nur melden_geplant --------------------------------------
@@ -149,21 +99,5 @@ def test_ac9_fusszeilen_hinweis_nennt_bis():
 
 
 # --- Befunde der Pruefung (F001, F002, F004) ---------------------------------------
-
-
-@pytest.mark.parametrize("bis", ["9999-12-31T23:59", "0001-01-01T00:00"])
-def test_f002_randjahre_ohne_zone_exit1_ohne_traceback(proj, bis, monkeypatch):
-    import time
-    monkeypatch.setenv("TZ", "CET-1")
-    time.tzset()
-    try:
-        vorher = proj.read_text()
-        with pytest.raises(SystemExit) as exc:
-            _waiting(["x", "--bis", bis])
-        assert exc.value.code == 1
-        assert proj.read_text() == vorher
-    finally:
-        monkeypatch.undo()
-        time.tzset()
 
 

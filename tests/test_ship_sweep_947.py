@@ -33,38 +33,6 @@ def _assert_open(res, proj):
     assert not any((_wf_dir(proj) / "_archive").iterdir()), res.stdout
 
 
-def test_dirty_bleibt_open(tmp_path):
-    proj, env = _case(tmp_path, "dirty")
-    (proj / "README.md").write_text("geaendert\n")
-    _assert_open(_run_open(proj, env), proj)
-
-
-def test_zweig_voraus_bleibt_open(tmp_path):
-    proj, env = _case(tmp_path, "voraus")
-    _git(proj, "checkout", "-q", "-b", "arbeit")
-    (proj / "neu.txt").write_text("y\n")
-    _git(proj, "add", "neu.txt")
-    _git(proj, "commit", "-q", "-m", "fix: ohne Nummer")
-    _assert_open(_run_open(proj, env), proj)
-
-
-def test_zweig_mit_nummer_bleibt_open(tmp_path):
-    proj, env = _case(tmp_path, "nummer")
-    _git(proj, "checkout", "-q", "-b", f"analyse/{ISSUE}-foo")
-    (proj / "neu.txt").write_text("y\n")
-    _git(proj, "add", "neu.txt")
-    _git(proj, "commit", "-q", "-m", "docs: Analyse")
-    _git(proj, "checkout", "-q", "main")
-    _assert_open(_run_open(proj, env), proj)
-
-
-def test_sauber_wird_skipped(tmp_path):
-    proj, env = _case(tmp_path, "sauber")
-    res = _run_open(proj, env)
-    assert _kv(res.stdout, "SHIP_STATUS") == "skipped", res.stdout
-    assert (_kv(res.stdout, "FOOTER") or "").startswith("✅"), res.stdout
-
-
 def _sweep(env, proj):
     return subprocess.run([sys.executable, str(WORKFLOW_PY), "ship-sweep"],
                           capture_output=True, text=True, env=env, cwd=str(proj), timeout=120)
@@ -132,9 +100,3 @@ def test_banner_startet_sweep_failopen(tmp_path, monkeypatch):
     assert "start_ship_sweep" in Path(session_banner.__file__).read_text().split("def main()")[1]
 
 
-def test_main_voraus_bleibt_open(tmp_path):
-    proj, env = _case(tmp_path, "main-voraus")
-    (proj / "neu.txt").write_text("y\n")
-    _git(proj, "add", "neu.txt")
-    _git(proj, "commit", "-q", "-m", "fix: direkt auf main")
-    _assert_open(_run_open(proj, env), proj)

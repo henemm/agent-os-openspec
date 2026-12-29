@@ -162,17 +162,6 @@ def test_ac2_eigener_pr_offen_sweep_unveraendert(tmp_path, status):
     _assert_unchanged_after(_sweep, proj, env, name, path, before)
 
 
-@pytest.mark.parametrize("status", ["open", "running", "failed"])
-def test_ac2_eigener_pr_offen_endstate_unveraendert(tmp_path, status):
-    proj, env = _case984(tmp_path, f"ac2-end-{status}", prs_all=MERGED_PR, prs_merged=MERGED_PR,
-                         pr_states={OWN_PR: "OPEN", OLDER_PR: "MERGED"})
-    path = _write_active(proj, _state(WF, status, _note(status, OWN_PR), ship_at=_iso(OLD)))
-    before = path.read_bytes()
-    res = _assert_unchanged_after(_endstate, proj, env, WF, path, before)
-    assert _kv(res.stdout, "SHIP_STATUS") == status, res.stdout
-    assert "ARCHIVED=" not in res.stdout, res.stdout
-
-
 # --- Zusatz (PO-Briefing): unklare oder gescheiterte `gh pr view`-Auskunft ----
 
 UNCLEAR = {
@@ -181,25 +170,6 @@ UNCLEAR = {
     "leer": {"GH_PR_VIEW_RAW": "{}"},
     "unbekannt": {"GH_PR_VIEW_RAW": '{"state": "WEIRD"}'},
 }
-
-
-@pytest.mark.parametrize("kind", sorted(UNCLEAR))
-@pytest.mark.parametrize("cmd", ["sweep", "endstate"])
-def test_pr_view_unklar_aendert_nichts(tmp_path, kind, cmd):
-    """Stand failed, Issue zu, aelterer PR gemergt, eigener PR nicht eindeutig -> unveraendert."""
-    proj, env = _case984(tmp_path, f"unklar-{kind}-{cmd}", prs_all=MERGED_PR, prs_merged=MERGED_PR,
-                         pr_states={OLDER_PR: "MERGED"})
-    env.update(UNCLEAR[kind])
-    note = _note("failed", OWN_PR)
-    if cmd == "sweep":
-        path = _place(proj, _state("unklar", "failed", note, ship_at=_iso(OLD)))
-        before = path.read_bytes()
-        _assert_unchanged_after(_sweep, proj, env, "unklar", path, before)
-    else:
-        path = _write_active(proj, _state(WF, "failed", note, ship_at=_iso(OLD)))
-        before = path.read_bytes()
-        res = _assert_unchanged_after(_endstate, proj, env, WF, path, before)
-        assert _kv(res.stdout, "SHIP_STATUS") == "failed", res.stdout
 
 
 # --- AC-3 ------------------------------------------------------------------

@@ -610,244 +610,40 @@ def _date_forms(iso_ts: str) -> list:
 # AC-1
 # --------------------------------------------------------------------------
 
-def test_start_registriert_kommentar_mit_marker_ohne_at_pfade_links(world):
-    """AC-1: genau ein Kommentar mit Marker, Ort, Name, Beginn (UTC), Phase, aktiv;
-    kein `@`, keine Pfade, keine Links."""
-    proj = world.project("proj-a", label="iMac")
-    before = datetime.now(timezone.utc)
-    res = world.run(proj, "start", ALPHA)
-    _ok(res, "start")
-    assert _wf_file(proj, ALPHA).exists(), "Workflow-Datei fehlt nach start"
-
-    creates = world.creates("461")
-    assert len(creates) == 1, f"genau ein Anlegen am Issue erwartet, war {len(creates)}: {world.calls()}"
-    claims = world.claims("461")
-    assert len(claims) == 1, f"genau ein Eintrag mit Marker erwartet: {world.comments()}"
-    body = claims[0]["body"]
-
-    assert MARKER in body
-    assert "iMac" in body, f"Ort fehlt: {body!r}"
-    assert ALPHA in body, f"Sitzungsname fehlt: {body!r}"
-    assert re.search(r"(?i)phase1_context|kontext|context", body), f"Phase fehlt: {body!r}"
-    assert _status(body) == "aktiv", f"Status aktiv fehlt: {body!r}"
-    assert any(f in body for f in {before.strftime("%Y-%m-%d"), before.strftime("%d.%m.%Y")}), \
-        f"Beginn (Datum) fehlt: {body!r}"
-    assert re.search(r"UTC|\d{2}:\d{2}(:\d{2})?(Z|\+00:00)", body), f"Beginn nicht als UTC: {body!r}"
-
-    assert "@" not in body, f"`@` im Kommentar: {body!r}"
-    assert "http" not in body.lower() and "www." not in body.lower(), f"Link im Kommentar: {body!r}"
-    assert str(world.root) not in body and str(proj) not in body, "Projektpfad im Kommentar"
-    assert not re.search(r"(^|[\s(`'\"])(~|\.{0,2})/\w|\w/\w", body), f"Pfad im Kommentar: {body!r}"
-
-    claim = _claim_state(proj, ALPHA)
-    assert _claim_id(claim) == str(claims[0]["id"]), f"Kommentar-ID nicht im State: {claim}"
-
 
 # --------------------------------------------------------------------------
 # AC-2
 # --------------------------------------------------------------------------
-
-def test_doppelstart_fruehester_gewinnt_verlierer_zieht_zurueck_ohne_workflow_datei(world):
-    """AC-2: zweite Sitzung auf demselben Issue bricht ab, zieht ihren Eintrag
-    zurueck, schreibt keine Workflow-Datei und nennt den Gewinner im Klartext."""
-    proj_a = world.project("rechner-a", label="iMac")
-    proj_b = world.project("rechner-b", label="Server")
-    winner = _start_registered(world, proj_a, ALPHA)
-
-    res = world.run(proj_b, "start", BETA)
-    out = _out(res)
-    assert res.returncode != 0, f"zweiter start muss abbrechen:\n{out}"
-    assert not _wf_file(proj_b, BETA).exists(), "Verlierer darf keine Workflow-Datei schreiben"
-
-    a_now = world.claim_of(ALPHA)
-    assert _status(a_now["body"]) == "aktiv", f"Gewinner muss aktiv bleiben: {a_now['body']!r}"
-    loser = world.claim_of(BETA)
-    assert loser is not None, f"Verlierer muss erst eintragen, dann zurueckziehen: {world.comments()}"
-    assert _status(loser["body"]) == "zurückgezogen", f"Verlierer nicht zurueckgezogen: {loser['body']!r}"
-
-    assert ALPHA in out, f"Klartext nennt die Sitzung nicht:\n{out}"
-    assert "iMac" in out, f"Klartext nennt den Ort nicht:\n{out}"
-    assert "Terminal" in out, f"Klartext nennt die Erreichbarkeit nicht:\n{out}"
-    assert any(f in out for f in _date_forms(winner["created_at"])), \
-        f"Klartext nennt den Beginn nicht:\n{out}"
-    assert "--uebernehmen" in out, f"Hinweis auf --uebernehmen fehlt:\n{out}"
 
 
 # --------------------------------------------------------------------------
 # AC-3
 # --------------------------------------------------------------------------
 
-def test_uebernehmen_setzt_fremden_eintrag_und_startet(world):
-    """AC-3: `start <name> --uebernehmen` setzt den fremden Eintrag auf
-    `übernommen`, legt einen eigenen an und schreibt die Workflow-Datei."""
-    proj_a = world.project("rechner-a", label="iMac")
-    proj_b = world.project("rechner-b", label="Server")
-    _start_registered(world, proj_a, ALPHA)
-    _age_updates(world)
-
-    res = world.run(proj_b, "start", BETA, "--uebernehmen")
-    _ok(res, "start --uebernehmen")
-    assert _wf_file(proj_b, BETA).exists(), "Workflow-Datei fehlt nach Uebernahme"
-
-    a_now = world.claim_of(ALPHA)
-    assert _status(a_now["body"]) == "übernommen", f"fremder Eintrag nicht übernommen: {a_now['body']!r}"
-    own = world.claim_of(BETA)
-    assert own is not None, f"eigener Eintrag fehlt: {world.comments()}"
-    assert _status(own["body"]) == "aktiv", f"eigener Eintrag nicht aktiv: {own['body']!r}"
-    assert _claim_id(_claim_state(proj_b, BETA)) == str(own["id"])
-
 
 # --------------------------------------------------------------------------
 # AC-4
 # --------------------------------------------------------------------------
-
-def test_nicht_owner_und_markerlose_kommentare_werden_ignoriert(world):
-    """AC-4: Marker-Kommentare ohne `authorAssociation == OWNER` und Kommentare
-    ohne Marker blockieren den Start nicht und werden nicht angefasst."""
-    proj_a = world.project("rechner-a", label="iMac")
-    proj_b = world.project("rechner-b", label="Server")
-    _start_registered(world, proj_a, ALPHA)
-
-    data = world.load()
-    for c in data["comments"]["461"]:
-        c["author_association"] = "CONTRIBUTOR"
-    data["comments"]["461"].append({
-        "id": 4000, "node_id": "IC_4000", "body": "Ich arbeite gerade an diesem Issue.",
-        "created_at": "2026-11-20T08:00:00Z", "updated_at": "2026-11-20T08:00:00Z",
-        "author_association": "OWNER", "user": {"login": "owner"}, "issue": "461"})
-    world.save(data)
-    foreign_body = world.claim_of(ALPHA)["body"]
-
-    res = world.run(proj_b, "start", BETA)
-    _ok(res, "start trotz Nicht-OWNER-/markerlosem Kommentar")
-    assert _wf_file(proj_b, BETA).exists()
-    own = world.claim_of(BETA)
-    assert own is not None and _status(own["body"]) == "aktiv", f"eigener Eintrag fehlt/nicht aktiv: {own}"
-    assert world.claim_of(ALPHA)["body"] == foreign_body, "Nicht-OWNER-Eintrag darf nicht bearbeitet werden"
-    markerless = [c for c in world.comments() if c["id"] == 4000][0]
-    assert markerless["body"] == "Ich arbeite gerade an diesem Issue."
 
 
 # --------------------------------------------------------------------------
 # AC-5
 # --------------------------------------------------------------------------
 
-def test_geschlossenes_issue_gilt_als_frei(world):
-    """AC-5: geschlossenes Issue mit aktivem fremdem Eintrag -> Start gelingt."""
-    proj_a = world.project("rechner-a", label="iMac")
-    proj_b = world.project("rechner-b", label="Server")
-    _start_registered(world, proj_a, ALPHA)
-    data = world.load()
-    data["issues"]["461"]["state"] = "closed"
-    world.save(data)
-
-    res = world.run(proj_b, "start", BETA)
-    _ok(res, "start auf geschlossenem Issue")
-    assert _wf_file(proj_b, BETA).exists(), "Workflow-Datei fehlt"
-
 
 # --------------------------------------------------------------------------
 # AC-6
 # --------------------------------------------------------------------------
-
-def test_offline_startet_mit_warnung_pending_und_holt_bei_switch_und_phasenwechsel_nach(world):
-    """AC-6: ohne gh / gh-Fehler / Zeitlimit -> Start mit Warnung, Status
-    `pending`; `switch` bzw. der naechste Phasenwechsel holen bei erreichbarem gh
-    nach und setzen den Status auf aktiv."""
-    cases = [  # (Fall, Issue, Nachholweg)
-        ("ohne-gh", "462", "switch"),
-        ("exit1", "463", "phase"),
-        ("zeitlimit", "464", "switch"),
-    ]
-    for case, issue, catch_up in cases:
-        name = f"feat-{issue}-{case}"
-        # #816: 1 s nur fuer den Zeitlimit-Start (gegen den 4-s-Stub); sonst die
-        # grosszuegige Grenze, damit ein unter Last langsamer Fake-gh-Start nicht
-        # selbst als Zeitlimit zaehlt.
-        proj = world.project(f"proj-{case}", label="iMac",
-                             timeout=1 if case == "zeitlimit" else 15)
-        with_gh = case != "ohne-gh"
-        world.update(mode={"exit1": "exit1", "zeitlimit": "sleep"}.get(case),
-                     only_kinds=None, sleep_seconds=4)
-
-        t0 = time.monotonic()
-        res = world.run(proj, "start", name, with_gh=with_gh)
-        elapsed = time.monotonic() - t0
-        world.update(mode=None)
-        out = _out(res)
-        _ok(res, f"[{case}] start muss trotz gh-Problem laufen")
-        assert _wf_file(proj, name).exists(), f"[{case}] Workflow-Datei fehlt"
-        assert re.search(r"(?i)warn|⚠", out), f"[{case}] Warnung fehlt:\n{out}"
-        assert _claim_state(proj, name).get("status") == "pending", \
-            f"[{case}] issue_claim.status != pending: {_wf_state(proj, name).get('issue_claim')}"
-        if case == "zeitlimit":
-            assert elapsed < 15, f"[{case}] Zeitlimit nicht eingehalten: {elapsed:.1f}s"
-            # #816: Nachholung nicht an der 1-s-Grenze des Startfalls aufhaengen
-            cfg = proj / ".claude" / "config.yaml"
-            cfg.write_text(cfg.read_text().replace("timeout_seconds: 1\n",
-                                                   "timeout_seconds: 15\n"))
-            assert "timeout_seconds: 15" in cfg.read_text()
-
-        if catch_up == "switch":
-            res2 = world.run(proj, "switch", name)
-            _ok(res2, f"[{case}] switch")
-        else:
-            data = _wf_state(proj, name)
-            data["context_file"] = "docs/context/x.md"
-            _wf_file(proj, name).write_text(json.dumps(data))
-            res2 = world.run(proj, "phase", "phase2_analyse")
-            _ok(res2, f"[{case}] Phasenwechsel")
-
-        def caught_up(proj=proj, name=name):
-            claim = _wf_state(proj, name).get("issue_claim") or {}
-            return claim.get("status") in ("aktiv", "active") and _claim_id(claim)
-
-        assert _wait(caught_up, timeout=8), \
-            f"[{case}] Registrierung nicht nachgeholt: {_wf_state(proj, name).get('issue_claim')}"
-        own = world.claim_of(name, issue)
-        assert own is not None and _status(own["body"]) == "aktiv", \
-            f"[{case}] kein aktiver Eintrag am Issue nach Nachholen: {world.comments(issue)}"
 
 
 # --------------------------------------------------------------------------
 # AC-7
 # --------------------------------------------------------------------------
 
-def test_ohne_issue_nummer_keine_registrierung_kein_block(world):
-    """AC-7: ohne Issue-Nummer kein gh-Aufruf, eine Notiz, kein Block."""
-    proj = world.project("proj-ohne", label="iMac")
-    res = world.run(proj, "start", "doku-pflege")
-    out = _out(res)
-    _ok(res, "start ohne Issue-Nummer")
-    assert _wf_file(proj, "doku-pflege").exists()
-    assert world.calls() == [], f"kein gh-Aufruf erwartet: {world.calls()}"
-    notes = [ln for ln in out.splitlines() if re.search(r"(?i)regist", ln)]
-    assert len(notes) == 1, f"genau eine Notiz zur ausbleibenden Registrierung erwartet:\n{out}"
-
-    # Gegenprobe im selben Projekt: mit Nummer wird registriert.
-    _start_registered(world, proj, ALPHA)
-
 
 # --------------------------------------------------------------------------
 # AC-8
 # --------------------------------------------------------------------------
-
-def test_kommentar_id_im_state_ueberlebt_switch(world):
-    """AC-8: Kommentar-ID bleibt ueber `switch` im State, kein zweiter Kommentar."""
-    proj = world.project("proj-switch", label="iMac")
-    claim = _start_registered(world, proj, ALPHA)
-    cid = _claim_id(_claim_state(proj, ALPHA))
-    assert cid == str(claim["id"])
-
-    _start_registered(world, proj, "feat-462-gamma", issue="462")
-    res = world.run(proj, "switch", ALPHA)
-    _ok(res, "switch zurueck")
-    res = world.run(proj, "switch", ALPHA)  # erneuter Einstieg wie nach /clear
-    _ok(res, "switch nach /clear")
-
-    assert _claim_id(_claim_state(proj, ALPHA)) == cid, "Kommentar-ID ging bei switch verloren"
-    assert len(world.creates("461")) == 1, f"zweiter Kommentar angelegt: {world.creates('461')}"
-    assert len(world.claims("461")) == 1
 
 
 # --------------------------------------------------------------------------
@@ -869,174 +665,24 @@ def _make_completable(proj: Path, name: str) -> None:
         "outcome: success\n")
 
 
-def test_freigabe_bei_ship_status_done_skipped_und_abandon_nicht_bei_complete(world):
-    """AC-9: `ship-status done|skipped` und `abandon` geben frei, `complete` nicht."""
-    for issue, how in (("462", "done"), ("463", "skipped"), ("464", "abandon")):
-        name = f"feat-{issue}-{how}"
-        proj = world.project(f"proj-{how}", label="iMac")
-        claim = _start_registered(world, proj, name, issue=issue)
-        if how == "abandon":
-            res = world.run(proj, "abandon", "--reason", "Test")
-        else:
-            res = world.run(proj, "ship-status", how)
-        _ok(res, how)
-
-        def released(issue=issue, cid=claim["id"]):
-            c = [x for x in world.comments(issue) if x["id"] == cid]
-            return c and _status(c[0]["body"]) == "freigegeben"
-
-        assert _wait(released, timeout=6), \
-            f"[{how}] Eintrag nicht freigegeben: {world.comments(issue)}"
-
-    name = "feat-465-complete"
-    proj = world.project("proj-complete", label="iMac")
-    claim = _start_registered(world, proj, name, issue="465")
-    _make_completable(proj, name)
-    res = world.run(proj, "complete")
-    _ok(res, "complete")
-    time.sleep(1.0)
-    c = [x for x in world.comments("465") if x["id"] == claim["id"]][0]
-    assert _status(c["body"]) == "aktiv", f"complete darf nicht freigeben: {c['body']!r}"
-
-
 # --------------------------------------------------------------------------
 # AC-10
 # --------------------------------------------------------------------------
-
-def test_phasenwechsel_aktualisiert_per_patch_abgekoppelt(world):
-    """AC-10: Phasenwechsel bearbeitet denselben Kommentar (PATCH) und wartet
-    nicht auf GitHub."""
-    proj = world.project("proj-phase", label="iMac")
-    claim = _start_registered(world, proj, ALPHA)
-    data = _wf_state(proj, ALPHA)
-    data["context_file"] = "docs/context/x.md"
-    _wf_file(proj, ALPHA).write_text(json.dumps(data))
-    # #816: Freigabe-Schalter statt Wanduhr. Das Fake-gh blockiert beim PATCH,
-    # bis der Test die Freigabedatei anlegt; ein wartender Phasenwechsel liefe
-    # gegen die Testgrenze (TimeoutExpired) und waere rot.
-    release = Path(str(world.state_file) + ".release")
-    world.update(mode="block", only_kinds=["edit_comment"])
-
-    def patched():
-        c = [x for x in world.comments() if x["id"] == claim["id"]]
-        return c and re.search(r"(?i)phase2_analyse|analyse", c[0]["body"])
-
-    try:
-        res = world.run(proj, "phase", "phase2_analyse", timeout=30)
-        _ok(res, "Phasenwechsel")
-        assert not release.exists() and not patched(), \
-            "Phasenwechsel kehrte erst nach dem PATCH zurueck (wartet auf GitHub)"
-    finally:
-        release.write_text("")
-
-    assert _wait(patched, timeout=30), f"Phase im Kommentar nicht aktualisiert: {world.comments()}"
-    edits = [e for e in world.edits() if str(e.get("comment_id")) == str(claim["id"])]
-    assert edits and all(e.get("method") in ("PATCH",) for e in edits), \
-        f"Aktualisierung nicht per PATCH am selben Kommentar: {world.edits()}"
-    assert len(world.creates("461")) == 1, "Phasenwechsel darf keinen neuen Kommentar anlegen"
 
 
 # --------------------------------------------------------------------------
 # AC-11
 # --------------------------------------------------------------------------
 
-def test_claim_status_zeigt_fremden_eintrag_mit_alter_und_offenen_prs(world):
-    """AC-11: `claim status` zeigt Besitzer, Ort, Alter und offene PRs, aendert nichts."""
-    proj_a = world.project("rechner-a", label="iMac")
-    _start_registered(world, proj_a, ALPHA)
-
-    # Eintrag um drei Stunden zurueckdatieren (createdAt und Zeitangaben im Text).
-    back = datetime.now(timezone.utc) - timedelta(hours=3)
-    data = world.load()
-    for c in data["comments"]["461"]:
-        old = datetime.strptime(c["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-        c["created_at"] = c["updated_at"] = back.strftime("%Y-%m-%dT%H:%M:%SZ")
-        for fmt in ("%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%M:%S+00:00", "%Y-%m-%d %H:%M UTC",
-                    "%Y-%m-%dT%H:%MZ", "%Y-%m-%d %H:%M:%S UTC", "%H:%M UTC", "%H:%M"):
-            c["body"] = c["body"].replace(old.strftime(fmt), back.strftime(fmt))
-    data["pulls"] = [{"number": 777, "title": "Registrierung je Issue (#461)",
-                      "body": "Closes #461", "headRefName": "worktree-issue-461"}]
-    world.save(data)
-
-    proj_b = world.project("rechner-b", label="Server")
-    (proj_b / ".claude" / "workflows" / f"{BETA}.json").write_text(json.dumps({
-        "name": BETA, "workflow_type": "feature", "current_phase": "phase1_context",
-        "phase_transitions": [], "phase_log": [], "issue_claim": {"status": "pending"}}))
-    (proj_b / ".claude" / "active_workflow").write_text(BETA)
-    before_comments = world.comments()
-    before_calls = len(world.calls())
-
-    res = world.run(proj_b, "claim", "status")
-    out = _out(res)
-    _ok(res, "claim status")
-    assert ALPHA in out, f"Besitzer-Sitzung fehlt:\n{out}"
-    assert "iMac" in out, f"Ort fehlt:\n{out}"
-    assert re.search(r"(?i)\b3\s*(h\b|std|stunde)|\b18\d\s*min", out), f"Alter (3 Std.) fehlt:\n{out}"
-    assert "777" in out, f"offener Pull Request fehlt:\n{out}"
-
-    new_calls = world.calls()[before_calls:]
-    assert not [c for c in new_calls if c["kind"] in ("create_comment", "edit_comment",
-                                                       "delete_comment")], \
-        f"claim status darf nichts aendern: {new_calls}"
-    assert world.comments() == before_comments
-
 
 # --------------------------------------------------------------------------
 # AC-12
 # --------------------------------------------------------------------------
 
-def test_kill_switch_config_und_umgebungsvariable(world):
-    """AC-12: `issue_claim.enabled: false` oder `OPENSPEC_ISSUE_CLAIM=0` -> kein gh."""
-    # Gegenprobe: ohne Schalter wird registriert (sonst bewiese das Folgende nichts).
-    proj_on = world.project("proj-an", label="iMac")
-    _start_registered(world, proj_on, ALPHA)
-
-    proj_cfg = world.project("proj-cfg-aus", label="iMac", enabled=False)
-    n = len(world.calls())
-    res = world.run(proj_cfg, "start", "feat-462-cfg")
-    _ok(res, "start mit enabled: false")
-    assert _wf_file(proj_cfg, "feat-462-cfg").exists()
-    time.sleep(0.5)
-    assert world.calls()[n:] == [], f"gh trotz enabled: false: {world.calls()[n:]}"
-    assert "issue_claim" not in _wf_state(proj_cfg, "feat-462-cfg") or \
-        _wf_state(proj_cfg, "feat-462-cfg")["issue_claim"].get("status") != "pending"
-
-    proj_env = world.project("proj-env-aus", label="iMac", enabled=True)
-    n = len(world.calls())
-    res = world.run(proj_env, "start", "feat-463-env", OPENSPEC_ISSUE_CLAIM="0")
-    _ok(res, "start mit OPENSPEC_ISSUE_CLAIM=0")
-    assert _wf_file(proj_env, "feat-463-env").exists()
-    time.sleep(0.5)
-    assert world.calls()[n:] == [], f"gh trotz OPENSPEC_ISSUE_CLAIM=0: {world.calls()[n:]}"
-
 
 # --------------------------------------------------------------------------
 # AC-13
 # --------------------------------------------------------------------------
-
-def test_ort_und_erreichbarkeit_cloud_label_und_fallback(world):
-    """AC-13: Cloud vor Label vor Systembezeichnung; Erreichbarkeit herdr, Cloud-Text
-    oder Terminal. Geprueft am Kommentar, den `start` anlegt."""
-    fallback = {"Darwin": "Mac", "Linux": "Linux-Rechner"}.get(platform.system(), "Rechner")
-    cases = [
-        # (Issue, Label, Umgebung, erwarteter Ort, erwartete Erreichbarkeit, verboten)
-        ("462", "iMac", {"CLAUDE_CODE_REMOTE": "true"}, "Cloud", CLOUD_REACH, ["iMac"]),
-        ("463", "Server", {}, "Server", "Terminal", ["herdr", "Cloud"]),
-        ("464", "Server", {"HERDR_ENV": "1"}, "Server", "herdr", ["Terminal"]),
-        ("465", None, {}, fallback, "Terminal", ["iMac", "Server", "Cloud"]),
-    ]
-    for issue, label, env, place, reach, forbidden in cases:
-        name = f"feat-{issue}-ort"
-        proj = world.project(f"proj-ort-{issue}", label=label)
-        res = world.run(proj, "start", name, **env)
-        _ok(res, f"[{issue}] start")
-        claim = world.claim_of(name, issue)
-        assert claim is not None, f"[{issue}] kein Eintrag: {world.calls()}"
-        body = claim["body"]
-        assert place in body, f"[{issue}] Ort {place!r} fehlt: {body!r}"
-        assert reach in body, f"[{issue}] Erreichbarkeit {reach!r} fehlt: {body!r}"
-        for word in forbidden:
-            assert word not in body, f"[{issue}] {word!r} darf nicht im Eintrag stehen: {body!r}"
 
 
 # --------------------------------------------------------------------------
@@ -1072,94 +718,8 @@ def test_befehlstexte_nennen_uebernehmen_skills_ohne_drift():
 # Regressionen aus dem Adversary-Lauf (F001-F004)
 # --------------------------------------------------------------------------
 
-def test_f001_pending_mit_kommentar_id_wird_bei_abandon_freigegeben(world):
-    """F001 (AC-9): POST gelang, Neu-Lesen scheiterte -> lokal pending mit ID;
-    abandon muss den aktiven Kommentar am Issue trotzdem freigeben."""
-    proj = world.project("proj-f001", label="iMac")
-    world.update(mode="exit1", only_kinds=["list_comments"])
-    res = world.run(proj, "start", ALPHA)
-    world.update(mode=None, only_kinds=None)
-    _ok(res, "start mit scheiterndem Neu-Lesen")
-    claim = _claim_state(proj, ALPHA)
-    assert claim.get("status") == "pending" and _claim_id(claim), claim
-    own = world.claim_of(ALPHA)
-    assert own is not None and _status(own["body"]) == "aktiv", world.comments()
-
-    res = world.run(proj, "abandon", "--reason", "Test")
-    _ok(res, "abandon")
-    own = world.claim_of(ALPHA)
-    assert _status(own["body"]) == "freigegeben", f"nicht freigegeben: {own['body']!r}"
-
-
-def test_f002_verlierer_bricht_ab_auch_wenn_zurueckziehen_scheitert(world):
-    """F002 (AC-2): scheitert das Zurueckziehen des eigenen Eintrags, bleibt es
-    beim Abbruch ohne Workflow-Datei."""
-    proj_a = world.project("rechner-a", label="iMac")
-    proj_b = world.project("rechner-b", label="Server")
-    _start_registered(world, proj_a, ALPHA)
-    world.update(mode="exit1", only_kinds=["edit_comment"])
-    res = world.run(proj_b, "start", BETA)
-    world.update(mode=None, only_kinds=None)
-    assert res.returncode != 0, f"Verlierer muss abbrechen:\n{_out(res)}"
-    assert not _wf_file(proj_b, BETA).exists(), "Verlierer darf keine Workflow-Datei schreiben"
-    assert ALPHA in _out(res)
-
-
-def test_f003_uebernommener_eintrag_wird_nicht_wieder_aktiv(world):
-    """F003 (AC-3/AC-10): nach fremdem --uebernehmen setzt weder `claim nachholen`
-    noch ein Phasenwechsel den Eintrag blind zurueck auf aktiv."""
-    proj_a = world.project("rechner-a", label="iMac")
-    proj_b = world.project("rechner-b", label="Server")
-    claim = _start_registered(world, proj_a, ALPHA)
-    _age_updates(world)
-    _ok(world.run(proj_b, "start", BETA, "--uebernehmen"), "start --uebernehmen")
-    assert _status(world.claim_of(ALPHA)["body"]) == "übernommen"
-
-    res = world.run(proj_a, "claim", "nachholen")
-    _ok(res, "claim nachholen")
-    assert re.search(r"(?i)übernommen", _out(res)), f"Warnung fehlt:\n{_out(res)}"
-    assert _status(world.claim_of(ALPHA)["body"]) == "übernommen", "Eintrag wieder aktiv"
-    assert _claim_state(proj_a, ALPHA).get("status") == "übernommen"
-
-    data = _wf_state(proj_a, ALPHA)
-    data["context_file"] = "docs/context/x.md"
-    data["issue_claim"]["status"] = "aktiv"  # lokaler Stand noch alt
-    _wf_file(proj_a, ALPHA).write_text(json.dumps(data))
-    _ok(world.run(proj_a, "phase", "phase2_analyse"), "Phasenwechsel")
-    assert _wait(lambda: _claim_state(proj_a, ALPHA).get("status") == "übernommen", timeout=8)
-    c = [x for x in world.comments() if x["id"] == claim["id"]][0]
-    assert _status(c["body"]) == "übernommen", f"Phasenwechsel setzte aktiv: {c['body']!r}"
-
-
-def test_f004_ortsetikett_ohne_domain_muster(world):
-    """F004 (AC-1): ein Ortsetikett wie `www.example.org` darf kein Domain-Muster
-    im Kommentar erzeugen."""
-    proj = world.project("proj-f004", label="www.example.org")
-    _ok(world.run(proj, "start", ALPHA), "start")
-    body = world.claim_of(ALPHA)["body"]
-    assert "www." not in body and "example.org" not in body, body
-    assert not re.search(r"\w\.\w", body), f"Domain-Muster im Kommentar: {body!r}"
-
 
 # --------------------------------------------------------------------------
 # #1184: Abschluss ohne Auslieferung gibt die Belegung frei
 # --------------------------------------------------------------------------
 
-def test_1184_complete_ohne_auslieferung_gibt_frei(world):
-    """Ohne Build (`no_build_reason`) gibt es keinen `ship-status`: `complete` selbst muss
-    die Belegung freigeben, sonst bleibt sie fuer immer `aktiv`."""
-    name = "feat-466-ohne-ship"
-    proj = world.project("proj-ohne-ship", label="iMac")
-    claim = _start_registered(world, proj, name, issue="466")
-    _make_completable(proj, name)
-    data = _wf_state(proj, name)
-    data["no_build_reason"] = "reine Doku"
-    _wf_file(proj, name).write_text(json.dumps(data))
-    _ok(world.run(proj, "complete"), "complete")
-
-    def released():
-        c = [x for x in world.comments("466") if x["id"] == claim["id"]]
-        return c and _status(c[0]["body"]) == "freigegeben"
-
-    assert _wait(released, timeout=6), \
-        f"Eintrag nach complete ohne Auslieferung nicht freigegeben: {world.comments('466')}"

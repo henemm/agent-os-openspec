@@ -76,20 +76,6 @@ def test_workflow_issue_number_requires_positive_and_normalizes():
 
 # --- AC-20 ------------------------------------------------------------------
 
-def test_start_rejects_issue_zero(tmp_path):
-    for i, value in enumerate(("0", "#0", "000")):
-        proj = _project(tmp_path / f"zero{i}")
-        res = _cli(proj, "start", "login-neu", "--issue", value)
-        assert res.returncode == 1, f"--issue {value}: Exit 1 erwartet. {res.stdout!r}"
-        assert (res.stderr + res.stdout).strip()
-        assert _wf_files(proj) == [], f"--issue {value}: {_wf_files(proj)}"
-
-    proj = _project(tmp_path / "ok")
-    res = _cli(proj, "start", "login-neu", "--issue", "77")
-    assert res.returncode == 0, res.stderr + res.stdout
-    state = json.loads((proj / ".claude" / "workflows" / "login-neu.json").read_text())
-    assert state.get("issue_number") == "77"
-
 
 # --- AC-21 ------------------------------------------------------------------
 

@@ -286,79 +286,6 @@ def _dialog_text() -> str:
     )
 
 
-def test_briefing_bleibt_gueltig_und_phase8_klappt(tmp_path):
-    """AC-2 — GIVEN freigegebene Spec, Briefing per echtem `set-briefing` gestempelt,
-    gueltiger VERIFIED-Adversary-Nachweis
-    WHEN danach die `- Test:`-Zeile geaendert wird und `phase phase8_complete` laeuft
-    THEN gilt das Briefing als aktuell und der Uebergang klappt (Exit 0)."""
-    proj = tmp_path / "proj"
-    proj.mkdir()
-    _git(["init", "-q"], proj)
-    (proj / ".claude" / "workflows").mkdir(parents=True)
-    home = tmp_path / "home"
-    (home / ".claude").mkdir(parents=True)
-    spec_path = proj / SPEC_REL
-    spec_path.parent.mkdir(parents=True)
-    spec_path.write_text(SPEC)
-    (proj / BRIEFING_REL).parent.mkdir(parents=True)
-    (proj / BRIEFING_REL).write_text(BRIEFING)
-
-    # Briefing ueber die echte CLI stempeln (Phase 3, vor der Freigabe).
-    _write_workflow(proj, phase="phase3_spec", spec_approved=False)
-    r = _run_workflow(proj, home, ["set-briefing", BRIEFING_REL])
-    assert r.returncode == 0, f"Fixture: set-briefing scheitert: {r.stderr!r}"
-
-    # Freigabe + Adversary-Nachweis wie in test_adversary_evidence_gate_253.
-    data = _state(proj)
-    data.update({
-        "current_phase": "phase6b_adversary", "spec_approved": True,
-        "test_artifacts": [{
-            "type": "test_output", "path": f"docs/artifacts/{AC2_WF}/test-red-output.txt",
-            "description": "red", "phase": "phase5_tdd_red",
-            "created": "2026-10-13T09:00:00",
-        }],
-    })
-    (proj / ".claude" / "workflows" / f"{WF}.json").write_text(json.dumps(data, indent=2))
-    examined = proj / AC2_EXAMINED
-    examined.parent.mkdir(parents=True)
-    examined.write_text("VALUE = 1\n")
-    art = proj / AC2_ART
-    art.parent.mkdir(parents=True, exist_ok=True)
-    art.write_text(_dialog_text())
-    env = _env(proj, home)
-    s = subprocess.run([sys.executable, str(HOOKS_DIR / "adversary_dialog.py"), "stamp",
-                        str(art)], capture_output=True, text=True, cwd=str(proj), env=env)
-    assert s.returncode == 0, f"Fixture: stamp scheitert: {s.stdout}{s.stderr}"
-    a = _run_workflow(proj, home, ["add-artifact", "adversary_dialog", AC2_ART,
-                                   "dialog", "phase6b_adversary"])
-    assert a.returncode == 0, f"Fixture: add-artifact scheitert: {a.stderr!r}"
-    green = proj / "docs" / "artifacts" / AC2_WF / "test-green-output.txt"
-    green.write_text(
-        "============================= test session starts ==============================\n"
-        "collected 5 items\n\ntests/test_gate.py .....\n\n"
-        "============================== 5 passed in 0.12s ===============================\n"
-    )
-    q = subprocess.run([sys.executable, str(HOOKS_DIR / "qa_gate.py"), str(green),
-                        "--checklist", str(art)], capture_output=True, text=True,
-                       cwd=str(proj), env=env)
-    assert q.returncode == 0, f"Fixture: qa_gate scheitert: {q.stdout}{q.stderr}"
-    p7 = _run_workflow(proj, home, ["phase", "phase7_validate"])
-    assert p7.returncode == 0, f"Fixture: phase7 scheitert: {p7.stderr!r}"
-
-    # Nachtraegliche Aenderung an einer `- Test:`-Zeile (beweglicher Teil).
-    spec_path.write_text(SPEC.replace("test_demo.py::test_alt", "test_demo.py::test_neu"))
-
-    p8 = _run_workflow(proj, home, ["phase", "phase8_complete"])
-    assert "Dialog-Nachweis" not in p8.stderr, (
-        f"Fixture-Fehler: Adversary-Nachweis ungueltig: {p8.stderr!r}"
-    )
-    assert p8.returncode == 0, (
-        "Nach einer Aenderung nur an einer `- Test:`-Zeile muss das Briefing "
-        f"aktuell bleiben und phase8_complete klappen. stderr={p8.stderr!r}"
-    )
-    assert _state(proj)["current_phase"] == "phase8_complete"
-
-
 # --- AC-3: bewegliche Abschnitte ohne Token erlaubt --------------------------
 
 
@@ -506,44 +433,8 @@ def test_ueberschrift_normalisierung_und_unbekannt_eingefroren(heading):
 
 # --- AC-20: set-briefing migriert Legacy, wenn Hash passt --------------------
 
-def test_set_briefing_migriert_legacy_wenn_hash_passt(tmp_path):
-    """AC-20 — GIVEN Legacy-Briefing, dessen Gesamt-Hash zum aktuellen Inhalt passt
-    WHEN `set-briefing` nach der Freigabe (phase5) laeuft
-    THEN stehen spec_sha256 + spec_frozen_sha256 in State und Briefing-Frontmatter,
-    und danach sind bewegliche Aenderungen erlaubt."""
-    proj, home, spec_path = _approved_project(
-        tmp_path, po_briefing=_briefing_entry(SPEC, frozen=False))
-    r = _run_workflow(proj, home, ["set-briefing", BRIEFING_REL])
-    assert r.returncode == 0, f"set-briefing muss migrieren: {r.stdout!r} {r.stderr!r}"
-
-    entry = _state(proj).get("po_briefing", {})
-    assert entry.get("spec_sha256") == _sha(SPEC), entry
-    assert entry.get("spec_frozen_sha256"), f"Teil-Hash fehlt im State: {entry}"
-    assert entry["spec_frozen_sha256"] == _frozen_fn()(SPEC)
-    front = _wf.parse_briefing_frontmatter((proj / BRIEFING_REL).read_text())
-    assert front.get("spec_sha256") == _sha(SPEC), front
-    assert front.get("spec_frozen_sha256") == entry["spec_frozen_sha256"], front
-
 
 # --- AC-21: set-briefing lehnt ab, wenn Hash nicht passt ---------------------
-
-def test_set_briefing_lehnt_ab_wenn_hash_nicht_passt(tmp_path):
-    """AC-21 — GIVEN Legacy-Briefing, dessen Gesamt-Hash nicht mehr zum Inhalt passt
-    WHEN `set-briefing` nach der Freigabe laeuft
-    THEN lehnt es mit Ruecksprung-Hinweis ab und aendert den Stempel nicht."""
-    stale = _briefing_entry(SPEC, frozen=False)
-    proj, home, spec_path = _approved_project(tmp_path, po_briefing=stale)
-    spec_path.write_text(SPEC.replace("Der Zweck ist klar umrissen.", "Still geaendert."))
-    briefing_before = (proj / BRIEFING_REL).read_text()
-
-    r = _run_workflow(proj, home, ["set-briefing", BRIEFING_REL])
-    assert r.returncode != 0, (
-        f"set-briefing darf nach Freigabe bei abweichendem Hash nicht neu stempeln. "
-        f"stdout={r.stdout!r} stderr={r.stderr!r}"
-    )
-    assert RUECKSPRUNG in r.stderr, f"Ruecksprung-Hinweis fehlt: {r.stderr!r}"
-    assert _state(proj)["po_briefing"] == stale
-    assert (proj / BRIEFING_REL).read_text() == briefing_before
 
 
 # --- AC-22: Workflow ohne Briefing nutzt Teil-Hash-Vergleich -----------------
@@ -568,19 +459,6 @@ SPEC_F002 = SPEC.replace("- Doppelt vorhanden.\n\n## Definition of Done",
 FIXTURE_ROOT = REPO_ROOT / "tests" / "fixtures" / "legacy_briefing_230"
 LEGACY_BRIEFING = "docs/briefings/fix-230-briefing-hash.md"
 LEGACY_SPEC = "docs/specs/fix-230-spec-freeze-after-approval.md"
-
-
-def test_legacy_hashfunktionen_byte_identisch():
-    """AC-26 — GIVEN das Legacy-Briefing fix-230 mit Gesamt-Hash-Stempel (Fixture-Kopie)
-    WHEN `workflow.spec_sha256` bzw. der Byte-Hash auf die Spec laeuft
-    THEN ergeben beide exakt den gestempelten Wert (das CI-Gate entfiel mit #1712)."""
-    front = _wf.parse_briefing_frontmatter((FIXTURE_ROOT / LEGACY_BRIEFING).read_text())
-    assert front.get("spec_file") == LEGACY_SPEC, front
-    stamp = front["spec_sha256"]
-    spec_path = FIXTURE_ROOT / LEGACY_SPEC
-    assert _wf.spec_sha256(spec_path.read_text()) == stamp
-    assert hashlib.sha256(spec_path.read_bytes()).hexdigest() == stamp
-    assert "spec_frozen_sha256" not in front, "Fixture muss ein Legacy-Briefing sein"
 
 
 # --- AC-27: Spur nach Edit an beweglichem Teil --------------------------------

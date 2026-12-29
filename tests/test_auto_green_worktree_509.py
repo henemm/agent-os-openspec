@@ -172,173 +172,32 @@ runpy.run_path({wf!r}, run_name="__main__")
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_relative_artifact_only_in_worktree_gives_done(tmp_path):
-    """AC-1: GREEN-Log nur im Worktree (unter .claude/worktrees/wt), relativ -> done."""
-    s = _setup(tmp_path)
-    _write(s.wt / REL_GREEN, PYTEST_GREEN)
-    assert not (s.main / REL_GREEN).exists()
-    _assert_done(s)
-    data = s.state()
-    assert data["approvals"], "approvals-Eintrag fehlt"
-    assert data["approvals"][-1].get("evidence") == {"artifact": REL_GREEN}
-
 
 # --- AC-2 -------------------------------------------------------------------
-
-def test_worktree_outside_main_repo_gives_done(tmp_path):
-    """AC-2: Worktree als Geschwister-Ordner von <main>, GREEN-Log nur dort -> done."""
-    s = _setup(tmp_path, wt_outside=True)
-    _write(s.wt / REL_GREEN, PYTEST_GREEN)
-    assert not (s.main / REL_GREEN).exists()
-    _assert_done(s)
 
 
 # --- AC-3 -------------------------------------------------------------------
 
-def test_worktree_copy_wins_over_main_repo(tmp_path):
-    """AC-3: Worktree rot, Hauptrepo gruen am selben Pfad -> human (Worktree gewinnt)."""
-    s = _setup(tmp_path)
-    _write(s.wt / REL_GREEN, PYTEST_RED)
-    _write(s.main / REL_GREEN, PYTEST_GREEN)
-    _assert_human(s, ("nicht gruen", "FAILED/ERROR-Zeile"))
-
 
 # --- AC-4 -------------------------------------------------------------------
-
-def test_falls_back_to_main_repo_when_absent_in_worktree(tmp_path):
-    """AC-4: Worktree-Sitzung, GREEN-Log nur im Hauptrepo -> done (Rueckfall)."""
-    s = _setup(tmp_path)
-    _write(s.main / REL_GREEN, PYTEST_GREEN)
-    assert not (s.wt / REL_GREEN).exists()
-    _assert_done(s)
 
 
 # --- AC-5 -------------------------------------------------------------------
 
-def test_symlink_in_worktree_gives_human(tmp_path):
-    """AC-5: Symlink im Worktree (Ziel im Worktree bzw. ausserhalb) -> human, nicht gelesen."""
-    outside = _write(tmp_path / "outside" / "green.log", PYTEST_GREEN)
-
-    def case(label: str, target_fn):
-        base = tmp_path / label
-        base.mkdir()
-        s = _setup(base)
-        link = s.wt / REL_GREEN
-        link.parent.mkdir(parents=True, exist_ok=True)
-        link.symlink_to(target_fn(s))
-        sentinel = base / "validate_called.txt"
-        wrapper = base / "spy_wrapper.py"
-        wrapper.write_text(_SPY_WRAPPER.format(hooks=str(HOOKS_DIR), sentinel=str(sentinel),
-                                               wf=str(WORKFLOW_PY)))
-        before = s.state_path.read_bytes()
-        verdict, reason, res = _run(s, script=wrapper, args=())
-        assert verdict == "human", (label, reason, res.stdout, res.stderr)
-        assert REASON_PATH in reason, (label, reason)
-        assert s.state_path.read_bytes() == before, label
-        assert not sentinel.exists(), f"{label}: validate_test_output darf nicht laufen"
-
-    case("in_wt", lambda s: _write(s.wt / "docs" / "real-green.log", PYTEST_GREEN))
-    case("to_outside", lambda s: outside)
-
 
 # --- AC-6 -------------------------------------------------------------------
-
-def test_path_outside_worktree_gives_human(tmp_path):
-    """AC-6: `..` aus dem Worktree (nach draussen / ins Hauptrepo), absolut draussen -> human."""
-    outside = _write(tmp_path / "outside" / "green.log", PYTEST_GREEN)
-
-    # a) relativer Pfad mit .., der aus dem Worktree nach ausserhalb fuehrt
-    base_a = tmp_path / "a"
-    base_a.mkdir()
-    wt_a = base_a / "main" / ".claude" / "worktrees" / "wt"
-    rel_a = os.path.relpath(outside, wt_a)
-    assert rel_a.startswith("..")
-    s = _setup(base_a, art_path=rel_a)
-    assert (s.wt / rel_a).exists()
-    _assert_human(s)
-
-    # b) relativer Pfad mit .., der aus dem Worktree auf ein gruenes Log im Hauptrepo fuehrt
-    base_b = tmp_path / "b"
-    base_b.mkdir()
-    main_b = base_b / "main"
-    wt_b = main_b / ".claude" / "worktrees" / "wt"
-    rel_b = os.path.relpath(main_b / REL_GREEN, wt_b)
-    assert rel_b.startswith("..")
-    s = _setup(base_b, art_path=rel_b)
-    _write(s.main / REL_GREEN, PYTEST_GREEN)
-    assert (s.wt / rel_b).exists()
-    _assert_human(s)
-
-    # c) absoluter Pfad ausserhalb von Worktree und Hauptrepo
-    base_c = tmp_path / "c"
-    base_c.mkdir()
-    s = _setup(base_c, art_path=str(outside))
-    _assert_human(s)
 
 
 # --- AC-7 -------------------------------------------------------------------
 
-def test_non_regular_file_in_worktree_gives_human(tmp_path):
-    """AC-7: Ordner bzw. FIFO am registrierten Pfad im Worktree -> human, ohne zu blockieren."""
-    base_d = tmp_path / "dir"
-    base_d.mkdir()
-    s = _setup(base_d)
-    (s.wt / REL_GREEN).mkdir(parents=True)
-    _assert_human(s)
-
-    base_f = tmp_path / "fifo"
-    base_f.mkdir()
-    s = _setup(base_f)
-    (s.wt / REL_GREEN).parent.mkdir(parents=True)
-    os.mkfifo(s.wt / REL_GREEN)
-    _assert_human(s)  # subprocess.run(timeout=30) -> TimeoutExpired, falls es blockiert
-
 
 # --- AC-8 -------------------------------------------------------------------
-
-def test_absolute_paths_inside_worktree_or_project_give_done(tmp_path):
-    """AC-8: Worktree ausserhalb des Hauptrepos; absoluter Pfad in Worktree bzw. Hauptrepo -> done."""
-    base_a = tmp_path / "a"
-    base_a.mkdir()
-    abs_wt = base_a / "wt-sibling" / REL_GREEN
-    s = _setup(base_a, art_path=str(abs_wt), wt_outside=True)
-    _write(abs_wt, PYTEST_GREEN)
-    _assert_done(s)
-
-    base_b = tmp_path / "b"
-    base_b.mkdir()
-    abs_main = base_b / "main" / REL_GREEN
-    s = _setup(base_b, art_path=str(abs_main), wt_outside=True)
-    _write(abs_main, PYTEST_GREEN)
-    _assert_done(s)
 
 
 # --- AC-9 -------------------------------------------------------------------
 
-def test_main_repo_session_unchanged(tmp_path):
-    """AC-9: Hauptrepo-Sitzung: (a) Log im Hauptrepo -> done, (b) nur im Worktree -> human."""
-    base_a = tmp_path / "a"
-    base_a.mkdir()
-    s = _setup(base_a, main_session=True)
-    _write(s.main / REL_GREEN, PYTEST_GREEN)
-    _assert_done(s)
-
-    base_b = tmp_path / "b"
-    base_b.mkdir()
-    s = _setup(base_b, main_session=True)
-    _write(s.main / ".claude" / "worktrees" / "wt" / REL_GREEN, PYTEST_GREEN)
-    assert not (s.main / REL_GREEN).exists()
-    _assert_human(s)
-
 
 # --- AC-10 ------------------------------------------------------------------
-
-def test_stop_lock_in_worktree_applies(tmp_path):
-    """AC-10: Stop-Lock im Worktree (Ablageort seit #422) gilt in der Worktree-Sitzung -> human."""
-    s = _setup(tmp_path)
-    _write(s.wt / REL_GREEN, PYTEST_GREEN)
-    (s.wt / ".claude" / "stop_lock.json").write_text(json.dumps({"enabled": True}))
-    _assert_human(s, "Stop-Lock aktiv")
 
 
 # --- AC-11 ------------------------------------------------------------------

@@ -470,26 +470,6 @@ def test_second_start_same_phase_is_already(tmp_path):
 
 # --- AC-13 ------------------------------------------------------------------
 
-def test_started_sets_waiting_on_for_hourglass_end_state(tmp_path):
-    """AC-13: STARTED=yes -> waiting_on nennt Fortsetzung durch frische Sitzung, Endzustand ⏳."""
-    app = _app(tmp_path / "p")
-    proj = app.proj
-    env = _app_env(app)
-    res = _same(proj, "--start", env=env)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    waiting = _state(proj).get("waiting_on") or ""
-    assert NEXT in waiting, waiting
-    assert "frisch" in waiting.lower(), waiting
-
-    end = subprocess.run([sys.executable, str(proj / ".claude" / "hooks" / "workflow.py"),
-                          "endstate"], capture_output=True, text=True, env=env, cwd=str(proj),
-                         timeout=60)
-    assert end.returncode == 0, (end.stdout, end.stderr)
-    out = end.stdout.splitlines()
-    assert _kv(out, "ENDSTATE") == "waiting", end.stdout
-    assert (_kv(out, "FOOTER") or "").startswith("⏳"), end.stdout
-
 
 # --- AC-14 ------------------------------------------------------------------
 

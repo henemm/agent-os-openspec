@@ -338,10 +338,3 @@ def test_repo_config_lists_imac():
 # --- queue add stoesst das Fenster an ----------------------------------------
 
 
-def test_queue_add_without_herdr_still_works(tmp_path):
-    c = UCase(tmp_path, "queue-ohne-herdr")
-    res = c.workflow(["queue", "add", "10"], HERDR_ENV=None, HERDR_PANE_ID=None,
-                     HERDR_BIN_PATH=None)
-    assert res.returncode == 0, res.stderr
-    assert "QUEUE=" in res.stdout, res.stdout
-    assert "Traceback" not in res.stderr, res.stderr

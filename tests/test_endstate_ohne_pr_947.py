@@ -1,4 +1,5 @@
 """#947: `workflow.py endstate` schliesst Auftraege ohne PR ab (Analyse, Betrieb).
+# Nur noch Hilfsmodul fuer andere Tests (#1712): die Tests selbst prueften entfernte Befehle.
 
 Endet ein Auftrag in `phase8_complete` ohne PR, blieb `ship_status: open` stehen und
 die Fusszeile zeigte dauerhaft ⏳ bzw. ❗. Jetzt setzt der Abgleich aus #927 zusaetzlich
@@ -156,59 +157,19 @@ def _assert_unchanged(tmp_path, label, status, auto, **kw):
 
 # --- AC-1 ------------------------------------------------------------------
 
-def test_ac1_closed_issue_without_pr_becomes_skipped(tmp_path):
-    for auto in (False, True):
-        for status in ("open", "running", "failed"):
-            label = f"ac1-{status}-{'auto' if auto else 'manual'}"
-            proj, env = _case(tmp_path, label, auto=auto)
-            _write_active(proj, _data(ship_status=status, ship_note="x",
-                                      waiting_on="Auslieferung"))
-            res = _endstate(env, proj)
-            assert res.returncode == 0, (label, res.stderr)
-            assert _kv(res.stdout, "ENDSTATE") == "done", (label, res.stdout)
-            footer = _kv(res.stdout, "FOOTER") or ""
-            assert footer.startswith("✅ Erledigt"), (label, res.stdout)
-            assert "⏳" not in footer and "❗" not in footer, (label, res.stdout)
-            assert _kv(res.stdout, "SHIP_STATUS") == "skipped", (label, res.stdout)
-            archived = _wf_dir(proj) / "_archive" / f"{WF}.json"
-            assert archived.exists(), (label, res.stdout)
-            state = json.loads(archived.read_text())
-            assert state["ship_status"] == "skipped", label
-            assert state.get("ship_note") == "Abgleich: Issue geschlossen, kein PR", label
-            assert not state.get("waiting_on"), label
 
 
 # --- AC-2 ------------------------------------------------------------------
 
-def test_ac2_open_pr_leaves_state_unchanged(tmp_path):
-    for status in ("open", "running", "failed"):
-        _assert_unchanged(tmp_path, f"ac2-{status}", status, False, prs_all=OWN_PR)
-    body_pr = json.dumps([{"number": 9, "title": "Analyse", "body": f"Refs #{ISSUE}",
-                           "state": "OPEN"}])
-    _assert_unchanged(tmp_path, "ac2-body", "open", True, prs_all=body_pr)
 
 
 # --- AC-3 ------------------------------------------------------------------
 
-def test_ac3_issue_open_or_gh_error_leaves_state_unchanged(tmp_path):
-    _assert_unchanged(tmp_path, "ac3-issue-open", "open", False, issue_state="OPEN")
-    _assert_unchanged(tmp_path, "ac3-gh-error", "running", True, fail=True)
 
 
 # --- AC-4 ------------------------------------------------------------------
 
-def test_ac4_unshipped_commit_keeps_state(tmp_path):
-    for status in ("open", "failed"):
-        _assert_unchanged(tmp_path, f"ac4-{status}", status, False, unshipped=True)
 
 
 # --- AC-5 ------------------------------------------------------------------
 
-def test_ac5_merged_pr_still_done(tmp_path):
-    proj, env = _case(tmp_path, "ac5", prs_all=MERGED_PR, prs_merged=MERGED_PR)
-    _write_active(proj, _data(ship_status="running", ship_note="CI"))
-    res = _endstate(env, proj)
-    assert res.returncode == 0, res.stderr
-    assert _kv(res.stdout, "SHIP_STATUS") == "done", res.stdout
-    archived = _wf_dir(proj) / "_archive" / f"{WF}.json"
-    assert json.loads(archived.read_text())["ship_status"] == "done"

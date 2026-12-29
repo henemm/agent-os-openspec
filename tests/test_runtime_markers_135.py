@@ -134,42 +134,6 @@ def project(tmp_path):
     return proj
 
 
-def test_cleanup_removes_an_orphaned_approval_marker(project):
-    """6 der 9 Marker im Framework-Repo waren genau das: eine Freigabe ohne
-    gleichnamigen pending-Lock, durch keinen Befehl erreichbar."""
-    orphan = project / ".claude" / "user_approved_validation_feat-63-adr-spec-gate"
-    orphan.write_text("")
-    res = _run_cleanup(project)
-    assert res.returncode == 0, res.stdout + res.stderr
-    assert not orphan.exists(), res.stdout + res.stderr
-
-
-def test_cleanup_removes_a_matched_pair(project):
-    lock = project / ".claude" / "pending_validation_fix-1.json"
-    approval = project / ".claude" / "user_approved_validation_fix-1"
-    lock.write_text("{}")
-    approval.write_text("")
-    _run_cleanup(project)
-    assert not lock.exists()
-    assert not approval.exists()
-
-
-def test_cleanup_leaves_an_active_phase6_workflow_alone(project):
-    """Bestehendes SKIPPED-Verhalten: eine laufende Implementierung darf ihre
-    Marker nicht unter sich verlieren."""
-    (project / ".claude" / "workflows" / "live.json").write_text(
-        json.dumps({"name": "live", "current_phase": "phase6_implement"})
-    )
-    lock = project / ".claude" / "pending_validation_live.json"
-    approval = project / ".claude" / "user_approved_validation_live"
-    lock.write_text("{}")
-    approval.write_text("")
-    res = _run_cleanup(project)
-    assert lock.exists(), res.stdout + res.stderr
-    assert approval.exists(), res.stdout + res.stderr
-    assert "SKIPPED" in res.stdout
-
-
 def test_cleanup_skips_an_orphaned_approval_of_an_active_workflow(project):
     """Auch ohne pending-Lock: laeuft ein Workflow des Namens gerade in
     phase6, ist seine Freigabe kein Muell."""
@@ -182,7 +146,3 @@ def test_cleanup_skips_an_orphaned_approval_of_an_active_workflow(project):
     assert approval.exists()
 
 
-def test_cleanup_says_so_when_there_is_nothing_to_do(project):
-    res = _run_cleanup(project)
-    assert res.returncode == 0
-    assert "Keine verwaisten" in res.stdout

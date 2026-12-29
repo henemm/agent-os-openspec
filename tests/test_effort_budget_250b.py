@@ -159,37 +159,7 @@ def test_exceeding_fix_loops_is_recorded_and_logged(tmp_path):
 # --- AC-3: Ausgabe von `workflow.py phase` --------------------------------
 
 
-def test_phase_command_prints_question_to_po(tmp_path):
-    """AC-3: Die Ausgabe enthaelt RUECKFRAGE AN DEN PO mit Stufe, Metrik, Stand, Grenze."""
-    # Grenze (feature) 2; der Wechsel zurueck nach phase6 hebt den Zaehler auf 3.
-    project = _project(tmp_path, BUDGET_CONFIG, {"fix_loop_iterations": 2})
-    result = _cli(project, ["phase", "phase6_implement"])
-    assert result.returncode == 0, result.stderr
-    out = result.stdout + result.stderr
-    assert "RÜCKFRAGE AN DEN PO:" in out
-    assert "feature" in out
-    assert "fix_loops" in out
-    assert "3" in out and "2" in out
-    assert _state(project)["current_phase"] == "phase6_implement"
-
-
 # --- AC-4: milder Fall ----------------------------------------------------
-
-
-def test_within_budget_stays_silent(tmp_path):
-    """AC-4: Innerhalb des Budgets weder Eintrag noch Rueckfrage."""
-    # Gegenprobe: dieselbe Config meldet bei Ueberschreitung (sonst waere Stille wertlos)
-    (tmp_path / "over").mkdir()
-    over = _project(tmp_path / "over", BUDGET_CONFIG, {"fix_loop_iterations": 2})
-    over_run = _cli(over, ["phase", "phase6_implement"])
-    assert "RÜCKFRAGE AN DEN PO:" in over_run.stdout + over_run.stderr
-
-    project = _project(tmp_path, BUDGET_CONFIG, {"fix_loop_iterations": 0})
-    result = _cli(project, ["phase", "phase6_implement"])
-    assert result.returncode == 0, result.stderr
-    assert "RÜCKFRAGE" not in result.stdout + result.stderr
-    assert not _state(project).get("budget_events")
-    assert _budget_events_of(project) == []
 
 
 # --- AC-5: nie blockieren -------------------------------------------------
@@ -224,31 +194,6 @@ def _adversary_evidence(project: Path) -> None:
                          "--checklist", str(art)], capture_output=True, text=True, env=env,
                         cwd=str(project))
     assert qa.returncode == 0, qa.stdout + qa.stderr
-
-
-def test_budget_never_blocks_a_transition(tmp_path):
-    """AC-5: Trotz ueberschrittenem Budget gelingen die Wechsel nach Adversary und Validate."""
-    project = _project(tmp_path, BUDGET_CONFIG, {
-        "current_phase": "phase6_implement",
-        "fix_loop_iterations": 9,
-        "context_file": "docs/context/x.md",
-        "spec_file": "docs/specs/nicht-vorhanden.md",
-        "spec_approved": True,
-        "red_test_done": True,
-    })
-    first = _cli(project, ["phase", "phase6b_adversary"])
-    assert first.returncode == 0, first.stdout + first.stderr
-    # Gegenprobe: das Budget IST ueberschritten und wird gemeldet — der Wechsel gelingt trotzdem
-    assert "RÜCKFRAGE AN DEN PO:" in first.stdout + first.stderr
-    assert _state(project)["current_phase"] == "phase6b_adversary"
-    # Seit fix-schritte-ueberspringen verlangt Phase 7 den Adversary-Nachweis.
-    # Er wird auf dem dokumentierten Weg erbracht (stamp → add-artifact → qa_gate),
-    # damit der Test weiter nur eines prueft: das Budget blockt keinen Wechsel.
-    _adversary_evidence(project)
-    second = _cli(project, ["phase", "phase7_validate"])
-    assert second.returncode == 0, second.stdout + second.stderr
-    assert _state(project)["current_phase"] == "phase7_validate"
-    assert "BLOCKED" not in first.stderr + second.stderr
 
 
 # --- AC-6: Wiedereintritte ------------------------------------------------
@@ -286,22 +231,6 @@ def test_reentries_counted_and_not_repeated(tmp_path):
 # --- AC-7: Kill-Switch ----------------------------------------------------
 
 
-def test_kill_switch_restores_old_behaviour(tmp_path):
-    """AC-7: enabled=false -> keine Meldung."""
-    # Gegenprobe: derselbe Stand mit eingeschaltetem Budget meldet
-    (tmp_path / "on").mkdir()
-    on = _project(tmp_path / "on", BUDGET_CONFIG, {"fix_loop_iterations": 9})
-    on_run = _cli(on, ["phase", "phase6_implement"])
-    assert "RÜCKFRAGE AN DEN PO:" in on_run.stdout + on_run.stderr
-
-    project = _project(tmp_path, KILL_SWITCH_CONFIG, {"fix_loop_iterations": 9})
-    result = _cli(project, ["phase", "phase6_implement"])
-    assert result.returncode == 0, result.stderr
-    assert "RÜCKFRAGE" not in result.stdout + result.stderr
-    assert not _state(project).get("budget_events")
-    assert _budget_events_of(project) == []
-
-
 # --- AC-8: Batch-Fenster je Stufe ----------------------------------------
 
 
@@ -327,65 +256,6 @@ def _complete(project: Path) -> subprocess.CompletedProcess:
         sys.argv = ["workflow.py", "finish"]
         workflow.main()
     """)
-
-
-def test_final_loc_survives_commit_and_never_blocks_complete(tmp_path):
-    """AC-9: Nach einem Commit steht die echte Groesse im Archiv; ein Messfehler blockiert nicht."""
-    project = tmp_path / "good"
-    project.mkdir()
-    _git(project, "init", "-q")
-    (project / "README.md").write_text("start\n")
-    _git(project, "add", "-A")
-    _git(project, "commit", "-q", "-m", "base")
-    base = _git(project, "rev-parse", "HEAD")
-
-    (project / "src").mkdir()
-    (project / "tests").mkdir()
-    (project / "src" / "neu.py").write_text("".join(f"x{i} = {i}\n" for i in range(10)))
-    (project / "tests" / "test_neu.py").write_text("".join(f"t{i} = {i}\n" for i in range(4)))
-    _git(project, "add", "-A")
-    _git(project, "commit", "-q", "-m", "change")
-
-    _project(project, BUDGET_CONFIG, {
-        "current_phase": "phase7_validate",
-        "base_commit": base,
-        "loc_delta_current": "+0",
-        "fix_loop_iterations": 5,
-        "adversary_verdict": "VERIFIED",
-    })
-    log = _cli(project, ["write-log"])
-    assert log.returncode == 0, log.stderr
-    log_text = next((project / ".claude" / "workflows" / "_log").glob("*.yaml")).read_text()
-    assert "scope_loc_delta: +10" in log_text, log_text
-    assert "effort_budget_exceeded:" in log_text, log_text
-
-    done = _complete(project)
-    assert done.returncode == 0, done.stdout + done.stderr
-    archived = json.loads(
-        (project / ".claude" / "workflows" / "_archive" / f"{WF}.json").read_text()
-    )
-    assert archived["loc_delta_final"] == 10
-    assert archived["loc_delta_test_final"] == 4
-
-    # Messung schlaegt fehl (unbekannter base_commit) -> Abschluss gelingt trotzdem
-    broken = tmp_path / "broken"
-    broken.mkdir()
-    _git(broken, "init", "-q")
-    (broken / "a.txt").write_text("a\n")
-    _git(broken, "add", "-A")
-    _git(broken, "commit", "-q", "-m", "base")
-    _project(broken, BUDGET_CONFIG, {
-        "current_phase": "phase7_validate",
-        "base_commit": "0" * 40,
-        "adversary_verdict": "VERIFIED",
-    })
-    assert _cli(broken, ["write-log"]).returncode == 0
-    done_broken = _complete(broken)
-    assert done_broken.returncode == 0, done_broken.stdout + done_broken.stderr
-    archived_broken = json.loads(
-        (broken / ".claude" / "workflows" / "_archive" / f"{WF}.json").read_text()
-    )
-    assert "loc_delta_final" not in archived_broken
 
 
 # ===========================================================================
@@ -424,76 +294,10 @@ def _measure(project: Path, data: dict):
 # --- AC-1: Rebase ----------------------------------------------------------
 
 
-def test_final_loc_ignores_main_lines_after_rebase(tmp_path):
-    """AC-1: Nach Rebase auf main zaehlen nur die 10 eigenen Zeilen, nicht die 100 aus main."""
-    repo = tmp_path / "repo"
-    base = _repo(repo)
-
-    _git(repo, "checkout", "-q", "-b", "feature")
-    (repo / "src").mkdir()
-    (repo / "src" / "feature.py").write_text(_lines("f", 10))
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", "feature")
-
-    _git(repo, "checkout", "-q", "main")
-    (repo / "lib").mkdir()
-    (repo / "lib" / "main_work.py").write_text(_lines("m", 100))
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", "main work")
-
-    _git(repo, "checkout", "-q", "feature")
-    _git(repo, "rebase", "-q", "main")
-    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
-    # Gegenprobe: der alte base_commit ist nach dem Rebase weiterhin Vorfahre von HEAD
-    subprocess.run(["git", "merge-base", "--is-ancestor", base, "HEAD"], cwd=str(repo), check=True)
-
-    assert _measure(repo, {"base_commit": base}) == [10, 0]
-
-
 # --- AC-2: Umbenennung -----------------------------------------------------
 
 
-def test_final_loc_follows_rename_to_new_path(tmp_path):
-    """AC-2: core/hooks/old.py -> tests/test_new.py mit 5 geaenderten Zeilen ergibt (0, 5)."""
-    repo = tmp_path / "repo"
-    _repo(repo)
-    (repo / "core" / "hooks").mkdir(parents=True)
-    original = [f"value_{i} = {i}  # unveraenderte Zeile\n" for i in range(30)]
-    (repo / "core" / "hooks" / "old.py").write_text("".join(original))
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", "old file")
-    base = _git(repo, "rev-parse", "HEAD")
-
-    (repo / "tests").mkdir()
-    _git(repo, "mv", "core/hooks/old.py", "tests/test_new.py")
-    changed = list(original)
-    for i in range(5):
-        changed[i] = f"value_{i} = {i * 100}  # geaendert\n"
-    (repo / "tests" / "test_new.py").write_text("".join(changed))
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", "rename")
-    # Gegenprobe: Git erkennt die Umbenennung (sonst prueft der Test den Fall nicht)
-    status = _git(repo, "diff", "--name-status", "-M", base, "HEAD")
-    assert status.startswith("R"), status
-
-    assert _measure(repo, {"base_commit": base}) == [0, 5]
-
-
 # --- AC-3: Umlaut-Pfad -----------------------------------------------------
-
-
-def test_final_loc_matches_umlaut_path_as_test(tmp_path):
-    """AC-3: tests/Prüfung_test.py mit 7 Zeilen zaehlt als Test (0, 7), nicht als Code."""
-    repo = tmp_path / "repo"
-    base = _repo(repo)
-    (repo / "tests").mkdir()
-    (repo / "tests" / "Prüfung_test.py").write_text(_lines("p", 7))
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", "umlaut")
-    # Gegenprobe: ohne -z quotet Git diesen Pfad (Ausgangslage des Fehlers)
-    assert '"tests/Pr\\303\\274fung_test.py"' in _git(repo, "diff", base, "--numstat")
-
-    assert _measure(repo, {"base_commit": base}) == [0, 7]
 
 
 # --- AC-4 / AC-5: Rueckfrage bei der Freigabe ------------------------------
@@ -589,25 +393,3 @@ def test_approval_within_budget_silent_and_never_blocked(tmp_path):
 # --- AC-7: Messfehler ------------------------------------------------------
 
 
-def test_final_loc_error_still_returns_none(tmp_path):
-    """AC-7: Unbekannter base_commit bzw. nicht aufloesbare Basis -> None; Abschluss gelingt."""
-    repo = tmp_path / "repo"
-    _repo(repo)  # kein origin/main
-    (repo / "src").mkdir()
-    (repo / "src" / "x.py").write_text(_lines("x", 3))
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", "change")
-
-    assert _measure(repo, {"base_commit": "0" * 40}) is None
-    assert _measure(repo, {}) is None
-
-    _project(repo, BUDGET_CONFIG, {
-        "current_phase": "phase7_validate",
-        "base_commit": "0" * 40,
-        "adversary_verdict": "VERIFIED",
-    })
-    assert _cli(repo, ["write-log"]).returncode == 0
-    done = _complete(repo)
-    assert done.returncode == 0, done.stdout + done.stderr
-    archived = json.loads((repo / ".claude" / "workflows" / "_archive" / f"{WF}.json").read_text())
-    assert "loc_delta_final" not in archived

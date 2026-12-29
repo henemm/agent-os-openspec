@@ -31,69 +31,6 @@ def _qa_stamp(root: Path) -> "tuple[int, list]":
 
 # --- AC-1: workflow.py qa-stamp ---------------------------------------------
 
-def test_qa_stamp_ok_with_require_run_on_and_off(tmp_path):
-    """Gueltiger Stempel -> genau `QA_STAMP=ok`, auch wenn require_run aus ist."""
-    for i, require_run in enumerate((True, False, None)):
-        proj = _stamped(tmp_path, f"p{i}", require_run=require_run)
-        code, lines = _qa_stamp(proj)
-        assert code == 0
-        assert lines == ["QA_STAMP=ok"], f"require_run={require_run}: {lines}"
-
-
-def test_qa_stamp_stale_red_run(tmp_path):
-    proj = _project(tmp_path, cmd=RED_CMD)
-    _qa_run(proj, check=False)
-    assert _state(proj)[STAMP]["exit_code"] != 0
-    code, lines = _qa_stamp(proj)
-    assert code == 0
-    assert lines[0] == "QA_STAMP=stale", lines
-    assert len(lines) == 2 and lines[1].startswith("REASON=") and "rot" in lines[1], lines
-
-
-def test_qa_stamp_stale_code_changed(tmp_path):
-    proj = _stamped(tmp_path, require_run=False)
-    _write(proj, MOD_B, "# geaendert\nVALUE = 2\n")
-    code, lines = _qa_stamp(proj)
-    assert code == 0
-    assert lines[0] == "QA_STAMP=stale", lines
-    assert lines[1].startswith("REASON=") and "Code" in lines[1], lines
-
-
-def test_qa_stamp_stale_command_changed(tmp_path):
-    proj = _stamped(tmp_path)
-    _configure(proj, cmd="echo '4 passed in 0.1s'", require_run=True)
-    code, lines = _qa_stamp(proj)
-    assert code == 0
-    assert lines[0] == "QA_STAMP=stale" and lines[1].startswith("REASON="), lines
-
-
-def test_qa_stamp_none_without_stamp(tmp_path):
-    proj = _project(tmp_path)
-    assert STAMP not in _state(proj)
-    assert _qa_stamp(proj) == (0, ["QA_STAMP=none"])
-
-
-def test_qa_stamp_none_without_test_command(tmp_path):
-    proj = _stamped(tmp_path)
-    _configure(proj, cmd=None, require_run=False)
-    assert _qa_stamp(proj) == (0, ["QA_STAMP=none"])
-
-
-def test_qa_stamp_none_without_workflow(tmp_path):
-    proj = _stamped(tmp_path)
-    (proj / ".claude" / "active_workflow").unlink()
-    assert _qa_stamp(proj) == (0, ["QA_STAMP=none"])
-
-
-def test_qa_stamp_changes_no_state(tmp_path):
-    proj = _stamped(tmp_path)
-    state_file = proj / ".claude" / "workflows" / "wf-404.json"
-    before = state_file.read_bytes()
-    _qa_stamp(proj)
-    _write(proj, MOD_B, "# geaendert\nVALUE = 3\n")
-    _qa_stamp(proj)
-    assert state_file.read_bytes() == before
-
 
 # --- AC-2 bis AC-4: Befehlstext, slim Step 1 ---------------------------------
 

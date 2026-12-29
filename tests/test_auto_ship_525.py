@@ -39,7 +39,6 @@ ENV_VAR = "OPENSPEC_AUTONOMY"
 NO_SECTION = "project:\n  name: x\n"
 
 
-
 # --- Helpers: CLI ----------------------------------------------------------
 
 def _sandbox(tmp_path: Path, config: "str | None") -> "tuple[Path, Path]":
@@ -137,92 +136,6 @@ def _on_windows(text: str, width: int = 4000) -> "list[str]":
 
 
 # --- AC-1 bis AC-6: CLI -----------------------------------------------------
-
-class TestAutoShipCli:
-
-    def test_auto_mode_without_ship_key_is_on(self, tmp_path):
-        """AC-1: autonomy.mode: auto ohne ship-Schluessel -> genau `AUTO_SHIP=on`, Exit 0."""
-        proj, home = _sandbox(tmp_path, "autonomy:\n  mode: auto\n")
-        _fail("AC-1", _check("mode auto, kein ship", _auto_ship(proj, home), ON))
-
-    def test_ship_false_is_off(self, tmp_path):
-        """AC-2: autonomy.mode: auto + autonomy.ship: false -> `AUTO_SHIP=off`."""
-        proj, home = _sandbox(tmp_path, "autonomy:\n  mode: auto\n  ship: false\n")
-        wrong = _check("mode auto, ship false", _auto_ship(proj, home), OFF)
-        # Auch die Umgebungsvariable schaltet den Projekt-Schalter nicht wieder an.
-        wrong += _check("mode auto, ship false, OPENSPEC_AUTONOMY=auto",
-                        _auto_ship(proj, home, "auto"), OFF)
-        _fail("AC-2", wrong)
-
-    def test_manual_and_missing_config_are_off(self, tmp_path):
-        """AC-3: manual bzw. ohne Config-Eintrag (ohne OPENSPEC_AUTONOMY) -> off."""
-        wrong = []
-        cases = [
-            ("mode manual", "autonomy:\n  mode: manual\n"),
-            ("mode manual, ship true", "autonomy:\n  mode: manual\n  ship: true\n"),
-            ("kein autonomy-Abschnitt", NO_SECTION),
-            ("keine Config-Datei", None),
-        ]
-        for i, (label, config) in enumerate(cases):
-            proj, home = _sandbox(tmp_path / f"c{i}", config)
-            wrong += _check(label, _auto_ship(proj, home), OFF)
-        _fail("AC-3", wrong)
-
-    def test_env_auto_without_project_entry_is_on(self, tmp_path):
-        """AC-4: kein autonomy-Eintrag + OPENSPEC_AUTONOMY=auto -> on."""
-        proj, home = _sandbox(tmp_path, NO_SECTION)
-        wrong = _check("kein Abschnitt, OPENSPEC_AUTONOMY=auto",
-                       _auto_ship(proj, home, "auto"), ON)
-        # Gegenprobe: ein Projekteintrag manual hat Vorrang vor der Variablen.
-        proj2, home2 = _sandbox(tmp_path / "manual", "autonomy:\n  mode: manual\n")
-        wrong += _check("mode manual, OPENSPEC_AUTONOMY=auto",
-                        _auto_ship(proj2, home2, "auto"), OFF)
-        _fail("AC-4", wrong)
-
-    def test_ship_false_only_in_settings_local_does_not_disable(self, tmp_path):
-        """AC-5: ship: false nur in settings.local.json schaltet nicht ab."""
-        proj, home = _sandbox(tmp_path, "autonomy:\n  mode: auto\n")
-        local = json.dumps({"autonomy": {"ship": False}})
-        (proj / ".claude" / "settings.local.json").write_text(local)
-        (proj / "settings.local.json").write_text(local)
-        (home / ".claude" / "settings.local.json").write_text(local)
-        _fail("AC-5", _check("ship false nur lokal", _auto_ship(proj, home), ON))
-
-    def test_always_exit_zero_single_line(self, tmp_path):
-        """AC-6: beliebige Zustaende -> Exit 0, genau eine Zeile; nur echtes false schaltet ab."""
-        wrong = []
-        exact = [
-            ("ship als String 'false'", "autonomy:\n  mode: auto\n  ship: 'false'\n", ON),
-            ("ship als String 'off'", "autonomy:\n  mode: auto\n  ship: 'off'\n", ON),
-            ("ship null", "autonomy:\n  mode: auto\n  ship: null\n", ON),
-            ("ship 0", "autonomy:\n  mode: auto\n  ship: 0\n", ON),
-            ("ship true", "autonomy:\n  mode: auto\n  ship: true\n", ON),
-            ("ship false", "autonomy:\n  mode: auto\n  ship: false\n", OFF),
-        ]
-        for i, (label, config, want) in enumerate(exact):
-            proj, home = _sandbox(tmp_path / f"e{i}", config)
-            wrong += _check(label, _auto_ship(proj, home), want)
-
-        # Kein Workflow (kein active_workflow, kein State) und keine Config -> off.
-        proj, home = _sandbox(tmp_path / "nowf", None)
-        wrong += _check("kein Workflow, keine Config", _auto_ship(proj, home), OFF)
-
-        # Kaputte Config: Exit 0 und genau eine gueltige Zeile (fail-closed ueber
-        # autonomy_mode ergibt off, die Spec verlangt nur Form + Exit).
-        broken = "autonomy: [unclosed\n  mode: : auto\n\t- x"
-        proj, home = _sandbox(tmp_path / "broken", broken)
-        for switch in (None, "auto"):
-            res = _auto_ship(proj, home, switch)
-            if res.returncode != 0 or res.stdout.splitlines() not in ([ON], [OFF]):
-                wrong.append(f"  kaputte Config ({ENV_VAR}={switch!r}): "
-                             f"rc={res.returncode}, stdout={res.stdout!r}, "
-                             f"stderr={res.stderr.strip()[:200]!r}")
-
-        # Verwaister Workflow-Zeiger: Auskunft braucht keinen Workflow.
-        proj, home = _sandbox(tmp_path / "dangling", "autonomy:\n  mode: auto\n")
-        (proj / ".claude" / "active_workflow").write_text("gibt-es-nicht")
-        wrong += _check("verwaister active_workflow", _auto_ship(proj, home), ON)
-        _fail("AC-6", wrong)
 
 
 # --- AC-13: Skill-Sync ---------------------------------------------------------

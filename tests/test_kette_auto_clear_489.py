@@ -49,14 +49,6 @@ def _run(tmp_path: Path, herdr: bool, switch: "str | None"):
                           cwd=env["CLAUDE_PROJECT_DIR"], timeout=30)
 
 
-def test_autoclear_cli(tmp_path):
-    # #662: auch Herdr-Pane + Env-Schalter ergibt off (frueher on)
-    for herdr, switch in [(True, "1"), (False, "1"), (True, None), (True, "0")]:
-        res = _run(tmp_path, herdr, switch)
-        assert res.returncode == 0, res.stderr
-        assert res.stdout.strip() == "AUTO_CLEAR=off", (herdr, switch, res.stdout)
-
-
 def test_skills_in_sync():
     res = subprocess.run([sys.executable, str(SYNC), "--check"], capture_output=True,
                          text=True, cwd=str(REPO_ROOT), timeout=60)

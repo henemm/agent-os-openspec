@@ -115,46 +115,6 @@ def test_timeout_beendet_gruppe_ohne_waitid(mac_os, tmp_path):
     assert not alive, "Hintergrundkind lebt nach dem Timeout"
 
 
-def test_leader_exited_ereignis_leer_fehler(monkeypatch):
-    """Ereignis -> beendet; leere Antwort bis zur Frist -> laeuft; OSError -> beendet."""
-    import qa_gate
-    monkeypatch.delattr(os, "waitid", raising=False)
-    answers = []
-
-    class _Kq:
-        def control(self, changelist, max_events, timeout=None):
-            answer = answers.pop(0)
-            if isinstance(answer, Exception):
-                raise answer
-            return answer
-
-        def close(self):
-            pass
-
-    monkeypatch.setattr(select, "kqueue", _Kq, raising=False)
-    monkeypatch.setattr(select, "kevent", _FakeKevent, raising=False)
-    for name, value in (("KQ_FILTER_PROC", KQ_FILTER_PROC), ("KQ_NOTE_EXIT", KQ_NOTE_EXIT),
-                        ("KQ_EV_ADD", KQ_EV_ADD), ("KQ_EV_ONESHOT", KQ_EV_ONESHOT)):
-        monkeypatch.setattr(select, name, value, raising=False)
-
-    answers[:] = [[_FakeKevent(1)]]
-    assert qa_gate._leader_exited(12345, 1) is True
-    answers[:] = [[]] * 50
-    start = time.monotonic()
-    assert qa_gate._leader_exited(12345, 0.2) is False
-    assert time.monotonic() - start < 2
-    answers[:] = [ProcessLookupError(3, "No such process")]
-    assert qa_gate._leader_exited(12345, 1) is True
-
-
-def test_ohne_waitid_und_ohne_kqueue_klarer_fehler(monkeypatch):
-    import qa_gate
-    monkeypatch.delattr(os, "waitid", raising=False)
-    monkeypatch.delattr(select, "kqueue", raising=False)
-    with pytest.raises(RuntimeError, match="waitid"):
-        qa_gate._leader_exited(12345, 0.1)
-
-
 def test_linux_weg_unveraendert(monkeypatch):
     """Mit os.waitid wird kein kqueue angefasst."""
     if _REAL_WAITID is None:

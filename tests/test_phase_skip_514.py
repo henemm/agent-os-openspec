@@ -1,4 +1,5 @@
 """Benannter Phase-Skip ueber phase5_tdd_red (Issue #514, Teil 3).
+# Nur noch Hilfsmodul fuer andere Tests (#1712): die Tests selbst prueften entfernte Befehle.
 
 Spec: docs/specs/feat-514-reconcile-phase-skip.md (AC-1 bis AC-9, AC-18).
 
@@ -177,198 +178,35 @@ def _assert_valid_skip_works(root: Path):
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_phase_skip_without_reason_rejected(tmp_path):
-    for i, reason in enumerate((None, "", "   \t  ")):
-        proj = _project(tmp_path / f"r{i}")
-        before = _state_path(proj).read_text()
-        res = _skip(proj, reason=reason)
-        _assert_rejected(proj, res, before, f"Grund={reason!r}")
-        assert "phase_skips" not in _state(proj)
-    _assert_valid_skip_works(tmp_path)
 
 
 # --- AC-2 -------------------------------------------------------------------
 
-def test_phase_skip_short_reason_rejected(tmp_path):
-    for i, reason in enumerate(("gruen", "  123456789  ")):
-        proj = _project(tmp_path / f"r{i}")
-        before = _state_path(proj).read_text()
-        res = _skip(proj, reason=reason)
-        _assert_rejected(proj, res, before, f"Grund={reason!r}")
-    _assert_valid_skip_works(tmp_path)
 
 
 # --- AC-3 -------------------------------------------------------------------
 
-def test_phase_skip_evidence_missing_or_outside_rejected(tmp_path):
-    outside = tmp_path / "outside.txt"
-    outside.write_text(GREEN_OUTPUT)
-
-    # --evidence fehlt
-    proj = _project(tmp_path / "a")
-    before = _state_path(proj).read_text()
-    _assert_rejected(proj, _skip(proj, evidence=None), before, "ohne --evidence")
-
-    # Datei existiert nicht
-    proj = _project(tmp_path / "b")
-    before = _state_path(proj).read_text()
-    _assert_rejected(proj, _skip(proj, evidence="docs/artifacts/gibt-es-nicht.txt"),
-                     before, "fehlende Datei")
-
-    # absoluter Pfad ausserhalb des Projekts
-    proj = _project(tmp_path / "c")
-    before = _state_path(proj).read_text()
-    _assert_rejected(proj, _skip(proj, evidence=str(outside)), before, "absolut aussen")
-
-    # relativer Pfad, der nach aussen fuehrt
-    proj = _project(tmp_path / "d")
-    before = _state_path(proj).read_text()
-    _assert_rejected(proj, _skip(proj, evidence="../../outside.txt"), before, "../ nach aussen")
-
-    # Symlink im Projekt, der nach aussen zeigt
-    proj = _project(tmp_path / "e")
-    link = proj / "docs" / "artifacts" / "link.txt"
-    link.symlink_to(outside)
-    before = _state_path(proj).read_text()
-    _assert_rejected(proj, _skip(proj, evidence="docs/artifacts/link.txt"),
-                     before, "Symlink nach aussen")
-
-    _assert_valid_skip_works(tmp_path)
 
 
 # --- AC-4 -------------------------------------------------------------------
 
-def test_phase_skip_evidence_content_checked(tmp_path):
-    bad_contents = {
-        "ohne-passed": "Tests liefen irgendwie durch, alles bestens.\n",
-        "passed-und-failed": "========= 11 passed, 1 failed in 0.4s =========\n",
-        "passed-und-error": "12 passed in 0.2s\nerror: collection hiccup\n",
-        "FAILED-zeile": "FAILED tests/test_x.py::test_a - AssertionError\n12 passed\n",
-        "Error-gross": "12 passed\nImportError: no module named foo\n",
-    }
-    for label, content in bad_contents.items():
-        proj = _project(tmp_path / label, evidence=content)
-        before = _state_path(proj).read_text()
-        _assert_rejected(proj, _skip(proj), before, label)
-
-    # Positiv-Kontrolle: unittest-Stil mit OK-Zeile wird akzeptiert
-    proj = _project(tmp_path / "ok-zeile",
-                    evidence="....\n------\nRan 4 tests in 0.01s\n\nOK\n")
-    res = _skip(proj)
-    assert res.returncode == 0, f"OK-Zeile muss reichen: {res.stdout!r} {res.stderr!r}"
-    assert _state(proj)["current_phase"] == "phase6_implement"
 
 
 # --- AC-5 -------------------------------------------------------------------
 
-def test_phase_skip_records_entry_and_moves_to_phase6(tmp_path):
-    proj = _project(tmp_path)
-    res = _skip(proj)
-    assert res.returncode == 0, f"stdout={res.stdout!r} stderr={res.stderr!r}"
-    state = _state(proj)
-    assert state["current_phase"] == "phase6_implement"
-    skips = state.get("phase_skips")
-    assert isinstance(skips, list) and len(skips) == 1, skips
-    entry = skips[0]
-    assert set(entry) >= {"phase", "reason", "evidence", "evidence_sha256", "at"}, entry
-    assert entry["phase"] == "phase5_tdd_red"
-    assert entry["reason"] == GOOD_REASON
-    assert Path(entry["evidence"]).name == "green.txt"
-    expected_sha = hashlib.sha256((proj / EVIDENCE_REL).read_bytes()).hexdigest()
-    assert entry["evidence_sha256"] == expected_sha
-    assert entry["at"]
-    assert not state.get("red_test_done"), "Skip darf red_test_done nicht setzen"
-    assert not state.get("ui_test_red_done")
-    transitions = [t for t in state.get("phase_transitions", [])
-                   if t.get("to") == "phase6_implement"]
-    assert transitions and transitions[-1].get("trigger") == "phase-skip", \
-        state.get("phase_transitions")
-    assert any(e.get("phase") == "phase6_implement" for e in state.get("phase_log", []))
 
 
 # --- AC-6 -------------------------------------------------------------------
 
-def test_phase_skip_restricted_to_phase5_feature(tmp_path):
-    # andere Phase als Argument
-    for i, target in enumerate(("phase3_spec", "phase6b_adversary", "phase7_validate")):
-        proj = _project(tmp_path / f"arg{i}")
-        before = _state_path(proj).read_text()
-        _assert_rejected(proj, _skip(proj, phase=target), before, f"Ziel {target}")
-
-    # Workflow in einer Phase ausser phase4_approved / phase5_tdd_red
-    for phase in ("phase3_spec", "phase6_implement", "phase7_validate"):
-        proj = _project(tmp_path / f"in-{phase}", phase=phase)
-        before = _state_path(proj).read_text()
-        _assert_rejected(proj, _skip(proj), before, f"aus {phase}")
-
-    # Fast Track
-    proj = _project(tmp_path / "fast", workflow_type="feature-fast")
-    before = _state_path(proj).read_text()
-    _assert_rejected(proj, _skip(proj), before, "feature-fast")
-
-    # Kontrolle: aus phase5_tdd_red ist der Skip zulaessig
-    proj = _project(tmp_path / "from5", phase="phase5_tdd_red")
-    res = _skip(proj)
-    assert res.returncode == 0, f"aus phase5_tdd_red: {res.stdout!r} {res.stderr!r}"
-    assert _state(proj)["current_phase"] == "phase6_implement"
 
 
 # --- AC-7 -------------------------------------------------------------------
 
-def test_validate_transition_accepts_skip_with_intact_evidence(tmp_path, monkeypatch):
-    proj = _project(tmp_path)
-    res = _skip(proj)
-    assert res.returncode == 0, f"stdout={res.stdout!r} stderr={res.stderr!r}"
-    state = _state(proj)
-
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(proj))
-    monkeypatch.setenv("OPENSPEC_ACTIVE_WORKFLOW", WF_NAME)
-    monkeypatch.chdir(proj)
-    wf = _workflow_mod()
-    import adversary_dialog as ad  # noqa: PLC0415
-    # Adversary-Nachweis ist hier nicht Gegenstand: nur der RED-/Skip-Teil zaehlt.
-    monkeypatch.setattr(ad, "coverage_gate_enabled", lambda *a, **k: False)
-    monkeypatch.setattr(ad, "check_dialog_evidence", lambda *a, **k: None)
-
-    to_phase6 = dict(state, current_phase="phase5_tdd_red")
-    to_phase7 = dict(state, current_phase="phase6b_adversary",
-                     adversary_verdict="VERIFIED")
-    assert not to_phase6.get("red_test_done") and not to_phase6.get("test_artifacts")
-
-    assert wf._validate_transition(dict(to_phase6), "phase6_implement") is None
-    assert wf._validate_transition(dict(to_phase7), "phase7_validate") is None
-
-    # Beleg veraendert -> anderer sha256 -> blockiert
-    (proj / EVIDENCE_REL).write_text(GREEN_OUTPUT + "\n# nachtraeglich geaendert\n")
-    err6 = wf._validate_transition(dict(to_phase6), "phase6_implement")
-    err7 = wf._validate_transition(dict(to_phase7), "phase7_validate")
-    assert err6 and "RED" in err6, err6
-    assert err7 and "RED" in err7, err7
-
-    # Beleg geloescht -> blockiert
-    (proj / EVIDENCE_REL).unlink()
-    err6 = wf._validate_transition(dict(to_phase6), "phase6_implement")
-    assert err6 and "RED" in err6, err6
 
 
 
 # --- AC-9 -------------------------------------------------------------------
 
-def test_execution_log_contains_phase_skips(tmp_path):
-    proj = _project(tmp_path)
-    res = _skip(proj)
-    assert res.returncode == 0, f"stdout={res.stdout!r} stderr={res.stderr!r}"
-    res = _cli(proj, "write-log")
-    assert res.returncode == 0, res.stderr
-    logs = list((proj / ".claude" / "workflows" / "_log").glob(f"*_{WF_NAME}.yaml"))
-    assert len(logs) == 1, logs
-    text = logs[0].read_text()
-    lines = text.splitlines()
-    assert "phase_skips:" in lines, text
-    block = text.split("phase_skips:", 1)[1]
-    assert "phase5_tdd_red" in block
-    assert GOOD_REASON in block
-    assert "green.txt" in block
 
 
 # --- AC-18 ------------------------------------------------------------------

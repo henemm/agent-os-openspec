@@ -74,125 +74,23 @@ def _state(proj: Path) -> dict:
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_backstep_before_phase8_clears_deploy_fields():
-    wf = _wfmod()
-    for target in ("phase6_implement", "phase6b_adversary", "phase3_spec"):
-        data = _failed_data()
-        wf._reset_approvals_on_backstep(data, "phase8_complete", target)
-        for key in DEPLOY_FIELDS:
-            assert key not in data, (target, key, data)
-
 
 # --- AC-2 -------------------------------------------------------------------
-
-def test_forward_and_same_phase_keep_deploy_fields():
-    wf = _wfmod()
-    cases = [
-        ("phase6_implement", "phase7_validate"),   # vorwaerts
-        ("phase7_validate", "phase8_complete"),    # vorwaerts auf Phase 8
-        ("phase8_complete", "phase8_complete"),    # gleiche Phase
-    ]
-    for current, target in cases:
-        data = _failed_data()
-        wf._reset_approvals_on_backstep(data, current, target)
-        assert data["deploy_status"] == "failed", (current, target)
-        assert data["deploy_at"] == "2026-11-10T10:00:00+00:00", (current, target)
-        assert data["deploy_note"] == "AC-3 verletzt", (current, target)
-    # Rueckwaertswechsel, der nicht vor phase8_complete endet: nichts verwerfen.
-    # Heute ist phase8_complete die letzte Phase; dieser Fall ist dann genau
-    # "gleiche Phase" (oben abgedeckt). Kommt eine spaetere Phase hinzu, prueft
-    # die Schleife sie automatisch mit.
-    phases = wf.PHASES
-    assert "phase8_complete" in phases
-    later = [p for p in phases if phases.index(p) > phases.index("phase8_complete")]
-    for current in later:
-        data = _failed_data()
-        wf._reset_approvals_on_backstep(data, current, "phase8_complete")
-        assert data.get("deploy_status") == "failed", current
 
 
 # --- AC-3 -------------------------------------------------------------------
 
-def test_plan_after_backstep_and_second_phase8_shows_open_deploy():
-    wf = _wfmod()
-    data = _failed_data()
-    before = wf.render_plan(data, deploy="configured")
-    assert "✘ Deploy  (fehlgeschlagen)" in before, before
-
-    wf._reset_approvals_on_backstep(data, "phase8_complete", "phase6_implement")
-    data["current_phase"] = "phase6_implement"
-    mid = wf.render_plan(data, deploy="configured")
-    assert "▶ 6 Implement  (läuft)" in mid, mid
-    assert "Deploy  (fehlgeschlagen)" not in mid, mid
-    assert "fehlgeschlagen" not in mid, mid
-
-    data["current_phase"] = "phase8_complete"
-    after = wf.render_plan(data, deploy="configured")
-    assert "▶ Deploy  (offen)" in after, after
-    assert "fehlgeschlagen" not in after, after
-    assert "AC-3 verletzt" not in after, after
-
 
 # --- AC-4 -------------------------------------------------------------------
-
-def test_deploy_status_note_sets_single_line_note(tmp_path):
-    proj = _project(tmp_path, _wf_data())
-    res = _cli(proj, "deploy-status", "failed", "--note", "AC-3 verletzt")
-    assert res.returncode == 0, res.stderr
-    st = _state(proj)
-    assert st["deploy_status"] == "failed", st
-    assert st["deploy_note"] == "AC-3 verletzt", st
-    es = _cli(proj, "plan").stdout
-    assert "AC-3 verletzt" in es, es
-
-    # --note vor dem Wert
-    res = _cli(proj, "deploy-status", "--note", "AC-4 kaputt", "failed")
-    assert res.returncode == 0, res.stderr
-    assert _state(proj)["deploy_note"] == "AC-4 kaputt"
-
-    # Zeilenumbrueche -> Leerzeichen, getrimmt
-    res = _cli(proj, "deploy-status", "failed", "--note", "  Zeile eins\nZeile zwei\n ")
-    assert res.returncode == 0, res.stderr
-    assert _state(proj)["deploy_note"] == "Zeile eins Zeile zwei"
-
-    # leerer Text -> kein Feld
-    res = _cli(proj, "deploy-status", "failed", "--note", "")
-    assert res.returncode == 0, res.stderr
-    assert "deploy_note" not in _state(proj)
 
 
 # --- AC-5 -------------------------------------------------------------------
 
-def test_deploy_status_without_note_removes_old_note(tmp_path):
-    for value in ("running", "done"):
-        proj = _project(tmp_path / value, _failed_data())
-        assert _state(proj)["deploy_note"] == "AC-3 verletzt"
-        res = _cli(proj, "deploy-status", value)
-        assert res.returncode == 0, res.stderr
-        st = _state(proj)
-        assert st["deploy_status"] == value, st
-        assert "deploy_note" not in st, st
-
 
 # --- AC-6 -------------------------------------------------------------------
 
-def test_deploy_status_note_without_text_exits_1(tmp_path):
-    proj = _project(tmp_path, _failed_data())
-    before = _state(proj)
-    res = _cli(proj, "deploy-status", "failed", "--note")
-    assert res.returncode == 1, (res.returncode, res.stdout, res.stderr)
-    assert "Usage" in res.stderr and "--note" in res.stderr, res.stderr
-    assert _state(proj) == before
-
 
 # --- AC-7 -------------------------------------------------------------------
-
-def test_deploy_command_describes_broken_path():
-    text = DEPLOY_CMD.read_text(encoding="utf-8")
-    # #823: nur Schnittstellen-Token (Marker, Befehle), keine Prosa.
-    for needle in ("BROKEN", "deploy-status failed", "--note",
-                   "workflow.py phase phase6_implement"):
-        assert needle in text, needle
 
 
 # --- AC-8 -------------------------------------------------------------------

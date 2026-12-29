@@ -88,15 +88,3 @@ def test_bericht_enthaelt_anteile(tmp_path):
     assert "git" in text and "lesen" in text
 
 
-def test_anweisung_kuerzt_ohne_pflichten_zu_verlieren():
-    quelle = (ROOT / "core/agents/implementation-validator.md").read_text()
-    assert "## Token-Disziplin" in quelle
-    for pflicht in ("required-files", "adversary_dialog.py\n", "qa_gate.py --run",
-                    "Early-Agreement", "stamp"):
-        assert pflicht in quelle or pflicht.strip() in quelle, pflicht
-    generat = ROOT / ".claude/agents/implementation-validator.md"
-    assert "## Token-Disziplin" in generat.read_text()
-    check = subprocess.run([sys.executable, str(ROOT / "scripts/sync_cloud_agents.py"), "--check"],
-                           cwd=ROOT, capture_output=True, text=True)
-    assert check.returncode == 0, check.stdout[-300:]
-    assert quelle.count("**Use structured findings**") == 1

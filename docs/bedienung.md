@@ -219,7 +219,7 @@ Ein hartes Ende (SIGKILL, Rechner aus) räumt nichts ab und gilt als Ausfall.
 
 ## 6. Wenn etwas hängt
 
-**Keine Ablauf-Sperren mehr beim Bearbeiten (#1712, Epic #1709):** Das Plugin hält Claude beim Ändern von Dateien nicht mehr nach Phase, Tests, Änderungsgröße oder Freigabe an, prüft die Schlusszeile einer Antwort nicht mehr, sperrt `/70-deploy` nicht mehr und zählt keine Prüf-Agenten mehr. Es bleiben die Schutzprüfungen: Secrets, CLAUDE.md, Arbeitskopie-Pflicht und Hauptordner. Ein Projekt, das das Plugin noch als Kopie eingebunden hat, verliert die alten Einträge beim nächsten `setup.py <Projektordner> --update`.
+**Keine Ablauf-Sperren mehr beim Bearbeiten (#1712, Epic #1709):** Das Plugin hält Claude beim Ändern von Dateien nicht mehr nach Phase, Tests, Änderungsgröße oder Freigabe an, prüft die Schlusszeile einer Antwort nicht mehr, sperrt `/70-deploy` nicht mehr und zählt keine Prüf-Agenten mehr. `/80-workflow` kennt nur noch Melden, Übergabe, Eintragen am Issue, Kontext, Selbstschließen und Auslieferstand; Phasen, Freigaben und Zeitschätzung sind weg. Es bleiben die Schutzprüfungen: Secrets, CLAUDE.md, Arbeitskopie-Pflicht und Hauptordner. Ein Projekt, das das Plugin noch als Kopie eingebunden hat, verliert die alten Einträge beim nächsten `setup.py <Projektordner> --update`.
 
 | Meldung oder Lage | Was es bedeutet | Was hilft |
 |---|---|---|
@@ -227,7 +227,7 @@ Ein hartes Ende (SIGKILL, Rechner aus) räumt nichts ab und gilt als Ausfall.
 | Ständiger Fehlalarm beim Not-Aus | Ein Stop-Wort gehört zu deiner Fachsprache. | Siehe Einstellung `stop_lock` unten. |
 | `BLOCKIERT — Alle Sessions müssen im Worktree laufen!` | Die Sitzung steht im Hauptordner. | Claude wechselt selbst in eine Arbeitskopie. Im Notfall `override`. |
 | „Stichwort erkannt, aber nicht als Freigabe gewertet“ | Die Nachricht war zu lang oder eingeschränkt. | Das Wort allein noch einmal schicken. |
-| Freigabe wirkt nicht | Falsche Sitzung, oder die Aufgabe ist noch nicht an dieser Stelle. | `/80-workflow` zeigt den Stand. |
+| Freigabe wirkt nicht | Freigabewörter gibt es nicht mehr (#1712); Claude arbeitet den Auftrag direkt ab. | Nichts tun. |
 | `Usage limit reached` | Das Nutzungslimit deines Claude-Kontos ist erreicht. | Nach der genannten Uhrzeit `weiter`. |
 | Neue Herdr-App: Fenster ging verloren (App-Zentrale oder Rechner neu gestartet) | Das Fenster startet Claude selbst wieder, mit demselben Gespräch. Ist nur Claude abgestürzt und darunter noch eine Eingabezeile da, startet die App nichts neu. | Meist nichts; in der Eingabezeile `claude --continue`. |
 | Aufgabe soll nicht mehr gebaut werden | – | Sag es Claude; er schließt das Issue mit Begründung. |

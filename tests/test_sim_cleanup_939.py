@@ -222,8 +222,3 @@ def test_conftest_disables_cleanup_by_default():
     assert os.environ.get("OPENSPEC_SIM_CLEANUP") == "0"
 
 
-def test_workflow_hook_wired_at_both_phase8_points():
-    src = (Path(__file__).resolve().parent.parent / "core" / "hooks" / "workflow.py").read_text(
-        encoding="utf-8")
-    assert "def _sim_cleanup_hint" in src
-    assert src.count("_sim_cleanup_hint(name)") >= 2

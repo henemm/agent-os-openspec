@@ -33,14 +33,6 @@ def _setup(tmp_path):
     return d / f"{NAME}.json"
 
 
-def test_remove_artifact_by_path(tmp_path):
-    f = _setup(tmp_path)
-    r = _run(tmp_path, "remove-artifact", "a.log", "phase5_tdd_red")
-    assert r.returncode == 0, r.stderr
-    paths = [a["path"] for a in json.loads(f.read_text())["test_artifacts"]]
-    assert paths == ["b.log"]
-
-
 def test_remove_artifact_unknown_path_fails(tmp_path):
     f = _setup(tmp_path)
     r = _run(tmp_path, "remove-artifact", "zzz.log")

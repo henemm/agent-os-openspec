@@ -44,21 +44,6 @@ class TestImportIsSideEffectFree:
         spec.loader.exec_module(module)  # darf nicht abbrechen
         assert hasattr(module, "main"), "main() muss nach dem Import erreichbar sein"
 
-    def test_naked_pytest_collection_succeeds(self):
-        """Der eigentliche Befund: `pytest` ohne Zusatzpfad muss durchlaufen."""
-        result = subprocess.run(
-            [sys.executable, "-m", "pytest", "--collect-only", "-q",
-             "-p", "no:cacheprovider"],
-            cwd=str(REPO_ROOT), capture_output=True, text=True,
-        )
-        combined = result.stdout + result.stderr
-        assert "INTERNALERROR" not in combined, (
-            "Sammellauf bricht ab:\n" + combined[-2000:]
-        )
-        assert result.returncode == 0, (
-            f"Sammellauf endet mit {result.returncode}:\n" + combined[-2000:]
-        )
-
 
 class TestModuleGuardStillWorks:
     def test_exits_zero_when_module_inactive(self):

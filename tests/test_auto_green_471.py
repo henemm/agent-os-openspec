@@ -190,129 +190,32 @@ def _run_hook(script: Path, proj: Path, payload: dict) -> subprocess.CompletedPr
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_auto_green_happy_path_sets_green_approved(tmp_path):
-    """AC-1: auto + phase6 + RED + GREEN-Artefakt -> done, green_approved, Phase bleibt."""
-    proj = _project(tmp_path)
-    verdict, res = _auto_green(proj)
-    assert verdict == "done", res.stdout
-    data = _state(proj)
-    assert data["green_approved"] is True
-    assert data["current_phase"] == "phase6_implement"
-
 
 # --- AC-2 -------------------------------------------------------------------
-
-def test_auto_green_records_approval_with_evidence(tmp_path):
-    """AC-2: genau ein neuer approvals-Eintrag, Evidence = Pfad des juengsten Artefakts."""
-    older = "logs/green-old.log"
-    proj = _project(tmp_path, artifacts=[
-        _artifact(REL_RED, phase="phase5_tdd_red"),
-        _artifact(older),
-        _artifact(REL_GREEN),
-    ])
-    (proj / older).write_text(PYTEST_GREEN)
-    verdict, res = _auto_green(proj)
-    assert verdict == "done", res.stdout
-    approvals = _state(proj)["approvals"]
-    assert len(approvals) == 1, approvals
-    entry = approvals[0]
-    assert (entry["gate"], entry["by"], entry["mode"]) == ("green", "auto", "auto"), entry
-    assert datetime.fromisoformat(entry["at"])
-    assert entry["evidence"] == {"artifact": REL_GREEN}, entry
 
 
 # --- AC-3 -------------------------------------------------------------------
 
-@pytest.mark.parametrize("mode", ["manual", None])
-def test_manual_mode_also_done(tmp_path, mode):
-    """AC-3, seit #1491: auch manual bzw. ohne autonomy-Abschnitt -> done."""
-    proj = _project(tmp_path, mode=mode)
-    verdict, res = _auto_green(proj)
-    assert verdict == "done", res.stdout
-    assert _state(proj)["green_approved"] is True
-
 
 # --- AC-4 -------------------------------------------------------------------
-
-@pytest.mark.parametrize("phase", ["phase5_tdd_red", "phase6b_adversary"])
-def test_human_in_wrong_phase(tmp_path, phase):
-    """AC-4: Phase ungleich phase6_implement -> human, State byte-identisch."""
-    proj = _project(tmp_path, phase=phase)
-    _assert_human_unchanged(proj)
 
 
 # --- AC-5 -------------------------------------------------------------------
 
-def test_human_without_red_test_done(tmp_path):
-    """AC-5: ohne red_test_done -> human, State byte-identisch."""
-    proj = _project(tmp_path, red_done=False)
-    _assert_human_unchanged(proj)
-
 
 # --- AC-6 -------------------------------------------------------------------
-
-def test_human_without_green_artifact(tmp_path):
-    """AC-6: kein test_output-Artefakt der Phase phase6_implement -> human."""
-    # a) nur RED-Artefakt der Phase phase5_tdd_red
-    a = _project(tmp_path / "a", artifacts=[_artifact(REL_RED, phase="phase5_tdd_red")])
-    _assert_human_unchanged(a)
-    # b) Artefakt der richtigen Phase, aber anderen Typs
-    b = _project(tmp_path / "b", artifacts=[_artifact(REL_GREEN, type_="screenshot")])
-    _assert_human_unchanged(b)
-    # c) gar keine Artefakte
-    c = _project(tmp_path / "c", artifacts=[])
-    _assert_human_unchanged(c)
 
 
 # --- AC-7 -------------------------------------------------------------------
 
-def test_human_when_stop_locked(tmp_path):
-    """AC-7: aktiver Stop-Lock -> human, State byte-identisch."""
-    proj = _project(tmp_path)
-    (proj / ".claude" / "stop_lock.json").write_text(json.dumps({"enabled": True}))
-    _assert_human_unchanged(proj)
-
 
 # --- AC-8 -------------------------------------------------------------------
-
-def test_human_when_already_green_approved(tmp_path):
-    """AC-8: green_approved schon gesetzt -> human, kein zweiter approvals-Eintrag."""
-    proj = _project(tmp_path, green_approved=True)
-    _assert_human_unchanged(proj)
-    assert _state(proj)["approvals"] == []
 
 
 # --- AC-9 -------------------------------------------------------------------
 
-def test_settings_local_auto_has_no_effect(tmp_path):
-    """AC-9, seit #1491: der Modus zaehlt nicht mehr; settings.local.json aendert
-    nichts, ein gueltiges Artefakt ergibt done wie ohne Datei."""
-    proj = _project(tmp_path, mode=None)
-    (proj / "openspec.yaml").write_text("project:\n  name: x\n")
-    local = json.dumps({"autonomy": {"mode": "manual"}})
-    (proj / ".claude" / "settings.local.json").write_text(local)
-    (proj / "settings.local.json").write_text(local)
-    verdict, res = _auto_green(proj)
-    assert verdict == "done", res.stdout
-
 
 # --- AC-10 ------------------------------------------------------------------
-
-def test_broken_inputs_fail_closed(tmp_path):
-    """AC-10: kaputter State, fehlender Workflow -> human, nichts veraendert.
-    Die kaputte Config entfaellt seit #1491: der Modus wird nicht mehr gelesen."""
-    # a) kaputter State (kein JSON)
-    a = _project(tmp_path / "a")
-    _wf_path(a).write_text("{not json")
-    _assert_human_unchanged(a)
-    # c) fehlender aktiver Workflow (weder Datei noch Env-Var)
-    c = _project(tmp_path / "c")
-    (c / ".claude" / "active_workflow").unlink()
-    _assert_human_unchanged(c, active="")
-    # d) aktiver Name zeigt auf nicht existierenden Workflow
-    d = _project(tmp_path / "d")
-    (d / ".claude" / "active_workflow").write_text("gibt-es-nicht")
-    _assert_human_unchanged(d, active="gibt-es-nicht")
 
 
 # --- AC-11 ------------------------------------------------------------------
@@ -358,40 +261,11 @@ def test_listener_go_still_works(tmp_path, mode):
 
 # --- AC-18 ------------------------------------------------------------------
 
-def test_artifact_with_3_passed_gives_done(tmp_path):
-    """AC-18: regulaere Datei im Projekt mit `3 passed` -> done."""
-    proj = _project(tmp_path, green_content=PYTEST_GREEN)
-    verdict, res = _auto_green(proj)
-    assert verdict == "done", res.stdout
-    assert _state(proj)["green_approved"] is True
-
 
 # --- AC-19 ------------------------------------------------------------------
 
-def test_artifact_with_failures_gives_human(tmp_path):
-    """AC-19: juengstes Artefakt `1 failed, 2 passed` -> human, auch wenn ein aelteres gruen war."""
-    older = "logs/green-old.log"
-    proj = _project(tmp_path, green_content=PYTEST_RED, artifacts=[
-        _artifact(REL_RED, phase="phase5_tdd_red"),
-        _artifact(older),
-        _artifact(REL_GREEN),
-    ])
-    (proj / older).write_text(PYTEST_GREEN)
-    _assert_human_unchanged(proj)
-
 
 # --- AC-20 ------------------------------------------------------------------
-
-def test_artifact_without_result_empty_or_missing_gives_human(tmp_path):
-    """AC-20: leere Datei, Text ohne Testausgabe oder fehlende Datei -> human."""
-    empty = _project(tmp_path / "empty", green_content="")
-    _assert_human_unchanged(empty)
-    text = _project(tmp_path / "text",
-                    green_content="Alles ist wunderbar, ich habe nichts ausgefuehrt.\n" * 5)
-    _assert_human_unchanged(text)
-    missing = _project(tmp_path / "missing", green_content=None)
-    assert not (missing / REL_GREEN).exists()
-    _assert_human_unchanged(missing)
 
 
 # --- AC-21 ------------------------------------------------------------------
@@ -423,67 +297,9 @@ def _run_spied_auto_green(proj: Path, tmp_path: Path) -> "tuple[str, Path, subpr
     return m.group(1), sentinel, res
 
 
-def test_artifact_outside_project_or_symlink_gives_human(tmp_path):
-    """AC-21: Pfad ausserhalb (absolut/..) oder Symlink -> human, State identisch, nicht gelesen."""
-    outside_dir = tmp_path / "outside"
-    outside_dir.mkdir()
-    outside_file = outside_dir / "green.log"
-    outside_file.write_text(PYTEST_GREEN)
-
-    def case(label: str, art_path: str, setup=None):
-        base = tmp_path / label
-        proj = _project(base, artifacts=[_artifact(REL_RED, phase="phase5_tdd_red"),
-                                         _artifact(art_path)])
-        if setup:
-            setup(proj)
-        before = _wf_path(proj).read_bytes()
-        verdict, sentinel, res = _run_spied_auto_green(proj, base)
-        assert verdict == "human", (label, res.stdout)
-        assert _wf_path(proj).read_bytes() == before, label
-        assert not sentinel.exists(), f"{label}: Datei darf nicht ausgewertet werden"
-
-    # a) absoluter Pfad ausserhalb des Projekts
-    case("abs", str(outside_file))
-    # b) relativer Pfad mit .. aus dem Projekt heraus
-    case("dotdot", os.path.relpath(outside_file, tmp_path / "dotdot" / "proj"))
-    # c) Symlink im Projekt auf gruene Datei im Projekt
-    def mk_link(proj):
-        (proj / "logs" / "link.log").symlink_to(proj / REL_GREEN)
-    case("symlink", "logs/link.log", setup=mk_link)
-    # d) Symlink im Projekt auf gruene Datei ausserhalb
-    def mk_out_link(proj):
-        (proj / "logs" / "link2.log").symlink_to(outside_file)
-    case("symlink_out", "logs/link2.log", setup=mk_out_link)
-
-
 # --- Review-Haertung: Alter, Groesse, FAILED/ERROR-Zeilen -----------------------
-
-def test_short_artifact_gives_human(tmp_path):
-    """Kurzdatei (<100 Byte) mit gruener Summary -> human (Groessenpruefung aktiv)."""
-    short = "0 failed, 12 passed\n"
-    assert len(short.encode()) < 100
-    proj = _project(tmp_path, green_content=short)
-    _assert_human_unchanged(proj)
-
-
-def test_stale_artifact_gives_human(tmp_path):
-    """Gruenes Protokoll mit mtime > 30 min -> human (Altersgrenze aktiv)."""
-    proj = _project(tmp_path)
-    old = time.time() - 45 * 60
-    os.utime(proj / REL_GREEN, (old, old))
-    _assert_human_unchanged(proj)
 
 
 _PAD = "platform linux -- Python 3.11.9, pytest-8.2.0, pluggy-1.5.0\nrootdir: /work/demo\n"
 
 
-@pytest.mark.parametrize("content", [
-    _PAD + "collected 3 items\n\nFAILED test_a.py::t - assert\n=== 0 failed, 3 passed ===\n",
-    _PAD + "collected 1 item\n\ntest_a FAILED\n=== 1 passed ===\n",
-    _PAD + "collected 1 item\n\ntests/test_a.py::t ERROR    [100%]\n=== 1 passed ===\n",
-], ids=["failed-line-start", "failed-result", "error-result"])
-def test_failed_or_error_line_gives_human(tmp_path, content):
-    """FAILED/ERROR-Zeile trotz gruener Summary -> human."""
-    assert len(content.encode()) >= 100
-    proj = _project(tmp_path, green_content=content)
-    _assert_human_unchanged(proj)

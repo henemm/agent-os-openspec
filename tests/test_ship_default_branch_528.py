@@ -73,24 +73,6 @@ def _list_with(text: str, pattern: str) -> "list[tuple[int, str]]":
 
 # --- AC-6: Auto-Ship schaltet das Deploy nicht frei --------------
 
-class TestOrder:
-
-    def test_deploy_point_has_no_ship_text(self, tmp_path):
-        """AC-6 (Verhalten, #824): `workflow.py auto-ship` gibt nur `AUTO_SHIP=on` aus und
-        schaltet das Deploy nicht frei — `deploy-config` meldet weiter `autonomous: false`."""
-        from test_auto_ship_525 import _auto_ship, _env, _sandbox, WORKFLOW_PY
-        config = ("autonomy:\n  mode: auto\n"
-                  "deploy:\n  command: ./deploy.sh\n  verify: ./verify.sh\n")
-        proj, home = _sandbox(tmp_path, config)
-        res = _auto_ship(proj, home)
-        assert res.returncode == 0 and res.stdout.splitlines() == [ON], res.stdout + res.stderr
-        dep = subprocess.run([sys.executable, str(WORKFLOW_PY), "deploy-config"],
-                             capture_output=True, text=True, env=_env(proj, home),
-                             cwd=str(proj), timeout=60)
-        assert dep.returncode == 0, dep.stderr
-        assert "DEPLOY_CONFIGURED=yes" in dep.stdout.splitlines(), dep.stdout
-        assert "autonomous: false" in dep.stdout.splitlines(), dep.stdout
-
 
 # --- AC-8: Mutationstest zur Fenster-Verengung (F002) -----------------------------
 

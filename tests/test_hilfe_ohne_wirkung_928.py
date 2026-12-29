@@ -66,36 +66,3 @@ def test_ac1_ac4_hilfe_aendert_nichts(proj, cmd, flag):
     assert _snapshot(proj) == before
 
 
-@pytest.mark.parametrize("args", [("start", "--help"), ("start", "-h"), ("start", "-x")])
-def test_ac2_start_legt_nichts_an(proj, args):
-    before = _snapshot(proj)
-    r = _run(proj, *args)
-    if args[1] == "-x":
-        assert r.returncode == 1
-        assert "BLOCKED" in r.stderr
-    else:
-        assert r.returncode == 0
-    assert _snapshot(proj) == before
-
-
-@pytest.mark.parametrize("args", [("abandon", "--reason", "--help"), ("abandon", "-x"),
-                                  ("abandon", "--reason", "-x")])
-def test_ac3_abandon_bricht_nicht_ab(proj, args):
-    before = _snapshot(proj)
-    r = _run(proj, *args)
-    if "--help" in args:
-        # AC-1 hat Vorrang: main() zeigt nur Hilfe (Exit 0); entscheidend ist,
-        # dass nichts abgebrochen wird.
-        assert r.returncode == 0
-        assert "Usage" in r.stdout
-    else:
-        assert r.returncode == 1
-        assert "BLOCKED" in r.stderr
-    assert _snapshot(proj) == before
-
-
-def test_ac3_abandon_normalfall(proj):
-    r = _run(proj, "abandon", "echte Begründung")
-    assert r.returncode == 0, r.stderr
-    archived = proj / ".claude" / "workflows" / "_archive" / f"{WF_NAME}.json"
-    assert json.loads(archived.read_text())["abandon_reason"] == "echte Begründung"

@@ -80,7 +80,7 @@ def ausgabe(ereignis: str, text: str) -> str:
         "Dein Leitstand-Auftrag wurde seit deinem Start geändert (automatischer Hinweis des "
         f"Plugins). Lies jetzt die Datei {ROLLE} ganz. Sie ersetzt deinen Startauftrag; "
         "bei Widerspruch gilt die Datei.")
-    treffer = re.search(r"^## Spec freigeben.*?(?=^## |\Z)", text, re.M | re.S)
+    treffer = re.search(r"^## Ohne Phasen und Freigabewörter.*?(?=^## |\Z)", text, re.M | re.S)
     lang = f"{hinweis}\n\nDaraus im Wortlaut:\n\n{treffer.group().strip()}" if treffer else hinweis
     for kontext in (lang, hinweis):
         aus = json.dumps({"hookSpecificOutput": {

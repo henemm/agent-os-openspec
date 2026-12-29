@@ -46,15 +46,3 @@ def test_ac3_mit_beleg_wie_bisher(wf_env, capsys):
     assert "Closes #1570" in gh.body
 
 
-def test_ac4_nachweis_sagt_schliessen_an(monkeypatch, tmp_path, capsys):
-    import workflow
-    spec = tmp_path / "spec.md"
-    spec.write_text(SPEC + "- **AC-3 (nachgelagert):** auch später.\n")
-    data = {"spec_file": str(spec), "issue": "1570"}
-    monkeypatch.setattr(workflow, "_read_active", lambda: (data, "x"))
-    monkeypatch.setattr(workflow, "_save_active", lambda d: None)
-    monkeypatch.setattr(workflow, "_worktree_first_path", lambda p: Path(p))
-    workflow.cmd_nachweis(["AC-2", "im Betrieb gesehen, ok"])
-    assert "ISSUE_SCHLIESSEN" not in capsys.readouterr().out
-    workflow.cmd_nachweis(["AC-3", "ebenfalls belegt, ok"])
-    assert "ISSUE_SCHLIESSEN=#1570" in capsys.readouterr().out
