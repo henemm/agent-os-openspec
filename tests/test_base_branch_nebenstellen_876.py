@@ -98,10 +98,6 @@ def env(monkeypatch):
         monkeypatch.setattr(ship, "_git", lambda *a: _cp())
         monkeypatch.setattr(ship, "current_branch", lambda: "feat")
         monkeypatch.setattr(ship, "default_branch", lambda: "main")
-        monkeypatch.setattr(ship, "stage_dialog", lambda: None)
-        trailer = []
-        monkeypatch.setattr(ship, "ensure_direct_trailer",
-                            lambda base, *a, **k: trailer.append(base))
         monkeypatch.setattr(ship, "push", lambda b: True)
         monkeypatch.setattr(ship.shutil, "which", lambda n: "/usr/bin/" + n)
         monkeypatch.setattr(ship, "wait_ci",
@@ -116,7 +112,7 @@ def env(monkeypatch):
         waits = []
         monkeypatch.setattr(ship, "wait_for_release",
                             lambda notes, *a, **k: waits.append((notes, a, k)) or True)
-        return {"gh": gh, "waits": waits, "trailer": trailer, "note_bases": note_bases}
+        return {"gh": gh, "waits": waits, "note_bases": note_bases}
     return setup
 
 
@@ -140,9 +136,6 @@ def test_ac1_workflow_base_branch_becomes_pr_base(env, capsys):
     got = e["gh"].create_base()
     assert got == ZWEIG, (
         f"AC-1 #876: gh pr create --base {got!r}, erwartet {ZWEIG!r} aus base_branch={BASIS}"
-    )
-    assert e["trailer"] == [ZWEIG], (
-        f"AC-1 #876: ensure_direct_trailer bekommt nicht den Basiszweig: {e['trailer']!r}"
     )
 
 

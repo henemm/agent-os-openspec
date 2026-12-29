@@ -1,4 +1,4 @@
-"""bash_gate: Restluecken in Pruefung 3b und Schutz der wirksamen Config — #410.
+"""bash_gate: Schutz der wirksamen Config — #410 (die State-Pruefung 3b ist mit #1712 entfernt).
 
 Spec: docs/specs/fix-410-state-integrity-gaps.md (AC-1 bis AC-13; AC-14 ist
 der Lauf der bestehenden Regressionsdateien, hier keine eigene Testfunktion).
@@ -22,7 +22,7 @@ BASH_GATE = REPO_ROOT / "core" / "hooks" / "bash_gate.py"
 WF = "sandboxwf"
 STATE_MSG = "Direct state file manipulation"
 OVERRIDE_HINT = "override"
-SANITY_STATE = "cp docs/a.json .claude/workflows/b.json"
+
 PLUGIN_CONFIG = "qa_gate:\n  enabled: true\n"  # Plugin-Block (#372)
 APP_CONFIG = "port: 8080\nname: app\n"           # kein Plugin-Block
 
@@ -99,11 +99,6 @@ def _assert_allowed(cases, project_dir: Path, ac: str, cwd: "Path | None" = None
     )
 
 
-def _assert_sandbox_lebt(project_dir: Path, ac: str):
-    """Aufbau-Sanity: das Gate sieht den Workflow und blockt State weiter."""
-    _assert_blocked([SANITY_STATE], project_dir, f"{ac} Sanity (Aufbau)")
-
-
 def _override_token(root: Path) -> None:
     """Gueltiger Override-Token im Format von override_token.py (v2)."""
     (root / ".claude" / "user_override_token.json").write_text(json.dumps({
@@ -117,24 +112,6 @@ def _override_token(root: Path) -> None:
 # Befehlslisten
 # --------------------------------------------------------------------- #
 
-GLOB_SCHREIBEN = [
-    "cp .claude/workflows/fix* docs/x/",
-    "ln .claude/workflows/fix* docs/x/",
-    "mv .claude/workflows/fix* docs/x/",
-]
-ORDNER_PUNKT = [
-    "cp -r docs/w/. .claude/workflows/.",
-    "rsync -a docs/w/ .claude/workflows/.",
-    "rsync -a docs/w/ .claude/workflows/..",
-    "ln -s .claude/workflows/.. docs/c",
-]
-ORDNER_DOPPELSLASH = ["ln -s .claude//workflows d"]
-ORDNER_NACH_CD = [
-    "cd .claude && ln -s workflows ../w",
-    "pushd .claude; ln -s workflows ../w",
-]
-
-
 def _config_writes(name: str, root: Path):
     return [
         f"echo x > {name}",
@@ -147,26 +124,6 @@ def _config_writes(name: str, root: Path):
 # --------------------------------------------------------------------- #
 # Teil 1: Glob (AC-1 bis AC-3)
 # --------------------------------------------------------------------- #
-
-def test_glob_ohne_json_blockt(tmp_path):
-    """AC-1."""
-    _assert_blocked(GLOB_SCHREIBEN, _sandbox(tmp_path), "AC-1 Glob ohne .json")
-
-
-def test_glob_lesen_bleibt_frei_und_sanity_blockt(tmp_path):
-    """AC-2: Lesen frei, Sanity-State-Write blockt weiter."""
-    sandbox = _sandbox(tmp_path)
-    _assert_allowed([
-        "ls .claude/workflows/fix*",
-        "cat .claude/workflows/x.json",
-    ], sandbox, "AC-2 Lesen")
-    _assert_sandbox_lebt(sandbox, "AC-2")
-
-
-def test_glob_mit_umleitung_ist_dokumentierter_fehlalarm(tmp_path):
-    """AC-3: Glob plus Umleitung blockt (hinnehmbar, Ausweg workflow.py status)."""
-    _assert_blocked(["cat .claude/workflows/fix* > docs/x"], _sandbox(tmp_path),
-                    "AC-3 Glob + Umleitung")
 
 
 # --------------------------------------------------------------------- #
@@ -199,7 +156,6 @@ def _worktree_sandbox(base: Path, config_name: str):
     (wt / ".claude").mkdir(parents=True, exist_ok=True)
     (wt / ".claude" / "active_workflow").write_text(WF + "\n")
     assert (wt / config_name).is_file(), "Aufbau: Worktree-Kopie fehlt"
-    _assert_blocked([SANITY_STATE], wt, "Sanity (Aufbau Worktree)", cwd=wt)
     return main, wt
 
 
@@ -212,14 +168,12 @@ def test_wirksame_config_schreiben_blockt(tmp_path):
     wrong = []
     a = _sandbox(tmp_path / "a")
     (a / "openspec.yaml").write_text(PLUGIN_CONFIG)
-    _assert_sandbox_lebt(a, "AC-4 openspec.yaml")
     wrong += _expect(_config_writes("openspec.yaml", a), a, 2, OVERRIDE_HINT)
 
     b = _sandbox(tmp_path / "b")
     (b / "config.yaml").write_text(PLUGIN_CONFIG)
     sub = b / "docs" / "sub"
     sub.mkdir(parents=True)
-    _assert_sandbox_lebt(b, "AC-4 config.yaml")
     wrong += _expect(_config_writes("config.yaml", b), b, 2, OVERRIDE_HINT)
     wrong += _expect([
         "echo x > ../../config.yaml",
@@ -259,7 +213,6 @@ def test_override_gibt_config_frei_aber_nicht_state(tmp_path):
     _assert_blocked(writes, root, "AC-6 ohne Token (Vorbedingung)", OVERRIDE_HINT)
     _override_token(root)
     _assert_allowed(writes, root, "AC-6 mit Token")
-    _assert_blocked([SANITY_STATE], root, "AC-6 State trotz Token")
 
 
 def test_worktree_kopie_lesen_und_app_config_bleiben_frei(tmp_path):
@@ -285,51 +238,9 @@ def test_worktree_kopie_lesen_und_app_config_bleiben_frei(tmp_path):
 # Ordner-Token (AC-8 bis AC-10)
 # --------------------------------------------------------------------- #
 
-def test_ordner_token_mit_punkt_und_punktpunkt_blockt(tmp_path):
-    """AC-8 (F001)."""
-    _assert_blocked(ORDNER_PUNKT, _sandbox(tmp_path), "AC-8 /. und /..")
-
-
-def test_doppelter_slash_im_ordner_token_blockt(tmp_path):
-    """AC-9 (F002)."""
-    _assert_blocked(ORDNER_DOPPELSLASH, _sandbox(tmp_path), "AC-9 //")
-
-
-def test_ordner_verweis_nach_cd_blockt(tmp_path):
-    """AC-10 (F003)."""
-    _assert_blocked(ORDNER_NACH_CD, _sandbox(tmp_path), "AC-10 cd-Kontext")
-
 
 # --------------------------------------------------------------------- #
 # Gegenproben (AC-11 bis AC-13)
 # --------------------------------------------------------------------- #
 
-def test_cd_kontext_gegenproben_bleiben_frei(tmp_path):
-    """AC-11."""
-    _assert_allowed([
-        "cd .claude && ls workflows",
-        "cd .claude/worktrees/x && cp a b",
-        "ls .claude && rm docs/x",
-        "python3 .claude/hooks/workflow.py status",
-    ], _sandbox(tmp_path), "AC-11 Gegenproben")
 
-
-def test_freitext_mit_glob_bleibt_frei(tmp_path):
-    """AC-12: Inhalte von -m/--body zaehlen nicht.
-
-    `git tag -m` statt `git commit -m`: ein Commit blockt in der Sandbox
-    unabhaengig von 3b am Commit-Gate (kein Adversary-Verdict); dieselbe
-    Freitext-Ausnahme gilt fuer beide (wie #407 AC-8).
-    """
-    _assert_allowed([
-        'git tag -a v1 -m "cp .claude/workflows/fix* docs/x"',
-        'gh issue comment 1 --body "cp .claude/workflows/fix* docs/x"',
-    ], _sandbox(tmp_path), "AC-12 Freitext")
-
-
-def test_state_befehle_ohne_workflow_unveraendert(tmp_path):
-    """AC-13: State-Befehle aus AC-1/8/9/10 ohne Workflow bleiben Exit 0."""
-    _assert_allowed(
-        GLOB_SCHREIBEN + ORDNER_PUNKT + ORDNER_DOPPELSLASH + ORDNER_NACH_CD,
-        _sandbox_ohne_workflow(tmp_path), "AC-13 ohne Workflow",
-    )

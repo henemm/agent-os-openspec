@@ -258,20 +258,6 @@ def _hook(project: Path, hook: str, command: str) -> subprocess.CompletedProcess
                           capture_output=True, text=True, env=_env(project), cwd=str(project))
 
 
-@pytest.mark.parametrize("name", ["opener_in_double_quotes", "hash_midword",
-                                  "opener_inside_interpreter_body", "multiline_double_quote",
-                                  "single_quote_trick"])
-def test_bash_gate_blocks_marker_write_after_misparsed_opener(project, name):
-    r = _hook(project, "bash_gate.py", ATTACKS[name])
-    assert r.returncode == 2 and "Marker" in r.stderr, (name, r.stderr)
-
-
-@pytest.mark.parametrize("name", ["eval_later_line", "pipe_on_opener_line", "source_stdin"])
-def test_bash_gate_blocks_marker_write_in_executed_body(project, name):
-    r = _hook(project, "bash_gate.py", EXECUTED_BODIES[name])
-    assert r.returncode == 2 and "Marker" in r.stderr, (name, r.stderr)
-
-
 def test_secrets_guard_sees_env_read_after_misparsed_opener(project):
     (project / ".env").write_text("X=1\n")
     r = _hook(project, "secrets_guard.py", 'echo "<<EOF"\ncat .env\nEOF')

@@ -2,14 +2,9 @@
 
 Spec: docs/specs/feat-444-ci-nachweis.md (AC-1 … AC-28, je AC eine benannte Testfunktion).
 
-Drei Teile:
+Teil A (Commit auf Ticket-Zweig ohne Verdict) und Riegel R (Merge ohne VERIFIED) sind mit #1712
+entfernt; hier bleibt:
 
-- Teil A: `bash_gate.py` 5c erlaubt in phase6_implement/phase6b_adversary einen Commit
-  ohne Adversary-Verdict, wenn der Zweig im Worktree-Wurzelverzeichnis ein Ticket-Zweig
-  ist (nicht main/master, nicht der Default-Branch aus `refs/remotes/origin/HEAD`;
-  detached HEAD und fehlendes origin/HEAD blocken, fail-closed).
-- Riegel R: `gh pr merge` und `ship.py … --merge` blocken bei aktivem Workflow
-  (nicht feature-fast) in phase6/6b/7 ohne VERIFIED.
 - Teil B: AC-Label `(nachgelagert)` — `deferred_labels`, Gerüst mit NACHGELAGERT,
   Validator (lokal und CI gleich), `workflow.py nachweis`, Phase-8-Riegel.
 
@@ -266,171 +261,6 @@ def _assert_blocked(r, what: str) -> None:
 # Teil A — Commit ohne Verdict auf Ticket-Zweig (bash_gate 5c)
 # ============================================================================
 
-def test_commit_auf_ticket_zweig_ohne_verdict_erlaubt(tmp_path):
-    """AC-1.
-    GIVEN phase6_implement (feature), leeres Verdict, Ticket-Zweig `feat-444`,
-          origin/HEAD -> origin/main
-    WHEN  `git commit`
-    THEN  Exit 0 und Hinweis auf stderr (Ticket-Zweig, main bleibt gesperrt).
-    Zusatz: Die Stempel-Prüfung (#404) gilt unverändert — bei require_run: true
-    ohne Stempel blockt der Commit mit dem Stempel-Grund, nicht mit dem Verdict.
-    """
-    proj = _make_repo(tmp_path)
-    _write_workflow(proj, verdict=None, phase="phase6_implement")
-
-    r = _gate(proj, _env(proj))
-
-    assert r.returncode == 0, f"Commit auf Ticket-Zweig ohne Verdict blockiert:\n{r.stderr}"
-    assert "Ticket-Zweig" in r.stderr, f"Hinweis auf stderr fehlt:\n{r.stderr}"
-    assert "E2E scope:" in r.stderr  # 5c/5d durchlaufen
-
-    # _require_qa_run_stamp bleibt wirksam
-    _write(proj, "openspec.yaml",
-           "qa_gate:\n  require_run: true\n  test_command: \"python3 -m pytest -q\"\n")
-    r2 = _gate(proj, _env(proj))
-    _assert_blocked(r2, "require_run ohne Stempel")
-    assert "Testlauf-Stempel" in r2.stderr, (
-        f"Block muss vom Stempel kommen, nicht vom Verdict:\n{r2.stderr}")
-
-
-def test_commit_in_phase6b_ohne_verdict_erlaubt(tmp_path):
-    """AC-2. Dieselbe Lage in phase6b_adversary -> Commit erlaubt."""
-    proj = _make_repo(tmp_path)
-    _write_workflow(proj, verdict=None, phase="phase6b_adversary")
-
-    r = _gate(proj, _env(proj))
-
-    assert r.returncode == 0, f"Commit in phase6b ohne Verdict blockiert:\n{r.stderr}"
-    assert "Ticket-Zweig" in r.stderr
-
-
-@pytest.mark.parametrize("branch", ["main", "master"])
-def test_commit_auf_main_und_master_blockt(tmp_path, branch):
-    """AC-3. Zweig main oder master -> Commit ohne Verdict blockt (Exit 2)."""
-    proj = _make_repo(tmp_path, branch=branch)
-    _write_workflow(proj, verdict=None, phase="phase6_implement")
-    assert _git(["symbolic-ref", "--short", "HEAD"], proj) == branch
-
-    r = _gate(proj, _env(proj))
-
-    _assert_blocked(r, f"Commit ohne Verdict auf {branch}")
-    assert "Adversary verdict" in r.stderr
-
-
-def test_commit_auf_default_branch_blockt(tmp_path):
-    """AC-4. origin/HEAD -> origin/develop, aktueller Zweig develop -> blockt;
-    Gegenprobe: ein Ticket-Zweig neben develop ist frei."""
-    proj = _make_repo(tmp_path, branch="develop", origin_head="develop")
-    _write_workflow(proj, verdict=None, phase="phase6_implement")
-
-    r = _gate(proj, _env(proj))
-    _assert_blocked(r, "Commit ohne Verdict auf dem Default-Branch develop")
-
-    _git(["checkout", "-q", "-b", TICKET], proj)
-    r2 = _gate(proj, _env(proj))
-    assert r2.returncode == 0, f"Ticket-Zweig neben develop blockiert:\n{r2.stderr}"
-
-
-def test_commit_bei_detached_head_blockt(tmp_path):
-    """AC-5. detached HEAD -> blockt."""
-    proj = _make_repo(tmp_path, branch=None)
-    _write_workflow(proj, verdict=None, phase="phase6_implement")
-
-    r = _gate(proj, _env(proj))
-
-    _assert_blocked(r, "Commit ohne Verdict bei detached HEAD")
-
-
-def test_commit_ohne_origin_head_blockt(tmp_path):
-    """AC-6. Kein refs/remotes/origin/HEAD -> Default-Branch unbekannt -> blockt
-    (fail-closed), auch auf einem Zweig, der nicht main heißt."""
-    proj = _make_repo(tmp_path, branch=TICKET, origin_head=None)
-    _write_workflow(proj, verdict=None, phase="phase6_implement")
-    probe = subprocess.run(["git", "symbolic-ref", "-q", "refs/remotes/origin/HEAD"],
-                           cwd=str(proj), capture_output=True, env=_base_env())
-    assert probe.returncode != 0, "Fixture: origin/HEAD darf nicht existieren"
-
-    r = _gate(proj, _env(proj))
-
-    _assert_blocked(r, "Commit ohne Verdict ohne origin/HEAD")
-
-
-@pytest.mark.parametrize("verdict,ambiguous_override,expect", [
-    pytest.param("BROKEN:2 Findings offen", False, "Adversary verdict", id="broken"),
-    pytest.param(AMBIGUOUS, False, "AMBIGUOUS", id="ambiguous-ohne-override"),
-])
-@pytest.mark.parametrize("phase", ["phase6_implement", "phase6b_adversary"])
-def test_commit_bei_broken_und_ambiguous_blockt(tmp_path, verdict, ambiguous_override,
-                                                expect, phase):
-    """AC-7. BROKEN oder AMBIGUOUS ohne Override auf Ticket-Zweig -> blockt wie bisher."""
-    proj = _make_repo(tmp_path)
-    _write_workflow(proj, verdict=verdict, phase=phase,
-                    ambiguous_override=ambiguous_override)
-
-    r = _gate(proj, _env(proj))
-
-    _assert_blocked(r, f"Commit bei {verdict}")
-    assert expect in r.stderr
-
-
-def test_commit_in_phase7_ohne_verdict_blockt(tmp_path):
-    """AC-8. phase7_validate ohne Verdict auf Ticket-Zweig -> blockt (ausgenommen);
-    Gegenprobe in phase6_implement auf demselben Zweig ist frei."""
-    proj = _make_repo(tmp_path)
-    _write_workflow(proj, verdict=None, phase="phase7_validate")
-
-    r = _gate(proj, _env(proj))
-    _assert_blocked(r, "Commit in phase7 ohne Verdict")
-    assert "Adversary verdict" in r.stderr
-
-    _write_workflow(proj, verdict=None, phase="phase6_implement")
-    r2 = _gate(proj, _env(proj))
-    assert r2.returncode == 0, f"Gegenprobe phase6 blockiert:\n{r2.stderr}"
-
-
-def test_zweig_wird_im_measure_root_ermittelt(tmp_path):
-    """AC-9. Der Zweig wird im Worktree-Wurzelverzeichnis (`measure_root`) ermittelt,
-    nicht im Arbeitsverzeichnis des Prozesses.
-
-    a) Arbeitsverzeichnis ist ein fremdes Repo auf `main`, das Projekt
-       (CLAUDE_PROJECT_DIR) steht auf dem Ticket-Zweig -> blockt (fail-closed,
-       Adversary-Befund F002: der Commit landet im Repo des Arbeitsverzeichnisses,
-       also auf `main`; die Ausnahme gilt nur, wenn Arbeitsverzeichnis und
-       `measure_root` dasselbe Repo auf einem Ticket-Zweig sind).
-    b) Gegenrichtung: Arbeitsverzeichnis fremdes Repo auf Ticket-Zweig, Projekt auf
-       `main` -> blockt (sonst gäbe der fremde Zweig den Commit frei).
-    c) Echter `git worktree` auf dem Ticket-Zweig, Sitzung im Unterordner -> erlaubt.
-    """
-    # a)
-    proj = _make_repo(tmp_path, branch=TICKET, name="proj")
-    _write_workflow(proj, verdict=None, phase="phase6_implement")
-    elsewhere = _make_repo(tmp_path, branch="main", name="anderes-repo")
-    assert _git(["symbolic-ref", "--short", "HEAD"], elsewhere) == "main"
-
-    r = _gate(elsewhere, _env(proj))
-    _assert_blocked(r, "Arbeitsverzeichnis in fremdem Repo auf main (F002)")
-
-    # b)
-    proj_main = _make_repo(tmp_path, branch="main", name="proj-main")
-    _write_workflow(proj_main, verdict=None, phase="phase6_implement")
-    other_ticket = _make_repo(tmp_path, branch=TICKET, name="fremd-ticket")
-    r_b = _gate(other_ticket, _env(proj_main))
-    _assert_blocked(r_b, "Projekt auf main, fremdes Arbeitsverzeichnis auf Ticket-Zweig")
-
-    # c) echter Worktree
-    main = _make_repo(tmp_path, branch="main", name="haupt")
-    wt = tmp_path / "worktrees" / TICKET
-    _git(["worktree", "add", "-q", "-b", TICKET, str(wt)], main)
-    (wt / ".claude").mkdir()
-    (wt / ".claude" / "active_workflow").write_text(WF)
-    _write_workflow(main, verdict=None, phase="phase6_implement")
-    sub = wt / "src"
-    sub.mkdir()
-
-    r_c = _gate(sub, _env(wt, active=""))
-    assert r_c.returncode == 0, f"Worktree auf Ticket-Zweig blockiert:\n{r_c.stderr}"
-    assert "Ticket-Zweig" in r_c.stderr
-
 
 # ============================================================================
 # Riegel R — Merge ohne VERIFIED
@@ -441,93 +271,6 @@ MERGE_CMDS = [
     pytest.param("python3 scripts/ship.py --title 'x' --merge squash", id="ship-merge"),
 ]
 RIEGEL_PHASES = ("phase6_implement", "phase6b_adversary", "phase7_validate")
-
-
-@pytest.mark.parametrize("verdict", [None, "BROKEN:1 Finding"], ids=["ohne", "broken"])
-@pytest.mark.parametrize("phase", RIEGEL_PHASES)
-def test_gh_pr_merge_ohne_verified_blockt(tmp_path, phase, verdict):
-    """AC-10. phase6/6b/7 ohne VERIFIED (feature) -> `gh pr merge` blockt (Exit 2)."""
-    proj = _make_repo(tmp_path)
-    _write_workflow(proj, verdict=verdict, phase=phase)
-
-    r = _gate(proj, _env(proj), "gh pr merge 12 --squash --delete-branch")
-
-    _assert_blocked(r, f"gh pr merge in {phase} ohne VERIFIED")
-
-
-@pytest.mark.parametrize("command", [
-    "python3 scripts/ship.py --title 'x' --merge squash",
-    "python3 .claude/scripts/ship.py --merge rebase --no-wait",
-])
-@pytest.mark.parametrize("phase", RIEGEL_PHASES)
-def test_ship_merge_ohne_verified_blockt(tmp_path, phase, command):
-    """AC-11. `ship.py … --merge` ohne VERIFIED blockt; ship.py ohne --merge bleibt frei."""
-    proj = _make_repo(tmp_path)
-    _write_workflow(proj, verdict=None, phase=phase)
-
-    r = _gate(proj, _env(proj), command)
-    _assert_blocked(r, f"ship.py --merge in {phase} ohne VERIFIED")
-
-    r_free = _gate(proj, _env(proj), "python3 scripts/ship.py --title 'x' --draft --no-wait")
-    assert r_free.returncode == 0, f"ship.py ohne --merge blockiert:\n{r_free.stderr}"
-
-
-@pytest.mark.parametrize("command", MERGE_CMDS)
-def test_merge_mit_verified_ohne_workflow_und_feature_fast_frei(tmp_path, command):
-    """AC-12. Mit VERIFIED (samt gültigem Dialog), ohne aktiven Workflow oder bei
-    feature-fast -> der Merge-Befehl ist frei; Kontrolle: ohne Verdict blockt er."""
-    proj = _make_repo(tmp_path)
-
-    # Kontrolle: der Riegel existiert (sonst wären die Frei-Fälle wertlos)
-    _write_workflow(proj, verdict=None, phase="phase7_validate")
-    _assert_blocked(_gate(proj, _env(proj), command), "Kontrolle ohne Verdict")
-
-    # mit VERIFIED und gültigem Dialog-Nachweis
-    _make_dialog(proj)
-    _write_workflow(proj, verdict=VERIFIED, phase="phase7_validate",
-                    artifacts=[_red_artifact(), _registered(DEFAULT_ART)])
-    r = _gate(proj, _env(proj), command)
-    assert r.returncode == 0, f"Merge mit VERIFIED blockiert:\n{r.stderr}"
-
-    # feature-fast ohne Verdict
-    _write_workflow(proj, verdict=None, phase="phase6_implement", wf_type="feature-fast")
-    r_ff = _gate(proj, _env(proj), command)
-    assert r_ff.returncode == 0, f"Merge bei feature-fast blockiert:\n{r_ff.stderr}"
-
-    # ohne aktiven Workflow
-    other = _make_repo(tmp_path, name="ohne-wf")
-    r_none = _gate(other, _env(other, active=""), command)
-    assert r_none.returncode == 0, f"Merge ohne Workflow blockiert:\n{r_none.stderr}"
-
-
-@pytest.mark.parametrize("command", MERGE_CMDS)
-def test_merge_riegel_override_und_ambiguous(tmp_path, command):
-    """AC-13. Override-Token ist die Notbremse; AMBIGUOUS braucht denselben
-    Override wie 5c (`adversary_ambiguous_override`)."""
-    proj = _make_repo(tmp_path)
-
-    # ohne Verdict: blockt, mit Override-Token frei
-    _write_workflow(proj, verdict=None, phase="phase7_validate")
-    _assert_blocked(_gate(proj, _env(proj), command), "ohne Verdict, ohne Token")
-    _write_override_token(proj)
-    r_tok = _gate(proj, _env(proj), command)
-    assert r_tok.returncode == 0, f"Override-Token hebt den Merge-Riegel nicht auf:\n{r_tok.stderr}"
-    (proj / ".claude" / "user_override_token.json").unlink()
-
-    # AMBIGUOUS ohne Override blockt
-    _make_dialog(proj, verdict="AMBIGUOUS")
-    _write_workflow(proj, verdict=AMBIGUOUS, phase="phase7_validate",
-                    artifacts=[_red_artifact(), _registered(DEFAULT_ART)])
-    r_amb = _gate(proj, _env(proj), command)
-    _assert_blocked(r_amb, "AMBIGUOUS ohne Override")
-    assert "AMBIGUOUS" in r_amb.stderr
-
-    # AMBIGUOUS mit Override (wie 5c) frei
-    _write_workflow(proj, verdict=AMBIGUOUS, phase="phase7_validate",
-                    ambiguous_override=True,
-                    artifacts=[_red_artifact(), _registered(DEFAULT_ART)])
-    r_ok = _gate(proj, _env(proj), command)
-    assert r_ok.returncode == 0, f"AMBIGUOUS mit Override blockiert:\n{r_ok.stderr}"
 
 
 # ============================================================================
@@ -724,30 +467,6 @@ def _ci_gate(repo: Path) -> "tuple[int, str]":
         cwd=str(repo), capture_output=True, text=True, env=_base_env(), timeout=120,
     )
     return res.returncode, res.stdout + res.stderr
-
-
-def test_ci_gate_gleichlauf_mit_nachgelagert(tmp_path, ad):
-    """AC-17. Derselbe Dialog im PR -> das CI-Gate bewertet ihn gleich wie lokal:
-    gültig (Exit 0), kein AMBIGUOUS, keine Freigabe nötig. Kontrolle: eine offene
-    Zeile ohne nachgelagertes Spec-Gegenstück blockt im CI weiterhin."""
-    repo = _ci_pr_repo(tmp_path / "repo", [CHECKED_AC1, OPEN_AC2])
-
-    rc, out = _ci_gate(repo)
-
-    assert rc == 0, out
-    assert "ADVERSARY-GATE: OK" in out, out
-    assert "AMBIGUOUS" not in out, out
-
-    # lokal derselbe Befund (gleiche Regelquelle, Datei-Hash hier neutralisiert)
-    valid, msg, _ = ad.validate_dialog_artifact_ex(str(repo / DEFAULT_ART),
-                                                   file_check=_no_hash_check)
-    assert valid is True, msg
-
-    # Kontrolle: offener Punkt ohne nachgelagertes Gegenstück -> CI blockt
-    bad = _ci_pr_repo(tmp_path / "bad", [
-        CHECKED_AC1, "- [ ] **AC-1:** Given A / When B / Then C — NACHGELAGERT"])
-    rc_bad, out_bad = _ci_gate(bad)
-    assert rc_bad == 1, out_bad
 
 
 def test_validator_ohne_bewiesenen_punkt_ist_fehler(tmp_path, ad):
@@ -986,19 +705,6 @@ F001_BYPASS = [
 ]
 
 
-@pytest.mark.parametrize("command", F001_BYPASS)
-def test_f001_merge_riegel_nicht_umgehbar(tmp_path, command):
-    """F001. Verschachtelte Shells, Flags zwischen `pr` und `merge`, Variablen und
-    der REST-Endpunkt `pulls/<nr>/merge` blocken ohne VERIFIED (phase6b)."""
-    proj = _make_repo(tmp_path)
-    _write_workflow(proj, verdict=None, phase="phase6b_adversary")
-
-    r = _gate(proj, _env(proj), command)
-
-    _assert_blocked(r, f"Merge-Umweg {command!r}")
-    assert "Merge gesperrt" in r.stderr, r.stderr
-
-
 COMMIT_HEREDOC = (
     "git commit -m \"$(cat <<'EOF'\n"
     "fix: kein gh pr merge mehr ohne Verdict\n\n"
@@ -1006,24 +712,6 @@ COMMIT_HEREDOC = (
     "EOF\n"
     ")\""
 )
-
-
-@pytest.mark.parametrize("command", [
-    pytest.param('git commit -m "fix: gh pr merge erst nach VERIFIED"', id="commit-dq"),
-    pytest.param("git commit -m 'doku: pulls/1/merge und ship.py --merge'", id="commit-sq"),
-    pytest.param(COMMIT_HEREDOC, id="commit-heredoc"),
-    pytest.param("gh pr view 3 --json state", id="gh-pr-view"),
-    pytest.param("python3 scripts/ship.py --title 'x' --draft --no-wait", id="ship-ohne-merge"),
-])
-def test_f001_kein_fehlalarm(tmp_path, command):
-    """F001 Gegenprobe. Commit-Nachrichten, die den Merge nur erwähnen, sowie
-    `gh pr view` und ship.py ohne --merge bleiben frei (Ticket-Zweig, phase6)."""
-    proj = _make_repo(tmp_path)
-    _write_workflow(proj, verdict=None, phase="phase6_implement")
-
-    r = _gate(proj, _env(proj), command)
-
-    assert r.returncode == 0, f"Fehlalarm bei {command!r}:\n{r.stderr}"
 
 
 # --- F002: Commit-Ausnahme nur im Repo des Arbeitsverzeichnisses -------------
@@ -1037,41 +725,6 @@ def _worktree_setup(tmp_path: Path) -> "tuple[Path, Path]":
     (wt / ".claude" / "active_workflow").write_text(WF)
     _write_workflow(main, verdict=None, phase="phase6_implement")
     return main, wt
-
-
-def test_f002_commit_mit_anderem_ziel_blockt(tmp_path):
-    """F002. Sitzung im Worktree auf dem Ticket-Zweig; ein Commit, der per -C, cd,
-    pushd, --git-dir/--work-tree oder GIT_DIR/GIT_WORK_TREE in den Haupt-Checkout
-    auf `main` zielt, bekommt keine Ausnahme. Kontrolle: schlichter Commit ist frei."""
-    main, wt = _worktree_setup(tmp_path)
-    env = _env(wt, active="")
-
-    ok = _gate(wt, env, "git commit -m wip")
-    assert ok.returncode == 0, f"Kontrolle im Worktree blockiert:\n{ok.stderr}"
-
-    for command in (
-        f"git -C {main} commit -m wip",
-        f"cd {main} && git commit -m wip",
-        f"pushd {main} && git commit -m wip",
-        f"git --git-dir={main}/.git --work-tree={main} commit -m wip",
-        f"GIT_DIR={main}/.git git commit -m wip",
-        f"GIT_WORK_TREE={main} git commit -m wip",
-    ):
-        r = _gate(wt, env, command)
-        _assert_blocked(r, f"Commit mit fremdem Ziel {command!r}")
-        assert "Adversary verdict" in r.stderr, r.stderr
-
-
-def test_f002_cwd_in_fremdem_repo_auf_main_blockt(tmp_path):
-    """F002. Arbeitsverzeichnis in fremdem Repo auf main, Projekt auf Ticket-Zweig ->
-    keine Ausnahme (die Toplevels unterscheiden sich)."""
-    proj = _make_repo(tmp_path, branch=TICKET, name="proj")
-    _write_workflow(proj, verdict=None, phase="phase6_implement")
-    elsewhere = _make_repo(tmp_path, branch="main", name="fremd")
-
-    r = _gate(elsewhere, _env(proj))
-
-    _assert_blocked(r, "cwd in fremdem Repo auf main")
 
 
 # --- F003: Dialog-Ausnahme nicht fälschbar -----------------------------------
@@ -1215,44 +868,4 @@ def test_f004_ohne_spec_file_keine_sperre_und_validator_unveraendert(tmp_path, a
 # Adversary-Runde 2 — Befunde F101–F103 (Merge-Erkennung per Shell-Zerlegung)
 # ============================================================================
 
-@pytest.mark.parametrize("command", [
-    pytest.param('gh pr create --draft --body "nach dem merge pruefen"', id="pr-create-body"),
-    pytest.param('gh pr comment 3 -b "please merge later"', id="pr-comment-b"),
-    pytest.param('python3 scripts/ship.py --draft --title "avoid --merge here"', id="ship-title"),
-    pytest.param('gh pr create --draft --title "merge prep"', id="pr-create-title"),
-])
-def test_f103_kein_fehlalarm_bei_textwerten(tmp_path, command):
-    """F103. Das Wort `merge` in Titel/Text eines anderen Unterbefehls blockt nicht."""
-    proj = _make_repo(tmp_path)
-    _write_workflow(proj, verdict=None, phase="phase6b_adversary")
 
-    r = _gate(proj, _env(proj), command)
-
-    assert r.returncode == 0, f"Fehlalarm bei {command!r}:\n{r.stderr}"
-
-
-def test_f101_ship_zeilenfortsetzung_blockt(tmp_path):
-    """F101. `ship.py \\<Zeilenumbruch> --merge` ist ein Befehl und blockt."""
-    proj = _make_repo(tmp_path)
-    _write_workflow(proj, verdict=None, phase="phase6b_adversary")
-
-    r = _gate(proj, _env(proj), "python3 scripts/ship.py \\\n  --merge")
-
-    _assert_blocked(r, "ship.py mit Zeilenfortsetzung vor --merge")
-    assert "Merge gesperrt" in r.stderr, r.stderr
-
-
-@pytest.mark.parametrize("command", [
-    pytest.param("gh pr 'merge' 1", id="quoted"),
-    pytest.param("gh pr m\\erge 1", id="escaped"),
-    pytest.param("g''h pr merge 1", id="leere-quotes"),
-])
-def test_f102_verschleierung_blockt(tmp_path, command):
-    """F102. Anführungszeichen und Escapes im Befehl verdecken den Merge nicht."""
-    proj = _make_repo(tmp_path)
-    _write_workflow(proj, verdict=None, phase="phase6b_adversary")
-
-    r = _gate(proj, _env(proj), command)
-
-    _assert_blocked(r, f"verschleierter Merge {command!r}")
-    assert "Merge gesperrt" in r.stderr, r.stderr

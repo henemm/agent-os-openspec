@@ -2,10 +2,9 @@
 
 Spec: docs/specs/feat-875-basiszweig.md (AC-1 bis AC-12).
 
-* Gate 5b (AC-1 bis AC-5): `core/hooks/bash_gate.py` als echter Subprozess gegen ein
-  Wegwerf-Repo mit Bare-Origin (Helfer aus tests/test_bash_gate_erkennung_299.py,
-  Muster tests/test_bash_gate_merge_head_352.py). Der Basiszweig steht als Feld
-  `base_branch` im Workflow-State.
+* Pruefbasis ohne Feld (AC-3): `adversary_dialog._phase8_base` in einem Wegwerf-Repo
+  (Helfer aus tests/test_bash_gate_erkennung_299.py). Gate 5b (Rebase-Pflicht) ist
+  entfernt (#1712).
 * `start --base`, `set-base`, `set-field` (AC-6 bis AC-10): `core/hooks/workflow.py` als
   Subprozess in einem hermetischen Scratch-Repo (Helfer aus tests/test_direct_track_781.py).
 * Helfer und Pruefbasis (AC-11, AC-12): `hook_utils.workflow_base_ref` bzw.
@@ -30,7 +29,7 @@ sys.path.insert(0, str(HOOKS_DIR))
 
 import adversary_dialog  # noqa: E402
 from test_bash_gate_erkennung_299 import (  # noqa: E402
-    WF as GATE_WF, _configure, _gate, _git, _origin_mit_klon, _write_workflow,
+    _configure, _git,
 )
 from test_direct_track_781 import (  # noqa: E402
     WF as CLI_WF, _git as _cli_git, _repo as _cli_repo, _state, _state_path,
@@ -43,120 +42,11 @@ TIME_RE = re.compile(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}")
 
 
 # --------------------------------------------------------------------- #
-# Helfer Gate (AC-1 bis AC-5)
+# AC-3: Pruefbasis ohne base_branch
 # --------------------------------------------------------------------- #
-
-def _set_base_branch(repo: Path, base: "str | None") -> None:
-    """Workflow-State im Klon um `base_branch` ergaenzen (None = Feld fehlt)."""
-    path = repo / ".claude" / "workflows" / f"{GATE_WF}.json"
-    if not path.exists():
-        _write_workflow(repo, workflow_type="feature-fast")
-    data = json.loads(path.read_text())
-    data.pop("base_branch", None)
-    if base is not None:
-        data["base_branch"] = base
-    path.write_text(json.dumps(data))
-
-
-def _count(repo: Path, rng: str) -> int:
-    return int(_git(["rev-list", "--count", rng], repo).stdout.strip())
-
-
-def _push_head_as_branch(clone: Path, branch: str = ZWEIG) -> None:
-    _git(["push", "origin", f"HEAD:refs/heads/{branch}"], clone)
-
-
-def _advance_branch_upstream(tmp_path: Path, branch: str = ZWEIG) -> None:
-    """Im seed-Klon einen Commit auf `branch` legen und pushen."""
-    seed = tmp_path / "seed"
-    _configure(seed)
-    _git(["fetch", "origin"], seed)
-    _git(["checkout", "-q", "-B", branch, f"origin/{branch}"], seed)
-    (seed / "fx.txt").write_text("fx\n")
-    _git(["add", "fx.txt"], seed)
-    _git(["commit", "-m", "upstream auf zweig"], seed)
-    _git(["push", "origin", f"HEAD:refs/heads/{branch}"], seed)
-
-
-def _break_origin(clone: Path, tmp_path: Path) -> None:
-    """Remote unerreichbar machen: `git fetch` schlaegt danach fehl (kein Netz)."""
-    _git(["remote", "set-url", "origin", str(tmp_path / "gibt-es-nicht.git")], clone)
-    assert _git(["fetch", "origin", "main"], clone, check=False).returncode != 0, (
-        "Vorbedingung: fetch muss nach dem Verbiegen der Remote-URL scheitern"
-    )
-
-
-# --------------------------------------------------------------------- #
-# AC-1 bis AC-5: Gate 5b
-# --------------------------------------------------------------------- #
-
-def test_commit_allowed_when_not_behind_base_branch(tmp_path):
-    """AC-1: Basis origin/<zweig>, nicht dahinter -> Commit erlaubt, auch hinter origin/main."""
-    clone = _origin_mit_klon(tmp_path, rueckstand=True)
-    _push_head_as_branch(clone)
-    _set_base_branch(clone, BASIS)
-    _git(["fetch", "origin"], clone)
-    assert _count(clone, "HEAD..origin/main") > 0, "Vorbedingung: Klon liegt hinter origin/main"
-    assert _count(clone, f"HEAD..{BASIS}") == 0, f"Vorbedingung: Klon liegt nicht hinter {BASIS}"
-
-    proc = _gate("git commit -m x", clone)
-    assert "Traceback" not in proc.stderr, f"AC-1: Gate stuerzt ab: {proc.stderr!r}"
-    assert proc.returncode == 0, (
-        f"AC-1 #875: Workflow mit base_branch={BASIS} wird trotzdem gegen origin/main "
-        f"geprueft: rc={proc.returncode} stderr={proc.stderr!r}"
-    )
-
-
-def test_commit_blocked_behind_base_branch_names_branch(tmp_path):
-    """AC-2: hinter origin/<zweig> -> Block, Meldung nennt origin/<zweig>, nicht origin/main."""
-    clone = _origin_mit_klon(tmp_path, rueckstand=False)
-    _push_head_as_branch(clone)
-    _advance_branch_upstream(tmp_path)
-    _set_base_branch(clone, BASIS)
-    _git(["fetch", "origin"], clone)
-    assert _count(clone, "HEAD..origin/main") == 0, "Vorbedingung: Klon nicht hinter origin/main"
-    assert _count(clone, f"HEAD..{BASIS}") > 0, f"Vorbedingung: Klon hinter {BASIS}"
-
-    proc = _gate("git commit -m x", clone)
-    assert proc.returncode == 2, (
-        f"AC-2 #875: Rueckstand gegen {BASIS} wird nicht geblockt: "
-        f"rc={proc.returncode} stderr={proc.stderr!r}"
-    )
-    assert f"hinter {BASIS}" in proc.stderr, (
-        f"AC-2 #875: Meldung nennt den Basiszweig {BASIS} nicht: {proc.stderr!r}"
-    )
-    assert f"git rebase --autostash {BASIS}" in proc.stderr, (
-        f"AC-2 #875: Rebase-Hinweis nennt den Basiszweig nicht: {proc.stderr!r}"
-    )
-    assert "origin/main" not in proc.stderr, (
-        f"AC-2 #875: Meldung nennt origin/main statt {BASIS}: {proc.stderr!r}"
-    )
-
 
 def test_default_without_base_uses_origin_main(tmp_path):
-    """AC-3: ohne base_branch wie bisher gegen origin/main, ohne Existenzpruefung."""
-    # a) Rueckstand gegen origin/main blockt wie bisher
-    clone = _origin_mit_klon(tmp_path, rueckstand=True)
-    _set_base_branch(clone, None)
-    proc = _gate("git commit -m x", clone)
-    assert proc.returncode == 2 and "hinter origin/main" in proc.stderr, (
-        f"AC-3: ohne base_branch blockt Rueckstand gegen origin/main nicht mehr: "
-        f"rc={proc.returncode} stderr={proc.stderr!r}"
-    )
-    assert "git rebase --autostash origin/main" in proc.stderr, (
-        f"AC-3: bisherige --autostash-Meldung fehlt: {proc.stderr!r}"
-    )
-
-    # b) keine neue Existenzpruefung: lokale origin/main-Ref fehlt, fetch scheitert -> kein Block
-    _git(["update-ref", "-d", "refs/remotes/origin/main"], clone)
-    _break_origin(clone, tmp_path)
-    proc = _gate("git commit -m x", clone)
-    assert proc.returncode == 0, (
-        f"AC-3: ohne base_branch darf keine Existenzpruefung blocken: "
-        f"rc={proc.returncode} stderr={proc.stderr!r}"
-    )
-
-    # c) Pruefbasis ohne Feld: merge-base(origin/main, HEAD)
+    """AC-3: ohne base_branch ist die Pruefbasis merge-base(origin/main, HEAD)."""
     repo = tmp_path / "pb"
     repo.mkdir()
     _git(["init", "-q", "-b", "main"], repo)
@@ -171,55 +61,6 @@ def test_default_without_base_uses_origin_main(tmp_path):
     base, info = adversary_dialog._phase8_base({"name": "alt"}, str(repo))
     assert base == main_sha and "origin/main" in info, (
         f"AC-3: Pruefbasis ohne base_branch weicht von origin/main ab: {base!r} {info!r}"
-    )
-
-
-def test_missing_base_branch_blocks(tmp_path):
-    """AC-4: explizit gesetzter Basiszweig ohne refs/remotes/origin/<zweig> -> Block mit Name."""
-    clone = _origin_mit_klon(tmp_path, rueckstand=False)
-    fehlt = "origin/gibt-es-nicht"
-    _set_base_branch(clone, fehlt)
-    assert _git(["rev-parse", "--verify", "-q", "refs/remotes/origin/gibt-es-nicht"], clone,
-                check=False).returncode != 0, "Vorbedingung: Ref existiert nicht"
-
-    proc = _gate("git commit -m x", clone)
-    assert "Traceback" not in proc.stderr, f"AC-4: Gate stuerzt ab: {proc.stderr!r}"
-    assert proc.returncode == 2, (
-        f"AC-4 #875: fehlender Basiszweig blockt nicht: rc={proc.returncode} stderr={proc.stderr!r}"
-    )
-    assert fehlt in proc.stderr, f"AC-4 #875: Meldung nennt den Zweig {fehlt} nicht: {proc.stderr!r}"
-
-
-def test_fetch_failure_with_local_ref_does_not_block(tmp_path):
-    """AC-5: Ref lokal da, fetch scheitert -> kein Block wegen fehlendem Netz;
-    die Pruefung laeuft mit der lokalen Ref weiter."""
-    # a) nicht hinter der lokalen Ref, aber hinter origin/main: kein Block
-    clone = _origin_mit_klon(tmp_path, rueckstand=True)
-    _push_head_as_branch(clone)
-    _git(["fetch", "origin"], clone)
-    _set_base_branch(clone, BASIS)
-    _break_origin(clone, tmp_path)
-    proc = _gate("git commit -m x", clone)
-    assert "Traceback" not in proc.stderr, f"AC-5: Gate stuerzt ab: {proc.stderr!r}"
-    assert proc.returncode == 0, (
-        f"AC-5 #875: fehlgeschlagener fetch bei vorhandener Ref {BASIS} blockt: "
-        f"rc={proc.returncode} stderr={proc.stderr!r}"
-    )
-
-    # b) hinter der lokalen Ref: weitergeprueft -> Block mit Zweignamen
-    tmp2 = tmp_path / "zwei"
-    tmp2.mkdir()
-    clone2 = _origin_mit_klon(tmp2, rueckstand=False)
-    _push_head_as_branch(clone2)
-    _advance_branch_upstream(tmp2)
-    _git(["fetch", "origin"], clone2)
-    _set_base_branch(clone2, BASIS)
-    assert _count(clone2, f"HEAD..{BASIS}") > 0, "Vorbedingung: Klon hinter lokaler Ref"
-    _break_origin(clone2, tmp2)
-    proc = _gate("git commit -m x", clone2)
-    assert proc.returncode == 2 and BASIS in proc.stderr, (
-        f"AC-5 #875: nach gescheitertem fetch wird nicht mit der lokalen Ref {BASIS} "
-        f"weitergeprueft: rc={proc.returncode} stderr={proc.stderr!r}"
     )
 
 

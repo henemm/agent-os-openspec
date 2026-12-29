@@ -3,7 +3,7 @@ durchsetzen (Teil A/B) plus Haertungen F002, F004 und #403.
 
 Spec: docs/specs/feat-404-qa-run-durchsetzen.md (AC-1 bis AC-20).
 
-Alle Gate-Tests laufen von aussen ueber echte Prozesse (`bash_gate.py`, `workflow.py`,
+Alle Gate-Tests laufen von aussen ueber echte Prozesse (`workflow.py`,
 `qa_gate.py`, `post_bash.py` DIESES Arbeitsbaums) gegen Wegwerf-Repos in tmp_path
 (Muster: test_adversary_coverage_gate_259.py, test_qa_gate_run_345.py). Gueltige Stempel
 entstehen nur ueber einen echten `qa_gate.py --run`-Lauf (F003 sperrt Handschrift);
@@ -18,7 +18,6 @@ nichts) und die Sync-Teilpruefung von AC-20 (dort zusaetzlich `require_run: fals
 import io
 import json
 import os
-import shutil
 import subprocess
 import sys
 import threading
@@ -176,11 +175,6 @@ def _stamped(tmp_path: Path, name="proj", **kw) -> Path:
     return proj
 
 
-def _commit(root: Path, env=None, command="git commit -m wip"):
-    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
-    return _run("bash_gate.py", [], root, env, stdin=payload)
-
-
 def _phase8(root: Path, cmd=("phase", "phase8_complete"), env=None):
     return _run("workflow.py", list(cmd), root, env)
 
@@ -198,110 +192,15 @@ def _blocked_line(text: str) -> str:
 # --- AC-1: Schalter aus = unveraendert (Regressionswaechter) -----------------
 
 def test_require_run_false_changes_nothing(tmp_path):
-    """AC-1 (heute gruen): require_run false bzw. fehlend, kein Stempel -> Commit und
-    Phase 8 wie bisher erlaubt."""
+    """AC-1 (heute gruen): require_run false bzw. fehlend, kein Stempel -> Phase 8
+    wie bisher erlaubt."""
     for i, require_run in enumerate((False, None)):
         proj = _project(tmp_path, f"p{i}", require_run=require_run)
         assert STAMP not in _state(proj)
-        r = _commit(proj)
-        assert r.returncode == 0, f"require_run={require_run}: {_out(r)}"
         p = _phase8(proj)
         assert p.returncode == 0, f"require_run={require_run}: {_out(p)}"
         assert _state(proj)["current_phase"] == "phase8_complete"
 
-
-# --- AC-2 bis AC-7: Commit-Gate ---------------------------------------------
-
-def test_commit_blocked_without_stamp(tmp_path):
-    """AC-2: require_run true, kein Stempel -> Exit 2 mit Hinweis auf qa_gate.py --run."""
-    for phase in ("phase6_implement", "phase6b_adversary", "phase7_validate"):
-        proj = _project(tmp_path, phase, phase=phase)
-        r = _commit(proj)
-        assert r.returncode == 2, f"{phase}: Commit ohne Stempel erlaubt: {_out(r)}"
-        assert "--run" in r.stderr, r.stderr
-
-
-def test_commit_blocked_with_red_stamp(tmp_path):
-    """AC-3: Stempel mit exit_code != 0 -> Exit 2, Grund nennt den roten Lauf."""
-    proj = _project(tmp_path, cmd=RED_CMD)
-    _qa_run(proj, check=False)
-    assert _state(proj)[STAMP]["exit_code"] != 0
-    _patch_state(proj, adversary_verdict=VERIFIED)  # isoliert die Stempelpruefung vom Verdict
-    r = _commit(proj)
-    assert r.returncode == 2, f"Commit mit rotem Stempel erlaubt: {_out(r)}"
-    assert _stamp_hint(r.stderr), r.stderr
-    low = r.stderr.lower()
-    assert "exit_code" in low or "exit-code" in low or "exit code" in low or "rot" in low, r.stderr
-
-
-def test_commit_blocked_with_stale_code(tmp_path):
-    """AC-4: gruener Stempel, danach Code-Datei geaendert (Dialog neu gestempelt) ->
-    Exit 2, Grund nennt code_sha256."""
-    proj = _stamped(tmp_path)
-    _write(proj, MOD_B, "# geaendert nach dem Lauf\nVALUE = 2\n")
-    _git(["add", "--", MOD_B], proj)
-    _run("adversary_dialog.py", ["stamp", str(proj / DIALOG)], proj, check=True)
-    r = _commit(proj)
-    assert r.returncode == 2, f"Commit mit veraltetem Code-Stand erlaubt: {_out(r)}"
-    assert "code_sha256" in r.stderr, r.stderr
-
-
-def test_commit_blocked_with_tampered_output(tmp_path):
-    """AC-5: Ausgabedatei veraendert / durch Symlink ersetzt / ausserhalb des Projekts ->
-    Exit 2, Grund nennt die Ausgabedatei."""
-    def edited(proj):
-        (proj / RUN_OUT).write_text("5 passed in 0.1s\n")
-
-    def symlinked(proj):  # gleicher Inhalt, aber Symlink
-        out = proj / RUN_OUT
-        copy = proj / "copy.txt"
-        shutil.copy(out, copy)
-        out.unlink()
-        os.symlink(copy, out)
-
-    def outside(proj):  # gleicher Inhalt und sha, aber ausserhalb des Projekts
-        ext = tmp_path / f"outside-{proj.name}.txt"
-        shutil.copy(proj / RUN_OUT, ext)
-        stamp = dict(_state(proj)[STAMP])
-        stamp["output_path"] = str(ext)
-        _patch_state(proj, **{STAMP: stamp})
-
-    for tamper in (edited, symlinked, outside):
-        proj = _stamped(tmp_path, tamper.__name__)
-        tamper(proj)
-        r = _commit(proj)
-        assert r.returncode == 2, f"{tamper.__name__}: Commit erlaubt: {_out(r)}"
-        low = r.stderr.lower()
-        assert "output" in low or "ausgabedatei" in low, f"{tamper.__name__}: {r.stderr}"
-
-
-def test_commit_blocked_with_changed_test_command(tmp_path):
-    """AC-6: gruener Stempel, danach test_command geaendert -> Exit 2, nennt command_sha256."""
-    proj = _stamped(tmp_path)
-    _configure(proj, "echo '7 passed in 0.1s'", True)
-    r = _commit(proj)
-    assert r.returncode == 2, f"Commit nach geaendertem Testbefehl erlaubt: {_out(r)}"
-    assert "command_sha256" in r.stderr, r.stderr
-
-
-def test_commit_passes_with_valid_stamp(tmp_path):
-    """AC-7: gueltiger, gruener, passender Stempel (mit code_sha256) -> Commit erlaubt."""
-    proj = _stamped(tmp_path)
-    stamp = _state(proj)[STAMP]
-    assert stamp.get("code_sha256"), f"Stempel ohne code_sha256: {stamp}"
-    r = _commit(proj)
-    assert r.returncode == 0, _out(r)
-
-
-def test_feature_fast_commit_blocked_without_stamp(tmp_path):
-    """AC-8: feature-fast ab Phase 6 ohne Stempel -> Exit 2; mit gueltigem Stempel erlaubt."""
-    proj = _project(tmp_path, "nostamp", wf_type="feature-fast", phase="phase6_implement")
-    r = _commit(proj)
-    assert r.returncode == 2, f"feature-fast-Commit ohne Stempel erlaubt: {_out(r)}"
-    assert _stamp_hint(r.stderr), r.stderr
-    ok = _stamped(tmp_path, "stamped", wf_type="feature-fast", phase="phase6_implement")
-    r = _commit(ok)
-    assert r.returncode == 0, _out(r)
 
 
 # --- AC-9 bis AC-11: Phase 8 und complete -----------------------------------
@@ -348,47 +247,14 @@ def test_complete_requires_stamp(tmp_path):
     assert _state_path(proj).exists(), "Workflow trotz fehlendem Stempel archiviert"
 
 
-# --- AC-12 / AC-13: Fehlkonfiguration und ChangeSetError --------------------
+# --- AC-12: Fehlkonfiguration -----------------------------------------------
 
 def test_require_run_without_test_command_blocks_clearly(tmp_path):
-    """AC-12: require_run true ohne test_command -> Commit und Phase 8 blocken mit Hinweis."""
+    """AC-12: require_run true ohne test_command -> Phase 8 blockt mit Hinweis."""
     proj = _project(tmp_path, cmd=None)
-    r = _commit(proj)
-    assert r.returncode == 2, f"Commit ohne test_command erlaubt: {_out(r)}"
-    assert "test_command" in r.stderr, r.stderr
     p = _phase8(proj)
     assert p.returncode != 0, _out(p)
     assert "test_command" in p.stderr, p.stderr
-
-
-def _failing_git_env(tmp_path: Path, proj: Path, fail="diff") -> dict:
-    """`git`-Wrapper vorn im PATH: Unterbefehl `fail` scheitert, der Rest laeuft echt."""
-    real = shutil.which("git")
-    assert real, "git nicht im PATH"
-    wrapper = _write(tmp_path, "fakebin/git", f"""#!/bin/sh
-skip=0; sub=""
-for a in "$@"; do
-  if [ "$skip" = 1 ]; then skip=0; continue; fi
-  case "$a" in -C|-c|--git-dir|--work-tree) skip=1 ;; -*) ;; *) sub="$a"; break ;; esac
-done
-case "$sub" in {fail}) echo "fatal: simulierter Fehler (Test-Wrapper #404)" >&2; exit 128 ;; esac
-exec "{real}" "$@"
-""")
-    wrapper.chmod(0o755)
-    return _env(proj, PATH=f"{wrapper.parent}{os.pathsep}{os.environ.get('PATH', '')}")
-
-
-def test_change_set_error_fails_closed(tmp_path):
-    """AC-13: change_set_hash wirft ChangeSetError (git diff scheitert) -> Commit geblockt.
-
-    Abdeckungs-Gate aus, damit nur die Stempelpruefung die Aenderungsmenge braucht;
-    Gegenprobe mit require_run false beweist, dass sonst nichts blockt."""
-    proj = _stamped(tmp_path, "on", coverage=False)
-    r = _commit(proj, env=_failing_git_env(tmp_path, proj))
-    assert r.returncode == 2, f"ChangeSetError durchgelassen (fail-open): {_out(r)}"
-    ctrl = _project(tmp_path, "off", require_run=False, coverage=False)
-    r = _commit(ctrl, env=_failing_git_env(tmp_path, ctrl))
-    assert r.returncode == 0, f"Fixture-Kontrolle: {_out(r)}"
 
 
 # --- AC-14: Datei-Modus -----------------------------------------------------

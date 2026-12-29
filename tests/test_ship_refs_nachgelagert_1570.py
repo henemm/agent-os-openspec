@@ -1,4 +1,6 @@
-"""ship.py schreibt `Refs #N` statt `Closes #N`, solange ein nachgelagertes AC ohne Beleg ist (#1570).
+"""ship.py laesst `Closes #N` unveraendert; `workflow.py nachweis` sagt das Schliessen an (#1570).
+
+`Refs`-Umschreibung bei offenem nachgelagertem AC entfernt (#1712).
 
 Spec: docs/specs/fast/ship-refs-nachgelagert-1570.md
 """
@@ -29,23 +31,6 @@ def wf_env(env, monkeypatch, tmp_path):
         monkeypatch.setattr(ship, "_shipping_workflow", lambda: wf)
         return gh
     return setup
-
-
-def test_ac1_offenes_nachgelagertes_ac_refs_statt_closes(wf_env, capsys):
-    gh = wf_env(FakeGh(body="Beschreibung"))
-    assert ship.main(["--merge", "squash"]) == 0
-    assert "MERGED=yes" in capsys.readouterr().out
-    assert "Refs #1570" in gh.body
-    assert "Closes" not in gh.body
-    assert gh.did("pr", "merge")
-
-
-def test_ac2_vorhandenes_closes_wird_refs(wf_env, capsys):
-    gh = wf_env(FakeGh(body="Text\n\nCloses #1570\n"))
-    assert ship.main(["--merge", "squash"]) == 0
-    assert "Refs #1570" in gh.body
-    assert "Closes #1570" not in gh.body
-    assert gh.did("pr", "merge")
 
 
 def test_ac3_ohne_nachgelagertes_ac_wie_bisher(wf_env, capsys):

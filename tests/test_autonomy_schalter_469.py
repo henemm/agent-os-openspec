@@ -29,7 +29,6 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = REPO_ROOT / "core" / "hooks"
 WORKFLOW_PY = HOOKS_DIR / "workflow.py"
-CI_GATE = REPO_ROOT / "scripts" / "ci_spec_gate.py"
 
 
 # --- Helpers ---------------------------------------------------------------
@@ -306,16 +305,9 @@ def test_status_shows_approvals(tmp_path):
 
 # --- AC-13 ------------------------------------------------------------------
 
-def test_autonomy_in_both_plugin_key_sets(inproc):
-    """AC-13: `autonomy` in PLUGIN_CONFIG_KEYS und _FALLBACK_PLUGIN_KEYS, identisch."""
-    spec = importlib.util.spec_from_file_location("ci_spec_gate_469", CI_GATE)
-    gate = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(gate)
-    loader_keys = set(inproc.config_loader.PLUGIN_CONFIG_KEYS)
-    fallback = set(gate._FALLBACK_PLUGIN_KEYS)
-    assert "autonomy" in loader_keys
-    assert "autonomy" in fallback
-    assert loader_keys == fallback
+def test_autonomy_in_plugin_key_set(inproc):
+    """AC-13: `autonomy` in PLUGIN_CONFIG_KEYS (der CI-Fallback-Satz entfiel mit #1712)."""
+    assert "autonomy" in set(inproc.config_loader.PLUGIN_CONFIG_KEYS)
 
 
 # --- AC-14 ------------------------------------------------------------------

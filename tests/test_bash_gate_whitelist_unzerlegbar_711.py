@@ -3,7 +3,7 @@
 Spec: docs/specs/fix-711-whitelist-failopen.md (AC-1 bis AC-8).
 
 Restluecke aus gregor_zwanzig#1489: Ein Whitelist-Treffer ueberspringt
-State-Integrity (3b) und Credential-Pruefung (4b). Fuer Kommandos, die der
+die Credential-Pruefung (4b); die State-Integrity (3b) entfiel mit #1712. Fuer Kommandos, die der
 Lexer nicht zerlegen kann, genuegte bisher irgendein Treffer bzw. ein
 Teilstring-Vergleich. Soll: unzerlegbar => nicht freigegeben (aber auch nicht
 automatisch blockiert; die uebrigen Pruefungen laufen normal).
@@ -15,7 +15,6 @@ Der Zustandspfad wird zur Laufzeit zusammengesetzt.
 
 import json
 import os
-import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -71,42 +70,9 @@ def _gate(command: str, project_dir: Path) -> subprocess.CompletedProcess:
     )
 
 
-def _old_whitelist_matches(command: str, entry: str) -> bool:
-    """Alter Rueckfall (bis 4.29.0): ValueError -> Teilstring."""
-    parts = entry.split()
-    if len(parts) == 2 and parts[0] == "git":
-        return bash_gate._whitelist_matches(command, entry)
-    try:
-        shlex.split(command, posix=True)
-    except ValueError:
-        return entry in command
-    return bash_gate._whitelist_matches(command, entry)
-
-
-def _old_is_whitelisted(command: str) -> bool:
-    """Alter Rueckfall (bis 4.29.0): unzerlegbar -> irgendein Treffer genuegt."""
-    entries = bash_gate._whitelist_entries()
-    if bash_gate._git_segments(command) is None:
-        return any(_old_whitelist_matches(command, e) for e in entries)
-    return bash_gate._is_whitelisted(command)
-
-
 # --------------------------------------------------------------------- #
 # AC-1 / AC-2: Wirkung im Hook
 # --------------------------------------------------------------------- #
-
-def test_unzerlegbar_mit_state_pfad_wird_blockiert(tmp_path):
-    """AC-1: workflow.py + unzerlegbar + Schreibzugriff auf Zustandsdatei -> rc 2."""
-    sandbox = _sandbox(tmp_path)
-    before = (sandbox / STATE).read_text()
-    wrong = []
-    for cmd in UNZERLEGBAR_STATE:
-        assert bash_gate._git_segments(cmd) is None, f"Testfall nicht unzerlegbar: {cmd!r}"
-        proc = _gate(cmd, sandbox)
-        if proc.returncode != 2 or "Direct state file manipulation" not in proc.stderr:
-            wrong.append((cmd, proc.returncode, proc.stderr[-300:]))
-    assert not wrong, f"AC-1: unzerlegbarer Schreibzugriff durchgelassen: {wrong}"
-    assert (sandbox / STATE).read_text() == before
 
 
 def test_unzerlegbar_mit_credential_wird_blockiert(tmp_path):
@@ -167,36 +133,6 @@ def test_alltagskommandos_bleiben_erlaubt(tmp_path):
     assert bash_gate._is_whitelisted("git status") is True
     assert bash_gate._is_whitelisted("python3 /x/core/hooks/workflow.py status") is True
     assert bash_gate._is_whitelisted(ALLTAG_COMMITS[0]) is True
-
-
-def test_unzerlegbar_ohne_schutzziel_nicht_blockiert(tmp_path):
-    """AC-5: unzerlegbar heisst nur 'nicht freigegeben', nicht 'blockiert'."""
-    wrong = []
-    for sandbox in (_sandbox(tmp_path / "wf"), _sandbox(tmp_path / "ohne", workflow=False)):
-        for cmd in ["echo 'abc", UNZERLEGBAR_WF]:
-            assert bash_gate._git_segments(cmd) is None
-            proc = _gate(cmd, sandbox)
-            if proc.returncode != 0:
-                wrong.append((cmd, proc.returncode, proc.stderr[-300:]))
-    assert not wrong, f"AC-5: harmloses unzerlegbares Kommando blockiert: {wrong}"
-
-
-# --------------------------------------------------------------------- #
-# AC-6: Gegenprobe
-# --------------------------------------------------------------------- #
-
-def test_gegenprobe_alter_rueckfall_macht_tests_rot(monkeypatch):
-    """AC-6: mit dem alten Rueckfall waeren die Faelle aus AC-1 bis AC-3 whitelisted."""
-    cases = [UNZERLEGBAR_WF, UNZERLEGBAR_CRED, *UNZERLEGBAR_STATE]
-    assert all(_old_is_whitelisted(c) for c in cases), "Gegenprobe: alter Rueckfall greift nicht"
-    assert all(_old_whitelist_matches(c, "workflow.py") for c in cases)
-    monkeypatch.setattr(bash_gate, "_is_whitelisted", _old_is_whitelisted)
-    # 3b-Pfad im unzerlegbaren Fall folgt _is_whitelisted -> wuerde wieder freigeben
-    for cmd in UNZERLEGBAR_STATE:
-        assert bash_gate._protected_outside_whitelist(cmd, cmd) is False
-    monkeypatch.undo()
-    for cmd in UNZERLEGBAR_STATE:
-        assert bash_gate._protected_outside_whitelist(cmd, cmd) is True
 
 
 # --------------------------------------------------------------------- #

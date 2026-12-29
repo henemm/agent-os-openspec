@@ -328,23 +328,3 @@ def test_notification_turn_unveraendert(tmp_path):
 
 # AC-14 (Wortlaut von Schritt 4 der historischen Spec #170) prueft kein Test mehr (#827);
 # die Override-allein-Regel testen die Listener-Tests.
-
-
-# --------------------------------------------------------------------------
-# Adversary-Nachtrag: bash_gate-Marker-Sperre, leere green-Config
-# --------------------------------------------------------------------------
-
-def test_bash_gate_marker_sperre_nennt_keine_unwirksamen_woerter(tmp_path):
-    """Die bash_gate-Sperrmeldung fuer Freigabe-Marker nennt weder 'approved'
-    noch 'freigabe' als einzutippendes Wort (in phase6 unwirksam, #268)."""
-    project = _make_project(tmp_path, "phase6_implement")
-    cmd = f"touch .claude/user_approved_validation_{WF}"
-    res = subprocess.run(
-        [sys.executable, str(HOOKS_DIR / "bash_gate.py")],
-        input=json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}}),
-        capture_output=True, text=True, env=_env(project), cwd=str(project),
-    )
-    assert res.returncode == 2, f"Marker-Sperre griff nicht: {res.returncode} {res.stderr!r}"
-    assert "Freigabe-/Erfolgs-Marker" in res.stderr, res.stderr
-    assert "'approved'" not in res.stderr and "'freigabe'" not in res.stderr, res.stderr
-

@@ -1,4 +1,5 @@
-"""TDD RED — #447: Evidence-Gate (Simulator-Beleg vor Phase 8, opt-in) + Schreibsperre.
+"""TDD RED — #447: Evidence-Gate (Simulator-Beleg vor Phase 8, opt-in).
+(Die Bash-Schreibsperre auf den Beleg, AC-27 bis AC-29, ist mit #1712 entfernt.)
 
 Spec: docs/specs/feat-447-evidence-gate.md (AC-1 … AC-30). Unit-Ebene ruft
 `evidence_gate.check_evidence` in-process in einem Wegwerf-Git-Repo (cwd/CLAUDE_PROJECT_DIR dort,
@@ -532,53 +533,7 @@ def test_ac26_runner_not_overridable_by_config_or_env(tmp_path, monkeypatch):
     assert not re.search(r"os\.environ|getenv", src), "evidence_gate liest Umgebungsvariablen"
 
 
-# ------------------------------------------------------------------ AC-27 … AC-30: Schreibsperre, Template
-def _sandbox(tmp_path, cfg=None, workflow=True) -> Path:
-    root = (tmp_path / "sb").resolve()
-    (root / ".git").mkdir(parents=True)
-    _write(root, ".claude/workflows/x.keep", "")
-    if workflow:
-        _write(root, f".claude/workflows/{WF}.json", json.dumps({
-            "name": WF, "current_phase": "phase6_implement", "workflow_type": "feature",
-            "red_test_done": True, "spec_approved": True, "affected_files": []}))
-        _write(root, ".claude/active_workflow", WF + "\n")
-    if cfg:
-        _write(root, ".claude/config.yaml", cfg)
-    return root
-
-
-def _bash_gate(root, command):
-    return _run("bash_gate.py", [], root, stdin=json.dumps({"tool_name": "Bash",
-                                                             "tool_input": {"command": command}}))
-
-
-TARGETS = [PROOF, f"{RUN}/summary.json", f"{RUN}/run.xcresult/Info.plist"]
-
-
-def test_ac28_bash_gate_blocks_proof_writes(tmp_path):
-    root = _sandbox(tmp_path)
-    forms = ["echo x > {t}", "echo x >> {t}", "echo x | tee {t}", "cp /tmp/a {t}", "mv /tmp/a {t}",
-             "sed -i s/a/b/ {t}", "rm {t}", "git status > {t}", "ls && echo x > {t}",
-             "python3 .claude/hooks/workflow.py status > {t}"]
-    wrong = [f"{cmd!r}: rc={r.returncode}" for t in TARGETS[:2] for f in forms
-             if (r := _bash_gate(root, cmd := f.format(t=t))).returncode != 2]
-    assert not wrong, "Bash-Schreibzugriff auf den Beleg rutscht durch:\n" + "\n".join(wrong)
-
-
-def test_ac29_write_protection_is_narrow(tmp_path):
-    """Regressionswächter (heute grün): enge Sperre; rote Gegenprobe sind AC-27/AC-28."""
-    root = _sandbox(tmp_path)
-    wrong = []
-    cmds = ["echo x > docs/artifacts/x/other.txt", f'echo "Beleg: {PROOF}" >> docs/notes.md',
-            f"cat {PROOF}", f"ls {RUN}/",
-            f"grep -c ergebnis {PROOF}", f"scripts/sim.sh test-proof {WF} LooseEndsUITests",
-            f"python3 scripts/sim_proof.py {WF} LooseEndsUITests {RUN}/run.xcresult "
-            f"'** TEST SUCCEEDED **' 'scripts/sim.sh test-proof' 0"]
-    wrong += [f"{c!r}: rc={r.returncode} {r.stderr.strip()[:120]!r}" for c in cmds
-              if (r := _bash_gate(root, c)).returncode != 0]
-    assert not wrong, "Sperre zu breit:\n" + "\n".join(wrong)
-
-
+# ------------------------------------------------------------------ AC-30: Template
 def test_ac30_config_template_documents_evidence_checks():
     import yaml
     text = (REPO_ROOT / "config.yaml").read_text()

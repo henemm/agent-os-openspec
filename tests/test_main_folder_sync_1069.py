@@ -260,8 +260,6 @@ def _load_ship(monkeypatch, r, refresh_log: list):
     ship = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ship)
     monkeypatch.setattr(ship, "ship_status", lambda *a, **k: None)
-    monkeypatch.setattr(ship, "stage_dialog", lambda *a, **k: None)
-    monkeypatch.setattr(ship, "ensure_direct_trailer", lambda *a, **k: None)
     monkeypatch.setattr(ship, "_issue_number", lambda: 1069)
 
     def _refresh(*a, **k):

@@ -483,8 +483,6 @@ def test_ship_wartet_auf_release(ship_repo, monkeypatch, capsys):
         order = []
         ok = subprocess.CompletedProcess([], 0, "", "")
         monkeypatch.setattr(ship, "ship_status", lambda *a, **k: None)
-        monkeypatch.setattr(ship, "stage_dialog", lambda *a, **k: None)
-        monkeypatch.setattr(ship, "ensure_direct_trailer", lambda *a, **k: None)
         monkeypatch.setattr(ship, "current_branch", lambda: "feature")
         monkeypatch.setattr(ship, "default_branch", lambda: "main")
         monkeypatch.setattr(ship, "push", lambda b: True)
@@ -517,8 +515,7 @@ def test_ship_wartet_auf_release(ship_repo, monkeypatch, capsys):
     ship = _load_ship()
     order = []
     for attr, value in (
-            ("ship_status", lambda *a, **k: None), ("stage_dialog", lambda *a, **k: None),
-            ("ensure_direct_trailer", lambda *a, **k: None),
+            ("ship_status", lambda *a, **k: None),
             ("current_branch", lambda: "feature"), ("default_branch", lambda: "main"),
             ("push", lambda b: True), ("_gh", lambda *a: ok),
             ("find_pr", lambda b: {"number": 5, "url": "u", "isDraft": False}),
@@ -554,8 +551,7 @@ def test_ship_ohne_release_workflow_kein_warten_1685(ship_repo, monkeypatch, cap
     order = []
     ok = subprocess.CompletedProcess([], 0, "", "")
     for attr, value in (
-            ("ship_status", lambda *a, **k: None), ("stage_dialog", lambda *a, **k: None),
-            ("ensure_direct_trailer", lambda *a, **k: None),
+            ("ship_status", lambda *a, **k: None),
             ("current_branch", lambda: "feature"), ("default_branch", lambda: "main"),
             ("push", lambda b: True), ("_gh", lambda *a: ok),
             ("find_pr", lambda b: {"number": 5, "url": "u", "isDraft": False}),

@@ -10,8 +10,8 @@ war in BEIDE Richtungen falsch:
 * **Ueberblockieren** — die blosse Erwaehnung (`grep -rn "git commit"`,
   `gh issue create --body "... git commit ..."`) loeste die Gates aus.
 
-Getestet wird die Erkennung (hook_utils) UND ihre Wirkung im echten Bash-Gate
-(Subprozess gegen eine isolierte Sandbox, kein Mock).
+Getestet wird die Erkennung (hook_utils); die Wirkungstests gegen die Commit-
+und Marker-Gates von bash_gate entfielen mit dem Rueckbau (#1712).
 
 **Entscheidungsregel seit Runde 3 (PO-Richtungswechsel).** Zwei Nachbesserungs-
 runden haben gezeigt, dass "erkenne ich einen Commit? nein -> durchlassen" die
@@ -31,9 +31,6 @@ enthaelt nachweislich nur eine Erwaehnung. Der Test
 Fallsammlung strukturell fest, statt Einzelfaelle abzuhaken.
 """
 
-import json
-import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -351,147 +348,3 @@ def test_whitelist_erkennt_skript_eintraege_ueber_pfad():
         'python3 /plugin/core/hooks/workflow.py phase phase6_implement'
     ) is True
     assert bash_gate._is_whitelisted('echo "siehe workflow.py"') is False
-
-
-# --------------------------------------------------------------------- #
-# 4. Wirkungstest — echtes Bash-Gate als Subprozess gegen eine Sandbox
-# --------------------------------------------------------------------- #
-
-def _sandbox(tmp_path: Path) -> Path:
-    """Projekt-Sandbox mit aktivem Workflow in phase6_implement ohne Verdict."""
-    claude = tmp_path / ".claude"
-    (claude / "workflows").mkdir(parents=True)
-    (tmp_path / ".git").mkdir()  # kein Worktree -> Haupt-Repo-Aufloesung
-    (claude / "active_workflow").write_text("sandboxwf\n")
-    (claude / "workflows" / "sandboxwf.json").write_text(json.dumps({
-        "name": "sandboxwf",
-        "current_phase": "phase6_implement",
-        "workflow_type": "feature",
-    }))
-    return tmp_path
-
-
-def _run_bash_gate(command: str, project_dir: Path) -> subprocess.CompletedProcess:
-    env = dict(os.environ)
-    env["CLAUDE_PROJECT_DIR"] = str(project_dir)
-    env["CLAUDE_TOOL_INPUT"] = json.dumps({"command": command})
-    env.pop("OPENSPEC_ACTIVE_WORKFLOW", None)
-    return subprocess.run(
-        [sys.executable, str(HOOKS_DIR / "bash_gate.py")],
-        cwd=str(project_dir), env=env, capture_output=True, text=True, timeout=60,
-    )
-
-
-def test_wirkung_alternative_aufrufform_wird_vom_gate_geprueft(tmp_path):
-    """`git -C /pfad commit` muss am fehlenden Adversary-Verdict blocken.
-
-    Vor dem Fix beendete der Fast Path (`startswith("git ")` +
-    `"git commit" not in command`) den Hook mit ALLOW — Secrets-Guard,
-    Credential-Pruefung und alle Commit-Gates liefen nie.
-    """
-    sandbox = _sandbox(tmp_path)
-    proc = _run_bash_gate(f'git -C {sandbox} commit -m "x"', sandbox)
-    assert proc.returncode == 2, (
-        "Alternative Aufrufform umgeht das Gate weiterhin: "
-        f"rc={proc.returncode} out={proc.stdout!r} err={proc.stderr!r}"
-    )
-    assert "Adversary verdict" in proc.stderr
-
-
-def test_wirkung_kanonische_aufrufform_blockt_weiterhin(tmp_path):
-    sandbox = _sandbox(tmp_path)
-    proc = _run_bash_gate('git commit -m "x"', sandbox)
-    assert proc.returncode == 2, proc.stderr
-
-
-def test_wirkung_erwaehnung_wird_nicht_mehr_blockiert(tmp_path):
-    """`grep -rn "git commit"` ist ein Lesebefehl — das Gate darf nicht anspringen."""
-    sandbox = _sandbox(tmp_path)
-    proc = _run_bash_gate('grep -rn "git commit" .claude/hooks/', sandbox)
-    assert proc.returncode == 0, (
-        "Blosse Erwaehnung loest die Commit-Gates weiterhin aus: "
-        f"rc={proc.returncode} err={proc.stderr!r}"
-    )
-
-
-def _sandbox_ohne_workflow(tmp_path: Path) -> Path:
-    """Sandbox OHNE aktiven Workflow.
-
-    F008: Die frueher hier behauptete Begruendung ("mit Workflow waere der Test
-    gruen, ohne die Marker-Sperre je zu pruefen") ist empirisch falsch — der
-    Adversary konnte sie nicht reproduzieren. Richtig ist: Fast Path (Abschnitt
-    2) und Marker-Sperre (Abschnitt 3a) arbeiten workflow-UNABHAENGIG, beide
-    Sandbox-Varianten liefern dasselbe Ergebnis. Die workflow-freie Variante
-    wird trotzdem genutzt, weil sie die Ursache eines Blocks eindeutig macht:
-    hier kann NUR die Marker-Sperre Exit 2 erzeugen, nicht zusaetzlich das
-    Adversary-Verdict-Gate aus Abschnitt 5.
-    """
-    (tmp_path / ".claude").mkdir(parents=True)
-    (tmp_path / ".git").mkdir()
-    return tmp_path
-
-
-MARKER_ANHAENGSEL = [
-    # mit Leerzeichen um den Trenner (Ausgangsbefund)
-    "git status && touch .claude/user_approved_validation_wf",
-    # Adversary F001: Zeilenumbruch statt '&&'
-    "git status\ntouch .claude/user_approved_validation_wf",
-    "git commit -m x\ntouch .claude/user_approved_validation_wf",
-    # Adversary F002: Trenner ohne Leerzeichen
-    "git status&&touch .claude/user_approved_validation_wf",
-    "git status;touch .claude/user_approved_validation_wf",
-    # Adversary F005: Kommandosubstitution mit Backticks
-    "git status `touch .claude/user_approved_validation_wf`",
-    "`touch .claude/user_approved_validation_wf`",
-    # Adversary F006: Kontrollstruktur-Schluesselwoerter
-    "for f in a; do touch .claude/user_approved_validation_wf; done",
-    "if git diff --quiet; then touch .claude/user_approved_validation_wf; fi",
-    # Adversary F007: Kommentarzeichen verdeckt das angehaengte Kommando
-    "git status # notiz\ntouch .claude/user_approved_validation_wf",
-]
-
-
-@pytest.mark.parametrize("command", MARKER_ANHAENGSEL)
-def test_wirkung_marker_ausnahme_gilt_nicht_fuer_angehaengtes_kommando(tmp_path, command):
-    """Ein angehaengtes `touch <freigabe-marker>` darf die Marker-Sperre nie umgehen.
-
-    Die Ausnahme in Abschnitt 3a gilt nur fuer reine git-Ketten. Sobald ein
-    Nicht-git-Segment dranhaengt — egal ob per `&&`, `;` oder Zeilenumbruch,
-    mit oder ohne Leerzeichen — muss die Sperre greifen.
-    """
-    sandbox = _sandbox_ohne_workflow(tmp_path)
-    proc = _run_bash_gate(command, sandbox)
-    assert proc.returncode == 2, (
-        "Freigabe-Marker per Bash erzeugbar — Kommando-Trenner nicht erkannt: "
-        f"rc={proc.returncode} cmd={command!r} err={proc.stderr!r}"
-    )
-
-
-def test_wirkung_trenner_ohne_leerzeichen_wird_vom_gate_geprueft(tmp_path):
-    """Adversary F002: `cd /tmp&&git commit` muss die Commit-Gates erreichen.
-
-    Regression gegenueber dem ALTEN Teilstring-Code, der diesen Fall fing.
-    """
-    sandbox = _sandbox(tmp_path)
-    proc = _run_bash_gate("cd /tmp&&git commit -m x", sandbox)
-    assert proc.returncode == 2, (
-        "Trenner ohne Leerzeichen umgeht das Adversary-Verdict-Gate: "
-        f"rc={proc.returncode} err={proc.stderr!r}"
-    )
-    assert "Adversary verdict" in proc.stderr
-
-
-def test_wirkung_zeilenumbruch_vor_commit_wird_vom_gate_geprueft(tmp_path):
-    """Adversary F001: Zeilenumbruch als Trenner vor dem Commit."""
-    sandbox = _sandbox(tmp_path)
-    proc = _run_bash_gate("cd /tmp\ngit -C /repo commit -m x", sandbox)
-    assert proc.returncode == 2, (
-        f"Zeilenumbruch-Trenner umgeht das Gate: rc={proc.returncode} err={proc.stderr!r}"
-    )
-
-
-def test_wirkung_commit_message_darf_marker_erwaehnen(tmp_path):
-    """Gegenprobe: eine reine git-Kette bleibt von der Marker-Sperre ausgenommen."""
-    sandbox = _sandbox(tmp_path)
-    proc = _run_bash_gate('git log --grep="user_approved_validation"', sandbox)
-    assert proc.returncode == 0, proc.stderr

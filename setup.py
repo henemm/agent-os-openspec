@@ -477,41 +477,19 @@ def copy_core_components(project_path: Path, manifest: "dict | None" = None):
 
 
 def install_ci_gate(project_path: Path, force: bool = False):
-    """Installiere die serverseitigen Gates (Scripts + GitHub-Action-Vorlagen).
+    """Installiere das Auslieferungs-Werkzeug `.claude/scripts/ship.py`.
 
-    Die lokalen Hooks sind abschaltbar; diese Gates pruefen dieselben Regeln noch
-    einmal auf dem Server, wo niemand sie umschreiben kann: Spec-Gate und
-    Adversary-Gate (#325). Die Action-Vorlagen werden NIE ueberschrieben — die
-    CI eines Projekts gehoert dem Projekt.
+    Die frueheren CI-Gates (Spec- und Adversary-Gate, #325) sind mit #1712
+    entfallen. Schon installierte Kopien und Action-Dateien bleiben stehen:
+    die CI eines Projekts gehoert dem Projekt.
     """
-    script_src = SCRIPTS_DIR / "ci_spec_gate.py"
-    if not script_src.exists():
+    src = SCRIPTS_DIR / "ship.py"
+    if not src.exists():
         return
     scripts_dst = project_path / ".claude" / "scripts"
     scripts_dst.mkdir(parents=True, exist_ok=True)
-    for name, label in (("ci_spec_gate.py", "CI gate"), ("ci_adversary_gate.py", "CI gate"),
-                        ("ship.py", "ship tool")):
-        src = SCRIPTS_DIR / name
-        if src.exists():
-            shutil.copy(src, scripts_dst / name)
-            print(f"  Copied {label}: .claude/scripts/{name}")
-    for template, target in (("ci_spec_gate.yml", "spec-gate.yml"),
-                             ("ci_adversary_gate.yml", "adversary-gate.yml")):
-        _install_workflow_template(project_path, template, target, force)
-
-
-def _install_workflow_template(project_path: Path, template: str, target: str,
-                               force: bool) -> None:
-    workflow_src = TEMPLATES_DIR / template
-    workflow_dst = project_path / ".github" / "workflows" / target
-    if not workflow_src.exists():
-        return
-    if workflow_dst.exists() and not force:
-        print(f"  Skipped: .github/workflows/{target} (existiert bereits)")
-        return
-    workflow_dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy(workflow_src, workflow_dst)
-    print(f"  Created: .github/workflows/{target}")
+    shutil.copy(src, scripts_dst / "ship.py")
+    print("  Copied ship tool: .claude/scripts/ship.py")
 
 
 def install_module(project_path: Path, module_name: str, manifest: "dict | None" = None,

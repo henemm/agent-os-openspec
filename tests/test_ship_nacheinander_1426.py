@@ -114,8 +114,6 @@ def env(monkeypatch):
         monkeypatch.setattr(ship, "_git", lambda *a: _cp())
         monkeypatch.setattr(ship, "current_branch", lambda: "feat")
         monkeypatch.setattr(ship, "default_branch", lambda: "main")
-        monkeypatch.setattr(ship, "stage_dialog", lambda: None)
-        monkeypatch.setattr(ship, "ensure_direct_trailer", lambda *a, **k: None)
         monkeypatch.setattr(ship, "push", lambda b: True)
         monkeypatch.setattr(ship.shutil, "which", lambda n: "/usr/bin/" + n)
         monkeypatch.setattr(ship, "wait_ci", fake_wait_ci)
