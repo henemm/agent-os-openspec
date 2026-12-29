@@ -98,9 +98,8 @@ def _measurement_root() -> Path:
     """Arbeitsbaum, in dem der Commit wirklich passiert — Ziel jedes `git diff`.
 
     `_root` loest einen Worktree bewusst auf das HAUPTREPO auf. Richtig fuer
-    geteilten ZUSTAND (`.claude/workflows/*.json` liegen dort fuer alle
-    Sitzungen), falsch fuer eine MESSUNG am Arbeitsbaum: der Commit passiert im
-    Worktree, im Hauptrepo ist nichts vorgemerkt. Die Liste kommt leer zurueck,
+    geteilten ZUSTAND (liegt dort fuer alle Sitzungen), falsch fuer eine
+    MESSUNG am Arbeitsbaum: der Commit passiert im Worktree, im Hauptrepo ist nichts vorgemerkt. Die Liste kommt leer zurueck,
     `required_staged_files` kann nie greifen — Issue #155, gleiche
     Fehlerklasse wie #96 und #144.
 

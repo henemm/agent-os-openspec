@@ -2336,22 +2336,19 @@ def context_cut_note(tokens: int, threshold: int, autark: bool = False,
             "Ein autarker Auftrag läuft (.claude/auftrag.json): die Kette wird für "
             "`/clear` nicht angehalten, arbeite weiter; Claude Code komprimiert den "
             "Kontext automatisch (`/compact`). Sichere den Stand laufend auf der "
-            "Platte (Workflow-State, Commit oder Issue-Kommentar). Sparen: "
+            "Platte (Commit oder Issue-Kommentar). Sparen: "
         ) + _CONTEXT_SAVING_HINT
     if not stop:
         return head + (
             "Auto-Modus: niemand führt `/clear` aus, die Kette wird nicht "
             "angehalten, weiterarbeiten; Claude Code komprimiert den "
             "Kontext automatisch (`/compact`). Sichere den Stand laufend auf der "
-            "Platte (Workflow-State, Commit oder Issue-Kommentar). Sparen: "
+            "Platte (Commit oder Issue-Kommentar). Sparen: "
         ) + _CONTEXT_SAVING_HINT
     return head + (
-        "Bring den laufenden Block zu Ende (Spec "
-        "fertig, PR angelegt, Phasenwechsel), sichere den Stand auf der Platte "
-        "(Workflow-State, Commit oder Issue-Kommentar) und beende den Turn mit "
-        "Checkpoint-Block und Du-Zeile, damit `/clear` gefahrlos ist; die "
-        "Übergabe-Datei (`.claude/workflows/_handoff/<workflow>.md`) trägt den Stand "
-        "in die nächste Sitzung. Den "
+        "Bring den laufenden Block zu Ende (Commit, PR angelegt), sichere den "
+        "Stand auf der Platte (Commit oder Issue-Kommentar) und beende den Turn mit "
+        "Checkpoint-Block und Du-Zeile, damit `/clear` gefahrlos ist. Den "
         "naechsten Skill NICHT selbst aufrufen (`workflow.py context` -> "
         "CONTEXT_STOP=on). Bis dahin: "
     ) + _CONTEXT_SAVING_HINT
