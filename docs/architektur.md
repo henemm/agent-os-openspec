@@ -1,49 +1,38 @@
 # Architektur und Nachschlagewissen
 
-Ausgelagert aus CLAUDE.md (#580); CLAUDE.md enthält nur die Regeln, die in jedem Zug gelten.
+Ausgelagert aus CLAUDE.md (#580); CLAUDE.md enthält nur die Regeln, die in jedem Zug gelten. Der frühere Phasen-Ablauf (Spec, Briefing, Freigabe, Prüf-Agent, TDD-Artefakte) ist mit Epic #1709 entfernt; dieses Dokument beschreibt den Stand danach.
 
 ## Architektur
 
 ```
 agent-os-openspec/
 ├── core/                    # Basis-System (immer installiert)
-│   ├── hooks/               # 4 konsolidierte Kern-Gates + ergänzende Guards (Registrierung: hooks/hooks.json)
-│   │   ├── bash_gate.py                 # PreToolUse Bash (Kern-Gate: Stop-Lock/Secrets/Commit)
-│   │   ├── post_bash.py                 # PostToolUse Bash (Hinweise: Unter-Issue, Kontext, Hauptordner)
-│   │   ├── phase_listener.py            # UserPromptSubmit (Approval/Stop-Lock/Override)
-│   │   ├── klartext_gate.py             # Stop: blockt Git-Woerter in der Antwort an den Nutzer (aus: OPENSPEC_KLARTEXT=0)
-│   │   ├── session_singleton_guard.py   # SessionStart/PreToolUse(alle)/SessionEnd: Worktree-Pflicht + Session-Register; CLI-Modus `claim`
+│   ├── hooks/               # Hooks, Hilfsmodule, Werkzeuge (Registrierung: hooks/hooks.json)
+│   │   ├── bash_gate.py                 # PreToolUse Bash: Stop-Lock, Config-Schutz, Secrets, Pflicht-Dateien vor Commit
+│   │   ├── post_bash.py                 # PostToolUse Bash: Hinweise (Unter-Issue, Kontext, Hauptordner)
+│   │   ├── phase_listener.py            # UserPromptSubmit: Stop-Lock und Override (Name historisch; Phasen gibt es nicht mehr)
+│   │   ├── klartext_gate.py             # Stop: blockt Git-Wörter in der Antwort an den Nutzer (aus: OPENSPEC_KLARTEXT=0)
+│   │   ├── session_singleton_guard.py   # SessionStart/PreToolUse(alle)/SessionEnd: Worktree-Pflicht + Session-Register; CLI-Modi `claim`, `sync-main`
 │   │   ├── worktree_write_guard.py      # PreToolUse Edit|Write: blockt Schreibzugriff aufs Main-Repo bei Worktree-Split
-│   │   ├── claude_md_protection.py      # PreToolUse Edit|Write: schuetzt CLAUDE.md vor verbotenen Patterns/Aufblaehung
-│   │   ├── edit_verify.py               # PostToolUse Edit|Write: prueft ob Aenderung wirklich auf Disk landete
-│   │   ├── secrets_guard.py             # PreToolUse Bash+Read: blockt Zugriff auf .env/Credentials/Keys
+│   │   ├── claude_md_protection.py      # PreToolUse Edit|Write: schützt CLAUDE.md vor verbotenen Patterns/Aufblähung
+│   │   ├── edit_verify.py               # PostToolUse Edit|Write: prüft, ob die Änderung wirklich auf Disk landete
+│   │   ├── secrets_guard.py             # PreToolUse Bash+Read: blockt Zugriff auf Umgebungsdateien/Credentials/Keys
+│   │   ├── secret_egress_guard.py       # PreToolUse (alle Tools): blockt ausgeschriebene Geheimnis-Werte
 │   │   ├── mention_guard.py             # PreToolUse Bash: blockt nackte `@name` in gh-Texten (aus: OPENSPEC_MENTION_GUARD=0)
-│   │   ├── workflow.py                  # Workflow State CLI (isolierte JSON-Files)
-│   │   ├── qa_gate.py                   # QA-Gate: Test-Output validieren oder per --run konfigurierten Testbefehl selbst ausfuehren, Verdict setzen
-│   │   ├── volllauf_sperre.py           # Utility (KEIN Hook, #1033): rechnerweite Sperre, Testvolläufe nacheinander; `status` nennt Halter und Wartende
-│   │   ├── adversary_dialog.py          # Adversary-Dialog: Spec-Checkliste, Tri-State-Verdict
-│   │   ├── evidence_gate.py             # Opt-in Evidence-Gate vor phase8_complete (Simulator-Beleg, #447)
-│   │   ├── override_token.py            # Shared Override-Token Management (TTL, Multi-WF)
-│   │   ├── precondition_origins.py      # Eigenstaendiges CLI-Werkzeug (KEIN Hook/Gate, nicht in hooks.json): Herkunft von Testvorbedingungen einsammeln
-│   │   ├── herdr_env.py                 # Utility (KEIN Hook, #1114): welche Umgebung? altes herdr, neue Herdr-App (`hc`) oder keine
-│   │   ├── herdr_app.py                 # Utility (KEIN Hook, #1116): Terminals der neuen Herdr-App starten, lesen, beenden (`hc`, `herdr-app`)
-│   │   ├── herdr_bridge.py              # Utility (KEIN Hook): Herdr-Sidebar (#466), frische Sitzung je Auftrags-Issue (#667)
-│   │   ├── lage_uebersicht.py           # Utility (KEIN Hook, #765): Übersicht steuernder Sitzungen im Plan-Fenster (herdr lokal + `herdr.plan_pane.machines`, gh fail-open)
-│   │   ├── herdr_resume.py              # Eigenständiger Hook (#1113): meldet der neuen Herdr-App den Fortsetzungsbefehl der Sitzung (OSC 7577), sonst No-op
-│   │   ├── plugin_refresh.py            # Eigenständiges Modul (#746): Plugin-Aktualisierung aller Sitzungen; Hook-Aufruf `hook`, Config `plugin_refresh`
+│   │   ├── workflow.py                  # CLI: base-ref, deploy-config, close-self, melden, handoff, claim, context
+│   │   ├── override_token.py            # Override-Token (TTL)
+│   │   ├── volllauf_sperre.py           # Utility (KEIN Hook, #1033): rechnerweite Sperre, Testvolläufe nacheinander
+│   │   ├── precondition_origins.py      # Eigenständiges CLI-Werkzeug (KEIN Hook): Herkunft von Testvorbedingungen einsammeln
+│   │   ├── herdr_*.py, leitstand_*.py   # Herdr-App-Anbindung, Leitstand (siehe „Wichtige Dateien“)
+│   │   ├── plugin_refresh.py            # Plugin-Aktualisierung aller Sitzungen (#746)
 │   │   ├── hook_utils.py                # Shared Bootstrap (Imports, Parsing, Exit)
 │   │   └── config_loader.py             # Config-Loader (YAML + Local Overrides)
-│   ├── agents/              # Agent-Definitionen (Markdown)
-│   └── commands/            # Slash-Commands (siehe "Slash-Commands Übersicht" unten)
-│       ├── 00-intake.md, 01-feature.md
-│       ├── 10-context.md, 20-analyse.md, 30-write-spec.md
-│       ├── 40-tdd-red.md, 50-implement.md, 60-validate.md
-│       ├── 70-deploy.md, 80-workflow.md, 81-add-artifact.md
-│       └── 82-test.md, 83-user-story.md, 90-retro.md, 99-reset.md
+│   ├── agents/              # developer-agent, implementation-validator, leitstand (Markdown)
+│   └── commands/            # 00-intake, 70-deploy, 80-workflow
 ├── modules/                 # Domain-spezifische Erweiterungen
-│   ├── ios-swiftui/         # iOS/SwiftUI Standards, TDD, Localization
+│   ├── ios-swiftui/         # iOS/SwiftUI Standards, Lokalisierung
 │   └── home-assistant/      # HA Config-Validation, Dashboard-QA
-├── templates/               # Spec-Templates
+├── templates/               # Vorlagen (u. a. projekt-claude-md.md)
 ├── .claude/agents/          # Generat aus core/agents (Cloud-Sitzungen ohne Plugin, #577)
 ├── setup.py                 # Installations- und Update-Tool (v3.0)
 ├── config.yaml              # Zentrale Konfiguration
@@ -51,224 +40,35 @@ agent-os-openspec/
 └── CHANGELOG.md             # Versionshistorie
 ```
 
-## Der 8-Phasen-Workflow (v2.0)
+## Modell-Zuweisung
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                         OPENSPEC WORKFLOW v2.0                          │
-├─────────────────────────────────────────────────────────────────────────┤
-│                                                                         │
-│  phase0_idle                                                            │
-│       │                                                                 │
-│       ▼                                                                 │
-│  phase1_context ─── /10-context ───► Kontext sammeln                       │
-│       │                                                                 │
-│       ▼                                                                 │
-│  phase2_analyse ─── /20-analyse ───► Anforderungen analysieren             │
-│       │                                                                 │
-│       ▼                                                                 │
-│  phase3_spec ────── /30-write-spec ► Spezifikation schreiben               │
-│       │                                                                 │
-│       ▼                                                                 │
-│  phase4_approved ── "approved" ─► User-Freigabe (GATE)                  │
-│       │                                                                 │
-│       ▼                                                                 │
-│  phase5_tdd_red ─── /40-tdd-red ───► Tests schreiben, MÜSSEN FEHLSCHLAGEN  │
-│       │                           + ECHTE Artefakte!                    │
-│       ▼                                                                 │
-│  phase6_implement ─ /50-implement ─► Code schreiben, Tests GRÜN machen     │
-│       │                                                                 │
-│       ▼                                                                 │
-│  phase7_validate ── /60-validate ──► Validierung                           │
-│       │                                                                 │
-│       ▼                                                                 │
-│  phase8_complete                  ► Fertig, bereit für Commit           │
-│                                                                         │
-└─────────────────────────────────────────────────────────────────────────┘
-```
-
-**Direkt-Weg (`workflow_type: direct`, #781):** `workflow.py start <name> --type direct --issue <N>`
-startet in `phase6_implement` und kennt nur den Übergang nach `phase8_complete`: ohne Spec, Briefing,
-Freigabe und Adversary, aber mit Testlauf-Stempel, Nachweis und einer Grenze von 30 hinzugefügten Zeilen
-App-Code (Tests, Markdown, `.claude/`, `docs/artifacts/` zählen nicht). `workflow.py upgrade` stuft vor
-Phase 8 ohne Arbeitsverlust auf `feature-fast` hoch (weiter mit `/30-write-spec`). Weil es keine Spec
-gibt, braucht es keinen CI-Vermerk: der frühere leere Commit `Spec-Gate: skip Direkt-Weg #<N>` aus
-`scripts/ship.py` entfällt mit #1712, ebenso die CI-Prüfungen Spec-Gate und Adversary-Gate.
-
-## Parallele Workflows (v3 — Isolierter State)
-
-Jeder Workflow bekommt ein eigenes JSON-File in `.claude/workflows/`.
-Welcher Workflow fuer eine Sitzung aktiv ist, haengt vom Arbeitsordner ab (siehe unten).
-
-**Keine Namens-Auflösung mehr in den Hooks (#1712, Teil 4h):** `hook_utils` löst keinen aktiven
-Workflow mehr auf (`resolve_active_workflow`, Zeiger `.claude/active_workflows/` und
-Besitzerin-Prüfung sind entfallen); ein Override-Token gilt immer global (`__global__`).
-
-**SYMLINK VERBOTEN:** Der `.active`-Symlink-Fallback ist deaktiviert. `workflow.py` bricht mit FATAL-Error ab wenn `OPENSPEC_ACTIVE_WORKFLOW` nicht gesetzt ist. Nach `workflow.py start <name>` gibt das Tool die notwendige `export`-Zeile direkt aus.
-
-```
-.claude/workflows/
-├── FEAT_001.json        ← State fuer FEAT_001
-├── BUG_042.json         ← State fuer BUG_042
-└── _archive/            ← Abgeschlossene Workflows
-```
-
-**Schreiben unter Dateisperre (#737):** `workflow.py` (`_save_active`, `_claim_store`) und
-`post_bash.py` (`_record_test_run`) lesen, ändern und schreiben die State-Datei unter einer
-gemeinsamen exklusiven Sperre `<name>.json.lock` (Sidecar-Datei, leer, bleibt liegen; über
-`herdr_bridge._pp_flock`). Damit setzt die Issue-Registrierung im Hintergrund keinen
-Phasenwechsel mehr zurück; `_save_active` übernimmt dabei einen vorhandenen `issue_claim` von der
-Platte. Die Sperre gilt fail-open: Nach ~2 s Wartezeit oder ohne `fcntl` wird ohne Sperre
-geschrieben. Weitere Schreiber ohne Sperre: #859.
-
-```bash
-# Workflow starten — Ausgabe enthaelt die Pflicht-export-Zeile
-python3 .claude/hooks/workflow.py start "feature-login"
-export OPENSPEC_ACTIVE_WORKFLOW=feature-login   # ← SOFORT setzen
-
-# Alle weiteren Befehle immer mit Env-Var-Prefix
-OPENSPEC_ACTIVE_WORKFLOW=feature-login python3 .claude/hooks/workflow.py status
-OPENSPEC_ACTIVE_WORKFLOW=feature-login python3 .claude/hooks/workflow.py phase phase6_implement
-OPENSPEC_ACTIVE_WORKFLOW=feature-login python3 .claude/hooks/workflow.py finish
-```
-
-Beim Agent-Spawn den Workflow-Namen immer im Prompt uebergeben: `export OPENSPEC_ACTIVE_WORKFLOW=<name>` als erste Pflicht-Zeile im Agent-Brief.
-
-## TDD mit ECHTEN Artefakten
-
-`edit_gate.py` prueft RED-Test-Artefakte bevor Code-Edits in phase6+ erlaubt werden.
-
-**Artefakte registrieren (v3):**
-```bash
-python3 .claude/hooks/workflow.py add-artifact test_output "logs/test.log" "Tests failed: 3 errors" phase5_tdd_red
-python3 .claude/hooks/workflow.py add-artifact screenshot "docs/artifacts/test-failed.png" "UI assertion error" phase5_tdd_red
-python3 .claude/hooks/workflow.py mark-red "3 tests failed"
-python3 .claude/hooks/workflow.py mark-ui-red "UI test assertion error"
-```
-
-**Akzeptiert:** Screenshots (>1KB), Test-Output-Logs, UI-Test-Output, API-Responses
-**Blockiert:** Kein RED-Artefakt → kein Code-Edit in phase6+
-
-**Tests schon grün (#514):** kein vorgetäuschtes RED, sondern benannter Sprung und Abgleich:
-```bash
-python3 .claude/hooks/workflow.py phase-skip phase5_tdd_red "<Grund>" --evidence <pfad>  # nur Feature, aus phase4/5
-python3 .claude/hooks/workflow.py reconcile            # KEY=VALUE: SPEC_IN_MAIN, PR_MERGED, TESTS_GREEN, Vorschlag
-python3 .claude/hooks/workflow.py reconcile --apply    # setzt nur step_override + reconcile_result, nie die Phase
-```
-`phase-skip` prüft Grund (≥ 10 Zeichen) und Beleg-Datei (im Projekt, `N passed`/`OK`, kein failed/error; sha256 gespeichert) und gilt in `_validate_transition` als dritte Alternative zum RED-Nachweis; Code-Edits in phase6 brauchen weiter echtes RED. `step_override` wirkt in `next_step()` (Footer-Gate, Statuszeile), nur in seiner Phase, verfällt bei jedem Phasenwechsel.
-
-## Modell-Zuweisungsstrategie
-
-Jeder Agent und jede Phase verwendet gezielt das passende Modell:
-
-| Model | Einsatz | Use Cases |
-|-------|---------|-----------|
-| **Haiku** | Schnell + guenstig fuer mechanische Aufgaben | Kontext laden (Explore), Scope-Reviews, Test-Running (test-runner), Bug-Intake |
-| **Sonnet** | Qualitaet + Kosten-Balance fuer kreative/analytische Arbeit | Specs schreiben (spec-writer), Bug-Analyse (bug-investigator), Feature-Planung (feature-planner), Docs-Updates (docs-updater), Analysis-Challenger, Implementation-Validator, Auto-Fixes |
-| **Opus** | Hoechste Qualitaet fuer Kern-Arbeit | Implementation (Hauptkontext), User-Interaktion, Synthese, User Story Discovery (`/83-user-story`, laeuft im Hauptkontext) |
-
-**Dispatching-Muster:**
-- **Parallel Explore (3x Haiku):** Schnelle Kontextsammlung in Analyse-Phasen
-- **Write + Validate (Sonnet + Haiku):** Spec-Erstellung mit Qualitaetssicherung
-- **Validation (schlank, ohne Teilagent, #795):** `workflow.py qa-stamp` meldet `QA_STAMP=ok|stale|none`; nur bei `stale`/`none` läuft `qa_gate.py --run` im Hauptkontext erneut. Umfang per `git diff --stat`, AC-Erfüllung gilt durch `adversary_dialog.py validate` als belegt. Vier Haiku-Agenten nur mit `validate: {agents: full}`. `workflow.py process-mode` meldet die Schalter `INTAKE_RULE=risk|score` (`intake.track_rule`) und `VALIDATE_AGENTS=slim|full` (`validate.agents`)
-- **Auto-Fix (Sonnet nach Haiku):** Haiku findet Probleme, Sonnet behebt sie
-
-Siehe `templates/agent_orchestration.md` fuer das vollstaendige Referenz-Template.
-
-## Adversary System (v3.1 — 2-Rollen-Modell)
-
-Das Adversary System implementiert ein **QA-Tester / Fixer Cycle** mit strukturiertem Dialog:
-
-### Rollen
-- **Fixer** (Hauptkontext/Opus): Implementiert Code, liefert Beweise
-- **QA-Tester** (`implementation-validator` Agent/Sonnet): Versucht aktiv die Implementierung zu brechen
-
-### Ablauf
-```
-phase6_implement → User-Freigabe ("go") → phase6b_adversary → Dialog → Verdict
-                                                                         ↓
-                                                              VERIFIED → phase7
-                                                              BROKEN → zurueck zu phase6
-                                                              AMBIGUOUS → User-Review
-```
-
-### Adversary Dialog (`adversary_dialog.py`)
-- Parst Spec `## Expected Behavior` und/oder `## Acceptance Criteria` (`- **AC-N:** ...`, section-gebunden, additiv gemergt bei Koexistenz) → Checkliste
-- Mindestens 2 Dialog-Runden bei hohem Risiko, 1 Runde bei niedrigem Risiko (Early-Agreement-Skepticism bleibt; Stufe aus der Dateiliste: `adversary_dialog.py risk`, #342)
-- Strukturierte Findings mit Severity (CRITICAL/HIGH/MEDIUM/LOW) und Category
-- Tri-State Verdict: **VERIFIED** / **BROKEN** / **AMBIGUOUS**
-- Adversary-Limit (#578, #1081): nach VERIFIED keine weitere Runde (außer fälliger Nachprüfung nach neuem Hauptstand oder eigener Änderung); nach dem zweiten BROKEN genau eine enge Nachprüfung der behobenen Befunde, drittes BROKEN (oder ein anderes Urteil als BROKEN/VERIFIED nach zwei BROKEN) → Entscheidung des Leitstands, ohne Leitstand des PO. Mechanisch durchgesetzt von `agent_spawn_gate.py` über `adversary_results` (VERIFIED/AMBIGUOUS/BROKEN schreibt `qa_gate.py` intern über `workflow.record_verdict`, nur Läufe mit `--checklist`; die CLI `workflow.py set-verdict` nimmt nur BROKEN an, etwa für den Validate-Fix); Zusatzrunde darüber hinaus nur mit PO-„override“; keine Sitzung tippt `override`
-- Rundenzähler (#794): `/50-implement` schreibt ein BROKEN des Prüf-Agenten sofort per `workflow.py set-verdict BROKEN:<Grund> --source adversary` in `adversary_results`, vor dem Fix, damit der Zähler jede Übergabe überlebt. Jeder Eintrag trägt die Spawn-Nummer aus `adversary_spawns`; schreibt `qa_gate.py --checklist` für denselben Prüflauf nochmals BROKEN, entsteht kein zweiter Eintrag. Bei genau zwei BROKEN und BROKEN als letztem Eintrag liefert `next_step()` in phase6_implement/phase6b_adversary (in phase7_validate, wenn zuvor ein VERIFIED vorlag) „Auto-Nachprüfung der behobenen Befunde“ (⏳, #1081), ab drei BROKEN den Schritt „Leitstand/PO-Entscheidung nach drittem BROKEN“ (Endzustand „❗ Du“, auch im Auto-Modus; `herdr_bridge.py` zeigt dabei kein Freigabewort). Nach fertiger Auslieferung (`ship_status: done`) entfällt dieser Schritt (#1038); ein Rücksprung in eine frühere Phase entfernt die Auslieferungsfelder, dann gilt er wieder
-
-### Hooks
-- `bash_gate.py` (bei `git commit`) und die Uebergaenge nach Phase 7 (`workflow.py phase phase7_validate`) und Phase 8 akzeptieren VERIFIED (bzw. AMBIGUOUS+Override) nur mit gueltigem, gestempeltem Dialog-Artefakt (`adversary_dialog.check_dialog_evidence`)
-- Abdeckungsprüfung (#259): der Hash-Block muss jede Code-Datei der Änderungsmenge binden — beim Commit der entstehende Commit (teilweise gestagt blockt), beim Wechsel nach Phase 7 und in Phase 8 alles seit `base_commit` bzw. `merge-base(origin/main, HEAD)`; `adversary_dialog.py required-files` listet sie, Kill-Switch `adversary_coverage_gate.enabled`
-- `qa_gate.py` validiert Test-Output + optional Adversary-Dialog-Checklist (`--checklist`); `--run` führt `qa_gate.test_command` selbst aus und schreibt den Stempel `qa_run_stamp`. Schalter `qa_gate.require_run` (Standard `false`, #404): an = Commit und Phase 8 nur mit grünem, zu Code und Testbefehl passendem Stempel (`workflow.qa_run_stamp_problem`), Datei-Modus abgeschaltet. Schalter `qa_gate.serial_run` (Standard `false`, #1033): an = `--run` belegt vor dem Testlauf die rechnerweite Volllauf-Sperre (`volllauf_sperre.py`, `fcntl.lockf`), der Wartegrund steht als `waiting_on` im Workflow, die Zeitgrenze beginnt erst mit dem Testlauf
-
-### Fresh Eyes Inspector
-`fresh-eyes-inspector.md` — Unabhaengiger UI-Beobachter der Screenshots OHNE Bug-Kontext bewertet. Ergaenzt den Adversary-Dialog um eine neutrale Perspektive.
-
-## PO-Briefing-Gate (Freigabe Phase 3 → 4)
-
-Die Freigabe (`approved`) verlangt ein **unabhängig erstelltes** Briefing: Der
-`po-briefer`-Agent (Sonnet) liest nur Spec + Ursprungsanfrage — nicht den
-Gesprächsverlauf des Orchestrators — und schreibt `docs/briefings/<workflow>.md`
-mit vier Pflicht-Abschnitten (*Was gebaut wird*, *Definition of Done*,
-*Wie geprüft wird*, *Kritische Anmerkungen*). Grund: Wer die Spec beauftragt hat,
-darf nicht die Entscheidungsgrundlage für ihre Abnahme schreiben.
-
-```bash
-python3 .claude/hooks/workflow.py set-briefing docs/briefings/<workflow>.md
-```
-
-`set-briefing` bindet das Briefing per SHA-256 an die gelesene Spec-Fassung.
-`workflow.py::_check_po_briefing` blockt die Transition nach `phase4_approved`,
-`phase_listener.py` blockt die Freigabe-Phrase, wenn Briefing fehlt, unvollständig
-ist, Platzhalter enthält oder die Spec danach geändert wurde. Kill-Switch:
-`config.yaml` → `po_briefing_gate.enabled: false`; Fast Track ist per Default
-ausgenommen (`skip_fast_track`).
-
-Wirkt die Freigabe und besteht die Nachricht nur aus dem Freigabe-Wort, startet
-`phase_listener.py` bei `CONTEXT_HANDOFF=on` selbst `workflow.py handoff --same --start`
-und hält die Nachricht von der alten Sitzung fern (kein Cache-Neuaufbau nach langer
-Pause, #835); jeder Fehlschlag fällt auf den bisherigen Weg zurück (fail-open).
+Haiku für Mechanisches (Nachschlagen per Explore-Teilagent), Sonnet als Standard für Umsetzung nach fertigem Issue, Opus nur, wo Urteil nötig ist (Analyse, Zuschnitt, schwierige Fehlersuche). Die Hauptsitzung behält Planung und Urteil und prüft Stichproben. Die Gegenprüfung bei echtem Risiko übernimmt der Teilagent `implementation-validator`. Messung: `python3 scripts/token_tag.py`. Vorlage: `templates/agent_orchestration.md`.
 
 ## Stop Lock
 
-Sofort-Pause fuer Claude:
-- User sagt **"stop"/"stopp"/"anhalten"** → `phase_listener.py` setzt Stop-Lock und meldet Auslöser und Freigabewort
-- Satzbau-Regel (#754): gesperrt wird nur, wenn ein Teilsatz der ersten oder letzten Zeile mit dem Stop-Wort beginnt, unverneint ist und keine Zusatzwörter hat (erster Teilsatz von Zeile 1: höchstens 2; Füllwörter wie "bitte", "jetzt" zählen nicht). Eingefügte Blöcke (`<pasted_content>`), Codeblöcke, `>`-Zeilen, Zitate und Klammern zählen nicht. Ein erkanntes, aber verworfenes Stop-Wort in Zeile 1 meldet ein Hinweis.
-- Alle Edit/Write/Bash blockiert durch `edit_gate.py` / `bash_gate.py`
-- User sagt **"resume"/"weiter"/"continue"/"weitermachen"/"fortfahren"** → Wieder freigegeben (gleiche Regel, nur Zeile 1; ein Halt in derselben Nachricht gewinnt)
-- Keywords konfigurierbar via `openspec.yaml` → `stop_lock`
+Sofort-Pause für Claude:
+- User sagt **"stop"/"stopp"/"anhalten"** → `phase_listener.py` setzt den Stop-Lock und meldet Auslöser und Wort zum Aufheben.
+- Satzbau-Regel (#754): gesperrt wird nur, wenn ein Teilsatz der ersten oder letzten Zeile mit dem Stop-Wort beginnt, unverneint ist und keine Zusatzwörter hat. Eingefügte Blöcke (`<pasted_content>`), Codeblöcke, `>`-Zeilen, Zitate und Klammern zählen nicht.
+- Alle Edit/Write/Bash werden durch `bash_gate.py` bzw. die Schutz-Hooks blockiert.
+- User sagt **"resume"/"weiter"/"continue"/"weitermachen"/"fortfahren"** → wieder freigegeben (nur Zeile 1; ein Halt in derselben Nachricht gewinnt).
+- Keywords konfigurierbar via `openspec.yaml` → `stop_lock`.
 
 ## Override Token
 
-Einmal-Bypass fuer Gates:
-- User sagt **"override"** → `phase_listener.py` erstellt Token
-- `edit_gate.py` prueft Token und ueberspringt Phase-/TDD-Check
-- Oeffnet NICHT den Spec-Freeze (#439): nach der Freigabe sind nur bewegliche Spec-Teile (Frontmatter, `- Test:`-Zeilen, Known Limitations, Implementation Details, Test Plan, Changelog, Approval) aenderbar; Freigegebenes nur per Ruecksprung nach `phase3_spec`
-- Keywords konfigurierbar via `openspec.yaml` → `override_token`
+Einmal-Bypass für Schutzprüfungen:
+- User sagt **"override"** → `phase_listener.py` erstellt den Token (gilt eine Stunde, Protokoll in `.claude/user_override_token.json`).
+- `bash_gate.py` und die Schutz-Hooks prüfen den Token und lassen die gesperrte Aktion zu.
+- Keywords konfigurierbar via `openspec.yaml` → `override_token`.
 
 ## Kontext-Haushalt (Token)
 
-Etwa 70–75 % des Wiederlesens entstehen in Schritten mit über 100.000 Token Kontext; ein Schritt mit 200k kostet rund das Fünffache eines Schritts mit 40k. Fünf Regeln, die Hooks und Befehle stützen:
+Etwa 70–75 % des Wiederlesens entstehen in Schritten mit über 100.000 Token Kontext; ein Schritt mit 200k kostet rund das Fünffache eines Schritts mit 40k. Regeln, die Hooks und Befehle stützen:
 
-1. **Früh schneiden (Schwelle 100k, nicht 200k):** `post_bash.py` misst die Kontextgröße aus dem Transcript (`.claude/context_usage/<session>.json`) und weist ab `context_budget.clear_threshold_tokens` darauf hin (einmal je Stufe, danach je 50k). `workflow.py context` meldet `CONTEXT_TOKENS=`, `CONTEXT_CUT=on|off` (Messfakt) und zuletzt `CONTEXT_STOP=on|off` (on nur bei CUT=on und Modus `manual`, #658/#662; im Auto-Modus setzt die Hauptsitzung die Kette selbst fort, Herdr tippt nichts); bei `CONTEXT_STOP=on` rufen die Phasen-Befehle den Folge-Skill nicht mehr selbst auf, sondern beenden den Turn mit Checkpoint und ❗Du-Zeile — Stand auf der Platte (Workflow-State, Commit, Issue), `/clear` gefahrlos. Auskunft, kein Gate; Kill-Switch `context_budget.enabled: false`.
-2. **Nachschlagen abgeben:** „Wo wird X benutzt?“ geht an einen Explore-Teilagenten (Haiku), der nur die Antwort zurückgibt (`templates/agent_orchestration.md`, Nachschlage-Agent).
-3. **Befehle bündeln:** `workflow.py batch a -- b -- c` führt mehrere Workflow-Aufrufe in einem Schritt aus (Stopp beim ersten Fehler, dessen Exit-Code); `workflow.py chain <skill>` ersetzt mehrere Einzelabfragen durch eine Zeile `CHAIN=call|stop|handoff|wait` (#740), die seit #774 als erste Ausgabezeile vor den Messzeilen steht (`… | head -N` schneidet sie nicht mehr ab); `scripts/ship.py` erledigt pushen, PR anlegen, CI abwarten und optional mergen in einem Aufruf.
-4. **Gezielt lesen:** Zeilenbereiche und gezielte Suchen statt ganzer Dateien; mehrere `grep`/`sed -n` zur selben Frage in einen Aufruf.
-5. **Steuerungs-Overhead klein halten:** Statusabfragen nur, wenn die Antwort eine Entscheidung ändert; Zustandsänderungen per `batch` statt als Einzelaufrufe.
-
-### Übergabe-Datei und frische Sitzung je Phasengrenze (#739)
-
-- `workflow.py note "<Text>" [--offen] [--datei pfad:von-bis]` füllt Entscheidungen, offene Punkte und Dateistellen (State-Feld `handoff_notes`); `workflow.py resume <N|name>` = `find` + `switch` + `status` + Inhalt der Datei; `phase` meldet `HANDOFF_FILE=`. `session_banner.py` bettet den Inhalt bei aktivem Workflow in den SessionStart-Kontext ein (alle Quellen, auch `clear`/`compact`).
-- `workflow.py context` meldet `CONTEXT_HANDOFF=on` zusätzlich ohne Schwelle, wenn die eigene Messung seit Sitzungsstart um `autonomy.handoff_min_growth_tokens` (Default 20000; ein Sitzungsstart kostet 50–85k Grundlast) gewachsen ist und der Weg herdr (altes herdr oder neue Herdr-App, #1116) möglich ist. `autonomy.handoff_each_phase` mit einem YAML-Wahrheitswert falsch (`false`, `no`, `off`) stellt das Schwellen-Verhalten her. Ohne eigene Messung, ohne herdr bzw. Herdr-App und in der Cloud unverändert.
-- Übergabe-Absicherung: Vermerk `handoff_same` mit Pane der Absenderin (`already` nur aus derselben Pane, #706); `STARTED=yes` erst nach `pane get <neu>` mit Exit 0 (#719); `handoff-cleanup` schließt mit belegter Übergabe (`handoff_same.pane`, `handed_over_panes`, auch im Archiv, Auftrag `handoff.pane`, Startumgebung der Nachfolgerin) bei jeder Endmarke, ohne Beleg nur bei ⏳ (#716, #706).
-- Vorgängerin schließen (#706, PO-Vorgabe 2026-12-11): Schritt 1 jedes Startauftrags ist `workflow.py handoff --close-prev <pane>` (`CLOSED=yes` erst, wenn die Pane nachweislich weg ist; sonst `CLOSED=no` + `REASON=`, Exit 1). Daneben beobachtet der Läufer bis 12 h weiter, statt bei ❗, `blocked`, `working` oder nicht lesbarem Zustand aufzugeben; `working` und `blocked` werden nie geschlossen.
-- Kein Doppelstart (#774): Der Vermerk `handoff_same` trägt zusätzlich die Ziel-Pane `to` der gestarteten Nachfolgerin; bei gleicher Phase und gleichem NEXT darf nur diese Pane erneut starten, jede andere (Absenderin, dritte Pane, keine Pane) bekommt `STARTED=already`. Altvermerke ohne `to` verhalten sich wie bisher. Steht die eigene Pane in `handed_over_panes`, hält `skill_gate.py` Phasen-Skills (`00-intake` bis `70-deploy`) und `bash_gate.py` die workflow-treibenden Aufrufe `workflow.py chain`, `handoff … --start` und `phase` an (Exit 2, Turn mit ⏳ beenden); lesende Befehle bleiben frei. Ohne herdr wirkungslos, bei kaputtem State fail-open.
-- Einmal übergeben bleibt übergeben (#815): Steht die eigene Pane in `handed_over_panes`, liefert `handoff --same --start` `STARTED=already` ohne herdr-Start, unabhängig von Phase und Vermerk `handoff_same` (der beim Phasenwechsel verworfen wird, #700). Ausnahme: die gestartete Nachfolgerin (Pane = `handoff_same.to`) darf weiter übergeben (#774).
-- Modell beim Intake (#782): `workflow.py model-switch [--start]` vergleicht das Ziel aus `autonomy.session_model` (`TARGET=`) mit dem Modell der laufenden Sitzung (`CURRENT=`, aus dem eigenen Transcript) und meldet `SWITCH=no|yes|hint`; bei `yes` mit `--start` frische Sitzung mit `--model <ziel>` im gleichen Worktree (wie `handoff --same --start`), bei `hint` nur ein Hinweissatz. `bash_gate.py` behandelt `model-switch --start` als Sitzungsstart, `session_singleton_guard.py` erlaubt den Aufruf im Haupt-Ordner. Fable wird nie als Sitzungsmodell gewählt. Details: `docs/modell-je-sitzung.md`.
+1. **Früh schneiden:** `post_bash.py` misst die Kontextgröße aus dem Transcript (`.claude/context_usage/<session>.json`) und weist ab `context_budget.clear_threshold_tokens` darauf hin (einmal je Stufe, danach je 50k). `workflow.py context` meldet die Messwerte (`CONTEXT_TOKENS=`, `CONTEXT_CUT=`, `CONTEXT_HANDOFF=`); bei `CONTEXT_HANDOFF=on` übergibt die Sitzung per `workflow.py handoff --same --start` an eine frische Sitzung im selben Worktree. Auskunft, kein Gate; Kill-Switch `context_budget.enabled: false`.
+2. **Nachschlagen abgeben:** „Wo wird X benutzt?“ geht an einen Explore-Teilagenten (Haiku), der nur die Antwort zurückgibt.
+3. **Befehle bündeln:** `scripts/ship.py` erledigt pushen, PR anlegen, CI abwarten und optional mergen in einem Aufruf.
+4. **Gezielt lesen:** Zeilenbereiche und gezielte Suchen statt ganzer Dateien.
+5. **Übergabe:** Vorgängerin schließen (`workflow.py handoff --close-prev <Terminal>` bzw. `close-self`); Doppelstart verhindert der Vermerk `handoff_same` samt Ziel-Terminal. Ablauf und Orte: `docs/bedienung.md`.
 
 ## Plugin-Aktualisierung aller Sitzungen (#746): Ausnahme von „herdr tippt nie“
 
@@ -286,7 +86,7 @@ Grundsatz seit #662/#663: herdr tippt nie in eine laufende Sitzung. Einzige, vom
 
 Der Marktplatz-Eintrag in `.claude-plugin/marketplace.json` zeigt nicht auf das ganze Repo, sondern auf den Zweig `plugin-dist` (`{"source": "github", "repo": "henemm/agent-os-openspec", "ref": "plugin-dist"}`). Den Zweig baut `scripts/build_plugin_dist.py` nach jeder Veröffentlichung im Schritt „Auslieferungszweig aktualisieren“ von `release.yml` (per `workflow_dispatch` nachholbar): Baum des Release-Tags ohne `docs/artifacts`, `docs/specs`, `docs/context`, `docs/briefings` und `tests` (Konstante `EXCLUDE`), höchstens 20 MB, als normaler Commit auf den bisherigen Kopf (Push ohne Zwang, eigener Index, HEAD und Arbeitsbaum unberührt). Hooks und Befehle lesen aus diesen Ordnern nur im Projekt des Anwenders, nie im Plugin-Ordner; `docs/befehle/` und die übrige Doku bleiben in der Fassung. `main` behält alle Nachweise. Rückweg: `source` wieder auf `"."`.
 
-## Hook-Architektur (4 Kern-Gates + ergänzende Guards)
+## Hook-Architektur (Kern-Gates + ergänzende Guards)
 
 Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/settings.json` (Copy-Modus). Reihenfolge innerhalb eines Events entspricht der Listen-Reihenfolge in `hooks.json`.
 
@@ -294,7 +94,7 @@ Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/setting
 
 **PreToolUse, alle Tools:** `session_singleton_guard.py guard` — erzwingt Worktree-Pflicht (blockt Schreib-Tools im Haupt-Repo; je Projekt abschaltbar mit `worktree: required: false`, #1048; ausgenommen die Leitstand-Sitzung mit `agent_type` = exakter Name des Leitstand-Agenten (#1208) ohne `agent_id`, Heartbeat wird vorher geschrieben, #1236; ohne Git, #445, und in Repos ohne ersten Commit, #1499, greift sie nicht) → `secret_egress_guard.py` — blockt ausgeschriebene `.env`-Werte in JEDEM Tool-Input und, nur bei Bash, Umleitungsziele ausserhalb der Sicherheitszone (Issue #97/#237). Bewusst ohne Matcher: der Wert-Check gilt fuer alle Tools, nicht nur Bash.
 
-**PreToolUse Edit|Write|MultiEdit** (in dieser Reihenfolge): `worktree_write_guard.py` → `claude_md_protection.py` → [module hooks] (Phasen-, TDD- und Review-Gates entfernt, #1712)
+**PreToolUse Edit|Write|MultiEdit** (in dieser Reihenfolge): `worktree_write_guard.py` → `claude_md_protection.py` → [module hooks] (Phasen-, TDD- und Review-Gates sind mit #1712 entfernt)
 
 **PreToolUse Bash:** `secrets_guard.py` → `bash_gate.py` → [module hooks]
   Intern (bash_gate.py, das Kern-Gate): Stop-Lock → Config-Schutz (Schreibzugriff auf wirksame Gate-Config, Ausweg "override") → Git Fast-Path → Secrets → Pflicht-Dateien vor Commit (die Commit-Gates 5b/5c/5d, Merge-Riegel, State-Integrity u. a. entfielen mit #1712)
@@ -304,10 +104,10 @@ Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/setting
 **PostToolUse Bash:** `post_bash.py` → [module hooks]
   Intern: Hinweise zu Unter-Issue, Kontext und Hauptordner (die Testlauf-Erkennung `last_test_run` entfiel mit #1712)
 
-**PostToolUse Edit|Write|MultiEdit:** `edit_verify.py` — prueft, dass die Aenderung tatsaechlich auf Disk gelandet ist (fail-open; die Spec-Spur aus #439 entfaellt seit #1712)
+**PostToolUse Edit|Write|MultiEdit:** `edit_verify.py` — prueft, dass die Aenderung tatsaechlich auf Disk gelandet ist (fail-open)
 
 **UserPromptSubmit:** `phase_listener.py` → `plugin_refresh.py hook` (Einmal-Hinweis auf neuere Plugin-Version außerhalb herdr, #746) → [module hooks]
-  Intern: Override → Stop-Lock → Approval (inkl. ADR-Reflexions-Gate via `workflow.py::_check_adr`) → New-UI → GREEN
+  Intern: Override → Stop-Lock (Freigabewörter gibt es seit #1712 nicht mehr)
 
 **SessionEnd:** `session_singleton_guard.py cleanup`
 
@@ -360,15 +160,15 @@ Reboot. Bestandsproblem, kein Regressionsschaden.
 | Pfad | Zweck |
 |------|-------|
 | `core/hooks/*.py` | 4 konsolidierte Kern-Gates + ergänzende Guards + Utilities |
-| `core/agents/*.md` | Agent-Definitionen mit YAML-Frontmatter; `omitClaudeMd: true` (#831, #833) lässt die automatisch geladene CLAUDE.md weg; es tragen alle Core-Agenten außer `bug-investigator`, `feature-planner`, `spec-writer` (entwerfen Lösungen für Konsumentenprojekte und brauchen die Server-Konventionen der Nutzer-CLAUDE.md). Den Lese-Schritt „Projektregeln“ (`CLAUDE.md` und `CLAUDE.local.md`) haben alle außer `po-briefer`, `external-validator`, `fresh-eyes-inspector` und den Spec-Formprüfer (arbeiten absichtlich ohne Projektkontext); `developer-agent` und `implementation-validator` tragen zusätzlich den Abschnitt „Server-Konventionen“ (Heartbeat nach Erfolg, Mail über Resend, Secrets aus `/etc/henemm/secrets.env`, keine Secrets in Ausgaben; #841) |
+| `core/agents/*.md` | Agent-Definitionen mit YAML-Frontmatter (`developer-agent`, `implementation-validator`, `leitstand`); `omitClaudeMd: true` (#831, #833) lässt die automatisch geladene CLAUDE.md weg; `developer-agent` und `implementation-validator` tragen den Abschnitt „Server-Konventionen“ |
 | `core/commands/*.md` | Slash-Command-Definitionen — **Quelle** für `skills/` |
 | `skills/*/SKILL.md` | Generiert (`python3 scripts/sync_skills.py`), nie direkt editieren; Drift blockt Release |
 | `modules/<name>/` | Domain-Module mit eigener config.yaml |
-| `templates/` | Wiederverwendbare Spec-Templates |
+| `templates/` | Wiederverwendbare Vorlagen (`projekt-claude-md.md`, Spec-Vorlagen der Module) |
 
 ## Hook-Entwicklung
 
-Checks, die zum Phase-/TDD-/Commit-Gate gehoeren, kommen IN die 4 Kern-Hooks (`edit_gate.py`, `bash_gate.py`, `post_bash.py`, `phase_listener.py`), nicht als separate Dateien. Ein eigenstaendiger neuer Hook (wie `secrets_guard.py`, `worktree_write_guard.py`) ist nur gerechtfertigt, wenn der Check ein eigenes Event/eigene Matcher-Kombination braucht oder unabhaengig von den Kern-Gates greifen muss (z.B. Session-/Worktree-Enforcement). Neue Hooks IMMER in `hooks/hooks.json` registrieren. Modul-spezifische Hooks werden via `modules/<name>/config.yaml` → `hooks:` registriert.
+Checks, die zu Befehls-, Commit- oder Eingabe-Prüfungen gehören, kommen IN die bestehenden Kern-Hooks (`bash_gate.py`, `post_bash.py`, `phase_listener.py`), nicht als separate Dateien. Ein eigenständiger neuer Hook (wie `secrets_guard.py`, `worktree_write_guard.py`) ist nur gerechtfertigt, wenn der Check ein eigenes Event oder eine eigene Matcher-Kombination braucht oder unabhängig von den Kern-Gates greifen muss (z. B. Session-/Worktree-Enforcement). Neue Hooks IMMER in `hooks/hooks.json` registrieren. Modul-spezifische Hooks werden via `modules/<name>/config.yaml` → `hooks:` registriert.
 
 **Hook-Pfade niemals cwd-relativ (#165).** Hook-Kommandos laufen im *aktuellen* Arbeitsverzeichnis der Sitzung, nicht im Projekt-Root ([Doku](https://code.claude.com/docs/en/hooks)). `python3 .claude/hooks/x.py` bricht deshalb, sobald die Sitzung in einem Unterordner steht — im Plugin `${CLAUDE_PLUGIN_ROOT}/...`, in Projekt-`settings.json` `python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/x.py"` (Anfuehrungszeichen Pflicht: Projektordner duerfen Leerzeichen enthalten).
 
@@ -437,27 +237,24 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `CHANGELOG.md` | Versionshistorie |
 | `core/hooks/bash_gate.py` | Kern-Gate Bash (Stop-Lock/Config-Schutz/Secrets/Pflicht-Dateien vor Commit) |
 | `core/hooks/post_bash.py` | PostToolUse Bash (Hinweise zu Unter-Issue, Kontext, Hauptordner) |
-| `core/hooks/phase_listener.py` | UserPromptSubmit Listener (Approval/Stop-Lock/Override/ADR-Gate) |
+| `core/hooks/phase_listener.py` | UserPromptSubmit Listener (Stop-Lock/Override; Name historisch) |
 | `core/hooks/session_singleton_guard.py` | SessionStart/PreToolUse/SessionEnd: Worktree-Pflicht + Session-Register; CLI-Modus `claim --issue` |
 | `core/hooks/worktree_write_guard.py` | PreToolUse Edit/Write: blockt Split-Brain-Schreibzugriff aufs Main-Repo |
 | `core/hooks/claude_md_protection.py` | PreToolUse Edit/Write: schuetzt CLAUDE.md vor verbotenen Patterns/Aufblaehung |
 | `core/hooks/edit_verify.py` | PostToolUse Edit/Write: prueft Edit tatsaechlich auf Disk gelandet |
 | `core/hooks/secrets_guard.py` | PreToolUse Bash+Read: blockt Zugriff auf .env/Credentials/Keys |
 | `core/hooks/secret_egress_guard.py` | PreToolUse (alle Tools): blockt ausgeschriebene .env-WERTE im Tool-Input; bei Bash zusaetzlich Umleitungsziele ausserhalb der Sicherheitszone (Projekt, `extra_allowed_write_dirs`, eigenes Sitzungs-Scratchpad) |
-| `core/hooks/workflow.py` | Workflow State CLI (isolierte JSON-Files pro Workflow) |
-| `core/hooks/qa_gate.py` | QA-Gate: Test-Output validieren oder per `--run` den konfigurierten Testbefehl (`qa_gate.test_command`) selbst ausfuehren, Verdict setzen |
-| `core/hooks/volllauf_sperre.py` | Utility, KEIN Hook (#1033): rechnerweite Sperre (`fcntl.lockf`, nur Linux, fail-open), damit Testvolläufe nacheinander laufen; Anmeldung per `pytest_anmelden` oder `qa_gate.serial_run`, CLI `status` |
-| `core/hooks/override_token.py` | Shared Override-Token Management (TTL, Multi-WF) |
-| `core/hooks/hook_utils.py` | Shared Bootstrap (Imports, Parsing, Exit-Helpers); `read_state_json` liest Workflow-State nur als eigene normale Datei (#416); `read_state_text`, `atomic_write_text`, `is_stop_locked` für die übrigen Zustandsdateien (#422) |
+| `core/hooks/workflow.py` | CLI mit `base-ref`, `deploy-config`, `close-self`, `melden`, `handoff`, `claim`, `context` |
+| `core/hooks/volllauf_sperre.py` | Utility, KEIN Hook (#1033): rechnerweite Sperre (`fcntl.lockf`, nur Linux, fail-open), damit Testvolläufe nacheinander laufen; Anmeldung per `pytest_anmelden`, CLI `status` |
+| `core/hooks/override_token.py` | Override-Token-Verwaltung (TTL) |
+| `core/hooks/hook_utils.py` | Shared Bootstrap (Imports, Parsing, Exit-Helpers); `read_state_json`, `read_state_text`, `atomic_write_text`, `is_stop_locked` lesen und schreiben Zustandsdateien nur als eigene normale Datei (#416, #422) |
 | `core/hooks/config_loader.py` | Config-Loader (YAML + Local Overrides) |
-| `core/hooks/adversary_dialog.py` | Adversary Dialog System (Spec-Checkliste, Tri-State Verdict) |
-| `core/hooks/evidence_gate.py` | Opt-in Evidence-Gate (`evidence_checks` in `config.yaml`): `phase8_complete` nur mit maschinell erzeugtem, zum Code passendem Simulator-Beleg; Beleg-Dateien per `edit_gate.py`/`bash_gate.py` schreibgesperrt (#447) |
 | `core/hooks/precondition_origins.py` | Eigenstaendiges CLI-Werkzeug, KEIN Hook/Gate: sammelt per Regex Herkunft von Testvorbedingungen ein (Sprachprofile in `config.yaml`) |
 | `core/hooks/issue_claim.py` | Utility, KEIN Hook: Registrierung je Issue per GitHub-Kommentar, Doppelstart-Abbruch, Freigabe bei Auslieferung/Abbruch (#461) |
 | `core/hooks/herdr_bridge.py` | Utility, KEIN Hook: räumt alte Workflow-Labels der Herdr-Sidebar weg (#466, Anzeige seit #1712 entfernt), schaltet vor einer Übergabe das Plugin im Zielordner per `settings.local.json` ein, falls dort nirgends entschieden (`ensure_plugin_enabled`, #728), startet Folgesitzungen auf dem eigenen Rechner (Fernstart seit #1712 entfernt), fail-open, Kill-Switch `herdr.enabled` |
 | `core/hooks/herdr_env.py` | Utility, KEIN Hook (#1114, Vertrag in #1112): einzige Stelle, die altes herdr (`HERDR_ENV=1`, gewinnt bei beiden) und neue Herdr-App (`HC_TERMINAL_ID`) unterscheidet (`umgebung()`, `hc_terminal()`, `hc_binary()`, `hc_socket_da()`). In der neuen App setzt `herdr_bridge.py` den Workflow-Stand per `hc label` als `openspec.ticket`, `.phase`, `.step`, `.next`, `.turn` (`du`, `claude`, `wartet`) am eigenen Terminal und entfernt alle fünf ohne laufenden Workflow; synchron mit höchstens 1 s, weil `hc label` keine Sequenznummer kennt. Plan-Fenster und Dirigent bleiben dort aus. Kill-Switch `herdr.enabled` gilt für beide |
 | `core/hooks/herdr_app.py` | Utility, KEIN Hook (#1116): Übergabe in der neuen Herdr-App. `starten` legt per `herdr-app do space.new` einen eigenen Bereich mit dem ganzen Auftrag im Startbefehl an (bei gemeldetem Fehler Rückfall `hc run --bg --no-parent --keep` im eigenen Bereich, nach Zeitlimit keiner) und verlangt einen Startnachweis (höchstens 20 s); `zustand`, `ruht_abwarten`, `bildschirm`, `beenden` lesen und beenden per `hc`. Aufrufer ist nur `herdr_bridge.py`, dort liegen Bedingungen, Sperre und Belege für beide Umgebungen |
-| `core/hooks/lage_uebersicht.py` | Utility, KEIN Hook (#765): Übersicht steuernder Sitzungen (Plan-Fenster seit #1383 entfernt; `workflow.py plan` einmalig) (kein aktiver Workflow, aber eigener Auftrag mit offenem Issue). `herdr_bridge.py plan-pane` öffnet bzw. behält dafür ein Fenster mit Token `workflow=Übersicht`; `workflow.py plan --watch` zeigt dann `uebersicht_text()`: je Aufgabe Rechner, Zustand (arbeitet / wartet auf dich / ruht) und Phase, offene ohne Sitzung rot, `erledigt: #N`, `<Rechner>: nicht erreichbar`. Quellen nur lesend: Agentenliste des Herdr-Binarys lokal und per `--machine M` je Eintrag in `herdr.plan_pane.machines`, `gh issue view` für Titel und Registrierungen (fail-open, 5 min Cache). `queue add` stößt das Fenster an. Abschalten über `herdr.plan_pane.enabled: false` |
+| `core/hooks/lage_uebersicht.py` | Utility, KEIN Hook (#765): Übersicht steuernder Sitzungen (Plan-Fenster seit #1383 entfernt) |
 | `core/hooks/leitstand_freigabe.py` | Hilfsmodul (#1368), kein eigener Hook: seit #1712 nur noch `hc`-/SSH-Aufrufe (`_lauf`, `_hostname`) für `melden.py`; die Spec-Freigabe durch den Leitstand ist entfernt |
 | `core/hooks/herdr_resume.py` | Eigenständiger Hook (#1113): Fortsetzungsbefehl für die neue Herdr-App (OSC 7577), fail-open, Aufruf `waechter <pid>` nur intern |
 | `core/hooks/plugin_refresh.py` | Eigenständiges Modul (#746, Unterbefehle `update`, `reload`, `run`, `hook`): aktualisiert nach jeder neuen Plugin-Version alle Installationen, räumt verwaiste Einträge auf, sendet ruhenden herdr-Sitzungen mit leerer Eingabezeile einmal `/reload-plugins --force`; Config `plugin_refresh`, Abschalter `OPENSPEC_PLUGIN_REFRESH=0`; siehe Abschnitt „Plugin-Aktualisierung aller Sitzungen“ |
@@ -469,23 +266,11 @@ python3 /path/to/agent-os-openspec/setup.py --version
 
 ## Slash-Commands Übersicht
 
-| Command | Phase | Beschreibung |
-|---------|-------|--------------|
-| `/00-intake` | - | Aufgaben-Klassifikation (Fast Track / voller Prozess) — immer der erste Schritt |
-| `/01-feature` | - | Feature planen (startet feature-planner Agent, erstellt GitHub Issue) |
-| `/10-context` | 1 | Relevanten Kontext sammeln |
-| `/20-analyse` | 2 | Anforderungen analysieren |
-| `/30-write-spec` | 3 | Spezifikation erstellen |
-| `/40-tdd-red` | 5 | Failing Tests schreiben |
-| `/50-implement` | 6 | Implementieren (Tests grün) |
-| `/60-validate` | 7 | Validierung |
-| `/70-deploy` | - | Deployment (projektspezifisches Template, muss angepasst werden) |
-| `/80-workflow` | - | Workflows verwalten |
-| `/81-add-artifact` | - | Test-Artefakte registrieren |
-| `/82-test` | - | Tests ausführen (startet test-runner Agent) |
-| `/83-user-story` | - | JTBD-basierte User Story Discovery |
-| `/90-retro` | - | Abgeschlossenen (archivierten) Workflow analysieren (Phasenzeiten, Qualitätssignale) |
-| `/99-reset` | - | Aktuellen Workflow abschließen/archivieren, neu starten |
+| Command | Beschreibung |
+|---------|--------------|
+| `/00-intake` | Einstieg: Ticket lesen, am Issue eintragen, eigene Arbeitskopie, dann bauen, testen, benutzen, ausliefern |
+| `/70-deploy` | Deployment (projektspezifisches Template, muss angepasst werden) |
+| `/80-workflow` | Melden, Übergabe, Eintragen am Issue, Kontext, Selbstschließen, Auslieferstand |
 
 ## Langfassungen der Kernregeln
 
@@ -497,7 +282,7 @@ Die Kurzfassungen stehen in CLAUDE.md; hier der bisherige Wortlaut.
 2. **Notizdatei** `changes/<Issue>-<kurzname>.md` bei jeder Änderung (Format `changes/README.md`, #1326)
 3. **Versionsnummer** und CHANGELOG (`.claude-plugin/plugin.json`, `CHANGELOG.md`): setzt `release.yml` bei der Veröffentlichung, kein PR erhöht sie selbst (`docs/arbeitsweise.md`)
 4. **Tests** für Hooks: Manuell in einem Test-Projekt validieren
-5. **`core/hooks/` und `core/agents/` sind Infrastruktur**: Ohne laufenden Workflow ab phase6 verlangt `edit_gate.py` dafür einen Override-Token — der User tippt **"override"** (gilt 1 h, wird in `.claude/user_override_token.json` protokolliert). Mit Workflow ab phase6 entfällt er (#322); Phase-, TDD- und Adversary-Prüfung gelten stattdessen. Der Override öffnet nie den freigegebenen Teil einer Spec (#439). Niemals per Bash/`sed` am Gate vorbeischreiben: der Umweg ist kein Freibrief, sondern ein Fehler.
+5. **`core/hooks/` und `core/agents/` sind Infrastruktur**: Änderungen nur mit Edit/Write; ein Schutz, der zu Unrecht blockt, wird repariert. Niemals per Bash/`sed` am Schutz vorbeischreiben: der Umweg ist kein Freibrief, sondern ein Fehler. `override` (eine Stunde, Protokoll in `.claude/user_override_token.json`) gibt allein der Nutzer.
 
 ### Arbeitsanweisungen für Claude
 
@@ -508,17 +293,13 @@ Wenn du an diesem Framework arbeitest:
 3. **CHANGELOG**: Jede Änderung als Notizdatei unter `changes/` dokumentieren (#1326)
 4. **Versionierung**: Semantische Versionierung (MAJOR.MINOR.PATCH)
 
-#### Workflow-Isolation — häufiges Missverständnis
+#### Arbeitskopien und Sitzungen
 
-**Workflows blockieren sich gegenseitig NICHT.** Jeder Workflow läuft in einem eigenen Worktree und ist vollständig isoliert (bei `worktree: required: false` teilen sich Sitzungen im Hauptordner Arbeitsdateien und Git-Stand, siehe `docs/WORKFLOW_GUIDE.md`). Gates (Adversary-Verdict, Approval-Marker, Phase-Checks) gelten ausschließlich für den **eigenen aktiven Workflow** (`OPENSPEC_ACTIVE_WORKFLOW`).
+**Sitzungen blockieren sich gegenseitig NICHT.** Jede Sitzung arbeitet in einer eigenen Arbeitskopie (bei `worktree: required: false` teilen sich Sitzungen im Hauptordner Arbeitsdateien und Git-Stand). Schutzprüfungen gelten nur für die eigene Sitzung.
 
-Siehst du einen anderen Workflow in `phase6` oder `phase7_validate` — das ist nicht dein Problem. Committe nur dann nicht, wenn dein eigener Workflow ein Gate auslöst. Niemals einen Commit verweigern oder dem User Befehle zur manuellen Ausführung geben, weil ein *fremder* Workflow in einer bestimmten Phase steckt.
+Siehst du eine andere laufende Sitzung, ist das nicht dein Problem. Niemals einen Commit verweigern oder dem User Befehle zur manuellen Ausführung geben, weil eine *fremde* Sitzung etwas tut.
 
 Bei Feature-Requests:
 - Prüfe erst, ob das Feature in core/ oder als Modul gehört
 - Core = universell für alle Projekte
 - Module = domain-spezifisch
-
-### Adversary-Limit — Begründung
-
-**Begründung:** Der Agent-Kaskaden-Effekt (Developer → Adversary → Fix → Adversary → Fix → Adversary) hat in realen Sessions 177 Minuten und ~3M Output-Tokens verbraucht. Ein VERIFIED bedeutet, die Implementierung ist gut genug — weitere Runden sind Token-Verbrennung ohne Mehrwert.
