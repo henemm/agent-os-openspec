@@ -60,7 +60,7 @@ CLOUD_GATE_FILE_PATTERNS = [r"(?:^|/)\.claude/(?:cloud_bootstrap\.py|framework_v
 
 
 WHITELIST_COMMANDS = [
-    "workflow.py", "qa_gate.py",
+    "workflow.py",
     "git add", "git commit", "git diff",
     "git status", "git log", "git push",
 ]
