@@ -922,13 +922,7 @@ def install_plugin_mode(project_path: Path, modules: list):
 Plugin mode: hooks run from ${{CLAUDE_PLUGIN_ROOT}}/core/hooks/
 No hooks copied to .claude/hooks/ — they live in the plugin.
 
-Workflow via skills (preferred):
-  /80-workflow start <name>
-  /80-workflow status
-
-Or directly:
-  python3 ${{CLAUDE_PLUGIN_ROOT}}/core/hooks/workflow.py start <name>
-  python3 ${{CLAUDE_PLUGIN_ROOT}}/core/hooks/workflow.py status
+Start each ticket with /00-intake #<N>.
 
 Next steps:
 1. Review openspec.yaml and customize for your project
@@ -2047,18 +2041,6 @@ Workflow v3 (consolidated hooks):
   /60-validate  -> Validation (Phase 7)
 
 Hook architecture: 4 consolidated hooks (edit_gate, bash_gate, post_bash, phase_listener)
-State: Isolated per-workflow JSON in .claude/workflows/
-
-Workflow CLI:
-  python3 .claude/hooks/workflow.py start <name>
-  python3 .claude/hooks/workflow.py switch <name>
-  python3 .claude/hooks/workflow.py status
-  python3 .claude/hooks/workflow.py list
-
-Migration from v2:
-  python3 .claude/hooks/migrate_state.py          # Dry run
-  python3 .claude/hooks/migrate_state.py --apply  # Migrate
-
 Next steps:
 1. Review openspec.yaml and customize for your project
 2. Update protected_paths to match your project structure

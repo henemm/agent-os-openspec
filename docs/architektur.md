@@ -24,7 +24,6 @@ agent-os-openspec/
 │   │   ├── adversary_dialog.py          # Adversary-Dialog: Spec-Checkliste, Tri-State-Verdict
 │   │   ├── evidence_gate.py             # Opt-in Evidence-Gate vor phase8_complete (Simulator-Beleg, #447)
 │   │   ├── override_token.py            # Shared Override-Token Management (TTL, Multi-WF)
-│   │   ├── migrate_state.py             # v2 → v3 State-Migration
 │   │   ├── precondition_origins.py      # Eigenstaendiges CLI-Werkzeug (KEIN Hook/Gate, nicht in hooks.json): Herkunft von Testvorbedingungen einsammeln
 │   │   ├── herdr_env.py                 # Utility (KEIN Hook, #1114): welche Umgebung? altes herdr, neue Herdr-App (`hc`) oder keine
 │   │   ├── herdr_app.py                 # Utility (KEIN Hook, #1116): Terminals der neuen Herdr-App starten, lesen, beenden (`hc`, `herdr-app`)
@@ -134,12 +133,6 @@ OPENSPEC_ACTIVE_WORKFLOW=feature-login python3 .claude/hooks/workflow.py finish
 ```
 
 Beim Agent-Spawn den Workflow-Namen immer im Prompt uebergeben: `export OPENSPEC_ACTIVE_WORKFLOW=<name>` als erste Pflicht-Zeile im Agent-Brief.
-
-### Migration von v2
-```bash
-python3 .claude/hooks/migrate_state.py          # Dry run
-python3 .claude/hooks/migrate_state.py --apply   # Tatsaechlich migrieren
-```
 
 ## TDD mit ECHTEN Artefakten
 
@@ -456,7 +449,6 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `core/hooks/qa_gate.py` | QA-Gate: Test-Output validieren oder per `--run` den konfigurierten Testbefehl (`qa_gate.test_command`) selbst ausfuehren, Verdict setzen |
 | `core/hooks/volllauf_sperre.py` | Utility, KEIN Hook (#1033): rechnerweite Sperre (`fcntl.lockf`, nur Linux, fail-open), damit Testvolläufe nacheinander laufen; Anmeldung per `pytest_anmelden` oder `qa_gate.serial_run`, CLI `status` |
 | `core/hooks/override_token.py` | Shared Override-Token Management (TTL, Multi-WF) |
-| `core/hooks/migrate_state.py` | v2 → v3 State-Migration |
 | `core/hooks/hook_utils.py` | Shared Bootstrap (Imports, Parsing, Exit-Helpers); `read_state_json` liest Workflow-State nur als eigene normale Datei (#416); `read_state_text`, `atomic_write_text`, `is_stop_locked` für die übrigen Zustandsdateien (#422) |
 | `core/hooks/config_loader.py` | Config-Loader (YAML + Local Overrides) |
 | `core/hooks/adversary_dialog.py` | Adversary Dialog System (Spec-Checkliste, Tri-State Verdict) |
